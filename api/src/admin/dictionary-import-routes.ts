@@ -6,6 +6,7 @@
  * is editing content; importing a language is not.
  */
 import type { FastifyInstance } from 'fastify';
+import { zodRoutes } from '../plugins/zod-provider.js';
 import { z } from 'zod';
 import { AppError } from '../plugins/errors.js';
 import { requireAuth, requireRoles } from '../plugins/auth.js';
@@ -36,7 +37,8 @@ function withProgress(run: ImportRun): ImportRun & { percent: number; etaMinutes
   return { ...run, percent, etaMinutes };
 }
 
-export function registerDictionaryImportRoutes(app: FastifyInstance, source: FerhengSource = publishedFerheng): void {
+export function registerDictionaryImportRoutes(server: FastifyInstance, source: FerhengSource = publishedFerheng): void {
+  const app = zodRoutes(server);
   const runner = new DictionaryImportRunner(app.db, source);
   const canImport = [requireAuth, requireRoles('admin', 'superadmin')];
 
@@ -51,7 +53,7 @@ export function registerDictionaryImportRoutes(app: FastifyInstance, source: Fer
    * ninety minutes and `GET` above reports on it.
    */
   app.post('/admin/dictionary/import', { schema: { body: startBody }, preHandler: canImport }, async (req, reply) => {
-    const { lang } = req.body as z.infer<typeof startBody>;
+    const { lang } = req.body;
     try {
       const run = await runner.start({ lang, startedBy: req.user?.id });
       reply.code(202);

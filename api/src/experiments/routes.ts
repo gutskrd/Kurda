@@ -1,4 +1,5 @@
 import type { FastifyInstance } from 'fastify';
+import { zodRoutes } from '../plugins/zod-provider.js';
 import { z } from 'zod';
 import { requireAuth, requireRoles } from '../plugins/auth.js';
 import type { ExperimentService } from './service.js';
@@ -13,7 +14,8 @@ const upsertBody = z.object({
 });
 
 /** A/B experiment assignment for clients, and admin config. */
-export function registerExperimentRoutes(app: FastifyInstance, experiments: ExperimentService): void {
+export function registerExperimentRoutes(server: FastifyInstance, experiments: ExperimentService): void {
+  const app = zodRoutes(server);
   /** SDK bulk fetch: all active assignments for the caller (cache these). */
   app.get('/experiments', { preHandler: requireAuth }, async (req) => ({
     assignments: await experiments.assignmentsFor(req.user!.id),
@@ -21,7 +23,7 @@ export function registerExperimentRoutes(app: FastifyInstance, experiments: Expe
 
   /** One experiment's variant for the caller. */
   app.get('/experiments/:key', { schema: { params: keyParam }, preHandler: requireAuth }, async (req) => ({
-    variant: await experiments.variant(req.user!.id, (req.params as z.infer<typeof keyParam>).key),
+    variant: await experiments.variant(req.user!.id, req.params.key),
   }));
 
   /** Admin: list all experiments. */
@@ -31,7 +33,7 @@ export function registerExperimentRoutes(app: FastifyInstance, experiments: Expe
 
   /** Admin: create/replace an experiment. */
   app.post('/admin/experiments', { schema: { body: upsertBody }, preHandler: requireRoles('admin') }, async (req, reply) => {
-    const experiment = await experiments.upsert(req.body as z.infer<typeof upsertBody>);
+    const experiment = await experiments.upsert(req.body);
     return reply.code(201).send({ experiment });
   });
 
@@ -40,8 +42,8 @@ export function registerExperimentRoutes(app: FastifyInstance, experiments: Expe
     '/admin/experiments/:key/enabled',
     { schema: { params: keyParam, body: z.object({ enabled: z.boolean() }) }, preHandler: requireRoles('admin') },
     async (req, reply) => {
-      const { key } = req.params as z.infer<typeof keyParam>;
-      const found = await experiments.setEnabled(key, (req.body as { enabled: boolean }).enabled);
+      const { key } = req.params;
+      const found = await experiments.setEnabled(key, req.body.enabled);
       if (!found) return reply.code(404).send({ code: 'NOT_FOUND', message: 'no such experiment' });
       return { ok: true };
     },

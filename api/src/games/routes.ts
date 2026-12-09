@@ -45,6 +45,7 @@ import { dailyPlayFor } from '../plus/daily-play.js';
  * (lore/routes.ts): the proverbs' round is a solo round, made and paid by the same kit.
  */
 import type { FastifyInstance, FastifyRequest } from 'fastify';
+import { zodRoutes } from '../plugins/zod-provider.js';
 import { z } from 'zod';
 import { lowerUuid } from '../http/ids.js';
 import {
@@ -198,17 +199,18 @@ export function learnGameServices(app: FastifyInstance, deps: LearnGameDeps) {
   return { sources, sentences, memory, hearing, availability, solo, content, translations };
 }
 
-export function registerLearnGameRoutes(app: FastifyInstance, deps: LearnGameDeps): ReturnType<typeof learnGameServices> {
-  const services = learnGameServices(app, deps);
+export function registerLearnGameRoutes(server: FastifyInstance, deps: LearnGameDeps): ReturnType<typeof learnGameServices> {
+  const app = zodRoutes(server);
+  const services = learnGameServices(server, deps);
   const { sentences, availability, solo, content, translations } = services;
   // the Stories' riddles and proverbs, read and played by learners
-  registerLoreRoutes(app, { xp: deps.xp, solo });
+  registerLoreRoutes(server, { xp: deps.xp, solo });
   // the admin's cards made from approved words
-  registerGameWordRoutes(app, services.sources, content);
+  registerGameWordRoutes(server, services.sources, content);
   // Who Am I? on one phone passed round a room: where it is offered, and a card for everyone
-  registerWhoAmICouchRoutes(app, services.sources);
+  registerWhoAmICouchRoutes(server, services.sources);
   // Impostor on one phone passed round a room: where it is offered, and an evening's cards
-  registerCouchRoutes(app, services.sources);
+  registerCouchRoutes(server, services.sources);
 
   // housekeeping: every 6 hours, and once 5 minutes after boot, like the other sweeps
   const sweep = () =>
@@ -226,21 +228,21 @@ export function registerLearnGameRoutes(app: FastifyInstance, deps: LearnGameDep
   });
 
   app.get('/games/availability', { schema: { querystring: anyDialectQuery } }, async (req) => {
-    const { dialect } = req.query as z.infer<typeof anyDialectQuery>;
+    const { dialect } = req.query;
     return dialect ? availability.forDialect(dialect) : { dialects: await Promise.all(GAME_DIALECTS.map((d) => availability.forDialect(d))) };
   });
 
   app.get('/games/build-sentence/ladder', { schema: { querystring: dialectQuery }, preHandler: requireAuth }, async (req) => {
-    const { dialect } = req.query as z.infer<typeof dialectQuery>;
+    const { dialect } = req.query;
     const [ladder, open] = await Promise.all([sentences.ladder(app.db, req.user!.id, dialect), solo.open(req.user!.id, 'build-sentence', dialect)]);
     return { ...ladder, open };
   });
 
   // a round's recordings, by the opaque handle each item carries (games/clips.ts): no token, the address is the permission
-  registerGameClipRoute(app, new RecordingFiles(app.db, app.storage, deps.config ?? {}, deps.recordingFiles));
+  registerGameClipRoute(server, new RecordingFiles(app.db, app.storage, deps.config ?? {}, deps.recordingFiles));
 
   app.get('/games/solo/open', { schema: { querystring: openQuery }, preHandler: requireAuth }, async (req) => {
-    const q = req.query as z.infer<typeof openQuery>;
+    const q = req.query;
     return { id: await solo.open(req.user!.id, q.game, q.dialect) };
   });
 
@@ -248,93 +250,93 @@ export function registerLearnGameRoutes(app: FastifyInstance, deps: LearnGameDep
     '/games/solo/sessions',
     { schema: { body: createBody }, config: { rateLimit: { max: ROUNDS_PER_MINUTE, windowMs: 60_000 } }, preHandler: requireAuth },
     async (req, reply) => {
-      const b = req.body as z.infer<typeof createBody>;
+      const b = req.body;
       const userId = req.user!.id;
       const start = () => solo.create(userId, b.game, b.dialect, b.difficulty);
       // the Games page's rounds use the day's free play; a lesson's practice rounds (Build a Sentence, Hear It) never do
-      return reply.code(201).send(await (isDailyPlayGame(b.game) ? dailyPlayFor(app).around(userId, b.game, start) : start()));
+      return reply.code(201).send(await (isDailyPlayGame(b.game) ? dailyPlayFor(server).around(userId, b.game, start) : start()));
     },
   );
 
   app.get('/games/solo/sessions/:id', { schema: { params: idParam }, preHandler: requireAuth }, async (req) =>
-    solo.view((req.params as z.infer<typeof idParam>).id, req.user!.id),
+    solo.view(req.params.id, req.user!.id),
   );
 
   app.post('/games/solo/sessions/:id/answers', { schema: { params: idParam, body: answerBody }, preHandler: requireAuth }, async (req) => {
-    const b = req.body as z.infer<typeof answerBody>;
-    return solo.answer((req.params as z.infer<typeof idParam>).id, req.user!.id, b.index, b.answer, b.attempt);
+    const b = req.body;
+    return solo.answer(req.params.id, req.user!.id, b.index, b.answer, b.attempt);
   });
 
   app.post('/games/solo/sessions/:id/hints', { schema: { params: idParam, body: hintBody }, preHandler: requireAuth }, async (req) =>
-    solo.hint((req.params as z.infer<typeof idParam>).id, req.user!.id, req.body),
+    solo.hint(req.params.id, req.user!.id, req.body),
   );
 
   app.post('/games/solo/sessions/:id/begin', { schema: { params: idParam, body: beginBody }, preHandler: requireAuth }, async (req) =>
-    solo.begin((req.params as z.infer<typeof idParam>).id, req.user!.id, (req.body as z.infer<typeof beginBody>).index),
+    solo.begin(req.params.id, req.user!.id, req.body.index),
   );
 
   app.post(
     '/games/solo/sessions/:id/finish',
     { schema: { params: idParam }, config: { skipValidation: true }, preHandler: requireAuth },
-    async (req) => solo.finish((req.params as z.infer<typeof idParam>).id, req.user!.id),
+    async (req) => solo.finish(req.params.id, req.user!.id),
   );
 
   const canEdit = [requireAuth, requireCapability('content.edit')];
   const canPublish = [requireAuth, requireCapability('content.publish')];
 
   app.get('/admin/game-content', { schema: { querystring: listQuery }, preHandler: canEdit }, async (req) => {
-    const q = req.query as z.infer<typeof listQuery>;
+    const q = req.query;
     return content.list(q);
   });
 
   app.get('/admin/game-content/readiness', { preHandler: canEdit }, async () => content.readiness());
 
   app.get('/admin/game-content/vocabulary', { schema: { querystring: vocabularyQuery }, preHandler: canEdit }, async (req) => {
-    const q = req.query as z.infer<typeof vocabularyQuery>;
+    const q = req.query;
     return content.vocabulary(q.dialect, q.q, q.limit);
   });
 
   app.get('/admin/game-content/lines', { schema: { querystring: linesQuery }, preHandler: canEdit }, async (req) => {
-    const q = req.query as z.infer<typeof linesQuery>;
+    const q = req.query;
     return { lines: await content.publishedLines(q.dialect, q.q ?? '') };
   });
 
   app.get('/admin/game-content/:id', { schema: { params: idParam }, preHandler: canEdit }, async (req, reply) => {
-    const row = await content.get((req.params as z.infer<typeof idParam>).id);
+    const row = await content.get(req.params.id);
     if (!row) return reply.code(404).send({ code: 'NOT_FOUND', message: 'no such content' });
     return row;
   });
 
   app.post('/admin/game-content', { schema: { body: createContentBody }, preHandler: canEdit }, async (req, reply) => {
-    const b = req.body as z.infer<typeof createContentBody>;
+    const b = req.body;
     return reply.code(201).send(await content.create({ kind: b.kind, dialect: b.dialect, level: b.level, payload: b.payload }, context(req)));
   });
 
   app.put('/admin/game-content/:id', { schema: { params: idParam, body: updateContentBody }, preHandler: canEdit }, async (req) => {
-    const b = req.body as z.infer<typeof updateContentBody>;
-    return content.update((req.params as z.infer<typeof idParam>).id, { level: b.level, payload: b.payload, lockVersion: b.lockVersion }, context(req));
+    const b = req.body;
+    return content.update(req.params.id, { level: b.level, payload: b.payload, lockVersion: b.lockVersion }, context(req));
   });
 
   app.post('/admin/game-content/:id/submit', { schema: { params: idParam, body: lockBody }, preHandler: canEdit }, async (req) => {
-    const { lockVersion } = req.body as z.infer<typeof lockBody>;
-    return content.transition((req.params as z.infer<typeof idParam>).id, 'submit', { ...context(req), lockVersion });
+    const { lockVersion } = req.body;
+    return content.transition(req.params.id, 'submit', { ...context(req), lockVersion });
   });
 
   for (const action of ['publish', 'unpublish', 'archive'] as const) {
     app.post(`/admin/game-content/:id/${action}`, { schema: { params: idParam, body: lockBody }, preHandler: canPublish }, async (req) => {
-      const { lockVersion } = req.body as z.infer<typeof lockBody>;
-      return content.transition((req.params as z.infer<typeof idParam>).id, action, { ...context(req), lockVersion });
+      const { lockVersion } = req.body;
+      return content.transition(req.params.id, action, { ...context(req), lockVersion });
     });
   }
 
   app.post('/admin/game-content/:id/review', { schema: { params: idParam, body: reviewBody }, preHandler: canPublish }, async (req) => {
-    const b = req.body as z.infer<typeof reviewBody>;
-    return content.review((req.params as z.infer<typeof idParam>).id, { approved: b.approved, note: b.note ?? null }, { ...context(req), lockVersion: b.lockVersion });
+    const b = req.body;
+    return content.review(req.params.id, { approved: b.approved, note: b.note ?? null }, { ...context(req), lockVersion: b.lockVersion });
   });
 
   app.put('/admin/game-content/:id/translations/:locale', { schema: { params: translationParams, body: translationBody }, preHandler: canEdit }, async (req, reply) => {
-    const { id, locale } = req.params as z.infer<typeof translationParams>;
-    await translations.save(id, locale, (req.body as z.infer<typeof translationBody>).payload, context(req));
+    const { id, locale } = req.params;
+    await translations.save(id, locale, req.body.payload, context(req));
     const row = await content.get(id);
     if (!row) return reply.code(404).send({ code: 'NOT_FOUND', message: 'no such content' });
     return row;
@@ -344,8 +346,8 @@ export function registerLearnGameRoutes(app: FastifyInstance, deps: LearnGameDep
     '/admin/game-content/:id/translations/:locale/review',
     { schema: { params: translationParams, body: translationReviewBody }, preHandler: canPublish },
     async (req, reply) => {
-      const { id, locale } = req.params as z.infer<typeof translationParams>;
-      const b = req.body as z.infer<typeof translationReviewBody>;
+      const { id, locale } = req.params;
+      const b = req.body;
       await translations.review(id, locale, { status: b.status, note: b.note ?? null }, context(req));
       const row = await content.get(id);
       if (!row) return reply.code(404).send({ code: 'NOT_FOUND', message: 'no such content' });
@@ -354,14 +356,14 @@ export function registerLearnGameRoutes(app: FastifyInstance, deps: LearnGameDep
   );
 
   app.delete('/admin/game-content/:id', { schema: { params: idParam, querystring: deleteQuery }, preHandler: canEdit }, async (req) => {
-    const { id } = req.params as z.infer<typeof idParam>;
-    const { lockVersion } = req.query as z.infer<typeof deleteQuery>;
+    const { id } = req.params;
+    const { lockVersion } = req.query;
     await content.delete(id, { ...context(req), lockVersion });
     return { id, deleted: true };
   });
 
   app.post('/admin/game-content/import', { schema: { body: importBody }, preHandler: canEdit }, async (req) => {
-    const b = req.body as z.infer<typeof importBody>;
+    const b = req.body;
     if (b.from === 'vocabulary') return content.importStarterWordCards(b.dialect, context(req), b.limit);
     return b.from === 'lessons'
       ? content.importLessonSentences(b.dialect, context(req), b.limit)

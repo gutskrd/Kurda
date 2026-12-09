@@ -1,4 +1,5 @@
 import type { FastifyInstance } from 'fastify';
+import { zodRoutes } from '../plugins/zod-provider.js';
 import { z } from 'zod';
 import { requireRoles } from '../plugins/auth.js';
 import type { EconomyService } from './service.js';
@@ -10,7 +11,8 @@ const currencyQuery = z.object({
 });
 
 /** Economy monitoring dashboard, admin-only. */
-export function registerEconomyRoutes(app: FastifyInstance, economy: EconomyService): void {
+export function registerEconomyRoutes(server: FastifyInstance, economy: EconomyService): void {
+  const app = zodRoutes(server);
   const reconciler = new WalletReconciler(app.db);
 
   /**
@@ -24,7 +26,7 @@ export function registerEconomyRoutes(app: FastifyInstance, economy: EconomyServ
       config: { rateLimit: { max: 6, windowMs: 60_000, per: 'user-or-ip' as const } },
       preHandler: requireRoles('admin'),
     },
-    async (req) => reconciler.check({ limit: (req.query as { limit?: number }).limit }),
+    async (req) => reconciler.check({ limit: req.query.limit }),
   );
 
   /** Net-supply time series for the chart. */
@@ -32,7 +34,7 @@ export function registerEconomyRoutes(app: FastifyInstance, economy: EconomyServ
     '/admin/economy/supply',
     { schema: { querystring: currencyQuery }, preHandler: requireRoles('admin') },
     async (req) => {
-      const { currency, days } = req.query as z.infer<typeof currencyQuery>;
+      const { currency, days } = req.query;
       return { currency, points: await economy.supply(currency, days ?? 30) };
     },
   );
@@ -47,7 +49,7 @@ export function registerEconomyRoutes(app: FastifyInstance, economy: EconomyServ
       preHandler: requireRoles('admin'),
     },
     async (req) => {
-      const { currency, target } = req.query as { currency: 'zer'; target?: number };
+      const { currency, target } = req.query;
       return economy.drift(currency, target ?? 1);
     },
   );
@@ -60,7 +62,7 @@ export function registerEconomyRoutes(app: FastifyInstance, economy: EconomyServ
       preHandler: requireRoles('admin'),
     },
     async (req) => {
-      const { day } = req.body as { day?: Date };
+      const { day } = req.body;
       await economy.aggregateDay(day ?? new Date());
       return { ok: true };
     },

@@ -1,4 +1,5 @@
 import type { FastifyInstance } from 'fastify';
+import { zodRoutes } from '../plugins/zod-provider.js';
 import { z } from 'zod';
 import { lowerUuid } from '../http/ids.js';
 import { requireAccount } from '../plugins/auth.js';
@@ -9,7 +10,7 @@ import { GROUP_TYPING_ROUTE, TYPING_RATE_LIMIT } from '../chat/typing.js';
 import type { TrustService } from '../trust/service.js';
 import { takeDailyOrRefuse } from '../limits/limits.js';
 import { parentalAllows, requireSwitchOn } from '../parental/supervision.js';
-import { GROUP_NOTIFY_MUTES, MESSAGE_REACTIONS, type GroupNotifyMute, type MessageReaction } from '@kurda/shared';
+import { GROUP_NOTIFY_MUTES, MESSAGE_REACTIONS } from '@kurda/shared';
 
 const idParam = z.object({ id: lowerUuid() });
 
@@ -18,7 +19,8 @@ const idParam = z.object({ id: lowerUuid() });
  * hourly cap for the sender's trust level, shared with direct messages, and the duplicate and burst spam check; then
  * the day's MESSAGES_PER_DAY (@kurda/shared), counted apart from direct messages. Without Redis those counts read empty, and only the route's rate limit applies.
  */
-export function registerGroupChatRoutes(app: FastifyInstance, chat: GroupChatService, trust?: TrustService): void {
+export function registerGroupChatRoutes(server: FastifyInstance, chat: GroupChatService, trust?: TrustService): void {
+  const app = zodRoutes(server);
   /** Send to the group channel (member-only, blocked if muted). */
   app.post(
     '/groups/:id/chat',
@@ -32,7 +34,7 @@ export function registerGroupChatRoutes(app: FastifyInstance, chat: GroupChatSer
     },
     async (req, reply) => {
       const userId = req.user!.id;
-      const { body, thanksFor } = req.body as { body: string; thanksFor?: string };
+      const { body, thanksFor } = req.body;
       if (trust) {
         const gate = await trust.checkAction(userId, 'message');
         if (!gate.allowed) {
@@ -46,7 +48,7 @@ export function registerGroupChatRoutes(app: FastifyInstance, chat: GroupChatSer
           return reply.code(403).send({ code: 'AUTO_MODERATED', message: 'your account has been restricted for spam-like activity' });
         }
       }
-      const message = await chat.send(userId, (req.params as { id: string }).id, body, (k) => (app.storage ? app.storage.publicUrl(k) : null), thanksFor);
+      const message = await chat.send(userId, req.params.id, body, (k) => (app.storage ? app.storage.publicUrl(k) : null), thanksFor);
       if (trust) await trust.recordAction(userId, 'message');
       return message;
     },
@@ -57,8 +59,8 @@ export function registerGroupChatRoutes(app: FastifyInstance, chat: GroupChatSer
     '/groups/:id/chat',
     { schema: { params: idParam, querystring: z.object({ before: z.string().datetime().optional() }) }, preHandler: [requireAccount, requireSwitchOn('chat')] },
     async (req) => {
-      const { id } = req.params as { id: string };
-      const { before } = req.query as { before?: string };
+      const { id } = req.params;
+      const { before } = req.query;
       const publicUrl = (k: string): string | null => (app.storage ? app.storage.publicUrl(k) : null);
       return chat.history(req.user!.id, id, before, 30, publicUrl);
     },
@@ -76,7 +78,7 @@ export function registerGroupChatRoutes(app: FastifyInstance, chat: GroupChatSer
       preHandler: requireAccount,
     },
     async (req) => ({
-      cleared: await chat.clear(req.user!.id, (req.params as { id: string }).id, (req.body as { for: 'me' | 'everyone' }).for),
+      cleared: await chat.clear(req.user!.id, req.params.id, req.body.for),
     }),
   );
 
@@ -85,7 +87,7 @@ export function registerGroupChatRoutes(app: FastifyInstance, chat: GroupChatSer
     '/groups/:id/chat/read',
     { schema: { params: idParam }, config: { skipValidation: true }, preHandler: requireAccount },
     async (req) => {
-      await chat.markRead(req.user!.id, (req.params as { id: string }).id);
+      await chat.markRead(req.user!.id, req.params.id);
       return { ok: true };
     },
   );
@@ -102,7 +104,7 @@ export function registerGroupChatRoutes(app: FastifyInstance, chat: GroupChatSer
       preHandler: requireAccount,
     },
     async (req) => {
-      await chat.typing(req.user!.id, (req.params as { id: string }).id);
+      await chat.typing(req.user!.id, req.params.id);
       return { ok: true };
     },
   );
@@ -112,7 +114,7 @@ export function registerGroupChatRoutes(app: FastifyInstance, chat: GroupChatSer
     '/groups/:id/chat/:messageId',
     { schema: { params: z.object({ id: lowerUuid(), messageId: lowerUuid() }) }, preHandler: requireAccount },
     async (req) => {
-      const { id, messageId } = req.params as { id: string; messageId: string };
+      const { id, messageId } = req.params;
       await chat.deleteMessage(req.user!.id, id, messageId);
       return { ok: true };
     },
@@ -132,8 +134,8 @@ export function registerGroupChatRoutes(app: FastifyInstance, chat: GroupChatSer
       preHandler: [requireAccount, requireBirthMonth],
     },
     async (req) => {
-      const { id, messageId } = req.params as { id: string; messageId: string };
-      const { emoji } = req.body as { emoji: MessageReaction | null };
+      const { id, messageId } = req.params;
+      const { emoji } = req.body;
       if (emoji) {
         const redis = app.hasDecorator('redis') ? app.redis : undefined;
         await takeDailyOrRefuse(redis, 'likes_per_day', req.user!.id, 'too many reactions today; try again tomorrow', { prefix: 'message-reactions', log: app.log });
@@ -150,8 +152,8 @@ export function registerGroupChatRoutes(app: FastifyInstance, chat: GroupChatSer
       preHandler: requireAccount,
     },
     async (req) => {
-      const { id } = req.params as { id: string };
-      const { userId, duration } = req.body as { userId: string; duration: '1h' | '24h' | 'perm' };
+      const { id } = req.params;
+      const { userId, duration } = req.body;
       await chat.mute(req.user!.id, id, userId, duration);
       return { ok: true };
     },
@@ -160,7 +162,7 @@ export function registerGroupChatRoutes(app: FastifyInstance, chat: GroupChatSer
     '/groups/:id/mutes/:userId',
     { schema: { params: z.object({ id: lowerUuid(), userId: lowerUuid() }) }, preHandler: requireAccount },
     async (req) => {
-      const { id, userId } = req.params as { id: string; userId: string };
+      const { id, userId } = req.params;
       await chat.unmute(req.user!.id, id, userId);
       return { ok: true };
     },
@@ -174,7 +176,7 @@ export function registerGroupChatRoutes(app: FastifyInstance, chat: GroupChatSer
       config: { rateLimit: { max: 30, windowMs: 60_000, per: 'user-or-ip' as const } },
       preHandler: requireAccount,
     },
-    async (req) => chat.muteNotifications(req.user!.id, (req.params as { id: string }).id, (req.body as { mutedFor: GroupNotifyMute | null }).mutedFor),
+    async (req) => chat.muteNotifications(req.user!.id, req.params.id, req.body.mutedFor),
   );
 
   /** Unread counts across the caller's groups. */

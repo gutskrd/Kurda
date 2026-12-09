@@ -1,5 +1,6 @@
 import { dailyPlayFor } from '../plus/daily-play.js';
 import type { FastifyInstance } from 'fastify';
+import { zodRoutes } from '../plugins/zod-provider.js';
 import { z } from 'zod';
 import { lowerUuid } from '../http/ids.js';
 import { requireAuth } from '../plugins/auth.js';
@@ -17,9 +18,10 @@ const guessBody = z.object({
 
 /** Rhyme training (solo) routes. Authenticated, server-scored, and the guess endpoint is rate-limited against abuse. */
 export function registerRhymeRoutes(
-  app: FastifyInstance,
+  server: FastifyInstance,
   deps: { milestones?: Pick<MilestoneRecorder, 'recordSoloGame'> } = {},
 ): void {
+  const app = zodRoutes(server);
   const rhyme = new RhymeService(app.db, deps);
 
   /**
@@ -37,9 +39,9 @@ export function registerRhymeRoutes(
     // a round is a row and several reads: thirty a minute is more than anyone plays
     { schema: { body: startBody }, config: { rateLimit: { max: 30, windowMs: 60_000 } }, preHandler: requireAuth },
     async (req, reply) => {
-      const { dialect } = req.body as z.infer<typeof startBody>;
+      const { dialect } = req.body;
       const userId = req.user!.id;
-      const res = await dailyPlayFor(app).around(userId, 'rhyme', () => rhyme.startTraining(userId, dialect), (r) => r.ok);
+      const res = await dailyPlayFor(server).around(userId, 'rhyme', () => rhyme.startTraining(userId, dialect), (r) => r.ok);
       if (!res.ok) {
         return reply.code(503).send({ code: 'EMPTY_LEXICON', message: 'no words available for play' });
       }
@@ -56,8 +58,8 @@ export function registerRhymeRoutes(
       preHandler: requireAuth,
     },
     async (req, reply) => {
-      const { id } = req.params as { id: string };
-      const { word } = req.body as z.infer<typeof guessBody>;
+      const { id } = req.params;
+      const { word } = req.body;
       const res = await rhyme.submit(req.user!.id, id, word);
       if (res.ok) return { game: res.game, result: res.result };
       return res.reason === 'not-found'
@@ -75,7 +77,7 @@ export function registerRhymeRoutes(
       preHandler: requireAuth,
     },
     async (req, reply) => {
-      const { id } = req.params as { id: string };
+      const { id } = req.params;
       const res = await rhyme.end(req.user!.id, id);
       if (res.ok) return { game: res.game };
       return res.reason === 'not-found'

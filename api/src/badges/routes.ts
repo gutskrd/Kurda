@@ -1,4 +1,5 @@
 import type { FastifyInstance } from 'fastify';
+import { zodRoutes } from '../plugins/zod-provider.js';
 import { z } from 'zod';
 import { lowerUuid } from '../http/ids.js';
 import { SHOWCASE_SIZE } from '@kurda/shared';
@@ -18,7 +19,8 @@ const adminBody = z.object({
  * Badge routes: the learner's badge page, unlocks still to celebrate and profile showcase, and the admin's
  * catalogue, award and revoke with a reason, and rarity. Shapes come from @kurda/shared.
  */
-export function registerBadgeRoutes(app: FastifyInstance, badges: BadgeService): void {
+export function registerBadgeRoutes(server: FastifyInstance, badges: BadgeService): void {
+  const app = zodRoutes(server);
   /** Every badge with the caller's tier and progress, secrets as "???", rarity once there are enough people. */
   app.get('/me/badges', { preHandler: requireAuth }, async (req) => badges.list(req.user!.id));
 
@@ -27,13 +29,13 @@ export function registerBadgeRoutes(app: FastifyInstance, badges: BadgeService):
 
   /** Marks these badges' unlocks, or all of them, as seen. */
   app.post('/me/badges/seen', { schema: { body: seenBody }, preHandler: requireAuth }, async (req) => {
-    await badges.markSeen(req.user!.id, (req.body as z.infer<typeof seenBody>)?.keys);
+    await badges.markSeen(req.user!.id, req.body?.keys);
     return { seen: true };
   });
 
   /** Up to three earned badges for the profile, in order. */
   app.put('/me/badges/showcase', { schema: { body: showcaseBody }, preHandler: requireAuth }, async (req) => ({
-    showcase: await badges.setShowcase(req.user!.id, (req.body as z.infer<typeof showcaseBody>).keys),
+    showcase: await badges.setShowcase(req.user!.id, req.body.keys),
   }));
 
   /** Admin: the catalogue, holders per tier, and the rarity last computed. */
@@ -48,7 +50,7 @@ export function registerBadgeRoutes(app: FastifyInstance, badges: BadgeService):
   app.get(
     '/admin/users/:id/badges',
     { schema: { params: z.object({ id: lowerUuid() }) }, preHandler: requireRoles(...PROGRESS_TOOL_ROLES) },
-    async (req) => badges.adminUser((req.params as { id: string }).id),
+    async (req) => badges.adminUser(req.params.id),
   );
 
   /** Admin: award a badge up to a tier, or revoke it down to one, with a reason. */
@@ -59,8 +61,8 @@ export function registerBadgeRoutes(app: FastifyInstance, badges: BadgeService):
       preHandler: requireRoles(...PROGRESS_TOOL_ROLES),
     },
     async (req) => {
-      const { id, key } = req.params as { id: string; key: string };
-      const body = req.body as z.infer<typeof adminBody>;
+      const { id, key } = req.params;
+      const body = req.body;
       return badges.adminSet(id, key, body.action, body.tier, body.reason, req.user!.id);
     },
   );

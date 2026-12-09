@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import type { FastifyInstance } from 'fastify';
+import { zodRoutes } from '../plugins/zod-provider.js';
 import { z } from 'zod';
 import {
   COUCH_DECK_DEFAULT,
@@ -145,10 +146,11 @@ export function couchDeck(
   return cards.length > 0 ? cards : null;
 }
 
-export function registerCouchRoutes(app: FastifyInstance, sources: TrustedSources): void {
+export function registerCouchRoutes(server: FastifyInstance, sources: TrustedSources): void {
+  const app = zodRoutes(server);
   const offer = async (dialect: GameDialect): Promise<CouchOffer> => couchOffer(await sources.content('word_card', dialect), dialect);
   app.get('/games/impostor/couch', { schema: { querystring: offerQuery }, preHandler: requireAuth }, async (req): Promise<CouchOffer | EveryDialect<CouchOffer>> => {
-    const { dialect } = req.query as z.infer<typeof offerQuery>;
+    const { dialect } = req.query;
     return dialect ? offer(dialect) : { dialects: await Promise.all(GAME_DIALECTS.map(offer)) };
   });
 
@@ -156,9 +158,9 @@ export function registerCouchRoutes(app: FastifyInstance, sources: TrustedSource
     '/games/impostor/couch/deck',
     { schema: { body: deckBody }, config: { rateLimit: { max: DECKS_PER_MINUTE, windowMs: 60_000 } }, preHandler: requireAuth },
     async (req, reply): Promise<CouchDeck> => {
-      const b = req.body as z.infer<typeof deckBody>;
+      const b = req.body;
       // a deck is an evening's rounds on one phone, and the day's free play of Xapînok (plus/daily-play.ts)
-      const cards = await dailyPlayFor(app).around(req.user!.id, 'impostor', async () => {
+      const cards = await dailyPlayFor(server).around(req.user!.id, 'impostor', async () => {
         const dealt = couchDeck(await sources.content('word_card', b.dialect), b.dialect, b.difficulty, b.category ?? null, b.count, randomUUID(), b.exclude);
         if (!dealt) throw new AppError('GAME_UNAVAILABLE', 409, 'there are not enough approved word cards for this game now');
         return dealt;

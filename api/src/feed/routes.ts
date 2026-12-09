@@ -1,6 +1,7 @@
 import type { FastifyInstance } from 'fastify';
+import { zodRoutes } from '../plugins/zod-provider.js';
 import { z } from 'zod';
-import { FEED_PERIODS, FEED_SORTS, type FeedPeriod, type FeedSort } from '@kurda/shared';
+import { FEED_PERIODS, FEED_SORTS } from '@kurda/shared';
 import { requireAccount } from '../plugins/auth.js';
 import { AppError } from '../plugins/errors.js';
 import { FeedService, isFeedKind, isFeedSection } from './service.js';
@@ -9,7 +10,8 @@ import { FeedService, isFeedKind, isFeedSection } from './service.js';
  * The community wall. Public, so a guest can read it; signing in adds your own like and bookmark state to each
  * card, which is why the viewer is optional.
  */
-export function registerFeedRoutes(app: FastifyInstance): void {
+export function registerFeedRoutes(server: FastifyInstance): void {
+  const app = zodRoutes(server);
   const feed = new FeedService(app.db);
 
   app.get(
@@ -28,14 +30,7 @@ export function registerFeedRoutes(app: FastifyInstance): void {
       },
     },
     async (req) => {
-      const { section = 'all', kind = 'all', sort, period, limit, offset } = req.query as {
-        section?: string;
-        kind?: string;
-        sort?: FeedSort;
-        period?: FeedPeriod;
-        limit?: number;
-        offset?: number;
-      };
+      const { section = 'all', kind = 'all', sort, period, limit, offset } = req.query;
       if (!isFeedSection(section)) throw new AppError('BAD_SECTION', 400, 'unknown feed section');
       if (!isFeedKind(kind)) throw new AppError('BAD_KIND', 400, 'unknown feed filter');
 
@@ -68,7 +63,7 @@ export function registerFeedRoutes(app: FastifyInstance): void {
       preHandler: requireAccount,
     },
     async (req) => {
-      const { limit, offset } = req.query as { limit?: number; offset?: number };
+      const { limit, offset } = req.query;
       return {
         items: await feed.saved(req.user!.id, {
           limit,

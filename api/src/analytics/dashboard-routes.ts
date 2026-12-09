@@ -1,4 +1,5 @@
 import type { FastifyInstance } from 'fastify';
+import { zodRoutes } from '../plugins/zod-provider.js';
 import { z } from 'zod';
 import { requireRoles } from '../plugins/auth.js';
 import { daysBefore } from './dashboards.js';
@@ -18,12 +19,13 @@ function range(q: { from?: string; to?: string }): { from: string; to: string } 
 }
 
 /** Core analytics dashboards, admin-only. */
-export function registerDashboardRoutes(app: FastifyInstance, dashboards: DashboardService): void {
+export function registerDashboardRoutes(server: FastifyInstance, dashboards: DashboardService): void {
+  const app = zodRoutes(server);
   app.get(
     '/admin/analytics/activity',
     { schema: { querystring: rangeQuery }, preHandler: requireRoles('admin') },
     async (req) => {
-      const { from, to } = range(req.query as z.infer<typeof rangeQuery>);
+      const { from, to } = range(req.query);
       return { from, to, points: await dashboards.activity(from, to) };
     },
   );
@@ -32,7 +34,7 @@ export function registerDashboardRoutes(app: FastifyInstance, dashboards: Dashbo
     '/admin/analytics/retention',
     { schema: { querystring: rangeQuery }, preHandler: requireRoles('admin') },
     async (req) => {
-      const { from, to } = range(req.query as z.infer<typeof rangeQuery>);
+      const { from, to } = range(req.query);
       return { from, to, cohorts: await dashboards.retention(from, to) };
     },
   );
@@ -41,7 +43,7 @@ export function registerDashboardRoutes(app: FastifyInstance, dashboards: Dashbo
     '/admin/analytics/funnel',
     { schema: { querystring: rangeQuery.extend({ name: z.enum(['onboarding', 'lesson']) }) }, preHandler: requireRoles('admin') },
     async (req) => {
-      const q = req.query as z.infer<typeof rangeQuery> & { name: string };
+      const q = req.query;
       const { from, to } = range(q);
       return { name: q.name, from, to, steps: await dashboards.funnel(q.name, from, to) };
     },
@@ -56,7 +58,7 @@ export function registerDashboardRoutes(app: FastifyInstance, dashboards: Dashbo
       preHandler: requireRoles('admin'),
     },
     async (req) => {
-      const day = (req.query as { day?: string }).day;
+      const day = req.query.day;
       await dashboards.refreshDay(day);
       return { ok: true };
     },

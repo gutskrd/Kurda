@@ -1,4 +1,5 @@
 import type { FastifyInstance } from 'fastify';
+import { zodRoutes } from '../plugins/zod-provider.js';
 import { z } from 'zod';
 import { lowerUuid } from '../http/ids.js';
 import { requireAuth } from '../plugins/auth.js';
@@ -17,23 +18,24 @@ const answerBodySchema = z.object({
 });
 
 export function registerLessonRoutes(
-  app: FastifyInstance,
+  server: FastifyInstance,
   earn?: EarnGranter,
   xp?: XpService,
   milestones?: MilestoneRecorder,
 ): void {
+  const app = zodRoutes(server);
   // perfect first completions ask for their Zêr inside `complete`; the rule is switched off, so none is paid unless an admin switches it on
   const sessions = new LessonSessionService(app.db, { xp, earn, milestones, log: app.log });
   const content = new ContentRepository(app.db);
   // lessons played offline are completed by the same service, so they earn exactly what an online lesson earns
-  registerOfflineRoutes(app, sessions);
+  registerOfflineRoutes(server, sessions);
 
   /** A skill's markdown grammar note for the "Tips" tab, and the words its lessons bring in, for its guide, in the learner's lesson language. */
   app.get(
     '/skills/:id/grammar',
     { schema: { params: z.object({ id: lowerUuid() }) }, preHandler: requireAuth },
     async (req) => {
-      const { id } = req.params as { id: string };
+      const { id } = req.params;
       const [grammarMd, lang] = await Promise.all([content.grammarForSkill(id), learnerLangOf(app.db, req.user!.id)]);
       if (grammarMd === null) throw new AppError('GRAMMAR_NOT_FOUND', 404, 'no grammar note for this skill');
       return { skillId: id, grammarMd: lessonText(lang, grammarMd), words: newWordsIn(lang, await content.newWordsForSkill(id)), lessonLang: lang };
@@ -44,14 +46,14 @@ export function registerLessonRoutes(
   app.get(
     '/lessons/:id/session',
     { schema: { params: z.object({ id: lowerUuid() }) }, preHandler: requireAuth },
-    async (req) => sessions.startOrResume(req.user!.id, (req.params as { id: string }).id),
+    async (req) => sessions.startOrResume(req.user!.id, req.params.id),
   );
 
   /** Reconnect / refresh a session (resume). */
   app.get(
     '/sessions/:id',
     { schema: { params: z.object({ id: lowerUuid() }) }, preHandler: requireAuth },
-    async (req) => sessions.view((req.params as { id: string }).id, req.user!.id),
+    async (req) => sessions.view(req.params.id, req.user!.id),
   );
 
   /** Submit one answer — graded server-side, idempotent per exercise. */
@@ -62,8 +64,8 @@ export function registerLessonRoutes(
       preHandler: requireAuth,
     },
     async (req) => {
-      const { id } = req.params as { id: string };
-      const body = req.body as z.infer<typeof answerBodySchema>;
+      const { id } = req.params;
+      const body = req.body;
       return sessions.submitAnswer(id, req.user!.id, body.exerciseId, body.answer);
     },
   );
@@ -79,8 +81,8 @@ export function registerLessonRoutes(
       preHandler: requireAuth,
     },
     async (req) => {
-      const { id } = req.params as { id: string };
-      const body = req.body as z.infer<typeof answerBodySchema>;
+      const { id } = req.params;
+      const body = req.body;
       return sessions.retry(id, req.user!.id, body.exerciseId, body.answer);
     },
   );
@@ -96,6 +98,6 @@ export function registerLessonRoutes(
       config: { skipValidation: true },
       preHandler: requireAuth,
     },
-    async (req) => sessions.complete((req.params as { id: string }).id, req.user!.id),
+    async (req) => sessions.complete(req.params.id, req.user!.id),
   );
 }

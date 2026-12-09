@@ -1,7 +1,8 @@
 import type { FastifyInstance } from 'fastify';
+import { zodRoutes } from '../plugins/zod-provider.js';
 import { z } from 'zod';
 import { lowerUuid } from '../http/ids.js';
-import { MESSAGE_REACTIONS, type ChatUnread, type MessageReaction } from '@kurda/shared';
+import { MESSAGE_REACTIONS, type ChatUnread } from '@kurda/shared';
 import { requireAccount } from '../plugins/auth.js';
 import { requireBirthMonth } from '../users/age.js';
 import { requireUnrestricted } from '../moderation/restrictions.js';
@@ -19,11 +20,12 @@ const messageParams = z.object({ userId: lowerUuid(), messageId: lowerUuid() });
 
 /** Direct messages: sent over HTTP, received and acknowledged over the WebSocket. */
 export function registerChatRoutes(
-  app: FastifyInstance,
+  server: FastifyInstance,
   chat: ChatService,
   trust?: TrustService,
   aiMod?: AiModerationService,
 ): void {
+  const app = zodRoutes(server);
   /** Conversation list with last message + unread counts; not while a parent has messages switched off. */
   app.get('/chat/conversations', { preHandler: [requireAccount, requireSwitchOn('chat')] }, async (req) => ({
     conversations: await chat.conversations(req.user!.id, (k) => (app.storage ? app.storage.publicUrl(k) : null)),
@@ -40,8 +42,8 @@ export function registerChatRoutes(
       preHandler: [requireAccount, requireSwitchOn('chat')],
     },
     async (req) => {
-      const { userId } = req.params as { userId: string };
-      const { before } = req.query as { before?: string };
+      const { userId } = req.params;
+      const { before } = req.query;
       const publicUrl = (k: string): string | null => (app.storage ? app.storage.publicUrl(k) : null);
       return { messages: await chat.history(req.user!.id, userId, before, 30, publicUrl) };
     },
@@ -57,8 +59,8 @@ export function registerChatRoutes(
       preHandler: [requireAccount, requireBirthMonth, requireUnrestricted('chat')],
     },
     async (req, reply) => {
-      const { userId } = req.params as { userId: string };
-      const { body, thanksFor } = req.body as { body: string; thanksFor?: string };
+      const { userId } = req.params;
+      const { body, thanksFor } = req.body;
       if (thanksFor) {
         // the words are not the sender's, so only the pace is checked
         const pace = trust ? await trust.checkAction(req.user!.id, 'message') : null;
@@ -125,8 +127,8 @@ export function registerChatRoutes(
       preHandler: [requireAccount, requireBirthMonth, requireUnrestricted('chat')],
     },
     async (req) => {
-      const { userId, messageId } = req.params as { userId: string; messageId: string };
-      const { emoji } = req.body as { emoji: MessageReaction | null };
+      const { userId, messageId } = req.params;
+      const { emoji } = req.body;
       if (emoji) {
         const redis = app.hasDecorator('redis') ? app.redis : undefined;
         await takeDailyOrRefuse(redis, 'likes_per_day', req.user!.id, 'too many reactions today; try again tomorrow', { prefix: 'message-reactions', log: app.log });
@@ -140,7 +142,7 @@ export function registerChatRoutes(
     '/chat/:userId/messages/:messageId',
     { schema: { params: messageParams }, config: { rateLimit: { max: 30, windowMs: 60_000, per: 'user-or-ip' as const } }, preHandler: requireAccount },
     async (req) => {
-      const { userId, messageId } = req.params as { userId: string; messageId: string };
+      const { userId, messageId } = req.params;
       await chat.unsend(req.user!.id, userId, messageId);
       return { ok: true };
     },
@@ -158,7 +160,7 @@ export function registerChatRoutes(
   app.post(
     '/chat/:userId/read',
     { schema: { params: userParam }, config: { skipValidation: true }, preHandler: requireAccount },
-    async (req) => ({ read: await chat.markRead(req.user!.id, (req.params as { userId: string }).userId) }),
+    async (req) => ({ read: await chat.markRead(req.user!.id, req.params.userId) }),
   );
 
   /**
@@ -176,7 +178,7 @@ export function registerChatRoutes(
       preHandler: requireAccount,
     },
     async (req) => {
-      await chat.typing(req.user!.id, (req.params as { userId: string }).userId);
+      await chat.typing(req.user!.id, req.params.userId);
       return { ok: true };
     },
   );

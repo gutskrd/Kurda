@@ -1,5 +1,6 @@
 import { dailyPlayFor } from '../plus/daily-play.js';
 import type { FastifyInstance } from 'fastify';
+import { zodRoutes } from '../plugins/zod-provider.js';
 import { z } from 'zod';
 import { lowerUuid } from '../http/ids.js';
 import { ACCENT_MODES, DEFAULT_ACCENT_MODE, TYPING_DIALECTS, type RaceLength } from '@kurda/shared';
@@ -52,9 +53,10 @@ const textBody = z.object({
 });
 
 export function registerRaceRoutes(
-  app: FastifyInstance,
+  server: FastifyInstance,
   deps: { milestones?: Pick<MilestoneRecorder, 'recordSoloGame'> } = {},
 ): void {
+  const app = zodRoutes(server);
   const race = new RaceService(app.db, deps);
   const texts = new RaceTextService(app.db);
   const canEdit = [requireAuth, requireRoles('admin', 'superadmin', 'content_editor')];
@@ -64,10 +66,10 @@ export function registerRaceRoutes(
   // takes longer than two seconds to type, so thirty a minute is no racer's
   // pace, only a script's (it had only the API's default of a hundred)
   app.post('/race', { schema: { body: startBody }, config: { rateLimit: { max: 30, windowMs: 60_000 } }, preHandler: requireAuth }, async (req, reply) => {
-    const { length, difficulty, dialect, accentMode } = req.body as z.infer<typeof startBody>;
+    const { length, difficulty, dialect, accentMode } = req.body;
     const userId = req.user!.id;
     const start = () => race.start(userId, { length: (length ?? difficulty) as RaceLength | undefined, dialect, accentMode });
-    const game = await dailyPlayFor(app).around(userId, 'race', start, (made) => made !== null);
+    const game = await dailyPlayFor(server).around(userId, 'race', start, (made) => made !== null);
     if (!game) {
       return reply.code(503).send({ code: 'EMPTY_RACE_POOL', message: 'no race texts available yet' });
     }
@@ -83,8 +85,8 @@ export function registerRaceRoutes(
       preHandler: requireAuth,
     },
     async (req, reply) => {
-      const { id } = req.params as { id: string };
-      const { typed } = req.body as z.infer<typeof finishBody>;
+      const { id } = req.params;
+      const { typed } = req.body;
       const res = await race.finish(req.user!.id, id, typed);
       if (res.ok) return res.result;
       return res.reason === 'not-found'
@@ -95,7 +97,7 @@ export function registerRaceRoutes(
 
   /** Your best runs and your personal best, each accent mode on its own (optionally one mode or variety). */
   app.get('/race/best', { schema: { querystring: bestQuery }, preHandler: requireAuth }, async (req) =>
-    race.best(req.user!.id, req.query as z.infer<typeof bestQuery>),
+    race.best(req.user!.id, req.query),
   );
 
   // ---- admin: the texts a race draws from --------------------------------
@@ -105,15 +107,15 @@ export function registerRaceRoutes(
   }));
 
   app.post('/admin/race/texts', { schema: { body: textBody }, preHandler: canEdit }, async (req, reply) =>
-    reply.code(201).send(await texts.create(req.body as z.infer<typeof textBody>)),
+    reply.code(201).send(await texts.create(req.body)),
   );
 
   app.put(
     '/admin/race/texts/:id',
     { schema: { params: z.object({ id: lowerUuid() }), body: textBody }, preHandler: canEdit },
     async (req) => {
-      const { id } = req.params as { id: string };
-      const updated = await texts.update(id, req.body as z.infer<typeof textBody>);
+      const { id } = req.params;
+      const updated = await texts.update(id, req.body);
       if (!updated) throw new AppError('NOT_FOUND', 404, 'no such text');
       return updated;
     },
@@ -124,7 +126,7 @@ export function registerRaceRoutes(
     '/admin/race/texts/:id',
     { schema: { params: z.object({ id: lowerUuid() }) }, config: { skipValidation: true }, preHandler: canEdit },
     async (req) => {
-      const { id } = req.params as { id: string };
+      const { id } = req.params;
       if (!(await texts.remove(id))) throw new AppError('NOT_FOUND', 404, 'no such text');
       return { ok: true };
     },

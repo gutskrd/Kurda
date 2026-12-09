@@ -1,4 +1,5 @@
 import type { FastifyInstance, FastifyReply } from 'fastify';
+import { zodRoutes } from '../plugins/zod-provider.js';
 import { z } from 'zod';
 import { lowerUuid } from '../http/ids.js';
 import { BAN_CONTENT_CHOICES, MAX_STATEMENT_LEN, REPORT_CATEGORY_KEYS } from '@kurda/shared';
@@ -8,7 +9,7 @@ import { hasCapability } from './roles.js';
 import { requireAdmin, requireCapability } from './routes.js';
 import type { AdminTotpService } from './totp-service.js';
 import { expiryFrom, normalizeReason } from './moderation.js';
-import { CONTENT_EDITOR, PLUS_GRANT_MAX_DAYS, USER_FILTERS, USERS_PAGE_MAX, VOICE_ACTOR, type UserFilter } from './user-admin-service.js';
+import { CONTENT_EDITOR, PLUS_GRANT_MAX_DAYS, USER_FILTERS, USERS_PAGE_MAX, VOICE_ACTOR } from './user-admin-service.js';
 import type { RoleResult, UserAdminService } from './user-admin-service.js';
 import type { ConfigService } from './config-service.js';
 import { VOICES_PER_ACCOUNT_MAX, setVoices, voicesOf } from '../recording/links.js';
@@ -75,11 +76,12 @@ function sendResult(reply: FastifyReply, res: ActionResult) {
 
 /** Admin user management: search, detail, moderation actions. */
 export function registerUserAdminRoutes(
-  app: FastifyInstance,
+  server: FastifyInstance,
   users: UserAdminService,
   totp: AdminTotpService,
   approvals: Pick<ConfigService, 'proposePlusGrant'>,
 ): void {
+  const app = zodRoutes(server);
   const canView = [requireAuth, requireAdmin(totp, 'superadmin', 'moderator', 'support')];
   // moderators, superadmins and the legacy admin role, like every moderation route
   const canModerate = [requireAuth, requireCapability('moderation.act')];
@@ -101,7 +103,7 @@ export function registerUserAdminRoutes(
       preHandler: canView,
     },
     async (req) => {
-      const { q, limit, offset, filter } = req.query as { q?: string; limit?: number; offset?: number; filter?: UserFilter };
+      const { q, limit, offset, filter } = req.query;
       return users.search(q, limit, offset, filter);
     },
   );
@@ -109,7 +111,7 @@ export function registerUserAdminRoutes(
   app.get('/admin/users/:id', { schema: { params: idParam }, config: { skipValidation: true }, preHandler: canView }, async (req, reply) => {
     // support staff can open a person's page, but what moderation knows about
     // them — appeal texts, reports, linked accounts — is for moderators
-    const detail = await users.detail((req.params as z.infer<typeof idParam>).id, {
+    const detail = await users.detail(req.params.id, {
       moderation: hasCapability(req.user!.roles, 'moderation.act'),
     });
     if (!detail) return reply.code(404).send({ code: 'NOT_FOUND', message: 'no such user' });
@@ -117,24 +119,24 @@ export function registerUserAdminRoutes(
   });
 
   app.post('/admin/users/:id/warn', { schema: { params: idParam, body: reasonBody }, preHandler: canModerate }, async (req, reply) => {
-    const reason = normalizeReason((req.body as z.infer<typeof reasonBody>).reason);
+    const reason = normalizeReason(req.body.reason);
     if (!reason) return reply.code(400).send({ code: 'REASON_REQUIRED', message: 'a reason is required' });
-    return sendResult(reply, await users.warn(req.user!.id, (req.params as z.infer<typeof idParam>).id, reason));
+    return sendResult(reply, await users.warn(req.user!.id, req.params.id, reason));
   });
 
   app.post('/admin/users/:id/mute', { schema: { params: idParam, body: muteBody }, preHandler: canModerate }, async (req, reply) => {
-    const b = req.body as z.infer<typeof muteBody>;
+    const b = req.body;
     const reason = normalizeReason(b.reason);
     if (!reason) return reply.code(400).send({ code: 'REASON_REQUIRED', message: 'a reason is required' });
     const until = expiryFrom(new Date(), b.hours)!; // schema guarantees hours >= 1
-    return sendResult(reply, await users.mute(req.user!.id, (req.params as z.infer<typeof idParam>).id, reason, until));
+    return sendResult(reply, await users.mute(req.user!.id, req.params.id, reason, until));
   });
 
   app.post('/admin/users/:id/ban', { schema: { params: idParam, body: banBody }, preHandler: canModerate }, async (req, reply) => {
-    const b = req.body as z.infer<typeof banBody>;
+    const b = req.body;
     const reason = normalizeReason(b.reason);
     if (!reason) return reply.code(400).send({ code: 'REASON_REQUIRED', message: 'a reason is required' });
-    const id = (req.params as z.infer<typeof idParam>).id;
+    const id = req.params.id;
     const ban = {
       policy: b.policy,
       statement: b.statement,
@@ -147,16 +149,16 @@ export function registerUserAdminRoutes(
   });
 
   app.post('/admin/users/:id/unban', { schema: { params: idParam, body: reasonBody }, preHandler: canModerate }, async (req, reply) => {
-    const reason = normalizeReason((req.body as z.infer<typeof reasonBody>).reason);
+    const reason = normalizeReason(req.body.reason);
     if (!reason) return reply.code(400).send({ code: 'REASON_REQUIRED', message: 'a reason is required' });
-    return sendResult(reply, await users.unban(req.user!.id, (req.params as z.infer<typeof idParam>).id, reason));
+    return sendResult(reply, await users.unban(req.user!.id, req.params.id, reason));
   });
 
   /** What the user owns (for the panel's item list). */
   app.get(
     '/admin/users/:id/items',
     { schema: { params: idParam }, config: { skipValidation: true }, preHandler: canView },
-    async (req) => ({ items: await users.items((req.params as z.infer<typeof idParam>).id) }),
+    async (req) => ({ items: await users.items(req.params.id) }),
   );
 
   /** Give a catalog item, free. Same economy bar as changing a balance. */
@@ -164,10 +166,10 @@ export function registerUserAdminRoutes(
     '/admin/users/:id/items',
     { schema: { params: idParam, body: itemBody }, preHandler: canAdjustEconomy },
     async (req, reply) => {
-      const b = req.body as z.infer<typeof itemBody>;
+      const b = req.body;
       const reason = normalizeReason(b.reason);
       if (!reason) return reply.code(400).send({ code: 'REASON_REQUIRED', message: 'a reason is required' });
-      return sendResult(reply, await users.grantItem(req.user!.id, (req.params as z.infer<typeof idParam>).id, b.sku, reason));
+      return sendResult(reply, await users.grantItem(req.user!.id, req.params.id, b.sku, reason));
     },
   );
 
@@ -196,10 +198,10 @@ export function registerUserAdminRoutes(
     '/admin/users/:id/content-editor',
     { schema: { params: idParam, body: editorBody }, preHandler: canAdjustEconomy },
     async (req, reply) => {
-      const b = req.body as z.infer<typeof editorBody>;
+      const b = req.body;
       const reason = normalizeReason(b.reason);
       if (!reason) return reply.code(400).send({ code: 'REASON_REQUIRED', message: 'a reason is required' });
-      const target = (req.params as z.infer<typeof idParam>).id;
+      const target = req.params.id;
       return roleReply(reply, target, CONTENT_EDITOR, b.on, await users.setContentEditor(req.user!.id, target, b.on, reason));
     },
   );
@@ -212,10 +214,10 @@ export function registerUserAdminRoutes(
     '/admin/users/:id/voice-actor',
     { schema: { params: idParam, body: editorBody }, preHandler: canAdjustEconomy },
     async (req, reply) => {
-      const b = req.body as z.infer<typeof editorBody>;
+      const b = req.body;
       const reason = normalizeReason(b.reason);
       if (!reason) return reply.code(400).send({ code: 'REASON_REQUIRED', message: 'a reason is required' });
-      const target = (req.params as z.infer<typeof idParam>).id;
+      const target = req.params.id;
       return roleReply(reply, target, VOICE_ACTOR, b.on, await users.setVoiceActor(req.user!.id, target, b.on, reason));
     },
   );
@@ -225,13 +227,13 @@ export function registerUserAdminRoutes(
    * needs a reason, which the audit log keeps.
    */
   app.get('/admin/users/:id/voices', { schema: { params: idParam }, config: { skipValidation: true }, preHandler: canAdjustEconomy }, async (req) => {
-    return { voices: await voicesOf(app.db, (req.params as z.infer<typeof idParam>).id) };
+    return { voices: await voicesOf(app.db, req.params.id) };
   });
 
   app.put('/admin/users/:id/voices', { schema: { params: idParam, body: voicesBody }, preHandler: canAdjustEconomy }, async (req, reply) => {
-    const b = req.body as z.infer<typeof voicesBody>;
+    const b = req.body;
     if (!normalizeReason(b.reason)) return reply.code(400).send({ code: 'REASON_REQUIRED', message: 'a reason is required' });
-    const res = await setVoices(app.db, req.user!.id, (req.params as z.infer<typeof idParam>).id, b.voices);
+    const res = await setVoices(app.db, req.user!.id, req.params.id, b.voices);
     if (res.ok) return { voices: res.after, changed: res.changed };
     if (res.code === 'NOT_FOUND') return reply.code(404).send({ code: res.code, message: 'no such user' });
     if (res.code === 'USER_BANNED') return reply.code(409).send({ code: res.code, message: 'a banned account cannot be given a voice to record' });
@@ -243,8 +245,8 @@ export function registerUserAdminRoutes(
     '/admin/users/:id/items/:sku',
     { schema: { params: itemParams, body: reasonBody }, preHandler: canAdjustEconomy },
     async (req, reply) => {
-      const { id, sku } = req.params as z.infer<typeof itemParams>;
-      const reason = normalizeReason((req.body as z.infer<typeof reasonBody>).reason);
+      const { id, sku } = req.params;
+      const reason = normalizeReason(req.body.reason);
       if (!reason) return reply.code(400).send({ code: 'REASON_REQUIRED', message: 'a reason is required' });
       return sendResult(reply, await users.revokeItem(req.user!.id, id, sku, reason));
     },
@@ -256,11 +258,11 @@ export function registerUserAdminRoutes(
     '/admin/users/:id/wallet',
     { schema: { params: idParam, body: walletBody }, config: walletLimit, preHandler: canAdjustEconomy },
     async (req, reply) => {
-      const b = req.body as z.infer<typeof walletBody>;
+      const b = req.body;
       const reason = normalizeReason(b.reason);
       if (!reason) return reply.code(400).send({ code: 'REASON_REQUIRED', message: 'a reason is required' });
       if (b.amount === 0) return reply.code(400).send({ code: 'INVALID_AMOUNT', message: 'amount must be non-zero' });
-      const userId = (req.params as z.infer<typeof idParam>).id;
+      const userId = req.params.id;
       return sendResult(reply, await users.adjustWallet(req.user!.id, userId, b.currency, b.amount, reason, b.idempotencyKey));
     },
   );
@@ -274,10 +276,10 @@ export function registerUserAdminRoutes(
     '/admin/users/:id/plus',
     { schema: { params: idParam, body: plusBody }, config: walletLimit, preHandler: canAdjustEconomy },
     async (req, reply) => {
-      const b = req.body as z.infer<typeof plusBody>;
+      const b = req.body;
       const reason = normalizeReason(b.reason);
       if (!reason) return reply.code(400).send({ code: 'REASON_REQUIRED', message: 'a reason is required' });
-      const userId = (req.params as z.infer<typeof idParam>).id;
+      const userId = req.params.id;
       if (userId === req.user!.id) {
         const change = await approvals.proposePlusGrant(req.user!.id, { userId, days: b.days, reason });
         return reply.code(202).send({ status: 'pending', id: change.id });

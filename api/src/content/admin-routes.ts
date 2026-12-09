@@ -1,4 +1,5 @@
 import type { FastifyInstance } from 'fastify';
+import { zodRoutes } from '../plugins/zod-provider.js';
 import { z } from 'zod';
 import { lowerUuid } from '../http/ids.js';
 import { requireAuth } from '../plugins/auth.js';
@@ -43,10 +44,11 @@ const updateBody = z.object({
 
 /** Admin content management: draft→review→publish with optimistic locking. */
 export function registerContentAdminRoutes(
-  app: FastifyInstance,
+  server: FastifyInstance,
   content: ContentAdminService,
   totp: AdminTotpService,
 ): void {
+  const app = zodRoutes(server);
   // content_editor + superadmin both hold content.edit/content.publish
   const guard = { preHandler: [requireAuth, requireAdmin(totp, 'superadmin', 'content_editor')] };
   const guardNoValidation = { config: { skipValidation: true }, preHandler: guard.preHandler };
@@ -57,7 +59,7 @@ export function registerContentAdminRoutes(
    * `course` keeps one course's lessons by slug; `q` matches titles or an id.
    */
   app.get('/admin/content/lessons', { schema: { querystring: listQuery }, preHandler: guard.preHandler }, async (req) => {
-    const q = req.query as z.infer<typeof listQuery>;
+    const q = req.query;
     const [list, skills, courses] = await Promise.all([
       content.listLessons({ status: q.status, course: q.course, q: q.q, limit: q.limit }),
       content.skillOptions(),
@@ -67,13 +69,13 @@ export function registerContentAdminRoutes(
   });
 
   app.post('/admin/content/lessons', { schema: { body: createBody }, preHandler: guard.preHandler }, async (req, reply) => {
-    const b = req.body as z.infer<typeof createBody>;
+    const b = req.body;
     const res = await content.createDraft(b.skillId, b.position, b.titleKu, b.titleEn);
     return reply.code(201).send(res);
   });
 
   app.get('/admin/content/lessons/:id', { schema: { params: idParam }, ...guardNoValidation }, async (req, reply) => {
-    const lesson = await content.getLesson((req.params as z.infer<typeof idParam>).id);
+    const lesson = await content.getLesson(req.params.id);
     if (!lesson) return reply.code(404).send({ code: 'NOT_FOUND', message: 'no such lesson' });
     return lesson;
   });
@@ -82,8 +84,8 @@ export function registerContentAdminRoutes(
     '/admin/content/lessons/:id',
     { schema: { params: idParam, body: updateBody }, preHandler: guard.preHandler },
     async (req, reply) => {
-      const { id } = req.params as z.infer<typeof idParam>;
-      const b = req.body as z.infer<typeof updateBody>;
+      const { id } = req.params;
+      const b = req.body;
       const res = await content.updateDraft(
         id,
         { titleKu: b.titleKu, titleEn: b.titleEn, exercises: b.exercises as ExerciseInput[] },
@@ -104,7 +106,7 @@ export function registerContentAdminRoutes(
     ['reject', content.reject],
   ] as const) {
     app.post(`/admin/content/lessons/:id/${verb}`, { schema: { params: idParam }, ...guardNoValidation }, async (req, reply) => {
-      const res = await method.call(content, (req.params as z.infer<typeof idParam>).id);
+      const res = await method.call(content, req.params.id);
       if (res.ok) return { ok: true };
       if (res.code === 'NOT_FOUND') return reply.code(404).send({ code: res.code, message: 'no such lesson' });
       if (res.code === 'LISTENING_AUDIO_MISSING') {
@@ -119,7 +121,7 @@ export function registerContentAdminRoutes(
   }
 
   app.post('/admin/content/lessons/:id/new-version', { schema: { params: idParam }, ...guardNoValidation }, async (req, reply) => {
-    const res = await content.editPublished((req.params as z.infer<typeof idParam>).id);
+    const res = await content.editPublished(req.params.id);
     if (res.ok) return reply.code(201).send({ lessonId: res.lessonId });
     if (res.code === 'NOT_FOUND') return reply.code(404).send({ code: res.code, message: 'no such lesson' });
     return reply.code(409).send({ code: res.code, message: 'only published lessons can be re-versioned' });

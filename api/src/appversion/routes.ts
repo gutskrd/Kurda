@@ -1,4 +1,5 @@
 import type { FastifyInstance } from 'fastify';
+import { zodRoutes } from '../plugins/zod-provider.js';
 import { z } from 'zod';
 import { APP_VERSION_HEADER, UPDATE_REQUIRED_CODE, parseAppVersionHeader, type AppUpdate } from '@kurda/shared';
 import { requireAuth, requireRoles } from '../plugins/auth.js';
@@ -45,13 +46,14 @@ const rule = z.object({ minimum: version, latest: version });
 const settingsBody = z.object({ ios: rule, android: rule });
 
 /** The versions are for superadmins only, since raising the oldest allowed one shuts older apps out; changes are audited. */
-export function registerAppVersionRoutes(app: FastifyInstance, versions: AppVersionService): void {
+export function registerAppVersionRoutes(server: FastifyInstance, versions: AppVersionService): void {
+  const app = zodRoutes(server);
   const superadmins = [requireAuth, requireRoles('superadmin')];
 
   app.get('/admin/app-versions', { config: { skipValidation: true }, preHandler: superadmins }, async () => versions.state());
 
   app.put('/admin/app-versions', { schema: { body: settingsBody }, preHandler: superadmins }, async (req, reply) => {
-    const res = await versions.set(req.user!.id, req.body as z.infer<typeof settingsBody>);
+    const res = await versions.set(req.user!.id, req.body);
     if (!res.ok) return reply.code(res.status).send({ code: res.code, message: res.message, requestId: req.id });
     return res.state;
   });

@@ -28,6 +28,7 @@
  */
 import { randomUUID } from 'node:crypto';
 import type { FastifyInstance } from 'fastify';
+import { zodRoutes } from '../plugins/zod-provider.js';
 import type pg from 'pg';
 import { z } from 'zod';
 import { lowerUuid } from '../http/ids.js';
@@ -296,13 +297,14 @@ async function reportedCard(db: Pick<pg.Pool, 'query'>, userId: string, body: z.
   return { identity: deal.identity.id, fact: question.fact };
 }
 
-export function registerWhoAmICouchRoutes(app: FastifyInstance, sources: TrustedSources): void {
+export function registerWhoAmICouchRoutes(server: FastifyInstance, sources: TrustedSources): void {
+  const app = zodRoutes(server);
   const offer = async (dialect: GameDialect): Promise<WhoAmICouchOffer> => ({ dialect, difficulties: tableDifficulties(await whoAmIPool(sources, dialect)) });
   app.get(
     '/games/who-am-i/couch',
     { schema: { querystring: offerQuery }, preHandler: requireAuth },
     async (req): Promise<WhoAmICouchOffer | EveryDialect<WhoAmICouchOffer>> => {
-      const { dialect } = req.query as z.infer<typeof offerQuery>;
+      const { dialect } = req.query;
       return dialect ? offer(dialect) : { dialects: await Promise.all(GAME_DIALECTS.map(offer)) };
     },
   );
@@ -311,10 +313,10 @@ export function registerWhoAmICouchRoutes(app: FastifyInstance, sources: Trusted
     '/games/who-am-i/couch/deal',
     { schema: { body: dealBody }, config: { rateLimit: { max: DEALS_PER_MINUTE, windowMs: 60_000 } }, preHandler: requireAuth },
     async (req, reply): Promise<WhoAmICouchDeals> => {
-      const b = req.body as z.infer<typeof dealBody>;
+      const b = req.body;
       const answers: WhoAmIAnswerCount = b.answers === 4 ? 4 : 2;
       // a deal is a game at the table, and the day's free play of Ez kî me? (plus/daily-play.ts)
-      const dealt = await dailyPlayFor(app).around(req.user!.id, 'who-am-i', async () => {
+      const dealt = await dailyPlayFor(server).around(req.user!.id, 'who-am-i', async () => {
         const pool = await whoAmIPool(sources, b.dialect);
         const table = tableDifficulties(pool).includes(b.difficulty)
           ? dealTable(
@@ -338,7 +340,7 @@ export function registerWhoAmICouchRoutes(app: FastifyInstance, sources: Trusted
     '/games/who-am-i/report',
     { schema: { body: reportBody }, config: { rateLimit: { max: REPORTS_PER_MINUTE, windowMs: 60_000 } }, preHandler: requireAuth },
     async (req): Promise<{ counted: boolean }> => {
-      const b = req.body as z.infer<typeof reportBody>;
+      const b = req.body;
       const userId = req.user!.id;
       const card = await reportedCard(app.db, userId, b);
       if (!card) throw new AppError('NOT_FOUND', 404, 'no such card and question to report');

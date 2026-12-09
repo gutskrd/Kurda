@@ -1,4 +1,5 @@
 import type { FastifyInstance } from 'fastify';
+import { zodRoutes } from '../plugins/zod-provider.js';
 import { z } from 'zod';
 import { lowerUuid } from '../http/ids.js';
 import { requireAuth } from '../plugins/auth.js';
@@ -23,14 +24,15 @@ const guessBody = z.object({
  * protect server-side scoring.
  */
 export function registerWordleRoutes(
-  app: FastifyInstance,
+  server: FastifyInstance,
   deps: { streaks?: StreakService; milestones?: MilestoneRecorder & Partial<SavedWordsBadges> } = {},
 ): void {
+  const app = zodRoutes(server);
   // a word saved from a game moves the Gencîne badge, as one saved from the dictionary does
   const onWordSaved = deps.milestones?.onWordSaved?.bind(deps.milestones);
   const savedWords = new SavedWordsService(app.db, undefined, onWordSaved ? { onWordSaved } : undefined);
   const wordle = new WordleService(app.db, { ...deps, savedWords });
-  const daily = dailyPlayFor(app);
+  const daily = dailyPlayFor(server);
 
   /**
    * What can be gone back to today without a play (each daily started, an unfinished practice game) and the day's
@@ -48,7 +50,7 @@ export function registerWordleRoutes(
     // a round is a row and a read of the word pool: thirty a minute is more than anyone plays, and few enough not to be a tap left running
     { schema: { body: difficultyBody }, config: { rateLimit: { max: 30, windowMs: 60_000 } }, preHandler: requireAuth },
     async (req, reply) => {
-      const { difficulty, dialect } = req.body as z.infer<typeof difficultyBody>;
+      const { difficulty, dialect } = req.body;
       const userId = req.user!.id;
       const res = await wordle.startDaily(userId, difficulty, { takePlay: () => daily.take(userId, 'peyvok'), dialect });
       if (!res.ok) {
@@ -64,7 +66,7 @@ export function registerWordleRoutes(
     // a round is a row and a read of the word pool: thirty a minute is more than anyone plays, and few enough not to be a tap left running
     { schema: { body: difficultyBody }, config: { rateLimit: { max: 30, windowMs: 60_000 } }, preHandler: requireAuth },
     async (req, reply) => {
-      const { difficulty, dialect } = req.body as z.infer<typeof difficultyBody>;
+      const { difficulty, dialect } = req.body;
       const userId = req.user!.id;
       const res = await daily.around(userId, 'peyvok', () => wordle.startPractice(userId, difficulty, dialect), (r) => r.ok);
       if (!res.ok) {
@@ -83,8 +85,8 @@ export function registerWordleRoutes(
       preHandler: requireAuth,
     },
     async (req, reply) => {
-      const { id } = req.params as { id: string };
-      const { word } = req.body as z.infer<typeof guessBody>;
+      const { id } = req.params;
+      const { word } = req.body;
       const res = await wordle.guess(req.user!.id, id, word);
       if (res.ok) return res.game;
       switch (res.reason) {
@@ -113,7 +115,7 @@ export function registerWordleRoutes(
       preHandler: requireAuth,
     },
     async (req, reply) => {
-      const { id } = req.params as { id: string };
+      const { id } = req.params;
       const res = await wordle.saveWord(req.user!.id, id);
       if (res.ok) return { saved: true, scheduled: res.saved.scheduled, wordsLearned: res.wordsLearned };
       switch (res.reason) {

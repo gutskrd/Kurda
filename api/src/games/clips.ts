@@ -15,6 +15,7 @@
  * players request before playing. Browsers may cache it for as long as the round has left; shared caches may not.
  */
 import type { FastifyInstance } from 'fastify';
+import { zodRoutes } from '../plugins/zod-provider.js';
 import { z } from 'zod';
 import { lowerUuid } from '../http/ids.js';
 import { AppError } from '../plugins/errors.js';
@@ -55,9 +56,10 @@ interface ClipItem {
   recording?: RecordingRef;
 }
 
-export function registerGameClipRoute(app: FastifyInstance, files: RecordingFiles): void {
+export function registerGameClipRoute(server: FastifyInstance, files: RecordingFiles): void {
+  const app = zodRoutes(server);
   app.get('/games/solo/sessions/:id/clips/:clip', { schema: { params }, config: { rateLimit: CLIP_RATE } }, async (req, reply) => {
-    const { id, clip } = req.params as z.infer<typeof params>;
+    const { id, clip } = req.params;
     const res = await app.db.query<{ items: ClipItem[]; live: boolean; seconds_left: number }>(
       `SELECT items, expires_at > now() AS live, GREATEST(1, ceil(extract(epoch FROM expires_at - now())))::int AS seconds_left FROM game_sessions WHERE id = $1`,
       [id],

@@ -1,4 +1,5 @@
 import type { FastifyInstance } from 'fastify';
+import { zodRoutes } from '../plugins/zod-provider.js';
 import { z } from 'zod';
 import { lowerUuid } from '../http/ids.js';
 import {
@@ -8,7 +9,6 @@ import {
   GROUP_NAME_MAX,
   GROUP_NAME_MIN,
   GROUP_REQUEST_NOTE_MAX,
-  type GroupBanDuration,
 } from '@kurda/shared';
 import { requireAccount } from '../plugins/auth.js';
 import { AppError } from '../plugins/errors.js';
@@ -32,12 +32,13 @@ const memberParam = z.object({ id: lowerUuid(), userId: lowerUuid() });
  * someone banned, its name and their standing), and let people in one way, an owner or admin adding a friend.
  */
 export function registerGroupRoutes(
-  app: FastifyInstance,
+  server: FastifyInstance,
   groups: GroupService,
   trust?: TrustService,
   config?: AppConfig,
   aiMod?: AiModerationService,
 ): void {
+  const app = zodRoutes(server);
   const publicUrl = (k: string): string | null => (app.storage ? app.storage.publicUrl(k) : null);
   /**
    * The classifier's verdict on a group's published text (name, description, ban reason, request note), after the
@@ -65,7 +66,7 @@ export function registerGroupRoutes(
       preHandler: [requireAccount, requireBirthMonth, requireUnrestricted('post'), requireParental('chat')],
     },
     async (req, reply) => {
-      const input = req.body as { name: string; description?: string };
+      const input = req.body;
       await screen(req.user!.id, undefined, input.name, input.description);
       if (trust) {
         // Per-trust-level cap, so a new account cannot create many groups quickly.
@@ -93,7 +94,7 @@ export function registerGroupRoutes(
    * 404 GROUP_NOT_FOUND, as for an unknown id.
    */
   app.get('/groups/:id', { schema: { params: idParam }, preHandler: [requireAccount, requireSwitchOn('chat')] }, async (req) => {
-    const id = (req.params as { id: string }).id;
+    const id = req.params.id;
     // The new picture a person is still checking: for the group's owner and admins and whoever put it up, never for others.
     return groups.get(id, req.user!.id, publicUrl, app.hasDecorator('pictures') ? (key) => app.pictures.ownerLink(key) : undefined);
   });
@@ -119,8 +120,8 @@ export function registerGroupRoutes(
       preHandler: [requireAccount, requireBirthMonth, requireUnrestricted('post')],
     },
     async (req) => {
-      const { id } = req.params as { id: string };
-      const { name, description } = req.body as { name?: string; description?: string | null };
+      const { id } = req.params;
+      const { name, description } = req.body;
       if (name === undefined && description === undefined) {
         const group = await groups.get(id, req.user!.id, publicUrl);
         return { name: group.name, description: group.description };
@@ -153,7 +154,7 @@ export function registerGroupRoutes(
       if (!raw) return reply.code(415).send({ code: 'INVALID_IMAGE', message: 'send raw image bytes with an image/* content-type' });
       const res = await setGroupPhoto(
         { pool: app.db, storage: app.storage, usage, pictures: app.pictures, limits, log: app.log },
-        (req.params as { id: string }).id,
+        req.params.id,
         req.user!.id,
         raw,
       );
@@ -172,7 +173,7 @@ export function registerGroupRoutes(
     { schema: { params: idParam }, config: { skipValidation: true }, preHandler: requireAccount },
     async (req, reply) => {
       if (!app.storage) throw new AppError('MEDIA_UNAVAILABLE', 503, 'media storage is not configured');
-      const res = await clearGroupPhoto({ pool: app.db, storage: app.storage, usage, log: app.log }, (req.params as { id: string }).id, req.user!.id);
+      const res = await clearGroupPhoto({ pool: app.db, storage: app.storage, usage, log: app.log }, req.params.id, req.user!.id);
       if (!res.ok) return reply.code(res.status).send({ code: res.code, message: res.message });
       return { photoUrl: null };
     },
@@ -194,7 +195,7 @@ export function registerGroupRoutes(
     throw new AppError('INVITE_ONLY', 403, 'this group is invite-only');
   });
   app.post('/groups/:id/leave', { schema: { params: idParam }, config: { skipValidation: true }, preHandler: requireAccount }, async (req) => {
-    const { id } = req.params as { id: string };
+    const { id } = req.params;
     await groups.leave(req.user!.id, id);
     await leaveRoom(id, [req.user!.id]);
     return ok;
@@ -209,7 +210,7 @@ export function registerGroupRoutes(
       preHandler: [requireAccount, requireBirthMonth],
     },
     async (req) => {
-      await groups.invite(req.user!.id, (req.params as { id: string }).id, (req.body as { userId: string }).userId);
+      await groups.invite(req.user!.id, req.params.id, req.body.userId);
       return ok;
     },
   );
@@ -217,7 +218,7 @@ export function registerGroupRoutes(
     '/groups/:id/transfer',
     { schema: { params: idParam, body: z.object({ userId: lowerUuid() }) }, preHandler: requireAccount },
     async (req) => {
-      await groups.transferOwnership(req.user!.id, (req.params as { id: string }).id, (req.body as { userId: string }).userId);
+      await groups.transferOwnership(req.user!.id, req.params.id, req.body.userId);
       return ok;
     },
   );
@@ -225,8 +226,8 @@ export function registerGroupRoutes(
     '/groups/:id/members/:userId/role',
     { schema: { params: memberParam, body: z.object({ role: z.enum(['moderator', 'member']) }) }, preHandler: requireAccount },
     async (req) => {
-      const { id, userId } = req.params as { id: string; userId: string };
-      await groups.setRole(req.user!.id, id, userId, (req.body as { role: 'moderator' | 'member' }).role);
+      const { id, userId } = req.params;
+      await groups.setRole(req.user!.id, id, userId, req.body.role);
       return ok;
     },
   );
@@ -234,7 +235,7 @@ export function registerGroupRoutes(
     '/groups/:id/members/:userId',
     { schema: { params: memberParam }, preHandler: requireAccount },
     async (req) => {
-      const { id, userId } = req.params as { id: string; userId: string };
+      const { id, userId } = req.params;
       await groups.removeMember(req.user!.id, id, userId);
       await leaveRoom(id, [userId]);
       return ok;
@@ -262,8 +263,8 @@ export function registerGroupRoutes(
       preHandler: requireAccount,
     },
     async (req) => {
-      const { id } = req.params as { id: string };
-      const body = req.body as { userId: string; duration: GroupBanDuration; reason?: string | null; deleteMessages?: boolean };
+      const { id } = req.params;
+      const body = req.body;
       await screen(req.user!.id, id, body.reason);
       const ban = await groups.ban(req.user!.id, id, body, publicUrl);
       await leaveRoom(id, [body.userId]);
@@ -275,13 +276,13 @@ export function registerGroupRoutes(
   );
   /** Lift a ban (the owner or an admin). It does not add them back. */
   app.delete('/groups/:id/bans/:userId', { schema: { params: memberParam }, preHandler: requireAccount }, async (req) => {
-    const { id, userId } = req.params as { id: string; userId: string };
+    const { id, userId } = req.params;
     await groups.unban(req.user!.id, id, userId);
     return ok;
   });
   /** The bans in force, newest first (the owner and admins). */
   app.get('/groups/:id/bans', { schema: { params: idParam }, preHandler: requireAccount }, async (req) => ({
-    bans: await groups.bans(req.user!.id, (req.params as { id: string }).id, publicUrl),
+    bans: await groups.bans(req.user!.id, req.params.id, publicUrl),
   }));
 
   /**
@@ -297,24 +298,24 @@ export function registerGroupRoutes(
       preHandler: [requireAccount, requireBirthMonth, requireUnrestricted('post'), requireParental('chat')],
     },
     async (req) => {
-      const { id } = req.params as { id: string };
-      const { note } = req.body as { note?: string | null };
+      const { id } = req.params;
+      const { note } = req.body;
       await screen(req.user!.id, id, note);
       return { request: await groups.requestToRejoin(req.user!.id, id, note) };
     },
   );
   /** Take back one's own waiting request. */
   app.delete('/groups/:id/requests', { schema: { params: idParam }, preHandler: requireAccount }, async (req) => {
-    await groups.withdrawRequest(req.user!.id, (req.params as { id: string }).id);
+    await groups.withdrawRequest(req.user!.id, req.params.id);
     return ok;
   });
   /** The requests waiting, oldest first (the owner and admins). */
   app.get('/groups/:id/requests', { schema: { params: idParam }, preHandler: requireAccount }, async (req) => ({
-    requests: await groups.requests(req.user!.id, (req.params as { id: string }).id, publicUrl),
+    requests: await groups.requests(req.user!.id, req.params.id, publicUrl),
   }));
   /** Let them back: the ban lifted, and a member again when every rule allows it. */
   app.post('/groups/:id/requests/:userId/approve', { schema: { params: memberParam }, config: { skipValidation: true }, preHandler: requireAccount }, async (req) => {
-    const { id, userId } = req.params as { id: string; userId: string };
+    const { id, userId } = req.params;
     return groups.approve(req.user!.id, id, userId);
   });
   /** Turn it down: a longer wait before the next, or with `stopRequests` no more from them. */
@@ -322,13 +323,13 @@ export function registerGroupRoutes(
     '/groups/:id/requests/:userId/decline',
     { schema: { params: memberParam, body: z.object({ stopRequests: z.boolean().optional() }).optional() }, preHandler: requireAccount },
     async (req) => {
-      const { id, userId } = req.params as { id: string; userId: string };
-      await groups.decline(req.user!.id, id, userId, (req.body as { stopRequests?: boolean } | undefined)?.stopRequests ?? false);
+      const { id, userId } = req.params;
+      await groups.decline(req.user!.id, id, userId, req.body?.stopRequests ?? false);
       return ok;
     },
   );
   app.delete('/groups/:id', { schema: { params: idParam }, preHandler: requireAccount }, async (req) => {
-    const { id } = req.params as { id: string };
+    const { id } = req.params;
     // Read the members before the rows go with the group.
     const members = await app.db.query<{ user_id: string }>(`SELECT user_id FROM group_members WHERE group_id = $1`, [id]);
     await groups.deleteGroup(req.user!.id, id);

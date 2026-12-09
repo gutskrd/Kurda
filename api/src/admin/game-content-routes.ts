@@ -1,4 +1,5 @@
 import type { FastifyInstance } from 'fastify';
+import { zodRoutes } from '../plugins/zod-provider.js';
 import { z } from 'zod';
 import { lowerUuid } from '../http/ids.js';
 import { AppError } from '../plugins/errors.js';
@@ -82,7 +83,8 @@ interface WordRow {
   in_games?: boolean;
 }
 
-export function registerGameContentRoutes(app: FastifyInstance): void {
+export function registerGameContentRoutes(server: FastifyInstance): void {
+  const app = zodRoutes(server);
   // content_editor curates game content; admin/superadmin keep full access
   const canEdit = [requireAuth, requireRoles('admin', 'superadmin', 'content_editor')];
 
@@ -91,7 +93,7 @@ export function registerGameContentRoutes(app: FastifyInstance): void {
    * (1751000114000) so the band filter is an index scan even over a whole imported lexicon.
    */
   app.get('/admin/dictionary', { schema: { querystring: listQuery }, preHandler: canEdit }, async (req) => {
-    const { q, length, prompts, inGames, limit, offset } = req.query as z.infer<typeof listQuery>;
+    const { q, length, prompts, inGames, limit, offset } = req.query;
     const params: unknown[] = [];
     // always one way or the other, never both: the two views are different sets
     const conds: string[] = [inGames ? 'in_games' : 'NOT in_games'];
@@ -137,7 +139,7 @@ export function registerGameContentRoutes(app: FastifyInstance): void {
 
   /** Add words in bulk. Idempotent: a word whose normalized form exists is reported as skipped. */
   app.post('/admin/dictionary', { schema: { body: addBody }, preHandler: canEdit }, async (req) => {
-    const { words, dialect, isRhymePrompt } = req.body as z.infer<typeof addBody>;
+    const { words, dialect, isRhymePrompt } = req.body;
     const added: string[] = [];
     const skipped: string[] = [];
     const invalid: string[] = [];
@@ -217,12 +219,8 @@ export function registerGameContentRoutes(app: FastifyInstance): void {
       preHandler: canEdit,
     },
     async (req) => {
-      const { id } = req.params as { id: string };
-      const { isRhymePrompt, headword, inGames } = req.body as {
-        isRhymePrompt?: boolean;
-        headword?: string;
-        inGames?: boolean;
-      };
+      const { id } = req.params;
+      const { isRhymePrompt, headword, inGames } = req.body;
 
       const existing = await app.db.query<WordRow>(
         `SELECT id, headword, headword_normalized, dialect, is_rhyme_prompt FROM dict_entries WHERE id = $1`,
@@ -317,7 +315,7 @@ export function registerGameContentRoutes(app: FastifyInstance): void {
     '/admin/dictionary/:id',
     { schema: { params: z.object({ id: lowerUuid() }) }, config: { skipValidation: true }, preHandler: canEdit },
     async (req) => {
-      const { id } = req.params as { id: string };
+      const { id } = req.params;
       const row = await app.db.query<{ headword_normalized: string }>(
         `SELECT headword_normalized FROM dict_entries WHERE id = $1`,
         [id],
@@ -353,7 +351,7 @@ export function registerGameContentRoutes(app: FastifyInstance): void {
    * capped and `total` says what the cap hid.
    */
   app.get('/admin/dictionary/rhymes', { schema: { querystring: rhymeQuery }, preHandler: canEdit }, async (req) => {
-    const { word, dialect } = req.query as z.infer<typeof rhymeQuery>;
+    const { word, dialect } = req.query;
     const target = normalizeWord(word);
     // the dialect's own rule (rhyme.ts): an index prefix, and the patterns that tell a rhyme from a word that shares it
     const pattern = rhymePattern(word, dialect);
@@ -465,7 +463,7 @@ export function registerGameContentRoutes(app: FastifyInstance): void {
   app.get('/admin/rhyme/prompts', { schema: { querystring: promptsQuery }, preHandler: canEdit }, async (req) => {
     // One dialect at a time: a round opens on a word of its own dialect, and the two rhyme by different rules (the
     // rime in Kurmancî, the last letters in Soranî), so their counts are not the same question.
-    const { q, dialect, limit, offset } = req.query as z.infer<typeof promptsQuery>;
+    const { q, dialect, limit, offset } = req.query;
     const dict = DICTIONARY_DIALECT[dialect];
 
     const poolSizeRow = await app.db.query<{ n: string; curated: string }>(
@@ -498,7 +496,7 @@ export function registerGameContentRoutes(app: FastifyInstance): void {
     ]);
     const page = pageRows.rows;
 
-    const groups = await rhymeGroupSizes(app, dialect);
+    const groups = await rhymeGroupSizes(server, dialect);
     const names = page.map((r) => r.headword_normalized);
     // how many dictionary rows *are* each prompt: a word never rhymes with
     // itself, and the grouped counts above cannot know which row is which
@@ -556,7 +554,7 @@ export function registerGameContentRoutes(app: FastifyInstance): void {
     '/admin/rhyme/prompts/rebuild',
     { schema: { body: rebuildBody }, preHandler: canEdit },
     async (req) => {
-      const { dialect, dryRun } = req.body as z.infer<typeof rebuildBody>;
+      const { dialect, dryRun } = req.body;
       const dict = DICTIONARY_DIALECT[dialect];
       const all = await app.db.query<WordRow>(
         // rebuild decides which pool words of the dialect a round may open on; what they rhyme
@@ -574,7 +572,7 @@ export function registerGameContentRoutes(app: FastifyInstance): void {
         byPrompt.set(d.prompt_normalized, m);
       }
 
-      const groups = await rhymeGroupSizes(app, dialect);
+      const groups = await rhymeGroupSizes(server, dialect);
       const selves = await app.db.query<{ headword_normalized: string; n: string }>(
         `SELECT headword_normalized, count(*)::text AS n FROM dict_entries
           WHERE headword_normalized = ANY($1) AND dialect = $2 GROUP BY 1`,
@@ -642,13 +640,7 @@ export function registerGameContentRoutes(app: FastifyInstance): void {
       preHandler: canEdit,
     },
     async (req) => {
-      const { word, rhyme, quality, addToPool, dialect } = req.body as {
-        word: string;
-        rhyme: string;
-        quality: string;
-        addToPool: boolean;
-        dialect: string;
-      };
+      const { word, rhyme, quality, addToPool, dialect } = req.body;
       const prompt = normalizeWord(word);
       const target = normalizeWord(rhyme);
       if (!prompt || !target) throw new AppError('BAD_WORD', 400, 'both words must contain letters');

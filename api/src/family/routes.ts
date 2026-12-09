@@ -1,4 +1,5 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
+import { zodRoutes } from '../plugins/zod-provider.js';
 import { z } from 'zod';
 import { lowerUuid } from '../http/ids.js';
 import { CHILD_NAME_MAX, isValidPin, PURCHASE_REQUEST_KINDS, type PurchaseRequestKind } from '@kurda/shared';
@@ -133,7 +134,8 @@ export interface FamilyRouteDeps {
   pairingWatch?: PairingWatch;
 }
 
-export function registerFamilyRoutes(app: FastifyInstance, config: AppConfig, deps: FamilyRouteDeps): void {
+export function registerFamilyRoutes(server: FastifyInstance, config: AppConfig, deps: FamilyRouteDeps): void {
+  const app = zodRoutes(server);
   const { families, children, sessions, gdpr, pairingWatch } = deps;
   const me = (req: FastifyRequest): string => req.user!.id;
 
@@ -142,59 +144,59 @@ export function registerFamilyRoutes(app: FastifyInstance, config: AppConfig, de
   app.delete('/me/family', { preHandler: requireAccount }, async (req) => families.remove(me(req)));
   app.post('/me/family/invite', { schema: { body: noBody }, config: { rateLimit: hourly(6) }, preHandler: requireAccount }, async (req) => families.createInvite(me(req)));
   app.post('/me/family/join', { schema: { body: codeBody }, config: { rateLimit: CODE_LIMITS }, preHandler: requireAccount }, async (req) =>
-    families.join(me(req), (req.body as z.infer<typeof codeBody>).code),
+    families.join(me(req), req.body.code),
   );
   app.post('/me/family/leave', { schema: { body: noBody }, preHandler: requireAccount }, async (req) => families.leave(me(req)));
   app.delete('/me/family/members/:userId', { schema: { params: memberParam }, preHandler: requireAccount }, async (req) =>
-    families.removeMember(me(req), (req.params as z.infer<typeof memberParam>).userId),
+    families.removeMember(me(req), req.params.userId),
   );
   app.post('/me/family/teens/:teenId', { schema: { params: teenParam, body: noBody }, preHandler: requireAccount }, async (req) =>
-    families.addTeen(me(req), (req.params as z.infer<typeof teenParam>).teenId),
+    families.addTeen(me(req), req.params.teenId),
   );
 
   app.post(
     '/me/family/children',
     { schema: { body: newChildBody }, config: { rateLimit: { max: 10, windowMs: 24 * HOUR, per: 'user-or-ip' as const } }, preHandler: requireAccount },
     async (req, reply) => {
-      const body = req.body as z.infer<typeof newChildBody>;
+      const body = req.body;
       const child = await children.create(me(req), { name: body.name, birthYear: body.birthYear, birthMonth: body.birthMonth, avatar: body.avatar });
       return reply.code(201).send({ child });
     },
   );
   app.get('/me/family/children/:childId', { schema: { params: childParam }, preHandler: requireAccount }, async (req) =>
-    children.page(me(req), (req.params as z.infer<typeof childParam>).childId),
+    children.page(me(req), req.params.childId),
   );
   app.patch('/me/family/children/:childId', { schema: { params: childParam, body: childPatchBody }, preHandler: requireAccount }, async (req) =>
-    children.update(me(req), (req.params as z.infer<typeof childParam>).childId, req.body as z.infer<typeof childPatchBody>),
+    children.update(me(req), req.params.childId, req.body),
   );
   app.delete('/me/family/children/:childId', { schema: { params: childParam }, preHandler: requireAccount }, async (req) =>
-    children.delete(me(req), (req.params as z.infer<typeof childParam>).childId),
+    children.delete(me(req), req.params.childId),
   );
 
   // The child's data as GDPR's export makes it for anyone (gdpr/service.ts), asked for and downloaded by their parent.
   app.post('/me/family/children/:childId/export', { schema: { params: childParam, body: noBody }, config: { rateLimit: hourly(10) }, preHandler: requireAccount }, async (req, reply) => {
-    const { childId } = req.params as z.infer<typeof childParam>;
+    const { childId } = req.params;
     await children.assertParent(me(req), childId);
     const { id: exportId, reused } = await gdpr.requestExport(childId);
     if (app.jobs) await app.jobs.enqueue(makeExportJob(gdpr), { exportId }, { idempotencyKey: exportJobId(exportId) });
     return reply.code(202).send({ requested: true, reused });
   });
   app.get('/me/family/children/:childId/export', { schema: { params: childParam }, config: { rateLimit: { max: 30, windowMs: 60_000, per: 'user-or-ip' as const } }, preHandler: requireAccount }, async (req) => {
-    const { childId } = req.params as z.infer<typeof childParam>;
+    const { childId } = req.params;
     await children.assertParent(me(req), childId);
     return gdpr.exportStatus(childId);
   });
 
   app.post('/me/family/children/:childId/pairing', { schema: { params: childParam, body: noBody }, config: { rateLimit: hourly(10) }, preHandler: requireAccount }, async (req) =>
-    sessions.createPairingCode(me(req), (req.params as z.infer<typeof childParam>).childId),
+    sessions.createPairingCode(me(req), req.params.childId),
   );
   app.delete('/me/family/children/:childId/devices/:id', { schema: { params: deviceParam }, preHandler: requireAccount }, async (req) => {
-    const { childId, id } = req.params as z.infer<typeof deviceParam>;
+    const { childId, id } = req.params;
     return sessions.signOutDevice(me(req), childId, id);
   });
   app.post('/me/family/children/:childId/switch', { schema: { params: childParam, body: noBody }, config: { rateLimit: hourly(30) }, preHandler: requireAccount }, async (req) => {
     if (fromBrowser(req, config)) throw childPhoneOnly();
-    const { childId } = req.params as z.infer<typeof childParam>;
+    const { childId } = req.params;
     const result = await sessions.switchTo(me(req), req.user!.familyId, childId, deviceIdOf(req));
     // the parent's live connection on this phone goes with their session, so none of their messages reach the child
     const parentSession = req.user!.familyId;
@@ -208,13 +210,13 @@ export function registerFamilyRoutes(app: FastifyInstance, config: AppConfig, de
     '/me/family/children/:childId/convert',
     { schema: { params: childParam, body: convertBody }, config: { rateLimit: { max: 5, windowMs: FIFTEEN_MINUTES, per: 'user-or-ip' as const, onStoreDown: 'local' as const } }, preHandler: requireAccount },
     async (req) => {
-      const body = req.body as z.infer<typeof convertBody>;
-      return children.convert(me(req), (req.params as z.infer<typeof childParam>).childId, body);
+      const body = req.body;
+      return children.convert(me(req), req.params.childId, body);
     },
   );
 
   app.put('/me/family/pin', { schema: { body: pinBody }, config: { rateLimit: { ...hourly(10), onStoreDown: 'local' as const } }, preHandler: requireAccount }, async (req) => {
-    const body = req.body as z.infer<typeof pinBody>;
+    const body = req.body;
     return sessions.setPin(me(req), body.pin, { currentPin: body.currentPin, password: body.password });
   });
 
@@ -223,18 +225,18 @@ export function registerFamilyRoutes(app: FastifyInstance, config: AppConfig, de
   }));
   app.post('/me/family/purchase-requests', { schema: { body: askBody }, config: { rateLimit: hourly(20) }, preHandler: requireAuth }, async (req, reply) => {
     if (req.user!.child !== true) throw new AppError('FAMILY_CHILD_ONLY', 403, 'a child asks their parent; anyone else buys for themselves');
-    const body = req.body as z.infer<typeof askBody>;
+    const body = req.body;
     return reply.code(201).send({ request: await families.ask(me(req), body.kind as PurchaseRequestKind, body.product) });
   });
   for (const [verb, status] of [['approve', 'approved'], ['decline', 'declined']] as const) {
     app.post(`/me/family/purchase-requests/:id/${verb}`, { schema: { params: requestParam, body: noBody }, preHandler: requireAccount }, async (req) => ({
-      request: await families.decide(me(req), (req.params as z.infer<typeof requestParam>).id, status),
+      request: await families.decide(me(req), req.params.id, status),
     }));
   }
 
   app.post('/auth/child/pair', { schema: { body: codeBody }, config: { rateLimit: PAIRING_LIMITS } }, async (req) => {
     if (fromBrowser(req, config)) throw childPhoneOnly();
-    const result = await sessions.pair((req.body as z.infer<typeof codeBody>).code, deviceIdOf(req)).catch(async (err: unknown) => {
+    const result = await sessions.pair(req.body.code, deviceIdOf(req)).catch(async (err: unknown) => {
       if (err instanceof AppError && err.code === 'PAIRING_CODE_INVALID') await pairingWatch?.failed();
       throw err;
     });
@@ -243,16 +245,16 @@ export function registerFamilyRoutes(app: FastifyInstance, config: AppConfig, de
   });
   app.post('/auth/child/return', { schema: { body: z.strictObject({ pin }) }, config: { rateLimit: PIN_LIMIT }, preHandler: requireAuth }, async (req) => {
     if (req.user!.child !== true) throw new AppError('FAMILY_NOT_SWITCHED', 403, 'this phone is the child’s own: a parent signs in on theirs');
-    const result = await sessions.returnToParent(me(req), req.user!.familyId, (req.body as { pin: string }).pin, deviceIdOf(req), sessionName(undefined, req.headers['user-agent']));
+    const result = await sessions.returnToParent(me(req), req.user!.familyId, req.body.pin, deviceIdOf(req), sessionName(undefined, req.headers['user-agent']));
     await app.securityLog.record('signin.succeeded', { userId: result.user.id, details: { method: 'family_pin' } });
     return signedIn(result);
   });
 
   const linkLimit = { max: 20, windowMs: HOUR, per: 'ip' as const, onStoreDown: 'local' as const };
   app.post('/family/child-link/preview', { schema: { body: linkPreviewBody }, config: { rateLimit: { ...linkLimit, bucket: 'child-link-preview' } } }, async (req) =>
-    children.linkPreview((req.body as z.infer<typeof linkPreviewBody>).token),
+    children.linkPreview(req.body.token),
   );
   app.post('/family/child-link', { schema: { body: linkBody }, config: { rateLimit: linkLimit } }, async (req) =>
-    children.byLink((req.body as z.infer<typeof linkBody>).token),
+    children.byLink(req.body.token),
   );
 }

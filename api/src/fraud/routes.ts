@@ -1,4 +1,5 @@
 import type { FastifyInstance } from 'fastify';
+import { zodRoutes } from '../plugins/zod-provider.js';
 import { z } from 'zod';
 import { lowerUuid } from '../http/ids.js';
 import { requireRoles } from '../plugins/auth.js';
@@ -7,7 +8,8 @@ import type { FraudService } from './service.js';
 const resolveBody = z.object({ decision: z.enum(['clear', 'confirm']) });
 
 /** Admin payment-fraud review queue. */
-export function registerFraudRoutes(app: FastifyInstance, fraud: FraudService): void {
+export function registerFraudRoutes(server: FastifyInstance, fraud: FraudService): void {
+  const app = zodRoutes(server);
   /** The open review queue with per-flag evidence. */
   app.get(
     '/admin/fraud/reviews',
@@ -25,8 +27,8 @@ export function registerFraudRoutes(app: FastifyInstance, fraud: FraudService): 
       preHandler: requireRoles('admin'),
     },
     async (req) => {
-      const { id } = req.params as { id: string };
-      const { decision } = req.body as z.infer<typeof resolveBody>;
+      const { id } = req.params;
+      const { decision } = req.body;
       return fraud.resolve(id, decision, req.user!.id);
     },
   );
