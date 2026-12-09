@@ -42,7 +42,7 @@ describe('GiftSheet (the Shop)', () => {
     let up = false;
     testAuth.client = fakeClient({ 'GET /friends?limit=500': () => (up ? friends : fail({ status: 503, message: 'down' })) });
     renderWithProviders(<GiftSheet item={item} onClose={() => undefined} onSent={() => undefined} />);
-    expect(await screen.findByText('Couldn’t load')).toBeTruthy();
+    expect(await screen.findByText('Couldn’t load this')).toBeTruthy();
     expect(screen.queryByText(/no friends/i)).toBeNull();
     up = true;
     fireEvent.click(screen.getByRole('button', { name: 'Try again' }));

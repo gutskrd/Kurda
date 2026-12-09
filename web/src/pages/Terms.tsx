@@ -8,13 +8,15 @@ import type { MessageKey } from '../i18n/en';
 /*
  * The rules in plain words, describing what the product does: who may join (shared age.ts), what may not be posted,
  * moderation and its automatic checks (api/src/moderation, api/src/trust, api/src/antibot), statements of reasons and
- * reviews (moderation/notices.ts, shared reports.ts), Zêr and the gift vault (api/src/wallet, api/src/vault), buying in
- * the phone app (api/src/iap), deletion from Settings, and agreeing again when the terms change. They also say what the
- * law asks of a host of others' posts: the provider and how to reach them (Art. 3:15d BW; DSA Arts 11–12), content rules
- * and how they are enforced, automated tools included (DSA Art. 14; the UK Online Safety Act s.10), notices from anyone
- * and decisions with their reasons and redress (DSA Arts 16–17), complaints (OSA s.21), DMCA §512 and its repeat-
- * infringer policy, consumer law on changes, closure, liability and courts (Digital Content Directive Art. 19; Art. 6:236
- * and 6:237 BW; Rome I Art. 6), with a short summary first since many readers are teenagers.
+ * reviews (moderation/notices.ts, shared reports.ts), Zêr and the gift vault (api/src/wallet, api/src/vault), Hevalo+
+ * and its gifts (shared plus.ts, api/src/plus), buying in the phone app and its fraud holds (api/src/iap,
+ * api/src/fraud), the mark on pictures (api/src/media/signature.ts), deletion from Settings, and agreeing again when
+ * the terms change. They also say what the law asks of a host of others' posts: the provider and how to reach them
+ * (Art. 3:15d BW; DSA Arts 11–12), content rules and how they are enforced, automated tools included (DSA Art. 14; the
+ * UK Online Safety Act s.10), notices from anyone and decisions with their reasons and redress (DSA Arts 16–17),
+ * complaints (OSA s.21), DMCA §512 and its repeat-infringer policy, consumer law on changes, closure, liability and
+ * courts (Digital Content Directive Art. 19; Art. 6:236 and 6:237 BW; Rome I Art. 6), with a short summary first since
+ * many readers are teenagers.
  */
 
 /** The rules in a few lines, for someone who will not read the rest. */
@@ -87,6 +89,8 @@ export function Terms(): React.JSX.Element {
     },
     { id: 'repeat-infringers', title: 'terms.repeat.title', body: 'terms.repeat.body' },
     { title: 'terms.currency.title', body: 'terms.currency.body' },
+    // The plans, the free week, the family plan and Hevalo+ as a gift (shared plus.ts, api/src/plus/gift-time.ts).
+    { id: 'plus', title: 'terms.plus.title', body: 'terms.plus.body' },
     // Paying goes through the phone's app store (api/src/iap), to adults only, with refunds under its rules and the law.
     { id: 'buying', title: 'terms.purchases.title', body: 'terms.purchases.body' },
     // What is bought stays bought, except through the gift vault and the law; the shop and both apps say the same.

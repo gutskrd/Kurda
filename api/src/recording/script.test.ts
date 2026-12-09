@@ -45,7 +45,7 @@ const PLAN: PlanInput = { characters: ['hamo', 'xezo', 'hevalo'], about: { hamo:
 function exercise(over: Partial<ExerciseInput> & Pick<ExerciseInput, 'type' | 'payload'>): ExerciseInput {
   return {
     courseSlug: 'kurmanji-road',
-    courseTitle: 'The Kurmanji Road',
+    courseTitle: 'The Kurmanji Path',
     courseDialect: 'kurmanji',
     unitPosition: 1,
     unitTitle: 'Hello',
@@ -455,7 +455,7 @@ describe('the recording script', () => {
   });
 });
 
-describe('the Kurmanji Road in the script', () => {
+describe('the Kurmanji Path in the script', () => {
   it('has every line the studio would ask for from all of the Road’s units, each person’s from the plan', async () => {
     const files = await readRoadFiles(ROAD_DIR);
     const raw = JSON.parse(await readFile(new URL('plan.json', ROAD_DIR), 'utf8')) as { units: Array<{ recorder?: string }> };

@@ -210,7 +210,7 @@ describe('StoriesView', () => {
   it('opens on the reading so far, then the shelves: continue, featured, recent, categories, bookmarks', async () => {
     testAuth.client = client();
     renderWithProviders(<StoriesView />);
-    expect(await screen.findByLabelText(/Your progress\. 1 of 3 stories finished\. Average check score: 80%/)).toBeTruthy();
+    expect(await screen.findByLabelText(/Your progress\. 1 of 3 stories finished\. Average score on story questions: 80%/)).toBeTruthy();
     const headings = screen.getAllByRole('heading').map((h) => h.textContent);
     expect(headings).toEqual(['Continue reading', 'Featured', 'Recently added', 'Categories', 'Bookmarks', 'Play together']);
     // A card reads its title in the story's language and shows its facts in the app's.
@@ -631,7 +631,7 @@ describe('StoriesView', () => {
     testAuth.client = client({}, library({ featured: [], recent: [], continue: [], bookmarks: [], categories: [], total: 0, me: { finished: 0, total: 0, averageScore: null } }));
     renderWithProviders(<StoriesView />);
     expect(await screen.findByText('Stories are on their way. A native speaker checks each one first.')).toBeTruthy();
-    expect(screen.getByText('No checks yet')).toBeTruthy();
+    expect(screen.getByText('No questions answered yet')).toBeTruthy();
   });
 
   it('offers to try again when the library does not load', async () => {

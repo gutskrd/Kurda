@@ -782,7 +782,7 @@ describe('the results', () => {
     expect(screen.getByText('19 of 20 XP today')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Next lesson' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Practise these now' })).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Back to the path' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Back to your path' })).toBeTruthy();
 
     // Today kept the streak, so its moment comes first, then the chosen way on.
     fireEvent.click(screen.getByRole('button', { name: 'Practise these now' }));
@@ -808,7 +808,7 @@ describe('the results', () => {
     await finish(2);
     expect(await screen.findByText('Perfect lesson!')).toBeTruthy();
     expect(await screen.findByText('Today’s goal is done. A good place to stop, or keep going.')).toBeTruthy();
-    expect(screen.getByText('Daily goal reached. Nice work!')).toBeTruthy();
+    expect(screen.getByText('Today’s goal is done')).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Practise these now' })).toBeNull();
     fireEvent.click(await screen.findByRole('button', { name: 'Next lesson' }));
     expect(onNext).toHaveBeenCalledWith('l2');

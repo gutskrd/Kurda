@@ -16,7 +16,7 @@ function row(at: Place, type: ExerciseType, payload: unknown) {
   return {
     course_id: `id-${at.course}`,
     course_slug: at.course,
-    course_title: at.course === 'kurmanji-road' ? 'The Kurmanji Road' : 'Kurmanji basics',
+    course_title: at.course === 'kurmanji-road' ? 'The Kurmanji Path' : 'Kurmanji basics',
     unit_id: `${at.course}-u1`,
     unit_title: 'Unit one',
     skill_id: `${at.course}-s1`,

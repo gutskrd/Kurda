@@ -55,7 +55,7 @@ describe('GiftWall', () => {
     expect(labels).toEqual(['Hevalo+', 'Heyv', 'Çay, ×12', 'Lale']);
     expect(screen.getByText('Choose a gift to see who gave it.')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Çay, ×12' }));
-    expect(screen.getByText('Gift from a Hevalo member')).toBeTruthy();
+    expect(screen.getByText('Gift from a Hevalo learner')).toBeTruthy();
     expect(screen.getByText('and 10 more')).toBeTruthy();
     fireEvent.click(screen.getByText('Gift from Rojda'));
     expect(onPerson).toHaveBeenCalledWith(rojda);

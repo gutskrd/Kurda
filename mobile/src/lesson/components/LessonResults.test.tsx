@@ -39,7 +39,7 @@ import { characterLayers } from '../../characters/layers';
 import { sameIds } from '../../reports/testing/sameIds';
 import { FakeAudio } from '../../characters/testing/audio';
 import { NO_MOMENTS } from '../moments';
-import type { SessionResults } from '../types';
+import type { Exercise, SessionResults } from '../types';
 import { LessonResults } from './LessonResults';
 import { pressBack, resetHardwareBack } from '../../navigation/testing/hardwareBack';
 
@@ -59,7 +59,7 @@ const results: SessionResults = {
 };
 
 const show = (over: Partial<ComponentProps<typeof LessonResults>> = {}) =>
-  renderWithProviders(<LessonResults results={results} exercises={[]} dialect="kmr" sitting={{ ms: 112_400, answers: 13 }} onDone={() => undefined} {...over} />);
+  renderWithProviders(<LessonResults results={results} exercises={[]} sitting={{ ms: 112_400, answers: 13 }} onDone={() => undefined} {...over} />);
 
 describe('the results cards', () => {
   it('show the XP, the share right first time under its kind word, and how long the sitting took, each read as one card', async () => {
@@ -103,33 +103,60 @@ describe('water for the tree', () => {
     cleanup();
     // No tree, a replay, or a server without trees: the results say nothing about it.
     show();
-    await screen.findByRole('button', { name: /Continue|Next lesson|Done|Back to the path/ });
+    await screen.findByRole('button', { name: /Continue|Next lesson|Done|Back to your path/ });
     expect(screen.queryByTestId('lesson-water')).toBeNull();
   });
 });
 
 describe('the title', () => {
-  it('says how it went, with a warm line about the course’s own Kurdish', async () => {
+  const words: Exercise[] = [
+    { id: 'a', type: 'translate', newWords: [{ ku: 'silav', en: 'hello' }, { ku: 'spas', en: 'thank you' }] },
+    { id: 'b', type: 'multiple_choice', newWords: [{ ku: 'Silav', en: 'hi' }] },
+    { id: 'c', type: 'translate' },
+  ];
+
+  it('says how it went', async () => {
     show({ moments: { ...NO_MOMENTS, perfect: true }, results: { ...results, accuracy: 1, correct: 11 } });
     expect(await screen.findByRole('heading', { name: 'Perfect lesson!' })).toBeTruthy();
-    expect(screen.getByText('Your Kurmancî is getting stronger')).toBeTruthy();
+    expect(screen.getByText('Every answer right the first time.')).toBeTruthy();
     cleanup();
 
-    show({ dialect: 'ckb' });
+    show();
     expect(await screen.findByRole('heading', { name: 'Great work!' })).toBeTruthy();
-    expect(screen.getByText('Your Soranî is getting stronger')).toBeTruthy();
     cleanup();
 
     // A lesson that went badly is still a lesson done.
-    show({ dialect: null, lesson: { title: null }, results: { ...results, accuracy: 0.5, correct: 5 } });
+    show({ lesson: { title: null }, results: { ...results, accuracy: 0.5, correct: 5 } });
     expect(await screen.findByRole('heading', { name: 'Lesson finished' })).toBeTruthy();
-    expect(screen.getByText('Your Kurdish is getting stronger')).toBeTruthy();
     cleanup();
 
-    // Practice has no course of its own, and finishes as the review it was.
-    show({ dialect: null, results: { ...results, accuracy: 0.5, correct: 5 } });
-    expect(await screen.findByRole('heading', { name: 'Review finished!' })).toBeTruthy();
+    // Practice finishes as the review it was.
+    show({ results: { ...results, accuracy: 0.5, correct: 5 } });
+    expect(await screen.findByRole('heading', { name: 'Review finished' })).toBeTruthy();
     expect(screen.queryByRole('heading', { name: 'Lesson finished' })).toBeNull();
+  });
+
+  it('says under it how many new words a first finish brought in, each counted once, as the website does', async () => {
+    show({ lesson: { title: null }, exercises: words, moments: { ...NO_MOMENTS, perfect: true }, results: { ...results, accuracy: 1, correct: 11, firstCompletion: true } });
+    expect(await screen.findByRole('heading', { name: 'Perfect lesson!' })).toBeTruthy();
+    expect(screen.getByText('2 new words in this lesson.')).toBeTruthy();
+    expect(screen.queryByText('Every answer right the first time.')).toBeNull();
+    cleanup();
+
+    show({ lesson: { title: null }, exercises: [words[1]!], results: { ...results, firstCompletion: true } });
+    expect(await screen.findByText('One new word in this lesson.')).toBeTruthy();
+  });
+
+  it('calls nothing new on a replay or a review, and leaves the line out when there is nothing to say', async () => {
+    show({ lesson: { title: null }, exercises: words, results: { ...results, firstCompletion: false } });
+    expect(await screen.findByRole('heading', { name: 'Great work!' })).toBeTruthy();
+    expect(screen.queryByText(/new word/)).toBeNull();
+    expect(screen.queryByText('Every answer right the first time.')).toBeNull();
+    cleanup();
+
+    show({ exercises: words, results: { ...results, firstCompletion: true } });
+    expect(await screen.findByRole('heading', { name: 'Great work!' })).toBeTruthy();
+    expect(screen.queryByText(/new word/)).toBeNull();
   });
 });
 
@@ -453,8 +480,8 @@ describe('sharing the lesson', () => {
     show({ results: went, exercises: asked, lesson, next: { lessonId: 'l2', title: 'Malbat' }, onNext: () => undefined, onPath: () => undefined });
     const share = await screen.findByRole('button', { name: 'Share' });
     expect(screen.getAllByRole('button', { name: 'Share' })).toHaveLength(1);
-    // Beside "Back to the path", and before the button that goes on.
-    const back = screen.getByRole('button', { name: 'Back to the path' });
+    // Beside "Back to your path", and before the button that goes on.
+    const back = screen.getByRole('button', { name: 'Back to your path' });
     const onward = screen.getByRole('button', { name: 'Next lesson' });
     expect(back.parentElement).toBe(share.parentElement);
     expect(share.compareDocumentPosition(onward) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();

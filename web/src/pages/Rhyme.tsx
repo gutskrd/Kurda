@@ -18,6 +18,7 @@ import { courseDialect } from '../stories/prefs';
 import { KeyBar } from '../keyboard/KeyBar';
 import { useCountdown } from '../games/countdown';
 import { RhymePrompt, rhymePlaceholder } from '../games/RhymePrompt';
+import { dialectName } from '../learn/map';
 
 type Dialect = 'kurmanci' | 'sorani';
 const DIALECTS: readonly Dialect[] = ['kurmanci', 'sorani'];
@@ -225,7 +226,7 @@ export function Rhyme(): React.JSX.Element {
           <div className="gs-hero">
             <GameArt game="rhyme" size={148} moving ref={cover} />
             {/* A variety without rounds says so where Start would be. */}
-            <p className="gs-hero-line">{isOffered(dialect) ? t('games.rhyme.body') : t('games.rhyme.notOffered')}</p>
+            <p className="gs-hero-line">{isOffered(dialect) ? t('games.rhyme.body') : t('games.rhyme.notOffered', { dialect: dialectName(dialect) })}</p>
           </div>
           {isOffered(dialect) && (
             <Button size="lg" className="gs-go" onClick={() => void start()}>

@@ -83,7 +83,7 @@ describe('the gifts on a post', () => {
     expect(await screen.findByText('Gift from Hamo')).toBeTruthy();
     expect(screen.getByText('4 × Lale')).toBeTruthy();
     // A giver this reader may not see is never named.
-    expect(screen.getByText('Gift from a Hevalo member')).toBeTruthy();
+    expect(screen.getByText('Gift from a Hevalo learner')).toBeTruthy();
     expect(screen.getByText('1 × Roj')).toBeTruthy();
   });
 
@@ -108,9 +108,9 @@ describe('the gifts on a post', () => {
     expect(screen.getByRole('button', { name: `Gifts from Hamo and ${othersWhole} others, Gifts: ${whole}` })).toBeTruthy();
   });
 
-  it('says a Hevalo member when the latest giver may not be named here', () => {
+  it('says a Hevalo learner when the latest giver may not be named here', () => {
     renderWithProviders(<PostGiftsRow item={item()} gifts={gifts({ count: 1, senders: 1, from: null })} />);
-    expect(screen.getByText('Gift from a Hevalo member')).toBeTruthy();
+    expect(screen.getByText('Gift from a Hevalo learner')).toBeTruthy();
   });
 });
 

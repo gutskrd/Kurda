@@ -246,7 +246,7 @@ describe('Ez kî me? on one phone, the setup', () => {
   it('says plainly when there are no cards to play with', async () => {
     serve(offer([]));
     open();
-    expect(await screen.findByText('Ez kî me? isn’t ready in this Kurdish yet: it needs more words and questions.')).toBeInTheDocument();
+    expect(await screen.findByText('Ez kî me? isn’t offered in Kurmancî or Soranî yet.')).toBeInTheDocument();
     expect(screen.queryByRole('textbox')).toBeNull();
   });
 
@@ -259,8 +259,8 @@ describe('Ez kî me? on one phone, the setup', () => {
       return answer(url, init);
     });
     open();
-    expect(await screen.findByRole('heading', { name: 'Couldn’t load' })).toBeInTheDocument();
-    expect(screen.queryByText('Ez kî me? isn’t ready in this Kurdish yet: it needs more words and questions.')).toBeNull();
+    expect(await screen.findByRole('heading', { name: 'Couldn’t load this' })).toBeInTheDocument();
+    expect(screen.queryByText('Ez kî me? isn’t offered in Kurmancî or Soranî yet.')).toBeNull();
     down = false;
     await userEvent.click(screen.getByRole('button', { name: 'Try again' }));
     expect(await screen.findAllByRole('textbox')).not.toHaveLength(0);

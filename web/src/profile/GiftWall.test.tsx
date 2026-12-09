@@ -54,7 +54,7 @@ describe('GiftWall', () => {
     await user.click(tea);
     expect(tea).toHaveAttribute('aria-pressed', 'true');
     expect(screen.getByRole('link', { name: /Gift from Rojda/ })).toHaveAttribute('href', '/app/users/u1');
-    expect(screen.getByText('Gift from a Hevalo member')).toBeInTheDocument();
+    expect(screen.getByText('Gift from a Hevalo learner')).toBeInTheDocument();
     expect(screen.getByText('and 10 more')).toBeInTheDocument();
     await user.click(tea);
     expect(screen.queryByText('Gift from Rojda')).toBeNull();
@@ -68,7 +68,7 @@ describe('GiftWall', () => {
     unmount();
     renderApp(<GiftWall items={ITEMS} plus={{ term: 'month', from: null }} />);
     expect(screen.getByText('Hevalo+ for a month')).toBeInTheDocument();
-    expect(screen.getByText('Gift from a Hevalo member')).toBeInTheDocument();
+    expect(screen.getByText('Gift from a Hevalo learner')).toBeInTheDocument();
   });
 
   it('shows the top three givers and the giver’s seal with its Kurmancî name, its meaning and how many were given to', () => {

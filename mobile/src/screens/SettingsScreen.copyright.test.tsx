@@ -45,7 +45,7 @@ describe('Settings → About', () => {
     const open = vi.spyOn(Linking, 'openURL').mockResolvedValue(true);
     renderWithProviders(<SettingsPageScreen page="about" onExit={() => undefined} />);
     // One page at a time, so each opens once the one before it has closed.
-    fireEvent.click(screen.getByText('Terms of Use'));
+    fireEvent.click(screen.getByText('Terms of use'));
     await waitFor(() => expect(openBrowserAsync).toHaveBeenCalledTimes(1));
     fireEvent.click(screen.getByText('Privacy policy'));
     await waitFor(() => expect(openBrowserAsync).toHaveBeenCalledTimes(2));

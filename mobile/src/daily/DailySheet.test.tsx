@@ -125,7 +125,7 @@ describe('the daily view', () => {
 
   it('shows the latest badge with its name and level, leading to every badge', async () => {
     await open(fourDayView({ badge: { key: 'ders', tier: 2, earnedAt: '2026-11-12T00:00:00.000Z' } }));
-    fireEvent.click(screen.getByRole('button', { name: 'Earned a badge: Wane · Zîv' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Earned a badge: Wane · Silver' }));
     expect(navigation.navigate).toHaveBeenCalledWith('Badges');
   });
 

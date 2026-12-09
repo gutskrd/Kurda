@@ -233,7 +233,7 @@ export function RhymeTrainingScreen({ onExit }: { onExit: () => void }): React.J
             {/* A variety with no rounds yet says so where its Start would be. */}
             {!canStart ? (
               <Text style={[styles.unoffered, { color: colors.textSecondary }]} accessibilityLiveRegion="polite">
-                {t('games.rhyme.notOffered')}
+                {t('games.rhyme.notOffered', { dialect: t(dialectNameKey(dialect)) })}
               </Text>
             ) : starting ? (
               <Loading style={{ marginTop: spacing.md }} />

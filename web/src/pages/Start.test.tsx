@@ -62,7 +62,7 @@ describe('Start', () => {
     await userEvent.type(screen.getByLabelText(en['start.name.label']), 'Rojda');
     // The card takes their name and their choices as they type.
     const card = screen.getByRole('region', { name: en['road.label'] });
-    expect(card).toHaveTextContent('Rojda’s road');
+    expect(card).toHaveTextContent('Rojda’s path');
     expect(card).toHaveTextContent(`${en['road.goal.two']} · ${en['road.for.family']}`);
 
     await userEvent.click(seal);
@@ -85,7 +85,7 @@ describe('Start', () => {
     await userEvent.type(screen.getByLabelText(en['start.name.label']), 'Rojda');
     await userEvent.click(screen.getByRole('button', { name: en['start.title.change'] }));
     const title = screen.getByLabelText(en['start.title.label']);
-    expect(title).toHaveAttribute('placeholder', 'Rojda’s road');
+    expect(title).toHaveAttribute('placeholder', 'Rojda’s path');
     await userEvent.type(title, '<b>mine</b>');
     await userEvent.click(screen.getByRole('button', { name: en['start.seal'] }));
     expect(await screen.findByRole('alert')).toHaveTextContent(en['start.title.invalid']);

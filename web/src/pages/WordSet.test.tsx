@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Route, Routes, useLocation } from 'react-router-dom';
-import { SYNTHESISED_WORD_CLIPS } from '@kurda/shared';
+import { SYNTHESISED_WORD_CLIPS, wordSet } from '@kurda/shared';
 import { WordSet } from './WordSet';
 import { jsonResponse, renderApp } from '../test/utils';
 
@@ -93,6 +93,12 @@ describe('a word set', () => {
     // Both are ticked, and kept in this browser.
     expect(JSON.parse(localStorage.getItem('hevalo_words_colours_seen')!)).toEqual({ kmr: ['red', 'blue'], ckb: [] });
     expect(screen.getByText('2 of 11 explored')).toBeInTheDocument();
+  });
+
+  it('says every word is explored once all of the set’s are opened', async () => {
+    localStorage.setItem('hevalo_words_colours_seen', JSON.stringify({ kmr: wordSet('colours').map((w) => w.id), ckb: [] }));
+    show('/app/learn/words/colours');
+    expect(await screen.findByText('All 11 words explored')).toBeInTheDocument();
   });
 
   it('switches to Soranî, right to left, with the Latin letters under the script and no play button where there is no sound yet', async () => {

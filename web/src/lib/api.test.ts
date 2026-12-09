@@ -8,6 +8,7 @@ import { ku } from '../i18n/ku';
 import { ckb } from '../i18n/ckb';
 import { en } from '../i18n/en';
 import { deviceId } from './deviceId';
+import { SUPPORT_EMAIL } from '../settings/catalogue';
 
 function jsonResponse(status: number, body: unknown): Response {
   return new Response(JSON.stringify(body), {
@@ -345,6 +346,11 @@ describe('the sign-up, sign-in and confirmation refusals', () => {
     }
   });
 
+  it('names the support address for a switched-off account, as the phone does', () => {
+    const off = describeError({ kind: 'client', code: 'ACCOUNT_DISABLED', message: 'disabled', status: 403 }, t);
+    expect(off).toBe(`This account is switched off. To ask about it, write to support at ${SUPPORT_EMAIL}.`);
+  });
+
   it('answers an address that may already have an account without saying whether it does', () => {
     const refused = { kind: 'client' as const, code: 'REGISTRATION_FAILED', message: 'unable to register with these details', status: 409 };
     const said = describeError(refused, t);
@@ -396,7 +402,7 @@ describe('CODE_COPY', () => {
   it('answers every mapped code from the catalogue rather than the server', () => {
     for (const [code, key] of Object.entries(CODE_COPY)) {
       const said = describeError({ kind: 'client', code, message: 'raw technical detail' }, t);
-      expect(said, code).toBe(en[key]);
+      expect(said, code).toBe(en[key].replace('{email}', SUPPORT_EMAIL));
     }
   });
 

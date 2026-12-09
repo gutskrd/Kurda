@@ -255,16 +255,20 @@ describe('with a road built before the account', () => {
     expect(screen.getByText(en['register.road.title'])).toBeTruthy();
   });
 
-  it('asks for the account already made when no guest may start here', async () => {
+  it('offers signing in, or signing up from its first question, when no guest may start here', async () => {
     auth.continueAsGuest.mockResolvedValue({ message: 'not now', code: 'SIGNUP_REJECTED' });
     await keepRoadDraft(road);
     const { navigation } = renderFlow();
     await tap(await screen.findByRole('button', { name: en['welcome.firstLesson'] }));
-    expect(await screen.findByText(en['auth.register.haveAccount'])).toBeTruthy();
+    expect(await screen.findByText(en['guide.guest.refused.question'])).toBeTruthy();
     expect(screen.getByTestId('speech-bubble').textContent).toBe(en['guide.guest.refused.says']);
-    await press(en['auth.login.submit']);
+    await press(`${en['auth.register.haveAccount']} ${en['auth.login.submit']}`);
     expect(navigation.navigate).toHaveBeenLastCalledWith('Login');
-    expect(auth.continueAsGuest).toHaveBeenCalledTimes(1);
+    await tap(await screen.findByRole('button', { name: en['welcome.firstLesson'] }));
+    await screen.findByText(en['guide.guest.refused.question']);
+    await press(en['auth.register.submit']);
+    expect(await screen.findByTestId('username')).toBeTruthy();
+    expect(auth.continueAsGuest).toHaveBeenCalledTimes(2);
   });
 });
 

@@ -266,7 +266,7 @@ export function SetupSheet({
       return;
     }
     if (state.mode === 'solo') {
-      // "Quiz yourself" starts from these next time on this phone.
+      // The next solo check starts from these on this phone.
       update({
         quiz: {
           questionCount: { ...prefs.quiz.questionCount, [state.length]: state.questionCount },

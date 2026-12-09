@@ -729,7 +729,6 @@ function SessionPlayerBody({
           next={next}
           goalDone={goalDone}
           practise={practisableMistakes(results.mistakes ?? [], state.exercises)}
-          dialect={view.dialect}
           sitting={sitting}
           onDone={onExit}
           onNext={onNext}

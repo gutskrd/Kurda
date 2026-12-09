@@ -47,7 +47,7 @@ describe('changing the username', () => {
     let status: ApiResult<unknown> = { ok: false, error: { kind: 'network', message: 'Network request failed' } };
     testAuth.client = fakeClient({ 'GET /me/username': () => status });
     renderWithProviders(<ChangeUsernameScreen onExit={() => undefined} />);
-    expect(await screen.findByText('Couldn’t load')).toBeTruthy();
+    expect(await screen.findByText('Couldn’t load this')).toBeTruthy();
     status = ok(STATUS);
     await act(async () => {
       fireEvent.click(screen.getByRole('button', { name: 'Try again' }));

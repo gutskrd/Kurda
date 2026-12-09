@@ -126,7 +126,7 @@ describe('the Hevalo+ page on the phone', () => {
     );
     fireEvent.click(screen.getByTestId('plus-plan-family'));
     expect(screen.getByTestId('plus-terms').textContent).toBe('Renews automatically at €179.99 a year until you cancel.');
-    expect(screen.getByRole('link', { name: 'Terms of Use' })).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Terms of use' })).toBeTruthy();
     expect(screen.getByRole('link', { name: 'Privacy policy' })).toBeTruthy();
   });
 
@@ -135,7 +135,7 @@ describe('the Hevalo+ page on the phone', () => {
     renderWithProviders(<PlusScreen onClose={onClose} />);
     expect(screen.queryByTestId('plus-plan-yearly')).toBeNull();
     expect(screen.queryByTestId('plus-terms')).toBeNull();
-    expect(screen.getByRole('link', { name: 'Terms of Use' })).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Terms of use' })).toBeTruthy();
     expect(screen.getByRole('link', { name: 'Privacy policy' })).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Get Hevalo+' })).toBeNull();
     fireEvent.click(screen.getByTestId('plus-close'));
@@ -181,7 +181,7 @@ describe('the Hevalo+ page on the phone', () => {
     expect(rows).toHaveLength(3);
     expect(rows[0]).toMatch(/^1 month from @azad\. Running until .*January/);
     expect(rows[1]).toMatch(/^1 month from @azad\. Starts on .*January/);
-    expect(rows[2]).toBe('1 year from a Hevalo member. Starts when your subscription stops');
+    expect(rows[2]).toBe('1 year from a Hevalo learner. Starts when your subscription stops');
     // a member by gifted time is offered no plan
     expect(screen.queryByTestId('plus-plan-yearly')).toBeNull();
   });

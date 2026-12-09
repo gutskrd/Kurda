@@ -88,7 +88,7 @@ export function Profile(): React.JSX.Element {
     return (
       <div className="mkp-page">
         <div className="mkp-wrap">
-          <ErrorState title={t('profile.loadFailedYours')} message={error ?? t('profile.unavailable')} onRetry={() => setReloadKey((n) => n + 1)} />
+          <ErrorState title={t('profile.loadFailedYours')} message={error ?? t('net.loadFailedBody')} onRetry={() => setReloadKey((n) => n + 1)} />
         </div>
       </div>
     );

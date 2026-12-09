@@ -253,7 +253,7 @@ describe('Settings: the pages', () => {
 
     // The label alone cannot carry the difference between "everyone here" and
     // "everyone at all", so the consequence of each is written out under it.
-    const members = await screen.findByRole('radio', { name: 'Hevalo members' });
+    const members = await screen.findByRole('radio', { name: 'Hevalo learners' });
     expect(members).toBeChecked();
     expect(screen.getByRole('radio', { name: 'Anyone on the web' })).not.toBeChecked();
     expect(screen.getByRole('radio', { name: 'Friends only' })).toBeInTheDocument();
@@ -324,7 +324,7 @@ describe('Settings: the pages', () => {
     const { unmount } = renderApp(<Settings />, ['/app/settings/visibility']);
 
     expect(await screen.findByRole('radio', { name: 'Anyone on the web' })).toBeDisabled();
-    expect(screen.getByRole('radio', { name: 'Hevalo members' })).toBeEnabled();
+    expect(screen.getByRole('radio', { name: 'Hevalo learners' })).toBeEnabled();
     expect(screen.getByText(en['settings.visibility.minorHint'])).toBeInTheDocument();
     unmount();
 

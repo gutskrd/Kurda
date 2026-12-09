@@ -158,7 +158,7 @@ describe('QuizScreen, the start', () => {
   it('is not offered without enough approved words', async () => {
     testAuth.client = fakeClient({ ...quiet, ...offered(false) });
     renderWithProviders(<QuizScreen onExit={() => undefined} />);
-    expect(await screen.findByText('Şeva Pirsan isn’t ready in this Kurdish yet: it needs more approved words.')).toBeTruthy();
+    expect(await screen.findByText('Şeva Pirsan isn’t available in Kurmancî or Soranî yet.')).toBeTruthy();
     expect(screen.queryByTestId('quiz-host')).toBeNull();
   });
 
@@ -168,7 +168,7 @@ describe('QuizScreen, the start', () => {
     testAuth.client = fakeClient({ ...quiet, 'GET /mp/quiz/availability': () => (reachable ? offered(true)['GET /mp/quiz/availability'] : offline) });
     renderWithProviders(<QuizScreen onExit={() => undefined} />);
     expect(await screen.findByText('Can’t reach Hevalo right now. Check your connection and try again.')).toBeTruthy();
-    expect(screen.queryByText('Şeva Pirsan isn’t ready in this Kurdish yet: it needs more approved words.')).toBeNull();
+    expect(screen.queryByText('Şeva Pirsan isn’t available in Kurmancî or Soranî yet.')).toBeNull();
     reachable = true;
     fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
     expect(await screen.findByTestId('quiz-host')).toBeTruthy();

@@ -143,7 +143,7 @@ describe('a picture that cannot be read', () => {
   /* A deleted picture will not come back on a retry, so its old link leads back instead. */
   it('says a deleted picture is gone and offers the way back, not a retry', async () => {
     const { onExit } = open({ 'GET /images/i1': fail({ status: 404, kind: 'client', message: 'not found' }) });
-    expect(await screen.findByText('That picture could not be found.')).toBeTruthy();
+    expect(await screen.findByText('That picture couldn’t be found.')).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull();
     fireEvent.click(screen.getByText('Back'));
     expect(onExit).toHaveBeenCalled();

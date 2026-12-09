@@ -22,7 +22,7 @@ import { seatNamer } from '../play/MultiRoom';
 import { useServerClock } from '../stories/useStoryGame';
 import { PartyComposer } from '../party/Composer';
 import { PartyTimer, secondsLeft } from '../party/PartyPage';
-import { SLIP_KEY, partyTextError } from '../party/text';
+import { partyTextError, slipText } from '../party/text';
 import { EmblemArt } from './art';
 
 type ImpostorView = MultiView<ImpostorBoard | null>;
@@ -189,11 +189,10 @@ export function ImpostorBoardView({ view, skew, move }: { view: ImpostorView; sk
             const why = impostorClueSlip(board, text);
             if (!why) return null;
             if (why === 'says-word') return t('games.impostor.slip.saysWord');
-            const key = SLIP_KEY[why as keyof typeof SLIP_KEY];
-            return key ? t(key) : null;
+            return slipText(why, t, board.dialect);
           }}
           onSend={(clue) => move({ clue })}
-          errorOf={(e) => partyTextError(e, t, 'games.impostor.slip.saysWord')}
+          errorOf={(e) => partyTextError(e, t, 'games.impostor.slip.saysWord', board.dialect)}
         />
       )}
 
@@ -251,7 +250,7 @@ function VotePanel({ view, board, name, move }: { view: ImpostorView; board: Imp
     setError(null);
     const res = await move({ vote: seat });
     setBusy(false);
-    if (!res.ok) setError(partyTextError(res.error, t, 'games.impostor.slip.saysWord'));
+    if (!res.ok) setError(partyTextError(res.error, t, 'games.impostor.slip.saysWord', board.dialect));
   }
 
   return (

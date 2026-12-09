@@ -300,7 +300,7 @@ describe('StoryReaderScreen', () => {
     testAuth.client = client;
     renderWithProviders(<StoryReaderScreen slug="nane-germ" onExit={() => undefined} />);
     fireEvent.click(await screen.findByRole('button', { name: 'Start the check' }));
-    expect(await screen.findByText('You started a quiz on this story')).toBeTruthy();
+    expect(await screen.findByText('You started a check on this story')).toBeTruthy();
     expect(client.calls.some((c) => c.method === 'POST' && c.path === '/story-games')).toBe(false);
     fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
     expect(navigation.navigate).toHaveBeenCalledWith('StoryGame', { id: 'old' });

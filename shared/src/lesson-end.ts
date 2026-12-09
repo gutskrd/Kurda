@@ -1,5 +1,6 @@
-/** What follows a lesson's last answer, alike on both apps: the sitting's time and pace, Hevalo's words on a kept streak, and the moments after the results. */
+/** What follows a lesson's last answer, alike on both apps: the line under the title, the sitting's time and pace, Hevalo's words on a kept streak, and the moments after the results. */
 
+import { normalizeKurdish } from './kurdish-text.js';
 import { resultsGrade } from './lesson-moments.js';
 
 /** What the results' title says: a perfect lesson, a great one (first-time right often enough that the grade is not `practice`), or done. */
@@ -8,6 +9,32 @@ export type ResultsOutcome = 'perfect' | 'great' | 'done';
 export function resultsOutcome({ perfect, accuracy }: { perfect: boolean; accuracy: number }): ResultsOutcome {
   if (perfect) return 'perfect';
   return resultsGrade(accuracy) === 'practice' ? 'done' : 'great';
+}
+
+/**
+ * The line under the results' title: how many new words a lesson brought in, on the learner's first finish of it (a
+ * replay's words are not new, and a review brings none in); otherwise, after a perfect session, that every answer was
+ * right the first time; otherwise none, since the cards already say how it went.
+ */
+export type ResultsLine = { line: 'newWords'; count: number } | { line: 'perfect' } | null;
+
+export function resultsLine({
+  lesson,
+  firstCompletion,
+  outcome,
+  exercises,
+}: {
+  lesson: boolean;
+  firstCompletion: boolean;
+  outcome: ResultsOutcome;
+  exercises: readonly { newWords?: readonly { ku: string }[] }[];
+}): ResultsLine {
+  if (lesson && firstCompletion) {
+    // A word brought in by two items is still one word.
+    const words = new Set(exercises.flatMap((ex) => (ex.newWords ?? []).map((w) => normalizeKurdish(w.ku).toLowerCase())));
+    if (words.size > 0) return { line: 'newWords', count: words.size };
+  }
+  return outcome === 'perfect' ? { line: 'perfect' } : null;
 }
 
 /** A sitting's time as minutes and whole seconds, for an m:ss clock. */

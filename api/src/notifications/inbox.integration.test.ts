@@ -106,7 +106,7 @@ describe.skipIf(!DATABASE_URL)('notification inbox (integration)', () => {
     try {
       const unnamed = await inbox.list(userId, 2);
       expect(unnamed.map((i) => i.data.fromName)).toEqual([undefined, undefined]);
-      expect(unnamed.map((i) => i.body)).toEqual(['A Hevalo member gave your post a gift.', 'A Hevalo member sent you a gift.']);
+      expect(unnamed.map((i) => i.body)).toEqual(['A Hevalo learner gave your post a gift.', 'A Hevalo learner sent you a gift.']);
       expect(unnamed[0]!.data).toMatchObject({ kind: 'post_gift', fromUserId: otherId, postId: otherId });
       expect((await inbox.recent(userId, 2)).items.map((i) => i.data.fromName)).toEqual([undefined, undefined]);
     } finally {

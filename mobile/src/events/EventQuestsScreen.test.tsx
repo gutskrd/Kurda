@@ -64,7 +64,7 @@ describe('event quests', () => {
   it('is a screen that did not load, not one with no events, when no event’s quests came', async () => {
     testAuth.client = fakeClient({ 'GET /events/active': active, 'GET /events/newroz/quests': serverDown, 'GET /events/autumn/quests': serverDown });
     renderWithProviders(<EventQuestsScreen onExit={() => undefined} />);
-    expect(await screen.findByText('Couldn’t load')).toBeTruthy();
+    expect(await screen.findByText('Couldn’t load this')).toBeTruthy();
     expect(screen.queryByText('No events are running right now.')).toBeNull();
   });
 

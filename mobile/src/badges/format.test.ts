@@ -78,10 +78,12 @@ describe('the catalogue’s words', () => {
 });
 
 describe('tiers', () => {
-  it('names a tier, but not for a badge with a single one', () => {
-    expect(tierName(t, 'ziv', 4)).toBe('Zîv');
+  it('names a tier in the reader’s language, Kurdish for a Kurdish reader, but not for a badge with a single one', () => {
+    expect(tierName(t, 'ziv', 4)).toBe('Silver');
+    expect(tierName(tKu, 'ziv', 4)).toBe('Zîv');
     expect(tierName(t, 'zer', 1)).toBeNull();
-    expect(tierLabel(t, 'firuze')).toBe('Firûze (Turquoise)');
+    expect(tierLabel(t, 'firuze')).toBe('Turquoise');
+    expect(tierLabel(tKu, 'firuze')).toBe('Firûze');
     expect(tierKeyAt(1)).toBe('sifir');
     expect(tierKeyAt(9)).toBe('firuze');
   });
@@ -115,9 +117,9 @@ describe('progress', () => {
   });
 
   it('names the tier after the one just won', () => {
-    expect(nextTierLine(t, 'ders', 1)).toBe('Next: Zîv at 75 lessons');
-    expect(nextTierLine(t, 'rank-dest', 0)).toBe('Next: Sifir at 1 season');
-    expect(nextTierLine(t, 'rewi', 3)).toBe('Next: Firûze, for the whole course');
+    expect(nextTierLine(t, 'ders', 1)).toBe('Next: Silver at 75 lessons');
+    expect(nextTierLine(t, 'rank-dest', 0)).toBe('Next: Copper at 1 season');
+    expect(nextTierLine(t, 'rewi', 3)).toBe('Next: Turquoise, for the whole course');
     expect(nextTierLine(t, 'agir', 4)).toBeNull();
     expect(nextTierLine(t, 'vegera', 1)).toBeNull();
   });
@@ -141,7 +143,7 @@ describe('labels', () => {
 
   it('says a badge not earned yet plainly, and an earned one with its tier', () => {
     expect(badgeLabel(t, view({ tier: 0, tierKey: null }))).toBe('Agir, not earned yet');
-    expect(badgeLabel(t, view({ tier: 2, tierKey: 'ziv' }))).toBe('Agir · Zîv');
+    expect(badgeLabel(t, view({ tier: 2, tierKey: 'ziv' }))).toBe('Agir · Silver');
     expect(badgeLabel(t, view({ key: 'vegera', tier: 1, tierCount: 1, tierKey: 'zer' }))).toBe('Vegera');
   });
 });

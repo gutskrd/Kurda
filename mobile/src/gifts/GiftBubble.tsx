@@ -59,7 +59,7 @@ export function GiftBubble({
         : t('gift.bubble.notOpened')
     : null;
 
-  // Who it is from, as the server lets this viewer see them; "a Hevalo member" when it may not (`GiftCard.from`). An
+  // Who it is from, as the server lets this viewer see them; "a Hevalo learner" when it may not (`GiftCard.from`). An
   // older server sends no sender, and the message's own sender stands in.
   const sender = (card as { from?: GiftCard['from'] }).from;
   const fromName = sender === undefined ? senderName || null : giftSenderName(sender);

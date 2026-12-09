@@ -8,10 +8,10 @@ import {
   afterResults,
   endMoment,
   hueSteps,
-  isSoraniDialect,
   reactionDelayMs,
   resultsActions,
   resultsGrade,
+  resultsLine,
   resultsOutcome,
   sittingClock,
   sittingPace,
@@ -74,8 +74,6 @@ interface Props {
   goalDone?: boolean;
   /** The mistakes practice can take ("Practise these now"); empty for none. */
   practise?: string[];
-  /** The course's variety of Kurdish, for the line under the title; absent on a practice session. */
-  dialect?: string | null;
   /** This sitting: time from the first exercise shown to the last answer, and the answer count; null when not measured. */
   sitting?: { ms: number; answers: number } | null;
   onDone: () => void;
@@ -100,10 +98,10 @@ const ACTION_WORDS: Record<ResultsAction, TranslationKey> = {
 
 /**
  * The end of a lesson on one screen. It opens as the app's one celebration (theme/celebration.ts): Hevalo's window
- * springs in and he cheers as the haptic lands, however many things the lesson did. The title says how it went, then
- * three cards count up the XP (gold), first-time right answers (green, always with a kind word) and the sitting's
- * time (blue). Under them today's goal moves to its new place and the league place and any new level arrive. A tap
- * on Hevalo skips to the end, and a badge earned waits its turn.
+ * springs in and he cheers as the haptic lands, however many things the lesson did. The title says how it went and the
+ * line under it what was new (shared `resultsLine`), then three cards count up the XP (gold), first-time right answers
+ * (green, always with a kind word) and the sitting's time (blue). Under them today's goal moves to its new place and the
+ * league place and any new level arrive. A tap on Hevalo skips to the end, and a badge earned waits its turn.
  *
  * The ways on sit at the foot where Check was: the next lesson, or "Done" once today's goal is met, plus practising
  * the mistakes. Before the first of them come the after-results moments (shared `afterResults`), each once: the
@@ -128,7 +126,6 @@ export function LessonResults({
   next = null,
   goalDone = false,
   practise = [],
-  dialect = null,
   sitting = null,
   onDone,
   onNext,
@@ -217,7 +214,7 @@ export function LessonResults({
 
   const canPractise = practise.length > 0 && !!onPractise;
   const actions = resultsActions({ next: next !== null && !!onNext, practise: canPractise, goalDone });
-  // "Back to the path", where the results offer it and there is a path.
+  // "Back to your path", where the results offer it and there is a path.
   const backLink = actions.backLink && onPath ? onPath : null;
   const run = (action: ResultsAction): (() => void) =>
     go(() => {
@@ -233,11 +230,7 @@ export function LessonResults({
   const title = t(
     outcome === 'perfect' ? 'lesson.results.perfect' : outcome === 'great' ? 'lesson.results.great' : lesson ? 'lesson.complete' : 'lesson.results.reviewDone',
   );
-  const stronger: TranslationKey = !dialect
-    ? 'lesson.results.stronger'
-    : isSoraniDialect(dialect)
-      ? 'lesson.results.strongerSorani'
-      : 'lesson.results.strongerKurmanci';
+  const line = resultsLine({ lesson: lesson !== null, firstCompletion: results.firstCompletion === true, outcome, exercises });
   const ink: ToneColors = { fill: colors.accent, lip: colors.accentLip, ink: colors.textOnAccent, text: colors.accentText };
   const gold: ToneColors = { fill: colors.gold, lip: colors.gold, ink: colors.textOnGold, text: colors.goldText };
   const clock = sitting ? sittingClock(sitting.ms) : null;
@@ -265,7 +258,15 @@ export function LessonResults({
             <Text style={[styles.title, { color: colors.goldText }]} accessibilityRole="header">
               {title}
             </Text>
-            <Text style={[styles.subtitle, { color: colors.textSecondary }]}>{t(stronger)}</Text>
+            {line ? (
+              <Text style={[styles.subtitle, { color: colors.textSecondary }]}>
+                {line.line === 'perfect'
+                  ? t('lesson.results.sub.perfect')
+                  : line.count === 1
+                    ? t('lesson.results.sub.newWords.one')
+                    : t('lesson.results.sub.newWords', { count: formatNumber(line.count, locale) })}
+              </Text>
+            ) : null}
           </View>
 
           <View style={[styles.cards, { flexDirection: dir.row }]}>

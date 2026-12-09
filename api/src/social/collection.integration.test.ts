@@ -57,7 +57,7 @@ describe.skipIf(!DATABASE_URL)('a profile’s collection (integration)', () => {
       item,
       minutesAgo,
     ]);
-  /** Who each gift item came from, as the reader is told: an id, or null for "a Hevalo member". */
+  /** Who each gift item came from, as the reader is told: an id, or null for "a Hevalo learner". */
   const givers = (gifts: CollectionGift[]): Record<string, Array<string | null>> =>
     Object.fromEntries(gifts.map((g) => [g.sku, g.people.map((p) => p.person?.id ?? null)]));
 

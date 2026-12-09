@@ -128,7 +128,7 @@ export function ProfileContent({ target }: { target: ProfileTarget }): React.JSX
   let country: string | null = null;
   const facts: ProfileFact[] = [];
   let actions: React.JSX.Element | null = null;
-  const unavailable = <ErrorState title={t('profile.loadFailed')} message={t('profile.unavailable')} onRetry={() => setAttempt((n) => n + 1)} />;
+  const unavailable = <ErrorState title={t('profile.loadFailed')} message={t('net.loadFailedBody')} onRetry={() => setAttempt((n) => n + 1)} />;
   const streakFact = (current: number): ProfileFact => ({
     key: 'streak',
     label: t('profile.stat.streak'),

@@ -64,7 +64,7 @@ describe('BadgesPage', () => {
     expect(screen.getByText('3 of 8 learning days')).toBeInTheDocument();
     // A medal not earned yet is labelled as such, never hidden.
     expect(within(learning).getByRole('img', { name: 'Wane (Lessons), not earned yet' })).toBeInTheDocument();
-    expect(within(habit).getByRole('img', { name: 'Agir (Fire), Sifir' })).toBeInTheDocument();
+    expect(within(habit).getByRole('img', { name: 'Agir (Fire), Copper' })).toBeInTheDocument();
   });
 
   it('keeps an unfound secret a secret, with its hint once one has been found', async () => {
@@ -88,7 +88,7 @@ describe('BadgesPage', () => {
 
     const dialog = await screen.findByRole('dialog', { name: 'Agir' });
     expect(within(dialog).getByText(en['badges.agir.desc'])).toBeInTheDocument();
-    for (const tier of ['Sifir', 'Zîv', 'Zêr', 'Firûze']) expect(within(dialog).getByText(tier)).toBeInTheDocument();
+    for (const tier of ['Copper', 'Silver', 'Gold', 'Turquoise']) expect(within(dialog).getByText(tier)).toBeInTheDocument();
     expect(within(dialog).getByText('100 days')).toBeInTheDocument();
     expect(within(dialog).getByText('41 / 100 days')).toBeInTheDocument();
   });

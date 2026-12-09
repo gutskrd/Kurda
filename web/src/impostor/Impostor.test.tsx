@@ -143,7 +143,7 @@ describe('Xapînok, the start', () => {
   it('says plainly where it is not offered, with no promise', async () => {
     serve(offered(false));
     renderPlay(<Impostor />, { route: '/app/games/impostor' });
-    expect(await screen.findByText('Xapînok isn’t offered in this Kurdish yet.')).toBeInTheDocument();
+    expect(await screen.findByText('Xapînok isn’t offered in Kurmancî or Soranî yet.')).toBeInTheDocument();
     expect(screen.queryByText(/soon/i)).toBeNull();
   });
 

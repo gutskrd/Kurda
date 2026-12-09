@@ -1420,7 +1420,7 @@ describe.skipIf(!DATABASE_URL)('gifts in the chat (integration)', () => {
       expect(list.senders).toHaveLength(3);
       // each send says how many it gave, one included
       expect(list.senders.map((s: { quantity: number }) => s.quantity)).toEqual([1, 1, 1]);
-      // a minor who gave is not a name a stranger can read: "a Hevalo member"
+      // a minor who gave is not a name a stranger can read: "a Hevalo learner"
       const teenGift = list.senders.find((s: { sku: string }) => s.sku === QEHWE);
       expect(teenGift.from).toBeNull();
       expect(list.senders.find((s: { from: { userId: string } | null }) => s.from?.userId === stranger.id).from).toMatchObject({ username: stranger.username });

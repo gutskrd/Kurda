@@ -81,7 +81,7 @@ function Card({ id, to, dialect, title, name: names, body, seen, total }: CardPr
   const name = wordIn(names, named);
   const all = total > 0 && seen >= total;
   const progress = all
-    ? t('words.exploredAll', { total: formatNumber(total, locale) })
+    ? t(id === 'letters' ? 'alphabet.exploredAll' : 'words.exploredAll', { total: formatNumber(total, locale) })
     : t('words.explored', { n: formatNumber(seen, locale), total: formatNumber(total, locale) });
   return (
     <Link

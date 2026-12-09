@@ -113,7 +113,7 @@ describe('the gift sheet', () => {
     expect(screen.getByText('Gul')).toHaveAttribute('lang', 'ku');
     const moon = screen.getByText('Heyv').closest('button')!;
     expect(within(moon).getByText('≈ €200')).toBeInTheDocument();
-    expect(within(moon).getByText('Grand')).toBeInTheDocument();
+    expect(within(moon).getByText('Masterwork')).toBeInTheDocument();
     expect(screen.getByLabelText('You have 30,000 Zêr')).toBeInTheDocument();
   });
 

@@ -9,7 +9,7 @@ vi.mock('@react-native-community/netinfo', () => import('../reports/testing/neti
 vi.mock('../auth/AuthContext', () => import('../reports/testing/auth'));
 vi.mock('@react-navigation/native', () => import('../play/testing/navigation'));
 import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
-import { ALPHABET_CLIPS, SYNTHESISED_ALPHABET_CLIPS, encodeLipsync, type AlphabetAudioResponse } from '@kurda/shared';
+import { ALPHABET_CLIPS, LATIN_LETTERS, SYNTHESISED_ALPHABET_CLIPS, encodeLipsync, type AlphabetAudioResponse } from '@kurda/shared';
 import { fakeClient, ok, testAuth } from '../reports/testing/auth';
 import { renderWithProviders } from '../reports/testing/harness';
 import { patchReactNativeWeb } from '../reports/testing/rnWebPatches';
@@ -180,6 +180,15 @@ describe('the alphabet', () => {
     await waitFor(() => expect(JSON.parse(localStorage.getItem('hevalo_alphabet_seen_v1')!)).toEqual({ kmr: ['c'], ckb: [] }));
   });
 
+  it('says every letter is explored once the last one is opened', async () => {
+    localStorage.setItem('hevalo_alphabet_seen_v1', JSON.stringify({ kmr: LATIN_LETTERS.filter((l) => l.id !== 'c').map((l) => l.id), ckb: [] }));
+    serve();
+    await show();
+    expect(await screen.findByText('30 of 31 explored')).toBeTruthy();
+    await press('C, like j');
+    expect(await screen.findByText('All 31 letters explored')).toBeTruthy();
+  });
+
   it('shows the letters and plays their clips before the server has answered', async () => {
     // A server that never answers.
     testAuth.client = fakeClient({ 'GET /alphabet/audio': () => new Promise(() => undefined) });
@@ -215,7 +224,7 @@ describe('the alphabet', () => {
     await show();
     await act(async () => undefined);
     expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull();
-    expect(screen.queryByText('Couldn’t load')).toBeNull();
+    expect(screen.queryByText('Couldn’t load this')).toBeNull();
     await press('Ç, like ch');
     await waitFor(() => expect(FakeAudio.of(synthesised('kmr:sound:ç'))?.paused).toBe(false));
     const card = await sheet();

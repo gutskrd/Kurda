@@ -28,8 +28,8 @@ interface InboxRow {
 
 /** What a gift's notice says once its sender may no longer be named to the reader. */
 const UNNAMED_GIFT_BODY: Record<string, string> = {
-  gift: 'A Hevalo member sent you a gift.',
-  post_gift: 'A Hevalo member gave your post a gift.',
+  gift: 'A Hevalo learner sent you a gift.',
+  post_gift: 'A Hevalo learner gave your post a gift.',
 };
 
 function toItem(row: InboxRow): InboxItem {

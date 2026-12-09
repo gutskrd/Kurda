@@ -830,12 +830,12 @@ export const KEYBOARD_GUIDES: Record<KeyboardPlatform, KeyboardGuide> = {
     kurmanci: [
       {
         key: 'keyboardGuide.android.open',
-        en: 'Open any text box, then tap the ⚙ in {0}. (No ⚙? Open {1} → {2} → {3} → {4} → {5}.)',
+        en: 'Open any text box, then tap the ⚙ in {0}. (No ⚙? Open {1} › {2} › {3} › {4} › {5}.)',
         ui: ['Gboard', 'Settings', 'System', 'Keyboard', 'On-screen keyboard', 'Gboard'],
       },
       {
         key: 'keyboardGuide.android.add',
-        en: 'Go to {0} → {1}.',
+        en: 'Go to {0} › {1}.',
         ui: ['Languages', 'Add keyboard'],
       },
       {
@@ -852,12 +852,12 @@ export const KEYBOARD_GUIDES: Record<KeyboardPlatform, KeyboardGuide> = {
     sorani: [
       {
         key: 'keyboardGuide.android.open',
-        en: 'Open any text box, then tap the ⚙ in {0}. (No ⚙? Open {1} → {2} → {3} → {4} → {5}.)',
+        en: 'Open any text box, then tap the ⚙ in {0}. (No ⚙? Open {1} › {2} › {3} › {4} › {5}.)',
         ui: ['Gboard', 'Settings', 'System', 'Keyboard', 'On-screen keyboard', 'Gboard'],
       },
       {
         key: 'keyboardGuide.android.add',
-        en: 'Go to {0} → {1}.',
+        en: 'Go to {0} › {1}.',
         ui: ['Languages', 'Add keyboard'],
       },
       {
@@ -875,7 +875,7 @@ export const KEYBOARD_GUIDES: Record<KeyboardPlatform, KeyboardGuide> = {
     kurmanci: [
       {
         key: 'keyboardGuide.ios.openKeyboards',
-        en: 'Open {0} → {1} → {2} → {3}.',
+        en: 'Open {0} › {1} › {2} › {3}.',
         ui: ['Settings', 'General', 'Keyboard', 'Keyboards'],
       },
       {
@@ -889,14 +889,14 @@ export const KEYBOARD_GUIDES: Record<KeyboardPlatform, KeyboardGuide> = {
       },
       {
         key: 'keyboardGuide.ios.noLatin',
-        en: 'No Kurdish (Latin) in the list? Update your iPhone in {0} → {1} → {2}. Until then, Hevalo’s on-screen keys type ç ê î ş û.',
+        en: 'No Kurdish (Latin) in the list? Update your iPhone in {0} › {1} › {2}. Until then, Hevalo’s on-screen keys type ç ê î ş û.',
         ui: ['Settings', 'General', 'Software Update'],
       },
     ],
     sorani: [
       {
         key: 'keyboardGuide.ios.openKeyboards',
-        en: 'Open {0} → {1} → {2} → {3}.',
+        en: 'Open {0} › {1} › {2} › {3}.',
         ui: ['Settings', 'General', 'Keyboard', 'Keyboards'],
       },
       {
@@ -914,7 +914,7 @@ export const KEYBOARD_GUIDES: Record<KeyboardPlatform, KeyboardGuide> = {
     kurmanci: [
       {
         key: 'keyboardGuide.windows.open',
-        en: 'Open {0} → {1} → {2}.',
+        en: 'Open {0} › {1} › {2}.',
         ui: ['Settings', 'Time & language', 'Language & region'],
       },
       {
@@ -934,7 +934,7 @@ export const KEYBOARD_GUIDES: Record<KeyboardPlatform, KeyboardGuide> = {
     sorani: [
       {
         key: 'keyboardGuide.windows.open',
-        en: 'Open {0} → {1} → {2}.',
+        en: 'Open {0} › {1} › {2}.',
         ui: ['Settings', 'Time & language', 'Language & region'],
       },
       {
@@ -952,7 +952,7 @@ export const KEYBOARD_GUIDES: Record<KeyboardPlatform, KeyboardGuide> = {
     kurmanci: [
       {
         key: 'keyboardGuide.mac.open',
-        en: 'Open {0} → {1}, and under {2} choose {3} → {4}.',
+        en: 'Open {0} › {1}, and under {2} choose {3} › {4}.',
         ui: ['System Settings', 'Keyboard', 'Text Input', 'Input Sources', 'Edit'],
       },
       {
@@ -972,7 +972,7 @@ export const KEYBOARD_GUIDES: Record<KeyboardPlatform, KeyboardGuide> = {
     sorani: [
       {
         key: 'keyboardGuide.mac.open',
-        en: 'Open {0} → {1}, and under {2} choose {3} → {4}.',
+        en: 'Open {0} › {1}, and under {2} choose {3} › {4}.',
         ui: ['System Settings', 'Keyboard', 'Text Input', 'Input Sources', 'Edit'],
       },
       {
@@ -990,7 +990,7 @@ export const KEYBOARD_GUIDES: Record<KeyboardPlatform, KeyboardGuide> = {
     kurmanci: [
       {
         key: 'keyboardGuide.linux.open',
-        en: 'Open {0} → {1} → {2} and click {3}.',
+        en: 'Open {0} › {1} › {2} and click {3}.',
         ui: ['Settings', 'Keyboard', 'Input Sources', '+'],
       },
       {
@@ -1006,7 +1006,7 @@ export const KEYBOARD_GUIDES: Record<KeyboardPlatform, KeyboardGuide> = {
     sorani: [
       {
         key: 'keyboardGuide.linux.open',
-        en: 'Open {0} → {1} → {2} and click {3}.',
+        en: 'Open {0} › {1} › {2} and click {3}.',
         ui: ['Settings', 'Keyboard', 'Input Sources', '+'],
       },
       {

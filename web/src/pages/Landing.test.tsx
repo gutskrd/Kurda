@@ -122,7 +122,7 @@ describe('the front page', () => {
     show();
     const learn = document.getElementById('learn')!;
     const tabs = await within(learn).findAllByRole('tab');
-    expect(tabs.map((t) => t.textContent)).toEqual(['A game', 'A letter', 'Your road']);
+    expect(tabs.map((t) => t.textContent)).toEqual(['A game', 'A letter', 'Your path']);
     expect(tabs[0]).toHaveAttribute('aria-selected', 'true');
     const scene = within(learn).getByRole('img', { name: /Rojîn invites you to a Peyvok battle/ });
     expect(scene.querySelector('a, button, input')).toBeNull();
@@ -132,7 +132,7 @@ describe('the front page', () => {
     expect(within(learn).getByRole('img', { name: /Dilan’s pigeon flies in through your window/ })).toBeInTheDocument();
     fireEvent.keyDown(tabs[1]!, { key: 'ArrowRight' });
     expect(tabs[2]).toHaveAttribute('aria-selected', 'true');
-    expect(within(learn).getByRole('img', { name: /Hevalo walks the first chapter of the road/ })).toBeInTheDocument();
+    expect(within(learn).getByRole('img', { name: /Hevalo walks the first chapter of the path/ })).toBeInTheDocument();
   });
 
   it('lets the scenes be paused and played again', async () => {
@@ -260,7 +260,7 @@ describe('the apps-coming-soon card', async () => {
     show();
     fireEvent.click(screen.getAllByRole('button', { name: 'Download for iOS' })[0]!);
     await screen.findByRole('dialog');
-    const card = screen.getByRole('dialog', { name: 'Coming very soon' });
+    const card = screen.getByRole('dialog', { name: 'The app isn’t out yet' });
     expect(card).toHaveAccessibleDescription(/The phone apps are on their way/);
     expect(within(card).getByText('Hevalo for iPhone and iPad')).toBeInTheDocument();
     expect(within(card).getByRole('link', { name: 'Start on the web' })).toHaveAttribute('href', '/start');

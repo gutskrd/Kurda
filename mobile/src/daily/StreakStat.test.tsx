@@ -63,7 +63,7 @@ describe('the streak’s column', () => {
     let calls = 0;
     testAuth.client = fakeClient({ [TODAY_PATH]: () => (calls++ === 0 ? fail({ code: 'NOT_FOUND', status: 404, message: 'not found' }) : ok(fourDayView())) });
     renderWithProviders(<TodayCard />);
-    fireEvent.click(await screen.findByRole('button', { name: 'Streak. Couldn’t load. Try again' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Streak. Couldn’t load this. Try again' }));
     expect(await screen.findByRole('button', { name: '4 days. +20 Zêr to claim today' })).toBeTruthy();
   });
 });

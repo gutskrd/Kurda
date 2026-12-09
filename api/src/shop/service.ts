@@ -61,7 +61,7 @@ export interface ReceivedGift {
   assetKey: string | null;
   /** how many of it the one gift gave */
   quantity: number;
-  /** null for "a Hevalo member": a closed account, or one with a block either way */
+  /** null for "a Hevalo learner": a closed account, or one with a block either way */
   from: { id: string; username: string; displayName: string | null } | null;
   createdAt: Date;
   seenAt: Date | null;
@@ -493,7 +493,7 @@ export class ShopService {
          FROM gifts g
          JOIN shop_items i ON i.sku = g.sku
          -- a deleted account's name is "deleted_…", which is no one's name, and a block hides who either is: such a
-         -- gift is from "a Hevalo member"
+         -- gift is from "a Hevalo learner"
          LEFT JOIN users u ON u.id = g.from_user_id AND u.deleted_at IS NULL AND ${notBlockedSql('u.id', '$1::uuid')}
         WHERE g.to_user_id = $1 AND g.sold < g.quantity
         ORDER BY g.created_at DESC

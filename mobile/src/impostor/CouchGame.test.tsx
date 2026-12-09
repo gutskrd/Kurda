@@ -205,7 +205,7 @@ describe('the way in', () => {
   it('says plainly where no variety has the cards for it', async () => {
     testAuth.client = fakeClient({ 'GET /games/impostor/couch?dialect=kmr': ok(none), 'GET /games/impostor/couch?dialect=ckb': ok({ ...none, dialect: 'ckb' }) });
     renderWithProviders(<CouchGame onLeave={() => undefined} />);
-    expect(await screen.findByText('Xapînok isn’t offered in this Kurdish yet.')).toBeTruthy();
+    expect(await screen.findByText('Xapînok isn’t offered in Kurmancî or Soranî yet.')).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Deal the cards' })).toBeNull();
   });
 
@@ -217,7 +217,7 @@ describe('the way in', () => {
     });
     renderWithProviders(<CouchGame onLeave={() => undefined} />);
     expect(await screen.findByText('The cards couldn’t load. Check your connection and try again.')).toBeTruthy();
-    expect(screen.queryByText('Xapînok isn’t offered in this Kurdish yet.')).toBeNull();
+    expect(screen.queryByText('Xapînok isn’t offered in Kurmancî or Soranî yet.')).toBeNull();
     reachable = true;
     press('Try again');
     expect(await screen.findByRole('button', { name: 'Deal the cards' })).toBeTruthy();

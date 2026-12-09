@@ -37,13 +37,18 @@ const base: SessionResults = {
 
 function show(
   over: Partial<SessionResults> = {},
-  { moments = NO_LESSON_MOMENTS, elapsedMs = 112_000, kind = 'lesson' }: { moments?: LessonMoments; elapsedMs?: number; kind?: 'lesson' | 'practice' } = {},
+  {
+    moments = NO_LESSON_MOMENTS,
+    elapsedMs = 112_000,
+    kind = 'lesson',
+    exercises = [],
+  }: { moments?: LessonMoments; elapsedMs?: number; kind?: 'lesson' | 'practice'; exercises?: DeliveredExercise[] } = {},
 ): void {
   renderApp(
     <Results
       title="Silav"
       results={{ ...base, ...over }}
-      exercises={[]}
+      exercises={exercises}
       kind={kind}
       dialect="kurmanji"
       moments={moments}
@@ -123,15 +128,41 @@ describe('the title', () => {
   it('calls one nearly all right great work', () => {
     show({ accuracy: 0.95 });
     expect(screen.getByRole('heading', { name: 'Great work!' })).toBeInTheDocument();
-    expect(screen.getByText('Your Kurdish is getting stronger.')).toBeInTheDocument();
     expect(screen.getByText('Excellent')).toBeInTheDocument();
   });
 
   it('calls the rest finished, kindly', () => {
     show({ correct: 3, accuracy: 0.5 });
     expect(screen.getByRole('heading', { name: 'Lesson finished' })).toBeInTheDocument();
-    expect(screen.getByText('Every lesson makes your Kurdish stronger.')).toBeInTheDocument();
     expect(screen.getByText('Good practice')).toBeInTheDocument();
+  });
+
+  it('says under it how many new words a first finish brought in, each counted once', () => {
+    const words: DeliveredExercise[] = [
+      { id: 'a', type: 'translate', newWords: [{ ku: 'silav', en: 'hello' }, { ku: 'spas', en: 'thank you' }] },
+      { id: 'b', type: 'multiple_choice', newWords: [{ ku: 'Silav', en: 'hi' }] },
+      { id: 'c', type: 'translate' },
+    ];
+    show({ firstCompletion: true, correct: 6, accuracy: 1 }, { moments: { ...NO_LESSON_MOMENTS, perfect: true }, exercises: words });
+    expect(screen.getByRole('heading', { name: 'Perfect lesson!' })).toBeInTheDocument();
+    expect(screen.getByText('2 new words in this lesson.')).toBeInTheDocument();
+    expect(screen.queryByText('Every answer right the first time.')).toBeNull();
+    cleanup();
+
+    show({ firstCompletion: true }, { exercises: [{ id: 'a', type: 'translate', newWords: [{ ku: 'sêv', en: 'apple' }] }] });
+    expect(screen.getByText('One new word in this lesson.')).toBeInTheDocument();
+  });
+
+  it('calls nothing new on a replay or a review, and leaves the line out when there is nothing to say', () => {
+    const words: DeliveredExercise[] = [{ id: 'a', type: 'translate', newWords: [{ ku: 'sêv', en: 'apple' }] }];
+    show({ firstCompletion: false }, { exercises: words });
+    expect(screen.getByRole('heading', { name: 'Great work!' })).toBeInTheDocument();
+    expect(document.querySelector('.lesson-results-sub')).toBeNull();
+    cleanup();
+
+    show({ correct: 3, accuracy: 0.5 }, { kind: 'practice', exercises: words });
+    expect(screen.getByRole('heading', { name: 'Review finished' })).toBeInTheDocument();
+    expect(document.querySelector('.lesson-results-sub')).toBeNull();
   });
 
   it('calls a review a review', () => {
@@ -189,7 +220,7 @@ describe('after the results', () => {
     expect(screen.getByText('Quests done this month: 7')).toBeInTheDocument();
 
     await userEvent.click(screen.getByRole('button', { name: 'Open chest' }));
-    const chest = await screen.findByRole('dialog', { name: 'Common chest' });
+    const chest = await screen.findByRole('dialog', { name: 'Oak chest' });
     await userEvent.click(within(chest).getByRole('button', { name: 'Open chest' }));
     expect(await within(chest).findByText('+12 Zêr')).toBeInTheDocument();
     expect(calls).toContain('POST /me/quests/q1/claim');

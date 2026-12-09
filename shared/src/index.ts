@@ -202,16 +202,18 @@ export {
   type ResultsActions,
   type ResultsGrade,
 } from './lesson-moments.js';
-/** After the results: the sitting's time and pace, Hevalo's words on a kept streak, and the moments that follow, alike on both. */
+/** After the results: the line under the title, the sitting's time and pace, Hevalo's words on a kept streak, and the moments that follow, alike on both. */
 export {
   QUICK_PACE,
   afterResults,
+  resultsLine,
   resultsOutcome,
   sittingClock,
   sittingPace,
   streakMood,
   streakSpeech,
   type AfterResults,
+  type ResultsLine,
   type ResultsOutcome,
   type StreakMood,
 } from './lesson-end.js';

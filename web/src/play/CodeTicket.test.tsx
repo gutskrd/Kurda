@@ -36,7 +36,7 @@ describe('the code ticket', () => {
     expect(code.querySelector('.code-tiles-gap')?.previousElementSibling).toHaveTextContent('C');
     expect(code).toHaveAttribute('dir', 'ltr');
     expect(ticket()).toHaveClass('code-ticket--wordle-battle');
-    expect(screen.getByText('Friends open Games → Join with a code and type it in.')).toBeInTheDocument();
+    expect(screen.getByText('Friends open Games › Join with a code and type it in.')).toBeInTheDocument();
   });
 
   it('copies the code, turns Copy into a tick, and says so', async () => {
@@ -73,7 +73,7 @@ describe('the code ticket', () => {
     // The link is last, where a message draws it as the game's card: the game and the code, on the site the ticket is on.
     expect(share).toHaveBeenCalledWith({
       title: 'Pêşbaziya Peyvan',
-      text: `Play a Peyvok battle with me on Hevalo! Open Games → Join with a code and type ABC 234.\nOr tap to join: ${window.location.origin}/join/peyvok-battle/ABC234`,
+      text: `Play a Peyvok battle with me on Hevalo! Open Games › Join with a code and type ABC 234.\nOr tap to join: ${window.location.origin}/join/peyvok-battle/ABC234`,
     });
     // Nothing is handed over beside the words: some share targets drop a link sent that way.
     expect(share.mock.calls[0]![0]).not.toHaveProperty('url');
@@ -85,7 +85,7 @@ describe('the code ticket', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Share' }));
     expect(share.mock.calls[0]![0]).toEqual({
       title: 'Stories',
-      text: `Read a Kurdish story with me on Hevalo! Open Games → Join with a code and type ABC 234.\nOr tap to join: ${window.location.origin}/join/stories/ABC234`,
+      text: `Read a Kurdish story with me on Hevalo! Open Games › Join with a code and type ABC 234.\nOr tap to join: ${window.location.origin}/join/stories/ABC234`,
     });
   });
 
@@ -94,7 +94,7 @@ describe('the code ticket', () => {
     renderApp(<CodeTicket game="rhyme-match" code="ABC234" />);
     await userEvent.click(screen.getByRole('button', { name: 'Share' }));
     expect(writeText).toHaveBeenCalledWith(
-      `Play a rhyme match with me on Hevalo! Open Games → Join with a code and type ABC 234.\nOr tap to join: ${window.location.origin}/join/rhyme-match/ABC234`,
+      `Play a rhyme match with me on Hevalo! Open Games › Join with a code and type ABC 234.\nOr tap to join: ${window.location.origin}/join/rhyme-match/ABC234`,
     );
     expect(screen.getByRole('status')).toHaveTextContent('Invite copied. Paste it in a message to your friend.');
   });
@@ -115,7 +115,7 @@ describe('the code ticket', () => {
 
   it('says who may join with it', () => {
     renderApp(<CodeTicket game="stories" code="ABC234" access="open" />);
-    expect(screen.getByText('Any adult can join with it: Games → Join with a code.')).toBeInTheDocument();
+    expect(screen.getByText('Any adult can join with it: Games › Join with a code.')).toBeInTheDocument();
   });
 
   it('is gone with the code, leaving Invite friends on its own', () => {

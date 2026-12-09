@@ -44,9 +44,9 @@ describe('the line under every way of making an account', () => {
   it('reads as one sentence, with the terms and the privacy policy as links to their pages', async () => {
     const open = vi.spyOn(Linking, 'openURL').mockResolvedValue(true);
     renderWithProviders(<AgreeLine />);
-    const terms = screen.getByText('Terms of Use');
+    const terms = screen.getByText('Terms of use');
     const privacy = screen.getByText('Privacy policy');
-    expect(terms.parentElement?.textContent).toBe('By continuing you agree to Hevalo’s Terms of Use and Privacy policy.');
+    expect(terms.parentElement?.textContent).toBe('By continuing you agree to Hevalo’s Terms of use and Privacy policy.');
     fireEvent.click(terms);
     await waitFor(() => expect(open).toHaveBeenCalledTimes(1));
     fireEvent.click(privacy);

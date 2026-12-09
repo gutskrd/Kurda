@@ -40,7 +40,7 @@ describe('Settings → help and support', () => {
     phone.browser = { openBrowserAsync, WebBrowserPresentationStyle: { PAGE_SHEET: 'pageSheet' } } as unknown as InAppBrowser;
     const open = vi.spyOn(Linking, 'openURL').mockResolvedValue(true);
     renderWithProviders(<SettingsPageScreen page="help" onExit={() => undefined} />);
-    fireEvent.click(screen.getByText('Help and FAQ'));
+    fireEvent.click(screen.getByText('FAQ'));
     await waitFor(() => expect(openBrowserAsync).toHaveBeenCalledTimes(1));
     cleanup();
     renderWithProviders(<SettingsPageScreen page="about" onExit={() => undefined} />);
@@ -56,7 +56,7 @@ describe('Settings → help and support', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Search settings' }));
     fireEvent.change(screen.getByLabelText('Search settings'), { target: { value: 'faq' } });
     const found = screen.getByTestId('found-faq');
-    expect(found.getAttribute('aria-label')).toBe('Help and FAQ');
+    expect(found.getAttribute('aria-label')).toBe('FAQ');
     expect(found.textContent).toContain('Help and feedback');
     expect(screen.queryByText('About us')).toBeNull();
     fireEvent.click(found);

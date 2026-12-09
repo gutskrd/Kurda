@@ -68,7 +68,7 @@ describe('agreeing again after the terms changed', () => {
     testAuth.user = { ...FULL, needsReconsent: true };
     const open = vi.spyOn(Linking, 'openURL').mockResolvedValue(true);
     renderWithProviders(<ReconsentPrompt />);
-    fireEvent.click(screen.getByRole('link', { name: 'Terms of Use' }));
+    fireEvent.click(screen.getByRole('link', { name: 'Terms of use' }));
     await waitFor(() => expect(open).toHaveBeenCalledWith('https://hevalo.app/terms'));
     fireEvent.click(screen.getByRole('link', { name: 'Privacy policy' }));
     await waitFor(() => expect(open).toHaveBeenCalledWith('https://hevalo.app/privacy'));

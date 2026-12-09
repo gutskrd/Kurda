@@ -1,6 +1,7 @@
-import type { TextSlip } from '@kurda/shared';
+import type { GameDialect, TextSlip } from '@kurda/shared';
 import { describeError, type Translate } from '../api/errors';
 import type { ApiError } from '../api/types';
+import { dialectNameKey } from '../i18n/dialectName';
 import type { TranslationKey } from '../i18n/translations';
 import { restrictionOf, restrictionText } from '../reports/sendErrors';
 
@@ -17,7 +18,13 @@ export const SLIP_KEY: Record<TextSlip | 'repeat', TranslationKey | null> = {
   repeat: 'games.party.slip.repeat',
 };
 
-export function partyTextError(error: ApiError, t: Translate, saysWordKey: TranslationKey, locale?: string): string {
+/** A slip in the reader's words, one about letters naming the table's dialect; null for one that needs none. */
+export function slipText(slip: string, t: Translate, dialect: GameDialect): string | null {
+  const key = slip in SLIP_KEY ? SLIP_KEY[slip as keyof typeof SLIP_KEY] : null;
+  return key ? t(key, { dialect: t(dialectNameKey(dialect)) }) : null;
+}
+
+export function partyTextError(error: ApiError, t: Translate, saysWordKey: TranslationKey, dialect: GameDialect, locale?: string): string {
   const restriction = restrictionOf(error);
   if (restriction) return restrictionText(restriction, t, locale);
   switch (error.code) {
@@ -36,8 +43,7 @@ export function partyTextError(error: ApiError, t: Translate, saysWordKey: Trans
       const reason = (error.details as { reason?: unknown } | undefined)?.reason;
       if (reason === 'says-word') return t(saysWordKey);
       if (reason === 'not-ready') return t('games.party.notReady');
-      const key = typeof reason === 'string' && reason in SLIP_KEY ? SLIP_KEY[reason as keyof typeof SLIP_KEY] : null;
-      return key ? t(key) : t('games.party.notNow');
+      return (typeof reason === 'string' ? slipText(reason, t, dialect) : null) ?? t('games.party.notNow');
     }
     default:
       return describeError(error, t);

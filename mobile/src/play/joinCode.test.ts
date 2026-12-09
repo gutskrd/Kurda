@@ -12,15 +12,14 @@ describe('the words round a code', () => {
     expect(spelledCode('ABC234')).toBe('A B C 2 3 4');
   });
 
-  it('says where a friend types it, with the arrow pointing the way the language reads', () => {
-    expect(codePath(t, false)).toBe('learn.view.games → stories.join.open');
-    expect(codePath(t, true)).toBe('learn.view.games ← stories.join.open');
+  it('says where a friend types it, as a path that reads either way', () => {
+    expect(codePath(t)).toBe('learn.view.games › stories.join.open');
   });
 
   it('shares the code as it is read out, with where to type it and no link', () => {
-    const game = shareMessage({ game: 'Pêşbaziya Peyvan', code: 'ABC234' }, t, false, formatJoinCode);
-    expect(game).toBe('play.code.shareText {"code":"ABC 234","path":"learn.view.games → stories.join.open","game":"Pêşbaziya Peyvan"}');
-    const story = shareMessage({ game: 'Stories', code: 'ABC234', storyTitle: 'Nanê Germ' }, t, false, formatJoinCode);
+    const game = shareMessage({ game: 'Pêşbaziya Peyvan', code: 'ABC234' }, t, formatJoinCode);
+    expect(game).toBe('play.code.shareText {"code":"ABC 234","path":"learn.view.games › stories.join.open","game":"Pêşbaziya Peyvan"}');
+    const story = shareMessage({ game: 'Stories', code: 'ABC234', storyTitle: 'Nanê Germ' }, t, formatJoinCode);
     expect(story).toContain('play.code.shareStory');
     expect(story).toContain('"title":"Nanê Germ"');
     expect(`${game}${story}`).not.toMatch(/https?:|\/app\/games/);

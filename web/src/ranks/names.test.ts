@@ -20,8 +20,15 @@ describe('names', () => {
     expect(rankTierNamed(t, 'ciya')).toEqual({ name: 'Çiya', meaning: 'Mountain' });
     expect(withMeaning(t, rankTierNamed(t, 'zozan'))).toBe('Zozan (High pasture)');
     expect(leagueNamed(t, 'kani')).toEqual({ name: 'Kanî', meaning: 'Spring' });
-    expect(badgeTierNamed(t, 'firuze')).toEqual({ name: 'Firûze', meaning: 'Turquoise' });
     expect(badgeNamed(t, 'agir')).toEqual({ name: 'Agir', meaning: 'Fire' });
+  });
+
+  /** A medal's metal reads as a scale only when every step is in one language. */
+  it('names the badge tiers in the reader’s language, and in Kurdish only for Kurdish readers', () => {
+    expect(BADGE_TIERS.map((k) => badgeTierNamed(t, k).name)).toEqual(['Copper', 'Silver', 'Gold', 'Turquoise']);
+    expect(badgeTierNamed(t, 'firuze')).toEqual({ name: 'Turquoise', meaning: null });
+    expect(BADGE_TIERS.map((k) => badgeTierNamed(translator({ ...en, ...de }), k).name)).toEqual(['Kupfer', 'Silber', 'Gold', 'Türkis']);
+    expect(BADGE_TIERS.map((k) => badgeTierNamed(translator({ ...en, ...ku }), k).name)).toEqual(['Sifir', 'Zîv', 'Zêr', 'Firûze']);
   });
 
   it('translates the meaning, never the Kurdish name', () => {

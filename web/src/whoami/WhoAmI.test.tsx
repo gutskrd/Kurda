@@ -140,13 +140,13 @@ describe('Ez kî me?, the start', () => {
     renderPlay(<WhoAmI />, { route: '/app/games/who-am-i' });
     const phone = await screen.findByRole('region', { name: 'On this phone' });
     expect(within(phone).getByRole('link', { name: 'Play on this phone' })).toHaveAttribute('href', '/app/games/who-am-i?couch=1');
-    expect(screen.queryByText('Ez kî me? isn’t ready in this Kurdish yet: it needs more words and questions.')).toBeNull();
+    expect(screen.queryByText('Ez kî me? isn’t offered in Kurmancî or Soranî yet.')).toBeNull();
   });
 
   it('is not offered without enough reviewed words and questions, and makes no promise', async () => {
     serve({ ...onePhone(false), ...online(false) });
     renderPlay(<WhoAmI />, { route: '/app/games/who-am-i' });
-    expect(await screen.findByText('Ez kî me? isn’t ready in this Kurdish yet: it needs more words and questions.')).toBeInTheDocument();
+    expect(await screen.findByText('Ez kî me? isn’t offered in Kurmancî or Soranî yet.')).toBeInTheDocument();
     expect(screen.queryByText(/soon/i)).toBeNull();
     expect(screen.queryByRole('region', { name: 'On this phone' })).toBeNull();
   });

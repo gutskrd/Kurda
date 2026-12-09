@@ -160,7 +160,7 @@ function Start({
     return (
       <Card style={styles.way}>
         <Icon name="question" size={40} tone="primary" />
-        <Text style={[styles.blurb, { color: colors.textSecondary }]}>{t('games.whoAmI.notOffered')}</Text>
+        <Text style={[styles.blurb, { color: colors.textSecondary }]}>{t('games.whoAmI.notOffered', { dialect: t(dialectNameKey(dialect)) })}</Text>
       </Card>
     );
   }

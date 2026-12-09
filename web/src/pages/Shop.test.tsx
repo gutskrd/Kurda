@@ -97,7 +97,7 @@ describe('Shop', () => {
     const tea = (await screen.findByText('Gift from hamo')).closest('figure')!;
     expect(tea).toHaveTextContent('6 × Çay');
     expect(within(tea).getByText('Çay')).toHaveAttribute('lang', 'ku');
-    expect(screen.getByText('Gift from a Hevalo member').closest('figure')).toHaveTextContent('1 × Gul');
+    expect(screen.getByText('Gift from a Hevalo learner').closest('figure')).toHaveTextContent('1 × Gul');
   });
 
   it('says kindly that a purchase is final, and buys nothing when you step back', async () => {

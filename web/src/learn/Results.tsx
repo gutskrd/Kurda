@@ -14,6 +14,7 @@ import {
   reactionDelayMs,
   resultsActions,
   resultsGrade,
+  resultsLine,
   resultsOutcome,
   streakMilestone,
   streakReveal,
@@ -24,7 +25,6 @@ import {
   type QuestRow,
   type ResultsAction,
   type ResultsGrade,
-  type ResultsOutcome,
 } from '@kurda/shared';
 import { HevaloWindow } from '../characters/HevaloWindow';
 import { sayReactionLater } from '../characters/reactions';
@@ -54,13 +54,6 @@ const GRADE: Record<ResultsGrade, MessageKey> = {
   excellent: 'lesson.results.grade.excellent',
   solid: 'lesson.results.grade.solid',
   practice: 'lesson.results.grade.practice',
-};
-
-/** The warm line under the title, by how it went. */
-const SUBTITLE: Record<ResultsOutcome, MessageKey> = {
-  perfect: 'lesson.results.sub.perfect',
-  great: 'lesson.results.sub.great',
-  done: 'lesson.results.sub.done',
 };
 
 /** Mistakes show open while there are at most this many; more start folded. */
@@ -160,6 +153,7 @@ export function Results({
   const actions = resultsActions({ next: next !== null, practise: practise.length > 0, goalDone });
   const grade = resultsGrade(results.accuracy);
   const outcome = resultsOutcome({ perfect: moments.perfect === true, accuracy: results.accuracy });
+  const line = resultsLine({ lesson: kind === 'lesson', firstCompletion: results.firstCompletion === true, outcome, exercises });
 
   // Today's quests, read while the results are on screen, for the screen after.
   const steps = results.quests ?? [];
@@ -356,7 +350,15 @@ export function Results({
                         ? t('lesson.results.lessonDone')
                         : t('lesson.results.reviewDone')}
                 </h2>
-                <p className="lesson-results-sub">{t(SUBTITLE[outcome])}</p>
+                {line && (
+                  <p className="lesson-results-sub">
+                    {line.line === 'perfect'
+                      ? t('lesson.results.sub.perfect')
+                      : line.count === 1
+                        ? t('lesson.results.sub.newWords.one')
+                        : t('lesson.results.sub.newWords', { count: number(line.count) })}
+                  </p>
+                )}
               </div>
             </div>
 

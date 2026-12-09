@@ -92,7 +92,7 @@ function Card({ id, script, title, body, seen, total, onPress }: CardProps): Rea
   const dir = useDirection();
   const all = total > 0 && seen >= total;
   const progress = all
-    ? t('words.exploredAll', { total: formatNumber(total, locale) })
+    ? t(id === 'letters' ? 'alphabet.exploredAll' : 'words.exploredAll', { total: formatNumber(total, locale) })
     : t('words.explored', { n: formatNumber(seen, locale), total: formatNumber(total, locale) });
   return (
     <PressableScale

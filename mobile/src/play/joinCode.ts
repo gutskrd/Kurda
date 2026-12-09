@@ -40,9 +40,9 @@ export function joinCodeError(error: ApiError, t: Translate): string {
   return describeError(error, t);
 }
 
-/** Where a friend finds the code boxes, "Games → Join with a code", in the app's own words; the arrow follows the reading direction. */
-export function codePath(t: Translate, rtl: boolean): string {
-  return `${t('learn.view.games')} ${rtl ? '←' : '→'} ${t('stories.join.open')}`;
+/** Where a friend finds the code boxes, "Games › Join with a code", in the app's own words; › mirrors itself in right-to-left text. */
+export function codePath(t: Translate): string {
+  return `${t('learn.view.games')} › ${t('stories.join.open')}`;
 }
 
 /**
@@ -53,10 +53,9 @@ export function codePath(t: Translate, rtl: boolean): string {
 export function shareMessage(
   { game, code, storyTitle, link }: { game: string; code: string; storyTitle?: string; link?: string | null },
   t: Translate,
-  rtl: boolean,
   format: (code: string) => string,
 ): string {
-  const vars = { code: format(code), path: codePath(t, rtl) };
+  const vars = { code: format(code), path: codePath(t) };
   const said = storyTitle ? t('play.code.shareStory', { ...vars, title: storyTitle }) : t('play.code.shareText', { ...vars, game });
   return link ? `${said}\n${t('play.code.shareTap')} ${link}` : said;
 }

@@ -23,7 +23,7 @@ import { useI18n } from '../i18n/I18nContext';
 import type { TranslationKey } from '../i18n/translations';
 import { multiSeatName } from '../play/GameRoom';
 import { PartyComposer, PartyTimer, waitLeft } from '../party/Composer';
-import { SLIP_KEY, partyTextError } from '../party/text';
+import { partyTextError, slipText } from '../party/text';
 import { useTheme } from '../theme/ThemeProvider';
 import { radii, spacing, typography } from '../theme/tokens';
 import { PULSE_MS, pressedDim } from '../theme/motion';
@@ -229,15 +229,14 @@ export function ImpostorBoardView({ view, skew, move }: { view: ImpostorView; sk
             const why = impostorClueSlip(board, text);
             if (!why) return null;
             if (why === 'says-word') return t('games.impostor.slip.saysWord');
-            const key = SLIP_KEY[why as keyof typeof SLIP_KEY];
-            return key ? t(key) : null;
+            return slipText(why, t, board.dialect);
           }}
           onSend={async (clue) => {
             const res = await move({ clue });
             if (res.ok) haptic('correct');
             return res;
           }}
-          errorOf={(e) => partyTextError(e, t, 'games.impostor.slip.saysWord', locale)}
+          errorOf={(e) => partyTextError(e, t, 'games.impostor.slip.saysWord', board.dialect, locale)}
         />
       ) : null}
 
@@ -261,7 +260,7 @@ function Vote({ view, board, name, move }: { view: ImpostorView; board: Impostor
     setError(null);
     const res = await move({ vote: seat });
     setBusy(false);
-    if (!res.ok) setError(partyTextError(res.error, t, 'games.impostor.slip.saysWord', locale));
+    if (!res.ok) setError(partyTextError(res.error, t, 'games.impostor.slip.saysWord', board.dialect, locale));
   };
   return (
     <View style={styles.section}>

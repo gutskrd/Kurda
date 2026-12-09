@@ -176,6 +176,12 @@ describe('Learn', () => {
     expect(await screen.findByText('Goal: 20 XP')).toBeTruthy();
   });
 
+  it('says in the corner when today’s goal is done', async () => {
+    client(STREAK, undefined, { 'GET /me/daily-goal': ok({ goal: 20, effectiveGoal: 20, earnedXp: 24, progress: 1, completed: true }) });
+    renderWithProviders(<LearnScreen />);
+    expect(await screen.findByRole('button', { name: 'Today’s goal is done' })).toBeTruthy();
+  });
+
   it('changes the day’s goal at once, sends only the last of quick choices, and puts it back when refused', async () => {
     const said = watchNotices();
     const answers: ((r: unknown) => void)[] = [];

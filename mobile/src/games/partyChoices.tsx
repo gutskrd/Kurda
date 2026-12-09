@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { GAME_DIFFICULTIES, WHO_AM_I_TABLE_DEFAULT_MINUTES, WHO_AM_I_TABLE_MINUTES, type GameDifficulty, type LetterDialect } from '@kurda/shared';
 import { useI18n } from '../i18n/I18nContext';
+import { dialectNameKey } from '../i18n/dialectName';
 import type { TranslationKey } from '../i18n/translations';
 import { Segmented } from '../theme/glass';
 import { spacing } from '../theme/tokens';
@@ -39,7 +40,7 @@ export function TableChoices({
     // two.
     onChange(chosen ? { dialect, difficulty: chosen, minutes: Number(minutes), answers: 4 } : null);
   }, [dialect, chosen, minutes, onChange]);
-  if (!chosen) return <Note icon="question">{t('games.whoAmI.notOffered')}</Note>;
+  if (!chosen) return <Note icon="question">{t('games.whoAmI.notOffered', { dialect: t(dialectNameKey(dialect)) })}</Note>;
   return (
     <>
       <View style={styles.field}>

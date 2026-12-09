@@ -102,7 +102,7 @@ describe('the league’s column', () => {
   it('keeps its place when the league cannot be read, and asks again on a press', async () => {
     signIn({ code: 'INTERNAL', message: 'down' }, 500);
     renderApp(<LeagueStat />);
-    const retry = await screen.findByRole('button', { name: 'Weekly league. Couldn’t load. Try again' });
+    const retry = await screen.findByRole('button', { name: 'Weekly league. Couldn’t load this. Try again' });
     signIn(view());
     await userEvent.click(retry);
     expect(await screen.findByRole('link', { name: /^Çem League/ })).toBeInTheDocument();

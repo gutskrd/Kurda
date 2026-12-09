@@ -128,7 +128,7 @@ describe('Settings', () => {
     expect(await screen.findByRole('button', { name: `Username, ${atHandle('rojda')}` })).toBeTruthy();
     cleanup();
     renderWithProviders(<SettingsPageScreen page="privacy" onExit={() => undefined} />);
-    expect(await screen.findByRole('button', { name: 'Profile visibility, Hevalo members' })).toBeTruthy();
+    expect(await screen.findByRole('button', { name: 'Profile visibility, Hevalo learners' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Weekly leagues, On' })).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Blocked people' }));
     expect(navigation.navigate).toHaveBeenLastCalledWith('BlockedUsers');
@@ -275,7 +275,7 @@ describe('Settings pages', () => {
     testAuth.client = client;
     renderWithProviders(<SettingsPageScreen page="visibility" onExit={() => undefined} />);
     const group = await screen.findByRole('radiogroup', { name: 'Profile visibility' });
-    await waitFor(() => expect(within(group).getByRole('radio', { name: 'Hevalo members' }).getAttribute('aria-checked')).toBe('true'));
+    await waitFor(() => expect(within(group).getByRole('radio', { name: 'Hevalo learners' }).getAttribute('aria-checked')).toBe('true'));
     expect(screen.getByText('Anyone at all, signed in or not, including search engines.')).toBeTruthy();
     expect(screen.getByText('Only people you have added as friends.')).toBeTruthy();
 
@@ -293,7 +293,7 @@ describe('Settings pages', () => {
     testAuth.client = client;
     renderWithProviders(<SettingsPageScreen page="visibility" onExit={() => undefined} />);
     const group = await screen.findByRole('radiogroup', { name: 'Profile visibility' });
-    await waitFor(() => expect(within(group).getByRole('radio', { name: 'Hevalo members' }).getAttribute('aria-checked')).toBe('true'));
+    await waitFor(() => expect(within(group).getByRole('radio', { name: 'Hevalo learners' }).getAttribute('aria-checked')).toBe('true'));
     const chosen = (name: string) => within(group).getByRole('radio', { name }).getAttribute('aria-checked');
     fireEvent.click(within(group).getByRole('radio', { name: 'Friends only' }));
     fireEvent.click(within(group).getByRole('radio', { name: 'Anyone on the web' }));

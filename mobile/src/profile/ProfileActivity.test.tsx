@@ -173,7 +173,7 @@ describe('the grid', () => {
       { own: true },
       { 'GET /users/u1/activity?kind=posts&limit=12': () => (++calls === 1 ? { ok: false, error: { kind: 'network', message: 'offline' } } : ok({ items: [post('p1')] })) },
     );
-    expect(await screen.findByText('Couldn’t load')).toBeTruthy();
+    expect(await screen.findByText('Couldn’t load this')).toBeTruthy();
     expect(screen.queryByText('Nothing here yet.')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
     expect(await screen.findByRole('button', { name: /^Story: Çîroka min/ })).toBeTruthy();

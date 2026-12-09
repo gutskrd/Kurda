@@ -140,7 +140,7 @@ describe('the way in', () => {
   it('says plainly when there are no cards to play with', async () => {
     serve({ '/games/impostor/couch?dialect=kmr': none, '/games/impostor/couch?dialect=ckb': none });
     renderPlay(<Impostor />, { route: '/app/games/impostor?couch=1' });
-    expect(await screen.findByText('Xapînok isn’t offered in this Kurdish yet.')).toBeInTheDocument();
+    expect(await screen.findByText('Xapînok isn’t offered in Kurmancî or Soranî yet.')).toBeInTheDocument();
   });
 
   it('offers another try when the cards on offer could not be read, rather than saying there are none', async () => {
@@ -152,8 +152,8 @@ describe('the way in', () => {
       return answer(url, init);
     });
     renderPlay(<Impostor />, { route: '/app/games/impostor?couch=1' });
-    expect(await screen.findByRole('heading', { name: 'Couldn’t load' })).toBeInTheDocument();
-    expect(screen.queryByText('Xapînok isn’t offered in this Kurdish yet.')).toBeNull();
+    expect(await screen.findByRole('heading', { name: 'Couldn’t load this' })).toBeInTheDocument();
+    expect(screen.queryByText('Xapînok isn’t offered in Kurmancî or Soranî yet.')).toBeNull();
     down = false;
     await userEvent.click(screen.getByRole('button', { name: 'Try again' }));
     expect(await screen.findAllByRole('textbox')).not.toHaveLength(0);

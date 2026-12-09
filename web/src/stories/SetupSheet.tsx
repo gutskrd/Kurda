@@ -56,10 +56,10 @@ export function minutesLabel(dialect: StoryDialect, length: StoryLength, t: (k: 
 }
 
 /**
- * Setting up a quiz from presets, each a radio group. Opened on a story, the story and length are fixed; from the hub,
+ * Setting up a story’s questions from presets, each a radio group. Opened on a story, the story and length are fixed; from the hub,
  * the host picks a length and level that have a published story, then "Surprise me" or a story. Counts a length does
  * not allow are hidden, and "Anyone 18+" is offered only to someone the server lets host an open game. Creating goes
- * straight to the game; solo settings are remembered for the next "Quiz yourself".
+ * straight to the game; solo settings are remembered for the next check.
  */
 export function SetupSheet({
   open,

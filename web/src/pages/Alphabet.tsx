@@ -33,6 +33,7 @@ import type { SpokenClip } from '../characters/clips';
 import { Practice } from '../alphabet/Practice';
 import { Sound } from '../alphabet/Sound';
 import { Meaning } from '../alphabet/Meaning';
+import { formatNumber } from '../words/parts';
 import '../words/sheets';
 
 /**
@@ -152,8 +153,8 @@ export function Alphabet(): React.JSX.Element {
       </div>
       <span className="ab-progress-text" aria-live="polite">
         {explored === order.length
-          ? t('alphabet.exploredAll', { total: order.length })
-          : t('alphabet.explored', { n: explored, total: order.length })}
+          ? t('alphabet.exploredAll', { total: formatNumber(order.length, locale) })
+          : t('alphabet.explored', { n: formatNumber(explored, locale), total: formatNumber(order.length, locale) })}
       </span>
     </div>
   );

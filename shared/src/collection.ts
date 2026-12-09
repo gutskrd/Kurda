@@ -15,7 +15,7 @@ export const COLLECTION_PEOPLE_MAX = 20;
 
 /**
  * Somebody a gift came from or went to; null where the viewer may not see them: gone, not available, blocked either
- * way, or a minor who is not the viewer's friend. The apps then say "a Hevalo member".
+ * way, or a minor who is not the viewer's friend. The apps then say "a Hevalo learner".
  */
 export interface CollectionPerson {
   id: string;

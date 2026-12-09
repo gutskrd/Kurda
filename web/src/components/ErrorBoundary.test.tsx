@@ -90,7 +90,7 @@ describe('ErrorBoundary', () => {
   it('says a page could not load while offline, and reloads it once the connection returns', () => {
     vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
     renderWithBoundary(() => <Stale />);
-    expect(screen.getByText('Couldn’t load')).toBeInTheDocument();
+    expect(screen.getByText('Couldn’t load this')).toBeInTheDocument();
     expect(screen.queryByText('Hevalo has been updated')).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: /try again/i })).toBeInTheDocument();
     stale.reload.mockClear();

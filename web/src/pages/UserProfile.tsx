@@ -75,7 +75,7 @@ export function UserProfile(): React.JSX.Element {
           {unavailable ? (
             <EmptyState title={t('account.unavailable')} />
           ) : (
-            <ErrorState title={t('profile.loadFailed')} message={error ?? t('profile.unavailable')} onRetry={() => setAttempt((n) => n + 1)} />
+            <ErrorState title={t('profile.loadFailed')} message={error ?? t('net.loadFailedBody')} onRetry={() => setAttempt((n) => n + 1)} />
           )}
         </div>
       </div>

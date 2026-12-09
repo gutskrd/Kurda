@@ -626,7 +626,7 @@ function GiftGrid({
 
 /**
  * One gift item and each time it came, or went, newest first: "Gift from Hamo" with their face, opening their profile.
- * Somebody the reader may not see is "a Hevalo member", with no face and no link.
+ * Somebody the reader may not see is "a Hevalo learner", with no face and no link.
  */
 function GiftStep({ gift, side, onPerson }: { gift: CollectionGift; side: 'received' | 'sent'; onPerson: () => void }): React.JSX.Element {
   const t = useT();

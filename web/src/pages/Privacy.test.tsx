@@ -138,9 +138,15 @@ describe('the privacy policy on what the law asks to be stated', () => {
     expect(en['privacy.storage.body']).toMatch(/once you sign in, a random device id/);
   });
 
+  it('says what the rankings show, who is on them, and how to leave them', () => {
+    expect(en['privacy.visibility.rankings']).toMatch(/the Zêr someone holds now/);
+    expect(en['privacy.visibility.rankings']).toMatch(/only adults whose profile is visible to anyone or to Hevalo learners/);
+    expect(en['privacy.visibility.rankings']).toMatch(/Turning off Weekly leagues in Settings takes you off every ranking/);
+  });
+
   it('says what is needed to make an account, where data comes from, and the age for sensitive tags', () => {
     expect(en['privacy.collect.required']).toMatch(/needed to make an account/);
-    expect(en['privacy.collect.sources']).toMatch(/Apple or Google.*parent.*members who report.*app stores/);
+    expect(en['privacy.collect.sources']).toMatch(/Apple or Google.*parent.*learners who report.*app stores/);
     expect(en['privacy.collect.profile']).toMatch(/only if you are 16 or over/);
   });
 

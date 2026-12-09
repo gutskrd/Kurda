@@ -30,14 +30,14 @@ describe('Hevalo’s book on Learn', () => {
     testAuth.client = fakeClient({ 'GET /books/road': ok({ chapters: [1, 2] }) });
     const opened = vi.spyOn(Linking, 'openURL').mockResolvedValue(true);
     renderWithProviders(<BookCard />);
-    fireEvent.click(await screen.findByRole('link', { name: /^Hevalo’s book\. 2 chapters of the road, to keep or print/ }));
+    fireEvent.click(await screen.findByRole('link', { name: /^Hevalo’s book\. 2 chapters of the path, to keep or print/ }));
     expect(opened).toHaveBeenCalledWith('http://api.test/books/road.pdf');
   });
 
   it('says one chapter when there is one', async () => {
     testAuth.client = fakeClient({ 'GET /books/road': ok({ chapters: [1] }) });
     renderWithProviders(<BookCard />);
-    expect(await screen.findByText(/^Chapter 1 of the road, to keep or print: Hamo’s story/)).toBeTruthy();
+    expect(await screen.findByText(/^Chapter 1 of the path, to keep or print: Hamo’s story/)).toBeTruthy();
   });
 
   it('is not there before any chapter is online, nor on a server without the book', async () => {

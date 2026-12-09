@@ -143,7 +143,7 @@ describe('speaking on a phone', () => {
     const { said } = speaking();
     await press('Start recording');
 
-    expect(screen.getByText('Could not start recording. Please try again.')).toBeTruthy();
+    expect(screen.getByText('Couldn’t start recording. Please try again.')).toBeTruthy();
     const record = screen.getByRole('button', { name: 'Start recording' });
     expect(record.getAttribute('aria-busy')).not.toBe('true');
     expect(record.getAttribute('aria-disabled')).not.toBe('true');
@@ -293,7 +293,7 @@ describe('speaking on a phone', () => {
     mic.failToPrepare = true;
     speaking();
     await press('Start recording');
-    expect(screen.getByText('Could not start recording. Please try again.')).toBeTruthy();
+    expect(screen.getByText('Couldn’t start recording. Please try again.')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Start recording' })).toBeTruthy();
     expect(mic.modes).toEqual([PLAYBACK, RECORDING, PLAYBACK]);
     expect(felt).toEqual(['error']);

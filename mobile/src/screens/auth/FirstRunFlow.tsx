@@ -136,6 +136,11 @@ export function FirstRunFlow({ navigation, route, opensOn, onIntroSeen }: Props)
           setGuest(false);
           navigation.navigate('Login');
         }}
+        // Signing up opens where the email button leads, the first of its questions.
+        onRegister={() => {
+          at.current = 'username';
+          setGuest(false);
+        }}
       />
     );
   }

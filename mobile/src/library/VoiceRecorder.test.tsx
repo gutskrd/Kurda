@@ -110,7 +110,7 @@ describe('a voice note', () => {
     const handed = noting();
     fireEvent.click(screen.getByRole('button', { name: 'Record a voice note' }));
     await settle();
-    expect(alert).toHaveBeenCalledWith('The recording didn’t work', 'Could not start recording. Please try again.');
+    expect(alert).toHaveBeenCalledWith('The recording didn’t work', 'Couldn’t start recording. Please try again.');
     expect(screen.getByRole('button', { name: 'Record a voice note' }).getAttribute('aria-disabled')).not.toBe('true');
     expect(mic.modes).toEqual([]);
     expect(handed).toEqual([]);
