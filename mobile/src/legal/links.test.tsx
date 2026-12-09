@@ -45,8 +45,8 @@ describe('the line under every way of making an account', () => {
     const open = vi.spyOn(Linking, 'openURL').mockResolvedValue(true);
     renderWithProviders(<AgreeLine />);
     const terms = screen.getByText('Terms of Use');
-    const privacy = screen.getByText('Privacy Policy');
-    expect(terms.parentElement?.textContent).toBe('By continuing you agree to Hevalo’s Terms of Use and Privacy Policy.');
+    const privacy = screen.getByText('Privacy policy');
+    expect(terms.parentElement?.textContent).toBe('By continuing you agree to Hevalo’s Terms of Use and Privacy policy.');
     fireEvent.click(terms);
     await waitFor(() => expect(open).toHaveBeenCalledTimes(1));
     fireEvent.click(privacy);
@@ -59,7 +59,7 @@ describe('the line under every way of making an account', () => {
     phone.browser = fake.browser;
     const leave = vi.spyOn(Linking, 'openURL').mockResolvedValue(true);
     renderWithProviders(<AgreeLine />);
-    fireEvent.click(screen.getByText('Privacy Policy'));
+    fireEvent.click(screen.getByText('Privacy policy'));
     await waitFor(() => expect(fake.openBrowserAsync).toHaveBeenCalledTimes(1));
     const [url, options] = fake.openBrowserAsync.mock.calls[0] as unknown as [string, Record<string, unknown>];
     expect(url).toBe('https://hevalo.app/privacy');

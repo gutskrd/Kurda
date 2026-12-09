@@ -145,7 +145,7 @@ describe('the inventory (Edit profile → Cosmetics)', () => {
     fireEvent.click(await screen.findByRole('tab', { name: 'Frames, 0 items' }));
     expect(screen.getByText('No frames yet.')).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'See this season' })).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: 'Open the Shop' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Open the shop' }));
     expect(navigation.navigate).toHaveBeenCalledWith('Shop');
   });
 
@@ -247,7 +247,7 @@ describe('the inventory (Edit profile → Cosmetics)', () => {
     open(ICONS);
     expect(await screen.findByRole('button', { name: 'Îstîkan, on your profile' })).toBeTruthy();
     fireEvent.click(screen.getByRole('tab', { name: 'Backgrounds, 0 items' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Open the Shop' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Open the shop' }));
     expect(navigation.navigate).toHaveBeenCalledWith('Shop');
   });
 

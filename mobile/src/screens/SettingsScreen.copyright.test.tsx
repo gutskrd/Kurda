@@ -47,7 +47,7 @@ describe('Settings → About', () => {
     // One page at a time, so each opens once the one before it has closed.
     fireEvent.click(screen.getByText('Terms of Use'));
     await waitFor(() => expect(openBrowserAsync).toHaveBeenCalledTimes(1));
-    fireEvent.click(screen.getByText('Privacy Policy'));
+    fireEvent.click(screen.getByText('Privacy policy'));
     await waitFor(() => expect(openBrowserAsync).toHaveBeenCalledTimes(2));
     fireEvent.click(screen.getByText('How Hevalo teaches'));
     await waitFor(() => expect(openBrowserAsync).toHaveBeenCalledTimes(3));

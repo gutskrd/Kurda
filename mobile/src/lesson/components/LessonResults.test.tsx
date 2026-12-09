@@ -122,14 +122,14 @@ describe('the title', () => {
 
     // A lesson that went badly is still a lesson done.
     show({ dialect: null, lesson: { title: null }, results: { ...results, accuracy: 0.5, correct: 5 } });
-    expect(await screen.findByRole('heading', { name: 'Lesson complete!' })).toBeTruthy();
+    expect(await screen.findByRole('heading', { name: 'Lesson finished' })).toBeTruthy();
     expect(screen.getByText('Your Kurdish is getting stronger')).toBeTruthy();
     cleanup();
 
     // Practice has no course of its own, and finishes as the review it was.
     show({ dialect: null, results: { ...results, accuracy: 0.5, correct: 5 } });
     expect(await screen.findByRole('heading', { name: 'Review finished!' })).toBeTruthy();
-    expect(screen.queryByRole('heading', { name: 'Lesson complete!' })).toBeNull();
+    expect(screen.queryByRole('heading', { name: 'Lesson finished' })).toBeNull();
   });
 });
 

@@ -486,23 +486,28 @@ export function SpeakingCharacter({
   useEffect(() => {
     // Asleep it is still: no blinks, glances, twitches or sniffs.
     if (!awake || resting) return;
-    const habits: ReturnType<typeof setTimeout>[] = [];
+    // Each timer leaves the set as it fires, so a character on screen for a long while holds only those still to come.
+    const habits = new Set<ReturnType<typeof setTimeout>>();
+    const later = (ms: number, run: () => void): void => {
+      const id = setTimeout(() => {
+        habits.delete(id);
+        run();
+      }, ms);
+      habits.add(id);
+    };
     const every = (range: readonly [number, number], run: () => void): void => {
-      const next = (): void => {
-        habits.push(
-          setTimeout(() => {
-            run();
-            next();
-          }, between(range)),
-        );
-      };
+      const next = (): void =>
+        later(between(range), () => {
+          run();
+          next();
+        });
       next();
     };
     const blinkOnce = (after = 0): void => {
-      habits.push(setTimeout(() => setBlink('half'), after));
-      habits.push(setTimeout(() => setBlink('closed'), after + BLINK_STEPS.half));
-      habits.push(setTimeout(() => setBlink('half'), after + BLINK_STEPS.half + BLINK_STEPS.shut));
-      habits.push(setTimeout(() => setBlink('open'), after + 2 * BLINK_STEPS.half + BLINK_STEPS.shut));
+      later(after, () => setBlink('half'));
+      later(after + BLINK_STEPS.half, () => setBlink('closed'));
+      later(after + BLINK_STEPS.half + BLINK_STEPS.shut, () => setBlink('half'));
+      later(after + 2 * BLINK_STEPS.half + BLINK_STEPS.shut, () => setBlink('open'));
     };
     every(HABITS.blink, () => {
       blinkOnce();
@@ -514,7 +519,7 @@ export function SpeakingCharacter({
         if (following.current || acting.current) return;
         const target = glanceTarget();
         look(target.x, target.y, 1, LOOK_MS.glance);
-        habits.push(setTimeout(() => (following.current ? undefined : look(0, 0, 0, LOOK_MS.back)), between(HABITS.glanceHold)));
+        later(between(HABITS.glanceHold), () => (following.current ? undefined : look(0, 0, 0, LOOK_MS.back)));
       });
     }
     if (!reduce) {

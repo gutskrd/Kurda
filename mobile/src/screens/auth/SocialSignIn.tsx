@@ -79,7 +79,7 @@ export function useSocialSignIn(): { appleAvailable: boolean; onApple: () => Pro
       if (err && !currentMaintenance()) Alert.alert(t('welcome.couldNotSignIn'), err);
     } catch {
       // Never let a failure after the Apple sheet pass silently.
-      Alert.alert(t('welcome.signInError'), t('common.tryAgain'));
+      Alert.alert(t('welcome.signInError'), t('welcome.tryAgainOrEmail'));
     }
   };
 
@@ -98,7 +98,7 @@ export function useSocialSignIn(): { appleAvailable: boolean; onApple: () => Pro
       const err = await oauthSignIn('google', res.idToken);
       if (err && !currentMaintenance()) Alert.alert(t('welcome.couldNotSignIn'), err);
     } catch {
-      Alert.alert(t('welcome.signInError'), t('common.tryAgain'));
+      Alert.alert(t('welcome.signInError'), t('welcome.tryAgainOrEmail'));
     }
   };
 

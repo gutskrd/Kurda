@@ -127,7 +127,7 @@ describe('the Hevalo+ page on the phone', () => {
     fireEvent.click(screen.getByTestId('plus-plan-family'));
     expect(screen.getByTestId('plus-terms').textContent).toBe('Renews automatically at €179.99 a year until you cancel.');
     expect(screen.getByRole('link', { name: 'Terms of Use' })).toBeTruthy();
-    expect(screen.getByRole('link', { name: 'Privacy Policy' })).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Privacy policy' })).toBeTruthy();
   });
 
   it('offers no plan and nothing to buy without a checkout of its own, keeps the legal links, and closes', () => {
@@ -136,7 +136,7 @@ describe('the Hevalo+ page on the phone', () => {
     expect(screen.queryByTestId('plus-plan-yearly')).toBeNull();
     expect(screen.queryByTestId('plus-terms')).toBeNull();
     expect(screen.getByRole('link', { name: 'Terms of Use' })).toBeTruthy();
-    expect(screen.getByRole('link', { name: 'Privacy Policy' })).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Privacy policy' })).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Get Hevalo+' })).toBeNull();
     fireEvent.click(screen.getByTestId('plus-close'));
     expect(onClose).toHaveBeenCalledOnce();

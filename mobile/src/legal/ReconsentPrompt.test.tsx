@@ -25,7 +25,7 @@ Object.defineProperty(window, 'visualViewport', { value: { height: 800, width: 3
 window.dispatchEvent(new Event('resize'));
 
 const FULL = { ...testAuth.user };
-const TITLE = 'We’ve updated our Terms and Privacy Policy';
+const TITLE = 'We’ve updated our Terms and Privacy policy';
 
 afterEach(() => {
   cleanup();
@@ -70,7 +70,7 @@ describe('agreeing again after the terms changed', () => {
     renderWithProviders(<ReconsentPrompt />);
     fireEvent.click(screen.getByRole('link', { name: 'Terms of Use' }));
     await waitFor(() => expect(open).toHaveBeenCalledWith('https://hevalo.app/terms'));
-    fireEvent.click(screen.getByRole('link', { name: 'Privacy Policy' }));
+    fireEvent.click(screen.getByRole('link', { name: 'Privacy policy' }));
     await waitFor(() => expect(open).toHaveBeenCalledWith('https://hevalo.app/privacy'));
     fireEvent.click(screen.getByRole('button', { name: 'I don’t agree: delete my account' }));
     expect(confirmDelete).toHaveBeenCalledTimes(1);

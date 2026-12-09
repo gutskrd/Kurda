@@ -19,12 +19,13 @@ import { accountStanding, acknowledgeWarnings } from './api';
 import { useDirection } from './direction';
 import { CATEGORY_LABEL } from './labels';
 import { heldDim } from '../theme/MotionParts';
+import { onBackFromBackground } from '../net/backFromBackground';
 
 /**
  * A warning, shown once, the next time the app is opened. A warning limits nothing, so nothing else would tell the
  * person of it. It says which rule and what the reviewer wrote, and that nothing is limited; "I understand" marks it
  * seen (`POST /me/standing/ack`), with Account standing one tap away. Mounted once while signed in; asks again whenever
- * the app returns to the front.
+ * the app comes back from the background.
  */
 export function WarningDialog(): React.JSX.Element | null {
   const { client } = useAuth();
@@ -34,8 +35,8 @@ export function WarningDialog(): React.JSX.Element | null {
   const navigation = useNavigation<RootNavigation>();
   const [warnings, setWarnings] = useState<StandingSanction[]>([]);
 
-  // On sign-in and each time the app returns to the front: a phone is resumed far more often than started, so "the next
-  // time the app is opened" includes that.
+  // On sign-in and each time the app comes back from the background: a phone is resumed far more often than started,
+  // so "the next time the app is opened" includes that (net/backFromBackground.ts).
   useEffect(() => {
     let alive = true;
     const check = (): void => {
@@ -45,12 +46,10 @@ export function WarningDialog(): React.JSX.Element | null {
       });
     };
     check();
-    const foreground = AppState.addEventListener('change', (state) => {
-      if (state === 'active') check();
-    });
+    const stopListening = onBackFromBackground(AppState, check);
     return () => {
       alive = false;
-      foreground.remove();
+      stopListening();
     };
   }, [client]);
 

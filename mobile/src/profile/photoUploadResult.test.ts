@@ -84,14 +84,11 @@ describe('describeUploadFailure', () => {
     expect(describeUploadFailure(400, JSON.stringify({ code: 'WAT', message: 'specific detail' }), t)).toBe('specific detail');
   });
 
-  it('falls back to a status-based message when the body is not JSON', () => {
-    expect(describeUploadFailure(502, '<html>Bad Gateway</html>', t)).toBe(
-      interpolate(TRANSLATIONS.en['upload.failedWithStatus'], { status: 502 }),
-    );
+  it('falls back to a plain sentence, with no status code, when the body is not JSON', () => {
+    expect(describeUploadFailure(502, '<html>Bad Gateway</html>', t)).toBe('The upload didn’t finish. Check your connection and try again.');
     // And in another language.
-    expect(describeUploadFailure(502, '<html>Bad Gateway</html>', tr('ku'))).toBe(
-      interpolate(TRANSLATIONS.ku['upload.failedWithStatus'], { status: 502 }),
-    );
+    expect(describeUploadFailure(502, '<html>Bad Gateway</html>', tr('ku'))).toBe(TRANSLATIONS.ku['upload.didNotFinish']);
+    expect(describeUploadFailure(502, '<html>Bad Gateway</html>', t)).not.toContain('502');
   });
 });
 

@@ -1353,6 +1353,7 @@ export type TranslationKey =
   | 'welcome.googleFailed'
   | 'welcome.couldNotSignIn'
   | 'welcome.signInError'
+  | 'welcome.tryAgainOrEmail'
   | 'auth.reset.sent'
   | 'auth.reset.backToLogin'
 
@@ -1665,7 +1666,7 @@ export type TranslationKey =
   | 'upload.noAudioReturned'
   | 'upload.photoFailed'
   | 'upload.audioFailed'
-  | 'upload.failedWithStatus'
+  | 'upload.didNotFinish'
   | 'upload.notSupportedImage'
   | 'upload.unreadableImage'
   | 'upload.tooDetailed'

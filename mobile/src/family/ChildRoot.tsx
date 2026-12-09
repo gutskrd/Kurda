@@ -1,5 +1,4 @@
-import { useCallback } from 'react';
-import { createNativeStackNavigator, type NativeStackNavigationOptions } from '@react-navigation/native-stack';
+import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { isWordSetId } from '@kurda/shared';
 import { useReducedMotion } from '../a11y/useReducedMotion';
 import { AlphabetScreen } from '../alphabet/AlphabetScreen';
@@ -21,7 +20,8 @@ import { leaveLinked } from '../navigation/leaveLinked';
 import type { RootStackParamList } from '../navigation/rootStack';
 import { settingsPageRouteId } from '../navigation/rootStack';
 import { rootRouter } from '../navigation/returnTo';
-import { cardOptions, stackOptions } from '../navigation/stackOptions';
+import { backFrom, pageLayout, useCardOptions } from '../navigation/pages';
+import { stackOptions } from '../navigation/stackOptions';
 import { PracticeHubScreen } from '../practice/PracticeHubScreen';
 import { PracticeScreen } from '../practice/PracticeScreen';
 import { PushRegistration } from '../push/PushRegistration';
@@ -31,7 +31,6 @@ import { DictionaryScreen } from '../screens/DictionaryScreen';
 import { SettingsPageScreen } from '../settings/SettingsPageScreen';
 import { StoriesScreen } from '../stories/StoriesScreen';
 import { StoryReaderScreen } from '../stories/StoryReaderScreen';
-import { Arrive, originOf } from '../theme/origin';
 import { useTheme } from '../theme/ThemeProvider';
 import { TreeScreen } from '../tree/TreeScreen';
 import { WordleScreen } from '../wordle/WordleScreen';
@@ -42,11 +41,6 @@ import { ChildProfile } from './ChildProfile';
 
 const ChildStack = createNativeStackNavigator<RootStackParamList>();
 
-/** Back from a screen, only while it is the one in front, as the app's own stack does. */
-const backFrom = (navigation: { isFocused(): boolean; goBack(): void }) => (): void => {
-  if (navigation.isFocused()) navigation.goBack();
-};
-
 /**
  * Child mode: the app as a child's profile has it, which the server holds to the same parts (api family/child-gate.ts).
  * Its home stands where the tabs do, under the same route name, so a lesson's "back to the path" comes home; only the
@@ -55,11 +49,7 @@ const backFrom = (navigation: { isFocused(): boolean; goBack(): void }) => (): v
 export function ChildRoot(): React.JSX.Element {
   const { colors } = useTheme();
   const reduceMotion = useReducedMotion();
-  const card = useCallback(
-    ({ route }: { route: { key: string } }): NativeStackNavigationOptions => cardOptions(!reduceMotion && originOf(route.key) !== null),
-    [reduceMotion],
-  );
-  const heldCard = useCallback((args: { route: { key: string } }): NativeStackNavigationOptions => ({ ...card(args), gestureEnabled: false }), [card]);
+  const { card, heldCard } = useCardOptions();
   const home = (navigation: { popTo: (name: 'Tabs') => void }) => () => navigation.popTo('Tabs');
   return (
     <BadgeCelebrationHost>
@@ -68,11 +58,8 @@ export function ChildRoot(): React.JSX.Element {
       <ChildStack.Navigator
         screenOptions={stackOptions(reduceMotion, colors.background)}
         UNSTABLE_router={rootRouter}
-        screenLayout={({ children, route, options }) => (
-          <Arrive routeKey={route.key} grows={options.animation === 'fade'}>
-            {children}
-          </Arrive>
-        )}
+        // Each page opens, and recovers from a crash with its way back, as the app's own pages do.
+        screenLayout={pageLayout}
       >
         <ChildStack.Screen name="Tabs" component={ChildHome} />
         <ChildStack.Screen name="ChildProfile" options={card}>

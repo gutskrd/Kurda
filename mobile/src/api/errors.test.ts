@@ -3,6 +3,7 @@ import type { ApiError } from './types';
 import { CODE_COPY, describeError, describeErrorOr, isMaintenance, isOffline, isRetryable, isUpdateRequired, lockedFor } from './errors';
 import { TRANSLATIONS, type TranslationKey } from '../i18n/translations';
 import { interpolate } from '../i18n/format';
+import { SUPPORT_EMAIL } from '../legal/support';
 
 const err = (e: Partial<ApiError> & Pick<ApiError, 'kind'>): ApiError => ({ message: 'raw technical detail', ...e });
 
@@ -144,7 +145,7 @@ describe('CODE_COPY', () => {
     for (const [code, key] of Object.entries(CODE_COPY)) {
       for (const locale of ['en', 'ku'] as const) {
         const said = describeError(err({ kind: 'client', code, status: 400 }), translator(locale));
-        expect(said, `${locale} ${code}`).toBe(TRANSLATIONS[locale][key]);
+        expect(said, `${locale} ${code}`).toBe(interpolate(TRANSLATIONS[locale][key], { email: SUPPORT_EMAIL }));
         expect(said, `${locale} ${code} leaked the server message`).not.toBe('raw technical detail');
       }
     }
@@ -203,6 +204,12 @@ describe('CODE_COPY', () => {
     const said = describeError(err({ kind: 'client', status: 409, code: 'REGISTRATION_FAILED', message: 'unable to register with these details' }), t);
     expect(said).toBe('We couldn’t create an account with these details. If you already have one, sign in or reset your password.');
     expect(said).not.toMatch(/already (registered|in use|exists)/i);
+  });
+
+  it('says an account switched off can write to support, with the address', () => {
+    expect(describeError(err({ kind: 'client', status: 403, code: 'ACCOUNT_DISABLED' }), t)).toBe(
+      'This account is switched off. To ask about it, write to support at support@hevalo.app.',
+    );
   });
 
   it('names the broken password or username rule from the reason the server gives', () => {

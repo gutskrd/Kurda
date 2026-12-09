@@ -7,6 +7,7 @@ import type { TranslationKey } from '../i18n/translations';
 import { useTheme } from '../theme/ThemeProvider';
 import { typography } from '../theme/tokens';
 import { inAppBrowser } from './inAppBrowser';
+import { SUPPORT_EMAIL } from './support';
 
 /** The pages on hevalo.app the app links to instead of repeating them, so the app and the site never disagree. */
 export const LEGAL_URLS = {
@@ -22,8 +23,7 @@ export const LEGAL_URLS = {
 
 export type LegalPage = keyof typeof LEGAL_URLS;
 
-/** The support address; a person answers it. */
-export const SUPPORT_EMAIL = 'support@hevalo.app';
+export { SUPPORT_EMAIL };
 
 /** How a page opened over the app looks: its buttons in the app's ink, and on Android its bar in the app's page colour. */
 export interface PageLook {

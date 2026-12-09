@@ -25,6 +25,8 @@ import {
   type PlacedStop,
 } from '@kurda/shared';
 import { useMotionAlive } from '../a11y/useMotionAlive';
+import { onAccountChange } from '../auth/accountReset';
+import { useAuth } from '../auth/AuthContext';
 import { MIN_TOUCH_TARGET } from '../a11y/a11y';
 import { useReducedMotion } from '../a11y/useReducedMotion';
 import { formatNumber } from '../i18n/format';
@@ -69,12 +71,19 @@ const LAST_DRAWN = new Map<string, PathSnapshot>();
 const RISEN = new Set<string>();
 
 /*
- * The finished stops already stamped on this phone, per course, kept across visits so each is stamped once, the first
- * time the learner is back on the road after finishing it; held here too once read, for the rest of the run. The first
- * visit counts everything finished so far as stamped.
+ * The finished stops already stamped on this phone, per person and course, kept across visits so each is stamped once,
+ * the first time the learner is back on the road after finishing it; held here too once read, for the rest of the run.
+ * The first visit counts everything finished so far as stamped.
  */
 const STAMPED = new Map<string, ReadonlySet<string>>();
-const stampsKey = (courseId: string): string => `hevalo_stamped_v1:${courseId}`;
+const stampsKey = (userId: string, courseId: string): string => `hevalo_stamped_v2:${userId}:${courseId}`;
+
+// What was drawn and risen is the signed-in person's road; the next person's starts afresh.
+onAccountChange(() => {
+  LAST_DRAWN.clear();
+  RISEN.clear();
+  STAMPED.clear();
+});
 
 function readStamps(raw: string | null): Set<string> | null {
   try {
@@ -85,9 +94,9 @@ function readStamps(raw: string | null): Set<string> | null {
   }
 }
 
-function keepStamps(courseId: string, keys: ReadonlySet<string>): void {
-  STAMPED.set(courseId, keys);
-  void deviceStore.set(stampsKey(courseId), JSON.stringify([...keys]));
+function keepStamps(place: string, keys: ReadonlySet<string>): void {
+  STAMPED.set(place, keys);
+  void deviceStore.set(place, JSON.stringify([...keys]));
 }
 
 /** Every finished topic on the road, by key. */
@@ -107,27 +116,7 @@ interface Return {
   was: string | null;
 }
 
-/**
- * One course as a lesson path, one section open at a time. Units are grouped into sections by level (shared
- * `lessonPath`). Earlier sections collapse to a card that reopens them; later ones are shut cards that may offer a
- * jump test (JumpSheet). A course without levels is one section with no cards.
- *
- * In the open section each unit's stops follow one winding line beside its landmark (PathWorld). A tapped stop opens
- * its card under it (StopCard), and a tap anywhere else on the road closes it. The first unit sits
- * under a heading with its guide and the unit map; later units start at a divider. The pinned header (PinnedUnit)
- * repeats the heading once it scrolls away.
- *
- * Callbacks report layout back to the screen: `onFocus` the stop to scroll to (null while its section is shut),
- * `onUnits` the open section's units for the pinned header, and `onCourse` every unit for the unit map. `reveal`
- * opens a unit's section and reports its position through `onReveal`. `near`, `seen` and `inView` say which units
- * to draw in full, which rise into place, and which animates; without them, the units round the current stop are
- * drawn and nothing waits.
- *
- * Returning from a lesson, the path animates the changes before moving on (shared `PATH_RETURN`): rings fill,
- * topics become their wax seals and earn apples, padlocks open and prizes burst, then the bubble, page and Hevalo move to the
- * new current skill. Until then the focus stays where the learner was. Under Reduce Motion the path is drawn
- * as it now is.
- */
+/** The stop for the screen to scroll to. */
 export interface PathFocus {
   key: string;
   /** The stop's centre, from the top of the path. */
@@ -159,6 +148,27 @@ export interface UnitPlace {
   goLabel?: string;
 }
 
+/**
+ * One course as a lesson path, one section open at a time. Units are grouped into sections by level (shared
+ * `lessonPath`). Earlier sections collapse to a card that reopens them; later ones are shut cards that may offer a
+ * jump test (JumpSheet). A course without levels is one section with no cards.
+ *
+ * In the open section each unit's stops follow one winding line beside its landmark (PathWorld). A tapped stop opens
+ * its card under it (StopCard), and a tap anywhere else on the road closes it. The first unit sits
+ * under a heading with its guide and the unit map; later units start at a divider. The pinned header (PinnedUnit)
+ * repeats the heading once it scrolls away.
+ *
+ * Callbacks report layout back to the screen: `onFocus` the stop to scroll to (null while its section is shut),
+ * `onUnits` the open section's units for the pinned header, and `onCourse` every unit for the unit map. `reveal`
+ * opens a unit's section and reports its position through `onReveal`. `near`, `seen` and `inView` say which units
+ * to draw in full, which rise into place, and which animates; without them, the units round the current stop are
+ * drawn and nothing waits.
+ *
+ * Returning from a lesson, the path animates the changes before moving on (shared `PATH_RETURN`): rings fill,
+ * topics become their wax seals and earn apples, padlocks open and prizes burst, then the bubble, page and Hevalo move to the
+ * new current skill. Until then the focus stays where the learner was. Under Reduce Motion the path is drawn
+ * as it now is.
+ */
 export const LessonPath = memo(function LessonPath({
   map,
   dialect,
@@ -202,6 +212,7 @@ export const LessonPath = memo(function LessonPath({
   onCard?: (top: number, bottom: number) => void;
 }): React.JSX.Element {
   const navigation = useNavigation<RootNavigation>();
+  const { user } = useAuth();
   const { scheme } = useTheme();
   const { t } = useI18n();
   const dir = useDirection();
@@ -245,46 +256,47 @@ export const LessonPath = memo(function LessonPath({
   useEffect(() => {
     LAST_DRAWN.set(courseId, pathSnapshot(path));
   }, [path, courseId]);
-  // The stops stamped on this phone: read once per course, and on a first visit every finished stop so far.
-  const [stamped, setStamped] = useState<ReadonlySet<string> | null>(() => STAMPED.get(courseId) ?? null);
+  // The stops stamped on this phone: read once per person and course, and on a first visit every finished stop so far.
+  const stampsAt = stampsKey(user?.id ?? '', courseId);
+  const [stamped, setStamped] = useState<ReadonlySet<string> | null>(() => STAMPED.get(stampsAt) ?? null);
   const firstPath = useRef(path);
   firstPath.current = path;
   useEffect(() => {
-    const known = STAMPED.get(courseId);
+    const known = STAMPED.get(stampsAt);
     if (known) {
       setStamped(known);
       return;
     }
     let alive = true;
-    void deviceStore.get(stampsKey(courseId)).then((raw) => {
+    void deviceStore.get(stampsAt).then((raw) => {
       if (!alive) return;
       const kept = readStamps(raw);
       const next = kept ?? new Set(finishedKeys(firstPath.current));
-      if (kept) STAMPED.set(courseId, next);
-      else keepStamps(courseId, next);
+      if (kept) STAMPED.set(stampsAt, next);
+      else keepStamps(stampsAt, next);
       setStamped(next);
     });
     return () => {
       alive = false;
     };
-  }, [courseId]);
+  }, [stampsAt]);
   // Under Reduce Motion there is no moment to wait for: what is finished is stamped as it is drawn.
   useEffect(() => {
     if (!reduce || !stamped) return;
     const next = new Set([...stamped, ...finishedKeys(path)]);
     if (next.size === stamped.size) return;
-    keepStamps(courseId, next);
+    keepStamps(stampsAt, next);
     setStamped(next);
-  }, [reduce, stamped, path, courseId]);
+  }, [reduce, stamped, path, stampsAt]);
   const stampDone = useCallback(
     (key: string) =>
       setStamped((had) => {
         if (!had || had.has(key)) return had;
         const next = new Set([...had, key]);
-        keepStamps(courseId, next);
+        keepStamps(stampsAt, next);
         return next;
       }),
-    [courseId],
+    [stampsAt],
   );
   // The bubble, page and Hevalo move to the new current skill once the rest has moved.
   const [moved, setMoved] = useState<Return | null>(null);

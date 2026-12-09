@@ -203,10 +203,24 @@ describe('the way in', () => {
   });
 
   it('says plainly where no variety has the cards for it', async () => {
-    testAuth.client = fakeClient({ 'GET /games/impostor/couch?dialect=kmr': ok(none), 'GET /games/impostor/couch?dialect=ckb': fail({}) });
+    testAuth.client = fakeClient({ 'GET /games/impostor/couch?dialect=kmr': ok(none), 'GET /games/impostor/couch?dialect=ckb': ok({ ...none, dialect: 'ckb' }) });
     renderWithProviders(<CouchGame onLeave={() => undefined} />);
     expect(await screen.findByText('Xapînok isn’t offered in this Kurdish yet.')).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Deal the cards' })).toBeNull();
+  });
+
+  it('says the cards could not load when the offer cannot be read, and reads it again on Try again', async () => {
+    let reachable = false;
+    testAuth.client = fakeClient({
+      'GET /games/impostor/couch?dialect=kmr': () => (reachable ? ok(offer) : fail({ kind: 'network', status: 0 })),
+      'GET /games/impostor/couch?dialect=ckb': ok(none),
+    });
+    renderWithProviders(<CouchGame onLeave={() => undefined} />);
+    expect(await screen.findByText('The cards couldn’t load. Check your connection and try again.')).toBeTruthy();
+    expect(screen.queryByText('Xapînok isn’t offered in this Kurdish yet.')).toBeNull();
+    reachable = true;
+    press('Try again');
+    expect(await screen.findByRole('button', { name: 'Deal the cards' })).toBeTruthy();
   });
 });
 

@@ -14,6 +14,7 @@ import { FIELD_ERROR_VARS, PASSWORD_RULES_KEY } from '../auth/validators';
 import { usernameMessage } from '../username/validate';
 import { limitErrorText } from '../limits/limitCopy';
 import { formatCountdown } from '../i18n/format';
+import { SUPPORT_EMAIL } from '../legal/support';
 
 export type Translate = (key: TranslationKey, vars?: Record<string, string | number>) => string;
 
@@ -231,7 +232,8 @@ export function describeError(error: ApiError, t: Translate): string {
 
   // Otherwise a precise code beats the kind ("that code has expired" rather than "something went wrong").
   const byCode = error.code ? CODE_COPY[error.code] : undefined;
-  if (byCode) return t(byCode);
+  // The support address, for the sentences that name it (an account switched off).
+  if (byCode) return t(byCode, { email: SUPPORT_EMAIL });
   const reasoned = byReason(error, t);
   if (reasoned) return reasoned;
   // A route the API lacks: this build is newer than its server, and "route not found" is no sentence for a reader

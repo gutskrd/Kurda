@@ -774,7 +774,7 @@ describe('the results', () => {
       <SessionPlayer view={missed} paths={paths} onExit={() => undefined} courseId="c1" onNext={onNext} onPractise={onPractise} onPath={() => undefined} />,
     );
     await finish(3);
-    expect(await screen.findByText('Lesson complete!')).toBeTruthy();
+    expect(await screen.findByText('Lesson finished')).toBeTruthy();
     expect(screen.getByLabelText('Right first time: 50%, Good practice, 1 of 2')).toBeTruthy();
     // This sitting, timed from the first exercise shown: three answers in seconds is quick.
     expect(screen.getByLabelText(/^Quick: 0 min \d+ s$/)).toBeTruthy();

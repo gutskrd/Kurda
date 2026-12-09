@@ -64,17 +64,6 @@ export function clock(seconds: number): string {
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 }
 
-/** A one-line preview of a post body for the browse list. */
-export function bodyPreview(body: string, max = 140): string {
-  const flat = body.replace(/\s+/g, ' ').trim();
-  return flat.length > max ? `${flat.slice(0, max - 1).trimEnd()}…` : flat;
-}
-
-/** What to call a post in a list: its title, or for a gotin (which has none) the start of its text. */
-export function postName(post: Pick<LibraryPost, 'title' | 'body'>): string {
-  return post.title?.trim() || bodyPreview(post.body, 60);
-}
-
 /** A deleted comment renders as a placeholder; otherwise the body passes through in whatever language it was written. */
 export function commentText(c: LibraryComment, t: Translate): string {
   if (c.status === 'removed') return t('comments.removed');

@@ -237,7 +237,7 @@ describe('WarningDialog', () => {
     expect(screen.queryByText('A warning about your account')).toBeNull();
   });
 
-  it('asks again when the app comes back to the front, and shows a warning given meanwhile', async () => {
+  it('asks again when the app comes back from the background, and shows a warning given meanwhile', async () => {
     const listeners: Array<(state: string) => void> = [];
     const spy = vi.spyOn(AppState, 'addEventListener').mockImplementation(((_type: string, cb: (state: string) => void) => {
       listeners.push(cb);
@@ -252,8 +252,14 @@ describe('WarningDialog', () => {
     renderWithProviders(<WarningDialog />);
     await waitFor(() => expect(client.calls.length).toBe(1));
     expect(screen.queryByText('A warning about your account')).toBeNull();
+    // A swipe of the control panel or a face scan leaves the app running in front: nothing is asked.
+    act(() => listeners.forEach((cb) => cb('inactive')));
+    act(() => listeners.forEach((cb) => cb('active')));
+    expect(client.calls.length).toBe(1);
+    act(() => listeners.forEach((cb) => cb('background')));
     act(() => listeners.forEach((cb) => cb('active')));
     expect(await screen.findByText('A warning about your account')).toBeTruthy();
+    expect(client.calls.length).toBe(2);
     spy.mockRestore();
   });
 });

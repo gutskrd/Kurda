@@ -64,7 +64,7 @@ describe('SetupSheet', () => {
       <SetupSheet dialect="kurmanci" stories={STORIES} initialMode="duo" onClose={() => undefined} onCreated={() => undefined} />,
     );
     await act(async () => undefined);
-    expect(radios('Who’s playing').map((r) => r.getAttribute('aria-label'))).toEqual(['Just me', 'With a friend', 'With a group']);
+    expect(radios('Who’s playing').map((r) => r.getAttribute('aria-label'))).toEqual(['Solo', 'With a friend', 'With a group']);
     expect(radios('Length').map((r) => r.getAttribute('aria-label'))).toEqual(['Short', 'Long']);
     expect(checked('Story')).toBe('Surprise me');
     expect(radios('Questions').map((r) => r.getAttribute('aria-label'))).toEqual(['3', '5']);
@@ -102,7 +102,7 @@ describe('SetupSheet', () => {
     );
     expect(await screen.findByRole('radiogroup', { name: 'Who can join' })).toBeTruthy();
     expect(screen.getByText('Only your friends can join.')).toBeTruthy();
-    fireEvent.click(screen.getByRole('radio', { name: 'Just me' }));
+    fireEvent.click(screen.getByRole('radio', { name: 'Solo' }));
     expect(screen.queryByRole('radiogroup', { name: 'Who can join' })).toBeNull();
     // Alone, with nobody to wait for: no timer unless one is picked.
     expect(checked('Time per question')).toBe('No timer');

@@ -10,7 +10,7 @@ import {
   type LinkingOptions,
   type Theme,
 } from '@react-navigation/native';
-import { createNativeStackNavigator, type NativeStackNavigationOptions } from '@react-navigation/native-stack';
+import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { StatusBar } from 'expo-status-bar';
 import * as Linking from 'expo-linking';
 import { inviteRoutePath, isWordSetId, offersJump } from '@kurda/shared';
@@ -24,7 +24,8 @@ import { AUTH_INITIAL_ROUTE, type AuthStackParamList } from './src/navigation/au
 import { legacyTabPath, linkingScreens } from './src/navigation/tabs';
 import { holdLink, launchLinkKeeper, linkHolding, takeHeldLink } from './src/navigation/heldLink';
 import { firstRunRouter, rootRouter } from './src/navigation/returnTo';
-import { cardOptions, stackOptions } from './src/navigation/stackOptions';
+import { stackOptions } from './src/navigation/stackOptions';
+import { backFrom, pageLayout, useCardOptions } from './src/navigation/pages';
 import { TabShell } from './src/navigation/TabShell';
 import type { TabScreens } from './src/navigation/nativeTabs';
 import { prepareAudioSession } from './src/recording/audioSession';
@@ -114,7 +115,6 @@ import { EventThemeProvider, useEventTheme } from './src/theme/EventThemeContext
 import { I18nProvider, useI18n } from './src/i18n/I18nContext';
 import { useOnboarding } from './src/onboarding/introSteps';
 import { ThemeProvider, useTheme } from './src/theme/ThemeProvider';
-import { Arrive, originOf } from './src/theme/origin';
 import { useReducedMotion } from './src/a11y/useReducedMotion';
 import { OfflineBanner } from './src/net/OfflineBanner';
 import { NoticeToasts } from './src/theme/NoticeToasts';
@@ -244,14 +244,6 @@ const linking: LinkingOptions<RootStackParamList> = {
       ...LETTER_LINKS,
     },
   },
-};
-
-/**
- * Back from a screen, only while it is the one in front. A second tap during the transition, or an exit that
- * arrives after a page was pushed over it, would otherwise close whichever screen is on top.
- */
-const backFrom = (navigation: { isFocused(): boolean; goBack(): void }) => (): void => {
-  if (navigation.isFocused()) navigation.goBack();
 };
 
 /**
@@ -394,17 +386,8 @@ function SignedInTabs() {
 function SignedInRoot() {
   const { colors } = useTheme();
   const reduceMotion = useReducedMotion();
-  /*
-   * A pushed page. One opened by a press on a card, tile or header button fades in while growing out of what was
-   * pressed (theme/origin); any other slides in. Decided once per page when first drawn, so a page that faded in fades
-   * back out over its card.
-   */
-  const card = useCallback(
-    ({ route }: { route: { key: string } }): NativeStackNavigationOptions => cardOptions(!reduceMotion && originOf(route.key) !== null),
-    [reduceMotion],
-  );
-  // A card whose swipe would leave a game or round under way, still growing out of what opened it.
-  const heldCard = useCallback((args: { route: { key: string } }): NativeStackNavigationOptions => ({ ...card(args), gestureEnabled: false }), [card]);
+  // A pushed page, and one whose swipe would leave a game or round under way (navigation/pages.tsx).
+  const { card, heldCard } = useCardOptions();
   return (
     <RealtimeProvider>
       {/* Unread counts for the tab bar, the bell and the profile menu. */}
@@ -422,13 +405,8 @@ function SignedInRoot() {
         screenOptions={stackOptions(reduceMotion, colors.background)}
         // A place already open is returned to, not stacked again (navigation/returnTo).
         UNSTABLE_router={rootRouter}
-        // Every page is wrapped in `Arrive`, which grows a press-opened page out of what was pressed.
-        screenLayout={({ children, route, options, navigation }) => (
-          <Arrive routeKey={route.key} grows={options.animation === 'fade'}>
-            {/* A page that throws shows its own recovery, with the way back it came; the tabs have one per tab. */}
-            <AppErrorBoundary onBack={route.name === 'Tabs' ? undefined : () => navigation.goBack()}>{children}</AppErrorBoundary>
-          </Arrive>
-        )}
+        // Every page grows out of what opened it and recovers on its own from a crash; the tabs have one per tab.
+        screenLayout={pageLayout}
       >
         <RootStack.Screen name="Tabs" component={SignedInTabs} />
       {/* Search opens out of the tapped magnifier, as any page opens out of what opened it. */}

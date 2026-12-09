@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Animated, AppState, Platform, ScrollView, StyleSheet, View } from 'react-native';
-import { Text, TextInput } from '../theme/Text';
+import { Text } from '../theme/Text';
 import { Pressable } from '../theme/Pressable';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as SecureStore from 'expo-secure-store';
@@ -62,10 +62,11 @@ import { useI18n } from '../i18n/I18nContext';
 import type { TranslationKey } from '../i18n/translations';
 import { useCourseDialect } from '../learn/courseDialect';
 import { PartyTimer } from '../party/Composer';
+import { PlayerNames } from '../party/PlayerNames';
 import { PARTY_LEVEL_KEY } from '../party/PartyStart';
 import { useDirection } from '../reports/direction';
 import { ChoiceChips, Note, SectionLabel } from '../stories/ui';
-import { ClayButton, Segmented } from '../theme/glass';
+import { ClayButton, ErrorRetry, Segmented } from '../theme/glass';
 import { Icon } from '../theme/Icon';
 import { Loading } from '../theme/Loading';
 import { useTheme } from '../theme/ThemeProvider';
@@ -165,6 +166,9 @@ export function CouchGame({ onLeave, ask }: { onLeave: () => void; ask?: CouchAs
   const { t } = useI18n();
   const { client } = useAuth();
   const [offers, setOffers] = useState<CouchOffer[] | null>(null);
+  // Where the game is offered could not be read: said, with Try again, rather than passing for a game offered nowhere.
+  const [offersFailed, setOffersFailed] = useState(false);
+  const [offersRound, setOffersRound] = useState(0);
   const [evening, setEvening] = useState<Evening | null>(null);
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState<DealRefusal | null>(null);
@@ -188,12 +192,14 @@ export function CouchGame({ onLeave, ask }: { onLeave: () => void; ask?: CouchAs
     let alive = true;
     // both varieties in one read
     void readEveryDialect<CouchOffer, ApiError>(client, '/games/impostor/couch').then((res) => {
-      if (alive) setOffers(res.ok ? res.data.filter((o) => Array.isArray(o?.difficulties) && o.difficulties.length > 0) : []);
+      if (!alive) return;
+      if (res.ok) setOffers(res.data.filter((o) => Array.isArray(o?.difficulties) && o.difficulties.length > 0));
+      else setOffersFailed(true);
     });
     return () => {
       alive = false;
     };
-  }, [client]);
+  }, [client, offersRound]);
 
   /** An evening's cards, fetched without the words played tonight; null when they could not be. */
   const fetchDeck = useCallback(
@@ -241,6 +247,13 @@ export function CouchGame({ onLeave, ask }: { onLeave: () => void; ask?: CouchAs
     setEvening({ ...evening, deck, at, played: evening.played + 1, totals, game: deal(evening.dialect, evening.game.players, evening.wanted, deck[at]!) });
   }
 
+  if (offersFailed) {
+    const retry = (): void => {
+      setOffersFailed(false);
+      setOffersRound((n) => n + 1);
+    };
+    return <ErrorRetry message={t('games.couch.failed')} onRetry={retry} />;
+  }
   if (offers === null) return <Loading style={styles.loading} />;
   if (offers.length === 0) {
     return (
@@ -368,8 +381,6 @@ function Setup({
     touched.current = true;
     setNames(next);
   };
-  const canRemove = names.length > COUCH_MIN_PLAYERS;
-  const canAdd = names.length < COUCH_MAX_PLAYERS;
   const roomForTwo = names.length >= COUCH_TWO_IMPOSTORS_FROM;
   // An empty box takes the name on its placeholder: "Player 3".
   const named = names.map((n, i) => (n.trim() === '' ? t('games.couch.playerName', { n: i + 1 }) : n));
@@ -392,39 +403,7 @@ function Setup({
 
         <Card style={styles.form}>
           <StepTitle n={1}>{t('games.couch.players')}</StepTitle>
-          <View style={styles.names}>
-            {names.map((name, i) => (
-              <View key={i} style={[styles.nameRow, { flexDirection: dir.row }]}>
-                {/* The player's initial on a quiet disc, for contrast off the table. */}
-                <View style={[styles.nameN, { backgroundColor: colors.controlTrack }]}>
-                  <Text style={[styles.nameNText, { color: colors.textPrimary }]}>{name.trim() === '' ? i + 1 : name.trim().slice(0, 1).toUpperCase()}</Text>
-                </View>
-                <TextInput
-                  value={name}
-                  onChangeText={(v) => rename(names.map((n, j) => (j === i ? v : n)))}
-                  maxLength={COUCH_NAME_MAX}
-                  placeholder={t('games.couch.playerName', { n: i + 1 })}
-                  placeholderTextColor={colors.textSecondary}
-                  accessibilityLabel={t('games.couch.playerName', { n: i + 1 })}
-                  autoCorrect={false}
-                  autoComplete="off"
-                  returnKeyType="next"
-                  style={[styles.nameInput, dir.text, { color: colors.textPrimary, backgroundColor: colors.controlTrack }]}
-                />
-                {canRemove ? (
-                  <Pressable
-                    onPress={() => rename(names.filter((_, j) => j !== i))}
-                    accessibilityRole="button"
-                    accessibilityLabel={t('games.couch.removePlayer', { name: named[i]! })}
-                    style={({ pressed }) => [styles.nameRemove, { opacity: pressed ? pressedDim : 1 }]}
-                  >
-                    <Icon name="close" size={18} color={colors.textSecondary} />
-                  </Pressable>
-                ) : null}
-              </View>
-            ))}
-          </View>
-          {canAdd ? <ClayButton label={t('games.couch.addPlayer')} icon="plus" variant="outline" onPress={() => rename([...names, ''])} /> : null}
+          <PlayerNames names={names} onNames={rename} min={COUCH_MIN_PLAYERS} max={COUCH_MAX_PLAYERS} maxLength={COUCH_NAME_MAX} />
           {slip ? (
             <Text accessibilityLiveRegion="polite" accessibilityRole="alert" style={[styles.note, { color: colors.danger }]}>
               {t(slip)}
@@ -1303,17 +1282,10 @@ const styles = StyleSheet.create({
   countPill: { alignSelf: 'center', paddingHorizontal: 12, paddingVertical: 4, borderRadius: radii.pill },
   count: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold, letterSpacing: 0.8, textTransform: 'uppercase', textAlign: 'center' },
   form: { gap: spacing.md },
-  names: { gap: spacing.sm },
   field: { gap: spacing.sm },
   note: { fontSize: typography.sizes.text, lineHeight: 21 },
   center: { textAlign: 'center' },
   stretch: { alignSelf: 'stretch' },
-  nameRow: { alignItems: 'center', gap: spacing.sm },
-  nameN: { width: 36, height: 36, borderRadius: radii.pill, alignItems: 'center', justifyContent: 'center' },
-  nameNText: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold },
-  // A text field is as wide as its text unless allowed to shrink; without it the row runs off the card.
-  nameInput: { flex: 1, minWidth: 0, minHeight: 48, fontSize: typography.sizes.text, borderRadius: radii.md, paddingHorizontal: 12 },
-  nameRemove: { width: MIN_TOUCH_TARGET, height: MIN_TOUCH_TARGET, alignItems: 'center', justifyContent: 'center' },
   rulesHead: { minHeight: MIN_TOUCH_TARGET, alignItems: 'center', gap: spacing.sm },
   rulesTitle: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold },
   rulesNow: { flex: 1, flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'flex-end', gap: 6 },
