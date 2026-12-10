@@ -6,6 +6,7 @@ import { useListening } from '../recording/audioSession';
 import { SubmitAnswerContext } from './components/submitAnswer';
 import {
   answerMarkedInPlace,
+  costsHeart,
   feedbackKind,
   isSoraniDialect,
   nextLaunch,
@@ -16,6 +17,7 @@ import {
   typedHint,
   verdictMoment,
   verdictVoice,
+  LESSON_HEARTS,
   type LessonLang,
   type NewWord,
   type ResumeMemory,
@@ -48,7 +50,20 @@ import { LessonResults } from './components/LessonResults';
 import { ProgressBar } from './components/ProgressBar';
 import { RunLabel, RunMoment } from './components/RunCount';
 import { emptyMatch, type MatchState } from './match';
-import { RUN_SHOWN_FROM, answerFeel, currentExercise, initPlayer, isReask, nextRun, progress, reduce, runMilestone, type Feedback, type PutAwayType } from './player';
+import {
+  RUN_SHOWN_FROM,
+  answerFeel,
+  currentExercise,
+  initPlayer,
+  isReask,
+  missLine,
+  nextRun,
+  progress,
+  reduce,
+  runMilestone,
+  type Feedback,
+  type PutAwayType,
+} from './player';
 import { NO_MOMENTS, lessonMoments, type LessonMoments, type Standing, type StreakMark } from './moments';
 import { haptic } from '../feedback/haptics';
 import { playSound } from '../feedback/sounds';
@@ -76,6 +91,10 @@ import { serverTransport, type SessionPaths, type SessionTransport } from './tra
 import { useOffline } from '../offline/OfflineContext';
 import { OfflineLesson } from '../offline/OfflineLesson';
 import { KEYBOARD_ROOM } from '../theme/keyboard';
+import { HeartsButton, HeartsHint, HeartsSheet } from '../hearts/HeartsBar';
+import { OutOfHearts } from '../hearts/OutOfHearts';
+import { readPotions } from '../hearts/potions';
+import type { PotionResult } from './transport';
 
 export type { SessionPaths } from './transport';
 
@@ -83,6 +102,8 @@ const LESSON_PATHS: SessionPaths = {
   answers: (id) => `/sessions/${id}/answers`,
   retry: (id) => `/sessions/${id}/retry`,
   complete: (id) => `/sessions/${id}/complete`,
+  potion: (id) => `/sessions/${id}/potion`,
+  restart: (id) => `/sessions/${id}/restart`,
 };
 
 /*
@@ -95,6 +116,8 @@ const reaskedKey = (sessionId: string): string => `hevalo:reasked:${sessionId}`;
 /** The server's word that a session is over, expired or finished on another device: no answer to it will ever be taken. */
 const CLOSED_CODES: ReadonlySet<string | undefined> = new Set(['SESSION_EXPIRED', 'SESSION_COMPLETED', 'PRACTICE_SESSION_COMPLETED']);
 const isClosed = (error: ApiError): boolean => error.kind === 'client' && CLOSED_CODES.has(error.code);
+/** The server's word that the lesson has no hearts left, as when they ran out on another device: it waits as the player's own `out` does. */
+const isOutOfHearts = (error: ApiError): boolean => error.kind === 'client' && error.code === 'OUT_OF_HEARTS';
 
 async function readReasked(sessionId: string): Promise<string[]> {
   try {
@@ -191,7 +214,8 @@ function LessonSession({
     if (onPhone) return;
     let active = true;
     setLoadError(null);
-    void client.get<SessionView>(`/lessons/${encodeURIComponent(lessonId)}/session`).then(async (res) => {
+    // A lesson is played with hearts; practice, reviews and jump tests load elsewhere and have none.
+    void client.get<SessionView>(`/lessons/${encodeURIComponent(lessonId)}/session?hearts=1`).then(async (res) => {
       if (!active) return;
       if (!res.ok) {
         loadFailed(res.error);
@@ -255,6 +279,12 @@ function SessionLoadingBody({ onExit }: { onExit: () => void }): React.JSX.Eleme
   );
 }
 
+/** A first answer to this exercise that was wrong where a miss costs a heart, with or without hearts in play. */
+function costlyMiss(exercises: readonly Exercise[], id: string, accepted: boolean): boolean {
+  const type = exercises.find((e) => e.id === id)?.type;
+  return !!type && costsHeart(type, accepted);
+}
+
 /** The hills and the ✕ where the player has them, for the screens before and after its exercises. */
 function PlayerTop({ onExit }: { onExit: () => void }): React.JSX.Element {
   const { t } = useI18n();
@@ -300,7 +330,20 @@ const UNDO_MS = 5000;
  * open (play/quietInvites.ts).
  */
 export function SessionPlayer(props: SessionPlayerProps): React.JSX.Element {
-  return <SessionPlayerBody {...props} />;
+  // A lesson started again from its out-of-hearts sheet plays the fresh session in this one's place, from its start.
+  const [again, setAgain] = useState<{ from: SessionView; view: SessionView; round: number } | null>(null);
+  const fresh = again !== null && again.from === props.view ? again : null;
+  const view = fresh?.view ?? props.view;
+  return (
+    <SessionPlayerBody
+      key={`${view.sessionId}:${fresh?.round ?? 0}`}
+      {...props}
+      view={view}
+      memory={fresh ? undefined : props.memory}
+      again={fresh !== null}
+      onAgain={(next) => setAgain({ from: props.view, view: next, round: (fresh?.round ?? 0) + 1 })}
+    />
+  );
 }
 
 type SessionPlayerProps = {
@@ -328,7 +371,7 @@ type SessionPlayerProps = {
   onRestart?: () => void;
 } & LessonWaysOn;
 
-/** The player itself, inside the lesson's valley (`SessionPlayer`). */
+/** The player itself, inside the lesson's valley (`SessionPlayer`): `again` for a lesson just started again, `onAgain` to start one. */
 function SessionPlayerBody({
   view,
   paths,
@@ -345,7 +388,9 @@ function SessionPlayerBody({
   renderResults,
   transport,
   onRestart,
-}: SessionPlayerProps) {
+  again = false,
+  onAgain,
+}: SessionPlayerProps & { again?: boolean; onAgain?: (view: SessionView) => void }) {
   const { client, isGuest } = useAuth();
   const send = useMemo(() => transport ?? serverTransport(client, paths), [transport, client, paths]);
   const { colors } = useTheme();
@@ -394,6 +439,17 @@ function SessionPlayerBody({
   // The finished lesson could not be totalled (offline, a server hiccup): say so with a retry, never an endless spinner.
   const [completeFailed, setCompleteFailed] = useState(false);
   const [completeAttempt, setCompleteAttempt] = useState(0);
+  // A lesson's hearts: the potions the learner holds (null until known), the sheet saying what hearts are, and how
+  // many first answers were right, which the out-of-hearts sheet says first.
+  const [potions, setPotions] = useState<number | null>(view.potions ?? null);
+  const [heartsOpen, setHeartsOpen] = useState(false);
+  const [firstRight, setFirstRight] = useState(() => Object.values(view.answered ?? {}).filter((a) => a.accepted).length);
+  // First answers this session that were wrong where a miss costs a heart, which turn the light line under each miss.
+  const [misses, setMisses] = useState(() => Object.entries(view.answered ?? {}).filter(([id, a]) => costlyMiss(view.exercises, id, a.accepted)).length);
+  const [headerHeight, setHeaderHeight] = useState(0);
+  // No hearts left and nothing on screen to answer: the lesson waits on the out-of-hearts sheet.
+  const outOfHearts = state.hearts !== null && state.hearts.left === 0 && state.status !== 'feedback' && !results;
+  const emptied = useCallback(() => dispatch({ type: 'REFILL', hearts: { left: 0, max: LESSON_HEARTS } }), []);
 
   const ex = currentExercise(state);
 
@@ -443,7 +499,7 @@ function SessionPlayerBody({
 
   // Speaking exercises are skipped when the learner opted out. One about to be skipped is never drawn, since it would
   // open its microphone for a frame and then slide away as if it had been asked.
-  const passedOver = ex?.type === 'speaking' && skipSpeaking && state.status === 'answering';
+  const passedOver = ex?.type === 'speaking' && skipSpeaking && state.status === 'answering' && !outOfHearts;
   useEffect(() => {
     if (passedOver) dispatch({ type: 'SKIP' });
   }, [ex, passedOver]);
@@ -524,15 +580,52 @@ function SessionPlayerBody({
     );
   });
 
-  // Finished: complete the session, once as it finishes and again on a retry.
+  // Finished: complete the session, once as it finishes and again on a retry or once a potion has filled its hearts.
   useEffect(() => {
-    if (state.status !== 'finished' || results) return;
+    if (state.status !== 'finished' || results || outOfHearts) return;
     setCompleteFailed(false);
     void send.complete(view.sessionId).then((res) => {
       if (res.ok) completed(res.data);
+      else if (isOutOfHearts(res.error)) emptied();
       else setCompleteFailed(true);
     });
-  }, [state.status, results, view.sessionId, send, completeAttempt]);
+  }, [state.status, results, outOfHearts, view.sessionId, send, completeAttempt, emptied]);
+
+  // The potions are read when the hearts ask for them, unless the session brought them.
+  const potionsWanted = state.hearts !== null && potions === null && !!send.potion && (outOfHearts || heartsOpen);
+  useEffect(() => {
+    if (!potionsWanted) return;
+    let live = true;
+    void readPotions(client).then((n) => {
+      if (live && n !== null) setPotions(n);
+    });
+    return () => {
+      live = false;
+    };
+  }, [potionsWanted, client]);
+
+  /** Drinks a potion for the hearts on screen; on a refusal or a lost answer the count is read again, and null says it did not work. */
+  const drinkPotion = useCallback(async (): Promise<PotionResult | null> => {
+    if (!send.potion || !state.hearts) return null;
+    const res = await send.potion(view.sessionId, { left: state.hearts.left });
+    if (res.ok) {
+      setPotions(res.data.potions);
+      return res.data;
+    }
+    const now = await readPotions(client);
+    if (now !== null) setPotions(now);
+    return null;
+  }, [send, state.hearts, view.sessionId, client]);
+
+  /** The lesson again from its start with every heart, in a fresh session; says what went wrong if it could not. */
+  const startAgain = async (): Promise<string | null> => {
+    if (!send.restart || !onAgain) return t('lesson.loadFailed');
+    const res = await send.restart(view.sessionId);
+    if (!res.ok) return describeError(res.error, t);
+    writeReasked(view.sessionId, null);
+    onAgain(res.data);
+    return null;
+  };
 
   // What was typed, so the feedback can show it beside the right answer.
   const given =
@@ -612,7 +705,7 @@ function SessionPlayerBody({
         setStall(null);
         heard({ exerciseType: ex.type, accepted: res.data.accepted, verdict: res.data.verdict });
         dispatch({ type: 'ANSWERED', result: res.data, given });
-      }
+      } else if (isOutOfHearts(res.error)) emptied();
       // Refused (the session ended, say): the second try counts for nothing, so it is dropped rather than retried.
       else if (res.error.kind === 'client') dispatch({ type: 'SKIP' });
       else setStall(res.error.kind === 'network' ? 'offline' : 'failed');
@@ -623,17 +716,21 @@ function SessionPlayerBody({
     if (res.ok) {
       // A retry that went through puts the verdict back where the retry was.
       setStall(null);
+      if (res.data.accepted && !res.data.duplicate) setFirstRight((n) => n + 1);
+      if (!res.data.duplicate && costsHeart(ex.type, res.data.accepted)) setMisses((n) => n + 1);
       heard({ exerciseType: ex.type, accepted: res.data.accepted, verdict: res.data.verdict });
       dispatch({ type: 'ANSWERED', result: res.data, given });
     } else if (res.error.kind === 'network') {
       queue.current.enqueue({ exerciseId: ex.id, answer: body.answer });
       setStall('offline');
+    } else if (isOutOfHearts(res.error)) {
+      emptied();
     } else if (isClosed(res.error)) {
       setClosed(true);
     } else {
       setStall('failed'); // Offer a retry for transient server errors too.
     }
-  }, [ex, draft, submitting, send, view.sessionId, reask, given, heard]);
+  }, [ex, draft, submitting, send, view.sessionId, reask, given, heard, emptied]);
 
   const retry = useCallback(async () => {
     if (queue.current.isEmpty()) {
@@ -645,7 +742,11 @@ function SessionPlayerBody({
     let refused = null as ApiError | null;
     const sent = await queue.current.flush(async (pending) => {
       const res = await send.answer(view.sessionId, { exerciseId: pending.exerciseId, answer: pending.answer });
-      if (res.ok) return res.data;
+      if (res.ok) {
+        if (res.data.accepted && !res.data.duplicate) setFirstRight((n) => n + 1);
+        if (!res.data.duplicate && costlyMiss(view.exercises, pending.exerciseId, res.data.accepted)) setMisses((n) => n + 1);
+        return res.data;
+      }
       if (res.error.kind !== 'network') refused = res.error;
       return null;
     });
@@ -658,12 +759,16 @@ function SessionPlayerBody({
     }
     if (!refused) return;
     // An answer refused outright (the session closed, or gone) means none of what waits will be taken, so it is
-    // dropped; a server hiccup is retried.
-    if (refused.kind === 'client') {
+    // dropped; a server hiccup is retried. With no hearts left, what waits is asked again once a potion fills them.
+    if (isOutOfHearts(refused)) {
+      queue.current = new AnswerQueue();
+      setStall(null);
+      emptied();
+    } else if (refused.kind === 'client') {
       queue.current = new AnswerQueue();
       setClosed(true);
     } else setStall('failed');
-  }, [send, view.sessionId, check, given, ex, heard]);
+  }, [send, view.sessionId, view.exercises, check, given, ex, heard, emptied]);
 
   // Pairs graded as made (`pairOf`): the last pair submits the answer itself, once, with no Check.
   const answersItself = ex?.type === 'match_pairs' && pairKey(ex.lefts ?? [], ex.rights ?? [], ex.pairOf) !== null;
@@ -696,8 +801,9 @@ function SessionPlayerBody({
     }
     setLeaving(true);
   };
-  // Android's back acts as the ✕, asking the same once something is answered; a finished or closed session leaves freely.
-  useHardwareBack(state.status === 'finished' || closed ? null : quit);
+  // Android's back acts as the ✕, asking the same once something is answered; a finished or closed session leaves freely,
+  // as does one out of hearts, whose answers are kept.
+  useHardwareBack(state.status === 'finished' || closed ? null : outOfHearts ? onExit : quit);
 
   if (closed) {
     return (
@@ -715,7 +821,7 @@ function SessionPlayerBody({
   }
 
   if (state.status === 'finished' && results && renderResults) return <GradientBackground>{renderResults(results)}</GradientBackground>;
-  if (state.status === 'finished' && results) {
+  if (state.status === 'finished' && results && !outOfHearts) {
     return (
       <GradientBackground>
         <LessonResults
@@ -746,7 +852,7 @@ function SessionPlayerBody({
       </GradientBackground>
     );
   }
-  if (state.status === 'finished') {
+  if (state.status === 'finished' && !outOfHearts) {
     return (
       <GradientBackground>
         {/* The answers are in, so leaving here loses nothing; the ✕ stays where it was for a slow connection. */}
@@ -772,6 +878,7 @@ function SessionPlayerBody({
     (ex?.type === 'speaking' && !!ex.modelAudioUrl && knownVoice(ex.modelAudioVoice) !== null) ||
     (ex?.type === 'conversation' && conversationCast(ex.speakers ?? []) !== null);
   const fb = state.feedback;
+  const lastHeart = !!fb?.heartLost && state.hearts?.left === 0;
   // The words this question introduces, shown in the lesson name's place: in a lesson, the first time it is asked.
   const fresh: NewWord[] | null = kind === 'lesson' && !reask && ex?.newWords && ex.newWords.length > 0 ? ex.newWords : null;
   // A lesson with new words keeps the kicker line as tall as their badge, so nothing moves as it comes and goes.
@@ -804,13 +911,15 @@ function SessionPlayerBody({
       <KeyboardAvoidingView style={styles.screen} behavior={KEYBOARD_ROOM}>
         {/* The hills behind the bar and the lesson's name, drawn first so everything sits over them. */}
         <Hills top={topInset - HILLS_ABOVE} />
-        <View style={[styles.header, { flexDirection: dir.row, paddingTop: topInset }]}>
+        <View style={[styles.header, { flexDirection: dir.row, paddingTop: topInset }]} onLayout={(e) => setHeaderHeight(e.nativeEvent.layout.height)}>
           <CloseButton label={t('lesson.quit')} onPress={quit} />
           <View style={styles.progressWrap}>
             {/* A run of right answers, named from the third over the bar it warms. */}
             {running ? <RunLabel count={inARow} end={dir.row === 'row-reverse'} /> : null}
             <ProgressBar value={progress(state)} warm={running} />
           </View>
+          {/* A lesson's hearts at the end of the bar; a lesson started again fills them as it opens. */}
+          {state.hearts ? <HeartsButton hearts={state.hearts} fillFrom={again ? 0 : undefined} onPress={() => setHeartsOpen(true)} /> : null}
           {view.grammarMd ? (
             <Pressable
               onPress={() => setShowTips(true)}
@@ -826,6 +935,23 @@ function SessionPlayerBody({
           ) : null}
         </View>
         {reask ? <Text style={[styles.reask, dir.text, { color: colors.textSecondary }]}>{t('lesson.secondTry')}</Text> : null}
+        {state.hearts ? <HeartsHint top={headerHeight} gone={heartsOpen} /> : null}
+
+      {state.hearts ? (
+        <>
+          <HeartsSheet visible={heartsOpen} potions={potions} onClose={() => setHeartsOpen(false)} />
+          <OutOfHearts
+            visible={outOfHearts}
+            hearts={state.hearts}
+            potions={potions}
+            right={firstRight}
+            drink={send.potion ? drinkPotion : undefined}
+            onRefilled={(hearts) => dispatch({ type: 'REFILL', hearts })}
+            startAgain={startAgain}
+            onLeave={onExit}
+          />
+        </>
+      ) : null}
 
       <BottomSheet visible={leaving} onClose={() => setLeaving(false)} title={t('lesson.leave.title')} testID="lesson-leave">
         <Text style={[styles.leaveBody, dir.text, { color: colors.textSecondary }]}>
@@ -866,7 +992,7 @@ function SessionPlayerBody({
         */}
         <SubmitAnswerContext.Provider value={submitTyped}>
           <SlideSwap id={String(state.index)} direction="forward" mirrored={dir.rtl} held>
-            {ex && !passedOver ? (
+            {ex && !passedOver && !outOfHearts ? (
               <ExerciseSlide
                 exercise={ex}
                 dialect={view.dialect}
@@ -890,7 +1016,7 @@ function SessionPlayerBody({
         </SubmitAnswerContext.Provider>
       </ScrollView>
 
-        {stall ? (
+        {outOfHearts ? null : stall ? (
           // It gives under the finger, so the tap is answered before the server is.
           <PressableScale
             onPress={retry}
@@ -933,6 +1059,8 @@ function SessionPlayerBody({
               submitting={submitting}
               onCheck={check}
               onContinue={goOn}
+              lastHeart={lastHeart}
+              missLine={missLine(state.feedback, misses, lastHeart)}
             />
           </PressAtOnce>
         )}

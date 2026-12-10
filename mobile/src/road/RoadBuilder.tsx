@@ -34,6 +34,7 @@ import { RoadChoices } from './RoadChoices';
 import { noteRoadSealed } from './sealMoment';
 import { useRoadDraft } from './useRoadDraft';
 import { FOR_CHOICES, GOAL_WORDS, LEVEL_WORDS } from './words';
+import { Bars, FOR_PICTURES, GoalDeck, NameSeal, SkyRows, Thumb } from '../welcome/SkyParts';
 
 /** How long the sealed card is shown before the builder moves on: the press and a breath after it. */
 export const SEAL_MS = SEAL_PRESS_MS + 380;
@@ -58,10 +59,13 @@ export function firstName(displayName: string | null | undefined): string {
 export function useRoadSteps({
   mode,
   onHaveAccount,
+  look = 'app',
 }: {
   mode: 'draft' | 'account';
   /** Before there is an account: "I already have an account", under the first question. */
   onHaveAccount?: () => void;
+  /** 'sky': drawn for the welcome's sheet over the evening sky (welcome/SkySheet), with its pictures, cards and seal. */
+  look?: 'app' | 'sky';
 }): { steps: FlowStep[]; unseal: () => void } {
   const { client, user, keepRoad } = useAuth();
   const { t, locale } = useI18n();
@@ -128,109 +132,145 @@ export function useRoadSteps({
     </Pressable>
   );
 
+  const sky = look === 'sky';
   const steps: FlowStep[] = [
     {
       key: 'for',
-      question: t('landing.who.title'),
+      question: sky ? t('welcome.ask.for') : t('landing.who.title'),
       // Hevalo answers the choice in the front page's own words.
       says: whom ? t(FOR_CHOICES[whom].reply) : t('road.build.hello'),
       ready: whom !== null,
-      render: () => (
-        <RoadChoices
-          legend={t('landing.who.title')}
-          value={whom}
-          options={ROAD_FOR.map((k) => ({ value: k, label: t(FOR_CHOICES[k].label) }))}
-          onChange={setWhom}
-          testID="road-for"
-        />
-      ),
+      render: () =>
+        sky ? (
+          <SkyRows
+            legend={t('landing.who.title')}
+            value={whom}
+            options={ROAD_FOR.map((k) => ({ value: k, label: t(FOR_CHOICES[k].label), lead: <Thumb picture={FOR_PICTURES[k]} /> }))}
+            onChange={setWhom}
+            testID="road-for"
+          />
+        ) : (
+          <RoadChoices
+            legend={t('landing.who.title')}
+            value={whom}
+            options={ROAD_FOR.map((k) => ({ value: k, label: t(FOR_CHOICES[k].label) }))}
+            onChange={setWhom}
+            testID="road-for"
+          />
+        ),
       footer: onHaveAccount ? link(t('start.haveAccount'), onHaveAccount, 'road-have-account') : undefined,
     },
     {
       key: 'level',
-      question: t('start.level.title'),
+      question: sky ? t('welcome.ask.level') : t('start.level.title'),
       says: level ? (offersJump(level) ? t('start.level.jump') : t('road.level.newNote')) : t('road.build.level'),
       ready: level !== null,
-      render: () => (
-        <RoadChoices
-          legend={t('start.level.title')}
-          value={level}
-          options={ROAD_LEVELS.map((k) => ({ value: k, label: t(LEVEL_WORDS[k].label), note: t(LEVEL_WORDS[k].note) }))}
-          onChange={setLevel}
-          testID="road-level"
-        />
-      ),
+      render: () =>
+        sky ? (
+          <SkyRows
+            legend={t('start.level.title')}
+            value={level}
+            options={ROAD_LEVELS.map((k) => ({ value: k, label: t(LEVEL_WORDS[k].label), note: t(LEVEL_WORDS[k].note), lead: <Bars level={k} /> }))}
+            onChange={setLevel}
+            testID="road-level"
+          />
+        ) : (
+          <RoadChoices
+            legend={t('start.level.title')}
+            value={level}
+            options={ROAD_LEVELS.map((k) => ({ value: k, label: t(LEVEL_WORDS[k].label), note: t(LEVEL_WORDS[k].note) }))}
+            onChange={setLevel}
+            testID="road-level"
+          />
+        ),
     },
     {
       key: 'goal',
-      question: t('start.goal.title'),
+      question: sky ? t('welcome.ask.goal') : t('start.goal.title'),
       says: t('start.goal.body'),
       ready: goal !== null,
-      render: () => (
-        <RoadChoices
-          legend={t('start.goal.title')}
-          value={goal}
-          options={GOAL_OPTIONS.map((g) => ({ value: g, label: t(GOAL_WORDS[g].label), note: t(GOAL_WORDS[g].note) }))}
-          onChange={setGoal}
-          testID="road-goal"
-        />
-      ),
+      render: () =>
+        sky ? (
+          <GoalDeck value={goal} onChange={setGoal} />
+        ) : (
+          <RoadChoices
+            legend={t('start.goal.title')}
+            value={goal}
+            options={GOAL_OPTIONS.map((g) => ({ value: g, label: t(GOAL_WORDS[g].label), note: t(GOAL_WORDS[g].note) }))}
+            onChange={setGoal}
+            testID="road-goal"
+          />
+        ),
     },
     {
       key: 'name',
-      question: t('start.name.title'),
+      question: sky ? t('welcome.ask.name') : t('start.name.title'),
       says: sealed ? t('start.sealed') : t('start.name.body'),
       action: sealed ? t('start.sealed') : t('start.seal'),
       ready: !sealed && shownName !== '',
       check: () => (roadName(name) ? (plan() ? null : t('start.title.invalid')) : t('start.name.invalid')),
       commit: seal,
-      render: (tools) => (
-        <View style={styles.naming}>
-          {whom && (
-            <RoadCard
-              // Until it has a name, the card is simply "Your road".
-              road={{ name: shownName, title: title.trim() || (shownName ? null : t('road.label')), for: whom }}
-              goal={goal}
-              sealed={sealed}
-              testID="road-preview"
-            />
-          )}
-          <View style={styles.field}>
-            <Text style={[styles.label, dir.text, { color: colors.textPrimary }]}>{t('start.name.label')}</Text>
-            <GuideField
-              tools={sealed ? { ...tools, busy: true } : tools}
-              value={name}
-              onChangeText={setName}
-              label={t('start.name.label')}
-              complete="given-name"
-              capitalize="words"
-              maxLength={ROAD_NAME_MAX}
-              last={!naming}
-              testID="road-name"
-            />
-            <Text style={[styles.hint, dir.text, { color: colors.textSecondary }]}>{t('road.private')}</Text>
-          </View>
-          {naming ? (
+      render: (tools) =>
+        sky ? (
+          <NameSeal
+            tools={tools}
+            name={name}
+            onName={setName}
+            title={title}
+            onTitle={setTitle}
+            naming={naming}
+            onNaming={() => setNaming(true)}
+            sealed={sealed}
+            maxName={ROAD_NAME_MAX}
+            maxTitle={ROAD_TITLE_MAX}
+          />
+        ) : (
+          <View style={styles.naming}>
+            {whom && (
+              <RoadCard
+                // Until it has a name, the card is simply "Your road".
+                road={{ name: shownName, title: title.trim() || (shownName ? null : t('road.label')), for: whom }}
+                goal={goal}
+                sealed={sealed}
+                testID="road-preview"
+              />
+            )}
             <View style={styles.field}>
-              <Text style={[styles.label, dir.text, { color: colors.textPrimary }]}>{t('start.title.label')}</Text>
+              <Text style={[styles.label, dir.text, { color: colors.textPrimary }]}>{t('start.name.label')}</Text>
               <GuideField
                 tools={sealed ? { ...tools, busy: true } : tools}
-                value={title}
-                onChangeText={setTitle}
-                label={t('start.title.label')}
+                value={name}
+                onChangeText={setName}
+                label={t('start.name.label')}
+                complete="given-name"
                 capitalize="words"
-                maxLength={ROAD_TITLE_MAX}
-                placeholder={shownName ? defaultRoadTitle(shownName, locale) : undefined}
-                autoFocus={false}
-                last
-                testID="road-title"
+                maxLength={ROAD_NAME_MAX}
+                last={!naming}
+                testID="road-name"
               />
+              <Text style={[styles.hint, dir.text, { color: colors.textSecondary }]}>{t('road.private')}</Text>
             </View>
-          ) : (
-            !sealed && link(t('start.title.change'), () => setNaming(true), 'road-rename')
-          )}
-        </View>
-      ),
+            {naming ? (
+              <View style={styles.field}>
+                <Text style={[styles.label, dir.text, { color: colors.textPrimary }]}>{t('start.title.label')}</Text>
+                <GuideField
+                  tools={sealed ? { ...tools, busy: true } : tools}
+                  value={title}
+                  onChangeText={setTitle}
+                  label={t('start.title.label')}
+                  capitalize="words"
+                  maxLength={ROAD_TITLE_MAX}
+                  placeholder={shownName ? defaultRoadTitle(shownName, locale) : undefined}
+                  autoFocus={false}
+                  last
+                  testID="road-title"
+                />
+              </View>
+            ) : (
+              !sealed && link(t('start.title.change'), () => setNaming(true), 'road-rename')
+            )}
+          </View>
+        ),
     },
   ];
 

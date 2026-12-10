@@ -12,6 +12,9 @@ const { getDefaultConfig } = require('expo/metro-config');
 
 const config = getDefaultConfig(__dirname);
 
+// The web preview fetches the drawing engine the welcome's glass is drawn with as a file of its own.
+config.resolver.assetExts = [...config.resolver.assetExts, 'wasm'];
+
 const priorResolveRequest = config.resolver.resolveRequest;
 config.resolver.resolveRequest = (context, moduleName, platform) => {
   const chain = priorResolveRequest ?? context.resolveRequest;

@@ -1,5 +1,15 @@
 import type pg from 'pg';
-import type { LessonLang, QuestStep, RecordingVoice } from '@kurda/shared';
+import {
+  FREE_MISS_TYPES,
+  LESSON_HEARTS,
+  costsHeart,
+  heartsLeft,
+  potionFills,
+  type Hearts,
+  type LessonLang,
+  type QuestStep,
+  type RecordingVoice,
+} from '@kurda/shared';
 import { AppError } from '../plugins/errors.js';
 import { SKIPPABLE_TYPES, exerciseSeed, type Verdict } from './exercises.js';
 import { deliverExercises, type DeliveredFields } from './deliver.js';
@@ -18,6 +28,7 @@ import type { MilestoneRecorder } from '../achievements/service.js';
 import { moveQuests } from '../quests/service.js';
 import { earnWater, type WaterEarned } from '../trees/service.js';
 import { bestEffort, type WarnLog } from '../observability/best-effort.js';
+import { potionCount, takePotion } from '../potions/service.js';
 
 export const SESSION_TTL_HOURS = 24;
 /** XP-ledger source tag for lesson-completion awards. */
@@ -33,6 +44,10 @@ interface SessionRow {
   completed_at: Date | null;
   /** the language it was last shown in, which its answers are graded in; null for English (lesson-i18n.ts `sessionLang`) */
   lesson_lang: string | null;
+  /** started by an app that shows hearts; sessions from before, or from an app without them, have none */
+  with_hearts: boolean;
+  /** hearts potions brought back, set so that `heartsLeft(misses, hearts_added)` is what is left */
+  hearts_added: number;
 }
 
 /** A session's columns read beside something else, all null when there is no session. */
@@ -50,7 +65,25 @@ function sessionOf(row: SessionColumns): SessionRow | null {
     expires_at: row.expires_at!,
     completed_at: row.completed_at,
     lesson_lang: row.lesson_lang,
+    with_hearts: row.with_hearts!,
+    hearts_added: row.hearts_added!,
   };
+}
+
+/** A session's first answers that cost a heart (shared `costsHeart`), counted in SQL for the session named by `session`. */
+function missesSql(session: string): string {
+  const free = FREE_MISS_TYPES.map((t) => `'${t}'`).join(', ');
+  return `(SELECT count(*)::int FROM session_answers m JOIN exercises me ON me.id = m.exercise_id
+            WHERE m.session_id = ${session} AND NOT m.accepted AND me.type NOT IN (${free}))`;
+}
+
+/** A session's hearts from its misses, or undefined for a session without them. */
+function heartsOf(session: Pick<SessionRow, 'with_hearts' | 'hearts_added'>, misses: number): Hearts | undefined {
+  return session.with_hearts ? { left: heartsLeft(misses, session.hearts_added), max: LESSON_HEARTS } : undefined;
+}
+
+function outOfHearts(): AppError {
+  return new AppError('OUT_OF_HEARTS', 409, 'no hearts are left: drink a potion or start the lesson again');
 }
 
 /** The grammar note on a lesson's skill and the variety of its course. */
@@ -86,6 +119,10 @@ export interface SessionView {
    * for Kurmancî, the Soranî letters for Soranî).
    */
   dialect: string | null;
+  /** the lesson's hearts, for a session that has them */
+  hearts?: Hearts;
+  /** how many potions the learner holds, beside a session with hearts, so running out can offer them at once */
+  potions?: number;
 }
 
 export interface AnswerResult {
@@ -101,6 +138,8 @@ export interface AnswerResult {
   modelAudioVoice?: RecordingVoice;
   /** true when this exercise was already answered (idempotent replay). */
   duplicate: boolean;
+  /** the lesson's hearts after this answer, for a session that has them */
+  hearts?: Hearts;
 }
 
 /** A second try at an item, graded like an answer but never recorded (`retry`), so it has no `duplicate`. */
@@ -130,6 +169,14 @@ export interface SessionResults {
   quests?: QuestStep[];
   /** the water this completion earned the learner's tree, and what is held now; absent when it earned none (no tree planted, a replay) */
   tree?: WaterEarned;
+  /** the hearts the lesson ended with, for a session that had them */
+  hearts?: Hearts;
+}
+
+/** A potion drunk in a lesson: its hearts now, and how many potions are left. */
+export interface PotionDrunk {
+  hearts: Hearts;
+  potions: number;
 }
 
 /**
@@ -232,12 +279,17 @@ export class LessonSessionService {
     const noteLang: LessonLang = varietyOf(notes.dialect) === 'sorani' ? 'en' : lang;
     const answered: SessionView['answered'] = {};
     for (const a of exercises) if (a.verdict !== null) answered[a.id] = { verdict: a.verdict, accepted: a.accepted! };
-    const delivered = await deliverExercises(
-      this.pool,
-      session.id,
-      exercises.map((ex) => ({ ...ex, dialect: notes.dialect })),
-      lang,
-    );
+    const misses = exercises.filter((a) => a.verdict !== null && costsHeart(a.type, a.accepted!)).length;
+    const hearts = heartsOf(session, misses);
+    const [delivered, potions] = await Promise.all([
+      deliverExercises(
+        this.pool,
+        session.id,
+        exercises.map((ex) => ({ ...ex, dialect: notes.dialect })),
+        lang,
+      ),
+      hearts ? potionCount(this.pool, session.user_id) : undefined,
+    ]);
 
     return {
       sessionId: session.id,
@@ -249,11 +301,16 @@ export class LessonSessionService {
       grammarMd: lessonTextOrNull(noteLang, notes.grammar_md),
       lessonLang: noteLang,
       dialect: notes.dialect,
+      ...(hearts ? { hearts } : {}),
+      ...(potions !== undefined ? { potions } : {}),
     };
   }
 
-  /** Start a new session or resume the learner's active one for a lesson. */
-  async startOrResume(userId: string, lessonId: string): Promise<SessionView> {
+  /**
+   * Start a new session or resume the learner's active one for a lesson. A new one has hearts when the app asking shows
+   * them (`hearts`); a resumed one keeps what it started with.
+   */
+  async startOrResume(userId: string, lessonId: string, opts: { hearts?: boolean } = {}): Promise<SessionView> {
     // the lesson, its notes, how many exercises it has, and the learner's open session on it, in one read
     const found = await this.pool.query<
       SessionColumns & { status: string; exercise_count: number; notes: boolean; lesson_locale: string | null; app_locale: string | null } & LessonNotes
@@ -261,6 +318,7 @@ export class LessonSessionService {
       `SELECT l.status, c.id IS NOT NULL AS notes, s.grammar_md, c.dialect,
               (SELECT count(*)::int FROM exercises WHERE lesson_id = l.id) AS exercise_count,
               a.id, a.user_id, a.lesson_id, a.total_count, a.correct_count, a.started_at, a.expires_at, a.completed_at, a.lesson_lang,
+              a.with_hearts, a.hearts_added,
               ${lessonLangColumns('me')}
          FROM lessons l
          LEFT JOIN skills s ON s.id = l.skill_id
@@ -291,12 +349,72 @@ export class LessonSessionService {
     if (totalCount === 0) throw new AppError('LESSON_EMPTY', 409, 'lesson has no exercises');
 
     const created = await this.pool.query<SessionRow>(
-      `INSERT INTO lesson_sessions (user_id, lesson_id, total_count, expires_at, lesson_lang)
-       VALUES ($1, $2, $3, now() + ($4 || ' hours')::interval, $5)
+      `INSERT INTO lesson_sessions (user_id, lesson_id, total_count, expires_at, lesson_lang, with_hearts)
+       VALUES ($1, $2, $3, now() + ($4 || ' hours')::interval, $5, $6)
        RETURNING *`,
-      [userId, lessonId, totalCount, String(SESSION_TTL_HOURS), lang],
+      [userId, lessonId, totalCount, String(SESSION_TTL_HOURS), lang, opts.hearts === true],
     );
     return this.buildView(created.rows[0]!, lang, notes);
+  }
+
+  /**
+   * Starts a lesson again, fresh and with all its hearts: the learner's unfinished session is closed and a new one opened.
+   * Always free, so running out of hearts never locks a lesson. A finished session stays as it was, and the lesson is
+   * simply played again.
+   */
+  async restart(sessionId: string, userId: string): Promise<SessionView> {
+    const found = await this.pool.query<{ lesson_id: string }>(
+      `WITH s AS (SELECT id, lesson_id, completed_at FROM lesson_sessions WHERE id = $1 AND user_id = $2),
+            closed AS (
+              UPDATE lesson_sessions ls SET expires_at = now() - interval '1 second'
+                FROM s WHERE ls.id = s.id AND s.completed_at IS NULL AND ls.expires_at > now()
+            )
+       SELECT lesson_id FROM s`,
+      [sessionId, userId],
+    );
+    const lessonId = found.rows[0]?.lesson_id;
+    if (!lessonId) throw new AppError('SESSION_NOT_FOUND', 404, 'session not found');
+    return this.startOrResume(userId, lessonId, { hearts: true });
+  }
+
+  /**
+   * Drinks a potion in a lesson with hearts, which fills every heart again. `seen` is how many hearts the app showed;
+   * when the session no longer has that many, this is a repeat of a drink already made (or the app was behind), and the
+   * hearts and potions as they are come back with nothing drunk.
+   */
+  async drinkPotion(sessionId: string, userId: string, seen: number): Promise<PotionDrunk> {
+    const client = await this.pool.connect();
+    try {
+      await client.query('BEGIN');
+      const found = await client.query<SessionRow & { misses: number }>(
+        `SELECT ls.*, ${missesSql('ls.id')} AS misses FROM lesson_sessions ls WHERE ls.id = $1 AND ls.user_id = $2 FOR UPDATE OF ls`,
+        [sessionId, userId],
+      );
+      const session = found.rows[0];
+      if (!session) throw new AppError('SESSION_NOT_FOUND', 404, 'session not found');
+      if (session.completed_at) throw new AppError('SESSION_COMPLETED', 409, 'session already completed');
+      if (new Date(session.expires_at).getTime() < Date.now()) throw new AppError('SESSION_EXPIRED', 409, 'session has expired');
+      const hearts = heartsOf(session, session.misses);
+      if (!hearts) throw new AppError('SESSION_WITHOUT_HEARTS', 409, 'this lesson has no hearts');
+      let now = hearts;
+      if (hearts.left === seen) {
+        if (hearts.left >= hearts.max) throw new AppError('HEARTS_FULL', 409, 'every heart is already full');
+        const ref = `${session.id}:${session.misses}:${session.hearts_added}`;
+        if (!(await takePotion(client, userId, ref))) throw new AppError('NO_POTION', 409, 'no potion is left');
+        const left = hearts.left + potionFills(hearts);
+        // stored so that heartsLeft(misses, hearts_added) gives `left` again
+        await client.query(`UPDATE lesson_sessions SET hearts_added = $2 WHERE id = $1`, [session.id, left - hearts.max + session.misses]);
+        now = { ...hearts, left };
+      }
+      const potions = await potionCount(client, userId);
+      await client.query('COMMIT');
+      return { hearts: now, potions };
+    } catch (err) {
+      await client.query('ROLLBACK').catch(() => undefined);
+      throw err;
+    } finally {
+      client.release();
+    }
   }
 
   /** The learner's session, and the language their lessons are shown in now. */
@@ -323,12 +441,21 @@ export class LessonSessionService {
     sessionId: string,
     userId: string,
     exerciseId: string,
-  ): Promise<{ session: SessionRow; ex: ExerciseRow; answered: boolean; dialect: string | null }> {
+  ): Promise<{ session: SessionRow; ex: ExerciseRow; answered: boolean; dialect: string | null; misses: number }> {
     const result = await this.pool.query<
-      SessionRow & { ex_id: string | null; ex_position: number; ex_type: ExerciseType; ex_payload: unknown; answered: boolean; dialect: string | null }
+      SessionRow & {
+        ex_id: string | null;
+        ex_position: number;
+        ex_type: ExerciseType;
+        ex_payload: unknown;
+        answered: boolean;
+        dialect: string | null;
+        misses: number;
+      }
     >(
       `SELECT ls.*, e.id AS ex_id, e.position AS ex_position, e.type AS ex_type, e.payload AS ex_payload,
               EXISTS (SELECT 1 FROM session_answers a WHERE a.session_id = ls.id AND a.exercise_id = e.id) AS answered,
+              ${missesSql('ls.id')} AS misses,
               (SELECT c.dialect FROM lessons l JOIN skills s ON s.id = l.skill_id JOIN units u ON u.id = s.unit_id
                  JOIN courses c ON c.id = u.course_id WHERE l.id = ls.lesson_id) AS dialect
          FROM lesson_sessions ls LEFT JOIN exercises e ON e.id = $3 AND e.lesson_id = ls.lesson_id
@@ -347,6 +474,7 @@ export class LessonSessionService {
       ex: { id: row.ex_id, position: row.ex_position, type: row.ex_type, payload: row.ex_payload },
       answered: row.answered,
       dialect: row.dialect,
+      misses: row.misses,
     };
   }
 
@@ -356,7 +484,9 @@ export class LessonSessionService {
     exerciseId: string,
     answer: unknown,
   ): Promise<AnswerResult> {
-    const { session, ex, dialect } = await this.openSessionWith(sessionId, userId, exerciseId);
+    const { session, ex, answered, dialect, misses } = await this.openSessionWith(sessionId, userId, exerciseId);
+    // with no hearts left nothing new is answered, though an answer sent again still gets its first grading back
+    if (!answered && heartsOf(session, misses)?.left === 0) throw outOfHearts();
 
     const result = checkAnswerIn(sessionLang(session.lesson_lang), ex.type, ex.payload, answer, exerciseSeed(session.id, ex.id), dialect);
     const heard = await modelAudioAfterAnswer(this.pool, ex.type, ex.payload);
@@ -407,21 +537,25 @@ export class LessonSessionService {
       }
     }
     if (!recorded.inserted) {
+      const hearts = heartsOf(session, misses);
       return {
         verdict: recorded.verdict!,
         accepted: recorded.accepted!,
         correction: result.correction,
         ...heard,
         duplicate: true,
+        ...(hearts ? { hearts } : {}),
       };
     }
 
+    const hearts = heartsOf(session, misses + (costsHeart(ex.type, result.accepted) ? 1 : 0));
     return {
       verdict: result.verdict,
       accepted: result.accepted,
       correction: result.correction,
       ...heard,
       duplicate: false,
+      ...(hearts ? { hearts } : {}),
     };
   }
 
@@ -434,10 +568,12 @@ export class LessonSessionService {
    * retrying first would reveal every answer and make the counting first answer unloseable.
    */
   async retry(sessionId: string, userId: string, exerciseId: string, answer: unknown): Promise<RetryResult> {
-    const { session, ex, answered, dialect } = await this.openSessionWith(sessionId, userId, exerciseId);
+    const { session, ex, answered, dialect, misses } = await this.openSessionWith(sessionId, userId, exerciseId);
     if (!answered) {
       throw new AppError('EXERCISE_NOT_ANSWERED', 409, 'answer this exercise before trying it again');
     }
+    const hearts = heartsOf(session, misses);
+    if (hearts?.left === 0) throw outOfHearts();
 
     const result = checkAnswerIn(sessionLang(session.lesson_lang), ex.type, ex.payload, answer, exerciseSeed(session.id, ex.id), dialect);
     const heard = await modelAudioAfterAnswer(this.pool, ex.type, ex.payload);
@@ -446,6 +582,7 @@ export class LessonSessionService {
       accepted: result.accepted,
       correction: result.correction,
       ...heard,
+      ...(hearts ? { hearts } : {}),
     };
   }
 
@@ -501,6 +638,9 @@ export class LessonSessionService {
     const mistakes = answers.rows
       .filter((a) => !a.accepted)
       .map((a) => ({ exerciseId: a.exercise_id, verdict: a.verdict, ...revealExerciseIn(sessionLang(row.lesson_lang), a.type, a.payload, row.dialect) }));
+    const hearts = heartsOf(session, answers.rows.filter((a) => costsHeart(a.type, a.accepted)).length);
+    // a lesson whose hearts ran out is not finished until a potion brings one back or it is started again
+    if (!session.completed_at && hearts?.left === 0) throw outOfHearts();
     const skipped = row.put_off;
     const scored = Math.max(0, session.total_count - skipped);
     const accuracy = scored > 0 ? correct / scored : 0;
@@ -618,6 +758,7 @@ export class LessonSessionService {
       firstCompletion,
       ...(quests.length > 0 ? { quests } : {}),
       ...(water && water.gained > 0 ? { tree: water } : {}),
+      ...(hearts ? { hearts } : {}),
     };
   }
 

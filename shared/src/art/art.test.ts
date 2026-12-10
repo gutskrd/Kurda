@@ -1481,23 +1481,26 @@ describe('the chest', () => {
     expect(() => chestMote(-1)).toThrow(RangeError);
   });
 
-  it('wears warm colours only: weathered oak in iron, the road’s amber in brass with a kilim strap, pomegranate lacquer in gold with a garnet', () => {
+  it('paints each tier its own wood and metal: walnut in pewter, sky-blue planks in copper, pomegranate lacquer in gold with a garnet', () => {
     // each tier its own wood and its own metal, so they tell apart at a glance
     expect(new Set(CHESTS.map((tier) => CHEST_TINTS[tier].wood)).size).toBe(3);
     expect(new Set(CHESTS.map((tier) => CHEST_TINTS[tier].metal)).size).toBe(3);
-    // the rare chest is the lesson road’s sandûq, the same amber wood and brass
-    expect(CHEST_TINTS.rare.wood.face).toBe('#b86f35');
-    expect(CHEST_TINTS.rare.metal.face).toBe('#e2b24a');
+    // the rare chest follows the owner’s painted reference: sky-blue planks in warm copper
+    expect(CHEST_TINTS.rare.wood.face).toBe('#3aa2dc');
+    expect(CHEST_TINTS.rare.metal.face).toBe('#dd9150');
     expect(CHEST_TINTS.common.strap).toBeNull();
-    expect(CHEST_TINTS.rare.strap).not.toBeNull();
+    expect(CHEST_TINTS.rare.strap).toBeNull();
+    expect(CHEST_TINTS.epic.strap).not.toBeNull();
     expect(CHEST_TINTS.epic.wood.face).toBe('#a8233a');
     expect(CHEST_TINTS.epic.gem).toBe(true);
     expect(CHEST_TINTS.rare.gem).toBe(false);
-    // nothing blue, violet or green anywhere: every colour drawn has at least as much red as blue, and as green
+    // only the rare chest wears blue, and nothing is violet or green
     for (const tier of CHESTS) {
       for (const [hex] of chestSvg({ tier, allLayers: true }).matchAll(/#[0-9a-f]{6}/g)) {
         const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)) as [number, number, number];
-        expect(r >= b && r >= g, `${tier} wears ${hex}`).toBe(true);
+        const warm = r >= b && r >= g;
+        const sky = tier === 'rare' && b >= g && g >= r;
+        expect(warm || sky, `${tier} wears ${hex}`).toBe(true);
       }
     }
     expect(chestSvg({ tier: 'epic' })).toContain('#c8243f');

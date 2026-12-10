@@ -53,7 +53,7 @@ const LABELS: Readonly<Record<GiftArtId, string>> = {
   'deste-gul': 'A bouquet of roses, tulips and narcissus wrapped in paper',
   sterk: 'A shooting star',
   kelek: 'A raft of logs and skins on the river',
-  saz: 'A saz',
+  saz: 'A tembûr',
   ask: 'Hevalo the deer in a meadow',
   keskesor: 'A rainbow over the hills',
   pezkovi: 'A wild goat on a rock',

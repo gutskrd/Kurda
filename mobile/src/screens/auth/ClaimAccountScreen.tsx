@@ -7,7 +7,8 @@ import { useTheme } from '../../theme/ThemeProvider';
 import { useAuth } from '../../auth/AuthContext';
 import { isGoogleConfigured } from '../../auth/google';
 import { FIELD_ERROR_COPY, FIELD_ERROR_VARS, cleanEmail, validateEmail, validatePassword } from '../../auth/validators';
-import { StepFlow, type FlowStep } from '../../auth/guide/StepFlow';
+import type { FlowStep } from '../../auth/guide/StepFlow';
+import { SkyFlow } from '../../welcome/SkySheet';
 import { GuideField } from '../../auth/guide/GuideField';
 import { AgeRuler } from '../../auth/guide/AgeRuler';
 import { MonthChips } from '../../auth/guide/MonthChips';
@@ -242,7 +243,7 @@ export function ClaimAccountScreen({
     </View>
   ) : null;
 
-  return <StepFlow steps={steps} onFinish={() => undefined} onExit={onExit} presented={presented} notice={notice} testID="claim-flow" />;
+  return <SkyFlow steps={steps} onFinish={() => undefined} onExit={onExit} presented={presented} notice={notice} testID="claim-flow" />;
 }
 
 const styles = StyleSheet.create({

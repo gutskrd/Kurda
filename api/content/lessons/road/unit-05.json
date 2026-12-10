@@ -991,7 +991,7 @@
                       },
                       {
                         "left": "kes",
-                        "right": "nobody"
+                        "right": "person; anyone"
                       }
                     ],
                     "voice": "hamo"
@@ -4219,7 +4219,7 @@
                     "prompt": "Sometimes? No! Believe me, my promise is a promise!",
                     "options": [
                       "Carinan? Na! Bawer bike, soza min soz e!",
-                      "Carinan? Na! Bawer bikin, soza min soz e!",
+                      "Carinan? Na! Bawer bike, soza min ne soz e!",
                       "Na, ev şaş e!"
                     ],
                     "correctIndex": 0
@@ -4497,7 +4497,7 @@
                     "prompt": "Sometimes? No! Believe me, my promise is a promise!",
                     "options": [
                       "Carinan? Na! Bawer bike, soza min soz e!",
-                      "Carinan? Na! Bawer bikin, soza min soz e!",
+                      "Carinan? Na! Bawer bike, soza min ne soz e!",
                       "Carinan? Na! Bawer bike, soza te soz e!"
                     ],
                     "correctIndex": 0
@@ -4562,7 +4562,7 @@
                     "prompt": "Fine. Go on, we’ll have tea before the bus!",
                     "options": [
                       "Baş e. Kerem bike, em berî otobûsê çay vedixwin!",
-                      "Baş e. Kerem bikin, em berî otobûsê çay vedixwin!",
+                      "Baş e. Kerem bike, em berî otobûsê av vedixwin!",
                       "Îro Yekşem e, dusibe Sêşem e."
                     ],
                     "correctIndex": 0

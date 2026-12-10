@@ -51,12 +51,12 @@ describe('a lesson from the start', () => {
     expect(s.answeredCount).toBe(6);
   });
 
-  it('has no hearts: any number of mistakes leaves the lesson running to the end', () => {
+  it('without hearts, any number of mistakes leaves the lesson running to the end', () => {
     let s = initPlayer(session());
+    expect(s.hearts).toBeNull();
     for (let i = 0; i < 6; i++) s = answer(s, wrong);
     // every first ask was wrong, and the lesson is still going — now on the second tries
     expect(s.status).toBe('answering');
-    expect('hearts' in s).toBe(false);
     while (s.status !== 'finished') s = answer(s, wrong);
     expect(s.answeredCount).toBe(6);
     expect(s.reasked).toEqual(ids);
@@ -352,5 +352,89 @@ describe('AnswerQueue', () => {
     expect(q.pending).toBe(1);
     expect(await q.flush(async (p) => p.exerciseId)).toEqual(['b']);
     expect(q.isEmpty()).toBe(true);
+  });
+});
+
+describe('hearts', () => {
+  const withHearts = (over: Partial<PlayableSession> = {}): PlayableSession => session({ hearts: { left: 3, max: 3 }, ...over });
+  const miss = (left: number): GradeResult => ({ ...wrong, hearts: { left, max: 3 } });
+
+  it('loses one for each first miss and marks the feedback', () => {
+    let s = reduce(initPlayer(withHearts()), { type: 'ANSWERED', result: miss(2) });
+    expect(s.hearts).toEqual({ left: 2, max: 3 });
+    expect(s.feedback?.heartLost).toBe(true);
+    s = answer(reduce(s, { type: 'CONTINUE' }), right);
+    expect(s.hearts?.left).toBe(2);
+  });
+
+  it('counts a miss itself when the server sends no count, but never a spoken one', () => {
+    const spoken: DeliveredExercise[] = [{ id: 'a', position: 1, type: 'speaking' }, ...exercises.slice(1)];
+    let s = reduce(initPlayer(withHearts({ exercises: spoken })), { type: 'ANSWERED', result: wrong });
+    expect(s.hearts?.left).toBe(3);
+    expect(s.feedback?.heartLost).toBeUndefined();
+    s = reduce(reduce(s, { type: 'CONTINUE' }), { type: 'ANSWERED', result: wrong });
+    expect(s.hearts?.left).toBe(2);
+  });
+
+  it('never takes one for a second try', () => {
+    let s = initPlayer(withHearts());
+    s = answer(s, miss(2));
+    for (let i = 0; i < REASK_GAP; i++) s = answer(s, right);
+    expect(isReask(s)).toBe(true);
+    s = reduce(s, { type: 'ANSWERED', result: wrong });
+    expect(s.hearts?.left).toBe(2);
+    expect(s.feedback?.heartLost).toBeUndefined();
+  });
+
+  it('waits once the last heart is gone, after showing what was right, and goes on where it was after a potion', () => {
+    let s = initPlayer(withHearts());
+    s = answer(s, miss(2));
+    s = answer(s, miss(1));
+    s = reduce(s, { type: 'ANSWERED', result: miss(0) });
+    // the correction is still shown before the lesson waits
+    expect(s.status).toBe('feedback');
+    expect(s.feedback?.correction).toBe('sêv');
+    s = reduce(s, { type: 'CONTINUE' });
+    expect(s.status).toBe('out');
+    expect(s.feedback).toBeNull();
+    const next = s.steps[s.index];
+    // nothing is answered or put off while it waits
+    expect(reduce(s, { type: 'ANSWERED', result: right })).toBe(s);
+    expect(reduce(s, { type: 'SKIP' })).toBe(s);
+    expect(reduce(s, { type: 'REFILL', hearts: { left: 0, max: 3 } }).status).toBe('out');
+    s = reduce(s, { type: 'REFILL', hearts: { left: 1, max: 3 } });
+    expect(s.status).toBe('answering');
+    expect(currentStep(s)).toEqual(next);
+    expect(s.hearts?.left).toBe(1);
+  });
+
+  it('resumes a lesson whose hearts ran out still waiting, at its first unanswered exercise', () => {
+    const answered: Record<string, RecordedAnswer> = {
+      a: { verdict: 'wrong', accepted: false },
+      b: { verdict: 'wrong', accepted: false },
+      c: { verdict: 'wrong', accepted: false },
+    };
+    const s = initPlayer(withHearts({ answered, hearts: { left: 0, max: 3 } }));
+    expect(s.status).toBe('out');
+    expect(currentExercise(s)?.id).toBe('d');
+    expect(reduce(s, { type: 'REFILL', hearts: { left: 3, max: 3 } }).status).toBe('answering');
+  });
+
+  it('does not finish a lesson whose last step left it with none', () => {
+    const one: DeliveredExercise[] = [{ id: 'a', position: 1, type: 'listening' }];
+    // the miss's second try put off with the rest of the listening, so nothing follows the last heart
+    let s = initPlayer(session({ exercises: one, hearts: { left: 1, max: 3 } }));
+    s = reduce(s, { type: 'ANSWERED', result: miss(0) });
+    s = { ...s, steps: s.steps.filter((st) => !st.reask) };
+    s = reduce(s, { type: 'CONTINUE' });
+    expect(s.status).toBe('out');
+    expect(progress(s)).toBe(1);
+    expect(reduce(s, { type: 'REFILL', hearts: { left: 1, max: 3 } }).status).toBe('finished');
+  });
+
+  it('keeps a session without hearts free of them, whatever the server sends', () => {
+    const s = reduce(initPlayer(session()), { type: 'ANSWERED', result: miss(2) });
+    expect(s.hearts).toBeNull();
+    expect(reduce(s, { type: 'REFILL', hearts: { left: 3, max: 3 } }).hearts).toBeNull();
   });
 });

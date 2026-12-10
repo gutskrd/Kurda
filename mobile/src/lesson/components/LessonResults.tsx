@@ -6,6 +6,7 @@ import {
   RESULTS_TIMING,
   WORD_PICTURES,
   afterResults,
+  costsHeart,
   endMoment,
   hueSteps,
   reactionDelayMs,
@@ -16,6 +17,7 @@ import {
   sittingClock,
   sittingPace,
   type AfterResults,
+  type Hearts,
   type ResultsAction,
   type WordPictureId,
 } from '@kurda/shared';
@@ -54,6 +56,8 @@ import { useAudio } from '../useAudio';
 import { CARD } from '../valley';
 import { usePageWidth } from '../../theme/pageWidth';
 import { useHardwareBack } from '../../navigation/hardwareBack';
+import { reportGameFinished } from '../../feedback/gameFinished';
+import { HeartRow } from '../../hearts/art';
 
 interface Props {
   results: SessionResults;
@@ -90,6 +94,9 @@ const WINDOW = 224;
 /** Mistake lists up to this long start open; longer ones start folded so the results fit one screen. */
 const MISTAKES_OPEN = 3;
 
+/** A heart in the results' "Hearts kept" row. */
+const KEPT_HEART = 28;
+
 const ACTION_WORDS: Record<ResultsAction, TranslationKey> = {
   next: 'lesson.results.next',
   practise: 'lesson.results.practise',
@@ -110,6 +117,10 @@ const ACTION_WORDS: Record<ResultsAction, TranslationKey> = {
  * of its own so the ways on cannot sit beside it.
  * Nothing moves on by itself, and nothing asks for money. A lesson's results have a quiet Share (share/ShareWin.tsx)
  * over the buttons.
+ *
+ * A lesson played with hearts says how many it kept, and with any lost, that each mistake taught something. Keeping
+ * all three without a miss that cost one is the lesson's moment: the hearts fill one after another with their shine
+ * on gold, and only then may the store prompt come (feedback/gameFinished.ts); no other end of a lesson is reported.
  *
  * Every mistake is listed with its question and right answer, folded when there are more than three; a listening
  * mistake shows its clip to replay. Put-off exercises are left out of the score and counted in a note, as on the
@@ -172,6 +183,12 @@ export function LessonResults({
   // And says his word for the lesson once the title has landed (shared reactions.ts); a perfect lesson is known from the results alone.
   const [perfect] = useState(() => lessonMoments(null, null, null, { kind: lesson ? 'lesson' : 'practice', accuracy: results.accuracy, skipped }).perfect === true);
   useEffect(() => sayReactionLater(reactionDelayMs('celebration', !plan.travel), { moment: endMoment(perfect), character: 'hevalo', drawn: true }), [perfect, plan.travel]);
+  // Known from the results once, so the moment is reported as they first show and never again.
+  const [lost] = useState(() => (results.hearts ? heartsLost(results.hearts, mistakes, exercises) : 0));
+  const keptAll = !!results.hearts && lost === 0;
+  useEffect(() => {
+    if (keptAll) reportGameFinished({ moment: 'won', lesson: true });
+  }, [keptAll]);
 
   // Whether the notification question is due, found out while the results are read (null until known).
   const remindersDue = useReminderOffer(offerReminders);
@@ -317,7 +334,7 @@ export function LessonResults({
             ) : null}
           </View>
 
-          <Rows moments={moments} travel={plan.travel} water={results.tree?.gained ?? 0} />
+          <Rows moments={moments} travel={plan.travel} water={results.tree?.gained ?? 0} hearts={results.hearts ?? null} keptAll={keptAll} lost={lost} />
 
           {actions.stopHere ? <Text style={[styles.note, { color: colors.textPrimary }]}>{t('lesson.results.goalDoneStop')}</Text> : null}
 
@@ -382,6 +399,19 @@ export function LessonResults({
       </View>
     </View>
   );
+}
+
+/**
+ * How many hearts a lesson lost on the way: every miss that cost one, even where a potion filled them again, and never
+ * fewer than are missing now. None lost is the moment of keeping them all. A mistake whose exercise is not known is
+ * taken to have cost one.
+ */
+function heartsLost(hearts: Hearts, mistakes: readonly { exerciseId: string }[], exercises: readonly Exercise[]): number {
+  const costly = mistakes.filter((m) => {
+    const type = exercises.find((e) => e.id === m.exerciseId)?.type;
+    return !type || costsHeart(type, false);
+  }).length;
+  return Math.max(costly, hearts.max - hearts.left);
 }
 
 /** Whole seconds as m:ss, in the reader's own digits. */
@@ -553,10 +583,25 @@ function StatCard({
 }
 
 /**
- * What else the lesson moved: today's goal from its old to its new place (at `goalAtMs`), then the league place and a
- * new level fading in. A row whose numbers could not be read is left out, never guessed.
+ * What else the lesson moved: the hearts it kept (and, with any lost, that each miss taught something), today's goal from its old to its new place (at `goalAtMs`), then the
+ * league place and a new level fading in. A row whose numbers could not be read is left out, never guessed.
  */
-function Rows({ moments, travel, water }: { moments: LessonMoments; travel: boolean; water: number }): React.JSX.Element | null {
+function Rows({
+  moments,
+  travel,
+  water,
+  hearts,
+  keptAll,
+  lost,
+}: {
+  moments: LessonMoments;
+  travel: boolean;
+  water: number;
+  hearts: Hearts | null;
+  keptAll: boolean;
+  /** Hearts lost on the way, potions or not. */
+  lost: number;
+}): React.JSX.Element | null {
   const { colors, scheme } = useTheme();
   // A goal met is earned, so it is gold.
   const gold = hueSteps(scheme, 'gold');
@@ -596,7 +641,7 @@ function Rows({ moments, travel, water }: { moments: LessonMoments; travel: bool
     return () => run.stop();
   }, [later, travel, rows]);
 
-  if (!goal && !moments.goalMet && !league && moments.level === null && water <= 0) return null;
+  if (!hearts && !goal && !moments.goalMet && !league && moments.level === null && water <= 0) return null;
   const met = goal ? goal.to >= goal.target : moments.goalMet;
   const goalWords = met
     ? t('learn.today.goalMet')
@@ -610,9 +655,35 @@ function Rows({ moments, travel, water }: { moments: LessonMoments; travel: bool
         league: t('leagues.leagueName', { tier: leagueName(t, tier!) }),
       })
     : null;
+  const learned = hearts && !keptAll && lost > 0 ? (lost === 1 ? t('hearts.lost.one') : t('hearts.lost', { count: formatNumber(lost, locale) })) : null;
 
   return (
     <View style={styles.rows} accessibilityLiveRegion="polite">
+      {hearts ? (
+        <View
+          style={[styles.row, { flexDirection: dir.row, backgroundColor: keptAll ? gold.wash : colors.controlTrack }]}
+          accessible
+          accessibilityLabel={
+            keptAll
+              ? t('hearts.keptAll')
+              : [`${t('hearts.kept')}: ${t('hearts.left', { left: formatNumber(hearts.left, locale), max: formatNumber(hearts.max, locale) })}`, learned]
+                  .filter(Boolean)
+                  .join('. ')
+          }
+          testID={keptAll ? 'lesson-hearts-kept-all' : 'lesson-hearts-kept'}
+        >
+          {/* Every heart kept fills again with its shine as the rows arrive; any other count simply stands. */}
+          <HeartRow hearts={hearts} size={KEPT_HEART} fillFrom={keptAll && travel ? 0 : undefined} startMs={RESULTS_TIMING.rowsAtMs} testID="kept-heart" />
+          <View style={styles.rowStack}>
+            <Text style={[styles.rowHead, dir.text, { color: colors.textPrimary }]}>{t(keptAll ? 'hearts.keptAll' : 'hearts.kept')}</Text>
+            {learned ? (
+              <Text style={[styles.rowNote, dir.text, { color: colors.textSecondary }]} testID="lesson-hearts-learned">
+                {learned}
+              </Text>
+            ) : null}
+          </View>
+        </View>
+      ) : null}
       {goalWords ? (
         <View style={[styles.row, { flexDirection: dir.row, backgroundColor: met ? gold.wash : colors.controlTrack }]} accessible accessibilityLabel={goalWords}>
           {goal && goalXp !== null ? (
@@ -678,6 +749,9 @@ const styles = StyleSheet.create({
   rows: { alignSelf: 'stretch', gap: spacing.sm },
   row: { alignItems: 'center', gap: spacing.sm, borderRadius: radii.md, paddingVertical: spacing.sm, paddingHorizontal: spacing.md, minHeight: 48 },
   rowText: { flex: 1, fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
+  rowStack: { flex: 1, gap: 2 },
+  rowHead: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
+  rowNote: { fontSize: typography.sizes.text },
   rowUp: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold },
   mistakes: { alignSelf: 'stretch', gap: spacing.md, borderRadius: radii.md, paddingHorizontal: spacing.lg, paddingBottom: spacing.md },
   mistakesHead: { alignItems: 'center', justifyContent: 'space-between', minHeight: MIN_TOUCH_TARGET },

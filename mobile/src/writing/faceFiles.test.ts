@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 vi.mock('expo-font', () => ({ loadAsync: vi.fn(() => Promise.resolve()) }));
 import { loadAsync } from 'expo-font';
 import { writingFaceFiles } from '@kurda/shared';
+import { SERIF } from '../welcome/serif';
 import { FACE_FILES, facesLoaded, loadWritingFaces } from './faceFiles.web';
 
 /** Node's file system, which this workspace's types do not describe: the test reads the app's config and font files. */
@@ -18,11 +19,13 @@ describe('the writing faces the app carries', () => {
   it('builds every face into the app, each beside its licence', () => {
     const app = JSON.parse(readFileSync(at('app.json'), 'utf8')) as { expo: { plugins: unknown[] } };
     const plugin = app.expo.plugins.find((p) => Array.isArray(p) && p[0] === 'expo-font') as [string, { fonts: string[] }] | undefined;
-    const files = writingFaceFiles().map((f) => `./assets/fonts/${f.file}.ttf`);
+    // The writing's faces, and the welcome's serif for the word a heading leans on.
+    const faces = [...writingFaceFiles().map((f) => f.file), SERIF];
+    const files = faces.map((face) => `./assets/fonts/${face}.ttf`);
     expect([...(plugin?.[1].fonts ?? [])].sort()).toEqual([...files].sort());
-    for (const face of writingFaceFiles()) {
-      expect(existsSync(at(`assets/fonts/${face.file}.ttf`)), face.file).toBe(true);
-      expect(readFileSync(at(`assets/fonts/${face.file}.LICENSE.txt`), 'utf8'), face.file).toMatch(/SIL Open Font License|Apache License/i);
+    for (const face of faces) {
+      expect(existsSync(at(`assets/fonts/${face}.ttf`)), face).toBe(true);
+      expect(readFileSync(at(`assets/fonts/${face}.LICENSE.txt`), 'utf8'), face).toMatch(/SIL Open Font License|Apache License/i);
     }
     const pkg = JSON.parse(readFileSync(at('package.json'), 'utf8')) as { dependencies: Record<string, string> };
     expect(pkg.dependencies['expo-font']).toBe('~57.0.4');

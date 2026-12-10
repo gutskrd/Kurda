@@ -630,9 +630,9 @@
                   "type": "multiple_choice",
                   "payload": {
                     "ask": "meaning",
-                    "say": "Ez ajel im!",
+                    "say": "Ez ajal im!",
                     "voice": "hevalo",
-                    "prompt": "Ez ajel im!",
+                    "prompt": "Ez ajal im!",
                     "options": [
                       "I’m an animal!",
                       "I’m a man!",
@@ -641,7 +641,7 @@
                     "correctIndex": 0,
                     "new": [
                       {
-                        "ku": "ajel",
+                        "ku": "ajal",
                         "en": "animal"
                       }
                     ]
@@ -702,7 +702,7 @@
                       },
                       {
                         "speaker": 2,
-                        "text": "Ez ajel im!",
+                        "text": "Ez ajal im!",
                         "en": "I’m an animal!"
                       },
                       {
@@ -721,7 +721,7 @@
                         "en": "I’m hungry!"
                       }
                     ],
-                    "prompt": "Kî ajel e?",
+                    "prompt": "Kî ajal e?",
                     "options": [
                       "Hevalo.",
                       "Xezo.",
@@ -789,7 +789,7 @@
                     "options": [
                       "Erê, ez mêvan im.",
                       "Erê, tu mêvan î.",
-                      "Ez ajel im."
+                      "Ez ajal im."
                     ],
                     "correctIndex": 0
                   }
@@ -871,9 +871,9 @@
                   "type": "translate",
                   "payload": {
                     "ask": "to-english",
-                    "say": "Ez ajel im!",
+                    "say": "Ez ajal im!",
                     "voice": "hevalo",
-                    "prompt": "Ez ajel im!",
+                    "prompt": "Ez ajal im!",
                     "accepted": [
                       "I’m an animal!",
                       "I am an animal!",
@@ -889,7 +889,7 @@
                     "voice": "hevalo",
                     "prompt": "I’m an animal!",
                     "accepted": [
-                      "Ez ajel im!"
+                      "Ez ajal im!"
                     ]
                   }
                 }
@@ -920,7 +920,7 @@
                     "voice": "hevalo",
                     "prompt": "I’m an animal!",
                     "accepted": [
-                      "Ez ajel im!"
+                      "Ez ajal im!"
                     ]
                   }
                 },

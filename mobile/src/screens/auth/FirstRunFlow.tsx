@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useAuth } from '../../auth/AuthContext';
-import { StepFlow, type FlowStep } from '../../auth/guide/StepFlow';
+import type { FlowStep } from '../../auth/guide/StepFlow';
 import { haptic } from '../../feedback/haptics';
 import { useI18n } from '../../i18n/I18nContext';
 import { currentMaintenance } from '../../maintenance/maintenance';
@@ -10,8 +10,9 @@ import { INTRO_KEYS, useIntroSteps } from '../../onboarding/introSteps';
 import { holdJourney, releaseJourney } from '../../onboarding/journey';
 import { useRoadSteps } from '../../road/RoadBuilder';
 import { useRoadDraft } from '../../road/useRoadDraft';
-import { WallLight } from '../../auth/WallLight';
-import { AccountChoice } from './AccountChoice';
+import { Finale } from '../../welcome/Finale';
+import { SkyFlow } from '../../welcome/SkySheet';
+import { WelcomeWorld } from '../../welcome/world';
 import { GuestStartFlow } from './GuestStartFlow';
 import { useSignUpSteps } from './signUpSteps';
 
@@ -29,10 +30,10 @@ const counted = (steps: readonly FlowStep[]): number => steps.filter((s) => !s.a
 const ROAD_KEYS: ReadonlySet<string> = new Set(['for', 'level', 'goal', 'name']);
 
 /**
- * Everything before the app, as one step-by-step flow: the welcome with the app playing in a phone, then under one row
- * of dots the language and reminders (onboarding/introSteps), the road (road/RoadBuilder), the sign-in choice
- * (AccountChoice), and signing up (signUpSteps), after which the emailed code carries the same dots on
- * (onboarding/journey). Sign-in, the reset form
+ * Everything before the app, as one step-by-step flow on the welcome's evening sky (welcome/): the welcome and its
+ * swipe, then on a sheet under one bar the language and reminders (onboarding/introSteps), the road (road/RoadBuilder),
+ * the end where the oak grows and the ways in wait (welcome/Finale), and signing up (signUpSteps), after which the
+ * emailed code carries the same bar on (onboarding/journey). Sign-in, the reset form
  * and a child's code open over it from the choice; trying as a guest takes its place until left.
  *
  * With the road built, the choice leads with the first lesson: it starts a guest session straight away, the road
@@ -53,7 +54,7 @@ export function FirstRunFlow({ navigation, route, opensOn, onIntroSeen }: Props)
   const introSeen = useRef(!(INTRO_KEYS as readonly string[]).includes(opensOn));
 
   const intro = useIntroSteps({ skipTo: 'for', onHaveAccount: () => navigation.navigate('Login') });
-  const road = useRoadSteps({ mode: 'draft', onHaveAccount: () => navigation.navigate('Login') });
+  const road = useRoadSteps({ mode: 'draft', onHaveAccount: () => navigation.navigate('Login'), look: 'sky' });
   // The questions before the choice: the welcome and the choice stand alone and are not counted among them.
   const beforeChoice = counted(intro) + road.steps.length;
   const signUp = useSignUpSteps({
@@ -84,16 +85,13 @@ export function FirstRunFlow({ navigation, route, opensOn, onIntroSeen }: Props)
     if (!currentMaintenance()) setStartError(error.message);
   };
 
-  // Where the choice's words begin, so the light on its wall keeps above them.
-  const [wordsAt, setWordsAt] = useState<number | null>(null);
   const choice: FlowStep = {
     key: 'choice',
     question: draft ? t('register.road.title') : t('welcome.title'),
     says: t('guide.welcome.says'),
     alone: true,
-    backdrop: <WallLight wordsAt={wordsAt} />,
     render: (tools) => (
-      <AccountChoice
+      <Finale
         road={draft}
         onEmail={() => tools.goTo('username')}
         onSignIn={() => navigation.navigate('Login')}
@@ -105,7 +103,6 @@ export function FirstRunFlow({ navigation, route, opensOn, onIntroSeen }: Props)
         // An account made with Apple or Google asks the birth month next, as two more steps of the same dots.
         beforeProvider={() => holdJourney({ before: beforeChoice, count: beforeChoice + 2 }, 'birth')}
         onBack={tools.back}
-        onLightRoom={setWordsAt}
       />
     ),
   };
@@ -146,15 +143,18 @@ export function FirstRunFlow({ navigation, route, opensOn, onIntroSeen }: Props)
   }
 
   return (
-    <StepFlow
-      steps={steps}
-      initialStep={at.current}
-      goTo={request}
-      onStep={onStep}
-      notice={signUp.notice}
-      // On the last step the account is made, and the app root moves on to the emailed code by itself.
-      onFinish={() => undefined}
-      testID="first-run"
-    />
+    // The welcome's evening holds the whole flow; opened past the welcome, the sky is already up.
+    <WelcomeWorld opened={opensOn !== 'welcome'}>
+      <SkyFlow
+        steps={steps}
+        initialStep={at.current}
+        goTo={request}
+        onStep={onStep}
+        notice={signUp.notice}
+        // On the last step the account is made, and the app root moves on to the emailed code by itself.
+        onFinish={() => undefined}
+        testID="first-run"
+      />
+    </WelcomeWorld>
   );
 }

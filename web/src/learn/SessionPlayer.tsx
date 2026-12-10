@@ -5,6 +5,7 @@ import {
   NO_LESSON_MOMENTS,
   RUN_SHOWN_FROM,
   answerMarkedInPlace,
+  costsHeart,
   currentExercise,
   initPlayer,
   isReask,
@@ -22,6 +23,7 @@ import {
   verdictVoice,
   type DeliveredExercise,
   type ExerciseAsk,
+  type Hearts,
   type LessonLang,
   type ExerciseType,
   type Feedback,
@@ -51,13 +53,14 @@ import { Conversation } from './Conversation';
 import { MatchPairs, MultipleChoice, Listening, TypedExercise, type ExerciseProps } from './Exercises';
 import { FeedbackPanel, announce, type RunMark } from './FeedbackPanel';
 import { GrammarNote } from './GrammarNote';
+import { HeartsInfo, HeartsMeter, OutOfHearts, useHeartsLabel } from './Hearts';
 import { kurdishText } from './map';
 import { pictureName } from './Pictures';
 import { Results, type NextLesson } from './Results';
 import { RunLabel, RunMoment } from './Run';
 import { Speaking } from './Speaking';
 import { exerciseClips, feedbackClip } from './Voice';
-import type { AnswerResult, CourseMap, RetryResult, SessionResults } from './types';
+import type { AnswerResult, CourseMap, LessonSessionView, RetryResult, SessionResults } from './types';
 
 /** Where a session's answers go; a lesson and a review differ only here. */
 export interface SessionPaths {
@@ -65,12 +68,17 @@ export interface SessionPaths {
   /** A second try at a miss: graded, never recorded. */
   retry: (sessionId: string) => string;
   complete: (sessionId: string) => string;
+  /** A lesson with hearts: a potion drunk, and the lesson started again with all of them. */
+  potion?: (sessionId: string) => string;
+  restart?: (sessionId: string) => string;
 }
 
 export const LESSON_PATHS: SessionPaths = {
   answers: (id) => `/sessions/${id}/answers`,
   retry: (id) => `/sessions/${id}/retry`,
   complete: (id) => `/sessions/${id}/complete`,
+  potion: (id) => `/sessions/${id}/potion`,
+  restart: (id) => `/sessions/${id}/restart`,
 };
 
 export const PRACTICE_PATHS: SessionPaths = {
@@ -246,8 +254,9 @@ interface Extras {
 
 /**
  * The lesson player for lessons and reviews: one server-graded exercise at a time, a verdict after each, results at the
- * end. The shared player (@kurda/shared lesson-player.ts), as on the phone, picks what comes next: no hearts, and a miss
- * asked once more a few items later through `/retry`, which records nothing.
+ * end. The shared player (@kurda/shared lesson-player.ts), as on the phone, picks what comes next: a miss is asked once
+ * more a few items later through `/retry`, which records nothing. A lesson started with hearts (Hearts.tsx) loses one
+ * for each first miss and, with none left, waits on a potion or a fresh start; a review has none.
  *
  * Check and Continue share the action bar (ActionBar.tsx), so Enter, Enter plays a lesson from the keyboard; Escape
  * leaves like the ✕ and Space replays the recording. Every answer is saved as given, so a lesson reopened within its
@@ -267,6 +276,9 @@ export function SessionPlayer({
   exitLabel,
   onPractise,
   onRestart,
+  potions: potionsAtStart,
+  startedAgain = false,
+  onStartedAgain,
   renderResults,
   onFinished,
 }: {
@@ -290,6 +302,12 @@ export function SessionPlayer({
   onPractise: (exerciseIds: string[]) => void;
   /** Opens the lesson afresh when the server has closed this session. */
   onRestart?: () => void;
+  /** The learner's potions as the session came, beside a lesson with hearts. */
+  potions?: number;
+  /** This session is a lesson started again: its hearts fill as it opens. */
+  startedAgain?: boolean;
+  /** Takes over a lesson started again from the out-of-hearts panel, a new session with all its hearts. */
+  onStartedAgain?: (view: LessonSessionView) => void;
   /** The end of a session that is not a lesson or a review (a jump-ahead test), in place of the usual results. */
   renderResults?: (results: SessionResults) => React.ReactNode;
   /** Where the results go on to, in place of their own ways on (learn/Results.tsx `onFinished`). */
@@ -311,7 +329,37 @@ export function SessionPlayer({
   const [elapsedMs, setElapsedMs] = useState(0);
   const [completeTry, setCompleteTry] = useState(0);
   const [tips, setTips] = useState(false);
+  const [heartsInfo, setHeartsInfo] = useState(false);
   const [savedNote] = useState(savedNoteDue);
+  // The learner's potions, for a lesson with hearts: as the session came, or asked for when it came without.
+  const [potions, setPotions] = useState<number | null>(potionsAtStart ?? null);
+  const withHearts = state.hearts !== null;
+  useEffect(() => {
+    if (!withHearts || potionsAtStart !== undefined) return;
+    let live = true;
+    void client.get<{ potions: number }>('/me/potions').then((res) => {
+      if (live && res.ok) setPotions(res.data.potions);
+    });
+    return () => {
+      live = false;
+    };
+  }, [withHearts, potionsAtStart, client]);
+  // The exercises answered right the first time, for the out-of-hearts panel: from a resumed session, then as answered.
+  const [rightFirst, setRightFirst] = useState<ReadonlySet<string>>(
+    () => new Set(Object.entries(session.answered ?? {}).flatMap(([id, a]) => (a.accepted ? [id] : []))),
+  );
+  // The first misses that cost a heart (or would, in a session without hearts), resumed then as answered: they pick the
+  // verdict's light word in turn, and the results count every heart they took, those a potion gave back included.
+  const [missedFirst, setMissedFirst] = useState<ReadonlySet<string>>(() => {
+    const typeOf = new Map(session.exercises.map((e) => [e.id, e.type]));
+    return new Set(
+      Object.entries(session.answered ?? {}).flatMap(([id, a]) => {
+        const type = typeOf.get(id);
+        return type && costsHeart(type, a.accepted) ? [id] : [];
+      }),
+    );
+  });
+  const heartsLabel = useHeartsLabel();
   // Which step's exercise has an answer ready to check (-1: none).
   const [readyStep, setReadyStep] = useState(-1);
   const stepNow = useRef(state.index);
@@ -353,7 +401,9 @@ export function SessionPlayer({
   const ex: DeliveredExercise | null = currentExercise(state);
   const reask = isReask(state);
   const exDialect = ex?.dialect ?? dialect;
-  const answering = state.status === 'answering' && !!ex && !closed;
+  // No hearts left: the player waits ('out'), or the server said so of a lesson this tab thought had some.
+  const outOfHearts = !!state.hearts && state.hearts.left === 0 && state.status !== 'feedback' && !results && !closed;
+  const answering = state.status === 'answering' && !!ex && !closed && !outOfHearts;
   const ready = answering && readyStep === state.index;
 
   useEffect(() => writeReasked(sessionId, state.reasked), [sessionId, state.reasked]);
@@ -413,7 +463,14 @@ export function SessionPlayer({
         if (said && by && !isSoraniDialect(exDialect)) {
           reacting.current = sayReactionLater(reactionDelayMs('verdict', prefersReducedMotion()), { moment: said, ...by }, modelDue);
         }
+        if (!reask && accepted) setRightFirst((ids) => (ids.has(ex.id) ? ids : new Set(ids).add(ex.id)));
+        if (!reask && costsHeart(ex.type, accepted)) setMissedFirst((ids) => (ids.has(ex.id) ? ids : new Set(ids).add(ex.id)));
         dispatch({ type: 'ANSWERED', result: res.data, given });
+        return;
+      }
+      // Out of hearts by the server's count (another tab spent the last one): the lesson waits here as well.
+      if (res.error.code === 'OUT_OF_HEARTS' && state.hearts) {
+        dispatch({ type: 'REFILL', hearts: { ...state.hearts, left: 0 } });
         return;
       }
       // A second try the server will not grade counts for nothing anyway: let it go.
@@ -431,7 +488,7 @@ export function SessionPlayer({
         retry: res.error.kind === 'client' ? null : () => void submit(answer, given),
       });
     },
-    [ex, state.status, state.index, reask, client, paths, sessionId, t, exDialect],
+    [ex, state.status, state.index, state.hearts, reask, client, paths, sessionId, t, exDialect],
   );
 
   const skip = useCallback(() => {
@@ -495,7 +552,7 @@ export function SessionPlayer({
   const mainAudio = state.status === 'feedback' ? (state.feedback?.modelAudioUrl ?? null) : (ex?.audioUrl ?? ex?.modelAudioUrl ?? null);
   useEffect(() => {
     const onKey = (e: KeyboardEvent): void => {
-      if (e.metaKey || e.ctrlKey || e.altKey || e.defaultPrevented || tips) return;
+      if (e.metaKey || e.ctrlKey || e.altKey || e.defaultPrevented || tips || heartsInfo) return;
       if (e.key === 'Escape') {
         if ((e.target as HTMLElement | null)?.closest?.('[role="dialog"]')) return;
         e.preventDefault();
@@ -507,7 +564,7 @@ export function SessionPlayer({
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [navigate, exitTo, mainAudio, tips]);
+  }, [navigate, exitTo, mainAudio, tips, heartsInfo]);
 
   // The verdict rises over the foot of the page, so what was answered, and the right option when it was another, are kept
   // in view above it: the lowest of them is brought clear of the sheet, and the header stays where it is.
@@ -524,10 +581,10 @@ export function SessionPlayer({
     return () => cancelAnimationFrame(frame);
   }, [state.status]);
 
-  // The end: finish the session on the server and show what it says.
+  // The end: finish the session on the server and show what it says; a lesson out of hearts waits for them first.
   const completing = useRef(false);
   useEffect(() => {
-    if (state.status !== 'finished' || results || completing.current) return;
+    if (state.status !== 'finished' || results || completing.current || outOfHearts) return;
     completing.current = true;
     void client.post<SessionResults>(paths.complete(sessionId)).then((res) => {
       completing.current = false;
@@ -550,13 +607,19 @@ export function SessionPlayer({
             if (map.ok) setNextLesson(nextLaunch(map.data, lessonId ?? null));
           });
         }
+      } else if (res.error.code === 'OUT_OF_HEARTS' && state.hearts) {
+        dispatch({ type: 'REFILL', hearts: { ...state.hearts, left: 0 } });
       } else {
         setProblem({ message: describeError(res.error, t), retry: () => setCompleteTry((n) => n + 1) });
       }
     });
-  }, [state.status, state.skipped.length, results, client, paths, sessionId, t, completeTry, kind, courseId, lessonId, startedAt]);
+  }, [state.status, state.skipped.length, state.hearts, outOfHearts, results, client, paths, sessionId, t, completeTry, kind, courseId, lessonId, startedAt]);
 
   const feedback: Feedback | null = state.status === 'feedback' ? state.feedback : null;
+  // The answer just given cost the lesson's last heart: the verdict says so, calmly.
+  const lastHeart = !!feedback?.heartLost && state.hearts?.left === 0;
+  // Which of the session's costly first misses this verdict is, for its light word; 0 when it is none.
+  const misses = feedback && ex && !feedback.reask && costsHeart(ex.type, feedback.accepted) ? missedFirst.size : 0;
   const shownFeedback = feedback && ex ? verdictShown(ex, feedback) : feedback;
   const heading = title ?? (kind === 'lesson' ? t('lesson.title') : t('review.title'));
   const tone = feedback ? (!feedback.accepted ? 'notyet' : feedback.verdict === 'correct' ? 'right' : 'almost') : null;
@@ -575,6 +638,7 @@ export function SessionPlayer({
           // The name the map showed, if the page was given it; a lesson opened by address has none.
           lessonName={kind === 'lesson' ? title : null}
           results={results}
+          heartsLost={state.hearts ? missedFirst.size : undefined}
           exercises={state.exercises}
           skipped={state.skipped.length}
           kind={kind}
@@ -606,6 +670,7 @@ export function SessionPlayer({
             <CloseIcon size={20} />
           </Link>
           <ProgressBar value={progress(state)} label={t('lesson.progress')} run={run} />
+          {state.hearts && <HeartsMeter hearts={state.hearts} fillOnMount={startedAgain} onOpen={() => setHeartsInfo(true)} />}
           {grammarMd && (
             <Button variant="ghost" size="sm" className="lesson-tips-btn" onClick={() => setTips(true)}>
               {t('lesson.tips')}
@@ -617,6 +682,7 @@ export function SessionPlayer({
         <p className="sr-only" aria-live="polite">
           {shownFeedback ? announce(shownFeedback, t) : ''}
           {feedback && extras.praise && <span lang={lang}> {extras.praise}</span>}
+          {feedback?.heartLost && state.hearts && ` ${lastHeart ? t('lesson.hearts.last') : heartsLabel(state.hearts)}`}
         </p>
 
         {closed ? (
@@ -625,6 +691,24 @@ export function SessionPlayer({
             // A lesson's session lapses after a day (SESSION_TTL_HOURS); a review's closes only when finished.
             message={kind === 'lesson' ? t('lesson.closed.body') : t('review.closed.body')}
             onRetry={onRestart}
+          />
+        ) : outOfHearts && state.hearts && paths.potion && paths.restart ? (
+          <OutOfHearts
+            hearts={state.hearts}
+            potions={potions}
+            rightFirst={rightFirst.size}
+            potionPath={paths.potion(sessionId)}
+            restartPath={paths.restart(sessionId)}
+            exitTo={exitTo}
+            onPotions={setPotions}
+            // With hearts back the lesson goes on, or is finished if its last answer spent the last one.
+            onRefill={(hearts: Hearts) => dispatch({ type: 'REFILL', hearts })}
+            onStartedAgain={(view) => {
+              writeReasked(sessionId, null);
+              if (onStartedAgain) onStartedAgain(view);
+              else onRestart?.();
+            }}
+            onClosed={() => setClosed(true)}
           />
         ) : state.status !== 'finished' && ex ? (
           // Keyed by the turn, so each exercise rises into place as it comes (styles/motion.css).
@@ -683,6 +767,8 @@ export function SessionPlayer({
             hevalo={extras.hevalo}
             praise={extras.praise}
             run={extras.run}
+            lastHeart={lastHeart}
+            misses={misses}
             onWhy={grammarMd ? () => setTips(true) : null}
             onContinue={next}
           />
@@ -723,6 +809,12 @@ export function SessionPlayer({
       ) : null}
 
       {moment !== null && <RunMoment count={moment} onDone={momentOver} />}
+
+      {state.hearts && (
+        <Modal open={heartsInfo} onClose={() => setHeartsInfo(false)} label={t('lesson.hearts.title')}>
+          <HeartsInfo potions={potions} />
+        </Modal>
+      )}
 
       {grammarMd && (
         <Modal open={tips} onClose={() => setTips(false)} label={t('lesson.tips')}>

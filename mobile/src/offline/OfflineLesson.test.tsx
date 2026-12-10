@@ -34,7 +34,7 @@ beforeEach(() => localStorage.clear());
 afterEach(cleanup);
 
 const noNetwork: ApiResult<never> = { ok: false, error: { kind: 'network', message: 'offline' } };
-const away = { 'GET /me': noNetwork, 'GET /me/daily-goal': noNetwork, 'GET /lessons/l1/session': noNetwork };
+const away = { 'GET /me': noNetwork, 'GET /me/daily-goal': noNetwork, 'GET /lessons/l1/session?hearts=1': noNetwork };
 
 const water: OfflineExercise = {
   id: 'mc',
@@ -168,7 +168,64 @@ describe('a downloaded lesson with no connection', () => {
     testAuth.client = client;
     play(offline({ online: true }));
     expect(await screen.findByText('Water?')).toBeTruthy();
-    expect(client.calls.some((c) => c.path === '/lessons/l1/session')).toBe(true);
+    expect(client.calls.some((c) => c.path === '/lessons/l1/session?hearts=1')).toBe(true);
+  });
+});
+
+describe('hearts in a downloaded lesson', () => {
+  const four = ['a', 'b', 'c', 'd'].map(
+    (id, i): OfflineExercise => ({
+      id,
+      type: 'multiple_choice',
+      prompt: `Water ${id}?`,
+      options: ['av', 'nan'],
+      position: i + 1,
+      check: { type: 'multiple_choice', correct: 0, correction: 'av' },
+    }),
+  );
+  const saved = (): { attemptId: string; answers: unknown[] } => JSON.parse(localStorage.getItem('hevalo:offline:play:d1:l1') ?? 'null');
+
+  it('counts them on this phone, and sends the finished lesson as played with them', async () => {
+    testAuth.client = fakeClient(away);
+    const value = play(offline());
+    expect(await screen.findByRole('button', { name: '3 of 3 hearts left' })).toBeTruthy();
+    await choose('av');
+    expect(await screen.findByText('Lesson done')).toBeTruthy();
+    expect(vi.mocked(value.finish).mock.calls[0]![0]).toMatchObject({ hearts: true });
+  });
+
+  it('out of them, says a potion needs a connection, and tries again as a new attempt with the old answers let go', async () => {
+    const client = fakeClient(away);
+    testAuth.client = client;
+    const value = play(offline({ load: vi.fn(async () => pack(four)) }));
+    // Each first answer wrong: the third costs the last heart, and the lesson waits on the sheet.
+    for (const shown of ['Water a?', 'Water b?', 'Water c?']) {
+      expect(await screen.findByText(shown)).toBeTruthy();
+      await choose('nan');
+    }
+    expect(await screen.findByText('Out of hearts')).toBeTruthy();
+    expect(screen.getAllByText('Potions need a connection.').length).toBeGreaterThan(0);
+    const potion = screen.getByTestId('out-potion');
+    expect(potion.getAttribute('aria-disabled')).toBe('true');
+    fireEvent.click(potion);
+    const before = saved();
+    expect(before.answers).toHaveLength(3);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    expect(await screen.findByText('Water a?')).toBeTruthy();
+    expect(await screen.findByRole('button', { name: '3 of 3 hearts left' })).toBeTruthy();
+    await waitFor(() => expect(saved().attemptId).not.toBe(before.attemptId));
+    for (const shown of ['Water a?', 'Water b?', 'Water c?', 'Water d?']) {
+      expect(await screen.findByText(shown)).toBeTruthy();
+      await choose('av');
+    }
+    expect(await screen.findByText('4 of 4 right')).toBeTruthy();
+    const sent = vi.mocked(value.finish).mock.calls[0]![0] as FinishedAttempt;
+    expect(sent.attemptId).not.toBe(before.attemptId);
+    expect(sent).toMatchObject({ hearts: true });
+    expect(sent.answers.map((x) => x.answer)).toEqual([{ choice: 0 }, { choice: 0 }, { choice: 0 }, { choice: 0 }]);
+    expect(value.finish).toHaveBeenCalledTimes(1);
+    expect(client.calls.some((c) => c.path.includes('/potion') || c.path.includes('/restart') || c.path === '/me/potions')).toBe(false);
   });
 });
 
@@ -186,7 +243,7 @@ describe('a downloaded lesson while online', () => {
       'GET /me': ok({ user: { skipSpeaking: false } }),
       'GET /me/daily-goal': ok({ completed: false }),
       'GET /courses/c1/map': noNetwork,
-      'GET /lessons/l1/session': ok({
+      'GET /lessons/l1/session?hearts=1': ok({
         sessionId: 's1',
         lessonId: 'l1',
         expiresAt: '2999-01-01T00:00:00Z',

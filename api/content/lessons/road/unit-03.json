@@ -15,7 +15,7 @@
           "position": 1,
           "titleKu": "Ev mala me ye",
           "titleEn": "This is our house",
-          "grammarMd": "**Hevalo:** *Li* means in or at. After it, *ev*, this, turns into *vê*, and a “she” word takes *-ê*. My favourite sentence:\n\n- **Li ==vê== dar==ê== sêvên sor hene.** There are red apples on this tree.\n- **Li ==vê== ode==yê== mirîşkek heye!** There’s a hen in this room!\n\n**Xezo:** With a “he” word, it’s *-î* instead of *-ê*.\n\n- **Heşt nivîn? Li ser ban==î==?** Eight beds? On the roof?\n\n**Hamo:** Here is *li vir*, over there is *li wir*. The best seat is always *li vir*, next to the teapot.\n\n- **Fermo, li ==vir== rûne!** Please, sit down here!\n- **Pisîk li ==wir== e, li hewşê.** The cat is over there, in the yard.",
+          "grammarMd": "**Hevalo:** *Li* means in or at. After it, *ev*, this, turns into *vê*, and a “she” word takes *-ê*. My favourite sentence:\n\n- **Li ==vê== dar==ê== sêvên sor hene.** There are red apples on this tree.\n- **Li ==vê== ode==yê== mirîşkek heye!** There’s a hen in this room!\n\n**Xezo:** With a “he” word, *ev* turns into *vî*, and the word can take *-î* instead of *-ê*.\n\n- **Heşt nivîn? Li ser ban==î==?** Eight beds? On the roof?\n\n**Hamo:** Here is *li vir*, over there is *li wir*. The best seat is always *li vir*, next to the teapot.\n\n- **Fermo, li ==vir== rûne!** Please, sit down here!\n- **Pisîk li ==wir== e, li hewşê.** The cat is over there, in the yard.",
           "lessons": [
             {
               "key": "u03s1l1",
@@ -262,9 +262,9 @@
                   "type": "multiple_choice",
                   "payload": {
                     "ask": "meaning",
-                    "say": "Ez ajel im!",
+                    "say": "Ez ajal im!",
                     "voice": "hevalo",
-                    "prompt": "Ez ajel im!",
+                    "prompt": "Ez ajal im!",
                     "options": [
                       "I’m an animal!",
                       "I’m fine.",
@@ -1655,7 +1655,7 @@
                     "ask": "hear",
                     "voice": "hevalo",
                     "accepted": [
-                      "Ez ajel im!"
+                      "Ez ajal im!"
                     ]
                   }
                 },
@@ -4293,7 +4293,7 @@
                       {
                         "speaker": 1,
                         "text": "Li bajêr? Aferîn!",
-                        "en": "To town? Great!"
+                        "en": "In town? Great!"
                       },
                       {
                         "speaker": 0,

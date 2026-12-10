@@ -63,7 +63,7 @@ export const GIFTS: readonly GiftDef[] = [
   gift('deste-gul', 'Desteya gulan', 500, 'flowers'),
   gift('sterk', 'Stêrka xişok', 500, 'sky'),
   gift('kelek', 'Kelek', 800, 'boats'),
-  gift('saz', 'Saz', 1_000, 'music'),
+  gift('saz', 'Tembûr', 1_000, 'music'),
   // Off sale, kept so the ones already given still show (api migration deer-gift-retired).
   gift('ask', 'Ask', 1_000, 'animals', { retired: true }),
   gift('keskesor', 'Keskesor', 1_200, 'sky'),
@@ -200,9 +200,9 @@ const MEANINGS: Readonly<Record<string, Readonly<Record<AppLocale, string>>>> = 
     ar: 'طوف كَلَك على النهر',
   },
   saz: {
-    en: 'A saz, the long-necked lute', ku: 'Saza bi destikê dirêj', ckb: 'ساز', de: 'Eine Saz, die Langhalslaute',
-    es: 'Un saz, el laúd de mástil largo', fr: 'Un saz, le luth à long manche', nl: 'Een saz, de langhalsluit',
-    tr: 'Bir saz', ar: 'ساز، العود طويل العنق',
+    en: 'A tembûr, the long-necked lute', ku: 'Tembûra bi destikê dirêj', ckb: 'تەمبوور', de: 'Eine Tembûr, die Langhalslaute',
+    es: 'Un tembûr, el laúd de mástil largo', fr: 'Un tembûr, le luth à long manche', nl: 'Een tembûr, de langhalsluit',
+    tr: 'Bir tembûr', ar: 'طنبور، العود طويل العنق',
   },
   ask: {
     en: 'A gazelle', ku: 'Askeke çiyê', ckb: 'ئاسک', de: 'Eine Gazelle', es: 'Una gacela', fr: 'Une gazelle', nl: 'Een gazelle',

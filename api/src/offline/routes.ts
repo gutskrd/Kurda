@@ -25,6 +25,8 @@ const attemptBody = z.object({
   sentAt: phoneTime,
   // a lesson's exercises, each answered once; a second try is never sent, as it counts for nothing
   answers: z.array(z.object({ exerciseId: lowerUuid(), answer: z.unknown(), answeredAt: phoneTime })).max(100),
+  // from an app that shows hearts; older apps play without them
+  hearts: z.literal(true).optional(),
 });
 
 /** Downloading is the only way answer checks leave the server, so a member is held to a few units an hour. */

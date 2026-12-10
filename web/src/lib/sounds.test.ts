@@ -139,3 +139,49 @@ describe('the tree’s, the run’s and the messages’ sounds on the website', 
     }
   });
 });
+
+describe('the potion’s sound on the website', () => {
+  /** A stand-in for the browser's audio: each note's pitch, when it starts, and the level its gain rises to just before. */
+  function fakeAudio(): Array<{ freq: number; at: number; level: number }> {
+    const notes: Array<{ freq: number; at: number; level: number }> = [];
+    let level = 0;
+    const param = (): { value: number; setValueAtTime: () => void; linearRampToValueAtTime: (v: number) => void; exponentialRampToValueAtTime: () => void } => ({
+      value: 0,
+      setValueAtTime: () => undefined,
+      linearRampToValueAtTime: (v) => void (level = v),
+      exponentialRampToValueAtTime: () => undefined,
+    });
+    const node = { connect: () => node };
+    class FakeContext {
+      state = 'running';
+      currentTime = 0;
+      destination = {};
+      createOscillator(): unknown {
+        const frequency = param();
+        return { ...node, type: 'sine', frequency, start: (at: number) => notes.push({ freq: frequency.value, at, level }), stop: () => undefined };
+      }
+      createGain(): unknown {
+        return { ...node, gain: param() };
+      }
+    }
+    vi.stubGlobal('AudioContext', FakeContext);
+    return notes;
+  }
+
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('rings three bell notes rising on E, 110 ms apart with a quieter octave each, then a faint high shimmer, as loud as a reward', () => {
+    const notes = fakeAudio();
+    expect(heard(() => playLessonSound('potion'))).toEqual(['potion']);
+    const round = notes.map((n) => ({ freq: Math.round(n.freq), at: Math.round(n.at * 1000), level: Math.round(n.level * 10000) / 10000 }));
+    expect(round).toEqual([
+      { freq: 659, at: 20, level: 0.07 },
+      { freq: 1319, at: 20, level: 0.0175 },
+      { freq: 831, at: 130, level: 0.07 },
+      { freq: 1661, at: 130, level: 0.0175 },
+      { freq: 988, at: 240, level: 0.07 },
+      { freq: 1976, at: 240, level: 0.0175 },
+      { freq: 1976, at: 350, level: 0.007 },
+    ]);
+  });
+});

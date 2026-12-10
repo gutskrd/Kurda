@@ -45,7 +45,7 @@
  *
  * Icons (512×512 PNG, cosmetic-art/icons.mjs): Kurdish things painted as
  * still lifes — a ripe pomegranate, a glass of tea on its saucer, a seal
- * of red wax with the flag's sun pressed into it, a saz, a sheaf of wheat
+ * of red wax with the flag's sun pressed into it, a tembûr, a sheaf of wheat
  * tied with a bow, a white dove carrying a letter, the Newroz fire — painted
  * by hand rather than modelled, their light and shadow laid on as a painter
  * lays them and brushed over (cosmetic-art/brush.mjs), a dark line drawn

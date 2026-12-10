@@ -47,6 +47,13 @@ describe('FeedbackSession.decide', () => {
     expect(s.decide({ state: storeDue, finish: { moment: 'won' }, platform: 'ios', minor: false })).toBe('nothing');
   });
 
+  it('a lesson never opens the box, and may only bring the store prompt', () => {
+    expect(new FeedbackSession().decide({ state: due, finish: { moment: 'won', lesson: true }, platform: 'ios', minor: false })).toBe('nothing');
+    const both = { shouldPrompt: true, storeReviewEligible: true };
+    expect(new FeedbackSession().decide({ state: both, finish: { moment: 'won', lesson: true }, platform: 'android', minor: false })).toBe('store');
+    expect(new FeedbackSession().decide({ state: storeDue, finish: { moment: 'won', lesson: true }, platform: 'ios', minor: true })).toBe('nothing');
+  });
+
   it('does nothing when the state could not be read', () => {
     expect(new FeedbackSession().decide({ state: null, finish: { moment: 'won' }, platform: 'ios', minor: false })).toBe('nothing');
   });

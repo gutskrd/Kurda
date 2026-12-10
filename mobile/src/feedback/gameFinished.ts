@@ -18,6 +18,11 @@ export interface GameFinish {
   /** 'won' or 'personal_best' make a natural moment for the store prompt; anything else is 'other'. */
   moment: 'won' | 'personal_best' | 'other';
   gaveUp?: boolean;
+  /**
+   * A lesson, not a game. Lessons never open the rating box; one that kept all three hearts may only bring the store
+   * prompt, and no other end of a lesson is reported at all.
+   */
+  lesson?: true;
 }
 
 type Listener = (finish: GameFinish) => void;

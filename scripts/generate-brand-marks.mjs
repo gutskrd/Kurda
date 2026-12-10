@@ -146,7 +146,7 @@ async function meadow(width, height, look, under = null) {
     }
   }
   const spec = {
-    width, height, panel: width, ribbon: null, holes, u: look.u, seed: look.seed, masses: 0, heads: [],
+    width, height, panel: width, ribbon: null, holes, u: look.u, seed: look.seed, heads: [],
     fallAt: [[width * look.sun[0], height * look.sun[1]]], flowers: 0, petals: 2, lift: look.lift, dim: look.dim,
   };
   browser ??= await createRequire(import.meta.url)('playwright').chromium.launch();

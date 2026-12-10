@@ -44,7 +44,7 @@
                       },
                       {
                         "ku": "barîn",
-                        "en": "to fall"
+                        "en": "to fall (of rain or snow)"
                       }
                     ]
                   }
@@ -1994,7 +1994,7 @@
                     "prompt": "Kawa makes fires on the mountains, and spring comes back.",
                     "options": [
                       "Kawa li ser çiyayan agir çêdike, û bihar vedigere.",
-                      "Kawa li serên çiyayan agir çêdike, û bihar vedigere.",
+                      "Kawa li ser çiyayan agir çêdikin, û bihar vedigere.",
                       "Gotara min li ser biharê, havînê, payîzê, zivistanê û bahozê ye!"
                     ],
                     "correctIndex": 0
@@ -2132,7 +2132,7 @@
                     "prompt": "Kawa makes fires on the mountains, and spring comes back.",
                     "options": [
                       "Kawa li ser çiyayan agir çêdike, û bihar vedigere.",
-                      "Kawa li serên çiyayan agir çêdike, û bihar vedigere.",
+                      "Kawa li ser çiyayan agir çêdikin, û bihar vedigere.",
                       "Kawayê hesinkar li ser çiyayan agir çêdike, û zivistan vedigere."
                     ],
                     "correctIndex": 0
@@ -3149,7 +3149,8 @@
                     "voice": "hamo",
                     "prompt": "Whose lamp is this?",
                     "accepted": [
-                      "Ev çiraya kê ye?"
+                      "Ev çiraya kê ye?",
+                      "Ev çira ya kê ye?"
                     ]
                   }
                 },

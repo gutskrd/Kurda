@@ -8,7 +8,9 @@
  */
 import type pg from 'pg';
 import {
+  LESSON_HEARTS,
   OFFLINE_ATTEMPT_MAX_DAYS,
+  costsHeart,
   OFFLINE_CLOCK_SLACK_MS,
   OFFLINE_MINUTES_MAX,
   onServerClock,
@@ -215,6 +217,10 @@ export class OfflineService {
       const result = checkAnswerIn(lang, ex.type, ex.payload, a.answer, exerciseSeed(attempt.downloadId, ex.id), download.dialect);
       graded.set(ex.id, { type: ex.type, verdict: result.verdict, accepted: result.accepted });
     }
+    // no potion works offline, so a lesson whose hearts ran out there was never finished
+    if (attempt.hearts && [...graded.values()].filter((g) => costsHeart(g.type, g.accepted)).length >= LESSON_HEARTS) {
+      throw new AppError('OFFLINE_OUT_OF_HEARTS', 422, 'that lesson ran out of hearts, so it was not finished');
+    }
     const minutes = Math.min(OFFLINE_MINUTES_MAX, Math.max(1, Math.ceil((finished.getTime() - started.getTime()) / 60_000)));
 
     const client = await this.pool.connect();
@@ -222,9 +228,9 @@ export class OfflineService {
     try {
       await client.query('BEGIN');
       const session = await client.query<{ id: string }>(
-        `INSERT INTO lesson_sessions (user_id, lesson_id, total_count, correct_count, expires_at, lesson_lang)
-         VALUES ($1, $2, $3, $4, now() + ($5 || ' hours')::interval, $6) RETURNING id`,
-        [userId, attempt.lessonId, exercises.rowCount, [...graded.values()].filter((g) => g.accepted).length, String(SESSION_TTL_HOURS), lang],
+        `INSERT INTO lesson_sessions (user_id, lesson_id, total_count, correct_count, expires_at, lesson_lang, with_hearts)
+         VALUES ($1, $2, $3, $4, now() + ($5 || ' hours')::interval, $6, $7) RETURNING id`,
+        [userId, attempt.lessonId, exercises.rowCount, [...graded.values()].filter((g) => g.accepted).length, String(SESSION_TTL_HOURS), lang, attempt.hearts === true],
       );
       const id = session.rows[0]!.id;
       // the attempt's id is the gate: a second sending waits here for the first to commit, then finds its session

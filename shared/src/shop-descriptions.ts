@@ -112,6 +112,7 @@ const DESCRIPTIONS: Record<string, Record<Exclude<AppLocale, 'en'>, string>> = {
     fr: 'Verre à thé', nl: 'Theeglas', tr: 'Çay bardağı', ar: 'كأس شاي',
   },
   'Saz': { ku: 'Saz', ckb: 'ساز', de: 'Saz', es: 'Saz', fr: 'Saz', nl: 'Saz', tr: 'Saz', ar: 'ساز' },
+  'Tembûr': { ku: 'Tembûr', ckb: 'تەمبوور', de: 'Tembûr', es: 'Tembûr', fr: 'Tembûr', nl: 'Tembûr', tr: 'Tembûr', ar: 'طنبور' },
   'Dove': { ku: 'Kevok', ckb: 'کۆتر', de: 'Taube', es: 'Paloma', fr: 'Colombe', nl: 'Duif', tr: 'Güvercin', ar: 'حمامة' },
   'Wheat': { ku: 'Genim', ckb: 'گەنم', de: 'Weizen', es: 'Trigo', fr: 'Blé', nl: 'Tarwe', tr: 'Buğday', ar: 'قمح' },
   'Kilim diamond': {

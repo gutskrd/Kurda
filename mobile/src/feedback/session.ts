@@ -25,6 +25,7 @@ export class FeedbackSession {
   }): AfterGame {
     const { state, finish } = input;
     if (
+      !finish.lesson &&
       !this.boxShown &&
       shouldOfferFeedbackBox({ state, justFinished: true, gaveUp: !!finish.gaveUp, storePromptThisSession: this.storeAsked })
     ) {

@@ -2,7 +2,7 @@
  * The stickers a sheet or a picture may carry (letter-paper.ts `STICKERS`), drawn after the owner's reference: thick
  * vinyl stickers, each a few chunky forms shaded gently from light to deep, inside a rim in a pale tint of the
  * sticker's own colour that stands on a deeper edge, with a soft shade under the whole. The app's own things (the loader's
- * white deer, the streak's flame, the Zêr coin, gifts, the letters' pigeon), Kurdish ones (tea, the saz,
+ * white deer, the streak's flame, the Zêr coin, gifts, the letters' pigeon), Kurdish ones (tea, the tembûr,
  * Newroz, a kilim) and a few for any mood. Drawn in a 100-unit square with the picture centred, so an app places a sticker by its centre and
  * width and turns it about that centre. Gradient ids carry the sticker's name, so copies of one share identical ones.
  */
@@ -487,7 +487,7 @@ export const STICKER_LABELS: Readonly<Record<StickerKind, string>> = {
   book: 'An open book',
   trophy: 'A trophy',
   tea: 'A glass of tea',
-  saz: 'A saz',
+  saz: 'A tembûr',
   narcissus: 'A narcissus',
   pomegranate: 'A pomegranate',
   mountains: 'Mountains',

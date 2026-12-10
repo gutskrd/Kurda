@@ -144,8 +144,8 @@
     },
     {
       "sku": "icon-made-saz",
-      "name": "Saz",
-      "description": "Saz",
+      "name": "Tembûr",
+      "description": "Tembûr",
       "assetKey": "icons/made-09-saz.png",
       "price": 250,
       "premiumOnly": true,
@@ -368,8 +368,8 @@
     },
     {
       "sku": "icon-accessoire-icon-10",
-      "name": "Saz",
-      "description": "Saz",
+      "name": "Tembûr",
+      "description": "Tembûr",
       "assetKey": "icons/made-09-saz.png",
       "price": 200,
       "premiumOnly": true,

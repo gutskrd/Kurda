@@ -262,17 +262,17 @@ describe('GiftBox', () => {
   it('draws the shut box in its parts, the same drawing as the website, each tier in its own wrapping', () => {
     renderWithProviders(
       <>
-        <GiftBox size={64} tier="common" testID="kraft" />
-        <GiftBox size={64} tier="rare" testID="teal" />
+        <GiftBox size={64} tier="common" testID="card" />
+        <GiftBox size={64} tier="rare" testID="kraft" />
       </>,
     );
-    for (const part of GIFT_BOX_SHUT) expect(screen.getByTestId(`teal-${part}`)).toBeTruthy();
+    for (const part of GIFT_BOX_SHUT) expect(screen.getByTestId(`kraft-${part}`)).toBeTruthy();
     // the open box's light and the sparks are not drawn on a box standing still
-    expect(screen.queryByTestId('teal-light')).toBeNull();
-    expect(screen.queryByTestId('teal-sparks')).toBeNull();
+    expect(screen.queryByTestId('kraft-light')).toBeNull();
+    expect(screen.queryByTestId('kraft-sparks')).toBeNull();
     const body = (id: string): string => screen.getByTestId(`${id}-body`).querySelector('svg')!.getAttribute('data-markup')!;
-    expect(body('teal')).toContain(GIFT_BOX_COLOURS.teal.face);
     expect(body('kraft')).toContain(GIFT_BOX_COLOURS.kraft.face);
+    expect(body('card')).toContain(GIFT_BOX_COLOURS.card.face);
   });
 
   it('hops while it waits and plays the unwrap, and stands still under Reduce Motion', async () => {

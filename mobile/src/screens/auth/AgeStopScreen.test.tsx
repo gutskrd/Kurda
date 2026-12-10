@@ -55,7 +55,7 @@ describe('asking a parent', () => {
     fireEvent.click(screen.getByTestId('ask-parent-code'));
     const input = screen.getByTestId('child-code-input') as HTMLInputElement;
     fireEvent.change(input, { target: { value: '12345678' } });
-    fireEvent.click(screen.getByTestId('child-code-go'));
+    fireEvent.click(screen.getByTestId('step-continue'));
     await waitFor(() => expect(childSignIn).toHaveBeenCalledWith('12345678'));
     fireEvent.click(screen.getByRole('button', { name: en['common.back'] }));
     expect(screen.getByText(en['age.parent.title'])).toBeTruthy();

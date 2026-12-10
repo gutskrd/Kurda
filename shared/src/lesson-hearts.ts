@@ -1,0 +1,42 @@
+/**
+ * Hearts in a lesson, the same rules on the server, the browser and the phone. Every lesson starts with `LESSON_HEARTS`;
+ * a wrong first answer costs one, and with none left the lesson waits. Learning is never locked: starting the lesson
+ * again is always free, and a potion fills the hearts again where the learner is. Potions are found in quest chests,
+ * never sold.
+ */
+
+import type { ExerciseType } from './lesson-player.js';
+import type { ChestTier } from './quests.js';
+
+/** Hearts a lesson starts with. */
+export const LESSON_HEARTS = 3;
+
+/** A lesson's hearts as the server reports them: how many are left of how many it holds. */
+export interface Hearts {
+  left: number;
+  max: number;
+}
+
+/** How many potions a learner can hold; one found beyond this is not kept. */
+export const POTION_CAP = 3;
+
+/** Which quest chests hold a potion: the rare and epic ones, for every learner, whether a member or not. */
+export const CHEST_HOLDS_POTION: Readonly<Record<ChestTier, boolean>> = { common: false, rare: true, epic: true };
+
+/** Exercises whose miss costs nothing: a spoken answer's verdict is the learner's own honest rating. */
+export const FREE_MISS_TYPES: readonly ExerciseType[] = ['speaking'];
+
+/** Whether a first answer costs a heart: only a miss, and not of `FREE_MISS_TYPES`. Second tries never ask. */
+export function costsHeart(type: ExerciseType, accepted: boolean): boolean {
+  return !accepted && !FREE_MISS_TYPES.includes(type);
+}
+
+/** Hearts left after `misses` that cost one and `added` brought back by potions, never below none or above `max`. */
+export function heartsLeft(misses: number, added: number, max: number = LESSON_HEARTS): number {
+  return Math.min(max, Math.max(0, max - misses + added));
+}
+
+/** The hearts a potion brings back now: every one that is missing. */
+export function potionFills(hearts: Hearts): number {
+  return Math.max(0, hearts.max - hearts.left);
+}

@@ -526,6 +526,31 @@ describe.skipIf(!DATABASE_URL)('daily quests (integration)', () => {
       expect(row.rows[0]).toEqual({ amount });
     });
 
+    it('holds a potion in the rare and epic chests for every learner, member or not, while the shelf has room', async () => {
+      const ivy = await learner('potion');
+      const day = today();
+      await finished(ivy, day, 'streak', 1);
+      await finished(ivy, day, 'listening', 5);
+      await finished(ivy, day, 'perfect', 1);
+      await finished(ivy, shiftDate(day, -1), 'perfect', 1);
+      await finished(ivy, shiftDate(day, -2), 'perfect', 1);
+      const common = await call(ivy, 'POST', `/me/quests/${questId(day, 'streak')}/claim`);
+      expect(common.statusCode, common.body).toBe(200);
+      expect(common.json().potion).toBeUndefined();
+      const rare = await call(ivy, 'POST', `/me/quests/${questId(day, 'listening')}/claim`);
+      expect(rare.json()).toMatchObject({ tier: 'rare', earnsZer: false, potion: true });
+      const epic = await call(ivy, 'POST', `/me/quests/${questId(day, 'perfect')}/claim`);
+      expect(epic.json()).toMatchObject({ tier: 'epic', potion: true });
+      expect((await call(ivy, 'GET', '/me/potions')).json()).toEqual({ potions: 2 });
+      const third = await call(ivy, 'POST', `/me/quests/${questId(shiftDate(day, -1), 'perfect')}/claim`);
+      expect(third.json().potion).toBe(true);
+      // a full shelf keeps nothing more
+      const full = await call(ivy, 'POST', `/me/quests/${questId(shiftDate(day, -2), 'perfect')}/claim`);
+      expect(full.statusCode, full.body).toBe(200);
+      expect(full.json().potion).toBeUndefined();
+      expect((await call(ivy, 'GET', '/me/potions')).json()).toEqual({ potions: 3 });
+    });
+
     it('opens empty for someone who is not a member, and says they do not earn Zêr', async () => {
       const kit = await learner('free');
       const day = today();

@@ -14,8 +14,8 @@
  *   theme/PlusButton.tsx) and on the royal set its members wear (`.is-plus` and `.is-royal` rules; the phone's tag and
  *   picker). The reward gold (`--gold`, `colors.gold`) stays free for whatever is earned.
  *
- * Drawings keep their own type and colour: a letter's paper scales its writing with the sheet, and the road's units
- * wear their own colours. Those files are listed below with why. Runs inside `npm run lint` for the website (`web`)
+ * Drawings keep their own type and colour: a letter's paper scales its writing with the sheet, the road's units wear
+ * their own colours, and the phone's welcome sets its own type over the evening sky. Those files are listed below with why. Runs inside `npm run lint` for the website (`web`)
  * and the phone (`mobile`).
  */
 import { readFileSync, readdirSync } from 'node:fs';
@@ -128,6 +128,12 @@ if (app === 'web') {
    */
   const SIZE_EXEMPT = new Set(['letters/PaperSheet.tsx', 'letters/LetterComposer.tsx']);
   /**
+   * The welcome is one picture over the evening sky: the name set large, an italic serif for the words it leans on and
+   * small spaced capitals, sized to the moment rather than to a screen. The steps its sheet shows before there is an
+   * account (a parent's yes, a child's code) wear the same type.
+   */
+  const SKY = (name) => name.startsWith('welcome/') || name === 'screens/auth/AgeStopScreen.tsx' || name === 'family/ChildCodeScreen.tsx';
+  /**
    * The chrome: the theme's parts and the navigation take every colour from the palette. The palette is where those
    * colours are written; an event's theme is its own art; the sign-in buttons draw the providers' marks in their own
    * colours, as their rules require; and the press outline is a development aid that is never shipped on.
@@ -147,13 +153,14 @@ if (app === 'web') {
       // A size handed down by name, or the two sizes chosen between, is decided where it was named.
       if (/^[A-Za-z_$][\w$.]*(\[[\w$.'"]+\])?$/.test(v) && !/^\d/.test(v)) continue;
       if (/^[\w$.\s>=<!?:]+$/.test(v) && /typography\.sizes\.(text|title)/.test(v) && !/typography\.sizes\.(?!text\b|title\b)/.test(v)) continue;
-      if (SIZE_EXEMPT.has(name)) continue;
+      if (SIZE_EXEMPT.has(name) || SKY(name)) continue;
       wrong.push(`${name}:${lineOf(src, m.index)} a third text size: fontSize: ${v}`);
     }
     for (const m of src.matchAll(/fontFamily:\s*([^,}\n]+)/g)) {
       if (m[1].trim() === 'typography.fontFamily' || name === 'theme/tokens.ts') continue;
       // The face a person chose for their own letter or post is theirs, set in one place for all the writing.
       if (name === 'writing/faces.ts') continue;
+      if (SKY(name) && m[1].trim() === 'SERIF') continue;
       wrong.push(`${name}:${lineOf(src, m.index)} a second face: fontFamily: ${m[1].trim()}`);
     }
     for (const m of src.matchAll(SECOND)) wrong.push(`${name}:${lineOf(src, m.index)} a second colour beside the accent: ${m[0]}`);
@@ -167,7 +174,7 @@ if (app === 'web') {
     for (const m of src.matchAll(/const [A-Z_]+ = (\d+(?:\.\d+)?);/g)) {
       // A size constant read as a text size elsewhere in the file is a third size under a name.
       const constName = src.slice(m.index + 6, src.indexOf(' =', m.index));
-      if (new RegExp(`fontSize:\\s*${constName}\\b|display\\(${constName}\\)`).test(src) && !SIZE_EXEMPT.has(name)) {
+      if (new RegExp(`fontSize:\\s*${constName}\\b|display\\(${constName}\\)`).test(src) && !SIZE_EXEMPT.has(name) && !SKY(name)) {
         wrong.push(`${name}:${lineOf(src, m.index)} a third text size under a name: ${constName} = ${m[1]}`);
       }
     }

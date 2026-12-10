@@ -1,10 +1,12 @@
 /**
  * How a session's answers reach whoever grades them: the server, through a lesson's or practice's paths, or a downloaded
- * lesson's own checks on this phone (offline/play.ts). The player asks the same three things of either.
+ * lesson's own checks on this phone (offline/play.ts). The player asks the same things of either; a lesson with hearts
+ * may also drink a potion or start again.
  */
+import type { Hearts } from '@kurda/shared';
 import type { ApiClient } from '../api/client';
 import type { ApiResult } from '../api/types';
-import type { AnswerResult, RetryResult, SessionResults } from './types';
+import type { AnswerResult, RetryResult, SessionResults, SessionView } from './types';
 
 /** Endpoint paths for a playable session; lessons and practice differ only here. */
 export interface SessionPaths {
@@ -12,11 +14,26 @@ export interface SessionPaths {
   /** A second try at a missed item: graded, never recorded. */
   retry: (sessionId: string) => string;
   complete: (sessionId: string) => string;
+  /** A potion drunk in a lesson with hearts; only a lesson has one. */
+  potion?: (sessionId: string) => string;
+  /** The lesson started again, fresh and with all its hearts; only a lesson has one. */
+  restart?: (sessionId: string) => string;
 }
 
 export interface AnswerBody {
   exerciseId: string;
   answer: unknown;
+}
+
+/** A potion asked for, with how many hearts the learner saw, so a drink sent twice is drunk once. */
+export interface PotionBody {
+  left: number;
+}
+
+/** The lesson's hearts after a potion, and how many potions are left. */
+export interface PotionResult {
+  hearts: Hearts;
+  potions: number;
 }
 
 export interface SessionTransport {
@@ -26,12 +43,19 @@ export interface SessionTransport {
   retry(sessionId: string, body: AnswerBody): Promise<ApiResult<RetryResult>>;
   /** The finished session, totalled. */
   complete(sessionId: string): Promise<ApiResult<SessionResults>>;
+  /** Drinks a potion; absent where none can be drunk, as in a lesson played offline. */
+  potion?(sessionId: string, body: PotionBody): Promise<ApiResult<PotionResult>>;
+  /** The lesson again from its start with all its hearts, as a new session; absent where a session cannot start again. */
+  restart?(sessionId: string): Promise<ApiResult<SessionView>>;
 }
 
 export function serverTransport(client: ApiClient, paths: SessionPaths): SessionTransport {
+  const { potion, restart } = paths;
   return {
     answer: (id, body) => client.post<AnswerResult>(paths.answers(id), body),
     retry: (id, body) => client.post<RetryResult>(paths.retry(id), body),
     complete: (id) => client.post<SessionResults>(paths.complete(id)),
+    ...(potion ? { potion: (id: string, body: PotionBody) => client.post<PotionResult>(potion(id), body) } : {}),
+    ...(restart ? { restart: (id: string) => client.post<SessionView>(restart(id)) } : {}),
   };
 }

@@ -1,5 +1,5 @@
 /** Lesson-player contract, mirroring the server payloads. */
-import type { DeliveredExercise, GradeResult, LessonLang, QuestStep, RecentDay, RecordedAnswer, Verdict } from '@kurda/shared';
+import type { DeliveredExercise, GradeResult, Hearts, LessonLang, QuestStep, RecentDay, RecordedAnswer, Verdict } from '@kurda/shared';
 
 export type { ExerciseType, MatchPair, SelfRating, Verdict } from '@kurda/shared';
 
@@ -19,6 +19,10 @@ export interface SessionView {
   lessonLang?: LessonLang;
   /** The course's variety of Kurdish; absent on a practice session. */
   dialect?: string | null;
+  /** A lesson's hearts, for a session started with them (`?hearts=1`); absent for practice and older sessions. */
+  hearts?: Hearts;
+  /** How many potions the learner holds, sent beside a session with hearts so running out can offer one at once. */
+  potions?: number;
 }
 
 /** An answer as `/answers` grades it. */
@@ -61,6 +65,8 @@ export interface SessionResults {
   quests?: QuestStep[];
   /** Water this session earned the learner's tree, and their total; absent when none or on an older server. */
   tree?: { gained: number; water: number };
+  /** The hearts a lesson with them ended with. */
+  hearts?: Hearts;
 }
 
 /** A jump-ahead test's outcome, as the server decided it (api/src/jump/settle.ts). */

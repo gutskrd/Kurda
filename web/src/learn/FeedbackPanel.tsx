@@ -85,6 +85,9 @@ function hintLine(hint: TypedHint | null, rtl: boolean, t: (key: MessageKey, var
   return t(HINT[hint.kind], { pairs: isolate(pairs) });
 }
 
+/** A light word after a miss that costs a heart, taken in turn so two misses running never say the same. */
+const SLIP_LINES = ['lesson.fb.slip1', 'lesson.fb.slip2', 'lesson.fb.slip3', 'lesson.fb.slip4'] as const;
+
 /** A run of right answers, shown from three; it pops at a milestone. */
 export interface RunMark {
   count: number;
@@ -108,6 +111,8 @@ export function FeedbackPanel({
   hevalo = null,
   praise = null,
   run = null,
+  lastHeart = false,
+  misses = 0,
   onWhy = null,
   onContinue,
 }: {
@@ -130,6 +135,10 @@ export function FeedbackPanel({
   praise?: string | null;
   /** Right answers in a row, once there are enough to show. */
   run?: RunMark | null;
+  /** This answer cost the lesson's last heart. */
+  lastHeart?: boolean;
+  /** This was a first miss of a kind that costs a heart, the session's `misses`-th; 0 for any other answer. */
+  misses?: number;
   /** Opens the skill's Tips, when it has them. */
   onWhy?: (() => void) | null;
   onContinue: () => void;
@@ -239,6 +248,8 @@ export function FeedbackPanel({
 
           {feedback.comesBack && <p className="lesson-note">{t('lesson.fb.comesBack')}</p>}
           {feedback.reask && <p className="lesson-note">{t('lesson.fb.reaskNote')}</p>}
+          {lastHeart && <p className="lesson-note lesson-last-heart">{t('lesson.hearts.last')}</p>}
+          {misses > 0 && !lastHeart && <p className="lesson-note lesson-slip">{t(SLIP_LINES[(misses - 1) % SLIP_LINES.length]!)}</p>}
         </div>
       </div>
 

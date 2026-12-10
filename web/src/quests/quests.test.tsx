@@ -52,12 +52,12 @@ describe('the list', () => {
 describe('a chest', () => {
   let claims: string[] = [];
 
-  function serve(reply: (questId: string) => Response | Promise<Response>): void {
+  function serve(reply: (questId: string) => Response | Promise<Response>, { knownAdult = false } = {}): void {
     vi.stubGlobal(
       'fetch',
       vi.fn(async (url: string, init?: RequestInit) => {
         const path = new URL(url).pathname;
-        if (path === '/me') return jsonResponse(200, { user: { id: 'me', username: 'me', emailVerified: true } });
+        if (path === '/me') return jsonResponse(200, { user: { id: 'me', username: 'me', emailVerified: true, knownAdult } });
         const claim = path.match(/^\/me\/quests\/([^/]+)\/claim$/);
         if (claim && init?.method === 'POST') {
           claims.push(decodeURIComponent(claim[1]!));
@@ -107,14 +107,24 @@ describe('a chest', () => {
     expect(onClose).toHaveBeenCalled();
   });
 
-  it('says once that Zêr in chests is a members’ perk to someone who does not earn it, and counts none', async () => {
-    serve((id) => opened(id, 0, 40, false));
+  it('tells a known adult who does not earn Zêr, once, that Zêr in chests is a members’ perk, and counts none', async () => {
+    serve((id) => opened(id, 0, 40, false), { knownAdult: true });
     open();
     const dialog = screen.getByRole('dialog', { name: 'Oak chest' });
     await userEvent.click(within(dialog).getByRole('button', { name: 'Open chest' }));
     expect(await within(dialog).findByText('Zêr in chests comes with Hevalo+.')).toBeInTheDocument();
     expect(within(dialog).queryByText(/\+0 Zêr/)).toBeNull();
     expect(within(dialog).queryByText(/You have 40 Zêr/)).toBeNull();
+  });
+
+  it('only says the quest is done to someone whose age is not known, with no word of Hevalo+', async () => {
+    serve((id) => opened(id, 0, 40, false));
+    open();
+    const dialog = screen.getByRole('dialog', { name: 'Oak chest' });
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Open chest' }));
+    expect(await within(dialog).findByText('Quest complete!')).toBeInTheDocument();
+    expect(within(dialog).queryByText(/Hevalo\+/)).toBeNull();
+    expect(within(dialog).queryByText(/\+0 Zêr/)).toBeNull();
   });
 
   it('goes on to the next chest waiting, and then on', async () => {

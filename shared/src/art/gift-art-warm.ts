@@ -1,6 +1,6 @@
 /**
  * The warm gifts and the music (gift-art.ts): a glass of tea on its saucer, a cup of Kurdish coffee on a kilim, a red
- * apple and an apple stuck with cloves for love, a samovar on its tray, a frame drum and a saz.
+ * apple and an apple stuck with cloves for love, a samovar on its tray, a frame drum and a tembûr.
  */
 import { type Drawing, type Pt } from './svg.js';
 import { layer } from './gift-canvas.js';
@@ -953,7 +953,7 @@ function drumBody(dr: Drawing, rnd: Rnd): void {
   dr.add('</g>');
 }
 
-// ───────────────────────────────────────────────────────────────────── saz
+// ───────────────────────────────────────────────────────────────── tembûr
 
 const SPRUCE: Tone = { base: '#e2bf83', light: '#f2daa6', shade: '#bf9656' };
 const MULBERRY: Tone = { base: '#8c4a26', light: '#b46a3a', shade: '#5c2c14' };
@@ -1061,7 +1061,7 @@ export function saz(dr: Drawing, rnd: Rnd): void {
   }
 }
 
-/** The stretches of string, as heights up the saz from its bridge (59) to its nut (-84), that light in turn. */
+/** The stretches of string, as heights up the tembûr from its bridge (59) to its nut (-84), that light in turn. */
 export const SAZ_SHIMMER: ReadonlyArray<readonly [number, number]> = [[48, 22], [28, 0], [6, -24], [-18, -46], [-40, -66]];
 /** The notes as the still shows them: where each sits and its size. */
 export const SAZ_NOTES: ReadonlyArray<readonly [name: string, at: Pt, size: number]> = [['note1', [30, 50], 1], ['note2', [16, 25], 0.8]];

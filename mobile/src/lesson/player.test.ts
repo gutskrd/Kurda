@@ -4,6 +4,7 @@ import {
   feedbackTitle,
   initPlayer,
   isReask,
+  missLine,
   progress,
   reduce,
   type PlayerState,
@@ -98,11 +99,12 @@ describe('reduce', () => {
     expect(s.feedback?.comesBack).toBeUndefined();
   });
 
-  it('a wrong answer costs nothing but comes back for a second try', () => {
+  it('in a session without hearts a wrong answer costs nothing but comes back for a second try', () => {
     let s = start();
     s = reduce(s, { type: 'ANSWERED', result: answer({ verdict: 'wrong', accepted: false }) });
     expect(s.feedback?.comesBack).toBe(true);
-    expect('hearts' in s).toBe(false);
+    expect(s.hearts).toBeNull();
+    expect(s.feedback?.heartLost).toBeFalsy();
   });
 
   it('counts a duplicate replay once', () => {
@@ -200,5 +202,22 @@ describe('feedbackTitle', () => {
     });
     expect(s.feedback).toEqual({ verdict: 'typo', accepted: true, correction: 'Ez baş im', exerciseType: 'speaking' });
     expect(feedbackTitle(s.feedback!)).toBe('lesson.speak.saved');
+  });
+});
+
+describe('missLine', () => {
+  const wrong = { verdict: 'wrong', accepted: false, exerciseType: 'translate' } as const;
+
+  it('turns through four light lines, so two misses in a row never say the same', () => {
+    const lines = [1, 2, 3, 4, 5].map((n) => missLine(wrong, n, false));
+    expect(lines).toEqual(['lesson.missFun.stick', 'lesson.missFun.remember', 'lesson.missFun.teaches', 'lesson.missFun.hevalo', 'lesson.missFun.stick']);
+  });
+
+  it('says nothing for a right answer, a second try, a spoken answer or the last heart', () => {
+    expect(missLine({ ...wrong, verdict: 'correct', accepted: true }, 1, false)).toBeNull();
+    expect(missLine({ ...wrong, reask: true }, 1, false)).toBeNull();
+    expect(missLine({ ...wrong, exerciseType: 'speaking' }, 1, false)).toBeNull();
+    expect(missLine(wrong, 1, true)).toBeNull();
+    expect(missLine(null, 1, false)).toBeNull();
   });
 });

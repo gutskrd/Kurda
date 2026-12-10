@@ -8,9 +8,12 @@ vi.mock('react-native-safe-area-context', () => import('../reports/testing/stubs
 vi.mock('../auth/AuthContext', () => import('../reports/testing/auth'));
 vi.mock('@react-navigation/native', () => import('../play/testing/navigation'));
 import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
+import { AccessibilityInfo } from 'react-native';
 import { renderWithProviders } from '../reports/testing/harness';
 import { patchReactNativeWeb } from '../reports/testing/rnWebPatches';
 import { fakeClient, ok, testAuth } from '../reports/testing/auth';
+import { CheckoutContextProvider, type CheckoutApi } from '../checkout/CheckoutProvider';
+import { CLOSED } from '../checkout/checkout';
 import { ChestScreen } from './ChestScreen';
 
 /*
@@ -44,13 +47,68 @@ describe('the chest screen', () => {
     expect(screen.getByRole('button', { name: 'Continue' })).toBeTruthy();
   });
 
-  it('says once that Zêr in chests is a members’ perk to someone who does not earn it, and counts none', async () => {
-    testAuth.client = fakeClient({ 'POST /me/quests/q%3Astreak/claim': ok({ questId: 'q:streak', tier: 'rare', currency: 'zer', amount: 0, balance: 40, earnsZer: false }) });
+  describe('for someone who does not earn Zêr', () => {
+    const empty = ok({ questId: 'q:streak', tier: 'rare', currency: 'zer', amount: 0, balance: 40, earnsZer: false });
+    /** An open checkout, the one way the phone shows Hevalo+ to someone. */
+    const openCheckout = (): CheckoutApi => {
+      const none = () => undefined;
+      return {
+        state: { ...CLOSED, availability: 'open', products: {}, membership: { member: false, until: null, via: null, subscription: null }, platform: 'apple' },
+        buy: none, restore: none, manage: none, redeemCode: none, retry: none, wake: none, dismiss: none, refreshMembership: none, giftsTold: none,
+      };
+    };
+    const open = (knownAdult: boolean) => {
+      testAuth.user = { ...testAuth.user, knownAdult };
+      testAuth.client = fakeClient({ 'POST /me/quests/q%3Astreak/claim': empty });
+      renderWithProviders(
+        <CheckoutContextProvider value={openCheckout()}>
+          <ChestScreen questId="q:streak" tier="rare" onDone={() => undefined} />
+        </CheckoutContextProvider>,
+      );
+      fireEvent.click(screen.getByRole('button', { name: 'Open the chest' }));
+    };
+    afterEach(() => {
+      testAuth.user = { ...testAuth.user, knownAdult: undefined };
+    });
+
+    it('tells a known adult once that Zêr in chests is a members’ perk, and counts none', async () => {
+      open(true);
+      expect(await screen.findByRole('heading', { name: 'Zêr in chests comes with Hevalo+.' })).toBeTruthy();
+      expect(screen.queryByText('× 0')).toBeNull();
+      expect(screen.queryByLabelText('You have 40 Zêr')).toBeNull();
+    });
+
+    it('only says the quest is done to anyone whose age is not known, with no word of Hevalo+', async () => {
+      open(false);
+      expect(await screen.findByRole('heading', { name: 'Quest complete!' })).toBeTruthy();
+      expect(screen.queryByText(/Hevalo\+/)).toBeNull();
+      expect(screen.queryByText('× 0')).toBeNull();
+    });
+  });
+
+  it('shows a potion found in the chest under its Zêr, with its picture, and says both', async () => {
+    const said: string[] = [];
+    const announce = vi.spyOn(AccessibilityInfo, 'announceForAccessibility').mockImplementation((words) => void said.push(words));
+    try {
+      testAuth.client = fakeClient({ 'POST /me/quests/q%3Astreak/claim': ok({ ...(opening.ok ? opening.data : {}), potion: true }) });
+      renderWithProviders(<ChestScreen questId="q:streak" tier="rare" onDone={() => undefined} />);
+      fireEvent.click(screen.getByRole('button', { name: 'Open the chest' }));
+      expect(await screen.findByRole('heading', { name: '+40 Zêr' })).toBeTruthy();
+      const potion = screen.getByTestId('chest-potion');
+      expect(potion.textContent).toBe('+1 potion');
+      expect(potion.querySelector('svg')).toBeTruthy();
+      await waitFor(() => expect(said).toContain('+40 Zêr +1 potion'));
+    } finally {
+      announce.mockRestore();
+    }
+  });
+
+  it('holds no potion unless the server says so', async () => {
+    testAuth.client = fakeClient({ 'POST /me/quests/q%3Astreak/claim': opening });
     renderWithProviders(<ChestScreen questId="q:streak" tier="rare" onDone={() => undefined} />);
     fireEvent.click(screen.getByRole('button', { name: 'Open the chest' }));
-    expect(await screen.findByRole('heading', { name: 'Zêr in chests comes with Hevalo+.' })).toBeTruthy();
-    expect(screen.queryByText('× 0')).toBeNull();
-    expect(screen.queryByLabelText('You have 40 Zêr')).toBeNull();
+    expect(await screen.findByRole('heading', { name: '+40 Zêr' })).toBeTruthy();
+    expect(screen.queryByTestId('chest-potion')).toBeNull();
   });
 
   it('simply stands open under Reduce Motion, the column still, the gold fading in', async () => {

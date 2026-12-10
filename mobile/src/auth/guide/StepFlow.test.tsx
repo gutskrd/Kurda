@@ -214,7 +214,7 @@ describe('StepFlow', () => {
     expect(bar().getAttribute('aria-valuenow')).toBe('1');
   });
 
-  it('finishes the flow when the last step goes through', async () => {
+  it('finishes the flow when the last step goes through, felt as an outcome', async () => {
     const onFinish = vi.fn();
     renderWithProviders(<Flow onFinish={onFinish} commit={async () => ({ ok: true })} />);
     fireEvent.change(screen.getByTestId('name'), { target: { value: 'Rojda' } });
@@ -224,7 +224,8 @@ describe('StepFlow', () => {
     await new Promise((resolve) => setTimeout(resolve, PACING.minGapMs + 10));
     await press('Send');
     await waitFor(() => expect(onFinish).toHaveBeenCalledTimes(1));
-    expect(felt).toEqual(['select', 'select']);
+    // A tick for the first answer; the last, which finishes what the flow was for, is felt as an outcome.
+    expect(felt).toEqual(['select', 'correct']);
   });
 
   it('stays a moment on a step that asks to, with nothing to press and nothing spinning, then goes on', async () => {

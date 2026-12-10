@@ -9,6 +9,7 @@ import { ClayButton } from '../../theme/glass';
 import { TileButton } from '../../theme/Tile';
 import { display } from '../../theme/fonts';
 import { useI18n } from '../../i18n/I18nContext';
+import type { TranslationKey } from '../../i18n/translations';
 import { VERDICT_TIMING, feedbackTitle, type Feedback } from '../player';
 import { useAudio, type AudioControls } from '../useAudio';
 import { useReducedMotion } from '../../a11y/useReducedMotion';
@@ -71,6 +72,10 @@ interface Props {
   putOff?: { label: string; onPress: () => void } | null;
   /** What was just put off for the rest of the lesson, shown for a few seconds with an undo. */
   putAway?: { label: string; onUndo: () => void } | null;
+  /** This miss cost the lesson's last heart: said in one calm line, the way on still Continue. */
+  lastHeart?: boolean;
+  /** A light word under a costly miss that mistakes are how words are learnt (player.ts `missLine`). */
+  missLine?: TranslationKey | null;
 }
 
 /**
@@ -80,7 +85,8 @@ interface Props {
  *
  * The verdict sits beside Hevalo's small portrait in words and a mark (a check that pops and draws itself, or a quiet
  * cross), never colour alone, and is read as one sentence. A typed answer is shown above the right one with what
- * differs marked (a word left out, or the letters of a near miss) and the kind of slip explained; a miss says it will come back and offers the tips. The
+ * differs marked (a word left out, or the letters of a near miss) and the kind of slip explained; a miss says it will come back and offers the tips,
+ * with a light line that a mistake is how a word sticks, and one that cost the lesson's last heart says only that. The
  * native recording plays itself shortly after the verdict unless turned off (Settings → Sounds).
  *
  * Hevalo pops up in his window instead of the portrait only where nobody else is on screen: on the first answer, on
@@ -104,6 +110,8 @@ export function FeedbackFooter({
   onWhy,
   putOff = null,
   putAway = null,
+  lastHeart = false,
+  missLine = null,
 }: Props) {
   const { colors } = useTheme();
   const valley = useValley();
@@ -229,6 +237,8 @@ export function FeedbackFooter({
       ) : null}
       {hint ? <Text style={[styles.note, dir.text, { color: colors.textPrimary }]}>{hint}</Text> : null}
       {feedback.comesBack ? <Text style={[styles.note, dir.text, { color: colors.textPrimary }]}>{t('lesson.comesBack')}</Text> : null}
+      {missLine ? <Text style={[styles.note, dir.text, { color: colors.textSecondary }]}>{t(missLine)}</Text> : null}
+      {lastHeart ? <Text style={[styles.note, dir.text, { color: colors.textPrimary }]}>{t('hearts.last')}</Text> : null}
     </View>
   );
 

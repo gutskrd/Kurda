@@ -65,6 +65,8 @@ export interface ChestOpening {
   balance: number;
   /** whether this learner earns Zêr at all; only Hevalo+ members do, so anyone else's chest holds none */
   earnsZer: boolean;
+  /** true when the chest held a potion, now on the learner's shelf; absent when it held none or the shelf had no room */
+  potion?: true;
 }
 
 /** One quest as a list shows it: where its bar starts (`from`) and stands (`to`). */

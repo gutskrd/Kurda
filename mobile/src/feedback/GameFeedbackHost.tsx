@@ -31,6 +31,8 @@ export const STORE_PROMPT_DELAY_MS = 1800;
  *   over
  *   more than a day, an adult, once per version, months apart);
  * - or, nearly always, nothing.
+ *
+ * A lesson that kept all three hearts reports itself too, but only ever for the store prompt: lessons never open the box.
  */
 export function GameFeedbackHost({ session = feedbackSession }: { session?: FeedbackSession }): React.JSX.Element | null {
   const { client, user } = useAuth();

@@ -88,6 +88,14 @@ describe('the outbox of lessons finished offline', () => {
     expect((await readOutbox('me', store)).map((w) => w.attempt.attemptId)).toEqual(['later']);
   });
 
+  it('lets go of a lesson whose hearts ran out, which the server never counts', async () => {
+    const store = memoryStore();
+    const client = fakeClient({ 'POST /offline/attempts': () => fail({ code: 'OFFLINE_OUT_OF_HEARTS', status: 422 }) });
+    await addToOutbox('me', { ...attempt('out'), hearts: true }, store, 0);
+    expect(await sendOutbox(client, 'me', { store, now: () => 0 })).toMatchObject({ sent: 0, dropped: 1, left: 0 });
+    expect(await readOutbox('me', store)).toEqual([]);
+  });
+
   it('sends each lesson once when asked twice at the same time', async () => {
     const store = memoryStore();
     const client = fakeClient({ 'POST /offline/attempts': counted });

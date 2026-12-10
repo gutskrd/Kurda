@@ -942,6 +942,9 @@ export async function eraseAccountData(executor: Pick<pg.Pool, 'query'>, userId:
   await executor.query(`SELECT set_config('kurda.gift_bag_erase', 'on', true)`);
   await q(`DELETE FROM gift_bag_grants WHERE user_id = $1`);
   await q(`DELETE FROM gift_spend_limits WHERE user_id = $1`);
+  // Their potions and each one found or drunk: a closed account has none left to drink.
+  await q(`DELETE FROM user_potions WHERE user_id = $1`);
+  await q(`DELETE FROM potion_ledger WHERE user_id = $1`);
   // Their road certificates carry their name; once the account is closed, no number checks out any more.
   await q(`DELETE FROM certificates WHERE user_id = $1`);
 

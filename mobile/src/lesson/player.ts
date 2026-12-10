@@ -1,9 +1,10 @@
-import { feedbackKind, type ExerciseType, type Feedback } from '@kurda/shared';
+import { costsHeart, feedbackKind, type ExerciseType, type Feedback } from '@kurda/shared';
 import type { TranslationKey } from '../i18n/translations';
 
 /**
  * The lesson player's rules live in @kurda/shared (lesson-player.ts), so phone and website play lessons the same
- * way: no hearts, missed items asked again a few exercises later, and resumable lessons. This adds the phone's words.
+ * way: three hearts in a real lesson, missed items asked again a few exercises later, and resumable lessons. This adds the phone's
+ * words.
  */
 export {
   REASK_GAP,
@@ -54,4 +55,17 @@ export function feedbackTitle(feedback: Feedback): TranslationKey {
 export function answerFeel(type: ExerciseType | undefined, accepted: boolean): 'correct' | 'wrong' | null {
   if (type === 'speaking') return null;
   return accepted ? 'correct' : 'wrong';
+}
+
+/** What a costly miss says under the verdict, in turn, so two misses in a row never say the same thing. */
+export const MISS_LINES: readonly TranslationKey[] = ['lesson.missFun.stick', 'lesson.missFun.remember', 'lesson.missFun.teaches', 'lesson.missFun.hevalo'];
+
+/**
+ * The light line under a wrong first answer that costs a heart (or would, in a lesson without hearts), picked by how
+ * many such misses this session has had counting this one. Second tries and speaking are free, so they get none, and
+ * the last heart's own line stands alone.
+ */
+export function missLine(feedback: Feedback | null, misses: number, lastHeart: boolean): TranslationKey | null {
+  if (!feedback || lastHeart || feedback.reask || !feedback.exerciseType || !costsHeart(feedback.exerciseType, feedback.accepted)) return null;
+  return MISS_LINES[Math.max(0, misses - 1) % MISS_LINES.length] ?? null;
 }

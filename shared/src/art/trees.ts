@@ -1400,6 +1400,14 @@ const seedFrame = (): Frame => frame(SEED_AT.x, SEED_AT.y, SEED_AT.turn, SEED_AT
 /** How high the earth comes up over what lies in it: about the seed's middle. */
 const EARTH_UP = GROUND - 3.6;
 
+/**
+ * How big the young stages stand against the drawn sizes, about their foot: the seed small in its bed, the sprout and
+ * the sapling a little bigger each, so the growing reads true; the grass round them keeps its size.
+ */
+const YOUNG_SCALE = [0.55, 0.68, 0.8] as const;
+const smaller = (svg: string, k: number): string =>
+  svg ? `<g transform="translate(${n(MID)} ${n(GROUND)}) scale(${n(k)}) translate(${n(-MID)} ${n(-GROUND)})">${svg}</g>` : '';
+
 type Soil = readonly [string, string, string];
 
 /** The seed's bed on the ground layer: a little heap of turned earth and the hollow pressed into it. */
@@ -1515,10 +1523,11 @@ function fallenCup(dr: Drawing, kind: Kind, dry: number): string {
 function drawSeed(drs: Drawings, kind: Kind, health: TreeHealth, rand: Rand): Layers {
   const soil = soilOf(health);
   const alive = health === 'fresh';
+  const k = YOUNG_SCALE[0];
   let ground = drawIsland(drs.ground, kind, health, YOUNG_GROUND[0], 15, rand, 5, 2, 18);
-  ground += seedBed(soil, rand) + contactShadow(SEED_AT.x + 1, GROUND - 3.6, 13, 3.4, soil);
-  const plant = drawSeedBody(drs.plant, kind, seedFrame(), SEED_AT.k, alive ? 'cracked' : 'shut');
-  return { ground, plant, crown: '', front: earthLip(soil, EARTH_UP, 13), swing: '' };
+  ground += smaller(seedBed(soil, rand) + contactShadow(SEED_AT.x + 1, GROUND - 3.6, 13, 3.4, soil), k);
+  const plant = smaller(drawSeedBody(drs.plant, kind, seedFrame(), SEED_AT.k, alive ? 'cracked' : 'shut'), k);
+  return { ground, plant, crown: '', front: smaller(earthLip(soil, EARTH_UP, 13), k), swing: '' };
 }
 
 /** A young shoot's green, the same for every kind; the kind's own colour arrives with its first real leaves. */
@@ -1537,8 +1546,8 @@ function drawSprout(drs: Drawings, kind: Kind, health: TreeHealth, rand: Rand): 
   const green = fared(SHOOT, health);
   const alive = health === 'fresh';
   const dry = Math.min(1, s.dry + s.dead);
-  let ground = drawIsland(drs.ground, kind, health, YOUNG_GROUND[1], 15, rand, 5, 1, 50);
-  ground += seedBed(soil, rand) + contactShadow(SEED_AT.x + 0.5, GROUND - 3.4, 14, 3.4, soil);
+  const island = drawIsland(drs.ground, kind, health, YOUNG_GROUND[1], 15, rand, 5, 1, 50);
+  let ground = seedBed(soil, rand) + contactShadow(SEED_AT.x + 0.5, GROUND - 3.4, 14, 3.4, soil);
   if (kind.seed === 'acorn') ground += fallenCup(drs.ground, kind, dry);
   // The coat's back half, lying open on its back where the seed lay, its split edge up toward the stem.
   ground += coatHalf(drs.ground, kind, MID - 6.4, GROUND - 4.8, -8, 10, 5, dry);
@@ -1572,7 +1581,8 @@ function drawSprout(drs: Drawings, kind: Kind, health: TreeHealth, rand: Rand): 
   if (s.fallen > 0) ground += drawFallen([green[3], green[4]], Math.round(s.fallen * 0.3), YOUNG_GROUND[1], GROUND - 30, rand);
   // In front: the coat's other half leaning open beside the stem, then the earth over both halves' feet and the stem's.
   const front = coatHalf(drs.front, kind, MID + 8.6, GROUND - 8, -58, 9, 4.6, dry) + earthLip(soil, EARTH_UP, 14, foot[0]);
-  return { ground, plant, crown: '', front, swing: '' };
+  const k = YOUNG_SCALE[1];
+  return { ground: island + smaller(ground, k), plant: smaller(plant, k), crown: '', front: smaller(front, k), swing: '' };
 }
 
 /** How a kind's sapling carries its leaves: where up the stem, which way, their size, and how far they hang. */
@@ -1589,6 +1599,8 @@ interface Young {
 
 /** A sapling's stem height: taller than the sprout, shorter than any kind's youngest tree. */
 const SAPLING_TALL = 52;
+/** Its leaves against the lengths listed below: small, as on a shoot that has yet to turn to wood. */
+const SAPLING_LEAF = 0.74;
 
 const YOUNG: Record<Habit, Young> = {
   dome: { at: [0.34, 0.47, 0.6, 0.72, 0.84], rise: [8, 34], len: [17.5, 12.5], wide: 0.44, bend: 0.2 },
@@ -1600,9 +1612,9 @@ const YOUNG: Record<Habit, Young> = {
 };
 
 /**
- * The sapling: a young stem, woody at its foot, with leaves up it, already its kind: a pine in tiers of needles, a
- * willow's long hanging leaves, a poplar's reaching up, the top in its crown's future colour, and a first flower on a
- * tree that blossoms.
+ * The sapling: a young green stem, only just warming toward wood at its foot, with small leaves up it, already its
+ * kind: a pine in tiers of needles, a willow's long hanging leaves, a poplar's reaching up, the top in its crown's future
+ * colour, and a first flower on a tree that blossoms.
  */
 function drawSapling(drs: Drawings, kind: Kind, health: TreeHealth, ramp: Ramp, rand: Rand): Layers {
   const s = STATE[health];
@@ -1613,8 +1625,8 @@ function drawSapling(drs: Drawings, kind: Kind, health: TreeHealth, ramp: Ramp, 
   const green = own ? ramp : fared(SHOOT, health);
   const alive = health === 'fresh';
   const tall = SAPLING_TALL;
-  let ground = drawIsland(drs.ground, kind, health, YOUNG_GROUND[2], 15, rand, 6, 1, tall + 8);
-  ground += drawMound(MID, 11, 3.2, soil, rand);
+  const island = drawIsland(drs.ground, kind, health, YOUNG_GROUND[2], 15, rand, 6, 1, tall + 8);
+  let ground = drawMound(MID, 11, 3.2, soil, rand);
   let plant = '';
   const bow = s.droop;
   const stem: Pt[] = [
@@ -1639,14 +1651,17 @@ function drawSapling(drs: Drawings, kind: Kind, health: TreeHealth, ramp: Ramp, 
     const t = young.at.length === 1 ? 0 : i / (young.at.length - 1);
     const left = i % 2 === 0;
     const rise = young.rise[0] + (young.rise[1] - young.rise[0]) * t - hang;
-    const len = (young.len[0] + (young.len[1] - young.len[0]) * t) * (0.94 + rand() * 0.12);
+    const len = (young.len[0] + (young.len[1] - young.len[0]) * t) * SAPLING_LEAF * (0.94 + rand() * 0.12);
     return drawBlade(along(u), left ? 180 + rise : -rise, len, len * young.wide, (left ? -1 : 1) * (young.bend + s.droop * 0.04), tones);
   };
   // Leaves on the far side of the stem first, then the stem, then the near ones.
   if (!conifer) young.at.forEach((u, i) => (i % 2 === 0 ? (plant += leafOn(u, i, deep)) : rand()));
-  plant += path(limb(stem, widths), mix(wood[2], green[2], 0.3));
-  plant += path(limb(beside(stem, widths.map((w) => w * 0.22)), widths.map((w) => w * 0.3)), mix(wood[3], green[4], 0.35));
-  plant += path(limb(beside(stem, widths.map((w) => -w * 0.3)), widths.map((w) => w * 0.26)), mix(wood[1], green[1], 0.3), ' opacity="0.7"');
+  // A pine's stem is wood from the start; a leafy shoot stays green, with a little warmth only low down.
+  const sap = conifer ? 0.3 : 0.78;
+  plant += path(limb(stem, widths), mix(wood[2], green[2], sap));
+  if (!conifer) plant += path(limb(stem.slice(0, 2), widths.slice(0, 2).map((w) => w * 0.96)), mix(wood[2], green[2], 0.45), ' opacity="0.55"');
+  plant += path(limb(beside(stem, widths.map((w) => w * 0.22)), widths.map((w) => w * 0.3)), mix(wood[3], green[4], conifer ? 0.35 : 0.8));
+  plant += path(limb(beside(stem, widths.map((w) => -w * 0.3)), widths.map((w) => w * 0.26)), mix(wood[1], green[1], conifer ? 0.3 : 0.7), ' opacity="0.7"');
   if (conifer) {
     // A small pine: a fan of needles to each side at every tier, shorter toward the tip, and a spike on top.
     young.at.forEach((u, i) => {
@@ -1670,9 +1685,10 @@ function drawSapling(drs: Drawings, kind: Kind, health: TreeHealth, ramp: Ramp, 
     const top = stem[stem.length - 1] as Pt;
     const crown: Greens = own ? [ramp[4], ramp[5], tint(ramp[5], 0.3)] : [ramp[3], ramp[4], ramp[5]];
     const lift = kind.habit === 'weeping' ? 40 : 0;
-    plant += drawBlade(top, -146 + lift - hang, 10.5, 10.5 * young.wide, -young.bend, [mix(crown[0], ramp[2], 0.4), crown[0], crown[1]]);
-    plant += drawBlade(top, -34 - lift + hang, 11.5, 11.5 * young.wide, young.bend, crown);
-    if (kind.habit !== 'weeping') plant += drawBlade(top, -92 + bow * 8, 9, 9 * young.wide * 0.8, 0, [crown[0], crown[1], crown[2]]);
+    const [a, b, c] = [10.5, 11.5, 9].map((l) => l * (SAPLING_LEAF + 0.08)) as [number, number, number];
+    plant += drawBlade(top, -146 + lift - hang, a, a * young.wide, -young.bend, [mix(crown[0], ramp[2], 0.4), crown[0], crown[1]]);
+    plant += drawBlade(top, -34 - lift + hang, b, b * young.wide, young.bend, crown);
+    if (kind.habit !== 'weeping') plant += drawBlade(top, -92 + bow * 8, c, c * young.wide * 0.8, 0, [crown[0], crown[1], crown[2]]);
     if (kind.bears === 'blossom' && health !== 'withered' && health !== 'wilting') {
       const at = along(0.9);
       plant += blossomAt(at[0] + 5.4, at[1] - 1, 4.2, kind.fruit[0], kind.fruit[2], 12) + ellipse(at[0] - 5, at[1] + 4.6, 1.9, 2.2, ramp[2]) + ellipse(at[0] - 5.4, at[1] + 4.1, 1, 1.2, ramp[4]);
@@ -1680,7 +1696,8 @@ function drawSapling(drs: Drawings, kind: Kind, health: TreeHealth, ramp: Ramp, 
   }
   if (alive) ground += drawFlecks([[MID - 20, GROUND - 10, -150, 3.8], [MID + 19, GROUND - 16, -30, 3.2], [MID + 22, GROUND - 5, 24, 2.8]], own ? [ramp[4], ramp[3]] : [ramp[3], ramp[4]]);
   if (s.fallen > 0) ground += drawFallen([green[3], green[4]], Math.round(s.fallen * 0.4), YOUNG_GROUND[2], GROUND - tall, rand);
-  return { ground, plant, crown: '', front: '', swing: '' };
+  const k = YOUNG_SCALE[2];
+  return { ground: island + smaller(ground, k), plant: smaller(plant, k), crown: '', front: '', swing: '' };
 }
 
 /** One crown mass as a stand lists it: x and y from the crown's middle in half-widths, size, depth and flatness. */

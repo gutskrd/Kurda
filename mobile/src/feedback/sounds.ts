@@ -6,6 +6,7 @@ import CORRECT_4 from '../../assets/sounds/correct-4.m4a';
 import WRONG from '../../assets/sounds/wrong.m4a';
 import COMPLETE from '../../assets/sounds/complete.m4a';
 import REWARD from '../../assets/sounds/reward.m4a';
+import POTION from '../../assets/sounds/potion.m4a';
 import RUN from '../../assets/sounds/run.m4a';
 import TREE_WATER from '../../assets/sounds/tree-water.m4a';
 import TREE_GROW from '../../assets/sounds/tree-grow.m4a';
@@ -22,6 +23,7 @@ import { loadMessageSoundPref, loadSoundPref, messageSoundsOn, soundsOn } from '
  *   wrong             a miss: two low, muffled notes, quieter than a right answer; never a buzzer
  *   complete          a lesson finished: four notes rising to the octave
  *   reward            something earned (a goal met, a streak kept, a badge, a gift opened): a quick high shimmer
+ *   potion            a potion drunk, the lesson's hearts filled again: three bell notes rising, then a faint shimmer
  *   run               five, ten, fifteen… right in a row: three bright notes rising on D
  *   tree-water        the tree watered: droplets over a soft trickle
  *   tree-grow         the tree grown a stage: five warm notes climbing over a breath of leaves
@@ -42,6 +44,7 @@ export type SoundEvent =
   | 'wrong'
   | 'complete'
   | 'reward'
+  | 'potion'
   | 'run'
   | 'tree-water'
   | 'tree-grow'
@@ -58,6 +61,7 @@ const FILES = {
   wrong: WRONG,
   complete: COMPLETE,
   reward: REWARD,
+  potion: POTION,
   run: RUN,
   'tree-water': TREE_WATER,
   'tree-grow': TREE_GROW,

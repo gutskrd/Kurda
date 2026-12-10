@@ -198,6 +198,25 @@ describe.skipIf(!DATABASE_URL)('offline lessons (integration)', () => {
     expect(res.json().results.mistakes.map((m: { correction?: string }) => m.correction)).toEqual(['Apple', 'sêv']);
   });
 
+  it('refuses a lesson played with hearts whose hearts ran out, as no potion works offline, and counts one that kept one', async () => {
+    const exercises = unit.lessons[0]!.exercises;
+    const now = new Date().toISOString();
+    const right = answersFor(exercises, true, now);
+    const wrong = answersFor(exercises, false, now);
+    const out = await authed(member, 'POST', '/offline/attempts', { ...attempt(unit, wrong), hearts: true });
+    expect(out.statusCode).toBe(422);
+    expect(out.json().code).toBe('OFFLINE_OUT_OF_HEARTS');
+    // two misses, and the spoken one rated "again" costs nothing, so a heart is left
+    const kept = [wrong[0]!, wrong[1]!, right[2]!, wrong[3]!];
+    const res = await authed(member, 'POST', '/offline/attempts', { ...attempt(unit, kept), hearts: true });
+    expect(res.statusCode, res.body).toBe(200);
+    expect(res.json().results).toMatchObject({ correct: 1, hearts: { left: 1, max: 3 } });
+    // the same misses from an app without hearts count as they always did
+    const old = await authed(member, 'POST', '/offline/attempts', attempt(unit, wrong));
+    expect(old.statusCode).toBe(200);
+    expect(old.json().results.hearts).toBeUndefined();
+  });
+
   it('refuses an answer for an exercise outside the lesson, and a download that is someone else’s', async () => {
     const stray = [...answersFor(unit.lessons[0]!.exercises, true, new Date().toISOString()), { exerciseId: crypto.randomUUID(), answer: {}, answeredAt: new Date().toISOString() }];
     const res = await authed(member, 'POST', '/offline/attempts', attempt(unit, stray));
