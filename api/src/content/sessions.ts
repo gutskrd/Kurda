@@ -1,6 +1,5 @@
 import type pg from 'pg';
 import {
-  FLAWLESS_DROPS_PER_DAY,
   FREE_MISS_TYPES,
   LESSON_HEARTS,
   costsHeart,
@@ -8,8 +7,6 @@ import {
   potionFills,
   type Hearts,
   type LessonLang,
-  type PotionKind,
-  type Potions,
   type QuestStep,
   type RecordingVoice,
 } from '@kurda/shared';
@@ -31,7 +28,7 @@ import type { MilestoneRecorder } from '../achievements/service.js';
 import { moveQuests } from '../quests/service.js';
 import { earnWater, type WaterEarned } from '../trees/service.js';
 import { bestEffort, type WarnLog } from '../observability/best-effort.js';
-import { earnPotion, potionShelf, takePotion } from '../potions/service.js';
+import { potionCount, takePotion } from '../potions/service.js';
 
 export const SESSION_TTL_HOURS = 24;
 /** XP-ledger source tag for lesson-completion awards. */
@@ -124,8 +121,8 @@ export interface SessionView {
   dialect: string | null;
   /** the lesson's hearts, for a session that has them */
   hearts?: Hearts;
-  /** the learner's potions, beside a session with hearts, so running out can offer them at once */
-  potions?: Potions;
+  /** how many potions the learner holds, beside a session with hearts, so running out can offer them at once */
+  potions?: number;
 }
 
 export interface AnswerResult {
@@ -174,14 +171,12 @@ export interface SessionResults {
   tree?: WaterEarned;
   /** the hearts the lesson ended with, for a session that had them */
   hearts?: Hearts;
-  /** the potion this completion earned (a flawless lesson's), now on the learner's shelf */
-  potionEarned?: PotionKind;
 }
 
-/** A potion drunk in a lesson: its hearts now, and the potions left. */
+/** A potion drunk in a lesson: its hearts now, and how many potions are left. */
 export interface PotionDrunk {
   hearts: Hearts;
-  potions: Potions;
+  potions: number;
 }
 
 /**
@@ -293,7 +288,7 @@ export class LessonSessionService {
         exercises.map((ex) => ({ ...ex, dialect: notes.dialect })),
         lang,
       ),
-      hearts ? potionShelf(this.pool, session.user_id) : undefined,
+      hearts ? potionCount(this.pool, session.user_id) : undefined,
     ]);
 
     return {
@@ -307,7 +302,7 @@ export class LessonSessionService {
       lessonLang: noteLang,
       dialect: notes.dialect,
       ...(hearts ? { hearts } : {}),
-      ...(potions ? { potions } : {}),
+      ...(potions !== undefined ? { potions } : {}),
     };
   }
 
@@ -383,11 +378,11 @@ export class LessonSessionService {
   }
 
   /**
-   * Drinks a potion in a lesson with hearts: one heart back for a small potion, all of them for a heart potion. `seen`
-   * is how many hearts the app showed; when the session no longer has that many, this is a repeat of a drink already
-   * made (or the app was behind), and the hearts and potions as they are come back with nothing drunk.
+   * Drinks a potion in a lesson with hearts, which fills every heart again. `seen` is how many hearts the app showed;
+   * when the session no longer has that many, this is a repeat of a drink already made (or the app was behind), and the
+   * hearts and potions as they are come back with nothing drunk.
    */
-  async drinkPotion(sessionId: string, userId: string, kind: PotionKind, seen: number): Promise<PotionDrunk> {
+  async drinkPotion(sessionId: string, userId: string, seen: number): Promise<PotionDrunk> {
     const client = await this.pool.connect();
     try {
       await client.query('BEGIN');
@@ -405,13 +400,13 @@ export class LessonSessionService {
       if (hearts.left === seen) {
         if (hearts.left >= hearts.max) throw new AppError('HEARTS_FULL', 409, 'every heart is already full');
         const ref = `${session.id}:${session.misses}:${session.hearts_added}`;
-        if (!(await takePotion(client, userId, kind, ref))) throw new AppError('NO_POTION', 409, 'no potion of that kind is left');
-        const left = hearts.left + potionFills(kind, hearts);
+        if (!(await takePotion(client, userId, ref))) throw new AppError('NO_POTION', 409, 'no potion is left');
+        const left = hearts.left + potionFills(hearts);
         // stored so that heartsLeft(misses, hearts_added) gives `left` again
         await client.query(`UPDATE lesson_sessions SET hearts_added = $2 WHERE id = $1`, [session.id, left - hearts.max + session.misses]);
         now = { ...hearts, left };
       }
-      const potions = await potionShelf(client, userId);
+      const potions = await potionCount(client, userId);
       await client.query('COMMIT');
       return { hearts: now, potions };
     } catch (err) {
@@ -646,7 +641,6 @@ export class LessonSessionService {
     const hearts = heartsOf(session, answers.rows.filter((a) => costsHeart(a.type, a.accepted)).length);
     // a lesson whose hearts ran out is not finished until a potion brings one back or it is started again
     if (!session.completed_at && hearts?.left === 0) throw outOfHearts();
-    const flawless = !!hearts && hearts.left === hearts.max && session.hearts_added === 0;
     const skipped = row.put_off;
     const scored = Math.max(0, session.total_count - skipped);
     const accuracy = scored > 0 ? correct / scored : 0;
@@ -661,7 +655,6 @@ export class LessonSessionService {
     let claimedNow = false;
     let quests: QuestStep[] = [];
     let water: WaterEarned | null = null;
-    let potionEarned: PotionKind | undefined;
     if (!session.completed_at) {
       const client = await this.pool.connect();
       try {
@@ -718,12 +711,6 @@ export class LessonSessionService {
             quests = await moveQuests(client, userId, tz, { lesson: true, accuracy, perfect, listeningRight, xpToday: goal.earnedXp });
             // and water for the learner's tree, if they have planted one
             water = await earnWater(client, userId);
-            // and a small potion for a lesson that kept every heart, a few times a day so replays cannot farm them
-            if (flawless) {
-              const day = localDate(new Date(), tz);
-              const refs = Array.from({ length: FLAWLESS_DROPS_PER_DAY }, (_, i) => `${day}:${i + 1}`);
-              if (await earnPotion(client, userId, 'drop', 'flawless', refs)) potionEarned = 'drop';
-            }
           }
         }
         await client.query('COMMIT');
@@ -772,7 +759,6 @@ export class LessonSessionService {
       ...(quests.length > 0 ? { quests } : {}),
       ...(water && water.gained > 0 ? { tree: water } : {}),
       ...(hearts ? { hearts } : {}),
-      ...(potionEarned ? { potionEarned } : {}),
     };
   }
 

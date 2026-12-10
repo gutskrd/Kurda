@@ -1,7 +1,7 @@
 /**
  * Hearts in lessons against real Postgres: a wrong first answer costs one, none left stops answers and the finish, a
- * potion brings them back once however often it is sent, starting again is free, and a flawless lesson earns a small
- * potion a few times a day. Apps that do not ask for hearts get sessions without them.
+ * potion fills them again once however often it is sent, and starting again is free. Potions come only from quest
+ * chests, so a lesson gives none. Apps that do not ask for hearts get sessions without them.
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { FastifyInstance } from 'fastify';
@@ -23,7 +23,7 @@ interface View {
   sessionId: string;
   answered: Record<string, unknown>;
   hearts?: { left: number; max: number };
-  potions?: { drop: number; heart: number };
+  potions?: number;
 }
 
 describe.skipIf(!DATABASE_URL)('lesson hearts (integration)', () => {
@@ -69,7 +69,10 @@ describe.skipIf(!DATABASE_URL)('lesson hearts (integration)', () => {
   const say = (player: Player, sid: string, i: number, right: boolean) =>
     authed(player, 'POST', `/sessions/${sid}/answers`, { exerciseId: tr[i]!, answer: { text: right ? words[i] : 'xelet' } });
 
-  const drink = (player: Player, sid: string, kind: 'drop' | 'heart', left: number) => authed(player, 'POST', `/sessions/${sid}/potion`, { kind, left });
+  const drink = (player: Player, sid: string, left: number) => authed(player, 'POST', `/sessions/${sid}/potion`, { left });
+  /** Puts potions on a learner's shelf, as quest chests would. */
+  const give = (player: Player, n: number) =>
+    pool.query(`INSERT INTO user_potions (user_id, quantity) VALUES ($1, $2) ON CONFLICT (user_id) DO UPDATE SET quantity = $2`, [player.id, n]);
 
   beforeAll(async () => {
     app = buildApp(config);
@@ -120,8 +123,8 @@ describe.skipIf(!DATABASE_URL)('lesson hearts (integration)', () => {
     const player = await register('hout');
     const view = await start(player);
     expect(view.hearts).toEqual({ left: 3, max: 3 });
-    // every learner starts with the welcome potions
-    expect(view.potions).toEqual({ drop: 2, heart: 1 });
+    // potions come only from quest chests, so a new learner has none
+    expect(view.potions).toBe(0);
     const sid = view.sessionId;
 
     const spoken = await authed(player, 'POST', `/sessions/${sid}/answers`, {
@@ -153,25 +156,23 @@ describe.skipIf(!DATABASE_URL)('lesson hearts (integration)', () => {
     expect((await start(player)).hearts).toEqual({ left: 0, max: 3 });
   });
 
-  it('brings hearts back with a potion, once however often the drink is sent, and refuses one that cannot help', async () => {
+  it('fills every heart with a potion, once however often the drink is sent, and refuses one that cannot help', async () => {
     const player = await register('hdrink');
     const { sessionId: sid } = await start(player);
+    await give(player, 1);
     for (const i of [0, 1, 2]) await say(player, sid, i, false);
 
-    const sip = await drink(player, sid, 'drop', 0);
+    const sip = await drink(player, sid, 0);
     expect(sip.statusCode).toBe(200);
-    expect(sip.json()).toEqual({ hearts: { left: 1, max: 3 }, potions: { drop: 1, heart: 1 } });
+    expect(sip.json()).toEqual({ hearts: { left: 3, max: 3 }, potions: 0 });
     // the same drink sent twice is drunk once
-    expect((await drink(player, sid, 'drop', 0)).json()).toEqual({ hearts: { left: 1, max: 3 }, potions: { drop: 1, heart: 1 } });
-
-    const full = await drink(player, sid, 'heart', 1);
-    expect(full.json()).toEqual({ hearts: { left: 3, max: 3 }, potions: { drop: 1, heart: 0 } });
-    const more = await drink(player, sid, 'drop', 3);
+    expect((await drink(player, sid, 0)).json()).toEqual({ hearts: { left: 3, max: 3 }, potions: 0 });
+    const more = await drink(player, sid, 3);
     expect(more.statusCode).toBe(409);
     expect(more.json().code).toBe('HEARTS_FULL');
 
     expect((await say(player, sid, 3, false)).json().hearts).toEqual({ left: 2, max: 3 });
-    const none = await drink(player, sid, 'heart', 2);
+    const none = await drink(player, sid, 2);
     expect(none.statusCode).toBe(409);
     expect(none.json().code).toBe('NO_POTION');
 
@@ -179,14 +180,9 @@ describe.skipIf(!DATABASE_URL)('lesson hearts (integration)', () => {
     const done = await authed(player, 'POST', `/sessions/${sid}/complete`);
     expect(done.statusCode).toBe(200);
     expect(done.json().hearts).toEqual({ left: 2, max: 3 });
-    // a lesson that needed potions is not flawless
-    expect(done.json().potionEarned).toBeUndefined();
 
-    const ledger = await pool.query(`SELECT kind, delta, reason FROM potion_ledger WHERE user_id = $1 AND reason = 'drink' ORDER BY id`, [player.id]);
-    expect(ledger.rows).toEqual([
-      { kind: 'drop', delta: -1, reason: 'drink' },
-      { kind: 'heart', delta: -1, reason: 'drink' },
-    ]);
+    const ledger = await pool.query(`SELECT delta, reason FROM potion_ledger WHERE user_id = $1 ORDER BY id`, [player.id]);
+    expect(ledger.rows).toEqual([{ delta: -1, reason: 'drink' }]);
   });
 
   it('starts a lesson again for free, fresh and with every heart', async () => {
@@ -200,7 +196,7 @@ describe.skipIf(!DATABASE_URL)('lesson hearts (integration)', () => {
     expect(fresh.sessionId).not.toBe(old);
     expect(fresh.hearts).toEqual({ left: 3, max: 3 });
     expect(fresh.answered).toEqual({});
-    expect(fresh.potions).toEqual({ drop: 2, heart: 1 });
+    expect(fresh.potions).toBe(0);
     // the old one is closed
     expect((await say(player, old, 3, true)).json().code).toBe('SESSION_EXPIRED');
     expect((await start(player)).sessionId).toBe(fresh.sessionId);
@@ -209,26 +205,15 @@ describe.skipIf(!DATABASE_URL)('lesson hearts (integration)', () => {
     expect((await authed(stranger, 'POST', `/sessions/${fresh.sessionId}/restart`)).statusCode).toBe(404);
   });
 
-  it('earns a small potion for a flawless lesson, twice a day at most, and none while the shelf is full', async () => {
+  it('gives no potion for a flawless lesson: they come only from quest chests', async () => {
     const player = await register('hflaw');
-    const flawless = async () => {
-      const { sessionId } = await start(player);
-      await authed(player, 'POST', `/sessions/${sessionId}/answers`, { exerciseId: speaking, answer: { audioKey: `speaking/${sessionId}.m4a`, selfRating: 'good' } });
-      for (let i = 0; i < words.length; i++) await say(player, sessionId, i, true);
-      const done = await authed(player, 'POST', `/sessions/${sessionId}/complete`);
-      expect(done.statusCode).toBe(200);
-      expect(done.json().hearts).toEqual({ left: 3, max: 3 });
-      return done.json().potionEarned as string | undefined;
-    };
-    expect(await flawless()).toBe('drop');
-    expect((await authed(player, 'GET', '/me/potions')).json()).toEqual({ drop: 3, heart: 1 });
-
-    // a full shelf keeps nothing, and keeps the day's second potion for later
-    await pool.query(`UPDATE user_potions SET quantity = 5 WHERE user_id = $1 AND kind = 'drop'`, [player.id]);
-    expect(await flawless()).toBeUndefined();
-    await pool.query(`UPDATE user_potions SET quantity = 0 WHERE user_id = $1 AND kind = 'drop'`, [player.id]);
-    expect(await flawless()).toBe('drop');
-    expect(await flawless()).toBeUndefined();
-    expect((await authed(player, 'GET', '/me/potions')).json()).toEqual({ drop: 1, heart: 1 });
+    const { sessionId } = await start(player);
+    await authed(player, 'POST', `/sessions/${sessionId}/answers`, { exerciseId: speaking, answer: { audioKey: `speaking/${sessionId}.m4a`, selfRating: 'good' } });
+    for (let i = 0; i < words.length; i++) await say(player, sessionId, i, true);
+    const done = await authed(player, 'POST', `/sessions/${sessionId}/complete`);
+    expect(done.statusCode).toBe(200);
+    expect(done.json().hearts).toEqual({ left: 3, max: 3 });
+    expect(done.json().potionEarned).toBeUndefined();
+    expect((await authed(player, 'GET', '/me/potions')).json()).toEqual({ potions: 0 });
   });
 });

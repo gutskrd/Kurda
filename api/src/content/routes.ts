@@ -58,20 +58,20 @@ export function registerLessonRoutes(
   );
 
   /**
-   * Drink a potion in a lesson with hearts. `left` is the hearts the app showed, so a drink sent twice is drunk once:
-   * 409 HEARTS_FULL when nothing is missing, NO_POTION when none of that kind is left.
+   * Drink a potion in a lesson with hearts, filling every heart again. `left` is the hearts the app showed, so a drink
+   * sent twice is drunk once: 409 HEARTS_FULL when nothing is missing, NO_POTION when none is left.
    */
   app.post(
     '/sessions/:id/potion',
     {
       schema: {
         params: z.object({ id: lowerUuid() }),
-        body: z.object({ kind: z.enum(['drop', 'heart']), left: z.number().int().min(0).max(LESSON_HEARTS) }),
+        body: z.object({ left: z.number().int().min(0).max(LESSON_HEARTS) }),
       },
       config: { rateLimit: { max: 20, windowMs: 60_000, per: 'user-or-ip' as const } },
       preHandler: requireAuth,
     },
-    async (req) => sessions.drinkPotion(req.params.id, req.user!.id, req.body.kind, req.body.left),
+    async (req) => sessions.drinkPotion(req.params.id, req.user!.id, req.body.left),
   );
 
   /** Reconnect / refresh a session (resume). */

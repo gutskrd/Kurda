@@ -1,12 +1,12 @@
 import type pg from 'pg';
-import { CHEST_POTIONS, QUEST_KINDS, memberPay, type ChestOpening, type ChestTier, type Quest, type QuestDay, type QuestKind, type QuestStep } from '@kurda/shared';
+import { CHEST_HOLDS_POTION, QUEST_KINDS, memberPay, type ChestOpening, type ChestTier, type Quest, type QuestDay, type QuestKind, type QuestStep } from '@kurda/shared';
 import { AppError } from '../plugins/errors.js';
 import type { WalletService } from '../wallet/service.js';
 import { assertEconomyNotHeld } from '../economy/standing.js';
 import { isPremiumActive, memberZerUntilSql } from '../cosmetics/access.js';
 import { earnWithin } from '../earn/service.js';
 import { localDate, safeTimeZone, shiftDate } from '../streaks/streak-logic.js';
-import { earnPotion } from '../potions/service.js';
+import { findPotion } from '../potions/service.js';
 import { CLAIM_DAYS, chestAmount, dayQuests, parseQuestId, pickQuests, questId, questMoves, type QuestEvent } from './daily.js';
 
 /** Executor: a pool or a client, so quests can move inside a completion's transaction. */
@@ -176,7 +176,7 @@ export class DailyQuestService {
    * quest of the last CLAIM_DAYS days may be opened. The amount is a hash of who and which quest (`chestAmount`), and
    * nothing for anyone not a Hevalo+ member, so a retry never redraws; the quest is marked opened by a conditional update
    * in the credit's transaction, so of two concurrent claims only one opens it. A rare or epic chest also holds a potion
-   * for every learner (`CHEST_POTIONS`), kept while the shelf has room.
+   * for every learner (`CHEST_HOLDS_POTION`), kept while the shelf has room.
    */
   async claim(userId: string, id: string, now: Date = new Date()): Promise<ChestOpening> {
     const quest = parseQuestId(id);
@@ -229,8 +229,7 @@ export class DailyQuestService {
       }
       const balance = await client.query<{ balance: number }>(`SELECT balance FROM wallet_balances WHERE user_id = $1 AND currency = 'zer'`, [userId]);
       // the better chests hold a potion for every learner, member or not
-      const kind = CHEST_POTIONS[row.chest];
-      const potion = kind && (await earnPotion(client, userId, kind, 'chest', [id])) ? kind : null;
+      const potion = CHEST_HOLDS_POTION[row.chest] && (await findPotion(client, userId, id));
       await client.query('COMMIT');
       return {
         questId: id,
@@ -239,7 +238,7 @@ export class DailyQuestService {
         amount: paid.granted,
         balance: balance.rows[0]?.balance ?? 0,
         earnsZer: plus,
-        ...(potion ? { potion } : {}),
+        ...(potion ? { potion: true as const } : {}),
       };
     } catch (err) {
       await client.query('ROLLBACK').catch(() => undefined);

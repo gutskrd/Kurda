@@ -73,10 +73,10 @@ export async function exportProgress(db: Executor, userId: string): Promise<Reco
       spendingLimit:
         (await q(`SELECT period, zer, pending_period, pending_zer, pending_from, updated_at FROM gift_spend_limits WHERE user_id = $1`))[0] ?? null,
     },
-    // The potions that bring back a lesson's hearts: how many they hold, and each one earned or drunk and why.
+    // The potions that fill a lesson's hearts again: how many they hold, and each one found or drunk and why.
     potions: {
-      held: await q(`SELECT kind, quantity, updated_at FROM user_potions WHERE user_id = $1 ORDER BY kind`),
-      ledger: await q(`SELECT kind, delta, reason, created_at FROM potion_ledger WHERE user_id = $1 ORDER BY created_at`),
+      held: await q(`SELECT quantity, updated_at FROM user_potions WHERE user_id = $1`),
+      ledger: await q(`SELECT delta, reason, created_at FROM potion_ledger WHERE user_id = $1 ORDER BY created_at`),
     },
     badges: await q(
       `SELECT badge_key, tier, progress, earned_at, tier_earned_at FROM user_badges WHERE user_id = $1 ORDER BY badge_key`,

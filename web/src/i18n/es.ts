@@ -3864,7 +3864,7 @@ export const es: Catalogue = {
   'teach.rewards.title': 'Recompensas al servicio del aprendizaje',
   'teach.rewards.found1': 'Una revisión de 128 estudios encontró que las recompensas tangibles esperadas por el mero hecho de hacer o terminar una tarea reducían el interés que las personas sentían por ella. Es un tema debatido, así que lo tomamos como una advertencia, no como una regla.',
   'teach.rewards.found2': 'En los estudios sobre elementos de juego en la educación, la gamificación tuvo pequeños efectos positivos en el aprendizaje.',
-  'teach.rewards.does1': 'Cada lección tiene tres corazones, y solo una primera respuesta incorrecta cuesta uno; un segundo intento y tu propia valoración de tu pronunciación, nunca. Quedarte sin corazones nunca te bloquea: empezar la lección de nuevo siempre es gratis, y una poción, ganada aprendiendo y nunca vendida, te deja seguir donde estabas.',
+  'teach.rewards.does1': 'Cada lección tiene tres corazones, y solo una primera respuesta incorrecta cuesta uno; un segundo intento y tu propia valoración de tu pronunciación, nunca. Quedarte sin corazones nunca te bloquea: empezar la lección de nuevo siempre es gratis, y una poción de los cofres de tus misiones diarias, que nunca se vende, vuelve a llenar tus corazones donde estabas.',
   'teach.rewards.does2':
     'El Zêr diario exige terminar una lección o un repaso: abrir la aplicación no basta, y saltarte un día no te hace volver a empezar. Aun así es una recompensa por terminar algo, justo del tipo al que se refiere la advertencia de arriba. El Zêr solo se gasta en el aspecto de tu perfil o en un regalo para un amigo, nunca en nada de una lección.',
   'teach.rewards.does3':

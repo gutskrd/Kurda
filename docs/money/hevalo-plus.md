@@ -65,11 +65,9 @@ only to an account the server knows is an adult and only while Hevalo+ is on sal
 
 Each lesson has three hearts (`shared/src/lesson-hearts.ts`). Only a wrong first answer costs one: a second try and a
 learner's own rating of their speaking never do. With none left the lesson waits, after showing the right answer, and
-nothing locks: starting the lesson again is always free, and a potion carries on where the learner is. A small potion
-brings back one heart and a heart potion all three. Potions are only ever earned, by everyone alike, members and
-children too: two small and one heart potion to start, a small one for a lesson that kept every heart (twice a day at
-most, so replays cannot farm them), a small one in a rare quest chest and a heart potion in an epic one. A learner
-holds at most five small and three heart potions, and one earned beyond that is not kept. Potions are never sold,
+nothing locks: starting the lesson again is always free, and a potion fills every heart again where the learner is.
+There is one potion, and it is only ever found in quest chests: a rare or an epic chest holds one, for everyone alike,
+members and children too. A learner holds at most three, and one found beyond that is not kept. Potions are never sold,
 never turned into Zêr or given away, and Hevalo+ adds none. Practice, reviews and tests to jump ahead have no hearts.
 A lesson played offline keeps its hearts on the phone, where no potion works, so one whose hearts ran out there is
 started again rather than counted. Apps too old to show hearts get lessons without them.

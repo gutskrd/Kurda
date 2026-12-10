@@ -72,12 +72,6 @@ describe('afterResults', () => {
     expect(afterResults({ streakKept: false, questsMoved: false, saveDue: true })).toEqual(['save']);
     expect(afterResults({ streakKept: true, questsMoved: false, saveDue: false })).toEqual(['streak']);
   });
-
-  it('puts the potion a flawless lesson earned first, on its own screen', () => {
-    expect(afterResults({ potionEarned: true, streakKept: true, questsMoved: true })).toEqual(['potion', 'streak', 'quests']);
-    expect(afterResults({ potionEarned: true, streakKept: false, questsMoved: false, remindersDue: true })).toEqual(['potion', 'reminders']);
-    expect(afterResults({ potionEarned: false, streakKept: false, questsMoved: false })).toEqual([]);
-  });
 });
 
 describe('resultsOutcome', () => {

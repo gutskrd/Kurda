@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CHEST_POTIONS, LESSON_HEARTS, POTION_CAPS, WELCOME_POTIONS, costsHeart, hasPotion, heartsLeft, potionFills } from './lesson-hearts.js';
+import { CHEST_HOLDS_POTION, LESSON_HEARTS, POTION_CAP, costsHeart, heartsLeft, potionFills } from './lesson-hearts.js';
 
 describe('lesson hearts', () => {
   it('starts every lesson with three', () => {
@@ -21,18 +21,14 @@ describe('lesson hearts', () => {
     expect(heartsLeft(1, 4)).toBe(3);
   });
 
-  it('fills one heart with a small potion and every missing one with a heart potion', () => {
-    expect(potionFills('drop', { left: 0, max: 3 })).toBe(1);
-    expect(potionFills('heart', { left: 0, max: 3 })).toBe(3);
-    expect(potionFills('heart', { left: 2, max: 3 })).toBe(1);
-    expect(potionFills('drop', { left: 3, max: 3 })).toBe(0);
+  it('fills every missing heart with a potion', () => {
+    expect(potionFills({ left: 0, max: 3 })).toBe(3);
+    expect(potionFills({ left: 2, max: 3 })).toBe(1);
+    expect(potionFills({ left: 3, max: 3 })).toBe(0);
   });
 
-  it('gives a welcome within what the shelf holds, and potions only in the better chests', () => {
-    expect(WELCOME_POTIONS.drop).toBeLessThanOrEqual(POTION_CAPS.drop);
-    expect(WELCOME_POTIONS.heart).toBeLessThanOrEqual(POTION_CAPS.heart);
-    expect(hasPotion(WELCOME_POTIONS)).toBe(true);
-    expect(hasPotion({ drop: 0, heart: 0 })).toBe(false);
-    expect(CHEST_POTIONS).toEqual({ common: null, rare: 'drop', epic: 'heart' });
+  it('finds potions only in rare and epic chests, and holds a few', () => {
+    expect(CHEST_HOLDS_POTION).toEqual({ common: false, rare: true, epic: true });
+    expect(POTION_CAP).toBe(3);
   });
 });

@@ -134,7 +134,7 @@ export function registerLearning(
   registerStreakRoutes(app, new StreakService(app.db, wallet));
   // today's three quests, moved by finished lessons and practice, each paying a chest of Zêr
   registerDailyQuestRoutes(app, new DailyQuestService(app.db, wallet));
-  // the potions that bring back a lesson's hearts, earned by learning and never sold
+  // the potions that fill a lesson's hearts again, found in quest chests and never sold
   registerPotionRoutes(app);
   // the learner's tree: planted once, watered with what lessons earn, another kind bought with Zêr
   registerTreeRoutes(app, deps.trees);

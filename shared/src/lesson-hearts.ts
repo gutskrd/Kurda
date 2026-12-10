@@ -1,7 +1,8 @@
 /**
  * Hearts in a lesson, the same rules on the server, the browser and the phone. Every lesson starts with `LESSON_HEARTS`;
  * a wrong first answer costs one, and with none left the lesson waits. Learning is never locked: starting the lesson
- * again is always free, and a potion carries on where the learner is. Potions are earned by learning, never sold.
+ * again is always free, and a potion fills the hearts again where the learner is. Potions are found in quest chests,
+ * never sold.
  */
 
 import type { ExerciseType } from './lesson-player.js';
@@ -16,27 +17,11 @@ export interface Hearts {
   max: number;
 }
 
-/** A small potion brings back one heart; a heart potion fills them all. */
-export type PotionKind = 'drop' | 'heart';
+/** How many potions a learner can hold; one found beyond this is not kept. */
+export const POTION_CAP = 3;
 
-export const POTION_KINDS: readonly PotionKind[] = ['drop', 'heart'];
-
-/** How many potions of each kind a learner holds. */
-export type Potions = Record<PotionKind, number>;
-
-export const NO_POTIONS: Potions = { drop: 0, heart: 0 };
-
-/** How many potions of each kind a learner can hold; one earned beyond this is not kept. */
-export const POTION_CAPS: Readonly<Potions> = { drop: 5, heart: 3 };
-
-/** What every learner starts with, so the first empty lesson already has a way on. */
-export const WELCOME_POTIONS: Readonly<Potions> = { drop: 2, heart: 1 };
-
-/** A flawless lesson (no heart lost) earns a small potion, this many times a day at most, so replays cannot farm them. */
-export const FLAWLESS_DROPS_PER_DAY = 2;
-
-/** What a quest chest adds by tier: a rare chest a small potion, an epic one a heart potion. */
-export const CHEST_POTIONS: Readonly<Record<ChestTier, PotionKind | null>> = { common: null, rare: 'drop', epic: 'heart' };
+/** Which quest chests hold a potion: the rare and epic ones, for every learner, whether a member or not. */
+export const CHEST_HOLDS_POTION: Readonly<Record<ChestTier, boolean>> = { common: false, rare: true, epic: true };
 
 /** Exercises whose miss costs nothing: a spoken answer's verdict is the learner's own honest rating. */
 export const FREE_MISS_TYPES: readonly ExerciseType[] = ['speaking'];
@@ -51,13 +36,7 @@ export function heartsLeft(misses: number, added: number, max: number = LESSON_H
   return Math.min(max, Math.max(0, max - misses + added));
 }
 
-/** The hearts a potion brings back now: one for a small potion, all that are missing for a heart potion. */
-export function potionFills(kind: PotionKind, hearts: Hearts): number {
-  const missing = Math.max(0, hearts.max - hearts.left);
-  return kind === 'drop' ? Math.min(1, missing) : missing;
-}
-
-/** Whether a learner holds any potion at all. */
-export function hasPotion(potions: Potions): boolean {
-  return potions.drop > 0 || potions.heart > 0;
+/** The hearts a potion brings back now: every one that is missing. */
+export function potionFills(hearts: Hearts): number {
+  return Math.max(0, hearts.max - hearts.left);
 }
