@@ -29,7 +29,14 @@ export interface Sent {
 }
 
 /** The server's refusals that sending again would never change: these are let go rather than kept for ever. */
-const FINAL = new Set(['OFFLINE_ATTEMPT_TOO_OLD', 'OFFLINE_ATTEMPT_INVALID', 'OFFLINE_LESSON_GONE', 'OFFLINE_DOWNLOAD_NOT_FOUND', 'VALIDATION_ERROR']);
+const FINAL = new Set([
+  'OFFLINE_ATTEMPT_TOO_OLD',
+  'OFFLINE_ATTEMPT_INVALID',
+  'OFFLINE_LESSON_GONE',
+  'OFFLINE_DOWNLOAD_NOT_FOUND',
+  'OFFLINE_OUT_OF_HEARTS',
+  'VALIDATION_ERROR',
+]);
 
 const outboxKey = (userId: string): string => `hevalo:offline:outbox:${userId}`;
 

@@ -42,6 +42,7 @@ import { NO_MOMENTS } from '../moments';
 import type { Exercise, SessionResults } from '../types';
 import { LessonResults } from './LessonResults';
 import { pressBack, resetHardwareBack } from '../../navigation/testing/hardwareBack';
+import { onGameFinished, type GameFinish } from '../../feedback/gameFinished';
 
 patchReactNativeWeb({ reduceMotion: true });
 afterEach(() => {
@@ -105,6 +106,67 @@ describe('water for the tree', () => {
     show();
     await screen.findByRole('button', { name: /Continue|Next lesson|Done|Back to your path/ });
     expect(screen.queryByTestId('lesson-water')).toBeNull();
+  });
+});
+
+describe('the hearts kept', () => {
+  const asked: Exercise[] = [
+    { id: 'm1', type: 'multiple_choice', ask: 'meaning', prompt: 'Silav!', options: ['Hello!', 'No!'] },
+    { id: 's1', type: 'speaking', prompt: 'Silav', modelAudioUrl: 'https://media.test/silav.wav' },
+  ];
+  const missed = (id: string) => ({ exerciseId: id, verdict: 'wrong' as const, correction: 'Hello!' });
+  let finished: GameFinish[] = [];
+  let stop: () => void = () => undefined;
+  beforeEach(() => {
+    finished = [];
+    stop = onGameFinished((f) => finished.push(f));
+  });
+  afterEach(() => stop());
+
+  it('says how many hearts a lesson kept, and that the miss taught something, read as one row, and reports nothing for it', async () => {
+    show({ lesson: { title: 'Greetings' }, exercises: asked, results: { ...results, hearts: { left: 2, max: 3 }, mistakes: [missed('m1')] } });
+    expect(await screen.findByLabelText('Hearts kept: 2 of 3 hearts left. One mistake, one new thing learned.')).toBeTruthy();
+    expect(screen.getByTestId('lesson-hearts-learned').textContent).toBe('One mistake, one new thing learned.');
+    expect(screen.getByTestId('lesson-hearts-kept')).toBeTruthy();
+    expect(screen.getAllByTestId(/^kept-heart-\d-full$/)).toHaveLength(2);
+    expect(screen.getByTestId('kept-heart-2-empty')).toBeTruthy();
+    expect(finished).toEqual([]);
+  });
+
+  it('makes keeping all three the lesson’s moment, and reports it once for the store prompt alone', async () => {
+    // A missed speaking exercise never costs a heart, so it leaves the lesson flawless.
+    const view = show({ lesson: { title: 'Greetings' }, exercises: asked, results: { ...results, hearts: { left: 3, max: 3 }, mistakes: [missed('s1')] } });
+    expect(await screen.findByText('You kept all three hearts!')).toBeTruthy();
+    expect(screen.getByTestId('lesson-hearts-kept-all')).toBeTruthy();
+    expect(screen.queryByTestId('lesson-hearts-learned')).toBeNull();
+    expect(finished).toEqual([{ moment: 'won', lesson: true }]);
+    view.rerender(<LessonResults results={{ ...results, hearts: { left: 3, max: 3 } }} exercises={asked} onDone={() => undefined} />);
+    expect(finished).toHaveLength(1);
+  });
+
+  it('is no flawless lesson when a potion filled the hearts a miss had cost', async () => {
+    show({ lesson: { title: 'Greetings' }, exercises: asked, results: { ...results, hearts: { left: 3, max: 3 }, mistakes: [missed('m1')] } });
+    expect(await screen.findByLabelText('Hearts kept: 3 of 3 hearts left. One mistake, one new thing learned.')).toBeTruthy();
+    expect(screen.queryByText('You kept all three hearts!')).toBeNull();
+    expect(finished).toEqual([]);
+  });
+
+  it('counts every heart lost as something learned, those a potion filled again too', async () => {
+    // Two misses cost two hearts, a potion filled them, and a third miss cost one more.
+    show({ lesson: { title: 'Greetings' }, exercises: asked, results: { ...results, hearts: { left: 2, max: 3 }, mistakes: [missed('m1'), missed('m9'), missed('m8')] } });
+    expect(await screen.findByText('3 mistakes, 3 new things learned.')).toBeTruthy();
+    cleanup();
+    // Hearts missing with no mistake listed still count.
+    show({ lesson: { title: 'Greetings' }, exercises: asked, results: { ...results, hearts: { left: 1, max: 3 }, mistakes: [] } });
+    expect(await screen.findByText('2 mistakes, 2 new things learned.')).toBeTruthy();
+  });
+
+  it('leaves the row out of a session played without hearts', async () => {
+    show();
+    await screen.findByRole('button', { name: /Continue|Next lesson|Done|Back to your path/ });
+    expect(screen.queryByTestId('lesson-hearts-kept')).toBeNull();
+    expect(screen.queryByTestId('lesson-hearts-kept-all')).toBeNull();
+    expect(finished).toEqual([]);
   });
 });
 

@@ -250,4 +250,35 @@ describe('the quests from Learn', () => {
     expect(screen.queryByRole('button', { name: 'Open chest' })).toBeNull();
     expect(onDone).not.toHaveBeenCalled();
   });
+
+  it('end with the potions held and where they are found, read again once a chest has opened', async () => {
+    const client = fakeClient({
+      'GET /me/quests': ok({ ...day, quests: day.quests.slice(0, 2) }),
+      'GET /me/potions': inTurn(ok({ potions: 1 }), ok({ potions: 2 })),
+      'POST /me/quests/q%3Astreak/claim': ok({ questId: 'q:streak', tier: 'rare', currency: 'zer', amount: 12, balance: 1252, earnsZer: true, potion: true }),
+    });
+    testAuth.client = client;
+    renderWithProviders(<QuestsScreen place="learn" onDone={() => undefined} />);
+    expect(await screen.findByLabelText('Your potions, 1')).toBeTruthy();
+    expect(screen.getByText('Found in brass and gold quest chests.')).toBeTruthy();
+    fireEvent.click(await screen.findByRole('button', { name: 'Open chest' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Open the chest' }));
+    expect(await screen.findByText('+1 potion')).toBeTruthy();
+    fireEvent.click(await screen.findByRole('button', { name: 'Continue' }));
+    expect(await screen.findByLabelText('Your potions, 2')).toBeTruthy();
+  });
+
+  it('leave the potions out when they could not be read, and after a lesson', async () => {
+    testAuth.client = fakeClient({ 'GET /me/quests': ok(day), 'GET /me/potions': offline });
+    renderWithProviders(<QuestsScreen place="learn" onDone={() => undefined} />);
+    expect(await screen.findByLabelText('Keep your streak going: 1 of 1, Chest ready to open')).toBeTruthy();
+    expect(screen.queryByTestId('potion-count')).toBeNull();
+    cleanup();
+    const client = fakeClient({ 'GET /me/quests': ok(day), 'GET /me/potions': ok({ potions: 1 }) });
+    testAuth.client = client;
+    renderWithProviders(<QuestsScreen place="lesson" steps={steps} onDone={() => undefined} />);
+    expect(await screen.findByRole('heading', { name: 'Daily quests' })).toBeTruthy();
+    expect(screen.queryByTestId('potion-count')).toBeNull();
+    expect(client.calls.some((c) => c.path === '/me/potions')).toBe(false);
+  });
 });

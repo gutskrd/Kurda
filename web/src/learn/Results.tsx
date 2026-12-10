@@ -44,6 +44,7 @@ import { ShareWin } from '../share/ShareWin';
 import { lessonShare, streakShare } from '../share/winText';
 import { ActionBar, BarRow } from './ActionBar';
 import { KURDISH_ANSWER } from './FeedbackPanel';
+import { HeartsKept } from './Hearts';
 import { kurdishText, meaningText } from './map';
 import { StreakFlame, StreakWeek } from './StreakMoment';
 import type { SessionResults } from './types';
@@ -75,7 +76,7 @@ function ownedElsewhere(target: EventTarget | null): boolean {
 
 /**
  * The end of a lesson or review: the celebration (ranks/Celebration.tsx), three counting cards (XP, right first time,
- * time) read to screen readers as one sentence, today's goal, league and level, and every mistake with its answer; put
+ * time) read to screen readers as one sentence, the hearts a lesson kept, today's goal, league and level, and every mistake with its answer; put
  * off items are left out of the score and counted. Then, a tap at a time, the streak (StreakMoment.tsx) and today's
  * quests. The way on sits in the action bar where Check was, with a quiet Share (share/ShareWin.tsx) beside it on a
  * lesson's results and the streak's big days.
@@ -84,6 +85,7 @@ export function Results({
   title,
   lessonName = null,
   results,
+  heartsLost,
   exercises,
   skipped = 0,
   kind,
@@ -102,6 +104,8 @@ export function Results({
   /** The lesson's own name when the page was told it, for sharing. */
   lessonName?: string | null;
   results: SessionResults;
+  /** Every heart the lesson's misses took, those a potion gave back included; absent where it is not known. */
+  heartsLost?: number;
   exercises: DeliveredExercise[];
   /** Exercises put off and never answered this session. */
   skipped?: number;
@@ -364,8 +368,10 @@ export function Results({
 
             <ResultCards results={results} grade={grade} elapsedMs={elapsedMs} />
 
-            {(goal || moments.goalMet || league || moments.level !== null || results.tree) && (
+            {(goal || moments.goalMet || league || moments.level !== null || results.tree || results.hearts) && (
               <ul className="lesson-moments">
+                {/* The hearts the lesson kept; all three are its moment, filling as the rows arrive. */}
+                {results.hearts && <HeartsKept hearts={results.hearts} lost={heartsLost} fillAtMs={moment.playing ? RESULTS_TIMING.rowsAtMs + RESULTS_TIMING.rowsMs : 0} />}
                 {goal ? (
                   <li className={`lesson-moment lesson-goal${goalDone ? ' is-goal' : ''}`}>
                     {goalDone && <CheckIcon size={18} />}

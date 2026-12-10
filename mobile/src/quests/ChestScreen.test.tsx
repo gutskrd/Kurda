@@ -8,6 +8,7 @@ vi.mock('react-native-safe-area-context', () => import('../reports/testing/stubs
 vi.mock('../auth/AuthContext', () => import('../reports/testing/auth'));
 vi.mock('@react-navigation/native', () => import('../play/testing/navigation'));
 import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
+import { AccessibilityInfo } from 'react-native';
 import { renderWithProviders } from '../reports/testing/harness';
 import { patchReactNativeWeb } from '../reports/testing/rnWebPatches';
 import { fakeClient, ok, testAuth } from '../reports/testing/auth';
@@ -83,6 +84,31 @@ describe('the chest screen', () => {
       expect(screen.queryByText(/Hevalo\+/)).toBeNull();
       expect(screen.queryByText('× 0')).toBeNull();
     });
+  });
+
+  it('shows a potion found in the chest under its Zêr, with its picture, and says both', async () => {
+    const said: string[] = [];
+    const announce = vi.spyOn(AccessibilityInfo, 'announceForAccessibility').mockImplementation((words) => void said.push(words));
+    try {
+      testAuth.client = fakeClient({ 'POST /me/quests/q%3Astreak/claim': ok({ ...(opening.ok ? opening.data : {}), potion: true }) });
+      renderWithProviders(<ChestScreen questId="q:streak" tier="rare" onDone={() => undefined} />);
+      fireEvent.click(screen.getByRole('button', { name: 'Open the chest' }));
+      expect(await screen.findByRole('heading', { name: '+40 Zêr' })).toBeTruthy();
+      const potion = screen.getByTestId('chest-potion');
+      expect(potion.textContent).toBe('+1 potion');
+      expect(potion.querySelector('svg')).toBeTruthy();
+      await waitFor(() => expect(said).toContain('+40 Zêr +1 potion'));
+    } finally {
+      announce.mockRestore();
+    }
+  });
+
+  it('holds no potion unless the server says so', async () => {
+    testAuth.client = fakeClient({ 'POST /me/quests/q%3Astreak/claim': opening });
+    renderWithProviders(<ChestScreen questId="q:streak" tier="rare" onDone={() => undefined} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Open the chest' }));
+    expect(await screen.findByRole('heading', { name: '+40 Zêr' })).toBeTruthy();
+    expect(screen.queryByTestId('chest-potion')).toBeNull();
   });
 
   it('simply stands open under Reduce Motion, the column still, the gold fading in', async () => {

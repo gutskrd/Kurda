@@ -21,6 +21,8 @@ import { ChestScreen } from './ChestScreen';
 import { MonthlyQuests } from './MonthlyQuests';
 import { QuestRows } from './QuestRows';
 import { pressedDim } from '../theme/motion';
+import { PotionCount } from '../hearts/HeartsBar';
+import { readPotions } from '../hearts/potions';
 
 /**
  * Today's three quests, in two places. After a lesson (`place: 'lesson'`, with the session's `steps`) it is a
@@ -28,6 +30,7 @@ import { pressedDim } from '../theme/motion';
  * From Learn (`place: 'learn'`) it is the list as it stands, headed by the month's tally (MonthlyQuests). Below
  * today's three, "Earlier" lists last week's unopened chests. "Open chest" opens each waiting chest in turn
  * (ChestScreen). Loaded from `GET /me/quests`; after a lesson, a failed load shows the quests the lesson moved.
+ * From Learn the potions held close the list, since brass and gold chests are where they come from.
  */
 export function QuestsScreen({ place, steps = [], onDone }: { place: 'lesson' | 'learn'; steps?: QuestStep[]; onDone: () => void }): React.JSX.Element {
   const { client } = useAuth();
@@ -41,6 +44,19 @@ export function QuestsScreen({ place, steps = [], onDone }: { place: 'lesson' | 
   const [attempt, setAttempt] = useState(0);
   const [opened, setOpened] = useState<string[]>([]);
   const [chest, setChest] = useState<QuestRow | null>(null);
+  // From Learn, the potions held (null until read, or when they could not be), read again after a chest opens.
+  const [potions, setPotions] = useState<number | null>(null);
+  const [potionsRead, setPotionsRead] = useState(0);
+  useEffect(() => {
+    if (place !== 'learn') return;
+    let live = true;
+    void readPotions(client).then((n) => {
+      if (live && n !== null) setPotions(n);
+    });
+    return () => {
+      live = false;
+    };
+  }, [client, place, potionsRead]);
 
   useEffect(() => {
     let live = true;
@@ -86,7 +102,10 @@ export function QuestsScreen({ place, steps = [], onDone }: { place: 'lesson' | 
       const was = chest;
       if (!was) return;
       const after = open ? withOpened(all, [was.id]) : all;
-      if (open) setOpened((ids) => [...ids, was.id]);
+      if (open) {
+        setOpened((ids) => [...ids, was.id]);
+        setPotionsRead((n) => n + 1);
+      }
       // A chest that stayed shut ends the run of them: it waits on Learn.
       const next = open ? nextChest(after, was.id) : null;
       setChest(next);
@@ -141,6 +160,7 @@ export function QuestsScreen({ place, steps = [], onDone }: { place: 'lesson' | 
           <ScreenHeader title={t('quests.title')} leading="close" backLabel={t('common.close')} onBack={onDone} />
           <ScrollView style={styles.screen} contentContainerStyle={[styles.column, styles.learnColumn]} refreshControl={pull}>
             {body}
+            {status === 'ready' && potions !== null ? <PotionCount potions={potions} note={t('potions.foundIn')} /> : null}
           </ScrollView>
           {actions ? <View style={[styles.bar, { paddingBottom: bottom }]}>{actions}</View> : null}
         </View>

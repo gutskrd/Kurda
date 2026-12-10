@@ -128,7 +128,7 @@ describe('a lesson that cannot reach the server', () => {
 
   // A headerless full-screen modal: while loading, the ✕ is the only way out.
   it('can be closed while it is still loading', async () => {
-    testAuth.client = fakeClient({ ...standing, 'GET /lessons/l1/session': () => new Promise<ApiResult<never>>(() => undefined) });
+    testAuth.client = fakeClient({ ...standing, 'GET /lessons/l1/session?hearts=1': () => new Promise<ApiResult<never>>(() => undefined) });
     const onExit = vi.fn();
     renderWithProviders(<LessonPlayerScreen lessonId="l1" onExit={onExit} />);
     expect(screen.getByLabelText('Loading…')).toBeTruthy();
@@ -137,7 +137,7 @@ describe('a lesson that cannot reach the server', () => {
   });
 
   it('offers to load a lesson again when it did not load', async () => {
-    testAuth.client = fakeClient({ ...standing, 'GET /lessons/l1/session': inTurn(serverDown, ok(view)) });
+    testAuth.client = fakeClient({ ...standing, 'GET /lessons/l1/session?hearts=1': inTurn(serverDown, ok(view)) });
     renderWithProviders(<LessonPlayerScreen lessonId="l1" onExit={() => undefined} />);
     expect(await screen.findByText('Couldn’t load the lesson.')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
@@ -179,7 +179,7 @@ describe('a session closed somewhere else', () => {
   it('starts a lesson afresh from Try again', async () => {
     const client = fakeClient({
       ...standing,
-      'GET /lessons/l1/session': ok(view),
+      'GET /lessons/l1/session?hearts=1': ok(view),
       'POST /sessions/s1/answers': inTurn(closedThere, right),
     });
     testAuth.client = client;
@@ -188,7 +188,7 @@ describe('a session closed somewhere else', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Try again' }));
     expect(await screen.findByRole('radio', { name: 'av' })).toBeTruthy();
     expect(screen.queryByText('This session has closed')).toBeNull();
-    expect(client.calls.filter((c) => c.path === '/lessons/l1/session')).toHaveLength(2);
+    expect(client.calls.filter((c) => c.path === '/lessons/l1/session?hearts=1')).toHaveLength(2);
   });
 });
 
@@ -217,7 +217,7 @@ describe('the lesson’s name', () => {
 
   // Read from the course map beside the session and shown over the question, which stays the heading.
   it('is written over each question, from the course the lesson was opened from', async () => {
-    testAuth.client = fakeClient({ ...standing, 'GET /lessons/l1/session': ok(view), 'GET /courses/c1/map': ok(map) });
+    testAuth.client = fakeClient({ ...standing, 'GET /lessons/l1/session?hearts=1': ok(view), 'GET /courses/c1/map': ok(map) });
     renderWithProviders(<LessonPlayerScreen lessonId="l1" courseId="c1" onExit={() => undefined} />);
     expect(await screen.findByText('Hamo at the blue gate')).toBeTruthy();
     expect(screen.getByRole('heading', { name: 'Choose the right answer' })).toBeTruthy();
@@ -225,7 +225,7 @@ describe('the lesson’s name', () => {
   });
 
   it('is left out where there is no course to name it from, or the course cannot be read', async () => {
-    testAuth.client = fakeClient({ ...standing, 'GET /lessons/l1/session': ok(view), 'GET /courses/c1/map': serverDown });
+    testAuth.client = fakeClient({ ...standing, 'GET /lessons/l1/session?hearts=1': ok(view), 'GET /courses/c1/map': serverDown });
     const shown = renderWithProviders(<LessonPlayerScreen lessonId="l1" courseId="c1" onExit={() => undefined} />);
     expect(await screen.findByRole('radio', { name: 'av' })).toBeTruthy();
     await waitFor(() => expect(screen.queryByTestId('lesson-title')).toBeNull());
@@ -858,7 +858,7 @@ describe('a lesson opened again', () => {
     localStorage.setItem('hevalo:reasked:resume1', JSON.stringify(['mc']));
     testAuth.client = fakeClient({
       ...standing,
-      'GET /lessons/l1/session': ok(resumed),
+      'GET /lessons/l1/session?hearts=1': ok(resumed),
       'POST /sessions/resume1/answers': ok({ verdict: 'correct', accepted: true, duplicate: false }),
       'POST /sessions/resume1/complete': ok(results),
     });

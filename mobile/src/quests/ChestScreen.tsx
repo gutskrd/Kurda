@@ -17,6 +17,7 @@ import { useI18n } from '../i18n/I18nContext';
 import { useScreenBottomInset, useScreenTopInset } from '../navigation/tabBarLayout';
 import { useDirection } from '../reports/direction';
 import { useCountUp } from '../theme/animate';
+import { PotionArt } from '../hearts/art';
 import { useCelebration } from '../theme/CelebrationParts';
 import { display } from '../theme/fonts';
 import { ClayButton } from '../theme/glass';
@@ -38,6 +39,8 @@ const STAGE_RATIO = 1.25;
 const BUTTON_HEIGHT = 50;
 /** When the opening chest lands from its hop (shared CHEST_HOP): the haptic, the ring and the thrown gold start here. */
 const LAND_MS = CHEST_HOP_MS * CHEST_HOP_LAND;
+/** A potion found in the chest, beside its words. */
+const CHEST_POTION = 40;
 
 /**
  * A quest's chest on its own screen, in the colour of what it holds: its name, the chest standing on the ground and
@@ -148,7 +151,8 @@ export function ChestScreen({
  * motes rising after. Then the contents rise as a tile with a count ("× 40") and "+N Zêr" lands under it while the
  * corner balance counts up to the server's new total. Badges wait for it. Under Reduce Motion the chest stands open
  * and the gold fades in, the column still. For someone who does not earn Zêr it says, once, that Zêr is a members'
- * perk instead of counting none.
+ * perk instead of counting none. A brass or gold chest may hold a potion too, for everyone: it arrives under the Zêr
+ * with its picture, "+1 potion".
  */
 function Opened({ opening, tier, size, stageWidth, ink }: { opening: ChestOpening; tier: ChestTier; size: number; stageWidth: number; ink: string }): React.JSX.Element {
   const { colors } = useTheme();
@@ -181,8 +185,9 @@ function Opened({ opening, tier, size, stageWidth, ink }: { opening: ChestOpenin
   const mayHearOfPlus = isKnownAdult(user) && canBuyPlus;
   const reward = opening.earnsZer ? t('quests.chest.reward', { amount }) : mayHearOfPlus ? t('quests.chest.membersZer') : t('quests.justDone');
 
+  const potion = opening.potion === true;
   // Said once, as it opens.
-  const announce = useEffectEvent(() => AccessibilityInfo.announceForAccessibility?.(reward));
+  const announce = useEffectEvent(() => AccessibilityInfo.announceForAccessibility?.(potion ? `${reward} ${t('potions.chest')}` : reward));
   useEffect(() => announce(), []);
 
   // The lid, light and stars follow the hop; under Reduce Motion it is just open and only the gold fades in.
@@ -237,6 +242,15 @@ function Opened({ opening, tier, size, stageWidth, ink }: { opening: ChestOpenin
           <Text style={[opening.earnsZer ? styles.amount : styles.members, { color: ink }]} accessibilityRole="header" maxFontSizeMultiplier={1.3}>
             {reward}
           </Text>
+          {/* Hung under the words rather than beside them, so the chest above does not move when it is there. */}
+          {potion ? (
+            <View style={[styles.potion, { flexDirection: dir.row }]} testID="chest-potion">
+              <PotionArt size={CHEST_POTION} />
+              <Text style={[styles.potionText, { color: ink }]} maxFontSizeMultiplier={1.3}>
+                {t('potions.chest')}
+              </Text>
+            </View>
+          ) : null}
         </Animated.View>
       </View>
     </>
@@ -292,5 +306,7 @@ const styles = StyleSheet.create({
   balanceText: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold, fontVariant: ['tabular-nums'] },
   amount: { ...display(44), textAlign: 'center', fontVariant: ['tabular-nums'] },
   members: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold, textAlign: 'center', maxWidth: 320 },
+  potion: { position: 'absolute', top: '100%', alignItems: 'center', gap: spacing.sm, marginTop: spacing.xs },
+  potionText: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold },
   bar: { paddingHorizontal: spacing.lg, paddingTop: spacing.sm, gap: spacing.sm },
 });

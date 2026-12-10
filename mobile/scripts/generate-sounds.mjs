@@ -7,6 +7,7 @@
  * Run from the repo root after changing a sound (it needs ffmpeg on the path):
  *
  *   node mobile/scripts/generate-sounds.mjs
+ *   node mobile/scripts/generate-sounds.mjs potion     (only the sounds named)
  *
  * Writes mono AAC files (.m4a) to mobile/assets/sounds/, which both phones play natively at a fifth of a WAV's size.
  */
@@ -121,6 +122,11 @@ const SOUNDS = {
   reward: make(1.2, (buf) => {
     [NOTE.G6, NOTE.B6, NOTE.D7].forEach((n, i) => bell(buf, i * 0.06, hz(n), { gain: 0.35, decay: 0.25, partials: [[1, 1], [2.01, 0.25]] }));
     bell(buf, 0.18, hz(NOTE.G6) / 2, { gain: 0.3, decay: 0.5, length: 1 });
+  }, 0.45),
+  // A potion drunk and the hearts filled: three bell notes rising on E major, then a faint shimmer an octave over the last.
+  potion: make(1.3, (buf) => {
+    [NOTE.E5, NOTE.Gs5, NOTE.B5].forEach((n, i) => bell(buf, i * 0.11, hz(n), { gain: 0.45, decay: 0.35, length: 0.9, partials: [[1, 1], [2, 0.25]] }));
+    bell(buf, 0.33, hz(NOTE.B5) * 2, { gain: 0.1, decay: 0.25, length: 0.8, partials: [[1, 1]] });
   }, 0.45),
 };
 
@@ -416,7 +422,9 @@ function writeM4a(path, wavData) {
 }
 
 mkdirSync(OUT, { recursive: true });
+const only = new Set(process.argv.slice(2));
 for (const [name, data] of Object.entries({ ...SOUNDS, ...MOMENTS, ...TYPEWRITER })) {
+  if (only.size > 0 && !only.has(name)) continue;
   const path = join(OUT, `${name}.m4a`);
   writeM4a(path, data);
   console.log(`${name}.m4a  ${(statSync(path).size / 1024).toFixed(1)} KB`);

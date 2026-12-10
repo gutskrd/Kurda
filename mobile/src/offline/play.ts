@@ -3,8 +3,22 @@
  * grading the server uses (shared `gradeAnswer`), and each first answer is saved as it is given, so a lesson left or
  * killed part-way resumes where it was. Finished, it goes to the outbox for the server to grade again and count; the
  * score shown meanwhile is the phone's, and the XP, streak and the rest come once the server has it.
+ *
+ * It is played with hearts, counted here from the saved first answers as the server counts them. No potion works
+ * offline, so a lesson whose hearts run out can only start again: a new attempt, its earlier answers let go.
  */
-import { gradeAnswer, offlineScore, type OfflineAnswer, type OfflineLesson, type OfflineUnit, type RecordedAnswer } from '@kurda/shared';
+import {
+  LESSON_HEARTS,
+  costsHeart,
+  gradeAnswer,
+  heartsLeft,
+  offlineScore,
+  type Hearts,
+  type OfflineAnswer,
+  type OfflineLesson,
+  type OfflineUnit,
+  type RecordedAnswer,
+} from '@kurda/shared';
 import { generateRequestId } from '../api/client';
 import type { ApiResult } from '../api/types';
 import { deviceStore, type DeviceStore } from '../keyboard/deviceStore';
@@ -23,6 +37,11 @@ export interface Played {
 
 const playKey = (downloadId: string, lessonId: string): string => `hevalo:offline:play:${downloadId}:${lessonId}`;
 
+/** A lesson not yet answered, under an attempt id of its own. */
+function freshPlay(now: number): Played {
+  return { attemptId: generateRequestId(), startedAt: new Date(now).toISOString(), answers: [], graded: {} };
+}
+
 /** The lesson as it was left, or a new start. */
 export async function startPlay(downloadId: string, lessonId: string, store: DeviceStore = deviceStore, now: number = Date.now()): Promise<Played> {
   const raw = await store.get(playKey(downloadId, lessonId));
@@ -34,7 +53,17 @@ export async function startPlay(downloadId: string, lessonId: string, store: Dev
       // A damaged save starts the lesson again.
     }
   }
-  return { attemptId: generateRequestId(), startedAt: new Date(now).toISOString(), answers: [], graded: {} };
+  return freshPlay(now);
+}
+
+/** The hearts a play has left: one gone for each first answer missed where a miss costs one. */
+export function playHearts(lesson: OfflineLesson, played: Played): Hearts {
+  const types = new Map(lesson.exercises.map((ex) => [ex.id, ex.type]));
+  const misses = Object.entries(played.graded).filter(([id, g]) => {
+    const type = types.get(id);
+    return !!type && costsHeart(type, g.accepted);
+  }).length;
+  return { left: heartsLeft(misses, 0), max: LESSON_HEARTS };
 }
 
 /** The session the player is given: the lesson's exercises without their checks, and what was answered before. */
@@ -46,6 +75,7 @@ export function offlineView(unit: OfflineUnit, lesson: OfflineLesson, played: Pl
     completed: false,
     exercises: lesson.exercises.map(({ check: _check, afterAnswer: _after, ...ex }) => ex),
     answered: Object.fromEntries(Object.entries(played.graded).map(([id, g]) => [id, { verdict: g.verdict, accepted: g.accepted }])),
+    hearts: playHearts(lesson, played),
     grammarMd: lesson.grammarMd,
     lessonLang: unit.lessonLang,
     dialect: unit.dialect,
@@ -57,7 +87,8 @@ const NOTHING_YET = { xpAwarded: 0, streak: { current: 0, longest: 0, freezes: 0
 
 /**
  * Grading on this phone, in place of the server's paths. `finish` keeps the finished lesson to send; the saved play is
- * removed only after, so a lesson killed in between is finished again under the same attempt id and counted once.
+ * removed only after, so a lesson killed in between is finished again under the same attempt id and counted once. A
+ * lesson out of hearts is never finished, as the server would not count it; `restart` begins it again instead.
  */
 export function offlineTransport(
   unit: OfflineUnit,
@@ -69,18 +100,22 @@ export function offlineTransport(
   const byId = new Map(lesson.exercises.map((ex) => [ex.id, ex]));
   const key = playKey(unit.downloadId, lesson.lessonId);
   const unknown: ApiResult<never> = { ok: false, error: { kind: 'client', code: 'EXERCISE_NOT_FOUND', message: 'not in this lesson', status: 404 } };
+  const out: ApiResult<never> = { ok: false, error: { kind: 'client', code: 'OUT_OF_HEARTS', message: 'no hearts left', status: 409 } };
+  // The play under way, replaced when the lesson starts again.
+  let current = played;
   return {
     async answer(_session, { exerciseId, answer }): Promise<ApiResult<AnswerResult>> {
       const ex = byId.get(exerciseId);
       if (!ex) return unknown;
+      const first = !current.graded[exerciseId];
+      if (first && playHearts(lesson, current).left === 0) return out;
       const graded = gradeAnswer(ex.check, answer);
-      const first = !played.graded[exerciseId];
       if (first) {
-        played.answers.push({ exerciseId, answer, answeredAt: new Date(now()).toISOString() });
-        played.graded[exerciseId] = graded.correction ? { verdict: graded.verdict, accepted: graded.accepted, correction: graded.correction } : { verdict: graded.verdict, accepted: graded.accepted };
-        await store.set(key, JSON.stringify(played));
+        current.answers.push({ exerciseId, answer, answeredAt: new Date(now()).toISOString() });
+        current.graded[exerciseId] = graded.correction ? { verdict: graded.verdict, accepted: graded.accepted, correction: graded.correction } : { verdict: graded.verdict, accepted: graded.accepted };
+        await store.set(key, JSON.stringify(current));
       }
-      return { ok: true, data: { ...graded, ...(ex.afterAnswer ?? {}), duplicate: !first } };
+      return { ok: true, data: { ...graded, ...(ex.afterAnswer ?? {}), duplicate: !first, hearts: playHearts(lesson, current) } };
     },
     async retry(_session, { exerciseId, answer }) {
       const ex = byId.get(exerciseId);
@@ -88,16 +123,24 @@ export function offlineTransport(
       return { ok: true, data: { ...gradeAnswer(ex.check, answer), ...(ex.afterAnswer ?? {}) } };
     },
     async complete(): Promise<ApiResult<SessionResults>> {
+      const hearts = playHearts(lesson, current);
+      if (hearts.left === 0) return out;
       await finish({
-        attemptId: played.attemptId,
+        attemptId: current.attemptId,
         downloadId: unit.downloadId,
         lessonId: lesson.lessonId,
-        startedAt: played.startedAt,
+        startedAt: current.startedAt,
         finishedAt: new Date(now()).toISOString(),
-        answers: played.answers,
+        answers: current.answers,
+        hearts: true,
       });
       await store.remove(key);
-      return { ok: true, data: { ...offlineScore(lesson.exercises, played.graded), ...NOTHING_YET } };
+      return { ok: true, data: { ...offlineScore(lesson.exercises, current.graded), ...NOTHING_YET, hearts } };
+    },
+    async restart(): Promise<ApiResult<SessionView>> {
+      current = freshPlay(now());
+      await store.set(key, JSON.stringify(current));
+      return { ok: true, data: offlineView(unit, lesson, current) };
     },
   };
 }

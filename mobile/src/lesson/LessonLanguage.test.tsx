@@ -87,12 +87,12 @@ describe('the question before a first lesson', () => {
 
   it('opens the lesson at once for an account that has one', async () => {
     testAuth.user = { ...user, lessonLang: 'tr' };
-    const client = fakeClient({ 'GET /lessons/l1/session': ok(view) });
+    const client = fakeClient({ 'GET /lessons/l1/session?hearts=1': ok(view) });
     testAuth.client = client;
     renderWithProviders(<LessonPlayerScreen lessonId="l1" onExit={() => undefined} />);
     await act(async () => undefined);
     expect(screen.queryByTestId('lesson-lang-sheet')).toBeNull();
-    expect(client.calls.some((c) => c.path === '/lessons/l1/session')).toBe(true);
+    expect(client.calls.some((c) => c.path === '/lessons/l1/session?hearts=1')).toBe(true);
   });
 });
 

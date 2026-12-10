@@ -41,8 +41,8 @@ describe('which chime a moment plays', () => {
     expect(soundFile('reward')).toBe('reward');
   });
 
-  it('has its own sounds for a run, the tree and messages', () => {
-    const own: SoundEvent[] = ['run', 'tree-water', 'tree-grow', 'tree-plant', 'tree-touch', 'message-sent', 'message-received'];
+  it('has its own sounds for a run, a potion, the tree and messages', () => {
+    const own: SoundEvent[] = ['run', 'potion', 'tree-water', 'tree-grow', 'tree-plant', 'tree-touch', 'message-sent', 'message-received'];
     expect(own.map((event) => soundFile(event))).toEqual(own);
   });
 });

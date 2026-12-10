@@ -6,6 +6,7 @@ import { isKnownAdult } from '../gifts/nudges';
 import { PLUS_PAGE_OPEN } from '../plus/open';
 import { CloseIcon, CoinIcon } from '../components/icons';
 import { wrapTab } from '../components/Sheet';
+import { PotionArt } from '../learn/HeartArt';
 import { CelebrationArt } from '../ranks/Celebration';
 import { useRail } from '../social/RailProvider';
 import { describeError } from '../lib/api';
@@ -162,7 +163,7 @@ export function ChestScreen({
           {tier}
         </h2>
         {phase === 'open' && opening ? (
-          <Opened key={index} tier={chest.chest} amount={opening.amount} earnsZer={opening.earnsZer} />
+          <Opened key={index} tier={chest.chest} amount={opening.amount} earnsZer={opening.earnsZer} potion={opening.potion === true} />
         ) : (
           <button
             type="button"
@@ -207,8 +208,9 @@ export function ChestScreen({
 /**
  * The opened chest: it hops, light rises out of it as it lands, its count rises and "+N Zêr" lands. For someone who
  * does not earn Zêr it counts none: a known adult is told once that Zêr is a members' perk, anyone else that the quest is done.
+ * A brass or gold chest holds a potion for every learner (lesson hearts), shown beside the Zêr or alone.
  */
-function Opened({ tier, amount, earnsZer }: { tier: ChestTier; amount: number; earnsZer: boolean }): React.JSX.Element {
+function Opened({ tier, amount, earnsZer, potion }: { tier: ChestTier; amount: number; earnsZer: boolean; potion: boolean }): React.JSX.Element {
   const t = useT();
   const locale = useLocale();
   const { user } = useAuth();
@@ -218,11 +220,16 @@ function Opened({ tier, amount, earnsZer }: { tier: ChestTier; amount: number; e
     <div className={`celebrate chest-opened tone-${TONE[tier]} ${moment.playing ? 'is-playing' : 'is-done'}`} onClick={moment.playing ? moment.skip : undefined}>
       <CelebrationArt flecks={BURST.tier} seed={amount * 7 + tier.length} reach={170} delayMs={LAND_DELAY_MS}>
         <span className="chest-open-stage">
-          {earnsZer && (
-            <span className="chest-tile" aria-hidden="true" style={{ bottom: TILE_AT }}>
-              <CoinIcon size={36} weight="fill" />
-              <span dir="ltr">{`× ${number}`}</span>
+          {potion ? (
+            <span className="chest-tiles" aria-hidden="true" style={{ bottom: TILE_AT }}>
+              {earnsZer && <ZerTile number={number} />}
+              <span className="chest-tile">
+                <PotionArt size={44} />
+                <span dir="ltr">× 1</span>
+              </span>
             </span>
+          ) : (
+            earnsZer && <ZerTile number={number} style={{ bottom: TILE_AT }} />
           )}
           <Chest tier={tier} open popping size={CHEST_SIZE} />
         </span>
@@ -235,11 +242,28 @@ function Opened({ tier, amount, earnsZer }: { tier: ChestTier; amount: number; e
           <span dir="ltr">{t('quests.reward', { amount: number })}</span>
         </p>
       ) : (
-        <p className="celebrate-details chest-members" role="status">
-          {PLUS_PAGE_OPEN && isKnownAdult(user) ? t('quests.membersZer') : t('quests.doneOne')}
+        !potion && (
+          <p className="celebrate-details chest-members" role="status">
+            {PLUS_PAGE_OPEN && isKnownAdult(user) ? t('quests.membersZer') : t('quests.doneOne')}
+          </p>
+        )
+      )}
+      {potion && (
+        <p className="celebrate-details chest-potion-line" role="status">
+          {t('quests.potion')}
         </p>
       )}
     </div>
+  );
+}
+
+/** The Zêr the chest held, as a tile risen over its open lid. */
+function ZerTile({ number, style }: { number: string; style?: React.CSSProperties }): React.JSX.Element {
+  return (
+    <span className="chest-tile" aria-hidden="true" style={style}>
+      <CoinIcon size={36} weight="fill" />
+      <span dir="ltr">{`× ${number}`}</span>
+    </span>
   );
 }
 

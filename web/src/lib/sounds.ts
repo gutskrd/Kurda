@@ -7,6 +7,7 @@
  *   complete          four notes rising to the octave, the last left to ring
  *   reward            three quick high notes over a low shimmer, for a streak kept today
  *   run               five, ten, fifteen… right in a row: three bright notes rising on D
+ *   potion            a potion drunk in a lesson: three bell notes rising on E, then a faint high shimmer
  *   tree-water        the tree watered: droplets over a soft trickle
  *   tree-grow         the tree grown a stage: five warm notes climbing over a breath of leaves
  *   tree-plant        a tree planted or a kind bought: a seed settling into soil
@@ -19,7 +20,7 @@
  * Message sounds instead. A touch of the tree and the message sounds keep their own pace (`OWN_PACE`), so they never
  * swallow a chime.
  */
-export type LessonSound = 'correct' | 'wrong' | 'complete' | 'reward' | 'run' | 'tree-water' | 'tree-grow' | 'tree-plant' | 'tree-touch';
+export type LessonSound = 'correct' | 'wrong' | 'complete' | 'reward' | 'run' | 'potion' | 'tree-water' | 'tree-grow' | 'tree-plant' | 'tree-touch';
 export type MessageSound = 'message-sent' | 'message-received';
 
 const KEY = 'hevalo_lesson_sounds';
@@ -260,6 +261,10 @@ export function playLessonSound(sound: LessonSound, step = 0): void {
       [hz(17), hz(21)].forEach((f, i) => bell(c, at + i * 0.07, f, 0.08, 0.3));
       bell(c, at + 0.14, hz(24), 0.1, 0.8, 0.4);
       bell(c, at + 0.14, hz(17), 0.03, 0.6);
+    } else if (sound === 'potion') {
+      // E5, G♯5, B5 a beat apart, each with a quieter octave and ringing ~350 ms, then B6 as a faint shimmer.
+      [hz(7), hz(11), hz(14)].forEach((f, i) => bell(c, at + i * 0.11, f, 0.07, 0.35, 0.25));
+      bell(c, at + 0.33, hz(26), 0.007, 0.25, 0);
     } else if (sound === 'tree-water') {
       hush(c, at, 1.15, 0.025, 'bandpass', 2600, { rise: 0.15 });
       for (const [when, freq, level] of WATER_DROPS) drop(c, at + when, freq, level, { rise: 1.6 });
