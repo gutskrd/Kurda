@@ -2051,7 +2051,7 @@ export const tr: Catalog = {
   'letters.sticker.name.book': 'Açık kitap',
   'letters.sticker.name.trophy': 'Kupa',
   'letters.sticker.name.tea': 'Bir bardak çay',
-  'letters.sticker.name.saz': 'Saz',
+  'letters.sticker.name.saz': 'Tembûr',
   'letters.sticker.name.narcissus': 'Nergis',
   'letters.sticker.name.pomegranate': 'Nar',
   'letters.sticker.name.mountains': 'Dağlar',

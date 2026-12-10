@@ -2056,7 +2056,7 @@ export const de: Catalog = {
   'letters.sticker.name.book': 'Offenes Buch',
   'letters.sticker.name.trophy': 'Pokal',
   'letters.sticker.name.tea': 'Glas Tee',
-  'letters.sticker.name.saz': 'Saz',
+  'letters.sticker.name.saz': 'Tembûr',
   'letters.sticker.name.narcissus': 'Narzisse',
   'letters.sticker.name.pomegranate': 'Granatapfel',
   'letters.sticker.name.mountains': 'Berge',

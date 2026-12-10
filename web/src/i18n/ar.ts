@@ -1140,7 +1140,7 @@ export const ar: Catalogue = {
   'letters.sticker.book': 'كتاب مفتوح',
   'letters.sticker.trophy': 'كأس',
   'letters.sticker.tea': 'كوب شاي',
-  'letters.sticker.saz': 'ساز',
+  'letters.sticker.saz': 'طنبور',
   'letters.sticker.narcissus': 'نرجس',
   'letters.sticker.pomegranate': 'رمّان',
   'letters.sticker.mountains': 'جبال',

@@ -2,7 +2,7 @@
  * The shop's icons: Kurdish things painted as they are — a ripe pomegranate,
  * a glass of tea on its saucer (the tea gift's own drawing, from the shared
  * package), a seal of red wax with the sun of the
- * Kurdish flag pressed into it, a saz, a dove carrying a letter — painted by
+ * Kurdish flag pressed into it, a tembûr, a dove carrying a letter — painted by
  * hand rather than modelled: each one's colours laid in, its light and its
  * shadow laid over them as shapes of their own, brushed over and drawn in
  * (brush.mjs), and cut out of the dark, so that it lies over a profile
@@ -706,9 +706,9 @@ export const ICONS = [
   },
   {
     key: 'saz',
-    ku: 'Saz',
-    en: 'Saz',
-    // a saz lying slantwise, painted: the pear of its bowl, staves of dark mulberry showing round a pale spruce face
+    ku: 'Tembûr',
+    en: 'Tembûr',
+    // a tembûr lying slantwise, painted: the pear of its bowl, staves of dark mulberry showing round a pale spruce face
     // with its small sound hole and its bridge, the long walnut neck with its frets tied round it, the pegs at its
     // head, the strings running the length of it, the varnish catching the light in long streaks
     still(rnd) {

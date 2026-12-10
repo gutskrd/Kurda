@@ -2055,7 +2055,7 @@ export const ku: Catalog = {
   'letters.sticker.name.book': 'Pirtûka vekirî',
   'letters.sticker.name.trophy': 'Kasa xelatê',
   'letters.sticker.name.tea': 'Îstîkana çayê',
-  'letters.sticker.name.saz': 'Saz',
+  'letters.sticker.name.saz': 'Tembûr',
   'letters.sticker.name.narcissus': 'Nêrgiz',
   'letters.sticker.name.pomegranate': 'Hinar',
   'letters.sticker.name.mountains': 'Çiya',

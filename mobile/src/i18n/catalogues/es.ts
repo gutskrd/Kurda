@@ -2054,7 +2054,7 @@ export const es: Catalog = {
   'letters.sticker.name.book': 'Libro abierto',
   'letters.sticker.name.trophy': 'Trofeo',
   'letters.sticker.name.tea': 'Vaso de té',
-  'letters.sticker.name.saz': 'Saz',
+  'letters.sticker.name.saz': 'Tembûr',
   'letters.sticker.name.narcissus': 'Narciso',
   'letters.sticker.name.pomegranate': 'Granada',
   'letters.sticker.name.mountains': 'Montañas',

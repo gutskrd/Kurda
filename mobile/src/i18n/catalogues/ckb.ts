@@ -2054,7 +2054,7 @@ export const ckb: Catalog = {
   'letters.sticker.name.book': 'کتێبی کراوە',
   'letters.sticker.name.trophy': 'جامی خەڵات',
   'letters.sticker.name.tea': 'ئیستیکانی چا',
-  'letters.sticker.name.saz': 'ساز',
+  'letters.sticker.name.saz': 'تەمبوور',
   'letters.sticker.name.narcissus': 'نێرگز',
   'letters.sticker.name.pomegranate': 'هەنار',
   'letters.sticker.name.mountains': 'چیاکان',

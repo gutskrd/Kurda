@@ -1150,7 +1150,7 @@ export const ku: Catalogue = {
   'letters.sticker.book': 'Pirtûka vekirî',
   'letters.sticker.trophy': 'Xelat',
   'letters.sticker.tea': 'Îstîkanek çay',
-  'letters.sticker.saz': 'Saz',
+  'letters.sticker.saz': 'Tembûr',
   'letters.sticker.narcissus': 'Nêrgiz',
   'letters.sticker.pomegranate': 'Hinar',
   'letters.sticker.mountains': 'Çiya',

@@ -1,5 +1,5 @@
 /**
- * The living rounds of the warm gifts (gift-art-warm.ts): tea and coffee, the apples, the samovar, the drum and the saz.
+ * The living rounds of the warm gifts (gift-art-warm.ts): tea and coffee, the apples, the samovar, the drum and the tembûr.
  * Each layer named here is painted by the gift's drawing under the same name, back to front.
  */
 import { giftLoop, giftLoopSmooth, giftLoopSweepLayers, giftLoopWisp, type GiftLoop, type GiftLoopPlan } from './gift-loop.js';
@@ -150,10 +150,10 @@ function note(box: GiftLoopPlan['box'], at: readonly [number, number], born: num
   };
 }
 
-/** Where each stretch of the saz's strings lights, as boxes up its neck. */
+/** Where each stretch of the tembûr's strings lights, as boxes up its neck. */
 const SHIMMER_BOXES: Array<GiftLoopPlan['box']> = [[25, 84, 17, 20], [34, 72, 18, 20], [45, 58, 19, 22], [56, 46, 18, 20], [67, 34, 17, 20]];
 
-/** The saz: its strings ring, the light running up them, the tassel swaying, and a note or two rising into the air. */
+/** The tembûr: its strings ring, the light running up them, the tassel swaying, and a note or two rising into the air. */
 const saz = giftLoop(4400, {
   tassel: { box: [88, 28, 7, 19], origin: [91, 29.2], motion: (t) => ({ rot: 3.2 * Math.sin(TAU * t - 0.4) }) },
   ...giftLoopSweepLayers(['shimmer1', 'shimmer2', 'shimmer3', 'shimmer4', 'shimmer5'], SHIMMER_BOXES, 200, 1500, 1),

@@ -1145,7 +1145,7 @@ export const nl: Catalogue = {
   'letters.sticker.book': 'Open boek',
   'letters.sticker.trophy': 'Trofee',
   'letters.sticker.tea': 'Glaasje thee',
-  'letters.sticker.saz': 'Saz',
+  'letters.sticker.saz': 'Tembûr',
   'letters.sticker.narcissus': 'Narcis',
   'letters.sticker.pomegranate': 'Granaatappel',
   'letters.sticker.mountains': 'Bergen',

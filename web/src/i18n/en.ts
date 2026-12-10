@@ -1211,7 +1211,7 @@ export const en = {
   'letters.sticker.book': 'Open book',
   'letters.sticker.trophy': 'Trophy',
   'letters.sticker.tea': 'Glass of tea',
-  'letters.sticker.saz': 'Saz',
+  'letters.sticker.saz': 'Tembûr',
   'letters.sticker.narcissus': 'Narcissus',
   'letters.sticker.pomegranate': 'Pomegranate',
   'letters.sticker.mountains': 'Mountains',
