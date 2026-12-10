@@ -12,16 +12,16 @@ FROM node:22-alpine
 WORKDIR /app
 ENV NODE_ENV=production
 
-# install with just the manifests so Docker layer-caches dependencies
+# Install from the manifests alone so Docker caches the dependency layer. Only the
+# server's workspaces and the root are installed: the image runs nothing from the
+# web, admin or phone apps, whose packages would make the image several times larger.
 COPY package.json package-lock.json ./
 COPY api/package.json api/
 COPY shared/package.json shared/
-COPY admin/package.json admin/
-COPY mobile/package.json mobile/
 # a font, so sharp can draw the signature every community picture carries;
 # node:22-alpine ships none, and text would render as empty boxes without one
 RUN apk add --no-cache font-dejavu
-RUN npm ci --omit=dev
+RUN npm ci --omit=dev --workspace api --workspace shared --include-workspace-root
 
 COPY shared/ shared/
 COPY api/ api/
