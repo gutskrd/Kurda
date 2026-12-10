@@ -11,6 +11,8 @@ import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
 import { renderWithProviders } from '../reports/testing/harness';
 import { patchReactNativeWeb } from '../reports/testing/rnWebPatches';
 import { fakeClient, ok, testAuth } from '../reports/testing/auth';
+import { CheckoutContextProvider, type CheckoutApi } from '../checkout/CheckoutProvider';
+import { CLOSED } from '../checkout/checkout';
 import { ChestScreen } from './ChestScreen';
 
 /*
@@ -44,13 +46,43 @@ describe('the chest screen', () => {
     expect(screen.getByRole('button', { name: 'Continue' })).toBeTruthy();
   });
 
-  it('says once that Zêr in chests is a members’ perk to someone who does not earn it, and counts none', async () => {
-    testAuth.client = fakeClient({ 'POST /me/quests/q%3Astreak/claim': ok({ questId: 'q:streak', tier: 'rare', currency: 'zer', amount: 0, balance: 40, earnsZer: false }) });
-    renderWithProviders(<ChestScreen questId="q:streak" tier="rare" onDone={() => undefined} />);
-    fireEvent.click(screen.getByRole('button', { name: 'Open the chest' }));
-    expect(await screen.findByRole('heading', { name: 'Zêr in chests comes with Hevalo+.' })).toBeTruthy();
-    expect(screen.queryByText('× 0')).toBeNull();
-    expect(screen.queryByLabelText('You have 40 Zêr')).toBeNull();
+  describe('for someone who does not earn Zêr', () => {
+    const empty = ok({ questId: 'q:streak', tier: 'rare', currency: 'zer', amount: 0, balance: 40, earnsZer: false });
+    /** An open checkout, the one way the phone shows Hevalo+ to someone. */
+    const openCheckout = (): CheckoutApi => {
+      const none = () => undefined;
+      return {
+        state: { ...CLOSED, availability: 'open', products: {}, membership: { member: false, until: null, via: null, subscription: null }, platform: 'apple' },
+        buy: none, restore: none, manage: none, redeemCode: none, retry: none, wake: none, dismiss: none, refreshMembership: none, giftsTold: none,
+      };
+    };
+    const open = (knownAdult: boolean) => {
+      testAuth.user = { ...testAuth.user, knownAdult };
+      testAuth.client = fakeClient({ 'POST /me/quests/q%3Astreak/claim': empty });
+      renderWithProviders(
+        <CheckoutContextProvider value={openCheckout()}>
+          <ChestScreen questId="q:streak" tier="rare" onDone={() => undefined} />
+        </CheckoutContextProvider>,
+      );
+      fireEvent.click(screen.getByRole('button', { name: 'Open the chest' }));
+    };
+    afterEach(() => {
+      testAuth.user = { ...testAuth.user, knownAdult: undefined };
+    });
+
+    it('tells a known adult once that Zêr in chests is a members’ perk, and counts none', async () => {
+      open(true);
+      expect(await screen.findByRole('heading', { name: 'Zêr in chests comes with Hevalo+.' })).toBeTruthy();
+      expect(screen.queryByText('× 0')).toBeNull();
+      expect(screen.queryByLabelText('You have 40 Zêr')).toBeNull();
+    });
+
+    it('only says the quest is done to anyone whose age is not known, with no word of Hevalo+', async () => {
+      open(false);
+      expect(await screen.findByRole('heading', { name: 'Quest complete!' })).toBeTruthy();
+      expect(screen.queryByText(/Hevalo\+/)).toBeNull();
+      expect(screen.queryByText('× 0')).toBeNull();
+    });
   });
 
   it('simply stands open under Reduce Motion, the column still, the gold fading in', async () => {

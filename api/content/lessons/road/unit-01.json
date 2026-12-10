@@ -3749,7 +3749,7 @@
                     "prompt": "Şev baş!",
                     "options": [
                       "Good night!",
-                      "Good morning!",
+                      "Good day!",
                       "Goodbye!"
                     ],
                     "correctIndex": 0,
@@ -3786,7 +3786,7 @@
                     "voice": "hamo",
                     "prompt": "Roj baş!",
                     "options": [
-                      "Good morning!",
+                      "Good day!",
                       "Good night!",
                       "Welcome!"
                     ],
@@ -3794,7 +3794,7 @@
                     "new": [
                       {
                         "ku": "Roj baş!",
-                        "en": "Good morning!"
+                        "en": "Good day!"
                       }
                     ]
                   }
@@ -3893,12 +3893,12 @@
                       {
                         "speaker": 0,
                         "text": "Roj baş! Tu çawa yî?",
-                        "en": "Good morning! How are you?"
+                        "en": "Good day! How are you?"
                       },
                       {
                         "speaker": 1,
                         "text": "Roj baş! Ez baş im, spas.",
-                        "en": "Good morning! I’m fine, thanks."
+                        "en": "Good day! I’m fine, thanks."
                       },
                       {
                         "speaker": 0,
@@ -4019,7 +4019,7 @@
               "key": "u01s4l4",
               "position": 4,
               "titleKu": "Roj baş, Sêvan!",
-              "titleEn": "Good morning, Sêvan!",
+              "titleEn": "Good day, Sêvan!",
               "exercises": [
                 {
                   "position": 1,
@@ -4030,7 +4030,7 @@
                     "voice": "hamo",
                     "prompt": "Roj baş!",
                     "options": [
-                      "Good morning!",
+                      "Good day!",
                       "Good night!",
                       "Goodbye!"
                     ],
@@ -4248,7 +4248,7 @@
                     "pairs": [
                       {
                         "left": "Roj baş!",
-                        "right": "Good morning!"
+                        "right": "Good day!"
                       },
                       {
                         "left": "Şev baş!",

@@ -7,6 +7,8 @@ import { CHEST_BOX, CHEST_HOP_LAND, CHEST_HOP_MS, CHEST_OPEN_TOP, celebrationPla
 import { useMotionAlive } from '../a11y/useMotionAlive';
 import { useReducedMotion } from '../a11y/useReducedMotion';
 import { useAuth } from '../auth/AuthContext';
+import { useCanBuy } from '../checkout/CheckoutProvider';
+import { isKnownAdult } from '../gifts/nudges';
 import { useCelebrationHold } from '../badges/BadgeCelebrationHost';
 import { TONES, mix } from '../coursemap/path';
 import { haptic } from '../feedback/haptics';
@@ -173,7 +175,11 @@ function Opened({ opening, tier, size, stageWidth, ink }: { opening: ChestOpenin
   };
   const balance = useCountUp(opening.balance, { from: Math.max(0, opening.balance - opening.amount), delayMs: plan.detailsDelayMs });
   const amount = formatNumber(opening.amount, locale);
-  const reward = opening.earnsZer ? t('quests.chest.reward', { amount }) : t('quests.chest.membersZer');
+  // Only a known adult who could buy Hevalo+ here is told that a member's chest holds Zêr; anyone else just finishes.
+  const { user } = useAuth();
+  const canBuyPlus = useCanBuy('plus');
+  const mayHearOfPlus = isKnownAdult(user) && canBuyPlus;
+  const reward = opening.earnsZer ? t('quests.chest.reward', { amount }) : mayHearOfPlus ? t('quests.chest.membersZer') : t('quests.justDone');
 
   // Said once, as it opens.
   const announce = useEffectEvent(() => AccessibilityInfo.announceForAccessibility?.(reward));

@@ -2,6 +2,8 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { BURST, CHEST_BOX, compactCount, CHEST_HOP_LAND, CHEST_HOP_MS, CHEST_OPEN_TOP, celebrationPlan, type ChestOpening, type ChestTier } from '@kurda/shared';
 import { useAuth } from '../auth/AuthProvider';
+import { isKnownAdult } from '../gifts/nudges';
+import { PLUS_PAGE_OPEN } from '../plus/open';
 import { CloseIcon, CoinIcon } from '../components/icons';
 import { wrapTab } from '../components/Sheet';
 import { CelebrationArt } from '../ranks/Celebration';
@@ -203,12 +205,13 @@ export function ChestScreen({
 }
 
 /**
- * The opened chest: it hops, light rises out of it as it lands, its count rises and "+N Zêr" lands. For
- * someone who does not earn Zêr it says, once, that Zêr is a members' perk instead of counting none.
+ * The opened chest: it hops, light rises out of it as it lands, its count rises and "+N Zêr" lands. For someone who
+ * does not earn Zêr it counts none: a known adult is told once that Zêr is a members' perk, anyone else that the quest is done.
  */
 function Opened({ tier, amount, earnsZer }: { tier: ChestTier; amount: number; earnsZer: boolean }): React.JSX.Element {
   const t = useT();
   const locale = useLocale();
+  const { user } = useAuth();
   const moment = useCelebrationMoment(LAND_DELAY_MS);
   const number = new Intl.NumberFormat(locale).format(amount);
   return (
@@ -233,7 +236,7 @@ function Opened({ tier, amount, earnsZer }: { tier: ChestTier; amount: number; e
         </p>
       ) : (
         <p className="celebrate-details chest-members" role="status">
-          {t('quests.membersZer')}
+          {PLUS_PAGE_OPEN && isKnownAdult(user) ? t('quests.membersZer') : t('quests.doneOne')}
         </p>
       )}
     </div>

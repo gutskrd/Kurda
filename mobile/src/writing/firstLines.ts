@@ -22,7 +22,7 @@ export const FIRST_LINES: Readonly<Record<CourseScript, readonly FirstLine[]>> =
   ],
   ckb: [
     { line: 'سڵاو! چۆنیت؟', meaning: 'writing.firstLine.meaning.hello' },
-    { line: 'بەیانی باش! چۆنیت؟', meaning: 'writing.firstLine.meaning.morning' },
+    { line: 'ڕۆژ باش! چۆنیت؟', meaning: 'writing.firstLine.meaning.morning' },
     { line: 'ئەمڕۆ ڕۆژێکی خۆشە.', meaning: 'writing.firstLine.meaning.day' },
     { line: 'زۆر سوپاس!', meaning: 'writing.firstLine.meaning.thanks' },
   ],

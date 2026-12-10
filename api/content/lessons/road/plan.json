@@ -300,7 +300,7 @@
               "beat": "Night falls on Sêvan. Hamo shows you to the guest room, “Şev baş!”, and in the morning he is at the gate with tea: “Roj baş!” You set off with Hevalo to see the village, “Bi xatirê te!”, and Hamo waves: “Bi xêr biçî!” Ten steps down the lane, Hevalo turns back for an apple.",
               "voice": "hamo",
               "new": [
-                {"ku": "Roj baş!", "en": "Good morning! (word for word “good day”)", "pos": "phrase", "forms": ["roj", "baş"]},
+                {"ku": "Roj baş!", "en": "Good day!", "pos": "phrase", "forms": ["roj", "baş"]},
                 {"ku": "Şev baş!", "en": "Good night!", "pos": "phrase", "forms": ["şev", "baş"]},
                 {"ku": "Bi xatirê te!", "en": "Goodbye! (said by the one who leaves, to one person)", "pos": "phrase", "forms": ["bi", "xatirê", "te"]},
                 {"ku": "Bi xêr biçî!", "en": "Go well! (the answer to “Bi xatirê te!”)", "pos": "phrase", "forms": ["bi", "xêr", "biçî"]}
@@ -310,7 +310,7 @@
               "key": "u01s4l4",
               "position": 4,
               "titleKu": "Roj baş, Sêvan!",
-              "titleEn": "Good morning, Sêvan!",
+              "titleEn": "Good day, Sêvan!",
               "focus": "review",
               "beat": "Your first morning walk through the village with Hevalo: hello to everyone, yes, no, thank you, I want, I don’t know, goodbye; and back at the blue gate, Hamo with the tea, asking what you saw. Tomorrow, he says, the neighbours are coming.",
               "voice": "hamo",
@@ -381,7 +381,7 @@
                 {"ku": "mêvan", "en": "guest", "pos": "noun", "gender": "mf", "forms": ["mêvan", "mêvanên", "mêvanan", "mêvanek", "mêvanê", "mêvanekî", "mêvanî", "mêvana", "mêvaneke"]},
                 {"ku": "mêr", "en": "man; husband", "pos": "noun", "gender": "m", "forms": ["mêr", "mêrên", "mêran", "mêrek", "mêrê", "mêrekî", "mêrî"]},
                 {"ku": "jin", "en": "woman; wife", "pos": "noun", "gender": "f", "forms": ["jin", "jinên", "jinan", "jinek", "jina", "jinê", "jineke"]},
-                {"ku": "ajel", "en": "animal", "pos": "noun", "gender": "m", "forms": ["ajel", "ajelên", "ajelan", "ajelek", "ajelê", "ajelekî"]}
+                {"ku": "ajal", "en": "animal", "pos": "noun", "gender": "m", "forms": ["ajal", "ajalên", "ajalan", "ajalek", "ajalê", "ajalekî"]}
               ],
               "sayings": [
                 {"ku": "Şêr şêr e, çi jin e, çi mêr e.", "en": "A lion is a lion, whether woman or man.", "words": [{"ku": "şêr", "en": "lion"}]}
@@ -610,7 +610,7 @@
           "titleKu": "Ev mala me ye",
           "titleEn": "This is our house",
           "grammar": "this and that after li: li vê odeyê (feminine, -ê), li vî …-î (masculine); li vir, li wir",
-          "grammarMd": "**Hevalo:** *Li* means in or at. After it, *ev*, this, turns into *vê*, and a “she” word takes *-ê*. My favourite sentence:\n\n- **Li ==vê== dar==ê== sêvên sor hene.** There are red apples on this tree.\n- **Li ==vê== ode==yê== mirîşkek heye!** There’s a hen in this room!\n\n**Xezo:** With a “he” word, it’s *-î* instead of *-ê*.\n\n- **Heşt nivîn? Li ser ban==î==?** Eight beds? On the roof?\n\n**Hamo:** Here is *li vir*, over there is *li wir*. The best seat is always *li vir*, next to the teapot.\n\n- **Fermo, li ==vir== rûne!** Please, sit down here!\n- **Pisîk li ==wir== e, li hewşê.** The cat is over there, in the yard.",
+          "grammarMd": "**Hevalo:** *Li* means in or at. After it, *ev*, this, turns into *vê*, and a “she” word takes *-ê*. My favourite sentence:\n\n- **Li ==vê== dar==ê== sêvên sor hene.** There are red apples on this tree.\n- **Li ==vê== ode==yê== mirîşkek heye!** There’s a hen in this room!\n\n**Xezo:** With a “he” word, *ev* turns into *vî*, and the word can take *-î* instead of *-ê*.\n\n- **Heşt nivîn? Li ser ban==î==?** Eight beds? On the roof?\n\n**Hamo:** Here is *li vir*, over there is *li wir*. The best seat is always *li vir*, next to the teapot.\n\n- **Fermo, li ==vir== rûne!** Please, sit down here!\n- **Pisîk li ==wir== e, li hewşê.** The cat is over there, in the yard.",
           "lessons": [
             {
               "key": "u03s1l1",
@@ -1450,7 +1450,7 @@
           "titleKu": "Li bajêr",
           "titleEn": "In town",
           "grammar": "finding the way: li rastê, li çepê, rasterast; bajar becomes bajêr after a word of place (li bajêr)",
-          "grammarMd": "**Hamo:** Three words for the way: *li rastê* on the right, *li çepê* on the left, *rasterast* straight on. I still get lost.\n\n- **==Rasterast== here, kolan ==li rastê== ye.** Go straight on, the street is on the right.\n- **==Li çepê== herin!** Go left!\n\n**Xezo:** After a place word, *bajar* becomes *bajêr*. With a word after it, it stays *bajar*.\n\n- **Li baj==ê==r? Aferîn!** To town? Great!\n- **Ez li ==bajar==ê xwe winda dibim!** I get lost in my own town!\n\n**Hevalo:** Up is *jor*, down is *jêr*. I like *jor*: the best apples grow at the top.\n\n- **Hevalo li ==jor== e, li ser banî.** Hevalo is up there, on the roof.\n- **Hevalo, were ==jêr==!** Hevalo, come down!",
+          "grammarMd": "**Hamo:** Three words for the way: *li rastê* on the right, *li çepê* on the left, *rasterast* straight on. I still get lost.\n\n- **==Rasterast== here, kolan ==li rastê== ye.** Go straight on, the street is on the right.\n- **==Li çepê== herin!** Go left!\n\n**Xezo:** After a place word, *bajar* becomes *bajêr*. With a word after it, it stays *bajar*.\n\n- **Li baj==ê==r? Aferîn!** In town? Great!\n- **Ez li ==bajar==ê xwe winda dibim!** I get lost in my own town!\n\n**Hevalo:** Up is *jor*, down is *jêr*. I like *jor*: the best apples grow at the top.\n\n- **Hevalo li ==jor== e, li ser banî.** Hevalo is up there, on the roof.\n- **Hevalo, were ==jêr==!** Hevalo, come down!",
           "lessons": [
             {
               "key": "u06s1l1",
@@ -1680,7 +1680,7 @@
               "beat": "Packing: a mountain of shoes, bags and parcels by the door. Hamo sorts it all out: this bag is mine, that one is yours, and nothing at all belongs to Hevalo except the apples. In the street a man stops and stares: he knows Hamo, they were at school together, and they talk until Hamo’s mother phones to ask where he is, as she does every day.",
               "voice": "hamo",
               "new": [
-                {"ku": "çiqas", "en": "how much, how far", "pos": "question", "forms": ["çiqas"]},
+                {"ku": "çiqas", "en": "how much, how many", "pos": "question", "forms": ["çiqas"]},
                 {"ku": "kîjan", "en": "which", "pos": "question", "forms": ["kîjan"]},
                 {"ku": "nas kirin", "en": "to know (a person), to recognise", "pos": "verb", "forms": ["nas", "kirin"]},
                 {"ku": "telefon kirin", "en": "to phone (telefonî … kirin)", "pos": "verb", "forms": ["telefon", "kirin", "telefonî"]},
@@ -2743,7 +2743,7 @@
           "titleKu": "Min dixwar, ez diçûm",
           "titleEn": "I was eating, I was going",
           "grammar": "the past continuous: di- + the past stem, for what used to happen or was happening (ez diçûm, min dixwar, wan digot)",
-          "grammarMd": "**Hevalo:** Put *di-* in front of the past form, and you get “used to” or “was doing”.\n\n- **Dema ku Dapîr keçik bû, ew her havîn ==di==hat vir.** When Dapîr was a girl, she used to come here every summer.\n- **Her êvar ew ==di==çû golê, cem Zerê, û îro jî.** Every evening he used to go to the lake, to Zerê, and today too.\n\n**Xezo:** With eat, say, do and the like, the doer is still *min*, *wê*, *wan*, just as in the plain past.\n\n- **==Wê== her nîvro li golê avjenî ==di==kir.** She used to swim in the lake every afternoon.\n\n**Hamo:** It’s the voice of old stories: what kept happening, summer after summer.\n\n- **Nozdeh havînan dayika wê lorî jê re ==di==got.** For nineteen summers her mother sang her a lullaby.",
+          "grammarMd": "**Hevalo:** Put *di-* in front of the past form, and you get “used to” or “was doing”.\n\n- **Dema ku Dapîr keçik bû, ew her havîn ==di==hat vir.** When Dapîr was a girl, she used to come here every summer.\n- **Her êvar ew ==di==çû golê, cem Zerê, û îro jî.** Every evening he used to go to the lake, to Zerê, and today too.\n\n**Xezo:** With eat, say, do and the like, the doer is still *min*, *wê*, *wan*, just as in the plain past.\n\n- **==Wê== her nîvro li golê avjenî ==di==kir.** She used to swim in the lake every day at noon.\n\n**Hamo:** It’s the voice of old stories: what kept happening, summer after summer.\n\n- **Nozdeh havînan dayika wê lorî jê re ==di==got.** For nineteen summers her mother sang her a lullaby.",
           "lessons": [
             {
               "key": "u10s3l1",
@@ -2751,7 +2751,7 @@
               "titleKu": "Berê li vir",
               "titleEn": "Here, long ago",
               "focus": "meet",
-              "beat": "At the old stone house Dapîr stops at the door. This was her family’s summer home: in those days they used to come up from the plain every summer, it was the custom, and she used to swim in the lake every afternoon, dry curd on that very roof and look after the lambs, all day long, from morning to night.",
+              "beat": "At the old stone house Dapîr stops at the door. This was her family’s summer home: in those days they used to come up from the plain every summer, it was the custom, and she used to swim in the lake every day at noon, dry curd on that very roof and look after the lambs, all day long, from morning to night.",
               "voice": "hamo",
               "new": [
                 {"ku": "di-", "en": "was …-ing, used to (for what went on before: diçûm, min dixwar)", "pos": "particle", "forms": ["dixwar", "dixwarin", "vedixwar", "dikir", "digot", "digotin", "didît", "dida", "dianî", "dixwest", "dixwend", "dinivîsî", "dikirî", "dipijand", "diçûm", "diçûyî", "diçû", "diçûn", "dihatim", "dihat", "dihatin", "dibûm", "dibû", "dibûn", "rûdinişt", "radibû", "radiza", "diket", "dima", "digihîşt", "dimeşiya", "dikenî", "digirî", "disekinî", "dijiya", "dixebitî", "dizanî", "dizanibû", "dilîst", "dipirsî", "dihizirî", "dibihîst", "digirt", "ditirsiya", "dilîstin", "nedizanî", "nediçûm", "nediçûn", "didot", "didotin", "çêdikir"]},
@@ -3493,7 +3493,6 @@
     {"ku": "Li ber dergehê şîn", "reason": "chapter 12 teaches dergeh, the proper word for a yard’s big gate, and its lesson is now titled with it, as its conversation and lines already were; chapters 3, 4 and 7 keep “deriyê şîn” for the same blue gate — confirm"},
     {"ku": "tunebû", "reason": "the past of tune is written as one word, tunebû / tunebûn, as the chapter 9 grammar note and “Hebû tunebû” write it; lines met before it is taught say “nebû” instead — confirm the spelling"},
     {"ku": "wêne", "reason": "wêne is masculine, so on its own after a word of place or as an object it is wêneyî (“li ser wêneyî”, “li wêneyî dinêre”, “Wêneyî bide min”), and with a possessor wêneyê (“wêneyê me”) — confirm, and whether the owner says wêneyî or plain wêne"},
-    {"ku": "Roj baş!", "reason": "glossed “Good morning! (word for word “good day”)”, as the conversations translate it; “Sibê baş!” is not taught — confirm, and whether the owner wants “Sibê baş!” as well"},
     {"ku": "mal û hal", "reason": "taught as “household, home and belongings” and used for the whole household asleep by the fire (“hemû mal û hal radiza”); if it only means home and belongings, those lines want “hemû malbat” — confirm"},
     {"ku": "li cem", "reason": "budget: chapter 3 brings in 58 items (56 before), its talk lesson u03s3l3 six: “li cem” moves up from chapter 6 and “din” comes in for “Nîvê din li ku ye?”"},
     {"ku": "ma", "reason": "budget: chapter 7 brings in 73 items (72 before): “ma” moves up from chapter 9 for the owner’s “Çardeh roj ma ji Newrozê re.”"},

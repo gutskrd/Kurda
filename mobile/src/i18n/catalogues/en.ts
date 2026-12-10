@@ -2072,7 +2072,7 @@ export const en: Catalog = {
   'writing.font.book': 'Book',
   'writing.firstLine.ask': 'Need a first line?',
   'writing.firstLine.meaning.hello': 'Hello! How are you?',
-  'writing.firstLine.meaning.morning': 'Good morning! How are you?',
+  'writing.firstLine.meaning.morning': 'Good day! How are you?',
   'writing.firstLine.meaning.day': 'It’s a lovely day today.',
   'writing.firstLine.meaning.thanks': 'Thanks a lot!',
   'writing.lightsOut': 'Lights out',

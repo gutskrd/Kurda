@@ -2074,7 +2074,7 @@ export const ckb: Catalog = {
   'writing.font.book': 'کتێب',
   'writing.firstLine.ask': 'ڕستەیەکی سەرەتات دەوێت؟',
   'writing.firstLine.meaning.hello': 'سڵاو! چۆنیت؟',
-  'writing.firstLine.meaning.morning': 'بەیانی باش! چۆنیت؟',
+  'writing.firstLine.meaning.morning': 'ڕۆژ باش! چۆنیت؟',
   'writing.firstLine.meaning.day': 'ئەمڕۆ ڕۆژێکی خۆشە.',
   'writing.firstLine.meaning.thanks': 'زۆر سوپاس!',
   'writing.lightsOut': 'ڕووناکی کوژاوە',

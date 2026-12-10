@@ -2076,7 +2076,7 @@ export const de: Catalog = {
   'writing.font.book': 'Buch',
   'writing.firstLine.ask': 'Brauchst du einen ersten Satz?',
   'writing.firstLine.meaning.hello': 'Hallo! Wie geht es dir?',
-  'writing.firstLine.meaning.morning': 'Guten Morgen! Wie geht es dir?',
+  'writing.firstLine.meaning.morning': 'Guten Tag! Wie geht es dir?',
   'writing.firstLine.meaning.day': 'Heute ist ein schöner Tag.',
   'writing.firstLine.meaning.thanks': 'Vielen Dank!',
   'writing.lightsOut': 'Licht aus',

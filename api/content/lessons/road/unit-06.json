@@ -15,7 +15,7 @@
           "position": 1,
           "titleKu": "Li bajêr",
           "titleEn": "In town",
-          "grammarMd": "**Hamo:** Three words for the way: *li rastê* on the right, *li çepê* on the left, *rasterast* straight on. I still get lost.\n\n- **==Rasterast== here, kolan ==li rastê== ye.** Go straight on, the street is on the right.\n- **==Li çepê== herin!** Go left!\n\n**Xezo:** After a place word, *bajar* becomes *bajêr*. With a word after it, it stays *bajar*.\n\n- **Li baj==ê==r? Aferîn!** To town? Great!\n- **Ez li ==bajar==ê xwe winda dibim!** I get lost in my own town!\n\n**Hevalo:** Up is *jor*, down is *jêr*. I like *jor*: the best apples grow at the top.\n\n- **Hevalo li ==jor== e, li ser banî.** Hevalo is up there, on the roof.\n- **Hevalo, were ==jêr==!** Hevalo, come down!",
+          "grammarMd": "**Hamo:** Three words for the way: *li rastê* on the right, *li çepê* on the left, *rasterast* straight on. I still get lost.\n\n- **==Rasterast== here, kolan ==li rastê== ye.** Go straight on, the street is on the right.\n- **==Li çepê== herin!** Go left!\n\n**Xezo:** After a place word, *bajar* becomes *bajêr*. With a word after it, it stays *bajar*.\n\n- **Li baj==ê==r? Aferîn!** In town? Great!\n- **Ez li ==bajar==ê xwe winda dibim!** I get lost in my own town!\n\n**Hevalo:** Up is *jor*, down is *jêr*. I like *jor*: the best apples grow at the top.\n\n- **Hevalo li ==jor== e, li ser banî.** Hevalo is up there, on the roof.\n- **Hevalo, were ==jêr==!** Hevalo, come down!",
           "lessons": [
             {
               "key": "u06s1l1",
@@ -81,7 +81,7 @@
                     "prompt": "Ajovan ___ difiroşe.",
                     "options": [
                       "bilêtan",
-                      "bilêt",
+                      "bilêtên",
                       "ajovan"
                     ],
                     "correctIndex": 0,
@@ -518,7 +518,8 @@
                       "Rasterast here, kolan li rastê ye",
                       "Rasterast here kolan li rastê ye",
                       "Rasterast here. Kolan li rastê ye.",
-                      "Rasterast here. Kolan li rastê ye"
+                      "Rasterast here. Kolan li rastê ye",
+                      "Rasterast herin, kolan li rastê ye."
                     ]
                   }
                 },
@@ -553,7 +554,8 @@
                     "voice": "hamo",
                     "prompt": "Go left!",
                     "accepted": [
-                      "Li çepê herin!"
+                      "Li çepê herin!",
+                      "Li çepê here!"
                     ]
                   }
                 }
@@ -952,7 +954,7 @@
                     "prompt": "Ajovan ___ difiroşe.",
                     "options": [
                       "bilêtan",
-                      "bilêt",
+                      "bilêtên",
                       "ajovan"
                     ],
                     "correctIndex": 0,
@@ -1158,7 +1160,7 @@
                     "new": [
                       {
                         "ku": "xal",
-                        "en": "uncle; xalo is also how you call an older man warmly"
+                        "en": "uncle (mother’s brother); xalo is also how you call an older man warmly"
                       }
                     ]
                   }
@@ -1248,7 +1250,8 @@
                     "voice": "hamo",
                     "prompt": "Come in, sit down!",
                     "accepted": [
-                      "Werin hundir, rûnin!"
+                      "Werin hundir, rûnin!",
+                      "Were hundir, rûne!"
                     ]
                   }
                 },
@@ -1417,11 +1420,11 @@
                     "new": [
                       {
                         "ku": "mam",
-                        "en": "uncle"
+                        "en": "uncle (father’s brother)"
                       },
                       {
                         "ku": "met",
-                        "en": "aunt"
+                        "en": "aunt (father’s sister)"
                       }
                     ]
                   }
@@ -1577,7 +1580,8 @@
                     "voice": "hamo",
                     "prompt": "Tell me, tea or water?",
                     "accepted": [
-                      "Bibêje, çay an av?"
+                      "Bibêje, çay an av?",
+                      "Bibêjin, çay an av?"
                     ]
                   }
                 },
@@ -1634,7 +1638,8 @@
                     "voice": "hamo",
                     "prompt": "My uncle and my aunt are coming.",
                     "accepted": [
-                      "Mamê min û meta min tên."
+                      "Mamê min û meta min tên.",
+                      "Xalê min û meta min tên."
                     ]
                   }
                 },
@@ -1660,7 +1665,8 @@
                     "prompt": "Our house is your house!",
                     "accepted": [
                       "Mala me mala we ye!",
-                      "Mala me mala we ye"
+                      "Mala me mala we ye",
+                      "Mala me mala te ye!"
                     ]
                   }
                 }
@@ -1984,7 +1990,8 @@
                     "prompt": "Don’t be afraid of Şêro! He won’t do anything.",
                     "accepted": [
                       "Ji Şêro netirse! Ew tiştekî nake.",
-                      "Ji Şêro netirse, ew tiştekî nake."
+                      "Ji Şêro netirse, ew tiştekî nake.",
+                      "Ji Şêro netirsin! Ew tiştekî nake."
                     ]
                   }
                 }
@@ -2049,7 +2056,8 @@
                     "voice": "hamo",
                     "prompt": "Our house is your house!",
                     "accepted": [
-                      "Mala me mala we ye!"
+                      "Mala me mala we ye!",
+                      "Mala me mala te ye!"
                     ]
                   }
                 },
@@ -2317,7 +2325,7 @@
                       },
                       {
                         "ku": "xaltî",
-                        "en": "aunt"
+                        "en": "aunt (mother’s sister)"
                       }
                     ]
                   }
@@ -2499,7 +2507,9 @@
                       "Divê ez biçim cem xaltiya xwe.",
                       "Divê ez biçim cem xaltiya xwe",
                       "Divê ez biçim mala xaltiya xwe.",
-                      "Divê ez biçim mala xaltiya xwe"
+                      "Divê ez biçim mala xaltiya xwe",
+                      "Divê ez biçim cem meta xwe.",
+                      "Divê ez biçim mala meta xwe."
                     ]
                   }
                 },
@@ -2638,7 +2648,7 @@
                     "prompt": "Kî ___ dişo?",
                     "options": [
                       "firaxan",
-                      "firax",
+                      "sêvan",
                       "firaxên"
                     ],
                     "correctIndex": 0,
@@ -2699,7 +2709,7 @@
                     "prompt": "Dibe ku, piştî ku tu ___ bikî!",
                     "options": [
                       "alîkariyê",
-                      "alîkarî",
+                      "alîkariyên",
                       "destûrê"
                     ],
                     "correctIndex": 0,
@@ -3255,7 +3265,7 @@
                     "prompt": "Dibe ku, piştî ku tu ___ bikî!",
                     "options": [
                       "alîkariyê",
-                      "alîkarî",
+                      "alîkariyên",
                       "destûrê"
                     ],
                     "correctIndex": 0,
@@ -3715,7 +3725,7 @@
                     "new": [
                       {
                         "ku": "çiqas",
-                        "en": "how much, how far"
+                        "en": "how much, how many"
                       },
                       {
                         "ku": "yê / ya / yên",
@@ -3738,7 +3748,7 @@
                     "prompt": "kê",
                     "options": [
                       "whose",
-                      "how much, how far",
+                      "how much, how many",
                       "which"
                     ],
                     "correctIndex": 0

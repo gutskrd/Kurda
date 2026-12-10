@@ -515,7 +515,7 @@ describe('the composer', () => {
     // The placeholder steps aside for the lines, each with its meaning.
     expect(input.getAttribute('placeholder')).toBeNull();
     expect(screen.getByRole('button', { name: 'Silav! Tu çawa yî?, Hello! How are you?' })).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: 'Roj baş! Tu çawa yî?, Good morning! How are you?' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Roj baş! Tu çawa yî?, Good day! How are you?' }));
     // Under Reduce Motion it is on the paper at once.
     await waitFor(() => expect(input.value).toBe('Roj baş! Tu çawa yî?'));
     expect(screen.queryByRole('button', { name: 'Need a first line?' })).toBeNull();

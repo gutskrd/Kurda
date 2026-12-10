@@ -2071,7 +2071,7 @@ export const nl: Catalog = {
   'writing.font.book': 'Boek',
   'writing.firstLine.ask': 'Een eerste zin nodig?',
   'writing.firstLine.meaning.hello': 'Hallo! Hoe gaat het met je?',
-  'writing.firstLine.meaning.morning': 'Goedemorgen! Hoe gaat het met je?',
+  'writing.firstLine.meaning.morning': 'Goedendag! Hoe gaat het met je?',
   'writing.firstLine.meaning.day': 'Het is een mooie dag vandaag.',
   'writing.firstLine.meaning.thanks': 'Heel erg bedankt!',
   'writing.lightsOut': 'Licht uit',

@@ -2071,7 +2071,7 @@ export const tr: Catalog = {
   'writing.font.book': 'Kitap',
   'writing.firstLine.ask': 'İlk cümle lazım mı?',
   'writing.firstLine.meaning.hello': 'Merhaba! Nasılsın?',
-  'writing.firstLine.meaning.morning': 'Günaydın! Nasılsın?',
+  'writing.firstLine.meaning.morning': 'İyi günler! Nasılsın?',
   'writing.firstLine.meaning.day': 'Bugün güzel bir gün.',
   'writing.firstLine.meaning.thanks': 'Çok teşekkürler!',
   'writing.lightsOut': 'Işıklar kapalı',

@@ -213,12 +213,10 @@
   "Thanks a lot! The tea is hot.": "شكرًا جزيلًا! الشاي ساخن.",
   "Come here, Hevalo!": "تعال يا هيفالو!",
   "There’s no bread.": "لا يوجد خبز.",
-  "Good morning!": "صباح الخير!",
   "Go well!": "في أمان الله!",
   "Come here!": "تعال إلى هنا!",
   "Good night, Hevalo!": "تصبح على خير يا هيفالو!",
   "Good morning! How are you?": "صباح الخير! كيف حالك؟",
-  "Good morning! I’m fine, thanks.": "صباح النور! أنا بخير، شكرًا.",
   "Thanks, the tea is lovely. Goodbye!": "شكرًا، الشاي لذيذ. مع السلامة!",
   "Hevalo, come on!": "هيّا يا هيفالو، تعال!",
   "Hevalo wants an apple.": "هيفالو يريد تفاحة.",
@@ -227,7 +225,6 @@
   "A glass of tea": "كأس شاي",
   "To go back to sleep": "أن يعود إلى النوم",
   "to someone who is leaving": "لمن يغادر",
-  "Good morning, Sêvan!": "صباح الخير يا سيفان!",
   "Hevalo is eating an apple.": "هيفالو يأكل تفاحة.",
   "Hevalo has no apples.": "ليس عند هيفالو تفاح.",
   "The water is cold. I want tea.": "الماء بارد. أريد شايًا.",
@@ -286,7 +283,7 @@
   "guest": "ضيف",
   "I’m Xezo. I’m from Amed.": "أنا خيزو. أنا من آمد.",
   "Hevalo, are you a guest?": "هل أنت ضيف يا هيفالو؟",
-  "Kî ajel e?": "Kî ajel e?",
+  "Kî ajal e?": "Kî ajal e?",
   "Hevalo.": "هيفالو.",
   "Xezo.": "خيزو.",
   "Hamo.": "حمو.",
@@ -762,7 +759,6 @@
   "Yes. Today we’re at home.": "نعم. اليوم نحن في البيت.",
   "And Nazê’s daughter and her brother are out in the village.": "أما ابنة نازي وأخوها فهما في القرية.",
   "And where will you be tomorrow?": "وأين ستكونون غدًا؟",
-  "To town? Great!": "إلى المدينة؟ رائع!",
   "The town is down below the mountain. There are lots of apples there.": "المدينة في الأسفل، عند سفح الجبل. وفيها تفاح كثير.",
   "Where’s Hevalo?": "أين هيفالو؟",
   "Hevalo? He’s at the gate now!": "هيفالو؟ إنه عند البوابة الآن!",
@@ -1405,7 +1401,6 @@
   "to sit": "الجلوس",
   "uncle": "خال، عمّ",
   "niece, nephew": "ابن الأخت، بنت الأخت",
-  "uncle; xalo is also how you call an older man warmly": "خال؛ وxalo نداء ودّي لرجل أكبر سنًّا، مثل «خالو»",
   "I’m their uncle!": "أنا خالهم!",
   "I’m their father!": "أنا أبوهم!",
   "I’m their brother!": "أنا أخوهم!",
@@ -1557,7 +1552,6 @@
   "So many books! Whose is this one?": "ما أكثر الكتب! لمن هذا؟",
   "So many books! Which one is this?": "ما أكثر الكتب! أيّ كتاب هذا؟",
   "So many apples! Whose is this one?": "ما أكثر التفاح! لمن هذه؟",
-  "how much, how far": "كم، إلى أيّ حدّ",
   "the one of": "الذي لـ…، التي لـ…",
   "whose; whom": "لِمَن؛ مَن",
   "whose": "لِمَن",
@@ -1608,7 +1602,6 @@
   "It’s raining.": "السماء تمطر.",
   "The wind is blowing.": "الريح تهبّ.",
   "snow": "ثلج",
-  "to fall": "الهطول، التساقط",
   "rain": "مطر",
   "It’s cold today, but the sun is out.": "الجوّ بارد اليوم، لكن الشمس مشرقة.",
   "It’s warm today, and the sun is out.": "الجوّ دافئ اليوم، والشمس مشرقة.",
@@ -2337,7 +2330,6 @@
   "Baran walked with the shepherd.": "مشى باران مع الراعي.",
   "Baran stayed at home on his own.": "بقي باران في البيت وحده.",
   "walked": "مشى",
-  "all on own": "وحده تمامًا، بمفرده",
   "He stopped, and laughed at himself.": "توقّف، وضحك من نفسه.",
   "He stopped, and cried.": "توقّف، وبكى.",
   "He ran, and sang a song.": "ركض، وغنّى أغنية.",
@@ -2622,8 +2614,6 @@
   "Every winter Dapîr’s family came from the town to this wooden house.": "جاءت عائلة الجدّة كل شتاء من المدينة إلى هذا البيت الخشبي.",
   "made of stone": "حجري، مبنيّ من الحجر",
   "plain": "سهل",
-  "She used to swim in the lake every afternoon.": "كانت تسبح في البحيرة كل عصر.",
-  "She used to fish in the lake every afternoon.": "كانت تصطاد السمك في البحيرة كل عصر.",
   "She swam in the lake once, at night.": "سبحت في البحيرة مرة واحدة، في الليل.",
   "swimming": "السباحة",
   "She worked all the time, and stayed with the lambs all day.": "كانت تعمل دائمًا، وتبقى مع الحملان طوال اليوم.",
@@ -2826,7 +2816,6 @@
   "The workers have gone to the field, and I’m satisfied.": "ذهب العمّال إلى الحقل، وأنا راضٍ.",
   "The workers have gone home, and I’m angry.": "ذهب العمّال إلى بيوتهم، وأنا غاضب.",
   "The workers have eaten in the field, and I’m hungry.": "أكل العمّال في الحقل، وأنا جائع.",
-  "has …ed": "لقد + الماضي (لقد ذهبوا)",
   "content, satisfied; agreeing": "راضٍ، مقتنع؛ موافق",
   "field": "حقل",
   "experience": "خبرة، تجربة",
@@ -3070,7 +3059,6 @@
   "If you’re hungry, eat!": "إذا كنت جائعًا، فكُل!",
   "If you’re thirsty, drink!": "إذا كنت عطشانَ، فاشرب!",
   "If you’re tired, sleep!": "إذا كنت متعبًا، فنَم!",
-  "be; I am": "أكون، تكون، يكون (صيغة bi-)",
   "Good sense is better than strong legs.": "العقل خيرٌ من الساقين القويتين.",
   "Strong legs are better than good sense.": "الساقان القويتان خيرٌ من العقل.",
   "A good heart is better than a big house.": "القلب الطيب خيرٌ من البيت الكبير.",
@@ -3321,7 +3309,6 @@
   "**Hevalo:** The number comes first, and on its own the word after it doesn’t change. Counting out loud, two is *didu*.\n\n- **Yek, didu… ==du== mirîşk!** One, two… two hens!\n- **==Sê== mirîşk in? Na, çar in!** Three hens? No, four!\n\n**Xezo:** Ask *çend?*, how many. For someone’s age, add *salî*, years old.\n\n- **Mirîşk ==çend== in?** How many hens are there?\n- **Hêvî, tu çend ==salî== yî?** Hêvî, how old are you?\n\n**Hamo:** When you do something to them, like eat them, or after *bi*, with, more than one takes *-an*, even after a number. Five sugars is perfectly normal, by the way.\n\n- **Pênc salî? Û ew pênc sêv==an== dixwe!** Five? And he eats five apples!\n- **Ez çayê bi pênc şekir==an== vedixwim.** I take my tea with five sugars.": "**Hevalo:** العدد يأتي أولًا كما في العربية، أما الاسم بعده فيبقى في الأصل على حاله، بلا علامة جمع. وحين تعدّ بصوت عالٍ، يصير الاثنان *didu*.\n\n- **Yek, didu… ==du== mirîşk!** واحد، اثنان… دجاجتان!\n- **==Sê== mirîşk in? Na, çar in!** ثلاث دجاجات؟ لا، أربع!\n\n**Xezo:** اسأل *çend?*، أي «كم؟». وللعمر أضف *salî*، أي «من العمر».\n\n- **Mirîşk ==çend== in?** كم عدد الدجاجات؟\n- **Hêvî, tu çend ==salî== yî?** كم عمرك يا هيفي؟\n\n**Hamo:** ما يقع عليه الفعل، كالذي تأكله، أو ما يأتي بعد *bi*، أي «مع»، يأخذ *-an* إذا كان أكثر من واحد، حتى بعد العدد. وبالمناسبة، خمس قطع سكّر أمر عاديّ جدًّا!\n\n- **Pênc salî? Û ew pênc sêv==an== dixwe!** خمس سنوات؟ ويأكل خمس تفاحات!\n- **Ez çayê bi pênc şekir==an== vedixwim.** أشرب شايي بخمس قطع سكّر.",
   "**Hevalo:** To say “not”, put *ne* right before the word. The ending stays where it was. Not that I’m ever not hungry!\n\n- **Ez ==ne== birçî me… sêv heye?** I’m not hungry… is there an apple?\n- **Baran ==ne== zarok e!** Baran isn’t a child!\n\n**Xezo:** Don’t mix it up with *ne* meaning “are” after a vowel. That one comes at the very end.\n\n- **Em çar xwişk û bira ==ne==.** We are four brothers and sisters.\n\n**Hamo:** At the table, say *Noşî can be!* to whoever is eating, and *Destê te sax be!*, “may your hand be healthy”, to the cook.\n\n- **Fermo! Noşî can be!** Here you are! Enjoy!\n- **Destê te sax be, Nazê!** Bless your hands, Nazê!": "**Hevalo:** للنفي ضع *ne* قبل الكلمة مباشرة، مثل «غير» عندنا، وتبقى اللاحقة في مكانها. أما أنا، فلم أكن يومًا غيرَ جائع!\n\n- **Ez ==ne== birçî me… sêv heye?** لست جائعًا… هل توجد تفاحة؟\n- **Baran ==ne== zarok e!** باران ليس طفلًا!\n\n**Xezo:** لا تخلط بينها وبين اللاحقة *ne* التي تأتي مع *em* و*hûn* و*ew* بعد حرف العلّة، فتلك تأتي في آخر الجملة تمامًا.\n\n- **Em çar xwişk û bira ==ne==.** نحن أربعة إخوة وأخوات.\n\n**Hamo:** على المائدة قل *Noşî can be!* لمن يأكل، و*Destê te sax be!* لمن طبخ، تمامًا كما نقول «سلمت يداك».\n\n- **Fermo! Noşî can be!** تفضّل! بالهناء والشفاء!\n- **Destê te sax be, Nazê!** سلمت يداكِ يا نازي!",
   "**Hamo:** For “I have”, Kurdish says “a donkey of mine is”: first the thing, then its owner, then *heye*.\n\n- **Kerekî min ==heye==, navê wî Bozo ye.** I have a donkey, his name is Bozo.\n\n**Xezo:** *-ek* means “a”. Before the owner it grows: *-ekî* on a “he” word, *-eke* on a “she” word.\n\n- **Bira==yekî== min heye.** I have a brother.\n- **Pisîk==eke== Nazê heye.** Nazê has a cat.\n\n**Hevalo:** More than one? Say *hene*. None at all? *Tune*, like the apples once I’ve visited.\n\n- **Du xwişkên min ==hene==.** I have two sisters.\n- **Pisîkeke min ==tune==.** I don’t have a cat.": "**Hamo:** بدل «عندي حمار» تقول الكردية «حمارٌ لي يوجد»: الشيء أولًا، ثم صاحبه، ثم *heye*.\n\n- **Kerekî min ==heye==, navê wî Bozo ye.** عندي حمار اسمه بوزو.\n\n**Xezo:** *-ek* تعني «واحد»، مثل التنوين في «حمارٌ». وقبل صاحب الشيء تطول قليلًا: *-ekî* مع المذكّر، و*-eke* مع المؤنث.\n\n- **Bira==yekî== min heye.** عندي أخ.\n- **Pisîk==eke== Nazê heye.** عند نازي قطة.\n\n**Hevalo:** أكثر من واحد؟ قل *hene*. لا شيء أبدًا؟ *Tune*، مثل التفاح بعد زيارتي!\n\n- **Du xwişkên min ==hene==.** عندي أختان.\n- **Pisîkeke min ==tune==.** ليس عندي قطة.",
-  "**Hevalo:** *Li* means in or at. After it, *ev*, this, turns into *vê*, and a “she” word takes *-ê*. My favourite sentence:\n\n- **Li ==vê== dar==ê== sêvên sor hene.** There are red apples on this tree.\n- **Li ==vê== ode==yê== mirîşkek heye!** There’s a hen in this room!\n\n**Xezo:** With a “he” word, it’s *-î* instead of *-ê*.\n\n- **Heşt nivîn? Li ser ban==î==?** Eight beds? On the roof?\n\n**Hamo:** Here is *li vir*, over there is *li wir*. The best seat is always *li vir*, next to the teapot.\n\n- **Fermo, li ==vir== rûne!** Please, sit down here!\n- **Pisîk li ==wir== e, li hewşê.** The cat is over there, in the yard.": "**Hevalo:** *Li* تعني «في» أو «عند». بعدها تتحوّل *ev*، أي «هذا»، إلى *vê*، والاسم المؤنث يأخذ *-ê*. وإليك جملتي المفضّلة:\n\n- **Li ==vê== dar==ê== sêvên sor hene.** على هذه الشجرة تفاح أحمر.\n- **Li ==vê== ode==yê== mirîşkek heye!** في هذه الغرفة دجاجة!\n\n**Xezo:** ومع المذكّر يأتي *-î* بدل *-ê*.\n\n- **Heşt nivîn? Li ser ban==î==?** ثمانية فُرُش؟ على السطح؟\n\n**Hamo:** «هنا» هي *li vir*، و«هناك» هي *li wir*. وأفضل مكان دائمًا *li vir*، بجانب إبريق الشاي.\n\n- **Fermo, li ==vir== rûne!** تفضّل، اجلس هنا!\n- **Pisîk li ==wir== e, li hewşê.** القطة هناك، في الفناء.",
   "**Xezo:** A colour comes after its word, with the same tie as *navê min*: *-a* after a “she”, *-ê* after a “he”.\n\n- **Bizin==a== spî nan dixwe, ne kulîlkan.** The white goat eats bread, not the flowers.\n- **Kûçik==ê== reş? An bizin==a== spî?** The black dog? Or the white goat?\n\n**Hevalo:** Drop the tie and put *e* at the end, and you say what something is like. Green or red, I’ll eat it anyway!\n\n- **Sêv kesk ==e==, ne sor ==e==.** The apple is green, not red.\n- **Ev derî kevn ==e==.** This door is old.\n\n**Hamo:** To ask about a colour, use *reng*, colour: “the apple’s colour is what?”\n\n- **Rengê sêvê ==çi== ye?** What colour is the apple?": "**Xezo:** اللون يأتي بعد الاسم كما في العربية، ومعه الرابط نفسه الذي في *navê min*: *-a* بعد المؤنث، و*-ê* بعد المذكّر.\n\n- **Bizin==a== spî nan dixwe, ne kulîlkan.** العنزة البيضاء تأكل الخبز، لا الأزهار.\n- **Kûçik==ê== reş? An bizin==a== spî?** الكلب الأسود؟ أم العنزة البيضاء؟\n\n**Hevalo:** احذف الرابط وضع *e* في آخر الجملة، فتصف حال الشيء. خضراء كانت أو حمراء، سآكلها على كل حال!\n\n- **Sêv kesk ==e==, ne sor ==e==.** التفاحة خضراء، لا حمراء.\n- **Ev derî kevn ==e==.** هذا الباب قديم.\n\n**Hamo:** لتسأل عن اللون استعمل *reng*، أي «لون»: «لونُ التفاحة ما هو؟»\n\n- **Rengê sêvê ==çi== ye?** ما لون التفاحة؟",
   "**Hamo:** Place words come first, and a “she” word after them takes *-ê*: *li ser* on, *li bin* under, *li ber* in front, *li pişt* behind.\n\n- **Kûçik li bin mase==yê== ye.** The dog is under the table.\n- **Binêre! Pozê Hevalo li pişt dar==ê== ye.** Look! Hevalo’s nose is behind the tree.\n\n**Hevalo:** Looking for something? Ask *li ku ye?*, where is it? Just don’t ask me about the other half.\n\n- **Nîvê din ==li ku== ye?** Where is the other half?\n\n**Xezo:** “In” wraps around the word: *di* before it, *de* after it.\n\n- **Nan ==di== tenûrê ==de== ye.** The bread is in the tenûr.\n- **Nîvê din ==di== devê Hevalo ==de== ye!** The other half is in Hevalo’s mouth!": "**Hamo:** كلمات المكان تأتي قبل الاسم، والاسم المؤنث بعدها يأخذ *-ê*: *li ser* على، *li bin* تحت، *li ber* أمام، *li pişt* خلف.\n\n- **Kûçik li bin mase==yê== ye.** الكلب تحت الطاولة.\n- **Binêre! Pozê Hevalo li pişt dar==ê== ye.** انظر! أنف هيفالو خلف الشجرة.\n\n**Hevalo:** تبحث عن شيء؟ اسأل *li ku ye?*، أي «أين هو؟». لكن لا تسألني عن النصف الآخر!\n\n- **Nîvê din ==li ku== ye?** أين النصف الآخر؟\n\n**Xezo:** «في» تحيط بالكلمة من الجهتين: *di* قبلها، و*de* بعدها.\n\n- **Nan ==di== tenûrê ==de== ye.** الخبز في التنّور.\n- **Nîvê din ==di== devê Hevalo ==de== ye!** النصف الآخر في فم هيفالو!",
   "**Hevalo:** More than one? On its own, the word doesn’t change: lots of apples is still *gelek sêv*. Lucky me!\n\n- **Li cem Dapîr Şemsê gelek sêv hene.** There are lots of apples at Grandma Şemsê’s.\n\n**Xezo:** Before another word, more than one takes *-ên*. When you do something to them, or after a place word, it takes *-an*.\n\n- **Çav==ên== Şêro reş in, guh==ên== wî jî reş in.** Şêro’s eyes are black, and so are his ears.\n- **Wey! Bizin kulîlk==an== dixwe!** Oh no! The goat is eating the flowers!\n\n**Hamo:** After a place word, a few words change their sound: *bajar*, town, becomes *bajêr*, and *çiya*, mountain, becomes *çiyê*.\n\n- **Sibe em li baj==ê==r in! Ez, tu, Hevalo û Bozo.** Tomorrow we’ll be in town! You, me, Hevalo and Bozo.\n- **Pezê Bişar li çi==yê== ye.** Bişar’s sheep are on the mountain.": "**Hevalo:** أكثر من واحد؟ الكلمة وحدها لا تتغيّر، فالتفاح الكثير يبقى *gelek sêv*. يا لحظّي!\n\n- **Li cem Dapîr Şemsê gelek sêv hene.** عند الجدّة شمسة تفاح كثير.\n\n**Xezo:** قبل كلمة أخرى يأخذ الجمع *-ên*. وإذا وقع عليه الفعل، أو جاء بعد كلمة مكان، فيأخذ *-an*.\n\n- **Çav==ên== Şêro reş in, guh==ên== wî jî reş in.** عينا شيرو سوداوان، وأذناه سوداوان أيضًا.\n- **Wey! Bizin kulîlk==an== dixwe!** يا إلهي! العنزة تأكل الأزهار!\n\n**Hamo:** بعد كلمة المكان يتغيّر صوت بعض الكلمات: *bajar*، أي المدينة، تصير *bajêr*، و*çiya*، أي الجبل، تصير *çiyê*.\n\n- **Sibe em li baj==ê==r in! Ez, tu, Hevalo û Bozo.** غدًا سنكون في المدينة! أنا وأنت وهيفالو وبوزو.\n- **Pezê Bişar li çi==yê== ye.** غنم بشار على الجبل.",
@@ -3333,7 +3320,6 @@
   "**Hevalo:** “In April” is *di Nîsanê de*: the month sits inside *di … de* and takes *-ê*. April is apple-blossom time!\n\n- **Binêre! Di Nîsan==ê== de darên sêvan spî ne.** Look! In April the apple trees are white.\n- **Rojbûna Baran di Gulan==ê== de ye.** Baran’s birthday is in May.\n\n**Xezo:** First and second are *yekem* and *duyem*. They come after the word, with its tie.\n\n- **Baran zarokê ==yekem== e, Hêvî zaroka ==duyem== e.** Baran is the first child, Hêvî is the second.\n\n**Hamo:** Birthdays and holidays end in *pîroz be!*, may it be blessed. My age? Fifty, or fifty-five. Who’s counting?\n\n- **Rojbûna te ==pîroz be==!** Happy birthday!\n- **Spas! Rojbûna te kengî ye?** Thanks! When is your birthday?": "**Hevalo:** «في نيسان/أبريل» هي *di Nîsanê de*: الشهر يجلس داخل *di … de* ويأخذ *-ê*. ونيسان موسم زهر التفاح!\n\n- **Binêre! Di Nîsan==ê== de darên sêvan spî ne.** انظر! في نيسان/أبريل تكون أشجار التفاح بيضاء.\n- **Rojbûna Baran di Gulan==ê== de ye.** عيد ميلاد باران في أيار/مايو.\n\n**Xezo:** «الأول» و«الثاني» هما *yekem* و*duyem*. يأتيان بعد الاسم كما في العربية، ومعهما الرابط.\n\n- **Baran zarokê ==yekem== e, Hêvî zaroka ==duyem== e.** باران هو الطفل الأول، وهيفي الثانية.\n\n**Hamo:** تهنئة العيد أو عيد الميلاد تنتهي بـ *pîroz be!*، أي «ليكن مباركًا». وعمري؟ خمسون، أو خمسة وخمسون. ومَن يعدّ السنين؟\n\n- **Rojbûna te ==pîroz be==!** عيد ميلاد سعيد!\n- **Spas! Rojbûna te kengî ye?** شكرًا! متى عيد ميلادك؟",
   "**Hamo:** Ask *Demjimêr çend e?*, what time is it? Then say the hour. And if someone says you’re late, here’s your answer:\n\n- **Demjimêr ==çend== e?** What time is it?\n- **Demjimêr yek e! Tu dereng î!** It’s one o’clock! You’re late!\n- **Ez dereng im? Na! Hûn hemû zû ne.** Me, late? No! You’re all early.\n\n**Xezo:** Half is *nîv*, and minutes come after *û*, and.\n\n- **Rabe! Demjimêr heşt ==û nîv== e!** Get up! It’s half past eight!\n- **Demjimêr diwanzdeh ==û== pênc xulek e.** It’s five past twelve.\n\n**Hevalo:** “At eight” is *di demjimêr heştan de*: wrap the time in *di … de*. The number takes *-an*, but one takes *-ê*: *yekê*.\n\n- **Roja Şemiyê otobûs di demjimêr heşt==an== de diçe.** On Saturday the bus leaves at eight.": "**Hamo:** اسأل *Demjimêr çend e?*، أي «كم الساعة؟»، ثم قل الساعة. وإن قال لك أحد إنك متأخّر، فهذا جوابك:\n\n- **Demjimêr ==çend== e?** كم الساعة؟\n- **Demjimêr yek e! Tu dereng î!** الساعة الواحدة! تأخّرت!\n- **Ez dereng im? Na! Hûn hemû zû ne.** أنا متأخّر؟ لا! أنتم جميعًا مبكّرون.\n\n**Xezo:** النصف هو *nîv*، والدقائق تأتي بعد *û*، أي «و»، تمامًا كما نقول «الثامنة والنصف».\n\n- **Rabe! Demjimêr heşt ==û nîv== e!** انهض! الساعة الثامنة والنصف!\n- **Demjimêr diwanzdeh ==û== pênc xulek e.** الساعة الثانية عشرة وخمس دقائق.\n\n**Hevalo:** «في الثامنة» هي *di demjimêr heştan de*: ضع الوقت داخل *di … de*. ويأخذ العدد *-an*، إلا الواحد فيأخذ *-ê*: *yekê*.\n\n- **Roja Şemiyê otobûs di demjimêr heşt==an== de diçe.** يوم السبت تنطلق الحافلة في الثامنة.",
   "**Xezo:** Saying what you always do? Use the same verbs as for now, and add how often: *her roj* every day, *her gav* always.\n\n- **Hevalo ==her gav== birçî ye!** Hevalo is always hungry!\n- **Dem tune? Ji bo çayê ==her gav== dem heye!** No time? There’s always time for tea!\n\n**Hamo:** *Carinan* is sometimes, and *gelek caran* is often: a *car* is one time. Here’s my week, honestly:\n\n- **==Carinan== ez dixebitim, ==gelek caran== ez radizim!** Sometimes I work, often I sleep!": "**Xezo:** تتحدّث عمّا تفعله دائمًا؟ استعمل المضارع نفسه، كما في العربية، وأضف كم مرة: *her roj* كل يوم، *her gav* دائمًا.\n\n- **Hevalo ==her gav== birçî ye!** هيفالو جائع دائمًا!\n- **Dem tune? Ji bo çayê ==her gav== dem heye!** لا وقت؟ للشاي وقت دائمًا!\n\n**Hamo:** *Carinan* أحيانًا، و*gelek caran* كثيرًا، و*car* تعني «مرّة». وهذا أسبوعي، بصراحة:\n\n- **==Carinan== ez dixebitim, ==gelek caran== ez radizim!** أحيانًا أعمل، وكثيرًا ما أنام!",
-  "**Hamo:** Three words for the way: *li rastê* on the right, *li çepê* on the left, *rasterast* straight on. I still get lost.\n\n- **==Rasterast== here, kolan ==li rastê== ye.** Go straight on, the street is on the right.\n- **==Li çepê== herin!** Go left!\n\n**Xezo:** After a place word, *bajar* becomes *bajêr*. With a word after it, it stays *bajar*.\n\n- **Li baj==ê==r? Aferîn!** To town? Great!\n- **Ez li ==bajar==ê xwe winda dibim!** I get lost in my own town!\n\n**Hevalo:** Up is *jor*, down is *jêr*. I like *jor*: the best apples grow at the top.\n\n- **Hevalo li ==jor== e, li ser banî.** Hevalo is up there, on the roof.\n- **Hevalo, were ==jêr==!** Hevalo, come down!": "**Hamo:** ثلاث كلمات للطريق: *li rastê* على اليمين، *li çepê* على اليسار، *rasterast* إلى الأمام مباشرة. ومع ذلك ما زلت أضيع!\n\n- **==Rasterast== here, kolan ==li rastê== ye.** امشِ إلى الأمام مباشرة، والشارع على يمينك.\n- **==Li çepê== herin!** اتّجهوا يسارًا!\n\n**Xezo:** بعد كلمة المكان تتحوّل *bajar* إلى *bajêr*. وإذا جاءت بعدها كلمة أخرى، تبقى *bajar*.\n\n- **Li baj==ê==r? Aferîn!** إلى المدينة؟ رائع!\n- **Ez li ==bajar==ê xwe winda dibim!** أضيع في مدينتي نفسها!\n\n**Hevalo:** «فوق» هي *jor*، و«تحت» هي *jêr*. أنا أحبّ *jor*: فأطيب التفاح ينمو في الأعلى!\n\n- **Hevalo li ==jor== e, li ser banî.** هيفالو هناك في الأعلى، على السطح.\n- **Hevalo, were ==jêr==!** انزل يا هيفالو!",
   "**Hevalo:** Asking someone to do something? Put *bi-* in front and *-e* at the end. For more than one, end in *-in*.\n\n- **Nan ==bi==de wan!** Give them bread!\n- **==Bi==bêje, çay an av?** Tell me, tea or water?\n\n**Xezo:** Some skip the *bi-*: *were* come, *here* go, *rûne* sit down, *vexwe* drink.\n\n- **==Werin== hundir, ==rûnin==!** Come in, sit down!\n- **Şîr ==vexwe==, mast bixwe!** Drink some milk, eat some yoghurt!\n\n**Hamo:** For “don’t”, swap *bi-* for *ne-*. People say *neke!* to me a lot, usually near the sugar.\n\n- **Çar şekir? ==Ne==ke!** Four sugars? Don’t!\n- **==Ne==çe, şîv amade ye!** Don’t go, dinner is ready!": "**Hevalo:** تطلب من أحد أن يفعل شيئًا؟ ضع *bi-* في الأول و*-e* في الآخر. ولأكثر من واحد اختم بـ *-in*، كما نقول «اجلسْ» و«اجلسوا».\n\n- **Nan ==bi==de wan!** أعطهم خبزًا!\n- **==Bi==bêje, çay an av?** قل لي، شاي أم ماء؟\n\n**Xezo:** بعضها بلا *bi-*: *were* تعال، *here* اذهب، *rûne* اجلس، *vexwe* اشرب.\n\n- **==Werin== hundir, ==rûnin==!** تفضّلوا بالدخول، واجلسوا!\n- **Şîr ==vexwe==, mast bixwe!** اشرب الحليب، وكُل اللبن الرائب!\n\n**Hamo:** وللنهي ضع *ne-* مكان *bi-*، كما نضع «لا» قبل الفعل. والناس يقولون لي *neke!* كثيرًا، وغالبًا قرب السكّر.\n\n- **Çar şekir? ==Ne==ke!** أربع قطع سكّر؟ لا تفعل!\n- **==Ne==çe, şîv amade ye!** لا تذهب، العشاء جاهز!",
   "**Hamo:** After *divê*, must, the next verb swaps *di-* for *bi-*. The same goes after *dikarim*, I can, and *dixwazim*, I want.\n\n- **Divê ez ==bi==çim cem xaltiya xwe.** I must go to my aunt’s.\n- **Ez dikarim tiştekî ==bi==pirsim?** Can I ask something?\n\n**Xezo:** A few just drop the *di-*, with no *bi-*: *rûnim*, *vegerin*. And “come” becomes *bêm*, *bêyî*, *bê*, *bên*.\n\n- **Destûr heye? Ez dikarim ==rûnim==?** May I? Can I sit down?\n- **Divê em zû ==vegerin==, berî ku rê girtî be.** We must go back early, before the road is closed.\n\n**Hevalo:** *Bila* means “let”, and the verb takes the same form. Best sentence in the whole lesson:\n\n- **==Bila== Hevalo jî bê!** Let Hevalo come too!": "**Hamo:** بعد *divê*، أي «يجب»، يأخذ الفعل التالي *bi-* مكان *di-*، كما يأتي المضارع بعد «أنْ». وكذلك بعد *dikarim* أستطيع، و*dixwazim* أريد.\n\n- **Divê ez ==bi==çim cem xaltiya xwe.** يجب أن أذهب إلى بيت خالتي.\n- **Ez dikarim tiştekî ==bi==pirsim?** هل لي أن أسأل سؤالًا؟\n\n**Xezo:** بعضها يُسقط *di-* فقط، بلا *bi-*: *rûnim*، *vegerin*. أما «يأتي» فيصير *bêm*، *bêyî*، *bê*، *bên*.\n\n- **Destûr heye? Ez dikarim ==rûnim==?** اسمح لي، هل يمكنني أن أجلس؟\n- **Divê em zû ==vegerin==, berî ku rê girtî be.** يجب أن نعود باكرًا، قبل أن يُغلق الطريق.\n\n**Hevalo:** *Bila* تعني «دَعْ»، والفعل بعدها بالصيغة نفسها. وهذه أجمل جملة في الدرس كله:\n\n- **==Bila== Hevalo jî bê!** دَعْ هيفالو يأتي أيضًا!",
   "**Hevalo:** Getting about? Say *bi* and the way you travel, with *-ê*. Me, I go *bi peyatî*: on foot, of course.\n\n- **Bi trên==ê==, an bi taksi==yê==?** By train, or by taxi?\n- **Na, bi balafir==ê==!** No, by plane!\n- **Bi peyatî!** On foot!\n\n**Xezo:** To ask whose, say *ya kê?* The answer puts the owner after *ya*: *ya Hevalo*, Hevalo’s.\n\n- **Çiqas pirtûk hene! Ev ==ya kê== ye?** So many books! Whose is this one?\n\n**Hamo:** *Kîjan?* asks which one, and *çiqas* how much. Which basket is Hevalo’s? The empty one, of course.\n\n- **==Kîjan== selik ya Hevalo ye?** Which basket is Hevalo’s?": "**Hevalo:** تتنقّل من مكان إلى آخر؟ قل *bi*، مثل الباء في «بالقطار»، ثم وسيلة السفر مع *-ê*. أما أنا فأذهب *bi peyatî*، أي مشيًا، طبعًا!\n\n- **Bi trên==ê==, an bi taksi==yê==?** بالقطار أم بسيارة الأجرة؟\n- **Na, bi balafir==ê==!** لا، بالطائرة!\n- **Bi peyatî!** مشيًا على الأقدام!\n\n**Xezo:** لتسأل «لمن؟» قل *ya kê?*، وفي الجواب يأتي صاحب الشيء بعد *ya*: *ya Hevalo*، أي «لهيفالو».\n\n- **Çiqas pirtûk hene! Ev ==ya kê== ye?** ما أكثر الكتب! لمن هذا؟\n\n**Hamo:** *Kîjan?* تعني «أيّ؟»، و*çiqas* «كم؟». أيّ سلّة لهيفالو؟ الفارغة طبعًا!\n\n- **==Kîjan== selik ya Hevalo ye?** أيّ سلّة هي سلّة هيفالو؟",
@@ -3351,7 +3337,6 @@
   "**Hevalo:** *Heye* in the past is *hebû*: there was, or someone had. Every good story starts with one!\n\n- **Hespekî me ==hebû==.** We had a horse.\n- **Hespekî malbata Dapîrê ==hebû==.** Dapîr’s family had a horse.\n\n**Xezo:** For more than one, “there were” is *hebûn*. And “there wasn’t” is *tunebû*.\n\n- **Li wir dibistan ==tunebû==.** There was no school there.\n\n**Hamo:** *Bû* is “it was”, and *nebû* “it wasn’t”. Late again? This sentence explains everything, I find.\n\n- **Şev ==bû==. Li wir qelebalix ==nebû==, tenê Baran û stêrk.** It was night. There was no crowd there, just Baran and the stars.\n- **Ew bi tevahî bi şaşî ==bû==, çewtiyeke biçûk!** It was completely by mistake, a small mistake!": "**Hevalo:** *Heye* في الماضي تصير *hebû*: «كان يوجد» أو «كان عنده». وكل حكاية حلوة تبدأ بها، مثل «كان يا ما كان»!\n\n- **Hespekî me ==hebû==.** كان عندنا حصان.\n- **Hespekî malbata Dapîrê ==hebû==.** كان عند عائلة الجدّة حصان.\n\n**Xezo:** ولأكثر من واحد نقول *hebûn*. و«لم يكن يوجد» هي *tunebû*.\n\n- **Li wir dibistan ==tunebû==.** لم تكن هناك مدرسة.\n\n**Hamo:** *Bû* تعني «كان»، و*nebû* «لم يكن». تأخّرت مرة أخرى؟ هذه الجملة تشرح كل شيء، في رأيي:\n\n- **Şev ==bû==. Li wir qelebalix ==nebû==, tenê Baran û stêrk.** كان الوقت ليلًا. لم يكن هناك زحام، بل باران والنجوم فقط.\n- **Ew bi tevahî bi şaşî ==bû==, çewtiyeke biçûk!** كان ذلك عن غير قصد تمامًا، مجرّد غلطة صغيرة!",
   "**Hamo:** Big news: in the past, when you eat, say or see something, the doer changes. It’s *min*, not *ez*; *me*, not *em*.\n\n- **==Min== nan xwar.** I ate bread.\n- **==Me== çay vexwar, û Bişar selik hilgirt.** We drank tea, and Bişar picked up the basket.\n- **==Min== her tişt du caran ji Bişar re got!** I told Bişar everything twice!\n\n**Xezo:** The verb takes its short past form: *xwarin* → *xwar*, *kirin* → *kir*, *gotin* → *got*, *dîtin* → *dît*.\n\n- **Bozo li ser rê çi ==kir==? Wî sêvek ==xwar==!** What did Bozo do on the way? He ate an apple!\n\n**Hevalo:** For “you”, it’s *te*. Ask me what I saw, and I’ll say apples. It’s always apples.\n\n- **==Te== çi dît?** What did you see?": "**Hamo:** خبر كبير: في الماضي، حين تأكل شيئًا أو تقوله أو تراه، يتغيّر الفاعل: *min* لا *ez*، و*me* لا *em*.\n\n- **==Min== nan xwar.** أكلت خبزًا.\n- **==Me== çay vexwar, û Bişar selik hilgirt.** شربنا الشاي، ورفع بشار السلّة.\n- **==Min== her tişt du caran ji Bişar re got!** قلت لبشار كل شيء مرتين!\n\n**Xezo:** ويأخذ الفعل صيغته القصيرة للماضي: *xwarin* ← *xwar*، *kirin* ← *kir*، *gotin* ← *got*، *dîtin* ← *dît*.\n\n- **Bozo li ser rê çi ==kir==? Wî sêvek ==xwar==!** ماذا فعل بوزو في الطريق؟ أكل تفاحة!\n\n**Hevalo:** ومع «أنت» نقول *te*. اسألني ماذا رأيت، وسأقول: تفاحًا. دائمًا تفاح!\n\n- **==Te== çi dît?** ماذا رأيت؟",
   "**Xezo:** In this past, the verb follows the thing done, not the doer. One thing: no ending. More than one: *-in*.\n\n- **Dapîrê hejdeh nan pijand==in==, û min yek şewitand!** Dapîr baked eighteen loaves, and I burned one!\n- **Hêviyê li mêrgê sed kulîlk dît==in==.** Hêvî saw a hundred flowers in the meadow.\n\n**Hamo:** So *xwarin* can mean “ate”, for more than one thing, as well as “to eat”. On his saddest day, Hevalo ate only two:\n\n- **Erê. Ew nagirî, lê wî îro tenê du sêv xwar==in==.** Yes. He isn’t crying, but he ate only two apples today.\n\n**Hevalo:** When the thing done is a person, the verb shows who: *min tu dîtî*, I saw you. Not that anyone sees me.\n\n- **Hevalo, min ==tu== dît==î==!** Hevalo, I saw you!\n- **Na, te ==ez== nedît==im==!** No, you didn’t see me!": "**Xezo:** في هذا الماضي يتبع الفعلُ الشيءَ الذي وقع عليه، لا الفاعل، عكس العربية. شيء واحد: بلا لاحقة. أكثر من واحد: *-in*.\n\n- **Dapîrê hejdeh nan pijand==in==, û min yek şewitand!** خبزت الجدّة ثمانية عشر رغيفًا، وأنا أحرقت واحدًا!\n- **Hêviyê li mêrgê sed kulîlk dît==in==.** رأت هيفي مئة زهرة في المرج.\n\n**Hamo:** لذلك قد تعني *xwarin* «أكلَ» إذا كان المأكول أكثر من واحد، لا «الأكل» فقط. وفي أتعس أيامه، لم يأكل هيفالو إلا اثنتين:\n\n- **Erê. Ew nagirî, lê wî îro tenê du sêv xwar==in==.** نعم. إنه لا يبكي، لكنه لم يأكل اليوم إلا تفاحتين.\n\n**Hevalo:** وإذا وقع الفعل على شخص، فالفعل يبيّن مَن هو: *min tu dîtî*، أي «رأيتك». مع أنّ أحدًا لا يراني!\n\n- **Hevalo, min ==tu== dît==î==!** يا هيفالو، أنا رأيتك!\n- **Na, te ==ez== nedît==im==!** لا، أنت لم ترني!",
-  "**Hevalo:** Put *di-* in front of the past form, and you get “used to” or “was doing”.\n\n- **Dema ku Dapîr keçik bû, ew her havîn ==di==hat vir.** When Dapîr was a girl, she used to come here every summer.\n- **Her êvar ew ==di==çû golê, cem Zerê, û îro jî.** Every evening he used to go to the lake, to Zerê, and today too.\n\n**Xezo:** With eat, say, do and the like, the doer is still *min*, *wê*, *wan*, just as in the plain past.\n\n- **==Wê== her nîvro li golê avjenî ==di==kir.** She used to swim in the lake every afternoon.\n\n**Hamo:** It’s the voice of old stories: what kept happening, summer after summer.\n\n- **Nozdeh havînan dayika wê lorî jê re ==di==got.** For nineteen summers her mother sang her a lullaby.": "**Hevalo:** ضع *di-* قبل صيغة الماضي، فتحصل على «كان يفعل»، تمامًا مثل «كان» مع المضارع عندنا.\n\n- **Dema ku Dapîr keçik bû, ew her havîn ==di==hat vir.** عندما كانت الجدّة فتاة صغيرة، كانت تأتي إلى هنا كل صيف.\n- **Her êvar ew ==di==çû golê, cem Zerê, û îro jî.** كل مساء كان يذهب إلى البحيرة، إلى زيري، واليوم أيضًا.\n\n**Xezo:** ومع «أكل» و«قال» و«فعل» وأمثالها يبقى الفاعل *min* و*wê* و*wan*، كما في الماضي البسيط.\n\n- **==Wê== her nîvro li golê avjenî ==di==kir.** كانت تسبح في البحيرة كل عصر.\n\n**Hamo:** إنه صوت الحكايات القديمة: ما كان يحدث مرة بعد مرة، صيفًا بعد صيف.\n\n- **Nozdeh havînan dayika wê lorî jê re ==di==got.** طوال تسعة عشر صيفًا كانت أمها تغنّي لها تهويدة.",
   "**Xezo:** A day’s story mixes both kinds of past: *ez* with go, come and be; *min* with eat, see and say.\n\n- **Baran qîr kir, û ==ez== şaşmayî bûm.** Baran shouted, and I was astonished.\n- **==Ez== çûm golê û ==min== ask dîtin.** I went to the lake and I saw deer.\n\n**Hamo:** Questions keep the same order. Who did it? That’s *kê*, not *kî*. And the village’s favourite: *Çi qewimî?*\n\n- **==Kê== nan anî?** Who brought the bread?\n- **Me ==çi== kir?** What did we do?\n- **Çi qewimî?** What happened?\n\n**Hevalo:** To tell someone, use *ji … re gotin*. My favourite thing to say:\n\n- **Min ==ji== te ==re== got!** I told you!": "**Xezo:** حكاية يوم واحد تمزج نوعَي الماضي: *ez* مع «ذهب» و«جاء» و«كان»؛ و*min* مع «أكل» و«رأى» و«قال».\n\n- **Baran qîr kir, û ==ez== şaşmayî bûm.** صرخ باران، فذُهلت.\n- **==Ez== çûm golê û ==min== ask dîtin.** ذهبت إلى البحيرة ورأيت غزلانًا.\n\n**Hamo:** في السؤال يبقى ترتيب الجملة كما هو. «مَن فعلها؟» هنا *kê* لا *kî*. وسؤال القرية المفضّل: *Çi qewimî?*\n\n- **==Kê== nan anî?** مَن أحضر الخبز؟\n- **Me ==çi== kir?** ماذا فعلنا؟\n- **Çi qewimî?** ماذا حدث؟\n\n**Hevalo:** لتقول شيئًا لأحد، استعمل *ji … re gotin*. وهذه عبارتي المفضّلة:\n\n- **Min ==ji== te ==re== got!** قلت لك!",
   "**Xezo:** Many jobs are a word plus an ending: *kar*, work, gives *karker*; *dikan*, shop, *dikandar*; *nan*, bread, *nanpêj*.\n\n- **Dikan==dar==ê me dikanê dereng vedike. Ev çi pîşe ye?** Our shopkeeper opens his shop late. What kind of trade is that?\n- **Nan==pêj== li firneyê dixebite.** The baker works at the bakery.\n\n**Hevalo:** To become something is *bûn*: *bibim*, *bibe*. Hêvî will be a nurse. Me? Chief apple taster.\n\n- **Hêvî dê ==bibe== hemşîre, û kurê cîranê me wergêr.** Hêvî will become a nurse, and our neighbour’s son a translator.\n\n**Hamo:** Ask *Karê te çi ye?*, what’s your job? Answer with *im* or *me*, just like *Ez baş im*.\n\n- **Karê te çi ye?** What’s your job?\n- **Ez mamoste ==me==.** I’m a teacher.": "**Xezo:** كثير من المهن كلمة ولاحقة، كما نصوغ «خبّاز» من «خبز»: *kar*، أي العمل، تعطي *karker*؛ و*dikan*، الدكان، *dikandar*؛ و*nan*، الخبز، *nanpêj*.\n\n- **Dikan==dar==ê me dikanê dereng vedike. Ev çi pîşe ye?** صاحب دكاننا يفتح دكانه متأخرًا. أيّ مهنة هذه؟\n- **Nan==pêj== li firneyê dixebite.** الخبّاز يعمل في الفرن.\n\n**Hevalo:** «صار» أو «أصبح» هي *bûn*: *bibim*، *bibe*. هيفي ستصبح ممرّضة. وأنا؟ كبير متذوّقي التفاح!\n\n- **Hêvî dê ==bibe== hemşîre, û kurê cîranê me wergêr.** ستصبح هيفي ممرّضة، وابن جارنا مترجمًا.\n\n**Hamo:** اسأل *Karê te çi ye?*، أي «ما عملك؟». وأجب بـ *im* أو *me*، تمامًا مثل *Ez baş im*.\n\n- **Karê te çi ye?** ما عملك؟\n- **Ez mamoste ==me==.** أنا معلّم.",
   "**Hevalo:** “Have done” is the past form plus *-ime*, *-iyî*, *-iye*, *-ine*. After a vowel: *-me*, *-yî*, *-ye*, *-ne*. Best news of the year:\n\n- **Sêv gihîşt==ine==.** The apples are ripe.\n- **Karker çû==ne== zeviyê, û ez razî me.** The workers have gone to the field, and I’m satisfied.\n\n**Xezo:** With eat, do, give and the like, the doer is *min*, *me*, *wê*…, just as in the past.\n\n- **Cotmeh e, û ==me== dest pê kir==iye==!** It’s October, and we’ve begun!\n- **Paşê Xezo rabû û got ku ==wê== biryar da==ye==.** Then Xezo stood up and said that she had decided.\n\n**Hamo:** And the verb still counts the things done. A whole orchard of apples? That’s *-ine*.\n\n- **Me sêv berhev kir==ine==.** We’ve picked the apples.": "**Hevalo:** «لقد فعلتُ» هي صيغة الماضي مع *-ime*، *-iyî*، *-iye*، *-ine*. وبعد حرف العلّة: *-me*، *-yî*، *-ye*، *-ne*. وإليك أجمل خبر في السنة:\n\n- **Sêv gihîşt==ine==.** لقد نضج التفاح.\n- **Karker çû==ne== zeviyê, û ez razî me.** لقد ذهب العمّال إلى الحقل، وأنا راضٍ.\n\n**Xezo:** ومع «أكل» و«فعل» و«أعطى» وأمثالها يكون الفاعل *min* و*me* و*wê*…، كما في الماضي.\n\n- **Cotmeh e, û ==me== dest pê kir==iye==!** نحن في تشرين الأول/أكتوبر، وقد بدأنا!\n- **Paşê Xezo rabû û got ku ==wê== biryar da==ye==.** ثم وقفت خيزو وقالت إنها اتّخذت قرارها.\n\n**Hamo:** والفعل ما زال يعدّ الأشياء التي وقع عليها. بستان كامل من التفاح؟ إذن *-ine*.\n\n- **Me sêv berhev kir==ine==.** لقد قطفنا التفاح.",
@@ -3360,7 +3345,26 @@
   "**Xezo:** “If” is *heke* or *eger*, and the verb after it takes its *bi-* form.\n\n- **==Heke== kesek li derî ==bi==xe, derî venekin!** If anyone knocks at the door, don’t open it!\n- **==Eger== baran ==bi==bare, em ê li malê bimînin.** If it rains, we’ll stay at home.\n\n**Hevalo:** “To be” has its own: *bim*, *bî*, *be*, *bin*. And this one is my rule for life:\n\n- **Heke tu birçî ==bî==, bixwe!** If you’re hungry, eat!\n\n**Hamo:** What happens next comes in the plain present, or with *ê*. In this tale, what comes next is the wolf.\n\n- **Heke tu derî vekî, gur ==tê==.** If you open the door, the wolf will come in.": "**Xezo:** «إذا» هي *heke* أو *eger*، والفعل بعدها يأخذ صيغة *bi-*، لا الماضي كما في «إذا فتحتَ».\n\n- **==Heke== kesek li derî ==bi==xe, derî venekin!** إذا طرق أحد الباب، فلا تفتحوه!\n- **==Eger== baran ==bi==bare, em ê li malê bimînin.** إذا أمطرت، فسنبقى في البيت.\n\n**Hevalo:** ولـ«يكون» صيغته الخاصة: *bim*، *bî*، *be*، *bin*. وهذه قاعدتي في الحياة:\n\n- **Heke tu birçî ==bî==, bixwe!** إذا كنت جائعًا، فكُل!\n\n**Hamo:** وما يحدث بعد ذلك يأتي بالمضارع العادي، أو مع *ê*. وفي هذه الحكاية، ما يأتي بعد ذلك هو الذئب!\n\n- **Heke tu derî vekî, gur ==tê==.** إذا فتحت الباب، يدخل الذئب.",
   "**Hamo:** To pass on someone’s words, add *ku*, that, and keep their verb just as they said it.\n\n- **Dapîr dibêje ==ku== mêvan mêvanê Xwedê ye.** Dapîr says that the guest is God’s guest.\n- **Baran gilî dike ==ku== îro şano tune.** Baran complains that there’s no play today.\n\n**Xezo:** A question is passed on with *ka*: whether.\n\n- **Wî pirsî ==ka== ew ê di Sibatê de biçin.** He asked whether they would leave in February.\n\n**Hevalo:** *Gelo* means “I wonder”. I wonder who’s at the door… someone with apples?\n\n- **==Gelo== kî li derî dixe, di vê berfê de?** I wonder who is knocking at the door in this snow?\n- **==Gelo== kî malika paşîn dizane?** I wonder who knows the last verse?": "**Hamo:** لتنقل كلام أحد، أضف *ku*، أي «إنّ»، واترك فعله كما قاله تمامًا، كما نقول «قال إنه جائع».\n\n- **Dapîr dibêje ==ku== mêvan mêvanê Xwedê ye.** تقول الجدّة إن الضيف ضيف الله.\n- **Baran gilî dike ==ku== îro şano tune.** يشكو باران من أنه لا مسرحية اليوم.\n\n**Xezo:** أما السؤال فيُنقل بـ *ka*، بمعنى «هل».\n\n- **Wî pirsî ==ka== ew ê di Sibatê de biçin.** سأل إن كانوا سيرحلون في شباط/فبراير.\n\n**Hevalo:** *Gelo* تعني «يا تُرى». يا تُرى مَن على الباب… أحد يحمل تفاحًا؟\n\n- **==Gelo== kî li derî dixe, di vê berfê de?** يا تُرى مَن يطرق الباب في هذا الثلج؟\n- **==Gelo== kî malika paşîn dizane?** يا تُرى مَن يعرف المقطع الأخير؟",
   "**Hamo:** Proverbs use the plain present, because they’re true every day. I’m the joker; Dapîr is the wise one.\n\n- **Av dilop dilop ==dibe== gol.** Drop by drop, water becomes a lake.\n- **Zimanê şîrîn mar ji qulê ==derdixe==.** A sweet tongue brings the snake out of its hole.\n\n**Xezo:** *Çiqas … be* means “however … it may be”. Here *wê* is another way to say *dê*, will.\n\n- **Çiya ==çiqas== bilind ==be==, wê rê pê keve.** However high the mountain, a road will cross it.\n\n**Hevalo:** *… çi be* works the same way: whatever it is.\n\n- **Pirsgirêk ==çi be==, Dapîr çareseriyê dizane.** Whatever the problem, Dapîr knows the solution.": "**Hamo:** الأمثال تأتي بالمضارع العادي، لأنها صادقة في كل يوم. أنا صاحب النكتة، والجدّة صاحبة الحكمة.\n\n- **Av dilop dilop ==dibe== gol.** قطرةً قطرةً يصير الماء بحيرة.\n- **Zimanê şîrîn mar ji qulê ==derdixe==.** اللسان الحلو يُخرج الحيّة من جحرها.\n\n**Xezo:** *Çiqas … be* تعني «مهما كان …». و*wê* هنا طريقة أخرى لقول *dê*، مثل السين في «سيعبره».\n\n- **Çiya ==çiqas== bilind ==be==, wê rê pê keve.** مهما علا الجبل، فسيعبره طريق.\n\n**Hevalo:** و*… çi be* بالطريقة نفسها: «مهما كان».\n\n- **Pirsgirêk ==çi be==, Dapîr çareseriyê dizane.** مهما كانت المشكلة، تعرف الجدّة الحلّ.",
-  "**Xezo:** A wish ends in *be*, and you can make one from anything you know. These are mine for you.\n\n- **Rêya te vekirî ==be==!** May your road be open!\n- **Oxir ==be==, bi xêr biçî!** Good luck, and safe travels!\n\n**Hamo:** Goodbyes at the blue gate mix it all: a wish, a promise, and some advice about my tea.\n\n- **Bi xatirê we, bi silametî bimînin! Ez ê dîsa bêm!** Goodbye, stay well! I’ll come again!\n- **Hamo, çaya xwe bi kêm şekir vexwe!** Hamo, drink your tea with less sugar!\n- **Bi kêm şekir? Ew ne çay e!** With less sugar? That’s not tea!\n\n**Hevalo:** The whole road fits in one sentence, from past to future. And one last thing, from me:\n\n- **Tu hatî, tu kurdî fêr bûyî, tu yê vegerî, û tu yê dîsa bêyî!** You came, you learnt Kurdish, you will go back, and you will come again!\n- **Sêva paşîn ji bo min e!** The last apple is for me!": "**Xezo:** الدعاء ينتهي بـ *be*، ويمكنك أن تصوغه من أي شيء تعرفه. وهذه دعواتي لك:\n\n- **Rêya te vekirî ==be==!** يسّر الله طريقك!\n- **Oxir ==be==, bi xêr biçî!** بالتوفيق، وفي أمان الله!\n\n**Hamo:** الوداع عند البوابة الزرقاء يجمع كل شيء: دعاءً، ووعدًا، ونصيحةً عن شايي.\n\n- **Bi xatirê we, bi silametî bimînin! Ez ê dîsa bêm!** وداعًا، ابقوا بخير! سآتي مرة أخرى!\n- **Hamo, çaya xwe bi kêm şekir vexwe!** يا حمو، اشرب شايك بسكّر أقل!\n- **Bi kêm şekir? Ew ne çay e!** بسكّر أقل؟ هذا ليس شايًا!\n\n**Hevalo:** الطريق كله في جملة واحدة، من الماضي إلى المستقبل. وكلمة أخيرة مني:\n\n- **Tu hatî, tu kurdî fêr bûyî, tu yê vegerî, û tu yê dîsa bêyî!** جئت، وتعلّمت الكردية، وستعود، وستأتي مرة أخرى!\n- **Sêva paşîn ji bo min e!** التفاحة الأخيرة لي!"
+  "**Xezo:** A wish ends in *be*, and you can make one from anything you know. These are mine for you.\n\n- **Rêya te vekirî ==be==!** May your road be open!\n- **Oxir ==be==, bi xêr biçî!** Good luck, and safe travels!\n\n**Hamo:** Goodbyes at the blue gate mix it all: a wish, a promise, and some advice about my tea.\n\n- **Bi xatirê we, bi silametî bimînin! Ez ê dîsa bêm!** Goodbye, stay well! I’ll come again!\n- **Hamo, çaya xwe bi kêm şekir vexwe!** Hamo, drink your tea with less sugar!\n- **Bi kêm şekir? Ew ne çay e!** With less sugar? That’s not tea!\n\n**Hevalo:** The whole road fits in one sentence, from past to future. And one last thing, from me:\n\n- **Tu hatî, tu kurdî fêr bûyî, tu yê vegerî, û tu yê dîsa bêyî!** You came, you learnt Kurdish, you will go back, and you will come again!\n- **Sêva paşîn ji bo min e!** The last apple is for me!": "**Xezo:** الدعاء ينتهي بـ *be*، ويمكنك أن تصوغه من أي شيء تعرفه. وهذه دعواتي لك:\n\n- **Rêya te vekirî ==be==!** يسّر الله طريقك!\n- **Oxir ==be==, bi xêr biçî!** بالتوفيق، وفي أمان الله!\n\n**Hamo:** الوداع عند البوابة الزرقاء يجمع كل شيء: دعاءً، ووعدًا، ونصيحةً عن شايي.\n\n- **Bi xatirê we, bi silametî bimînin! Ez ê dîsa bêm!** وداعًا، ابقوا بخير! سآتي مرة أخرى!\n- **Hamo, çaya xwe bi kêm şekir vexwe!** يا حمو، اشرب شايك بسكّر أقل!\n- **Bi kêm şekir? Ew ne çay e!** بسكّر أقل؟ هذا ليس شايًا!\n\n**Hevalo:** الطريق كله في جملة واحدة، من الماضي إلى المستقبل. وكلمة أخيرة مني:\n\n- **Tu hatî, tu kurdî fêr bûyî, tu yê vegerî, û tu yê dîsa bêyî!** جئت، وتعلّمت الكردية، وستعود، وستأتي مرة أخرى!\n- **Sêva paşîn ji bo min e!** التفاحة الأخيرة لي!",
+  "Good day!": "نهارك سعيد!",
+  "Good day! How are you?": "نهارك سعيد! كيف حالك؟",
+  "Good day! I’m fine, thanks.": "نهارك سعيد! أنا بخير، شكرًا.",
+  "Good day, Sêvan!": "نهارك سعيد يا سيفان!",
+  "In town? Great!": "في المدينة؟ رائع!",
+  "**Hamo:** Three words for the way: *li rastê* on the right, *li çepê* on the left, *rasterast* straight on. I still get lost.\n\n- **==Rasterast== here, kolan ==li rastê== ye.** Go straight on, the street is on the right.\n- **==Li çepê== herin!** Go left!\n\n**Xezo:** After a place word, *bajar* becomes *bajêr*. With a word after it, it stays *bajar*.\n\n- **Li baj==ê==r? Aferîn!** In town? Great!\n- **Ez li ==bajar==ê xwe winda dibim!** I get lost in my own town!\n\n**Hevalo:** Up is *jor*, down is *jêr*. I like *jor*: the best apples grow at the top.\n\n- **Hevalo li ==jor== e, li ser banî.** Hevalo is up there, on the roof.\n- **Hevalo, were ==jêr==!** Hevalo, come down!": "**Hamo:** ثلاث كلمات للطريق: *li rastê* على اليمين، *li çepê* على اليسار، *rasterast* إلى الأمام مباشرة. ومع ذلك ما زلت أضيع!\n\n- **==Rasterast== here, kolan ==li rastê== ye.** امشِ إلى الأمام مباشرة، والشارع على يمينك.\n- **==Li çepê== herin!** اتّجهوا يسارًا!\n\n**Xezo:** بعد كلمة المكان تتحوّل *bajar* إلى *bajêr*. وإذا جاءت بعدها كلمة أخرى، تبقى *bajar*.\n\n- **Li baj==ê==r? Aferîn!** في المدينة؟ رائع!\n- **Ez li ==bajar==ê xwe winda dibim!** أضيع في مدينتي نفسها!\n\n**Hevalo:** «فوق» هي *jor*، و«تحت» هي *jêr*. أنا أحبّ *jor*: فأطيب التفاح ينمو في الأعلى!\n\n- **Hevalo li ==jor== e, li ser banî.** هيفالو هناك في الأعلى، على السطح.\n- **Hevalo, were ==jêr==!** انزل يا هيفالو!",
+  "all on one’s own": "وحده تمامًا، بمفرده",
+  "She used to swim in the lake every day at noon.": "كانت تسبح في البحيرة كل يوم عند الظهر.",
+  "She used to fish in the lake every day at noon.": "كانت تصطاد السمك في البحيرة كل يوم عند الظهر.",
+  "**Hevalo:** Put *di-* in front of the past form, and you get “used to” or “was doing”.\n\n- **Dema ku Dapîr keçik bû, ew her havîn ==di==hat vir.** When Dapîr was a girl, she used to come here every summer.\n- **Her êvar ew ==di==çû golê, cem Zerê, û îro jî.** Every evening he used to go to the lake, to Zerê, and today too.\n\n**Xezo:** With eat, say, do and the like, the doer is still *min*, *wê*, *wan*, just as in the plain past.\n\n- **==Wê== her nîvro li golê avjenî ==di==kir.** She used to swim in the lake every day at noon.\n\n**Hamo:** It’s the voice of old stories: what kept happening, summer after summer.\n\n- **Nozdeh havînan dayika wê lorî jê re ==di==got.** For nineteen summers her mother sang her a lullaby.": "**Hevalo:** ضع *di-* قبل صيغة الماضي، فتحصل على «كان يفعل»، تمامًا مثل «كان» مع المضارع عندنا.\n\n- **Dema ku Dapîr keçik bû, ew her havîn ==di==hat vir.** عندما كانت الجدّة فتاة صغيرة، كانت تأتي إلى هنا كل صيف.\n- **Her êvar ew ==di==çû golê, cem Zerê, û îro jî.** كل مساء كان يذهب إلى البحيرة، إلى زيري، واليوم أيضًا.\n\n**Xezo:** ومع «أكل» و«قال» و«فعل» وأمثالها يبقى الفاعل *min* و*wê* و*wan*، كما في الماضي البسيط.\n\n- **==Wê== her nîvro li golê avjenî ==di==kir.** كانت تسبح في البحيرة كل يوم عند الظهر.\n\n**Hamo:** إنه صوت الحكايات القديمة: ما كان يحدث مرة بعد مرة، صيفًا بعد صيف.\n\n- **Nozdeh havînan dayika wê lorî jê re ==di==got.** طوال تسعة عشر صيفًا كانت أمها تغنّي لها تهويدة.",
+  "has / have …ed": "لقد + الماضي (لقد ذهبوا)",
+  "be: (if) I am, you are, he/she is, they are": "أكون، تكون، يكون (صيغة bi-)",
+  "how much, how many": "كم",
+  "to fall (of rain or snow)": "الهطول (مطر، ثلج)",
+  "uncle (father’s brother)": "عمّ",
+  "aunt (father’s sister)": "عمّة",
+  "aunt (mother’s sister)": "خالة",
+  "uncle (mother’s brother); xalo is also how you call an older man warmly": "خال؛ وxalo نداء ودّي لرجل أكبر سنًّا، مثل «خالو»",
+  "**Hevalo:** *Li* means in or at. After it, *ev*, this, turns into *vê*, and a “she” word takes *-ê*. My favourite sentence:\n\n- **Li ==vê== dar==ê== sêvên sor hene.** There are red apples on this tree.\n- **Li ==vê== ode==yê== mirîşkek heye!** There’s a hen in this room!\n\n**Xezo:** With a “he” word, *ev* turns into *vî*, and the word can take *-î* instead of *-ê*.\n\n- **Heşt nivîn? Li ser ban==î==?** Eight beds? On the roof?\n\n**Hamo:** Here is *li vir*, over there is *li wir*. The best seat is always *li vir*, next to the teapot.\n\n- **Fermo, li ==vir== rûne!** Please, sit down here!\n- **Pisîk li ==wir== e, li hewşê.** The cat is over there, in the yard.": "**Hevalo:** *Li* تعني «في» أو «عند». بعدها تتحوّل *ev*، أي «هذا»، إلى *vê*، والاسم المؤنث يأخذ *-ê*. وإليك جملتي المفضّلة:\n\n- **Li ==vê== dar==ê== sêvên sor hene.** على هذه الشجرة تفاح أحمر.\n- **Li ==vê== ode==yê== mirîşkek heye!** في هذه الغرفة دجاجة!\n\n**Xezo:** ومع الكلمة المذكّرة تتحوّل *ev* إلى *vî*، وقد تأخذ الكلمة *-î* بدل *-ê*.\n\n- **Heşt nivîn? Li ser ban==î==?** ثمانية فُرُش؟ على السطح؟\n\n**Hamo:** «هنا» هي *li vir*، و«هناك» هي *li wir*. وأفضل مكان دائمًا *li vir*، بجانب إبريق الشاي.\n\n- **Fermo, li ==vir== rûne!** تفضّل، اجلس هنا!\n- **Pisîk li ==wir== e, li hewşê.** القطة هناك، في الفناء."
  },
  "answers": {
   "Hevalo is eating the apple!": [
@@ -4652,13 +4656,6 @@
    "خمسين سنة لم ير أحد هذه البحيرة، سوى الغزلان البرية. وانظر، هيفالو وزيري!",
    "طوال خمسين عاما لم ير هذه البحيرة أحد غير الغزلان البرية. وانظر، هيفالو وزيري!"
   ],
-  "She used to swim in the lake every afternoon.": [
-   "كانت تسبح في البحيرة كل ظهيرة.",
-   "كانت تسبح في البحيرة كل ظهر.",
-   "كانت تسبح في البحيرة كل يوم عند الظهر.",
-   "كانت تسبح في البحيرة كل بعد ظهر.",
-   "كانت تسبح في البحيرة كل عصر."
-  ],
   "Sometimes lightning struck, but nobody was afraid.": [
    "أحيانا كان البرق يضرب، لكن أحدا لم يخف.",
    "أحيانا كان البرق يضرب، لكن لم يخف أحد.",
@@ -5067,6 +5064,11 @@
    "التفاحة الأخيرة لي!",
    "آخر تفاحة لي!",
    "التفاحة الأخيرة من أجلي!"
+  ],
+  "She used to swim in the lake every day at noon.": [
+   "كانت تسبح في البحيرة كل يوم عند الظهر.",
+   "كانت تسبح في البحيرة كل ظهيرة.",
+   "كانت تسبح في البحيرة كل ظهر."
   ]
  },
  "glossary": {
@@ -5098,7 +5100,7 @@
   "agirên": [
    "نيران (مضاف)"
   ],
-  "ajel": [
+  "ajal": [
    "حيوان"
   ],
   "ajovan": [
@@ -5111,6 +5113,9 @@
   "alîkariyê": [
    "مساعدة",
    "المساعدة"
+  ],
+  "alîkariyên": [
+   "أنواع المساعدة (مضاف)"
   ],
   "alîkarî": [
    "مساعدة"
@@ -5669,6 +5674,9 @@
   ],
   "bilêtan": [
    "تذاكر"
+  ],
+  "bilêtên": [
+   "تذاكر (مضاف)"
   ],
   "bilêteke": [
    "تذكرة"
@@ -7961,6 +7969,9 @@
   "iye": [
    "قد فعل (لاحقة الماضي القريب)"
   ],
+  "ine": [
+   "قد فعلوا (لاحقة الماضي القريب للجمع)"
+  ],
   "î": [
    "تكون (لاحقة)"
   ],
@@ -8950,6 +8961,9 @@
   "netirse": [
    "لا تخف!"
   ],
+  "netirsin": [
+   "لا تخافوا!"
+  ],
   "netirsiya": [
    "لم يخف"
   ],
@@ -9284,6 +9298,10 @@
   "pêşniyarê": [
    "عرض",
    "الاقتراح"
+  ],
+  "pêşniyarên": [
+   "عروض (مضاف)",
+   "اقتراحات (مضاف)"
   ],
   "pêwîst": [
    "ضروري، لازم"
@@ -10976,6 +10994,10 @@
   "zivistanê": [
    "شتاء",
    "في الشتاء"
+  ],
+  "zivistanan": [
+   "فصول الشتاء",
+   "لفصول شتاء"
   ],
   "zîrekiya": [
    "ذكاء (مضاف)"

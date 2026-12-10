@@ -862,7 +862,7 @@
                     "prompt": "Na. Dibistaneke mezin li Hewlêrê ___ ji Xezoyê re kir.",
                     "options": [
                       "pêşniyarek",
-                      "pêşniyar",
+                      "pêşniyarên",
                       "dûriyek"
                     ],
                     "correctIndex": 0,
@@ -949,7 +949,7 @@
                     "prompt": "Na. Dibistaneke mezin li Hewlêrê ___ ji Xezoyê re kir.",
                     "options": [
                       "pêşniyarek",
-                      "pêşniyar",
+                      "pêşniyarên",
                       "dûriyek"
                     ],
                     "correctIndex": 0,
@@ -1178,8 +1178,8 @@
                     "correctIndex": 0,
                     "new": [
                       {
-                        "ku": "-iye / -ye (çûne)",
-                        "en": "has …ed"
+                        "ku": "-iye / -ye, -ine / -ne (çûne)",
+                        "en": "has / have …ed"
                       },
                       {
                         "ku": "razî",
@@ -4614,7 +4614,8 @@
                     "voice": "hamo",
                     "prompt": "Suddenly something happened.",
                     "accepted": [
-                      "Ji nişka ve tiştek bû."
+                      "Ji nişka ve tiştek bû.",
+                      "Ji nişka ve tiştek qewimî."
                     ]
                   }
                 }

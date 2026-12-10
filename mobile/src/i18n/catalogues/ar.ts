@@ -2070,7 +2070,7 @@ export const ar: Catalog = {
   'writing.font.book': 'كتاب',
   'writing.firstLine.ask': 'تحتاج إلى سطر أول؟',
   'writing.firstLine.meaning.hello': 'مرحبًا! كيف حالك؟',
-  'writing.firstLine.meaning.morning': 'صباح الخير! كيف حالك؟',
+  'writing.firstLine.meaning.morning': 'نهارك سعيد! كيف حالك؟',
   'writing.firstLine.meaning.day': 'اليوم يوم جميل.',
   'writing.firstLine.meaning.thanks': 'شكرًا جزيلًا!',
   'writing.lightsOut': 'إطفاء الأنوار',
