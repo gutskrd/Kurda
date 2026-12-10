@@ -1,6 +1,7 @@
 import type { FastifyInstance } from 'fastify';
 import { zodRoutes } from '../plugins/zod-provider.js';
 import { z } from 'zod';
+import { LESSON_HEARTS } from '@kurda/shared';
 import { lowerUuid } from '../http/ids.js';
 import { requireAuth } from '../plugins/auth.js';
 import { AppError } from '../plugins/errors.js';
@@ -42,11 +43,35 @@ export function registerLessonRoutes(
     },
   );
 
-  /** Start (or resume) a session for a published lesson. */
+  /** Start (or resume) a session for a published lesson; `hearts=1` from an app that shows hearts gives a new one hearts. */
   app.get(
     '/lessons/:id/session',
-    { schema: { params: z.object({ id: lowerUuid() }) }, preHandler: requireAuth },
-    async (req) => sessions.startOrResume(req.user!.id, req.params.id),
+    { schema: { params: z.object({ id: lowerUuid() }), querystring: z.object({ hearts: z.literal('1').optional() }) }, preHandler: requireAuth },
+    async (req) => sessions.startOrResume(req.user!.id, req.params.id, { hearts: req.query.hearts === '1' }),
+  );
+
+  /** Start the lesson again, fresh and with all its hearts: always free, so running out never locks a lesson. */
+  app.post(
+    '/sessions/:id/restart',
+    { schema: { params: z.object({ id: lowerUuid() }) }, config: { skipValidation: true }, preHandler: requireAuth },
+    async (req) => sessions.restart(req.params.id, req.user!.id),
+  );
+
+  /**
+   * Drink a potion in a lesson with hearts. `left` is the hearts the app showed, so a drink sent twice is drunk once:
+   * 409 HEARTS_FULL when nothing is missing, NO_POTION when none of that kind is left.
+   */
+  app.post(
+    '/sessions/:id/potion',
+    {
+      schema: {
+        params: z.object({ id: lowerUuid() }),
+        body: z.object({ kind: z.enum(['drop', 'heart']), left: z.number().int().min(0).max(LESSON_HEARTS) }),
+      },
+      config: { rateLimit: { max: 20, windowMs: 60_000, per: 'user-or-ip' as const } },
+      preHandler: requireAuth,
+    },
+    async (req) => sessions.drinkPotion(req.params.id, req.user!.id, req.body.kind, req.body.left),
   );
 
   /** Reconnect / refresh a session (resume). */

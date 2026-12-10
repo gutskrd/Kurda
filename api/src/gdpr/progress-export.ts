@@ -2,7 +2,7 @@ import type pg from 'pg';
 
 /**
  * A learner's progress for their data export: XP and what counted, league tier and weeks, streaks, repairs and
- * milestones, their Zêr and its ledger, members' boxes, the gift bag and their gift limit, badges, old achievements, the
+ * milestones, their Zêr and its ledger, members' boxes, the gift bag and their gift limit, potions, badges, old achievements, the
  * rated games behind ranked badges, archived league seasons, shelved stories and reading progress, saved words, lessons
  * with their answers, the review schedule, learning-game rounds and ladders, riddles, and the village's levels. Stories
  * and words are named by what the learner saw (slug, title, headword, dialect), not row ids. Only their own rows;
@@ -73,6 +73,11 @@ export async function exportProgress(db: Executor, userId: string): Promise<Reco
       spendingLimit:
         (await q(`SELECT period, zer, pending_period, pending_zer, pending_from, updated_at FROM gift_spend_limits WHERE user_id = $1`))[0] ?? null,
     },
+    // The potions that bring back a lesson's hearts: how many they hold, and each one earned or drunk and why.
+    potions: {
+      held: await q(`SELECT kind, quantity, updated_at FROM user_potions WHERE user_id = $1 ORDER BY kind`),
+      ledger: await q(`SELECT kind, delta, reason, created_at FROM potion_ledger WHERE user_id = $1 ORDER BY created_at`),
+    },
     badges: await q(
       `SELECT badge_key, tier, progress, earned_at, tier_earned_at FROM user_badges WHERE user_id = $1 ORDER BY badge_key`,
     ),
@@ -103,7 +108,7 @@ export async function exportProgress(db: Executor, userId: string): Promise<Reco
     // Each lesson taken, newest first, with how each exercise was answered.
     lessons: bounded(
       await q(
-        `SELECT l.title_en AS lesson, l.title_ku AS lesson_ku, s.lesson_lang, s.total_count, s.correct_count, s.started_at, s.completed_at,
+        `SELECT l.title_en AS lesson, l.title_ku AS lesson_ku, s.lesson_lang, s.total_count, s.correct_count, s.with_hearts, s.hearts_added, s.started_at, s.completed_at,
                 COALESCE((SELECT json_agg(json_build_object('exercise', e.position, 'type', e.type, 'verdict', a.verdict, 'accepted', a.accepted,
                                                             'answeredAt', a.answered_at) ORDER BY a.answered_at)
                             FROM session_answers a LEFT JOIN exercises e ON e.id = a.exercise_id WHERE a.session_id = s.id), '[]'::json) AS answers

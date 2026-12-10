@@ -75,6 +75,8 @@ export interface OfflineAttempt {
   /** the phone's clock as it sends, so its times can be read on the server's clock */
   sentAt: string;
   answers: OfflineAnswer[];
+  /** played with hearts (lesson-hearts.ts): an attempt whose hearts ran out is never counted, as no potion works offline */
+  hearts?: true;
 }
 
 /** Whether a unit's download still holds the lessons the road has now, in any order; a changed lesson has a new id. */

@@ -526,6 +526,25 @@ describe.skipIf(!DATABASE_URL)('daily quests (integration)', () => {
       expect(row.rows[0]).toEqual({ amount });
     });
 
+    it('holds a potion in the better chests for every learner, member or not, while the shelf has room', async () => {
+      const ivy = await learner('potion');
+      const day = today();
+      await finished(ivy, day, 'listening', 5);
+      await finished(ivy, day, 'perfect', 1);
+      await finished(ivy, shiftDate(day, -1), 'perfect', 1);
+      const rare = await call(ivy, 'POST', `/me/quests/${questId(day, 'listening')}/claim`);
+      expect(rare.json()).toMatchObject({ tier: 'rare', earnsZer: false, potion: 'drop' });
+      const epic = await call(ivy, 'POST', `/me/quests/${questId(day, 'perfect')}/claim`);
+      expect(epic.json()).toMatchObject({ tier: 'epic', potion: 'heart' });
+      // the welcome ones, and each chest's beside them
+      expect((await call(ivy, 'GET', '/me/potions')).json()).toEqual({ drop: 3, heart: 2 });
+      // a full shelf keeps nothing more
+      await pool.query(`UPDATE user_potions SET quantity = 3 WHERE user_id = $1 AND kind = 'heart'`, [ivy.id]);
+      const full = await call(ivy, 'POST', `/me/quests/${questId(shiftDate(day, -1), 'perfect')}/claim`);
+      expect(full.statusCode, full.body).toBe(200);
+      expect(full.json().potion).toBeUndefined();
+    });
+
     it('opens empty for someone who is not a member, and says they do not earn Zêr', async () => {
       const kit = await learner('free');
       const day = today();

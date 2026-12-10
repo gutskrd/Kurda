@@ -3969,7 +3969,7 @@ export const en = {
   'teach.rewards.title': 'Rewards that serve learning',
   'teach.rewards.found1': 'A review of 128 studies found that expected, tangible rewards for merely doing or finishing a task undermined people’s own interest in it. The research is debated, so we take it as a caution rather than a rule.',
   'teach.rewards.found2': 'Across studies of game elements in education, gamification had small positive effects on learning.',
-  'teach.rewards.does1': 'There are no hearts: a mistake never costs you the lesson.',
+  'teach.rewards.does1': 'Each lesson has three hearts, and only a wrong first answer costs one; a second try and your own rating of your speaking never do. Running out never locks a lesson: starting it again is always free, and a potion, earned by learning and never sold, lets you carry on where you were.',
   'teach.rewards.does2': 'The daily Zêr needs a finished lesson or review: opening the app is not enough, and missing a day does not send it back to the start. It is still a reward for finishing something, the kind the caution above is about. Zêr is spent only on how your profile looks or on a gift for a friend, never on anything in a lesson.',
   'teach.rewards.does3': 'Streaks forgive. Every five lessons or reviews you finish earn a streak freeze, which covers one missed day; you can hold one at a time. Your longest streak and the days you have learned stay on your profile when a streak ends.',
   'teach.rewards.does4': 'Weekly leagues are optional. You can leave them in Settings, and your XP, streak and progress count the same either way.',

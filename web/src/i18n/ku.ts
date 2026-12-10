@@ -3879,7 +3879,7 @@ export const ku: Catalogue = {
   'teach.rewards.title': 'Xelatên ku alîkariya fêrbûnê dikin',
   'teach.rewards.found1': 'Lêkolîneke li ser 128 xebatan dît ku xelatên berbiçav ên ku tenê ji bo kirin an qedandina karekî dihatin hêvîkirin, dilxwaziya mirovan bi xwe ya ji bo wî karî kêm kir. Li ser vê lêkolînê hê gotûbêj heye, loma em wê wek hişyariyekê dibînin, ne wek rêgezekê.',
   'teach.rewards.found2': 'Di lêkolînên li ser hêmanên lîstikê di perwerdeyê de, lîstikkirina fêrbûnê bandorên erênî yên biçûk li ser fêrbûnê kir.',
-  'teach.rewards.does1': 'Dil tune ne: şaşiyek tu carî waneyê ji te nastîne.',
+  'teach.rewards.does1': 'Her ders sê dilan dide te, û tenê bersiva yekem a şaş dilekî dibe; ceribandina duyem û pûana ku tu bi xwe didî axaftina xwe qet nabin. Dil xilas bibin jî ders li te nayê girtin: dersê ji nû ve dest pê kirin her tim belaş e, û bi şerbetekê, ku bi hînbûnê tê qezenckirin û qet nayê firotin, tu ji cihê lê mayî didomînî.',
   'teach.rewards.does2': 'Zêrê rojane waneyekê an dubarekirineke qedandî dixwaze: vekirina sepanê ne bes e, û rojeke winda wî venagerîne destpêkê. Lê dîsa jî ew xelatek e ji bo qedandina tiştekî, ji wî cureyî ku hişyariya li jor li ser diaxive. Zêr tenê ji bo xuyabûna profîla te an ji bo diyariyekê ji hevalekî re tê bikaranîn, tu caran ne ji bo tiştekî di waneyê de.',
   'teach.rewards.does3': 'Rêze dibexşînin. Her pênc wane an dubarekirinên ku tu diqedînî cemidandineke rêzeyê didin te, ku rojeke winda vedigire; tu dikarî tenê yekê li cem xwe bihêlî. Rêzeya te ya herî dirêj û rojên ku tu fêr bûyî li ser profîla te dimînin gava rêzeyek diqede.',
   'teach.rewards.does4': 'Lîgên heftane ne pêwîst in. Tu dikarî di Mîhengan de ji wan derkevî, û XP, rêze û pêşketina te her wekî xwe tên hejmartin.',

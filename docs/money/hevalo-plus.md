@@ -1,7 +1,7 @@
 # Hevalo+ and Zêr: the money model
 
-Hevalo stays free to learn. Hevalo+ sells comfort, looks, family and hosting, never learning itself: no hearts, no
-limits on review, no ads anywhere, nothing that wins a quiz. Everything is sold in the phone app only, through the
+Hevalo stays free to learn. Hevalo+ sells comfort, looks, family and hosting, never learning itself: no heart
+potions or refills, no limits on review, no ads anywhere, nothing that wins a quiz. Everything is sold in the phone app only, through the
 phone stores. The website shows what people own and what things are worth, and sells nothing.
 
 ## One currency: Zêr
@@ -60,6 +60,19 @@ only to an account the server knows is an adult and only while Hevalo+ is on sal
 - A streak milestone pays again only when a new streak reaches it at least 60 days after it last paid.
 - Paid wins skip pairs that look like one person (same device or network, per the existing ban-evasion signals).
 - Earned Zêr is capped at 1,000 a day (purchases and the members' box are not), so nothing can be farmed.
+
+## Hearts and potions
+
+Each lesson has three hearts (`shared/src/lesson-hearts.ts`). Only a wrong first answer costs one: a second try and a
+learner's own rating of their speaking never do. With none left the lesson waits, after showing the right answer, and
+nothing locks: starting the lesson again is always free, and a potion carries on where the learner is. A small potion
+brings back one heart and a heart potion all three. Potions are only ever earned, by everyone alike, members and
+children too: two small and one heart potion to start, a small one for a lesson that kept every heart (twice a day at
+most, so replays cannot farm them), a small one in a rare quest chest and a heart potion in an epic one. A learner
+holds at most five small and three heart potions, and one earned beyond that is not kept. Potions are never sold,
+never turned into Zêr or given away, and Hevalo+ adds none. Practice, reviews and tests to jump ahead have no hearts.
+A lesson played offline keeps its hearts on the phone, where no potion works, so one whose hearts ran out there is
+started again rather than counted. Apps too old to show hearts get lessons without them.
 
 ## Spending
 

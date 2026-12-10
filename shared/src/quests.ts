@@ -4,6 +4,8 @@
  * and counts them; these are the shapes it answers with, read alike by both apps.
  */
 
+import type { PotionKind } from './lesson-hearts.js';
+
 /**
  * What a quest asks: `streak`, keep the streak today (always first); `lessons`, finish so many lessons; `accuracy`, finish
  * so many lessons or practice sessions with 80% or more right first time; `xp`, earn so much XP today; `listening`, answer
@@ -65,6 +67,8 @@ export interface ChestOpening {
   balance: number;
   /** whether this learner earns Zêr at all; only Hevalo+ members do, so anyone else's chest holds none */
   earnsZer: boolean;
+  /** the potion the chest held, now on the learner's shelf; absent when it held none or the shelf had no room */
+  potion?: PotionKind;
 }
 
 /** One quest as a list shows it: where its bar starts (`from`) and stands (`to`). */

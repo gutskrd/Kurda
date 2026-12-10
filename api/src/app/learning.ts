@@ -55,6 +55,7 @@ import { registerMembersBoxRoutes } from '../plus/routes.js';
 import { registerPracticeRoutes } from '../practice/routes.js';
 import type { PushService } from '../push/service.js';
 import { DailyQuestService } from '../quests/service.js';
+import { registerPotionRoutes } from '../potions/routes.js';
 import { registerDailyQuestRoutes } from '../quests/routes.js';
 import { registerRankRoutes } from '../ranks/routes.js';
 import { registerRecordingRoutes } from '../recording/routes.js';
@@ -133,6 +134,8 @@ export function registerLearning(
   registerStreakRoutes(app, new StreakService(app.db, wallet));
   // today's three quests, moved by finished lessons and practice, each paying a chest of Zêr
   registerDailyQuestRoutes(app, new DailyQuestService(app.db, wallet));
+  // the potions that bring back a lesson's hearts, earned by learning and never sold
+  registerPotionRoutes(app);
   // the learner's tree: planted once, watered with what lessons earn, another kind bought with Zêr
   registerTreeRoutes(app, deps.trees);
   registerReviewRoutes(app);

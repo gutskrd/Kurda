@@ -3,12 +3,15 @@
  * and where a resumed lesson picks up, so the browser and the phone agree on what counts. Pure: no UI, network or clock;
  * the server grades every answer.
  *
- * Mistakes never end a lesson. A missed item comes back once, about `REASK_GAP` exercises later or at the end, graded
- * through the session's retry endpoint, which records nothing: the first answer alone decides the score, the XP and the
- * review schedule.
+ * A missed item comes back once, about `REASK_GAP` exercises later or at the end, graded through the session's retry
+ * endpoint, which records nothing: the first answer alone decides the score, the XP and the review schedule. A lesson
+ * with hearts (lesson-hearts.ts) loses one for each first miss and waits when none are left, until a potion fills them
+ * or the learner starts again.
  */
 
 import type { ConversationLine, ConversationSpeaker } from './conversation.js';
+import type { Hearts } from './lesson-hearts.js';
+import { costsHeart } from './lesson-hearts.js';
 import type { LessonLang } from './lesson-langs.js';
 import type { RecordingVoice } from './lipsync/speakers.js';
 
@@ -143,6 +146,8 @@ export interface PlayableSession {
   /** exercises already answered in a resumed lesson; practice starts with none */
   answered?: Record<string, RecordedAnswer>;
   completed?: boolean;
+  /** a lesson's hearts as it stands; absent where there are none (practice, a session started before hearts) */
+  hearts?: Hearts;
 }
 
 /** How the server graded an answer (`/answers`) or a second try (`/retry`). */
@@ -156,6 +161,8 @@ export interface GradeResult {
   modelAudioVoice?: RecordingVoice;
   /** the server had this answer already (a replay); a retry never does */
   duplicate?: boolean;
+  /** the lesson's hearts after this answer, as the server counts them */
+  hearts?: Hearts;
 }
 
 /** How many other exercises come between a miss and its second try. */
@@ -168,7 +175,8 @@ export interface Step {
   reask: boolean;
 }
 
-export type PlayerStatus = 'answering' | 'feedback' | 'finished';
+/** `out`: no hearts are left, and the lesson waits for a potion or a fresh start before the next step. */
+export type PlayerStatus = 'answering' | 'feedback' | 'out' | 'finished';
 
 export interface Feedback {
   verdict: Verdict;
@@ -184,6 +192,8 @@ export interface Feedback {
   reask?: boolean;
   /** this miss will be asked again later in the session */
   comesBack?: boolean;
+  /** this answer cost a heart */
+  heartLost?: boolean;
 }
 
 export interface PlayerState {
@@ -202,6 +212,8 @@ export interface PlayerState {
   skipped: string[];
   /** The last kind of exercise put off for the rest of the session ("no more listening"), so it can be put back; else null. */
   putAway: PutAway | null;
+  /** the lesson's hearts, or null for a session without them */
+  hearts: Hearts | null;
 }
 
 /** The exercises a learner can put off for the rest of a session, all of a kind at once. */
@@ -223,6 +235,8 @@ export type PlayerAction =
    */
   | { type: 'SKIP'; all?: PutAwayType }
   | { type: 'UNSKIP' }
+  /** The hearts after a potion, as the server answered; with some back, a lesson that was out goes on. */
+  | { type: 'REFILL'; hearts: Hearts }
   | { type: 'FINISH' };
 
 export interface ResumeMemory {
@@ -254,17 +268,19 @@ export function initPlayer(session: PlayableSession, memory: ResumeMemory = {}):
     .forEach((ex, k) => {
       steps = insertAt(steps, index + REASK_GAP + k, { exerciseId: ex.id, reask: true });
     });
-  const done = session.completed === true || index >= steps.length;
+  const done = session.completed === true || (index >= steps.length && (session.hearts?.left ?? 1) > 0);
+  const out = !done && session.hearts?.left === 0;
   return {
     exercises: session.exercises,
     steps,
     index: done ? steps.length : index,
-    status: done ? 'finished' : 'answering',
+    status: done ? 'finished' : out ? 'out' : 'answering',
     feedback: null,
     answeredCount: taken.length,
     reasked,
     skipped: [],
     putAway: null,
+    hearts: session.hearts ?? null,
   };
 }
 
@@ -294,6 +310,16 @@ function advance(state: PlayerState): PlayerState {
   const next = state.index + 1;
   if (next >= state.steps.length) return { ...state, index: state.steps.length, status: 'finished', feedback: null };
   return { ...state, index: next, status: 'answering', feedback: null };
+}
+
+/**
+ * The hearts after an answer: the server's count when it sends one, else one fewer for a miss that costs a heart. A
+ * session without hearts stays without.
+ */
+function heartsAfter(hearts: Hearts | null, result: GradeResult, costs: boolean): Hearts | null {
+  if (!hearts) return null;
+  if (result.hearts) return result.hearts;
+  return costs && !result.duplicate ? { ...hearts, left: Math.max(0, hearts.left - 1) } : hearts;
 }
 
 /** Whether two steps are the same turn; an exercise is asked at most once first and once again. */
@@ -354,29 +380,38 @@ export function reduce(state: PlayerState, action: PlayerAction): PlayerState {
         !state.reasked.includes(id) &&
         !state.steps.some((s) => s.reask && s.exerciseId === id);
       const steps = comesBack ? insertAt(state.steps, state.index + 1 + REASK_GAP, { exerciseId: id, reask: true }) : state.steps;
+      const type = state.exercises.find((ex) => ex.id === id)?.type;
+      const hearts = heartsAfter(state.hearts, action.result, !step.reask && !!type && costsHeart(type, accepted));
+      const heartLost = !!hearts && !!state.hearts && hearts.left < state.hearts.left;
       const feedback: Feedback = {
         verdict,
         accepted,
         correction,
         modelAudioUrl,
         ...(modelAudioVoice ? { modelAudioVoice } : {}),
-        exerciseType: state.exercises.find((ex) => ex.id === id)?.type,
+        exerciseType: type,
         given: action.given,
         ...(step.reask ? { reask: true } : {}),
         ...(comesBack ? { comesBack: true } : {}),
+        ...(heartLost ? { heartLost: true } : {}),
       };
       return {
         ...state,
         steps,
         status: 'feedback',
         feedback,
+        hearts,
         // A second try is not an answer, and a replayed one was counted already.
         answeredCount: step.reask || duplicate ? state.answeredCount : state.answeredCount + 1,
         reasked: step.reask ? [...state.reasked, id] : state.reasked,
       };
     }
-    case 'CONTINUE':
-      return state.status === 'feedback' ? advance(state) : state;
+    case 'CONTINUE': {
+      if (state.status !== 'feedback') return state;
+      // with no hearts left the lesson waits before the next step, even past the last one, as the server will not finish it
+      const next = advance(state);
+      return state.hearts?.left === 0 ? { ...next, index: Math.min(state.index + 1, state.steps.length), status: 'out' } : next;
+    }
     case 'SKIP': {
       // Put the exercise off ("can't listen now"): no answer, no mistake, no second try.
       const step = currentStep(state);
@@ -385,7 +420,13 @@ export function reduce(state: PlayerState, action: PlayerAction): PlayerState {
       return advance(action.all ? putAway({ ...state, skipped }, action.all) : { ...state, skipped });
     }
     case 'UNSKIP':
-      return state.putAway && state.status !== 'finished' ? putBack(state, state.putAway) : state;
+      return state.putAway && (state.status === 'answering' || state.status === 'feedback') ? putBack(state, state.putAway) : state;
+    case 'REFILL': {
+      if (!state.hearts) return state;
+      const hearts = action.hearts;
+      if (state.status !== 'out' || hearts.left === 0) return { ...state, hearts };
+      return state.index >= state.steps.length ? { ...state, hearts, status: 'finished' } : { ...state, hearts, status: 'answering' };
+    }
     case 'FINISH':
       return { ...state, index: state.steps.length, status: 'finished', feedback: null };
   }

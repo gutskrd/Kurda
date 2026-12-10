@@ -3860,7 +3860,7 @@ export const nl: Catalogue = {
   'teach.rewards.title': 'Beloningen die het leren dienen',
   'teach.rewards.found1': 'Een overzicht van 128 studies vond dat verwachte, tastbare beloningen voor alleen het doen of afronden van een taak de eigen interesse van mensen in die taak ondermijnden. Het onderzoek staat ter discussie, dus we zien het als waarschuwing, niet als regel.',
   'teach.rewards.found2': 'In studies naar spelelementen in het onderwijs had gamificatie kleine positieve effecten op het leren.',
-  'teach.rewards.does1': 'Er zijn geen hartjes: een fout kost je nooit de les.',
+  'teach.rewards.does1': 'Elke les heeft drie hartjes, en alleen een fout eerste antwoord kost er een; een tweede poging en je eigen oordeel over je uitspraak nooit. Zonder hartjes zit je nooit vast: de les opnieuw beginnen is altijd gratis, en met een drankje, verdiend door te leren en nooit te koop, ga je verder waar je was.',
   'teach.rewards.does2': 'Voor de dagelijkse Zêr is een afgeronde les of herhaling nodig: de app openen is niet genoeg, en een gemiste dag zet hem niet terug naar het begin. Het blijft wel een beloning voor het afronden van iets, precies het soort waar de waarschuwing hierboven over gaat. Zêr geef je alleen uit aan hoe je profiel eruitziet of aan een cadeau voor een vriend, nooit aan iets in een les.',
   'teach.rewards.does3': 'Reeksen zijn vergevingsgezind. Elke vijf afgeronde lessen of herhalingen leveren een reeksbevriezing op, die één gemiste dag dekt; je kunt er één tegelijk bewaren. Je langste reeks en je leerdagen blijven op je profiel staan als een reeks eindigt.',
   'teach.rewards.does4': 'De wekelijkse competities zijn vrijwillig. Je kunt ze in Instellingen verlaten, en je XP, reeks en voortgang tellen hoe dan ook hetzelfde.',
