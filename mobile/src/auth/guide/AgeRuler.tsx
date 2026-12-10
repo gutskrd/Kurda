@@ -1,21 +1,19 @@
-import { memo, useEffect, useMemo, useRef, useState } from 'react';
-import { ScrollView, StyleSheet, View, type AccessibilityActionEvent, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
+import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { Animated, ScrollView, StyleSheet, View, type AccessibilityActionEvent, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
 import { Text } from '../../theme/Text';
-import { LinearGradient } from 'expo-linear-gradient';
 import { haptic } from '../../feedback/haptics';
 import { formatNumber } from '../../i18n/format';
 import { useI18n } from '../../i18n/I18nContext';
 import type { Locale } from '../../i18n/translations';
 import { display } from '../../theme/fonts';
 import { useTheme } from '../../theme/ThemeProvider';
-import { clearOf } from '../../theme/palette';
 import { radii, spacing, typography } from '../../theme/tokens';
 import { RULER, ageRange, chosenAtOffset, offsetForAge, stepAge } from './age';
 
 /** A tick is felt no more often than this, however fast the ruler flies. */
 const TICK_HAPTIC_MS = 40;
 
-/** How wide the fade at each end of the ruler is, in points. */
+/** How wide the fade at each end of the ruler is, in points; a ruler narrower than two of these does not fade. */
 const FADE = 56;
 
 /** How tall the big number is drawn. */
@@ -27,7 +25,7 @@ const NO_NUMBER = '–';
 /**
  * "How old are you?", answered by scrolling a ruler: a large number over a ruler with a tick a year (a tall numbered
  * one every ten), snapping a year at a time with a haptic tick under the pointer. Its ends fade, so it reads as going
- * on past the screen.
+ * on past the screen: the ticks themselves fade as they near an edge, so it suits whatever it is drawn on.
  *
  * It starts with no age (guide/age.ts): resting at its young end with a dash for the number and a grey pointer; the
  * first scroll off the resting year chooses one, so nobody is given an age they did not pick. To a screen reader it is
@@ -63,6 +61,7 @@ export function AgeRuler({
   const shown = useRef(value);
   const lastTick = useRef(0);
   const side = Math.max(0, width / 2 - RULER.tick / 2);
+  const [scrolled] = useState(() => new Animated.Value(0));
 
   // Onto the chosen age once the ruler knows its width; with none chosen it stays at rest, at its start.
   useEffect(() => {
@@ -80,6 +79,17 @@ export function AgeRuler({
     }
     onChange(age);
   };
+  // The scroll moves the fades on the native side; the reading of the age stays here, always with the latest props.
+  const read = useRef(onScroll);
+  useLayoutEffect(() => {
+    read.current = onScroll;
+  });
+  const [scrollEvent] = useState(() =>
+    Animated.event([{ nativeEvent: { contentOffset: { x: scrolled } } }], {
+      useNativeDriver: true,
+      listener: (e: NativeSyntheticEvent<NativeScrollEvent>) => read.current(e),
+    }),
+  );
 
   const adjust = (e: AccessibilityActionEvent): void => {
     const name = e.nativeEvent.actionName;
@@ -124,7 +134,7 @@ export function AgeRuler({
       <View style={styles.ruler} onLayout={(e) => setWidth(Math.round(e.nativeEvent.layout.width))}>
         {/* The ticks are not read out one by one: the control above says the age. */}
         <View aria-hidden style={styles.ticks} testID="age-ruler-ticks">
-          <ScrollView
+          <Animated.ScrollView
             ref={scroller}
             horizontal
             snapToInterval={RULER.tick}
@@ -132,51 +142,72 @@ export function AgeRuler({
             decelerationRate="fast"
             showsHorizontalScrollIndicator={false}
             scrollEventThrottle={16}
-            onScroll={onScroll}
+            onScroll={scrollEvent}
             contentContainerStyle={{ paddingHorizontal: side }}
             testID="age-ruler-scroll"
           >
-            <Ticks min={range.min} max={range.max} colour={colors.textSecondary} numberColour={colors.textPrimary} locale={locale} />
-          </ScrollView>
+            <Ticks
+              min={range.min}
+              max={range.max}
+              colour={colors.textSecondary}
+              numberColour={colors.textPrimary}
+              locale={locale}
+              scrolled={scrolled}
+              width={width}
+              side={side}
+            />
+          </Animated.ScrollView>
         </View>
         {/* The pointer over the ruler's middle; it takes the brand's colour once an age is chosen. */}
         <View pointerEvents="none" style={[styles.pointer, { backgroundColor: chosen ? colors.primary : colors.textSecondary }]} />
-        <LinearGradient colors={[colors.background, clearOf(colors.background)]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={[styles.fade, styles.fadeStart]} pointerEvents="none" />
-        <LinearGradient colors={[clearOf(colors.background), colors.background]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={[styles.fade, styles.fadeEnd]} pointerEvents="none" />
       </View>
     </View>
   );
 }
 
-/** The tick marks, drawn once: they change only with the colours and the numerals' language. */
+/** The tick marks, drawn once: they change only with the colours, the numerals' language and the ruler's width. */
 const Ticks = memo(function Ticks({
   min,
   max,
   colour,
   numberColour,
   locale,
+  scrolled,
+  width,
+  side,
 }: {
   min: number;
   max: number;
   colour: string;
   numberColour: string;
   locale: Locale;
+  /** How far the ruler is scrolled, which says where each tick stands on screen. */
+  scrolled: Animated.Value;
+  width: number;
+  /** The room before the first tick, so it can sit under the pointer. */
+  side: number;
 }): React.JSX.Element {
   const ages = Array.from({ length: max - min + 1 }, (_, i) => min + i);
   return (
     <>
-      {ages.map((age) => {
+      {ages.map((age, i) => {
         const tall = age % RULER.every === 0;
         return (
-          <View key={age} style={styles.slot}>
+          <Animated.View key={age} style={[styles.slot, { opacity: fadeAt(side + (i + 0.5) * RULER.tick, width, scrolled) }]}>
             <View style={[styles.tick, { height: tall ? RULER.tall : RULER.short, backgroundColor: tall ? numberColour : colour }]} />
             {tall ? <Text style={[styles.tickLabel, { color: numberColour }]}>{formatNumber(age, locale)}</Text> : null}
-          </View>
+          </Animated.View>
         );
       })}
     </>
   );
 });
+
+/** A tick at `at` along the ruler is clear across the middle and fades out over the last FADE points to either edge. */
+function fadeAt(at: number, width: number, scrolled: Animated.Value): Animated.AnimatedInterpolation<number> | number {
+  if (width < 2 * FADE) return 1;
+  return scrolled.interpolate({ inputRange: [at - width, at - width + FADE, at - FADE, at], outputRange: [0, 1, 1, 0], extrapolate: 'clamp' });
+}
 
 /** How wide a tick's number may be, centred on its tick. */
 const LABEL_WIDTH = 44;
@@ -199,7 +230,4 @@ const styles = StyleSheet.create({
     fontVariant: ['tabular-nums'],
   },
   pointer: { position: 'absolute', top: -spacing.xs, left: '50%', marginLeft: -2, width: 4, height: RULER.tall + spacing.sm, borderRadius: radii.pill },
-  fade: { position: 'absolute', top: 0, bottom: 0, width: FADE },
-  fadeStart: { left: 0 },
-  fadeEnd: { right: 0 },
 });

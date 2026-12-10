@@ -24,7 +24,7 @@ describe('a child’s own phone', () => {
     const childSignIn = vi.fn(async () => null);
     auth.childSignIn = childSignIn;
     renderWithProviders(<ChildCodeScreen onBack={() => undefined} />);
-    const go = screen.getByTestId('child-code-go');
+    const go = screen.getByTestId('step-continue');
     const input = screen.getByTestId('child-code-input') as HTMLInputElement;
     fireEvent.change(input, { target: { value: '12a3 456' } });
     fireEvent.click(go);
@@ -46,7 +46,7 @@ describe('a child’s own phone', () => {
     expect(Number(input.maxLength)).toBeGreaterThanOrEqual('1234 5678'.length);
     fireEvent.change(input, { target: { value: '8765-4321' } });
     expect(input.value).toBe('8765 4321');
-    fireEvent.click(screen.getByTestId('child-code-go'));
+    fireEvent.click(screen.getByTestId('step-continue'));
     await waitFor(() => expect(childSignIn).toHaveBeenCalledWith('87654321'));
   });
 
@@ -54,7 +54,7 @@ describe('a child’s own phone', () => {
     auth.childSignIn = vi.fn(async () => ({ message: 'no', code: 'PAIRING_CODE_INVALID' }));
     renderWithProviders(<ChildCodeScreen onBack={() => undefined} />);
     fireEvent.change(screen.getByTestId('child-code-input'), { target: { value: '12345678' } });
-    fireEvent.click(screen.getByTestId('child-code-go'));
-    expect((await screen.findByTestId('child-code-error')).textContent).toContain(TRANSLATIONS.en['child.code.invalid']);
+    fireEvent.click(screen.getByTestId('step-continue'));
+    expect((await screen.findByTestId('step-error')).textContent).toContain(TRANSLATIONS.en['child.code.invalid']);
   });
 });

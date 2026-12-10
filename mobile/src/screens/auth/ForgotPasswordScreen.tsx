@@ -5,6 +5,7 @@ import { useAuth } from '../../auth/AuthContext';
 import { AnswerSummary } from '../../auth/guide/AnswerSummary';
 import { GuideField } from '../../auth/guide/GuideField';
 import { StepFlow, type FlowStep } from '../../auth/guide/StepFlow';
+import { SkyFlow } from '../../welcome/SkySheet';
 import { FIELD_ERROR_COPY, FIELD_ERROR_VARS, cleanEmail, validateEmail } from '../../auth/validators';
 import { useI18n } from '../../i18n/I18nContext';
 import type { AuthStackParamList } from '../../navigation/authStack';
@@ -16,6 +17,7 @@ type Props = NativeStackScreenProps<AuthStackParamList, 'ForgotPassword'>;
 export function ForgotPasswordScreen({ navigation, route }: Props) {
   return (
     <ForgotPasswordForm
+      sky
       email={route.params?.email}
       onBack={navigation.canGoBack() ? () => navigation.goBack() : undefined}
       onBackToLogin={(email) => navigation.navigate('Login', { email })}
@@ -35,8 +37,11 @@ export function ForgotPasswordForm({
   email: initialEmail,
   onBack,
   onBackToLogin,
+  sky = false,
 }: {
   email?: string;
+  /** Signed out, it stands on the welcome's evening sky like the rest of the way in; from Settings, in the app's own look. */
+  sky?: boolean;
   onBack?: () => void;
   onBackToLogin?: (email: string) => void;
 }) {
@@ -87,8 +92,9 @@ export function ForgotPasswordForm({
     },
   ];
 
+  const Flow = sky ? SkyFlow : StepFlow;
   return (
-    <StepFlow
+    <Flow
       steps={steps}
       progress={false}
       onFinish={() => (onBackToLogin ? onBackToLogin(cleanEmail(email)) : onBack?.())}

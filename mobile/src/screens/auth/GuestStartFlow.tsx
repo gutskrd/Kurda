@@ -3,7 +3,8 @@ import { StyleSheet, View, useWindowDimensions } from 'react-native';
 import type { CanDoToy } from '@kurda/shared';
 import { Text } from '../../theme/Text';
 import { useAuth } from '../../auth/AuthContext';
-import { StepFlow, type FlowStep, type StepOutcome } from '../../auth/guide/StepFlow';
+import type { FlowStep, StepOutcome } from '../../auth/guide/StepFlow';
+import { SkyFlow } from '../../welcome/SkySheet';
 import { GoalPicker } from '../../goals/GoalPicker';
 import type { GoalOption } from '../../goals/format';
 import { useI18n } from '../../i18n/I18nContext';
@@ -119,7 +120,7 @@ export function GuestStartFlow({
   const steps: FlowStep[] = draft ? [ending] : [hello, ending];
 
   // One question has nothing to count.
-  return <StepFlow steps={steps} onFinish={refused ? onRegister : () => undefined} onExit={onExit} progress={steps.length > 1} testID="guest-flow" />;
+  return <SkyFlow steps={steps} onFinish={refused ? onRegister : () => undefined} onExit={onExit} progress={steps.length > 1} testID="guest-flow" />;
 }
 
 /** The widest a stamp grows, so on a large screen the three stay a row of stamps rather than posters, and the narrowest. */

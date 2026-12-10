@@ -1,4 +1,5 @@
 import { useEffect, useEffectEvent, useRef, useState, type ReactNode } from 'react';
+import type { CharacterReaction } from '@kurda/shared';
 import { Animated, KeyboardAvoidingView, ScrollView, StyleSheet, View } from 'react-native';
 import { Text } from '../../theme/Text';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -83,6 +84,38 @@ export interface FlowStep {
   footer?: ReactNode;
 }
 
+/**
+ * Everything a flow's own frame needs to draw a step in place of the usual page (the welcome's sheet over the sky): the
+ * step and its tools, Hevalo's line and reaction, the refusal, where the step stands among the questions, and the ways
+ * back, across and on. The flow still decides which step shows and what each press does.
+ */
+export interface FlowFrame {
+  step: FlowStep;
+  index: number;
+  tools: StepTools;
+  says: string;
+  reaction: CharacterReaction | null;
+  error: string | null;
+  busy: boolean;
+  /** Nothing can be pressed: the server is answering, or a step that went through is holding a moment. */
+  stuck: boolean;
+  /** The step went through and stays a moment before the next. */
+  holding: boolean;
+  /** Which question this is of how many, where the flow counts them; null where it does not. `from` is where a flow
+   * carried on from another screen starts, one step back. */
+  progress: { at: number; count: number; from?: number } | null;
+  /** Skip or Close, across from the progress. */
+  corner: { label: string; onPress: () => void; testID: string } | null;
+  back: (() => void) | null;
+  submit: () => void;
+  direction: SlideDirection;
+  /** The step was turned to, rather than opened on. */
+  turned: boolean;
+  /** The refused answer's shake, as a sideways offset. */
+  shake: Animated.Value;
+  notice?: ReactNode;
+}
+
 /** Where a flow sits in a longer one that began on another screen, so its dots carry on from there. */
 export interface Journey {
   /** Steps taken before this flow's first. */
@@ -115,6 +148,7 @@ export function StepFlow({
   goTo: wanted,
   onStep,
   journey,
+  frame,
   testID = 'step-flow',
 }: {
   steps: readonly FlowStep[];
@@ -134,6 +168,8 @@ export function StepFlow({
   /** A step came into view. */
   onStep?: (key: string) => void;
   journey?: Journey;
+  /** Draws each step in a frame of the screen's own in place of the usual page. */
+  frame?: (now: FlowFrame) => ReactNode;
   testID?: string;
 }): React.JSX.Element {
   const { colors } = useTheme();
@@ -227,7 +263,9 @@ export function StepFlow({
       }
       stay = out.hold ?? 0;
     }
-    haptic('select');
+    // Each answer is a light tick; the last, which does what the whole flow was for (signed in, account made, code
+    // taken), is felt as an outcome.
+    haptic(index >= steps.length - 1 ? 'correct' : 'select');
     react('cheer');
     if (stay <= 0) {
       advance();
@@ -270,6 +308,32 @@ export function StepFlow({
     : presented && onExit
       ? { label: t('common.close'), onPress: onExit, testID: 'step-close' }
       : null;
+
+  if (frame) {
+    return (
+      <>
+        {frame({
+          step,
+          index,
+          tools,
+          says: said ?? step.says,
+          reaction,
+          error,
+          busy,
+          stuck,
+          holding,
+          progress: dots ? { at, count, from: journey?.carriedOn ? Math.max(0, at - 1) : undefined } : null,
+          corner,
+          back: canBack ? back : null,
+          submit: () => void submit(),
+          direction,
+          turned,
+          shake: shake.translateX,
+          notice,
+        })}
+      </>
+    );
+  }
 
   return (
     <GradientBackground>

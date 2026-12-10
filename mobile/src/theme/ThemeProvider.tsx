@@ -70,12 +70,24 @@ export function useDarkColors(): Palette {
 }
 
 /**
- * Draws its children in a palette of their own, in the app's current scheme: a place with its own look (a lesson's
- * warm paper), so anything the app draws inside it, from a sheet to a button, uses that place's colours.
+ * Draws its children in a palette of their own, in the app's current scheme or the one `scheme` names: a place with its
+ * own look (a lesson's warm paper, the welcome's evening sky), so anything the app draws inside it, from a sheet to a
+ * button, uses that place's colours.
  */
-export function PaletteScope({ palettes, children }: { palettes: Record<ColorScheme, Palette>; children: ReactNode }): React.JSX.Element {
+export function PaletteScope({
+  palettes,
+  scheme,
+  children,
+}: {
+  palettes: Record<ColorScheme, Palette>;
+  scheme?: ColorScheme;
+  children: ReactNode;
+}): React.JSX.Element {
   const outer = useTheme();
-  const value = useMemo<ThemeValue>(() => ({ ...outer, colors: drawn(palettes[outer.scheme], outer.contrast) }), [outer, palettes]);
+  const value = useMemo<ThemeValue>(() => {
+    const now = scheme ?? outer.scheme;
+    return { ...outer, scheme: now, colors: drawn(palettes[now], outer.contrast) };
+  }, [outer, palettes, scheme]);
   return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;
 }
 

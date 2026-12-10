@@ -6,7 +6,8 @@ import { MIN_TOUCH_TARGET } from '../../a11y/a11y';
 import { useAuth } from '../../auth/AuthContext';
 import { CodeBoxes } from '../../auth/guide/CodeBoxes';
 import { GuideField } from '../../auth/guide/GuideField';
-import { StepFlow, type FlowStep } from '../../auth/guide/StepFlow';
+import type { FlowStep } from '../../auth/guide/StepFlow';
+import { SkyFlow } from '../../welcome/SkySheet';
 import { WaysOut } from '../../auth/guide/WaysOut';
 import { useConfirmDelete } from '../../auth/useConfirmDelete';
 import { FIELD_ERROR_COPY, FIELD_ERROR_VARS, cleanEmail, validateEmail } from '../../auth/validators';
@@ -206,7 +207,7 @@ export function VerifyEmailScreen(): React.JSX.Element {
 
   return (
     <>
-      <StepFlow
+      <SkyFlow
         steps={[changing ? addressStep : codeStep]}
         journey={journey}
         progress={journey !== undefined && !changing}

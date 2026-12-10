@@ -1,116 +1,15 @@
-import { useEffect, useRef, useState, type ReactNode, type Ref } from 'react';
-import { Animated, KeyboardAvoidingView, ScrollView, StyleSheet, View } from 'react-native';
+import { useEffect, useRef, useState, type Ref } from 'react';
+import { Animated, StyleSheet, View } from 'react-native';
 import { Text, TextInput } from '../../theme/Text';
 import { Pressable } from '../../theme/Pressable';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { HevaloWindow } from '../../characters/HevaloWindow';
-import { useReducedMotion } from '../../a11y/useReducedMotion';
-import { SpeechBubble } from '../../auth/guide/HevaloGuide';
-import { useScreenFocus } from '../../auth/guide/focus';
-import { useSpokenLine } from '../../auth/guide/speech';
-import { useListEntrance, useShake } from '../../theme/animate';
-import { GlassCard, GradientBackground } from '../../theme/glass';
-import { BreathingIcon, Icon, type IconName } from '../../theme/Icon';
-import { Rise, heldDim } from '../../theme/MotionParts';
+import { useShake } from '../../theme/animate';
+import { Icon } from '../../theme/Icon';
+import { heldDim } from '../../theme/MotionParts';
 import { useTheme } from '../../theme/ThemeProvider';
 import { radii, spacing, typography } from '../../theme/tokens';
 import { MIN_TOUCH_TARGET } from '../../a11y/a11y';
-import { display } from '../../theme/fonts';
 import { useI18n } from '../../i18n/I18nContext';
-import { BackButton } from '../../navigation/BackButton';
 import { useDirection } from '../../reports/direction';
-import { KEYBOARD_ROOM } from '../../theme/keyboard';
-
-/** The height of Hevalo's window over the sign-in choice; its width follows. */
-const WINDOW_HEIGHT = 150;
-
-/** The entrance rows the head uses (name, hero, title, counted by `useListEntrance`); a screen's own rows count on from here. */
-export const AUTH_HEAD_ROWS = 3;
-
-export function AuthScreenShell({
-  title,
-  subtitle,
-  children,
-  onBack,
-  hero,
-  says,
-}: {
-  title: string;
-  /** The line under the title, as on the website. */
-  subtitle?: string;
-  children: ReactNode;
-  onBack?: () => void;
-  /** Shown above the title: a breathing glyph, or Hevalo at his window (the sign-in choice). */
-  hero?: IconName | 'hevalo';
-  /** What Hevalo says from the window, in a bubble, with lip-sync. */
-  says?: string;
-}) {
-  const { colors } = useTheme();
-  // The head rises in row by row; a screen's own buttons may follow on (AUTH_HEAD_ROWS).
-  const entering = useListEntrance(true);
-  // His greeting plays once the window is there and the screen is in front, never under Reduce Motion.
-  const reduce = useReducedMotion();
-  const focused = useScreenFocus();
-  const speech = useSpokenLine(hero === 'hevalo' && says ? says : null, !reduce && focused);
-  /*
-   * A hero centres the whole head, matching the centred content below it. Screens with fields have no hero and stay
-   * left-aligned, since a centred heading over left-aligned labels would mismatch the other way.
-   */
-  const centred = Boolean(hero);
-
-  const insets = useSafeAreaInsets();
-  const dir = useDirection();
-  const mirrored = dir.row === 'row-reverse';
-  return (
-    <GradientBackground>
-      {onBack ? (
-        // The app's standard back chevron, on the reading side.
-        <View style={[styles.back, { top: insets.top + spacing.sm }, mirrored ? styles.backEnd : styles.backStart]}>
-          <BackButton onPress={onBack} />
-        </View>
-      ) : null}
-      <KeyboardAvoidingView style={styles.flex} behavior={KEYBOARD_ROOM}>
-        {/* Scrolls once the form is taller than the screen (e.g. sign-up on a small phone), and stays centred otherwise. */}
-        <ScrollView
-          // Padding clears the back button above and matches below, so a form that fits stays centred.
-          contentContainerStyle={[styles.screen, { paddingVertical: insets.top + MIN_TOUCH_TARGET + spacing.sm }]}
-          keyboardShouldPersistTaps="handled"
-          showsVerticalScrollIndicator={false}
-        >
-        <Rise delay={entering(0)}>
-          <Text style={[styles.brand, { color: colors.primary }]}>Hevalo</Text>
-          <Text style={[styles.slogan, { color: colors.textSecondary }]}>Jiyan bi kurdî xweştire</Text>
-        </Rise>
-        <GlassCard>
-          {hero === 'hevalo' ? (
-            /* Hevalo looking in at the window, rising over the sill as the card arrives. */
-            <Rise delay={entering(1)} style={styles.hero}>
-              <HevaloWindow size={WINDOW_HEIGHT} speech={speech} text={says ?? null} />
-              {/* His greeting in a bubble under the sill; the window itself stays decorative. */}
-              {says ? <SpeechBubble text={says} tail="top" tone="inset" style={styles.heroBubble} /> : null}
-            </Rise>
-          ) : hero ? (
-            <Rise delay={entering(1)} style={styles.hero}>
-              <BreathingIcon name={hero} size={52} tone="primary" />
-            </Rise>
-          ) : null}
-          <Rise delay={entering(2)}>
-            <Text
-              style={[styles.title, { color: colors.textPrimary }, subtitle ? null : styles.titleAlone, centred && styles.centred]}
-            >
-              {title}
-            </Text>
-            {subtitle ? (
-              <Text style={[styles.subtitle, { color: colors.textSecondary }, centred && styles.centred]}>{subtitle}</Text>
-            ) : null}
-          </Rise>
-          {children}
-        </GlassCard>
-        </ScrollView>
-      </KeyboardAvoidingView>
-    </GradientBackground>
-  );
-}
 
 /**
  * One labelled field. `autoComplete` (Android) and `textContentType` (iOS) let the keychain and password managers
@@ -230,20 +129,6 @@ export function FormError({ message }: { message: string | null }) {
 }
 
 const styles = StyleSheet.create({
-  flex: { flex: 1 },
-  screen: { flexGrow: 1, padding: spacing.lg, justifyContent: 'center' },
-  // The chevron sits inside its 44-point target, so the target starts short of the gutter and the glyph meets it.
-  back: { position: 'absolute', top: spacing.xl, zIndex: 1 },
-  backStart: { left: spacing.lg - (MIN_TOUCH_TARGET - 26) / 2 },
-  backEnd: { right: spacing.lg - (MIN_TOUCH_TARGET - 26) / 2 },
-  brand: { ...display(typography.sizes.title), textAlign: 'center' },
-  slogan: { fontSize: typography.sizes.text, textAlign: 'center', marginBottom: spacing.xl, fontStyle: 'italic' },
-  hero: { alignSelf: 'center', alignItems: 'center', marginBottom: spacing.md },
-  heroBubble: { marginTop: spacing.md, maxWidth: 260 },
-  title: { ...display(typography.sizes.text) },
-  centred: { textAlign: 'center' },
-  titleAlone: { marginBottom: spacing.md },
-  subtitle: { fontSize: typography.sizes.text, marginTop: spacing.xs, marginBottom: spacing.md, lineHeight: 23 },
   field: { marginBottom: spacing.md },
   label: { fontSize: typography.sizes.text, marginBottom: spacing.xs },
   input: {

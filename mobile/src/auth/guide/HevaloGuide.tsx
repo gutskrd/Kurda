@@ -10,8 +10,6 @@ import { timing } from '../../theme/animate';
 import { duration } from '../../theme/motion';
 import { useTheme } from '../../theme/ThemeProvider';
 import { radii, spacing, typography } from '../../theme/tokens';
-import { useScreenFocus } from './focus';
-import { useSpokenLine } from './speech';
 
 /** How tall Hevalo and the tear he looks through stand beside his bubble, from his antlers to the tear's foot. */
 const GUIDE_HEIGHT = 96;
@@ -26,12 +24,12 @@ export const GAZE_AT_FIELD: CharacterPoint = { x: 0.4, y: 0.55 };
 const TAIL = 12;
 
 /**
- * Hevalo at the top of a step, poking through a tear in the page (characters/HevaloPeek) beside a speech bubble. His
- * mouth moves with the line (guide/speech.ts), he looks at the field (`gaze`), reacts to refused and right answers
- * (`reaction`), and greets a tap.
+ * Hevalo at the top of a step, poking through a tear in the page (characters/HevaloPeek) beside a speech bubble. The
+ * bubble says his line and his mouth stays closed, since no voice is heard: he looks at the field (`gaze`), reacts to
+ * refused and right answers (`reaction`), and greets a tap.
  *
  * He is decorative: the bubble's words carry the meaning, and a screen reader skips him. Under Reduce Motion the words
- * simply change and he stays still; behind another screen he says nothing.
+ * simply change and he stays still.
  */
 export function HevaloGuide({
   says,
@@ -45,16 +43,11 @@ export function HevaloGuide({
   style?: StyleProp<ViewStyle>;
 }): React.JSX.Element {
   const dir = useDirection();
-  const reduce = useReducedMotion();
-  const focused = useScreenFocus();
-  const speech = useSpokenLine(says, !reduce && focused);
   return (
     <View style={[styles.row, { flexDirection: dir.row }, style]} testID="hevalo-guide">
       <View aria-hidden testID="hevalo-guide-figure">
         <HevaloPeek
           size={GUIDE_HEIGHT}
-          speech={speech}
-          text={says}
           flip={dir.rtl}
           gaze={gaze}
           reaction={reaction}

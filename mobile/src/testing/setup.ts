@@ -17,6 +17,9 @@ vi.mock('expo-clipboard', () => import('../reports/testing/stubs'));
 /* Gradients are drawn natively; every test gets a plain view in their place. */
 vi.mock('expo-linear-gradient', () => import('../reports/testing/stubs'));
 
+/* The welcome's glass is drawn with Skia, which tests cannot run; every test gets a stand-in that draws nothing. */
+vi.mock('../welcome/Glass', () => import('../welcome/testing/glass'));
+
 /* The phone requires each language's strings by name, which only the bundler resolves; tests import all nine instead. */
 vi.mock('../i18n/catalogueFiles', () => import('../i18n/testing/catalogueFiles'));
 

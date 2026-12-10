@@ -239,7 +239,8 @@
             "./assets/fonts/Caveat-Regular.ttf",
             "./assets/fonts/ArefRuqaa-Regular.ttf",
             "./assets/fonts/Lora-Regular.ttf",
-            "./assets/fonts/NotoNaskhArabic-Regular.ttf"
+            "./assets/fonts/NotoNaskhArabic-Regular.ttf",
+            "./assets/fonts/InstrumentSerif-Italic.ttf"
           ]
         }
       ],

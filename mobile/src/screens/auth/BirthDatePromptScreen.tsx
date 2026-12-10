@@ -7,7 +7,8 @@ import { MONTH_KEYS } from '../../auth/birthMonth';
 import { AgeRuler } from '../../auth/guide/AgeRuler';
 import { AnswerSummary } from '../../auth/guide/AnswerSummary';
 import { MonthChips } from '../../auth/guide/MonthChips';
-import { StepFlow, type FlowStep } from '../../auth/guide/StepFlow';
+import type { FlowStep } from '../../auth/guide/StepFlow';
+import { SkyFlow } from '../../welcome/SkySheet';
 import { WaysOut } from '../../auth/guide/WaysOut';
 import { birthYearFrom } from '../../auth/guide/age';
 import { useConfirmDelete } from '../../auth/useConfirmDelete';
@@ -118,7 +119,7 @@ export function BirthDatePromptScreen() {
   // Once answered, the app root shows the signed-in screens.
   return (
     <>
-      <StepFlow steps={steps} journey={journey} onFinish={() => undefined} testID="birth-flow" />
+      <SkyFlow steps={steps} journey={journey} onFinish={() => undefined} testID="birth-flow" />
       {deleting.sheet}
     </>
   );

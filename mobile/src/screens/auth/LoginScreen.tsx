@@ -7,7 +7,8 @@ import { ClayButton } from '../../theme/glass';
 import { useTheme } from '../../theme/ThemeProvider';
 import { useAuth } from '../../auth/AuthContext';
 import { FIELD_ERROR_COPY, FIELD_ERROR_VARS, cleanEmail, validateEmail } from '../../auth/validators';
-import { StepFlow, type FlowStep } from '../../auth/guide/StepFlow';
+import type { FlowStep } from '../../auth/guide/StepFlow';
+import { SkyFlow } from '../../welcome/SkySheet';
 import { GuideField } from '../../auth/guide/GuideField';
 import type { AuthStackParamList } from '../../navigation/authStack';
 import { LinkText } from './AuthForm';
@@ -92,7 +93,7 @@ export function LoginScreen({ navigation, route, presented = false }: Props) {
   ) : null;
 
   // On success the app root shows the signed-in screens.
-  return <StepFlow steps={steps} onFinish={() => undefined} onExit={navigation.canGoBack() ? () => navigation.goBack() : undefined} presented={presented} notice={notice} testID="login-flow" />;
+  return <SkyFlow steps={steps} onFinish={() => undefined} onExit={navigation.canGoBack() ? () => navigation.goBack() : undefined} presented={presented} notice={notice} testID="login-flow" />;
 }
 
 const styles = StyleSheet.create({

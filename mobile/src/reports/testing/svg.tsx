@@ -36,6 +36,7 @@ export const LinearGradient = element('linearGradient');
 export const RadialGradient = element('radialGradient');
 export const Stop = element('stop');
 export const ClipPath = element('clipPath');
+export const Mask = element('mask');
 export const Pattern = element('pattern');
 export const Text = element('text');
 export const TSpan = element('tspan');

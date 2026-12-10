@@ -50,3 +50,9 @@ declare module '*.ttf' {
   const asset: number;
   export default asset;
 }
+
+/** The drawing engine the web preview loads for the welcome's glass (src/welcome/Glass.web.tsx): an asset id. */
+declare module '*.wasm' {
+  const asset: number;
+  export default asset;
+}
