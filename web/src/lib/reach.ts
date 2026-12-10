@@ -53,6 +53,8 @@ export const REACH_CONTROLS = [
   '.nav-search-clear',
   '.lesson-leave',
   '.lesson-play-round',
+  // A lesson's hearts, a 40px pill in its header that opens what they mean (learn/hearts.css).
+  '.lesson-hearts',
   // The story player's buttons are 44px across and its speed 36px tall with a mouse.
   '.story-player-btn',
   '.story-player-rate',
@@ -133,6 +135,10 @@ export const HAND_TUNED = [
 
 /** Reviewed, and at least 48px each way already. */
 export const LARGE_ENOUGH = [
+  // Out of hearts: the potion card, the panel wide and over 100px tall, and the way out under Try again, the panel wide
+  // and 48px tall (learn/hearts.css).
+  '.potion-card',
+  '.hearts-out-leave',
   '.settings-row',
   // A memory round's "What the passage says", a row the section wide and 48px tall (games/memory-thief.css).
   '.mt-passage-toggle',
