@@ -1,10 +1,10 @@
 /**
  * The quest reward chest in three tiers, drawn alike by both apps: a chunky sandûq with a barrel lid, built as a solid
- * in three dimensions and projected, so every plank, band and rivet keeps one perspective and one key light from the
- * upper left. Unlike the flat house style it is shaded in volume, as a treasure chest in a game is. A common chest is
- * weathered oak in iron, a rare one amber wood in brass with a kilim strap, an epic one pomegranate lacquer in gold
- * with a kilim strap and a garnet. Open, the light is born inside it: the heaped gold glows, a column of light rises
- * out of the mouth, and it lights the lid's underside and the rim; nothing lights the chest from the side.
+ * in three dimensions and projected, so every plank and band keeps one perspective and one key light from the upper
+ * left. It is painted rather than rendered, after the owner's hand-painted reference: soft shading, dry-brush strokes
+ * along the planks, a heavy frame with knocks in it. A common chest is walnut in pewter, a rare one sky-blue planks in
+ * copper, an epic one pomegranate lacquer in gold with a kilim strap and a garnet. Open, the light is born inside it:
+ * the heaped gold glows, a column of light rises out of the mouth, and it lights the lid's underside and the rim.
  *
  * It is built as layers with stable ids, back to front, because the renderers animate them (the lid, the light at its
  * seam, the light inside and the column out of it, the hasp's glint, the thrown gold, and the glints and motes round
@@ -66,7 +66,7 @@ export interface ChestSvgOptions extends ChestOptions {
   title?: string;
 }
 
-/** Below this width in pixels the grain, bevels and soft shading go and fewer nail heads stay; below `CHEST_TINY` the seams, nail heads and lozenges go too. */
+/** Below this width in pixels the brushwork, knocks, bevels and soft shading go; below `CHEST_TINY` the seams and lozenges go too. */
 export const CHEST_SMALL = 56;
 export const CHEST_TINY = 30;
 
@@ -97,20 +97,19 @@ interface Strap {
   eye: string;
 }
 
-/** Oak weathered toward grey. */
-const OAK: Wood = { deep: '#2a1d13', shade: '#5a432c', face: '#8b6c48', light: '#ae8d63', high: '#d2b68f', line: '#24180f', grain: '#5e4530', inside: '#2b1f15' };
-/** The road's sandûq wood (path-land.ts), oiled so its grain shows. */
-const AMBER: Wood = { deep: '#3a1c08', shade: '#7f451b', face: '#b86f35', light: '#d8904e', high: '#f4bd7d', line: '#3a1b07', grain: '#8a4b1f', inside: '#2f1707' };
+/** Walnut, warm and worn, its paint long gone. */
+const WALNUT: Wood = { deep: '#2c1a10', shade: '#5c3a22', face: '#8a5a34', light: '#b07a4a', high: '#d9a873', line: '#2a170c', grain: '#6a4227', inside: '#2a1a10' };
+/** Planks painted sky blue by hand, the brush still showing in them. */
+const SKY: Wood = { deep: '#0f3a5c', shade: '#2170a6', face: '#3aa2dc', light: '#6cc4ee', high: '#c2eafc', line: '#17507a', grain: '#2a80b8', inside: '#0e2a3e' };
 /** Pomegranate lacquer, deep and glossy. */
 const POMEGRANATE: Wood = { deep: '#32060f', shade: '#6d1224', face: '#a8233a', light: '#cd3d56', high: '#ff93a6', line: '#3a0711', grain: '#8a1a2f', inside: '#2c0610' };
-/** Dark iron, a warm grey rather than blue, and matte. */
-const IRON: Metal = { deep: '#1e1b19', shade: '#46413c', face: '#6f6963', light: '#9b948c', high: '#d4cdc5', gloss: 0.3 };
-/** The road's brass (path-land.ts). */
-const BRASS: Metal = { deep: '#563507', shade: '#a6741e', face: '#e2b24a', light: '#f6d47f', high: '#fff4cc', gloss: 0.65 };
+/** Pewter, a warm grey and matte. */
+const PEWTER: Metal = { deep: '#2a2420', shade: '#5a514a', face: '#857a70', light: '#ada297', high: '#ddd3c7', gloss: 0.25 };
+/** Copper gone warm with handling, matte rather than polished. */
+const COPPER: Metal = { deep: '#5e2c10', shade: '#b0612a', face: '#dd9150', light: '#f2b679', high: '#ffe2bd', gloss: 0.4 };
 /** The badges' sun gold (palette.ts), polished. */
 const GOLD: Metal = { deep: '#6b3500', shade: '#cf7a06', face: '#ffbd1f', light: '#ffe06c', high: '#fffbea', gloss: 1 };
-/** The road's kilim strap: madder with cream lozenges; the epic chest's is aubergine with gold ones. */
-const MADDER_STRAP: Strap = { ground: '#b8323a', light: '#f3e1b5', eye: '#5a1a1f' };
+/** The epic chest's kilim strap: aubergine with gold lozenges. */
 const AUBERGINE_STRAP: Strap = { ground: '#4a1c2a', light: '#ffd24a', eye: '#a8233a' };
 /** The garnet on the epic chest's hasp: a pomegranate seed. */
 const GARNET = { face: '#c8243f', light: '#ff8aa0', high: '#ffe6ec', deep: '#5e0a1d' };
@@ -122,7 +121,7 @@ const COIN: Ramp = { deep: '#7a4405', shade: '#cf8410', face: '#ffc53a', light: 
 interface Tint {
   wood: Wood;
   metal: Metal;
-  /** The kilim strap over the lid and down the front; a common chest has a plain iron band instead. */
+  /** The kilim strap over the lid and down the front, on the epic chest only. */
   strap: Strap | null;
   /** The lid's lining, seen when it is thrown back. */
   lining: string;
@@ -134,8 +133,8 @@ interface Tint {
 }
 
 export const CHEST_TINTS: Readonly<Record<ChestTier, Tint>> = {
-  common: { wood: OAK, metal: IRON, strap: null, lining: OAK.inside, gem: false, lacquer: false, seam: 0.45 },
-  rare: { wood: AMBER, metal: BRASS, strap: MADDER_STRAP, lining: '#8e2630', gem: false, lacquer: false, seam: 0.85 },
+  common: { wood: WALNUT, metal: PEWTER, strap: null, lining: WALNUT.inside, gem: false, lacquer: false, seam: 0.45 },
+  rare: { wood: SKY, metal: COPPER, strap: null, lining: '#8e2630', gem: false, lacquer: false, seam: 0.85 },
   epic: { wood: POMEGRANATE, metal: GOLD, strap: AUBERGINE_STRAP, lining: '#4f0c1d', gem: true, lacquer: true, seam: 1 },
 };
 
@@ -145,21 +144,21 @@ export const CHEST_TINTS: Readonly<Record<ChestTier, Tint>> = {
 type V3 = readonly [number, number, number];
 
 /** The box: its width, depth and height, the ground at 0 and the middle of its footprint at the origin. */
-const W = 66;
-const D = 42;
-const H = 31;
+const W = 62;
+const D = 44;
+const H = 30;
 const X0 = -W / 2;
 const X1 = W / 2;
 const Z0 = -D / 2;
 const Z1 = D / 2;
 /** How far the bands stand proud of the planks and the corner posts further still, and the walls' thickness. */
-const BAND = 1.6;
-const POST = 2.5;
+const BAND = 2.4;
+const POST = 3.2;
 const WALL = 3.2;
-/** The heights of the bands round the foot and the top of the box, and the posts' width on each face. */
-const BASE_H = 5.5;
-const TOP_H = 5.5;
-const POST_W = 7;
+/** The heights of the bands round the foot and the top of the box, and the posts' width on each face: a heavy frame. */
+const BASE_H = 7.5;
+const TOP_H = 6.5;
+const POST_W = 9.5;
 /** The planks between the bands, and the floor inside. */
 const PLANK_SEAMS = [BASE_H + (H - TOP_H - BASE_H) / 2];
 const FLOOR = 3;
@@ -167,18 +166,17 @@ const FLOOR = 3;
  * The lid: a metal lip `LIP` high flush with the top band, then a barrel of `PLANKS` flat boards rising `RISE`; its
  * shell is `SHELL` thick. The bands over its ends are `END_W` wide and stand `END_OUT` proud of the boards.
  */
-const LIP = 4.5;
-const RISE = 21;
-const PLANKS = 5;
+const LIP = 5;
+const RISE = 22;
+const PLANKS = 7;
 const SHELL = 3.6;
 const LR = D / 2 + BAND;
 const LX0 = X0 - BAND;
 const LX1 = X1 + BAND;
-const END_W = 8.5;
-const END_OUT = 2.2;
-/** The kilim strap's (or the common chest's middle band's) half-width. */
+const END_W = 10.5;
+const END_OUT = 3.2;
+/** The kilim strap's half-width. */
 const STRAP_HW = 6.5;
-const BAND_HW = 3.4;
 /** How far the open lid is thrown back past upright, in degrees from shut. */
 const OPEN_DEG = 104;
 
@@ -462,44 +460,59 @@ function bevel(l: Layer, a0: V3, a1: V3, b0: V3, b1: V3, metal: Metal, v: number
 }
 
 /**
- * Domed nail heads at points of the solid on a face turned to `normal`: a shadow falling down and right, the head, its
- * lit shoulder and a spark of light. All of one kind go in one path, which is safe as nail heads never overlap.
+ * Dry brush along a board: streaks of paint dragged along it, some long, some short, some broad, each wavering a
+ * little, as a hand-painted plank shows its strokes. Seeded, so the drawing is the same each time. `point(s, t)` maps
+ * a share along the board and a share across it to the solid; the streaks are grouped by width so they cost few paths.
  */
-function rivets(l: Layer, pts: readonly V3[], normal: V3, metal: Metal, r: number): void {
-  if (pts.length === 0) return;
-  const heads = pts.map((q) => {
-    const c = at(plus(q, normal, 0.5));
-    return { c, r: r * nearness(q) };
+function brushwork(l: Layer, name: string, point: (s: number, t: number) => V3, colour: string, opacity: number, streaks = 6): void {
+  const rand = seeded(name);
+  const widths = [0.45, 0.85, 1.5] as const;
+  const paths: string[][] = widths.map(() => []);
+  for (let i = 0; i < streaks; i++) {
+    const t = 0.12 + 0.76 * rand();
+    const s0 = rand() * 0.7;
+    const s1 = Math.min(1, s0 + 0.12 + rand() * 0.5);
+    const wave = 0.01 + rand() * 0.025;
+    const phase = rand() * 6;
+    const pts: Pt[] = [];
+    for (let k = 0; k <= 5; k++) {
+      const s = s0 + ((s1 - s0) * k) / 5;
+      pts.push(at(point(s, t + Math.sin(phase + s * 8) * wave)));
+    }
+    (paths[Math.floor(rand() * widths.length)] as string[]).push(smooth(pts, false));
+  }
+  widths.forEach((w, i) => {
+    const d = (paths[i] as string[]).join('');
+    // The broad strokes are the faintest, as a dry brush leaves less paint the wider it drags.
+    if (d) l.add(stroke(d, colour, w, strokeAlpha(opacity * (1.15 - i * 0.3))));
   });
-  l.seen(heads.map((h) => h.c), r + 1);
-  const v = valueOf(normal);
-  l.add(fill(heads.map(({ c, r: k }) => ellipse(c[0] + k * 0.35, c[1] + k * 0.45, k * 1.05, k * 1.05)).join(''), metal.deep, alpha(0.55)));
-  l.add(fill(heads.map(({ c, r: k }) => ellipse(c[0], c[1], k, k)).join(''), tone(metal, v - 0.22)));
-  l.add(fill(heads.map(({ c, r: k }) => ellipse(c[0] - k * 0.18, c[1] - k * 0.2, k * 0.72, k * 0.72)).join(''), tone(metal, v + 0.12)));
-  l.add(fill(heads.map(({ c, r: k }) => ellipse(c[0] - k * 0.34, c[1] - k * 0.38, k * 0.3, k * 0.26)).join(''), metal.high, alpha(0.55 + metal.gloss * 0.45)));
 }
 
 /**
- * Grain along a board: a few long, slightly wavering lines, seeded so the drawing is the same each time. `point(s, t)`
- * maps a share along the board and a share across it to the solid.
+ * Knocks in a metal band: small chips, each a dark wedge with its lit lip along the upper edge, as a chest that has
+ * travelled carries them. `point(s, t)` maps shares along and across the band to the solid.
  */
-function grain(l: Layer, name: string, point: (s: number, t: number) => V3, colour: string, opacity: number, lines = 3): void {
+function nicks(l: Layer, name: string, point: (s: number, t: number) => V3, metal: Metal, count: number): void {
   const rand = seeded(name);
-  const paths: string[] = [];
-  for (let i = 0; i < lines; i++) {
-    const t = 0.18 + (0.64 * (i + rand() * 0.6)) / lines;
-    const s0 = rand() * 0.25;
-    const s1 = 0.55 + rand() * 0.45;
-    const wave = 0.015 + rand() * 0.03;
-    const phase = rand() * 6;
-    const pts: Pt[] = [];
-    for (let k = 0; k <= 6; k++) {
-      const s = s0 + ((s1 - s0) * k) / 6;
-      pts.push(at(point(s, t + Math.sin(phase + s * 9) * wave)));
-    }
-    paths.push(smooth(pts, false));
+  const chips: string[] = [];
+  const lips: string[] = [];
+  for (let i = 0; i < count; i++) {
+    const s = 0.12 + 0.76 * rand();
+    const t = 0.25 + 0.5 * rand();
+    const ds = (0.02 + rand() * 0.025) * (rand() < 0.5 ? -1 : 1);
+    const dt = 0.15 + rand() * 0.15;
+    const a = at(point(s, t));
+    const c = at(point(s + ds, t + dt));
+    // The wedge bellies out below the cut, where the metal was pushed in.
+    const [dx, dy] = [c[0] - a[0], c[1] - a[1]];
+    const len = Math.hypot(dx, dy) || 1;
+    const belly: Pt = [(a[0] + c[0]) / 2 + (dy / len) * 0.55, (a[1] + c[1]) / 2 - (dx / len) * 0.55];
+    chips.push(poly([a, belly, c]));
+    lips.push(line([[a[0] - 0.3, a[1] - 0.35], [c[0] - 0.3, c[1] - 0.35]]));
   }
-  l.add(stroke(paths.join(''), colour, 0.42, strokeAlpha(opacity)));
+  if (chips.length === 0) return;
+  l.add(fill(chips.join(''), metal.deep, alpha(0.5)));
+  l.add(stroke(lips.join(''), metal.high, 0.4, strokeAlpha(0.6)));
 }
 
 /** A kilim lozenge lying on a face: a diamond with its eye, `u` along the strap and `v` across it, both unit lengths of the solid. */
@@ -651,22 +664,6 @@ function posts(l: Layer, b: Brush): void {
   edge(front(X1 + out, 0.6, out), front(X1 + out, top - 0.4, out), metal.high, 0.8, 0.7 + metal.gloss * 0.3);
   edge(front(X0 - out, top, out), front(X0 + POST_W, top, out), metal.high, 0.6, 0.6);
   edge(front(X1 - POST_W, top, out), front(X1 + out, top, out), metal.high, 0.6, 0.6);
-  if (b.detail === 2) {
-    // Dents and scuffs, a few short lines catching the light.
-    const rand = seeded(`posts${metal.face}`);
-    const marks: string[] = [];
-    for (const [x0, x1] of [
-      [X0 - out, X0 + POST_W],
-      [X1 - POST_W, X1 + out],
-    ] as const) {
-      for (let i = 0; i < 2; i++) {
-        const x = x0 + 1.5 + rand() * (x1 - x0 - 3);
-        const y = 6 + rand() * (H - 12);
-        marks.push(line([at(front(x, y, out)), at(front(x + 1.4, y - 0.8, out))]));
-      }
-    }
-    l.add(stroke(marks.join(''), metal.high, 0.45, strokeAlpha(0.5)));
-  }
 }
 
 function bodyLayer(l: Layer, b: Brush): ChestBox {
@@ -695,14 +692,12 @@ function bodyLayer(l: Layer, b: Brush): ChestBox {
     l.add(stroke(line([at(front(9, BASE_H)), at(front(9, PLANK_SEAMS[0] as number))]), wood.line, 0.7));
     for (let i = 0; i < planks.length - 1; i++) {
       const [y0, y1] = [planks[i] as number, planks[i + 1] as number];
-      grain(l, `front${i}${wood.face}`, (s, t) => front(X0 + s * W, y0 + t * (y1 - y0)), wood.grain, lacquer ? 0.18 : 0.34, 4);
-      if (!lacquer) grain(l, `frontlit${i}${wood.face}`, (s, t) => front(X0 + s * W, y0 + t * (y1 - y0)), wood.high, 0.2, 2);
-      grain(l, `side${i}${wood.face}`, (s, t) => side(Z0 + s * D, y0 + t * (y1 - y0)), wood.deep, 0.28, 2);
-    }
-    if (!lacquer) {
-      // A knot in the upper plank.
-      const k = at(front(-22, (PLANK_SEAMS[0] as number) + 4.6));
-      l.add(fill(ellipse(k[0], k[1], 1.7, 1), wood.grain, alpha(0.8)) + fill(ellipse(k[0] - 0.2, k[1] - 0.2, 0.8, 0.45), wood.deep, alpha(0.7)));
+      const onFront = (s: number, t: number): V3 => front(X0 + s * W, y0 + t * (y1 - y0));
+      const onSide = (s: number, t: number): V3 => side(Z0 + s * D, y0 + t * (y1 - y0));
+      brushwork(l, `front${i}${wood.face}`, onFront, wood.grain, lacquer ? 0.25 : 0.55, 7);
+      if (!lacquer) brushwork(l, `frontlit${i}${wood.face}`, onFront, wood.high, 0.4, 5);
+      brushwork(l, `side${i}${wood.face}`, onSide, wood.deep, 0.35, 4);
+      if (!lacquer) brushwork(l, `sidelit${i}${wood.face}`, onSide, wood.light, 0.3, 3);
     }
   }
   if (lacquer && b.detail > 0) {
@@ -752,20 +747,12 @@ function bodyLayer(l: Layer, b: Brush): ChestBox {
     l.add(stroke(smooth(ring), tone(metal, valueOf(RIGHT_N) + 0.12), 1));
     l.add(stroke(line([at(side(-3.8, 15.2, 2.3)), at(side(-1.5, 17.4, 2.3)), at(side(1.5, 17.4, 2.3))]), metal.high, 0.5, strokeAlpha(0.7)));
   }
-  // The nail heads: along the bands and down the posts.
-  if (b.detail > 0) {
-    const r = b.detail === 2 ? 1.05 : 1.3;
-    const postYs = b.detail === 2 ? [3, H / 2, H - 3] : [H / 2];
-    const frontHeads: V3[] = [];
-    for (const y of postYs) frontHeads.push(front(X0 + POST_W / 2 - 0.6, y, POST), front(X1 - POST_W / 2 + 0.6, y, POST));
-    if (b.detail === 2) {
-      for (const x of [-24, -12, 12, 24]) frontHeads.push(front(x, BASE_H / 2, BAND + 0.4), front(x, top + TOP_H / 2, BAND));
-    }
-    rivets(l, frontHeads, FRONT_N, metal, r);
-    const sideHeads: V3[] = [];
-    for (const y of postYs) sideHeads.push(side(Z1 - POST_W / 2 + 0.6, y, POST), side(Z0 + POST_W / 2 - 0.6, y, POST));
-    if (b.detail === 2) for (const z of [-5, 5]) sideHeads.push(side(z, BASE_H / 2, BAND + 0.4), side(z, top + TOP_H / 2, BAND));
-    rivets(l, sideHeads, RIGHT_N, metal, r * 0.95);
+  // The knocks of a long road in the metal: the bands and the posts.
+  if (b.detail === 2) {
+    nicks(l, `foot${metal.face}`, (s, t) => front(X0 + s * W, t * BASE_H, BAND + 0.4), metal, 3);
+    nicks(l, `top${metal.face}`, (s, t) => front(X0 + s * W, top + t * TOP_H, BAND), metal, 2);
+    nicks(l, `postl${metal.face}`, (s, t) => front(X0 - POST + t * (POST_W + POST), s * H, POST), metal, 1);
+    nicks(l, `postr${metal.face}`, (s, t) => front(X1 - POST_W + t * (POST_W + POST), s * H, POST), metal, 1);
   }
   return l.box(0.5);
 }
@@ -830,8 +817,7 @@ function lockLayer(l: Layer, b: Brush): ChestBox {
   l.add(fill(ellipse(k[0], k[1], 1.45 * ks, 1.45 * ks) + poly(slot), metal.deep));
   if (b.detail === 2) {
     l.add(stroke(`M${n(k[0] - 1.5 * ks)} ${n(k[1] - 0.6 * ks)}A${n(1.6 * ks)} ${n(1.6 * ks)} 0 0 1 ${n(k[0] + 0.5 * ks)} ${n(k[1] - 1.5 * ks)}`, metal.high, 0.45, strokeAlpha(0.8)));
-    const heads = [LOCK.top - 2.2, LOCK.bottom + 5.8].flatMap((y) => [front(-LOCK.hw + 2.4, y, LOCK.out), front(LOCK.hw - 2.4, y, LOCK.out)]);
-    rivets(l, heads, FRONT_N, metal, 0.85);
+    nicks(l, `lock${metal.face}`, (s, t) => front(-LOCK.hw + 1.5 + s * (LOCK.hw * 2 - 3), LOCK.bottom + 8 + t * (LOCK.top - LOCK.bottom - 9), LOCK.out), metal, 1);
   }
   return LOCK_BOX;
 }
@@ -919,8 +905,9 @@ function lidLayer(l: Layer, b: Brush): ChestBox {
   if (b.detail === 2 && !lacquer) {
     for (const f of shown) {
       const [a, c] = [BOARDS[f.i] as number, BOARDS[f.i + 1] as number];
-      grain(l, `lid${f.i}${wood.face}`, (s, t) => barrel(LX0 + s * (LX1 - LX0), a + t * (c - a)), wood.grain, 0.32, 3);
-      grain(l, `lidlit${f.i}${wood.face}`, (s, t) => barrel(LX0 + s * (LX1 - LX0), a + t * (c - a)), wood.high, 0.18, 1);
+      const onBoard = (s: number, t: number): V3 => barrel(LX0 + s * (LX1 - LX0), a + t * (c - a));
+      brushwork(l, `lid${f.i}${wood.face}`, onBoard, wood.grain, 0.5, 5);
+      brushwork(l, `lidlit${f.i}${wood.face}`, onBoard, wood.high, 0.45, 4);
     }
   }
   // The end, turned away from the light, its boards running up it.
@@ -934,7 +921,7 @@ function lidLayer(l: Layer, b: Brush): ChestBox {
     });
     l.add(stroke(cut.join(''), wood.line, 0.7, strokeAlpha(0.8)));
   }
-  // The middle: a common chest's iron band, or the kilim strap over the top.
+  // The kilim strap over the top, on the chest that has one.
   if (strap) {
     const ramp = strapRamp(strap);
     for (const f of boards(-STRAP_HW, STRAP_HW, 0.45).filter((g) => g.shows)) lay(l, f.quad, ramp, f.normal, 0.05);
@@ -953,13 +940,6 @@ function lidLayer(l: Layer, b: Brush): ChestBox {
       });
       l.add(fill(marks.map((m) => m.gem).join(''), strap.light) + fill(marks.map((m) => m.eye).join(''), strap.eye));
     }
-  } else {
-    for (const f of boards(-BAND_HW, BAND_HW, 1.3).filter((g) => g.shows)) lay(l, f.quad, metal, f.normal, 0.05);
-    for (const f of boards(BAND_HW, BAND_HW, 0).filter((g) => g.shows)) {
-      const [a, c] = [BOARDS[f.i] as number, BOARDS[f.i + 1] as number];
-      flat(l, [barrel(BAND_HW, a), barrel(BAND_HW, a, 1.3), barrel(BAND_HW, c, 1.3), barrel(BAND_HW, c)], tone(metal, valueOf(RIGHT_N)));
-    }
-    lay(l, [front(-BAND_HW, H, BAND + 1.3), front(BAND_HW, H, BAND + 1.3), front(BAND_HW, H + LIP, BAND + 1.3), front(-BAND_HW, H + LIP, BAND + 1.3)], metal, FRONT_N, 0.05);
   }
   // The lip, flush with the top band below it.
   lay(l, [front(LX0, H, BAND), front(LX1, H, BAND), front(LX1, H + LIP, BAND), front(LX0, H + LIP, BAND)], metal, FRONT_N, 0.08);
@@ -1005,16 +985,15 @@ function lidLayer(l: Layer, b: Brush): ChestBox {
   // Where the lip sits on the box, a hairline of dark.
   l.add(stroke(line([at(front(LX0, H + 0.15, BAND)), at(front(LX1 + 0.3, H + 0.15, BAND)), at([LX1 + 0.3, H + 0.15, LR])]), metal.deep, 0.6, strokeAlpha(0.75)));
   // The bands' shade on the boards beside them, away from the light.
-  for (const x of [LX0 + END_W, strap ? STRAP_HW : BAND_HW]) {
+  for (const x of strap ? [LX0 + END_W, STRAP_HW] : [LX0 + END_W]) {
     for (const f of boards(x, x + 3, 0.02).filter((g) => g.shows)) {
       const [a] = [BOARDS[f.i] as number];
       shadeFrom(l, f.quad, barrel(x, a), barrel(x + 3, a), 0.32);
     }
   }
-  if (b.detail > 0) {
-    const heads: V3[] = [];
-    for (const x of [LX0 + END_W / 2 - 0.3, LX1 - END_W / 2 + 0.3]) for (const t of b.detail === 2 ? [0.42, 1.05, 1.62] : [1.05]) heads.push(barrel(x, t, END_OUT + 0.2));
-    rivets(l, heads, UP_N, metal, b.detail === 2 ? 1.05 : 1.3);
+  if (b.detail === 2) {
+    nicks(l, `endl${metal.face}`, (s, t) => barrel(LX0 + t * END_W, 0.2 + s * 1.6, END_OUT), metal, 2);
+    nicks(l, `endr${metal.face}`, (s, t) => barrel(LX1 - END_W + t * END_W, 0.2 + s * 1.6, END_OUT), metal, 1);
   }
   haspOf(l, b, gem);
   return l.box(0.5);
@@ -1125,7 +1104,7 @@ function lidOpenLayer(l: Layer, b: Brush): ChestBox {
     l.add(stroke(worn.join(''), LIGHT.far, 0.45, strokeAlpha(0.45)));
   }
   if (b.detail === 2 && !lacquer) {
-    for (const f of insideBoards) grain(l, `in${f.i}${wood.face}`, (u, t) => swing(barrel(xl + u * (xr - xl), f.a + t * (f.c - f.a), -SHELL), deg), wood.deep, 0.35, 2);
+    for (const f of insideBoards) brushwork(l, `in${f.i}${wood.face}`, (u, t) => swing(barrel(xl + u * (xr - xl), f.a + t * (f.c - f.a), -SHELL), deg), wood.deep, 0.4, 3);
   }
   if (lacquer && b.detail > 0) {
     // Lacquer inside as out: the boards give back the light from below in a long gloss low on the lid.
@@ -1217,8 +1196,6 @@ function lidOpenLayer(l: Layer, b: Brush): ChestBox {
     // The frame's inner edge takes the light from the column beside it; its outer edge is dark against what is behind.
     l.add(stroke(line(inner.slice(0, inner.length - 1)), LIGHT.glow, 0.5, strokeAlpha(0.5)));
     l.add(stroke(poly(outer), metal.deep, 0.5, strokeAlpha(0.7)));
-    const heads = [0.5, 1.2, 1.9, 2.6].map((t) => swing([LX1 + 0.3, H + LIP + (RISE + END_OUT - 2.2) * Math.sin(t), -(LR + END_OUT - 2.2) * Math.cos(t)], deg));
-    rivets(l, heads, swingDir(RIGHT_N, deg), metal, b.detail === 2 ? 0.9 : 1.1);
   }
   return l.box(0.5);
 }

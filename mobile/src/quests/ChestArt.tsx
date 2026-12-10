@@ -45,8 +45,8 @@ import {
 import { useMotionAlive } from '../a11y/useMotionAlive';
 
 /**
- * A quest's chest, drawn as on the web (shared `art/chest.ts`): a chunky sandûq of weathered oak in iron, amber wood
- * in brass with a kilim strap, or pomegranate lacquer in gold with a garnet, in three-quarter view, at any size.
+ * A quest's chest, drawn as on the web (shared `art/chest.ts`): a chunky hand-painted sandûq of walnut in pewter,
+ * sky-blue planks in copper, or pomegranate lacquer in gold with a kilim strap and a garnet, in three-quarter view.
  * `size` is the shut chest's width; the height follows.
  *
  * Each layer is its own picture over the same frame, so parts move without redrawing. Opening is a hop
