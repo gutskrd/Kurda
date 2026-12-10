@@ -37,7 +37,7 @@ import {
 import { GOLD } from './palette.js';
 
 /** Only what the phone's SVG renderer draws the same as a browser. */
-const ALLOWED = new Set(['svg', 'title', 'defs', 'g', 'path', 'circle', 'ellipse', 'clipPath', 'radialGradient', 'stop']);
+const ALLOWED = new Set(['svg', 'title', 'defs', 'g', 'path', 'circle', 'ellipse', 'clipPath', 'linearGradient', 'radialGradient', 'stop']);
 
 /** The tags of a drawing in order, checked to open and close in step; throws on anything malformed. */
 function tags(svg: string): string[] {
@@ -115,7 +115,8 @@ describe('the gift box', () => {
         expect(layer.id).toBe(part);
         expect(layer.box.w, part).toBeGreaterThan(0);
         expect(layer.box.h, part).toBeGreaterThan(0);
-        expect(layer.markup.length, `${tier} ${part}`).toBeGreaterThan(0);
+        // only the tag of a box that carries none is left empty
+        expect(layer.markup.length > 0, `${tier} ${part}`).toBe(part !== 'tag' || GIFT_BOX_WRAPS[tier].tag !== undefined);
         const svg = giftBoxLayerSvg(layer);
         checkSvg(svg, `${tier} ${part}`);
         for (const [, id] of svg.matchAll(/ id="([^"]+)"/g)) {
@@ -162,10 +163,9 @@ describe('the gift box', () => {
       }
     }
     for (const phase of GIFT_BOX_GLINT_PHASES) for (const hex of colours(giftBoxGlint(phase).markup)) expect(palette.has(hex), hex).toBe(true);
-    // the papers and ribbons are Hevalo's own hues, and the gold is the badges' sun gold
+    // the satin and the stamp's teal are Hevalo's own hues, and the gold is the badges' sun gold
+    expect(GIFT_BOX_COLOURS.satin.face).toBe(HUES.light.red.base);
     expect(GIFT_BOX_COLOURS.teal.face).toBe(HUES.light.teal.base);
-    expect(GIFT_BOX_COLOURS.wool.face).toBe(HUES.light.red.base);
-    expect(GIFT_BOX_COLOURS.rose.face).toBe(HUES.light.pink.base);
     expect(GIFT_BOX_COLOURS.gold.face).toBe(GOLD.mid);
     expect(GIFT_BOX_COLOURS.gold.light).toBe(GOLD.light);
     // each tone steps from the lit top down to its darkest, so the planes read as one solid
@@ -177,40 +177,69 @@ describe('the gift box', () => {
     }
   });
 
-  it('wraps each tier its own way, richer as it rises: kraft and twine, teal with a kilim band, cut amethyst, the night', () => {
-    expect(GIFT_BOX_WRAPS.common).toMatchObject({ paper: GIFT_BOX_COLOURS.kraft, bow: 'twine', sprig: true, tag: 'pomegranate', pattern: 'fibre' });
-    expect(GIFT_BOX_WRAPS.rare).toMatchObject({ paper: GIFT_BOX_COLOURS.teal, bow: 'satin', pattern: 'kilim' });
-    expect(GIFT_BOX_WRAPS.legendary).toMatchObject({ paper: GIFT_BOX_COLOURS.amethyst, bow: 'satin', goldEdge: true, pattern: 'facets' });
-    expect(GIFT_BOX_WRAPS.grand).toMatchObject({ paper: GIFT_BOX_COLOURS.night, ribbon: GIFT_BOX_COLOURS.gold, pattern: 'stars' });
-    // only the common gift is tied in wool, and only the legendary one edged in gold
+  it('wraps each tier its own way, richer as it rises: a taped card box, a kraft parcel under wax, a travelled parcel, white and satin', () => {
+    expect(GIFT_BOX_WRAPS.common).toMatchObject({ paper: GIFT_BOX_COLOURS.card, pattern: 'corrugated', tie: 'twine', tag: { kind: 'kraft' } });
+    expect(GIFT_BOX_WRAPS.rare).toMatchObject({ paper: GIFT_BOX_COLOURS.kraft, pattern: 'folded', tie: 'jute', tag: { kind: 'seal' } });
+    expect(GIFT_BOX_WRAPS.legendary).toMatchObject({ paper: GIFT_BOX_COLOURS.parcel, pattern: 'travelled', ribbon: GIFT_BOX_COLOURS.rope });
+    expect(GIFT_BOX_WRAPS.grand).toMatchObject({ paper: GIFT_BOX_COLOURS.white, pattern: 'plain', ribbon: GIFT_BOX_COLOURS.satin });
+    // the two richer boxes hang nothing from their bows
+    expect(GIFT_BOX_WRAPS.legendary.tag).toBeUndefined();
+    expect(GIFT_BOX_WRAPS.grand.tag).toBeUndefined();
+    // only the card box is taped, only the kraft parcel sealed in wax, only the travelled one stamped and roped, only the white box in satin
     for (const tier of GIFT_TIERS) {
-      const svg = giftBoxSvg({ tier, size: 200 });
-      expect(svg.includes(GIFT_BOX_COLOURS.wool.face), tier).toBe(tier === 'common');
-      expect(svg.includes(GIFT_BOX_COLOURS.leaf.face), tier).toBe(tier === 'common');
-      expect(svg.includes(GIFT_BOX_COLOURS.cream.face), tier).toBe(tier === 'rare');
+      const svg = giftBoxSvg({ tier, size: 200, limited: false });
+      expect(svg.includes(GIFT_BOX_COLOURS.tape.face), tier).toBe(tier === 'common');
+      expect(svg.includes(GIFT_BOX_COLOURS.wax.face), tier).toBe(tier === 'rare');
+      expect(svg.includes(GIFT_BOX_COLOURS.sky.face), tier).toBe(tier === 'legendary');
+      expect(svg.includes(GIFT_BOX_COLOURS.rope.face), tier).toBe(tier === 'legendary');
+      expect(svg.includes(GIFT_BOX_COLOURS.satin.face), tier).toBe(tier === 'grand');
     }
     // the tier is told at a glance by its paper, even at the smallest size
     const papers = GIFT_TIERS.map((tier) => giftBoxDrawing(tier, { size: 34 }).layers.body.markup.match(/#[0-9a-f]{6}/g)?.slice(0, 2).join());
     expect(new Set(papers).size).toBe(GIFT_TIERS.length);
   });
 
-  it('gives a season’s gift a Newroz flame for its tag, as a legendary gift is unless told otherwise', () => {
+  it('gives a season’s gift the Newroz flame, on its tag or stamped on the parcel, and leaves the white box plain', () => {
     const flame = GIFT_BOX_COLOURS.flame.face;
-    expect(giftBoxDrawing('legendary').layers.tag.markup).toContain(flame);
-    expect(giftBoxDrawing('legendary', { limited: false }).layers.tag.markup).not.toContain(flame);
-    expect(giftBoxDrawing('common').layers.tag.markup).toContain(GIFT_BOX_COLOURS.pomegranate.face);
-    expect(giftBoxDrawing('common', { limited: true }).layers.tag.markup).toContain(flame);
+    const holder = (tier: GiftTier): 'tag' | 'body' => (GIFT_BOX_WRAPS[tier].tag ? 'tag' : 'body');
+    for (const tier of GIFT_TIERS) {
+      expect(giftBoxSvg({ tier, limited: false }), tier).not.toContain(flame);
+      if (tier === 'grand') {
+        for (const size of SIZES) expect(giftBoxSvg({ tier, size, limited: true }), `${size}`).not.toContain(flame);
+        continue;
+      }
+      // at every size, since it is how a season's gift is told apart
+      for (const size of SIZES) expect(giftBoxDrawing(tier, { size, limited: true }).layers[holder(tier)].markup, `${tier} ${size}`).toContain(flame);
+    }
+    expect(giftBoxDrawing('legendary').layers.body.markup).toContain(flame);
+    expect(giftBoxDrawing('common').layers.tag.markup).not.toContain(flame);
+    // the flame goes on each tag in its own material: the kraft luggage tag, the wax seal
+    expect(giftBoxDrawing('common', { limited: true }).layers.tag.markup).toContain(GIFT_BOX_COLOURS.kraft.face);
+    expect(giftBoxDrawing('rare', { limited: true }).layers.tag.markup).toContain(GIFT_BOX_COLOURS.wax.face);
+    // the travelled parcel's stamp shows the fire in place of its kilim lozenge
+    expect(giftBoxDrawing('legendary', { limited: false }).layers.body.markup).toContain(GIFT_BOX_COLOURS.pomegranate.face);
+    expect(giftBoxDrawing('legendary').layers.body.markup).not.toContain(GIFT_BOX_COLOURS.pomegranate.face);
     expect(giftBoxSvg({ tier: 'rare', limited: true })).not.toBe(giftBoxSvg({ tier: 'rare' }));
   });
 
-  it('draws less as it gets smaller, and keeps its cords and edges a line wide', () => {
+  it('draws less as it gets smaller, paints its walls without a dark outline, and keeps its cords a line wide', () => {
     for (const tier of GIFT_TIERS) {
       expect(elements(giftBoxSvg({ tier, size: 34 })), tier).toBeLessThan(elements(giftBoxSvg({ tier, size: 64 })));
       expect(elements(giftBoxSvg({ tier, size: 64 })), tier).toBeLessThan(elements(giftBoxSvg({ tier, size: 200 })));
-      // at 34 pixels across a canvas of 120, an edge of under 2.6 units would be thinner than a pixel and a half
-      const widths = [...giftBoxDrawing(tier, { size: 34 }).layers.body.markup.matchAll(/stroke-width="([\d.]+)"/g)].map((m) => Number(m[1]));
-      expect(Math.max(...widths), tier).toBeGreaterThanOrEqual(2.6);
+      // painted, not inked: no solid line a pixel wide round the walls or the lid in the paper's darkest tone; the faint
+      // shade a fold or a cord lays on the paper is not one
+      const deep = GIFT_BOX_WRAPS[tier].paper.deep;
+      const attr = (el: string, name: string): string | undefined => new RegExp(` ${name}="([^"]+)"`).exec(el)?.[1];
+      for (const part of ['body', 'lid'] as const) {
+        const inked = [...giftBoxDrawing(tier).layers[part].markup.matchAll(/<path [^>]*>/g)]
+          .map((m) => m[0])
+          .filter((el) => attr(el, 'stroke') === deep && Number(attr(el, 'stroke-width')) >= 1.2 && Number(attr(el, 'stroke-opacity') ?? 1) > 0.5);
+        expect(inked, `${tier} ${part}`).toEqual([]);
+      }
     }
+    // at 34 pixels across a canvas of 120, a cord of under 2.4 units would be thinner than a pixel and a half
+    const widths = [...giftBoxDrawing('common', { size: 34 }).layers.ribbon.markup.matchAll(/stroke-width="([\d.]+)"/g)].map((m) => Number(m[1]));
+    expect(Math.min(...widths)).toBeGreaterThanOrEqual(2.4);
   });
 
   it('draws the glint at each phase, labels itself, and refuses what it cannot draw', () => {
