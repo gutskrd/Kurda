@@ -1,0 +1,184 @@
+/**
+ * The garden's pictures, painted by code: the hill above the clouds at each level of open land, the sea of cloud in
+ * front, a soil bed, and every flower, crop, tree, thing and keepsake with the shadow it casts. The painter in
+ * scripts/garden-art/ lays gouache on a 2D canvas, so it runs in Chromium; Playwright's Chromium must be on the machine.
+ *
+ *   node scripts/generate-garden-art.mjs              write into the repo
+ *   node scripts/generate-garden-art.mjs --out <dir>  write the same tree under <dir>
+ *
+ * It writes WebP files to web/public/garden/ and mobile/assets/garden/, each picture's size and standing point to
+ * shared/src/garden-pictures.ts, where each standing picture is painted to shared/src/garden-masks.ts, and the phone's
+ * bundled files to mobile/src/garden/pictureFiles.ts. The same script
+ * paints the same pictures on every machine: every random choice comes from a fixed seed. The keepsake for the lesson
+ * road is the road certificate's own trophy (shared/src/art/trophy.ts), and the league cup bears the shield of the league a
+ * first promotion reaches (shared/src/art/leagues.ts); both are handed to the painter as SVG.
+ */
+import http from 'node:http';
+import { createRequire } from 'node:module';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { dirname, extname, join } from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import sharp from 'sharp';
+import { register } from 'tsx/esm/api';
+
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
+const ART = join(ROOT, 'scripts', 'garden-art');
+const outFlag = process.argv.indexOf('--out');
+const OUT = outFlag >= 0 ? process.argv[outFlag + 1] : ROOT;
+const require = createRequire(import.meta.url);
+const { chromium } = require('playwright');
+register();
+const { trophySvg } = await import(pathToFileURL(join(ROOT, 'shared', 'src', 'art', 'trophy.ts')).href);
+const art = (name) => import(pathToFileURL(join(ROOT, 'shared', 'src', 'art', name)).href);
+const { leagueCrest } = await art('leagues.ts');
+const { crestMarkup } = await art('crest.ts');
+const { crestBox } = await art('ranks.ts');
+const { Drawing } = await art('svg.ts');
+
+/** The road certificate's trophy as one SVG file, its gradients in the file's own definitions. */
+const TROPHY = (() => {
+  let defs = '';
+  let count = 0;
+  const body = trophySvg((make) => {
+    const id = `trophy-${count++}`;
+    defs += make(id);
+    return id;
+  });
+  return `<svg xmlns="http://www.w3.org/2000/svg"><defs>${defs}</defs><g>${body}</g></svg>`;
+})();
+
+/** The shield of Kanî, the league every learner's first promotion reaches, without its wings so it sits on a cup. */
+const LEAGUE = (() => {
+  const dr = new Drawing('league');
+  dr.add(crestMarkup(dr, { ...leagueCrest('kani'), wings: 0 }, { detail: 0, box: crestBox(0, false) }).markup);
+  return dr.svg(256, 'Kanî');
+})();
+
+/** WebP settings: the hill is opaque and large, shadows are one soft colour, everything else keeps crisp edges. */
+const webp = (name) => (name.startsWith('hill-') ? { quality: 80, effort: 6 } : name.endsWith('.shadow') ? { quality: 50, alphaQuality: 60, effort: 6 } : { quality: 84, alphaQuality: 90, effort: 6 });
+
+/** The pictures that stand on a square and can be tapped: not the ground, the clouds, the soil or a shadow. */
+const standing = (name) => !name.endsWith('.shadow') && !name.startsWith('hill-') && name !== 'clouds' && name !== 'bed';
+
+/** Pixels to a side of a cell of a tap mask: two units of the scene. */
+const MASK_CELL = 6;
+
+/** Where a picture is painted, as it is shown: a bit to a cell, set where any pixel in it is mostly opaque, rows packed into base64. */
+async function maskOf(file) {
+  const { data, info } = await sharp(file).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+  const cols = Math.ceil(info.width / MASK_CELL);
+  const rows = Math.ceil(info.height / MASK_CELL);
+  const bits = new Uint8Array(Math.ceil((cols * rows) / 8));
+  for (let y = 0; y < info.height; y++) {
+    for (let x = 0; x < info.width; x++) {
+      if (data[(y * info.width + x) * info.channels + 3] < 100) continue;
+      const cell = Math.floor(y / MASK_CELL) * cols + Math.floor(x / MASK_CELL);
+      bits[cell >> 3] |= 1 << (cell & 7);
+    }
+  }
+  return Buffer.from(bits).toString('base64');
+}
+
+const server = http.createServer((req, res) => {
+  const path = join(ART, decodeURIComponent(req.url.split('?')[0]));
+  if (req.url === '/') {
+    res.setHeader('content-type', 'text/html');
+    return res.end(`<!doctype html><body><script type="module">try { const m = await import('./export.js'); window.result = await m.default(); } catch (e) { window.failed = String(e.stack || e); } window.done = true;</script></body>`);
+  }
+  if (req.url === '/trophy.svg' || req.url === '/league.svg') {
+    res.setHeader('content-type', 'image/svg+xml');
+    return res.end(req.url === '/trophy.svg' ? TROPHY : LEAGUE);
+  }
+  if (!path.startsWith(ART) || !existsSync(path)) {
+    res.statusCode = 404;
+    return res.end();
+  }
+  res.setHeader('content-type', extname(path) === '.js' ? 'text/javascript' : 'application/octet-stream');
+  res.end(readFileSync(path));
+});
+await new Promise((done) => server.listen(0, '127.0.0.1', done));
+const browser = await chromium.launch();
+const page = await browser.newPage();
+page.on('pageerror', (e) => console.error('page error:', e.message));
+await page.goto(`http://127.0.0.1:${server.address().port}/`);
+await page.waitForFunction(() => window.done === true, null, { timeout: 600000 });
+const failed = await page.evaluate(() => window.failed);
+if (failed) throw new Error(failed);
+const { images, meta } = await page.evaluate(() => window.result);
+await browser.close();
+server.close();
+
+const dirs = [join(OUT, 'web', 'public', 'garden'), join(OUT, 'mobile', 'assets', 'garden')];
+for (const dir of dirs) mkdirSync(dir, { recursive: true });
+const names = Object.keys(images).sort();
+let bytes = 0;
+const masks = {};
+for (const name of names) {
+  const png = Buffer.from(images[name].split(',')[1], 'base64');
+  const file = await sharp(png).webp(webp(name)).toBuffer();
+  bytes += file.length;
+  for (const dir of dirs) writeFileSync(join(dir, `${name}.webp`), file);
+  if (standing(name)) masks[name] = await maskOf(file);
+}
+
+const sizes = names.map((n) => `  '${n}': { w: ${meta[n].w}, h: ${meta[n].h}, x: ${meta[n].x}, y: ${meta[n].y} },`).join('\n');
+mkdirSync(join(OUT, 'shared', 'src'), { recursive: true });
+writeFileSync(
+  join(OUT, 'shared', 'src', 'garden-pictures.ts'),
+  `/**
+ * The garden's painted pictures, written by scripts/generate-garden-art.mjs: each one's size in pixels and the point in it
+ * that stands on its square, at GARDEN_ART_SCALE pixels to a unit of the scene. A name ending .shadow is the shadow a
+ * picture casts, in one colour, for the apps to lay down at GARDEN_SHADOW_ALPHA under everything that stands.
+ */
+export const GARDEN_ART_SCALE = 3;
+export const GARDEN_SHADOW_ALPHA = 0.26;
+
+export interface GardenPicture {
+  w: number;
+  h: number;
+  x: number;
+  y: number;
+}
+
+export const GARDEN_PICTURES = {
+${sizes}
+} as const satisfies Record<string, GardenPicture>;
+
+export type GardenPictureName = keyof typeof GARDEN_PICTURES;
+`,
+);
+
+writeFileSync(
+  join(OUT, 'shared', 'src', 'garden-masks.ts'),
+  `/**
+ * Where each standing picture of the garden is painted, written by scripts/generate-garden-art.mjs, so a tap finds the
+ * thing under the finger rather than the box around its picture. A mask is a grid of GARDEN_MASK_CELL-pixel cells over the
+ * picture, a row at a time, one bit to a cell from the lowest bit of each byte, in base64.
+ */
+import type { GardenPictureName } from './garden-pictures.js';
+
+export const GARDEN_MASK_CELL = ${MASK_CELL};
+
+export const GARDEN_MASKS: Readonly<Partial<Record<GardenPictureName, string>>> = {
+${Object.keys(masks)
+  .map((n) => `  '${n}': '${masks[n]}',`)
+  .join('\n')}
+};
+`,
+);
+
+const ident = (n) => n.replace(/[^a-zA-Z0-9]+(.)/g, (_, c) => c.toUpperCase()).replace(/^(\d)/, '_$1');
+mkdirSync(join(OUT, 'mobile', 'src', 'garden'), { recursive: true });
+writeFileSync(
+  join(OUT, 'mobile', 'src', 'garden', 'pictureFiles.ts'),
+  `// The garden's painted pictures bundled with the app, by name; scripts/generate-garden-art.mjs writes this file.
+import type { ImageSourcePropType } from 'react-native';
+import type { GardenPictureName } from '@kurda/shared';
+${names.map((n) => `import ${ident(n)} from '../../assets/garden/${n}.webp';`).join('\n')}
+
+export const GARDEN_PICTURE_FILES: Record<GardenPictureName, ImageSourcePropType> = {
+${names.map((n) => `  '${n}': ${ident(n)},`).join('\n')}
+};
+`,
+);
+console.log(`${names.length} pictures, ${(bytes / 1024).toFixed(0)} KB in each app`);

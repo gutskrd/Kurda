@@ -171,14 +171,15 @@ describe('the title', () => {
   });
 });
 
-describe('water for the tree', () => {
-  it('says what the lesson earned the learner’s tree, and nothing where it earned none', () => {
-    show({ tree: { gained: 1, water: 3 } });
-    expect(screen.getByText('+1 water for your tree')).toBeInTheDocument();
+describe('water for the garden', () => {
+  it('says what the lesson earned the learner’s garden and any keepsake it set down, and nothing where it earned none', () => {
+    show({ garden: { gained: 1, water: 3, keepsakes: ['sunStone'] } });
+    expect(screen.getByText('+1 water for your garden')).toBeInTheDocument();
+    expect(screen.getByText('A keepsake came to your garden: Kevirê Rojê.')).toBeInTheDocument();
     cleanup();
-    // No tree planted, a replay, or a server without trees: the results carry nothing about it.
+    // A replay, or a server without gardens: the results carry nothing about it.
     show();
-    expect(screen.queryByText(/water for your tree/)).toBeNull();
+    expect(screen.queryByText(/water for your garden/)).toBeNull();
   });
 });
 

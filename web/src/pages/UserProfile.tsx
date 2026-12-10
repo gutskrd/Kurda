@@ -162,7 +162,7 @@ export function UserProfile(): React.JSX.Element {
       corner={corner}
       headerAction={actions}
       showcase={{
-        tree: profile.tree,
+        garden: profile.garden,
         badges: profile.badges,
         earned: profile.earnedBadges,
         league: profile.league ?? (profile.tier ? { tier: profile.tier } : null),

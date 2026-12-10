@@ -3,6 +3,7 @@ import { AccessibilityInfo, Animated, Easing, StyleSheet, View } from 'react-nat
 import { Text } from '../theme/Text';
 import { Pressable } from '../theme/Pressable';
 import { LinearGradient } from 'expo-linear-gradient';
+import { useNavigation } from '@react-navigation/native';
 import { CHEST_BOX, CHEST_HOP_LAND, CHEST_HOP_MS, CHEST_OPEN_TOP, celebrationPlan, type ChestOpening, type ChestTier } from '@kurda/shared';
 import { useMotionAlive } from '../a11y/useMotionAlive';
 import { useReducedMotion } from '../a11y/useReducedMotion';
@@ -14,6 +15,7 @@ import { TONES, mix } from '../coursemap/path';
 import { haptic } from '../feedback/haptics';
 import { formatCompact, formatNumber } from '../i18n/format';
 import { useI18n } from '../i18n/I18nContext';
+import type { RootNavigation } from '../navigation/rootStack';
 import { useScreenBottomInset, useScreenTopInset } from '../navigation/tabBarLayout';
 import { useDirection } from '../reports/direction';
 import { useCountUp } from '../theme/animate';
@@ -21,7 +23,7 @@ import { PotionArt } from '../hearts/art';
 import { useCelebration } from '../theme/CelebrationParts';
 import { display } from '../theme/fonts';
 import { ClayButton } from '../theme/glass';
-import { Icon } from '../theme/Icon';
+import { Icon, type IconName } from '../theme/Icon';
 import { useTheme } from '../theme/ThemeProvider';
 import { radii, spacing, typography } from '../theme/tokens';
 import { CHEST_RATIO, ChestArt } from './ChestArt';
@@ -46,7 +48,8 @@ const CHEST_POTION = 40;
  * A quest's chest on its own screen, in the colour of what it holds: its name, the chest standing on the ground and
  * knocking now and then with light at its seam (ChestArt's `shine`), and "Tap to open". A tap asks the server to
  * open it while the chest strains; then it hops open, light rises out of it, gold is thrown, and the contents rise
- * as a tile with a count while the Zêr balance counts up, with one haptic and sound on landing.
+ * as tiles with a count while the balances count up, with one haptic and sound on landing. The first chest's extra
+ * gems lead to the garden's seed shop, so a new learner plants something with them at once.
  *
  * Problems are said plainly with a way on: offline, the chest stays shut and waits on Learn; already opened,
  * nothing is lost. Nothing to buy or watch: one chest, its contents, and Continue.
@@ -62,6 +65,7 @@ export function ChestScreen({
   onDone: (open: boolean) => void;
 }): React.JSX.Element {
   const { client } = useAuth();
+  const navigation = useNavigation<RootNavigation>();
   const { scheme } = useTheme();
   const { t } = useI18n();
   const top = useScreenTopInset();
@@ -88,6 +92,11 @@ export function ChestScreen({
       setProblem(why);
       AccessibilityInfo.announceForAccessibility?.(t(CLAIM_WORDS[why]));
     }
+  };
+  // The chest is done with first, so whatever comes after it is in place when the learner comes back from the garden.
+  const toSeeds = (): void => {
+    onDone(true);
+    navigation.navigate('Garden', { seeds: true });
   };
 
   return (
@@ -127,9 +136,10 @@ export function ChestScreen({
           </View>
         </>
       )}
-      {/* The bar keeps its button height either way, so the chest above stays put. */}
+      {/* The bar keeps its button height either way, so the chest above stays put; only the first chest adds its way to the garden. */}
       <View style={[styles.bar, { paddingBottom: bottom, minHeight: BUTTON_HEIGHT + spacing.sm + bottom }]}>
         {problem === 'offline' || problem === 'failed' ? <ClayButton label={t('common.retry')} tone="primary" size="large" busy={busy} onPress={open} /> : null}
+        {(opened?.firstGewher ?? 0) > 0 ? <ClayButton label={t('quests.chest.firstGemsGo')} tone="primary" variant="outline" size="large" onPress={toSeeds} /> : null}
         {opened || problem ? (
           <ClayButton
             label={t('common.continue')}
@@ -148,16 +158,16 @@ export function ChestScreen({
  * The chest just opened: a one-second hop (shared CHEST_HOP), and on landing the celebration
  * (theme/celebration.ts): haptic and sound, the lid lifting ajar with light pouring out of the gap, then thrown open
  * as the light floods over the rim and rises out of the mouth as a column, the gold thrown, and glints flaring and
- * motes rising after. Then the contents rise as a tile with a count ("× 40") and "+N Zêr" lands under it while the
- * corner balance counts up to the server's new total. Badges wait for it. Under Reduce Motion the chest stands open
- * and the gold fades in, the column still. For someone who does not earn Zêr it says, once, that Zêr is a members'
- * perk instead of counting none. A brass or gold chest may hold a potion too, for everyone: it arrives under the Zêr
- * with its picture, "+1 potion".
+ * motes rising after. Then what it held rises as tiles with a count ("× 40"): the garden's gems for everyone and a
+ * member's Zêr, with "+N gems" and "+N Zêr" landing under them while the corner balances count up to the server's new
+ * totals. Badges wait for it. Under Reduce Motion the chest stands open and the gold fades in, the column still. A chest
+ * with nothing to count says the quest is done, and a known adult without the Zêr is told once that Zêr in chests is a
+ * members' perk. A brass or gold chest may hold a potion too, for everyone: it arrives under the rest with its picture,
+ * "+1 potion". The first chest says what its extra gems are for.
  */
 function Opened({ opening, tier, size, stageWidth, ink }: { opening: ChestOpening; tier: ChestTier; size: number; stageWidth: number; ink: string }): React.JSX.Element {
-  const { colors } = useTheme();
   const { t, locale } = useI18n();
-  // The balance sits in the far corner from where the reading starts.
+  // The balances sit in the far corner from where the reading starts.
   const dir = useDirection();
   // The celebration is timed from the landing, not the first frame.
   const reduce = useReducedMotion();
@@ -177,38 +187,49 @@ function Opened({ opening, tier, size, stageWidth, ink }: { opening: ChestOpenin
     hop.setValue(1);
     moment.skip();
   };
-  const balance = useCountUp(opening.balance, { from: Math.max(0, opening.balance - opening.amount), delayMs: plan.detailsDelayMs });
-  const amount = formatNumber(opening.amount, locale);
+  const n = (v: number): string => formatNumber(v, locale);
+  // The garden's gems are everyone's (none from an older server), the Zêr only a member's.
+  const gems = opening.gewher ?? 0;
+  const zer = opening.earnsZer ? opening.amount : 0;
+  const first = opening.firstGewher ?? 0;
+  const gemBalance = typeof opening.gewherBalance === 'number' ? opening.gewherBalance : null;
+  const zerShown = useCountUp(opening.balance, { from: Math.max(0, opening.balance - opening.amount), delayMs: plan.detailsDelayMs });
+  const gemsShown = useCountUp(gemBalance ?? 0, { from: Math.max(0, (gemBalance ?? 0) - gems), delayMs: plan.detailsDelayMs });
   // Only a known adult who could buy Hevalo+ here is told that a member's chest holds Zêr; anyone else just finishes.
   const { user } = useAuth();
   const canBuyPlus = useCanBuy('plus');
-  const mayHearOfPlus = isKnownAdult(user) && canBuyPlus;
-  const reward = opening.earnsZer ? t('quests.chest.reward', { amount }) : mayHearOfPlus ? t('quests.chest.membersZer') : t('quests.justDone');
+  const membersWords = !opening.earnsZer && isKnownAdult(user) && canBuyPlus ? t('quests.chest.membersZer') : null;
+  const parts = [gems > 0 ? t('quests.chest.gems', { amount: n(gems) }) : null, zer > 0 ? t('quests.chest.reward', { amount: n(zer) }) : null].filter(
+    (part): part is string => part !== null,
+  );
+  const reward = parts.length > 0 ? parts.join(' ') : t('quests.justDone');
+  const firstWords = first > 0 ? t('quests.chest.firstGems', { amount: n(first) }) : null;
 
   const potion = opening.potion === true;
   // Said once, as it opens.
-  const announce = useEffectEvent(() => AccessibilityInfo.announceForAccessibility?.(potion ? `${reward} ${t('potions.chest')}` : reward));
+  const said = [reward, potion ? t('potions.chest') : null, firstWords, membersWords].filter(Boolean).join(' ');
+  const announce = useEffectEvent(() => AccessibilityInfo.announceForAccessibility?.(said));
   useEffect(() => announce(), []);
 
   // The lid, light and stars follow the hop; under Reduce Motion it is just open and only the gold fades in.
   const motion = plan.travel ? { hop } : { light: moment.art.interpolate({ inputRange: [0, 0.5, 1], outputRange: [0, 1, 1], extrapolate: 'clamp' }) };
-  // The tile rises from the chest's mouth to its place over the lid, where the tier's name was.
+  // The tiles rise from the chest's mouth to their place over the lid, where the tier's name was.
   const rise = plan.travel ? moment.details.interpolate({ inputRange: [0, 1], outputRange: [size * 0.32, 0] }) : 0;
   const chestHeight = size * CHEST_RATIO;
-  // The open lid stands above the shut chest's box; the tile clears it.
+  // The open lid stands above the shut chest's box; the tiles clear it.
   const lidAbove = ((CHEST_BOX.y - CHEST_OPEN_TOP) * size) / CHEST_BOX.w;
   const stageHeight = size * STAGE_RATIO;
 
   return (
     <>
-      {opening.earnsZer ? (
-        <View style={[styles.corner, { alignItems: dir.row === 'row-reverse' ? 'flex-start' : 'flex-end' }]} accessible accessibilityLabel={t('quests.chest.balance', { count: formatNumber(opening.balance, locale) })}>
-          <View style={[styles.balance, { flexDirection: dir.row, backgroundColor: 'rgba(0,0,0,0.14)' }]}>
-            <Icon name="coin" size={18} color={colors.gold} />
-            <Text style={[styles.balanceText, { color: ink }]}>{formatCompact(balance, locale)}</Text>
-          </View>
-        </View>
-      ) : null}
+      <View style={[styles.corner, styles.balances, { flexDirection: dir.row }]}>
+        {gemBalance !== null ? (
+          <Balance icon="gem" shown={formatCompact(gemsShown, locale)} label={t('quests.chest.gemBalance', { count: n(gemBalance) })} ink={ink} />
+        ) : null}
+        {opening.earnsZer ? (
+          <Balance icon="coin" shown={formatCompact(zerShown, locale)} label={t('quests.chest.balance', { count: n(opening.balance) })} ink={ink} />
+        ) : null}
+      </View>
       <View style={styles.middle}>
         {/* The tier's name keeps its room but gives way to what the chest held, which rises into it. */}
         <Text style={[styles.name, styles.gone]} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
@@ -224,36 +245,87 @@ function Opened({ opening, tier, size, stageWidth, ink }: { opening: ChestOpenin
         >
           {/* The chest's own light is the celebration: no ring, confetti or second glow. */}
           <ChestArt tier={tier} size={size} open={!plan.travel} motion={motion} rays={plan.travel ? 'breathing' : 'still'} testID="chest-art" />
-          {opening.earnsZer ? (
+          {gems > 0 || zer > 0 ? (
             <Animated.View
-              style={[styles.tile, { bottom: (stageHeight + chestHeight) / 2 + lidAbove + spacing.sm, backgroundColor: colors.surface, opacity: moment.details, transform: [{ translateY: rise }] }]}
+              style={[
+                styles.tiles,
+                { flexDirection: dir.row, bottom: (stageHeight + chestHeight) / 2 + lidAbove + spacing.sm, opacity: moment.details, transform: [{ translateY: rise }] },
+              ]}
               pointerEvents="none"
               accessibilityElementsHidden
               importantForAccessibility="no-hide-descendants"
             >
-              <Icon name="coin" size={44} color={colors.gold} />
-              <Text style={[styles.count, { color: colors.textPrimary }]} maxFontSizeMultiplier={1.3}>
-                {`× ${amount}`}
-              </Text>
+              {gems > 0 ? <Tile icon="gem" count={n(gems)} /> : null}
+              {zer > 0 ? <Tile icon="coin" count={n(zer)} /> : null}
             </Animated.View>
           ) : null}
         </Pressable>
         <Animated.View style={[styles.words, { opacity: moment.details }]}>
-          <Text style={[opening.earnsZer ? styles.amount : styles.members, { color: ink }]} accessibilityRole="header" maxFontSizeMultiplier={1.3}>
-            {reward}
-          </Text>
-          {/* Hung under the words rather than beside them, so the chest above does not move when it is there. */}
-          {potion ? (
-            <View style={[styles.potion, { flexDirection: dir.row }]} testID="chest-potion">
-              <PotionArt size={CHEST_POTION} />
-              <Text style={[styles.potionText, { color: ink }]} maxFontSizeMultiplier={1.3}>
-                {t('potions.chest')}
+          {/* One part large; the gems and the Zêr together a size down, so both fit on one line. */}
+          <View style={[styles.reward, { flexDirection: dir.row }]} accessible accessibilityRole="header" accessibilityLabel={reward}>
+            {parts.length > 0 ? (
+              parts.map((part) => (
+                <Text key={part} style={[parts.length > 1 ? styles.amountPair : styles.amount, { color: ink }]} maxFontSizeMultiplier={1.3}>
+                  {part}
+                </Text>
+              ))
+            ) : (
+              <Text style={[styles.members, { color: ink }]} maxFontSizeMultiplier={1.3}>
+                {reward}
               </Text>
+            )}
+          </View>
+          {/* Hung under the words rather than beside them, so the chest above does not move when they are there. */}
+          {potion || firstWords || membersWords ? (
+            <View style={styles.hung}>
+              {potion ? (
+                <View style={[styles.potion, { flexDirection: dir.row }]} testID="chest-potion">
+                  <PotionArt size={CHEST_POTION} />
+                  <Text style={[styles.potionText, { color: ink }]} maxFontSizeMultiplier={1.3}>
+                    {t('potions.chest')}
+                  </Text>
+                </View>
+              ) : null}
+              {firstWords ? (
+                <Text style={[styles.note, { color: ink }]} maxFontSizeMultiplier={1.3} testID="chest-first">
+                  {firstWords}
+                </Text>
+              ) : null}
+              {membersWords ? (
+                <Text style={[styles.note, styles.quiet, { color: ink }]} maxFontSizeMultiplier={1.3} testID="chest-members">
+                  {membersWords}
+                </Text>
+              ) : null}
             </View>
           ) : null}
         </Animated.View>
       </View>
     </>
+  );
+}
+
+/** What the chest held, rising over the lid: its picture and "× N". */
+function Tile({ icon, count }: { icon: IconName; count: string }): React.JSX.Element {
+  const { colors } = useTheme();
+  return (
+    <View style={[styles.tile, { backgroundColor: colors.surface }]}>
+      <Icon name={icon} size={44} color={colors.gold} />
+      <Text style={[styles.count, { color: colors.textPrimary }]} maxFontSizeMultiplier={1.3}>
+        {`× ${count}`}
+      </Text>
+    </View>
+  );
+}
+
+/** A balance in the corner, the gems or the Zêr, counting up by what the chest held and said whole. */
+function Balance({ icon, shown, label, ink }: { icon: IconName; shown: string; label: string; ink: string }): React.JSX.Element {
+  const { colors } = useTheme();
+  const dir = useDirection();
+  return (
+    <View style={[styles.balance, { flexDirection: dir.row, backgroundColor: 'rgba(0,0,0,0.14)' }]} accessible accessibilityLabel={label}>
+      <Icon name={icon} size={18} color={colors.gold} />
+      <Text style={[styles.balanceText, { color: ink }]}>{shown}</Text>
+    </View>
   );
 }
 
@@ -293,20 +365,28 @@ const styles = StyleSheet.create({
   middle: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: spacing.lg, gap: spacing.md },
   name: { ...display(typography.sizes.title), textAlign: 'center' },
   stage: { alignItems: 'center', justifyContent: 'center' },
-  // The tile sits over the open lid, its foot a little above the lid's top.
-  tile: { position: 'absolute', alignItems: 'center', gap: spacing.xs, borderRadius: radii.lg, paddingHorizontal: spacing.ml, paddingVertical: spacing.ms, minWidth: 96 },
+  // The tiles sit side by side over the open lid, their foot a little above the lid's top.
+  tiles: { position: 'absolute', gap: spacing.sm },
+  tile: { alignItems: 'center', gap: spacing.xs, borderRadius: radii.lg, paddingHorizontal: spacing.ml, paddingVertical: spacing.ms, minWidth: 96 },
   // What is said under the chest ("Tap to open", a problem, or the contents), in one slot tall enough for the largest.
-  words: { minHeight: 56, alignItems: 'center', justifyContent: 'center' },
+  words: { alignSelf: 'stretch', minHeight: 56, alignItems: 'center', justifyContent: 'center' },
   gone: { opacity: 0 },
   count: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold, fontVariant: ['tabular-nums'], writingDirection: 'ltr' },
   tap: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold, textAlign: 'center' },
   problem: { fontSize: typography.sizes.text, lineHeight: 24, textAlign: 'center', maxWidth: 340 },
   corner: { paddingHorizontal: spacing.lg, minHeight: 36 },
+  // The gems and a member's Zêr side by side at the far end of the corner.
+  balances: { justifyContent: 'flex-end', alignItems: 'center', flexWrap: 'wrap', gap: spacing.sm },
   balance: { alignItems: 'center', gap: spacing.xs, borderRadius: radii.pill, paddingHorizontal: spacing.ms, paddingVertical: spacing.xs + 2 },
   balanceText: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold, fontVariant: ['tabular-nums'] },
+  reward: { alignItems: 'center', justifyContent: 'center', flexWrap: 'wrap', columnGap: spacing.md },
   amount: { ...display(44), textAlign: 'center', fontVariant: ['tabular-nums'] },
+  amountPair: { ...display(typography.sizes.title), textAlign: 'center', fontVariant: ['tabular-nums'] },
   members: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold, textAlign: 'center', maxWidth: 320 },
-  potion: { position: 'absolute', top: '100%', alignItems: 'center', gap: spacing.sm, marginTop: spacing.xs },
+  hung: { position: 'absolute', top: '100%', left: 0, right: 0, alignItems: 'center', gap: spacing.xs, marginTop: spacing.xs },
+  potion: { alignItems: 'center', gap: spacing.sm },
   potionText: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold },
+  note: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold, lineHeight: 22, textAlign: 'center', maxWidth: 320 },
+  quiet: { fontWeight: typography.weights.semibold, opacity: 0.86 },
   bar: { paddingHorizontal: spacing.lg, paddingTop: spacing.sm, gap: spacing.sm },
 });

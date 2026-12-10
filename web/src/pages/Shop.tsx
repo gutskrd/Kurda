@@ -30,10 +30,9 @@ import { giftsWereOpened } from '../shop/useUnseenGifts';
 import { RefreshedNotice, type InventoryWithNotice } from '../shop/RefreshedItems';
 import { BuyConfirm } from '../shop/BuyConfirm';
 import { YourBird, useLettersHome } from '../shop/YourBird';
-import { YourTree } from '../shop/YourTree';
+import { YourGarden } from '../shop/YourGarden';
 import { ZerValue } from '../shop/ZerValue';
 import { GiftName } from '../gifts/GiftArt';
-import { useTree } from '../tree/useTree';
 import {
   FilterToggle,
   ItemSearch,
@@ -144,7 +143,7 @@ function boughtMessage(sku: string, category: string): MessageKey {
  * per kind under All. Search (with or without Kurdish letters), sort and filters (affordable, free) live in the address,
  * so they survive a reload and Back. Anything priced asks first and says purchases are final, and anything worn can be
  * tried on your own profile first. The bundles lead the page (shop/Bundles.tsx); above the catalogue are your bird and
- * tree (shop/YourBird.tsx, shop/YourTree.tsx), bought or swapped here. Buying grants ownership; equipping is in Edit
+ * garden (shop/YourBird.tsx, shop/YourGarden.tsx), the garden's seeds bought with gems in the garden itself. Buying grants ownership; equipping is in Edit
  * Profile. The server owns prices, ownership and payment (POST /shop/purchase, /shop/bundles/purchase, /shop/gift).
  * The website sells no Zêr: a known adult is told it can be bought in the phone app, and nobody else is.
  */
@@ -160,9 +159,8 @@ export function Shop(): React.JSX.Element {
   const bundles = useApiGet<BundlesView>('/shop/bundles', { fresh: true });
   const [view, setView] = useShopView();
   const ids = useIdPrefix('shop');
-  // Your bird and tree are fetched with the catalogue, so they arrive together.
+  // Your bird is fetched with the catalogue, so they arrive together.
   const letters = useLettersHome();
-  const tree = useTree();
 
   /** The Zêr learned since the wallet was read: a purchase or gift answers with the new balance. */
   const [known, setKnown] = useState<number | null>(null);
@@ -206,7 +204,7 @@ export function Shop(): React.JSX.Element {
   /** Whether this can be paid for now. */
   const canAfford = useCallback((tile: Tile): boolean => tile.price === 0 || (zer !== null && zer >= tile.price), [zer]);
 
-  /** The Zêr left after a bird or tree purchase, which the balance and prices then use. */
+  /** The Zêr left after a bird purchase, which the balance and prices then use. */
   const learnZer = useCallback((left: number) => setKnown(left), []);
 
   const ownedSkus = useMemo(() => {
@@ -367,11 +365,11 @@ export function Shop(): React.JSX.Element {
       <div className="container">
         {header}
         {/*
-          The bird and the tree load on their own, so they stand in their places while the catalogue arrives. Keyed as
+          The bird and the garden load on their own, so they stand in their places while the catalogue arrives. Keyed as
           below, so the same two carry over when it does, with a pick or a question in progress kept.
         */}
         <YourBird key="bird" home={letters} zer={zer} onZer={learnZer} />
-        <YourTree key="tree" tree={tree} zer={zer} onZer={learnZer} />
+        <YourGarden key="garden" />
         <ShopSkeleton label="shop.loading" />
       </div>
     );
@@ -453,7 +451,7 @@ export function Shop(): React.JSX.Element {
       />
 
       <YourBird key="bird" home={letters} zer={zer} onZer={learnZer} />
-      <YourTree key="tree" tree={tree} zer={zer} onZer={learnZer} />
+      <YourGarden key="garden" />
 
       {tiles.length === 0 ? (
         <p className="muted">{t('shop.nothingYet')}</p>

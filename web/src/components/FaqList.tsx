@@ -25,11 +25,12 @@ export function FaqList({
               <span className="faq-icon" aria-hidden />
             </summary>
             <div className="faq-a">
-              <p>{t(e.a)}</p>
+              <p>{t(e.a, e.vars)}</p>
               {/* On its own line, so its touch reach extends above and below its words (styles/reach.css). */}
               {e.link &&
                 (e.link.external ? (
-                  <a className="doc-link reach-line" href={e.link.to} target="_blank" rel="noreferrer noopener">
+                  // An email link opens the mail app, so only a web address opens a new tab.
+                  <a className="doc-link reach-line" href={e.link.to} {...(e.link.to.startsWith('mailto:') ? {} : { target: '_blank', rel: 'noreferrer noopener' })}>
                     {t(e.link.label)}
                   </a>
                 ) : (
@@ -49,7 +50,7 @@ export function FaqList({
             mainEntity: entries.map((e) => ({
               '@type': 'Question',
               name: t(e.q),
-              acceptedAnswer: { '@type': 'Answer', text: t(e.a) },
+              acceptedAnswer: { '@type': 'Answer', text: t(e.a, e.vars) },
             })),
           })}
         </script>

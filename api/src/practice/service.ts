@@ -26,7 +26,8 @@ import { PRACTICE_TARGET, PRACTICE_MIN, selectPracticeItems } from './practice-s
 import { modelAudioAfterAnswer } from '../lessonaudio/delivery.js';
 import { settleJump, type JumpOutcome, type JumpTarget } from '../jump/settle.js';
 import { moveQuests } from '../quests/service.js';
-import { earnWater, type WaterEarned } from '../trees/service.js';
+import { earnWater, type WaterEarned } from '../garden/service.js';
+import { WalletService } from '../wallet/service.js';
 
 /** Practice sessions earn half the XP a fresh lesson does. */
 export const PRACTICE_XP_FACTOR = 0.5;
@@ -162,8 +163,8 @@ export interface PracticeResults {
   jump?: JumpOutcome;
   /** today's quests this session moved, before and after; absent when it moved none */
   quests?: QuestStep[];
-  /** The water this session earned the learner's tree, and what is held now; absent when none was earned. */
-  tree?: WaterEarned;
+  /** The water this session earned the learner's garden, what is held now and keepsakes it set down; absent when none was earned. */
+  garden?: WaterEarned;
 }
 
 /**
@@ -718,8 +719,8 @@ export class PracticeService {
           if (learning) {
             const listeningRight = counts.rows[0]!.listening_right;
             quests = await moveQuests(client, userId, tz, { lesson: false, accuracy, perfect: false, listeningRight, xpToday: goal.earnedXp });
-            // practice is learning too: it waters the tree as a lesson does
-            water = await earnWater(client, userId);
+            // practice is learning too: it waters the garden as a lesson does
+            water = await earnWater(client, new WalletService(this.pool), userId);
           }
         }
         await client.query('COMMIT');
@@ -739,7 +740,7 @@ export class PracticeService {
     const shown = {
       streak: { ...streak, ...(await this.streaks.recent(userId, timeZone)) },
       ...(quests.length > 0 ? { quests } : {}),
-      ...(water && water.gained > 0 ? { tree: water } : {}),
+      ...(water && (water.gained > 0 || water.keepsakes.length > 0) ? { garden: water } : {}),
     };
 
     if (!jumpTo) return { correct, total, accuracy, mistakes, xpAwarded, ...shown };

@@ -1,3 +1,4 @@
+import { PROVIDER } from '@kurda/shared';
 import type { MessageKey } from '../i18n/en';
 
 /**
@@ -11,6 +12,8 @@ export interface FaqEntry {
   id: string;
   q: MessageKey;
   a: MessageKey;
+  /** Values the answer names, such as the support address. */
+  vars?: Record<string, string>;
   /** Where to read more, when the short answer is not the whole story. */
   link?: { to: string; label: MessageKey; external?: boolean };
 }
@@ -33,6 +36,13 @@ export const FAQ: ReadonlyArray<FaqEntry> = [
     q: 'faq.who.q',
     a: 'about.makerBody',
     link: { to: 'https://zagrosian.com', label: 'about.makerTitle', external: true },
+  },
+  {
+    id: 'contact',
+    q: 'faq.contact.q',
+    a: 'faq.contact.a',
+    vars: { email: PROVIDER.userContact.email, languages: PROVIDER.userContact.languages.join(', ') },
+    link: { to: `mailto:${PROVIDER.userContact.email}`, label: 'faq.contact.write', external: true },
   },
 ];
 

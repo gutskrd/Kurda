@@ -3,6 +3,7 @@ import { DAILY_EARNED_ZER_CAP } from '@kurda/shared';
 import { WalletService } from '../wallet/service.js';
 import { isEconomyBlocked } from '../economy/standing.js';
 import { memberZerUntilSql } from '../cosmetics/access.js';
+import { earnGewherWithin, type GewherGrant, type GewherInput } from './gewher.js';
 
 /**
  * Earned Zêr: every way of earning goes through `earnWithin`, which pays only Hevalo+ members, nobody the economy does
@@ -155,6 +156,11 @@ export class EarnService implements EarnGranter {
   /** Pays earned Zêr in a transaction of its own. */
   pay(input: EarnInput): Promise<GrantResult> {
     return this.within((client) => this.payWithin(client, input));
+  }
+
+  /** Pays earned gems in a transaction of its own (earn/gewher.ts). */
+  payGewher(input: GewherInput): Promise<GewherGrant> {
+    return this.within((client) => earnGewherWithin(client, this.wallet, input));
   }
 
   /** Pays a rule's amount, keyed on `refId`: nothing for an unknown or switched-off rule, on cooldown, capped, or paid before. */

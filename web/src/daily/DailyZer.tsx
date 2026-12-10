@@ -3,7 +3,7 @@ import { reactionDelayMs } from '@kurda/shared';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../auth/AuthProvider';
 import { Button } from '../components/Button';
-import { CheckIcon, CoinIcon } from '../components/icons';
+import { CheckIcon, CoinIcon, GemIcon } from '../components/icons';
 import { useLocale, useT } from '../i18n/I18nProvider';
 import { describeError } from '../lib/api';
 import { haptic } from '../lib/haptics';
@@ -17,11 +17,12 @@ import { plusPitchAllowed } from '../gifts/nudges';
 import type { LearnState } from '../learn/CoursePath';
 
 /**
- * Today's Zêr inside the daily view: the day's reward with a claim button (POST /rewards/daily/claim, the server sets
- * the amount), a lesson first until one is finished today, or tomorrow once taken, and the week's cycle as a quiet row of
- * coins. A claim pops the coin with its sparks (styles/motion.css) once, and Xezo says a word for it. A Hevalo+ member
- * gets the Zêr (`hasDailyZer`); everyone gets a small gift for the gift bag with the claim, said with it, and a free
- * account the server knows is an adult hears with its claim that members also earn Zêr here, while Hevalo+ is on sale.
+ * Today's reward inside the daily view: the day's gems for the garden, and a Hevalo+ member's Zêr (`hasDailyZer`), with
+ * a claim button (POST /rewards/daily/claim, the server sets the amounts), a lesson first until one is finished today,
+ * or tomorrow once taken, and the week's cycle as a quiet row of dots. A claim pops the coin or gem with its sparks
+ * (styles/motion.css) once, and a character says a word for it. Everyone gets a small gift for the gift bag with the
+ * claim, said with it, and a free account the server knows is an adult hears with its claim that members also earn Zêr
+ * here, while Hevalo+ is on sale.
  */
 /** Asks the road to bring the lesson to do now into view (learn/CoursePath.tsx). */
 const TO_LESSON: LearnState = { toLesson: true };
@@ -70,43 +71,60 @@ export function DailyZer({
 
   const gift = landed?.bagGift ?? null;
   const giftWords = gift ? t('daily.gift.landed', { item: giftMeaning(gift.sku, locale) ? `${gift.name} (${giftMeaning(gift.sku, locale)})` : gift.name }) : null;
-  const words = member
-    ? landed
-      ? t('daily.claimed', { amount: number(landed.reward) })
-      : action === 'claim'
-        ? t('daily.dayReward', { day: number(daily.claimableDay), amount: number(daily.reward) })
-        : action === 'learnFirst'
-          ? t('daily.learnFirst', { amount: number(daily.reward) })
-          : t('daily.comeBack')
-    : landed
-      ? (giftWords ?? t('daily.gift.full'))
-      : action === 'claim'
-        ? t('daily.gift.claim')
-        : action === 'learnFirst'
-          ? t('daily.gift.learnFirst')
-          : t('daily.comeBack');
+  // The garden's gems, everyone's; an older server without them leaves the Zêr and the gift as they were.
+  const gems = daily.gewher;
+  const paid = { day: number(daily.claimableDay), amount: number(daily.reward), gems: number(gems ?? 0) };
+  const words =
+    gems === undefined
+      ? member
+        ? landed
+          ? t('daily.claimed', { amount: number(landed.reward) })
+          : action === 'claim'
+            ? t('daily.dayReward', paid)
+            : action === 'learnFirst'
+              ? t('daily.learnFirst', paid)
+              : t('daily.comeBack')
+        : landed
+          ? (giftWords ?? t('daily.gift.full'))
+          : action === 'claim'
+            ? t('daily.gift.claim')
+            : action === 'learnFirst'
+              ? t('daily.gift.learnFirst')
+              : t('daily.comeBack')
+      : landed
+        ? member
+          ? t('daily.claimedBoth', { amount: number(landed.reward), gems: number(landed.gewher ?? 0) })
+          : t('daily.gems.claimed', { gems: number(landed.gewher ?? 0) })
+        : action === 'claim'
+          ? t(member ? 'daily.dayRewardBoth' : 'daily.gems.day', paid)
+          : action === 'learnFirst'
+            ? t(member ? 'daily.learnFirstBoth' : 'daily.gems.learnFirst', paid)
+            : t(member ? 'daily.comeBack' : 'daily.gems.comeBack');
+  // The gift line sits under the reward; without gems, someone without the Zêr hears of the gift as the reward itself.
+  const giftLine = gems !== undefined || member ? giftWords : null;
+  const schedule = member ? daily.schedule : (daily.gewherSchedule ?? []);
   // The cycle's days taken so far, counting today's once it is claimed.
   const taken = action === 'claimed' ? daily.cycleDay : daily.claimableDay - 1;
 
   return (
     <section className={`daily-zer is-${action}`} aria-labelledby="daily-zer-title">
       <span className={`zer-coin${landed ? ' is-landed' : ''}`} aria-hidden="true">
-        <CoinIcon size={36} />
+        {member || gems === undefined ? <CoinIcon size={36} /> : <GemIcon size={36} />}
         {landed && <span className="zer-burst" />}
       </span>
       <div className="daily-zer-words">
         <h3 className="daily-zer-title" id="daily-zer-title">
-          {t(member ? 'daily.title' : 'daily.gift.title')}
+          {t(member ? 'daily.title' : gems === undefined ? 'daily.gift.title' : 'daily.gems.title')}
         </h3>
         <p className="daily-zer-line" role={landed ? 'status' : undefined}>
           {words}
         </p>
-        {/* a member hears of the bag's gift beside the Zêr; a known adult without it, with the claim, that members also earn Zêr here */}
-        {member && giftWords && <p className="daily-zer-line">{giftWords}</p>}
+        {/* the bag's gift beside the reward; a known adult without the Zêr hears, with the claim, that members also earn it here */}
+        {giftLine && <p className="daily-zer-line">{giftLine}</p>}
         {!member && landed && plusPitchAllowed(landed.nudges) && <p className="daily-zer-line daily-zer-pitch">{t('gift.membersEarnZer')}</p>}
-        {member && daily.schedule.length > 0 && (
+        {(member || gems !== undefined) && schedule.length > 0 && (
           <span className="daily-zer-cycle" aria-hidden="true">
-            {daily.schedule.map((_, i) => (
+            {schedule.map((_, i) => (
               <span key={i} className={`daily-zer-day${i < taken ? ' is-taken' : i === taken && action !== 'claimed' ? ' is-next' : ''}`} />
             ))}
           </span>

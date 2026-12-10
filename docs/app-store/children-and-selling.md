@@ -1,7 +1,9 @@
 # Store answers for the version with child profiles and Hevalo+
 
-What to change in App Store Connect and the Google Play Console when the version with child profiles, families and
-Hevalo+ goes to review. Everything not named here stays as in [`launch.md`](launch.md). The reasons behind the
+What to change in App Store Connect and the Google Play Console for child profiles and families, and later for
+Hevalo+ and Zêr. Version 1.1.0 has child profiles and sells nothing: fill in the children's answers for it, and leave
+every part marked **when selling** for the version that sells. Everything not named here stays as in
+[`launch.md`](launch.md). The reasons behind the
 children’s answers are in [`../privacy/children.md`](../privacy/children.md). Fill these in on the day that version is
 submitted, not before: the answers must describe the build under review.
 
@@ -39,7 +41,7 @@ No change: every type is already declared in [`privacy.md`](privacy.md), includi
 Child profiles add no new type (a nickname is Name, the birth month is Other Data, learning is Product Interaction).
 “Data used to track you”: still none.
 
-### In-App Purchases and Subscriptions
+### In-App Purchases and Subscriptions (when selling)
 
 Created from the list that comes with the purchase build (the plans and Zêr packs in
 [`../money/hevalo-plus.md`](../money/hevalo-plus.md)). The Paid Apps agreement, with bank and tax details, must be
@@ -82,8 +84,8 @@ it do that (the owner sets these up; nothing here is in the repository):
 ### App Review Information
 
 - Keep the two demo accounts, and add to demo account 1 a child profile, with the family PIN written in the notes.
-  Demo account 1's username goes into `IAP_SANDBOX_ACCOUNTS`, so the reviewer's test purchases land.
-- Add to the notes:
+  When selling, demo account 1's username goes into `IAP_SANDBOX_ACCOUNTS`, so the reviewer's test purchases land.
+- Add to the notes the second paragraph below, and the first one only when selling:
 
   > Zêr packs and Hevalo+ are sold in the app through the App Store, only to accounts of 18 or over: Profile → Shop
   > shows the packs and Hevalo+, and the Hevalo+ page has Restore Purchases, Manage subscription, the renewal terms
@@ -127,21 +129,21 @@ Category **Reference, News, or Educational**. Answers:
 - Sexuality, language, drugs, gambling, crude humour: none.
 - Users can interact or exchange content: **yes** (messages, posts, groups).
 - Shares the user’s location with others: no.
-- Allows purchases of digital goods: **yes** (Hevalo+ and Zêr).
+- Allows purchases of digital goods: **no** for 1.1.0; **yes** when selling (Hevalo+ and Zêr).
 - Random items bought with real money: no.
 
 ### Data safety
 
 As in [`privacy.md`](privacy.md), with these lines added or confirmed:
 
-- Financial info → **Purchase history**: collected, not shared, optional (only when someone buys), for App
-  functionality.
+- Financial info → **Purchase history** (when selling): collected, not shared, optional (only when someone buys),
+  for App functionality.
 - Personal info → Name, Email address, User IDs; Other info (birth month and year): unchanged.
 - Data is encrypted in transit: yes.
 - People can ask for their data to be deleted: yes, in the app, and at `https://hevalo.app/privacy#rights`.
 - Account deletion web address: `https://hevalo.app/privacy#rights`.
 
-### Monetisation
+### Monetisation (when selling)
 
 Products created in the Play Console from the same list as on iOS; the payments profile with the business’s bank
 account must be set up first (`launch.md`, section 8). The packs are in-app products (the app consumes them once the
@@ -164,4 +166,5 @@ first-month offer. Then:
 - [ ] The privacy page with its “Children” part is live on hevalo.app.
 - [ ] The data processing agreement of each provider is downloaded and kept (hosting, website and storage, email,
       notifications, picture checks); most are part of their terms.
+- [ ] Nothing marked **when selling** is filled in for 1.1.0, and no in-app products are attached to it.
 - [ ] The checklist at the end of [`../privacy/children.md`](../privacy/children.md) is ticked.

@@ -146,6 +146,28 @@ describe('the daily view', () => {
     await waitFor(() => expect(sent.filter((s) => s.path.endsWith('/me/today'))).toHaveLength(2));
   });
 
+  it('claims the garden’s gems for someone without the Zêr, with the gift beside them', async () => {
+    let claimed = false;
+    const gems = { member: false, gewher: 15, gewherSchedule: [5, 10, 15, 20, 25, 30, 60] };
+    api(
+      () =>
+        claimed
+          ? fourDayView({ daily: { canClaim: false, learnedToday: true, alreadyClaimedToday: true, claimableDay: 3, reward: 0, cycleDay: 3, ...gems } })
+          : fourDayView({ daily: { canClaim: true, learnedToday: true, claimableDay: 3, reward: 0, cycleDay: 2, ...gems } }),
+      () => {
+        claimed = true;
+        return jsonResponse(200, { claimed: true, cycleDay: 3, reward: 0, balance: 0, gewher: 15, gewherBalance: 65, member: false, bagGift: { sku: 'gift-tea', name: 'Tea', assetUrl: null } });
+      },
+    );
+    const sheet = await open();
+    expect(within(sheet).getByRole('heading', { name: 'Daily gems' })).toBeInTheDocument();
+    expect(within(sheet).getByText('Day 3 reward: +15 gems for your garden')).toBeInTheDocument();
+    expect(within(sheet).queryByText(/Zêr/)).toBeNull();
+    await userEvent.click(within(sheet).getByRole('button', { name: 'Claim' }));
+    expect(await within(sheet).findByRole('status')).toHaveTextContent('+15 gems claimed!');
+    expect(within(sheet).getByText(/is in your gift bag/)).toBeInTheDocument();
+  });
+
   it('asks for a lesson first, and says tomorrow once today’s Zêr is taken', async () => {
     api(() => fourDayView({ daily: { canClaim: false, learnedToday: false, claimableDay: 3, reward: 20, cycleDay: 2 } }));
     const sheet = await open();

@@ -70,11 +70,11 @@ export const REACH_CONTROLS = [
   // The Hevalo+ page's fine-print links, restore and the terms, side by side under its button (plus/plus.css).
   '.plus-link',
   // The front page's news pill (38px tall), its answer chips and Hamo's phrases (40 to 44px), the scenes' pause (40px),
-  // the tree's stage dots (28px) and the games' stamps' steps (40px), each row setting its own room (landing/landing.css).
+  // the garden's stage dots (28px) and the games' stamps' steps (40px), each row setting its own room (landing/landing.css).
   '.fp-pill',
   '.fp-chip-button',
   '.fp-player-hold',
-  '.fp-tree-dot',
+  '.fp-garden-dot',
   '.fp-flip-step',
   // the apps-coming-soon card's iOS | Android switch (landing/soon.css)
   '.soon-which-btn',
@@ -131,10 +131,16 @@ export const HAND_TUNED = [
   '.cmp-move-later',
   // A placed sticker answers on its own picture: stickers overlap, and a wider area would take presses meant for the one under it.
   '.stk-grab',
+  // The garden's things answer on their painted shapes and its open squares tile the hill edge to edge, so a wider area
+  // would take presses meant for a neighbour (garden/garden.css).
+  '.garden-thing',
+  '.garden-square',
 ] as const;
 
 /** Reviewed, and at least 48px each way already. */
 export const LARGE_ENOUGH = [
+  // The garden's hill, the scene's whole width, which a click finds a thing or a square in (garden/garden.css).
+  '.garden-camera',
   // Out of hearts: the potion card, the panel wide and over 100px tall, and the way out under Try again, the panel wide
   // and 48px tall (learn/hearts.css).
   '.potion-card',
@@ -253,6 +259,5 @@ export const SCROLLERS = [
   '.ll-cards',
   // Not `.pp-track`: each of its slides is a button the size of the strip, with no reach to keep.
   '.filter-strip',
-  '.yours-trees',
   '.item-tabs',
 ] as const;

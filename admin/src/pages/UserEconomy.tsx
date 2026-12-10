@@ -11,7 +11,7 @@ import { Badge, Button, FieldRow, FormActions, Section, Select, Table, TextInput
 interface EconomyUser {
   id: string;
   username: string;
-  balances: { zer: number };
+  balances: { zer: number; gewher?: number };
   premiumUntil?: string | null;
   ledger: Array<{ currency: string; amount: number; reason: string; createdAt: string }>;
 }
@@ -25,8 +25,8 @@ export interface OwnedItem {
   equipped: boolean;
 }
 
-/** The ledger's currencies by name: Zêr, and Gewher on the rows from before it was folded into Zêr. */
-const CURRENCY: Readonly<Record<string, string>> = { zer: 'Zêr', gems: 'Gewher' };
+/** The ledger's currencies by name: Zêr, the garden's Gewher, and the first Gewher on the rows from before it was folded into Zêr. */
+const CURRENCY: Readonly<Record<string, string>> = { zer: 'Zêr', gewher: 'Gewher', gems: 'Gewher (retired)' };
 
 /** The ledger's reasons as people say them; one this build doesn't know is shown by its key. */
 const LEDGER_REASON: Readonly<Record<string, string>> = {
@@ -52,6 +52,18 @@ const LEDGER_REASON: Readonly<Record<string, string>> = {
   'earn:tournament_win': 'Tournament win',
   gewher_retired: 'Gewher folded into Zêr',
   gewher_converted: 'Zêr from folded Gewher',
+  // The garden's gems: earned by learning, spent only in the garden.
+  'gewher:chest': 'Gems from a quest chest',
+  'gewher:first_chest': 'Gems from the first chest',
+  'gewher:daily': 'Gems from the daily reward',
+  'gewher:streak': 'Gems for a streak milestone',
+  'gewher:league': 'Gems for a league promotion',
+  'gewher:tournament': 'Gems for a tournament win',
+  'gewher:harvest': 'Gems from a garden harvest',
+  'gewher:honey': 'Gems from the garden’s honey',
+  garden_buy: 'Bought for the garden',
+  garden_land: 'Garden land opened',
+  tree_harvest: 'Tree harvest',
   // From before Gewher was folded into Zêr: the ledger keeps every row it ever had.
   plus_daily: 'Hevalo+ daily Gewher (no longer given)',
 };
@@ -85,6 +97,10 @@ export function WalletPanel({ user, canAdjust, onChanged }: { user: EconomyUser;
           <div className="balance">
             <div className="balance-n">{user.balances.zer.toLocaleString()}</div>
             <div className="balance-k">Zêr</div>
+          </div>
+          <div className="balance">
+            <div className="balance-n">{(user.balances.gewher ?? 0).toLocaleString()}</div>
+            <div className="balance-k">Gewher</div>
           </div>
         </div>
       </Section>

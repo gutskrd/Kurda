@@ -3,6 +3,7 @@ import { useLocation } from 'react-router-dom';
 import { LinkButton } from '../components/Button';
 import { DocPage, type DocSection } from '../components/DocPage';
 import { useT } from '../i18n/I18nProvider';
+import { openedInApp } from '../lib/inApp';
 import { LIMITS, PRINCIPLES } from '../teaching/principles';
 import { SOURCES, SOURCE_ORDER, authorList, locator, shortCite, type SourceId } from '../teaching/sources';
 
@@ -133,9 +134,12 @@ export function HowHevaloTeaches(): React.JSX.Element {
       sections={sections}
     >
       <div className="lp-actions doc-foot">
-        <LinkButton to="/start" size="lg">
-          {t('landing.hero.start')}
-        </LinkButton>
+        {/* Opened from the phone app, the reader has already started. */}
+        {!openedInApp() && (
+          <LinkButton to="/start" size="lg">
+            {t('landing.hero.start')}
+          </LinkButton>
+        )}
         <LinkButton to="/faq" variant="secondary" size="lg">
           {t('faq.all')}
         </LinkButton>

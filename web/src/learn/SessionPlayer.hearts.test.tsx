@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Route, Routes, useLocation } from 'react-router-dom';
-import { questRows, type DeliveredExercise, type PlayableSession, type QuestDay } from '@kurda/shared';
+import { POTION_GEWHER, questRows, type DeliveredExercise, type PlayableSession, type QuestDay } from '@kurda/shared';
 import { jsonResponse, renderApp } from '../test/utils';
 import { onLessonSound, resetLessonSounds } from '../lib/sounds';
 import { Lesson } from '../pages/Lesson';
@@ -347,12 +347,32 @@ describe('out of hearts', () => {
     serve({});
     play(SPENT, { potions: 0 });
     const out = await panel();
-    expect(within(out).getByText('No potions yet. Brass and gold quest chests hold them.')).toBeInTheDocument();
+    expect(within(out).getByText('No potions yet. Brass and gold quest chests hold them, and gems buy them.')).toBeInTheDocument();
     expect(card(out)).toBeDisabled();
     expect(card(out)).toHaveTextContent('None left');
     expect(card(out)).toHaveAccessibleName('Potion, Fills your hearts again, None left');
     expect(pill(card(out))).toBeNull();
     expect(within(out).getByRole('button', { name: 'Try again' })).toHaveClass('btn-primary');
+  });
+
+  it('with no potion, buys one for gems, and the card is ready to drink', async () => {
+    serve({ 'POST /me/potions/buy': { potions: 1, gewher: 40 } });
+    play(SPENT, { potions: 0 });
+    const out = await panel();
+    await userEvent.click(within(out).getByRole('button', { name: `Buy one for ${POTION_GEWHER} gems` }));
+    await waitFor(() => expect(card(out)).toBeEnabled());
+    expect(card(out)).toHaveAccessibleName('Drink, Potion, Fills your hearts again, 1 left');
+    expect(within(out).queryByRole('button', { name: /^Buy one/ })).toBeNull();
+    expect(sent('POST', '/me/potions/buy')[0]?.body).toEqual({ requestId: expect.any(String) });
+  });
+
+  it('says where more gems come from when there are too few for a potion', async () => {
+    serve({ 'POST /me/potions/buy': jsonResponse(402, { code: 'INSUFFICIENT_FUNDS', message: 'not enough Gewher' }) });
+    play(SPENT, { potions: 0 });
+    const out = await panel();
+    await userEvent.click(within(out).getByRole('button', { name: `Buy one for ${POTION_GEWHER} gems` }));
+    expect(await within(out).findByText('Not enough gems yet. Quest chests, the daily reward and your garden bring more.')).toBeInTheDocument();
+    expect(card(out)).toBeDisabled();
   });
 
   it('hides Drink while offline, keeping the card, and brings it back with the connection', async () => {
@@ -619,6 +639,6 @@ describe('the potion outside lessons', () => {
     const dialog = screen.getByRole('dialog', { name: 'Daily quests' });
     const row = await within(dialog).findByRole('region', { name: 'Your potions' });
     expect(within(row).getByText('2 left')).toBeInTheDocument();
-    expect(within(row).getByText('Found in brass and gold quest chests.')).toBeInTheDocument();
+    expect(within(row).getByText('Found in brass and gold quest chests, and bought with gems.')).toBeInTheDocument();
   });
 });

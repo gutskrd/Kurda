@@ -5,7 +5,7 @@ import { useRail } from '../social/RailProvider';
 import { Brand } from './Brand';
 import { LinkButton } from './Button';
 import { Skeleton } from './Skeleton';
-import { CoinIcon, GearIcon, MenuIcon, CloseIcon, ShopIcon, UserIcon, UsersIcon } from './icons';
+import { CoinIcon, GearIcon, GemIcon, MenuIcon, CloseIcon, ShopIcon, UserIcon, UsersIcon } from './icons';
 import { RailToggle } from '../social/RailToggle';
 import { NotificationsBell } from '../notifications/NotificationsBell';
 import { NavSearch } from '../search/NavSearch';
@@ -290,7 +290,7 @@ function PhoneBar({ links }: { links: NavItem[] }): React.JSX.Element {
 }
 
 /**
- * Your Zêr, linking to the shop, short in the bar (13.9K) and whole to screen readers. The number comes from the rail's poll; until it arrives, a grey bar of the same size
+ * Your Zêr and gems, linking to the shop, short in the bar (13.9K) and whole to screen readers. The number comes from the rail's poll; until it arrives, a grey bar of the same size
  * holds the place, since a zero that turns into 13,880 is worse than a moment of nothing.
  */
 function Purse(): React.JSX.Element | null {
@@ -317,12 +317,20 @@ function Purse(): React.JSX.Element | null {
         <span className="purse-amount" aria-hidden="true">{count.short(you.balances.zer)}</span>
         <span className="sr-only">{`${count.whole(you.balances.zer)} Zêr`}</span>
       </span>
+      {you.balances.gewher !== undefined && (
+        <span className="purse-row is-gems">
+          <GemIcon size={15} />
+          <span className="purse-amount" aria-hidden="true">{count.short(you.balances.gewher)}</span>
+          <span className="sr-only">{t('garden.gems', { count: count.whole(you.balances.gewher) })}</span>
+        </span>
+      )}
     </Link>
   );
 }
 
 /** The purse on one line, at the end of the menu's Shop row on a phone. */
 function PurseAmounts(): React.JSX.Element | null {
+  const t = useT();
   const count = useCountForms();
   const { data } = useRail();
   const you = data.you;
@@ -334,6 +342,13 @@ function PurseAmounts(): React.JSX.Element | null {
         <span className="purse-amount" aria-hidden="true">{count.short(you.balances.zer)}</span>
         <span className="sr-only">{`${count.whole(you.balances.zer)} Zêr`}</span>
       </span>
+      {you.balances.gewher !== undefined && (
+        <span className="purse-row is-gems">
+          <GemIcon size={15} />
+          <span className="purse-amount" aria-hidden="true">{count.short(you.balances.gewher)}</span>
+          <span className="sr-only">{t('garden.gems', { count: count.whole(you.balances.gewher) })}</span>
+        </span>
+      )}
     </span>
   );
 }

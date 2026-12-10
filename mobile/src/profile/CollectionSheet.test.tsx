@@ -9,7 +9,7 @@ vi.mock('@react-native-community/netinfo', () => import('../reports/testing/neti
 vi.mock('../auth/AuthContext', () => import('../reports/testing/auth'));
 vi.mock('@react-navigation/native', () => import('../play/testing/navigation'));
 import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
-import { BADGES, badgeTierKey, resolveThresholds, type BadgeView, type CollectionResponse, type ProfileBadge } from '@kurda/shared';
+import { BADGES, badgeTierKey, resolveThresholds, type BadgeView, type CollectionResponse, type GardenGlimpse, type ProfileBadge } from '@kurda/shared';
 import { renderWithProviders } from '../reports/testing/harness';
 import { patchReactNativeWeb } from '../reports/testing/rnWebPatches';
 import { fakeClient, ok, testAuth } from '../reports/testing/auth';
@@ -18,7 +18,7 @@ import { BadgePill } from './BadgeRow';
 import { CollectionSheet, wallGivingOf, wallItemOf, wallPlusOf, type CollectionOwner } from './CollectionSheet';
 
 /*
- * The badge row beside a profile's handle and the collection it opens: badges with the league and the tree, icons
+ * The badge row beside a profile's handle and the collection it opens: badges with the league and the garden, icons
  * and gifts, as square tiles, with what is still to earn and the choices of your own.
  */
 
@@ -29,7 +29,7 @@ afterEach(() => {
   testAuth.user = { ...testAuth.user, guest: false };
 });
 
-const tree = { species: 'hinar', stage: 4, health: 'fresh', age: 30, harvests: 2 } as const;
+const garden: GardenGlimpse = { level: 1, things: [{ kind: 'hinar', u: 3, v: 3, stage: 2, ready: false }, { kind: 'tulips', u: 4, v: 3, stage: 2, ready: false }] };
 const earned = (key: string): ProfileBadge => ({ key, family: 'learning', tier: 1, tierKey: 'sifir', earnedAt: '2026-08-01T00:00:00.000Z', rarity: 12 });
 
 /** Your badges page: Wane and Agir earned, Dubare under way, and every secret still hidden. */
@@ -94,14 +94,14 @@ const collection = (over: Partial<CollectionResponse> = {}): CollectionResponse 
   ...over,
 });
 
-const yours: CollectionOwner = { userId: 'me', name: '', own: true, league: { tier: 'cem' }, tree, showcase: [earned('agir')], earned: [earned('ders'), earned('agir')] };
-const theirs: CollectionOwner = { userId: 'u2', name: 'Hamo', own: false, league: { tier: 'gol' }, tree, showcase: [], earned: [earned('roj')] };
+const yours: CollectionOwner = { userId: 'me', name: '', own: true, league: { tier: 'cem' }, garden, showcase: [earned('agir')], earned: [earned('ders'), earned('agir')] };
+const theirs: CollectionOwner = { userId: 'u2', name: 'Hamo', own: false, league: { tier: 'gol' }, garden, showcase: [], earned: [earned('roj')] };
 
 describe('the badge row', () => {
   it('holds the top three, counts the rest, and opens the collection', () => {
     const onOpen = vi.fn();
     const badges = ['ders', 'agir', 'roj', 'dubare', 'rewi', 'bekemasi'].map(earned);
-    renderWithProviders(<BadgePill league="cem" tree={tree} badges={badges} title="Hamo’s collection" onOpen={onOpen} />);
+    renderWithProviders(<BadgePill league="cem" garden={garden} badges={badges} title="Hamo’s collection" onOpen={onOpen} />);
     const pill = screen.getByRole('button', { name: 'Hamo’s collection, Badges: 6' });
     expect(pill.textContent).toContain('+5');
     fireEvent.click(pill);
@@ -118,15 +118,17 @@ describe('the badge row', () => {
 });
 
 describe('the collection', () => {
-  it('leads your league and tree to their pages and lists your badges, then what is still to earn', async () => {
+  it('leads your league and garden to their pages and lists your badges, then what is still to earn', async () => {
     testAuth.client = fakeClient({ 'GET /users/me/collection': ok(collection()), 'GET /me/badges': ok(badgesPage()) });
     const onClose = vi.fn();
     renderWithProviders(<CollectionSheet visible onClose={onClose} owner={yours} />);
     expect(screen.getByText('Your collection')).toBeTruthy();
-    expect(screen.getByText('Young tree · Doing well')).toBeTruthy();
+    expect(screen.getByText('2 things growing')).toBeTruthy();
     fireEvent.click(screen.getByTestId('collection-league'));
     expect(navigation.navigate).toHaveBeenCalledWith('League');
     expect(onClose).toHaveBeenCalled();
+    fireEvent.click(screen.getByTestId('collection-garden'));
+    expect(navigation.navigate).toHaveBeenCalledWith('Garden');
     // The chosen badge first, then the rest; each named with its tier.
     expect(screen.getAllByRole('button', { name: /^(Agir|Wane) · / }).map((b) => b.getAttribute('aria-label'))).toEqual(['Agir · Copper', 'Wane · Copper']);
     expect(await screen.findByText('Available to unlock')).toBeTruthy();

@@ -23,7 +23,7 @@ import { friendActionLabel, isActionable, isUndo, undoAction, type FriendStatus 
 import { knownTier } from '../leagues/format';
 import { Framed, frameTierOf } from '../ranks/art';
 import { TIER_NAME_KEY } from '../ranks/format';
-import { badgesInOrder, countryName, fireLevel, type ProfileBadge, type ProfileLeague, type ProfileWordTag, type ShowcaseBadge, type TreeGlimpse } from '@kurda/shared';
+import { badgesInOrder, countryName, fireLevel, type ProfileBadge, type ProfileLeague, type ProfileWordTag, type ShowcaseBadge, type GardenGlimpse } from '@kurda/shared';
 import { Flag } from '../profile/cosmetic-parts';
 import { Avatar } from '../profile/Avatar';
 import { ActivityGrid, ActivityTabs, ProfileActivitySkeleton, nearEnd, useProfileActivity } from '../profile/ProfileActivity';
@@ -81,8 +81,8 @@ interface Profile {
   earnedBadges?: ProfileBadge[];
   /** Which activity sections they let people see; null when private. */
   sections?: ProfileSections | null;
-  /** Their tree as it stands today; null before they plant one or when private, absent on a server without trees. */
-  tree?: TreeGlimpse | null;
+  /** Their garden as it stands today; null when private, absent on a server without gardens. */
+  garden?: GardenGlimpse | null;
 }
 
 /**
@@ -317,7 +317,7 @@ export function PublicProfileScreen({ userId, onExit }: { userId: string; onExit
                         profile.private ? null : (
                           <BadgePill
                             league={knownTier(league?.tier)}
-                            tree={profile.tree}
+                            garden={profile.garden}
                             badges={badgesInOrder(profile.badges, profile.earnedBadges)}
                             own={profile.friendStatus === 'self'}
                             title={profile.friendStatus === 'self' ? t('collection.title.own') : t('collection.title.other', { name: shownName })}
@@ -396,7 +396,7 @@ export function PublicProfileScreen({ userId, onExit }: { userId: string; onExit
                           name: shownName,
                           own: profile.friendStatus === 'self',
                           league,
-                          tree: profile.tree,
+                          garden: profile.garden,
                           showcase: profile.badges,
                           earned: profile.earnedBadges,
                         }}

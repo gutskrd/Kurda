@@ -101,7 +101,7 @@ export class VaultService {
         if (was.sku !== sku || was.units !== units) throw new AppError('IDEMPOTENCY_REUSED', 409, 'that request key was already used');
         const paid = await monthPaid(client, userId, now);
         await client.query('COMMIT');
-        return { saleId: was.id, sku, units, zer: was.zer, duplicate: true, balance: await this.wallet.balances(userId), allowance: vaultAllowance(paid, now) };
+        return { saleId: was.id, sku, units, zer: was.zer, duplicate: true, balance: { zer: (await this.wallet.balances(userId)).zer }, allowance: vaultAllowance(paid, now) };
       }
 
       const closed = await closedFor(client, userId, now);

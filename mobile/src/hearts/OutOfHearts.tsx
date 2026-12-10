@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import type { Hearts } from '@kurda/shared';
+import { POTION_GEWHER, type Hearts } from '@kurda/shared';
 import { MIN_TOUCH_TARGET } from '../a11y/a11y';
 import { useReducedMotion } from '../a11y/useReducedMotion';
 import { haptic } from '../feedback/haptics';
@@ -35,7 +35,8 @@ const HOLD_MS = 250;
 /**
  * Out of hearts: a sheet over the lesson, never a dead end. It says first what the learner did (how many they got
  * right, and that every miss taught them something), then offers the potion, which fills every heart and carries on
- * from here, and "Try again", which is always free. With no potion, or none to drink offline, "Try again" leads.
+ * from here, and "Try again", which is always free. With no potion, or none to drink offline, "Try again" leads, and
+ * with none left one can be bought for gems.
  * "Leave lesson" keeps the session, and coming back shows this again.
  *
  * Drinking sends one request however often the card is tapped. When it is drunk the flask tips back and empties while
@@ -48,6 +49,7 @@ export function OutOfHearts({
   potions,
   right,
   drink,
+  buy,
   onRefilled,
   startAgain,
   onLeave,
@@ -61,6 +63,8 @@ export function OutOfHearts({
   right: number;
   /** Drinks a potion; absent where none can be drunk, as offline. Null when it did not work. */
   drink?: () => Promise<PotionResult | null>;
+  /** Buys a potion for gems when none is left; absent offline. Says what went wrong, or null once it is held. */
+  buy?: () => Promise<string | null>;
   /** The hearts once the potion has been seen to fill them. */
   onRefilled: (hearts: Hearts) => void;
   /** Starts the lesson again; says what went wrong, or null once it has. */
@@ -72,7 +76,7 @@ export function OutOfHearts({
   const valley = useValley();
   const dir = useDirection();
   const reduce = useReducedMotion();
-  const [pending, setPending] = useState<'potion' | 'again' | null>(null);
+  const [pending, setPending] = useState<'potion' | 'again' | 'buy' | null>(null);
   const [drunk, setDrunk] = useState<Hearts | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   // One thing at a time: a second tap while a potion or a fresh start is on its way sends nothing.
@@ -120,6 +124,20 @@ export function OutOfHearts({
     if (result.hearts.left >= result.hearts.max) later((filled - 1) * FILL_STAGGER_MS + lands + 120, () => haptic('correct'));
     const filledBy = (filled - 1) * FILL_STAGGER_MS + (reduce ? CROSSFADE_MS : FILL_MS);
     later(Math.max(reduce ? CROSSFADE_MS : DRINK_MS, filledBy) + HOLD_MS, () => onRefilled(result.hearts));
+  };
+
+  const buyOne = async (): Promise<void> => {
+    if (busy.current || !buy) return;
+    busy.current = true;
+    setPending('buy');
+    setProblem(null);
+    const failed = await buy();
+    busy.current = false;
+    setPending(null);
+    if (failed === null) {
+      haptic('correct');
+      playSound('reward');
+    } else setProblem(failed);
   };
 
   const again = async (): Promise<void> => {
@@ -193,6 +211,17 @@ export function OutOfHearts({
           ) : null}
         </Pressable>
 
+        {none && buy && drunk === null ? (
+          <ClayButton
+            label={t('potions.buy', { price: formatNumber(POTION_GEWHER, locale) })}
+            icon="gem"
+            variant="outline"
+            busy={pending === 'buy'}
+            disabled={working && pending !== 'buy'}
+            onPress={buyOne}
+            testID="out-buy"
+          />
+        ) : null}
         {offline ? <Text style={[styles.note, { color: colors.textSecondary }]}>{t('hearts.out.offline')}</Text> : null}
         {problem ? (
           <Text style={[styles.note, { color: colors.textPrimary }]} accessibilityLiveRegion="polite">

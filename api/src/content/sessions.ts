@@ -26,7 +26,8 @@ import { qualityFromVerdict } from '../review/sm2.js';
 import { modelAudioAfterAnswer } from '../lessonaudio/delivery.js';
 import type { MilestoneRecorder } from '../achievements/service.js';
 import { moveQuests } from '../quests/service.js';
-import { earnWater, type WaterEarned } from '../trees/service.js';
+import { earnWater, type WaterEarned } from '../garden/service.js';
+import { WalletService } from '../wallet/service.js';
 import { bestEffort, type WarnLog } from '../observability/best-effort.js';
 import { potionCount, takePotion } from '../potions/service.js';
 
@@ -167,8 +168,8 @@ export interface SessionResults {
   firstCompletion: boolean;
   /** today's quests this completion moved, before and after; absent when it moved none */
   quests?: QuestStep[];
-  /** the water this completion earned the learner's tree, and what is held now; absent when it earned none (no tree planted, a replay) */
-  tree?: WaterEarned;
+  /** the water this completion earned the learner's garden, what is held now and keepsakes it set down; absent on a replay */
+  garden?: WaterEarned;
   /** the hearts the lesson ended with, for a session that had them */
   hearts?: Hearts;
 }
@@ -709,8 +710,8 @@ export class LessonSessionService {
           if (learning) {
             const listeningRight = answers.rows.filter((a) => a.type === 'listening' && a.accepted).length;
             quests = await moveQuests(client, userId, tz, { lesson: true, accuracy, perfect, listeningRight, xpToday: goal.earnedXp });
-            // and water for the learner's tree, if they have planted one
-            water = await earnWater(client, userId);
+            // and water for the learner's garden, which the first lesson makes
+            water = await earnWater(client, new WalletService(this.pool), userId);
           }
         }
         await client.query('COMMIT');
@@ -757,7 +758,7 @@ export class LessonSessionService {
       streak: { ...streak, ...week },
       firstCompletion,
       ...(quests.length > 0 ? { quests } : {}),
-      ...(water && water.gained > 0 ? { tree: water } : {}),
+      ...(water && (water.gained > 0 || water.keepsakes.length > 0) ? { garden: water } : {}),
       ...(hearts ? { hearts } : {}),
     };
   }

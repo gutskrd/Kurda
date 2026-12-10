@@ -4,10 +4,13 @@ Hevalo stays free to learn. Hevalo+ sells comfort, looks, family and hosting, ne
 potions or refills, no limits on review, no ads anywhere, nothing that wins a quiz. Everything is sold in the phone app only, through the
 phone stores. The website shows what people own and what things are worth, and sells nothing.
 
-## One currency: Zêr
+## One currency for sale: Zêr
 
-Gewher is retired. Zêr is the only currency: earned by Hevalo+ members through learning, bought in packs by anyone,
-spent on looks and gifts.
+Zêr is the only currency that is sold: earned by Hevalo+ members through learning, bought in packs by anyone, spent on
+looks, gifts and the garden's three rare trees. Gewher (gems) is the garden's own and is never sold: everyone, members
+and children alike, earns it from quest chests, the daily claim, league promotion and the garden's harvest kinds, and
+spends it on seeds, saplings, garden things, land and potions; it is never bought, given, traded or turned into Zêr or
+money (`docs/garden.md`).
 
 - **What a Zêr is worth.** 100 Zêr is one unit of the store's currency: €1, or $1 in the US store, as the big games
   price their coins. Every price in Zêr is shown with its real-money value next to it ("300 Zêr · ≈ €3", "250 Zêr ·
@@ -24,7 +27,8 @@ spent on looks and gifts.
   | 2,000 Zêr | + 400 | 2,400 | €19.99 | `app.hevalo.zer.2400` |
   | 5,000 Zêr | + 1,500 | 6,500 | €49.99 | `app.hevalo.zer.6500` |
 
-- **The switch from Gewher.** Each Gewher held becomes 5 Zêr. What was priced or paid in Gewher is set at the new rate:
+- **The earlier switch from Gewher.** Each Gewher held then became 5 Zêr, and those Zêr stay. The garden's gems
+  started again from nothing, under a ledger code of their own. What was priced or paid in Gewher is set at the new rate:
   league promotion pays 25 Zêr (was 10 Gewher), a tournament win 125 Zêr (was 50 Gewher).
 - **The move to 100 Zêr to the euro.** Every Zêr price and earning was halved and rounded to a tidy 5. Balances were
   not: nobody's number went down, and what early learners saved buys twice as much, as a thank-you.
@@ -66,9 +70,9 @@ only to an account the server knows is an adult and only while Hevalo+ is on sal
 Each lesson has three hearts (`shared/src/lesson-hearts.ts`). Only a wrong first answer costs one: a second try and a
 learner's own rating of their speaking never do. With none left the lesson waits, after showing the right answer, and
 nothing locks: starting the lesson again is always free, and a potion fills every heart again where the learner is.
-There is one potion, and it is only ever found in quest chests: a rare or an epic chest holds one, for everyone alike,
-members and children too. A learner holds at most three, and one found beyond that is not kept. Potions are never sold,
-never turned into Zêr or given away, and Hevalo+ adds none. Practice, reviews and tests to jump ahead have no hearts.
+There is one potion, found in quest chests (a rare or an epic chest holds one) or bought for 60 gems, for everyone
+alike, members and children too. A learner holds at most three; one found beyond that is not kept, and none is sold
+past it. Potions are never sold for Zêr or money, never turned into Zêr or given away, and Hevalo+ adds none. Practice, reviews and tests to jump ahead have no hearts.
 A lesson played offline keeps its hearts on the phone, where no potion works, so one whose hearts ran out there is
 started again rather than counted. Apps too old to show hearts get lessons without them.
 
@@ -81,7 +85,7 @@ started again rather than counted. Apps too old to show hearts get lessons witho
 | Word tags | 100 / 150 / 200 |
 | Frames | 250 / 350 / 450, the five showpieces 600 |
 | Bundles | 375–650 |
-| Trees | 400–1,100 |
+| The garden's rare trees (autumn tree, wish tree, night tree) | 700 / 900 / 1,100 |
 | Changing the letter bird | 250 |
 | The Kurdish tag | 250 |
 | Gifts | 1–100,000 |

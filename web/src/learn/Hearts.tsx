@@ -1,11 +1,11 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { localeDir, type Hearts } from '@kurda/shared';
+import { POTION_GEWHER, localeDir, type Hearts } from '@kurda/shared';
 import { useAuth } from '../auth/AuthProvider';
 import { Button } from '../components/Button';
-import { SignOutIcon } from '../components/icons';
+import { GemIcon, SignOutIcon } from '../components/icons';
 import { useLocale, useT } from '../i18n/I18nProvider';
-import { describeError } from '../lib/api';
+import { describeError, requestId } from '../lib/api';
 import { haptic } from '../lib/haptics';
 import { LEAVE_MS, prefersReducedMotion } from '../lib/motion';
 import { playLessonSound } from '../lib/sounds';
@@ -190,9 +190,9 @@ type Drink = { phase: 'asking' } | { phase: 'drinking' | 'leaving'; to: Hearts }
 /**
  * No hearts left: a panel in the exercise's place, never a dead end. It says what the learner got right and that every
  * miss taught them something, then offers the potion (a card, dimmed when none is left) and trying again from the start,
- * which is always free. The potion is drunk where it is pressed: the flask tips back and empties while the hearts fill
- * one by one, then the lesson goes on from the same exercise (`onRefill`). A drink that fails says so quietly and shows
- * the count as it is.
+ * which is always free. With none left, one can be bought for gems. The potion is drunk where it is pressed: the flask
+ * tips back and empties while the hearts fill one by one, then the lesson goes on from the same exercise (`onRefill`).
+ * A drink that fails says so quietly and shows the count as it is.
  */
 export function OutOfHearts({
   hearts,
@@ -228,6 +228,7 @@ export function OutOfHearts({
   const [drink, setDrink] = useState<Drink | null>(null);
   const [failed, setFailed] = useState(false);
   const [restarting, setRestarting] = useState(false);
+  const [buying, setBuying] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const busy = useRef(false);
   const timers = useRef<number[]>([]);
@@ -283,6 +284,22 @@ export function OutOfHearts({
     if (live.current && shelf.ok) onPotions(shelf.data.potions);
   };
 
+  const buyPotion = async (): Promise<void> => {
+    if (busy.current) return;
+    busy.current = true;
+    setBuying(true);
+    setFailed(false);
+    setProblem(null);
+    const res = await client.post<{ potions: number; gewher: number }>('/me/potions/buy', { requestId: requestId() });
+    if (!live.current) return;
+    busy.current = false;
+    setBuying(false);
+    if (res.ok) {
+      playLessonSound('reward');
+      onPotions(res.data.potions);
+    } else setProblem(res.error.code === 'INSUFFICIENT_FUNDS' ? t('potions.buyShort') : describeError(res.error, t));
+  };
+
   const startAgain = async (): Promise<void> => {
     if (busy.current) return;
     busy.current = true;
@@ -303,6 +320,7 @@ export function OutOfHearts({
   // It stays, dimmed, while one is drunk or the lesson restarts, so the card keeps its height.
   const canDrink = online && count > 0 && drink === null && !restarting;
   const showDrink = online && (count > 0 || drink !== null);
+  const canBuy = online && count === 0 && drink === null;
   const cardName = [canDrink ? t('potions.drink') : null, t('potions.name'), t('potions.does'), leftLabel(count)]
     .filter((part) => part !== null)
     .join(localeDir(locale) === 'rtl' ? '، ' : ', ');
@@ -338,11 +356,17 @@ export function OutOfHearts({
           </span>
         )}
       </button>
+      {canBuy && (
+        <Button variant="secondary" busy={buying} disabled={restarting} onClick={() => void buyPotion()}>
+          <GemIcon size={18} />
+          {t('potions.buy', { price: new Intl.NumberFormat(locale).format(POTION_GEWHER) })}
+        </Button>
+      )}
       <p className="hearts-out-problem" role="status">
         {failed ? t('lesson.out.failed') : (problem ?? '')}
       </p>
       <div className="hearts-out-actions">
-        <Button variant={count > 0 ? 'secondary' : 'primary'} size="lg" busy={restarting} onClick={() => void startAgain()} disabled={drink !== null}>
+        <Button variant={count > 0 ? 'secondary' : 'primary'} size="lg" busy={restarting} onClick={() => void startAgain()} disabled={drink !== null || buying}>
           {t('lesson.out.again')}
         </Button>
         <Link to={exitTo} className="hearts-out-leave">

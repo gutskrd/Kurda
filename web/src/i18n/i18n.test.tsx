@@ -128,7 +128,9 @@ describe('the catalogues', () => {
       // each of these had two words for one idea, in screens a reader sees together
       const kuText = Object.values(ku).join(String.fromCharCode(10));
       for (const [wrong, why] of [
-        ['ajimêr', 'account is hesab everywhere else'],
+        ['ajimêr', 'account is tomar everywhere else'],
+        ['hesab', 'account is tomar everywhere else, a Kurdish word'],
+        ['Hesab', 'account is tomar everywhere else, a Kurdish word'],
         ['hevqafiye', 'rhyme is serwa everywhere else'],
         ['pesinand', 'like is ecibandin everywhere else'],
         ['Negirêdayî', 'offline is derhêl, the pair of serhêl'],
@@ -138,14 +140,13 @@ describe('the catalogues', () => {
       }
     });
   });
-  /** One currency, named the same everywhere, and no second one coming back under another name. */
-  it('name the one currency on the leaderboards, the purse and the gift picker alike', () => {
+  /** Zêr keeps one name on the boards, the purse and the gift picker; gems belong to the garden and never stand in for it. */
+  it('name Zêr alike on the leaderboards, the purse and the gift picker', () => {
     for (const [code, catalogue] of Object.entries({ en, ...CATALOGUES })) {
       expect(catalogue['rankings.board.zer'], code).toBe('Zêr');
       for (const key of ['nav.yourPurse', 'gift.picker.balance', 'leagues.result.zer'] as const) {
         expect(catalogue[key], `${code} ${key}`).toContain('Zêr');
       }
-      for (const text of Object.values(catalogue)) expect(text, code).not.toMatch(/gewher|گەوهەر|\bgems\b|edelstein|\bgemas\b|mücevher|جوهرة|gemmes|edelstenen/i);
     }
   });
 

@@ -11,10 +11,12 @@ import { useNavLinks } from './navLinks';
 import { PageTop } from './usePageTop';
 import { useT } from '../i18n/I18nProvider';
 import { usePublicPageTheme } from '../theme/theme';
+import { openedInApp } from '../lib/inApp';
 
 /**
  * The public pages' shell (front page, About, FAQ, Privacy, Terms, not found): the app's own bar (`useNavLinks`), the
- * page and the footer, so moving between them and the app keeps every button in place.
+ * page and the footer, so moving between them and the app keeps every button in place. A page the phone app opened over
+ * itself has no bar: the app's own sheet already names the page and closes it.
  */
 export function MarketingLayout(): React.JSX.Element {
   const t = useT();
@@ -29,7 +31,7 @@ export function MarketingLayout(): React.JSX.Element {
       <a href="#main" className="skip-link">
         {t('nav.skipToContent')}
       </a>
-      <TopNav links={links} />
+      {!openedInApp() && <TopNav links={links} />}
       {/* Signed in, the social strip sits at the side as in the app, and the page leaves the same room for it. */}
       <main id="main" className={`site-main${status === 'signedIn' ? ' has-rail' : ''}`}>
         <ErrorBoundary>

@@ -53,7 +53,8 @@ interface RailSelf {
   avatarUrl: string | null;
   /** Derived server-side from XP; `progress` runs from 0 to 1 toward the next level. */
   level: { level: number; progress: number; xp: number; currentLevelXp: number; nextLevelXp: number };
-  balances: { zer: number };
+  /** Zêr, and the garden's gems (absent on a server without them). */
+  balances: { zer: number; gewher?: number };
 }
 
 export interface SocialRailData {
@@ -193,7 +194,7 @@ const EVENT_DELAY_MS = 1_000;
 /** Reads for events are at least this far apart, so a busy group chat costs no more than the old poll. */
 const EVENT_GAP_MS = POLL_MS;
 /** Writes that spend or earn Zêr, after which the purse in the top bar is read again at once. */
-const PURSE_WRITES = ['/shop/', '/me/tree/', '/letters/bird', '/me/streak/', '/rewards/', '/me/quests/'];
+const PURSE_WRITES = ['/shop/', '/me/garden/', '/letters/bird', '/me/streak/', '/rewards/', '/me/quests/'];
 
 /**
  * The rail's data and what just arrived. With the realtime connection up it is read again when an event could change

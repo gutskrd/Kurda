@@ -4,26 +4,27 @@ import { renderApp } from '../test/utils';
 import { Landing } from '../pages/Landing';
 import { Faq } from '../pages/Faq';
 import { en } from '../i18n/en';
-import { TREE_HEALTHS, treeLessonsTo } from '@kurda/shared';
+import { GARDEN_LEVELS, GARDEN_WATER_PER_LESSON } from '@kurda/shared';
+import { lessonsFor } from './GardenGrowth';
 
 /**
- * The front page's and the FAQ's promises, held to what the product does. The front page: the tree takes about sixty
- * lessons and is never lost (shared tree.ts), the phone apps are coming rather than out, and nothing claims people,
- * numbers or praise it cannot show. The FAQ: XP only from lessons, reviews, stories and online games with other people,
- * leagues optional, and the games behind a free account.
+ * The front page's and the FAQ's promises, held to what the product does. The front page: new land opens from the
+ * lessons the shared garden rules ask and nothing in a garden dies (shared garden.ts), the phone apps are coming rather
+ * than out, and nothing claims people, numbers or praise it cannot show. The FAQ: XP only from lessons, reviews, stories
+ * and online games with other people, leagues optional, and the games behind a free account.
  */
 describe('what the front page promises', () => {
-  it('says the tree takes about sixty lessons, as the shared growth rules make it', () => {
-    renderApp(<Landing />);
-    expect(screen.getByText(/in about sixty lessons/)).toBeInTheDocument();
-    expect(treeLessonsTo(6)).toBeGreaterThanOrEqual(55);
-    expect(treeLessonsTo(6)).toBeLessThanOrEqual(65);
+  it('opens new land from the lessons the shared garden rules ask', () => {
+    expect(lessonsFor(1)).toBe(0);
+    expect(lessonsFor(2) * GARDEN_WATER_PER_LESSON).toBeGreaterThanOrEqual(GARDEN_LEVELS[0]!.earned);
+    expect((lessonsFor(2) - 1) * GARDEN_WATER_PER_LESSON).toBeLessThan(GARDEN_LEVELS[0]!.earned);
+    expect(lessonsFor(3) * GARDEN_WATER_PER_LESSON).toBeGreaterThanOrEqual(GARDEN_LEVELS[1]!.earned);
+    expect(en['landing.garden.from']).toContain('{count}');
   });
 
-  it('says a tree left alone wilts but is never lost, as the shared tree does', () => {
-    renderApp(<Landing />);
-    expect(screen.getByText(/Miss a week and it wilts, but it never dies/)).toBeInTheDocument();
-    expect(TREE_HEALTHS[TREE_HEALTHS.length - 1]).toBe('withered');
+  it('promises nothing in a garden dies, as no garden rule takes anything away', () => {
+    expect(en['landing.garden.lead']).toMatch(/Nothing in it ever dies/);
+    expect(Object.keys(en).some((k) => /^garden\..*(wilt|wither|die)/i.test(k))).toBe(false);
   });
 
   it('claims no people, numbers, ratings or press it cannot show', () => {

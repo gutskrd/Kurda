@@ -25,6 +25,7 @@ import { heldDim } from '../theme/MotionParts';
 import { PendingPhoto, PictureRefusal } from '../pictures/PictureReview';
 import { pendingOf } from '../pictures/review';
 import { KEYBOARD_ROOM } from '../theme/keyboard';
+import { allowsPictureCheck } from '../legal/pictureCheck';
 
 /**
  * Change a group's picture, name and description, as its owner or an admin. The picture changes as soon as one is
@@ -94,6 +95,7 @@ export function GroupEditScreen({ groupId, onExit }: { groupId: string; onExit: 
   };
 
   const pickPhoto = async (): Promise<void> => {
+    if (!(await allowsPictureCheck(t))) return;
     // The system picker hands back only the chosen picture, so there is no permission to ask for.
     const picked = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], allowsEditing: true, aspect: [1, 1], quality: 0.85 });
     const asset = picked.canceled ? null : picked.assets[0];

@@ -22,7 +22,7 @@ import { Fire } from '../theme/Fire';
 import { Icon } from '../theme/Icon';
 import { Skeleton } from '../theme/Skeleton';
 import { useTheme } from '../theme/ThemeProvider';
-import { radii, spacing, typography } from '../theme/tokens';
+import { fontScaleCap, radii, spacing, typography } from '../theme/tokens';
 import { pressedDim } from '../theme/motion';
 import { useNarrowPage } from '../theme/pageWidth';
 
@@ -31,7 +31,8 @@ const RING = 24;
 
 /**
  * Today's status in Learn's top corner: the streak, the daily goal as a filling ring with its XP beside it, as on the
- * website, and the Zêr balance, each opening more (the daily view, the goal picker, the shop). The numbers are plain: nothing counts down or warns
+ * website, and the purse, each opening more (the daily view, the goal picker, the shop). The purse is the Zêr, with the
+ * garden's gems stacked under it where the server sends them. The numbers are plain: nothing counts down or warns
  * of loss, and a zero streak shows a cold fire saying a lesson today starts one. Some readers are children.
  *
  * The streak and goal it reads are passed on (`onStreak`, `onGoal`) for Learn's own moments; a new `reloadKey` reloads all three
@@ -55,7 +56,7 @@ export function LearnBar({
   const dir = useDirection();
   const [goal, setGoal] = useState<DailyGoalStatus | null>(null);
   const [streak, setStreak] = useState<Streak | null>(null);
-  const [zer, setZer] = useState<number | null>(null);
+  const [purse, setPurse] = useState<{ zer: number; gewher?: number } | null>(null);
   const [settled, setSettled] = useState(false);
   const [open, setOpen] = useState<'streak' | 'goal' | null>(null);
   const today = useToday(open === 'streak');
@@ -69,7 +70,7 @@ export function LearnBar({
       const [g, me, wallet] = await Promise.all([
         client.get<DailyGoalStatus>('/me/daily-goal'),
         client.get<{ user: { streak?: Streak } }>('/me'),
-        client.get<{ balances: { zer: number } }>('/me/wallet'),
+        client.get<{ balances: { zer: number; gewher?: number } }>('/me/wallet'),
       ]);
       if (!live()) return false;
       if (g.ok) {
@@ -80,7 +81,7 @@ export function LearnBar({
         setStreak(me.data.user.streak);
         onStreak?.(me.data.user.streak);
       }
-      if (wallet.ok) setZer(wallet.data.balances.zer);
+      if (wallet.ok) setPurse({ zer: wallet.data.balances.zer, gewher: wallet.data.balances.gewher });
       setSettled(true);
       return g.ok && me.ok && wallet.ok;
     },
@@ -161,17 +162,31 @@ export function LearnBar({
           )}
         </Pressable>
       ) : null}
-      {zer !== null ? (
+      {purse !== null ? (
         <Pressable
           onPress={() => navigation.navigate('Shop')}
           accessibilityRole="button"
-          accessibilityLabel={t('learn.bar.zer', { count: formatNumber(zer, locale) })}
+          accessibilityLabel={
+            purse.gewher === undefined
+              ? t('learn.bar.zer', { count: formatNumber(purse.zer, locale) })
+              : t('learn.bar.purse', { zer: formatNumber(purse.zer, locale), gems: formatNumber(purse.gewher, locale) })
+          }
           style={({ pressed }) => [styles.stat, { flexDirection: dir.row, opacity: pressed ? pressedDim : 1 }]}
           testID="learn-bar-zer"
         >
-          <Icon name="coin" size={22} color={colors.gold} />
-          {/* Short once it is large (12.3K), so the bar keeps to one line; its label says it whole. */}
-          <Text style={[styles.number, { color: colors.textPrimary }]}>{formatCompact(zer, locale)}</Text>
+          {purse.gewher === undefined ? (
+            <>
+              <Icon name="coin" size={22} color={colors.gold} />
+              {/* Short once it is large (12.3K), so the bar keeps to one line; its label says it whole. */}
+              <Text style={[styles.number, { color: colors.textPrimary }]}>{formatCompact(purse.zer, locale)}</Text>
+            </>
+          ) : (
+            // The Zêr and the gems stacked as a pair in the width of one, as on the website, so the bar keeps its three stats.
+            <View style={styles.pair} testID="learn-bar-purse">
+              <PurseRow icon="coin" amount={formatCompact(purse.zer, locale)} />
+              <PurseRow icon="gem" amount={formatCompact(purse.gewher, locale)} />
+            </View>
+          )}
         </Pressable>
       ) : null}
 
@@ -204,11 +219,29 @@ export function LearnBar({
   );
 }
 
+/** One balance of the stacked purse: its picture and its short amount. */
+function PurseRow({ icon, amount }: { icon: 'coin' | 'gem'; amount: string }): React.JSX.Element {
+  const { colors } = useTheme();
+  const dir = useDirection();
+  return (
+    <View style={[styles.pairRow, { flexDirection: dir.row }]}>
+      <Icon name={icon} size={16} />
+      {/* Two lines in the bar's height, so they grow less with the reader's text size; the label says them whole. */}
+      <Text style={[styles.pairNumber, { color: colors.textPrimary }]} maxFontSizeMultiplier={fontScaleCap.heading}>
+        {amount}
+      </Text>
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
   bar: { alignItems: 'center', gap: spacing.xs },
   // Each stat is a 44pt target however small its number.
   stat: { minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center', gap: spacing.xs, paddingHorizontal: spacing.xs },
   number: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold, fontVariant: ['tabular-nums'] },
+  pair: { gap: 1 },
+  pairRow: { alignItems: 'center', gap: spacing.xs },
+  pairNumber: { fontSize: typography.sizes.text, lineHeight: 20, fontWeight: typography.weights.bold, fontVariant: ['tabular-nums'] },
   sheetBody: { gap: spacing.md, paddingBottom: spacing.sm },
   goalHead: { alignItems: 'center', gap: spacing.md },
   goalWords: { flex: 1, fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },

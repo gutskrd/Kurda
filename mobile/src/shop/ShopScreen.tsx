@@ -69,7 +69,7 @@ import { GiftSentNote } from '../gifts/GiftSentNote';
 import { FrameArt } from './FrameArt';
 import { ItemArt, KindChips, KindHeading, OptionRow, ResultsLine, SEARCH_MAX, SortChip, ToggleChip } from './ItemFilters';
 import { YourBird, useLettersHome } from './YourBird';
-import { YourTree, useShopTree } from './YourTree';
+import { YourGarden } from './YourGarden';
 import { MembersBox } from './MembersBox';
 import { ZerValue, useZerValue } from './value';
 import { BundleDetail, BundleRow, RarityText, partOf } from './Bundles';
@@ -101,7 +101,7 @@ const GUTTER = layout.gutter;
  * ("cay" and "tea" both find Çay), one kind at a time, an order and "Within my Zêr"; received gifts sit above the
  * catalogue, and the search and kinds stick at the top once scrolled past. The bundles lead (Bundles.tsx), Hevalo+'s
  * royal set first among them (PlusPack.tsx), never sold and worn by a member from its own sheet; and over the
- * search are rows for your pen pal bird and your tree (YourBird, YourTree), read with the catalogue. Anything worn, and
+ * search are rows for your pen pal bird and your garden (YourBird, YourGarden), read with the catalogue. Anything worn, and
  * any bundle, can be tried on your own profile from its sheet.
  *
  * Every purchase is final and the item's sheet says so beside Buy; dear items ask once more. Every price has its money
@@ -117,10 +117,9 @@ export function ShopScreen({ onExit, onEarnMore, getZer = false }: { onExit: () 
   const narrow = useNarrowPage();
   const [items, setItems] = useState<ShopItem[]>([]);
   const [balances, setBalances] = useState<Balances>({ zer: 0 });
-  // Whether the purse has been read: until it has, the bird and the tree go by the Zêr their own reads report.
+  // Whether the purse has been read: until it has, the bird goes by the Zêr its own read reports.
   const [purseRead, setPurseRead] = useState(false);
   const letters = useLettersHome();
-  const tree = useShopTree();
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<ApiError | null>(null);
   const [selected, setSelected] = useState<ShopItem | null>(null);
@@ -163,15 +162,13 @@ export function ShopScreen({ onExit, onEarnMore, getZer = false }: { onExit: () 
   const offerPlus = useCanBuy('plus') && PLUS_PAGE_OPEN && isKnownAdult(user) && !member;
 
   const { reload: reloadLetters } = letters;
-  const { reload: reloadTree } = tree;
   const load = useCallback(() => {
     return Promise.all([
       client.get<{ items: ShopItem[]; members?: ShopItem[] }>('/shop'),
       client.get<{ balances: Balances }>('/me/wallet'),
       reloadLetters(),
-      reloadTree(),
       client.get<BundlesView>('/shop/bundles'),
-    ]).then(([cat, wallet, , , bundled]) => {
+    ]).then(([cat, wallet, , bundled]) => {
       if (bundled.ok) {
         const fresh = bundled.data.bundles ?? [];
         setBundles({ bundles: fresh, nudges: bundled.data.nudges === true });
@@ -190,8 +187,8 @@ export function ShopScreen({ onExit, onEarnMore, getZer = false }: { onExit: () 
       setError(cat.ok ? null : cat.error); // The catalogue is the screen's core data.
       setLoading(false);
     });
-  }, [client, locale, reloadLetters, reloadTree]);
-  /** The Zêr a new bird or a tree kind left, which the purse at the top and every price then go by. */
+  }, [client, locale, reloadLetters]);
+  /** The Zêr a new bird left, which the purse at the top and every price then go by. */
   const learnZer = useCallback((zer: number) => setBalances((b) => ({ ...b, zer })), []);
   const purse = purseRead ? balances.zer : null;
 
@@ -390,7 +387,7 @@ export function ShopScreen({ onExit, onEarnMore, getZer = false }: { onExit: () 
         />
 
         {/*
-          One scroll in three parts, the second sticky: received gifts with your bird and tree, then the search and kinds,
+          One scroll in three parts, the second sticky: received gifts with your bird and garden, then the search and kinds,
           then the catalogue. The first two are always rendered, empty or not, since the sticky index counts children, and
           the scroll stays while the catalogue loads, so the rows above it keep what they hold (an open sheet) when it lands.
         */}
@@ -426,7 +423,7 @@ export function ShopScreen({ onExit, onEarnMore, getZer = false }: { onExit: () 
             <ZerPacks />
             <View style={styles.ownRows}>
               <YourBird home={letters} zer={purse} onZer={learnZer} onSeePlus={offerPlus ? () => navigation.navigate('Plus') : undefined} />
-              <YourTree tree={tree} zer={purse} onZer={learnZer} />
+              <YourGarden />
             </View>
           </View>
 
@@ -887,7 +884,7 @@ const styles = StyleSheet.create({
   column: { width: '100%', maxWidth: 680, alignSelf: 'center' },
   gutter: { marginHorizontal: GUTTER },
   inbox: { paddingHorizontal: GUTTER },
-  // Your bird and your tree, under the received gifts and over the search.
+  // Your bird and your garden, under the received gifts and over the search.
   ownRows: { gap: spacing.sm, paddingTop: spacing.sm, paddingBottom: spacing.xs },
   toolbar: { paddingVertical: spacing.sm, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: 'transparent' },
   toolbarInner: { gap: spacing.sm },

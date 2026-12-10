@@ -3,6 +3,7 @@ import {
   DEFAULT_WEEKLY_GOAL_XP,
   FIRST_LEAGUE_TIER,
   LEAGUE_GROUP_MIN,
+  LEAGUE_PROMOTION_GEWHER,
   LEAGUE_GROUP_TARGET,
   LEAGUE_TIERS,
   SEASON_TIER_DROP,
@@ -29,6 +30,7 @@ import {
   type LeagueWeekResult,
   type LeagueWeekXp,
 } from '@kurda/shared';
+import type { GewherInput } from '../earn/gewher.js';
 import { utcOffsetMinutes } from './league-logic.js';
 import { notKnownAdultSql, shownToSql } from '../users/age.js';
 import { availableSql } from '../moderation/availability.js';
@@ -77,9 +79,10 @@ function inWeekSql(alias: string, week: string): string {
           AND ${alias}.created_at < ((${week}::date + 7)::timestamp AT TIME ZONE 'UTC')`;
 }
 
-/** Grants earned Zêr for a rule and reference id. */
+/** Grants earned Zêr for a rule and reference id, and the garden's gems. */
 export interface EarnGranter {
   grant(userId: string, ruleKey: string, refId: string): Promise<{ granted: number }>;
+  payGewher?(input: GewherInput): Promise<{ granted: number }>;
 }
 
 /** Records a friend milestone. */
@@ -644,7 +647,7 @@ export class LeagueService {
     });
     if (!settled) return [];
 
-    // promotion Zêr + feed events, after the tier writes commit
+    // promotion Zêr and gems + feed events, after the tier writes commit
     const season = weekSeason(settled.weekKey);
     for (const s of settled.standings) {
       if (s.outcome !== 'promoted') continue;
@@ -661,6 +664,16 @@ export class LeagueService {
           ]);
         }
       }
+      // the gems for moving up, everyone's; the garden's award cup is set down the next time the garden is opened
+      await this.deps.earn
+        ?.payGewher?.({
+          userId: s.userId,
+          amount: LEAGUE_PROMOTION_GEWHER,
+          source: 'league',
+          refId: s.tierAfter,
+          idempotencyKey: `league-gems:${season}:${s.tierAfter}:${s.userId}`,
+        })
+        .catch(() => null);
       await this.deps.activity?.publish(s.userId, 'league_promotion', { tier: s.tierAfter }).catch(() => undefined);
     }
     await this.deps.badges

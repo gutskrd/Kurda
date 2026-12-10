@@ -1,8 +1,8 @@
 /**
  * Hearts in a lesson, the same rules on the server, the browser and the phone. Every lesson starts with `LESSON_HEARTS`;
  * a wrong first answer costs one, and with none left the lesson waits. Learning is never locked: starting the lesson
- * again is always free, and a potion fills the hearts again where the learner is. Potions are found in quest chests,
- * never sold.
+ * again is always free, and a potion fills the hearts again where the learner is. Potions are found in quest chests or
+ * bought with gems, never for Zêr or money.
  */
 
 import type { ExerciseType } from './lesson-player.js';
@@ -17,8 +17,11 @@ export interface Hearts {
   max: number;
 }
 
-/** How many potions a learner can hold; one found beyond this is not kept. */
+/** How many potions a learner can hold; one found beyond this is not kept, and none is sold to a full shelf. */
 export const POTION_CAP = 3;
+
+/** What a potion costs in gems: a few days' gathering, so a spare one is a choice, never a habit. */
+export const POTION_GEWHER = 60;
 
 /** Which quest chests hold a potion: the rare and epic ones, for every learner, whether a member or not. */
 export const CHEST_HOLDS_POTION: Readonly<Record<ChestTier, boolean>> = { common: false, rare: true, epic: true };

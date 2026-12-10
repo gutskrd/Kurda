@@ -11,6 +11,8 @@ import { unavailableSql } from '../moderation/availability.js';
  *   Closed or banned accounts, confirmed bots, shadow-flagged cheaters and fraud-held accounts are
  *   blocked. Silence matters: a cheater must not learn of the shadow flag from a refusal. A child's profile is never
  *   paid either, since a child has no part in money (family/).
+ * - `gewherBlockedSql`: may the system pay this account the garden's gems? The same, but a child is paid: gems are
+ *   never bought, sold or given, so they are no part of money.
  * - `economyHeldSql`: is the account paused from moving value, where the person asked and must be told? A
  *   confirmed bot or a fraud hold, both already known to the owner. Asked on reward claims and gifts, so a caught
  *   farm of throwaway accounts stops feeding its target.
@@ -27,13 +29,17 @@ export function economyHeldSql(u: Alias): string {
     OR EXISTS (SELECT 1 FROM account_holds eh WHERE eh.user_id = ${u}.id))`;
 }
 
-/** Everything `economyHeldSql` covers, and the accounts that are never paid: closed, banned now, shadow-flagged, or a child's. */
-export function economyBlockedSql(u: Alias): string {
+/** Everything `economyHeldSql` covers, and the accounts never paid gems: closed, banned now, or shadow-flagged. */
+export function gewherBlockedSql(u: Alias): string {
   return `(${u}.deleted_at IS NOT NULL
-    OR ${u}.kind = 'child'
     OR ${unavailableSql(u)}
     OR EXISTS (SELECT 1 FROM cheat_reviews ec WHERE ec.user_id = ${u}.id AND ec.shadow_flagged)
     OR ${economyHeldSql(u)})`;
+}
+
+/** Everything `gewherBlockedSql` covers, and a child's profile: the accounts never paid Zêr. */
+export function economyBlockedSql(u: Alias): string {
+  return `(${u}.kind = 'child' OR ${gewherBlockedSql(u)})`;
 }
 
 type Executor = Pick<pg.Pool, 'query'>;
@@ -44,6 +50,12 @@ export async function isEconomyBlocked(db: Executor, userId: string): Promise<bo
     `SELECT ${economyBlockedSql('u')} AS blocked FROM users u WHERE u.id = $1`,
     [userId],
   );
+  return res.rows[0]?.blocked ?? true;
+}
+
+/** May the system pay this account gems? False also for an account that does not exist. */
+export async function isGewherBlocked(db: Executor, userId: string): Promise<boolean> {
+  const res = await db.query<{ blocked: boolean }>(`SELECT ${gewherBlockedSql('u')} AS blocked FROM users u WHERE u.id = $1`, [userId]);
   return res.rows[0]?.blocked ?? true;
 }
 

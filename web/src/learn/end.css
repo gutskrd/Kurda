@@ -671,6 +671,15 @@
   background: var(--success-soft);
 }
 
+/* The water a lesson earned for the garden, and any keepsake it set down there. */
+.lesson .lesson-moment.is-water {
+  gap: 8px;
+}
+.lesson-keepsake {
+  flex: none;
+  object-fit: contain;
+}
+
 /* "Not now" beside Open chest: a full fingertip target, though it reads as a link. */
 .lesson-bar .end-later {
   min-height: 44px;

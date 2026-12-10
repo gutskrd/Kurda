@@ -2,7 +2,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { FastifyInstance } from 'fastify';
 import pg from 'pg';
-import { DAILY_EARNED_ZER_CAP } from '@kurda/shared';
+import { DAILY_EARNED_ZER_CAP, dailyGewher } from '@kurda/shared';
 import { buildApp } from '../app.js';
 import { loadConfig } from '../config/env.js';
 import { DailyRewardService } from './service.js';
@@ -178,7 +178,7 @@ describe.skipIf(!DATABASE_URL)('daily rewards (integration)', () => {
       await streaks.recordActivity(id, 'UTC', at('2026-06-01'));
       const results = await Promise.allSettled(Array.from({ length: 8 }, () => rewards.claim(id, at('2026-06-01'))));
       expect(results.filter((r) => r.status === 'fulfilled')).toHaveLength(1);
-      expect(await wallet.balances(id)).toEqual({ zer: rewardForDay(1) });
+      expect(await wallet.balances(id)).toEqual({ zer: rewardForDay(1), gewher: dailyGewher(0) });
     });
 
     it('counts toward the day’s earned cap, and pays only what is left of it', async () => {

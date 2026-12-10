@@ -29,8 +29,9 @@ import {
 import { HevaloWindow } from '../characters/HevaloWindow';
 import { sayReactionLater } from '../characters/reactions';
 import { Button } from '../components/Button';
-import { AccuracyIcon, CheckIcon, StarIcon, TimerIcon, UpIcon, XpIcon } from '../components/icons';
-import { WaterDrop } from '../tree/TreeArt';
+import { AccuracyIcon, CheckIcon, StarIcon, TimerIcon, UpIcon, WaterIcon, XpIcon } from '../components/icons';
+import { kindNamed } from '../garden/names';
+import { pictureUrl } from '../garden/GardenScene';
 import { CelebrationArt, useCelebrationHold } from '../ranks/Celebration';
 import { leagueName } from '../ranks/names';
 import { playLessonSound } from '../lib/sounds';
@@ -368,7 +369,7 @@ export function Results({
 
             <ResultCards results={results} grade={grade} elapsedMs={elapsedMs} />
 
-            {(goal || moments.goalMet || league || moments.level !== null || results.tree || results.hearts) && (
+            {(goal || moments.goalMet || league || moments.level !== null || results.garden || results.hearts) && (
               <ul className="lesson-moments">
                 {/* The hearts the lesson kept; all three are its moment, filling as the rows arrive. */}
                 {results.hearts && <HeartsKept hearts={results.hearts} lost={heartsLost} fillAtMs={moment.playing ? RESULTS_TIMING.rowsAtMs + RESULTS_TIMING.rowsMs : 0} />}
@@ -414,12 +415,18 @@ export function Results({
                     {t('lesson.results.levelUp', { level: number(moments.level) })}
                   </li>
                 )}
-                {results.tree && (
+                {results.garden && results.garden.gained > 0 && (
                   <li className="lesson-moment lesson-row is-water">
-                    <WaterDrop size={18} />
-                    {t('tree.results.water', { count: number(results.tree.gained) })}
+                    <WaterIcon size={18} />
+                    {t('garden.results.water', { count: number(results.garden.gained) })}
                   </li>
                 )}
+                {results.garden?.keepsakes.map((key) => (
+                  <li key={key} className="lesson-moment lesson-row is-water">
+                    <img className="lesson-keepsake" src={pictureUrl(key)} alt="" width={28} height={28} />
+                    {t('garden.keepsake.arrived', { name: kindNamed(t, key).name })}
+                  </li>
+                ))}
               </ul>
             )}
             {skipped > 0 && <p className="lesson-results-note">{skipped === 1 ? t('lesson.results.skipped.one') : t('lesson.results.skipped', { count: number(skipped) })}</p>}

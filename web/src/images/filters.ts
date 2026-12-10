@@ -76,7 +76,7 @@ export const FILTERS: readonly FilterPreset[] = [
 
   preset(
     'ala',
-    'Ala',
+    'Al',
     'photo.filter.flag',
     { warmth: 6, contrast: 6, vibrance: 10 },
     { overlay: { src: '/filters/kurdistan.webp', widthShare: 0.58, maxHeightShare: 0.6, opacity: 1 } },

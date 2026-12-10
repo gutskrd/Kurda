@@ -1,5 +1,5 @@
 /** API contract types for the web client, matching the phone's (mobile/src/api/types.ts). */
-import type { AccountHold, FeedImage, LessonLang, LetterDecor, SupervisionState, LeagueTier, PendingPicture, PictureRejection, PictureReviewState, ProfileBadge, ProfileLeague, ProfileWordTag, RoadView, ShowcaseBadge, StreakRepairOffer, TreeGlimpse } from '@kurda/shared';
+import type { AccountHold, FeedImage, LessonLang, LetterDecor, SupervisionState, LeagueTier, PendingPicture, PictureRejection, PictureReviewState, ProfileBadge, ProfileLeague, ProfileWordTag, RoadView, ShowcaseBadge, StreakRepairOffer, GardenGlimpse } from '@kurda/shared';
 
 import type { ChatGameRef, ChatMessageKind, ChatThanksRef, GiftCard, GroupNotifications, GroupStanding, MessageReactionExtras, PostGifts } from '@kurda/shared';
 
@@ -212,8 +212,8 @@ export interface PublicProfile extends ProfileCosmetics {
   achievements?: number;
   /** Which activity sections this profile shows; null when private. */
   sections?: ProfileSections | null;
-  /** Their tree today; null before planting or when private, absent on a server without trees. */
-  tree?: TreeGlimpse | null;
+  /** Their garden today; null when private, absent on a server without gardens. */
+  garden?: GardenGlimpse | null;
 }
 
 /** Who wrote a post or a comment, resolved for display. */
@@ -536,6 +536,9 @@ export interface DailyRewardStatus {
   learnedToday?: boolean;
   /** The daily Zêr is a Hevalo+ member's: false for anyone else, absent on older responses. */
   member?: boolean;
+  /** The garden's gems a claim now pays everyone, and the whole cycle's; absent on a server without gems. */
+  gewher?: number;
+  gewherSchedule?: number[];
 }
 
 /** Result of POST /rewards/daily/claim. */
@@ -546,6 +549,9 @@ export interface ClaimResult {
   balance: number;
   /** The small gift the day put in the gift bag, for everyone; null when the bag was full, absent from an older server. */
   bagGift?: { sku: string; name: string; assetUrl: string | null } | null;
+  /** The gems the claim paid, and the learner's gems afterwards; absent on a server without gems. */
+  gewher?: number;
+  gewherBalance?: number;
   member?: boolean;
   /** Whether this account may be told what Hevalo+ adds: a known adult only. Absent means no. */
   nudges?: boolean;

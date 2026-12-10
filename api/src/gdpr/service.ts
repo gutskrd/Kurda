@@ -384,7 +384,8 @@ export class GdprService {
       ]);
     }
     await executor.query(`DELETE FROM username_history WHERE user_id = $1`, [userId]);
-    // their tree, and the kinds of tree they bought
+    // their garden and everything in it, and the tree and kinds of tree they had before gardens
+    await executor.query(`DELETE FROM gardens WHERE user_id = $1`, [userId]);
     await executor.query(`DELETE FROM user_trees WHERE user_id = $1`, [userId]);
     await executor.query(`DELETE FROM user_tree_kinds WHERE user_id = $1`, [userId]);
     await executor.query(
@@ -487,6 +488,12 @@ export class GdprService {
       [userId],
     );
     const treeKinds = await this.pool.query(`SELECT species, bought_at FROM user_tree_kinds WHERE user_id = $1 ORDER BY bought_at`, [userId]);
+    // their garden, and everything that grows or stands in it
+    const garden = await this.pool.query(`SELECT level, water, earned, poured, tended_on, created_at FROM gardens WHERE user_id = $1`, [userId]);
+    const gardenThings = await this.pool.query(
+      `SELECT kind, u, v, growth, harvests, held, source, created_at FROM garden_things WHERE user_id = $1 ORDER BY seq`,
+      [userId],
+    );
     const sessions = await this.pool.query(
       `SELECT device_name, created_at, expires_at, revoked_at
        FROM refresh_tokens WHERE user_id = $1 ORDER BY created_at DESC LIMIT 100`,
@@ -587,6 +594,7 @@ export class GdprService {
       previousUsernames: previousUsernames.rows,
       tree: tree.rows[0] ?? null,
       treeKinds: treeKinds.rows,
+      garden: garden.rows[0] ? { ...garden.rows[0], things: gardenThings.rows } : null,
       posts,
       sessions: sessions.rows,
       signInDevices: devices.rows,

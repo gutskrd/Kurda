@@ -114,13 +114,13 @@ const KU: Copy = {
   index: {
     eyebrow: 'Ferhenga kurdî',
     headline: 'Hemû peyvên<br>kurmancî, li vir.',
-    lead: 'Wate, beramberên soranî û erebî, hevwate. Belaş, bê hesab.',
+    lead: 'Wate, beramberên soranî û erebî, hevwate. Belaş, bê tomar.',
     selected: 'Peyvên hilbijartî',
     about: 'Derbarê',
     aboutBody:
       'Ev ferheng ji Wîkîferhenga kurdî tê, û her peyv li vir wekî rûpeleke statîk tê weşandin — ji ber vê yekê ew her û her belaş e, çiqas kes jî wê bixwîne.',
     alphabet: 'Tîp ji te re nû ne? Bibîne her yek çawa tê gotin',
-    description: (total) => `${total} peyvên kurdî bi wateyên wan. Belaş, bê hesab û bê reklam.`,
+    description: (total) => `${total} peyvên kurdî bi wateyên wan. Belaş, bê tomar û bê reklam.`,
   },
   search: {
     label: 'Di ferhengê de bigere',
@@ -138,7 +138,7 @@ const KU: Copy = {
     count: (n) => `${n} peyv`,
     all: (letter) => `Hemû ${letter}`,
     description: (n, first, last) =>
-      `${n} peyvên kurdî ji ${first} heta ${last}, bi wateyên wan — belaş û bê hesab.`,
+      `${n} peyvên kurdî ji ${first} heta ${last}, bi wateyên wan — belaş û bê tomar.`,
   },
   notFound: {
     title: 'Ev rûpel nehat dîtin',

@@ -76,7 +76,7 @@ interface ContentWords {
 
 const CONTENT: Record<Exclude<AppLocale, 'en'>, ContentWords> = {
   ku: {
-    keep: 'Tiştên ku te parve kirine dimînin, wek yên hesabekî ku ne berdest e tên nîşandan.',
+    keep: 'Tiştên ku te parve kirine dimînin, wek yên tomareke ku ne berdest e tên nîşandan.',
     hide: {
       suspension: 'Şandî, şîrove, wêne û profîla te heta dawiya rawestandinê ji her kesî tên veşartin.',
       ban: 'Şandî, şîrove, wêne û profîla te ji her kesî tên veşartin.',

@@ -7,7 +7,7 @@ import { assertNotPaused } from '../parental/supervision.js';
  * What a child profile may do, decided for every request in one place: a child's session reaches only the routes
  * listed here, each an exact `METHOD /route`, and is refused everything else, so a route added later is closed to
  * children until someone decides it belongs. A child learns (lessons, practice, stories read aloud, riddles, proverbs,
- * the alphabet, the dictionary, the tree, streaks, XP, badges, looks they own, games on one phone and quiz nights their
+ * the alphabet, the dictionary, their garden, streaks, XP, badges, looks they own, games on one phone and quiz nights their
  * own family hosts) and never meets anyone else: no chat, friends, posts, letters, other online games, boards, profiles,
  * uploads, gifts, shop or analytics.
  *
@@ -99,10 +99,14 @@ export const CHILD_ROUTES: ReadonlySet<string> = new Set([
   'PUT /dictionary/entries/:id/save',
   'DELETE /dictionary/entries/:id/save',
   'GET /me/saved-words',
-  // the tree, planted and watered by learning; another kind is bought, which a child does not do
-  'GET /me/tree',
-  'POST /me/tree/plant',
-  'POST /me/tree/water',
+  // their garden, watered by learning and grown with gems, which are never bought; the rare trees cost Zêr and the
+  // garden refuses those to a child itself
+  'GET /me/garden',
+  'POST /me/garden/water',
+  'POST /me/garden/harvest',
+  'POST /me/garden/buy',
+  'POST /me/garden/move',
+  'POST /me/garden/open',
   // badges and the old achievements
   'GET /me/badges',
   'GET /me/badges/unseen',

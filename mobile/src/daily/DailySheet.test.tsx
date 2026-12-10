@@ -109,6 +109,33 @@ describe('the daily view', () => {
     }
   });
 
+  it('claims the garden’s gems for someone without the Zêr, with the gift beside them and the week’s dots', async () => {
+    let claimed = false;
+    const gems = { member: false, gewher: 15, gewherSchedule: [10, 10, 15, 15, 20, 20, 50] };
+    await open(fourDayView({ daily: { canClaim: true, learnedToday: true, claimableDay: 3, reward: 0, cycleDay: 2, ...gems } }), {
+      [TODAY_PATH]: () =>
+        ok(
+          claimed
+            ? fourDayView({ daily: { canClaim: false, learnedToday: true, alreadyClaimedToday: true, claimableDay: 3, reward: 0, cycleDay: 3, ...gems } })
+            : fourDayView({ daily: { canClaim: true, learnedToday: true, claimableDay: 3, reward: 0, cycleDay: 2, ...gems } }),
+        ),
+      'POST /rewards/daily/claim': () => {
+        claimed = true;
+        const gift = { sku: 'gift-tea', name: 'Tea', assetUrl: null };
+        return ok({ claimed: true, cycleDay: 3, reward: 0, balance: 0, gewher: 15, gewherBalance: 65, member: false, bagGift: gift });
+      },
+    });
+    const card = within(screen.getByTestId('daily-zer'));
+    expect(card.getByRole('heading', { name: 'Daily gems' })).toBeTruthy();
+    expect(card.getByText('Day 3 reward: +15 gems for your garden')).toBeTruthy();
+    expect(screen.getByTestId('daily-cycle').children).toHaveLength(7);
+    expect(card.queryByText(/Zêr/)).toBeNull();
+    fireEvent.click(card.getByRole('button', { name: 'Claim' }));
+    expect(await card.findByText('+15 gems claimed!')).toBeTruthy();
+    expect(card.getByText(/is in your gift bag/)).toBeTruthy();
+    expect(card.queryByText(/Zêr/)).toBeNull();
+  });
+
   it('asks for a lesson first, with the way to Learn', async () => {
     const learn = vi.fn();
     await open(fourDayView({ daily: { canClaim: false, learnedToday: false, claimableDay: 3, reward: 20, cycleDay: 2 } }), {}, learn);

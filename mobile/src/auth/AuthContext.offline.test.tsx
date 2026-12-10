@@ -135,10 +135,14 @@ describe('restoring a session with no network', () => {
     net.set(true);
     const storage = memoryStorage({ accessToken: 'acc', refreshToken: 'ref' });
     const { result } = renderHook(() => useAuth(), { wrapper: wrapperWith(storage) });
+    expect(result.current.reaching).toBe(false);
     await waitFor(() => expect(fetchFn).toHaveBeenCalledTimes(1));
     expect(result.current.status).toBe('restoring');
+    // The launch screen says it is still trying, and stops saying so once Hevalo answers.
+    await waitFor(() => expect(result.current.reaching).toBe(true));
     up = true;
     await waitFor(() => expect(result.current.status).toBe('signedIn'), { timeout: 4000 });
+    expect(result.current.reaching).toBe(false);
   });
 
   it('still signs out when the session itself is refused', async () => {

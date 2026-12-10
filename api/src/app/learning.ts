@@ -71,8 +71,8 @@ import { registerStoryRoutes } from '../stories/routes.js';
 import { StoriesService } from '../stories/service.js';
 import { StreakService } from '../streaks/service.js';
 import { registerStreakRoutes } from '../streaks/routes.js';
-import { registerTreeRoutes } from '../trees/routes.js';
-import type { TreeService } from '../trees/service.js';
+import { registerGardenRoutes } from '../garden/routes.js';
+import type { GardenService } from '../garden/service.js';
 import type { WalletService } from '../wallet/service.js';
 import type { BuildAppOptions } from '../app.js';
 
@@ -110,7 +110,7 @@ export function registerProgression(
   return progression;
 }
 
-/** Lessons, practice, the daily rewards, streaks, quests and tree, the learning games, leaderboards and the dictionary. */
+/** Lessons, practice, the daily rewards, streaks, quests and garden, the learning games, leaderboards and the dictionary. */
 export function registerLearning(
   app: FastifyInstance,
   config: AppConfig,
@@ -118,7 +118,7 @@ export function registerLearning(
   deps: Progression & {
     wallet: WalletService;
     earn: EarnService;
-    trees: TreeService;
+    gardens: GardenService;
     publicUrl: (key: string) => string | null;
   },
 ): { playEvents: PlayEvents } {
@@ -132,12 +132,12 @@ export function registerLearning(
   registerMembersBoxRoutes(app);
   // a streak that ended, won back by a day's learning (or a Hevalo+ member's free restore of the month)
   registerStreakRoutes(app, new StreakService(app.db, wallet));
-  // today's three quests, moved by finished lessons and practice, each paying a chest of Zêr
+  // today's three quests, moved by finished lessons and practice, each paying a chest of gems, and Zêr to a member
   registerDailyQuestRoutes(app, new DailyQuestService(app.db, wallet));
   // the potions that fill a lesson's hearts again, found in quest chests and never sold
-  registerPotionRoutes(app);
-  // the learner's tree: planted once, watered with what lessons earn, another kind bought with Zêr
-  registerTreeRoutes(app, deps.trees);
+  registerPotionRoutes(app, wallet);
+  // the learner's garden: watered with what lessons earn, grown and picked for gems, which buy more for it
+  registerGardenRoutes(app, deps.gardens);
   registerReviewRoutes(app);
   registerPracticeRoutes(app, xp, badges);
   // The learning games (Build a Sentence and after): approved content only, rounds made and checked here, paid by

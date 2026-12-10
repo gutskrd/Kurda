@@ -5,34 +5,34 @@ export const ku: EmailLanguage = {
   emails: {
     'verify-email': {
       subject: 'E-nameya xwe piştrast bike',
-      text: 'Bi xêr hatî Hevalo!\n\nJi bo ku sazkirina hesabê xwe biqedînî, navnîşana e-nameya xwe piştrast bike: {link}\n\nEv girêdan ji bo 24 demjimêran derbasdar e. Heke te hesabekî Hevalo çênekiribe, tu dikarî vê e-nameyê paşguh bikî.\n\nTîma Hevalo',
+      text: 'Bi xêr hatî Hevalo!\n\nJi bo ku sazkirina tomara xwe biqedînî, navnîşana e-nameya xwe piştrast bike: {link}\n\nEv girêdan ji bo 24 demjimêran derbasdar e. Heke te tomareke Hevalo çênekiribe, tu dikarî vê e-nameyê paşguh bikî.\n\nTîma Hevalo',
       button: 'E-nameya xwe piştrast bike',
     },
     'verify-email-code': {
       subject: 'Koda piştrastkirinê ya Hevalo',
-      text: 'Bi xêr hatî Hevalo!\n\nJi bo ku sazkirina hesabê xwe biqedînî, vê kodê binivîse:\n\n{code}\n\nEv kod ji bo 15 xulekan derbasdar e.\n\nHeke te ev kod nexwestibe, tu dikarî vê e-nameyê paşguh bikî.\n\nTîma Hevalo',
+      text: 'Bi xêr hatî Hevalo!\n\nJi bo ku sazkirina tomara xwe biqedînî, vê kodê binivîse:\n\n{code}\n\nEv kod ji bo 15 xulekan derbasdar e.\n\nHeke te ev kod nexwestibe, tu dikarî vê e-nameyê paşguh bikî.\n\nTîma Hevalo',
     },
     'password-reset': {
       subject: 'Şîfreya xwe ji nû ve saz bike',
-      text: 'Silav {username},\n\nKesekî xwest şîfreya hesabê te yê Hevalo ji nû ve saz bike. Heke ew tu bûyî, bi vê girêdanê şîfreyeke nû hilbijêre:\n\n{link}\n\nEv girêdan ji bo demjimêrekê derbasdar e û tenê carekê dixebite.\n\nHeke te ev nexwestibe, tu dikarî vê e-nameyê paşguh bikî: şîfreya te wek xwe dimîne.\n\nHeke ev e-name bêyî daxwaza te dîsa û dîsa tên, ji me re binivîse û em ê alîkariya te bikin ku hesabê te ewle bimîne.\n\nTîma Hevalo',
+      text: 'Silav {username},\n\nKesekî xwest şîfreya tomara te ya Hevalo ji nû ve saz bike. Heke ew tu bûyî, bi vê girêdanê şîfreyeke nû hilbijêre:\n\n{link}\n\nEv girêdan ji bo demjimêrekê derbasdar e û tenê carekê dixebite.\n\nHeke te ev nexwestibe, tu dikarî vê e-nameyê paşguh bikî: şîfreya te wek xwe dimîne.\n\nHeke ev e-name bêyî daxwaza te dîsa û dîsa tên, ji me re binivîse û em ê alîkariya te bikin ku tomara te ewle bimîne.\n\nTîma Hevalo',
       button: 'Şîfreyê nû bike',
     },
     'password-changed': {
       subject: 'Şîfreya te hate guhertin',
-      text: 'Silav {username},\n\nŞîfreya hesabê te yê Hevalo niha hate guhertin.\n\nHeke ev tu bûyî, ne hewce ye tu tiştekî din bikî.\n\nHeke ne tu bûyî, tavilê şîfreya xwe ji nû ve saz bike (li ser rûpela têketinê “Şîfreya xwe ji bîr kir?” hilbijêre) û bi me re têkilî deyne.\n\nTîma Hevalo',
+      text: 'Silav {username},\n\nŞîfreya tomara te ya Hevalo niha hate guhertin.\n\nHeke ev tu bûyî, ne hewce ye tu tiştekî din bikî.\n\nHeke ne tu bûyî, tavilê şîfreya xwe ji nû ve saz bike (li ser rûpela têketinê “Şîfreya xwe ji bîr kir?” hilbijêre) û bi me re têkilî deyne.\n\nTîma Hevalo',
     },
     'username-changed': {
       subject: 'Navê te yê bikarhêner hate guhertin',
-      text: 'Silav {username},\n\nNavê bikarhêner ê hesabê te yê Hevalo niha ji {previous} bû {username} ({time}).\n\nHeke ev tu bûyî, ne hewce ye tu tiştekî din bikî. Navê te yê berê {holdDays} rojan ji bo te tê parastin, da ku kesekî din nikaribe wî bigire, û tu dikarî piştî {cooldownDays} rojan navê xwe dîsa biguherînî.\n\nHeke ne tu bûyî, tavilê şîfreya xwe biguherîne (Mîheng, paşê Şîfre) û bi me re têkilî deyne.\n\nTîma Hevalo',
+      text: 'Silav {username},\n\nNavê bikarhêner ê tomara te ya Hevalo niha ji {previous} bû {username} ({time}).\n\nHeke ev tu bûyî, ne hewce ye tu tiştekî din bikî. Navê te yê berê {holdDays} rojan ji bo te tê parastin, da ku kesekî din nikaribe wî bigire, û tu dikarî piştî {cooldownDays} rojan navê xwe dîsa biguherînî.\n\nHeke ne tu bûyî, tavilê şîfreya xwe biguherîne (Mîheng, paşê Şîfre) û bi me re têkilî deyne.\n\nTîma Hevalo',
     },
     'oauth-no-password': {
-      subject: 'Ji bo hesabê xwe şîfreyekê saz bike',
-      text: 'Silav {username},\n\nKesekî xwest şîfreya hesabê te yê Hevalo ji nû ve saz bike. Hesabê te hê bê şîfre ye, ji ber ku tu bi xizmeteke din têdikevî.\n\nHeke tu dixwazî bi navnîşana e-nameya xwe û şîfreyekê jî têkevî, li vir yekê saz bike: {link}\n\nEv girêdan ji bo demjimêrekê derbasdar e. Heke te ev daxwaz nekiriye, tu dikarî vê e-nameyê paşguh bikî: tiştek nayê guhertin.\n\nTîma Hevalo',
+      subject: 'Ji bo tomara xwe şîfreyekê saz bike',
+      text: 'Silav {username},\n\nKesekî xwest şîfreya tomara te ya Hevalo ji nû ve saz bike. Tomara te hê bê şîfre ye, ji ber ku tu bi xizmeteke din têdikevî.\n\nHeke tu dixwazî bi navnîşana e-nameya xwe û şîfreyekê jî têkevî, li vir yekê saz bike: {link}\n\nEv girêdan ji bo demjimêrekê derbasdar e. Heke te ev daxwaz nekiriye, tu dikarî vê e-nameyê paşguh bikî: tiştek nayê guhertin.\n\nTîma Hevalo',
       button: 'Şîfreyekê saz bike',
     },
     'deletion-notice': {
-      subject: 'Hesabê te dê were jêbirin',
-      text: 'Silav {username},\n\nTe xwest ku em hesabê te yê Hevalo jê bibin. Ew ê piştî {graceDays} rojan, bi hemû tiştên tê de, bi tevahî were jêbirin.\n\nHeke tu poşman bibî, berî wê dîsa têkeve: jêbirin tê betalkirin, û hesab û pêşketina te wek xwe dimînin.\n\nHeke te ev daxwaz nekiriye, niha têkeve û şîfreya xwe biguherîne.\n\nTîma Hevalo',
+      subject: 'Tomara te dê were jêbirin',
+      text: 'Silav {username},\n\nTe xwest ku em tomara te ya Hevalo jê bibin. Ew ê piştî {graceDays} rojan, bi hemû tiştên tê de, bi tevahî were jêbirin.\n\nHeke tu poşman bibî, berî wê dîsa têkeve: jêbirin tê betalkirin, û tomar û pêşketina te wek xwe dimînin.\n\nHeke te ev daxwaz nekiriye, niha têkeve û şîfreya xwe biguherîne.\n\nTîma Hevalo',
     },
     'moderation-urgent': {
       subject: 'Raporeke lezgîn a nû li benda nirxandinê ye',
@@ -49,7 +49,7 @@ export const ku: EmailLanguage = {
     },
     'copyright-upheld': {
       subject: 'Agahdariya te ya mafê nivîskariyê: biryara me ({reference})',
-      text: 'Me li agahdariya te ya mafê nivîskariyê {reference} nêrî, me ew pejirand û me li dijî hesabê têkildar gav avêt.\n\nAgahdariya te ne li ser şandiyekê bû ku em karibin rakin, ji ber vê yekê tiştek ji ber wê nehat rakirin. Heke naverok hîn li Hevalo be, girêdana wê ya rast ji {contact} re bişîne û referansa xwe bi nav bike.\n\nHevalo',
+      text: 'Me li agahdariya te ya mafê nivîskariyê {reference} nêrî, me ew pejirand û me li dijî tomara têkildar gav avêt.\n\nAgahdariya te ne li ser şandiyekê bû ku em karibin rakin, ji ber vê yekê tiştek ji ber wê nehat rakirin. Heke naverok hîn li Hevalo be, girêdana wê ya rast ji {contact} re bişîne û referansa xwe bi nav bike.\n\nHevalo',
     },
     'copyright-kept': {
       subject: 'Agahdariya te ya mafê nivîskariyê: biryara me ({reference})',
@@ -60,31 +60,31 @@ export const ku: EmailLanguage = {
       text: 'Kesê ku naveroka di {reference} de şandibû bersiveke dijber şand. Ew dibêje ku ew bi şaşî hat rakirin an jî şaş hat naskirin. Bersiva wî/wê, wek ku hatiye şandin:\n\nNav: {name}\nNavnîşan: {address}\nTelefon: {phone}\nE-name: {email}\n\nDaxuyanî:\n{statement}\n\nEw di bin cezaya derewê de dibêje ku bi baweriya baş naverok bi şaşî hat rakirin, ku ew dadgehên ku 17 U.S.C. §512(g)(3)(D) bi nav dike dipejirîne, û ku ew ê belgeyên dadgehê ji te bipejirîne. Îmze: {signature}\n\nHeke tu berî {restoreDate} li {contact} ji me re nebêjî ku te dozek vekiriye, dibe ku em naverokê vegerînin.\n\nHevalo',
     },
     'new-sign-in': {
-      subject: 'Têketineke nû li hesabê te yê Hevalo',
-      text: 'Silav {username},\n\nHesabê te yê Hevalo niha li ser amûreke nû hate bikaranîn ({time}).\n\nHeke ev tu bûyî, ne hewce ye tu tiştekî bikî.\n\nHeke ne tu bûyî, niha şîfreya xwe ji nû ve saz bike (li ser rûpela têketinê “Şîfreya xwe ji bîr kir?” hilbijêre). Bi vî awayî tu li ser hemû amûran ji hesabê derdikevî.\n\nTîma Hevalo',
+      subject: 'Têketineke nû li tomara te ya Hevalo',
+      text: 'Silav {username},\n\nTomara te ya Hevalo niha li ser amûreke nû hate bikaranîn ({time}).\n\nHeke ev tu bûyî, ne hewce ye tu tiştekî bikî.\n\nHeke ne tu bûyî, niha şîfreya xwe ji nû ve saz bike (li ser rûpela têketinê “Şîfreya xwe ji bîr kir?” hilbijêre). Bi vî awayî tu li ser hemû amûran ji tomarê derdikevî.\n\nTîma Hevalo',
     },
     'sign-in-attempts': {
-      subject: 'Gelek hewldanên têketinê yên têkçûyî li hesabê te yê Hevalo',
-      text: 'Silav {username},\n\nKesekî ji bo hesabê te yê Hevalo çend şîfreyên şaş ceribandine, ji ber vê yekê me ji bo demekê têketinên ji amûrên nû rawestandin ({time}). Amûrên ku tu jixwe bi kar tînî bandor nabin.\n\nHeke ev tu bûyî, hinekî bisekine an şîfreya xwe ji nû ve saz bike (li ser rûpela têketinê “Şîfreya xwe ji bîr kir?” hilbijêre).\n\nHeke ne tu bûyî, şîfreya te nehatiye guhertin, lê baş e ku tu şîfreyeke nû hilbijêrî ku li cihekî din bi kar naynî.\n\nTîma Hevalo',
+      subject: 'Gelek hewldanên têketinê yên têkçûyî li tomara te ya Hevalo',
+      text: 'Silav {username},\n\nKesekî ji bo tomara te ya Hevalo çend şîfreyên şaş ceribandine, ji ber vê yekê me ji bo demekê têketinên ji amûrên nû rawestandin ({time}). Amûrên ku tu jixwe bi kar tînî bandor nabin.\n\nHeke ev tu bûyî, hinekî bisekine an şîfreya xwe ji nû ve saz bike (li ser rûpela têketinê “Şîfreya xwe ji bîr kir?” hilbijêre).\n\nHeke ne tu bûyî, şîfreya te nehatiye guhertin, lê baş e ku tu şîfreyeke nû hilbijêrî ku li cihekî din bi kar naynî.\n\nTîma Hevalo',
     },
     'security-alert': {
       subject: 'Hişyariya ewlehiyê ya Hevalo: {headline}',
-      text: 'Tiştek li Hevalo hewceyî baldariya te ye:\n\n{list}\n\nTomara ewlehiyê veke da ku bibînî çi qewimî, û wê wekî nirxandî nîşan bide: {link}\n\nHeke ew tu bûyî, ne hewce ye tu tiştekî din bikî. Heke ne tu bûyî, niha şîfreya xwe biguherîne.\n\nEwlehiya Hevalo',
-      button: 'Tomara ewlehiyê veke',
+      text: 'Tiştek li Hevalo hewceyî baldariya te ye:\n\n{list}\n\nTêbîniyên ewlehiyê veke da ku bibînî çi qewimî, û wê wekî nirxandî nîşan bide: {link}\n\nHeke ew tu bûyî, ne hewce ye tu tiştekî din bikî. Heke ne tu bûyî, niha şîfreya xwe biguherîne.\n\nEwlehiya Hevalo',
+      button: 'Têbîniyên ewlehiyê veke',
     },
     'account-suspended': {
-      subject: 'Hesabê te yê Hevalo hatiye rawestandin',
-      text: 'Silav {username},\n\nHesabê te yê Hevalo heta {until} hatiye rawestandin. {statement}\n\nRêzik: {rule}.\n\n{content}\n\n{review}\n\nTu difikirî ku me şaşî kiriye? Di nav şeş mehan de tu dikarî bixwazî ku kesek dîsa lê binêre. Têkeve da ku sedemê bixwînî û daxwaza nirxandinê bikî: {link}\n\nTu dikarî vê biryarê bibî ber dadgehê jî, an jî ber saziyeke pejirandî ya ku nakokiyan li derveyî dadgehê çareser dike.\n\nJi wir tu dikarî kopiyeke daneyên xwe an jêbirina hesabê xwe jî bixwazî.\n\nTîma Hevalo',
+      subject: 'Tomara te ya Hevalo hatiye rawestandin',
+      text: 'Silav {username},\n\nTomara te ya Hevalo heta {until} hatiye rawestandin. {statement}\n\nRêzik: {rule}.\n\n{content}\n\n{review}\n\nTu difikirî ku me şaşî kiriye? Di nav şeş mehan de tu dikarî bixwazî ku kesek dîsa lê binêre. Têkeve da ku sedemê bixwînî û daxwaza nirxandinê bikî: {link}\n\nTu dikarî vê biryarê bibî ber dadgehê jî, an jî ber saziyeke pejirandî ya ku nakokiyan li derveyî dadgehê çareser dike.\n\nJi wir tu dikarî kopiyeke daneyên xwe an jêbirina tomara xwe jî bixwazî.\n\nTîma Hevalo',
       button: 'Têkeve Hevalo',
     },
     'account-closed': {
-      subject: 'Hesabê te yê Hevalo hatiye girtin',
-      text: 'Silav {username},\n\nHesabê te yê Hevalo hatiye girtin, û tu êdî nikarî wî bi kar bînî. {statement}\n\nRêzik: {rule}.\n\n{content}\n\n{review}\n\nTu difikirî ku me şaşî kiriye? Di nav şeş mehan de tu dikarî bixwazî ku kesek dîsa lê binêre. Têkeve da ku sedemê bixwînî û daxwaza nirxandinê bikî: {link}\n\nTu dikarî vê biryarê bibî ber dadgehê jî, an jî ber saziyeke pejirandî ya ku nakokiyan li derveyî dadgehê çareser dike.\n\nJi wir tu dikarî kopiyeke daneyên xwe an jêbirina hesabê xwe jî bixwazî.\n\nTîma Hevalo',
+      subject: 'Tomara te ya Hevalo hatiye girtin',
+      text: 'Silav {username},\n\nTomara te ya Hevalo hatiye girtin, û tu êdî nikarî wê bi kar bînî. {statement}\n\nRêzik: {rule}.\n\n{content}\n\n{review}\n\nTu difikirî ku me şaşî kiriye? Di nav şeş mehan de tu dikarî bixwazî ku kesek dîsa lê binêre. Têkeve da ku sedemê bixwînî û daxwaza nirxandinê bikî: {link}\n\nTu dikarî vê biryarê bibî ber dadgehê jî, an jî ber saziyeke pejirandî ya ku nakokiyan li derveyî dadgehê çareser dike.\n\nJi wir tu dikarî kopiyeke daneyên xwe an jêbirina tomara xwe jî bixwazî.\n\nTîma Hevalo',
       button: 'Têkeve Hevalo',
     },
     'parental-ended': {
       subject: 'Çavdêriya dêûbavan ji bo {teen} bi dawî bû',
-      text: 'Silav {username},\n\n{teen} li Hevalo hesabê te ji çavdêriya dêûbavan qut kir ({time}). Êdî tu nikarî dema hînbûn û pêşketinê bibînî, an mîhengan biguherînî.\n\nHeke tu dixwazî hûn dîsa werin girêdan, pêşî pê re biaxive. Tu dikarî di Mîhengan de, paşê di Çavdêriya dêûbavan de, kodeke nû çêkî, û ew dikare wê li ser hesabê xwe binivîse.\n\nTîma Hevalo',
+      text: 'Silav {username},\n\n{teen} li Hevalo tomara te ji çavdêriya dêûbavan qut kir ({time}). Êdî tu nikarî dema hînbûn û pêşketinê bibînî, an mîhengan biguherînî.\n\nHeke tu dixwazî hûn dîsa werin girêdan, pêşî pê re biaxive. Tu dikarî di Mîhengan de, paşê di Çavdêriya dêûbavan de, kodeke nû çêkî, û ew dikare wê li ser tomara xwe binivîse.\n\nTîma Hevalo',
     },
     'parental-parent-added': {
       subject: 'Kesekî din wekî dêûbav bi {teen} ve hate girêdan',

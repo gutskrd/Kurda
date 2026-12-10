@@ -1,6 +1,7 @@
 /**
- * What today's Zêr offers in the daily view (GET /me/today, as GET /rewards/daily says it). The daily Zêr is a Hevalo+
- * member's; everyone claims the day for a small gift in the gift bag. Pure, so its states are pinned by tests.
+ * What today's reward offers in the daily view (GET /me/today, as GET /rewards/daily says it). The daily Zêr is a Hevalo+
+ * member's; everyone claims the day's gems for the garden and a small gift in the gift bag. Pure, so its states are
+ * pinned by tests.
  */
 
 export interface DailyStatus {
@@ -14,6 +15,9 @@ export interface DailyStatus {
   learnedToday?: boolean;
   /** The learner has the daily Zêr (a Hevalo+ member); absent on older responses, which gave it to everyone. */
   member?: boolean;
+  /** The garden's gems a claim now pays everyone, and the whole cycle's; absent on a server without gems. */
+  gewher?: number;
+  gewherSchedule?: number[];
 }
 
 /** What POST /rewards/daily/claim answers with, as much of it as the card shows. */
@@ -21,6 +25,9 @@ export interface DailyClaim {
   reward: number;
   /** The small gift the day put in the gift bag, for everyone; null when the bag was full, absent from an older server. */
   bagGift?: { sku: string; name: string; assetUrl: string | null } | null;
+  /** The gems the claim paid, and the learner's gems afterwards; absent on a server without gems. */
+  gewher?: number;
+  gewherBalance?: number;
   member?: boolean;
   /** Whether this account may be told what Hevalo+ adds: a known adult only. Absent means no. */
   nudges?: boolean;

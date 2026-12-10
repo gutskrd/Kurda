@@ -6,6 +6,7 @@
  */
 export const GAME_NAMES = {
   peyvok: 'Peyvok',
+  'cloud-flight': 'Kevok',
   'wordle-battle': 'Pêşbaziya Peyvan',
   rhyme: 'Peyvên Hevserwa',
   'rhyme-match': 'Pêşbaziya Serwayan',

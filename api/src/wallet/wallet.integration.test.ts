@@ -100,11 +100,11 @@ describe.skipIf(!DATABASE_URL)('wallet (integration)', () => {
     await wallet.credit({ userId, currency: 'zer', amount: 70, reason: 'refund' });
   });
 
-  it('writes no retired Gewher, while the history of it stays', async () => {
-    await expect(pool.query(`INSERT INTO wallet_balances (user_id, currency) VALUES ($1, 'gems')`, [userId])).rejects.toThrow(/zer_only/);
+  it('writes nothing under the first gems’ retired code, while the history of it stays', async () => {
+    await expect(pool.query(`INSERT INTO wallet_balances (user_id, currency) VALUES ($1, 'gems')`, [userId])).rejects.toThrow(/currency_check/);
     await expect(
       pool.query(`INSERT INTO wallet_ledger (user_id, currency, amount, reason) VALUES ($1, 'gems', 5, 'x')`, [userId]),
-    ).rejects.toThrow(/zer_only/);
+    ).rejects.toThrow(/wallet_ledger_written/);
   });
 
   it('idempotency keys make retries safe (credit and debit)', async () => {
@@ -173,7 +173,7 @@ describe.skipIf(!DATABASE_URL)('wallet (integration)', () => {
     });
     expect(res.statusCode).toBe(200);
     const body = res.json();
-    expect(body.balances).toEqual({ zer: 95 });
+    expect(body.balances).toEqual({ zer: 95, gewher: 0 });
     expect(body.history.length).toBeGreaterThanOrEqual(4);
     expect(body.history[0]).toHaveProperty('reason');
   });

@@ -9,6 +9,7 @@ import { MIN_TOUCH_TARGET } from '../a11y/a11y';
 import { useReducedMotion } from '../a11y/useReducedMotion';
 import { haptic } from '../feedback/haptics';
 import { useI18n } from '../i18n/I18nContext';
+import { allowsPictureCheck, pictureCheckAllowed } from '../legal/pictureCheck';
 import type { TranslationKey } from '../i18n/translations';
 import { useDirection } from '../reports/direction';
 import { springTo, timing } from '../theme/animate';
@@ -103,15 +104,30 @@ export function PostCamera({
     [],
   );
   // The composer's callbacks change as it draws; the print's moment must reach the latest ones.
-  const latest = useRef({ onPicture, onDone });
-  latest.current = { onPicture, onDone };
+  const latest = useRef({ onPicture, onDone, onClose });
+  latest.current = { onPicture, onDone, onClose };
 
-  // Asked as the camera first opens: the tap that opened it is the reason, so nothing of ours stands before the question.
+  // Whether the person has agreed to pictures being checked (legal/pictureCheck.ts); asked once, before the phone's own
+  // camera question, and without a yes the camera closes.
+  const [checked, setChecked] = useState(pictureCheckAllowed);
+  const checking = useRef(false);
   useEffect(() => {
-    if (!permission || permission.granted || permission.status !== 'undetermined' || !permission.canAskAgain || asked.current) return;
+    if (checked || checking.current) return;
+    checking.current = true;
+    void allowsPictureCheck(t).then((allowed) => {
+      if (!alive.current) return;
+      if (allowed) setChecked(true);
+      else latest.current.onClose();
+    });
+  }, [checked, t]);
+
+  // Asked as the camera first opens: the tap that opened it is the reason, so nothing of ours but the picture check,
+  // asked once ever, stands before the question.
+  useEffect(() => {
+    if (!checked || !permission || permission.granted || permission.status !== 'undetermined' || !permission.canAskAgain || asked.current) return;
     asked.current = true;
     void requestPermission();
-  }, [permission, requestPermission]);
+  }, [checked, permission, requestPermission]);
 
   // Back from the phone's settings, the camera may be on now.
   useEffect(() => {
@@ -130,7 +146,7 @@ export function PostCamera({
   };
 
   const shoot = useCallback(async () => {
-    if (!camera.current || shooting.current) return;
+    if (!checked || !camera.current || shooting.current) return;
     shooting.current = true;
     try {
       const taken = await camera.current.takePictureAsync({ quality: SHOT_QUALITY, exif: false });
@@ -143,7 +159,7 @@ export function PostCamera({
       shooting.current = false;
       haptic('error');
     }
-  }, []);
+  }, [checked]);
 
   // The print's moment: a flash, the frame shrinking into a white-bordered print, a rest, and up into the post.
   const flashLight = useRef(new Animated.Value(0)).current;

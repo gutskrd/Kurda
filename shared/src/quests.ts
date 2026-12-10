@@ -67,6 +67,12 @@ export interface ChestOpening {
   earnsZer: boolean;
   /** true when the chest held a potion, now on the learner's shelf; absent when it held none or the shelf had no room */
   potion?: true;
+  /** the gems the chest held for the garden, the first chest's extra included */
+  gewher: number;
+  /** the learner's gems afterwards */
+  gewherBalance: number;
+  /** the first chest's extra, inside `gewher`; absent on every chest after it */
+  firstGewher?: number;
 }
 
 /** One quest as a list shows it: where its bar starts (`from`) and stands (`to`). */

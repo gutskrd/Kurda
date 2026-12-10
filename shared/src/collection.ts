@@ -3,10 +3,10 @@
  * given, each with who gave it as far as the viewer may see them, and for the owner alone what they gave. Shared so
  * the API and both apps agree on the shape, and on the badge row a profile shows beside its handle.
  */
-import { hasTreeArt } from './art/trees.js';
 import type { ProfileBadge, ShowcaseBadge } from './badges.js';
 import type { LeagueTier } from './leagues.js';
-import type { TreeGlimpse } from './tree.js';
+import type { GardenGlimpse } from './garden.js';
+import { gardenEmblem } from './garden-scene.js';
 
 /** Most icons, and most distinct gift items in each list, one answer holds; `total` says how many there are. */
 export const COLLECTION_LIST_MAX = 60;
@@ -94,7 +94,7 @@ export function giverSealLevel(givenTo: number): number {
 /** Most pictures the badge row beside a profile's handle holds; the rest are counted as "+N", so the row stays quiet. */
 export const BADGE_ROW_MAX = 3;
 
-export type BadgeRowItem = { kind: 'league'; tier: LeagueTier } | { kind: 'tree'; tree: TreeGlimpse } | { kind: 'badge'; badge: ShowcaseBadge };
+export type BadgeRowItem = { kind: 'league'; tier: LeagueTier } | { kind: 'garden'; garden: GardenGlimpse } | { kind: 'badge'; badge: ShowcaseBadge };
 
 /**
  * Earned badges in the order a profile shows them: the chosen three first, then the rest newest first. A server that
@@ -106,21 +106,21 @@ export function badgesInOrder(showcase: readonly ShowcaseBadge[] = [], earned?: 
   return [...chosen, ...all.filter((b) => !showcase.some((s) => s.key === b.key))];
 }
 
-/** The badge row: the league, the tree where it can be drawn, then the badges in order, cut at `BADGE_ROW_MAX`. */
+/** The badge row: the badges in order, then the league and the garden once something stands in it, cut at `BADGE_ROW_MAX`. */
 export function badgeRow({
   league,
-  tree,
+  garden,
   badges,
 }: {
   league?: LeagueTier | null;
-  tree?: TreeGlimpse | null;
+  garden?: GardenGlimpse | null;
   badges: readonly ShowcaseBadge[];
 }): { shown: BadgeRowItem[]; more: number } {
-  // The badges the person chose come first, since three pictures are the person's top three; then the league and the tree.
+  // The badges the person chose come first, since three pictures are the person's top three; then the league and the garden.
   const all: BadgeRowItem[] = [
     ...badges.map((badge) => ({ kind: 'badge' as const, badge })),
     ...(league ? [{ kind: 'league' as const, tier: league }] : []),
-    ...(tree && hasTreeArt(tree.species) ? [{ kind: 'tree' as const, tree }] : []),
+    ...(garden && gardenEmblem(garden) ? [{ kind: 'garden' as const, garden }] : []),
   ];
   return { shown: all.slice(0, BADGE_ROW_MAX), more: Math.max(0, all.length - BADGE_ROW_MAX) };
 }

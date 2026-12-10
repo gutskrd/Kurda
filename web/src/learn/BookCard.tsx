@@ -5,7 +5,7 @@ import { BookCardSkeleton } from '../components/skeletons';
 import { useApiGet } from '../lib/useApi';
 import { useLocale, useT } from '../i18n/I18nProvider';
 import { BookIcon } from '../components/icons';
-import '../tree/tree.css';
+import './book.css';
 
 /**
  * Hevalo's book in Stories: a card that downloads the PDF of every online chapter (api/src/books), shown only once a chapter
@@ -22,13 +22,13 @@ export function BookCard(): React.JSX.Element | null {
   if (count === 0) return null;
   const chapters = new Intl.NumberFormat(locale).format(count);
   return (
-    <a className="tree-card book-card" href={`${API_URL}/books/road.pdf`} download>
-      <span className="tree-card-art book-card-art" aria-hidden="true" dangerouslySetInnerHTML={face} />
-      <span className="tree-card-text">
-        <span className="tree-card-title">{t('book.card.title')}</span>
-        <span className="tree-card-sub">{count === 1 ? t('book.card.subOne') : t('book.card.sub', { count: chapters })}</span>
+    <a className="book-card" href={`${API_URL}/books/road.pdf`} download>
+      <span className="book-card-art" aria-hidden="true" dangerouslySetInnerHTML={face} />
+      <span className="book-card-text">
+        <span className="book-card-title">{t('book.card.title')}</span>
+        <span className="book-card-sub">{count === 1 ? t('book.card.subOne') : t('book.card.sub', { count: chapters })}</span>
       </span>
-      <BookIcon size={20} className="tree-card-go" />
+      <BookIcon size={20} className="book-card-go" />
     </a>
   );
 }

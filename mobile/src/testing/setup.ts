@@ -23,5 +23,8 @@ vi.mock('../welcome/Glass', () => import('../welcome/testing/glass'));
 /* The phone requires each language's strings by name, which only the bundler resolves; tests import all nine instead. */
 vi.mock('../i18n/catalogueFiles', () => import('../i18n/testing/catalogueFiles'));
 
+/* Every test has agreed to pictures being checked (legal/pictureCheck.ts); that question's own tests use the real one. */
+vi.mock('../legal/pictureCheck', () => ({ allowsPictureCheck: () => Promise.resolve(true), pictureCheckAllowed: () => true }));
+
 /* Each test starts with no sheet up or just gone: sheets that open by themselves take turns (theme/sheetTurns). */
 afterEach(() => resetSheetTurns());

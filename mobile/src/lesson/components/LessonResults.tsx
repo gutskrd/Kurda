@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Animated, ScrollView, StyleSheet, View } from 'react-native';
+import { Animated, Image, ScrollView, StyleSheet, View } from 'react-native';
 import { Text } from '../../theme/Text';
 import { Pressable } from '../../theme/Pressable';
 import {
@@ -17,7 +17,9 @@ import {
   sittingClock,
   sittingPace,
   type AfterResults,
+  type GardenWater,
   type Hearts,
+  type KeepsakeKey,
   type ResultsAction,
   type WordPictureId,
 } from '@kurda/shared';
@@ -47,7 +49,7 @@ import { knownTier, leagueName } from '../../leagues/format';
 import { QuestsScreen } from '../../quests/QuestsScreen';
 import type { Locale, TranslationKey } from '../../i18n/translations';
 import type { Exercise, SessionResults } from '../types';
-import { WaterDrop } from '../../tree/TreeArt';
+import { GARDEN_PICTURE_FILES } from '../../garden/pictureFiles';
 import { ShareWin } from '../../share/ShareWin';
 import { lessonShare } from '../../share/winText';
 import { StreakMoment } from './StreakMoment';
@@ -96,6 +98,18 @@ const MISTAKES_OPEN = 3;
 
 /** A heart in the results' "Hearts kept" row. */
 const KEPT_HEART = 28;
+
+/** A keepsake's picture in the row that says it came to the garden. */
+const KEEPSAKE = 28;
+
+/** Each keepsake's Kurdish name, which the row that says it arrived gives. */
+const KEEPSAKE_NAME: Record<KeepsakeKey, TranslationKey> = {
+  flag: 'garden.kind.flag.name',
+  sunStone: 'garden.kind.sunStone.name',
+  awardCup: 'garden.kind.awardCup.name',
+  kilim: 'garden.kind.kilim.name',
+  appleCup: 'garden.kind.appleCup.name',
+};
 
 const ACTION_WORDS: Record<ResultsAction, TranslationKey> = {
   next: 'lesson.results.next',
@@ -334,7 +348,7 @@ export function LessonResults({
             ) : null}
           </View>
 
-          <Rows moments={moments} travel={plan.travel} water={results.tree?.gained ?? 0} hearts={results.hearts ?? null} keptAll={keptAll} lost={lost} />
+          <Rows moments={moments} travel={plan.travel} garden={results.garden ?? null} hearts={results.hearts ?? null} keptAll={keptAll} lost={lost} />
 
           {actions.stopHere ? <Text style={[styles.note, { color: colors.textPrimary }]}>{t('lesson.results.goalDoneStop')}</Text> : null}
 
@@ -584,19 +598,21 @@ function StatCard({
 
 /**
  * What else the lesson moved: the hearts it kept (and, with any lost, that each miss taught something), today's goal from its old to its new place (at `goalAtMs`), then the
- * league place and a new level fading in. A row whose numbers could not be read is left out, never guessed.
+ * league place, a new level, the water it earned the garden and any keepsake it set down there fading in. A row whose
+ * numbers could not be read is left out, never guessed.
  */
 function Rows({
   moments,
   travel,
-  water,
+  garden,
   hearts,
   keptAll,
   lost,
 }: {
   moments: LessonMoments;
   travel: boolean;
-  water: number;
+  /** What the lesson brought the garden; null on a replay or from a server without gardens. */
+  garden: GardenWater | null;
   hearts: Hearts | null;
   keptAll: boolean;
   /** Hearts lost on the way, potions or not. */
@@ -608,6 +624,8 @@ function Rows({
   const { t, locale } = useI18n();
   const dir = useDirection();
   const goal = moments.goal ?? null;
+  const water = garden?.gained ?? 0;
+  const keepsakes = garden?.keepsakes ?? [];
   const tier = moments.league ? knownTier(moments.league.tier) : null;
   const league = moments.league && tier ? moments.league : null;
   const opened = useRef(Date.now());
@@ -628,8 +646,8 @@ function Rows({
     return () => clearTimeout(id);
   }, [from, to, travel]);
 
-  // The league and the level fade in after the goal, whenever their numbers arrive.
-  const later = league !== null || moments.level !== null;
+  // The league, the level and the garden fade in after the goal, whenever their numbers arrive.
+  const later = league !== null || moments.level !== null || water > 0 || keepsakes.length > 0;
   useEffect(() => {
     if (!later) return;
     if (!travel) {
@@ -641,7 +659,7 @@ function Rows({
     return () => run.stop();
   }, [later, travel, rows]);
 
-  if (!hearts && !goal && !moments.goalMet && !league && moments.level === null && water <= 0) return null;
+  if (!hearts && !goal && !moments.goalMet && !league && moments.level === null && water <= 0 && keepsakes.length === 0) return null;
   const met = goal ? goal.to >= goal.target : moments.goalMet;
   const goalWords = met
     ? t('learn.today.goalMet')
@@ -710,13 +728,27 @@ function Rows({
           <Text style={[styles.rowText, dir.text, { color: colors.textPrimary }]}>{t('lesson.levelUp', { level: formatNumber(moments.level, locale) })}</Text>
         </Animated.View>
       ) : null}
-      {/* The water this session earned the learner's tree. */}
+      {/* The water this session earned the learner's garden, its drop a picture beside the words that say it. */}
       {water > 0 ? (
         <Animated.View style={[styles.row, { flexDirection: dir.row, backgroundColor: colors.controlTrack, opacity: rows }]} testID="lesson-water">
-          <WaterDrop size={18} />
-          <Text style={[styles.rowText, dir.text, { color: colors.textPrimary }]}>{t('tree.results.water', { count: formatNumber(water, locale) })}</Text>
+          <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+            <Icon name="water" size={18} />
+          </View>
+          <Text style={[styles.rowText, dir.text, { color: colors.textPrimary }]}>{t('garden.results.water', { count: formatNumber(water, locale) })}</Text>
         </Animated.View>
       ) : null}
+      {keepsakes.map((key) => (
+        <Animated.View key={key} style={[styles.row, { flexDirection: dir.row, backgroundColor: colors.controlTrack, opacity: rows }]} testID={`lesson-keepsake-${key}`}>
+          <Image
+            source={GARDEN_PICTURE_FILES[key]}
+            style={styles.keepsake}
+            resizeMode="contain"
+            accessibilityElementsHidden
+            importantForAccessibility="no-hide-descendants"
+          />
+          <Text style={[styles.rowText, dir.text, { color: colors.textPrimary }]}>{t('garden.keepsake.arrived', { name: t(KEEPSAKE_NAME[key]) })}</Text>
+        </Animated.View>
+      ))}
     </View>
   );
 }
@@ -750,6 +782,7 @@ const styles = StyleSheet.create({
   row: { alignItems: 'center', gap: spacing.sm, borderRadius: radii.md, paddingVertical: spacing.sm, paddingHorizontal: spacing.md, minHeight: 48 },
   rowText: { flex: 1, fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
   rowStack: { flex: 1, gap: 2 },
+  keepsake: { width: KEEPSAKE, height: KEEPSAKE },
   rowHead: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
   rowNote: { fontSize: typography.sizes.text },
   rowUp: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold },

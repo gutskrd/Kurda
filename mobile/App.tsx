@@ -85,7 +85,7 @@ import { RefreshedNotice } from './src/shop/RefreshedItems';
 import { LeagueScreen } from './src/leagues/LeagueScreen';
 import { RankingsScreen } from './src/leagues/RankingsScreen';
 import { BadgesScreen } from './src/badges/BadgesScreen';
-import { TreeScreen } from './src/tree/TreeScreen';
+import { GardenScreen } from './src/garden/GardenScreen';
 import { BadgeCelebrationHost } from './src/badges/BadgeCelebrationHost';
 import { SocialScreen } from './src/social/SocialScreen';
 import { SearchScreen } from './src/search/SearchScreen';
@@ -119,6 +119,7 @@ import { useReducedMotion } from './src/a11y/useReducedMotion';
 import { OfflineBanner } from './src/net/OfflineBanner';
 import { NoticeToasts } from './src/theme/NoticeToasts';
 import { AppErrorBoundary } from './src/errors/AppErrorBoundary';
+import { LastResort } from './src/errors/LastResort';
 import { noteScreen } from './src/errors/crashReporting';
 import { SettingsScreen } from './src/screens/SettingsScreen';
 import { SettingsPageScreen } from './src/settings/SettingsPageScreen';
@@ -512,8 +513,8 @@ function SignedInRoot() {
       <RootStack.Screen name="Badges" options={card}>
         {({ navigation }) => <BadgesScreen onExit={backFrom(navigation)} />}
       </RootStack.Screen>
-      <RootStack.Screen name="Tree" options={card}>
-        {({ navigation }) => <TreeScreen onExit={backFrom(navigation)} />}
+      <RootStack.Screen name="Garden" options={card}>
+        {({ route, navigation }) => <GardenScreen seeds={route.params?.seeds === true} onExit={backFrom(navigation)} />}
       </RootStack.Screen>
       {/* One page per person, as per conversation (rootStack.userProfileRouteId). */}
       <RootStack.Screen name="UserProfile" options={card} getId={userProfileRouteId}>
@@ -918,7 +919,7 @@ function SignedInRoot() {
 }
 
 function Root() {
-  const { status, user, ageStop, suspension, clearSuspension, baseUrl } = useAuth();
+  const { status, user, ageStop, suspension, clearSuspension, baseUrl, reaching } = useAuth();
   const onboarding = useOnboarding();
   const { locale } = useI18n();
   // Past the intro, a later launch opens on the sign-in choice; the language is kept with it.
@@ -939,7 +940,7 @@ function Root() {
   }, [status, holding, keepLaunchLink]);
 
   if (status === 'restoring' || !onboarding.ready) {
-    return <LaunchScreen />;
+    return <LaunchScreen reaching={reaching} />;
   }
 
   // Refused at sign-in or refresh because the account is suspended: show the reasons and how to request a review.
@@ -1125,6 +1126,8 @@ export default function App() {
     void prepareAudioSession();
   }, []);
   return (
+    // A throw in the providers themselves still ends on a screen with a way back, not a closed app.
+    <LastResort>
     <SafeAreaProvider>
       {/* Keeps every screen clear of the camera on a phone that reports no top inset. */}
       <SafeAreaFloor>
@@ -1152,6 +1155,7 @@ export default function App() {
       </GazeArea>
       </SafeAreaFloor>
     </SafeAreaProvider>
+    </LastResort>
   );
 }
 

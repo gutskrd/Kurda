@@ -1,11 +1,11 @@
 # The App Store listing
 
-What goes into App Store Connect for Hevalo 1.0.0, in each language the store
+What goes into App Store Connect for Hevalo 1.1.0, its first version there, in each language the store
 offers that the app speaks. Kurdish is not one of the store's listing
 languages, so a Kurdish speaker sees the English listing or the one in their
 phone's language; the Kurdish words in it are kept in Hawar letters.
 
-Everything here describes the app as it is in the 1.0.0 build. A sentence that
+Everything here describes the app as it is in the 1.1.0 build. A sentence that
 stops being true (a Soranî course arrives, something is sold) changes here in
 the same change that makes it so. `node scripts/check-listing.mjs` checks every
 field against the store's limits.
@@ -343,6 +343,8 @@ serve every language until each has its own). They are in
 Google Play also takes the feature graphic, `play-feature-graphic.jpg`
 (1024 × 500): Hevalo with the apple, "Hevalo" and "Learn Kurdish,
 together" beside him in the sun, the ribbon, and the lesson and chat screens.
+Its store icon, `play-icon.png` (512 × 512), is the app icon, made with it by
+`scripts/generate-brand-marks.mjs`.
 
 - Each set is cut from one long picture of grass, so its light and the kilim
   ribbon lying in it (madder, ivory, saffron and indigo, woven in stepped

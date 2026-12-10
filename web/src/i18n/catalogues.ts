@@ -1,5 +1,6 @@
 import { DEFAULT_LOCALE, isAppLocale, localeFromTag, parseWinLink, winLinkLocale, type AppLocale } from '@kurda/shared';
 import type { Catalogue } from './en';
+import { appLocale } from '../lib/inApp';
 import { readRenamed } from '../lib/renamedKey';
 
 /**
@@ -55,12 +56,12 @@ export async function loadCatalogue(locale: AppLocale): Promise<Catalogue> {
 }
 
 /**
- * The visitor's language before rendering: this device's choice, else the language a shared win's link was sent in,
- * else the browser's, else the default. Shared by `main.tsx` and the provider so they agree; the account's choice comes
+ * The visitor's language before rendering: the phone app's, on a page it opened (lib/inApp.ts), else this device's
+ * choice, else the language a shared win's link was sent in, else the browser's, else the default. Shared by `main.tsx` and the provider so they agree; the account's choice comes
  * later via `AccountLocale`.
  */
 export function resolveLocale(): AppLocale {
-  return readStoredLocale() ?? sentLocale() ?? localeFromTag(typeof navigator === 'undefined' ? null : navigator.language) ?? DEFAULT_LOCALE;
+  return appLocale() ?? readStoredLocale() ?? sentLocale() ?? localeFromTag(typeof navigator === 'undefined' ? null : navigator.language) ?? DEFAULT_LOCALE;
 }
 
 /** A win's link names its sender's language (`?l=ku`), so a friend who has chosen none reads the page as its card was written. */

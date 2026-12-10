@@ -129,49 +129,64 @@ export function acceptName(input: string): string {
   return name;
 }
 
+/** The road's chapters and published lessons; a chapter is out when every lesson place in it has a published lesson. */
+export async function roadSize(db: Executor, course: string = ROAD_COURSE): Promise<RoadSize> {
+  const { rows } = await db.query<{ chapters: number; held_back: number; lessons: number; places: number }>(
+    `WITH places AS (
+       SELECT s.unit_id, l.skill_id, l.position, bool_or(l.status = 'published') AS out
+         FROM courses c JOIN units u ON u.course_id = c.id JOIN skills s ON s.unit_id = u.id JOIN lessons l ON l.skill_id = s.id
+        WHERE c.slug = $1 AND l.status <> 'archived'
+        GROUP BY s.unit_id, l.skill_id, l.position)
+     SELECT count(DISTINCT unit_id)::int AS chapters, count(DISTINCT unit_id) FILTER (WHERE NOT out)::int AS held_back,
+            count(*) FILTER (WHERE out)::int AS lessons, count(*)::int AS places
+       FROM places`,
+    [course],
+  );
+  const r = rows[0] ?? { chapters: 0, held_back: 0, lessons: 0, places: 0 };
+  return { chapters: r.chapters, chaptersOut: r.chapters - r.held_back, lessons: r.lessons, whole: r.places > 0 && r.lessons === r.places };
+}
+
+/** How many of the road's published lessons the learner finished, in the way that counts, at least once, twice and three times. */
+export async function roadFinished(db: Executor, userId: string, course: string = ROAD_COURSE): Promise<CertificateStanding['finished']> {
+  const { rows } = await db.query<{ once: number; twice: number; thrice: number }>(
+    `WITH road AS (
+       SELECT DISTINCT l.skill_id, l.position
+         FROM courses c JOIN units u ON u.course_id = c.id JOIN skills s ON s.unit_id = u.id JOIN lessons l ON l.skill_id = s.id
+        WHERE c.slug = $2 AND l.status = 'published'),
+     times AS (
+       SELECT l.skill_id, l.position, count(*)::int AS times
+         FROM lesson_sessions ls JOIN lessons l ON l.id = ls.lesson_id
+         JOIN road r ON r.skill_id = l.skill_id AND r.position = l.position
+        WHERE ls.user_id = $1 AND ls.completed_at IS NOT NULL
+          AND ${countsAsLearningSql('(SELECT count(*) FROM session_answers a WHERE a.session_id = ls.id AND a.accepted)', 'ls.total_count')}
+        GROUP BY l.skill_id, l.position)
+     SELECT count(*) FILTER (WHERE t.times >= 1)::int AS once, count(*) FILTER (WHERE t.times >= 2)::int AS twice,
+            count(*) FILTER (WHERE t.times >= 3)::int AS thrice
+       FROM road r JOIN times t ON t.skill_id = r.skill_id AND t.position = r.position`,
+    [userId, course],
+  );
+  return rows[0] ?? { once: 0, twice: 0, thrice: 0 };
+}
+
+/** Whether the learner has finished the whole road, as earns a first certificate; the cheap size is asked first. */
+export async function roadDone(db: Executor, userId: string, course: string = ROAD_COURSE): Promise<boolean> {
+  const road = await roadSize(db, course);
+  if (!road.whole) return false;
+  return earnedTier(road, await roadFinished(db, userId, course)) !== null;
+}
+
 export class CertificateService {
   constructor(
     private readonly pool: pg.Pool,
     private readonly course: string = ROAD_COURSE,
   ) {}
 
-  /** The road's chapters and published lessons; a chapter is out when every lesson place in it has a published lesson. */
   async road(db: Executor = this.pool): Promise<RoadSize> {
-    const { rows } = await db.query<{ chapters: number; held_back: number; lessons: number; places: number }>(
-      `WITH places AS (
-         SELECT s.unit_id, l.skill_id, l.position, bool_or(l.status = 'published') AS out
-           FROM courses c JOIN units u ON u.course_id = c.id JOIN skills s ON s.unit_id = u.id JOIN lessons l ON l.skill_id = s.id
-          WHERE c.slug = $1 AND l.status <> 'archived'
-          GROUP BY s.unit_id, l.skill_id, l.position)
-       SELECT count(DISTINCT unit_id)::int AS chapters, count(DISTINCT unit_id) FILTER (WHERE NOT out)::int AS held_back,
-              count(*) FILTER (WHERE out)::int AS lessons, count(*)::int AS places
-         FROM places`,
-      [this.course],
-    );
-    const r = rows[0] ?? { chapters: 0, held_back: 0, lessons: 0, places: 0 };
-    return { chapters: r.chapters, chaptersOut: r.chapters - r.held_back, lessons: r.lessons, whole: r.places > 0 && r.lessons === r.places };
+    return roadSize(db, this.course);
   }
 
-  /** How many of the road's published lessons the learner finished, in the way that counts, at least once, twice and three times. */
   async finished(userId: string, db: Executor = this.pool): Promise<CertificateStanding['finished']> {
-    const { rows } = await db.query<{ once: number; twice: number; thrice: number }>(
-      `WITH road AS (
-         SELECT DISTINCT l.skill_id, l.position
-           FROM courses c JOIN units u ON u.course_id = c.id JOIN skills s ON s.unit_id = u.id JOIN lessons l ON l.skill_id = s.id
-          WHERE c.slug = $2 AND l.status = 'published'),
-       times AS (
-         SELECT l.skill_id, l.position, count(*)::int AS times
-           FROM lesson_sessions ls JOIN lessons l ON l.id = ls.lesson_id
-           JOIN road r ON r.skill_id = l.skill_id AND r.position = l.position
-          WHERE ls.user_id = $1 AND ls.completed_at IS NOT NULL
-            AND ${countsAsLearningSql('(SELECT count(*) FROM session_answers a WHERE a.session_id = ls.id AND a.accepted)', 'ls.total_count')}
-          GROUP BY l.skill_id, l.position)
-       SELECT count(*) FILTER (WHERE t.times >= 1)::int AS once, count(*) FILTER (WHERE t.times >= 2)::int AS twice,
-              count(*) FILTER (WHERE t.times >= 3)::int AS thrice
-         FROM road r JOIN times t ON t.skill_id = r.skill_id AND t.position = r.position`,
-      [userId, this.course],
-    );
-    return rows[0] ?? { once: 0, twice: 0, thrice: 0 };
+    return roadFinished(db, userId, this.course);
   }
 
   private async current(userId: string, db: Executor, lock = false): Promise<CertificateRow | null> {

@@ -95,6 +95,20 @@ async function device({ reduceMotion }: { reduceMotion: boolean }): Promise<void
   asked.timings = [];
 }
 
+interface Fiber {
+  memoizedProps?: Record<string, unknown>;
+  return?: Fiber;
+}
+/** Whether a phone's screen readers skip an element: it, or something it sits in, is hidden with all it holds. */
+function unread(el: HTMLElement): boolean {
+  const key = Object.keys(el).find((k) => k.startsWith('__reactFiber$'))!;
+  for (let fiber = (el as unknown as Record<string, Fiber | undefined>)[key]; fiber; fiber = fiber.return) {
+    const props = fiber.memoizedProps;
+    if (props?.importantForAccessibility === 'no-hide-descendants' && props.accessibilityElementsHidden === true) return true;
+  }
+  return false;
+}
+
 /** How many loops were started: the drifting light and the waiting deer. */
 function loops(): { started: number } {
   const seen = { started: 0 };
@@ -187,6 +201,27 @@ describe('LaunchScreen', () => {
     act(() => net.set(true));
     expect(screen.queryByTestId('launch-offline')).toBeNull();
     expect(screen.getByTestId('launch-loader')).toBeTruthy();
+  });
+
+  it('says it is still trying under the loader once Hevalo has not answered, and nothing of it before', async () => {
+    renderWithProviders(<LaunchScreen />);
+    await settle();
+    expect(screen.queryByTestId('launch-reaching')).toBeNull();
+    cleanup();
+    renderWithProviders(<LaunchScreen reaching />);
+    await settle();
+    const loader = screen.getByTestId('launch-loader');
+    expect(within(loader).getByTestId('launch-reaching').textContent).toBe('Taking longer than usual. Still trying…');
+  });
+
+  it('leaves only the pictures out for screen readers, so what the launch waits on is read', async () => {
+    net.set(false);
+    renderWithProviders(<LaunchScreen />);
+    await settle();
+    expect(unread(screen.getByTestId('launch-picture'))).toBe(true);
+    expect(unread(screen.getByTestId('launch-hero'))).toBe(true);
+    expect(unread(screen.getByTestId('launch-offline'))).toBe(false);
+    expect(unread(screen.getByText('Hevalo'))).toBe(false);
   });
 
   it('is still under Reduce Motion: no light, no spring, Hevalo and the words simply fading in, the loader only breathing', async () => {

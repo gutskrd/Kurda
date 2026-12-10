@@ -214,7 +214,7 @@ describe('the purse after the reader’s own writes', () => {
     wrote('/shop/purchase');
     await wait(0);
     expect(server.reads).toBe(before + 1);
-    wrote('/me/tree/water');
+    wrote('/me/garden/buy');
     await wait(0);
     expect(server.reads).toBe(before + 2);
     wrote('/chat/abc/messages');

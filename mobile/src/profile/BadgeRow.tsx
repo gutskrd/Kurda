@@ -1,6 +1,6 @@
 import { StyleSheet, View } from 'react-native';
 import { Text } from '../theme/Text';
-import { badgeRow, type BadgeRowItem, type LeagueTier, type ShowcaseBadge, type TreeGlimpse } from '@kurda/shared';
+import { badgeRow, type BadgeRowItem, type LeagueTier, type ShowcaseBadge, type GardenGlimpse } from '@kurda/shared';
 import { useI18n } from '../i18n/I18nContext';
 import { formatNumber } from '../i18n/format';
 import { BadgeMedal, LeagueEmblem } from '../ranks/art';
@@ -10,7 +10,7 @@ import { Pressable } from '../theme/Pressable';
 import { Skeleton } from '../theme/Skeleton';
 import { useTheme } from '../theme/ThemeProvider';
 import { fontScaleCap, radii, spacing, typography } from '../theme/tokens';
-import { TreeArt } from '../tree/TreeArt';
+import { GardenEmblem } from '../garden/ProfileGarden';
 
 /** The pictures in the row: small, so the row stays lighter than the name, and still easy to tell apart. */
 const ICON = 26;
@@ -20,25 +20,25 @@ const PILL = 36;
 /** One picture of the row, unnamed: the pill's own name says what it holds. */
 function RowArt({ item }: { item: BadgeRowItem }): React.JSX.Element | null {
   if (item.kind === 'league') return <LeagueEmblem tier={item.tier} size={ICON} label="" />;
-  if (item.kind === 'tree') return <TreeArt species={item.tree.species} stage={item.tree.stage} health={item.tree.health} size={ICON} />;
+  if (item.kind === 'garden') return <GardenEmblem garden={item.garden} size={ICON} />;
   return <BadgeMedal badgeKey={item.badge.key} tier={item.badge.tier} tierCount={1} size={ICON} label="" />;
 }
 
 /**
  * The badge row beside a profile's handle, as on the website (web/src/profile/BadgeRow.tsx): one rounded bar with the
- * league, the tree and the badges and "+N" for the rest, opening the profile's collection. Somebody with nothing to show
+ * league, the garden and the badges and "+N" for the rest, opening the profile's collection. Somebody with nothing to show
  * has none; your own shows a quiet one, since the collection also shows what there is to earn.
  */
 export function BadgePill({
   league,
-  tree,
+  garden,
   badges,
   own = false,
   title,
   onOpen,
 }: {
   league?: LeagueTier | null;
-  tree?: TreeGlimpse | null;
+  garden?: GardenGlimpse | null;
   /** Earned badges in the order they show (`badgesInOrder`). */
   badges: readonly ShowcaseBadge[];
   own?: boolean;
@@ -49,7 +49,7 @@ export function BadgePill({
   const { colors } = useTheme();
   const { t, locale } = useI18n();
   const dir = useDirection();
-  const { shown, more } = badgeRow({ league, tree, badges });
+  const { shown, more } = badgeRow({ league, garden, badges });
   if (shown.length === 0 && !own) return null;
   return (
     <Pressable

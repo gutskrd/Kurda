@@ -13,10 +13,10 @@ vi.mock('../net/usePullRefresh', () => import('../net/testing/pullRefresh'));
 import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { AccessibilityInfo, Alert } from 'react-native';
 import { renderWithProviders } from '../reports/testing/harness';
+import { navigation } from '../play/testing/navigation';
 import { patchReactNativeWeb } from '../reports/testing/rnWebPatches';
 import { fakeClient, fail, ok, testAuth } from '../reports/testing/auth';
-import { DEFAULT_PAPER, TREE_KINDS, ZER_PACKS, TREE_SPECIES, treeView, type LettersHome, type TreeRecord, type TreeView } from '@kurda/shared';
-import type { MyTree } from '../tree/api';
+import { DEFAULT_PAPER, ZER_PACKS, newGarden, thingView, type GardenAnswer, type LettersHome } from '@kurda/shared';
 import { TRANSLATIONS } from '../i18n/translations';
 import type { ShopItem } from './format';
 import { ShopScreen } from './ShopScreen';
@@ -361,9 +361,9 @@ describe('the Shop, by kind', () => {
 });
 
 /**
- * What of yours the Shop can change, over the search: your pen pal bird and your tree, each a row opening every choice.
+ * What of yours the Shop can change, over the search: your pen pal bird and your garden, each a row opening its own place.
  */
-describe('your bird and your tree, in the Shop', () => {
+describe('your bird and your garden, in the Shop', () => {
   /** GET /letters: a pen pal page with this bird, chosen or not, and this much Zêr. */
   const letters = (over: Partial<LettersHome> = {}): LettersHome => ({
     refusal: null,
@@ -382,16 +382,21 @@ describe('your bird and your tree, in the Shop', () => {
     paper: DEFAULT_PAPER,
     ...over,
   });
-  const TODAY = '2026-11-13';
-  const growing = (over: Partial<TreeRecord> = {}): TreeView =>
-    treeView({ species: 'hinar', plantedOn: '2026-11-01', lastWateredOn: TODAY, waterings: 24, water: 2, harvests: 0, ...over }, TODAY);
-  /** GET /me/tree: this tree (or none), every kind, these bought, this much Zêr. */
-  const mine = (tree: TreeView | null, over: { owned?: string[]; zer?: number } = {}): MyTree => ({
-    tree,
-    planted: tree ? 1 : 0,
-    kinds: TREE_SPECIES.map((species) => ({ ...TREE_KINDS[species], owned: TREE_KINDS[species].starter || (over.owned ?? []).includes(species) })),
-    zer: over.zer ?? 550,
-  });
+  /** GET /me/garden: a new garden, with this many gems. */
+  const garden = (gewher: number): GardenAnswer => {
+    const state = newGarden('t1', 't2');
+    return {
+      garden: { level: state.level, water: state.water, earned: 0, poured: 0, things: state.things.map((x) => thingView(state, x)), next: null, gewher, zer: 0, zerBuys: false },
+      grew: [],
+      ready: [],
+      poured: 0,
+      gewher: 0,
+      zer: 0,
+      placed: null,
+      arrived: [],
+      bagGift: null,
+    };
+  };
   const missing = fail({ kind: 'client', status: 404, code: 'NOT_FOUND', message: 'no route' });
   /** One answer per call, the last one again after that. */
   const inTurn = (...answers: unknown[]) => {
@@ -399,7 +404,7 @@ describe('your bird and your tree, in the Shop', () => {
     return () => answers[Math.min(n++, answers.length - 1)] as ReturnType<typeof ok>;
   };
 
-  /** The Shop, with these answers for the bird and the tree (a server without either, unless given). */
+  /** The Shop, with these answers for the bird and the garden (a server without either, unless given). */
   function openOwn(routes: Parameters<typeof fakeClient>[0], balances = { zer: 550 }) {
     const client = fakeClient({
       'GET /shop': ok({ items: CATALOGUE }),
@@ -407,7 +412,7 @@ describe('your bird and your tree, in the Shop', () => {
       'GET /me/inventory': ok({ items: [], refreshedItems: [] }),
       'GET /me/gifts': ok({ gifts: [], unseen: 0 }),
       'GET /letters?landings=1': missing,
-      'GET /me/tree': missing,
+      'GET /me/garden': missing,
       ...routes,
     });
     testAuth.client = client;
@@ -521,72 +526,19 @@ describe('your bird and your tree, in the Shop', () => {
     });
   });
 
-  describe('the tree', () => {
-    /** A kind's row in the nursery. */
-    const kind = (species: string): HTMLElement => screen.getByTestId(`shop-tree-${species}`);
-
-    it('shows the tree that stands in a row, and in the nursery every kind: growing, free, bought, and the price of the rest', async () => {
-      openOwn({ 'GET /me/tree': ok(mine(growing(), { owned: ['tu'] })) });
-      fireEvent.click(await screen.findByRole('button', { name: 'Your tree, Hinar · Growing now' }));
-      expect(await screen.findByText('The nursery')).toBeTruthy();
-      expect(screen.getByText('Planting another tree replaces the one you have. It starts again from a seed.')).toBeTruthy();
-      for (const species of TREE_SPECIES) expect(kind(species)).toBeTruthy();
-      // The one that stands cannot be planted over itself.
-      expect(within(kind('hinar')).getByText('Growing now')).toBeTruthy();
-      expect(within(kind('hinar')).queryByRole('button')).toBeNull();
-      expect(within(kind('beru')).getByText('Free')).toBeTruthy();
-      expect(within(kind('beru')).getByRole('button', { name: 'Plant: Berû (Oak)' })).toBeTruthy();
-      expect(within(kind('tu')).getByText('Yours')).toBeTruthy();
-      expect(within(kind('kaj')).getByText('500')).toBeTruthy();
-      expect(within(kind('kaj')).getByRole('button', { name: 'Buy: Kaj (Pine)' })).toBeTruthy();
-      expect(within(kind('sev')).getByText('You need 550 more Zêr.')).toBeTruthy();
-    });
-
-    it('buys a kind once it has said what it costs, which plants nothing', async () => {
-      const client = openOwn(
-        { 'GET /me/tree': ok(mine(growing(), { zer: 2000 })), 'POST /me/tree/kinds/kaj/buy': ok(mine(growing(), { owned: ['kaj'], zer: 1500 })) },
-        { zer: 2000 },
-      );
-      fireEvent.click(await screen.findByRole('button', { name: 'Your tree, Hinar · Growing now' }));
-      fireEvent.click(await screen.findByRole('button', { name: 'Buy: Kaj (Pine)' }));
-      expect(await screen.findByText('Buy Kaj?')).toBeTruthy();
-      expect(screen.getByText('It costs 500 Zêr, once. After that you can plant it whenever you like.')).toBeTruthy();
-      expect(screen.getByText('You have 2,000 Zêr.')).toBeTruthy();
-      expect(client.calls.some((c) => c.path === '/me/tree/kinds/kaj/buy')).toBe(false);
-      fireEvent.click(screen.getByTestId('shop-tree-confirm'));
-      await waitFor(() => expect(client.calls.some((c) => c.method === 'POST' && c.path === '/me/tree/kinds/kaj/buy')).toBe(true));
-      // Back at the kinds, where it is theirs to plant; nothing was planted.
-      expect(await within(await screen.findByTestId('shop-tree-kaj')).findByRole('button', { name: 'Plant: Kaj (Pine)' })).toBeTruthy();
-      expect(within(kind('kaj')).getByText('Yours')).toBeTruthy();
-      expect(client.calls.some((c) => c.path === '/me/tree/plant')).toBe(false);
-    });
-
-    it('asks before planting another kind, saying the tree that stands will be gone, and keeps it when told to', async () => {
-      const client = openOwn({
-        'GET /me/tree': ok(mine(growing())),
-        'POST /me/tree/plant': ok(mine(growing({ species: 'beru', waterings: 0, plantedOn: TODAY }))),
-      });
-      fireEvent.click(await screen.findByRole('button', { name: 'Your tree, Hinar · Growing now' }));
-      fireEvent.click(await screen.findByRole('button', { name: 'Plant: Berû (Oak)' }));
-      expect(await screen.findByText('Plant Berû?')).toBeTruthy();
-      expect(screen.getByText('Your Hinar will be gone, with everything it has grown. The water you hold stays with you.')).toBeTruthy();
-      fireEvent.click(screen.getByRole('button', { name: 'Keep my tree' }));
-      expect(await screen.findByText('The nursery')).toBeTruthy();
-      expect(client.calls.some((c) => c.path === '/me/tree/plant')).toBe(false);
-
-      fireEvent.click(screen.getByRole('button', { name: 'Plant: Berû (Oak)' }));
-      fireEvent.click(await screen.findByRole('button', { name: 'Plant it' }));
-      await waitFor(() => expect(client.calls.find((c) => c.path === '/me/tree/plant')?.body).toEqual({ species: 'beru' }));
-      // The sheet closes on the Shop, whose row shows the new tree.
-      expect(await screen.findByRole('button', { name: 'Your tree, Berû · Growing now' })).toBeTruthy();
+  describe('the garden', () => {
+    it('shows the garden’s gems in a row that opens its seed shop', async () => {
+      openOwn({ 'GET /me/garden': ok(garden(40)) });
+      fireEvent.click(await screen.findByRole('button', { name: 'Your garden, Seeds and more · Gems: 40' }));
+      expect(navigation.navigate).toHaveBeenCalledWith('Garden', { seeds: true });
     });
   });
 
-  it('shows neither row on a server that has no letters or trees', async () => {
+  it('shows neither row on a server that has no letters or gardens', async () => {
     openOwn({});
     await screen.findByRole('heading', { name: 'Backgrounds, 4 items' });
     expect(screen.queryByRole('button', { name: /^Your pen pal bird/ })).toBeNull();
-    expect(screen.queryByRole('button', { name: /^Your tree/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: /^Your garden/ })).toBeNull();
   });
 
   it('offers to read the bird again, calmly, when it could not be read', async () => {

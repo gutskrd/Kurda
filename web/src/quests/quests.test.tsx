@@ -68,8 +68,8 @@ describe('a chest', () => {
     );
   }
 
-  const opened = (questId: string, amount = 12, balance = 1252, earnsZer = true) =>
-    jsonResponse(200, { questId, tier: 'common', currency: 'zer', amount, balance, earnsZer });
+  const opened = (questId: string, amount = 12, balance = 1252, earnsZer = true, gems: { gewher: number; gewherBalance: number; firstGewher?: number } = { gewher: 8, gewherBalance: 58 }) =>
+    jsonResponse(200, { questId, tier: 'common', currency: 'zer', amount, balance, earnsZer, ...gems });
 
   function open(chests: ChestToOpen[] = [{ id: '2026-10-29:streak', chest: 'common' }]) {
     const onOpened = vi.fn();
@@ -98,7 +98,9 @@ describe('a chest', () => {
 
     await userEvent.click(chest);
     expect(await within(dialog).findByText('+12 Zêr')).toBeInTheDocument();
-    expect(within(dialog).getByRole('status')).toHaveTextContent('+12 Zêr. You have 1,252 Zêr now.');
+    expect(within(dialog).getByText('+8 gems')).toBeInTheDocument();
+    expect(within(dialog).getAllByRole('status').map((s) => s.textContent)).toEqual(['+8 gems. You have 58 gems now.', '+12 Zêr. You have 1,252 Zêr now.']);
+    expect(within(dialog).queryByText(/first chest/)).toBeNull();
     expect(claims).toEqual(['2026-10-29:streak']);
     expect(onOpened).toHaveBeenCalledWith('2026-10-29:streak', expect.objectContaining({ amount: 12, balance: 1252 }));
     const go = within(dialog).getByRole('button', { name: 'Continue' });
@@ -117,8 +119,23 @@ describe('a chest', () => {
     expect(within(dialog).queryByText(/You have 40 Zêr/)).toBeNull();
   });
 
+  it('gives everyone the garden’s gems, and leads the first chest’s extra to the seed shop', async () => {
+    serve((id) => opened(id, 0, 40, false, { gewher: 58, gewherBalance: 58, firstGewher: 50 }));
+    const { onClose } = open();
+    const dialog = screen.getByRole('dialog', { name: 'Oak chest' });
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Open chest' }));
+    expect(await within(dialog).findByText('+58 gems')).toBeInTheDocument();
+    expect(within(dialog).queryByText(/Zêr/)).toBeNull();
+    expect(within(dialog).queryByText('Quest complete!')).toBeNull();
+    expect(within(dialog).getByText(/Your first chest holds 50 extra gems for your garden/)).toBeInTheDocument();
+    const plant = within(dialog).getByRole('link', { name: 'Plant something with them' });
+    expect(plant).toHaveAttribute('href', '/app/garden?seeds=1');
+    await userEvent.click(plant);
+    expect(onClose).toHaveBeenCalled();
+  });
+
   it('only says the quest is done to someone whose age is not known, with no word of Hevalo+', async () => {
-    serve((id) => opened(id, 0, 40, false));
+    serve((id) => opened(id, 0, 40, false, { gewher: 0, gewherBalance: 3000 }));
     open();
     const dialog = screen.getByRole('dialog', { name: 'Oak chest' });
     await userEvent.click(within(dialog).getByRole('button', { name: 'Open chest' }));

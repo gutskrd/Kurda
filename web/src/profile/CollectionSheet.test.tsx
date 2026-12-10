@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { BADGES, badgeTierKey, resolveThresholds, type BadgeView, type CollectionResponse, type ProfileBadge } from '@kurda/shared';
+import { BADGES, badgeTierKey, resolveThresholds, type BadgeView, type CollectionResponse, type GardenGlimpse, type ProfileBadge } from '@kurda/shared';
 import { CollectionSheet, type CollectionOwner } from './CollectionSheet';
 import { renderApp, jsonResponse } from '../test/utils';
 
@@ -11,7 +11,14 @@ afterEach(() => {
   localStorage.clear();
 });
 
-const tree = { species: 'hinar', stage: 4, health: 'thirsty', age: 30, harvests: 2 } as const;
+const garden: GardenGlimpse = {
+  level: 2,
+  things: [
+    { kind: 'hinar', u: 3, v: 3, stage: 2, ready: true },
+    { kind: 'tulips', u: 2, v: 3, stage: 1, ready: false },
+    { kind: 'well', u: 4, v: 2, stage: 2, ready: false },
+  ],
+};
 const earned = (key: string, tier = 1): ProfileBadge => ({ key, family: 'learning', tier, tierKey: 'sifir', earnedAt: '2026-08-01T00:00:00.000Z', rarity: 12 });
 
 /** Your badges page: Wane and Agir earned, Dubare under way, and every secret still hidden. */
@@ -91,11 +98,11 @@ function serve(routes: Array<[string, unknown]>, sent: Array<{ url: string; meth
   return sent;
 }
 
-const yours: CollectionOwner = { userId: 'me1', name: 'Ada', own: true, league: { tier: 'cem' }, tree, showcase: [earned('agir')], earned: [earned('ders'), earned('agir')] };
-const theirs: CollectionOwner = { userId: 'u2', name: 'Hamo', own: false, league: { tier: 'gol' }, tree, showcase: [], earned: [earned('roj')] };
+const yours: CollectionOwner = { userId: 'me1', name: 'Ada', own: true, league: { tier: 'cem' }, garden, showcase: [earned('agir')], earned: [earned('ders'), earned('agir')] };
+const theirs: CollectionOwner = { userId: 'u2', name: 'Hamo', own: false, league: { tier: 'gol' }, garden, showcase: [], earned: [earned('roj')] };
 
 describe('the collection sheet', () => {
-  it('shows your league and tree as ways to their pages, your badges with the chosen first, and what is still to earn', async () => {
+  it('shows your league and garden as ways to their pages, your badges with the chosen first, and what is still to earn', async () => {
     serve([
       ['/users/me1/collection', collection()],
       ['/me/badges', badgesPage()],
@@ -103,8 +110,8 @@ describe('the collection sheet', () => {
     renderApp(<CollectionSheet open onClose={() => {}} owner={yours} />);
     const sheet = screen.getByRole('dialog', { name: 'Your collection' });
     expect(within(sheet).getByRole('link', { name: /Çem League/ })).toHaveAttribute('href', '/app/rankings');
-    expect(within(sheet).getByRole('link', { name: /Hinar/ })).toHaveAttribute('href', '/app/tree');
-    expect(within(sheet).getByText('Young tree · Thirsty')).toBeInTheDocument();
+    expect(within(sheet).getByRole('link', { name: /Garden/ })).toHaveAttribute('href', '/app/garden');
+    expect(within(sheet).getByText('3 things growing')).toBeInTheDocument();
 
     const mine = within(sheet).getByRole('region', { name: 'Badges' });
     expect(within(mine).getAllByRole('button').map((b) => b.textContent)).toHaveLength(2);
@@ -130,7 +137,7 @@ describe('the collection sheet', () => {
     expect(within(sheet).getByRole('region', { name: 'Badges' })).toBeInTheDocument();
   });
 
-  it('never shows somebody else what they have not earned, and opens their tree in place', async () => {
+  it('never shows somebody else what they have not earned, and opens their garden in place', async () => {
     serve([['/users/u2/collection', collection()]]);
     renderApp(<CollectionSheet open onClose={() => {}} owner={theirs} />);
     const sheet = screen.getByRole('dialog', { name: 'Hamo’s collection' });
@@ -139,8 +146,8 @@ describe('the collection sheet', () => {
     // Their league says what it is and leads nowhere.
     expect(within(sheet).queryByRole('link')).toBeNull();
     expect(within(sheet).getByText('Lake · Weekly league 4 of 6')).toBeInTheDocument();
-    await userEvent.click(within(sheet).getByRole('button', { name: /Hinar/ }));
-    expect(sheet.querySelector('.profile-tree')).not.toBeNull();
+    await userEvent.click(within(sheet).getByRole('button', { name: /Garden/ }));
+    expect(sheet.querySelector('.profile-garden .garden-scene')).not.toBeNull();
   });
 
   it('chooses the three shown first in place and saves them', async () => {

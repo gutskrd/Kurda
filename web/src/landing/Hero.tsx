@@ -15,7 +15,7 @@ import { JoinButtons } from './parts';
 /** Only what has really shipped, each pointing at the part of the page that shows it. */
 const NEWS: ReadonlyArray<{ text: MessageKey; to: string }> = [
   { text: 'landing.news.letters', to: '#learn' },
-  { text: 'landing.news.tree', to: '#tree' },
+  { text: 'landing.news.garden', to: '#garden' },
   { text: 'landing.news.legends', to: '#legends' },
 ];
 const NEWS_MS = 4200;

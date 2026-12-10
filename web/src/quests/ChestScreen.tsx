@@ -1,10 +1,11 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { Link } from 'react-router-dom';
 import { BURST, CHEST_BOX, compactCount, CHEST_HOP_LAND, CHEST_HOP_MS, CHEST_OPEN_TOP, celebrationPlan, type ChestOpening, type ChestTier } from '@kurda/shared';
 import { useAuth } from '../auth/AuthProvider';
 import { isKnownAdult } from '../gifts/nudges';
 import { PLUS_PAGE_OPEN } from '../plus/open';
-import { CloseIcon, CoinIcon } from '../components/icons';
+import { CloseIcon, CoinIcon, GemIcon } from '../components/icons';
 import { wrapTab } from '../components/Sheet';
 import { PotionArt } from '../learn/HeartArt';
 import { CelebrationArt } from '../ranks/Celebration';
@@ -48,8 +49,8 @@ type Phase = 'closed' | 'opening' | 'open' | 'gone';
 
 /**
  * Opening a quest's chest over the whole screen in its tier's colour. A tap claims it (POST /me/quests/:id/claim,
- * where the server decides the reward); the lid pops, colours burst out, "+N Zêr" lands and the corner balance counts
- * up. Then the next waiting chest, or onward. A failure leaves the chest shut for another tap; one opened elsewhere
+ * where the server decides the reward); the lid pops, colours burst out, the gems (and a member's Zêr) land and the
+ * corner balances count up. Then the next waiting chest, or onward. A failure leaves the chest shut for another tap; one opened elsewhere
  * says so. As a dialog it traps focus, Escape or ✕ leaves it shut for later, and focus returns where it was.
  */
 export function ChestScreen({
@@ -156,14 +157,19 @@ export function ChestScreen({
         <button type="button" className="chest-close" aria-label={t('common.close')} onClick={onClose} disabled={phase === 'opening'}>
           <CloseIcon size={22} />
         </button>
-        {opening?.earnsZer && <Balance key={index} opening={opening} />}
+        {opening && (
+          <span className="chest-balances">
+            {typeof opening.gewherBalance === 'number' && <Balance key={`g${index}`} kind="gems" balance={opening.gewherBalance} amount={opening.gewher} />}
+            {opening.earnsZer && <Balance key={`z${index}`} kind="zer" balance={opening.balance} amount={opening.amount} />}
+          </span>
+        )}
       </div>
       <div className="chest-stage">
         <h2 className="chest-tier" id={titleId}>
           {tier}
         </h2>
         {phase === 'open' && opening ? (
-          <Opened key={index} tier={chest.chest} amount={opening.amount} earnsZer={opening.earnsZer} potion={opening.potion === true} />
+          <Opened key={index} tier={chest.chest} opening={opening} onGarden={onClose} />
         ) : (
           <button
             type="button"
@@ -206,45 +212,66 @@ export function ChestScreen({
 }
 
 /**
- * The opened chest: it hops, light rises out of it as it lands, its count rises and "+N Zêr" lands. For someone who
- * does not earn Zêr it counts none: a known adult is told once that Zêr is a members' perk, anyone else that the quest is done.
- * A brass or gold chest holds a potion for every learner (lesson hearts), shown beside the Zêr or alone.
+ * The opened chest: it hops, light rises out of it as it lands, and what it held rises as tiles over the lid: the
+ * garden's gems for everyone, a member's Zêr, and a brass or gold chest's potion (lesson hearts). The first chest
+ * holds extra gems and leads to the seed shop, so a new learner plants something with them at once. A known adult who
+ * does not earn Zêr is told once that Zêr is a members' perk.
  */
-function Opened({ tier, amount, earnsZer, potion }: { tier: ChestTier; amount: number; earnsZer: boolean; potion: boolean }): React.JSX.Element {
+function Opened({ tier, opening, onGarden }: { tier: ChestTier; opening: ChestOpening; onGarden: () => void }): React.JSX.Element {
   const t = useT();
   const locale = useLocale();
   const { user } = useAuth();
   const moment = useCelebrationMoment(LAND_DELAY_MS);
-  const number = new Intl.NumberFormat(locale).format(amount);
+  const number = (n: number): string => new Intl.NumberFormat(locale).format(n);
+  const gems = opening.gewher ?? 0;
+  const zer = opening.earnsZer ? opening.amount : 0;
+  const potion = opening.potion === true;
+  const first = opening.firstGewher ?? 0;
   return (
     <div className={`celebrate chest-opened tone-${TONE[tier]} ${moment.playing ? 'is-playing' : 'is-done'}`} onClick={moment.playing ? moment.skip : undefined}>
-      <CelebrationArt flecks={BURST.tier} seed={amount * 7 + tier.length} reach={170} delayMs={LAND_DELAY_MS}>
+      <CelebrationArt flecks={BURST.tier} seed={gems * 5 + zer * 7 + tier.length} reach={170} delayMs={LAND_DELAY_MS}>
         <span className="chest-open-stage">
-          {potion ? (
-            <span className="chest-tiles" aria-hidden="true" style={{ bottom: TILE_AT }}>
-              {earnsZer && <ZerTile number={number} />}
+          <span className="chest-tiles" aria-hidden="true" style={{ bottom: TILE_AT }}>
+            {gems > 0 && (
+              <span className="chest-tile">
+                <GemIcon size={36} />
+                <span dir="ltr">{`× ${number(gems)}`}</span>
+              </span>
+            )}
+            {zer > 0 && <ZerTile number={number(zer)} />}
+            {potion && (
               <span className="chest-tile">
                 <PotionArt size={44} />
                 <span dir="ltr">× 1</span>
               </span>
-            </span>
-          ) : (
-            earnsZer && <ZerTile number={number} style={{ bottom: TILE_AT }} />
-          )}
+            )}
+          </span>
           <Chest tier={tier} open popping size={CHEST_SIZE} />
         </span>
       </CelebrationArt>
-      {earnsZer ? (
+      {gems > 0 || zer > 0 ? (
         <p className="celebrate-details chest-reward">
-          <span className="chest-coin" aria-hidden="true">
-            <CoinIcon size={30} weight="fill" />
-          </span>
-          <span dir="ltr">{t('quests.reward', { amount: number })}</span>
+          {gems > 0 && (
+            <span className="chest-reward-part">
+              <span className="chest-coin is-gem" aria-hidden="true">
+                <GemIcon size={30} />
+              </span>
+              <span dir="ltr">{t('quests.gems', { amount: number(gems) })}</span>
+            </span>
+          )}
+          {zer > 0 && (
+            <span className="chest-reward-part">
+              <span className="chest-coin" aria-hidden="true">
+                <CoinIcon size={30} weight="fill" />
+              </span>
+              <span dir="ltr">{t('quests.reward', { amount: number(zer) })}</span>
+            </span>
+          )}
         </p>
       ) : (
         !potion && (
           <p className="celebrate-details chest-members" role="status">
-            {PLUS_PAGE_OPEN && isKnownAdult(user) ? t('quests.membersZer') : t('quests.doneOne')}
+            {t('quests.doneOne')}
           </p>
         )
       )}
@@ -253,6 +280,15 @@ function Opened({ tier, amount, earnsZer, potion }: { tier: ChestTier; amount: n
           {t('quests.potion')}
         </p>
       )}
+      {first > 0 && (
+        <p className="celebrate-details chest-first">
+          {t('quests.firstGems', { amount: number(first) })}{' '}
+          <Link to="/app/garden?seeds=1" className="reach-line" onClick={onGarden}>
+            {t('quests.firstGemsGo')}
+          </Link>
+        </p>
+      )}
+      {!opening.earnsZer && PLUS_PAGE_OPEN && isKnownAdult(user) && <p className="celebrate-details chest-members-note">{t('quests.membersZer')}</p>}
     </div>
   );
 }
@@ -267,20 +303,20 @@ function ZerTile({ number, style }: { number: string; style?: React.CSSPropertie
   );
 }
 
-/** The Zêr balance in the corner, counting up by what the chest held. */
-function Balance({ opening }: { opening: ChestOpening }): React.JSX.Element {
+/** A balance in the corner, the gems or the Zêr, counting up by what the chest held. */
+function Balance({ kind, balance, amount }: { kind: 'gems' | 'zer'; balance: number; amount: number }): React.JSX.Element {
   const t = useT();
   const locale = useLocale();
   const number = (n: number): string => new Intl.NumberFormat(locale).format(n);
-  const shown = useCountUp(opening.balance, { from: Math.max(0, opening.balance - opening.amount), delayMs: 500 });
+  const shown = useCountUp(balance, { from: Math.max(0, balance - amount), delayMs: 500 });
   return (
-    <p className="chest-balance">
-      <CoinIcon size={20} weight="fill" />
+    <p className={`chest-balance is-${kind}`}>
+      {kind === 'gems' ? <GemIcon size={20} /> : <CoinIcon size={20} weight="fill" />}
       {/* Short where the purse has grown long (12.3K), as in the top bar; said whole as it lands. */}
       <span aria-hidden="true">{compactCount(shown, locale)}</span>
       {/* Announced once, as it lands. */}
       <span className="sr-only" role="status">
-        {t('quests.got', { amount: number(opening.amount), balance: number(opening.balance) })}
+        {t(kind === 'gems' ? 'quests.gotGems' : 'quests.got', { amount: number(amount), balance: number(balance) })}
       </span>
     </p>
   );

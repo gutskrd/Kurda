@@ -46,11 +46,11 @@ describe('Settings → help and support', () => {
     renderWithProviders(<SettingsPageScreen page="about" onExit={() => undefined} />);
     fireEvent.click(screen.getByText('About us'));
     await waitFor(() => expect(openBrowserAsync).toHaveBeenCalledTimes(2));
-    expect(openBrowserAsync.mock.calls.map((c: unknown[]) => c[0])).toEqual(['https://hevalo.app/faq', 'https://hevalo.app/about']);
+    expect(openBrowserAsync.mock.calls.map((c: unknown[]) => c[0])).toEqual(['https://hevalo.app/faq?in=app&l=en', 'https://hevalo.app/about?in=app&l=en']);
     expect(open).not.toHaveBeenCalled();
   });
 
-  it('finds the help rows by their names from the home’s search, each naming its page', () => {
+  it('finds the help rows by their names from the home’s search, each naming its page', async () => {
     const open = vi.spyOn(Linking, 'openURL').mockResolvedValue(true);
     renderWithProviders(<SettingsScreen onExit={() => undefined} />);
     fireEvent.click(screen.getByRole('button', { name: 'Search settings' }));
@@ -60,7 +60,7 @@ describe('Settings → help and support', () => {
     expect(found.textContent).toContain('Help and feedback');
     expect(screen.queryByText('About us')).toBeNull();
     fireEvent.click(found);
-    expect(open).toHaveBeenCalledWith('https://hevalo.app/faq');
+    await waitFor(() => expect(open).toHaveBeenCalledWith('https://hevalo.app/faq?in=app&l=en'));
   });
 
   it('copies the support address and says so when there is no mail app to open', async () => {

@@ -83,15 +83,19 @@ describe('translation catalogs', () => {
     }
   });
 
-  it('names the one currency the same on the leaderboards, the shop and the gift sheet', () => {
+  it('names the one currency the same on the leaderboards, the shop and the gift sheet, and keeps the garden’s gems out of them', () => {
     for (const locale of LOCALES) {
       const c = TRANSLATIONS[locale];
       expect(c['rankings.board.zer'], locale).toBe('Zêr');
       for (const key of ['shop.earnMoreZer', 'gift.picker.balance', 'leagues.zer', 'learn.rankingsSub'] as const) {
         expect(c[key], `${locale} ${key}`).toContain('Zêr');
       }
-      // A second currency must not come back under another name.
-      for (const text of Object.values(c)) expect(text, locale).not.toMatch(/gewher|گەوهەر|\bgems\b|edelstein|\bgemas\b|mücevher|جوهرة|gemmes|edelstenen/i);
+      // The garden's gems are earned by learning and never bought, sold or given, so where money and gifts are they are never named.
+      for (const [key, text] of Object.entries(c)) {
+        if (/^(shop|checkout|plus|gift|vault|rankings|leagues)\./.test(key)) {
+          expect(text, `${locale} ${key}`).not.toMatch(/gewher|گەوهەر|\bgems\b|edelstein|\bgemas\b|mücevher|جوهرة|gemmes|edelstenen/i);
+        }
+      }
     }
   });
 
@@ -110,6 +114,16 @@ describe('translation catalogs', () => {
     }
     expect(STORY_LEVELS.map((l) => TRANSLATIONS.en[levelNameKey(l)])).toEqual(['Starter', 'Beginner', 'Intermediate', 'Confident', 'Advanced']);
     expect(STORY_LEVELS.map((l) => TRANSLATIONS.ku[levelNameKey(l)])).toEqual(['Destpêk', 'Bingehîn', 'Navîn', 'Jêhatî', 'Pêşketî']);
+  });
+
+  /** An account is "tomar" in Kurmancî, as on the web, so a recording there is "tomarkirin" and never a bare "tomar". */
+  it('calls an account tomar in Kurmancî and keeps the word for nothing else', () => {
+    const ku = TRANSLATIONS.ku;
+    expect(ku['settings.group.account']).toBe('Tomar');
+    for (const text of Object.values(ku)) expect(text).not.toMatch(/hesab/i);
+    for (const key of ['lesson.listen.failed', 'recorder.remove', 'upload.audioFailed', 'games.hear.play', 'error.code.audioTooLong'] as const) {
+      expect(ku[key], key).toMatch(/tomarkirin/i);
+    }
   });
 });
 

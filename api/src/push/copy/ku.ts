@@ -38,7 +38,7 @@ export const ku: PushLanguage = {
     },
     familyThirteen: {
       title: '{child} niha 13 salî ye',
-      body: '{child} niha dikare hesabekî xwe hebe, ku bi çavdêriya dêûbavan bi te ve girêdayî ye. Tu dikarî wî di Mîhengan de, paşê di Malbatê de, saz bikî.',
+      body: '{child} niha dikare tomareke xwe hebe, ku bi çavdêriya dêûbavan bi te ve girêdayî ye. Tu dikarî wê di Mîhengan de, paşê di Malbatê de, saz bikî.',
     },
     familyPinLockedHour: {
       title: 'PIN-a malbatê hat girtin',
@@ -63,7 +63,7 @@ export const ku: PushLanguage = {
     },
     parentalEndedByTeen: { title: 'Çavdêriya dêûbavan bi dawî bû', body: '{teen} girêdana te rakir.' },
     parentalEndedLeft: { title: 'Çavdêriya dêûbavan bi dawî bû', body: 'Çavdêriya {parent} bi dawî bû, wek ku te xwestibû.' },
-    parentalEndedByParent: { title: 'Çavdêriya dêûbavan bi dawî bû', body: '{parent} çavdêriya hesabê te rawestand.' },
+    parentalEndedByParent: { title: 'Çavdêriya dêûbavan bi dawî bû', body: '{parent} çavdêriya tomara te rawestand.' },
     parentalEndedAccount: { title: 'Çavdêriya dêûbavan bi dawî bû', body: 'Çavdêriya dêûbavan bi {parent} re bi dawî bû.' },
     parentalEndedAgeTeen: { title: 'Çavdêriya dêûbavan bi dawî bû', body: 'Tu niha 18 salî yî, ji ber vê yekê çavdêriya dêûbavan bi dawî bû.' },
     parentalEndedAgeParent: { title: 'Çavdêriya dêûbavan bi dawî bû', body: 'Çavdêriya dêûbavan bi dawî bû, ji ber ku {teen} niha 18 salî ye.' },

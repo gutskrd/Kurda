@@ -97,15 +97,19 @@ describe('the results cards', () => {
   });
 });
 
-describe('water for the tree', () => {
-  it('says what the lesson earned the learner’s tree, and nothing where it earned none', async () => {
-    show({ results: { ...results, tree: { gained: 1, water: 3 } } });
-    expect(await screen.findByText('+1 water for your tree')).toBeTruthy();
+describe('water for the garden', () => {
+  it('says what the lesson earned the learner’s garden and any keepsake it set down, and nothing where it earned none', async () => {
+    show({ results: { ...results, garden: { gained: 1, water: 3, keepsakes: ['sunStone'] } } });
+    expect(await screen.findByText('+1 water for your garden')).toBeTruthy();
+    // The drop is drawn beside the words that say it.
+    expect(screen.getByTestId('lesson-water').querySelector('svg')).toBeTruthy();
+    expect(screen.getByTestId('lesson-keepsake-sunStone').textContent).toBe('A keepsake came to your garden: Kevirê Rojê.');
     cleanup();
-    // No tree, a replay, or a server without trees: the results say nothing about it.
+    // A replay, or a server without gardens: the results say nothing about it.
     show();
     await screen.findByRole('button', { name: /Continue|Next lesson|Done|Back to your path/ });
     expect(screen.queryByTestId('lesson-water')).toBeNull();
+    expect(screen.queryByText(/keepsake/)).toBeNull();
   });
 });
 

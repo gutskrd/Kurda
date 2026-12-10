@@ -14,6 +14,7 @@ import { sessionName } from '../auth/session-name.js';
 import type { GdprService } from '../gdpr/service.js';
 import { exportJobId } from '../gdpr/service.js';
 import { makeExportJob } from '../jobs/gdpr-jobs.js';
+import { purchasesOff } from '../iap/verifier.js';
 import { childPhoneOnly, fromBrowser } from './child-gate.js';
 import type { ChildService } from './children.js';
 import type { FamilyService } from './service.js';
@@ -42,8 +43,8 @@ import type { PairingWatch } from './pairing-watch.js';
  *   POST   /me/family/children/:childId/switch          the parent's phone becomes the child's, until the PIN (phone only)
  *   POST   /me/family/children/:childId/convert  { email, password, username }   at 13, the teen's own account
  *   PUT    /me/family/pin             { pin, currentPin?, password? }   set, change or reset the family PIN (10 an hour)
- *   GET    /me/family/purchase-requests                 a child's own asks, or a parent's children's
- *   POST   /me/family/purchase-requests  { kind: 'plus', product }   a child asks for Hevalo+ (20 an hour)
+ *   GET    /me/family/purchase-requests                 a child's own asks, or a parent's children's, and whether Hevalo+ is sold
+ *   POST   /me/family/purchase-requests  { kind: 'plus', product }   a child asks for Hevalo+ while it is sold (20 an hour)
  *   POST   /me/family/purchase-requests/:id/approve|decline   their parent answers; the family plan landing approves too
  *   POST   /auth/child/pair           { code }          a child's phone signs in with the code (phone only; 10 per 15 minutes per network)
  *   POST   /auth/child/return         { pin }           the parent's phone back from a child's session (10 per 15 minutes)
@@ -221,11 +222,14 @@ export function registerFamilyRoutes(server: FastifyInstance, config: AppConfig,
     return sessions.setPin(me(req), body.pin, { currentPin: body.currentPin, password: body.password });
   });
 
+  // `selling` tells a child's phone whether to offer the ask at all: nobody is asked for what cannot be bought.
   app.get('/me/family/purchase-requests', { preHandler: requireMember }, async (req) => ({
     requests: await families.requests(req.user!.child === true ? 'child' : 'parent', me(req)),
+    selling: !purchasesOff(config),
   }));
   app.post('/me/family/purchase-requests', { schema: { body: askBody }, config: { rateLimit: hourly(20) }, preHandler: requireAuth }, async (req, reply) => {
     if (req.user!.child !== true) throw new AppError('FAMILY_CHILD_ONLY', 403, 'a child asks their parent; anyone else buys for themselves');
+    if (purchasesOff(config)) throw new AppError('IAP_UNAVAILABLE', 503, 'purchases are not available on this deployment yet');
     const body = req.body;
     return reply.code(201).send({ request: await families.ask(me(req), body.kind, body.product) });
   });

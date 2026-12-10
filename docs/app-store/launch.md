@@ -6,8 +6,9 @@ repository's tests and audits; this page is the part that lives outside the
 code: App Store Connect, the server's settings, and the content. What goes into
 the listing itself, word for word in every language, is in
 [`listing.md`](listing.md); the App Privacy answers are in
-[`privacy.md`](privacy.md). What changes for the version with child profiles and Hevalo+ is in
-[`children-and-selling.md`](children-and-selling.md).
+[`privacy.md`](privacy.md). This version, 1.1.0, has child profiles and sells nothing: the children's answers
+(age rating, review notes, Play's target audience and content) are in
+[`children-and-selling.md`](children-and-selling.md), whose selling parts wait for the version that sells.
 
 Tick each line before pressing Submit. A line marked **owner** can only be done
 by the account holder.
@@ -27,7 +28,7 @@ by the account holder.
   a new Apple Account's age category is given to apps through Apple's age-range
   framework, and the law there puts duties on the app as well as on the store:
   read the age category, and ask a parent through the store before a
-  significant change for a minor. Hevalo 1.0.0 does not read it. Until it does,
+  significant change for a minor. Hevalo 1.1.0 does not read it. Until it does,
   leave the United States out of the countries the app is offered in (section
   2, Availability), and Brazil too, where Apple applies new age rules of its
   own (its notice of 24 February 2026). Reading it is one native module this app's SDK already offers
@@ -43,7 +44,7 @@ by the account holder.
       a BV, and the membership moved to it through Apple's developer support.
 - [ ] App Store Connect → Business: the free apps agreement is accepted. The
       **Paid Apps** agreement, with bank and tax details, is only needed once
-      something is sold; nothing is in 1.0.0. When it is, the bank details are
+      something is sold; nothing is in 1.1.0. When it is, the bank details are
       the business's own ING account, entered there by the owner; account
       numbers never go into this repository.
 - [ ] App Store Connect → the app → App Information → **Digital Services Act**:
@@ -59,10 +60,12 @@ by the account holder.
       If the name is taken, the store says so on this screen; the listing's
       other languages carry their own names (`listing.md`).
 - [ ] Category: **Education**. No secondary category: a second one adds little to search, and Games would put the app under a parent's time limit for games.
-- [ ] Version `1.0.0` (matches `mobile/app.json`).
+- [ ] Version `1.1.0` (matches `mobile/app.json`).
 - [ ] **Privacy Policy URL** `https://hevalo.app/privacy`, **Support URL**
-      `https://hevalo.app/faq`, Marketing URL `https://hevalo.app`. All three
-      must be live from the production branch before review.
+      `https://hevalo.app/faq#faq-contact` (the FAQ's "How can I contact
+      you?", with the support address and the languages it is answered in),
+      Marketing URL `https://hevalo.app`. All three must be live from the
+      production branch before review.
 - [ ] **App Privacy** answers copied from [`privacy.md`](privacy.md), row for
       row. "Data used to track you": none.
 - [ ] Every language in [`listing.md`](listing.md) added under App
@@ -74,19 +77,22 @@ by the account holder.
       smaller iPhone's from them. No iPad set: the build is iPhone-only
       (`supportsTablet: false`), so an iPad runs it in its iPhone window, and
       the store asks for iPad screenshots only from apps built for iPad.
-- [ ] **Age rating** questionnaire, answered as below. The result is **13+**,
-      which matches the app: it asks for a birth month and refuses anybody
-      under 13, so it is not in the Kids category.
+- [ ] **Age rating** questionnaire, answered as in
+      [`children-and-selling.md`](children-and-selling.md): with child profiles,
+      Parental controls is **Yes**, and the rest is as below. The result is
+      **13+**: an account needs a birth month that makes its owner 13 or over,
+      and a child under 13 learns only in a profile a parent makes, so the app
+      is not in the Kids category.
 
   | Question | Answer | Why |
   |---|---|---|
-  | Parental controls | No | |
+  | Parental controls | Yes | parents link teens and manage child profiles |
   | Age assurance | No | the birth month is declared, not checked |
   | Unrestricted web access | No | links open the browser, nothing browses inside the app |
   | User-generated content | Yes | posts, comments, pictures, voice notes |
   | Social media | Yes | a feed with likes, comments and reposts |
-  | Social media disabled for users under 13 | No | there are no accounts under 13, but the store means the age-range check, which 1.0.0 does not make |
-  | Messaging and chat | Yes | direct messages and groups |
+  | Social media disabled for users under 13 | No | child profiles have no social features, but the store means the age-range check, which 1.1.0 does not make |
+  | Messaging and chat | Yes | direct messages and groups, never for child profiles |
   | Advertising | No | |
   | Realistic violence | Infrequent/Mild | the legends and the history behind them tell of killings and a massacre (Halabja), in words, never shown |
   | Profanity, horror, alcohol, medical, wellness, sexuality, cartoon or fantasy violence | None | the app's own content; what members post is moderated |
@@ -119,6 +125,10 @@ already through it.
 - [ ] **Demo account 2**: the friend, so that chat, gifts and a game against a
       person can be tried. Put both sign-ins in the notes, never in this
       repository.
+- [ ] **owner**: the contact the reviewer can reach (name, telephone, email),
+      kept in App Store Connect only.
+- [ ] Add to demo account 1 a child profile, with the family PIN in the notes
+      (`children-and-selling.md`, App Review Information).
 - [ ] Notes for the reviewer, in these words or close to them:
 
   > Hevalo is a Kurdish-learning app with a community. Guest mode ("Try Hevalo
@@ -152,12 +162,18 @@ already through it.
   > never lead to the App Store, and the store's rating prompt is the system's.
   >
   > Sign in with Apple is offered wherever Google is.
-  > Zêr packs and Hevalo+ are sold only to accounts of 18 or over, through the App Store (see the In-App Purchase
-  > notes in children-and-selling.md).
+  > Nothing is sold in this version: there are no in-app purchases.
   > The app has no advertising and no third-party analytics.
+  >
+  > Pictures (Guideline 5.1.2(i)): before a person's first picture is shared,
+  > the app asks whether an AI service may check it against the rules first,
+  > and says that only the picture is sent, never who they are. "Not now"
+  > leaves pictures off; the privacy policy says more under "Decisions made
+  > automatically".
 
-  Do not say that pictures are scanned automatically unless a scanner has been
-  connected (section 5).
+  Then the child-profile paragraph from `children-and-selling.md` (App Review
+  Information), without its selling paragraph. Say that pictures are checked
+  automatically only while the picture checker is on (section 5).
 
 ## 4. Server settings (owner, on the hosting dashboard)
 
@@ -183,9 +199,10 @@ TestFlight build (section 6).
       build has `EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID` and
       `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID`. Without them the Google button is
       hidden, which is allowed, but it should be a choice.
-- [ ] Store purchases: `APPLE_IAP_ISSUER_ID`, `APPLE_IAP_KEY_ID`, `APPLE_IAP_PRIVATE_KEY`, `GOOGLE_PLAY_SERVICE_ACCOUNT`,
-      `IAP_NOTIFICATION_TOKEN` and `IAP_SANDBOX_ACCOUNTS` set, then `IAP_PURCHASES_OFF=false`
-      ([`children-and-selling.md`](children-and-selling.md)). With it `true`, the app shows no checkout.
+- [ ] `IAP_PURCHASES_OFF` stays `true` for 1.1.0: the app shows no checkout,
+      and a child profile is not offered to ask a parent for Hevalo+. The store
+      keys, and turning it off, belong to the version that sells
+      ([`children-and-selling.md`](children-and-selling.md)).
 - [x] The evidence bucket (`S3_EVIDENCE_BUCKET`) is writable, so data exports
       and report evidence are kept off the public bucket. Done: the server's
       start-up log says "private storage ready".
@@ -197,18 +214,19 @@ TestFlight build (section 6).
 
 - [ ] Lessons are published (the course is all drafts until each lesson is
       reviewed and published in the admin).
-- [ ] At least a few stories are published, and the games that are listed have
-      their content approved. The phone lists a game only once it can be
-      played, so nothing in the build says "coming soon".
+- [x] Stories are published (seen on the live server in December 2026).
+- [ ] The games that are listed have their content approved. The phone lists
+      a game only once it can be played, so nothing in the build says "coming
+      soon".
 - [ ] Somebody reads the report queue in the admin every day from the day of
       launch. The promise in the review notes is 24 hours.
-- [ ] Pictures: the build posts them at once and relies on reports, behind the
-      scanning seam (`moderation/image-scanner.ts`), which until a provider is
-      connected passes every picture. Guideline 1.2 asks for a way to filter
-      objectionable material; the text filter, the reports and the 24-hour
-      promise are that today. Connecting a scanning service is one class
-      behind that seam and one key on the server; decide before launch, and
-      say only what is true in the review notes.
+- [ ] Pictures: no picture is shown to anyone else before it is checked
+      (`api/src/moderation/picture-checker.ts`). With the picture checker's key
+      set on the server the check is automatic; without it every picture waits
+      for a person on the admin's Picture checks page, and the server's
+      start-up log says so. The phone's question before a first picture names
+      an AI service, so the checker should be on for launch; if it is not,
+      somebody clears that page several times a day.
 
 ## 6. The build
 
@@ -232,7 +250,8 @@ the provisioning profile and the push notification key itself.
       and every screen has to work in that window.
 
 - [ ] Installed from TestFlight on a real iPhone and walked through once:
-      sign up, the emailed code, a lesson, a profile picture (photo prompt),
+      sign up, the emailed code, a lesson, a profile picture (the picture
+      check question once, then the photo prompt),
       a voice note (microphone prompt, then refuse it once and see the app
       carry on), a post, a report, a block, notifications on, sign out,
       delete account.
@@ -243,7 +262,11 @@ the provisioning profile and the push notification key itself.
 - [ ] Take a photo for a post from the "+" on Home, and once more with the
       camera refused, to see it offer the phone's settings and the photos
       already on the phone.
-- [ ] No in-app purchase products attached to the 1.0.0 submission.
+- [ ] Opened once in airplane mode: the launch says the phone is offline and
+      goes on by itself once the connection is back.
+- [ ] A child profile made from Settings → Family, switched to, and back to the
+      parent with the PIN.
+- [ ] No in-app purchase products attached to the 1.1.0 submission.
 
 ## 7. The day it is approved
 
@@ -284,25 +307,35 @@ much of what the App Store does, in its own words.
       Test and release → App integrity), not only the upload key's. Without it
       the Google button fails on every phone that installed from Play.
 - [ ] Store listing: name, short description (80), full description (4000),
-      in the languages of `listing.md`; the 512 × 512 icon, the 1024 × 500
-      feature graphic and the six phone screenshots, all in
-      `docs/app-store/screenshots/` (`play-*.jpg`, in their numbered order).
-- [ ] **Data safety** form, answered from [`privacy.md`](privacy.md): the same
-      data, collected for the same purposes, encrypted in transit, none of it
-      shared or sold, and deletion offered inside the app.
+      in the languages of `listing.md`; the 512 × 512 icon
+      (`play-icon.png`), the 1024 × 500 feature graphic and the six phone
+      screenshots, all in `docs/app-store/screenshots/` (`play-*.jpg`, in
+      their numbered order).
+- [ ] **Data safety** form, answered from [`privacy.md`](privacy.md) (its
+      Google Play part names the two lines only Android adds): the same data,
+      collected for the same purposes, encrypted in transit, none of it shared
+      or sold, and deletion offered inside the app.
 - [ ] **Account deletion** web address (asked for in the data safety form):
-      `https://hevalo.app/privacy`, whose "Your choices" part says how to
-      delete an account and what happens in the 14 days after. Anyone can
-      also delete it on the website, under Settings, without the app.
-- [ ] **Content rating** questionnaire (IARC): user interaction, users can
-      share content with each other, no location shared, nothing bought. The
-      answers mirror section 2's table.
-- [ ] **Target audience**: 13 and over, not designed for children.
+      `https://hevalo.app/privacy#rights`, whose "Your rights and choices"
+      part says how to delete an account and what happens in the 14 days
+      after. Anyone can also delete it on the website, under Settings,
+      without the app.
+- [ ] **Content rating** questionnaire (IARC), answered as in
+      [`children-and-selling.md`](children-and-selling.md), with purchases of
+      digital goods **no** for 1.1.0.
+- [ ] **Target audience and content**: the age groups and the Families policy
+      as in [`children-and-selling.md`](children-and-selling.md); child
+      profiles make Hevalo an app for children as well as older people.
 - [ ] The privacy policy address, the same as on iOS.
 - [ ] A closed test first: Play asks new personal accounts for twelve testers
       over fourteen days before production; an organisation account can go to
       production straight away, but one internal test round on real Android
       phones is still worth it (the walk in section 6).
+- [ ] **The first build is uploaded by hand**: Play's publishing API, which
+      the submit command uses, takes builds only for an app that already has
+      one. Download the first `.aab` from the build service and upload it to
+      the internal testing track in the Play Console; later builds go with the
+      submit command below.
 - [ ] **Payments profile** (only once something is sold): the business's ING
       account, entered by the owner in the Play Console's payments settings.
 - [ ] The day it is live: `android.playStoreUrl` in `mobile/app.json` is filled
@@ -317,10 +350,10 @@ npx eas-cli submit --platform android --profile production
 
 ## Selling (Hevalo+ and Zêr)
 
-Nothing was sold in 1.0.0. The checkout came in a later build: purchases go
-through the store's own purchase sheet only (Guideline 3.1.1), only to known
-adults, and the server opens the checkout only once the store credentials are
-set and `IAP_PURCHASES_OFF` is off. These are created in App Store Connect
+Nothing is sold in 1.0.0 or 1.1.0. The checkout is in the build and stays
+shut: purchases go through the store's own purchase sheet only (Guideline
+3.1.1), only to known adults, and the server opens the checkout only once the
+store credentials are set and `IAP_PURCHASES_OFF` is off. These are created in App Store Connect
 first:
 
 | Product | Type | Reference id | Price |
