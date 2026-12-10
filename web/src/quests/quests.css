@@ -6,8 +6,8 @@
 /* ---- A chest ---------------------------------------------------------------------- */
 /*
  * The drawing's layers (shared art/chest.ts) are groups named by part (Chest.tsx), moved in the drawing's units: the
- * lid turns about its hinge (67.8 59.4), and the column of light, the bloom and the thrown gold grow about the
- * chest's mouth (57 65.4).
+ * lid turns about its hinge (68.6 59.9), and the column of light, the bloom and the thrown gold grow about the
+ * chest's mouth (57 66.4).
  */
 .chest {
   display: block;
@@ -15,13 +15,13 @@
 }
 .chest [data-part='lid'],
 .chest [data-part='lidOpen'] {
-  transform-origin: 67.8px 59.4px;
+  transform-origin: 68.6px 59.9px;
 }
 .chest [data-part='rays'],
 .chest [data-part='bloom'],
 .chest [data-part='sparkle'],
 .chest .chest-rays-grow {
-  transform-origin: 57px 65.4px;
+  transform-origin: 57px 66.4px;
 }
 /* The open chest's parts, the glint and the light at the seam show only when called for. */
 .chest :is([data-part='bloom'], [data-part='lidOpen'], [data-part='light'], [data-part='rays'], [data-part='sparkle'], [data-part='glint'], [data-part='seam']),
@@ -211,19 +211,19 @@
   }
   32% {
     opacity: 1;
-    transform: translate(1.62px, -9.558px) rotate(4.364deg) skewX(-1.654deg) scale(1.004, 0.774);
+    transform: translate(1.797px, -10.446px) rotate(4.828deg) skewX(-1.18deg) scale(1.002, 0.769);
   }
   40% {
     opacity: 0.96;
-    transform: translate(1.83px, -11.083px) rotate(4.827deg) skewX(-1.846deg) scale(1.004, 0.748);
+    transform: translate(2.03px, -12.056px) rotate(5.335deg) skewX(-1.325deg) scale(1.002, 0.742);
   }
   43.75% {
     opacity: 0;
-    transform: translate(2.747px, -17.088px) rotate(6.705deg) skewX(-2.792deg) scale(1.002, 0.636);
+    transform: translate(3.049px, -18.388px) rotate(7.392deg) skewX(-2.096deg) scale(0.999, 0.628);
   }
   100% {
     opacity: 0;
-    transform: translate(2.747px, -17.088px) rotate(6.705deg) skewX(-2.792deg) scale(1.002, 0.636);
+    transform: translate(3.049px, -18.388px) rotate(7.392deg) skewX(-2.096deg) scale(0.999, 0.628);
   }
 }
 @keyframes chest-lid-land {
@@ -430,11 +430,11 @@
 }
 @keyframes chest-glint {
   from {
-    transform: translate(31px, 86px) rotate(24deg);
+    transform: translate(30px, 87px) rotate(24deg);
   }
   16%,
   to {
-    transform: translate(59px, 86px) rotate(24deg);
+    transform: translate(58px, 87px) rotate(24deg);
   }
 }
 /*
@@ -460,40 +460,40 @@
     transform: none;
   }
   1.2% {
-    transform: translate(0.295px, -2.407px) rotate(0.964deg) skewX(-0.389deg) scale(1.002, 0.955);
+    transform: translate(0.326px, -2.617px) rotate(1.073deg) skewX(-0.278deg) scale(1.001, 0.953);
   }
   2.4% {
-    transform: translate(0.461px, -3.607px) rotate(1.459deg) skewX(-0.576deg) scale(1.003, 0.93);
+    transform: translate(0.511px, -3.921px) rotate(1.622deg) skewX(-0.41deg) scale(1.002, 0.928);
   }
   3.2% {
-    transform: translate(0.501px, -3.878px) rotate(1.572deg) skewX(-0.618deg) scale(1.003, 0.924);
+    transform: translate(0.555px, -4.216px) rotate(1.747deg) skewX(-0.439deg) scale(1.002, 0.922);
   }
   4.4% {
-    transform: translate(0.379px, -3.027px) rotate(1.219deg) skewX(-0.486deg) scale(1.002, 0.942);
+    transform: translate(0.42px, -3.291px) rotate(1.355deg) skewX(-0.347deg) scale(1.002, 0.94);
   }
   5.6% {
-    transform: translate(0.127px, -1.088px) rotate(0.431deg) skewX(-0.179deg) scale(1.001, 0.98);
+    transform: translate(0.14px, -1.182px) rotate(0.48deg) skewX(-0.129deg) scale(1.001, 0.979);
   }
   6.2% {
     transform: none;
   }
   7.4% {
-    transform: translate(0.184px, -1.554px) rotate(0.618deg) skewX(-0.254deg) scale(1.001, 0.971);
+    transform: translate(0.204px, -1.689px) rotate(0.688deg) skewX(-0.183deg) scale(1.001, 0.97);
   }
   8.4% {
-    transform: translate(0.264px, -2.174px) rotate(0.869deg) skewX(-0.353deg) scale(1.002, 0.959);
+    transform: translate(0.292px, -2.364px) rotate(0.967deg) skewX(-0.253deg) scale(1.001, 0.958);
   }
   9.4% {
-    transform: translate(0.184px, -1.554px) rotate(0.618deg) skewX(-0.254deg) scale(1.001, 0.971);
+    transform: translate(0.204px, -1.689px) rotate(0.688deg) skewX(-0.183deg) scale(1.001, 0.97);
   }
   10.6% {
-    transform: translate(0.022px, -0.194px) rotate(0.076deg) skewX(-0.032deg) scale(1, 0.997);
+    transform: translate(0.024px, -0.211px) rotate(0.085deg) skewX(-0.024deg) scale(1, 0.996);
   }
   11% {
     transform: none;
   }
   12.2% {
-    transform: translate(0.044px, -0.389px) rotate(0.153deg) skewX(-0.065deg) scale(1, 0.993);
+    transform: translate(0.049px, -0.422px) rotate(0.171deg) skewX(-0.047deg) scale(1, 0.993);
   }
   13.4% {
     transform: none;
