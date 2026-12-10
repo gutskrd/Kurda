@@ -7,8 +7,8 @@
  *
  * Each set is laid out as one long strip and cut into its pictures, so the grass, its light and the kilim ribbon lying
  * in it run on from one picture into the next as the store shows them side by side. The grass is painted stroke by
- * stroke in the page itself (`paintField`): long blades all bent one way by the wind, cool shade cast by trees out of
- * sight with leaf-shaped flecks of sun inside it, warm sun falling across from the upper left, and small white flowers.
+ * stroke in the page itself (`paintField`): long blades all bent one way by the wind, one band of cool shade along the
+ * top cast by trees out of sight, warm sun falling across from the upper left, and small white flowers.
  * The characters are the lesson road's own little scenes (shared/src/art/path-scenes.ts), each coming in from its
  * picture's edge and cut off by it as on the road. A screen is the app in light mode at 1320 × 2868 without the
  * system's status bar, which the phone frame draws at 9:41. `--sheet` also writes each set's whole strip there.
@@ -474,8 +474,8 @@ const CSS = `
 `;
 
 /** The grass's canvases and the ribbon between them; the page paints the grass once it has loaded them. */
-function fieldHtml({ width, height, u, panel, seed, heads, holes, ribbon, masses = 3, fallAt = null }) {
-  const spec = { width, height, u, panel, seed, heads, holes, masses, fallAt, ribbon: ribbon?.outline ?? null };
+function fieldHtml({ width, height, u, panel, seed, heads, holes, ribbon, fallAt = null }) {
+  const spec = { width, height, u, panel, seed, heads, holes, fallAt, ribbon: ribbon?.outline ?? null };
   const size = `width="${width}" height="${height}" style="width:${width}px;height:${height}px"`;
   return (
     `<canvas class="paint" id="ground" ${size}></canvas>` +
@@ -538,7 +538,7 @@ function featureHtml() {
   const heads = [{ x: 320, y: 140, w: 330, h: 150 }];
   // Sun behind Hevalo rather than more shade: the banner is small and should feel bright.
   const seed = `store-grass|${LOCALE}|feature`;
-  const field = fieldHtml({ width: W, height: H, u: 0.5, panel: W, seed, heads, holes: phones.map(phoneQuad), ribbon, masses: 0, fallAt: [[200, 300]] });
+  const field = fieldHtml({ width: W, height: H, u: 0.5, panel: W, seed, heads, holes: phones.map(phoneQuad), ribbon, fallAt: [[200, 300]] });
   return `<div class="strip" style="width:${W}px;height:${H}px">${html}${field}</div>`;
 }
 

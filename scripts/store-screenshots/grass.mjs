@@ -6,9 +6,9 @@
 /**
  * Paints the field onto two canvases the size of the strip: `ground` under the ribbon and `over` above it. It runs in
  * the page, so it is written to stand on its own. First a map of the light at a quarter size: open grass in the sun, one
- * strong fall of light down each picture from the upper left and broad patches beside it, then the soft lobed shade of
- * an unseen canopy (always over the headlines, so white words read), with flecks of sun in it shaped like the leaves'
- * gaps. The grass is painted from that map: a dark underpainting, then blade after tapered blade from the far grass at
+ * strong fall of light down each picture from the upper left and broad patches beside it, then the shade of an unseen
+ * canopy as one band along the top (deepest under the headlines, so white words read), with soft dapples of sun near its
+ * edge. The grass is painted from that map: a dark underpainting, then blade after tapered blade from the far grass at
  * the top to the near grass at the foot, longer and fewer as they come nearer, all bent the same way by the wind with
  * gusts running through, warm yellow-green in the sun and cool blue-green in the shade, the lit ones caught along their
  * edge. White flowers sit among the blades. Over the ribbon: the same light and shade laid on it as a glaze, the blades
@@ -79,12 +79,10 @@ export function paintField(ground, over, spec) {
     lc.filter = 'none';
     lc.setTransform(1 / K, 0, 0, 1 / K, 0, 0);
   };
-  const falls = [];
   soft(56 * u, (c) => {
     for (let p = 0; p < panels; p++) {
       const [fx, fy] = [rand(), rand()];
       const fall = spec.fallAt ? { x: spec.fallAt[p][0], y: spec.fallAt[p][1] } : { x: p * panel + panel * (0.32 + fx * 0.22), y: H * (0.5 + fy * 0.08) };
-      falls.push(fall);
       c.fillStyle = grey(244);
       wobbly(c, fall.x, fall.y, H * 0.8, (210 + rand() * 70) * u, SUN, 0.05);
       c.fill();
@@ -99,61 +97,55 @@ export function paintField(ground, over, spec) {
       }
     }
   });
-  // The canopy's shade as lobes, each a little stretched along the light, kept for placing the flecks of sun in it.
-  const lobes = [];
-  const lobe = (x, y, r) => lobes.push({ x, y, rx: r * (1.05 + rand() * 0.35), ry: r * (0.7 + rand() * 0.25), rot: SUN + (rand() - 0.5) * 0.9 });
-  for (const b of heads) {
-    for (let x = b.x - 60 * u; x < b.x + b.w + 100 * u; x += (120 + rand() * 60) * u) {
-      lobe(x + (rand() - 0.5) * 140 * u, b.y + (rand() - 0.6) * 200 * u, (170 + rand() * 100) * u);
-      lobe(x + (rand() - 0.2) * 140 * u, b.y + b.h * (0.4 + rand() * 0.7), (150 + rand() * 100) * u);
-    }
-  }
-  const offFall = (x, y) => falls.every((f) => Math.abs((x - f.x) * Math.sin(SUN) - (y - f.y) * Math.cos(SUN)) > 360 * u);
-  for (let p = 0; p < panels; p++) {
-    for (let m = 0, tries = 0; m < spec.masses && tries < 60; tries++) {
-      const [cx, cy] = [p * panel + rand() * panel, H * (0.3 + rand() * 0.72)];
-      if (!offFall(cx, cy)) continue;
-      m++;
-      for (let k = 0; k < 9; k++) {
-        const [a, d] = [rand() * TAU, Math.sqrt(rand()) * 260 * u];
-        lobe(cx + Math.cos(a) * d * 1.3, cy + Math.sin(a) * d * 0.8, (110 + rand() * 120) * u);
-      }
-    }
-  }
-  soft(24 * u, (c) => {
-    c.fillStyle = grey(22);
-    for (const o of lobes) {
-      wobbly(c, o.x, o.y, o.rx, o.ry, o.rot, 0.14);
+  // The canopy's shade: trees just out of sight above cast one shadow along the top, deep enough under each headline
+  // that white words read and thinning out beside it. Its lower edge wanders slowly and is fringed with leaves.
+  const reach = 300 * u;
+  const ease = (t) => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t));
+  const deep = (x) => heads.reduce((d, b) => Math.max(d, (b.y + b.h + 150 * u) * (1 - ease(Math.max(b.x - x, x - b.x - b.w, 0) / reach))), 0);
+  const wave = heads.length > 0 ? [rand() * TAU, rand() * TAU] : [0, 0];
+  const edge = (x) => {
+    const d = deep(x);
+    return d + Math.min(1, d / reach) * (95 * Math.sin(x / (480 * u) + wave[0]) + 40 * Math.sin(x / (150 * u) + wave[1])) * u;
+  };
+  if (heads.length > 0) {
+    soft(30 * u, (c) => {
+      c.fillStyle = grey(22);
+      c.beginPath();
+      c.moveTo(-reach, -reach);
+      for (let x = -reach; x <= W + reach; x += 12 * u) c.lineTo(x, edge(x));
+      c.lineTo(W + reach, -reach);
+      c.closePath();
       c.fill();
-    }
-  });
-  // Sun through the leaves: flecks in the shade, most of them small, stretched along the light like the gaps' images,
-  // some round and some pointed like the leaves round them.
+      for (let x = 0; x < W; x += (60 + rand() * 80) * u) {
+        const e = edge(x);
+        const r = (50 + rand() * 80) * u * Math.min(1, e / (400 * u));
+        if (e < 80 * u) continue;
+        c.beginPath();
+        c.ellipse(x, e + r * (rand() - 0.2) * 0.6, r * 1.3, r * 0.8, SUN + (rand() - 0.5) * 0.4, 0, TAU);
+        c.fill();
+      }
+    });
+  }
+  // Sun through the leaves: soft dapples where the canopy thins toward its edge, each an image of the sun stretched along
+  // the light, so they all lie the same way.
   const flecks = [];
-  for (let i = 0; i < lobes.length * 3; i++) {
-    const o = lobes[(rand() * lobes.length) | 0];
-    const [a, d] = [rand() * TAU, Math.sqrt(rand()) * 0.85];
-    const x = o.x + Math.cos(a) * d * o.rx;
-    const y = o.y + Math.sin(a) * d * o.ry;
-    if (inHead(x, y, 50 * u)) continue;
-    const len = (16 + 56 * rand() ** 1.8) * u;
-    flecks.push({ x, y, len, wide: 0.4 + rand() * 0.3, rot: SUN + (rand() - 0.5) * 0.8, leaf: rand() < 0.45, sun: 0.7 + rand() * 0.3 });
+  for (const b of heads) {
+    for (let i = 0; i < 12; i++) {
+      const x = b.x - reach + rand() * (b.w + 2 * reach);
+      const e = edge(x);
+      const y = e * (1 - 0.8 * rand() ** 2) - 20 * u;
+      const f = { x, y, len: (10 + 26 * rand() ** 1.6) * u, wide: 0.55 + rand() * 0.15, rot: SUN + (rand() - 0.5) * 0.12, sun: 0.5 + rand() * 0.35 };
+      if (e > 100 * u && !inHead(x, y, 70 * u)) flecks.push(f);
+    }
   }
   const fleck = (ctx, f) => {
     ctx.beginPath();
-    if (!f.leaf) ctx.ellipse(f.x, f.y, f.len, f.len * f.wide, f.rot, 0, TAU);
-    else {
-      const [cx, sx] = [Math.cos(f.rot) * f.len, Math.sin(f.rot) * f.len];
-      const [nx, ny] = [-Math.sin(f.rot) * f.len * 0.55, Math.cos(f.rot) * f.len * 0.55];
-      ctx.moveTo(f.x - cx, f.y - sx);
-      ctx.quadraticCurveTo(f.x + nx, f.y + ny, f.x + cx, f.y + sx);
-      ctx.quadraticCurveTo(f.x - nx, f.y - ny, f.x - cx, f.y - sx);
-    }
+    ctx.ellipse(f.x, f.y, f.len, f.len * f.wide, f.rot, 0, TAU);
     ctx.fill();
   };
-  soft(3 * u, (c) => {
+  soft(6 * u, (c) => {
     for (const f of flecks) {
-      c.fillStyle = grey(110 + 90 * f.sun);
+      c.fillStyle = grey(120 + 70 * f.sun);
       fleck(c, f);
     }
   });
@@ -334,11 +326,11 @@ export function paintField(ground, over, spec) {
   const glow = canvas(W, H);
   const wc = glow.getContext('2d');
   for (const f of flecks) {
-    wc.fillStyle = `rgba(70, 64, 24, ${(0.2 + 0.45 * f.sun).toFixed(2)})`;
+    wc.fillStyle = `rgba(70, 64, 24, ${(0.08 + 0.22 * f.sun).toFixed(2)})`;
     fleck(wc, f);
   }
   gc.globalCompositeOperation = 'lighter';
-  gc.filter = `blur(${(2 * u).toFixed(1)}px)`;
+  gc.filter = `blur(${(4 * u).toFixed(1)}px)`;
   gc.drawImage(glow, 0, 0);
   gc.filter = 'none';
   gc.globalCompositeOperation = 'source-over';
