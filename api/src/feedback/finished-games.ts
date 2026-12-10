@@ -9,6 +9,7 @@
  *   Rhyme Match                   — finished with them in it, not left or removed
  *   Stories (duo, group and solo) — finished with them in it, not left or removed by the host
  *   Multiplayer learning games    — the same, from the engine's tables; games against Hevalo count
+ *   Lessons                       — completed, so a learner who only takes lessons can still be asked for a review
  *
  * Each source is one SELECT of (user_id, finished_at) on a table with an index starting with user_id, because this
  * runs after every game.
@@ -30,6 +31,7 @@ export const FINISHED_GAME_SOURCES: readonly string[] = [
   `SELECT p.user_id, l.finished_at FROM game_lobby_players p
      JOIN game_lobbies l ON l.id = p.lobby_id
     WHERE l.status = 'finished' AND l.finished_at IS NOT NULL AND p.left_at IS NULL AND NOT p.removed AND p.user_id IS NOT NULL`,
+  `SELECT user_id, completed_at AS finished_at FROM lesson_sessions WHERE completed_at IS NOT NULL`,
 ];
 
 export interface FinishedGames {

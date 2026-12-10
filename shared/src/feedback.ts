@@ -3,8 +3,9 @@
  * Hevalo holds up five stars; every answer goes to the admin's feedback inbox, with "what could be better?" under three
  * stars and "what do you love?" from three, and nothing links to a store. Sending only happy players on to the store would
  * be review gating, which the app stores' rules and consumer-protection law forbid, so the store prompt never depends on
- * the stars: it may follow a won game or a personal best after a while of play, never for a minor, never in the same
- * session as the box, and rarely. Shared so the API, both apps and the admin inbox agree on categories, limits and shapes.
+ * the stars: it may follow a won game, a personal best or a lesson that kept every heart, after a while of play, never
+ * for a minor, never in the same session as the box, and rarely. Shared so the API, both apps and the admin inbox agree
+ * on categories, limits and shapes.
  */
 
 // ---------- the box ----------
@@ -50,7 +51,7 @@ export function feedbackFollowUp(stars: number): 'improve' | 'love' {
 
 // ---------- the native store prompt ----------
 
-/** Finished games before the store prompt may come up at all … */
+/** Finished games and lessons before the store prompt may come up at all … */
 export const STORE_REVIEW_MIN_GAMES = 3;
 /** … played on at least this many different days. */
 export const STORE_REVIEW_MIN_DAYS = 2;

@@ -9,6 +9,8 @@ import { GdprService, DELETION_GRACE_DAYS } from '../gdpr/service.js';
 import { pass2fa } from '../test/admin-2fa.js';
 import { activate } from '../test/activate.js';
 import { bornYearsAgo } from '../test/age.js';
+import { ContentRepository } from '../content/repository.js';
+import { removeCourses } from '../test/courses.js';
 import { deleteStories, insertStory } from '../test/story-fixtures.js';
 import { countFinishedGames, FINISHED_GAME_SOURCES } from './finished-games.js';
 
@@ -23,6 +25,8 @@ describe.skipIf(!DATABASE_URL)('app feedback (integration)', () => {
   let raceTextId = '';
   /** stories made for the finished-games count, removed with their games */
   const stories: string[] = [];
+  /** courses made for the finished-lessons count */
+  const courses: string[] = [];
 
   interface User {
     id: string;
@@ -119,6 +123,7 @@ describe.skipIf(!DATABASE_URL)('app feedback (integration)', () => {
       client.release();
     }
     await pool.query(`DELETE FROM race_texts WHERE id = $1`, [raceTextId]);
+    await removeCourses(pool, courses);
     await pool.end();
     await app.close();
   });
@@ -381,6 +386,24 @@ describe.skipIf(!DATABASE_URL)('app feedback (integration)', () => {
       expect(await countFinishedGames(pool, other.id, 'UTC')).toEqual({ games: 0, days: 0 });
     });
 
+    /* A learner who only takes lessons must reach the store prompt too; a lesson left open is not finished. */
+    it('counts completed lessons, and not one still open', async () => {
+      const user = await register('fgLesson');
+      const repo = new ContentRepository(pool);
+      const courseId = await repo.createCourse({ slug: `feedback-${suffix}`, titleKu: 'K', titleEn: 'Feedback' });
+      courses.push(courseId);
+      const skillId = await repo.createSkill(await repo.createUnit(courseId, 1, 'Y', 'Unit'), 1, 'B', 'Basics');
+      const lessonId = await repo.createLesson(skillId, 1, 'Silav', 'Greetings');
+      await pool.query(
+        `INSERT INTO lesson_sessions (user_id, lesson_id, total_count, expires_at, completed_at) VALUES
+           ($1, $2, 1, now() + interval '1 day', now() - interval '1 day'),
+           ($1, $2, 1, now() + interval '1 day', now()),
+           ($1, $2, 1, now() + interval '1 day', NULL)`,
+        [user.id, lessonId],
+      );
+      expect(await countFinishedGames(pool, user.id, 'UTC')).toEqual({ games: 2, days: 2 });
+    });
+
     /* Giving up also finishes a race, so an empty abandoned one must not count as a finished game. */
     it('does not count a race given up before a letter was typed', async () => {
       const user = await register('fgGaveUp');
@@ -415,6 +438,7 @@ describe.skipIf(!DATABASE_URL)('app feedback (integration)', () => {
         'rhyme_match_players',
         'story_game_players',
         'game_lobby_players',
+        'lesson_sessions',
       ]);
       // Whole, or limited to rows with a player (a Hevalo seat has none); a player's own rows are in either.
       const indexed = await pool.query<{ table: string }>(

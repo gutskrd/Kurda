@@ -69,25 +69,29 @@ export function streakSpeech(streak: { current: number; longest: number; daysLea
 }
 
 /**
- * What follows the results, in order, each shown once: the streak's moment when this lesson kept it, today's quests when
- * it moved any, then for a guest on the phone (`saveDue`) the offer to keep what they learned with an account, and
- * last, when due on the phone (`remindersDue`), the screen saying what Hevalo would send before the phone asks about
- * notifications, so the lesson's own moments never wait behind a question.
+ * What follows the results, in order, each shown once: the potion a lesson kept without losing a heart earned
+ * (`potionEarned`), on its own screen because a reward that only flashes by is not remembered, the streak's moment when
+ * this lesson kept it, today's quests when it moved any, then for a guest on the phone (`saveDue`) the offer to keep
+ * what they learned with an account, and last, when due on the phone (`remindersDue`), the screen saying what Hevalo
+ * would send before the phone asks about notifications, so the lesson's own moments never wait behind a question.
  */
-export type AfterResults = 'streak' | 'quests' | 'save' | 'reminders';
+export type AfterResults = 'potion' | 'streak' | 'quests' | 'save' | 'reminders';
 
 export function afterResults({
+  potionEarned = false,
   streakKept,
   questsMoved,
   saveDue = false,
   remindersDue = false,
 }: {
+  potionEarned?: boolean;
   streakKept: boolean;
   questsMoved: boolean;
   saveDue?: boolean;
   remindersDue?: boolean;
 }): AfterResults[] {
   return [
+    ...(potionEarned ? (['potion'] as const) : []),
     ...(streakKept ? (['streak'] as const) : []),
     ...(questsMoved ? (['quests'] as const) : []),
     ...(saveDue ? (['save'] as const) : []),
