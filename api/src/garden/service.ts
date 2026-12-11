@@ -232,7 +232,7 @@ interface Loaded {
   rain: number;
   /** this load counted the day, so what it gathered is news to tell */
   counted: boolean;
-  /** the learning day it counted, through the first week */
+  /** the learning day it counted, while the first week still has days to count */
   days: number | null;
 }
 
@@ -270,19 +270,22 @@ async function load(db: Executor, userId: string, now: Date, learned = false): P
   if (woke) return { ...base, state, rain };
   const fresh = gardenNewDay(state);
   await save(db, userId, state, fresh.state);
-  const counted = await db.query<{ learned_days: number }>(
-    `UPDATE gardens SET tended_on = $2::date, learned_days = LEAST(learned_days + 1, $3) WHERE user_id = $1 RETURNING learned_days`,
+  // A day past the first week counts no further, and tells of nothing new.
+  const counted = await db.query<{ days: number; rose: boolean }>(
+    `WITH was AS (SELECT learned_days FROM gardens WHERE user_id = $1)
+     UPDATE gardens SET tended_on = $2::date, learned_days = LEAST(gardens.learned_days + 1, $3) FROM was
+     WHERE user_id = $1 RETURNING gardens.learned_days AS days, gardens.learned_days > was.learned_days AS rose`,
     [userId, day, GARDEN_WEEK_DAYS],
   );
-  const days = counted.rows[0]!.learned_days;
-  if (days === GARDEN_WEEK.paths) {
+  const { days, rose } = counted.rows[0]!;
+  if (rose && days === GARDEN_WEEK.paths) {
     await db.query(
       `INSERT INTO garden_tile_stock (user_id, kind, count) VALUES ($1, $2, $3)
        ON CONFLICT (user_id, kind) DO UPDATE SET count = garden_tile_stock.count + EXCLUDED.count`,
       [userId, FIRST_PATHS.kind, FIRST_PATHS.count],
     );
   }
-  return { ...base, state: fresh.state, gathered: fresh.ready, woke: true, rain, counted: true, days };
+  return { ...base, state: fresh.state, gathered: fresh.ready, woke: true, rain, counted: true, days: rose ? days : null };
 }
 
 /**

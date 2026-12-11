@@ -164,6 +164,8 @@ describe.skipIf(!DATABASE_URL)('the garden’s looks, gift, first week and visit
     const week = await garden(di);
     expect(week.days).toBe(GARDEN_WEEK_DAYS);
     expect(week.tileStock[FIRST_PATHS.kind]).toBe(FIRST_PATHS.count);
+    // a lesson after the week counts no new day, so nothing is told as new again
+    expect(await learnOn(di, GARDEN_WEEK_DAYS + 3)).toEqual({ woke: true, keepsakes: [] });
   });
 
   it('lets a friend look round, leave a word and water once a day for gems, and tells the owner', async () => {
