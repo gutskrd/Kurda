@@ -4,7 +4,7 @@
  * dropped in quiet hours but waits for them to end (`minutesToQuietEnd`, push/service.ts), going then if still news.
  */
 
-export const NOTIFICATION_CATEGORIES = ['streak', 'friends', 'games', 'events', 'marketing', 'progress', 'letters', 'messages'] as const;
+export const NOTIFICATION_CATEGORIES = ['streak', 'friends', 'games', 'events', 'marketing', 'progress', 'letters', 'messages', 'garden'] as const;
 export type NotificationCategory = (typeof NOTIFICATION_CATEGORIES)[number];
 
 export interface NotificationPrefs {
@@ -19,14 +19,16 @@ export interface NotificationPrefs {
   letters: boolean;
   /** messages in direct chats and groups */
   messages: boolean;
+  /** a friend's visit to the garden, at most one a day */
+  garden: boolean;
   /** Minutes-of-day [0,1440). null/null = no quiet hours. May wrap midnight. */
   quietStartMin: number | null;
   quietEndMin: number | null;
 }
 
 /**
- * Preferences for someone who never changed them. Streak reminders and league and badge news start off for a minor,
- * as engagement prompts should be a young person's choice; the in-app list still shows the news.
+ * Preferences for someone who never changed them. Streak reminders, league and badge news and garden news start off for
+ * a minor, as engagement prompts should be a young person's choice; the in-app list still shows the news.
  */
 export function defaultPrefs(opts: { minor?: boolean } = {}): NotificationPrefs {
   return {
@@ -38,6 +40,7 @@ export function defaultPrefs(opts: { minor?: boolean } = {}): NotificationPrefs 
     progress: !opts.minor,
     letters: true,
     messages: true,
+    garden: !opts.minor,
     quietStartMin: null,
     quietEndMin: null,
   };

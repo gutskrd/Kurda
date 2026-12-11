@@ -893,4 +893,6 @@ export interface GardenAnswer {
 export interface GardenLesson {
   woke: boolean;
   keepsakes: KeepsakeKey[];
+  /** the learning day this lesson counted, which may bring a new thing to do (garden-week.ts); missing when it counted none */
+  days?: number;
 }

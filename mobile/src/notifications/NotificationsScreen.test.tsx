@@ -33,6 +33,7 @@ const PREFS: NotificationPrefs = {
   games: true,
   events: true,
   progress: true,
+  garden: true,
   marketing: false,
   quietStartMin: 22 * 60,
   quietEndMin: 7 * 60,

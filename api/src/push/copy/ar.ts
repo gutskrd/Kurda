@@ -78,6 +78,8 @@ export const ar: PushLanguage = {
     messageGroupGame: { title: '{group}', body: 'دعوة من {name} للعب 🎮' },
     messageDirectGift: { title: '{name}', body: 'هدية لك 🎁' },
     messageDirectGame: { title: '{name}', body: 'دعوة لك للعب 🎮' },
+    gardenWatered: { title: 'مساعدة في حديقتك', body: 'سُقيت حديقتك بمساعدة {name}.' },
+    gardenWord: { title: 'زيارة لحديقتك', body: 'كلمة طيبة في حديقتك من {name}.' },
   },
   banReason: 'السبب: «{reason}»',
   askBack: 'يمكنك طلب العودة.',

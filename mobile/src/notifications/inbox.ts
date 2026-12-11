@@ -27,6 +27,8 @@ export type DeepLink =
   | { screen: 'Badges' }
   /** Safe this week, moved up a league, a Pêla week: the league on Rankings. */
   | { screen: 'Rankings' }
+  /** A friend watered your garden or left a kind word: your garden, where the visit is listed. */
+  | { screen: 'Garden' }
   /** Someone asked to come back to a group you run: the requests themselves, waiting on an answer. */
   | { screen: 'GroupRequests'; params: { groupId: string } }
   /**
@@ -124,6 +126,7 @@ export function resolveDeepLink(data: Record<string, unknown>): DeepLink | null 
   // Progress: badges and the weekly league.
   if (data.kind === 'badge') return { screen: 'Badges' };
   if (data.kind === 'league_safe' || data.kind === 'league_promotion' || data.kind === 'league_trophy') return { screen: 'Rankings' };
+  if (data.kind === 'garden_visit') return { screen: 'Garden' };
   switch (data.screen) {
     case 'EventQuests':
       return { screen: 'EventQuests' };
@@ -245,6 +248,8 @@ export function noticeKind(item: Pick<InboxItem, 'category' | 'data'>): NoticeKi
       return { icon: 'move-up', reward: true };
     case 'league_trophy':
       return { icon: 'trophy', reward: true };
+    case 'garden_visit':
+      return { icon: 'heart', reward: false };
     case 'report_outcome':
       return { icon: 'flag', reward: false };
     case 'sanction':

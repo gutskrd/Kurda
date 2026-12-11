@@ -142,6 +142,27 @@ describe('progress notifications', () => {
   });
 });
 
+describe('a friend’s visit to your garden', () => {
+  const t = (key: string, vars?: Record<string, string | number>) =>
+    vars ? `${key}(${Object.entries(vars).map(([k, v]) => `${k}=${v}`).join(',')})` : key;
+
+  it('names the friend in the reader’s language and opens the garden', async () => {
+    const watered = { title: 'Help in your garden', body: 'Rojîn came by and watered your garden.', data: { kind: 'garden_visit', what: 'watered', fromName: 'Rojîn' } };
+    expect(notificationText(watered, t as never, 'en')).toEqual({ title: watered.title, body: watered.body });
+    expect(notificationText(watered, t as never, 'ku')).toEqual({ title: 'notifications.gardenWatered.title', body: 'notifications.gardenWatered.body(name=Rojîn)' });
+    const word = { ...watered, data: { kind: 'garden_visit', what: 'word', fromName: 'Rojîn' } };
+    expect(notificationText(word, t as never, 'nl').title).toBe('notifications.gardenWord.title');
+    const f = fakes();
+    await followDeepLink(resolveDeepLink(word.data)!, f.navigation, f.client);
+    expect(f.went).toEqual([['Garden', undefined]]);
+  });
+
+  it('keeps the server’s line when it cannot name the friend', () => {
+    const item = { title: 'Help in your garden', body: 'Someone watered.', data: { kind: 'garden_visit', what: 'watered' } };
+    expect(notificationText(item, t as never, 'de')).toEqual({ title: item.title, body: item.body });
+  });
+});
+
 describe('a group’s news, in the reader’s language', () => {
   const say = (key: TranslationKey, vars?: Record<string, string | number>) => interpolate(TRANSLATIONS.de[key], vars);
   const news = (data: Record<string, unknown>) =>

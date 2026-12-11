@@ -4,7 +4,7 @@
  */
 import type { MessageKey } from '../i18n/en';
 
-export const NOTIFICATION_CATEGORIES = ['streak', 'friends', 'letters', 'messages', 'games', 'progress', 'events', 'marketing'] as const;
+export const NOTIFICATION_CATEGORIES = ['streak', 'friends', 'letters', 'messages', 'games', 'progress', 'garden', 'events', 'marketing'] as const;
 export type NotificationCategory = (typeof NOTIFICATION_CATEGORIES)[number];
 
 /**
@@ -21,6 +21,8 @@ export const CATEGORY_LABEL: Record<NotificationCategory, MessageKey> = {
   games: 'notifications.pref.games',
   // League and badge news; the server turns it off by default for a teen.
   progress: 'notifications.pref.progress',
+  // A friend's word or watering in the garden, at most once a day; off by default for a teen, like progress.
+  garden: 'notifications.pref.garden',
   events: 'notifications.pref.events',
   marketing: 'notifications.pref.news',
 };
@@ -35,6 +37,8 @@ export interface NotificationPrefs {
   games: boolean;
   /** League and badge news. */
   progress: boolean;
+  /** A friend's visit to the garden. */
+  garden: boolean;
   events: boolean;
   marketing: boolean;
   /** minutes-of-day [0,1440); null/null means no quiet hours. May wrap midnight. */

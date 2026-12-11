@@ -15,6 +15,8 @@ const NEVER_FOR_A_CHILD: Array<[RegExp, string]> = [
   [/^\/groups\b/, 'group chats'],
   [/^\/me\/groups\b/, 'group chats'],
   [/^\/friends\b/, 'friends'],
+  [/^\/gardens\b/, 'friends’ gardens'],
+  [/^\/me\/garden\/visits\b/, 'friends’ visits'],
   [/^\/users\b/, 'other people’s profiles and search'],
   [/^\/me\/social\b/, 'the social rail'],
   [/^\/library\b/, 'posts and comments'],

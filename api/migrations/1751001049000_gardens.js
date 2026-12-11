@@ -66,8 +66,8 @@ export const up = (pgm) => {
     harvests: { type: 'integer', notNull: true, default: 0, check: 'harvests >= 0' },
     /** gems a harvest kind has gathered and waits to be picked for */
     held: { type: 'integer', notNull: true, default: 0, check: 'held BETWEEN 0 AND 1000' },
-    /** how it came to the garden: the first sapling, moved in from the tree, bought, or earned */
-    source: { type: 'text', notNull: true, check: "source IN ('start', 'tree', 'bought', 'keepsake')" },
+    /** how it came to the garden: the first sapling, moved in from the tree, bought, earned, or the gift flower chosen */
+    source: { type: 'text', notNull: true, check: "source IN ('start', 'tree', 'bought', 'keepsake', 'gift')" },
     /** planting order, which decides who drinks first */
     seq: { type: 'bigserial', notNull: true },
     created_at: { type: 'timestamptz', notNull: true, default: pgm.func('now()') },

@@ -94,7 +94,7 @@ export function notificationText(item: Pick<InboxItem, 'title' | 'body' | 'data'
       ? { title: t('letters.notify.homeTitle'), body: t('letters.notify.homeBody') }
       : { title: t('letters.notify.title'), body: t('letters.notify.body') };
   }
-  const progress = progressText(item.data, t) ?? groupText(item.data, t, locale) ?? parentalText(item.data, t, locale as Locale);
+  const progress = progressText(item.data, t) ?? gardenText(item.data, t) ?? groupText(item.data, t, locale) ?? parentalText(item.data, t, locale as Locale);
   if (progress) return progress;
   return { title: item.title, body: item.body };
 }
@@ -203,6 +203,15 @@ function groupText(data: Record<string, unknown>, t: Translate, locale: string):
  * A badge or league notification in the reader's language, from its kind and ids alone (the server's line is English
  * and names the badge in Kurmancî). Calm words: what happened, never what you might lose.
  */
+/** A friend's visit to the reader's garden, naming them; without the name the server's line stays. */
+function gardenText(data: Record<string, unknown>, t: Translate): { title: string; body: string } | null {
+  if (data.kind !== 'garden_visit') return null;
+  const name = typeof data.fromName === 'string' && data.fromName.trim() ? data.fromName.trim() : null;
+  if (!name) return null;
+  if (data.what === 'watered') return { title: t('notifications.gardenWatered.title'), body: t('notifications.gardenWatered.body', { name }) };
+  return data.what === 'word' ? { title: t('notifications.gardenWord.title'), body: t('notifications.gardenWord.body', { name }) } : null;
+}
+
 function progressText(data: Record<string, unknown>, t: Translate): { title: string; body: string } | null {
   switch (data.kind) {
     case 'badge': {

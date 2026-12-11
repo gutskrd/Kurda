@@ -18,6 +18,7 @@ const stored = (over: Partial<NotificationPrefs> = {}): NotificationPrefs => ({
   messages: true,
   games: true,
   progress: true,
+  garden: true,
   events: true,
   marketing: false,
   quietStartMin: null,

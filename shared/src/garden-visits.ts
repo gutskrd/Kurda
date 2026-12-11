@@ -29,8 +29,15 @@ export interface FriendGarden {
   helpsLeft: number;
 }
 
+/** A visit's answer: the friend's garden, and the gems the visitor was just given for watering, 0 otherwise. */
+export interface FriendGardenAnswer extends FriendGarden {
+  gewher: number;
+}
+
 /** A visit the owner has not read yet: who came, what they said and whether they watered. */
 export interface GardenVisitNote {
+  /** the friend's account, so the owner can visit back */
+  id: string;
   username: string;
   name: string;
   reaction: GardenReactionKey | null;

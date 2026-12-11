@@ -1,9 +1,11 @@
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import { GARDEN_POUR_MOST, GARDEN_SIDE, GARDEN_TILE_CHANGE_MOST, WELL_HURRY } from '@kurda/shared';
+import { lowerUuid } from '../http/ids.js';
 import { zodRoutes } from '../plugins/zod-provider.js';
 import { requireAuth } from '../plugins/auth.js';
 import type { GardenService } from './service.js';
+import type { GardenVisits } from './visits.js';
 
 const square = z.number().int().min(0).max(GARDEN_SIDE - 1);
 const thingId = z.string().uuid();
@@ -30,12 +32,25 @@ const tilesBody = z.object({
   lift: z.array(tileSquare).max(GARDEN_TILE_CHANGE_MOST).default([]),
 });
 
+/** A look to buy or put on; buying takes what it is paid in and a key that makes a retried purchase pay once. */
+const themeBody = z.object({ theme: z.string().min(1).max(24) });
+const buyThemeBody = themeBody.extend({ requestId: z.string().uuid(), pay });
+/** The gift flower chosen, and the square it is wanted on. */
+const giftBody = z.object({ kind: z.string().min(1).max(24), u: square.optional(), v: square.optional() });
+/** A friend's garden, by its learner's account. */
+const friendParams = z.object({ id: lowerUuid() });
+const reactBody = z.object({ reaction: z.string().min(1).max(24) });
+const helpBody = z.object({ u: square, v: square });
+
 /** What a person's hand changes, a few times a minute at most; watering and moving can come quicker. */
 const HAND = { rateLimit: { max: 30, windowMs: 60_000, per: 'user-or-ip' as const } };
 const QUICK = { rateLimit: { max: 120, windowMs: 60_000, per: 'user-or-ip' as const } };
 
-/** The learner's garden: reading it, fetching water, watering, picking, buying, raising, moving, laying tiles and opening more land (garden/service.ts). */
-export function registerGardenRoutes(server: FastifyInstance, gardens: GardenService): void {
+/**
+ * The learner's garden: reading it, fetching water, watering, picking, buying, raising, moving, laying tiles, opening
+ * more land, its looks and its gift flower (garden/service.ts); and friends' gardens to visit (garden/visits.ts).
+ */
+export function registerGardenRoutes(server: FastifyInstance, gardens: GardenService, visits: GardenVisits): void {
   const app = zodRoutes(server);
 
   /** The garden, made on first sight, with the learner's gems and Zêr (GardenChange). */
@@ -81,4 +96,37 @@ export function registerGardenRoutes(server: FastifyInstance, gardens: GardenSer
 
   /** Opens the next ring of land. 409 GARDEN_ALL_OPEN or GARDEN_LAND_LOCKED, 402 INSUFFICIENT_FUNDS. */
   app.post('/me/garden/open', { config: { skipValidation: true, ...HAND }, preHandler: requireAuth }, async (req) => gardens.open(req.user!.id));
+
+  /** Buys a look and puts it on. 404 GARDEN_THEME_NOT_FOUND, 409 GARDEN_THEME_FREE, 403 CHILD_PROFILE, 402 INSUFFICIENT_FUNDS. */
+  app.post('/me/garden/theme/buy', { schema: { body: buyThemeBody }, config: HAND, preHandler: requireAuth }, async (req) =>
+    gardens.buyTheme(req.user!.id, req.body.theme, req.body.requestId, req.body.pay),
+  );
+
+  /** Puts on a look the learner owns, or the default. 404 GARDEN_THEME_NOT_FOUND, 409 GARDEN_THEME_NOT_OWNED. */
+  app.post('/me/garden/theme', { schema: { body: themeBody }, config: QUICK, preHandler: requireAuth }, async (req) => gardens.useTheme(req.user!.id, req.body.theme));
+
+  /** Plants the gift flower chosen. 400 GARDEN_GIFT_UNKNOWN, 409 GARDEN_NO_GIFT. */
+  app.post('/me/garden/gift', { schema: { body: giftBody }, config: HAND, preHandler: requireAuth }, async (req) => {
+    const { kind, u, v } = req.body;
+    return gardens.gift(req.user!.id, kind, u !== undefined && v !== undefined ? [u, v] : null);
+  });
+
+  /** Marks friends' visits read. */
+  app.post('/me/garden/visits/seen', { config: { skipValidation: true, ...QUICK }, preHandler: requireAuth }, async (req) => {
+    await gardens.seenVisits(req.user!.id);
+    return { seen: true };
+  });
+
+  /** A friend's garden as the visitor sees it today (FriendGardenAnswer). 404 GARDEN_NOT_FOUND. */
+  app.get('/gardens/:id', { schema: { params: friendParams }, preHandler: requireAuth }, async (req) => visits.see(req.user!.id, req.params.id));
+
+  /** Leaves a warm word in a friend's garden. 400 GARDEN_REACTION_UNKNOWN, 404 GARDEN_NOT_FOUND. */
+  app.post('/gardens/:id/react', { schema: { params: friendParams, body: reactBody }, config: HAND, preHandler: requireAuth }, async (req) =>
+    visits.react(req.user!.id, req.params.id, req.body.reaction),
+  );
+
+  /** Waters a thirsty thing in a friend's garden. 404 GARDEN_NOT_FOUND, 409 GARDEN_NOT_THIRSTY, GARDEN_HELPED, GARDEN_HELPS_USED or GARDEN_HELPS_FULL. */
+  app.post('/gardens/:id/water', { schema: { params: friendParams, body: helpBody }, config: HAND, preHandler: requireAuth }, async (req) =>
+    visits.water(req.user!.id, req.params.id, req.body.u, req.body.v),
+  );
 }

@@ -202,7 +202,7 @@ describe.skipIf(!DATABASE_URL)('the learner’s garden (integration)', () => {
   it('wakes the garden with a finished lesson, the first making it, and brings no water', async () => {
     const ben = await learner('lesson');
     const body = await playLesson(ben, lessons[0]!);
-    expect(body.garden).toEqual({ woke: true, keepsakes: [] });
+    expect(body.garden).toEqual({ woke: true, keepsakes: [], days: 1 });
     expect(await garden(ben)).toMatchObject({ water: 0, woke: true, rain: 0 });
     // the day's second lesson has nothing new to say about the garden
     expect((await playLesson(ben, lessons[1]!)).garden).toBeUndefined();
@@ -408,7 +408,7 @@ describe.skipIf(!DATABASE_URL)('the learner’s garden (integration)', () => {
     const short = GARDEN_RAIN_AFTER_DAYS - 1;
     expect((await gardens.mine(ivo.id, later(short))).garden).toMatchObject({ rain: 0, water: drops });
     // a lesson brings none: the rain greets the garden opened
-    expect(await learnOn(ivo, GARDEN_RAIN_AFTER_DAYS)).toEqual({ woke: true, keepsakes: [] });
+    expect(await learnOn(ivo, GARDEN_RAIN_AFTER_DAYS)).toEqual({ woke: true, keepsakes: [], days: 1 });
     const back = await gardens.mine(ivo.id, later(GARDEN_RAIN_AFTER_DAYS));
     expect(back.garden).toMatchObject({ rain: GARDEN_RAIN, water: drops + GARDEN_RAIN });
     // the garden shows that day's rain all day, and brings no more

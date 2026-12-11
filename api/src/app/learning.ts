@@ -72,6 +72,7 @@ import { StoriesService } from '../stories/service.js';
 import { StreakService } from '../streaks/service.js';
 import { registerStreakRoutes } from '../streaks/routes.js';
 import { registerGardenRoutes } from '../garden/routes.js';
+import { GardenVisits } from '../garden/visits.js';
 import type { GardenService } from '../garden/service.js';
 import type { WalletService } from '../wallet/service.js';
 import type { BuildAppOptions } from '../app.js';
@@ -120,6 +121,8 @@ export function registerLearning(
     earn: EarnService;
     gardens: GardenService;
     publicUrl: (key: string) => string | null;
+    push: PushService;
+    inbox: InboxService;
   },
 ): { playEvents: PlayEvents } {
   const { wallet, xp, badges, publicUrl } = deps;
@@ -136,8 +139,9 @@ export function registerLearning(
   registerDailyQuestRoutes(app, new DailyQuestService(app.db, wallet));
   // the potions that fill a lesson's hearts again, found in quest chests and never sold
   registerPotionRoutes(app, wallet);
-  // the learner's garden: watered with what lessons earn, grown and picked for gems, which buy more for it
-  registerGardenRoutes(app, deps.gardens);
+  // the learner's garden: watered from its well, grown and picked for gems, which buy more for it, and friends' visits
+  const gardenNews = progressNotices({ inbox: deps.inbox, push: deps.push, jobs: app.jobs });
+  registerGardenRoutes(app, deps.gardens, new GardenVisits(app.db, wallet, gardenNews));
   registerReviewRoutes(app);
   registerPracticeRoutes(app, xp, badges);
   // The learning games (Build a Sentence and after): approved content only, rounds made and checked here, paid by

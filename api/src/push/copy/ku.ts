@@ -92,6 +92,8 @@ export const ku: PushLanguage = {
     messageGroupGame: { title: '{group}', body: '{name} hûn vexwendin lîstikê 🎮' },
     messageDirectGift: { title: '{name}', body: 'Ji te re diyariyek şand 🎁' },
     messageDirectGame: { title: '{name}', body: 'Tu vexwendî lîstikê 🎮' },
+    gardenWatered: { title: 'Alîkarî li baxçeyê te', body: '{name} hat û baxçeyê te av da.' },
+    gardenWord: { title: 'Serdanek li baxçeyê te', body: '{name} hat baxçeyê te û gotineke xweş ji te re hişt.' },
   },
   banReason: 'Sedem: “{reason}”',
   askBack: 'Tu dikarî bixwazî ku vegerî.',

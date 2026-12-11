@@ -121,6 +121,11 @@ describe('progress notifications', () => {
     expect(resolveDeepLink({ kind: 'badge', day: '2026-10-14' })).toEqual({ screen: 'Badges' });
   });
 
+  it('opens the garden for a friend’s visit, with a heart rather than a reward', () => {
+    expect(resolveDeepLink({ kind: 'garden_visit', what: 'watered', fromName: 'Rojîn' })).toEqual({ screen: 'Garden' });
+    expect(noticeKind({ category: 'garden', data: { kind: 'garden_visit' } })).toEqual({ icon: 'heart', reward: false });
+  });
+
   it('opens the league on Rankings for safe, a promotion and a Pêla week', () => {
     for (const kind of ['league_safe', 'league_promotion', 'league_trophy']) {
       expect(resolveDeepLink({ kind, weekKey: '2026-10-05', tier: 'cem' })).toEqual({ screen: 'Rankings' });
