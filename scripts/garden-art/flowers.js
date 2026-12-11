@@ -1,25 +1,12 @@
-// Flower beds built the way the trees are: two-tone leaves and petals lit from the front left, each bed inked round as one.
-// The kinds grow wild or in courtyards across Kurdistan: roses, poppies, narcissus, irises, daisies and crown imperials.
-import { rng, soft } from './painter.js';
+// Flowers brimming over their planters, built the way the trees are: a dome of two-tone leaves and petals lit from the
+// front left, inked round as one. Most grow wild or in courtyards across Kurdistan, like narcissus and crown imperials.
+import { rng } from './painter.js';
 import { layerOf, contour, warmth, leaf, crown, ramp, SPECIES } from './trees.js';
 
 const LINE = '#1d3a1e';
 const FOLIAGE = ramp(['#1a4234', '#275e38', '#3a823d', '#5ea646', '#9ccd5c', '#e2ee9e']);
 const ROSE_LEAF = ramp(['#12322a', '#1c4a31', '#2a6636', '#43843f', '#72a952', '#b2d386']);
 
-/** Places for plants in a bed on a loose grid along the square's own slant, the ones further back first. */
-function spots(rows, cols, seed, spread = 0.3) {
-  const r = rng(seed);
-  const pts = [];
-  for (let i = 0; i < rows; i++) {
-    for (let j = 0; j < cols; j++) {
-      const u = (rows === 1 ? 0 : (i / (rows - 1) - 0.5) * 2 * spread) + (r() - 0.5) * 0.08;
-      const v = (cols === 1 ? 0 : (j / (cols - 1) - 0.5) * 2 * spread) + (r() - 0.5) * 0.08;
-      pts.push([21 * (u - v), 11 * (u + v)]);
-    }
-  }
-  return pts.sort((a, b) => a[1] - b[1]);
-}
 
 function stem(g, x0, y0, x1, y1, bend, w, colour) {
   g.beginPath();
@@ -102,35 +89,6 @@ function poppy(g, x, y, s, r) {
   g.stroke();
 }
 
-/** Red field poppies on thin stems over a few low grey-green leaves, one or two still a nodding bud. */
-export function poppies(ctx) {
-  soft(ctx, 1, 0.4, 15, 4, '#2b1408', 0.25, 1);
-  const [c, g] = layerOf(ctx);
-  const r = rng(91);
-  const pts = spots(3, 3, 93, 0.3);
-  for (const [x, y] of pts) {
-    for (let k = 0; k < 4; k++) leaf(g, x, y, 2.6 + r() * 1.2, -Math.PI / 2 + (k - 1.5) * 0.9 + (r() - 0.5) * 0.3, 0.32, '#56804e', '#a9c88f');
-  }
-  for (const [x, y] of pts) {
-    const h = 8 + r() * 7;
-    const lean = (r() - 0.5) * 3 + x * 0.08;
-    const [tx, ty] = [x + lean, y - h];
-    if (r() < 0.22) {
-      // a bud on a stem that hooks over
-      stem(g, x, y, tx, ty, -lean * 0.4, 0.42, '#6f9a52');
-      g.beginPath();
-      g.moveTo(tx, ty);
-      g.quadraticCurveTo(tx + 1.6, ty - 1.2, tx + 1.8, ty + 0.6);
-      g.stroke();
-      petal(g, tx + 1.8, ty + 1.6, 0.8, 1.15, 0.2, '#a7b98a', '#5f7d48');
-      continue;
-    }
-    stem(g, x, y, tx, ty, -lean * 0.4, 0.42, '#6f9a52');
-    poppy(g, tx, ty, 2.5 + r() * 0.5, r);
-  }
-  warmth(g, [-16, -24, 16, 8]);
-  contour(ctx, c, '#3a1a12', 0.3, 0.6);
-}
 
 // --- narcissus ---------------------------------------------------------------
 
@@ -161,35 +119,6 @@ function narcissusFlower(g, x, y, s, turn) {
   g.fill();
 }
 
-/** Narcissus, the flower of Newroz: clumps of blue-green blades, each stem carrying a few white stars with orange cups. */
-export function narcissus(ctx) {
-  soft(ctx, 1, 0.4, 15, 4, '#2b1408', 0.25, 1);
-  const [c, g] = layerOf(ctx);
-  const r = rng(57);
-  const clumps = spots(2, 2, 58, 0.26);
-  for (const [x, y] of clumps) {
-    for (let k = 0; k < 6; k++) {
-      const a = -Math.PI / 2 + (k - 2.5) * 0.22 + (r() - 0.5) * 0.15;
-      blade(g, x + (k - 2.5) * 0.5, y, 6 + r() * 3.5, a, (k - 2.5) * 0.9, 0.55, '#3f7a57', '#8fc29a');
-    }
-    for (let k = 0; k < 2; k++) {
-      const h = 9 + r() * 3;
-      const tx = x + (k ? 1.6 : -1.2) + (r() - 0.5);
-      const ty = y - h;
-      stem(g, x + (k ? 0.4 : -0.4), y, tx, ty, (r() - 0.5) * 1.2, 0.5, '#4f8a5e');
-      const n = 2 + (r() < 0.5 ? 1 : 0);
-      for (let f = 0; f < n; f++) {
-        const a = -Math.PI / 2 + (f - (n - 1) / 2) * 1.1;
-        const fx = tx + Math.cos(a) * 2.1;
-        const fy = ty + Math.sin(a) * 1.3 + 1.2;
-        stem(g, tx, ty, fx, fy, 0, 0.3, '#5f9a62');
-        narcissusFlower(g, fx, fy, 1.5 + r() * 0.25, r() * Math.PI);
-      }
-    }
-  }
-  warmth(g, [-16, -20, 16, 8]);
-  contour(ctx, c, LINE, 0.3, 0.6);
-}
 
 // --- irises ------------------------------------------------------------------
 
@@ -218,29 +147,6 @@ function irisFlower(g, x, y, s) {
   }
 }
 
-/** Bearded irises: fans of sword leaves and tall stems, each opening one violet flower, another still in bud. */
-export function irises(ctx) {
-  soft(ctx, 1, 0.4, 15, 4, '#2b1408', 0.25, 1);
-  const [c, g] = layerOf(ctx);
-  const r = rng(73);
-  const plants = [[-8.5, -2.5], [4, -5], [8, 3], [-2.5, 4]].sort((a, b) => a[1] - b[1]);
-  plants.forEach(([x, y], i) => {
-    for (let k = 0; k < 5; k++) {
-      const a = -Math.PI / 2 + (k - 2) * 0.2 + (r() - 0.5) * 0.08;
-      blade(g, x + (k - 2) * 0.45, y, 8 + r() * 3 - Math.abs(k - 2), a, (k - 2) * 0.35, 0.8, '#3f7458', '#8ebd9b');
-    }
-    const h = 15 + r() * 4;
-    const tx = x + (r() - 0.5) * 1.5;
-    stem(g, x, y, tx, y - h, (r() - 0.5) * 0.8, 0.55, '#4b7f5c');
-    if (i === 2) {
-      petal(g, tx, y - h - 1.4, 0.55, 1.6, 0.1, '#8d72d8', '#3e2a7a');
-      return;
-    }
-    irisFlower(g, tx, y - h, 2.6 + r() * 0.3);
-  });
-  warmth(g, [-16, -26, 16, 8]);
-  contour(ctx, c, '#24183a', 0.3, 0.6);
-}
 
 // --- daisies -----------------------------------------------------------------
 
@@ -268,31 +174,6 @@ function daisy(g, x, y, s, tilt) {
   g.fill();
 }
 
-/** Low mounds of fine leaves sprinkled with small white daisies. */
-export function daisies(ctx) {
-  soft(ctx, 1, 0.4, 15, 4, '#2b1408', 0.25, 1);
-  const [c, g] = layerOf(ctx);
-  const r = rng(29);
-  const mounds = spots(3, 3, 31, 0.3);
-  for (const [x, y] of mounds) {
-    for (let k = 0; k < 9; k++) {
-      const a = -Math.PI / 2 + (k / 8 - 0.5) * 3 + (r() - 0.5) * 0.3;
-      leaf(g, x + (r() - 0.5) * 2, y + (r() - 0.5), 2.4 + r() * 1.2, a, 0.36, FOLIAGE(0.32 + r() * 0.15), FOLIAGE(0.62 + r() * 0.12));
-    }
-  }
-  const blooms = [];
-  for (const [x, y] of mounds) {
-    const n = 3 + Math.floor(r() * 2);
-    for (let k = 0; k < n; k++) blooms.push([x + (r() - 0.5) * 5, y - 2.5 - r() * 3, y]);
-  }
-  blooms.sort((a, b) => a[1] - b[1]);
-  for (const [x, y, foot] of blooms) {
-    stem(g, x + (r() - 0.5), foot - 0.5, x, y, (r() - 0.5) * 0.8, 0.3, '#5c9448');
-    daisy(g, x, y, 1.05 + r() * 0.25, 0.72);
-  }
-  warmth(g, [-16, -12, 16, 8]);
-  contour(ctx, c, LINE, 0.3, 0.6);
-}
 
 // --- crown imperials ---------------------------------------------------------
 
@@ -315,44 +196,6 @@ function bell(g, x, y, s, base, light, dark) {
   g.fill();
 }
 
-/** Crown imperials, native to the Zagros: a tall stem, a ring of hanging bells and a green tuft standing above them. */
-export function crownImperials(ctx) {
-  soft(ctx, 1, 0.4, 15, 4, '#2b1408', 0.25, 1);
-  const [c, g] = layerOf(ctx);
-  const r = rng(117);
-  const kinds = [['#e06a22', '#ffb262', '#8f3110'], ['#f1b02a', '#ffe48a', '#a8660e'], ['#d6421f', '#ff8a5a', '#80200e']];
-  const plants = [[-8, -2.5, 0], [3, -6, 1], [7.5, 3, 2], [-2.5, 4.5, 0]].sort((a, b) => a[1] - b[1]);
-  for (const [x, y, kind] of plants) {
-    const h = 17 + r() * 5;
-    const tx = x + (r() - 0.5) * 1.2;
-    const ty = y - h;
-    // glossy leaves whorled round the lower stem
-    for (let k = 0; k < 6; k++) {
-      const a = -Math.PI / 2 + (k % 2 ? 1 : -1) * (0.7 + r() * 0.5);
-      leaf(g, x + (tx - x) * (k / 14), y - 1 - k * 1.1, 4 + r() * 1.5, a, 0.24, FOLIAGE(0.34 + r() * 0.1), FOLIAGE(0.68 + r() * 0.1));
-    }
-    stem(g, x, y, tx, ty + 1, (r() - 0.5) * 0.8, 0.85, '#4d7a3a');
-    const [base, light, dark] = kinds[kind];
-    const bells = [];
-    for (let k = 0; k < 6; k++) {
-      const a = (k / 6) * Math.PI * 2 + r() * 0.3;
-      bells.push([a, Math.sin(a)]);
-    }
-    bells.sort((a, b) => a[1] - b[1]);
-    for (const [a] of bells) {
-      const bx = tx + Math.cos(a) * 2.2;
-      const by = ty + Math.sin(a) * 0.9 + 1.9;
-      stem(g, tx, ty, bx, by - 1, 0, 0.32, '#5a7f3a');
-      bell(g, bx, by, 1.9, base, light, dark);
-    }
-    for (let k = 0; k < 9; k++) {
-      const a = -Math.PI / 2 + (k / 8 - 0.5) * 2.2 + (r() - 0.5) * 0.2;
-      leaf(g, tx, ty - 0.2, 2.4 + r() * 1.2, a, 0.3, FOLIAGE(0.45), FOLIAGE(0.8));
-    }
-  }
-  warmth(g, [-16, -28, 16, 8]);
-  contour(ctx, c, '#3a2410', 0.3, 0.6);
-}
 
 // --- roses -------------------------------------------------------------------
 
@@ -374,23 +217,220 @@ function rose(g, x, y, s, base, light, dark, turn) {
   g.globalAlpha = 1;
 }
 
-/** A rose bush in glossy dark leaves, carrying deep red roses and a few buds. */
-export function roses(ctx) {
-  soft(ctx, 1.5, 0.4, 15, 4, '#2b1408', 0.3, 1);
-  const [c, g] = layerOf(ctx);
-  const sp = { ...SPECIES.apple, ramp: ROSE_LEAF, leaf: 2.2, round: 0.5, leaves: 3, spread: 0.5, droop: 0.15, gaps: 0 };
-  crown(g, sp, [[0, -7, 13, 7], [-9, -6, 7, 5.5], [9, -6.5, 7, 5.5], [-3, -12, 8, 5], [5, -12.5, 7, 4.5]], sp.leaf, 211);
-  const r = rng(212);
-  const blooms = [[-8, -10], [-2.5, -15], [4.5, -15.5], [9.5, -10], [-4, -6], [3, -8], [10, -4.5], [-11, -4]].sort((a, b) => a[1] - b[1]);
-  blooms.forEach(([x, y], i) => {
-    const pink = i === 2 || i === 6;
-    const [base, light, dark] = pink ? ['#e2668a', '#ffb3c6', '#9c2d4e'] : ['#c21f35', '#ff6b78', '#6e0a1a'];
-    rose(g, x + (r() - 0.5), y + (r() - 0.5), 1.9 + r() * 0.4, base, light, dark, r() * Math.PI);
-  });
-  for (const [x, y] of [[-6, -13], [7, -12], [0, -4.5]]) {
-    petal(g, x, y, 0.6, 0.95, 0.2, '#ff6b78', '#8e1426');
-    leaf(g, x, y + 0.7, 1.2, Math.PI / 2 + 0.5, 0.4, FOLIAGE(0.35), FOLIAGE(0.6));
+
+// --- brimming planters --------------------------------------------------------
+
+const GREY_LEAF = ramp(['#1f3a33', '#2f5446', '#4a7461', '#6f9a80', '#a3c4a8', '#dbe9d6']);
+const BLADE_LEAF = ramp(['#183a33', '#24533f', '#3a7458', '#5c9877', '#93c2a0', '#d2e8d2']);
+const LAVENDER_LEAF = ramp(['#26382f', '#3a5246', '#5a7564', '#86a08a', '#b9ccb5', '#e6eee0']);
+
+/** The mound of leaves filling a planter, about the middle of its soil: one broad dome with lobes out to its corners. */
+const DOME = [[0, -2, 14, 6], [-9.5, 0.5, 6.5, 4.5], [9.5, 0.5, 6.5, 4.5], [0, 3, 10, 4.5], [-4.5, -5.5, 8, 4.5], [5, -6, 8, 4.5]];
+
+function dome(g, leaves, seed, size = 2.1, high = 1) {
+  const sp = { ...SPECIES.apple, ramp: leaves, leaf: size, round: 0.5, leaves: 3, spread: 0.5, droop: 0.15, gaps: 0 };
+  crown(g, sp, DOME.map(([x, y, rx, ry]) => [x, y * high, rx, ry * high]), size, seed);
+}
+
+/** Places over the dome's face for flowers, kept a gap apart so none sits on another, the ones further back first. */
+function over(r, n, gap, high = 1) {
+  const area = DOME.map(([, , rx, ry]) => rx * ry);
+  const total = area.reduce((a, b) => a + b, 0);
+  const pts = [];
+  for (let tries = 0; pts.length < n && tries < n * 80; tries++) {
+    let pick = r() * total;
+    let i = 0;
+    while (pick > area[i]) pick -= area[i++];
+    const [x, y, rx, ry] = DOME[i];
+    const a = r() * Math.PI * 2;
+    const d = Math.sqrt(r()) * 0.8;
+    const px = x + Math.cos(a) * d * rx;
+    const py = (y + Math.sin(a) * d * ry) * high - 0.8;
+    if (pts.every(([qx, qy]) => Math.hypot(qx - px, (qy - py) * 1.5) > gap)) pts.push([px, py]);
   }
-  warmth(g, [-16, -20, 16, 2]);
-  contour(ctx, c, '#1a3420', 0.36, 0.7);
+  return pts.sort((a, b) => a[1] - b[1]);
+}
+
+function tulip(g, x, y, s, [base, light, dark]) {
+  petal(g, x - s * 0.34, y, s * 0.4, s * 0.72, -0.2, light, base, [-0.3, -0.5]);
+  petal(g, x + s * 0.34, y, s * 0.4, s * 0.72, 0.2, base, dark, [-0.3, -0.5]);
+  petal(g, x, y + s * 0.1, s * 0.44, s * 0.78, 0, light, base, [-0.4, -0.55]);
+}
+
+function sunflower(g, x, y, s) {
+  for (const [ring, inner, outer] of [[0, '#f7c531', '#c98a12'], [1, '#ffe27a', '#e8a514']]) {
+    for (let p = 0; p < 15; p++) {
+      const a = (p / 15) * Math.PI * 2 + ring * 0.21;
+      const d = s * (0.78 - ring * 0.08);
+      petal(g, x + Math.cos(a) * d, y + Math.sin(a) * d * 0.88, s * 0.44, s * 0.15, Math.atan2(Math.sin(a) * 0.88, Math.cos(a)), inner, outer, [-0.5, 0]);
+    }
+  }
+  g.beginPath();
+  g.ellipse(x, y, s * 0.5, s * 0.45, 0, 0, Math.PI * 2);
+  const disc = g.createRadialGradient(x - s * 0.15, y - s * 0.15, 0, x, y, s * 0.55);
+  disc.addColorStop(0, '#8a5a2c');
+  disc.addColorStop(1, '#3d2210');
+  g.fillStyle = disc;
+  g.fill();
+  g.fillStyle = 'rgba(30, 14, 4, 0.6)';
+  for (let k = 0; k < 14; k++) {
+    const a = k * 2.4;
+    const d = Math.sqrt((k + 0.5) / 14) * s * 0.38;
+    g.beginPath();
+    g.arc(x + Math.cos(a) * d, y + Math.sin(a) * d * 0.9, s * 0.05, 0, Math.PI * 2);
+    g.fill();
+  }
+}
+
+/** A spike of lavender: a thin stem and small florets crowding its upper half, palest at the tip. */
+function spike(g, x0, y0, x1, y1) {
+  stem(g, x0, y0, x1, y1, (x0 - x1) * 0.25, 0.28, '#7d9a6e');
+  for (let k = 0; k < 8; k++) {
+    const t = 0.48 + k * 0.07;
+    const px = x0 + (x1 - x0) * t + (k % 2 ? 0.28 : -0.28);
+    const py = y0 + (y1 - y0) * t;
+    g.beginPath();
+    g.ellipse(px, py, 0.62 - k * 0.04, 0.78, 0, 0, Math.PI * 2);
+    g.fillStyle = k % 2 ? '#7f5dbd' : '#9f80d6';
+    g.fill();
+  }
+  g.beginPath();
+  g.ellipse(x1, y1 - 0.3, 0.32, 0.45, 0, 0, Math.PI * 2);
+  g.fillStyle = '#d9cbf5';
+  g.fill();
+}
+
+const RED = ['#d8352f', '#ff8f78', '#7f1a17'];
+const PINK = ['#e7779e', '#ffd0df', '#a23e66'];
+const SUN = ['#f3c02f', '#fff0a8', '#a8770c'];
+
+/**
+ * How each flower brims over its planter, drawn about the middle of the soil: a dome of its own leaves, then its flowers
+ * over the dome, or rising out of it on their stems. Each names the ink its outline is drawn in.
+ */
+const BLOOMS = {
+  daisies: { line: LINE, paint(g, r) {
+    dome(g, FOLIAGE, 301, 1.8);
+    for (const [x, y] of over(r, 36, 2.2)) daisy(g, x, y, 1.05 + r() * 0.3, 0.72);
+  } },
+  poppies: { line: '#3a1a12', paint(g, r) {
+    dome(g, GREY_LEAF, 302, 2, 0.85);
+    for (const [x, y] of over(r, 14, 3.8, 0.85)) {
+      const h = 3 + r() * 6;
+      const lean = (r() - 0.5) * 2 + x * 0.08;
+      const [tx, ty] = [x + lean, y - h];
+      stem(g, x, y + 1, tx, ty, -lean * 0.4, 0.4, '#6f9a52');
+      if (r() < 0.14) petal(g, tx, ty - 0.6, 0.8, 1.15, 0.2, '#a7b98a', '#5f7d48');
+      else poppy(g, tx, ty, 2.2 + r() * 0.5, r);
+    }
+  } },
+  tulips: { line: '#3a1a12', paint(g, r) {
+    dome(g, FOLIAGE, 303, 2, 0.7);
+    const heads = over(r, 15, 3.4, 0.7);
+    for (const [x, y] of heads) blade(g, x, y + 1.5, 6 + r() * 2, -Math.PI / 2 + (r() - 0.5) * 0.9, (r() - 0.5) * 2, 0.9, FOLIAGE(0.35), FOLIAGE(0.68));
+    for (const [x, y] of heads) {
+      const h = 5 + r() * 4;
+      const lean = (r() - 0.5) * 1.2 + x * 0.05;
+      stem(g, x, y + 1, x + lean, y - h, -lean * 0.3, 0.5, '#4f8a3a');
+      tulip(g, x + lean, y - h - 1.2, 1.9 + r() * 0.3, x + (r() - 0.5) * 8 < 0 ? RED : PINK);
+    }
+  } },
+  narcissus: { line: LINE, paint(g, r) {
+    dome(g, BLADE_LEAF, 304, 1.9, 0.75);
+    const clumps = over(r, 9, 4.5, 0.75);
+    for (const [x, y] of clumps) {
+      for (let k = 0; k < 4; k++) blade(g, x + (k - 1.5) * 0.5, y + 1, 5 + r() * 3, -Math.PI / 2 + (k - 1.5) * 0.28, (k - 1.5) * 0.8, 0.55, '#3f7a57', '#8fc29a');
+    }
+    for (const [x, y] of clumps) {
+      const h = 6 + r() * 3;
+      const [tx, ty] = [x + (r() - 0.5) * 2, y - h];
+      stem(g, x, y + 0.5, tx, ty, (r() - 0.5) * 1.2, 0.45, '#4f8a5e');
+      const n = 2 + (r() < 0.5 ? 1 : 0);
+      for (let f = 0; f < n; f++) {
+        const a = -Math.PI / 2 + (f - (n - 1) / 2) * 1.1;
+        const [fx, fy] = [tx + Math.cos(a) * 2, ty + Math.sin(a) * 1.2 + 1.2];
+        stem(g, tx, ty, fx, fy, 0, 0.28, '#5f9a62');
+        narcissusFlower(g, fx, fy, 1.45 + r() * 0.25, r() * Math.PI);
+      }
+    }
+  } },
+  lavender: { line: '#2a2238', paint(g, r) {
+    dome(g, LAVENDER_LEAF, 305, 1.6, 0.8);
+    for (const [x, y] of over(r, 30, 2.1, 0.8)) {
+      const h = 7 + r() * 5 - Math.abs(x) * 0.15;
+      const lean = x * 0.22 + (r() - 0.5) * 1.2;
+      spike(g, x, y + 0.5, x + lean, y - h);
+    }
+  } },
+  irises: { line: '#24183a', paint(g, r) {
+    dome(g, BLADE_LEAF, 306, 1.9, 0.7);
+    const fans = over(r, 6, 6, 0.7);
+    fans.forEach(([x, y], i) => {
+      for (let k = 0; k < 5; k++) blade(g, x + (k - 2) * 0.45, y + 1, 8 + r() * 3 - Math.abs(k - 2), -Math.PI / 2 + (k - 2) * 0.2, (k - 2) * 0.35, 0.8, '#3f7458', '#8ebd9b');
+      const h = 12 + r() * 4;
+      const tx = x + (r() - 0.5) * 1.5;
+      stem(g, x, y, tx, y - h, (r() - 0.5) * 0.8, 0.5, '#4b7f5c');
+      if (i % 3 === 2) petal(g, tx, y - h - 1.4, 0.55, 1.6, 0.1, '#8d72d8', '#3e2a7a');
+      else irisFlower(g, tx, y - h, 2.4 + r() * 0.3);
+    });
+  } },
+  sunflowers: { line: '#3a2410', paint(g, r) {
+    dome(g, FOLIAGE, 307, 2.6, 0.8);
+    const stalks = [[-7, -3, 26], [3.5, -5, 31], [9, 0, 21], [-1.5, 1.5, 18]].sort((a, b) => a[1] - b[1]);
+    for (const [x, y, h] of stalks) {
+      const lean = x * 0.12;
+      const [tx, ty] = [x + lean, y - h];
+      stem(g, x, y, tx, ty, -lean * 0.5, 0.95, '#4f7f2e');
+      for (const t of [0.35, 0.6]) leaf(g, x + lean * t, y - h * t, 5 + r() * 1.5, -Math.PI / 2 + (t < 0.5 ? -1.2 : 1.1), 0.55, FOLIAGE(0.36), FOLIAGE(0.7));
+      sunflower(g, tx, ty, 3.4 + r() * 0.5);
+    }
+  } },
+  roses: { line: '#1a3420', paint(g, r) {
+    dome(g, ROSE_LEAF, 308, 2.1, 1.15);
+    over(r, 15, 3.6, 1.15).forEach(([x, y], i) => {
+      const [base, light, dark] = i % 5 === 2 ? ['#e2668a', '#ffb3c6', '#9c2d4e'] : ['#c21f35', '#ff6b78', '#6e0a1a'];
+      if (i % 6 === 5) petal(g, x, y, 0.6, 0.95, 0.2, '#ff6b78', '#8e1426');
+      else rose(g, x, y, 1.8 + r() * 0.4, base, light, dark, r() * Math.PI);
+    });
+  } },
+  crownImperials: { line: '#3a2410', paint(g, r) {
+    dome(g, FOLIAGE, 309, 2, 0.75);
+    const kinds = [['#e06a22', '#ffb262', '#8f3110'], ['#f1b02a', '#ffe48a', '#a8660e'], ['#d6421f', '#ff8a5a', '#80200e']];
+    const plants = [[-7.5, -3, 0], [3, -5.5, 1], [8, 0.5, 2], [-2, 1.5, 0]].sort((a, b) => a[1] - b[1]);
+    for (const [x, y, kind] of plants) {
+      const h = 16 + r() * 4;
+      const tx = x + (r() - 0.5) * 1.2;
+      const ty = y - h;
+      for (let k = 0; k < 6; k++) {
+        const a = -Math.PI / 2 + (k % 2 ? 1 : -1) * (0.7 + r() * 0.5);
+        leaf(g, x + (tx - x) * (k / 14), y - 1 - k * 1.1, 4 + r() * 1.5, a, 0.24, FOLIAGE(0.34 + r() * 0.1), FOLIAGE(0.68 + r() * 0.1));
+      }
+      stem(g, x, y, tx, ty + 1, (r() - 0.5) * 0.8, 0.85, '#4d7a3a');
+      const [base, light, dark] = kinds[kind];
+      const bells = [];
+      for (let k = 0; k < 6; k++) {
+        const a = (k / 6) * Math.PI * 2 + r() * 0.3;
+        bells.push([a, Math.sin(a)]);
+      }
+      bells.sort((a, b) => a[1] - b[1]);
+      for (const [a] of bells) {
+        const [bx, by] = [tx + Math.cos(a) * 2.2, ty + Math.sin(a) * 0.9 + 1.9];
+        stem(g, tx, ty, bx, by - 1, 0, 0.32, '#5a7f3a');
+        bell(g, bx, by, 1.9, base, light, dark);
+      }
+      for (let k = 0; k < 9; k++) leaf(g, tx, ty - 0.2, 2.4 + r() * 1.2, -Math.PI / 2 + (k / 8 - 0.5) * 2.2 + (r() - 0.5) * 0.2, 0.3, FOLIAGE(0.45), FOLIAGE(0.8));
+    }
+  } },
+};
+
+/** A flower kind brimming over its planter, painted about the middle of the planter's soil and inked round as one. */
+export function blooming(kind) {
+  const { paint, line } = BLOOMS[kind];
+  const seed = 400 + Object.keys(BLOOMS).indexOf(kind) * 7;
+  return (ctx) => {
+    const [c, g] = layerOf(ctx);
+    paint(g, rng(seed));
+    warmth(g, [-16, -40, 16, 8]);
+    contour(ctx, c, line, 0.3, 0.6);
+  };
 }

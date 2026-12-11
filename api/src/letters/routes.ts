@@ -14,7 +14,8 @@ import { registerLetterWidgetRoutes } from './widget-routes.js';
 import { LetterWidgetService } from './widget.js';
 
 const threadParam = z.object({ threadId: lowerUuid() });
-const birdBody = z.object({ bird: z.number().int().min(0).max(99) });
+/** A bird to choose, paid in Zêr or in gems when it is not free. */
+const birdBody = z.object({ bird: z.number().int().min(0).max(99), currency: z.enum(['zer', 'gewher']).default('zer') });
 // A little room over the letter's limit, since the service counts after trimming and names the rule broken; decor is
 // checked in the service as the apps check it (checkLetterDecor), so here it only has to be present or not.
 const letterBody = z.object({ body: z.string().min(1).max(LETTER_MAX + 200), decor: z.unknown().optional() });
@@ -35,7 +36,7 @@ function idempotencyKey(req: FastifyRequest): string | null {
  *
  *   GET    /letters                      your bird, a bird at your window, the birds out, letters to land, your pen pals
  *   POST   /letters/landed               the window showed these letters land (or your bird home by itself)
- *   POST   /letters/bird                 choose your bird: free the first time, Zêr after
+ *   POST   /letters/bird                 choose your bird: free the first time, Zêr or gems after
  *   POST   /letters/out                  send your bird out to somebody new
  *   DELETE /letters/out                  call your bird back (404 BIRD_ANSWERED with its correspondence, or NO_BIRD_OUT)
  *   POST   /letters/call                 call a waiting bird to your window, with its letter
@@ -76,7 +77,7 @@ export function registerLetterRoutes(server: FastifyInstance, letters: LetterSer
   app.post(
     '/letters/bird',
     { schema: { body: birdBody }, config: { rateLimit: { max: 10, windowMs: 60_000, per: 'user-or-ip' as const } }, preHandler: requireAccount },
-    async (req) => letters.chooseBird(req.user!.id, req.body.bird),
+    async (req) => letters.chooseBird(req.user!.id, req.body.bird, req.body.currency),
   );
 
   app.post(

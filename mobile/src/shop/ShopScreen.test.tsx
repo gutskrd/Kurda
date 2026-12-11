@@ -16,7 +16,7 @@ import { renderWithProviders } from '../reports/testing/harness';
 import { navigation } from '../play/testing/navigation';
 import { patchReactNativeWeb } from '../reports/testing/rnWebPatches';
 import { fakeClient, fail, ok, testAuth } from '../reports/testing/auth';
-import { DEFAULT_PAPER, ZER_PACKS, newGarden, thingView, type GardenAnswer, type LettersHome } from '@kurda/shared';
+import { DEFAULT_PAPER, ZER_PACKS, newGarden, noTileStock, thingView, type GardenAnswer, type LettersHome } from '@kurda/shared';
 import { TRANSLATIONS } from '../i18n/translations';
 import type { ShopItem } from './format';
 import { ShopScreen } from './ShopScreen';
@@ -284,6 +284,25 @@ describe('the Shop, by kind', () => {
     expect(screen.getByRole('button', { name: 'Buy' })).toBeTruthy();
   });
 
+  it('tries a purchase whose answer was lost again under the same key, so it is paid once, and a new one after a refusal', async () => {
+    const client = open();
+    const keys: string[] = [];
+    (client.post as unknown as { mockImplementation: (f: unknown) => void }).mockImplementation(async (path: string, body: { idempotencyKey: string }) => {
+      if (path !== '/shop/purchase') return { ok: true, data: {} };
+      keys.push(body.idempotencyKey);
+      return keys.length === 1
+        ? { ok: false, error: { kind: 'network', message: 'network request failed' } }
+        : { ok: false, error: { kind: 'client', message: 'Not enough Zêr.', status: 402, code: 'INSUFFICIENT_FUNDS' } };
+    });
+    fireEvent.click(await screen.findByRole('button', { name: /^Gola Şîn,/ }));
+    for (const n of [1, 2, 3]) {
+      fireEvent.click(screen.getByRole('button', { name: 'Buy' }));
+      await waitFor(() => expect(keys).toHaveLength(n));
+    }
+    expect(keys[1]).toBe(keys[0]);
+    expect(keys[2]).not.toBe(keys[0]);
+  });
+
   it('still asks first before a dear purchase: it is held to buy, and a tap only says so', async () => {
     const client = open(CATALOGUE, { zer: 2000 });
     fireEvent.click(await screen.findByRole('button', { name: /^Îstîkan,/ }));
@@ -384,9 +403,22 @@ describe('your bird and your garden, in the Shop', () => {
   });
   /** GET /me/garden: a new garden, with this many gems. */
   const garden = (gewher: number): GardenAnswer => {
-    const state = newGarden('t1', 't2');
+    const state = newGarden('t1', 't2', 't3');
+    const now = Date.now();
     return {
-      garden: { level: state.level, water: state.water, earned: 0, poured: 0, things: state.things.map((x) => thingView(state, x)), next: null, gewher, zer: 0, zerBuys: false },
+      garden: {
+        level: state.level,
+        water: state.water,
+        poured: 0,
+        things: state.things.map((x) => thingView(state, x, now)),
+        well: { id: 't3', drops: 4, rest: 240, readyIn: 0, hurry: 0 },
+        next: null,
+        gewher,
+        zer: 0,
+        zerBuys: false,
+        tiles: [],
+        tileStock: noTileStock(),
+      },
       grew: [],
       ready: [],
       poured: 0,
@@ -395,6 +427,7 @@ describe('your bird and your garden, in the Shop', () => {
       placed: null,
       arrived: [],
       bagGift: null,
+      water: 0,
     };
   };
   const missing = fail({ kind: 'client', status: 404, code: 'NOT_FOUND', message: 'no route' });
@@ -405,7 +438,7 @@ describe('your bird and your garden, in the Shop', () => {
   };
 
   /** The Shop, with these answers for the bird and the garden (a server without either, unless given). */
-  function openOwn(routes: Parameters<typeof fakeClient>[0], balances = { zer: 550 }) {
+  function openOwn(routes: Parameters<typeof fakeClient>[0], balances: { zer: number; gewher?: number } = { zer: 550 }) {
     const client = fakeClient({
       'GET /shop': ok({ items: CATALOGUE }),
       'GET /me/wallet': ok({ balances }),
@@ -524,6 +557,36 @@ describe('your bird and your garden, in the Shop', () => {
       expect(await screen.findByText('You need 150 more Zêr.')).toBeTruthy();
       expect(disabled('shop-bird-get')).toBe(true);
     });
+
+    it('offers a new bird for gems too, asked first, and shows the gems left at the top', async () => {
+      const client = openOwn(
+        { 'GET /letters?landings=1': ok(letters({ zer: 100, gewher: 3000 })), 'POST /letters/bird': ok(letters({ bird: 4, zer: 100, gewher: 500 })) },
+        { zer: 100, gewher: 3000 },
+      );
+      fireEvent.click(await screen.findByRole('button', { name: 'Your pen pal bird, Pink bird' }));
+      expect(screen.getByTestId('shop-bird-gems-lead').textContent).toBe('Or pay 2,500 gems. You have 3,000 gems.');
+      fireEvent.click(screen.getByRole('radio', { name: 'Brown bird' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Get this bird · 2,500 gems' }));
+      expect(Alert.alert).toHaveBeenCalledWith(
+        'Confirm purchase',
+        'Spend 2,500 gems on Brown bird?\nYou have 3,000 gems.\n\nEvery purchase is final: once it’s yours, it stays yours and can’t be returned. Take your time if you’re not sure.',
+        expect.any(Array),
+      );
+      (vi.mocked(Alert.alert).mock.calls[0]![2] as Array<{ onPress?: () => void }>)[1]!.onPress!();
+      await waitFor(() => expect(client.calls.find((c) => c.method === 'POST' && c.path === '/letters/bird')?.body).toEqual({ bird: 4, currency: 'gewher' }));
+      expect(await screen.findByText('Brown bird, your bird now')).toBeTruthy();
+      expect(screen.getByTestId('shop-gems').getAttribute('aria-label')).toBe('Gems: 500');
+    });
+
+    it('says how many more gems a bird needs and that learning earns them, and asks nothing', async () => {
+      const client = openOwn({ 'GET /letters?landings=1': ok(letters({ zer: 100, gewher: 1000 })) }, { zer: 100 });
+      fireEvent.click(await screen.findByRole('button', { name: 'Your pen pal bird, Pink bird' }));
+      fireEvent.click(screen.getByRole('radio', { name: 'Brown bird' }));
+      fireEvent.click(screen.getByTestId('shop-bird-gems'));
+      expect(await screen.findByText('You need 1,500 more gems. Learning earns them.')).toBeTruthy();
+      expect(Alert.alert).not.toHaveBeenCalled();
+      expect(client.calls.some((c) => c.path === '/letters/bird')).toBe(false);
+    });
   });
 
   describe('the garden', () => {
@@ -580,6 +643,53 @@ describe('a member’s box in the Shop', () => {
     await screen.findByRole('heading', { name: 'Backgrounds, 4 items' });
     expect(screen.queryByTestId('members-box')).toBeNull();
     expect(screen.queryByText(/Hevalo\+/)).toBeNull();
+  });
+});
+
+describe('gems in the Shop', () => {
+  /** Everyday items also sold for gems, as GET /shop prices them, and a purse with a few Zêr and more gems. */
+  const EVERYDAY = [
+    item({ sku: 'bg-gem-dawn', name: 'Berbang', description: 'Daybreak', category: 'background', price: 50, premiumOnly: false, gewherPrice: 500 }),
+    item({ sku: 'icon-gem-sterk', name: 'Mohra Rojê', description: 'Sun seal', category: 'icon', price: 100, premiumOnly: false, gewherPrice: 1000 }),
+  ];
+  function openWithGems() {
+    let gems = 800;
+    const client = fakeClient({
+      'GET /shop': ok({ items: EVERYDAY }),
+      'GET /me/wallet': () => ok({ balances: { zer: 20, gewher: gems } }),
+      'GET /me/inventory': ok({ items: [], refreshedItems: [] }),
+      'GET /me/gifts': ok({ gifts: [], unseen: 0 }),
+      'POST /shop/purchase': () => {
+        gems = 300;
+        return ok({ purchased: true, balance: 300 });
+      },
+    });
+    testAuth.client = client;
+    renderWithProviders(<ShopScreen onExit={() => undefined} onEarnMore={() => undefined} />);
+    return client;
+  }
+
+  it('shows the gems beside the Zêr and an everyday item’s gem price, and buys it with gems', async () => {
+    const client = openWithGems();
+    expect((await screen.findByTestId('shop-gems')).getAttribute('aria-label')).toBe('Gems: 800');
+    const card = await screen.findByRole('button', { name: /^Berbang,/ });
+    expect(card.getAttribute('aria-label')).toMatch(/, or 500 gems$/);
+    fireEvent.click(card);
+    expect(screen.getByTestId('shop-gem-price').textContent).toBe('or 500 gems');
+    fireEvent.click(screen.getByRole('button', { name: 'Buy for 500 gems' }));
+    expect(await screen.findByTestId('shop-bought')).toBeTruthy();
+    expect(client.calls.find((c) => c.path === '/shop/purchase')?.body).toEqual({ sku: 'bg-gem-dawn', idempotencyKey: expect.any(String), expectedPrice: 500, currency: 'gewher' });
+    // The gems paid for it; the Zêr are as they were.
+    await waitFor(() => expect(screen.getByTestId('shop-gems').getAttribute('aria-label')).toBe('Gems: 300'));
+    expect(screen.getByTestId('shop-purse').getAttribute('aria-label')).toBe('20 Zêr');
+  });
+
+  it('says how many more gems an item needs and that learning earns them, and buys nothing', async () => {
+    const client = openWithGems();
+    fireEvent.click(await screen.findByRole('button', { name: /^Mohra Rojê,/ }));
+    fireEvent.click(screen.getByTestId('shop-buy-gems'));
+    expect(await screen.findByText('You need 200 more gems. Learning earns them.')).toBeTruthy();
+    expect(client.calls.some((c) => c.path === '/shop/purchase')).toBe(false);
   });
 });
 

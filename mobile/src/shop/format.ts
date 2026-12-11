@@ -19,10 +19,14 @@ export interface ShopItem {
   assetUrl: string | null;
   /** Worn free while Premium is active, and still for sale to keep. */
   premiumOnly: boolean;
+  /** What it costs in gems instead, for an everyday item also sold for them; null or missing when sold for Zêr alone. */
+  gewherPrice?: number | null;
 }
 
 export interface Balances {
   zer: number;
+  /** The gems held, which buy an everyday item instead of Zêr; missing from a server that does not sell for gems. */
+  gewher?: number;
 }
 
 type Translate = (key: TranslationKey, vars?: Record<string, string | number>) => string;

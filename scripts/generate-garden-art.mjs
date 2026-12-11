@@ -1,6 +1,6 @@
 /**
  * The garden's pictures, painted by code: the hill above the clouds at each level of open land, the sea of cloud in
- * front, a soil bed, and every flower, crop, tree, thing and keepsake with the shadow it casts. The painter in
+ * front, the grounds things stand on, and every flower, crop, tree, thing and keepsake with the shadow it casts. The painter in
  * scripts/garden-art/ lays gouache on a 2D canvas, so it runs in Chromium; Playwright's Chromium must be on the machine.
  *
  *   node scripts/generate-garden-art.mjs              write into the repo
@@ -10,8 +10,9 @@
  * shared/src/garden-pictures.ts, where each standing picture is painted to shared/src/garden-masks.ts, and the phone's
  * bundled files to mobile/src/garden/pictureFiles.ts. The same script
  * paints the same pictures on every machine: every random choice comes from a fixed seed. The keepsake for the lesson
- * road is the road certificate's own trophy (shared/src/art/trophy.ts), and the league cup bears the shield of the league a
- * first promotion reaches (shared/src/art/leagues.ts); both are handed to the painter as SVG.
+ * road is the road certificate's own trophy (shared/src/art/trophy.ts), and the league cup is the same cup empty; both
+ * are handed to the painter as SVG. So are the three characters who keep the places beside the garden, from their own
+ * drawings (shared/src/characters/).
  */
 import http from 'node:http';
 import { createRequire } from 'node:module';
@@ -29,36 +30,29 @@ const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
 register();
 const { trophySvg } = await import(pathToFileURL(join(ROOT, 'shared', 'src', 'art', 'trophy.ts')).href);
-const art = (name) => import(pathToFileURL(join(ROOT, 'shared', 'src', 'art', name)).href);
-const { leagueCrest } = await art('leagues.ts');
-const { crestMarkup } = await art('crest.ts');
-const { crestBox } = await art('ranks.ts');
-const { Drawing } = await art('svg.ts');
+const { characterSvg } = await import(pathToFileURL(join(ROOT, 'shared', 'src', 'characters', 'index.ts')).href);
 
-/** The road certificate's trophy as one SVG file, its gradients in the file's own definitions. */
-const TROPHY = (() => {
+/** The road certificate's trophy as one SVG file, its gradients in the file's own definitions: heaped, or empty. */
+function trophyFile(heaped) {
   let defs = '';
   let count = 0;
   const body = trophySvg((make) => {
     const id = `trophy-${count++}`;
     defs += make(id);
     return id;
-  });
+  }, heaped);
   return `<svg xmlns="http://www.w3.org/2000/svg"><defs>${defs}</defs><g>${body}</g></svg>`;
-})();
+}
+/** The SVG pictures the painter borrows, served beside it: the two cups and the three characters. */
+const SVGS = { '/trophy.svg': trophyFile(true), '/cup.svg': trophyFile(false) };
+for (const id of ['hevalo', 'hamo', 'xezo']) SVGS[`/${id}.svg`] = characterSvg(id, { width: 600 });
 
-/** The shield of Kanî, the league every learner's first promotion reaches, without its wings so it sits on a cup. */
-const LEAGUE = (() => {
-  const dr = new Drawing('league');
-  dr.add(crestMarkup(dr, { ...leagueCrest('kani'), wings: 0 }, { detail: 0, box: crestBox(0, false) }).markup);
-  return dr.svg(256, 'Kanî');
-})();
+/** WebP settings: the hill is opaque and large, a look's hill a little lighter still, shadows are one soft colour, everything else keeps crisp edges. */
+const webp = (name) => (/^hill-[a-z]+-\d$/.test(name) ? { quality: 74, effort: 6 } : name.startsWith('hill-') ? { quality: 80, effort: 6 } : name.endsWith('.shadow') ? { quality: 50, alphaQuality: 60, effort: 6 } : { quality: 84, alphaQuality: 90, effort: 6 });
 
-/** WebP settings: the hill is opaque and large, shadows are one soft colour, everything else keeps crisp edges. */
-const webp = (name) => (name.startsWith('hill-') ? { quality: 80, effort: 6 } : name.endsWith('.shadow') ? { quality: 50, alphaQuality: 60, effort: 6 } : { quality: 84, alphaQuality: 90, effort: 6 });
-
-/** The pictures that stand on a square and can be tapped: not the ground, the clouds, the soil or a shadow. */
-const standing = (name) => !name.endsWith('.shadow') && !name.startsWith('hill-') && name !== 'clouds' && name !== 'bed';
+/** The pictures that stand on a square and can be tapped: not the hill, the clouds, a ground, a shadow or an album portrait. */
+const GROUNDS = ['bed', 'paving', 'plinth', 'rug', 'meadow'];
+const standing = (name) => !name.endsWith('.shadow') && !name.startsWith('hill-') && !name.startsWith('album-') && !/^clouds(-|$)/.test(name) && !GROUNDS.includes(name) && !/^((bed|ring|meadow|paving)-look\d|tile-\w+)$/.test(name);
 
 /** Pixels to a side of a cell of a tap mask: two units of the scene. */
 const MASK_CELL = 6;
@@ -85,9 +79,9 @@ const server = http.createServer((req, res) => {
     res.setHeader('content-type', 'text/html');
     return res.end(`<!doctype html><body><script type="module">try { const m = await import('./export.js'); window.result = await m.default(); } catch (e) { window.failed = String(e.stack || e); } window.done = true;</script></body>`);
   }
-  if (req.url === '/trophy.svg' || req.url === '/league.svg') {
+  if (req.url in SVGS) {
     res.setHeader('content-type', 'image/svg+xml');
-    return res.end(req.url === '/trophy.svg' ? TROPHY : LEAGUE);
+    return res.end(SVGS[req.url]);
   }
   if (!path.startsWith(ART) || !existsSync(path)) {
     res.statusCode = 404;

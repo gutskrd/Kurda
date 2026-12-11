@@ -1,5 +1,5 @@
 /** Lesson-player contract, mirroring the server payloads. */
-import type { DeliveredExercise, GardenWater, GradeResult, Hearts, LessonLang, QuestStep, RecentDay, RecordedAnswer, Verdict } from '@kurda/shared';
+import type { DeliveredExercise, GardenLesson, GradeResult, Hearts, LessonLang, QuestStep, RecentDay, RecordedAnswer, Verdict } from '@kurda/shared';
 
 export type { ExerciseType, MatchPair, SelfRating, Verdict } from '@kurda/shared';
 
@@ -63,8 +63,8 @@ export interface SessionResults {
   jump?: JumpOutcome;
   /** Today's quests this session moved, before and after; absent when none moved or on an older server. */
   quests?: QuestStep[];
-  /** Water this session earned the learner's garden, what is held now and keepsakes it set down; absent when none. */
-  garden?: GardenWater;
+  /** Whether the session woke the learner's garden for the day, and keepsakes it set down there; absent when neither. */
+  garden?: GardenLesson;
   /** The hearts a lesson with them ended with. */
   hearts?: Hearts;
 }

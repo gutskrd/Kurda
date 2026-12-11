@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { GIFTS } from './gift-catalogue.js';
 import { PLUS_PLANS } from './plus.js';
-import { PRICE_LADDER, RARITIES, itemRarity } from './shop-prices.js';
+import { GEWHER_ITEM_MOST_ZER, GEWHER_PER_ZER, PRICE_LADDER, RARITIES, gewherPriceOf, itemRarity } from './shop-prices.js';
+import { LETTER_BIRD_GEWHER, LETTER_BIRD_PRICE } from './letters.js';
 import { KURDISH_TAG_SKU, isWordTag } from './shop-tags.js';
 import { shopItemDescription } from './shop-descriptions.js';
 
@@ -54,5 +55,23 @@ describe('a word tag', () => {
     expect(shopItemDescription({ name: 'Mêvanperwer', description: 'Hospitable' }, 'tr')).toBe('Misafirperver');
     expect(shopItemDescription({ name: 'Mêvanperwer', description: 'Hospitable' }, 'ku')).toBeNull();
     expect(shopItemDescription({ name: 'Roja Nû', description: 'A new day' }, 'ku')).toBe('Wateya Newrozê');
+  });
+});
+
+describe('a gem price', () => {
+  it('is offered for the everyday steps of the ladder at the shop’s rate', () => {
+    expect(gewherPriceOf({ category: 'background', price: 120 })).toBe(120 * GEWHER_PER_ZER);
+    expect(gewherPriceOf({ category: 'tag', price: GEWHER_ITEM_MOST_ZER })).toBe(GEWHER_ITEM_MOST_ZER * GEWHER_PER_ZER);
+  });
+
+  it('is never offered for the finest work, a gift, a power-up or anything free', () => {
+    expect(gewherPriceOf({ category: 'frame', price: 450 })).toBeNull();
+    expect(gewherPriceOf({ category: 'gift', price: 50 })).toBeNull();
+    expect(gewherPriceOf({ category: 'powerup', price: 30 })).toBeNull();
+    expect(gewherPriceOf({ category: 'icon', price: 0 })).toBeNull();
+  });
+
+  it('asks the same rate for another letter bird', () => {
+    expect(LETTER_BIRD_GEWHER).toBe(LETTER_BIRD_PRICE * GEWHER_PER_ZER);
   });
 });

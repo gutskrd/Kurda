@@ -1,4 +1,4 @@
-import type { GardenFamily, GardenKey, GardenThingView } from '@kurda/shared';
+import type { GardenFamily, GardenKey, GardenThingView, GardenTileKey, GardenVisitorKey } from '@kurda/shared';
 import { GARDEN_KINDS, inBed, isTree } from '@kurda/shared';
 import type { TranslationKey } from '../i18n/translations';
 
@@ -61,6 +61,22 @@ const FAMILY: Record<GardenFamily, TranslationKey> = {
   keepsake: 'garden.family.keepsake',
 };
 
+/**
+ * A garden's name, in Kurdish in every language, with what it means where that reads differently: one's own is "your
+ * garden"; somebody else's carries the name they go by.
+ */
+export function gardenName(t: Translate, owner?: string): Named {
+  const name = owner ? t('garden.title', { name: owner }) : t('garden.titleYours');
+  const meaning = owner ? t('garden.meaning', { name: owner }) : t('garden.eyebrow');
+  return { name, meaning: meaning !== name ? meaning : null };
+}
+
+/** A garden named in the reader's own words, for a label or a card: "Your garden", or "Berîvan’s garden". */
+export function gardenLabel(t: Translate, owner?: string): string {
+  const { name, meaning } = gardenName(t, owner);
+  return meaning ?? name;
+}
+
 /** A kind's Kurdish name and its meaning; the meaning is left out where it is the name. */
 export function kindNamed(t: Translate, kind: GardenKey): Named {
   const name = t(KIND[kind].name);
@@ -78,9 +94,10 @@ export const kindAbout = (t: Translate, kind: GardenKey): string => t(KIND[kind]
 
 export const familyName = (t: Translate, family: GardenFamily): string => t(FAMILY[family]);
 
-/** Where a thing has got to: a bed's seeds, sprouts and bloom or ripeness, a tree's three stages; nothing for what stands. */
+/** Where a thing has got to: a bed's seeds, sprouts and bloom or ripeness, a tree's three stages, the well full or filling; nothing for what stands. */
 export function stageWords(t: Translate, thing: Pick<GardenThingView, 'kind' | 'stage' | 'ready'>): string | null {
   const family = GARDEN_KINDS[thing.kind].family;
+  if (thing.kind === 'well') return thing.ready ? t('garden.well.ready') : t('garden.well.filling');
   if (thing.ready) return t('garden.ready');
   if (inBed(thing.kind)) {
     if (thing.stage === 0) return t('garden.stage.seeds');
@@ -108,3 +125,44 @@ export function dailyWords(t: Translate, thing: GardenThingView, number: (n: num
   if (thing.stage < 2) return t(GARDEN_KINDS[thing.kind].family === 'vegetable' ? 'garden.daily.crop' : 'garden.daily.tree', { count });
   return thing.ready ? t('garden.daily.now', { count }) : t('garden.daily.next');
 }
+
+const TILE: Record<GardenTileKey, TranslationKey> = {
+  gravel: 'garden.tile.gravel',
+  steppingStones: 'garden.tile.steppingStones',
+  cobbles: 'garden.tile.cobbles',
+  bricks: 'garden.tile.bricks',
+  deck: 'garden.tile.deck',
+  flagstones: 'garden.tile.flagstones',
+  blueTiles: 'garden.tile.blueTiles',
+  mosaic: 'garden.tile.mosaic',
+};
+
+/** A kind of tile, in the reader's language. */
+export const tileName = (t: Translate, kind: GardenTileKey): string => t(TILE[kind]);
+
+const VISITOR: Record<GardenVisitorKey, { name: TranslationKey; meaning: TranslationKey; came: TranslationKey }> = {
+  butterflies: { name: 'garden.visitor.butterflies.name', meaning: 'garden.visitor.butterflies.meaning', came: 'garden.visitor.butterflies.came' },
+  hedgehog: { name: 'garden.visitor.hedgehog.name', meaning: 'garden.visitor.hedgehog.meaning', came: 'garden.visitor.hedgehog.came' },
+  hoopoe: { name: 'garden.visitor.hoopoe.name', meaning: 'garden.visitor.hoopoe.meaning', came: 'garden.visitor.hoopoe.came' },
+  tortoise: { name: 'garden.visitor.tortoise.name', meaning: 'garden.visitor.tortoise.meaning', came: 'garden.visitor.tortoise.came' },
+  cat: { name: 'garden.visitor.cat.name', meaning: 'garden.visitor.cat.meaning', came: 'garden.visitor.cat.came' },
+  partridge: { name: 'garden.visitor.partridge.name', meaning: 'garden.visitor.partridge.meaning', came: 'garden.visitor.partridge.came' },
+  stork: { name: 'garden.visitor.stork.name', meaning: 'garden.visitor.stork.meaning', came: 'garden.visitor.stork.came' },
+  nightingale: { name: 'garden.visitor.nightingale.name', meaning: 'garden.visitor.nightingale.meaning', came: 'garden.visitor.nightingale.came' },
+};
+
+/** A visiting animal's Kurdish name, and its meaning where that differs, as the kinds are named. */
+export function visitorNamed(t: Translate, kind: GardenVisitorKey): Named {
+  const name = t(VISITOR[kind].name);
+  const meaning = t(VISITOR[kind].meaning);
+  return { name, meaning: meaning && meaning !== name ? meaning : null };
+}
+
+/** The one-line form, "Jûjî (Hedgehog)". */
+export function visitorLabel(t: Translate, kind: GardenVisitorKey): string {
+  const n = visitorNamed(t, kind);
+  return n.meaning ? t('garden.nameMeaning', { name: n.name, meaning: n.meaning }) : n.name;
+}
+
+/** The line that greets an animal the first time it comes. */
+export const visitorCame = (t: Translate, kind: GardenVisitorKey): string => t(VISITOR[kind].came);

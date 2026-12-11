@@ -500,6 +500,8 @@ export interface ShopItem {
   category: string;
   currency: 'zer';
   price: number;
+  /** The price in gems for the cheaper items gems can buy, null for the rest; missing from an older server. */
+  gewherPrice?: number | null;
   isUnique: boolean;
   premiumOnly: boolean;
   /** Thumbnail URL for cosmetics; null for items without media or without storage configured. */
@@ -516,7 +518,7 @@ export interface InventoryItem {
   assetUrl: string | null;
 }
 
-/** Result of POST /shop/purchase. */
+/** Result of POST /shop/purchase; `balance` is what is left of the currency paid with. */
 export interface PurchaseResult {
   purchased: boolean;
   duplicate: boolean;

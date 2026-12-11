@@ -84,10 +84,16 @@ import { PlusRow } from '../checkout/PlusRow';
 import { NotEnoughZer } from '../checkout/NotEnoughZer';
 import { useCanBuy, useCheckout } from '../checkout/CheckoutProvider';
 
+/** What a purchase is paid in: Zêr, or gems for an everyday item also sold for them. */
+type Pay = 'zer' | 'gewher';
+
 /** Best-effort unique idempotency key for a purchase attempt. */
 function attemptKey(sku: string): string {
   return `buy-${sku}-${Date.now()}-${Math.floor(Math.random() * 1e6)}`;
 }
+
+/** Whether a purchase's answer was lost on the way, so trying the same purchase again must not pay twice. */
+const unanswered = (error: ApiError): boolean => error.kind === 'network' || error.kind === 'server';
 
 /**
  * The screen's side margin, which the edge-to-edge chip rows inset their first chip by: the app's gutter, so the list
@@ -124,8 +130,21 @@ export function ShopScreen({ onExit, onEarnMore, getZer = false }: { onExit: () 
   const [error, setError] = useState<ApiError | null>(null);
   const [selected, setSelected] = useState<ShopItem | null>(null);
   const [busy, setBusy] = useState(false);
-  // The item just bought, while its sheet is still up saying so.
+  // The item just bought, while its sheet is still up saying so, and what it was paid in.
   const [bought, setBought] = useState<string | null>(null);
+  const [paid, setPaid] = useState<Pay>('zer');
+  const buying = useRef(false);
+  // Each purchase's key, kept while its answer was lost on the way, so trying the same purchase again is paid once.
+  const tries = useRef(new Map<string, string>());
+  const tryKey = useCallback((ask: string, sku: string): string => {
+    const key = tries.current.get(ask) ?? attemptKey(sku);
+    tries.current.set(ask, key);
+    return key;
+  }, []);
+  const tried = useCallback((ask: string, error: ApiError | null): void => {
+    if (error && unanswered(error)) return;
+    tries.current.delete(ask);
+  }, []);
   const [gifting, setGifting] = useState<ShopItem | null>(null);
   // A gift from the shop goes into your chat with that friend: fly it there, then say where it is.
   const [sentGift, setSentGift] = useState<{ item: ShopItem; to: { userId: string; username: string; name: string }; flying: boolean } | null>(null);
@@ -150,7 +169,8 @@ export function ShopScreen({ onExit, onEarnMore, getZer = false }: { onExit: () 
   const { state: checkout } = useCheckout();
   const canBuyZer = useCanBuy('zer') && ZER_PACKS.some((pack) => checkout.products[pack.productId]);
   useEffect(() => {
-    if (checkout.balance !== null) setBalances({ zer: checkout.balance });
+    const zer = checkout.balance;
+    if (zer !== null) setBalances((b) => ({ ...b, zer }));
   }, [checkout.balance]);
   // Hevalo+'s royal set, never sold: first in the bundles, worn by a member from its own sheet (PlusPack.tsx).
   const [members, setMembers] = useState<ShopItem[]>([]);
@@ -190,6 +210,8 @@ export function ShopScreen({ onExit, onEarnMore, getZer = false }: { onExit: () 
   }, [client, locale, reloadLetters]);
   /** The Zêr a new bird left, which the purse at the top and every price then go by. */
   const learnZer = useCallback((zer: number) => setBalances((b) => ({ ...b, zer })), []);
+  /** The gems a new bird bought with them left. */
+  const learnGems = useCallback((gewher: number) => setBalances((b) => ({ ...b, gewher })), []);
   const purse = purseRead ? balances.zer : null;
 
   useFocusEffect(
@@ -200,14 +222,23 @@ export function ShopScreen({ onExit, onEarnMore, getZer = false }: { onExit: () 
   // Pulled down, the catalogue and the purse are read again.
   const pull = usePullRefresh(load);
 
+  /** Buys an item for Zêr, or for gems where it is sold for them, at the price the sheet showed. */
   const buy = useCallback(
-    async (item: ShopItem) => {
+    async (item: ShopItem, currency: Pay = 'zer') => {
+      // A second tap before the sheet shows it waiting would be a second purchase under a key of its own.
+      if (buying.current) return;
+      buying.current = true;
+      const gems = currency === 'gewher';
       setBusy(true);
+      const ask = gems ? `${item.sku}:gewher:${item.gewherPrice}` : `${item.sku}:zer:${item.price}`;
       const res = await client.post<{ purchased: boolean; balance: number }>('/shop/purchase', {
         sku: item.sku,
-        idempotencyKey: attemptKey(item.sku),
-        expectedPrice: item.price,
+        idempotencyKey: tryKey(ask, item.sku),
+        expectedPrice: gems ? item.gewherPrice : item.price,
+        ...(gems ? { currency } : {}),
       });
+      tried(ask, res.ok ? null : res.error);
+      buying.current = false;
       setBusy(false);
       if (res.ok) {
         // It is yours: felt as it lands, as a failed purchase is.
@@ -215,8 +246,14 @@ export function ShopScreen({ onExit, onEarnMore, getZer = false }: { onExit: () 
         // Said in the sheet it was bought from, where its picture pops and the purse counts down; a system alert would
         // be a second thing to dismiss.
         setBought(item.sku);
-        if (typeof res.data.balance === 'number') setBalances({ zer: res.data.balance });
+        setPaid(currency);
+        const left = res.data.balance;
+        if (typeof left === 'number') setBalances((b) => (gems ? { ...b, gewher: left } : { ...b, zer: left }));
         void load();
+      } else if (gems && res.error.code === 'INSUFFICIENT_FUNDS') {
+        // The gems moved since the sheet was opened; it says how many more learning brings, and reads the purse again.
+        void load();
+        Alert.alert(t('shop.purchaseFailed'), t('gems.short', { count: formatNumber(Math.max(1, (item.gewherPrice ?? 0) - (balances.gewher ?? 0)), locale) }));
       } else if (res.error.code === 'PRICE_CHANGED') {
         setSelected(null);
         void load(); // Pull fresh prices.
@@ -228,7 +265,7 @@ export function ShopScreen({ onExit, onEarnMore, getZer = false }: { onExit: () 
         Alert.alert(t('shop.purchaseFailed'), describeError(res.error, t));
       }
     },
-    [client, load, t],
+    [client, load, t, balances.gewher, locale, tryKey, tried],
   );
 
   /** Buys the open bundle at the price shown; the server works the price out again and refuses one that changed. */
@@ -236,15 +273,18 @@ export function ShopScreen({ onExit, onEarnMore, getZer = false }: { onExit: () 
     async (bundle: BundleView) => {
       setBusy(true);
       setBundleError(null);
+      const ask = `bundle:${bundle.id}:${bundle.quote.price}`;
       const res = await client.post<BundlePurchaseResult>('/shop/bundles/purchase', {
         bundle: bundle.id,
-        idempotencyKey: attemptKey(bundle.id),
+        idempotencyKey: tryKey(ask, bundle.id),
         expectedPrice: bundle.quote.price,
       });
+      tried(ask, res.ok ? null : res.error);
       setBusy(false);
       if (res.ok) {
         haptic('tap');
-        setBalances({ zer: res.data.balance });
+        const left = res.data.balance;
+        setBalances((b) => ({ ...b, zer: left }));
         setOpenBundle(null);
         setUnwrapped(bundle);
         void load();
@@ -261,7 +301,7 @@ export function ShopScreen({ onExit, onEarnMore, getZer = false }: { onExit: () 
       setBundleError(key ? t(key) : describeError(res.error, t));
       if (res.error.code === 'PRICE_CHANGED' || res.error.code === 'ALREADY_OWNED') void load();
     },
-    [client, load, t],
+    [client, load, t, tryKey, tried],
   );
 
   /** Puts a whole set on at once, through the same equip calls as one piece; the first refusal, if any. */
@@ -316,7 +356,7 @@ export function ShopScreen({ onExit, onEarnMore, getZer = false }: { onExit: () 
   }, []);
 
   // A dear item is held to buy in its sheet (ItemDetail), which is its second asking; the rest buy on a press.
-  const confirmBuy = useCallback((item: ShopItem) => void buy(item), [buy]);
+  const confirmBuy = useCallback((item: ShopItem, currency?: Pay) => void buy(item, currency), [buy]);
 
   // The kinds on offer come from the catalogue, not the search, so a chip never vanishes from under a finger; a kind
   // with no matches says 0.
@@ -382,6 +422,13 @@ export function ShopScreen({ onExit, onEarnMore, getZer = false }: { onExit: () 
                 )}
                 {narrow ? null : <Text style={[styles.balanceUnit, { color: colors.textSecondary }]}>Zêr</Text>}
               </Pressable>
+              {/* The gems beside the Zêr, for the everyday items sold for either; read only, as gems are earned by learning. */}
+              {typeof balances.gewher === 'number' ? (
+                <View style={styles.balanceChip} accessible accessibilityLabel={t('gems.balance', { count: formatNumber(balances.gewher, locale) })} testID="shop-gems">
+                  <Icon name="gem" size={18} />
+                  <Counted value={balances.gewher} style={[styles.balance, { color: colors.textPrimary }]} />
+                </View>
+              ) : null}
             </View>
           }
         />
@@ -422,7 +469,7 @@ export function ShopScreen({ onExit, onEarnMore, getZer = false }: { onExit: () 
             <PlusRow />
             <ZerPacks />
             <View style={styles.ownRows}>
-              <YourBird home={letters} zer={purse} onZer={learnZer} onSeePlus={offerPlus ? () => navigation.navigate('Plus') : undefined} />
+              <YourBird home={letters} zer={purse} onZer={learnZer} onGems={learnGems} onSeePlus={offerPlus ? () => navigation.navigate('Plus') : undefined} />
               <YourGarden />
             </View>
           </View>
@@ -502,6 +549,7 @@ export function ShopScreen({ onExit, onEarnMore, getZer = false }: { onExit: () 
               balances={balances}
               busy={busy}
               bought={bought === selected.sku}
+              paid={paid}
               onDone={closeItem}
               onBuy={confirmBuy}
               onEarnMore={onEarnMore}
@@ -575,7 +623,7 @@ export function ShopScreen({ onExit, onEarnMore, getZer = false }: { onExit: () 
             onSent={(balance, to) => {
               const item = gifting;
               setGifting(null);
-              setBalances({ zer: balance });
+              setBalances((b) => ({ ...b, zer: balance }));
               setSentGift({ item, to, flying: true });
             }}
           />
@@ -668,6 +716,9 @@ function priceWords(item: ShopItem, t: (key: 'shop.free') => string, locale: Loc
   return `${formatNumber(item.price, locale)} ${ZER} · ${value(item.price)}`;
 }
 
+/** An item's price in gems where it is sold for them too, or null. */
+const gemPriceOf = (item: ShopItem): number | null => (typeof item.gewherPrice === 'number' && item.gewherPrice > 0 ? item.gewherPrice : null);
+
 /**
  * A number in the purse, moving to its new value when it changes (straight there under Reduce Motion), in the reader's
  * own digits: short once it is large (12.3K) so the header never crowds its title, whole to a screen reader.
@@ -698,11 +749,14 @@ function ShopCard({ item, balances, onPress }: { item: ShopItem; balances: Balan
   const kind = itemCategory(item.category);
   const affordable = canAfford(item, balances);
   const value = useZerValue();
+  const gemPrice = gemPriceOf(item);
   return (
     <PressableScale
       onPress={onPress}
       accessibilityRole="button"
-      accessibilityLabel={[item.name, item.description, priceWords(item, t, locale, value)].filter(Boolean).join(', ')}
+      accessibilityLabel={[item.name, item.description, priceWords(item, t, locale, value), gemPrice ? t('gems.or', { price: formatNumber(gemPrice, locale) }) : null]
+        .filter(Boolean)
+        .join(', ')}
       style={[styles.card, { backgroundColor: colors.glassFill }]}
     >
       {/* Every card's picture takes the same height, so names and prices line up across a row. */}
@@ -739,6 +793,12 @@ function ShopCard({ item, balances, onPress }: { item: ShopItem; balances: Balan
           <>
             <Icon name="coin" size={16} color={colors.gold} />
             <Text style={[styles.price, { color: affordable ? colors.textPrimary : colors.textSecondary }]}>{formatCompact(item.price, locale)}</Text>
+            {gemPrice ? (
+              <>
+                <Icon name="gem" size={16} />
+                <Text style={[styles.price, { color: (balances.gewher ?? 0) >= gemPrice ? colors.textPrimary : colors.textSecondary }]}>{formatCompact(gemPrice, locale)}</Text>
+              </>
+            ) : null}
           </>
         )}
       </View>
@@ -757,6 +817,7 @@ function ItemDetail({
   balances,
   busy,
   bought,
+  paid,
   onDone,
   onBuy,
   onEarnMore,
@@ -769,8 +830,10 @@ function ItemDetail({
   busy: boolean;
   /** Just bought, from this sheet. */
   bought: boolean;
+  /** What the item just bought was paid in. */
+  paid: Pay;
   onDone: () => void;
-  onBuy: (item: ShopItem) => void;
+  onBuy: (item: ShopItem, currency?: Pay) => void;
   onEarnMore: () => void;
   onGetZer: () => void;
   onGift: (item: ShopItem) => void;
@@ -783,6 +846,25 @@ function ItemDetail({
   const { width } = useWindowDimensions();
   const affordable = canAfford(item, balances);
   const value = useZerValue();
+  // Sold for gems too: bought with them from here once the gems cover it; while they do not, the line points to learning.
+  const gemPrice = gemPriceOf(item);
+  const gems = balances.gewher ?? 0;
+  const byGems =
+    gemPrice !== null && typeof balances.gewher === 'number' ? (
+      <ClayButton
+        label={t('gems.buy', { price: formatNumber(gemPrice, locale) })}
+        icon="gem"
+        tone={affordable ? 'neutral' : 'primary'}
+        variant={affordable ? 'outline' : 'solid'}
+        size="large"
+        busy={busy}
+        disabled={gems < gemPrice}
+        whyDisabled={t('gems.short', { count: formatNumber(gemPrice - gems, locale) })}
+        onPress={() => onBuy(item, 'gewher')}
+        style={styles.stretch}
+        testID="shop-buy-gems"
+      />
+    ) : null;
   const wide = itemCategory(item.category) === 'background';
   // A background as wide as the sheet allows; a square item at a fixed size.
   const artWidth = wide ? Math.min(Math.min(width, SHEET_MAX_WIDTH) - layout.gutter * 2, 400) : 128;
@@ -805,6 +887,11 @@ function ItemDetail({
       {bought ? null : (
         <Text style={[styles.detailPrice, { color: colors.textPrimary }]}>{priceWords(item, t, locale, value)}</Text>
       )}
+      {bought || gemPrice === null ? null : (
+        <Text style={[styles.detailGems, { color: colors.textSecondary }]} testID="shop-gem-price">
+          {t('gems.or', { price: formatNumber(gemPrice, locale) })}
+        </Text>
+      )}
 
       {bought ? (
         <>
@@ -814,10 +901,10 @@ function ItemDetail({
             <Text style={[styles.yoursText, { color: colors.textPrimary }]}>{t('shop.itemIsYours', { name: item.name })}</Text>
           </View>
           {item.price > 0 ? (
-            // What is left in the purse, counting down from what was there.
+            // What is left in the purse it was paid from, counting down from what was there.
             <View style={[styles.left, { flexDirection: dir.row }]}>
-              <Icon name="coin" size={18} color={colors.gold} />
-              <Counted value={balances.zer} style={[styles.leftText, { color: colors.textPrimary }]} />
+              {paid === 'gewher' ? <Icon name="gem" size={18} /> : <Icon name="coin" size={18} color={colors.gold} />}
+              <Counted value={paid === 'gewher' ? gems : balances.zer} style={[styles.leftText, { color: colors.textPrimary }]} />
             </View>
           ) : null}
           <ClayButton label={t('common.done')} tone="primary" size="large" onPress={onDone} style={styles.stretch} />
@@ -837,6 +924,7 @@ function ItemDetail({
               style={styles.stretch}
             />
           )}
+          {byGems}
           {onTryOn ? <ClayButton label={t('shop.tryOn')} icon="eye" onPress={onTryOn} style={styles.stretch} /> : null}
           {/* Said where the money is spent: nothing bought can be handed back. */}
           {item.price > 0 ? <Text style={[styles.finalNote, { color: colors.textSecondary }]}>{t('shop.finalNote')}</Text> : null}
@@ -855,7 +943,11 @@ function ItemDetail({
           ) : null}
         </>
       ) : (
-        <NotEnoughZer onEarnMore={onEarnMore} onGetZer={onGetZer} />
+        <>
+          {byGems}
+          {byGems && gems >= (gemPrice ?? 0) ? <Text style={[styles.finalNote, { color: colors.textSecondary }]}>{t('shop.finalNote')}</Text> : null}
+          <NotEnoughZer onEarnMore={onEarnMore} onGetZer={onGetZer} />
+        </>
       )}
     </View>
   );
@@ -921,6 +1013,7 @@ const styles = StyleSheet.create({
   detailName: { ...display(typography.sizes.title), textAlign: 'center' },
   detailDesc: { fontSize: typography.sizes.text, textAlign: 'center' },
   detailPrice: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold, marginVertical: spacing.sm },
+  detailGems: { fontSize: typography.sizes.text, marginTop: -spacing.sm, marginBottom: spacing.sm },
   gift: {
     flexDirection: 'row',
     alignItems: 'center',

@@ -1,6 +1,14 @@
 // The garden's painted pictures bundled with the app, by name; scripts/generate-garden-art.mjs writes this file.
 import type { ImageSourcePropType } from 'react-native';
 import type { GardenPictureName } from '@kurda/shared';
+import albumButterflies from '../../assets/garden/album-butterflies.webp';
+import albumCat from '../../assets/garden/album-cat.webp';
+import albumHedgehog from '../../assets/garden/album-hedgehog.webp';
+import albumHoopoe from '../../assets/garden/album-hoopoe.webp';
+import albumNightingale from '../../assets/garden/album-nightingale.webp';
+import albumPartridge from '../../assets/garden/album-partridge.webp';
+import albumStork from '../../assets/garden/album-stork.webp';
+import albumTortoise from '../../assets/garden/album-tortoise.webp';
 import apple0 from '../../assets/garden/apple-0.webp';
 import apple0Shadow from '../../assets/garden/apple-0.shadow.webp';
 import apple1 from '../../assets/garden/apple-1.webp';
@@ -14,6 +22,10 @@ import appleCupShadow from '../../assets/garden/appleCup.shadow.webp';
 import awardCup from '../../assets/garden/awardCup.webp';
 import awardCupShadow from '../../assets/garden/awardCup.shadow.webp';
 import bed from '../../assets/garden/bed.webp';
+import bedLook2 from '../../assets/garden/bed-look2.webp';
+import bedLook3 from '../../assets/garden/bed-look3.webp';
+import bedLook4 from '../../assets/garden/bed-look4.webp';
+import bedLook5 from '../../assets/garden/bed-look5.webp';
 import beehive from '../../assets/garden/beehive.webp';
 import beehiveShadow from '../../assets/garden/beehive.shadow.webp';
 import behiv0 from '../../assets/garden/behiv-0.webp';
@@ -41,9 +53,32 @@ import birdhouseShadow from '../../assets/garden/birdhouse.shadow.webp';
 import cabbage from '../../assets/garden/cabbage.webp';
 import cabbageShadow from '../../assets/garden/cabbage.shadow.webp';
 import clouds from '../../assets/garden/clouds.webp';
+import cloudsAutumn from '../../assets/garden/clouds-autumn.webp';
+import cloudsCandy from '../../assets/garden/clouds-candy.webp';
+import cloudsDiamond from '../../assets/garden/clouds-diamond.webp';
+import cloudsNight from '../../assets/garden/clouds-night.webp';
+import cloudsSpring from '../../assets/garden/clouds-spring.webp';
+import cloudsVolcano from '../../assets/garden/clouds-volcano.webp';
+import cloudsWinter from '../../assets/garden/clouds-winter.webp';
 import crownImperials from '../../assets/garden/crownImperials.webp';
+import crownImperialsLook2 from '../../assets/garden/crownImperials-look2.webp';
+import crownImperialsLook2Shadow from '../../assets/garden/crownImperials-look2.shadow.webp';
+import crownImperialsLook3 from '../../assets/garden/crownImperials-look3.webp';
+import crownImperialsLook3Shadow from '../../assets/garden/crownImperials-look3.shadow.webp';
+import crownImperialsLook4 from '../../assets/garden/crownImperials-look4.webp';
+import crownImperialsLook4Shadow from '../../assets/garden/crownImperials-look4.shadow.webp';
+import crownImperialsLook5 from '../../assets/garden/crownImperials-look5.webp';
+import crownImperialsLook5Shadow from '../../assets/garden/crownImperials-look5.shadow.webp';
 import crownImperialsShadow from '../../assets/garden/crownImperials.shadow.webp';
 import daisies from '../../assets/garden/daisies.webp';
+import daisiesLook2 from '../../assets/garden/daisies-look2.webp';
+import daisiesLook2Shadow from '../../assets/garden/daisies-look2.shadow.webp';
+import daisiesLook3 from '../../assets/garden/daisies-look3.webp';
+import daisiesLook3Shadow from '../../assets/garden/daisies-look3.shadow.webp';
+import daisiesLook4 from '../../assets/garden/daisies-look4.webp';
+import daisiesLook4Shadow from '../../assets/garden/daisies-look4.shadow.webp';
+import daisiesLook5 from '../../assets/garden/daisies-look5.webp';
+import daisiesLook5Shadow from '../../assets/garden/daisies-look5.shadow.webp';
 import daisiesShadow from '../../assets/garden/daisies.shadow.webp';
 import flag from '../../assets/garden/flag.webp';
 import flagShadow from '../../assets/garden/flag.shadow.webp';
@@ -52,6 +87,27 @@ import flowerBushShadow from '../../assets/garden/flowerBush.shadow.webp';
 import hill1 from '../../assets/garden/hill-1.webp';
 import hill2 from '../../assets/garden/hill-2.webp';
 import hill3 from '../../assets/garden/hill-3.webp';
+import hillAutumn1 from '../../assets/garden/hill-autumn-1.webp';
+import hillAutumn2 from '../../assets/garden/hill-autumn-2.webp';
+import hillAutumn3 from '../../assets/garden/hill-autumn-3.webp';
+import hillCandy1 from '../../assets/garden/hill-candy-1.webp';
+import hillCandy2 from '../../assets/garden/hill-candy-2.webp';
+import hillCandy3 from '../../assets/garden/hill-candy-3.webp';
+import hillDiamond1 from '../../assets/garden/hill-diamond-1.webp';
+import hillDiamond2 from '../../assets/garden/hill-diamond-2.webp';
+import hillDiamond3 from '../../assets/garden/hill-diamond-3.webp';
+import hillNight1 from '../../assets/garden/hill-night-1.webp';
+import hillNight2 from '../../assets/garden/hill-night-2.webp';
+import hillNight3 from '../../assets/garden/hill-night-3.webp';
+import hillSpring1 from '../../assets/garden/hill-spring-1.webp';
+import hillSpring2 from '../../assets/garden/hill-spring-2.webp';
+import hillSpring3 from '../../assets/garden/hill-spring-3.webp';
+import hillVolcano1 from '../../assets/garden/hill-volcano-1.webp';
+import hillVolcano2 from '../../assets/garden/hill-volcano-2.webp';
+import hillVolcano3 from '../../assets/garden/hill-volcano-3.webp';
+import hillWinter1 from '../../assets/garden/hill-winter-1.webp';
+import hillWinter2 from '../../assets/garden/hill-winter-2.webp';
+import hillWinter3 from '../../assets/garden/hill-winter-3.webp';
 import hinar0 from '../../assets/garden/hinar-0.webp';
 import hinar0Shadow from '../../assets/garden/hinar-0.shadow.webp';
 import hinar1 from '../../assets/garden/hinar-1.webp';
@@ -60,7 +116,17 @@ import hinar2 from '../../assets/garden/hinar-2.webp';
 import hinar2Shadow from '../../assets/garden/hinar-2.shadow.webp';
 import hinarFruit from '../../assets/garden/hinar-fruit.webp';
 import hinarFruitShadow from '../../assets/garden/hinar-fruit.shadow.webp';
+import hut from '../../assets/garden/hut.webp';
+import hutShadow from '../../assets/garden/hut.shadow.webp';
 import irises from '../../assets/garden/irises.webp';
+import irisesLook2 from '../../assets/garden/irises-look2.webp';
+import irisesLook2Shadow from '../../assets/garden/irises-look2.shadow.webp';
+import irisesLook3 from '../../assets/garden/irises-look3.webp';
+import irisesLook3Shadow from '../../assets/garden/irises-look3.shadow.webp';
+import irisesLook4 from '../../assets/garden/irises-look4.webp';
+import irisesLook4Shadow from '../../assets/garden/irises-look4.shadow.webp';
+import irisesLook5 from '../../assets/garden/irises-look5.webp';
+import irisesLook5Shadow from '../../assets/garden/irises-look5.shadow.webp';
 import irisesShadow from '../../assets/garden/irises.shadow.webp';
 import kaj0 from '../../assets/garden/kaj-0.webp';
 import kaj0Shadow from '../../assets/garden/kaj-0.shadow.webp';
@@ -70,7 +136,22 @@ import kaj2 from '../../assets/garden/kaj-2.webp';
 import kaj2Shadow from '../../assets/garden/kaj-2.shadow.webp';
 import kilim from '../../assets/garden/kilim.webp';
 import lavender from '../../assets/garden/lavender.webp';
+import lavenderLook2 from '../../assets/garden/lavender-look2.webp';
+import lavenderLook2Shadow from '../../assets/garden/lavender-look2.shadow.webp';
+import lavenderLook3 from '../../assets/garden/lavender-look3.webp';
+import lavenderLook3Shadow from '../../assets/garden/lavender-look3.shadow.webp';
+import lavenderLook4 from '../../assets/garden/lavender-look4.webp';
+import lavenderLook4Shadow from '../../assets/garden/lavender-look4.shadow.webp';
+import lavenderLook5 from '../../assets/garden/lavender-look5.webp';
+import lavenderLook5Shadow from '../../assets/garden/lavender-look5.shadow.webp';
 import lavenderShadow from '../../assets/garden/lavender.shadow.webp';
+import market from '../../assets/garden/market.webp';
+import marketShadow from '../../assets/garden/market.shadow.webp';
+import meadow from '../../assets/garden/meadow.webp';
+import meadowLook2 from '../../assets/garden/meadow-look2.webp';
+import meadowLook3 from '../../assets/garden/meadow-look3.webp';
+import meadowLook4 from '../../assets/garden/meadow-look4.webp';
+import meadowLook5 from '../../assets/garden/meadow-look5.webp';
 import miraz0 from '../../assets/garden/miraz-0.webp';
 import miraz0Shadow from '../../assets/garden/miraz-0.shadow.webp';
 import miraz1 from '../../assets/garden/miraz-1.webp';
@@ -78,19 +159,68 @@ import miraz1Shadow from '../../assets/garden/miraz-1.shadow.webp';
 import miraz2 from '../../assets/garden/miraz-2.webp';
 import miraz2Shadow from '../../assets/garden/miraz-2.shadow.webp';
 import narcissus from '../../assets/garden/narcissus.webp';
+import narcissusLook2 from '../../assets/garden/narcissus-look2.webp';
+import narcissusLook2Shadow from '../../assets/garden/narcissus-look2.shadow.webp';
+import narcissusLook3 from '../../assets/garden/narcissus-look3.webp';
+import narcissusLook3Shadow from '../../assets/garden/narcissus-look3.shadow.webp';
+import narcissusLook4 from '../../assets/garden/narcissus-look4.webp';
+import narcissusLook4Shadow from '../../assets/garden/narcissus-look4.shadow.webp';
+import narcissusLook5 from '../../assets/garden/narcissus-look5.webp';
+import narcissusLook5Shadow from '../../assets/garden/narcissus-look5.shadow.webp';
 import narcissusShadow from '../../assets/garden/narcissus.shadow.webp';
+import orchard from '../../assets/garden/orchard.webp';
+import orchardShadow from '../../assets/garden/orchard.shadow.webp';
+import paving from '../../assets/garden/paving.webp';
+import pavingLook2 from '../../assets/garden/paving-look2.webp';
+import pavingLook3 from '../../assets/garden/paving-look3.webp';
+import pavingLook4 from '../../assets/garden/paving-look4.webp';
+import pavingLook5 from '../../assets/garden/paving-look5.webp';
 import payiz0 from '../../assets/garden/payiz-0.webp';
 import payiz0Shadow from '../../assets/garden/payiz-0.shadow.webp';
 import payiz1 from '../../assets/garden/payiz-1.webp';
 import payiz1Shadow from '../../assets/garden/payiz-1.shadow.webp';
 import payiz2 from '../../assets/garden/payiz-2.webp';
 import payiz2Shadow from '../../assets/garden/payiz-2.shadow.webp';
+import planterCarved0 from '../../assets/garden/planter-carved-0.webp';
+import planterCarved0Shadow from '../../assets/garden/planter-carved-0.shadow.webp';
+import planterCarved1 from '../../assets/garden/planter-carved-1.webp';
+import planterCarved1Shadow from '../../assets/garden/planter-carved-1.shadow.webp';
+import planterCrate0 from '../../assets/garden/planter-crate-0.webp';
+import planterCrate0Shadow from '../../assets/garden/planter-crate-0.shadow.webp';
+import planterCrate1 from '../../assets/garden/planter-crate-1.webp';
+import planterCrate1Shadow from '../../assets/garden/planter-crate-1.shadow.webp';
+import planterPainted0 from '../../assets/garden/planter-painted-0.webp';
+import planterPainted0Shadow from '../../assets/garden/planter-painted-0.shadow.webp';
+import planterPainted1 from '../../assets/garden/planter-painted-1.webp';
+import planterPainted1Shadow from '../../assets/garden/planter-painted-1.shadow.webp';
+import plinth from '../../assets/garden/plinth.webp';
 import poppies from '../../assets/garden/poppies.webp';
+import poppiesLook2 from '../../assets/garden/poppies-look2.webp';
+import poppiesLook2Shadow from '../../assets/garden/poppies-look2.shadow.webp';
+import poppiesLook3 from '../../assets/garden/poppies-look3.webp';
+import poppiesLook3Shadow from '../../assets/garden/poppies-look3.shadow.webp';
+import poppiesLook4 from '../../assets/garden/poppies-look4.webp';
+import poppiesLook4Shadow from '../../assets/garden/poppies-look4.shadow.webp';
+import poppiesLook5 from '../../assets/garden/poppies-look5.webp';
+import poppiesLook5Shadow from '../../assets/garden/poppies-look5.shadow.webp';
 import poppiesShadow from '../../assets/garden/poppies.shadow.webp';
 import pumpkin from '../../assets/garden/pumpkin.webp';
 import pumpkinShadow from '../../assets/garden/pumpkin.shadow.webp';
+import ringLook2 from '../../assets/garden/ring-look2.webp';
+import ringLook3 from '../../assets/garden/ring-look3.webp';
+import ringLook4 from '../../assets/garden/ring-look4.webp';
+import ringLook5 from '../../assets/garden/ring-look5.webp';
 import roses from '../../assets/garden/roses.webp';
+import rosesLook2 from '../../assets/garden/roses-look2.webp';
+import rosesLook2Shadow from '../../assets/garden/roses-look2.shadow.webp';
+import rosesLook3 from '../../assets/garden/roses-look3.webp';
+import rosesLook3Shadow from '../../assets/garden/roses-look3.shadow.webp';
+import rosesLook4 from '../../assets/garden/roses-look4.webp';
+import rosesLook4Shadow from '../../assets/garden/roses-look4.shadow.webp';
+import rosesLook5 from '../../assets/garden/roses-look5.webp';
+import rosesLook5Shadow from '../../assets/garden/roses-look5.shadow.webp';
 import rosesShadow from '../../assets/garden/roses.shadow.webp';
+import rug from '../../assets/garden/rug.webp';
 import seedlings from '../../assets/garden/seedlings.webp';
 import seedlingsShadow from '../../assets/garden/seedlings.shadow.webp';
 import seeds from '../../assets/garden/seeds.webp';
@@ -109,7 +239,23 @@ import spindar2Shadow from '../../assets/garden/spindar-2.shadow.webp';
 import sunStone from '../../assets/garden/sunStone.webp';
 import sunStoneShadow from '../../assets/garden/sunStone.shadow.webp';
 import sunflowers from '../../assets/garden/sunflowers.webp';
+import sunflowersLook2 from '../../assets/garden/sunflowers-look2.webp';
+import sunflowersLook2Shadow from '../../assets/garden/sunflowers-look2.shadow.webp';
+import sunflowersLook3 from '../../assets/garden/sunflowers-look3.webp';
+import sunflowersLook3Shadow from '../../assets/garden/sunflowers-look3.shadow.webp';
+import sunflowersLook4 from '../../assets/garden/sunflowers-look4.webp';
+import sunflowersLook4Shadow from '../../assets/garden/sunflowers-look4.shadow.webp';
+import sunflowersLook5 from '../../assets/garden/sunflowers-look5.webp';
+import sunflowersLook5Shadow from '../../assets/garden/sunflowers-look5.shadow.webp';
 import sunflowersShadow from '../../assets/garden/sunflowers.shadow.webp';
+import tileBlueTiles from '../../assets/garden/tile-blueTiles.webp';
+import tileBricks from '../../assets/garden/tile-bricks.webp';
+import tileCobbles from '../../assets/garden/tile-cobbles.webp';
+import tileDeck from '../../assets/garden/tile-deck.webp';
+import tileFlagstones from '../../assets/garden/tile-flagstones.webp';
+import tileGravel from '../../assets/garden/tile-gravel.webp';
+import tileMosaic from '../../assets/garden/tile-mosaic.webp';
+import tileSteppingStones from '../../assets/garden/tile-steppingStones.webp';
 import tomatoes from '../../assets/garden/tomatoes.webp';
 import tomatoesShadow from '../../assets/garden/tomatoes.shadow.webp';
 import tu0 from '../../assets/garden/tu-0.webp';
@@ -121,11 +267,57 @@ import tu2Shadow from '../../assets/garden/tu-2.shadow.webp';
 import tuFruit from '../../assets/garden/tu-fruit.webp';
 import tuFruitShadow from '../../assets/garden/tu-fruit.shadow.webp';
 import tulips from '../../assets/garden/tulips.webp';
+import tulipsLook2 from '../../assets/garden/tulips-look2.webp';
+import tulipsLook2Shadow from '../../assets/garden/tulips-look2.shadow.webp';
+import tulipsLook3 from '../../assets/garden/tulips-look3.webp';
+import tulipsLook3Shadow from '../../assets/garden/tulips-look3.shadow.webp';
+import tulipsLook4 from '../../assets/garden/tulips-look4.webp';
+import tulipsLook4Shadow from '../../assets/garden/tulips-look4.shadow.webp';
+import tulipsLook5 from '../../assets/garden/tulips-look5.webp';
+import tulipsLook5Shadow from '../../assets/garden/tulips-look5.shadow.webp';
 import tulipsShadow from '../../assets/garden/tulips.shadow.webp';
+import visitorButterflies from '../../assets/garden/visitor-butterflies.webp';
+import visitorButterfliesShadow from '../../assets/garden/visitor-butterflies.shadow.webp';
+import visitorCat from '../../assets/garden/visitor-cat.webp';
+import visitorCatShadow from '../../assets/garden/visitor-cat.shadow.webp';
+import visitorHedgehog from '../../assets/garden/visitor-hedgehog.webp';
+import visitorHedgehogShadow from '../../assets/garden/visitor-hedgehog.shadow.webp';
+import visitorHoopoe from '../../assets/garden/visitor-hoopoe.webp';
+import visitorHoopoeShadow from '../../assets/garden/visitor-hoopoe.shadow.webp';
+import visitorNightingale from '../../assets/garden/visitor-nightingale.webp';
+import visitorNightingaleShadow from '../../assets/garden/visitor-nightingale.shadow.webp';
+import visitorPartridge from '../../assets/garden/visitor-partridge.webp';
+import visitorPartridgeShadow from '../../assets/garden/visitor-partridge.shadow.webp';
+import visitorStork from '../../assets/garden/visitor-stork.webp';
+import visitorStorkShadow from '../../assets/garden/visitor-stork.shadow.webp';
+import visitorTortoise from '../../assets/garden/visitor-tortoise.webp';
+import visitorTortoiseShadow from '../../assets/garden/visitor-tortoise.shadow.webp';
 import well from '../../assets/garden/well.webp';
+import wellLook2 from '../../assets/garden/well-look2.webp';
+import wellLook2Shadow from '../../assets/garden/well-look2.shadow.webp';
+import wellLook3 from '../../assets/garden/well-look3.webp';
+import wellLook3Shadow from '../../assets/garden/well-look3.shadow.webp';
+import wellLook4 from '../../assets/garden/well-look4.webp';
+import wellLook4Shadow from '../../assets/garden/well-look4.shadow.webp';
+import wellLook5 from '../../assets/garden/well-look5.webp';
+import wellLook5Shadow from '../../assets/garden/well-look5.shadow.webp';
+import wellLook6 from '../../assets/garden/well-look6.webp';
+import wellLook6Shadow from '../../assets/garden/well-look6.shadow.webp';
+import wellLook7 from '../../assets/garden/well-look7.webp';
+import wellLook7Shadow from '../../assets/garden/well-look7.shadow.webp';
+import wellLook8 from '../../assets/garden/well-look8.webp';
+import wellLook8Shadow from '../../assets/garden/well-look8.shadow.webp';
 import wellShadow from '../../assets/garden/well.shadow.webp';
 
 export const GARDEN_PICTURE_FILES: Record<GardenPictureName, ImageSourcePropType> = {
+  'album-butterflies': albumButterflies,
+  'album-cat': albumCat,
+  'album-hedgehog': albumHedgehog,
+  'album-hoopoe': albumHoopoe,
+  'album-nightingale': albumNightingale,
+  'album-partridge': albumPartridge,
+  'album-stork': albumStork,
+  'album-tortoise': albumTortoise,
   'apple-0': apple0,
   'apple-0.shadow': apple0Shadow,
   'apple-1': apple1,
@@ -139,6 +331,10 @@ export const GARDEN_PICTURE_FILES: Record<GardenPictureName, ImageSourcePropType
   'awardCup': awardCup,
   'awardCup.shadow': awardCupShadow,
   'bed': bed,
+  'bed-look2': bedLook2,
+  'bed-look3': bedLook3,
+  'bed-look4': bedLook4,
+  'bed-look5': bedLook5,
   'beehive': beehive,
   'beehive.shadow': beehiveShadow,
   'behiv-0': behiv0,
@@ -166,9 +362,32 @@ export const GARDEN_PICTURE_FILES: Record<GardenPictureName, ImageSourcePropType
   'cabbage': cabbage,
   'cabbage.shadow': cabbageShadow,
   'clouds': clouds,
+  'clouds-autumn': cloudsAutumn,
+  'clouds-candy': cloudsCandy,
+  'clouds-diamond': cloudsDiamond,
+  'clouds-night': cloudsNight,
+  'clouds-spring': cloudsSpring,
+  'clouds-volcano': cloudsVolcano,
+  'clouds-winter': cloudsWinter,
   'crownImperials': crownImperials,
+  'crownImperials-look2': crownImperialsLook2,
+  'crownImperials-look2.shadow': crownImperialsLook2Shadow,
+  'crownImperials-look3': crownImperialsLook3,
+  'crownImperials-look3.shadow': crownImperialsLook3Shadow,
+  'crownImperials-look4': crownImperialsLook4,
+  'crownImperials-look4.shadow': crownImperialsLook4Shadow,
+  'crownImperials-look5': crownImperialsLook5,
+  'crownImperials-look5.shadow': crownImperialsLook5Shadow,
   'crownImperials.shadow': crownImperialsShadow,
   'daisies': daisies,
+  'daisies-look2': daisiesLook2,
+  'daisies-look2.shadow': daisiesLook2Shadow,
+  'daisies-look3': daisiesLook3,
+  'daisies-look3.shadow': daisiesLook3Shadow,
+  'daisies-look4': daisiesLook4,
+  'daisies-look4.shadow': daisiesLook4Shadow,
+  'daisies-look5': daisiesLook5,
+  'daisies-look5.shadow': daisiesLook5Shadow,
   'daisies.shadow': daisiesShadow,
   'flag': flag,
   'flag.shadow': flagShadow,
@@ -177,6 +396,27 @@ export const GARDEN_PICTURE_FILES: Record<GardenPictureName, ImageSourcePropType
   'hill-1': hill1,
   'hill-2': hill2,
   'hill-3': hill3,
+  'hill-autumn-1': hillAutumn1,
+  'hill-autumn-2': hillAutumn2,
+  'hill-autumn-3': hillAutumn3,
+  'hill-candy-1': hillCandy1,
+  'hill-candy-2': hillCandy2,
+  'hill-candy-3': hillCandy3,
+  'hill-diamond-1': hillDiamond1,
+  'hill-diamond-2': hillDiamond2,
+  'hill-diamond-3': hillDiamond3,
+  'hill-night-1': hillNight1,
+  'hill-night-2': hillNight2,
+  'hill-night-3': hillNight3,
+  'hill-spring-1': hillSpring1,
+  'hill-spring-2': hillSpring2,
+  'hill-spring-3': hillSpring3,
+  'hill-volcano-1': hillVolcano1,
+  'hill-volcano-2': hillVolcano2,
+  'hill-volcano-3': hillVolcano3,
+  'hill-winter-1': hillWinter1,
+  'hill-winter-2': hillWinter2,
+  'hill-winter-3': hillWinter3,
   'hinar-0': hinar0,
   'hinar-0.shadow': hinar0Shadow,
   'hinar-1': hinar1,
@@ -185,7 +425,17 @@ export const GARDEN_PICTURE_FILES: Record<GardenPictureName, ImageSourcePropType
   'hinar-2.shadow': hinar2Shadow,
   'hinar-fruit': hinarFruit,
   'hinar-fruit.shadow': hinarFruitShadow,
+  'hut': hut,
+  'hut.shadow': hutShadow,
   'irises': irises,
+  'irises-look2': irisesLook2,
+  'irises-look2.shadow': irisesLook2Shadow,
+  'irises-look3': irisesLook3,
+  'irises-look3.shadow': irisesLook3Shadow,
+  'irises-look4': irisesLook4,
+  'irises-look4.shadow': irisesLook4Shadow,
+  'irises-look5': irisesLook5,
+  'irises-look5.shadow': irisesLook5Shadow,
   'irises.shadow': irisesShadow,
   'kaj-0': kaj0,
   'kaj-0.shadow': kaj0Shadow,
@@ -195,7 +445,22 @@ export const GARDEN_PICTURE_FILES: Record<GardenPictureName, ImageSourcePropType
   'kaj-2.shadow': kaj2Shadow,
   'kilim': kilim,
   'lavender': lavender,
+  'lavender-look2': lavenderLook2,
+  'lavender-look2.shadow': lavenderLook2Shadow,
+  'lavender-look3': lavenderLook3,
+  'lavender-look3.shadow': lavenderLook3Shadow,
+  'lavender-look4': lavenderLook4,
+  'lavender-look4.shadow': lavenderLook4Shadow,
+  'lavender-look5': lavenderLook5,
+  'lavender-look5.shadow': lavenderLook5Shadow,
   'lavender.shadow': lavenderShadow,
+  'market': market,
+  'market.shadow': marketShadow,
+  'meadow': meadow,
+  'meadow-look2': meadowLook2,
+  'meadow-look3': meadowLook3,
+  'meadow-look4': meadowLook4,
+  'meadow-look5': meadowLook5,
   'miraz-0': miraz0,
   'miraz-0.shadow': miraz0Shadow,
   'miraz-1': miraz1,
@@ -203,19 +468,68 @@ export const GARDEN_PICTURE_FILES: Record<GardenPictureName, ImageSourcePropType
   'miraz-2': miraz2,
   'miraz-2.shadow': miraz2Shadow,
   'narcissus': narcissus,
+  'narcissus-look2': narcissusLook2,
+  'narcissus-look2.shadow': narcissusLook2Shadow,
+  'narcissus-look3': narcissusLook3,
+  'narcissus-look3.shadow': narcissusLook3Shadow,
+  'narcissus-look4': narcissusLook4,
+  'narcissus-look4.shadow': narcissusLook4Shadow,
+  'narcissus-look5': narcissusLook5,
+  'narcissus-look5.shadow': narcissusLook5Shadow,
   'narcissus.shadow': narcissusShadow,
+  'orchard': orchard,
+  'orchard.shadow': orchardShadow,
+  'paving': paving,
+  'paving-look2': pavingLook2,
+  'paving-look3': pavingLook3,
+  'paving-look4': pavingLook4,
+  'paving-look5': pavingLook5,
   'payiz-0': payiz0,
   'payiz-0.shadow': payiz0Shadow,
   'payiz-1': payiz1,
   'payiz-1.shadow': payiz1Shadow,
   'payiz-2': payiz2,
   'payiz-2.shadow': payiz2Shadow,
+  'planter-carved-0': planterCarved0,
+  'planter-carved-0.shadow': planterCarved0Shadow,
+  'planter-carved-1': planterCarved1,
+  'planter-carved-1.shadow': planterCarved1Shadow,
+  'planter-crate-0': planterCrate0,
+  'planter-crate-0.shadow': planterCrate0Shadow,
+  'planter-crate-1': planterCrate1,
+  'planter-crate-1.shadow': planterCrate1Shadow,
+  'planter-painted-0': planterPainted0,
+  'planter-painted-0.shadow': planterPainted0Shadow,
+  'planter-painted-1': planterPainted1,
+  'planter-painted-1.shadow': planterPainted1Shadow,
+  'plinth': plinth,
   'poppies': poppies,
+  'poppies-look2': poppiesLook2,
+  'poppies-look2.shadow': poppiesLook2Shadow,
+  'poppies-look3': poppiesLook3,
+  'poppies-look3.shadow': poppiesLook3Shadow,
+  'poppies-look4': poppiesLook4,
+  'poppies-look4.shadow': poppiesLook4Shadow,
+  'poppies-look5': poppiesLook5,
+  'poppies-look5.shadow': poppiesLook5Shadow,
   'poppies.shadow': poppiesShadow,
   'pumpkin': pumpkin,
   'pumpkin.shadow': pumpkinShadow,
+  'ring-look2': ringLook2,
+  'ring-look3': ringLook3,
+  'ring-look4': ringLook4,
+  'ring-look5': ringLook5,
   'roses': roses,
+  'roses-look2': rosesLook2,
+  'roses-look2.shadow': rosesLook2Shadow,
+  'roses-look3': rosesLook3,
+  'roses-look3.shadow': rosesLook3Shadow,
+  'roses-look4': rosesLook4,
+  'roses-look4.shadow': rosesLook4Shadow,
+  'roses-look5': rosesLook5,
+  'roses-look5.shadow': rosesLook5Shadow,
   'roses.shadow': rosesShadow,
+  'rug': rug,
   'seedlings': seedlings,
   'seedlings.shadow': seedlingsShadow,
   'seeds': seeds,
@@ -234,7 +548,23 @@ export const GARDEN_PICTURE_FILES: Record<GardenPictureName, ImageSourcePropType
   'sunStone': sunStone,
   'sunStone.shadow': sunStoneShadow,
   'sunflowers': sunflowers,
+  'sunflowers-look2': sunflowersLook2,
+  'sunflowers-look2.shadow': sunflowersLook2Shadow,
+  'sunflowers-look3': sunflowersLook3,
+  'sunflowers-look3.shadow': sunflowersLook3Shadow,
+  'sunflowers-look4': sunflowersLook4,
+  'sunflowers-look4.shadow': sunflowersLook4Shadow,
+  'sunflowers-look5': sunflowersLook5,
+  'sunflowers-look5.shadow': sunflowersLook5Shadow,
   'sunflowers.shadow': sunflowersShadow,
+  'tile-blueTiles': tileBlueTiles,
+  'tile-bricks': tileBricks,
+  'tile-cobbles': tileCobbles,
+  'tile-deck': tileDeck,
+  'tile-flagstones': tileFlagstones,
+  'tile-gravel': tileGravel,
+  'tile-mosaic': tileMosaic,
+  'tile-steppingStones': tileSteppingStones,
   'tomatoes': tomatoes,
   'tomatoes.shadow': tomatoesShadow,
   'tu-0': tu0,
@@ -246,7 +576,45 @@ export const GARDEN_PICTURE_FILES: Record<GardenPictureName, ImageSourcePropType
   'tu-fruit': tuFruit,
   'tu-fruit.shadow': tuFruitShadow,
   'tulips': tulips,
+  'tulips-look2': tulipsLook2,
+  'tulips-look2.shadow': tulipsLook2Shadow,
+  'tulips-look3': tulipsLook3,
+  'tulips-look3.shadow': tulipsLook3Shadow,
+  'tulips-look4': tulipsLook4,
+  'tulips-look4.shadow': tulipsLook4Shadow,
+  'tulips-look5': tulipsLook5,
+  'tulips-look5.shadow': tulipsLook5Shadow,
   'tulips.shadow': tulipsShadow,
+  'visitor-butterflies': visitorButterflies,
+  'visitor-butterflies.shadow': visitorButterfliesShadow,
+  'visitor-cat': visitorCat,
+  'visitor-cat.shadow': visitorCatShadow,
+  'visitor-hedgehog': visitorHedgehog,
+  'visitor-hedgehog.shadow': visitorHedgehogShadow,
+  'visitor-hoopoe': visitorHoopoe,
+  'visitor-hoopoe.shadow': visitorHoopoeShadow,
+  'visitor-nightingale': visitorNightingale,
+  'visitor-nightingale.shadow': visitorNightingaleShadow,
+  'visitor-partridge': visitorPartridge,
+  'visitor-partridge.shadow': visitorPartridgeShadow,
+  'visitor-stork': visitorStork,
+  'visitor-stork.shadow': visitorStorkShadow,
+  'visitor-tortoise': visitorTortoise,
+  'visitor-tortoise.shadow': visitorTortoiseShadow,
   'well': well,
+  'well-look2': wellLook2,
+  'well-look2.shadow': wellLook2Shadow,
+  'well-look3': wellLook3,
+  'well-look3.shadow': wellLook3Shadow,
+  'well-look4': wellLook4,
+  'well-look4.shadow': wellLook4Shadow,
+  'well-look5': wellLook5,
+  'well-look5.shadow': wellLook5Shadow,
+  'well-look6': wellLook6,
+  'well-look6.shadow': wellLook6Shadow,
+  'well-look7': wellLook7,
+  'well-look7.shadow': wellLook7Shadow,
+  'well-look8': wellLook8,
+  'well-look8.shadow': wellLook8Shadow,
   'well.shadow': wellShadow,
 };

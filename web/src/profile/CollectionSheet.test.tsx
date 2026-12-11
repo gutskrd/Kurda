@@ -110,7 +110,7 @@ describe('the collection sheet', () => {
     renderApp(<CollectionSheet open onClose={() => {}} owner={yours} />);
     const sheet = screen.getByRole('dialog', { name: 'Your collection' });
     expect(within(sheet).getByRole('link', { name: /Çem League/ })).toHaveAttribute('href', '/app/rankings');
-    expect(within(sheet).getByRole('link', { name: /Garden/ })).toHaveAttribute('href', '/app/garden');
+    expect(within(sheet).getByRole('link', { name: /^Your garden/ })).toHaveAttribute('href', '/app/garden');
     expect(within(sheet).getByText('3 things growing')).toBeInTheDocument();
 
     const mine = within(sheet).getByRole('region', { name: 'Badges' });
@@ -146,8 +146,9 @@ describe('the collection sheet', () => {
     // Their league says what it is and leads nowhere.
     expect(within(sheet).queryByRole('link')).toBeNull();
     expect(within(sheet).getByText('Lake · Weekly league 4 of 6')).toBeInTheDocument();
-    await userEvent.click(within(sheet).getByRole('button', { name: /Garden/ }));
+    await userEvent.click(within(sheet).getByRole('button', { name: /^Hamo’s garden/ }));
     expect(sheet.querySelector('.profile-garden .garden-scene')).not.toBeNull();
+    expect(sheet.querySelector('.profile-garden .mkp-showcase-label')?.textContent).toBe('Hamo’s garden');
   });
 
   it('chooses the three shown first in place and saves them', async () => {

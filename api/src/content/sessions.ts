@@ -5,6 +5,7 @@ import {
   costsHeart,
   heartsLeft,
   potionFills,
+  type GardenLesson,
   type Hearts,
   type LessonLang,
   type QuestStep,
@@ -26,7 +27,7 @@ import { qualityFromVerdict } from '../review/sm2.js';
 import { modelAudioAfterAnswer } from '../lessonaudio/delivery.js';
 import type { MilestoneRecorder } from '../achievements/service.js';
 import { moveQuests } from '../quests/service.js';
-import { earnWater, type WaterEarned } from '../garden/service.js';
+import { gardenLearned } from '../garden/service.js';
 import { WalletService } from '../wallet/service.js';
 import { bestEffort, type WarnLog } from '../observability/best-effort.js';
 import { potionCount, takePotion } from '../potions/service.js';
@@ -168,8 +169,8 @@ export interface SessionResults {
   firstCompletion: boolean;
   /** today's quests this completion moved, before and after; absent when it moved none */
   quests?: QuestStep[];
-  /** the water this completion earned the learner's garden, what is held now and keepsakes it set down; absent on a replay */
-  garden?: WaterEarned;
+  /** whether this completion woke the learner's garden for the day, and the keepsakes it set down; absent when neither, and on a replay */
+  garden?: GardenLesson;
   /** the hearts the lesson ended with, for a session that had them */
   hearts?: Hearts;
 }
@@ -655,7 +656,7 @@ export class LessonSessionService {
     let firstCompletion: boolean | null = null;
     let claimedNow = false;
     let quests: QuestStep[] = [];
-    let water: WaterEarned | null = null;
+    let garden: GardenLesson | null = null;
     if (!session.completed_at) {
       const client = await this.pool.connect();
       try {
@@ -710,8 +711,8 @@ export class LessonSessionService {
           if (learning) {
             const listeningRight = answers.rows.filter((a) => a.type === 'listening' && a.accepted).length;
             quests = await moveQuests(client, userId, tz, { lesson: true, accuracy, perfect, listeningRight, xpToday: goal.earnedXp });
-            // and water for the learner's garden, which the first lesson makes
-            water = await earnWater(client, new WalletService(this.pool), userId);
+            // and the learner's day in their garden, which the first lesson makes
+            garden = await gardenLearned(client, new WalletService(this.pool), userId);
           }
         }
         await client.query('COMMIT');
@@ -758,7 +759,7 @@ export class LessonSessionService {
       streak: { ...streak, ...week },
       firstCompletion,
       ...(quests.length > 0 ? { quests } : {}),
-      ...(water && (water.gained > 0 || water.keepsakes.length > 0) ? { garden: water } : {}),
+      ...(garden && (garden.woke || garden.keepsakes.length > 0) ? { garden } : {}),
       ...(hearts ? { hearts } : {}),
     };
   }

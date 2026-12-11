@@ -392,6 +392,58 @@ const MOMENTS = {
       add(buf, peaked(filter(filter(noise(random, 0.12, { attack: 0.004, decay }), 'band', 3400 + 600 * random(), 0.7), 'high', 1500)), at, gain);
     }
   }, 0.14),
+  // Refused: a gentle no for a garden thing let go where something else stands. A soft wooden knock and a lower one
+  // after it, muffled and quick, never a buzzer.
+  'tree-refuse': make(0.4, (buf) => {
+    const random = seeded(919);
+    add(buf, knock(random, 0.2, [[220, 0.03, 1], [370, 0.018, 0.4]], { decay: 0.003, tone: 900 }), 0, 1);
+    add(buf, knock(random, 0.26, [[165, 0.04, 1], [277, 0.024, 0.35]], { decay: 0.003, tone: 800 }), 0.09, 0.95);
+  }, 0.3),
+  // Raised a level: two warm notes stepping up a fourth, soft at the start, over the small knock of something set firm.
+  'garden-raise': make(0.8, (buf) => {
+    const random = seeded(1009);
+    const warm = [[1, 1], [2, 0.16], [3, 0.04]];
+    bell(buf, 0, hz(NOTE.G4), { gain: 0.42, decay: 0.16, attack: 0.012, partials: warm });
+    bell(buf, 0.09, hz(NOTE.C5), { gain: 0.5, decay: 0.32, length: 0.7, attack: 0.012, partials: warm });
+    add(buf, knock(random, 0.2, [[180, 0.03, 1], [300, 0.02, 0.5]], { decay: 0.003, tone: 900 }), 0.09, 0.22);
+  }, 0.4),
+  // A new look: three warm notes climbing to the octave, the last left to bloom, over a breath of leaves; gentler and
+  // shorter than the tree growing, since it follows a raise the learner chose.
+  'garden-look': make(1.4, (buf) => {
+    const random = seeded(1103);
+    const warm = [[1, 1], [2, 0.18], [3, 0.05]];
+    [NOTE.C5, NOTE.E5].forEach((n, i) => bell(buf, i * 0.11, hz(n), { gain: 0.4, decay: 0.24, attack: 0.014, partials: warm }));
+    bell(buf, 0.22, hz(NOTE.C6), { gain: 0.5, decay: 0.55, length: 1.1, attack: 0.02, partials: warm });
+    bell(buf, 0.22, hz(NOTE.G5), { gain: 0.14, decay: 0.5, length: 1, attack: 0.03, partials: warm });
+    add(buf, peaked(filter(hush(random, 0.7, 0.25, 0.4), 'band', 4200, 0.6)), 0.05, 0.04);
+  }, 0.42),
+  // A tile laid: a small flat stone set down on soil, a dull click with a little body; quiet, since a path is many.
+  'garden-lay': make(0.3, (buf) => {
+    const random = seeded(1201);
+    add(buf, knock(random, 0.2, [[540, 0.012, 1], [910, 0.008, 0.6], [1460, 0.005, 0.3]], { decay: 0.0015, tone: 2200 }), 0, 1);
+    add(buf, peaked(filter(noise(random, 0.12, { attack: 0.002, decay: 0.02 }), 'low', 1200)), 0.008, 0.2);
+  }, 0.22),
+  // A tile taken up: the same stone lifted, a lighter knock and a short brush of grit falling from it.
+  'garden-lift': make(0.32, (buf) => {
+    const random = seeded(1301);
+    add(buf, knock(random, 0.16, [[720, 0.009, 1], [1210, 0.006, 0.5]], { decay: 0.0012, tone: 2600 }), 0, 0.8);
+    add(buf, peaked(filter(filter(noise(random, 0.2, { attack: 0.01, decay: 0.05 }), 'band', 3000, 0.8), 'high', 1400)), 0.03, 0.25);
+  }, 0.18),
+  // Rain greeting a learner back: a soft shower fading in and away over two seconds, a few drops heard on the leaves.
+  'garden-rain': make(2.3, (buf) => {
+    const random = seeded(1409);
+    add(buf, peaked(filter(filter(hush(random, 2.1, 0.5, 0.8), 'band', 3200, 0.5), 'high', 700)), 0.02, 0.22);
+    add(buf, peaked(filter(hush(random, 2.1, 0.6, 0.9), 'low', 600)), 0.02, 0.06);
+    for (let at = 0.2; at < 1.9; at += 0.11 + 0.12 * Math.abs(random())) {
+      drop(buf, at, 900 + 500 * Math.abs(random()), { gain: 0.08 + 0.08 * Math.abs(random()), decay: 0.03, rise: 1.5 + 0.3 * Math.abs(random()) });
+    }
+  }, 0.26),
+  // An animal come to visit: two soft, short calls, the second a little higher, as a small bird's from a hedge.
+  'garden-visitor': make(0.7, (buf) => {
+    drop(buf, 0, 1760, { gain: 0.5, rise: 1.25, glide: 0.05, decay: 0.05, length: 0.18 });
+    drop(buf, 0.16, 1980, { gain: 0.55, rise: 1.3, glide: 0.06, decay: 0.07, length: 0.22 });
+    drop(buf, 0.16, 3960, { gain: 0.06, rise: 1.3, glide: 0.06, decay: 0.04, length: 0.18 });
+  }, 0.22),
   // Five, ten, fifteen in a row: three bright notes rising on D, the last ringing with its octave.
   run: make(1.1, (buf) => {
     [NOTE.D6, NOTE.Fs6].forEach((n, i) => bell(buf, i * 0.07, hz(n), { gain: 0.42, decay: 0.16 }));

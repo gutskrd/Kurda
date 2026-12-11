@@ -99,12 +99,14 @@ export const CHILD_ROUTES: ReadonlySet<string> = new Set([
   'PUT /dictionary/entries/:id/save',
   'DELETE /dictionary/entries/:id/save',
   'GET /me/saved-words',
-  // their garden, watered by learning and grown with gems, which are never bought; the rare trees cost Zêr and the
-  // garden refuses those to a child itself
+  // their garden, watered by learning and grown, raised and tiled with gems, which are never bought; the rare trees
+  // cost Zêr and the garden refuses those to a child itself
   'GET /me/garden',
   'POST /me/garden/water',
   'POST /me/garden/harvest',
   'POST /me/garden/buy',
+  'POST /me/garden/raise',
+  'POST /me/garden/tiles',
   'POST /me/garden/move',
   'POST /me/garden/open',
   // badges and the old achievements

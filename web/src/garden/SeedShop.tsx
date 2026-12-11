@@ -2,14 +2,17 @@ import { useEffect, useRef, useState } from 'react';
 import {
   GARDEN_KEYS,
   GARDEN_KINDS,
+  GARDEN_MOST,
   POTION_CAP,
   POTION_GEWHER,
   gardenUse,
   grownPictureOf,
+  zerPriceOf,
   type GardenFamily,
   type GardenKey,
   type GardenUse,
   type KeepsakeKey,
+  type GardenPay,
   type MyGarden,
 } from '@kurda/shared';
 import { useAuth } from '../auth/AuthProvider';
@@ -21,6 +24,7 @@ import { PotionArt } from '../learn/HeartArt';
 import { describeError, requestId } from '../lib/api';
 import { playLessonSound } from '../lib/sounds';
 import { pictureUrl } from './GardenScene';
+import { Keeper } from './Keeper';
 import { familyName, kindAbout, kindNamed } from './names';
 
 /** The shop's two groups, what gathers gems and then what makes the hill beautiful, each by family in the order shown. */
@@ -39,20 +43,25 @@ const EARNED_BY: Record<KeepsakeKey, MessageKey> = {
 };
 
 /**
- * The seed shop, bought with gems: harvest kinds with the gems each gathers a day once grown, decorations by family, and
- * potions for lessons. The rare trees cost Zêr and are offered to adults only; keepsakes are shown with what earns them.
+ * Hamo's seed shop, bought with gems: harvest kinds with the gems each gathers a day once grown, decorations by family,
+ * and potions for lessons. Adults may pay for a decoration in Zêr instead, a tenth as many, and only they are offered the
+ * rare trees, which cost Zêr alone; keepsakes are shown with what earns them. Each kind says how many the garden has of
+ * the most it may hold, standing or in the shed.
  */
 export function SeedShop({
   garden,
   busy,
+  failed,
   number,
   onBuy,
   onGems,
 }: {
   garden: MyGarden;
   busy: string | null;
+  /** why the last purchase was refused, said here where the eye is rather than behind the sheet */
+  failed: string | null;
   number: (n: number) => string;
-  onBuy: (kind: GardenKey) => void;
+  onBuy: (kind: GardenKey, pay: GardenPay) => void;
   /** The gem balance after a potion was bought here. */
   onGems: (gewher: number) => void;
 }): React.JSX.Element {
@@ -61,17 +70,31 @@ export function SeedShop({
   return (
     <div className="garden-sheet garden-shop">
       <h2 className="garden-sheet-title">{t('garden.shop.title')}</h2>
-      <p className="garden-sheet-sub">{t('garden.shop.sub')}</p>
+      <Keeper who="hamo">
+        <p className="garden-sheet-sub">{t('garden.shop.sub')}</p>
+      </Keeper>
       <p className="garden-shop-purse">
         <GemIcon size={18} />
         {t('garden.gems', { count: number(garden.gewher) })}
+        {garden.zerBuys && (
+          <>
+            <CoinIcon size={18} />
+            {t('garden.zer', { count: number(garden.zer) })}
+          </>
+        )}
       </p>
+      {failed && (
+        <p className="garden-failed" role="alert">
+          {failed}
+        </p>
+      )}
       {GROUPS.map((group) => (
         <section key={group.use} className="garden-shop-group" aria-labelledby={`garden-shop-${group.use}`}>
           <h3 id={`garden-shop-${group.use}`} className="garden-shop-group-title">
             {t(group.title)}
           </h3>
           <p className="garden-shop-group-sub">{t(group.sub)}</p>
+          {group.use === 'decoration' && garden.zerBuys && <p className="garden-shop-group-sub">{t('garden.shop.orZer')}</p>}
           {group.families
             .filter((f) => f !== 'rare' || garden.zerBuys)
             .map((family) => {
@@ -90,6 +113,10 @@ export function SeedShop({
                       const keepsake = family === 'keepsake';
                       const purse = kind.currency === 'zer' ? garden.zer : garden.gewher;
                       const short = Math.max(0, kind.price - purse);
+                      const owned = garden.things.filter((x) => x.kind === key).length;
+                      const enough = owned >= GARDEN_MOST[key];
+                      const inZer = garden.zerBuys ? zerPriceOf(key) : null;
+                      const zerShort = inZer === null ? 0 : Math.max(0, inZer - garden.zer);
                       return (
                         <li key={key} className="garden-shop-item">
                           <img src={pictureUrl(grownPictureOf(key))} alt="" className="garden-shop-picture" loading="lazy" />
@@ -104,22 +131,53 @@ export function SeedShop({
                                 {t('garden.daily.chip', { count: number(kind.yields) })}
                               </span>
                             )}
+                            {!keepsake && (
+                              <span className={`garden-shop-owned${enough ? ' is-enough' : ''}`}>
+                                {enough ? t('garden.shop.enough') : t('garden.shop.owned', { count: number(owned), most: number(GARDEN_MOST[key]) })}
+                              </span>
+                            )}
                           </div>
                           {keepsake ? (
                             <span className={`garden-shop-earned${held.has(key) ? ' is-held' : ''}`}>{held.has(key) ? t('garden.keepsake.held') : t('garden.keepsake.earn')}</span>
                           ) : (
-                            <Button
-                              size="sm"
-                              variant={short === 0 ? 'primary' : 'secondary'}
-                              busy={busy === `buy:${key}`}
-                              disabled={short > 0}
-                              whyDisabled={kind.currency === 'zer' ? t('garden.shop.shortZer', { count: number(short) }) : t('garden.shop.short', { count: number(short) })}
-                              aria-label={t('garden.shop.buyNamed', { name: named.name, price: number(kind.price) })}
-                              onClick={() => onBuy(key)}
-                            >
-                              {kind.currency === 'zer' ? <CoinIcon size={16} /> : <GemIcon size={16} />}
-                              {number(kind.price)}
-                            </Button>
+                            <div className="garden-shop-prices">
+                              <Button
+                                size="sm"
+                                variant={short === 0 && !enough ? 'primary' : 'secondary'}
+                                busy={busy === `buy:${key}`}
+                                disabled={enough || short > 0}
+                                whyDisabled={
+                                  enough
+                                    ? t('garden.shop.enough')
+                                    : kind.currency === 'zer'
+                                      ? t('garden.shop.shortZer', { count: number(short) })
+                                      : t('garden.shop.short', { count: number(short) })
+                                }
+                                aria-label={
+                                  kind.currency === 'zer'
+                                    ? t('garden.shop.buyNamedZer', { name: named.name, price: number(kind.price) })
+                                    : t('garden.shop.buyNamedGems', { name: named.name, price: number(kind.price) })
+                                }
+                                onClick={() => onBuy(key, kind.currency === 'zer' ? 'zer' : 'gewher')}
+                              >
+                                {kind.currency === 'zer' ? <CoinIcon size={16} /> : <GemIcon size={16} />}
+                                {number(kind.price)}
+                              </Button>
+                              {inZer !== null && (
+                                <Button
+                                  size="sm"
+                                  variant={short > 0 && zerShort === 0 && !enough ? 'primary' : 'secondary'}
+                                  busy={busy === `buy:${key}:zer`}
+                                  disabled={enough || zerShort > 0}
+                                  whyDisabled={enough ? t('garden.shop.enough') : t('garden.shop.shortZer', { count: number(zerShort) })}
+                                  aria-label={t('garden.shop.buyNamedZer', { name: named.name, price: number(inZer) })}
+                                  onClick={() => onBuy(key, 'zer')}
+                                >
+                                  <CoinIcon size={16} />
+                                  {number(inZer)}
+                                </Button>
+                              )}
+                            </div>
                           )}
                         </li>
                       );

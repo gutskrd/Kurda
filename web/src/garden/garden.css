@@ -24,6 +24,17 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* A count that has just gone up gives a small bounce. */
+.garden-chip.is-rising {
+  animation: garden-rise 380ms var(--ease-bounce);
+}
+
+@keyframes garden-rise {
+  40% {
+    transform: scale(1.1);
+  }
+}
+
 /* A water drop, drawn in two shades so it reads on light and dark. */
 /* The scene keeps the painting's shape and never mirrors: a garden looks the same in every language. */
 .garden-scene {
@@ -36,6 +47,7 @@
   direction: ltr;
   user-select: none;
   -webkit-user-select: none;
+  -webkit-touch-callout: none;
 }
 
 /* The whole painting, moved and scaled to show the part of it the garden is seen through; it glides as land opens. */
@@ -48,6 +60,14 @@
 
 .garden-camera.is-pointing {
   cursor: pointer;
+}
+
+.garden-camera.is-carrying {
+  cursor: grabbing;
+}
+
+.garden-camera.is-carrying.is-blocked {
+  cursor: no-drop;
 }
 
 .garden-layer,
@@ -89,15 +109,312 @@
   width: 100%;
   height: 100%;
   transform-origin: 50% 92%;
-  transition: transform 160ms var(--ease-out), filter 160ms var(--ease-out);
+  transition: transform 220ms var(--ease-bounce), filter 160ms var(--ease-out);
 }
 
 .garden-thing.is-hover .garden-picture {
   transform: scale(1.03);
 }
 
-.garden-camera:active .garden-thing.is-hover .garden-picture {
-  transform: scale(0.97);
+/* Held down, a thing is pressed into the ground, the more the longer a finger holds it, until it lifts. */
+.garden-thing.is-pressing .garden-picture {
+  transform: scale(1.04, 0.94);
+  transition: transform 280ms var(--ease-out);
+}
+
+/* What is carried leaves its square empty; it rides in the air above everything, over its own shadow on the grass. */
+.garden-thing.is-carried,
+.garden-layer.is-carried {
+  visibility: hidden;
+}
+
+.garden-carried {
+  position: absolute;
+  pointer-events: none;
+}
+
+/* Lifted with a little overshoot, as if it sprang up off the grass, with the ground it stands on. */
+.garden-lifted {
+  position: absolute;
+  inset: 0;
+  transform: translateY(-12%) rotate(var(--tilt, 0deg)) scale(1.08);
+  animation: garden-lift 200ms cubic-bezier(0.3, 1.4, 0.6, 1);
+}
+
+/* Placed like its ground, so it is painted over it. */
+.garden-carried .garden-picture {
+  position: relative;
+  transition: none;
+}
+
+.garden-carried-ground {
+  position: absolute;
+  max-width: none;
+}
+
+@keyframes garden-lift {
+  from {
+    transform: none;
+  }
+}
+
+.garden-carried-shadow {
+  opacity: 0.65;
+  transform: scale(0.88);
+  animation: garden-shadow-lift 180ms var(--ease-out);
+}
+
+@keyframes garden-shadow-lift {
+  from {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* While something is carried the open land shows its squares, the one it would be set down on lit. */
+.garden-targets {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  animation: garden-fade-in 160ms var(--ease-out);
+}
+
+.garden-target {
+  fill: rgba(255, 253, 240, 0.08);
+  stroke: rgba(255, 253, 240, 0.55);
+  stroke-width: 0.5;
+  stroke-dasharray: 2 1.4;
+  transition: fill 120ms var(--ease-out), stroke 120ms var(--ease-out);
+}
+
+.garden-target.is-over {
+  fill: rgba(255, 250, 215, 0.42);
+  stroke: #fffbe8;
+  stroke-width: 0.8;
+  stroke-dasharray: none;
+}
+
+/* A square something else stands on is not offered; carried over, it shows red, and a sign by the thing says no. */
+.garden-target.is-taken {
+  fill: none;
+  stroke: none;
+}
+
+.garden-red-halo {
+  fill: rgba(196, 44, 32, 0.45);
+  stroke: #fffbe8;
+  stroke-width: 1.6;
+  stroke-linejoin: round;
+}
+
+.garden-red {
+  fill: none;
+  stroke: #9f1239;
+  stroke-width: 0.8;
+  stroke-linejoin: round;
+}
+
+.garden-blocked {
+  position: absolute;
+  top: 2%;
+  right: 2%;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: #b42318;
+  border: 1.5px solid #fffbe8;
+  color: #fff;
+  box-shadow: 0 1px 3px rgba(18, 40, 30, 0.3);
+  animation: garden-pop 160ms var(--ease-out);
+}
+
+@keyframes garden-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+}
+
+/* Let go there, the square flashes red as the thing goes home. */
+.garden-refusal {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+/* One soft pulse: in quickly, held a moment, then gone; never a blink. */
+.garden-refused {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: garden-refused 560ms linear forwards;
+}
+
+@keyframes garden-refused {
+  0% {
+    opacity: 0;
+    transform: scale(0.9);
+    animation-timing-function: cubic-bezier(0.3, 1.4, 0.6, 1);
+  }
+  16% {
+    opacity: 1;
+    transform: none;
+  }
+  38% {
+    opacity: 1;
+    animation-timing-function: ease-in;
+  }
+  100% {
+    opacity: 0;
+    transform: none;
+  }
+}
+
+/* What stands there gives a small hop, as if to say the square is its own. */
+.garden-thing.is-hopping .garden-picture {
+  transform-origin: 50% 92%;
+  animation: garden-nudge 320ms var(--ease-out);
+}
+
+@keyframes garden-nudge {
+  30% {
+    transform: translateY(-3%) scale(0.98, 1.03);
+  }
+  60% {
+    transform: scale(1.03, 0.97);
+  }
+}
+
+@keyframes garden-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+/* Watered, drops fall on a thing one after another and it drinks, rising a little. */
+.garden-rain {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: -10%;
+  height: 52%;
+  pointer-events: none;
+}
+
+.garden-drop {
+  position: absolute;
+  inset: 0 auto 0 50%;
+  display: flex;
+  align-items: flex-end;
+  opacity: 0;
+  animation: garden-drop 520ms cubic-bezier(0.5, 0, 0.9, 0.5) forwards;
+}
+
+.garden-drop:nth-child(1) {
+  left: 30%;
+}
+
+.garden-drop:nth-child(2) {
+  left: 52%;
+  animation-delay: 110ms;
+}
+
+.garden-drop:nth-child(3) {
+  left: 70%;
+  animation-delay: 220ms;
+}
+
+@keyframes garden-drop {
+  0% {
+    transform: translate(-50%, -100%);
+    opacity: 0;
+  }
+  20% {
+    opacity: 1;
+  }
+  88% {
+    opacity: 1;
+  }
+  100% {
+    transform: translate(-50%, 0) scale(1.3, 0.7);
+    opacity: 0;
+  }
+}
+
+.garden-picture.is-drinking {
+  animation: garden-drink 380ms var(--ease-out) 460ms;
+}
+
+@keyframes garden-drink {
+  50% {
+    transform: scale(0.97, 1.05);
+  }
+}
+
+/* Picked, the sign bursts upward and fades, and a few gems fly out of it. */
+.garden-burst {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+
+.garden-burst-sign {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: #fffdf5;
+  color: #12281e;
+  box-shadow: 0 1px 3px rgba(18, 40, 30, 0.28);
+  animation: garden-burst 460ms var(--ease-out) forwards;
+}
+
+@keyframes garden-burst {
+  0% {
+    transform: translate(-50%, -70%);
+  }
+  35% {
+    transform: translate(-50%, -110%) scale(1.3);
+    opacity: 1;
+  }
+  70% {
+    opacity: 1;
+  }
+  100% {
+    transform: translate(-50%, -240%) scale(0.7);
+    opacity: 0;
+  }
+}
+
+.garden-spark {
+  position: absolute;
+  display: block;
+  opacity: 0;
+  animation: garden-spark 560ms var(--ease-out) 60ms forwards;
+}
+
+@keyframes garden-spark {
+  0% {
+    transform: translate(-50%, -60%) scale(0.4);
+    opacity: 0;
+  }
+  25% {
+    opacity: 1;
+  }
+  100% {
+    transform: translate(calc(-50% + var(--dx, 0px)), -320%) scale(1);
+    opacity: 0;
+  }
 }
 
 /* The chosen thing stands out with a soft light rim, never a box round it. */
@@ -138,6 +455,8 @@
   height: 22px;
   border-radius: 50%;
   background: #fffdf5;
+  /* The gift is drawn in the text's colour, which is pale at night; on the cream disc it stays dark. */
+  color: #12281e;
   box-shadow: 0 1px 3px rgba(18, 40, 30, 0.28);
   animation: garden-sign 280ms var(--ease-bounce);
 }
@@ -161,6 +480,8 @@
 }
 
 .garden-square {
+  /* A taken square has no fill but must still answer a tap, to say no. */
+  pointer-events: all;
   fill: rgba(255, 255, 255, 0.14);
   stroke: rgba(255, 255, 255, 0.9);
   stroke-width: 0.6;
@@ -173,6 +494,18 @@
 .garden-square:focus-visible {
   fill: rgba(255, 252, 220, 0.45);
   outline: none;
+}
+
+.garden-square.is-taken {
+  fill: none;
+  stroke: rgba(255, 255, 255, 0.35);
+  cursor: not-allowed;
+}
+
+.garden-square.is-taken:hover,
+.garden-square.is-taken:focus-visible {
+  fill: rgba(196, 44, 32, 0.3);
+  stroke: #fffbe8;
 }
 
 .garden-moving {
@@ -221,7 +554,8 @@
 }
 
 .garden-actions-row > * {
-  flex: 1 1 0;
+  /* Two to a row on a narrow phone, so a long word in any language never squeezes a button. */
+  flex: 1 1 140px;
 }
 
 .garden-land {
@@ -246,6 +580,110 @@
   color: var(--ink-3);
 }
 
+/* The well's card: its picture, where it stands, and its one button; on a narrow phone the button takes a row. */
+.garden-well {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 16px;
+  border-radius: var(--r-lg);
+  border: 1px solid var(--border);
+  background: var(--surface-solid);
+}
+
+.garden-well.is-full {
+  border-color: var(--accent);
+  box-shadow: inset 0 0 0 1px var(--accent-soft);
+}
+
+.garden-well-figure {
+  flex: none;
+  width: 52px;
+  height: 52px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--r-md);
+  background: none;
+  cursor: pointer;
+}
+
+.garden-well-figure img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.garden-well-words {
+  flex: 1 1 140px;
+  min-width: 0;
+}
+
+.garden-well-words .garden-land-sub,
+.garden-well-status {
+  font-variant-numeric: tabular-nums;
+}
+
+.garden-well > .btn {
+  flex: 1 1 160px;
+}
+
+.garden-well-status {
+  margin: 0;
+  font-weight: 600;
+}
+
+/* The price of fetching early, one row a stretch of time; the stretch the wait is in now stands out. */
+.garden-ladder {
+  width: 100%;
+  display: grid;
+  gap: 4px;
+  text-align: start;
+}
+
+.garden-ladder-title {
+  margin: 0;
+  font-size: var(--text);
+}
+
+.garden-ladder-sub {
+  margin: 0;
+  color: var(--ink-3);
+}
+
+.garden-ladder ul {
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  overflow: hidden;
+}
+
+.garden-ladder li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.garden-ladder li + li {
+  border-top: 1px solid var(--border);
+}
+
+.garden-ladder li.is-now {
+  background: var(--accent-soft);
+  color: var(--accent-text);
+  font-weight: 600;
+}
+
+.garden-ladder-price {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
 .garden-sheet {
   display: grid;
   gap: 8px;
@@ -261,15 +699,70 @@
   opacity: 0.8;
 }
 
+/* The keeper of a place, the face beside the words, as the lessons' characters speak beside their lines. */
+.garden-keeper {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.garden-keeper-face {
+  flex: none;
+  display: block;
+  width: 48px;
+  height: 48px;
+  overflow: hidden;
+  border-radius: 50%;
+  background: var(--surface-2);
+}
+
+.garden-keeper-face svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.garden-keeper-says {
+  display: grid;
+  gap: 6px;
+  align-self: center;
+  min-width: 0;
+}
+
 .garden-detail {
   justify-items: center;
   text-align: center;
+}
+
+.garden-detail-figure {
+  position: relative;
+  width: 128px;
+  height: 128px;
+}
+
+.garden-detail-figure .garden-burst {
+  top: 42%;
+  transform: scale(1.5);
 }
 
 .garden-detail-picture {
   width: 128px;
   height: 128px;
   object-fit: contain;
+  transform-origin: 50% 90%;
+}
+
+.garden-detail-picture.is-picked {
+  animation: garden-plucked 420ms var(--ease-bounce);
+}
+
+@keyframes garden-plucked {
+  30% {
+    transform: scale(1.08, 0.9);
+  }
+  60% {
+    transform: scale(0.97, 1.05);
+  }
 }
 
 .garden-detail-meta {
@@ -313,6 +806,33 @@
   margin-top: 8px;
 }
 
+/* A button that has done its work folds away, taking the gap after it, so the sheet shrinks smoothly. */
+.garden-fold {
+  display: grid;
+  grid-template-rows: 1fr;
+}
+
+.garden-fold > * {
+  min-height: 0;
+}
+
+.garden-fold.is-folding,
+.garden-fold.is-folding > * {
+  overflow: hidden;
+}
+
+.garden-fold.is-folding {
+  animation: garden-fold 240ms var(--ease-out) forwards;
+}
+
+@keyframes garden-fold {
+  to {
+    grid-template-rows: 0fr;
+    margin-bottom: -10px;
+    opacity: 0;
+  }
+}
+
 .garden-shed {
   list-style: none;
   margin: 0;
@@ -347,6 +867,11 @@
   gap: 6px;
   margin: 0;
   font-weight: 700;
+}
+
+/* The coin after the gem count, which is text between the two icons. */
+.garden-shop-purse svg + svg {
+  margin-inline-start: 10px;
 }
 
 .garden-shop-group {
@@ -400,6 +925,15 @@
   align-items: center;
   gap: 12px;
   padding: 10px 12px;
+}
+
+/* A decoration an adult may pay for either way shows both prices, gems above Zêr, one width. */
+.garden-shop-prices {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 6px;
 }
 
 .garden-shop-item + .garden-shop-item {
@@ -481,14 +1015,402 @@
   opacity: 0.7;
 }
 
+/* A tile laid on the ground, under every shadow and thing; a new one fades in as it is set. */
+.garden-tile {
+  animation: garden-fade-in 160ms var(--ease-out);
+}
+
+/* Laying paths, a finger sweeping over the land lays tiles rather than scrolling the page. */
+.garden-camera.is-painting {
+  touch-action: none;
+  cursor: crosshair;
+}
+
+.garden-square.is-paint {
+  fill: rgba(255, 255, 255, 0.06);
+  stroke: rgba(255, 255, 255, 0.55);
+}
+
+.garden-square.is-paint:focus-visible {
+  fill: rgba(255, 252, 220, 0.45);
+  stroke: #fffbe8;
+  stroke-width: 1.2;
+}
+
+/* The places below the garden are picked by what is painted, like things; being large, they lift only a little. */
+.garden-place {
+  pointer-events: none;
+}
+
+.garden-place.is-hover .garden-picture {
+  transform: scale(1.015);
+}
+
+/* Today's visitor stands on the grass like a thing; one arriving fades in, once. */
+.garden-visitor {
+  pointer-events: auto;
+}
+
+.garden-visitor.is-still {
+  pointer-events: none;
+}
+
+.garden-visitor.is-arriving,
+.garden-visitor-shadow.is-arriving {
+  animation: garden-fade-in 300ms var(--ease-out);
+}
+
+.garden-visitor:focus-visible {
+  outline: none;
+}
+
+.garden-visitor:focus-visible .garden-picture {
+  filter: drop-shadow(0 0 2px #fffbe8) drop-shadow(0 0 4px var(--accent));
+}
+
+/* Rain that welcomes a learner back: a short shower over the whole hill, falling once. */
+.garden-shower {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.garden-shower-drop {
+  position: absolute;
+  top: -6%;
+  left: var(--x);
+  width: 1.5px;
+  height: 5%;
+  border-radius: 1px;
+  background: linear-gradient(rgba(255, 255, 255, 0), rgba(226, 244, 255, 0.85));
+  opacity: 0;
+  animation: garden-shower 600ms cubic-bezier(0.5, 0, 0.9, 0.5) var(--d) forwards;
+}
+
+@keyframes garden-shower {
+  10% {
+    opacity: 0.9;
+  }
+  85% {
+    opacity: 0.9;
+  }
+  100% {
+    transform: translateY(1400%);
+    opacity: 0;
+  }
+}
+
+/* A garden not yet woken today says so first, above the step. */
+.garden-woke {
+  color: var(--ink-2);
+}
+
+/* Paths: the palette of tiles, the taking-up tool, and the bar that says the change and its cost. */
+.garden-paths {
+  display: grid;
+  gap: 10px;
+}
+
+.garden-paths-title {
+  margin: 0;
+  font-size: var(--text-title);
+}
+
+.garden-paths-sub {
+  margin: 0;
+  font-size: var(--text);
+  color: var(--ink-3);
+}
+
+.garden-tools {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+  gap: 8px;
+}
+
+.garden-tool {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 2px;
+  min-height: 48px;
+  padding: 8px 6px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-lg);
+  background: var(--surface-solid);
+  text-align: center;
+  cursor: pointer;
+  transition: border-color 120ms var(--ease-out), background-color 120ms var(--ease-out);
+}
+
+.garden-tool.is-picked {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+
+.garden-tool:has(input:focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.garden-tool-picture {
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 36px;
+  object-fit: contain;
+}
+
+.garden-tool-name {
+  font-size: var(--text);
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.garden-tool-price,
+.garden-tool-kept {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: var(--text);
+  color: var(--ink-3);
+  font-variant-numeric: tabular-nums;
+}
+
+.garden-paths-bar {
+  display: grid;
+  gap: 8px;
+  padding: 10px 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-lg);
+  background: var(--surface-solid);
+}
+
+.garden-paths-cost {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-weight: 600;
+}
+
+.garden-paths-price {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-variant-numeric: tabular-nums;
+}
+
+.garden-paths-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.garden-paths-actions > * {
+  flex: 1 1 140px;
+}
+
+/* The goals: today's steps ticked, the next visitor, and the season's long goal. A guide, never a race. */
+.garden-goals {
+  display: grid;
+  gap: 14px;
+  padding: 14px 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-xl);
+  background: var(--surface-solid);
+}
+
+.garden-goals-title {
+  margin: 0;
+  font-size: var(--text-title);
+}
+
+.garden-goals-part {
+  display: grid;
+  gap: 6px;
+}
+
+.garden-goals-head {
+  margin: 0;
+  font-size: var(--text);
+  font-weight: 700;
+  color: var(--ink-2);
+}
+
+.garden-goals-line {
+  margin: 0;
+  font-size: var(--text);
+}
+
+.garden-today {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.garden-today-step {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  font-size: var(--text);
+}
+
+.garden-today-mark {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border: 1.5px solid var(--border-strong);
+  border-radius: 50%;
+  color: var(--accent-ink);
+}
+
+.garden-today-step.is-done .garden-today-mark {
+  border-color: var(--accent);
+  background: var(--accent);
+}
+
+.garden-today-step.is-done .garden-today-words {
+  color: var(--ink-3);
+}
+
+.garden-today-go {
+  font-weight: 600;
+}
+
+/* The visitors' album: met animals in their colours, the rest as dark outlines with the beauty they wait for. */
+.garden-album-beauty {
+  margin: 0;
+  font-weight: 600;
+}
+
+.garden-album-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 10px;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.garden-album-item {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  padding: 10px 8px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-lg);
+  text-align: center;
+}
+
+.garden-album-picture {
+  width: 72px;
+  height: 72px;
+  object-fit: contain;
+}
+
+.garden-album-picture.is-blank {
+  border-radius: 50%;
+  background: var(--surface-3);
+}
+
+.garden-album-item.is-unmet .garden-album-picture {
+  filter: brightness(0);
+  opacity: 0.35;
+}
+
+.garden-album-words {
+  display: grid;
+  gap: 2px;
+}
+
+.garden-album-name {
+  font-size: var(--text);
+  font-weight: 600;
+}
+
+.garden-album-meaning {
+  font-size: var(--text);
+  color: var(--ink-3);
+}
+
+/* A thing's level, and what raising it a step adds. */
+.garden-level {
+  margin: 0;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Raised to a new look, the picture lifts a little and settles in place. */
+.garden-detail-picture.is-revealed {
+  animation: garden-reveal var(--reveal, 300ms) var(--ease-out);
+}
+
+@keyframes garden-reveal {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.96);
+  }
+  60% {
+    opacity: 1;
+    transform: translateY(-3px);
+  }
+}
+
+/* How many of a kind the garden has, of the most it may hold. */
+.garden-shop-owned {
+  font-size: var(--text);
+  color: var(--ink-3);
+}
+
+.garden-shop-owned.is-enough {
+  color: var(--ink-2);
+  font-weight: 600;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .garden-camera,
   .garden-picture,
   .garden-picture.is-growing,
   .garden-ready,
-  .garden-bar > span {
+  .garden-bar > span,
+  .garden-lifted,
+  .garden-carried-shadow,
+  .garden-targets,
+  .garden-blocked,
+  .garden-thing.is-hopping .garden-picture,
+  .garden-detail-picture.is-picked,
+  .garden-tool {
     animation: none;
     transition: none;
+  }
+
+  /* A new look and a visitor only fade in; nothing lifts or moves. */
+  .garden-detail-picture.is-revealed {
+    animation: garden-fade-in 300ms var(--ease-out);
+  }
+
+  /* A refused square still shows red, in colour alone, until the scene takes it away. */
+  .garden-refused {
+    animation: none;
+  }
+
+  /* Nothing travels: the drops and the flying gems are left out, and a carried thing does not swing. */
+  .garden-rain,
+  .garden-burst,
+  .garden-shower {
+    display: none;
   }
 }
 

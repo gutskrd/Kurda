@@ -1,6 +1,7 @@
 import type { FastifyInstance } from 'fastify';
 import { zodRoutes } from '../plugins/zod-provider.js';
 import { z } from 'zod';
+import { gewherPriceOf } from '@kurda/shared';
 import { lowerUuid } from '../http/ids.js';
 import { requireAccount, requireAuth, requireRoles } from '../plugins/auth.js';
 import { requireBirthMonth } from '../users/age.js';
@@ -45,8 +46,10 @@ const purchaseBody = z.object({
   sku: z.string().min(1).max(80),
   /** Required so retries never charge twice. */
   idempotencyKey: z.string().min(8).max(120),
-  /** The price the client showed; refused if it has changed. */
+  /** The price the client showed, in the currency paid; refused if it has changed. */
   expectedPrice: z.number().int().min(0).max(10_000_000).optional(),
+  /** Zêr as ever, or gems for an item sold for them (`gewherPrice` in `GET /shop`) */
+  currency: z.enum(['zer', 'gewher']).default('zer'),
 });
 
 /**
@@ -135,24 +138,30 @@ export function registerShopRoutes(
   );
 
   /**
-   * The live catalogue this user can see and buy, with a resolved `assetUrl` on cosmetic items for thumbnails, and the
-   * royal set members wear, which is never sold: the server decides at equip and on every profile read who wears it.
+   * The live catalogue this user can see and buy, with a resolved `assetUrl` on cosmetic items for thumbnails and the
+   * gem price of those also sold for gems (`gewherPrice`, null for Zêr only), and the royal set members wear, which is
+   * never sold: the server decides at equip and on every profile read who wears it.
    */
   app.get('/shop', { preHandler: requireAuth }, async (req) => ({
     items: (await shop.catalog(req.user!.id)).map((i) => ({
       ...i,
       assetUrl: cosmeticAssetUrl(i.category, i.assetKey, publicUrl, i.sku),
+      gewherPrice: gewherPriceOf(i),
     })),
     members: (await shop.membersItems()).map((i) => ({
       ...i,
       assetUrl: cosmeticAssetUrl(i.category, i.assetKey, publicUrl, i.sku),
+      gewherPrice: null,
     })),
     // false for a supervised teen whose parent switched buying with real money off, so the apps never start a purchase;
     // a receipt already paid is still credited (iap/routes.ts)
     purchasesAllowed: await parentalAllows(app.db, req.user!.id, 'purchases'),
   }));
 
-  /** Buy an item. Atomic validate → debit → grant; idempotency key required. */
+  /**
+   * Buy an item for Zêr, or for gems where it is sold for them (409 NOT_FOR_GEWHER otherwise). Atomic validate → debit →
+   * grant; idempotency key required. Bundles and gifts are Zêr only and have routes of their own.
+   */
   app.post(
     '/shop/purchase',
     {
@@ -161,8 +170,8 @@ export function registerShopRoutes(
       preHandler: requireAccount,
     },
     async (req) => {
-      const { sku, idempotencyKey, expectedPrice } = req.body;
-      return shop.purchase(req.user!.id, sku, idempotencyKey, new Date(), expectedPrice);
+      const { sku, idempotencyKey, expectedPrice, currency } = req.body;
+      return shop.purchase(req.user!.id, sku, idempotencyKey, new Date(), expectedPrice, currency);
     },
   );
 

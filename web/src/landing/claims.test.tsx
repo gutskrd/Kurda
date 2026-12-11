@@ -4,22 +4,26 @@ import { renderApp } from '../test/utils';
 import { Landing } from '../pages/Landing';
 import { Faq } from '../pages/Faq';
 import { en } from '../i18n/en';
-import { GARDEN_LEVELS, GARDEN_WATER_PER_LESSON } from '@kurda/shared';
-import { lessonsFor } from './GardenGrowth';
+import { GARDEN_LEVELS } from '@kurda/shared';
+import { dropsFor } from './GardenGrowth';
 
 /**
- * The front page's and the FAQ's promises, held to what the product does. The front page: new land opens from the
- * lessons the shared garden rules ask and nothing in a garden dies (shared garden.ts), the phone apps are coming rather
+ * The front page's and the FAQ's promises, held to what the product does. The front page: new land opens after the
+ * drops poured the shared garden rules ask and nothing in a garden dies (shared garden.ts), the phone apps are coming rather
  * than out, and nothing claims people, numbers or praise it cannot show. The FAQ: XP only from lessons, reviews, stories
  * and online games with other people, leagues optional, and the games behind a free account.
  */
 describe('what the front page promises', () => {
-  it('opens new land from the lessons the shared garden rules ask', () => {
-    expect(lessonsFor(1)).toBe(0);
-    expect(lessonsFor(2) * GARDEN_WATER_PER_LESSON).toBeGreaterThanOrEqual(GARDEN_LEVELS[0]!.earned);
-    expect((lessonsFor(2) - 1) * GARDEN_WATER_PER_LESSON).toBeLessThan(GARDEN_LEVELS[0]!.earned);
-    expect(lessonsFor(3) * GARDEN_WATER_PER_LESSON).toBeGreaterThanOrEqual(GARDEN_LEVELS[1]!.earned);
+  it('opens new land after the drops poured the shared garden rules ask', () => {
+    expect(dropsFor(1)).toBe(0);
+    expect(dropsFor(2)).toBe(GARDEN_LEVELS[0]!.poured);
+    expect(dropsFor(3)).toBe(GARDEN_LEVELS[1]!.poured);
     expect(en['landing.garden.from']).toContain('{count}');
+  });
+
+  it('says water comes from the well, not from lessons', () => {
+    expect(en['landing.garden.lead']).not.toMatch(/lessons bring water/i);
+    expect(en['landing.garden.title']).not.toMatch(/water/i);
   });
 
   it('promises nothing in a garden dies, as no garden rule takes anything away', () => {

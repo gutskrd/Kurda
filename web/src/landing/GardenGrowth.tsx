@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { GARDEN_LEVELS, GARDEN_WATER_PER_LESSON, type GardenLevel } from '@kurda/shared';
+import { GARDEN_LEVELS, type GardenLevel } from '@kurda/shared';
 import { GardenScene, type SceneThing } from '../garden/GardenScene';
 import { useT } from '../i18n/I18nProvider';
 import type { MessageKey } from '../i18n/en';
@@ -9,15 +9,15 @@ import '../garden/garden.css';
 
 /**
  * The garden section's card: one garden shown at its three sizes of land, a first day's sapling and tomato patch, the
- * second ring planted, and the whole hill, with the lessons each ring of land opens from by the shared garden rules.
+ * second ring planted, and the whole hill, with the drops poured each ring of land opens after by the shared garden rules.
  * The first time the card comes into view it moves on by itself and the view draws back as the land grows; its marks
  * jump to any of the three. The page never holds the scroll for it. Under Reduce Motion the whole hill shows and the
  * marks choose.
  */
 const LEVELS: readonly GardenLevel[] = [1, 2, 3];
 
-/** The lessons that open a level's land: none for the first, then the drops each ring asks at a lesson's water. */
-export const lessonsFor = (level: GardenLevel): number => (level === 1 ? 0 : Math.ceil(GARDEN_LEVELS[level - 2]!.earned / GARDEN_WATER_PER_LESSON));
+/** The drops poured that open a level's land: none for the first, then what each ring asks. */
+export const dropsFor = (level: GardenLevel): number => (level === 1 ? 0 : GARDEN_LEVELS[level - 2]!.poured);
 
 const spot = (kind: SceneThing['kind'], u: number, v: number, stage: 0 | 1 | 2 = 2, ready = false): SceneThing => ({ kind, u, v, stage, ready });
 
@@ -90,7 +90,7 @@ export function GardenGrowth(): React.JSX.Element {
   };
 
   const stageName = (l: GardenLevel): string => t(STAGE_NAME[l]);
-  const lessonText = (l: GardenLevel): string => (lessonsFor(l) === 0 ? t('landing.garden.firstDay') : t('landing.garden.from', { count: lessonsFor(l) }));
+  const dropText = (l: GardenLevel): string => (dropsFor(l) === 0 ? t('landing.garden.firstDay') : t('landing.garden.from', { count: dropsFor(l) }));
   // The track reaches each mark as its size begins and the last at the whole hill.
   const track = (level - 1) / 2;
   return (
@@ -100,7 +100,7 @@ export function GardenGrowth(): React.JSX.Element {
           <li key={l} className={`fp-garden-step${l === level ? ' is-on' : l < level ? ' is-past' : ''}`} aria-current={l === level ? 'step' : undefined}>
             <span className="fp-garden-step-mark" aria-hidden="true" />
             <strong>{stageName(l)}</strong>
-            <span>{lessonText(l)}</span>
+            <span>{dropText(l)}</span>
           </li>
         ))}
       </ol>
@@ -111,13 +111,13 @@ export function GardenGrowth(): React.JSX.Element {
             {LEVELS.map((l) => (
               <p key={l} className={`fp-garden-caption${l === level ? ' is-on' : ''}`} aria-hidden={l === level ? undefined : true}>
                 <strong>{stageName(l)}</strong>
-                <span>{lessonText(l)}</span>
+                <span>{dropText(l)}</span>
               </p>
             ))}
           </div>
           <p className="fp-garden-count" aria-hidden="true">
-            <span>{t('daily.stats.lessons')}</span>
-            <strong>{lessonsFor(level)}</strong>
+            <span>{t('landing.garden.drops')}</span>
+            <strong>{dropsFor(level)}</strong>
           </p>
         </div>
         <div className="fp-garden-art">

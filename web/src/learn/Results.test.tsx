@@ -171,15 +171,19 @@ describe('the title', () => {
   });
 });
 
-describe('water for the garden', () => {
-  it('says what the lesson earned the learner’s garden and any keepsake it set down, and nothing where it earned none', () => {
-    show({ garden: { gained: 1, water: 3, keepsakes: ['sunStone'] } });
-    expect(screen.getByText('+1 water for your garden')).toBeInTheDocument();
+describe('the garden after a lesson', () => {
+  it('says the lesson woke the learner’s garden and names any keepsake it set down', () => {
+    show({ garden: { woke: true, keepsakes: ['sunStone'] } });
+    expect(screen.getByText('Your garden woke: what grows gathered gems for today.')).toBeInTheDocument();
     expect(screen.getByText('A keepsake came to your garden: Kevirê Rojê.')).toBeInTheDocument();
+    expect(screen.queryByText(/water/i)).toBeNull();
     cleanup();
-    // A replay, or a server without gardens: the results carry nothing about it.
+    // A later lesson the same day, a replay, or a server without gardens: nothing about it.
+    show({ garden: { woke: false, keepsakes: [] } });
+    expect(screen.queryByText(/garden woke/)).toBeNull();
+    cleanup();
     show();
-    expect(screen.queryByText(/water for your garden/)).toBeNull();
+    expect(screen.queryByText(/garden woke/)).toBeNull();
   });
 });
 

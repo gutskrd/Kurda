@@ -123,6 +123,12 @@ export * from './garden.js';
 export * from './garden-pictures.js';
 export * from './garden-masks.js';
 export * from './garden-scene.js';
+export * from './garden-tiles.js';
+export * from './garden-beauty.js';
+export * from './garden-goals.js';
+export * from './garden-themes.js';
+export * from './garden-week.js';
+export * from './garden-visits.js';
 export * from './home-today.js';
 /** The phone checkout: which products are packs or plans, who may buy, and what a purchase gave. */
 export * from './checkout.js';
@@ -641,6 +647,7 @@ export {
   LETTER_BIRD_GOLD,
   LETTER_BIRD_GOLD_SINCE,
   LETTER_BIRD_ORDER,
+  LETTER_BIRD_GEWHER,
   LETTER_BIRD_PRICE,
   LETTER_MAX,
   LETTER_MIN,

@@ -3,12 +3,15 @@ import { Image, StyleSheet, View } from 'react-native';
 import {
   GARDEN_KEYS,
   GARDEN_KINDS,
+  GARDEN_MOST,
   POTION_CAP,
   POTION_GEWHER,
   gardenUse,
   grownPictureOf,
+  zerPriceOf,
   type GardenFamily,
   type GardenKey,
+  type GardenPay,
   type GardenUse,
   type KeepsakeKey,
   type MyGarden,
@@ -28,6 +31,7 @@ import { Text } from '../theme/Text';
 import { useTheme } from '../theme/ThemeProvider';
 import { radii, spacing, typography } from '../theme/tokens';
 import { pictureOf } from './GardenScene';
+import { Keeper } from './Keeper';
 import { familyName, kindAbout, kindNamed } from './names';
 
 /** The shop's two groups, what gathers gems and then what makes the hill beautiful, each by family in the order shown. */
@@ -46,21 +50,26 @@ const EARNED_BY: Record<KeepsakeKey, TranslationKey> = {
 };
 
 /**
- * The seed shop, as on the website (web/src/garden/SeedShop.tsx), bought with gems: harvest kinds with the gems each
- * gathers a day once grown, decorations by family, and potions for lessons. The rare trees cost Zêr and are offered to
- * adults only; keepsakes are shown with what earns them, never sold.
+ * Hamo's seed shop, as on the website (web/src/garden/SeedShop.tsx), bought with gems: harvest kinds with the gems each
+ * gathers a day once grown, decorations by family, and potions for lessons. Adults may pay for a decoration in Zêr
+ * instead, a tenth as many, and only they are offered the rare trees, which cost Zêr alone; keepsakes are shown with
+ * what earns them, never sold. Each kind says how many of the most a garden may
+ * hold it has, and one it holds enough of cannot be bought again. Why a purchase did not go through is said here, in
+ * the sheet, rather than on the page under it.
  */
 export function SeedShop({
   garden,
   busy,
   number,
+  failed,
   onBuy,
   onGems,
 }: {
   garden: MyGarden;
   busy: string | null;
   number: (n: number) => string;
-  onBuy: (kind: GardenKey) => void;
+  failed?: string | null;
+  onBuy: (kind: GardenKey, pay: GardenPay) => void;
   /** The gem balance after a potion was bought here. */
   onGems: (gewher: number) => void;
 }): React.JSX.Element {
@@ -70,17 +79,31 @@ export function SeedShop({
   const held = new Set(garden.things.map((x) => x.kind));
   return (
     <View style={styles.shop} testID="garden-seed-shop">
-      <Text style={[styles.sub, dir.text, { color: colors.textSecondary }]}>{t('garden.shop.sub')}</Text>
+      <Keeper who="hamo">
+        <Text style={[styles.sub, dir.text, { color: colors.textSecondary }]}>{t('garden.shop.sub')}</Text>
+      </Keeper>
       <View style={[styles.purse, { flexDirection: dir.row }]}>
         <Icon name="gem" size={18} />
         <Text style={[styles.purseText, { color: colors.textPrimary }]}>{t('garden.gems', { count: number(garden.gewher) })}</Text>
+        {garden.zerBuys ? (
+          <>
+            <Icon name="coin" size={18} style={styles.purseNext} />
+            <Text style={[styles.purseText, { color: colors.textPrimary }]}>{t('garden.zer', { count: number(garden.zer) })}</Text>
+          </>
+        ) : null}
       </View>
+      {failed ? (
+        <Text style={[styles.about, dir.text, { color: colors.danger }]} accessibilityRole="alert" testID="garden-shop-failed">
+          {failed}
+        </Text>
+      ) : null}
       {GROUPS.map((group) => (
         <View key={group.use} style={styles.group}>
           <Text style={[styles.groupTitle, dir.text, { color: colors.textPrimary }]} accessibilityRole="header">
             {t(group.title)}
           </Text>
           <Text style={[styles.sub, dir.text, { color: colors.textSecondary }]}>{t(group.sub)}</Text>
+          {group.use === 'decoration' && garden.zerBuys ? <Text style={[styles.sub, dir.text, { color: colors.textSecondary }]}>{t('garden.shop.orZer')}</Text> : null}
           {group.families
             .filter((f) => f !== 'rare' || garden.zerBuys)
             .map((family) => {
@@ -97,6 +120,12 @@ export function SeedShop({
                     const keepsake = family === 'keepsake';
                     const purse = kind.currency === 'zer' ? garden.zer : garden.gewher;
                     const short = Math.max(0, kind.price - purse);
+                    // Standing or in the shed, as the server counts them.
+                    const owned = garden.things.filter((x) => x.kind === key).length;
+                    const most = GARDEN_MOST[key];
+                    const enough = owned >= most;
+                    const inZer = garden.zerBuys ? zerPriceOf(key) : null;
+                    const zerShort = inZer === null ? 0 : Math.max(0, inZer - garden.zer);
                     return (
                       <View key={key} style={[styles.item, { flexDirection: dir.row, backgroundColor: colors.surface }]} testID={`garden-shop-${key}`}>
                         <Image source={pictureOf(grownPictureOf(key))} style={styles.picture} resizeMode="contain" accessibilityIgnoresInvertColors />
@@ -105,6 +134,11 @@ export function SeedShop({
                           {named.meaning ? <Text style={[styles.meaning, dir.text, { color: colors.textSecondary }]}>{named.meaning}</Text> : null}
                           <Text style={[styles.about, dir.text, { color: colors.textSecondary }]}>{keepsake ? t(EARNED_BY[key as KeepsakeKey]) : kindAbout(t, key)}</Text>
                           {!keepsake && kind.drops > 0 ? <Text style={[styles.about, dir.text, { color: colors.textSecondary }]}>{t('garden.shop.drops', { count: number(kind.drops) })}</Text> : null}
+                          {!keepsake ? (
+                            <Text style={[styles.about, dir.text, { color: enough ? colors.textPrimary : colors.textSecondary }]} testID={`garden-owned-${key}`}>
+                              {enough ? t('garden.shop.enough') : t('garden.shop.owned', { count: number(owned), most: number(most) })}
+                            </Text>
+                          ) : null}
                           {kind.yields > 0 ? (
                             <View style={[styles.yield, { flexDirection: dir.row, backgroundColor: colors.accentSoft }]}>
                               <Icon name="gem" size={14} />
@@ -115,19 +149,47 @@ export function SeedShop({
                         {keepsake ? (
                           <Text style={[styles.earned, { color: held.has(key) ? colors.success : colors.textSecondary }]}>{held.has(key) ? t('garden.keepsake.held') : t('garden.keepsake.earn')}</Text>
                         ) : (
-                          <ClayButton
-                            label={number(kind.price)}
-                            icon={kind.currency === 'zer' ? 'coin' : 'gem'}
-                            size="compact"
-                            tone={short === 0 ? 'primary' : 'neutral'}
-                            variant={short === 0 ? 'solid' : 'outline'}
-                            busy={busy === `buy:${key}`}
-                            disabled={short > 0}
-                            whyDisabled={kind.currency === 'zer' ? t('garden.shop.shortZer', { count: number(short) }) : t('garden.shop.short', { count: number(short) })}
-                            accessibilityLabel={t('garden.shop.buyNamed', { name: named.name, price: number(kind.price) })}
-                            onPress={() => onBuy(key)}
-                            testID={`garden-buy-${key}`}
-                          />
+                          <View style={styles.prices}>
+                            <ClayButton
+                              label={number(kind.price)}
+                              icon={kind.currency === 'zer' ? 'coin' : 'gem'}
+                              size="compact"
+                              tone={short === 0 && !enough ? 'primary' : 'neutral'}
+                              variant={short === 0 && !enough ? 'solid' : 'outline'}
+                              busy={busy === `buy:${key}`}
+                              disabled={short > 0 || enough}
+                              whyDisabled={
+                                enough
+                                  ? t('garden.shop.enough')
+                                  : kind.currency === 'zer'
+                                    ? t('garden.shop.shortZer', { count: number(short) })
+                                    : // Gems are never bought: when they are short, the way to more is learning.
+                                      t('gems.short', { count: number(short) })
+                              }
+                              accessibilityLabel={
+                                kind.currency === 'zer'
+                                  ? t('garden.shop.buyNamedZer', { name: named.name, price: number(kind.price) })
+                                  : t('garden.shop.buyNamedGems', { name: named.name, price: number(kind.price) })
+                              }
+                              onPress={() => onBuy(key, kind.currency === 'zer' ? 'zer' : 'gewher')}
+                              testID={`garden-buy-${key}`}
+                            />
+                            {inZer !== null ? (
+                              <ClayButton
+                                label={number(inZer)}
+                                icon="coin"
+                                size="compact"
+                                tone={short > 0 && zerShort === 0 && !enough ? 'primary' : 'neutral'}
+                                variant={short > 0 && zerShort === 0 && !enough ? 'solid' : 'outline'}
+                                busy={busy === `buy:${key}:zer`}
+                                disabled={zerShort > 0 || enough}
+                                whyDisabled={enough ? t('garden.shop.enough') : t('garden.shop.shortZer', { count: number(zerShort) })}
+                                accessibilityLabel={t('garden.shop.buyNamedZer', { name: named.name, price: number(inZer) })}
+                                onPress={() => onBuy(key, 'zer')}
+                                testID={`garden-buy-${key}-zer`}
+                              />
+                            ) : null}
+                          </View>
                         )}
                       </View>
                     );
@@ -232,6 +294,8 @@ const styles = StyleSheet.create({
   sub: { fontSize: typography.sizes.text },
   purse: { alignItems: 'center', gap: spacing.xs },
   purseText: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
+  purseNext: { marginStart: spacing.sm },
+  prices: { gap: spacing.xs, alignItems: 'stretch' },
   section: { gap: spacing.sm },
   family: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold, marginTop: spacing.sm },
   item: { alignItems: 'center', gap: spacing.ms, padding: spacing.ms, borderRadius: radii.lg },

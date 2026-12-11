@@ -17,7 +17,7 @@ import {
   sittingClock,
   sittingPace,
   type AfterResults,
-  type GardenWater,
+  type GardenLesson,
   type Hearts,
   type KeepsakeKey,
   type ResultsAction,
@@ -598,7 +598,7 @@ function StatCard({
 
 /**
  * What else the lesson moved: the hearts it kept (and, with any lost, that each miss taught something), today's goal from its old to its new place (at `goalAtMs`), then the
- * league place, a new level, the water it earned the garden and any keepsake it set down there fading in. A row whose
+ * league place, a new level and any keepsake it set down in the garden fading in. A row whose
  * numbers could not be read is left out, never guessed.
  */
 function Rows({
@@ -611,8 +611,8 @@ function Rows({
 }: {
   moments: LessonMoments;
   travel: boolean;
-  /** What the lesson brought the garden; null on a replay or from a server without gardens. */
-  garden: GardenWater | null;
+  /** What the lesson did in the garden; null on a replay or from a server without gardens. */
+  garden: GardenLesson | null;
   hearts: Hearts | null;
   keptAll: boolean;
   /** Hearts lost on the way, potions or not. */
@@ -624,7 +624,6 @@ function Rows({
   const { t, locale } = useI18n();
   const dir = useDirection();
   const goal = moments.goal ?? null;
-  const water = garden?.gained ?? 0;
   const keepsakes = garden?.keepsakes ?? [];
   const tier = moments.league ? knownTier(moments.league.tier) : null;
   const league = moments.league && tier ? moments.league : null;
@@ -647,7 +646,7 @@ function Rows({
   }, [from, to, travel]);
 
   // The league, the level and the garden fade in after the goal, whenever their numbers arrive.
-  const later = league !== null || moments.level !== null || water > 0 || keepsakes.length > 0;
+  const later = league !== null || moments.level !== null || keepsakes.length > 0;
   useEffect(() => {
     if (!later) return;
     if (!travel) {
@@ -659,7 +658,7 @@ function Rows({
     return () => run.stop();
   }, [later, travel, rows]);
 
-  if (!hearts && !goal && !moments.goalMet && !league && moments.level === null && water <= 0 && keepsakes.length === 0) return null;
+  if (!hearts && !goal && !moments.goalMet && !league && moments.level === null && keepsakes.length === 0) return null;
   const met = goal ? goal.to >= goal.target : moments.goalMet;
   const goalWords = met
     ? t('learn.today.goalMet')
@@ -726,15 +725,6 @@ function Rows({
         <Animated.View style={[styles.row, { flexDirection: dir.row, backgroundColor: colors.controlTrack, opacity: rows }]}>
           <Icon name="star-fill" size={18} color={colors.gold} />
           <Text style={[styles.rowText, dir.text, { color: colors.textPrimary }]}>{t('lesson.levelUp', { level: formatNumber(moments.level, locale) })}</Text>
-        </Animated.View>
-      ) : null}
-      {/* The water this session earned the learner's garden, its drop a picture beside the words that say it. */}
-      {water > 0 ? (
-        <Animated.View style={[styles.row, { flexDirection: dir.row, backgroundColor: colors.controlTrack, opacity: rows }]} testID="lesson-water">
-          <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-            <Icon name="water" size={18} />
-          </View>
-          <Text style={[styles.rowText, dir.text, { color: colors.textPrimary }]}>{t('garden.results.water', { count: formatNumber(water, locale) })}</Text>
         </Animated.View>
       ) : null}
       {keepsakes.map((key) => (

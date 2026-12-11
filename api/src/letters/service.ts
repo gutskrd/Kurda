@@ -22,6 +22,7 @@ import {
   letterProblem,
   letterText,
   stripControlChars,
+  LETTER_BIRD_GEWHER,
   type BirdOutResult,
   type LetterAgeBand,
   type LetterDecor,
@@ -48,7 +49,7 @@ import { availableSql } from '../moderation/availability.js';
 import { bestEffort } from '../observability/best-effort.js';
 import { inTransaction } from '../moderation/tx.js';
 import type { FlaggedMessage } from '../moderation/service.js';
-import type { WalletService } from '../wallet/service.js';
+import type { Currency, WalletService } from '../wallet/service.js';
 import { letterNoticeText, type LetterNoticeHow } from './notice.js';
 import { unseenByOthersSql } from '../users/kind.js';
 import { premiumUntilSql } from '../cosmetics/access.js';
@@ -78,8 +79,8 @@ import { premiumUntilSql } from '../cosmetics/access.js';
  * masked; a first letter to a stranger carries no drawing; and a chat mute stops letters too, which can be reported
  * like messages.
  *
- * Each member chooses their bird once for free, and after that for Zêr (`chooseBird`); until then it comes from
- * their id.
+ * Each member chooses their bird once for free, and after that for Zêr or gems (`chooseBird`); until then it comes
+ * from their id.
  */
 
 /** The ledger's name for paying for a new bird. */
@@ -739,6 +740,7 @@ export class LetterService {
       birdBefore: seen.birdBefore,
       birdMember: seen.member,
       zer: balances?.zer ?? 0,
+      gewher: balances?.gewher ?? 0,
       out,
       flight,
       returned,
@@ -772,12 +774,13 @@ export class LetterService {
 
   /**
    * Chooses your bird at the price shared `letterBirdPrice` sets: the first is free, and so is the golden bird for a
-   * Hevalo+ member, who keeps the bird under it to go back to; other changes cost `LETTER_BIRD_PRICE` Zêr in the same
-   * transaction, each under its own key (its change number), so a repeated request pays once. 404 LETTER_BIRD_NOT_FOUND,
+   * Hevalo+ member, who keeps the bird under it to go back to; other changes cost `LETTER_BIRD_PRICE` Zêr, or
+   * `LETTER_BIRD_GEWHER` gems with `currency` 'gewher', in the same transaction, each under its own key (its change
+   * number), so a repeated request pays once; a free choice ignores the currency. 404 LETTER_BIRD_NOT_FOUND,
    * 403 LETTER_BIRD_MEMBERS for the golden bird without Hevalo+, 409 LETTER_BIRD_SAME, 402 INSUFFICIENT_FUNDS, and 409
    * BIRD_OUT while your bird is out, since the bird that flew must be the one that returns.
    */
-  async chooseBird(userId: string, bird: number): Promise<LettersHome> {
+  async chooseBird(userId: string, bird: number, currency: Currency = 'zer'): Promise<LettersHome> {
     if (!isLetterBird(bird)) throw new AppError('LETTER_BIRD_NOT_FOUND', 404, 'no such bird');
     await inTransaction(this.pool, async (client) => {
       // every change of this person's bird holds this lock, so the row read here stays as read
@@ -811,10 +814,11 @@ export class LetterService {
       // the app always pays through the wallet; without one a chosen bird stays as it is
       if (!this.deps.wallet) throw new AppError('LETTER_BIRD_CHOSEN', 409, 'a bird once chosen cannot be changed here');
       const change = row.changes + 1;
+      // One purse row is taken either way, so the order Zêr before gems holds.
       await this.deps.wallet.debitWithin(client, {
         userId,
-        currency: 'zer',
-        amount: price,
+        currency,
+        amount: currency === 'gewher' ? LETTER_BIRD_GEWHER : price,
         reason: LETTER_BIRD_REASON,
         refId: String(bird),
         idempotencyKey: `letter-bird:${userId}:${change}`,

@@ -1,7 +1,7 @@
 /**
  * Letters by bird against real Postgres: a bird out until called, answered or sent on, daily calls, pen pals writing
  * in turn, unmixed age bands, blocks and goodbyes, forbidden content, reports, a closed account's letters, and
- * choosing a bird (free first, then Zêr).
+ * choosing a bird (free first, then Zêr or gems).
  */
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import type { FastifyInstance } from 'fastify';
@@ -12,6 +12,7 @@ import {
   LETTER_BIRD_GOLD,
   LETTER_BIRD_PRICE,
   letterBirdOf,
+  LETTER_BIRD_GEWHER,
   type BirdOutResult,
   type LetterThread,
   type LetterVisitor,
@@ -406,6 +407,37 @@ describe.skipIf(!DATABASE_URL)('letters by bird (integration)', () => {
     expect((await choose(a, LETTER_BIRDS.length)).statusCode).toBe(404);
     await eraseAccountData(pool, a.id);
     expect((await pool.query(`SELECT 1 FROM letter_birds WHERE user_id = $1`, [a.id])).rowCount).toBe(0);
+  });
+
+  it('takes gems for another bird when asked, and a free choice ignores the currency', async () => {
+    const p = await adult('birdgem');
+    const choose = (bird: number, currency?: string) => call('POST', '/letters/bird', p.token, currency ? { bird, currency } : { bird });
+    const wallet = new WalletService(pool);
+    const first = (letterBirdOf(p.id) + 1) % 8;
+    const free = await choose(first, 'gewher');
+    expect(free.statusCode, free.body).toBe(200);
+    expect(free.json()).toMatchObject({ bird: first, birdChosen: true });
+
+    const other = (first + 1) % 8;
+    const short = await choose(other, 'gewher');
+    expect(short.statusCode).toBe(402);
+    expect(short.json().code).toBe('INSUFFICIENT_FUNDS');
+    expect((await home(p)).bird).toBe(first);
+    await wallet.credit({ userId: p.id, currency: 'gewher', amount: LETTER_BIRD_GEWHER + 7, reason: 'test_grant', idempotencyKey: `lt-bird-gem-${p.id}` });
+    await wallet.credit({ userId: p.id, currency: 'zer', amount: LETTER_BIRD_PRICE, reason: 'test_grant', idempotencyKey: `lt-bird-zer-${p.id}` });
+    const changed = await choose(other, 'gewher');
+    expect(changed.statusCode, changed.body).toBe(200);
+    expect(changed.json()).toMatchObject({ bird: other, birdChosen: true, zer: LETTER_BIRD_PRICE });
+    expect(await wallet.balances(p.id)).toEqual({ zer: LETTER_BIRD_PRICE, gewher: 7 });
+    const ledger = await pool.query(`SELECT currency, amount, idempotency_key FROM wallet_ledger WHERE user_id = $1 AND reason = $2`, [p.id, LETTER_BIRD_REASON]);
+    expect(ledger.rows).toEqual([{ currency: 'gewher', amount: -LETTER_BIRD_GEWHER, idempotency_key: `letter-bird:${p.id}:1` }]);
+
+    // Zêr stays the default, and a currency that does not exist is refused
+    const third = (other + 1) % 8;
+    expect((await choose(third, 'gems')).statusCode).toBe(400);
+    const inZer = await choose(third);
+    expect(inZer.statusCode, inZer.body).toBe(200);
+    expect(await wallet.balances(p.id)).toEqual({ zer: 0, gewher: 7 });
   });
 
   it('gives the golden bird to Hevalo+ members only, for nothing, and takes it off when membership ends', async () => {

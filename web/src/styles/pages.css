@@ -3465,6 +3465,18 @@ button.mkp-fact {
   min-width: 0;
   padding-inline: 8px;
 }
+/* The gems an item takes instead of Zêr, on a button of its own under the Zêr one. */
+.shop-gem-actions .btn {
+  gap: 5px;
+  font-variant-numeric: tabular-nums;
+}
+/* The gem balance beside the Zêr one in the Shop's heading. */
+.shop-gems {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+}
 /* how much further there is to go, which is the number you actually save against */
 .shop-short {
   padding: 1px 7px;

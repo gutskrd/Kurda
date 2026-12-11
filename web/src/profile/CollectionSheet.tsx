@@ -39,6 +39,7 @@ import { ShowcaseChoices } from '../badges/ShowcasePicker';
 import { LeagueEmblem } from '../ranks/art';
 import { badgeDesc, badgeNamed, badgeTierNamed, leagueName, leagueNamed, withMeaning } from '../ranks/names';
 import { GardenEmblem, ProfileGarden } from '../garden/ProfileGarden';
+import { gardenLabel } from '../garden/names';
 import { GiftWall } from './GiftWall';
 import { VaultEntry } from '../vault/VaultEntry';
 import './collection.css';
@@ -211,7 +212,7 @@ function CollectionBody({
           {t('common.back')}
         </button>
         {step.kind === 'badge' && <BadgeStep badge={ordered.find((b) => b.key === step.key) ?? null} view={page?.badges.find((b) => b.key === step.key) ?? null} />}
-        {step.kind === 'garden' && <ProfileGarden garden={whose.garden} />}
+        {step.kind === 'garden' && <ProfileGarden garden={whose.garden} own={whose.own} name={whose.name} />}
         {step.kind === 'gift' && <GiftStep gift={step.gift} side={step.side} onPerson={onClose} />}
         {step.kind === 'customise' && (
           <CustomiseStep
@@ -368,7 +369,7 @@ function TopCards({ whose, onGarden }: { whose: CollectionOwner; onGarden: () =>
         <GardenEmblem garden={grown} size={44} />
       </span>
       <span className="coll-card-text">
-        <span className="coll-card-name">{t('garden.profile.title')}</span>
+        <span className="coll-card-name">{whose.own ? gardenLabel(t) : gardenLabel(t, whose.name)}</span>
         <span className="coll-card-line">
           {grown
             ? count === 1

@@ -9,8 +9,8 @@ phone stores. The website shows what people own and what things are worth, and s
 Zêr is the only currency that is sold: earned by Hevalo+ members through learning, bought in packs by anyone, spent on
 looks, gifts and the garden's three rare trees. Gewher (gems) is the garden's own and is never sold: everyone, members
 and children alike, earns it from quest chests, the daily claim, league promotion and the garden's harvest kinds, and
-spends it on seeds, saplings, garden things, land and potions; it is never bought, given, traded or turned into Zêr or
-money (`docs/garden.md`).
+spends it on seeds, saplings, garden things, levels, tiles, land and potions, and on the everyday looks below; it is
+never bought, given, traded or turned into Zêr or money (`docs/garden.md`).
 
 - **What a Zêr is worth.** 100 Zêr is one unit of the store's currency: €1, or $1 in the US store, as the big games
   price their coins. Every price in Zêr is shown with its real-money value next to it ("300 Zêr · ≈ €3", "250 Zêr ·
@@ -86,10 +86,18 @@ started again rather than counted. Apps too old to show hearts get lessons witho
 | Frames | 250 / 350 / 450, the five showpieces 600 |
 | Bundles | 375–650 |
 | The garden's rare trees (autumn tree, wish tree, night tree) | 700 / 900 / 1,100 |
+| Garden decorations and tiles, instead of gems | a tenth of the gem price, rounded up to 5 |
 | Changing the letter bird | 250 |
 | The Kurdish tag | 250 |
 | Gifts | 1–100,000 |
 
+- **Gems for everyday looks** (shared `gewherPriceOf`). A background, an icon, a tag or a frame priced at 200 Zêr or
+  less can also be bought for ten gems to each Zêr, and the letter bird changed for 2,500 gems; members' items,
+  bundles, gifts and anything dearer stay Zêr only, so gems never send a gift.
+- **Zêr for the garden** (shared `zerPriceOf`, `zerForGems`). A known adult may pay for a garden decoration or a
+  change of tiles in Zêr instead of gems, at one Zêr for each ten gems, rounded up to 5. Harvest kinds, the well,
+  levels, land, potions and fetching early stay gems only, so Zêr never buys gems or what gathers them, and a child's
+  profile never spends Zêr (`docs/garden.md`).
 - **A ladder by craft** (shared `PRICE_LADDER`). Each step is a rarity the shop names beside the price: Classic,
   Fine, Rare and, for the five showpiece frames, Masterwork. A background costs about what a flower gift or a kitten
   does, a frame about what a samovar or a frame drum does; the dearest frame is under two months of Hevalo+, which lends

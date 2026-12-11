@@ -41,8 +41,24 @@ describe('which chime a moment plays', () => {
     expect(soundFile('reward')).toBe('reward');
   });
 
-  it('has its own sounds for a run, a potion, the tree and messages', () => {
-    const own: SoundEvent[] = ['run', 'potion', 'tree-water', 'tree-grow', 'tree-plant', 'tree-touch', 'message-sent', 'message-received'];
+  it('has its own sounds for a run, a potion, the tree, the garden and messages', () => {
+    const own: SoundEvent[] = [
+      'run',
+      'potion',
+      'tree-water',
+      'tree-grow',
+      'tree-plant',
+      'tree-touch',
+      'tree-refuse',
+      'garden-raise',
+      'garden-look',
+      'garden-lay',
+      'garden-lift',
+      'garden-rain',
+      'garden-visitor',
+      'message-sent',
+      'message-received',
+    ];
     expect(own.map((event) => soundFile(event))).toEqual(own);
   });
 });
@@ -81,6 +97,23 @@ describe('when a sound is heard', () => {
       expect(heard(() => playSound('message-received'))).toEqual([]);
       now.mockReturnValue(21_100);
       expect(heard(() => playSound('message-received'))).toEqual(['message-received']);
+    } finally {
+      now.mockRestore();
+    }
+  });
+
+  it('hears a path drawn a stone at a time, never so fast it swallows a chime', () => {
+    const now = vi.spyOn(Date, 'now');
+    try {
+      now.mockReturnValue(30_000);
+      expect(heard(() => [0, 1, 2].forEach(() => playSound('garden-lay')))).toEqual(['garden-lay']);
+      now.mockReturnValue(30_120);
+      expect(
+        heard(() => {
+          playSound('garden-lay');
+          playSound('reward');
+        }),
+      ).toEqual(['garden-lay', 'reward']);
     } finally {
       now.mockRestore();
     }

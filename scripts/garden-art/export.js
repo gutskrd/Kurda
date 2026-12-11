@@ -1,10 +1,14 @@
 // Paints everything the garden shows into images for the apps: the hill at each level of open land, the sea of cloud in
-// front of it, a soil bed, and every picture with the shadow it casts. Each image is cropped to what is painted on it and
+// front of it, the grounds things stand on, and every picture with the shadow it casts. Each image is cropped to what is painted on it and
 // comes with the point it stands on, so the apps can set it on its square.
 import { env, grain } from './painter.js';
-import { W, H, S, HW, HH, grid, paintGround, paintClouds, paintBed } from './ground.js';
-import { PICTURES, loadArt } from './items.js';
+import { W, H, S, HW, HH, grid, paintGround, paintClouds, paintBed, paintPaving, paintPlinth, paintMeadow, useTheme } from './ground.js';
+import { THEME_NAMES } from './themes.js';
+import { PICTURES, loadArt, paintRug } from './items.js';
+import { paintBedAt, paintRingAt, paintMeadowAt, paintPavingAt } from './edging.js';
+import { TILE_PAINTERS } from './tiles.js';
 import { BOX, sprite, lay, flatten, SHADOW } from './cast.js';
+import { LANDMARKS, loadCast } from './landmarks.js';
 
 function canvas(w, h) {
   const c = document.createElement('canvas');
@@ -58,36 +62,50 @@ export default async function run() {
     images[name] = shot.url;
     meta[name] = { w: shot.w, h: shot.h, x: shot.x, y: shot.y };
   };
-  for (const level of [1, 2, 3]) {
-    const [c, g] = canvas(W * S, H * S);
-    g.scale(S, S);
-    paintGround(g, level);
-    g.setTransform(1, 0, 0, 1, 0, 0);
-    grain(g, W * S, H * S, 3, 12, 6);
-    keep(`hill-${level}`, { url: c.toDataURL('image/png'), w: c.width, h: c.height, x: 0, y: 0 });
-  }
-  {
+  // the hill and its clouds in every look: the default under the plain names, each other look under its own
+  for (const theme of THEME_NAMES) {
+    useTheme(theme);
+    const named = (base) => (theme === 'default' ? base : `${base}-${theme}`);
+    for (const level of [1, 2, 3]) {
+      const [c, g] = canvas(W * S, H * S);
+      g.scale(S, S);
+      paintGround(g, level);
+      g.setTransform(1, 0, 0, 1, 0, 0);
+      grain(g, W * S, H * S, 3, 12, 6);
+      keep(theme === 'default' ? `hill-${level}` : `hill-${theme}-${level}`, { url: c.toDataURL('image/png'), w: c.width, h: c.height, x: 0, y: 0 });
+    }
     const [c, g] = canvas(W * S, H * S);
     g.scale(S, S);
     paintClouds(g);
     g.setTransform(1, 0, 0, 1, 0, 0);
     grain(g, W * S, H * S, 4, 12, 6);
     // the clouds' point is the scene's corner, so the apps lay them where they were painted
-    keep('clouds', cropped(c, 0, 0));
+    keep(named('clouds'), cropped(c, 0, 0));
   }
-  {
+  useTheme('default');
+  // The grounds a thing stands on, each over one square and standing on its middle: soil, paving, a plinth, the kilim,
+  // meadow, the finer beds, rings, long grass and paving of things raised to a new look, and the floor's tiles.
+  const GROUNDS = { bed: paintBed, paving: paintPaving, plinth: paintPlinth, rug: paintRug, meadow: paintMeadow };
+  for (let look = 2; look <= 5; look++) {
+    Object.assign(GROUNDS, { [`bed-look${look}`]: paintBedAt(look), [`ring-look${look}`]: paintRingAt(look) });
+    Object.assign(GROUNDS, { [`meadow-look${look}`]: paintMeadowAt(look), [`paving-look${look}`]: paintPavingAt(look) });
+  }
+  for (const [kind, paint] of Object.entries(TILE_PAINTERS)) GROUNDS[`tile-${kind}`] = paint;
+  Object.entries(GROUNDS).forEach(([name, paint], i) => {
     const [cx, cy] = grid(3.5, 3.5);
     const box = { x: cx - HW - 6, y: cy - HH - 6, w: HW * 2 + 12, h: HH * 2 + 14 };
     const [c, g] = canvas(box.w * S, box.h * S);
     g.scale(S, S);
     g.translate(-box.x, -box.y);
-    paintBed(g, 3, 3);
+    paint(g, 3, 3);
     g.setTransform(1, 0, 0, 1, 0, 0);
-    grain(g, c.width, c.height, 5, 12, 6);
-    keep('bed', cropped(c, (cx - box.x) * S, (cy - box.y) * S));
-  }
+    grain(g, c.width, c.height, 5 + i, 12, 6);
+    keep(name, cropped(c, (cx - box.x) * S, (cy - box.y) * S));
+  });
+  // The places on the meadow beside the garden come after every picture, so each picture before them keeps its grain.
+  await loadCast('.');
   let seed = 10;
-  for (const [name, draw] of Object.entries(PICTURES)) {
+  for (const [name, draw] of [...Object.entries(PICTURES), ...Object.entries(LANDMARKS)]) {
     const body = sprite(draw, S);
     if (!draw.flat) keep(`${name}.shadow`, shadowOf(body));
     grain(body.getContext('2d'), body.width, body.height, seed++, 12, 6);

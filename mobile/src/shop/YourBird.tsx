@@ -1,7 +1,7 @@
 import { useCallback, useState } from 'react';
 import { Alert, StyleSheet, View } from 'react-native';
 import { Text } from '../theme/Text';
-import { LETTER_BIRD_ORDER, LETTER_BIRD_PRICE, REWARD_GOLD, isLetterBird, isMembersBird, letterBirdPrice, type LettersHome } from '@kurda/shared';
+import { LETTER_BIRD_GEWHER, LETTER_BIRD_ORDER, LETTER_BIRD_PRICE, REWARD_GOLD, isLetterBird, isMembersBird, letterBirdPrice, type LettersHome } from '@kurda/shared';
 import { MIN_TOUCH_TARGET } from '../a11y/a11y';
 import { describeError, isMaintenance } from '../api/errors';
 import type { ApiError } from '../api/types';
@@ -72,11 +72,14 @@ export function YourBird({
   home,
   zer,
   onZer,
+  onGems,
   onSeePlus,
 }: {
   home: LettersHomeState;
   zer: number | null;
   onZer: (zer: number) => void;
+  /** The gems a bird bought with them left, for the purse at the top. */
+  onGems?: (gewher: number) => void;
   /** the way to Hevalo+ under a locked golden bird, only for a known adult who could join */
   onSeePlus?: () => void;
 }): React.JSX.Element | null {
@@ -102,7 +105,7 @@ export function YourBird({
         onPress={() => setOpen(true)}
         testID="shop-your-bird"
       />
-      {open ? <BirdSheet home={home} data={data} zer={zer ?? data.zer} onZer={onZer} onSeePlus={onSeePlus} onClose={() => setOpen(false)} /> : null}
+      {open ? <BirdSheet home={home} data={data} zer={zer ?? data.zer} onZer={onZer} onGems={onGems} onSeePlus={onSeePlus} onClose={() => setOpen(false)} /> : null}
     </>
   );
 }
@@ -113,6 +116,7 @@ function BirdSheet({
   data,
   zer,
   onZer,
+  onGems,
   onSeePlus,
   onClose,
 }: {
@@ -120,6 +124,7 @@ function BirdSheet({
   data: LettersHome;
   zer: number;
   onZer: (zer: number) => void;
+  onGems?: (gewher: number) => void;
   onSeePlus?: () => void;
   onClose: () => void;
 }): React.JSX.Element {
@@ -140,6 +145,11 @@ function BirdSheet({
   // null for the golden bird to anyone but a member
   const price = letterBirdPrice({ chosen: data.birdChosen, current: data.bird, before: data.birdBefore ?? null, member }, picked);
   const missing = price ? Math.max(0, price - zer) : 0;
+  // A bird that costs can be had for gems instead where the server sells it for them; short of them, learning earns more.
+  const gems = typeof data.gewher === 'number' ? data.gewher : null;
+  const gemsMissing = gems === null ? 0 : Math.max(0, LETTER_BIRD_GEWHER - gems);
+  // Which button was pressed, so only that one waits.
+  const [paying, setPaying] = useState<'zer' | 'gewher'>('zer');
   const title = first ? t('letters.bird.chooseTitle') : t('letters.bird.changeTitle');
   const name = (bird: number): string => t(BIRD_NAMES[bird]!);
   const radio = (bird: number): React.JSX.Element => {
@@ -181,15 +191,17 @@ function BirdSheet({
     );
   };
 
-  const choose = async (): Promise<void> => {
+  const choose = async (currency: 'zer' | 'gewher' = 'zer'): Promise<void> => {
+    setPaying(currency);
     setBusy(true);
     setFailed(null);
-    const res = await client.post<LettersHome>('/letters/bird', { bird: picked });
+    const res = await client.post<LettersHome>('/letters/bird', currency === 'gewher' ? { bird: picked, currency } : { bird: picked });
     if (res.ok) {
       setBusy(false);
       haptic('tap');
       home.set(res.data);
       onZer(res.data.zer);
+      if (typeof res.data.gewher === 'number') onGems?.(res.data.gewher);
       setDone(true);
       return;
     }
@@ -201,6 +213,7 @@ function BirdSheet({
       if (again.ok && isLettersHome(again.data)) {
         home.set(again.data);
         onZer(again.data.zer);
+        if (typeof again.data.gewher === 'number') onGems?.(again.data.gewher);
       }
       if (res.error.code === 'INSUFFICIENT_FUNDS') haptic('error');
       if (res.error.code === 'LETTER_BIRD_MEMBERS') setFailed(describeError(res.error, t));
@@ -229,6 +242,19 @@ function BirdSheet({
     );
   };
 
+  /** The same bird for gems, asked about first just as one bought for Zêr is. */
+  const getForGems = (): void => {
+    if (gems === null) return;
+    Alert.alert(
+      t('shop.confirmPurchase'),
+      `${t('gems.spendOn', { price: number(LETTER_BIRD_GEWHER), name: name(picked) })}\n${t('gems.have', { count: number(gems) })}\n\n${t('shop.finalNote')}`,
+      [
+        { text: t('common.cancel'), style: 'cancel' },
+        { text: t('shop.buy'), onPress: () => void choose('gewher') },
+      ],
+    );
+  };
+
   const footer = done ? (
     <ClayButton label={t('common.done')} tone="primary" size="large" onPress={onClose} testID="shop-bird-done" />
   ) : (
@@ -240,12 +266,24 @@ function BirdSheet({
           label={price === 0 ? t('letters.bird.choose') : t('letters.bird.buy', { price: number(price) })}
           tone="primary"
           size="large"
-          busy={busy}
-          disabled={same || missing > 0}
+          busy={busy && paying === 'zer'}
+          disabled={same || missing > 0 || busy}
           onPress={get}
           testID="shop-bird-get"
         />
       )}
+      {price && gems !== null ? (
+        <ClayButton
+          label={t('letters.bird.buyGems', { price: number(LETTER_BIRD_GEWHER) })}
+          icon="gem"
+          variant="outline"
+          busy={busy && paying === 'gewher'}
+          disabled={same || gemsMissing > 0 || busy}
+          whyDisabled={gemsMissing > 0 && !same ? t('gems.short', { count: number(gemsMissing) }) : null}
+          onPress={getForGems}
+          testID="shop-bird-gems"
+        />
+      ) : null}
       {!first ? <ClayButton label={t('letters.bird.keep')} variant="outline" disabled={busy} onPress={onClose} testID="shop-bird-keep" /> : null}
     </>
   );
@@ -256,6 +294,11 @@ function BirdSheet({
         {first ? t('letters.bird.chooseLead', { price: number(LETTER_BIRD_PRICE) }) : t('letters.bird.changeLead', { price: number(LETTER_BIRD_PRICE), zer: number(zer) })}
       </Text>
       <ZerValue zer={LETTER_BIRD_PRICE} style={styles.lead} />
+      {!first && gems !== null ? (
+        <Text style={[styles.lead, { color: colors.textSecondary }]} testID="shop-bird-gems-lead">
+          {t('letters.bird.gemsLead', { price: number(LETTER_BIRD_GEWHER), count: number(gems) })}
+        </Text>
+      ) : null}
       <View style={styles.group} accessibilityRole="radiogroup" accessibilityLabel={title}>
         <View style={[styles.birds, { flexDirection: dir.row }]}>{LETTER_BIRD_ORDER.filter(isMembersBird).map(radio)}</View>
         <View style={[styles.birds, { flexDirection: dir.row }]}>{LETTER_BIRD_ORDER.filter((bird) => !isMembersBird(bird)).map(radio)}</View>

@@ -17,9 +17,12 @@ export const gewherReason = (source: GewherSource): string => `gewher:${source}`
 /** SQL for "these gems were earned", over a statement's `reason` column. */
 export const EARNED_GEWHER_SQL = `(reason LIKE 'gewher:%')`;
 
-/** The ledger reasons of gems spent: something for the garden, more land opened, and a potion. */
+/** The ledger reasons of gems spent: something for the garden, a thing raised, tiles laid, more land opened, the well fetched early, and a potion. */
 export const GARDEN_BUY_REASON = 'garden_buy';
+export const GARDEN_RAISE_REASON = 'garden_raise';
+export const GARDEN_TILES_REASON = 'garden_tiles';
 export const GARDEN_LAND_REASON = 'garden_land';
+export const GARDEN_HURRY_REASON = 'garden_hurry';
 export const POTION_BUY_REASON = 'potion_buy';
 
 /** The key of the first-chest gems, which a learner is given once, whichever way first reaches them. */

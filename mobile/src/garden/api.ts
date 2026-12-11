@@ -1,18 +1,21 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { useFocusEffect } from '@react-navigation/native';
-import type { GardenAnswer } from '@kurda/shared';
+import type { GardenAnswer, GardenThingView } from '@kurda/shared';
 import { describeError } from '../api/errors';
 import type { ApiError } from '../api/types';
 import { useAuth } from '../auth/AuthContext';
 import { useI18n } from '../i18n/I18nContext';
 
 /** The garden's actions, each a POST under /me/garden that answers with the garden after it. */
-export type GardenAction = 'water' | 'harvest' | 'buy' | 'move' | 'open';
+export type GardenAction = 'water' | 'fetch' | 'harvest' | 'buy' | 'move' | 'open' | 'raise' | 'tiles';
 
-export type GardenResult = { ok: true; answer: GardenAnswer } | { ok: false; error: string };
+/** An action's answer, or why it was refused: the words to show and the server's code, for refusals said more calmly. */
+export type GardenResult = { ok: true; answer: GardenAnswer } | { ok: false; error: string; code: string | null; offline: boolean };
 
 export interface GardenHook {
   answer: GardenAnswer | null;
+  /** when the answer shown arrived, in milliseconds, which the well's wait (`readyIn`) is counted from */
+  at: number;
   error: ApiError | null;
   /** The server has no gardens yet (it answers 404), so the garden is not offered. */
   missing: boolean;
@@ -21,25 +24,33 @@ export interface GardenHook {
   act: (action: GardenAction, body?: Record<string, unknown>) => Promise<GardenResult>;
   /** Shows a gem balance spent outside the garden, as a potion bought from its shop. */
   setGems: (gewher: number) => void;
+  /** Shows things where they are going before the server has answered, or back where they were when it refuses. */
+  arrange: (things: GardenThingView[]) => void;
 }
 
 /**
  * The learner's garden, as on the website (web/src/garden/useGarden.ts), read again whenever its screen comes into
- * view since lessons elsewhere bring water; opening it also sets down any keepsake the learner has come to.
+ * view, since a lesson finished elsewhere wakes the garden and the well fills while it is away; opening it also sets
+ * down any keepsake the learner has come to.
  */
 export function useGarden(): GardenHook {
   const { client } = useAuth();
   const { t } = useI18n();
   const [answer, setAnswer] = useState<GardenAnswer | null>(null);
+  const [at, setAt] = useState(0);
   const [error, setError] = useState<ApiError | null>(null);
   const [missing, setMissing] = useState(false);
+  // Only a garden never shown can be missing: a 404 on a later read, as from a server mid-deploy, keeps the one on screen.
+  const shown = useRef(false);
 
   const load = useCallback(async () => {
     const res = await client.get<GardenAnswer>('/me/garden');
     if (res.ok) {
+      shown.current = true;
       setAnswer(res.data);
+      setAt(Date.now());
       setError(null);
-    } else if (res.error.status === 404) setMissing(true);
+    } else if (res.error.status === 404 && !shown.current) setMissing(true);
     else setError(res.error);
   }, [client]);
 
@@ -52,13 +63,15 @@ export function useGarden(): GardenHook {
   const act = useCallback(
     async (action: GardenAction, body: Record<string, unknown> = {}): Promise<GardenResult> => {
       const res = await client.post<GardenAnswer>(`/me/garden/${action}`, action === 'open' ? undefined : body);
-      if (!res.ok) return { ok: false, error: describeError(res.error, t) };
+      if (!res.ok) return { ok: false, error: describeError(res.error, t), code: res.error.code ?? null, offline: res.error.kind === 'network' };
       setAnswer(res.data);
+      setAt(Date.now());
       return { ok: true, answer: res.data };
     },
     [client, t],
   );
 
   const setGems = useCallback((gewher: number) => setAnswer((a) => (a ? { ...a, garden: { ...a.garden, gewher } } : a)), []);
-  return { answer, error, missing, load, act, setGems };
+  const arrange = useCallback((things: GardenThingView[]) => setAnswer((a) => (a ? { ...a, garden: { ...a.garden, things } } : a)), []);
+  return { answer, at, error, missing, load, act, setGems, arrange };
 }

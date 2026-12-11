@@ -10,6 +10,7 @@ import { useTheme } from '../theme/ThemeProvider';
 import { spacing } from '../theme/tokens';
 import { usePageWidth } from '../theme/pageWidth';
 import { GardenScene, pictureOf } from './GardenScene';
+import { gardenLabel } from './names';
 
 /** The picture a garden is known by, its most grown tree, small enough for a badge row or a card. */
 export function GardenEmblem({ garden, size }: { garden: GardenGlimpse | null; size: number }): React.JSX.Element {
@@ -25,10 +26,11 @@ export function gardenLine(t: ReturnType<typeof useI18n>['t'], locale: Locale, g
 }
 
 /**
- * A garden on a profile, as on the website (web/src/garden/ProfileGarden.tsx): drawn as its owner sees it but without
- * anything to tap. Somebody else's shows once something stands in it. `garden` is undefined on a server without gardens.
+ * A garden on a profile, as on the website (web/src/garden/ProfileGarden.tsx): drawn as its owner sees it, paths and all,
+ * but without anything to tap. It is "your garden" on one's own profile and called by `name` on somebody else's, shown
+ * once something stands in it. `garden` is undefined on a server without gardens.
  */
-export function ProfileGarden({ garden, own = false }: { garden: GardenGlimpse | null | undefined; own?: boolean }): React.JSX.Element | null {
+export function ProfileGarden({ garden, own = false, name }: { garden: GardenGlimpse | null | undefined; own?: boolean; name?: string }): React.JSX.Element | null {
   const { colors } = useTheme();
   const { t, locale } = useI18n();
   const dir = useDirection();
@@ -37,9 +39,9 @@ export function ProfileGarden({ garden, own = false }: { garden: GardenGlimpse |
   return (
     <View style={styles.block} testID="profile-garden">
       <Text style={[sectionLabel, dir.text, { color: colors.textSecondary }]} accessibilityRole="header">
-        {t('garden.profile.title')}
+        {own ? gardenLabel(t) : name ? gardenLabel(t, name) : t('garden.profile.title')}
       </Text>
-      <GardenScene level={garden.level} things={garden.things} width={Math.min(width - spacing.xl, 420)} label={gardenLine(t, locale, garden)} />
+      <GardenScene level={garden.level} things={garden.things} tiles={garden.tiles} width={Math.min(width - spacing.xl, 420)} label={gardenLine(t, locale, garden)} />
     </View>
   );
 }

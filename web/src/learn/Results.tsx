@@ -29,7 +29,7 @@ import {
 import { HevaloWindow } from '../characters/HevaloWindow';
 import { sayReactionLater } from '../characters/reactions';
 import { Button } from '../components/Button';
-import { AccuracyIcon, CheckIcon, StarIcon, TimerIcon, UpIcon, WaterIcon, XpIcon } from '../components/icons';
+import { AccuracyIcon, CheckIcon, GemIcon, StarIcon, TimerIcon, UpIcon, XpIcon } from '../components/icons';
 import { kindNamed } from '../garden/names';
 import { pictureUrl } from '../garden/GardenScene';
 import { CelebrationArt, useCelebrationHold } from '../ranks/Celebration';
@@ -369,7 +369,7 @@ export function Results({
 
             <ResultCards results={results} grade={grade} elapsedMs={elapsedMs} />
 
-            {(goal || moments.goalMet || league || moments.level !== null || results.garden || results.hearts) && (
+            {(goal || moments.goalMet || league || moments.level !== null || results.garden?.woke || results.garden?.keepsakes.length || results.hearts) && (
               <ul className="lesson-moments">
                 {/* The hearts the lesson kept; all three are its moment, filling as the rows arrive. */}
                 {results.hearts && <HeartsKept hearts={results.hearts} lost={heartsLost} fillAtMs={moment.playing ? RESULTS_TIMING.rowsAtMs + RESULTS_TIMING.rowsMs : 0} />}
@@ -415,10 +415,10 @@ export function Results({
                     {t('lesson.results.levelUp', { level: number(moments.level) })}
                   </li>
                 )}
-                {results.garden && results.garden.gained > 0 && (
+                {results.garden?.woke && (
                   <li className="lesson-moment lesson-row is-water">
-                    <WaterIcon size={18} />
-                    {t('garden.results.water', { count: number(results.garden.gained) })}
+                    <GemIcon size={18} />
+                    {t('garden.results.woke')}
                   </li>
                 )}
                 {results.garden?.keepsakes.map((key) => (

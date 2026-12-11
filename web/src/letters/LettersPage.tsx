@@ -435,13 +435,13 @@ function Window(): React.JSX.Element {
     home.reload();
   }
 
-  async function chooseBird(): Promise<void> {
+  async function chooseBird(currency: 'zer' | 'gewher' = 'zer'): Promise<void> {
     if (!data) return;
     setBusy(true);
     setBirdError(null);
-    const res = await client.post<LettersHome>('/letters/bird', { bird: pick });
+    const res = await client.post<LettersHome>('/letters/bird', currency === 'gewher' ? { bird: pick, currency } : { bird: pick });
     setBusy(false);
-    // spent meanwhile, in another tab: the Zêr there are now say how many are missing
+    // spent meanwhile, in another tab: the Zêr or gems there are now say how many are missing
     if (!res.ok && res.error.code === 'INSUFFICIENT_FUNDS') {
       home.reload();
       return;
@@ -622,6 +622,7 @@ function Window(): React.JSX.Element {
       offerPlus={PLUS_PAGE_OPEN && plusOfferAllowed(user)}
       picked={pick}
       zer={data.zer}
+      gewher={data.gewher}
       busy={busy}
       error={birdError}
       onPick={(b) => {
@@ -629,6 +630,7 @@ function Window(): React.JSX.Element {
         setBirdError(null);
       }}
       onConfirm={() => void chooseBird()}
+      onConfirmGems={() => void chooseBird('gewher')}
       onCancel={() => {
         setChanging(false);
         setPicked(null);

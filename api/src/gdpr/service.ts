@@ -488,12 +488,14 @@ export class GdprService {
       [userId],
     );
     const treeKinds = await this.pool.query(`SELECT species, bought_at FROM user_tree_kinds WHERE user_id = $1 ORDER BY bought_at`, [userId]);
-    // their garden, and everything that grows or stands in it
-    const garden = await this.pool.query(`SELECT level, water, earned, poured, tended_on, created_at FROM gardens WHERE user_id = $1`, [userId]);
+    // their garden, everything that grows or stands in it, the tiles laid and the tiles kept to lay again
+    const garden = await this.pool.query(`SELECT level, water, poured, fetched_at, tended_on, rain_on, created_at FROM gardens WHERE user_id = $1`, [userId]);
     const gardenThings = await this.pool.query(
-      `SELECT kind, u, v, growth, harvests, held, source, created_at FROM garden_things WHERE user_id = $1 ORDER BY seq`,
+      `SELECT kind, u, v, growth, harvests, held, level, source, created_at FROM garden_things WHERE user_id = $1 ORDER BY seq`,
       [userId],
     );
+    const gardenTiles = await this.pool.query(`SELECT u, v, kind, created_at FROM garden_tiles WHERE user_id = $1 ORDER BY v, u`, [userId]);
+    const gardenTileStock = await this.pool.query(`SELECT kind, count FROM garden_tile_stock WHERE user_id = $1 ORDER BY kind`, [userId]);
     const sessions = await this.pool.query(
       `SELECT device_name, created_at, expires_at, revoked_at
        FROM refresh_tokens WHERE user_id = $1 ORDER BY created_at DESC LIMIT 100`,
@@ -594,7 +596,7 @@ export class GdprService {
       previousUsernames: previousUsernames.rows,
       tree: tree.rows[0] ?? null,
       treeKinds: treeKinds.rows,
-      garden: garden.rows[0] ? { ...garden.rows[0], things: gardenThings.rows } : null,
+      garden: garden.rows[0] ? { ...garden.rows[0], things: gardenThings.rows, tiles: gardenTiles.rows, tileStock: gardenTileStock.rows } : null,
       posts,
       sessions: sessions.rows,
       signInDevices: devices.rows,

@@ -430,6 +430,8 @@ const GOLD = ramp(['#743016', '#ad4c1b', '#dc7425', '#f3a536', '#fccf5a', '#fff3
 const PINE = ramp(['#173f35', '#1f553f', '#2e7349', '#479456', '#79b868', '#bfe09e']);
 const NIGHT = ramp(['#17183f', '#262c66', '#3b4790', '#5d6cb9', '#97a4df', '#e2e7ff']);
 const NIGHT_BARK = { base: '#4d4459', light: '#82779a', dark: '#2a2336', line: '#1a1522' };
+const CANDY_PINK = ramp(['#a8447a', '#d26a9e', '#ef98c0', '#fabfd8', '#ffe0ee', '#fff8fb']);
+const CANDY_BLUE = ramp(['#41649f', '#6a8fd0', '#99b9ee', '#c0d6fa', '#e0edff', '#f8fbff']);
 
 /** Every kind of tree a learner can grow, as clumps of leaves on a trunk: [x, y, half-width, half-height]. */
 export const SPECIES = {
@@ -499,6 +501,19 @@ export const SPECIES = {
     trunk: { h: 25, w: 3.4, lean: -2, branches: [[-19, -35, 1.3], [18, -36, 1.2], [1, -46, 1], [-9, -33, 0.8], [9, -33, 0.8]] },
     clumps: [[0, -45, 16, 10], [-14, -47, 9, 7], [13, -49, 9, 7], [-20, -39, 7.5, 5.5], [20, -40, 7.5, 5.5], [0, -38, 12, 5.5]],
     ribbons: true,
+  },
+  // candy floss on a white stick, for the cotton candy look
+  candyPink: {
+    ramp: CANDY_PINK, line: '#94386a', leaf: 3.8, round: 0.95, leaves: 3, spread: 0.7, droop: 0, gaps: 0,
+    bark: BIRCH,
+    trunk: { h: 22, w: 1.5, lean: 0, branches: [] },
+    clumps: [[0, -38, 14, 12.5], [-9, -46, 8.5, 7.5], [8, -48, 9, 7.5], [-13, -34, 7.5, 6.5], [13, -35, 7.5, 6.5]],
+  },
+  candyBlue: {
+    ramp: CANDY_BLUE, line: '#36558e', leaf: 3.8, round: 0.95, leaves: 3, spread: 0.7, droop: 0, gaps: 0,
+    bark: BIRCH,
+    trunk: { h: 20, w: 1.5, lean: 0, branches: [] },
+    clumps: [[0, -36, 13, 12], [-9, -43, 8, 7.5], [8, -45, 8.5, 7.5], [-12, -32, 7, 6], [12, -33, 7, 6]],
   },
   night: {
     ramp: NIGHT, line: '#13143a', leaf: 3, round: 0.5, leaves: 3, spread: 0.62, droop: 0.12, gaps: 0.1,

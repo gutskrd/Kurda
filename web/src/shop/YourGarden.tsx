@@ -32,7 +32,7 @@ export function YourGarden(): React.JSX.Element | null {
           {t('garden.eyebrow')}
         </h2>
         <Link className="yours-link" to="/app/garden">
-          {t('garden.title')}
+          {t('garden.profile.title')}
           <ChevronIcon size={14} className="yours-link-chevron" />
         </Link>
       </div>

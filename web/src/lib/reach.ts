@@ -141,6 +141,10 @@ export const HAND_TUNED = [
 export const LARGE_ENOUGH = [
   // The garden's hill, the scene's whole width, which a click finds a thing or a square in (garden/garden.css).
   '.garden-camera',
+  // Paths' tiles to pick, each a card at least 96px wide and 48px tall round its picture and price (garden/garden.css).
+  '.garden-tool',
+  // The well's picture on its card, 52px square, which opens the well (garden/garden.css).
+  '.garden-well-figure',
   // Out of hearts: the potion card, the panel wide and over 100px tall, and the way out under Try again, the panel wide
   // and 48px tall (learn/hearts.css).
   '.potion-card',

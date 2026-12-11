@@ -123,6 +123,9 @@ export const LETTER_BIRD_ORDER: readonly number[] = [8, 0, 6, 4, 1, 2, 3, 5, 7];
 /** What another bird costs in Zêr; the first one chosen is free. */
 export const LETTER_BIRD_PRICE = 250;
 
+/** What another bird costs in gems instead, at the shop's rate (`GEWHER_PER_ZER`). */
+export const LETTER_BIRD_GEWHER = 2500;
+
 /** The first phone app version that draws the golden bird; older ones are sent the bird under it instead. */
 export const LETTER_BIRD_GOLD_SINCE = '1.1.0';
 
@@ -250,6 +253,8 @@ export interface LettersHome {
   birdMember?: boolean;
   /** the Zêr available for a new bird */
   zer: number;
+  /** the gems available for a new bird instead (`LETTER_BIRD_GEWHER`); sent by this server */
+  gewher?: number;
   /**
    * Your bird out with a letter, and since when; `visiting` while somebody reads it. `homeBy` is when it comes home
    * unanswered, `leavesBy` when it leaves the window it visits. This server always sends `flight`, `returned`, `landings`

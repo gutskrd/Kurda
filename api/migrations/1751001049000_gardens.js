@@ -6,12 +6,16 @@
  * Gems also buy potions, so the potion ledger takes a purchase beside a chest's find and a drink.
  *
  * Each learner's tree moves into the middle square of a new garden with everything it grew, its harvests and the water
- * it held; each kind bought for Zêr and not growing is planted round it as a sapling, the first ring in landing order,
- * and any beyond the first ring waits in the shed. `user_trees` and `user_tree_kinds` stay for the way back.
+ * it held, and the garden's well stands beside it, full; each kind bought for Zêr and not growing is planted round them
+ * as a sapling, the first ring in landing order, and any beyond the first ring waits in the shed. `user_trees` and
+ * `user_tree_kinds` stay for the way back.
  */
 
-/** The first ring's squares in the order new things land (shared `LANDING_ORDER` after the middle). */
-const FIRST_RING = [[4, 4], [4, 3], [4, 2], [3, 2], [2, 2], [2, 3], [2, 4], [3, 4]];
+/** Where every garden's well stands (shared `GARDEN_FIRST_WELL`). */
+const WELL = [4, 2];
+
+/** The first ring's squares in the order new things land (shared `LANDING_ORDER` after the middle), the well's left out. */
+const FIRST_RING = [[4, 4], [4, 3], [4, 2], [3, 2], [2, 2], [2, 3], [2, 4], [3, 4]].filter(([u, v]) => u !== WELL[0] || v !== WELL[1]);
 
 /** Drops each held a half drop apart in the garden, which counts growth in halves. */
 const HALVES = 2;
@@ -38,10 +42,12 @@ export const up = (pgm) => {
     level: { type: 'smallint', notNull: true, default: 1, check: 'level BETWEEN 1 AND 3' },
     /** drops held, not yet poured */
     water: { type: 'integer', notNull: true, default: 0, check: 'water BETWEEN 0 AND 9999' },
-    /** drops ever earned by learning: what opens more land and the sun stone */
-    earned: { type: 'integer', notNull: true, default: 0, check: 'earned >= 0' },
-    /** drops ever poured into the garden */
+    /** drops ever poured into the garden: what opens more land and the sun stone */
     poured: { type: 'integer', notNull: true, default: 0, check: 'poured >= 0' },
+    /** when the well was last fetched, which starts its rest; null while it never has been */
+    fetched_at: { type: 'timestamptz' },
+    /** the request that fetched it last, so the same request tried again fetches once */
+    fetch_id: { type: 'uuid' },
     /** the last of the learner's own days that counted for the harvest kinds' gathering; null before the first */
     tended_on: { type: 'date' },
     created_at: { type: 'timestamptz', notNull: true, default: pgm.func('now()') },
@@ -91,13 +97,14 @@ export const up = (pgm) => {
 
   // Every tree moves into the middle of a garden of its own, with its water, growth and harvests.
   pgm.sql(`
-    INSERT INTO gardens (user_id, water, earned, poured, created_at)
-    SELECT user_id, water, waterings + water, waterings, planted_on
+    INSERT INTO gardens (user_id, water, poured, created_at)
+    SELECT user_id, water, waterings, planted_on
       FROM user_trees`);
   pgm.sql(`
     INSERT INTO garden_things (user_id, kind, u, v, growth, harvests, source)
     SELECT user_id, species, 3, 3, LEAST(waterings, 1000000) * ${HALVES}, harvests, 'tree'
       FROM user_trees`);
+  pgm.sql(`INSERT INTO garden_things (user_id, kind, u, v, source) SELECT user_id, 'well', ${WELL[0]}, ${WELL[1]}, 'start' FROM gardens`);
   // Each kind bought and not the one growing is planted round it as a sapling, the first ring first, then the shed.
   const squares = FIRST_RING.map(([u, v], i) => `(${i + 1}, ${u}, ${v})`).join(', ');
   pgm.sql(`

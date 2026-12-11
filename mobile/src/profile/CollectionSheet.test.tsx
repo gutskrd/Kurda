@@ -127,6 +127,7 @@ describe('the collection', () => {
     fireEvent.click(screen.getByTestId('collection-league'));
     expect(navigation.navigate).toHaveBeenCalledWith('League');
     expect(onClose).toHaveBeenCalled();
+    expect(screen.getByTestId('collection-garden').textContent).toContain('Your garden');
     fireEvent.click(screen.getByTestId('collection-garden'));
     expect(navigation.navigate).toHaveBeenCalledWith('Garden');
     // The chosen badge first, then the rest; each named with its tier.
@@ -144,6 +145,8 @@ describe('the collection', () => {
     expect(screen.queryByText('Available to unlock')).toBeNull();
     expect(screen.queryByRole('button', { name: 'Customise your badges' })).toBeNull();
     expect(screen.getByText('Lake · Weekly league 4 of 6')).toBeTruthy();
+    // Their garden carries their name.
+    expect(screen.getByTestId('collection-garden').textContent).toContain('Hamo’s garden');
     fireEvent.click(screen.getByRole('button', { name: /^Roj · / }));
     expect(screen.getByRole('heading', { name: 'Roj' })).toBeTruthy();
     expect(screen.getByText(/^Earned /)).toBeTruthy();

@@ -48,6 +48,7 @@ import { Skeleton } from '../theme/Skeleton';
 import { useTheme } from '../theme/ThemeProvider';
 import { fontScaleCap, radii, spacing, typography } from '../theme/tokens';
 import { GardenEmblem, ProfileGarden, gardenLine } from '../garden/ProfileGarden';
+import { gardenLabel } from '../garden/names';
 import { Avatar } from './Avatar';
 import { equip } from './cosmetics';
 import { GiftWall } from './GiftWall';
@@ -269,7 +270,7 @@ function CollectionBody({
           {step?.kind === 'badge' ? (
             <BadgeStep badge={ordered.find((b) => b.key === step.key) ?? null} view={page?.badges.find((b) => b.key === step.key) ?? null} />
           ) : step?.kind === 'garden' ? (
-            <ProfileGarden garden={whose.garden} />
+            <ProfileGarden garden={whose.garden} own={whose.own} name={whose.name} />
           ) : step?.kind === 'gift' ? (
             <GiftStep gift={step.gift} side={step.side} onClose={onClose} />
           ) : tab === 'badges' ? (
@@ -503,7 +504,7 @@ function TopCards({ whose, onGarden, onClose }: { whose: CollectionOwner; onGard
           )
         : null}
       {showGarden
-        ? card(<GardenEmblem garden={grown} size={40} />, t('garden.profile.title'), gardenLine(t, locale, grown), whose.own ? go('Garden') : onGarden, 'collection-garden')
+        ? card(<GardenEmblem garden={grown} size={40} />, whose.own ? gardenLabel(t) : gardenLabel(t, whose.name), gardenLine(t, locale, grown), whose.own ? go('Garden') : onGarden, 'collection-garden')
         : null}
     </View>
   );
