@@ -12,15 +12,41 @@
  *   tree-grow         the tree grown a stage: five warm notes climbing over a breath of leaves
  *   tree-plant        a tree planted or a kind bought: a seed settling into soil
  *   tree-touch        the tree touched: leaves brushing, the quietest of all
+ *   tree-refuse       a garden thing refused a square something else stands on: two soft wooden knocks, falling
+ *   tree-step         a carried garden thing come over a free square: a dry tick, barely there, where a phone would tap
+ *   garden-raise      a garden thing raised a level: two warm notes a fourth apart
+ *   garden-look       a raise that brings a new look: three notes opening out, the last left to ring
+ *   garden-tile       a tile laid on a square: a soft stone set down, as quiet as a step
+ *   garden-lift       a tile taken up: a small hollow lift
+ *   garden-rain       rain welcoming a learner back: a short soft patter
+ *   garden-visitor    an animal come to visit: two soft high notes, like a call from the hedge
  *   message-sent      a message the server took: one soft pop (`playMessageSound`)
  *   message-received  someone else's message arriving in the open conversation: two soft notes
  *
  * Only played in response to something done here (browsers block other autoplay), never with the tab hidden, never
  * two chimes within 90 ms, and not when Lesson sounds is off in Settings on this device; the message sounds follow
- * Message sounds instead. A touch of the tree and the message sounds keep their own pace (`OWN_PACE`), so they never
- * swallow a chime.
+ * Message sounds instead. A touch of the tree, a tile laid or taken up and the message sounds keep their own pace
+ * (`OWN_PACE`), so they never swallow a chime.
  */
-export type LessonSound = 'correct' | 'wrong' | 'complete' | 'reward' | 'run' | 'potion' | 'tree-water' | 'tree-grow' | 'tree-plant' | 'tree-touch';
+export type LessonSound =
+  | 'correct'
+  | 'wrong'
+  | 'complete'
+  | 'reward'
+  | 'run'
+  | 'potion'
+  | 'tree-water'
+  | 'tree-grow'
+  | 'tree-plant'
+  | 'tree-touch'
+  | 'tree-refuse'
+  | 'tree-step'
+  | 'garden-raise'
+  | 'garden-look'
+  | 'garden-tile'
+  | 'garden-lift'
+  | 'garden-rain'
+  | 'garden-visitor';
 export type MessageSound = 'message-sent' | 'message-received';
 
 const KEY = 'hevalo_lesson_sounds';
@@ -143,7 +169,14 @@ const lastOf = new Map<LessonSound | MessageSound, number>();
  * Sounds paced apart from the chimes, in milliseconds: poking the tree again and again rustles at most this often, and
  * a busy conversation is heard once a second rather than with every message.
  */
-const OWN_PACE: Partial<Record<LessonSound | MessageSound, number>> = { 'tree-touch': 700, 'message-sent': 90, 'message-received': 1000 };
+const OWN_PACE: Partial<Record<LessonSound | MessageSound, number>> = {
+  'tree-touch': 700,
+  'tree-step': 80,
+  'garden-tile': 80,
+  'garden-lift': 80,
+  'message-sent': 90,
+  'message-received': 1000,
+};
 const listeners = new Set<(sound: string) => void>();
 
 function context(): AudioContext | null {
@@ -281,6 +314,36 @@ export function playLessonSound(sound: LessonSound, step = 0): void {
       hush(c, at + 0.03, 0.25, 0.03, 'lowpass', 1100);
     } else if (sound === 'tree-touch') {
       for (const [when, length, level] of LEAVES) hush(c, at + when, length, level, 'bandpass', 3400 + Math.random() * 600);
+    } else if (sound === 'tree-step') {
+      hush(c, at, 0.025, 0.008, 'bandpass', 2600, { rise: 0.002, q: 1.2 });
+    } else if (sound === 'tree-refuse') {
+      // A gentle no: a soft wooden knock and a lower one after it, muffled and quick, never a buzzer.
+      hush(c, at, 0.04, 0.025, 'lowpass', 900);
+      [220, 370].forEach((f, i) => bell(c, at, f, [0.1, 0.04][i]!, [0.12, 0.08][i]!, 0));
+      hush(c, at + 0.09, 0.05, 0.022, 'lowpass', 800);
+      [165, 277].forEach((f, i) => bell(c, at + 0.09, f, [0.1, 0.035][i]!, [0.16, 0.1][i]!, 0));
+    } else if (sound === 'garden-raise') {
+      // C5 then F5, each with a quiet octave: a small step up, never a fanfare.
+      bell(c, at, hz(3), 0.06, 0.4, 0.2);
+      bell(c, at + 0.1, hz(8), 0.07, 0.7, 0.2);
+    } else if (sound === 'garden-look') {
+      // A4, C♯5 and E5 opening out, then A5 left to ring softly over them.
+      [hz(0), hz(4), hz(7)].forEach((f, i) => bell(c, at + i * 0.09, f, 0.055, 0.5, 0.2));
+      bell(c, at + 0.27, hz(12), 0.07, 1.1, 0.25);
+    } else if (sound === 'garden-tile') {
+      // Stone on soil: a muffled knock and a breath of grit, quieter than a seed going in.
+      hush(c, at, 0.04, 0.012, 'lowpass', 1400);
+      bell(c, at, 310, 0.05, 0.09, 0);
+    } else if (sound === 'garden-lift') {
+      drop(c, at, 260, 0.03, { rise: 1.5, glide: 0.05, tail: 0.12 });
+      hush(c, at, 0.05, 0.008, 'bandpass', 1800, { q: 1 });
+    } else if (sound === 'garden-rain') {
+      hush(c, at, 1.6, 0.018, 'bandpass', 3000, { rise: 0.3, q: 0.5 });
+      for (const [when, freq, level] of RAIN_PATTER) drop(c, at + when, freq, level, { rise: 1.5 });
+    } else if (sound === 'garden-visitor') {
+      // E6, then G♯6 a little after, short and soft.
+      bell(c, at, hz(19), 0.035, 0.22, 0.1);
+      bell(c, at + 0.12, hz(23), 0.04, 0.35, 0.1);
     } else {
       [hz(3), hz(7), hz(10)].forEach((f, i) => bell(c, at + i * 0.09, f, 0.09, 0.55));
       bell(c, at + 0.27, hz(15), 0.12, 1.4);
@@ -301,6 +364,19 @@ const WATER_DROPS: readonly (readonly [number, number, number])[] = [
   [0.74, 1400, 0.026],
   [0.86, 990, 0.03],
   [1.0, 1150, 0.02],
+];
+
+/** Rain on the leaves, lighter than watering: when, at what pitch, how loud. */
+const RAIN_PATTER: readonly (readonly [number, number, number])[] = [
+  [0.1, 1250, 0.022],
+  [0.24, 980, 0.018],
+  [0.37, 1420, 0.016],
+  [0.52, 1100, 0.02],
+  [0.68, 1330, 0.015],
+  [0.83, 940, 0.018],
+  [1.0, 1200, 0.014],
+  [1.18, 1050, 0.012],
+  [1.36, 1380, 0.01],
 ];
 
 /** Leaves brushing past each other: when, for how long, how loud. */

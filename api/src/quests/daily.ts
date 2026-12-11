@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { QUEST_KINDS, type ChestTier, type QuestKind } from '@kurda/shared';
+import { QUEST_KINDS, chestGewher, type ChestTier, type QuestKind } from '@kurda/shared';
 
 /**
  * The pure part of daily quests: which three a learner gets, how much each asks, the chest it pays and what is in it.
@@ -115,6 +115,11 @@ export function parseQuestId(id: string): { day: string; kind: QuestKind } | nul
 export function chestAmount(tier: ChestTier, userId: string, id: string): number {
   const { min, max } = CHEST_ZER[tier];
   return min + (words(`chest:${userId}:${id}`)[0]! % (max - min + 1));
+}
+
+/** The gems in a chest, from a hash of who and which quest as its Zêr is, so a retry never redraws (shared `chestGewher`). */
+export function chestGems(tier: ChestTier, userId: string, id: string): number {
+  return chestGewher(tier, words(`gems:${userId}:${id}`)[0]! / 2 ** 32);
 }
 
 /** What one finished lesson or practice session did, for the quests it moves. */

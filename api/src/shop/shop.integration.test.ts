@@ -1,11 +1,13 @@
-/** Shop purchase flow against real Postgres. */
+/** Shop purchase flow against real Postgres, in Zêr and in gems. */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { FastifyInstance } from 'fastify';
 import pg from 'pg';
+import { GEWHER_PER_ZER, gewherPriceOf } from '@kurda/shared';
 import { buildApp } from '../app.js';
 import { loadConfig } from '../config/env.js';
 import { ShopService } from './service.js';
 import { InsufficientFundsError, WalletService } from '../wallet/service.js';
+import { activate } from '../test/activate.js';
 
 const DATABASE_URL = process.env.DATABASE_URL;
 
@@ -177,6 +179,89 @@ describe.skipIf(!DATABASE_URL)('shop (integration)', () => {
     expect((await shop.inventory(userId)).find((i) => i.sku === starter)).toBeTruthy();
     const moved = await pool.query(`SELECT count(*)::int n FROM wallet_ledger WHERE user_id = $1 AND ref_id = $2`, [userId, starter]);
     expect(moved.rows[0].n).toBe(0);
+  });
+
+  it('sells an everyday item for gems at its gem price, once for one key, and nothing sold for Zêr alone', async () => {
+    const hill = `bg_hill_${suffix}`;
+    const dear = `frame_dear_${suffix}`;
+    await shop.createItem({ sku: hill, name: 'Hill', category: 'background', currency: 'zer', price: 120, isUnique: true });
+    await shop.createItem({ sku: dear, name: 'Dear Frame', category: 'frame', currency: 'zer', price: 600, isUnique: true });
+    const gemPrice = 120 * GEWHER_PER_ZER;
+    expect(gewherPriceOf({ sku: hill, category: 'background', price: 120 })).toBe(gemPrice);
+    const zer = (await wallet.balances(userId)).zer;
+
+    // not enough gems refuses and grants nothing
+    const short = shop.purchase(userId, hill, `gem-short-${suffix}`, new Date(), undefined, 'gewher');
+    await expect(short).rejects.toBeInstanceOf(InsufficientFundsError);
+    await expect(short).rejects.toMatchObject({ code: 'INSUFFICIENT_FUNDS', statusCode: 402 });
+    expect((await shop.inventory(userId)).find((i) => i.sku === hill)).toBeUndefined();
+
+    await wallet.credit({ userId, currency: 'gewher', amount: gemPrice + 5, reason: 'admin_adjustment' });
+    const key = `gem-hill-${suffix}`;
+    // the price checked is the one in the currency paid
+    await expect(shop.purchase(userId, hill, key, new Date(), 120, 'gewher')).rejects.toMatchObject({ code: 'PRICE_CHANGED' });
+    expect(await shop.purchase(userId, hill, key, new Date(), gemPrice, 'gewher')).toEqual({ purchased: true, duplicate: false, sku: hill, balance: 5 });
+    expect(await shop.purchase(userId, hill, key, new Date(), gemPrice, 'gewher')).toEqual({ purchased: true, duplicate: true, sku: hill, balance: 5 });
+    expect(await wallet.balances(userId)).toEqual({ zer, gewher: 5 });
+    expect((await shop.inventory(userId)).find((i) => i.sku === hill)).toBeTruthy();
+    const paid = await pool.query(`SELECT currency, amount, reason FROM wallet_ledger WHERE user_id = $1 AND ref_id = $2`, [userId, hill]);
+    expect(paid.rows).toEqual([{ currency: 'gewher', amount: -gemPrice, reason: 'shop_purchase' }]);
+    // a unique item is still owned once, whatever it is paid in
+    await expect(shop.purchase(userId, hill, `gem-hill-again-${suffix}`, new Date(), undefined, 'gewher')).rejects.toMatchObject({ code: 'ALREADY_OWNED' });
+
+    // the finest work, and anything off the ladder, is sold for Zêr alone
+    await expect(shop.purchase(userId, dear, `gem-dear-${suffix}`, new Date(), undefined, 'gewher')).rejects.toMatchObject({ code: 'NOT_FOR_GEWHER', statusCode: 409 });
+    await expect(shop.purchase(userId, potion, `gem-potion-${suffix}`, new Date(), undefined, 'gewher')).rejects.toMatchObject({ code: 'NOT_FOR_GEWHER' });
+    expect(await wallet.balances(userId)).toEqual({ zer, gewher: 5 });
+    expect(await wallet.verifyConsistency(userId, 'gewher')).toBe(true);
+  });
+
+  it('HTTP: the catalogue names each item’s gem price, and a purchase pays in gems when asked', async () => {
+    const res = await app.inject({
+      method: 'POST',
+      url: '/auth/register',
+      payload: {
+        email: `shop3_${suffix}@it.kurda.app`,
+        username: `shop3_${suffix}`.slice(0, 30),
+        password: 'a-strong-password1',
+        acceptTerms: true,
+        birthYear: 1990,
+        birthMonth: 6,
+      },
+      remoteAddress: '10.71.0.10',
+    });
+    // buying needs a confirmed account
+    await activate(app, pool, res);
+    const buyerId = res.json().user.id as string;
+    const headers = { authorization: `Bearer ${res.json().tokens.accessToken as string}` };
+    await wallet.credit({ userId: buyerId, currency: 'zer', amount: 100, reason: 'admin_adjustment' });
+    const star = `icon_star_${suffix}`;
+    await shop.createItem({ sku: star, name: 'Star', category: 'icon', currency: 'zer', price: 150, isUnique: false });
+    // the app's catalogue is cached; this item was saved past that cache
+    await new ShopService(pool, wallet, app.cache).invalidate();
+    const catalog = await app.inject({ method: 'GET', url: '/shop', headers, remoteAddress: '10.71.0.5' });
+    expect(catalog.statusCode).toBe(200);
+    const items = catalog.json().items as Array<{ sku: string; category: string; price: number; gewherPrice: number | null }>;
+    for (const i of items) expect(i.gewherPrice).toBe(gewherPriceOf(i));
+    expect(items.find((i) => i.sku === star)).toMatchObject({ price: 150, gewherPrice: 150 * GEWHER_PER_ZER });
+    expect(items.find((i) => i.sku === potion)).toMatchObject({ gewherPrice: null });
+
+    const buy = (body: object) => app.inject({ method: 'POST', url: '/shop/purchase', headers, payload: body, remoteAddress: '10.71.0.6' });
+    const short = await buy({ sku: star, idempotencyKey: `http-star-${suffix}`, currency: 'gewher' });
+    expect(short.statusCode).toBe(402);
+    expect(short.json().code).toBe('INSUFFICIENT_FUNDS');
+    await wallet.credit({ userId: buyerId, currency: 'gewher', amount: 150 * GEWHER_PER_ZER, reason: 'admin_adjustment' });
+    const bought = await buy({ sku: star, idempotencyKey: `http-star-${suffix}`, currency: 'gewher', expectedPrice: 150 * GEWHER_PER_ZER });
+    expect(bought.statusCode, bought.body).toBe(200);
+    expect(bought.json()).toMatchObject({ purchased: true, duplicate: false, balance: 0 });
+    const refused = await buy({ sku: potion, idempotencyKey: `http-potion-${suffix}`, currency: 'gewher' });
+    expect(refused.statusCode).toBe(409);
+    expect(refused.json().code).toBe('NOT_FOR_GEWHER');
+    // Zêr stays the default
+    const inZer = await buy({ sku: potion, idempotencyKey: `http-potion-zer-${suffix}` });
+    expect(inZer.statusCode, inZer.body).toBe(200);
+    expect(await wallet.balances(buyerId)).toEqual({ zer: 80, gewher: 0 });
+    expect((await buy({ sku: potion, idempotencyKey: `http-potion-x-${suffix}`, currency: 'gems' })).statusCode).toBe(400);
   });
 
   it('HTTP: item creation is admin-only; catalog + purchase work for users', async () => {

@@ -18,7 +18,8 @@ export const WEB_PATH_LINKS = {
   EventQuests: 'app/events',
   Saved: 'app/saved',
   Badges: 'app/badges',
-  Tree: 'app/tree',
+  // The garden took the tree's place, so a link to the tree opens the garden.
+  Garden: { path: 'app/garden', alias: ['app/tree'] },
   Shop: 'app/shop',
   Settings: 'app/settings',
   // The solo games, Peyvok at its old name's address too.

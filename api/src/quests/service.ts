@@ -1,13 +1,14 @@
 import type pg from 'pg';
-import { CHEST_HOLDS_POTION, QUEST_KINDS, memberPay, type ChestOpening, type ChestTier, type Quest, type QuestDay, type QuestKind, type QuestStep } from '@kurda/shared';
+import { CHEST_HOLDS_POTION, FIRST_CHEST_GEWHER, QUEST_KINDS, memberPay, type ChestOpening, type ChestTier, type Quest, type QuestDay, type QuestKind, type QuestStep } from '@kurda/shared';
 import { AppError } from '../plugins/errors.js';
 import type { WalletService } from '../wallet/service.js';
 import { assertEconomyNotHeld } from '../economy/standing.js';
 import { isPremiumActive, memberZerUntilSql } from '../cosmetics/access.js';
 import { earnWithin } from '../earn/service.js';
+import { earnGewherWithin, firstGewherKey } from '../earn/gewher.js';
 import { localDate, safeTimeZone, shiftDate } from '../streaks/streak-logic.js';
 import { findPotion } from '../potions/service.js';
-import { CLAIM_DAYS, chestAmount, dayQuests, parseQuestId, pickQuests, questId, questMoves, type QuestEvent } from './daily.js';
+import { CLAIM_DAYS, chestAmount, chestGems, dayQuests, parseQuestId, pickQuests, questId, questMoves, type QuestEvent } from './daily.js';
 
 /** Executor: a pool or a client, so quests can move inside a completion's transaction. */
 type Executor = Pick<pg.Pool, 'query'>;
@@ -176,7 +177,8 @@ export class DailyQuestService {
    * quest of the last CLAIM_DAYS days may be opened. The amount is a hash of who and which quest (`chestAmount`), and
    * nothing for anyone not a Hevalo+ member, so a retry never redraws; the quest is marked opened by a conditional update
    * in the credit's transaction, so of two concurrent claims only one opens it. A rare or epic chest also holds a potion
-   * for every learner (`CHEST_HOLDS_POTION`), kept while the shelf has room.
+   * for every learner (`CHEST_HOLDS_POTION`), kept while the shelf has room. Every chest holds gems for the garden, for
+   * everyone alike (`chestGems`), and the first a learner ever opens holds `FIRST_CHEST_GEWHER` more, paid once.
    */
   async claim(userId: string, id: string, now: Date = new Date()): Promise<ChestOpening> {
     const quest = parseQuestId(id);
@@ -227,7 +229,32 @@ export class DailyQuestService {
           paid.granted,
         ]);
       }
-      const balance = await client.query<{ balance: number }>(`SELECT balance FROM wallet_balances WHERE user_id = $1 AND currency = 'zer'`, [userId]);
+      // the gems after the Zêr, the purse's one lock order (earn/gewher.ts)
+      const gems = await earnGewherWithin(client, this.wallet, {
+        userId,
+        amount: chestGems(row.chest, userId, id),
+        source: 'chest',
+        refId: id,
+        idempotencyKey: `chest-gems:${userId}:${id}`,
+      });
+      const first = await earnGewherWithin(client, this.wallet, {
+        userId,
+        amount: FIRST_CHEST_GEWHER,
+        source: 'first_chest',
+        refId: id,
+        idempotencyKey: firstGewherKey(userId),
+      });
+      await client.query(`UPDATE user_quests SET gewher = $4 WHERE user_id = $1 AND day = $2::date AND kind = $3`, [
+        userId,
+        quest.day,
+        quest.kind,
+        gems.granted + first.granted,
+      ]);
+      const purse = await client.query<{ currency: string; balance: number }>(
+        `SELECT currency, balance FROM wallet_balances WHERE user_id = $1 AND currency IN ('zer', 'gewher')`,
+        [userId],
+      );
+      const held = (currency: string): number => purse.rows.find((r) => r.currency === currency)?.balance ?? 0;
       // the better chests hold a potion for every learner, member or not
       const potion = CHEST_HOLDS_POTION[row.chest] && (await findPotion(client, userId, id));
       await client.query('COMMIT');
@@ -236,8 +263,11 @@ export class DailyQuestService {
         tier: row.chest,
         currency: 'zer',
         amount: paid.granted,
-        balance: balance.rows[0]?.balance ?? 0,
+        balance: held('zer'),
         earnsZer: plus,
+        gewher: gems.granted + first.granted,
+        gewherBalance: held('gewher'),
+        ...(first.granted > 0 ? { firstGewher: first.granted } : {}),
         ...(potion ? { potion: true as const } : {}),
       };
     } catch (err) {

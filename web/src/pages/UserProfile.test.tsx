@@ -128,6 +128,19 @@ describe('UserProfile (other user, full page)', () => {
     expect(await screen.findByRole('dialog', { name: 'Play with Zana K' })).toBeInTheDocument();
   });
 
+  it('offers a friend’s garden to visit once something stands in it, and only to friends', async () => {
+    const garden = { level: 1, things: [{ kind: 'hinar', u: 3, v: 3, stage: 2, ready: false }] };
+    render({ userId: 'u2', username: 'zana', displayName: 'Zana K', friendStatus: 'friends', private: false, garden });
+    expect(await screen.findByRole('link', { name: 'Visit garden' })).toHaveAttribute('href', '/app/gardens/u2');
+  });
+
+  it('offers no garden visit to somebody who is not a friend yet', async () => {
+    const garden = { level: 1, things: [{ kind: 'hinar', u: 3, v: 3, stage: 2, ready: false }] };
+    render({ userId: 'u2', username: 'zana', displayName: 'Zana K', friendStatus: 'none', private: false, garden });
+    expect(await screen.findByRole('heading', { level: 1, name: 'Zana K' })).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Visit garden' })).toBeNull();
+  });
+
   // The corner menu leads with sharing their profile, with report and block as separate items, and unfriend for friends.
   it('keeps what can be done about them in the corner menu: share, and report and block apart', async () => {
     render({ userId: 'u2', username: 'zana', displayName: 'Zana K', friendStatus: 'none', private: false });

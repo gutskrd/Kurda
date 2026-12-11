@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
-import { fireLevel, signatureLayout, signatureSvg, storyCoverPath, treeSvg } from '@kurda/shared';
+import { GARDEN_KINDS, fireLevel, signatureLayout, signatureSvg, storyCoverPath } from '@kurda/shared';
+import { pictureUrl } from '../garden/GardenScene';
 import { useT } from '../i18n/I18nProvider';
 import { CheckIcon } from '../components/icons';
 import { Fire } from '../components/Fire';
@@ -35,7 +36,6 @@ export function HeroStage(): React.JSX.Element {
   const t = useT();
   const word = FIRST_WORDS[0]!;
   const mark = useMark('rojin');
-  const tree = useMemo(() => ({ __html: treeSvg({ species: 'hinar', stage: 3, size: 120, idPrefix: 'fphs' }) }), []);
 
   return (
     <div className="fp-hs" aria-hidden="true">
@@ -102,9 +102,9 @@ export function HeroStage(): React.JSX.Element {
         {t('landing.story.road.streak', { n: 4 })}
       </div>
 
-      <div className="fp-hs-card fp-hs-chip fp-hs-tree">
-        <span className="fp-hs-tree-art" dangerouslySetInnerHTML={tree} />
-        {t('landing.tree.after', { count: 8 })}
+      <div className="fp-hs-card fp-hs-chip fp-hs-garden">
+        <img className="fp-hs-garden-art" src={pictureUrl('pumpkin')} alt="" draggable={false} />
+        {t('garden.daily.gems', { count: GARDEN_KINDS.pumpkin.yields })}
       </div>
 
       <span className="fp-hs-tag fp-hs-tag--rojin">@rojin</span>

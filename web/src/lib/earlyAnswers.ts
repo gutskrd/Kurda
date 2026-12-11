@@ -18,7 +18,7 @@ const PAGES: ReadonlyArray<readonly [RegExp, (match: RegExpExecArray) => string[
   [/^\/app\/learn\/?$/, () => ['/me/daily-goal', '/courses', '/practice/due']],
   [/^\/app\/profile\/?$/, () => ['/me/wallet', '/me/inventory', '/friends?limit=1']],
   [/^\/app\/users\/([0-9a-f-]{36})\/?$/, (m) => [`/users/${m[1]}`, `/users/${m[1]}/friends?limit=12`]],
-  [/^\/app\/shop\/?$/, () => ['/shop', '/me/inventory', '/me/wallet', '/me/tree', '/letters?landings=1']],
+  [/^\/app\/shop\/?$/, () => ['/shop', '/me/inventory', '/me/wallet', '/me/garden', '/letters?landings=1']],
   [/^\/app\/messages\/?$/, () => ['/chat/conversations', '/friends/requests', '/me/groups/unread', '/letters?landings=1']],
   [/^\/app\/letters\/?$/, () => ['/letters?landings=1']],
 ];

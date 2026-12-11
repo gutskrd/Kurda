@@ -1,9 +1,9 @@
 import { useId } from 'react';
 import { Link } from 'react-router-dom';
-import { LETTER_BIRD_ORDER, LETTER_BIRD_PRICE, isMembersBird, letterBirdPrice } from '@kurda/shared';
+import { LETTER_BIRD_GEWHER, LETTER_BIRD_ORDER, LETTER_BIRD_PRICE, isMembersBird, letterBirdPrice } from '@kurda/shared';
 import type { MessageKey } from '../i18n/en';
 import { useLocale, useT } from '../i18n/I18nProvider';
-import { LockIcon, MembersIcon } from '../components/icons';
+import { GemIcon, LockIcon, MembersIcon } from '../components/icons';
 import { BirdBadge } from './LetterParts';
 
 /** Each bird by its name (its kind or its colour), for whoever cannot see the picture: by its number in the shared LETTER_BIRDS. */
@@ -23,7 +23,8 @@ export const BIRD_NAMES: readonly MessageKey[] = [
  * Choosing a bird under the window, where the sill's bird takes the picked colour. The first is free; another costs
  * Zêr (shared `letterBirdPrice`), shown with the balance before paying. The golden bird, on a row of its own, is free to
  * Hevalo+ members and locked for anyone else, with the way to Hevalo+ only for a known adult who could join
- * (`offerPlus`). The birds are radio buttons named by colour.
+ * (`offerPlus`). The birds are radio buttons named by colour. Where a bird costs Zêr it can be had for gems instead,
+ * when the server says how many gems there are.
  */
 export function BirdPicker({
   first,
@@ -33,10 +34,12 @@ export function BirdPicker({
   offerPlus,
   picked,
   zer,
+  gewher,
   busy,
   error,
   onPick,
   onConfirm,
+  onConfirmGems,
   onCancel,
 }: {
   /** choosing for the first time, for free; otherwise changing, for Zêr */
@@ -49,10 +52,13 @@ export function BirdPicker({
   offerPlus: boolean;
   picked: number;
   zer: number;
+  /** the gems available for a new bird instead; undefined from a server that does not offer it */
+  gewher?: number;
   busy: boolean;
   error: string | null;
   onPick: (bird: number) => void;
   onConfirm: () => void;
+  onConfirmGems: () => void;
   onCancel: () => void;
 }): React.JSX.Element {
   const t = useT();
@@ -62,12 +68,15 @@ export function BirdPicker({
   const price = letterBirdPrice({ chosen: !first, current, before, member }, picked);
   const short = price ? Math.max(0, price - zer) : 0;
   const same = !first && picked === current;
+  const gemsOffered = price !== null && price > 0 && gewher !== undefined;
+  const gemsShort = gemsOffered ? Math.max(0, LETTER_BIRD_GEWHER - gewher) : 0;
   return (
     <div className="letters-picker">
       <p id={titleId} className="letters-status letters-status--strong">
         {first ? t('letters.bird.chooseTitle') : t('letters.bird.changeTitle')}
       </p>
       <p className="letters-status">{first ? t('letters.bird.chooseLead', { price: number(LETTER_BIRD_PRICE) }) : t('letters.bird.changeLead', { price: number(LETTER_BIRD_PRICE), zer: number(zer) })}</p>
+      {!first && gewher !== undefined && <p className="letters-status">{t('letters.bird.gemsLead', { price: number(LETTER_BIRD_GEWHER), gewher: number(gewher) })}</p>}
       <fieldset className="letters-birds" aria-labelledby={titleId}>
         {LETTER_BIRD_ORDER.map((bird) => (
           <label key={bird} className={`letters-bird${bird === picked ? ' is-picked' : ''}${isMembersBird(bird) ? ' letters-bird--members' : ''}`}>
@@ -90,6 +99,7 @@ export function BirdPicker({
         </p>
       )}
       {short > 0 && <p className="letters-status">{t('letters.bird.short', { count: number(short) })}</p>}
+      {gemsOffered && !same && gemsShort > 0 && <p className="letters-status">{t('letters.bird.shortGems', { count: number(gemsShort) })}</p>}
       {error && (
         <p className="letters-picker-error" role="alert">
           {error}
@@ -106,6 +116,12 @@ export function BirdPicker({
         ) : (
           <button type="button" className="btn btn-primary letters-write" onClick={onConfirm} disabled={busy || same || short > 0}>
             {price === 0 ? t('letters.bird.choose') : t('letters.bird.buy', { price: number(price) })}
+          </button>
+        )}
+        {gemsOffered && (
+          <button type="button" className="btn btn-secondary letters-write" onClick={onConfirmGems} disabled={busy || same || gemsShort > 0}>
+            <GemIcon size={16} />
+            {t('letters.bird.buyGems', { price: number(LETTER_BIRD_GEWHER) })}
           </button>
         )}
         {!first && (

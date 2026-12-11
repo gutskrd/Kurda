@@ -18,10 +18,10 @@ export interface Direction {
 }
 
 /**
- * Right to left for Soranî and Arabic. The app does not flip its layout as a whole (nothing calls
- * I18nManager), so screens using this mirror themselves: rows start on the right, text is aligned and
- * directed right to left, chevrons point the other way. If I18nManager is ever turned on, the platform mirrors
- * everything and this steps aside rather than mirroring twice.
+ * Right to left for Soranî and Arabic. The platform never flips the layout as a whole: app.json turns its own
+ * right to left off, or a phone set to Arabic or Persian would mirror a Kurmancî or English screen. So screens
+ * using this mirror themselves: rows start on the right, text is aligned and directed right to left, chevrons point
+ * the other way. If the platform ever mirrors everything, this steps aside rather than mirroring twice.
  */
 export function useDirection(): Direction {
   const { rtl } = useI18n();

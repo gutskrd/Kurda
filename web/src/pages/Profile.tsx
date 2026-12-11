@@ -44,7 +44,7 @@ export function Profile(): React.JSX.Element {
 
   const [sections, setSections] = useState<ProfileSections | null>(null);
   // Badges, league and frame come from your public profile, not /me.
-  const [shown, setShown] = useState<Pick<PublicProfile, 'badges' | 'earnedBadges' | 'league' | 'frameSku' | 'frameUrl' | 'tree'> | null>(null);
+  const [shown, setShown] = useState<Pick<PublicProfile, 'badges' | 'earnedBadges' | 'league' | 'frameSku' | 'frameUrl' | 'garden'> | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -73,7 +73,7 @@ export function Profile(): React.JSX.Element {
       if (cancelled) return;
       if (p?.ok) {
         setSections(p.data.sections ?? null);
-        setShown({ badges: p.data.badges, earnedBadges: p.data.earnedBadges, league: p.data.league, frameSku: p.data.frameSku, frameUrl: p.data.frameUrl, tree: p.data.tree });
+        setShown({ badges: p.data.badges, earnedBadges: p.data.earnedBadges, league: p.data.league, frameSku: p.data.frameSku, frameUrl: p.data.frameUrl, garden: p.data.garden });
       }
       setLoading(false);
     })();
@@ -137,7 +137,7 @@ export function Profile(): React.JSX.Element {
             {me.knownAdult === true && <FriendCodeButton person={{ id: me.id, name: view.name, username: me.username, avatarUrl: view.avatarUrl }} />}
           </div>
         }
-        showcase={shown ? { tree: shown.tree, badges: shown.badges, earned: shown.earnedBadges, league: shown.league } : undefined}
+        showcase={shown ? { garden: shown.garden, badges: shown.badges, earned: shown.earnedBadges, league: shown.league } : undefined}
         // The three chosen again in your collection lead the row beside your handle from now on.
         onShowcase={(keys) =>
           setShown((s) => s && { ...s, badges: keys.flatMap((k) => (s.earnedBadges ?? s.badges ?? []).filter((b) => b.key === k)) })

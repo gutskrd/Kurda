@@ -2,7 +2,7 @@ import { Suspense, useLayoutEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import type { LevelInfo, ProfileBackground, ProfileIcon } from '../lib/types';
 import { Flag } from '../components/Flag';
-import { badgesInOrder, compactCount, fireLevel, toLeagueTier, type ProfileBadge, type ProfileLeague, type ProfileWordTag, type ShowcaseBadge, type TreeGlimpse } from '@kurda/shared';
+import { badgesInOrder, compactCount, fireLevel, toLeagueTier, type ProfileBadge, type ProfileLeague, type ProfileWordTag, type ShowcaseBadge, type GardenGlimpse } from '@kurda/shared';
 import { ProfileHead } from './ProfileHead';
 import { BadgePill } from './BadgeRow';
 import { Fire } from '../components/Fire';
@@ -12,7 +12,7 @@ import { useLocale, useT } from '../i18n/I18nProvider';
 import { useWordFit } from '../lib/useWordFit';
 import { lazyPart } from '../lib/lazyPart';
 
-// The collection, with every badge, tree and frame drawn, loads apart from the profile it opens from (lib/lazyPart.ts).
+// The collection, with every badge, garden and frame drawn, loads apart from the profile it opens from (lib/lazyPart.ts).
 const CollectionSheet = lazyPart(() => import('./CollectionSheet').then((m) => m.CollectionSheet));
 
 /** Normalized data a Hevalo profile renders (self or another user). */
@@ -207,8 +207,8 @@ export function FullProfile({
   corner?: React.ReactNode;
   /** what can be done here: edit and share, or the friend buttons */
   headerAction?: React.ReactNode;
-  /** what the badge row and the collection show: the league, the tree, the three chosen badges and every earned one */
-  showcase?: { tree?: TreeGlimpse | null; badges?: readonly ShowcaseBadge[]; earned?: readonly ProfileBadge[]; league?: ProfileLeague | null };
+  /** what the badge row and the collection show: the league, the garden, the three chosen badges and every earned one */
+  showcase?: { garden?: GardenGlimpse | null; badges?: readonly ShowcaseBadge[]; earned?: readonly ProfileBadge[]; league?: ProfileLeague | null };
   /** your own profile: the three badges shown first were chosen again in the collection */
   onShowcase?: (keys: string[]) => void;
   /** your own profile: another icon is worn, chosen in the collection */
@@ -280,7 +280,7 @@ export function FullProfile({
             showcase && (
               <BadgePill
                 league={toLeagueTier(showcase.league?.tier ?? null)}
-                tree={showcase.tree}
+                garden={showcase.garden}
                 badges={badges}
                 own={own}
                 title={collectionTitle}
@@ -329,7 +329,7 @@ export function FullProfile({
             <CollectionSheet
               open={collecting}
               onClose={() => setCollecting(false)}
-              owner={{ userId: view.id, name: view.name, own, league: showcase.league, tree: showcase.tree, showcase: showcase.badges, earned: showcase.earned }}
+              owner={{ userId: view.id, name: view.name, own, league: showcase.league, garden: showcase.garden, showcase: showcase.badges, earned: showcase.earned }}
               onShowcase={onShowcase}
               onWorn={onWorn}
             />

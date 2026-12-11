@@ -24,13 +24,13 @@ import {
   UserReportService,
 } from './report-service.js';
 import type { ReportsService } from '../moderation/reports-service.js';
-import type { TreeService } from '../trees/service.js';
+import type { GardenService } from '../garden/service.js';
 
 /** User search, public profiles and privacy. */
 export function registerSocialRoutes(
   server: FastifyInstance,
   social: SocialService,
-  deps: { reports?: ReportsService; trees?: Pick<TreeService, 'glimpse'> } = {},
+  deps: { reports?: ReportsService; gardens?: Pick<GardenService, 'glimpse'> } = {},
 ): void {
   const app = zodRoutes(server);
   const activity = new ProfileActivityService(app.db);
@@ -279,15 +279,15 @@ export function registerSocialRoutes(
       // Resolve cosmetics to URLs, derive the level, expose only safe favourites and strip every raw key and entitlement
       // field. Clients load media directly; the API never proxies images.
       const dto = toPublicProfileDto(profile, app.storage);
-      // The sections this profile shows, so the client renders the right tabs, and today's tree, which a private profile
+      // The sections this profile shows, so the client renders the right tabs, and the garden, which a private profile
       // keeps to itself.
-      const [sections, tree] = profile.private ? [null, null] : await Promise.all([activity.sections(id), deps.trees?.glimpse(id) ?? null]);
+      const [sections, garden] = profile.private ? [null, null] : await Promise.all([activity.sections(id), deps.gardens?.glimpse(id) ?? null]);
       // your own profile shows you the new photo a person is still checking, through a link only you get
       if (req.user?.id === id && app.hasDecorator('pictures')) {
         const pending = await app.db.query<{ k: string | null }>(`SELECT pending_profile_photo_key AS k FROM users WHERE id = $1`, [id]);
-        return { ...dto, sections, tree, profilePhotoPending: await app.pictures.ownerLink(pending.rows[0]?.k) };
+        return { ...dto, sections, garden, profilePhotoPending: await app.pictures.ownerLink(pending.rows[0]?.k) };
       }
-      return { ...dto, sections, tree };
+      return { ...dto, sections, garden };
     },
   );
 }

@@ -69,9 +69,9 @@ describe('agreeing again after the terms changed', () => {
     const open = vi.spyOn(Linking, 'openURL').mockResolvedValue(true);
     renderWithProviders(<ReconsentPrompt />);
     fireEvent.click(screen.getByRole('link', { name: 'Terms of use' }));
-    await waitFor(() => expect(open).toHaveBeenCalledWith('https://hevalo.app/terms'));
+    await waitFor(() => expect(open).toHaveBeenCalledWith('https://hevalo.app/terms?in=app&l=en'));
     fireEvent.click(screen.getByRole('link', { name: 'Privacy policy' }));
-    await waitFor(() => expect(open).toHaveBeenCalledWith('https://hevalo.app/privacy'));
+    await waitFor(() => expect(open).toHaveBeenCalledWith('https://hevalo.app/privacy?in=app&l=en'));
     fireEvent.click(screen.getByRole('button', { name: 'I don’t agree: delete my account' }));
     expect(confirmDelete).toHaveBeenCalledTimes(1);
   });

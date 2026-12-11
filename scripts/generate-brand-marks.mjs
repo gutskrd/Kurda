@@ -215,6 +215,8 @@ await write('mobile/assets/icon.png', await square(icon, 1024));
 // the sign-in page's mark beside the name: square, the app rounds it to its own corner
 await write('mobile/assets/logo-mark.png', await square(icon, 128));
 await write('mobile/assets/favicon.png', await square(await iconArt(1024, deer, 'green'), 48));
+// Google Play's store icon: 512 square as a full 32-bit picture, which its console asks for; the store rounds it
+await write('docs/app-store/screenshots/play-icon.png', await sharp(await square(icon, 512)).ensureAlpha().png().toBuffer());
 {
   // the splash opens on the icon itself, small enough that Android's round splash mask never reaches its corners
   const inner = Math.round(1024 * 0.46);

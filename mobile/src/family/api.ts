@@ -130,7 +130,8 @@ export const convertChild = (client: ApiClient, id: string, input: { email: stri
 export const setFamilyPin = (client: ApiClient, pin: string, proof: { currentPin?: string; password?: string } = {}): Promise<ApiResult<{ pinSet: true }>> =>
   client.put('/me/family/pin', { pin, ...proof });
 
-export const readAsks = (client: ApiClient): Promise<ApiResult<{ requests: PurchaseRequest[] }>> => client.get('/me/family/purchase-requests');
+/** The asks, and whether Hevalo+ is sold at all; a server from before that says nothing of it. */
+export const readAsks = (client: ApiClient): Promise<ApiResult<{ requests: PurchaseRequest[]; selling?: boolean }>> => client.get('/me/family/purchase-requests');
 export const askParent = (client: ApiClient, kind: PurchaseRequestKind, product: string): Promise<ApiResult<{ request: PurchaseRequest }>> =>
   client.post('/me/family/purchase-requests', { kind, product });
 export const answerAsk = (client: ApiClient, id: string, answer: 'approve' | 'decline'): Promise<ApiResult<{ request: PurchaseRequest }>> =>

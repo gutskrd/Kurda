@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   applyItemFilter,
@@ -25,15 +25,14 @@ import { PickFriendSkeleton, ShopSkeleton } from '../components/skeletons';
 import { Button } from '../components/Button';
 import { Modal } from '../components/Modal';
 import { Avatar } from '../components/Avatar';
-import { CoinIcon, EyeIcon, GiftIcon } from '../components/icons';
+import { CoinIcon, EyeIcon, GemIcon, GiftIcon } from '../components/icons';
 import { giftsWereOpened } from '../shop/useUnseenGifts';
 import { RefreshedNotice, type InventoryWithNotice } from '../shop/RefreshedItems';
 import { BuyConfirm } from '../shop/BuyConfirm';
 import { YourBird, useLettersHome } from '../shop/YourBird';
-import { YourTree } from '../shop/YourTree';
+import { YourGarden } from '../shop/YourGarden';
 import { ZerValue } from '../shop/ZerValue';
 import { GiftName } from '../gifts/GiftArt';
-import { useTree } from '../tree/useTree';
 import {
   FilterToggle,
   ItemSearch,
@@ -100,8 +99,16 @@ interface Tile {
   description: string | null;
   category: string;
   price: number;
+  /** the price in gems, for the cheaper items gems can buy; null where only Zêr does */
+  gewherPrice: number | null;
   assetUrl: string | null;
   owned: boolean;
+}
+
+/** What is being bought: an item, and whether with Zêr or with gems. */
+interface Asking {
+  tile: Tile;
+  currency: 'zer' | 'gewher';
 }
 
 /** A friend as `GET /friends` sends one (`FriendSummary`); it has `userId`, not `id`. */
@@ -144,9 +151,10 @@ function boughtMessage(sku: string, category: string): MessageKey {
  * per kind under All. Search (with or without Kurdish letters), sort and filters (affordable, free) live in the address,
  * so they survive a reload and Back. Anything priced asks first and says purchases are final, and anything worn can be
  * tried on your own profile first. The bundles lead the page (shop/Bundles.tsx); above the catalogue are your bird and
- * tree (shop/YourBird.tsx, shop/YourTree.tsx), bought or swapped here. Buying grants ownership; equipping is in Edit
+ * garden (shop/YourBird.tsx, shop/YourGarden.tsx), the garden's seeds bought with gems in the garden itself. Buying grants ownership; equipping is in Edit
  * Profile. The server owns prices, ownership and payment (POST /shop/purchase, /shop/bundles/purchase, /shop/gift).
- * The website sells no Zêr: a known adult is told it can be bought in the phone app, and nobody else is.
+ * The website sells no Zêr: a known adult is told it can be bought in the phone app, and nobody else is. The cheaper
+ * items can be bought with gems as well, which only learning earns, so a shortfall of gems points back to lessons.
  */
 export function Shop(): React.JSX.Element {
   const { client, user } = useAuth();
@@ -155,18 +163,30 @@ export function Shop(): React.JSX.Element {
   // Stock, ownership and balance are fetched fresh: a remembered shelf would offer again what was just bought.
   const shop = useApiGet<{ items: ShopItem[]; members?: ShopItem[] }>('/shop', { fresh: true });
   const inventory = useApiGet<InventoryWithNotice>('/me/inventory', { fresh: true });
-  const wallet = useApiGet<{ balances: { zer: number } }>('/me/wallet', { fresh: true });
+  const wallet = useApiGet<{ balances: { zer: number; gewher?: number } }>('/me/wallet', { fresh: true });
   // Bundles are priced for you (less what you own of them), so they are read fresh too.
   const bundles = useApiGet<BundlesView>('/shop/bundles', { fresh: true });
   const [view, setView] = useShopView();
   const ids = useIdPrefix('shop');
-  // Your bird and tree are fetched with the catalogue, so they arrive together.
+  // Your bird is fetched with the catalogue, so they arrive together.
   const letters = useLettersHome();
-  const tree = useTree();
 
   /** The Zêr learned since the wallet was read: a purchase or gift answers with the new balance. */
   const [known, setKnown] = useState<number | null>(null);
+  /** The gems learned since the wallet was read, as a purchase with gems answers with what is left. */
+  const [knownGems, setKnownGems] = useState<number | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
+  // Each purchase's key, kept while its answer was lost on the way, so trying the same purchase again is paid once.
+  const tries = useRef(new Map<string, string>());
+  const tryKey = (ask: string): string => {
+    const key = tries.current.get(ask) ?? requestId();
+    tries.current.set(ask, key);
+    return key;
+  };
+  const tried = (ask: string, error: ApiError | null): void => {
+    if (error && (error.kind === 'network' || error.kind === 'server')) return;
+    tries.current.delete(ask);
+  };
   const [msg, setMsg] = useState<{ kind: 'ok'; text: string } | { kind: 'err'; error: ApiError | string } | null>(null);
   /** The chat a gift just went to, where it waits wrapped. */
   const [giftChat, setGiftChat] = useState<Friend | null>(null);
@@ -174,8 +194,8 @@ export function Shop(): React.JSX.Element {
   /** The tile that just succeeded, for the one-shot celebration. */
   const [celebrating, setCelebrating] = useState<string | null>(null);
   const [gifting, setGifting] = useState<Tile | null>(null);
-  /** The item whose purchase is being confirmed. */
-  const [asking, setAsking] = useState<Tile | null>(null);
+  /** The item whose purchase is being confirmed, and with what. */
+  const [asking, setAsking] = useState<Asking | null>(null);
   /** The bundle opened from its card, and why its last purchase did not go through. */
   const [openBundle, setOpenBundle] = useState<BundleView | null>(null);
   const [bundleError, setBundleError] = useState<string | null>(null);
@@ -203,11 +223,13 @@ export function Shop(): React.JSX.Element {
   const royalState: RoyalState = !member ? 'locked' : royalWorn ? 'wearing' : 'member';
 
   const zer = known ?? wallet.data?.balances?.zer ?? null;
+  const gems = knownGems ?? wallet.data?.balances?.gewher ?? null;
   /** Whether this can be paid for now. */
   const canAfford = useCallback((tile: Tile): boolean => tile.price === 0 || (zer !== null && zer >= tile.price), [zer]);
 
-  /** The Zêr left after a bird or tree purchase, which the balance and prices then use. */
+  /** The Zêr left after a bird purchase, which the balance and prices then use. */
   const learnZer = useCallback((left: number) => setKnown(left), []);
+  const learnGems = useCallback((left: number) => setKnownGems(left), []);
 
   const ownedSkus = useMemo(() => {
     const s = new Set((inventory.data?.items ?? []).map((i) => i.sku));
@@ -224,6 +246,7 @@ export function Shop(): React.JSX.Element {
         description: shopItemDescription(i, locale),
         category: i.category,
         price: i.price,
+        gewherPrice: i.gewherPrice ?? null,
         assetUrl: i.assetUrl,
         owned: ownedSkus.has(i.sku),
       })),
@@ -240,11 +263,13 @@ export function Shop(): React.JSX.Element {
     if (busy) return;
     setBusy(bundle.id);
     setBundleError(null);
+    const ask = `bundle:${bundle.id}:${bundle.quote.price}`;
     const res = await client.post<BundlePurchaseResult>('/shop/bundles/purchase', {
       bundle: bundle.id,
-      idempotencyKey: requestId(),
+      idempotencyKey: tryKey(ask),
       expectedPrice: bundle.quote.price,
     });
+    tried(ask, res.ok ? null : res.error);
     setBusy(null);
     if (res.ok) {
       setKnown(res.data.balance);
@@ -288,41 +313,54 @@ export function Shop(): React.JSX.Element {
     setTimeout(() => setCelebrating((c) => (c === sku ? null : c)), 1100);
   }, []);
 
-  async function buy(tile: Tile): Promise<void> {
+  /** Buys at the price shown, in Zêr or in gems; the answer's balance is what is left of the one paid with. */
+  async function buy(tile: Tile, currency: 'zer' | 'gewher' = 'zer'): Promise<void> {
     if (busy || tile.owned) return;
+    const withGems = currency === 'gewher' && tile.gewherPrice !== null;
     setBusy(tile.sku);
     setMsg(null);
-    const res = await client.post<PurchaseResult>('/shop/purchase', {
-      sku: tile.sku,
-      idempotencyKey: requestId(),
-      expectedPrice: tile.price,
-    });
+    const ask = withGems ? `${tile.sku}:gewher:${tile.gewherPrice}` : `${tile.sku}:zer:${tile.price}`;
+    const idempotencyKey = tryKey(ask);
+    const res = await client.post<PurchaseResult>(
+      '/shop/purchase',
+      withGems
+        ? { sku: tile.sku, idempotencyKey, expectedPrice: tile.gewherPrice, currency: 'gewher' }
+        : { sku: tile.sku, idempotencyKey, expectedPrice: tile.price },
+    );
+    tried(ask, res.ok ? null : res.error);
     setBusy(null);
     if (res.ok) {
-      setKnown(res.data.balance);
+      if (withGems) setKnownGems(res.data.balance);
+      else setKnown(res.data.balance);
       setBought((prev) => new Set(prev).add(tile.sku));
       celebrate(tile.sku);
       setMsg({ kind: 'ok', text: t(boughtMessage(tile.sku, tile.category), { name: tile.name }) });
+    } else if (withGems && res.error.code === 'INSUFFICIENT_FUNDS') {
+      // Gems are never sold, so a shortfall says how many more and that lessons earn them.
+      setMsg({ kind: 'err', error: t('garden.shop.short', { count: Math.max(1, (tile.gewherPrice ?? 0) - (gems ?? 0)).toLocaleString(locale) }) });
+      wallet.reload();
+    } else if (withGems && res.error.code === 'NOT_FOR_GEWHER') {
+      setMsg({ kind: 'err', error: t('shop.notForGems', { name: tile.name }) });
+      shop.reload();
     } else {
       setMsg({ kind: 'err', error: res.error });
     }
   }
 
   /** Something priced asks first; something free is simply taken. */
-  function askToBuy(tile: Tile): void {
+  function askToBuy(tile: Tile, currency: 'zer' | 'gewher' = 'zer'): void {
     if (busy || tile.owned) return;
-    if (tile.price === 0) {
+    if (currency === 'zer' && tile.price === 0) {
       void buy(tile);
       return;
     }
     setMsg(null);
-    setAsking(tile);
+    setAsking({ tile, currency });
   }
 
   async function confirmBuy(): Promise<void> {
-    const tile = asking;
-    if (!tile) return;
-    await buy(tile);
+    if (!asking) return;
+    await buy(asking.tile, asking.currency);
     setAsking(null);
   }
 
@@ -357,6 +395,15 @@ export function Shop(): React.JSX.Element {
       <p className="page-sub">
         {t('shop.subtitle')}{' '}
         {zer !== null && <strong>{zer.toLocaleString(locale)} Zêr</strong>}
+        {gems !== null && (
+          <>
+            {' '}
+            <strong className="shop-gems">
+              <GemIcon size={15} />
+              {t('shop.gems', { count: gems.toLocaleString(locale) })}
+            </strong>
+          </>
+        )}
       </p>
       {ZER_ON_SALE && isKnownAdult(user) ? <p className="page-sub">{t('shop.zerInApp')}</p> : null}
     </div>
@@ -367,11 +414,11 @@ export function Shop(): React.JSX.Element {
       <div className="container">
         {header}
         {/*
-          The bird and the tree load on their own, so they stand in their places while the catalogue arrives. Keyed as
+          The bird and the garden load on their own, so they stand in their places while the catalogue arrives. Keyed as
           below, so the same two carry over when it does, with a pick or a question in progress kept.
         */}
-        <YourBird key="bird" home={letters} zer={zer} onZer={learnZer} />
-        <YourTree key="tree" tree={tree} zer={zer} onZer={learnZer} />
+        <YourBird key="bird" home={letters} zer={zer} onZer={learnZer} gems={gems} onGems={learnGems} />
+        <YourGarden key="garden" />
         <ShopSkeleton label="shop.loading" />
       </div>
     );
@@ -404,9 +451,11 @@ export function Shop(): React.JSX.Element {
       tiles={list}
       canAfford={canAfford}
       zer={zer}
+      gems={gems}
       busy={busy}
       celebrating={celebrating}
       onBuy={askToBuy}
+      onBuyGems={(tile) => askToBuy(tile, 'gewher')}
       onGift={setGifting}
       onPreview={(tile) => setPreview({ look: lookOf(tile) })}
     />
@@ -452,8 +501,8 @@ export function Shop(): React.JSX.Element {
         }}
       />
 
-      <YourBird key="bird" home={letters} zer={zer} onZer={learnZer} />
-      <YourTree key="tree" tree={tree} zer={zer} onZer={learnZer} />
+      <YourBird key="bird" home={letters} zer={zer} onZer={learnZer} gems={gems} onGems={learnGems} />
+      <YourGarden key="garden" />
 
       {tiles.length === 0 ? (
         <p className="muted">{t('shop.nothingYet')}</p>
@@ -504,7 +553,14 @@ export function Shop(): React.JSX.Element {
         </>
       )}
 
-      <BuyConfirm item={asking && { ...asking, currency: 'zer' }} busy={busy !== null} hold onConfirm={() => void confirmBuy()} onCancel={() => setAsking(null)} />
+      <BuyConfirm
+        item={asking && (asking.currency === 'gewher' ? { name: asking.tile.name, price: asking.tile.gewherPrice ?? 0, currency: 'gewher' } : { ...asking.tile, currency: 'zer' })}
+        balance={asking?.currency === 'gewher' ? gems : null}
+        busy={busy !== null}
+        hold
+        onConfirm={() => void confirmBuy()}
+        onCancel={() => setAsking(null)}
+      />
 
       <BundleSheet
         bundle={preview ? null : openBundle}
@@ -702,18 +758,23 @@ function ShopGrid({
   tiles,
   canAfford,
   zer,
+  gems,
   busy,
   celebrating,
   onBuy,
+  onBuyGems,
   onGift,
   onPreview,
 }: {
   tiles: Tile[];
   canAfford: (tile: Tile) => boolean;
   zer: number | null;
+  /** the gems held, for the items gems can buy too */
+  gems: number | null;
   busy: string | null;
   celebrating: string | null;
   onBuy: (tile: Tile) => void;
+  onBuyGems: (tile: Tile) => void;
   onGift: (tile: Tile) => void;
   /** tries a worn item on your own profile */
   onPreview: (tile: Tile) => void;
@@ -728,6 +789,7 @@ function ShopGrid({
         // Short on the tile's small button and price (12.3K), whole to screen readers and in the buy confirmation.
         const missing = !affordable && zer !== null ? tile.price - zer : null;
         const short = missing === null ? null : compactCount(missing, locale, 'up');
+        const gemsShort = tile.gewherPrice !== null && gems !== null ? Math.max(0, tile.gewherPrice - gems) : 0;
         const art = (
           <>
             <TileArt
@@ -809,6 +871,22 @@ function ShopGrid({
                     </button>
                   )}
                 </div>
+                {/* The cheaper items take gems too: their price on a button of its own, under the Zêr one. */}
+                {tile.gewherPrice !== null && tile.price > 0 && (
+                  <div className="shop-actions shop-gem-actions">
+                    <Button
+                      size="sm"
+                      variant="secondary"
+                      disabled={busy !== null || gems === null || gemsShort > 0}
+                      whyDisabled={gemsShort > 0 && busy === null ? t('garden.shop.short', { count: gemsShort.toLocaleString(locale) }) : null}
+                      aria-label={t('shop.buyWithGems', { name: tile.name, count: tile.gewherPrice.toLocaleString(locale) })}
+                      onClick={() => onBuyGems(tile)}
+                    >
+                      <GemIcon size={14} />
+                      {compactCount(tile.gewherPrice, locale)}
+                    </Button>
+                  </div>
+                )}
               </div>
             )}
           </figure>

@@ -171,14 +171,25 @@ describe('the title', () => {
   });
 });
 
-describe('water for the tree', () => {
-  it('says what the lesson earned the learner’s tree, and nothing where it earned none', () => {
-    show({ tree: { gained: 1, water: 3 } });
-    expect(screen.getByText('+1 water for your tree')).toBeInTheDocument();
+describe('the garden after a lesson', () => {
+  it('says the lesson woke the learner’s garden and names any keepsake it set down', () => {
+    show({ garden: { woke: true, keepsakes: ['sunStone'] } });
+    expect(screen.getByText('Your garden woke: what grows gathered gems for today.')).toBeInTheDocument();
+    expect(screen.getByText('A keepsake came to your garden: Kevirê Rojê.')).toBeInTheDocument();
+    expect(screen.queryByText(/water/i)).toBeNull();
     cleanup();
-    // No tree planted, a replay, or a server without trees: the results carry nothing about it.
+    // A later lesson the same day, a replay, or a server without gardens: nothing about it.
+    show({ garden: { woke: false, keepsakes: [] } });
+    expect(screen.queryByText(/garden woke/)).toBeNull();
+    cleanup();
     show();
-    expect(screen.queryByText(/water for your tree/)).toBeNull();
+    expect(screen.queryByText(/garden woke/)).toBeNull();
+  });
+
+  it('tells what the learning day the lesson counted brings to the garden in its first week', () => {
+    show({ garden: { woke: true, keepsakes: [], days: 6 } });
+    expect(screen.getByText('You can now drag things to move them.')).toBeInTheDocument();
+    expect(screen.getByText('You can now put things away in the shed.')).toBeInTheDocument();
   });
 });
 

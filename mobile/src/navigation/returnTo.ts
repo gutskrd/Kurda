@@ -15,7 +15,7 @@ export const ROOT_PLACES: ReadonlySet<keyof RootStackParamList> = new Set<keyof 
   'Rankings',
   'LeagueTable',
   'Badges',
-  'Tree',
+  'Garden',
   'FriendRequests',
   'Letters',
   'LetterWidget',

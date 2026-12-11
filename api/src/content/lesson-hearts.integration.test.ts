@@ -1,12 +1,14 @@
 /**
  * Hearts in lessons against real Postgres: a wrong first answer costs one, none left stops answers and the finish, a
- * potion fills them again once however often it is sent, and starting again is free. Potions come only from quest
- * chests, so a lesson gives none. Apps that do not ask for hearts get sessions without them.
+ * potion fills them again once however often it is sent, and starting again is free. Potions come from quest chests
+ * and are bought with gems, so a lesson gives none. Apps that do not ask for hearts get sessions without them.
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { FastifyInstance } from 'fastify';
 import pg from 'pg';
+import { POTION_CAP, POTION_GEWHER } from '@kurda/shared';
 import { buildApp } from '../app.js';
+import { WalletService } from '../wallet/service.js';
 import { loadConfig } from '../config/env.js';
 import { ContentRepository } from './repository.js';
 import { activate } from '../test/activate.js';
@@ -205,7 +207,7 @@ describe.skipIf(!DATABASE_URL)('lesson hearts (integration)', () => {
     expect((await authed(stranger, 'POST', `/sessions/${fresh.sessionId}/restart`)).statusCode).toBe(404);
   });
 
-  it('gives no potion for a flawless lesson: they come only from quest chests', async () => {
+  it('gives no potion for a flawless lesson: they come from quest chests and gems', async () => {
     const player = await register('hflaw');
     const { sessionId } = await start(player);
     await authed(player, 'POST', `/sessions/${sessionId}/answers`, { exerciseId: speaking, answer: { audioKey: `speaking/${sessionId}.m4a`, selfRating: 'good' } });
@@ -215,5 +217,26 @@ describe.skipIf(!DATABASE_URL)('lesson hearts (integration)', () => {
     expect(done.json().hearts).toEqual({ left: 3, max: 3 });
     expect(done.json().potionEarned).toBeUndefined();
     expect((await authed(player, 'GET', '/me/potions')).json()).toEqual({ potions: 0 });
+  });
+
+  it('sells a potion for gems onto a shelf with room, once for one request, and never past a full shelf', async () => {
+    const player = await register('hbuy');
+    const wallet = new WalletService(pool);
+    const buy = (requestId?: string) => authed(player, 'POST', '/me/potions/buy', requestId ? { requestId } : {});
+    expect((await buy()).statusCode).toBe(402);
+    await wallet.credit({ userId: player.id, currency: 'gewher', amount: POTION_GEWHER * (POTION_CAP + 1), reason: 'admin_adjustment', idempotencyKey: `hbuy:${player.id}` });
+    const requestId = '0b5e1c2d-7f3a-4e8b-9c1d-2a3b4c5d6e7f';
+    const first = await buy(requestId);
+    expect(first.statusCode, first.body).toBe(200);
+    expect(first.json()).toEqual({ potions: 1, gewher: POTION_GEWHER * POTION_CAP });
+    expect((await buy(requestId)).json()).toEqual({ potions: 1, gewher: POTION_GEWHER * POTION_CAP });
+    for (let n = 1; n < POTION_CAP; n++) expect((await buy()).statusCode).toBe(200);
+    const full = await buy();
+    expect(full.statusCode).toBe(409);
+    expect(full.json().code).toBe('POTIONS_FULL');
+    expect((await wallet.balances(player.id)).gewher).toBe(POTION_GEWHER);
+    expect(await wallet.verifyConsistency(player.id, 'gewher')).toBe(true);
+    const ledger = await pool.query(`SELECT reason, count(*)::int AS n FROM potion_ledger WHERE user_id = $1 GROUP BY reason`, [player.id]);
+    expect(ledger.rows).toEqual([{ reason: 'bought', n: POTION_CAP }]);
   });
 });

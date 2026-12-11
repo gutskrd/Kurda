@@ -133,8 +133,6 @@
   "stories/StoryReader.tsx": 1,
   "stories/StoryText.tsx": 6,
   "tags/TagsCard.tsx": 2,
-  "tree/ProfileTree.tsx": 2,
-  "tree/TreePage.tsx": 1,
   "ui/RankRow.tsx": 1,
   "whoami/Couch.tsx": 3,
   "whoami/WhoAmIStage.tsx": 6

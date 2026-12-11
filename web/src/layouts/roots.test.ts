@@ -40,7 +40,7 @@ const DEEPER = [
   '/app/rankings',
   '/app/rankings/league',
   '/app/badges',
-  '/app/tree',
+  '/app/garden',
   '/app/search',
   '/app/friends',
   '/app/letters',
@@ -78,8 +78,8 @@ describe('which pages are the root of a place', () => {
   it('gives every deeper page one place too, but for Search and somebody else’s profile, which belong to none', () => {
     const owners = (path: string): string[] => Object.entries(OWNS).filter(([, owns]) => owns(path)).map(([place]) => place);
     for (const path of DEEPER) expect(owners(path), path).toHaveLength(path === '/app/search' || path === '/app/users/u1' ? 0 : 1);
-    // the two that were nobody's: your tree is opened from your profile, letters by bird from Messages
-    expect(owners('/app/tree')).toEqual(['profile']);
+    // the two that were nobody's: your garden is opened from your profile, letters by bird from Messages
+    expect(owners('/app/garden')).toEqual(['profile']);
     expect(owners('/app/letters')).toEqual(['messages']);
     expect(owners('/app/letters/t1')).toEqual(['messages']);
   });

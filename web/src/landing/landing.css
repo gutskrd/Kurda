@@ -180,7 +180,7 @@
 .fp-answer:focus-visible,
 .fp-seg:focus-visible,
 .fp-player-hold:focus-visible,
-.fp-tree-dot:focus-visible,
+.fp-garden-dot:focus-visible,
 .fp-pill:focus-visible {
   outline: 2px solid var(--focus);
   outline-offset: 3px;
@@ -578,7 +578,7 @@
 .fp-hs-gloss {
   color: var(--ink-3);
 }
-/* the streak's fire and the tree, as small chips */
+/* the streak's fire and a garden's crop, as small chips */
 .fp-hs-chip {
   display: inline-flex;
   align-items: center;
@@ -594,20 +594,17 @@
   left: 150px;
   rotate: -8deg;
 }
-.fp-hs-tree {
+.fp-hs-garden {
   top: 70px;
   left: 640px;
   rotate: 7deg;
 }
-.fp-hs-tree-art {
+.fp-hs-garden-art {
   display: block;
-  width: 36px;
+  width: 40px;
   height: 36px;
   margin-block: -4px;
-}
-.fp-hs-tree-art svg {
-  width: 100%;
-  height: 100%;
+  object-fit: contain;
 }
 /* the members' names, as the tags beside what they made */
 .fp-hs-tag {
@@ -650,7 +647,7 @@
     top: 8px;
     left: 6px;
   }
-  .fp-hs-tree {
+  .fp-hs-garden {
     top: 0;
     left: auto;
     right: 6px;
@@ -1758,7 +1755,7 @@
 .fp-table .fp-wrap {
   display: grid;
 }
-/* the scene in a quiet panel under its head, as the tree's card and the shelf are */
+/* the scene in a quiet panel under its head, as the garden's card and the shelf are */
 .fp-table-scene {
   display: grid;
   justify-items: center;
@@ -1833,26 +1830,26 @@
   padding: 0 14px;
 }
 
-/* ---- the tree, grown as it comes into view ---------------------------------- */
-.fp-tree {
+/* ---- the garden, grown as it comes into view -------------------------------- */
+.fp-garden {
   padding-block: clamp(64px, 8.5vw, 128px);
 }
-.fp-tree-grid {
+.fp-garden-grid {
   display: grid;
   align-content: center;
   gap: 0;
 }
-.fp-tree .fp-head {
+.fp-garden .fp-head {
   margin-bottom: clamp(16px, 3vh, 32px);
 }
 /* Its place keeps the card's room before it draws. */
-.fp-tree-place {
+.fp-garden-place {
   width: min(100%, 820px);
   min-height: 470px;
   margin-inline: auto;
 }
-/* The card: what it has reached and the lessons so far over the tree, the track under it, and every stage beside it where there is room. */
-.fp-tree-card {
+/* The card: what it has reached and the lessons it opens from over the garden, the track under it, and every size beside it where there is room. */
+.fp-garden-card {
   display: grid;
   width: min(100%, 420px);
   margin-inline: auto;
@@ -1862,22 +1859,22 @@
   background: var(--surface);
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04), 0 24px 48px -30px rgba(0, 0, 0, 0.22);
 }
-.fp-tree-main {
+.fp-garden-main {
   display: grid;
   min-width: 0;
 }
-.fp-tree-top {
+.fp-garden-top {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
   gap: 12px;
   padding-inline: 6px;
 }
-.fp-tree-captions {
+.fp-garden-captions {
   display: grid;
   min-width: 0;
 }
-.fp-tree-caption {
+.fp-garden-caption {
   grid-area: 1 / 1;
   display: grid;
   gap: 2px;
@@ -1887,17 +1884,17 @@
   opacity: 0;
   transition: opacity 320ms ease;
 }
-.fp-tree-caption.is-on {
+.fp-garden-caption.is-on {
   opacity: 1;
 }
-.fp-tree-caption strong {
+.fp-garden-caption strong {
   color: var(--ink);
   font-size: var(--text-title);
   font-weight: 800;
   line-height: 1.1;
   letter-spacing: -0.02em;
 }
-.fp-tree-count {
+.fp-garden-count {
   display: grid;
   justify-items: end;
   gap: 2px;
@@ -1905,116 +1902,37 @@
   text-align: end;
   flex: none;
 }
-.fp-tree-count span {
+.fp-garden-count span {
   font-weight: 600;
   letter-spacing: 0.1em;
   text-transform: uppercase;
   color: var(--ink-3);
   line-height: 1.4;
 }
-.fp-tree-count strong {
+.fp-garden-count strong {
   order: -1;
   font-size: var(--text-title);
   font-weight: 800;
   line-height: 1.1;
   font-variant-numeric: tabular-nums;
 }
-[dir='rtl'] :is(.fp-tree-count span, .fp-tree-caption strong) {
+[dir='rtl'] :is(.fp-garden-count span, .fp-garden-caption strong) {
   letter-spacing: normal;
 }
-/* The tree, as large as the screen leaves room for, on a soft green light. */
-.fp-tree-art {
-  position: relative;
+/* The garden, as large as the screen leaves room for. */
+.fp-garden-art {
   width: min(100%, 340px);
   min-width: 190px;
-  aspect-ratio: 1;
-  margin: 4px auto 0;
+  margin: 8px auto 0;
 }
-.fp-tree-art::before {
-  content: '';
-  position: absolute;
-  inset: 6% 4% 2%;
-  border-radius: 50%;
-  background: radial-gradient(closest-side, color-mix(in srgb, var(--accent) 13%, transparent), transparent);
-}
-.fp-tree-layer {
-  position: absolute;
-  inset: 0;
-  opacity: 0;
-  transform: scale(0.92);
-  transform-origin: 50% 86%;
-  transition:
-    opacity 420ms ease,
-    transform 640ms var(--ease-spring);
-}
-.fp-tree-layer.is-past {
-  transform: scale(1.04);
-}
-.fp-tree-layer.is-on {
-  opacity: 1;
-  transform: none;
-}
-.fp-tree-layer svg {
-  display: block;
-  width: 100%;
-  height: 100%;
-}
-/* Three drops of water falling on it as it grows. */
-.fp-tree-drops {
-  position: absolute;
-  inset: 0;
-  z-index: 1;
-  pointer-events: none;
-}
-.fp-tree-drops i {
-  position: absolute;
-  top: 4%;
-  width: 12px;
-  height: 12px;
-  border-radius: 0 50% 50% 50%;
-  rotate: 45deg;
-  background: radial-gradient(circle at 62% 62%, #bfe3fb 0 18%, transparent 22%), #4c9fe0;
-  opacity: 0;
-  animation: fp-tree-drop 900ms cubic-bezier(0.5, 0, 0.9, 0.6) both;
-}
-.fp-tree-drops i:nth-child(1) {
-  left: 40%;
-}
-.fp-tree-drops i:nth-child(2) {
-  left: 53%;
-  animation-delay: 140ms;
-}
-.fp-tree-drops i:nth-child(3) {
-  left: 47%;
-  animation-delay: 280ms;
-}
-@keyframes fp-tree-drop {
-  0% {
-    top: 4%;
-    opacity: 0;
-    scale: 0.6;
-  }
-  15% {
-    opacity: 0.95;
-  }
-  85% {
-    opacity: 0.95;
-  }
-  100% {
-    top: 66%;
-    opacity: 0;
-    scale: 1;
-  }
-}
-/* The track toward the great tree, a mark for each stage on it, filled as far as the scroll has grown it. */
-.fp-tree-track {
-  --tree-rail-in: 20px;
+.fp-garden-track {
+  --garden-rail-in: 20px;
   position: relative;
   margin-top: 8px;
   padding-inline: 6px;
 }
-.fp-tree-track::before,
-.fp-tree-fill {
+.fp-garden-track::before,
+.fp-garden-fill {
   content: '';
   position: absolute;
   top: 50%;
@@ -2022,23 +1940,23 @@
   border-radius: 2px;
   translate: 0 -50%;
 }
-.fp-tree-track::before {
-  inset-inline: var(--tree-rail-in);
+.fp-garden-track::before {
+  inset-inline: var(--garden-rail-in);
   background: var(--surface-3);
 }
-.fp-tree-fill {
-  inset-inline-start: var(--tree-rail-in);
-  width: calc((100% - 2 * var(--tree-rail-in)) * var(--tree-track, 0));
+.fp-garden-fill {
+  inset-inline-start: var(--garden-rail-in);
+  width: calc((100% - 2 * var(--garden-rail-in)) * var(--garden-track, 0));
   background: var(--accent);
   transition: width 160ms linear;
 }
-.fp-tree-dots {
+.fp-garden-dots {
   --reach-room-x: 4px;
   position: relative;
   display: flex;
   justify-content: space-between;
 }
-.fp-tree-dot {
+.fp-garden-dot {
   position: relative;
   width: 28px;
   height: 28px;
@@ -2047,7 +1965,7 @@
   background: none;
   cursor: pointer;
 }
-.fp-tree-dot::after {
+.fp-garden-dot::after {
   content: '';
   position: absolute;
   inset: 8px;
@@ -2059,24 +1977,24 @@
     border-color var(--dur) ease,
     transform var(--dur-slow) var(--ease-spring);
 }
-.fp-tree-dot.is-past::after {
+.fp-garden-dot.is-past::after {
   border-color: var(--accent);
   background: var(--accent);
 }
-.fp-tree-dot.is-on::after {
+.fp-garden-dot.is-on::after {
   border-color: var(--accent);
   background: var(--surface);
   box-shadow: inset 0 0 0 3px var(--accent);
   transform: scale(1.45);
 }
-/* Every stage in order, beside the tree where there is room: done, the one reached, and those still to come. */
-.fp-tree-steps {
+/* Every size in order, beside the garden where there is room: done, the one reached, and those still to come. */
+.fp-garden-steps {
   display: none;
   margin: 0;
   padding: 0;
   list-style: none;
 }
-.fp-tree-step {
+.fp-garden-step {
   position: relative;
   display: grid;
   grid-template-columns: 22px minmax(0, 1fr);
@@ -2085,7 +2003,7 @@
   color: var(--ink-4);
   line-height: 1.4;
 }
-.fp-tree-step:not(:last-child)::before {
+.fp-garden-step:not(:last-child)::before {
   content: '';
   position: absolute;
   inset-inline-start: 10px;
@@ -2095,10 +2013,10 @@
   border-radius: 1px;
   background: var(--border);
 }
-.fp-tree-step.is-past::before {
+.fp-garden-step.is-past::before {
   background: var(--accent);
 }
-.fp-tree-step-mark {
+.fp-garden-step-mark {
   grid-row: span 2;
   justify-self: center;
   width: 14px;
@@ -2111,41 +2029,41 @@
     background var(--dur) ease,
     border-color var(--dur) ease;
 }
-.fp-tree-step strong {
+.fp-garden-step strong {
   grid-column: 2;
   color: var(--ink-3);
   font-weight: 600;
   transition: color var(--dur) ease;
 }
-.fp-tree-step > span:last-child {
+.fp-garden-step > span:last-child {
   grid-column: 2;
 }
-.fp-tree-step.is-past .fp-tree-step-mark {
+.fp-garden-step.is-past .fp-garden-step-mark {
   border-color: var(--accent);
   background: var(--accent);
 }
-.fp-tree-step.is-past strong {
+.fp-garden-step.is-past strong {
   color: var(--ink-2);
 }
-.fp-tree-step.is-on .fp-tree-step-mark {
+.fp-garden-step.is-on .fp-garden-step-mark {
   border-color: var(--accent);
   box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 22%, transparent);
 }
-.fp-tree-step.is-on strong {
+.fp-garden-step.is-on strong {
   color: var(--ink);
   font-weight: 800;
 }
-.fp-tree-step.is-on > span:last-child {
+.fp-garden-step.is-on > span:last-child {
   color: var(--ink-3);
 }
 @media (min-width: 1000px) {
-  .fp-tree-card {
+  .fp-garden-card {
     width: 100%;
     grid-template-columns: 240px minmax(0, 1fr);
     gap: 32px;
     padding: 26px 28px 18px;
   }
-  .fp-tree-steps {
+  .fp-garden-steps {
     display: grid;
     align-content: center;
     padding-inline-end: 28px;
@@ -2474,7 +2392,7 @@
 /*
  * The road's apple scene (AppleScene.tsx, the road's own path.css), its box flush with the page's start edge as it is
  * with the screen's on the road: cut off there, where Hevalo leans in, and let run on past its foot as far as his body
- * goes before it leaves by the edge. On a wide screen it tucks up into the foot of the tree's section, under its words;
+ * goes before it leaves by the edge. On a wide screen it tucks up into the foot of the garden's section, under its words;
  * on a narrower one it stands just after it. Its place keeps its size before it draws.
  */
 .fp-apple {
@@ -2482,7 +2400,7 @@
   z-index: 1;
   width: 150px;
   height: 164px;
-  /* into the quiet foot of the tree's section, below its stage dots */
+  /* into the quiet foot of the garden's section, below its stage dots */
   margin-top: -40px;
 }
 .fp-apple-edge {
@@ -2799,8 +2717,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .fp-pill-text,
-  .fp-tree-caption,
-  .fp-tree-layer {
+  .fp-garden-caption {
     transition: none;
   }
   .fp-phone-hold,

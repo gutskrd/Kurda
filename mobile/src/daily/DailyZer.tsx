@@ -21,12 +21,12 @@ const COIN = 36;
 const COIN_STAGE = 44;
 
 /**
- * Today's Zêr inside the daily view, as on the website: the day's reward with a claim button (the server sets the
- * amount), a lesson first until one is finished today, or tomorrow once taken, and the cycle as a quiet row of coins.
- * A claim plays the app's celebration around the coin once, with a word from Xezo, and tells the rest of the app
- * (`dailyClaimed`), so Learn's purse shows the new Zêr. The Zêr is a Hevalo+ member's; everyone claims the day for a
- * small gift in the gift bag, said with the claim, and a free account the server knows is an adult hears with its claim
- * that members also earn Zêr here, while Hevalo+ is on sale.
+ * Today's reward inside the daily view, as on the website: the day's gems for the garden, and a Hevalo+ member's Zêr,
+ * with a claim button (the server sets the amounts), a lesson first until one is finished today, or tomorrow once taken,
+ * and the cycle as a quiet row of dots. A claim plays the app's celebration around the coin or gem once, with a word from
+ * Xezo, and tells the rest of the app (`dailyClaimed`), so Learn's purse shows the new balances. Everyone gets a small
+ * gift for the gift bag with the claim, said with it, and a free account the server knows is an adult hears with its
+ * claim that members also earn Zêr here, while Hevalo+ is on sale.
  */
 export function DailyZer({ daily, onClaimed, onLearn }: { daily: DailyStatus; onClaimed: (daily: DailyStatus) => void; onLearn?: () => void }): React.JSX.Element {
   const { client } = useAuth();
@@ -65,36 +65,59 @@ export function DailyZer({ daily, onClaimed, onLearn }: { daily: DailyStatus; on
   const gift = landed?.bagGift ?? null;
   const giftMeant = gift ? giftMeaning(gift.sku, locale) : null;
   const giftWords = gift ? t('daily.gift.landed', { item: giftMeant ? `${gift.name} (${giftMeant})` : gift.name }) : null;
-  const words = member
-    ? landed
-      ? t('rewards.claimedZer', { amount: n(landed.reward) })
-      : action === 'claim'
-        ? t('daily.dayReward', { day: n(daily.claimableDay), amount: n(daily.reward) })
-        : action === 'learnFirst'
-          ? t('daily.learnFirst', { amount: n(daily.reward) })
-          : t('daily.comeBack')
-    : landed
-      ? (giftWords ?? t('daily.gift.full'))
-      : action === 'claim'
-        ? t('daily.gift.claim')
-        : action === 'learnFirst'
-          ? t('daily.gift.learnFirst')
-          : t('daily.comeBack');
+  // The garden's gems, everyone's; an older server without them leaves the Zêr and the gift as they were.
+  const gems = daily.gewher;
+  const paid = { day: n(daily.claimableDay), amount: n(daily.reward), gems: n(gems ?? 0) };
+  const words =
+    gems === undefined
+      ? member
+        ? landed
+          ? t('rewards.claimedZer', { amount: n(landed.reward) })
+          : action === 'claim'
+            ? t('daily.dayReward', paid)
+            : action === 'learnFirst'
+              ? t('daily.learnFirst', paid)
+              : t('daily.comeBack')
+        : landed
+          ? (giftWords ?? t('daily.gift.full'))
+          : action === 'claim'
+            ? t('daily.gift.claim')
+            : action === 'learnFirst'
+              ? t('daily.gift.learnFirst')
+              : t('daily.comeBack')
+      : landed
+        ? member
+          ? t('daily.claimedBoth', { amount: n(landed.reward), gems: n(landed.gewher ?? 0) })
+          : t('daily.gems.claimed', { gems: n(landed.gewher ?? 0) })
+        : action === 'claim'
+          ? t(member ? 'daily.dayRewardBoth' : 'daily.gems.day', paid)
+          : action === 'learnFirst'
+            ? t(member ? 'daily.learnFirstBoth' : 'daily.gems.learnFirst', paid)
+            : t(member ? 'daily.comeBack' : 'daily.gems.comeBack');
+  // The gift line sits under the reward; without gems, someone without the Zêr hears of the gift as the reward itself.
+  const giftLine = gems !== undefined || member ? giftWords : null;
+  // The coin for a member, the gem for anyone else, and the gift where an older server pays neither.
+  const mark: 'coin' | 'gem' | null = member ? 'coin' : gems === undefined ? null : 'gem';
+  const schedule = member ? daily.schedule : (daily.gewherSchedule ?? []);
 
   return (
     <View style={[styles.card, { backgroundColor: colors.surface }]} testID="daily-zer">
       <View style={[styles.top, { flexDirection: dir.row }]}>
-        <View style={[styles.coin, { backgroundColor: wash(colors.gold) }]} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
-          {member ? landed ? <ClaimedCoin /> : <Icon name="coin" size={COIN} /> : <Icon name="gift" size={COIN - 12} color={colors.goldText} />}
+        <View
+          style={[styles.coin, { backgroundColor: wash(mark === 'gem' ? colors.success : colors.gold) }]}
+          importantForAccessibility="no-hide-descendants"
+          accessibilityElementsHidden
+        >
+          {mark ? landed ? <ClaimedCoin icon={mark} /> : <Icon name={mark} size={COIN} /> : <Icon name="gift" size={COIN - 12} color={colors.goldText} />}
         </View>
         <View style={styles.words}>
           <Text style={[styles.title, dir.text, { color: colors.textPrimary }]} accessibilityRole="header">
-            {t(member ? 'daily.title' : 'daily.gift.title')}
+            {t(member ? 'daily.title' : gems === undefined ? 'daily.gift.title' : 'daily.gems.title')}
           </Text>
           <Text style={[styles.line, dir.text, { color: colors.textSecondary }]} accessibilityLiveRegion={landed ? 'polite' : undefined}>
             {words}
           </Text>
-          {member && giftWords ? <Text style={[styles.line, dir.text, { color: colors.textSecondary }]}>{giftWords}</Text> : null}
+          {giftLine ? <Text style={[styles.line, dir.text, { color: colors.textSecondary }]}>{giftLine}</Text> : null}
           {!member && landed && plusPitchAllowed(landed.nudges) ? (
             <Text style={[styles.line, dir.text, { color: colors.textSecondary }]}>{t('gift.membersEarnZer')}</Text>
           ) : null}
@@ -103,9 +126,9 @@ export function DailyZer({ daily, onClaimed, onLearn }: { daily: DailyStatus; on
               {failed}
             </Text>
           ) : null}
-          {member ? (
-          <View style={[styles.cycle, { flexDirection: dir.row }]} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
-            {daily.schedule.map((_, i) => {
+          {(member || gems !== undefined) && schedule.length > 0 ? (
+          <View style={[styles.cycle, { flexDirection: dir.row }]} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden testID="daily-cycle">
+            {schedule.map((_, i) => {
               const cell = cellState(daily, i + 1);
               return (
                 <View
@@ -139,8 +162,8 @@ export function DailyZer({ daily, onClaimed, onLearn }: { daily: DailyStatus; on
   );
 }
 
-/** The coin after a claim: it springs in with the ring and flecks the app celebrates with, once; under Reduce Motion it fades in. */
-function ClaimedCoin(): React.JSX.Element {
+/** The coin or gem after a claim: it springs in with the ring and flecks the app celebrates with, once; under Reduce Motion it fades in. */
+function ClaimedCoin({ icon }: { icon: 'coin' | 'gem' }): React.JSX.Element {
   const { colors } = useTheme();
   const moment = useCelebration();
   const scale = moment.plan.travel ? moment.art.interpolate({ inputRange: [0, 1], outputRange: [0.6, 1] }) : 1;
@@ -150,7 +173,7 @@ function ClaimedCoin(): React.JSX.Element {
       {moment.plan.travel ? <GlowRing progress={moment.ring} colour={colors.gold} size={COIN_STAGE + 16} /> : null}
       {moment.plan.travel ? <ConfettiBurst progress={moment.burst} count={8} seed={7} colours={[colors.primary, colors.textSecondary]} reach={40} /> : null}
       <Animated.View style={{ opacity, transform: [{ scale }] }}>
-        <Icon name="coin" size={COIN} />
+        <Icon name={icon} size={COIN} />
       </Animated.View>
     </View>
   );

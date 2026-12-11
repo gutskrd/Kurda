@@ -31,7 +31,7 @@ import {
   type PigeonPose,
 } from '@kurda/shared';
 import { prefersReducedMotion } from '../lib/motion';
-import { useTreeSky } from '../tree/TreeScene';
+import { useSky } from './sky';
 
 /**
  * The letters page window (shared/src/art/letters.ts and letter-sky.ts), seen from inside: the hour's landscape, the
@@ -292,7 +292,7 @@ function Flying({ bird, spot, facingLeft, back }: { bird: number; spot: LetterSp
 }
 
 /** One layer of the window, moved by the pointer as far as its depth says. */
-function Layer({ part, sky, id }: { part: LetterWindowPart; sky: ReturnType<typeof useTreeSky>; id: string }): React.JSX.Element {
+function Layer({ part, sky, id }: { part: LetterWindowPart; sky: ReturnType<typeof useSky>; id: string }): React.JSX.Element {
   const svg = useMemo(() => ({ __html: letterWindowSvg({ sky, part, size: 480, idPrefix: `${id}${part}` }) }), [sky, part, id]);
   return (
     <span className={`lw-layer lw-layer--${part}`} style={{ '--depth': LETTER_WINDOW_DEPTH[part] } as React.CSSProperties}>
@@ -580,7 +580,7 @@ export function LetterWindow({
   /** a bird flying in has come down on the sill, in your own bird's spot or the visitor's: its letter is there from now on */
   onTouchdown?: (spot: 'own' | 'sill') => void;
 }): React.JSX.Element {
-  const sky = useTreeSky();
+  const sky = useSky();
   const id = `w${cleanId(useId())}`;
   const frame = useRef<HTMLDivElement>(null);
   const own = useMemo(() => ownLife(scene.own), [scene.own]);

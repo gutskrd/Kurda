@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Animated, StyleSheet, View, type TextStyle, type ViewStyle } from 'react-native';
+import { AccessibilityInfo, Animated, Platform, StyleSheet, View, type TextStyle, type ViewStyle } from 'react-native';
 import { Text } from '../../theme/Text';
 import { Pressable } from '../../theme/Pressable';
 import { answerDiff, isSoraniDialect, type DiffSegment, type ExerciseType, type LessonLang, type RecordingVoice } from '@kurda/shared';
@@ -155,6 +155,14 @@ export function FeedbackFooter({
     return () => clearTimeout(id);
   }, [feedback, loaded, play]);
 
+  // One sentence for screen readers: the verdict in the reader's words, then the praise.
+  const verdict = feedback ? t(feedbackTitle(feedback)) : '';
+  const spoken = praise ? `${verdict}. ${praise}` : verdict;
+  // Android reads the verdict's live region as it appears; iOS has no live regions, so VoiceOver is told the verdict.
+  useEffect(() => {
+    if (feedback && Platform.OS === 'ios') AccessibilityInfo.announceForAccessibility?.(spoken);
+  }, [feedback, spoken]);
+
   if (!feedback) {
     // Nothing to show (self-submitting pairs): no bar, only the room at the foot.
     const bare = answersItself && !putAway && !putOff;
@@ -189,10 +197,7 @@ export function FeedbackFooter({
 
   const good = feedback.accepted;
   const tint = good ? colors.success : colors.danger;
-  const verdict = t(feedbackTitle(feedback));
   const headline = praise ?? verdict;
-  // One sentence for screen readers: the verdict in the reader's words, then the praise.
-  const spoken = praise ? `${verdict}. ${praise}` : verdict;
   // From just below the screen: its own height once measured, and further than any sheet until then.
   const translateY = reduce ? 0 : slide.interpolate({ inputRange: [0, 1], outputRange: [height || 600, 0] });
   const typed = TYPED.has(feedback.exerciseType) && feedback.given !== undefined && !!feedback.correction;

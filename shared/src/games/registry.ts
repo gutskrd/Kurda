@@ -12,10 +12,12 @@ import type { UnitTone } from '../lesson-path.js';
 import { DAY_MS } from '../time.js';
 import type { GameContentKind } from './content.js';
 import { GAME_DIALECTS, type GameDialect } from './dialect.js';
+import { FLIGHT_MIN_WORDS } from './flight/rules.js';
 import { QUIZ_MIN_PLAYERS, QUIZ_MIN_WORDS, QUIZ_SEATS_PLUS } from './quiz/rules.js';
 
 export const LEARN_GAME_IDS = [
   'build-sentence',
+  'cloud-flight',
   'memory-thief',
   'hear-it',
   'detective',
@@ -72,7 +74,7 @@ export const TRUSTED_SOURCES = ['lesson-sentences', 'conversations', 'vocabulary
 export type TrustedSource = (typeof TRUSTED_SOURCES)[number];
 
 /** A game card's picture by name; each app draws it from its own icon set (the phone's names are these; the browser maps them). */
-export type GameGlyph = 'tiles' | 'eye' | 'headphones' | 'search' | 'text-t' | 'people' | 'question';
+export type GameGlyph = 'tiles' | 'bird' | 'eye' | 'headphones' | 'search' | 'text-t' | 'people' | 'question';
 
 export interface LearnGame {
   id: LearnGameId;
@@ -111,6 +113,21 @@ export const LEARN_GAMES: readonly LearnGame[] = [
     dialects: GAME_DIALECTS,
     glyph: 'tiles',
     tone: 'clay',
+  },
+  {
+    // Kevok, the cloud flight: alone, from the hand-checked word cards (flight/rules.ts).
+    id: 'cloud-flight',
+    mode: 'solo',
+    place: 'games',
+    players: { min: 1, max: 1 },
+    freeText: false,
+    sources: ['vocabulary'],
+    contentKinds: [],
+    minimum: FLIGHT_MIN_WORDS,
+    xpSources: [],
+    dialects: GAME_DIALECTS,
+    glyph: 'bird',
+    tone: 'river',
   },
   {
     id: 'memory-thief',

@@ -123,6 +123,8 @@ interface AuthContextValue {
    * app opened (offline/account.ts); false once /me has answered.
    */
   fromPhone: boolean;
+  /** The launch asked Hevalo who is signed in and had no answer, and is asking again: the launch screen says so. */
+  reaching: boolean;
   /**
    * Signed in as a guest (`user.guest`). A guest is `signedIn` like anyone; places that need an account ask through the
    * account gate (auth/AccountGate).
@@ -332,6 +334,7 @@ export function AuthProvider({
   const [restoreRound, setRestoreRound] = useState(0);
   // How many restores in a row could not reach Hevalo, so each waits a little longer than the last.
   const unreached = useRef(0);
+  const [reaching, setReaching] = useState(false);
 
   const client = useMemo(
     () =>
@@ -379,6 +382,7 @@ export function AuthProvider({
       if (lastsAMinute(tokens.accessToken)) client.prefetch(FIRST_QUESTIONS, tokens.accessToken);
       const me = await client.get<{ user: SessionUser }>('/me');
       if (cancelled) return;
+      setReaching(!me.ok && unreachable(me.error));
       if (me.ok) {
         unreached.current = 0;
         showUser(me.data.user);
@@ -443,6 +447,7 @@ export function AuthProvider({
     status,
     user,
     fromPhone,
+    reaching,
     isGuest: user?.guest === true,
     isChild: user?.kind === 'child',
     client,

@@ -97,15 +97,23 @@ describe('the results cards', () => {
   });
 });
 
-describe('water for the tree', () => {
-  it('says what the lesson earned the learner’s tree, and nothing where it earned none', async () => {
-    show({ results: { ...results, tree: { gained: 1, water: 3 } } });
-    expect(await screen.findByText('+1 water for your tree')).toBeTruthy();
+describe('the garden', () => {
+  it('tells what the learning day the lesson counted brings to the garden in its first week', async () => {
+    show({ results: { ...results, garden: { woke: true, keepsakes: [], days: 6 } } });
+    expect((await screen.findByTestId('lesson-garden-new-0')).textContent).toBe('You can now drag things to move them.');
+    expect(screen.getByTestId('lesson-garden-new-1').textContent).toBe('You can now put things away in the shed.');
+  });
+
+  it('says any keepsake the lesson set down in the learner’s garden, and never water, which the well brings', async () => {
+    show({ results: { ...results, garden: { woke: true, keepsakes: ['sunStone'] } } });
+    expect((await screen.findByTestId('lesson-keepsake-sunStone')).textContent).toBe('A keepsake came to your garden: Kevirê Rojê.');
+    expect(screen.queryByText(/water/i)).toBeNull();
+    expect(screen.queryByText(/rain/i)).toBeNull();
     cleanup();
-    // No tree, a replay, or a server without trees: the results say nothing about it.
+    // A replay, or a server without gardens: the results say nothing about it.
     show();
     await screen.findByRole('button', { name: /Continue|Next lesson|Done|Back to your path/ });
-    expect(screen.queryByTestId('lesson-water')).toBeNull();
+    expect(screen.queryByText(/keepsake/)).toBeNull();
   });
 });
 

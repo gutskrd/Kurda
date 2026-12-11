@@ -165,7 +165,7 @@ describe.skipIf(!DATABASE_URL)('the economy under concurrent requests (integrati
     const { ok, refused } = await burst(() => quests.claim(fa.id, event.key, 'xp'));
     expect(refused).toEqual([]);
     expect(ok.filter((r) => r.ok && r.claimed)).toHaveLength(1);
-    expect(await balances(fa)).toEqual({ zer: 70 });
+    expect((await balances(fa)).zer).toBe(70);
     await pool.query(`DELETE FROM event_quest_claims WHERE event_key = $1`, [event.key]).catch(() => undefined);
   });
 

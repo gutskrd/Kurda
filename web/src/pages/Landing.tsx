@@ -24,7 +24,7 @@ import '../landing/landing.css';
  */
 
 const StoryPlayer = lazy(() => import('../landing/Stories').then((m) => ({ default: m.StoryPlayer })));
-const TreeGrowth = lazy(() => import('../landing/TreeGrowth').then((m) => ({ default: m.TreeGrowth })));
+const GardenGrowth = lazy(() => import('../landing/GardenGrowth').then((m) => ({ default: m.GardenGrowth })));
 const PhoneArt = lazy(() => import('../landing/PhoneArt').then((m) => ({ default: m.PhoneArt })));
 const GameFlip = lazy(() => import('../landing/GameFlip').then((m) => ({ default: m.GameFlip })));
 const AppleScene = lazy(() => import('../landing/AppleScene').then((m) => ({ default: m.AppleScene })));
@@ -143,17 +143,17 @@ export function Landing(): React.JSX.Element {
 
       <Table />
 
-      <section id="tree" className="fp-tree" aria-labelledby="fp-tree-title">
-        <div className="fp-wrap fp-tree-grid">
+      <section id="garden" className="fp-garden" aria-labelledby="fp-garden-title">
+        <div className="fp-wrap fp-garden-grid">
           <header className="fp-head fp-head--center fp-reveal">
-            <p className="fp-eyebrow">{t('landing.eyebrow.tree')}</p>
-            <h2 id="fp-tree-title" className="fp-h2">
-              {t('landing.tree.title')}
+            <p className="fp-eyebrow">{t('landing.eyebrow.garden')}</p>
+            <h2 id="fp-garden-title" className="fp-h2">
+              {t('landing.garden.title')}
             </h2>
-            <p className="fp-lead">{t('landing.tree.lead')}</p>
+            <p className="fp-lead">{t('landing.garden.lead')}</p>
           </header>
-          <Later settled={settled} className="fp-tree-place fp-reveal">
-            <TreeGrowth />
+          <Later settled={settled} className="fp-garden-place fp-reveal">
+            <GardenGrowth />
           </Later>
         </div>
       </section>

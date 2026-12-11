@@ -4,6 +4,7 @@ import {
   jumpMistakesAllowed,
   jumpPassed,
   unitTone,
+  type GardenLesson,
   type LessonLang,
   type PracticeHub,
   type PracticeMode,
@@ -26,7 +27,8 @@ import { PRACTICE_TARGET, PRACTICE_MIN, selectPracticeItems } from './practice-s
 import { modelAudioAfterAnswer } from '../lessonaudio/delivery.js';
 import { settleJump, type JumpOutcome, type JumpTarget } from '../jump/settle.js';
 import { moveQuests } from '../quests/service.js';
-import { earnWater, type WaterEarned } from '../trees/service.js';
+import { gardenLearned } from '../garden/service.js';
+import { WalletService } from '../wallet/service.js';
 
 /** Practice sessions earn half the XP a fresh lesson does. */
 export const PRACTICE_XP_FACTOR = 0.5;
@@ -162,8 +164,8 @@ export interface PracticeResults {
   jump?: JumpOutcome;
   /** today's quests this session moved, before and after; absent when it moved none */
   quests?: QuestStep[];
-  /** The water this session earned the learner's tree, and what is held now; absent when none was earned. */
-  tree?: WaterEarned;
+  /** Whether this session woke the learner's garden for the day, and the keepsakes it set down; absent when neither. */
+  garden?: GardenLesson;
 }
 
 /**
@@ -682,7 +684,7 @@ export class PracticeService {
     let claimedNow = false;
     let passedNow: boolean | null = null;
     let quests: QuestStep[] = [];
-    let water: WaterEarned | null = null;
+    let garden: GardenLesson | null = null;
     if (!session.completed_at) {
       const client = await this.pool.connect();
       try {
@@ -718,8 +720,8 @@ export class PracticeService {
           if (learning) {
             const listeningRight = counts.rows[0]!.listening_right;
             quests = await moveQuests(client, userId, tz, { lesson: false, accuracy, perfect: false, listeningRight, xpToday: goal.earnedXp });
-            // practice is learning too: it waters the tree as a lesson does
-            water = await earnWater(client, userId);
+            // practice is learning too: it counts the garden's day as a lesson does
+            garden = await gardenLearned(client, new WalletService(this.pool), userId);
           }
         }
         await client.query('COMMIT');
@@ -739,7 +741,7 @@ export class PracticeService {
     const shown = {
       streak: { ...streak, ...(await this.streaks.recent(userId, timeZone)) },
       ...(quests.length > 0 ? { quests } : {}),
-      ...(water && water.gained > 0 ? { tree: water } : {}),
+      ...(garden && (garden.woke || garden.keepsakes.length > 0) ? { garden } : {}),
     };
 
     if (!jumpTo) return { correct, total, accuracy, mistakes, xpAwarded, ...shown };

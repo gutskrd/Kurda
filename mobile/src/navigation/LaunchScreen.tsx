@@ -45,10 +45,11 @@ function peekPlace(box: number): { width: number; height: number; left: number; 
  * (launch/splash.ts), so nothing moves when the app takes over; then the gradient comes in, the splash deer gives way
  * to Hevalo arriving on a spring, the words rise beneath him and a soft light drifts while he waits. A launch that
  * takes longer than a moment shows the loader under the words, or, with no connection, says so: a launch that has to
- * reach Hevalo waits for the connection and goes on by itself once it returns. Under Reduce Motion nothing travels: he
- * fades in, the words appear and the loader only breathes.
+ * reach Hevalo waits for the connection and goes on by itself once it returns. One Hevalo has not answered yet
+ * (`reaching`) says it is still trying under the loader. Under Reduce Motion nothing travels: he fades in, the words
+ * appear and the loader only breathes.
  */
-export function LaunchScreen(): React.JSX.Element {
+export function LaunchScreen({ reaching = false }: { reaching?: boolean }): React.JSX.Element {
   const { colors } = useTheme();
   const { t } = useI18n();
   const reduce = useReducedMotion();
@@ -94,18 +95,26 @@ export function LaunchScreen(): React.JSX.Element {
       <LightWash />
       <View style={styles.centre}>
         {/* The splash picture's own box, centred as the splash centred it; the words hang under it. */}
-        <View style={styles.box} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-          {/* Sized explicitly: an unsized picture takes the whole file's size, not the box. */}
-          <Animated.Image source={SPLASH} resizeMode="contain" style={[styles.picture, { opacity: picture }]} testID="launch-picture" />
-          <Animated.View style={[styles.hero, { left: place.left, top: place.top, width: place.width, height: place.height }, arrival]} testID="launch-hero">
-            <HevaloPeek size={place.height} pop={false} />
-          </Animated.View>
+        <View style={styles.box}>
+          {/* The pictures are left out for screen readers; the words, and what the launch is waiting on, are read. */}
+          <View style={[styles.box, styles.art]} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+            {/* Sized explicitly: an unsized picture takes the whole file's size, not the box. */}
+            <Animated.Image source={SPLASH} resizeMode="contain" style={[styles.picture, { opacity: picture }]} testID="launch-picture" />
+            <Animated.View style={[styles.hero, { left: place.left, top: place.top, width: place.width, height: place.height }, arrival]} testID="launch-hero">
+              <HevaloPeek size={place.height} pop={false} />
+            </Animated.View>
+          </View>
           <Animated.View style={[styles.words, { top: place.top + place.height + spacing.md }, rising]}>
             <Text style={[styles.brand, { color: colors.primary }]}>Hevalo</Text>
             <Text style={[styles.slogan, { color: colors.textSecondary }]}>Jiyan bi kurdî xweştire</Text>
             {online ? (
               <Animated.View style={[styles.loader, { opacity: waiting }]} testID="launch-loader">
                 <Loading size="large" />
+                {reaching ? (
+                  <Text style={[styles.reaching, { color: colors.textSecondary }]} accessibilityLiveRegion="polite" testID="launch-reaching">
+                    {t('net.reaching')}
+                  </Text>
+                ) : null}
               </Animated.View>
             ) : (
               <Animated.View style={[styles.offline, { opacity: waiting }]} accessibilityLiveRegion="polite" testID="launch-offline">
@@ -166,13 +175,15 @@ const styles = StyleSheet.create({
   fill: { flex: 1 },
   centre: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   box: { width: SPLASH_IMAGE_WIDTH, height: SPLASH_IMAGE_WIDTH },
+  art: { position: 'absolute', top: 0, left: 0 },
   picture: { position: 'absolute', top: 0, left: 0, width: SPLASH_IMAGE_WIDTH, height: SPLASH_IMAGE_WIDTH },
   hero: { position: 'absolute' },
   words: { position: 'absolute', left: -WORDS_REACH, right: -WORDS_REACH, alignItems: 'center', gap: spacing.xs },
   brand: { ...display(typography.sizes.title), textAlign: 'center' },
   slogan: { fontSize: typography.sizes.text, textAlign: 'center', fontStyle: 'italic' },
-  loader: { marginTop: spacing.xl },
-  offline: { marginTop: spacing.xl, alignItems: 'center', gap: spacing.xs, maxWidth: SPLASH_IMAGE_WIDTH + WORDS_REACH },
+  loader: { marginTop: spacing.xl, alignItems: 'center', gap: spacing.md },
+  reaching: { fontSize: typography.sizes.text, textAlign: 'center', maxWidth: SPLASH_IMAGE_WIDTH },
+  offline: { marginTop: spacing.xl, alignItems: 'center', gap: spacing.xs, maxWidth: SPLASH_IMAGE_WIDTH },
   offlineTitle: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold, textAlign: 'center' },
   offlineBody: { fontSize: typography.sizes.text, textAlign: 'center' },
 });

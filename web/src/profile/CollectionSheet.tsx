@@ -8,16 +8,15 @@ import {
   giftWallGiving,
   giftWallItems,
   giftWallPlus,
-  hasTreeArt,
   toLeagueTier,
   type BadgeView,
   type BadgesResponse,
   type CollectionGift,
   type CollectionResponse,
+  type GardenGlimpse,
   type ProfileBadge,
   type ProfileLeague,
   type ShowcaseBadge,
-  type TreeGlimpse,
 } from '@kurda/shared';
 import { useAuth } from '../auth/AuthProvider';
 import { describeError } from '../lib/api';
@@ -39,9 +38,8 @@ import { Medal, TierPips, formatRarity, progressText } from '../badges/parts';
 import { ShowcaseChoices } from '../badges/ShowcasePicker';
 import { LeagueEmblem } from '../ranks/art';
 import { badgeDesc, badgeNamed, badgeTierNamed, leagueName, leagueNamed, withMeaning } from '../ranks/names';
-import { TreeArt } from '../tree/TreeArt';
-import { ProfileTree } from '../tree/ProfileTree';
-import { healthName, stageName, treeNamed } from '../tree/names';
+import { GardenEmblem, ProfileGarden } from '../garden/ProfileGarden';
+import { gardenLabel } from '../garden/names';
 import { GiftWall } from './GiftWall';
 import { VaultEntry } from '../vault/VaultEntry';
 import './collection.css';
@@ -55,21 +53,21 @@ export interface CollectionOwner {
   name: string;
   own: boolean;
   league?: ProfileLeague | null;
-  tree?: TreeGlimpse | null;
+  garden?: GardenGlimpse | null;
   showcase?: readonly ShowcaseBadge[];
   earned?: readonly ProfileBadge[];
 }
 
-/** What the sheet shows in place of its tabs: one badge, the tree, the showcase choices, or one gift's people. */
+/** What the sheet shows in place of its tabs: one badge, the garden, the showcase choices, or one gift's people. */
 type Step =
   | { kind: 'badge'; key: string }
-  | { kind: 'tree' }
+  | { kind: 'garden' }
   | { kind: 'customise' }
   | { kind: 'gift'; gift: CollectionGift; side: 'received' | 'sent' };
 
 /**
  * A profile's collection in one sheet, opened from the badge row beside the handle: badges (with the league and the
- * tree), icons and gifts, each a grid of square tiles. Your own adds what is still to earn, choosing the three badges
+ * garden), icons and gifts, each a grid of square tiles. Your own adds what is still to earn, choosing the three badges
  * shown first, and wearing an icon; somebody else's shows only what they hold, with a way to your own. A tile opens
  * its detail in place, with a way back.
  */
@@ -106,7 +104,7 @@ export function CollectionSheet({
     const res = await client.get<PublicProfile>(`/users/${user.id}`);
     setYours(
       res.ok
-        ? { userId: user.id, name: '', own: true, league: res.data.league, tree: res.data.tree, showcase: res.data.badges, earned: res.data.earnedBadges }
+        ? { userId: user.id, name: '', own: true, league: res.data.league, garden: res.data.garden, showcase: res.data.badges, earned: res.data.earnedBadges }
         : { userId: user.id, name: '', own: true },
     );
   };
@@ -214,7 +212,7 @@ function CollectionBody({
           {t('common.back')}
         </button>
         {step.kind === 'badge' && <BadgeStep badge={ordered.find((b) => b.key === step.key) ?? null} view={page?.badges.find((b) => b.key === step.key) ?? null} />}
-        {step.kind === 'tree' && <ProfileTree tree={whose.tree} />}
+        {step.kind === 'garden' && <ProfileGarden garden={whose.garden} own={whose.own} name={whose.name} />}
         {step.kind === 'gift' && <GiftStep gift={step.gift} side={step.side} onPerson={onClose} />}
         {step.kind === 'customise' && (
           <CustomiseStep
@@ -250,7 +248,7 @@ function CollectionBody({
       <div className="coll-body">
         {tab === 'badges' && (
           <>
-            <TopCards whose={whose} onTree={() => setStep({ kind: 'tree' })} />
+            <TopCards whose={whose} onGarden={() => setStep({ kind: 'garden' })} />
             <section className="coll-section" aria-labelledby="coll-badges">
               <h3 id="coll-badges" className="coll-heading">
                 {t('profile.badges')}
@@ -341,13 +339,15 @@ function toEarn(page: BadgesResponse): BadgeView[] {
     .map((x) => x.b);
 }
 
-/** The league and the tree side by side over the badges: yours lead to their pages, somebody else's tree opens here. */
-function TopCards({ whose, onTree }: { whose: CollectionOwner; onTree: () => void }): React.JSX.Element | null {
+/** The league and the garden side by side over the badges: yours lead to their pages, somebody else's garden opens here. */
+function TopCards({ whose, onGarden }: { whose: CollectionOwner; onGarden: () => void }): React.JSX.Element | null {
   const t = useT();
+  const locale = useLocale();
   const tier = toLeagueTier(whose.league?.tier ?? null);
-  const tree = whose.tree;
-  const drawn = tree && hasTreeArt(tree.species) ? tree : null;
-  if (!tier && !drawn && !(whose.own && tree === null)) return null;
+  const garden = whose.garden;
+  const grown = garden && garden.things.length > 0 ? garden : null;
+  const showGarden = grown !== null || (whose.own && garden !== undefined);
+  if (!tier && !showGarden) return null;
 
   const league = tier && (
     <>
@@ -362,24 +362,21 @@ function TopCards({ whose, onTree }: { whose: CollectionOwner; onTree: () => voi
       </span>
     </>
   );
-  const treeCard = drawn ? (
+  const count = grown?.things.length ?? 0;
+  const gardenCard = (
     <>
       <span className="coll-card-art">
-        <TreeArt species={drawn.species} stage={drawn.stage} health={drawn.health} size={44} />
+        <GardenEmblem garden={grown} size={44} />
       </span>
       <span className="coll-card-text">
-        <span className="coll-card-name">{treeNamed(t, drawn.species).name}</span>
-        <span className="coll-card-line">{`${stageName(t, drawn.stage)} · ${healthName(t, drawn.health)}`}</span>
-      </span>
-    </>
-  ) : (
-    <>
-      <span className="coll-card-art">
-        <TreeArt species="beru" stage={1} size={44} />
-      </span>
-      <span className="coll-card-text">
-        <span className="coll-card-name">{t('tree.profile.title')}</span>
-        <span className="coll-card-line">{t('tree.card.plant')}</span>
+        <span className="coll-card-name">{whose.own ? gardenLabel(t) : gardenLabel(t, whose.name)}</span>
+        <span className="coll-card-line">
+          {grown
+            ? count === 1
+              ? t('garden.profile.line.one')
+              : t('garden.profile.line', { count: new Intl.NumberFormat(locale).format(count) })
+            : t('garden.profile.start')}
+        </span>
       </span>
     </>
   );
@@ -394,14 +391,14 @@ function TopCards({ whose, onTree }: { whose: CollectionOwner; onTree: () => voi
         ) : (
           <div className="coll-card">{league}</div>
         ))}
-      {(drawn || (whose.own && tree === null)) &&
+      {showGarden &&
         (whose.own ? (
-          <Link to="/app/tree" className="coll-card">
-            {treeCard}
+          <Link to="/app/garden" className="coll-card">
+            {gardenCard}
           </Link>
         ) : (
-          <button type="button" className="coll-card" onClick={onTree}>
-            {treeCard}
+          <button type="button" className="coll-card" onClick={onGarden}>
+            {gardenCard}
           </button>
         ))}
     </div>

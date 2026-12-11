@@ -1,0 +1,810 @@
+import { randomUUID } from 'node:crypto';
+import type pg from 'pg';
+import {
+  FIRST_CHEST_GEWHER,
+  FIRST_PATHS,
+  GARDEN_FIRST_PATCH,
+  GARDEN_FIRST_WELL,
+  GARDEN_KINDS,
+  GARDEN_MIDDLE,
+  GARDEN_THEMES,
+  GARDEN_THEME_KINDS,
+  GARDEN_TILE_KEYS,
+  GARDEN_WEEK,
+  GARDEN_WEEK_DAYS,
+  WELL_LEVELS,
+  WELL_TOP_LEVEL,
+  GARDEN_RAIN,
+  GARDEN_RAIN_AFTER_DAYS,
+  GARDEN_WATER_MOST,
+  TREE_HARVEST_ZER,
+  TREE_ZER_CROPS_A_DAY,
+  changeFloor,
+  fetchWater,
+  gardenGlimpse,
+  hurryPrice,
+  gardenNewDay,
+  harvestThing,
+  isGardenKey,
+  isGardenReaction,
+  isGardenTheme,
+  isGiftFlower,
+  roomFor,
+  isGardenTileKey,
+  keepsakesDue,
+  landingFor,
+  moveThing,
+  nextLevel,
+  noTileStock,
+  pourGarden,
+  raiseThing,
+  themeZerPrice,
+  thingView,
+  wellOf,
+  wellReadyIn,
+  zerForGems,
+  zerPriceOf,
+  type GardenFloor,
+  type GardenPay,
+  type GardenGlimpse,
+  type GardenKey,
+  type GardenLevel,
+  type GardenState,
+  type GardenThemeKey,
+  type GardenThing,
+  type GardenThingLevel,
+  type GardenTileChange,
+  type KeepsakeKey,
+  type GardenAnswer,
+  type GardenLesson,
+  type GardenVisitNote,
+  type MyGarden,
+} from '@kurda/shared';
+import { roadDone } from '../certificates/service.js';
+import { AppError } from '../plugins/errors.js';
+import { earnWithin } from '../earn/service.js';
+import {
+  GARDEN_BUY_REASON,
+  GARDEN_HURRY_REASON,
+  GARDEN_LAND_REASON,
+  GARDEN_RAISE_REASON,
+  GARDEN_THEME_REASON,
+  GARDEN_TILES_REASON,
+  earnGewherWithin,
+  firstGewherKey,
+  lockPurse,
+} from '../earn/gewher.js';
+import { grantBagGiftWithin } from '../gifts/bag.js';
+import { areFriendsSql } from '../users/age.js';
+import { dayDiff, localDate } from '../streaks/streak-logic.js';
+import type { WalletService } from '../wallet/service.js';
+
+/**
+ * The learner's garden (shared `garden.ts`, `garden-tiles.ts`, `garden-themes.ts` and `garden-week.ts`): its well gives
+ * water when fetched and then rests, water grows what is planted, its grown harvest kinds gather gems on each day the
+ * learner learns, and gems hurry the well, raise things, lay its floor and buy its looks. Every change runs in one transaction that takes the purse's locks first and the
+ * garden's row after (earn/gewher.ts), loads the garden, applies the shared rules, and writes back only what changed.
+ */
+
+type Executor = Pick<pg.PoolClient, 'query'>;
+
+/** The Zêr ledger reason of a grown tree's harvest, as the tree paid it before. */
+export const TREE_HARVEST_REASON = 'tree_harvest';
+
+/** How a thing came to the garden, as `garden_things.source` keeps it. */
+type Source = 'start' | 'tree' | 'bought' | 'keepsake' | 'gift';
+
+export interface GardenRow {
+  level: number;
+  water: number;
+  poured: number;
+  fetched_at: Date | null;
+  fetch_id: string | null;
+  tended_on: string | null;
+  rain_on: string | null;
+}
+
+export interface ThingRow {
+  id: string;
+  kind: string;
+  u: number | null;
+  v: number | null;
+  growth: number;
+  harvests: number;
+  held: number;
+  level: number;
+}
+
+export interface TileRow {
+  u: number;
+  v: number;
+  kind: string;
+}
+
+interface StockRow {
+  kind: string;
+  count: number;
+}
+
+/** A change to the floor as a request names it, its kinds not yet known to be tiles. */
+type TileChangeAsked = { lay: Array<{ u: number; v: number; kind: string }>; lift: GardenTileChange['lift'] };
+
+/** What a change answers: the garden after it and what it did. */
+export type GardenChange = GardenAnswer;
+
+const NOTHING: Omit<GardenChange, 'garden'> = { grew: [], ready: [], poured: 0, gewher: 0, water: 0, zer: 0, placed: null, arrived: [], bagGift: null };
+
+const levelOf = (n: number): GardenLevel => (n >= 3 ? 3 : n <= 1 ? 1 : 2);
+const thingLevelOf = (n: number): GardenThingLevel => Math.min(WELL_TOP_LEVEL, Math.max(1, Math.trunc(n)));
+
+export function stateOf(g: GardenRow, rows: ThingRow[]): GardenState {
+  const things: GardenThing[] = [];
+  for (const r of rows) {
+    // a kind this server no longer knows stays stored and untouched, out of the rules' sight
+    if (!isGardenKey(r.kind)) continue;
+    things.push({ id: r.id, kind: r.kind, u: r.u, v: r.v, growth: r.growth, harvests: r.harvests, held: r.held, level: thingLevelOf(r.level) });
+  }
+  return { level: levelOf(g.level), water: g.water, poured: g.poured, fetchedAt: g.fetched_at ? g.fetched_at.getTime() : null, things };
+}
+
+/** Creates the learner's garden when it is missing, with the first sapling, the tomato patch and a full well; true when it was made now. */
+async function ensureGarden(db: Executor, userId: string): Promise<boolean> {
+  const made = await db.query(`INSERT INTO gardens (user_id) VALUES ($1) ON CONFLICT (user_id) DO NOTHING`, [userId]);
+  if ((made.rowCount ?? 0) === 0) return false;
+  const [patch, well] = [GARDEN_FIRST_PATCH, GARDEN_FIRST_WELL];
+  await db.query(
+    `INSERT INTO garden_things (user_id, kind, u, v, growth, source)
+     VALUES ($1, 'beru', $2, $2, 0, 'start'), ($1, $3, $4, $5, $6, 'start'), ($1, 'well', $7, $8, 0, 'start')`,
+    [userId, GARDEN_MIDDLE, patch.kind, patch.u, patch.v, patch.growth, well.u, well.v],
+  );
+  return true;
+}
+
+export const GARDEN_COLUMNS = `level, water, poured, fetched_at, fetch_id, tended_on::text AS tended_on, rain_on::text AS rain_on`;
+export const THING_COLUMNS = `id, kind, u, v, growth, harvests, held, level`;
+export const TILES_SQL = `SELECT u, v, kind FROM garden_tiles WHERE user_id = $1 ORDER BY v, u`;
+
+/** The floor as stored; a tile kind this server no longer knows stays stored and untouched, out of the rules' sight. */
+export function floorOf(tiles: TileRow[], stock: StockRow[] = []): GardenFloor {
+  const floor: GardenFloor = { tiles: [], stock: noTileStock() };
+  for (const r of tiles) if (isGardenTileKey(r.kind)) floor.tiles.push({ u: r.u, v: r.v, kind: r.kind });
+  for (const r of stock) if (isGardenTileKey(r.kind)) floor.stock[r.kind] = r.count;
+  return floor;
+}
+
+async function loadFloor(db: Executor, userId: string): Promise<GardenFloor> {
+  const tiles = await db.query<TileRow>(TILES_SQL, [userId]);
+  const stock = await db.query<StockRow>(`SELECT kind, count FROM garden_tile_stock WHERE user_id = $1`, [userId]);
+  return floorOf(tiles.rows, stock.rows);
+}
+
+/** Writes back what changed between two floors: squares taken up go, squares laid or laid over are written, and the stock. */
+async function saveFloor(db: Executor, userId: string, before: GardenFloor, after: GardenFloor): Promise<void> {
+  const square = (t: { u: number; v: number }): string => `${t.u},${t.v}`;
+  const was = new Map(before.tiles.map((t) => [square(t), t.kind]));
+  const now = new Set(after.tiles.map(square));
+  const lifted = before.tiles.filter((t) => !now.has(square(t)));
+  const laid = after.tiles.filter((t) => was.get(square(t)) !== t.kind);
+  if (lifted.length > 0) {
+    await db.query(
+      `DELETE FROM garden_tiles g USING unnest($2::smallint[], $3::smallint[]) AS c(u, v) WHERE g.user_id = $1 AND g.u = c.u AND g.v = c.v`,
+      [userId, lifted.map((t) => t.u), lifted.map((t) => t.v)],
+    );
+  }
+  if (laid.length > 0) {
+    await db.query(
+      `INSERT INTO garden_tiles (user_id, u, v, kind)
+       SELECT $1::uuid, c.u, c.v, c.kind FROM unnest($2::smallint[], $3::smallint[], $4::text[]) AS c(u, v, kind)
+       ON CONFLICT (user_id, u, v) DO UPDATE SET kind = EXCLUDED.kind, created_at = now()`,
+      [userId, laid.map((t) => t.u), laid.map((t) => t.v), laid.map((t) => t.kind)],
+    );
+  }
+  const kinds = GARDEN_TILE_KEYS.filter((k) => before.stock[k] !== after.stock[k]);
+  if (kinds.length > 0) {
+    await db.query(
+      `INSERT INTO garden_tile_stock (user_id, kind, count)
+       SELECT $1::uuid, c.kind, c.count FROM unnest($2::text[], $3::int[]) AS c(kind, count)
+       ON CONFLICT (user_id, kind) DO UPDATE SET count = EXCLUDED.count`,
+      [userId, kinds, kinds.map((k) => after.stock[k])],
+    );
+    await db.query(`DELETE FROM garden_tile_stock WHERE user_id = $1 AND count = 0`, [userId]);
+  }
+}
+
+/** Whether a request's ledger key was already spent, so the request is a retry that answers the garden as it is now. */
+async function spent(db: Executor, key: string): Promise<boolean> {
+  const seen = await db.query(`SELECT 1 FROM wallet_ledger WHERE idempotency_key = $1`, [key]);
+  return (seen.rowCount ?? 0) > 0;
+}
+
+/** A garden loaded under its lock, and today as the learner counts it. */
+interface Loaded {
+  state: GardenState;
+  /** when it was loaded, in milliseconds, which says how long the well still rests */
+  now: number;
+  /** the request that fetched the well last */
+  fetchId: string | null;
+  /** things a new day brought ready to pick */
+  gathered: string[];
+  /** today has been counted: a lesson finished today has woken the garden */
+  woke: boolean;
+  /** drops of rain that greeted the learner back today */
+  rain: number;
+  /** this load counted the day, so what it gathered is news to tell */
+  counted: boolean;
+  /** the learning day it counted, while the first week still has days to count */
+  days: number | null;
+}
+
+/**
+ * Loads the garden under its row lock, inside the caller's transaction, after the purse's locks. A finished lesson or
+ * practice (`learned`) counts the learner's day once: the first of each of their own days gathers for every grown harvest
+ * kind and counts a learning day of the first week, whose fifth brings stones to lay the first paths with. A visit counts no day, so the garden's gems come from learning and never from coming by; the first visit after a
+ * week or more without fetching water brings a shower of rain instead, once for each time away. A garden somehow without
+ * its well is given one, so water can always be had.
+ */
+async function load(db: Executor, userId: string, now: Date, learned = false): Promise<Loaded> {
+  const g = await db.query<GardenRow & { timezone: string }>(
+    `SELECT ${GARDEN_COLUMNS}, (SELECT timezone FROM users WHERE id = $1) AS timezone FROM gardens WHERE user_id = $1 FOR UPDATE`,
+    [userId],
+  );
+  const row = g.rows[0]!;
+  const things = await db.query<ThingRow>(`SELECT ${THING_COLUMNS} FROM garden_things WHERE user_id = $1 ORDER BY seq`, [userId]);
+  let state = stateOf(row, things.rows);
+  if (!wellOf(state)) state = (await setDown(db, userId, state, 'well', 'start', [GARDEN_FIRST_WELL.u, GARDEN_FIRST_WELL.v]))?.state ?? state;
+  const zone = row.timezone ?? 'UTC';
+  const day = localDate(now, zone);
+  const woke = row.tended_on !== null && day <= row.tended_on;
+  const base = { now: now.getTime(), fetchId: row.fetch_id, gathered: [], woke, counted: false, days: null };
+  if (!learned) {
+    const fetchedOn = row.fetched_at ? localDate(row.fetched_at, zone) : null;
+    const away = fetchedOn !== null && dayDiff(fetchedOn, day) >= GARDEN_RAIN_AFTER_DAYS && (row.rain_on === null || row.rain_on < fetchedOn);
+    const rain = away ? Math.min(GARDEN_RAIN, GARDEN_WATER_MOST - state.water) : 0;
+    if (rain <= 0) return { ...base, state, rain: row.rain_on === day ? GARDEN_RAIN : 0 };
+    const wet = { ...state, water: state.water + rain };
+    await save(db, userId, state, wet);
+    await db.query(`UPDATE gardens SET rain_on = $2::date WHERE user_id = $1`, [userId, day]);
+    return { ...base, state: wet, rain };
+  }
+  const rain = row.rain_on === day ? GARDEN_RAIN : 0;
+  if (woke) return { ...base, state, rain };
+  const fresh = gardenNewDay(state);
+  await save(db, userId, state, fresh.state);
+  // A day past the first week counts no further, and tells of nothing new.
+  const counted = await db.query<{ days: number; rose: boolean }>(
+    `WITH was AS (SELECT learned_days FROM gardens WHERE user_id = $1)
+     UPDATE gardens SET tended_on = $2::date, learned_days = LEAST(gardens.learned_days + 1, $3) FROM was
+     WHERE user_id = $1 RETURNING gardens.learned_days AS days, gardens.learned_days > was.learned_days AS rose`,
+    [userId, day, GARDEN_WEEK_DAYS],
+  );
+  const { days, rose } = counted.rows[0]!;
+  if (rose && days === GARDEN_WEEK.paths) {
+    await db.query(
+      `INSERT INTO garden_tile_stock (user_id, kind, count) VALUES ($1, $2, $3)
+       ON CONFLICT (user_id, kind) DO UPDATE SET count = garden_tile_stock.count + EXCLUDED.count`,
+      [userId, FIRST_PATHS.kind, FIRST_PATHS.count],
+    );
+  }
+  return { ...base, state: fresh.state, gathered: fresh.ready, woke: true, rain, counted: true, days: rose ? days : null };
+}
+
+/**
+ * Writes back what changed between two states of one garden. Moves clear their squares first, so no write meets the
+ * one-thing-a-square index half done.
+ */
+export async function save(db: Executor, userId: string, before: GardenState, after: GardenState): Promise<void> {
+  await db.query(`UPDATE gardens SET level = $2, water = $3, poured = $4, updated_at = now() WHERE user_id = $1`, [userId, after.level, after.water, after.poured]);
+  const was = new Map(before.things.map((t) => [t.id, t]));
+  const gone = before.things.filter((t) => !after.things.some((a) => a.id === t.id)).map((t) => t.id);
+  if (gone.length > 0) await db.query(`DELETE FROM garden_things WHERE user_id = $1 AND id = ANY($2::uuid[])`, [userId, gone]);
+  const changed = after.things.filter((t) => {
+    const b = was.get(t.id);
+    return b && (b.u !== t.u || b.v !== t.v || b.growth !== t.growth || b.harvests !== t.harvests || b.held !== t.held || b.level !== t.level);
+  });
+  const moved = changed.filter((t) => was.get(t.id)!.u !== t.u || was.get(t.id)!.v !== t.v).map((t) => t.id);
+  if (moved.length > 0) await db.query(`UPDATE garden_things SET u = NULL, v = NULL WHERE user_id = $1 AND id = ANY($2::uuid[])`, [userId, moved]);
+  if (changed.length > 0) {
+    await db.query(
+      `UPDATE garden_things g SET u = c.u, v = c.v, growth = c.growth, harvests = c.harvests, held = c.held, level = c.level
+         FROM unnest($2::uuid[], $3::smallint[], $4::smallint[], $5::int[], $6::int[], $7::int[], $8::smallint[]) AS c(id, u, v, growth, harvests, held, level)
+        WHERE g.user_id = $1 AND g.id = c.id`,
+      [
+        userId,
+        changed.map((t) => t.id),
+        changed.map((t) => t.u),
+        changed.map((t) => t.v),
+        changed.map((t) => t.growth),
+        changed.map((t) => t.harvests),
+        changed.map((t) => t.held),
+        changed.map((t) => t.level),
+      ],
+    );
+  }
+}
+
+/** Sets something new down where `landingFor` puts it, the shed when the open land is full; returns its id and the state with it. */
+async function setDown(
+  db: Executor,
+  userId: string,
+  s: GardenState,
+  kind: GardenKey,
+  source: Source,
+  want?: readonly [number, number] | null,
+): Promise<{ id: string; state: GardenState } | null> {
+  const square = landingFor(s, want);
+  const res = await db.query<{ id: string }>(
+    `INSERT INTO garden_things (user_id, kind, u, v, source) VALUES ($1, $2, $3, $4, $5)
+     ON CONFLICT (user_id, kind) WHERE source = 'keepsake' DO NOTHING
+     RETURNING id`,
+    [userId, kind, square?.[0] ?? null, square?.[1] ?? null, source],
+  );
+  const id = res.rows[0]?.id;
+  if (!id) return null;
+  const thing: GardenThing = { id, kind, u: square?.[0] ?? null, v: square?.[1] ?? null, growth: 0, harvests: 0, held: 0, level: 1 };
+  return { id, state: { ...s, things: [...s.things, thing] } };
+}
+
+/**
+ * Sets down the keepsakes the learner has come to and does not hold: a week's and a month's streak at their longest,
+ * a hundred drops poured, a league promotion and the whole lesson road finished. Asked whenever the garden is opened or
+ * watered, so a keepsake earned elsewhere arrives the next time the learner is here. The road is only asked about while
+ * its trophy is still to come, since it is the dearest of these to work out.
+ */
+async function bringKeepsakes(db: Executor, userId: string, s: GardenState): Promise<{ state: GardenState; arrived: string[]; kinds: KeepsakeKey[] }> {
+  const facts = await db.query<{ longest: number | null; promoted: boolean }>(
+    `SELECT (SELECT longest_streak FROM user_streaks WHERE user_id = $1) AS longest,
+            EXISTS (SELECT 1 FROM league_weeks WHERE user_id = $1 AND outcome = 'promoted') AS promoted`,
+    [userId],
+  );
+  const held = await db.query<{ kind: string }>(`SELECT kind FROM garden_things WHERE user_id = $1 AND source = 'keepsake'`, [userId]);
+  const holds = new Set(held.rows.map((r) => r.kind).filter(isGardenKey));
+  const due = keepsakesDue(holds, {
+    streak: facts.rows[0]?.longest ?? 0,
+    poured: s.poured,
+    promoted: facts.rows[0]?.promoted ?? false,
+    road: !holds.has('appleCup') && (await roadDone(db, userId)),
+  });
+  let state = s;
+  const arrived: string[] = [];
+  const kinds: KeepsakeKey[] = [];
+  for (const key of due) {
+    const set = await setDown(db, userId, state, key, 'keepsake');
+    if (!set) continue;
+    state = set.state;
+    arrived.push(set.id);
+    kinds.push(key);
+  }
+  return { state, arrived, kinds };
+}
+
+/**
+ * A completed lesson or practice session, inside the completion's transaction: the day's first counts the learner's
+ * day, which gathers for the garden, and keepsakes earned come. It brings no water; the well does. A learner's first
+ * lesson makes their garden, and a child's profile, who has no chests, is given the first chest's gems with it, under
+ * the same key, so nobody is given them twice.
+ */
+export async function gardenLearned(db: pg.PoolClient, wallet: WalletService, userId: string, now: Date = new Date()): Promise<GardenLesson> {
+  await lockPurse(db, userId);
+  if (await ensureGarden(db, userId)) await welcomeChild(db, wallet, userId);
+  const day = await load(db, userId, now, true);
+  const kept = await bringKeepsakes(db, userId, day.state);
+  return { woke: day.counted, keepsakes: kept.kinds, ...(day.days !== null ? { days: day.days } : {}) };
+}
+
+/** The first chest's gems for a child's profile, on the day its garden is made. */
+async function welcomeChild(db: pg.PoolClient, wallet: WalletService, userId: string): Promise<void> {
+  const who = await db.query<{ child: boolean }>(`SELECT kind = 'child' AS child FROM users WHERE id = $1`, [userId]);
+  if (!who.rows[0]?.child) return;
+  await earnGewherWithin(db, wallet, { userId, amount: FIRST_CHEST_GEWHER, source: 'first_chest', idempotencyKey: firstGewherKey(userId) });
+}
+
+/** The look a garden shows, and the looks its learner owns, the default first and the rest in the catalogue's order. */
+export async function looksOf(db: Executor, userId: string, shown: string): Promise<{ theme: GardenThemeKey; themes: GardenThemeKey[] }> {
+  const owned = await db.query<{ theme: string }>(`SELECT theme FROM garden_themes WHERE user_id = $1`, [userId]);
+  const mine = new Set(owned.rows.map((r) => r.theme));
+  const themes = GARDEN_THEMES.filter((k) => k === 'default' || mine.has(k));
+  return { theme: isGardenTheme(shown) && themes.includes(shown) ? shown : 'default', themes };
+}
+
+/** How many unread visits the garden lists at most; the rest wait until these are read. */
+const VISIT_NOTES_MOST = 20;
+
+/** Friends' words and waterings the owner has not read yet, newest first, from friends they still have. */
+async function visitNotes(db: Executor, userId: string, seen: Date | null): Promise<GardenVisitNote[]> {
+  const rows = await db.query<{ id: string; username: string; name: string; reaction: string | null; watered: boolean; at: Date }>(
+    `SELECT u.id, u.username::text AS username, COALESCE(u.display_name, u.username::text) AS name, gv.reaction, gv.watered, gv.at
+       FROM garden_visits gv JOIN users u ON u.id = gv.visitor_id
+      WHERE gv.owner_id = $1 AND gv.at > $2 AND u.deleted_at IS NULL AND ${areFriendsSql('gv.visitor_id', '$1')}
+      ORDER BY gv.at DESC LIMIT ${VISIT_NOTES_MOST}`,
+    [userId, seen ?? new Date(0)],
+  );
+  return rows.rows.map((r) => ({
+    id: r.id,
+    username: r.username,
+    name: r.name,
+    reaction: isGardenReaction(r.reaction) ? r.reaction : null,
+    watered: r.watered,
+    at: r.at.toISOString(),
+  }));
+}
+
+/** Refuses Zêr spent from a child's profile, which neither earns nor spends it. 403 CHILD_PROFILE. */
+async function adultsOnly(db: Executor, userId: string): Promise<void> {
+  const who = await db.query<{ child: boolean }>(`SELECT kind = 'child' AS child FROM users WHERE id = $1`, [userId]);
+  if (who.rows[0]?.child !== false) throw new AppError('CHILD_PROFILE', 403, 'this part of Hevalo is not for child profiles');
+}
+
+export class GardenService {
+  constructor(
+    private readonly pool: pg.Pool,
+    private readonly wallet: WalletService,
+  ) {}
+
+  /**
+   * Runs `work` on the learner's locked garden in one transaction: purse first (Zêr too when asked), then the garden,
+   * with the learner's day counted.
+   */
+  private async change<T>(userId: string, withZer: boolean, now: Date, work: (db: pg.PoolClient, s: GardenState, at: Loaded) => Promise<T>): Promise<T> {
+    const client = await this.pool.connect();
+    try {
+      await client.query('BEGIN');
+      await lockPurse(client, userId, withZer);
+      if (await ensureGarden(client, userId)) await welcomeChild(client, this.wallet, userId);
+      const at = await load(client, userId, now);
+      const out = await work(client, at.state, at);
+      await client.query('COMMIT');
+      return out;
+    } catch (err) {
+      await client.query('ROLLBACK').catch(() => undefined);
+      throw err;
+    } finally {
+      client.release();
+    }
+  }
+
+  private async view(db: Executor, userId: string, s: GardenState, at: Loaded): Promise<MyGarden> {
+    const [purse, who] = await Promise.all([
+      db.query<{ currency: string; balance: number }>(`SELECT currency, balance FROM wallet_balances WHERE user_id = $1 AND currency IN ('zer', 'gewher')`, [userId]),
+      db.query<{ child: boolean }>(`SELECT kind = 'child' AS child FROM users WHERE id = $1`, [userId]),
+    ]);
+    const floor = await loadFloor(db, userId);
+    const g = await db.query<{ theme: string; learned_days: number; gift: boolean; seen: Date | null }>(
+      `SELECT theme, learned_days, (gift_at IS NULL AND learned_days >= $2) AS gift, seen_visits_at AS seen FROM gardens WHERE user_id = $1`,
+      [userId, GARDEN_WEEK.gift],
+    );
+    const row = g.rows[0]!;
+    const looks = await looksOf(db, userId, row.theme);
+    const held = (c: string): number => purse.rows.find((r) => r.currency === c)?.balance ?? 0;
+    const well = wellOf(s);
+    const readyIn = wellReadyIn(s, at.now);
+    return {
+      level: s.level,
+      water: s.water,
+      poured: s.poured,
+      things: s.things.map((t) => thingView(s, t, at.now)),
+      well: well ? { id: well.id, drops: WELL_LEVELS[well.level - 1]!.drops, rest: WELL_LEVELS[well.level - 1]!.rest, readyIn, hurry: hurryPrice(readyIn) } : null,
+      next: nextLevel(s),
+      gewher: held('gewher'),
+      zer: held('zer'),
+      zerBuys: who.rows[0]?.child === false,
+      tiles: floor.tiles,
+      tileStock: floor.stock,
+      woke: at.woke,
+      rain: at.rain,
+      theme: looks.theme,
+      themes: looks.themes,
+      days: row.learned_days,
+      gift: row.gift,
+      visits: await visitNotes(db, userId, row.seen),
+    };
+  }
+
+  /** The garden, made on first sight, with any keepsake that has arrived since it was last opened. */
+  async mine(userId: string, now: Date = new Date()): Promise<GardenChange> {
+    return this.change(userId, false, now, async (db, s, at) => {
+      const kept = await bringKeepsakes(db, userId, s);
+      return { ...NOTHING, arrived: kept.arrived, garden: await this.view(db, userId, kept.state, at) };
+    });
+  }
+
+  /**
+   * Pours held water, `count` drops or all there are, over everything that drinks, or onto the one thing `id` names.
+   * 409 GARDEN_NO_WATER when nothing could be poured: no water, or nothing growing.
+   */
+  async water(userId: string, count: number, id?: string, now: Date = new Date()): Promise<GardenChange> {
+    return this.change(userId, false, now, async (db, s, at) => {
+      if (id !== undefined && !s.things.some((t) => t.id === id)) throw new AppError('GARDEN_NOT_FOUND', 404, 'nothing like that grows in this garden');
+      if (s.water <= 0) throw new AppError('GARDEN_NO_WATER', 409, 'there is no water to pour: the well gives some');
+      const pour = pourGarden(s, count, id);
+      if (pour.poured === 0) throw new AppError('GARDEN_NO_WATER', 409, 'nothing here is thirsty now');
+      await save(db, userId, s, pour.state);
+      return { ...NOTHING, grew: pour.grew, ready: pour.ready, poured: pour.poured, garden: await this.view(db, userId, pour.state, at) };
+    });
+  }
+
+  /**
+   * Fetches the well's water into the garden's store, as much as it has room for, and sets the well resting. A resting
+   * well is fetched at once for the gems its time left asks, when `pay` covers them: the price now is taken, which is
+   * lower than `pay` when it fell on the way, and a price that rose is refused, so the learner is never charged more than
+   * they saw. `requestId` makes a fetch tried again after a lost answer fetch and pay once. 409 GARDEN_NO_WELL,
+   * GARDEN_WATER_FULL, GARDEN_WELL_RESTING or GARDEN_HURRY_PRICE, 402 INSUFFICIENT_FUNDS.
+   */
+  async fetch(userId: string, requestId: string, pay?: number, now: Date = new Date()): Promise<GardenChange> {
+    const key = `garden-hurry:${userId}:${requestId}`;
+    return this.change(userId, false, now, async (db, s, at) => {
+      if (at.fetchId === requestId || (await spent(db, key))) return { ...NOTHING, garden: await this.view(db, userId, s, at) };
+      const got = fetchWater(s, at.now, pay);
+      if (got === 'nowell') throw new AppError('GARDEN_NO_WELL', 409, 'this garden has no well');
+      if (got === 'full') throw new AppError('GARDEN_WATER_FULL', 409, 'the garden holds all the water it can: pour some first');
+      if (got === 'resting') throw new AppError('GARDEN_WELL_RESTING', 409, 'the well is still filling');
+      if (got === 'price') throw new AppError('GARDEN_HURRY_PRICE', 409, 'fetching now costs more than was offered');
+      if (got.gewher > 0) {
+        await this.wallet.debitWithin(db, {
+          userId,
+          currency: 'gewher',
+          amount: got.gewher,
+          reason: GARDEN_HURRY_REASON,
+          refId: wellOf(s)!.id,
+          idempotencyKey: key,
+        });
+      }
+      await save(db, userId, s, got.state);
+      await db.query(`UPDATE gardens SET fetched_at = $2, fetch_id = $3 WHERE user_id = $1`, [userId, new Date(at.now), requestId]);
+      return { ...NOTHING, water: got.drops, garden: await this.view(db, userId, got.state, at) };
+    });
+  }
+
+  /**
+   * Picks what stands ready: the gems a harvest kind has gathered, paid to everyone, and a tree's crop, which pays a
+   * member Zêr, on `TREE_ZER_CROPS_A_DAY` crops a day, and may put a gift in the bag, as the tree did. Picking empties the
+   * thing in the same transaction as the payment, so a retried request finds nothing to pick; the gems' key is new for
+   * every pick, since a fruit tree counts only its crops, and the crop's is keyed by thing and crop. 404
+   * GARDEN_NOT_FOUND, 409 GARDEN_NOT_READY.
+   */
+  async harvest(userId: string, id: string, now: Date = new Date()): Promise<GardenChange> {
+    return this.change(userId, true, now, async (db, s, at) => {
+      const thing = s.things.find((t) => t.id === id);
+      if (!thing) throw new AppError('GARDEN_NOT_FOUND', 404, 'nothing like that grows in this garden');
+      const picked = harvestThing(s, id);
+      if (!picked) throw new AppError('GARDEN_NOT_READY', 409, 'there is nothing to pick here yet');
+      await save(db, userId, s, picked.state);
+      const round = String(picked.state.things.find((t) => t.id === id)?.harvests ?? 1);
+      let zer = 0;
+      let bagGift: GardenChange['bagGift'] = null;
+      if (picked.tree) {
+        const paid = await earnWithin(db, this.wallet, {
+          userId,
+          amount: TREE_HARVEST_ZER,
+          reason: TREE_HARVEST_REASON,
+          refId: id,
+          idempotencyKey: `garden-tree:${id}:${round}`,
+          perDay: TREE_ZER_CROPS_A_DAY,
+          now,
+        });
+        zer = paid.granted;
+        const bag = await grantBagGiftWithin(db, { userId, source: 'harvest', ref: `${id}:${round}` });
+        bagGift = bag ? { sku: bag.sku, name: bag.name } : null;
+      }
+      let gewher = 0;
+      if (picked.gewher > 0) {
+        const gems = await earnGewherWithin(db, this.wallet, {
+          userId,
+          amount: picked.gewher,
+          source: thing.kind === 'beehive' ? 'honey' : 'harvest',
+          refId: id,
+          idempotencyKey: `garden-pick:${id}:${randomUUID()}`,
+        });
+        gewher = gems.granted;
+      }
+      return { ...NOTHING, gewher, zer, bagGift, garden: await this.view(db, userId, picked.state, at) };
+    });
+  }
+
+  /**
+   * Buys a kind and sets it down on `at` when that square is open and free, else on the first free square, else in the
+   * shed. Gems for nearly everything, and a decoration for its Zêr instead when `pay` asks; the rare trees are Zêr
+   * alone. A child's profile pays nothing in Zêr; a keepsake is never sold, and a garden has no more of a kind than
+   * `GARDEN_MOST` allows. `requestId` makes a retried purchase buy once. 404 GARDEN_KIND_NOT_FOUND, 409 GARDEN_NOT_SOLD,
+   * GARDEN_GEMS_ONLY or GARDEN_ENOUGH, 403 CHILD_PROFILE, 402 INSUFFICIENT_FUNDS.
+   */
+  async buy(userId: string, key: string, at?: readonly [number, number] | null, requestId?: string, pay: GardenPay = 'gewher'): Promise<GardenChange> {
+    if (!isGardenKey(key)) throw new AppError('GARDEN_KIND_NOT_FOUND', 404, 'no such thing to plant');
+    const kind = GARDEN_KINDS[key];
+    if (kind.currency === null) throw new AppError('GARDEN_NOT_SOLD', 409, 'a keepsake is earned, never bought');
+    // anything that gathers gems is gems alone, so Zêr never turns into gems
+    const zerInstead = pay === 'zer' && kind.currency === 'gewher' ? zerPriceOf(key) : null;
+    if (pay === 'zer' && kind.currency === 'gewher' && zerInstead === null) throw new AppError('GARDEN_GEMS_ONLY', 409, 'this is sold for gems alone');
+    const currency = zerInstead !== null ? 'zer' : kind.currency;
+    const amount = zerInstead ?? kind.price;
+    return this.change(userId, currency === 'zer', new Date(), async (db, s, day) => {
+      if (currency === 'zer') await adultsOnly(db, userId);
+      const once = requestId ? `garden-buy:${userId}:${requestId}` : undefined;
+      // a retry of a purchase that went through answers the garden, even now that the kind is at its most
+      if (once && (await spent(db, once))) return { ...NOTHING, garden: await this.view(db, userId, s, day) };
+      if (!roomFor(s, key)) throw new AppError('GARDEN_ENOUGH', 409, 'this garden has as many of these as it may');
+      const paid = await this.wallet.debitWithin(db, {
+        userId,
+        currency,
+        amount,
+        reason: GARDEN_BUY_REASON,
+        refId: key,
+        idempotencyKey: once,
+      });
+      if (paid.duplicate) return { ...NOTHING, garden: await this.view(db, userId, s, day) };
+      const set = await setDown(db, userId, s, key, 'bought', at);
+      return { ...NOTHING, placed: set?.id ?? null, garden: await this.view(db, userId, set?.state ?? s, day) };
+    });
+  }
+
+  /** Moves a thing to a free open square, or to the shed with null, which the well never goes to. 404, 409 GARDEN_CLOSED, GARDEN_TAKEN or GARDEN_WELL_STAYS. */
+  async move(userId: string, id: string, to: readonly [number, number] | null): Promise<GardenChange> {
+    return this.change(userId, false, new Date(), async (db, s, at) => {
+      const moved = moveThing(s, id, to);
+      if (moved === 'missing') throw new AppError('GARDEN_NOT_FOUND', 404, 'nothing like that grows in this garden');
+      if (moved === 'closed') throw new AppError('GARDEN_CLOSED', 409, 'that land is not open yet');
+      if (moved === 'taken') throw new AppError('GARDEN_TAKEN', 409, 'something already stands there');
+      if (moved === 'stays') throw new AppError('GARDEN_WELL_STAYS', 409, 'the well stays in the garden');
+      await save(db, userId, s, moved);
+      return { ...NOTHING, garden: await this.view(db, userId, moved, at) };
+    });
+  }
+
+  /**
+   * Raises a grown thing, a well or a bench a level for its gems, standing or in the shed, which a child's profile may do too.
+   * `requestId` makes a retried raise pay once: a retry answers the garden as it is now. 404 GARDEN_NOT_FOUND, 409
+   * GARDEN_KEEPSAKE, GARDEN_GROWING or GARDEN_AT_TOP, 402 INSUFFICIENT_FUNDS.
+   */
+  async raise(userId: string, id: string, requestId: string): Promise<GardenChange> {
+    const key = `garden-raise:${userId}:${requestId}`;
+    return this.change(userId, false, new Date(), async (db, s, at) => {
+      if (await spent(db, key)) return { ...NOTHING, garden: await this.view(db, userId, s, at) };
+      const raised = raiseThing(s, id);
+      if (raised === 'missing') throw new AppError('GARDEN_NOT_FOUND', 404, 'nothing like that grows in this garden');
+      if (raised === 'keepsake') throw new AppError('GARDEN_KEEPSAKE', 409, 'a keepsake is kept as it was earned and is not raised');
+      if (raised === 'growing') throw new AppError('GARDEN_GROWING', 409, 'it can be raised once it has grown');
+      if (raised === 'top') throw new AppError('GARDEN_AT_TOP', 409, 'it is as high as it goes');
+      const paid = await this.wallet.debitWithin(db, {
+        userId,
+        currency: 'gewher',
+        amount: raised.gewher,
+        reason: GARDEN_RAISE_REASON,
+        refId: `${id}:${raised.level}`,
+        idempotencyKey: key,
+      });
+      if (paid.duplicate) return { ...NOTHING, garden: await this.view(db, userId, s, at) };
+      await save(db, userId, s, raised.state);
+      return { ...NOTHING, garden: await this.view(db, userId, raised.state, at) };
+    });
+  }
+
+  /**
+   * Takes up and lays tiles on open squares, which a child's profile may do too: a tile taken up, or laid over, goes to
+   * the stock, and one laid comes from the stock or is bought for gems. `requestId` makes a retried change pay once: a
+   * retry of a paid change answers the garden as it is now. 400 GARDEN_TILE_UNKNOWN, 409 GARDEN_CLOSED,
+   * GARDEN_TILE_TWICE or GARDEN_TILE_MANY, 402 INSUFFICIENT_FUNDS.
+   */
+  async tiles(userId: string, change: TileChangeAsked, requestId: string, pay: GardenPay = 'gewher'): Promise<GardenChange> {
+    const key = `garden-tiles:${userId}:${requestId}`;
+    return this.change(userId, pay === 'zer', new Date(), async (db, s, at) => {
+      if (await spent(db, key)) return { ...NOTHING, garden: await this.view(db, userId, s, at) };
+      const floor = await loadFloor(db, userId);
+      // the kinds are as the request named them: the shared rules refuse one they do not know
+      const done = changeFloor(floor, s.level, change as GardenTileChange);
+      if (done === 'unknown') throw new AppError('GARDEN_TILE_UNKNOWN', 400, 'no such tile');
+      if (done === 'closed') throw new AppError('GARDEN_CLOSED', 409, 'that land is not open yet');
+      if (done === 'twice') throw new AppError('GARDEN_TILE_TWICE', 409, 'each square can be named once in a change');
+      if (done === 'many') throw new AppError('GARDEN_TILE_MANY', 409, 'that is too many squares for one change');
+      if (done.gewher > 0) {
+        // tiles are a decoration, so a change may be paid in Zêr instead: a tenth of its gems, rounded up to a tidy 5
+        if (pay === 'zer') await adultsOnly(db, userId);
+        const paid = await this.wallet.debitWithin(db, {
+          userId,
+          currency: pay,
+          amount: pay === 'zer' ? zerForGems(done.gewher) : done.gewher,
+          reason: GARDEN_TILES_REASON,
+          refId: Object.entries(done.bought).map(([kind, n]) => `${kind}:${n}`).join(','),
+          idempotencyKey: key,
+        });
+        if (paid.duplicate) return { ...NOTHING, garden: await this.view(db, userId, s, at) };
+      }
+      await saveFloor(db, userId, floor, done.floor);
+      return { ...NOTHING, garden: await this.view(db, userId, s, at) };
+    });
+  }
+
+  /**
+   * Opens the next ring of land, for its gems, once enough drops have been poured into the garden. 409 GARDEN_ALL_OPEN,
+   * 409 GARDEN_LAND_LOCKED, 402 INSUFFICIENT_FUNDS.
+   */
+  async open(userId: string): Promise<GardenChange> {
+    return this.change(userId, false, new Date(), async (db, s, at) => {
+      const step = nextLevel(s);
+      if (!step) throw new AppError('GARDEN_ALL_OPEN', 409, 'the whole hill is open');
+      if (s.poured < step.poured) throw new AppError('GARDEN_LAND_LOCKED', 409, 'more water poured opens this land');
+      await this.wallet.debitWithin(db, {
+        userId,
+        currency: 'gewher',
+        amount: step.price,
+        reason: GARDEN_LAND_REASON,
+        refId: String(step.to),
+        idempotencyKey: `garden-land:${userId}:${step.to}`,
+      });
+      const opened: GardenState = { ...s, level: step.to };
+      await save(db, userId, s, opened);
+      return { ...NOTHING, garden: await this.view(db, userId, opened, at) };
+    });
+  }
+
+  /**
+   * Buys a look and shows it at once, for its gems or, from an adult, its Zêr. A look already owned is put on and costs
+   * nothing; the default is every garden's. `requestId` makes a retried purchase pay once. 404 GARDEN_THEME_NOT_FOUND,
+   * 409 GARDEN_THEME_FREE, 403 CHILD_PROFILE, 402 INSUFFICIENT_FUNDS.
+   */
+  async buyTheme(userId: string, key: string, requestId: string, pay: GardenPay = 'gewher'): Promise<GardenChange> {
+    if (!isGardenTheme(key)) throw new AppError('GARDEN_THEME_NOT_FOUND', 404, 'no such look');
+    if (key === 'default') throw new AppError('GARDEN_THEME_FREE', 409, 'every garden has this look');
+    const once = `garden-theme:${userId}:${requestId}`;
+    return this.change(userId, pay === 'zer', new Date(), async (db, s, at) => {
+      if (pay === 'zer') await adultsOnly(db, userId);
+      if (await spent(db, once)) return { ...NOTHING, garden: await this.view(db, userId, s, at) };
+      const owned = await db.query(`SELECT 1 FROM garden_themes WHERE user_id = $1 AND theme = $2`, [userId, key]);
+      if ((owned.rowCount ?? 0) === 0) {
+        const paid = await this.wallet.debitWithin(db, {
+          userId,
+          currency: pay,
+          amount: pay === 'zer' ? themeZerPrice(key)! : GARDEN_THEME_KINDS[key].gewher,
+          reason: GARDEN_THEME_REASON,
+          refId: key,
+          idempotencyKey: once,
+        });
+        if (paid.duplicate) return { ...NOTHING, garden: await this.view(db, userId, s, at) };
+        await db.query(`INSERT INTO garden_themes (user_id, theme) VALUES ($1, $2) ON CONFLICT DO NOTHING`, [userId, key]);
+      }
+      await db.query(`UPDATE gardens SET theme = $2 WHERE user_id = $1`, [userId, key]);
+      return { ...NOTHING, garden: await this.view(db, userId, s, at) };
+    });
+  }
+
+  /** Shows a look the learner owns, or the default. 404 GARDEN_THEME_NOT_FOUND, 409 GARDEN_THEME_NOT_OWNED. */
+  async useTheme(userId: string, key: string): Promise<GardenChange> {
+    if (!isGardenTheme(key)) throw new AppError('GARDEN_THEME_NOT_FOUND', 404, 'no such look');
+    return this.change(userId, false, new Date(), async (db, s, at) => {
+      if (key !== 'default') {
+        const owned = await db.query(`SELECT 1 FROM garden_themes WHERE user_id = $1 AND theme = $2`, [userId, key]);
+        if ((owned.rowCount ?? 0) === 0) throw new AppError('GARDEN_THEME_NOT_OWNED', 409, 'this look has not been bought');
+      }
+      await db.query(`UPDATE gardens SET theme = $2 WHERE user_id = $1`, [userId, key]);
+      return { ...NOTHING, garden: await this.view(db, userId, s, at) };
+    });
+  }
+
+  /**
+   * Plants the gift flower the first lesson brings, the one of three the learner chose, on `want` when that square is
+   * open and free; it comes once. 400 GARDEN_GIFT_UNKNOWN, 409 GARDEN_NO_GIFT.
+   */
+  async gift(userId: string, kind: string, want?: readonly [number, number] | null): Promise<GardenChange> {
+    if (!isGiftFlower(kind)) throw new AppError('GARDEN_GIFT_UNKNOWN', 400, 'the gift is one of three flowers');
+    return this.change(userId, false, new Date(), async (db, s, at) => {
+      const open = await db.query(`UPDATE gardens SET gift_at = now() WHERE user_id = $1 AND gift_at IS NULL AND learned_days >= $2`, [userId, GARDEN_WEEK.gift]);
+      if ((open.rowCount ?? 0) === 0) throw new AppError('GARDEN_NO_GIFT', 409, 'no gift flower waits now');
+      const set = await setDown(db, userId, s, kind, 'gift', want);
+      return { ...NOTHING, placed: set?.id ?? null, garden: await this.view(db, userId, set?.state ?? s, at) };
+    });
+  }
+
+  /** Marks friends' visits read, and lets go of visits a month old, which nobody will read again. */
+  async seenVisits(userId: string): Promise<void> {
+    await this.pool.query(`UPDATE gardens SET seen_visits_at = now() WHERE user_id = $1`, [userId]);
+    await this.pool.query(`DELETE FROM garden_visits WHERE owner_id = $1 AND at < now() - interval '30 days'`, [userId]);
+  }
+
+  /** Someone's garden as their profile shows it, in the look they chose; null before their first lesson made one. */
+  async glimpse(userId: string): Promise<GardenGlimpse | null> {
+    const g = await this.pool.query<GardenRow & { theme: string }>(`SELECT ${GARDEN_COLUMNS}, theme FROM gardens WHERE user_id = $1`, [userId]);
+    if (!g.rows[0]) return null;
+    const things = await this.pool.query<ThingRow>(`SELECT ${THING_COLUMNS} FROM garden_things WHERE user_id = $1 ORDER BY seq`, [userId]);
+    const tiles = await this.pool.query<TileRow>(TILES_SQL, [userId]);
+    const looks = await looksOf(this.pool, userId, g.rows[0].theme);
+    return gardenGlimpse(stateOf(g.rows[0], things.rows), floorOf(tiles.rows).tiles, looks.theme);
+  }
+}

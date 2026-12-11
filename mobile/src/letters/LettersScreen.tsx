@@ -486,11 +486,11 @@ export function LettersScreen({ onExit, bird, onBirdUsed }: { onExit: () => void
     home.reload();
   };
 
-  const chooseBird = async (): Promise<void> => {
+  const chooseBird = async (currency: 'zer' | 'gewher' = 'zer'): Promise<void> => {
     if (!data) return;
     setBusy(true);
     setBirdError(null);
-    const res = await client.post<LettersHome>('/letters/bird', { bird: pick });
+    const res = await client.post<LettersHome>('/letters/bird', currency === 'gewher' ? { bird: pick, currency } : { bird: pick });
     setBusy(false);
     // Spent meanwhile elsewhere: the current balance shows how many are missing.
     if (!res.ok && res.error.code === 'INSUFFICIENT_FUNDS') {
@@ -696,6 +696,7 @@ export function LettersScreen({ onExit, bird, onBirdUsed }: { onExit: () => void
         onSeePlus={offerPlus ? () => navigation.navigate('Plus') : undefined}
         picked={pick}
         zer={data.zer}
+        gewher={data.gewher}
         busy={busy}
         error={birdError}
         onPick={(b) => {
@@ -704,6 +705,7 @@ export function LettersScreen({ onExit, bird, onBirdUsed }: { onExit: () => void
           setBirdError(null);
         }}
         onConfirm={() => void chooseBird()}
+        onConfirmGems={() => void chooseBird('gewher')}
         onCancel={() => {
           setChanging(false);
           setPicked(null);

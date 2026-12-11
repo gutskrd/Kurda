@@ -28,13 +28,13 @@ describe('Settings → About', () => {
     phone.browser = null;
   });
 
-  it('opens the website’s copyright page, in the app’s words', () => {
+  it('opens the website’s copyright page, in the app’s words', async () => {
     testAuth.client = fakeClient();
     const open = vi.spyOn(Linking, 'openURL').mockResolvedValue(true);
     renderWithProviders(<SettingsPageScreen page="about" onExit={() => undefined} />);
     expect(screen.getByText('Something here copies your work?')).toBeTruthy();
     fireEvent.click(screen.getByText('Copyright'));
-    expect(open).toHaveBeenCalledWith('https://hevalo.app/copyright');
+    await waitFor(() => expect(open).toHaveBeenCalledWith('https://hevalo.app/copyright?in=app&l=en'));
   });
 
   // App Review looks for the privacy policy and a way to reach a person from inside the app.
@@ -55,9 +55,9 @@ describe('Settings → About', () => {
     renderWithProviders(<SettingsPageScreen page="help" onExit={() => undefined} />);
     fireEvent.click(screen.getByText('Contact support'));
     expect(openBrowserAsync.mock.calls.map((c: unknown[]) => c[0])).toEqual([
-      'https://hevalo.app/terms',
-      'https://hevalo.app/privacy',
-      'https://hevalo.app/how-hevalo-teaches',
+      'https://hevalo.app/terms?in=app&l=en',
+      'https://hevalo.app/privacy?in=app&l=en',
+      'https://hevalo.app/how-hevalo-teaches?in=app&l=en',
     ]);
     expect(open.mock.calls.map((c) => c[0])).toEqual(['mailto:support@hevalo.app']);
   });

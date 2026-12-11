@@ -1,3 +1,4 @@
+import { DAILY_GEWHER, dailyGewher } from '@kurda/shared';
 import { dayDiff } from '../streaks/streak-logic.js';
 
 /**
@@ -5,7 +6,8 @@ import { dayDiff } from '../streaks/streak-logic.js';
  * available and which cycle day it lands on; day 7 pays the bonus. The daily Zêr is a Hevalo+ member's (the money model
  * in docs/money); everyone's claim also puts a small gift in their gift bag. Server time only. A claim needs a lesson or practice session finished that day, since paying for
  * showing up is risky while recognising learning is not (the roadmap in docs/research). A missed day never resets the
- * cycle, which would punish exactly the lapse a learner needs to recover from.
+ * cycle, which would punish exactly the lapse a learner needs to recover from. Every claim pays the garden's gems too, the
+ * same seven-day cycle (shared `DAILY_GEWHER`), to everyone who claims.
  */
 
 /** Zêr paid on each day of the cycle (index 0 = day 1 … index 6 = day 7 bonus). */
@@ -27,6 +29,9 @@ export interface DailyRewardStatus {
   reward: number;
   /** the whole cycle's rewards, for the calendar UI. */
   schedule: readonly number[];
+  /** the gems a claim now pays, and the whole cycle's, for the calendar */
+  gewher: number;
+  gewherSchedule: readonly number[];
   alreadyClaimedToday: boolean;
   /** A lesson or practice session was finished today; while false and unclaimed, the client says what to do instead. */
   learnedToday: boolean;
@@ -55,6 +60,8 @@ export function statusFor(state: DailyRewardState, today: string, learnedToday: 
     claimableDay,
     reward: rewardForDay(claimableDay),
     schedule: CYCLE_REWARDS,
+    gewher: dailyGewher(claimableDay - 1),
+    gewherSchedule: DAILY_GEWHER,
     alreadyClaimedToday,
     learnedToday,
   };

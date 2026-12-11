@@ -384,7 +384,9 @@ export class GdprService {
       ]);
     }
     await executor.query(`DELETE FROM username_history WHERE user_id = $1`, [userId]);
-    // their tree, and the kinds of tree they bought
+    // their garden and everything in it, their visits to friends' gardens, and the tree and kinds of tree they had before gardens
+    await executor.query(`DELETE FROM gardens WHERE user_id = $1`, [userId]);
+    await executor.query(`DELETE FROM garden_visits WHERE visitor_id = $1`, [userId]);
     await executor.query(`DELETE FROM user_trees WHERE user_id = $1`, [userId]);
     await executor.query(`DELETE FROM user_tree_kinds WHERE user_id = $1`, [userId]);
     await executor.query(
@@ -487,6 +489,28 @@ export class GdprService {
       [userId],
     );
     const treeKinds = await this.pool.query(`SELECT species, bought_at FROM user_tree_kinds WHERE user_id = $1 ORDER BY bought_at`, [userId]);
+    // their garden, everything that grows or stands in it, the tiles laid and kept, its looks, and friends' visits both ways
+    const garden = await this.pool.query(
+      `SELECT level, water, poured, fetched_at, tended_on, rain_on, theme, learned_days, gift_at, seen_visits_at, created_at FROM gardens WHERE user_id = $1`,
+      [userId],
+    );
+    const gardenThings = await this.pool.query(
+      `SELECT kind, u, v, growth, harvests, held, level, source, created_at FROM garden_things WHERE user_id = $1 ORDER BY seq`,
+      [userId],
+    );
+    const gardenTiles = await this.pool.query(`SELECT u, v, kind, created_at FROM garden_tiles WHERE user_id = $1 ORDER BY v, u`, [userId]);
+    const gardenTileStock = await this.pool.query(`SELECT kind, count FROM garden_tile_stock WHERE user_id = $1 ORDER BY kind`, [userId]);
+    const gardenThemes = await this.pool.query(`SELECT theme, created_at FROM garden_themes WHERE user_id = $1 ORDER BY created_at`, [userId]);
+    const gardenVisitors = await this.pool.query(
+      `SELECT u.username AS visitor, gv.day, gv.reaction, gv.watered, gv.at FROM garden_visits gv JOIN users u ON u.id = gv.visitor_id
+        WHERE gv.owner_id = $1 ORDER BY gv.at`,
+      [userId],
+    );
+    const gardenVisitsMade = await this.pool.query(
+      `SELECT u.username AS garden_of, gv.day, gv.reaction, gv.watered, gv.at FROM garden_visits gv JOIN users u ON u.id = gv.owner_id
+        WHERE gv.visitor_id = $1 ORDER BY gv.at`,
+      [userId],
+    );
     const sessions = await this.pool.query(
       `SELECT device_name, created_at, expires_at, revoked_at
        FROM refresh_tokens WHERE user_id = $1 ORDER BY created_at DESC LIMIT 100`,
@@ -587,6 +611,17 @@ export class GdprService {
       previousUsernames: previousUsernames.rows,
       tree: tree.rows[0] ?? null,
       treeKinds: treeKinds.rows,
+      garden: garden.rows[0]
+        ? {
+            ...garden.rows[0],
+            things: gardenThings.rows,
+            tiles: gardenTiles.rows,
+            tileStock: gardenTileStock.rows,
+            looks: gardenThemes.rows,
+            visitors: gardenVisitors.rows,
+          }
+        : null,
+      gardenVisitsMade: gardenVisitsMade.rows,
       posts,
       sessions: sessions.rows,
       signInDevices: devices.rows,

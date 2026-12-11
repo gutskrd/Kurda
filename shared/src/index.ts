@@ -91,7 +91,7 @@ export {
   type Verdict,
 } from './lesson-player.js';
 /** Hearts in a lesson and the potion that fills them again: what costs one, how many are left, where potions are found. */
-export { CHEST_HOLDS_POTION, FREE_MISS_TYPES, LESSON_HEARTS, POTION_CAP, costsHeart, heartsLeft, potionFills, type Hearts } from './lesson-hearts.js';
+export { CHEST_HOLDS_POTION, FREE_MISS_TYPES, LESSON_HEARTS, POTION_CAP, POTION_GEWHER, costsHeart, heartsLeft, potionFills, type Hearts } from './lesson-hearts.js';
 /** The week a kept streak is shown in, laid out the same on the phone and the website. */
 export { addDays, firstDayOfWeek, streakWeek, weekStartsOn, weekdayName, type RecentDay, type WeekDay, type WeekDayState } from './streak-week.js';
 /** The daily view's two weeks, its stats and what its insights say, read alike by both apps. */
@@ -115,8 +115,20 @@ export * from './streak-repair.js';
 export * from './plus.js';
 /** One free play a day of each game without Hevalo+: the games, the refusal and the day's view. */
 export * from './daily-play.js';
-/** One currency: what Zêr is worth in money, and how it is earned. */
+/** Zêr: what it is worth in money, and how it is earned. */
 export * from './zer.js';
+/** Gewher, the garden's gems: earned by everyone, never sold, spent in the garden and on potions; and the garden itself. */
+export * from './gewher.js';
+export * from './garden.js';
+export * from './garden-pictures.js';
+export * from './garden-masks.js';
+export * from './garden-scene.js';
+export * from './garden-tiles.js';
+export * from './garden-beauty.js';
+export * from './garden-goals.js';
+export * from './garden-themes.js';
+export * from './garden-week.js';
+export * from './garden-visits.js';
 export * from './home-today.js';
 /** The phone checkout: which products are packs or plans, who may buy, and what a purchase gave. */
 export * from './checkout.js';
@@ -635,6 +647,7 @@ export {
   LETTER_BIRD_GOLD,
   LETTER_BIRD_GOLD_SINCE,
   LETTER_BIRD_ORDER,
+  LETTER_BIRD_GEWHER,
   LETTER_BIRD_PRICE,
   LETTER_MAX,
   LETTER_MIN,
@@ -807,6 +820,7 @@ export {
   SMALL_LEAGUE,
   SMALL_FRAME,
   coinSvg,
+  gemSvg,
   plusSealSvg,
   CURRENCY_CANVAS,
   type CurrencyOptions,

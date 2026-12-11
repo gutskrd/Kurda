@@ -32,7 +32,7 @@ import { SettingsPageScreen } from '../settings/SettingsPageScreen';
 import { StoriesScreen } from '../stories/StoriesScreen';
 import { StoryReaderScreen } from '../stories/StoryReaderScreen';
 import { useTheme } from '../theme/ThemeProvider';
-import { TreeScreen } from '../tree/TreeScreen';
+import { GardenScreen } from '../garden/GardenScreen';
 import { WordleScreen } from '../wordle/WordleScreen';
 import { WordSetScreen } from '../words/WordSetScreen';
 import { WordsScreen } from '../words/WordsScreen';
@@ -144,8 +144,8 @@ export function ChildRoot(): React.JSX.Element {
             isWordSetId(route.params.set) ? <WordSetScreen set={route.params.set} script={route.params.script} onExit={backFrom(navigation)} /> : <WordsScreen onExit={backFrom(navigation)} />
           }
         </ChildStack.Screen>
-        <ChildStack.Screen name="Tree" options={card}>
-          {({ navigation }) => <TreeScreen onExit={backFrom(navigation)} />}
+        <ChildStack.Screen name="Garden" options={card}>
+          {({ route, navigation }) => <GardenScreen seeds={route.params?.seeds === true} onExit={backFrom(navigation)} />}
         </ChildStack.Screen>
         <ChildStack.Screen name="Badges" options={card}>
           {({ navigation }) => <BadgesScreen onExit={backFrom(navigation)} />}

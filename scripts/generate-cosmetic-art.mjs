@@ -1,6 +1,6 @@
 /**
  * The shop's backgrounds and icons, the photo editor's stickers and the flag
- * the "Ala" filter lays over a picture — every one of them drawn by code: this
+ * the "Al" filter lays over a picture — every one of them drawn by code: this
  * file and the modules in scripts/cosmetic-art/.
  *
  *   node scripts/generate-cosmetic-art.mjs              write into the repo
@@ -568,7 +568,7 @@ export const OWNED_DIRS = ['web/public/cosmetics/backgrounds', 'web/public/cosme
 // ──────────────────────────────────────────────────────── the flag overlay
 
 /**
- * The "Ala" filter's flag: the Kurdistan flag flying from the top-right corner
+ * The "Al" filter's flag: the Kurdistan flag flying from the top-right corner
  * of the picture, waving.
  *
  * Drawn flat, then waved in plain JavaScript: each column of the cloth is

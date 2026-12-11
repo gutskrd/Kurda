@@ -1,16 +1,17 @@
 import { describe, it, expect, vi } from 'vitest';
 import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import type { GardenGlimpse } from '@kurda/shared';
 import { BadgePill } from './BadgeRow';
 import { renderApp } from '../test/utils';
 
-const tree = { species: 'hinar', stage: 4, health: 'fresh', age: 30, harvests: 2 } as const;
+const garden = { level: 1, things: [{ kind: 'hinar', u: 3, v: 3, stage: 2, ready: false }] } as GardenGlimpse;
 const badge = (key: string) => ({ key, family: 'learning', tier: 1, tierKey: 'sifir' }) as const;
 
 describe('the badge row beside the handle', () => {
   it('holds the top three, the chosen badges first, and counts the rest', () => {
     const badges = ['ders', 'agir', 'roj', 'dubare', 'rewi', 'bekemasi'].map(badge);
-    renderApp(<BadgePill league="cem" tree={tree} badges={badges} title="Hamo’s collection" onOpen={() => {}} />);
+    renderApp(<BadgePill league="cem" garden={garden} badges={badges} title="Hamo’s collection" onOpen={() => {}} />);
     const pill = screen.getByRole('button', { name: 'Hamo’s collection, Badges: 6' });
     expect(pill.querySelectorAll('.bdg-pill-icon')).toHaveLength(3);
     expect(pill.querySelector('.bdg-pill-icon .art-league')).toBeNull();

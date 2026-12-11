@@ -231,6 +231,13 @@
     "plugins": [
       "expo-iap",
       [
+        "expo-localization",
+        {
+          "supportsRTL": false,
+          "allowDynamicLocaleChangesAndroid": false
+        }
+      ],
+      [
         "expo-font",
         {
           "fonts": [

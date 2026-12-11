@@ -1292,7 +1292,7 @@ describe.skipIf(!DATABASE_URL)('gifts in the chat (integration)', () => {
       expect(items.filter((i: { freeGiftEligible: boolean }) => i.freeGiftEligible).map((i: { sku: string }) => i.sku)).toEqual([FREE_GIFT_SKU]);
       // what is worn is bought in the shop and given from there, not from a chat's gift sheet
       expect(items.some((i: { sku: string }) => i.sku === BG || i.sku === POWER)).toBe(false);
-      expect(balance).toEqual({ zer: 10_000 });
+      expect(balance).toEqual({ zer: 10_000, gewher: 0 });
       expect(res.json()).toMatchObject({ freeGifts: 0, bag: [], limits: { maxPrice: null, left: null, confirmFrom: 2_000 }, nudges: true });
     });
 

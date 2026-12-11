@@ -4,7 +4,7 @@ import { Linking } from 'react-native';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { renderWithProviders } from '../reports/testing/harness';
 import type { InAppBrowser } from './inAppBrowser';
-import { AgreeLine, openLegal, openPage } from './links';
+import { AgreeLine, fromApp, openLegal, openPage } from './links';
 
 vi.mock('react-native', () => import('../play/testing/native'));
 vi.mock('react-native-svg', () => import('../reports/testing/svg'));
@@ -51,7 +51,7 @@ describe('the line under every way of making an account', () => {
     await waitFor(() => expect(open).toHaveBeenCalledTimes(1));
     fireEvent.click(privacy);
     await waitFor(() => expect(open).toHaveBeenCalledTimes(2));
-    expect(open.mock.calls.map((c) => c[0])).toEqual(['https://hevalo.app/terms', 'https://hevalo.app/privacy']);
+    expect(open.mock.calls.map((c) => c[0])).toEqual(['https://hevalo.app/terms?in=app&l=en', 'https://hevalo.app/privacy?in=app&l=en']);
   });
 
   it('opens a page over the app, in the app’s colours, where the phone has an in-app browser', async () => {
@@ -62,7 +62,7 @@ describe('the line under every way of making an account', () => {
     fireEvent.click(screen.getByText('Privacy policy'));
     await waitFor(() => expect(fake.openBrowserAsync).toHaveBeenCalledTimes(1));
     const [url, options] = fake.openBrowserAsync.mock.calls[0] as unknown as [string, Record<string, unknown>];
-    expect(url).toBe('https://hevalo.app/privacy');
+    expect(url).toBe('https://hevalo.app/privacy?in=app&l=en');
     expect(options).toMatchObject({ presentationStyle: 'pageSheet', dismissButtonStyle: 'close', readerMode: false, createTask: false });
     expect(options.controlsColor).toEqual(expect.any(String));
     expect(options.toolbarColor).toEqual(expect.any(String));
@@ -102,6 +102,19 @@ describe('opening a page', () => {
     await openPage('https://hevalo.app/copyright');
     expect(fake.openBrowserAsync).toHaveBeenCalledTimes(1);
     expect(leave).toHaveBeenCalledWith('https://hevalo.app/copyright');
+  });
+
+  it('marks the site’s pages as opened from the app, in the app’s language, before any part of the page', async () => {
+    expect(fromApp('https://hevalo.app/faq')).toBe('https://hevalo.app/faq?in=app');
+    expect(fromApp('https://hevalo.app/faq', 'ckb')).toBe('https://hevalo.app/faq?in=app&l=ckb');
+    expect(fromApp('https://hevalo.app/privacy#children')).toBe('https://hevalo.app/privacy?in=app#children');
+    expect(fromApp('https://hevalo.app/faq?x=1')).toBe('https://hevalo.app/faq?x=1&in=app');
+    const fake = fakeBrowser();
+    phone.browser = fake.browser;
+    openLegal('about');
+    await waitFor(() => expect(fake.openBrowserAsync).toHaveBeenCalledWith('https://hevalo.app/about?in=app&l=en', expect.anything()));
+    fake.close();
+    await waitFor(() => expect(fake.openBrowserAsync.mock.results[0]?.value).resolves.toEqual({ type: 'cancel' }));
   });
 
   it('writes to support in the mail app, never in a browser', () => {

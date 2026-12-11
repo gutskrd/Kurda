@@ -206,7 +206,7 @@ export const BADGES: readonly BadgeDef[] = [
   badge('mevane-agir', 'secret', 'Mêvanê agir', 'Guest of the fire', [1], 'newroz_story_on_newroz', 'times', { secret: true }), // [review]
   badge('kaniya-zanine', 'secret', 'Kaniya zanînê', 'Spring of knowledge', [1], 'seven_review_days', 'times', { secret: true }), // [review]
   // A Peyvok won on the sixth and last guess.
-  badge('pisika-wane', 'secret', 'Pisîka Wanê', 'Van cat', [1], 'peyvok_last_guess', 'times', { secret: true }), // [review]
+  badge('pisika-wane', 'secret', 'Pisîka Wanê', 'Wan cat', [1], 'peyvok_last_guess', 'times', { secret: true }), // [review]
   // Back after two weeks or more away, then seven days in a row from the return.
   badge('perperok', 'secret', 'Perperok', 'Butterfly', [1], 'comeback_week', 'times', { secret: true }), // [review]
   // A Peyvok won on the first guess.

@@ -68,7 +68,7 @@ import { installScannerShield } from './security/shield.js';
 import { setupSecurityLog, type SecurityLogOptions } from './security/wire.js';
 import { ShopService } from './shop/service.js';
 import type { RecordingFileOptions } from './speakers/recording-file.js';
-import { TreeService } from './trees/service.js';
+import { GardenService } from './garden/service.js';
 import { WalletService } from './wallet/service.js';
 
 const pkg = JSON.parse(
@@ -228,10 +228,10 @@ export function buildApp(config: AppConfig, options: BuildAppOptions = {}): Fast
   }
   // auth + user endpoints need the database
   if (config.DATABASE_URL) {
-    // One wallet, shop and tree service for every area: each holds only the pool (and the shop the cache), no state.
+    // One wallet, shop and garden service for every area: each holds only the pool (and the shop the cache), no state.
     const wallet = new WalletService(app.db);
     const shop = new ShopService(app.db, wallet, app.cache);
-    const trees = new TreeService(app.db, wallet);
+    const gardens = new GardenService(app.db, wallet);
     // Stored pictures' public addresses, read when asked, since a test may set the storage after the app is built.
     const publicUrl = (key: string) => (app.storage ? app.storage.publicUrl(key) : null);
     // Earned Zêr under the daily cap, and the staff-tunable rules shared by leagues, achievements, lessons and tournaments.
@@ -258,9 +258,9 @@ export function buildApp(config: AppConfig, options: BuildAppOptions = {}): Fast
       );
     }
     const { achievements } = registerAccounts(app, config, { adminAccess, earn, activity });
-    const community = registerCommunity(app, config, options, { metricsRegistry, friends, activity, trees, push });
+    const community = registerCommunity(app, config, options, { metricsRegistry, friends, activity, gardens, push });
     const { economy, subscriptions } = registerPurchases(app, config, { wallet, publicUrl });
-    const { playEvents } = registerLearning(app, config, options, { ...progression, wallet, earn, trees, publicUrl });
+    const { playEvents } = registerLearning(app, config, options, { ...progression, wallet, earn, gardens, publicUrl, push, inbox });
     // adminTotp, maintenance and appVersions are set whenever a database is configured, which this branch requires
     registerCourseContent(app, config, options, adminTotp!);
     const { children, streakReminders } = registerNotificationsAndFamilies(app, config, {

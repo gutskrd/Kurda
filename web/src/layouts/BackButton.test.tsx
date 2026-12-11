@@ -201,8 +201,8 @@ describe('where a page leads back to when nothing is behind it', () => {
     expect(rootFor('/app/shop', LINKS)).toBe('/app/profile');
     expect(rootFor('/app/friends', LINKS)).toBe('/app/messages');
     expect(rootFor('/app/library/p1', LINKS)).toBe('/app');
-    // your tree is opened from your profile; letters by bird are the first row of Messages
-    expect(rootFor('/app/tree', LINKS)).toBe('/app/profile');
+    // your garden is opened from your profile; letters by bird are the first row of Messages
+    expect(rootFor('/app/garden', LINKS)).toBe('/app/profile');
     expect(rootFor('/app/letters', LINKS)).toBe('/app/messages');
     expect(rootFor('/app/letters/t1', LINKS)).toBe('/app/messages');
     // one of Learn's tools: wherever the Learn place leads now

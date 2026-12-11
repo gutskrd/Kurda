@@ -1,0 +1,320 @@
+/**
+ * Where the garden's painted pictures go on the hill, the same in both apps. The scene is the 360 by 460 painting; a
+ * garden is drawn in five layers: the hill with its open land, the grounds things stand on, every shadow at once at one
+ * alpha, the things from the back to the front, and the sea of cloud in front of the hill.
+ */
+import { GARDEN_SIDE, inBed, isOpen, isTree, lookOf, onBoard, type GardenGlimpse, type GardenKey, type GardenLevel, type GardenStage } from './garden.js';
+import { GARDEN_ART_SCALE, GARDEN_PICTURES, type GardenPictureName } from './garden-pictures.js';
+import { GARDEN_MASK_CELL, GARDEN_MASKS } from './garden-masks.js';
+import type { GardenVisitorKey } from './garden-beauty.js';
+import type { GardenThemeKey } from './garden-themes.js';
+
+export const GARDEN_SCENE_WIDTH = 360;
+export const GARDEN_SCENE_HEIGHT = 460;
+
+/** Half a square's width and height on the hill, and the far corner of the grid, in scene units. */
+const HALF_W = 21;
+const HALF_H = 11;
+const CORNER: readonly [number, number] = [180, 252 - GARDEN_SIDE * HALF_H];
+
+/** A point on the grid: u runs down to the right, v down to the left, [0, 0] is the far corner. */
+export const gardenPoint = (u: number, v: number): [number, number] => [CORNER[0] + (u - v) * HALF_W, CORNER[1] + (u + v) * HALF_H];
+
+/** The middle of a square. */
+export const squareMiddle = (u: number, v: number): [number, number] => gardenPoint(u + 0.5, v + 0.5);
+
+/** The square under a point of the scene, or null off the grid. */
+export function squareAt(x: number, y: number): [number, number] | null {
+  const a = (x - CORNER[0]) / HALF_W;
+  const b = (y - CORNER[1]) / HALF_H;
+  const u = Math.floor((a + b) / 2);
+  const v = Math.floor((b - a) / 2);
+  return onBoard(u, v) ? [u, v] : null;
+}
+
+/** The corners of a square, for outlining it when something is being moved. */
+export const squareCorners = (u: number, v: number): Array<[number, number]> => [gardenPoint(u, v), gardenPoint(u + 1, v), gardenPoint(u + 1, v + 1), gardenPoint(u, v + 1)];
+
+/** The planter each flower grows in: a plain crate for the cheapest, a painted box, then carved walnut for the dearest. */
+const PLANTER_OF: Partial<Record<GardenKey, 'crate' | 'painted' | 'carved'>> = {
+  daisies: 'crate',
+  tulips: 'crate',
+  poppies: 'crate',
+  narcissus: 'painted',
+  lavender: 'painted',
+  irises: 'painted',
+  sunflowers: 'carved',
+  roses: 'carved',
+  crownImperials: 'carved',
+};
+
+/**
+ * The picture that shows a kind at a stage: a bed's or a planter's seeds and seedlings, a tree's own stage, a fruit tree
+ * bearing; a grown thing raised to a new look has a picture of its own for it where it has one, as the well does.
+ */
+export function gardenPictureOf(kind: GardenKey, stage: GardenStage, ready = false, level = 1): GardenPictureName {
+  const look = lookOf(kind, level);
+  if (stage === 2 && look > 1) {
+    const raised = isTree(kind) && ready && `${kind}-fruit-look${look}` in GARDEN_PICTURES ? `${kind}-fruit-look${look}` : `${kind}-look${look}`;
+    if (raised in GARDEN_PICTURES) return raised as GardenPictureName;
+  }
+  const planter = PLANTER_OF[kind];
+  if (planter && stage < 2) return `planter-${planter}-${stage}` as GardenPictureName;
+  if (inBed(kind)) return stage === 0 ? 'seeds' : stage === 1 ? 'seedlings' : (kind as GardenPictureName);
+  if (isTree(kind)) {
+    const fruit = `${kind}-fruit`;
+    if (ready && fruit in GARDEN_PICTURES) return fruit as GardenPictureName;
+    return `${kind}-${stage}` as GardenPictureName;
+  }
+  return kind as GardenPictureName;
+}
+
+/** The picture a kind shows grown, for the seed shop and the shed. */
+export const grownPictureOf = (kind: GardenKey): GardenPictureName => gardenPictureOf(kind, 2, true);
+
+/** A picture's box in scene units, standing on a point at a size. */
+export interface GardenBox {
+  left: number;
+  top: number;
+  width: number;
+  height: number;
+}
+
+export function pictureBox(name: GardenPictureName, x: number, y: number, scale = 1): GardenBox {
+  const p = GARDEN_PICTURES[name];
+  const k = scale / GARDEN_ART_SCALE;
+  return { left: x - p.x * k, top: y - p.y * k, width: p.w * k, height: p.h * k };
+}
+
+/** Things nearer the viewer are drawn a little larger, as the painting has them; y is a square's middle, or between. */
+export const depthScale = (y: number): number => 0.84 + ((y - CORNER[1]) / HALF_H - 1) * (0.1 / 12);
+
+/** The open square under a point of the scene, where something carried there would be set down; null off the land. */
+export function dropSquare(x: number, y: number, level: GardenLevel): [number, number] | null {
+  const square = squareAt(x, y);
+  return square && isOpen(square[0], square[1], level) ? square : null;
+}
+
+/**
+ * The grounds a thing can stand on, each filling its square's diamond: soil, long grass, flagstones, a plinth, a rug, and
+ * the finer beds, long grass, paving and rings round a tree's foot of things raised to a new look.
+ */
+export const GARDEN_GROUNDS = [
+  'bed', 'bed-look2', 'bed-look3', 'bed-look4', 'bed-look5',
+  'meadow', 'meadow-look2', 'meadow-look3', 'meadow-look4', 'meadow-look5',
+  'paving', 'paving-look2', 'paving-look3', 'paving-look4', 'paving-look5',
+  'plinth', 'rug', 'ring-look2', 'ring-look3', 'ring-look4', 'ring-look5',
+] as const;
+export type GardenGround = (typeof GARDEN_GROUNDS)[number];
+
+const GROUND_OF: Partial<Record<GardenKey, GardenGround>> = {
+  daisies: 'meadow',
+  tulips: 'meadow',
+  poppies: 'meadow',
+  narcissus: 'meadow',
+  lavender: 'meadow',
+  irises: 'meadow',
+  sunflowers: 'meadow',
+  roses: 'meadow',
+  crownImperials: 'meadow',
+  bench: 'paving',
+  birdhouse: 'paving',
+  flag: 'plinth',
+  sunStone: 'plinth',
+  awardCup: 'plinth',
+  appleCup: 'plinth',
+  kilim: 'rug',
+};
+
+/**
+ * The ground a kind stands on, or null for what stands on the grass itself: trees, the well, the hive, a bush. Raised to
+ * a new look, a crop grows in that look's finer bed, a flower stands in finer long grass and a bench on finer paving,
+ * and a tree, the hive or a bush gets that look's ring round its foot, unless it has a picture of its own for the look,
+ * as the well does.
+ */
+export function groundOf(kind: GardenKey, level = 1): GardenGround | null {
+  const look = lookOf(kind, level);
+  const finer = (name: string): GardenGround | null => (look > 1 && name in GARDEN_PICTURES ? (name as GardenGround) : null);
+  const own = GROUND_OF[kind];
+  if (own) return finer(`${own}-look${look}`) ?? own;
+  if (inBed(kind)) return finer(`bed-look${look}`) ?? 'bed';
+  return `${kind}-look${look}` in GARDEN_PICTURES ? null : finer(`ring-look${look}`);
+}
+
+/**
+ * A kind's picture and shadow standing over a point of the ground, as on the middle of a square: a thing on a ground a
+ * little up on it, one on the grass a little down into it, as in the painting. A carried thing is drawn with it
+ * wherever it is held.
+ */
+export function standingAt(picture: GardenPictureName, kind: GardenKey, x: number, y: number): Pick<GardenPlaced<never>, 'box' | 'shadow'> {
+  const foot = y + (groundOf(kind) ? -0.5 : 1.5);
+  const scale = depthScale(y);
+  const shade = `${picture}.shadow`;
+  return {
+    box: pictureBox(picture, x, foot, scale),
+    shadow: shade in GARDEN_PICTURES ? { picture: shade as GardenPictureName, box: pictureBox(shade as GardenPictureName, x, foot, scale) } : null,
+  };
+}
+
+/** One thing laid out: its picture, the box it is drawn in, and its shadow's box when it casts one. */
+export interface GardenPlaced<T> {
+  thing: T;
+  picture: GardenPictureName;
+  box: GardenBox;
+  shadow: { picture: GardenPictureName; box: GardenBox } | null;
+  /** the ground under it, filling its square, for what stands on one */
+  ground: { picture: GardenGround; box: GardenBox } | null;
+}
+
+/** What the layout needs of a thing. */
+export interface GardenSpot {
+  kind: GardenKey;
+  u: number;
+  v: number;
+  stage: GardenStage;
+  ready: boolean;
+  /** 1 when missing */
+  level?: number;
+}
+
+/** Lays out the things standing in a garden, back to front: the order they are drawn in. */
+export function layOutGarden<T extends GardenSpot>(things: readonly T[]): Array<GardenPlaced<T>> {
+  return [...things]
+    .sort((a, b) => a.u + a.v - (b.u + b.v) || a.u - b.u)
+    .map((thing) => {
+      const [x, y] = squareMiddle(thing.u, thing.v);
+      const picture = gardenPictureOf(thing.kind, thing.stage, thing.ready, thing.level);
+      const ground = groundOf(thing.kind, thing.stage === 2 ? thing.level : 1);
+      return { thing, picture, ...standingAt(picture, thing.kind, x, y), ground: ground ? { picture: ground, box: pictureBox(ground, x, y) } : null };
+    });
+}
+
+const BASE64 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
+const unpacked = new Map<GardenPictureName, Uint8Array>();
+
+/** A mask's bytes, unpacked from base64 the first time it is asked for. */
+function maskBytes(name: GardenPictureName): Uint8Array | null {
+  const known = unpacked.get(name);
+  if (known) return known;
+  const text = GARDEN_MASKS[name];
+  if (text === undefined) return null;
+  const out = new Uint8Array(Math.floor((text.replace(/=+$/, '').length * 3) / 4));
+  let bits = 0;
+  let held = 0;
+  let at = 0;
+  for (const char of text) {
+    if (char === '=') break;
+    bits = (bits << 6) | BASE64.indexOf(char);
+    held += 6;
+    if (held >= 8) {
+      held -= 8;
+      out[at++] = (bits >> held) & 0xff;
+    }
+  }
+  unpacked.set(name, out);
+  return out;
+}
+
+/** Whether a picture is painted at a point of it, in its own pixels; one without a mask counts as painted all over. */
+export function paintedAt(name: GardenPictureName, px: number, py: number): boolean {
+  const p = GARDEN_PICTURES[name];
+  if (px < 0 || py < 0 || px >= p.w || py >= p.h) return false;
+  const bytes = maskBytes(name);
+  if (!bytes) return true;
+  const cell = Math.floor(py / GARDEN_MASK_CELL) * Math.ceil(p.w / GARDEN_MASK_CELL) + Math.floor(px / GARDEN_MASK_CELL);
+  return ((bytes[cell >> 3] ?? 0) & (1 << (cell & 7))) !== 0;
+}
+
+/**
+ * The thing under a point of the scene: the front-most one painted there, so a tree behind another can still be picked
+ * where it shows; else the one standing on the square under the point; else null.
+ */
+export function thingAt<T extends GardenSpot>(laid: ReadonlyArray<GardenPlaced<T>>, x: number, y: number): T | null {
+  for (let i = laid.length - 1; i >= 0; i--) {
+    const { box, picture, thing } = laid[i]!;
+    if (x < box.left || y < box.top || x >= box.left + box.width || y >= box.top + box.height) continue;
+    const p = GARDEN_PICTURES[picture];
+    if (paintedAt(picture, ((x - box.left) / box.width) * p.w, ((y - box.top) / box.height) * p.h)) return thing;
+  }
+  const square = squareAt(x, y);
+  return (square && laid.find((p) => p.thing.u === square[0] && p.thing.v === square[1])?.thing) ?? null;
+}
+
+/** How close the view comes at each level of open land. */
+const CAMERA_ZOOM: Record<GardenLevel, number> = { 1: 1.42, 2: 1.18, 3: 1 };
+
+/**
+ * The part of the scene a garden is shown through, in the scene's shape: close on a young garden's few squares, drawing
+ * back as land opens, the whole hill once all of it is. The middle of the land sits a little below the middle of the
+ * view, as what grows there grows up.
+ */
+export function gardenCamera(level: GardenLevel): GardenBox {
+  const zoom = CAMERA_ZOOM[level];
+  const width = GARDEN_SCENE_WIDTH / zoom;
+  const height = GARDEN_SCENE_HEIGHT / zoom;
+  const [x, y] = squareMiddle((GARDEN_SIDE - 1) / 2, (GARDEN_SIDE - 1) / 2);
+  const clamp = (n: number, most: number): number => Math.min(Math.max(n, 0), most);
+  return { left: clamp(x - width / 2, GARDEN_SCENE_WIDTH - width), top: clamp(y - height * 0.52, GARDEN_SCENE_HEIGHT - height), width, height };
+}
+
+/** The hill's picture for the land open now in a look, and the clouds in front of it, both laid where they were painted. */
+export const hillPicture = (level: GardenLevel, theme: GardenThemeKey = 'default'): GardenPictureName =>
+  (theme === 'default' ? `hill-${level}` : `hill-${theme}-${level}`) as GardenPictureName;
+export const cloudsPicture = (theme: GardenThemeKey = 'default'): GardenPictureName => (theme === 'default' ? 'clouds' : `clouds-${theme}`) as GardenPictureName;
+export const hillBox = (level: GardenLevel, theme: GardenThemeKey = 'default'): GardenBox => pictureBox(hillPicture(level, theme), 0, 0);
+export const cloudsBox = (theme: GardenThemeKey = 'default'): GardenBox => pictureBox(cloudsPicture(theme), 0, 0);
+
+/** The three places on the meadow in front of the garden, each kept by one of the characters. */
+export const GARDEN_PLACES = ['hut', 'market', 'orchard'] as const;
+export type GardenPlace = (typeof GARDEN_PLACES)[number];
+
+/**
+ * Where each place stands, on the grass below the garden's front edges, clear of the stepping stones up the middle and
+ * inside the closest view of a young garden: Xezo's hut, which keeps the shed; Hamo's stall, the seed shop; and the old
+ * apple tree Hevalo stands under.
+ */
+const PLACE_AT: Readonly<Record<GardenPlace, readonly [number, number]>> = { hut: [90, 332], market: [134, 376], orchard: [264, 364] };
+
+/** A place laid out: its picture and its shadow standing on its spot, a little larger nearer the viewer, as things are. */
+export interface GardenPlaceLaid {
+  place: GardenPlace;
+  picture: GardenPictureName;
+  box: GardenBox;
+  shadow: { picture: GardenPictureName; box: GardenBox };
+}
+
+/** The places, back to front: the order they are drawn in, in front of everything in the garden. */
+export const GARDEN_PLACES_LAID: readonly GardenPlaceLaid[] = [...GARDEN_PLACES]
+  .sort((a, b) => PLACE_AT[a][1] - PLACE_AT[b][1])
+  .map((place) => {
+    const [x, y] = PLACE_AT[place];
+    const shadow = `${place}.shadow` as GardenPictureName;
+    return { place, picture: place, box: pictureBox(place, x, y, depthScale(y)), shadow: { picture: shadow, box: pictureBox(shadow, x, y, depthScale(y)) } };
+  });
+
+/** The place painted under a point of the scene, the front-most one there, or null. */
+export function placeAt(x: number, y: number): GardenPlace | null {
+  for (let i = GARDEN_PLACES_LAID.length - 1; i >= 0; i--) {
+    const { box, picture, place } = GARDEN_PLACES_LAID[i]!;
+    if (x < box.left || y < box.top || x >= box.left + box.width || y >= box.top + box.height) continue;
+    const p = GARDEN_PICTURES[picture];
+    if (paintedAt(picture, ((x - box.left) / box.width) * p.w, ((y - box.top) / box.height) * p.h)) return place;
+  }
+  return null;
+}
+
+/** A visiting animal's picture where it stands in the garden. */
+export const visitorPictureOf = (kind: GardenVisitorKey): GardenPictureName => `visitor-${kind}` as GardenPictureName;
+
+/** A visiting animal's close-up in the album, painted large enough to stay sharp there; one not yet met shows as its silhouette. */
+export const visitorAlbumPictureOf = (kind: GardenVisitorKey): GardenPictureName => `album-${kind}` as GardenPictureName;
+
+/**
+ * The picture a garden is known by on a profile: its most grown tree, else its most grown other thing, the one nearest
+ * the middle first; null while the garden is bare.
+ */
+export function gardenEmblem(garden: GardenGlimpse): GardenPictureName | null {
+  const ring = (t: GardenGlimpse['things'][number]): number => Math.max(Math.abs(t.u - 3), Math.abs(t.v - 3));
+  const pick = [...garden.things].sort((a, b) => Number(isTree(b.kind)) - Number(isTree(a.kind)) || b.stage - a.stage || ring(a) - ring(b))[0];
+  return pick ? gardenPictureOf(pick.kind, pick.stage, pick.ready, pick.level) : null;
+}

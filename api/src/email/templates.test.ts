@@ -281,7 +281,7 @@ describe('every email, designed', () => {
       ['password-reset', 'Update password', 'Şîfreyê nû bike'],
       ['oauth-no-password', 'Set a password', 'Şîfreyekê saz bike'],
       ['moderation-urgent', 'Open the report', 'Raporê veke'],
-      ['security-alert', 'Open the security log', 'Tomara ewlehiyê veke'],
+      ['security-alert', 'Open the security log', 'Têbîniyên ewlehiyê veke'],
     ] as const) {
       for (const [locale, label] of [['en', en], ['ku', ku]] as const) {
         const r = renderEmail(template, locale, VARS);

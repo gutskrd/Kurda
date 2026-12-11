@@ -68,6 +68,7 @@ export const GAME_NAME: Record<LearnGameId, string> = {
   impostor: GAME_NAMES.impostor,
   'who-am-i': GAME_NAMES['who-am-i'],
   quiz: GAME_NAMES.quiz,
+  'cloud-flight': GAME_NAMES['cloud-flight'],
 };
 
 export const KIND_NAME: Record<GameContentKind, string> = {

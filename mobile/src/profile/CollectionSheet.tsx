@@ -10,7 +10,6 @@ import {
   giftOfSku,
   giftTierFor,
   giverSealLevel,
-  hasTreeArt,
   isGiverSealLevel,
   type BadgeView,
   type BadgesResponse,
@@ -23,7 +22,7 @@ import {
   type ProfileBadge,
   type ProfileLeague,
   type ShowcaseBadge,
-  type TreeGlimpse,
+  type GardenGlimpse,
 } from '@kurda/shared';
 import { useAuth } from '../auth/AuthContext';
 import { assetUrl } from '../api/env';
@@ -48,9 +47,8 @@ import { Pressable } from '../theme/Pressable';
 import { Skeleton } from '../theme/Skeleton';
 import { useTheme } from '../theme/ThemeProvider';
 import { fontScaleCap, radii, spacing, typography } from '../theme/tokens';
-import { ProfileTree } from '../tree/ProfileTree';
-import { TreeArt } from '../tree/TreeArt';
-import { healthName, stageName, treeNamed } from '../tree/names';
+import { GardenEmblem, ProfileGarden, gardenLine } from '../garden/ProfileGarden';
+import { gardenLabel } from '../garden/names';
 import { Avatar } from './Avatar';
 import { equip } from './cosmetics';
 import { GiftWall } from './GiftWall';
@@ -66,13 +64,13 @@ export interface CollectionOwner {
   name: string;
   own: boolean;
   league?: ProfileLeague | null;
-  tree?: TreeGlimpse | null;
+  garden?: GardenGlimpse | null;
   showcase?: readonly ShowcaseBadge[];
   earned?: readonly ProfileBadge[];
 }
 
-/** What the sheet shows in place of its tabs: one badge, the tree, the showcase choices, or one gift's people. */
-type Step = { kind: 'badge'; key: string } | { kind: 'tree' } | { kind: 'customise' } | { kind: 'gift'; gift: CollectionGift; side: 'received' | 'sent' };
+/** What the sheet shows in place of its tabs: one badge, the garden, the showcase choices, or one gift's people. */
+type Step = { kind: 'badge'; key: string } | { kind: 'garden' } | { kind: 'customise' } | { kind: 'gift'; gift: CollectionGift; side: 'received' | 'sent' };
 
 /** Tiles across a phone, and across a wider sheet. */
 const COLUMNS = 4;
@@ -85,7 +83,7 @@ const COUNT_FIT = 0.5;
 
 /**
  * A profile's collection in one sheet, as on the website (web/src/profile/CollectionSheet.tsx), opened from the badge
- * row beside the handle: badges (with the league and the tree), icons and gifts, each a grid of square tiles. Your own
+ * row beside the handle: badges (with the league and the garden), icons and gifts, each a grid of square tiles. Your own
  * adds what is still to earn, choosing the three badges shown first, and wearing an icon; somebody else's shows only
  * what they hold, with a way to your own. A tile opens its detail in place, with ‹ in the header to go back.
  */
@@ -126,11 +124,11 @@ export function CollectionSheet({
     setYours('loading');
     setStep(null);
     void client
-      .get<{ league?: ProfileLeague | null; tree?: TreeGlimpse | null; badges?: ShowcaseBadge[]; earnedBadges?: ProfileBadge[] }>(`/users/${user.id}`)
+      .get<{ league?: ProfileLeague | null; garden?: GardenGlimpse | null; badges?: ShowcaseBadge[]; earnedBadges?: ProfileBadge[] }>(`/users/${user.id}`)
       .then((res) =>
         setYours(
           res.ok
-            ? { userId: user.id, name: '', own: true, league: res.data.league, tree: res.data.tree, showcase: res.data.badges, earned: res.data.earnedBadges }
+            ? { userId: user.id, name: '', own: true, league: res.data.league, garden: res.data.garden, showcase: res.data.badges, earned: res.data.earnedBadges }
             : { userId: user.id, name: '', own: true },
         ),
       );
@@ -271,8 +269,8 @@ function CollectionBody({
         <View onLayout={tile.onLayout}>
           {step?.kind === 'badge' ? (
             <BadgeStep badge={ordered.find((b) => b.key === step.key) ?? null} view={page?.badges.find((b) => b.key === step.key) ?? null} />
-          ) : step?.kind === 'tree' ? (
-            <ProfileTree tree={whose.tree} />
+          ) : step?.kind === 'garden' ? (
+            <ProfileGarden garden={whose.garden} own={whose.own} name={whose.name} />
           ) : step?.kind === 'gift' ? (
             <GiftStep gift={step.gift} side={step.side} onClose={onClose} />
           ) : tab === 'badges' ? (
@@ -376,7 +374,7 @@ function Tile({
   );
 }
 
-/** The badges tab: the league and the tree, the badges earned, and for your own what is still to earn. */
+/** The badges tab: the league and the garden, the badges earned, and for your own what is still to earn. */
 function BadgesTab({
   whose,
   ordered,
@@ -400,7 +398,7 @@ function BadgesTab({
   const unearned = whose.own && page ? toEarn(page) : null;
   return (
     <View style={styles.tab}>
-      <TopCards whose={whose} onTree={() => onStep({ kind: 'tree' })} onClose={onClose} />
+      <TopCards whose={whose} onGarden={() => onStep({ kind: 'garden' })} onClose={onClose} />
       <Section title={t('profile.badges')}>
         {ordered.length > 0 ? (
           <Grid>
@@ -455,17 +453,17 @@ function BadgesTab({
   );
 }
 
-/** The league and the tree side by side over the badges: yours lead to their pages, somebody else's tree opens here. */
-function TopCards({ whose, onTree, onClose }: { whose: CollectionOwner; onTree: () => void; onClose: () => void }): React.JSX.Element | null {
+/** The league and the garden side by side over the badges: yours lead to their pages, somebody else's garden opens here. */
+function TopCards({ whose, onGarden, onClose }: { whose: CollectionOwner; onGarden: () => void; onClose: () => void }): React.JSX.Element | null {
   const { colors } = useTheme();
   const { t, locale } = useI18n();
   const dir = useDirection();
   const navigation = useNavigation<RootNavigation>();
   const tier = knownTier(whose.league?.tier);
-  const tree = whose.tree;
-  const drawn = tree && hasTreeArt(tree.species) ? tree : null;
-  const plant = whose.own && tree === null;
-  if (!tier && !drawn && !plant) return null;
+  const garden = whose.garden;
+  const grown = garden && garden.things.length > 0 ? garden : null;
+  const showGarden = grown !== null || (whose.own && garden !== undefined);
+  if (!tier && !showGarden) return null;
 
   const card = (art: ReactNode, name: string, line: string, onPress?: () => void, testID?: string): React.JSX.Element => {
     const inside = (
@@ -487,7 +485,7 @@ function TopCards({ whose, onTree, onClose }: { whose: CollectionOwner; onTree: 
     );
   };
   // Your own cards lead away from the sheet, so it closes first.
-  const go = (to: 'League' | 'Tree') => () => {
+  const go = (to: 'League' | 'Garden') => () => {
     onClose();
     navigation.navigate(to);
   };
@@ -505,17 +503,9 @@ function TopCards({ whose, onTree, onClose }: { whose: CollectionOwner; onTree: 
             'collection-league',
           )
         : null}
-      {drawn
-        ? card(
-            <TreeArt species={drawn.species} stage={drawn.stage} health={drawn.health} size={40} />,
-            treeNamed(t, drawn.species).name,
-            `${stageName(t, drawn.stage)} · ${healthName(t, drawn.health)}`,
-            whose.own ? go('Tree') : onTree,
-            'collection-tree',
-          )
-        : plant
-          ? card(<TreeArt species="beru" stage={1} size={40} />, t('tree.profile.title'), t('tree.card.plant'), go('Tree'), 'collection-tree')
-          : null}
+      {showGarden
+        ? card(<GardenEmblem garden={grown} size={40} />, whose.own ? gardenLabel(t) : gardenLabel(t, whose.name), gardenLine(t, locale, grown), whose.own ? go('Garden') : onGarden, 'collection-garden')
+        : null}
     </View>
   );
 }

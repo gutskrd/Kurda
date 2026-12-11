@@ -5,8 +5,7 @@ import { useLocation } from 'react-router-dom';
 import { Shop } from './Shop';
 import { renderApp, jsonResponse } from '../test/utils';
 import type { ShopItem } from '../lib/types';
-import { DEFAULT_PAPER, TREE_KINDS, TREE_SPECIES, treeView, type LettersHome, type TreeRecord } from '@kurda/shared';
-import type { MyTree } from '../tree/useTree';
+import { DEFAULT_PAPER, newGarden, noTileStock, thingView, type GardenAnswer, type LettersHome } from '@kurda/shared';
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -81,6 +80,36 @@ describe('Shop', () => {
     expect(within(sunset).getByText('Owned')).toBeInTheDocument();
   });
 
+  it('buys again under the same key when the first answer was lost, so it is paid once', async () => {
+    const calls: Array<{ url: string; body: unknown }> = [];
+    const shop = makeFetch(calls);
+    let lost = true;
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string, init?: RequestInit) => {
+        if (url.includes('/shop/purchase') && lost) {
+          lost = false;
+          calls.push({ url, body: JSON.parse(init!.body as string) });
+          throw new TypeError('Failed to fetch');
+        }
+        return shop(url, init);
+      }),
+    );
+    renderApp(<Shop />, ['/app/shop']);
+    const sunset = (await screen.findByText('Sunset')).closest('figure')!;
+    const buy = async (): Promise<void> => {
+      await userEvent.click(within(sunset).getByRole('button', { name: 'Buy' }));
+      const confirm = await screen.findByRole('dialog', { name: 'Buy Sunset?' });
+      fireEvent.click(within(confirm).getByRole('button', { name: 'Hold to buy' }));
+    };
+    await buy();
+    await waitFor(() => expect(calls).toHaveLength(1));
+    await buy();
+    expect(await screen.findByText(/Sunset is yours/)).toBeInTheDocument();
+    const [first, again] = calls.map((c) => (c.body as { idempotencyKey: string }).idempotencyKey);
+    expect(again).toBe(first);
+  });
+
   it('lists the gifts you were given with how many of each came, one included', async () => {
     const shop = makeFetch([]);
     const at = '2026-11-30T10:00:00Z';
@@ -127,6 +156,57 @@ describe('Shop', () => {
     expect(within(pricey).getByRole('button', { name: '4,000 more' })).toBeDisabled();
     expect(within(pricey).queryByRole('button', { name: 'Buy' })).toBeNull();
     expect(within(pricey).queryByRole('button', { name: 'Gift Pricey to a friend' })).toBeNull();
+  });
+
+  /** The shop with gems in the wallet and the Sunset priced in gems too; a purchase with gems leaves `left`. */
+  function gemShop(calls: Array<{ url: string; body: unknown }>, gewher: number, left = 30) {
+    const shop = makeFetch(calls, [], { items: CATALOGUE.map((i) => (i.sku === 'bg-1' ? { ...i, gewherPrice: 50 } : i)) });
+    return vi.fn(async (url: string, init?: RequestInit) => {
+      if (url.includes('/me/wallet')) return jsonResponse(200, { balances: { zer: 1000, gewher } });
+      if (url.includes('/shop/purchase')) {
+        calls.push({ url, body: init?.body ? JSON.parse(init.body as string) : null });
+        return jsonResponse(200, { purchased: true, duplicate: false, sku: 'bg-1', balance: left });
+      }
+      return shop(url, init);
+    });
+  }
+
+  it('sells the cheaper things for gems as well, asking first, and leaves the Zêr as they were', async () => {
+    const calls: Array<{ url: string; body: unknown }> = [];
+    vi.stubGlobal('fetch', gemShop(calls, 80));
+    renderApp(<Shop />, ['/app/shop']);
+    const sunset = (await screen.findByText('Sunset')).closest('figure')!;
+    await waitFor(() => expect(document.querySelector('.shop-gems')).toHaveTextContent('80 gems'));
+    // Only what has a price in gems offers them.
+    expect(screen.getAllByRole('button', { name: /^Buy .+ for \d+ gems$/ })).toHaveLength(1);
+    await userEvent.click(within(sunset).getByRole('button', { name: 'Buy Sunset for 50 gems' }));
+
+    const confirm = await screen.findByRole('dialog', { name: 'Buy Sunset?' });
+    expect(within(confirm).getByText('50 gems')).toBeInTheDocument();
+    expect(within(confirm).getByText('You have 80 gems.')).toBeInTheDocument();
+    expect(within(confirm).queryByText(/Zêr/)).toBeNull();
+    fireEvent.click(within(confirm).getByRole('button', { name: 'Hold to buy' }));
+    expect(await screen.findByText(/Sunset is yours/)).toBeInTheDocument();
+    expect(calls.find((c) => c.url.includes('/shop/purchase'))?.body).toMatchObject({ sku: 'bg-1', expectedPrice: 50, currency: 'gewher' });
+    // The answer’s balance is the gems left; the Zêr are untouched.
+    expect(document.querySelector('.shop-gems')).toHaveTextContent('30 gems');
+    expect(document.querySelector('.page-sub strong')).toHaveTextContent('1,000 Zêr');
+  });
+
+  it('points to lessons, not to a purchase, when the gems are short', async () => {
+    const calls: Array<{ url: string; body: unknown }> = [];
+    vi.stubGlobal('fetch', gemShop(calls, 20));
+    renderApp(<Shop />, ['/app/shop']);
+    const sunset = (await screen.findByText('Sunset')).closest('figure')!;
+    const gems = await within(sunset).findByRole('button', { name: 'Buy Sunset for 50 gems' });
+    // Marked rather than switched off, so the reason stays in reach; a press only says it.
+    await waitFor(() => expect(gems).toHaveAttribute('aria-disabled', 'true'));
+    expect(gems).toHaveAccessibleDescription('30 more gems needed. Lessons earn them.');
+    await userEvent.click(gems);
+    expect(screen.queryByRole('dialog')).toBeNull();
+    // The Zêr price is still there to be paid.
+    expect(within(sunset).getByRole('button', { name: 'Buy' })).toBeEnabled();
+    expect(calls).toHaveLength(0);
   });
 
   it('files everything on sale under its kind — the Kurdish tag too — with a count on each tab', async () => {
@@ -521,8 +601,8 @@ describe('Shop', () => {
   });
 });
 
-/** What of yours the Shop can change: your letters' bird and your tree, fetched only for someone signed in. */
-describe('Shop: your bird and your tree', () => {
+/** What of yours the Shop shows: your letters' bird and your garden, fetched only for someone signed in. */
+describe('Shop: your bird and your garden', () => {
   /** GET /letters: a pen pal page with this bird, chosen or not, and this much Zêr. */
   const letters = (over: Partial<LettersHome> = {}): LettersHome => ({
     refusal: null,
@@ -541,16 +621,34 @@ describe('Shop: your bird and your tree', () => {
     paper: DEFAULT_PAPER,
     ...over,
   });
-  const TODAY = '2026-11-13';
-  const growing = (over: Partial<TreeRecord> = {}) =>
-    treeView({ species: 'hinar', plantedOn: '2026-11-01', lastWateredOn: TODAY, waterings: 24, water: 2, harvests: 0, ...over }, TODAY);
-  /** GET /me/tree: this tree (or none), every kind, these bought, this much Zêr. */
-  const mine = (tree: ReturnType<typeof growing> | null, over: { owned?: string[]; zer?: number } = {}): MyTree => ({
-    tree,
-    planted: tree ? 1 : 0,
-    kinds: TREE_SPECIES.map((species) => ({ ...TREE_KINDS[species], owned: TREE_KINDS[species].starter || (over.owned ?? []).includes(species) })),
-    zer: over.zer ?? 1200,
-  });
+  /** GET /me/garden: a new garden, with this many gems. */
+  const garden = (gewher: number): GardenAnswer => {
+    const state = newGarden('t1', 't2', 't3');
+    return {
+      garden: {
+        level: state.level,
+        water: state.water,
+        poured: 0,
+        things: state.things.map((x) => thingView(state, x, 0)),
+        well: { id: 't3', drops: 4, rest: 240, readyIn: 0, hurry: 0 },
+        next: null,
+        gewher,
+        zer: 0,
+        zerBuys: false,
+        tiles: [],
+        tileStock: noTileStock(),
+      },
+      grew: [],
+      ready: [],
+      poured: 0,
+      gewher: 0,
+      zer: 0,
+      placed: null,
+      arrived: [],
+      bagGift: null,
+      water: 0,
+    };
+  };
 
   /**
    * A server for a signed-in Shop: the catalogue, plus routes by "METHOD /path" (a function gets the body, an array
@@ -692,6 +790,39 @@ describe('Shop: your bird and your tree', () => {
       expect(screen.getByText('A new bird costs 250 Zêr. You have 950 Zêr.')).toBeInTheDocument();
     });
 
+    it('offers gems instead of Zêr where the server sends them, asks first, and posts the bird with the gems', async () => {
+      const calls = signedInShop({
+        'GET /letters': ok(letters({ gewher: 3000 })),
+        'POST /letters/bird': ok(letters({ bird: 4, gewher: 500 })),
+      });
+      renderApp(<Shop />, ['/app/shop']);
+      expect(await screen.findByText('Or 2,500 gems instead. You have 3,000 gems.')).toBeInTheDocument();
+      await userEvent.click(screen.getByRole('radio', { name: 'Brown bird' }));
+      await userEvent.click(screen.getByRole('button', { name: 'Get this bird · 2,500 gems' }));
+
+      const ask = await screen.findByRole('dialog', { name: 'Buy Brown bird?' });
+      expect(within(ask).getByText('2,500 gems')).toBeInTheDocument();
+      expect(within(ask).getByText('You have 3,000 gems.')).toBeInTheDocument();
+      await userEvent.click(within(ask).getByRole('button', { name: 'Get this bird · 2,500 gems' }));
+      await waitFor(() => expect(calls.find((c) => c.method === 'POST' && c.path === '/letters/bird')?.body).toEqual({ bird: 4, currency: 'gewher' }));
+      expect(await screen.findByRole('radio', { name: 'Brown bird, your bird now' })).toBeChecked();
+      // The gems left show at the top; the Zêr are as they were.
+      expect(document.querySelector('.shop-gems')).toHaveTextContent('500 gems');
+      expect(balance()).toBe('1,200 Zêr');
+    });
+
+    it('says how many gems are missing, and that lessons earn them, when they are short', async () => {
+      signedInShop({ 'GET /letters': ok(letters({ gewher: 100 })) });
+      renderApp(<Shop />, ['/app/shop']);
+      await userEvent.click(await screen.findByRole('radio', { name: 'Brown bird' }));
+      const gems = screen.getByRole('button', { name: 'Get this bird · 2,500 gems' });
+      expect(gems).toHaveAttribute('aria-disabled', 'true');
+      expect(gems).toHaveAccessibleDescription('You need 2,400 more gems. Lessons earn them.');
+      await userEvent.click(gems);
+      expect(screen.queryByRole('dialog')).toBeNull();
+      expect(screen.getByRole('button', { name: 'Get this bird · 250 Zêr' })).toBeEnabled();
+    });
+
     it('says how many Zêr are missing when the balance is short, and does not offer the buy', async () => {
       const calls = signedInShop({ 'GET /letters': ok(letters({ zer: 100 })) }, { zer: 100 });
       renderApp(<Shop />, ['/app/shop']);
@@ -734,93 +865,23 @@ describe('Shop: your bird and your tree', () => {
     });
   });
 
-  describe('the tree', () => {
-    /** A kind's tile, by its name and what it means. */
-    const tile = (name: string): HTMLElement => screen.getByRole('article', { name });
-
-    it('shows every kind: the one growing, the free ones, the ones bought, and the price of the rest', async () => {
-      signedInShop({ 'GET /me/tree': ok(mine(growing(), { owned: ['tu'], zer: 600 })) }, { zer: 600 });
+  describe('the garden', () => {
+    it('shows the garden’s gems and the way to its seed shop', async () => {
+      signedInShop({ 'GET /me/garden': ok(garden(40)) });
       renderApp(<Shop />, ['/app/shop']);
-      expect(await screen.findByRole('heading', { name: 'Your tree' })).toBeInTheDocument();
-      expect(screen.getByText('Planting another tree replaces the one you have. It starts again from a seed.')).toBeInTheDocument();
-      expect(screen.getAllByRole('article')).toHaveLength(TREE_SPECIES.length);
-      // The one that stands cannot be planted over itself.
-      expect(within(tile('Hinar (Pomegranate)')).getByText('Growing now')).toBeInTheDocument();
-      expect(within(tile('Hinar (Pomegranate)')).queryByRole('button')).toBeNull();
-      expect(within(tile('Berû (Oak)')).getByText('Free')).toBeInTheDocument();
-      expect(within(tile('Berû (Oak)')).getByRole('button', { name: 'Plant: Berû (Oak)' })).toBeEnabled();
-      expect(within(tile('Tû (Mulberry)')).getByText('Yours')).toBeInTheDocument();
-      expect(within(tile('Tû (Mulberry)')).getByRole('button', { name: 'Plant: Tû (Mulberry)' })).toBeEnabled();
-      expect(within(tile('Kaj (Pine)')).getByText(/500 Zêr/)).toBeInTheDocument();
-      expect(within(tile('Kaj (Pine)')).getByRole('button', { name: 'Buy: Kaj (Pine)' })).toBeEnabled();
-      // Too dear: its price, the gap, and no buy.
-      expect(within(tile('Dara Şevê (Night tree)')).getByText('500 more')).toBeInTheDocument();
-      expect(within(tile('Dara Şevê (Night tree)')).getByRole('button', { name: 'Buy: Dara Şevê (Night tree)' })).toBeDisabled();
-      expect(screen.getByRole('link', { name: 'My tree' })).toHaveAttribute('href', '/app/tree');
-    });
-
-    it('buys a kind once it has said what it costs, which plants nothing', async () => {
-      const calls = signedInShop({
-        'GET /me/tree': ok(mine(growing())),
-        'POST /me/tree/kinds/kaj/buy': ok(mine(growing(), { owned: ['kaj'], zer: 700 })),
-      });
-      renderApp(<Shop />, ['/app/shop']);
-      await userEvent.click(await screen.findByRole('button', { name: 'Buy: Kaj (Pine)' }));
-      const ask = await screen.findByRole('dialog', { name: 'Buy Kaj?' });
-      expect(within(ask).getByText('500 Zêr')).toBeInTheDocument();
-      expect(within(ask).getByText('You have 1,200 Zêr.')).toBeInTheDocument();
-      expect(within(ask).getByText('It costs 500 Zêr, once. After that you can plant it whenever you like.')).toBeInTheDocument();
-      expect(calls.some((c) => c.path === '/me/tree/kinds/kaj/buy')).toBe(false);
-      await userEvent.click(within(ask).getByRole('button', { name: 'Buy' }));
-
-      await waitFor(() => expect(calls.some((c) => c.method === 'POST' && c.path === '/me/tree/kinds/kaj/buy')).toBe(true));
-      expect(calls.some((c) => c.path === '/me/tree/plant')).toBe(false);
-      // It is theirs to plant now; the pomegranate still stands, and the balance follows.
-      expect(await within(tile('Kaj (Pine)')).findByRole('button', { name: 'Plant: Kaj (Pine)' })).toBeInTheDocument();
-      expect(within(tile('Kaj (Pine)')).getByText('Yours')).toBeInTheDocument();
-      expect(within(tile('Hinar (Pomegranate)')).getByText('Growing now')).toBeInTheDocument();
-      expect(balance()).toBe('700 Zêr');
-    });
-
-    it('asks before planting another kind, saying the tree that stands will be gone, and keeps it when told to', async () => {
-      const calls = signedInShop({
-        // The pomegranate was planted while it was free, so it stays theirs to plant again.
-        'GET /me/tree': ok(mine(growing(), { owned: ['hinar'] })),
-        'POST /me/tree/plant': ok(mine(growing({ species: 'beru', waterings: 0, plantedOn: TODAY }), { owned: ['hinar'] })),
-      });
-      renderApp(<Shop />, ['/app/shop']);
-      await userEvent.click(await screen.findByRole('button', { name: 'Plant: Berû (Oak)' }));
-      const ask = await screen.findByRole('dialog', { name: 'Plant Berû?' });
-      expect(within(ask).getByText('Your Hinar will be gone, with everything it has grown. The water you hold stays with you.')).toBeInTheDocument();
-      // Planting spends nothing: no price, and nothing said about purchases.
-      expect(within(ask).queryByText(/Zêr/)).toBeNull();
-      await userEvent.click(within(ask).getByRole('button', { name: 'Keep my tree' }));
-      expect(screen.queryByRole('dialog')).toBeNull();
-      expect(calls.some((c) => c.path === '/me/tree/plant')).toBe(false);
-
-      await userEvent.click(screen.getByRole('button', { name: 'Plant: Berû (Oak)' }));
-      await userEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Plant it' }));
-      await waitFor(() => expect(calls.find((c) => c.path === '/me/tree/plant')?.body).toEqual({ species: 'beru' }));
-      expect(await within(tile('Berû (Oak)')).findByText('Growing now')).toBeInTheDocument();
-      expect(within(tile('Hinar (Pomegranate)')).getByRole('button', { name: 'Plant: Hinar (Pomegranate)' })).toBeInTheDocument();
-    });
-
-    it('plants a first tree with no word of one being lost, when none stands yet', async () => {
-      signedInShop({ 'GET /me/tree': ok(mine(null)) });
-      renderApp(<Shop />, ['/app/shop']);
-      await userEvent.click(await screen.findByRole('button', { name: 'Plant: Berû (Oak)' }));
-      const ask = await screen.findByRole('dialog', { name: 'Plant Berû?' });
-      expect(within(ask).getByText('It starts as a seed under the ground.')).toBeInTheDocument();
-      expect(within(ask).getByRole('button', { name: 'Cancel' })).toBeInTheDocument();
+      expect(await screen.findByRole('heading', { name: 'Your garden' })).toBeInTheDocument();
+      expect(await screen.findByText('Gems: 40')).toBeInTheDocument();
+      expect(screen.getByRole('link', { name: 'Seeds' })).toHaveAttribute('href', '/app/garden?seeds=1');
+      expect(screen.getByRole('link', { name: 'Garden' })).toHaveAttribute('href', '/app/garden');
     });
   });
 
-  it('shows neither on a server that has no letters or trees, and the catalogue as ever', async () => {
+  it('shows neither on a server that has no letters or gardens, and the catalogue as ever', async () => {
     signedInShop({});
     renderApp(<Shop />, ['/app/shop']);
     expect(await screen.findByText('Sunset')).toBeInTheDocument();
     await waitFor(() => expect(screen.queryByRole('heading', { name: 'Your pen pal bird' })).toBeNull());
-    expect(screen.queryByRole('heading', { name: 'Your tree' })).toBeNull();
+    await waitFor(() => expect(screen.queryByRole('heading', { name: 'Your garden' })).toBeNull());
     expect(screen.queryByRole('alert')).toBeNull();
   });
 

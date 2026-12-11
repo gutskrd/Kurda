@@ -3,6 +3,7 @@
  * step is shown as. The prices themselves are the server's catalogue; this only names a price, so a label always
  * follows what an item is sold at, and an admin's new price moves its label with it.
  */
+import { isPlusOnly } from './plus.js';
 import { KURDISH_TAG_SKU } from './shop-tags.js';
 
 export const RARITIES = ['classic', 'fine', 'rare', 'masterwork'] as const;
@@ -39,4 +40,19 @@ export function itemRarity(item: { sku?: string; category: string; price: number
     if (at != null && item.price >= at) found = r;
   }
   return found;
+}
+
+/** Gems an everyday item asks for each Zêr of its price: a week or so of a keen learner's gems for one. */
+export const GEWHER_PER_ZER = 10;
+
+/** The dearest an item may be in Zêr and still be offered for gems: the everyday steps, never the finest work. */
+export const GEWHER_ITEM_MOST_ZER = 200;
+
+/**
+ * What an item costs in gems, or null when it is sold for Zêr alone: a background, an icon, a tag or a frame on the
+ * everyday steps of the ladder. Gifts, members' items, bundles and anything free stay out, so gems never send a gift.
+ */
+export function gewherPriceOf(item: { sku?: string; category: string; price: number }): number | null {
+  if (!isLadderKind(item.category) || item.price <= 0 || item.price > GEWHER_ITEM_MOST_ZER || isPlusOnly(item.sku)) return null;
+  return item.price * GEWHER_PER_ZER;
 }

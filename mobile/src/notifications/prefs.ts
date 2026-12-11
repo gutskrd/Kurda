@@ -2,7 +2,7 @@
 
 import type { TranslationKey } from '../i18n/translations.js';
 
-export const NOTIFICATION_CATEGORIES = ['streak', 'friends', 'letters', 'messages', 'games', 'events', 'progress', 'marketing'] as const;
+export const NOTIFICATION_CATEGORIES = ['streak', 'friends', 'letters', 'messages', 'games', 'events', 'progress', 'garden', 'marketing'] as const;
 export type NotificationCategory = (typeof NOTIFICATION_CATEGORIES)[number];
 
 /** Typed as TranslationKey, not string, so a key cannot be printed untranslated. */
@@ -16,6 +16,8 @@ export const CATEGORY_LABEL: Record<NotificationCategory, TranslationKey> = {
   games: 'notifications.pref.games',
   events: 'notifications.pref.events',
   progress: 'notifications.pref.progress',
+  // A friend's word or watering in the garden, at most once a day; off by default for a minor, like progress.
+  garden: 'notifications.pref.garden',
   marketing: 'notifications.pref.news',
 };
 
@@ -33,6 +35,8 @@ export interface NotificationPrefs {
   events: boolean;
   /** Leagues and badges: a promotion, safe this week, a badge earned (off by default for a minor). */
   progress: boolean;
+  /** A friend's word or watering in the garden, at most one a day. */
+  garden: boolean;
   marketing: boolean;
   quietStartMin: number | null;
   quietEndMin: number | null;

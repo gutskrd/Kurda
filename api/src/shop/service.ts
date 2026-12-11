@@ -1,5 +1,5 @@
 import type pg from 'pg';
-import { isGiftOnly, isPlusOnly } from '@kurda/shared';
+import { gewherPriceOf, isGiftOnly, isPlusOnly } from '@kurda/shared';
 import { AppError } from '../plugins/errors.js';
 import { WalletService, type Currency } from '../wallet/service.js';
 import type { Cache } from '../cache/cache.js';
@@ -387,9 +387,10 @@ export class ShopService {
   }
 
   /**
-   * Atomic purchase: validate, debit, grant, or nothing. Throws ITEM_NOT_FOUND, ITEM_UNAVAILABLE or ALREADY_OWNED before
-   * any debit, and InsufficientFundsError when the wallet cannot cover it. The same request key answers the first paid
-   * purchase again, and IDEMPOTENCY_REUSED when it was spent on another item.
+   * Atomic purchase: validate, debit, grant, or nothing. Throws ITEM_NOT_FOUND, ITEM_UNAVAILABLE, NOT_FOR_GEWHER or
+   * ALREADY_OWNED before any debit, and InsufficientFundsError when the wallet cannot cover it. `currency` 'gewher' pays
+   * in gems at the item's gem price (shared shop-prices.ts), and the answer's balance is then the gems left. The same
+   * request key answers the first paid purchase again, and IDEMPOTENCY_REUSED when it was spent on another item.
    */
   async purchase(
     userId: string,
@@ -397,6 +398,7 @@ export class ShopService {
     idempotencyKey: string,
     now: Date = new Date(),
     expectedPrice?: number,
+    currency: Currency = 'zer',
   ): Promise<PurchaseResult> {
     // Filed under the buyer: ledger keys are unique across everyone and the server pays under its own keys, so a raw
     // request key could claim one of those, or another member's, and make that payment be skipped.
@@ -428,8 +430,11 @@ export class ShopService {
       if (!item) throw new AppError('ITEM_NOT_FOUND', 404, 'no such item');
       if (!isPurchasable(item, now)) throw new AppError('ITEM_UNAVAILABLE', 409, 'item is not available');
       if (isGiftOnly(item.category)) throw new AppError('GIFT_ONLY', 409, 'a gift is given to someone, not bought for yourself');
+      const pay: Currency = currency === 'gewher' ? 'gewher' : item.currency;
+      const price = pay === 'gewher' ? gewherPriceOf(item) : item.price;
+      if (price === null) throw new AppError('NOT_FOR_GEWHER', 409, 'this item is sold for Zêr only');
       // The price the client saw must still hold, so the UI can reconfirm rather than charge a changed price.
-      if (expectedPrice != null && item.price !== expectedPrice) {
+      if (expectedPrice != null && price !== expectedPrice) {
         throw new AppError('PRICE_CHANGED', 409, 'the price changed; please review and try again');
       }
 
@@ -445,11 +450,11 @@ export class ShopService {
       }
 
       let balance = 0;
-      if (item.price > 0) {
+      if (price > 0) {
         const debit = await this.wallet.debitWithin(client, {
           userId,
-          currency: item.currency,
-          amount: item.price,
+          currency: pay,
+          amount: price,
           reason: 'shop_purchase',
           refId: sku,
           idempotencyKey: ledgerKey,
@@ -462,7 +467,7 @@ export class ShopService {
         }
       } else {
         // a free item moves no money, but the answer still says what they have
-        balance = (await this.wallet.balances(userId))[item.currency];
+        balance = (await this.wallet.balances(userId))[pay];
       }
 
       await client.query(

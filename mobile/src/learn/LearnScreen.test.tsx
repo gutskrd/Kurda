@@ -156,6 +156,21 @@ describe('Learn', () => {
     expect(navigation.navigate).toHaveBeenLastCalledWith('Dictionary');
   });
 
+  /* The purse stacks the garden's gems under the Zêr where the server sends them, as one way to the shop. */
+  it('shows the garden’s gems in the purse beside the Zêr, and none where an older server sends no gems', async () => {
+    client(STREAK, undefined, { 'GET /me/wallet': ok({ balances: { zer: 1240, gewher: 350 } }) });
+    renderWithProviders(<LearnScreen />);
+    fireEvent.click(await screen.findByRole('button', { name: '1,240 Zêr and 350 gems. Open the shop' }));
+    expect(navigation.navigate).toHaveBeenCalledWith('Shop');
+    expect(screen.getByTestId('learn-bar-purse').textContent).toBe('1.2K350');
+    cleanup();
+    client();
+    renderWithProviders(<LearnScreen />);
+    expect(await screen.findByRole('button', { name: '1,240 Zêr. Open the shop' })).toBeTruthy();
+    expect(screen.queryByTestId('learn-bar-purse')).toBeNull();
+    expect(screen.queryByText(/gems/)).toBeNull();
+  });
+
   /* Learn's corner shows today's status at a glance (streak, daily goal, Zêr), and each opens more. */
   it('says how today is going in the top corner, and opens each onto more', async () => {
     client();

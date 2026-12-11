@@ -497,7 +497,6 @@ describe.skipIf(!DATABASE_URL || !REDIS_URL)('families and child profiles (integ
         ['POST', '/shop/purchase', { sku: 'x' }],
         ['POST', '/iap/redeem', {}],
         ['GET', '/me/wallet'],
-        ['POST', '/me/tree/kinds/oak/buy'],
         ['GET', '/experiments'],
         ['POST', '/me/heartbeat'],
         ['POST', '/realtime/ticket'],
@@ -519,7 +518,7 @@ describe.skipIf(!DATABASE_URL || !REDIS_URL)('families and child profiles (integ
       // a child's name and language: the language is theirs, the name their parent's
       expect((await call(kid, 'PATCH', '/me', { displayName: 'Boss' })).json()).toMatchObject({ code: 'CHILD_PROFILE' });
       expect((await call(kid, 'PATCH', '/me', { locale: 'ku' })).statusCode).toBe(200);
-      for (const url of ['/me', '/courses', '/me/tree', '/me/badges', '/riddles', '/proverbs', '/stories', '/practice/hub', '/me/family', '/me/today', '/cosmetics/avatars']) {
+      for (const url of ['/me', '/courses', '/me/garden', '/me/badges', '/riddles', '/proverbs', '/stories', '/practice/hub', '/me/family', '/me/today', '/cosmetics/avatars']) {
         const res = await call(kid, 'GET', url);
         expect(res.json()?.code, url).not.toBe('CHILD_PROFILE');
         expect(res.statusCode, `${url} ${res.body.slice(0, 200)}`).toBeLessThan(500);
@@ -625,6 +624,7 @@ describe.skipIf(!DATABASE_URL || !REDIS_URL)('families and child profiles (integ
       const parent = await adult();
       const child = await addChild(parent);
       const kid = await pair(parent, child.userId);
+      expect((await call(kid, 'GET', '/me/family/purchase-requests')).json()).toEqual({ requests: [], selling: true });
       const asked = await call(kid, 'POST', '/me/family/purchase-requests', { kind: 'plus', product: 'app.hevalo.family.monthly' });
       expect(asked.statusCode, asked.body).toBe(201);
       // asking again is the same ask, told once
@@ -638,6 +638,31 @@ describe.skipIf(!DATABASE_URL || !REDIS_URL)('families and child profiles (integ
       // an adult buys for themselves
       const adultAsks = await call(parent, 'POST', '/me/family/purchase-requests', { kind: 'plus', product: FAMILY_MONTHLY_STORE_ID });
       expect(adultAsks.json()).toMatchObject({ code: 'FAMILY_CHILD_ONLY' });
+    });
+
+    it('neither offers nor takes a child’s ask while nothing is sold', async () => {
+      const parent = await adult();
+      const kid = await pair(parent, (await addChild(parent)).userId);
+      // the same database and keys, on a deployment with purchases switched off
+      const shut = buildApp(loadConfig({ DATABASE_URL, ...(REDIS_URL ? { REDIS_URL } : {}), NODE_ENV: 'test', LOG_LEVEL: 'fatal', IAP_PURCHASES_OFF: 'true' }));
+      try {
+        await shut.ready();
+        const ask = (method: 'GET' | 'POST', payload?: Record<string, unknown>) =>
+          shut.inject({
+            method,
+            url: '/me/family/purchase-requests',
+            ...(payload ? { payload } : {}),
+            headers: { authorization: `Bearer ${kid.token}`, 'x-device-id': kid.device },
+            remoteAddress: ip(),
+          });
+        expect((await ask('GET')).json()).toEqual({ requests: [], selling: false });
+        const refused = await ask('POST', { kind: 'plus', product: FAMILY_MONTHLY_STORE_ID });
+        expect(refused.statusCode).toBe(503);
+        expect(refused.json()).toMatchObject({ code: 'IAP_UNAVAILABLE' });
+        expect(await notices(parent.id, 'family_asked')).toHaveLength(0);
+      } finally {
+        await shut.close();
+      }
     });
 
     it('answers yes to every child’s waiting ask for Hevalo+ once the family plan lands, and takes no ask for anything else', async () => {

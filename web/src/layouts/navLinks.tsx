@@ -22,7 +22,7 @@ export function publishedDictionary(locale: AppLocale): string {
 
 /**
  * Which place owns a page, so it stays lit inside it and a cold back press leads to its root (BackButton.tsx).
- * Written out because addresses do not say it: Games and Rankings belong to Learn, Settings, the Shop and the tree to
+ * Written out because addresses do not say it: Games and Rankings belong to Learn, Settings, the Shop and the garden to
  * Profile, and letters to Messages. Search and other people's profiles belong to no place.
  */
 export const OWNS: Record<'home' | 'learn' | 'messages' | 'profile', (pathname: string) => boolean> = {
@@ -30,7 +30,7 @@ export const OWNS: Record<'home' | 'learn' | 'messages' | 'profile', (pathname: 
   learn: (p) => ['/app/learn', '/app/games', '/app/alphabet', '/app/dictionary', '/app/rankings'].some((base) => under(p, base)),
   messages: (p) => ['/app/messages', '/app/friends', '/app/letters'].some((base) => under(p, base)),
   profile: (p) =>
-    ['/app/profile', '/app/settings', '/app/shop', '/app/saved', '/app/badges', '/app/tree'].some((base) => under(p, base)),
+    ['/app/profile', '/app/settings', '/app/shop', '/app/saved', '/app/badges', '/app/garden'].some((base) => under(p, base)),
 };
 
 /**

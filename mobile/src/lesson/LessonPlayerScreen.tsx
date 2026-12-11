@@ -93,7 +93,7 @@ import { OfflineLesson } from '../offline/OfflineLesson';
 import { KEYBOARD_ROOM } from '../theme/keyboard';
 import { HeartsButton, HeartsHint, HeartsSheet } from '../hearts/HeartsBar';
 import { OutOfHearts } from '../hearts/OutOfHearts';
-import { readPotions } from '../hearts/potions';
+import { buyPotion, readPotions } from '../hearts/potions';
 import type { PotionResult } from './transport';
 
 export type { SessionPaths } from './transport';
@@ -617,6 +617,16 @@ function SessionPlayerBody({
     return null;
   }, [send, state.hearts, view.sessionId, client]);
 
+  /** Buys a potion for gems when none is left; says what went wrong, or null once it is held. */
+  const buyOne = useCallback(async (): Promise<string | null> => {
+    const res = await buyPotion(client);
+    if (res.ok) {
+      setPotions(res.potions);
+      return null;
+    }
+    return res.error.code === 'INSUFFICIENT_FUNDS' ? t('potions.buyShort') : describeError(res.error, t);
+  }, [client, t]);
+
   /** The lesson again from its start with every heart, in a fresh session; says what went wrong if it could not. */
   const startAgain = async (): Promise<string | null> => {
     if (!send.restart || !onAgain) return t('lesson.loadFailed');
@@ -946,6 +956,7 @@ function SessionPlayerBody({
             potions={potions}
             right={firstRight}
             drink={send.potion ? drinkPotion : undefined}
+            buy={send.potion ? buyOne : undefined}
             onRefilled={(hearts) => dispatch({ type: 'REFILL', hearts })}
             startAgain={startAgain}
             onLeave={onExit}

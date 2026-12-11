@@ -175,7 +175,16 @@ third-party analytics or advertising SDK is in the build, so there is no App
 Tracking Transparency prompt.
 
 Google Play's Data safety form takes the same answers: approximate location
-for the sign-in country, and the rest as above.
+for the sign-in country, and the rest as above. Two libraries only the Android
+build carries add to them:
+
+- **Device or other IDs** (already declared, for App functionality): it also
+  covers the Firebase installation id, which Android's notifications go
+  through. Google delivers the notifications for Hevalo, which is not sharing.
+- **App info and performance → Diagnostics**: the on-device barcode library
+  behind the friend-code scanner (Google's ML Kit) sends Google figures about
+  its own use. Answer this line as Google's data disclosure for that library
+  says on the day the form is filled in.
 
 ## Required-reason APIs (`NSPrivacyAccessedAPITypes`)
 

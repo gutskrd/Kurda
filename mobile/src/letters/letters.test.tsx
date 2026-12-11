@@ -347,6 +347,21 @@ describe('the letters screen', () => {
     expect(await screen.findByText('You need 130 more Zêr.')).toBeTruthy();
   });
 
+  it('offers gems for a new bird where the server sells birds for them, and pays in gems when chosen', async () => {
+    const client = fakeClient({
+      'GET /letters?landings=1': ok(home({ bird: 1, zer: 120, gewher: 2600 })),
+      'POST /letters/bird': ok(home({ bird: 3, zer: 120, gewher: 100 })),
+    });
+    testAuth.client = client;
+    renderWithProviders(<LettersScreen onExit={() => undefined} />);
+    fireEvent.click(await screen.findByTestId('letters-bird-change'));
+    expect(screen.getByTestId('letters-bird-gems-lead').textContent).toBe('Or pay 2,500 gems. You have 2,600 gems.');
+    fireEvent.click(screen.getByRole('radio', { name: 'Green bird' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Get this bird · 2,500 gems' }));
+    await waitFor(() => expect(client.calls.find((c) => c.path === '/letters/bird')?.body).toEqual({ bird: 3, currency: 'gewher' }));
+    expect(await screen.findByTestId('letters-write')).toBeTruthy();
+  });
+
   it('opens a first letter on the paper you last wrote on, sends it on that paper, and keeps drawing for pen pals', async () => {
     const sage = { style: 'grid', tone: 'sage', ink: 'forest' } as const;
     const client = fakeClient({ 'GET /letters?landings=1': ok(home({ paper: sage })), 'POST /letters/out': ok({ kind: 'waiting', since: '2026-11-13T10:00:00.000Z' }) });

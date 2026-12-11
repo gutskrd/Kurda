@@ -3,10 +3,15 @@ import { DocPage } from '../components/DocPage';
 import { FaqList } from '../components/FaqList';
 import { useT } from '../i18n/I18nProvider';
 import { FAQ } from '../landing/faq';
+import { openedInApp } from '../lib/inApp';
 
-/** Every question on one page; the front page carries the first six. */
+/**
+ * Every question on one page; the front page carries the first six. Opened from the phone app, it leaves out when the
+ * apps are coming and the ways to start on the website.
+ */
 export function Faq(): React.JSX.Element {
   const t = useT();
+  const inApp = openedInApp();
   return (
     <DocPage
       kicker="faq.kicker"
@@ -16,15 +21,17 @@ export function Faq(): React.JSX.Element {
       metaDescription="meta.faq.description"
       sections={[]}
     >
-      <FaqList entries={FAQ} structuredData />
-      <div className="lp-actions doc-foot">
-        <LinkButton to="/start" size="lg">
-          {t('landing.hero.start')}
-        </LinkButton>
-        <LinkButton to="/app/games" variant="secondary" size="lg">
-          {t('landing.hero.play')}
-        </LinkButton>
-      </div>
+      <FaqList entries={inApp ? FAQ.filter((e) => e.id !== 'app') : FAQ} structuredData />
+      {!inApp && (
+        <div className="lp-actions doc-foot">
+          <LinkButton to="/start" size="lg">
+            {t('landing.hero.start')}
+          </LinkButton>
+          <LinkButton to="/app/games" variant="secondary" size="lg">
+            {t('landing.hero.play')}
+          </LinkButton>
+        </div>
+      )}
     </DocPage>
   );
 }

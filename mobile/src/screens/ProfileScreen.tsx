@@ -35,7 +35,7 @@ import {
   type ProfileBadge,
   type ProfileLeague,
   type ShowcaseBadge,
-  type TreeGlimpse,
+  type GardenGlimpse,
 } from '@kurda/shared';
 import { OnlyYou, ProfileFacts, type ProfileFact } from '../profile/ProfileFacts';
 import { FACE, FRAMED, ProfileHead } from '../profile/ProfileHead';
@@ -64,6 +64,7 @@ import type { ProfileSections } from '../profile/sections';
 import { usePageWidth } from '../theme/pageWidth';
 import { atHandle } from '../profile/handle';
 import { useFocusRead } from '../api/focusRead';
+import { allowsPictureCheck } from '../legal/pictureCheck';
 
 /** A guest's avatar, the size of an account's. */
 const AVATAR = FACE;
@@ -139,7 +140,7 @@ function GuestProfile(): React.JSX.Element {
 
 /**
  * Your own profile, laid out as the website's: identity (banner, avatar, name, handle, year joined, bio), actions
- * (Edit, Share, find friends), the level and four figures, then the tree, badges, league and writing, the numbers only
+ * (Edit, Share, find friends), the level and four figures, then the garden, badges, league and writing, the numbers only
  * you see, and activity. Nothing is written over the banner, since text on someone's artwork is only as readable as
  * the artwork allows. Places rather than profile actions (shop, settings, saved, badges, tags, library) live in the
  * menu; who can see it is set from Edit profile.
@@ -173,8 +174,8 @@ function AccountProfile() {
     frameSku: string | null;
     /** A shop frame's picture; a season frame is drawn from its SKU. */
     frameUrl: string | null;
-    /** Their tree; null before one is planted, undefined on a server without trees. */
-    tree: TreeGlimpse | null | undefined;
+    /** Their garden; undefined on a server without gardens. */
+    garden: GardenGlimpse | null | undefined;
     /** Every badge earned, newest first; absent on an older server, which sends only the three. */
     earned: ProfileBadge[] | undefined;
     /** Which activity sections others see, so the ones you hid are marked on your own tabs. */
@@ -236,7 +237,7 @@ function AccountProfile() {
               badges?: ShowcaseBadge[];
               frameSku?: string | null;
               frameUrl?: string | null;
-              tree?: TreeGlimpse | null;
+              garden?: GardenGlimpse | null;
               earnedBadges?: ProfileBadge[];
               sections?: ProfileSections | null;
             }>(`/users/${id}`);
@@ -246,7 +247,7 @@ function AccountProfile() {
                 badges: p.data.badges ?? [],
                 frameSku: p.data.frameSku ?? null,
                 frameUrl: p.data.frameUrl ?? null,
-                tree: p.data.tree,
+                garden: p.data.garden,
                 earned: p.data.earnedBadges,
                 sections: p.data.sections ?? null,
               });
@@ -273,6 +274,7 @@ function AccountProfile() {
       showSendError(t('profile.changePhoto'), { message: t('hold.title'), limited: true });
       return;
     }
+    if (!(await allowsPictureCheck(t))) return;
     // The system picker returns only the chosen picture, so no permission is needed.
     const picked = await ImagePicker.launchImageLibraryAsync({
       mediaTypes: ['images'],
@@ -425,7 +427,7 @@ function AccountProfile() {
               progress ? (
                 <BadgePill
                   league={progress.league?.tier ?? null}
-                  tree={progress.tree}
+                  garden={progress.garden}
                   badges={badgesInOrder(progress.badges, progress.earned)}
                   own
                   title={t('collection.title.own')}
@@ -565,7 +567,7 @@ function AccountProfile() {
         <CollectionSheet
           visible={collecting}
           onClose={() => setCollecting(false)}
-          owner={{ userId: seed, name: '', own: true, league: progress.league, tree: progress.tree, showcase: progress.badges, earned: progress.earned }}
+          owner={{ userId: seed, name: '', own: true, league: progress.league, garden: progress.garden, showcase: progress.badges, earned: progress.earned }}
           fresh={fresh}
           // The three chosen again lead the row beside your handle from now on.
           onShowcase={(keys) =>

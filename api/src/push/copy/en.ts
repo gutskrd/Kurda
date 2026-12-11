@@ -89,6 +89,8 @@ export const en: PushLanguage = {
     messageGroupGame: { title: '{group}', body: '{name} invited everyone to play 🎮' },
     messageDirectGift: { title: '{name}', body: 'Sent you a gift 🎁' },
     messageDirectGame: { title: '{name}', body: 'Invited you to play 🎮' },
+    gardenWatered: { title: 'Help in your garden', body: '{name} came by and watered your garden.' },
+    gardenWord: { title: 'A visit to your garden', body: '{name} came by your garden and left you a kind word.' },
   },
   banReason: 'Reason: “{reason}”',
   askBack: 'You can ask to come back.',

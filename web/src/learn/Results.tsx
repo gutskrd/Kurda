@@ -29,8 +29,9 @@ import {
 import { HevaloWindow } from '../characters/HevaloWindow';
 import { sayReactionLater } from '../characters/reactions';
 import { Button } from '../components/Button';
-import { AccuracyIcon, CheckIcon, StarIcon, TimerIcon, UpIcon, XpIcon } from '../components/icons';
-import { WaterDrop } from '../tree/TreeArt';
+import { AccuracyIcon, CheckIcon, GemIcon, GiftIcon, StarIcon, TimerIcon, UpIcon, XpIcon } from '../components/icons';
+import { kindNamed, newOnDay } from '../garden/names';
+import { pictureUrl } from '../garden/GardenScene';
 import { CelebrationArt, useCelebrationHold } from '../ranks/Celebration';
 import { leagueName } from '../ranks/names';
 import { playLessonSound } from '../lib/sounds';
@@ -231,6 +232,8 @@ export function Results({
     });
   const label = (action: ResultsAction): string =>
     action === 'next' ? t('lesson.results.next') : action === 'practise' ? t('lesson.results.practise') : t('common.done');
+  // What the learning day this lesson counted brought to the garden in its first week.
+  const gardenNews = results.garden?.days ? newOnDay(t, results.garden.days, number) : [];
   const share = (xpToday: number): number => (goal && goal.target > 0 ? Math.max(0, Math.min(1, xpToday / goal.target)) : 0);
 
   // The quiet Share for the screen in front: the lesson on its results, the streak on its big days, otherwise none.
@@ -368,7 +371,7 @@ export function Results({
 
             <ResultCards results={results} grade={grade} elapsedMs={elapsedMs} />
 
-            {(goal || moments.goalMet || league || moments.level !== null || results.tree || results.hearts) && (
+            {(goal || moments.goalMet || league || moments.level !== null || results.garden?.woke || results.garden?.keepsakes.length || gardenNews.length > 0 || results.hearts) && (
               <ul className="lesson-moments">
                 {/* The hearts the lesson kept; all three are its moment, filling as the rows arrive. */}
                 {results.hearts && <HeartsKept hearts={results.hearts} lost={heartsLost} fillAtMs={moment.playing ? RESULTS_TIMING.rowsAtMs + RESULTS_TIMING.rowsMs : 0} />}
@@ -414,12 +417,24 @@ export function Results({
                     {t('lesson.results.levelUp', { level: number(moments.level) })}
                   </li>
                 )}
-                {results.tree && (
+                {results.garden?.woke && (
                   <li className="lesson-moment lesson-row is-water">
-                    <WaterDrop size={18} />
-                    {t('tree.results.water', { count: number(results.tree.gained) })}
+                    <GemIcon size={18} />
+                    {t('garden.results.woke')}
                   </li>
                 )}
+                {gardenNews.map((line) => (
+                  <li key={line} className="lesson-moment lesson-row is-water">
+                    <GiftIcon size={18} />
+                    {line}
+                  </li>
+                ))}
+                {results.garden?.keepsakes.map((key) => (
+                  <li key={key} className="lesson-moment lesson-row is-water">
+                    <img className="lesson-keepsake" src={pictureUrl(key)} alt="" width={28} height={28} />
+                    {t('garden.keepsake.arrived', { name: kindNamed(t, key).name })}
+                  </li>
+                ))}
               </ul>
             )}
             {skipped > 0 && <p className="lesson-results-note">{skipped === 1 ? t('lesson.results.skipped.one') : t('lesson.results.skipped', { count: number(skipped) })}</p>}

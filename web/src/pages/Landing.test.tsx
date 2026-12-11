@@ -143,23 +143,24 @@ describe('the front page', () => {
     expect(within(learn).getByRole('button', { name: 'Play the scenes' })).toBeInTheDocument();
   });
 
-  it('shows the tree a lesson waters, named for its stage, with a way to each stage', async () => {
+  it('shows the garden at its three sizes of land, each with the water it opens after, and a way to each', async () => {
     show();
-    const tree = document.getElementById('tree')!;
-    const dots = await within(tree).findAllByRole('button');
-    expect(dots).toHaveLength(7);
-    expect(within(tree).getByRole('img', { name: /^A pomegranate tree: / })).toBeInTheDocument();
-    // Every stage in order, each with the lessons it takes, the one reached marked as the current step.
-    const steps = within(tree).getAllByRole('listitem');
-    expect(steps).toHaveLength(7);
+    const garden = document.getElementById('garden')!;
+    const dots = await within(garden).findAllByRole('button');
+    expect(dots).toHaveLength(3);
+    expect(within(garden).getByRole('group', { name: /^A garden on its hill: / })).toBeInTheDocument();
+    // Every size in order, each with the buckets poured before its land opens, the one reached marked as the current step.
+    const steps = within(garden).getAllByRole('listitem');
+    expect(steps).toHaveLength(3);
     expect(steps.filter((s) => s.getAttribute('aria-current') === 'step')).toHaveLength(1);
-    expect(steps[6]).toHaveTextContent('After 63 lessons');
+    expect(steps[0]).toHaveTextContent('Your first day');
+    expect(steps[2]).toHaveTextContent('New land after 200 buckets poured');
   });
 
-  it('lets Hevalo lean in from the page’s edge to eat an apple after the tree, as on the road, out of the reading order', async () => {
+  it('lets Hevalo lean in from the page’s edge to eat an apple after the garden, as on the road, out of the reading order', async () => {
     show();
-    const tree = document.getElementById('tree')!;
-    const place = tree.nextElementSibling!;
+    const garden = document.getElementById('garden')!;
+    const place = garden.nextElementSibling!;
     expect(place).toHaveClass('fp-apple');
     await waitFor(() => expect(place.querySelector('.lp-scene-stage .speaking-character')).not.toBeNull());
     expect(place.querySelector('.fp-apple-edge')).toHaveAttribute('aria-hidden', 'true');

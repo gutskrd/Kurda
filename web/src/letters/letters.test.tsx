@@ -349,6 +349,28 @@ describe('letters by bird', () => {
     expect(calls.find((c) => c.method === 'POST' && c.url.includes('/letters/bird'))?.body).toEqual({ bird: 3 });
   });
 
+  it('takes gems for a new bird where the server counts them, and says lessons earn the ones missing', async () => {
+    const calls = signIn({ 'GET /letters': home({ bird: 2, zer: 900, gewher: 3000 }), 'POST /letters/bird': home({ bird: 3, zer: 900, gewher: 500 }) });
+    renderApp(<LettersPage />, ['/app/letters']);
+    await userEvent.click(await screen.findByRole('button', { name: 'Change bird' }));
+    expect(screen.getByText('Or 2,500 gems instead. You have 3,000 gems.')).toBeInTheDocument();
+    const gems = screen.getByRole('button', { name: 'Get this bird · 2,500 gems' });
+    expect(gems).toBeDisabled();
+    await userEvent.click(screen.getByRole('radio', { name: 'Green bird' }));
+    await userEvent.click(gems);
+    expect(calls.find((c) => c.method === 'POST' && c.url.includes('/letters/bird'))?.body).toEqual({ bird: 3, currency: 'gewher' });
+  });
+
+  it('says how many gems are missing for a new bird, pointing to lessons', async () => {
+    signIn({ 'GET /letters': home({ bird: 2, zer: 900, gewher: 100 }) });
+    renderApp(<LettersPage />, ['/app/letters']);
+    await userEvent.click(await screen.findByRole('button', { name: 'Change bird' }));
+    await userEvent.click(screen.getByRole('radio', { name: 'Green bird' }));
+    expect(screen.getByText('You need 2,400 more gems. Lessons earn them.')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Get this bird · 2,500 gems' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Get this bird · 250 Zêr' })).toBeEnabled();
+  });
+
   it('says in plain words why a new bird cannot be had while yours is out, and reads the page again', async () => {
     const answers: Record<string, unknown> = { 'GET /letters': home({ bird: 2, zer: 900 }) };
     const calls = signIn(answers, { 'POST /letters/bird': { status: 409, code: 'BIRD_OUT' } });

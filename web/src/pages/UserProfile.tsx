@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useAuth } from '../auth/AuthProvider';
 import { describeError } from '../lib/api';
+import type { GardenGlimpse } from '@kurda/shared';
 import type { FriendStatus, PublicProfile, UserSummary } from '../lib/types';
 import { FullProfile, type FullProfileView } from '../profile/FullProfile';
 import { FRIENDS_SHOWN, ProfileFriends } from '../profile/ProfileFriends';
@@ -17,6 +18,7 @@ import { countryName } from '../lib/countries';
 import { EmptyState, ErrorState } from '../components/states';
 import { LockIcon, SendIcon } from '../components/icons';
 import { ProfileCard } from '../ui/ProfileCard';
+import { GardenEmblem } from '../garden/ProfileGarden';
 import { FullProfileSkeleton } from '../components/skeletons';
 import { Button } from '../components/Button';
 import { useLocale, useT } from '../i18n/I18nProvider';
@@ -109,7 +111,9 @@ export function UserProfile(): React.JSX.Element {
         onBlocked={() => navigate('/app')}
       />
     );
-  const actions = <FriendActions key={status} userId={profile.userId} username={profile.username} name={name} status={status} onStatus={setStatus} />;
+  const actions = (
+    <FriendActions key={status} userId={profile.userId} username={profile.username} name={name} status={status} garden={profile.garden ?? null} onStatus={setStatus} />
+  );
 
   // Privacy-hidden: who it is still shows, in the same card as anyone's, so you can ask to be friends.
   if (profile.private) {
@@ -162,7 +166,7 @@ export function UserProfile(): React.JSX.Element {
       corner={corner}
       headerAction={actions}
       showcase={{
-        tree: profile.tree,
+        garden: profile.garden,
         badges: profile.badges,
         earned: profile.earnedBadges,
         league: profile.league ?? (profile.tier ? { tier: profile.tier } : null),
@@ -184,12 +188,15 @@ function FriendActions({
   username,
   name,
   status,
+  garden,
   onStatus,
 }: {
   userId: string;
   username: string;
   name: string;
   status: FriendStatus;
+  /** their garden, which a friend may visit once something stands in it */
+  garden: GardenGlimpse | null;
   onStatus: (next: FriendStatus) => void;
 }): React.JSX.Element {
   const { client } = useAuth();
@@ -231,6 +238,13 @@ function FriendActions({
       {status === 'friends' && message(true)}
       {/* A game with this friend: the invite sheet with them chosen. */}
       {status === 'friends' && <PlayWithButton userId={userId} name={name} />}
+      {/* A friend's garden to look round, leave a kind word in and water. */}
+      {status === 'friends' && garden && garden.things.length > 0 && (
+        <Link to={`/app/gardens/${encodeURIComponent(userId)}`} className="btn btn-secondary btn-sm">
+          <GardenEmblem garden={garden} size={18} />
+          {t('garden.friend.visit')}
+        </Link>
+      )}
       {(status === 'none' || status === 'pending_out') && <AddFriendButton userId={userId} name={name} status={status} onError={setErr} />}
       {status === 'pending_in' && (
         <>

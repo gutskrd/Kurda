@@ -14,7 +14,7 @@ import { pass2fa } from '../test/admin-2fa.js';
 import { activate } from '../test/activate.js';
 import { removeCourses } from '../test/courses.js';
 import { exportCertificates } from './gdpr.js';
-import { CertificateService } from './service.js';
+import { CertificateService, roadDone } from './service.js';
 
 const DATABASE_URL = process.env.DATABASE_URL;
 const REDIS_URL = process.env.REDIS_URL;
@@ -125,18 +125,24 @@ describe.skipIf(!DATABASE_URL)('road certificates (integration)', () => {
     expect(standing).toMatchObject({ earned: null, canClaim: false, certificate: null, finished: { once: 4, twice: 0, thrice: 0 } });
     await expect(certificates.claim(id, { name: 'Rojda Amed' })).rejects.toMatchObject({ code: 'CERTIFICATE_NOT_EARNED' });
 
+    expect(await roadDone(pool, id, slug)).toBe(false);
+
     await pool.query(`UPDATE lessons SET status = 'published' WHERE id = $1`, [lessons[4]!.id]);
     expect(await certificates.road()).toEqual({ chapters: 2, chaptersOut: 2, lessons: 5, whole: true });
+    // the garden's apple cup comes by the same rule, so it comes now that the lesson finished early is out
+    expect(await roadDone(pool, id, slug)).toBe(true);
   });
 
   it('counts a lesson only for a finish that got at least half of it right', async () => {
     const { id } = await register('certhalf', '10.171.0.2');
     for (const lesson of lessons) await finish(id, lesson, 0);
     expect((await certificates.standing(id)).finished).toEqual({ once: 0, twice: 0, thrice: 0 });
+    expect(await roadDone(pool, id, slug)).toBe(false);
     for (const lesson of lessons) await finish(id, lesson, 1);
     const standing = await certificates.standing(id);
     expect(standing.finished).toEqual({ once: 5, twice: 0, thrice: 0 });
     expect(standing).toMatchObject({ earned: 1, canClaim: true, correctionsLeft: 0 });
+    expect(await roadDone(pool, id, slug)).toBe(true);
   });
 
   it('issues a first certificate under the name given, then a better one when every lesson is done three times', async () => {

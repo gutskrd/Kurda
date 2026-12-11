@@ -21,6 +21,7 @@ vi.mock('@react-navigation/native', () => ({
   },
 }));
 import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { POTION_GEWHER } from '@kurda/shared';
 import { renderWithProviders } from '../reports/testing/harness';
 import { patchReactNativeWeb } from '../reports/testing/rnWebPatches';
 import { fail, fakeClient, ok, testAuth } from '../reports/testing/auth';
@@ -222,12 +223,32 @@ describe('out of hearts', () => {
     testAuth.client = fakeClient({ ...standing, 'POST /sessions/s1/answers': lastMiss });
     play(lesson({ potions: 0 }));
     const sheet = await runOut();
-    expect(within(sheet).getByText('No potions yet. Brass and gold quest chests hold them.')).toBeTruthy();
+    expect(within(sheet).getByText('No potions yet. Brass and gold quest chests hold them, and gems buy them.')).toBeTruthy();
     const potion = within(sheet).getByTestId('out-potion');
     expect(potion.getAttribute('aria-disabled')).toBe('true');
     expect(within(sheet).getByText('None left')).toBeTruthy();
     fireEvent.click(potion);
     expect(testAuth.client.post).not.toHaveBeenCalledWith('/sessions/s1/potion', expect.anything());
+  });
+
+  it('with no potion, buys one for gems, and the card is ready to drink', async () => {
+    const client = fakeClient({ ...standing, 'POST /sessions/s1/answers': lastMiss, 'POST /me/potions/buy': ok({ potions: 1, gewher: 40 }) });
+    testAuth.client = client;
+    play(lesson({ potions: 0 }));
+    const sheet = await runOut();
+    fireEvent.click(within(sheet).getByRole('button', { name: `Buy one for ${POTION_GEWHER} gems` }));
+    expect(await within(sheet).findByRole('button', { name: 'Drink, Potion, Fills your hearts again, 1 left' })).toBeTruthy();
+    expect(within(sheet).queryByTestId('out-buy')).toBeNull();
+    expect(client.post).toHaveBeenCalledWith('/me/potions/buy', { requestId: expect.any(String) });
+  });
+
+  it('says where more gems come from when there are too few for a potion', async () => {
+    testAuth.client = fakeClient({ ...standing, 'POST /sessions/s1/answers': lastMiss, 'POST /me/potions/buy': fail({ code: 'INSUFFICIENT_FUNDS', status: 402 }) });
+    play(lesson({ potions: 0 }));
+    const sheet = await runOut();
+    fireEvent.click(within(sheet).getByRole('button', { name: `Buy one for ${POTION_GEWHER} gems` }));
+    expect(await within(sheet).findByText('Not enough gems yet. Quest chests, the daily reward and your garden bring more.')).toBeTruthy();
+    expect(within(sheet).getByTestId('out-potion').getAttribute('aria-disabled')).toBe('true');
   });
 
   it('reads the potions held when the session did not bring them', async () => {
@@ -275,8 +296,9 @@ describe('drinking a potion', () => {
       testAuth.client = client;
       play(lesson());
       const sheet = await runOut();
-      // A person reads the sheet before drinking, so the taps that brought them here no longer count against its own.
+      // A person reads the sheet before drinking, so the taps and chimes that brought them here no longer count against its own.
       resetHaptics();
+      resetSounds();
       const potion = within(sheet).getByTestId('out-potion');
       fireEvent.click(potion);
       fireEvent.click(potion);

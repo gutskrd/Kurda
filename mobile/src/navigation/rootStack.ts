@@ -181,8 +181,10 @@ export type RootStackParamList = {
   Words: undefined;
   /** Today's quests and any chest waiting, from Learn's quests card (quests/QuestsScreen). */
   Quests: undefined;
-  /** The learner's own tree: watering it, and the nursery (tree/TreeScreen), from Learn's tree card and the profile. */
-  Tree: undefined;
+  /** The learner's garden (garden/GardenScreen), from the profile, the Shop and the first chest; `seeds` opens the seed shop. */
+  Garden: { seeds?: boolean } | undefined;
+  /** A friend's garden, to look round, leave a warm word in and water (garden/FriendGardenScreen). */
+  FriendGarden: { userId: string };
   /** One word set; `set` is checked where the screen is drawn, since a link can carry anything. */
   WordSet: { set: string; script?: AlphabetScript };
   Saved: undefined;
@@ -221,6 +223,7 @@ export const groupThreadRouteId = ({ params }: { params: RootStackParamList['Gro
  * front.
  */
 export const userProfileRouteId = ({ params }: { params: RootStackParamList['UserProfile'] }): string => params.userId;
+export const friendGardenRouteId = ({ params }: { params: RootStackParamList['FriendGarden'] }): string => params.userId;
 
 /**
  * One page per post, as per person: a post opened from another post is pushed over it, rather than loading into its page

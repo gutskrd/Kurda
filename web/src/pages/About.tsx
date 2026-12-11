@@ -4,6 +4,7 @@ import { DocPage, MadeBy } from '../components/DocPage';
 import { ContactPoints, ProviderIdentityBlock } from '../copyright/ProviderDetails';
 import { useT } from '../i18n/I18nProvider';
 import type { MessageKey } from '../i18n/en';
+import { openedInApp } from '../lib/inApp';
 
 /* What Hevalo is, what it does today and what it does not do yet; the two lists say what a visitor can use this afternoon. */
 const NOW: MessageKey[] = [
@@ -21,8 +22,10 @@ const NEXT: MessageKey[] = ['about.next.apps', 'about.next.varieties'];
 /** Whose work Hevalo uses and under which licence: fonts (OFL), icons (MIT), emoji (Apache 2.0); the shop art and stickers are Hevalo's own. */
 const CREDITS: MessageKey[] = ['about.credits.icons', 'about.credits.emoji'];
 
+/** Opened from the phone app, the page leaves out the apps still to come and the ways to start on the website. */
 export function About(): React.JSX.Element {
   const t = useT();
+  const inApp = openedInApp();
   return (
     <DocPage
       kicker="about.kicker"
@@ -60,7 +63,7 @@ export function About(): React.JSX.Element {
           title: 'about.nextTitle',
           body: (
             <ul className="doc-list doc-list--soon">
-              {NEXT.map((k) => (
+              {(inApp ? NEXT.filter((k) => k !== 'about.next.apps') : NEXT).map((k) => (
                 <li key={k}>{t(k)}</li>
               ))}
             </ul>
@@ -102,14 +105,16 @@ export function About(): React.JSX.Element {
         },
       ]}
     >
-      <div className="lp-actions doc-foot">
-        <LinkButton to="/start" size="lg">
-          {t('landing.hero.start')}
-        </LinkButton>
-        <LinkButton to="/app/games" variant="secondary" size="lg">
-          {t('landing.hero.play')}
-        </LinkButton>
-      </div>
+      {!inApp && (
+        <div className="lp-actions doc-foot">
+          <LinkButton to="/start" size="lg">
+            {t('landing.hero.start')}
+          </LinkButton>
+          <LinkButton to="/app/games" variant="secondary" size="lg">
+            {t('landing.hero.play')}
+          </LinkButton>
+        </div>
+      )}
     </DocPage>
   );
 }

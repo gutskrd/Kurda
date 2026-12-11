@@ -1,0 +1,898 @@
+/**
+ * The learner's garden: a 7 by 7 diamond of squares on a hilltop, what can grow or stand on it, how water grows it, and
+ * what its harvest kinds gather in Gewher, the same on the server and in both apps (docs/garden.md). Water is fetched
+ * from the garden's well, which then rests a while before it can be fetched again, or at once for a few gems; water grows
+ * what is planted. Once grown, a harvest kind gathers a few gems each day the learner learns, only those days, and
+ * decorations only make the hill beautiful. Nothing wilts or dies: a learner who is away comes back to the garden as
+ * they left it.
+ */
+import type { GardenTile, GardenTileKey } from './garden-tiles.js';
+import type { GardenThemeKey } from './garden-themes.js';
+import type { GardenVisitNote } from './garden-visits.js';
+import { GEWHER_PER_ZER } from './shop-prices.js';
+import { TREE_POUR_MOST, isTreeSpecies, type TreeSpecies } from './tree.js';
+
+/** Squares along each side of the diamond, and the middle square's place on both axes. */
+export const GARDEN_SIDE = 7;
+export const GARDEN_MIDDLE = 3;
+
+/** How much land is open: 1 the middle 3 by 3, 2 the middle 5 by 5, 3 all of it. */
+export type GardenLevel = 1 | 2 | 3;
+
+/**
+ * What a kind is, which decides how it lives: flowers grow in a planter and vegetables in a soil bed, flowers bloom and
+ * vegetables ripen, and both stay; trees grow up on the grass and then bear again and again; things and keepsakes stand.
+ */
+export const GARDEN_FAMILIES = ['flower', 'vegetable', 'tree', 'fruit', 'rare', 'thing', 'keepsake'] as const;
+export type GardenFamily = (typeof GARDEN_FAMILIES)[number];
+
+/** Every kind, in the order the seed shop shows them. The trees keep the tree's own keys so a tree moves in as itself. */
+export const GARDEN_KEYS = [
+  'daisies', 'tulips', 'poppies', 'narcissus', 'lavender', 'irises', 'sunflowers', 'roses', 'crownImperials',
+  'tomatoes', 'cabbage', 'pumpkin',
+  'beru', 'spindar', 'kaj', 'bi', 'behiv',
+  'tu', 'apple', 'hinar',
+  'flowerBush', 'bench', 'birdhouse', 'beehive', 'well',
+  'payiz', 'miraz', 'sev',
+  'flag', 'sunStone', 'awardCup', 'kilim', 'appleCup',
+] as const;
+export type GardenKey = (typeof GARDEN_KEYS)[number];
+
+export function isGardenKey(key: string): key is GardenKey {
+  return (GARDEN_KEYS as readonly string[]).includes(key);
+}
+
+export interface GardenKind {
+  key: GardenKey;
+  family: GardenFamily;
+  /** What it costs in `currency`: gems for nearly everything, Zêr for the three rare trees, nothing for a keepsake. */
+  price: number;
+  /** null for a keepsake, which is only ever earned */
+  currency: 'gewher' | 'zer' | null;
+  /** Drops to bloom, ripen or grow up; 0 for what does not drink. */
+  drops: number;
+  /** Gems it gathers each day the learner learns, once grown; for the beehive, before the flowers beside it. 0 for a decoration. */
+  yields: number;
+}
+
+const kind = (key: GardenKey, family: GardenFamily, price: number, drops: number, yields = 0): GardenKind => ({
+  key,
+  family,
+  price,
+  currency: family === 'keepsake' ? null : family === 'rare' ? 'zer' : 'gewher',
+  drops,
+  yields,
+});
+
+/** The two uses a kind has: a harvest kind gathers gems each day, a decoration only makes the garden beautiful. */
+export const GARDEN_USES = ['harvest', 'decoration'] as const;
+export type GardenUse = (typeof GARDEN_USES)[number];
+
+/** Drops a tree needs to grow up: young at 16, grown at 48, about two dozen lessons. */
+export const TREE_YOUNG_DROPS = 16;
+export const TREE_GROWN_DROPS = 48;
+
+export const GARDEN_KINDS: Readonly<Record<GardenKey, GardenKind>> = {
+  // Flowers are for looking at: they drink to bloom like the crops, then gather nothing but the bees' visits.
+  daisies: kind('daisies', 'flower', 25, 4),
+  tulips: kind('tulips', 'flower', 30, 6),
+  poppies: kind('poppies', 'flower', 30, 6),
+  narcissus: kind('narcissus', 'flower', 40, 6),
+  lavender: kind('lavender', 'flower', 40, 8),
+  irises: kind('irises', 'flower', 45, 8),
+  sunflowers: kind('sunflowers', 'flower', 50, 10),
+  roses: kind('roses', 'flower', 60, 10),
+  crownImperials: kind('crownImperials', 'flower', 80, 12),
+  // A bed earns its seed back in a few weeks of days, and the dearer crops give more from the same square.
+  tomatoes: kind('tomatoes', 'vegetable', 20, 8, 1),
+  cabbage: kind('cabbage', 'vegetable', 30, 12, 2),
+  pumpkin: kind('pumpkin', 'vegetable', 45, 18, 3),
+  beru: kind('beru', 'tree', 120, TREE_GROWN_DROPS),
+  spindar: kind('spindar', 'tree', 200, TREE_GROWN_DROPS),
+  kaj: kind('kaj', 'tree', 250, TREE_GROWN_DROPS),
+  bi: kind('bi', 'tree', 250, TREE_GROWN_DROPS),
+  behiv: kind('behiv', 'tree', 300, TREE_GROWN_DROPS),
+  tu: kind('tu', 'fruit', 350, TREE_GROWN_DROPS, 3),
+  apple: kind('apple', 'fruit', 350, TREE_GROWN_DROPS, 3),
+  hinar: kind('hinar', 'fruit', 400, TREE_GROWN_DROPS, 4),
+  flowerBush: kind('flowerBush', 'thing', 60, 0),
+  bench: kind('bench', 'thing', 120, 0),
+  birdhouse: kind('birdhouse', 'thing', 150, 0),
+  beehive: kind('beehive', 'thing', 300, 0, 2),
+  well: kind('well', 'thing', 400, 0),
+  // Bought for Zêr, so they gather no gems: Zêr never turns into Gewher.
+  payiz: kind('payiz', 'rare', 700, TREE_GROWN_DROPS),
+  miraz: kind('miraz', 'rare', 900, TREE_GROWN_DROPS),
+  sev: kind('sev', 'rare', 1100, TREE_GROWN_DROPS),
+  flag: kind('flag', 'keepsake', 0, 0),
+  sunStone: kind('sunStone', 'keepsake', 0, 0),
+  awardCup: kind('awardCup', 'keepsake', 0, 0),
+  kilim: kind('kilim', 'keepsake', 0, 0),
+  appleCup: kind('appleCup', 'keepsake', 0, 0),
+};
+
+/** Whether a kind grows from seed in soil: the crops in their beds and the flowers in their planters. */
+export const inBed = (key: GardenKey): boolean => {
+  const f = GARDEN_KINDS[key].family;
+  return f === 'flower' || f === 'vegetable';
+};
+
+/** Whether a kind is a tree, which grows up and then bears. */
+export const isTree = (key: GardenKey): boolean => {
+  const f = GARDEN_KINDS[key].family;
+  return f === 'tree' || f === 'fruit' || f === 'rare';
+};
+
+/** Whether a kind gathers gems each day or is there to be looked at. */
+export const gardenUse = (key: GardenKey): GardenUse => (GARDEN_KINDS[key].yields > 0 ? 'harvest' : 'decoration');
+
+/** What a purchase is paid in: gems, or Zêr where a kind may be bought with them instead. */
+export type GardenPay = 'gewher' | 'zer';
+
+/** Gems as Zêr, for what may be paid in either: a tenth, at the shop's own rate for everyday looks, rounded up to a tidy 5. */
+export const zerForGems = (gewher: number): number => (gewher > 0 ? Math.ceil(gewher / GEWHER_PER_ZER / 5) * 5 : 0);
+
+/**
+ * What a kind sold for gems costs in Zêr instead, or null when it is gems only. A decoration may be paid in either; a
+ * harvest kind and the well are gems only, as Zêr never turns into gems. A rare tree is Zêr already, and a keepsake is
+ * never sold.
+ */
+export function zerPriceOf(key: GardenKey): number | null {
+  const k = GARDEN_KINDS[key];
+  return k.currency === 'gewher' && gardenUse(key) === 'decoration' && key !== 'well' ? zerForGems(k.price) : null;
+}
+
+/**
+ * A grown tree bears again every this many drops, ten lessons' worth: a gift for the bag, and a member's Zêr, as the
+ * tree always paid. A fruit tree gathers its gems each day besides.
+ */
+export const TREE_CROP_DROPS = 20;
+/**
+ * The most tree crops a day that pay a member Zêr. Water comes from the well, which gems can hurry, so however fast it is
+ * fetched the Zêr trees pay stays near what a keen day of lessons brought before; past it a crop still brings its gift.
+ */
+export const TREE_ZER_CROPS_A_DAY = 2;
+/** What each planter of bloomed flowers beside a beehive adds to its honey each day; four sides, so four at most. */
+export const HONEY_PER_FLOWER = 1;
+/**
+ * The most days a harvest thing gathers unpicked: a week's, then it waits full until it is picked. Only days the
+ * learner learns count (`gardenNewDay`), so a learner away a month finds a day's gathering, not a month's.
+ */
+export const GARDEN_HOLD_DAYS = 7;
+
+/** Growth is kept in half drops, so the well's half again stays whole: a drop gives two, three beside a well, four beside the finest. */
+const UNIT = 2;
+const WELL_UNIT = 3;
+const WELL_TOP_UNIT = 4;
+
+/** The highest level a harvest thing rises to, and the well's, which has further to go. */
+export const GARDEN_TOP_LEVEL = 20;
+export const WELL_TOP_LEVEL = 24;
+/** A thing's level: 1 as bought, up to its kind's top. */
+export type GardenThingLevel = number;
+
+/**
+ * How many levels a look lasts: a bed, a flower's planter, a bench's paving or the ring round a tree's foot changes every
+ * four levels and the well is rebuilt every three, so every few steps shows and the levels between keep the next in sight.
+ */
+export const GARDEN_LOOK_EVERY = 4;
+export const WELL_LOOK_EVERY = 3;
+
+/** The look a kind has at a level, 1 as bought: five for a bed or a ring, eight for the well. */
+export const lookOf = (kind: GardenKey, level: number): number => Math.ceil(level / (kind === 'well' ? WELL_LOOK_EVERY : GARDEN_LOOK_EVERY));
+
+/**
+ * How long the well rests after a fetch, in minutes, by its look: four hours as bought, an hour at its finest, so a
+ * learner who comes by morning and evening finds it full each time and one who comes often waits less as it is raised.
+ */
+export const WELL_RESTS: readonly number[] = [240, 210, 180, 150, 120, 90, 75, 60];
+
+/**
+ * The well at each level, which every garden has and gems raise: the drops a fetch brings, a drop more each level from
+ * four to twenty-seven; the minutes it then rests, shorter with each new look; and how far its water reaches. Its four
+ * sides drink half again from the start, the four corners too from its third look, and from its fifth a drop on its
+ * sides goes twice as far.
+ */
+export const WELL_LEVELS: readonly { drops: number; rest: number; corners: boolean; sides: number }[] = Array.from({ length: WELL_TOP_LEVEL }, (_, i) => ({
+  drops: i + 4,
+  rest: WELL_RESTS[lookOf('well', i + 1) - 1]!,
+  corners: lookOf('well', i + 1) >= 3,
+  sides: lookOf('well', i + 1) >= 5 ? WELL_TOP_UNIT : WELL_UNIT,
+}));
+
+/**
+ * What fetching a resting well at once costs in gems, by the time it has still to rest: up to five minutes a gem, up to
+ * four hours ten. The price only falls while the learner waits, and a short wait costs little, so hurrying is a choice
+ * and never the way the garden is meant to be kept.
+ */
+export const WELL_HURRY: readonly { within: number; gewher: number }[] = [
+  { within: 5, gewher: 1 },
+  { within: 15, gewher: 2 },
+  { within: 30, gewher: 3 },
+  { within: 60, gewher: 4 },
+  { within: 120, gewher: 6 },
+  { within: 180, gewher: 8 },
+  { within: 240, gewher: 10 },
+];
+
+const MINUTE = 60_000;
+
+/** The gems that fetch a well now with `left` milliseconds of its rest to go: 0 once it is full again. */
+export function hurryPrice(left: number): number {
+  if (!(left > 0)) return 0;
+  const step = WELL_HURRY.find((h) => left <= h.within * MINUTE) ?? WELL_HURRY[WELL_HURRY.length - 1]!;
+  return step.gewher;
+}
+
+/** A wait in milliseconds as whole hours, minutes and seconds, rounded up to the second, for a countdown to show. */
+export function clockOf(ms: number): { hours: number; minutes: number; seconds: number } {
+  const all = Math.max(0, Math.ceil(ms / 1000));
+  return { hours: Math.floor(all / 3600), minutes: Math.floor((all % 3600) / 60), seconds: all % 60 };
+}
+
+/** The garden's well, standing or in the shed; every garden is given one, so it is missing only from a garden being made. */
+export const wellOf = (s: Pick<GardenState, 'things'>): GardenThing | undefined => s.things.find((t) => t.kind === 'well');
+
+/** Milliseconds until the well is full again after its last fetch, 0 when it is full now. */
+export function wellReadyIn(s: Pick<GardenState, 'things' | 'fetchedAt'>, now: number): number {
+  const well = wellOf(s);
+  if (!well || s.fetchedAt === null) return 0;
+  return Math.max(0, s.fetchedAt + WELL_LEVELS[well.level - 1]!.rest * MINUTE - now);
+}
+
+/** Why a fetch cannot be made: no well, a store with no room, a well still resting, or a price that has gone up. */
+export type GardenFetchRefusal = 'nowell' | 'full' | 'resting' | 'price';
+
+/**
+ * Fetches the well's water into the garden's store, as much as the store has room for, and sets the well resting. A
+ * resting well is fetched only when `pay`, the most the learner agreed to pay, covers its price now; the caller takes
+ * the gems. A price that has fallen since it was shown is the lower one, and one that has risen is refused.
+ */
+export function fetchWater(s: GardenState, now: number, pay?: number): { state: GardenState; drops: number; gewher: number } | GardenFetchRefusal {
+  const well = wellOf(s);
+  if (!well) return 'nowell';
+  const drops = Math.min(WELL_LEVELS[well.level - 1]!.drops, GARDEN_WATER_MOST - s.water);
+  if (drops <= 0) return 'full';
+  const gewher = hurryPrice(wellReadyIn(s, now));
+  if (gewher > 0 && pay === undefined) return 'resting';
+  if (gewher > (pay ?? 0)) return 'price';
+  return { state: { ...s, water: s.water + drops, fetchedAt: now }, drops, gewher };
+}
+
+export const GARDEN_POUR_MOST = TREE_POUR_MOST;
+/** The most drops a garden holds unpoured, as the tree's store did. */
+export const GARDEN_WATER_MOST = 9999;
+
+/**
+ * A shower of rain that greets a learner opening their garden after a week or more without fetching water: a bucket and
+ * a half, so the garden welcomes them back rather than counting what they missed. It falls once for each time away.
+ */
+export const GARDEN_RAIN = 6;
+export const GARDEN_RAIN_AFTER_DAYS = 7;
+
+/** What opening the next ring asks: its gems, and drops poured into the garden first, so land opens as the garden grows. */
+export interface GardenGrowth {
+  to: GardenLevel;
+  price: number;
+  poured: number;
+}
+export const GARDEN_LEVELS: readonly GardenGrowth[] = [
+  { to: 2, price: 250, poured: 40 },
+  { to: 3, price: 1000, poured: 200 },
+];
+
+/** A price rounded to read well: to 5 under 100, to 10 under 1,000 and to 50 above. */
+const roundPrice = (n: number): number => (n < 100 ? Math.round(n / 5) * 5 : n < 1000 ? Math.round(n / 10) * 10 : Math.round(n / 50) * 50);
+
+/**
+ * Steps from a first price up to a last, each dearer than the one before by the same share. No step costs more than
+ * about three weeks of a light learner's gems, so even the top of a ladder stays in sight; a long garden comes from its
+ * many ladders and their looks, not from steps that take months.
+ */
+const climb = (first: number, last: number, steps: number): readonly number[] =>
+  Array.from({ length: steps }, (_, i) => roundPrice(first * (last / first) ** (i / (steps - 1))));
+
+/** The dearest step of any ladder. */
+export const GARDEN_STEP_MOST = 1400;
+
+/**
+ * Raising a thing: the gems each step up from level 1 costs, what each level adds a day, and the level after which it
+ * adds only finer looks. A crop gains a gem a level up to 9, a fruit tree or the hive a gem up to 12, and the well's
+ * fetches follow WELL_LEVELS; a flower, a plain or rare tree, a bush, a bench or the birdhouse gains only its looks. So a
+ * garden raised to the top gathers about 120 gems a day, less than learning brings a keen learner, and gems spent on
+ * beauty never come back as more gems. Each step costs a little more than the last: the first levels come within days,
+ * the middle ones take a week or two, and a whole ladder is a goal for a garden kept a year or more.
+ */
+export const GARDEN_RAISE = {
+  crop: { costs: climb(60, 1200, GARDEN_TOP_LEVEL - 1), more: 1, until: 9 },
+  big: { costs: climb(120, GARDEN_STEP_MOST, GARDEN_TOP_LEVEL - 1), more: 1, until: 12 },
+  well: { costs: climb(150, GARDEN_STEP_MOST, WELL_TOP_LEVEL - 1), more: 1, until: WELL_TOP_LEVEL },
+  flower: { costs: climb(40, 900, GARDEN_TOP_LEVEL - 1), more: 0, until: 1 },
+  fine: { costs: climb(80, 1100, GARDEN_TOP_LEVEL - 1), more: 0, until: 1 },
+} as const;
+
+/**
+ * The most of each kind one garden may have, standing or in the shed: one well, one hive, one birdhouse and one of each
+ * tree, and two of each flower, crop, bench and bush. Few of each makes every one count and spreads the squares over
+ * many kinds; with the most of everything the open hill is just about full.
+ */
+export const GARDEN_MOST: Readonly<Record<GardenKey, number>> = Object.fromEntries(
+  GARDEN_KEYS.map((k) => [k, inBed(k) || k === 'bench' || k === 'flowerBush' ? 2 : 1]),
+) as Record<GardenKey, number>;
+
+/** How many of a kind a garden has, standing or in the shed. */
+export const ownedOf = (s: Pick<GardenState, 'things'>, kind: GardenKey): number => s.things.filter((t) => t.kind === kind).length;
+
+/** Whether a garden may have one more of a kind. */
+export const roomFor = (s: Pick<GardenState, 'things'>, kind: GardenKey): boolean => ownedOf(s, kind) < GARDEN_MOST[kind];
+
+/** Keepsakes and what earns each; every one is given once and never sold. */
+export const KEEPSAKES: Readonly<
+  Record<'flag' | 'sunStone' | 'awardCup' | 'kilim' | 'appleCup', { streak?: number; poured?: number; promotion?: true; road?: true }>
+> = {
+  flag: { streak: 7 },
+  sunStone: { poured: 100 },
+  awardCup: { promotion: true },
+  kilim: { streak: 30 },
+  appleCup: { road: true },
+};
+export type KeepsakeKey = keyof typeof KEEPSAKES;
+
+/** One thing in a garden as stored. */
+export interface GardenThing {
+  id: string;
+  kind: GardenKey;
+  /** its square, both null while it waits in the shed */
+  u: number | null;
+  v: number | null;
+  /** half drops given */
+  growth: number;
+  /** picks: a tree's crops taken, or how often a crop or hive was picked */
+  harvests: number;
+  /** gems a harvest thing has gathered and waits to be picked for */
+  held: number;
+  /** 1 as bought; a harvest thing raised with gems is higher, and gathers more */
+  level: GardenThingLevel;
+}
+
+/** A garden as stored, its things in planting order. */
+export interface GardenState {
+  level: GardenLevel;
+  /** drops held, not yet poured */
+  water: number;
+  /** drops ever poured into the garden */
+  poured: number;
+  /** when the well was last fetched, in milliseconds since 1970; null while it has never been */
+  fetchedAt: number | null;
+  things: GardenThing[];
+}
+
+/** How far a square lies from the middle: 0 the middle, 3 the outer ring. */
+export const ringOf = (u: number, v: number): number => Math.max(Math.abs(u - GARDEN_MIDDLE), Math.abs(v - GARDEN_MIDDLE));
+
+export const onBoard = (u: number, v: number): boolean => Number.isInteger(u) && Number.isInteger(v) && u >= 0 && v >= 0 && u < GARDEN_SIDE && v < GARDEN_SIDE;
+
+/** Whether a square is open at a level. */
+export const isOpen = (u: number, v: number, level: GardenLevel): boolean => onBoard(u, v) && ringOf(u, v) <= level;
+
+/**
+ * Every square in the order new things land: ring by ring from the middle, and round each ring from the front, the
+ * side nearest the viewer, so the newest thing is in sight.
+ */
+export const LANDING_ORDER: ReadonlyArray<readonly [number, number]> = (() => {
+  const out: Array<[number, number]> = [];
+  for (let u = 0; u < GARDEN_SIDE; u++) for (let v = 0; v < GARDEN_SIDE; v++) out.push([u, v]);
+  const turn = ([u, v]: readonly [number, number]): number => {
+    const a = Math.atan2(u - v, u + v - 2 * GARDEN_MIDDLE);
+    return a < 0 ? a + 2 * Math.PI : a;
+  };
+  return out.sort((a, b) => ringOf(a[0], a[1]) - ringOf(b[0], b[1]) || turn(a) - turn(b));
+})();
+
+const at = (s: GardenState, u: number, v: number): GardenThing | undefined => s.things.find((t) => t.u === u && t.v === v);
+
+/** The first free open square in landing order, or null when every open square is taken. */
+export function landingSquare(s: GardenState): [number, number] | null {
+  for (const [u, v] of LANDING_ORDER) if (isOpen(u, v, s.level) && !at(s, u, v)) return [u, v];
+  return null;
+}
+
+/** The squares beside one, along the four sides. */
+export const besideOf = (u: number, v: number): Array<[number, number]> =>
+  ([[u - 1, v], [u + 1, v], [u, v - 1], [u, v + 1]] as Array<[number, number]>).filter(([a, b]) => onBoard(a, b));
+
+const placed = (t: GardenThing): t is GardenThing & { u: number; v: number } => t.u !== null && t.v !== null;
+
+/** What a drop gives a thing in half drops: two, or more where a well's water reaches it, the best well counting. */
+function unitOf(s: GardenState, t: GardenThing): number {
+  if (!placed(t)) return UNIT;
+  let unit = UNIT;
+  for (const w of s.things) {
+    if (w.kind !== 'well' || !placed(w)) continue;
+    const [du, dv] = [Math.abs(w.u - t.u), Math.abs(w.v - t.v)];
+    const well = WELL_LEVELS[w.level - 1]!;
+    if (du + dv === 1) unit = Math.max(unit, well.sides);
+    else if (du === 1 && dv === 1 && well.corners) unit = Math.max(unit, WELL_UNIT);
+  }
+  return unit;
+}
+
+/** 0 seeds, sprout or sapling; 1 sprout or young tree; 2 bloomed, ripe or grown. */
+export type GardenStage = 0 | 1 | 2;
+
+/** Half drops at which a tree's crops are due: grown, then every crop's worth after. */
+const grownAt = TREE_GROWN_DROPS * UNIT;
+const cropEvery = TREE_CROP_DROPS * UNIT;
+const cropsIn = (growth: number): number => (growth < grownAt + cropEvery ? 0 : Math.floor((growth - grownAt) / cropEvery));
+
+/** The stage a thing has reached. */
+export function stageOf(t: Pick<GardenThing, 'kind' | 'growth'>): GardenStage {
+  const k = GARDEN_KINDS[t.kind];
+  if (inBed(t.kind)) {
+    const full = k.drops * UNIT;
+    if (t.growth >= full) return 2;
+    return t.growth >= Math.ceil(full / 3) ? 1 : 0;
+  }
+  if (isTree(t.kind)) return t.growth >= grownAt ? 2 : t.growth >= TREE_YOUNG_DROPS * UNIT ? 1 : 0;
+  return 2;
+}
+
+/** Whether a grown tree has borne a crop not yet taken. */
+const bore = (t: GardenThing): boolean => isTree(t.kind) && cropsIn(t.growth) > t.harvests;
+
+/** Whether a thing has something to pick: gems it has gathered, or a tree's crop. */
+export function isReady(t: GardenThing): boolean {
+  return t.held > 0 || bore(t);
+}
+
+/** Half drops a thing can still take before it waits: to bloom or ripen, or to its tree's next crop. */
+function room(t: GardenThing): number {
+  if (!placed(t)) return 0;
+  const k = GARDEN_KINDS[t.kind];
+  if (inBed(t.kind)) return Math.max(0, k.drops * UNIT - t.growth);
+  if (isTree(t.kind)) return bore(t) ? 0 : Math.max(0, grownAt + (t.harvests + 1) * cropEvery - t.growth);
+  return 0;
+}
+
+/** Whether a thing drinks now: it stands in the garden and is still growing, or a tree working toward its next crop. */
+export const drinks = (t: GardenThing): boolean => room(t) > 0;
+
+/** Progress toward what comes next, in drops: the next stage or the next crop; null when water brings nothing more. */
+export function towardOf(t: GardenThing): { done: number; of: number } | null {
+  const k = GARDEN_KINDS[t.kind];
+  const drops = (half: number): number => Math.floor(half / UNIT);
+  if (inBed(t.kind)) {
+    const full = k.drops * UNIT;
+    if (t.growth >= full) return null;
+    const sprout = Math.ceil(full / 3);
+    const [from, to] = t.growth < sprout ? [0, sprout] : [sprout, full];
+    return { done: drops(t.growth - from), of: Math.max(1, drops(to - from)) };
+  }
+  if (isTree(t.kind)) {
+    if (bore(t)) return null;
+    const young = TREE_YOUNG_DROPS * UNIT;
+    if (t.growth < young) return { done: drops(t.growth), of: TREE_YOUNG_DROPS };
+    if (t.growth < grownAt) return { done: drops(t.growth - young), of: TREE_GROWN_DROPS - TREE_YOUNG_DROPS };
+    const from = grownAt + t.harvests * cropEvery;
+    return { done: drops(Math.max(0, t.growth - from)), of: TREE_CROP_DROPS };
+  }
+  return null;
+}
+
+/** What pouring water did: how much went in, and what grew a stage or came ready, by id. */
+export interface GardenPour {
+  state: GardenState;
+  poured: number;
+  grew: Array<{ id: string; stage: GardenStage }>;
+  ready: string[];
+}
+
+/**
+ * Pours up to `count` of the drops held, a drop at a time in turn over everything that drinks, the plants still growing
+ * up first and trees working toward a crop after; `only` pours onto that one thing alone. A drop beside a well gives
+ * half as much again. A tree waiting to be picked drinks nothing, so water is never wasted on it. A harvest kind that
+ * grows up now gathers its first day's gems at once, so the watering that ripens it is paid that day.
+ */
+export function pourGarden(s: GardenState, count: number, only?: string): GardenPour {
+  let water = Math.max(0, Math.min(Math.floor(count), s.water, GARDEN_POUR_MOST));
+  const things = s.things.map((t) => ({ ...t }));
+  const next: GardenState = { ...s, things };
+  const before = new Map(things.map((t) => [t.id, { stage: stageOf(t), ready: isReady(t) }]));
+  const growingUp = (t: GardenThing): boolean => stageOf(t) < 2;
+  const pick = things.filter((t) => (only === undefined || t.id === only) && drinks(t));
+  let poured = 0;
+  for (const queue of [pick.filter(growingUp), pick.filter((t) => !growingUp(t))]) {
+    while (water > 0 && queue.length > 0) {
+      for (let i = 0; i < queue.length && water > 0; ) {
+        const t = queue[i]!;
+        const left = room(t);
+        if (left <= 0) {
+          queue.splice(i, 1);
+          continue;
+        }
+        t.growth += Math.min(left, unitOf(next, t));
+        water--;
+        poured++;
+        i++;
+      }
+    }
+  }
+  next.water = s.water - poured;
+  next.poured = s.poured + poured;
+  const grew: GardenPour['grew'] = [];
+  const ready: string[] = [];
+  for (const t of things) {
+    const was = before.get(t.id)!;
+    const stage = stageOf(t);
+    if (stage > was.stage) grew.push({ id: t.id, stage });
+    if (stage === 2 && was.stage < 2) t.held = Math.min(holdMost(next, t), t.held + dayYield(next, t));
+    if (!was.ready && isReady(t)) ready.push(t.id);
+  }
+  return { state: next, poured, grew, ready };
+}
+
+/** Planters of bloomed flowers beside a square: what a beehive there gathers from. */
+export function flowersBeside(s: GardenState, u: number, v: number): number {
+  return besideOf(u, v).filter(([a, b]) => {
+    const t = at(s, a, b);
+    return t !== undefined && GARDEN_KINDS[t.kind].family === 'flower' && stageOf(t) === 2;
+  }).length;
+}
+
+/** How a kind is raised: a crop, a big harvest thing, the well, a flower or another fine thing; null for a keepsake, kept as earned. */
+const raisingOf = (kind: GardenKey): (typeof GARDEN_RAISE)[keyof typeof GARDEN_RAISE] | null => {
+  if (kind === 'well') return GARDEN_RAISE.well;
+  const family = GARDEN_KINDS[kind].family;
+  if (family === 'keepsake') return null;
+  if (gardenUse(kind) === 'harvest') return inBed(kind) ? GARDEN_RAISE.crop : GARDEN_RAISE.big;
+  return family === 'flower' ? GARDEN_RAISE.flower : GARDEN_RAISE.fine;
+};
+
+/** The highest level a kind rises to: its top when it is raised, and 1 for a keepsake. */
+export const topLevelOf = (kind: GardenKey): number => (kind === 'well' ? WELL_TOP_LEVEL : raisingOf(kind) ? GARDEN_TOP_LEVEL : 1);
+
+/**
+ * What raising a kind from a level to the next costs in gems and adds: gems a day, drops to each of the well's fetches,
+ * or only a finer look for what is there to be looked at; whether the step brings a new look; and for the well, the
+ * shorter rest a new look brings in minutes and the reach it opens, its corners or twice as far on its sides. Null for a
+ * keepsake or at the top.
+ */
+export interface GardenRaise {
+  gewher: number;
+  more: number;
+  of: 'gewher' | 'water' | 'look';
+  looks?: true;
+  rest?: number;
+  reach?: 'corners' | 'twice';
+}
+
+export function raiseOf(kind: GardenKey, level: number): GardenRaise | null {
+  const r = raisingOf(kind);
+  if (!r || level >= topLevelOf(kind)) return null;
+  const well = kind === 'well' ? ([WELL_LEVELS[level - 1]!, WELL_LEVELS[level]!] as const) : null;
+  const more = well ? well[1].drops - well[0].drops : level < r.until ? r.more : 0;
+  const step: GardenRaise = { gewher: r.costs[level - 1]!, more, of: !more ? 'look' : well ? 'water' : 'gewher' };
+  if (lookOf(kind, level + 1) > lookOf(kind, level)) step.looks = true;
+  if (!well) return step;
+  const [now, next] = well;
+  if (next.rest < now.rest) step.rest = next.rest;
+  if (next.corners && !now.corners) step.reach = 'corners';
+  else if (next.sides > now.sides) step.reach = 'twice';
+  return step;
+}
+
+/**
+ * Why a thing cannot be raised: it is not there, it is a keepsake, it has not bloomed or grown up yet, or it is at the
+ * top. The well and the other things that do not grow rise from the start.
+ */
+export type GardenRaiseRefusal = 'missing' | 'keepsake' | 'growing' | 'top';
+
+/** Raises a grown thing a level, standing or in the shed; the caller takes `gewher` from the purse. */
+export function raiseThing(s: GardenState, id: string): { state: GardenState; gewher: number; level: GardenThingLevel } | GardenRaiseRefusal {
+  const t = s.things.find((x) => x.id === id);
+  if (!t) return 'missing';
+  if (!raisingOf(t.kind)) return 'keepsake';
+  if (stageOf(t) < 2) return 'growing';
+  const step = raiseOf(t.kind, t.level);
+  if (!step) return 'top';
+  const level = t.level + 1;
+  return { state: { ...s, things: s.things.map((x) => (x.id === id ? { ...x, level } : x)) }, gewher: step.gewher, level };
+}
+
+/** What a thing gathers in gems a day where it stands once grown: its kind's and its levels', and a hive's flowers besides. */
+export function perDay(s: GardenState, t: GardenThing): number {
+  const k = GARDEN_KINDS[t.kind];
+  if (k.yields === 0) return 0;
+  const r = raisingOf(t.kind);
+  const own = k.yields + (Math.min(t.level, r?.until ?? 1) - 1) * (r?.more ?? 0);
+  if (!placed(t)) return own;
+  return own + (t.kind === 'beehive' ? flowersBeside(s, t.u, t.v) * HONEY_PER_FLOWER : 0);
+}
+
+/** What a thing gathers today: its day's gems when it stands in the garden grown; else nothing. */
+const dayYield = (s: GardenState, t: GardenThing): number => (placed(t) && stageOf(t) === 2 ? perDay(s, t) : 0);
+
+/** The most a thing holds unpicked: `GARDEN_HOLD_DAYS` of what it gathers now. */
+const holdMost = (s: GardenState, t: GardenThing): number => perDay(s, t) * GARDEN_HOLD_DAYS;
+
+/**
+ * A new day the learner learned: every grown harvest thing standing in the garden gathers its day's gems, up to a
+ * week's unpicked. The caller counts a day once, on its first finished lesson or
+ * practice, and never the days between, so the garden pays for learning and never for coming by. Returns the garden
+ * after and the things that came ready.
+ */
+export function gardenNewDay(s: GardenState): { state: GardenState; ready: string[] } {
+  const ready: string[] = [];
+  const things = s.things.map((t) => {
+    const add = Math.min(dayYield(s, t), Math.max(0, holdMost(s, t) - t.held));
+    if (add <= 0) return t;
+    if (!isReady(t)) ready.push(t.id);
+    return { ...t, held: t.held + add };
+  });
+  return { state: { ...s, things }, ready };
+}
+
+/** What a harvest thing has gathered and holds for picking, once full a week of its days. */
+export const isFull = (s: GardenState, t: GardenThing): boolean => t.held > 0 && t.held >= holdMost(s, t);
+
+/** What picking did: the garden after, the gems it pays, and whether a tree's crop was in it. */
+export interface GardenHarvest {
+  state: GardenState;
+  gewher: number;
+  /** a tree bore: a member's tree harvest also pays Zêr, and it may add a gift to the bag */
+  tree: boolean;
+}
+
+/** Picks a thing that stands ready in the garden, everything it holds at once; null when there is nothing to pick. */
+export function harvestThing(s: GardenState, id: string): GardenHarvest | null {
+  const t = s.things.find((x) => x.id === id);
+  if (!t || !placed(t) || !isReady(t)) return null;
+  const tree = bore(t);
+  const after: GardenThing = { ...t, held: 0, harvests: tree ? cropsIn(t.growth) : isTree(t.kind) ? t.harvests : t.harvests + 1 };
+  return { state: { ...s, things: s.things.map((x) => (x.id === id ? after : x)) }, gewher: t.held, tree };
+}
+
+/** Why a move cannot be made; the well is the garden's spring and never goes to the shed. */
+export type GardenMoveRefusal = 'missing' | 'closed' | 'taken' | 'stays';
+
+/** Moves a thing to a free square, or to the shed with null. A square something else stands on is refused, never swapped. */
+export function moveThing(s: GardenState, id: string, to: readonly [number, number] | null): GardenState | GardenMoveRefusal {
+  const t = s.things.find((x) => x.id === id);
+  if (!t) return 'missing';
+  if (to === null && t.kind === 'well') return 'stays';
+  if (to === null) return { ...s, things: s.things.map((x) => (x.id === id ? { ...x, u: null, v: null } : x)) };
+  const [u, v] = to;
+  if (!isOpen(u, v, s.level)) return 'closed';
+  if (standsOn(s.things, u, v, id)) return 'taken';
+  return { ...s, things: s.things.map((x) => (x.id === id ? { ...x, u, v } : x)) };
+}
+
+/** What else stands on a square, leaving out the thing being moved, so the apps refuse a drop the server would refuse. */
+export function standsOn<T extends { id: string; u: number | null; v: number | null }>(things: readonly T[], u: number, v: number, id?: string): T | null {
+  return things.find((x) => x.u === u && x.v === v && x.id !== id) ?? null;
+}
+
+/** Where something new goes: the square asked for when open and free, else the first free one, else the shed. */
+export function landingFor(s: GardenState, want?: readonly [number, number] | null): [number, number] | null {
+  if (want && isOpen(want[0], want[1], s.level) && !at(s, want[0], want[1])) return [want[0], want[1]];
+  return landingSquare(s);
+}
+
+/** What opening the next ring asks now, with the drops still to pour first, or null when the whole hill is open. */
+export function nextLevel(s: Pick<GardenState, 'level' | 'poured'>): (GardenGrowth & { dropsLeft: number }) | null {
+  const step = GARDEN_LEVELS.find((g) => g.to === s.level + 1);
+  if (!step) return null;
+  return { ...step, dropsLeft: Math.max(0, step.poured - s.poured) };
+}
+
+/**
+ * The keepsakes a learner has come to and does not hold, for a streak, the drops poured into the garden, whether they
+ * have moved up a league and whether they have finished the whole lesson road, by the rule that earns its first certificate.
+ */
+export function keepsakesDue(
+  held: ReadonlySet<GardenKey>,
+  facts: { streak?: number; poured?: number; promoted?: boolean; road?: boolean },
+): KeepsakeKey[] {
+  return (Object.keys(KEEPSAKES) as KeepsakeKey[]).filter((key) => {
+    if (held.has(key)) return false;
+    const rule = KEEPSAKES[key];
+    if (rule.streak !== undefined) return (facts.streak ?? 0) >= rule.streak;
+    if (rule.poured !== undefined) return (facts.poured ?? 0) >= rule.poured;
+    if (rule.road === true) return facts.road === true;
+    return rule.promotion === true && facts.promoted === true;
+  });
+}
+
+/** One thing as the apps show it. */
+export interface GardenThingView {
+  id: string;
+  kind: GardenKey;
+  u: number | null;
+  v: number | null;
+  stage: GardenStage;
+  /** it has something to pick; for the well, it is full and can be fetched */
+  ready: boolean;
+  /** gems picking it would pay now: what it has gathered */
+  pays: number;
+  /** a well's fetch at its level: the drops it brings and the minutes it then rests; null for anything else */
+  fetch: { drops: number; rest: number } | null;
+  /** gems it gathers each day the learner learns once grown, where it stands now; 0 for a decoration */
+  perDay: number;
+  /** it holds a week's gathering and gathers no more until picked */
+  full: boolean;
+  toward: { done: number; of: number } | null;
+  harvests: number;
+  /** where a well's water reaches, so a drop goes further */
+  watered: boolean;
+  level: GardenThingLevel;
+  /** the highest level it rises to; 1 for a decoration */
+  top: number;
+  /** what raising it a level costs and adds a day once grown; null for a decoration or at the top */
+  raise: GardenRaise | null;
+}
+
+/** One thing as the apps show it, at `now` in milliseconds, which says whether the well is full again. */
+export function thingView(s: GardenState, t: GardenThing, now: number): GardenThingView {
+  const well = t.kind === 'well' ? WELL_LEVELS[t.level - 1]! : null;
+  return {
+    id: t.id,
+    kind: t.kind,
+    u: t.u,
+    v: t.v,
+    stage: stageOf(t),
+    ready: well ? wellReadyIn(s, now) === 0 : isReady(t) && placed(t),
+    pays: placed(t) ? t.held : 0,
+    fetch: well ? { drops: well.drops, rest: well.rest } : null,
+    perDay: perDay(s, t),
+    full: placed(t) && isFull(s, t),
+    toward: towardOf(t),
+    harvests: t.harvests,
+    watered: t.kind !== 'well' && unitOf(s, t) > UNIT,
+    level: t.level,
+    top: topLevelOf(t.kind),
+    raise: raiseOf(t.kind, t.level),
+  };
+}
+
+/** The learner's own garden (`GET /me/garden`). */
+export interface MyGarden {
+  level: GardenLevel;
+  water: number;
+  poured: number;
+  things: GardenThingView[];
+  /**
+   * The well: its id, the drops a fetch brings and the minutes it then rests, the milliseconds until it is full again (0
+   * when it is) and the gems that fetch it now; null only from a garden without one. Counted from when the answer left.
+   */
+  well: { id: string; drops: number; rest: number; readyIn: number; hurry: number } | null;
+  /** what opening the next ring asks, or null */
+  next: (GardenGrowth & { dropsLeft: number }) | null;
+  gewher: number;
+  zer: number;
+  /** kinds this learner may buy with Zêr: an adult's account, never a child's */
+  zerBuys: boolean;
+  /** the floor laid (garden-tiles.ts), and the tiles taken up and kept to lay again */
+  tiles: GardenTile[];
+  tileStock: Record<GardenTileKey, number>;
+  /** today's lesson has woken the garden: what grows has gathered for today; missing from an older server */
+  woke?: boolean;
+  /** drops of rain that greeted the learner back today, 0 on any other day; missing from an older server */
+  rain?: number;
+  /** the look shown and the looks owned, the default among them (garden-themes.ts); missing from an older server */
+  theme?: GardenThemeKey;
+  themes?: GardenThemeKey[];
+  /** days a lesson has woken the garden, which bring its tools through the first week (garden-week.ts); missing from an older server */
+  days?: number;
+  /** the gift flower waits to be chosen */
+  gift?: boolean;
+  /** friends' visits the owner has not read yet, newest first (garden-visits.ts) */
+  visits?: GardenVisitNote[];
+}
+
+/** The one thing most worth doing in a garden now, said in a line under it. */
+export type GardenStep = 'gift' | 'pick' | 'pour' | 'fetch' | 'land' | 'plant' | 'raise' | 'wait' | 'learn';
+
+/** The fewest gems that buy anything. */
+export const GARDEN_CHEAPEST = Math.min(...GARDEN_KEYS.map((k) => GARDEN_KINDS[k]).filter((k) => k.currency === 'gewher').map((k) => k.price));
+
+/**
+ * What to do next: choose the gift flower while it waits, pick what waits, pour the water held, fetch from a full well while something drinks, open land once
+ * it can be, plant while gems buy something and a square is free, raise a grown harvest thing or the well the gems
+ * reach; then wait for the well while something still drinks, and otherwise learn, which brings the gems. Hurrying the
+ * well and raising a thing for its looks are the learner's own choices and are never pressed on them.
+ */
+export function gardenNextStep(g: MyGarden): GardenStep {
+  const standing = g.things.filter((t) => t.u !== null && t.v !== null);
+  const thirsty = standing.some((t) => t.toward !== null && !t.ready);
+  if (g.gift) return 'gift';
+  if (standing.some((t) => t.ready && t.kind !== 'well')) return 'pick';
+  if (g.water > 0 && thirsty) return 'pour';
+  if (thirsty && g.well?.readyIn === 0) return 'fetch';
+  if (g.next && g.next.dropsLeft === 0 && g.gewher >= g.next.price) return 'land';
+  const squares = (2 * g.level + 1) ** 2;
+  if (g.gewher >= GARDEN_CHEAPEST && standing.length < squares) return 'plant';
+  if (standing.some((t) => t.stage === 2 && t.raise !== null && t.raise.of !== 'look' && g.gewher >= t.raise.gewher)) return 'raise';
+  return thirsty ? 'wait' : 'learn';
+}
+
+/** A garden as anyone sees it on its owner's profile: what stands where and how it has grown, nothing held. */
+export interface GardenGlimpse {
+  level: GardenLevel;
+  /** `level` is missing from a glimpse an older server sent, which counts as 1 */
+  things: Array<{ kind: GardenKey; u: number; v: number; stage: GardenStage; ready: boolean; level?: GardenThingLevel }>;
+  /** missing from a glimpse an older server sent */
+  tiles?: GardenTile[];
+  /** the look its owner chose; missing from a glimpse an older server sent, which shows the default */
+  theme?: GardenThemeKey;
+}
+
+export function gardenGlimpse(s: GardenState, tiles: GardenTile[] = [], theme: GardenThemeKey = 'default'): GardenGlimpse {
+  return {
+    level: s.level,
+    tiles,
+    theme,
+    things: s.things.filter(placed).map((t) => ({ kind: t.kind, u: t.u, v: t.v, stage: stageOf(t), ready: isReady(t), level: t.level })),
+  };
+}
+
+/**
+ * A new garden's tomato patch beside the oak, a drop short of ripe, so the first visit fetches water, pours it, picks
+ * its first gem and learns that it gathers more on each day of learning.
+ */
+export const GARDEN_FIRST_PATCH = { kind: 'tomatoes', u: GARDEN_MIDDLE + 1, v: GARDEN_MIDDLE, growth: (GARDEN_KINDS.tomatoes.drops - 1) * UNIT } as const;
+
+/** Where a new garden's well stands: beside the tomato patch, on the ring's side corner, so the patch drinks from it. */
+export const GARDEN_FIRST_WELL = { u: GARDEN_MIDDLE + 1, v: GARDEN_MIDDLE - 1 } as const;
+
+/** The garden a new learner starts with: an oak sapling in the middle, the tomato patch, and a full well beside it. */
+export function newGarden(oak: string, patch: string, well: string): GardenState {
+  return {
+    level: 1,
+    water: 0,
+    poured: 0,
+    fetchedAt: null,
+    things: [
+      { id: oak, kind: 'beru', u: GARDEN_MIDDLE, v: GARDEN_MIDDLE, growth: 0, harvests: 0, held: 0, level: 1 },
+      { id: patch, ...GARDEN_FIRST_PATCH, harvests: 0, held: 0, level: 1 },
+      { id: well, kind: 'well', ...GARDEN_FIRST_WELL, growth: 0, harvests: 0, held: 0, level: 1 },
+    ],
+  };
+}
+
+/** A tree kind's garden key: every tree kind grows in the garden under its own key. */
+export const gardenKeyOfTree = (species: TreeSpecies): GardenKey => species;
+
+/** Whether a garden key names one of the tree's own kinds, so older apps can be answered about it as a tree. */
+export const isTreeKey = (key: GardenKey): key is GardenKey & TreeSpecies => isTreeSpecies(key);
+
+/** What every garden request answers (`/me/garden` and its actions): the garden after it, and what the request did. */
+export interface GardenAnswer {
+  garden: MyGarden;
+  /** things that grew a stage, by id */
+  grew: Array<{ id: string; stage: GardenStage }>;
+  /** things that came ready to pick, by id */
+  ready: string[];
+  poured: number;
+  /** gems and Zêr a harvest paid */
+  gewher: number;
+  zer: number;
+  /** the new thing a purchase set down */
+  placed: string | null;
+  /** the ids of keepsakes that arrived with this request */
+  arrived: string[];
+  /** a gift a tree's harvest added to the bag */
+  bagGift: { sku: string; name: string } | null;
+  /** the drops a fetch brought into the garden's water; 0 unless the well was fetched */
+  water: number;
+}
+
+/**
+ * What a finished lesson or practice says about the garden: whether it woke the garden for the day, so what grows
+ * gathered, and the keepsakes it set down. A lesson brings no water; the well does.
+ */
+export interface GardenLesson {
+  woke: boolean;
+  keepsakes: KeepsakeKey[];
+  /** the learning day this lesson counted, which may bring a new thing to do (garden-week.ts); missing when it counted none */
+  days?: number;
+}

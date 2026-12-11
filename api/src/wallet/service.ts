@@ -1,12 +1,16 @@
 import type pg from 'pg';
 import { AppError } from '../plugins/errors.js';
 
-/** Zêr is the only currency; the ledger keeps the retired Gewher's history (migration 1751000830000), nothing writes it. */
-export type Currency = 'zer';
+/**
+ * Zêr, worth money, and Gewher, the garden's gems, earned by learning and never bought (shared gewher.ts). The ledger
+ * also keeps the first gems' history under 'gems', retired in migration 1751000830000; nothing writes that any more.
+ */
+export type Currency = 'zer' | 'gewher';
+export const CURRENCIES: readonly Currency[] = ['zer', 'gewher'];
 
 export class InsufficientFundsError extends AppError {
-  constructor() {
-    super('INSUFFICIENT_FUNDS', 402, 'not enough Zêr');
+  constructor(currency: Currency = 'zer') {
+    super('INSUFFICIENT_FUNDS', 402, currency === 'gewher' ? 'not enough Gewher' : 'not enough Zêr');
   }
 }
 
@@ -31,6 +35,7 @@ export interface OperationResult {
 
 export interface Balances {
   zer: number;
+  gewher: number;
 }
 
 /** The most one ledger row may move, the dearest shop price; the database holds the same bound (migration 1751000214000). */
@@ -136,7 +141,7 @@ export class WalletService {
         const seen = await client.query(`SELECT 1 FROM wallet_ledger WHERE idempotency_key = $1`, [op.idempotencyKey]);
         if ((seen.rowCount ?? 0) > 0) return { balance: current, duplicate: true };
       }
-      throw new InsufficientFundsError();
+      throw new InsufficientFundsError(op.currency);
     }
     // The ledger row and balance in one statement: the balance moves only when the row was inserted (a used key inserts
     // nothing; no key never conflicts).
@@ -158,11 +163,12 @@ export class WalletService {
   }
 
   async balances(userId: string): Promise<Balances> {
-    const rows = await this.pool.query<{ balance: number }>(
-      `SELECT balance FROM wallet_balances WHERE user_id = $1 AND currency = 'zer'`,
+    const rows = await this.pool.query<{ currency: Currency; balance: number }>(
+      `SELECT currency, balance FROM wallet_balances WHERE user_id = $1 AND currency IN ('zer', 'gewher')`,
       [userId],
     );
-    return { zer: rows.rows[0]?.balance ?? 0 };
+    const of = (c: Currency): number => rows.rows.find((r) => r.currency === c)?.balance ?? 0;
+    return { zer: of('zer'), gewher: of('gewher') };
   }
 
   async history(userId: string, limit = 50) {
@@ -174,7 +180,7 @@ export class WalletService {
       created_at: Date;
     }>(
       `SELECT currency, amount, reason, ref_id, created_at
-       FROM wallet_ledger WHERE user_id = $1 AND currency = 'zer'
+       FROM wallet_ledger WHERE user_id = $1 AND currency IN ('zer', 'gewher')
        ORDER BY created_at DESC LIMIT $2`,
       [userId, Math.min(limit, 200)],
     );

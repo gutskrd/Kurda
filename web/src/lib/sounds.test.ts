@@ -65,11 +65,29 @@ describe('the lesson’s chimes on the website', () => {
 });
 
 describe('the tree’s, the run’s and the messages’ sounds on the website', () => {
-  it('has a sound for a run, and for the tree watered, grown, planted and touched', () => {
-    for (const sound of ['run', 'tree-water', 'tree-grow', 'tree-plant', 'tree-touch'] as const) {
+  it('has a sound for a run, and for the tree watered, grown, planted, touched, carried over a square and refused one', () => {
+    for (const sound of ['run', 'tree-water', 'tree-grow', 'tree-plant', 'tree-touch', 'tree-step', 'tree-refuse'] as const) {
       resetLessonSounds();
       expect(heard(() => playLessonSound(sound))).toEqual([sound]);
     }
+  });
+
+  it('has a gentle sound for the garden raised, a new look, a tile laid and taken up, rain, and a visitor', () => {
+    for (const sound of ['garden-raise', 'garden-look', 'garden-tile', 'garden-lift', 'garden-rain', 'garden-visitor'] as const) {
+      resetLessonSounds();
+      expect(heard(() => playLessonSound(sound))).toEqual([sound]);
+    }
+  });
+
+  it('lays tiles dragged over many squares without swallowing a chime', () => {
+    expect(
+      heard(() => {
+        playLessonSound('garden-raise');
+        playLessonSound('garden-tile');
+        playLessonSound('garden-tile'); // Within its own pace: not heard.
+        playLessonSound('garden-lift');
+      }),
+    ).toEqual(['garden-raise', 'garden-tile', 'garden-lift']);
   });
 
   it('never lets a rustle or a message swallow a chime', () => {

@@ -51,7 +51,7 @@ const PLAY: ReadonlyArray<{ route: Place; icon: IconName; label: TranslationKey 
   { route: 'FamilyQuiz', icon: 'trophy', label: 'games.quiz.name' },
 ];
 const MINE: ReadonlyArray<{ route: Place; icon: IconName; label: TranslationKey }> = [
-  { route: 'Tree', icon: 'sparkle', label: 'tree.title' },
+  { route: 'Garden', icon: 'sparkle', label: 'garden.eyebrow' },
   { route: 'Badges', icon: 'medal', label: 'badges.title' },
 ];
 /** Lessons kept for offline use, which a family's Hevalo+ lets a child download as it lets anyone in it. */
@@ -60,7 +60,7 @@ const DOWNLOADS: { route: Place; icon: IconName; label: TranslationKey } = { rou
 /**
  * Child mode's home: a greeting with the child's avatar, their streak and XP, the one main button to the next
  * lesson, and tiles for everything a child may use, with nothing social anywhere. Hevalo+ is asked of a parent
- * instead, until the family's plan makes the child a member. On a parent's phone a quiet way back to them stands at
+ * instead, until the family's plan makes the child a member, and only while it is sold at all. On a parent's phone a quiet way back to them stands at
  * the end, behind the family PIN.
  */
 export function ChildHome(): React.JSX.Element {
@@ -72,6 +72,8 @@ export function ChildHome(): React.JSX.Element {
   const insets = useSafeAreaInsets();
   const [mine, setMine] = useState<Mine | null>(null);
   const [asked, setAsked] = useState<'busy' | 'done' | null>(null);
+  // Unknown until the server says, so the ask never shows and then vanishes.
+  const [selling, setSelling] = useState(false);
   const [pin, setPin] = useState(false);
   // Two tiles to a row, each half the row less the gap, so a row of one is a half like the others.
   const [gridWidth, setGridWidth] = useState(0);
@@ -88,6 +90,7 @@ export function ChildHome(): React.JSX.Element {
       // an ask still waiting shows as asked when the child comes back; one their parent declined can be asked again
       void readAsks(client).then((res) => {
         if (!live || !res.ok) return;
+        setSelling(res.data.selling === true);
         const waiting = res.data.requests.some((r) => r.kind === 'plus' && r.status === 'pending');
         setAsked((now) => (now === 'busy' ? now : waiting ? 'done' : null));
       });
@@ -170,7 +173,7 @@ export function ChildHome(): React.JSX.Element {
         </Text>
         {tiles(member ? [...MINE, DOWNLOADS] : MINE)}
 
-        {member ? null : (
+        {member || !selling ? null : (
           <View style={[styles.ask, { backgroundColor: colors.glassFill, shadowColor: colors.softShadow }]} testID="child-ask">
             <View style={[styles.askHead, { flexDirection: dir.row }]}>
               <Icon name="crown" size={24} color={colors.textPrimary} />

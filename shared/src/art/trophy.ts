@@ -4,6 +4,7 @@
  * gradient across it, its patches of light and shade laid on that, and the brown line work over everything. Everything
  * is in the picture's own pixels (`TROPHY_ORIGIN` is the cup's middle at the front of its rim). Outlines are stored in
  * half pixels, a contour's first point whole and the rest as steps from the one before, contours parted by commas.
+ * Without its apples it is the garden's league cup, the same cup empty.
  */
 import { n, n2 } from './svg.js';
 
@@ -123,21 +124,33 @@ function joined(values: readonly number[]): string {
   return out;
 }
 
+/** A stored contour's points, in tenths of a pixel. */
+function pointsOf(contour: string): [number, number][] {
+  const steps = (contour.match(/-?\d+/g) ?? []).map(Number);
+  const pts: [number, number][] = [];
+  for (let i = 0; i + 1 < steps.length; i += 2) {
+    const last = pts[pts.length - 1];
+    // Half pixels are five tenths each.
+    pts.push(last ? [last[0] + steps[i]! * 5, last[1] + steps[i + 1]! * 5] : [steps[i]! * 5, steps[i + 1]! * 5]);
+  }
+  return pts;
+}
+
+/** Whether stored outlines lie wholly in the heap of apples: above the front of the rim and within the cup's width. */
+function inHeap(data: string): boolean {
+  return data.split(',').every((contour) => pointsOf(contour).every(([x, y]) => y < 2500 && x >= 4950 && x <= 9050));
+}
+
 /**
  * Stored outlines as path data: a smooth curve through every point of each contour (Catmull-Rom), whose handles mirror
  * at each point, so after the first step every step is the short `s` form. Positions are whole tenths before they are
- * written, so the relative steps never drift.
+ * written, so the relative steps never drift. `keep` leaves out the contours it refuses.
  */
-function outline(data: string): string {
+function outline(data: string, keep: (contour: string) => boolean = () => true): string {
   let d = '';
   for (const contour of data.split(',')) {
-    const steps = (contour.match(/-?\d+/g) ?? []).map(Number);
-    const pts: [number, number][] = [];
-    for (let i = 0; i + 1 < steps.length; i += 2) {
-      const last = pts[pts.length - 1];
-      // Half pixels are five tenths each.
-      pts.push(last ? [last[0] + steps[i]! * 5, last[1] + steps[i + 1]! * 5] : [steps[i]! * 5, steps[i + 1]! * 5]);
-    }
+    if (!keep(contour)) continue;
+    const pts = pointsOf(contour);
     const m = pts.length;
     if (m < 3) continue;
     const at = (i: number): [number, number] => pts[((i % m) + m) % m]!;
@@ -162,17 +175,26 @@ function outline(data: string): string {
   return d;
 }
 
-/** The parts' outlines and the line work as path data, worked out once. */
-let drawn: { parts: { shape: string; patches: [string, string][] }[]; lines: string } | null = null;
+/** The parts' outlines and the line work as path data, worked out once; `empty` is the line work without the apples. */
+let drawn: { parts: { shape: string; patches: [string, string][]; apples: boolean }[]; lines: string; empty: string } | null = null;
+
+/** The front of the rim's top edge, where an empty cup's line work is cut off above, a little over the line drawn on it. */
+const LIP = 'M492 226L525 225.5L540 234.5L555 237L585 240.5L645 244.5L705 245.5L750 244.5L825 241L855 237L870 234.5L885 225L912 228.5';
 
 /**
  * The trophy as SVG shapes in the picture's pixels. `gradient` takes a gradient's markup for an id and returns the id it
- * is filed under, so every id stays unique on the sheet that holds the trophy.
+ * is filed under, so every id stays unique on the sheet that holds the trophy; it files the empty cup's clip as well.
+ * Not `heaped`, the cup is empty: its gold inside shows above the rim where the apples were.
  */
-export function trophySvg(gradient: (make: (id: string) => string) => string): string {
-  drawn ??= { parts: PARTS.map(([shape, , , patches]) => ({ shape: outline(shape), patches: patches.map(([c, p]) => [c, outline(p)]) })), lines: outline(LINES) };
-  let out = '';
+export function trophySvg(gradient: (make: (id: string) => string) => string, heaped = true): string {
+  drawn ??= {
+    parts: PARTS.map(([shape, , , patches]) => ({ shape: outline(shape), patches: patches.map(([c, p]) => [c, outline(p)]), apples: inHeap(shape) })),
+    lines: outline(LINES),
+    empty: outline(LINES, (contour) => !inHeap(contour)),
+  };
+  let out = heaped ? '' : mouth(gradient);
   PARTS.forEach(([, [x1, y1, x2, y2], colours], i) => {
+    if (!heaped && drawn!.parts[i]!.apples) return;
     const stops = colours.split(' ');
     const id = gradient(
       (gid) =>
@@ -184,5 +206,48 @@ export function trophySvg(gradient: (make: (id: string) => string) => string): s
     out += `<path d="${part.shape}" fill="url(#${id})"/>`;
     for (const [c, d] of part.patches) out += `<path d="${d}" fill="#${c}" fill-rule="evenodd"/>`;
   });
-  return out + `<path d="${drawn.lines}" fill="${LINE}" fill-rule="evenodd"/>`;
+  if (heaped) return out + `<path d="${drawn.lines}" fill="${LINE}" fill-rule="evenodd"/>`;
+  out += shield(gradient);
+  const clip = gradient((id) => `<clipPath id="${id}"><path d="M0 0H2000V1600H0Z${LIP}L912 0L492 0Z" clip-rule="evenodd"/></clipPath>`);
+  return out + `<path d="${drawn.empty}" fill="${LINE}" fill-rule="evenodd" clip-path="url(#${clip})"/>` + `<path d="${MOUTH_BACK}" fill="none" stroke="${LINE}" stroke-width="5" stroke-linecap="round"/>`;
+}
+
+/** The empty cup's mouth, an ellipse on the rim's ends whose front half the rim hides. */
+const MOUTH = { x: 704.5, y: 231, rx: 197.5, ry: 15.5 } as const;
+/** The back of the mouth's edge, inked like the rest. */
+const MOUTH_BACK = `M${n(MOUTH.x - MOUTH.rx)} ${n(MOUTH.y)}A${n(MOUTH.rx)} ${n(MOUTH.ry)} 0 0 1 ${n(MOUTH.x + MOUTH.rx)} ${n(MOUTH.y)}`;
+
+/**
+ * The league's shield struck into the middle of the empty cup's bowl, gold on gold: a sunken field under a raised edge,
+ * two chevrons of rank standing out of it.
+ */
+function shield(gradient: (make: (id: string) => string) => string): string {
+  const id = gradient(
+    (gid) =>
+      `<linearGradient id="${gid}" gradientUnits="userSpaceOnUse" x1="676" y1="318" x2="736" y2="392">` +
+      '<stop offset="0" stop-color="#c97a24"/><stop offset="1" stop-color="#e8a23a"/></linearGradient>',
+  );
+  const edge = 'M672 314C694 320 714 320 736 314L738 342C738 366 724 382 704 394C684 382 670 366 670 342Z';
+  const field = 'M679 323C696 327 712 327 729 323L730 343C730 362 719 375 704 384C689 375 678 362 678 343Z';
+  const chevron = (y: number): string => `M686 ${y}L704 ${y + 11}L722 ${y}L722 ${y + 9}L704 ${y + 20}L686 ${y + 9}Z`;
+  return (
+    `<path d="${edge}" fill="#f6c84e" stroke="${LINE}" stroke-width="3"/>` +
+    `<path d="${field}" fill="url(#${id})"/>` +
+    `<path d="${chevron(334)}${chevron(354)}" fill="#fbdc72" stroke="#9a5418" stroke-width="1.6" stroke-linejoin="round"/>` +
+    `<path d="M676 318C694 323 714 323 732 318" fill="none" stroke="#fff4c4" stroke-width="2" stroke-linecap="round" opacity="0.8"/>`
+  );
+}
+
+/** The inside of the empty cup: a gold wall in its own shade, lit along the back of the rim and darkening toward the front. */
+function mouth(gradient: (make: (id: string) => string) => string): string {
+  const { x, y, rx, ry } = MOUTH;
+  const id = gradient(
+    (gid) =>
+      `<linearGradient id="${gid}" gradientUnits="userSpaceOnUse" x1="0" y1="${n(y - ry)}" x2="0" y2="${n(y + ry)}">` +
+      '<stop offset="0" stop-color="#fbe07a"/><stop offset="0.2" stop-color="#e9a83c"/><stop offset="0.6" stop-color="#b8681f"/><stop offset="1" stop-color="#8a4716"/>' +
+      '</linearGradient>',
+  );
+  // The far wall catches the light on the left, as the bowl does.
+  const glint = `<path d="M${n(x - rx * 0.78)} ${n(y - ry * 0.45)}Q${n(x - rx * 0.4)} ${n(y - ry * 0.95)} ${n(x - rx * 0.05)} ${n(y - ry * 0.9)}" fill="none" stroke="#fff2b8" stroke-width="3.2" stroke-linecap="round" opacity="0.85"/>`;
+  return `<ellipse cx="${n(x)}" cy="${n(y)}" rx="${n(rx)}" ry="${n(ry)}" fill="url(#${id})"/>` + glint;
 }

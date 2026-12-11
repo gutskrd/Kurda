@@ -260,7 +260,7 @@ describe('the quests from Learn', () => {
     testAuth.client = client;
     renderWithProviders(<QuestsScreen place="learn" onDone={() => undefined} />);
     expect(await screen.findByLabelText('Your potions, 1')).toBeTruthy();
-    expect(screen.getByText('Found in brass and gold quest chests.')).toBeTruthy();
+    expect(screen.getByText('Found in brass and gold quest chests, and bought with gems.')).toBeTruthy();
     fireEvent.click(await screen.findByRole('button', { name: 'Open chest' }));
     fireEvent.click(await screen.findByRole('button', { name: 'Open the chest' }));
     expect(await screen.findByText('+1 potion')).toBeTruthy();

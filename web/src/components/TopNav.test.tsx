@@ -131,7 +131,7 @@ describe('TopNav', () => {
       ['/app/learn/course/c1', 'Learn'],
       ['/app/settings', 'Profile'],
       ['/app/shop', 'Profile'],
-      ['/app/tree', 'Profile'],
+      ['/app/garden', 'Profile'],
       ['/app/friends', 'Messages'],
       ['/app/letters', 'Messages'],
       ['/app/letters/t1', 'Messages'],

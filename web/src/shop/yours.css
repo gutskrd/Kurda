@@ -1,6 +1,6 @@
 /*
- * The bird and tree sections in the Shop (shop/YourBird.tsx, shop/YourTree.tsx), styled like the catalogue. Only the
- * row of birds and the shelf of trees, swiped on a phone, are new.
+ * The bird and garden sections in the Shop (shop/YourBird.tsx, shop/YourGarden.tsx), styled like the catalogue. Only the
+ * row of birds, in two rows on a phone, and the garden's card are new.
  */
 .yours {
   margin-bottom: 30px;
@@ -15,7 +15,7 @@
 .yours-head .item-section-title {
   margin: 0;
 }
-/* The link to the bird's or tree's page, quiet at the end of the heading. */
+/* The link to the bird's or garden's page, quiet at the end of the heading. */
 .yours-link {
   display: inline-flex;
   align-items: center;
@@ -177,8 +177,7 @@ label.yours-bird:hover {
   color: var(--on-gold);
 }
 /* A bird just got takes the bow a bought tile takes (pages.css `shop-pop`). */
-.yours-bird.is-won,
-.yours-tree.is-won {
+.yours-bird.is-won {
   animation: shop-pop 0.5s cubic-bezier(0.22, 1.2, 0.36, 1);
 }
 /* A bird's round portrait, here and in its dialog; the letters page's stylesheet is not loaded until that page opens. */
@@ -236,137 +235,7 @@ label.yours-bird:hover {
   margin-inline-start: auto;
 }
 
-/* ---- The trees ------------------------------------------------------------ */
-.yours-trees {
-  display: grid;
-  /* Five to a row beside the social panel, so the ten kinds make two even rows. */
-  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
-  gap: 12px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.yours-trees > li {
-  display: flex;
-  min-width: 0;
-}
-.yours-tree {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-  padding: 8px 8px 10px;
-  border: 1px solid var(--border);
-  border-radius: var(--r-md);
-  background: var(--surface-2);
-}
-/* The planted tree's tile has its edge in the tree's colour. */
-.yours-tree.is-standing {
-  border-color: color-mix(in srgb, var(--tree) 60%, var(--border));
-  box-shadow: 0 0 0 1px color-mix(in srgb, var(--tree) 28%, transparent);
-}
-.yours-tree-art {
-  display: block;
-  aspect-ratio: 1;
-  margin-bottom: 8px;
-  /* In the tile's top corners, where its edge and padding are nearly as deep as the corner is round. */
-  border-radius: 4px;
-  overflow: hidden;
-}
-/* The picture's inline size is overridden to fill the tile; it is vector art, so it stays sharp. */
-.yours-tree-art > .tree-picture {
-  width: 100% !important;
-  height: 100% !important;
-  border-radius: 0;
-}
-.yours-tree-name {
-  overflow: hidden;
-  padding-inline: 2px;
-  color: var(--ink);
-  font-size: var(--text);
-  font-weight: 650;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-.yours-tree-meaning {
-  overflow: hidden;
-  padding-inline: 2px;
-  color: var(--ink-3);
-  font-size: var(--text);
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-.yours-tree-state {
-  display: flex;
-  align-items: center;
-  min-height: 26px;
-  margin: 6px 0 8px;
-  padding-inline: 2px;
-}
-.yours-tree-note {
-  color: var(--ink-2);
-  font-size: var(--text);
-  font-weight: 600;
-}
-/*
- * The growing one: a leaf dot in its colour before the words, which wrap inside the tile in a longer language rather
- * than reach past it; the tile's own coloured edge already marks it out.
- */
-.yours-tree-now {
-  display: flex;
-  align-items: baseline;
-  gap: 7px;
-  min-width: 0;
-  color: var(--ink);
-  font-size: var(--text);
-  font-weight: 650;
-  line-height: 1.25;
-  overflow-wrap: anywhere;
-}
-.yours-tree-now::before {
-  content: '';
-  flex: none;
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--tree);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--tree) 22%, transparent);
-  transform: translateY(-1px);
-}
-/* The button at the tile's foot, level along the row whether or not a tile shows a meaning. */
-.yours-tree-act {
-  width: 100%;
-  margin-top: auto;
-}
-.yours-tree.is-standing .yours-tree-state {
-  margin-bottom: auto;
-}
-
-/* On a phone the kinds are one edge-to-edge row that snaps to tiles; the one cut off at the end shows there are more. */
 @media (max-width: 640px) {
-  .yours-trees {
-    grid-template-columns: none;
-    grid-auto-flow: column;
-    grid-auto-columns: 148px;
-    gap: 10px;
-    /* 8px padding above and below, taken back by the margins, since a scrolling row clips anything reaching past it. */
-    margin-block: -8px;
-    margin-inline: -16px;
-    padding: calc(2px + 8px) 16px calc(6px + 8px);
-    overflow-x: auto;
-    overscroll-behavior-x: contain;
-    scroll-snap-type: x proximity;
-    position: relative;
-    scroll-padding-inline: 16px;
-    scrollbar-width: none;
-  }
-  .yours-trees::-webkit-scrollbar {
-    display: none;
-  }
-  .yours-trees > li {
-    scroll-snap-align: start;
-  }
   .yours-card {
     padding: 16px 14px 14px;
   }
@@ -380,8 +249,35 @@ label.yours-bird:hover {
   .yours-bird:hover {
     transform: none;
   }
-  .yours-bird.is-won,
-  .yours-tree.is-won {
+  .yours-bird.is-won {
     animation: none;
   }
+}
+
+/* The garden's card: its emblem at the start, what gems buy, and the way to the seed shop. */
+.yours-garden {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+}
+.yours-garden .garden-emblem {
+  flex: none;
+}
+.yours-garden-text {
+  flex: 1;
+  min-width: 0;
+}
+.yours-garden-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 14px;
+  align-items: center;
+  margin-top: 12px;
+}
+.yours-garden-gems {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  color: var(--ink);
+  font-weight: 650;
 }

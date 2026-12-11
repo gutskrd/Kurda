@@ -5,7 +5,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { FastifyInstance } from 'fastify';
 import pg from 'pg';
-import type { QuestKind, QuestStep } from '@kurda/shared';
+import { FIRST_CHEST_GEWHER, type QuestKind, type QuestStep } from '@kurda/shared';
 import { buildApp } from '../app.js';
 import { loadConfig } from '../config/env.js';
 import { ContentRepository } from '../content/repository.js';
@@ -15,7 +15,7 @@ import { bornYearsAgo } from '../test/age.js';
 import { addXp, removeLearners } from '../test/progress.js';
 import { WalletService } from '../wallet/service.js';
 import { localDate, shiftDate } from '../streaks/streak-logic.js';
-import { chestAmount, chestTier, pickQuests, questId } from './daily.js';
+import { chestAmount, chestGems, chestTier, pickQuests, questId } from './daily.js';
 import { DailyQuestService, QUEST_LEDGER_REASON } from './service.js';
 
 const DATABASE_URL = process.env.DATABASE_URL;
@@ -431,10 +431,21 @@ describe.skipIf(!DATABASE_URL)('daily quests (integration)', () => {
       ]);
       const id = questId(day, 'streak');
       const amount = chestAmount('common', jan.id, id);
+      const gems = chestGems('common', jan.id, id) + FIRST_CHEST_GEWHER;
 
       const opened = await call(jan, 'POST', `/me/quests/${encodeURIComponent(id)}/claim`);
       expect(opened.statusCode, opened.body).toBe(200);
-      expect(opened.json()).toEqual({ questId: id, tier: 'common', currency: 'zer', amount, balance: amount, earnsZer: true });
+      expect(opened.json()).toEqual({
+        questId: id,
+        tier: 'common',
+        currency: 'zer',
+        amount,
+        balance: amount,
+        earnsZer: true,
+        gewher: gems,
+        gewherBalance: gems,
+        firstGewher: FIRST_CHEST_GEWHER,
+      });
       expect(amount).toBeGreaterThanOrEqual(6);
       expect(amount).toBeLessThanOrEqual(10);
       expect(await ledger(jan)).toEqual([{ amount, reason: QUEST_LEDGER_REASON, ref_id: id }]);
@@ -551,6 +562,32 @@ describe.skipIf(!DATABASE_URL)('daily quests (integration)', () => {
       expect((await call(ivy, 'GET', '/me/potions')).json()).toEqual({ potions: 3 });
     });
 
+    it('holds gems for everyone, and the first chest ever opened holds more, once', async () => {
+      const gus = await learner('gems');
+      const day = today();
+      await finished(gus, day, 'streak', 1);
+      await finished(gus, day, 'perfect', 1);
+      const first = questId(day, 'streak');
+      const second = questId(day, 'perfect');
+      const a = (await call(gus, 'POST', `/me/quests/${first}/claim`)).json();
+      const b = (await call(gus, 'POST', `/me/quests/${second}/claim`)).json();
+      expect(a.gewher).toBe(chestGems('common', gus.id, first) + FIRST_CHEST_GEWHER);
+      expect(b.gewher).toBe(chestGems('epic', gus.id, second));
+      expect(b.firstGewher).toBeUndefined();
+      expect(b.gewherBalance).toBe(a.gewher + b.gewher);
+      expect(await wallet.verifyConsistency(gus.id, 'gewher')).toBe(true);
+      const rows = await pool.query<{ amount: number; reason: string }>(
+        `SELECT amount, reason FROM wallet_ledger WHERE user_id = $1 AND currency = 'gewher' ORDER BY created_at, reason`,
+        [gus.id],
+      );
+      expect(rows.rows.map((r) => r.reason).sort()).toEqual(['gewher:chest', 'gewher:chest', 'gewher:first_chest']);
+      const kept = await pool.query(`SELECT kind, gewher FROM user_quests WHERE user_id = $1 AND day = $2 AND claimed_at IS NOT NULL ORDER BY kind`, [gus.id, day]);
+      expect(kept.rows).toEqual([
+        { kind: 'perfect', gewher: b.gewher },
+        { kind: 'streak', gewher: a.gewher },
+      ]);
+    });
+
     it('opens empty for someone who is not a member, and says they do not earn Zêr', async () => {
       const kit = await learner('free');
       const day = today();
@@ -558,7 +595,18 @@ describe.skipIf(!DATABASE_URL)('daily quests (integration)', () => {
       const id = questId(day, 'streak');
       const opened = await call(kit, 'POST', `/me/quests/${encodeURIComponent(id)}/claim`);
       expect(opened.statusCode, opened.body).toBe(200);
-      expect(opened.json()).toEqual({ questId: id, tier: 'common', currency: 'zer', amount: 0, balance: 0, earnsZer: false });
+      const gems = chestGems('common', kit.id, id) + FIRST_CHEST_GEWHER;
+      expect(opened.json()).toEqual({
+        questId: id,
+        tier: 'common',
+        currency: 'zer',
+        amount: 0,
+        balance: 0,
+        earnsZer: false,
+        gewher: gems,
+        gewherBalance: gems,
+        firstGewher: FIRST_CHEST_GEWHER,
+      });
       expect(await ledger(kit)).toEqual([]);
       const row = await pool.query(`SELECT amount, claimed_at IS NOT NULL AS opened FROM user_quests WHERE user_id = $1 AND day = $2 AND kind = 'streak'`, [kit.id, day]);
       expect(row.rows[0]).toEqual({ amount: 0, opened: true });

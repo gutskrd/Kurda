@@ -20,6 +20,7 @@ import { patchReactNativeWeb } from '../reports/testing/rnWebPatches';
 import { PublicProfileScreen } from './PublicProfileScreen';
 import { watchNotices } from '../testing/notices';
 import { atHandle } from '../profile/handle';
+import { navigation } from '../play/testing/navigation';
 
 /*
  * Another learner's profile: their streak's fire as big as their streak, so a friend a year in shows the Newroz fire.
@@ -272,6 +273,29 @@ describe('asking to be friends', () => {
     // The withdrawal did not go: the request stands, as the server has it.
     expect(screen.getByRole('button', { name: 'Requested' })).toBeTruthy();
     expect(said).toHaveBeenCalledWith('Can’t reach Hevalo right now. Check your connection and try again.');
+  });
+});
+
+describe('a friend’s garden', () => {
+  const garden = { level: 1 as const, things: [{ kind: 'hinar' as const, u: 3, v: 3, stage: 1 as const, ready: false }] };
+  const show = (friendStatus: string): void => {
+    testAuth.client = fakeClient({
+      'GET /users/u2': ok({ userId: 'u2', username: 'baran', displayName: 'Baran', friendStatus, private: false, xp: 410, streak: 3, garden }),
+      'GET /users/u2/activity?kind=posts&limit=12': ok({ items: [] }),
+    });
+    renderWithProviders(<PublicProfileScreen userId="u2" onExit={() => undefined} />);
+  };
+
+  it('opens from a friend’s profile', async () => {
+    show('friends');
+    fireEvent.click(await screen.findByRole('button', { name: 'Visit garden' }));
+    expect(navigation.navigate).toHaveBeenCalledWith('FriendGarden', { userId: 'u2' });
+  });
+
+  it('is not offered to somebody who is not a friend', async () => {
+    show('none');
+    expect(await screen.findByText('410')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Visit garden' })).toBeNull();
   });
 });
 

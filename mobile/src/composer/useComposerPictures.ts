@@ -7,6 +7,7 @@ import { useI18n } from '../i18n/I18nContext';
 import { dropPicture, keepPicture } from './drafts';
 import { movePicture, pictureId, roomForPictures, type ComposerPicture, type ComposerState } from './model';
 import { uploadPicture } from './upload';
+import { allowsPictureCheck, pictureCheckAllowed } from '../legal/pictureCheck';
 
 /** The composer's pictures: chosen or taken, kept on the phone, checked against the day's allowance and uploaded. */
 
@@ -174,6 +175,7 @@ export function useComposerPictures({
       return;
     }
     setNotice(null);
+    if (!pictureCheckAllowed() && !(await allowsPictureCheck(t))) return;
     await addPicked((await pick(room)).slice(0, room));
   }, [pick, addPicked, state, t, maxPictures]);
 

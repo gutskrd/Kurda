@@ -1024,17 +1024,17 @@ export function LettersHeroSkeleton(): React.JSX.Element {
 /** Hevalo's book card (learn/BookCard) while the server says whether there is a book: the face, its lines, the icon. */
 export function BookCardSkeleton(): React.JSX.Element {
   return (
-    <span className="tree-card book-card skeleton-late" aria-hidden="true">
-      <Skeleton className="tree-card-art book-card-art" size={48} circle />
-      <span className="tree-card-text">
-        <span className="tree-card-title">
+    <span className="book-card skeleton-late" aria-hidden="true">
+      <Skeleton className="book-card-art" size={48} circle />
+      <span className="book-card-text">
+        <span className="book-card-title">
           <Skeleton line w={112} />
         </span>
-        <span className="tree-card-sub">
+        <span className="book-card-sub">
           <SkeletonText lines={2} lastWidth="54%" />
         </span>
       </span>
-      <Skeleton className="tree-card-go" size={20} radius="var(--r-sm)" />
+      <Skeleton className="book-card-go" size={20} radius="var(--r-sm)" />
     </span>
   );
 }

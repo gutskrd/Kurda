@@ -142,7 +142,7 @@ import { Stamp } from '@phosphor-icons/react/dist/icons/Stamp';
 import { Barbell } from '@phosphor-icons/react/dist/icons/Barbell';
 import type { Icon } from '@phosphor-icons/react';
 import { useMemo } from 'react';
-import { HEVALO_GLYPHS, coinSvg, type CurrencyOptions, type HevaloGlyph } from '@kurda/shared';
+import { HEVALO_GLYPHS, coinSvg, gemSvg, waterDropSvg, type CurrencyOptions, type HevaloGlyph } from '@kurda/shared';
 import type { IconWeightUsed } from '../lib/iconWeights';
 
 /** `regular` is closest to the 1.7px strokes of the earlier hand-drawn set. */
@@ -217,6 +217,10 @@ export const ParentalIcon = /*#__PURE__*/ drawn('parental', 22);
 export const IceIcon = /*#__PURE__*/ named(Snowflake, 22);
 /** Zêr: a gold coin with Hevalo's deer carved into it. */
 export const CoinIcon = /*#__PURE__*/ currency(coinSvg, 22);
+/** Gewher: the gems learning earns, spent in the garden. */
+export const GemIcon = /*#__PURE__*/ currency(gemSvg, 22);
+/** A drop of the water lessons bring, poured over the garden. */
+export const WaterIcon = /*#__PURE__*/ currency(waterDropSvg, 22);
 export const TilesIcon = /*#__PURE__*/ named(SquaresFour, 22);
 /** The Last Letter: a chain of words, each holding on to the one before. */
 export const ChainIcon = /*#__PURE__*/ named(LinkGlyph, 22);

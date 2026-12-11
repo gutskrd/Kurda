@@ -1,6 +1,7 @@
+import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Text } from '../theme/Text';
-import { LETTER_BIRD_ORDER, LETTER_BIRD_PRICE, REWARD_GOLD, isMembersBird, letterBirdPrice } from '@kurda/shared';
+import { LETTER_BIRD_GEWHER, LETTER_BIRD_ORDER, LETTER_BIRD_PRICE, REWARD_GOLD, isMembersBird, letterBirdPrice } from '@kurda/shared';
 import { useI18n } from '../i18n/I18nContext';
 import { useZerValue } from '../shop/value';
 import type { TranslationKey } from '../i18n/translations';
@@ -31,8 +32,9 @@ export const BIRD_NAMES: readonly TranslationKey[] = [
  * Choosing your bird under your window, where the sill's bird takes the picked colour, as on the website
  * (web/src/letters/BirdPicker.tsx). The first bird is free; changing later costs Zêr (shared `letterBirdPrice`), and the
  * price and balance show before anything is paid. The golden bird, on a row of its own, is free to Hevalo+ members and
- * locked for anyone else; `onSeePlus` is there only for a known adult who could join. The birds are a radio group, each
- * named by its colour.
+ * locked for anyone else; `onSeePlus` is there only for a known adult who could join. Where the server sells birds for
+ * gems too (`gewher`), a bird that costs can be had for `LETTER_BIRD_GEWHER` gems instead, and while the gems fall short
+ * the button says learning earns them. The birds are a radio group, each named by its colour.
  */
 export function BirdPicker({
   first,
@@ -42,10 +44,12 @@ export function BirdPicker({
   onSeePlus,
   picked,
   zer,
+  gewher,
   busy,
   error,
   onPick,
   onConfirm,
+  onConfirmGems,
   onCancel,
 }: {
   /** Choosing for the first time, for free; otherwise changing, for Zêr. */
@@ -58,10 +62,14 @@ export function BirdPicker({
   onSeePlus?: () => void;
   picked: number;
   zer: number;
+  /** The gems held, from a server that sells birds for gems; missing otherwise. */
+  gewher?: number;
   busy: boolean;
   error: string | null;
   onPick: (bird: number) => void;
   onConfirm: () => void;
+  /** Pays for the bird in gems instead of Zêr. */
+  onConfirmGems?: () => void;
   onCancel: () => void;
 }): React.JSX.Element {
   const { t, locale } = useI18n();
@@ -73,6 +81,11 @@ export function BirdPicker({
   const price = letterBirdPrice({ chosen: !first, current, before, member }, picked);
   const short = price ? Math.max(0, price - zer) : 0;
   const same = !first && picked === current;
+  // Gems are offered only for a bird that costs, and only where the server sells it for them.
+  const gems = price && typeof gewher === 'number' && onConfirmGems ? gewher : null;
+  const gemsShort = gems === null ? 0 : Math.max(0, LETTER_BIRD_GEWHER - gems);
+  // Which of the two buttons was pressed, so only that one waits while the other stays still.
+  const [paying, setPaying] = useState<'zer' | 'gewher'>('zer');
   const title = first ? t('letters.bird.chooseTitle') : t('letters.bird.changeTitle');
   const radio = (bird: number): React.JSX.Element => {
     const name = t(BIRD_NAMES[bird]!);
@@ -110,6 +123,11 @@ export function BirdPicker({
       </Text>
       {/* What the price is worth, on its own line so it is never read as the balance's. */}
       <Text style={[styles.status, { color: colors.textSecondary }]}>{`${number(LETTER_BIRD_PRICE)} Zêr · ${value(LETTER_BIRD_PRICE)}`}</Text>
+      {!first && typeof gewher === 'number' && onConfirmGems ? (
+        <Text style={[styles.status, { color: colors.textSecondary }]} testID="letters-bird-gems-lead">
+          {t('letters.bird.gemsLead', { price: number(LETTER_BIRD_GEWHER), count: number(gewher) })}
+        </Text>
+      ) : null}
       <View style={styles.group} accessibilityRole="radiogroup" accessibilityLabel={title}>
         <View style={[styles.birds, { flexDirection: dir.row }]}>{LETTER_BIRD_ORDER.filter(isMembersBird).map(radio)}</View>
         <View style={[styles.birds, { flexDirection: dir.row }]}>{LETTER_BIRD_ORDER.filter((bird) => !isMembersBird(bird)).map(radio)}</View>
@@ -131,14 +149,33 @@ export function BirdPicker({
       ) : (
         <ClayButton
           label={price === 0 ? t('letters.bird.choose') : t('letters.bird.buy', { price: number(price) })}
-          onPress={onConfirm}
+          onPress={() => {
+            setPaying('zer');
+            onConfirm();
+          }}
           tone="primary"
-          busy={busy}
-          disabled={same || short > 0}
+          busy={busy && paying === 'zer'}
+          disabled={same || short > 0 || busy}
           style={styles.action}
           testID="letters-bird-confirm"
         />
       )}
+      {gems !== null ? (
+        <ClayButton
+          label={t('letters.bird.buyGems', { price: number(LETTER_BIRD_GEWHER) })}
+          icon="gem"
+          onPress={() => {
+            setPaying('gewher');
+            onConfirmGems?.();
+          }}
+          variant="outline"
+          busy={busy && paying === 'gewher'}
+          disabled={same || gemsShort > 0 || busy}
+          whyDisabled={gemsShort > 0 && !same ? t('gems.short', { count: number(gemsShort) }) : null}
+          style={styles.action}
+          testID="letters-bird-confirm-gems"
+        />
+      ) : null}
       {!first ? <ClayButton label={t('letters.bird.keep')} onPress={onCancel} variant="outline" disabled={busy} style={styles.action} testID="letters-bird-keep" /> : null}
     </View>
   );

@@ -81,7 +81,7 @@ import { registerSocialRoutes } from '../social/routes.js';
 import { SocialService } from '../social/service.js';
 import { registerStoryGameRoutes } from '../story-games/routes.js';
 import { registerTagRoutes } from '../tags/routes.js';
-import type { TreeService } from '../trees/service.js';
+import type { GardenService } from '../garden/service.js';
 import { TrustService } from '../trust/service.js';
 import { registerUserRoutes } from '../users/routes.js';
 import { registerWalletRoutes } from '../wallet/routes.js';
@@ -122,7 +122,7 @@ export function registerCommunity(
   app: FastifyInstance,
   config: AppConfig,
   options: BuildAppOptions,
-  deps: { metricsRegistry: Registry; friends: FriendService; activity: ActivityService; trees: TreeService; push: PushService },
+  deps: { metricsRegistry: Registry; friends: FriendService; activity: ActivityService; gardens: GardenService; push: PushService },
 ): Community {
   const { friends } = deps;
   registerFriendRoutes(app, friends);
@@ -131,7 +131,7 @@ export function registerCommunity(
   // Copyright notices from the public /copyright page land in the same queue.
   registerCopyright(app, config, options.copyright);
   const social = new SocialService(app.db, friends);
-  registerSocialRoutes(app, social, { reports: moderationKit.reports, trees: deps.trees });
+  registerSocialRoutes(app, social, { reports: moderationKit.reports, gardens: deps.gardens });
   // A profile's icons and gifts, behind the same gate as the profile.
   registerCollectionRoutes(app, social);
   registerActivityRoutes(app, deps.activity);

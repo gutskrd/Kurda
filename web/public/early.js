@@ -17,10 +17,18 @@
     } catch (e) {
       // Site data is blocked, so there is no stored choice.
     }
+    // A page the phone app opened names the app's language, and the tab remembers it (src/lib/inApp.ts).
+    var query = new URLSearchParams(location.search);
+    var app = query.get('in') === 'app' ? query.get('l') : null;
+    try {
+      app = app || sessionStorage.getItem('hevalo_in_app');
+    } catch (e) {
+      // Site data is blocked, so only the address can say.
+    }
     // A shared win's link names its sender's language.
-    var sent = /^\/win\//.test(location.pathname) ? new URLSearchParams(location.search).get('l') : null;
+    var sent = /^\/win\//.test(location.pathname) ? query.get('l') : null;
     var browser = (navigator.language || '').toLowerCase().split('-')[0];
-    var locale = known(stored) || known(sent) || known(browser) || 'en';
+    var locale = known(app) || known(stored) || known(sent) || known(browser) || 'en';
     var page = files.pages[location.pathname.replace(/\/$/, '') || '/'] || [];
     [files.catalogues[locale]].concat(page).forEach(function (href) {
       if (!href) return;
