@@ -3,7 +3,9 @@ import { Link, useSearchParams } from 'react-router-dom';
 import {
   GARDEN_KINDS,
   GARDEN_SIDE,
+  GARDEN_THEME_KINDS,
   GARDEN_TILE_KEYS,
+  GARDEN_WEEK_DAYS,
   HONEY_PER_FLOWER,
   TREE_CROP_DROPS,
   changeFloor,
@@ -11,10 +13,12 @@ import {
   gardenNextStep,
   gardenUse,
   gardenPictureOf,
+  hasUnlocked,
   isOpen,
   isTree,
   lookOf,
   noTileStock,
+  themeZerPrice,
   tileAt,
   topLevelOf,
   visitorOn,
@@ -27,8 +31,11 @@ import {
   type GardenPay,
   type GardenPlace,
   type GardenStep,
+  type GardenThemeKey,
   type GardenThingView,
+  type GardenUnlock,
   type GardenVisitorKey,
+  type GiftFlower,
   type MyGarden,
 } from '@kurda/shared';
 import { useAuth } from '../auth/AuthProvider';
@@ -45,14 +52,18 @@ import { haptic } from '../lib/haptics';
 import { prefersReducedMotion } from '../lib/motion';
 import { playLessonSound } from '../lib/sounds';
 import { GardenAlbum } from './GardenAlbum';
+import { GardenCameBy } from './GardenCameBy';
+import { GardenGift } from './GardenGift';
 import { GardenGoals } from './GardenGoals';
+import { GardenLooks, lookName } from './GardenLooks';
 import { GardenPaths } from './GardenPaths';
 import { GardenScene, isPainted, pictureUrl, type SceneThing, type SceneVisitor } from './GardenScene';
 import { Keeper } from './Keeper';
 import { SeedShop } from './SeedShop';
-import { greetedCount, localDay, rainShownOn, rememberGreeted, rememberRain } from './memory';
-import { dailyWords, gardenName, kindAbout, kindLabel, kindNamed, stageWords, tileName, towardWords, visitorCame, visitorLabel } from './names';
+import { greetedCount, localDay, rainShownOn, rememberGreeted, rememberRain, rememberTold, toldDay } from './memory';
+import { dailyWords, gardenName, kindAbout, kindLabel, kindNamed, newOnDay, stageWords, tileName, towardWords, visitorCame, visitorLabel } from './names';
 import { changeBatches, squareKey, stageSquare, stagedChange, stagedTiles, type PathTool, type StagedFloor } from './paths';
+import { useMoment } from './moment';
 import { useGarden, type GardenAction, type GardenResult } from './useGarden';
 import { WellCard, WellDetail, restWords, type GardenWell } from './Well';
 import './garden.css';
@@ -69,23 +80,6 @@ const FOLD_MS = 240;
 const LAND_MS = 200;
 /** How long a new look takes to lift and settle in the sheet. */
 const REVEAL_MS = 300;
-
-/** A moment the garden shows for a while: the ids it is for, and the way to start it, which ends it after `ms`. */
-function useMoment<T>(ms: number, empty: T): [T, (value: T) => void] {
-  const [value, setValue] = useState(empty);
-  const timer = useRef<number | null>(null);
-  useEffect(() => () => void (timer.current !== null && window.clearTimeout(timer.current)), []);
-  const start = useCallback(
-    (next: T) => {
-      if (prefersReducedMotion()) return;
-      setValue(next);
-      if (timer.current !== null) window.clearTimeout(timer.current);
-      timer.current = window.setTimeout(() => setValue(empty), ms);
-    },
-    [ms, empty],
-  );
-  return [value, start];
-}
 
 const NONE: ReadonlySet<string> = new Set();
 const NO_SIGNS: ReadonlyMap<string, 'gem' | 'gift'> = new Map();
@@ -156,13 +150,13 @@ function visitorSquare(garden: MyGarden): [number, number] | null {
  * lays tiles on the open land, the seed shop sells kinds and potions for gems and the rare trees for Zêr to adults, and
  * the next ring of land opens for gems once enough water has been poured. Adults may pay for decorations and tiles in
  * Zêr instead. Beauty brings animals to visit, one a day, kept in an album; rain welcomes a learner back after a week
- * away. Below the garden stand Xezo's hut, which keeps the shed, Hamo's stall, which is the seed shop, and the old apple
+ * away. Through the first week of learning these arrive one learning day at a time (garden-week.ts), each said once. Below the garden stand Xezo's hut, which keeps the shed, Hamo's stall, which is the seed shop, and the old apple
  * tree where Hevalo says what to do next and shows the goals, which are also under it all and only say where things stand.
  */
 export function GardenPage(): React.JSX.Element {
   const t = useT();
   const locale = useLocale();
-  const { user } = useAuth();
+  const { user, client } = useAuth();
   const who = user?.id ?? 'guest';
   const number = useCallback((n: number) => wholeCount(n, locale), [locale]);
   const { answer, at, loading, error, reload, refresh, act, setGems, arrange } = useGarden();
@@ -174,6 +168,9 @@ export function GardenPage(): React.JSX.Element {
   const [shed, setShed] = useState(false);
   const [album, setAlbum] = useState(false);
   const [orchard, setOrchard] = useState(false);
+  const [looks, setLooks] = useState(false);
+  // Friends' visits marked read here, so their card is put away before the server's next answer says so.
+  const [cameRead, setCameRead] = useState(false);
   const [tilesPay, setTilesPay] = useState<GardenPay>('gewher');
   const [busy, setBusy] = useState<string | null>(null);
   const [note, setNote] = useState<string | null>(null);
@@ -196,6 +193,7 @@ export function GardenPage(): React.JSX.Element {
   const raiseTry = useRef<{ key: string; requestId: string } | null>(null);
   const buyTry = useRef<{ kind: GardenKey; pay: GardenPay; requestId: string } | null>(null);
   const fetchTry = useRef<string | null>(null);
+  const lookTry = useRef<{ key: GardenThemeKey; pay: GardenPay; requestId: string } | null>(null);
   const tileTries = useRef(new Map<string, string>());
 
   // Keepsakes that arrived when the garden was opened are said once.
@@ -206,9 +204,14 @@ export function GardenPage(): React.JSX.Element {
     if (came.length > 0) setNote(t('garden.keepsake.arrived', { name: came.map((x) => kindNamed(t, x.kind).name).join(', ') }));
   }, [answer, t]);
 
-  // An older server sends no floor; it reads as bare ground with nothing kept.
+  // An older server sends no floor; it reads as bare ground with nothing kept. Zêr waits for the end of the first week.
   const sent = answer?.garden ?? null;
-  const garden = useMemo((): MyGarden | null => (sent ? { ...sent, tiles: sent.tiles ?? [], tileStock: sent.tileStock ?? noTileStock() } : null), [sent]);
+  const garden = useMemo(
+    (): MyGarden | null =>
+      sent ? { ...sent, zerBuys: sent.zerBuys && hasUnlocked(sent.days, 'week'), tiles: sent.tiles ?? [], tileStock: sent.tileStock ?? noTileStock() } : null,
+    [sent],
+  );
+  const opened = (what: GardenUnlock): boolean => hasUnlocked(garden?.days, what);
   const gemsRose = useRose(garden?.gewher);
   const waterRose = useRose(garden?.water);
   const things = useMemo(() => garden?.things ?? [], [garden]);
@@ -232,8 +235,19 @@ export function GardenPage(): React.JSX.Element {
     rainDown(true);
   }, [drops, who, t, number, rainDown]);
 
-  // An animal newly met since this browser last greeted one comes today, fading in, and is greeted once.
-  const met = visitorsMet(beauty);
+  // What today's learning day brought is said once in this browser; the gift card says the first day's itself, and the
+  // last day's is told after the lesson, so a garden that had everything before the week was counted is told nothing.
+  const days = garden?.woke ? (garden.days ?? 0) : 0;
+  useEffect(() => {
+    if (days < 2 || days >= GARDEN_WEEK_DAYS || days <= toldDay(who)) return;
+    rememberTold(who, days);
+    setNote((n) => [n, ...newOnDay(t, days, number)].filter(Boolean).join(' '));
+  }, [days, who, t, number]);
+
+  // An animal newly met since this browser last greeted one comes today, fading in, and is greeted once; animals come
+  // from the visitors' day of the first week.
+  const visiting = opened('visitors');
+  const met = visiting ? visitorsMet(beauty) : [];
   const newest = met[met.length - 1] ?? null;
   const shown = garden !== null;
   // Greeting waits until the animal's picture is painted, so the first one seen is the one greeted.
@@ -248,11 +262,11 @@ export function GardenPage(): React.JSX.Element {
   }, [shown, newest, painted, met.length, who, t]);
 
   const visitor = useMemo((): SceneVisitor | null => {
-    if (!garden) return null;
+    if (!garden || !visiting) return null;
     const kind = visitorOn(beauty, localDay(), arriving);
     const square = kind && visitorSquare(garden);
     return kind && square ? { kind, u: square[0], v: square[1], label: t('garden.visitor.here', { name: visitorLabel(t, kind) }), arriving: kind === arriving } : null;
-  }, [garden, beauty, arriving, t]);
+  }, [garden, visiting, beauty, arriving, t]);
 
   /** Says what an answer did: what grew, what came ready, what was picked. */
   const tell = useCallback(
@@ -373,6 +387,56 @@ export function GardenPage(): React.JSX.Element {
     setShop(false);
     const done = res.answer;
     setNote(done.placed && done.garden.things.find((x) => x.id === done.placed)?.u === null ? t('garden.shop.toShed', { name: kindNamed(t, kind).name }) : t('garden.shop.bought', { name: kindNamed(t, kind).name }));
+  };
+
+  /** Puts on a look the learner already has. */
+  const wearLook = async (key: GardenThemeKey) => {
+    const res = await run(`theme:${key}`, 'theme', { theme: key });
+    if (!res?.ok) return;
+    playLessonSound('tree-touch');
+    setLooks(false);
+    setNote(t('garden.looks.on', { name: lookName(t, key) }));
+  };
+
+  /** Buys a look, which goes on at once; one bought again after its answer was lost keeps its key, so it is paid once. */
+  const buyLook = async (key: GardenThemeKey, pay: GardenPay) => {
+    const id = lookTry.current?.key === key && lookTry.current.pay === pay ? lookTry.current.requestId : requestId();
+    lookTry.current = { key, pay, requestId: id };
+    const price = pay === 'zer' ? (themeZerPrice(key) ?? 0) : GARDEN_THEME_KINDS[key].gewher;
+    const res = await run(pay === 'zer' ? `buyTheme:${key}:zer` : `buyTheme:${key}`, 'theme/buy', { theme: key, requestId: id, pay }, (code, fresh) => {
+      if (code !== 'INSUFFICIENT_FUNDS') return null;
+      const short = Math.max(1, price - ((pay === 'zer' ? fresh?.zer : fresh?.gewher) ?? 0));
+      return t(pay === 'zer' ? 'garden.shop.shortZer' : 'garden.shop.short', { count: number(short) });
+    });
+    if (!res) return;
+    if (!res.ok) {
+      if (!res.unsure) lookTry.current = null;
+      return;
+    }
+    lookTry.current = null;
+    playLessonSound('reward');
+    haptic('celebrate');
+    setLooks(false);
+    setNote(t('garden.looks.bought', { name: lookName(t, key) }));
+  };
+
+  /** Plants the gift flower chosen; it springs up where it lands, or goes to the shed when the hill has no room. */
+  const plantGift = async (kind: GiftFlower) => {
+    const res = await run(`gift:${kind}`, 'gift', { kind }, (code) => (code === 'GARDEN_NO_GIFT' ? t('garden.gift.gone') : null));
+    if (!res?.ok) return;
+    const done = res.answer;
+    playLessonSound('tree-plant');
+    haptic('celebrate');
+    const name = kindNamed(t, kind).name;
+    const landed = done.placed ? done.garden.things.find((x) => x.id === done.placed) : undefined;
+    if (landed && landed.u !== null) springUp(new Set([landed.id]));
+    setNote(landed && landed.u === null ? t('garden.shop.toShed', { name }) : t('garden.gift.planted', { name }));
+  };
+
+  /** Puts friends' visits away and tells the server they were read; a failure only shows them again next time. */
+  const readVisits = () => {
+    setCameRead(true);
+    void client.post('/me/garden/visits/seen');
   };
 
   /** Raises a thing a level; a step that brings a new look shows it lifting into place in the thing's sheet. */
@@ -563,12 +627,14 @@ export function GardenPage(): React.JSX.Element {
   const step = gardenNextStep(garden);
   // A garden not yet woken today says so, and the step line then leaves "finish a lesson" to it rather than saying it twice.
   const asleep = garden.woke === false;
-  const stepWords = step === 'fetch' || (asleep && (step === 'learn' || step === 'wait')) ? null : STEP_WORDS[step];
+  // Before everything can be watered at once, watering is a tap on each plant.
+  const stepKey = (s: Exclude<GardenStep, 'fetch'>): MessageKey => (s === 'pour' && !opened('pourAll') ? 'garden.pour.tap' : STEP_WORDS[s]);
+  const stepWords = step === 'fetch' || step === 'gift' || (asleep && (step === 'learn' || step === 'wait')) ? null : stepKey(step);
   const well = garden.well;
   const wellThing = well ? (things.find((x) => x.id === well.id) ?? null) : null;
-  const sheetOpen = (thing !== null && !moving) || shop || shed || album || orchard;
+  const sheetOpen = (thing !== null && !moving) || shop || shed || album || orchard || looks;
   // Hevalo says the next step even while the well's card would say it, since the card is not in the sheet.
-  const hevaloSays = step === 'fetch' ? (well ? t('garden.step.fetch', { count: number(well.drops) }) : null) : t(STEP_WORDS[step]);
+  const hevaloSays = step === 'fetch' ? (well ? t('garden.step.fetch', { count: number(well.drops) }) : null) : t(stepKey(step));
   /** A place below the garden tapped: the hut opens the shed, the stall the seed shop, the apple tree Hevalo's goals. */
   const visit = (place: GardenPlace) => {
     playLessonSound('tree-touch');
@@ -578,6 +644,7 @@ export function GardenPage(): React.JSX.Element {
     else setOrchard(true);
   };
   const shownFloor = paths ? stagedTiles(floor, staged) : floor;
+  const giftBusy = busy?.startsWith('gift:') ? (busy.slice(5) as GiftFlower) : null;
 
   return (
     <div className="container garden-page">
@@ -602,6 +669,7 @@ export function GardenPage(): React.JSX.Element {
 
       <GardenScene
         level={garden.level}
+        theme={garden.theme ?? 'default'}
         things={standing}
         label={t('garden.scene')}
         selected={selected}
@@ -614,7 +682,7 @@ export function GardenPage(): React.JSX.Element {
         }}
         onLift={() => playLessonSound('tree-touch')}
         onOver={() => playLessonSound('tree-step')}
-        onDrop={(id, u, v) => void dropTo(id, u, v)}
+        onDrop={opened('move') ? (id, u, v) => void dropTo(id, u, v) : undefined}
         onRefuse={refuse}
         onSquare={moving ? (u, v) => void moveTo(u, v) : undefined}
         moving={moving}
@@ -705,6 +773,9 @@ export function GardenPage(): React.JSX.Element {
         />
       )}
 
+      {!moving && !paths && garden.gift && <GardenGift busy={giftBusy} onChoose={(kind) => void plantGift(kind)} />}
+      {!moving && !paths && !cameRead && garden.visits && garden.visits.length > 0 && <GardenCameBy visits={garden.visits} onRead={readVisits} />}
+
       {!moving && !paths && well && wellThing && (
         <WellCard
           well={well}
@@ -725,25 +796,36 @@ export function GardenPage(): React.JSX.Element {
 
       {!moving && !paths && (
         <div className="garden-actions">
-          <Button
-            block
-            busy={busy === 'water'}
-            disabled={garden.water === 0 || !drinks}
-            whyDisabled={garden.water === 0 ? t('garden.pour.none') : t('garden.pour.nothing')}
-            onClick={() => void pour()}
-          >
-            {t('garden.pour')}
-          </Button>
+          {opened('pourAll') && (
+            <Button
+              block
+              busy={busy === 'water'}
+              disabled={garden.water === 0 || !drinks}
+              whyDisabled={garden.water === 0 ? t('garden.pour.none') : t('garden.pour.nothing')}
+              onClick={() => void pour()}
+            >
+              {t('garden.pour')}
+            </Button>
+          )}
           <div className="garden-actions-row">
             <Button variant="secondary" onClick={() => setShop(true)}>
               {t('garden.shop')}
             </Button>
-            <Button variant="secondary" onClick={startPaths}>
-              {t('garden.paths')}
-            </Button>
-            <Button variant="secondary" onClick={() => setAlbum(true)}>
-              {t('garden.album')}
-            </Button>
+            {opened('paths') && (
+              <Button variant="secondary" onClick={startPaths}>
+                {t('garden.paths')}
+              </Button>
+            )}
+            {visiting && (
+              <Button variant="secondary" onClick={() => setAlbum(true)}>
+                {t('garden.album')}
+              </Button>
+            )}
+            {opened('week') && (
+              <Button variant="secondary" onClick={() => setLooks(true)}>
+                {t('garden.looks')}
+              </Button>
+            )}
             {stored.length > 0 && (
               <Button variant="secondary" onClick={() => setShed(true)}>
                 {t('garden.shed', { count: number(stored.length) })}
@@ -802,11 +884,15 @@ export function GardenPage(): React.JSX.Element {
             bursts={picked.get(thing.id) ?? null}
             onPick={() => void pick(thing.id)}
             onRaise={() => void raise(thing)}
-            onMove={() => {
-              setMoving(thing.id);
-              setSelected(null);
-            }}
-            onShed={() => void toShed(thing)}
+            onMove={
+              opened('move')
+                ? () => {
+                    setMoving(thing.id);
+                    setSelected(null);
+                  }
+                : undefined
+            }
+            onShed={opened('shed') ? () => void toShed(thing) : undefined}
           />
         )}
       </Sheet>
@@ -851,6 +937,19 @@ export function GardenPage(): React.JSX.Element {
           </Keeper>
           <GardenGoals garden={garden} number={number} />
         </div>
+      </Sheet>
+
+      <Sheet open={looks} onClose={() => setLooks(false)} label={t('garden.looks.title')}>
+        <GardenLooks
+          garden={garden}
+          things={standing}
+          tiles={floor}
+          busy={busy}
+          failed={failed}
+          number={number}
+          onUse={(key) => void wearLook(key)}
+          onBuy={(key, pay) => void buyLook(key, pay)}
+        />
       </Sheet>
 
       <Sheet open={album} onClose={() => setAlbum(false)} label={t('garden.album.title')}>
@@ -947,8 +1046,9 @@ function ThingDetail({
   onWater: () => void;
   onPick: () => void;
   onRaise: () => void;
-  onMove: () => void;
-  onShed: () => void;
+  /** missing until moving arrives in the first week, as is `onShed` until the shed does */
+  onMove?: () => void;
+  onShed?: () => void;
 }): React.JSX.Element {
   const t = useT();
   const named = kindNamed(t, thing.kind);
@@ -1037,16 +1137,20 @@ function ThingDetail({
             {t('garden.raise.button', { count: number(thing.raise.gewher) })}
           </Button>
         )}
-        <div className="garden-actions-row">
-          <Button variant="secondary" onClick={onMove}>
-            {placed ? t('garden.move') : t('garden.place')}
-          </Button>
-          {placed && thing.kind !== 'well' && (
-            <Button variant="ghost" busy={busy === `move:${thing.id}`} onClick={onShed}>
-              {t('garden.toShed')}
-            </Button>
-          )}
-        </div>
+        {(onMove || (onShed && placed && thing.kind !== 'well')) && (
+          <div className="garden-actions-row">
+            {onMove && (
+              <Button variant="secondary" onClick={onMove}>
+                {placed ? t('garden.move') : t('garden.place')}
+              </Button>
+            )}
+            {onShed && placed && thing.kind !== 'well' && (
+              <Button variant="ghost" busy={busy === `move:${thing.id}`} onClick={onShed}>
+                {t('garden.toShed')}
+              </Button>
+            )}
+          </div>
+        )}
       </div>
     </div>
   );

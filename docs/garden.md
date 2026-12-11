@@ -5,16 +5,16 @@ language with its meaning beside it; on somebody else's profile it carries their
 Berîvan in Kurdish). Learning earns gems and wakes the garden each day; water comes from the garden's well and grows
 what is planted. Once grown, harvest kinds gather a few Gewher (gems) on each day the learner learns, and gems buy more
 to grow. The learner's tree is the garden's first tree, in the middle.
-The rules live in `shared/src/garden.ts`, `garden-tiles.ts`, `garden-beauty.ts` and `garden-goals.ts`, the same on the
-server and in both apps.
+The rules live in `shared/src/garden.ts`, `garden-tiles.ts`, `garden-beauty.ts`, `garden-goals.ts`, `garden-themes.ts`,
+`garden-week.ts` and `garden-visits.ts`, the same on the server and in both apps.
 
 ## Three things to hold
 
 | | Earned by | Spent on | Sold? |
 |---|---|---|---|
 | **Water** (buckets, counted as `drops` in the code) | fetched from the well, which then rests; rain after time away | growing plants, and trees bearing again | never |
-| **Gewher** (gems) | quest chests, the daily claim, league promotion, harvest kinds | seeds, saplings, garden things, more land, potions, fetching the well early | never |
-| **Zêr** | Hevalo+ members by learning; bought by adults | looks, gifts, the three rare trees; decorations and tiles instead of gems | yes, see `docs/money/hevalo-plus.md` |
+| **Gewher** (gems) | quest chests, the daily claim, league promotion, harvest kinds, watering a friend's plant | seeds, saplings, garden things, more land, potions, fetching the well early, the garden's looks | never |
+| **Zêr** | Hevalo+ members by learning; bought by adults | looks, gifts, the three rare trees; decorations, tiles and the garden's looks instead of gems | yes, see `docs/money/hevalo-plus.md` |
 
 Gewher is never bought, sold, given, traded or turned into Zêr or money, so everyone earns it alike, members and
 children too. What gathers gems, and every level, ring of land and early fetch, is paid in gems alone, so what a
@@ -29,6 +29,28 @@ first day's gem.
 A line under the garden names the one thing most worth doing now (`gardenNextStep`): pick what is ready, pour the
 water held, fetch the well when it is full and something drinks, open land once it can be, plant while gems buy
 something and a square is free, raise something, and otherwise say the well is filling or point to the next lesson.
+
+## The first week
+
+The garden opens a little at a time, one new thing on each day of learning (not of the calendar), so the first days
+are never a wall of buttons (`GARDEN_WEEK` in `shared/src/garden-week.ts`). The server counts the learner's days of
+learning and the apps show what each day brought once, in a line under the garden.
+
+| Day of learning | What arrives |
+|---|---|
+| 1 | the gift flower |
+| 3 | "Water everything"; before it, a thing is watered by tapping it |
+| 4 | visiting animals and their album |
+| 5 | paths, with six stepping stones given to lay |
+| 6 | moving things and the shed |
+| 7 | the garden's looks, and paying in Zêr for an adult |
+| 8 | the whole seed shop; until then Hamo's stall holds daisies, tulips, tomatoes and cabbage |
+
+A garden past its first week, or one an older server describes without a count, has everything.
+
+**The gift flower.** The first lesson brings a gift: the learner chooses one of three flowers of the Kurdish spring, the
+narcissus of Newroz, the mountains' crown imperial or wild poppies, and it is planted free (`POST /me/garden/gift`). It
+comes once; the card asking for the choice waits until it is made.
 
 ## The land
 
@@ -150,6 +172,22 @@ Three places stand on the grass below the hill, painted like the well (`GARDEN_P
 A tap answers the painted shape of each place, not its box, and screen readers get a button for each. While paths are
 being laid, the places only stand there.
 
+## Looks
+
+Every garden starts in its own green look, and its owner may buy others for the whole hill, its sky and its clouds
+(`GARDEN_THEME_KINDS` in `shared/src/garden-themes.ts`), each with something drifting over it in the apps:
+
+| Look | Gems | Zêr | Drifting |
+|---|---|---|---|
+| The garden's own | free | — | nothing |
+| Spring, autumn, winter (seasons) | 1,000 | 100 | petals, leaves, snow |
+| Candy, volcano, night (styles) | 1,500 | 150 | sugar, embers, fireflies |
+| Diamond | 2,000 | 200 | glints |
+
+A look bought is kept, and switching between looks owned is free (`POST /me/garden/theme/buy`, `POST /me/garden/theme`).
+Zêr is for a known adult only, as for decorations. Looks change the painting, never the rules: nothing grows faster
+and beauty is the same. Nothing drifts for a learner who asks for less motion.
+
 ## Beauty and visitors
 
 A garden's beauty grows with what is planted and grown, raised, laid and opened, and never falls: nothing is sold, a
@@ -168,6 +206,30 @@ A card on the garden page points the way, and pays nothing for it: today's three
 pick what is ready, pour the water), the next animal to come with the beauty it waits for, and the season's goal, the
 next ring of land, with the buckets poured and the gems it waits for, while there is one, and then the nearest new look
 a thing can be raised to.
+
+## Friends visiting
+
+A friend's garden can be visited from their profile (`GET /gardens/:id`): it stands as its owner left it, with nothing
+to move or buy. Only friends visit, never a child's garden and never across a block; any other garden answers 404,
+the same for every reason.
+
+- **A warm word.** The visitor may leave one of four: "What a lovely garden!", "So cozy here!", "Beautiful flowers!"
+  or "Keep growing!" (`POST /gardens/:id/react`). There is no free text.
+- **Watering.** Things that drink carry a drop. The visitor may water one of them a day in each friend's garden, which
+  pours one bucket into it and gives the visitor 2 gems (`POST /gardens/:id/water`). A visitor helps at most 5 gardens
+  a day and a garden takes at most 10 helpers a day, so help stays a kindness rather than a farm. A friend's bucket
+  grows the thing but leaves the owner's own water and their count of buckets poured, which opens land, as their own
+  learning made them.
+- **Who came.** The owner's garden shows the friends who came by since they last looked, with what they said and
+  whether they watered, each with a way to visit back. Marking them read puts the card away
+  (`POST /me/garden/visits/seen`). Nothing is ranked or compared, and a garden nobody visits loses nothing.
+
+## Garden news
+
+A friend's word or watering is told by push at most once a day of the owner's, and only that: never a look round,
+never a reminder to come back to the garden. It is its own notification setting, "Garden", which starts off for a
+minor, like streak reminders; the in-app list still shows the news. Tapping it opens the garden, where the card says
+who came.
 
 ## Keepsakes
 
@@ -190,6 +252,7 @@ Some things are never sold, only earned, and stay in the garden as its history:
 | The daily claim (a lesson that day) | 10, 10, 15, 15, 20, 20, 50 |
 | League promotion | 75 |
 | Harvest kinds | what they gathered, as above |
+| Watering a friend's plant | 2, at most 5 times a day |
 
 - Streak milestones and tournament wins pay no gems; they keep their own rewards.
 - Everything earned counts toward a cap of 3,000 gems a day, above an honest learner's best day.
@@ -222,7 +285,9 @@ Some things are never sold, only earned, and stay in the garden as its history:
   a thing, the open squares are outlined. Screen readers get a button for each thing and each open square instead.
 - The seed shop, the shed, the goals under the apple tree and a thing's details open in sheets; the shop's row
   "Your garden" opens the seed shop.
-- A profile shows the garden as a still picture, with nothing to press and nothing held.
+- A profile shows the garden as a still picture, with nothing to press and nothing held. A friend's profile has
+  "Visit garden", which opens their garden (`/app/gardens/:id` on the web, the same address in the phone app).
+- The looks open from the garden in a sheet of their own, each shown on the hill before it is bought.
 - The garden's art is painted on canvas by `scripts/generate-garden-art.mjs` into pictures for the web and the phone,
   the one place the app's art is not drawn as SVG; `shared/src/garden-pictures.ts` says where each one stands.
 

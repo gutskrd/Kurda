@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { gardenGoals, type GoalProgress, type MyGarden } from '@kurda/shared';
+import { gardenGoals, hasUnlocked, type GoalProgress, type MyGarden } from '@kurda/shared';
 import { CheckIcon } from '../components/icons';
 import { useT } from '../i18n/I18nProvider';
 import type { MessageKey } from '../i18n/en';
@@ -60,17 +60,20 @@ export function GardenGoals({ garden, number }: { garden: MyGarden; number: (n: 
           ))}
         </ul>
       </div>
-      <div className="garden-goals-part">
-        <h3 className="garden-goals-head">{t('garden.goals.visitor')}</h3>
-        {goals.visitor ? (
-          <>
-            <p className="garden-goals-line">{t('garden.goals.visitorNext', { name: visitorLabel(t, goals.visitor.kind) })}</p>
-            <Toward progress={goals.visitor.beauty} words={t('garden.goals.beauty', { done: number(goals.visitor.beauty.done), of: number(goals.visitor.beauty.of) })} />
-          </>
-        ) : (
-          <p className="garden-goals-line">{t('garden.goals.allMet')}</p>
-        )}
-      </div>
+      {/* Animals come from the visitors' day of the first week, and are spoken of from then. */}
+      {hasUnlocked(garden.days, 'visitors') && (
+        <div className="garden-goals-part">
+          <h3 className="garden-goals-head">{t('garden.goals.visitor')}</h3>
+          {goals.visitor ? (
+            <>
+              <p className="garden-goals-line">{t('garden.goals.visitorNext', { name: visitorLabel(t, goals.visitor.kind) })}</p>
+              <Toward progress={goals.visitor.beauty} words={t('garden.goals.beauty', { done: number(goals.visitor.beauty.done), of: number(goals.visitor.beauty.of) })} />
+            </>
+          ) : (
+            <p className="garden-goals-line">{t('garden.goals.allMet')}</p>
+          )}
+        </div>
+      )}
       {season && (
         <div className="garden-goals-part">
           <h3 className="garden-goals-head">{t('garden.goals.season')}</h3>

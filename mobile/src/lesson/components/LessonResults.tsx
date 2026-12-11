@@ -49,6 +49,7 @@ import { knownTier, leagueName } from '../../leagues/format';
 import { QuestsScreen } from '../../quests/QuestsScreen';
 import type { Locale, TranslationKey } from '../../i18n/translations';
 import type { Exercise, SessionResults } from '../types';
+import { newOnDay } from '../../garden/names';
 import { GARDEN_PICTURE_FILES } from '../../garden/pictureFiles';
 import { ShareWin } from '../../share/ShareWin';
 import { lessonShare } from '../../share/winText';
@@ -598,7 +599,7 @@ function StatCard({
 
 /**
  * What else the lesson moved: the hearts it kept (and, with any lost, that each miss taught something), today's goal from its old to its new place (at `goalAtMs`), then the
- * league place, a new level and any keepsake it set down in the garden fading in. A row whose
+ * league place, a new level, any keepsake it set down in the garden and what its learning day brought there fading in. A row whose
  * numbers could not be read is left out, never guessed.
  */
 function Rows({
@@ -625,6 +626,8 @@ function Rows({
   const dir = useDirection();
   const goal = moments.goal ?? null;
   const keepsakes = garden?.keepsakes ?? [];
+  // What the learning day this lesson counted brought to the garden in its first week.
+  const news = garden?.days ? newOnDay(t, garden.days, (n) => formatNumber(n, locale)) : [];
   const tier = moments.league ? knownTier(moments.league.tier) : null;
   const league = moments.league && tier ? moments.league : null;
   const opened = useRef(Date.now());
@@ -646,7 +649,7 @@ function Rows({
   }, [from, to, travel]);
 
   // The league, the level and the garden fade in after the goal, whenever their numbers arrive.
-  const later = league !== null || moments.level !== null || keepsakes.length > 0;
+  const later = league !== null || moments.level !== null || keepsakes.length > 0 || news.length > 0;
   useEffect(() => {
     if (!later) return;
     if (!travel) {
@@ -658,7 +661,7 @@ function Rows({
     return () => run.stop();
   }, [later, travel, rows]);
 
-  if (!hearts && !goal && !moments.goalMet && !league && moments.level === null && keepsakes.length === 0) return null;
+  if (!hearts && !goal && !moments.goalMet && !league && moments.level === null && keepsakes.length === 0 && news.length === 0) return null;
   const met = goal ? goal.to >= goal.target : moments.goalMet;
   const goalWords = met
     ? t('learn.today.goalMet')
@@ -737,6 +740,12 @@ function Rows({
             importantForAccessibility="no-hide-descendants"
           />
           <Text style={[styles.rowText, dir.text, { color: colors.textPrimary }]}>{t('garden.keepsake.arrived', { name: t(KEEPSAKE_NAME[key]) })}</Text>
+        </Animated.View>
+      ))}
+      {news.map((line, i) => (
+        <Animated.View key={line} style={[styles.row, { flexDirection: dir.row, backgroundColor: colors.controlTrack, opacity: rows }]} testID={`lesson-garden-new-${i}`}>
+          <Icon name="gift" size={18} color={colors.primary} />
+          <Text style={[styles.rowText, dir.text, { color: colors.textPrimary }]}>{line}</Text>
         </Animated.View>
       ))}
     </View>

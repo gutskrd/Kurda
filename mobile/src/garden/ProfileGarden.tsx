@@ -5,9 +5,11 @@ import { useI18n } from '../i18n/I18nContext';
 import type { Locale } from '../i18n/translations';
 import { useDirection } from '../reports/direction';
 import { sectionLabel } from '../theme/fonts';
+import { Icon } from '../theme/Icon';
+import { Pressable } from '../theme/Pressable';
 import { Text } from '../theme/Text';
 import { useTheme } from '../theme/ThemeProvider';
-import { spacing } from '../theme/tokens';
+import { radii, spacing, typography } from '../theme/tokens';
 import { usePageWidth } from '../theme/pageWidth';
 import { GardenScene, pictureOf } from './GardenScene';
 import { gardenLabel } from './names';
@@ -41,11 +43,32 @@ export function ProfileGarden({ garden, own = false, name }: { garden: GardenGli
       <Text style={[sectionLabel, dir.text, { color: colors.textSecondary }]} accessibilityRole="header">
         {own ? gardenLabel(t) : name ? gardenLabel(t, name) : t('garden.profile.title')}
       </Text>
-      <GardenScene level={garden.level} things={garden.things} tiles={garden.tiles} width={Math.min(width - spacing.xl, 420)} label={gardenLine(t, locale, garden)} />
+      <GardenScene level={garden.level} theme={garden.theme} things={garden.things} tiles={garden.tiles} width={Math.min(width - spacing.xl, 420)} label={gardenLine(t, locale, garden)} />
     </View>
+  );
+}
+
+/** The way into a friend's garden from their profile, wearing the garden's own picture, as on the website. */
+export function VisitGarden({ garden, onPress }: { garden: GardenGlimpse; onPress: () => void }): React.JSX.Element {
+  const { colors } = useTheme();
+  const { t } = useI18n();
+  const dir = useDirection();
+  return (
+    <Pressable
+      style={({ pressed }) => [styles.visit, { flexDirection: dir.row, borderColor: colors.separator, backgroundColor: pressed ? colors.controlTrack : 'transparent' }]}
+      accessibilityRole="button"
+      onPress={onPress}
+      testID="profile-visit-garden"
+    >
+      <GardenEmblem garden={garden} size={26} />
+      <Text style={[styles.visitText, dir.text, { color: colors.textPrimary }]}>{t('garden.friend.visit')}</Text>
+      <Icon name="chevron-right" size={14} color={colors.textSecondary} style={dir.flip ?? undefined} />
+    </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
   block: { alignSelf: 'stretch', gap: spacing.sm, alignItems: 'center' },
+  visit: { alignItems: 'center', justifyContent: 'center', gap: spacing.sm, minHeight: 44, paddingHorizontal: spacing.md, borderRadius: radii.pill, borderWidth: 1 },
+  visitText: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
 });

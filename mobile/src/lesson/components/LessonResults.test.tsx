@@ -98,6 +98,12 @@ describe('the results cards', () => {
 });
 
 describe('the garden', () => {
+  it('tells what the learning day the lesson counted brings to the garden in its first week', async () => {
+    show({ results: { ...results, garden: { woke: true, keepsakes: [], days: 6 } } });
+    expect((await screen.findByTestId('lesson-garden-new-0')).textContent).toBe('You can now drag things to move them.');
+    expect(screen.getByTestId('lesson-garden-new-1').textContent).toBe('You can now put things away in the shed.');
+  });
+
   it('says any keepsake the lesson set down in the learner’s garden, and never water, which the well brings', async () => {
     show({ results: { ...results, garden: { woke: true, keepsakes: ['sunStone'] } } });
     expect((await screen.findByTestId('lesson-keepsake-sunStone')).textContent).toBe('A keepsake came to your garden: Kevirê Rojê.');

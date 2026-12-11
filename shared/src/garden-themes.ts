@@ -21,18 +21,20 @@ export interface GardenTheme {
   /** its price in gems, 0 for the default every garden has */
   gewher: number;
   drift: GardenDrift | null;
+  /** the colour at the top of its painted sky, which fills any edge the painting leaves */
+  sky: string;
 }
 
 /** Seasons cost about two weeks of a daily learner's gems, styles a little more, and diamond most. */
 export const GARDEN_THEME_KINDS: Readonly<Record<GardenThemeKey, GardenTheme>> = {
-  default: { family: null, gewher: 0, drift: null },
-  spring: { family: 'season', gewher: 1000, drift: 'petals' },
-  autumn: { family: 'season', gewher: 1000, drift: 'leaves' },
-  winter: { family: 'season', gewher: 1000, drift: 'snow' },
-  candy: { family: 'style', gewher: 1500, drift: 'sugar' },
-  volcano: { family: 'style', gewher: 1500, drift: 'embers' },
-  night: { family: 'style', gewher: 1500, drift: 'fireflies' },
-  diamond: { family: 'style', gewher: 2000, drift: 'glints' },
+  default: { family: null, gewher: 0, drift: null, sky: '#1592c3' },
+  spring: { family: 'season', gewher: 1000, drift: 'petals', sky: '#2a9fd0' },
+  autumn: { family: 'season', gewher: 1000, drift: 'leaves', sky: '#2f88b8' },
+  winter: { family: 'season', gewher: 1000, drift: 'snow', sky: '#5f95c2' },
+  candy: { family: 'style', gewher: 1500, drift: 'sugar', sky: '#8cc2ec' },
+  volcano: { family: 'style', gewher: 1500, drift: 'embers', sky: '#25101f' },
+  night: { family: 'style', gewher: 1500, drift: 'fireflies', sky: '#0a1230' },
+  diamond: { family: 'style', gewher: 2000, drift: 'glints', sky: '#4a5cb4' },
 };
 
 /** What a look costs in Zêr instead of gems, a tenth as decorations are, or null for the default, which is never sold. */

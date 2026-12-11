@@ -7,6 +7,8 @@ import {
   POTION_GEWHER,
   gardenUse,
   grownPictureOf,
+  hasUnlocked,
+  onShelf,
   zerPriceOf,
   type GardenFamily,
   type GardenKey,
@@ -46,7 +48,7 @@ const EARNED_BY: Record<KeepsakeKey, MessageKey> = {
  * Hamo's seed shop, bought with gems: harvest kinds with the gems each gathers a day once grown, decorations by family,
  * and potions for lessons. Adults may pay for a decoration in Zêr instead, a tenth as many, and only they are offered the
  * rare trees, which cost Zêr alone; keepsakes are shown with what earns them. Each kind says how many the garden has of
- * the most it may hold, standing or in the shed.
+ * the most it may hold, standing or in the shed. Through the first week of learning the stall keeps a few cheap kinds.
  */
 export function SeedShop({
   garden,
@@ -72,6 +74,7 @@ export function SeedShop({
       <h2 className="garden-sheet-title">{t('garden.shop.title')}</h2>
       <Keeper who="hamo">
         <p className="garden-sheet-sub">{t('garden.shop.sub')}</p>
+        {!hasUnlocked(garden.days, 'shop') && <p className="garden-sheet-sub">{t('garden.shop.starter')}</p>}
       </Keeper>
       <p className="garden-shop-purse">
         <GemIcon size={18} />
@@ -98,7 +101,7 @@ export function SeedShop({
           {group.families
             .filter((f) => f !== 'rare' || garden.zerBuys)
             .map((family) => {
-              const keys = GARDEN_KEYS.filter((k) => GARDEN_KINDS[k].family === family && gardenUse(k) === group.use);
+              const keys = GARDEN_KEYS.filter((k) => GARDEN_KINDS[k].family === family && gardenUse(k) === group.use && onShelf(k, garden.days));
               if (keys.length === 0) return null;
               const id = `garden-shop-${group.use}-${family}`;
               return (

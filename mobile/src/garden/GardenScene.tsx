@@ -6,7 +6,9 @@ import {
   GARDEN_PLACES_LAID,
   GARDEN_SHADOW_ALPHA,
   GARDEN_SIDE,
+  GARDEN_THEME_KINDS,
   cloudsBox,
+  cloudsPicture,
   depthScale,
   dropSquare,
   gardenCamera,
@@ -31,6 +33,7 @@ import {
   type GardenPictureName,
   type GardenPlace,
   type GardenSpot,
+  type GardenThemeKey,
   type GardenTile,
   type GardenVisitorKey,
 } from '@kurda/shared';
@@ -39,6 +42,7 @@ import { haptic } from '../feedback/haptics';
 import { Icon } from '../theme/Icon';
 import { Pressable } from '../theme/Pressable';
 import { radii } from '../theme/tokens';
+import { GardenDrift } from './GardenDrift';
 import { GARDEN_PICTURE_FILES } from './pictureFiles';
 
 /** A thing the scene draws: where it stands and how it has grown, and its id when it can be tapped. */
@@ -163,12 +167,14 @@ interface Carry {
  */
 export function GardenScene({
   level,
+  theme = 'default',
   things,
   width,
   label,
   selected,
   grew,
   rain,
+  thirsty,
   onThing,
   onSquare,
   onCarry,
@@ -191,6 +197,8 @@ export function GardenScene({
   placeLabel,
 }: {
   level: GardenLevel;
+  /** the look the hill, its sky and its clouds are painted in, with whatever drifts over it */
+  theme?: GardenThemeKey;
   things: readonly SceneThing[];
   /** The scene's width in points; its height follows the painting's shape. */
   width: number;
@@ -200,6 +208,8 @@ export function GardenScene({
   grew?: ReadonlySet<string>;
   /** ids just watered, which drops fall on */
   rain?: ReadonlySet<string>;
+  /** ids that wait for water in a friend's garden, which carry a drop */
+  thirsty?: ReadonlySet<string>;
   onThing?: (id: string) => void;
   onSquare?: (u: number, v: number) => void;
   onCarry?: (id: string | null) => void;
@@ -575,14 +585,14 @@ export function GardenScene({
   const carriedGround = carry ? groundOf(carry.kind) : null;
   return (
     <View
-      style={[styles.scene, { width, height }]}
+      style={[styles.scene, { width, height, backgroundColor: GARDEN_THEME_KINDS[theme].sky }]}
       // Drawn only to be seen, it is one picture with its words; to be used, its buttons are found one by one.
       accessible={!onThing && !onSquare && !onPaint}
       accessibilityRole={!onThing && !onSquare && !onPaint ? 'image' : undefined}
       accessibilityLabel={label}
       testID="garden-scene"
     >
-      <Image {...UNSEEN} source={pictureOf(hillPicture(level))} style={placed(hillBox(level))} />
+      <Image {...UNSEEN} source={pictureOf(hillPicture(level, theme))} style={placed(hillBox(level, theme))} testID={`garden-hill-${theme}`} />
       {floor.map((tile) => {
         const name = `tile-${tile.kind}`;
         if (!hasPicture(name)) return null;
@@ -654,7 +664,17 @@ export function GardenScene({
             pressed={id !== undefined && pressing === id}
             nudge={refused !== null && refused.u === p.thing.u && refused.v === p.thing.v ? refused.n : 0}
             hidden={id !== undefined && carry?.id === id}
-            sign={p.thing.ready !== true ? null : p.thing.kind === 'well' ? 'water' : (p.thing.pays ?? 0) > 0 ? 'gem' : 'gift'}
+            sign={
+              p.thing.ready === true
+                ? p.thing.kind === 'well'
+                  ? 'water'
+                  : (p.thing.pays ?? 0) > 0
+                    ? 'gem'
+                    : 'gift'
+                : id !== undefined && thirsty?.has(id) === true
+                  ? 'water'
+                  : null
+            }
           />
         );
         // The visitor is drawn among the things, in front of those behind it and behind those in front.
@@ -663,7 +683,8 @@ export function GardenScene({
       })}
       {guest && guestAt === -1 ? <Guest key={`guest-${guest.kind}`} source={pictureOf(guest.picture)} box={placed(guest.box)} arriving={guest.arriving} /> : null}
       {GARDEN_PLACES_LAID.map((p) => (hasPicture(p.picture) ? <Image {...UNSEEN} key={`place-${p.place}`} source={pictureOf(p.picture)} style={placed(p.box)} testID={`garden-place-${p.place}`} /> : null))}
-      <Image {...UNSEEN} source={pictureOf('clouds')} style={placed(cloudsBox())} />
+      <Image {...UNSEEN} source={pictureOf(cloudsPicture(theme))} style={placed(cloudsBox(theme))} />
+      {GARDEN_THEME_KINDS[theme].drift && !reduce ? <GardenDrift kind={GARDEN_THEME_KINDS[theme].drift!} width={width} height={height} /> : null}
       {shower && !reduce ? <Shower width={width} height={height} /> : null}
       {carry ? (
         <Animated.View {...UNSEEN} style={{ position: 'absolute', ...ghost.box }} testID="garden-carried">
@@ -1031,7 +1052,8 @@ function Glider({ register, source, box, hidden, origin }: { register: (m: Mover
 /**
  * One thing standing: springing up once when it has just grown, pressed into the ground while a finger holds it,
  * gliding to a new place and landing softly, dropping in when new, drinking when watered; with a soft light rim when
- * chosen and a sign when ready: a gem for gems to pick, a gift for a tree's crop, a drop over a full well.
+ * chosen and a sign when ready: a gem for gems to pick, a gift for a tree's crop, a drop over a full well or over a
+ * friend's plant that waits for water.
  */
 function Thing({
   register,

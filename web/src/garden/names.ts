@@ -1,5 +1,5 @@
-import type { GardenFamily, GardenKey, GardenThingView, GardenTileKey, GardenVisitorKey } from '@kurda/shared';
-import { GARDEN_KINDS, inBed, isTree } from '@kurda/shared';
+import type { GardenFamily, GardenKey, GardenReactionKey, GardenThingView, GardenTileKey, GardenUnlock, GardenVisitorKey } from '@kurda/shared';
+import { FIRST_PATHS, GARDEN_KINDS, inBed, isTree, unlocksOn } from '@kurda/shared';
 import type { MessageKey } from '../i18n/en';
 import type { Translate } from '../i18n/I18nProvider';
 import type { Named } from '../ranks/names';
@@ -75,6 +75,14 @@ const VISITOR: Record<GardenVisitorKey, { name: MessageKey; meaning: MessageKey;
   partridge: { name: 'garden.visitor.partridge.name', meaning: 'garden.visitor.partridge.meaning', came: 'garden.visitor.partridge.came' },
   stork: { name: 'garden.visitor.stork.name', meaning: 'garden.visitor.stork.meaning', came: 'garden.visitor.stork.came' },
   nightingale: { name: 'garden.visitor.nightingale.name', meaning: 'garden.visitor.nightingale.meaning', came: 'garden.visitor.nightingale.came' },
+};
+
+/** The warm words a friend may leave in a garden, in the reader's language. */
+export const REACTION_WORDS: Record<GardenReactionKey, MessageKey> = {
+  lovely: 'garden.reaction.lovely',
+  cozy: 'garden.reaction.cozy',
+  flowers: 'garden.reaction.flowers',
+  grow: 'garden.reaction.grow',
 };
 
 /**
@@ -159,3 +167,19 @@ export function dailyWords(t: Translate, thing: GardenThingView, number: (n: num
   if (thing.stage < 2) return t(GARDEN_KINDS[thing.kind].family === 'vegetable' ? 'garden.daily.crop' : 'garden.daily.tree', { count });
   return thing.ready ? t('garden.daily.now', { count }) : t('garden.daily.next', { count });
 }
+
+/** What each learning day of the first week brings, said once when it comes. */
+const NEW_IN: Record<GardenUnlock, MessageKey> = {
+  gift: 'garden.new.gift',
+  pourAll: 'garden.new.pourAll',
+  visitors: 'garden.new.visitors',
+  paths: 'garden.new.paths',
+  move: 'garden.new.move',
+  shed: 'garden.new.shed',
+  week: 'garden.new.week',
+  shop: 'garden.new.shop',
+};
+
+/** The lines for what learning day `days` brings to the garden; none for a day that brings nothing. */
+export const newOnDay = (t: Translate, days: number, number: (n: number) => string): string[] =>
+  unlocksOn(days).map((what) => t(NEW_IN[what], { count: number(FIRST_PATHS.count) }));

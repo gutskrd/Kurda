@@ -4,7 +4,8 @@ import { deviceStore, type DeviceStore } from '../keyboard/deviceStore';
 
 /**
  * What this phone remembers of a learner's garden, so a moment is shown once rather than on every visit: the day it
- * last showed the rain that greeted them back, and how many visiting animals it has greeted. Kept on the device per
+ * last showed the rain that greeted them back, how many visiting animals it has greeted and the last learning day of the
+ * first week whose news it told. Kept on the device per
  * account, never sent; a failing store only means a moment may be shown again.
  */
 export interface GardenSeen {
@@ -12,9 +13,11 @@ export interface GardenSeen {
   rain: string | null;
   /** how many of the visiting animals have been greeted, in the order they come */
   met: number | null;
+  /** the last learning day whose news was told */
+  told: number | null;
 }
 
-const NOTHING_SEEN: GardenSeen = { rain: null, met: null };
+const NOTHING_SEEN: GardenSeen = { rain: null, met: null, told: null };
 
 export const gardenSeenKey = (userId: string): string => `hevalo_garden_seen_v1_${userId}`;
 
@@ -27,6 +30,7 @@ export function parseGardenSeen(raw: string | null | undefined): GardenSeen {
     return {
       rain: typeof v.rain === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v.rain) ? v.rain : null,
       met: typeof v.met === 'number' && Number.isInteger(v.met) && v.met >= 0 ? v.met : null,
+      told: typeof v.told === 'number' && Number.isInteger(v.told) && v.told >= 0 ? v.told : null,
     };
   } catch {
     return NOTHING_SEEN;
@@ -77,7 +81,7 @@ export function visitorSquare(level: GardenLevel, taken: ReadonlyArray<{ u: numb
 export function useGardenSeen(
   userId: string | null,
   store: DeviceStore = deviceStore,
-): { seen: GardenSeen; loaded: boolean; markRain: (day: string) => void; markMet: (count: number) => void } {
+): { seen: GardenSeen; loaded: boolean; markRain: (day: string) => void; markMet: (count: number) => void; markTold: (days: number) => void } {
   const [state, setState] = useState<{ userId: string | null; seen: GardenSeen } | null>(null);
   const latest = useRef<GardenSeen>(NOTHING_SEEN);
 
@@ -108,7 +112,8 @@ export function useGardenSeen(
   );
   const markRain = useCallback((day: string) => save({ ...latest.current, rain: day }), [save]);
   const markMet = useCallback((count: number) => save({ ...latest.current, met: Math.max(count, latest.current.met ?? 0) }), [save]);
+  const markTold = useCallback((days: number) => save({ ...latest.current, told: Math.max(days, latest.current.told ?? 0) }), [save]);
 
   const loaded = state !== null && state.userId === userId;
-  return { seen: loaded ? state.seen : NOTHING_SEEN, loaded, markRain, markMet };
+  return { seen: loaded ? state.seen : NOTHING_SEEN, loaded, markRain, markMet, markTold };
 }

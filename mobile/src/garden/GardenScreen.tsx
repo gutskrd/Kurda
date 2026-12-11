@@ -2,11 +2,15 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigation } from '@react-navigation/native';
 import { AccessibilityInfo, Animated, Image, Platform, ScrollView, StyleSheet, View } from 'react-native';
 import {
+  GARDEN_THEME_KINDS,
+  GARDEN_WEEK_DAYS,
   gardenGoals,
   gardenNextStep,
   gardenPictureOf,
+  hasUnlocked,
   hurryPrice,
   lookOf,
+  themeZerPrice,
   tileAt,
   topLevelOf,
   visitorOn,
@@ -18,8 +22,11 @@ import {
   type GardenPay,
   type GardenPlace,
   type GardenStep,
+  type GardenThemeKey,
   type GardenThingView,
+  type GardenUnlock,
   type GardenVisitorKey,
+  type GiftFlower,
 } from '@kurda/shared';
 import { useReducedMotion } from '../a11y/useReducedMotion';
 import { generateRequestId } from '../api/client';
@@ -43,10 +50,14 @@ import { layout, radii, spacing, typography } from '../theme/tokens';
 import { usePageWidth } from '../theme/pageWidth';
 import { useGarden, type GardenAction, type GardenResult } from './api';
 import { NOTHING_STAGED, batchesOf, changeOf, costOf, squareKey, stageSquare, stagedFloor, type FloorTool, type Staged } from './floor';
+import { GardenCameBy } from './GardenCameBy';
+import { GardenGift } from './GardenGift';
 import { GoalsCard, VisitorAlbum } from './GardenGoals';
+import { GardenLooks, lookName } from './GardenLooks';
 import { GardenScene, SHOWER_MS, pictureOf, type SceneThing, type SceneVisitor } from './GardenScene';
 import { Keeper } from './Keeper';
-import { gardenName, kindLabel, kindNamed, stageWords, tileName, visitorCame, visitorLabel } from './names';
+import { useMoment } from './moment';
+import { gardenName, kindLabel, kindNamed, newOnDay, stageWords, tileName, visitorCame, visitorLabel } from './names';
 import { PathsTray } from './PathsTray';
 import { SeedShop } from './SeedShop';
 import { ThingDetail } from './ThingDetail';
@@ -73,28 +84,6 @@ function announce(line: string): void {
 }
 const NO_SIGNS: ReadonlyMap<string, 'gem' | 'gift'> = new Map();
 
-/** A moment the garden shows for a while: what it is for, and the way to start it, which ends it after `ms`. */
-function useMoment<T>(ms: number, empty: T, reduce: boolean): [T, (value: T) => void] {
-  const [value, setValue] = useState(empty);
-  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  useEffect(
-    () => () => {
-      if (timer.current) clearTimeout(timer.current);
-    },
-    [],
-  );
-  const start = useCallback(
-    (next: T) => {
-      if (reduce) return;
-      setValue(next);
-      if (timer.current) clearTimeout(timer.current);
-      timer.current = setTimeout(() => setValue(empty), ms);
-    },
-    [ms, empty, reduce],
-  );
-  return [value, start];
-}
-
 /** The line under the garden saying the one thing worth doing next, but fetching, which the full well's own card says. */
 const STEP_WORDS: Record<Exclude<GardenStep, 'fetch'>, TranslationKey> = {
   gift: 'garden.step.gift',
@@ -114,6 +103,7 @@ const CALM: Partial<Record<string, TranslationKey>> = {
   GARDEN_KEEPSAKE: 'garden.raise.keepsake',
   GARDEN_ENOUGH: 'garden.shop.enough',
   GARDEN_GEMS_ONLY: 'garden.shop.gemsOnly',
+  GARDEN_NO_GIFT: 'garden.gift.gone',
 };
 
 /** What each place below the garden is, said to screen readers: who keeps it and what it opens. */
@@ -148,7 +138,7 @@ interface Attempt {
  */
 export function GardenScreen({ onExit, seeds = false }: { onExit: () => void; seeds?: boolean }): React.JSX.Element {
   const navigation = useNavigation<RootNavigation>();
-  const { user } = useAuth();
+  const { user, client } = useAuth();
   const { colors } = useTheme();
   const { t, locale } = useI18n();
   const dir = useDirection();
@@ -164,9 +154,12 @@ export function GardenScreen({ onExit, seeds = false }: { onExit: () => void; se
   const [shop, setShop] = useState(seeds);
   const [shed, setShed] = useState(false);
   const [album, setAlbum] = useState(false);
+  const [looks, setLooks] = useState(false);
   const [orchard, setOrchard] = useState(false);
   const [tilesPay, setTilesPay] = useState<GardenPay>('gewher');
   const [busy, setBusy] = useState<string | null>(null);
+  // The newest visit read, so the card stays away until a friend comes by again, even as the garden is read anew.
+  const [cameRead, setCameRead] = useState<string | null>(null);
   const [note, setNote] = useState<string | null>(null);
   const [failed, setFailed] = useState<string | null>(null);
   // A word about the thing whose sheet is open, said in the sheet, where the eye is.
@@ -200,7 +193,11 @@ export function GardenScreen({ onExit, seeds = false }: { onExit: () => void; se
     setNote(t('garden.keepsake.arrived', { name: came.map((x) => kindNamed(t, x.kind).name).join(', ') }));
   }, [answer, t]);
 
-  const garden = answer?.garden ?? null;
+  // Zêr waits for the end of the first week of learning, as the looks do.
+  const sent = answer?.garden ?? null;
+  const garden = useMemo(() => (sent ? { ...sent, zerBuys: sent.zerBuys && hasUnlocked(sent.days, 'week') } : null), [sent]);
+  const opened = (what: GardenUnlock): boolean => hasUnlocked(garden?.days, what);
+  const visiting = opened('visitors');
   const well = garden?.well ?? null;
   const left = useWellLeft(well?.readyIn ?? null, at);
   const filled = left === 0;
@@ -216,7 +213,7 @@ export function GardenScreen({ onExit, seeds = false }: { onExit: () => void; se
   // Rain that greeted the learner back after a week away is shown once on their day: a shower over the hill, a soft
   // sound and a line; under Reduce Motion the line and the sound alone.
   const drops = garden?.rain ?? 0;
-  const { loaded: seenLoaded, seen: seenNow, markRain, markMet } = seen;
+  const { loaded: seenLoaded, seen: seenNow, markRain, markMet, markTold } = seen;
   useEffect(() => {
     if (!seenLoaded || drops <= 0) return;
     const day = localDay();
@@ -229,8 +226,20 @@ export function GardenScreen({ onExit, seeds = false }: { onExit: () => void; se
     announce(line);
   }, [seenLoaded, seenNow.rain, drops, markRain, showerOn, t, number]);
 
-  // The animal visiting today: one newly met that this phone has not greeted, else each met one in turn, a day each.
-  const arriving = seenLoaded && garden ? arrivingVisitor(beauty, seenNow.met) : null;
+  // What today's learning day brought is said once on this phone; the gift card says the first day's itself, and the
+  // last day's is told after the lesson, so a garden that had everything before the week was counted is told nothing.
+  const days = garden?.woke ? (garden.days ?? 0) : 0;
+  useEffect(() => {
+    if (!seenLoaded || days < 2 || days >= GARDEN_WEEK_DAYS || days <= (seenNow.told ?? 0)) return;
+    markTold(days);
+    const line = newOnDay(t, days, number).join(' ');
+    setNote((was) => (was ? `${was} ${line}` : line));
+    announce(line);
+  }, [seenLoaded, seenNow.told, days, markTold, t, number]);
+
+  // The animal visiting today: one newly met that this phone has not greeted, else each met one in turn, a day each;
+  // animals come from the visitors' day of the first week.
+  const arriving = seenLoaded && garden && visiting ? arrivingVisitor(beauty, seenNow.met) : null;
   useEffect(() => {
     if (!arriving || guest) return;
     setGuest(arriving);
@@ -242,7 +251,7 @@ export function GardenScreen({ onExit, seeds = false }: { onExit: () => void; se
     setNote((was) => (was ? `${was} ${line}` : line));
     announce(line);
   }, [arriving, guest, beauty, markMet, t]);
-  const visitorKind = garden && seenLoaded ? (guest ?? visitorOn(beauty, localDay(), null)) : null;
+  const visitorKind = garden && seenLoaded && visiting ? (guest ?? visitorOn(beauty, localDay(), null)) : null;
   const visitorSpot = garden && visitorKind ? visitorSquare(garden.level, standing) : null;
   const visitor: SceneVisitor | null = visitorKind && visitorSpot ? { kind: visitorKind, u: visitorSpot[0], v: visitorSpot[1], arriving: guest === visitorKind } : null;
 
@@ -392,6 +401,53 @@ export function GardenScreen({ onExit, seeds = false }: { onExit: () => void; se
     const name = kindNamed(t, kind).name;
     const got = res.answer;
     setNote(got.placed && got.garden.things.find((x) => x.id === got.placed)?.u === null ? t('garden.shop.toShed', { name }) : t('garden.shop.bought', { name }));
+  };
+
+  /** Puts on a look the learner already has. */
+  const wearLook = async (key: GardenThemeKey): Promise<void> => {
+    const res = await run(`theme:${key}`, 'theme', { theme: key });
+    if (!res?.ok) return;
+    haptic('select');
+    playSound('tree-touch');
+    setLooks(false);
+    setNote(t('garden.looks.on', { name: lookName(t, key) }));
+  };
+
+  /** Buys a look, which goes on at once; one bought again after its answer was lost keeps its key, so it is paid once. */
+  const buyLook = async (key: GardenThemeKey, pay: GardenPay): Promise<void> => {
+    if (!garden) return;
+    const slot = pay === 'zer' ? `buyTheme:${key}:zer` : `buyTheme:${key}`;
+    const requestId = attemptFor(slot, key);
+    const price = pay === 'zer' ? (themeZerPrice(key) ?? 0) : GARDEN_THEME_KINDS[key].gewher;
+    const short = (code: string): string | null => {
+      if (code !== 'INSUFFICIENT_FUNDS') return null;
+      const count = number(Math.max(1, price - (pay === 'zer' ? garden.zer : garden.gewher)));
+      return pay === 'zer' ? t('garden.shop.shortZer', { count }) : t('garden.shop.short', { count });
+    };
+    const res = await run(slot, 'theme/buy', { theme: key, requestId, pay }, short);
+    settle(slot, res);
+    if (!res?.ok) return;
+    haptic('celebrate');
+    playSound('reward');
+    setLooks(false);
+    setNote(t('garden.looks.bought', { name: lookName(t, key) }));
+  };
+
+  /** Plants the gift flower chosen; it springs up where it lands, or goes to the shed when the hill has no room. */
+  const plantGift = async (kind: GiftFlower): Promise<void> => {
+    const res = await run(`gift:${kind}`, 'gift', { kind });
+    // Already planted elsewhere: the garden is read again, so the card goes.
+    if (res && !res.ok && res.code === 'GARDEN_NO_GIFT') void load();
+    if (!res?.ok) return;
+    haptic('celebrate');
+    playSound('tree-plant');
+    const name = kindNamed(t, kind).name;
+    const got = res.answer;
+    const landed = got.placed ? got.garden.things.find((x) => x.id === got.placed) : undefined;
+    if (landed && landed.u !== null) springUp(new Set([landed.id]));
+    const line = landed && landed.u === null ? t('garden.shop.toShed', { name }) : t('garden.gift.planted', { name });
+    setNote(line);
+    announce(line);
   };
 
   /** Raises a thing a level for gems; a new look is shown off in its sheet with a sound and a stronger feel. */
@@ -622,6 +678,7 @@ export function GardenScreen({ onExit, seeds = false }: { onExit: () => void; se
 
                 <GardenScene
                   level={garden.level}
+                  theme={garden.theme ?? 'default'}
                   things={standing}
                   tiles={floor}
                   width={side}
@@ -647,14 +704,18 @@ export function GardenScreen({ onExit, seeds = false }: { onExit: () => void; se
                     setCarrying(id !== null);
                     if (id) playSound('tree-touch');
                   }}
-                  onDrop={paths ? undefined : (id, u, v) => void dropTo(id, u, v)}
+                  onDrop={paths || !opened('move') ? undefined : (id, u, v) => void dropTo(id, u, v)}
                   onRefuse={refuse}
                   onSquare={moving && !paths ? (u, v) => void moveTo(u, v) : undefined}
                   moving={moving}
-                  onMove={(id) => {
-                    setMoving(id);
-                    setSelected(null);
-                  }}
+                  onMove={
+                    opened('move')
+                      ? (id) => {
+                          setMoving(id);
+                          setSelected(null);
+                        }
+                      : undefined
+                  }
                   moveLabel={t('garden.move')}
                   thingLabel={label}
                   squareLabel={(u, v) => {
@@ -703,7 +764,23 @@ export function GardenScreen({ onExit, seeds = false }: { onExit: () => void; se
                       </View>
                     ) : null}
                     {/* A full well says so on its own card, right under this line, with the button to fetch it. */}
-                    {!moving && !note && !failed && step !== 'fetch' && (woke || step !== 'learn') ? <Step step={step} onLearn={woke ? learn : undefined} /> : null}
+                    {/* The gift's own card, right under this line, says the gift step itself. */}
+                    {!moving && !note && !failed && step !== 'fetch' && step !== 'gift' && (woke || step !== 'learn') ? (
+                      <Step step={step} tapToPour={!opened('pourAll')} onLearn={woke ? learn : undefined} />
+                    ) : null}
+
+                    {!moving && garden.gift ? <GardenGift busy={busy?.startsWith('gift:') ? (busy.slice(5) as GiftFlower) : null} onChoose={(kind) => void plantGift(kind)} /> : null}
+
+                    {!moving && garden.visits && garden.visits.length > 0 && garden.visits[0]!.at !== cameRead ? (
+                      <GardenCameBy
+                        visits={garden.visits}
+                        onRead={() => {
+                          setCameRead(garden.visits![0]!.at);
+                          void client.post('/me/garden/visits/seen');
+                        }}
+                        onVisit={(id) => navigation.navigate('FriendGarden', { userId: id })}
+                      />
+                    ) : null}
 
                     {!moving && well ? (
                       <WellCard
@@ -720,19 +797,26 @@ export function GardenScreen({ onExit, seeds = false }: { onExit: () => void; se
 
                     {!moving ? (
                       <View style={styles.actions}>
-                        <ClayButton
-                          label={t('garden.pour')}
-                          tone="primary"
-                          size="large"
-                          busy={busy === 'water'}
-                          disabled={garden.water === 0 || !drinks}
-                          whyDisabled={garden.water === 0 ? t('garden.pour.none') : t('garden.pour.nothing')}
-                          onPress={() => void pour()}
-                          testID="garden-pour"
-                        />
+                        {opened('pourAll') ? (
+                          <ClayButton
+                            label={t('garden.pour')}
+                            tone="primary"
+                            size="large"
+                            busy={busy === 'water'}
+                            disabled={garden.water === 0 || !drinks}
+                            whyDisabled={garden.water === 0 ? t('garden.pour.none') : t('garden.pour.nothing')}
+                            onPress={() => void pour()}
+                            testID="garden-pour"
+                          />
+                        ) : null}
                         <View style={[styles.row, { flexDirection: dir.row }]}>
                           <ClayButton label={t('garden.shop')} variant="outline" style={styles.grow} onPress={() => setShop(true)} testID="garden-open-shop" />
-                          <ClayButton label={t('garden.paths')} icon="tiles" variant="outline" style={styles.grow} onPress={startPaths} testID="garden-open-paths" />
+                          {opened('paths') ? (
+                            <ClayButton label={t('garden.paths')} icon="tiles" variant="outline" style={styles.grow} onPress={startPaths} testID="garden-open-paths" />
+                          ) : null}
+                          {opened('week') ? (
+                            <ClayButton label={t('garden.looks')} variant="outline" style={styles.grow} onPress={() => setLooks(true)} testID="garden-open-looks" />
+                          ) : null}
                         </View>
                         {stored.length > 0 ? (
                           <ClayButton label={t('garden.shed', { count: number(stored.length) })} variant="outline" onPress={() => setShed(true)} testID="garden-open-shed" />
@@ -740,7 +824,7 @@ export function GardenScreen({ onExit, seeds = false }: { onExit: () => void; se
                       </View>
                     ) : null}
 
-                    <GoalsCard goals={goals} number={number} onLearn={learn} onAlbum={() => setAlbum(true)} />
+                    <GoalsCard goals={goals} number={number} onLearn={learn} onAlbum={visiting ? () => setAlbum(true) : undefined} />
 
                     {garden.next ? (
                       <View style={[styles.land, { backgroundColor: colors.surface }]} testID="garden-land">
@@ -824,11 +908,15 @@ export function GardenScreen({ onExit, seeds = false }: { onExit: () => void; se
             onFetch={(pay) => void fetchWell(pay)}
             onWater={() => void pour(thing.id)}
             onPick={() => void pick(thing.id)}
-            onMove={() => {
-              setMoving(thing.id);
-              setSelected(null);
-            }}
-            onShed={() => void toShed(thing)}
+            onMove={
+              opened('move')
+                ? () => {
+                    setMoving(thing.id);
+                    setSelected(null);
+                  }
+                : undefined
+            }
+            onShed={opened('shed') ? () => void toShed(thing) : undefined}
             onRaise={() => void raise(thing)}
           />
         </Sheet>
@@ -872,7 +960,7 @@ export function GardenScreen({ onExit, seeds = false }: { onExit: () => void; se
               {!woke ? <Text style={[styles.line, dir.text, { color: colors.textSecondary }]}>{t('garden.woke')}</Text> : null}
               {woke || !leads ? (
                 <Text style={[styles.line, dir.text, { color: colors.textSecondary }]} testID="garden-hevalo-says">
-                  {step === 'fetch' ? t('garden.step.fetch', { count: number(well?.drops ?? 0) }) : t(STEP_WORDS[step])}
+                  {step === 'fetch' ? t('garden.step.fetch', { count: number(well?.drops ?? 0) }) : t(stepKey(step, !opened('pourAll')))}
                 </Text>
               ) : null}
             </Keeper>
@@ -883,12 +971,32 @@ export function GardenScreen({ onExit, seeds = false }: { onExit: () => void; se
                 setOrchard(false);
                 learn();
               }}
-              onAlbum={() => {
-                setOrchard(false);
-                setAlbum(true);
-              }}
+              onAlbum={
+                visiting
+                  ? () => {
+                      setOrchard(false);
+                      setAlbum(true);
+                    }
+                  : undefined
+              }
             />
           </View>
+        </Sheet>
+      ) : null}
+
+      {looks && garden ? (
+        <Sheet title={t('garden.looks.title')} onClose={() => setLooks(false)}>
+          <GardenLooks
+            garden={garden}
+            things={standing}
+            tiles={garden.tiles}
+            width={full - layout.gutter * 2}
+            busy={busy}
+            failed={failed}
+            number={number}
+            onUse={(key) => void wearLook(key)}
+            onBuy={(key, pay) => void buyLook(key, pay)}
+          />
         </Sheet>
       ) : null}
 
@@ -926,13 +1034,16 @@ function Chip({ icon, value, amount, label }: { icon: 'water' | 'gem' | 'coin'; 
   );
 }
 
+/** The words for the next step; before everything can be watered at once, watering is a tap on each plant. */
+const stepKey = (step: Exclude<GardenStep, 'fetch'>, tapToPour: boolean): TranslationKey => (step === 'pour' && tapToPour ? 'garden.pour.tap' : STEP_WORDS[step]);
+
 /** The one thing worth doing next, and while a lesson is the way on, the way to one. */
-function Step({ step, onLearn }: { step: Exclude<GardenStep, 'fetch'>; onLearn?: () => void }): React.JSX.Element {
+function Step({ step, tapToPour, onLearn }: { step: Exclude<GardenStep, 'fetch'>; tapToPour: boolean; onLearn?: () => void }): React.JSX.Element {
   const { t } = useI18n();
   const { colors } = useTheme();
   return (
     <View style={styles.step} testID={`garden-step-${step}`}>
-      <Text style={[styles.line, styles.center, { color: colors.textSecondary }]}>{t(STEP_WORDS[step])}</Text>
+      <Text style={[styles.line, styles.center, { color: colors.textSecondary }]}>{t(stepKey(step, tapToPour))}</Text>
       {onLearn && (step === 'learn' || step === 'wait') ? <ClayButton label={t('garden.step.learnGo')} size="compact" variant="outline" onPress={onLearn} testID="garden-learn" /> : null}
     </View>
   );

@@ -8,6 +8,8 @@ import {
   POTION_GEWHER,
   gardenUse,
   grownPictureOf,
+  hasUnlocked,
+  onShelf,
   zerPriceOf,
   type GardenFamily,
   type GardenKey,
@@ -55,7 +57,7 @@ const EARNED_BY: Record<KeepsakeKey, TranslationKey> = {
  * instead, a tenth as many, and only they are offered the rare trees, which cost Zêr alone; keepsakes are shown with
  * what earns them, never sold. Each kind says how many of the most a garden may
  * hold it has, and one it holds enough of cannot be bought again. Why a purchase did not go through is said here, in
- * the sheet, rather than on the page under it.
+ * the sheet, rather than on the page under it. Through the first week of learning the stall keeps a few cheap kinds.
  */
 export function SeedShop({
   garden,
@@ -81,6 +83,11 @@ export function SeedShop({
     <View style={styles.shop} testID="garden-seed-shop">
       <Keeper who="hamo">
         <Text style={[styles.sub, dir.text, { color: colors.textSecondary }]}>{t('garden.shop.sub')}</Text>
+        {hasUnlocked(garden.days, 'shop') ? null : (
+          <Text style={[styles.sub, dir.text, { color: colors.textSecondary }]} testID="garden-shop-starter">
+            {t('garden.shop.starter')}
+          </Text>
+        )}
       </Keeper>
       <View style={[styles.purse, { flexDirection: dir.row }]}>
         <Icon name="gem" size={18} />
@@ -107,7 +114,7 @@ export function SeedShop({
           {group.families
             .filter((f) => f !== 'rare' || garden.zerBuys)
             .map((family) => {
-              const keys = GARDEN_KEYS.filter((k) => GARDEN_KINDS[k].family === family && gardenUse(k) === group.use);
+              const keys = GARDEN_KEYS.filter((k) => GARDEN_KINDS[k].family === family && gardenUse(k) === group.use && onShelf(k, garden.days));
               if (keys.length === 0) return null;
               return (
                 <View key={family} style={styles.section}>

@@ -1,5 +1,5 @@
-import type { GardenFamily, GardenKey, GardenThingView, GardenTileKey, GardenVisitorKey } from '@kurda/shared';
-import { GARDEN_KINDS, inBed, isTree } from '@kurda/shared';
+import type { GardenFamily, GardenKey, GardenReactionKey, GardenThingView, GardenTileKey, GardenUnlock, GardenVisitorKey } from '@kurda/shared';
+import { FIRST_PATHS, GARDEN_KINDS, inBed, isTree, unlocksOn } from '@kurda/shared';
 import type { TranslationKey } from '../i18n/translations';
 
 type Translate = (key: TranslationKey, vars?: Record<string, string | number>) => string;
@@ -76,6 +76,14 @@ export function gardenLabel(t: Translate, owner?: string): string {
   const { name, meaning } = gardenName(t, owner);
   return meaning ?? name;
 }
+
+/** The few warm words a friend may leave in a garden they visit. */
+export const REACTION_WORDS: Record<GardenReactionKey, TranslationKey> = {
+  lovely: 'garden.reaction.lovely',
+  cozy: 'garden.reaction.cozy',
+  flowers: 'garden.reaction.flowers',
+  grow: 'garden.reaction.grow',
+};
 
 /** A kind's Kurdish name and its meaning; the meaning is left out where it is the name. */
 export function kindNamed(t: Translate, kind: GardenKey): Named {
@@ -166,3 +174,19 @@ export function visitorLabel(t: Translate, kind: GardenVisitorKey): string {
 
 /** The line that greets an animal the first time it comes. */
 export const visitorCame = (t: Translate, kind: GardenVisitorKey): string => t(VISITOR[kind].came);
+
+/** What each learning day of the first week brings, said once when it comes. */
+const NEW_IN: Record<GardenUnlock, TranslationKey> = {
+  gift: 'garden.new.gift',
+  pourAll: 'garden.new.pourAll',
+  visitors: 'garden.new.visitors',
+  paths: 'garden.new.paths',
+  move: 'garden.new.move',
+  shed: 'garden.new.shed',
+  week: 'garden.new.week',
+  shop: 'garden.new.shop',
+};
+
+/** The lines for what learning day `days` brings to the garden; none for a day that brings nothing. */
+export const newOnDay = (t: Translate, days: number, number: (n: number) => string): string[] =>
+  unlocksOn(days).map((what) => t(NEW_IN[what], { count: number(FIRST_PATHS.count) }));

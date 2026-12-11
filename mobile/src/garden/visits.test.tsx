@@ -10,10 +10,11 @@ import { arrivingVisitor, gardenSeenKey, localDay, parseGardenSeen, useGardenSee
 
 describe('what the phone remembers', () => {
   it('reads what was stored field by field, and anything else as nothing seen', () => {
-    expect(parseGardenSeen('{"rain":"2026-12-11","met":2}')).toEqual({ rain: '2026-12-11', met: 2 });
-    expect(parseGardenSeen('{"rain":"yesterday","met":-1}')).toEqual({ rain: null, met: null });
-    expect(parseGardenSeen('not json')).toEqual({ rain: null, met: null });
-    expect(parseGardenSeen(null)).toEqual({ rain: null, met: null });
+    expect(parseGardenSeen('{"rain":"2026-12-11","met":2,"told":5}')).toEqual({ rain: '2026-12-11', met: 2, told: 5 });
+    expect(parseGardenSeen('{"rain":"2026-12-11","met":2}')).toEqual({ rain: '2026-12-11', met: 2, told: null });
+    expect(parseGardenSeen('{"rain":"yesterday","met":-1,"told":"5"}')).toEqual({ rain: null, met: null, told: null });
+    expect(parseGardenSeen('not json')).toEqual({ rain: null, met: null, told: null });
+    expect(parseGardenSeen(null)).toEqual({ rain: null, met: null, told: null });
   });
 
   it('names the learner’s own day on this phone', () => {
@@ -25,16 +26,21 @@ describe('what the phone remembers', () => {
     const { result } = renderHook(() => useGardenSeen('u1', store));
     expect(result.current.loaded).toBe(false);
     await waitFor(() => expect(result.current.loaded).toBe(true));
-    expect(result.current.seen).toEqual({ rain: '2026-12-10', met: 1 });
+    expect(result.current.seen).toEqual({ rain: '2026-12-10', met: 1, told: null });
     act(() => {
       result.current.markRain('2026-12-11');
       result.current.markMet(3);
+      result.current.markTold(4);
     });
-    expect(result.current.seen).toEqual({ rain: '2026-12-11', met: 3 });
-    expect(JSON.parse(store.data.get(gardenSeenKey('u1'))!)).toEqual({ rain: '2026-12-11', met: 3 });
+    expect(result.current.seen).toEqual({ rain: '2026-12-11', met: 3, told: 4 });
+    expect(JSON.parse(store.data.get(gardenSeenKey('u1'))!)).toEqual({ rain: '2026-12-11', met: 3, told: 4 });
     // A count never goes back down.
-    act(() => result.current.markMet(1));
+    act(() => {
+      result.current.markMet(1);
+      result.current.markTold(2);
+    });
     expect(result.current.seen.met).toBe(3);
+    expect(result.current.seen.told).toBe(4);
   });
 });
 

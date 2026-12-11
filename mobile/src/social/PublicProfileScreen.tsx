@@ -13,6 +13,7 @@ import type { RootNavigation } from '../navigation/rootStack';
 import { layout, radii, spacing, typography } from '../theme/tokens';
 import { Fire } from '../theme/Fire';
 import { ClayButton, GradientBackground } from '../theme/glass';
+import { VisitGarden } from '../garden/ProfileGarden';
 import { Skeleton, SkeletonText } from '../theme/Skeleton';
 import { useTheme } from '../theme/ThemeProvider';
 import { ScreenHeader } from '../navigation/ScreenHeader';
@@ -327,44 +328,50 @@ export function PublicProfileScreen({ userId, onExit }: { userId: string; onExit
                       }
                       actions={
                         profile.friendStatus !== 'self' ? (
-                          <View style={[styles.actions, { flexDirection: dir.row }]}>
-                            {shown === 'friends' ? (
-                              <>
+                          <View style={styles.actions}>
+                            <View style={[styles.actions, { flexDirection: dir.row }]}>
+                              {shown === 'friends' ? (
+                                <>
+                                  <View style={styles.action}>
+                                    <ClayButton
+                                      label={t('profile.message')}
+                                      icon="send"
+                                      tone="primary"
+                                      size="large"
+                                      onPress={() => require('message') && navigation.navigate('Chat', { userId: profile.userId, username: profile.username, displayName: profile.displayName ?? null })}
+                                    />
+                                  </View>
+                                  {/* A challenge is any game, through the invite sheet. */}
+                                  <View style={styles.action}>
+                                    <PlayWithButton friendId={profile.userId} name={shownName} />
+                                  </View>
+                                </>
+                              ) : null}
+                              {labelKey && friendsOff && (shown === 'none' || shown === 'pending_in') ? (
+                                // A parent turned friend requests off: a calm line where the request would be made or taken.
                                 <View style={styles.action}>
-                                  <ClayButton
-                                    label={t('profile.message')}
-                                    icon="send"
-                                    tone="primary"
-                                    size="large"
-                                    onPress={() => require('message') && navigation.navigate('Chat', { userId: profile.userId, username: profile.username, displayName: profile.displayName ?? null })}
-                                  />
+                                  <ParentalNote />
                                 </View>
-                                {/* A challenge is any game, through the invite sheet. */}
+                              ) : labelKey ? (
+                                // A request is a ticket handed over: it slips away from the button, and home again when taken back.
                                 <View style={styles.action}>
-                                  <PlayWithButton friendId={profile.userId} name={shownName} />
+                                  <TicketSlip sent={shown === 'pending_out'}>
+                                    <ClayButton
+                                      label={t(labelKey)}
+                                      icon={shown === 'pending_out' ? 'ticket' : shown === 'none' ? 'user-plus' : undefined}
+                                      // An undo is pressable but not an invitation, so it stays neutral.
+                                      tone={isActionable(shown) && !isUndo(shown) ? 'primary' : 'neutral'}
+                                      size="large"
+                                      disabled={!isActionable(shown)}
+                                      onPress={() => require('friends') && act(shown)}
+                                    />
+                                  </TicketSlip>
                                 </View>
-                              </>
-                            ) : null}
-                            {labelKey && friendsOff && (shown === 'none' || shown === 'pending_in') ? (
-                              // A parent turned friend requests off: a calm line where the request would be made or taken.
-                              <View style={styles.action}>
-                                <ParentalNote />
-                              </View>
-                            ) : labelKey ? (
-                              // A request is a ticket handed over: it slips away from the button, and home again when taken back.
-                              <View style={styles.action}>
-                                <TicketSlip sent={shown === 'pending_out'}>
-                                  <ClayButton
-                                    label={t(labelKey)}
-                                    icon={shown === 'pending_out' ? 'ticket' : shown === 'none' ? 'user-plus' : undefined}
-                                    // An undo is pressable but not an invitation, so it stays neutral.
-                                    tone={isActionable(shown) && !isUndo(shown) ? 'primary' : 'neutral'}
-                                    size="large"
-                                    disabled={!isActionable(shown)}
-                                    onPress={() => require('friends') && act(shown)}
-                                  />
-                                </TicketSlip>
-                              </View>
+                              ) : null}
+                            </View>
+                            {/* A friend's garden is theirs to show: one tap in, to look round and water. */}
+                            {shown === 'friends' && profile.garden && profile.garden.things.length > 0 ? (
+                              <VisitGarden garden={profile.garden} onPress={() => navigation.navigate('FriendGarden', { userId: profile.userId })} />
                             ) : null}
                           </View>
                         ) : null

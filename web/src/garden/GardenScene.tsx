@@ -6,7 +6,9 @@ import {
   GARDEN_SCENE_WIDTH,
   GARDEN_SHADOW_ALPHA,
   GARDEN_SIDE,
+  GARDEN_THEME_KINDS,
   cloudsBox,
+  cloudsPicture,
   depthScale,
   dropSquare,
   gardenCamera,
@@ -31,11 +33,13 @@ import {
   type GardenPictureName,
   type GardenPlace,
   type GardenSpot,
+  type GardenThemeKey,
   type GardenTile,
   type GardenVisitorKey,
 } from '@kurda/shared';
 import { BlockIcon, GemIcon, GiftIcon, WaterIcon } from '../components/icons';
 import { prefersReducedMotion } from '../lib/motion';
+import { GardenDrift } from './GardenDrift';
 
 /** A thing the scene draws: where it stands and how it has grown, and its id when it can be tapped. */
 export type SceneThing = GardenSpot & { id?: string; pays?: number };
@@ -212,15 +216,18 @@ function visitorAt(visitor: SceneVisitor): { picture: GardenPictureName; box: Ga
  * the open squares are drawn out to be laid with tiles, tapped one by one or swept over in one stroke, and each is a
  * button for the keyboard. Today's visitor stands among the things, and a welcome-back shower can fall over it all.
  * The places beside the garden stand on the grass below it, in front of everything in it; given `onPlace`, each is
- * tapped where it is painted, before anything behind it, and is a button for the keyboard.
+ * tapped where it is painted, before anything behind it, and is a button for the keyboard. The hill, its sky and its
+ * clouds wear the garden's look, which may set something drifting over it all.
  */
 export function GardenScene({
   level,
+  theme = 'default',
   things,
   label,
   selected,
   grew,
   rain,
+  thirsty,
   onThing,
   onSquare,
   onLift,
@@ -241,6 +248,8 @@ export function GardenScene({
   className,
 }: {
   level: GardenLevel;
+  /** the look the hill wears */
+  theme?: GardenThemeKey;
   things: readonly SceneThing[];
   label: string;
   selected?: string | null;
@@ -248,6 +257,8 @@ export function GardenScene({
   grew?: ReadonlySet<string>;
   /** ids just watered, which drops fall on */
   rain?: ReadonlySet<string>;
+  /** ids that wait for water, which carry a drop */
+  thirsty?: ReadonlySet<string>;
   onThing?: (id: string) => void;
   onSquare?: (u: number, v: number) => void;
   onLift?: (id: string) => void;
@@ -274,6 +285,9 @@ export function GardenScene({
   shower?: boolean;
   className?: string;
 }): React.JSX.Element {
+  // The look the scene opened in appears at once; a look put on later fades in.
+  const firstLook = useRef(theme).current;
+  const newLook = theme !== firstLook ? ' is-new-look' : '';
   const [hover, setHover] = useState<string | null>(null);
   const [hoverPlace, setHoverPlace] = useState<GardenPlace | null>(null);
   const [pressing, setPressing] = useState<string | null>(null);
@@ -644,7 +658,13 @@ export function GardenScene({
     ) : null;
 
   return (
-    <div ref={scene} className={`garden-scene${carries ? ' can-carry' : ''}${className ? ` ${className}` : ''}`} role="group" aria-label={label}>
+    <div
+      ref={scene}
+      className={`garden-scene${carries ? ' can-carry' : ''}${className ? ` ${className}` : ''}`}
+      style={{ background: GARDEN_THEME_KINDS[theme].sky }}
+      role="group"
+      aria-label={label}
+    >
       <div
         ref={camera}
         className={`garden-camera${(picking && hover) || (placing && hoverPlace) ? ' is-pointing' : ''}${carry ? ' is-carrying' : ''}${blocked ? ' is-blocked' : ''}${painting ? ' is-painting' : ''}`}
@@ -691,7 +711,8 @@ export function GardenScene({
             : undefined
         }
       >
-        <img className="garden-layer" src={pictureUrl(hillPicture(level))} alt="" style={placed(hillBox(level))} draggable={false} />
+        {/* A new look fades in over the sky it brings. */}
+        <img key={`hill-${theme}`} className={`garden-layer garden-hill${newLook}`} src={pictureUrl(hillPicture(level, theme))} alt="" style={placed(hillBox(level, theme))} draggable={false} />
         {floor.map((p) => (
           <img
             key={`tile-${p.tile.u},${p.tile.v},${p.tile.kind}`}
@@ -783,11 +804,19 @@ export function GardenScene({
           const springs = id !== undefined && grew?.has(id);
           const drinks = id !== undefined && rain?.has(id) === true;
           const picture = <img className={`garden-picture${springs ? ' is-growing' : drinks ? ' is-drinking' : ''}`} src={pictureUrl(p.picture)} alt="" draggable={false} />;
-          // Gems to pick show a gem, a tree's crop with none the gift it may bring, and a full well a drop to fetch.
-          const sign = p.thing.ready && (
+          // Gems to pick show a gem, a tree's crop with none the gift it may bring, a full well a drop to fetch, and a
+          // thirsty thing in a friend's garden a drop to give it.
+          const sign = p.thing.ready ? (
             <span className="garden-ready" aria-hidden="true">
               {p.thing.kind === 'well' ? <WaterIcon size={14} /> : (p.thing.pays ?? 0) > 0 ? <GemIcon size={14} /> : <GiftIcon size={14} />}
             </span>
+          ) : (
+            id !== undefined &&
+            thirsty?.has(id) === true && (
+              <span className="garden-ready is-thirsty" aria-hidden="true">
+                <WaterIcon size={14} />
+              </span>
+            )
           );
           const extras = (
             <>
@@ -861,7 +890,7 @@ export function GardenScene({
             ))}
           </span>
         )}
-        <img className="garden-layer garden-clouds" src={pictureUrl('clouds')} alt="" style={placed(cloudsBox())} draggable={false} />
+        <img key={`clouds-${theme}`} className={`garden-layer garden-clouds${newLook}`} src={pictureUrl(cloudsPicture(theme))} alt="" style={placed(cloudsBox(theme))} draggable={false} />
         {carry && (
           <div
             ref={ghost}
@@ -949,6 +978,7 @@ export function GardenScene({
           </svg>
         )}
       </div>
+      {GARDEN_THEME_KINDS[theme].drift && <GardenDrift kind={GARDEN_THEME_KINDS[theme].drift!} />}
     </div>
   );
 }

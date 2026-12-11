@@ -5,6 +5,7 @@ import {
   GARDEN_KINDS,
   GARDEN_MOST,
   GARDEN_PICTURES,
+  GARDEN_THEME_KINDS,
   GARDEN_TILE_PRICES,
   GARDEN_VISITORS,
   POTION_GEWHER,
@@ -40,7 +41,7 @@ import { jsonResponse, renderApp } from '../test/utils';
  * The garden page against a stand-in server built from the shared garden rules: the purse, the scene, fetching water
  * from the well or at once for gems, watering, picking a day’s gems and a tree’s crop, the seed shop and its potions,
  * moving a thing and opening more land, raising a thing a level, laying paths, the goals, the rain that welcomes a
- * learner back, the visitors, the places below the garden, and paying in Zêr.
+ * learner back, the visitors, the places below the garden, paying in Zêr, the looks, the gift flower, the first week and the friends who came by.
  */
 
 afterEach(() => {
@@ -67,8 +68,8 @@ beforeAll(() => {
 });
 
 type Money = { gewher?: number; zer?: number; zerBuys?: boolean };
-/** What a garden says beside its things: its floor, whether today’s lesson woke it, and any rain. */
-type Beside = Partial<Pick<MyGarden, 'tiles' | 'tileStock' | 'woke' | 'rain'>>;
+/** What a garden says beside its things: its floor, whether today’s lesson woke it, any rain, its looks and its gift. */
+type Beside = Partial<Pick<MyGarden, 'tiles' | 'tileStock' | 'woke' | 'rain' | 'theme' | 'themes' | 'gift' | 'days' | 'visits'>>;
 
 /** A garden as GET /me/garden and every action answer it, with what the action did on top. */
 function answer(state: GardenState, money: Money = {}, over: Partial<GardenAnswer> = {}, beside: Beside = {}): GardenAnswer {
@@ -879,5 +880,162 @@ describe('paying in Zêr', () => {
     await userEvent.click(screen.getByRole('button', { name: `Lay for ${zerForGems(GARDEN_TILE_PRICES.gravel)} Zêr` }));
     expect(await screen.findByText('Your paths are laid.')).toBeInTheDocument();
     expect(sent.find((s) => s.key === 'POST /me/garden/tiles')?.body).toEqual({ requestId: expect.any(String), lay: [{ u: 3, v: 2, kind: 'gravel' }], lift: [], pay: 'zer' });
+  });
+});
+
+describe('looks', () => {
+  it('tries a look on the learner’s own garden before it is bought, then buys it and wears it at once', async () => {
+    const price = GARDEN_THEME_KINDS.spring.gewher;
+    const sent = serve({
+      'GET /me/garden': answer(first(), { gewher: price + 50 }),
+      'POST /me/garden/theme/buy': answer(first(), { gewher: 50 }, {}, { theme: 'spring', themes: ['default', 'spring'] }),
+    });
+    const { container } = renderApp(<GardenPage />, ['/app/garden']);
+    await userEvent.click(await screen.findByRole('button', { name: 'Looks' }));
+    const sheet = await screen.findByRole('dialog', { name: 'Garden looks' });
+    expect(within(sheet).getByText('Your garden wears this look')).toBeInTheDocument();
+    await userEvent.click(within(sheet).getByRole('button', { name: /^Spring/ }));
+    expect(within(sheet).getByRole('group', { name: 'Your garden in Spring' })).toBeInTheDocument();
+    expect(within(sheet).getByText('Season')).toBeInTheDocument();
+    await userEvent.click(within(sheet).getByRole('button', { name: `Buy Spring for ${price.toLocaleString('en')} gems` }));
+    expect(await screen.findByText('Spring is yours, and your garden wears it now.')).toBeInTheDocument();
+    expect(sent.find((x) => x.key === 'POST /me/garden/theme/buy')?.body).toEqual({ theme: 'spring', requestId: expect.any(String), pay: 'gewher' });
+    expect(container.querySelector('.garden-page > .garden-scene .garden-hill')?.getAttribute('src')).toContain('spring');
+    expect(container.querySelector('.garden-page > .garden-scene .garden-drift.is-petals')).not.toBeNull();
+  });
+
+  it('puts on a look the learner already has with one tap, for free', async () => {
+    const sent = serve({
+      'GET /me/garden': answer(first(), {}, {}, { theme: 'spring', themes: ['default', 'spring', 'night'] }),
+      'POST /me/garden/theme': answer(first(), {}, {}, { theme: 'night', themes: ['default', 'spring', 'night'] }),
+    });
+    renderApp(<GardenPage />, ['/app/garden']);
+    await userEvent.click(await screen.findByRole('button', { name: 'Looks' }));
+    const sheet = await screen.findByRole('dialog', { name: 'Garden looks' });
+    await userEvent.click(within(sheet).getByRole('button', { name: /^Starry night/ }));
+    await userEvent.click(within(sheet).getByRole('button', { name: 'Put this look on' }));
+    expect(await screen.findByText('Your garden wears Starry night now.')).toBeInTheDocument();
+    expect(sent.find((x) => x.key === 'POST /me/garden/theme')?.body).toEqual({ theme: 'night' });
+  });
+
+  it('keeps a look in reach but says how many more gems it needs', async () => {
+    const price = GARDEN_THEME_KINDS.volcano.gewher;
+    serve({ 'GET /me/garden': answer(first(), { gewher: price - 200 }) });
+    renderApp(<GardenPage />, ['/app/garden']);
+    await userEvent.click(await screen.findByRole('button', { name: 'Looks' }));
+    const sheet = await screen.findByRole('dialog', { name: 'Garden looks' });
+    await userEvent.click(within(sheet).getByRole('button', { name: /^Volcano/ }));
+    const buy = within(sheet).getByRole('button', { name: `Buy Volcano for ${price.toLocaleString('en')} gems` });
+    expect(buy).toHaveAttribute('aria-disabled', 'true');
+  });
+});
+
+describe('the gift flower', () => {
+  it('offers three flowers after the first lesson, without saying it twice, and plants the one chosen', async () => {
+    const planted = first();
+    planted.things.push({ id: 'g1', kind: 'poppies', u: 1, v: 1, growth: 0, harvests: 0, held: 0, level: 1 });
+    const sent = serve({
+      'GET /me/garden': answer(first(), {}, {}, { gift: true }),
+      'POST /me/garden/gift': answer(planted, {}, { placed: 'g1' }, { gift: false }),
+    });
+    renderApp(<GardenPage />, ['/app/garden']);
+    const card = await screen.findByRole('region', { name: 'A gift for your first lesson' });
+    expect(within(card).getAllByRole('button')).toHaveLength(3);
+    expect(screen.queryByText('A gift flower is waiting for you. Choose one to plant.')).toBeNull();
+    await userEvent.click(within(card).getByRole('button', { name: 'Plant Gulala sor (Poppies)' }));
+    expect(await screen.findByText('Your Gulala sor is planted. Water it and watch it grow.')).toBeInTheDocument();
+    expect(sent.find((x) => x.key === 'POST /me/garden/gift')?.body).toEqual({ kind: 'poppies' });
+    expect(screen.queryByRole('region', { name: 'A gift for your first lesson' })).toBeNull();
+  });
+
+  it('says calmly when the gift was already planted, and reads the garden again', async () => {
+    let reads = 0;
+    serve({
+      'GET /me/garden': () => answer(first(), {}, {}, { gift: reads++ === 0 }),
+      'POST /me/garden/gift': () => jsonResponse(409, { code: 'GARDEN_NO_GIFT', message: 'no gift flower waits now' }),
+    });
+    renderApp(<GardenPage />, ['/app/garden']);
+    const card = await screen.findByRole('region', { name: 'A gift for your first lesson' });
+    await userEvent.click(within(card).getByRole('button', { name: 'Plant Nêrgiz (Narcissus)' }));
+    expect(await screen.findByText('Your gift flower is already planted.')).toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: 'A gift for your first lesson' })).toBeNull();
+  });
+});
+
+describe('the first week', () => {
+  it('keeps a new garden to its first few tools on its second learning day', async () => {
+    serve({ 'GET /me/garden': answer(fetched(), { zer: 50, zerBuys: true }, {}, { days: 2, woke: true }) });
+    renderApp(<GardenPage />, ['/app/garden']);
+    expect(await screen.findByText('Tap a plant to water it.')).toBeInTheDocument();
+    for (const name of ['Water everything', 'Paths', 'Visitors', 'Looks']) expect(screen.queryByRole('button', { name })).toBeNull();
+    expect(screen.queryByText('Zêr: 50')).toBeNull();
+    expect(screen.queryByRole('heading', { name: 'Next visitor' })).toBeNull();
+    await userEvent.click(screen.getByRole('button', { name: /Berû \(Oak\)/ }));
+    const sheet = await screen.findByRole('dialog');
+    expect(within(sheet).queryByRole('button', { name: 'Move' })).toBeNull();
+    expect(within(sheet).queryByRole('button', { name: 'Put in the shed' })).toBeNull();
+    await userEvent.keyboard('{Escape}');
+    await userEvent.click(screen.getByRole('button', { name: 'Seeds' }));
+    const shop = await screen.findByRole('dialog', { name: 'Seeds and more' });
+    expect(within(shop).getByText('More seeds come to Hamo’s stall after your first week of learning.')).toBeInTheDocument();
+    expect(within(shop).getByText('Beybûn')).toBeInTheDocument();
+    expect(within(shop).queryByText('Gul')).toBeNull();
+  });
+
+  it('tells once what a learning day brings, here the paths', async () => {
+    serve({ 'GET /me/garden': answer(first(), {}, {}, { days: 5, woke: true }) });
+    const page = renderApp(<GardenPage />, ['/app/garden']);
+    expect(await screen.findByText('You can now lay paths. 6 stepping stones are waiting.')).toBeInTheDocument();
+    for (const name of ['Water everything', 'Paths', 'Visitors']) expect(screen.getByRole('button', { name })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Looks' })).toBeNull();
+    page.unmount();
+    renderApp(<GardenPage />, ['/app/garden']);
+    await screen.findByRole('button', { name: 'Paths' });
+    expect(screen.queryByText('You can now lay paths. 6 stepping stones are waiting.')).toBeNull();
+  });
+
+  it('gives a garden past its first week everything, and tells nothing of the week’s last day', async () => {
+    serve({ 'GET /me/garden': answer(first(), { zer: 50, zerBuys: true }, {}, { days: 8, woke: true }) });
+    renderApp(<GardenPage />, ['/app/garden']);
+    expect(await screen.findByRole('button', { name: 'Looks' })).toBeInTheDocument();
+    expect(screen.getByText('Zêr: 50')).toBeInTheDocument();
+    expect(screen.queryByText('Hamo’s stall now has every seed.')).toBeNull();
+    await userEvent.click(screen.getByRole('button', { name: 'Seeds' }));
+    const shop = await screen.findByRole('dialog', { name: 'Seeds and more' });
+    expect(within(shop).getByText('Gul')).toBeInTheDocument();
+    expect(within(shop).queryByText('More seeds come to Hamo’s stall after your first week of learning.')).toBeNull();
+  });
+});
+
+describe('friends who came by', () => {
+  const visits = [
+    { id: 'f1', username: 'berivan', name: 'Berîvan', reaction: 'lovely' as const, watered: true, at: new Date(NOW).toISOString() },
+    { id: 'f2', username: 'zana', name: 'Zana', reaction: null, watered: true, at: new Date(NOW - MIN).toISOString() },
+  ];
+
+  it('lists who came and what they left, each with a way to visit back', async () => {
+    serve({ 'GET /me/garden': answer(first(), {}, {}, { visits }) });
+    renderApp(<GardenPage />, ['/app/garden']);
+    const card = await screen.findByRole('region', { name: 'Friends came by' });
+    expect(within(card).getByText('Berîvan')).toBeInTheDocument();
+    expect(within(card).getByText('Watered one of your plants and said: “What a lovely garden!”')).toBeInTheDocument();
+    expect(within(card).getByText('Watered one of your plants.')).toBeInTheDocument();
+    expect(within(card).getAllByRole('link', { name: 'Visit back' }).map((a) => a.getAttribute('href'))).toEqual(['/app/gardens/f1', '/app/gardens/f2']);
+  });
+
+  it('puts the card away once read, and tells the server', async () => {
+    const sent = serve({ 'GET /me/garden': answer(first(), {}, {}, { visits }), 'POST /me/garden/visits/seen': { seen: true } });
+    renderApp(<GardenPage />, ['/app/garden']);
+    const card = await screen.findByRole('region', { name: 'Friends came by' });
+    await userEvent.click(within(card).getByRole('button', { name: 'Mark as read' }));
+    expect(screen.queryByRole('region', { name: 'Friends came by' })).toBeNull();
+    await waitFor(() => expect(sent.some((s) => s.key === 'POST /me/garden/visits/seen')).toBe(true));
+  });
+
+  it('shows no card when nobody came', async () => {
+    serve({ 'GET /me/garden': answer(first(), {}, {}, { visits: [] }) });
+    renderApp(<GardenPage />, ['/app/garden']);
+    expect(await screen.findByRole('heading', { name: 'Baxçeyê te' })).toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: 'Friends came by' })).toBeNull();
   });
 });

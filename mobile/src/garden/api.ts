@@ -7,7 +7,7 @@ import { useAuth } from '../auth/AuthContext';
 import { useI18n } from '../i18n/I18nContext';
 
 /** The garden's actions, each a POST under /me/garden that answers with the garden after it. */
-export type GardenAction = 'water' | 'fetch' | 'harvest' | 'buy' | 'move' | 'open' | 'raise' | 'tiles';
+export type GardenAction = 'water' | 'fetch' | 'harvest' | 'buy' | 'move' | 'open' | 'raise' | 'tiles' | 'theme' | 'theme/buy' | 'gift';
 
 /** An action's answer, or why it was refused: the words to show and the server's code, for refusals said more calmly. */
 export type GardenResult = { ok: true; answer: GardenAnswer } | { ok: false; error: string; code: string | null; offline: boolean };

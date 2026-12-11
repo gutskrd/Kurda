@@ -1,11 +1,12 @@
 /**
- * What this browser remembers about a learner's garden between visits: the day a welcome-back shower was shown, and how
- * many visitors have been greeted, each kept per learner. Storage can be missing or refuse a write, so every read and
+ * What this browser remembers about a learner's garden between visits: the day a welcome-back shower was shown, how
+ * many visitors have been greeted and the last learning day whose news was told, each kept per learner. Storage can be missing or refuse a write, so every read and
  * write is guarded; without it the page still works and only greets again.
  */
 
 const RAIN_KEY = 'hevalo_garden_rain_day';
 const MET_KEY = 'hevalo_garden_visitors_greeted';
+const TOLD_KEY = 'hevalo_garden_day_told';
 
 /** The learner's own day as YYYY-MM-DD, in this browser's time zone. */
 export function localDay(at: Date = new Date()): string {
@@ -41,3 +42,11 @@ export function greetedCount(who: string): number {
 }
 
 export const rememberGreeted = (who: string, count: number): void => write(`${MET_KEY}:${who}`, String(count));
+
+/** The last learning day whose news this browser told in this learner's garden; 0 before the first. */
+export function toldDay(who: string): number {
+  const n = Number(read(`${TOLD_KEY}:${who}`));
+  return Number.isInteger(n) && n > 0 ? n : 0;
+}
+
+export const rememberTold = (who: string, days: number): void => write(`${TOLD_KEY}:${who}`, String(days));

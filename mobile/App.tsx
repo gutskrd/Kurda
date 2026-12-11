@@ -36,6 +36,7 @@ import { SlideProvider, SocialSlide } from './src/social/SocialSlide';
 import { Entrance, LaunchScreen } from './src/navigation/LaunchScreen';
 import {
   chatRouteId,
+  friendGardenRouteId,
   groupThreadRouteId,
   libraryPostRouteId,
   postRouteId,
@@ -85,6 +86,7 @@ import { RefreshedNotice } from './src/shop/RefreshedItems';
 import { LeagueScreen } from './src/leagues/LeagueScreen';
 import { RankingsScreen } from './src/leagues/RankingsScreen';
 import { BadgesScreen } from './src/badges/BadgesScreen';
+import { FriendGardenScreen } from './src/garden/FriendGardenScreen';
 import { GardenScreen } from './src/garden/GardenScreen';
 import { BadgeCelebrationHost } from './src/badges/BadgeCelebrationHost';
 import { SocialScreen } from './src/social/SocialScreen';
@@ -208,6 +210,8 @@ const linking: LinkingOptions<RootStackParamList> = {
       // A shared profile (Profile → Share) opens in the app for anyone who has it; a friend code's `/add/<id>` is rewritten
       // to it first (navigation/tabs.ts).
       UserProfile: 'app/users/:userId',
+      // A friend's garden at the website's address, opened from their profile and from a visit's notice.
+      FriendGarden: 'app/gardens/:userId',
       // The website's rankings and its league; its old league, ranks and season addresses are rewritten to these.
       Rankings: 'app/rankings',
       LeagueTable: 'app/rankings/league',
@@ -515,6 +519,14 @@ function SignedInRoot() {
       </RootStack.Screen>
       <RootStack.Screen name="Garden" options={card}>
         {({ route, navigation }) => <GardenScreen seeds={route.params?.seeds === true} onExit={backFrom(navigation)} />}
+      </RootStack.Screen>
+      {/* One page per friend's garden, as per profile. */}
+      <RootStack.Screen name="FriendGarden" options={card} getId={friendGardenRouteId}>
+        {({ route, navigation }) => (
+          <GuestWall reason="friends" onBack={backFrom(navigation)}>
+            <FriendGardenScreen userId={route.params.userId} onExit={backFrom(navigation)} />
+          </GuestWall>
+        )}
       </RootStack.Screen>
       {/* One page per person, as per conversation (rootStack.userProfileRouteId). */}
       <RootStack.Screen name="UserProfile" options={card} getId={userProfileRouteId}>

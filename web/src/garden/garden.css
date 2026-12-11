@@ -1425,3 +1425,620 @@
   margin-inline: auto;
   border-radius: var(--r-lg);
 }
+
+/* A look put on later fades in over the sky it brings. */
+.garden-layer.is-new-look {
+  animation: garden-look-in 420ms var(--ease-out) both;
+}
+
+@keyframes garden-look-in {
+  from {
+    opacity: 0;
+  }
+}
+
+/* What drifts over a look, sized and moved by the scene itself so it reads the same at any width. */
+.garden-drift {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  container-type: size;
+}
+
+.garden-drift-lane {
+  position: absolute;
+  top: 0;
+  left: var(--x);
+  animation: garden-fall var(--t) linear var(--d) infinite;
+}
+
+.garden-drift-piece {
+  display: block;
+  width: calc(1.6cqw * var(--s));
+  height: calc(1.6cqw * var(--s));
+  border-radius: 50%;
+  animation: garden-sway calc(var(--t) / 3) ease-in-out var(--d) infinite alternate;
+}
+
+@keyframes garden-fall {
+  from {
+    transform: translateY(-6cqh);
+  }
+  to {
+    transform: translateY(106cqh);
+  }
+}
+
+@keyframes garden-sway {
+  from {
+    transform: translateX(calc(var(--w) * -1)) rotate(-25deg);
+  }
+  to {
+    transform: translateX(var(--w)) rotate(35deg);
+  }
+}
+
+/* Almond petals, two pinks. */
+.garden-drift.is-petals .garden-drift-piece {
+  width: calc(1.8cqw * var(--s));
+  height: calc(1.2cqw * var(--s));
+  border-radius: 70% 70% 70% 12%;
+  background: #f9d6e0;
+}
+.garden-drift.is-petals .garden-drift-lane:nth-child(2n) .garden-drift-piece {
+  background: #f3bccc;
+}
+
+/* Autumn leaves in three colours, tumbling. */
+.garden-drift.is-leaves .garden-drift-piece {
+  width: calc(2.2cqw * var(--s));
+  height: calc(1.3cqw * var(--s));
+  border-radius: 0 100% 0 100%;
+  background: #d9822b;
+}
+.garden-drift.is-leaves .garden-drift-lane:nth-child(3n + 2) .garden-drift-piece {
+  background: #b9521f;
+}
+.garden-drift.is-leaves .garden-drift-lane:nth-child(3n) .garden-drift-piece {
+  background: #e2a93b;
+}
+.garden-drift.is-leaves .garden-drift-lane {
+  animation-duration: calc(var(--t) * 0.8);
+}
+
+/* Soft snow, falling slowly and swaying little. */
+.garden-drift.is-snow .garden-drift-piece {
+  width: calc(0.9cqw * var(--s));
+  height: calc(0.9cqw * var(--s));
+  background: rgba(255, 255, 255, 0.92);
+}
+.garden-drift.is-snow .garden-drift-lane {
+  animation-duration: calc(var(--t) * 1.3);
+}
+
+/* Sugar puffs in the candy colours, floating down. */
+.garden-drift.is-sugar .garden-drift-piece {
+  width: calc(1.3cqw * var(--s));
+  height: calc(1.3cqw * var(--s));
+  background: #f8bcd3;
+}
+.garden-drift.is-sugar .garden-drift-lane:nth-child(3n + 2) .garden-drift-piece {
+  background: #b9dbf3;
+}
+.garden-drift.is-sugar .garden-drift-lane:nth-child(3n) .garden-drift-piece {
+  background: #fff0c4;
+}
+.garden-drift.is-sugar .garden-drift-lane {
+  animation-duration: calc(var(--t) * 1.4);
+}
+
+/* Embers rising from the cracks and going out on the way up. */
+.garden-drift.is-embers .garden-drift-lane {
+  animation-name: garden-rise;
+  animation-duration: calc(var(--t) * 0.6);
+}
+.garden-drift.is-embers .garden-drift-piece {
+  width: calc(0.6cqw * var(--s));
+  height: calc(0.6cqw * var(--s));
+  background: #ffae55;
+}
+.garden-drift.is-embers .garden-drift-lane:nth-child(2n) .garden-drift-piece {
+  background: #ff7d34;
+}
+
+@keyframes garden-rise {
+  from {
+    transform: translateY(104cqh);
+    opacity: 0;
+  }
+  15% {
+    opacity: 1;
+  }
+  to {
+    transform: translateY(28cqh);
+    opacity: 0;
+  }
+}
+
+/* Fireflies wandering over the night garden, each glowing and dimming on its own time. */
+.garden-drift.is-fireflies .garden-drift-lane {
+  top: var(--y);
+  animation: garden-wander calc(var(--t) * 0.7) ease-in-out var(--d) infinite alternate;
+}
+.garden-drift.is-fireflies .garden-drift-piece {
+  width: calc(0.7cqw * var(--s));
+  height: calc(0.7cqw * var(--s));
+  background: #f2f5a4;
+  box-shadow: 0 0 1.4cqw rgba(242, 245, 164, 0.55);
+  animation: garden-glow calc(var(--t) / 4) ease-in-out var(--d) infinite alternate;
+}
+
+@keyframes garden-wander {
+  from {
+    transform: translate(calc(var(--w) * -0.4), 3cqh);
+  }
+  50% {
+    transform: translate(var(--w), -2cqh);
+  }
+  to {
+    transform: translate(calc(var(--w) * 0.3), -5cqh);
+  }
+}
+
+@keyframes garden-glow {
+  from {
+    opacity: 0.25;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* Flakes of crystal over the diamond hill, a lit face and a shaded one, turning slowly as they fall. */
+.garden-drift.is-glints .garden-drift-piece {
+  width: calc(1cqw * var(--s));
+  height: calc(1cqw * var(--s));
+  border-radius: 1px;
+  background: linear-gradient(135deg, #f2f5ff 50%, #b9c6ef 50%);
+}
+.garden-drift.is-glints .garden-drift-lane {
+  animation-duration: calc(var(--t) * 1.5);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .garden-drift {
+    display: none;
+  }
+  .garden-layer.is-new-look {
+    animation: none;
+  }
+}
+
+/* The looks: the learner's own garden in the look chosen, what it is and what it costs, then every look to choose. */
+.garden-looks .garden-looks-preview {
+  width: 100%;
+  /* small enough that the look, its price and the row of looks fit on a phone together */
+  max-width: min(100%, calc(42dvh * 360 / 460));
+}
+
+.garden-looks-chosen {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-2) 0;
+}
+
+.garden-looks-named {
+  display: grid;
+}
+
+.garden-looks-name {
+  font-weight: 700;
+}
+
+.garden-looks-family {
+  opacity: 0.7;
+}
+
+.garden-looks-on {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--accent);
+  font-weight: 600;
+  text-align: end;
+}
+
+/* One row of looks under the preview, swiped sideways, so trying one on never scrolls the preview away. */
+.garden-looks-row {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 96px;
+  gap: var(--space-2);
+  margin: 0 calc(var(--space-1) * -1);
+  padding: var(--space-1);
+  list-style: none;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x proximity;
+  scrollbar-width: none;
+}
+
+.garden-looks-row::-webkit-scrollbar {
+  display: none;
+}
+
+.garden-looks-row > li {
+  scroll-snap-align: start;
+}
+
+.garden-looks-swatch {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-1);
+  width: 100%;
+  padding: var(--space-1) var(--space-1) var(--space-2);
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  background: var(--surface-2);
+  color: inherit;
+  font: inherit;
+  text-align: center;
+  cursor: pointer;
+  transition:
+    border-color var(--dur-fast) var(--ease-out),
+    transform var(--dur-fast) var(--ease-out);
+}
+
+.garden-looks-swatch:hover {
+  border-color: var(--border-strong);
+}
+
+.garden-looks-swatch:active {
+  transform: scale(0.97);
+}
+
+.garden-looks-swatch.is-chosen {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent);
+}
+
+.garden-looks-swatch:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* The top of the look's hill, where the garden stands, under its sky. */
+.garden-looks-thumb {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  overflow: hidden;
+  border-radius: calc(var(--r-md) - 4px);
+}
+
+.garden-looks-thumb img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 34%;
+  /* close on the hill's rim, where each look's own trees stand against its sky */
+  transform: scale(1.7);
+  transform-origin: 50% 36%;
+}
+
+.garden-looks-swatch-name {
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.garden-looks-swatch-state {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  opacity: 0.7;
+}
+
+.garden-looks-swatch-state.is-mine {
+  opacity: 1;
+  color: var(--accent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .garden-looks-swatch {
+    transition: none;
+  }
+  .garden-looks-swatch:active {
+    transform: none;
+  }
+}
+
+/* The gift card: three flowers, one row each, with its picture, name and a line about it; a row tapped plants it. */
+.garden-gift {
+  padding: 16px;
+  border-radius: var(--r-lg);
+  border: 1px solid var(--accent);
+  box-shadow: inset 0 0 0 1px var(--accent-soft);
+  background: var(--surface-solid);
+}
+
+.garden-gift-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.garden-gift-mark {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--accent-soft);
+  color: var(--accent-text);
+}
+
+.garden-gift-title {
+  margin: 0;
+  font-size: var(--text);
+}
+
+.garden-gift-sub {
+  margin: 2px 0 0;
+  color: var(--ink-3);
+}
+
+.garden-gift-choices {
+  display: grid;
+  gap: 8px;
+  margin: 16px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.garden-gift-choice {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 72px;
+  padding: 8px 12px;
+  border-radius: var(--r-md);
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+  transition:
+    border-color var(--dur-fast) var(--ease-out),
+    transform var(--dur-fast) var(--ease-out);
+}
+
+.garden-gift-choice:hover:not(:disabled) {
+  border-color: var(--border-strong);
+}
+
+.garden-gift-choice:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+.garden-gift-choice:disabled {
+  cursor: default;
+}
+
+.garden-gift-choice:disabled:not(.is-busy) {
+  opacity: 0.55;
+}
+
+.garden-gift-choice.is-busy {
+  border-color: var(--accent);
+}
+
+.garden-gift-picture {
+  flex: none;
+  width: 56px;
+  height: 56px;
+  object-fit: contain;
+}
+
+.garden-gift-words {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.garden-gift-name {
+  font-weight: 600;
+}
+
+.garden-gift-meaning {
+  font-weight: 400;
+  color: var(--ink-3);
+}
+
+.garden-gift-about {
+  color: var(--ink-3);
+  line-height: 1.35;
+}
+
+.garden-gift-go {
+  flex: none;
+  color: var(--ink-3);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .garden-gift-choice {
+    transition: none;
+  }
+
+  .garden-gift-choice:active:not(:disabled) {
+    transform: none;
+  }
+}
+
+/* A thirsty thing in a friend's garden carries a drop on the same cream disc as a gem to pick. */
+.garden-ready.is-thirsty {
+  animation: garden-sign 280ms var(--ease-bounce), garden-ask 1800ms ease-in-out 600ms infinite;
+}
+
+@keyframes garden-ask {
+  50% {
+    transform: translate(-50%, -82%);
+  }
+}
+
+/* The kind words a visitor may leave: a quiet card of chips under the friend's garden. */
+.garden-words {
+  display: grid;
+  gap: 12px;
+  padding: 16px;
+  border-radius: var(--r-lg);
+  border: 1px solid var(--border);
+  background: var(--surface-solid);
+}
+
+.garden-words-title {
+  margin: 0;
+  font-size: var(--text);
+}
+
+.garden-words-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.garden-word {
+  min-height: 44px;
+  padding: 8px 16px;
+  border-radius: var(--r-pill);
+  border: 1px solid var(--border);
+  background: var(--surface-solid);
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    transform 120ms var(--ease-out),
+    border-color 120ms var(--ease-out),
+    background-color 120ms var(--ease-out);
+}
+
+.garden-word:hover:not(:disabled) {
+  border-color: var(--border-strong);
+}
+
+.garden-word:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.garden-word.is-chosen {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.garden-word:disabled {
+  cursor: default;
+}
+
+.garden-word:disabled:not(.is-chosen) {
+  opacity: 0.6;
+}
+
+/* Friends who came by the learner's own garden: who, what they left, and a way to visit back. */
+.garden-came {
+  display: grid;
+  gap: 12px;
+  padding: 16px;
+  border-radius: var(--r-lg);
+  border: 1px solid var(--border);
+  background: var(--surface-solid);
+}
+
+.garden-came-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.garden-came-title {
+  margin: 0;
+  font-size: var(--text);
+}
+
+.garden-came-read {
+  flex: none;
+}
+
+.garden-came-list {
+  display: grid;
+  gap: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.garden-came-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 0;
+  border-top: 1px solid var(--border);
+}
+
+.garden-came-row:first-child {
+  border-top: 0;
+  padding-top: 0;
+}
+
+.garden-came-mark {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.garden-came-words {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+}
+
+.garden-came-name {
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.garden-came-what {
+  color: var(--ink-3);
+}
+
+.garden-came-back {
+  flex: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .garden-ready.is-thirsty {
+    animation: none;
+  }
+}
+
+/* The way to the friend's profile under their garden's name reads as a link among the words. */
+.garden-friend .page-sub a {
+  font-weight: 600;
+  color: var(--ink);
+}

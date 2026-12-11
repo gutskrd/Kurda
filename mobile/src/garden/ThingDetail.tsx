@@ -147,8 +147,9 @@ export function ThingDetail({
   onFetch: (pay?: number) => void;
   onWater: () => void;
   onPick: () => void;
-  onMove: () => void;
-  onShed: () => void;
+  /** missing until moving arrives in the first week, as is `onShed` until the shed does */
+  onMove?: () => void;
+  onShed?: () => void;
   onRaise: () => void;
 }): React.JSX.Element {
   const { t } = useI18n();
@@ -326,11 +327,15 @@ export function ThingDetail({
             testID="garden-water-this"
           />
         ) : null}
-        <View style={[styles.row, { flexDirection: dir.row }]}>
-          <ClayButton label={placed ? t('garden.move') : t('garden.place')} variant="outline" style={styles.grow} onPress={onMove} testID="garden-move" />
-          {/* The well every garden is given stays in it. */}
-          {placed && !well ? <ClayButton label={t('garden.toShed')} variant="outline" style={styles.grow} busy={busy === `move:${thing.id}`} onPress={onShed} testID="garden-to-shed" /> : null}
-        </View>
+        {onMove || (onShed && placed && !well) ? (
+          <View style={[styles.row, { flexDirection: dir.row }]}>
+            {onMove ? <ClayButton label={placed ? t('garden.move') : t('garden.place')} variant="outline" style={styles.grow} onPress={onMove} testID="garden-move" /> : null}
+            {/* The well every garden is given stays in it. */}
+            {onShed && placed && !well ? (
+              <ClayButton label={t('garden.toShed')} variant="outline" style={styles.grow} busy={busy === `move:${thing.id}`} onPress={onShed} testID="garden-to-shed" />
+            ) : null}
+          </View>
+        ) : null}
       </View>
       {well ? <HurryLadder rest={well.rest} left={left} number={number} /> : null}
       {said ? (

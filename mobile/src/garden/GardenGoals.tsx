@@ -35,7 +35,18 @@ function Bar({ done, of, label, testID }: { done: number; of: number; label: str
  * and the beauty it waits for; and the season's long goal. It only shows the way: nothing is paid for a goal met and
  * nothing is lost for one that waits, so it never presses. The lesson step, while it waits, leads to a lesson.
  */
-export function GoalsCard({ goals, number, onLearn, onAlbum }: { goals: GardenGoals; number: (n: number) => string; onLearn: () => void; onAlbum: () => void }): React.JSX.Element {
+export function GoalsCard({
+  goals,
+  number,
+  onLearn,
+  onAlbum,
+}: {
+  goals: GardenGoals;
+  number: (n: number) => string;
+  onLearn: () => void;
+  /** missing until animals come, from the visitors' day of the first week, when the card says nothing of them */
+  onAlbum?: () => void;
+}): React.JSX.Element {
   const { t } = useI18n();
   const { colors } = useTheme();
   const dir = useDirection();
@@ -80,24 +91,26 @@ export function GoalsCard({ goals, number, onLearn, onAlbum }: { goals: GardenGo
       {step(goals.today.picked, t('garden.goals.picked'), 'garden-goal-picked')}
       {step(goals.today.poured, t('garden.goals.poured'), 'garden-goal-poured')}
 
-      <View style={styles.part}>
-        {goals.visitor ? (
-          <>
-            <Text style={[styles.line, dir.text, { color: colors.textPrimary }]} testID="garden-goal-visitor">
-              {t('garden.goals.visitor', { name: visitorLabel(t, goals.visitor.kind) })}
-            </Text>
-            <Bar
-              done={goals.visitor.beauty.done}
-              of={goals.visitor.beauty.of}
-              label={t('garden.goals.beauty', { done: number(goals.visitor.beauty.done), of: number(goals.visitor.beauty.of) })}
-              testID="garden-goal-beauty"
-            />
-          </>
-        ) : (
-          <Text style={[styles.line, dir.text, { color: colors.textPrimary }]}>{t('garden.goals.allCame')}</Text>
-        )}
-        <ClayButton label={t('garden.album')} size="compact" variant="outline" onPress={onAlbum} testID="garden-open-album" />
-      </View>
+      {onAlbum ? (
+        <View style={styles.part}>
+          {goals.visitor ? (
+            <>
+              <Text style={[styles.line, dir.text, { color: colors.textPrimary }]} testID="garden-goal-visitor">
+                {t('garden.goals.visitor', { name: visitorLabel(t, goals.visitor.kind) })}
+              </Text>
+              <Bar
+                done={goals.visitor.beauty.done}
+                of={goals.visitor.beauty.of}
+                label={t('garden.goals.beauty', { done: number(goals.visitor.beauty.done), of: number(goals.visitor.beauty.of) })}
+                testID="garden-goal-beauty"
+              />
+            </>
+          ) : (
+            <Text style={[styles.line, dir.text, { color: colors.textPrimary }]}>{t('garden.goals.allCame')}</Text>
+          )}
+          <ClayButton label={t('garden.album')} size="compact" variant="outline" onPress={onAlbum} testID="garden-open-album" />
+        </View>
+      ) : null}
 
       {season ? (
         <View style={styles.part} testID={`garden-goal-season-${season.goal}`}>

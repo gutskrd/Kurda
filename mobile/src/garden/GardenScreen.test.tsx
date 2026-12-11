@@ -12,6 +12,7 @@ import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-libra
 import {
   GARDEN_KINDS,
   GARDEN_PLACES_LAID,
+  GARDEN_THEME_KINDS,
   GARDEN_TILE_PRICES,
   POTION_CAP,
   POTION_GEWHER,
@@ -51,7 +52,8 @@ import { ProfileGarden } from './ProfileGarden';
  * The phone's garden against a stand-in server built from the shared garden rules: the purse, the next step, the well
  * fetched, waited for or hurried, watering, picking a day’s gems and a tree’s crop, the seed shop with its potions and
  * limits, moving a thing, opening more land, raising a thing, laying paths, the garden’s day with its goals and rain,
- * the animals that visit, the hut, stall and apple tree below the garden, and paying in Zêr.
+ * the animals that visit, the hut, stall and apple tree below the garden, paying in Zêr, the garden’s looks, the gift
+ * flower, the first week and the friends who came by.
  */
 
 patchReactNativeWeb({ reduceMotion: true });
@@ -62,8 +64,8 @@ beforeEach(() => {
 });
 afterEach(cleanup);
 
-/** What the purse holds, and the floor and the day the garden answers with besides its things. */
-type Money = { gewher?: number; zer?: number; zerBuys?: boolean } & Partial<Pick<MyGarden, 'tiles' | 'tileStock' | 'woke' | 'rain'>>;
+/** What the purse holds, and the floor, the day, the looks, the gift and the friends who came by, besides its things. */
+type Money = { gewher?: number; zer?: number; zerBuys?: boolean } & Partial<Pick<MyGarden, 'tiles' | 'tileStock' | 'woke' | 'rain' | 'theme' | 'themes' | 'gift' | 'days' | 'visits'>>;
 
 const MINUTE = 60_000;
 
@@ -86,6 +88,10 @@ function answer(state: GardenState, money: Money = {}, over: Partial<GardenAnswe
       tileStock: money.tileStock ?? noTileStock(),
       ...(money.woke === undefined ? {} : { woke: money.woke }),
       ...(money.rain === undefined ? {} : { rain: money.rain }),
+      ...(money.theme === undefined ? {} : { theme: money.theme, themes: money.themes ?? ['default', money.theme] }),
+      ...(money.gift === undefined ? {} : { gift: money.gift }),
+      ...(money.days === undefined ? {} : { days: money.days }),
+      ...(money.visits === undefined ? {} : { visits: money.visits }),
     },
     grew: [],
     ready: [],
@@ -986,6 +992,168 @@ describe('paying in Zêr', () => {
     fireEvent.click(within(tray).getByRole('button', { name: `Lay for ${zerForGems(GARDEN_TILE_PRICES.bricks)} Zêr` }));
     expect(await screen.findByText('Your path is laid.')).toBeTruthy();
     expect(client.calls.find((c) => c.path === '/me/garden/tiles')?.body).toEqual({ requestId: expect.any(String), lay: laid, lift: [], pay: 'zer' });
+  });
+});
+
+describe('looks', () => {
+  it('tries a look on the learner’s own garden before it is bought, then buys it and wears it at once', async () => {
+    const price = GARDEN_THEME_KINDS.spring.gewher;
+    const client = fakeClient({
+      'GET /me/garden': ok(answer(first(), { gewher: price + 50 })),
+      'POST /me/garden/theme/buy': ok(answer(first(), { gewher: 50, theme: 'spring' })),
+    });
+    testAuth.client = client;
+    renderWithProviders(<GardenScreen onExit={() => undefined} />);
+    fireEvent.click(await screen.findByTestId('garden-open-looks'));
+    const sheet = await screen.findByTestId('garden-looks');
+    expect(within(sheet).getByTestId('garden-looks-wearing')).toBeTruthy();
+    fireEvent.click(within(sheet).getByTestId('garden-look-spring'));
+    expect(within(sheet).getByTestId('garden-hill-spring')).toBeTruthy();
+    expect(within(sheet).getByText('Season')).toBeTruthy();
+    const buy = within(sheet).getByTestId('garden-looks-buy');
+    expect(buy.getAttribute('aria-label')).toBe(`Buy Spring for ${price.toLocaleString('en')} gems`);
+    await sensed(async (heard, felt) => {
+      fireEvent.click(buy);
+      expect(await screen.findByText('Spring is yours, and your garden wears it now.')).toBeTruthy();
+      expect(heard).toContain('reward');
+      expect(felt).toContain('celebrate');
+    });
+    expect(client.calls.find((c) => c.path === '/me/garden/theme/buy')?.body).toEqual({ theme: 'spring', requestId: expect.any(String), pay: 'gewher' });
+    expect(screen.queryByTestId('garden-looks')).toBeNull();
+    expect(screen.getByTestId('garden-hill-spring')).toBeTruthy();
+  });
+
+  it('puts on a look the learner already has with one tap, for free', async () => {
+    const client = fakeClient({
+      'GET /me/garden': ok(answer(first(), { theme: 'spring', themes: ['default', 'spring', 'night'] })),
+      'POST /me/garden/theme': ok(answer(first(), { theme: 'night', themes: ['default', 'spring', 'night'] })),
+    });
+    testAuth.client = client;
+    renderWithProviders(<GardenScreen onExit={() => undefined} />);
+    fireEvent.click(await screen.findByTestId('garden-open-looks'));
+    const sheet = await screen.findByTestId('garden-looks');
+    fireEvent.click(within(sheet).getByTestId('garden-look-night'));
+    fireEvent.click(within(sheet).getByTestId('garden-looks-use'));
+    expect(await screen.findByText('Your garden wears Starry night now.')).toBeTruthy();
+    expect(client.calls.find((c) => c.path === '/me/garden/theme')?.body).toEqual({ theme: 'night' });
+  });
+
+  it('shows Zêr prices for looks to an adult only, and keeps a look in reach that needs more gems', async () => {
+    const price = GARDEN_THEME_KINDS.volcano.gewher;
+    const client = fakeClient({ 'GET /me/garden': ok(answer(first(), { gewher: price - 200, zer: 500, zerBuys: true })) });
+    testAuth.client = client;
+    renderWithProviders(<GardenScreen onExit={() => undefined} />);
+    fireEvent.click(await screen.findByTestId('garden-open-looks'));
+    const sheet = await screen.findByTestId('garden-looks');
+    fireEvent.click(within(sheet).getByTestId('garden-look-volcano'));
+    // A press on the gem price says how many more gems it needs, and asks the server nothing.
+    fireEvent.click(within(sheet).getByTestId('garden-looks-buy'));
+    expect(await within(sheet).findByText('200 more gems needed')).toBeTruthy();
+    expect(within(sheet).getByTestId('garden-looks-buy-zer')).toBeTruthy();
+    expect(client.calls.some((c) => c.path === '/me/garden/theme/buy')).toBe(false);
+  });
+});
+
+describe('the gift flower', () => {
+  it('offers three flowers after the first lesson, without saying it twice, and plants the one chosen', async () => {
+    const planted = first();
+    planted.things.push({ id: 'g1', kind: 'poppies', u: 1, v: 1, growth: 0, harvests: 0, held: 0, level: 1 });
+    const client = fakeClient({
+      'GET /me/garden': ok(answer(first(), { gift: true, woke: true })),
+      'POST /me/garden/gift': ok(answer(planted, { gift: false, woke: true }, { placed: 'g1' })),
+    });
+    testAuth.client = client;
+    renderWithProviders(<GardenScreen onExit={() => undefined} />);
+    const card = await screen.findByTestId('garden-gift');
+    expect(within(card).getByText('A gift for your first lesson')).toBeTruthy();
+    expect(screen.queryByTestId('garden-step-gift')).toBeNull();
+    const poppies = within(card).getByTestId('garden-gift-poppies');
+    expect(poppies.getAttribute('aria-label')).toBe('Plant Gulala sor (Poppies)');
+    fireEvent.click(poppies);
+    expect(await screen.findByText('Your Gulala sor is planted. Water it and watch it grow.')).toBeTruthy();
+    expect(client.calls.find((c) => c.path === '/me/garden/gift')?.body).toEqual({ kind: 'poppies' });
+    expect(screen.queryByTestId('garden-gift')).toBeNull();
+  });
+
+  it('says calmly when the gift was already planted, and reads the garden again', async () => {
+    let reads = 0;
+    const client = fakeClient({
+      'GET /me/garden': () => ok(answer(first(), { gift: reads++ === 0 })),
+      'POST /me/garden/gift': fail({ status: 409, code: 'GARDEN_NO_GIFT', message: 'no gift flower waits now' }),
+    });
+    testAuth.client = client;
+    renderWithProviders(<GardenScreen onExit={() => undefined} />);
+    fireEvent.click(within(await screen.findByTestId('garden-gift')).getByTestId('garden-gift-narcissus'));
+    expect(await screen.findByText('Your gift flower is already planted.')).toBeTruthy();
+    await waitFor(() => expect(screen.queryByTestId('garden-gift')).toBeNull());
+  });
+});
+
+describe('the first week', () => {
+  it('keeps a new garden to its first few tools on its second learning day', async () => {
+    testAuth.client = fakeClient({ 'GET /me/garden': ok(answer(first(), { days: 2, woke: true, zer: 50, zerBuys: true })) });
+    renderWithProviders(<GardenScreen onExit={() => undefined} />);
+    expect((await screen.findByTestId('garden-step-pour')).textContent).toBe('Tap a plant to water it.');
+    for (const id of ['garden-pour', 'garden-open-paths', 'garden-open-looks', 'garden-open-album', 'garden-goal-visitor']) expect(screen.queryByTestId(id)).toBeNull();
+    expect(within(screen.getByTestId('garden-purse')).queryByLabelText(/Zêr/)).toBeNull();
+    fireEvent.click(screen.getByTestId('garden-open-shop'));
+    const shop = await screen.findByTestId('garden-seed-shop');
+    expect(within(shop).getByTestId('garden-shop-starter').textContent).toBe('More seeds come to Hamo’s stall after your first week of learning.');
+    expect(within(shop).getByTestId('garden-buy-daisies')).toBeTruthy();
+    expect(within(shop).queryByTestId('garden-buy-roses')).toBeNull();
+    expect(within(shop).queryByTestId('garden-buy-daisies-zer')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: /^Berû \(Oak\)/ }));
+    await screen.findByTestId('garden-water-this');
+    expect(screen.queryByTestId('garden-move')).toBeNull();
+    expect(screen.queryByTestId('garden-to-shed')).toBeNull();
+  });
+
+  it('tells once what a learning day brings, here the paths', async () => {
+    testAuth.client = fakeClient({ 'GET /me/garden': ok(answer(first(), { days: 5, woke: true })) });
+    renderWithProviders(<GardenScreen onExit={() => undefined} />);
+    expect((await screen.findByTestId('garden-note')).textContent).toBe('You can now lay paths. 6 stepping stones are waiting.');
+    for (const id of ['garden-pour', 'garden-open-paths', 'garden-open-album']) expect(screen.getByTestId(id)).toBeTruthy();
+    expect(screen.queryByTestId('garden-open-looks')).toBeNull();
+    cleanup();
+    renderWithProviders(<GardenScreen onExit={() => undefined} />);
+    await screen.findByTestId('garden-purse');
+    await waitFor(() => expect(screen.getByTestId('garden-goals')).toBeTruthy());
+    expect(screen.queryByTestId('garden-note')).toBeNull();
+  });
+
+  it('gives a garden past its first week everything, and tells nothing of the week’s last day', async () => {
+    testAuth.client = fakeClient({ 'GET /me/garden': ok(answer(first(), { days: 8, woke: true, zer: 50, zerBuys: true })) });
+    renderWithProviders(<GardenScreen onExit={() => undefined} />);
+    expect(await screen.findByTestId('garden-open-looks')).toBeTruthy();
+    expect(within(screen.getByTestId('garden-purse')).getByLabelText('Zêr: 50')).toBeTruthy();
+    await waitFor(() => expect(screen.getByTestId('garden-goals')).toBeTruthy());
+    expect(screen.queryByTestId('garden-note')).toBeNull();
+    fireEvent.click(screen.getByTestId('garden-open-shop'));
+    const shop = await screen.findByTestId('garden-seed-shop');
+    expect(within(shop).getByTestId('garden-buy-roses')).toBeTruthy();
+    expect(within(shop).queryByTestId('garden-shop-starter')).toBeNull();
+  });
+});
+
+describe('friends who came by', () => {
+  const visits = [{ id: 'f1', username: 'berivan', name: 'Berîvan', reaction: 'lovely' as const, watered: true, at: '2026-12-10T09:00:00.000Z' }];
+
+  it('says who came, opens their garden to visit back and puts the card away once read', async () => {
+    const client = fakeClient({ 'GET /me/garden': ok(answer(first(), { visits })), 'POST /me/garden/visits/seen': ok({ seen: true }) });
+    testAuth.client = client;
+    renderWithProviders(<GardenScreen onExit={() => undefined} />);
+    expect(await screen.findByText('Watered one of your plants and said: “What a lovely garden!”')).toBeTruthy();
+    fireEvent.click(screen.getByTestId('garden-came-back-f1'));
+    expect(navigation.navigate).toHaveBeenCalledWith('FriendGarden', { userId: 'f1' });
+    await waitFor(() => expect(screen.queryByTestId('garden-came')).toBeNull());
+    expect(client.calls.some((c) => c.method === 'POST' && c.path === '/me/garden/visits/seen')).toBe(true);
+  });
+
+  it('shows no card when nobody came', async () => {
+    testAuth.client = fakeClient({ 'GET /me/garden': ok(answer(first(), { visits: [] })) });
+    renderWithProviders(<GardenScreen onExit={() => undefined} />);
+    await screen.findByTestId('garden-purse');
+    expect(screen.queryByTestId('garden-came')).toBeNull();
   });
 });
 

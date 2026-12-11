@@ -31,7 +31,7 @@ export function ProfileGarden({ garden, own = false, name }: { garden: GardenGli
           </Link>
         )}
       </div>
-      <GardenScene level={garden.level} things={garden.things} tiles={garden.tiles} label={t('garden.profile.line', { count })} className="is-glimpse" />
+      <GardenScene level={garden.level} theme={garden.theme} things={garden.things} tiles={garden.tiles} label={t('garden.profile.line', { count })} className="is-glimpse" />
     </div>
   );
 }

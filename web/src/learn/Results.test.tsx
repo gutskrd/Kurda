@@ -185,6 +185,12 @@ describe('the garden after a lesson', () => {
     show();
     expect(screen.queryByText(/garden woke/)).toBeNull();
   });
+
+  it('tells what the learning day the lesson counted brings to the garden in its first week', () => {
+    show({ garden: { woke: true, keepsakes: [], days: 6 } });
+    expect(screen.getByText('You can now drag things to move them.')).toBeInTheDocument();
+    expect(screen.getByText('You can now put things away in the shed.')).toBeInTheDocument();
+  });
 });
 
 describe('after the results', () => {

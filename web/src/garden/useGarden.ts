@@ -5,7 +5,7 @@ import { describeError } from '../lib/api';
 import { useT } from '../i18n/I18nProvider';
 
 /** The garden's actions, each a POST under /me/garden that answers with the garden after it. */
-export type GardenAction = 'water' | 'fetch' | 'harvest' | 'buy' | 'move' | 'open' | 'raise' | 'tiles';
+export type GardenAction = 'water' | 'fetch' | 'harvest' | 'buy' | 'move' | 'open' | 'raise' | 'tiles' | 'theme' | 'theme/buy' | 'gift';
 
 /**
  * What an action came to. A refusal carries the server's code, so the page can say it in the garden's own words, and
