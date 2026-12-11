@@ -178,6 +178,9 @@ describe.skipIf(!DATABASE_URL)('the garden’s looks, gift, first week and visit
     const seen = await call(friend, 'GET', `/gardens/${owner.id}`);
     expect(seen.statusCode, seen.body).toBe(200);
     expect(seen.json()).toMatchObject({ reaction: null, watered: false, helpsLeft: VISIT_HELPS_GIVEN, gewher: 0 });
+    // the owner has no display name, so the garden goes by their username
+    expect(seen.json().username).toMatch(/^gl_owner_/);
+    expect(seen.json().name).toBe(seen.json().username);
     expect(seen.json().garden.theme).toBe('default');
     expect(seen.json().thirsty).toContainEqual({ u: GARDEN_FIRST_PATCH.u, v: GARDEN_FIRST_PATCH.v });
     // strangers, the owner themselves and nobody at all are not let in

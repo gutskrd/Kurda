@@ -18,6 +18,9 @@ export const VISIT_HELPS_TAKEN = 10;
 
 /** A friend's garden as a visitor sees it, with what they did there today. */
 export interface FriendGarden {
+  /** whose garden it is, for its title and the way back to their profile */
+  name: string;
+  username: string;
   garden: GardenGlimpse;
   /** the squares of the things that drink now, which the visitor may water */
   thirsty: Array<{ u: number; v: number }>;

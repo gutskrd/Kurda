@@ -68,7 +68,13 @@ async function friendGarden(db: Executor, visitorId: string, ownerId: string, da
     [ownerId, visitorId, day],
   );
   const said = visit.rows[0]?.reaction;
+  const owner = await db.query<{ name: string; username: string }>(
+    `SELECT COALESCE(display_name, username::text) AS name, username::text AS username FROM users WHERE id = $1`,
+    [ownerId],
+  );
   return {
+    name: owner.rows[0]!.name,
+    username: owner.rows[0]!.username,
     garden: gardenGlimpse(state, floorOf(tiles.rows).tiles, looks.theme),
     thirsty: state.things.filter((t) => t.u !== null && t.v !== null && drinks(t)).map((t) => ({ u: t.u!, v: t.v! })),
     reaction: isGardenReaction(said) ? said : null,
