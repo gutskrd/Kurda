@@ -58,12 +58,16 @@ const column = (): HTMLElement | null => document.querySelector<HTMLElement>('.t
 
 describe('the quests’ column on Home', () => {
   it('holds its place while the day is read, then shows how many are done, an arc for each quest and a chest waiting', async () => {
-    let arrive: (r: Response) => void = () => undefined;
-    serve(() => new Promise<Response>((resolve) => (arrive = resolve)));
+    // Every read waits until the day arrives, and one made after it is answered at once, so the answer reaches the
+    // column whenever it asks, however often.
+    let arrived = false;
+    const waiting: Array<(r: Response) => void> = [];
+    serve(() => (arrived ? jsonResponse(200, day) : new Promise<Response>((resolve) => waiting.push(resolve))));
     renderApp(<TodayCard />);
     await waitFor(() => expect(column()).toHaveClass('is-loading'));
 
-    arrive(jsonResponse(200, day));
+    arrived = true;
+    for (const resolve of waiting.splice(0)) resolve(jsonResponse(200, day));
     const stat = await screen.findByRole('button', { name: 'Daily quests, 1 of 3 done, A chest to open!' });
     expect(stat).toHaveAttribute('aria-haspopup', 'dialog');
     expect(stat.querySelector('.today-stat-number')).toHaveTextContent('1/3');

@@ -64,7 +64,7 @@ export function GardenGift({ busy, onChoose }: { busy: GiftFlower | null; onChoo
 const styles = StyleSheet.create({
   card: { gap: spacing.sm, padding: spacing.md, borderRadius: radii.lg, borderWidth: 1.5 },
   head: { alignItems: 'flex-start', gap: spacing.ms, marginBottom: spacing.xs },
-  mark: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
+  mark: { width: 36, height: 36, borderRadius: radii.pill, alignItems: 'center', justifyContent: 'center' },
   grow: { flex: 1, gap: 2 },
   title: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold },
   line: { fontSize: typography.sizes.text },

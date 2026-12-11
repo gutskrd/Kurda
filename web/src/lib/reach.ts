@@ -99,6 +99,8 @@ export const REACH_CONTROLS = [
   '.comment-like',
   // A game's "How to play" beside its way back, a 44px circle like it (games/game-stage.css).
   '.gs-help',
+  // A friend's garden's kind words, 44px pills 8px apart that wrap (garden/garden.css).
+  '.garden-word',
 ] as const;
 
 /** Links on a line of their own, enlarged only under a coarse pointer. */
@@ -145,6 +147,10 @@ export const LARGE_ENOUGH = [
   '.garden-tool',
   // The well's picture on its card, 52px square, which opens the well (garden/garden.css).
   '.garden-well-figure',
+  // The gift flowers to choose from, each a card the panel wide and 72px tall, and the looks to try on, each a card 96px
+  // wide over its picture, name and price (garden/garden.css).
+  '.garden-gift-choice',
+  '.garden-looks-swatch',
   // Out of hearts: the potion card, the panel wide and over 100px tall, and the way out under Try again, the panel wide
   // and 48px tall (learn/hearts.css).
   '.potion-card',

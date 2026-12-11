@@ -70,7 +70,7 @@ const styles = StyleSheet.create({
   read: { minHeight: 44, justifyContent: 'center' },
   readText: { fontSize: typography.sizes.text, fontWeight: typography.weights.medium },
   row: { alignItems: 'center', gap: spacing.ms, paddingVertical: spacing.ms },
-  mark: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
+  mark: { width: 36, height: 36, borderRadius: radii.pill, alignItems: 'center', justifyContent: 'center' },
   grow: { flex: 1, gap: 2 },
   name: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
   line: { fontSize: typography.sizes.text },

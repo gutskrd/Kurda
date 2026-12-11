@@ -10,6 +10,7 @@ import {
   type GardenTile,
   type MyGarden,
 } from '@kurda/shared';
+import { reachRoom } from '../a11y/a11y';
 import { haptic } from '../feedback/haptics';
 import { useI18n } from '../i18n/I18nContext';
 import type { TranslationKey } from '../i18n/translations';
@@ -37,6 +38,10 @@ export const lookName = (t: ReturnType<typeof useI18n>['t'], key: GardenThemeKey
 
 /** The painting's shape, for the try-on: as tall as this for each point of width. */
 const SCENE_TALL = 460 / 360;
+
+/** Room above and below the row of looks, so the reach of each swatch is not clipped by the scroller. */
+const ROOM = reachRoom(spacing.xs);
+
 /** A swatch's width, room for a two-word name over two lines; the row scrolls sideways through them. */
 const SWATCH = 112;
 
@@ -136,7 +141,13 @@ export function GardenLooks({
           </View>
         )}
       </View>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={[styles.row, { flexDirection: dir.row }]} accessibilityLabel={t('garden.looks.title')}>
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        style={ROOM.scroller}
+        contentContainerStyle={[styles.row, ROOM.content, { flexDirection: dir.row }]}
+        accessibilityLabel={t('garden.looks.title')}
+      >
         {GARDEN_THEMES.map((key) => {
           const mine = owned.has(key);
           const on = key === chosen;
@@ -188,7 +199,7 @@ const styles = StyleSheet.create({
   line: { fontSize: typography.sizes.text },
   on: { alignItems: 'center', gap: spacing.xs },
   prices: { gap: spacing.xs, alignItems: 'stretch' },
-  row: { gap: spacing.sm, paddingVertical: 2 },
+  row: { gap: spacing.sm },
   swatch: { width: SWATCH, padding: spacing.xs, gap: 4, borderWidth: 1.5, borderRadius: radii.md, alignItems: 'center' },
   thumb: { width: '100%', aspectRatio: 4 / 3, borderRadius: radii.sm, overflow: 'hidden' },
   // The hill's top, close: the picture is drawn larger than its frame, centred a little above the middle.
