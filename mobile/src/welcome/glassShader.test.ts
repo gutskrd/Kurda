@@ -83,6 +83,7 @@ describe('the welcome’s glass shader', () => {
     expect(spread).toBeGreaterThan(12);
   });
 
+  // Eighteen whole frames drawn on the processor, which take longer than one test is usually given on a busy machine.
   it('bends what it carries without ever turning it over at the rim', () => {
     // A bright line under the bubble, moved across it: where it is seen must move the same way, all the way out. The
     // glass gathers it in toward the rim, so it is drawn a few points wide to stay in sight there.
@@ -104,7 +105,7 @@ describe('the welcome’s glass shader', () => {
       last = best;
     }
     expect(last).toBeGreaterThan(MID + RADIUS * 0.8);
-  });
+  }, 30_000);
 
   it('swirls each picture’s film its own way', () => {
     expect(seedOf('gift:cay')).not.toBe(seedOf('gift:gul'));
