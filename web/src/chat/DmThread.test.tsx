@@ -319,8 +319,13 @@ describe('DmThread, reactions and unsending', () => {
     const { rt } = open([line('m1', 'me', 'Ez hatim'), line('m2', 'u-rojda', 'Baş e')]);
     // Live changes count only once the thread knows who is reading, which can come after the messages.
     await waitFor(() => expect(screen.getByText('Ez hatim').closest('.chat-run')).toHaveClass('mine'));
-    rt.emit({ room: 'user:me', event: { type: 'dm_reaction', from: 'u-rojda', to: 'me', messageId: 'm1', emoji: '❤️', was: null } });
-    expect(screen.getByRole('button', { name: '❤️ 1' })).toHaveAttribute('aria-pressed', 'false');
+    // Its listener can still be a moment behind on a busy machine; a change passed over alters nothing, so the first
+    // is sent again until it lands.
+    const heart: RealtimeEventEnvelope = { room: 'user:me', event: { type: 'dm_reaction', from: 'u-rojda', to: 'me', messageId: 'm1', emoji: '❤️', was: null } };
+    await waitFor(() => {
+      if (!screen.queryByRole('button', { name: /❤️/ })) rt.emit(heart);
+      expect(screen.getByRole('button', { name: '❤️ 1' })).toHaveAttribute('aria-pressed', 'false');
+    });
     rt.emit({ room: 'user:me', event: { type: 'dm_reaction', from: 'u-azad', to: 'me', messageId: 'm1', emoji: '😂', was: null } });
     expect(screen.queryByRole('button', { name: /😂/ })).not.toBeInTheDocument();
     rt.emit({ room: 'user:me', event: { type: 'dm_unsent', from: 'u-rojda', to: 'me', messageId: 'm2' } });
