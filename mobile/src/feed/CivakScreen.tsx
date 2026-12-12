@@ -19,7 +19,6 @@ import type { ApiError } from '../api/types';
 import { AsyncBoundary } from '../net/AsyncBoundary';
 import { useTheme } from '../theme/ThemeProvider';
 import { useI18n } from '../i18n/I18nContext';
-import { HeaderButton } from '../navigation/HeaderButton';
 import { TabHeader } from '../navigation/TopBar';
 import { useUnread } from '../messages/unread';
 import { useDirection } from '../reports/direction';
@@ -41,6 +40,7 @@ import {
   type FeedFilterValue,
 } from './FeedFilter';
 import { onPostDeleted, samePost, useDeleting } from '../composer/postDeleted';
+import { quietKey, useMutedAuthors, useNotInterested } from './quiet';
 import { EmptyState } from '../theme/EmptyState';
 import { FilterChip, FilterChips } from '../theme/FilterSheet';
 import { PageFoot } from '../theme/PageFoot';
@@ -230,7 +230,10 @@ export function CivakScreen({
   // A post you deleted leaves the wall at once, reposts of it included; the last one gone leaves the empty wall.
   useEffect(() => onPostDeleted((gone) => setItems((prev) => prev && prev.filter((i) => !samePost(i, gone)))), []);
   const deleting = useDeleting();
-  const shown = (items ?? []).filter((i) => !deleting(i));
+  const muted = useMutedAuthors();
+  const notInterested = useNotInterested();
+  // Posts deleted, marked Not interested or by someone muted leave at once, before the server answers (feed/quiet.ts).
+  const shown = (items ?? []).filter((i) => !deleting(i) && !muted.has(i.author.id) && !notInterested.has(quietKey(i)));
   const caughtUpAbove = lineAt(shown, olderKey);
 
   // The first screenful rises in once, as the wall arrives.
@@ -240,7 +243,7 @@ export function CivakScreen({
       <Rise delay={entering(index)}>
         {/* For you's last days end here; older posts follow, newest first. */}
         {item.key === caughtUpAbove ? <CaughtUp /> : null}
-        <FeedCard item={item} onChanged={replace} />
+        <FeedCard item={item} onChanged={replace} onWall />
       </Rise>
     ),
     [replace, entering, caughtUpAbove],
@@ -274,8 +277,9 @@ export function CivakScreen({
   return (
     <GradientBackground>
       <View style={styles.screen}>
-        {/* The page's name, and the one thing only this tab does: write on the wall. */}
-        <TabHeader title={t('civak.title')} action={<HeaderButton icon="plus" label={t('post.open')} onPress={compose} testID="home-post" />} />
+        {/* The page's name alone: writing on the wall starts at the + in the middle of the tab bar. */}
+        <TabHeader title={t('civak.title')} />
+
 
         <View style={styles.screen}>
           <FlatList

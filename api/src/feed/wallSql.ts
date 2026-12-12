@@ -1,6 +1,7 @@
 import { writtenForSql } from '../users/age.js';
 import { notBlockedSql } from '../friends/blocked.js';
 import type { TargetType } from '../social/engagement-service.js';
+import { notQuietedSql } from './quiet.js';
 
 /**
  * The wall's two tables read as one: the columns every wall query selects and each table's half of the wall for one
@@ -60,7 +61,10 @@ const HAS_PICTURES = 'EXISTS (SELECT 1 FROM library_post_media pm WHERE pm.post_
 const HAS_DRAWING = `(COALESCE(jsonb_array_length(l.decor->'strokes') > 0, false)
   OR EXISTS (SELECT 1 FROM jsonb_array_elements(COALESCE(l.decor->'stickers', '[]'::jsonb)) s WHERE NOT s ? 'on'))`;
 
-/** The written half of the wall: published, in the section and kind asked for, shown to this reader, and `extra`. */
+/**
+ * The written half of the wall: published, in the section and kind asked for, shown to this reader, not by someone they
+ * muted or a post they marked not interested (quiet.ts), and `extra`.
+ */
 export const libraryHalf = (extra = ''): string => `SELECT ${LIBRARY_COLUMNS}
       FROM library_posts l
      WHERE l.status = 'published'
@@ -70,7 +74,8 @@ export const libraryHalf = (extra = ''): string => `SELECT ${LIBRARY_COLUMNS}
             -- the pictured half: photos, or memes, or both
             OR ($1 = 'dimen' AND ${HAS_PICTURES} AND ($2::text IS NULL OR l.is_meme = ($2 = 'meme'))))
        AND ${writtenForSql('l.author_id', '$5::uuid')}
-       AND ${notBlockedSql('l.author_id', '$5::uuid')}${extra}`;
+       AND ${notBlockedSql('l.author_id', '$5::uuid')}
+       AND ${notQuietedSql('l', 'library', '$5::uuid')}${extra}`;
 
 /** The old picture posts' half of the wall, on the same terms. */
 export const imageHalf = (extra = ''): string => `SELECT ${IMAGE_COLUMNS}
@@ -79,4 +84,5 @@ export const imageHalf = (extra = ''): string => `SELECT ${IMAGE_COLUMNS}
        AND ($1 = 'all' OR $1 = 'dimen')
        AND ($2::text IS NULL OR i.category = $2)
        AND ${writtenForSql('i.author_id', '$5::uuid')}
-       AND ${notBlockedSql('i.author_id', '$5::uuid')}${extra}`;
+       AND ${notBlockedSql('i.author_id', '$5::uuid')}
+       AND ${notQuietedSql('i', 'image', '$5::uuid')}${extra}`;

@@ -19,6 +19,7 @@ const LIMIT_COPY: Record<LimitKind, { mine: MessageKey; theirs?: MessageKey }> =
   // Only ever somebody else's.
   friend_requests_received: { mine: 'limits.friendRequestsReceived' },
   blocks: { mine: 'limits.blocks' },
+  mutes: { mine: 'limits.mutes' },
   saved_words: { mine: 'limits.savedWords' },
   play_invites_pending: { mine: 'limits.playInvites' },
   // Existing sentences from before the limit list.

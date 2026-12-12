@@ -18,6 +18,7 @@ const LIMIT_COPY: Record<LimitKind, { mine: TranslationKey; theirs?: Translation
   // Only ever somebody else's.
   friend_requests_received: { mine: 'limits.friendRequestsReceived' },
   blocks: { mine: 'limits.blocks' },
+  mutes: { mine: 'limits.mutes' },
   saved_words: { mine: 'limits.savedWords' },
   play_invites_pending: { mine: 'limits.playInvites' },
   // Codes the games and reports used before the shared limit list existed.

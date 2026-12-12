@@ -22,6 +22,7 @@ import { CalendarBlank } from '@phosphor-icons/react/dist/icons/CalendarBlank';
 import { CaretRight } from '@phosphor-icons/react/dist/icons/CaretRight';
 import { Eye } from '@phosphor-icons/react/dist/icons/Eye';
 import { EyeSlash } from '@phosphor-icons/react/dist/icons/EyeSlash';
+import { SpeakerSimpleSlash } from '@phosphor-icons/react/dist/icons/SpeakerSimpleSlash';
 import { House } from '@phosphor-icons/react/dist/icons/House';
 import { Newspaper } from '@phosphor-icons/react/dist/icons/Newspaper';
 import { Storefront } from '@phosphor-icons/react/dist/icons/Storefront';
@@ -292,6 +293,10 @@ export const SignOutIcon = /*#__PURE__*/ named(SignOut, 22);
 export const MoreIcon = /*#__PURE__*/ named(DotsThree, 22);
 export const BlockIcon = /*#__PURE__*/ named(Prohibit, 22);
 export const FlagIcon = /*#__PURE__*/ named(Flag, 22);
+/** Fewer posts like this one on the wall. */
+export const NotInterestedIcon = /*#__PURE__*/ named(EyeSlash, 22);
+/** Someone whose posts stay off your wall, without them being told. */
+export const MuteIcon = /*#__PURE__*/ named(SpeakerSimpleSlash, 22);
 /* Peyvok's delete key; a star you can choose, filled once chosen. */
 export const BackspaceIcon = /*#__PURE__*/ named(Backspace, 22);
 export const StarIcon = /*#__PURE__*/ named(Star, 36);

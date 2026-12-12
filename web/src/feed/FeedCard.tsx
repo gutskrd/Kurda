@@ -2,6 +2,7 @@ import { memo, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../auth/AuthProvider';
 import { failureText, useOptimistic, useOptimisticSend } from '../lib/optimistic';
+import { showSnack } from '../lib/snack';
 import { Avatar } from '../components/Avatar';
 import { TickCount } from '../components/TickCount';
 import { useCountForms } from '../components/Count';
@@ -10,6 +11,7 @@ import { useProfileModal } from '../profile/ProfileModal';
 import { SharePost } from './SharePost';
 import { PostGiftButton, PostGiftsRow } from './PostGifts';
 import { PostMenu } from './PostMenu';
+import { useQuiet } from './quiet';
 import { useI18n, useT } from '../i18n/I18nProvider';
 import type { Translate } from '../i18n/I18nProvider';
 import type { ApiError, FeedItem } from '../lib/types';
@@ -40,6 +42,7 @@ export const FeedCard = memo(function FeedCard({
   onChanged,
   onRemoved,
   onPage,
+  onWall = false,
 }: {
   item: FeedItem;
   onChanged?: (next: FeedItem) => void;
@@ -47,6 +50,8 @@ export const FeedCard = memo(function FeedCard({
   onRemoved?: (item: FeedItem) => void;
   /** On the post's own page: `onComment` is the comment button, and `pending` holds the actions while counts load. */
   onPage?: { onComment: () => void; pending?: boolean };
+  /** On the home wall, whose menu offers "Not interested" and mute (feed/quiet.ts); the wall leaves those posts out. */
+  onWall?: boolean;
 }): React.JSX.Element | null {
   const { client, status, user } = useAuth();
   const { openProfile } = useProfileModal();
@@ -60,6 +65,7 @@ export const FeedCard = memo(function FeedCard({
   // The big heart over a picture, once per double click.
   const [pop, setPop] = useState(0);
   const [gone, setGone] = useState(false);
+  const quiet = useQuiet();
   const sendShown = useOptimisticSend();
   const signedIn = status === 'signedIn';
 
@@ -162,6 +168,7 @@ export const FeedCard = memo(function FeedCard({
           onOpenProfile={item.author.unavailable ? undefined : () => openProfile({ kind: 'user', userId: item.author.id, username: item.author.username })}
           onBlocked={blocked}
           onBlockRefused={() => setGone(false)}
+          quiet={onWall ? { notInterested: () => quiet.notInterested(item), mute: () => quiet.mute(item) } : undefined}
         />
       </header>
 
@@ -231,6 +238,7 @@ function withPresses(e: FeedItem['engagement'], shown: Record<Kind, boolean>): F
 export function useEngagement(item: FeedItem, onChanged: ((next: FeedItem) => void) | undefined, waiting = false): Engage {
   const { client, status } = useAuth();
   const t = useT();
+  const navigate = useNavigate();
   // Never for a post that was already liked when the page drew it.
   const [justOn, setJustOn] = useState<{ kind: Kind; n: number } | null>(null);
   const [refused, setRefused] = useState<string | null>(null);
@@ -249,7 +257,16 @@ export function useEngagement(item: FeedItem, onChanged: ((next: FeedItem) => vo
     options: {
       fromAnswer: (data: { on: boolean }) => data.on,
       // The server's fresh totals keep the count right even if someone else liked it meanwhile.
-      onSaved: (data: { engagement: FeedItem['engagement'] }) => onChanged?.({ ...latest.current, engagement: data.engagement }),
+      onSaved: (data: { on: boolean; engagement: FeedItem['engagement'] }) => {
+        onChanged?.({ ...latest.current, engagement: data.engagement });
+        // A save is said once it is kept, with the way to the list it joined; letting one go is said quietly.
+        if (kind !== 'bookmark') return;
+        showSnack(
+          data.on
+            ? { icon: 'saved', text: t('feed.savedSnack'), action: { label: t('feed.seeAllSaved'), onPress: () => navigate('/app/saved') } }
+            : { icon: 'unsaved', text: t('feed.unsavedSnack') },
+        );
+      },
       // Undone, with the reason shown, so nothing looks done that was not.
       onFailed: (error: ApiError) => {
         setJustOn((j) => (j?.kind === kind ? null : j));

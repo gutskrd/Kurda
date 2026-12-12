@@ -1,10 +1,10 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useAuth } from '../auth/AuthProvider';
 import { Button } from '../components/Button';
 import { CloseButton } from '../components/CloseButton';
 import { ConfirmButton } from '../components/ConfirmButton';
 import { IconSwap } from '../components/IconSwap';
-import { BlockIcon, CheckIcon, FlagIcon, LinkIcon, MoreIcon, ShareIcon, TrashIcon, UserIcon } from '../components/icons';
+import { BlockIcon, CheckIcon, FlagIcon, LinkIcon, MoreIcon, MuteIcon, NotInterestedIcon, ShareIcon, TrashIcon, UserIcon } from '../components/icons';
 import { useT } from '../i18n/I18nProvider';
 import type { FeedItem } from '../lib/types';
 import { useBlock } from '../reports/block';
@@ -20,9 +20,10 @@ type Panel = 'menu' | 'block';
 export type MenuPost = Pick<FeedItem, 'targetType' | 'id' | 'href' | 'review' | 'title' | 'author'>;
 
 /**
- * The ⋯ menu in a post's header, kept out of the everyday action row. On somebody else's post: copy its link, share it
- * out where the device can, open the author's profile, report it, or block the author after a confirming step. On your
- * own: copy the link, or delete it, which confirms in place (components/ConfirmButton). Signed out, only the link.
+ * The ⋯ menu in a post's header, kept out of the everyday action row, in groups split by hairlines: passing it on (copy
+ * the link, share it out), the wall (not interested), the author's profile, and the author (mute, report, block after a
+ * confirming step), the heavier ones last. On your own post: the link, then delete, which confirms in place
+ * (components/ConfirmButton). Signed out, only the link.
  */
 export function PostMenu({
   item,
@@ -30,6 +31,7 @@ export function PostMenu({
   onOpenProfile,
   onBlocked,
   onBlockRefused,
+  quiet,
 }: {
   item: MenuPost;
   /** Deletes your own post; absent where deleting lives elsewhere, as on a story's own page. */
@@ -40,6 +42,8 @@ export function PostMenu({
   onBlocked?: () => void;
   /** The server refused the block: the card comes back. */
   onBlockRefused?: () => void;
+  /** On a wall: hide this post, or mute its author (feed/quiet.ts). Absent elsewhere, where neither changes what is shown. */
+  quiet?: { notInterested: () => void; mute: () => void };
 }): React.JSX.Element | null {
   const t = useT();
   const { user, status } = useAuth();
@@ -120,11 +124,85 @@ export function PostMenu({
     }
   }
 
+  /** Closes the menu, then does what was picked. */
+  function pick(then: () => void): void {
+    close();
+    then();
+  }
+
   function confirmBlock(): void {
     close();
     onBlocked?.();
     void block(item.author.id, onBlockRefused);
   }
+
+  const other = signedIn && !mine;
+  const groups: React.ReactNode[][] = [
+    [
+      linkable && (
+        <button key="copy" type="button" role="menuitem" className="user-menu-item fcard-menu-item" onClick={() => void copy()}>
+          <IconSwap swapped={copied} from={<LinkIcon size={18} />} to={<CheckIcon size={18} />} />
+          <span aria-live="polite">{copied ? t('share.copied') : t('share.copy')}</span>
+        </button>
+      ),
+      linkable && canShareOut && (
+        <button key="share" type="button" role="menuitem" className="user-menu-item fcard-menu-item" onClick={() => void shareOut()}>
+          <ShareIcon size={18} /> {t('share.shareOut')}
+        </button>
+      ),
+    ],
+    [
+      other && quiet && (
+        <button key="not-interested" type="button" role="menuitem" className="user-menu-item fcard-menu-item" onClick={() => pick(quiet.notInterested)}>
+          <NotInterestedIcon size={18} /> {t('feed.notInterested')}
+        </button>
+      ),
+    ],
+    [
+      other && onOpenProfile && (
+        <button key="profile" type="button" role="menuitem" className="user-menu-item fcard-menu-item" onClick={() => pick(onOpenProfile)}>
+          <UserIcon size={18} /> {t('groups.viewProfile')}
+        </button>
+      ),
+    ],
+    [
+      other && quiet && !item.author.unavailable && (
+        <button key="mute" type="button" role="menuitem" className="user-menu-item fcard-menu-item" onClick={() => pick(quiet.mute)}>
+          <MuteIcon size={18} /> {t('feed.muteWho', { name })}
+        </button>
+      ),
+      other && (
+        <button key="report" type="button" role="menuitem" className="user-menu-item fcard-menu-item" onClick={() => pick(() => setReporting(true))}>
+          <FlagIcon size={18} /> {t('moderation.report')}
+        </button>
+      ),
+      other && !item.author.unavailable && (
+        <button key="block" type="button" role="menuitem" className="user-menu-item fcard-menu-item is-danger" onClick={() => setPanel('block')}>
+          <BlockIcon size={18} /> {t('friends.blockWho', { name })}
+        </button>
+      ),
+    ],
+    [
+      mine && onDelete && (
+        <ConfirmButton
+          key="delete"
+          role="menuitem"
+          className="user-menu-item fcard-menu-item is-danger fcard-delete"
+          title={t('feed.delete')}
+          label={
+            <>
+              <TrashIcon size={18} /> {t('feed.deleteShort')}
+            </>
+          }
+          confirmLabel={t('feed.deleteConfirm')}
+          busyLabel="…"
+          onConfirm={onDelete}
+        />
+      ),
+    ],
+  ]
+    .map((group) => group.filter(Boolean))
+    .filter((group) => group.length > 0);
 
   return (
     <span className={`msg-menu fcard-menu${panel ? ' is-open' : ''}`} ref={wrapRef}>
@@ -142,63 +220,12 @@ export function PostMenu({
       </button>
       {panel === 'menu' && (
         <span className="msg-menu-list" role="menu" ref={listRef} aria-label={t('report.aboutPost')}>
-          {linkable && (
-            <button type="button" role="menuitem" className="user-menu-item fcard-menu-item" onClick={() => void copy()}>
-              <IconSwap swapped={copied} from={<LinkIcon size={18} />} to={<CheckIcon size={18} />} />
-              <span aria-live="polite">{copied ? t('share.copied') : t('share.copy')}</span>
-            </button>
-          )}
-          {linkable && canShareOut && (
-            <button type="button" role="menuitem" className="user-menu-item fcard-menu-item" onClick={() => void shareOut()}>
-              <ShareIcon size={18} /> {t('share.shareOut')}
-            </button>
-          )}
-          {signedIn && !mine && onOpenProfile && (
-            <button
-              type="button"
-              role="menuitem"
-              className="user-menu-item fcard-menu-item"
-              onClick={() => {
-                close();
-                onOpenProfile();
-              }}
-            >
-              <UserIcon size={18} /> {t('groups.viewProfile')}
-            </button>
-          )}
-          {signedIn && !mine && (
-            <button
-              type="button"
-              role="menuitem"
-              className="user-menu-item fcard-menu-item"
-              onClick={() => {
-                close();
-                setReporting(true);
-              }}
-            >
-              <FlagIcon size={18} /> {t('moderation.report')}
-            </button>
-          )}
-          {signedIn && !mine && !item.author.unavailable && (
-            <button type="button" role="menuitem" className="user-menu-item fcard-menu-item is-danger" onClick={() => setPanel('block')}>
-              <BlockIcon size={18} /> {t('friends.blockWho', { name })}
-            </button>
-          )}
-          {mine && onDelete && (
-            <ConfirmButton
-              role="menuitem"
-              className="user-menu-item fcard-menu-item is-danger fcard-delete"
-              title={t('feed.delete')}
-              label={
-                <>
-                  <TrashIcon size={18} /> {t('feed.deleteShort')}
-                </>
-              }
-              confirmLabel={t('feed.deleteConfirm')}
-              busyLabel="…"
-              onConfirm={onDelete}
-            />
-          )}
+          {groups.map((group, i) => (
+            <Fragment key={i}>
+              {i > 0 && <span role="separator" className="fcard-menu-sep" />}
+              {group}
+            </Fragment>
+          ))}
         </span>
       )}
       {panel === 'block' && (

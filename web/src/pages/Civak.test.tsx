@@ -7,6 +7,8 @@ import { Civak, firstPage } from './Civak';
 import { AppGate } from '../components/AppGate';
 import { renderApp, jsonResponse } from '../test/utils';
 import { fourDayView } from '../test/today';
+import { SnackBar } from '../components/SnackBar';
+import { onNotice } from '../lib/notice';
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -238,6 +240,93 @@ describe('Civak', () => {
     expect(like.textContent).toContain('4');
     await userEvent.click(like);
     expect(posts).toHaveLength(0);
+  });
+
+  it('takes a post away on Not interested, and every post of someone muted, each with Undo', async () => {
+    signIn();
+    const writes: string[] = [];
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string, init?: RequestInit) => {
+        if (url.includes('/feed')) {
+          return jsonResponse(200, {
+            items: [
+              item('library:s1', { title: 'Şev' }),
+              item('library:s2', { title: 'Roj' }),
+              item('library:s3', { title: 'Bahar', author: { id: 'b1', username: 'baran', avatarUrl: null } }),
+            ],
+          });
+        }
+        if (url.includes('/not-interested') || url.includes('/me/mutes/')) {
+          writes.push(`${init?.method} ${url.slice(url.indexOf(url.includes('/posts/') ? '/posts' : '/me'))} ${init?.body ?? ''}`);
+          return jsonResponse(200, { ok: true });
+        }
+        if (url.includes('/me')) return jsonResponse(200, { user: { id: 'me', username: 'me' } });
+        return jsonResponse(200, {});
+      }),
+    );
+    renderApp(
+      <>
+        <Civak />
+        <SnackBar />
+      </>,
+      ['/app/civak'],
+    );
+    const bahar = (await screen.findByText('Bahar')).closest<HTMLElement>('.fcard')!;
+    await userEvent.click(within(bahar).getByRole('button', { name: 'More about this post' }));
+    expect(screen.getAllByRole('menuitem').map((m) => m.textContent?.trim())).toEqual([
+      'Copy link',
+      'Not interested',
+      'View profile',
+      'Mute baran',
+      'Report',
+      'Block baran',
+    ]);
+    expect(screen.getAllByRole('separator')).toHaveLength(3);
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Not interested' }));
+    expect(screen.queryByText('Bahar')).not.toBeInTheDocument();
+    expect(await screen.findByText('Post hidden. You’ll see fewer like it.')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Undo' }));
+    expect(await screen.findByText('Bahar')).toBeInTheDocument();
+
+    const sev = screen.getByText('Şev').closest<HTMLElement>('.fcard')!;
+    await userEvent.click(within(sev).getByRole('button', { name: 'More about this post' }));
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Mute dilan' }));
+    expect(screen.queryByText('Şev')).not.toBeInTheDocument();
+    expect(screen.queryByText('Roj')).not.toBeInTheDocument();
+    expect(screen.getByText('Bahar')).toBeInTheDocument();
+    expect(await screen.findByText('Muted dilan. Their posts won’t show on your wall.')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Undo' }));
+    expect(await screen.findByText('Roj')).toBeInTheDocument();
+    await waitFor(() =>
+      expect(writes).toEqual([
+        'POST /posts/library/s3/not-interested {"on":true}',
+        'POST /posts/library/s3/not-interested {"on":false}',
+        'PUT /me/mutes/a1 {}',
+        'DELETE /me/mutes/a1 ',
+      ]),
+    );
+  });
+
+  it('puts a muted person’s posts back, and says why, when the server refuses', async () => {
+    signIn();
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) => {
+        if (url.includes('/feed')) return jsonResponse(200, { items: [item('library:s1', { title: 'Şev' })] });
+        if (url.includes('/me/mutes/')) return jsonResponse(409, { code: 'LIMIT_REACHED', message: 'limit', details: { limit: 'mutes', max: 5000 } });
+        if (url.includes('/me')) return jsonResponse(200, { user: { id: 'me', username: 'me' } });
+        return jsonResponse(200, {});
+      }),
+    );
+    const said: string[] = [];
+    const stop = onNotice((text) => said.push(text));
+    renderApp(<Civak />, ['/app/civak']);
+    await userEvent.click(await screen.findByRole('button', { name: 'More about this post' }));
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Mute dilan' }));
+    expect(await screen.findByText('Şev')).toBeInTheDocument();
+    await waitFor(() => expect(said).toEqual([expect.stringMatching(/^You’ve muted 5,?000 accounts, the most you can\./)]));
+    stop();
   });
 
   it('says so plainly when the wall is empty', async () => {

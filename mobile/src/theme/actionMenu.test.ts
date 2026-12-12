@@ -31,3 +31,37 @@ describe('a ⋯ in the system’s own menu', () => {
     expect(chosenAction(ordered, '')).toBeUndefined();
   });
 });
+
+describe('a ⋯ with its actions in groups', () => {
+  const grouped = orderActions([
+    { label: 'Block', destructive: true, group: 2, onPress: vi.fn() },
+    { label: 'Copy link', symbol: 'link', onPress: vi.fn() },
+    { label: 'Not interested', group: 1, onPress: vi.fn() },
+    { label: 'Report', group: 2, onPress: vi.fn() },
+  ]);
+
+  it('orders group by group, the destructive ones last within each', () => {
+    expect(grouped.map((a) => a.label)).toEqual(['Copy link', 'Not interested', 'Report', 'Block']);
+  });
+
+  it('draws each group as its own inline section on iOS, still naming each action by its place', () => {
+    expect(menuActions(grouped, 'ios')).toEqual([
+      { id: 'group-0', title: '', displayInline: true, subactions: [{ id: '0', title: 'Copy link', image: 'link' }] },
+      { id: 'group-1', title: '', displayInline: true, subactions: [{ id: '1', title: 'Not interested' }] },
+      {
+        id: 'group-2',
+        title: '',
+        displayInline: true,
+        subactions: [
+          { id: '2', title: 'Report' },
+          { id: '3', title: 'Block', attributes: { destructive: true } },
+        ],
+      },
+    ]);
+    expect(chosenAction(grouped, '3')?.label).toBe('Block');
+  });
+
+  it('keeps one plain list on Android, whose menus have no sections', () => {
+    expect(menuActions(grouped, 'android').map((a) => a.id)).toEqual(['0', '1', '2', '3']);
+  });
+});

@@ -49,5 +49,12 @@ export async function exportSocial(
       `SELECT o.username AS handle, o.display_name, b.created_at
          FROM blocks b JOIN users o ON o.id = b.blocked_id WHERE b.blocker_id = $1 ORDER BY b.created_at`,
     ),
+    muted: await q(
+      `SELECT o.username AS handle, o.display_name, m.created_at
+         FROM muted_users m JOIN users o ON o.id = m.muted_id WHERE m.user_id = $1 ORDER BY m.created_at`,
+    ),
+    notInterested: await q(
+      `SELECT target_type, target_id, created_at FROM posts_not_interested WHERE user_id = $1 ORDER BY created_at`,
+    ),
   };
 }

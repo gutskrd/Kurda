@@ -694,6 +694,12 @@
 .msg-menu-list .fcard-menu-item {
   min-height: 48px;
 }
+/* the hairline between a post menu's groups, so the heavier choices sit apart from the everyday ones */
+.fcard-menu-sep {
+  height: 1px;
+  margin: 4px 6px;
+  background: var(--border);
+}
 
 /* a chat message and its options (reports/MessageMenu.tsx `MessageLine`): nothing
    beside the bubble — held, right-clicked or reached by keyboard, the options open under it */
@@ -2355,5 +2361,98 @@ button.gift-bubble:active {
   }
   .bag-news.is-leaving {
     animation: gift-fade var(--dur) var(--ease-out) reverse both !important;
+  }
+}
+/*
+ * A brief confirmation such as "Saved · See all" (components/SnackBar.tsx): one at a time, centred at the page's
+ * gutter just above a phone's bar of places, and above the way back to a lesson where that floats too.
+ */
+.snack-region {
+  position: fixed;
+  z-index: 62;
+  left: calc(var(--space-4) + env(safe-area-inset-left, 0px));
+  right: calc(var(--space-4) + env(safe-area-inset-right, 0px));
+  bottom: calc(var(--bottom-chrome, env(safe-area-inset-bottom, 0px)) + var(--space-3));
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+}
+:root:has(.lp-jump) .snack-region {
+  bottom: calc(var(--bottom-chrome, env(safe-area-inset-bottom, 0px)) + var(--space-4) + 44px + var(--space-3));
+}
+.snack {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  width: 100%;
+  max-width: 420px;
+  min-height: 48px;
+  padding-block: 4px;
+  padding-inline: var(--space-4) var(--space-2);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--r-lg);
+  background: var(--surface-solid);
+  box-shadow: var(--shadow-raised);
+  color: var(--ink);
+  pointer-events: auto;
+  animation: snack-in var(--dur) var(--ease-out) both;
+}
+.snack.is-leaving {
+  animation: snack-out var(--dur) var(--ease-out) both;
+  pointer-events: none;
+}
+.snack-icon {
+  flex: none;
+}
+.snack-text {
+  flex: 1;
+  min-width: 0;
+  font-size: 0.9375rem;
+  font-weight: 500;
+}
+.snack-action {
+  flex: none;
+  min-height: 40px;
+  padding-inline: var(--space-3);
+  border: 0;
+  border-radius: var(--r-pill);
+  background: transparent;
+  color: var(--accent-text);
+  font: inherit;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.snack-action:hover {
+  background: color-mix(in srgb, var(--accent-text) 10%, transparent);
+}
+.snack-action:focus-visible {
+  outline: 2px solid var(--accent-text);
+  outline-offset: 2px;
+}
+@keyframes snack-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+@keyframes snack-out {
+  to {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .snack,
+  .snack.is-leaving {
+    animation-name: snack-fade;
+  }
+  .snack.is-leaving {
+    animation-direction: reverse;
+  }
+}
+@keyframes snack-fade {
+  from {
+    opacity: 0;
   }
 }

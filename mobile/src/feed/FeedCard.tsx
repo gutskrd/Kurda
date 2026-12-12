@@ -38,6 +38,7 @@ import { DEFAULT_WRITING_FONT, type LetterDecor } from '@kurda/shared';
 import { PostOnPaper, PostStrip, decorated, useStripType } from './PostPaper';
 import { fontOf } from '../writing/faces';
 import { withStickers } from '../letters/stickerKit';
+import { showSnack } from '../theme/snack';
 
 /** The author's avatar: big enough to recognise, small enough for one line. */
 const AUTHOR = 32;
@@ -79,6 +80,8 @@ export interface PostEngagementState {
 export function usePostEngagement(item: FeedItem, onChanged?: (next: FeedItem) => void): PostEngagementState {
   const { client } = useAuth();
   const { require } = useAccountGate();
+  const { t } = useI18n();
+  const navigation = useNavigation<RootNavigation>();
   const [likes, setLikes] = useState(0);
   // The engagement as the server last told it: the item's, or a fresher answer to a tap here.
   const [told, setTold] = useState(item.engagement);
@@ -90,6 +93,14 @@ export function usePostEngagement(item: FeedItem, onChanged?: (next: FeedItem) =
       if (res.ok) {
         setTold(res.data.engagement);
         onChanged?.({ ...item, engagement: res.data.engagement });
+        // A save is said once it is kept, with the way to the list it joined; letting one go is said quietly.
+        if (kind === 'bookmark') {
+          showSnack(
+            on
+              ? { icon: 'bookmark-fill', text: t('feed.savedSnack'), action: { label: t('feed.seeAllSaved'), onPress: () => navigation.navigate('Saved') } }
+              : { icon: 'bookmark', text: t('feed.unsavedSnack') },
+          );
+        }
       }
       return res;
     },
@@ -216,6 +227,7 @@ export const FeedCard = memo(function FeedCard({
   standalone = false,
   onDeleted,
   onComment,
+  onWall = false,
 }: {
   item: FeedItem;
   /** Told the fresh totals, so a like does not reload the wall. */
@@ -226,6 +238,8 @@ export const FeedCard = memo(function FeedCard({
   onDeleted?: () => void;
   /** On the post's own page, where its comments already are: the comments pill goes to them. */
   onComment?: () => void;
+  /** On the home wall, whose menu offers Not interested and Mute (feed/quiet.ts); the wall leaves those posts out. */
+  onWall?: boolean;
 }): React.JSX.Element | null {
   const navigation = useNavigation<RootNavigation>();
   // A guest reads the wall; liking, reposting and saving are the account's (auth/AccountGate).
@@ -257,7 +271,7 @@ export const FeedCard = memo(function FeedCard({
       // Nobody else can open a post whose picture is still being checked, so it has no link to give yet.
       href: item.review === 'held' ? undefined : item.href,
     },
-    { onDeleted, onActivate: open, onReport: () => setReporting(true), onBlocked: standalone ? onDeleted : undefined },
+    { onDeleted, onActivate: open, onReport: () => setReporting(true), onBlocked: standalone ? onDeleted : undefined, onWall },
   );
   const blocked = useHiddenByBlock();
   const openAuthor = useCallback(() => navigation.navigate('UserProfile', { userId: item.author.id }), [navigation, item.author.id]);

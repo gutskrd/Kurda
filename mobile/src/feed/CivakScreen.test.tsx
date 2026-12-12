@@ -120,12 +120,11 @@ describe('Home', () => {
     expect(client.calls.filter((c) => c.path.startsWith('/feed?section=gotin&kind=cirok'))).toHaveLength(1);
   });
 
-  it('posts from the "+" at the start of its header, by way of the chooser', async () => {
+  /* The + in the middle of the tab bar is the one way to write, so the header does not offer a second. */
+  it('leaves writing to the tab bar’s +, with no second one in its header', async () => {
     open();
-    fireEvent.click(await screen.findByRole('button', { name: 'Post something' }));
-    const chooser = await screen.findByTestId('post-chooser');
-    fireEvent.click(within(chooser).getByRole('button', { name: 'Write' }));
-    await waitFor(() => expect(navigation.navigate).toHaveBeenCalledWith('Compose', { start: 'write' }));
+    await screen.findByTestId('civak-list');
+    expect(screen.queryByRole('button', { name: 'Post something' })).toBeNull();
   });
 
   /* A new reader's wall is empty because they follow nobody and have written nothing: it offers both, finding people first. */

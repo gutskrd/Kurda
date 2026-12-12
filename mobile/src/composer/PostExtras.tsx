@@ -22,6 +22,7 @@ import { hideDeleting, postDeleted, unhideDeleting } from './postDeleted';
 import { useDirection } from '../reports/direction';
 import { useAccountGate } from '../auth/AccountGate';
 import { useBlock } from '../social/blocks';
+import { useQuiet } from '../feed/quiet';
 import { showNotice } from '../theme/notice';
 
 /**
@@ -79,9 +80,9 @@ export interface PostMenu {
 /**
  * A post's menu. On your own: Copy link, Edit for a written post (captions are not edited on the phone) and Delete, which
  * the system asks about first; a deleted post leaves every list showing it (postDeleted.ts) and `onDeleted` runs, so its
- * page can close. On anybody else's: Copy link, Share, the author's profile, Report (where the screen has a sheet for it,
- * `onReport`) and Block, asked about first; the blocked author's posts leave every wall at once and `onBlocked` runs.
- * A guest gets the link alone.
+ * page can close. On anybody else's, in groups: Copy link and Share; on a wall (`onWall`), Not interested; the author's
+ * profile; then Mute on a wall, Report (where the screen has a sheet for it, `onReport`) and Block, asked about first.
+ * The blocked author's posts leave every wall at once and `onBlocked` runs. A guest gets the link alone.
  *
  * `onActivate` is what the element carrying `a11y` does when tapped: custom actions take over a screen reader's double
  * tap, so the tap is handed back (as NotificationRow does).
@@ -93,11 +94,13 @@ export function usePostMenu(
     onActivate,
     onReport,
     onBlocked,
-  }: { onDeleted?: () => void; onActivate?: () => void; onReport?: () => void; onBlocked?: () => void } = {},
+    onWall = false,
+  }: { onDeleted?: () => void; onActivate?: () => void; onReport?: () => void; onBlocked?: () => void; onWall?: boolean } = {},
 ): PostMenu {
   const { user, client } = useAuth();
   const { isGuest } = useAccountGate();
   const blockNow = useBlock();
+  const quiet = useQuiet();
   const navigation = useNavigation<RootNavigation>();
   const { t } = useI18n();
   const say = useSayNotSaved();
@@ -159,9 +162,13 @@ export function usePostMenu(
       const offered: SheetAction[] = [
         ...link,
         ...shareOut,
-        ...(name ? [{ label: t('groups.viewProfile'), symbol: 'person.crop.circle', onPress: () => navigation.navigate('UserProfile', { userId: post.authorId }) }] : []),
-        ...(onReport ? [{ label: t('moderation.report'), symbol: 'exclamationmark.bubble', onPress: onReport }] : []),
-        ...(name ? [{ label: t('post.blockAuthor', { name }), symbol: 'hand.raised', destructive: true, onPress: block }] : []),
+        ...(onWall ? [{ label: t('feed.notInterested'), symbol: 'eye.slash', group: 1, onPress: () => quiet.notInterested(post) }] : []),
+        ...(name
+          ? [{ label: t('groups.viewProfile'), symbol: 'person.crop.circle', group: 2, onPress: () => navigation.navigate('UserProfile', { userId: post.authorId }) }]
+          : []),
+        ...(onWall && name ? [{ label: t('feed.muteWho', { name }), symbol: 'speaker.slash', group: 3, onPress: () => quiet.mute(post) }] : []),
+        ...(onReport ? [{ label: t('moderation.report'), symbol: 'exclamationmark.bubble', group: 3, onPress: onReport }] : []),
+        ...(name ? [{ label: t('post.blockAuthor', { name }), symbol: 'hand.raised', destructive: true, group: 3, onPress: block }] : []),
       ];
       return offered.length > 0 ? offered : undefined;
     }
@@ -179,6 +186,7 @@ export function usePostMenu(
         label: t('post.delete'),
         symbol: 'trash',
         destructive: true,
+        group: 1,
         onPress: () =>
           Alert.alert(t('post.deleteTitle'), t('common.cantUndo'), [
             { text: t('common.cancel'), style: 'cancel' },
@@ -186,7 +194,7 @@ export function usePostMenu(
           ]),
       },
     ];
-  }, [user, mine, isGuest, post, deleting, onDeleted, onReport, onBlocked, blockNow, navigation, t]);
+  }, [user, mine, isGuest, post, deleting, onDeleted, onReport, onBlocked, onWall, blockNow, quiet, navigation, t]);
 
   const open = useCallback(() => {
     if (actions) showActions({ actions, cancel: t('common.cancel') });

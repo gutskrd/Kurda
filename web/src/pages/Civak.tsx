@@ -20,6 +20,7 @@ import { useArrival } from '../lib/motion';
 import { lastAnswer, remember } from '../lib/apiMemory';
 import { useMemoryOwner } from '../lib/useApi';
 import { HeldBanner } from '../reports/HeldNotice';
+import { quietKey, useQuieted } from '../feed/quiet';
 
 /** One page as the server sends it: its posts, where the next starts, and where For you's last days end on it. */
 export interface WallPage {
@@ -114,7 +115,9 @@ export function Civak(): React.JSX.Element {
   const wall = held && held.key === wallKey ? held : null;
   const shown = useRef(wall);
   shown.current = wall;
-  const items = wall?.items ?? null;
+  const quieted = useQuieted();
+  // Posts marked Not interested or by someone muted leave at once, before the server answers (feed/quiet.ts).
+  const items = wall ? wall.items.filter((i) => !quieted.authors.has(i.author.id) && !quieted.posts.has(quietKey(i))) : null;
   // Only a wall that arrives rises in, once per tab; one from memory is simply there.
   const arriving = useArrival(!!items && items.length > 0, 'civak');
   const [error, setError] = useState<ApiError | null>(null);
@@ -263,7 +266,7 @@ export function Civak(): React.JSX.Element {
               <Fragment key={item.key}>
                 {/* For you's last days end here; older posts follow, newest first. */}
                 {item.key === wall?.olderKey && <CaughtUp />}
-                <FeedCard item={item} onChanged={replace} onRemoved={drop} />
+                <FeedCard item={item} onChanged={replace} onRemoved={drop} onWall />
               </Fragment>
             ))}
           </div>

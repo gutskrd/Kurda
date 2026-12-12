@@ -16,6 +16,7 @@ import { useT } from '../i18n/I18nProvider';
 import { useMediaQuery } from '../lib/useMediaQuery';
 import { FeedbackHost } from '../feedback/FeedbackHost';
 import { OfflinePill } from '../net/OfflinePill';
+import { SnackBar } from '../components/SnackBar';
 
 /**
  * The app shell; pages set their own container and header. One list of places (`useNavLinks`, shared with the landing
@@ -61,6 +62,8 @@ export function AppLayout(): React.JSX.Element {
       <InviteBanner />
       {/* web-race-rating: the one-time rating box after a first finished game */}
       <FeedbackHost />
+      {/* a brief confirmation such as a post saved, just above the bar of places */}
+      <SnackBar />
       </PlayProvider>
     </RailProvider>
   );

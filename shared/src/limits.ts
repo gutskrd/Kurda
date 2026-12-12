@@ -22,6 +22,8 @@ export const MAX_FRIEND_REQUESTS_RECEIVED = 500;
  * only bounds a script, and reporting is always there too.
  */
 export const MAX_BLOCKS = 5000;
+/** Accounts one person has muted, which keeps their posts off the wall without a block; bounded only against a script. */
+export const MAX_MUTES = 5000;
 /** Words saved from the dictionary: years of learning, and still a list a phone can show. */
 export const MAX_SAVED_WORDS = 5000;
 /** Game invites one person sent still awaiting an answer; an invite lasts fifteen minutes and asks up to seven friends. */
@@ -68,6 +70,7 @@ export const LIMITS = {
   friend_requests_sent: MAX_FRIEND_REQUESTS_SENT,
   friend_requests_received: MAX_FRIEND_REQUESTS_RECEIVED,
   blocks: MAX_BLOCKS,
+  mutes: MAX_MUTES,
   saved_words: MAX_SAVED_WORDS,
   play_invites_pending: MAX_PENDING_PLAY_INVITES,
   hosted_games: MAX_HOSTED_GAMES,
