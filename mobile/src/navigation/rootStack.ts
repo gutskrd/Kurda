@@ -14,6 +14,8 @@ export type TabParamList = {
   Learn: { view?: LearnView; code?: string } | undefined;
   Messages: undefined;
   Profile: undefined;
+  /** The "+" in the middle of the system bar: never shown, since pressing it opens the composer over the tabs. */
+  Post: undefined;
 };
 
 /** How a new post starts from the "+": on the camera, or with the words ready to type. */

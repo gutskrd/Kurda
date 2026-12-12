@@ -5,7 +5,7 @@ import { failureText, useOptimistic, useOptimisticSend } from '../lib/optimistic
 import { Avatar } from '../components/Avatar';
 import { TickCount } from '../components/TickCount';
 import { useCountForms } from '../components/Count';
-import { BookmarkIcon, CommentIcon, HeartIcon, RepostIcon } from '../components/icons';
+import { BookmarkIcon, CommentIcon, HeartIcon, RepostedIcon, RepostIcon } from '../components/icons';
 import { useProfileModal } from '../profile/ProfileModal';
 import { SharePost } from './SharePost';
 import { PostGiftButton, PostGiftsRow } from './PostGifts';
@@ -361,7 +361,7 @@ export function PostActions({
           title={signedIn ? (e.reposted ? t('repost.undo') : t('repost.do')) : t('repost.signIn')}
           onClick={() => toggle('repost')}
         >
-          <RepostIcon size={20} weight={e.reposted ? 'bold' : 'regular'} />
+          {e.reposted ? <RepostedIcon size={20} /> : <RepostIcon size={20} />}
           {e.reposts > 0 && <TickCount value={e.reposts} format={short} className="fcard-count" />}
         </button>
       )}

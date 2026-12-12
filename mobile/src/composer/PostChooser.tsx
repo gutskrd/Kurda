@@ -17,6 +17,22 @@ import { useTheme } from '../theme/ThemeProvider';
  * account, or one a parent has kept from posting, goes straight to the composer, which says why.
  */
 
+/**
+ * The way into a new post from the tab bar's "+": straight to the composer with the words ready to type, since its
+ * toolbar holds the camera and the pictures. A guest is offered an account instead; a held account, or one a parent
+ * has kept from posting, still reaches the composer, which says why.
+ */
+export function useStartPost(): () => void {
+  const navigation = useNavigation<RootNavigation>();
+  const { require } = useAccountGate();
+  const held = useAccountHeld();
+  const postsOff = useParentalOff('posts');
+  return useCallback(() => {
+    if (!require('post')) return;
+    navigation.navigate('Compose', held || postsOff ? undefined : { start: 'write' });
+  }, [require, held, postsOff, navigation]);
+}
+
 /** Each way's name and how the composer opens for it. */
 const WAYS: Record<PostWay, { label: TranslationKey; params: NonNullable<RootStackParamList['Compose']> }> = {
   camera: { label: 'postCamera.take', params: { start: 'camera' } },

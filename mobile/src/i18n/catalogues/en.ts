@@ -1199,6 +1199,7 @@ export const en: Catalog = {
   'username.rule.noLetter': 'Must contain at least one letter.',
   'username.hint': '{min}–{max} characters: lowercase letters, ç ê î ş û, numbers, dots and underscores.',
   'nav.messages': 'Messages',
+  'nav.post': 'Post',
   'shop.itemIsYours': '{name} is yours!',
   'shop.priceChanged': 'Price changed',
   'shop.priceChangedBody': 'This item’s price has changed. Have a look and try again.',

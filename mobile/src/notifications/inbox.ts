@@ -287,7 +287,7 @@ export function noticeKind(item: Pick<InboxItem, 'category' | 'data'>): NoticeKi
     case 'friends':
       return { icon: 'people', reward: false };
     case 'games':
-      return { icon: 'play', reward: false };
+      return { icon: 'game', reward: false };
     case 'events':
       return { icon: 'calendar', reward: true };
     case 'progress':

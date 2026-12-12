@@ -1198,6 +1198,7 @@ export const nl: Catalog = {
   'username.rule.noLetter': 'Moet minstens één letter bevatten.',
   'username.hint': '{min}–{max} tekens: kleine letters, ç ê î ş û, cijfers, punten en underscores.',
   'nav.messages': 'Berichten',
+  'nav.post': 'Plaatsen',
   'shop.itemIsYours': '{name} is van jou!',
   'shop.priceChanged': 'Prijs gewijzigd',
   'shop.priceChangedBody': 'De prijs van dit item is gewijzigd. Bekijk het en probeer het opnieuw.',

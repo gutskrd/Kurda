@@ -18,13 +18,10 @@ import { BookOpen } from '@phosphor-icons/react/dist/icons/BookOpen';
 import { BookOpenText } from '@phosphor-icons/react/dist/icons/BookOpenText';
 import { Bell } from '@phosphor-icons/react/dist/icons/Bell';
 import { BellSlash } from '@phosphor-icons/react/dist/icons/BellSlash';
-import { BookmarkSimple } from '@phosphor-icons/react/dist/icons/BookmarkSimple';
 import { CalendarBlank } from '@phosphor-icons/react/dist/icons/CalendarBlank';
 import { CaretRight } from '@phosphor-icons/react/dist/icons/CaretRight';
-import { ChatCircle } from '@phosphor-icons/react/dist/icons/ChatCircle';
 import { Eye } from '@phosphor-icons/react/dist/icons/Eye';
 import { EyeSlash } from '@phosphor-icons/react/dist/icons/EyeSlash';
-import { PuzzlePiece } from '@phosphor-icons/react/dist/icons/PuzzlePiece';
 import { House } from '@phosphor-icons/react/dist/icons/House';
 import { Newspaper } from '@phosphor-icons/react/dist/icons/Newspaper';
 import { Storefront } from '@phosphor-icons/react/dist/icons/Storefront';
@@ -36,11 +33,7 @@ import { Flag } from '@phosphor-icons/react/dist/icons/Flag';
 import { SignOut } from '@phosphor-icons/react/dist/icons/SignOut';
 import { Gear } from '@phosphor-icons/react/dist/icons/Gear';
 import { Gift } from '@phosphor-icons/react/dist/icons/Gift';
-import { ShareNetwork } from '@phosphor-icons/react/dist/icons/ShareNetwork';
 import { LinkSimple } from '@phosphor-icons/react/dist/icons/LinkSimple';
-import { PaperPlaneTilt } from '@phosphor-icons/react/dist/icons/PaperPlaneTilt';
-import { Repeat } from '@phosphor-icons/react/dist/icons/Repeat';
-import { Heart } from '@phosphor-icons/react/dist/icons/Heart';
 import { Image as ImageGlyph } from '@phosphor-icons/react/dist/icons/Image';
 import { List } from '@phosphor-icons/react/dist/icons/List';
 import { Moon } from '@phosphor-icons/react/dist/icons/Moon';
@@ -182,13 +175,18 @@ function currency(draw: (opts: CurrencyOptions) => string, fallbackSize: number)
   };
 }
 
-/** One of Hevalo's own glyphs (shared `HEVALO_GLYPHS`), drawn as the family's are: in the text's colour, hidden from readers. */
-function drawn(glyph: HevaloGlyph, fallbackSize: number) {
-  return function DrawnIcon({ size = fallbackSize, className }: P): React.JSX.Element {
+/**
+ * One of Hevalo's own glyphs (shared `HEVALO_GLYPHS`), drawn as the family's are: in the text's colour, hidden from
+ * readers. `fill` draws its solid partner where it has one, and `bold` thickens the line by half, as on the phone.
+ */
+function drawn(glyph: HevaloGlyph, fallbackSize: number, solid?: HevaloGlyph) {
+  return function DrawnIcon({ size = fallbackSize, className, weight = ICON_WEIGHT }: P): React.JSX.Element {
+    const shape = weight === 'fill' && solid ? solid : glyph;
+    const bold = weight === 'bold' ? { stroke: 'currentColor', strokeWidth: 8, strokeLinejoin: 'round' as const } : null;
     return (
-      <svg width={size} height={size} viewBox="0 0 256 256" fill="currentColor" className={className} aria-hidden="true" focusable="false">
-        {HEVALO_GLYPHS[glyph].map((d) => (
-          <path key={d} d={d} />
+      <svg width={size} height={size} viewBox="0 0 256 256" fill="currentColor" className={className} data-weight={weight} aria-hidden="true" focusable="false">
+        {HEVALO_GLYPHS[shape].map((d) => (
+          <path key={d} d={d} {...bold} />
         ))}
       </svg>
     );
@@ -200,11 +198,11 @@ export const PersonGlyph = /*#__PURE__*/ named(User, 128, 'fill');
 
 export const BookIcon = /*#__PURE__*/ named(BookOpen, 22);
 export const FeatherIcon = /*#__PURE__*/ named(PenNib, 22);
-/* A puzzle piece rather than a gamepad: these are word games. */
-export const GameIcon = /*#__PURE__*/ named(PuzzlePiece, 22);
+/** A game pad's outline: games played together, in the same soft line as the wall's actions; solid where games is chosen. */
+export const GameIcon = /*#__PURE__*/ drawn('game', 22, 'game-fill');
 export const PhotoIcon = /*#__PURE__*/ named(ImageGlyph, 22);
-export const HeartIcon = /*#__PURE__*/ named(Heart, 22);
-export const CommentIcon = /*#__PURE__*/ named(ChatCircle, 22);
+export const HeartIcon = /*#__PURE__*/ drawn('heart', 22, 'heart-fill');
+export const CommentIcon = /*#__PURE__*/ drawn('chat', 22);
 export const TrophyIcon = /*#__PURE__*/ named(Trophy, 22);
 /** One person: a profile, an account, you. */
 export const UserIcon = /*#__PURE__*/ named(User, 22);
@@ -240,16 +238,20 @@ export const CheckIcon = /*#__PURE__*/ named(Check, 22, 'bold');
 export const LockIcon = /*#__PURE__*/ named(Lock, 22);
 export const ChevronIcon = /*#__PURE__*/ named(CaretRight, 18);
 export const GiftIcon = /*#__PURE__*/ named(Gift, 22);
-/** The network glyph rather than iOS's box-and-arrow, which means "share" on one platform only. */
-export const ShareIcon = /*#__PURE__*/ named(ShareNetwork, 22);
+/** The paper plane, as for sending: one picture for passing something on, on every platform. */
+export const ShareIcon = /*#__PURE__*/ drawn('share', 22, 'send-fill');
 /** The address of a thing, for copying. */
 export const LinkIcon = /*#__PURE__*/ named(LinkSimple, 22);
 /** Your friend code, the one a friend scans to find you. */
 export const QrCodeIcon = /*#__PURE__*/ named(QrCode, 22);
-/** Sending to a person. */
-export const SendIcon = /*#__PURE__*/ named(PaperPlaneTilt, 22);
+/** Sending to a person, and Messages. */
+export const SendIcon = /*#__PURE__*/ drawn('send', 22, 'send-fill');
 /** Posting it again on your own wall. */
-export const RepostIcon = /*#__PURE__*/ named(Repeat, 22);
+export const RepostIcon = /*#__PURE__*/ drawn('repost', 22);
+/** Reposted: the arrows with a tick inside. */
+export const RepostedIcon = /*#__PURE__*/ drawn('repost-done', 22);
+/** Starting a post. */
+export const PostIcon = /*#__PURE__*/ drawn('post', 22);
 export const MenuIcon = /*#__PURE__*/ named(List, 22);
 export const CloseIcon = /*#__PURE__*/ named(X, 22);
 export const MoonIcon = /*#__PURE__*/ named(Moon, 20);
@@ -264,12 +266,12 @@ export const SlidersIcon = /*#__PURE__*/ named(SlidersHorizontal, 22);
 export const DrawIcon = /*#__PURE__*/ named(Pencil, 22);
 /** Something written that can be corrected, such as the address a code was sent to. */
 export const EditIcon = /*#__PURE__*/ named(Pencil, 22);
-export const BookmarkIcon = /*#__PURE__*/ named(BookmarkSimple, 22);
+export const BookmarkIcon = /*#__PURE__*/ drawn('bookmark', 22, 'bookmark-fill');
 export const BellIcon = /*#__PURE__*/ named(Bell, 22);
 /** A conversation that does not buzz the phone. */
 export const BellSlashIcon = /*#__PURE__*/ named(BellSlash, 22);
 /** One bubble: a conversation, whether it has two people or ten. */
-export const ChatsIcon = /*#__PURE__*/ named(ChatCircle, 22);
+export const ChatsIcon = /*#__PURE__*/ drawn('chat', 22);
 export const TextIcon = /*#__PURE__*/ named(TextAa, 22);
 /** The dictionary: an open book with lines of text, unlike Learn's plain `BookOpen`. */
 export const DictionaryIcon = /*#__PURE__*/ named(BookOpenText, 22);

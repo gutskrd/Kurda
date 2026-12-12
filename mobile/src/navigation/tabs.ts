@@ -30,6 +30,12 @@ export const TABS: readonly TabDef[] = [
   { name: 'Profile', labelKey: 'nav.profile', icon: 'person', activeIcon: 'person', path: 'profile' },
 ] as const;
 
+/**
+ * The "+" in the middle of the system tab bar. It is not a page: pressing it opens the composer over the tabs, so it
+ * sits between the four as the way to post from anywhere.
+ */
+export const POST_TAB = { name: 'Post', labelKey: 'nav.post', icon: 'post' } as const satisfies { name: 'Post'; labelKey: TranslationKey; icon: string };
+
 /** Linking config: hevalo://learn opens the Learn tab, and so on. */
 export function linkingScreens(): Record<TabName, string> {
   return Object.fromEntries(TABS.map((t) => [t.name, t.path])) as Record<TabName, string>;

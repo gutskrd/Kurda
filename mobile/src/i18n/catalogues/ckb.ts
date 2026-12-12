@@ -1200,6 +1200,7 @@ export const ckb: Catalog = {
   'username.rule.noLetter': 'دەبێت لانیکەم یەک پیتی تێدابێت.',
   'username.hint': 'لە {min} تا {max} پیت: پیتی بچووکی لاتینی و ç ê î ş û، ژمارە، خاڵ و هێڵی ژێرەوە.',
   'nav.messages': 'پەیامەکان',
+  'nav.post': 'بڵاوی بکەرەوە',
   'shop.itemIsYours': '{name} بوو بە هی تۆ!',
   'shop.priceChanged': 'نرخ گۆڕا',
   'shop.priceChangedBody': 'نرخی ئەم شتە گۆڕا. تکایە بیبینەوە و دووبارە هەوڵ بدەرەوە.',

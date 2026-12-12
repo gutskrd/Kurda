@@ -177,7 +177,7 @@ export function PostActions({
         />
         {held ? null : (
           <Action
-            icon="repost"
+            icon={e.reposted ? 'repost-done' : 'repost'}
             on={e.reposted}
             tint={e.reposted ? colors.success : undefined}
             label={e.reposted ? t('repost.undo') : t('repost.do')}
@@ -187,7 +187,7 @@ export function PostActions({
         )}
         <View style={styles.spacer} />
         {giftable ? <Action icon="gift" label={t('post.gift')} onPress={gifts.give} /> : null}
-        {/* Sharing has its own glyph: the paper plane means Messages and Send. */}
+        {/* The paper plane, as on Messages: one picture for passing something on. */}
         {held ? null : <Action icon="share" label={t('share.post')} onPress={() => setSharing(true)} />}
         <Action
           icon={e.bookmarked ? 'bookmark-fill' : 'bookmark'}

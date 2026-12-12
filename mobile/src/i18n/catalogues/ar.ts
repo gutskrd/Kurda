@@ -1198,6 +1198,7 @@ export const ar: Catalog = {
   'username.rule.noLetter': 'يجب أن يحتوي على حرف واحد على الأقل.',
   'username.hint': 'من {min} إلى {max} حرفًا: أحرف لاتينية صغيرة و ç ê î ş û وأرقام ونقاط وشرطات سفلية.',
   'nav.messages': 'الرسائل',
+  'nav.post': 'نشر',
   'shop.itemIsYours': '{name} أصبح لك!',
   'shop.priceChanged': 'تغيّر السعر',
   'shop.priceChangedBody': 'تغيّر سعر هذا العنصر. يُرجى مراجعته والمحاولة مرة أخرى.',

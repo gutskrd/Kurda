@@ -26,7 +26,7 @@ export const SWITCH_ICON: Record<ParentalSwitch, IconName> = {
   chat: 'chat',
   letters: 'mail',
   posts: 'compose',
-  games: 'play',
+  games: 'game',
   friends: 'user-plus',
   purchases: 'cart',
 };

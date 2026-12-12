@@ -1199,6 +1199,7 @@ export const tr: Catalog = {
   'username.rule.noLetter': 'En az bir harf içermeli.',
   'username.hint': '{min}–{max} karakter: küçük harfler, ç ê î ş û, rakamlar, nokta ve alt çizgi.',
   'nav.messages': 'Mesajlar',
+  'nav.post': 'Yayınla',
   'shop.itemIsYours': '{name} artık senin!',
   'shop.priceChanged': 'Fiyat değişti',
   'shop.priceChangedBody': 'Bu ürünün fiyatı değişti. Lütfen gözden geçirip tekrar dene.',

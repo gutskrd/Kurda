@@ -1199,6 +1199,7 @@ export const de: Catalog = {
   'username.rule.noLetter': 'Muss mindestens einen Buchstaben enthalten.',
   'username.hint': '{min}–{max} Zeichen: Kleinbuchstaben, ç ê î ş û, Zahlen, Punkte und Unterstriche.',
   'nav.messages': 'Nachrichten',
+  'nav.post': 'Posten',
   'shop.itemIsYours': '{name} gehört dir!',
   'shop.priceChanged': 'Preis geändert',
   'shop.priceChangedBody': 'Der Preis dieses Artikels hat sich geändert. Bitte prüfe ihn und versuche es erneut.',

@@ -1201,6 +1201,7 @@ export const ku: Catalog = {
   'username.rule.noLetter': 'Divê herî kêm tîpek tê de hebe.',
   'username.hint': 'Ji {min} heta {max} tîpan: tîpên biçûk (ç ê î ş û jî), hejmar, xal û xêzikên jêrîn.',
   'nav.messages': 'Peyam',
+  'nav.post': 'Biweşîne',
   'shop.itemIsYours': '{name} ya te ye!',
   'shop.priceChanged': 'Biha guherî',
   'shop.priceChangedBody': 'Bihayê vî tiştî guherî. Ji kerema xwe lê binêre û dîsa biceribîne.',

@@ -1199,6 +1199,7 @@ export const fr: Catalog = {
   'username.rule.noLetter': 'Doit contenir au moins une lettre.',
   'username.hint': 'De {min} à {max} caractères : lettres minuscules, ç ê î ş û, chiffres, points et tirets bas.',
   'nav.messages': 'Messages',
+  'nav.post': 'Publier',
   'shop.itemIsYours': '{name} est à toi !',
   'shop.priceChanged': 'Le prix a changé',
   'shop.priceChangedBody': 'Le prix de cet article a changé. Vérifie-le et réessaie.',

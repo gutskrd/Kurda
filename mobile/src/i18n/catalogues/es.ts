@@ -1200,6 +1200,7 @@ export const es: Catalog = {
   'username.rule.noLetter': 'Debe contener al menos una letra.',
   'username.hint': 'De {min} a {max} caracteres: letras minúsculas, ç ê î ş û, números, puntos y guiones bajos.',
   'nav.messages': 'Mensajes',
+  'nav.post': 'Publicar',
   'shop.itemIsYours': '¡{name} es tuyo!',
   'shop.priceChanged': 'El precio ha cambiado',
   'shop.priceChangedBody': 'El precio de este artículo ha cambiado. Revísalo e inténtalo de nuevo.',

@@ -1744,6 +1744,7 @@ export type TranslationKey =
   | 'username.rule.noLetter'
   | 'username.hint'
   | 'nav.messages'
+  | 'nav.post'
   | 'shop.itemIsYours'
   | 'shop.priceChanged'
   | 'shop.priceChangedBody'

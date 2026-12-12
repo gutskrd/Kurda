@@ -1,6 +1,6 @@
 import type { ChatMessageKind } from '@kurda/shared';
 import type { Translate } from '../api/errors';
-import type { IconName } from '../theme/icon-paths';
+import type { IconName } from '../theme/Icon';
 
 /**
  * The line a conversation list shows for its last message. A gift, a game card or a one-tap thanks has no words of its
@@ -24,7 +24,7 @@ export function messagePreview(convo: { lastMessage: string; lastKind?: ChatMess
 /** The glyph drawn before that line when the last message was a card: the gift's glyph or the game's play mark. */
 export function previewIcon(kind: ChatMessageKind | undefined): IconName | null {
   if (kind === 'gift') return 'gift';
-  if (kind === 'game') return 'play';
+  if (kind === 'game') return 'game';
   if (kind === 'thanks') return 'heart-fill';
   return null;
 }
