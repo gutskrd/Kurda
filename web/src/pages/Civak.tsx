@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { Fragment, useCallback, useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { DEFAULT_FEED_PERIOD, DEFAULT_FEED_SORT, isFeedPeriod, isFeedSort, sortRanks } from '@kurda/shared';
+import { DEFAULT_FEED_PERIOD, DEFAULT_FEED_SORT, FEED_FIRST_PAGE, isFeedPeriod, isFeedSort, sortRanks } from '@kurda/shared';
 import { useAuth } from '../auth/AuthProvider';
 import { describeError } from '../lib/api';
 import type { ApiError, FeedItem } from '../lib/types';
@@ -10,6 +10,8 @@ import { FeedSkeleton } from '../components/skeletons';
 import { FeedCard } from '../feed/FeedCard';
 import { DEFAULT_FILTER, FeedFilter, FeedFilterChips, isDefaultFilter, useFeedFilter, type FeedFilterValue } from '../feed/FeedFilter';
 import { PostButton } from '../feed/PostButton';
+import { CaughtUp } from '../feed/CaughtUp';
+import { feedPath } from '../feed/feedPath';
 import { asSection, kindWithin } from '../feed/postKinds';
 import { EventCard } from '../events/EventCard';
 import { TodayCard } from '../home/TodayCard';
@@ -19,29 +21,46 @@ import { lastAnswer, remember } from '../lib/apiMemory';
 import { useMemoryOwner } from '../lib/useApi';
 import { HeldBanner } from '../reports/HeldNotice';
 
-const PAGE = 20;
+/** One page as the server sends it: its posts, where the next starts, and where For you's last days end on it. */
+export interface WallPage {
+  items: FeedItem[];
+  next?: string | null;
+  olderFrom?: number | null;
+}
 
-/** The wall as it stands: posts, the server's next offset and whether there is more, keyed by the filter and order it was fetched for. */
+/**
+ * The wall as it stands, keyed by the filter and order it was fetched for: its posts, the cursor the next page starts
+ * from (null at the end), and the first post past For you's last days, where the "all caught up" line goes.
+ */
 interface Wall {
   key: string;
   items: FeedItem[];
-  nextOffset: number;
-  more: boolean;
+  next: string | null;
+  olderKey: string | null;
 }
+
+/** The first post of `page` past the last days, if the line falls on it. */
+const olderOn = (page: WallPage): string | null => (page.olderFrom != null ? (page.items[page.olderFrom]?.key ?? null) : null);
+
+/** Where the caught-up line goes on `items`: above `key`, unless that is the very first post, when there was nothing recent to be caught up on. */
+const lineAt = (items: FeedItem[], key: string | null): string | null => (key && items.findIndex((i) => i.key === key) > 0 ? key : null);
 
 /**
  * Lays a fresh first page over the wall already showing (from memory, or before a refresh after posting). The new page
  * leads, and what was read further down stays under it, so returning to a scrolled wall keeps its place. A post that was
  * on the old first page and is in neither now, with nothing new pushing it out, was taken down and goes.
  */
-export function firstPage(showing: Wall | null, key: string, page: FeedItem[]): Wall {
+export function firstPage(showing: Wall | null, key: string, page: WallPage): Wall {
   const held = showing?.items ?? [];
-  if (!showing || held.length <= PAGE) return { key, items: page, nextOffset: page.length, more: page.length === PAGE };
-  const fresh = new Set(page.map((i) => i.key));
+  const next = page.next ?? null;
+  if (!showing || held.length <= FEED_FIRST_PAGE) return { key, items: page.items, next, olderKey: lineAt(page.items, olderOn(page)) };
+  const fresh = new Set(page.items.map((i) => i.key));
   const before = new Set(held.map((i) => i.key));
-  const nothingNew = page.every((i) => before.has(i.key));
-  const rest = held.filter((i, at) => !fresh.has(i.key) && !(nothingNew && at < PAGE));
-  return { key, items: [...page, ...rest], nextOffset: Math.max(showing.nextOffset, page.length), more: showing.more };
+  const nothingNew = page.items.every((i) => before.has(i.key));
+  const rest = held.filter((i, at) => !fresh.has(i.key) && !(nothingNew && at < FEED_FIRST_PAGE));
+  const items = [...page.items, ...rest];
+  // The line stays where it was read unless the fresh page draws it.
+  return { key, items, next: showing.next, olderKey: lineAt(items, olderOn(page) ?? showing.olderKey) };
 }
 
 /**
@@ -99,37 +118,33 @@ export function Civak(): React.JSX.Element {
   // Only a wall that arrives rises in, once per tab; one from memory is simply there.
   const arriving = useArrival(!!items && items.length > 0, 'civak');
   const [error, setError] = useState<ApiError | null>(null);
-  const more = wall?.more ?? false;
+  const more = !!wall?.next;
   const [loadingMore, setLoadingMore] = useState(false);
   const fetchingMore = useRef(false);
 
   const load = useCallback(
-    async (offset: number): Promise<void> => {
-      const query = new URLSearchParams({ section, limit: String(PAGE), offset: String(offset) });
-      if (kind) query.set('kind', kind);
-      // The plain wall's order is left out, so its address is unchanged.
-      if (sort !== DEFAULT_FEED_SORT) query.set('sort', sort);
-      if (sortRanks(sort) && period !== DEFAULT_FEED_PERIOD) query.set('period', period);
-      const res = await client.get<{ items: FeedItem[] }>(`/feed?${query}`);
+    async (cursor: string | null): Promise<void> => {
+      const res = await client.get<WallPage>(feedPath({ section, kind, sort, period, cursor }));
       // The filter or order changed while this was in flight, so it belongs to another wall.
       if (wallNow.current !== wallKey) return;
       if (!res.ok) {
         // A wall already on screen stays when the server cannot be reached; an empty one says why.
         if (shown.current && shown.current.items.length > 0) return;
         setError(res.error);
-        setWall({ key: wallKey, items: [], nextOffset: 0, more: false });
+        setWall({ key: wallKey, items: [], next: null, olderKey: null });
         return;
       }
       setError(null);
-      const batch = res.data.items ?? [];
+      const page: WallPage = { ...res.data, items: res.data.items ?? [] };
       setWall((prev) => {
         const showing = prev && prev.key === wallKey ? prev : null;
-        if (offset === 0) return firstPage(showing, wallKey, batch);
+        if (cursor === null) return firstPage(showing, wallKey, page);
         // A ranked wall can shift between pages (a post liked meanwhile moves up), so a post already shown is skipped.
         const before = showing?.items ?? [];
         const seen = new Set(before.map((i) => i.key));
-        // The server's next offset, which is not always the number of cards shown.
-        return { key: wallKey, items: [...before, ...batch.filter((i) => !seen.has(i.key))], nextOffset: offset + batch.length, more: batch.length === PAGE };
+        const items = [...before, ...page.items.filter((i) => !seen.has(i.key))];
+        // The line goes once, before the first older post.
+        return { key: wallKey, items, next: page.next ?? null, olderKey: lineAt(items, showing?.olderKey ?? olderOn(page)) };
       });
     },
     [client, section, kind, sort, period, wallKey],
@@ -141,7 +156,7 @@ export function Civak(): React.JSX.Element {
   useEffect(() => {
     setError(null);
     setWall(recallNow.current(wallKey));
-    void load(0);
+    void load(null);
   }, [load, wallKey]);
 
   // What is on the wall now is what returning shows (never a wall that only failed to load).
@@ -150,16 +165,16 @@ export function Civak(): React.JSX.Element {
   }, [who, wall, error]);
 
   /* The next page loads as the wall's end nears; the button under it stays for keyboards, screen readers and old browsers. */
-  const nextOffset = wall?.nextOffset ?? 0;
+  const next = wall?.next ?? null;
   const loadMore = useCallback(async (): Promise<void> => {
     // One page at a time: the end can be seen and the button pressed while one is in flight.
-    if (fetchingMore.current) return;
+    if (fetchingMore.current || !next) return;
     fetchingMore.current = true;
     setLoadingMore(true);
-    await load(nextOffset);
+    await load(next);
     fetchingMore.current = false;
     setLoadingMore(false);
-  }, [load, nextOffset]);
+  }, [load, next]);
   const end = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const el = end.current;
@@ -168,8 +183,8 @@ export function Civak(): React.JSX.Element {
       (entries) => {
         if (entries.some((e) => e.isIntersecting)) void loadMore();
       },
-      // A screen and a half early, so posts are usually there before the reader is.
-      { rootMargin: '0px 0px 150% 0px' },
+      // Two screens early, so the next posts and their pictures are there before the reader is.
+      { rootMargin: '0px 0px 200% 0px' },
     );
     watcher.observe(el);
     return () => watcher.disconnect();
@@ -193,7 +208,7 @@ export function Civak(): React.JSX.Element {
           <h1 className="page-title">{t('civak.title')}</h1>
           <div className="civak-tools">
             <FeedFilter control={filter} value={value} />
-            <PostButton onPosted={() => void load(0)} />
+            <PostButton onPosted={() => void load(null)} />
           </div>
         </div>
         <p className="page-sub">{t('civak.subtitle')}</p>
@@ -215,7 +230,7 @@ export function Civak(): React.JSX.Element {
 
       {/* A wall that could not be read says so alone, not also that it is empty. */}
       {error && !items?.length ? (
-        <ErrorState message={describeError(error, t)} onRetry={() => void load(0)} />
+        <ErrorState message={describeError(error, t)} onRetry={() => void load(null)} />
       ) : items === null ? (
         <FeedSkeleton label="civak.loading" />
       ) : items.length === 0 ? (
@@ -245,7 +260,11 @@ export function Civak(): React.JSX.Element {
           {/* The first screenful rises in once as the wall arrives (styles/motion.css). */}
           <div className={arriving ? 'feed rise-in' : 'feed'}>
             {items.map((item) => (
-              <FeedCard key={item.key} item={item} onChanged={replace} onRemoved={drop} />
+              <Fragment key={item.key}>
+                {/* For you's last days end here; older posts follow, newest first. */}
+                {item.key === wall?.olderKey && <CaughtUp />}
+                <FeedCard item={item} onChanged={replace} onRemoved={drop} />
+              </Fragment>
             ))}
           </div>
           {more && (

@@ -385,7 +385,7 @@ describe('a post in the chain', () => {
 describe('the wall', () => {
   it('drops a deleted post at once, and every repost of it', async () => {
     testAuth.client = fakeClient({
-      'GET /feed?section=all&limit=20&offset=0': ok({
+      'GET /feed?section=all&sort=foryou&limit=8': ok({
         items: [item(), item({ key: 'repost:u2:library:p1' }), item({ key: 'library:p2', id: 'p2', title: 'Roj' })],
       }),
       'GET /chat/conversations': ok({ conversations: [] }),
@@ -408,7 +408,7 @@ describe('the wall', () => {
 
   it('leaves a post out while its delete is on its way, and brings it back in its place if refused', async () => {
     testAuth.client = fakeClient({
-      'GET /feed?section=all&limit=20&offset=0': ok({ items: [item(), item({ key: 'library:p2', id: 'p2', title: 'Roj' })] }),
+      'GET /feed?section=all&sort=foryou&limit=8': ok({ items: [item(), item({ key: 'library:p2', id: 'p2', title: 'Roj' })] }),
       'GET /chat/conversations': ok({ conversations: [] }),
       'GET /me/groups/unread': ok({ unread: [] }),
       'GET /friends/requests': ok({ requests: [] }),
@@ -430,7 +430,7 @@ describe('the wall', () => {
 
   it('shows the empty wall, without the sort chip, while its only post is being deleted', async () => {
     testAuth.client = fakeClient({
-      'GET /feed?section=all&limit=20&offset=0': ok({ items: [item()] }),
+      'GET /feed?section=all&sort=foryou&limit=8': ok({ items: [item()] }),
       'GET /chat/conversations': ok({ conversations: [] }),
       'GET /me/groups/unread': ok({ unread: [] }),
       'GET /friends/requests': ok({ requests: [] }),

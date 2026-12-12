@@ -166,6 +166,38 @@ The halves go by what a post has:
 
 A photo with a paragraph under it is in both halves, and once on the full wall.
 
+### Paging and order
+
+The apps ask for 8 posts first and 10 at a time after that (`FEED_FIRST_PAGE`,
+`FEED_NEXT_PAGE` in `shared/src/feed-sort.ts`), two screens before the reader
+reaches the end. Each page carries `next`, an opaque cursor for the page after
+it (null at the end); a cursor from one order is refused with `BAD_CURSOR` in
+another. Newest and oldest page by exact time and id, so a post written while
+someone reads never pushes a post they saw onto the next page. Older apps still
+send `offset` and get the same posts as before.
+
+`sort` is `foryou` (the apps' default), `newest`, `oldest`, `popular` or
+`discussed`; a request without it reads newest first, as it always did.
+
+For you (`api/src/feed/forYou.ts`) ranks the posts of the last 7 days, at most
+400, and then carries on with everything older, newest first. A post's score is
+
+    (1 + hearts and reposts + 2 × comments) ^ 0.75
+      × 2 for the reader's own posts and their friends'
+      × 1.25 for an author who joined in the last 14 days
+      ÷ (hours since posting + 2) ^ 1.2
+
+The same author never appears twice in a row. The page where the 7 days end
+carries `olderFrom`, the index of its first older post, and the apps draw a
+"You're all caught up" line above it. A For you walk is scored as of the time
+it started, so hearts given while someone scrolls do not reshuffle the pages
+still to come; the apps also skip a post they already show.
+
+Only open signals count: hearts, reposts, comments, friendships and time.
+Nothing about what someone looked at or for how long, and gifts bought with
+money never lift a post. It runs in Postgres on the wall's existing indexes,
+with no outside service. Newest first is one tap away in the sort menu.
+
 ## Follow-ups
 
 - Full-text search over titles/bodies (out of scope here).

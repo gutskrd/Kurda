@@ -1,10 +1,26 @@
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_FEED_PERIOD, DEFAULT_FEED_SORT, FEED_PERIODS, FEED_PERIOD_DAYS, FEED_SORTS, isFeedPeriod, isFeedSort, sortRanks } from './feed-sort.js';
+import {
+  DEFAULT_FEED_PERIOD,
+  DEFAULT_FEED_SORT,
+  FEED_FIRST_PAGE,
+  FEED_NEXT_PAGE,
+  FEED_PERIODS,
+  FEED_PERIOD_DAYS,
+  FEED_SORTS,
+  isFeedPeriod,
+  isFeedSort,
+  sortRanks,
+} from './feed-sort.js';
 
 describe('feed sort', () => {
-  it('opens on the newest, looking back over everything', () => {
-    expect(DEFAULT_FEED_SORT).toBe('newest');
+  it('opens on what is for you, looking back over everything', () => {
+    expect(DEFAULT_FEED_SORT).toBe('foryou');
     expect(DEFAULT_FEED_PERIOD).toBe('all');
+  });
+
+  it('asks for a small first page, then a few screens at a time', () => {
+    expect(FEED_FIRST_PAGE).toBeLessThan(FEED_NEXT_PAGE);
+    expect(FEED_NEXT_PAGE).toBeLessThanOrEqual(50);
   });
 
   it('knows its own orders and ranges, and nothing else', () => {

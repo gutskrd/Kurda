@@ -416,6 +416,43 @@
 }
 
 /* The chips over the posts while the wall is narrowed; empty, it takes no room. */
+/* For you's last days end here: a ringed check and two quiet lines, the older posts under them. */
+.feed-caught-up {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: var(--space-8) var(--space-4) var(--space-6);
+  border-bottom: 1px solid var(--separator);
+  text-align: center;
+}
+.feed-caught-up-mark {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin-bottom: var(--space-2);
+  border-radius: var(--r-pill);
+  border: 2px solid var(--accent-text);
+  color: var(--accent-text);
+}
+.feed-caught-up-title {
+  font-family: var(--font-sans);
+  font-size: var(--text);
+  font-weight: 600;
+  color: var(--ink);
+}
+.feed-caught-up-body {
+  max-width: 36ch;
+  font-size: var(--text);
+  color: var(--ink-3);
+}
+@media (max-width: 640px) {
+  .container-feed .feed .feed-caught-up {
+    margin-inline: -16px;
+  }
+}
+
 .feed-filters {
   display: flex;
   align-items: center;

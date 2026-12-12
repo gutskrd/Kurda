@@ -30,19 +30,24 @@ export interface FeedFilterValue {
   period: FeedPeriod;
 }
 
-/** The wall as it opens: everything, newest first. */
+/** The wall as it opens: everything, For you first. */
 export const DEFAULT_FILTER: FeedFilterValue = { section: 'all', kind: null, sort: DEFAULT_FEED_SORT, period: DEFAULT_FEED_PERIOD };
 
 /** "All writing" or "All pictures": a whole section chosen. */
 const ALL_OF: Partial<Record<FeedSection, MessageKey>> = { gotin: 'civak.filter.allWriting', dimen: 'civak.filter.allPictures' };
 
 const SORT_LABEL: Record<FeedSort, MessageKey> = {
+  foryou: 'feed.sort.foryou',
   newest: 'feed.sort.newest',
   oldest: 'feed.sort.oldest',
   popular: 'feed.sort.popular',
   discussed: 'feed.sort.discussed',
 };
-const SORT_HINT: Partial<Record<FeedSort, MessageKey>> = { popular: 'feed.sort.popularHint', discussed: 'feed.sort.discussedHint' };
+const SORT_HINT: Partial<Record<FeedSort, MessageKey>> = {
+  foryou: 'feed.sort.foryouHint',
+  popular: 'feed.sort.popularHint',
+  discussed: 'feed.sort.discussedHint',
+};
 const PERIOD_LABEL: Record<FeedPeriod, MessageKey> = {
   day: 'feed.period.day',
   week: 'feed.period.week',
@@ -76,7 +81,7 @@ function filterLabel(t: Translate, value: Pick<FeedFilterValue, 'section' | 'kin
   return kind ? `${t(section.labelKey)} · ${t(kind.labelKey)}` : t(section.labelKey);
 }
 
-/** The order and its range, such as "Most popular · This week", or null for newest first. */
+/** The order and its range, such as "Most popular · This week", or null for For you. */
 function sortLabel(t: Translate, value: Pick<FeedFilterValue, 'sort' | 'period'>): string | null {
   if (value.sort === DEFAULT_FEED_SORT) return null;
   const ranged = sortRanks(value.sort) && value.period !== DEFAULT_FEED_PERIOD;

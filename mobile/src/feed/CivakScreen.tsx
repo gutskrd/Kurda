@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useEffectEvent, useRef, useState } from 'react';
 import { useFocusEffect, useNavigation, useScrollToTop } from '@react-navigation/native';
-import { FlatList, RefreshControl, StyleSheet, View } from 'react-native';
+import { FlatList, Image, Platform, RefreshControl, StyleSheet, View, type ViewToken } from 'react-native';
+import { FEED_FIRST_PAGE } from '@kurda/shared';
 import { Text } from '../theme/Text';
 import { Pressable } from '../theme/Pressable';
 import { MIN_TOUCH_TARGET } from '../a11y/a11y';
@@ -23,12 +24,13 @@ import { TabHeader } from '../navigation/TopBar';
 import { useUnread } from '../messages/unread';
 import { useDirection } from '../reports/direction';
 import { useReducedMotion } from '../a11y/useReducedMotion';
-import { getFeed } from './api';
+import { getWallPage, lineAt, olderOn } from './api';
+import { CaughtUp } from './CaughtUp';
 import { useQuietRefocus } from './keep';
 import { NewPostsPill } from './NewPostsPill';
 import { FeedCard, FeedSkeleton } from './FeedCard';
 import { FriendsRow } from './FriendsRow';
-import { asSection, type FeedItem } from './types';
+import { asSection, feedImages, type FeedItem } from './types';
 import {
   DEFAULT_FILTER,
   FeedFilterSheet,
@@ -47,7 +49,8 @@ import { TodayCard } from '../home/TodayCard';
 import { HeldBanner } from '../reports/HeldNotice';
 import { usePostChooser } from '../composer/PostChooser';
 
-const PAGE = 20;
+/** How many posts below the last one in view have their pictures fetched ahead, so a picture is there as its post scrolls in. */
+const PICTURES_AHEAD = 4;
 
 /**
  * Home, laid out as the website's: the page's name and line, one "Today" card with the streak, today's quests and the
@@ -89,8 +92,12 @@ export function CivakScreen({
   const [error, setError] = useState<ApiError | null>(null);
   const [refreshing, setRefreshing] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
-  const [end, setEnd] = useState(false);
+  // Where the next page starts, as the server's last page said; null at the wall's end.
+  const [next, setNext] = useState<string | null>(null);
+  const end = next === null;
   const [moreFailed, setMoreFailed] = useState(false);
+  // The first post past For you's last days, where the "all caught up" line goes.
+  const [olderKey, setOlderKey] = useState<string | null>(null);
 
   const [filtering, setFiltering] = useState(false);
 
@@ -109,7 +116,7 @@ export function CivakScreen({
   }, [section, kind, choose]);
 
   const fetchPage = useCallback(
-    (offset: number) => getFeed(client, { section: filter.section, kind: filter.kind, sort: filter.sort, period: filter.period, limit: PAGE, offset }),
+    (cursor: string | null) => getWallPage(client, { section: filter.section, kind: filter.kind, sort: filter.sort, period: filter.period, cursor }),
     [client, filter],
   );
 
@@ -122,11 +129,11 @@ export function CivakScreen({
     shown: items,
     list: fetchPage,
     readFirst: async () => {
-      const res = await fetchPage(0);
+      const res = await fetchPage(null);
       return res.ok ? (res.data.items ?? []) : null;
     },
     keyOf: feedKey,
-    pageSize: PAGE,
+    pageSize: FEED_FIRST_PAGE,
     apply: (update) => setItems((prev) => (prev ? update(prev) : prev)),
     retry: error ? () => void refresh() : undefined,
   });
@@ -155,11 +162,12 @@ export function CivakScreen({
     setItems(null);
     forget();
     void (async () => {
-      const res = await fetchPage(0);
+      const res = await fetchPage(null);
       if (!active) return;
       if (res.ok) {
         setItems(res.data.items ?? []);
-        setEnd((res.data.items ?? []).length < PAGE);
+        setNext(res.data.next ?? null);
+        setOlderKey(olderOn({ ...res.data, items: res.data.items ?? [] }));
         setMoreFailed(false);
         setError(null);
       } else {
@@ -173,11 +181,12 @@ export function CivakScreen({
 
   const refresh = useCallback(async () => {
     setRefreshing(true);
-    const res = await fetchPage(0);
+    const res = await fetchPage(null);
     if (res.ok) {
       forget();
       setItems(res.data.items ?? []);
-      setEnd((res.data.items ?? []).length < PAGE);
+      setNext(res.data.next ?? null);
+      setOlderKey(olderOn({ ...res.data, items: res.data.items ?? [] }));
       setMoreFailed(false);
       setError(null);
     }
@@ -193,10 +202,10 @@ export function CivakScreen({
 
   // A page that did not come waits for Try again, rather than being asked for over and over as the list settles.
   const loadMore = useCallback(async (again = false) => {
-    if (loadingMore || end || !items || (moreFailed && !again)) return;
+    if (loadingMore || !next || !items || (moreFailed && !again)) return;
     setLoadingMore(true);
     setMoreFailed(false);
-    const res = await fetchPage(items.length);
+    const res = await fetchPage(next);
     if (res.ok) {
       const batch = res.data.items ?? [];
       // A ranked wall can shift between two pages: a post already shown is not shown twice.
@@ -205,10 +214,13 @@ export function CivakScreen({
         const seen = new Set(prev.map((i) => i.key));
         return [...prev, ...batch.filter((i) => !seen.has(i.key))];
       });
-      setEnd(batch.length < PAGE);
+      setNext(res.data.next ?? null);
+      // The line is drawn once, on the page where the last days end.
+      const older = olderOn({ ...res.data, items: batch });
+      setOlderKey((was) => was ?? older);
     } else setMoreFailed(true);
     setLoadingMore(false);
-  }, [fetchPage, loadingMore, end, items, moreFailed]);
+  }, [fetchPage, loadingMore, next, items, moreFailed]);
 
   /** Replace one card in place, so a like does not reload the wall. */
   const replace = useCallback((next: FeedItem) => {
@@ -219,17 +231,41 @@ export function CivakScreen({
   useEffect(() => onPostDeleted((gone) => setItems((prev) => prev && prev.filter((i) => !samePost(i, gone)))), []);
   const deleting = useDeleting();
   const shown = (items ?? []).filter((i) => !deleting(i));
+  const caughtUpAbove = lineAt(shown, olderKey);
 
   // The first screenful rises in once, as the wall arrives.
   const entering = useListEntrance(!!items && items.length > 0);
   const renderItem = useCallback(
     ({ item, index }: { item: FeedItem; index: number }) => (
       <Rise delay={entering(index)}>
+        {/* For you's last days end here; older posts follow, newest first. */}
+        {item.key === caughtUpAbove ? <CaughtUp /> : null}
         <FeedCard item={item} onChanged={replace} />
       </Rise>
     ),
-    [replace, entering],
+    [replace, entering, caughtUpAbove],
   );
+
+  /*
+   * The pictures of the next few posts are fetched while the reader is still above them, once each, so a picture is
+   * already there as its post scrolls in. The list asks for a callback that never changes, so it reads the wall from a ref.
+   */
+  const wallNow = useRef<FeedItem[]>([]);
+  useEffect(() => {
+    wallNow.current = shown;
+  });
+  const fetchedAhead = useRef(new Set<string>());
+  const onViewableItemsChanged = useCallback(({ viewableItems }: { viewableItems: ViewToken<FeedItem>[] }) => {
+    if (typeof Image.prefetch !== 'function') return;
+    const last = viewableItems.reduce((most, v) => Math.max(most, v.index ?? -1), -1);
+    for (const post of wallNow.current.slice(last + 1, last + 1 + PICTURES_AHEAD)) {
+      for (const picture of feedImages(post)) {
+        if (fetchedAhead.current.has(picture.url)) continue;
+        fetchedAhead.current.add(picture.url);
+        void Image.prefetch(picture.url).catch(() => undefined);
+      }
+    }
+  }, []);
 
   const plain = isDefaultFilter(filter);
   const narrowed = filterLabel(t, filter);
@@ -251,7 +287,16 @@ export function CivakScreen({
             contentContainerStyle={{ paddingBottom: tabBarInset }}
             refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refreshFelt(onPull)} tintColor={colors.textSecondary} />}
             onEndReached={() => void loadMore()}
-            onEndReachedThreshold={0.5}
+            // The next page is asked for two screens before the end, so it is there before the reader is.
+            onEndReachedThreshold={2}
+            // A small first screenful, then a few posts at a time, keeping about four screens around the reader drawn.
+            initialNumToRender={4}
+            maxToRenderPerBatch={4}
+            windowSize={9}
+            // Android can let go of the views of posts far out of sight; on iPhone that can blank a post as it returns.
+            removeClippedSubviews={Platform.OS === 'android'}
+            onViewableItemsChanged={onViewableItemsChanged}
+            viewabilityConfig={VIEWABLE}
             onScroll={tabScroll}
             scrollEventThrottle={64}
             showsVerticalScrollIndicator={false}
@@ -360,6 +405,9 @@ export function CivakScreen({
 
 /** The sort chip: drawn a fingertip less a little tall; the Pressable makes up its reach. */
 const CHIP = MIN_TOUCH_TARGET - 8;
+
+/** A post counts as in view once a fifth of it shows. */
+const VIEWABLE = { itemVisiblePercentThreshold: 20 };
 
 /** A post's own name on the wall: a repost and the post it repeats are two. */
 const feedKey = (item: FeedItem): string => item.key;

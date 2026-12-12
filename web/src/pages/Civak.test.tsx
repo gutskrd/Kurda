@@ -452,15 +452,16 @@ describe('Civak', () => {
       expect(button).toHaveAttribute('aria-expanded', 'true');
 
       const sortBy = within(panel()).getByRole('radiogroup', { name: 'Sort by' });
-      expect(names(sortBy)).toEqual(['Newest', 'Oldest', 'Most popular', 'Most discussed']);
-      // What the ranked two count is said under them.
+      expect(names(sortBy)).toEqual(['For you', 'Newest', 'Oldest', 'Most popular', 'Most discussed']);
+      // What the weighed orders count is said under them.
+      expect(within(sortBy).getByRole('radio', { name: 'For you' })).toHaveAccessibleDescription('Recent posts, lifted by hearts, comments and friends');
       expect(within(sortBy).getByRole('radio', { name: 'Most popular' })).toHaveAccessibleDescription('Hearts, reposts and comments');
       expect(within(sortBy).getByRole('radio', { name: 'Most discussed' })).toHaveAccessibleDescription('Most comments');
       // The order chosen now is ticked, and is where the keyboard starts.
-      const newest = within(sortBy).getByRole('radio', { name: 'Newest' });
-      expect(newest).toHaveAttribute('aria-checked', 'true');
-      expect(newest).toHaveFocus();
-      // Newest first reads everything, so there is no range to choose.
+      const forYou = within(sortBy).getByRole('radio', { name: 'For you' });
+      expect(forYou).toHaveAttribute('aria-checked', 'true');
+      expect(forYou).toHaveFocus();
+      // For you looks back over the last days on its own, so there is no range to choose.
       expect(within(panel()).queryByRole('radiogroup', { name: 'From' })).not.toBeInTheDocument();
 
       expect(names(within(panel()).getByRole('radiogroup', { name: 'Show' }))).toEqual([
@@ -475,7 +476,7 @@ describe('Civak', () => {
       ]);
       // Nothing to reset on the plain wall, and no chip while it is the plain wall.
       expect(within(panel()).getByRole('button', { name: 'Reset' })).toBeDisabled();
-      expect(screen.queryByRole('button', { name: 'Back to newest' })).not.toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Back to For you' })).not.toBeInTheDocument();
       expect(screen.queryByRole('button', { name: 'Show everything' })).not.toBeInTheDocument();
     });
 
@@ -495,7 +496,9 @@ describe('Civak', () => {
       await userEvent.click(within(panel()).getByRole('button', { name: 'Show posts' }));
       await waitFor(() => expect(queries.at(-1)).toContain('sort=popular'));
       expect(queries.at(-1)).toContain('period=week');
-      expect(queries.at(-1)).toContain('offset=0');
+      // A fresh order starts at its top, with a small first page.
+      expect(queries.at(-1)).toContain('limit=8');
+      expect(queries.at(-1)).not.toContain('cursor=');
       expect(where()).toBe('?sort=popular&period=week');
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
       const button = screen.getByRole('button', { name: 'Sort and filter: Most popular, This week' });
@@ -510,12 +513,12 @@ describe('Civak', () => {
       expect(screen.getByRole('button', { name: 'Pictures · Meme' })).toBeInTheDocument();
     });
 
-    it('goes back to the newest from the order’s ✕, keeping the kinds', async () => {
+    it('goes back to For you from the order’s ✕, keeping the kinds', async () => {
       const { queries } = await wall('/app/civak?section=dimen&kind=mim&sort=popular&period=week');
       expect(queries[0]).toContain('sort=popular');
 
-      await userEvent.click(screen.getByRole('button', { name: 'Back to newest' }));
-      await waitFor(() => expect(queries.at(-1)).not.toContain('sort='));
+      await userEvent.click(screen.getByRole('button', { name: 'Back to For you' }));
+      await waitFor(() => expect(queries.at(-1)).toContain('sort=foryou'));
       expect(queries.at(-1)).not.toContain('period=');
       expect(queries.at(-1)).toContain('kind=mim');
       expect(where()).toBe('?section=dimen&kind=mim');
@@ -554,7 +557,7 @@ describe('Civak', () => {
 
       // And the draft went with it: the panel opens on what the wall shows.
       await userEvent.click(button);
-      expect(within(panel()).getByRole('radio', { name: 'Newest' })).toHaveAttribute('aria-checked', 'true');
+      expect(within(panel()).getByRole('radio', { name: 'For you' })).toHaveAttribute('aria-checked', 'true');
       expect(within(panel()).getByRole('radio', { name: 'Everything' })).toHaveAttribute('aria-checked', 'true');
     });
 
@@ -566,7 +569,7 @@ describe('Civak', () => {
 
       const reset = within(panel()).getByRole('button', { name: 'Reset' });
       await userEvent.click(reset);
-      expect(within(panel()).getByRole('radio', { name: 'Newest' })).toHaveAttribute('aria-checked', 'true');
+      expect(within(panel()).getByRole('radio', { name: 'For you' })).toHaveAttribute('aria-checked', 'true');
       expect(within(panel()).getByRole('radio', { name: 'Everything' })).toHaveAttribute('aria-checked', 'true');
       expect(reset).toBeDisabled();
       // Still a draft.
@@ -575,7 +578,7 @@ describe('Civak', () => {
       await userEvent.click(within(panel()).getByRole('button', { name: 'Show posts' }));
       await waitFor(() => expect(queries).toHaveLength(2));
       expect(queries[1]).toContain('section=all');
-      expect(queries[1]).not.toContain('sort=');
+      expect(queries[1]).toContain('sort=foryou');
       expect(where()).toBe('');
     });
 
@@ -605,7 +608,7 @@ describe('Civak', () => {
       cleanup();
 
       const second = await wall('/app/civak?sort=random&period=decade');
-      expect(second.queries[0]).not.toContain('sort=');
+      expect(second.queries[0]).toContain('sort=foryou');
       expect(second.queries[0]).not.toContain('period=');
       expect(screen.getByRole('button', { name: 'Sort and filter' })).toBeInTheDocument();
       cleanup();
@@ -621,16 +624,16 @@ describe('Civak', () => {
       const button = screen.getByRole('button', { name: 'Sort and filter' });
       button.focus();
       await userEvent.keyboard('{Enter}');
-      expect(within(panel()).getByRole('radio', { name: 'Newest' })).toHaveFocus();
+      expect(within(panel()).getByRole('radio', { name: 'For you' })).toHaveFocus();
 
       await userEvent.keyboard('{ArrowDown}');
-      const oldest = within(panel()).getByRole('radio', { name: 'Oldest' });
-      expect(oldest).toHaveFocus();
-      expect(oldest).toHaveAttribute('aria-checked', 'true');
+      const newest = within(panel()).getByRole('radio', { name: 'Newest' });
+      expect(newest).toHaveFocus();
+      expect(newest).toHaveAttribute('aria-checked', 'true');
       await userEvent.keyboard('{End}');
       expect(within(panel()).getByRole('radio', { name: 'Most discussed' })).toHaveFocus();
       await userEvent.keyboard('{ArrowDown}');
-      expect(within(panel()).getByRole('radio', { name: 'Newest' })).toHaveFocus();
+      expect(within(panel()).getByRole('radio', { name: 'For you' })).toHaveFocus();
       await userEvent.keyboard('{ArrowUp}');
       expect(within(panel()).getByRole('radio', { name: 'Most discussed' })).toHaveAttribute('aria-checked', 'true');
 
@@ -681,7 +684,8 @@ describe('Civak', () => {
           if (!url.includes('/feed')) return jsonResponse(200, {});
           queries.push(url.slice(url.indexOf('/feed')));
           // The second page has moved on by one: its first post was the last of the first page.
-          return jsonResponse(200, { items: url.includes('offset=0') ? page(0) : url.includes('offset=20') ? page(19) : [] });
+          if (!url.includes('cursor=')) return jsonResponse(200, { items: page(0), next: 'two' });
+          return jsonResponse(200, url.includes('cursor=two') ? { items: page(19), next: 'three' } : { items: [], next: null });
         }),
       );
       renderApp(<Civak />, ['/app/civak?sort=popular']);
@@ -690,9 +694,13 @@ describe('Civak', () => {
       await screen.findByText('Post 38');
       expect(screen.getAllByText('Post 19')).toHaveLength(1);
       expect(screen.getAllByRole('article')).toHaveLength(39);
+      // A later page is a little bigger than the first.
+      expect(queries[1]).toContain('limit=10');
       // And the next page starts where the server's last one ended, not at the count shown.
       await userEvent.click(screen.getByRole('button', { name: 'Show more' }));
-      await waitFor(() => expect(queries.at(-1)).toContain('offset=40'));
+      await waitFor(() => expect(queries.at(-1)).toContain('cursor=three'));
+      // The server said that was the end, so there is nothing more to ask for.
+      await waitFor(() => expect(screen.queryByRole('button', { name: 'Show more' })).not.toBeInTheDocument());
     });
 
     it('offers the whole wall again when a filter or a range leaves it empty', async () => {
@@ -707,7 +715,7 @@ describe('Civak', () => {
       // Not "find people" — the wall has posts, just none liked today.
       expect(screen.queryByRole('link', { name: 'Find people' })).not.toBeInTheDocument();
       await userEvent.click(screen.getByRole('button', { name: 'Show everything' }));
-      await waitFor(() => expect(ranged.queries.at(-1)).not.toContain('sort='));
+      await waitFor(() => expect(ranged.queries.at(-1)).toContain('sort=foryou'));
       expect(where()).toBe('');
     });
   });
@@ -838,14 +846,16 @@ describe('Civak', () => {
 
     it('keeps what had been read further down, under the first page as it is now', () => {
       const page = (from: number, count: number) => Array.from({ length: count }, (_, i) => item(`library:p${from + i}`) as never);
-      const showing = { key: 'k', items: page(0, 40), nextOffset: 40, more: true };
+      const showing = { key: 'k', items: page(0, 40), next: 'after-40', olderKey: 'library:p30' };
       // A post was made since: it leads, and nothing read before is lost or shown twice.
-      const now = firstPage(showing, 'k', [item('library:new') as never, ...page(0, 19)]);
+      const now = firstPage(showing, 'k', { items: [item('library:new') as never, ...page(0, 7)] });
       expect(now.items).toHaveLength(41);
       expect(now.items[0]).toMatchObject({ key: 'library:new' });
-      expect(now.nextOffset).toBe(40);
+      // Paging goes on from where the reader had got to, and the caught-up line stays where it was read.
+      expect(now.next).toBe('after-40');
+      expect(now.olderKey).toBe('library:p30');
       // A post taken down from the first page is gone when nothing new pushed it out.
-      const without = firstPage(showing, 'k', page(1, 20));
+      const without = firstPage(showing, 'k', { items: page(1, 8) });
       expect(without.items.some((i) => i.key === 'library:p0')).toBe(false);
       expect(without.items).toHaveLength(39);
     });
@@ -867,7 +877,8 @@ describe('Civak', () => {
         'fetch',
         vi.fn(async (url: string) => {
           if (!url.includes('/feed')) return jsonResponse(200, {});
-          return jsonResponse(200, { items: url.includes('offset=0') ? page(0) : url.includes('offset=20') ? page(20) : [] });
+          if (!url.includes('cursor=')) return jsonResponse(200, { items: page(0), next: 'two' });
+          return jsonResponse(200, url.includes('cursor=two') ? { items: page(20), next: null } : { items: [], next: null });
         }),
       );
       // A browser that can watch for the end: jsdom cannot, so the test stands in for it.
@@ -899,6 +910,65 @@ describe('Civak', () => {
       );
       // As jsdom had it, for whatever runs after this.
       vi.stubGlobal('IntersectionObserver', undefined);
+    });
+  });
+
+  /** For you ranks the last days, then says so once before the older posts that follow, newest first. */
+  describe('all caught up', () => {
+    const titled = (keys: string[]) => keys.map((k) => item(`library:${k}`, { title: `Post ${k}` }));
+    const caughtUp = (): HTMLElement[] => screen.queryAllByRole('heading', { name: 'You’re all caught up' });
+
+    it('draws the line once, right above the first older post', async () => {
+      vi.stubGlobal('fetch', vi.fn(async (url: string) => (url.includes('/feed') ? jsonResponse(200, { items: titled(['a', 'b', 'c']), next: null, olderFrom: 2 }) : jsonResponse(200, {}))));
+      renderApp(<Civak />, ['/app/civak']);
+      await screen.findByText('Post c');
+      expect(caughtUp()).toHaveLength(1);
+      expect(screen.getByText('You’ve seen the latest posts. Older ones follow below.')).toBeInTheDocument();
+      // The line sits between the last recent post and the first older one.
+      const line = caughtUp()[0]!.closest('.feed-caught-up')!;
+      expect(line.previousElementSibling?.textContent).toContain('Post b');
+      expect(line.nextElementSibling?.textContent).toContain('Post c');
+    });
+
+    it('draws it on the page where the last days end, and not again on later pages', async () => {
+      const queries: string[] = [];
+      vi.stubGlobal(
+        'fetch',
+        vi.fn(async (url: string) => {
+          if (!url.includes('/feed')) return jsonResponse(200, {});
+          queries.push(url.slice(url.indexOf('/feed')));
+          if (!url.includes('cursor=')) return jsonResponse(200, { items: titled(['a', 'b']), next: 'two', olderFrom: null });
+          if (url.includes('cursor=two')) return jsonResponse(200, { items: titled(['c', 'd']), next: 'three', olderFrom: 1 });
+          return jsonResponse(200, { items: titled(['e']), next: null, olderFrom: 0 });
+        }),
+      );
+      renderApp(<Civak />, ['/app/civak']);
+      await screen.findByText('Post b');
+      expect(queries[0]).toContain('sort=foryou');
+      expect(caughtUp()).toHaveLength(0);
+
+      await userEvent.click(screen.getByRole('button', { name: 'Show more' }));
+      await screen.findByText('Post d');
+      expect(caughtUp()).toHaveLength(1);
+      expect(caughtUp()[0]!.closest('.feed-caught-up')!.nextElementSibling?.textContent).toContain('Post d');
+
+      await userEvent.click(screen.getByRole('button', { name: 'Show more' }));
+      await screen.findByText('Post e');
+      expect(caughtUp()).toHaveLength(1);
+    });
+
+    it('draws no line on a wall in another order, or one with only older posts', async () => {
+      vi.stubGlobal('fetch', vi.fn(async (url: string) => (url.includes('/feed') ? jsonResponse(200, { items: titled(['a', 'b']), next: null }) : jsonResponse(200, {}))));
+      renderApp(<Civak />, ['/app/civak?sort=newest']);
+      await screen.findByText('Post b');
+      expect(caughtUp()).toHaveLength(0);
+      cleanup();
+
+      // A quiet week: nothing recent to rank, so the older posts simply are the wall.
+      vi.stubGlobal('fetch', vi.fn(async (url: string) => (url.includes('/feed') ? jsonResponse(200, { items: titled(['a', 'b']), next: null, olderFrom: 0 }) : jsonResponse(200, {}))));
+      renderApp(<Civak />, ['/app/civak']);
+      await screen.findByText('Post b');
+      expect(caughtUp()).toHaveLength(0);
     });
   });
 });

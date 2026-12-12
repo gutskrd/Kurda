@@ -1,4 +1,4 @@
-import { DEFAULT_FEED_PERIOD, DEFAULT_FEED_SORT, sortRanks, type FeedPeriod, type FeedSort } from '@kurda/shared';
+import { DEFAULT_FEED_PERIOD, DEFAULT_FEED_SORT, FEED_FIRST_PAGE, FEED_NEXT_PAGE, sortRanks, type FeedPeriod, type FeedSort } from '@kurda/shared';
 import type { ApiClient } from '../api/client';
 import type { ApiResult } from '../api/types';
 import type { EngagementKind, FeedItem, FeedSection, PostEngagement } from './types';
@@ -6,30 +6,54 @@ import type { EngagementKind, FeedItem, FeedSection, PostEngagement } from './ty
 export interface FeedQuery {
   section?: FeedSection;
   kind?: string | null;
-  /** Newest first unless asked. */
+  /** Always sent when given: a server asked without one reads newest first, not the app's For you. */
   sort?: FeedSort;
   /** How far back a ranked order looks. */
   period?: FeedPeriod;
   limit?: number;
   offset?: number;
+  /** Where the next page starts, as the server's last page said. */
+  cursor?: string | null;
 }
 
 function query(q: FeedQuery): string {
   const p = new URLSearchParams();
   if (q.section) p.set('section', q.section);
   if (q.kind) p.set('kind', q.kind);
-  // Only what differs from how the wall opens: the plain wall asks the plain question.
-  if (q.sort && q.sort !== DEFAULT_FEED_SORT) p.set('sort', q.sort);
+  if (q.sort) p.set('sort', q.sort);
   if (q.sort && sortRanks(q.sort) && q.period && q.period !== DEFAULT_FEED_PERIOD) p.set('period', q.period);
   if (q.limit != null) p.set('limit', String(q.limit));
   if (q.offset != null) p.set('offset', String(q.offset));
+  if (q.cursor) p.set('cursor', q.cursor);
   const s = p.toString();
   return s ? `?${s}` : '';
 }
 
-/** One page of the wall, from the same `/feed` the web app reads, so written posts and pictures share one wall. */
-export const getFeed = (client: ApiClient, q: FeedQuery = {}): Promise<ApiResult<{ items: FeedItem[] }>> =>
-  client.get(`/feed${query(q)}`);
+/** One page of the wall: its posts, where the next starts (null at the end), and where For you's last days end on it. */
+export interface FeedPage {
+  items: FeedItem[];
+  next?: string | null;
+  olderFrom?: number | null;
+}
+
+/** The first post of `page` past For you's last days, where the "all caught up" line falls on it. */
+export const olderOn = (page: FeedPage): string | null => (page.olderFrom != null ? (page.items[page.olderFrom]?.key ?? null) : null);
+
+/** Where the caught-up line goes on `items`: above `key`, unless that is the very first post, when there was nothing recent to be caught up on. */
+export const lineAt = (items: readonly FeedItem[], key: string | null): string | null => (key && items.findIndex((i) => i.key === key) > 0 ? key : null);
+
+/** Where the wall's page after `cursor` is read: a small first page so the wall is there at once, then a few screens at a time. */
+export const feedPath = (q: Omit<FeedQuery, 'limit' | 'offset'>): string =>
+  `/feed${query({ ...q, limit: q.cursor ? FEED_NEXT_PAGE : FEED_FIRST_PAGE })}`;
+
+/** The plain wall's first page, asked for as the app opens (api/firstQuestions.ts); the same address the screen reads. */
+export const FIRST_WALL = feedPath({ section: 'all', kind: null, sort: DEFAULT_FEED_SORT, period: DEFAULT_FEED_PERIOD });
+
+/** Posts from the same `/feed` the web app reads, so written posts and pictures share one wall. */
+export const getFeed = (client: ApiClient, q: FeedQuery = {}): Promise<ApiResult<FeedPage>> => client.get(`/feed${query(q)}`);
+
+/** One page of the home wall, after `cursor` or from its top. */
+export const getWallPage = (client: ApiClient, q: Omit<FeedQuery, 'limit' | 'offset'>): Promise<ApiResult<FeedPage>> => client.get(feedPath(q));
 
 /**
  * Where a shared link points. The web derives it from `window.location.origin`; a phone has none, so it is named.

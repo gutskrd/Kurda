@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import {
   GARDEN_KINDS,
@@ -11,6 +11,8 @@ import {
   changeFloor,
   gardenBeauty,
   gardenNextStep,
+  gardenStepThing,
+  gardenTap,
   gardenUse,
   gardenPictureOf,
   hasUnlocked,
@@ -40,8 +42,8 @@ import {
 } from '@kurda/shared';
 import { useAuth } from '../auth/AuthProvider';
 import { Button } from '../components/Button';
-import { CoinIcon, GemIcon, GiftIcon, WaterIcon } from '../components/icons';
-import { wholeCount } from '../components/Count';
+import { CoinIcon, GemIcon, GiftIcon, HomeIcon, PaletteIcon, ShopIcon, StarIcon, TilesIcon, WaterIcon } from '../components/icons';
+import { useCountFit, wholeCount } from '../components/Count';
 import { Sheet } from '../components/Sheet';
 import { Skeleton } from '../components/Skeleton';
 import { ErrorState } from '../components/states';
@@ -49,7 +51,7 @@ import { useLocale, useT } from '../i18n/I18nProvider';
 import type { MessageKey } from '../i18n/en';
 import { requestId } from '../lib/api';
 import { haptic } from '../lib/haptics';
-import { prefersReducedMotion } from '../lib/motion';
+import { playsMotion, prefersReducedMotion } from '../lib/motion';
 import { playLessonSound } from '../lib/sounds';
 import { GardenAlbum } from './GardenAlbum';
 import { GardenCameBy } from './GardenCameBy';
@@ -57,7 +59,7 @@ import { GardenGift } from './GardenGift';
 import { GardenGoals } from './GardenGoals';
 import { GardenLooks, lookName } from './GardenLooks';
 import { GardenPaths } from './GardenPaths';
-import { GardenScene, isPainted, pictureUrl, type SceneThing, type SceneVisitor } from './GardenScene';
+import { GardenScene, isPainted, pictureUrl, type GardenSceneHandle, type SceneThing, type SceneVisitor } from './GardenScene';
 import { Keeper } from './Keeper';
 import { SeedShop } from './SeedShop';
 import { greetedCount, localDay, rainShownOn, rememberGreeted, rememberRain, rememberTold, toldDay } from './memory';
@@ -80,6 +82,10 @@ const FOLD_MS = 240;
 const LAND_MS = 200;
 /** How long a new look takes to lift and settle in the sheet. */
 const REVEAL_MS = 300;
+/** How long a reward takes to fly to the purse, how far apart the ones of a pick set off, and how long its count rises. */
+const FLY_MS = 700;
+const FLY_GAP_MS = 90;
+const COUNT_MS = 500;
 
 const NONE: ReadonlySet<string> = new Set();
 const NO_SIGNS: ReadonlyMap<string, 'gem' | 'gift'> = new Map();
@@ -98,6 +104,49 @@ function useRose(n: number | undefined): boolean {
     return () => window.clearTimeout(timer);
   }, [n]);
   return rose;
+}
+
+/** Rewards on their way from the garden to the purse: from a thing to a chip, in the stage's own pixels. */
+interface Flight {
+  n: number;
+  count: number;
+  from: [number, number];
+  to: [number, number];
+  /** what the chip held before, which it shows until they land */
+  was: number;
+}
+
+type Flights = Record<'gem' | 'water', Flight | null>;
+const NO_FLIGHTS: Flights = { gem: null, water: null };
+
+/** A purse count that holds `held` while rewards fly to it, then counts up from there to its new total. */
+function useLanded(n: number | undefined, held: number | null): number | undefined {
+  const [count, setCount] = useState<number | null>(null);
+  const from = useRef<number | null>(null);
+  // Before paint, so the new total never shows for a frame between the landing and the count.
+  useLayoutEffect(() => {
+    if (held !== null) {
+      from.current = held;
+      return;
+    }
+    const start = from.current;
+    from.current = null;
+    if (start === null || n === undefined || n <= start) return;
+    let frame = 0;
+    const began = performance.now();
+    const step = (now: number): void => {
+      const k = Math.min(1, (now - began) / COUNT_MS);
+      setCount(k < 1 ? Math.round(start + (n - start) * (1 - (1 - k) ** 3)) : null);
+      if (k < 1) frame = requestAnimationFrame(step);
+    };
+    setCount(start);
+    frame = requestAnimationFrame(step);
+    return () => {
+      cancelAnimationFrame(frame);
+      setCount(null);
+    };
+  }, [held, n]);
+  return held ?? count ?? n;
 }
 
 /**
@@ -145,8 +194,10 @@ function visitorSquare(garden: MyGarden): [number, number] | null {
  * The learner's garden on its hill above the clouds. Water comes from the well, which then rests a while, or can be
  * fetched at once for gems that fall as the wait runs down; "Water everything" pours it over all that still grows, and
  * each thing can be watered on its own. A lesson wakes the garden each day, so harvest kinds, once grown, gather a few
- * gems to be picked; decorations make the hill beautiful, and trees bear a crop now and then. Tapping a thing opens what
- * it is and how far it has come, with picking, raising it a level for gems, moving and putting it in the shed. Paths
+ * gems to be picked; decorations make the hill beautiful, and trees bear a crop now and then. A tap picks what is ready
+ * and fetches a full well; on anything else it opens what the thing is and how far it has come, with raising it a level
+ * for gems, moving and putting it in the shed, and the scene points at the thing the next step is done on. The purse
+ * sits on the sky, and the garden's tools wait in a dock right under it, where rewards fly up to the purse. Paths
  * lays tiles on the open land, the seed shop sells kinds and potions for gems and the rare trees for Zêr to adults, and
  * the next ring of land opens for gems once enough water has been poured. Adults may pay for decorations and tiles in
  * Zêr instead. Beauty brings animals to visit, one a day, kept in an album; rain welcomes a learner back after a week
@@ -195,6 +246,19 @@ export function GardenPage(): React.JSX.Element {
   const fetchTry = useRef<string | null>(null);
   const lookTry = useRef<{ key: GardenThemeKey; pay: GardenPay; requestId: string } | null>(null);
   const tileTries = useRef(new Map<string, string>());
+  const [flights, setFlights] = useState<Flights>(NO_FLIGHTS);
+  const flown = useRef(0);
+  const landings = useRef(new Set<number>());
+  const stage = useRef<HTMLDivElement>(null);
+  const scene = useRef<GardenSceneHandle>(null);
+  const purse = useRef<HTMLDivElement>(null);
+  const dock = useRef<HTMLDivElement>(null);
+  const chips = { gem: useRef<HTMLSpanElement>(null), water: useRef<HTMLSpanElement>(null) };
+
+  useEffect(() => {
+    const pending = landings.current;
+    return () => pending.forEach((timer) => window.clearTimeout(timer));
+  }, []);
 
   // Keepsakes that arrived when the garden was opened are said once.
   useEffect(() => {
@@ -212,8 +276,14 @@ export function GardenPage(): React.JSX.Element {
     [sent],
   );
   const opened = (what: GardenUnlock): boolean => hasUnlocked(garden?.days, what);
-  const gemsRose = useRose(garden?.gewher);
-  const waterRose = useRose(garden?.water);
+  const gems = useLanded(garden?.gewher, flights.gem?.was ?? null);
+  const water = useLanded(garden?.water, flights.water?.was ?? null);
+  const gemsRose = useRose(gems);
+  const waterRose = useRose(water);
+  // The purse's words and the dock's shrink together, never grow, where a language's words are long for their room.
+  useCountFit(purse, '.garden-chip-words', `${locale}:${gems}:${water}:${garden?.zerBuys ? garden.zer : ''}`);
+  const dockKey = garden ? `${locale}:${garden.days}:${garden.things.some((x) => x.u === null)}:${moving !== null || paths}` : '';
+  useCountFit(dock, '.garden-dock-label', dockKey, 0.72);
   const things = useMemo(() => garden?.things ?? [], [garden]);
   const standing = useMemo(() => things.filter((x): x is GardenThingView & { u: number; v: number } => x.u !== null && x.v !== null), [things]);
   const stored = useMemo(() => things.filter((x) => x.u === null), [things]);
@@ -312,6 +382,33 @@ export function GardenPage(): React.JSX.Element {
     [act, refresh],
   );
 
+  /**
+   * Sends `count` rewards flying on a short arc from a thing in the scene to their chip in the purse, which holds what it
+   * had (`was`, or what an earlier flight still on its way left it holding) until the last lands. Nothing flies where the
+   * reader asked for less motion; the number then simply changes.
+   */
+  const fly = (kind: keyof Flights, from: string, was: number, count: number) => {
+    const box = stage.current?.getBoundingClientRect();
+    const start = scene.current?.thingRect(from);
+    const chip = chips[kind].current;
+    const end = (chip?.querySelector('.currency-icon') ?? chip)?.getBoundingClientRect();
+    if (!playsMotion() || !box || !start || !end || start.width === 0) return;
+    const n = ++flown.current;
+    const flight: Flight = {
+      n,
+      count,
+      from: [start.left + start.width / 2 - box.left, start.top + start.height * 0.3 - box.top],
+      to: [end.left + end.width / 2 - box.left, end.top + end.height / 2 - box.top],
+      was,
+    };
+    setFlights((f) => ({ ...f, [kind]: { ...flight, was: f[kind]?.was ?? was } }));
+    const timer = window.setTimeout(() => {
+      landings.current.delete(timer);
+      setFlights((f) => (f[kind]?.n === n ? { ...f, [kind]: null } : f));
+    }, FLY_MS + (count - 1) * FLY_GAP_MS);
+    landings.current.add(timer);
+  };
+
   const pour = async (id?: string) => {
     if (!garden) return;
     playLessonSound('tree-water');
@@ -343,6 +440,7 @@ export function GardenPage(): React.JSX.Element {
     playLessonSound('tree-water');
     tell(res.answer, [t('garden.well.fetched', { count: number(res.answer.water) })]);
     springUp(new Set([well.id]));
+    if (res.answer.water > 0) fly('water', well.id, res.answer.garden.water - res.answer.water, 3);
   };
 
   // A well that has finished resting is read again from the server, which says it is full.
@@ -354,6 +452,7 @@ export function GardenPage(): React.JSX.Element {
     const done = res.answer;
     playLessonSound('reward');
     burst(new Map([[id, done.gewher > 0 ? 'gem' : 'gift']]));
+    if (done.gewher > 0) fly('gem', id, done.garden.gewher - done.gewher, Math.min(5, Math.max(3, done.gewher)));
     const paid = done.gewher > 0 ? [t('garden.harvested', { count: number(done.gewher) })] : [];
     if (done.zer > 0) paid.push(t('garden.harvested.zer', { count: number(done.zer) }));
     if (done.bagGift) paid.push(t('garden.harvested.gift', { name: done.bagGift.name }));
@@ -645,64 +744,109 @@ export function GardenPage(): React.JSX.Element {
   };
   const shownFloor = paths ? stagedTiles(floor, staged) : floor;
   const giftBusy = busy?.startsWith('gift:') ? (busy.slice(5) as GiftFlower) : null;
+  // The thing the next step is done on, pointed at in the scene while nothing else is going on over it.
+  const target = sheetOpen || moving || paths ? null : gardenStepThing(garden, step, !opened('pourAll'));
 
   return (
     <div className="container garden-page">
       {header}
 
-      <div className="garden-purse" role="group" aria-label={t('garden.purse')}>
-        <span className={`garden-chip is-water${waterRose ? ' is-rising' : ''}`}>
-          <WaterIcon size={18} />
-          {t('garden.water', { count: number(garden.water) })}
-        </span>
-        <span className={`garden-chip${gemsRose ? ' is-rising' : ''}`}>
-          <GemIcon size={18} />
-          {t('garden.gems', { count: number(garden.gewher) })}
-        </span>
-        {garden.zerBuys && (
-          <span className="garden-chip">
-            <CoinIcon size={18} />
-            {t('garden.zer', { count: number(garden.zer) })}
+      <div ref={stage} className="garden-stage">
+        <div ref={purse} className="garden-purse" role="group" aria-label={t('garden.purse')}>
+          <span ref={chips.water} className={`garden-chip is-water${waterRose ? ' is-rising' : ''}`}>
+            <WaterIcon size={16} />
+            <span className="garden-chip-words">{t('garden.water', { count: number(water ?? 0) })}</span>
           </span>
-        )}
+          <span ref={chips.gem} className={`garden-chip${gemsRose ? ' is-rising' : ''}`}>
+            <GemIcon size={16} />
+            <span className="garden-chip-words">{t('garden.gems', { count: number(gems ?? 0) })}</span>
+          </span>
+          {garden.zerBuys && (
+            <span className="garden-chip">
+              <CoinIcon size={16} />
+              <span className="garden-chip-words">{t('garden.zer', { count: number(garden.zer) })}</span>
+            </span>
+          )}
+        </div>
+
+        <GardenScene
+          level={garden.level}
+          theme={garden.theme ?? 'default'}
+          things={standing}
+          label={t('garden.scene')}
+          selected={selected}
+          grew={grew}
+          rain={rain}
+          onThing={(id) => {
+            const view = things.find((x) => x.id === id);
+            const tap = view ? gardenTap(garden, view) : 'open';
+            if (tap === 'pick') void pick(id);
+            else if (tap === 'fetch' && well) void fetchWell(well);
+            else {
+              playLessonSound('tree-touch');
+              setSelected(id);
+              setRevealed(null);
+            }
+          }}
+          onLift={() => playLessonSound('tree-touch')}
+          onOver={() => playLessonSound('tree-step')}
+          onDrop={opened('move') ? (id, u, v) => void dropTo(id, u, v) : undefined}
+          onRefuse={refuse}
+          onSquare={moving ? (u, v) => void moveTo(u, v) : undefined}
+          moving={moving}
+          thingLabel={label}
+          squareLabel={(u, v) => {
+            const there = standing.find((x) => x.u === u && x.v === v && x.id !== moving);
+            return there ? t('garden.move.taken', { name: kindNamed(t, there.kind).name }) : t('garden.move.here', { row: number(v + 1), column: number(u + 1) });
+          }}
+          tiles={shownFloor}
+          onPaint={paths ? paint : undefined}
+          paintLabel={(u, v) => {
+            const tile = tileAt(shownFloor, u, v);
+            return t('garden.paths.square', { row: number(v + 1), column: number(u + 1), floor: tile ? tileName(t, tile.kind) : t('garden.paths.grass') });
+          }}
+          visitor={visitor}
+          onVisitor={() => visitor && setNote(visitor.label)}
+          onPlace={visit}
+          placeLabel={(place) => t(PLACE_WORDS[place])}
+          shower={shower}
+          pointAt={target}
+          handle={scene}
+        />
+        {flights.gem && <GardenFlight flight={flights.gem} kind="gem" />}
+        {flights.water && <GardenFlight flight={flights.water} kind="water" />}
       </div>
 
-      <GardenScene
-        level={garden.level}
-        theme={garden.theme ?? 'default'}
-        things={standing}
-        label={t('garden.scene')}
-        selected={selected}
-        grew={grew}
-        rain={rain}
-        onThing={(id) => {
-          playLessonSound('tree-touch');
-          setSelected(id);
-          setRevealed(null);
-        }}
-        onLift={() => playLessonSound('tree-touch')}
-        onOver={() => playLessonSound('tree-step')}
-        onDrop={opened('move') ? (id, u, v) => void dropTo(id, u, v) : undefined}
-        onRefuse={refuse}
-        onSquare={moving ? (u, v) => void moveTo(u, v) : undefined}
-        moving={moving}
-        thingLabel={label}
-        squareLabel={(u, v) => {
-          const there = standing.find((x) => x.u === u && x.v === v && x.id !== moving);
-          return there ? t('garden.move.taken', { name: kindNamed(t, there.kind).name }) : t('garden.move.here', { row: number(v + 1), column: number(u + 1) });
-        }}
-        tiles={shownFloor}
-        onPaint={paths ? paint : undefined}
-        paintLabel={(u, v) => {
-          const tile = tileAt(shownFloor, u, v);
-          return t('garden.paths.square', { row: number(v + 1), column: number(u + 1), floor: tile ? tileName(t, tile.kind) : t('garden.paths.grass') });
-        }}
-        visitor={visitor}
-        onVisitor={() => visitor && setNote(visitor.label)}
-        onPlace={visit}
-        placeLabel={(place) => t(PLACE_WORDS[place])}
-        shower={shower}
-      />
+      {!moving && !paths && (
+        <div ref={dock} className="garden-dock">
+          {opened('pourAll') && (
+            <DockButton
+              icon={<WaterIcon size={26} />}
+              label={t('garden.dock.water')}
+              badge={number(water ?? 0)}
+              next={step === 'pour'}
+              aria-label={t('garden.pour')}
+              busy={busy === 'water'}
+              disabled={garden.water === 0 || !drinks}
+              whyDisabled={garden.water === 0 ? t('garden.pour.none') : t('garden.pour.nothing')}
+              onClick={() => void pour()}
+            />
+          )}
+          <DockButton icon={<ShopIcon size={26} />} label={t('garden.shop')} next={step === 'plant'} onClick={() => setShop(true)} />
+          {opened('paths') && <DockButton icon={<TilesIcon size={26} />} label={t('garden.paths')} onClick={startPaths} />}
+          {visiting && <DockButton icon={<StarIcon size={26} />} label={t('garden.album')} onClick={() => setAlbum(true)} />}
+          {opened('week') && <DockButton icon={<PaletteIcon size={26} />} label={t('garden.looks')} onClick={() => setLooks(true)} />}
+          {stored.length > 0 && (
+            <DockButton
+              icon={<HomeIcon size={26} />}
+              label={t('garden.shed.title')}
+              badge={number(stored.length)}
+              aria-label={t('garden.shed', { count: number(stored.length) })}
+              onClick={() => setShed(true)}
+            />
+          )}
+        </div>
+      )}
 
       {moving && movingThing && (
         <div className="garden-moving" role="status">
@@ -794,47 +938,6 @@ export function GardenPage(): React.JSX.Element {
         />
       )}
 
-      {!moving && !paths && (
-        <div className="garden-actions">
-          {opened('pourAll') && (
-            <Button
-              block
-              busy={busy === 'water'}
-              disabled={garden.water === 0 || !drinks}
-              whyDisabled={garden.water === 0 ? t('garden.pour.none') : t('garden.pour.nothing')}
-              onClick={() => void pour()}
-            >
-              {t('garden.pour')}
-            </Button>
-          )}
-          <div className="garden-actions-row">
-            <Button variant="secondary" onClick={() => setShop(true)}>
-              {t('garden.shop')}
-            </Button>
-            {opened('paths') && (
-              <Button variant="secondary" onClick={startPaths}>
-                {t('garden.paths')}
-              </Button>
-            )}
-            {visiting && (
-              <Button variant="secondary" onClick={() => setAlbum(true)}>
-                {t('garden.album')}
-              </Button>
-            )}
-            {opened('week') && (
-              <Button variant="secondary" onClick={() => setLooks(true)}>
-                {t('garden.looks')}
-              </Button>
-            )}
-            {stored.length > 0 && (
-              <Button variant="secondary" onClick={() => setShed(true)}>
-                {t('garden.shed', { count: number(stored.length) })}
-              </Button>
-            )}
-          </div>
-        </div>
-      )}
-
       {!paths &&
         (garden.next ? (
           <section className="garden-land" aria-labelledby="garden-land-title">
@@ -848,6 +951,7 @@ export function GardenPage(): React.JSX.Element {
             </div>
             <Button
               variant="secondary"
+              className={step === 'land' ? 'is-next' : undefined}
               busy={busy === 'open'}
               disabled={garden.next.dropsLeft > 0 || garden.gewher < garden.next.price}
               whyDisabled={
@@ -956,6 +1060,51 @@ export function GardenPage(): React.JSX.Element {
         <GardenAlbum beauty={beauty} number={number} />
       </Sheet>
     </div>
+  );
+}
+
+/**
+ * One of the dock's round buttons under the garden: an icon in a circle, a count on it where it has one, a short word
+ * under it; `next` gives it a soft glow when it is the way to the next step.
+ */
+function DockButton({
+  icon,
+  label,
+  badge,
+  next = false,
+  ...rest
+}: { icon: React.ReactNode; label: string; badge?: string; next?: boolean } & Omit<React.ComponentProps<typeof Button>, 'children' | 'variant' | 'className'>): React.JSX.Element {
+  return (
+    <Button variant="ghost" className={`garden-dock-button${next ? ' is-next' : ''}`} {...rest}>
+      <span className="garden-dock-icon">
+        {icon}
+        {badge !== undefined && (
+          <span className="garden-dock-badge" aria-hidden="true">
+            {badge}
+          </span>
+        )}
+      </span>
+      <span className="garden-dock-label">{label}</span>
+    </Button>
+  );
+}
+
+/** Gems or drops flying from the garden up to the purse on a short arc, one after another, fanned out as they set off. */
+function GardenFlight({ flight, kind }: { flight: Flight; kind: keyof Flights }): React.JSX.Element {
+  const [x, y] = flight.from;
+  const [tx, ty] = flight.to;
+  return (
+    <span className="garden-flight" aria-hidden="true">
+      {Array.from({ length: flight.count }, (_, i) => {
+        const fan = (i - (flight.count - 1) / 2) * 12;
+        const style = { left: x + fan, top: y, '--dx': `${tx - x - fan}px`, '--dy': `${ty - y}px`, '--delay': `${i * FLY_GAP_MS}ms`, '--fly': `${FLY_MS}ms` };
+        return (
+          <span key={`${flight.n}-${i}`} className="garden-fly" style={style as React.CSSProperties}>
+            <span className="garden-fly-up">{kind === 'gem' ? <GemIcon size={18} /> : <WaterIcon size={18} />}</span>
+          </span>
+        );
+      })}
+    </span>
   );
 }
 

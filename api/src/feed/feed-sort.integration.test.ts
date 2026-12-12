@@ -156,6 +156,31 @@ describe.skipIf(!DATABASE_URL)('community feed order (integration)', () => {
     expect(ours).toEqual([made.C, made.B, made.D, made.A].slice(0, ours.length));
   });
 
+  it('goes on from where a page ended without repeating a post, in every order', async () => {
+    const read = (q: string) => app.inject({ method: 'GET', url: `/feed?${q}`, remoteAddress: '10.94.1.1' });
+    for (const sort of ['foryou', 'newest', 'oldest', 'popular', 'discussed']) {
+      const first = await read(`sort=${sort}&limit=2`);
+      const next = first.json().next as string;
+      expect(typeof next).toBe('string');
+      const second = await read(`sort=${sort}&limit=2&cursor=${encodeURIComponent(next)}`);
+      expect(second.statusCode).toBe(200);
+      const items = [...first.json().items, ...second.json().items] as Array<{ key: string; at: string }>;
+      expect(new Set(items.map((i) => i.key)).size).toBe(items.length);
+      // a post made meanwhile does not push the second page back
+      if (sort === 'newest') expect(Date.parse(items[2]!.at)).toBeLessThanOrEqual(Date.parse(items[1]!.at));
+      if (sort === 'oldest') expect(Date.parse(items[2]!.at)).toBeGreaterThanOrEqual(Date.parse(items[1]!.at));
+    }
+  });
+
+  it('refuses a cursor from another order, or one that is not a cursor', async () => {
+    const popular = await app.inject({ method: 'GET', url: '/feed?sort=popular&limit=2', remoteAddress: '10.94.1.1' });
+    for (const q of [`sort=newest&cursor=${encodeURIComponent(popular.json().next)}`, 'sort=newest&cursor=nonsense']) {
+      const res = await app.inject({ method: 'GET', url: `/feed?${q}`, remoteAddress: '10.94.1.1' });
+      expect(res.statusCode).toBe(400);
+      expect(res.json().code).toBe('BAD_CURSOR');
+    }
+  });
+
   it('refuses an order or a range it does not know', async () => {
     for (const q of ['sort=random', 'sort=popular&period=decade']) {
       const res = await app.inject({ method: 'GET', url: `/feed?${q}`, remoteAddress: '10.94.1.1' });

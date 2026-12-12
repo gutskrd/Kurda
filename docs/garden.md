@@ -59,7 +59,10 @@ comes once; the card asking for the choice waits until it is made.
 - **Ring three** (7 by 7) opens for 1,000 gems once the learner has poured 200 buckets.
 - Anything goes on any open square: flowers and vegetables sit in a raised soil bed, trees and things on the grass.
 - A thing can be moved free at any time, swapped with another, or put in the shed and brought back.
-- Something new lands on the square the learner chose, or on the first free square from the middle outward.
+- Something new lands on the square the learner chose, or else on the free square with most room for it: tall things (trees, the
+  well, the hive, the flag, the cups, the birdhouse, sunflowers) keep a square of grass from each other unless they stand side by
+  side across the view, nothing low is set just behind something tall, and tall things lean to the back of the land and low ones
+  to the front, like a garden border. Things already standing are never moved.
 
 ## What grows
 

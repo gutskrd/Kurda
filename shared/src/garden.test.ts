@@ -25,6 +25,8 @@ import {
   gardenNewDay,
   hurryPrice,
   gardenNextStep,
+  gardenStepThing,
+  gardenTap,
   gardenUse,
   harvestThing,
   isOpen,
@@ -137,6 +139,32 @@ describe('the land', () => {
     expect(landingFor(s, [0, 0])).toEqual([4, 4]);
     const full = garden(LANDING_ORDER.filter(([u, v]) => isOpen(u, v, 1)).map(([u, v], i) => thing(`x${i}`, 'daisies', u, v)));
     expect(landingFor(full, null)).toBeNull();
+  });
+
+  it('gives tall things room: a new tree lands beside another across the view, never just in front of or behind it', () => {
+    const s = garden([thing('w', 'well', 3, 3)]);
+    expect([[2, 4], [4, 2]]).toContainEqual(landingFor(s, null, 'apple'));
+    const crowding = [[2, 2], [2, 3], [3, 2], [3, 4], [4, 3], [4, 4]];
+    expect(crowding).not.toContainEqual(landingFor(garden([thing('w', 'well', 3, 3)], { level: 2 }), null, 'kaj'));
+  });
+
+  it('keeps low things out from behind tall ones, setting them down at the front of the land', () => {
+    const s = garden([thing('t', 'beru', 3, 3)]);
+    expect(landingFor(s, null, 'daisies')).toEqual([4, 4]);
+    const behind = [[2, 2], [2, 3], [3, 2]];
+    let crowded = garden([thing('t', 'beru', 3, 3)]);
+    for (let i = 0; i < 5; i++) {
+      const square = landingFor(crowded, null, 'tulips')!;
+      expect(behind).not.toContainEqual(square);
+      crowded = garden([...crowded.things, thing(`f${i}`, 'tulips', square[0], square[1])]);
+    }
+  });
+
+  it('leans tall things to the back of the land and low ones to the front, as in a garden border', () => {
+    const s = garden([], { level: 3 });
+    const tree = landingFor(s, null, 'apple')!;
+    const bed = landingFor(s, null, 'cabbage')!;
+    expect(tree[0] + tree[1]).toBeLessThan(bed[0] + bed[1]);
   });
 
   it('opens the next ring only once enough drops are poured, and says how many are left', () => {
@@ -532,6 +560,39 @@ describe('keepsakes and the glimpse', () => {
       { water: 0 },
     );
     expect(gardenNextStep(view(full, 500))).toBe('learn');
+  });
+
+  it('lets one tap do the obvious thing and points at what the next step is done on', () => {
+    const view = (s: GardenState, gewher: number, now = NOW): MyGarden => ({
+      level: s.level,
+      water: s.water,
+      poured: s.poured,
+      things: s.things.map((t) => thingView(s, t, now)),
+      well: s.things.some((t) => t.kind === 'well') ? { id: 'well', drops: 4, rest: 240, readyIn: wellReadyIn(s, now), hurry: 0 } : null,
+      next: nextLevel(s),
+      gewher,
+      zer: 0,
+      zerBuys: false,
+      tiles: [],
+      tileStock: noTileStock(),
+    });
+    const of = (g: MyGarden, id: string) => g.things.find((t) => t.id === id)!;
+    const start = view(newGarden('oak', 'patch', 'well'), 0);
+    expect(gardenTap(start, of(start, 'well'))).toBe('fetch');
+    expect(gardenTap(start, of(start, 'patch'))).toBe('open');
+    expect(gardenStepThing(start, gardenNextStep(start), true)).toBe('well');
+    const fetched = fetchWater(newGarden('oak', 'patch', 'well'), NOW);
+    if (typeof fetched === 'string') throw new Error(fetched);
+    const thirsty = view(fetched.state, 0);
+    expect(gardenTap(thirsty, of(thirsty, 'well'))).toBe('open');
+    expect(gardenStepThing(thirsty, 'pour', true)).not.toBeNull();
+    expect(gardenStepThing(thirsty, 'pour', false)).toBeNull();
+    const ripe = view(pourGarden(fetched.state, 1, 'patch').state, 0);
+    expect(gardenTap(ripe, of(ripe, 'patch'))).toBe('pick');
+    expect(gardenStepThing(ripe, 'pick', false)).toBe('patch');
+    expect(gardenStepThing(ripe, 'plant', false)).toBeNull();
+    const stored = garden([thing('s', 'roses', null, null, 20)], { water: 3 });
+    expect(gardenTap(view(stored, 0), of(view(stored, 0), 's'))).toBe('open');
   });
 
   it('shows others what stands in the garden, never what waits in the shed or what is held', () => {

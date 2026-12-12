@@ -33,12 +33,17 @@ export function isDefaultFilter(v: FeedFilterValue): boolean {
 const ALL_OF: Partial<Record<FeedSection, TranslationKey>> = { gotin: 'civak.filter.allWriting', dimen: 'civak.filter.allPictures' };
 
 const SORT_WORD: Record<FeedSort, TranslationKey> = {
+  foryou: 'feed.sort.foryou',
   newest: 'feed.sort.newest',
   oldest: 'feed.sort.oldest',
   popular: 'feed.sort.popular',
   discussed: 'feed.sort.discussed',
 };
-const SORT_HINT: Partial<Record<FeedSort, TranslationKey>> = { popular: 'feed.sort.popularHint', discussed: 'feed.sort.discussedHint' };
+const SORT_HINT: Partial<Record<FeedSort, TranslationKey>> = {
+  foryou: 'feed.sort.foryouHint',
+  popular: 'feed.sort.popularHint',
+  discussed: 'feed.sort.discussedHint',
+};
 const PERIOD_WORD: Record<FeedPeriod, TranslationKey> = {
   day: 'feed.period.day',
   week: 'feed.period.week',
@@ -56,7 +61,7 @@ export function filterLabel(t: (key: TranslationKey) => string, value: Pick<Feed
   return kind ? `${t(section.labelKey)} · ${t(kind.labelKey)}` : t(section.labelKey);
 }
 
-/** The wall's order in words ("Most popular · This week"), or null while it is newest first. */
+/** The wall's order in words ("Most popular · This week"), or null while it is For you. */
 export function sortLabel(t: (key: TranslationKey) => string, value: Pick<FeedFilterValue, 'sort' | 'period'>): string | null {
   if (value.sort === DEFAULT_FEED_SORT) return null;
   const word = t(SORT_WORD[value.sort]);
@@ -64,7 +69,7 @@ export function sortLabel(t: (key: TranslationKey) => string, value: Pick<FeedFi
 }
 
 /**
- * Sort and filter the wall in one sheet: the order (newest, oldest, most popular, most discussed), the time range
+ * Sort and filter the wall in one sheet: the order (For you, newest, oldest, most popular, most discussed), the time range
  * for the two that rank, and which posts. Nothing applies until "Show posts", so choosing three things does not
  * reload the wall three times, and closing any other way leaves it unchanged. "Reset" restores the defaults.
  * Built from theme/FilterSheet.tsx, as the stories library is; the chips under the faces are its FilterChip.
@@ -144,8 +149,8 @@ export function FeedFilterSheet({
   );
 }
 
-/** A glyph for each order, so the four read apart at a glance. */
-const SORT_ICON: Record<FeedSort, IconName> = { newest: 'clock', oldest: 'history', popular: 'heart', discussed: 'chat' };
+/** A glyph for each order, so the five read apart at a glance. */
+const SORT_ICON: Record<FeedSort, IconName> = { foryou: 'person', newest: 'clock', oldest: 'history', popular: 'heart', discussed: 'chat' };
 
 const styles = StyleSheet.create({
   group: { marginTop: spacing.xs },
