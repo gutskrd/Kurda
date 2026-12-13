@@ -176,6 +176,23 @@ function heldPosts(thread: unknown[] = []) {
   return { posts, deletes };
 }
 
+describe('The thread’s own comment field', () => {
+  it('is the one that docks as a bar on a phone, not the field under a comment', async () => {
+    signIn();
+    vi.stubGlobal('fetch', commentFetch([comment('c1', 'hello')]).fetch);
+    renderApp(<Comments postId="p1" commentCount={1} />);
+
+    await screen.findByText('hello');
+    const main = screen.getByRole('textbox', { name: 'Add a comment…' }).closest('form');
+    expect(main).toHaveClass('comment-dock');
+
+    await userEvent.click(screen.getByRole('button', { name: 'Reply' }));
+    const forms = document.querySelectorAll('form.comment-form');
+    expect(forms).toHaveLength(2);
+    expect(document.querySelectorAll('form.comment-dock')).toHaveLength(1);
+  });
+});
+
 describe('Comments on a post closed to this reader', () => {
   it('says who may reply in place of the box, and offers no reply under a comment', async () => {
     signIn();

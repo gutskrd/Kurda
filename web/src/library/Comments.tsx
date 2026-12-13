@@ -229,7 +229,7 @@ export function Comments({
           {closedText}
         </p>
       ) : status === 'signedIn' ? (
-        <CommentForm box={box} placeholder={t('comments.add')} />
+        <CommentForm box={box} placeholder={t('comments.add')} dock />
       ) : (
         <p className="muted">{t('comments.signInToJoin')}</p>
       )}
@@ -457,8 +457,18 @@ function CommentNode({
   );
 }
 
-/** Write a comment, or a reply when its box is a reply's. */
-function CommentForm({ box, placeholder, onSent }: { box: CommentBox; placeholder: string; onSent?: () => void }): React.JSX.Element {
+/** Write a comment, or a reply when its box is a reply's. The thread's own field docks as a bar on a phone (`dock`). */
+function CommentForm({
+  box,
+  placeholder,
+  onSent,
+  dock = false,
+}: {
+  box: CommentBox;
+  placeholder: string;
+  onSent?: () => void;
+  dock?: boolean;
+}): React.JSX.Element {
   const t = useT();
   const held = useAccountHeld();
   const off = useParentalOff('posts');
@@ -479,7 +489,7 @@ function CommentForm({ box, placeholder, onSent }: { box: CommentBox; placeholde
   if (off) return <ParentalNote className="comment-form" />;
 
   return (
-    <form className="comment-form" onSubmit={submit}>
+    <form className={dock ? 'comment-form comment-dock' : 'comment-form'} onSubmit={submit}>
       <textarea
         ref={field}
         className={`input comment-input ${nudged}`.trim()}
