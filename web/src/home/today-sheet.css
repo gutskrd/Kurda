@@ -1,0 +1,29 @@
+/* Home's day sheet (home/TodaySheet.tsx): the daily view's own parts, then today's quests under a hairline, the league in
+   one row, and the choice to keep the row on Home, quiet at the end. */
+.today-sheet-part {
+  padding-block-start: var(--space-3);
+  border-block-start: 1px solid var(--separator);
+  scroll-margin-block-start: var(--space-3);
+}
+.today-sheet-league-art {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 36px;
+  height: 36px;
+}
+.today-sheet-league-detail {
+  color: var(--ink-3);
+  font-weight: 400;
+}
+.today-sheet-home {
+  display: grid;
+  justify-items: center;
+  text-align: center;
+  gap: var(--space-1);
+  padding-block-start: var(--space-3);
+  border-block-start: 1px solid var(--separator);
+}
+.today-sheet-home .daily-quiet {
+  margin: 0;
+}

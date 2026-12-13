@@ -24,8 +24,17 @@ import {
  * puts the controls back and says why.
  */
 export function NotificationPrefsCard(): React.JSX.Element {
-  const { client } = useAuth();
+  const { client, user } = useAuth();
   const t = useT();
+  /*
+   * Anyone not known to be an adult sees the week's learned days on Home until they turn streak reminders on, so for
+   * them the switch is named for both: the day count and its reminder.
+   */
+  const daily = !!user && user.knownAdult !== true;
+  const label = (category: NotificationCategory): string =>
+    category === 'streak' && daily ? t('notifications.pref.dailyStreak') : t(CATEGORY_LABEL[category]);
+  const hint = (category: NotificationCategory): React.JSX.Element | null =>
+    category === 'streak' && daily ? <span className="section-toggle-hint">{t('notifications.pref.dailyStreakHint')}</span> : null;
   const [loaded, setLoaded] = useState<NotificationPrefs | null>(null);
   /*
    * The error itself rather than its message, so the effect below needs no translator (and does not refetch on a
@@ -90,7 +99,8 @@ export function NotificationPrefsCard(): React.JSX.Element {
                   <span className="section-toggle">
                     <Skeleton w={17} h={17} radius={4} style={{ marginTop: 3, flex: 'none' }} />
                     <span className="section-toggle-text">
-                      <span className="section-toggle-label">{t(CATEGORY_LABEL[category as NotificationCategory])}</span>
+                      <span className="section-toggle-label">{label(category)}</span>
+                      {hint(category)}
                     </span>
                   </span>
                 </li>
@@ -122,7 +132,8 @@ export function NotificationPrefsCard(): React.JSX.Element {
                     onChange={(e) => save({ [category]: e.target.checked } as Partial<NotificationPrefs>)}
                   />
                   <span className="section-toggle-text">
-                    <span className="section-toggle-label">{t(CATEGORY_LABEL[category as NotificationCategory])}</span>
+                    <span className="section-toggle-label">{label(category)}</span>
+                    {hint(category)}
                   </span>
                 </label>
               </li>

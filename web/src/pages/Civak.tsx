@@ -14,11 +14,12 @@ import { WhatsNew } from '../feed/WhatsNew';
 import { usePosted } from '../feed/posted';
 import { useMediaQuery } from '../lib/useMediaQuery';
 import { PHONE_CHROME } from '../layouts/roots';
-import { CaughtUp } from '../feed/CaughtUp';
+import { CaughtUp, type CaughtUpOffer } from '../feed/CaughtUp';
 import { feedPath } from '../feed/feedPath';
 import { asSection, kindWithin } from '../feed/postKinds';
 import { EventCard } from '../events/EventCard';
-import { TodayCard } from '../home/TodayCard';
+import { TodayRow } from '../home/TodayRow';
+import { learnedToday, useToday } from '../daily/today';
 import { useT } from '../i18n/I18nProvider';
 import { useArrival } from '../lib/motion';
 import { lastAnswer, remember } from '../lib/apiMemory';
@@ -76,10 +77,12 @@ export function firstPage(showing: Wall | null, key: string, page: WallPage): Wa
 export function Civak(): React.JSX.Element {
   // On a phone the bar of places carries the "+" (layouts/PlacesBar.tsx), so the wall's own is only on a wide screen.
   const phone = useMediaQuery(PHONE_CHROME);
-  const { client, status } = useAuth();
+  const { client, status, user } = useAuth();
   // A visitor has no + to post with, so an empty wall asks them in instead.
   const guest = status !== 'signedIn';
   const t = useT();
+  // The day, asked for once here for the row over the wall and the caught-up line's offer.
+  const today = useToday(!guest);
   const [params, setParams] = useSearchParams();
   const section = asSection(params.get('section'));
   // A kind from the other half is dropped rather than sent, since the server would refuse it.
@@ -127,6 +130,15 @@ export function Civak(): React.JSX.Element {
   // Only a wall that arrives rises in, once per tab; one from memory is simply there.
   const arriving = useArrival(!!items && items.length > 0, 'civak');
   const [error, setError] = useState<ApiError | null>(null);
+  // Where the day's lit fire goes by the title once the row over the wall folds away.
+  const [daySlot, setDaySlot] = useState<HTMLSpanElement | null>(null);
+  /*
+   * Where the newest posts end, an adult who has not learned today is offered the lesson, and anyone not known to be an
+   * adult is told it is a good place to stop, the older posts waiting behind a press until asked for on this wall.
+   */
+  const young = !guest && user?.knownAdult !== true;
+  const offer: CaughtUpOffer = guest ? null : young ? 'rest' : today.view && !learnedToday(today.view) ? 'lesson' : null;
+  const [olderFor, setOlderFor] = useState<string | null>(null);
   const more = !!wall?.next;
   const [loadingMore, setLoadingMore] = useState(false);
   const fetchingMore = useRef(false);
@@ -213,6 +225,11 @@ export function Civak(): React.JSX.Element {
     setWall((prev) => (prev ? { ...prev, items: prev.items.filter((i) => i.key !== gone.key) } : prev));
   }, []);
 
+  // Behind the caught-up line for anyone told to rest there, until they ask for the older posts on this wall.
+  const cutAt = offer === 'rest' && olderFor !== wallKey && items && wall?.olderKey ? items.findIndex((i) => i.key === wall.olderKey) : -1;
+  const wallItems = items && cutAt >= 0 ? items.slice(0, cutAt) : items;
+  const moreShown = more && cutAt < 0;
+
   return (
     <div className="container container-feed">
       <div className="page-header">
@@ -220,6 +237,8 @@ export function Civak(): React.JSX.Element {
         <div className="civak-head">
           <h1 className="page-title">{t('civak.title')}</h1>
           <div className="civak-tools">
+            {/* The day done: its lit fire waits here once the row over the wall folds away (home/TodayRow.tsx). */}
+            <span className="civak-day" ref={setDaySlot} />
             <FeedFilter control={filter} value={value} />
             {!phone && <PostButton />}
           </div>
@@ -236,8 +255,8 @@ export function Civak(): React.JSX.Element {
       {/* An event while one runs; nothing otherwise. */}
       <EventCard />
 
-      {/* One card for the day: a greeting, the streak, today's quests and the week's league, and one next step. */}
-      <TodayCard />
+      {/* The day in one slim row: the streak, today's quests and at most one button. */}
+      <TodayRow titleSlot={daySlot} today={today} />
 
       {/* What the wall is narrowed to, as chips over it; also where a new order or filter scrolls back to. */}
       <div className="feed-filters" ref={row}>
@@ -275,15 +294,16 @@ export function Civak(): React.JSX.Element {
         <>
           {/* The first screenful rises in once as the wall arrives (styles/motion.css). */}
           <div className={arriving ? 'feed rise-in' : 'feed'}>
-            {items.map((item) => (
+            {wallItems!.map((item) => (
               <Fragment key={item.key}>
                 {/* For you's last days end here; older posts follow, newest first. */}
-                {item.key === wall?.olderKey && <CaughtUp />}
+                {item.key === wall?.olderKey && <CaughtUp offer={offer === 'rest' ? null : offer} />}
                 <FeedCard item={item} onChanged={replace} onRemoved={drop} onWall />
               </Fragment>
             ))}
+            {cutAt >= 0 && <CaughtUp offer="rest" onOlder={() => setOlderFor(wallKey)} />}
           </div>
-          {more && (
+          {moreShown && (
             <>
               {/* Watched for the wall's end coming near. */}
               <div ref={end} aria-hidden="true" />

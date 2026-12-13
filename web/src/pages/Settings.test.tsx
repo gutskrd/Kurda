@@ -318,6 +318,28 @@ describe('Settings: the pages', () => {
     expect(screen.queryByText(en['settings.leagues.minorHint'])).not.toBeInTheDocument();
   });
 
+  // The row over Home's wall is the account's, so hiding it holds on every device: a PATCH /me.
+  it('shows or hides the day over Home’s wall from Display, saved to the account', async () => {
+    const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
+      if (init?.method === 'PATCH') return jsonResponse(200, me({ homeToday: false }));
+      return jsonResponse(200, url.includes('/me') ? me({ homeToday: true }) : {});
+    });
+    vi.stubGlobal('fetch', fetchMock);
+    const view = renderApp(<Settings />, ['/app/settings/display']);
+    const entry = (await screen.findByText(en['settings.homeToday.title'], { selector: '.settings-row-title' })).closest('a');
+    expect(entry).toHaveAttribute('href', '/app/settings/home-today');
+    view.unmount();
+
+    renderApp(<Settings />, ['/app/settings/home-today']);
+    const toggle = await screen.findByRole('checkbox', { name: en['settings.homeToday.toggle'] });
+    expect(toggle).toBeChecked();
+    expect(screen.getByText(en['settings.homeToday.help'])).toBeInTheDocument();
+    await userEvent.click(toggle);
+    await waitFor(() => expect(toggle).not.toBeChecked());
+    const patch = fetchMock.mock.calls.find(([, i]) => (i as RequestInit | undefined)?.method === 'PATCH');
+    expect(JSON.parse(String((patch![1] as RequestInit).body))).toEqual({ homeToday: false });
+  });
+
   // Under 18 a profile is never public: the server refuses it, and the page does not offer it and says why.
   it('does not offer a minor the open web, and starts their leagues off', async () => {
     vi.stubGlobal('fetch', vi.fn(routedFetch({ '/me': me({ minor: true, leaguesEnabled: false, profileVisibility: 'friends' }) })));

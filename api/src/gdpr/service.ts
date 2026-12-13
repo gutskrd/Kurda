@@ -1042,7 +1042,7 @@ export async function eraseAccountData(executor: Pick<pg.Pool, 'query'>, userId:
        profile_photo_key = NULL, pending_profile_photo_key = NULL, selected_avatar_key = NULL, country = NULL,
        favorite_poem_id = NULL, favorite_story_id = NULL, last_seen_at = NULL,
        consent_version = NULL, consented_at = NULL, analytics_consent = false,
-       profile_sections = '{}'::jsonb, leagues_enabled = NULL
+       profile_sections = '{}'::jsonb, leagues_enabled = NULL, home_today = true
      WHERE id = $1`,
   );
 

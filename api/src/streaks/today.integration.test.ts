@@ -170,6 +170,31 @@ describe.skipIf(!DATABASE_URL)('the daily view (integration)', () => {
     expect(view.badge).toEqual({ key: 'ders', tier: 2, earnedAt: '2026-11-12T00:00:00.000Z' });
   });
 
+  it('shows a day count to an adult, to a teen only once they turn streak reminders on, and to a child only while their parent allows reminders', async () => {
+    const adult = await learner('UTC');
+    const teen = await makeLearner(pool, `todayteen${++seq}_${suffix}`, { age: 15 });
+    const unknown = await makeLearner(pool, `todayunknown${++seq}_${suffix}`, { age: null });
+    const child = await makeLearner(pool, `todaychild${++seq}_${suffix}`, { age: 9 });
+    await pool.query(`UPDATE users SET kind = 'child' WHERE id = $1`, [child.id]);
+    await pool.query(
+      `INSERT INTO child_profiles (user_id, parent_id, consent_version, consented_at) VALUES ($1, $2, 'test', now())`,
+      [child.id, adult.id],
+    );
+    const daily = async (id: string) => (await today.view(id, 1)).dailyStreak;
+
+    expect(await daily(adult.id)).toBe(true);
+    expect(await daily(teen.id)).toBe(false);
+    expect(await daily(unknown.id)).toBe(false);
+    expect(await daily(child.id)).toBe(false);
+
+    await pool.query(`INSERT INTO notification_prefs (user_id, streak) VALUES ($1, true)`, [teen.id]);
+    await pool.query(`UPDATE child_profiles SET reminders_allowed = true WHERE user_id = $1`, [child.id]);
+    // a child's own prefs never decide it: only the parent's choice does
+    await pool.query(`INSERT INTO notification_prefs (user_id, streak) VALUES ($1, false)`, [child.id]);
+    expect(await daily(teen.id)).toBe(true);
+    expect(await daily(child.id)).toBe(true);
+  });
+
   it('costs the session read and three statements, and refuses a weekday that is not one', async () => {
     const reg = await app.inject({
       method: 'POST',

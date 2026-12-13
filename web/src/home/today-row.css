@@ -1,0 +1,252 @@
+/* Home's day as one slim row over the wall (home/TodayRow.tsx): the wall's own surface and hairline, with no painting
+   and nothing moving while it waits. Its words show beside the numbers only where the row has room for them. Numbers
+   roll and bars sweep once, on from what the last visit showed. */
+.today-row {
+  --roll-dur: 240ms;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-block-size: 48px;
+  border-block-end: 1px solid var(--separator);
+}
+/* A finished day's row folds to nothing, closing the gap over the wall as the fire by the title fades in. */
+.today-row-fold {
+  display: grid;
+  grid-template-rows: 1fr;
+  transition: grid-template-rows 300ms var(--ease-out);
+}
+.today-row-fold > .today-row {
+  min-block-size: 0;
+  overflow: hidden;
+  transition: opacity 200ms var(--ease-out);
+}
+.today-row-fold.is-folding {
+  grid-template-rows: 0fr;
+}
+.today-row-fold.is-folding > .today-row {
+  opacity: 0;
+}
+.today-row-gap {
+  flex: 1;
+}
+
+/* Each part is one press with a full-height target; the first lines its fire up with the wall's edge. */
+.today-row-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-block-size: 48px;
+  min-inline-size: 48px;
+  padding-inline: var(--space-2);
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  cursor: pointer;
+  transition:
+    background-color var(--dur) var(--ease-out),
+    transform var(--dur-fast) var(--ease-out);
+}
+.today-row-chip:first-child {
+  margin-inline-start: calc(-1 * var(--space-2));
+}
+.today-row-chip:hover {
+  background: var(--surface-2);
+}
+.today-row-chip:active {
+  transform: scale(0.96);
+}
+.today-row-chip:focus-visible,
+.today-title-fire:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+/* The fire stands unlit and grey until today's lesson, warms to amber late in an adult's day, and burns once it is done. */
+.today-row-fire {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: 22px;
+  block-size: 22px;
+  transition:
+    filter var(--dur) var(--ease-out),
+    opacity var(--dur) var(--ease-out);
+}
+.today-row.is-todo .today-row-fire {
+  filter: grayscale(1);
+  opacity: 0.55;
+}
+.today-row.is-late .today-row-fire {
+  filter: grayscale(1) sepia(1) saturate(2.4) hue-rotate(-6deg);
+}
+.today-row-number {
+  font-size: var(--text);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.today-row.is-todo .today-row-number {
+  color: var(--ink-3);
+}
+.today-row.is-late .today-row-number {
+  color: var(--gold-ink);
+}
+/* With today's lesson done, a small check beside the lit number. */
+.today-row-check {
+  display: inline-flex;
+  color: var(--accent);
+  animation: fade var(--dur) var(--ease-out) both;
+}
+.today-row-label {
+  display: none;
+  font-size: var(--text);
+  color: var(--ink-3);
+  white-space: nowrap;
+}
+
+/* One short bar per quest, filling in gold. */
+.today-row-bars {
+  display: inline-flex;
+  gap: 4px;
+}
+.today-row-bar {
+  display: block;
+  inline-size: 16px;
+  block-size: 6px;
+  border-radius: 3px;
+  background: var(--surface-3);
+  overflow: hidden;
+}
+.today-row-bar-fill {
+  display: block;
+  block-size: 100%;
+  border-radius: inherit;
+  background: var(--gold);
+  transition: inline-size 360ms var(--ease-out);
+}
+
+/* This week's seven days as dots, today's ringed, for anyone not shown a day count. */
+.today-row-week {
+  display: inline-flex;
+  gap: 5px;
+}
+.today-row-dot {
+  inline-size: 8px;
+  block-size: 8px;
+  border-radius: 50%;
+  background: var(--surface-3);
+}
+.today-row-dot.is-on {
+  background: var(--accent);
+}
+.today-row-dot.is-today {
+  box-shadow: 0 0 0 1.5px var(--ink-3);
+}
+
+.today-row-words {
+  margin: 0;
+  font-size: var(--text);
+  color: var(--ink-2);
+}
+.today-row-retry {
+  font-weight: 700;
+}
+
+/* The day by the page's title, opening the day's sheet: lit once the lesson is done, grey before; it fades in as the
+   row folds away. */
+.today-title-fire {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-block-size: 48px;
+  min-inline-size: 48px;
+  padding-inline: var(--space-2);
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  cursor: pointer;
+  transition: background-color var(--dur) var(--ease-out);
+}
+.today-title-fire:hover {
+  background: var(--surface-2);
+}
+.today-title-fire {
+  animation: fade 300ms var(--ease-out) both;
+}
+.today-title-fire:not(.is-lit) .today-row-fire {
+  filter: grayscale(1);
+  opacity: 0.55;
+}
+.today-title-fire:not(.is-lit) .today-row-number {
+  color: var(--ink-3);
+}
+
+/* The day at the top of the friends column on a wide screen: a small heading, the parts, the button across. */
+.today-module {
+  display: grid;
+  gap: var(--space-2);
+  margin: 2px 0 10px;
+  padding: var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--r-lg);
+  background: var(--surface);
+}
+.today-module-title {
+  margin: 0;
+  font-size: var(--text);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--ink-4);
+}
+.today-module-parts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: var(--space-2);
+}
+.today-module .today-row-chip:first-child {
+  margin-inline-start: calc(-1 * var(--space-2));
+}
+.today-module.is-todo .today-row-fire {
+  filter: grayscale(1);
+  opacity: 0.55;
+}
+.today-module.is-late .today-row-fire {
+  filter: grayscale(1) sepia(1) saturate(2.4) hue-rotate(-6deg);
+}
+.today-module.is-todo .today-row-number {
+  color: var(--ink-3);
+}
+.today-module.is-late .today-row-number {
+  color: var(--gold-ink);
+}
+.today-module .today-row-label {
+  display: inline;
+}
+.civak-day:empty {
+  display: none;
+}
+
+@media (min-width: 600px) {
+  .today-row-label {
+    display: inline;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .today-row-chip,
+  .today-row-fire,
+  .today-row-bar-fill,
+  .today-title-fire,
+  .today-row-fold,
+  .today-row-fold > .today-row {
+    transition: none;
+  }
+  .today-row-chip:active {
+    transform: none;
+  }
+}

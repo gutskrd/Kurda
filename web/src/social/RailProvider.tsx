@@ -21,6 +21,9 @@ interface RailContext {
   setCollapsed: (collapsed: boolean) => void;
   /** Everything in the social column waiting on you: invites, requests and group messages; notifications have the bell. */
   total: number;
+  /** The top of the open column, where Home puts its day on a wide screen (home/TodayRow.tsx); null while absent. */
+  daySlot: HTMLElement | null;
+  setDaySlot: (slot: HTMLElement | null) => void;
 }
 
 /**
@@ -50,6 +53,8 @@ const ABSENT: RailContext = {
   collapsed: false,
   setCollapsed: () => undefined,
   total: 0,
+  daySlot: null,
+  setDaySlot: () => undefined,
 };
 
 const COLLAPSED_KEY = 'hevalo_rail_collapsed';
@@ -92,6 +97,7 @@ function OwnRail({ children }: { children: React.ReactNode }): React.JSX.Element
   const shownPath = useRef(pathname);
   const [open, setOpen] = useState(false);
   const [collapsed, setCollapsed] = useState(readCollapsed);
+  const [daySlot, setDaySlot] = useState<HTMLElement | null>(null);
 
   // Column or strip is a per-browser preference, kept across page loads.
   useEffect(() => {
@@ -123,8 +129,8 @@ function OwnRail({ children }: { children: React.ReactNode }): React.JSX.Element
   const total = data.unread.challenges + data.unread.requests + data.unread.groups;
 
   const value = useMemo(
-    () => ({ data, loading, failed, arrivals, dismiss, refresh, adjust, open, setOpen, collapsed, setCollapsed, total }),
-    [data, loading, failed, arrivals, dismiss, refresh, adjust, open, collapsed, total],
+    () => ({ data, loading, failed, arrivals, dismiss, refresh, adjust, open, setOpen, collapsed, setCollapsed, total, daySlot, setDaySlot }),
+    [data, loading, failed, arrivals, dismiss, refresh, adjust, open, collapsed, total, daySlot],
   );
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;

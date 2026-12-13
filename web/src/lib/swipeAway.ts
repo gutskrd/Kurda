@@ -59,7 +59,9 @@ export function useSwipeAway<T extends HTMLElement>(
     const out = d.dy * sign;
     const speed = out / Math.max(1, e.timeStamp - d.at);
     const motion = playsMotion();
-    if (e.type === 'pointerup' && (out > AWAY_PX || speed > AWAY_SPEED)) {
+    // Far enough, or fast enough, either one past its mark.
+    const flung = Math.max(out / AWAY_PX, speed / AWAY_SPEED) > 1;
+    if (e.type === 'pointerup' && flung) {
       const el = ref.current;
       if (el && motion) {
         el.style.transition = 'transform 200ms cubic-bezier(0.4, 0, 1, 1), opacity 200ms linear';

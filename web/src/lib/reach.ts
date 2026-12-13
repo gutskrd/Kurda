@@ -220,8 +220,9 @@ export const LARGE_ENOUGH = [
   '.learn-tool-link',
   // The event card on Home, 64px tall across the column (events/events.css).
   '.event-card',
-  // The three columns of Home's Today card, a third of the card wide and over 90px tall (home/home.css).
-  '.today-stat',
+  // Home's day row: each part, and the fire beside the page's title, at least 48px each way (home/today-row.css).
+  '.today-row-chip',
+  '.today-title-fire',
   // The daily view's rows, its way back from the insights, and the profile figures that open a page or the daily view
   // (daily/daily.css, styles/pages.css): each at least 48px tall and wider still.
   '.daily-row',

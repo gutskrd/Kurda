@@ -847,88 +847,171 @@ describe('Civak', () => {
     expect(screen.getByText('axaftin')).toBeInTheDocument();
   });
 
-  // The wall's + stays ink; the Today card's one next step is the page's one accent button, and the streak opens the daily view.
-  it('opens the daily view from the streak in the Today card, whose next step is the one accent button', async () => {
-    signIn();
-    vi.stubGlobal(
-      'fetch',
-      vi.fn(async (url: string) => {
-        if (url.includes('/feed')) return jsonResponse(200, { items: [item('library:s1')] });
-        if (url.includes('/me/today')) return jsonResponse(200, fourDayView());
-        if (url.includes('/me')) return jsonResponse(200, { user: { id: 'me', username: 'me' } });
-        return jsonResponse(200, {});
-      }),
-    );
-    renderApp(<Civak />, ['/app/civak']);
+  describe('the day over the wall', () => {
+    const quests = (progress: number[]) => ({
+      date: '2026-11-18',
+      monthDone: 1,
+      quests: progress.map((p, i) => ({ id: `q${i}`, kind: 'xp', target: 10, progress: p, chest: 'common', claimable: false, claimed: p >= 10 })),
+    });
+    const notFound = () => jsonResponse(404, { code: 'NOT_FOUND', message: 'not found' });
 
-    const streak = await screen.findByRole('button', { name: '4-day streak. +20 Zêr to claim today' });
-    const plus = await screen.findByRole('button', { name: 'Post something' });
-    expect(plus).not.toHaveClass('btn-primary');
-    await waitFor(() => expect(document.querySelectorAll('.btn-primary')).toHaveLength(1));
-    expect(document.querySelector('.today-next')).toContainElement(document.querySelector('.btn-primary') as HTMLElement);
-    await userEvent.click(streak);
-    expect(screen.getByRole('dialog', { name: 'Streak' })).toBeInTheDocument();
-  });
+    /** Serve the wall, the day and today's quests, and who is signed in; a change to who that is is logged and kept. */
+    function dayFetch({ view = fourDayView() as unknown, board = quests([10, 4, 0]) as unknown, user = {} as Record<string, unknown>, league = null as unknown } = {}) {
+      const patches: Record<string, unknown>[] = [];
+      const me: Record<string, unknown> = { id: 'me', username: 'me', knownAdult: true, ...user };
+      vi.stubGlobal(
+        'fetch',
+        vi.fn(async (url: string, init?: RequestInit) => {
+          if (url.includes('/feed')) return jsonResponse(200, { items: [item('library:s1')] });
+          if (url.includes('/me/today')) return view ? jsonResponse(200, view) : notFound();
+          if (url.includes('/me/quests')) return board ? jsonResponse(200, board) : notFound();
+          if (url.includes('/me/league')) return league ? jsonResponse(200, league) : notFound();
+          if (/\/me\/./.test(url)) return notFound();
+          if (url.includes('/me') && init?.method === 'PATCH') {
+            const body = JSON.parse(String(init.body)) as Record<string, unknown>;
+            patches.push(body);
+            Object.assign(me, body);
+            return jsonResponse(200, { user: me });
+          }
+          if (url.includes('/me')) return jsonResponse(200, { user: me });
+          return jsonResponse(200, {});
+        }),
+      );
+      return { patches };
+    }
+    const row = (): HTMLElement => screen.getByRole('region', { name: 'Today' });
 
-  // The funnel and the + take no row of their own: they end the title's line, and the Today card follows the page's line.
-  it('puts the funnel and the + on the title’s line, with the Today card and its three columns under the page’s line', async () => {
-    signIn();
-    feedFetch([item('library:s1')]);
-    renderApp(<Civak />, ['/app/civak']);
-    const plus = await screen.findByRole('button', { name: 'Post something' });
-    const head = screen.getByRole('heading', { level: 1, name: 'Community' }).parentElement!;
-    expect(within(head).getByRole('button', { name: 'Sort and filter' })).toBeInTheDocument();
-    expect(head).toContainElement(plus);
-    const card = document.querySelector('.today')!;
-    expect(card.querySelectorAll('.today-stat')).toHaveLength(3);
-    expect(screen.getByText('Stories, poems and pictures from everyone.').compareDocumentPosition(card) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-  });
+    // The funnel and the + end the title's line; the day follows the page's line as one slim row, not a card.
+    it('puts the funnel and the + on the title’s line, with the day’s row under the page’s line', async () => {
+      signIn();
+      dayFetch();
+      renderApp(<Civak />, ['/app/civak']);
+      const plus = await screen.findByRole('button', { name: 'Post something' });
+      const head = screen.getByRole('heading', { level: 1, name: 'Community' }).parentElement!;
+      expect(within(head).getByRole('button', { name: 'Sort and filter' })).toBeInTheDocument();
+      expect(head).toContainElement(plus);
+      await screen.findByRole('button', { name: '4-day streak. Today’s lesson is done' });
+      expect(row()).toHaveClass('today-row');
+      expect(screen.getByText('Stories, poems and pictures from everyone.').compareDocumentPosition(row()) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    });
 
-  it('shows today’s quests beside the streak, read once, with a chest waiting', async () => {
-    signIn();
-    const quests = vi.fn(() =>
-      jsonResponse(200, {
-        date: '2026-10-29',
-        monthDone: 1,
-        quests: [
-          { id: 'q1', kind: 'streak', target: 1, progress: 1, chest: 'common', claimable: true, claimed: false },
-          { id: 'q2', kind: 'xp', target: 40, progress: 15, chest: 'rare', claimable: false, claimed: false },
-          { id: 'q3', kind: 'lessons', target: 2, progress: 1, chest: 'epic', claimable: false, claimed: false },
-        ],
-      }),
-    );
-    vi.stubGlobal(
-      'fetch',
-      vi.fn(async (url: string) => {
-        if (url.includes('/feed')) return jsonResponse(200, { items: [item('library:s1')] });
-        if (url.includes('/me/quests')) return quests();
-        if (url.includes('/me/today')) return jsonResponse(200, fourDayView());
-        if (url.includes('/me')) return jsonResponse(200, { user: { id: 'me', username: 'me' } });
-        return jsonResponse(200, {});
-      }),
-    );
-    renderApp(<Civak />, ['/app/civak']);
-    const daily = await screen.findByRole('button', { name: '4-day streak. +20 Zêr to claim today' });
-    const chest = await screen.findByRole('button', { name: 'Daily quests, 1 of 3 done, A chest to open!' });
-    expect(daily.compareDocumentPosition(chest) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(quests).toHaveBeenCalledTimes(1);
-  });
+    it('shows the streak, today’s quests read once, and the one next step as the page’s one accent button', async () => {
+      signIn();
+      dayFetch();
+      renderApp(<Civak />, ['/app/civak']);
+      const streak = await screen.findByRole('button', { name: '4-day streak. Today’s lesson is done' });
+      const bars = await screen.findByRole('button', { name: 'Daily quests, 1 of 3 done' });
+      expect(streak.compareDocumentPosition(bars) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+      expect(bars.querySelectorAll('.today-row-bar')).toHaveLength(3);
+      // Today's Zêr waits, so the row's one button claims it, and it is the page's only accent.
+      const claim = within(row()).getByRole('button', { name: 'Claim' });
+      expect(screen.getByRole('button', { name: 'Post something' })).not.toHaveClass('btn-primary');
+      await waitFor(() => expect(document.querySelectorAll('.btn-primary')).toHaveLength(1));
+      expect(claim).toHaveClass('btn-primary');
+      const asked = vi.mocked(fetch).mock.calls.filter(([url]) => String(url).includes('/me/quests'));
+      expect(asked).toHaveLength(1);
+    });
 
-  it('keeps the streak’s place in the card, asking again on a press, when the daily view cannot be had', async () => {
-    signIn();
-    vi.stubGlobal(
-      'fetch',
-      vi.fn(async (url: string) => {
-        if (url.includes('/feed')) return jsonResponse(200, { items: [item('library:s1')] });
-        if (url.includes('/me/today')) return jsonResponse(404, { code: 'NOT_FOUND', message: 'not found' });
-        if (url.includes('/me')) return jsonResponse(200, { user: { id: 'me', username: 'me' } });
-        return jsonResponse(200, {});
-      }),
-    );
-    renderApp(<Civak />, ['/app/civak']);
+    it('offers the lesson before it is done, with the fire unlit', async () => {
+      signIn();
+      const view = fourDayView({ days: { 6: { learned: true }, 7: { learned: true }, 8: { learned: true } }, streak: { current: 3, lastActiveOn: '2026-11-17', daysLearned: 20 }, daily: { canClaim: false, learnedToday: false } });
+      dayFetch({ view });
+      renderApp(<Civak />, ['/app/civak']);
+      const streak = await screen.findByRole('button', { name: '3-day streak' });
+      expect(streak).not.toHaveClass('is-lit');
+      expect(within(row()).getByRole('link', { name: 'Continue' })).toHaveAttribute('href', '/app/learn/next');
+    });
 
-    expect(await screen.findByRole('button', { name: 'Streak. Couldn’t load this. Try again' })).toHaveClass('is-failed');
-    expect(document.querySelectorAll('.today .today-stat')).toHaveLength(3);
+    it('shows someone new only the way in', async () => {
+      signIn();
+      const view = fourDayView({ days: { 1: {}, 2: {}, 6: {}, 7: {}, 8: {}, 9: {} }, streak: { current: 0, longest: 0, lastActiveOn: null, daysLearned: 0 }, daily: { canClaim: false, learnedToday: false } });
+      dayFetch({ view, board: quests([0, 0, 0]) });
+      renderApp(<Civak />, ['/app/civak']);
+      expect(await screen.findByText('Start your first lesson')).toBeInTheDocument();
+      expect(within(row()).getByRole('link', { name: 'Start' })).toHaveAttribute('href', '/app/learn/next');
+      expect(within(row()).queryByRole('button', { name: /streak/ })).toBeNull();
+    });
+
+    it('shows this week’s learned days rather than a count to anyone not shown one', async () => {
+      signIn();
+      dayFetch({ view: { ...fourDayView(), dailyStreak: false }, user: { knownAdult: false } });
+      renderApp(<Civak />, ['/app/civak']);
+      // The week runs from Monday the 16th: three of its days are learned, the 15th was last week's.
+      const week = await screen.findByRole('button', { name: '3 days learned this week' });
+      expect(week.querySelectorAll('.today-row-dot.is-on')).toHaveLength(3);
+      expect(within(row()).queryByText('4')).toBeNull();
+      await userEvent.click(week);
+      const sheet = screen.getByRole('dialog', { name: 'Today' });
+      expect(within(sheet).getAllByText('days learned this week').length).toBeGreaterThan(0);
+      expect(within(sheet).queryByText(/day streak/)).toBeNull();
+    });
+
+    it('opens one sheet of the day from the streak, and at the quests from the bars, with the week’s league for an adult', async () => {
+      signIn();
+      const league = { joined: true, mode: 'league', optedOut: false, tier: 'kani', rank: 2, groupSize: 30, weeklyXp: 120, goalXp: 200, safe: false, goalMet: false };
+      dayFetch({ league });
+      renderApp(<Civak />, ['/app/civak']);
+      await userEvent.click(await screen.findByRole('button', { name: '4-day streak. Today’s lesson is done' }));
+      const sheet = screen.getByRole('dialog', { name: 'Today' });
+      expect(within(sheet).getByRole('region', { name: 'Daily quests' })).toBeInTheDocument();
+      expect(await within(sheet).findByText('Place 2 of 30 · 120/200 XP')).toBeInTheDocument();
+      expect(within(sheet).getByText('Place 2 of 30 · 120/200 XP').closest('a')).toHaveAttribute('href', '/app/rankings');
+      await userEvent.keyboard('{Escape}');
+      await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Today' })).toBeNull());
+
+      const into = vi.spyOn(Element.prototype, 'scrollIntoView');
+      await userEvent.click(screen.getByRole('button', { name: 'Daily quests, 1 of 3 done' }));
+      const quests = within(screen.getByRole('dialog', { name: 'Today' })).getByRole('region', { name: 'Daily quests' });
+      expect(into.mock.contexts).toContain(quests);
+    });
+
+    it('folds a finished day into a lit fire by the title at the first scroll, and keeps it folded for the day', async () => {
+      signIn();
+      const done = fourDayView({ daily: { canClaim: false, alreadyClaimedToday: true, learnedToday: true } });
+      dayFetch({ view: done, board: quests([10, 10, 10]) });
+      renderApp(<Civak />, ['/app/civak']);
+      await screen.findByRole('button', { name: '4-day streak. Today’s lesson is done' });
+      expect(within(row()).queryByRole('button', { name: 'Claim' })).toBeNull();
+      window.dispatchEvent(new Event('scroll'));
+      await waitFor(() => expect(screen.queryByRole('region', { name: 'Today' })).toBeNull());
+      const head = screen.getByRole('heading', { level: 1, name: 'Community' }).parentElement!;
+      const fire = within(head).getByRole('button', { name: '4-day streak. Today’s lesson is done' });
+      expect(fire).toHaveClass('today-title-fire', 'is-lit');
+      await userEvent.click(fire);
+      expect(screen.getByRole('dialog', { name: 'Today' })).toBeInTheDocument();
+      cleanup();
+
+      // Back on Home the same day, it is folded from the start.
+      renderApp(<Civak />, ['/app/civak']);
+      expect(await screen.findByRole('button', { name: '4-day streak. Today’s lesson is done' })).toHaveClass('today-title-fire');
+      expect(screen.queryByRole('region', { name: 'Today' })).toBeNull();
+    });
+
+    it('hides the row from Home from the sheet, keeping the fire by the title, and shows it again', async () => {
+      signIn();
+      const { patches } = dayFetch();
+      renderApp(<Civak />, ['/app/civak']);
+      await userEvent.click(await screen.findByRole('button', { name: '4-day streak. Today’s lesson is done' }));
+      await userEvent.click(within(screen.getByRole('dialog', { name: 'Today' })).getByRole('button', { name: 'Hide on Home' }));
+      expect(patches).toEqual([{ homeToday: false }]);
+      expect(screen.queryByRole('region', { name: 'Today' })).toBeNull();
+      expect(within(screen.getByRole('dialog', { name: 'Today' })).getByText('For now only the fire at the top of Home shows your day.')).toBeInTheDocument();
+      const head = screen.getByRole('heading', { level: 1, name: 'Community' }).parentElement!;
+      expect(within(head).getByRole('button', { name: '4-day streak. Today’s lesson is done' })).toBeInTheDocument();
+
+      await userEvent.click(within(screen.getByRole('dialog', { name: 'Today' })).getByRole('button', { name: 'Show on Home' }));
+      expect(patches).toEqual([{ homeToday: false }, { homeToday: true }]);
+      expect(await screen.findByRole('region', { name: 'Today' })).toBeInTheDocument();
+    });
+
+    it('keeps the row’s place, with a way to try again, when the day cannot be read', async () => {
+      signIn();
+      dayFetch({ view: null });
+      renderApp(<Civak />, ['/app/civak']);
+      const retry = await screen.findByRole('button', { name: /Try again/ });
+      expect(row()).toContainElement(retry);
+      expect(within(row()).getByRole('link', { name: 'Continue' })).toHaveAttribute('href', '/app/learn/next');
+    });
   });
 
   describe('coming back to the wall', () => {
@@ -1073,6 +1156,64 @@ describe('Civak', () => {
       await userEvent.click(screen.getByRole('button', { name: 'Show more' }));
       await screen.findByText('Post e');
       expect(caughtUp()).toHaveLength(1);
+    });
+
+    const due = fourDayView({ streak: { current: 3, lastActiveOn: '2026-11-17', daysLearned: 20 }, days: { 9: {} }, daily: { canClaim: false, learnedToday: false } });
+    /** Serve a wall whose newest posts end before Post c, the given day, and an adult signed in. */
+    const serveDay = (view: unknown) =>
+      vi.stubGlobal(
+        'fetch',
+        vi.fn(async (url: string) => {
+          if (url.includes('/feed')) return jsonResponse(200, { items: titled(['a', 'b', 'c']), next: null, olderFrom: 2 });
+          if (url.includes('/me/today')) return jsonResponse(200, view);
+          if (/\/me\/./.test(url)) return jsonResponse(404, { code: 'NOT_FOUND', message: 'not found' });
+          if (url.includes('/me')) return jsonResponse(200, { user: { id: 'me', username: 'me', knownAdult: true } });
+          return jsonResponse(200, {});
+        }),
+      );
+
+    it('offers today’s lesson to an adult who has not had it yet', async () => {
+      signIn();
+      serveDay(due);
+      renderApp(<Civak />, ['/app/civak']);
+      expect(await screen.findByText('Older posts follow below. Today’s lesson is still waiting.')).toBeInTheDocument();
+      const line = caughtUp()[0]!.closest('.feed-caught-up')!;
+      expect(within(line as HTMLElement).getByRole('link', { name: 'Continue' })).toHaveAttribute('href', '/app/learn/next');
+    });
+
+    it('offers nothing more once today’s lesson is done', async () => {
+      signIn();
+      serveDay(fourDayView());
+      renderApp(<Civak />, ['/app/civak']);
+      await screen.findByText('Post c');
+      await screen.findByRole('button', { name: '4-day streak. Today’s lesson is done' });
+      expect(screen.getByText('You’ve seen the latest posts. Older ones follow below.')).toBeInTheDocument();
+      expect(within(caughtUp()[0]!.closest('.feed-caught-up') as HTMLElement).queryByRole('link')).toBeNull();
+    });
+
+    it('tells anyone not known to be an adult it is a good place to stop, with the older posts behind a press', async () => {
+      signIn();
+      vi.stubGlobal(
+        'fetch',
+        vi.fn(async (url: string) => {
+          if (url.includes('/feed')) return jsonResponse(200, { items: titled(['a', 'b', 'c']), next: 'more', olderFrom: 2 });
+          if (url.includes('/me/today')) return jsonResponse(200, { ...fourDayView(), dailyStreak: false });
+          if (/\/me\/./.test(url)) return jsonResponse(404, { code: 'NOT_FOUND', message: 'not found' });
+          if (url.includes('/me')) return jsonResponse(200, { user: { id: 'me', username: 'me', knownAdult: false } });
+          return jsonResponse(200, {});
+        }),
+      );
+      renderApp(<Civak />, ['/app/civak']);
+      expect(await screen.findByText('That’s everything new. Time for a break.')).toBeInTheDocument();
+      expect(screen.getByText('Post b')).toBeInTheDocument();
+      expect(screen.queryByText('Post c')).toBeNull();
+      expect(screen.queryByRole('button', { name: 'Show more' })).toBeNull();
+
+      await userEvent.click(screen.getByRole('button', { name: 'Show older posts' }));
+      expect(await screen.findByText('Post c')).toBeInTheDocument();
+      expect(screen.queryByText('That’s everything new. Time for a break.')).toBeNull();
+      expect(screen.getByText('You’ve seen the latest posts. Older ones follow below.')).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Show more' })).toBeInTheDocument();
     });
 
     it('draws no line on a wall in another order, or one with only older posts', async () => {

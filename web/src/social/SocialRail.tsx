@@ -55,7 +55,7 @@ export function SocialRail(): React.JSX.Element | null {
   const { status } = useAuth();
   const t = useT();
   const present = useRailPresent();
-  const { data, loading, arrivals, dismiss, refresh, open, setOpen, collapsed, setCollapsed } = useRail();
+  const { data, loading, arrivals, dismiss, refresh, open, setOpen, collapsed, setCollapsed, setDaySlot } = useRail();
   /** The conversation docked beside the rail, a person or a group, if any. */
   const [dock, setDock] = useState<DockTarget | null>(null);
   // A letter is not announced where it is already shown.
@@ -92,6 +92,8 @@ export function SocialRail(): React.JSX.Element | null {
         {/* Both render and CSS picks one, so the breakpoint lives in one place; the drawer never folds. */}
         <RailStrip data={data} onExpand={() => setCollapsed(false)} />
         <div className="rail-body">
+          {/* Home's day sits at the top of the open column on a wide screen, and nowhere else (home/TodayRow.tsx). */}
+          <div className="rail-day" ref={setDaySlot} />
           {loading ? <p className="rail-empty">{t('common.loading')}</p> : <RailContent data={data} onActed={refresh} onChat={setDock} />}
         </div>
       </aside>

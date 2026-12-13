@@ -23,6 +23,7 @@ import {
   type WeekDay,
 } from '@kurda/shared';
 import { Fire } from '../components/Fire';
+import { RollingNumber } from '../components/RollingNumber';
 import { DayMedalArt, StreakMedal } from '../ranks/art';
 import { CelebrationArt } from '../ranks/Celebration';
 import { prefersReducedMotion, useCelebrationMoment } from '../lib/motion';
@@ -41,39 +42,6 @@ import type { Streak } from './types';
  * the day and this week's days. A click finishes either; under reduced motion both cross-fade. Nothing counts down or
  * warns.
  */
-
-/**
- * A number changing as a counter does: changed digits slide up and out as the new ones slide in, the rest stay; with
- * `fade`, it cross-fades. Always left to right, as numbers are.
- */
-function RollingNumber({ from, to, delayMs, fade }: { from: number; to: number; delayMs: number; fade: boolean }): React.JSX.Element {
-  const locale = useLocale();
-  const format = new Intl.NumberFormat(locale, { useGrouping: false });
-  const after = format.format(to);
-  const before = format.format(from);
-  const width = Math.max(before.length, after.length);
-  // A figure space holds the place of a digit not there yet (9 → 10).
-  const old = before.padStart(width, ' ');
-  const now = after.padStart(width, ' ');
-  return (
-    <span className={`roll${fade ? ' is-fading' : ''}`} dir="ltr" style={{ '--roll-delay': `${delayMs}ms` } as React.CSSProperties}>
-      {[...now].map((digit, i) =>
-        digit === old[i] ? (
-          <span key={i} className="roll-digit">
-            {digit}
-          </span>
-        ) : (
-          <span key={i} className="roll-digit is-rolling">
-            <span className="roll-column">
-              <span>{old[i]}</span>
-              <span>{digit}</span>
-            </span>
-          </span>
-        ),
-      )}
-    </span>
-  );
-}
 
 /** Room the flame screen keeps for the day's number and line and around the fire, and the most it gives the fire. */
 const FLAME_WORDS = 260;

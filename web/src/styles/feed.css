@@ -449,6 +449,9 @@
   font-size: var(--text);
   color: var(--ink-3);
 }
+.feed-caught-up-action {
+  margin-top: var(--space-3);
+}
 @media (max-width: 640px) {
   .container-feed .feed .feed-caught-up {
     margin-inline: -16px;

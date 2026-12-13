@@ -52,6 +52,8 @@ export interface SessionUser {
   minor?: boolean;
   /** Takes part in the weekly leagues (/me only). */
   leaguesEnabled?: boolean;
+  /** Home shows the day's row over the wall; false once hidden, when only the fire by the title stays (/me only). */
+  homeToday?: boolean;
   /** Set while a person checks the account before it may post or message (/me only); null or absent for nearly everyone. */
   accountHold?: AccountHold | null;
   /** A supervised teen's limits and where they stand today (/me only); null or absent for everyone else. */

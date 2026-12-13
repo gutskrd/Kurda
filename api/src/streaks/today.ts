@@ -5,11 +5,17 @@ import { dailyRewardView, type DailyRewardView } from '../rewards/daily-cycle.js
 import { MembersBoxService } from '../plus/members-box.js';
 import { StreakService, type StreakSummary } from './service.js';
 import { answeredTodaySql, countsAsLearningSql, localDate, safeTimeZone } from './streak-logic.js';
+import { notKnownAdultSql } from '../users/age.js';
 
 /** GET /me/today: the week part, the settled streak, and today's Zêr as GET /rewards/daily says it. */
 export interface TodayView extends TodayWeek {
   streak: StreakSummary;
   daily: DailyRewardView;
+  /**
+   * Whether the apps show the streak as a count of days in a row. Anyone not known to be an adult sees the days learned
+   * this week instead, until a teen turns streak reminders on or a child's parent allows reminders.
+   */
+  dailyStreak: boolean;
 }
 
 interface AccountRow {
@@ -24,6 +30,7 @@ interface AccountRow {
   badge_at: Date | null;
   /** this month's members' box has been given */
   boxed: boolean;
+  daily_streak: boolean;
 }
 
 interface DayRow {
@@ -53,7 +60,12 @@ export class TodayService {
   async view(userId: string, startsOn: number, now: Date = new Date()): Promise<TodayView> {
     const account = await this.pool.query<AccountRow>(
       `SELECT u.timezone, ${memberZerUntilSql('u')} AS premium_until, ${paidMemberZerUntilSql('u')} AS paid_until, d.cycle_day, d.last_claim_on, b.badge_key, b.tier AS badge_tier, b.at AS badge_at,
-              EXISTS (SELECT 1 FROM members_boxes mb WHERE mb.user_id = u.id AND mb.month = $2::date) AS boxed
+              EXISTS (SELECT 1 FROM members_boxes mb WHERE mb.user_id = u.id AND mb.month = $2::date) AS boxed,
+              CASE
+                WHEN u.kind = 'child' THEN COALESCE((SELECT cp.reminders_allowed FROM child_profiles cp WHERE cp.user_id = u.id), false)
+                WHEN u.guest OR ${notKnownAdultSql('u')} THEN COALESCE((SELECT np.streak FROM notification_prefs np WHERE np.user_id = u.id), false)
+                ELSE true
+              END AS daily_streak
          FROM users u
          LEFT JOIN daily_rewards d ON d.user_id = u.id
          LEFT JOIN LATERAL (
@@ -82,6 +94,7 @@ export class TodayService {
       days,
       badge,
       streak,
+      dailyStreak: row?.daily_streak ?? false,
       daily: dailyRewardView(
         { cycleDay: row?.cycle_day ?? 0, lastClaimOn: row?.last_claim_on ?? null },
         today,

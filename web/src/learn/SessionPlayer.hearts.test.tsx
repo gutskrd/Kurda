@@ -7,7 +7,7 @@ import { jsonResponse, renderApp } from '../test/utils';
 import { onLessonSound, resetLessonSounds } from '../lib/sounds';
 import { Lesson } from '../pages/Lesson';
 import { ChestScreen } from '../quests/ChestScreen';
-import { QuestsSheet } from '../quests/QuestsSheet';
+import { QuestsBody } from '../quests/QuestsBody';
 import type { QuestBoard } from '../quests/useQuestDay';
 import { LESSON_PATHS, PRACTICE_PATHS, SessionPlayer } from './SessionPlayer';
 
@@ -635,9 +635,8 @@ describe('the potion outside lessons', () => {
       quests: [{ id: 'q1', kind: 'streak', target: 1, progress: 1, chest: 'common', claimable: false, claimed: true }],
     };
     const board: QuestBoard = { day, error: null, loading: false, reload: vi.fn(), rows: questRows(day), earlier: [], chests: [], done: 1, opened: vi.fn() };
-    renderApp(<QuestsSheet board={board} open onClose={vi.fn()} onOpenChest={vi.fn()} />);
-    const dialog = screen.getByRole('dialog', { name: 'Daily quests' });
-    const row = await within(dialog).findByRole('region', { name: 'Your potions' });
+    renderApp(<QuestsBody board={board} active onOpenChest={vi.fn()} />);
+    const row = await screen.findByRole('region', { name: 'Your potions' });
     expect(within(row).getByText('2 left')).toBeInTheDocument();
     expect(within(row).getByText('Found in brass and gold quest chests, and bought with gems.')).toBeInTheDocument();
   });
