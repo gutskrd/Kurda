@@ -203,6 +203,18 @@ describe.skipIf(!DATABASE_URL || !REDIS_URL)('polls, reply rules and quotes (int
     expect(refused.json()).toMatchObject({ code: 'QUOTE_NOT_ALLOWED' });
   });
 
+  it('keeps a poll’s choices and the quoted post in a report of the post', async () => {
+    const author = await person('reported');
+    const reporter = await person('reporter');
+    const target = await posted(author, { body: 'Ya din' });
+    const id = await posted(author, { body: 'Kî?', poll: { choices: ['Ev', 'Ew'] }, quoteOf: target });
+    const res = await call('POST', '/reports', reporter.token, { targetType: 'library_post', targetId: id, category: 'spam' });
+    expect(res.statusCode, res.body).toBe(201);
+    const row = await pool.query<{ evidence: { extra: Record<string, unknown> } }>(`SELECT evidence FROM reports WHERE id = $1`, [res.json().report.id]);
+    expect(row.rows[0]!.evidence.extra).toMatchObject({ pollChoices: ['Ev', 'Ew'], quoteOf: target });
+    await pool.query(`DELETE FROM moderation_cases WHERE subject_user_id = $1`, [author.id]);
+  });
+
   it('puts a person’s votes in their export and takes them away when the account is erased', async () => {
     const asker = await person('gdprask');
     const voter = await person('gdprvote');
