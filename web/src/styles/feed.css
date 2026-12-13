@@ -463,8 +463,9 @@
   align-items: center;
   gap: 8px;
 }
+/* Clear of the divider over it as well as the first post under it. */
 .feed-filters:not(:empty) {
-  margin-bottom: 18px;
+  margin-block: var(--space-3) 18px;
 }
 
 /* One + button for posting anything. */

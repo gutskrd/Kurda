@@ -7,6 +7,8 @@
   align-items: center;
   gap: var(--space-2);
   min-block-size: 48px;
+  /* Room above and below, so a raised button never touches the hairline under it. */
+  padding-block: var(--space-2);
   border-block-end: 1px solid var(--separator);
 }
 /* A finished day's row folds to nothing, closing the gap over the wall as the fire by the title fades in. */
@@ -18,13 +20,16 @@
 .today-row-fold > .today-row {
   min-block-size: 0;
   overflow: hidden;
-  transition: opacity 200ms var(--ease-out);
+  transition:
+    opacity 200ms var(--ease-out),
+    padding-block 300ms var(--ease-out);
 }
 .today-row-fold.is-folding {
   grid-template-rows: 0fr;
 }
 .today-row-fold.is-folding > .today-row {
   opacity: 0;
+  padding-block: 0;
 }
 .today-row-gap {
   flex: 1;

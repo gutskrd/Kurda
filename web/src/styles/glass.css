@@ -34,7 +34,19 @@
   }
 }
 
-/* The top of a phone's screen lets the page scroll under its glass, fading it out toward the very top. */
+/*
+ * The top of a phone's screen stays solid behind the brand and its buttons, so no words show through them; the page
+ * fades out in a short strip just under it instead.
+ */
 .nav-phone {
-  background: linear-gradient(to bottom, var(--app-bg) calc(env(safe-area-inset-top, 0px) + 40%), color-mix(in srgb, var(--app-bg) 55%, transparent) 70%, transparent);
+  background: var(--app-bg);
+}
+.nav-phone::after {
+  content: '';
+  position: absolute;
+  inset-inline: 0;
+  top: 100%;
+  height: var(--space-4);
+  background: linear-gradient(to bottom, var(--app-bg), transparent);
+  pointer-events: none;
 }
