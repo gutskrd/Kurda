@@ -362,26 +362,28 @@
   width: 20px;
   margin-inline: calc((var(--act-box) - 20px) / 2);
 }
+/* a liked heart and its count in red; let go, the empty heart fades back from red to ink */
+.fcard-like {
+  transition: color 240ms var(--ease-out);
+}
 .fcard-like.is-on {
   color: var(--like);
-}
-/* the count beside a liked heart stays in ink: the heart says it, the number counts it */
-.fcard-like.is-on .fcard-count {
-  color: var(--ink);
 }
 /* a repost you made: the arrows and their count in green */
 .fcard-repost.is-on {
   color: var(--success);
 }
-/* the fill lands rather than appears, so a tap feels answered — a tap here, not a page that loaded liked */
+/* the fill lands rather than appears, swelling a touch past its size and settling, so a tap feels answered — a tap
+   here, not a page that loaded liked */
 .fcard-like.just-on.is-on svg,
 .fcard-repost.just-on.is-on svg,
 .fcard-save.just-on.is-on svg {
-  animation: fcard-pop var(--dur-slow) var(--ease-spring);
+  animation: fcard-pop 360ms var(--ease-out);
 }
 @keyframes fcard-pop {
-  from { transform: scale(0.7); }
-  to { transform: scale(1); }
+  0% { transform: scale(0.6); }
+  45% { transform: scale(1.18); }
+  100% { transform: scale(1); }
 }
 
 @media (prefers-reduced-motion: reduce) {

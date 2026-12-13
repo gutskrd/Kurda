@@ -106,7 +106,7 @@ const bar = () => screen.getByRole('navigation', { name: 'Primary' });
 const places = () => within(bar()).getAllByRole('link');
 
 describe('the bar of places', () => {
-  it('has the four places in order, each a glyph over its name, named once for a screen reader, in a navigation of its own', async () => {
+  it('has the four places in order, each a glyph alone named by its link for a screen reader, in a navigation of its own', async () => {
     signIn();
     serve();
     showReal();
@@ -115,11 +115,10 @@ describe('the bar of places', () => {
     for (const link of places()) {
       const name = link.getAttribute('aria-label') ?? '';
       const glyphBox = link.querySelector('.places-glyph')!;
-      // drawn, and the name under it is shown but not said twice
+      // a glyph alone, drawn, with the place named by the link rather than written under it
       expect(glyphBox).toHaveAttribute('aria-hidden', 'true');
       expect(glyphBox.firstElementChild, name).not.toBeNull();
-      expect(link.querySelector('.places-name')).toHaveAttribute('aria-hidden', 'true');
-      expect(link.textContent).toBe(name);
+      expect(link.textContent).toBe('');
     }
   });
 
@@ -143,8 +142,8 @@ describe('the bar of places', () => {
     const { container } = show('/app/learn');
     await screen.findByRole('link', { name: 'Learn' });
     const plus = within(bar()).getByRole('button', { name: 'Post something' });
-    const order = [...container.querySelectorAll('.places-list:not(.places-lens-copy) > li')].map((li) => li.textContent);
-    expect(order).toEqual(['Home', 'Learn', 'Post', 'Messages', 'Profile']);
+    const order = [...container.querySelectorAll('.places-list:not(.places-lens-copy) > li > :is(a, button)')].map((el) => el.getAttribute('aria-label'));
+    expect(order).toEqual(['Home', 'Learn', 'Post something', 'Messages', 'Profile']);
     expect(plus).toHaveAttribute('aria-haspopup', 'dialog');
     expect(plus).not.toHaveClass('active');
     await user.click(plus);
@@ -193,7 +192,7 @@ describe('the bar of places', () => {
     expect(layer).toHaveAttribute('aria-hidden', 'true');
     expect(layer).toHaveAttribute('inert');
     const copy = layer.querySelector('.places-lens .places-lens-copy')!;
-    expect([...copy.querySelectorAll('.places-name')].map((n) => n.textContent)).toEqual(['Home', 'Learn', 'Post', 'Messages', 'Profile']);
+    expect(copy.querySelectorAll('.places-glyph')).toHaveLength(5);
     expect(copy.querySelector('a, button, [tabindex]')).toBeNull();
     // Its place is lit as the real one is, and the places a screen reader hears are still the four links.
     expect(copy.querySelectorAll('.places-link.active')).toHaveLength(1);
@@ -229,7 +228,7 @@ describe('the bar of places', () => {
     show('/app', [LINKS[0]!, LINKS[1]!, { ...LINKS[2]!, badge: 3 }, LINKS[3]!]);
     const messages = await screen.findByRole('link', { name: 'Messages, 3 unread' });
     expect(messages.querySelector('.places-glyph .nav-dot')).not.toBeNull();
-    expect(messages.textContent).toBe('Messages');
+    expect(messages.textContent).toBe('');
   });
 
   it('says the whole count however many there are', async () => {

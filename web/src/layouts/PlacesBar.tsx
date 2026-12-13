@@ -12,10 +12,10 @@ import { useT } from '../i18n/I18nProvider';
 
 /**
  * The phone's bar of places (`useNavLinks`), floating over the bottom of the window like the phone app's
- * (mobile/src/navigation/TabBar.tsx): a pill of neutral glass, each place a glyph with its name under it, drawn solid where you are; the page
- * leaves room for it (shell.css).
+ * (mobile/src/navigation/TabBar.tsx): a pill of neutral glass, each place a glyph alone, drawn solid where you are, its name
+ * said by the link rather than written under it; the page leaves room for it (shell.css).
  *
- * The current place wears the accent on its glyph and name, cross-fading as it changes, over a darker capsule of glass
+ * The current place wears the accent on its glyph, cross-fading as it changes, over a darker capsule of glass
  * that springs over to it as a lens magnifying the places it passes over, moved by transform alone. Something new
  * waiting (unread messages or activity, a gift or a request) is a small dot, said in the link's name; activity counts
  * here because on a phone notifications live in the inbox rather than behind a bell. Signed in, a "+" sits in
@@ -197,33 +197,22 @@ export function PlacesBar({ links: given }: { links: readonly NavItem[] }): Reac
 const POST = 'post';
 type Slot = NavItem | typeof POST;
 
-/** The "+" drawn as a place is, its glyph over the word for posting. */
+/** The "+" drawn as a place is, a glyph alone; its button says what it does. */
 function PostFace(): React.JSX.Element {
-  const t = useT();
   return (
-    <>
-      <span className="places-glyph" aria-hidden="true">
-        <PostIcon size={22} />
-      </span>
-      <span className="places-name" aria-hidden="true">
-        {t('post.button')}
-      </span>
-    </>
+    <span className="places-glyph" aria-hidden="true">
+      <PostIcon size={22} />
+    </span>
   );
 }
 
-/** A place's glyph, outline or solid where you are as on the phone's bar, with its dot, over its name, which the link already says. */
+/** A place's glyph, outline or solid where you are as on the phone's bar, with its dot; its name is the link's to say. */
 function PlaceFace({ item, active }: { item: NavItem; active: boolean }): React.JSX.Element {
   const badge = item.badge ?? 0;
   return (
-    <>
-      <span className="places-glyph" aria-hidden="true">
-        {active && item.activeIcon ? item.activeIcon : item.icon}
-        {badge > 0 || item.dot ? <span className="nav-dot" /> : null}
-      </span>
-      <span className="places-name" aria-hidden="true">
-        {item.label}
-      </span>
-    </>
+    <span className="places-glyph" aria-hidden="true">
+      {active && item.activeIcon ? item.activeIcon : item.icon}
+      {badge > 0 || item.dot ? <span className="nav-dot" /> : null}
+    </span>
   );
 }

@@ -1,17 +1,19 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { onSnack, type Snack } from '../lib/snack';
-import { BookmarkIcon } from './icons';
+import { useSwipeAway } from '../lib/swipeAway';
+import { BookmarkIcon, BookmarkOffIcon } from './icons';
 
 /** How long a snack stays: longer when it offers a next step, so there is time to reach Undo. */
 export const SNACK_MS = 3000;
 export const SNACK_ACTION_MS = 6000;
-/** The fade out, matching `--dur` in tokens.css. */
-const LEAVE_MS = 200;
+/** The drop out of sight behind the bar (social.css `snack-out`). */
+const LEAVE_MS = 240;
 
 /**
- * The one snack showing (lib/snack.ts), as a slim card centred above a phone's bar of places, or at the foot of the
- * page where there is none. A new snack takes the place of the one showing. It leaves by itself unless the pointer or
- * focus rests on it, and the always-present live region reads each one out as it comes. Mounted once in the shell.
+ * The one snack showing (lib/snack.ts), a slim card of glass that springs up from behind a phone's bar of places and
+ * drops back behind it, or sits at the foot of the page where there is no bar. A new snack takes the place of the one
+ * showing. It leaves by itself unless the pointer or focus rests on it, a flick down sends it at once, and the
+ * always-present live region reads each one out as it comes. Mounted once in the shell.
  */
 export function SnackBar(): React.JSX.Element {
   const [snack, setSnack] = useState<{ id: number; snack: Snack } | null>(null);
@@ -30,6 +32,13 @@ export function SnackBar(): React.JSX.Element {
   );
 
   const leave = useCallback(() => setLeaving(true), []);
+  // Flicked away, it has already left the screen under the finger, so it goes without the drop.
+  const gone = useCallback(() => {
+    setSnack(null);
+    setLeaving(false);
+    setHeld(false);
+  }, []);
+  const swipe = useSwipeAway<HTMLDivElement>(gone, 'down');
 
   useEffect(() => {
     if (!snack || held || leaving) return;
@@ -53,14 +62,17 @@ export function SnackBar(): React.JSX.Element {
       {shown && (
         <div
           key={snack.id}
+          ref={swipe.ref}
           className={`snack${leaving ? ' is-leaving' : ''}`}
+          {...swipe.handlers}
           onPointerEnter={() => setHeld(true)}
           onPointerLeave={() => setHeld(false)}
           onFocus={() => setHeld(true)}
           onBlur={() => setHeld(false)}
           data-testid="snack"
         >
-          {shown.icon && <BookmarkIcon size={18} weight={shown.icon === 'saved' ? 'fill' : 'regular'} className="snack-icon" />}
+          {shown.icon === 'saved' && <BookmarkIcon size={20} weight="fill" className="snack-icon" />}
+          {shown.icon === 'unsaved' && <BookmarkOffIcon size={20} className="snack-icon" />}
           <span className="snack-text">{shown.text}</span>
           {shown.action && (
             <button

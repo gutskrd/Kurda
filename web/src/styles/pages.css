@@ -3449,6 +3449,10 @@ button.mkp-fact {
 .comment-like:disabled {
   cursor: default;
 }
+/* as on a post: a liked heart and its count in red, the heart fading back to ink when let go */
+.comment-like {
+  transition: color 240ms var(--ease-out);
+}
 .comment-like.is-on {
   color: var(--like);
 }
@@ -3456,12 +3460,11 @@ button.mkp-fact {
   color: var(--ink-2);
   font-variant-numeric: tabular-nums;
 }
-.comment-like.just-on.is-on svg {
-  animation: fcard-pop var(--dur-slow) var(--ease-spring);
+.comment-like.is-on .comment-like-count {
+  color: inherit;
 }
-.comment-burst {
-  inset-inline-start: 8px;
-  transform-origin: center;
+.comment-like.just-on.is-on svg {
+  animation: fcard-pop 360ms var(--ease-out);
 }
 @media (prefers-reduced-motion: reduce) {
   .comment-like.just-on.is-on svg {

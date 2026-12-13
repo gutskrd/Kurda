@@ -171,9 +171,10 @@ describe('Civak', () => {
     await waitFor(() => expect(like).toBeEnabled());
     await userEvent.click(like);
 
-    // At once: the heart is on, the count has moved, and the sparks are round a filled heart.
+    // At once: the heart is on, the count has moved, and the filled heart pops in, with no sparks round it.
     expect(within(card).getByRole('button', { name: 'Unlike (3)' })).toHaveAttribute('aria-pressed', 'true');
-    expect(card.querySelector('.fcard-like.is-on .fcard-burst')).not.toBeNull();
+    expect(card.querySelector('.fcard-like.just-on.is-on')).not.toBeNull();
+    expect(card.querySelector('.fcard-burst')).toBeNull();
     // And the other two are not held while it is on its way.
     const save = within(card).getByRole('button', { name: 'Save' });
     expect(save).toBeEnabled();
@@ -206,10 +207,10 @@ describe('Civak', () => {
     await waitFor(() => expect(like).toBeEnabled());
     await userEvent.click(like);
 
-    // Back as it was: not liked, no sparks left round an empty heart, and a line under the row.
+    // Back as it was: not liked, nothing left popping round an empty heart, and a line under the row.
     await waitFor(() => expect(within(card).getByRole('status')).toHaveTextContent('Something went wrong on our end'));
     expect(within(card).getByRole('button', { name: 'Like' })).toHaveAttribute('aria-pressed', 'false');
-    expect(card.querySelector('.fcard-burst')).toBeNull();
+    expect(card.querySelector('.fcard-like.just-on')).toBeNull();
   });
 
   it('saves a post separately from liking it', async () => {

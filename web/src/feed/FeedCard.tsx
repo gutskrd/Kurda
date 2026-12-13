@@ -204,7 +204,7 @@ export const FeedCard = memo(function FeedCard({
 interface Engage {
   /** The post's likes, reposts and saves as the reader sees them, including unanswered presses. */
   engagement: FeedItem['engagement'];
-  /** Turned on by a press here; only then does its icon pop, and a like sparkle. */
+  /** Turned on by a press here; only then does its icon pop. */
   justOn: { kind: Kind; n: number } | null;
   /** Why the last press was undone, shown under the row for a few seconds; null otherwise. */
   refused: string | null;
@@ -297,7 +297,7 @@ export function useEngagement(item: FeedItem, onChanged: ((next: FeedItem) => vo
 
 /**
  * The row under a post: like, comment and repost as pills with counts at the start, share and save as round buttons
- * at the end. The heart turns red once liked, a repost turns green and a saved bookmark turns yellow.
+ * at the end. The heart turns red once liked, its count with it, a repost turns green and a saved bookmark turns yellow.
  */
 export function PostActions({
   item,
@@ -352,8 +352,6 @@ export function PostActions({
         onClick={() => toggle('like')}
       >
         <HeartIcon size={20} weight={e.liked ? 'fill' : 'regular'} />
-        {/* A fresh element per like, so the sparks play once per press, only around a filled heart (styles/motion.css). */}
-        {justOn?.kind === 'like' && e.liked && <span key={justOn.n} className="fcard-burst" aria-hidden="true" />}
         {e.likes > 0 && <TickCount value={e.likes} format={short} className="fcard-count" />}
       </button>
 

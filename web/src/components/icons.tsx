@@ -266,6 +266,8 @@ export const DrawIcon = /*#__PURE__*/ named(Pencil, 22);
 /** Something written that can be corrected, such as the address a code was sent to. */
 export const EditIcon = /*#__PURE__*/ named(Pencil, 22);
 export const BookmarkIcon = /*#__PURE__*/ drawn('bookmark', 22, 'bookmark-fill');
+/** The bookmark struck through: taken out of saved. */
+export const BookmarkOffIcon = /*#__PURE__*/ drawn('bookmark-off', 22);
 export const BellIcon = /*#__PURE__*/ named(Bell, 22);
 /** A conversation that does not buzz the phone. */
 export const BellSlashIcon = /*#__PURE__*/ named(BellSlash, 22);

@@ -789,30 +789,8 @@
   transform-origin: 0 100%;
 }
 
-/* ---- a like ------------------------------------------------------------------ */
-/* the heart pops (feed.css) with six small sparks thrown a few pixels out, once per like (FeedCard) */
-.fcard-like {
-  position: relative;
-}
-.fcard-burst {
-  position: absolute;
-  top: 50%;
-  inset-inline-start: 20px;
-  width: 4px;
-  height: 4px;
-  margin-top: -2px;
-  border-radius: 50%;
-  color: var(--like);
-  box-shadow:
-    0 -14px 0 currentColor,
-    12px -7px 0 currentColor,
-    12px 7px 0 currentColor,
-    0 14px 0 currentColor,
-    -12px 7px 0 currentColor,
-    -12px -7px 0 currentColor;
-  pointer-events: none;
-  animation: like-burst var(--dur-slow) var(--ease-out) both;
-}
+/* ---- six sparks --------------------------------------------------------------------------------------------- */
+/* thrown a few pixels out and fading, for a claimed reward's coin and Zêr (`.celebrate-burst`, `.zer-burst`) */
 @keyframes like-burst {
   from {
     opacity: 1;
@@ -1421,7 +1399,6 @@
 @media (prefers-reduced-motion: reduce) {
   .celebrate-ring,
   .celebrate-burst,
-  .fcard-burst,
   .zer-burst {
     display: none;
   }

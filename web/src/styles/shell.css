@@ -1852,7 +1852,7 @@
 :root {
   /* the bar of places: its height, and how far above the window's bottom edge it floats — just over the
      home indicator on a phone that has one, and a small margin up from the edge on one that has none */
-  --places-h: 62px;
+  --places-h: 56px;
   --places-lift: max(env(safe-area-inset-bottom, 0px) - 8px, 12px);
 }
 
@@ -2144,16 +2144,14 @@
     background: var(--surface-3);
   }
 }
-/* a place: its whole share of the bar is the target, its filled glyph over its name in the middle */
+/* a place: its whole share of the bar is the target, its glyph alone in the middle */
 .places-link {
   position: relative;
   flex: 1;
   min-width: 0;
   display: flex;
-  flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 1px;
   border-radius: var(--r-pill);
   color: var(--ink);
   text-decoration: none;
@@ -2161,7 +2159,7 @@
     color var(--dur) var(--ease-out),
     transform var(--dur) var(--ease-spring);
 }
-/* the one you are on: its glyph and name in `--tab-chosen`, over the capsule */
+/* the one you are on: its glyph in `--tab-chosen`, over the capsule */
 .places-link.active {
   color: var(--tab-chosen);
 }
@@ -2174,24 +2172,12 @@
   position: relative;
   display: grid;
   place-items: center;
-  width: 28px;
-  height: 28px;
+  width: 30px;
+  height: 30px;
 }
 .places-glyph > svg {
-  width: 24px;
-  height: 24px;
-}
-/* the place's name, small under its glyph: one of the two sizes shrunk to fit a bar that cannot grow */
-.places-name {
-  --places-name-fit: 0.6875;
-  max-width: 100%;
-  overflow: hidden;
-  font-size: calc(var(--text) * var(--places-name-fit, 1));
-  font-weight: 600;
-  line-height: 1.15;
-  letter-spacing: 0.01em;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  width: 26px;
+  height: 26px;
 }
 /* something new waiting: a red dot at the glyph's foot on the trailing side, ringed in the bar's own fill */
 .places-glyph .nav-dot {
