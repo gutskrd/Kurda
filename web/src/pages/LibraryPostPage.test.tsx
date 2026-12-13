@@ -66,6 +66,13 @@ describe('LibraryPostPage', () => {
     expect(screen.getByRole('link', { name: 'Community' })).toHaveAttribute('href', '/app/civak');
   });
 
+  it('counts a single read in the singular', async () => {
+    serve(post({ viewCount: 1 }));
+    show();
+    expect(await screen.findByText('1 read')).toBeInTheDocument();
+    expect(screen.queryByText('1 reads')).toBeNull();
+  });
+
   it('shows the pictures in the grid, by their descriptions, and the source under the post', async () => {
     serve(
       post({

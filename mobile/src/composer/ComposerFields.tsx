@@ -357,6 +357,7 @@ const styles = StyleSheet.create({
   // The rule runs edge to edge; what sits on it keeps the column's edges, as the top bar does.
   footWrap: { borderTopWidth: StyleSheet.hairlineWidth, paddingTop: spacing.sm },
   foot: { alignItems: 'center', gap: spacing.md, paddingHorizontal: spacing.md },
-  footCount: { flex: 1 },
+  // The count keeps its one line beside Post; the reply chip gives up room first.
+  footCount: { flexGrow: 1, flexShrink: 0 },
   post: { minWidth: 88 },
 });

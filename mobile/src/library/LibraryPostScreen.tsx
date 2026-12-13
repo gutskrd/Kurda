@@ -285,6 +285,7 @@ export function LibraryPostScreen({ postId, openGift, onExit }: { postId: string
               </Text>
               <CommentList
                 thread={thread}
+                closed={post.canReply === false}
                 renderAudio={(url) => <AudioPlayer url={url} />}
                 onReport={(c) =>
                   setReporting({

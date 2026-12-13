@@ -141,8 +141,8 @@ export function LibraryPostPage(): React.JSX.Element {
           {post.audioUrl && <span className="badge badge-gold">{t('library.audio')}</span>}
           <span className="post-reads">
             <CountWords
-              shown={t('library.reads', { count: counted.short(post.viewCount) })}
-              said={t('library.reads', { count: counted.whole(post.viewCount) })}
+              shown={post.viewCount === 1 ? t('library.readsOne') : t('library.reads', { count: counted.short(post.viewCount) })}
+              said={post.viewCount === 1 ? t('library.readsOne') : t('library.reads', { count: counted.whole(post.viewCount) })}
             />
           </span>
           {mine && (

@@ -189,6 +189,16 @@ describe('Comments on a post closed to this reader', () => {
     expect(screen.queryByRole('button', { name: 'Reply' })).toBeNull();
   });
 
+  it('does not invite a first comment where nobody may reply', async () => {
+    signIn();
+    const { fetch } = commentFetch([]);
+    vi.stubGlobal('fetch', fetch);
+    renderApp(<Comments postId="p1" commentCount={0} replyRule="author" closed />);
+
+    expect(await screen.findByText('No comments yet.')).toHaveClass('comments-empty');
+    expect(screen.queryByText(/Be the first/)).toBeNull();
+  });
+
   it('closes the box with a notice when the author closed replies meanwhile', async () => {
     signIn();
     const notices: string[] = [];

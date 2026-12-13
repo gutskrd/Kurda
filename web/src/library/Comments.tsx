@@ -239,7 +239,8 @@ export function Comments({
       {shown === null ? (
         <CommentsSkeleton />
       ) : shown.length === 0 ? (
-        <p className="muted comments-empty">{t('comments.empty')}</p>
+        // Where nobody may reply, the empty line does not invite them to.
+        <p className="muted comments-empty">{t(shut ? 'comments.emptyClosed' : 'comments.empty')}</p>
       ) : (
         <ul className="comment-list">
           {shown.map(({ comment, pending }) => (

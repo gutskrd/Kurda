@@ -2607,6 +2607,7 @@ export const en = {
   'comments.add': 'Add a comment…',
   'comments.signInToJoin': 'Sign in to join the conversation.',
   'comments.empty': 'No comments yet. Be the first to say something.',
+  'comments.emptyClosed': 'No comments yet.',
   'comments.removed': 'This comment was removed.',
   'comments.voice': 'Voice comment',
   'comments.reply': 'Reply',
@@ -2630,6 +2631,7 @@ export const en = {
   'common.showMoreCount': 'Show more ({count})',
   'daily.dayReward': 'Day {day} reward: +{amount} Zêr',
   'library.reads': '{count} reads',
+  'library.readsOne': '1 read',
   'rankings.everyoneIn': 'Everyone in {country}.',
 
   // ---- the last of it ------------------------------------------------

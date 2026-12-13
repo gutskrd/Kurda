@@ -637,6 +637,13 @@ describe('who may reply', () => {
     expect(screen.getByText('comment c1')).toBeTruthy();
   });
 
+  it('does not invite a first comment where the reader may not reply', async () => {
+    open({ 'GET /library/posts/p1': ok(theirs({ replyRule: 'author', canReply: false })) });
+    await screen.findByTestId('replies-closed');
+    expect(await screen.findByText('No comments yet.')).toBeTruthy();
+    expect(screen.queryByText('Be the first to say something.')).toBeNull();
+  });
+
   it('keeps the reply bar for a reader the rule lets in', async () => {
     open({ 'GET /library/posts/p1': ok(theirs({ replyRule: 'friends', canReply: true })) });
     expect(await screen.findByPlaceholderText('Add a comment…')).toBeTruthy();

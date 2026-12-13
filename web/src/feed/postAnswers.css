@@ -170,7 +170,10 @@ a.qcard:focus-visible {
   width: 20px;
   height: 20px;
 }
+/* The name keeps its room before the handle gives up its own. */
 .qcard-name {
+  flex: 0 0 auto;
+  max-width: 65%;
   min-width: 0;
   overflow: hidden;
   color: var(--ink);

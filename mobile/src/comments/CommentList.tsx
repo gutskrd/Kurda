@@ -46,18 +46,21 @@ export function CommentList({
   thread,
   onReport,
   renderAudio,
+  closed = false,
 }: {
   thread: CommentThread;
   /** Somebody else's comment, to the page's own report sheet. */
   onReport: (c: ThreadComment) => void;
   /** A voice comment's player (library comments only, so pictures need not load the audio module). */
   renderAudio?: (url: string) => ReactNode;
+  /** Nobody may reply here, so the empty state does not invite them to. */
+  closed?: boolean;
 }): React.JSX.Element {
   const { t } = useI18n();
   const dir = useDirection();
   const { top, replies } = thread.state;
   if (top === null) return thread.failed ? <ErrorRetry message={thread.failed} onRetry={() => void thread.load()} /> : <CommentsSkeleton />;
-  if (top.length === 0) return <EmptyState title={t('comments.empty')} body={t('comments.emptyBody')} />;
+  if (top.length === 0) return <EmptyState title={t('comments.empty')} body={closed ? undefined : t('comments.emptyBody')} />;
 
   // A reply's own replies sit beside it, under the same comment, one step in.
   const branch = (id: string): React.JSX.Element[] =>
