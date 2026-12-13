@@ -238,7 +238,7 @@ export function PublicProfileScreen({ userId, onExit }: { userId: string; onExit
   /** Their profile's address, as anybody can open it: the same link the website shares. */
   const share = useCallback(() => {
     if (!profile) return;
-    void Share.share({ message: t('profile.shareMessage', { name, url: `${SITE_ORIGIN}/app/users/${profile.userId}` }) });
+    void Share.share({ message: t('profile.shareMessage', { name, url: `${SITE_ORIGIN}/app/users/${profile.userId}` }) }).catch(() => undefined);
   }, [profile, name, t]);
 
   /** The menu about them: everything but the one thing most people came to do. */

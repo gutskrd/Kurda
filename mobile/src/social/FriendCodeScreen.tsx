@@ -104,7 +104,7 @@ export function FriendCodeScreen({ onExit }: { onExit: () => void }): React.JSX.
   const name = user.displayName || user.username;
   const url = friendCodeUrl(SITE_ORIGIN, user.id);
   const code = Math.min(CODE_MAX, width - 2 * (layout.gutter + CARD_PAD), Math.max(CODE_MIN, height - AROUND_CODE));
-  const share = (): void => void Share.share({ message: t('friendCode.shareMessage', { url }) });
+  const share = (): void => void Share.share({ message: t('friendCode.shareMessage', { url }) }).catch(() => undefined);
 
   return (
     <ReachReset>
