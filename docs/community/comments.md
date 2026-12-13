@@ -26,6 +26,10 @@ audio_media_id?, status (visible|removed), reply_count, created/updated`.
 | PATCH | `/library/comments/:id` | author/admin | edit text/audio |
 | DELETE | `/library/comments/:id` | author/admin | soft-delete (tombstone) |
 
+Replying follows the post's `reply_rule` (see library.md): someone it leaves
+out is answered 403 `REPLIES_CLOSED`, and the post tells each reader whether
+they may reply (`canReply`).
+
 The thread loads **top-level first**, and each branch's replies load on demand
 (`/replies` with `reply_count` as the hint) — unlimited logical depth without
 fetching an entire tree at once.

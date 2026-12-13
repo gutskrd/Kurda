@@ -16,7 +16,8 @@ composer keeps on the device.
 `library_posts`: `id, author_id, author_role (user|admin), type
 (gotin|story|poem), title?, body, audio_media_id?, language, status
 (draft|published|removed), is_meme, source_credit?, view_count, comment_count,
-created_at, updated_at, published_at`.
+created_at, updated_at, published_at, reply_rule (anyone|friends|author),
+quote_of?`.
 
 `library_post_media`: `post_id, position (0–3), media_key, alt_text?, width,
 height, created_at` — one row per picture, in order. A media key belongs to one
@@ -28,6 +29,18 @@ post at most.
 - `is_meme`: marks a post with pictures for the Memes filter; a post without
   pictures cannot be one.
 - `source_credit`: an optional "Source / credit" line shown under the post.
+- `reply_rule`: who may reply to the post and quote it — anyone, the author's
+  friends, or only the author (who always may). The author can change it later.
+- `quote_of`: the published post this one quotes; set to null if that post is
+  deleted outright, and shown as gone while it is removed or hidden from a reader.
+
+`post_polls`: `post_id, choices (2–4), ends_at, created_at` — a post's poll. Its
+question is the post's words, it cannot sit beside pictures, and it cannot be
+edited once posted. It is open 1, 3 or 7 days; a poll saved in a draft starts its
+time when the draft is published.
+
+`post_poll_votes`: `post_id, user_id, choice, created_at` — one vote per person,
+never changed. The author cannot vote.
 
 Text is control-char-stripped on input (#108) with **newlines/tabs preserved**
 so poem line breaks survive; web/admin surfaces `escapeHtml` on render.
@@ -64,10 +77,11 @@ post after its first post was deleted (the removed post keeps its own file).
 
 | Method | Route | Auth | Notes |
 | --- | --- | --- | --- |
-| POST | `/library/posts` | user | `{ type?, title?, body?, media?, meme?, sourceCredit?, audioMediaId?, language?, publish? }`; rate-limited |
+| POST | `/library/posts` | user | `{ type?, title?, body?, media?, meme?, sourceCredit?, audioMediaId?, language?, publish?, poll?: { choices, days? }, replyRule?, quoteOf? }`; rate-limited |
 | GET | `/library/posts` | public | browse published; `?type=gotin\|story\|poem&language=&authorId=&sort=newest\|popular&limit=&offset=` |
 | GET | `/library/posts/:id` | public | read one + increment views |
-| PATCH | `/library/posts/:id` | author/admin | change `type`, `title` (`null` clears a gotin's), `body`, `media`, `meme`, `sourceCredit` (`null` clears), `audioMediaId`, `language` |
+| PATCH | `/library/posts/:id` | author/admin | change `type`, `title` (`null` clears a gotin's), `body`, `media`, `meme`, `sourceCredit` (`null` clears), `audioMediaId`, `language`, `replyRule` |
+| POST | `/library/posts/:id/poll/vote` | user | `{ choice }` → `{ poll }`; 404 `NOT_FOUND`, 403 `OWN_POLL`, 409 `POLL_ENDED` or `ALREADY_VOTED`, 422 `INVALID_CHOICE` |
 | POST | `/library/posts/:id/unpublish` | author/admin | → draft (hidden from browse) |
 | POST | `/library/posts/:id/publish` | author/admin | draft → published |
 | DELETE | `/library/posts/:id` | author/admin | **soft** remove (retained for moderation #285, pictures too) |
@@ -87,7 +101,11 @@ post after its first post was deleted (the removed post keeps its own file).
   refused for the same reasons a new post can.
 - **Answers**: every post carries `media: [{ mediaKey, url, altText, width,
   height }]`, `meme`, `sourceCredit` and `audioUrl`, beside the fields it always
-  had.
+  had, and, for the reader asking (`library/answers.ts`): `replyRule`,
+  `canReply`, `poll` and `quoted`. A poll's counts per choice are `null` until the
+  reader votes, the poll closes, or the reader is its author; the number of
+  voters is always sent. `quoted` is a small card of the quoted post, or
+  `{ gone: true, id }`. Wall items carry the same four fields.
 - **Drafts**: the new composer keeps drafts on the device. The server's
   `draft` status stays for the apps installed before it, and
   `GET /me/library/drafts` is how a draft one of them saved is found, finished
@@ -109,6 +127,11 @@ post after its first post was deleted (the removed post keeps its own file).
 | 422 | `INVALID_MEDIA` | not the author's own cleared picture upload, or one moderation took off the bucket; with `mediaKey` |
 | 422 | `MEDIA_IN_USE` | already on a post, or twice in this one; with `mediaKey` |
 | 422 | `INVALID_AUDIO` | the narration is not a confirmed audio upload, or moderation took it down |
+| 422 | `POLL_NEEDS_QUESTION` | a poll with no words to ask it |
+| 422 | `POLL_WITH_PICTURES` | a poll beside pictures |
+| 422 | `POLL_INVALID` | fewer than two or more than four choices, an empty, repeated or over-long one, or a length other than 1, 3 or 7 days; with `problem` |
+| 422 | `QUOTE_NOT_FOUND` | the quoted post is not published or not visible to the writer |
+| 422 | `QUOTE_NOT_ALLOWED` | the quoted post's author keeps quoting to fewer people (also when a drafted quote is published) |
 | 429 | `TRUST_VELOCITY` | posting faster than the account's trust level allows |
 | 429 | `DRAFT_LIMIT` | saving a draft with 20 unfinished ones already |
 | 403 | `AUTO_MODERATED` | the account was just restricted for spam |
@@ -123,7 +146,7 @@ Every way words or pictures reach readers goes through one gate
 (`trust/post-gate.ts`): a new post, a draft published, an edit that adds words
 or pictures to a published post, a picture post and its caption. The gate is
 the per-level velocity cap (#295), the duplicate/burst spam check on the new
-words (title, text, alt texts and credit — only what an edit changed), and the
+words (title, text, alt texts, credit and poll choices — only what an edit changed), and the
 AI screening (#293) after the post lands, which flags for the review queue and
 never blocks. A draft is counted when it is published, not when it is saved; a
 post refused for its shape or its pictures is refused before it counts.
@@ -137,8 +160,8 @@ author's, and counted against nobody.
 ## Reports
 
 A report on a written post freezes it as the reporter saw it: the words, the
-title and credit, and the pictures in order with their alt text
-(`moderation/evidence.ts`). Those pictures are kept from every cleanup while
+title and credit, its poll's choices, the post it quotes, and the pictures in
+order with their alt text (`moderation/evidence.ts`). Those pictures are kept from every cleanup while
 the evidence is, so editing them off or deleting the post takes nothing from
 the case. Moderation taking a picture down removes every post it is on,
 written or picture post, and every other upload of the same bytes
