@@ -193,6 +193,8 @@ export function useSettingsCatalog(): { categories: Category[]; leaves: Leaf[] }
         terms: [t('keyboard.accent.title'), t('keyboard.keyBar.title'), t('keyboard.backtick.title'), t('keyboard.wordle.title'), t('keyboard.help')],
         open: page('keyboard'),
       },
+      // The day's row is an account's: a guest has no streak or quests on Home.
+      ...(isGuest ? [] : [{ key: 'homeToday', icon: 'flame' as const, title: t('settings.homeToday.title'), terms: [t('settings.homeToday.toggle')], open: page('homeToday') }]),
     ]),
     ...on('privacy', [
       { key: 'visibility', icon: 'eye', title: t('settings.privacy.title'), terms: [], open: page('visibility') },

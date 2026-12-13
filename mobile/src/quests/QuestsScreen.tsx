@@ -32,7 +32,18 @@ import { readPotions } from '../hearts/potions';
  * (ChestScreen). Loaded from `GET /me/quests`; after a lesson, a failed load shows the quests the lesson moved.
  * From Learn the potions held close the list, since brass and gold chests are where they come from.
  */
-export function QuestsScreen({ place, steps = [], onDone }: { place: 'lesson' | 'learn'; steps?: QuestStep[]; onDone: () => void }): React.JSX.Element {
+export function QuestsScreen({
+  place,
+  steps = [],
+  openChest = false,
+  onDone,
+}: {
+  place: 'lesson' | 'learn';
+  steps?: QuestStep[];
+  /** Opened from Home's day to open the waiting chests: they open at once, and the last one goes back. */
+  openChest?: boolean;
+  onDone: () => void;
+}): React.JSX.Element {
   const { client } = useAuth();
   const { colors } = useTheme();
   const { t } = useI18n();
@@ -44,6 +55,8 @@ export function QuestsScreen({ place, steps = [], onDone }: { place: 'lesson' | 
   const [attempt, setAttempt] = useState(0);
   const [opened, setOpened] = useState<string[]>([]);
   const [chest, setChest] = useState<QuestRow | null>(null);
+  // Asked to open the chests: until the quests are read, and while one waits, nothing else is drawn first.
+  const [opening, setOpening] = useState(openChest);
   // From Learn, the potions held (null until read, or when they could not be), read again after a chest opens.
   const [potions, setPotions] = useState<number | null>(null);
   const [potionsRead, setPotionsRead] = useState(0);
@@ -97,6 +110,12 @@ export function QuestsScreen({ place, steps = [], onDone }: { place: 'lesson' | 
     if (finishedNow) AccessibilityInfo.announceForAccessibility?.(t('quests.justDone'));
   }, [finishedNow, t]);
 
+  // Opened for the chests: the first waiting one opens as soon as the quests are read; with none, or none read, the list shows.
+  if (opening && status !== 'loading') {
+    setOpening(false);
+    if (waiting) setChest(waiting);
+  }
+
   const chestDone = useCallback(
     (open: boolean) => {
       const was = chest;
@@ -109,12 +128,13 @@ export function QuestsScreen({ place, steps = [], onDone }: { place: 'lesson' | 
       // A chest that stayed shut ends the run of them: it waits on Learn.
       const next = open ? nextChest(after, was.id) : null;
       setChest(next);
-      if (!next && place === 'lesson') onDone();
+      if (!next && (place === 'lesson' || openChest)) onDone();
     },
-    [chest, all, place, onDone],
+    [chest, all, place, openChest, onDone],
   );
 
   if (chest) return <ChestScreen key={chest.id} questId={chest.id} tier={chest.chest} onDone={chestDone} />;
+  if (opening) return <GradientBackground />;
 
   const month = day ? <MonthlyQuests day={day} cheer={waiting !== null} /> : null;
   const body =

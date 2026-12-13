@@ -18,9 +18,12 @@ import { CivakScreen } from './CivakScreen';
 import { TODAY_PATH, todayView } from '../daily/testing/today';
 
 patchReactNativeWeb({ reduceMotion: true });
+const signedIn = testAuth.user;
 beforeEach(() => navigation.navigate.mockReset());
 afterEach(() => {
   cleanup();
+  testAuth.user = signedIn;
+  localStorage.clear();
   vi.restoreAllMocks();
 });
 
@@ -81,23 +84,16 @@ describe('Home', () => {
     expect(screen.queryByRole('button', { name: /^Notifications/ })).toBeNull();
   });
 
-  /* Laid out as the website's Home: the page's name and line, the daily card, the week's league, then the wall. */
-  it('leads with its name and line, the daily card and the week’s league, as the website does', async () => {
-    open({
-      extra: {
-        [TODAY_PATH]: ok(todayView()),
-        'GET /me/league': ok({ mode: 'personal', optedOut: false, joined: false, tier: null, weeklyXp: 40, goalXp: 200, goalMet: false, safe: false, rank: 0, groupSize: 0 }),
-      },
-    });
+  /* Laid out as the website's Home: the page's name and line, the day's slim row, then the wall. */
+  it('leads with its name and line, then the day’s row over the wall, as the website does', async () => {
+    open({ extra: { [TODAY_PATH]: ok(todayView()), 'GET /me/quests': ok({ date: '2026-11-18', monthDone: 0, waiting: [], quests: [] }) } });
     expect(screen.getByRole('heading', { name: 'Community' })).toBeTruthy();
     expect(screen.getByText('Stories, poems and pictures from everyone.')).toBeTruthy();
-    // Nothing learned yet today: the card says so, and its view offers the way to Learn.
-    fireEvent.click(await screen.findByRole('button', { name: 'A lesson today starts a streak. +10 Zêr after today’s lesson' }));
-    expect(await screen.findByText('Daily Zêr')).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: 'Go to Learn' }));
-    expect(navigation.navigate).toHaveBeenCalledWith('Learn', { view: 'lessons' });
-    fireEvent.click(await screen.findByRole('button', { name: /^Your week/ }));
-    expect(navigation.navigate).toHaveBeenCalledWith('Rankings', { board: 'xp', span: 'week' });
+    // Nothing learned yet, ever: the row is only the way in.
+    const row = await screen.findByTestId('today-row');
+    expect(within(row).getByText('Start your first lesson')).toBeTruthy();
+    fireEvent.click(within(row).getByRole('button', { name: 'Start' }));
+    expect(navigation.navigate).toHaveBeenCalledWith('NextLesson');
   });
 
   /* The old Library and Memes pages are Home's two halves now: a link or the menu opens the wall on one. */
@@ -322,6 +318,7 @@ describe('For you', () => {
   });
 
   it('draws the caught-up line once, above the first older post', async () => {
+    testAuth.user = { ...testAuth.user, knownAdult: true };
     open({ items: [post('a'), post('b'), post('c')], olderFrom: 2 });
     expect(await screen.findByText('Post c')).toBeTruthy();
     const lines = screen.getAllByTestId('feed-caught-up');
@@ -332,6 +329,29 @@ describe('For you', () => {
     const order = (text: string) => screen.getByText(text);
     expect(order('Post b').compareDocumentPosition(lines[0]!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(lines[0]!.compareDocumentPosition(order('Post c')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it('offers an adult who has not learned today the lesson there', async () => {
+    testAuth.user = { ...testAuth.user, knownAdult: true };
+    open({ items: [post('a'), post('b'), post('c')], olderFrom: 2, extra: { [TODAY_PATH]: ok(todayView()) } });
+    const line = await screen.findByTestId('feed-caught-up');
+    await waitFor(() => expect(within(line).getByText('Older posts follow below. Today’s lesson is still waiting.')).toBeTruthy());
+    fireEvent.click(within(line).getByRole('button', { name: 'Continue' }));
+    expect(navigation.navigate).toHaveBeenCalledWith('NextLesson');
+    expect(screen.getByText('Post c')).toBeTruthy();
+  });
+
+  it('stops a young learner’s wall there, with the older posts one press away', async () => {
+    open({ items: [post('a'), post('b'), post('c')], olderFrom: 2 });
+    const line = await screen.findByTestId('feed-caught-up');
+    expect(within(line).getByText('That’s everything new. Time for a break.')).toBeTruthy();
+    expect(screen.queryByText('Post c')).toBeNull();
+    fireEvent.click(within(line).getByRole('button', { name: 'Show older posts' }));
+    expect(await screen.findByText('Post c')).toBeTruthy();
+    // The line stays where the new posts end, now with nothing to press.
+    const lines = screen.getAllByTestId('feed-caught-up');
+    expect(lines).toHaveLength(1);
+    expect(within(lines[0]!).queryByRole('button')).toBeNull();
   });
 
   it('draws no line when nothing recent was ranked, or in another order', async () => {

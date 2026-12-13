@@ -309,6 +309,8 @@ export function ErrorRetry({
 
 /** Inset of the sliding capsule from its track's edge. */
 const SEG_PAD = 3;
+/** How far a segment's count shrinks the reading size to fit its badge, which cannot grow. */
+const COUNT_FIT = 0.7;
 
 /**
  * A labelled (radio) segment's vertical padding: 11 + an 18-point line + 11 makes 40. Each segment reaches over
@@ -564,7 +566,7 @@ const styles = StyleSheet.create({
   segItem: { flex: 1, paddingVertical: 6, paddingHorizontal: spacing.xs, alignItems: 'center', justifyContent: 'center', gap: spacing.xs + 2 },
   segCount: { minWidth: 18, height: 18, paddingHorizontal: 4, borderRadius: radii.pill, alignItems: 'center', justifyContent: 'center' },
   // The reading size shrunk to fit a badge that cannot grow, as the garden dock's are.
-  segCountText: { fontSize: fitted(typography.sizes.text, 0.7), lineHeight: 16, fontWeight: typography.weights.bold, fontVariant: ['tabular-nums'] },
+  segCountText: { fontSize: fitted(typography.sizes.text, COUNT_FIT), lineHeight: 16, fontWeight: typography.weights.bold, fontVariant: ['tabular-nums'] },
   segText: { fontSize: typography.sizes.text, fontWeight: typography.weights.medium, lineHeight: SEG_LINE },
   segTextActive: { fontWeight: typography.weights.semibold },
   segTextWrap: { textAlign: 'center' },

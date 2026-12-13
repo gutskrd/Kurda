@@ -47,13 +47,30 @@ describe('notification settings', () => {
     const client = fakeClient({ 'GET /me/notification-prefs': ok(PREFS), 'PUT /me/notification-prefs': (body) => ok({ ...PREFS, ...(body as object) }) });
     testAuth.client = client;
     renderWithProviders(<NotificationsScreen onExit={() => undefined} />);
-    const streak = await screen.findByRole('switch', { name: 'Streak reminders' });
+    const streak = await screen.findByRole('switch', { name: 'Daily streak' });
     await act(async () => {
       fireEvent.click(streak);
     });
-    expect(switchNamed('Streak reminders').getAttribute('aria-checked')).toBe('false');
+    expect(switchNamed('Daily streak').getAttribute('aria-checked')).toBe('false');
     expect(client.calls.find((c) => c.method === 'PUT')?.body).toEqual({ streak: false });
     expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  it('names the streak’s switch for what it is: the daily streak for a young learner, with what it does, and reminders for an adult', async () => {
+    testAuth.client = fakeClient({ 'GET /me/notification-prefs': ok(PREFS) });
+    renderWithProviders(<NotificationsScreen onExit={() => undefined} />);
+    expect(await screen.findByRole('switch', { name: 'Daily streak' })).toBeTruthy();
+    expect(screen.getByText('Counts your days in a row on Home and reminds you to keep going.')).toBeTruthy();
+    cleanup();
+    const before = testAuth.user;
+    testAuth.user = { ...before, knownAdult: true };
+    try {
+      renderWithProviders(<NotificationsScreen onExit={() => undefined} />);
+      expect(await screen.findByRole('switch', { name: 'Streak reminders' })).toBeTruthy();
+      expect(screen.queryByText('Counts your days in a row on Home and reminds you to keep going.')).toBeNull();
+    } finally {
+      testAuth.user = before;
+    }
   });
 
   it('gives letters a switch of their own, beside friends', async () => {
@@ -88,11 +105,11 @@ describe('notification settings', () => {
   it('puts a switch back and says why when the change did not save', async () => {
     testAuth.client = fakeClient({ 'GET /me/notification-prefs': ok(PREFS), 'PUT /me/notification-prefs': offline });
     renderWithProviders(<NotificationsScreen onExit={() => undefined} />);
-    const streak = await screen.findByRole('switch', { name: 'Streak reminders' });
+    const streak = await screen.findByRole('switch', { name: 'Daily streak' });
     await act(async () => {
       fireEvent.click(streak);
     });
-    expect(switchNamed('Streak reminders').getAttribute('aria-checked')).toBe('true');
+    expect(switchNamed('Daily streak').getAttribute('aria-checked')).toBe('true');
     expect(screen.getByRole('alert').textContent).toContain('Can’t reach Hevalo right now. Check your connection and try again.');
   });
 

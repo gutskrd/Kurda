@@ -65,6 +65,7 @@ export const SETTINGS_PAGES = [
   'sounds',
   'keyboard',
   'leagues',
+  'homeToday',
   'visibility',
   'giftLimit',
   'credits',
@@ -111,6 +112,7 @@ const PAGES: Record<Exclude<SettingsPageKey, 'parentalConnect' | 'parentalCode' 
   sounds: { title: 'settings.soundsVibration', Body: SoundsList },
   keyboard: { title: 'keyboard.settings.title', Body: KeyboardSettingsList },
   leagues: { title: 'settings.leagues.title', Body: LeaguesList },
+  homeToday: { title: 'settings.homeToday.title', Body: HomeTodayList },
   visibility: { title: 'settings.privacy.title', Body: VisibilityList },
   giftLimit: { title: 'settings.giftLimit.title', Body: GiftLimitPage },
   credits: { title: 'settings.credits.title', Body: Credits },
@@ -262,6 +264,18 @@ function LeaguesList(): React.JSX.Element {
       <SettingsSwitch icon="trophy" title={t('settings.leagues.toggle')} value={leagues === true} disabled={leagues === null} onValueChange={changeLeagues} />
       {leagues === null && failed ? <NotRead failed={failed} retry={retry} /> : null}
       {minor ? <SettingsNote>{t('settings.leagues.minorHint')}</SettingsNote> : null}
+    </SettingsSection>
+  );
+}
+
+/** The day's row over Home's posts, or only the fire by Home's title, and what the row holds, said before it is chosen. */
+function HomeTodayList(): React.JSX.Element {
+  const { t } = useI18n();
+  const { homeToday, failed, retry, changeHomeToday } = useMyAccount();
+  return (
+    <SettingsSection first footer={t('settings.homeToday.help')}>
+      <SettingsSwitch icon="flame" title={t('settings.homeToday.toggle')} value={homeToday === true} disabled={homeToday === null} onValueChange={changeHomeToday} />
+      {homeToday === null && failed ? <NotRead failed={failed} retry={retry} /> : null}
     </SettingsSection>
   );
 }

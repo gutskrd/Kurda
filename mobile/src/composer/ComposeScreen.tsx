@@ -702,7 +702,7 @@ const styles = StyleSheet.create({
   thread: { gap: spacing.ms },
   side: { width: FACE, alignItems: 'center', gap: spacing.xs },
   // The thread's line runs from under the face to the end of the post.
-  threadLine: { flex: 1, width: 2, borderRadius: 1, minHeight: spacing.lg },
+  threadLine: { flex: 1, width: 2, borderRadius: radii.pill, minHeight: spacing.lg },
   main: { flex: 1, minWidth: 0, gap: spacing.md },
   banner: {
     flexDirection: 'row',

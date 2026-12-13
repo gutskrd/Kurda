@@ -9,6 +9,13 @@ import type { Streak } from '../streak/format';
 export interface TodayView extends TodayWeek {
   streak: Streak;
   daily: DailyStatus;
+  /** Whether a day count is shown to this learner; absent on an older server, which leaves it to being known an adult. */
+  dailyStreak?: boolean;
+}
+
+/** Whether a lesson or practice was finished today: the day's own row, or the daily reward's word on an older server. */
+export function learnedToday(view: TodayView): boolean {
+  return view.days.find((d) => d.date === view.today)?.learned ?? view.daily.learnedToday ?? false;
 }
 
 /** What a claim or a restore changed, shown until the server's next answer says it. */

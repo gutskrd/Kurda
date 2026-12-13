@@ -182,8 +182,8 @@ export type RootStackParamList = {
   Alphabet: { script?: AlphabetScript } | undefined;
   /** Words to know (colours, numbers, days, months), from Learn's tools and the alphabet's last card. */
   Words: undefined;
-  /** Today's quests and any chest waiting, from Learn's quests card (quests/QuestsScreen). */
-  Quests: undefined;
+  /** Today's quests and any chest waiting (quests/QuestsScreen); `chest` opens the waiting chests at once, from Home's day. */
+  Quests: { chest?: boolean } | undefined;
   /** The learner's garden (garden/GardenScreen), from the profile, the Shop and the first chest; `seeds` opens the seed shop. */
   Garden: { seeds?: boolean } | undefined;
   /** A friend's garden, to look round, leave a warm word in and water (garden/FriendGardenScreen). */

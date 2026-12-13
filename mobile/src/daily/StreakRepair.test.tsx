@@ -105,7 +105,7 @@ describe('a streak that can be won back', () => {
     expect(screen.queryByText(/gems|buy|purchase/i)).toBeNull();
     expect(screen.queryByText(/hurry|lose|last chance|hours? left|minutes? left/i)).toBeNull();
     // The streak's own story is still all there under it.
-    expect(screen.getByText('A lesson today starts a streak')).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Best: 12 days. Start a new run.' })).toBeTruthy();
     expect(screen.getByLabelText('Longest streak: 12')).toBeTruthy();
     expect(screen.getByTestId('fire-steps')).toBeTruthy();
   });

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
-import { AccessibilityInfo, Animated, Easing, ScrollView, StyleSheet, View, useWindowDimensions, type TextStyle } from 'react-native';
+import { AccessibilityInfo, Animated, Easing, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { Text, AnimatedText } from '../../theme/Text';
 import { Pressable } from '../../theme/Pressable';
 import Svg, { Defs, RadialGradient, Rect, Stop } from 'react-native-svg';
@@ -53,6 +53,8 @@ import { useTheme } from '../../theme/ThemeProvider';
 import { layout, radii, spacing, typography } from '../../theme/tokens';
 import type { Streak } from '../types';
 import { usePageWidth } from '../../theme/pageWidth';
+import { RollingNumber } from '../../theme/RollingNumber';
+import { TodayScene } from '../../home/TodayScene';
 
 /** Room the flame screen keeps for the day's number, its words and the line under them; and the fire's maximum size. */
 const FLAME_WORDS = 330;
@@ -325,72 +327,6 @@ function Light({ width, height, tone }: { width: number; height: number; tone: '
   );
 }
 
-/**
- * A number rolling on: each changing digit slides up and away as the new one slides in, the rest stay put. Driven by
- * `progress` (0 → 1); under Reduce Motion the two cross-fade. `maxScale` is how far the reader's text size may
- * enlarge it, which grows each digit's roll room.
- */
-function RollingNumber({
-  from,
-  to,
-  progress,
-  travel,
-  text,
-  colour,
-  maxScale = 1,
-}: {
-  from: number;
-  to: number;
-  progress: Animated.AnimatedInterpolation<number>;
-  travel: boolean;
-  text: TextStyle;
-  colour: string;
-  maxScale?: number;
-}): React.JSX.Element {
-  const { locale } = useI18n();
-  const { fontScale } = useWindowDimensions();
-  const style: TextStyle = { ...text, color: colour, fontVariant: ['tabular-nums'] };
-  const line = (style.lineHeight ?? style.fontSize ?? 0) * Math.min(maxScale, fontScale);
-  const before = formatNumber(Math.max(0, from), locale);
-  const after = formatNumber(to, locale);
-  const width = Math.max(before.length, after.length);
-  const old = before.padStart(width, ' ');
-  const now = after.padStart(width, ' ');
-  return (
-    <View style={styles.rolling} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-      {Array.from(now).map((digit, i) =>
-        old[i] === digit ? (
-          <Text key={i} style={style} maxFontSizeMultiplier={maxScale}>
-            {digit}
-          </Text>
-        ) : (
-          <View key={i} style={{ height: line, overflow: 'hidden' }}>
-            <AnimatedText
-              style={[style, { opacity: progress, transform: [{ translateY: travel ? progress.interpolate({ inputRange: [0, 1], outputRange: [line, 0] }) : 0 }] }]}
-              maxFontSizeMultiplier={maxScale}
-            >
-              {digit}
-            </AnimatedText>
-            <AnimatedText
-              style={[
-                style,
-                styles.leaving,
-                {
-                  opacity: progress.interpolate({ inputRange: [0, 1], outputRange: [1, 0] }),
-                  transform: [{ translateY: travel ? progress.interpolate({ inputRange: [0, 1], outputRange: [0, -line] }) : 0 }],
-                },
-              ]}
-              maxFontSizeMultiplier={maxScale}
-            >
-              {old[i]!.trim()}
-            </AnimatedText>
-          </View>
-        ),
-      )}
-    </View>
-  );
-}
-
 /** A card part on the card's clock: an animated value, or a plain number where nothing moves. */
 type Clocked = Animated.AnimatedInterpolation<number> | number;
 
@@ -486,6 +422,7 @@ function StreakWeekScreen({
   const alive = useMotionAlive();
   const top = useScreenTopInset();
   const bottom = useScreenBottomInset(spacing.lg);
+  const [hour] = useState(() => new Date().getHours());
   const day = Math.max(1, streak.current);
   const level = fireLevel(day);
   const next = nextFireStage(day);
@@ -580,9 +517,12 @@ function StreakWeekScreen({
       <ScrollView contentContainerStyle={styles.weekBody}>
         {/* A tap anywhere finishes it; screen readers skip it and read the card's final state. */}
         <Pressable onPress={finish} accessible={false} focusable={false} style={styles.weekTap} testID="streak-card">
-          {/* A quiet panel named at the top, holding the card with the medal half over its top edge. */}
+          {/* A quiet panel holding the hour's painting over the card, the medal standing between them half over the card's edge. */}
           <Animated.View style={[styles.panel, { backgroundColor: colors.controlTrack, opacity: show.open, transform: [{ translateY: risen(show.open) }] }]}>
-            <AnimatedText style={[styles.panelName, { color: colors.textSecondary, opacity: stay }]}>{t('profile.stat.streak')}</AnimatedText>
+            {/* The painting waits here for the day's work rather than over Home. */}
+            <Animated.View style={{ opacity: stay }}>
+              <TodayScene hour={hour} foot />
+            </Animated.View>
             <View style={[styles.card, { backgroundColor: colors.surface }]}>
               {/* A picture beside the words that say it, so not read twice. */}
               <View style={styles.medal} accessibilityElementsHidden importantForAccessibility="no-hide-descendants" testID="streak-medal">
@@ -791,13 +731,9 @@ const styles = StyleSheet.create({
   flameUnit: { fontSize: typography.sizes.title, fontWeight: typography.weights.bold, marginTop: -spacing.xs },
   // Narrow enough that a sentence wraps into two even lines rather than leaving one word over.
   grew: { maxWidth: 320, fontSize: typography.sizes.text, fontWeight: typography.weights.bold, lineHeight: 28, textAlign: 'center', marginTop: spacing.md, paddingHorizontal: layout.gutter },
-  rolling: { flexDirection: 'row', justifyContent: 'center' },
-  leaving: { position: 'absolute', top: 0, left: 0, right: 0, textAlign: 'center' },
   weekBody: { flexGrow: 1, justifyContent: 'center', paddingHorizontal: layout.gutter, paddingVertical: spacing.md, maxWidth: layout.column, width: '100%', alignSelf: 'center' },
   weekTap: { gap: spacing.md },
-  // The panel leaves the medal room above the card.
-  panel: { borderRadius: radii.xl, paddingTop: spacing.ml, paddingHorizontal: spacing.sm, paddingBottom: spacing.sm },
-  panelName: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold, textAlign: 'center', marginBottom: MEDAL / 2 + spacing.sm },
+  panel: { gap: spacing.sm, borderRadius: radii.xl, padding: spacing.sm },
   card: { alignItems: 'center', borderRadius: radii.lg, paddingTop: MEDAL / 2 + spacing.sm, paddingBottom: spacing.ml, paddingHorizontal: spacing.sm },
   cardWords: { alignSelf: 'stretch', alignItems: 'center', gap: spacing.xs + 2 },
   // Half over the card's top edge.

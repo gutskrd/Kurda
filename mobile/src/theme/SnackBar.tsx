@@ -106,7 +106,6 @@ function SnackCard({ snack, onGone }: { snack: Snack; onGone: () => void }): Rea
             }}
             accessibilityRole="button"
             accessibilityLabel={snack.action.label}
-            hitSlop={8}
             style={({ pressed }) => [styles.action, pressed && heldDim]}
             testID="snack-action"
           >
@@ -135,7 +134,7 @@ const styles = StyleSheet.create({
     shadowRadius: 12,
     elevation: 6,
   },
-  text: { flex: 1, fontSize: typography.sizes.text - 2, lineHeight: 20, fontWeight: typography.weights.medium },
+  text: { flex: 1, fontSize: typography.sizes.text, lineHeight: 22, fontWeight: typography.weights.medium },
   action: { minHeight: 40, justifyContent: 'center', paddingHorizontal: spacing.xs },
-  actionText: { fontSize: typography.sizes.text - 2, fontWeight: typography.weights.semibold },
+  actionText: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
 });

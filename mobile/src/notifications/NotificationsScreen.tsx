@@ -39,8 +39,13 @@ interface Quiet {
 
 /** This phone's notification permission, the per-category switches, and quiet hours. */
 export function NotificationsScreen({ onExit }: { onExit: () => void }) {
-  const { client } = useAuth();
+  const { client, user, isGuest } = useAuth();
   const { t } = useI18n();
+  /*
+   * Anyone not known to be an adult sees the week's learned days on Home until they turn streak reminders on, so for
+   * them the switch is named for both: the day count and its reminder.
+   */
+  const daily = !!user && !isGuest && user.knownAdult !== true;
   const [prefs, setPrefs] = useState<NotificationPrefs | null>(null);
   const [error, setError] = useState<ApiError | null>(null);
 
@@ -117,7 +122,8 @@ export function NotificationsScreen({ onExit }: { onExit: () => void }) {
             {NOTIFICATION_CATEGORIES.map((cat: NotificationCategory) => (
               <SettingsSwitch
                 key={cat}
-                title={t(CATEGORY_LABEL[cat])}
+                title={cat === 'streak' && daily ? t('notifications.pref.dailyStreak') : t(CATEGORY_LABEL[cat])}
+                subtitle={cat === 'streak' && daily ? t('notifications.pref.dailyStreakHint') : undefined}
                 value={shown[cat]}
                 onValueChange={(on) => setCategory(cat, on)}
               />

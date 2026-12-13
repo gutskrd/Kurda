@@ -833,7 +833,7 @@ function SignedInRoot() {
       </RootStack.Screen>
       {/* Over Learn, as something viewed and closed; a chest opened in it takes the whole screen. */}
       <RootStack.Screen name="Quests" options={{ presentation: 'fullScreenModal' }}>
-        {({ navigation }) => <QuestsScreen place="learn" onDone={backFrom(navigation)} />}
+        {({ navigation, route }) => <QuestsScreen place="learn" openChest={route.params?.chest === true} onDone={backFrom(navigation)} />}
       </RootStack.Screen>
       <RootStack.Screen name="WordSet" options={card}>
         {/* A link to a set this version lacks opens the list of sets instead. */}

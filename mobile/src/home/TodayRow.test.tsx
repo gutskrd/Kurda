@@ -1,0 +1,333 @@
+// @vitest-environment jsdom
+import { afterEach, describe, expect, it, vi } from 'vitest';
+vi.mock('react-native', () => import('../play/testing/native'));
+vi.mock('react-native-svg', () => import('../reports/testing/svg'));
+vi.mock('expo-secure-store', () => import('../reports/testing/stubs'));
+vi.mock('expo-linear-gradient', () => import('../reports/testing/stubs'));
+vi.mock('react-native-safe-area-context', () => import('../reports/testing/stubs'));
+vi.mock('../auth/AuthContext', () => import('../reports/testing/auth'));
+vi.mock('@react-navigation/native', () => import('../play/testing/navigation'));
+vi.mock('../theme/Fire', () => import('../theme/testing/fireProbe'));
+import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
+import type { LeagueView, QuestDay } from '@kurda/shared';
+import { renderWithProviders } from '../reports/testing/harness';
+import { patchReactNativeWeb } from '../reports/testing/rnWebPatches';
+import { fail, fakeClient, ok, testAuth } from '../reports/testing/auth';
+import { navigation, refocus } from '../play/testing/navigation';
+import { onHaptic, resetHaptics } from '../feedback/haptics';
+import type { HapticEvent } from '../feedback/hapticPacing';
+import { TODAY_PATH, fourDayView, todayView } from '../daily/testing/today';
+import type { TodayView } from '../daily/today';
+import type { ApiResult } from '../api/types';
+import { TodayDaySheet, TodayRow, TodayTitleFire, useHomeDay, type HomeDay } from './TodayRow';
+
+/* Home's day: the slim row over the wall, the fire by the title, and the one sheet both open. */
+
+patchReactNativeWeb({ reduceMotion: true });
+const before = testAuth.user;
+afterEach(() => {
+  cleanup();
+  vi.useRealTimers();
+  localStorage.clear();
+  testAuth.user = before;
+  navigation.navigate.mockReset();
+});
+
+const quests = ({ claimable = false, done = 1 }: { claimable?: boolean; done?: number } = {}): QuestDay => ({
+  date: '2026-11-18',
+  monthDone: 2,
+  waiting: [],
+  quests: [
+    { id: 'q1', kind: 'streak', target: 1, progress: done >= 1 ? 1 : 0, chest: 'common', claimable, claimed: done >= 1 && !claimable },
+    { id: 'q2', kind: 'lessons', target: 3, progress: done >= 2 ? 3 : 1, chest: 'rare', claimable: false, claimed: done >= 2 },
+    { id: 'q3', kind: 'perfect', target: 1, progress: done >= 3 ? 1 : 0, chest: 'epic', claimable: false, claimed: done >= 3 },
+  ],
+});
+
+const league: LeagueView = {
+  mode: 'league',
+  optedOut: false,
+  joined: true,
+  tier: 'kani',
+  weekKey: '2026-11-16',
+  endsAt: '2026-11-23T00:00:00.000Z',
+  weeklyXp: 20,
+  goalXp: 150,
+  goalMet: false,
+  safe: false,
+  rank: 2,
+  groupSize: 3,
+  promoteCount: 1,
+  demoteCount: 0,
+  standings: [],
+  lastWeek: null,
+  recentWeeks: [],
+};
+
+/** Today learned, with its Zêr already taken: nothing waits in the daily view. */
+const learned = (): TodayView =>
+  fourDayView({ daily: { canClaim: false, learnedToday: true, alreadyClaimedToday: true, claimableDay: 3, reward: 20, cycleDay: 3 } });
+
+/** A day still to learn for someone on a three-day streak, with no Zêr in the daily view. */
+const waiting = (): TodayView =>
+  todayView({
+    days: { 6: { learned: true }, 7: { learned: true }, 8: { learned: true } },
+    streak: { current: 3, longest: 3, daysLearned: 3, lastActiveOn: '2026-11-17' },
+    daily: { member: false },
+  });
+
+let held: HomeDay | null = null;
+
+/** Home's own wiring, without the wall: the title's fire, the row, and the sheet. */
+function Home(): React.JSX.Element {
+  const day = useHomeDay();
+  held = day;
+  return (
+    <>
+      {day ? <TodayTitleFire day={day} /> : null}
+      {day ? <TodayRow day={day} /> : null}
+      {day ? <TodayDaySheet day={day} /> : null}
+    </>
+  );
+}
+
+function open({ today = learned(), day = quests(), more = {} }: { today?: TodayView; day?: QuestDay; more?: Parameters<typeof fakeClient>[0] } = {}) {
+  const client = fakeClient({ [TODAY_PATH]: ok(today), 'GET /me/quests': ok(day), 'GET /me/league': ok(league), ...more });
+  testAuth.client = client;
+  renderWithProviders(<Home />);
+  return client;
+}
+
+const adult = (over: Partial<typeof before> = {}): void => {
+  testAuth.user = { ...before, knownAdult: true, ...over };
+};
+
+describe('the day’s row on Home', () => {
+  it('is not there for a guest, who has no streak or quests, and asks nothing', async () => {
+    testAuth.user = { ...before, guest: true };
+    const client = open();
+    await new Promise((r) => setTimeout(r, 20));
+    expect(screen.queryByTestId('today-row')).toBeNull();
+    expect(screen.queryByTestId('today-row-loading')).toBeNull();
+    expect(client.calls).toHaveLength(0);
+  });
+
+  it('holds its height while the day loads, then shows the streak, the quests as bars and the one step', async () => {
+    adult();
+    open({ today: waiting() });
+    expect(screen.getByTestId('today-row-loading')).toBeTruthy();
+    const row = await screen.findByTestId('today-row-todo');
+    const order = [...row.querySelectorAll('[data-testid]')].map((t) => t.getAttribute('data-testid')).filter((id) => /^today-row-[a-z]+$/.test(id ?? ''));
+    expect(order).toEqual(['today-row-streak', 'today-row-quests', 'today-row-step']);
+    expect(screen.getByRole('button', { name: '3 days' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Daily quests, 1 of 3 done' })).toBeTruthy();
+    fireEvent.click(within(row).getByRole('button', { name: 'Continue' }));
+    expect(navigation.navigate).toHaveBeenCalledWith('NextLesson');
+  });
+
+  it('shows someone new only the way in, with no numbers yet', async () => {
+    adult();
+    open({ today: todayView({ daily: { member: false } }), day: quests({ done: 0 }) });
+    const row = await screen.findByTestId('today-row');
+    expect(within(row).getByText('Start your first lesson')).toBeTruthy();
+    expect(screen.queryByTestId('today-row-streak')).toBeNull();
+    fireEvent.click(within(row).getByRole('button', { name: 'Start' }));
+    expect(navigation.navigate).toHaveBeenCalledWith('NextLesson');
+  });
+
+  it('tints an adult’s streak late in the evening, and never a young learner’s', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(2026, 10, 18, 21, 0));
+    adult();
+    open({ today: waiting() });
+    expect(await screen.findByTestId('today-row-late')).toBeTruthy();
+    cleanup();
+    testAuth.user = before;
+    open({ today: waiting() });
+    expect(await screen.findByTestId('today-row-todo')).toBeTruthy();
+  });
+
+  it('shows anyone not given a day count this week’s learned days as dots, never the number', async () => {
+    open({ today: waiting() });
+    const week = await screen.findByRole('button', { name: '2 days learned this week' });
+    expect(week.getAttribute('data-testid')).toBe('today-row-week');
+    expect(screen.queryByTestId('today-row-streak')).toBeNull();
+    expect(screen.queryByText('3')).toBeNull();
+    cleanup();
+    // The server has the last word on who sees a count.
+    open({ today: { ...waiting(), dailyStreak: true } });
+    expect(await screen.findByRole('button', { name: '3 days' })).toBeTruthy();
+  });
+
+  it('sends a waiting chest straight to its opening, before today’s Zêr', async () => {
+    adult();
+    open({ today: fourDayView(), day: quests({ claimable: true }) });
+    const step = await screen.findByTestId('today-row-step');
+    expect(step.textContent).toBe('Open chest');
+    fireEvent.click(step);
+    expect(navigation.navigate).toHaveBeenCalledWith('Quests', { chest: true });
+  });
+
+  it('offers today’s Zêr next, claimed in the day’s sheet', async () => {
+    adult();
+    open({ today: fourDayView() });
+    fireEvent.click(await screen.findByRole('button', { name: 'Claim' }));
+    const sheet = await screen.findByTestId('today-sheet');
+    expect(within(sheet).getByText('Day 3 reward: +20 Zêr')).toBeTruthy();
+    expect(within(sheet).getByTestId('today-scene')).toBeTruthy();
+  });
+
+  it('is felt as the app’s light tick at a press', async () => {
+    adult();
+    const felt: HapticEvent[] = [];
+    resetHaptics();
+    const stop = onHaptic((e) => felt.push(e));
+    try {
+      open({ today: waiting() });
+      fireEvent.click(await screen.findByRole('button', { name: '3 days' }));
+      await waitFor(() => expect(felt).toContain('press'));
+      expect(felt.filter((e) => e === 'press')).toHaveLength(1);
+    } finally {
+      stop();
+    }
+  });
+
+  it('says when the day could not be read, asks again at a tap, and still offers the lesson', async () => {
+    adult();
+    let answer: ApiResult<TodayView> = fail({ kind: 'network', status: 0 });
+    const client = open({ more: { [TODAY_PATH]: () => answer } });
+    const retry = await screen.findByRole('button', { name: /Try again/ });
+    fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
+    expect(navigation.navigate).toHaveBeenCalledWith('NextLesson');
+    answer = ok(waiting());
+    fireEvent.click(retry);
+    expect(await screen.findByTestId('today-row-todo')).toBeTruthy();
+    expect(client.calls.filter((c) => c.path === '/me/today?weekStart=1')).toHaveLength(2);
+  });
+
+  it('keeps what it showed for this device, so the next visit moves on from there', async () => {
+    adult();
+    open();
+    await screen.findByTestId('today-row-learned');
+    await waitFor(() => expect(JSON.parse(localStorage.getItem('home.day.me')!)).toMatchObject({ streak: 4, bars: { q1: 1, q2: 1 / 3, q3: 0 } }));
+  });
+
+  it('asks for the day again each time Home comes back', async () => {
+    adult();
+    const client = open({ today: waiting() });
+    await screen.findByTestId('today-row-todo');
+    act(() => refocus());
+    await waitFor(() => expect(client.calls.filter((c) => c.path === '/me/today?weekStart=1')).toHaveLength(2));
+  });
+});
+
+describe('a finished day', () => {
+  it('shows the lit row a moment, then folds it into the fire by the title for the rest of the day', async () => {
+    adult();
+    open({ day: quests({ done: 3 }) });
+    const row = await screen.findByTestId('today-row-done');
+    expect(within(row).getByRole('button', { name: '4 days. Today’s lesson is done' })).toBeTruthy();
+    expect(within(row).queryByTestId('today-row-step')).toBeNull();
+    expect(screen.queryByTestId('today-title-fire')).toBeNull();
+    await waitFor(() => expect(screen.queryByTestId('today-row-done')).toBeNull(), { timeout: 3000 });
+    expect(screen.getByRole('button', { name: '4 days. Today’s lesson is done' }).getAttribute('data-testid')).toBe('today-title-fire');
+    expect(JSON.parse(localStorage.getItem('home.day.me')!)).toMatchObject({ folded: '2026-11-18' });
+    // Back later the same day, it is folded from the start.
+    cleanup();
+    open({ day: quests({ done: 3 }) });
+    expect(await screen.findByTestId('today-title-fire')).toBeTruthy();
+    expect(screen.queryByTestId('today-row-done')).toBeNull();
+  });
+
+  it('folds at once when the wall is scrolled', async () => {
+    adult();
+    open({ day: quests({ done: 3 }) });
+    await screen.findByTestId('today-row-done');
+    act(() => held!.scrolled());
+    await waitFor(() => expect(screen.queryByTestId('today-row-done')).toBeNull());
+    expect(screen.getByTestId('today-title-fire')).toBeTruthy();
+  });
+
+  it('does not fold while the sheet covers it', async () => {
+    adult();
+    open({ day: quests({ done: 3 }) });
+    fireEvent.click(await screen.findByRole('button', { name: '4 days. Today’s lesson is done' }));
+    await screen.findByTestId('today-sheet');
+    act(() => held!.scrolled());
+    await new Promise((r) => setTimeout(r, 1700));
+    expect(screen.getByTestId('today-row-done')).toBeTruthy();
+  });
+
+  it('also folds with only quests left, as they need no press from the row', async () => {
+    adult();
+    open();
+    await screen.findByTestId('today-row-learned');
+    act(() => held!.scrolled());
+    await waitFor(() => expect(screen.queryByTestId('today-row-learned')).toBeNull());
+  });
+
+  it('stays open while a reward waits', async () => {
+    adult();
+    open({ today: fourDayView() });
+    await screen.findByTestId('today-row-learned');
+    act(() => held!.scrolled());
+    expect(screen.getByTestId('today-row-learned')).toBeTruthy();
+    expect(screen.queryByTestId('today-title-fire')).toBeNull();
+  });
+});
+
+describe('the day’s sheet', () => {
+  it('opens at today’s quests from their bars, with the chest to open and the week’s league for an adult in the leagues', async () => {
+    adult();
+    open({ today: fourDayView(), day: quests({ claimable: true }) });
+    fireEvent.click(await screen.findByRole('button', { name: 'Daily quests, 1 of 3 done' }));
+    const sheet = await screen.findByTestId('today-sheet');
+    expect(within(sheet).getByTestId('today-sheet-quests')).toBeTruthy();
+    const kani = await within(sheet).findByTestId('today-sheet-league');
+    fireEvent.click(kani);
+    expect(navigation.navigate).toHaveBeenCalledWith('Rankings', { board: 'xp', span: 'week' });
+    fireEvent.click(within(within(sheet).getByTestId('today-sheet-quests')).getByRole('button', { name: 'Open chest' }));
+    expect(navigation.navigate).toHaveBeenCalledWith('Quests', { chest: true });
+  });
+
+  it('leaves the league out for a young learner', async () => {
+    open({ today: waiting() });
+    fireEvent.click(await screen.findByRole('button', { name: '2 days learned this week' }));
+    const sheet = await screen.findByTestId('today-sheet');
+    expect(within(sheet).getByTestId('daily-week-head')).toBeTruthy();
+    await new Promise((r) => setTimeout(r, 20));
+    expect(within(sheet).queryByTestId('today-sheet-league')).toBeNull();
+  });
+
+  it('hides the row from Home, keeping the fire by the title, and puts it back if the account says no', async () => {
+    adult();
+    let allow = true;
+    // The account read again says what was saved.
+    vi.mocked(testAuth.refreshUser).mockImplementationOnce(async () => {
+      testAuth.user = { ...testAuth.user, homeToday: false };
+    });
+    const client = open({ today: waiting(), more: { 'PATCH /me': () => (allow ? ok({}) : fail({ status: 500, kind: 'server' })) } });
+    fireEvent.click(await screen.findByRole('button', { name: '3 days' }));
+    const sheet = await screen.findByTestId('today-sheet');
+    expect(within(sheet).getByText('The fire at the top of Home stays and opens this.')).toBeTruthy();
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Hide on Home' }));
+    expect(screen.queryByTestId('today-row-todo')).toBeNull();
+    expect(screen.getByTestId('today-title-fire')).toBeTruthy();
+    expect(client.calls.find((c) => c.method === 'PATCH')).toEqual({ method: 'PATCH', path: '/me', body: { homeToday: false } });
+    await waitFor(() => expect(testAuth.refreshUser).toHaveBeenCalled());
+    await new Promise((r) => setTimeout(r, 10));
+    expect(screen.queryByTestId('today-row-todo')).toBeNull();
+    allow = false;
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Show on Home' }));
+    expect(screen.getByTestId('today-row-todo')).toBeTruthy();
+    await waitFor(() => expect(screen.queryByTestId('today-row-todo')).toBeNull());
+  });
+
+  it('is not on Home when the account keeps it hidden, and the fire by the title opens it', async () => {
+    adult({ homeToday: false });
+    open({ today: waiting() });
+    fireEvent.click(await screen.findByRole('button', { name: '3 days. Today' }));
+    expect(await screen.findByTestId('today-sheet')).toBeTruthy();
+    expect(screen.queryByTestId('today-row-todo')).toBeNull();
+  });
+});

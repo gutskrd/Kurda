@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useEffectEvent, useRef, useState } from 'react';
 import { useFocusEffect, useNavigation, useScrollToTop } from '@react-navigation/native';
-import { FlatList, Image, Platform, RefreshControl, StyleSheet, View, type ViewToken } from 'react-native';
+import { FlatList, Image, Platform, RefreshControl, StyleSheet, View, type NativeScrollEvent, type NativeSyntheticEvent, type ViewToken } from 'react-native';
 import { FEED_FIRST_PAGE } from '@kurda/shared';
 import { Text } from '../theme/Text';
 import { Pressable } from '../theme/Pressable';
@@ -24,7 +24,7 @@ import { useUnread } from '../messages/unread';
 import { useDirection } from '../reports/direction';
 import { useReducedMotion } from '../a11y/useReducedMotion';
 import { getWallPage, lineAt, olderOn } from './api';
-import { CaughtUp } from './CaughtUp';
+import { CaughtUp, type CaughtUpOffer } from './CaughtUp';
 import { useQuietRefocus } from './keep';
 import { NewPostsPill } from './NewPostsPill';
 import { FeedCard, FeedSkeleton } from './FeedCard';
@@ -45,7 +45,8 @@ import { EmptyState } from '../theme/EmptyState';
 import { FilterChip, FilterChips } from '../theme/FilterSheet';
 import { PageFoot } from '../theme/PageFoot';
 import { EventBanner } from '../events/EventBanner';
-import { TodayCard } from '../home/TodayCard';
+import { TodayDaySheet, TodayRow, TodayTitleFire, useHomeDay } from '../home/TodayRow';
+import { learnedToday } from '../daily/today';
 import { HeldBanner } from '../reports/HeldNotice';
 import { usePostChooser } from '../composer/PostChooser';
 import { WhatsNewRow } from './WhatsNewRow';
@@ -71,11 +72,13 @@ export function CivakScreen({
   kind?: string;
   onFilterShown?: () => void;
 } = {}): React.JSX.Element {
-  const { client } = useAuth();
+  const { client, user, isGuest } = useAuth();
   const { colors } = useTheme();
   const { t } = useI18n();
   const dir = useDirection();
   const { refresh: refreshBadges } = useUnread();
+  // The day in one slim row over the wall, a fire by the title once it folds, and one sheet; nothing for a guest.
+  const day = useHomeDay();
 
   const navigation = useNavigation<TabNavigation>();
   /*
@@ -138,8 +141,16 @@ export function CivakScreen({
     apply: (update) => setItems((prev) => (prev ? update(prev) : prev)),
     retry: error ? () => void refresh() : undefined,
   });
-  // The tab bar shrinks as the feed scrolls down (tabBarScroll.ts).
-  const tabScroll = useTabBarScroll(onScroll);
+  // The tab bar shrinks as the feed scrolls down (tabBarScroll.ts), and a finished day's row folds at the first scroll.
+  const dayScrolled = day?.scrolled;
+  const onWallScroll = useCallback(
+    (e: NativeSyntheticEvent<NativeScrollEvent>) => {
+      onScroll(e);
+      if (e.nativeEvent.contentOffset.y > 0) dayScrolled?.();
+    },
+    [onScroll, dayScrolled],
+  );
+  const tabScroll = useTabBarScroll(onWallScroll);
   // New posts that came while the wall was read further down go on top when asked for, and the wall goes up to them.
   const reduce = useReducedMotion();
   const toNew = useCallback(() => {
@@ -236,6 +247,17 @@ export function CivakScreen({
   // Posts deleted, marked Not interested or by someone muted leave at once, before the server answers (feed/quiet.ts).
   const shown = (items ?? []).filter((i) => !deleting(i) && !muted.has(i.author.id) && !notInterested.has(quietKey(i)));
   const caughtUpAbove = lineAt(shown, olderKey);
+  /*
+   * Where the newest posts end, an adult who has not learned today is offered the lesson, and anyone not known to be an
+   * adult is told it is a good place to stop, the older posts waiting behind a press until asked for on this wall.
+   */
+  const view = day?.today.view ?? null;
+  const offer: CaughtUpOffer = isGuest ? null : user?.knownAdult !== true ? 'rest' : view && !learnedToday(view) ? 'lesson' : null;
+  const wallKey = JSON.stringify(filter);
+  const [olderFor, setOlderFor] = useState<string | null>(null);
+  const cutAt = offer === 'rest' && olderFor !== wallKey && caughtUpAbove ? shown.findIndex((i) => i.key === caughtUpAbove) : -1;
+  const wall = cutAt >= 0 ? shown.slice(0, cutAt) : shown;
+  const toLesson = useCallback(() => navigation.navigate('NextLesson'), [navigation]);
 
   // The first screenful rises in once, as the wall arrives.
   const entering = useListEntrance(!!items && items.length > 0);
@@ -243,11 +265,11 @@ export function CivakScreen({
     ({ item, index }: { item: FeedItem; index: number }) => (
       <Rise delay={entering(index)}>
         {/* For you's last days end here; older posts follow, newest first. */}
-        {item.key === caughtUpAbove ? <CaughtUp /> : null}
+        {item.key === caughtUpAbove ? <CaughtUp offer={offer === 'rest' ? null : offer} onLesson={toLesson} /> : null}
         <FeedCard item={item} onChanged={replace} onWall />
       </Rise>
     ),
-    [replace, entering, caughtUpAbove],
+    [replace, entering, caughtUpAbove, offer, toLesson],
   );
 
   /*
@@ -279,19 +301,19 @@ export function CivakScreen({
     <GradientBackground>
       <View style={styles.screen}>
         {/* The page's name alone: writing on the wall starts at the "What’s new?" row below and the + in the tab bar. */}
-        <TabHeader title={t('civak.title')} />
+        <TabHeader title={t('civak.title')} action={day ? <TodayTitleFire day={day} /> : undefined} />
 
 
         <View style={styles.screen}>
           <FlatList
             ref={listRef}
             testID="civak-list"
-            data={shown}
+            data={wall}
             keyExtractor={(i) => i.key}
             renderItem={renderItem}
             contentContainerStyle={{ paddingBottom: tabBarInset }}
             refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refreshFelt(onPull)} tintColor={colors.textSecondary} />}
-            onEndReached={() => void loadMore()}
+            onEndReached={() => (cutAt >= 0 ? undefined : void loadMore())}
             // The next page is asked for two screens before the end, so it is there before the reader is.
             onEndReachedThreshold={2}
             // A small first screenful, then a few posts at a time, keeping about four screens around the reader drawn.
@@ -307,14 +329,15 @@ export function CivakScreen({
             showsVerticalScrollIndicator={false}
             ListHeaderComponent={
               <>
+                {/* The wall's line under its name, as on the website, so the day's row sits right under the "What’s new?" row. */}
+                <Text style={[styles.subtitle, dir.text, { color: colors.textSecondary }]}>{t('civak.subtitle')}</Text>
                 <WhatsNewRow />
                 <View style={styles.top}>
-                  <Text style={[styles.subtitle, dir.text, { color: colors.textSecondary }]}>{t('civak.subtitle')}</Text>
                   {/* Where a held account lands: what waits and that learning does not. */}
                   <HeldBanner />
-                  {/* An event while one runs, then the day's card: a greeting, the streak, today's quests, the league and one next step. */}
+                  {/* An event while one runs, then the day in one slim row: the streak, today's quests and at most one button. */}
                   <EventBanner />
-                  <TodayCard onLearn={() => navigation.navigate('Learn', { view: 'lessons' })} />
+                  {day ? <TodayRow day={day} /> : null}
                 </View>
                 <FriendsRow refreshKey={pulls} />
                 {plain ? (
@@ -391,7 +414,9 @@ export function CivakScreen({
               )
             }
             ListFooterComponent={
-              items && items.length > 0 ? (
+              cutAt >= 0 ? (
+                <CaughtUp offer="rest" onOlder={() => setOlderFor(wallKey)} />
+              ) : items && items.length > 0 ? (
                 <PageFoot
                   state={loadingMore ? 'loading' : moreFailed ? 'failed' : end ? 'end' : 'more'}
                   onRetry={() => void loadMore(true)}
@@ -403,6 +428,7 @@ export function CivakScreen({
           <NewPostsPill count={waiting} onPress={toNew} />
         </View>
         <FeedFilterSheet visible={filtering} value={filter} onApply={choose} onClose={() => setFiltering(false)} />
+        {day ? <TodayDaySheet day={day} /> : null}
         {chooser}
       </View>
     </GradientBackground>
@@ -426,7 +452,7 @@ const styles = StyleSheet.create({
   waiting: { paddingHorizontal: layout.gutter },
   // The page's line, today's reward and the week, inside the gutter above the faces.
   top: { paddingHorizontal: layout.gutter, gap: spacing.sm, paddingBottom: spacing.md },
-  subtitle: { fontSize: typography.sizes.text, lineHeight: 23 },
+  subtitle: { fontSize: typography.sizes.text, lineHeight: 23, paddingHorizontal: layout.gutter, paddingBottom: spacing.sm },
   // The chips under the faces, inside the page's gutter.
   filterChips: { paddingHorizontal: layout.gutter, paddingBottom: spacing.sm },
 });

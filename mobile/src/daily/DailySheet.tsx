@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { useEffect, useState, type ReactNode, type Ref } from 'react';
+import { StyleSheet, View, type ScrollView } from 'react-native';
 import { Text } from '../theme/Text';
 import { useNavigation } from '@react-navigation/native';
 import {
@@ -95,19 +95,31 @@ export function DailySheet({
   );
 }
 
-/** The open sheet's content, mounted only while open, so the just-restored state is forgotten on close. */
-function DailyBody({
+/**
+ * The open sheet's content, mounted only while open, so the just-restored state is forgotten on close. Home's day sheet
+ * puts its painting on `top` and its own parts `after`, and with `weekly` counts this week's learned days for anyone not
+ * shown a day count, without the freezes, the fire's stages or a streak to win back.
+ */
+export function DailyBody({
   today,
   step,
   onInsights,
   onStreak,
   onLearn,
+  top,
+  after,
+  weekly = false,
+  scrollRef,
 }: {
   today: Today;
   step: 'view' | 'insights';
   onInsights: () => void;
   onStreak?: (streak: Streak) => void;
   onLearn?: () => void;
+  top?: ReactNode;
+  after?: ReactNode;
+  weekly?: boolean;
+  scrollRef?: Ref<ScrollView>;
 }): React.JSX.Element {
   const { colors } = useTheme();
   const { t } = useI18n();
@@ -138,11 +150,21 @@ function DailyBody({
     );
   }
   const streak = restored ?? view.streak;
-  const offer = restored ? null : (view.streak.repair ?? null);
+  const offer = restored || weekly ? null : (view.streak.repair ?? null);
+  const week = thisWeek(view.days, view.today, view.weekStart);
   return (
-    <SheetScrollView contentContainerStyle={styles.body} showsVerticalScrollIndicator={false} testID="daily-scroll">
-      {restored ? <Restored streak={restored} /> : wonBack ? <Restored streak={streak} wonBack /> : <DailyHead days={streak.current} />}
-      <WeekRow week={thisWeek(view.days, view.today, view.weekStart)} />
+    <SheetScrollView ref={scrollRef} contentContainerStyle={styles.body} showsVerticalScrollIndicator={false} testID="daily-scroll">
+      {top}
+      {weekly ? (
+        <WeekHead learned={week.filter((d) => d.state === 'learned').length} />
+      ) : restored ? (
+        <Restored streak={restored} />
+      ) : wonBack ? (
+        <Restored streak={streak} wonBack />
+      ) : (
+        <DailyHead days={streak.current} longest={streak.longest} />
+      )}
+      <WeekRow week={week} />
       {offer ? (
         <RepairOffer
           offer={offer}
@@ -166,8 +188,9 @@ function DailyBody({
         </Row>
       ) : null}
       {view.badge ? <LatestBadge badge={view.badge} /> : null}
-      <FreezeLine streak={streak} />
-      <FireSteps days={streak.current} longest={streak.longest} />
+      {weekly ? null : <FreezeLine streak={streak} />}
+      {weekly ? null : <FireSteps days={streak.current} longest={streak.longest} />}
+      {after}
     </SheetScrollView>
   );
 }
@@ -175,13 +198,22 @@ function DailyBody({
 /** The head fire's square, whatever its stage. */
 const HEAD_FIRE = 120;
 
-/** The fire, the streak's number large under it, and one line: "day streak", or how a streak starts. */
-function DailyHead({ days }: { days: number }): React.JSX.Element {
+/**
+ * The fire, the streak's number large under it, and one line: "day streak", how a streak starts, or after one ended its
+ * best with the start of a new one, so the loss itself is never the headline.
+ */
+function DailyHead({ days, longest }: { days: number; longest: number }): React.JSX.Element {
   const { colors } = useTheme();
   const { t, locale } = useI18n();
   const level = fireLevel(days);
   const number = formatNumber(days, locale);
-  const unit = days > 0 ? t(days === 1 ? 'daily.view.unitOne' : 'daily.view.unit') : t('learn.today.streakStart');
+  const best = formatNumber(longest, locale);
+  const unit =
+    days > 0
+      ? t(days === 1 ? 'daily.view.unitOne' : 'daily.view.unit')
+      : longest > 0
+        ? t(longest === 1 ? 'daily.view.bestOne' : 'daily.view.best', { count: best })
+        : t('learn.today.streakStart');
   return (
     <View style={styles.head} accessible accessibilityRole="header" accessibilityLabel={days > 0 ? `${number} ${unit}` : unit} testID="daily-head">
       <View style={styles.fire}>
@@ -191,6 +223,27 @@ function DailyHead({ days }: { days: number }): React.JSX.Element {
         {number}
       </Text>
       <Text style={[styles.unit, { color: colors.textSecondary }]}>{unit}</Text>
+    </View>
+  );
+}
+
+/** For anyone shown their week rather than a day count: the fire, this week's learned days large under it, and the unit. */
+function WeekHead({ learned }: { learned: number }): React.JSX.Element {
+  const { colors } = useTheme();
+  const { t, locale } = useI18n();
+  // The week's fire grows with its days, from cold logs to a campfire on the seventh.
+  const level = fireLevel(learned);
+  const number = formatNumber(learned, locale);
+  const label = learned === 1 ? t('home.row.weekDaysOne') : t('home.row.weekDays', { count: number });
+  return (
+    <View style={styles.head} accessible accessibilityRole="header" accessibilityLabel={label} testID="daily-week-head">
+      <View style={styles.fire}>
+        <Fire size={fireSizeToFit(level.stage, HEAD_FIRE, HEAD_FIRE)} level={level} framed />
+      </View>
+      <Text style={[styles.number, { color: colors.textPrimary }]} maxFontSizeMultiplier={1.2}>
+        {number}
+      </Text>
+      <Text style={[styles.unit, { color: colors.textSecondary }]}>{t(learned === 1 ? 'daily.view.weekUnitOne' : 'daily.view.weekUnit')}</Text>
     </View>
   );
 }
