@@ -43,6 +43,7 @@ import type { HapticEvent } from '../feedback/hapticPacing';
 import { CheckoutContextProvider, type CheckoutApi } from '../checkout/CheckoutProvider';
 import { CLOSED } from '../checkout/checkout';
 import { backOut, navigation } from '../play/testing/navigation';
+import { watchDialogs } from '../testing/dialogs';
 
 patchReactNativeWeb({ reduceMotion: true });
 
@@ -105,8 +106,13 @@ describe('writing a post', () => {
     expect(screen.queryByTestId('composer-drafts')).toBeNull();
     // Named as the post will name you: here by username, with no display name set.
     expect(screen.getByText('rojda')).toBeTruthy();
-    for (const tool of ['Add pictures', 'Take a photo', 'Add a source']) expect(screen.getByRole('button', { name: tool })).toBeTruthy();
-    // The count and Post share the foot, the count first.
+    // The tools under the words are the media: pictures, a photo, stickers and a poll, glyphs alone and named.
+    const tools = within(screen.getByTestId('composer-tools'));
+    expect(tools.getAllByRole('button').map((b) => b.getAttribute('aria-label'))).toEqual(['Add pictures', 'Take a photo', 'Add stickers', 'Add a poll']);
+    // The title and the source are in the "⋯" instead.
+    expect(screen.queryByRole('button', { name: 'Add a source' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'More options' })).toBeTruthy();
+    // Who may reply starts the foot; the count and Post share its end, the count first.
     const foot = postButton().parentElement!;
     expect(within(foot).getByTestId('composer-count').textContent).toBe('0 / 3,000');
     // The keyboard is up as it opens.
@@ -702,7 +708,9 @@ describe('source and credit', () => {
     renderWithProviders(<ComposeScreen onExit={() => undefined} store={memoryStore()} />);
     expect(await screen.findByText('Post what you made. Quoting someone? Add the source.')).toBeTruthy();
     fireEvent.change(screen.getByLabelText('Your post'), { target: { value: 'Dar bi rehan e.' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Add a source' }));
+    const dialogs = watchDialogs();
+    fireEvent.click(screen.getByRole('button', { name: 'More options' }));
+    dialogs.press(0, 'Add a source');
     fireEvent.change(screen.getByLabelText('Source or credit'), { target: { value: 'Gotina pêşiyan' } });
     fireEvent.click(postButton());
     await waitFor(() =>

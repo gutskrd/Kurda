@@ -73,12 +73,18 @@ export function Tool({
   label,
   on = false,
   disabled = false,
+  off = false,
+  hint,
   onPress,
 }: {
   icon: IconName;
   label: string;
   on?: boolean;
   disabled?: boolean;
+  /** Dimmed as unavailable yet still pressable, so a press can say why rather than going unanswered. */
+  off?: boolean;
+  /** Why the tool is off, for a screen reader. */
+  hint?: string | null;
   onPress: () => void;
 }): React.JSX.Element {
   const { colors } = useTheme();
@@ -88,10 +94,12 @@ export function Tool({
       disabled={disabled}
       accessibilityRole="button"
       accessibilityLabel={label}
+      accessibilityHint={hint ?? undefined}
       accessibilityState={{ disabled, selected: on }}
-      style={({ pressed }) => [styles.tool, on && { backgroundColor: colors.controlTrack }, disabled && styles.disabled, pressed && heldDim]}
+      style={({ pressed }) => [styles.tool, on && { backgroundColor: colors.controlTrack }, (disabled || off) && styles.disabled, pressed && heldDim]}
     >
-      <Icon name={icon} size={22} color={on ? colors.textPrimary : colors.textSecondary} />
+      {/* The post row's size, so the tools and the buttons under a post read as one set. */}
+      <Icon name={icon} size={20} color={on ? colors.textPrimary : colors.textSecondary} />
     </Pressable>
   );
 }

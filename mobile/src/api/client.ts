@@ -361,7 +361,7 @@ export class ApiClient {
       return { ok: true, data };
     }
 
-    let envelope: { code?: string; message?: string; requestId?: string; details?: unknown; maintenance?: unknown; update?: unknown } = {};
+    let envelope: { code?: string; message?: string; requestId?: string; details?: unknown; problem?: unknown; maintenance?: unknown; update?: unknown } = {};
     try {
       envelope = (await res.json()) as typeof envelope;
     } catch {
@@ -411,6 +411,7 @@ export class ApiClient {
         requestId: envelope.requestId,
         status: res.status,
         ...(envelope.details !== undefined ? { details: envelope.details } : {}),
+        ...(typeof envelope.problem === 'string' ? { problem: envelope.problem } : {}),
         // A refused picture's reason and review sit beside the code rather than in details.
         ...(res.status === 422 && isPictureRejection(envelope)
           ? {

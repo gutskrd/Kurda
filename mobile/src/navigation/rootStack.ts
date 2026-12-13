@@ -197,9 +197,10 @@ export type RootStackParamList = {
   /**
    * The post composer: a new post, or `postId` to edit one of yours. `pickPictures` opens the photo library at once,
    * `start` opens it on the camera or with the words ready to type (the ways in from the "+"), `prompt` is what the
-   * wall's "What’s new?" row was asking as it was tapped, and `meme` makes the pictures a meme.
+   * wall's "What’s new?" row was asking as it was tapped, `meme` makes the pictures a meme, and `quoteOf` is a written
+   * post to quote.
    */
-  Compose: { postId?: string; pickPictures?: boolean; start?: ComposeStart; prompt?: WhatsNewPrompt; meme?: boolean } | undefined;
+  Compose: { postId?: string; pickPictures?: boolean; start?: ComposeStart; prompt?: WhatsNewPrompt; meme?: boolean; quoteOf?: string } | undefined;
   /** A guest making the account their own (screens/auth/ClaimAccountScreen): the sign-up form over the app. */
   ClaimAccount: undefined;
   /**

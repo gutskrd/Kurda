@@ -1,6 +1,6 @@
 /** Community library (stories and poems): types and native-free helpers. */
 
-import type { LetterDecor, PostMediaView } from '@kurda/shared';
+import type { LetterDecor, PostMediaView, PostPollView, PostQuoteView, ReplyRule } from '@kurda/shared';
 import type { Translate } from '../api/errors';
 import type { CommentAuthor } from '../comments/thread';
 
@@ -37,6 +37,12 @@ export interface LibraryPost {
   review?: 'held';
   /** The paper, face and drawing it is written on; null when plain, and absent from an older API. */
   decor?: LetterDecor | null;
+  /** Who may reply to and quote it, and whether this reader may; an older API leaves these out, as open to anyone. */
+  replyRule?: ReplyRule;
+  canReply?: boolean;
+  poll?: PostPollView | null;
+  /** The post it quotes, as a small card under its words. */
+  quoted?: PostQuoteView | null;
 }
 
 /** Threaded comment (text or audio), mirroring the API's library_comments. */

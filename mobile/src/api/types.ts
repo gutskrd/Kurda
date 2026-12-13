@@ -19,6 +19,8 @@ export interface ApiError {
   details?: unknown;
   /** A picture refused at upload (422 `PictureRejection`): why, and whether a person can be asked to look again. */
   rejection?: PictureRejection;
+  /** Which rule a refused post broke, beside its code (422 POLL_INVALID's `problem`). */
+  problem?: string;
 }
 
 export interface TokenPair {

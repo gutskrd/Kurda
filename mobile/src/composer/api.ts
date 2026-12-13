@@ -1,4 +1,4 @@
-import type { CreatePostRequest, LetterDecor, PostMediaView, UpdatePostRequest, WrittenPostType } from '@kurda/shared';
+import type { CreatePostRequest, LetterDecor, PostMediaView, PostPollView, PostQuoteView, ReplyRule, UpdatePostRequest, WrittenPostType } from '@kurda/shared';
 import type { ApiClient } from '../api/client';
 import type { ApiResult } from '../api/types';
 
@@ -23,6 +23,12 @@ export interface ComposerPost {
   sourceCredit: string | null;
   /** The paper, face and drawing it is written on; null when plain, and absent from an older API. */
   decor?: LetterDecor | null;
+  /** Who may reply to and quote it; absent from an older API, which means anyone. */
+  replyRule?: ReplyRule;
+  /** Its poll, kept as posted: an edit shows it and cannot change it. */
+  poll?: PostPollView | null;
+  /** The post it quotes, which an edit cannot change either. */
+  quoted?: PostQuoteView | null;
   updatedAt: string;
 }
 

@@ -783,6 +783,7 @@ function SignedInRoot() {
               start={route.params?.start}
               prompt={route.params?.prompt}
               asMeme={route.params?.meme}
+              quoteOf={route.params?.quoteOf}
               onExit={backFrom(navigation)}
             />
           </GuestWall>

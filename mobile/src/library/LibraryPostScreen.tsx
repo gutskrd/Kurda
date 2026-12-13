@@ -50,14 +50,21 @@ import { formatCompact, formatNumber } from '../i18n/format';
 import { HeldNote } from '../pictures/PictureReview';
 import { decorWithStickers, renumberStickers } from '../letters/stickerKit';
 import { shownName } from '../social/format';
+import { PollBlock } from '../feed/PollBlock';
+import { QuoteCard } from '../feed/QuoteCard';
+import { repliesClosedKey } from '../composer/ReplyRule';
+import { useScreenBottomInset } from '../navigation/tabBarLayout';
+import { showNotice } from '../theme/notice';
+import type { ReplyRule } from '@kurda/shared';
 
 const NO_ENGAGEMENT: PostEngagement = { likes: 0, bookmarks: 0, reposts: 0, liked: false, bookmarked: false, reposted: false };
 
 /**
  * Read a written post: how often it was read, its title and body, an inline audio player when it has a narration, the
  * wall's row of like, comments, repost, share and save (counts from GET /posts/library/:id/engagement, as the website's
- * page reads them), and a comment thread with a composer. Arriving from a gift's notice (`openGift`), its author sees
- * that gift open over the post.
+ * page reads them), and a comment thread with a composer. Its poll and the post it quotes sit under its words. Where its
+ * author has closed replies to this reader, a quiet line with a lock takes the composer's place. Arriving from a gift's
+ * notice (`openGift`), its author sees that gift open over the post.
  */
 export function LibraryPostScreen({ postId, openGift, onExit }: { postId: string; openGift?: string; onExit: () => void }): React.JSX.Element {
   const { client } = useAuth();
@@ -134,14 +141,21 @@ export function LibraryPostScreen({ postId, openGift, onExit }: { postId: string
         audioMediaId = up.audioMediaId;
       }
       const res = await addComment(client, postId, { body: body || undefined, audioMediaId, parentId });
-      return res.ok ? { ok: true, comment: res.data } : { ok: false, title: t('comment.failed'), error: res.error };
+      if (res.ok) return { ok: true, comment: res.data };
+      // Its author closed replies since the page was read: said in a word, and the composer gives way to the line saying so.
+      if (res.error.code === 'REPLIES_CLOSED') {
+        showNotice(t(repliesClosedKey(post?.replyRule)));
+        setPost((prev) => (prev ? { ...prev, canReply: false } : prev));
+        return { ok: false, title: t('comment.failed'), error: res.error, told: true };
+      }
+      return { ok: false, title: t('comment.failed'), error: res.error };
     });
     // A refused comment goes back into the composer, so nothing written is lost.
     if (!sent) {
       setDraft((current) => current || body);
       setVoiceUri((current) => current ?? voice);
     }
-  }, [client, postId, draft, voiceUri, thread, t, locale]);
+  }, [client, postId, post?.replyRule, draft, voiceUri, thread, t, locale]);
 
   const header = (
     <ScreenHeader
@@ -158,6 +172,7 @@ export function LibraryPostScreen({ postId, openGift, onExit }: { postId: string
               authorName: post.authorRole === 'user' && post.author && !post.author.unavailable ? post.author.username : undefined,
               // Only a published post that nobody is still checking can be opened from its link.
               href: post.status === 'published' && post.review !== 'held' ? `/app/library/${post.id}` : undefined,
+              replyRule: post.replyRule,
             }}
             onDeleted={onExit}
             onReport={() => setReporting({ target: { type: 'library_post', postId: post.id }, authorId: post.authorRole === 'user' ? post.authorId : null })}
@@ -253,6 +268,8 @@ export function LibraryPostScreen({ postId, openGift, onExit }: { postId: string
               ) : post.body ? (
                 <Text style={[styles.postBody, dir.free, { color: colors.textPrimary }]}>{post.body}</Text>
               ) : null}
+              {post.poll ? <PollBlock postId={post.id} poll={post.poll} /> : null}
+              {post.quoted ? <QuoteCard quoted={post.quoted} /> : null}
               {post.sourceCredit ? <SourceCredit text={post.sourceCredit} /> : null}
               {item ? (
                 <View style={styles.actions}>
@@ -280,17 +297,21 @@ export function LibraryPostScreen({ postId, openGift, onExit }: { postId: string
             </ScrollView>
           )}
 
-          <CommentComposer
-            thread={thread}
-            value={draft}
-            onChangeText={setDraft}
-            onSubmit={() => void submit()}
-            ready={!!draft.trim() || !!voiceUri}
-            placeholder={t(voiceUri ? 'library.notePlaceholder' : 'comments.add')}
-            maxLength={10000}
-          >
-            <VoiceRecorder value={voiceUri} onChange={setVoiceUri} />
-          </CommentComposer>
+          {post?.canReply === false ? (
+            <RepliesClosed rule={post.replyRule} />
+          ) : (
+            <CommentComposer
+              thread={thread}
+              value={draft}
+              onChangeText={setDraft}
+              onSubmit={() => void submit()}
+              ready={!!draft.trim() || !!voiceUri}
+              placeholder={t(voiceUri ? 'library.notePlaceholder' : 'comments.add')}
+              maxLength={10000}
+            >
+              <VoiceRecorder value={voiceUri} onChange={setVoiceUri} />
+            </CommentComposer>
+          )}
         </View>
       </KeyboardAvoidingView>
       {/* the author's own gift on this post, from its notice: it opens in its light over the post */}
@@ -304,6 +325,20 @@ export function LibraryPostScreen({ postId, openGift, onExit }: { postId: string
         />
       ) : null}
     </GradientBackground>
+  );
+}
+
+/** In place of the reply bar, for a reader the post's rule leaves out: who may reply, beside a lock. */
+export function RepliesClosed({ rule }: { rule: ReplyRule | undefined }): React.JSX.Element {
+  const { colors } = useTheme();
+  const { t } = useI18n();
+  const dir = useDirection();
+  const bottom = useScreenBottomInset(spacing.md);
+  return (
+    <View style={[styles.closed, { flexDirection: dir.row, paddingBottom: bottom, borderTopColor: colors.separator }]} testID="replies-closed">
+      <Icon name="lock" size={16} color={colors.textSecondary} />
+      <Text style={[styles.closedText, dir.text, { color: colors.textSecondary }]}>{t(repliesClosedKey(rule))}</Text>
+    </View>
   );
 }
 
@@ -346,6 +381,8 @@ function asFeedItem(post: LibraryPost, engagement: PostEngagement): FeedItem {
     at: post.publishedAt ?? post.createdAt,
     ...(post.review === 'held' ? { review: 'held' as const } : {}),
     ...(decor ? { decor } : {}),
+    ...(post.replyRule ? { replyRule: post.replyRule } : {}),
+    ...(post.canReply !== undefined ? { canReply: post.canReply } : {}),
   };
 }
 
@@ -411,4 +448,6 @@ const styles = StyleSheet.create({
   postBody: { fontSize: typography.sizes.text, lineHeight: BODY_LINE },
   commentsTitle: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold, marginTop: spacing.sm },
   commentsTitleSkeleton: { marginTop: spacing.sm },
+  closed: { alignItems: 'center', justifyContent: 'center', gap: spacing.xs, paddingTop: spacing.ms, borderTopWidth: StyleSheet.hairlineWidth },
+  closedText: { flexShrink: 1, fontSize: typography.sizes.text },
 });

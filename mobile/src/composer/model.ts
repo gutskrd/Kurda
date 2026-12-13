@@ -11,12 +11,14 @@ import {
   POST_BODY_MAX,
   POST_SOURCE_MAX,
   POST_TITLE_MAX,
+  DEFAULT_REPLY_RULE,
   STICKERS,
   cleanPostText,
   emptyPostDraft,
   isEmptyDraft,
   isPlainDecor,
   isWritingFont,
+  pollRequest,
   postTextLength,
   toCreatePostRequest,
   type CreatePostRequest,
@@ -203,6 +205,8 @@ export function fromPost(post: ComposerPost): ComposerState {
       meme: post.meme,
       sourceCredit: post.sourceCredit ?? '',
       decor: post.decor ? decorWithStickers(post.decor, paperStickers(post.decor.stickers)) : null,
+      // Its poll and its quote stay as posted; who may reply can change.
+      replyRule: post.replyRule ?? DEFAULT_REPLY_RULE,
     },
     pictures,
   };
@@ -259,6 +263,8 @@ export function toUpdateRequest(before: ComposerPost, state: ComposerState): Upd
   // The paper only when the writer changed it: left out, the server keeps what the post has.
   const decor = decorToSend({ decor: state.draft.decor, pictures: state.pictures });
   if (decorKey(decor) !== decorKey(before.decor && !isPlainDecor(before.decor) ? before.decor : null)) patch.decor = decor;
+  const rule = state.draft.replyRule ?? DEFAULT_REPLY_RULE;
+  if (rule !== (before.replyRule ?? DEFAULT_REPLY_RULE)) patch.replyRule = rule;
   return patch;
 }
 
@@ -303,10 +309,18 @@ function decorKey(decor: LetterDecor | null): string {
   ]);
 }
 
-/** What the shared checks read: the draft, and whether a line is drawn or a sticker stuck on its sheet, either a post even without words. */
+/**
+ * What the shared checks read: the draft, whether a line is drawn or a sticker stuck on its sheet (either a post even
+ * without words), and its poll as it would be sent, an unused third or fourth choice let go.
+ */
 export function postContent(draft: PostDraft): PostContent {
   const sheet = draft.pictures.length === 0;
-  return { ...draft, drawn: sheet && (draft.decor?.strokes.length ?? 0) > 0, stuck: sheet && paperStickers(draft.decor?.stickers).length > 0 };
+  return {
+    ...draft,
+    poll: pollRequest(draft.poll),
+    drawn: sheet && (draft.decor?.strokes.length ?? 0) > 0,
+    stuck: sheet && paperStickers(draft.decor?.stickers).length > 0,
+  };
 }
 
 /** The request for a finished draft with its paper (null when plain), or null while a picture is still uploading. */

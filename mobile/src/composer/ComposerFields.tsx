@@ -3,7 +3,7 @@ import { StyleSheet, View } from 'react-native';
 import { Text, TextInput } from '../theme/Text';
 import { MIN_TOUCH_TARGET, decorative } from '../a11y/a11y';
 import { useI18n } from '../i18n/I18nContext';
-import { HeaderButton } from '../navigation/HeaderButton';
+import { HeaderButton, HeaderMenu } from '../navigation/HeaderButton';
 import { useScreenTopInset } from '../navigation/tabBarLayout';
 import { useDirection } from '../reports/direction';
 import { ClayButton } from '../theme/glass';
@@ -11,20 +11,24 @@ import { Icon } from '../theme/Icon';
 import { heldDim } from '../theme/MotionParts';
 import { Pressable } from '../theme/Pressable';
 import { useTheme } from '../theme/ThemeProvider';
+import type { SheetAction } from '../theme/actionSheet';
+import { haptic } from '../feedback/haptics';
+import { showNotice } from '../theme/notice';
 import { radii, spacing, typography } from '../theme/tokens';
 import { Counter, Tool } from './ComposerParts';
 
 /**
  * The composer's frame and fields: the bar at the top, the line naming who writes, the title and source fields, the
- * picture count, the tools under the words and the foot with the count and Post.
+ * picture count, the tools under the words and the foot with who may reply, the count and Post.
  */
 
-/** Cancel at the start, the heading in the middle, and the saved drafts at the end while there are any. */
+/** Cancel at the start, the heading in the middle, and the saved drafts and the "⋯" at the end. */
 export function ComposerTopBar({
   heading,
   sheet,
   onCancel,
   drafts,
+  menu,
 }: {
   heading: string;
   /** Up as the system's page sheet, which already starts below the status bar. */
@@ -32,6 +36,8 @@ export function ComposerTopBar({
   onCancel: () => void;
   /** How many drafts an older app saved, and the way to them; null while there are none. */
   drafts: { count: number; open: () => void } | null;
+  /** What the "⋯" offers: who may reply, the title and source on or off, starting over; none while nothing can be written. */
+  menu: SheetAction[] | null;
 }): React.JSX.Element {
   const { colors } = useTheme();
   const { t } = useI18n();
@@ -54,8 +60,9 @@ export function ComposerTopBar({
       <Text style={[styles.headingText, { color: colors.textPrimary }]} accessibilityRole="header" numberOfLines={1}>
         {heading}
       </Text>
-      <View style={[styles.end, { alignItems: 'flex-end' }]}>
+      <View style={[styles.end, styles.endTools, { flexDirection: dir.row, justifyContent: 'flex-end' }]}>
         {drafts ? <HeaderButton icon="note" label={t('composer.oldDrafts', { count: drafts.count })} onPress={drafts.open} testID="composer-drafts" /> : null}
+        {menu ? <HeaderMenu label={t('composer.menu')} actions={menu} cancel={t('common.cancel')} testID="composer-menu" /> : null}
       </View>
     </View>
   );
@@ -93,10 +100,11 @@ export function AuthorLine({ name, chip, chipOn, onChip }: { name: string; chip:
 }
 
 /**
- * The foot, above the keyboard: the text's count at the start and Post at the end, a pill in the accent once there is
- * something to post. Empty, Post stays in reach and a press says what it waits for, above it.
+ * The foot, above the keyboard: who may reply at the start, and the text's count beside Post at the end, a pill in the
+ * accent once there is something to post. Held back, Post stays in reach and a press says what it waits for, above it.
  */
 export function ComposerFoot({
+  rule,
   count,
   postLabel,
   posting,
@@ -106,6 +114,8 @@ export function ComposerFoot({
   onPost,
   onWhy,
 }: {
+  /** The chip saying who may reply (ReplyRule.tsx). */
+  rule: ReactNode;
   count: ReactNode;
   postLabel: string;
   posting: boolean;
@@ -122,7 +132,8 @@ export function ComposerFoot({
   return (
     <View style={[styles.footWrap, { borderTopColor: colors.separator, paddingBottom: bottom }]}>
       <View style={[styles.foot, styles.column, { flexDirection: dir.row }]}>
-        <View style={styles.footCount}>{count}</View>
+        {rule}
+        <View style={[styles.footCount, { alignItems: dir.row === 'row-reverse' ? 'flex-start' : 'flex-end' }]}>{count}</View>
         <ClayButton
           label={postLabel}
           tone={postable || posting ? 'primary' : 'neutral'}
@@ -236,38 +247,69 @@ export function PictureCount({ count, max }: { count: number; max: number }): Re
   );
 }
 
-/** The tools right under the words: pictures from the library, a photo, a title and a source, with a word on credit. */
+/**
+ * The media tools right under the words, glyphs alone at the post row's size: Photos, Camera, Stickers and Poll, with a
+ * word on credit. A post carries pictures or a poll, so while one is on the other's tools are off; an off tool still
+ * answers a press, saying why, rather than ignoring it. Each press is felt as a light knock.
+ */
 export function ComposerToolbar({
   noRoom,
   camera,
-  showTitle,
-  showSource,
+  pollOffered,
+  pollOn,
+  pictures,
   onPictures,
   onCamera,
-  onTitle,
-  onSource,
+  onStickers,
+  onPoll,
 }: {
   /** No room for another picture. */
   noRoom: boolean;
   /** Whether the camera is offered; not to a teen whose parent turned posting off. */
   camera: boolean;
-  showTitle: boolean;
-  showSource: boolean;
+  /** Whether a poll can be added: only to a new post, since a poll cannot be edited in. */
+  pollOffered: boolean;
+  /** A poll is being written, so pictures cannot be added. */
+  pollOn: boolean;
+  /** Pictures are on the post, so a poll cannot be added. */
+  pictures: boolean;
   onPictures: () => void;
   onCamera: () => void;
-  onTitle: () => void;
-  onSource: () => void;
+  onStickers: () => void;
+  onPoll: () => void;
 }): React.JSX.Element {
   const { colors } = useTheme();
   const { t } = useI18n();
   const dir = useDirection();
+  /** A tool's press: felt and done, or refused with the reason. */
+  const press = (refusal: string | null, then: () => void) => () => {
+    if (refusal) {
+      haptic('wrong');
+      showNotice(refusal);
+      return;
+    }
+    haptic('tap');
+    then();
+  };
+  const noPictures = pollOn ? t('composer.picturesOffPoll') : null;
   return (
     <View style={styles.tools}>
-      <View style={[styles.toolbar, { flexDirection: dir.row }]}>
-        <Tool icon="image" label={t('composer.addPicture')} disabled={noRoom} onPress={onPictures} />
-        {camera ? <Tool icon="camera" label={t('postCamera.take')} disabled={noRoom} onPress={onCamera} /> : null}
-        <Tool icon="text-t" label={t('composer.addTitle')} on={showTitle} onPress={onTitle} />
-        <Tool icon="quotes" label={t('composer.addSource')} on={showSource} onPress={onSource} />
+      <View style={[styles.toolbar, { flexDirection: dir.row }]} testID="composer-tools">
+        <Tool icon="image" label={t('composer.addPicture')} disabled={noRoom && !pollOn} off={pollOn} hint={noPictures} onPress={press(noPictures, onPictures)} />
+        {camera ? (
+          <Tool icon="camera" label={t('postCamera.take')} disabled={noRoom && !pollOn} off={pollOn} hint={noPictures} onPress={press(noPictures, onCamera)} />
+        ) : null}
+        <Tool icon="sticker" label={t('composer.stickers.add')} onPress={press(null, onStickers)} />
+        {pollOffered ? (
+          <Tool
+            icon="poll"
+            label={t('composer.addPoll')}
+            on={pollOn}
+            off={pictures}
+            hint={pictures ? t('composer.pollOffPictures') : null}
+            onPress={press(pictures ? t('composer.pollOffPictures') : null, onPoll)}
+          />
+        ) : null}
       </View>
       <Text style={[styles.copyHint, dir.text, { color: colors.textSecondary }]}>{t('composer.copyHint')}</Text>
     </View>
@@ -286,6 +328,7 @@ const styles = StyleSheet.create({
   },
   // The bar's two ends share what the heading leaves, so the heading stays in the middle with or without drafts.
   end: { flex: 1, minHeight: MIN_TOUCH_TARGET, justifyContent: 'center' },
+  endTools: { alignItems: 'center', gap: spacing.xs },
   cancel: { minHeight: MIN_TOUCH_TARGET, justifyContent: 'center', paddingHorizontal: spacing.xs },
   cancelText: { fontSize: typography.sizes.text },
   headingText: { flexShrink: 1, textAlign: 'center', fontSize: typography.sizes.text, fontWeight: typography.weights.bold },

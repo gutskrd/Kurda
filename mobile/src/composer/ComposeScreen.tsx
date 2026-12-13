@@ -1,17 +1,21 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Animated, Keyboard, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
+import { Alert, Animated, Keyboard, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
 import { Text, TextInput } from '../theme/Text';
 import { useNavigation, usePreventRemove, type NavigationAction } from '@react-navigation/native';
 import {
+  DEFAULT_REPLY_RULE,
   POST_BODY_MAX_PLUS,
   SLIDESHOW_MAX_PICTURES_PLUS,
   STICKERS_MAX,
   canPost,
   derivePostType,
+  emptyPollDraft,
   postBodyMax,
   postTextLength,
   slideshowMaxPictures,
   type PictureRejection,
+  type PostQuoteView,
+  type ReplyRule,
   type WrittenPostType,
 } from '@kurda/shared';
 import { useAuth } from '../auth/AuthContext';
@@ -29,8 +33,8 @@ import { useI18n } from '../i18n/I18nContext';
 import { Skeleton, SkeletonLines } from '../theme/Skeleton';
 import type { DeviceStore } from '../keyboard/deviceStore';
 import { createWrittenPost, publishWrittenPost, updateWrittenPost, type ComposerPost } from './api';
-import { dropPicture } from './drafts';
-import { accountLimitOf, describePostError } from './errors';
+import { clearDraft, dropPicture } from './drafts';
+import { accountLimitOf, blockerText, describePostError } from './errors';
 import { SendErrorNotice } from '../reports/SendError';
 import { HeldNotice, useAccountHeld } from '../reports/HeldNotice';
 import { ParentalNote } from '../parental/ParentalNote';
@@ -61,7 +65,7 @@ import { PictureRefusal } from '../pictures/PictureReview';
 import { PostCamera } from './PostCamera';
 import { CaptionStrip, PrintPager, PrintRow } from './PostPrints';
 import { PictureStickers } from './PictureStickers';
-import { PaperDesk, type DeskWords } from '../letters/PaperDesk';
+import { PaperDesk, type DeskWords, type PaperDeskProps } from '../letters/PaperDesk';
 import { usePaperScroll } from '../letters/usePaperScroll';
 import { useSheetColors } from '../letters/PaperSheet';
 import { useReducedMotion } from '../a11y/useReducedMotion';
@@ -76,6 +80,11 @@ import { usePostPaper } from './usePostPaper';
 import { whatsNewPrompt } from './whatsNew';
 import { Avatar, ownAvatarUrl } from '../profile/Avatar';
 import { useScreenBottomInset } from '../navigation/tabBarLayout';
+import { getPost } from '../library/api';
+import { QuoteCard, quoteOfPost } from '../feed/QuoteCard';
+import type { SheetAction } from '../theme/actionSheet';
+import { PollEditor, PollLocked } from './PollEditor';
+import { ReplyRuleChip, ReplyRuleSheet, saveReplyRule } from './ReplyRule';
 
 export type { PickedPicture } from './useComposerPictures';
 
@@ -106,6 +115,9 @@ export function composePresentation(start: ComposeStart | undefined): 'modal' | 
  * finish a draft an older app saved on the server. `@kurda/shared` post-composer, which the API runs too, decides what
  * may be posted, so Post is enabled exactly when the server would accept it.
  *
+ * A new post may carry a poll instead of pictures, its question the post's words, and may quote another post
+ * (`quoteOf`, from a post's Quote). The chip at the foot says who may reply to and quote it.
+ *
  * Pictures chosen together set aside the day's checks they need first, all or none, so the daily limit never leaves a
  * slideshow half uploaded; they then upload a few at a time. A picture is moved by holding its small print and dragging,
  * by a screen reader's actions, or from its details. At everyone's limit, a known adult the checkout lets buy is told Hevalo+
@@ -113,6 +125,7 @@ export function composePresentation(start: ComposeStart | undefined): 'modal' | 
  */
 export function ComposeScreen({
   postId,
+  quoteOf,
   onExit,
   pick = pickFromLibrary,
   upload = uploadPicture,
@@ -123,6 +136,8 @@ export function ComposeScreen({
   asMeme = false,
 }: {
   postId?: string;
+  /** The post to quote under the words, from its Quote. */
+  quoteOf?: string;
   /** Open the photo library as it opens: the way in from "Choose a picture". */
   startWithPictures?: boolean;
   /** A new post opened on the camera, or with the words ready to type: the ways in from the "+" (PostChooser). */
@@ -168,6 +183,9 @@ export function ComposeScreen({
   // The picture open large to stick stickers on.
   const [stickersFor, setStickersFor] = useState<string | null>(null);
   const [draftsOpen, setDraftsOpen] = useState(false);
+  const [ruleOpen, setRuleOpen] = useState(false);
+  // The paper's own tool the Stickers button last asked for.
+  const [asked, setAsked] = useState<PaperDeskProps['asked']>(null);
   // The camera over the composer; never for an account that may not post, which is told why instead.
   const [shooting, setShooting] = useState(start === 'camera' && !postId);
   const cameraUp = shooting && !held && !postsOff;
@@ -219,6 +237,7 @@ export function ComposeScreen({
   // Loading: what the composer opens on, and the new post's draft kept on this phone.
   const { mode, ready, loadFailed, serverDrafts, open, forgetDraft } = useComposerLoad({
     postId,
+    quoteOf,
     store,
     full,
     setState,
@@ -259,6 +278,21 @@ export function ComposeScreen({
     return () => clearTimeout(timer);
   }, [ready, shooting, startWithPictures, held, postsOff]);
 
+  // The post being quoted, read to show as its card; one no longer there is shown gone, and can be taken off.
+  const quoting = mode === 'new' ? (state.draft.quoteOf ?? null) : null;
+  const [quoted, setQuoted] = useState<PostQuoteView | null>(null);
+  useEffect(() => {
+    setQuoted(null);
+    if (!quoting) return;
+    let live = true;
+    void getPost(client, quoting).then((res) => {
+      if (live) setQuoted(res.ok ? quoteOfPost(res.data) : { gone: true, id: quoting });
+    });
+    return () => {
+      live = false;
+    };
+  }, [client, quoting]);
+
   // What can be posted.
 
   const draft = withPictures(full);
@@ -276,6 +310,10 @@ export function ComposeScreen({
   const drawn = !prints && drawing.strokes.length > 0;
   const postable =
     !held && check.ok && !uploading && !failedPicture && !posting && !plane && (mode === 'new' ? true : mode === 'finish' || hasChanges(patch));
+  const rule = state.draft.replyRule ?? DEFAULT_REPLY_RULE;
+  const poll = state.draft.poll ?? null;
+  // A poll goes on a new post only: once posted it cannot change, and an old draft is finished as it was begun.
+  const pollOffered = mode === 'new';
 
   const setDraftField = (field: 'title' | 'body' | 'sourceCredit', value: string) =>
     setState((s) => ({ ...s, draft: { ...s.draft, [field]: value } }));
@@ -299,16 +337,74 @@ export function ComposeScreen({
     }
   };
 
-  const toggleSource = () => {
-    if (!showSource) {
-      setShowSource(true);
-      setTimeout(() => sourceRef.current?.focus(), 50);
-    } else if (!state.draft.sourceCredit.trim()) {
-      setShowSource(false);
+  const addTitle = () => {
+    setShowTitle(true);
+    setTimeout(() => titleRef.current?.focus(), 50);
+  };
+  // Without its title a story or a poem is a saying again.
+  const removeTitle = () => {
+    setState((s) => ({ ...s, draft: { ...s.draft, title: '', type: null } }));
+    setShowTitle(false);
+  };
+  const addSource = () => {
+    setShowSource(true);
+    setTimeout(() => sourceRef.current?.focus(), 50);
+  };
+  const removeSource = () => {
+    setDraftField('sourceCredit', '');
+    setShowSource(false);
+  };
+
+  const chooseRule = (next: ReplyRule) => {
+    setState((s) => ({ ...s, draft: { ...s.draft, replyRule: next } }));
+    // The writer's choice starts their next post too.
+    if (user) void saveReplyRule(user.id, next, store);
+  };
+
+  // A poll asks the post's words, so the cursor goes there while they are still empty.
+  const openPoll = () => {
+    if (poll) return;
+    setState((s) => ({ ...s, draft: { ...s.draft, poll: emptyPollDraft() } }));
+    if (!state.draft.body.trim()) setTimeout(() => bodyRef.current?.focus(), 50);
+  };
+  const removePoll = () => setState((s) => ({ ...s, draft: { ...s.draft, poll: null } }));
+
+  // Stickers go on the front picture when there are pictures, otherwise on the paper.
+  const openStickers = () => {
+    const picture = state.pictures[front];
+    if (picture) {
+      Keyboard.dismiss();
+      setStickersFor(picture.id);
     } else {
-      sourceRef.current?.focus();
+      setAsked((a) => ({ tool: 'stickers', n: (a?.n ?? 0) + 1 }));
     }
   };
+
+  // Everything written goes, after asking: the words, the pictures, the paper, the poll and the quote.
+  const startOver = () =>
+    Alert.alert(t('composer.startOverTitle'), t('composer.startOverBody'), [
+      { text: t('common.cancel'), style: 'cancel' },
+      {
+        text: t('composer.startOver'),
+        style: 'destructive',
+        onPress: () => {
+          for (const p of state.pictures) void dropPicture(p.localUri);
+          setState(() => {
+            const fresh = emptyComposer();
+            return { ...fresh, draft: { ...fresh.draft, ...(rule !== DEFAULT_REPLY_RULE ? { replyRule: rule } : {}) } };
+          });
+          restorePaper(null);
+          setShowTitle(false);
+          setShowSource(false);
+          setError(null);
+          setRefusal(null);
+          setDrawingRefused(null);
+          setNotice(null);
+          if (user) void clearDraft(user.id, store);
+          setTimeout(() => bodyRef.current?.focus(), 50);
+        },
+      },
+    ]);
 
   // Posting and leaving.
 
@@ -367,6 +463,8 @@ export function ComposeScreen({
       // A refused drawing is said under the sheet as a refused picture is, with the way to ask a person.
       else if (res.error.code === 'IMAGE_REJECTED' && res.error.rejection && drawn) setDrawingRefused(res.error.rejection);
       else setError(describePostError(res.error, t, maxPictures, drawn));
+      // A quoted post gone since the composer opened shows as gone, to be taken off.
+      if (res.error.code === 'QUOTE_NOT_FOUND' && quoting) setQuoted({ gone: true, id: quoting });
       return;
     }
     // Posted or saved: a light knock as the composer closes, as a comment or a message gets; a plane is felt as it
@@ -439,6 +537,25 @@ export function ComposeScreen({
   const name = user?.displayName || user?.username || '';
   const titled = showTitle || kind !== 'gotin';
   const chip = state.draft.title.trim() || (kind !== 'gotin' ? t(kindLabel(kind)) : t('composer.addTitle'));
+  // What Post waits for, said over it when pressed: what the poll still needs, or words for an empty post.
+  const blocked = !check.ok ? blockerText(check.problem, t) : null;
+  const whyDisabled = blocked ?? (mode === 'new' && !hasContent ? t('press.why.writeFirst') : null);
+  const shownQuote = mode === 'new' ? quoted : (original?.quoted ?? null);
+
+  // The "⋯": who may reply, the title and source fields on or off, and starting a new post over.
+  const menu: SheetAction[] | null =
+    ready && !loadFailed && !held && !postsOff
+      ? [
+          { label: t('replyRule.menu'), symbol: 'bubble.left.and.bubble.right', onPress: () => setRuleOpen(true) },
+          titled
+            ? { label: t('composer.removeTitle'), symbol: 'textformat', onPress: removeTitle }
+            : { label: t('composer.addTitle'), symbol: 'textformat', onPress: addTitle },
+          showSource
+            ? { label: t('composer.removeSource'), symbol: 'link', onPress: removeSource }
+            : { label: t('composer.addSource'), symbol: 'link', onPress: addSource },
+          ...(mode === 'new' ? [{ label: t('composer.startOver'), symbol: 'arrow.counterclockwise', destructive: true, group: 1, onPress: startOver }] : []),
+        ]
+      : null;
 
   return (
     <GradientBackground>
@@ -460,6 +577,7 @@ export function ComposeScreen({
             sheet={sheet}
             onCancel={requestClose}
             drafts={mode === 'new' && serverDrafts.length > 0 && !held && !postsOff ? { count: serverDrafts.length, open: () => setDraftsOpen(true) } : null}
+            menu={menu}
           />
 
           {loadFailed ? (
@@ -546,7 +664,7 @@ export function ComposeScreen({
                         label={t('composer.bodyLabel')}
                         fieldLabel={t('composer.bodyLabel')}
                         hint={t('composer.paper.hint')}
-                        placeholder={t(whatsNewPrompt(prompt))}
+                        placeholder={poll ? t('composer.poll.ask') : t(whatsNewPrompt(prompt))}
                         body={state.draft.body}
                         onBody={(v) => setDraftField('body', v)}
                         paper={paper}
@@ -564,20 +682,32 @@ export function ComposeScreen({
                         words={POST_WORDS}
                         inputRef={bodyRef}
                         sheetRef={flight.sheetRef}
+                        asked={asked}
                         testID="composer-paper"
                       />
                     </Animated.View>
                   )}
 
+                  {poll && pollOffered ? <PollEditor poll={poll} onChange={(next) => setState((s) => ({ ...s, draft: { ...s.draft, poll: next } }))} onRemove={removePoll} /> : null}
+                  {mode !== 'new' && original?.poll ? <PollLocked choices={original.poll.choices.map((c) => c.text)} /> : null}
+                  {shownQuote ? (
+                    <QuoteCard
+                      quoted={shownQuote}
+                      openable={false}
+                      onRemove={mode === 'new' ? () => setState((s) => ({ ...s, draft: { ...s.draft, quoteOf: null } })) : undefined}
+                    />
+                  ) : null}
+
                   <ComposerToolbar
                     noRoom={roomForPictures(state, maxPictures) === 0}
                     camera={!postsOff}
-                    showTitle={titled}
-                    showSource={showSource}
+                    pollOffered={pollOffered}
+                    pollOn={!!poll}
+                    pictures={prints}
                     onPictures={() => unlessDrawn(() => void addPictures())}
                     onCamera={() => unlessDrawn(openCamera)}
-                    onTitle={toggleTitle}
-                    onSource={toggleSource}
+                    onStickers={openStickers}
+                    onPoll={openPoll}
                   />
 
                   {drawingRefused ? <PictureRefusal rejection={drawingRefused} testID="composer-drawing-refused" /> : null}
@@ -629,11 +759,12 @@ export function ComposeScreen({
 
           {ready && !held && !postsOff ? (
             <ComposerFoot
+              rule={<ReplyRuleChip rule={rule} onPress={() => setRuleOpen(true)} />}
               count={<BodyCount counter={bodyCounter} max={maxBody} />}
               postLabel={postLabel}
               posting={posting}
               postable={postable}
-              whyDisabled={mode === 'new' && !hasContent ? t('press.why.writeFirst') : null}
+              whyDisabled={whyDisabled}
               bottom={footRoom}
               onPost={() => void submit()}
               onWhy={() => bodyRef.current?.focus()}
@@ -678,6 +809,8 @@ export function ComposeScreen({
           onClose={() => setAltFor(null)}
         />
       ) : null}
+
+      <ReplyRuleSheet visible={ruleOpen} value={rule} onChange={chooseRule} onClose={() => setRuleOpen(false)} />
 
       <OldDraftsSheet
         visible={draftsOpen}

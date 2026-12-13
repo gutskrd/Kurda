@@ -9,7 +9,7 @@ vi.mock('@react-native-community/netinfo', () => import('../reports/testing/neti
 vi.mock('../auth/AuthContext', () => import('../reports/testing/auth'));
 vi.mock('@react-navigation/native', () => import('../play/testing/navigation'));
 vi.mock('../theme/Pressable', () => import('../testing/reach'));
-import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { forgetReach, reachOf } from '../testing/reach';
 import { renderWithProviders } from '../reports/testing/harness';
 import { patchReactNativeWeb } from '../reports/testing/rnWebPatches';
@@ -64,11 +64,11 @@ async function longPress(card: HTMLElement) {
 }
 
 describe('your own post on the wall', () => {
-  it('opens the link, Edit and Delete on a long press, without opening the post', async () => {
+  it('opens the link, Edit, who may reply and Delete on a long press, without opening the post', async () => {
     const dialogs = watchDialogs();
     renderWithProviders(<FeedCard item={item()} />);
     await longPress(screen.getByRole('button', { name: 'Poem: Şev' }));
-    expect(dialogs.choices(0)).toEqual(['Copy link', 'Edit post', 'Delete post', 'Cancel']);
+    expect(dialogs.choices(0)).toEqual(['Copy link', 'Edit post', 'Who can reply and quote', 'Delete post', 'Cancel']);
     expect(navigation.navigate).not.toHaveBeenCalledWith('LibraryPost', { postId: 'p1' });
   });
 
@@ -284,7 +284,9 @@ describe('a post in the chain', () => {
     } as never);
     renderWithProviders(<FeedCard item={item()} />);
     fireEvent.click(screen.getByRole('button', { name: 'Like' }));
+    // A written post’s Repost opens its sheet of Repost and Quote first.
     fireEvent.click(screen.getByRole('button', { name: 'Repost' }));
+    fireEvent.click(within(await screen.findByTestId('repost-sheet')).getByRole('button', { name: 'Repost' }));
     expect(await screen.findByRole('button', { name: 'Undo repost (1)' })).toBeTruthy();
     await act(async () => answers.like!({ ok: false, error: { kind: 'server', message: 'no', status: 500 } }));
     // The like went back; the repost, still on its way, stands.
@@ -335,7 +337,7 @@ describe('a post in the chain', () => {
     const dialogs = watchDialogs();
     renderWithProviders(<FeedCard item={item()} />);
     fireEvent.click(screen.getByRole('button', { name: 'Post options' }));
-    expect(dialogs.choices(0)).toEqual(['Copy link', 'Edit post', 'Delete post', 'Cancel']);
+    expect(dialogs.choices(0)).toEqual(['Copy link', 'Edit post', 'Who can reply and quote', 'Delete post', 'Cancel']);
     cleanup();
     renderWithProviders(<FeedCard item={item({ author: { id: 'u-azad', username: 'azad', displayName: null, avatarUrl: null } })} />);
     fireEvent.click(screen.getByRole('button', { name: 'Post options' }));
