@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 vi.mock('react-native', () => import('../play/testing/native'));
 vi.mock('react-native-svg', () => import('../reports/testing/svg'));
 vi.mock('expo-secure-store', () => import('../reports/testing/stubs'));
@@ -25,6 +25,11 @@ import { TodayDaySheet, TodayRow, TodayTitleFire, useHomeDay, type HomeDay } fro
 
 patchReactNativeWeb({ reduceMotion: true });
 const before = testAuth.user;
+// The row warns of a streak at risk late in the evening, so each test starts at midday unless it sets its own hour.
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['Date'] });
+  vi.setSystemTime(new Date(2026, 10, 18, 12, 0));
+});
 afterEach(() => {
   cleanup();
   vi.useRealTimers();

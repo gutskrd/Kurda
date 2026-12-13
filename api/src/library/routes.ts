@@ -259,7 +259,8 @@ export function registerLibraryRoutes(
     {
       schema: { params: idParam, body: z.object({ choice: z.number().int().min(0).max(9) }) },
       config: { rateLimit: { max: 60, windowMs: 60_000 } },
-      preHandler: requireAccount,
+      // A vote shows in the counts others read, like a heart, so a parent who switched posts off stops it too.
+      preHandler: [requireAccount, requireParental('posts')],
     },
     async (req, reply) => {
       const res = await castVote(app.db, req.params.id, req.user!.id, req.body.choice);

@@ -47,6 +47,7 @@ const NEEDS_NO_GUARD: Record<string, string> = {
   'POST /chat/reports': 'a report',
   // marks that post nothing others read
   'PUT /images/:id/reaction': 'a reaction carries no words or media',
+  'POST /library/posts/:id/poll/vote': 'a vote carries no words or media',
   'DELETE /images/:id/reaction': 'taking a reaction back',
   'POST /chat/:userId/read': 'a read receipt',
   'POST /chat/:userId/typing': 'a typing indicator',
