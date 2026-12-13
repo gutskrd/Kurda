@@ -32,7 +32,6 @@ import { ArrowsLeftRight } from '@phosphor-icons/react/dist/icons/ArrowsLeftRigh
 import { Flag } from '@phosphor-icons/react/dist/icons/Flag';
 import { SignOut } from '@phosphor-icons/react/dist/icons/SignOut';
 import { Gear } from '@phosphor-icons/react/dist/icons/Gear';
-import { Gift } from '@phosphor-icons/react/dist/icons/Gift';
 import { LinkSimple } from '@phosphor-icons/react/dist/icons/LinkSimple';
 import { Image as ImageGlyph } from '@phosphor-icons/react/dist/icons/Image';
 import { List } from '@phosphor-icons/react/dist/icons/List';
@@ -236,7 +235,8 @@ export const CheckIcon = /*#__PURE__*/ named(Check, 22, 'bold');
 /** Not open yet: a lesson or skill the course has not reached. */
 export const LockIcon = /*#__PURE__*/ named(Lock, 22);
 export const ChevronIcon = /*#__PURE__*/ named(CaretRight, 18);
-export const GiftIcon = /*#__PURE__*/ named(Gift, 22);
+/** A box under a lid with a bow: a gift, in the wall's soft line. */
+export const GiftIcon = /*#__PURE__*/ drawn('gift', 22);
 /** The paper plane, as for sending: one picture for passing something on, on every platform. */
 export const ShareIcon = /*#__PURE__*/ drawn('share', 22, 'send-fill');
 /** The address of a thing, for copying. */
