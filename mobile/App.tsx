@@ -150,7 +150,7 @@ import { ChangeUsernameScreen } from './src/username/ChangeUsernameScreen';
 import { ChangePasswordScreen } from './src/security/ChangePasswordScreen';
 import { DevicesScreen } from './src/security/DevicesScreen';
 import { LibraryPostScreen } from './src/library/LibraryPostScreen';
-import { ComposeScreen } from './src/composer/ComposeScreen';
+import { ComposeScreen, composePresentation } from './src/composer/ComposeScreen';
 import { StoriesScreen } from './src/stories/StoriesScreen';
 import { StoryReaderScreen } from './src/stories/StoryReaderScreen';
 import { StoryGameScreen } from './src/stories/StoryGameScreen';
@@ -162,7 +162,6 @@ import { ProverbScreen } from './src/lore/ProverbScreen';
 import { ProverbRoundScreen } from './src/lore/ProverbRoundScreen';
 import { leaveLinked } from './src/navigation/leaveLinked';
 import { NotificationsScreen } from './src/notifications/NotificationsScreen';
-import { NotificationCenterScreen } from './src/notifications/NotificationCenterScreen';
 import { RealtimeProvider } from './src/realtime/RealtimeProvider';
 import { AccountWatch } from './src/reports/AccountWatch';
 import { InviteBanner } from './src/play/InviteBanner';
@@ -347,18 +346,9 @@ const tabScreens: TabScreens = {
       onCodeShown={() => setParams({ code: undefined })}
     />
   ),
-  Messages: () => <MessagesTab />,
+  Messages: ({ route, setParams }) => <MessagesScreen view={route.params?.view} onViewShown={() => setParams({ view: undefined })} />,
   Profile: () => <ProfileScreen />,
 };
-
-function MessagesTab(): React.JSX.Element {
-  const { t } = useI18n();
-  return (
-    <ParentalWall part="chat" tabTitle={t('nav.messages')}>
-      <MessagesScreen />
-    </ParentalWall>
-  );
-}
 
 function SignedInTabs() {
   const navigation = useNavigation<RootNavigation>();
@@ -673,13 +663,6 @@ function SignedInRoot() {
           </GuestWall>
         )}
       </RootStack.Screen>
-      <RootStack.Screen name="NotificationCenter" options={card}>
-        {({ navigation }) => (
-          <GuestWall onBack={backFrom(navigation)}>
-            <NotificationCenterScreen onExit={backFrom(navigation)} />
-          </GuestWall>
-        )}
-      </RootStack.Screen>
       <RootStack.Screen name="Settings" options={card}>
         {({ navigation }) => <SettingsScreen onExit={backFrom(navigation)} />}
       </RootStack.Screen>
@@ -787,14 +770,18 @@ function SignedInRoot() {
       <RootStack.Screen name="ProverbRound" options={heldCard}>
         {({ route, navigation }) => <ProverbRoundScreen dialect={route.params.dialect} mode={route.params.mode} onExit={backFrom(navigation)} />}
       </RootStack.Screen>
-      {/* Writing or editing a post: full screen without swipe-down, since the composer asks before discarding text. */}
-      <RootStack.Screen name="Compose" options={{ presentation: 'fullScreenModal', gestureEnabled: false }}>
+      {/*
+       * Writing or editing a post: a page sheet, or the whole screen when it opens on the camera, never swiped down,
+       * since the composer asks before discarding text.
+       */}
+      <RootStack.Screen name="Compose" options={({ route }) => ({ presentation: composePresentation(route.params?.start), gestureEnabled: false })}>
         {({ route, navigation }) => (
           <GuestWall reason="post" leading="close" onBack={backFrom(navigation)}>
             <ComposeScreen
               postId={route.params?.postId}
               startWithPictures={route.params?.pickPictures}
               start={route.params?.start}
+              prompt={route.params?.prompt}
               asMeme={route.params?.meme}
               onExit={backFrom(navigation)}
             />

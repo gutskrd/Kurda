@@ -10,6 +10,7 @@ import { useParentalOff } from '../parental/supervision';
 import { useAccountHeld } from '../reports/HeldNotice';
 import { PlusMenu } from '../theme/PlusMenu';
 import { useTheme } from '../theme/ThemeProvider';
+import type { WhatsNewPrompt } from './whatsNew';
 
 /**
  * The way into a new post from the "+": the "+" turns into a ✕ and opens into three ways, take a photo, choose photos
@@ -18,19 +19,23 @@ import { useTheme } from '../theme/ThemeProvider';
  */
 
 /**
- * The way into a new post from the tab bar's "+": straight to the composer with the words ready to type, since its
- * toolbar holds the camera and the pictures. A guest is offered an account instead; a held account, or one a parent
- * has kept from posting, still reaches the composer, which says why.
+ * The way into a new post from the tab bar's "+" and the wall's "What’s new?" row: straight to the composer with the
+ * words ready to type, since its toolbar holds the camera and the pictures, asking what the row showed. A guest is
+ * offered an account instead; a held account, or one a parent has kept from posting, still reaches the composer, which
+ * says why.
  */
-export function useStartPost(): () => void {
+export function useStartPost(): (prompt?: WhatsNewPrompt) => void {
   const navigation = useNavigation<RootNavigation>();
   const { require } = useAccountGate();
   const held = useAccountHeld();
   const postsOff = useParentalOff('posts');
-  return useCallback(() => {
-    if (!require('post')) return;
-    navigation.navigate('Compose', held || postsOff ? undefined : { start: 'write' });
-  }, [require, held, postsOff, navigation]);
+  return useCallback(
+    (prompt?: WhatsNewPrompt) => {
+      if (!require('post')) return;
+      navigation.navigate('Compose', held || postsOff ? undefined : { start: 'write', ...(prompt ? { prompt } : {}) });
+    },
+    [require, held, postsOff, navigation],
+  );
 }
 
 /** Each way's name and how the composer opens for it. */

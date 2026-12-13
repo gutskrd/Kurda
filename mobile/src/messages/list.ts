@@ -121,11 +121,11 @@ function fold(text: string): string {
 
 /**
  * The number on the Messages tab: unread messages, not conversations, so a backlog from one person is not "1".
- * Each friend request counts as one, since requests have no read state and the row answering them is on this tab.
+ * Each friend request and each unopened notification counts as one, since both are answered on this tab.
  */
-export function messagesUnread(input: { chats: readonly number[]; groups: readonly number[]; requests: number }): number {
+export function messagesUnread(input: { chats: readonly number[]; groups: readonly number[]; requests: number; notifications: number }): number {
   const sum = (list: readonly number[]) => list.reduce((a, b) => a + Math.max(0, b), 0);
-  return sum(input.chats) + sum(input.groups) + Math.max(0, input.requests);
+  return sum(input.chats) + sum(input.groups) + Math.max(0, input.requests) + Math.max(0, input.notifications);
 }
 
 /**

@@ -1,31 +1,23 @@
 import { AppState, Platform } from 'react-native';
-import { createPacer, type HapticEvent } from './hapticPacing';
+import { PRESS_GAP_MS, createPacer, type HapticEvent } from './hapticPacing';
 import { loadVibrationPref, vibrationOn } from './vibrationPref';
 
 export type { HapticEvent } from './hapticPacing';
 
 /**
- * The phone's haptics, by meaning. Screens say what happened (`haptic('correct')`, `haptic('celebrate')`), and
- * the feel is decided here by what each system generator means:
+ * The phone's haptics, by meaning: screens say what happened (`haptic('correct')`) and the feel is chosen here.
  *
- *   strike     the lightest, crispest knock: a typewriter's key, while writing in its face (writing/typewriterFeel.ts)
- *   select     selection tick: a choice changing (segmented control, chip, radio, picker, stepper, switch, tab)
- *   tap        light impact: something landing or sent (a sheet settling, a hold that took, a refresh pulled on
- *              Android, a bird landing on the letters sill when its flight was shown, a message, post, like, reaction,
- *              friend request, game started, purchase, the day's Zêr claimed, a typewriter's carriage returning)
- *   correct    system "success": a right answer, an outcome
- *   wrong      system "warning" (Android's "reject"): a wrong answer; never the harsh error pattern, since learners,
- *              often children, miss as part of learning
- *   celebrate  system "success", once: a lesson finished, a goal met, a streak kept, a new level, rank, league or
- *              badge, a gift opened
- *   error      system "error" (Android's "reject"): something the person asked for failed and is in their way (a purchase, an unsent
- *              message or post); not for a field still being typed in
+ *   press      a soft thud for any press with no meaning of its own; theme/Pressable adds it after the handler
+ *   strike     a typewriter key's crisp knock, while writing in its face (writing/typewriterFeel.ts)
+ *   select     a selection tick: a choice changing (segment, chip, radio, picker, stepper, switch, tab)
+ *   tap        a light impact: something landing or sent (a sheet settling, a banner arriving, a message, post or like)
+ *   correct    system success: a right answer, an outcome
+ *   wrong      system warning (Android's reject): a wrong answer, never the harsh error, since learners miss to learn
+ *   celebrate  system success, once: a lesson finished, a goal met, a streak kept, a new level, rank or badge
+ *   error      system error (Android's reject): something asked for failed and is in the way
  *
- * Each accompanies a visible change. Nothing else buzzes: scrolling, typing, opening something, arrivals, timers,
- * or anything that happens by itself. The typewriter's keys are the one deliberate exception to typing, so its face
- * feels like the machine; they keep a pace of their own and never crowd out the rest. A buzz is also dropped when too
- * soon after another or too many at once (`hapticPacing.ts`), while backgrounded, or when Settings → Vibration is
- * off. Without the native module (web, tests, an older binary) every call is a no-op.
+ * Scrolling, typing and anything that happens by itself stay still. A buzz is dropped when paced out (`hapticPacing.ts`),
+ * while backgrounded, or with Settings → Vibration off; without the native module (web, tests) every call is a no-op.
  */
 
 type Driver = (event: HapticEvent) => void;
@@ -79,6 +71,11 @@ const nativeDriver: Driver = (event) => {
   if (!h) return;
   const android = Platform.OS === 'android';
   switch (event) {
+    case 'press':
+      // The softest impact iOS has; Android's context click, or a key's click where that type is missing.
+      return android
+        ? quietly(() => h.performAndroidHapticsAsync('context-click'), () => h.performAndroidHapticsAsync('virtual-key'))
+        : quietly(() => h.impactAsync('soft'));
     case 'strike':
       // iOS's rigid impact is its shortest and sharpest, as a type bar's knock is; Android has a keyboard key's own
       // feedback, which matches the keys under the finger, and a light knock where a view cannot give it.
@@ -113,6 +110,17 @@ let driver: Driver = nativeDriver;
 const pacer = createPacer();
 const listeners = new Set<(event: HapticEvent) => void>();
 let started = false;
+// Every buzz asked for, felt or not, so a press can tell whether its handler already said something (`pressFelt`).
+let asked = 0;
+// Presses keep a pace of their own, out of the shared rules, so a press never holds back a buzz that means more.
+let lastPress = Number.NEGATIVE_INFINITY;
+let lastFelt = Number.NEGATIVE_INFINITY;
+
+function forgetPacing(): void {
+  pacer.reset();
+  lastPress = Number.NEGATIVE_INFINITY;
+  lastFelt = Number.NEGATIVE_INFINITY;
+}
 
 function start(): void {
   if (started) return;
@@ -132,10 +140,30 @@ start();
 /** Feel `event`, if it may be felt now. */
 export function haptic(event: HapticEvent): void {
   start();
+  asked += 1;
   if (!vibrationOn() || !inForeground()) return;
-  if (!pacer.allow(event, Date.now())) return;
+  const now = Date.now();
+  if (event === 'press') {
+    if (now - lastPress < PRESS_GAP_MS || now - lastFelt < PRESS_GAP_MS) return;
+    lastPress = now;
+  } else {
+    if (!pacer.allow(event, now)) return;
+    lastFelt = now;
+  }
   for (const l of listeners) l(event);
   driver(event);
+}
+
+/** Runs a press's handler, then a soft `press` unless the handler asked for a haptic of its own, so nothing buzzes twice. */
+export function pressFelt(run: () => void): void {
+  const before = asked;
+  run();
+  if (asked === before) haptic('press');
+}
+
+/** Said by a handler whose press is felt otherwise, or not at all (the end of a drag), so `pressFelt` adds nothing for it. */
+export function stayStill(): void {
+  asked += 1;
 }
 
 /** Notified of every buzz that was felt, after the rules above; for tests only. */
@@ -150,16 +178,16 @@ export function onHaptic(listener: (event: HapticEvent) => void): () => void {
 export function setHapticDriver(next: Driver | null): () => void {
   const before = driver;
   driver = next ?? nativeDriver;
-  pacer.reset();
+  forgetPacing();
   return () => {
     driver = before;
-    pacer.reset();
+    forgetPacing();
   };
 }
 
 /** Forget the pacing so far — between tests, which each start with a quiet phone. */
 export function resetHaptics(): void {
-  pacer.reset();
+  forgetPacing();
 }
 
 /**

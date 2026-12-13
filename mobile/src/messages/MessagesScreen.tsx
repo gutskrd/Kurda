@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
 import { useFocusEffect, useNavigation, useScrollToTop } from '@react-navigation/native';
 import { FlatList, RefreshControl, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { Text } from '../theme/Text';
@@ -13,7 +13,7 @@ import type { TabNavigation } from '../navigation/rootStack';
 import { fontScaleCap, layout, radii, spacing, typography } from '../theme/tokens';
 import { MIN_TOUCH_TARGET } from '../a11y/a11y';
 import { display } from '../theme/fonts';
-import { ClayButton, ErrorRetry, GradientBackground } from '../theme/glass';
+import { ClayButton, ErrorRetry, GradientBackground, Segmented } from '../theme/glass';
 import { Icon } from '../theme/Icon';
 import { Chips } from '../theme/Chips';
 import { SearchField } from '../theme/SearchField';
@@ -53,6 +53,10 @@ import { useHiddenByBlock } from '../social/blocks';
 import { BirdBadge } from '../letters/LetterParts';
 import { LETTERS_HOME_PATH } from '../letters/homePath';
 import { useRealtimeListener } from '../realtime/RealtimeProvider';
+import { NotificationList } from '../notifications/NotificationList';
+import { MESSAGES_VIEWS, isMessagesView, type MessagesView } from '../navigation/tabs';
+import { useParentalOff } from '../parental/supervision';
+import { ParentalWallBody } from '../parental/ParentalNote';
 
 /** The live events that change a row: a new message, a read receipt, a group's new message, and one unsent or removed. */
 const LIST_EVENTS = new Set(['dm', 'dm_read', 'dm_unsent', 'group_msg', 'group_msg_deleted']);
@@ -68,7 +72,9 @@ interface RequestRow {
 }
 
 /**
- * Messages: every conversation, with one person or a group, and friend requests.
+ * Messages: every conversation, with one person or a group, and friend requests; and, in the switch at the top,
+ * Activity, the notifications (notifications/NotificationList.tsx), with its unread count and its settings in the
+ * corner where the conversations keep their "+".
  *
  * Requests are one row at the top ("Friend requests (2)") rather than rows among chats, since they are the one
  * thing waiting on the reader and would sink in a time-sorted list. Chats follow, newest first, unread in bold
@@ -77,9 +83,12 @@ interface RequestRow {
  *
  * "New group" is a row at the head of the list (or the empty state's button). It asks for a name, then opens the
  * group's chat with the add-friends sheet, since groups are private and only their owner adds people.
- * Notifications are the bell at the top of every tab, not here.
+ *
+ * `view` opens the tab on one view (a notification's banner or push); the screen applies it once and calls
+ * `onViewShown`. With chat switched off by a parent, the conversations give way to the parent's wall and Activity
+ * stays.
  */
-export function MessagesScreen(): React.JSX.Element {
+export function MessagesScreen({ view, onViewShown }: { view?: string; onViewShown?: () => void } = {}): React.JSX.Element {
   const { client } = useAuth();
   // A guest has no conversations and can start none, so the tab shows what an account opens (auth/AccountGate).
   const { isGuest, require } = useAccountGate();
@@ -90,7 +99,17 @@ export function MessagesScreen(): React.JSX.Element {
   const openSlide = useOpenSlide();
   const bottomInset = useTabBarInset();
   const tabScroll = useTabBarScroll();
-  const { report } = useUnread();
+  const { report, counts } = useUnread();
+  const chatOff = useParentalOff('chat');
+
+  const [shown, setShown] = useState<MessagesView>('messages');
+  const viewShown = useEffectEvent(() => onViewShown?.());
+  // Once per request: the caller clears the param it came with.
+  useEffect(() => {
+    if (!isMessagesView(view)) return;
+    setShown(view);
+    viewShown();
+  }, [view]);
 
   const [filter, setFilter] = useState<MessageFilter>('all');
   const [query, setQuery] = useState('');
@@ -114,8 +133,8 @@ export function MessagesScreen(): React.JSX.Element {
   useScrollToTop(listRef);
 
   const load = useCallback(async () => {
-    // Every one of these refuses guests, so the tab shows a guest none of it.
-    if (isGuest) return;
+    // Every one of these refuses guests, and chat a parent switched off, so the tab asks for none of it then.
+    if (isGuest || chatOff) return;
     const [c, g, gu, r, n, l] = await Promise.all([
       client.get<{ conversations: DirectConversation[] }>('/chat/conversations'),
       client.get<{ groups: Group[] }>('/me/groups'),
@@ -159,7 +178,7 @@ export function MessagesScreen(): React.JSX.Element {
       ...(gu.ok ? { groups: gu.data.unread.reduce((sum, x) => sum + Math.max(0, x.unread), 0) } : {}),
       ...(r.ok ? { requests: r.data.requests.length } : {}),
     });
-  }, [client, report, isGuest]);
+  }, [client, report, isGuest, chatOff]);
 
   useFocusEffect(
     useCallback(() => {
@@ -387,13 +406,30 @@ export function MessagesScreen(): React.JSX.Element {
     );
   }
 
+  const activity = shown === 'activity';
   return (
     <GradientBackground>
-      {/* The tab's name and its "+" stay at the top, in reach however far the list goes. */}
+      {/* The tab's name and its one action stay at the top, in reach however far the list goes: a new conversation, or Activity's settings. */}
       <TabHeader
         title={t('nav.messages')}
-        action={<HeaderButton icon="plus" label={t('messages.new')} onPress={() => setStarting(true)} testID="messages-plus" />}
+        action={
+          activity ? (
+            <HeaderButton icon="gear" label={t('settings.notifications')} onPress={() => navigation.navigate('Notifications')} testID="activity-settings" />
+          ) : chatOff ? null : (
+            <HeaderButton icon="plus" label={t('messages.new')} onPress={() => setStarting(true)} testID="messages-plus" />
+          )
+        }
       />
+      <View style={styles.views}>
+        <Segmented
+          options={MESSAGES_VIEWS}
+          value={shown}
+          onChange={setShown}
+          labelOf={(v) => t(v === 'activity' ? 'messages.activity' : 'nav.messages')}
+          countOf={(v) => (v === 'activity' && counts.notifications > 0 ? counts.notifications : null)}
+          size="large"
+        />
+      </View>
       <PlusMenu
         visible={starting}
         title={t('messages.new')}
@@ -412,43 +448,49 @@ export function MessagesScreen(): React.JSX.Element {
         ]}
       />
 
-      <FlatList
-        ref={listRef}
-        onScroll={tabScroll}
-        scrollEventThrottle={64}
-        data={rows}
-        keyExtractor={(r) => r.key}
-        renderItem={({ item, index }) => (
-          <Rise delay={entering(index)}>
-            <ConversationRow row={item} locale={locale} preview={preview} onPress={() => open(item)} />
-          </Rise>
-        )}
-        ListHeaderComponent={
-          <>
-            <View style={styles.head}>
-              {nothingAtAll && requests.length === 0 ? null : (
-                <>
-                  <SearchField value={query} onChangeText={setQuery} label={t('messages.search')} returnKeyType="done" />
-                  <Chips
-                    options={MESSAGE_FILTERS}
-                    value={filter}
-                    onChange={setFilter}
-                    labelOf={(f) => t(FILTER_LABEL[f])}
-                    countOf={(f) => (f === 'unread' && unreadCount > 0 ? unreadCount : null)}
-                  />
-                </>
-              )}
-            </View>
-            {header}
-          </>
-        }
-        ListEmptyComponent={empty}
-        contentContainerStyle={[styles.list, { paddingBottom: bottomInset }]}
-        keyboardShouldPersistTaps="handled"
-        keyboardDismissMode="on-drag"
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refreshFelt(refresh)} tintColor={colors.textSecondary} />}
-        showsVerticalScrollIndicator={false}
-      />
+      {activity ? (
+        <NotificationList bottom={bottomInset} onScroll={tabScroll} />
+      ) : chatOff ? (
+        <ParentalWallBody part="chat" />
+      ) : (
+        <FlatList
+          ref={listRef}
+          onScroll={tabScroll}
+          scrollEventThrottle={64}
+          data={rows}
+          keyExtractor={(r) => r.key}
+          renderItem={({ item, index }) => (
+            <Rise delay={entering(index)}>
+              <ConversationRow row={item} locale={locale} preview={preview} onPress={() => open(item)} />
+            </Rise>
+          )}
+          ListHeaderComponent={
+            <>
+              <View style={styles.head}>
+                {nothingAtAll && requests.length === 0 ? null : (
+                  <>
+                    <SearchField value={query} onChangeText={setQuery} label={t('messages.search')} returnKeyType="done" />
+                    <Chips
+                      options={MESSAGE_FILTERS}
+                      value={filter}
+                      onChange={setFilter}
+                      labelOf={(f) => t(FILTER_LABEL[f])}
+                      countOf={(f) => (f === 'unread' && unreadCount > 0 ? unreadCount : null)}
+                    />
+                  </>
+                )}
+              </View>
+              {header}
+            </>
+          }
+          ListEmptyComponent={empty}
+          contentContainerStyle={[styles.list, { paddingBottom: bottomInset }]}
+          keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="on-drag"
+          refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refreshFelt(refresh)} tintColor={colors.textSecondary} />}
+          showsVerticalScrollIndicator={false}
+        />
+      )}
       <CaringMessageDialog message={caring} onClose={() => setCaring(null)} />
       <NewGroupSheet
         open={composing}
@@ -626,6 +668,8 @@ function LettersRow({ home, onPress }: { home: LettersHome; onPress: () => void 
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
+  // The switch between the conversations and Activity, inside the page's gutter under its name.
+  views: { paddingHorizontal: layout.gutter, paddingBottom: spacing.sm },
   // The page's gutter, inside the list's own narrower one.
   head: { paddingHorizontal: layout.gutter - spacing.sm, gap: spacing.ms, paddingBottom: spacing.sm },
   list: { paddingHorizontal: spacing.sm, paddingTop: spacing.xs },

@@ -794,7 +794,8 @@ export function SpeakingCharacter({
         }}
       >
         {onPress ? (
-          <Pressable onPress={greet} accessibilityRole="image" accessibilityLabel={label} style={styles.fill}>
+          // A run of taps keeps its own feel (`greet`), so the giggle between the knock and the start stays still.
+          <Pressable onPress={greet} haptic={false} accessibilityRole="image" accessibilityLabel={label} style={styles.fill}>
             {drawing}
           </Pressable>
         ) : (

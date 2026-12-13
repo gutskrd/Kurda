@@ -59,11 +59,9 @@ export function TabShell({ screens }: { screens: TabScreens }): React.JSX.Elemen
         tabBarStyle: android ? { backgroundColor: colors.surface, display: typing ? 'none' : 'flex' } : undefined,
         tabBarActiveIndicatorColor: android ? colors.surfaceRaised : undefined,
       }}
-      // Moving between tabs is a good moment to refresh the badges; a newly chosen tab answers with a light tick.
+      // Moving between tabs is a good moment to refresh the badges; a newly chosen tab ticks, the one already open thuds softly.
       screenListeners={({ navigation }) => ({
-        tabPress: () => {
-          if (!navigation.isFocused()) haptic('select');
-        },
+        tabPress: () => haptic(navigation.isFocused() ? 'press' : 'select'),
         focus: () => {
           refresh({ soon: true });
           resetTabBar();
@@ -71,7 +69,7 @@ export function TabShell({ screens }: { screens: TabScreens }): React.JSX.Elemen
       })}
     >
       {tabs.slice(0, middle).map(tabScreen)}
-      <Tab.Screen name={POST_TAB.name} component={NoPage} options={postTabOptions(t(POST_TAB.labelKey))} listeners={{ tabPress: startPost }} />
+      <Tab.Screen name={POST_TAB.name} component={NoPage} options={postTabOptions(t(POST_TAB.labelKey))} listeners={{ tabPress: () => startPost() }} />
       {tabs.slice(middle).map(tabScreen)}
     </Tab.Navigator>
   );

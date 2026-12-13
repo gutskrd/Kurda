@@ -403,7 +403,7 @@ export function SettingsPage({
   const bottom = Math.max(spacing.xxl, useSafeAreaInsets().bottom + spacing.lg);
   return (
     <GradientBackground>
-      {/* Never the search-and-bell pill: Settings has its own search, and the bell would lead away mid-change. */}
+      {/* Never the corner's search: Settings has its own, and a second would lead away mid-change. */}
       <ScreenHeader title={title} onBack={onExit} right={right} browse={false} />
       <ScrollView contentContainerStyle={{ paddingBottom: bottom }} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
         {children}

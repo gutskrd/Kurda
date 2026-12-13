@@ -25,7 +25,7 @@ import { patchReactNativeWeb } from './testing/rnWebPatches';
 import { fadeOut } from '../testing/sheets';
 import { fakeClient, ok, testAuth } from './testing/auth';
 import { MessagesScreen } from '../messages/MessagesScreen';
-import { NotificationCenterScreen } from '../notifications/NotificationCenterScreen';
+import { NotificationList } from '../notifications/NotificationList';
 
 patchReactNativeWeb({ reduceMotion: true });
 
@@ -68,8 +68,8 @@ const client = () =>
 
 describe('a caring message', () => {
   /*
-   * Besides the bell, this one is pinned at the top of Messages until read: a check on somebody's wellbeing must not
-   * wait behind a bell.
+   * Besides Activity, this one is pinned at the top of the conversations until read: a check on somebody's wellbeing
+   * must not wait behind a switch.
    */
   it('is pinned at the top of Messages, and opens there in full with its helpline one tap away', async () => {
     testAuth.client = client();
@@ -91,7 +91,7 @@ describe('a caring message', () => {
 
   it('opens from the notification list the same way', async () => {
     testAuth.client = client();
-    renderWithProviders(<NotificationCenterScreen onExit={() => undefined} />);
+    renderWithProviders(<NotificationList />);
     fireEvent.click(await screen.findByText("We're thinking of you"));
     fireEvent.click(await screen.findByRole('button', { name: 'Find a helpline' }));
     expect(open).toHaveBeenCalledWith('https://findahelpline.com');

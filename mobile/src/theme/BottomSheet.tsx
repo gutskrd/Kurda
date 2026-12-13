@@ -97,9 +97,9 @@ export function SheetScrollView({ onScroll, scrollEnabled = true, ref, ...props 
  * shows, else settles at its nearest height carrying the finger's speed. A tap on the dimmed page, the ✕ (shown
  * with or without a title) or the system back gesture also closes it.
  *
- * It opens on the interface spring within 300 ms and leaves in the standard exit time, sooner after a fast flick
- * (`leaveMs`), and reports closed as soon as it has left so the page behind takes taps at once. Closed by its caller
- * (`visible` false), it leaves the same way.
+ * It opens on the interface spring within 300 ms, felt as it settles, and leaves in the standard exit time, sooner
+ * after a fast flick (`leaveMs`), reporting closed as soon as it has left so the page behind takes taps at once. Closed
+ * by its caller (`visible` false), it leaves the same way.
  *
  * By default it fits its content up to nine tenths of the screen. With `detents` it rests at those heights
  * (`medium`, `large`, or screen fractions), opening at the shortest; flicks move between them, the grabber cycles
@@ -162,9 +162,22 @@ export function BottomSheet({
   const closing = useRef(false);
   const [dragging, setDragging] = useState(false);
 
-  // Springs up from below to its shortest height each time it opens.
+  /*
+   * Springs up from below to its shortest height each time it opens, clamped so it never rides past its resting place,
+   * and is felt as it settles, once per opening. Under Reduce Motion it is there at once, felt only as the press that
+   * opened it, since a second buzz in the same moment would be a double one.
+   */
+  const felt = useRef(false);
   useEffect(() => {
-    if (!visible) return;
+    if (!visible) {
+      felt.current = false;
+      return;
+    }
+    const settled = (): void => {
+      if (felt.current) return;
+      felt.current = true;
+      haptic('tap');
+    };
     closing.current = false;
     rest.current = lowest;
     setHidden(lowest);
@@ -173,8 +186,8 @@ export function BottomSheet({
       return;
     }
     y.setValue(screen);
-    const run = releaseSpring(y, lowest, 0, { kind: 'chrome' });
-    run.start();
+    const run = releaseSpring(y, lowest, 0, { kind: 'chrome', clamp: true });
+    run.start(({ finished }) => finished && settled());
     return () => run.stop();
   }, [visible, reduce, screen, lowest, y]);
 

@@ -2,17 +2,19 @@ import type { CompositeNavigationProp, NavigatorScreenParams } from '@react-navi
 import type { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import type { AlphabetScript, GameDialect, PlusPlanId, PracticeMode, ProverbRoundMode } from '@kurda/shared';
-import type { LearnView } from './tabs';
+import type { LearnView, MessagesView } from './tabs';
 import type { SettingsPageKey } from '../settings/SettingsPageScreen';
+import type { WhatsNewPrompt } from '../composer/whatsNew';
 
 /**
  * The four tabs and their params. Home takes the half and kind of the wall to open on (a link, or the menu); Learn
- * takes the view to open on, so `hevalo://play` lands on Games, and an invite link's `code` for Join with a code.
+ * takes the view to open on, so `hevalo://play` lands on Games, and an invite link's `code` for Join with a code;
+ * Messages takes its view too, so a notification's banner or push opens Activity.
  */
 export type TabParamList = {
   Home: { section?: string; kind?: string } | undefined;
   Learn: { view?: LearnView; code?: string } | undefined;
-  Messages: undefined;
+  Messages: { view?: MessagesView } | undefined;
   Profile: undefined;
   /** The "+" in the middle of the system bar: never shown, since pressing it opens the composer over the tabs. */
   Post: undefined;
@@ -99,7 +101,6 @@ export type RootStackParamList = {
   GroupBans: { groupId: string };
   EventQuests: undefined;
   Notifications: undefined;
-  NotificationCenter: undefined;
   Settings: undefined;
   /**
    * One page of Settings: a category from its home, a parental page, or a choice behind a row
@@ -195,10 +196,10 @@ export type RootStackParamList = {
   LibraryPost: { postId: string; openGift?: string };
   /**
    * The post composer: a new post, or `postId` to edit one of yours. `pickPictures` opens the photo library at once,
-   * `start` opens it on the camera or with the words ready to type (the ways in from the "+"), and `meme` makes the
-   * pictures a meme.
+   * `start` opens it on the camera or with the words ready to type (the ways in from the "+"), `prompt` is what the
+   * wall's "What’s new?" row was asking as it was tapped, and `meme` makes the pictures a meme.
    */
-  Compose: { postId?: string; pickPictures?: boolean; start?: ComposeStart; meme?: boolean } | undefined;
+  Compose: { postId?: string; pickPictures?: boolean; start?: ComposeStart; prompt?: WhatsNewPrompt; meme?: boolean } | undefined;
   /** A guest making the account their own (screens/auth/ClaimAccountScreen): the sign-up form over the app. */
   ClaimAccount: undefined;
   /**

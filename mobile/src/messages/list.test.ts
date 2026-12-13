@@ -78,13 +78,13 @@ describe('the Messages list', () => {
 
 describe('the number on the Messages tab', () => {
   /* Three messages from one person is three things not read, not one conversation. */
-  it('counts messages, not conversations, and every waiting request', () => {
-    expect(messagesUnread({ chats: [3, 2], groups: [4], requests: 1 })).toBe(10);
-    expect(messagesUnread({ chats: [], groups: [], requests: 0 })).toBe(0);
+  it('counts messages, not conversations, and every waiting request and unopened notification', () => {
+    expect(messagesUnread({ chats: [3, 2], groups: [4], requests: 1, notifications: 2 })).toBe(12);
+    expect(messagesUnread({ chats: [], groups: [], requests: 0, notifications: 0 })).toBe(0);
   });
 
   it('never goes below zero on a count the server got wrong', () => {
-    expect(messagesUnread({ chats: [-1, 2], groups: [], requests: -3 })).toBe(2);
+    expect(messagesUnread({ chats: [-1, 2], groups: [], requests: -3, notifications: -1 })).toBe(2);
   });
 });
 

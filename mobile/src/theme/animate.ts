@@ -10,8 +10,6 @@ import {
   ENTRANCE,
   POP_SCALE,
   PRESS_SCALE,
-  RING_MS,
-  RING_STEPS,
   SHAKE_MS,
   SHAKE_STEPS,
   countAt,
@@ -183,29 +181,6 @@ export function useErrorShake(): { translateX: Animated.Value; run: () => void }
     shake();
   }, [shake]);
   return useMemo(() => ({ translateX, run }), [translateX, run]);
-}
-
-/**
- * Something with news: each time `ring` increases it swings once like a rung bell (`RING_STEPS`). Not on first
- * render, since what was already waiting is not news, and not under Reduce Motion, where the dot beside it says it.
- * `rotate` is for a transform with its origin at the top, where a bell hangs.
- */
-export function useRing(ring: number): { rotate: Animated.AnimatedInterpolation<string> } {
-  const reduce = useReducedMotion();
-  const degrees = useRef(new Animated.Value(0)).current;
-  const heard = useRef(ring);
-  useEffect(() => {
-    const rose = ring > heard.current;
-    heard.current = ring;
-    if (!rose || reduce) return;
-    degrees.stopAnimation();
-    degrees.setValue(0);
-    const step = RING_MS / (RING_STEPS.length - 1);
-    const swing = Animated.sequence(RING_STEPS.slice(1).map((d) => timing(degrees, d, step, { easing: Easing.inOut(Easing.quad) })));
-    swing.start();
-    return () => swing.stop();
-  }, [ring, reduce, degrees]);
-  return { rotate: degrees.interpolate({ inputRange: [-90, 90], outputRange: ['-90deg', '90deg'] }) };
 }
 
 /** A right answer's gentle pop on the spring; nothing under Reduce Motion. */

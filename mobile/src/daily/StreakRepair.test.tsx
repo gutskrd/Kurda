@@ -79,11 +79,14 @@ async function open(onRestored?: (s: Streak) => void) {
   return view;
 }
 
-/** Every buzz from here to the end of `run`. */
+/**
+ * Every buzz that says what the restore did, from here to the end of `run`. The soft press of its button and the sheet
+ * settling as it opens are felt too, and tested with those (theme/Pressable, theme/BottomSheet).
+ */
 async function feeling(run: (felt: HapticEvent[]) => Promise<void>): Promise<void> {
   const felt: HapticEvent[] = [];
   resetHaptics();
-  const stop = onHaptic((e) => felt.push(e));
+  const stop = onHaptic((e) => e !== 'press' && e !== 'tap' && felt.push(e));
   try {
     await run(felt);
   } finally {

@@ -23,11 +23,11 @@ afterEach(() => {
 });
 
 describe('a notice leaving, with motion', () => {
-  it('fades back up the way it came before it is gone, and takes no touches meanwhile', () => {
+  it('goes back up the way it came before it is gone, and takes no touches meanwhile', () => {
     vi.useFakeTimers();
     renderWithProviders(<NoticeToasts />);
     act(() => showNotice('Not saved.'));
-    fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+    fireEvent.click(screen.getByTestId('notice-words'));
     // Still drawn as it leaves, but no longer something to press.
     const card = screen.getByTestId('notice-toast');
     expect(card.style.pointerEvents === 'none' || getComputedStyle(card).pointerEvents === 'none').toBe(true);

@@ -49,6 +49,15 @@ export function isLearnView(v: unknown): v is LearnView {
   return v === 'lessons' || v === 'stories' || v === 'games';
 }
 
+/** The Messages tab's two views: the conversations, and Activity, the notifications. */
+export type MessagesView = 'messages' | 'activity';
+
+export const MESSAGES_VIEWS: readonly MessagesView[] = ['messages', 'activity'] as const;
+
+export function isMessagesView(v: unknown): v is MessagesView {
+  return v === 'messages' || v === 'activity';
+}
+
 /**
  * An address from an older layout, as the address it is now: links in old notifications, chats and emails still say
  * where things were. `hevalo://play` and `/app/games` open Learn's Games view, `hevalo://inbox` opens Messages, and the

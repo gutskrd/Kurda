@@ -1,20 +1,16 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
-import { RefreshControl, SectionList, StyleSheet, View } from 'react-native';
+import { RefreshControl, SectionList, StyleSheet, View, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
 import { isPlayGame, noticeFiltersFor, noticePicture, noticeShows, type IncomingInvite, type NoticeFilter } from '@kurda/shared';
 import { useAuth } from '../auth/AuthContext';
 import { useIntents, useSayNotSaved } from '../api/optimistic';
 import type { ApiError } from '../api/types';
 import { AsyncBoundary } from '../net/AsyncBoundary';
 import type { RootNavigation } from '../navigation/rootStack';
-import { HeaderButton } from '../navigation/HeaderButton';
 import { layout, spacing } from '../theme/tokens';
-import { GradientBackground } from '../theme/glass';
 import { useTheme } from '../theme/ThemeProvider';
 import { Chips } from '../theme/Chips';
 import { useListEntrance } from '../theme/animate';
-import { ScreenHeader } from '../navigation/ScreenHeader';
-import { useScreenBottomInset } from '../navigation/tabBarLayout';
 import { groupNotices, noticeActor, noticeKind, noticeWhen, resolveDeepLink, type InboxItem, type NoticeActor, type NoticeFriend, type NoticeGroup } from './inbox.js';
 import { followDeepLink, notificationText } from './followLink';
 import { NotificationHeading, NotificationListSkeleton, NotificationRow } from './NotificationRow';
@@ -94,16 +90,23 @@ function giftRowText(item: InboxItem, actor: NoticeActor | null, t: Translate, l
 }
 
 /**
- * The notification list: invites, gifts, letters, badges, the league and news from Hevalo, newest first, opened from
- * the bell. Cut into Today, This week and Earlier, with filter chips (People, Games, Progress, From Hevalo; shared
- * notices.ts) when there is more than one kind; a filter whose last notification is removed falls back to everything.
+ * The notification list, Activity beside the conversations on Messages: invites, gifts, letters, badges, the league
+ * and news from Hevalo, newest first. Cut into Today, This week and Earlier, with filter chips (People, Games,
+ * Progress, From Hevalo; shared notices.ts) when there is more than one kind; a filter whose last notification is
+ * removed falls back to everything.
  *
- * Rows are NotificationRow; reading one here clears the bell's dot. A row pulled aside opens on the settings and
+ * Rows are NotificationRow; reading one here takes it off the tab's count. A row pulled aside opens on the settings and
  * Delete; one row is open at a time, and a tap or scroll on the list closes it rather than opening anything. Deleting
  * is shown at once and undone only if the server refuses for a reason other than the item being gone already. On a
- * tablet the list is a centred column.
+ * tablet the list is a centred column. `bottom` is the room its foot keeps clear, and `onScroll` follows it.
  */
-export function NotificationCenterScreen({ onExit }: { onExit: () => void }) {
+export function NotificationList({
+  bottom = 0,
+  onScroll,
+}: {
+  bottom?: number;
+  onScroll?: (e: NativeSyntheticEvent<NativeScrollEvent>) => void;
+} = {}): React.JSX.Element {
   const { client, isGuest } = useAuth();
   const navigation = useNavigation<RootNavigation>();
   const { colors } = useTheme();
@@ -125,11 +128,10 @@ export function NotificationCenterScreen({ onExit }: { onExit: () => void }) {
   const [leaving, setLeaving] = useState<ReadonlySet<string>>(() => new Set());
   const [removed, setRemoved] = useState<ReadonlySet<string>>(() => new Set());
   const { report } = useUnread();
-  const bottom = useScreenBottomInset(spacing.lg);
 
   const live = useMemo(() => (items ?? []).filter((i) => !removed.has(i.id)), [items, removed]);
 
-  // The bell's dot follows what is read and taken away here, without asking the server again.
+  // The tab's count follows what is read and taken away here, without asking the server again.
   useEffect(() => {
     if (items) report({ notifications: live.filter((i) => !i.readAt && !leaving.has(i.id)).length });
   }, [items, live, leaving, report]);
@@ -159,7 +161,7 @@ export function NotificationCenterScreen({ onExit }: { onExit: () => void }) {
   }, [load]);
 
   /*
-   * Read at once, the bell with it, and the server told after. A refusal makes them unread again: said for Mark all
+   * Read at once, the tab's count with it, and the server told after. A refusal makes them unread again: said for Mark all
    * read, which was asked for, and quietly for one read by opening it, which has gone on to wherever it leads.
    */
   const say = useSayNotSaved();
@@ -304,14 +306,8 @@ export function NotificationCenterScreen({ onExit }: { onExit: () => void }) {
   );
 
   return (
-    <GradientBackground>
+    <>
       <View style={styles.screen}>
-        <ScreenHeader
-          title={t('notifications.title')}
-          onBack={onExit}
-          right={<HeaderButton icon="gear" label={t('settings.notifications')} onPress={() => navigation.navigate('Notifications')} />}
-        />
-
         <AsyncBoundary
           loading={items === null}
           error={items === null ? error : null}
@@ -359,12 +355,14 @@ export function NotificationCenterScreen({ onExit }: { onExit: () => void }) {
             style={styles.list}
             contentContainerStyle={[styles.column, { paddingBottom: bottom + spacing.lg }]}
             refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refreshFelt(refresh)} tintColor={colors.textSecondary} />}
+            onScroll={onScroll}
+            scrollEventThrottle={64}
             showsVerticalScrollIndicator={false}
           />
         </AsyncBoundary>
       </View>
       <CaringMessageDialog message={caring} onClose={() => setCaring(null)} />
-    </GradientBackground>
+    </>
   );
 }
 

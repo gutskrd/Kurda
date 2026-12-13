@@ -17,7 +17,7 @@ vi.mock('@react-navigation/native', async () => {
     useScrollToTop: () => undefined,
   };
 });
-// What the bell is told is unread, as this screen counts it.
+// What the Activity count is told is unread, as this list counts it.
 const report = vi.fn();
 vi.mock('../messages/unread', async (original) => ({
   ...(await original<typeof import('../messages/unread')>()),
@@ -29,7 +29,7 @@ import type { InboxItem } from './inbox';
 import { renderWithProviders } from '../reports/testing/harness';
 import { patchReactNativeWeb } from '../reports/testing/rnWebPatches';
 import { fakeClient, ok, testAuth } from '../reports/testing/auth';
-import { NotificationCenterScreen } from './NotificationCenterScreen';
+import { NotificationList } from './NotificationList';
 import { onHaptic, resetHaptics } from '../feedback/haptics';
 import { watchNotices } from '../testing/notices';
 
@@ -87,7 +87,7 @@ const settle = () => act(async () => undefined);
 describe('the notification list', () => {
   it('holds its place with rows in grey while it loads', async () => {
     testAuth.client = fakeClient({ 'GET /me/notifications': () => new Promise(() => undefined), 'GET /play/invites': ok({ incoming: [], outgoing: [] }) });
-    renderWithProviders(<NotificationCenterScreen onExit={() => undefined} />);
+    renderWithProviders(<NotificationList />);
     expect(screen.getAllByTestId('skeleton').length).toBeGreaterThan(8);
     expect(screen.getByLabelText('Loading…')).toBeTruthy();
   });
@@ -99,7 +99,7 @@ describe('the notification list', () => {
       notice('n2', { title: 'Safe this week', createdAt: when(3 * DAY), readAt: when(2 * DAY) }),
       notice('n3', { title: 'Newroz quests are here', createdAt: when(21 * DAY), readAt: when(20 * DAY) }),
     ]);
-    renderWithProviders(<NotificationCenterScreen onExit={() => undefined} />);
+    renderWithProviders(<NotificationList />);
     expect(await screen.findByText('Today')).toBeTruthy();
     expect(screen.getByText('This week')).toBeTruthy();
     expect(screen.getByText('Earlier')).toBeTruthy();
@@ -109,7 +109,7 @@ describe('the notification list', () => {
 
   it('marks everything read in one tap, and takes the button away once nothing is left unread', async () => {
     const client = serve([notice('n1', {}), notice('n2', { title: 'Safe this week', readAt: null })]);
-    renderWithProviders(<NotificationCenterScreen onExit={() => undefined} />);
+    renderWithProviders(<NotificationList />);
     const all = await screen.findByRole('button', { name: 'Mark all as read' });
     await settle();
     fireEvent.click(all);
@@ -118,7 +118,7 @@ describe('the notification list', () => {
     expect(screen.getAllByRole('button').some((b) => b.getAttribute('aria-label')?.startsWith('Unread'))).toBe(false);
   });
 
-  it('marks everything read and the bell clear before the server answers, and puts both back with the reason when refused', async () => {
+  it('marks everything read and the count clear before the server answers, and puts both back with the reason when refused', async () => {
     const said = watchNotices();
     let answer: (r: unknown) => void = () => undefined;
     testAuth.client = fakeClient({
@@ -126,7 +126,7 @@ describe('the notification list', () => {
       'GET /play/invites': ok({ incoming: [], outgoing: [] }),
       'POST /me/notifications/read-all': () => new Promise((resolve) => (answer = resolve)),
     } as never);
-    renderWithProviders(<NotificationCenterScreen onExit={() => undefined} />);
+    renderWithProviders(<NotificationList />);
     const all = await screen.findByRole('button', { name: 'Mark all as read' });
     await settle();
     expect(report).toHaveBeenLastCalledWith({ notifications: 2 });
@@ -145,7 +145,7 @@ describe('the notification list', () => {
    */
   it('offers Join on an invite that can still be answered, and joins on the way into the game', async () => {
     const client = serve([notice('n1', { category: 'games', title: 'Game invite', body: 'Azad invited you to play.', data: { kind: 'play_invite', inviteId: 'i1', game: 'wordle-battle', lobbyId: 'l1' } })], [invite]);
-    renderWithProviders(<NotificationCenterScreen onExit={() => undefined} />);
+    renderWithProviders(<NotificationList />);
     const join = await screen.findByRole('button', { name: 'Join' });
     expect(screen.getByText('Azad').tagName).toBeTruthy();
     expect(screen.getAllByRole('button').some((b) => /^Unread\. Azad invited you to /.test(b.getAttribute('aria-label') ?? ''))).toBe(true);
@@ -158,23 +158,14 @@ describe('the notification list', () => {
 
   it('has no Join on an invite that has run out', async () => {
     serve([notice('n1', { category: 'games', title: 'Game invite', body: 'Azad invited you to play.', data: { kind: 'play_invite', inviteId: 'i1', game: 'wordle-battle', lobbyId: 'l1' } })], []);
-    renderWithProviders(<NotificationCenterScreen onExit={() => undefined} />);
+    renderWithProviders(<NotificationList />);
     expect(await screen.findByText('Game invite')).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Join' })).toBeNull();
   });
 
-  it('opens the notification settings from the header', async () => {
-    serve([notice('n1', { readAt: when(0) })]);
-    renderWithProviders(<NotificationCenterScreen onExit={() => undefined} />);
-    await screen.findByText('Today');
-    await settle();
-    fireEvent.click(screen.getByRole('button', { name: 'Notification settings' }));
-    expect(navigate).toHaveBeenCalledWith('Notifications');
-  });
-
   it('says it is all caught up with nothing in it, with one way on', async () => {
     serve([]);
-    renderWithProviders(<NotificationCenterScreen onExit={() => undefined} />);
+    renderWithProviders(<NotificationList />);
     expect(await screen.findByText('You’re all caught up.')).toBeTruthy();
     expect(screen.getByText('Game invites, gifts, badges and news from Hevalo will show up here.')).toBeTruthy();
     // The one way on: finding the friends most of this list comes from.
@@ -194,7 +185,7 @@ describe('the notification list', () => {
       },
       'GET /play/invites': ok({ incoming: [], outgoing: [] }),
     });
-    renderWithProviders(<NotificationCenterScreen onExit={() => undefined} />);
+    renderWithProviders(<NotificationList />);
     expect(await screen.findByText('Couldn’t load this')).toBeTruthy();
     expect(screen.getByText('Something went wrong on our end. Please try again shortly.')).toBeTruthy();
     await settle();
@@ -233,22 +224,22 @@ describe('a notification row pulled aside', () => {
 
   /*
    * Pulled toward its start past halfway, a row stays open on Settings and Delete; Delete goes to the server, the row
-   * goes, and the bell counts one fewer.
+   * goes, and the tab counts one fewer.
    */
-  it('opens on Settings and Delete, and deletes from there, with the bell counting one fewer', async () => {
+  it('opens on Settings and Delete, and deletes from there, with the tab counting one fewer', async () => {
     const client = serve(two(), [], { 'DELETE /me/notifications/n1': ok({ ok: true, unread: 1 }) });
     resetHaptics();
     const felt: string[] = [];
     const stop = onHaptic((e) => felt.push(e));
-    renderWithProviders(<NotificationCenterScreen onExit={() => undefined} />);
+    renderWithProviders(<NotificationList />);
     const row = await screen.findByText('A new badge');
     await settle();
     expect(screen.queryByRole('button', { name: 'Delete: A new badge' })).toBeNull();
     await waitFor(() => expect(report).toHaveBeenLastCalledWith({ notifications: 2 }));
     pull(row, -120);
     const remove = await screen.findByRole('button', { name: 'Delete: A new badge' });
-    // Beside the header's own gear, the row's way to the settings.
-    expect(screen.getAllByRole('button', { name: 'Notification settings' })).toHaveLength(2);
+    // The row's own way to the settings.
+    expect(screen.getAllByRole('button', { name: 'Notification settings' })).toHaveLength(1);
     await settle();
     fireEvent.click(remove);
     await waitFor(() => expect(client.calls.some((c) => c.method === 'DELETE' && c.path === '/me/notifications/n1')).toBe(true));
@@ -265,7 +256,7 @@ describe('a notification row pulled aside', () => {
   it('deletes at once when pulled most of the way across, and keeps it gone when it already was', async () => {
     // Already taken away from another device: gone is what was asked for.
     const client = serve(two(), [], { 'DELETE /me/notifications/n2': { ok: false, error: { kind: 'client', message: 'gone', status: 404 } } });
-    renderWithProviders(<NotificationCenterScreen onExit={() => undefined} />);
+    renderWithProviders(<NotificationList />);
     const row = await screen.findByText('Safe this week');
     await settle();
     pull(row, -280);
@@ -279,11 +270,11 @@ describe('a notification row pulled aside', () => {
     // Something went wrong on the server's side, a moment after it was asked.
     const refused = { ok: false as const, error: { kind: 'server' as const, message: 'boom', status: 500 } };
     serve(two(), [], { 'DELETE /me/notifications/n2': () => new Promise((answer) => setTimeout(() => answer(refused), 60)) });
-    renderWithProviders(<NotificationCenterScreen onExit={() => undefined} />);
+    renderWithProviders(<NotificationList />);
     const row = await screen.findByText('Safe this week');
     await settle();
     pull(row, -280);
-    // Gone at once, and the bell counts one fewer, before the server has answered.
+    // Gone at once, and the tab counts one fewer, before the server has answered.
     await waitFor(() => expect(report).toHaveBeenLastCalledWith({ notifications: 1 }));
     // Back, and counted again, once it has.
     await waitFor(() => expect(report).toHaveBeenLastCalledWith({ notifications: 2 }));
@@ -294,7 +285,7 @@ describe('a notification row pulled aside', () => {
 
   it('springs back closed when let go short of halfway, and closes on a tap rather than opening', async () => {
     serve([notice('n1', { title: 'A new badge', data: { kind: 'badge', day: '2026-10-14' } })]);
-    renderWithProviders(<NotificationCenterScreen onExit={() => undefined} />);
+    renderWithProviders(<NotificationList />);
     const row = await screen.findByText('A new badge');
     await settle();
     pull(row, -40);
@@ -313,16 +304,13 @@ describe('a notification row pulled aside', () => {
 
   it('opens the notification settings from under a row', async () => {
     serve(two());
-    renderWithProviders(<NotificationCenterScreen onExit={() => undefined} />);
+    renderWithProviders(<NotificationList />);
     const row = await screen.findByText('A new badge');
     await settle();
     pull(row, -120);
     await screen.findByRole('button', { name: 'Delete: A new badge' });
     await settle();
-    // The header's gear is the first, the row's own the second.
-    const settings = screen.getAllByRole('button', { name: 'Notification settings' });
-    expect(settings).toHaveLength(2);
-    fireEvent.click(settings[1]!);
+    fireEvent.click(screen.getByRole('button', { name: 'Notification settings' }));
     expect(navigate).toHaveBeenCalledWith('Notifications');
   });
 });
@@ -334,7 +322,7 @@ describe('the notification list’s filters and pictures', () => {
       notice('n2', { category: 'streak', title: 'Keep your streak' }),
       notice('n3', { category: 'events', title: 'Newroz is coming' }),
     ]);
-    renderWithProviders(<NotificationCenterScreen onExit={() => undefined} />);
+    renderWithProviders(<NotificationList />);
     const filters = await screen.findByRole('group', { name: 'Show notifications' });
     const chips = within(filters).getAllByRole('button');
     expect(chips.map((b) => b.getAttribute('aria-label'))).toEqual(['All', 'People', 'Progress', 'From Hevalo']);
@@ -347,7 +335,7 @@ describe('the notification list’s filters and pictures', () => {
 
   it('has no filters while everything in it is one kind', async () => {
     serve([notice('n1', {}), notice('n2', { title: 'Safe this week' })]);
-    renderWithProviders(<NotificationCenterScreen onExit={() => undefined} />);
+    renderWithProviders(<NotificationList />);
     await screen.findByText('Safe this week');
     expect(screen.queryByRole('group', { name: 'Show notifications' })).toBeNull();
   });
@@ -357,7 +345,7 @@ describe('the notification list’s filters and pictures', () => {
       notice('n1', { title: 'Promoted', data: { kind: 'league_promotion', tier: 'kani' } }),
       notice('n2', { category: 'events', title: 'Newroz is coming' }),
     ]);
-    const { container } = renderWithProviders(<NotificationCenterScreen onExit={() => undefined} />);
+    const { container } = renderWithProviders(<NotificationList />);
     await screen.findByText('Newroz is coming');
     expect(container.querySelectorAll('[data-testid^="notice-picture-"]')).toHaveLength(1);
     const league = screen.getByTestId('notice-picture-league');
@@ -370,7 +358,7 @@ describe('the notification list’s filters and pictures', () => {
     serve([notice('n1', { category: 'friends', title: 'You have a gift', body: 'berfin sent you Gola Şîn.', data: { kind: 'gift', giftId: 'g1', chat: 'dm:u-berfin', fromUserId: 'u-berfin' } })], [], {
       'GET /friends': ok({ total: 1, friends: [{ userId: 'u-berfin', username: 'berfin', displayName: 'Berfin', avatarUrl: null }] }),
     });
-    renderWithProviders(<NotificationCenterScreen onExit={() => undefined} />);
+    renderWithProviders(<NotificationList />);
     expect(await screen.findByText('Berfin')).toBeTruthy();
     // Each piece said once, with one full stop between them.
     expect(screen.getByRole('button', { name: 'Unread. Berfin sent you a gift. berfin sent you Gola Şîn. just now' })).toBeTruthy();
@@ -384,7 +372,7 @@ describe('the notification list’s filters and pictures', () => {
     serve([notice('n1', { category: 'friends', title: 'You have a gift', body: 'berfin sent you 3 × Çay.', data })], [], {
       'GET /friends': ok({ total: 1, friends: [{ userId: 'u-berfin', username: 'berfin', displayName: 'Berfin', avatarUrl: null }] }),
     });
-    renderWithProviders(<NotificationCenterScreen onExit={() => undefined} />);
+    renderWithProviders(<NotificationList />);
     expect(await screen.findByRole('button', { name: 'Unread. 3 gifts from Berfin. Open them in your chat. just now' })).toBeTruthy();
   });
 
@@ -393,7 +381,7 @@ describe('the notification list’s filters and pictures', () => {
     serve([notice('n1', { category: 'friends', title: 'Hevalo+ for you', body: 'berfin gave you a year of Hevalo+.', data })], [], {
       'GET /friends': ok({ total: 1, friends: [{ userId: 'u-berfin', username: 'berfin', displayName: 'Berfin', avatarUrl: null }] }),
     });
-    const { unmount } = renderWithProviders(<NotificationCenterScreen onExit={() => undefined} />);
+    const { unmount } = renderWithProviders(<NotificationList />);
     expect(await screen.findByRole('button', { name: 'Unread. Berfin gave you a year of Hevalo+. It starts when your own plan stops. just now' })).toBeTruthy();
     const art = screen.getByTestId('notice-picture-gift').querySelector('svg');
     // the year's medallion, ringed with its turquoise beads, rather than a wrapped box
@@ -403,7 +391,7 @@ describe('the notification list’s filters and pictures', () => {
     serve([notice('n1', { category: 'friends', title: 'Hevalo+ for you', body: 'A Hevalo learner gave you a month of Hevalo+.', data: { ...data, fromUserId: undefined, plus: 'month', plusState: 'running' } })], [], {
       'GET /friends': ok({ total: 0, friends: [] }),
     });
-    renderWithProviders(<NotificationCenterScreen onExit={() => undefined} />);
+    renderWithProviders(<NotificationList />);
     expect(await screen.findByRole('button', { name: 'Unread. Gift from a Hevalo learner. Hevalo+ for a month. It has started. just now' })).toBeTruthy();
   });
 
@@ -412,7 +400,7 @@ describe('the notification list’s filters and pictures', () => {
     serve([notice('n1', { category: 'friends', title: 'You have a gift', body: 'A Hevalo learner sent you a gift.', data })], [], {
       'GET /friends': ok({ total: 0, friends: [] }),
     });
-    renderWithProviders(<NotificationCenterScreen onExit={() => undefined} />);
+    renderWithProviders(<NotificationList />);
     expect(await screen.findByRole('button', { name: 'Unread. 3 gifts from a Hevalo learner. Open them in your chat. just now' })).toBeTruthy();
   });
 });
@@ -425,7 +413,7 @@ describe('a person’s decision on your picture', () => {
 
   it('says a held post is fine now, in the app’s own words, and opens it', async () => {
     serve([notice('n1', { category: 'moderation', title: 'Picture approved', body: 'x', data: { kind: 'picture_review', outcome: 'approved', surface: 'post', asked: false, target: { type: 'library_post', id: POST } } })]);
-    renderWithProviders(<NotificationCenterScreen onExit={() => undefined} />);
+    renderWithProviders(<NotificationList />);
     expect(await screen.findByText('Your picture was checked and it’s fine.')).toBeTruthy();
     expect(screen.getByText('Your post is now visible.')).toBeTruthy();
     await settle();
@@ -435,7 +423,7 @@ describe('a person’s decision on your picture', () => {
 
   it('says a refusal a person upheld, and stays in the list when tapped', async () => {
     serve([notice('n1', { category: 'moderation', title: 'Picture checked', body: 'x', data: { kind: 'picture_review', outcome: 'upheld', surface: 'profile_photo', asked: true, target: null } })]);
-    renderWithProviders(<NotificationCenterScreen onExit={() => undefined} />);
+    renderWithProviders(<NotificationList />);
     expect(await screen.findByText('A person checked your picture.')).toBeTruthy();
     expect(screen.getByText('It can’t be shared on Hevalo.')).toBeTruthy();
     await settle();
@@ -453,7 +441,7 @@ describe('a person’s decision on your picture', () => {
         data: { kind: 'sanction', sanctionId: 's1', sanction: 'content_removal', policy: 'sexual' },
       }),
     ]);
-    renderWithProviders(<NotificationCenterScreen onExit={() => undefined} />);
+    renderWithProviders(<NotificationList />);
     expect(await screen.findByText('A picture of yours was removed')).toBeTruthy();
     await settle();
     fireEvent.click(row('Unread. A picture of yours was removed'));
@@ -463,7 +451,7 @@ describe('a person’s decision on your picture', () => {
   it('says it in Soranî too, from the data rather than the English line', async () => {
     localStorage.setItem('kurda_locale_v1', 'ckb');
     serve([notice('n1', { category: 'moderation', title: 'Picture approved', body: 'x', data: { kind: 'picture_review', outcome: 'approved', surface: 'group_photo', asked: false, target: { type: 'group', id: POST } } })]);
-    renderWithProviders(<NotificationCenterScreen onExit={() => undefined} />);
+    renderWithProviders(<NotificationList />);
     expect(await screen.findByText('وێنەکەت پشکنرا و هیچ کێشەیەکی نییە.')).toBeTruthy();
     expect(screen.getByText('وێنە نوێیەکەی گرووپ ئێستا پیشان دەدرێت.')).toBeTruthy();
   });

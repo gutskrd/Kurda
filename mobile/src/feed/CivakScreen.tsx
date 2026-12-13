@@ -48,6 +48,7 @@ import { EventBanner } from '../events/EventBanner';
 import { TodayCard } from '../home/TodayCard';
 import { HeldBanner } from '../reports/HeldNotice';
 import { usePostChooser } from '../composer/PostChooser';
+import { WhatsNewRow } from './WhatsNewRow';
 
 /** How many posts below the last one in view have their pictures fetched ahead, so a picture is there as its post scrolls in. */
 const PICTURES_AHEAD = 4;
@@ -146,7 +147,7 @@ export function CivakScreen({
     listRef.current?.scrollToOffset({ offset: 0, animated: !reduce });
   }, [showWaiting, reduce]);
 
-  // The bell's dot is worth getting right on the screen it sits on.
+  // Home is where the app opens, so the Messages tab's count is worth getting right here.
   useFocusEffect(
     useCallback(() => {
       refreshBadges({ soon: true });
@@ -277,7 +278,7 @@ export function CivakScreen({
   return (
     <GradientBackground>
       <View style={styles.screen}>
-        {/* The page's name alone: writing on the wall starts at the + in the middle of the tab bar. */}
+        {/* The page's name alone: writing on the wall starts at the "What’s new?" row below and the + in the tab bar. */}
         <TabHeader title={t('civak.title')} />
 
 
@@ -306,6 +307,7 @@ export function CivakScreen({
             showsVerticalScrollIndicator={false}
             ListHeaderComponent={
               <>
+                <WhatsNewRow />
                 <View style={styles.top}>
                   <Text style={[styles.subtitle, dir.text, { color: colors.textSecondary }]}>{t('civak.subtitle')}</Text>
                   {/* Where a held account lands: what waits and that learning does not. */}

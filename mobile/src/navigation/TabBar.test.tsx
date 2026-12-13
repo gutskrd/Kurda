@@ -140,17 +140,17 @@ describe('the tab bar', () => {
     expect(navigation.navigate).not.toHaveBeenCalled();
   });
 
-  /* Moving to another tab ticks; tapping the one you are on does not. */
-  it('ticks as you move to another tab, and is quiet when you tap the one you are on', async () => {
+  /* Moving to another tab ticks; tapping the one you are on is only the soft press every button gives. */
+  it('ticks as you move to another tab, and thuds softly when you tap the one you are on', async () => {
     resetHaptics();
     const felt: HapticEvent[] = [];
     const stop = onHaptic((e) => felt.push(e));
     try {
       open({ index: 0 });
       fireEvent.click(await screen.findByRole('tab', { name: 'Home' }));
-      expect(felt).toEqual([]);
+      expect(felt).toEqual(['press']);
       fireEvent.click(screen.getByRole('tab', { name: 'Learn' }));
-      expect(felt).toEqual(['select']);
+      expect(felt).toEqual(['press', 'select']);
     } finally {
       stop();
     }

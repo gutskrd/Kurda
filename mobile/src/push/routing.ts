@@ -15,8 +15,8 @@ import { isGroupNotice, resolveDeepLink, type DeepLink } from '../notifications/
  *   → the letters window, with its bird named; a report outcome or account decision → where those live
  *   (notifications/inbox.ts);
  * - a streak reminder names no screen → the lessons, waiting under a lesson, practice or post already under way;
- * - anything else (a test send, an unknown kind, a caring message read in full in the list) → the notification
- *   list.
+ * - anything else (a test send, an unknown kind, a caring message read in full in the list) → the notifications,
+ *   Activity on Messages, also waiting under anything already under way.
  */
 export type PushTarget = { kind: 'link'; link: DeepLink } | { kind: 'learn' } | { kind: 'inbox' };
 
@@ -30,8 +30,10 @@ export function pushTarget(data: Record<string, unknown> | null | undefined): Pu
 
 /** The lessons, not whichever view of Learn was open last. */
 const LESSONS = { view: 'lessons' } as const;
+/** The notifications, beside the conversations on Messages. */
+const ACTIVITY = { view: 'activity' } as const;
 
-/** Screens with something under way that a reminder to learn must not close: a lesson, practice, a test, a post, a game. */
+/** Screens with something under way that a push must not close: a lesson, practice, a test, a post, a game. */
 const UNDER_WAY: ReadonlySet<string> = new Set(['Lesson', 'Practice', 'JumpTest', 'RoadBuilder', 'Compose', 'StoryGame', 'ProverbRound']);
 
 export function openPushTarget(target: PushTarget, navigation: RootNavigation, client: ApiClient): void {
@@ -39,22 +41,27 @@ export function openPushTarget(target: PushTarget, navigation: RootNavigation, c
     case 'link':
       void followDeepLink(target.link, navigation, client);
       return;
-    case 'learn': {
-      const routes = navigation.getState()?.routes ?? [];
-      // Back down to the tabs from whatever is open, rather than a second set of tabs over it.
-      if (!routes.some((route) => UNDER_WAY.has(route.name))) {
-        navigation.dispatch(StackActions.popTo('Tabs', { screen: 'Learn', params: LESSONS }));
-        return;
-      }
-      // Nothing under way is closed: Learn turns to the lessons beneath it, for when it is done.
-      const tabs = routes.find((route) => route.name === 'Tabs')?.state?.key;
-      if (tabs) navigation.dispatch({ ...TabActions.jumpTo('Learn', LESSONS), target: tabs });
+    case 'learn':
+      toTab(navigation, 'Learn', LESSONS);
       return;
-    }
     case 'inbox':
-      navigation.navigate('NotificationCenter');
+      toTab(navigation, 'Messages', ACTIVITY);
       return;
   }
+}
+
+/**
+ * Back down to the tabs from whatever is open, on `tab`, rather than a second set of tabs over it. Nothing under way is
+ * closed: the tab turns beneath it instead, for when it is done.
+ */
+function toTab(navigation: RootNavigation, tab: 'Learn' | 'Messages', params: typeof LESSONS | typeof ACTIVITY): void {
+  const routes = navigation.getState()?.routes ?? [];
+  if (!routes.some((route) => UNDER_WAY.has(route.name))) {
+    navigation.dispatch(StackActions.popTo('Tabs', { screen: tab, params }));
+    return;
+  }
+  const tabs = routes.find((route) => route.name === 'Tabs')?.state?.key;
+  if (tabs) navigation.dispatch({ ...TabActions.jumpTo(tab, params), target: tabs });
 }
 
 /** The screen on top, as the navigation container reports it. */

@@ -11,8 +11,8 @@ const stack = (...over: string[]) => ({ routes: [{ name: 'Tabs', state: { key: '
 
 function fakes(routes: Record<string, unknown> = {}, state = stack()) {
   const went: Array<[string, unknown]> = [];
-  // A tap on a streak reminder pops back to the tabs or turns them under what is open (a dispatched action, with the
-  // tabs it is for); anything else is navigated to.
+  // A tap on a streak reminder, or on news for the notification list, pops back to the tabs or turns them under what is
+  // open (a dispatched action, with the tabs it is for); anything else is navigated to.
   const navigation = {
     navigate: (name: string, params?: unknown) => went.push([name, params]),
     dispatch: (action: { type: string; target?: string; payload: { name: string; params?: unknown } }) =>
@@ -24,6 +24,9 @@ function fakes(routes: Record<string, unknown> = {}, state = stack()) {
   const client = { get: answer, post: answer } as unknown as ApiClient;
   return { navigation, client, went };
 }
+
+/** Back down to the tabs, on the notifications beside the conversations. */
+const ACTIVITY = [['POP_TO:Tabs', { screen: 'Messages', params: { view: 'activity' } }]];
 
 /** Where a push with this data lands, once the navigation has settled. */
 async function landing(data: Record<string, unknown> | null, routes: Record<string, unknown> = {}, state = stack()) {
@@ -88,8 +91,8 @@ describe('pushTarget: each push the API sends opens somewhere sensible', () => {
   });
 
   it('news that leaves one out of a group opens the notification list, not a group that is no longer shown to them', async () => {
-    expect(await landing({ kind: 'group_removed', groupId: CLUB, category: 'friends' })).toEqual([['NotificationCenter', undefined]]);
-    expect(await landing({ kind: 'group_request_approved', rejoined: 'false', groupId: CLUB, category: 'friends' })).toEqual([['NotificationCenter', undefined]]);
+    expect(await landing({ kind: 'group_removed', groupId: CLUB, category: 'friends' })).toEqual(ACTIVITY);
+    expect(await landing({ kind: 'group_request_approved', rejoined: 'false', groupId: CLUB, category: 'friends' })).toEqual(ACTIVITY);
   });
 
   it('a report outcome, or a decision on the account, opens where those are', async () => {
@@ -106,7 +109,7 @@ describe('pushTarget: each push the API sends opens somewhere sensible', () => {
 
   it('a caring message is read in full in the notification list, which has its helpline', async () => {
     expect(pushTarget({ kind: 'caring_message', helplineUrl: 'https://example.org/help' })).toEqual({ kind: 'inbox' });
-    expect(await landing({ kind: 'caring_message' })).toEqual([['NotificationCenter', undefined]]);
+    expect(await landing({ kind: 'caring_message' })).toEqual(ACTIVITY);
   });
 
   it('a test send, a kind this version does not know, or no data at all opens the notification list', async () => {
@@ -115,7 +118,13 @@ describe('pushTarget: each push the API sends opens somewhere sensible', () => {
     expect(pushTarget({ kind: 'something_new', category: 'progress' })).toEqual(inbox);
     expect(pushTarget({})).toEqual(inbox);
     expect(pushTarget(null)).toEqual(inbox);
-    expect(await landing(undefined as unknown as null)).toEqual([['NotificationCenter', undefined]]);
+    expect(await landing(undefined as unknown as null)).toEqual(ACTIVITY);
+  });
+
+  it('closes nothing under way for the notification list, and turns Messages to it beneath', async () => {
+    expect(await landing({ category: 'events' }, {}, stack('Lesson'))).toEqual([['JUMP_TO:Messages@tab-1', { view: 'activity' }]]);
+    // Pages to browse are closed on the way, as the tabs are under them.
+    expect(await landing({ category: 'events' }, {}, stack('Settings'))).toEqual(ACTIVITY);
   });
 
   it('a kind with its ids missing is not followed into a dead screen', () => {

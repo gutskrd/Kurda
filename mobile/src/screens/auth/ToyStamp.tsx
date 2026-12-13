@@ -77,7 +77,17 @@ export function ToyStamp({
   const at = { left: layout.toy.left, top: layout.toy.top, width: size, height: size };
 
   return (
-    <Pressable onPress={tap} onPressIn={press(1)} onPressOut={press(0)} accessible={false} reach="none" style={{ width, paddingTop: layout.rise }} testID={`toy-${toy}`}>
+    // A toy, not a button: its play is its feel, and under Reduce Motion it does nothing to feel.
+    <Pressable
+      onPress={tap}
+      onPressIn={press(1)}
+      onPressOut={press(0)}
+      haptic={false}
+      accessible={false}
+      reach="none"
+      style={{ width, paddingTop: layout.rise }}
+      testID={`toy-${toy}`}
+    >
       <Animated.View style={{ width, height: layout.height, opacity: land, transform: [{ rotate: `${tilt}deg` }, { scale: landScale }] }}>
         <View style={[styles.layer, { left: -inset, top: -inset }]} pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
           <SvgXml xml={stamp.svg} width={layout.width + inset * 2} height={layout.height + inset * 2} />

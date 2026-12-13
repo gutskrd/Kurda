@@ -65,12 +65,6 @@ export const pressedDim = 0.6;
 export const SHAKE_STEPS: readonly number[] = [0, -7, 6, -5, 4, -2, 0];
 export const SHAKE_MS = 300;
 
-/**
- * A bell just rung: diminishing swings from its hanging point, still within half a second, in degrees from rest. Played
- * once on arrival, since a bell that keeps swinging is an alarm.
- */
-export const RING_STEPS: readonly number[] = [0, -16, 12, -8, 4, 0];
-export const RING_MS = 500;
 
 /** A right answer's pop: up a little and back, once. */
 export const POP_SCALE = 1.05;

@@ -13,7 +13,7 @@ export type TabScreens = {
   [K in TabName]: (props: { route: RouteProp<TabParamList, K>; setParams: (params: Partial<NonNullable<TabParamList[K]>>) => void }) => ReactNode;
 };
 
-/** What is waiting behind the tabs: unread messages and requests, and unopened gifts. */
+/** What is waiting behind the tabs: unread messages, requests and notifications, and unopened gifts. */
 export interface TabsWaiting {
   messages: number;
   gifts: number;

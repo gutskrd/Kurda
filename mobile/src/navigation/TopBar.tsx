@@ -9,32 +9,26 @@ import { display } from '../theme/fonts';
 import { fontScaleCap, layout, spacing, typography } from '../theme/tokens';
 import { useI18n } from '../i18n/I18nContext';
 import { useDirection } from '../reports/direction';
-import { NotificationBell } from '../notifications/NotificationBell';
-import { ActionPill, HeaderButton } from './HeaderButton';
+import { HeaderButton } from './HeaderButton';
 import type { RootNavigation } from './rootStack';
 import { useAuth } from '../auth/AuthContext';
 
 /**
- * Search and the bell in one pill at the far end of a page's top, in the same corner on every tab and page to browse.
- * Search opens over the current page, and Back returns there.
+ * Search at the far end of a page's top, in the same corner on every tab and page to browse. It opens over the current
+ * page, and Back returns there. Notifications are Activity, on Messages.
  */
 export function GlobalActions(): React.JSX.Element | null {
   const navigation = useNavigation<RootNavigation>();
   const { t } = useI18n();
-  // A child's profile has no search and no notification list (family/ChildRoot).
+  // A child's profile has no search (family/ChildRoot).
   const { isChild } = useAuth();
   if (isChild) return null;
-  return (
-    <ActionPill>
-      <HeaderButton icon="search" label={t('nav.search')} onPress={() => navigation.navigate('Search')} testID="top-search" />
-      <NotificationBell />
-    </ActionPill>
-  );
+  return <HeaderButton icon="search" label={t('nav.search')} onPress={() => navigation.navigate('Search')} testID="top-search" />;
 }
 
 /**
- * The top of a tab: the tab's name (or `lead`) at the reading edge, then the tab's one `action` and the pill of search
- * and the bell. The far end is the same on every tab; only the reading edge changes.
+ * The top of a tab: the tab's name (or `lead`) at the reading edge, then the tab's one `action` and search. The far
+ * end is the same on every tab; only the reading edge changes.
  *
  * `action` is the one thing this tab alone does (write a post, start a conversation, open the menu), in a disc of its
  * own. The name is the page's heading for a screen reader; where `lead` stands instead, the tab bar names the place.

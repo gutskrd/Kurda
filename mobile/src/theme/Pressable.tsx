@@ -11,6 +11,7 @@ import {
   type ViewStyle,
 } from 'react-native';
 import { REACH_OPEN, reachSlop, type HitSlop } from '../a11y/a11y';
+import { pressFelt } from '../feedback/haptics';
 
 /**
  * The app's Pressable: React Native's own, with a short press delay, a reach that forgives a slightly missed tap,
@@ -24,6 +25,9 @@ import { REACH_OPEN, reachSlop, type HitSlop } from '../a11y/a11y';
  * (`resolveReach`) and fixed from the first render, since React Native counts a child's hitSlop into its parent's
  * bounds only at the parent's layout. Neighbours closer than that share the gap through a `ReachGroup`, because
  * where reaches overlap the later one takes the tap.
+ *
+ * A press is felt as a soft thud after its handler, unless the handler gave a haptic of its own (feedback/haptics.ts
+ * `pressFelt`); `haptic={false}` keeps a control silent.
  */
 export const PRESS_DELAY_MS = 110;
 
@@ -57,6 +61,8 @@ export type AppPressableProps = PressableProps & {
   pressDelay?: number;
   reach?: Reach;
   reachSize?: ReachSize;
+  /** False for a control that must stay still under the finger; any haptic its handler asks for is still felt. */
+  haptic?: boolean;
 };
 
 const ReachContext = createContext<ReachLimit>(null);
@@ -163,6 +169,7 @@ export function Pressable({
   children,
   onPressIn,
   onPressOut,
+  haptic = true,
   ...props
 }: AppPressableProps): React.JSX.Element {
   const limit = useReachLimit();
@@ -236,6 +243,9 @@ export function Pressable({
           )
         : children;
 
+  const press = props.onPress;
+  const onPress = haptic && press ? (e: GestureResponderEvent): void => pressFelt(() => press(e)) : press;
+
   // The web build's Pressable takes the same delay under its own name.
   const web = Platform.OS === 'web' ? ({ delayPressIn: pressDelay } as Record<string, number>) : null;
   return (
@@ -243,6 +253,7 @@ export function Pressable({
       unstable_pressDelay={pressDelay}
       {...web}
       {...props}
+      onPress={onPress}
       {...handlers}
       hitSlop={slop}
       style={typeof style === 'function' ? (state) => style(lit(state)) : style}

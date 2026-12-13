@@ -102,7 +102,8 @@ describe('the daily view', () => {
       expect(await screen.findByText('+20 Zêr claimed!')).toBeTruthy();
       expect(screen.getByTestId('daily-zer-landed')).toBeTruthy();
       expect(screen.queryByRole('button', { name: 'Claim' })).toBeNull();
-      await waitFor(() => expect(felt).toEqual(['celebrate']));
+      // Claim's soft press, then the Zêr landing, once.
+      await waitFor(() => expect(felt).toEqual(['press', 'celebrate']));
       await waitFor(() => expect(client.calls.filter((c) => c.path === '/me/today?weekStart=1')).toHaveLength(2));
     } finally {
       stop();

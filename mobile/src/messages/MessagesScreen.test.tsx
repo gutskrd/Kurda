@@ -8,6 +8,12 @@ vi.mock('react-native-safe-area-context', () => import('../reports/testing/stubs
 vi.mock('@react-native-community/netinfo', () => import('../reports/testing/netinfo'));
 vi.mock('../auth/AuthContext', () => import('../reports/testing/auth'));
 vi.mock('@react-navigation/native', () => import('../play/testing/navigation'));
+/** The parts of Hevalo a test says a parent has switched off. */
+const parent = vi.hoisted(() => ({ off: new Set<string>() }));
+vi.mock('../parental/supervision', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../parental/supervision')>()),
+  useParentalOff: (part: string) => parent.off.has(part),
+}));
 // The connection's live events, handed to the test to send.
 const live = vi.hoisted(() => ({ send: (() => undefined) as (event: { type: string }, room: string) => void }));
 vi.mock('../realtime/RealtimeProvider', async (importOriginal) => ({
@@ -26,9 +32,13 @@ import { MessagesScreen } from './MessagesScreen';
 import { listTime, type DirectConversation } from './list';
 import { FriendRequestsScreen } from './FriendRequestsScreen';
 import { hideBlocked, unhideBlocked } from '../social/blocks';
+import { UnreadProvider } from './unread';
 
 patchReactNativeWeb({ reduceMotion: true });
-beforeEach(() => navigation.navigate.mockReset());
+beforeEach(() => {
+  navigation.navigate.mockReset();
+  parent.off.clear();
+});
 afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
@@ -353,5 +363,75 @@ describe('Messages when its last conversation is blocked', () => {
     expect(screen.queryByLabelText('Search messages')).toBeNull();
     act(() => unhideBlocked('u-azad'));
     expect(await screen.findByText('azad')).toBeTruthy();
+  });
+});
+
+/* Notifications are Activity, beside the conversations, rather than a bell on every tab. */
+describe('Messages and Activity', () => {
+  const BADGE = {
+    id: 'n1',
+    category: 'progress',
+    title: 'A new badge',
+    body: 'You earned Ders.',
+    data: { kind: 'badge' },
+    createdAt: new Date().toISOString(),
+    readAt: null,
+  };
+
+  /** The tab as the shell has it, with the counts behind its badges. */
+  function inbox(props: React.ComponentProps<typeof MessagesScreen> = {}) {
+    const client = fakeClient({
+      'GET /chat/conversations': ok({ conversations: CHATS }),
+      'GET /chat/unread': ok({ direct: [], groups: [] }),
+      'GET /me/groups': ok({ groups: [] }),
+      'GET /me/groups/unread': ok({ unread: [] }),
+      'GET /friends/requests': ok({ requests: [] }),
+      'GET /friends': ok({ friends: [] }),
+      'GET /me/notifications': ok({ notifications: [BADGE] }),
+      'GET /me/notifications/unread-count': ok({ count: 1 }),
+      'GET /me/gifts/unseen': ok({ unseen: 0 }),
+      'GET /play/invites': ok({ incoming: [], outgoing: [] }),
+    });
+    testAuth.client = client;
+    renderWithProviders(
+      <UnreadProvider>
+        <MessagesScreen {...props} />
+      </UnreadProvider>,
+    );
+    return client;
+  }
+
+  it('switches to the notifications, with how many are unread on the switch and their settings in the corner', async () => {
+    inbox();
+    expect(await screen.findByText('azad')).toBeTruthy();
+    const activity = await screen.findByRole('button', { name: 'Activity, 1' });
+    expect(within(activity).getByTestId('segment-count').textContent).toBe('1');
+    fireEvent.click(activity);
+    expect(await screen.findByText('A new badge')).toBeTruthy();
+    expect(screen.queryByText('azad')).toBeNull();
+    // The corner's "+" starts a conversation; on Activity it is the way to the notification settings.
+    expect(screen.queryByRole('button', { name: 'New message' })).toBeNull();
+    fireEvent.click(screen.getByTestId('activity-settings'));
+    expect(navigation.navigate).toHaveBeenCalledWith('Notifications');
+    fireEvent.click(screen.getByRole('button', { name: 'Messages' }));
+    expect(await screen.findByText('azad')).toBeTruthy();
+  });
+
+  it('opens on Activity when a notification asks for it, once', async () => {
+    const shown = vi.fn();
+    inbox({ view: 'activity', onViewShown: shown });
+    expect(await screen.findByText('A new badge')).toBeTruthy();
+    expect(shown).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps Activity when a parent has switched chat off, with the parent’s wall in place of the conversations', async () => {
+    parent.off.add('chat');
+    const client = inbox();
+    expect(await screen.findByTestId('parental-wall-chat')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'New message' })).toBeNull();
+    fireEvent.click(await screen.findByRole('button', { name: /^Activity/ }));
+    expect(await screen.findByText('A new badge')).toBeTruthy();
+    // Nothing of the conversations is asked for, since the server would refuse it.
+    expect(client.calls.some((c) => c.path === '/chat/conversations')).toBe(false);
   });
 });

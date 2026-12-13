@@ -12,8 +12,8 @@ export function shareOut(text: string): void {
 
 /**
  * "Share" on a win: a finished lesson, a streak milestone, a badge, a good league week. Offered, never pushed:
- * one neutral pill beside the main action, with no reward and no repeat prompt. No haptic, as with the app's
- * other Share buttons (feedback/haptics.ts).
+ * one neutral pill beside the main action, with no reward and no repeat prompt. Felt only as the soft press every
+ * button gives (feedback/haptics.ts), as with the app's other Share buttons.
  */
 export function ShareWin({ text, style, testID = 'share-win' }: { text: string; style?: StyleProp<ViewStyle>; testID?: string }): React.JSX.Element {
   const { t } = useI18n();

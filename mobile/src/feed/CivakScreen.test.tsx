@@ -73,19 +73,12 @@ function open({
 }
 
 describe('Home', () => {
-  /* Notifications are a bell on Home with a dot rather than a number, and the number in words for screen readers. */
-  it('has a bell with a dot while notifications are unread, which opens them', async () => {
+  /* Notifications are Activity on Messages: Home's corner keeps search alone. */
+  it('keeps search alone in its corner, with no bell', async () => {
     open({ unread: 2 });
-    const bell = await screen.findByRole('button', { name: 'Notifications, 2 unread' });
-    expect(screen.getByTestId('top-bell-dot')).toBeTruthy();
-    fireEvent.click(bell);
-    expect(navigation.navigate).toHaveBeenCalledWith('NotificationCenter');
-  });
-
-  it('has no dot on the bell when everything is read', async () => {
-    open({ unread: 0 });
-    await waitFor(() => expect(screen.getByRole('button', { name: 'Notifications' })).toBeTruthy());
-    expect(screen.queryByTestId('top-bell-dot')).toBeNull();
+    fireEvent.click(await screen.findByRole('button', { name: 'Search' }));
+    expect(navigation.navigate).toHaveBeenCalledWith('Search');
+    expect(screen.queryByRole('button', { name: /^Notifications/ })).toBeNull();
   });
 
   /* Laid out as the website's Home: the page's name and line, the daily card, the week's league, then the wall. */
@@ -121,10 +114,13 @@ describe('Home', () => {
   });
 
   /* The + in the middle of the tab bar is the one way to write, so the header does not offer a second. */
-  it('leaves writing to the tab bar’s +, with no second one in its header', async () => {
+  it('starts writing from the “What’s new?” row at the top of the wall, with no second way in its header', async () => {
     open();
     await screen.findByTestId('civak-list');
-    expect(screen.queryByRole('button', { name: 'Post something' })).toBeNull();
+    const ways = screen.getAllByRole('button', { name: 'Post something' });
+    expect(ways.map((way) => way.getAttribute('data-testid'))).toEqual(['whats-new']);
+    fireEvent.click(ways[0]!);
+    expect(navigation.navigate).toHaveBeenCalledWith('Compose', { start: 'write', prompt: 'whatsNew.p1' });
   });
 
   /* A new reader's wall is empty because they follow nobody and have written nothing: it offers both, finding people first. */

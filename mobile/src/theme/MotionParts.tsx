@@ -41,7 +41,7 @@ export function PressableScale({
   ref,
   ...rest
 }: Omit<PressableProps, 'style' | 'children'> &
-  Pick<AppPressableProps, 'reach' | 'reachSize'> & { style?: StyleProp<ViewStyle>; children: ReactNode; ref?: Ref<View> }): React.JSX.Element {
+  Pick<AppPressableProps, 'reach' | 'reachSize' | 'haptic'> & { style?: StyleProp<ViewStyle>; children: ReactNode; ref?: Ref<View> }): React.JSX.Element {
   const reduce = useReducedMotion();
   const press = usePressScale(!disabled);
   const [held, setHeld] = useState(false);

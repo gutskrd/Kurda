@@ -34,7 +34,8 @@ let stop: () => void = () => undefined;
 beforeEach(() => {
   resetHaptics();
   felt = [];
-  stop = onHaptic((e) => felt.push(e));
+  // What each answer means; the soft press every button gives is tested with the buttons (theme/Pressable).
+  stop = onHaptic((e) => e !== 'press' && felt.push(e));
 });
 afterEach(() => {
   stop();

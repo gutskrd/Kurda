@@ -73,15 +73,15 @@ describe('a choice changing is a tick', () => {
     );
   }
 
-  it('on a segmented control and a chip — and nothing for tapping the one already chosen', () => {
+  it('on a segmented control and a chip — and only the soft press for tapping the one already chosen', () => {
     renderWithProviders(<Picker />);
     fireEvent.click(screen.getByRole('button', { name: 'seg a' }));
-    expect(felt).toEqual([]);
+    expect(felt).toEqual(['press']);
     fireEvent.click(screen.getByRole('button', { name: 'seg b' }));
-    expect(felt).toEqual(['select']);
+    expect(felt).toEqual(['press', 'select']);
     resetHaptics();
     fireEvent.click(screen.getByRole('button', { name: 'chip a' }));
-    expect(felt).toEqual(['select', 'select']);
+    expect(felt).toEqual(['press', 'select', 'select']);
   });
 
   it('on a switch', () => {
@@ -99,9 +99,9 @@ describe('a choice changing is a tick', () => {
     }
     renderWithProviders(<Lengths />);
     fireEvent.click(screen.getByRole('radio', { name: 'short' }));
-    expect(felt).toEqual([]);
+    expect(felt).toEqual(['press']);
     fireEvent.click(screen.getByRole('radio', { name: 'long' }));
-    expect(felt).toEqual(['select']);
+    expect(felt).toEqual(['press', 'select']);
   });
 });
 
@@ -247,7 +247,9 @@ describe('an answer, as its verdict arrives', () => {
     // An option chosen is a tick, then the verdict as it arrives.
     fireEvent.click(await screen.findByRole('radio', { name: 'av' }));
     fireEvent.click(screen.getByRole('button', { name: 'Check' }));
-    await waitFor(() => expect(felt).toEqual(['select', 'correct']));
+    // Check and Continue add only the soft press every button gives, which is tested with the buttons.
+    const meant = (): HapticEvent[] => felt.filter((e) => e !== 'press');
+    await waitFor(() => expect(meant()).toEqual(['select', 'correct']));
     fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
 
     // Both questions offer "av": press the second one's, once it is asked, not the first one's on its way out.
@@ -258,7 +260,7 @@ describe('an answer, as its verdict arrives', () => {
     fireEvent.click(screen.getByRole('radio', { name: 'av' }));
     resetSounds();
     fireEvent.click(screen.getByRole('button', { name: 'Check' }));
-    await waitFor(() => expect(felt).toEqual(['select', 'correct', 'select', 'wrong']));
+    await waitFor(() => expect(meant()).toEqual(['select', 'correct', 'select', 'wrong']));
     // And heard: a bright pair for the right answer, a low soft one for the miss.
     expect(heard).toEqual(['correct-1', 'wrong']);
     stopHearing();
@@ -281,7 +283,7 @@ describe('something given', () => {
     engagement: { liked: false, likes: 0, reposted: false, reposts: 0, bookmarked: false },
   } as unknown as FeedItem;
 
-  it('a like is a light tap; taking it back is quiet', async () => {
+  it('a like is a light tap; taking it back is only the soft press every button gives', async () => {
     testAuth.client = fakeClient({ 'POST /posts/library/p1/like': ok({ on: true, engagement: { ...item.engagement, liked: true, likes: 1 } }) });
     const { rerender } = renderWithProviders(<FeedCard item={item} />);
     fireEvent.click(screen.getByRole('button', { name: 'Like' }));
@@ -291,7 +293,7 @@ describe('something given', () => {
     resetHaptics();
     rerender(<FeedCard item={{ ...item, engagement: { ...item.engagement, liked: true, likes: 1 } }} />);
     fireEvent.click(screen.getByRole('button', { name: /Unlike/ }));
-    expect(felt).toEqual(['tap']);
+    expect(felt).toEqual(['tap', 'press']);
   });
 
   it('a message sent is a tap; one the server refuses is felt as an error too', async () => {

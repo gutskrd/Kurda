@@ -113,7 +113,8 @@ describe('BadgeCelebrationHost', () => {
       // Earned now, while the app is open.
       userEvents.handler?.({ type: 'badge_unlocked', key: 'tire-rast', family: 'secret', tier: 1, tierKey: 'zer', secret: true });
       expect(await screen.findByText('Secret found', {}, { timeout: 3000 })).toBeTruthy();
-      await waitFor(() => expect(felt).toEqual(['celebrate']));
+      // The soft press of Continue, then the badge earned now.
+      await waitFor(() => expect(felt).toEqual(['press', 'celebrate']));
     } finally {
       stop();
     }

@@ -20,6 +20,7 @@ import { blend } from '../theme/tileTones';
 import { timing } from '../theme/animate';
 import { layout, radii, spacing, typography } from '../theme/tokens';
 import { MIN_TOUCH_TARGET } from '../a11y/a11y';
+import { stayStill } from '../feedback/haptics';
 import { ticketTone } from '../play/Ticket';
 import { splitName, type NoticeActor, type NoticeKind } from './inbox';
 import { NOTICE, NOTICE_ROW_HEIGHT } from './rowMetrics';
@@ -129,8 +130,9 @@ export function NotificationRow(props: NoticeRowProps): React.JSX.Element {
             />
             <Pressable
               onPress={() => {
-                // The end of a pull is not a tap.
-                if (!swipe.pulled()) onPress();
+                // The end of a pull is not a tap, nor felt as one.
+                if (swipe.pulled()) stayStill();
+                else onPress();
               }}
               onLongPress={() => {
                 if (open || leaving) return;

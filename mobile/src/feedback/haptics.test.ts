@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 vi.mock('react-native', () => import('react-native-web'));
 import { AppState } from 'react-native';
 import type { HapticEvent } from './hapticPacing';
-import { haptic, onHaptic, setHapticDriver } from './haptics';
+import { haptic, onHaptic, pressFelt, setHapticDriver, stayStill } from './haptics';
 import { loadVibrationPref, resetVibrationPref, setVibration, vibrationOn } from './vibrationPref';
 import { memoryStore } from '../keyboard/deviceStore';
 
@@ -63,6 +63,43 @@ describe('haptic()', () => {
     vi.setSystemTime(10_100);
     haptic('strike');
     expect(felt).toEqual(['strike', 'strike']);
+  });
+
+  it('feels a press as a soft thud at its own pace, and never in the way of a buzz that means more', () => {
+    haptic('press');
+    vi.setSystemTime(10_030);
+    haptic('press');
+    // A meaningful buzz straight after a press is still felt, and a press just after it is not.
+    haptic('correct');
+    vi.setSystemTime(10_050);
+    haptic('press');
+    vi.setSystemTime(10_200);
+    haptic('press');
+    expect(felt).toEqual(['press', 'correct', 'press']);
+  });
+
+  it('adds a press after a handler that said nothing, and none after one that gave its own', () => {
+    const plain = vi.fn();
+    pressFelt(plain);
+    expect(plain).toHaveBeenCalledTimes(1);
+    vi.setSystemTime(10_200);
+    pressFelt(() => haptic('select'));
+    expect(felt).toEqual(['press', 'select']);
+    // A haptic asked for and paced out still counts as the handler’s own.
+    pressFelt(() => haptic('select'));
+    expect(felt).toEqual(['press', 'select']);
+  });
+
+  it('adds nothing after a handler whose press is felt another way, or not at all', () => {
+    pressFelt(() => stayStill());
+    expect(felt).toEqual([]);
+  });
+
+  it('is still with Settings → Vibration off, presses included', async () => {
+    await setVibration(false, memoryStore());
+    pressFelt(() => undefined);
+    haptic('press');
+    expect(felt).toEqual([]);
   });
 
   it('never buzzes while the app is in the background (a timer that fires late)', () => {

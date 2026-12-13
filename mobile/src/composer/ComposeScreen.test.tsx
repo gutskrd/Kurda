@@ -95,6 +95,24 @@ afterEach(() => {
 });
 
 describe('writing a post', () => {
+  it('is laid out as a thread: Cancel over your face and name, the words with their tools under them, and Post at the foot', async () => {
+    testAuth.client = fakeClient({ [DRAFTS]: ok({ posts: [] }) });
+    renderWithProviders(<ComposeScreen onExit={() => undefined} store={memoryStore()} />);
+    const box = await screen.findByLabelText('Your post');
+    expect(screen.getByRole('heading', { name: 'New post' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Cancel' })).toBeTruthy();
+    // No drafts saved by an older app, so nothing at the bar's end.
+    expect(screen.queryByTestId('composer-drafts')).toBeNull();
+    // Named as the post will name you: here by username, with no display name set.
+    expect(screen.getByText('rojda')).toBeTruthy();
+    for (const tool of ['Add pictures', 'Take a photo', 'Add a source']) expect(screen.getByRole('button', { name: tool })).toBeTruthy();
+    // The count and Post share the foot, the count first.
+    const foot = postButton().parentElement!;
+    expect(within(foot).getByTestId('composer-count').textContent).toBe('0 / 3,000');
+    // The keyboard is up as it opens.
+    await waitFor(() => expect(document.activeElement).toBe(box));
+  });
+
   it('posts words as a saying, and forgets the draft once it is up', async () => {
     const client = fakeClient({ [DRAFTS]: ok({ posts: [] }), 'POST /library/posts': ok(created({ body: 'Silav' })) });
     testAuth.client = client;
@@ -142,12 +160,18 @@ describe('writing a post', () => {
     renderWithProviders(<ComposeScreen onExit={() => undefined} store={memoryStore()} />);
 
     fireEvent.change(await screen.findByLabelText('Your post'), { target: { value: 'Carekê hebû…' } });
+    // The chip beside the name opens the title and the kind of post, and then names the kind.
+    const chip = screen.getByTestId('composer-title-chip');
+    expect(chip.getAttribute('aria-label')).toBe('Add a title');
+    fireEvent.click(chip);
     fireEvent.click(screen.getByRole('radio', { name: 'Story' }));
+    expect(chip.getAttribute('aria-label')).toBe('Story');
     expect(screen.getByRole('radio', { name: 'Story' }).getAttribute('aria-checked')).toBe('true');
     expect(screen.getByText('A story or a poem needs a title.')).toBeTruthy();
     expect(disabled(postButton())).toBe(true);
 
     fireEvent.change(screen.getByLabelText('Title (stories and poems need one)'), { target: { value: 'Rovî û Gur' } });
+    expect(chip.getAttribute('aria-label')).toBe('Rovî û Gur');
     expect(disabled(postButton())).toBe(false);
     fireEvent.click(postButton());
     await waitFor(() =>
@@ -408,8 +432,16 @@ describe('the ways in from the “+”', () => {
     renderWithProviders(<ComposeScreen onExit={() => undefined} store={memoryStore()} start="write" />);
     const box = await screen.findByLabelText('Your post');
     await waitFor(() => expect(document.activeElement).toBe(box));
-    expect(box.getAttribute('placeholder')).toBe('What’s on your mind?');
+    expect(box.getAttribute('placeholder')).toBe('What’s new?');
     expect(screen.queryByTestId('post-camera')).toBeNull();
+  });
+
+  it('asks what the wall’s “What’s new?” row was asking as it was tapped', async () => {
+    testAuth.client = fakeClient({ [DRAFTS]: ok({ posts: [] }) });
+    renderWithProviders(<ComposeScreen onExit={() => undefined} store={memoryStore()} start="write" prompt="whatsNew.p3" />);
+    const box = await screen.findByLabelText('Your post');
+    expect(box.getAttribute('placeholder')).toBe('Share a proverb you love');
+    await waitFor(() => expect(document.activeElement).toBe(box));
   });
 
   it('never opens the camera for a held account, which is told why instead', async () => {
@@ -855,12 +887,13 @@ describe('a post going up', () => {
       });
       expect(screen.getByText('You’re posting quickly. Wait a little and try again.')).toBeTruthy();
       expect(disabled(postButton())).toBe(false);
-      expect(felt).toEqual(['error']);
+      // The press is felt as every button's is, and the answer as itself once it comes.
+      expect(felt).toEqual(['press', 'error']);
 
       resetHaptics();
       fireEvent.click(postButton());
       await waitFor(() => expect(onExit).toHaveBeenCalled());
-      expect(felt).toEqual(['error', 'tap']);
+      expect(felt).toEqual(['press', 'error', 'press', 'tap']);
     } finally {
       stop();
     }
