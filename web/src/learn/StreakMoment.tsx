@@ -25,6 +25,7 @@ import {
 import { Fire } from '../components/Fire';
 import { RollingNumber } from '../components/RollingNumber';
 import { DayMedalArt, StreakMedal } from '../ranks/art';
+import { TodayScene } from '../home/TodayScene';
 import { CelebrationArt } from '../ranks/Celebration';
 import { prefersReducedMotion, useCelebrationMoment } from '../lib/motion';
 import { playLessonSound } from '../lib/sounds';
@@ -39,8 +40,8 @@ import type { Streak } from './types';
  * The streak kept today, shown after the results when today's first lesson kept it. On the day the fire grew (shared
  * `flameMoment`) the flame comes first (`StreakFlame`, on shared `FLAME_IGNITE`), lighting and growing into its new
  * stage. The week (`StreakWeek`, on shared `streakReveal`) is one card: the medal, the streak in words, Hevalo's word for
- * the day and this week's days. A click finishes either; under reduced motion both cross-fade. Nothing counts down or
- * warns.
+ * the day and this week's days, under the painting of the hour, which waits here for the day's work rather than over
+ * Home. A click finishes either; under reduced motion both cross-fade. Nothing counts down or warns.
  */
 
 /** Room the flame screen keeps for the day's number and line and around the fire, and the most it gives the fire. */
@@ -174,6 +175,7 @@ export function StreakWeek({
   const turn = useRef<Animation | null>(null);
   const heard = useRef(afterFlame);
   const [reduce] = useState(prefersReducedMotion);
+  const [hour] = useState(() => new Date().getHours());
   const plan = useMemo(() => streakReveal(reduce), [reduce]);
   const [settled, setSettled] = useState(false);
   // The celebration bursting out of the medal as it turns gold, felt once.
@@ -272,8 +274,7 @@ export function StreakWeek({
       onClick={finish}
     >
       <div className="streak-panel">
-        {/* The panel's own name, as a shelf label. */}
-        <p className="streak-panel-name">{t('profile.stat.streak')}</p>
+        <TodayScene hour={hour} />
         <div className="streak-card">
           {/* Beside the words that say it, so not read out twice. */}
           <span className={`celebrate streak-card-medal tone-zer ${moment.playing ? 'is-playing' : 'is-done'}`} style={ring} aria-hidden="true">

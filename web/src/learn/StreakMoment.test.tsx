@@ -132,8 +132,8 @@ describe('the week', () => {
     expect(screen.getByText('Another day of learning done. See you again tomorrow!')).toBeInTheDocument();
     // The heading takes the word along, for whoever lands on it.
     expect(screen.getByRole('heading', { name: '4-day streak' })).toHaveAccessibleDescription('Another day of learning done. See you again tomorrow!');
-    // Over the card, what it is a card of.
-    expect(document.querySelector('.streak-panel-name')).toHaveTextContent('Streak');
+    // Over the card, the painting of the hour, unread: the day's work earns it here rather than on Home.
+    expect(document.querySelector('.streak-panel > .today-scene')).toHaveAttribute('aria-hidden', 'true');
   });
 
   it('gives a day learned a gold medal, a day a freeze kept an ice one, and every other day its date', () => {

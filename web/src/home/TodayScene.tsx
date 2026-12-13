@@ -5,8 +5,8 @@ import './today-scene.css';
 
 /**
  * The painting of the reader's hour (shared `todaySceneSvg`): the road's valley under the hour's sky, in the page's own
- * light and at night always the dark one, as a band across the top of Home's day sheet. Still, so it never asks to be
- * watched. Decorative.
+ * light and at night always the dark one, as a band across the top of Home's day sheet and over the streak kept at a
+ * lesson's end. Still, so it never asks to be watched. Decorative.
  */
 export function TodayScene({ hour }: { hour: number }): React.JSX.Element {
   const sky = treeSkyAt(hour);
