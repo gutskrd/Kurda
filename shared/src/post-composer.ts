@@ -6,6 +6,8 @@
  */
 import { stripControlChars } from './sanitize.js';
 import { checkLetterDecor, type DecorCheck, type LetterDecor, type PaperSticker } from './letter-paper.js';
+import { checkPoll, parsePollDraft, pollRequest, type PollDraft, type PollInput, type PollProblem } from './post-poll.js';
+import { DEFAULT_REPLY_RULE, isReplyRule, type ReplyRule } from './post-replies.js';
 
 /** A çîrok's or a helbest's name. */
 export const POST_TITLE_MAX = 200;
@@ -81,6 +83,8 @@ export interface PostContent {
   drawn?: boolean;
   /** a sticker is stuck on its paper, which is a post without words as a drawing is */
   stuck?: boolean;
+  /** a poll under its words, which then ask its question */
+  poll?: PollInput | null;
 }
 
 /** A field that has a length limit. */
@@ -95,7 +99,12 @@ export type PostProblem =
   | { code: 'TOO_LONG'; field: PostTextField; max: number }
   | { code: 'TOO_MANY_PICTURES'; max: number }
   /** "meme" was asked for on a post with no pictures */
-  | { code: 'MEME_NEEDS_PICTURE' };
+  | { code: 'MEME_NEEDS_PICTURE' }
+  /** a poll with no words to ask its question */
+  | { code: 'POLL_NEEDS_QUESTION' }
+  /** a poll on a post with pictures; a post carries one or the other */
+  | { code: 'POLL_WITH_PICTURES' }
+  | { code: 'POLL_INVALID'; problem: PollProblem };
 
 const LIMITS: Readonly<Record<PostTextField, number>> = {
   title: POST_TITLE_MAX,
@@ -120,10 +129,18 @@ export function postProblems(post: PostContent, limits: PostLimits = {}): PostPr
   const maxPictures = limits.maxPictures ?? SLIDESHOW_MAX_PICTURES;
   const max = { ...LIMITS, body: limits.maxBody ?? POST_BODY_MAX };
 
-  if (!postTextLength(post.body) && pictures.length === 0 && !post.drawn && !post.stuck) problems.push({ code: 'EMPTY_POST' });
+  const words = postTextLength(post.body) > 0;
+  // A poll's question is the post's words, so a poll alone is told to ask one rather than that the post is empty.
+  if (post.poll && !words) problems.push({ code: 'POLL_NEEDS_QUESTION' });
+  else if (!words && pictures.length === 0 && !post.drawn && !post.stuck) problems.push({ code: 'EMPTY_POST' });
   if (titleRequiredFor(type) && !postTextLength(post.title)) problems.push({ code: 'TITLE_REQUIRED' });
   if (pictures.length > maxPictures) problems.push({ code: 'TOO_MANY_PICTURES', max: maxPictures });
   if (post.meme && pictures.length === 0) problems.push({ code: 'MEME_NEEDS_PICTURE' });
+  if (post.poll) {
+    if (pictures.length > 0) problems.push({ code: 'POLL_WITH_PICTURES' });
+    const poll = checkPoll(post.poll);
+    if (!poll.ok) problems.push({ code: 'POLL_INVALID', problem: poll.problem });
+  }
 
   const tooLong = (field: PostTextField, text: string | null | undefined): void => {
     if (postTextLength(text) > max[field]) problems.push({ code: 'TOO_LONG', field, max: max[field] });
@@ -172,6 +189,12 @@ export interface CreatePostRequest {
   language?: string;
   /** The paper, face and drawing it is written on (`checkPostDecor`); left out or null, plain. */
   decor?: LetterDecor | null;
+  /** A poll under its words (`checkPoll`); a post with pictures cannot carry one. */
+  poll?: PollInput;
+  /** Who may reply to and quote it; left out, anyone. */
+  replyRule?: ReplyRule;
+  /** The id of a published post this one quotes, shown as a small card under its words. */
+  quoteOf?: string;
   /** false saves a server draft, kept for apps from before device drafts */
   publish?: boolean;
 }
@@ -191,6 +214,8 @@ export interface UpdatePostRequest {
   language?: string;
   /** Replaces the paper, face and drawing; null makes the post plain, and leaving it out keeps what it has. */
   decor?: LetterDecor | null;
+  /** Who may reply to and quote it from now on; replies already there stay. A poll and a quote cannot be changed. */
+  replyRule?: ReplyRule;
 }
 
 /**
@@ -311,6 +336,12 @@ export interface PostDraft {
   sourceCredit: string;
   /** The paper, face and drawing chosen so far; drafts from before decor have none. */
   decor?: LetterDecor | null;
+  /** A poll being written; null or left out, none. */
+  poll?: PollDraft | null;
+  /** Who may reply and quote; left out, anyone. */
+  replyRule?: ReplyRule;
+  /** The post being quoted, by id. */
+  quoteOf?: string | null;
   /** ms since the epoch */
   savedAt: number;
 }
@@ -331,6 +362,8 @@ export function isEmptyDraft(draft: PostDraft): boolean {
     !postTextLength(draft.body) &&
     !postTextLength(draft.sourceCredit) &&
     draft.pictures.length === 0 &&
+    !draft.poll?.choices.some((c) => postTextLength(c) > 0) &&
+    !draft.quoteOf &&
     !draft.decor?.strokes.length &&
     !draft.decor?.notes.length &&
     !draft.decor?.stickers?.length
@@ -370,7 +403,7 @@ export function parsePostDraft(raw: unknown): PostDraft | null {
     // the most anyone may post; the composer says so if this person's own limit is lower
     .slice(0, SLIDESHOW_MAX_PICTURES_PLUS);
 
-  return {
+  const draft: PostDraft = {
     version: POST_DRAFT_VERSION,
     type: isWrittenPostType(v.type) ? v.type : null,
     title: str(v.title),
@@ -380,6 +413,12 @@ export function parsePostDraft(raw: unknown): PostDraft | null {
     sourceCredit: str(v.sourceCredit),
     savedAt: typeof v.savedAt === 'number' && Number.isFinite(v.savedAt) ? v.savedAt : 0,
   };
+  // Kept only when the draft had them, so a draft from before polls reads back as it was written.
+  const poll = pictures.length > 0 ? null : parsePollDraft(v.poll);
+  if (poll) draft.poll = poll;
+  if (isReplyRule(v.replyRule)) draft.replyRule = v.replyRule;
+  if (strOrNull(v.quoteOf)) draft.quoteOf = strOrNull(v.quoteOf);
+  return draft;
 }
 
 /**
@@ -400,5 +439,9 @@ export function toCreatePostRequest(draft: PostDraft): CreatePostRequest | null 
     if (draft.meme) request.meme = true;
   }
   if (source) request.sourceCredit = source;
+  const poll = draft.pictures.length > 0 ? null : pollRequest(draft.poll);
+  if (poll) request.poll = poll;
+  if (draft.replyRule && draft.replyRule !== DEFAULT_REPLY_RULE) request.replyRule = draft.replyRule;
+  if (draft.quoteOf) request.quoteOf = draft.quoteOf;
   return request;
 }

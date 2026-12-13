@@ -877,6 +877,8 @@ export async function eraseAccountData(executor: Pick<pg.Pool, 'query'>, userId:
     [libraryPosts.rows.map((r) => r.id), imagePosts.rows.map((r) => r.id)],
   );
   await q(`DELETE FROM post_engagements WHERE user_id = $1`);
+  // Their votes in others' polls go too, so the counts no longer hold them.
+  await q(`DELETE FROM post_poll_votes WHERE user_id = $1`);
 
   // their comments elsewhere: emptied and uncounted, as a deleted comment is
   await q(

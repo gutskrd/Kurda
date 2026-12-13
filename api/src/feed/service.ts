@@ -16,6 +16,7 @@ import { writtenForSql } from '../users/age.js';
 import { notBlockedSql } from '../friends/blocked.js';
 import { postGiftsFor } from '../gifts/posts.js';
 import { pictureStateSql } from '../media/postMedia.js';
+import { OPEN_ANSWERS, answersFor, type PostAnswers } from '../library/answers.js';
 import { encodeCursor, type FeedCursor } from './cursor.js';
 import { EDGE_SQL, LAST_ID, RANKED_SQL, WINDOW_DAYS, WINDOW_MAX, spreadAuthors } from './forYou.js';
 import {
@@ -90,7 +91,8 @@ export function resolveKind(
   return { ok: false };
 }
 
-export interface FeedItem {
+/** A wall card, with its poll, reply rule and quoted post as this reader may see them. */
+export interface FeedItem extends PostAnswers {
   /** unique across both tables, since two ids could collide in principle */
   key: string;
   /** `library` for every new post, pictures or not — the installed apps open those already */
@@ -121,6 +123,7 @@ export interface FeedItem {
   gifts: PostGifts;
   at: Date;
 }
+
 
 /** Each plain order's sort. All end on the post's time and id, so ties keep the same order on every page. */
 const ORDER: Record<Exclude<FeedSort, 'foryou'>, string> = {
@@ -387,19 +390,20 @@ export class FeedService {
     return this.hydrate(rows.rows, opts.viewerId ?? null, publicUrl);
   }
 
-  /** Attach authors, engagement, pictures, papers and gifts to a page of rows, in six lookups. */
+  /** Attach authors, engagement, pictures, papers, gifts and answers to a page of rows, in a handful of lookups. */
   private async hydrate(rows: FeedRow[], viewerId: string | null, publicUrl: PublicUrl): Promise<FeedItem[]> {
     if (rows.length === 0) return [];
     const libraryIds = rows.filter((r) => r.source === 'library').map((r) => r.id);
 
-    // six lookups for the whole page, not six per card
-    const [authors, libraryEngagement, imageEngagement, pictures, decors, gifts] = await Promise.all([
+    // a few lookups for the whole page, not a few per card
+    const [authors, libraryEngagement, imageEngagement, pictures, decors, gifts, answers] = await Promise.all([
       loadAuthors(this.pool, rows.map((r) => r.author_id), publicUrl),
       this.engagement.forPosts(viewerId, 'library', libraryIds),
       this.engagement.forPosts(viewerId, 'image', rows.filter((r) => r.source === 'image').map((r) => r.id)),
       this.pictures(libraryIds, publicUrl),
       this.decors(libraryIds),
       postGiftsFor(this.pool, rows.map((r) => ({ type: r.source, id: r.id })), viewerId, publicUrl),
+      answersFor(this.pool, libraryIds, viewerId, publicUrl),
     ]);
 
     return rows.map((r) => {
@@ -429,6 +433,7 @@ export class FeedService {
         engagement,
         gifts: gifts.get(`${r.source}:${r.id}`) ?? { count: 0, items: [], senders: 0, from: null },
         at: r.at,
+        ...((isImage ? null : answers.get(r.id)) ?? OPEN_ANSWERS),
       };
     });
   }
