@@ -36,13 +36,19 @@ export function mayAnswerSql(alias: string, viewer: string): string {
            OR (${alias}.reply_rule = 'friends' AND ${areFriendsSql(`${alias}.author_id`, viewer)}))`;
 }
 
-interface RuleRow {
+export interface AnswerRuleRow {
   id: string;
   author_id: string;
   reply_rule: ReplyRule;
   quote_of: string | null;
   friend: boolean;
   has_poll: boolean;
+}
+
+/** The columns `answersFrom` reads off a written post row `l`, for a caller that reads that row for more besides. */
+export function answerRuleColumnsSql(viewer: string): string {
+  return `l.id, l.author_id, l.reply_rule, l.quote_of, ${areFriendsSql('l.author_id', viewer)} AS friend,
+          EXISTS (SELECT 1 FROM post_polls p WHERE p.post_id = l.id) AS has_poll`;
 }
 
 /** These posts' answers for one reader, by post id; ids that are not written posts are left out. */
@@ -53,21 +59,30 @@ export async function answersFor(
   publicUrl: PublicUrl,
   now: Date = new Date(),
 ): Promise<Map<string, PostAnswers>> {
-  const out = new Map<string, PostAnswers>();
-  if (postIds.length === 0) return out;
-  const rules = await db.query<RuleRow>(
-    `SELECT l.id, l.author_id, l.reply_rule, l.quote_of, ${areFriendsSql('l.author_id', '$2::uuid')} AS friend,
-            EXISTS (SELECT 1 FROM post_polls p WHERE p.post_id = l.id) AS has_poll
-       FROM library_posts l WHERE l.id = ANY($1::uuid[])`,
+  if (postIds.length === 0) return new Map();
+  const rules = await db.query<AnswerRuleRow>(
+    `SELECT ${answerRuleColumnsSql('$2::uuid')} FROM library_posts l WHERE l.id = ANY($1::uuid[])`,
     [postIds, viewerId],
   );
-  const withPoll = rules.rows.filter((r) => r.has_poll);
-  const quotedIds = [...new Set(rules.rows.flatMap((r) => (r.quote_of ? [r.quote_of] : [])))];
+  return answersFrom(db, rules.rows, viewerId, publicUrl, now);
+}
+
+/** The answers for rule rows already read, by post id, with the polls and quotes some of them carry. */
+export async function answersFrom(
+  db: Executor,
+  rows: readonly AnswerRuleRow[],
+  viewerId: string | null,
+  publicUrl: PublicUrl,
+  now: Date = new Date(),
+): Promise<Map<string, PostAnswers>> {
+  const out = new Map<string, PostAnswers>();
+  const withPoll = rows.filter((r) => r.has_poll);
+  const quotedIds = [...new Set(rows.flatMap((r) => (r.quote_of ? [r.quote_of] : [])))];
   const [polls, quotes] = await Promise.all([
     pollsFor(db, withPoll.map((r) => ({ id: r.id, authorId: r.author_id })), viewerId, now),
     quotesFor(db, quotedIds, viewerId, publicUrl),
   ]);
-  for (const r of rules.rows) {
+  for (const r of rows) {
     out.set(r.id, {
       replyRule: r.reply_rule,
       canReply: mayAnswer(r.reply_rule, { isAuthor: viewerId === r.author_id, isFriend: r.friend }),
