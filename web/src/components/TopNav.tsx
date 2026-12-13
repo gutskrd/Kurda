@@ -25,6 +25,8 @@ export interface NavItem {
   icon?: React.ReactNode;
   /** The glyph on the current page: the same shape, filled. */
   activeIcon?: React.ReactNode;
+  /** Your picture, which the top bar draws in place of the glyph; the bar of places keeps the glyph, as the phone's does. */
+  face?: (active: boolean) => React.ReactNode;
   /** Whether a page belongs to this place (Rankings to Learn, Settings to your profile), beyond a prefix match on `to`. */
   owns?: (pathname: string) => boolean;
   /** A waiting count (unread messages); nothing is drawn at zero. */
@@ -133,7 +135,7 @@ export function TopNav({
                 <>
                   {l.icon && (
                     <span className="nav-link-icon" aria-hidden>
-                      {active && l.activeIcon ? l.activeIcon : l.icon}
+                      {l.face ? l.face(active) : active && l.activeIcon ? l.activeIcon : l.icon}
                       {l.dot && !l.badge && <span className="nav-dot" />}
                     </span>
                   )}

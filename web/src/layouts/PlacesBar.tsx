@@ -10,7 +10,7 @@ import { useT } from '../i18n/I18nProvider';
 
 /**
  * The phone's bar of places (`useNavLinks`), floating over the bottom of the window like the phone app's
- * (mobile/src/navigation/TabBar.tsx): a pill of neutral glass, each place a filled glyph with its name under it; the page
+ * (mobile/src/navigation/TabBar.tsx): a pill of neutral glass, each place a glyph with its name under it, drawn solid where you are; the page
  * leaves room for it (shell.css).
  *
  * The current place wears the accent on its glyph and name, cross-fading as it changes, over a darker capsule of glass
@@ -176,13 +176,13 @@ export function PlacesBar({ links }: { links: readonly NavItem[] }): React.JSX.E
   );
 }
 
-/** A place's filled glyph, as the reference bars draw them, with its dot, over its name, which the link already says. */
+/** A place's glyph, outline or solid where you are as on the phone's bar, with its dot, over its name, which the link already says. */
 function PlaceFace({ item, active }: { item: NavItem; active: boolean }): React.JSX.Element {
   const badge = item.badge ?? 0;
   return (
     <>
       <span className="places-glyph" aria-hidden="true">
-        {item.key === 'profile' ? (active && item.activeIcon ? item.activeIcon : item.icon) : (item.activeIcon ?? item.icon)}
+        {active && item.activeIcon ? item.activeIcon : item.icon}
         {badge > 0 || item.dot ? <span className="nav-dot" /> : null}
       </span>
       <span className="places-name" aria-hidden="true">

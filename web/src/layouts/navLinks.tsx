@@ -55,16 +55,16 @@ export function useNavLinks(): NavItem[] {
   // something waiting that is yours to open: a gift, or somebody asking to be friends
   const waiting = gifts > 0 || data.unread.requests > 0;
   const avatar = data.you?.avatarUrl ?? user?.avatarUrl ?? null;
-  // your face with your level drawn round it, as the bar has always shown you
-  const face = (active: boolean): React.ReactNode =>
-    avatar || data.you ? (
-      <span className={`nav-avatar${active ? ' is-active' : ''}`}>
-        {data.you && <LevelRing progress={data.you.level.progress} />}
-        <Avatar url={avatar} glyphSize={14} />
-      </span>
-    ) : (
-      <UserIcon size={22} weight={active ? 'fill' : 'regular'} />
-    );
+  // your face with your level drawn round it, for the top bar once you are known
+  const face =
+    avatar || data.you
+      ? (active: boolean): React.ReactNode => (
+          <span className={`nav-avatar${active ? ' is-active' : ''}`}>
+            {data.you && <LevelRing progress={data.you.level.progress} />}
+            <Avatar url={avatar} glyphSize={14} />
+          </span>
+        )
+      : undefined;
   return [
     home,
     learn,
@@ -81,9 +81,9 @@ export function useNavLinks(): NavItem[] {
       key: 'profile',
       label: t('nav.profile'),
       to: '/app/profile',
-      // your own face, which is what "you" looks like
-      icon: face(false),
-      activeIcon: face(true),
+      icon: <UserIcon size={22} />,
+      activeIcon: <UserIcon size={22} weight="fill" />,
+      face,
       owns: OWNS.profile,
       dot: waiting,
     },

@@ -46,7 +46,6 @@ import { Link as LinkGlyph } from '@phosphor-icons/react/dist/icons/Link';
 import { TextAa } from '@phosphor-icons/react/dist/icons/TextAa';
 import { Trash } from '@phosphor-icons/react/dist/icons/Trash';
 import { Trophy } from '@phosphor-icons/react/dist/icons/Trophy';
-import { User } from '@phosphor-icons/react/dist/icons/User';
 import { Users } from '@phosphor-icons/react/dist/icons/Users';
 import { QrCode } from '@phosphor-icons/react/dist/icons/QrCode';
 import { Waveform } from '@phosphor-icons/react/dist/icons/Waveform';
@@ -194,8 +193,8 @@ function drawn(glyph: HevaloGlyph, fallbackSize: number, solid?: HevaloGlyph) {
   };
 }
 
-/** A filled head-and-shoulders, for an avatar with no picture behind it. */
-export const PersonGlyph = /*#__PURE__*/ named(User, 128, 'fill');
+/** A solid head-and-shoulders, for an avatar with no picture behind it. */
+export const PersonGlyph = /*#__PURE__*/ drawn('person-fill', 128);
 
 export const BookIcon = /*#__PURE__*/ named(BookOpen, 22);
 export const FeatherIcon = /*#__PURE__*/ named(PenNib, 22);
@@ -205,8 +204,8 @@ export const PhotoIcon = /*#__PURE__*/ named(ImageGlyph, 22);
 export const HeartIcon = /*#__PURE__*/ drawn('heart', 22, 'heart-fill');
 export const CommentIcon = /*#__PURE__*/ drawn('chat', 22);
 export const TrophyIcon = /*#__PURE__*/ named(Trophy, 22);
-/** One person: a profile, an account, you. */
-export const UserIcon = /*#__PURE__*/ named(User, 22);
+/** One person: a profile, an account, you; solid on your own profile. */
+export const UserIcon = /*#__PURE__*/ drawn('person', 22, 'person-fill');
 /** More than one person: friends, the social panel, a group. */
 export const UsersIcon = /*#__PURE__*/ named(Users, 22);
 /** A parent with a child in front of them: parental controls. */

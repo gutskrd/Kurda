@@ -122,6 +122,21 @@ describe('the bar of places', () => {
     }
   });
 
+  it('draws you as a person, in outline until you are on your profile and solid there, as the phone does', async () => {
+    signIn();
+    serve();
+    const asked = () => vi.mocked(fetch).mock.calls.some(([url]) => String(url).includes('/me/social'));
+    const weight = () => screen.getByRole('link', { name: 'Profile' }).querySelector('.places-glyph > svg')?.getAttribute('data-weight');
+    const first = showReal('/app');
+    // once the rail has said who you are, which is when the top bar turns to your picture
+    await waitFor(() => expect(asked()).toBe(true));
+    await waitFor(() => expect(weight()).toBe('regular'));
+    expect(first.container.querySelector('.places-bar .nav-avatar')).toBeNull();
+    first.unmount();
+    showReal('/app/profile');
+    await waitFor(() => expect(weight()).toBe('fill'));
+  });
+
   it('leads only to pages that draw it', async () => {
     signIn();
     serve();
@@ -133,7 +148,7 @@ describe('the bar of places', () => {
     for (const link of places()) expect(isPlaceRoot(link.getAttribute('href')!), link.getAttribute('aria-label') ?? '').toBe(true);
   });
 
-  it('tells the place you are on by its colour and a capsule behind it, every glyph filled', async () => {
+  it('tells the place you are on by its colour, a capsule behind it and its glyph drawn solid', async () => {
     const { container } = show('/app/learn');
     const learn = await screen.findByRole('link', { name: 'Learn' });
     expect(learn).toHaveAttribute('aria-current', 'page');
@@ -149,8 +164,8 @@ describe('the bar of places', () => {
       const other = screen.getByRole('link', { name });
       expect(other, name).not.toHaveAttribute('aria-current');
       expect(other, name).not.toHaveClass('active');
-      // Your picture is your place's glyph, ringed only when it is the place you are on.
-      expect(within(other).getByTestId(`${name.toLowerCase()}-${name === 'Profile' ? 'outline' : 'filled'}`)).toBeInTheDocument();
+      // The other places stay in outline, as on the phone's bar.
+      expect(within(other).getByTestId(`${name.toLowerCase()}-outline`)).toBeInTheDocument();
     }
   });
 
