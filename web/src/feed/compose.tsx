@@ -7,10 +7,14 @@ import { announcePosted } from './posted';
 // Loaded apart from the shell, and fetched before anyone presses a way in (lib/lazyPart.ts).
 const Composer = lazyPart(() => import('../composer/Composer').then((m) => m.Composer));
 
-/** What a way into the composer brings: the prompt it showed, carried on as the placeholder, or pictures chosen first. */
+/**
+ * What a way into the composer brings: the prompt it showed, carried on as the placeholder, pictures chosen first, or
+ * the post to quote (its id).
+ */
 export interface ComposeRequest {
   prompt?: string;
   files?: File[];
+  quoteOf?: string;
 }
 
 interface ComposeApi {
@@ -46,6 +50,7 @@ export function ComposeProvider({ children }: { children: React.ReactNode }): Re
             <Composer
               startFiles={request.files ?? NO_FILES}
               prompt={request.prompt}
+              quoteOf={request.quoteOf}
               onClose={() => setRequest(null)}
               onPosted={() => {
                 setRequest(null);

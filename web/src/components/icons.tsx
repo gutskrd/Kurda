@@ -131,6 +131,11 @@ import { AndroidLogo } from '@phosphor-icons/react/dist/icons/AndroidLogo';
 import { ChatsCircle } from '@phosphor-icons/react/dist/icons/ChatsCircle';
 import { Stamp } from '@phosphor-icons/react/dist/icons/Stamp';
 import { Barbell } from '@phosphor-icons/react/dist/icons/Barbell';
+// A post's camera and poll tools, quoting a post, and a post open to anyone's replies.
+import { Camera } from '@phosphor-icons/react/dist/icons/Camera';
+import { ChartBarHorizontal } from '@phosphor-icons/react/dist/icons/ChartBarHorizontal';
+import { Quotes } from '@phosphor-icons/react/dist/icons/Quotes';
+import { GlobeSimple } from '@phosphor-icons/react/dist/icons/GlobeSimple';
 import type { Icon } from '@phosphor-icons/react';
 import { useMemo } from 'react';
 import { HEVALO_GLYPHS, coinSvg, gemSvg, waterDropSvg, type CurrencyOptions, type HevaloGlyph } from '@kurda/shared';
@@ -251,6 +256,14 @@ export const RepostIcon = /*#__PURE__*/ drawn('repost', 22);
 export const RepostedIcon = /*#__PURE__*/ drawn('repost-done', 22);
 /** Starting a post. */
 export const PostIcon = /*#__PURE__*/ drawn('post', 22);
+/** Taking a picture with the device's camera for a post. */
+export const CameraIcon = /*#__PURE__*/ named(Camera, 22);
+/** A poll under a post's words: a few bars of different lengths. */
+export const PollIcon = /*#__PURE__*/ named(ChartBarHorizontal, 22);
+/** Quoting a post in one of your own. */
+export const QuoteIcon = /*#__PURE__*/ named(Quotes, 22);
+/** Open to everyone, such as a post anyone may reply to. */
+export const GlobeIcon = /*#__PURE__*/ named(GlobeSimple, 22);
 export const MenuIcon = /*#__PURE__*/ named(List, 22);
 export const CloseIcon = /*#__PURE__*/ named(X, 22);
 export const MoonIcon = /*#__PURE__*/ named(Moon, 20);

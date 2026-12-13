@@ -171,6 +171,11 @@ export const LARGE_ENOUGH = [
   '.bubble-menu-item',
   // A post's ⋯ options, each a row the menu wide (at least 176px) and 48px tall (styles/social.css).
   '.fcard-menu-item',
+  // A poll's choices to vote for, each the post wide and 48px tall; a quoted post, a card the post wide and at least
+  // 48px tall; and who may reply, each a row the sheet wide and 56px tall (feed/postAnswers.css).
+  '.poll-vote',
+  '.qcard',
+  '.reply-rule-row',
   // A section's checkbox rows, each the section wide and at least 48px tall (styles/pages.css).
   '.section-toggle',
   // Settings' two quick tiles, half the column wide and 104px tall (styles/settings.css).

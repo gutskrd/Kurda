@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { en } from '../i18n/en';
 import { translator } from '../i18n/I18nProvider';
 import type { ComposerPicture } from './PictureTiles';
-import { draftOf, editChanged, editRequest, postCheck, type Written } from './postCheck';
+import { draftOf, editChanged, editRequest, postCheck, quoteViewOf, type Written } from './postCheck';
 import type { ComposedPost } from './types';
 
 const t = translator(en);
@@ -75,6 +75,34 @@ describe('whether a post can go', () => {
   });
 });
 
+describe('a poll', () => {
+  const poll = (choices: string[], days: 1 | 3 | 7 = 1) => ({ choices, days });
+
+  it('goes with words and two different choices, and lets an unused third box go', () => {
+    expect(postCheck(written({ body: 'Çay an qehwe?', poll: poll(['Çay', 'Qehwe', '']) }), limits, t)).toEqual({ ready: true, empty: false, blocker: null });
+  });
+
+  it('asks for its question rather than calling the post empty', () => {
+    expect(postCheck(written({ body: '', poll: poll(['', '']) }), limits, t)).toEqual({
+      ready: false,
+      empty: false,
+      blocker: 'Write your question above the choices.',
+    });
+  });
+
+  it('says why its choices are not ready yet', () => {
+    const blocker = (choices: string[]) => postCheck(written({ body: 'Kîjan?', poll: poll(choices) }), limits, t).blocker;
+    expect(blocker(['Erê', ''])).toBe('Fill in every choice or remove it.');
+    expect(blocker(['Erê', ' erê '])).toBe('Each choice needs to be different.');
+  });
+
+  it('is told apart from pictures, as is a poll an edit keeps', () => {
+    expect(postCheck(written({ body: 'Kîjan?', pictures: [picture()], keptPoll: ['Erê', 'Na'] }), limits, t).blocker).toBe(
+      'A post can have pictures or a poll, not both.',
+    );
+  });
+});
+
 describe('the draft kept on this device', () => {
   it('keeps only pictures the server has, and leaves out a hidden title and source', () => {
     const draft = draftOf(
@@ -82,6 +110,13 @@ describe('the draft kept on this device', () => {
       { paper: [], on: {} },
     );
     expect(draft).toMatchObject({ title: '', sourceCredit: '', pictures: [{ mediaKey: 'a', localUri: 'https://cdn.test/a' }] });
+  });
+
+  it('keeps the poll, who may reply and the quoted post, and no poll beside pictures', () => {
+    const poll = { choices: ['Erê', ''], days: 3 as const };
+    const draft = draftOf(written({ poll, replyRule: 'friends', quoteOf: 'post-9' }), { paper: [], on: {} });
+    expect(draft).toMatchObject({ poll, replyRule: 'friends', quoteOf: 'post-9' });
+    expect(draftOf(written({ poll, pictures: [picture()] }), { paper: [], on: {} })).not.toHaveProperty('poll');
   });
 });
 
@@ -100,5 +135,30 @@ describe('an edit', () => {
     expect(patch).toEqual({ type: 'story', title: 'Rojek', body: 'Silav', media: [{ mediaKey: 'a', altText: 'Snow' }], meme: false, sourceCredit: null });
     expect('decor' in patch).toBe(false);
     expect(editRequest(post(), w, []).decor).toBeDefined();
+  });
+
+  it('sends who may reply only once it has changed', () => {
+    const before = post({ replyRule: 'friends' });
+    const same = written({ pictures: [picture()], replyRule: 'friends' });
+    expect(editChanged(before, same, false)).toBe(false);
+    expect(editRequest(before, same, null)).not.toHaveProperty('replyRule');
+    const changed = written({ pictures: [picture()], replyRule: 'anyone' });
+    expect(editChanged(before, changed, false)).toBe(true);
+    expect(editRequest(before, changed, null).replyRule).toBe('anyone');
+  });
+});
+
+describe('the card of a post being quoted', () => {
+  const author = { id: 'a1', username: 'dilan', avatarUrl: null };
+
+  it('shows a published post with its first picture, and how many there are', () => {
+    const view = quoteViewOf(post({ id: 'q1', author, body: 'Silav', poll: undefined }));
+    expect(view).toMatchObject({ gone: false, id: 'q1', author: { username: 'dilan', displayName: null }, excerpt: 'Silav', pictures: 1, poll: false });
+    expect(view.gone === false && view.image?.url).toBe('https://cdn.test/a');
+  });
+
+  it('is the gone card for a post not published or with no author', () => {
+    expect(quoteViewOf(post({ id: 'q2', author, status: 'draft' }))).toEqual({ gone: true, id: 'q2' });
+    expect(quoteViewOf(post({ id: 'q3' }))).toEqual({ gone: true, id: 'q3' });
   });
 });

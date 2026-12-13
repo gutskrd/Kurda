@@ -1,4 +1,4 @@
-import { STICKERS_MAX, type PostProblem } from '@kurda/shared';
+import { POLL_CHOICE_MAX, STICKERS_MAX, type PollProblem, type PostProblem } from '@kurda/shared';
 import type { MessageKey } from '../i18n/en';
 import type { Translate } from '../i18n/I18nProvider';
 import { describeError } from '../lib/api';
@@ -12,6 +12,10 @@ const CODE_KEY: Record<string, MessageKey> = {
   TITLE_REQUIRED: 'composer.error.titleRequired',
   TOO_LONG: 'composer.error.tooLong',
   MEME_NEEDS_PICTURE: 'composer.error.memeNeedsPicture',
+  POLL_NEEDS_QUESTION: 'composer.error.pollQuestion',
+  POLL_WITH_PICTURES: 'composer.error.pollWithPictures',
+  QUOTE_NOT_FOUND: 'composer.error.quoteNotFound',
+  QUOTE_NOT_ALLOWED: 'composer.error.quoteNotAllowed',
   INVALID_MEDIA: 'composer.error.pictureGone',
   MEDIA_IN_USE: 'composer.error.pictureGone',
   TRUST_VELOCITY: 'composer.error.slowDown',
@@ -45,10 +49,32 @@ export function composerErrorText(error: ApiError, t: Translate, maxPictures?: n
   if (accountLimitOf(error) || error.code === 'IMAGE_REJECTED') return describeError(error, t);
   if (error.code === 'TOO_MANY_PICTURES' && maxPictures) return t('composer.error.tooManyPictures', { max: maxPictures });
   if (error.code === 'DECOR_TOO_MANY_STICKERS') return t('composer.error.tooManyStickers', { max: STICKERS_MAX });
+  // The poll's reason rides beside the code (lib/api.ts keeps it in `details`).
+  const pollProblem = (error.details as { problem?: unknown } | undefined)?.problem;
+  if (error.code === 'POLL_INVALID' && isPollProblem(pollProblem)) return pollProblemText(pollProblem, t);
   const key = error.code ? CODE_KEY[error.code] : undefined;
   // A rate limit with a countdown goes to describeError, which shows it.
   if (key && !(error.kind === 'rate_limited' && error.retryAfterSec)) return t(key);
   return describeError(error, t);
+}
+
+const POLL_PROBLEMS: readonly PollProblem[] = ['count', 'empty', 'too-long', 'repeated', 'days'];
+const isPollProblem = (value: unknown): value is PollProblem => (POLL_PROBLEMS as readonly unknown[]).includes(value);
+
+/** Why a poll cannot go up yet, in the composer's words. */
+export function pollProblemText(problem: PollProblem, t: Translate): string {
+  switch (problem) {
+    case 'count':
+      return t('composer.error.pollCount');
+    case 'empty':
+      return t('composer.error.pollEmpty');
+    case 'too-long':
+      return t('composer.error.pollTooLong', { max: POLL_CHOICE_MAX });
+    case 'repeated':
+      return t('composer.error.pollRepeated');
+    case 'days':
+      return t('composer.error.pollDays');
+  }
 }
 
 /** Why the Post button is off, for the line beside it. */
@@ -62,6 +88,12 @@ export function problemText(problem: PostProblem, t: Translate): string {
       return t('composer.error.tooManyPictures', { max: problem.max });
     case 'MEME_NEEDS_PICTURE':
       return t('composer.error.memeNeedsPicture');
+    case 'POLL_NEEDS_QUESTION':
+      return t('composer.error.pollQuestion');
+    case 'POLL_WITH_PICTURES':
+      return t('composer.error.pollWithPictures');
+    case 'POLL_INVALID':
+      return pollProblemText(problem.problem, t);
     case 'TOO_LONG':
       return problem.field === 'title'
         ? t('composer.tooLong.title', { max: problem.max.toLocaleString() })

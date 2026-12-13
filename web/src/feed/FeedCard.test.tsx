@@ -164,7 +164,7 @@ describe('FeedCard', () => {
     renderApp(<FeedCard item={item({ engagement: engagement({ likes: 3400, reposts: 5_600_000, liked: true }) })} />);
     const like = await screen.findByRole('button', { name: 'Unlike (3,400)' });
     expect(like.querySelector('.fcard-count')?.textContent).toBe('3.4K');
-    expect(screen.getByRole('button', { name: 'Repost (5,600,000)' }).querySelector('.fcard-count')?.textContent).toBe('5.6M');
+    expect(screen.getByRole('button', { name: 'Repost or quote (5,600,000)' }).querySelector('.fcard-count')?.textContent).toBe('5.6M');
   });
 
   it('shortens counts in the reader’s language', () => {
@@ -179,7 +179,9 @@ describe('FeedCard', () => {
     renderApp(<FeedCard item={item({ engagement: engagement({ likes: 2, reposts: 1, liked: true, reposted: true, bookmarked: true }) })} />);
     const like = await screen.findByRole('button', { name: 'Unlike (2)' });
     expect(like).toHaveClass('fcard-like', 'is-on');
-    expect(screen.getByRole('button', { name: 'Undo repost (1)' })).toHaveClass('fcard-repost', 'is-on');
+    const repost = screen.getByRole('button', { name: 'Repost or quote (1)' });
+    expect(repost).toHaveClass('fcard-repost', 'is-on');
+    expect(repost).toHaveAttribute('aria-pressed', 'true');
     expect(screen.getByRole('button', { name: 'Remove from saved' })).toHaveClass('fcard-save', 'is-on');
   });
 
@@ -528,5 +530,111 @@ describe('a post written on paper', () => {
     expect(strip.style.getPropertyValue('--writing-face')).toBe("'ArefRuqaa-Regular', var(--font-sans)");
     expect(within(strip).getByText('سڵاو لە چیاکان')).toHaveClass('fcard-text');
     expect(strip.compareDocumentPosition(post.querySelector('.fcard-media')!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+});
+
+describe('the repost menu, a poll and a quoted post on a card', () => {
+  it('offers reposting and quoting from the repost button, and reposts from it', async () => {
+    signIn();
+    const { calls } = serve();
+    renderApp(<FeedCard item={item()} />);
+    const button = await screen.findByRole('button', { name: 'Repost or quote' });
+    expect(button).toHaveAttribute('aria-haspopup', 'menu');
+    expect(button).toHaveAttribute('aria-expanded', 'false');
+    await userEvent.click(button);
+    expect(button).toHaveAttribute('aria-expanded', 'true');
+    const menu = screen.getByRole('menu', { name: 'Repost or quote' });
+    expect(within(menu).getAllByRole('menuitem').map((m) => m.textContent)).toEqual(['Repost', 'Quote']);
+    expect(within(menu).getByRole('menuitem', { name: 'Repost' })).toHaveFocus();
+
+    await userEvent.click(within(menu).getByRole('menuitem', { name: 'Repost' }));
+    expect(screen.queryByRole('menu')).toBeNull();
+    await waitFor(() => expect(calls).toEqual(['POST /posts/library/s1/repost']));
+  });
+
+  it('holds quoting back, with why, where the author has limited who may answer', async () => {
+    signIn();
+    serve();
+    renderApp(<FeedCard item={item({ canReply: false, replyRule: 'friends' })} />);
+    await userEvent.click(await screen.findByRole('button', { name: 'Repost or quote' }));
+    const quote = screen.getByRole('menuitem', { name: 'Quote' });
+    expect(quote).toHaveAttribute('aria-disabled', 'true');
+    expect(quote).toHaveAccessibleDescription('Only the author’s friends can quote this');
+    // Focus starts on what can be pressed.
+    expect(screen.getByRole('menuitem', { name: 'Repost' })).toHaveFocus();
+    await userEvent.click(quote);
+    expect(screen.getByRole('menu')).toBeInTheDocument();
+    expect(screen.queryByRole('dialog')).toBeNull();
+
+    await userEvent.keyboard('{Escape}');
+    expect(screen.queryByRole('menu')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Repost or quote' })).toHaveFocus();
+  });
+
+  it('says only the author may quote a post closed to all but them', async () => {
+    signIn();
+    serve();
+    renderApp(<FeedCard item={item({ canReply: false, replyRule: 'author' })} />);
+    await userEvent.click(await screen.findByRole('button', { name: 'Repost or quote' }));
+    expect(screen.getByRole('menuitem', { name: 'Quote' })).toHaveAccessibleDescription('Only the author can quote this');
+  });
+
+  it('keeps the plain repost toggle on a photo and for a visitor', async () => {
+    signIn();
+    serve();
+    const { unmount } = renderApp(<FeedCard item={picture()} />);
+    const toggle = await screen.findByRole('button', { name: 'Repost' });
+    expect(toggle).not.toHaveAttribute('aria-haspopup');
+    unmount();
+    localStorage.clear();
+    renderApp(<FeedCard item={item()} />);
+    expect(screen.getByRole('button', { name: 'Sign in to repost' })).not.toHaveAttribute('aria-haspopup');
+  });
+
+  it('draws a poll under the words and the quoted post under the pictures', () => {
+    renderApp(
+      <FeedCard
+        item={picture({
+          targetType: 'library',
+          kind: 'gotin',
+          excerpt: 'Kîjan?',
+          poll: {
+            choices: [
+              { text: 'Erê', votes: null },
+              { text: 'Na', votes: null },
+            ],
+            voters: 0,
+            endsAt: new Date(Date.now() + 3 * 60 * 60 * 1000 + 60_000).toISOString(),
+            ended: false,
+            mine: null,
+            canVote: false,
+          },
+          quoted: {
+            gone: false,
+            id: 'q1',
+            author: { id: 'a2', username: 'zozan', displayName: null, avatarUrl: null },
+            kind: 'gotin',
+            title: null,
+            excerpt: 'Silav li we',
+            image: null,
+            pictures: 0,
+            poll: false,
+            at: new Date().toISOString(),
+          },
+        })}
+      />,
+    );
+    const post = screen.getByRole('article');
+    const poll = within(post).getByRole('group', { name: 'Poll' });
+    expect(within(poll).getByRole('button', { name: 'Vote for Erê' })).toBeInTheDocument();
+    expect(poll).toHaveTextContent('3 hours left');
+    const quoted = within(post).getByRole('link', { name: /Silav li we/ });
+    expect(quoted).toHaveAttribute('href', '/app/library/q1');
+    expect(post.querySelector('.fcard-media')!.compareDocumentPosition(quoted) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it('shows a quoted post that is gone as gone', () => {
+    renderApp(<FeedCard item={item({ quoted: { gone: true, id: 'q1' } })} />);
+    expect(within(screen.getByRole('article')).getByText('This post is unavailable.')).toBeInTheDocument();
   });
 });

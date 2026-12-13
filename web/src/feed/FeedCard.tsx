@@ -13,17 +13,19 @@ import { PostGiftButton, PostGiftsRow } from './PostGifts';
 import { PostMenu } from './PostMenu';
 import { useQuiet } from './quiet';
 import { useI18n, useT } from '../i18n/I18nProvider';
-import type { Translate } from '../i18n/I18nProvider';
 import type { ApiError, FeedItem } from '../lib/types';
 import { useGrowsFrom, useGrowsInto } from '../lib/viewTransition';
-import { lastSeen } from '../social/time';
+import { PollBlock } from './PollBlock';
+import { fullDate, postAge } from './postAge';
+import { QuoteCard } from './QuoteCard';
+import { RepostMenu } from './RepostMenu';
 
 import { CARD_LABEL_KEY, cardKind } from './postKinds';
 import { PostPictures } from '../composer/PostPictures';
 import { HeldPost } from '../pictures/PictureCheck';
 import { writingFaceStyle } from '../lib/writingFaces';
 import { PostOnPaper, PostStrip, decorated, pictureStickers } from './PostPaper';
-import { dayLabel, type FeedImage } from '@kurda/shared';
+import type { FeedImage, PostPollView, ReplyRule } from '@kurda/shared';
 
 type Kind = 'like' | 'bookmark' | 'repost';
 
@@ -35,7 +37,8 @@ type Kind = 'like' | 'bookmark' | 'repost';
  * see it, and it cannot be passed on. A wall swaps in only the post a like or a gift changed and keeps its callbacks, so
  * only that card draws again. A post written on paper shows its words on the sheet, or over pictures on a strip of the
  * paper's colour, in its writer's face (PostPaper.tsx); any other is shown as it always was. Stickers stay where they
- * were stuck, on the paper or on a picture.
+ * were stuck, on the paper or on a picture. A poll sits under the words, outside their link so a vote stays on the wall,
+ * and a quoted post under the pictures.
  */
 export const FeedCard = memo(function FeedCard({
   item,
@@ -68,6 +71,9 @@ export const FeedCard = memo(function FeedCard({
   const quiet = useQuiet();
   const sendShown = useOptimisticSend();
   const signedIn = status === 'signedIn';
+  // The post as it is now, for a vote or a rule saved after another change to it.
+  const latest = useRef(item);
+  latest.current = item;
 
   /** A double click on a picture likes the post; another never takes the like back. */
   function likeFromPicture(): void {
@@ -168,6 +174,7 @@ export const FeedCard = memo(function FeedCard({
           onOpenProfile={item.author.unavailable ? undefined : () => openProfile({ kind: 'user', userId: item.author.id, username: item.author.username })}
           onBlocked={blocked}
           onBlockRefused={() => setGone(false)}
+          onReplyRule={(replyRule: ReplyRule) => onChanged?.({ ...latest.current, replyRule })}
           quiet={onWall ? { notInterested: () => quiet.notInterested(item), mute: () => quiet.mute(item) } : undefined}
         />
       </header>
@@ -184,6 +191,8 @@ export const FeedCard = memo(function FeedCard({
           </Link>
         ))}
 
+      {item.poll && <PollBlock postId={item.id} poll={item.poll} onChange={(poll: PostPollView) => onChanged?.({ ...latest.current, poll })} />}
+
       {pictures.length > 0 && (
         <div className="fcard-media">
           {/* A slideshow when there are several; each opens full size, so they sit outside any link (composer/PostPictures). */}
@@ -196,12 +205,14 @@ export const FeedCard = memo(function FeedCard({
         </div>
       )}
 
+      {item.quoted && <QuoteCard quote={item.quoted} />}
+
       <PostActions item={item} engage={engage} waiting={waiting} onComment={onPage?.onComment} />
     </article>
   );
 });
 
-interface Engage {
+export interface Engage {
   /** The post's likes, reposts and saves as the reader sees them, including unanswered presses. */
   engagement: FeedItem['engagement'];
   /** Turned on by a press here; only then does its icon pop. */
@@ -365,8 +376,12 @@ export function PostActions({
         </Link>
       )}
 
-      {/* Repost to your profile: a toggle like the heart. Your own posts can be reposted, to bring old ones back up. */}
-      {!unshared && (
+      {/*
+        Repost to your profile: a toggle like the heart. Your own posts can be reposted, to bring old ones back up. A
+        signed-in reader of a written post is offered quoting it beside the repost.
+      */}
+      {!unshared && signedIn && item.targetType === 'library' && <RepostMenu item={item} engage={engage} held={held} />}
+      {!unshared && !(signedIn && item.targetType === 'library') && (
         <button
           type="button"
           className={`fcard-act fcard-repost${e.reposted ? ' is-on' : ''}${justOn?.kind === 'repost' ? ' just-on' : ''}`}
@@ -467,17 +482,4 @@ function useRowFit(row: React.RefObject<HTMLElement | null>, key: string): void 
     watch?.observe(el);
     return () => watch?.disconnect();
   }, [row, key]);
-}
-
-/** How long ago, briefly: "5m ago", "3h ago" or "2d ago" within a week, then the date; the full time is the title. */
-function postAge(iso: string, t: Translate, locale: string): string {
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return '';
-  if (Date.now() - d.getTime() < 7 * 24 * 60 * 60 * 1000) return lastSeen(iso, t);
-  return dayLabel(d, new Date(), { locale, today: t('feed.today'), yesterday: t('feed.yesterday') });
-}
-
-function fullDate(iso: string, locale: string): string | undefined {
-  const d = new Date(iso);
-  return Number.isNaN(d.getTime()) ? undefined : d.toLocaleString(locale, { dateStyle: 'long', timeStyle: 'short' });
 }

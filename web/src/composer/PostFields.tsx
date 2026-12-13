@@ -11,12 +11,15 @@ export function TitleField({
   type,
   onType,
   onKeyDown,
+  inputRef,
 }: {
   title: string;
   onTitle: (title: string) => void;
   type: WrittenPostType | null;
   onType: (type: WrittenPostType | null) => void;
   onKeyDown: (e: React.KeyboardEvent<HTMLElement>) => void;
+  /** The title box, for the composer to focus when the title is added from its menu. */
+  inputRef?: React.Ref<HTMLInputElement>;
 }): React.JSX.Element {
   const t = useT();
   const id = useId();
@@ -27,6 +30,7 @@ export function TitleField({
         {t('post.title')}
       </label>
       <input
+        ref={inputRef}
         id={id}
         dir={textDir(title)}
         className="input cmp-input cmp-title-input"
@@ -60,10 +64,13 @@ export function SourceField({
   source,
   onSource,
   onKeyDown,
+  inputRef,
 }: {
   source: string;
   onSource: (source: string) => void;
   onKeyDown: (e: React.KeyboardEvent<HTMLElement>) => void;
+  /** The source box, for the composer to focus when it is added from its menu. */
+  inputRef?: React.Ref<HTMLInputElement>;
 }): React.JSX.Element {
   const t = useT();
   const id = useId();
@@ -74,6 +81,7 @@ export function SourceField({
         {t('composer.source')}
       </label>
       <input
+        ref={inputRef}
         id={id}
         dir={textDir(source)}
         className="input cmp-input"

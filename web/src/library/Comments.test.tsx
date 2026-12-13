@@ -176,6 +176,44 @@ function heldPosts(thread: unknown[] = []) {
   return { posts, deletes };
 }
 
+describe('Comments on a post closed to this reader', () => {
+  it('says who may reply in place of the box, and offers no reply under a comment', async () => {
+    signIn();
+    const { fetch } = commentFetch([comment('c1', 'Silav')]);
+    vi.stubGlobal('fetch', fetch);
+    renderApp(<Comments postId="p1" commentCount={1} replyRule="friends" closed />);
+
+    expect(await screen.findByText('Silav')).toBeInTheDocument();
+    expect(screen.getByText('Only the author’s friends can reply')).toHaveClass('replies-closed');
+    expect(screen.queryByLabelText('Add a comment…')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Reply' })).toBeNull();
+  });
+
+  it('closes the box with a notice when the author closed replies meanwhile', async () => {
+    signIn();
+    const notices: string[] = [];
+    const stop = onNotice((text) => notices.push(text));
+    const fetch = vi.fn(async (url: string, init?: RequestInit) => {
+      if (url.includes('/me') && !url.includes('comments')) return jsonResponse(200, { user: { id: 'me', username: 'me' } });
+      if ((init?.method ?? 'GET') === 'POST') return jsonResponse(403, { code: 'REPLIES_CLOSED', message: 'closed' });
+      return jsonResponse(200, { comments: [comment('c1', 'Silav')] });
+    });
+    vi.stubGlobal('fetch', fetch);
+    renderApp(<Comments postId="p1" commentCount={1} replyRule="author" />);
+
+    const box = await screen.findByLabelText('Add a comment…');
+    await userEvent.type(box, 'Bersiv');
+    await userEvent.click(within(box.closest('form')!).getByRole('button'));
+    await waitFor(() => expect(notices).toEqual(['Only the author can reply']));
+    expect(screen.getByText('Only the author can reply')).toHaveClass('replies-closed');
+    expect(screen.queryByLabelText('Add a comment…')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Reply' })).toBeNull();
+    // The count is back to what the server has.
+    expect(screen.getByText('1 comment')).toBeInTheDocument();
+    stop();
+  });
+});
+
 describe('Comments shown before the server has them', () => {
   it('shows a comment at once as sending, then as sent in the same place', async () => {
     signIn();

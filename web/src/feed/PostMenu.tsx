@@ -1,4 +1,5 @@
 import { Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { DEFAULT_REPLY_RULE, type ReplyRule } from '@kurda/shared';
 import { useAuth } from '../auth/AuthProvider';
 import { Button } from '../components/Button';
 import { CloseButton } from '../components/CloseButton';
@@ -7,9 +8,11 @@ import { IconSwap } from '../components/IconSwap';
 import { BlockIcon, CheckIcon, FlagIcon, LinkIcon, MoreIcon, MuteIcon, NotInterestedIcon, ShareIcon, TrashIcon, UserIcon } from '../components/icons';
 import { useT } from '../i18n/I18nProvider';
 import type { FeedItem } from '../lib/types';
+import { useOptimistic } from '../lib/optimistic';
 import { useBlock } from '../reports/block';
 import { keepInView } from '../reports/keepInView';
 import { ReportSheet } from '../reports/ReportSheet';
+import { ReplyRuleSheet, RuleIcon } from './ReplyRuleSheet';
 
 /** How long "Copied" shows before the menu closes on its own. */
 const COPIED_MS = 1400;
@@ -17,13 +20,13 @@ const COPIED_MS = 1400;
 type Panel = 'menu' | 'block';
 
 /** A post as its menu needs it, on the wall or on its own page. */
-export type MenuPost = Pick<FeedItem, 'targetType' | 'id' | 'href' | 'review' | 'title' | 'author'>;
+export type MenuPost = Pick<FeedItem, 'targetType' | 'id' | 'href' | 'review' | 'title' | 'author' | 'replyRule'>;
 
 /**
  * The ⋯ menu in a post's header, kept out of the everyday action row, in groups split by hairlines: passing it on (copy
  * the link, share it out), the wall (not interested), the author's profile, and the author (mute, report, block after a
- * confirming step), the heavier ones last. On your own post: the link, then delete, which confirms in place
- * (components/ConfirmButton). Signed out, only the link.
+ * confirming step), the heavier ones last. On your own post: the link, who may reply to and quote it (a sheet that saves
+ * each pick at once), then delete, which confirms in place (components/ConfirmButton). Signed out, only the link.
  */
 export function PostMenu({
   item,
@@ -31,6 +34,7 @@ export function PostMenu({
   onOpenProfile,
   onBlocked,
   onBlockRefused,
+  onReplyRule,
   quiet,
 }: {
   item: MenuPost;
@@ -42,16 +46,24 @@ export function PostMenu({
   onBlocked?: () => void;
   /** The server refused the block: the card comes back. */
   onBlockRefused?: () => void;
+  /** The author's new choice of who may reply, once the server has it; offered on a written post that has this. */
+  onReplyRule?: (rule: ReplyRule) => void;
   /** On a wall: hide this post, or mute its author (feed/quiet.ts). Absent elsewhere, where neither changes what is shown. */
   quiet?: { notInterested: () => void; mute: () => void };
 }): React.JSX.Element | null {
   const t = useT();
-  const { user, status } = useAuth();
+  const { client, user, status } = useAuth();
   const block = useBlock();
   const [panel, setPanel] = useState<Panel | null>(null);
   const [reporting, setReporting] = useState(false);
   const [copied, setCopied] = useState(false);
   const [canShareOut, setCanShareOut] = useState(false);
+  const [choosingRule, setChoosingRule] = useState(false);
+  const [rule, setRule] = useOptimistic<ReplyRule>(
+    item.replyRule ?? DEFAULT_REPLY_RULE,
+    (replyRule) => client.patch(`/library/posts/${item.id}`, { replyRule }),
+    { onSaved: (_data, sent) => onReplyRule?.(sent) },
+  );
   const wrapRef = useRef<HTMLSpanElement>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
   const listRef = useRef<HTMLSpanElement>(null);
@@ -152,6 +164,13 @@ export function PostMenu({
       ),
     ],
     [
+      mine && item.targetType === 'library' && onReplyRule && (
+        <button key="reply-rule" type="button" role="menuitem" className="user-menu-item fcard-menu-item" onClick={() => pick(() => setChoosingRule(true))}>
+          <RuleIcon rule={rule} size={18} /> {t('reply.sheet.title')}
+        </button>
+      ),
+    ],
+    [
       other && quiet && (
         <button key="not-interested" type="button" role="menuitem" className="user-menu-item fcard-menu-item" onClick={() => pick(quiet.notInterested)}>
           <NotInterestedIcon size={18} /> {t('feed.notInterested')}
@@ -245,6 +264,7 @@ export function PostMenu({
           </span>
         </span>
       )}
+      {mine && onReplyRule && <ReplyRuleSheet open={choosingRule} value={rule} onPick={setRule} onClose={() => setChoosingRule(false)} />}
       {signedIn && !mine && (
         <ReportSheet
           open={reporting}

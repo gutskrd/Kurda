@@ -3,9 +3,10 @@ import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event';
 import { DEFAULT_PAPER, PAPER_RULE, PAPER_TOP, STICKERS_MAX, STICKER_SIZE, postDraftStorageKey, type LetterDecor } from '@kurda/shared';
 import { ApiClient } from '../lib/api';
-import type { ApiResult } from '../lib/types';
+import type { ApiResult, FeedItem } from '../lib/types';
 import { PostButton } from '../feed/PostButton';
 import { ComposeProvider } from '../feed/compose';
+import { FeedCard } from '../feed/FeedCard';
 import { usePosted } from '../feed/posted';
 import { jsonResponse, renderApp } from '../test/utils';
 import { Composer } from './Composer';
@@ -612,7 +613,8 @@ describe('the composer', () => {
     await open();
     expect(screen.getByText('Post what you made. Quoting someone? Add the source.')).toBeInTheDocument();
     await userEvent.type(box(), '“Ez im, ez im, ez im Kurd.”');
-    await userEvent.click(screen.getByRole('button', { name: 'Add a source or credit' }));
+    await userEvent.click(screen.getByRole('button', { name: 'More options' }));
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Add a source or credit' }));
     await userEvent.type(screen.getByLabelText('Source or credit'), 'Cegerxwîn');
     await userEvent.click(postButton());
     await waitFor(() => expect(sent('POST', '/library/posts')).toHaveLength(1));
@@ -716,6 +718,216 @@ describe('the composer', () => {
   });
 });
 
+describe('a poll, who may reply, and a quote', () => {
+  const choice = (n: number) => screen.getByRole('textbox', { name: `Choice ${n}` });
+
+  it('opens a poll under the words, takes up to four choices, and posts it with how long it stays open', async () => {
+    answers['POST /library/posts'] = () => jsonResponse(201, posted());
+    await open();
+    await userEvent.type(box(), 'Çay an qehwe?');
+    await userEvent.click(screen.getByRole('button', { name: 'Add a poll' }));
+    expect(screen.getByRole('button', { name: 'Add a poll' })).toHaveAttribute('aria-pressed', 'true');
+    // Words are written, so the first choice is where the writer goes next.
+    await waitFor(() => expect(choice(1)).toHaveFocus());
+    expect(box()).toHaveAttribute('placeholder', 'Ask a question…');
+    expect(choice(1)).toHaveAttribute('maxLength', '40');
+    // The first two cannot be taken away.
+    expect(screen.queryByRole('button', { name: 'Remove choice 2' })).toBeNull();
+
+    await userEvent.type(choice(1), 'Çay');
+    await userEvent.type(choice(2), 'Qehwe');
+    await userEvent.click(screen.getByRole('button', { name: 'Add a choice' }));
+    expect(choice(3)).toHaveFocus();
+    await userEvent.type(choice(3), 'Av');
+    await userEvent.click(screen.getByRole('button', { name: 'Add a choice' }));
+    expect(choice(4)).toHaveFocus();
+    // Four is all a poll takes.
+    expect(screen.queryByRole('button', { name: 'Add a choice' })).toBeNull();
+    await userEvent.click(screen.getByRole('button', { name: 'Remove choice 4' }));
+    expect(screen.queryByRole('textbox', { name: 'Choice 4' })).toBeNull();
+    expect(choice(3)).toHaveFocus();
+    expect(screen.getByRole('button', { name: 'Add a choice' })).toBeInTheDocument();
+
+    const length = screen.getByRole('group', { name: 'Poll length' });
+    expect(within(length).getByRole('radio', { name: '1 day' })).toBeChecked();
+    await userEvent.click(within(length).getByRole('radio', { name: '3 days' }));
+    expect(within(length).getByRole('radio', { name: '3 days' })).toBeChecked();
+    expect(within(length).getByRole('radio', { name: '1 week' })).not.toBeChecked();
+
+    await userEvent.click(postButton());
+    await waitFor(() => expect(sent('POST', '/library/posts')).toHaveLength(1));
+    expect(sent('POST', '/library/posts')[0]!.body).toEqual({ type: 'gotin', body: 'Çay an qehwe?', poll: { choices: ['Çay', 'Qehwe', 'Av'], days: 3 } });
+  });
+
+  it('starts at the question when the box is empty, and asks for one before Post', async () => {
+    await open();
+    await userEvent.click(screen.getByRole('button', { name: 'Add a poll' }));
+    await waitFor(() => expect(box()).toHaveFocus());
+    expect(screen.getByRole('group', { name: 'Poll' })).toBeInTheDocument();
+    await userEvent.type(choice(1), 'Erê');
+    await userEvent.type(choice(2), 'Na');
+    expect(postButton()).toBeDisabled();
+    expect(screen.getByText('Write your question above the choices.')).toBeInTheDocument();
+    // Pressed again, the tool takes the poll away.
+    await userEvent.click(screen.getByRole('button', { name: 'Add a poll' }));
+    expect(screen.queryByRole('group', { name: 'Poll' })).toBeNull();
+  });
+
+  it('keeps pictures and a poll apart, and says why when the other is pressed', async () => {
+    await open();
+    await userEvent.click(screen.getByRole('button', { name: 'Add a poll' }));
+    const photos = screen.getByRole('button', { name: 'Add a picture (0 of 10)' });
+    expect(photos).toHaveAttribute('aria-disabled', 'true');
+    await userEvent.click(photos);
+    await waitFor(() => expect(document.querySelector('.btn-why')).toHaveTextContent('Remove the poll to add pictures'));
+    // Pictures given another way are turned away too.
+    await addPictures(aPicture());
+    expect(uploads).toHaveLength(0);
+
+    expect(screen.getByRole('group', { name: 'Poll' })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Remove poll' }));
+    expect(screen.queryByRole('group', { name: 'Poll' })).toBeNull();
+    await addPictures(aPicture());
+    expect(uploads).toEqual(['/images/upload']);
+    const pollTool = screen.getByRole('button', { name: 'Add a poll' });
+    expect(pollTool).toHaveAttribute('aria-disabled', 'true');
+    await userEvent.click(pollTool);
+    await waitFor(() => expect(document.querySelector('.btn-why')).toHaveTextContent('Remove the pictures to add a poll'));
+    expect(screen.queryByRole('group', { name: 'Poll' })).toBeNull();
+  });
+
+  it('brings a poll back with the draft', async () => {
+    await open();
+    await userEvent.type(box(), 'Kîjan?');
+    await userEvent.click(screen.getByRole('button', { name: 'Add a poll' }));
+    await userEvent.type(choice(1), 'Çay');
+    await userEvent.type(choice(2), 'Qehwe');
+    await userEvent.click(screen.getByRole('radio', { name: '1 week' }));
+    await waitFor(() => expect(localStorage.getItem(postDraftStorageKey(ME.id))).toContain('Qehwe'));
+
+    await userEvent.keyboard('{Escape}');
+    await userEvent.click(screen.getByRole('button', { name: 'Keep draft' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Post something' }));
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Write' }));
+    expect(await screen.findByRole('textbox', { name: 'Choice 1' })).toHaveValue('Çay');
+    expect(choice(2)).toHaveValue('Qehwe');
+    expect(screen.getByRole('radio', { name: '1 week' })).toBeChecked();
+  });
+
+  it('sends who may reply, chosen from the chip, and starts the next post there', async () => {
+    answers['POST /library/posts'] = () => jsonResponse(201, posted());
+    await open();
+    await userEvent.type(box(), 'Tenê ji bo hevalan');
+    await userEvent.click(screen.getByRole('button', { name: 'Anyone can reply' }));
+    const sheet = screen.getByRole('dialog', { name: 'Who can reply and quote' });
+    expect(within(sheet).getByRole('radio', { name: 'Anyone' })).toBeChecked();
+    expect(within(sheet).getByText('You can always reply to your own post.')).toBeInTheDocument();
+    await userEvent.click(within(sheet).getByRole('radio', { name: 'Your friends' }));
+    await userEvent.click(within(sheet).getByRole('button', { name: 'Done' }));
+    expect(screen.queryByRole('dialog', { name: 'Who can reply and quote' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Friends can reply' })).toBeInTheDocument();
+
+    await userEvent.click(postButton());
+    await waitFor(() => expect(sent('POST', '/library/posts')).toHaveLength(1));
+    expect(sent('POST', '/library/posts')[0]!.body).toEqual({ type: 'gotin', body: 'Tenê ji bo hevalan', replyRule: 'friends' });
+
+    // The next post starts where this one did.
+    await userEvent.click(screen.getByRole('button', { name: 'Post something' }));
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Write' }));
+    expect(await screen.findByRole('button', { name: 'Friends can reply' })).toBeInTheDocument();
+  });
+
+  it('opens who may reply from the ⋯ menu too, and sends nothing for anyone', async () => {
+    answers['POST /library/posts'] = () => jsonResponse(201, posted());
+    localStorage.setItem(`hevalo_reply_rule:${ME.id}`, 'author');
+    await open();
+    expect(screen.getByRole('button', { name: 'Only you can reply' })).toBeInTheDocument();
+    await userEvent.type(box(), 'Silav');
+    await userEvent.click(screen.getByRole('button', { name: 'More options' }));
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Who can reply and quote…' }));
+    await userEvent.click(within(screen.getByRole('dialog', { name: 'Who can reply and quote' })).getByRole('radio', { name: 'Anyone' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Done' }));
+    await userEvent.click(postButton());
+    await waitFor(() => expect(sent('POST', '/library/posts')).toHaveLength(1));
+    expect(sent('POST', '/library/posts')[0]!.body).toEqual({ type: 'gotin', body: 'Silav' });
+  });
+
+  it('adds and takes away the title from the ⋯ menu, and starts over only on a second press', async () => {
+    await open();
+    await userEvent.type(box(), 'Kîjan?');
+    await userEvent.click(screen.getByRole('button', { name: 'Add a poll' }));
+    await userEvent.click(screen.getByRole('button', { name: 'More options' }));
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Add a title' }));
+    await waitFor(() => expect(screen.getByLabelText('Title')).toHaveFocus());
+    await userEvent.click(screen.getByRole('button', { name: 'More options' }));
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Remove the title' }));
+    expect(screen.queryByLabelText('Title')).toBeNull();
+
+    await userEvent.click(screen.getByRole('button', { name: 'More options' }));
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Start over' }));
+    // Asked first: one press changes nothing.
+    expect(box()).toHaveValue('Kîjan?');
+    await userEvent.click(screen.getByRole('menuitem', { name: /^Start over/ }));
+    expect(box()).toHaveValue('');
+    expect(screen.queryByRole('group', { name: 'Poll' })).toBeNull();
+    expect(localStorage.getItem(postDraftStorageKey(ME.id))).toBeNull();
+  });
+
+  it('quotes a post from its repost menu: shows its card, and sends which post it quotes', async () => {
+    const quotedPost = posted({ id: 'q-1', authorId: 'a1', author: { id: 'a1', username: 'dilan', avatarUrl: null }, body: 'Rojeke em derketin rê.' });
+    answers['GET /library/posts/q-1'] = () => jsonResponse(200, quotedPost);
+    answers['POST /library/posts'] = () => jsonResponse(201, posted());
+    const card: FeedItem = {
+      key: 'library:q-1',
+      targetType: 'library',
+      id: 'q-1',
+      kind: 'gotin',
+      author: { id: 'a1', username: 'dilan', avatarUrl: null },
+      title: null,
+      excerpt: 'Rojeke em derketin rê.',
+      imageUrl: null,
+      href: '/app/library/q-1',
+      viewCount: 0,
+      commentCount: 0,
+      engagement: { likes: 0, bookmarks: 0, reposts: 0, liked: false, bookmarked: false, reposted: false },
+      at: '2026-10-14T10:00:00Z',
+    };
+    renderApp(<ComposeProvider><FeedCard item={card} /></ComposeProvider>, ['/app']);
+    await userEvent.click(await screen.findByRole('button', { name: 'Repost or quote' }));
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Quote' }));
+    const dialog = await screen.findByRole('dialog', { name: 'New post' });
+    const quote = await waitFor(() => {
+      const found = dialog.querySelector<HTMLElement>('.qcard:not(.is-gone)');
+      expect(found).not.toBeNull();
+      return found!;
+    });
+    expect(within(quote).getByText('Rojeke em derketin rê.')).toBeInTheDocument();
+    expect(within(quote).getByText('@dilan')).toBeInTheDocument();
+    // Shown in place, not as a way off the composer.
+    expect(within(dialog).queryByRole('link', { name: /dilan/ })).toBeNull();
+
+    await userEvent.type(box(), 'Bixwînin!');
+    await userEvent.click(postButton());
+    await waitFor(() => expect(sent('POST', '/library/posts')).toHaveLength(1));
+    expect(sent('POST', '/library/posts')[0]!.body).toEqual({ type: 'gotin', body: 'Bixwînin!', quoteOf: 'q-1' });
+  });
+
+  it('lets a quote go, and shows one no longer there as gone', async () => {
+    answers['GET /library/posts/q-2'] = () => jsonResponse(404, { code: 'NOT_FOUND', message: 'not found' });
+    answers['POST /library/posts'] = () => jsonResponse(201, posted());
+    const onPosted = vi.fn();
+    renderApp(<Composer quoteOf="q-2" onClose={() => undefined} onPosted={onPosted} />);
+    expect(await screen.findByText('This post is unavailable.')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Remove quote' }));
+    expect(screen.queryByText('This post is unavailable.')).toBeNull();
+    expect(box()).toHaveFocus();
+    await userEvent.type(box(), 'Silav');
+    await userEvent.click(postButton());
+    await waitFor(() => expect(onPosted).toHaveBeenCalled());
+    expect(sent('POST', '/library/posts')[0]!.body).toEqual({ type: 'gotin', body: 'Silav' });
+  });
+});
+
 describe('editing a post', () => {
   it('changes the words and a picture’s description, and takes a picture off', async () => {
     const post = posted({
@@ -753,6 +965,33 @@ describe('editing a post', () => {
     });
     // No picture was uploaded for an edit that only removed one.
     expect(uploads).toHaveLength(0);
+  });
+
+  it('shows a poll as it stands, which cannot change, and saves who may reply once changed', async () => {
+    const post = posted({
+      id: 'p-12',
+      body: 'Kîjan?',
+      replyRule: 'friends',
+      poll: { choices: [{ text: 'Erê', votes: 2 }, { text: 'Na', votes: 1 }], voters: 3, endsAt: AHEAD, ended: false, mine: null, canVote: false },
+    });
+    answers['PATCH /library/posts/p-12'] = () => jsonResponse(200, post);
+    const onPosted = vi.fn();
+    renderApp(<Composer editing={post} onClose={() => undefined} onPosted={onPosted} />);
+    const locked = await screen.findByRole('group', { name: 'Poll' });
+    expect(within(locked).getByText('Erê')).toBeInTheDocument();
+    expect(within(locked).queryByRole('textbox')).toBeNull();
+    expect(locked).toHaveAccessibleDescription('Polls can’t be changed after posting.');
+    // A poll is only added to a new post, and pictures stay off beside it.
+    expect(screen.queryByRole('button', { name: 'Add a poll' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Add a picture (0 of 10)' })).toHaveAttribute('aria-disabled', 'true');
+
+    await userEvent.click(screen.getByRole('button', { name: 'Friends can reply' }));
+    await userEvent.click(screen.getByRole('radio', { name: 'Only you' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Done' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(onPosted).toHaveBeenCalled());
+    expect(sent('PATCH', '/library/posts/p-12')[0]!.body).toMatchObject({ body: 'Kîjan?', replyRule: 'author' });
+    expect(sent('PATCH', '/library/posts/p-12')[0]!.body).not.toHaveProperty('poll');
   });
 
   it('keeps a long post editable at its own length after Hevalo+ ends, but no longer', async () => {
