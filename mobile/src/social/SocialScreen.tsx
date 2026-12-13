@@ -67,7 +67,7 @@ export function SocialScreen({ onExit }: { onExit: () => void }) {
   const navigation = useNavigation<RootNavigation>();
   const { colors } = useTheme();
 
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   // In right-to-left languages the rows start on the right, as the request tickets above do.
   const dir = useDirection();
   const tabBarInset = useTabBarInset();
@@ -424,7 +424,7 @@ export function SocialScreen({ onExit }: { onExit: () => void }) {
                           </Text>
                         </PressableScale>
                       </TicketSlip>,
-                      mutualText(t, s.mutualCount),
+                      mutualText(t, s.mutualCount, locale),
                     );
                   })}
                 </View>

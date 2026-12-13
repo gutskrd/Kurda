@@ -480,7 +480,7 @@ function ConversationRow({
   const { t } = useI18n();
   const dir = useDirection();
   const unread = row.unread > 0;
-  const line = row.kind === 'direct' ? preview(row.chat) : groupLine(row.group, t);
+  const line = row.kind === 'direct' ? preview(row.chat) : groupLine(row.group, t, locale);
   // A gift or a game has no words of its own: its mark goes before the line that stands in for them.
   const mark = previewIcon((row.kind === 'direct' ? row.chat.lastKind : row.group.lastKind) ?? undefined);
   const when = listTime(row.at, locale);
@@ -540,8 +540,8 @@ function ConversationRow({
 }
 
 /** A group's last line: who wrote its newest message and what, or how many are in it while nothing has been said. */
-function groupLine(group: GroupConversation, t: Translate): string {
-  if (!group.lastKind) return membersLine(t, group.memberCount);
+function groupLine(group: GroupConversation, t: Translate, locale: string): string {
+  if (!group.lastKind) return membersLine(t, group.memberCount, locale);
   const said = messagePreview({ lastMessage: group.lastMessage ?? '', lastKind: group.lastKind }, t);
   if (group.lastFromMe) return t('chat.lastFromYou', { preview: said });
   return group.lastSender ? t('chat.lastFrom', { name: group.lastSender, preview: said }) : said;

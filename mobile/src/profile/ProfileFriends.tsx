@@ -110,7 +110,7 @@ export function ProfileFriends({
             </Pressable>
           ))}
           {total > friends.length ? (
-            <Text style={[styles.names, dir.text, { color: colors.textSecondary }]}>{t('profile.friendsMore', { count: total - friends.length })}</Text>
+            <Text style={[styles.names, dir.text, { color: colors.textSecondary }]}>{t('profile.friendsMore', { count: formatCompact(total - friends.length, locale) })}</Text>
           ) : null}
         </SheetScrollView>
       </BottomSheet>

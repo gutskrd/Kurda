@@ -1,6 +1,6 @@
 import { Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { giftMeaning, type BagArrival, type GiftBagView } from '@kurda/shared';
+import { compactCount, giftMeaning, type BagArrival, type GiftBagView } from '@kurda/shared';
 import { useAuth } from '../auth/AuthProvider';
 import { CloseButton } from '../components/CloseButton';
 import { useI18n, useT } from '../i18n/I18nProvider';
@@ -105,7 +105,7 @@ export function BagNews(): React.JSX.Element | null {
         <span className="bag-news-words">
           <span className="bag-news-title">
             {many ? (
-              t('bag.news.many', { count: arrivals.length.toLocaleString(locale) })
+              t('bag.news.many', { count: compactCount(arrivals.length, locale) })
             ) : (
               <>
                 {before}

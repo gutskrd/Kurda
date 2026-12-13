@@ -514,7 +514,8 @@ function Conversations({
 /** A group's line in the list: who said the newest thing and what, or how many are in it while nothing is said yet. */
 function GroupLine({ group }: { group: MyGroup }): React.JSX.Element {
   const t = useT();
-  if (!group.lastKind) return <>{membersLine(t, group.memberCount)}</>;
+  const locale = useLocale();
+  if (!group.lastKind) return <>{membersLine(t, group.memberCount, locale)}</>;
   return (
     <>
       {group.lastFromMe ? t('chat.youPrefix') : group.lastSender ? t('chat.fromPrefix', { name: group.lastSender }) : null}
@@ -598,6 +599,7 @@ function NewMessage({ onChosen }: { onChosen: () => void }): React.JSX.Element {
 /** The caller's groups only, since groups are private; with none, the way to start one. */
 function GroupsList({ activeGroup, query = '', onNew }: { activeGroup: string | null; query?: string; onNew: () => void }): React.JSX.Element {
   const t = useT();
+  const locale = useLocale();
   const { client } = useAuth();
   const [mine, setMine] = useState<MyGroup[] | null>(null);
   const [error, setError] = useState<ApiError | null>(null);
@@ -651,7 +653,7 @@ function GroupsList({ activeGroup, query = '', onNew }: { activeGroup: string | 
               <span className="chat-convo-top">
                 <span className="chat-convo-name" dir="auto">{g.name}</span>
               </span>
-              <span className="chat-convo-last">{membersLine(t, g.memberCount)}</span>
+              <span className="chat-convo-last">{membersLine(t, g.memberCount, locale)}</span>
             </span>
           </Link>
         ))

@@ -68,7 +68,7 @@ export function GroupMembersScreen({
 }): React.JSX.Element {
   const { client, user } = useAuth();
   const { colors } = useTheme();
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const dir = useDirection();
   const navigation = useNavigation<RootNavigation>();
   const me = user?.id ?? '';
@@ -229,7 +229,7 @@ export function GroupMembersScreen({
                 {detail.name}
               </Text>
               {detail.description ? <Text style={[styles.about, dir.free, styles.centred, { color: colors.textSecondary }]}>{detail.description}</Text> : null}
-              <Text style={[styles.meta, { color: colors.textSecondary }]}>{membersLine(t, detail.memberCount)}</Text>
+              <Text style={[styles.meta, { color: colors.textSecondary }]}>{membersLine(t, detail.memberCount, locale)}</Text>
               {/* Sent only to admins and whoever set it: a new picture members do not see yet. */}
               {pendingOf(detail.photoPending) ? (
                 <PendingPhoto pending={pendingOf(detail.photoPending)} body="picture.held.group" testID="group-info-photo-pending" />

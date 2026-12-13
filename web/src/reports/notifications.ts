@@ -1,4 +1,4 @@
-import { HELPLINE_URL, isSanctionKind, letterNoticeOf, type SanctionKind } from '@kurda/shared';
+import { compactCount, HELPLINE_URL, isSanctionKind, letterNoticeOf, type SanctionKind } from '@kurda/shared';
 import type { Translate } from '../i18n/I18nProvider';
 import { SANCTION_LABEL } from './labels';
 import { formatUntil, MY_REPORTS_PATH, STANDING_PATH } from './restriction';
@@ -62,10 +62,15 @@ export function giftChatPath(chat: string | null, giftId: string | null, name?: 
   return null;
 }
 
+/** The language dates and counts are written in: the one asked for, else the page's. */
+function pageLocale(locale?: string): string {
+  return locale || (typeof document !== 'undefined' ? document.documentElement.lang : '') || 'en';
+}
+
 /**
  * Wording and links for report outcomes, account decisions, answered reviews, checked pictures, caring messages, gifts
  * and letters, from `data` in the reader's language rather than the server's English. Anything else is null and shown as the server
- * wrote it. `locale` formats a decision's end date; without it, the page's language.
+ * wrote it. `locale` formats a decision's end date and the counts; without it, the page's language.
  */
 export function socialNotification(note: InboxNote, t: Translate, locale?: string): NoteView | null {
   const data = note.data;
@@ -84,7 +89,7 @@ export function socialNotification(note: InboxNote, t: Translate, locale?: strin
       // What is limited and until when.
       const until = str(data.until);
       const ends = until && !Number.isNaN(Date.parse(until)) ? until : null;
-      const lang = locale || (typeof document !== 'undefined' ? document.documentElement.lang : '') || 'en';
+      const lang = pageLocale(locale);
       const what = kind ? t(SANCTION_LABEL[kind]) : null;
       return {
         title: t('notify.sanction.title'),
@@ -127,7 +132,7 @@ export function socialNotification(note: InboxNote, t: Translate, locale?: strin
       const count = giftNoticeCount(data);
       const words =
         count > 1
-          ? { title: t('notify.gift.titleMany', { count: count.toLocaleString(locale) }), body: t('notify.gift.bodyMany') }
+          ? { title: t('notify.gift.titleMany', { count: compactCount(count, pageLocale(locale)) }), body: t('notify.gift.bodyMany') }
           : { title: t('notify.gift.title'), body: t('notify.gift.body') };
       return { ...words, ...(to ? { to } : {}) };
     }
@@ -139,7 +144,7 @@ export function socialNotification(note: InboxNote, t: Translate, locale?: strin
       const gift = str(data.giftId);
       const to = data.postType === 'library' && id ? `/app/library/${encodeURIComponent(id)}${gift ? `?gift=${encodeURIComponent(gift)}` : ''}` : undefined;
       const n = giftNoticeCount(data);
-      const count = n.toLocaleString(locale);
+      const count = compactCount(n, pageLocale(locale));
       const title =
         n > 1
           ? name

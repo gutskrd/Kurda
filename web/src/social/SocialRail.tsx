@@ -1,6 +1,6 @@
 import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { unreadLabel } from '@kurda/shared';
+import { compactCount, unreadLabel } from '@kurda/shared';
 import { useAuth } from '../auth/AuthProvider';
 import { Avatar } from '../components/Avatar';
 import { CloseButton } from '../components/CloseButton';
@@ -11,7 +11,7 @@ import { useRail, useRailPresent } from './RailProvider';
 import { railEdits, toastsHere, type RailFriend, type SocialRailData } from './useSocialRail';
 import { RailToasts } from './RailToasts';
 import { RequestTicket } from './FriendTickets';
-import { useT } from '../i18n/I18nProvider';
+import { useLocale, useT } from '../i18n/I18nProvider';
 import { GroupAvatar } from '../groups/GroupAvatar';
 import { useOptimisticSend, type ShownChange } from '../lib/optimistic';
 import { lazyPart } from '../lib/lazyPart';
@@ -125,6 +125,7 @@ export function SocialRail(): React.JSX.Element | null {
 
 function RailContent({ data, onActed, onChat }: { data: SocialRailData; onActed: () => void; onChat?: (target: DockTarget) => void }): React.JSX.Element {
   const t = useT();
+  const locale = useLocale();
   const buckets = useMemo(() => bucket(data.friends), [data.friends]);
   // Requests answered elsewhere leave at once; one answered here stays for its ticket's moment.
   const answeringHere = useRef(new Set<string>());
@@ -170,7 +171,7 @@ function RailContent({ data, onActed, onChat }: { data: SocialRailData; onActed:
               <GroupAvatar name={g.name} photoUrl={g.photoUrl} size={28} />
               <span className="rail-row-text">
                 <span className="rail-row-name">{g.name}</span>
-                <span className="rail-row-sub">{t('rail.members', { count: g.memberCount.toLocaleString() })}</span>
+                <span className="rail-row-sub">{t('rail.members', { count: compactCount(g.memberCount, locale) })}</span>
               </span>
             </Link>
             {g.unread > 0 && <span className="rail-badge">{unreadLabel(g.unread)}</span>}

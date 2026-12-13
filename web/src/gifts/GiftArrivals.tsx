@@ -1,6 +1,6 @@
 import { Suspense, useCallback, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { giftQuantity, type GiftTier, type GiftUserEvent } from '@kurda/shared';
+import { compactCount, giftQuantity, type GiftTier, type GiftUserEvent } from '@kurda/shared';
 import { useAuth } from '../auth/AuthProvider';
 import { Avatar } from '../components/Avatar';
 import { CloseButton } from '../components/CloseButton';
@@ -85,7 +85,7 @@ export function GiftArrivals(): React.JSX.Element | null {
               <Avatar url={a.avatarUrl} glyphSize={14} />
             </span>
             <span className="gift-arrival-text">
-              {a.count > 1 ? t('gift.arrivedMany', { name: a.from, count: a.count.toLocaleString(locale) }) : t('gift.arrived', { name: a.from })}
+              {a.count > 1 ? t('gift.arrivedMany', { name: a.from, count: compactCount(a.count, locale) }) : t('gift.arrived', { name: a.from })}
             </span>
             <button
               type="button"

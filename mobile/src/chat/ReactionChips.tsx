@@ -3,7 +3,7 @@ import { Animated, StyleSheet, View, type StyleProp, type ViewStyle } from 'reac
 import type { MessageReaction, MessageReactionCount } from '@kurda/shared';
 import { useReducedMotion } from '../a11y/useReducedMotion';
 import { haptic } from '../feedback/haptics';
-import { formatNumber } from '../i18n/format';
+import { formatCompact, formatNumber } from '../i18n/format';
 import { useI18n } from '../i18n/I18nContext';
 import { useDirection } from '../reports/direction';
 import { springTo } from '../theme/animate';
@@ -53,10 +53,10 @@ export function ReactionChips({
               <Text style={styles.emoji} allowFontScaling={false}>
                 {r.emoji}
               </Text>
-              {r.count > 1 ? <Text style={[styles.count, { color: r.mine ? colors.chosenInk : colors.textSecondary }]}>{count}</Text> : null}
+              {r.count > 1 ? <Text style={[styles.count, { color: r.mine ? colors.chosenInk : colors.textSecondary }]}>{formatCompact(r.count, locale)}</Text> : null}
             </>
           );
-          // Read as the emoji and its count; whether it is the reader's own is its selected state.
+          // Read as the emoji and its whole count; whether it is the reader's own is its selected state.
           const label = `${r.emoji} ${count}`;
           return (
             <ChipIn key={r.emoji} spring={!opening.current.has(r.emoji)}>

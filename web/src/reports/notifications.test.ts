@@ -85,6 +85,12 @@ describe('socialNotification', () => {
     expect(socialNotification(note({ ...post, fromName: 'Hamo', quantity: 'lots' }), t)?.title).toBe('Hamo gave your post a gift');
   });
 
+  it('shortens a large gift count as every count is shown', () => {
+    expect(socialNotification(note({ kind: 'gift', giftId: 'g1', chat: 'dm:u2', quantity: '1233' }), t, 'en')?.title).toBe('You have 1.2K gifts');
+    const post = { kind: 'post_gift', postType: 'library', postId: 'p1', fromName: 'Hamo', quantity: '1250000' };
+    expect(socialNotification(note(post), t, 'en')?.title).toBe('Hamo gave your post 1.2M gifts');
+  });
+
   it('says Hevalo+ given as a gift outright: how long, from whom, and when it starts', () => {
     const plus = { kind: 'gift', giftId: 'g1', chat: 'dm:u2', plus: 'year', plusDays: '365', fromName: 'Azad' };
     expect(socialNotification(note({ ...plus, plusState: 'running' }), t)).toEqual({

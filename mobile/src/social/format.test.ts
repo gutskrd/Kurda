@@ -153,9 +153,14 @@ describe('mutualText', () => {
   };
 
   it('says one friend, and more than one friends', () => {
-    expect(mutualText(t as never, 1)).toBe('1 mutual friend');
-    expect(mutualText(t as never, 2)).toBe('2 mutual friends');
-    expect(mutualText(t as never, 0)).toBe('0 mutual friends');
+    expect(mutualText(t as never, 1, 'en')).toBe('1 mutual friend');
+    expect(mutualText(t as never, 2, 'en')).toBe('2 mutual friends');
+    expect(mutualText(t as never, 0, 'en')).toBe('0 mutual friends');
+  });
+
+  it('shortens a large count as every count is shown', () => {
+    expect(mutualText(t as never, 1233, 'en')).toBe('1.2K mutual friends');
+    expect(mutualText(t as never, 999, 'en')).toBe('999 mutual friends');
   });
 
   it('has the one-friend form in every language', () => {

@@ -292,7 +292,7 @@ export function StoriesView({ scrollRef, inTab = false }: { scrollRef?: Ref<Scro
       <View style={styles.section}>
         <View style={[styles.resultsHead, { flexDirection: dir.row }]}>
           <Text style={[styles.heading, dir.text, { color: colors.textSecondary }]} accessibilityRole="header" accessibilityLiveRegion="polite">
-            {results && !searching ? t(count === 1 ? 'stories.library.found.one' : 'stories.library.found', { count: formatNumber(count, locale) }) : t('common.loading')}
+            {results && !searching ? t(count === 1 ? 'stories.library.found.one' : 'stories.library.found', { count: formatCompact(count, locale) }) : t('common.loading')}
           </Text>
           {/* From two chips, their "Clear all" already says this. */}
           {parts.length < 2 ? (

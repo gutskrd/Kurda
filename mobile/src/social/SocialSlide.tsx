@@ -17,6 +17,7 @@ import { useTheme } from '../theme/ThemeProvider';
 import { Avatar } from '../profile/Avatar';
 import { GroupAvatar } from '../groups/GroupAvatar';
 import { TicketBadge } from '../play/Ticket';
+import { formatCompact } from '../i18n/format';
 import { useI18n } from '../i18n/I18nContext';
 import type { TranslationKey } from '../i18n/translations';
 import { bucket, type RailFriend, type SocialRailData } from './rail';
@@ -43,7 +44,7 @@ export function SocialSlide({ open, onClose }: { open: boolean; onClose: () => v
   const { client } = useAuth();
   const navigation = useNavigation<RootNavigation>();
   const { colors } = useTheme();
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const dir = useDirection();
   const insets = useSafeAreaInsets();
   // The end edge, where the new-message button is: the right, or the left in right-to-left languages.
@@ -249,7 +250,7 @@ export function SocialSlide({ open, onClose }: { open: boolean; onClose: () => v
                     <View style={styles.rowMain}>
                       <Text style={[styles.name, dir.free, { color: colors.textPrimary }]} numberOfLines={1}>{g.name}</Text>
                       <Text style={[styles.detail, dir.text, { color: colors.textSecondary }]} numberOfLines={1}>
-                        {t('rail.members', { count: g.memberCount })}
+                        {t('rail.members', { count: formatCompact(g.memberCount, locale) })}
                       </Text>
                     </View>
                     {g.unread > 0 ? (

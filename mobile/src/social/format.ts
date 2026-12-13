@@ -1,5 +1,6 @@
 /** Pure social view helpers, with no React Native. */
 
+import { compactCount } from '@kurda/shared';
 import type { TranslationKey } from '../i18n/translations';
 import type { Translate } from '../api/errors';
 
@@ -97,7 +98,7 @@ export const VISIBILITY_LABEL: Record<Visibility, TranslationKey> = {
   nobody: 'settings.visibility.nobody',
 };
 
-/** "1 mutual friend", "3 mutual friends": one key for one and one for the rest, as the shop's counts do. */
-export function mutualText(t: Translate, count: number): string {
-  return count === 1 ? t('friends.mutualOne') : t('friends.mutual', { count });
+/** "1 mutual friend", "3 mutual friends", "1.2K mutual friends": one key for one and one for the rest, as the shop's counts do. */
+export function mutualText(t: Translate, count: number, locale: string): string {
+  return count === 1 ? t('friends.mutualOne') : t('friends.mutual', { count: compactCount(count, locale) });
 }
