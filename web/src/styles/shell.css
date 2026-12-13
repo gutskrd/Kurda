@@ -2462,3 +2462,12 @@
     }
   }
 }
+
+/* The bar's "+" is a button laid out as a place is (feed/PostPlus.tsx). */
+button.places-link {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  cursor: pointer;
+}

@@ -137,6 +137,22 @@ describe('the bar of places', () => {
     await waitFor(() => expect(weight()).toBe('fill'));
   });
 
+  it('puts a + between Learn and Messages that opens the composer, and never lights it as a place', async () => {
+    const user = userEvent.setup();
+    const { container } = show('/app/learn');
+    await screen.findByRole('link', { name: 'Learn' });
+    const plus = within(bar()).getByRole('button', { name: 'Post something' });
+    const order = [...container.querySelectorAll('.places-list:not(.places-lens-copy) > li')].map((li) => li.textContent);
+    expect(order).toEqual(['Home', 'Learn', 'Post', 'Messages', 'Profile']);
+    expect(plus).toHaveAttribute('aria-haspopup', 'dialog');
+    expect(plus).not.toHaveClass('active');
+    await user.click(plus);
+    // full screen on the page, not held inside the bar's glass
+    expect(bar()).not.toContainElement(await screen.findByRole('dialog'));
+    // the place you came from stays lit under the composer
+    expect(screen.getByRole('link', { name: 'Learn' })).toHaveAttribute('aria-current', 'page');
+  });
+
   it('leads only to pages that draw it', async () => {
     signIn();
     serve();
@@ -154,11 +170,11 @@ describe('the bar of places', () => {
     expect(learn).toHaveAttribute('aria-current', 'page');
     expect(learn).toHaveClass('active');
     expect(within(learn).getByTestId('learn-filled')).toBeInTheDocument();
-    // one capsule, and one lens over the places for when the choice moves, in a bar of four
+    // one capsule, and one lens over the places for when the choice moves, in a bar of four places and the +
     const row = container.querySelector<HTMLElement>('.places-row')!;
     expect(container.querySelectorAll('.places-capsule')).toHaveLength(1);
     expect(container.querySelectorAll('.places-lens')).toHaveLength(1);
-    expect(row.style.getPropertyValue('--places')).toBe('4');
+    expect(row.style.getPropertyValue('--places')).toBe('5');
 
     for (const name of ['Home', 'Messages', 'Profile']) {
       const other = screen.getByRole('link', { name });
@@ -176,7 +192,7 @@ describe('the bar of places', () => {
     expect(layer).toHaveAttribute('aria-hidden', 'true');
     expect(layer).toHaveAttribute('inert');
     const copy = layer.querySelector('.places-lens .places-lens-copy')!;
-    expect([...copy.querySelectorAll('.places-name')].map((n) => n.textContent)).toEqual(['Home', 'Learn', 'Messages', 'Profile']);
+    expect([...copy.querySelectorAll('.places-name')].map((n) => n.textContent)).toEqual(['Home', 'Learn', 'Post', 'Messages', 'Profile']);
     expect(copy.querySelector('a, button, [tabindex]')).toBeNull();
     // Its place is lit as the real one is, and the places a screen reader hears are still the four links.
     expect(copy.querySelectorAll('.places-link.active')).toHaveLength(1);
@@ -239,6 +255,8 @@ describe('the bar of places', () => {
     expect(screen.getByRole('link', { name: 'Sign in' })).toHaveAttribute('href', '/login');
     expect(screen.getByRole('link', { name: 'Home' })).toHaveAttribute('aria-current', 'page');
     expect(container.querySelector<HTMLElement>('.places-row')!.style.getPropertyValue('--places')).toBe('3');
+    // nothing to post with before signing in
+    expect(within(bar()).queryByRole('button')).toBeNull();
   });
 
   it('draws no capsule on a page that none of its places owns', async () => {

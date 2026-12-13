@@ -10,6 +10,9 @@ import { FeedSkeleton } from '../components/skeletons';
 import { FeedCard } from '../feed/FeedCard';
 import { DEFAULT_FILTER, FeedFilter, FeedFilterChips, isDefaultFilter, useFeedFilter, type FeedFilterValue } from '../feed/FeedFilter';
 import { PostButton } from '../feed/PostButton';
+import { usePosted } from '../feed/posted';
+import { useMediaQuery } from '../lib/useMediaQuery';
+import { PHONE_CHROME } from '../layouts/roots';
 import { CaughtUp } from '../feed/CaughtUp';
 import { feedPath } from '../feed/feedPath';
 import { asSection, kindWithin } from '../feed/postKinds';
@@ -70,6 +73,8 @@ export function firstPage(showing: Wall | null, key: string, page: WallPage): Wa
  * /app/stories and /app/poems addresses redirect here; the plain wall's values are left out.
  */
 export function Civak(): React.JSX.Element {
+  // On a phone the bar of places carries the "+" (layouts/PlacesBar.tsx), so the wall's own is only on a wide screen.
+  const phone = useMediaQuery(PHONE_CHROME);
   const { client, status } = useAuth();
   // A visitor has no + to post with, so an empty wall asks them in instead.
   const guest = status !== 'signedIn';
@@ -162,6 +167,10 @@ export function Civak(): React.JSX.Element {
     void load(null);
   }, [load, wallKey]);
 
+  // A post made from the bar's "+" while the wall is on screen shows at once.
+  const reloadFirst = useCallback(() => void load(null), [load]);
+  usePosted(reloadFirst);
+
   // What is on the wall now is what returning shows (never a wall that only failed to load).
   useEffect(() => {
     if (who && wall && !error) remember(who, wall.key, wall);
@@ -206,12 +215,12 @@ export function Civak(): React.JSX.Element {
   return (
     <div className="container container-feed">
       <div className="page-header">
-        {/* The funnel and the + on the title's line, at its end, so the wall's tools take no row of their own. */}
+        {/* The funnel and, on a wide screen, the + on the title's line, at its end, so the wall's tools take no row of their own. */}
         <div className="civak-head">
           <h1 className="page-title">{t('civak.title')}</h1>
           <div className="civak-tools">
             <FeedFilter control={filter} value={value} />
-            <PostButton onPosted={() => void load(null)} />
+            {!phone && <PostButton onPosted={() => void load(null)} />}
           </div>
         </div>
         <p className="page-sub">{t('civak.subtitle')}</p>
