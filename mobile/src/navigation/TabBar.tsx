@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
 import { Animated, StyleSheet, View } from 'react-native';
-import { Text } from '../theme/Text';
 import { Pressable } from '../theme/Pressable';
 
 import type { BottomTabBarProps } from '@react-navigation/bottom-tabs';
@@ -9,7 +8,7 @@ import { Icon } from '../theme/Icon';
 import { useReducedMotion } from '../a11y/useReducedMotion';
 import { useReduceTransparency } from '../a11y/useReduceTransparency';
 import { useTheme } from '../theme/ThemeProvider';
-import { fitted, radii, typography } from '../theme/tokens';
+import { radii } from '../theme/tokens';
 import { duration } from '../theme/motion';
 import { useI18n } from '../i18n/I18nContext';
 import { useDirection } from '../reports/direction';
@@ -33,8 +32,6 @@ const RING = 2;
 const RING_GAP = 0;
 /** The bar's padding around the tabs, which is the air round the capsule behind the chosen tab. */
 const PAD = 5;
-/** A tab's name under its glyph: the interface's text size shrunk to fit a bar that cannot grow, as on the website. */
-const LABEL_FIT = 0.6875;
 /** How much of the capsule's colour shows: a darker glass inset in the bar, by night and by day. */
 const CAPSULE_FILL = { dark: 0.34, light: 0.07 } as const;
 
@@ -114,7 +111,7 @@ export function TabBar({ state, navigation }: BottomTabBarProps): React.JSX.Elem
   });
   const face = (tab: (typeof tabs)[number], inLens = false) => (
     <>
-      <TabFace focused={tab.focused} label={tab.full} reduce={reduceMotion} rest={colors.textPrimary} chosen={colors.tabChosen}>
+      <TabFace focused={tab.focused} reduce={reduceMotion} rest={colors.textPrimary} chosen={colors.tabChosen}>
         {(color) =>
           tab.name === 'Profile' && user ? (
             // Your own face on your own tab, from the session already loaded so it costs no request.
@@ -200,19 +197,17 @@ export function TabBar({ state, navigation }: BottomTabBarProps): React.JSX.Elem
 }
 
 /**
- * A tab's glyph over its name, drawn twice, at rest and chosen, the chosen one fading in over the other as the tab is
+ * A tab's glyph alone, as on the website's bar; its name is the tab's to say. Drawn twice, at rest and chosen, the chosen one fading in over the other as the tab is
  * chosen and out as it is left, so the colour cross-fades on the native driver; at once under Reduce Motion.
  */
 function TabFace({
   focused,
-  label,
   reduce,
   rest,
   chosen,
   children,
 }: {
   focused: boolean;
-  label: string;
   reduce: boolean;
   rest: string;
   chosen: string;
@@ -228,14 +223,7 @@ function TabFace({
     run.start();
     return () => run.stop();
   }, [focused, reduce, shown]);
-  const face = (color: string) => (
-    <>
-      <View style={styles.glyph}>{children(color)}</View>
-      <Text style={[styles.label, { color }]} numberOfLines={1}>
-        {label}
-      </Text>
-    </>
-  );
+  const face = (color: string) => <View style={styles.glyph}>{children(color)}</View>;
   return (
     // Drawn, not said: the tab's own name says it once.
     <View style={styles.face} accessibilityElementsHidden importantForAccessibility="no-hide-descendants" aria-hidden>
@@ -383,15 +371,14 @@ const styles = StyleSheet.create({
   lens: { overflow: 'hidden' },
   copyRow: { alignItems: 'stretch' },
   item: { flex: 1, alignItems: 'center', justifyContent: 'center', overflow: 'visible' },
-  // The pressed part: the glyph and its name together, with the dot over them.
+  // The pressed part: the glyph, with the dot over it.
   press: { alignSelf: 'stretch', alignItems: 'center', justifyContent: 'center' },
   // A tab's two faces, at rest and chosen, one over the other.
   face: { alignSelf: 'stretch', alignItems: 'center' },
-  layer: { alignItems: 'center', gap: 1 },
+  layer: { alignItems: 'center' },
   over: { position: 'absolute', top: 0, left: 0, right: 0 },
   // One box for every glyph and for your picture in its ring, so the ring coming and going moves nothing.
   glyph: { width: FACE, height: FACE, alignItems: 'center', justifyContent: 'center' },
-  label: { fontSize: fitted(typography.sizes.text, LABEL_FIT), lineHeight: 14, fontWeight: typography.weights.semibold, letterSpacing: 0.1 },
   ring: {
     width: FACE,
     height: FACE,

@@ -7,8 +7,8 @@ import { useMeasuredTabBarRoom } from './tabRoom';
 /**
  * Tab bar geometry, in one place so the bar and the scrollable tab screens agree on how much bottom space to reserve.
  */
-/** The bar's own height: a glyph over its name, with room round them for the capsule behind the tab you are on. */
-export const TAB_BAR_HEIGHT = 62;
+/** The bar's own height, as on the website: a glyph alone, with room round it for the capsule behind the tab you are on. */
+export const TAB_BAR_HEIGHT = 56;
 
 /** How far in from the screen's sides the bar floats: the page's own gutter, so it lines up with the cards above it. */
 export const TAB_BAR_SIDE = 16;

@@ -58,6 +58,9 @@ export function TabShell({ screens }: { screens: TabScreens }): React.JSX.Elemen
         overrideScrollViewContentInsetAdjustmentBehavior: false,
         tabBarStyle: android ? { backgroundColor: colors.surface, display: typing ? 'none' : 'flex' } : undefined,
         tabBarActiveIndicatorColor: android ? colors.surfaceRaised : undefined,
+        // Glyphs alone on Android, as on the website; each tab's name stays for TalkBack and a long press. The iPhone's
+        // system bar has no way to drop the words without VoiceOver losing them too, so it keeps them.
+        tabBarLabelVisibilityMode: 'unlabeled',
       }}
       // Moving between tabs is a good moment to refresh the badges; a newly chosen tab ticks, the one already open thuds softly.
       screenListeners={({ navigation }) => ({
