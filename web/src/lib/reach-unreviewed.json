@@ -78,7 +78,6 @@
   "lore/RiddlesList.tsx": 1,
   "notifications/NotificationList.tsx": 6,
   "notifications/NotificationPrefsCard.tsx": 1,
-  "notifications/NotificationsBell.tsx": 1,
   "pages/About.tsx": 2,
   "pages/Dictionary.tsx": 2,
   "pages/ForgotPassword.tsx": 1,

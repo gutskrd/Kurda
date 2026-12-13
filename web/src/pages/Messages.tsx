@@ -27,6 +27,8 @@ import { GroupAvatar } from '../groups/GroupAvatar';
 import { membersLine } from '../groups/memberCount';
 import { announceGroupsChanged, useGroupsChanged } from '../groups/groupsChanged';
 import { BirdBadge } from '../letters/LetterParts';
+import { ActivityView, useUnreadActivity } from '../notifications/ActivityView';
+import { useMessages } from '../chat/MessagesProvider';
 import { LETTERS_HOME_PATH } from '../letters/useLettersHome';
 import { HeldNotice, useAccountHeld } from '../reports/HeldNotice';
 import { ParentalNote, ParentalOffPlace, useParentalOff } from '../parental/ParentalNote';
@@ -92,7 +94,8 @@ export function Messages(): React.JSX.Element {
 
 function Inbox(): React.JSX.Element {
   const t = useT();
-  const [params] = useSearchParams();
+  const [params, setParams] = useSearchParams();
+  const activity = params.get('view') === 'activity';
   const activeId = params.get('to');
   const activeName = params.get('name') ?? undefined;
   const activeGroup = params.get('group');
@@ -142,67 +145,76 @@ function Inbox(): React.JSX.Element {
         </span>
       </div>
 
-      <div className={`chat-layout${activeId || activeGroup ? ' has-active' : ''}`}>
-        <aside className="chat-list" aria-label={t('chat.conversations')}>
-          <SearchField
-            icon
-            className="chat-filter"
-            inputClassName="chat-filter-input"
-            value={query}
-            onValueChange={setQuery}
-            placeholder={t('chat.filter.search')}
-            aria-label={t('chat.filter.search')}
-            autoComplete="off"
-          />
-          <div className="chat-tabs" role="tablist" aria-label={t('chat.type')}>
-            {filters.map((f) => (
-              <button
-                key={f.key}
-                role="tab"
-                type="button"
-                aria-selected={filter === f.key}
-                className={`chip${filter === f.key ? ' active' : ''}`}
-                onClick={() => setFilter(f.key)}
-              >
-                {f.label}
-              </button>
-            ))}
-          </div>
-          <FriendRequestsRow />
-          <LettersRow />
-          {filter === 'groups' ? (
-            <GroupsList activeGroup={activeGroup} query={query} onNew={newGroup} />
-          ) : (
-            <Conversations
-              activeId={activeId}
-              activeGroup={activeGroup}
-              refreshKey={dmRefresh}
-              unreadOnly={filter === 'unread'}
-              query={query}
-              onNewGroup={newGroup}
-            />
-          )}
-        </aside>
+      <InboxSwitch
+        activity={activity}
+        onChange={(next) => setParams(next ? { view: 'activity' } : {}, { replace: true })}
+      />
 
-        <section className="chat-thread-pane">
-          {activeGroup ? (
-            <GroupThread key={activeGroup} groupId={activeGroup} openInfo={params.get('info') === 'requests'} addFriends={created === activeGroup} />
-          ) : activeId ? (
-            <DmThread key={activeId} otherId={activeId} otherName={activeName} onSent={onDmSent} />
-          ) : (
-            <div className="chat-empty">
-              <div className="chat-empty-inner">
-                <ChatsIcon size={32} />
-                <p>{t('chat.pickAConversation')}</p>
-                <Button variant="secondary" size="sm" onClick={() => setComposing(true)}>
-                  <NewMessageIcon size={16} />
-                  {t('chat.newMessage')}
-                </Button>
-              </div>
+      {activity ? (
+        <ActivityView />
+      ) : (
+        <div className={`chat-layout${activeId || activeGroup ? ' has-active' : ''}`}>
+          <aside className="chat-list" aria-label={t('chat.conversations')}>
+            <SearchField
+              icon
+              className="chat-filter"
+              inputClassName="chat-filter-input"
+              value={query}
+              onValueChange={setQuery}
+              placeholder={t('chat.filter.search')}
+              aria-label={t('chat.filter.search')}
+              autoComplete="off"
+            />
+            <div className="chat-tabs" role="tablist" aria-label={t('chat.type')}>
+              {filters.map((f) => (
+                <button
+                  key={f.key}
+                  role="tab"
+                  type="button"
+                  aria-selected={filter === f.key}
+                  className={`chip${filter === f.key ? ' active' : ''}`}
+                  onClick={() => setFilter(f.key)}
+                >
+                  {f.label}
+                </button>
+              ))}
             </div>
-          )}
-        </section>
-      </div>
+            <FriendRequestsRow />
+            <LettersRow />
+            {filter === 'groups' ? (
+              <GroupsList activeGroup={activeGroup} query={query} onNew={newGroup} />
+            ) : (
+              <Conversations
+                activeId={activeId}
+                activeGroup={activeGroup}
+                refreshKey={dmRefresh}
+                unreadOnly={filter === 'unread'}
+                query={query}
+                onNewGroup={newGroup}
+              />
+            )}
+          </aside>
+
+          <section className="chat-thread-pane">
+            {activeGroup ? (
+              <GroupThread key={activeGroup} groupId={activeGroup} openInfo={params.get('info') === 'requests'} addFriends={created === activeGroup} />
+            ) : activeId ? (
+              <DmThread key={activeId} otherId={activeId} otherName={activeName} onSent={onDmSent} />
+            ) : (
+              <div className="chat-empty">
+                <div className="chat-empty-inner">
+                  <ChatsIcon size={32} />
+                  <p>{t('chat.pickAConversation')}</p>
+                  <Button variant="secondary" size="sm" onClick={() => setComposing(true)}>
+                    <NewMessageIcon size={16} />
+                    {t('chat.newMessage')}
+                  </Button>
+                </div>
+              </div>
+            )}
+          </section>
+        </div>
+      )}
 
       <Modal open={composing} onClose={() => setComposing(false)} label={t('chat.newMessage')}>
         <NewMessage onChosen={() => setComposing(false)} />
@@ -217,6 +229,44 @@ function Inbox(): React.JSX.Element {
           }}
         />
       </Modal>
+    </div>
+  );
+}
+
+/**
+ * Chats and Activity, the inbox's two halves, each with how many wait unread. The choice lives in the address
+ * (?view=activity) so a notification's way back and a shared link land on the same half; switching replaces the entry
+ * rather than stacking one per press.
+ */
+function InboxSwitch({ activity, onChange }: { activity: boolean; onChange: (activity: boolean) => void }): React.JSX.Element {
+  const t = useT();
+  const { unreadTotal } = useMessages();
+  const notes = useUnreadActivity();
+  const halves = [
+    { on: false, label: t('inbox.chats'), count: unreadTotal },
+    { on: true, label: t('inbox.activity'), count: notes },
+  ];
+  return (
+    <div className="inbox-switch" role="tablist" aria-label={t('chat.title')} data-at={activity ? 'activity' : 'chats'}>
+      <span className="inbox-switch-thumb" aria-hidden="true" />
+      {halves.map((h) => (
+        <button
+          key={h.label}
+          type="button"
+          role="tab"
+          aria-selected={activity === h.on}
+          className={`inbox-switch-tab${activity === h.on ? ' is-on' : ''}`}
+          onClick={() => activity !== h.on && onChange(h.on)}
+        >
+          {h.label}
+          {h.count > 0 && (
+            <span className="inbox-switch-count">
+              <span aria-hidden="true">{unreadLabel(h.count)}</span>
+              <span className="sr-only">{t('nav.unreadCount', { count: h.count })}</span>
+            </span>
+          )}
+        </button>
+      ))}
     </div>
   );
 }

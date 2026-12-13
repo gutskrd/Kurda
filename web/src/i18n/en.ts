@@ -203,6 +203,14 @@ export const en = {
 
   // ---- posting -------------------------------------------------------------
   'post.open': 'Post something',
+  'whatsNew.p1': 'What’s new?',
+  'whatsNew.p2': 'Learned a new word today?',
+  'whatsNew.p3': 'Share a proverb you love',
+  'whatsNew.p4': 'What made you smile today?',
+  'whatsNew.p5': 'Write a line in Kurdish',
+  'whatsNew.p6': 'Got a story to tell?',
+  'inbox.activity': 'Activity',
+  'inbox.chats': 'Chats',
   'post.button': 'Post',
   'post.kind': 'Kind',
   'post.title': 'Title',
@@ -282,6 +290,7 @@ export const en = {
   'composer.close.stay': 'Keep writing',
   'composer.oldDrafts.banner': 'You have drafts saved in the Hevalo app ({count}).',
   'composer.oldDrafts.open': 'Finish one',
+  'composer.drafts': 'Drafts',
   'composer.oldDrafts.lead': 'These were saved by the Hevalo app. Pick one to finish and post it.',
   'composer.oldDrafts.untitled': 'Untitled draft',
   'composer.oldDrafts.saved': 'Saved {date}',

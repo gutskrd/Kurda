@@ -4,6 +4,7 @@ import { cleanup, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useLocation } from 'react-router-dom';
 import { Civak, firstPage } from './Civak';
+import { ComposeProvider } from '../feed/compose';
 import { AppGate } from '../components/AppGate';
 import { renderApp, jsonResponse } from '../test/utils';
 import { fourDayView } from '../test/today';
@@ -426,17 +427,44 @@ describe('Civak', () => {
       expect(screen.getByTitle('Speichern')).toBeInTheDocument();
     });
 
+    it('opens the composer from the What’s new row, carrying its prompt as the placeholder, and shows no row to a visitor', async () => {
+      localStorage.setItem('hevalo_locale', 'tr');
+      await preloadCatalogue();
+      signIn();
+      feedFetch([]);
+      const { unmount } = renderApp(
+        <ComposeProvider>
+          <Civak />
+        </ComposeProvider>,
+        ['/app/civak'],
+      );
+      await userEvent.click(await screen.findByRole('button', { name: 'Neler yeni?' }));
+      const dialog = await screen.findByRole('dialog', { name: 'Yeni gönderi' });
+      expect(within(dialog).getByPlaceholderText('Neler yeni?')).toBeInTheDocument();
+      unmount();
+      localStorage.removeItem('hevalo_tokens');
+      feedFetch([]);
+      renderApp(<Civak />, ['/app/civak']);
+      await screen.findByRole('heading', { level: 1 });
+      expect(screen.queryByRole('button', { name: 'Neler yeni?' })).toBeNull();
+    });
+
     it('offers to post in your language, in one box for words and pictures', async () => {
       localStorage.setItem('hevalo_locale', 'tr');
       await preloadCatalogue();
       signIn();
       feedFetch([]);
-      renderApp(<Civak />, ['/app/civak']);
+      renderApp(
+        <ComposeProvider>
+          <Civak />
+        </ComposeProvider>,
+        ['/app/civak'],
+      );
 
       await userEvent.click(await screen.findByRole('button', { name: 'Bir şey paylaş' }));
       await userEvent.click(await screen.findByRole('menuitem', { name: 'Yaz' }));
       const dialog = await screen.findByRole('dialog', { name: 'Yeni gönderi' });
-      expect(within(dialog).getByPlaceholderText('Aklında ne var?')).toBeInTheDocument();
+      expect(within(dialog).getByPlaceholderText('Neler yeni?')).toBeInTheDocument();
       expect(within(dialog).getByRole('button', { name: 'Resim ekle (0/10)' })).toBeInTheDocument();
       expect(within(dialog).queryByText('Ne paylaşıyorsun?')).not.toBeInTheDocument();
     });

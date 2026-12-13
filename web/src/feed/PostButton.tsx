@@ -1,12 +1,9 @@
-import { Suspense, useMemo, useRef, useState } from 'react';
+import { useMemo, useRef } from 'react';
 import { postWaySvg, type PostWay } from '@kurda/shared';
 import { useAuth } from '../auth/AuthProvider';
 import { useT } from '../i18n/I18nProvider';
 import { PlusMenu } from '../components/PlusMenu';
-import { lazyPart } from '../lib/lazyPart';
-
-// Loaded apart from the wall, and fetched before anyone opens it (lib/lazyPart.ts).
-const Composer = lazyPart(() => import('../composer/Composer').then((m) => m.Composer));
+import { useCompose } from './compose';
 
 /** How big each way's picture is in its disc. */
 const ART = 34;
@@ -22,11 +19,10 @@ function WayArt({ way }: { way: PostWay }): React.JSX.Element {
  * The wall's "+": it opens into Write and Choose photos, and either opens the composer (composer/). Photos are chosen
  * here, in the press itself, since a browser opens its picker only for a press, and the composer opens with them.
  */
-export function PostButton({ onPosted }: { onPosted: () => void }): React.JSX.Element {
+export function PostButton(): React.JSX.Element {
   const { status } = useAuth();
   const t = useT();
-  const [open, setOpen] = useState(false);
-  const [startFiles, setStartFiles] = useState<File[]>([]);
+  const compose = useCompose();
   const fileRef = useRef<HTMLInputElement>(null);
 
   if (status !== 'signedIn') return <></>;
@@ -36,16 +32,13 @@ export function PostButton({ onPosted }: { onPosted: () => void }): React.JSX.El
       <PlusMenu
         className="post-plus"
         label={t('post.open')}
-        onWarm={Composer.preload}
+        onWarm={compose.preload}
         items={[
           {
             key: 'write',
             label: t('postStart.write'),
             art: <WayArt way="write" />,
-            run: () => {
-              setStartFiles([]);
-              setOpen(true);
-            },
+            run: () => compose.open(),
           },
           { key: 'photos', label: t('postStart.photos'), art: <WayArt way="photos" />, run: () => fileRef.current?.click() },
         ]}
@@ -65,23 +58,9 @@ export function PostButton({ onPosted }: { onPosted: () => void }): React.JSX.El
           e.target.value = '';
           // Closing the picker without a choice leaves the wall as it was.
           if (files.length === 0) return;
-          setStartFiles(files);
-          setOpen(true);
+          compose.open({ files });
         }}
       />
-
-      {open && (
-        <Suspense fallback={null}>
-          <Composer
-            startFiles={startFiles}
-            onClose={() => setOpen(false)}
-            onPosted={() => {
-              setOpen(false);
-              onPosted();
-            }}
-          />
-        </Suspense>
-      )}
     </>
   );
 }

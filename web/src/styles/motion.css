@@ -1515,3 +1515,13 @@
     animation: none;
   }
 }
+
+/* ---- a banner at the top of a phone's screen -------------------------------- */
+/* It drops in from above the edge and settles with a little give, then rises back out (pages.css, rail.css). */
+@keyframes banner-drop {
+  from { transform: translateY(calc(-100% - 24px)); }
+  to { transform: none; }
+}
+@keyframes banner-rise {
+  to { opacity: 0; transform: translateY(calc(-100% - 24px)); }
+}

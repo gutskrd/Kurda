@@ -7,6 +7,7 @@ import { useAuth } from '../auth/AuthProvider';
 import { PostIcon, UserIcon } from '../components/icons';
 import type { NavItem } from '../components/TopNav';
 import { PostPlus } from '../feed/PostPlus';
+import { useUnreadActivity } from '../notifications/ActivityView';
 import { useT } from '../i18n/I18nProvider';
 
 /**
@@ -16,16 +17,19 @@ import { useT } from '../i18n/I18nProvider';
  *
  * The current place wears the accent on its glyph and name, cross-fading as it changes, over a darker capsule of glass
  * that springs over to it as a lens magnifying the places it passes over, moved by transform alone. Something new
- * waiting (unread messages, a gift or a request) is a small red dot, said in the link's name. Signed in, a "+" sits in
+ * waiting (unread messages or activity, a gift or a request) is a small dot, said in the link's name; activity counts
+ * here because on a phone notifications live in the inbox rather than behind a bell. Signed in, a "+" sits in
  * the middle, as on the phone app's bar, and opens the composer from any page (feed/PostPlus.tsx). While the page scrolls
  * down the bar shrinks out of the way and comes back on a short scroll up (shared tab-bar-scroll.ts). Pressing the
  * current place scrolls to the top. Visitors see their two places and Sign in. It is mirrored in Arabic and Soranî,
  * drawn only on place roots (`isPlaceRoot`), and comes after the page in the document as the `nav` of places.
  */
-export function PlacesBar({ links }: { links: readonly NavItem[] }): React.JSX.Element {
+export function PlacesBar({ links: given }: { links: readonly NavItem[] }): React.JSX.Element {
   const t = useT();
   const { status } = useAuth();
   const { pathname } = useLocation();
+  const activity = useUnreadActivity();
+  const links = activity > 0 ? given.map((l) => (l.key === 'messages' ? { ...l, dot: true } : l)) : given;
 
   // Signed in, the places with the "+" in the middle of them; a visitor gets their places and Sign in.
   const items: readonly Slot[] =
@@ -127,7 +131,7 @@ export function PlacesBar({ links }: { links: readonly NavItem[] }): React.JSX.E
             if (l === POST)
               return (
                 <li key="post">
-                  <PostPlus className="places-link places-post" label={t('post.open')}>
+                  <PostPlus label={t('post.open')}>
                     <PostFace />
                   </PostPlus>
                 </li>

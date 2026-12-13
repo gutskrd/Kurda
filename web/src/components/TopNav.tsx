@@ -261,9 +261,9 @@ export function TopNav({
 
 /**
  * The top of a phone's screen inside the app, as on the phone app (mobile/src/navigation/TopBar.tsx): the brand, or
- * the way back on an inner page, and one pill with search and the bell at the far end. The places are in the bottom bar,
- * and friends, the shop and Settings are in the profile's menu (profile/ProfileMenu.tsx). A visitor keeps
- * "Get started" here.
+ * the way back on an inner page, and search at the far end. Notifications are the inbox's Activity (pages/Messages.tsx),
+ * the places are in the bottom bar, and friends, the shop and Settings are in the profile's menu
+ * (profile/ProfileMenu.tsx). A visitor keeps "Get started" here.
  */
 function PhoneBar({ links }: { links: NavItem[] }): React.JSX.Element {
   const { status } = useAuth();
@@ -277,8 +277,6 @@ function PhoneBar({ links }: { links: NavItem[] }): React.JSX.Element {
         {barHasSearch(pathname) && (
           <div className="nav-pill glass">
             <NavSearch />
-            {/* Nothing for a visitor, whose pill is then search alone. */}
-            <NotificationsBell />
           </div>
         )}
         {!signedIn && (

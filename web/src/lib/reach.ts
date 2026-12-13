@@ -101,6 +101,15 @@ export const REACH_CONTROLS = [
   '.gs-help',
   // A friend's garden's kind words, 44px pills 8px apart that wrap (garden/garden.css).
   '.garden-word',
+  // The inbox's Chats and Activity, two halves of a 40px track that meet with no gap (styles/pages.css).
+  '.inbox-switch-tab',
+  // The composer's "Add a title" by your name, a 24px line of text, and its Post, a 40px pill (composer/composer.css).
+  '.cmp-kind-chip',
+  '.cmp-post',
+  // Activity's Mark all read, 32px tall with a mouse (styles/shell.css).
+  '.bell-read-all',
+  // A notice's Undo or View, 40px tall at its end (styles/social.css).
+  '.snack-action',
 ] as const;
 
 /** Links on a line of their own, enlarged only under a coarse pointer. */
@@ -168,6 +177,8 @@ export const LARGE_ENOUGH = [
   '.settings-tile',
   '.list-row-main',
   '.places-link',
+  // Home's "What's new?" row, the column wide and 64px tall (styles/feed.css).
+  '.whatsnew',
   '.nav-link',
   '.ab-tile',
   '.faq-q',

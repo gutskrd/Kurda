@@ -5,6 +5,7 @@ import { useLocation } from 'react-router-dom';
 import type { NavItem } from '../components/TopNav';
 import { RailProvider } from '../social/RailProvider';
 import { jsonResponse, renderApp } from '../test/utils';
+import { ComposeProvider } from '../feed/compose';
 import { useNavLinks } from './navLinks';
 import { PlacesBar } from './PlacesBar';
 import { isPlaceRoot } from './roots';
@@ -93,10 +94,10 @@ const show = (at: string, links: NavItem[] = LINKS) => {
   signIn();
   serve();
   return renderApp(
-    <>
+    <ComposeProvider>
       <PlacesBar links={links} />
       <Where />
-    </>,
+    </ComposeProvider>,
     [at],
   );
 };

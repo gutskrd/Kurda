@@ -5,6 +5,7 @@ import { BellIcon, GameIcon, TicketIcon } from '../components/icons';
 import type { Arrival } from './useSocialRail';
 import { useT } from '../i18n/I18nProvider';
 import { lazyPart } from '../lib/lazyPart';
+import { useSwipeAway } from '../lib/swipeAway';
 
 // A badge, league or gift is drawn by code fetched with the first toast that shows one.
 const NotePicture = lazyPart(() => import('../notifications/NotePicture').then((m) => m.NotePicture));
@@ -14,7 +15,8 @@ const LINGER_MS = 8_000;
 
 /**
  * New arrivals announced in the corner, since a game invite expires in two minutes and a badge alone is too easy to
- * miss. Toasts stack up to three, and each opens the rail.
+ * miss. Toasts stack up to three, and each opens the rail. On a phone they drop from the top as the phone's own
+ * banners do, and a flick up sends one away (rail.css, lib/swipeAway.ts).
  */
 export function RailToasts({
   arrivals,
@@ -57,6 +59,7 @@ function Toast({
   onOpen: () => void;
 }): React.JSX.Element {
   const t = useT();
+  const swipe = useSwipeAway<HTMLDivElement>(onDismiss);
   useEffect(() => {
     const timer = setTimeout(onDismiss, LINGER_MS);
     return () => clearTimeout(timer);
@@ -69,7 +72,7 @@ function Toast({
   const mark = arrival.kind === 'challenge' ? <GameIcon size={11} /> : arrival.kind === 'request' ? <TicketIcon size={11} /> : null;
 
   return (
-    <div className={`rail-toast${reward ? ' is-reward' : ''}`}>
+    <div ref={swipe.ref} className={`rail-toast${reward ? ' is-reward' : ''}`} {...swipe.handlers}>
       {reward && picture && (
         <span className="rail-toast-glow" aria-hidden>
           <NotePicture picture={picture} />

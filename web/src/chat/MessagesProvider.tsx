@@ -22,6 +22,7 @@ import { useCatchUp } from '../realtime/useCatchUp';
 import { onParentalRefusal } from '../lib/api';
 import { onNotice } from '../lib/notice';
 import { LEAVE_MS, playsMotion } from '../lib/motion';
+import { useSwipeAway } from '../lib/swipeAway';
 
 /**
  * App-wide unread counts and arrival banners. Direct messages arrive on the reader's `user:<id>` room; this also
@@ -253,7 +254,6 @@ function MessageToasts(): React.JSX.Element | null {
   return (
     <div className="msg-toasts" role="region" aria-label={t('chat.newMessages')}>
       {shown.map(({ toast, leaving }) => {
-        const to = toast.to;
         // A banner on its way out is only a picture: hidden from assistive technology and out of the tab order.
         if (leaving) {
           return (
@@ -262,31 +262,47 @@ function MessageToasts(): React.JSX.Element | null {
             </div>
           );
         }
-        return (
-          <div key={toast.id} className="msg-toast" role="status">
-            {to === null ? (
-              <p className="msg-toast-open msg-toast-notice">{toast.title}</p>
-            ) : (
-              <button
-                type="button"
-                className="msg-toast-open"
-                onClick={() => {
-                  dismissToast(toast.id);
-                  navigate(to);
-                }}
-              >
-                <span className="msg-toast-title">{toast.title}</span>
-                <span className="msg-toast-body">{toast.body}</span>
-              </button>
-            )}
-            <CloseButton
-              className="msg-toast-close"
-              label={to === null ? t('common.close') : t('chat.dismissFrom', { name: toast.title })}
-              onClick={() => dismissToast(toast.id)}
-            />
-          </div>
-        );
+        return <MessageBanner key={toast.id} toast={toast} onDismiss={dismissToast} onOpen={navigate} />;
       })}
+    </div>
+  );
+}
+
+/** One banner: opening it leads to the conversation, and on a phone a flick up sends it away (lib/swipeAway.ts). */
+function MessageBanner({
+  toast,
+  onDismiss,
+  onOpen,
+}: {
+  toast: MessageToast;
+  onDismiss: (id: string) => void;
+  onOpen: (to: string) => void;
+}): React.JSX.Element {
+  const t = useT();
+  const to = toast.to;
+  const swipe = useSwipeAway<HTMLDivElement>(() => onDismiss(toast.id));
+  return (
+    <div ref={swipe.ref} className="msg-toast" role="status" {...swipe.handlers}>
+      {to === null ? (
+        <p className="msg-toast-open msg-toast-notice">{toast.title}</p>
+      ) : (
+        <button
+          type="button"
+          className="msg-toast-open"
+          onClick={() => {
+            onDismiss(toast.id);
+            onOpen(to);
+          }}
+        >
+          <span className="msg-toast-title">{toast.title}</span>
+          <span className="msg-toast-body">{toast.body}</span>
+        </button>
+      )}
+      <CloseButton
+        className="msg-toast-close"
+        label={to === null ? t('common.close') : t('chat.dismissFrom', { name: toast.title })}
+        onClick={() => onDismiss(toast.id)}
+      />
     </div>
   );
 }

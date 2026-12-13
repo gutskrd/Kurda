@@ -24,7 +24,7 @@ import { wholeCount } from '../components/Count';
 import { useLocale, useT } from '../i18n/I18nProvider';
 import { CloseConfirm } from './CloseConfirm';
 import { ComposerDialog } from './ComposerDialog';
-import { ComposerFoot } from './ComposerFoot';
+import { ComposerFoot, ComposerTools } from './ComposerFoot';
 import { ComposerHead } from './ComposerHead';
 import { OldDrafts, useOldDrafts } from './OldDrafts';
 import { PictureDetails, PictureRefusals, PictureTiles } from './PictureTiles';
@@ -58,6 +58,8 @@ interface ComposerProps {
   editing?: ComposedPost | null;
   /** Pictures chosen before it opened, from the wall's "+", added as it opens. */
   startFiles?: readonly File[];
+  /** The prompt the way in showed ("What’s new?" and its kin), carried on as the empty box's placeholder. */
+  prompt?: string;
 }
 
 /**
@@ -83,7 +85,7 @@ interface ComposerProps {
  * the picture's id, so moving or removing it takes them along. An edit sends them only once they have been changed, and
  * otherwise the server moves them with their pictures itself.
  */
-export function Composer({ onClose, onPosted, editing = null, startFiles }: ComposerProps): React.JSX.Element {
+export function Composer({ onClose, onPosted, editing = null, startFiles, prompt }: ComposerProps): React.JSX.Element {
   const { client, user } = useAuth();
   const t = useT();
   const locale = useLocale();
@@ -354,13 +356,23 @@ export function Composer({ onClose, onPosted, editing = null, startFiles }: Comp
     void addFiles([...startFiles]);
   });
 
-  // The box grows with its text, up to the panel's own scroll.
+  // The box grows with its text, up to the panel's own scroll, and starts two lines tall so the tools sit close under it.
   useEffect(() => {
     const el = bodyRef.current;
     if (!el) return;
     el.style.height = 'auto';
-    el.style.height = `${Math.max(el.scrollHeight, 96)}px`;
+    el.style.height = `${Math.max(el.scrollHeight, 52)}px`;
   }, [body, view]);
+
+  /** Shows or removes the title; removing it makes the post a saying again. */
+  const toggleTitle = (): void => {
+    const next = !showTitle;
+    setShowTitle(next);
+    if (!next) {
+      setTitle('');
+      setType(null);
+    }
+  };
 
   const heading = mode === 'create' ? t('composer.title.new') : mode === 'finish' ? t('composer.title.finish') : t('composer.title.edit');
   const pictureEditing = editingPicture ? pictures.find((p) => p.id === editingPicture) : null;
@@ -399,22 +411,7 @@ export function Composer({ onClose, onPosted, editing = null, startFiles }: Comp
         back={Boolean(pictureEditing || stickering)}
         busy={busy}
         onCancel={requestClose}
-        count={writing ? { used: bodyUsed, max: maxBody } : null}
-        post={
-          pictureEditing || stickering
-            ? null
-            : {
-                label: mode === 'edit' ? t('composer.save') : t('post.submit'),
-                ready,
-                emptyWhy,
-                blocked: Boolean(blocker),
-                onPost: () => void submit(),
-                onEmpty: () => {
-                  nudge();
-                  bodyRef.current?.focus();
-                },
-              }
-        }
+        drafts={writing && mode === 'create' && oldDrafts.length > 0 ? { count: oldDrafts.length, onOpen: () => setView('drafts') } : null}
       />
 
       {pictureEditing?.file ? (
@@ -509,23 +506,65 @@ export function Composer({ onClose, onPosted, editing = null, startFiles }: Comp
             </p>
           )}
 
-          {showTitle && <TitleField title={title} onTitle={setTitle} type={type} onType={setType} onKeyDown={onBodyKeyDown} />}
-
-          <div className={`cmp-write${decor ? ' is-written' : ''}`} style={decor ? paperWordsStyle(decor, scheme, body) : undefined}>
-            <Avatar url={user?.avatarUrl} glyphSize={20} />
-            <textarea
-              ref={bodyRef}
-              dir={textDir(body)}
-              className={`cmp-body ${nudged}`.trim()}
-              value={body}
-              rows={3}
-              placeholder={pictures.length > 0 ? t('composer.placeholderPictures') : t('composer.placeholder')}
-              aria-label={t('composer.bodyLabel')}
-              aria-invalid={bodyLeft < 0}
-              onChange={(e) => setBody(e.target.value)}
-              onKeyDown={onBodyKeyDown}
-              onPaste={onPaste}
-            />
+          {/* As a thread starts: your picture with a line down from it, your name and the kind of post, the words, then the tools. */}
+          <div className="cmp-author">
+            <span className="cmp-rail" aria-hidden="true">
+              <Avatar url={user?.avatarUrl} glyphSize={20} />
+              <span className="cmp-thread" />
+            </span>
+            <div className="cmp-main">
+              <p className="cmp-byline">
+                <span className="cmp-who" dir="auto">
+                  {user?.username}
+                </span>
+                <span className="cmp-byline-sep" aria-hidden="true">
+                  ›
+                </span>
+                <button
+                  type="button"
+                  className={`cmp-kind-chip${showTitle ? ' is-on' : ''}`}
+                  aria-pressed={showTitle}
+                  aria-label={t('composer.addTitle')}
+                  title={t('composer.addTitle')}
+                  onClick={toggleTitle}
+                >
+                  {showTitle ? (type === 'poem' ? t('civak.kind.poem') : t('civak.kind.story')) : t('composer.addTitle')}
+                </button>
+              </p>
+              {showTitle && <TitleField title={title} onTitle={setTitle} type={type} onType={setType} onKeyDown={onBodyKeyDown} />}
+              <div className={`cmp-write${decor ? ' is-written' : ''}`} style={decor ? paperWordsStyle(decor, scheme, body) : undefined}>
+                <textarea
+                  ref={bodyRef}
+                  dir={textDir(body)}
+                  className={`cmp-body ${nudged}`.trim()}
+                  value={body}
+                  rows={2}
+                  placeholder={pictures.length > 0 ? t('composer.placeholderPictures') : (prompt ?? t('whatsNew.p1'))}
+                  aria-label={t('composer.bodyLabel')}
+                  aria-invalid={bodyLeft < 0}
+                  onChange={(e) => setBody(e.target.value)}
+                  onKeyDown={onBodyKeyDown}
+                  onPaste={onPaste}
+                />
+              </div>
+              {writing && (
+                <ComposerTools
+                  pictures={pictures}
+                  maxPictures={maxPictures}
+                  busy={busy}
+                  reserving={reserving}
+                  showSource={showSource}
+                  onSource={() => {
+                    const next = !showSource;
+                    setShowSource(next);
+                    if (!next) setSource('');
+                  }}
+                  sheetOpen={sheetOpen}
+                  onStickers={stickersTool}
+                  onFiles={(files) => void addFiles(files)}
+                />
+              )}
+            </div>
           </div>
           {bodyLeft <= 0 && maxBody < POST_BODY_MAX_PLUS && !member && plusOfferAllowed(user) && (
             // As with pictures: a calm word at the limit, only to a known adult who may be offered Hevalo+.
@@ -622,31 +661,22 @@ export function Composer({ onClose, onPosted, editing = null, startFiles }: Comp
       {writing && (
         <ComposerFoot
           whyId={`${titleId}-why`}
-          pictures={pictures}
+          titleId={titleId}
           maxPictures={maxPictures}
           busy={busy}
-          reserving={reserving}
-          showTitle={showTitle}
-          onTitle={() => {
-            const next = !showTitle;
-            setShowTitle(next);
-            // Removing the title makes it a saying again.
-            if (!next) {
-              setTitle('');
-              setType(null);
-            }
-          }}
-          showSource={showSource}
-          onSource={() => {
-            const next = !showSource;
-            setShowSource(next);
-            if (!next) setSource('');
-          }}
-          sheetOpen={sheetOpen}
-          onStickers={stickersTool}
           blocker={blocker}
           error={error}
-          onFiles={(files) => void addFiles(files)}
+          count={{ used: bodyUsed, max: maxBody }}
+          post={{
+            label: mode === 'edit' ? t('composer.save') : t('post.submit'),
+            ready,
+            emptyWhy,
+            onPost: () => void submit(),
+            onEmpty: () => {
+              nudge();
+              bodyRef.current?.focus();
+            },
+          }}
         />
       )}
     </ComposerDialog>

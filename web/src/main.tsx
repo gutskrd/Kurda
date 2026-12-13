@@ -5,6 +5,7 @@ import { preloadCatalogue } from './i18n/catalogues';
 import { startTheme, watchSystemTheme } from './theme/theme';
 import { startArtOverrides } from './art/overrides';
 import { installPressFeedback } from './lib/press';
+import { listenForPresses } from './lib/haptics';
 import { watchOpeners } from './lib/opener';
 import { unlockOnFirstTap } from './lib/sound';
 import { preloadParts, whenPageSettles } from './lib/lazyPart';
@@ -70,6 +71,7 @@ watchSystemTheme();
 startArtOverrides();
 // A button shows pressed only for a real press, never for a scrolling finger (lib/press.ts).
 installPressFeedback();
+listenForPresses();
 // The last press's position, so a dialog can grow out of its opener (lib/opener.ts).
 watchOpeners();
 // So a lesson's line can play on its turn without its own tap, Safari included (lib/sound.ts).

@@ -5,6 +5,8 @@ import { DEFAULT_PAPER, PAPER_RULE, PAPER_TOP, STICKERS_MAX, STICKER_SIZE, postD
 import { ApiClient } from '../lib/api';
 import type { ApiResult } from '../lib/types';
 import { PostButton } from '../feed/PostButton';
+import { ComposeProvider } from '../feed/compose';
+import { usePosted } from '../feed/posted';
 import { jsonResponse, renderApp } from '../test/utils';
 import { Composer } from './Composer';
 import type { ComposedPost } from './types';
@@ -100,9 +102,16 @@ afterEach(() => {
   localStorage.clear();
 });
 
+/** The wall's Post button inside the shell's composer, on the wall, telling `onPosted` when a post is made. */
+function OnWall({ onPosted = () => undefined }: { onPosted?: () => void }): React.JSX.Element {
+  usePosted(onPosted);
+  return <PostButton />;
+}
+const wall = (onPosted?: () => void) => renderApp(<ComposeProvider><OnWall onPosted={onPosted} /></ComposeProvider>, ['/app']);
+
 /** Opens the composer as the wall does: the "+", then Write. */
 async function open(onPosted = vi.fn()): Promise<{ onPosted: typeof onPosted }> {
-  renderApp(<PostButton onPosted={onPosted} />);
+  wall(onPosted);
   await userEvent.click(await screen.findByRole('button', { name: 'Post something' }));
   await userEvent.click(screen.getByRole('menuitem', { name: 'Write' }));
   await screen.findByRole('dialog', { name: 'New post' });
@@ -305,7 +314,7 @@ describe('the composer', () => {
   });
 
   it('opens with the pictures chosen from the “+”, and opens nothing when the picker is closed empty', async () => {
-    renderApp(<PostButton onPosted={() => undefined} />);
+    wall();
     const plus = await screen.findByRole('button', { name: 'Post something' });
     await userEvent.click(plus);
     expect(plus).toHaveAttribute('aria-expanded', 'true');
@@ -325,7 +334,7 @@ describe('the composer', () => {
   it('never tells someone under 18 or of unknown age about Hevalo+', async () => {
     for (const who of [{ ...ME, knownAdult: false }, ME]) {
       me = who;
-      const { unmount } = renderApp(<PostButton onPosted={() => undefined} />);
+      const { unmount } = wall();
       await userEvent.click(await screen.findByRole('button', { name: 'Post something' }));
       await userEvent.click(screen.getByRole('menuitem', { name: 'Write' }));
       await addPictures(...Array.from({ length: 10 }, (_, i) => aPicture(`${i}.png`)));

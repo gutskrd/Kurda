@@ -8,6 +8,7 @@ import { RealtimeProvider } from '../realtime/RealtimeProvider';
 import type { RealtimeClient } from '../realtime/RealtimeClient';
 import type { RealtimeEventEnvelope, RealtimeState } from '../realtime/events';
 import { Messages } from './Messages';
+import { RailProvider } from '../social/RailProvider';
 import { renderApp, routedFetch, jsonResponse } from '../test/utils';
 
 afterEach(() => {
@@ -101,6 +102,54 @@ describe('Messages', () => {
     expect(await screen.findByText('zana')).toBeInTheDocument();
     expect(screen.getByText('Silav!')).toBeInTheDocument();
     expect(screen.getByText('2')).toBeInTheDocument(); // unread badge
+  });
+
+  it('keeps notifications in the inbox as its Activity half, counted on its tab and kept in the address', async () => {
+    localStorage.setItem('hevalo_tokens', JSON.stringify({ accessToken: 'a', refreshToken: 'b' }));
+    const note = { id: 'n1', category: 'social', title: 'Rojda liked your poem', body: null, createdAt: new Date().toISOString(), readAt: null };
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) => {
+        if (url.includes('/me/social')) {
+          return jsonResponse(200, {
+            you: null, friends: [], requests: [], challenges: [], groups: [], notifications: [note],
+            unread: { notifications: 1, groups: 0, requests: 0, challenges: 0 },
+          });
+        }
+        if (url.endsWith('/me')) return jsonResponse(200, { user: { id: 'me', username: 'ada', emailVerified: true } });
+        if (url.includes('/chat/conversations')) return jsonResponse(200, { conversations: [] });
+        return jsonResponse(200, {});
+      }),
+    );
+    renderApp(
+      <RailProvider>
+        <Messages />
+      </RailProvider>,
+      ['/app/messages'],
+    );
+
+    const halves = screen.getByRole('tablist', { name: 'Messages' });
+    expect(within(halves).getByRole('tab', { name: 'Chats' })).toHaveAttribute('aria-selected', 'true');
+    const activity = await within(halves).findByRole('tab', { name: 'Activity 1 unread' });
+    expect(screen.queryByText('Rojda liked your poem')).toBeNull();
+
+    await userEvent.click(activity);
+    expect(activity).toHaveAttribute('aria-selected', 'true');
+    expect(await screen.findByText('Rojda liked your poem')).toBeInTheDocument();
+    expect(screen.getByRole('region', { name: 'Activity' })).toBeInTheDocument();
+    // the conversations step aside while Activity is shown
+    expect(screen.queryByRole('searchbox', { name: 'Search conversations' })).toBeNull();
+
+    await userEvent.click(within(halves).getByRole('tab', { name: 'Chats' }));
+    expect(screen.queryByRole('region', { name: 'Activity' })).toBeNull();
+  });
+
+  it('opens straight on Activity from an address that asks for it', async () => {
+    localStorage.setItem('hevalo_tokens', JSON.stringify({ accessToken: 'a', refreshToken: 'b' }));
+    vi.stubGlobal('fetch', vi.fn(routedFetch({ '/chat/conversations': { conversations: [] } })));
+    renderApp(<Messages />, ['/app/messages?view=activity']);
+    expect(screen.getByRole('tab', { name: 'Activity' })).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByRole('region', { name: 'Activity' })).toBeInTheDocument();
   });
 
   it('reads the letters row the way the window does, so opening the conversations never lands a letter', async () => {

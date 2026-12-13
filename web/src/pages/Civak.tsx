@@ -10,6 +10,7 @@ import { FeedSkeleton } from '../components/skeletons';
 import { FeedCard } from '../feed/FeedCard';
 import { DEFAULT_FILTER, FeedFilter, FeedFilterChips, isDefaultFilter, useFeedFilter, type FeedFilterValue } from '../feed/FeedFilter';
 import { PostButton } from '../feed/PostButton';
+import { WhatsNew } from '../feed/WhatsNew';
 import { usePosted } from '../feed/posted';
 import { useMediaQuery } from '../lib/useMediaQuery';
 import { PHONE_CHROME } from '../layouts/roots';
@@ -220,11 +221,14 @@ export function Civak(): React.JSX.Element {
           <h1 className="page-title">{t('civak.title')}</h1>
           <div className="civak-tools">
             <FeedFilter control={filter} value={value} />
-            {!phone && <PostButton onPosted={() => void load(null)} />}
+            {!phone && <PostButton />}
           </div>
         </div>
         <p className="page-sub">{t('civak.subtitle')}</p>
       </div>
+
+      {/* Your picture over a grey "What’s new?": the wall's own way in to the composer. */}
+      <WhatsNew />
 
       {/* Where a held account lands: what waits and that learning does not. */}
       <HeldBanner />

@@ -851,3 +851,44 @@
     transform: none;
   }
 }
+
+/* On a phone an arrival drops from the very top like the phone's own banners, a rounded card of thick glass, under any
+   new-message banner rather than over it; its draining bar stays off, as theirs have none. */
+@media (max-width: 820px) {
+  .rail-toasts {
+    top: calc(env(safe-area-inset-top, 0px) + 8px);
+    bottom: auto;
+    left: 8px;
+    right: 8px;
+    z-index: 111;
+    max-width: none;
+  }
+  body:has(.msg-toasts) .rail-toasts {
+    top: calc(env(safe-area-inset-top, 0px) + 76px);
+  }
+  .rail-toast {
+    min-height: 60px;
+    border: 0;
+    border-radius: 22px;
+    background-color: var(--glass-fill-still);
+    -webkit-backdrop-filter: var(--glass-optics);
+    backdrop-filter: var(--glass-optics);
+    box-shadow:
+      inset 0 0 0 0.5px var(--glass-edge),
+      inset 0 1px 0 var(--glass-shine),
+      var(--glass-shadow);
+    touch-action: none;
+    animation: banner-drop 560ms var(--ease-spring);
+  }
+  .rail-toast-main {
+    padding: 12px 6px 12px 14px;
+  }
+  .rail-toast-timer {
+    display: none;
+  }
+}
+@media (max-width: 820px) and (prefers-reduced-motion: reduce) {
+  .rail-toast {
+    animation: none;
+  }
+}

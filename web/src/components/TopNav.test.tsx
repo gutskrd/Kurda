@@ -437,7 +437,7 @@ describe('TopNav on a phone', () => {
       [at],
     );
 
-  it('folds nothing away inside the app: the brand, and search and the bell together in one pill', async () => {
+  it('folds nothing away inside the app: the brand, and search alone at the far end, notifications being in the inbox', async () => {
     signIn();
     railFetch(you());
     onPhone();
@@ -448,9 +448,9 @@ describe('TopNav on a phone', () => {
     await waitFor(() => expect(within(bar).getByRole('link', { name: 'Hevalo home' })).toHaveAttribute('href', '/app'));
     const pill = within(container.querySelector<HTMLElement>('.nav-pill')!);
     expect(pill.getByRole('button', { name: 'Search' })).toBeInTheDocument();
-    expect(await pill.findByRole('button', { name: 'Notifications' })).toBeInTheDocument();
-    // Search before the bell, in reading order.
-    expect(container.querySelector('.nav-pill')!.firstElementChild).toHaveClass('nav-search');
+    await waitFor(() => expect(within(bar).queryByRole('link', { name: 'Get started' })).toBeNull());
+    expect(pill.queryByRole('button', { name: 'Notifications' })).toBeNull();
+    expect(container.querySelector('.nav-pill')!.children).toHaveLength(1);
     // The places are in the bottom bar, and there is no menu.
     expect(within(bar).queryByRole('navigation')).toBeNull();
     expect(screen.queryByRole('link', { name: 'Learn' })).toBeNull();
@@ -467,16 +467,16 @@ describe('TopNav on a phone', () => {
     const bar = within(container.querySelector<HTMLElement>('header.nav')!);
     const back = bar.getByRole('button', { name: 'Back' });
     expect(bar.queryByRole('link', { name: 'Hevalo home' })).toBeNull();
-    // First at the top, before search and the bell.
+    // First at the top, before search.
     expect(container.querySelector('.nav-inner')!.firstElementChild).toBe(back);
-    // The bell appears once the session is back, and with it the places a way back can lead to.
-    await bar.findByRole('button', { name: 'Notifications' });
+    // Get started leaves once the session is back, and with it come the places a way back can lead to.
+    await waitFor(() => expect(bar.queryByRole('link', { name: 'Get started' })).toBeNull());
     await userEvent.click(back);
     // Opened cold: back to the root of the place badges are behind.
     expect(screen.getByTestId('where').textContent).toBe('/app/profile');
   });
 
-  it('leaves search and the bell out on Settings, which searches its own, keeping the way back', async () => {
+  it('leaves search out on Settings, which searches its own, keeping the way back', async () => {
     signIn();
     railFetch(you());
     onPhone();

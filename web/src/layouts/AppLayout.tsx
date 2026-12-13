@@ -17,6 +17,7 @@ import { useMediaQuery } from '../lib/useMediaQuery';
 import { FeedbackHost } from '../feedback/FeedbackHost';
 import { OfflinePill } from '../net/OfflinePill';
 import { SnackBar } from '../components/SnackBar';
+import { ComposeProvider } from '../feed/compose';
 
 /**
  * The app shell; pages set their own container and header. One list of places (`useNavLinks`, shared with the landing
@@ -37,6 +38,8 @@ export function AppLayout(): React.JSX.Element {
     <RailProvider>
       {/* game invites to you, and your friends' answers to yours: read once for every screen */}
       <PlayProvider>
+      {/* one composer for every way in: the bar's +, the wall's What’s new row and its Post button */}
+      <ComposeProvider>
       {/* before the page, so the page's own place (a path opening on its current skill) is decided after it */}
       <PageTop />
       <a href="#main" className="skip-link">
@@ -64,6 +67,7 @@ export function AppLayout(): React.JSX.Element {
       <FeedbackHost />
       {/* a brief confirmation such as a post saved, just above the bar of places */}
       <SnackBar />
+      </ComposeProvider>
       </PlayProvider>
     </RailProvider>
   );

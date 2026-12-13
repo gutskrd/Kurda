@@ -616,3 +616,91 @@
   font-weight: 500;
   text-decoration: none;
 }
+
+/* ---- What's new: the wall's way in to the composer -------------------- */
+.whatsnew {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 64px;
+  margin: 4px 0 8px;
+  padding: 10px 0 14px;
+  border: 0;
+  border-bottom: 1px solid var(--separator);
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  text-align: start;
+  cursor: text;
+  -webkit-tap-highlight-color: transparent;
+}
+.whatsnew .friend-avatar {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  transition: transform var(--dur) var(--ease-out);
+}
+.whatsnew.is-pressed .friend-avatar {
+  transform: scale(0.94);
+}
+.whatsnew-text {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.whatsnew-name {
+  overflow: hidden;
+  font-weight: 600;
+  line-height: 1.25;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* One line tall; the prompt leaving rises out of it as the next rises in. */
+.whatsnew-roll {
+  position: relative;
+  display: block;
+  height: 1.35em;
+  overflow: hidden;
+  color: var(--ink-4);
+  line-height: 1.35;
+}
+.whatsnew-line {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  transition: color var(--dur) var(--ease-out);
+}
+.whatsnew:hover .whatsnew-line,
+.whatsnew:focus-visible .whatsnew-line {
+  color: var(--ink-3);
+}
+.whatsnew-line.is-coming {
+  animation: whatsnew-in 420ms var(--ease-emphasis) both;
+}
+.whatsnew-line.is-leaving {
+  position: absolute;
+  inset: 0 0 auto;
+  animation: whatsnew-out 420ms var(--ease-emphasis) both;
+}
+@keyframes whatsnew-in {
+  from {
+    opacity: 0;
+    transform: translateY(70%);
+    filter: blur(3px);
+  }
+}
+@keyframes whatsnew-out {
+  to {
+    opacity: 0;
+    transform: translateY(-70%);
+    filter: blur(3px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .whatsnew-line.is-coming,
+  .whatsnew-line.is-leaving {
+    animation: none;
+  }
+}
