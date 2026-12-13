@@ -23,7 +23,6 @@ import { CaretRight } from '@phosphor-icons/react/dist/icons/CaretRight';
 import { Eye } from '@phosphor-icons/react/dist/icons/Eye';
 import { EyeSlash } from '@phosphor-icons/react/dist/icons/EyeSlash';
 import { SpeakerSimpleSlash } from '@phosphor-icons/react/dist/icons/SpeakerSimpleSlash';
-import { House } from '@phosphor-icons/react/dist/icons/House';
 import { Newspaper } from '@phosphor-icons/react/dist/icons/Newspaper';
 import { Storefront } from '@phosphor-icons/react/dist/icons/Storefront';
 import { DotsThree } from '@phosphor-icons/react/dist/icons/DotsThree';
@@ -283,7 +282,8 @@ export const PlusIcon = /*#__PURE__*/ named(Plus, 22);
 export const MinusIcon = /*#__PURE__*/ named(Minus, 22);
 
 /* ---- The shell: one glyph per destination ---- */
-export const HomeIcon = /*#__PURE__*/ named(House, 22);
+/** The wall, where you land; solid while you are on it. */
+export const HomeIcon = /*#__PURE__*/ drawn('home', 22, 'home-fill');
 /** The community wall: a page of what everyone wrote. */
 export const WallIcon = /*#__PURE__*/ named(Newspaper, 22);
 export const ShopIcon = /*#__PURE__*/ named(Storefront, 22);
