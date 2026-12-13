@@ -138,7 +138,7 @@ export function usePostEngagement(item: FeedItem, onChanged?: (next: FeedItem) =
 }
 
 /**
- * The row of pills under a post: like, comments, repost, then gift, share and save at the far end, with the post's gifts
+ * The row of pills under a post: like, comments, repost, share and gift together, then save alone at the far end, with the post's gifts
  * in a small row above them (PostGifts). Share opens a sheet that passes the post on, out of the app or to a friend in
  * chat (SharePostSheet), as the website's does; gift opens the gift sheet for this post, which says in one line when the
  * rules do not let a gift go yet. A post still being checked cannot be passed on or given to yet, so it has neither
@@ -196,10 +196,11 @@ export function PostActions({
             onPress={() => engage.act('repost')}
           />
         )}
-        <View style={styles.spacer} />
-        {giftable ? <Action icon="gift" label={t('post.gift')} onPress={gifts.give} /> : null}
         {/* The paper plane, as on Messages: one picture for passing something on. */}
         {held ? null : <Action icon="share" label={t('share.post')} onPress={() => setSharing(true)} />}
+        {giftable ? <Action icon="gift" label={t('post.gift')} onPress={gifts.give} /> : null}
+        {/* Save stands alone at the far end: it keeps the post for the reader, where the rest act on it for others. */}
+        <View style={styles.spacer} />
         <Action
           icon={e.bookmarked ? 'bookmark-fill' : 'bookmark'}
           tint={e.bookmarked ? colors.saved : undefined}

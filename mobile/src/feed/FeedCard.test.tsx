@@ -176,7 +176,7 @@ describe('a post in the chain', () => {
     expect(screen.getByRole('button', { name: `Like (${whole})` })).toBeTruthy();
     expect(screen.getByRole('button', { name: `${whole} comments` })).toBeTruthy();
     expect(screen.getByRole('button', { name: `Repost (${whole})` })).toBeTruthy();
-    // The gift, share and save beside them keep no number.
+    // The share, gift and save beside them keep no number.
     expect(screen.getByRole('button', { name: 'Give a gift' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Share this post' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Save' })).toBeTruthy();

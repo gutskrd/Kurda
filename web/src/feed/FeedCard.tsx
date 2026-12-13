@@ -296,8 +296,8 @@ export function useEngagement(item: FeedItem, onChanged: ((next: FeedItem) => vo
 }
 
 /**
- * The row under a post: like, comment and repost as pills with counts at the start, share and save as round buttons
- * at the end. The heart turns red once liked, its count with it, a repost turns green and a saved bookmark turns yellow.
+ * The row under a post: like, comment and repost as pills with counts, then share and gift, at the start; save alone at
+ * the end. The heart turns red once liked, its count with it, a repost turns green and a saved bookmark turns yellow.
  */
 export function PostActions({
   item,
@@ -381,12 +381,12 @@ export function PostActions({
         </button>
       )}
 
-      {/* Share, gift and save at the far end, kept together when the counts need the row's room. */}
+      {!unshared && <SharePost item={item} />}
+
+      {signedIn && !unshared && <PostGiftButton item={item} />}
+
+      {/* Save stands alone at the far end: it keeps the post for the reader, where the rest act on it for others. */}
       <span className="fcard-actions-end">
-        {!unshared && <SharePost item={item} />}
-
-        {signedIn && !unshared && <PostGiftButton item={item} />}
-
         <button
           type="button"
           className={`fcard-act fcard-save${e.bookmarked ? ' is-on' : ''}${justOn?.kind === 'bookmark' ? ' just-on' : ''}`}
@@ -425,12 +425,12 @@ function cardImages(item: FeedItem): FeedImage[] {
   return item.imageUrl ? [{ url: item.imageUrl, alt: item.imageAlt ?? null, width: null, height: null }] : [];
 }
 
-/** The least the counts in a row may shrink to keep it on one line; past it the buttons at its end take a line of their own. */
+/** The least the counts in a row may shrink to keep it on one line; past it the row wraps onto a second line. */
 const COUNT_FIT_MIN = 0.75;
 
 /**
  * Keeps the row of actions inside its width in every language at any count: the counts shrink together as far as
- * COUNT_FIT_MIN (feed.css `--count-fit`), and where that is not enough share, gift and save move under the counts,
+ * COUNT_FIT_MIN (feed.css `--count-fit`), and where that is not enough the buttons past them wrap under the counts,
  * which then shrink only as far as their own line needs. `key` changes whenever what the row holds does.
  */
 function useRowFit(row: React.RefObject<HTMLElement | null>, key: string): void {

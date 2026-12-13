@@ -114,15 +114,17 @@ describe('FeedCard', () => {
     expect(document.querySelector('.fcard-when')?.textContent).toMatch(/2020/);
   });
 
-  it('puts what is counted in pills at the start, and share and save at the end', () => {
+  it('puts like, comment, repost and share at the start, and save alone at the end', () => {
     renderApp(<FeedCard item={item({ commentCount: 4, engagement: engagement({ likes: 18 }) })} />);
     const row = document.querySelector('.fcard-actions')!;
     const names = [...row.querySelectorAll('.fcard-act')].map((el) => el.getAttribute('aria-label'));
     expect(names).toEqual(['Sign in to like (18)', '4 comments', 'Sign in to repost', 'Share this post', 'Sign in to save']);
     // An unreposted post shows no repost count; share and save never have one.
     expect(screen.getByRole('button', { name: 'Sign in to repost' }).querySelector('.fcard-count')).toBeNull();
-    // Share, gift and save sit together at the end of the row.
-    expect(row.querySelector('.fcard-actions-end')?.querySelector('.fcard-save')).not.toBeNull();
+    // Save stands alone at the end of the row; share sits with the others.
+    const end = row.querySelector('.fcard-actions-end')!;
+    expect([...end.querySelectorAll('.fcard-act')].map((el) => el.className)).toEqual([expect.stringContaining('fcard-save')]);
+    expect(end.contains(screen.getByRole('button', { name: 'Share this post' }))).toBe(false);
     expect(screen.getByRole('button', { name: 'Share this post' }).querySelector('.fcard-count')).toBeNull();
     // The comment pill links to the comments; there is no separate line for them.
     expect(screen.getByRole('link', { name: '4 comments' })).toHaveAttribute('href', '/app/library/s1');

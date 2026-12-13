@@ -336,12 +336,12 @@
   font-size: var(--text);
   line-height: 1.4;
 }
-/* share, gift and save sit together at the far end */
+/* save alone at the far end */
 .fcard-actions-end {
   display: flex;
   margin-inline-start: auto;
 }
-/* counts too long for one line even shrunk: share, gift and save go under them, at the end */
+/* counts too long for one line even shrunk: the buttons past them go under them, save still at the end */
 .fcard-actions[data-crowded] {
   flex-wrap: wrap;
   row-gap: 4px;
