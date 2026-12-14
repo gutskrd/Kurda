@@ -1,6 +1,7 @@
 import type pg from 'pg';
 import {
   FREE_MISS_TYPES,
+  HEART_FREE_DAYS,
   LESSON_HEARTS,
   costsHeart,
   heartsLeft,
@@ -31,10 +32,27 @@ import { gardenLearned } from '../garden/service.js';
 import { WalletService } from '../wallet/service.js';
 import { bestEffort, type WarnLog } from '../observability/best-effort.js';
 import { potionCount, takePotion } from '../potions/service.js';
+import { childSql } from '../users/kind.js';
 
 export const SESSION_TTL_HOURS = 24;
 /** XP-ledger source tag for lesson-completion awards. */
 export const LESSON_XP_SOURCE = 'lesson_complete';
+
+/** Exercises in a learner's very first lesson: a first win in two or three minutes, the rest met in the lessons after it. */
+export const FIRST_LESSON_ITEMS = 8;
+
+/**
+ * SQL: exercise `e` is one session `ls` plays, its lesson's first `total_count` by position: the whole lesson, but for a
+ * learner's first (`FIRST_LESSON_ITEMS`). Both aliases are always literals from this codebase.
+ */
+function playedSql(e: string, ls: string): string {
+  return `((SELECT count(*) FROM exercises p WHERE p.lesson_id = ${e}.lesson_id AND p.position < ${e}.position) < ${ls}.total_count)`;
+}
+
+/** SQL: the user behind `alias` has hearts in new lessons, as shared `heartsDue` says. `alias` is always a literal from this codebase. */
+export function heartsDueSql(alias: string): string {
+  return `(NOT ${childSql(alias)} AND ${alias}.created_at <= now() - interval '${HEART_FREE_DAYS} days')`;
+}
 
 interface SessionRow {
   id: string;
@@ -270,8 +288,8 @@ export class LessonSessionService {
       this.pool.query<ExerciseRow & { verdict: Verdict | null; accepted: boolean | null }>(
         `SELECT e.id, e.position, e.type, e.payload, a.verdict, a.accepted
            FROM exercises e LEFT JOIN session_answers a ON a.session_id = $2 AND a.exercise_id = e.id
-          WHERE e.lesson_id = $1 ORDER BY e.position ASC`,
-        [session.lesson_id, session.id],
+          WHERE e.lesson_id = $1 ORDER BY e.position ASC LIMIT $3`,
+        [session.lesson_id, session.id, session.total_count],
       ),
       known ?? this.notesOf(session.lesson_id),
       keep,
@@ -310,14 +328,24 @@ export class LessonSessionService {
 
   /**
    * Start a new session or resume the learner's active one for a lesson. A new one has hearts when the app asking shows
-   * them (`hearts`); a resumed one keeps what it started with.
+   * them (`hearts`) and the learner is due them (`heartsDueSql`); a resumed one keeps what it started with. A learner who
+   * has never finished a lesson gets a short one (`FIRST_LESSON_ITEMS`).
    */
   async startOrResume(userId: string, lessonId: string, opts: { hearts?: boolean } = {}): Promise<SessionView> {
     // the lesson, its notes, how many exercises it has, and the learner's open session on it, in one read
     const found = await this.pool.query<
-      SessionColumns & { status: string; exercise_count: number; notes: boolean; lesson_locale: string | null; app_locale: string | null } & LessonNotes
+      SessionColumns & {
+        status: string;
+        exercise_count: number;
+        notes: boolean;
+        hearts_due: boolean | null;
+        first_lesson: boolean;
+        lesson_locale: string | null;
+        app_locale: string | null;
+      } & LessonNotes
     >(
-      `SELECT l.status, c.id IS NOT NULL AS notes, s.grammar_md, c.dialect,
+      `SELECT l.status, c.id IS NOT NULL AS notes, s.grammar_md, c.dialect, ${heartsDueSql('me')} AS hearts_due,
+              NOT EXISTS (SELECT 1 FROM lesson_sessions f WHERE f.user_id = $1 AND f.completed_at IS NOT NULL) AS first_lesson,
               (SELECT count(*)::int FROM exercises WHERE lesson_id = l.id) AS exercise_count,
               a.id, a.user_id, a.lesson_id, a.total_count, a.correct_count, a.started_at, a.expires_at, a.completed_at, a.lesson_lang,
               a.with_hearts, a.hearts_added,
@@ -347,20 +375,20 @@ export class LessonSessionService {
     const active = sessionOf(lesson);
     if (active) return this.buildView(active, lang, notes);
 
-    const totalCount = lesson.exercise_count;
-    if (totalCount === 0) throw new AppError('LESSON_EMPTY', 409, 'lesson has no exercises');
+    if (lesson.exercise_count === 0) throw new AppError('LESSON_EMPTY', 409, 'lesson has no exercises');
+    const totalCount = lesson.first_lesson ? Math.min(lesson.exercise_count, FIRST_LESSON_ITEMS) : lesson.exercise_count;
 
     const created = await this.pool.query<SessionRow>(
       `INSERT INTO lesson_sessions (user_id, lesson_id, total_count, expires_at, lesson_lang, with_hearts)
        VALUES ($1, $2, $3, now() + ($4 || ' hours')::interval, $5, $6)
        RETURNING *`,
-      [userId, lessonId, totalCount, String(SESSION_TTL_HOURS), lang, opts.hearts === true],
+      [userId, lessonId, totalCount, String(SESSION_TTL_HOURS), lang, opts.hearts === true && lesson.hearts_due === true],
     );
     return this.buildView(created.rows[0]!, lang, notes);
   }
 
   /**
-   * Starts a lesson again, fresh and with all its hearts: the learner's unfinished session is closed and a new one opened.
+   * Starts a lesson again, fresh and with all its hearts if it has any: the learner's unfinished session is closed and a new one opened.
    * Always free, so running out of hearts never locks a lesson. A finished session stays as it was, and the lesson is
    * simply played again.
    */
@@ -460,7 +488,7 @@ export class LessonSessionService {
               ${missesSql('ls.id')} AS misses,
               (SELECT c.dialect FROM lessons l JOIN skills s ON s.id = l.skill_id JOIN units u ON u.id = s.unit_id
                  JOIN courses c ON c.id = u.course_id WHERE l.id = ls.lesson_id) AS dialect
-         FROM lesson_sessions ls LEFT JOIN exercises e ON e.id = $3 AND e.lesson_id = ls.lesson_id
+         FROM lesson_sessions ls LEFT JOIN exercises e ON e.id = $3 AND e.lesson_id = ls.lesson_id AND ${playedSql('e', 'ls')}
         WHERE ls.id = $1 AND ls.user_id = $2`,
       [sessionId, userId, exerciseId],
     );
@@ -610,7 +638,7 @@ export class LessonSessionService {
       `SELECT ls.*, l.skill_id, l.position, u.timezone,
               (SELECT c.dialect FROM skills s JOIN units un ON un.id = s.unit_id JOIN courses c ON c.id = un.course_id WHERE s.id = l.skill_id) AS dialect,
               (SELECT count(*)::int FROM exercises e
-                WHERE e.lesson_id = ls.lesson_id AND e.type = ANY($3::text[])
+                WHERE e.lesson_id = ls.lesson_id AND e.type = ANY($3::text[]) AND ${playedSql('e', 'ls')}
                   AND NOT EXISTS (SELECT 1 FROM session_answers a WHERE a.session_id = ls.id AND a.exercise_id = e.id)) AS put_off
          FROM lesson_sessions ls
          LEFT JOIN lessons l ON l.id = ls.lesson_id

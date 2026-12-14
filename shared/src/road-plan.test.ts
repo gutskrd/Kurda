@@ -47,7 +47,8 @@ describe('the learner’s own road', () => {
   });
 
   it('takes a plan from an app that does not ask which Kurdish, leaving the answer unsaid', () => {
-    const { dialect: _asked, ...older } = PLAN;
+    const older: Partial<typeof PLAN> = { ...PLAN };
+    delete older.dialect;
     expect(parseRoadPlan(older)).toEqual({ ...PLAN, dialect: null });
     expect(parseRoadPlan({ ...PLAN, dialect: null })).toEqual({ ...PLAN, dialect: null });
     expect(parseRoadPlan({ ...PLAN, dialect: 'ckb' })).toEqual({ ...PLAN, dialect: 'ckb' });

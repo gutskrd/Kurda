@@ -91,7 +91,19 @@ export {
   type Verdict,
 } from './lesson-player.js';
 /** Hearts in a lesson and the potion that fills them again: what costs one, how many are left, where potions are found. */
-export { CHEST_HOLDS_POTION, FREE_MISS_TYPES, LESSON_HEARTS, POTION_CAP, POTION_GEWHER, costsHeart, heartsLeft, potionFills, type Hearts } from './lesson-hearts.js';
+export {
+  CHEST_HOLDS_POTION,
+  FREE_MISS_TYPES,
+  HEART_FREE_DAYS,
+  LESSON_HEARTS,
+  POTION_CAP,
+  POTION_GEWHER,
+  costsHeart,
+  heartsDue,
+  heartsLeft,
+  potionFills,
+  type Hearts,
+} from './lesson-hearts.js';
 /** The week a kept streak is shown in, laid out the same on the phone and the website. */
 export { addDays, firstDayOfWeek, streakWeek, weekStartsOn, weekdayName, type RecentDay, type WeekDay, type WeekDayState } from './streak-week.js';
 /** The daily view's two weeks, its stats and what its insights say, read alike by both apps. */

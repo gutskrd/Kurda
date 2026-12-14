@@ -2,7 +2,7 @@
  * Hearts in a lesson, the same rules on the server, the browser and the phone. Every lesson starts with `LESSON_HEARTS`;
  * a wrong first answer costs one, and with none left the lesson waits. Learning is never locked: starting the lesson
  * again is always free, and a potion fills the hearts again where the learner is. Potions are found in quest chests or
- * bought with gems, never for Zêr or money.
+ * bought with gems, never for Zêr or money. A learner's first week and a child's profile have no hearts at all.
  */
 
 import type { ExerciseType } from './lesson-player.js';
@@ -10,6 +10,14 @@ import type { ChestTier } from './quests.js';
 
 /** Hearts a lesson starts with. */
 export const LESSON_HEARTS = 3;
+
+/** Days after sign-up whose lessons have no hearts: the first week is for finding a rhythm, not for running out. */
+export const HEART_FREE_DAYS = 7;
+
+/** Whether a learner's new lessons have hearts: never for a child's profile, and only once their first week is over. */
+export function heartsDue(learner: { joinedAt: Date; child: boolean }, now: Date = new Date()): boolean {
+  return !learner.child && now.getTime() - learner.joinedAt.getTime() >= HEART_FREE_DAYS * 86_400_000;
+}
 
 /** A lesson's hearts as the server reports them: how many are left of how many it holds. */
 export interface Hearts {

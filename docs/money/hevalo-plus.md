@@ -73,8 +73,11 @@ nothing locks: starting the lesson again is always free, and a potion fills ever
 There is one potion, found in quest chests (a rare or an epic chest holds one) or bought for 60 gems, for everyone
 alike, members and children too. A learner holds at most three; one found beyond that is not kept, and none is sold
 past it. Potions are never sold for Zêr or money, never turned into Zêr or given away, and Hevalo+ adds none. Practice, reviews and tests to jump ahead have no hearts.
-A lesson played offline keeps its hearts on the phone, where no potion works, so one whose hearts ran out there is
-started again rather than counted. Apps too old to show hearts get lessons without them.
+A learner's first seven days have no hearts at all, so the first week is spent finding a rhythm rather than running
+out; lessons started from the eighth day have them. A child's profile never has hearts. A lesson played offline keeps
+its hearts on the phone, where no potion works, so one whose hearts ran out there is started again rather than
+counted; a unit downloaded in the first week, or by a child, is played without them. Apps too old to show hearts get
+lessons without them.
 
 ## Spending
 
