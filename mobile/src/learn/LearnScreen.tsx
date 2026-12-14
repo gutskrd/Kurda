@@ -34,17 +34,22 @@ const VIEW_LABEL: Record<LearnView, TranslationKey> = {
  *
  * `view` is what a link asked for (`hevalo://play` asks for Games); `onViewShown` clears it so the same link
  * works again. `code` is an invite link's join code, which Games opens Join with a code with; `onCodeShown` clears it.
+ * `editRoad` opens the road's sheet over the lessons once; `onEditRoadShown` clears it.
  */
 export function LearnScreen({
   view: requested,
   onViewShown,
   code,
   onCodeShown,
+  editRoad = false,
+  onEditRoadShown,
 }: {
   view?: LearnView;
   onViewShown?: () => void;
   code?: string;
   onCodeShown?: () => void;
+  editRoad?: boolean;
+  onEditRoadShown?: () => void;
 }): React.JSX.Element {
   const { t } = useI18n();
   const [view, setView] = useLearnView(requested, onViewShown);
@@ -110,7 +115,16 @@ export function LearnScreen({
           ) : page === 'stories' ? (
             <StoriesView scrollRef={storiesRef} inTab />
           ) : (
-            <LessonsView scrollRef={lessonsRef} streak={streak} onRefresh={reloadBar} toLesson={toLesson} goal={goal} onGoalSaved={goalSaved} />
+            <LessonsView
+              scrollRef={lessonsRef}
+              streak={streak}
+              onRefresh={reloadBar}
+              toLesson={toLesson}
+              goal={goal}
+              onGoalSaved={goalSaved}
+              editRoad={editRoad}
+              onEditRoadShown={onEditRoadShown}
+            />
           )
         }
       />

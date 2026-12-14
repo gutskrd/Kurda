@@ -11,6 +11,8 @@ export interface TodayView extends TodayWeek {
   daily: DailyStatus;
   /** Whether a day count is shown to this learner; absent on an older server, which leaves it to being known an adult. */
   dailyStreak?: boolean;
+  /** The learner's last day with a finished lesson or practice ('YYYY-MM-DD'), null before the first; absent on an older server. */
+  lastLearnedOn?: string | null;
 }
 
 /** Whether a lesson or practice was finished today: the day's own row, or the daily reward's word on an older server. */

@@ -10,6 +10,7 @@ import {
   type PracticeMode,
   type QuestStep,
   type RecordingVoice,
+  warmupSize,
 } from '@kurda/shared';
 import { AppError } from '../plugins/errors.js';
 import { SKIPPABLE_TYPES, exerciseSeed, type Verdict } from '../content/exercises.js';
@@ -24,7 +25,8 @@ import { exerciseForRating, rateFirstAnswer } from '../review/difficulty.js';
 import { ReviewService, feedsReview } from '../review/service.js';
 import { qualityFromVerdict } from '../review/sm2.js';
 import type { MilestoneRecorder } from '../achievements/service.js';
-import { PRACTICE_TARGET, PRACTICE_MIN, selectPracticeItems } from './practice-select.js';
+import { PRACTICE_TARGET, PRACTICE_MIN, selectPracticeItems, warmupItems, warmupKnownCount } from './practice-select.js';
+import { daysMissedFor } from '../streaks/welcome-back.js';
 import { modelAudioAfterAnswer } from '../lessonaudio/delivery.js';
 import { settleJump, type JumpOutcome, type JumpTarget } from '../jump/settle.js';
 import { moveQuests } from '../quests/service.js';
@@ -282,6 +284,8 @@ export class PracticeService {
         return this.mistakeItems(userId);
       case 'unit':
         return this.unitItems(userId, unitId!);
+      case 'warmup':
+        return this.warmup(userId);
       default:
         return this.finishedItems(userId, PRACTICE_MODE_TYPES[mode]);
     }
@@ -326,6 +330,34 @@ export class PracticeService {
     const row = res.rows[0]!;
     if (!row.reached) throw new AppError('PRACTICE_UNIT_NOT_REACHED', 403, 'finish a lesson in this unit to review it');
     return row.ids;
+  }
+
+  /**
+   * A warm-up for a learner back after a gap, as long as their time away asks (shared `warmupSize`): the items with the
+   * longest intervals first, then the most overdue item of each unit reached, newest unit first, round by round.
+   */
+  private async warmup(userId: string): Promise<string[]> {
+    const size = warmupSize(await daysMissedFor(this.pool, userId));
+    const res = await this.pool.query<{ known: string[]; spread: string[] }>(
+      `WITH mine AS (
+         SELECT r.item_id, r.interval_days, r.easiness, r.due_at, un.position AS unit_at
+           FROM review_items r
+           JOIN exercises e ON e.id::text = r.item_id
+           JOIN lessons l ON l.id = e.lesson_id JOIN skills s ON s.id = l.skill_id JOIN units un ON un.id = s.unit_id
+          WHERE r.user_id = $1 AND e.type <> 'speaking'
+       ), known AS (
+         SELECT item_id, row_number() OVER (ORDER BY interval_days DESC, easiness DESC, item_id) AS at
+           FROM mine ORDER BY at LIMIT $2
+       ), spread AS (
+         SELECT m.item_id, m.unit_at, row_number() OVER (PARTITION BY m.unit_at ORDER BY m.due_at, m.item_id) AS turn
+           FROM mine m WHERE NOT EXISTS (SELECT 1 FROM known k WHERE k.item_id = m.item_id)
+       )
+       SELECT ARRAY(SELECT item_id FROM known ORDER BY at) AS known,
+              ARRAY(SELECT item_id FROM spread ORDER BY turn, unit_at DESC LIMIT $3) AS spread`,
+      [userId, warmupKnownCount(size), size],
+    );
+    const row = res.rows[0]!;
+    return warmupItems(row.known, row.spread, size);
   }
 
   /** Due items first, padded with the weakest known ones (`selectPracticeItems`). */

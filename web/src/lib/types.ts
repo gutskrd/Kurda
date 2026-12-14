@@ -96,6 +96,8 @@ export interface StreakSummary {
   repair?: StreakRepairOffer | null;
   /** The ended run won back, and on which day; null or absent otherwise. */
   restored?: { days: number; on: string } | null;
+  /** The missed day the last freeze covered, or null; absent on older responses. */
+  freezeUsedOn?: string | null;
 }
 
 /** What POST /me/streak/repair answers with: a Hevalo+ member's free restore. */

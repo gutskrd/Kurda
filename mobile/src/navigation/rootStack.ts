@@ -8,12 +8,13 @@ import type { WhatsNewPrompt } from '../composer/whatsNew';
 
 /**
  * The four tabs and their params. Home takes the half and kind of the wall to open on (a link, or the menu); Learn
- * takes the view to open on, so `hevalo://play` lands on Games, and an invite link's `code` for Join with a code;
+ * takes the view to open on, so `hevalo://play` lands on Games, an invite link's `code` for Join with a code, and
+ * `editRoad` to open the road's sheet, as Home's welcome back asks;
  * Messages takes its view too, so a notification's banner or push opens Activity.
  */
 export type TabParamList = {
   Home: { section?: string; kind?: string } | undefined;
-  Learn: { view?: LearnView; code?: string } | undefined;
+  Learn: { view?: LearnView; code?: string; editRoad?: boolean } | undefined;
   Messages: { view?: MessagesView } | undefined;
   Profile: undefined;
   /** The "+" in the middle of the system bar: never shown, since pressing it opens the composer over the tabs. */

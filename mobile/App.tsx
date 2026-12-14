@@ -344,6 +344,8 @@ const tabScreens: TabScreens = {
       onViewShown={() => setParams({ view: undefined })}
       code={route.params?.code}
       onCodeShown={() => setParams({ code: undefined })}
+      editRoad={route.params?.editRoad === true}
+      onEditRoadShown={() => setParams({ editRoad: undefined })}
     />
   ),
   Messages: ({ route, setParams }) => <MessagesScreen view={route.params?.view} onViewShown={() => setParams({ view: undefined })} />,

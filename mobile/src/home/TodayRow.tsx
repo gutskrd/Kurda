@@ -23,6 +23,7 @@ import { useTheme } from '../theme/ThemeProvider';
 import { pressedDim } from '../theme/motion';
 import { radii, spacing, typography } from '../theme/tokens';
 import { FirstLessonCard } from './FirstLessonCard';
+import { WelcomeBackCard, useWelcomeBack, type WelcomeBack } from './WelcomeBack';
 import { useSeen, type Seen } from './seen';
 import { TodaySheet, type TodayPart } from './TodaySheet';
 
@@ -70,6 +71,8 @@ export interface HomeDay {
   openLesson: () => void;
   /** The wall was scrolled: a finished day's row folds away at once. */
   scrolled: () => void;
+  /** Home's greeting after a gap of three days or more, shown over the row (home/WelcomeBack). */
+  welcome: WelcomeBack;
 }
 
 /**
@@ -104,6 +107,7 @@ export function useHomeDay(): HomeDay | null {
   );
 
   const view = today.view;
+  const welcome = useWelcomeBack(member ? view : null);
   const adult = user?.knownAdult === true;
   // The server says who sees a day count; an older one leaves it to whether the learner is known to be an adult.
   const weekly = view?.dailyStreak !== undefined ? !view.dailyStreak : !adult;
@@ -197,6 +201,7 @@ export function useHomeDay(): HomeDay | null {
     openChest,
     openLesson,
     scrolled,
+    welcome,
   };
 }
 
@@ -217,7 +222,12 @@ export function TodayRow({ day }: { day: HomeDay }): React.JSX.Element | null {
   const dir = useDirection();
   const { today, row, onHome, folded, seenReady } = day;
   const view = today.view;
-  if (!onHome || folded) return null;
+  // A return after a gap is met first, even with the row kept off Home; it holds the way back in, so the row has no button.
+  const back = row && view && row.mood !== 'first' ? day.welcome.back : null;
+  const card = back && view ? (
+    <WelcomeBackCard back={back} view={view} onPutAway={day.welcome.putAway} onLesson={day.openLesson} onRepair={() => day.openSheet('top')} />
+  ) : null;
+  if (!onHome || folded) return card;
   if (!row || !view || !seenReady) {
     if (today.failed && !view) {
       return (
@@ -234,6 +244,14 @@ export function TodayRow({ day }: { day: HomeDay }): React.JSX.Element | null {
     return <View style={[styles.row, { borderBottomColor: colors.separator }]} testID="today-row-loading" />;
   }
   if (row.mood === 'first') return <FirstLessonCard onStart={day.openLesson} />;
+  if (card) {
+    return (
+      <>
+        {card}
+        <RowBody day={day} row={{ ...row, action: false }} view={view} />
+      </>
+    );
+  }
   return <RowBody day={day} row={row} view={view} />;
 }
 

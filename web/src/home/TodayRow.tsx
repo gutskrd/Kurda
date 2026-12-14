@@ -19,6 +19,7 @@ import { useRail, useRailPresent } from '../social/RailProvider';
 import { FirstLessonCard, FROM_HOME } from './FirstLessonCard';
 import { readSeen, writeSeen, type Seen } from './seen';
 import { TodaySheet, type TodayPart } from './TodaySheet';
+import { WelcomeBackCard, useWelcomeBack } from './WelcomeBack';
 import './today-row.css';
 
 // The chest opening is fetched when a chest is first opened, not with the home page.
@@ -138,10 +139,14 @@ function Day({ titleSlot, today }: { titleSlot: HTMLElement | null; today: Today
 
   const openSheet = (at: TodayPart): void => setOpen({ kind: 'sheet', at });
   const parts: Parts = { view, board, row, weekly, seen, onSheet: openSheet, onChest: () => setOpen({ kind: 'chest', back: false }) };
+  // A return after a gap is met first; its warm-up is then the one button, so the row holds its own back.
+  const welcome = useWelcomeBack(view);
+  const back = welcome.back && view && row?.mood !== 'first' ? welcome.back : null;
 
   let shown: React.JSX.Element | null = null;
   if (onHome && !inRail && !folded) {
-    shown = row ? <RowBody {...parts} row={row} folding={fold === 'folding'} /> : <Waiting loading={today.loading || board.loading} onRetry={today.reload} />;
+    const quiet = back && row ? { ...row, action: false } : row;
+    shown = quiet ? <RowBody {...parts} row={quiet} folding={fold === 'folding'} /> : <Waiting loading={today.loading || board.loading} onRetry={today.reload} />;
   }
 
   // The title's fire: the day's state while the row is hidden, its lit fire once folding; none while the column holds it.
@@ -149,6 +154,7 @@ function Day({ titleSlot, today }: { titleSlot: HTMLElement | null; today: Today
 
   return (
     <>
+      {back && view && <WelcomeBackCard back={back} view={view} onPutAway={welcome.putAway} onRepair={() => openSheet('top')} />}
       {shown}
       {inRail && rail.daySlot && createPortal(<Module {...parts} loading={today.loading || board.loading} onRetry={today.reload} />, rail.daySlot)}
       {titleFire && titleSlot && createPortal(<TitleFire view={view} lit={learnedToday(view)} weekly={weekly} onOpen={() => openSheet('top')} />, titleSlot)}

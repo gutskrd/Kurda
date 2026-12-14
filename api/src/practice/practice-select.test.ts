@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { PRACTICE_TARGET, selectPracticeItems } from './practice-select.js';
+import { PRACTICE_TARGET, selectPracticeItems, warmupItems, warmupKnownCount } from './practice-select.js';
 
 describe('selectPracticeItems', () => {
   it('takes due items when there are enough, capped at the target', () => {
@@ -28,5 +28,20 @@ describe('selectPracticeItems', () => {
 
   it('returns nothing when there is nothing to review', () => {
     expect(selectPracticeItems([], [])).toEqual([]);
+  });
+});
+
+describe('warmupItems', () => {
+  it('opens with the best-known items, then a spread across units, capped', () => {
+    expect(warmupItems(['k1', 'k2', 'k3'], ['s1', 's2', 's3', 's4'], 6)).toEqual(['k1', 'k2', 'k3', 's1', 's2', 's3']);
+  });
+
+  it('never repeats an item and stays short for a learner with little to review', () => {
+    expect(warmupItems(['a', 'b'], ['b', 'c'], 6)).toEqual(['a', 'b', 'c']);
+    expect(warmupItems([], [], 6)).toEqual([]);
+  });
+
+  it('opens with about half its size of known items', () => {
+    expect([6, 8, 10].map(warmupKnownCount)).toEqual([3, 4, 5]);
   });
 });

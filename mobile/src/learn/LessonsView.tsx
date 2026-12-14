@@ -60,12 +60,17 @@ export function LessonsView({
   toLesson = 0,
   goal = null,
   onGoalSaved,
+  editRoad = false,
+  onEditRoadShown,
 }: {
   scrollRef?: Ref<ScrollView>;
   streak?: Streak | null;
   onRefresh?: () => void;
   goal?: DailyGoalStatus | null;
   onGoalSaved?: (goal: DailyGoalStatus) => void;
+  /** Opens the road's sheet once, as Home's welcome back asks; `onEditRoadShown` clears the ask. */
+  editRoad?: boolean;
+  onEditRoadShown?: () => void;
   /** Counts asks to bring the lesson to do now back into view, wherever the page was scrolled. */
   toLesson?: number;
 }): React.JSX.Element {
@@ -349,7 +354,7 @@ export function LessonsView({
         <View style={styles.header}>
           <ReminderNudge hold={kept.pending} />
           <WaitingNote opens />
-          <LearnRoad goal={goal} onSaved={(g) => onGoalSaved?.(g)} />
+          <LearnRoad goal={goal} onSaved={(g) => onGoalSaved?.(g)} edit={editRoad} onEditShown={onEditRoadShown} />
           <View style={[styles.top, { flexDirection: dir.row }]}>
             {courses?.length === 1 && entry ? (
               <Text style={[styles.courseTitle, dir.free, { color: colors.textPrimary }]} numberOfLines={1} accessibilityRole="header">

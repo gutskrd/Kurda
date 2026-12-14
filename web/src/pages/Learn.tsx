@@ -162,11 +162,13 @@ function LearnRoad({ goal, onSaved }: { goal: DailyGoalStatus | null; onSaved: (
   const location = useLocation();
   const navigate = useNavigate();
   const [sealed] = useState(() => (location.state as { sealed?: unknown } | null)?.sealed === true);
-  const [editing, setEditing] = useState(false);
-  // The press plays on arrival only, not again on a reload or on coming back.
+  // Home's welcome back can ask for the road to be looked at again, so it opens ready to change.
+  const [editing, setEditing] = useState(() => (location.state as { editRoad?: unknown } | null)?.editRoad === true);
+  // The press, and the road opened from Home, happen on arrival only, not again on a reload or on coming back.
+  const arrived = sealed || (location.state as { editRoad?: unknown } | null)?.editRoad === true;
   useEffect(() => {
-    if (sealed) navigate({ pathname: location.pathname, search: location.search }, { replace: true, state: null });
-  }, [sealed, navigate, location.pathname, location.search]);
+    if (arrived) navigate({ pathname: location.pathname, search: location.search }, { replace: true, state: null });
+  }, [arrived, navigate, location.pathname, location.search]);
   const road = user?.road;
   // Not known yet (just signed in, /me on its way): nothing, rather than an invitation that then turns into a card.
   if (road === undefined) return null;

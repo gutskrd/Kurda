@@ -125,4 +125,15 @@ describe('the road at the head of Learn', () => {
     view.rerender(<LearnRoad goal={goal} onSaved={() => undefined} />);
     await waitFor(() => expect(felt).toEqual(['celebrate']));
   });
+
+  it('opens the road’s sheet once when asked, as Home’s welcome back does, but only once the goal it changes is known', async () => {
+    auth.user = { id: 'u1', road };
+    const shown = vi.fn();
+    const view = renderWithProviders(<LearnRoad goal={null} onSaved={() => undefined} edit onEditShown={shown} />);
+    await new Promise((r) => setTimeout(r, 10));
+    expect(shown).not.toHaveBeenCalled();
+    view.rerender(<LearnRoad goal={goal} onSaved={() => undefined} edit onEditShown={shown} />);
+    expect(await screen.findByTestId('road-sheet')).toBeTruthy();
+    expect(shown).toHaveBeenCalledOnce();
+  });
 });

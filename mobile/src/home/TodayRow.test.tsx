@@ -352,3 +352,79 @@ describe('the day’s sheet', () => {
     expect(screen.queryByTestId('today-row-todo')).toBeNull();
   });
 });
+
+describe('welcome back on Home', () => {
+  const back = (over: Record<string, unknown> = {}) => ({ daysMissed: 7, tier: 'warm', since: '2026-11-10', warmup: 6, built: null, memories: null, ...over });
+  /** Someone on a three-day streak a week ago, with nothing learned today. */
+  const away = (lastLearnedOn: string, over: Partial<TodayView> = {}): TodayView => ({ ...waiting(), lastLearnedOn, ...over });
+  const road = { name: 'Rê', title: null, dialect: 'kmr' as const, for: 'family' as const, level: 'new' as const, when: null, sealedAt: '2026-06-02T10:00:00.000Z' };
+
+  it('greets a week away over the row, with the warm-up first and the row’s own button held back', async () => {
+    adult();
+    const client = open({ today: away('2026-11-10'), more: { 'GET /me/welcome-back': ok({ welcome: back() }) } });
+    const card = await screen.findByTestId('welcome-back');
+    expect(within(card).getByText('Welcome back')).toBeTruthy();
+    expect(within(card).getByText('It’s been 7 days')).toBeTruthy();
+    expect(screen.queryByTestId('today-row-step')).toBeNull();
+    fireEvent.click(within(card).getByRole('button', { name: 'Warm up' }));
+    expect(navigation.navigate).toHaveBeenCalledWith('Practice', { mode: 'warmup' });
+    fireEvent.click(within(card).getByRole('button', { name: 'Go to my lesson' }));
+    expect(navigation.navigate).toHaveBeenCalledWith('NextLesson');
+    expect(client.calls.filter((c) => c.path === '/me/welcome-back')).toHaveLength(1);
+  });
+
+  it('asks nothing for two days away', async () => {
+    adult();
+    const client = open({ today: away('2026-11-15'), more: { 'GET /me/welcome-back': ok({ welcome: back() }) } });
+    await screen.findByTestId('today-row-todo');
+    await new Promise((r) => setTimeout(r, 20));
+    expect(screen.queryByTestId('welcome-back')).toBeNull();
+    expect(client.calls.some((c) => c.path === '/me/welcome-back')).toBe(false);
+  });
+
+  it('shows what was built and where it began, and opens the road from a long time away', async () => {
+    adult({ road: { ...road, when: 'dinner' } });
+    const welcome = back({
+      daysMissed: 45,
+      tier: 'memories',
+      since: '2026-10-03',
+      warmup: 10,
+      built: { daysLearned: 23, longestStreak: 9, lessons: 14, garden: 0 },
+      memories: { startedOn: '2026-06-02', firstLesson: 'Greetings', firstStory: null },
+    });
+    open({ today: away('2026-10-03'), more: { 'GET /me/welcome-back': ok({ welcome }) } });
+    const card = await screen.findByTestId('welcome-back');
+    expect(within(card).getByText('Good to see you again')).toBeTruthy();
+    expect(within(card).getByText(/You began on June 2(, 2026)? with “Greetings”\./)).toBeTruthy();
+    expect(within(card).getByLabelText('Days learned: 23')).toBeTruthy();
+    expect(within(card).getByLabelText('Lessons done: 14')).toBeTruthy();
+    expect(within(card).queryByText('In your garden')).toBeNull();
+    fireEvent.click(within(card).getByRole('button', { name: 'Change when you learn' }));
+    expect(navigation.navigate).toHaveBeenCalledWith('Learn', { view: 'lessons', editRoad: true });
+  });
+
+  it('puts the card away for this absence, with Undo', async () => {
+    adult();
+    const snacks: Snack[] = [];
+    const stop = onSnack((s) => snacks.push(s));
+    open({ today: away('2026-11-10'), more: { 'GET /me/welcome-back': ok({ welcome: back() }) } });
+    fireEvent.click(await screen.findByRole('button', { name: 'Put away' }));
+    await waitFor(() => expect(screen.queryByTestId('welcome-back')).toBeNull());
+    expect(screen.getByTestId('today-row-step')).toBeTruthy();
+    expect(snacks.at(-1)?.text).toBe('Put away until your next time back.');
+    act(() => snacks.at(-1)?.action?.onPress());
+    expect(await screen.findByTestId('welcome-back')).toBeTruthy();
+    stop();
+  });
+
+  it('points a streak that can still be won back at the day’s sheet', async () => {
+    adult();
+    const repair = { days: 12, free: false, sessions: 0, sessionsNeeded: 3, until: '2026-11-20T23:59:59.000Z' };
+    const today = away('2026-11-14', { dailyStreak: true, streak: { ...waiting().streak, current: 0, repair } });
+    open({ today, more: { 'GET /me/welcome-back': ok({ welcome: back({ daysMissed: 3, since: '2026-11-14' }) }) } });
+    const card = await screen.findByTestId('welcome-back');
+    expect(within(card).getByText('Your 12-day streak can still be won back.')).toBeTruthy();
+    fireEvent.click(within(card).getByRole('button', { name: 'See how' }));
+    expect(await screen.findByTestId('today-sheet')).toBeTruthy();
+  });
+});
