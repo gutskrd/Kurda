@@ -272,6 +272,23 @@ describe('losing a heart', () => {
   });
 });
 
+describe('a look back from an earlier lesson', () => {
+  it('says where it is from, and a miss keeps every heart with no light word', async () => {
+    serve({ 'POST /sessions/s1/answers': { ...wrong, hearts: { left: 3, max: 3 } } });
+    play({ sessionId: 's1', exercises: [{ ...typed('r', 'apple'), review: true }, ...EXERCISES], answered: {}, hearts: { left: 3, max: 3 } }, { potions: 2 });
+    expect(await screen.findByText('From an earlier lesson')).toBeInTheDocument();
+    await answer('nope');
+    const sheet = await screen.findByRole('region', { name: 'Feedback' });
+    expect(hearts()).toHaveAccessibleName('3 of 3 hearts left');
+    expect(animations).toEqual([]);
+    expect(within(sheet).queryByText(SLIPS[0])).toBeNull();
+    await userEvent.click(within(sheet).getByRole('button', { name: 'Continue' }));
+    // The lesson's own next question carries no such label.
+    await screen.findByText('hello');
+    expect(screen.queryByText('From an earlier lesson')).toBeNull();
+  });
+});
+
 describe('the light word after a miss', () => {
   it('follows a heart-costing miss with a line of its own, a different one each time', async () => {
     serve({ 'POST /sessions/s1/answers': (body: unknown) => ({ ...wrong, hearts: { left: (body as { exerciseId: string }).exerciseId === 'a' ? 2 : 1, max: 3 } }) });

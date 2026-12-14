@@ -110,6 +110,8 @@ export interface DeliveredExercise {
   lineAudio?: Array<string | null>;
   /** conversation: who says each line's recording, null where there is none or no character is chosen */
   lineVoices?: Array<RecordingVoice | null>;
+  /** an item met in an earlier lesson and due to recall, mixed into this lesson (lesson-review.ts) */
+  review?: boolean;
   /** The variety of the item's course: a review mixes courses so each item says its own, while a lesson's session says it once. */
   dialect?: string;
   /**
@@ -190,6 +192,8 @@ export interface Feedback {
   given?: string;
   /** this was the second try at a missed item */
   reask?: boolean;
+  /** the item was a review mixed into the lesson, whose miss costs no heart */
+  review?: boolean;
   /** this miss will be asked again later in the session */
   comesBack?: boolean;
   /** this answer cost a heart */
@@ -380,8 +384,9 @@ export function reduce(state: PlayerState, action: PlayerAction): PlayerState {
         !state.reasked.includes(id) &&
         !state.steps.some((s) => s.reask && s.exerciseId === id);
       const steps = comesBack ? insertAt(state.steps, state.index + 1 + REASK_GAP, { exerciseId: id, reask: true }) : state.steps;
-      const type = state.exercises.find((ex) => ex.id === id)?.type;
-      const hearts = heartsAfter(state.hearts, action.result, !step.reask && !!type && costsHeart(type, accepted));
+      const item = state.exercises.find((ex) => ex.id === id);
+      const type = item?.type;
+      const hearts = heartsAfter(state.hearts, action.result, !step.reask && !!type && costsHeart(type, accepted, item?.review));
       const heartLost = !!hearts && !!state.hearts && hearts.left < state.hearts.left;
       const feedback: Feedback = {
         verdict,
@@ -392,6 +397,7 @@ export function reduce(state: PlayerState, action: PlayerAction): PlayerState {
         exerciseType: type,
         given: action.given,
         ...(step.reask ? { reask: true } : {}),
+        ...(item?.review ? { review: true } : {}),
         ...(comesBack ? { comesBack: true } : {}),
         ...(heartLost ? { heartLost: true } : {}),
       };

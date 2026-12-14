@@ -2981,6 +2981,7 @@ export const fr: Catalog = {
   'badges.mirari.hint': 'Pas un seul faux pas, de la première réponse à la dernière.',
   // ---- end mobile-ranks ----
   'lesson.secondTry': 'Encore un essai : juste pour t’entraîner, il ne change pas ton score',
+  'lesson.reviewItem': 'D’une leçon précédente : un petit rappel pour que ça reste',
   'lesson.inARow': '{count} d’affilée',
   'lesson.comesBack': 'Cette question reviendra dans un instant.',
   'lesson.hearIt': 'Écouter',

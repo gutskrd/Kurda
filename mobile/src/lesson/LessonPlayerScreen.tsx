@@ -282,8 +282,8 @@ function SessionLoadingBody({ onExit }: { onExit: () => void }): React.JSX.Eleme
 
 /** A first answer to this exercise that was wrong where a miss costs a heart, with or without hearts in play. */
 function costlyMiss(exercises: readonly Exercise[], id: string, accepted: boolean): boolean {
-  const type = exercises.find((e) => e.id === id)?.type;
-  return !!type && costsHeart(type, accepted);
+  const item = exercises.find((e) => e.id === id);
+  return !!item && costsHeart(item.type, accepted, item.review);
 }
 
 /** The hills and the ✕ where the player has them, for the screens before and after its exercises. */
@@ -728,7 +728,7 @@ function SessionPlayerBody({
       // A retry that went through puts the verdict back where the retry was.
       setStall(null);
       if (res.data.accepted && !res.data.duplicate) setFirstRight((n) => n + 1);
-      if (!res.data.duplicate && costsHeart(ex.type, res.data.accepted)) setMisses((n) => n + 1);
+      if (!res.data.duplicate && costsHeart(ex.type, res.data.accepted, ex.review)) setMisses((n) => n + 1);
       heard({ exerciseType: ex.type, accepted: res.data.accepted, verdict: res.data.verdict });
       dispatch({ type: 'ANSWERED', result: res.data, given });
     } else if (res.error.kind === 'network') {
@@ -943,7 +943,11 @@ function SessionPlayerBody({
             </Pressable>
           ) : null}
         </View>
-        {reask ? <Text style={[styles.reask, dir.text, { color: colors.textSecondary }]}>{t('lesson.secondTry')}</Text> : null}
+        {reask ? (
+          <Text style={[styles.reask, dir.text, { color: colors.textSecondary }]}>{t('lesson.secondTry')}</Text>
+        ) : ex?.review ? (
+          <Text style={[styles.reask, dir.text, { color: colors.textSecondary }]}>{t('lesson.reviewItem')}</Text>
+        ) : null}
         {state.hearts ? <HeartsHint top={headerHeight} gone={heartsOpen} /> : null}
 
       {state.hearts ? (

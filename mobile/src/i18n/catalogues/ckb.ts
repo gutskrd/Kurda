@@ -2981,6 +2981,7 @@ export const ckb: Catalog = {
   'badges.mirari.hint': 'تاکە هەڵەیەکیش نا، لە یەکەم وەڵامەوە تا دوایین.',
   // ---- end mobile-ranks ----
   'lesson.secondTry': 'جارێکی تر: تەنها بۆ ڕاهێنان، ناژمێردرێت',
+  'lesson.reviewItem': 'لە وانەکانی پێشووەوە: بیرخستنەوەیەکی کورت بۆ ئەوەی لە یادت بمێنێت',
   'lesson.inARow': '{count} لەسەر یەک',
   'lesson.comesBack': 'ئەم پرسیارە دوای چەند پرسیارێک دەگەڕێتەوە.',
   'lesson.hearIt': 'گوێ بگرە',

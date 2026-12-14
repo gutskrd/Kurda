@@ -2108,6 +2108,7 @@ export const ckb: Catalogue = {
   'lesson.progress': 'پێشکەوتن',
   'lesson.tips': 'ئامۆژگاری',
   'lesson.secondTry': 'هەوڵی دووەم',
+  'lesson.reviewItem': 'لە وانەکانی پێشووەوە',
   'lesson.savedAsYouGo': 'هەموو وەڵامێک هەر کە دەیدەیت پاشەکەوت دەکرێت، بۆیە دەتوانیت بڕۆیت و لە ماوەی ڕۆژێکدا بگەڕێیتەوە بۆ ئەو شوێنەی وەستایت.',
   'lesson.check': 'پشکنین',
   'lesson.checking': 'پشکنین…',

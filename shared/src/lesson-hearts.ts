@@ -37,9 +37,12 @@ export const CHEST_HOLDS_POTION: Readonly<Record<ChestTier, boolean>> = { common
 /** Exercises whose miss costs nothing: a spoken answer's verdict is the learner's own honest rating. */
 export const FREE_MISS_TYPES: readonly ExerciseType[] = ['speaking'];
 
-/** Whether a first answer costs a heart: only a miss, and not of `FREE_MISS_TYPES`. Second tries never ask. */
-export function costsHeart(type: ExerciseType, accepted: boolean): boolean {
-  return !accepted && !FREE_MISS_TYPES.includes(type);
+/**
+ * Whether a first answer costs a heart: only a miss, not of `FREE_MISS_TYPES`, and not of a review item mixed into the
+ * lesson (`review`), since forgetting now and then is how spaced review works. Second tries never ask.
+ */
+export function costsHeart(type: ExerciseType, accepted: boolean, review = false): boolean {
+  return !accepted && !review && !FREE_MISS_TYPES.includes(type);
 }
 
 /** Hearts left after `misses` that cost one and `added` brought back by potions, never below none or above `max`. */

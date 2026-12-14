@@ -352,11 +352,11 @@ export function SessionPlayer({
   // The first misses that cost a heart (or would, in a session without hearts), resumed then as answered: they pick the
   // verdict's light word in turn, and the results count every heart they took, those a potion gave back included.
   const [missedFirst, setMissedFirst] = useState<ReadonlySet<string>>(() => {
-    const typeOf = new Map(session.exercises.map((e) => [e.id, e.type]));
+    const byId = new Map(session.exercises.map((e) => [e.id, e]));
     return new Set(
       Object.entries(session.answered ?? {}).flatMap(([id, a]) => {
-        const type = typeOf.get(id);
-        return type && costsHeart(type, a.accepted) ? [id] : [];
+        const item = byId.get(id);
+        return item && costsHeart(item.type, a.accepted, item.review) ? [id] : [];
       }),
     );
   });
@@ -465,7 +465,7 @@ export function SessionPlayer({
           reacting.current = sayReactionLater(reactionDelayMs('verdict', prefersReducedMotion()), { moment: said, ...by }, modelDue);
         }
         if (!reask && accepted) setRightFirst((ids) => (ids.has(ex.id) ? ids : new Set(ids).add(ex.id)));
-        if (!reask && costsHeart(ex.type, accepted)) setMissedFirst((ids) => (ids.has(ex.id) ? ids : new Set(ids).add(ex.id)));
+        if (!reask && costsHeart(ex.type, accepted, ex.review)) setMissedFirst((ids) => (ids.has(ex.id) ? ids : new Set(ids).add(ex.id)));
         dispatch({ type: 'ANSWERED', result: res.data, given });
         return;
       }
@@ -620,7 +620,7 @@ export function SessionPlayer({
   // The answer just given cost the lesson's last heart: the verdict says so, calmly.
   const lastHeart = !!feedback?.heartLost && state.hearts?.left === 0;
   // Which of the session's costly first misses this verdict is, for its light word; 0 when it is none.
-  const misses = feedback && ex && !feedback.reask && costsHeart(ex.type, feedback.accepted) ? missedFirst.size : 0;
+  const misses = feedback && ex && !feedback.reask && costsHeart(ex.type, feedback.accepted, ex.review) ? missedFirst.size : 0;
   const shownFeedback = feedback && ex ? verdictShown(ex, feedback) : feedback;
   const heading = title ?? (kind === 'lesson' ? t('lesson.title') : t('review.title'));
   const tone = feedback ? (!feedback.accepted ? 'notyet' : feedback.verdict === 'correct' ? 'right' : 'almost') : null;
@@ -715,7 +715,7 @@ export function SessionPlayer({
         ) : state.status !== 'finished' && ex ? (
           // Keyed by the turn, so each exercise rises into place as it comes (styles/motion.css).
           <div className="lesson-stage" key={`stage-${state.index}`}>
-            {reask && <p className="lesson-badge">{t('lesson.secondTry')}</p>}
+            {reask ? <p className="lesson-badge">{t('lesson.secondTry')}</p> : ex.review && <p className="lesson-badge">{t('lesson.reviewItem')}</p>}
             {/* The lesson's name in small capitals over each question (the h1 says it to screen readers), or a new-words badge. */}
             {ex.newWords?.length && !reask ? (
               <NewWordBadge count={ex.newWords.length} />

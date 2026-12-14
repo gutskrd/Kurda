@@ -2977,6 +2977,7 @@ export const en: Catalog = {
   'badges.mirari.hint': 'Not one slip, from the first answer to the last.',
   // ---- end mobile-ranks ----
   'lesson.secondTry': 'One more try: it’s practice only and doesn’t change your score',
+  'lesson.reviewItem': 'From an earlier lesson: a quick look back so it stays with you',
   'lesson.inARow': '{count} in a row',
   'lesson.comesBack': 'This one will come back in a moment.',
   'lesson.hearIt': 'Hear it',

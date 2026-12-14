@@ -2930,6 +2930,7 @@ export type TranslationKey =
   | 'time.hoursAgo'
   | 'time.daysAgo'
   | 'lesson.secondTry'
+  | 'lesson.reviewItem'
   | 'lesson.inARow'
   | 'lesson.comesBack'
   | 'lesson.hearIt'

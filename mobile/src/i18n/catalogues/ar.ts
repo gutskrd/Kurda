@@ -2975,6 +2975,7 @@ export const ar: Catalog = {
   'badges.mirari.hint': 'ولا زلّة واحدة، من الإجابة الأولى إلى الأخيرة.',
   // ---- end mobile-ranks ----
   'lesson.secondTry': 'محاولة أخرى: للتدريب فقط، لا تغيّر نتيجتك',
+  'lesson.reviewItem': 'من درس سابق: مراجعة سريعة حتى يبقى في ذهنك',
   'lesson.inARow': '{count} على التوالي',
   'lesson.comesBack': 'سيعود هذا السؤال بعد قليل.',
   'lesson.hearIt': 'استمع',

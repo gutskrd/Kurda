@@ -2185,6 +2185,7 @@ export const en = {
   'lesson.progress': 'Progress',
   'lesson.tips': 'Tips',
   'lesson.secondTry': 'Second try',
+  'lesson.reviewItem': 'From an earlier lesson',
   'lesson.savedAsYouGo': 'Every answer is saved as you give it, so you can leave and come back within a day to where you stopped.',
   'lesson.check': 'Check',
   'lesson.checking': 'Checking…',

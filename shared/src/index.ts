@@ -104,6 +104,8 @@ export {
   potionFills,
   type Hearts,
 } from './lesson-hearts.js';
+/** Due review mixed into lessons: how many, which kinds, and where they fall. */
+export { LESSON_REVIEW_MAX, LESSON_REVIEW_SHARE, LESSON_REVIEW_TYPES, lessonReviewCount, mixReview } from './lesson-review.js';
 /** The week a kept streak is shown in, laid out the same on the phone and the website. */
 export { addDays, firstDayOfWeek, streakWeek, weekStartsOn, weekdayName, type RecentDay, type WeekDay, type WeekDayState } from './streak-week.js';
 /** The daily view's two weeks, its stats and what its insights say, read alike by both apps. */

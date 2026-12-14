@@ -3,8 +3,11 @@ import {
   FREE_MISS_TYPES,
   HEART_FREE_DAYS,
   LESSON_HEARTS,
+  LESSON_REVIEW_TYPES,
   costsHeart,
   heartsLeft,
+  lessonReviewCount,
+  mixReview,
   potionFills,
   type GardenLesson,
   type Hearts,
@@ -90,16 +93,31 @@ function sessionOf(row: SessionColumns): SessionRow | null {
   };
 }
 
-/** A session's first answers that cost a heart (shared `costsHeart`), counted in SQL for the session named by `session`. */
+/** SQL: exercise `e` is one of the reviews session `ls` drew (shared lesson-review.ts). Both aliases are always literals from this codebase. */
+function reviewSql(e: string, ls: string): string {
+  return `EXISTS (SELECT 1 FROM lesson_session_reviews v WHERE v.session_id = ${ls} AND v.exercise_id = ${e})`;
+}
+
+/**
+ * A session's first answers that cost a heart (shared `costsHeart`), counted in SQL for the session named by `session`:
+ * misses of its reviews are free.
+ */
 function missesSql(session: string): string {
   const free = FREE_MISS_TYPES.map((t) => `'${t}'`).join(', ');
   return `(SELECT count(*)::int FROM session_answers m JOIN exercises me ON me.id = m.exercise_id
-            WHERE m.session_id = ${session} AND NOT m.accepted AND me.type NOT IN (${free}))`;
+            WHERE m.session_id = ${session} AND NOT m.accepted AND me.type NOT IN (${free}) AND NOT ${reviewSql('m.exercise_id', session)})`;
 }
+
 
 /** A session's hearts from its misses, or undefined for a session without them. */
 function heartsOf(session: Pick<SessionRow, 'with_hearts' | 'hearts_added'>, misses: number): Hearts | undefined {
   return session.with_hearts ? { left: heartsLeft(misses, session.hearts_added), max: LESSON_HEARTS } : undefined;
+}
+
+/** A review item as delivered: its words were new in the lesson that brought them in, not now. */
+function metBefore(fields: DeliveredFields): DeliveredFields {
+  const { newWords, ...rest } = fields;
+  return newWords ? rest : fields;
 }
 
 function outOfHearts(): AppError {
@@ -126,8 +144,11 @@ export interface SessionView {
   lessonId: string;
   expiresAt: string;
   completed: boolean;
-  /** answer fields stripped, with what the client shows beside them (`deliverExercises`) */
-  exercises: Array<{ id: string; position: number; type: ExerciseType } & DeliveredFields>;
+  /**
+   * answer fields stripped, with what the client shows beside them (`deliverExercises`), the lesson's in its order with
+   * due reviews from earlier lessons spread among them (`review`, without a position)
+   */
+  exercises: Array<{ id: string; position?: number; type: ExerciseType; review?: boolean } & DeliveredFields>;
   /** exercises already answered in this session (resume) */
   answered: Record<string, { verdict: Verdict; accepted: boolean }>;
   /** markdown grammar note for this lesson's skill, if any, in `lessonLang` */
@@ -168,8 +189,8 @@ export type RetryResult = Omit<AnswerResult, 'duplicate'>;
 export interface SessionResults {
   correct: number;
   /**
-   * The exercises the score is out of: the lesson's, minus listening or speaking items put off and never answered
-   * (`SKIPPABLE_TYPES`).
+   * The exercises the score is out of: the lesson's and the reviews it drew, minus listening or speaking items put off and
+   * never answered (`SKIPPABLE_TYPES`).
    */
   total: number;
   /** `correct / total` */
@@ -284,22 +305,30 @@ export class LessonSessionService {
   private async buildView(session: SessionRow, lang: LessonLang, known?: LessonNotes): Promise<SessionView> {
     // a learner who changed language since is shown, and from now graded, in the new one
     const keep = sessionLang(session.lesson_lang) === lang ? null : this.pool.query(`UPDATE lesson_sessions SET lesson_lang = $2 WHERE id = $1`, [session.id, lang]);
-    const [rows, notes] = await Promise.all([
-      this.pool.query<ExerciseRow & { verdict: Verdict | null; accepted: boolean | null }>(
-        `SELECT e.id, e.position, e.type, e.payload, a.verdict, a.accepted
+    type Played = ExerciseRow & { verdict: Verdict | null; accepted: boolean | null; review: boolean };
+    const [rows, reviews, notes] = await Promise.all([
+      this.pool.query<Played>(
+        `SELECT e.id, e.position, e.type, e.payload, a.verdict, a.accepted, false AS review
            FROM exercises e LEFT JOIN session_answers a ON a.session_id = $2 AND a.exercise_id = e.id
           WHERE e.lesson_id = $1 ORDER BY e.position ASC LIMIT $3`,
         [session.lesson_id, session.id, session.total_count],
       ),
+      this.pool.query<Played>(
+        `SELECT e.id, e.position, e.type, e.payload, a.verdict, a.accepted, true AS review
+           FROM lesson_session_reviews v JOIN exercises e ON e.id = v.exercise_id
+           LEFT JOIN session_answers a ON a.session_id = v.session_id AND a.exercise_id = e.id
+          WHERE v.session_id = $1 ORDER BY v.turn ASC`,
+        [session.id],
+      ),
       known ?? this.notesOf(session.lesson_id),
       keep,
     ]);
-    const exercises = rows.rows;
+    const exercises = mixReview(rows.rows, reviews.rows);
     // a Soranî course is not translated, so its note and titles stay English (lesson-i18n.ts `exerciseIn`)
     const noteLang: LessonLang = varietyOf(notes.dialect) === 'sorani' ? 'en' : lang;
     const answered: SessionView['answered'] = {};
     for (const a of exercises) if (a.verdict !== null) answered[a.id] = { verdict: a.verdict, accepted: a.accepted! };
-    const misses = exercises.filter((a) => a.verdict !== null && costsHeart(a.type, a.accepted!)).length;
+    const misses = exercises.filter((a) => a.verdict !== null && costsHeart(a.type, a.accepted!, a.review)).length;
     const hearts = heartsOf(session, misses);
     const [delivered, potions] = await Promise.all([
       deliverExercises(
@@ -316,7 +345,7 @@ export class LessonSessionService {
       lessonId: session.lesson_id,
       expiresAt: new Date(session.expires_at).toISOString(),
       completed: session.completed_at !== null,
-      exercises: exercises.map((ex, i) => ({ id: ex.id, position: ex.position, type: ex.type, ...delivered[i] })),
+      exercises: exercises.map((ex, i) => (ex.review ? { id: ex.id, type: ex.type, review: true, ...metBefore(delivered[i]!) } : { id: ex.id, position: ex.position, type: ex.type, ...delivered[i] })),
       answered,
       grammarMd: lessonTextOrNull(noteLang, notes.grammar_md),
       lessonLang: noteLang,
@@ -329,7 +358,9 @@ export class LessonSessionService {
   /**
    * Start a new session or resume the learner's active one for a lesson. A new one has hearts when the app asking shows
    * them (`hearts`) and the learner is due them (`heartsDueSql`); a resumed one keeps what it started with. A learner who
-   * has never finished a lesson gets a short one (`FIRST_LESSON_ITEMS`).
+   * has never finished a lesson gets a short one (`FIRST_LESSON_ITEMS`); anyone else's new one draws their due review
+   * (shared lesson-review.ts): items met in the course's other published lessons, of `LESSON_REVIEW_TYPES`, most overdue
+   * first, as many as `lessonReviewCount` gives the lesson.
    */
   async startOrResume(userId: string, lessonId: string, opts: { hearts?: boolean } = {}): Promise<SessionView> {
     // the lesson, its notes, how many exercises it has, and the learner's open session on it, in one read
@@ -340,11 +371,12 @@ export class LessonSessionService {
         notes: boolean;
         hearts_due: boolean | null;
         first_lesson: boolean;
+        course_id: string | null;
         lesson_locale: string | null;
         app_locale: string | null;
       } & LessonNotes
     >(
-      `SELECT l.status, c.id IS NOT NULL AS notes, s.grammar_md, c.dialect, ${heartsDueSql('me')} AS hearts_due,
+      `SELECT l.status, c.id IS NOT NULL AS notes, c.id AS course_id, s.grammar_md, c.dialect, ${heartsDueSql('me')} AS hearts_due,
               NOT EXISTS (SELECT 1 FROM lesson_sessions f WHERE f.user_id = $1 AND f.completed_at IS NOT NULL) AS first_lesson,
               (SELECT count(*)::int FROM exercises WHERE lesson_id = l.id) AS exercise_count,
               a.id, a.user_id, a.lesson_id, a.total_count, a.correct_count, a.started_at, a.expires_at, a.completed_at, a.lesson_lang,
@@ -378,11 +410,28 @@ export class LessonSessionService {
     if (lesson.exercise_count === 0) throw new AppError('LESSON_EMPTY', 409, 'lesson has no exercises');
     const totalCount = lesson.first_lesson ? Math.min(lesson.exercise_count, FIRST_LESSON_ITEMS) : lesson.exercise_count;
 
+    const reviews = lesson.first_lesson || !lesson.course_id ? 0 : lessonReviewCount(totalCount);
+    // the session and its reviews in one statement, so a session never stands without the reviews it drew
     const created = await this.pool.query<SessionRow>(
-      `INSERT INTO lesson_sessions (user_id, lesson_id, total_count, expires_at, lesson_lang, with_hearts)
-       VALUES ($1, $2, $3, now() + ($4 || ' hours')::interval, $5, $6)
-       RETURNING *`,
-      [userId, lessonId, totalCount, String(SESSION_TTL_HOURS), lang, opts.hearts === true && lesson.hearts_due === true],
+      `WITH made AS (
+         INSERT INTO lesson_sessions (user_id, lesson_id, total_count, expires_at, lesson_lang, with_hearts)
+         VALUES ($1, $2, $3, now() + ($4 || ' hours')::interval, $5, $6)
+         RETURNING *
+       ), due AS (
+         SELECT e.id, row_number() OVER (ORDER BY r.due_at, e.id)::int AS turn FROM review_items r
+           JOIN exercises e ON e.id::text = r.item_id
+           JOIN lessons l ON l.id = e.lesson_id AND l.status = 'published' AND l.id <> $2
+           JOIN skills s ON s.id = l.skill_id
+           JOIN units u ON u.id = s.unit_id AND u.course_id = $7
+          WHERE r.user_id = $1 AND r.due_at <= now() AND e.type = ANY($8::text[])
+          ORDER BY r.due_at, e.id
+          LIMIT $9
+       ), drawn AS (
+         INSERT INTO lesson_session_reviews (session_id, exercise_id, turn)
+         SELECT made.id, due.id, due.turn FROM made, due
+       )
+       SELECT * FROM made`,
+      [userId, lessonId, totalCount, String(SESSION_TTL_HOURS), lang, opts.hearts === true && lesson.hearts_due === true, lesson.course_id, LESSON_REVIEW_TYPES, reviews],
     );
     return this.buildView(created.rows[0]!, lang, notes);
   }
@@ -464,31 +513,34 @@ export class LessonSessionService {
   }
 
   /**
-   * The learner's session while still open to answers (not completed, not expired), with one exercise of its lesson and
-   * whether it was answered yet: everything an answer or retry checks first, in one read.
+   * The learner's session while still open to answers (not completed, not expired), with one exercise it plays (of its
+   * lesson, or a review it drew) and whether it was answered yet: everything an answer or retry checks first, in one read.
    */
   private async openSessionWith(
     sessionId: string,
     userId: string,
     exerciseId: string,
-  ): Promise<{ session: SessionRow; ex: ExerciseRow; answered: boolean; dialect: string | null; misses: number }> {
+  ): Promise<{ session: SessionRow; ex: ExerciseRow; review: boolean; answered: boolean; dialect: string | null; misses: number }> {
     const result = await this.pool.query<
       SessionRow & {
         ex_id: string | null;
         ex_position: number;
         ex_type: ExerciseType;
         ex_payload: unknown;
+        ex_review: boolean;
         answered: boolean;
         dialect: string | null;
         misses: number;
       }
     >(
       `SELECT ls.*, e.id AS ex_id, e.position AS ex_position, e.type AS ex_type, e.payload AS ex_payload,
+              e.lesson_id IS DISTINCT FROM ls.lesson_id AS ex_review,
               EXISTS (SELECT 1 FROM session_answers a WHERE a.session_id = ls.id AND a.exercise_id = e.id) AS answered,
               ${missesSql('ls.id')} AS misses,
               (SELECT c.dialect FROM lessons l JOIN skills s ON s.id = l.skill_id JOIN units u ON u.id = s.unit_id
                  JOIN courses c ON c.id = u.course_id WHERE l.id = ls.lesson_id) AS dialect
-         FROM lesson_sessions ls LEFT JOIN exercises e ON e.id = $3 AND e.lesson_id = ls.lesson_id AND ${playedSql('e', 'ls')}
+         FROM lesson_sessions ls
+         LEFT JOIN exercises e ON e.id = $3 AND ((e.lesson_id = ls.lesson_id AND ${playedSql('e', 'ls')}) OR ${reviewSql('e.id', 'ls.id')})
         WHERE ls.id = $1 AND ls.user_id = $2`,
       [sessionId, userId, exerciseId],
     );
@@ -502,6 +554,7 @@ export class LessonSessionService {
     return {
       session: sessionOf(row)!,
       ex: { id: row.ex_id, position: row.ex_position, type: row.ex_type, payload: row.ex_payload },
+      review: row.ex_review,
       answered: row.answered,
       dialect: row.dialect,
       misses: row.misses,
@@ -514,7 +567,7 @@ export class LessonSessionService {
     exerciseId: string,
     answer: unknown,
   ): Promise<AnswerResult> {
-    const { session, ex, answered, dialect, misses } = await this.openSessionWith(sessionId, userId, exerciseId);
+    const { session, ex, review, answered, dialect, misses } = await this.openSessionWith(sessionId, userId, exerciseId);
     // with no hearts left nothing new is answered, though an answer sent again still gets its first grading back
     if (!answered && heartsOf(session, misses)?.left === 0) throw outOfHearts();
 
@@ -578,7 +631,7 @@ export class LessonSessionService {
       };
     }
 
-    const hearts = heartsOf(session, misses + (costsHeart(ex.type, result.accepted) ? 1 : 0));
+    const hearts = heartsOf(session, misses + (costsHeart(ex.type, result.accepted, review) ? 1 : 0));
     return {
       verdict: result.verdict,
       accepted: result.accepted,
@@ -630,12 +683,13 @@ export class LessonSessionService {
    * Zêr or the first-perfect milestone, or putting off risky items would be the way to a perfect lesson.
    */
   async complete(sessionId: string, userId: string): Promise<SessionResults> {
-    // the session, where its lesson sits, the learner's time zone, and how
+    // the session, where its lesson sits, the learner's time zone, how many reviews it drew, and how
     // many listening or speaking items were put off and never answered, in one read
     const found = await this.pool.query<
-      SessionRow & { skill_id: string | null; position: number | null; timezone: string | null; put_off: number; dialect: string | null }
+      SessionRow & { skill_id: string | null; position: number | null; timezone: string | null; put_off: number; dialect: string | null; reviews: number }
     >(
       `SELECT ls.*, l.skill_id, l.position, u.timezone,
+              (SELECT count(*)::int FROM lesson_session_reviews v WHERE v.session_id = ls.id) AS reviews,
               (SELECT c.dialect FROM skills s JOIN units un ON un.id = s.unit_id JOIN courses c ON c.id = un.course_id WHERE s.id = l.skill_id) AS dialect,
               (SELECT count(*)::int FROM exercises e
                 WHERE e.lesson_id = ls.lesson_id AND e.type = ANY($3::text[]) AND ${playedSql('e', 'ls')}
@@ -657,8 +711,9 @@ export class LessonSessionService {
       accepted: boolean;
       type: ExerciseType;
       payload: unknown;
+      review: boolean;
     }>(
-      `SELECT a.exercise_id, a.verdict, a.accepted, e.type, e.payload
+      `SELECT a.exercise_id, a.verdict, a.accepted, e.type, e.payload, ${reviewSql('a.exercise_id', 'a.session_id')} AS review
        FROM session_answers a JOIN exercises e ON e.id = a.exercise_id
        WHERE a.session_id = $1
        ORDER BY e.position ASC`,
@@ -668,11 +723,13 @@ export class LessonSessionService {
     const mistakes = answers.rows
       .filter((a) => !a.accepted)
       .map((a) => ({ exerciseId: a.exercise_id, verdict: a.verdict, ...revealExerciseIn(sessionLang(row.lesson_lang), a.type, a.payload, row.dialect) }));
-    const hearts = heartsOf(session, answers.rows.filter((a) => costsHeart(a.type, a.accepted)).length);
+    const hearts = heartsOf(session, answers.rows.filter((a) => costsHeart(a.type, a.accepted, a.review)).length);
     // a lesson whose hearts ran out is not finished until a potion brings one back or it is started again
     if (!session.completed_at && hearts?.left === 0) throw outOfHearts();
     const skipped = row.put_off;
-    const scored = Math.max(0, session.total_count - skipped);
+    // out of everything the session played: the lesson's items and the reviews it drew
+    const played = session.total_count + row.reviews;
+    const scored = Math.max(0, played - skipped);
     const accuracy = scored > 0 ? correct / scored : 0;
     // perfect: every exercise answered, and answered right
     const perfect = skipped === 0 && accuracy === 1;
@@ -728,7 +785,7 @@ export class LessonSessionService {
           // A lesson actually worked through counts as a day learned and for
           // today's streak; one finished with (nearly) nothing answered does
           // not, or the freeze, the daily Zêr and the quests could be had for nothing.
-          const learning = countsAsLearning(prior.rows[0]!.answered_today, session.total_count);
+          const learning = countsAsLearning(prior.rows[0]!.answered_today, played);
           if (learning) {
             streak = await this.streaks.recordActivity(userId, timeZone, new Date(), client);
           }
@@ -769,7 +826,7 @@ export class LessonSessionService {
     }
     if (this.milestones && claimedNow) {
       // out of the whole lesson, so a lesson with something put off is never "perfect"
-      const wholeLesson = session.total_count > 0 ? correct / session.total_count : 0;
+      const wholeLesson = played > 0 ? correct / played : 0;
       if (this.milestones.recordLesson) {
         await this.milestones.recordLesson(userId, wholeLesson, streak.current).catch(() => undefined);
       } else {

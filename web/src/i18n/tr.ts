@@ -2093,6 +2093,7 @@ export const tr: Catalogue = {
   'lesson.progress': 'İlerleme',
   'lesson.tips': 'İpuçları',
   'lesson.secondTry': 'İkinci deneme',
+  'lesson.reviewItem': 'Önceki bir dersten',
   'lesson.savedAsYouGo': 'Her yanıt verdiğin anda kaydedilir; çıkıp bir gün içinde kaldığın yere dönebilirsin.',
   'lesson.check': 'Kontrol et',
   'lesson.checking': 'Kontrol ediliyor…',

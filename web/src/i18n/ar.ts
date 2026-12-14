@@ -2089,6 +2089,7 @@ export const ar: Catalogue = {
   'lesson.progress': 'التقدّم',
   'lesson.tips': 'نصائح',
   'lesson.secondTry': 'محاولة ثانية',
+  'lesson.reviewItem': 'من درس سابق',
   'lesson.savedAsYouGo': 'تُحفظ كل إجابة فور تقديمها، فيمكنك المغادرة والعودة خلال يوم إلى حيث توقفت.',
   'lesson.check': 'تحقّق',
   'lesson.checking': 'جارٍ التحقّق…',

@@ -424,8 +424,8 @@ export function LessonResults({
  */
 function heartsLost(hearts: Hearts, mistakes: readonly { exerciseId: string }[], exercises: readonly Exercise[]): number {
   const costly = mistakes.filter((m) => {
-    const type = exercises.find((e) => e.id === m.exerciseId)?.type;
-    return !type || costsHeart(type, false);
+    const item = exercises.find((e) => e.id === m.exerciseId);
+    return !item || costsHeart(item.type, false, item.review);
   }).length;
   return Math.max(costly, hearts.max - hearts.left);
 }

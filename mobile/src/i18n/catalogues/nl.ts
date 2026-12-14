@@ -2977,6 +2977,7 @@ export const nl: Catalog = {
   'badges.mirari.hint': 'Geen enkele misstap, van het eerste antwoord tot het laatste.',
   // ---- end mobile-ranks ----
   'lesson.secondTry': 'Nog een poging: alleen om te oefenen, je score verandert niet',
+  'lesson.reviewItem': 'Uit een eerdere les: even terugkijken, zodat het blijft hangen',
   'lesson.inARow': '{count} op rij',
   'lesson.comesBack': 'Deze komt zo nog een keer terug.',
   'lesson.hearIt': 'Beluisteren',

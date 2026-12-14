@@ -2980,6 +2980,7 @@ export const tr: Catalog = {
   'badges.mirari.hint': 'İlk cevaptan sonuncusuna, tek bir yanlış adım bile yok.',
   // ---- end mobile-ranks ----
   'lesson.secondTry': 'Bir deneme daha: sadece alıştırma, puanını değiştirmez',
+  'lesson.reviewItem': 'Önceki bir dersten: akılda kalsın diye kısa bir tekrar',
   'lesson.inARow': 'Üst üste {count}',
   'lesson.comesBack': 'Bu soru birazdan tekrar gelecek.',
   'lesson.hearIt': 'Dinle',

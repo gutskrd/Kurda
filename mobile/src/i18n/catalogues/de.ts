@@ -2987,6 +2987,7 @@ export const de: Catalog = {
   'badges.mirari.hint': 'Kein einziger Ausrutscher, von der ersten Antwort bis zur letzten.',
   // ---- end mobile-ranks ----
   'lesson.secondTry': 'Noch ein Versuch – nur zum Üben, er zählt nicht für dein Ergebnis',
+  'lesson.reviewItem': 'Aus einer früheren Lektion: ein kurzer Blick zurück, damit es bleibt',
   'lesson.inARow': '{count} in Folge',
   'lesson.comesBack': 'Diese Aufgabe kommt gleich noch einmal.',
   'lesson.hearIt': 'Anhören',

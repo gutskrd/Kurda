@@ -66,6 +66,6 @@ export const MISS_LINES: readonly TranslationKey[] = ['lesson.missFun.stick', 'l
  * the last heart's own line stands alone.
  */
 export function missLine(feedback: Feedback | null, misses: number, lastHeart: boolean): TranslationKey | null {
-  if (!feedback || lastHeart || feedback.reask || !feedback.exerciseType || !costsHeart(feedback.exerciseType, feedback.accepted)) return null;
+  if (!feedback || lastHeart || feedback.reask || !feedback.exerciseType || !costsHeart(feedback.exerciseType, feedback.accepted, feedback.review)) return null;
   return MISS_LINES[Math.max(0, misses - 1) % MISS_LINES.length] ?? null;
 }
