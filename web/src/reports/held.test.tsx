@@ -130,8 +130,9 @@ describe('each place a held account would post, message, upload, write or join',
     renderApp(<Composer onClose={() => undefined} onPosted={() => undefined} />);
     // Held as soon as the account is read, which comes after the first paint.
     expect(await screen.findByText(HELD_SENTENCE)).toBeInTheDocument();
+    // The notice takes the place of the words and their foot, Post with them.
     const dialog = screen.getByRole('dialog');
-    expect(within(dialog).getByRole('button', { name: 'Post' })).toBeDisabled();
+    expect(within(dialog).queryByRole('button', { name: 'Post' })).not.toBeInTheDocument();
     expect(within(dialog).queryByRole('textbox')).not.toBeInTheDocument();
   });
 
@@ -146,7 +147,7 @@ describe('each place a held account would post, message, upload, write or join',
     await waitFor(() => expect(posted(calls, 'POST', '/library/posts')).toHaveLength(1));
     expect(await screen.findByText(HELD_SENTENCE)).toBeInTheDocument();
     expectHeldSentence();
-    expect(within(screen.getByRole('dialog')).getByRole('button', { name: 'Post' })).toBeDisabled();
+    expect(within(screen.getByRole('dialog')).queryByRole('button', { name: 'Post' })).not.toBeInTheDocument();
   });
 
   it('a picture refused as held says the sentence on its tile', async () => {

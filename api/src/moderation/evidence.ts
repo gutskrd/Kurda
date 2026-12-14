@@ -145,10 +145,11 @@ const resolveLibraryPost: Resolver = async (db, targetId, ctx) => {
   const r = await db.query<{
     id: string; author_id: string; username: string | null; type: string; title: string | null; body: string;
     audio_media_id: string | null; language: string; status: string; is_meme: boolean; source_credit: string | null;
-    decor: LetterDecor | null; created_at: Date; updated_at: Date; visible: boolean;
+    decor: LetterDecor | null; created_at: Date; updated_at: Date; visible: boolean; poll_choices: string[] | null; quote_of: string | null;
   }>(
     `SELECT p.id, p.author_id, u.username, p.type, p.title, p.body, p.audio_media_id, p.language, p.status,
-            p.is_meme, p.source_credit, p.decor, p.created_at, p.updated_at,
+            p.is_meme, p.source_credit, p.decor, p.created_at, p.updated_at, p.quote_of,
+            (SELECT pp.choices FROM post_polls pp WHERE pp.post_id = p.id) AS poll_choices,
             (p.status = 'published' AND ${writtenForSql('p.author_id', '$2::uuid')}) AS visible
        FROM library_posts p LEFT JOIN users u ON u.id = p.author_id WHERE p.id = $1`,
     [targetId, ctx.reporterId],
@@ -183,6 +184,9 @@ const resolveLibraryPost: Resolver = async (db, targetId, ctx) => {
       extra: {
         postType: p.type, language: p.language, meme: p.is_meme, sourceCredit: p.source_credit,
         ...(p.decor ? { notes: p.decor.notes.map((n) => n.text), drawn: p.decor.strokes.length > 0 } : {}),
+        // A poll's choices are words its author wrote, so they are part of what was reported.
+        ...(p.poll_choices ? { pollChoices: p.poll_choices } : {}),
+        ...(p.quote_of ? { quoteOf: p.quote_of } : {}),
       },
     },
   };

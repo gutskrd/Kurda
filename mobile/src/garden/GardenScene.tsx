@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Animated, Easing, Image, PanResponder, StyleSheet, View, type GestureResponderEvent, type ImageSourcePropType, type PanResponderGestureState } from 'react-native';
-import Svg, { Polygon } from 'react-native-svg';
+import Svg, { Ellipse, Polygon } from 'react-native-svg';
 import {
   GARDEN_PICTURES,
   GARDEN_PLACES_LAID,
@@ -28,6 +28,7 @@ import {
   thingAt,
   visitorPictureOf,
   type GardenBox,
+  type GardenPlaced,
   type GardenKey,
   type GardenLevel,
   type GardenPictureName,
@@ -37,6 +38,7 @@ import {
   type GardenTile,
   type GardenVisitorKey,
 } from '@kurda/shared';
+import { useMotionAlive } from '../a11y/useMotionAlive';
 import { useReducedMotion } from '../a11y/useReducedMotion';
 import { haptic } from '../feedback/haptics';
 import { Icon } from '../theme/Icon';
@@ -54,6 +56,18 @@ export const pictureOf = (name: GardenPictureName) => GARDEN_PICTURE_FILES[name]
 /** Whether a picture is both drawn for the scene and bundled with this app, so one still to come draws nothing. */
 export const hasPicture = (name: string): name is GardenPictureName => name in GARDEN_PICTURES && GARDEN_PICTURE_FILES[name as GardenPictureName] !== undefined;
 
+/**
+ * Where a standing thing shows in a scene `width` points wide, a little below the top of its picture, in points from
+ * the scene's corner: where what it gives leaves from.
+ */
+export function thingPoint(level: GardenLevel, width: number, things: readonly SceneThing[], id: string): { x: number; y: number } | null {
+  const p = layOutGarden(things).find((x) => x.thing.id === id);
+  if (!p) return null;
+  const view = gardenCamera(level);
+  const k = width / view.width;
+  return { x: (p.box.left + p.box.width / 2 - view.left) * k, y: (p.box.top + p.box.height * 0.3 - view.top) * k };
+}
+
 /** An animal visiting the garden, on the free square it stands on; `arriving` fades it in, the first time it comes. */
 export interface SceneVisitor {
   kind: GardenVisitorKey;
@@ -65,8 +79,42 @@ export interface SceneVisitor {
 /** How a thing that has just grown springs up, as on the website (garden.css `garden-grow`). */
 const SPRING_MS = 520;
 
-/** The small round sign over a thing ready to pick, or over a full well. */
-const SIGN = 22;
+/** The round sign over a thing ready to pick, over a full well or a friend's thirsty plant: big enough to aim at. */
+const SIGN = 30;
+const SIGN_ICON = 18;
+/** How far above its thing's picture a sign stands, in its own sizes. */
+const SIGN_UP = 0.7;
+/** How wide round a sign's middle a finger still finds it, wider than it is drawn, as a fingertip is. */
+const SIGN_REACH = 44;
+/** How far a sign bobs, and how long it takes to rise or settle. */
+const BOB = 3;
+const BOB_MS = 1400;
+/**
+ * The pin over the thing the next step is done on, as on the website: a drop on a cream rim with a cream hole, bobbing
+ * once a second. It keeps the day's deep green in both schemes, since the painted garden under it does not change.
+ */
+const MARKER = 20;
+const MARKER_RIM = 2;
+const MARKER_HOLE = MARKER - 2 * (MARKER_RIM + 4);
+const MARKER_BOUNCE = 6;
+const MARKER_MS = 500;
+const POINT_GREEN = '#00863b';
+const POINT_CREAM = '#fffdf5';
+/** How far above its thing, or its sign, the pin's tip keeps. */
+const MARKER_GAP = 4;
+/** The ring under that thing, as on the website: its size in the scene, one breath, and its lines. */
+const RING_W = 46;
+const RING_H = 24;
+const RING_MS = 800;
+const RING_RIM = 2;
+const RING_LINE = 1.5;
+const RING_EDGE = 'rgba(0, 134, 59, 0.75)';
+const RING_WASH = 'rgba(255, 252, 220, 0.3)';
+const RING_GLOW = 'rgba(255, 252, 220, 0.35)';
+/** The ring's room round its lines, for the glow. */
+const RING_PAD = 4;
+/** The ease of a breath in and out, as the website's ease-in-out. */
+const BREATH = Easing.bezier(0.42, 0, 0.58, 1);
 /** The gift is drawn in the text's colour, which is pale at night; on the cream disc it stays dark. */
 const SIGN_INK = '#12281e';
 
@@ -154,9 +202,10 @@ interface Carry {
  * The garden on its hill above the clouds, as on the website (web/src/garden/GardenScene.tsx): the hill with the land
  * open, the tiles laid on it, the grounds, every shadow in one layer at one alpha (so overlapping shadows do not
  * darken), the things and any visiting animal from the back to the front, and the clouds in front, seen close while the
- * garden is young (shared `gardenCamera`). A thing that can be picked carries a small sign. Given `onThing`, a tap picks
- * the thing painted under the finger, so a tree behind another can still be tapped where it shows, and a screen reader
- * finds each thing as a button; given `onSquare`, the open squares are drawn out and a tap chooses one, for moving a
+ * garden is young (shared `gardenCamera`). A thing that can be picked carries a sign that bobs gently and is part of
+ * its button; `pointAt` marks the thing the next step is done on with a ring on the ground and a marker over it. Given
+ * `onThing`, a tap picks the thing painted under the finger, so a tree behind another can still be tapped where it
+ * shows, and a screen reader finds each thing as a button; given `onSquare`, the open squares are drawn out and a tap chooses one, for moving a
  * thing. Given `onDrop`, a finger held still on a thing lifts it, to be carried to another free square; `onCarry` says
  * when one is lifted and set down, so the page can stop scrolling meanwhile. A square something else stands on shows
  * red and refuses it: the square flashes and the thing goes straight home (`onRefuse`). Whatever moves glides to its
@@ -195,6 +244,7 @@ export function GardenScene({
   paintLabel,
   onPlace,
   placeLabel,
+  pointAt,
 }: {
   level: GardenLevel;
   /** the look the hill, its sky and its clouds are painted in, with whatever drifts over it */
@@ -238,8 +288,11 @@ export function GardenScene({
   /** one of the places beside the garden tapped: the hut, the stall or the apple tree */
   onPlace?: (place: GardenPlace) => void;
   placeLabel?: (place: GardenPlace) => string;
+  /** the thing the next step is done on, pointed at while nothing is moved, carried or laid */
+  pointAt?: string | null;
 }): React.JSX.Element {
   const reduce = useReducedMotion();
+  const alive = useMotionAlive();
   const [carry, setCarry] = useState<Carry | null>(null);
   const [over, setOver] = useState<[number, number] | null>(null);
   const [pressing, setPressing] = useState<string | null>(null);
@@ -256,6 +309,23 @@ export function GardenScene({
   const placing = onPlace !== undefined && onSquare === undefined && onPaint === undefined;
 
   const laid = useMemo(() => layOutGarden(things), [things]);
+  // Every sign bobs to one slow beat, while there is one and the screen is in front.
+  const signed = laid.some((p) => signOf(p.thing, thirsty) !== null);
+  const bob = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    if (!alive || !signed) return;
+    const loop = Animated.loop(
+      Animated.sequence([
+        Animated.timing(bob, { toValue: 1, duration: BOB_MS, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
+        Animated.timing(bob, { toValue: 0, duration: BOB_MS, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
+      ]),
+    );
+    loop.start();
+    return () => {
+      loop.stop();
+      bob.setValue(0);
+    };
+  }, [alive, signed, bob]);
   // Laid back to front, so a tile in front overlaps the one behind it as the painting does.
   const floor = useMemo(() => [...(tiles ?? [])].sort((a, b) => a.u + a.v - (b.u + b.v) || a.u - b.u), [tiles]);
   const guest = useMemo(() => guestOf(visitor ?? null), [visitor]);
@@ -343,21 +413,24 @@ export function GardenScene({
     painted: null as [number, number] | null,
     painting: false,
   });
-  const latest = useRef({ laid, level, view, k, reduce, picking, placing, onThing, onSquare, onCarry, onDrop, onRefuse, moving, taken, guest, onVisitor, onPaint, onPainting, onPlace });
+  const latest = useRef({ laid, level, view, k, reduce, picking, placing, onThing, onSquare, onCarry, onDrop, onRefuse, moving, taken, guest, onVisitor, onPaint, onPainting, onPlace, thirsty });
   useLayoutEffect(() => {
-    latest.current = { laid, level, view, k, reduce, picking, placing, onThing, onSquare, onCarry, onDrop, onRefuse, moving, taken, guest, onVisitor, onPaint, onPainting, onPlace };
+    latest.current = { laid, level, view, k, reduce, picking, placing, onThing, onSquare, onCarry, onDrop, onRefuse, moving, taken, guest, onVisitor, onPaint, onPainting, onPlace, thirsty };
   });
 
   /**
    * What a finger at a point of the scene picks: a place below the garden where it is painted, in front of everything;
-   * else the visitor where it is painted in front, else the thing there.
+   * else a thing's sign, unless something painted in front of it is under the finger; else the visitor where it is
+   * painted in front, else the thing there.
    */
   const pickAt = (x: number, y: number): { id: string } | { place: GardenPlace } | 'visitor' | null => {
-    const { laid: now, guest: g, onVisitor: greets, placing: places } = latest.current;
+    const { laid: now, guest: g, onVisitor: greets, placing: places, k: scale, thirsty: dry } = latest.current;
     const place = places ? placeAt(x, y) : null;
     if (place) return { place };
     if (placeAt(x, y)) return null;
     const hit = thingAt(now, x, y);
+    const sign = signAt(now, dry, scale, x, y);
+    if (sign && sign.at >= (hit ? now.findIndex((p) => p.thing === hit) : -1)) return { id: sign.id };
     if (g && greets && guestUnder(g, x, y) && (!hit || hit.u + hit.v <= g.u + g.v)) return 'visitor';
     return hit?.id ? { id: hit.id } : null;
   };
@@ -583,6 +656,8 @@ export function GardenScene({
 
   const carried = carry ? laid.find((p) => p.thing.id === carry.id) : undefined;
   const carriedGround = carry ? groundOf(carry.kind) : null;
+  // The next step's thing is pointed at only while the garden is simply looked at.
+  const pointed = pointAt && !carry && !onSquare && !onPaint ? (laid.find((p) => p.thing.id === pointAt) ?? null) : null;
   return (
     <View
       style={[styles.scene, { width, height, backgroundColor: GARDEN_THEME_KINDS[theme].sky }]}
@@ -613,6 +688,7 @@ export function GardenScene({
           />
         );
       })}
+      {pointed ? <PointerRing key={`ring-${pointAt}`} id={pointAt!} u={pointed.thing.u} v={pointed.thing.v} view={view} k={k} /> : null}
       {carry ? (
         <Svg {...UNSEEN} style={StyleSheet.absoluteFill} viewBox={`${view.left} ${view.top} ${view.width} ${view.height}`}>
           {squares.map(([u, v]) => {
@@ -664,17 +740,8 @@ export function GardenScene({
             pressed={id !== undefined && pressing === id}
             nudge={refused !== null && refused.u === p.thing.u && refused.v === p.thing.v ? refused.n : 0}
             hidden={id !== undefined && carry?.id === id}
-            sign={
-              p.thing.ready === true
-                ? p.thing.kind === 'well'
-                  ? 'water'
-                  : (p.thing.pays ?? 0) > 0
-                    ? 'gem'
-                    : 'gift'
-                : id !== undefined && thirsty?.has(id) === true
-                  ? 'water'
-                  : null
-            }
+            sign={signOf(p.thing, thirsty)}
+            bob={alive ? bob : null}
           />
         );
         // The visitor is drawn among the things, in front of those behind it and behind those in front.
@@ -686,6 +753,14 @@ export function GardenScene({
       <Image {...UNSEEN} source={pictureOf(cloudsPicture(theme))} style={placed(cloudsBox(theme))} />
       {GARDEN_THEME_KINDS[theme].drift && !reduce ? <GardenDrift kind={GARDEN_THEME_KINDS[theme].drift!} width={width} height={height} /> : null}
       {shower && !reduce ? <Shower width={width} height={height} /> : null}
+      {pointed ? (
+        <PointerMarker
+          key={`marker-${pointAt}`}
+          id={pointAt!}
+          x={(pointed.box.left + pointed.box.width / 2 - view.left) * k}
+          tip={(pointed.box.top - view.top) * k - (signOf(pointed.thing, thirsty) ? SIGN * SIGN_UP : 0) - MARKER_GAP}
+        />
+      ) : null}
       {carry ? (
         <Animated.View {...UNSEEN} style={{ position: 'absolute', ...ghost.box }} testID="garden-carried">
           <Animated.View
@@ -755,6 +830,9 @@ export function GardenScene({
       {picking
         ? laid.map((p) => {
             const id = p.thing.id;
+            const box = placed(p.box);
+            // The sign over it is part of its button.
+            const up = signOf(p.thing, thirsty) ? SIGN * SIGN_UP : 0;
             return id ? (
               <Pressable
                 key={`a11y-${id}`}
@@ -765,7 +843,7 @@ export function GardenScene({
                 accessibilityActions={onMove && moveLabel ? [...ACTIVATE, { name: 'move', label: moveLabel }] : ACTIVATE}
                 onAccessibilityAction={(e) => (e.nativeEvent.actionName === 'move' ? onMove?.(id) : onThing?.(id))}
                 onPress={() => onThing?.(id)}
-                style={placed(p.box)}
+                style={{ ...box, top: box.top - up, height: box.height + up }}
                 testID={`garden-thing-${id}`}
               />
             ) : null;
@@ -845,6 +923,115 @@ export function GardenScene({
         <View accessible={false} importantForAccessibility="no" style={StyleSheet.absoluteFill} testID="garden-touch" {...touch.panHandlers} />
       ) : null}
     </View>
+  );
+}
+
+type Sign = 'gem' | 'gift' | 'water';
+
+/** The sign a thing carries: a gem for gems to pick, a gift for a tree's crop, a drop over a full well or a friend's thirsty plant. */
+function signOf(thing: SceneThing, thirsty: ReadonlySet<string> | undefined): Sign | null {
+  if (thing.ready === true) return thing.kind === 'well' ? 'water' : (thing.pays ?? 0) > 0 ? 'gem' : 'gift';
+  return thing.id !== undefined && thirsty?.has(thing.id) === true ? 'water' : null;
+}
+
+/** The thing whose sign a point of the scene is on, the frontmost first, and where it comes in the drawing order. */
+function signAt(laid: ReadonlyArray<GardenPlaced<SceneThing>>, thirsty: ReadonlySet<string> | undefined, k: number, x: number, y: number): { id: string; at: number } | null {
+  const reach = SIGN_REACH / 2 / k;
+  for (let i = laid.length - 1; i >= 0; i--) {
+    const { thing, box } = laid[i]!;
+    if (!thing.id || !signOf(thing, thirsty)) continue;
+    // The sign's middle, a little above the top of its thing's picture.
+    const middle = box.top - (SIGN * SIGN_UP - SIGN / 2) / k;
+    if (Math.hypot(x - (box.left + box.width / 2), y - middle) <= reach) return { id: thing.id, at: i };
+  }
+  return null;
+}
+
+/**
+ * The ring on the ground under the thing the next step is done on: a cream rim with a green line outside it, so it shows
+ * on the light grass and the dark alike, breathing softly; still under Reduce Motion.
+ */
+function PointerRing({ id, u, v, view, k }: { id: string; u: number; v: number; view: GardenBox; k: number }): React.JSX.Element {
+  const alive = useMotionAlive();
+  const pulse = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    if (!alive) return;
+    const loop = Animated.loop(
+      Animated.sequence([
+        Animated.timing(pulse, { toValue: 1, duration: RING_MS, easing: BREATH, useNativeDriver: true }),
+        Animated.timing(pulse, { toValue: 0, duration: RING_MS, easing: BREATH, useNativeDriver: true }),
+      ]),
+    );
+    loop.start();
+    return () => {
+      loop.stop();
+      pulse.setValue(0);
+    };
+  }, [alive, pulse]);
+  const rx = (RING_W * k) / 2;
+  const ry = (RING_H * k) / 2;
+  const [x, y] = squareMiddle(u, v);
+  const wide = 2 * (rx + RING_PAD);
+  const tall = 2 * (ry + RING_PAD);
+  return (
+    <Animated.View
+      {...UNSEEN}
+      style={[
+        styles.ring,
+        {
+          left: (x - view.left) * k - wide / 2,
+          top: (y - view.top) * k - tall / 2,
+          width: wide,
+          height: tall,
+          transform: [{ scale: alive ? pulse.interpolate({ inputRange: [0, 1], outputRange: [1, 1.14] }) : 1 }],
+          opacity: alive ? pulse.interpolate({ inputRange: [0, 1], outputRange: [1, 0.55] }) : 1,
+        },
+      ]}
+      testID={`garden-pointer-ring-${id}`}
+    >
+      <Svg width={wide} height={tall}>
+        <Ellipse cx={wide / 2} cy={tall / 2} rx={rx + RING_LINE + 1} ry={ry + RING_LINE + 1} fill="none" stroke={RING_GLOW} strokeWidth={2} />
+        <Ellipse cx={wide / 2} cy={tall / 2} rx={rx + RING_LINE / 2} ry={ry + RING_LINE / 2} fill="none" stroke={RING_EDGE} strokeWidth={RING_LINE} />
+        <Ellipse cx={wide / 2} cy={tall / 2} rx={rx - RING_RIM / 2} ry={ry - RING_RIM / 2} fill={RING_WASH} stroke={POINT_CREAM} strokeWidth={RING_RIM} />
+      </Svg>
+    </Animated.View>
+  );
+}
+
+/** The pin pointing down at the thing the next step is done on, its tip at `x`, `tip`, bobbing gently. */
+function PointerMarker({ id, x, tip }: { id: string; x: number; tip: number }): React.JSX.Element {
+  const alive = useMotionAlive();
+  const bounce = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    if (!alive) return;
+    const loop = Animated.loop(
+      Animated.sequence([
+        Animated.timing(bounce, { toValue: 1, duration: MARKER_MS, easing: BREATH, useNativeDriver: true }),
+        Animated.timing(bounce, { toValue: 0, duration: MARKER_MS, easing: BREATH, useNativeDriver: true }),
+      ]),
+    );
+    loop.start();
+    return () => {
+      loop.stop();
+      bounce.setValue(0);
+    };
+  }, [alive, bounce]);
+  // A square turned on its sharp corner reaches half its diagonal below its middle.
+  const middle = tip - MARKER / Math.SQRT2;
+  return (
+    <Animated.View
+      {...UNSEEN}
+      style={[
+        styles.marker,
+        { left: x - MARKER / 2, top: middle - MARKER / 2 },
+        alive ? { transform: [{ translateY: bounce.interpolate({ inputRange: [0, 1], outputRange: [0, -MARKER_BOUNCE] }) }] } : null,
+      ]}
+      testID={`garden-pointer-${id}`}
+    >
+      <View style={styles.markerDrop}>
+        <View style={styles.markerDot} />
+      </View>
+    </Animated.View>
   );
 }
 
@@ -1052,8 +1239,7 @@ function Glider({ register, source, box, hidden, origin }: { register: (m: Mover
 /**
  * One thing standing: springing up once when it has just grown, pressed into the ground while a finger holds it,
  * gliding to a new place and landing softly, dropping in when new, drinking when watered; with a soft light rim when
- * chosen and a sign when ready: a gem for gems to pick, a gift for a tree's crop, a drop over a full well or over a
- * friend's plant that waits for water.
+ * chosen and a sign when ready (`signOf`), bobbing gently.
  */
 function Thing({
   register,
@@ -1067,6 +1253,7 @@ function Thing({
   nudge,
   hidden,
   sign,
+  bob,
 }: {
   register: (m: Mover | null) => void;
   picture: GardenPictureName;
@@ -1079,7 +1266,9 @@ function Thing({
   /** counts up each time something is refused its square, when it gives a small hop */
   nudge: number;
   hidden: boolean;
-  sign: 'gem' | 'gift' | 'water' | null;
+  sign: Sign | null;
+  /** the scene's slow beat its sign bobs to, or none where nothing moves */
+  bob: Animated.Value | null;
 }): React.JSX.Element {
   const reduce = useReducedMotion();
   const g = useGlide(hidden);
@@ -1176,9 +1365,12 @@ function Thing({
       {chosen ? <Image source={pictureOf(picture)} style={[StyleSheet.absoluteFill, styles.rim]} tintColor="#fffbe8" /> : null}
       <Animated.Image source={pictureOf(picture)} style={[StyleSheet.absoluteFill, styles.picture, { transform: [{ translateY: hop }, { scaleX: wide }, { scaleY: tall }, { scale: grow }] }]} />
       {sign ? (
-        <View style={[styles.sign, { left: box.width / 2 - SIGN / 2, top: -SIGN * 0.7 }]} testID="garden-ready-sign">
-          <Icon name={sign} size={14} color={SIGN_INK} />
-        </View>
+        <Animated.View
+          style={[styles.sign, { left: box.width / 2 - SIGN / 2, top: -SIGN * SIGN_UP }, bob ? { transform: [{ translateY: bob.interpolate({ inputRange: [0, 1], outputRange: [0, -BOB] }) }] } : null]}
+          testID="garden-ready-sign"
+        >
+          <Icon name={sign} size={SIGN_ICON} color={SIGN_INK} />
+        </Animated.View>
       ) : null}
       {drinks && !reduce ? <Rain width={box.width} height={box.height} /> : null}
     </Animated.View>
@@ -1230,7 +1422,7 @@ export function PickBurst({ kind, width }: { kind: 'gem' | 'gift'; width: number
           styles.sign,
           {
             left: width / 2 - SIGN / 2,
-            top: -SIGN * 0.7,
+            top: -SIGN * SIGN_UP,
             opacity: t.interpolate({ inputRange: [0, 0.7, 1], outputRange: [1, 1, 0] }),
             transform: [
               { translateY: t.interpolate({ inputRange: [0, 0.35, 1], outputRange: [0, -SIGN * 0.4, -SIGN * 1.8] }) },
@@ -1239,7 +1431,7 @@ export function PickBurst({ kind, width }: { kind: 'gem' | 'gift'; width: number
           },
         ]}
       >
-        <Icon name={kind} size={14} color={SIGN_INK} />
+        <Icon name={kind} size={SIGN_ICON} color={SIGN_INK} />
       </Animated.View>
       {kind === 'gem'
         ? [-1, 0, 1].map((n) => (
@@ -1284,6 +1476,31 @@ const styles = StyleSheet.create({
   drop: { position: 'absolute' },
   streak: { position: 'absolute', width: 1.5, borderRadius: radii.pill, backgroundColor: 'rgba(236, 244, 255, 0.9)' },
   spark: { position: 'absolute' },
+  ring: { position: 'absolute' },
+  marker: { position: 'absolute', width: MARKER, height: MARKER },
+  // Half its side rounds three corners; the fourth, turned to point down, stays sharp.
+  markerDrop: {
+    position: 'absolute',
+    left: 0,
+    top: 0,
+    right: 0,
+    bottom: 0,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderTopLeftRadius: MARKER / 2,
+    borderTopRightRadius: MARKER / 2,
+    borderBottomLeftRadius: MARKER / 2,
+    borderWidth: MARKER_RIM,
+    borderColor: POINT_CREAM,
+    backgroundColor: POINT_GREEN,
+    transform: [{ rotate: '45deg' }],
+    shadowColor: '#12281e',
+    shadowOpacity: 0.35,
+    shadowRadius: 2,
+    shadowOffset: { width: 0, height: 1 },
+    elevation: 3,
+  },
+  markerDot: { width: MARKER_HOLE, height: MARKER_HOLE, borderRadius: radii.pill, backgroundColor: POINT_CREAM },
   sign: {
     position: 'absolute',
     width: SIGN,

@@ -62,6 +62,23 @@ describe('NotificationPrefsCard', () => {
     expect(screen.getByRole('checkbox', { name: 'News and offers' })).not.toBeChecked();
   });
 
+  it('names the streak switch for the day count as well to anyone not known to be an adult', async () => {
+    localStorage.setItem('hevalo_tokens', JSON.stringify({ accessToken: 'a', refreshToken: 'b' }));
+    const s = server(stored({ streak: false }));
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string, init?: RequestInit) =>
+        /\/me$/.test(url) ? jsonResponse(200, { user: { id: 'me', username: 'me', knownAdult: false } }) : s.fetch(url, init),
+      ),
+    );
+    renderApp(<NotificationPrefsCard />);
+
+    const daily = await screen.findByRole('checkbox', { name: /^Daily streak/ });
+    expect(daily).not.toBeChecked();
+    expect(screen.getByText('Counts your days in a row on Home and reminds you to keep going.')).toBeInTheDocument();
+    expect(screen.queryByRole('checkbox', { name: 'Streak reminders' })).toBeNull();
+  });
+
   it('gives letters a switch of their own, beside friends', async () => {
     const s = server(stored({ letters: false }));
     vi.stubGlobal('fetch', s.fetch);

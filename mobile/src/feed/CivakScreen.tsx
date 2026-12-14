@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useEffectEvent, useRef, useState } from 'react';
 import { useFocusEffect, useNavigation, useScrollToTop } from '@react-navigation/native';
-import { FlatList, RefreshControl, StyleSheet, View } from 'react-native';
+import { FlatList, Image, Platform, RefreshControl, StyleSheet, View, type NativeScrollEvent, type NativeSyntheticEvent, type ViewToken } from 'react-native';
+import { FEED_FIRST_PAGE } from '@kurda/shared';
 import { Text } from '../theme/Text';
 import { Pressable } from '../theme/Pressable';
 import { MIN_TOUCH_TARGET } from '../a11y/a11y';
@@ -18,17 +19,17 @@ import type { ApiError } from '../api/types';
 import { AsyncBoundary } from '../net/AsyncBoundary';
 import { useTheme } from '../theme/ThemeProvider';
 import { useI18n } from '../i18n/I18nContext';
-import { HeaderButton } from '../navigation/HeaderButton';
 import { TabHeader } from '../navigation/TopBar';
 import { useUnread } from '../messages/unread';
 import { useDirection } from '../reports/direction';
 import { useReducedMotion } from '../a11y/useReducedMotion';
-import { getFeed } from './api';
+import { getWallPage, lineAt, olderOn } from './api';
+import { CaughtUp, type CaughtUpOffer } from './CaughtUp';
 import { useQuietRefocus } from './keep';
 import { NewPostsPill } from './NewPostsPill';
 import { FeedCard, FeedSkeleton } from './FeedCard';
 import { FriendsRow } from './FriendsRow';
-import { asSection, type FeedItem } from './types';
+import { asSection, feedImages, type FeedItem } from './types';
 import {
   DEFAULT_FILTER,
   FeedFilterSheet,
@@ -39,15 +40,19 @@ import {
   type FeedFilterValue,
 } from './FeedFilter';
 import { onPostDeleted, samePost, useDeleting } from '../composer/postDeleted';
+import { quietKey, useMutedAuthors, useNotInterested } from './quiet';
 import { EmptyState } from '../theme/EmptyState';
 import { FilterChip, FilterChips } from '../theme/FilterSheet';
 import { PageFoot } from '../theme/PageFoot';
 import { EventBanner } from '../events/EventBanner';
-import { TodayCard } from '../home/TodayCard';
+import { TodayDaySheet, TodayRow, TodayTitleFire, useHomeDay } from '../home/TodayRow';
+import { learnedToday } from '../daily/today';
 import { HeldBanner } from '../reports/HeldNotice';
 import { usePostChooser } from '../composer/PostChooser';
+import { WhatsNewRow } from './WhatsNewRow';
 
-const PAGE = 20;
+/** How many posts below the last one in view have their pictures fetched ahead, so a picture is there as its post scrolls in. */
+const PICTURES_AHEAD = 4;
 
 /**
  * Home, laid out as the website's: the page's name and line, one "Today" card with the streak, today's quests and the
@@ -67,11 +72,13 @@ export function CivakScreen({
   kind?: string;
   onFilterShown?: () => void;
 } = {}): React.JSX.Element {
-  const { client } = useAuth();
+  const { client, user, isGuest } = useAuth();
   const { colors } = useTheme();
   const { t } = useI18n();
   const dir = useDirection();
   const { refresh: refreshBadges } = useUnread();
+  // The day in one slim row over the wall, a fire by the title once it folds, and one sheet; nothing for a guest.
+  const day = useHomeDay();
 
   const navigation = useNavigation<TabNavigation>();
   /*
@@ -89,8 +96,12 @@ export function CivakScreen({
   const [error, setError] = useState<ApiError | null>(null);
   const [refreshing, setRefreshing] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
-  const [end, setEnd] = useState(false);
+  // Where the next page starts, as the server's last page said; null at the wall's end.
+  const [next, setNext] = useState<string | null>(null);
+  const end = next === null;
   const [moreFailed, setMoreFailed] = useState(false);
+  // The first post past For you's last days, where the "all caught up" line goes.
+  const [olderKey, setOlderKey] = useState<string | null>(null);
 
   const [filtering, setFiltering] = useState(false);
 
@@ -109,7 +120,7 @@ export function CivakScreen({
   }, [section, kind, choose]);
 
   const fetchPage = useCallback(
-    (offset: number) => getFeed(client, { section: filter.section, kind: filter.kind, sort: filter.sort, period: filter.period, limit: PAGE, offset }),
+    (cursor: string | null) => getWallPage(client, { section: filter.section, kind: filter.kind, sort: filter.sort, period: filter.period, cursor }),
     [client, filter],
   );
 
@@ -122,16 +133,24 @@ export function CivakScreen({
     shown: items,
     list: fetchPage,
     readFirst: async () => {
-      const res = await fetchPage(0);
+      const res = await fetchPage(null);
       return res.ok ? (res.data.items ?? []) : null;
     },
     keyOf: feedKey,
-    pageSize: PAGE,
+    pageSize: FEED_FIRST_PAGE,
     apply: (update) => setItems((prev) => (prev ? update(prev) : prev)),
     retry: error ? () => void refresh() : undefined,
   });
-  // The tab bar shrinks as the feed scrolls down (tabBarScroll.ts).
-  const tabScroll = useTabBarScroll(onScroll);
+  // The tab bar shrinks as the feed scrolls down (tabBarScroll.ts), and a finished day's row folds at the first scroll.
+  const dayScrolled = day?.scrolled;
+  const onWallScroll = useCallback(
+    (e: NativeSyntheticEvent<NativeScrollEvent>) => {
+      onScroll(e);
+      if (e.nativeEvent.contentOffset.y > 0) dayScrolled?.();
+    },
+    [onScroll, dayScrolled],
+  );
+  const tabScroll = useTabBarScroll(onWallScroll);
   // New posts that came while the wall was read further down go on top when asked for, and the wall goes up to them.
   const reduce = useReducedMotion();
   const toNew = useCallback(() => {
@@ -139,7 +158,7 @@ export function CivakScreen({
     listRef.current?.scrollToOffset({ offset: 0, animated: !reduce });
   }, [showWaiting, reduce]);
 
-  // The bell's dot is worth getting right on the screen it sits on.
+  // Home is where the app opens, so the Messages tab's count is worth getting right here.
   useFocusEffect(
     useCallback(() => {
       refreshBadges({ soon: true });
@@ -155,11 +174,12 @@ export function CivakScreen({
     setItems(null);
     forget();
     void (async () => {
-      const res = await fetchPage(0);
+      const res = await fetchPage(null);
       if (!active) return;
       if (res.ok) {
         setItems(res.data.items ?? []);
-        setEnd((res.data.items ?? []).length < PAGE);
+        setNext(res.data.next ?? null);
+        setOlderKey(olderOn({ ...res.data, items: res.data.items ?? [] }));
         setMoreFailed(false);
         setError(null);
       } else {
@@ -173,11 +193,12 @@ export function CivakScreen({
 
   const refresh = useCallback(async () => {
     setRefreshing(true);
-    const res = await fetchPage(0);
+    const res = await fetchPage(null);
     if (res.ok) {
       forget();
       setItems(res.data.items ?? []);
-      setEnd((res.data.items ?? []).length < PAGE);
+      setNext(res.data.next ?? null);
+      setOlderKey(olderOn({ ...res.data, items: res.data.items ?? [] }));
       setMoreFailed(false);
       setError(null);
     }
@@ -193,10 +214,10 @@ export function CivakScreen({
 
   // A page that did not come waits for Try again, rather than being asked for over and over as the list settles.
   const loadMore = useCallback(async (again = false) => {
-    if (loadingMore || end || !items || (moreFailed && !again)) return;
+    if (loadingMore || !next || !items || (moreFailed && !again)) return;
     setLoadingMore(true);
     setMoreFailed(false);
-    const res = await fetchPage(items.length);
+    const res = await fetchPage(next);
     if (res.ok) {
       const batch = res.data.items ?? [];
       // A ranked wall can shift between two pages: a post already shown is not shown twice.
@@ -205,10 +226,13 @@ export function CivakScreen({
         const seen = new Set(prev.map((i) => i.key));
         return [...prev, ...batch.filter((i) => !seen.has(i.key))];
       });
-      setEnd(batch.length < PAGE);
+      setNext(res.data.next ?? null);
+      // The line is drawn once, on the page where the last days end.
+      const older = olderOn({ ...res.data, items: batch });
+      setOlderKey((was) => was ?? older);
     } else setMoreFailed(true);
     setLoadingMore(false);
-  }, [fetchPage, loadingMore, end, items, moreFailed]);
+  }, [fetchPage, loadingMore, next, items, moreFailed]);
 
   /** Replace one card in place, so a like does not reload the wall. */
   const replace = useCallback((next: FeedItem) => {
@@ -218,18 +242,56 @@ export function CivakScreen({
   // A post you deleted leaves the wall at once, reposts of it included; the last one gone leaves the empty wall.
   useEffect(() => onPostDeleted((gone) => setItems((prev) => prev && prev.filter((i) => !samePost(i, gone)))), []);
   const deleting = useDeleting();
-  const shown = (items ?? []).filter((i) => !deleting(i));
+  const muted = useMutedAuthors();
+  const notInterested = useNotInterested();
+  // Posts deleted, marked Not interested or by someone muted leave at once, before the server answers (feed/quiet.ts).
+  const shown = (items ?? []).filter((i) => !deleting(i) && !muted.has(i.author.id) && !notInterested.has(quietKey(i)));
+  const caughtUpAbove = lineAt(shown, olderKey);
+  /*
+   * Where the newest posts end, an adult who has not learned today is offered the lesson, and anyone not known to be an
+   * adult is told it is a good place to stop, the older posts waiting behind a press until asked for on this wall.
+   */
+  const view = day?.today.view ?? null;
+  const offer: CaughtUpOffer = isGuest ? null : user?.knownAdult !== true ? 'rest' : view && !learnedToday(view) ? 'lesson' : null;
+  const wallKey = JSON.stringify(filter);
+  const [olderFor, setOlderFor] = useState<string | null>(null);
+  const cutAt = offer === 'rest' && olderFor !== wallKey && caughtUpAbove ? shown.findIndex((i) => i.key === caughtUpAbove) : -1;
+  const wall = cutAt >= 0 ? shown.slice(0, cutAt) : shown;
+  const toLesson = useCallback(() => navigation.navigate('NextLesson'), [navigation]);
 
   // The first screenful rises in once, as the wall arrives.
   const entering = useListEntrance(!!items && items.length > 0);
   const renderItem = useCallback(
     ({ item, index }: { item: FeedItem; index: number }) => (
       <Rise delay={entering(index)}>
-        <FeedCard item={item} onChanged={replace} />
+        {/* For you's last days end here; older posts follow, newest first. */}
+        {item.key === caughtUpAbove ? <CaughtUp offer={offer === 'rest' ? null : offer} onLesson={toLesson} /> : null}
+        <FeedCard item={item} onChanged={replace} onWall />
       </Rise>
     ),
-    [replace, entering],
+    [replace, entering, caughtUpAbove, offer, toLesson],
   );
+
+  /*
+   * The pictures of the next few posts are fetched while the reader is still above them, once each, so a picture is
+   * already there as its post scrolls in. The list asks for a callback that never changes, so it reads the wall from a ref.
+   */
+  const wallNow = useRef<FeedItem[]>([]);
+  useEffect(() => {
+    wallNow.current = shown;
+  });
+  const fetchedAhead = useRef(new Set<string>());
+  const onViewableItemsChanged = useCallback(({ viewableItems }: { viewableItems: ViewToken<FeedItem>[] }) => {
+    if (typeof Image.prefetch !== 'function') return;
+    const last = viewableItems.reduce((most, v) => Math.max(most, v.index ?? -1), -1);
+    for (const post of wallNow.current.slice(last + 1, last + 1 + PICTURES_AHEAD)) {
+      for (const picture of feedImages(post)) {
+        if (fetchedAhead.current.has(picture.url)) continue;
+        fetchedAhead.current.add(picture.url);
+        void Image.prefetch(picture.url).catch(() => undefined);
+      }
+    }
+  }, []);
 
   const plain = isDefaultFilter(filter);
   const narrowed = filterLabel(t, filter);
@@ -238,32 +300,44 @@ export function CivakScreen({
   return (
     <GradientBackground>
       <View style={styles.screen}>
-        {/* The page's name, and the one thing only this tab does: write on the wall. */}
-        <TabHeader title={t('civak.title')} action={<HeaderButton icon="plus" label={t('post.open')} onPress={compose} testID="home-post" />} />
+        {/* The page's name alone: writing on the wall starts at the "What’s new?" row below and the + in the tab bar. */}
+        <TabHeader title={t('civak.title')} action={day ? <TodayTitleFire day={day} /> : undefined} />
+
 
         <View style={styles.screen}>
           <FlatList
             ref={listRef}
             testID="civak-list"
-            data={shown}
+            data={wall}
             keyExtractor={(i) => i.key}
             renderItem={renderItem}
             contentContainerStyle={{ paddingBottom: tabBarInset }}
             refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refreshFelt(onPull)} tintColor={colors.textSecondary} />}
-            onEndReached={() => void loadMore()}
-            onEndReachedThreshold={0.5}
+            onEndReached={() => (cutAt >= 0 ? undefined : void loadMore())}
+            // The next page is asked for two screens before the end, so it is there before the reader is.
+            onEndReachedThreshold={2}
+            // A small first screenful, then a few posts at a time, keeping about four screens around the reader drawn.
+            initialNumToRender={4}
+            maxToRenderPerBatch={4}
+            windowSize={9}
+            // Android can let go of the views of posts far out of sight; on iPhone that can blank a post as it returns.
+            removeClippedSubviews={Platform.OS === 'android'}
+            onViewableItemsChanged={onViewableItemsChanged}
+            viewabilityConfig={VIEWABLE}
             onScroll={tabScroll}
             scrollEventThrottle={64}
             showsVerticalScrollIndicator={false}
             ListHeaderComponent={
               <>
+                {/* The wall's line under its name, as on the website, so the day's row sits right under the "What’s new?" row. */}
+                <Text style={[styles.subtitle, dir.text, { color: colors.textSecondary }]}>{t('civak.subtitle')}</Text>
+                <WhatsNewRow />
                 <View style={styles.top}>
-                  <Text style={[styles.subtitle, dir.text, { color: colors.textSecondary }]}>{t('civak.subtitle')}</Text>
                   {/* Where a held account lands: what waits and that learning does not. */}
                   <HeldBanner />
-                  {/* An event while one runs, then the day's card: a greeting, the streak, today's quests, the league and one next step. */}
+                  {/* An event while one runs, then the day in one slim row: the streak, today's quests and at most one button. */}
                   <EventBanner />
-                  <TodayCard onLearn={() => navigation.navigate('Learn', { view: 'lessons' })} />
+                  {day ? <TodayRow day={day} /> : null}
                 </View>
                 <FriendsRow refreshKey={pulls} />
                 {plain ? (
@@ -340,7 +414,9 @@ export function CivakScreen({
               )
             }
             ListFooterComponent={
-              items && items.length > 0 ? (
+              cutAt >= 0 ? (
+                <CaughtUp offer="rest" onOlder={() => setOlderFor(wallKey)} />
+              ) : items && items.length > 0 ? (
                 <PageFoot
                   state={loadingMore ? 'loading' : moreFailed ? 'failed' : end ? 'end' : 'more'}
                   onRetry={() => void loadMore(true)}
@@ -352,6 +428,7 @@ export function CivakScreen({
           <NewPostsPill count={waiting} onPress={toNew} />
         </View>
         <FeedFilterSheet visible={filtering} value={filter} onApply={choose} onClose={() => setFiltering(false)} />
+        {day ? <TodayDaySheet day={day} /> : null}
         {chooser}
       </View>
     </GradientBackground>
@@ -360,6 +437,9 @@ export function CivakScreen({
 
 /** The sort chip: drawn a fingertip less a little tall; the Pressable makes up its reach. */
 const CHIP = MIN_TOUCH_TARGET - 8;
+
+/** A post counts as in view once a fifth of it shows. */
+const VIEWABLE = { itemVisiblePercentThreshold: 20 };
 
 /** A post's own name on the wall: a repost and the post it repeats are two. */
 const feedKey = (item: FeedItem): string => item.key;
@@ -372,7 +452,7 @@ const styles = StyleSheet.create({
   waiting: { paddingHorizontal: layout.gutter },
   // The page's line, today's reward and the week, inside the gutter above the faces.
   top: { paddingHorizontal: layout.gutter, gap: spacing.sm, paddingBottom: spacing.md },
-  subtitle: { fontSize: typography.sizes.text, lineHeight: 23 },
+  subtitle: { fontSize: typography.sizes.text, lineHeight: 23, paddingHorizontal: layout.gutter, paddingBottom: spacing.sm },
   // The chips under the faces, inside the page's gutter.
   filterChips: { paddingHorizontal: layout.gutter, paddingBottom: spacing.sm },
 });

@@ -331,7 +331,7 @@ async function setDown(
   source: Source,
   want?: readonly [number, number] | null,
 ): Promise<{ id: string; state: GardenState } | null> {
-  const square = landingFor(s, want);
+  const square = landingFor(s, want, kind);
   const res = await db.query<{ id: string }>(
     `INSERT INTO garden_things (user_id, kind, u, v, source) VALUES ($1, $2, $3, $4, $5)
      ON CONFLICT (user_id, kind) WHERE source = 'keepsake' DO NOTHING

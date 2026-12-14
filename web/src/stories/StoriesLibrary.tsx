@@ -2,6 +2,7 @@ import { useCallback, useEffect, useEffectEvent, useMemo, useState } from 'react
 // Soranî titles in a face made for Arabic script.
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import {
+  compactCount,
   isStoryDialect,
   storyQueryString,
   storySpelling,
@@ -465,7 +466,7 @@ function Results({
     <section className="story-results" aria-labelledby="story-results-title">
       {/* What narrows the list is shown by the chips under the search, each with its ✕. */}
       <h2 id="story-results-title" className="story-section-title story-results-title">
-        {t('stories.library.found', { count: results.total.toLocaleString(locale) })}
+        {t('stories.library.found', { count: compactCount(results.total, locale) })}
       </h2>
       <ul className={arriving ? 'story-grid rise-in' : 'story-grid'}>
         {results.items.map((s) => (
@@ -537,7 +538,7 @@ function Categories({ categories, onPick }: { categories: Array<StoryCategory & 
           <button key={c.slug} type="button" className="story-chip story-chip-category" onClick={() => onPick(c.slug)}>
             {categoryTitle(c, locale, t)}
             <span className="story-chip-count" aria-hidden="true">
-              {c.count.toLocaleString(locale)}
+              {compactCount(c.count, locale)}
             </span>
             <span className="sr-only">{t('stories.library.categoryCount', { count: c.count })}</span>
           </button>

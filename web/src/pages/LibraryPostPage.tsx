@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { DEFAULT_REPLY_RULE, type ReplyRule } from '@kurda/shared';
 import { useAuth } from '../auth/AuthProvider';
-import { useApiGet } from '../lib/useApi';
+import { remember } from '../lib/apiMemory';
+import { useApiGet, useMemoryOwner } from '../lib/useApi';
 import { ErrorState } from '../components/states';
 import { PostSkeleton } from '../components/skeletons';
 import { CountWords, useCountForms } from '../components/Count';
@@ -20,6 +22,8 @@ import type { FeedItem, PostEngagement } from '../lib/types';
 import { useGrowsInto } from '../lib/viewTransition';
 import { ReportAction } from '../reports/ReportAction';
 import { PostMenu } from '../feed/PostMenu';
+import { PollBlock } from '../feed/PollBlock';
+import { QuoteCard } from '../feed/QuoteCard';
 import { useProfileModal } from '../profile/ProfileModal';
 import { HeldPost } from '../pictures/PictureCheck';
 import { PostGiftOpen } from '../gifts/GiftMoment';
@@ -36,6 +40,8 @@ const NO_ENGAGEMENT: PostEngagement = { likes: 0, bookmarks: 0, reposts: 0, like
  * author that only they can see it, and the author's slideshow marks a picture still being checked or taken down. Arriving from a gift's notice (`?gift=<id>`), its author sees that gift open.
  * A post written on paper is read on its sheet, or over pictures on a strip of its colour, in its face (feed/PostPaper.tsx).
  * Its stickers are counted along the pictures this reader is sent: every one for its author, those shown for anyone else.
+ * A poll sits under its words and a quoted post under its pictures; where its author keeps replies to fewer people, the
+ * reply box says so instead, and the author sets who from the post's ⋯.
  */
 export function LibraryPostPage(): React.JSX.Element {
   const t = useT();
@@ -47,7 +53,10 @@ export function LibraryPostPage(): React.JSX.Element {
   const [search, setSearch] = useSearchParams();
   const giftId = search.get('gift');
   const { data: post, error, loading, reload } = useApiGet<ComposedPost>(`/library/posts/${id}`);
+  const who = useMemoryOwner();
   const [editing, setEditing] = useState(false);
+  // The author's new choice of who may reply, kept with its post until the page is fetched again.
+  const [ruleNow, setRuleNow] = useState<{ id: string; rule: ReplyRule } | null>(null);
   // Kept with its post, so another post's numbers never show here for a moment.
   const [counts, setCounts] = useState<{ id: string; engagement: PostEngagement } | null>(null);
   const commentsRef = useRef<HTMLDivElement>(null);
@@ -95,6 +104,14 @@ export function LibraryPostPage(): React.JSX.Element {
   const decor = decorated(post.decor) ? post.decor : null;
   // On a sheet only with no pictures shown to this reader, as on the wall; a drawing alone is the whole post.
   const onSheet = decor !== null && (mine ? ownSlides : pictures).length === 0;
+  const replyRule = ruleNow?.id === post.id ? ruleNow.rule : (post.replyRule ?? DEFAULT_REPLY_RULE);
+
+  /** Keeps the saved rule on screen and in this tab's memory of the post, so coming back shows it too. */
+  function ruleSaved(rule: ReplyRule): void {
+    if (!post) return;
+    setRuleNow({ id: post.id, rule });
+    if (who) remember(who, `/library/posts/${post.id}`, { ...post, replyRule: rule });
+  }
 
   return (
     <div className="container container-narrow">
@@ -124,8 +141,8 @@ export function LibraryPostPage(): React.JSX.Element {
           {post.audioUrl && <span className="badge badge-gold">{t('library.audio')}</span>}
           <span className="post-reads">
             <CountWords
-              shown={t('library.reads', { count: counted.short(post.viewCount) })}
-              said={t('library.reads', { count: counted.whole(post.viewCount) })}
+              shown={post.viewCount === 1 ? t('library.readsOne') : t('library.reads', { count: counted.short(post.viewCount) })}
+              said={post.viewCount === 1 ? t('library.readsOne') : t('library.reads', { count: counted.whole(post.viewCount) })}
             />
           </span>
           {mine && (
@@ -145,8 +162,8 @@ export function LibraryPostPage(): React.JSX.Element {
           author={post.author}
           at={post.publishedAt ?? post.createdAt}
           trailing={
-            // A member's post has the wall's ⋯; the Hevalo team's own posts can only be reported.
-            post.author && !mine ? (
+            // A member's post has the wall's ⋯, its author's too; the Hevalo team's own posts can only be reported.
+            post.author ? (
               <PostMenu
                 item={{
                   targetType: 'library',
@@ -155,18 +172,15 @@ export function LibraryPostPage(): React.JSX.Element {
                   review: post.status === 'published' ? post.review : 'held',
                   title: post.title,
                   author: post.author,
+                  replyRule,
                 }}
+                onReplyRule={mine ? ruleSaved : undefined}
                 onOpenProfile={() => post.author && openProfile({ kind: 'user', userId: post.author.id, username: post.author.username })}
                 // Their post leaves with them, so the page goes back to the list it belongs to.
                 onBlocked={() => navigate(back.to, { replace: true })}
               />
             ) : (
-              <ReportAction
-                target={{ targetType: 'library_post', targetId: post.id }}
-                authorId={post.author?.id}
-                label={t('report.aboutPost')}
-                block={post.author ? { userId: post.author.id, name: post.author.username } : null}
-              />
+              <ReportAction target={{ targetType: 'library_post', targetId: post.id }} label={t('report.aboutPost')} block={null} />
             )
           }
         />
@@ -193,7 +207,11 @@ export function LibraryPostPage(): React.JSX.Element {
           ))
         )}
 
+        {post.poll && <PollBlock postId={post.id} poll={post.poll} />}
+
         <PostPictures className="post-pictures" images={mine ? ownSlides : pictures} stickers={pictureStickers(post.decor)} />
+
+        {post.quoted && <QuoteCard quote={post.quoted} />}
 
         {post.sourceCredit && (
           <p className="post-source">
@@ -219,6 +237,8 @@ export function LibraryPostPage(): React.JSX.Element {
             commentCount: post.commentCount,
             engagement: (counts?.id === post.id ? counts.engagement : null) ?? NO_ENGAGEMENT,
             at: post.publishedAt ?? post.createdAt,
+            replyRule,
+            ...(post.canReply !== undefined ? { canReply: post.canReply } : {}),
             ...(post.review ? { review: post.review } : {}),
           }}
           pending={counts?.id !== post.id}
@@ -232,7 +252,7 @@ export function LibraryPostPage(): React.JSX.Element {
       </article>
 
       <div ref={commentsRef} className="post-page-comments">
-        <Comments postId={post.id} commentCount={post.commentCount} />
+        <Comments postId={post.id} commentCount={post.commentCount} replyRule={replyRule} closed={post.canReply === false} />
       </div>
 
       {editing && (

@@ -1,4 +1,4 @@
-import { NOTES_MAX, NOTE_MAX, STICKERS_MAX, decorErrorCode, type DecorProblem } from '@kurda/shared';
+import { NOTES_MAX, NOTE_MAX, POLL_CHOICE_MAX, STICKERS_MAX, decorErrorCode, type DecorProblem, type PollProblem, type PostProblem } from '@kurda/shared';
 import { describeError, type Translate } from '../api/errors';
 import { restrictionOf, restrictionText, type Restriction } from '../reports/sendErrors';
 import type { ApiError } from '../api/types';
@@ -41,7 +41,38 @@ const POST_COPY: Record<string, TranslationKey> = {
   AUTO_MODERATED: 'composer.error.paused',
   MUTED: 'composer.error.paused',
   SUSPENDED: 'composer.error.paused',
+  POLL_NEEDS_QUESTION: 'composer.error.pollQuestion',
+  POLL_WITH_PICTURES: 'composer.error.pollWithPictures',
+  QUOTE_NOT_FOUND: 'composer.error.quoteNotFound',
+  QUOTE_NOT_ALLOWED: 'composer.error.quoteNotAllowed',
 };
+
+/** Why a poll cannot go up, by the reason the server and the composer share (`pollDraftProblem`). */
+export const POLL_PROBLEM: Record<PollProblem, TranslationKey> = {
+  count: 'composer.error.pollCount',
+  empty: 'composer.error.pollEmpty',
+  'too-long': 'composer.error.pollTooLong',
+  repeated: 'composer.error.pollRepeated',
+  days: 'composer.error.pollDays',
+};
+
+const isPollProblem = (value: unknown): value is PollProblem => typeof value === 'string' && value in POLL_PROBLEM;
+
+/** A poll's problem in words; a reason this app does not know reads as its most common one. */
+function pollProblemText(problem: unknown, t: Translate): string {
+  const key = isPollProblem(problem) ? POLL_PROBLEM[problem] : 'composer.error.pollEmpty';
+  return key === 'composer.error.pollTooLong' ? t(key, { max: POLL_CHOICE_MAX }) : t(key);
+}
+
+/**
+ * What Post waits for, said over it when it is pressed, for the problems the composer has no place of its own for: a
+ * poll's, and a poll beside pictures. Null for the others, which are shown where they are (the title's hint, the count).
+ */
+export function blockerText(problem: PostProblem, t: Translate): string | null {
+  if (problem.code === 'POLL_INVALID') return pollProblemText(problem.problem, t);
+  if (problem.code === 'POLL_NEEDS_QUESTION' || problem.code === 'POLL_WITH_PICTURES') return t(POST_COPY[problem.code]!);
+  return null;
+}
 
 /**
  * `maxPictures` is the writer's own limit, which a refused slideshow is told. A post with a drawing (`drawn`) that is
@@ -52,6 +83,7 @@ export function describePostError(error: ApiError, t: Translate, maxPictures?: n
   if (error.code === 'TOO_MANY_PICTURES' && maxPictures) return t('composer.error.tooManyPictures', { max: maxPictures });
   if (error.code === 'RATE_LIMITED' && drawn) return t('composer.error.drawingsToday');
   if (error.code === 'IMAGE_REJECTED' && error.rejection) return t(REFUSAL_KEY[error.rejection.reason]);
+  if (error.code === 'POLL_INVALID') return pollProblemText(error.problem, t);
   const key = error.code ? POST_COPY[error.code] : undefined;
   if (!key) return describeError(error, t);
   // The paper's sentences name its limits: the stickers' their own, the rest the notes'.

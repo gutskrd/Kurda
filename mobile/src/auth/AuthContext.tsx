@@ -47,6 +47,8 @@ export interface SessionUser {
   minor?: boolean;
   /** Takes part in the weekly leagues (/me only). */
   leaguesEnabled?: boolean;
+  /** Keeps the day's row on Home (/me only); absent on an older server, which reads as shown. */
+  homeToday?: boolean;
   /**
    * A guest: an account made by "Try Hevalo first" with a generated username and no email, which learns like anyone but
    * is refused the social, public and purchasable routes until claimed (POST /auth/claim). Absent on an older server,

@@ -15,7 +15,7 @@ export interface UnreadCounts {
   groups: number;
   /** Friend requests waiting on an answer. */
   requests: number;
-  /** Notifications not yet opened (the bell at the top of every tab). */
+  /** Notifications not yet opened (Activity, beside the conversations on Messages). */
   notifications: number;
   /** Gifts not yet unwrapped (the dot on Profile). */
   gifts: number;
@@ -23,7 +23,7 @@ export interface UnreadCounts {
 
 interface UnreadValue {
   counts: UnreadCounts;
-  /** The number on the Messages tab. */
+  /** The number on the Messages tab, notifications included. */
   messages: number;
   /** Ask the server again; `soon` is a nudge that may be folded into one already on its way. */
   refresh: (opts?: { soon?: boolean }) => void;
@@ -154,7 +154,7 @@ export function UnreadProvider({ children }: { children: ReactNode }): React.JSX
     const all = { ...counts, gifts };
     return {
       counts: all,
-      messages: messagesUnread({ chats: [all.chats], groups: [all.groups], requests: all.requests }),
+      messages: messagesUnread({ chats: [all.chats], groups: [all.groups], requests: all.requests, notifications: all.notifications }),
       refresh,
       report,
     };

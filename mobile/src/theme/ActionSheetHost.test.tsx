@@ -43,6 +43,14 @@ describe('the app’s action sheet', () => {
     expect(screen.getByText('Rojda')).toBeTruthy();
   });
 
+  it('draws a hairline between groups and none inside one', async () => {
+    renderWithProviders(<ActionSheetHost />);
+    const row = (label: string, group: number, destructive = false) => ({ label, group, destructive, onPress: () => undefined });
+    act(() => showActions({ actions: [row('Copy link', 0), row('Share', 0), row('Not interested', 1), row('Report', 2), row('Block', 2, true)], cancel: 'Cancel' }));
+    await screen.findByTestId('action-sheet');
+    expect(screen.getAllByTestId('action-sheet-divider')).toHaveLength(2);
+  });
+
   it('ticks the one chosen now where the list picks one of a few, and says so to a screen reader', async () => {
     renderWithProviders(<ActionSheetHost />);
     const pick = (label: string, checked: boolean) => ({ label, checked, onPress: () => undefined });

@@ -108,7 +108,7 @@ describe('the signed-in devices', () => {
     expect(client.calls.some((c) => c.method === 'DELETE' && c.path === '/me/sessions/s-pixel')).toBe(true);
     expect(rows()).toHaveLength(2);
     expect(logout).not.toHaveBeenCalled();
-    expect(felt).toEqual(['tap']);
+    expect(felt).toEqual(['press', 'tap']);
   });
 
   it('does nothing when the confirm is cancelled', async () => {
@@ -160,7 +160,7 @@ describe('the signed-in devices', () => {
     expect(logout).not.toHaveBeenCalled();
     expect(screen.queryByRole('button', { name: 'Sign out everywhere else' })).toBeNull();
     expect(screen.getByText('You’re not signed in anywhere else.')).toBeTruthy();
-    expect(felt).toEqual(['tap']);
+    expect(felt).toEqual(['press', 'tap']);
   });
 
   it('offers no others to sign out when this is the only device', async () => {
@@ -181,7 +181,7 @@ describe('the signed-in devices', () => {
     expect((await screen.findByTestId('devices-notice')).textContent).toBe('That device is already signed out.');
     expect(screen.queryByText('Android phone (Google Pixel 8)')).toBeNull();
     // Nothing went wrong that is in the way, so nothing buzzes.
-    expect(felt).toEqual([]);
+    expect(felt).toEqual(['press']);
   });
 
   it('says so when a sign-out fails, and keeps the row', async () => {
@@ -193,7 +193,7 @@ describe('the signed-in devices', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Sign out Android phone (Google Pixel 8)' }));
     expect((await screen.findByTestId('devices-notice')).textContent).toBe('Something went wrong on our end. Please try again shortly.');
     expect(screen.getByText('Android phone (Google Pixel 8)')).toBeTruthy();
-    expect(felt).toEqual(['error']);
+    expect(felt).toEqual(['press', 'error']);
   });
 
   it('offers Try again when the list did not load', async () => {

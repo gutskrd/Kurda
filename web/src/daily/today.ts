@@ -8,6 +8,11 @@ import { useApiGet } from '../lib/useApi';
 export interface TodayView extends TodayWeek {
   streak: StreakSummary;
   daily: DailyRewardStatus;
+  /**
+   * Whether the learner sees a day count: every adult, a teen once they turn streak reminders on, a child while their
+   * parent allows reminders. Everyone else sees the days learned this week. Absent from an older server.
+   */
+  dailyStreak?: boolean;
 }
 
 /** What a claim or a restore changed, shown until the server's next answer says it. */
@@ -63,4 +68,9 @@ export function dailyAction(daily: DailyRewardStatus): DailyAction {
   if (daily.canClaim) return 'claim';
   if (!daily.alreadyClaimedToday && daily.learnedToday === false) return 'learnFirst';
   return 'claimed';
+}
+
+/** Whether a lesson or practice was finished today: the day's own row, or the daily reward's word on an older server. */
+export function learnedToday(view: TodayView): boolean {
+  return view.days.find((d) => d.date === view.today)?.learned ?? view.daily.learnedToday ?? false;
 }

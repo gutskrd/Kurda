@@ -1,9 +1,9 @@
-import { useCallback, useMemo } from 'react';
+import { useCallback, useMemo, useState, type ReactNode } from 'react';
 import { useNavigation } from '@react-navigation/native';
 import { Alert, Share, StyleSheet, View, type AccessibilityActionEvent, type PressableProps } from 'react-native';
 import * as Clipboard from 'expo-clipboard';
 import { Text } from '../theme/Text';
-import type { LetterDecor, PostMediaView } from '@kurda/shared';
+import { DEFAULT_REPLY_RULE, type LetterDecor, type PostMediaView, type ReplyRule } from '@kurda/shared';
 import type { SlideImage } from './PostPictures';
 import { withStickers } from '../letters/stickerKit';
 import { useAuth } from '../auth/AuthContext';
@@ -22,7 +22,11 @@ import { hideDeleting, postDeleted, unhideDeleting } from './postDeleted';
 import { useDirection } from '../reports/direction';
 import { useAccountGate } from '../auth/AccountGate';
 import { useBlock } from '../social/blocks';
+import { useQuiet } from '../feed/quiet';
 import { showNotice } from '../theme/notice';
+import { keepReplyRule, useReplyRule } from '../feed/postAnswers';
+import { updateWrittenPost } from './api';
+import { ReplyRuleSheet } from './ReplyRule';
 
 /**
  * The pieces of a written post's own page: its pictures as the grid takes them, the "Source / credit" line, and the
@@ -62,10 +66,10 @@ export function SourceCredit({ text }: { text: string }): React.JSX.Element {
 
 /**
  * A post as its menu needs it: which of the two tables it is in, whose it is, the author's handle for Block's question
- * (absent where their account cannot be shown), and its path on the website for its link (absent while nobody else may
- * open it).
+ * (absent where their account cannot be shown), its path on the website for its link (absent while nobody else may
+ * open it), and who may reply to and quote it (absent from an older API).
  */
-export type MenuPost = Pick<FeedItem, 'targetType' | 'id'> & { authorId: string; authorName?: string; href?: string };
+export type MenuPost = Pick<FeedItem, 'targetType' | 'id'> & { authorId: string; authorName?: string; href?: string; replyRule?: ReplyRule };
 
 export interface PostMenu {
   /** Undefined when there is nothing to offer. */
@@ -74,14 +78,17 @@ export interface PostMenu {
   open: (() => void) | undefined;
   /** The same menu for a screen reader, as an action on whatever opens it. */
   a11y: Pick<PressableProps, 'accessibilityActions' | 'onAccessibilityAction'>;
+  /** The sheet an action opens over the screen (who may reply and quote), for the host to draw. */
+  sheet: ReactNode;
 }
 
 /**
- * A post's menu. On your own: Copy link, Edit for a written post (captions are not edited on the phone) and Delete, which
- * the system asks about first; a deleted post leaves every list showing it (postDeleted.ts) and `onDeleted` runs, so its
- * page can close. On anybody else's: Copy link, Share, the author's profile, Report (where the screen has a sheet for it,
- * `onReport`) and Block, asked about first; the blocked author's posts leave every wall at once and `onBlocked` runs.
- * A guest gets the link alone.
+ * A post's menu. On your own: Copy link, Edit and who may reply and quote for a written post (captions are not edited on
+ * the phone; the rule is saved as the sheet closes, and every card showing the post follows it) and Delete, which the
+ * system asks about first; a deleted post leaves every list showing it (postDeleted.ts) and `onDeleted` runs, so its
+ * page can close. On anybody else's, in groups: Copy link and Share; on a wall (`onWall`), Not interested; the author's
+ * profile; then Mute on a wall, Report (where the screen has a sheet for it, `onReport`) and Block, asked about first.
+ * The blocked author's posts leave every wall at once and `onBlocked` runs. A guest gets the link alone.
  *
  * `onActivate` is what the element carrying `a11y` does when tapped: custom actions take over a screen reader's double
  * tap, so the tap is handed back (as NotificationRow does).
@@ -93,15 +100,34 @@ export function usePostMenu(
     onActivate,
     onReport,
     onBlocked,
-  }: { onDeleted?: () => void; onActivate?: () => void; onReport?: () => void; onBlocked?: () => void } = {},
+    onWall = false,
+  }: { onDeleted?: () => void; onActivate?: () => void; onReport?: () => void; onBlocked?: () => void; onWall?: boolean } = {},
 ): PostMenu {
   const { user, client } = useAuth();
   const { isGuest } = useAccountGate();
   const blockNow = useBlock();
+  const quiet = useQuiet();
   const navigation = useNavigation<RootNavigation>();
   const { t } = useI18n();
   const say = useSayNotSaved();
   const mine = !!user && user.id === post.authorId;
+  const rule = useReplyRule(post.id, post.replyRule);
+  // The rule being chosen while its sheet is up; null while it is closed.
+  const [choosing, setChoosing] = useState<ReplyRule | null>(null);
+
+  /** Saves a newly chosen rule at once for every card, and puts it back with a word if the server refuses it. */
+  const closeRule = useCallback(async () => {
+    const was = rule ?? DEFAULT_REPLY_RULE;
+    const next = choosing;
+    setChoosing(null);
+    if (!next || next === was) return;
+    keepReplyRule(post.id, next);
+    const res = await updateWrittenPost(client, post.id, { replyRule: next });
+    if (res.ok) return;
+    keepReplyRule(post.id, was);
+    haptic('error');
+    say(res.error);
+  }, [rule, choosing, client, post.id, say]);
 
   /*
    * Confirmed, it goes at once: every list leaves the post out and its page closes. The server is told after; a refusal
@@ -159,9 +185,13 @@ export function usePostMenu(
       const offered: SheetAction[] = [
         ...link,
         ...shareOut,
-        ...(name ? [{ label: t('groups.viewProfile'), symbol: 'person.crop.circle', onPress: () => navigation.navigate('UserProfile', { userId: post.authorId }) }] : []),
-        ...(onReport ? [{ label: t('moderation.report'), symbol: 'exclamationmark.bubble', onPress: onReport }] : []),
-        ...(name ? [{ label: t('post.blockAuthor', { name }), symbol: 'hand.raised', destructive: true, onPress: block }] : []),
+        ...(onWall ? [{ label: t('feed.notInterested'), symbol: 'eye.slash', group: 1, onPress: () => quiet.notInterested(post) }] : []),
+        ...(name
+          ? [{ label: t('groups.viewProfile'), symbol: 'person.crop.circle', group: 2, onPress: () => navigation.navigate('UserProfile', { userId: post.authorId }) }]
+          : []),
+        ...(onWall && name ? [{ label: t('feed.muteWho', { name }), symbol: 'speaker.slash', group: 3, onPress: () => quiet.mute(post) }] : []),
+        ...(onReport ? [{ label: t('moderation.report'), symbol: 'exclamationmark.bubble', group: 3, onPress: onReport }] : []),
+        ...(name ? [{ label: t('post.blockAuthor', { name }), symbol: 'hand.raised', destructive: true, group: 3, onPress: block }] : []),
       ];
       return offered.length > 0 ? offered : undefined;
     }
@@ -175,10 +205,14 @@ export function usePostMenu(
       ...(post.targetType === 'library'
         ? [{ label: t('composer.edit'), symbol: 'pencil', onPress: () => navigation.navigate('Compose', { postId: post.id }) }]
         : []),
+      ...(post.targetType === 'library'
+        ? [{ label: t('replyRule.title'), symbol: 'bubble.left.and.bubble.right', onPress: () => setChoosing(rule ?? DEFAULT_REPLY_RULE) }]
+        : []),
       {
         label: t('post.delete'),
         symbol: 'trash',
         destructive: true,
+        group: 1,
         onPress: () =>
           Alert.alert(t('post.deleteTitle'), t('common.cantUndo'), [
             { text: t('common.cancel'), style: 'cancel' },
@@ -186,7 +220,7 @@ export function usePostMenu(
           ]),
       },
     ];
-  }, [user, mine, isGuest, post, deleting, onDeleted, onReport, onBlocked, blockNow, navigation, t]);
+  }, [user, mine, isGuest, post, rule, deleting, onDeleted, onReport, onBlocked, onWall, blockNow, quiet, navigation, t]);
 
   const open = useCallback(() => {
     if (actions) showActions({ actions, cancel: t('common.cancel') });
@@ -198,7 +232,8 @@ export function usePostMenu(
     },
     [open, onActivate],
   );
-  if (!actions) return { actions: undefined, open: undefined, a11y: {} };
+  if (!actions) return { actions: undefined, open: undefined, a11y: {}, sheet: null };
+  const sheet = choosing ? <ReplyRuleSheet visible value={choosing} onChange={setChoosing} onClose={() => void closeRule()} /> : null;
   return {
     actions,
     open,
@@ -206,6 +241,7 @@ export function usePostMenu(
       accessibilityActions: [...(onActivate ? [{ name: 'activate' }] : []), { name: 'postMenu', label: t('post.menu') }],
       onAccessibilityAction: onAction,
     },
+    sheet,
   };
 }
 
@@ -222,7 +258,12 @@ export function PostMenuButton({
   const { t } = useI18n();
   const menu = usePostMenu(post, { onDeleted, onReport, onBlocked: onDeleted });
   if (!menu.actions) return null;
-  return <HeaderMenu label={t('post.menu')} actions={menu.actions} cancel={t('common.cancel')} />;
+  return (
+    <>
+      <HeaderMenu label={t('post.menu')} actions={menu.actions} cancel={t('common.cancel')} />
+      {menu.sheet}
+    </>
+  );
 }
 
 const styles = StyleSheet.create({

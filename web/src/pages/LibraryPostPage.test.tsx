@@ -66,6 +66,13 @@ describe('LibraryPostPage', () => {
     expect(screen.getByRole('link', { name: 'Community' })).toHaveAttribute('href', '/app/civak');
   });
 
+  it('counts a single read in the singular', async () => {
+    serve(post({ viewCount: 1 }));
+    show();
+    expect(await screen.findByText('1 read')).toBeInTheDocument();
+    expect(screen.queryByText('1 reads')).toBeNull();
+  });
+
   it('shows the pictures in the grid, by their descriptions, and the source under the post', async () => {
     serve(
       post({
@@ -122,6 +129,40 @@ describe('LibraryPostPage', () => {
     await userEvent.click(screen.getByRole('button', { name: 'More about this post' }));
     const items = within(screen.getByRole('menu')).getAllByRole('menuitem').map((b) => b.textContent?.trim());
     expect(items).toEqual(['Copy link', 'View profile', 'Report', 'Block dilan']);
+  });
+
+  it('lets the author choose who may reply from the post’s ⋯, and saves it at once', async () => {
+    serve(post(), { id: AUTHOR.id, username: AUTHOR.username });
+    show();
+    await screen.findByText('Dar bi berê xwe tê naskirin.');
+    await userEvent.click(screen.getByRole('button', { name: 'More about this post' }));
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Who can reply and quote' }));
+    const sheet = screen.getByRole('dialog', { name: 'Who can reply and quote' });
+    await userEvent.click(within(sheet).getByRole('radio', { name: 'Only you' }));
+    const patches = vi.mocked(globalThis.fetch).mock.calls.filter(([, init]) => init?.method === 'PATCH');
+    expect(patches.map(([url, init]) => [String(url).replace(/^https?:\/\/[^/]+/, ''), JSON.parse(String(init!.body))])).toEqual([
+      ['/library/posts/p1', { replyRule: 'author' }],
+    ]);
+  });
+
+  it('shows the poll, the quoted post, and who may reply when this reader may not', async () => {
+    serve(
+      post({
+        replyRule: 'author',
+        canReply: false,
+        poll: { choices: [{ text: 'Erê', votes: 4 }, { text: 'Na', votes: 1 }], voters: 5, endsAt: '2026-01-01T00:00:00Z', ended: true, mine: null, canVote: false },
+        quoted: { gone: true, id: 'q1' },
+      }),
+      { id: 'someone-else', username: 'rojda' },
+    );
+    show();
+    const poll = await screen.findByRole('group', { name: 'Poll' });
+    expect(poll).toHaveTextContent('Final results');
+    expect(screen.getByText('This post is unavailable.')).toBeInTheDocument();
+    expect(await screen.findByText('Only the author can reply')).toHaveClass('replies-closed');
+    expect(screen.queryByLabelText('Add a comment…')).toBeNull();
+    await userEvent.click(screen.getByRole('button', { name: 'Repost or quote' }));
+    expect(screen.getByRole('menuitem', { name: 'Quote' })).toHaveAttribute('aria-disabled', 'true');
   });
 
   it('tells the author a post whose picture is being checked is theirs alone for now, with nothing to share it by', async () => {

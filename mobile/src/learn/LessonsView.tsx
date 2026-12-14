@@ -46,7 +46,7 @@ import { ActionPill, HeaderButton } from '../navigation/HeaderButton';
 import { pressedDim } from '../theme/motion';
 
 /**
- * Learn's lessons: the course as a lesson road, and nothing else. Above it stand the course's name and, under the bell,
+ * Learn's lessons: the course as a lesson road, and nothing else. Above it stand the course's name and, under search,
  * a pill of two buttons for the letters and first words and for the dictionary. The road shows one course and one
  * section at a time and draws only the units near the screen; it scrolls to the current skill on first show, and its
  * review stop picks up a review left part-way. The learner's own road heads it (`goal` is the bar's, `onGoalSaved` the
@@ -484,7 +484,7 @@ function CourseSkeleton(): React.JSX.Element {
   );
 }
 
-/** The letters and first words, and the dictionary: two buttons in one pill under the bell, drawn as that pill is. */
+/** The letters and first words, and the dictionary: two buttons in one pill under search, drawn as a pill is. */
 function LearnTools(): React.JSX.Element {
   const navigation = useNavigation<RootNavigation>();
   const { t } = useI18n();
@@ -501,7 +501,7 @@ const styles = StyleSheet.create({
   away: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   content: { paddingHorizontal: layout.gutter, paddingTop: spacing.md, gap: spacing.xs },
   header: { gap: layout.rowGap, marginBottom: spacing.sm },
-  // The course's name at the reading edge and the pill at the far end, under the bell's.
+  // The course's name at the reading edge and the pill at the far end, under search.
   top: { alignItems: 'center', gap: spacing.sm, minHeight: MIN_TOUCH_TARGET },
 
   course: { gap: spacing.ms, marginTop: spacing.xs },

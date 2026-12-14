@@ -1,6 +1,6 @@
 /**
- * Home's "Today" card on the website and the phone: the greeting for the learner's hour, and the one next step it offers
- * from what the day holds. Pure, so both apps say the same thing and it is tested once.
+ * Home's day on the website and the phone: the greeting for the learner's hour, the one next step offered from what the
+ * day holds, and how the slim row over the wall looks. Pure, so both apps say the same thing and it is tested once.
  */
 
 /** The part of the day the greeting is for. */
@@ -44,4 +44,43 @@ export function homeStep(day: HomeDay): HomeStep {
   if (!day.learnedToday) return { kind: 'lesson', keep: day.streak > 0 };
   if (day.questsLeft > 0) return { kind: 'quests', left: day.questsLeft };
   return { kind: 'done' };
+}
+
+/** The hours before the learner's midnight in which an adult's unlearned day shows its streak in amber. */
+export const HOME_LATE_HOURS = 6;
+/** The shortest streak worth that amber: a day or two is not yet a habit to look after. */
+export const HOME_LATE_STREAK = 3;
+
+/** What the row over the wall needs beyond the next step. */
+export interface HomeRowDay extends HomeDay {
+  /** Days with a finished lesson or practice, ever; zero for someone who has not finished one yet. */
+  daysLearned: number;
+  /** Not known to be an adult: shown the week's learned days, never a day count to keep or an hour running out. */
+  young: boolean;
+  /** The learner's hour, 0–23. */
+  hour: number;
+}
+
+/**
+ * How the row looks. `first` has no numbers yet, only the way in; `todo` waits for today's lesson; `late` is an adult's
+ * streak of a few days with the evening running out, tinted and never counted down; `learned` has today's lesson done
+ * with something still to do; `done` has nothing left, so the row folds into a lit fire by the page's title.
+ */
+export type HomeRowMood = 'first' | 'todo' | 'late' | 'learned' | 'done';
+
+export interface HomeRow {
+  mood: HomeRowMood;
+  step: HomeStep;
+  /** Whether the row offers its step as a button: a reward waiting, or the lesson not yet done today. */
+  action: boolean;
+}
+
+export function homeRow(day: HomeRowDay): HomeRow {
+  const step = homeStep(day);
+  const reward = step.kind === 'chest' || step.kind === 'zer';
+  if (step.kind === 'done') return { mood: 'done', step, action: false };
+  if (day.learnedToday) return { mood: 'learned', step, action: reward };
+  if (day.daysLearned === 0 && !reward) return { mood: 'first', step, action: true };
+  const late = !day.young && day.streak >= HOME_LATE_STREAK && day.hour >= 24 - HOME_LATE_HOURS;
+  return { mood: late ? 'late' : 'todo', step, action: true };
 }

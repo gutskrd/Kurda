@@ -2,26 +2,30 @@ import { memo, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../auth/AuthProvider';
 import { failureText, useOptimistic, useOptimisticSend } from '../lib/optimistic';
+import { showSnack } from '../lib/snack';
 import { Avatar } from '../components/Avatar';
 import { TickCount } from '../components/TickCount';
 import { useCountForms } from '../components/Count';
-import { BookmarkIcon, CommentIcon, HeartIcon, RepostIcon } from '../components/icons';
+import { BookmarkIcon, CommentIcon, HeartIcon, RepostedIcon, RepostIcon } from '../components/icons';
 import { useProfileModal } from '../profile/ProfileModal';
 import { SharePost } from './SharePost';
 import { PostGiftButton, PostGiftsRow } from './PostGifts';
 import { PostMenu } from './PostMenu';
+import { useQuiet } from './quiet';
 import { useI18n, useT } from '../i18n/I18nProvider';
-import type { Translate } from '../i18n/I18nProvider';
 import type { ApiError, FeedItem } from '../lib/types';
 import { useGrowsFrom, useGrowsInto } from '../lib/viewTransition';
-import { lastSeen } from '../social/time';
+import { PollBlock } from './PollBlock';
+import { fullDate, postAge } from './postAge';
+import { QuoteCard } from './QuoteCard';
+import { RepostMenu } from './RepostMenu';
 
 import { CARD_LABEL_KEY, cardKind } from './postKinds';
 import { PostPictures } from '../composer/PostPictures';
 import { HeldPost } from '../pictures/PictureCheck';
 import { writingFaceStyle } from '../lib/writingFaces';
 import { PostOnPaper, PostStrip, decorated, pictureStickers } from './PostPaper';
-import { dayLabel, type FeedImage } from '@kurda/shared';
+import type { FeedImage, PostPollView, ReplyRule } from '@kurda/shared';
 
 type Kind = 'like' | 'bookmark' | 'repost';
 
@@ -33,13 +37,15 @@ type Kind = 'like' | 'bookmark' | 'repost';
  * see it, and it cannot be passed on. A wall swaps in only the post a like or a gift changed and keeps its callbacks, so
  * only that card draws again. A post written on paper shows its words on the sheet, or over pictures on a strip of the
  * paper's colour, in its writer's face (PostPaper.tsx); any other is shown as it always was. Stickers stay where they
- * were stuck, on the paper or on a picture.
+ * were stuck, on the paper or on a picture. A poll sits under the words, outside their link so a vote stays on the wall,
+ * and a quoted post under the pictures.
  */
 export const FeedCard = memo(function FeedCard({
   item,
   onChanged,
   onRemoved,
   onPage,
+  onWall = false,
 }: {
   item: FeedItem;
   onChanged?: (next: FeedItem) => void;
@@ -47,6 +53,8 @@ export const FeedCard = memo(function FeedCard({
   onRemoved?: (item: FeedItem) => void;
   /** On the post's own page: `onComment` is the comment button, and `pending` holds the actions while counts load. */
   onPage?: { onComment: () => void; pending?: boolean };
+  /** On the home wall, whose menu offers "Not interested" and mute (feed/quiet.ts); the wall leaves those posts out. */
+  onWall?: boolean;
 }): React.JSX.Element | null {
   const { client, status, user } = useAuth();
   const { openProfile } = useProfileModal();
@@ -60,8 +68,12 @@ export const FeedCard = memo(function FeedCard({
   // The big heart over a picture, once per double click.
   const [pop, setPop] = useState(0);
   const [gone, setGone] = useState(false);
+  const quiet = useQuiet();
   const sendShown = useOptimisticSend();
   const signedIn = status === 'signedIn';
+  // The post as it is now, for a vote or a rule saved after another change to it.
+  const latest = useRef(item);
+  latest.current = item;
 
   /** A double click on a picture likes the post; another never takes the like back. */
   function likeFromPicture(): void {
@@ -162,6 +174,8 @@ export const FeedCard = memo(function FeedCard({
           onOpenProfile={item.author.unavailable ? undefined : () => openProfile({ kind: 'user', userId: item.author.id, username: item.author.username })}
           onBlocked={blocked}
           onBlockRefused={() => setGone(false)}
+          onReplyRule={(replyRule: ReplyRule) => onChanged?.({ ...latest.current, replyRule })}
+          quiet={onWall ? { notInterested: () => quiet.notInterested(item), mute: () => quiet.mute(item) } : undefined}
         />
       </header>
 
@@ -177,6 +191,8 @@ export const FeedCard = memo(function FeedCard({
           </Link>
         ))}
 
+      {item.poll && <PollBlock postId={item.id} poll={item.poll} onChange={(poll: PostPollView) => onChanged?.({ ...latest.current, poll })} />}
+
       {pictures.length > 0 && (
         <div className="fcard-media">
           {/* A slideshow when there are several; each opens full size, so they sit outside any link (composer/PostPictures). */}
@@ -189,15 +205,17 @@ export const FeedCard = memo(function FeedCard({
         </div>
       )}
 
+      {item.quoted && <QuoteCard quote={item.quoted} />}
+
       <PostActions item={item} engage={engage} waiting={waiting} onComment={onPage?.onComment} />
     </article>
   );
 });
 
-interface Engage {
+export interface Engage {
   /** The post's likes, reposts and saves as the reader sees them, including unanswered presses. */
   engagement: FeedItem['engagement'];
-  /** Turned on by a press here; only then does its icon pop, and a like sparkle. */
+  /** Turned on by a press here; only then does its icon pop. */
   justOn: { kind: Kind; n: number } | null;
   /** Why the last press was undone, shown under the row for a few seconds; null otherwise. */
   refused: string | null;
@@ -231,6 +249,7 @@ function withPresses(e: FeedItem['engagement'], shown: Record<Kind, boolean>): F
 export function useEngagement(item: FeedItem, onChanged: ((next: FeedItem) => void) | undefined, waiting = false): Engage {
   const { client, status } = useAuth();
   const t = useT();
+  const navigate = useNavigate();
   // Never for a post that was already liked when the page drew it.
   const [justOn, setJustOn] = useState<{ kind: Kind; n: number } | null>(null);
   const [refused, setRefused] = useState<string | null>(null);
@@ -249,7 +268,16 @@ export function useEngagement(item: FeedItem, onChanged: ((next: FeedItem) => vo
     options: {
       fromAnswer: (data: { on: boolean }) => data.on,
       // The server's fresh totals keep the count right even if someone else liked it meanwhile.
-      onSaved: (data: { engagement: FeedItem['engagement'] }) => onChanged?.({ ...latest.current, engagement: data.engagement }),
+      onSaved: (data: { on: boolean; engagement: FeedItem['engagement'] }) => {
+        onChanged?.({ ...latest.current, engagement: data.engagement });
+        // A save is said once it is kept, with the way to the list it joined; letting one go is said quietly.
+        if (kind !== 'bookmark') return;
+        showSnack(
+          data.on
+            ? { icon: 'saved', text: t('feed.savedSnack'), action: { label: t('feed.seeAllSaved'), onPress: () => navigate('/app/saved') } }
+            : { icon: 'unsaved', text: t('feed.unsavedSnack') },
+        );
+      },
       // Undone, with the reason shown, so nothing looks done that was not.
       onFailed: (error: ApiError) => {
         setJustOn((j) => (j?.kind === kind ? null : j));
@@ -279,8 +307,8 @@ export function useEngagement(item: FeedItem, onChanged: ((next: FeedItem) => vo
 }
 
 /**
- * The row under a post: like, comment and repost as pills with counts at the start, share and save as round buttons
- * at the end. The heart turns red once liked, a repost turns green and a saved bookmark turns yellow.
+ * The row under a post: like, comment and repost as pills with counts, then share and gift, at the start; save alone at
+ * the end. The heart turns red once liked, its count with it, a repost turns green and a saved bookmark turns yellow.
  */
 export function PostActions({
   item,
@@ -335,8 +363,6 @@ export function PostActions({
         onClick={() => toggle('like')}
       >
         <HeartIcon size={20} weight={e.liked ? 'fill' : 'regular'} />
-        {/* A fresh element per like, so the sparks play once per press, only around a filled heart (styles/motion.css). */}
-        {justOn?.kind === 'like' && e.liked && <span key={justOn.n} className="fcard-burst" aria-hidden="true" />}
         {e.likes > 0 && <TickCount value={e.likes} format={short} className="fcard-count" />}
       </button>
 
@@ -350,8 +376,12 @@ export function PostActions({
         </Link>
       )}
 
-      {/* Repost to your profile: a toggle like the heart. Your own posts can be reposted, to bring old ones back up. */}
-      {!unshared && (
+      {/*
+        Repost to your profile: a toggle like the heart. Your own posts can be reposted, to bring old ones back up. A
+        signed-in reader of a written post is offered quoting it beside the repost.
+      */}
+      {!unshared && signedIn && item.targetType === 'library' && <RepostMenu item={item} engage={engage} held={held} />}
+      {!unshared && !(signedIn && item.targetType === 'library') && (
         <button
           type="button"
           className={`fcard-act fcard-repost${e.reposted ? ' is-on' : ''}${justOn?.kind === 'repost' ? ' just-on' : ''}`}
@@ -361,17 +391,17 @@ export function PostActions({
           title={signedIn ? (e.reposted ? t('repost.undo') : t('repost.do')) : t('repost.signIn')}
           onClick={() => toggle('repost')}
         >
-          <RepostIcon size={20} weight={e.reposted ? 'bold' : 'regular'} />
+          {e.reposted ? <RepostedIcon size={20} /> : <RepostIcon size={20} />}
           {e.reposts > 0 && <TickCount value={e.reposts} format={short} className="fcard-count" />}
         </button>
       )}
 
-      {/* Share, gift and save at the far end, kept together when the counts need the row's room. */}
+      {!unshared && <SharePost item={item} />}
+
+      {signedIn && !unshared && <PostGiftButton item={item} />}
+
+      {/* Save stands alone at the far end: it keeps the post for the reader, where the rest act on it for others. */}
       <span className="fcard-actions-end">
-        {!unshared && <SharePost item={item} />}
-
-        {signedIn && !unshared && <PostGiftButton item={item} />}
-
         <button
           type="button"
           className={`fcard-act fcard-save${e.bookmarked ? ' is-on' : ''}${justOn?.kind === 'bookmark' ? ' just-on' : ''}`}
@@ -410,12 +440,12 @@ function cardImages(item: FeedItem): FeedImage[] {
   return item.imageUrl ? [{ url: item.imageUrl, alt: item.imageAlt ?? null, width: null, height: null }] : [];
 }
 
-/** The least the counts in a row may shrink to keep it on one line; past it the buttons at its end take a line of their own. */
+/** The least the counts in a row may shrink to keep it on one line; past it the row wraps onto a second line. */
 const COUNT_FIT_MIN = 0.75;
 
 /**
  * Keeps the row of actions inside its width in every language at any count: the counts shrink together as far as
- * COUNT_FIT_MIN (feed.css `--count-fit`), and where that is not enough share, gift and save move under the counts,
+ * COUNT_FIT_MIN (feed.css `--count-fit`), and where that is not enough the buttons past them wrap under the counts,
  * which then shrink only as far as their own line needs. `key` changes whenever what the row holds does.
  */
 function useRowFit(row: React.RefObject<HTMLElement | null>, key: string): void {
@@ -452,17 +482,4 @@ function useRowFit(row: React.RefObject<HTMLElement | null>, key: string): void 
     watch?.observe(el);
     return () => watch?.disconnect();
   }, [row, key]);
-}
-
-/** How long ago, briefly: "5m ago", "3h ago" or "2d ago" within a week, then the date; the full time is the title. */
-function postAge(iso: string, t: Translate, locale: string): string {
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return '';
-  if (Date.now() - d.getTime() < 7 * 24 * 60 * 60 * 1000) return lastSeen(iso, t);
-  return dayLabel(d, new Date(), { locale, today: t('feed.today'), yesterday: t('feed.yesterday') });
-}
-
-function fullDate(iso: string, locale: string): string | undefined {
-  const d = new Date(iso);
-  return Number.isNaN(d.getTime()) ? undefined : d.toLocaleString(locale, { dateStyle: 'long', timeStyle: 'short' });
 }

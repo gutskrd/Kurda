@@ -9,11 +9,11 @@ vi.mock('@react-native-community/netinfo', () => import('../reports/testing/neti
 vi.mock('../auth/AuthContext', () => import('../reports/testing/auth'));
 vi.mock('@react-navigation/native', () => import('../play/testing/navigation'));
 vi.mock('../theme/Pressable', () => import('../testing/reach'));
-import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { forgetReach, reachOf } from '../testing/reach';
 import { renderWithProviders } from '../reports/testing/harness';
 import { patchReactNativeWeb } from '../reports/testing/rnWebPatches';
-import { fakeClient, ok, testAuth } from '../reports/testing/auth';
+import { fail, fakeClient, ok, testAuth } from '../reports/testing/auth';
 import { navigation } from '../play/testing/navigation';
 import { UnreadProvider } from '../messages/unread';
 import { hideDeleting, onPostDeleted, postDeleted, unhideDeleting, type DeletedPost } from '../composer/postDeleted';
@@ -25,6 +25,7 @@ import { watchNotices } from '../testing/notices';
 import { watchDialogs } from '../testing/dialogs';
 import { clipboardStub } from '../reports/testing/stubs';
 import { unhideBlocked } from '../social/blocks';
+import { onSnack, type Snack } from '../theme/snack';
 
 patchReactNativeWeb({ reduceMotion: true });
 beforeEach(() => {
@@ -63,11 +64,11 @@ async function longPress(card: HTMLElement) {
 }
 
 describe('your own post on the wall', () => {
-  it('opens the link, Edit and Delete on a long press, without opening the post', async () => {
+  it('opens the link, Edit, who may reply and Delete on a long press, without opening the post', async () => {
     const dialogs = watchDialogs();
     renderWithProviders(<FeedCard item={item()} />);
     await longPress(screen.getByRole('button', { name: 'Poem: Şev' }));
-    expect(dialogs.choices(0)).toEqual(['Copy link', 'Edit post', 'Delete post', 'Cancel']);
+    expect(dialogs.choices(0)).toEqual(['Copy link', 'Edit post', 'Who can reply and quote', 'Delete post', 'Cancel']);
     expect(navigation.navigate).not.toHaveBeenCalledWith('LibraryPost', { postId: 'p1' });
   });
 
@@ -175,7 +176,7 @@ describe('a post in the chain', () => {
     expect(screen.getByRole('button', { name: `Like (${whole})` })).toBeTruthy();
     expect(screen.getByRole('button', { name: `${whole} comments` })).toBeTruthy();
     expect(screen.getByRole('button', { name: `Repost (${whole})` })).toBeTruthy();
-    // The gift, share and save beside them keep no number.
+    // The share, gift and save beside them keep no number.
     expect(screen.getByRole('button', { name: 'Give a gift' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Share this post' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Save' })).toBeTruthy();
@@ -283,7 +284,9 @@ describe('a post in the chain', () => {
     } as never);
     renderWithProviders(<FeedCard item={item()} />);
     fireEvent.click(screen.getByRole('button', { name: 'Like' }));
+    // A written post’s Repost opens its sheet of Repost and Quote first.
     fireEvent.click(screen.getByRole('button', { name: 'Repost' }));
+    fireEvent.click(within(await screen.findByTestId('repost-sheet')).getByRole('button', { name: 'Repost' }));
     expect(await screen.findByRole('button', { name: 'Undo repost (1)' })).toBeTruthy();
     await act(async () => answers.like!({ ok: false, error: { kind: 'server', message: 'no', status: 500 } }));
     // The like went back; the repost, still on its way, stands.
@@ -334,7 +337,7 @@ describe('a post in the chain', () => {
     const dialogs = watchDialogs();
     renderWithProviders(<FeedCard item={item()} />);
     fireEvent.click(screen.getByRole('button', { name: 'Post options' }));
-    expect(dialogs.choices(0)).toEqual(['Copy link', 'Edit post', 'Delete post', 'Cancel']);
+    expect(dialogs.choices(0)).toEqual(['Copy link', 'Edit post', 'Who can reply and quote', 'Delete post', 'Cancel']);
     cleanup();
     renderWithProviders(<FeedCard item={item({ author: { id: 'u-azad', username: 'azad', displayName: null, avatarUrl: null } })} />);
     fireEvent.click(screen.getByRole('button', { name: 'Post options' }));
@@ -385,7 +388,7 @@ describe('a post in the chain', () => {
 describe('the wall', () => {
   it('drops a deleted post at once, and every repost of it', async () => {
     testAuth.client = fakeClient({
-      'GET /feed?section=all&limit=20&offset=0': ok({
+      'GET /feed?section=all&sort=foryou&limit=8': ok({
         items: [item(), item({ key: 'repost:u2:library:p1' }), item({ key: 'library:p2', id: 'p2', title: 'Roj' })],
       }),
       'GET /chat/conversations': ok({ conversations: [] }),
@@ -408,7 +411,7 @@ describe('the wall', () => {
 
   it('leaves a post out while its delete is on its way, and brings it back in its place if refused', async () => {
     testAuth.client = fakeClient({
-      'GET /feed?section=all&limit=20&offset=0': ok({ items: [item(), item({ key: 'library:p2', id: 'p2', title: 'Roj' })] }),
+      'GET /feed?section=all&sort=foryou&limit=8': ok({ items: [item(), item({ key: 'library:p2', id: 'p2', title: 'Roj' })] }),
       'GET /chat/conversations': ok({ conversations: [] }),
       'GET /me/groups/unread': ok({ unread: [] }),
       'GET /friends/requests': ok({ requests: [] }),
@@ -428,9 +431,89 @@ describe('the wall', () => {
     expect(cards).toEqual(['Poem: Şev', 'Poem: Roj']);
   });
 
+  it('takes a post off the wall on Not interested, and every post of someone muted, each with Undo', async () => {
+    const azad = { id: 'u-azad', username: 'azad', displayName: null, avatarUrl: null };
+    const client = fakeClient({
+      'GET /feed?section=all&sort=foryou&limit=8': ok({
+        items: [
+          item({ author: azad }),
+          item({ key: 'library:p2', id: 'p2', title: 'Roj', author: azad }),
+          item({ key: 'library:p3', id: 'p3', title: 'Bahar', author: { ...azad, id: 'u-baran', username: 'baran' } }),
+        ],
+      }),
+      'GET /chat/conversations': ok({ conversations: [] }),
+      'GET /me/groups/unread': ok({ unread: [] }),
+      'GET /friends/requests': ok({ requests: [] }),
+      'GET /me/notifications/unread-count': ok({ count: 0 }),
+      'GET /me/gifts/unseen': ok({ unseen: 0 }),
+      'POST /posts/library/p3/not-interested': ok({ ok: true }),
+      'PUT /me/mutes/u-azad': ok({ ok: true }),
+      'DELETE /me/mutes/u-azad': ok({ ok: true }),
+    });
+    testAuth.client = client;
+    const snacks: Snack[] = [];
+    const stop = onSnack((snack) => snacks.push(snack));
+    const dialogs = watchDialogs();
+    renderWithProviders(
+      <UnreadProvider>
+        <CivakScreen />
+      </UnreadProvider>,
+    );
+    expect(await screen.findByRole('button', { name: 'Poem: Bahar' })).toBeTruthy();
+    fireEvent.click(screen.getAllByRole('button', { name: 'Post options' })[2]!);
+    expect(dialogs.choices(0)).toEqual(['Copy link', 'Share…', 'Not interested', 'View profile', 'Mute baran', 'Report', 'Block baran', 'Cancel']);
+    dialogs.press(0, 'Not interested');
+    expect(screen.queryByRole('button', { name: 'Poem: Bahar' })).toBeNull();
+    await waitFor(() => expect(snacks.at(-1)?.text).toBe('Post hidden. You’ll see fewer like it.'));
+    act(() => snacks.at(-1)!.action!.onPress());
+    expect(await screen.findByRole('button', { name: 'Poem: Bahar' })).toBeTruthy();
+
+    fireEvent.click(screen.getAllByRole('button', { name: 'Post options' })[0]!);
+    dialogs.press(1, 'Mute azad');
+    expect(screen.queryByRole('button', { name: 'Poem: Şev' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Poem: Roj' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Poem: Bahar' })).toBeTruthy();
+    await waitFor(() => expect(snacks.at(-1)?.text).toBe('Muted azad. Their posts won’t show on your wall.'));
+    act(() => snacks.at(-1)!.action!.onPress());
+    expect(await screen.findByRole('button', { name: 'Poem: Roj' })).toBeTruthy();
+    await waitFor(() =>
+      expect(client.calls.filter((c) => c.method !== 'GET').map((c) => [`${c.method} ${c.path}`, c.body])).toEqual([
+        ['POST /posts/library/p3/not-interested', { on: true }],
+        ['POST /posts/library/p3/not-interested', { on: false }],
+        ['PUT /me/mutes/u-azad', {}],
+        ['DELETE /me/mutes/u-azad', undefined],
+      ]),
+    );
+    stop();
+  });
+
+  it('puts a muted person’s posts back and says why when the server refuses', async () => {
+    const azad = { id: 'u-azad', username: 'azad', displayName: null, avatarUrl: null };
+    testAuth.client = fakeClient({
+      'GET /feed?section=all&sort=foryou&limit=8': ok({ items: [item({ author: azad })] }),
+      'GET /chat/conversations': ok({ conversations: [] }),
+      'GET /me/groups/unread': ok({ unread: [] }),
+      'GET /friends/requests': ok({ requests: [] }),
+      'GET /me/notifications/unread-count': ok({ count: 0 }),
+      'GET /me/gifts/unseen': ok({ unseen: 0 }),
+      'PUT /me/mutes/u-azad': fail({ status: 409, code: 'LIMIT_REACHED', details: { limit: 'mutes', max: 5000 } }),
+    });
+    const said = watchNotices();
+    const dialogs = watchDialogs();
+    renderWithProviders(
+      <UnreadProvider>
+        <CivakScreen />
+      </UnreadProvider>,
+    );
+    fireEvent.click(await screen.findByRole('button', { name: 'Post options' }));
+    dialogs.press(0, 'Mute azad');
+    expect(await screen.findByRole('button', { name: 'Poem: Şev' })).toBeTruthy();
+    expect(said).toHaveBeenCalledWith(expect.stringMatching(/^You’ve muted 5000 accounts, the most you can\./));
+  });
+
   it('shows the empty wall, without the sort chip, while its only post is being deleted', async () => {
     testAuth.client = fakeClient({
-      'GET /feed?section=all&limit=20&offset=0': ok({ items: [item()] }),
+      'GET /feed?section=all&sort=foryou&limit=8': ok({ items: [item()] }),
       'GET /chat/conversations': ok({ conversations: [] }),
       'GET /me/groups/unread': ok({ unread: [] }),
       'GET /friends/requests': ok({ requests: [] }),

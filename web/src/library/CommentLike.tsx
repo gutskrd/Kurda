@@ -57,7 +57,6 @@ export function CommentLike({
       }}
     >
       <HeartIcon size={16} weight={on ? 'fill' : 'regular'} />
-      {pressed > 0 && on && <span key={pressed} className="fcard-burst comment-burst" aria-hidden="true" />}
       {count > 0 && <TickCount value={count} format={short} className="comment-like-count" />}
     </button>
   );

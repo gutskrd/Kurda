@@ -1,7 +1,8 @@
-import { weekStartsOn } from '@kurda/shared';
+import { DEFAULT_FEED_PERIOD, DEFAULT_FEED_SORT, weekStartsOn } from '@kurda/shared';
 import { API_URL } from './config';
 import { deviceId } from './deviceId';
 import { resolveLocale } from '../i18n/catalogues';
+import { feedPath } from '../feed/feedPath';
 
 /**
  * The GETs a signed-in page makes as soon as the session is confirmed, started while it is still being confirmed. The
@@ -12,9 +13,12 @@ import { resolveLocale } from '../i18n/catalogues';
 /** Asked by the app's frame on every page: the session, the social rail, unread counts, invites, gifts and standing. */
 const FRAME = ['/me', '/me/social', '/chat/unread', '/me/groups', '/play/invites', '/gifts/bag', '/me/standing', '/me/badges/unseen'];
 
+/** Home's first page of the wall as it opens (feed/feedPath.ts). */
+const FIRST_WALL = feedPath({ section: 'all', kind: null, sort: DEFAULT_FEED_SORT, period: DEFAULT_FEED_PERIOD });
+
 /** Asked first by the page itself, by its address. */
 const PAGES: ReadonlyArray<readonly [RegExp, (match: RegExpExecArray) => string[]]> = [
-  [/^\/app\/?$/, () => ['/feed?section=all&limit=20&offset=0', `/me/today?weekStart=${weekStartsOn(resolveLocale())}`, '/me/quests', '/me/league', '/events/active']],
+  [/^\/app\/?$/, () => [FIRST_WALL, `/me/today?weekStart=${weekStartsOn(resolveLocale())}`, '/me/quests', '/me/league', '/events/active']],
   [/^\/app\/learn\/?$/, () => ['/me/daily-goal', '/courses', '/practice/due']],
   [/^\/app\/profile\/?$/, () => ['/me/wallet', '/me/inventory', '/friends?limit=1']],
   [/^\/app\/users\/([0-9a-f-]{36})\/?$/, (m) => [`/users/${m[1]}`, `/users/${m[1]}/friends?limit=12`]],

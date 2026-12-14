@@ -27,9 +27,15 @@ const KINDS: ReadonlyArray<{ type: WrittenPostType; label: TranslationKey }> = [
   { type: 'poem', label: 'civak.kind.poem' },
 ];
 
+/** A kind of post's name: a saying, a story or a poem. */
+export function kindLabel(type: WrittenPostType): TranslationKey {
+  return KINDS.find((k) => k.type === type)?.label ?? 'civak.kind.saying';
+}
+
 /**
- * The text's count against its limit, always in sight under the title as the server counts it. Read as what is left, and
- * spoken as it changes only near the end, so a screen reader is not interrupted at every letter.
+ * The text's count against its limit, always in sight at the foot as the server counts it, small and grey until it is
+ * over. Read as what is left, and spoken as it changes only near the end, so a screen reader is not interrupted at every
+ * letter.
  */
 export function BodyCount({ counter, max }: { counter: { show: boolean; left: number; over: boolean }; max: number }): React.JSX.Element {
   const { colors } = useTheme();
@@ -67,12 +73,18 @@ export function Tool({
   label,
   on = false,
   disabled = false,
+  off = false,
+  hint,
   onPress,
 }: {
   icon: IconName;
   label: string;
   on?: boolean;
   disabled?: boolean;
+  /** Dimmed as unavailable yet still pressable, so a press can say why rather than going unanswered. */
+  off?: boolean;
+  /** Why the tool is off, for a screen reader. */
+  hint?: string | null;
   onPress: () => void;
 }): React.JSX.Element {
   const { colors } = useTheme();
@@ -82,10 +94,12 @@ export function Tool({
       disabled={disabled}
       accessibilityRole="button"
       accessibilityLabel={label}
+      accessibilityHint={hint ?? undefined}
       accessibilityState={{ disabled, selected: on }}
-      style={({ pressed }) => [styles.tool, on && { backgroundColor: colors.controlTrack }, disabled && styles.disabled, pressed && heldDim]}
+      style={({ pressed }) => [styles.tool, on && { backgroundColor: colors.controlTrack }, (disabled || off) && styles.disabled, pressed && heldDim]}
     >
-      <Icon name={icon} size={22} color={colors.primary} />
+      {/* The post row's size, so the tools and the buttons under a post read as one set. */}
+      <Icon name={icon} size={20} color={on ? colors.textPrimary : colors.textSecondary} />
     </Pressable>
   );
 }
@@ -287,23 +301,7 @@ export function DrawingAsk({ onKeep, onDrop }: { onKeep: () => void; onDrop: () 
   );
 }
 
-/** The row that offers drafts an older app left on the server, shown on an empty new post. */
-export function OldDraftsRow({ count, onPress }: { count: number; onPress: () => void }): React.JSX.Element {
-  const { colors } = useTheme();
-  const { t } = useI18n();
-  const dir = useDirection();
-  return (
-    <PressableScale onPress={onPress} accessibilityRole="button" style={[styles.oldDrafts, { flexDirection: dir.row, backgroundColor: colors.glassFill }]}>
-      <Icon name="pencil" size={18} tone="primary" />
-      <Text style={[styles.oldDraftsText, { color: colors.textPrimary }]}>{t('composer.oldDrafts', { count })}</Text>
-      <View style={dir.flip}>
-        <Icon name="chevron-right" size={16} color={colors.textSecondary} />
-      </View>
-    </PressableScale>
-  );
-}
-
-/** The drafts an older app left on the server, one of which is opened to finish. */
+/** The drafts an older app left on the server, opened from the top bar, one of which is opened to finish. */
 export function OldDraftsSheet({
   visible,
   drafts,
@@ -341,15 +339,6 @@ export function OldDraftsSheet({
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  oldDrafts: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.sm,
-    minHeight: MIN_TOUCH_TARGET,
-    paddingHorizontal: spacing.md,
-    borderRadius: radii.md,
-  },
-  oldDraftsText: { flex: 1, fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
   plusLine: { flexWrap: 'wrap', alignItems: 'center', columnGap: spacing.xs },
   plusText: { flexShrink: 1 },
   plusLink: { minHeight: MIN_TOUCH_TARGET, justifyContent: 'center' },

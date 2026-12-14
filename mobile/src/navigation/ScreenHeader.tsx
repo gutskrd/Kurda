@@ -13,7 +13,7 @@ import { GlobalActions } from './TopBar';
 
 /**
  * The bar at the top of a screen that is not a tab: the way back at the side reading starts from, a centred title, and
- * opposite them the page's actions (or search and the bell on a `browse` page). Mirrored in right-to-left languages.
+ * opposite them the page's actions (or search on a `browse` page). Mirrored in right-to-left languages.
  *
  * Both sides are `flex: 1` and at least as wide as their measured content, so the title is centred in any language and
  * a long one is cut short rather than drawn over the way back; one that does not fit takes the room the narrower side
@@ -52,7 +52,7 @@ export function ScreenHeader({
   backLabel?: string;
   /** A trailing action, if the screen has one. */
   right?: ReactNode;
-  /** A page to browse rather than a task: with no action of its own, it keeps search and the bell at its far end. */
+  /** A page to browse rather than a task: with no action of its own, it keeps search at its far end. */
   browse?: boolean;
   /**
    * A hairline under the bar, for screens whose content scrolls beneath it. Drawn in `separator`, the colour of lines
@@ -70,8 +70,8 @@ export function ScreenHeader({
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
   const dir = useDirection();
-  // What stands opposite the way back: the page's own action, or search and the bell on a page to browse. A page's own
-  // action always replaces the pill, so a page with a search of its own never shows a second magnifier.
+  // What stands opposite the way back: the page's own action, or search on a page to browse. A page's own
+  // action always replaces it, so a page with a search of its own never shows a second magnifier.
   const trailing = right ?? (browse && onBack && leading === 'back' ? <GlobalActions /> : null);
   // A title that is a way in is a third control in the bar, one gap from each side.
   const titleControl = !!title && !!(titleAvatar || onTitlePress);

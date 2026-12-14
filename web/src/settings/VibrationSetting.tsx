@@ -1,16 +1,16 @@
 import { useState } from 'react';
 import { useT } from '../i18n/I18nProvider';
-import { canVibrate, haptic, setVibration, vibrationOn } from '../lib/haptics';
+import { canFeel, haptic, setVibration, vibrationOn } from '../lib/haptics';
 
 /**
- * Settings → Vibration: whether this device buzzes for right and wrong answers and celebrations (lib/haptics.ts).
- * Shown only on a touch screen whose browser can vibrate, which excludes iPhones. Stored per device; turning it on
- * buzzes once.
+ * Settings → Vibration: whether this device ticks for presses and buzzes for right and wrong answers and celebrations
+ * (lib/haptics.ts). Shown only on a touch screen that can be felt, by vibration or Safari's switch tick. Stored per
+ * device; turning it on buzzes once.
  */
 export function VibrationSetting(): React.JSX.Element | null {
   const t = useT();
   const [on, setOn] = useState(vibrationOn);
-  const [able] = useState(canVibrate);
+  const [able] = useState(canFeel);
   if (!able) return null;
   return (
     <section className="card" style={{ marginTop: 20 }}>

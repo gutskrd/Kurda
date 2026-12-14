@@ -1,3 +1,5 @@
+import { FIRST_WALL } from '../feed/api';
+
 /**
  * The questions a signed-in phone asks as soon as its first screen opens: the frame's (the social panel, unread
  * counts, invites, gifts, standing, events) and the home wall's. They are asked beside the session check
@@ -15,7 +17,7 @@ export const FIRST_QUESTIONS: readonly string[] = [
   '/me/badges/unseen',
   '/me/inventory',
   '/events/active',
-  '/feed?section=all&limit=20&offset=0',
+  FIRST_WALL,
   '/me/quests',
   '/me/league',
 ];

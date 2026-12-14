@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { AccessibilityInfo, type StyleProp, type ViewStyle } from 'react-native';
 import * as Clipboard from 'expo-clipboard';
-import { haptic } from '../feedback/haptics';
+import { haptic, stayStill } from '../feedback/haptics';
 import { useI18n } from '../i18n/I18nContext';
 import { ClayButton } from './glass';
 import type { IconName } from './Icon';
@@ -63,7 +63,11 @@ export function CopyButton({
       icon={copied ? 'check' : icon}
       variant={variant}
       disabled={disabled}
-      onPress={() => void copy()}
+      onPress={() => {
+        // The copy is felt as it lands, a moment later, rather than twice.
+        stayStill();
+        void copy();
+      }}
       style={style}
       testID={testID}
     />

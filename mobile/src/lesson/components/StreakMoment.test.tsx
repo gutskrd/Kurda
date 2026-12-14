@@ -273,7 +273,8 @@ describe('the streak’s card', () => {
     // Drawn; the heading under it is the streak in words.
     expect(shown.getByTestId('streak-medal').querySelector('svg')).toBeTruthy();
     expect(shown.getByRole('heading', { name: '12 day streak' })).toBeTruthy();
-    expect(shown.getByText('Streak')).toBeTruthy();
+    // Over the card, the painting of the hour: the day's work earns it here rather than on Home.
+    expect(shown.getByTestId('today-scene')).toBeTruthy();
   });
 
   it('gives a day learned and a day a freeze kept a medal each, and every other day its date', async () => {

@@ -326,9 +326,9 @@ describe('InviteBanner, as a ticket', () => {
     renderWithProviders(<InviteBanner />);
     fireEvent.click(await ready('Join Rojda’s game'));
     await tick();
-    // Accepted: a haptic at once, and the lobby opens once the stub is off.
+    // Accepted: the press, a haptic as it is taken, and the lobby opens once the stub is off.
     expect(client.calls.some((c) => c.path === '/play/invites/inv-1/accept')).toBe(true);
-    expect(felt).toEqual(['tap']);
+    expect(felt).toEqual(['press', 'tap']);
     expect(navigation.navigate).not.toHaveBeenCalled();
     await waitFor(() => expect(navigation.navigate).toHaveBeenCalledWith('WordleBattle', { id: 'lobby-1' }));
     expect(screen.queryByText('Rojda invited you to Pêşbaziya Peyvan')).toBeNull();

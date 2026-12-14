@@ -28,10 +28,10 @@ export interface ReplyTarget {
   name: string;
 }
 
-/** The result of a page's own send: the accepted comment, or why it was refused. */
+/** The result of a page's own send: the accepted comment, or why it was refused (`told` when the page has said so itself). */
 export type SendOutcome =
   | { ok: true; comment: ThreadComment }
-  | { ok: false; title: string; error: ApiError | { message: string; limited?: boolean } };
+  | { ok: false; title: string; error: ApiError | { message: string; limited?: boolean }; told?: boolean };
 
 export interface CommentThread {
   /** Whose comments these are, under stories and poems or under pictures, for the calls a row makes itself. */
@@ -179,7 +179,7 @@ export function useCommentThread(
         // Back to replying to the same person, unless another reply was started meanwhile.
         if (parent) setReplyingTo((current) => current ?? parent);
         haptic('error');
-        showSendError(res.title, res.error);
+        if (!res.told) showSendError(res.title, res.error);
         return false;
       }
       // The library's answer has no author on it; it is you.

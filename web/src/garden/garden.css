@@ -1,4 +1,4 @@
-/* The garden page: the painted hill as one picture with its things set on it, the purse above, the actions below. */
+/* The garden page: the painted hill as one picture with its things set on it, the purse on its sky, the dock below. */
 
 .garden-page {
   display: grid;
@@ -6,22 +6,48 @@
   max-width: 560px;
 }
 
+/* The garden with what rides on it: the purse over its sky, and rewards flying up to the purse. */
+.garden-stage {
+  position: relative;
+}
+
+/* The purse sits on the sky, compact, on a see-through surface that reads in either scheme; taps go through it. */
 .garden-purse {
+  position: absolute;
+  z-index: 2;
+  top: 8px;
+  inset-inline: 8px;
   display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
+  justify-content: center;
+  gap: 4px;
+  pointer-events: none;
 }
 
 .garden-chip {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 6px 12px;
+  gap: 4px;
+  min-width: 0;
+  padding: 4px 8px;
   border-radius: var(--r-pill);
   border: 1px solid var(--border);
-  background: var(--surface-solid);
+  background: var(--chrome-bg);
+  box-shadow: var(--shadow-sm);
+  color: var(--ink);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
+}
+
+.garden-chip > .currency-icon {
+  flex: none;
+}
+
+/* A long count in a long language shrinks with the others rather than wrapping onto the picture (useCountFit). */
+.garden-chip-words {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  font-size: calc(var(--text) * var(--count-fit, 1));
 }
 
 /* A count that has just gone up gives a small bounce. */
@@ -99,9 +125,91 @@
   pointer-events: none;
 }
 
+/* A sign that answers a tap is a bigger target, reaching a little past its disc, and bobs gently over what it marks. */
 .garden-thing.is-tappable .garden-ready {
+  width: 30px;
+  height: 30px;
   pointer-events: auto;
   cursor: pointer;
+}
+
+.garden-thing.is-tappable .garden-ready::before {
+  content: '';
+  position: absolute;
+  inset: -8px;
+  border-radius: 50%;
+}
+
+.garden-thing.is-tappable .garden-ready:not(.is-thirsty) {
+  animation: garden-sign 280ms var(--ease-bounce), garden-bob 2400ms ease-in-out 400ms infinite;
+}
+
+@keyframes garden-bob {
+  50% {
+    transform: translate(-50%, -84%);
+  }
+}
+
+/* The thing the next step is done on: a soft ring breathing on the ground under it, and a marker bobbing over it. */
+.garden-point-ring {
+  position: absolute;
+  border-radius: 50%;
+  border: 2px solid #fffdf5;
+  background: rgba(255, 252, 220, 0.3);
+  box-shadow: 0 0 0 1.5px rgba(0, 134, 59, 0.75), 0 0 8px rgba(255, 252, 220, 0.8);
+  pointer-events: none;
+  animation: garden-ring 1600ms ease-in-out infinite;
+}
+
+@keyframes garden-ring {
+  50% {
+    transform: scale(1.14);
+    opacity: 0.55;
+  }
+}
+
+.garden-point-mark {
+  position: absolute;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+
+/*
+ * A rounded drop with its point down, on a cream rim so it shows on the sky and the grass alike. It keeps the day's deep
+ * green in both schemes, since the painted garden it stands on does not change with them.
+ */
+.garden-point-pin {
+  position: absolute;
+  left: -10px;
+  bottom: 6px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50% 50% 0 50%;
+  border: 2px solid #fffdf5;
+  background: #00863b;
+  rotate: 45deg;
+  filter: drop-shadow(0 1px 2px rgba(18, 40, 30, 0.35));
+  animation: garden-point 1000ms ease-in-out infinite;
+}
+
+.garden-point-pin::after {
+  content: '';
+  position: absolute;
+  inset: 4px;
+  border-radius: 50%;
+  background: #fffdf5;
+}
+
+/* Over a ready thing it waits above the sign, which is the thing to tap. */
+.garden-point-mark.is-over-sign .garden-point-pin {
+  bottom: 26px;
+}
+
+@keyframes garden-point {
+  50% {
+    translate: 0 -6px;
+  }
 }
 
 .garden-picture {
@@ -542,9 +650,191 @@
   white-space: nowrap;
 }
 
-.garden-actions {
+/* The dock right under the garden: one centred row of round buttons, each with a short word under it. */
+.garden-dock {
+  display: flex;
+  justify-content: center;
+  gap: 4px;
+}
+
+.btn.garden-dock-button {
+  flex: 1 1 0;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  max-width: 88px;
+  height: auto;
+  padding: 2px 0;
+  border-radius: var(--r-md);
+  font-weight: 600;
+  color: var(--ink-2);
+}
+
+.btn.garden-dock-button:hover:not(:disabled),
+.btn.garden-dock-button:active:not(:disabled) {
+  background: none;
+  color: var(--ink);
+  transform: none;
+}
+
+.garden-dock-button .btn-face {
+  flex-direction: column;
+  width: 100%;
+}
+
+.garden-dock-icon {
+  position: relative;
   display: grid;
-  gap: 10px;
+  place-items: center;
+  flex: none;
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  border: 2px solid var(--btn-edge);
+  background: var(--surface-solid);
+  box-shadow: 0 3px 0 var(--btn-edge);
+  color: var(--ink);
+  transition:
+    transform var(--dur-fast) ease,
+    box-shadow var(--dur-fast) ease,
+    border-color var(--dur-fast) ease;
+}
+
+.garden-dock-button:hover:not(:disabled):not(.is-why) .garden-dock-icon {
+  border-color: var(--border-strong);
+}
+
+/* Pressed, the circle sinks into its lip, as the app's other buttons do. */
+.garden-dock-button:active:not(:disabled):not(.is-why):not(.is-busy) .garden-dock-icon {
+  transform: translateY(3px);
+  box-shadow: 0 0 0 var(--btn-edge);
+}
+
+.garden-dock-badge {
+  position: absolute;
+  top: -6px;
+  inset-inline-end: -8px;
+  display: grid;
+  place-items: center;
+  min-width: 24px;
+  height: 24px;
+  padding: 0 6px;
+  border-radius: var(--r-pill);
+  border: 2px solid var(--app-bg);
+  background: var(--ink);
+  color: var(--app-bg);
+  font-size: var(--text);
+  font-weight: 700;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+/*
+ * A label of two words may take two lines; where one word is too long for its button in its language, every label in
+ * the dock shrinks together until it fits (useCountFit), never past a little.
+ */
+.garden-dock-label {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: normal;
+  text-align: center;
+  line-height: 1.15;
+  font-size: calc(var(--text) * var(--count-fit, 1));
+}
+
+/* Working, the label stays and the circle shows the spinner in place of its icon. */
+.btn.garden-dock-button.is-busy .btn-face {
+  opacity: 1;
+  transform: none;
+}
+
+.garden-dock-button.is-busy .garden-dock-icon > :not(.garden-dock-badge) {
+  opacity: 0;
+}
+
+.garden-dock-button .btn-spinner {
+  inset: 2px 0 auto;
+  height: 52px;
+}
+
+/* The way to the next step glows softly in the accent: a dock button's circle, or the button that opens land. */
+.garden-dock-button.is-next .garden-dock-icon {
+  border-color: var(--accent);
+  animation: garden-next 1800ms ease-in-out infinite;
+}
+
+@keyframes garden-next {
+  0%,
+  100% {
+    box-shadow: 0 3px 0 var(--accent-lip), 0 0 0 0 color-mix(in srgb, var(--accent) 30%, transparent);
+  }
+  50% {
+    box-shadow: 0 3px 0 var(--accent-lip), 0 0 0 8px color-mix(in srgb, var(--accent) 30%, transparent);
+  }
+}
+
+.garden-land .btn.is-next {
+  border-color: var(--accent);
+  animation: garden-next-land 1800ms ease-in-out infinite;
+}
+
+@keyframes garden-next-land {
+  0%,
+  100% {
+    box-shadow: 0 var(--lip-h) 0 var(--accent-lip), 0 0 0 0 color-mix(in srgb, var(--accent) 30%, transparent);
+  }
+  50% {
+    box-shadow: 0 var(--lip-h) 0 var(--accent-lip), 0 0 0 8px color-mix(in srgb, var(--accent) 30%, transparent);
+  }
+}
+
+/* Rewards flying up to the purse: across at a gathering pace while rising fast then easing, so each follows a short arc. */
+.garden-flight {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+}
+
+.garden-fly {
+  position: absolute;
+  width: 0;
+  height: 0;
+  animation: garden-fly-across var(--fly) cubic-bezier(0.45, 0, 0.75, 1) var(--delay) both;
+}
+
+.garden-fly-up {
+  position: absolute;
+  left: -9px;
+  top: -9px;
+  display: block;
+  filter: drop-shadow(0 1px 2px rgba(18, 40, 30, 0.35));
+  animation: garden-fly-up var(--fly) cubic-bezier(0.15, 0.7, 0.35, 1) var(--delay) both;
+}
+
+@keyframes garden-fly-across {
+  to {
+    transform: translateX(var(--dx));
+  }
+}
+
+@keyframes garden-fly-up {
+  0% {
+    transform: scale(0.5);
+    opacity: 0;
+  }
+  12% {
+    opacity: 1;
+    transform: translateY(calc(var(--dy) * 0.08)) scale(1.15);
+  }
+  85% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(var(--dy)) scale(0.8);
+    opacity: 0;
+  }
 }
 
 .garden-actions-row {
@@ -1409,8 +1699,30 @@
   /* Nothing travels: the drops and the flying gems are left out, and a carried thing does not swing. */
   .garden-rain,
   .garden-burst,
-  .garden-shower {
+  .garden-shower,
+  .garden-flight {
     display: none;
+  }
+
+  /* The signs, the pointer and the next step's glow stand still: the ring stays drawn and the glow stays lit. */
+  .garden-thing.is-tappable .garden-ready:not(.is-thirsty),
+  .garden-point-ring,
+  .garden-point-pin {
+    animation: none;
+  }
+
+  .garden-dock-button.is-next .garden-dock-icon {
+    animation: none;
+    box-shadow: 0 3px 0 var(--accent-lip), 0 0 0 5px color-mix(in srgb, var(--accent) 30%, transparent);
+  }
+
+  .garden-land .btn.is-next {
+    animation: none;
+    box-shadow: 0 var(--lip-h) 0 var(--accent-lip), 0 0 0 5px color-mix(in srgb, var(--accent) 30%, transparent);
+  }
+
+  .garden-dock-icon {
+    transition: none;
   }
 }
 

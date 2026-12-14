@@ -22,7 +22,7 @@ const READY_POLLS = 100;
  *
  * - With the app open, a push shows as Hevalo's own toast at the top (notifications/ArrivalToasts.tsx), or as the
  *   system's banner for a kind with an in-app moment of its own; never one about the conversation on screen, nor a
- *   message the app shows another way (routing.ts). Either way the bell's count is read again.
+ *   message the app shows another way (routing.ts). Either way the Messages tab's count is read again.
  * - A tap opens what it is about, whether the app was open, backgrounded or launched by the tap.
  * - The app icon badge clears when the app opens.
  */

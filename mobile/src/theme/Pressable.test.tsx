@@ -16,6 +16,7 @@ vi.mock('./Pressable', () => import('../testing/reach'));
 
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { Animated, StyleSheet, View } from 'react-native';
+import { haptic, onHaptic, resetHaptics } from '../feedback/haptics';
 import { patchReactNativeWeb } from '../reports/testing/rnWebPatches';
 import { forgetReach, reachLimitOf, reachOf } from '../testing/reach';
 import { usePressScale } from './animate';
@@ -308,6 +309,52 @@ describe('a button that gives under the finger', () => {
       ['spring', 1],
     ]);
     expect(sequence).not.toHaveBeenCalled();
+  });
+});
+
+describe('a press felt', () => {
+  /** Every haptic felt while `run` presses things. */
+  function feel(run: () => void): string[] {
+    resetHaptics();
+    const felt: string[] = [];
+    const stop = onHaptic((e) => felt.push(e));
+    run();
+    stop();
+    return felt;
+  }
+
+  it('thuds softly once after a handler that gave no haptic of its own', () => {
+    const onPress = vi.fn();
+    render(<Pressable testID="plain" onPress={onPress} style={styles.icon} />);
+    expect(feel(() => fireEvent.click(screen.getByTestId('plain')))).toEqual(['press']);
+    expect(onPress).toHaveBeenCalledTimes(1);
+  });
+
+  it('leaves the feel to a handler that gave its own, so nothing buzzes twice', () => {
+    render(<Pressable testID="chosen" onPress={() => haptic('select')} style={styles.icon} />);
+    expect(feel(() => fireEvent.click(screen.getByTestId('chosen')))).toEqual(['select']);
+  });
+
+  it('stays still where a control asks to, and still feels what its handler asks for', () => {
+    render(
+      <>
+        <Pressable testID="quiet" onPress={() => undefined} haptic={false} style={styles.icon} />
+        <Pressable testID="quiet-select" onPress={() => haptic('select')} haptic={false} style={styles.icon} />
+      </>,
+    );
+    expect(feel(() => fireEvent.click(screen.getByTestId('quiet')))).toEqual([]);
+    expect(feel(() => fireEvent.click(screen.getByTestId('quiet-select')))).toEqual(['select']);
+  });
+
+  it('is not felt for a control that is switched off or only held', () => {
+    render(
+      <>
+        <Pressable testID="off" onPress={() => undefined} disabled style={styles.icon} />
+        <Pressable testID="held" style={styles.icon} />
+      </>,
+    );
+    expect(feel(() => fireEvent.click(screen.getByTestId('off')))).toEqual([]);
+    expect(feel(() => fireEvent.click(screen.getByTestId('held')))).toEqual([]);
   });
 });
 

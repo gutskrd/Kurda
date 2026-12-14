@@ -102,6 +102,8 @@ export function registerLibraryCommentRoutes(
           return reply.code(404).send({ code: 'NOT_FOUND', message: 'no such published post' });
         case 'parent-not-found':
           return reply.code(404).send({ code: 'PARENT_NOT_FOUND', message: 'no such parent comment' });
+        case 'replies-closed':
+          return reply.code(403).send({ code: 'REPLIES_CLOSED', message: "the post's author keeps replies to fewer people" });
       }
     },
   );

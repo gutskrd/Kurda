@@ -264,6 +264,14 @@ describe('ApiClient', () => {
     expect(res.error.details).toEqual({ until: '2026-10-20T10:00:00.000Z', scope: 'chat' });
   });
 
+  it('keeps which rule a refused post broke, beside its code', async () => {
+    const fetchFn = vi.fn().mockResolvedValue(jsonResponse(422, { code: 'POLL_INVALID', problem: 'repeated', message: 'each choice must be different' }));
+    const { client, ready } = makeClient(fetchFn);
+    await ready;
+    const res = await client.post('/library/posts', { body: 'Kîjan?' });
+    expect(res.ok ? null : res.error).toMatchObject({ code: 'POLL_INVALID', problem: 'repeated' });
+  });
+
   it('keeps why a picture was refused and whether a person can be asked, and nothing of the kind otherwise', async () => {
     const refused = { code: 'IMAGE_REJECTED', message: 'this image was rejected by moderation', reason: 'other', reviewId: null, requestId: 'r1' };
     const fetchFn = vi.fn().mockResolvedValueOnce(jsonResponse(422, refused)).mockResolvedValueOnce(jsonResponse(422, { code: 'LETTER_LONG', message: 'too long' }));

@@ -115,7 +115,8 @@ describe('the intro steps', () => {
     expect(felt).toEqual(['select']);
     fireEvent.click(screen.getByRole('radio', { name: 'Deutsch' }));
     await settle();
-    expect(felt).toEqual(['select']);
+    // Tapped again it is felt as a plain press at most (as pacing allows), never as a second tick.
+    expect(felt.filter((e) => e !== 'press')).toEqual(['select']);
   });
 
   // The app is already speaking a language, and Continue keeps it: the list says which.

@@ -10,7 +10,10 @@ import {
   paperStickers,
   postProblems,
   postTextLength,
+  checkPoll,
   type DecorProblem,
+  type PollInput,
+  type ReplyRule,
   type LetterDecor,
   type PostContent,
   type PostLimits,
@@ -36,6 +39,7 @@ import { REFUSAL_MESSAGES, attachPostContext, uploadRefusal, type PictureReviewS
 import { loadAuthors, unknownAuthor, type Author } from '../social/authors.js';
 import { writtenForSql } from '../users/age.js';
 import { notBlockedSql } from '../friends/blocked.js';
+import { quoteProblem, writePoll, type QuoteProblem } from './answers.js';
 
 // Re-exported so callers importing from here get the one shared loader.
 export { loadAuthors, unknownAuthor, type Author };
@@ -87,6 +91,12 @@ export interface CreateInput {
   language?: string;
   /** the paper, face, drawing and notes as sent, checked here (`checkPostDecor`); left out or null, plain */
   decor?: unknown;
+  /** a poll as sent, checked here (`checkPoll`) */
+  poll?: unknown;
+  /** who may reply to and quote it; left out, anyone */
+  replyRule?: ReplyRule;
+  /** the published post it quotes */
+  quoteOf?: string;
   publish?: boolean; // default true; false = draft
 }
 
@@ -103,6 +113,8 @@ export interface UpdateInput {
   language?: string;
   /** replaces the paper, face, drawing and notes as sent; null makes the post plain, and left out it keeps its own */
   decor?: unknown;
+  /** who may reply to and quote it from now on */
+  replyRule?: ReplyRule;
 }
 
 /** What the service needs from the app: the picture check a post's drawing goes through, as a letter's does. */
@@ -135,6 +147,12 @@ export interface LibraryPost {
   sourceCredit: string | null;
   /** the paper, face, drawing and notes it is written with; null on plain paper */
   decor: LetterDecor | null;
+  /** who may reply to and quote it */
+  replyRule: ReplyRule;
+  /** the post it quotes, while that post exists */
+  quoteOf: string | null;
+  /** its poll's choices, for checking an edit against; readers are sent the poll as `answersFor` shapes it */
+  pollChoices: string[] | null;
   /** the author's own copy of a post whose pictures or drawing a person is checking; nobody else is shown it */
   review?: 'held';
 }
@@ -162,7 +180,7 @@ export interface DecorRejection {
 }
 
 /** Why a post was refused: its shape (the composer's check), its paper, or one of its pictures. */
-export type PostRejection = PostProblem | DecorRejection | { code: PictureClaimFailure; mediaKey: string };
+export type PostRejection = PostProblem | DecorRejection | QuoteProblem | { code: PictureClaimFailure; mediaKey: string };
 
 type Invalid = { ok: false; reason: 'invalid'; problem: PostRejection };
 export type CreateResult = { ok: true; post: LibraryPost } | Invalid;
@@ -177,6 +195,7 @@ interface Row {
   audio_media_id: string | null; language: string; status: PostStatus; view_count: number;
   comment_count: number; created_at: Date; updated_at: Date; published_at: Date | null;
   is_meme: boolean; source_credit: string | null; decor: LetterDecor | null; drawing_key: string | null;
+  reply_rule: ReplyRule; quote_of: string | null;
 }
 
 /**
@@ -257,8 +276,8 @@ export async function editLimits(executor: Pick<pg.Pool, 'query'>, current: Libr
 }
 
 /**
- * Every word a post shows as one block, for the spam check and screening: title, text, alt texts, credit and the notes
- * on its paper, empty ones left out. `decor` is a checked one, never a request's as sent.
+ * Every word a post shows as one block, for the spam check and screening: title, text, alt texts, credit, the notes
+ * on its paper and its poll's choices, empty ones left out. `decor` is a checked one, never a request's as sent.
  */
 export function postWords(post: {
   title?: string | null;
@@ -266,8 +285,13 @@ export function postWords(post: {
   media?: ReadonlyArray<{ altText?: string | null }>;
   sourceCredit?: string | null;
   decor?: Pick<LetterDecor, 'notes'> | null;
+  poll?: unknown;
 }): string {
-  return [post.title, post.body, ...(post.media ?? []).map((m) => m.altText), post.sourceCredit, ...(post.decor?.notes ?? []).map((n) => n.text)]
+  const choices = checkPoll(post.poll);
+  return [
+    post.title, post.body, ...(post.media ?? []).map((m) => m.altText), post.sourceCredit, ...(post.decor?.notes ?? []).map((n) => n.text),
+    ...(choices.ok ? choices.value.choices : []),
+  ]
     .map(cleanPostText)
     .filter(Boolean)
     .join('\n');
@@ -361,6 +385,11 @@ export class LibraryService {
           throw new AppError('DRAFT_LIMIT', 429, `you have ${MAX_OPEN_DRAFTS} unfinished drafts; publish or delete one first`, limitDetails('library_drafts'));
         }
       }
+      // A quote is checked with the post, so one its author closes meanwhile is not quoted after all.
+      if (input.quoteOf) {
+        const quote = await quoteProblem(client, input.quoteOf, authorId);
+        if (quote) return { ok: false, reason: 'invalid', problem: quote };
+      }
       // the pictures first: they are the part that can still be refused
       const claim = await claimPostPictures(client, authorId, media.map((m) => m.mediaKey));
       if (!claim.ok) return { ok: false, reason: 'invalid', problem: { code: claim.code, mediaKey: claim.mediaKey } };
@@ -370,19 +399,22 @@ export class LibraryService {
       const res = await client.query<Row>(
         `INSERT INTO library_posts
            (author_id, author_role, type, title, body, audio_media_id, language, status, published_at, is_meme, source_credit,
-            decor, drawing_key)
-         VALUES ($1,$2,$3,$4,$5,$6,$7,$8, CASE WHEN $8 = 'published' THEN now() ELSE NULL END, $9, $10, $11::jsonb, $12)
+            decor, drawing_key, reply_rule, quote_of)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8, CASE WHEN $8 = 'published' THEN now() ELSE NULL END, $9, $10, $11::jsonb, $12, $13, $14)
          RETURNING *`,
         [
           authorId, authorRole, type, cleanPostText(input.title) || null, cleanPostText(input.body),
           input.audioMediaId ?? null, input.language ?? 'kmr', publish ? (held.length > 0 ? 'held' : 'published') : 'draft',
           input.meme === true, cleanPostText(input.sourceCredit) || null, decor ? JSON.stringify(decor) : null, drawing,
+          input.replyRule ?? 'anyone', input.quoteOf ?? null,
         ],
       );
       const row = res.rows[0]!;
       await writeMedia(client, row.id, media);
+      const poll = checkPoll(input.poll);
+      if (input.poll !== undefined && poll.ok) await writePoll(client, row.id, poll.value);
       if (held.length > 0) await attachPostContext(client, held, words || null, row.id);
-      return { ok: true, post: toPost(row, await this.mediaFor(client, [row.id])) };
+      return { ok: true, post: toPost(row, await this.mediaFor(client, [row.id]), await pollChoicesFor(client, [row.id])) };
     });
   }
 
@@ -481,7 +513,7 @@ export class LibraryService {
     }
 
     return this.owned(id, actorId, actorIsAdmin, async (client, row) => {
-      const current = toPost(row, await this.mediaFor(client, [id]));
+      const current = toPost(row, await this.mediaFor(client, [id]), await pollChoicesFor(client, [id]));
       // Nothing asked for, so nothing changes, not even the edit time.
       if (Object.values(patch).every((v) => v === undefined)) return { ok: true as const, post: current };
       const edit = mergeEdit(current, patch);
@@ -543,21 +575,21 @@ export class LibraryService {
       const res = await client.query<Row>(
         `UPDATE library_posts
             SET type = $2, title = $3, body = $4, is_meme = $5, source_credit = $6,
-                audio_media_id = $7, language = $8, decor = $9::jsonb, updated_at = now()
+                audio_media_id = $7, language = $8, decor = $9::jsonb, reply_rule = $10, updated_at = now()
           WHERE id = $1 RETURNING *`,
         [
           id, derivePostType(next), cleanPostText(next.title) || null, cleanPostText(next.body), next.meme === true,
           cleanPostText(next.sourceCredit) || null,
           patch.audioMediaId !== undefined ? patch.audioMediaId : current.audioMediaId,
-          patch.language ?? current.language, decor ? JSON.stringify(decor) : null,
+          patch.language ?? current.language, decor ? JSON.stringify(decor) : null, patch.replyRule ?? current.replyRule,
         ],
       );
-      return { ok: true as const, post: toPost(res.rows[0]!, await this.mediaFor(client, [id])) };
+      return { ok: true as const, post: toPost(res.rows[0]!, await this.mediaFor(client, [id]), await pollChoicesFor(client, [id])) };
     });
   }
 
   async setStatus(id: string, actorId: string, actorIsAdmin: boolean, status: 'published' | 'draft' | 'removed'): Promise<MutateResult> {
-    return this.owned(id, actorId, actorIsAdmin, async (client) => {
+    return this.owned(id, actorId, actorIsAdmin, async (client, before) => {
       // publishing waits for a person while any of its pictures, or its drawing, does
       const res = await client.query<Row>(
         `WITH waiting AS (
@@ -572,15 +604,20 @@ export class LibraryService {
           WHERE id = $1 RETURNING *`,
         [id, status],
       );
-      return { ok: true as const, post: toPost(res.rows[0]!, await this.mediaFor(client, [id])) };
+      // A poll saved in a draft runs its full time from when readers first see it, not from when it was written.
+      if (before.published_at === null && res.rows[0]!.published_at !== null) {
+        await client.query(`UPDATE post_polls SET ends_at = now() + (ends_at - created_at), created_at = now() WHERE post_id = $1`, [id]);
+      }
+      return { ok: true as const, post: toPost(res.rows[0]!, await this.mediaFor(client, [id]), await pollChoicesFor(client, [id])) };
     });
   }
 
   /** Rows to posts, with their pictures in one extra query. */
   private async hydrate(rows: Row[]): Promise<LibraryPost[]> {
     if (rows.length === 0) return [];
-    const media = await this.mediaFor(this.pool, rows.map((r) => r.id));
-    return rows.map((r) => toPost(r, media));
+    const ids = rows.map((r) => r.id);
+    const [media, polls] = await Promise.all([this.mediaFor(this.pool, ids), pollChoicesFor(this.pool, ids)]);
+    return rows.map((r) => toPost(r, media, polls));
   }
 
   /** The pictures of these posts, by post, in order, each with where it stands. */
@@ -690,6 +727,8 @@ function mergeEdit(current: LibraryPost, patch: UpdateInput): MergedEdit {
       sourceCredit: patch.sourceCredit !== undefined ? patch.sourceCredit : current.sourceCredit,
       drawn: decor.ok && drawnOn(decor.decor),
       stuck: decor.ok && stuckOn(decor.decor),
+      // The poll stays as it was posted, so an edit is held to it: words to ask, and no pictures.
+      poll: current.pollChoices ? { choices: current.pollChoices } : undefined,
     },
   };
 }
@@ -752,6 +791,7 @@ function contentOf(input: CreateInput, decor: LetterDecor | null): PostContent {
     sourceCredit: input.sourceCredit,
     drawn: drawnOn(decor),
     stuck: stuckOn(decor),
+    poll: input.poll === undefined ? undefined : (input.poll as PollInput),
   };
 }
 
@@ -771,12 +811,22 @@ async function writeMedia(
   );
 }
 
-function toPost(r: Row, media: Map<string, PostMedia[]>): LibraryPost {
+/** The choices of these posts' polls, by post, so an edit is checked against the poll it keeps. */
+async function pollChoicesFor(executor: Pick<pg.Pool, 'query'>, postIds: string[]): Promise<Map<string, string[]>> {
+  const res = await executor.query<{ post_id: string; choices: string[] }>(
+    `SELECT post_id, choices FROM post_polls WHERE post_id = ANY($1::uuid[])`,
+    [postIds],
+  );
+  return new Map(res.rows.map((r) => [r.post_id, r.choices]));
+}
+
+function toPost(r: Row, media: Map<string, PostMedia[]>, polls: Map<string, string[]>): LibraryPost {
   return {
     id: r.id, authorId: r.author_id, authorRole: r.author_role, type: r.type, title: r.title, body: r.body,
     audioMediaId: r.audio_media_id, language: r.language, status: r.status, viewCount: r.view_count,
     commentCount: r.comment_count, createdAt: r.created_at, updatedAt: r.updated_at, publishedAt: r.published_at,
     media: media.get(r.id) ?? [], meme: r.is_meme, sourceCredit: r.source_credit, decor: r.decor ?? null,
+    replyRule: r.reply_rule, quoteOf: r.quote_of, pollChoices: polls.get(r.id) ?? null,
     ...(r.status === 'held' ? { review: 'held' as const } : {}),
   };
 }

@@ -25,7 +25,7 @@ import { fakeClient, ok, testAuth } from '../reports/testing/auth';
 import { backFromPage, navigation, refocus } from '../play/testing/navigation';
 import { TAB_REUSE_MS } from '../navigation/tabFocusLoad';
 import { LearnScreen } from './LearnScreen';
-import { TodayCard } from '../home/TodayCard';
+import { TodayDaySheet, TodayRow, useHomeDay } from '../home/TodayRow';
 import { TODAY_PATH, fourDayView, todayView } from '../daily/testing/today';
 import { LEARN_VIEW_KEY } from './useLearnView';
 import { onHaptic } from '../feedback/haptics';
@@ -96,6 +96,18 @@ const LIBRARY = {
   total: 1,
   me: { finished: 0, total: 1, averageScore: null },
 };
+
+/** Home's day beside Learn: its row and the sheet the row opens. */
+function HomeDay(): React.JSX.Element | null {
+  const day = useHomeDay();
+  if (!day) return null;
+  return (
+    <>
+      <TodayRow day={day} />
+      <TodayDaySheet day={day} />
+    </>
+  );
+}
 
 function client(
   streak: Record<string, unknown> = STREAK,
@@ -435,12 +447,12 @@ describe('Learn', () => {
     renderWithProviders(
       <>
         <LearnScreen />
-        <TodayCard />
+        <HomeDay />
       </>,
     );
     expect(await screen.findByRole('button', { name: '1,240 Zêr. Open the shop' })).toBeTruthy();
-    fireEvent.click(await screen.findByRole('button', { name: '4 days. +15 Zêr to claim today' }));
-    // The daily view's own Claim, opened over Home's card, whose one next step offers the same Zêr.
+    // Home's row offers the Zêr as its one step, and its Claim opens the day's sheet with the daily view's own.
+    fireEvent.click(await screen.findByTestId('today-row-step'));
     await waitFor(() => expect(screen.getAllByRole('button', { name: 'Claim' })).toHaveLength(2));
     fireEvent.click(screen.getAllByRole('button', { name: 'Claim' }).at(-1)!);
     expect(await screen.findByRole('button', { name: '1,255 Zêr. Open the shop' })).toBeTruthy();

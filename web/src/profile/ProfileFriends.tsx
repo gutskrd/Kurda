@@ -85,7 +85,7 @@ export function ProfileFriends({
       </button>
       <Sheet open={open} onClose={() => setOpen(false)} label={t('nav.friends')}>
         <h2 className="friend-heading">
-          {t('nav.friends')} <span className="mkp-friends-count">{total.toLocaleString(locale)}</span>
+          {t('nav.friends')} <span className="mkp-friends-count">{compactCount(total, locale)}</span>
         </h2>
         <ul className="mkp-friends-list">
           {friends.map((f) => (
@@ -105,7 +105,7 @@ export function ProfileFriends({
             </li>
           ))}
         </ul>
-        {total > friends.length && <p className="muted mkp-friends-more">{t('profile.friendsMore', { count: total - friends.length })}</p>}
+        {total > friends.length && <p className="muted mkp-friends-more">{t('profile.friendsMore', { count: compactCount(total - friends.length, locale) })}</p>}
       </Sheet>
     </>
   );

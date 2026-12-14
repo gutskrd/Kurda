@@ -5,6 +5,7 @@ import { useLocation } from 'react-router-dom';
 import type { NavItem } from '../components/TopNav';
 import { RailProvider } from '../social/RailProvider';
 import { jsonResponse, renderApp } from '../test/utils';
+import { ComposeProvider } from '../feed/compose';
 import { useNavLinks } from './navLinks';
 import { PlacesBar } from './PlacesBar';
 import { isPlaceRoot } from './roots';
@@ -93,10 +94,10 @@ const show = (at: string, links: NavItem[] = LINKS) => {
   signIn();
   serve();
   return renderApp(
-    <>
+    <ComposeProvider>
       <PlacesBar links={links} />
       <Where />
-    </>,
+    </ComposeProvider>,
     [at],
   );
 };
@@ -105,7 +106,7 @@ const bar = () => screen.getByRole('navigation', { name: 'Primary' });
 const places = () => within(bar()).getAllByRole('link');
 
 describe('the bar of places', () => {
-  it('has the four places in order, each a glyph over its name, named once for a screen reader, in a navigation of its own', async () => {
+  it('has the four places in order, each a glyph alone named by its link for a screen reader, in a navigation of its own', async () => {
     signIn();
     serve();
     showReal();
@@ -114,12 +115,42 @@ describe('the bar of places', () => {
     for (const link of places()) {
       const name = link.getAttribute('aria-label') ?? '';
       const glyphBox = link.querySelector('.places-glyph')!;
-      // drawn, and the name under it is shown but not said twice
+      // a glyph alone, drawn, with the place named by the link rather than written under it
       expect(glyphBox).toHaveAttribute('aria-hidden', 'true');
       expect(glyphBox.firstElementChild, name).not.toBeNull();
-      expect(link.querySelector('.places-name')).toHaveAttribute('aria-hidden', 'true');
-      expect(link.textContent).toBe(name);
+      expect(link.textContent).toBe('');
     }
+  });
+
+  it('draws you as a person, in outline until you are on your profile and solid there, as the phone does', async () => {
+    signIn();
+    serve();
+    const asked = () => vi.mocked(fetch).mock.calls.some(([url]) => String(url).includes('/me/social'));
+    const weight = () => screen.getByRole('link', { name: 'Profile' }).querySelector('.places-glyph > svg')?.getAttribute('data-weight');
+    const first = showReal('/app');
+    // once the rail has said who you are, which is when the top bar turns to your picture
+    await waitFor(() => expect(asked()).toBe(true));
+    await waitFor(() => expect(weight()).toBe('regular'));
+    expect(first.container.querySelector('.places-bar .nav-avatar')).toBeNull();
+    first.unmount();
+    showReal('/app/profile');
+    await waitFor(() => expect(weight()).toBe('fill'));
+  });
+
+  it('puts a + between Learn and Messages that opens the composer, and never lights it as a place', async () => {
+    const user = userEvent.setup();
+    const { container } = show('/app/learn');
+    await screen.findByRole('link', { name: 'Learn' });
+    const plus = within(bar()).getByRole('button', { name: 'Post something' });
+    const order = [...container.querySelectorAll('.places-list:not(.places-lens-copy) > li > :is(a, button)')].map((el) => el.getAttribute('aria-label'));
+    expect(order).toEqual(['Home', 'Learn', 'Post something', 'Messages', 'Profile']);
+    expect(plus).toHaveAttribute('aria-haspopup', 'dialog');
+    expect(plus).not.toHaveClass('active');
+    await user.click(plus);
+    // full screen on the page, not held inside the bar's glass
+    expect(bar()).not.toContainElement(await screen.findByRole('dialog'));
+    // the place you came from stays lit under the composer
+    expect(screen.getByRole('link', { name: 'Learn' })).toHaveAttribute('aria-current', 'page');
   });
 
   it('leads only to pages that draw it', async () => {
@@ -133,24 +164,24 @@ describe('the bar of places', () => {
     for (const link of places()) expect(isPlaceRoot(link.getAttribute('href')!), link.getAttribute('aria-label') ?? '').toBe(true);
   });
 
-  it('tells the place you are on by its colour and a capsule behind it, every glyph filled', async () => {
+  it('tells the place you are on by its colour, a capsule behind it and its glyph drawn solid', async () => {
     const { container } = show('/app/learn');
     const learn = await screen.findByRole('link', { name: 'Learn' });
     expect(learn).toHaveAttribute('aria-current', 'page');
     expect(learn).toHaveClass('active');
     expect(within(learn).getByTestId('learn-filled')).toBeInTheDocument();
-    // one capsule, and one lens over the places for when the choice moves, in a bar of four
+    // one capsule, and one lens over the places for when the choice moves, in a bar of four places and the +
     const row = container.querySelector<HTMLElement>('.places-row')!;
     expect(container.querySelectorAll('.places-capsule')).toHaveLength(1);
     expect(container.querySelectorAll('.places-lens')).toHaveLength(1);
-    expect(row.style.getPropertyValue('--places')).toBe('4');
+    expect(row.style.getPropertyValue('--places')).toBe('5');
 
     for (const name of ['Home', 'Messages', 'Profile']) {
       const other = screen.getByRole('link', { name });
       expect(other, name).not.toHaveAttribute('aria-current');
       expect(other, name).not.toHaveClass('active');
-      // Your picture is your place's glyph, ringed only when it is the place you are on.
-      expect(within(other).getByTestId(`${name.toLowerCase()}-${name === 'Profile' ? 'outline' : 'filled'}`)).toBeInTheDocument();
+      // The other places stay in outline, as on the phone's bar.
+      expect(within(other).getByTestId(`${name.toLowerCase()}-outline`)).toBeInTheDocument();
     }
   });
 
@@ -161,7 +192,7 @@ describe('the bar of places', () => {
     expect(layer).toHaveAttribute('aria-hidden', 'true');
     expect(layer).toHaveAttribute('inert');
     const copy = layer.querySelector('.places-lens .places-lens-copy')!;
-    expect([...copy.querySelectorAll('.places-name')].map((n) => n.textContent)).toEqual(['Home', 'Learn', 'Messages', 'Profile']);
+    expect(copy.querySelectorAll('.places-glyph')).toHaveLength(5);
     expect(copy.querySelector('a, button, [tabindex]')).toBeNull();
     // Its place is lit as the real one is, and the places a screen reader hears are still the four links.
     expect(copy.querySelectorAll('.places-link.active')).toHaveLength(1);
@@ -197,7 +228,7 @@ describe('the bar of places', () => {
     show('/app', [LINKS[0]!, LINKS[1]!, { ...LINKS[2]!, badge: 3 }, LINKS[3]!]);
     const messages = await screen.findByRole('link', { name: 'Messages, 3 unread' });
     expect(messages.querySelector('.places-glyph .nav-dot')).not.toBeNull();
-    expect(messages.textContent).toBe('Messages');
+    expect(messages.textContent).toBe('');
   });
 
   it('says the whole count however many there are', async () => {
@@ -224,6 +255,8 @@ describe('the bar of places', () => {
     expect(screen.getByRole('link', { name: 'Sign in' })).toHaveAttribute('href', '/login');
     expect(screen.getByRole('link', { name: 'Home' })).toHaveAttribute('aria-current', 'page');
     expect(container.querySelector<HTMLElement>('.places-row')!.style.getPropertyValue('--places')).toBe('3');
+    // nothing to post with before signing in
+    expect(within(bar()).queryByRole('button')).toBeNull();
   });
 
   it('draws no capsule on a page that none of its places owns', async () => {

@@ -309,7 +309,7 @@ function AccountProfile() {
     const id = me?.id ?? user?.id;
     if (!id) return;
     const url = `${SITE_ORIGIN}/app/users/${id}`;
-    void Share.share({ message: t('profile.shareMessage', { name: me?.displayName ?? user?.username ?? '', url }) });
+    void Share.share({ message: t('profile.shareMessage', { name: me?.displayName ?? user?.username ?? '', url }) }).catch(() => undefined);
   }, [me, user, t]);
 
   const country = me?.country ? countryName(me.country, locale) ?? me.country : null;

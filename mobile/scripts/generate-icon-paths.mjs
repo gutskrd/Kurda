@@ -141,6 +141,10 @@ const MAP = {
   'flash-on': { glyph: 'Lightning', note: 'the camera’s flash, on for every photo' },
   'flash-auto': { glyph: 'LightningA', note: 'the camera’s flash, on when the light is low' },
 
+  // --- The composer's tools row ---
+  sticker: { glyph: 'Sticker', note: 'stickers on a post’s paper or on its pictures' },
+  poll: { glyph: 'ChartBarHorizontal', note: 'a poll under a post’s words, its choices as bars' },
+
   // --- Game Ranks, leagues and badges ---
   mountains: { glyph: 'Mountains', note: 'Game Ranks: the climb from Deşt to Lûtke' },
   medal: { glyph: 'Medal', note: 'badges' },

@@ -259,7 +259,8 @@ function Zoomable({
 
   return (
     <View style={styles.fill} {...responder.panHandlers}>
-      <Pressable onPress={tap} style={styles.fill} accessibilityRole="image" accessibilityLabel={label}>
+      {/* A tap here may be the first of a double tap, so only the zoom it makes is felt. */}
+      <Pressable onPress={tap} haptic={false} style={styles.fill} accessibilityRole="image" accessibilityLabel={label}>
         <Animated.View style={[styles.fill, { transform: [{ translateX: pan.x }, { translateY: pan.y }, { scale }] }]}>
           <Image source={{ uri }} style={styles.fill} resizeMode="contain" accessibilityIgnoresInvertColors />
           <PictureStickerLayer stickers={stickers} uri={uri} aspect={aspect} fit="contain" box={{ width, height }} />

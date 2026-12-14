@@ -7,7 +7,7 @@ export interface TabDef {
   name: TabName;
   /** The tab's name, looked up at render time so it follows the chosen language. */
   labelKey: TranslationKey;
-  /** The glyph the bar draws. The Profile tab draws your picture instead, and uses this only before you are known. */
+  /** The glyph the bar draws. The drawn bar (TabBar.tsx) shows your picture on Profile once you are known. */
   icon: IconName;
   /** The same glyph drawn solid, for while you are on the tab. */
   activeIcon: IconName;
@@ -26,9 +26,14 @@ export const TABS: readonly TabDef[] = [
   { name: 'Home', labelKey: 'nav.home', icon: 'home', activeIcon: 'home-fill', path: 'home' },
   { name: 'Learn', labelKey: 'nav.learn', icon: 'book', activeIcon: 'book-fill', path: 'learn' },
   { name: 'Messages', labelKey: 'nav.messages', icon: 'send', activeIcon: 'send-fill', path: 'messages' },
-  // Your picture is this tab; the glyph is only for before you are known.
-  { name: 'Profile', labelKey: 'nav.profile', icon: 'person', activeIcon: 'person', path: 'profile' },
+  { name: 'Profile', labelKey: 'nav.profile', icon: 'person', activeIcon: 'person-fill', path: 'profile' },
 ] as const;
+
+/**
+ * The "+" in the middle of the system tab bar. It is not a page: pressing it opens the composer over the tabs, so it
+ * sits between the four as the way to post from anywhere.
+ */
+export const POST_TAB = { name: 'Post', labelKey: 'nav.post', icon: 'post' } as const satisfies { name: 'Post'; labelKey: TranslationKey; icon: string };
 
 /** Linking config: hevalo://learn opens the Learn tab, and so on. */
 export function linkingScreens(): Record<TabName, string> {
@@ -42,6 +47,15 @@ export const LEARN_VIEWS: readonly LearnView[] = ['lessons', 'stories', 'games']
 
 export function isLearnView(v: unknown): v is LearnView {
   return v === 'lessons' || v === 'stories' || v === 'games';
+}
+
+/** The Messages tab's two views: the conversations, and Activity, the notifications. */
+export type MessagesView = 'messages' | 'activity';
+
+export const MESSAGES_VIEWS: readonly MessagesView[] = ['messages', 'activity'] as const;
+
+export function isMessagesView(v: unknown): v is MessagesView {
+  return v === 'messages' || v === 'activity';
 }
 
 /**

@@ -1,4 +1,4 @@
-import type { MessageReaction, MessageReactionCount } from '@kurda/shared';
+import { compactCount, type MessageReaction, type MessageReactionCount } from '@kurda/shared';
 import { useLocale, useT } from '../i18n/I18nProvider';
 import { formatNumber } from '../words/parts';
 
@@ -30,12 +30,12 @@ export function ReactionChips({
             </span>
             {r.count > 1 && (
               <span className="reaction-chip-count" aria-hidden="true">
-                {count}
+                {compactCount(r.count, locale)}
               </span>
             )}
           </>
         );
-        // read as the emoji's own name and its count; whether it is the reader's is the pressed state
+        // read as the emoji's own name and its whole count; whether it is the reader's is the pressed state
         const label = `${r.emoji} ${count}`;
         return onToggle ? (
           <button

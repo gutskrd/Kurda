@@ -120,19 +120,26 @@ export function AccountPage(): React.JSX.Element {
   );
 }
 
-/** The language the app is in, the one lessons explain Kurmancî in, how it looks, and the keyboard for Kurdish letters. */
+/**
+ * The language the app is in, the one lessons explain Kurmancî in, how it looks, the keyboard for Kurdish letters, and
+ * for an account whether the day's row shows on Home.
+ */
 export function DisplayPage(): React.JSX.Element {
   const { t, locale } = useI18n();
-  const { user } = useAuth();
+  const { user, isGuest } = useAuth();
   const { preference } = useTheme();
   const [keyboard] = useKeyboardPrefs();
   const page = usePage();
+  const onOff = useOnOff();
   return (
     <SettingsSection first>
       <SettingsRow icon="translate" title={t('settings.language')} value={LOCALE_LABEL[locale]} onPress={page('language')} />
       <SettingsRow icon="book" title={t('lessonLang.title')} value={user?.lessonLang ? lessonLangName(user.lessonLang) : undefined} onPress={page('lessonLanguage')} />
       <SettingsRow icon="palette" title={t('appearance.theme')} value={t(PREFERENCE_LABEL[preference])} onPress={page('theme')} />
       <SettingsRow icon="keyboard" title={t('keyboard.settings.title')} value={t(ACCENT_LABEL[keyboard.accentMode])} onPress={page('keyboard')} />
+      {isGuest ? null : (
+        <SettingsRow icon="flame" title={t('settings.homeToday.title')} value={onOff(user?.homeToday !== false)} onPress={page('homeToday')} />
+      )}
     </SettingsSection>
   );
 }

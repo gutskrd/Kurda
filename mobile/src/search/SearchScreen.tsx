@@ -85,7 +85,7 @@ export function SearchScreen({ onExit }: { onExit: () => void }): React.JSX.Elem
   const scopes = useMemo(() => (isGuest ? SCOPES.filter((s) => s !== 'people') : SCOPES), [isGuest]);
   const navigation = useNavigation<RootNavigation>();
   const { colors } = useTheme();
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const dir = useDirection();
   const insets = useSafeAreaInsets();
   // Nothing floats over the foot of this page: its last row only has to clear the home indicator.
@@ -323,7 +323,7 @@ export function SearchScreen({ onExit }: { onExit: () => void }): React.JSX.Elem
   return (
     <GradientBackground>
       <View style={[styles.controls, { paddingTop: insets.top + spacing.xs }]}>
-        {/* Back, and the field in the magnifier and bell's place: the page grows out of the tapped magnifier (theme/origin), with the keyboard up at once. */}
+        {/* Back, and the field in the magnifier's place: the page grows out of the tapped magnifier (theme/origin), with the keyboard up at once. */}
         <View style={[styles.bar, { flexDirection: dir.row }]}>
           <BackButton onPress={onExit} />
           <View style={styles.fieldWrap}>
@@ -398,7 +398,7 @@ export function SearchScreen({ onExit }: { onExit: () => void }): React.JSX.Elem
                   's-' + u.userId,
                   <Avatar name={u.username} size={40} photoUrl={u.avatarUrl ?? undefined} />,
                   u.username,
-                  u.mutualCount > 0 ? mutualText(t, u.mutualCount) : (u.displayName ?? null),
+                  u.mutualCount > 0 ? mutualText(t, u.mutualCount, locale) : (u.displayName ?? null),
                   () => navigation.navigate('UserProfile', { userId: u.userId }),
                   u.username,
                 ),

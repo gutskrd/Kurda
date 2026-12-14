@@ -79,11 +79,14 @@ async function open(onRestored?: (s: Streak) => void) {
   return view;
 }
 
-/** Every buzz from here to the end of `run`. */
+/**
+ * Every buzz that says what the restore did, from here to the end of `run`. The soft press of its button and the sheet
+ * settling as it opens are felt too, and tested with those (theme/Pressable, theme/BottomSheet).
+ */
 async function feeling(run: (felt: HapticEvent[]) => Promise<void>): Promise<void> {
   const felt: HapticEvent[] = [];
   resetHaptics();
-  const stop = onHaptic((e) => felt.push(e));
+  const stop = onHaptic((e) => e !== 'press' && e !== 'tap' && felt.push(e));
   try {
     await run(felt);
   } finally {
@@ -102,7 +105,7 @@ describe('a streak that can be won back', () => {
     expect(screen.queryByText(/gems|buy|purchase/i)).toBeNull();
     expect(screen.queryByText(/hurry|lose|last chance|hours? left|minutes? left/i)).toBeNull();
     // The streak's own story is still all there under it.
-    expect(screen.getByText('A lesson today starts a streak')).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Best: 12 days. Start a new run.' })).toBeTruthy();
     expect(screen.getByLabelText('Longest streak: 12')).toBeTruthy();
     expect(screen.getByTestId('fire-steps')).toBeTruthy();
   });

@@ -10,6 +10,8 @@ export interface SheetAction {
   symbol?: string;
   /** Ticked: the one chosen now, where the menu picks one of a few (an order). */
   checked?: boolean;
+  /** Which group it belongs to, smallest first; groups are drawn apart, as sharing is from blocking. */
+  group?: number;
 }
 
 /** What a "⋯" asks for: its title, its actions, and the label for going back without one. */
@@ -59,9 +61,18 @@ export function showActions({ title, actions, cancel }: ActionRequest): void {
   );
 }
 
-/** The destructive actions after the others, each group in its given order. */
+/** Group by group, and in each the destructive actions after the others, each kind in its given order. */
 export function orderActions(actions: readonly SheetAction[]): SheetAction[] {
-  return [...actions.filter((a) => !a.destructive), ...actions.filter((a) => a.destructive)];
+  const groups = [...new Set(actions.map((a) => a.group ?? 0))].sort((a, b) => a - b);
+  return groups.flatMap((g) => {
+    const mine = actions.filter((a) => (a.group ?? 0) === g);
+    return [...mine.filter((a) => !a.destructive), ...mine.filter((a) => a.destructive)];
+  });
+}
+
+/** Whether an ordered action starts a new group, so a line is drawn above it. */
+export function startsGroup(ordered: readonly SheetAction[], i: number): boolean {
+  return i > 0 && (ordered[i]!.group ?? 0) !== (ordered[i - 1]!.group ?? 0);
 }
 
 /**
@@ -69,13 +80,21 @@ export function orderActions(actions: readonly SheetAction[]): SheetAction[] {
  * the one chosen is found again by `chosenAction`. Pictures are iOS's alone, since Android's menus show none.
  */
 export function menuActions(ordered: readonly SheetAction[], os: string): MenuAction[] {
-  return ordered.map((a, i) => ({
+  const items: MenuAction[] = ordered.map((a, i) => ({
     id: String(i),
     title: a.label,
     ...(a.destructive ? { attributes: { destructive: true } } : {}),
     ...(a.checked ? { state: 'on' as const } : {}),
     ...(a.symbol && os === 'ios' ? { image: a.symbol } : {}),
   }));
+  // iOS draws each group as an inline section with a divider between; Android's menu keeps one plain list.
+  if (os !== 'ios' || !ordered.some((_, i) => startsGroup(ordered, i))) return items;
+  const sections: MenuAction[] = [];
+  items.forEach((item, i) => {
+    if (i === 0 || startsGroup(ordered, i)) sections.push({ id: `group-${sections.length}`, title: '', displayInline: true, subactions: [] });
+    sections[sections.length - 1]!.subactions!.push(item);
+  });
+  return sections;
 }
 
 /** The action the system menu says was chosen, by the name `menuActions` gave it. */

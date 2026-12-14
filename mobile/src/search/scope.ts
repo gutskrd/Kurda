@@ -6,7 +6,7 @@
 import { foldDiacritics } from '@kurda/shared';
 import { GAME_CARDS, GAME_MEANING, type GameCard, type GameRoute } from '../games/gameCards';
 import type { TranslationKey } from '../i18n/translations';
-import type { IconName } from '../theme/icon-paths';
+import type { IconName } from '../theme/Icon';
 
 export type Scope = 'all' | 'people' | 'words' | 'lessons' | 'games';
 
@@ -70,7 +70,7 @@ export function gameDestinations(cards: readonly GameCard[]): Destination[] {
         labelKey: WAY_NAME[way.key] ?? card.name,
         // Game names are Kurmancî in every language, so "impostor", or "peyvok" for its battle, still finds them.
         alsoKeys: [card.name, ...(GAME_MEANING[card.emblem] ? [GAME_MEANING[card.emblem]!] : []), ...(WAY_MEANING[way.key] ? [WAY_MEANING[way.key]!] : [])],
-        icon: way.label === 'games.mode.friends' ? 'people' : (GAME_GLYPH[card.key] ?? 'play'),
+        icon: way.label === 'games.mode.friends' ? 'people' : (GAME_GLYPH[card.key] ?? 'game'),
         route: way.route,
         ...(way.params ? { params: way.params } : null),
       })),

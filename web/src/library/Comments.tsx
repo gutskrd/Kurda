@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import type { ReplyRule } from '@kurda/shared';
 import { useAuth } from '../auth/AuthProvider';
 import { describeError } from '../lib/api';
 import { Button, useDoneFlash, useNudge } from '../components/Button';
@@ -7,6 +8,9 @@ import { ErrorState } from '../components/states';
 import { CommentsSkeleton } from '../components/skeletons';
 import { VoicePlayer } from '../components/VoicePlayer';
 import { CountWords, useCountForms } from '../components/Count';
+import { LockIcon } from '../components/icons';
+import { repliesClosedText } from '../feed/replyRule';
+import { showNotice } from '../lib/notice';
 import { PostAuthor, type Author } from './PostAuthor';
 import { useT } from '../i18n/I18nProvider';
 import { SendError } from '../reports/SendError';
@@ -17,13 +21,15 @@ import { ReportAction } from '../reports/ReportAction';
 import { CommentLike } from './CommentLike';
 import { useOutbox, type Unsent } from '../chat/useOutbox';
 import { useOptimisticSend } from '../lib/optimistic';
+import '../feed/postAnswers.css';
 
 /**
  * Threaded comments on a library post or a Dîmen picture. Both APIs have the same shape at different paths, so the
  * surfaces differ only by a table of URLs. Replies load per branch on demand, since a popular thread is mostly
  * collapsed. A comment written here shows at once, newest first, marked as sending, and is sent through the chat's
  * outbox (chat/useOutbox.ts): one the server was not reached for stays with a retry, one it refused leaves with the
- * reason and its words back in the box.
+ * reason and its words back in the box. Where the post's author keeps replies to fewer people than this reader, a line
+ * says who in the box's place and no comment offers Reply; a refusal for that reason closes the thread the same way.
  */
 
 /** Which set of endpoints a thread talks to. */
@@ -87,7 +93,7 @@ function useCommentBox(
   surface: CommentSurface,
   postId: string,
   parentId: string | null,
-  on: { delivered: (comment: Comment) => void; count: (delta: number) => void; refused?: () => void },
+  on: { delivered: (comment: Comment) => void; count: (delta: number) => void; refused?: () => void; closed?: () => void },
 ) {
   const { client, user } = useAuth();
   const [draft, setDraft] = useState('');
@@ -98,6 +104,11 @@ function useCommentBox(
     onDelivered: (comment, localKey) => on.delivered({ ...comment, author: me, localKey }),
     onRefused: (refusal, body) => {
       on.count(-1);
+      // Closed to this reader since the page was drawn: the thread says so, in place of the box.
+      if (refusal.code === 'REPLIES_CLOSED' && on.closed) {
+        on.closed();
+        return;
+      }
       setError(refusal);
       setDraft((now) => now || body);
       on.refused?.();
@@ -150,10 +161,16 @@ export function Comments({
   postId,
   commentCount,
   surface = 'library',
+  replyRule,
+  closed = false,
 }: {
   postId: string;
   commentCount: number;
   surface?: CommentSurface;
+  /** Who the post's author lets reply, to say why when this reader may not. */
+  replyRule?: ReplyRule;
+  /** This reader may not reply. */
+  closed?: boolean;
 }): React.JSX.Element {
   const t = useT();
   const { short, whole } = useCountForms();
@@ -167,9 +184,17 @@ export function Comments({
   const [count, setCount] = useState(commentCount);
   useEffect(() => setCount(commentCount), [commentCount]);
   const onCountChange = useCallback((d: number) => setCount((n) => Math.max(0, n + d)), []);
+  const [closedHere, setClosedHere] = useState(false);
+  const shut = closed || closedHere;
+  const closedText = repliesClosedText(replyRule, t);
+  const onClosed = useCallback(() => {
+    showNotice(closedText);
+    setClosedHere(true);
+  }, [closedText]);
   const box = useCommentBox(surface, postId, null, {
     delivered: (comment) => setComments((list) => withNew(list, comment)),
     count: onCountChange,
+    closed: onClosed,
   });
 
   const load = useCallback(async () => {
@@ -198,14 +223,24 @@ export function Comments({
         )}
       </h2>
 
-      {status === 'signedIn' ? <CommentForm box={box} placeholder={t('comments.add')} /> : <p className="muted">{t('comments.signInToJoin')}</p>}
+      {shut ? (
+        <p className="replies-closed">
+          <LockIcon size={18} />
+          {closedText}
+        </p>
+      ) : status === 'signedIn' ? (
+        <CommentForm box={box} placeholder={t('comments.add')} dock />
+      ) : (
+        <p className="muted">{t('comments.signInToJoin')}</p>
+      )}
 
       {error && <ErrorState message={describeError(error, t)} onRetry={() => void load()} />}
 
       {shown === null ? (
         <CommentsSkeleton />
       ) : shown.length === 0 ? (
-        <p className="muted comments-empty">{t('comments.empty')}</p>
+        // Where nobody may reply, the empty line does not invite them to.
+        <p className="muted comments-empty">{t(shut ? 'comments.emptyClosed' : 'comments.empty')}</p>
       ) : (
         <ul className="comment-list">
           {shown.map(({ comment, pending }) => (
@@ -217,6 +252,8 @@ export function Comments({
               postId={postId}
               surface={surface}
               onCountChange={onCountChange}
+              shut={shut}
+              onClosed={onClosed}
             />
           ))}
         </ul>
@@ -233,6 +270,8 @@ function CommentNode({
   postId,
   surface,
   onCountChange,
+  shut,
+  onClosed,
 }: {
   comment: Comment;
   /** Still on its way, or not sent; such a comment offers only a retry. */
@@ -243,6 +282,10 @@ function CommentNode({
   surface: CommentSurface;
   /** +1 for a comment added anywhere in this branch, -1 for one removed. */
   onCountChange: (delta: number) => void;
+  /** Replies are closed to this reader, so none is offered. */
+  shut: boolean;
+  /** A reply was refused because they are. */
+  onClosed: () => void;
 }): React.JSX.Element {
   const t = useT();
   const { short, whole } = useCountForms();
@@ -260,6 +303,7 @@ function CommentNode({
     count: onCountChange,
     // The box closed as the reply went; it opens again with the words and the reason.
     refused: () => setReplying(true),
+    closed: onClosed,
   });
 
   const loadReplies = useCallback(async () => {
@@ -341,7 +385,7 @@ function CommentNode({
               held={held}
             />
           )}
-          {status === 'signedIn' && !removed && !held && (
+          {status === 'signedIn' && !removed && !held && !shut && (
             <button type="button" className="link-button" onClick={() => setReplying((v) => !v)}>
               {replying ? t('common.cancel') : t('comments.reply')}
             </button>
@@ -380,7 +424,7 @@ function CommentNode({
         </div>
       )}
 
-      {replying && (
+      {replying && !shut && (
         <CommentForm
           box={replyBox}
           placeholder={t('comments.replyTo', { name: comment.author.displayName?.trim() || comment.author.username })}
@@ -403,6 +447,8 @@ function CommentNode({
               postId={postId}
               surface={surface}
               onCountChange={onCountChange}
+              shut={shut}
+              onClosed={onClosed}
             />
           ))}
         </ul>
@@ -411,8 +457,18 @@ function CommentNode({
   );
 }
 
-/** Write a comment, or a reply when its box is a reply's. */
-function CommentForm({ box, placeholder, onSent }: { box: CommentBox; placeholder: string; onSent?: () => void }): React.JSX.Element {
+/** Write a comment, or a reply when its box is a reply's. The thread's own field docks as a bar on a phone (`dock`). */
+function CommentForm({
+  box,
+  placeholder,
+  onSent,
+  dock = false,
+}: {
+  box: CommentBox;
+  placeholder: string;
+  onSent?: () => void;
+  dock?: boolean;
+}): React.JSX.Element {
   const t = useT();
   const held = useAccountHeld();
   const off = useParentalOff('posts');
@@ -433,7 +489,7 @@ function CommentForm({ box, placeholder, onSent }: { box: CommentBox; placeholde
   if (off) return <ParentalNote className="comment-form" />;
 
   return (
-    <form className="comment-form" onSubmit={submit}>
+    <form className={dock ? 'comment-form comment-dock' : 'comment-form'} onSubmit={submit}>
       <textarea
         ref={field}
         className={`input comment-input ${nudged}`.trim()}

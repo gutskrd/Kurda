@@ -485,7 +485,7 @@ function Group({ groupId, className, onClose, openInfo = false, addFriends = fal
                 {name}
               </span>
               <span className="ghead-sub">
-                {typeof memberCount === 'number' ? membersLine(t, memberCount) : t('groups.members')}
+                {typeof memberCount === 'number' ? membersLine(t, memberCount, locale) : t('groups.members')}
               </span>
             </span>
           </button>

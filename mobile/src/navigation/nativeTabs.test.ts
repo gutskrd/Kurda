@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { nativeTabOptions, tabOrder } from './nativeTabs';
-import { TABS, type TabName } from './tabs';
-import { TAB_ICONS } from './tabIcons';
+import { nativeTabOptions, postTabOptions, tabOrder } from './nativeTabs';
+import { POST_TAB, TABS, type TabName } from './tabs';
+import { POST_ICON, TAB_ICONS } from './tabIcons';
+import { LOCALES, TRANSLATIONS } from '../i18n/translations';
 
 const tab = (name: TabName) => TABS.find((t) => t.name === name)!;
 const none = { messages: 0, gifts: 0 };
@@ -41,5 +42,21 @@ describe('the system tab bar', () => {
     expect(nativeTabOptions(tab('Profile'), 'Profîl', none).tabBarBadge).toBeUndefined();
     expect(nativeTabOptions(tab('Home'), 'Mal', { messages: 5, gifts: 2 }).tabBarBadge).toBeUndefined();
     expect(nativeTabOptions(tab('Learn'), 'Fêrbûn', { messages: 5, gifts: 2 }).tabBarBadge).toBeUndefined();
+  });
+
+  it('puts a “+” between the tabs that is never chosen, so pressing it opens the composer over the page you were on', () => {
+    const options = postTabOptions('Biweşîne');
+    expect(options.title).toBe('Biweşîne');
+    expect(options.tabBarSelectionEnabled).toBe(false);
+    expect((options.tabBarIcon as () => unknown)()).toEqual({ type: 'image', source: POST_ICON });
+  });
+
+  it('names the “+” in every language, apart from the four tabs', () => {
+    expect(TRANSLATIONS.ku[POST_TAB.labelKey]).toBe('Biweşîne');
+    for (const locale of LOCALES) {
+      const word = TRANSLATIONS[locale][POST_TAB.labelKey];
+      expect(word, locale).toBeTruthy();
+      expect(TABS.map((t) => TRANSLATIONS[locale][t.labelKey]), locale).not.toContain(word);
+    }
   });
 });

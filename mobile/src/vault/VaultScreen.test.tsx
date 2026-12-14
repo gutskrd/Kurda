@@ -161,7 +161,8 @@ describe('a member’s vault on the phone', () => {
     const client = serve([view(), after], [ok(sold)]);
     resetHaptics();
     const felt: string[] = [];
-    const off = onHaptic((e) => felt.push(e));
+    // What each step means; the soft press every button gives is tested with the buttons (theme/Pressable).
+    const off = onHaptic((e) => e !== 'press' && felt.push(e));
     try {
       renderWithProviders(<VaultScreen onExit={vi.fn()} />);
       fireEvent.click(await screen.findByRole('button', { name: 'Sell Gul' }));

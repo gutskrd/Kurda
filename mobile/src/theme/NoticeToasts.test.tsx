@@ -14,7 +14,12 @@ import { AccessibilityInfo } from 'react-native';
 import { renderWithProviders } from '../reports/testing/harness';
 import { patchReactNativeWeb } from '../reports/testing/rnWebPatches';
 import { showNotice } from './notice';
-import { NOTICE_MS, NoticeToasts } from './NoticeToasts';
+import { BANNER_FELT_MS, NOTICE_MS, NoticeToasts } from './NoticeToasts';
+import { duration } from './motion';
+import { onHaptic, setHapticDriver } from '../feedback/haptics';
+import type { HapticEvent } from '../feedback/hapticPacing';
+import { resetVibrationPref, setVibration } from '../feedback/vibrationPref';
+import { memoryStore } from '../keyboard/deviceStore';
 import { ARRIVAL_MS } from '../notifications/ArrivalToasts';
 import { announceArrival, arrivalsShown, toastsInApp } from '../notifications/arrivals';
 import { navigation } from '../play/testing/navigation';
@@ -40,10 +45,13 @@ describe('the app’s short notices', () => {
     expect(announce).toHaveBeenCalledTimes(1);
   });
 
-  it('closes when asked', () => {
+  it('goes when tapped, with no close button of its own', () => {
+    vi.useFakeTimers();
     renderWithProviders(<NoticeToasts />);
     act(() => showNotice('Not saved.'));
-    fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+    expect(screen.queryByRole('button', { name: 'Close' })).toBeNull();
+    fireEvent.click(screen.getByTestId('notice-words'));
+    act(() => vi.advanceTimersByTime(duration.base));
     expect(shown()).toEqual([]);
   });
 
@@ -54,8 +62,17 @@ describe('the app’s short notices', () => {
       for (const text of ['one', 'two', 'three', 'four']) showNotice(text);
     });
     expect(shown()).toEqual(['two', 'three', 'four']);
-    act(() => vi.advanceTimersByTime(NOTICE_MS));
+    act(() => vi.advanceTimersByTime(NOTICE_MS + duration.base));
     expect(shown()).toEqual([]);
+  });
+
+  it('can show a notice again once it has gone', () => {
+    vi.useFakeTimers();
+    renderWithProviders(<NoticeToasts />);
+    act(() => showNotice('Not saved.'));
+    act(() => vi.advanceTimersByTime(NOTICE_MS + duration.base));
+    act(() => showNotice('Not saved.'));
+    expect(shown()).toEqual(['Not saved.']);
   });
 });
 
@@ -79,21 +96,32 @@ describe('a notification that arrives while the app is open', () => {
   });
 
   it('opens what it is about when tapped, and goes', () => {
+    vi.useFakeTimers();
     navigation.navigate.mockClear();
     renderWithProviders(<NoticeToasts />);
     act(() => announceArrival({ id: 'p2', title: 'You moved up', body: '', data: PROMOTED }));
     fireEvent.click(screen.getByTestId('arrival-open'));
     expect(navigation.navigate).toHaveBeenCalledWith('Rankings', { board: 'xp', span: 'week' });
+    act(() => vi.advanceTimersByTime(duration.base));
     expect(arrived()).toHaveLength(0);
   });
 
-  it('draws the kind’s glyph where there is no picture, and closes when asked', () => {
+  it('draws the kind’s glyph where there is no picture, says when, and has no close button of its own', () => {
     renderWithProviders(<NoticeToasts />);
     act(() => announceArrival({ id: 'p3', title: 'Berfîn chose to stay connected', body: '', data: { kind: 'parental_leave', state: 'kept', teenName: 'Berfîn' } }));
-    expect(screen.getByTestId('arrival-toast').textContent).toContain('Berfîn chose to stay connected');
+    const toast = screen.getByTestId('arrival-toast');
+    expect(toast.textContent).toContain('Berfîn chose to stay connected');
+    expect(toast.textContent).toContain('just now');
     expect(screen.queryByTestId(/^notice-picture-/)).toBeNull();
-    fireEvent.click(screen.getByTestId('arrival-close'));
-    expect(arrived()).toHaveLength(0);
+    expect(screen.queryByRole('button', { name: 'Close' })).toBeNull();
+  });
+
+  it('wears the face of who it is from', () => {
+    renderWithProviders(<NoticeToasts />);
+    act(() => announceArrival({ id: 'p4', title: 'Rojda', body: 'Silav!', data: { screen: 'Chat', userId: 'u-rojda', username: 'rojda' } }));
+    const toast = screen.getByTestId('arrival-toast');
+    expect(toast.textContent).toContain('Silav!');
+    expect(screen.queryByTestId(/^notice-picture-/)).toBeNull();
   });
 
   it('goes by itself after a while, keeps at most three, and never shows one push twice', () => {
@@ -103,8 +131,75 @@ describe('a notification that arrives while the app is open', () => {
       for (const id of ['a', 'b', 'c', 'd', 'd']) announceArrival({ id, title: `Arrival ${id}`, body: '', data: { kind: 'league_safe' } });
     });
     expect(arrived().map((n) => n.textContent?.match(/Arrival \w/)?.[0])).toEqual(['Arrival b', 'Arrival c', 'Arrival d']);
-    act(() => vi.advanceTimersByTime(ARRIVAL_MS));
+    act(() => vi.advanceTimersByTime(ARRIVAL_MS - 1));
+    expect(arrived()).toHaveLength(3);
+    act(() => vi.advanceTimersByTime(1 + duration.base));
     expect(arrived()).toHaveLength(0);
+  });
+
+  it('goes when flicked up, and springs back from a nudge', () => {
+    vi.useFakeTimers();
+    renderWithProviders(<NoticeToasts />);
+    act(() => announceArrival({ id: 'p6', title: 'You moved up', body: '', data: PROMOTED }));
+    // The finger takes the card once it has moved up a little, and the push is measured from there, a frame at a time.
+    const swipe = (...ys: number[]): void => {
+      const card = screen.getByTestId('arrival-toast');
+      const at = (y: number) => [{ identifier: 1, clientX: 60, clientY: y, pageX: 60, pageY: y }];
+      fireEvent.touchStart(card, { touches: at(80), changedTouches: at(80) });
+      for (const y of ys) {
+        act(() => vi.advanceTimersByTime(16));
+        fireEvent.touchMove(card, { touches: at(y), changedTouches: at(y) });
+      }
+      fireEvent.touchEnd(card, { touches: [], changedTouches: at(ys.at(-1)!) });
+      act(() => vi.advanceTimersByTime(duration.base));
+    };
+    swipe(70, 65);
+    expect(arrived()).toHaveLength(1);
+    swipe(70, 40, 10);
+    expect(arrived()).toHaveLength(0);
+  });
+
+  it('stays while a finger rests on it', () => {
+    vi.useFakeTimers();
+    renderWithProviders(<NoticeToasts />);
+    act(() => announceArrival({ id: 'p5', title: 'You moved up', body: '', data: PROMOTED }));
+    const finger = [{ identifier: 1, clientX: 40, clientY: 40 }];
+    fireEvent.touchStart(screen.getByTestId('arrival-toast'), { touches: finger, changedTouches: finger });
+    act(() => vi.advanceTimersByTime(ARRIVAL_MS + duration.base));
+    expect(arrived()).toHaveLength(1);
+    fireEvent.touchEnd(screen.getByTestId('arrival-toast'), { touches: [], changedTouches: finger });
+    act(() => vi.advanceTimersByTime(ARRIVAL_MS + duration.base));
+    expect(arrived()).toHaveLength(0);
+  });
+
+  it('taps the hand lightly as one comes, once in a burst, and never with Vibration off', async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(100_000);
+    resetVibrationPref();
+    const felt: HapticEvent[] = [];
+    const restore = setHapticDriver(() => undefined);
+    const stop = onHaptic((e) => felt.push(e));
+    try {
+      renderWithProviders(<NoticeToasts />);
+      act(() => {
+        announceArrival({ id: 'h1', title: 'You moved up', body: '', data: PROMOTED });
+        showNotice('Not saved.');
+      });
+      vi.setSystemTime(100_000 + BANNER_FELT_MS - 1);
+      act(() => announceArrival({ id: 'h2', title: 'You stayed', body: '', data: { kind: 'league_safe' } }));
+      expect(felt).toEqual(['tap']);
+      vi.setSystemTime(100_000 + BANNER_FELT_MS);
+      act(() => announceArrival({ id: 'h3', title: 'You stayed again', body: '', data: { kind: 'league_safe' } }));
+      expect(felt).toEqual(['tap', 'tap']);
+      await setVibration(false, memoryStore());
+      vi.setSystemTime(100_000 + 3 * BANNER_FELT_MS);
+      act(() => announceArrival({ id: 'h4', title: 'Quietly', body: '', data: { kind: 'league_safe' } }));
+      expect(felt).toEqual(['tap', 'tap']);
+    } finally {
+      stop();
+      restore();
+      resetVibrationPref();
+    }
   });
 
   it('leaves to their own moments an invite, a gift and a badge', () => {

@@ -7,7 +7,7 @@ import { useReducedMotion } from '../a11y/useReducedMotion';
 import { useScreenReaderAnswer } from '../a11y/useScreenReader';
 import { useAuth } from '../auth/AuthContext';
 import { useI18n } from '../i18n/I18nContext';
-import { formatNumber } from '../i18n/format';
+import { formatCompact } from '../i18n/format';
 import { useCurrentRoute } from '../navigation/currentRoute';
 import { useFootRoomTaken } from '../navigation/footRoom';
 import type { RootNavigation } from '../navigation/rootStack';
@@ -140,7 +140,7 @@ function BagStrip({ arrivals, onTold, onGive }: { arrivals: readonly Landed[]; o
   const meaning = many ? null : giftMeaning(first.sku, locale);
   // The gift keeps its Kurdish name, set apart in the sentence around it, whatever the order of words.
   const [before = '', after = ''] = t('bag.news.landed').split('{item}');
-  const title = many ? t('bag.news.many', { count: formatNumber(arrivals.length, locale) }) : `${before}${first.name}${after}`;
+  const title = many ? t('bag.news.many', { count: formatCompact(arrivals.length, locale) }) : `${before}${first.name}${after}`;
   const hint = many ? t('bag.news.giveMany') : meaning ? t('bag.news.meaning', { meaning }) : t('bag.news.giveOne');
 
   // Slides up gently, or only fades under Reduce Motion; a live region speaks on Android only, so VoiceOver is told once.

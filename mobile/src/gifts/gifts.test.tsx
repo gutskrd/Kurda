@@ -1013,11 +1013,12 @@ describe('GiftUnwrap', () => {
       act(() => {
         vi.advanceTimersByTime(400);
       });
-      expect(felt).toEqual(['celebrate']);
+      // Skip's soft press, then the gift landing, once.
+      expect(felt).toEqual(['press', 'celebrate']);
       act(() => {
         vi.advanceTimersByTime(3000);
       });
-      expect(felt).toEqual(['celebrate']);
+      expect(felt).toEqual(['press', 'celebrate']);
     } finally {
       off();
       vi.useRealTimers();

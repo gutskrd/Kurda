@@ -365,7 +365,7 @@ export class ApiClient {
       const data = res.status === 204 ? (undefined as T) : ((await res.json()) as T);
       return { ok: true, data };
     }
-    let envelope: { code?: string; message?: string; requestId?: string; details?: unknown; reason?: unknown; reviewId?: unknown } = {};
+    let envelope: { code?: string; message?: string; requestId?: string; details?: unknown; reason?: unknown; reviewId?: unknown; problem?: unknown } = {};
     try {
       envelope = (await res.json()) as typeof envelope;
     } catch {
@@ -406,7 +406,12 @@ export class ApiClient {
         message: envelope.message ?? `request failed (${res.status})`,
         requestId: envelope.requestId,
         status: res.status,
-        ...(envelope.details !== undefined ? { details: envelope.details } : {}),
+        // A refused poll's reason sits beside the code too, and is kept as its details.
+        ...(envelope.details !== undefined
+          ? { details: envelope.details }
+          : typeof envelope.problem === 'string'
+            ? { details: { problem: envelope.problem } }
+            : {}),
         // A refused picture's reason and review sit beside the code rather than in `details`.
         ...(isPictureRejection(envelope)
           ? {

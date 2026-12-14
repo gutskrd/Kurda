@@ -4,7 +4,7 @@ import { z } from 'zod';
 import { lowerUuid } from '../http/ids.js';
 import { requireAccount } from '../plugins/auth.js';
 import { requireBirthMonth } from '../users/age.js';
-import { decorErrorCode, isWrittenPostType } from '@kurda/shared';
+import { REPLY_RULES, decorErrorCode, isWrittenPostType } from '@kurda/shared';
 import { checkPostPictures } from '../media/postMedia.js';
 import { postLimits } from './limits.js';
 import { assertUnrestricted, requireUnrestricted, voiceAttachable } from '../moderation/restrictions.js';
@@ -34,6 +34,7 @@ import type { TrustService } from '../trust/service.js';
 import { PostGate, sendRefusal } from '../trust/post-gate.js';
 import { pageQuery, queryUuid, queryWord } from '../http/query.js';
 import { staffActsOn } from '../admin/admin-gate.js';
+import { OPEN_ANSWERS, answersFor, castVote, quoteProblem, type PostAnswers } from './answers.js';
 
 const ADMIN_ROLES = ['admin', 'superadmin', 'content_editor'];
 /** A staff role: what a new post records as its author's role. */
@@ -59,6 +60,10 @@ const createBody = z.object({
   audioMediaId: z.string().max(512).optional(),
   language: z.string().max(16).optional(),
   decor: z.unknown().optional(),
+  // Bounded here; what a poll may be is `checkPoll`'s, answered 422 POLL_INVALID with its reason.
+  poll: z.object({ choices: z.array(z.string().max(1_000)).max(10), days: z.number().int().optional() }).optional(),
+  replyRule: z.enum(REPLY_RULES).optional(),
+  quoteOf: lowerUuid().optional(),
   publish: z.boolean().optional(),
 });
 
@@ -72,6 +77,7 @@ const updateBody = z.object({
   audioMediaId: z.string().max(512).nullable().optional(),
   language: z.string().max(16).optional(),
   decor: z.unknown().optional(),
+  replyRule: z.enum(REPLY_RULES).optional(),
 });
 
 const page = z.object({
@@ -118,12 +124,15 @@ export function registerLibraryRoutes(
    * one with where it stands: one waiting for a person as a short-lived private link, one taken down with no address at
    * all.
    */
-  const withAudioUrl = async <T extends LibraryPost>(post: T, viewerId: string | null) => {
+  const withAudioUrl = async <T extends LibraryPost>({ pollChoices: _choices, ...post }: T, viewerId: string | null, known?: Map<string, PostAnswers>) => {
     const own = viewerId !== null && viewerId === post.authorId;
+    // The poll as this reader may see it, who may answer, and the quoted post (answers.ts), read for a list at once.
+    const answers = (known ?? (await answersFor(app.db, [post.id], viewerId, publicUrl))).get(post.id) ?? OPEN_ANSWERS;
     const ownerLink = async (key: string) => (app.hasDecorator('pictures') ? ((await app.pictures.ownerLink(key))?.url ?? null) : publicUrl(key));
     const keys = (media: ReadonlyArray<{ mediaKey: string }>): string[] => media.map((m) => m.mediaKey);
     return {
       ...post,
+      ...answers,
       decor: own ? post.decor : decorFor(post.decor, keys(post.media), keys(shownPictures(post.media))),
       audioUrl: post.audioMediaId ? publicUrl(post.audioMediaId) : null,
       media: own
@@ -189,6 +198,9 @@ export function registerLibraryRoutes(
       const pictures = await checkPostPictures(app.db, req.user!.id, keys);
       if (!pictures.ok) return refuse(reply, { code: pictures.code, mediaKey: pictures.mediaKey });
       if (!(await audioOk(req, body.audioMediaId))) return reply.code(422).send(audioRefused);
+      // A quote that cannot be posted is refused before it counts toward the day, as a refused shape is.
+      const quote = body.quoteOf ? await quoteProblem(app.db, body.quoteOf, req.user!.id) : null;
+      if (quote) return refuse(reply, quote);
       // A draft reaches nobody, so it is gated when published; the service bounds how many a person keeps (429 DRAFT_LIMIT).
       const publish = body.publish !== false;
       if (publish) {
@@ -224,7 +236,8 @@ export function registerLibraryRoutes(
       viewerId: req.user?.id ?? null,
     });
     const withAuthor = await library.withAuthors(posts, (k) => (app.storage ? app.storage.publicUrl(k) : null));
-    return { posts: await Promise.all(withAuthor.map((p) => withAudioUrl(p, req.user?.id ?? null))) };
+    const answers = await answersFor(app.db, posts.map((p) => p.id), req.user?.id ?? null, publicUrl);
+    return { posts: await Promise.all(withAuthor.map((p) => withAudioUrl(p, req.user?.id ?? null, answers))) };
   });
 
   /** Read one post + increment views (public). */
@@ -236,6 +249,36 @@ export function registerLibraryRoutes(
     );
     return withAudioUrl(withAuthor!, req.user?.id ?? null);
   });
+
+  /**
+   * Vote in a post's poll, once: answered with the poll as the voter now sees it, counts included. Refused 404 when the
+   * poll is not there for them, 409 once it has closed or they have voted, and 403 on their own poll.
+   */
+  app.post(
+    '/library/posts/:id/poll/vote',
+    {
+      schema: { params: idParam, body: z.object({ choice: z.number().int().min(0).max(9) }) },
+      config: { rateLimit: { max: 60, windowMs: 60_000 } },
+      // A vote shows in the counts others read, like a heart, so a parent who switched posts off stops it too.
+      preHandler: [requireAccount, requireParental('posts')],
+    },
+    async (req, reply) => {
+      const res = await castVote(app.db, req.params.id, req.user!.id, req.body.choice);
+      if (res.ok) return { poll: res.poll };
+      switch (res.reason) {
+        case 'not-found':
+          return reply.code(404).send({ code: 'NOT_FOUND', message: 'no such poll' });
+        case 'own':
+          return reply.code(403).send({ code: 'OWN_POLL', message: 'you cannot vote in your own poll' });
+        case 'ended':
+          return reply.code(409).send({ code: 'POLL_ENDED', message: 'this poll has closed' });
+        case 'voted':
+          return reply.code(409).send({ code: 'ALREADY_VOTED', message: 'you have already voted in this poll' });
+        case 'choice':
+          return reply.code(422).send({ code: 'INVALID_CHOICE', message: 'no such choice in this poll' });
+      }
+    },
+  );
 
   /** Edit (author or admin). */
   app.patch(
@@ -298,7 +341,10 @@ export function registerLibraryRoutes(
         await assertUnrestricted(app.db, req.user!.id, 'media');
       }
       if (goingUp && own) {
-        const refused = await gate.check(req.user!.id, postWords(current));
+        // The quoted post's author may have closed it to them since the draft was written.
+        const quote = current.quoteOf ? await quoteProblem(app.db, current.quoteOf, req.user!.id) : null;
+        if (quote) return refuse(reply, quote);
+        const refused = await gate.check(req.user!.id, postWords({ ...current, poll: current.pollChoices ? { choices: current.pollChoices } : undefined }));
         if (refused) return sendRefusal(reply, refused);
       }
       const res = await library.setStatus(current.id, req.user!.id, !own, 'published');
@@ -335,7 +381,8 @@ export function registerLibraryRoutes(
     const { limit, offset } = req.query;
     const drafts = await library.drafts(req.user!.id, { limit, offset });
     const withAuthor = await library.withAuthors(drafts, publicUrl);
-    return { posts: await Promise.all(withAuthor.map((p) => withAudioUrl(p, req.user!.id))) };
+    const answers = await answersFor(app.db, drafts.map((p) => p.id), req.user!.id, publicUrl);
+    return { posts: await Promise.all(withAuthor.map((p) => withAudioUrl(p, req.user!.id, answers))) };
   });
 }
 
@@ -371,5 +418,15 @@ function refusalMessage(problem: Exclude<PostRejection, DecorRejection>): string
       return 'attach pictures you uploaded via /images/upload';
     case 'MEDIA_IN_USE':
       return 'this picture is already on a post';
+    case 'POLL_NEEDS_QUESTION':
+      return "a poll's question is the post's words, so write one";
+    case 'POLL_WITH_PICTURES':
+      return 'a post carries pictures or a poll, not both';
+    case 'POLL_INVALID':
+      return `the poll cannot be posted: ${problem.problem}`;
+    case 'QUOTE_NOT_FOUND':
+      return 'the post being quoted is not there';
+    case 'QUOTE_NOT_ALLOWED':
+      return "the post's author keeps quoting to fewer people";
   }
 }

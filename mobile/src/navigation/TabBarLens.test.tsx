@@ -63,7 +63,8 @@ describe('the tab bar’s lens', () => {
     const lens = await screen.findByTestId('tab-lens');
     expect(lens.getAttribute('aria-hidden')).toBe('true');
     const copy = within(lens).getByTestId('tab-lens-copy');
-    for (const name of ['Home', 'Learn', 'Messages', 'Profile']) expect(within(copy).getAllByText(name).length).toBeGreaterThan(0);
+    // The copy is one row with a drawn slot for each tab.
+    expect(copy.firstElementChild?.children).toHaveLength(4);
     expect(within(lens).queryAllByRole('tab')).toEqual([]);
     // The tabs a screen reader hears are the four real ones.
     expect(within(row).getAllByRole('tab')).toHaveLength(4);

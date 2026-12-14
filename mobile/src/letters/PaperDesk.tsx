@@ -240,6 +240,8 @@ export interface PaperDeskProps {
   inputRef?: React.MutableRefObject<TextInput | null>;
   /** Handed the sheet itself, for a host that sends it off folded (composer/PaperPlane.tsx). */
   sheetRef?: React.RefObject<View | null>;
+  /** A tool the host asks to be picked, from a button of its own; `n` goes up with each ask, so the same tool can be asked again. */
+  asked?: { tool: PaperTool; n: number } | null;
   testID?: string;
 }
 
@@ -266,6 +268,7 @@ export function PaperDesk({
   words = LETTER_WORDS,
   inputRef,
   sheetRef,
+  asked,
   testID,
 }: PaperDeskProps): React.JSX.Element {
   const { t, rtl } = useI18n();
@@ -372,6 +375,12 @@ export function PaperDesk({
     // Brings the tools and the sheet into sight together, to draw, stick on or choose a paper.
     if (next === 'draw' || next === 'stickers' || next === 'paper') host?.reveal(canvas.current, { once: true });
   };
+
+  const chooseNow = useRef(choose);
+  chooseNow.current = choose;
+  useEffect(() => {
+    if (asked) chooseNow.current(asked.tool);
+  }, [asked]);
 
   // ── drawing
 

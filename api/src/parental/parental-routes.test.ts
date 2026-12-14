@@ -43,6 +43,8 @@ const NEEDS_NO_GUARD: Record<string, string> = {
   // asked in the handler, for part of what the route does
   'POST /posts/:type/:id/:kind': 'asked for a like or a repost, not for a bookmark or for taking one back',
   'POST /story-games': 'asked for a game with other people, not for a story read alone',
+  // the reader's own wall, which nobody else sees
+  'POST /posts/:type/:id/not-interested': 'taking a post off one’s own wall',
   // taking back, leaving, ending and reporting are never refused
   'DELETE /library/posts/:id': 'deleting one’s own post',
   'POST /library/posts/:id/unpublish': 'taking one’s own post down',

@@ -1,16 +1,21 @@
 /**
- * How the wall can be ordered, read alike by the server and both apps. Most popular ranks by hearts, reposts and comments,
- * each counted once; most discussed by comments alone. The ranked orders look back over a time range, since "the most
- * liked post ever" is the same post every day.
+ * How the wall can be ordered, read alike by the server and both apps. For you puts the last days' posts first, lifted
+ * by hearts, reposts and comments and by being a friend's, then the rest newest first (api feed/forYou.ts). Most popular
+ * ranks by hearts, reposts and comments, each counted once; most discussed by comments alone. Those two look back over a
+ * time range, since "the most liked post ever" is the same post every day.
  */
-export const FEED_SORTS = ['newest', 'oldest', 'popular', 'discussed'] as const;
+export const FEED_SORTS = ['foryou', 'newest', 'oldest', 'popular', 'discussed'] as const;
 export type FeedSort = (typeof FEED_SORTS)[number];
 
 export const FEED_PERIODS = ['day', 'week', 'month', 'year', 'all'] as const;
 export type FeedPeriod = (typeof FEED_PERIODS)[number];
 
-/** The wall as it opens: the newest first. */
-export const DEFAULT_FEED_SORT: FeedSort = 'newest';
+/** The wall as the apps open it. The server reads a request without an order as newest first, as older builds mean it. */
+export const DEFAULT_FEED_SORT: FeedSort = 'foryou';
+
+/** How many posts the apps ask for: a first page small enough to arrive at once, then a few screens at a time. */
+export const FEED_FIRST_PAGE = 8;
+export const FEED_NEXT_PAGE = 10;
 /** A ranked wall looks back over everything until told otherwise. */
 export const DEFAULT_FEED_PERIOD: FeedPeriod = 'all';
 
@@ -26,6 +31,6 @@ export function isFeedPeriod(v: unknown): v is FeedPeriod {
 }
 
 /** Whether an order ranks posts, and so looks back over a time range. */
-export function sortRanks(sort: FeedSort): boolean {
+export function sortRanks(sort: FeedSort): sort is 'popular' | 'discussed' {
   return sort === 'popular' || sort === 'discussed';
 }

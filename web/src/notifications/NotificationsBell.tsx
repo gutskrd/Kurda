@@ -1,26 +1,18 @@
-import { Suspense, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Link, useLocation } from 'react-router-dom';
 import { localeDir } from '@kurda/shared';
 import { useAuth } from '../auth/AuthProvider';
-import { Button } from '../components/Button';
 import { BellIcon, CloseIcon, GearIcon, ReadAllIcon } from '../components/icons';
-import { NotificationsSkeleton } from './NotificationsSkeleton';
 import { wrapTab } from '../components/Sheet';
 import { useLocale, useT } from '../i18n/I18nProvider';
 import { lockPageScroll } from '../lib/scrollLock';
-import { lazyPart } from '../lib/lazyPart';
 import { useRail, useRailPresent } from '../social/RailProvider';
+import { ActivityBody, NOTIFICATION_SETTINGS_PATH, useUnreadActivity } from './ActivityView';
 import { useNotificationReads } from './reads';
-
-// The list is fetched when the bell first opens; until then the panel shows the skeleton it shows while loading.
-const NotificationList = lazyPart(() => import('./NotificationList').then((m) => m.NotificationList));
 
 /** Below this the panel is a sheet that fills the screen under the bar; above it, a panel hanging from the bell. */
 const PHONE = '(max-width: 560px)';
-
-/** The notification settings page in Settings (NotificationPrefsCard). */
-const NOTIFICATION_SETTINGS_PATH = '/app/settings/notifications';
 
 /**
  * The bell at the end of the top bar, with a dot when something is new. Messages are not listed, since conversations
@@ -33,7 +25,7 @@ export function NotificationsBell(): React.JSX.Element | null {
   const t = useT();
   const locale = useLocale();
   const present = useRailPresent();
-  const { data, loading, failed, refresh } = useRail();
+  const { refresh } = useRail();
   const reads = useNotificationReads();
   const [open, setOpen] = useState(false);
   const panelId = useId();
@@ -44,7 +36,7 @@ export function NotificationsBell(): React.JSX.Element | null {
   /** The distance from the bell's end edge to the window's, so the panel's end lines up with it. */
   const [anchor, setAnchor] = useState<number | null>(null);
 
-  const unread = reads.unread || (data.notifications.length === 0 ? data.unread.notifications : 0);
+  const unread = useUnreadActivity();
 
   // Moving to another page closes the panel.
   useEffect(() => setOpen(false), [pathname]);
@@ -100,42 +92,6 @@ export function NotificationsBell(): React.JSX.Element | null {
   if (!present || status !== 'signedIn') return null;
 
   const label = unread > 0 ? t('notifications.bellUnread', { count: unread }) : t('notifications.title');
-  // A removed one leaves the list at once, and the empty state shows when the last goes.
-  const items = data.notifications;
-
-  let body: React.ReactNode;
-  if (items.length > 0) {
-    body = (
-      <Suspense fallback={<NotificationsSkeleton />}>
-        <NotificationList items={items} reads={reads} onFollow={() => setOpen(false)} settingsTo={NOTIFICATION_SETTINGS_PATH} />
-      </Suspense>
-    );
-  } else if (loading) {
-    body = <NotificationsSkeleton />;
-  } else if (failed) {
-    body = (
-      <div className="bell-state" role="alert">
-        <p className="bell-state-title">{t('notifications.loadFailed')}</p>
-        <Button variant="secondary" size="sm" onClick={refresh}>
-          {t('common.retry')}
-        </Button>
-      </div>
-    );
-  } else {
-    body = (
-      <div className="bell-state">
-        <span className="bell-state-icon" aria-hidden="true">
-          <BellIcon size={24} />
-        </span>
-        <p className="bell-state-title">{t('notifications.emptyTitle')}</p>
-        <p className="bell-state-body">{t('notifications.emptyBody')}</p>
-        <Link to="/app/friends" className="btn btn-secondary btn-sm" onClick={() => setOpen(false)}>
-          {t('play.invite.findFriends')}
-        </Link>
-      </div>
-    );
-  }
-
   return (
     <div className="nav-bell-wrap">
       <button
@@ -198,7 +154,10 @@ export function NotificationsBell(): React.JSX.Element | null {
                 </div>
               )}
             </header>
-            <div className="bell-body">{body}</div>
+            <div className="bell-body">
+              {/* A removed one leaves the list at once, and the empty state shows when the last goes. */}
+              <ActivityBody onFollow={() => setOpen(false)} />
+            </div>
           </div>,
           document.body,
         )}

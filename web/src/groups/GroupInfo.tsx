@@ -18,7 +18,7 @@ import { Button } from '../components/Button';
 import { BlockIcon, DrawIcon, FlagIcon, HostIcon, InviteIcon, RemovePersonIcon, SafetyIcon, SignOutIcon, TrashIcon, UserIcon } from '../components/icons';
 import { useProfileModal } from '../profile/ProfileModal';
 import { ReportSheet } from '../reports/ReportSheet';
-import { useT, type Translate } from '../i18n/I18nProvider';
+import { useLocale, useT, type Translate } from '../i18n/I18nProvider';
 import { GroupAvatar } from './GroupAvatar';
 import { GroupEdit } from './GroupEdit';
 import { GroupAsk } from './GroupAsk';
@@ -66,6 +66,7 @@ export function GroupInfo({
   const { client, user } = useAuth();
   const leave = useLeaveGroup();
   const t = useT();
+  const locale = useLocale();
   const { openProfile } = useProfileModal();
   const [editing, setEditing] = useState(false);
   const [ask, setAsk] = useState<Ask | null>(null);
@@ -251,7 +252,7 @@ export function GroupInfo({
             {detail.description}
           </p>
         )}
-        <p className="ginfo-meta">{membersLine(t, detail.memberCount ?? detail.members.length)}</p>
+        <p className="ginfo-meta">{membersLine(t, detail.memberCount ?? detail.members.length, locale)}</p>
         {/* Sent only to admins and whoever set it: a new picture members do not see yet. */}
         {detail.photoPending && <PendingPhoto pending={detail.photoPending} words="pictureCheck.held.group" />}
       </header>

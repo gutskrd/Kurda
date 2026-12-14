@@ -97,10 +97,9 @@ function FeedPostBox({ picture }: { picture: boolean }): React.JSX.Element {
         {times(2, (j) => (
           <Skeleton key={`pill-${j}`} className="fcard-act-box" />
         ))}
+        <Skeleton className="fcard-act-box is-round" />
         <span className="fcard-actions-end">
-          {times(2, (j) => (
-            <Skeleton key={`round-${j}`} className="fcard-act-box is-round" />
-          ))}
+          <Skeleton className="fcard-act-box is-round" />
         </span>
       </footer>
     </article>

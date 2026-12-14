@@ -1,8 +1,80 @@
-/** The composer's head: Cancel or Back, what is being written with how much room is left, and Post. */
-import { useRef, useState } from 'react';
-import { WhyBubble } from '../components/Button';
-import { wholeCount } from '../components/Count';
-import { useLocale, useT } from '../i18n/I18nProvider';
+/**
+ * The composer's head: Cancel or Back, what is being written, the way to drafts kept from before, and a ⋯ menu of what
+ * is set less often (who may reply, a title, a source, and starting over).
+ */
+import type { ReplyRule } from '@kurda/shared';
+import { ConfirmButton } from '../components/ConfirmButton';
+import { LinkIcon, MoreIcon, NoteIcon, TextIcon, TrashIcon } from '../components/icons';
+import { usePopMenu } from '../feed/popMenu';
+import { RuleIcon } from '../feed/ReplyRuleSheet';
+import { useT } from '../i18n/I18nProvider';
+
+/** What the ⋯ menu offers; Start over only on a new post, whose draft it clears. */
+export interface ComposerMenuItems {
+  rule: ReplyRule;
+  onReplyRule: () => void;
+  title: boolean;
+  onTitle: () => void;
+  source: boolean;
+  onSource: () => void;
+  onStartOver?: () => void;
+}
+
+function ComposerMenu({ items, busy }: { items: ComposerMenuItems; busy: boolean }): React.JSX.Element {
+  const t = useT();
+  const menu = usePopMenu();
+  /** Closes the menu, then does what was picked. */
+  const pick = (then: () => void) => () => {
+    menu.close();
+    then();
+  };
+  return (
+    <span ref={menu.wrapRef} className={`msg-menu cmp-menu${menu.open ? ' is-open' : ''}`} onKeyDown={menu.onKeyDown}>
+      <button
+        ref={menu.buttonRef}
+        type="button"
+        className="msg-menu-btn cmp-menu-btn"
+        aria-haspopup="menu"
+        aria-expanded={menu.open}
+        aria-label={t('composer.more')}
+        title={t('composer.more')}
+        disabled={busy}
+        onClick={menu.toggle}
+      >
+        <MoreIcon size={22} weight="bold" />
+      </button>
+      {menu.open && (
+        <span ref={menu.listRef} className="msg-menu-list" role="menu" aria-label={t('composer.more')}>
+          <button type="button" role="menuitem" className="user-menu-item fcard-menu-item" aria-haspopup="dialog" onClick={pick(items.onReplyRule)}>
+            <RuleIcon rule={items.rule} size={18} /> {t('reply.sheet.open')}
+          </button>
+          <button type="button" role="menuitem" className="user-menu-item fcard-menu-item" onClick={pick(items.onTitle)}>
+            <TextIcon size={18} /> {items.title ? t('composer.removeTitle') : t('composer.addTitle')}
+          </button>
+          <button type="button" role="menuitem" className="user-menu-item fcard-menu-item" onClick={pick(items.onSource)}>
+            <LinkIcon size={18} /> {items.source ? t('composer.removeSource') : t('composer.addSource')}
+          </button>
+          {items.onStartOver && (
+            <>
+              <span role="separator" className="fcard-menu-sep" />
+              <ConfirmButton
+                role="menuitem"
+                className="user-menu-item fcard-menu-item is-danger"
+                title={t('composer.startOver')}
+                label={
+                  <>
+                    <TrashIcon size={18} /> {t('composer.startOver')}
+                  </>
+                }
+                onConfirm={pick(items.onStartOver)}
+              />
+            </>
+          )}
+        </span>
+      )}
+    </span>
+  );
+}
 
 export function ComposerHead({
   titleId,
@@ -10,8 +82,8 @@ export function ComposerHead({
   back,
   busy,
   onCancel,
-  count,
-  post,
+  drafts,
+  menu,
 }: {
   titleId: string;
   title: string;
@@ -19,75 +91,38 @@ export function ComposerHead({
   back: boolean;
   busy: boolean;
   onCancel: () => void;
-  /** The words used and allowed, shown while writing. */
-  count: { used: number; max: number } | null;
-  /** Post, left out while a picture is being edited or stickered. */
-  post: {
-    label: string;
-    ready: boolean;
-    /** Why an empty box cannot be posted, said when Post is pressed. */
-    emptyWhy: string | null;
-    /** The line under the box says why Post is not ready. */
-    blocked: boolean;
-    onPost: () => void;
-    onEmpty: () => void;
-  } | null;
+  /** Drafts kept from before, opened from the head's end; left out when there are none. */
+  drafts: { count: number; onOpen: () => void } | null;
+  /** The ⋯ menu, while the words are being written. */
+  menu: ComposerMenuItems | null;
 }): React.JSX.Element {
   const t = useT();
-  const locale = useLocale();
-  const postRef = useRef<HTMLButtonElement>(null);
-  const [postAsked, setPostAsked] = useState(0);
-  const left = count ? count.max - count.used : 0;
   return (
     <header className="cmp-head">
       <button type="button" className="cmp-cancel" onClick={onCancel} disabled={busy}>
         {back ? t('composer.back') : t('common.cancel')}
       </button>
-      <div className="cmp-heading">
-        <h2 className="cmp-title" id={titleId}>
-          {title}
-        </h2>
-        {count && (
-          // Always in sight while writing, as the server counts; read as what is left rather than as a fraction.
-          <p className={`cmp-count${left < 0 ? ' cmp-over' : ''}`} data-testid="composer-count">
-            <span aria-hidden="true">{t('composer.charCount', { n: wholeCount(count.used, locale), max: wholeCount(count.max, locale) })}</span>
-            <span className="sr-only">
-              {left < 0 ? t('composer.charsOver', { n: wholeCount(-left, locale) }) : t('composer.charsLeft', { n: wholeCount(left, locale) })}
-            </span>
-          </p>
-        )}
-      </div>
-      {post && (
-        <>
+      <h2 className="cmp-title" id={titleId}>
+        {title}
+      </h2>
+      <span className="cmp-head-end">
+        {drafts && (
           <button
-            ref={postRef}
             type="button"
-            className={`cmp-post${post.emptyWhy ? ' is-why' : ''}${busy ? ' is-busy' : ''}`}
-            onClick={() => {
-              if (post.emptyWhy) {
-                setPostAsked((n) => n + 1);
-                post.onEmpty();
-                return;
-              }
-              post.onPost();
-            }}
-            disabled={!post.ready && !post.emptyWhy && !busy}
-            aria-disabled={post.emptyWhy || busy ? true : undefined}
-            aria-busy={busy ? true : undefined}
-            aria-label={busy ? t('post.submitting') : undefined}
-            aria-describedby={post.blocked ? `${titleId}-why` : post.emptyWhy ? `${titleId}-empty` : undefined}
+            className="cmp-drafts glass"
+            onClick={drafts.onOpen}
+            disabled={busy}
+            aria-label={`${t('composer.drafts')} (${drafts.count})`}
+            title={t('composer.drafts')}
           >
-            <span className="btn-face">{post.label}</span>
-            {busy && <span className="btn-spinner" aria-hidden="true" />}
-          </button>
-          {post.emptyWhy && (
-            <span id={`${titleId}-empty`} hidden>
-              {post.emptyWhy}
+            <NoteIcon size={20} />
+            <span className="cmp-drafts-count" aria-hidden="true">
+              {drafts.count}
             </span>
-          )}
-          {post.emptyWhy && postAsked > 0 && <WhyBubble key={postAsked} anchor={postRef} text={post.emptyWhy} onGone={() => setPostAsked(0)} />}
-        </>
-      )}
+          </button>
+        )}
+        {menu && <ComposerMenu items={menu} busy={busy} />}
+      </span>
     </header>
   );
 }

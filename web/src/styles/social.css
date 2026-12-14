@@ -694,6 +694,12 @@
 .msg-menu-list .fcard-menu-item {
   min-height: 48px;
 }
+/* the hairline between a post menu's groups, so the heavier choices sit apart from the everyday ones */
+.fcard-menu-sep {
+  height: 1px;
+  margin: 4px 6px;
+  background: var(--border);
+}
 
 /* a chat message and its options (reports/MessageMenu.tsx `MessageLine`): nothing
    beside the bubble — held, right-clicked or reached by keyboard, the options open under it */
@@ -2355,5 +2361,112 @@ button.gift-bubble:active {
   }
   .bag-news.is-leaving {
     animation: gift-fade var(--dur) var(--ease-out) reverse both !important;
+  }
+}
+/*
+ * A brief confirmation such as "Saved · See all" (components/SnackBar.tsx): one at a time, as wide as a phone's bar of
+ * places and just above it, and above the way back to a lesson where that floats too. While the bar is there and
+ * nothing is laid over the page, it sits under the bar, so it rises from behind it and drops back behind it.
+ */
+.snack-region {
+  position: fixed;
+  z-index: 62;
+  left: calc(var(--space-4) + env(safe-area-inset-left, 0px));
+  right: calc(var(--space-4) + env(safe-area-inset-right, 0px));
+  bottom: calc(var(--bottom-chrome, env(safe-area-inset-bottom, 0px)) + var(--space-2));
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+}
+:root:has(.places-bar):not(:has(.modal-overlay, .sheet-overlay)) .snack-region {
+  z-index: 34;
+}
+:root:has(.lp-jump) .snack-region {
+  bottom: calc(var(--bottom-chrome, env(safe-area-inset-bottom, 0px)) + var(--space-4) + 44px + var(--space-3));
+}
+/* thick glass, as the bar and the top banners are; the one action in the text's own colour, bold */
+.snack {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  max-width: 440px;
+  min-height: 52px;
+  padding-block: 4px;
+  padding-inline: var(--space-4) var(--space-2);
+  border-radius: 18px;
+  background-color: var(--glass-fill-still);
+  -webkit-backdrop-filter: var(--glass-optics);
+  backdrop-filter: var(--glass-optics);
+  box-shadow:
+    inset 0 0 0 0.5px var(--glass-edge),
+    inset 0 1px 0 var(--glass-shine),
+    var(--glass-shadow);
+  color: var(--ink);
+  pointer-events: auto;
+  touch-action: none;
+  animation: snack-in 520ms var(--ease-spring) both;
+}
+.snack.is-leaving {
+  animation: snack-out 240ms cubic-bezier(0.4, 0, 1, 1) both;
+  pointer-events: none;
+}
+.snack-icon {
+  flex: none;
+}
+.snack-text {
+  flex: 1;
+  min-width: 0;
+  font-size: var(--text);
+  font-weight: 600;
+}
+.snack-action {
+  flex: none;
+  min-height: 40px;
+  padding-inline: var(--space-3);
+  border: 0;
+  border-radius: var(--r-pill);
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-size: var(--text);
+  font-weight: 700;
+  cursor: pointer;
+}
+.snack-action:hover {
+  background: color-mix(in srgb, var(--ink) 8%, transparent);
+}
+.snack-action:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+/* up from behind the bar with a little overshoot, and back down behind it */
+@keyframes snack-in {
+  from {
+    opacity: 0;
+    transform: translateY(calc(100% + var(--space-2)));
+  }
+  40% {
+    opacity: 1;
+  }
+}
+@keyframes snack-out {
+  to {
+    opacity: 0;
+    transform: translateY(calc(100% + var(--space-2)));
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .snack,
+  .snack.is-leaving {
+    animation-name: snack-fade;
+  }
+  .snack.is-leaving {
+    animation-direction: reverse;
+  }
+}
+@keyframes snack-fade {
+  from {
+    opacity: 0;
   }
 }

@@ -10,6 +10,7 @@ import {
   STORY_LENGTHS,
   STORY_LEVELS,
   cefrOf,
+  compactCount,
   isStoryLength,
   isStoryLevel,
   isStorySort,
@@ -279,7 +280,7 @@ export function LibraryFilterBar({
                     key={c.slug}
                     on={draft.category === c.slug}
                     label={categoryTitle(c, locale, t)}
-                    count={number(c.count)}
+                    count={compactCount(c.count, locale)}
                     countLabel={t('stories.library.categoryCount', { count: number(c.count) })}
                     onChoose={() => set({ category: c.slug })}
                   />

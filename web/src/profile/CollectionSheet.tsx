@@ -5,6 +5,7 @@ import {
   badgeDef,
   badgeViewFraction,
   badgesInOrder,
+  compactCount,
   giftWallGiving,
   giftWallItems,
   giftWallPlus,
@@ -374,7 +375,7 @@ function TopCards({ whose, onGarden }: { whose: CollectionOwner; onGarden: () =>
           {grown
             ? count === 1
               ? t('garden.profile.line.one')
-              : t('garden.profile.line', { count: new Intl.NumberFormat(locale).format(count) })
+              : t('garden.profile.line', { count: compactCount(count, locale) })
             : t('garden.profile.start')}
         </span>
       </span>

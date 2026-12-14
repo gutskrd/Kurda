@@ -396,7 +396,8 @@ describe('InviteSheet, its tickets', () => {
     resetHaptics();
     navigation.navigate.mockClear();
     felt = [];
-    stopFeeling = onHaptic((event) => felt.push(event));
+    // What sending means; the soft press every button gives is tested with the buttons (theme/Pressable).
+    stopFeeling = onHaptic((event) => event !== 'press' && felt.push(event));
   });
   afterEach(() => {
     stopFeeling();
@@ -428,9 +429,14 @@ describe('InviteSheet, its tickets', () => {
   });
 
   it('sets the tickets back down beside the reason when the invites are refused', async () => {
+    patchReactNativeWeb({ reduceMotion: false });
     testAuth.client = fakeClient(routes({ 'POST /play/invites': fail({ status: 404, code: 'NOT_FOUND', message: 'route not found' }) }));
     renderWithProviders(<InviteSheet target={{ kind: 'lobby', game: 'rhyme-match', lobbyId: 'm1', mode: 'group' }} onClose={() => undefined} />);
-    fireEvent.click(await screen.findByRole('checkbox', { name: 'Sipan' }));
+    await screen.findByRole('checkbox', { name: 'Sipan' });
+    // The sheet is felt as it settles open (theme/BottomSheet); from there on, the only buzz is the refusal's.
+    await waitFor(() => expect(felt).toEqual(['tap']));
+    felt = [];
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Sipan' }));
     fireEvent.click(screen.getByRole('button', { name: 'Send invites (1)' }));
     expect(await screen.findByText('This part of Hevalo isn’t available yet. Please try again later.')).toBeTruthy();
     expect(felt).toEqual(['error']);

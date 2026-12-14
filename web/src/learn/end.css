@@ -226,47 +226,6 @@
 .end-flame-day:focus {
   outline: none;
 }
-/* A counter's digits: each one that changes slides up and out as the next slides in. */
-.roll {
-  display: inline-flex;
-  font-variant-numeric: tabular-nums;
-}
-.roll-digit {
-  display: inline-block;
-  height: 1.1em;
-  overflow: hidden;
-  line-height: 1.1;
-}
-.roll-column {
-  display: flex;
-  flex-direction: column;
-  animation: roll-up 480ms var(--ease-spring) var(--roll-delay, 0ms) both;
-}
-@keyframes roll-up {
-  from {
-    transform: translateY(0);
-  }
-  to {
-    transform: translateY(-50%);
-  }
-}
-/* Or, under reduced motion, cross-fades in place. */
-.roll.is-fading .roll-column {
-  display: grid;
-  animation: none;
-}
-.roll.is-fading .roll-column > span {
-  grid-area: 1 / 1;
-  animation: fade 320ms ease-out var(--roll-delay, 0ms) both;
-}
-.roll.is-fading .roll-column > span:first-child {
-  animation-name: roll-away;
-}
-@keyframes roll-away {
-  to {
-    opacity: 0;
-  }
-}
 /* What the fire grew into, with two lines' room kept from the start so nothing moves when it arrives. */
 .end-flame-grew {
   max-width: 22em;
@@ -299,20 +258,29 @@
   padding-top: 8px;
   text-align: center;
 }
-/* A quiet panel with its name on top, holding the card, with room above for the medal standing half over its edge. */
+/* A quiet panel holding the hour's painting over the card, the medal standing between them half over the card's edge. */
 .streak-panel {
   display: grid;
+  gap: 8px;
   width: min(440px, 100%);
-  padding: 22px 10px 10px;
+  padding: 10px;
   border-radius: 40px;
   background: var(--surface-2);
 }
-.streak-panel-name {
-  margin: 0 0 76px;
-  color: var(--ink-3);
-  font-size: var(--text);
-  font-weight: 700;
-  letter-spacing: -0.01em;
+/*
+ * The painting (home/TodayScene.tsx) in the panel's corner, cut from the foot of the sheet's window so a short screen
+ * loses sky rather than the house and the three on the path, which stand clear of the medal's head.
+ */
+.streak-panel .today-scene {
+  max-height: 22svh;
+  min-height: 120px;
+  border-radius: 30px;
+}
+.streak-panel .today-scene-layer {
+  top: auto;
+  bottom: 0;
+  margin-top: 0;
+  margin-bottom: -24%;
 }
 .streak-card {
   position: relative;
@@ -582,7 +550,7 @@
   animation: none;
 }
 /* The way on was taken: the words go as the medal gathers itself (StreakMoment.tsx). */
-.end-week.is-leaving :is(.streak-card-title, .streak-card-cheer, .end-days, .end-week-stage, .end-freeze, .streak-panel-name) {
+.end-week.is-leaving :is(.streak-card-title, .streak-card-cheer, .end-days, .end-week-stage, .end-freeze, .streak-panel .today-scene) {
   opacity: 0;
   transition: opacity 180ms var(--ease-out);
 }

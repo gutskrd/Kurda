@@ -653,7 +653,7 @@ export class GdprService {
       family: await exportFamily(this.pool, userId),
       // direct and group messages both ways, with who sent each (gdpr/messages-export.ts)
       messages: await exportMessages(this.pool, userId),
-      // comments, tags, friends and blocks (gdpr/social-export.ts)
+      // comments, tags, friends, blocks, mutes and posts marked not interested (gdpr/social-export.ts)
       ...(await exportSocial(this.pool, userId, publicUrl)),
       // phones, notification settings, the security log, reports, decisions, reviews and recordings (gdpr/account-export.ts)
       ...(await exportAccount(this.pool, userId, this.deps.addressSecret ?? null)),
@@ -877,6 +877,8 @@ export async function eraseAccountData(executor: Pick<pg.Pool, 'query'>, userId:
     [libraryPosts.rows.map((r) => r.id), imagePosts.rows.map((r) => r.id)],
   );
   await q(`DELETE FROM post_engagements WHERE user_id = $1`);
+  // Their votes in others' polls go too, so the counts no longer hold them.
+  await q(`DELETE FROM post_poll_votes WHERE user_id = $1`);
 
   // their comments elsewhere: emptied and uncounted, as a deleted comment is
   await q(
@@ -1012,6 +1014,8 @@ export async function eraseAccountData(executor: Pick<pg.Pool, 'query'>, userId:
   // and the parents or teens they were connected to, which ends those links (parental/gdpr.ts)
   await eraseParental(executor, userId);
   await q(`DELETE FROM blocks WHERE blocker_id = $1 OR blocked_id = $1`);
+  await q(`DELETE FROM muted_users WHERE user_id = $1 OR muted_id = $1`);
+  await q(`DELETE FROM posts_not_interested WHERE user_id = $1 OR author_id = $1`);
   await q(`DELETE FROM device_tokens WHERE user_id = $1`);
   await q(`DELETE FROM notification_prefs WHERE user_id = $1`);
   await q(`DELETE FROM notifications WHERE user_id = $1`);
@@ -1040,7 +1044,7 @@ export async function eraseAccountData(executor: Pick<pg.Pool, 'query'>, userId:
        profile_photo_key = NULL, pending_profile_photo_key = NULL, selected_avatar_key = NULL, country = NULL,
        favorite_poem_id = NULL, favorite_story_id = NULL, last_seen_at = NULL,
        consent_version = NULL, consented_at = NULL, analytics_consent = false,
-       profile_sections = '{}'::jsonb, leagues_enabled = NULL
+       profile_sections = '{}'::jsonb, leagues_enabled = NULL, home_today = true
      WHERE id = $1`,
   );
 

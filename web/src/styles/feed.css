@@ -336,12 +336,12 @@
   font-size: var(--text);
   line-height: 1.4;
 }
-/* share, gift and save sit together at the far end */
+/* save alone at the far end */
 .fcard-actions-end {
   display: flex;
   margin-inline-start: auto;
 }
-/* counts too long for one line even shrunk: share, gift and save go under them, at the end */
+/* counts too long for one line even shrunk: the buttons past them go under them, save still at the end */
 .fcard-actions[data-crowded] {
   flex-wrap: wrap;
   row-gap: 4px;
@@ -362,26 +362,28 @@
   width: 20px;
   margin-inline: calc((var(--act-box) - 20px) / 2);
 }
+/* a liked heart and its count in red; let go, the empty heart fades back from red to ink */
+.fcard-like {
+  transition: color 240ms var(--ease-out);
+}
 .fcard-like.is-on {
   color: var(--like);
-}
-/* the count beside a liked heart stays in ink: the heart says it, the number counts it */
-.fcard-like.is-on .fcard-count {
-  color: var(--ink);
 }
 /* a repost you made: the arrows and their count in green */
 .fcard-repost.is-on {
   color: var(--success);
 }
-/* the fill lands rather than appears, so a tap feels answered — a tap here, not a page that loaded liked */
+/* the fill lands rather than appears, swelling a touch past its size and settling, so a tap feels answered — a tap
+   here, not a page that loaded liked */
 .fcard-like.just-on.is-on svg,
 .fcard-repost.just-on.is-on svg,
 .fcard-save.just-on.is-on svg {
-  animation: fcard-pop var(--dur-slow) var(--ease-spring);
+  animation: fcard-pop 360ms var(--ease-out);
 }
 @keyframes fcard-pop {
-  from { transform: scale(0.7); }
-  to { transform: scale(1); }
+  0% { transform: scale(0.6); }
+  45% { transform: scale(1.18); }
+  100% { transform: scale(1); }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -416,13 +418,54 @@
 }
 
 /* The chips over the posts while the wall is narrowed; empty, it takes no room. */
+/* For you's last days end here: a ringed check and two quiet lines, the older posts under them. */
+.feed-caught-up {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: var(--space-8) var(--space-4) var(--space-6);
+  border-bottom: 1px solid var(--separator);
+  text-align: center;
+}
+.feed-caught-up-mark {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin-bottom: var(--space-2);
+  border-radius: var(--r-pill);
+  border: 2px solid var(--accent-text);
+  color: var(--accent-text);
+}
+.feed-caught-up-title {
+  font-family: var(--font-sans);
+  font-size: var(--text);
+  font-weight: 600;
+  color: var(--ink);
+}
+.feed-caught-up-body {
+  max-width: 36ch;
+  font-size: var(--text);
+  color: var(--ink-3);
+}
+.feed-caught-up-action {
+  margin-top: var(--space-3);
+}
+@media (max-width: 640px) {
+  .container-feed .feed .feed-caught-up {
+    margin-inline: -16px;
+  }
+}
+
 .feed-filters {
   display: flex;
   align-items: center;
   gap: 8px;
 }
+/* Clear of the divider over it as well as the first post under it. */
 .feed-filters:not(:empty) {
-  margin-bottom: 18px;
+  margin-block: var(--space-3) 18px;
 }
 
 /* One + button for posting anything. */
@@ -578,4 +621,92 @@
   color: var(--ink-3);
   font-weight: 500;
   text-decoration: none;
+}
+
+/* ---- What's new: the wall's way in to the composer -------------------- */
+.whatsnew {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 64px;
+  margin: 4px 0 8px;
+  padding: 10px 0 14px;
+  border: 0;
+  border-bottom: 1px solid var(--separator);
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  text-align: start;
+  cursor: text;
+  -webkit-tap-highlight-color: transparent;
+}
+.whatsnew .friend-avatar {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  transition: transform var(--dur) var(--ease-out);
+}
+.whatsnew.is-pressed .friend-avatar {
+  transform: scale(0.94);
+}
+.whatsnew-text {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.whatsnew-name {
+  overflow: hidden;
+  font-weight: 600;
+  line-height: 1.25;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* One line tall; the prompt leaving rises out of it as the next rises in. */
+.whatsnew-roll {
+  position: relative;
+  display: block;
+  height: 1.35em;
+  overflow: hidden;
+  color: var(--ink-4);
+  line-height: 1.35;
+}
+.whatsnew-line {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  transition: color var(--dur) var(--ease-out);
+}
+.whatsnew:hover .whatsnew-line,
+.whatsnew:focus-visible .whatsnew-line {
+  color: var(--ink-3);
+}
+.whatsnew-line.is-coming {
+  animation: whatsnew-in 420ms var(--ease-emphasis) both;
+}
+.whatsnew-line.is-leaving {
+  position: absolute;
+  inset: 0 0 auto;
+  animation: whatsnew-out 420ms var(--ease-emphasis) both;
+}
+@keyframes whatsnew-in {
+  from {
+    opacity: 0;
+    transform: translateY(70%);
+    filter: blur(3px);
+  }
+}
+@keyframes whatsnew-out {
+  to {
+    opacity: 0;
+    transform: translateY(-70%);
+    filter: blur(3px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .whatsnew-line.is-coming,
+  .whatsnew-line.is-leaving {
+    animation: none;
+  }
 }

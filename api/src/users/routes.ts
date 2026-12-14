@@ -93,6 +93,8 @@ export const patchMeBodySchema = z
     country: z.string().regex(/^[A-Za-z]{2}$/).or(z.literal('')).optional(),
     /** take part in the weekly leagues; false leaves this week's league at once */
     leaguesEnabled: z.boolean().optional(),
+    /** show the day's row over Home's wall; hidden, the day's fire stays by Home's title */
+    homeToday: z.boolean().optional(),
   })
   .refine((body) => Object.keys(body).length > 0, { message: 'no fields to update' });
 
@@ -123,6 +125,7 @@ interface MeRow {
   birth_year: number | null;
   birth_month: number | null;
   leagues_enabled: boolean | null;
+  home_today: boolean;
   xp: number;
   skip_speaking: boolean;
   profile_visibility: string;
@@ -189,6 +192,8 @@ function toMe(row: MeRow) {
     restrictedMode: isBelowConsentAgeRow(row),
     /** Never chosen means in for adults and out for minors and unknown ages, read from age each time. */
     leaguesEnabled: row.leagues_enabled ?? isKnownAdultRow(row),
+    /** Home shows the day's row over the wall; false keeps only the fire by Home's title. */
+    homeToday: row.home_today ?? true,
     xp: row.xp,
     skipSpeaking: row.skip_speaking,
     profileVisibility: row.profile_visibility,
@@ -619,6 +624,7 @@ export function registerUserRoutes(server: FastifyInstance, config: AppConfig): 
       if (body.skipSpeaking !== undefined) add('skip_speaking', body.skipSpeaking);
       if (body.country !== undefined) add('country', body.country === '' ? null : body.country.toUpperCase());
       if (body.leaguesEnabled !== undefined) add('leagues_enabled', body.leaguesEnabled);
+      if (body.homeToday !== undefined) add('home_today', body.homeToday);
 
       if (body.timezone !== undefined) {
         // a zone the app's date code takes but the database does not would fail every query of the account's day

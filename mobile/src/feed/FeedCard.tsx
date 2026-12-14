@@ -38,6 +38,10 @@ import { DEFAULT_WRITING_FONT, type LetterDecor } from '@kurda/shared';
 import { PostOnPaper, PostStrip, decorated, useStripType } from './PostPaper';
 import { fontOf } from '../writing/faces';
 import { withStickers } from '../letters/stickerKit';
+import { showSnack } from '../theme/snack';
+import { PollBlock } from './PollBlock';
+import { QuoteCard } from './QuoteCard';
+import { RepostSheet } from './RepostSheet';
 
 /** The author's avatar: big enough to recognise, small enough for one line. */
 const AUTHOR = 32;
@@ -69,6 +73,8 @@ export interface PostEngagementState {
   likes: number;
   like: () => void;
   act: (kind: EngagementKind) => void;
+  /** Whether a tap on one of the three may go ahead: a guest is offered an account instead. */
+  may: (kind: EngagementKind) => boolean;
 }
 
 /**
@@ -79,6 +85,8 @@ export interface PostEngagementState {
 export function usePostEngagement(item: FeedItem, onChanged?: (next: FeedItem) => void): PostEngagementState {
   const { client } = useAuth();
   const { require } = useAccountGate();
+  const { t } = useI18n();
+  const navigation = useNavigation<RootNavigation>();
   const [likes, setLikes] = useState(0);
   // The engagement as the server last told it: the item's, or a fresher answer to a tap here.
   const [told, setTold] = useState(item.engagement);
@@ -90,6 +98,14 @@ export function usePostEngagement(item: FeedItem, onChanged?: (next: FeedItem) =
       if (res.ok) {
         setTold(res.data.engagement);
         onChanged?.({ ...item, engagement: res.data.engagement });
+        // A save is said once it is kept, with the way to the list it joined; letting one go is said quietly.
+        if (kind === 'bookmark') {
+          showSnack(
+            on
+              ? { icon: 'bookmark-fill', text: t('feed.savedSnack'), action: { label: t('feed.seeAllSaved'), onPress: () => navigation.navigate('Saved') } }
+              : { icon: 'bookmark', text: t('feed.unsavedSnack') },
+          );
+        }
       }
       return res;
     },
@@ -123,14 +139,15 @@ export function usePostEngagement(item: FeedItem, onChanged?: (next: FeedItem) =
     wishes.want('like', !now.current.liked, told.liked);
   }, [may, wishes, told]);
 
-  return { shown, likes, like, act };
+  return { shown, likes, like, act, may };
 }
 
 /**
- * The row of pills under a post: like, comments, repost, then gift, share and save at the far end, with the post's gifts
- * in a small row above them (PostGifts). Share opens a sheet that passes the post on, out of the app or to a friend in
- * chat (SharePostSheet), as the website's does; gift opens the gift sheet for this post, which says in one line when the
- * rules do not let a gift go yet. A post still being checked cannot be passed on or given to yet, so it has neither
+ * The row of pills under a post: like, comments, repost, share and gift together, then save alone at the far end, with the post's gifts
+ * in a small row above them (PostGifts). Repost on a written post opens a small sheet of Repost and Quote (RepostSheet); an
+ * older picture post cannot be quoted, so there it reposts at once. Share opens a sheet that passes the post on, out of
+ * the app or to a friend in chat (SharePostSheet), as the website's does; gift opens the gift sheet for this post, which
+ * says in one line when the rules do not let a gift go yet. A post still being checked cannot be passed on or given to yet, so it has neither
  * repost, gift nor share; nor is there a gift for one's own post, or for a child's profile.
  */
 export function PostActions({
@@ -146,7 +163,9 @@ export function PostActions({
   const { t, locale } = useI18n();
   const dir = useDirection();
   const { user } = useAuth();
+  const navigation = useNavigation<RootNavigation>();
   const [sharing, setSharing] = useState(false);
+  const [reposting, setReposting] = useState(false);
   const gifts = usePostGifts(item);
   const e = engage.shown;
   const count = (n: number): number | undefined => (n > 0 ? n : undefined);
@@ -177,18 +196,22 @@ export function PostActions({
         />
         {held ? null : (
           <Action
-            icon="repost"
+            icon={e.reposted ? 'repost-done' : 'repost'}
             on={e.reposted}
             tint={e.reposted ? colors.success : undefined}
             label={e.reposted ? t('repost.undo') : t('repost.do')}
             count={count(e.reposts)}
-            onPress={() => engage.act('repost')}
+            onPress={() => {
+              if (item.targetType !== 'library') engage.act('repost');
+              else if (engage.may('repost')) setReposting(true);
+            }}
           />
         )}
-        <View style={styles.spacer} />
-        {giftable ? <Action icon="gift" label={t('post.gift')} onPress={gifts.give} /> : null}
-        {/* Sharing has its own glyph: the paper plane means Messages and Send. */}
+        {/* The paper plane, as on Messages: one picture for passing something on. */}
         {held ? null : <Action icon="share" label={t('share.post')} onPress={() => setSharing(true)} />}
+        {giftable ? <Action icon="gift" label={t('post.gift')} onPress={gifts.give} /> : null}
+        {/* Save stands alone at the far end: it keeps the post for the reader, where the rest act on it for others. */}
+        <View style={styles.spacer} />
         <Action
           icon={e.bookmarked ? 'bookmark-fill' : 'bookmark'}
           tint={e.bookmarked ? colors.saved : undefined}
@@ -199,6 +222,21 @@ export function PostActions({
         />
       </ReachGroup>
       {sharing && !held ? <SharePostSheet item={item} onClose={() => setSharing(false)} /> : null}
+      {reposting && !held ? (
+        <RepostSheet
+          item={item}
+          reposted={e.reposted}
+          onRepost={() => {
+            setReposting(false);
+            engage.act('repost');
+          }}
+          onQuote={() => {
+            setReposting(false);
+            navigation.navigate('Compose', { quoteOf: item.id });
+          }}
+          onClose={() => setReposting(false)}
+        />
+      ) : null}
       {giftable ? gifts.sheet : null}
     </View>
     </>
@@ -216,6 +254,7 @@ export const FeedCard = memo(function FeedCard({
   standalone = false,
   onDeleted,
   onComment,
+  onWall = false,
 }: {
   item: FeedItem;
   /** Told the fresh totals, so a like does not reload the wall. */
@@ -226,6 +265,8 @@ export const FeedCard = memo(function FeedCard({
   onDeleted?: () => void;
   /** On the post's own page, where its comments already are: the comments pill goes to them. */
   onComment?: () => void;
+  /** On the home wall, whose menu offers Not interested and Mute (feed/quiet.ts); the wall leaves those posts out. */
+  onWall?: boolean;
 }): React.JSX.Element | null {
   const navigation = useNavigation<RootNavigation>();
   // A guest reads the wall; liking, reposting and saving are the account's (auth/AccountGate).
@@ -256,8 +297,9 @@ export const FeedCard = memo(function FeedCard({
       authorName: gone ? undefined : item.author.username,
       // Nobody else can open a post whose picture is still being checked, so it has no link to give yet.
       href: item.review === 'held' ? undefined : item.href,
+      replyRule: item.replyRule,
     },
-    { onDeleted, onActivate: open, onReport: () => setReporting(true), onBlocked: standalone ? onDeleted : undefined },
+    { onDeleted, onActivate: open, onReport: () => setReporting(true), onBlocked: standalone ? onDeleted : undefined, onWall },
   );
   const blocked = useHiddenByBlock();
   const openAuthor = useCallback(() => navigation.navigate('UserProfile', { userId: item.author.id }), [navigation, item.author.id]);
@@ -399,7 +441,20 @@ export const FeedCard = memo(function FeedCard({
         ) : null}
       </Bloom>
 
+      {/* A poll under the words and a quoted post under everything it shows, outside the double tap, which they would swallow. */}
+      {item.poll ? (
+        <View style={styles.answer}>
+          <PollBlock postId={item.id} poll={item.poll} />
+        </View>
+      ) : null}
+      {item.quoted ? (
+        <View style={styles.answer}>
+          <QuoteCard quoted={item.quoted} />
+        </View>
+      ) : null}
+
       <PostActions item={item} engage={engage} onComment={standalone && onComment ? onComment : open} />
+      {menu.sheet}
 
       {reporting ? (
         <ReportSheet
@@ -718,6 +773,7 @@ const styles = StyleSheet.create({
   written: { fontWeight: typography.weights.regular },
   pictures: { paddingHorizontal: layout.gutter, paddingBottom: spacing.xs + 2 },
   held: { paddingHorizontal: layout.gutter, paddingBottom: spacing.sm },
+  answer: { paddingHorizontal: layout.gutter, paddingBottom: spacing.xs + 2 },
   bloomLayer: { ...StyleSheet.absoluteFill, alignItems: 'center', justifyContent: 'center' },
   actions: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingHorizontal: layout.gutter, paddingTop: spacing.xs + 2 },
   // The row's gap either side of it counts once, which leaves room for one more digit when the counts are long.

@@ -1,5 +1,5 @@
 /** API contract types for the web client, matching the phone's (mobile/src/api/types.ts). */
-import type { AccountHold, FeedImage, LessonLang, LetterDecor, SupervisionState, LeagueTier, PendingPicture, PictureRejection, PictureReviewState, ProfileBadge, ProfileLeague, ProfileWordTag, RoadView, ShowcaseBadge, StreakRepairOffer, GardenGlimpse } from '@kurda/shared';
+import type { AccountHold, FeedImage, LessonLang, LetterDecor, SupervisionState, LeagueTier, PendingPicture, PictureRejection, PictureReviewState, PostPollView, PostQuoteView, ProfileBadge, ProfileLeague, ProfileWordTag, RoadView, ShowcaseBadge, StreakRepairOffer, GardenGlimpse, ReplyRule } from '@kurda/shared';
 
 import type { ChatGameRef, ChatMessageKind, ChatThanksRef, GiftCard, GroupNotifications, GroupStanding, MessageReactionExtras, PostGifts } from '@kurda/shared';
 
@@ -52,6 +52,8 @@ export interface SessionUser {
   minor?: boolean;
   /** Takes part in the weekly leagues (/me only). */
   leaguesEnabled?: boolean;
+  /** Home shows the day's row over the wall; false once hidden, when only the fire by the title stays (/me only). */
+  homeToday?: boolean;
   /** Set while a person checks the account before it may post or message (/me only); null or absent for nearly everyone. */
   accountHold?: AccountHold | null;
   /** A supervised teen's limits and where they stand today (/me only); null or absent for everyone else. */
@@ -281,6 +283,14 @@ export interface FeedItem {
   review?: PictureReviewState;
   /** The paper, face and drawing a written post is on (shared checkPostDecor); absent from an older API, null when plain. */
   decor?: LetterDecor | null;
+  /** Who may reply to and quote it; absent from an older API, which meant anyone. */
+  replyRule?: ReplyRule;
+  /** Whether this reader may reply and quote; for someone signed out, whether signing in would be enough. */
+  canReply?: boolean;
+  /** Its poll as this reader may see it (shared post-poll); null or absent, none. */
+  poll?: PostPollView | null;
+  /** The post it quotes, as a small card (shared post-replies); null or absent, none. */
+  quoted?: PostQuoteView | null;
 }
 
 /** The activity sections a profile can show, in the order they appear. */

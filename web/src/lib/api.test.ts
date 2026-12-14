@@ -133,6 +133,14 @@ describe('ApiClient', () => {
     if (!res.ok) expect(res.error.details).toEqual({ scope: 'chat', until: null });
   });
 
+  it('keeps a refused poll’s reason, which sits beside the code', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => jsonResponse(422, { code: 'POLL_INVALID', problem: 'repeated', message: 'choices repeat' })));
+    const client = new ApiClient('https://api.test', createTokenStorage(), () => {});
+    const res = await client.post('/library/posts', { body: 'Kîjan?' });
+    expect(res.ok).toBe(false);
+    if (!res.ok) expect(res.error).toMatchObject({ code: 'POLL_INVALID', details: { problem: 'repeated' } });
+  });
+
   // A ban mid-session answers a bare ACCOUNT_DISABLED; the refresh carries the reasons and appeal token.
   it('finds out why when the account is suspended mid-session', async () => {
     persistTokens({ accessToken: 'a', refreshToken: 'r' }, true);

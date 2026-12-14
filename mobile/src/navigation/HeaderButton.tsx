@@ -1,11 +1,10 @@
 import { createContext, useContext, type ReactNode } from 'react';
-import { Animated, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { Pressable, ReachGroup } from '../theme/Pressable';
 import { MIN_TOUCH_TARGET, REACH_OPEN } from '../a11y/a11y';
 import { ActionMenu } from '../theme/ActionMenu';
 import type { SheetAction } from '../theme/actionSheet';
 import { Icon, type IconName } from '../theme/Icon';
-import { useRing } from '../theme/animate';
 import { PressableScale } from '../theme/MotionParts';
 import { usePressOrigin } from '../theme/origin';
 import { useTheme } from '../theme/ThemeProvider';
@@ -29,11 +28,10 @@ const PILL_NUDGE = (PILL_BUTTON - MIN_TOUCH_TARGET) / 2;
 const InPill = createContext(false);
 
 /**
- * An icon button at the top of a page (the "+" on Home, the bell, the profile's menu): a 44pt disc of glass
+ * An icon button at the top of a page (search, a tab's "+", the profile's menu): a 44pt disc of glass
  * with a 22pt glyph. Buttons that belong together stand in one `ActionPill` and draw no disc of their own.
  *
- * `dot` marks something new without a number; `label` must say it too, since a screen reader cannot see the dot. `ring`
- * is a count that swings the glyph once each time it goes up, as a rung bell does.
+ * `dot` marks something new without a number; `label` must say it too, since a screen reader cannot see the dot.
  *
  * It reaches a fingertip past its edge (`reach="open"`); in a pill, neighbours meet exactly at the pill's middle.
  */
@@ -42,7 +40,6 @@ export function HeaderButton({
   label,
   onPress,
   dot = false,
-  ring = 0,
   testID,
 }: {
   icon: IconName;
@@ -50,21 +47,16 @@ export function HeaderButton({
   label: string;
   onPress: () => void;
   dot?: boolean;
-  ring?: number;
   testID?: string;
 }): React.JSX.Element {
   const { colors } = useTheme();
   const grouped = useContext(InPill);
-  const swing = useRing(ring);
   // A page this opens grows out of the button, inside a pill too.
   const origin = usePressOrigin();
   const glass = useGlassShape('control');
   const marks = (
     <>
-      {/* Swung from its top, where a bell hangs. */}
-      <Animated.View style={{ transformOrigin: 'top center', transform: [{ rotate: swing.rotate }] }}>
-        <Icon name={icon} size={GLYPH} color={colors.textPrimary} />
-      </Animated.View>
+      <Icon name={icon} size={GLYPH} color={colors.textPrimary} />
       {dot ? (
         <View
           style={[styles.dot, grouped && styles.dotInPill, { backgroundColor: colors.primary, borderColor: colors.barFill }]}
@@ -133,7 +125,7 @@ export function HeaderMenu({
 }
 
 /**
- * Header buttons that belong together, in one rounded shape: search and the bell, or a group's people and its menu. One
+ * Header buttons that belong together, in one rounded shape: a group's people and its menu, say. One
  * shape reads as one thing in the corner. The buttons touch, so their group gives neither any sideways reach.
  */
 export function ActionPill({ children }: { children: ReactNode }): React.JSX.Element {

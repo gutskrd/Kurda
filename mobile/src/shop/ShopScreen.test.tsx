@@ -257,8 +257,8 @@ describe('the Shop, by kind', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Buy' }));
     await waitFor(() => expect(client.calls.some((c) => c.path === '/shop/purchase')).toBe(true));
     expect(client.calls.find((c) => c.path === '/shop/purchase')?.body).toMatchObject({ sku: 'bg-made-gola-sin', expectedPrice: 400 });
-    // Bought: felt as it lands, as a purchase that failed would be.
-    await waitFor(() => expect(felt).toEqual(['tap']));
+    // Buy's soft press, then the purchase felt as it lands, as one that failed would be.
+    await waitFor(() => expect(felt).toEqual(['press', 'tap']));
     stop();
     // Said in the sheet it was bought from, with what is left in the purse, and no system box to dismiss.
     expect(await screen.findByTestId('shop-bought')).toBeTruthy();

@@ -55,7 +55,8 @@ export function SharePost({ item }: { item: FeedItem }): React.JSX.Element {
         title={t('share.post')}
         onClick={() => setOpen(true)}
       >
-        <ShareIcon size={24} />
+        {/* The size of its neighbours; the glyph itself is drawn to look as large as they do. */}
+        <ShareIcon size={20} />
       </button>
 
       {open && (

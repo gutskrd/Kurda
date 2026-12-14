@@ -311,3 +311,46 @@ describe('stickers on a post', () => {
     expect(isEmptyComposerDraft({ ...emptyPostDraft(1), decor: { paper: DEFAULT_PAPER, strokes: [], notes: [] } })).toBe(true);
   });
 });
+
+describe('a poll, who may reply, and a quote', () => {
+  const written = (over: Partial<PostDraft> = {}): PostDraft => ({ ...emptyPostDraft(0), body: 'Kîjan çêtir e?', ...over });
+
+  it('sends the poll with its length, letting an unused third choice go', () => {
+    const draft = written({ poll: { choices: [' Çay ', 'Qehwe', ''], days: 3 } });
+    expect(toPostRequest(draft)).toEqual({ type: 'gotin', body: 'Kîjan çêtir e?', poll: { choices: ['Çay', 'Qehwe'], days: 3 }, decor: null });
+    // The checks read the poll as it will go, so the empty third box does not hold Post back.
+    expect(canPost(postContent(draft))).toEqual({ ok: true, type: 'gotin' });
+  });
+
+  it('holds a poll back for a missing question or an empty choice, as the server would', () => {
+    expect(canPost(postContent(written({ body: '', poll: { choices: ['Çay', 'Qehwe'], days: 1 } })))).toEqual({ ok: false, problem: { code: 'POLL_NEEDS_QUESTION' } });
+    expect(canPost(postContent(written({ poll: { choices: ['Çay', ''], days: 1 } })))).toEqual({ ok: false, problem: { code: 'POLL_INVALID', problem: 'empty' } });
+    expect(canPost(postContent(written({ poll: { choices: ['Çay', 'çay'], days: 1 } })))).toMatchObject({ ok: false, problem: { code: 'POLL_INVALID' } });
+  });
+
+  it('sends who may reply only when it is not everyone, and the post it quotes', () => {
+    expect(toPostRequest(written({ replyRule: 'anyone' }))).toEqual({ type: 'gotin', body: 'Kîjan çêtir e?', decor: null });
+    expect(toPostRequest(written({ replyRule: 'friends', quoteOf: 'q1' }))).toEqual({ type: 'gotin', body: 'Kîjan çêtir e?', replyRule: 'friends', quoteOf: 'q1', decor: null });
+  });
+
+  it('keeps the poll, the rule and the quote in the draft on the phone', () => {
+    const state: ComposerState = { draft: written({ poll: { choices: ['Çay', ''], days: 7 }, replyRule: 'author', quoteOf: 'q1' }), pictures: [] };
+    const back = fromStoredDraft(toStoredDraft(state, 5), 5);
+    expect(back.draft).toMatchObject({ poll: { choices: ['Çay', ''], days: 7 }, replyRule: 'author', quoteOf: 'q1' });
+    // A poll alone, without a word written in it, is nothing to keep.
+    expect(isEmptyComposerDraft({ ...emptyPostDraft(0), poll: { choices: ['', ''], days: 1 } })).toBe(true);
+    expect(isEmptyComposerDraft({ ...emptyPostDraft(0), quoteOf: 'q1' })).toBe(false);
+  });
+
+  it('changes who may reply on an edit, and only when it changed', () => {
+    const before = post({ body: 'Silav', replyRule: 'friends' });
+    const opened = fromPost(before);
+    expect(opened.draft.replyRule).toBe('friends');
+    expect(toUpdateRequest(before, opened)).toEqual({});
+    expect(toUpdateRequest(before, { ...opened, draft: { ...opened.draft, replyRule: 'author' } })).toEqual({ replyRule: 'author' });
+    // A post from before the rule was is open to anyone.
+    const older = post({ body: 'Silav' });
+    expect(fromPost(older).draft.replyRule).toBe('anyone');
+    expect(toUpdateRequest(older, fromPost(older))).toEqual({});
+  });
+});

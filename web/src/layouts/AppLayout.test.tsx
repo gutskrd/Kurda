@@ -98,7 +98,7 @@ describe('the app’s shell on a phone', () => {
     expect(main).not.toContainElement(bar);
   });
 
-  it('keeps the brand, and search and the bell in one pill, at the top of a root, and no menu', async () => {
+  it('keeps the brand, and search alone in its pill, at the top of a root, and no menu', async () => {
     signIn();
     serve();
     width(true);
@@ -106,7 +106,8 @@ describe('the app’s shell on a phone', () => {
     expect(await topBar().findByRole('link', { name: 'Hevalo home' })).toHaveAttribute('href', '/app');
     const pill = within(container.querySelector<HTMLElement>('.nav-pill')!);
     expect(pill.getByRole('button', { name: 'Search' })).toBeInTheDocument();
-    expect(await pill.findByRole('button', { name: 'Notifications' })).toBeInTheDocument();
+    // notifications are the inbox's Activity on a phone, not a bell up here
+    expect(pill.queryByRole('button', { name: 'Notifications' })).toBeNull();
     // nothing is folded away, and the way back is for a page you went into
     expect(screen.queryByRole('button', { name: /^Menu/ })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Back' })).toBeNull();
@@ -120,7 +121,7 @@ describe('the app’s shell on a phone', () => {
     expect(await screen.findByRole('heading', { name: 'The alphabet' })).toBeInTheDocument();
     expect(topBar().getByRole('button', { name: 'Back' })).toBeInTheDocument();
     expect(topBar().queryByRole('link', { name: 'Hevalo home' })).toBeNull();
-    // search and the bell are where they were a page ago
+    // search is where it was a page ago
     expect(topBar().getByRole('button', { name: 'Search' })).toBeInTheDocument();
     expect(placesBar()).toBeNull();
     expect(document.querySelector('.places-bar')).toBeNull();
@@ -131,8 +132,8 @@ describe('the app’s shell on a phone', () => {
     serve();
     width(true);
     visit('/app/badges');
-    // the bell is there once the session is back, and with the session the places a way back can lead to
-    await screen.findByRole('button', { name: 'Notifications' });
+    // Get started leaves once the session is back, and with the session come the places a way back can lead to
+    await waitFor(() => expect(topBar().queryByRole('link', { name: 'Get started' })).toBeNull());
     await userEvent.click(screen.getByRole('button', { name: 'Back' }));
     // Badges are behind your profile; this shell has no page there, but the address is the profile's
     await waitFor(() => expect(where()).toBe('/app/profile'));

@@ -58,8 +58,26 @@ export function DailySheet({
   );
 }
 
-/** The open sheet's contents, mounted only while open so a just-restored state and the step are forgotten on close. */
-function DailyBody({ today, onStreak, onLearn }: { today: Today; onStreak?: (streak: StreakSummary) => void; onLearn: () => void }): React.JSX.Element {
+/**
+ * The open sheet's contents, mounted only while open so a just-restored state and the step are forgotten on close. Home's
+ * day sheet puts its painting on `top` and its own parts `after`, and with `weekly` counts this week's learned days for
+ * anyone not shown a day count, without the freezes, the fire's stages or a streak to win back.
+ */
+export function DailyBody({
+  today,
+  onStreak,
+  onLearn,
+  top,
+  after,
+  weekly = false,
+}: {
+  today: Today;
+  onStreak?: (streak: StreakSummary) => void;
+  onLearn: () => void;
+  top?: React.ReactNode;
+  after?: React.ReactNode;
+  weekly?: boolean;
+}): React.JSX.Element {
   const t = useT();
   const [step, setStep] = useState<'view' | 'insights'>('view');
   const [restored, setRestored] = useState<StreakSummary | null>(null);
@@ -86,11 +104,21 @@ function DailyBody({ today, onStreak, onLearn }: { today: Today; onStreak?: (str
     );
   }
   const streak = restored ?? view.streak;
-  const offer = restored ? null : (view.streak.repair ?? null);
+  const offer = restored || weekly ? null : (view.streak.repair ?? null);
+  const week = thisWeek(view.days, view.today, view.weekStart);
   return (
     <div className="daily">
-      {restored ? <Restored streak={restored} /> : wonBack ? <Restored streak={streak} wonBack /> : <DailyHead days={streak.current} />}
-      <WeekRow week={thisWeek(view.days, view.today, view.weekStart)} />
+      {top}
+      {weekly ? (
+        <WeekHead learned={week.filter((d) => d.state === 'learned').length} />
+      ) : restored ? (
+        <Restored streak={restored} />
+      ) : wonBack ? (
+        <Restored streak={streak} wonBack />
+      ) : (
+        <DailyHead days={streak.current} longest={streak.longest} />
+      )}
+      <WeekRow week={week} />
       {offer && (
         <RepairOffer
           offer={offer}
@@ -118,8 +146,9 @@ function DailyBody({ today, onStreak, onLearn }: { today: Today; onStreak?: (str
         </button>
       )}
       {view.badge && <LatestBadge badge={view.badge} />}
-      <FreezeLine streak={streak} />
-      <FireSteps days={streak.current} longest={streak.longest} />
+      {!weekly && <FreezeLine streak={streak} />}
+      {!weekly && <FireSteps days={streak.current} longest={streak.longest} />}
+      {after}
     </div>
   );
 }
@@ -127,12 +156,17 @@ function DailyBody({ today, onStreak, onLearn }: { today: Today; onStreak?: (str
 /** The head fire's square, whatever its stage. */
 const HEAD_FIRE = 120;
 
-/** The fire, the streak's number large under it, and one line: "day streak", or how a streak starts. */
-function DailyHead({ days }: { days: number }): React.JSX.Element {
+/**
+ * The fire, the streak's number large under it, and one line: "day streak", how a streak starts, or after one ended its
+ * best with the start of a new one, so the loss itself is never the headline.
+ */
+function DailyHead({ days, longest }: { days: number; longest: number }): React.JSX.Element {
   const t = useT();
   const locale = useLocale();
   const number = new Intl.NumberFormat(locale).format(days);
   const level = fireLevel(days);
+  const best = new Intl.NumberFormat(locale).format(longest);
+  const start = days > 0 ? null : longest > 0 ? t(longest === 1 ? 'daily.view.bestOne' : 'daily.view.best', { count: best }) : t('learn.today.noStreak');
   return (
     <div className="daily-head">
       <span className="daily-fire" aria-hidden="true">
@@ -143,9 +177,34 @@ function DailyHead({ days }: { days: number }): React.JSX.Element {
           {number}
         </span>
         <span className="daily-unit" aria-hidden="true">
-          {days > 0 ? t(days === 1 ? 'daily.view.unitOne' : 'daily.view.unit') : t('learn.today.noStreak')}
+          {start ?? t(days === 1 ? 'daily.view.unitOne' : 'daily.view.unit')}
         </span>
-        <span className="sr-only">{days > 0 ? t('learn.today.streak', { count: number }) : t('learn.today.noStreak')}</span>
+        <span className="sr-only">{start ?? t('learn.today.streak', { count: number })}</span>
+      </h2>
+    </div>
+  );
+}
+
+/** For anyone shown their week rather than a day count: the fire, this week's learned days large under it, and the unit. */
+function WeekHead({ learned }: { learned: number }): React.JSX.Element {
+  const t = useT();
+  const locale = useLocale();
+  const number = new Intl.NumberFormat(locale).format(learned);
+  // The week's fire grows with its days, from cold logs to a campfire on the seventh.
+  const level = fireLevel(learned);
+  return (
+    <div className="daily-head">
+      <span className="daily-fire" aria-hidden="true">
+        <Fire size={fireSizeToFit(level.stage, HEAD_FIRE, HEAD_FIRE)} level={level} framed />
+      </span>
+      <h2 className="daily-title">
+        <span className="daily-number" aria-hidden="true">
+          {number}
+        </span>
+        <span className="daily-unit" aria-hidden="true">
+          {t(learned === 1 ? 'daily.view.weekUnitOne' : 'daily.view.weekUnit')}
+        </span>
+        <span className="sr-only">{learned === 1 ? t('home.row.weekDaysOne') : t('home.row.weekDays', { count: number })}</span>
       </h2>
     </div>
   );

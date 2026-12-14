@@ -3,7 +3,7 @@ import { ActivityIndicator, Animated, StyleSheet, View, type StyleProp, type Vie
 import { Text } from './Text';
 import { Pressable, type Reach } from './Pressable';
 import { LinearGradient } from 'expo-linear-gradient';
-import { fontScaleCap, radii, spacing, typography } from './tokens';
+import { fitted, fontScaleCap, radii, spacing, typography } from './tokens';
 import { MIN_REACH, MIN_TOUCH_TARGET } from '../a11y/a11y';
 import { useTheme } from './ThemeProvider';
 import { Icon, type IconName } from './Icon';
@@ -309,6 +309,8 @@ export function ErrorRetry({
 
 /** Inset of the sliding capsule from its track's edge. */
 const SEG_PAD = 3;
+/** How far a segment's count shrinks the reading size to fit its badge, which cannot grow. */
+const COUNT_FIT = 0.7;
 
 /**
  * A labelled (radio) segment's vertical padding: 11 + an 18-point line + 11 makes 40. Each segment reaches over
@@ -332,11 +334,14 @@ export function Segmented<T extends string>({
   groupLabel,
   size = 'regular',
   wrap = false,
+  countOf,
 }: {
   options: readonly T[];
   value: T;
   onChange: (v: T) => void;
   labelOf: (v: T) => string;
+  /** How many wait behind an option, drawn as a small count beside its word and said after it; null for none. */
+  countOf?: (v: T) => number | null;
   /** What is being chosen ("Questions", "Timer"). Given, the control is a radio group of that name; without it, segments are buttons. */
   groupLabel?: string;
   /**
@@ -394,6 +399,7 @@ export function Segmented<T extends string>({
       {options.map((opt, i) => {
         const active = opt === value;
         const label = labelOf(opt);
+        const count = countOf?.(opt) ?? null;
         // The ends as drawn: right to left, the first option is on the right.
         const leftmost = i === (mirrored ? options.length - 1 : 0);
         const rightmost = i === (mirrored ? 0 : options.length - 1);
@@ -407,10 +413,15 @@ export function Segmented<T extends string>({
             }}
             accessibilityRole={groupLabel ? 'radio' : 'button'}
             accessibilityState={groupLabel ? { checked: active } : { selected: active }}
-            accessibilityLabel={label}
+            accessibilityLabel={count ? `${label}, ${count}` : label}
             hitSlop={{ top: reachV, bottom: reachV, left: leftmost ? SEG_PAD : 0, right: rightmost ? SEG_PAD : 0 }}
             // One line keeps the usual height, and a second adds only its own height.
-            style={({ pressed }) => [styles.segItem, wrap ? { minHeight: padV * 2 + SEG_LINE, paddingVertical: SEG_PAD } : { paddingVertical: padV }, pressed && heldDim]}
+            style={({ pressed }) => [
+              styles.segItem,
+              { flexDirection: dir.row },
+              wrap ? { minHeight: padV * 2 + SEG_LINE, paddingVertical: SEG_PAD } : { paddingVertical: padV },
+              pressed && heldDim,
+            ]}
           >
             <Text
               style={[
@@ -428,6 +439,7 @@ export function Segmented<T extends string>({
             >
               {label}
             </Text>
+            {count ? <SegmentCount count={count} /> : null}
           </Pressable>
         );
       })}
@@ -447,8 +459,9 @@ export function Segmented<T extends string>({
               <View style={[StyleSheet.absoluteFill, { backgroundColor: colors.controlTrack }]} />
               {options.map((opt) => {
                 const active = opt === value;
+                const count = countOf?.(opt) ?? null;
                 return (
-                  <View key={opt} style={styles.segCopyItem}>
+                  <View key={opt} style={[styles.segCopyItem, { flexDirection: dir.row }]}>
                     <Text
                       style={[styles.segText, { color: active ? colors.chosenInk : colors.textSecondary }, active && styles.segTextActive, wrap && styles.segTextWrap]}
                       numberOfLines={wrap ? 2 : 1}
@@ -458,6 +471,7 @@ export function Segmented<T extends string>({
                     >
                       {labelOf(opt)}
                     </Text>
+                    {count ? <SegmentCount count={count} /> : null}
                   </View>
                 );
               })}
@@ -465,6 +479,18 @@ export function Segmented<T extends string>({
           </LensGlass>
         </Animated.View>
       ) : null}
+    </View>
+  );
+}
+
+/** A segment's count, as a chip's: a small disc in the accent colour, nine at most and then "9+". */
+function SegmentCount({ count }: { count: number }): React.JSX.Element {
+  const { colors } = useTheme();
+  return (
+    <View style={[styles.segCount, { backgroundColor: colors.primary }]} testID="segment-count">
+      <Text style={[styles.segCountText, { color: colors.textOnPrimary }]} maxFontSizeMultiplier={fontScaleCap.fixedBox}>
+        {count > 9 ? '9+' : count}
+      </Text>
     </View>
   );
 }
@@ -536,8 +562,11 @@ const styles = StyleSheet.create({
   segLens: { borderWidth: 0, overflow: 'hidden' },
   // The copy, the size of the options' row, placed from its top left corner like the row it copies.
   segCopy: { position: 'absolute', left: 0, top: 0, transformOrigin: 'left top' },
-  segCopyItem: { flex: 1, paddingHorizontal: spacing.xs, alignItems: 'center', justifyContent: 'center' },
-  segItem: { flex: 1, paddingVertical: 6, paddingHorizontal: spacing.xs, alignItems: 'center', justifyContent: 'center' },
+  segCopyItem: { flex: 1, paddingHorizontal: spacing.xs, alignItems: 'center', justifyContent: 'center', gap: spacing.xs + 2 },
+  segItem: { flex: 1, paddingVertical: 6, paddingHorizontal: spacing.xs, alignItems: 'center', justifyContent: 'center', gap: spacing.xs + 2 },
+  segCount: { minWidth: 18, height: 18, paddingHorizontal: 4, borderRadius: radii.pill, alignItems: 'center', justifyContent: 'center' },
+  // The reading size shrunk to fit a badge that cannot grow, as the garden dock's are.
+  segCountText: { fontSize: fitted(typography.sizes.text, COUNT_FIT), lineHeight: 16, fontWeight: typography.weights.bold, fontVariant: ['tabular-nums'] },
   segText: { fontSize: typography.sizes.text, fontWeight: typography.weights.medium, lineHeight: SEG_LINE },
   segTextActive: { fontWeight: typography.weights.semibold },
   segTextWrap: { textAlign: 'center' },

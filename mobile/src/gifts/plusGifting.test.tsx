@@ -444,10 +444,11 @@ describe('Hevalo+ opened', () => {
       fireEvent.click(screen.getByRole('button', { name: 'Skip' }));
       expect(screen.getByRole('button', { name: 'Say thanks' })).toBeTruthy();
       expect(screen.getByTestId('plus-unwrap-name').textContent).toBe('rojda');
-      expect(felt).toEqual(['celebrate']);
+      // Skip's soft press, then the seal, once.
+      expect(felt).toEqual(['press', 'celebrate']);
       expect(heard).toEqual(['reward']);
       await new Promise((r) => setTimeout(r, 2_100));
-      expect(felt).toEqual(['celebrate']);
+      expect(felt).toEqual(['press', 'celebrate']);
       expect(heard).toEqual(['reward']);
     } finally {
       off();

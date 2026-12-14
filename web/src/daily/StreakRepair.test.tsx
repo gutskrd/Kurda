@@ -99,8 +99,8 @@ describe('a streak that can be won back', () => {
     // Nothing to press and nothing to buy, and nothing that hurries.
     expect(within(sheet).queryByRole('button', { name: /^Restore/ })).not.toBeInTheDocument();
     expect(within(sheet).queryByText(/gems|hurry|lose|last chance|hours? left|minutes? left|buy|purchase/i)).not.toBeInTheDocument();
-    // The streak's own story is all still there.
-    expect(within(sheet).getByRole('heading', { name: 'Finish a lesson to start a streak' })).toBeInTheDocument();
+    // The streak's own story is all still there, its head pointing at the best run rather than at nothing.
+    expect(within(sheet).getByRole('heading', { name: 'Best: 12 days. Start a new run.' })).toBeInTheDocument();
     expect(within(sheet).getByText('Longest streak').nextElementSibling).toHaveTextContent('12');
     expect(within(sheet).getByRole('heading', { name: 'How your fire grows' })).toBeInTheDocument();
   });

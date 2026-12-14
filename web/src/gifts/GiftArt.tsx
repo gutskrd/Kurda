@@ -99,7 +99,7 @@ export function GiftItemArt({
 export function useGiftName(): (name: string, count: number) => string {
   const t = useT();
   const locale = useLocale();
-  return useCallback((name: string, count: number) => t('gift.quantity.item', { count: Math.max(1, count).toLocaleString(locale), name }), [t, locale]);
+  return useCallback((name: string, count: number) => t('gift.quantity.item', { count: compactCount(Math.max(1, count), locale), name }), [t, locale]);
 }
 
 /** The same as an element, the Kurmancî name marked as Kurmancî and the count round it left in the reader's language. */

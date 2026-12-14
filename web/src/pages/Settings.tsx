@@ -23,6 +23,7 @@ import {
   FlagIcon,
   HelpIcon,
   KeyIcon,
+  HomeIcon,
   KeyboardIcon,
   LanguageIcon,
   LockIcon,
@@ -63,7 +64,7 @@ import { LessonLanguageSetting } from '../learn/LessonLanguage';
 import { GiftLimitSetting } from '../gifts/GiftLimitSetting';
 import { VibrationSetting } from '../settings/VibrationSetting';
 import { NotificationPrefsCard } from '../notifications/NotificationPrefsCard';
-import { APP_LOCALES, isAppLocale, lessonLangName, type AppLocale, type LessonLang } from '@kurda/shared';
+import { APP_LOCALES, isAppLocale, lessonLangName, type AppLocale } from '@kurda/shared';
 import { useI18n, useT, type Translate } from '../i18n/I18nProvider';
 import type { MessageKey } from '../i18n/en';
 import { KeyboardCard } from '../keyboard/KeyboardCard';
@@ -217,7 +218,7 @@ function SettingsPageView({
       body = <AccountRows me={me} />;
       break;
     case 'display':
-      body = <DisplayRows current={me.user?.locale} lessonLang={me.user?.lessonLang} />;
+      body = <DisplayRows me={me} />;
       break;
     case 'privacy':
       body = <PrivacyRows me={me} />;
@@ -268,6 +269,9 @@ function SettingsPageView({
       break;
     case 'keyboard':
       body = <KeyboardCard />;
+      break;
+    case 'home-today':
+      body = needsAccount((user) => <HomeToday shown={user.homeToday !== false} onChanged={(on) => me.onChanged({ homeToday: on })} />);
       break;
     case 'leagues':
       body = needsAccount((user) => (
@@ -383,8 +387,10 @@ function SignOutEverywhere(): React.JSX.Element {
 }
 
 /** Content and display: the interface's language, the language lessons explain Kurmancî in, its look, and the keyboard for Kurdish letters. */
-function DisplayRows({ current, lessonLang }: { current?: string | null; lessonLang?: LessonLang | null }): React.JSX.Element {
+function DisplayRows({ me }: { me: MeState }): React.JSX.Element {
   const t = useT();
+  const current = me.user?.locale;
+  const lessonLang = me.user?.lessonLang;
   const { locale } = useI18n();
   const [theme] = useThemePreference();
   const [keyboard] = useKeyboardPrefs();
@@ -395,6 +401,12 @@ function DisplayRows({ current, lessonLang }: { current?: string | null; lessonL
       <SettingsRow icon={<BookIcon />} title={t('lessonLang.title')} value={lessonLang ? lessonLangName(lessonLang) : undefined} to={settingsPath('lesson-language')} />
       <SettingsRow icon={<ThemeIcon />} title={t('settings.appearance.title')} value={t(THEME_LABEL[theme])} to={settingsPath('theme')} />
       <SettingsRow icon={<KeyboardIcon />} title={t('keyboard.settings.title')} value={t(ACCENT_LABEL[keyboard.accentMode])} to={settingsPath('keyboard')} />
+      <SettingsRow
+        icon={<HomeIcon />}
+        title={t('settings.homeToday.title')}
+        value={fromAccount(me, me.user ? t(me.user.homeToday !== false ? 'settings.on' : 'settings.off') : undefined)}
+        to={settingsPath('home-today')}
+      />
     </SettingsSection>
   );
 }
@@ -596,6 +608,40 @@ function Leagues({ enabled, minor, onChanged }: { enabled: boolean; minor: boole
       <p className="settings-page-intro">{t('settings.leagues.help')}</p>
       <SettingsSwitch title={t('settings.leagues.toggle')} checked={on} onChange={change} />
       {minor && <p className="settings-page-note">{t('settings.leagues.minorHint')}</p>}
+      {msg && (
+        <p className="settings-page-note" role="status">
+          {msg}
+        </p>
+      )}
+    </>
+  );
+}
+
+/** Whether Home shows the day's row over the wall; hidden, the fire by Home's title stays and opens the day. */
+function HomeToday({ shown, onChanged }: { shown: boolean; onChanged: (on: boolean) => void }): React.JSX.Element {
+  const { client, refreshUser } = useAuth();
+  const t = useT();
+  const [msg, setMsg] = useState<string | null>(null);
+  const [on, want] = useOptimistic(shown, (next) => client.request('PATCH', '/me', { body: { homeToday: next } }), {
+    onSaved: (_, sent) => {
+      setMsg(t('common.saved'));
+      onChanged(sent);
+      void refreshUser();
+    },
+    onFailed: (error) => setMsg(failureText(error, t)),
+  });
+
+  return (
+    <>
+      <p className="settings-page-intro">{t('settings.homeToday.help')}</p>
+      <SettingsSwitch
+        title={t('settings.homeToday.toggle')}
+        checked={on}
+        onChange={(next) => {
+          setMsg(null);
+          want(next);
+        }}
+      />
       {msg && (
         <p className="settings-page-note" role="status">
           {msg}

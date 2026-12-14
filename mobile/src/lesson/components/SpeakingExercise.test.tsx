@@ -46,7 +46,8 @@ beforeEach(() => {
   Linking.openSettings = openSettings;
   resetHaptics();
   felt = [];
-  stopFeeling = onHaptic((e) => felt.push(e));
+  // What a take means; the soft press every button gives is tested with the buttons (theme/Pressable).
+  stopFeeling = onHaptic((e) => e !== 'press' && felt.push(e));
 });
 afterEach(() => {
   stopFeeling();

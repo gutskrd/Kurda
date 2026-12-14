@@ -122,6 +122,16 @@ describe.skipIf(!DATABASE_URL)('profile endpoints (integration)', () => {
     expect(row.rows[0]!.email_verified_at).toEqual(before.rows[0]!.email_verified_at);
   });
 
+  it('keeps Home’s day row shown until hidden, and shows it again when asked', async () => {
+    expect((await me('GET')).json().user.homeToday).toBe(true);
+    const hidden = await me('PATCH', { homeToday: false });
+    expect(hidden.statusCode).toBe(200);
+    expect(hidden.json().user.homeToday).toBe(false);
+    expect((await me('GET')).json().user.homeToday).toBe(false);
+    expect((await me('PATCH', { homeToday: true })).json().user.homeToday).toBe(true);
+    expect((await me('PATCH', { homeToday: 'no' })).statusCode).toBe(400);
+  });
+
   it('rejects invalid timezones and empty patches', async () => {
     expect((await me('PATCH', { timezone: 'Mars/OlympusMons' })).statusCode).toBe(400);
     expect((await me('PATCH', {})).statusCode).toBe(400);

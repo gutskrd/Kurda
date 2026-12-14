@@ -10,7 +10,7 @@ vi.mock('../auth/AuthContext', () => import('../reports/testing/auth'));
 vi.mock('@react-navigation/native', () => import('../play/testing/navigation'));
 vi.mock('../theme/Pressable', () => import('../testing/reach'));
 import { StyleSheet } from 'react-native';
-import { cleanup, fireEvent, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, screen } from '@testing-library/react';
 import { forgetReach, pressablePropsOf, reachOf } from '../testing/reach';
 import { renderWithProviders } from '../reports/testing/harness';
 import { patchReactNativeWeb } from '../reports/testing/rnWebPatches';
@@ -55,19 +55,13 @@ describe('the top of a tab', () => {
     expect(screen.getAllByRole('heading', { name: 'Messages' })).toHaveLength(1);
   });
 
-  /* Search and the bell are in the same corner of every tab, and each opens its page. */
-  it('has search and the bell at its far end, and each opens its page', () => {
-    show(<TabHeader title="Messages" />);
+  /* Search is in the same corner of every tab; notifications are Activity, on Messages. */
+  it('has search alone at its far end, which opens Search', async () => {
+    show(<TabHeader title="Messages" />, { unread: 3 });
     fireEvent.click(screen.getByRole('button', { name: 'Search' }));
     expect(navigation.navigate).toHaveBeenCalledWith('Search');
-    fireEvent.click(screen.getByRole('button', { name: 'Notifications' }));
-    expect(navigation.navigate).toHaveBeenCalledWith('NotificationCenter');
-  });
-
-  it('marks the bell while something is unread, and says how much in words', async () => {
-    show(<TabHeader title="Messages" />, { unread: 3 });
-    expect(await screen.findByRole('button', { name: 'Notifications, 3 unread' })).toBeTruthy();
-    expect(screen.getByTestId('top-bell-dot')).toBeTruthy();
+    await act(async () => undefined);
+    expect(screen.queryByRole('button', { name: /^Notifications/ })).toBeNull();
   });
 
   it('keeps the tab’s own action beside them', () => {
@@ -78,7 +72,7 @@ describe('the top of a tab', () => {
     expect(screen.getByRole('button', { name: 'Search' })).toBeTruthy();
   });
 
-  /* Learn shows the streak, the goal and the purse where a name would be, and search and the bell stay. */
+  /* Learn shows the streak, the goal and the purse where a name would be, and search stays. */
   it('draws what a tab puts at the reading edge instead of a name', () => {
     show(<TabHeader lead={<HeaderButton icon="coin" label="3 day streak" onPress={() => undefined} />} />);
     expect(screen.getByRole('button', { name: '3 day streak' })).toBeTruthy();
@@ -86,22 +80,14 @@ describe('the top of a tab', () => {
     expect(screen.getByRole('button', { name: 'Search' })).toBeTruthy();
   });
 
-  /*
-   * The pill's halves answer a fingertip above and below and meet exactly at its middle; its ends are theirs, not
-   * padding.
-   */
-  it('lets search and the bell answer a finger a little off them, and meet in the middle of the pill', () => {
+  it('lets search answer a fingertip past every edge, as a disc of its own', () => {
     show(<TabHeader title="Messages" />);
-    expect(reachOf('top-search')).toEqual({ top: 8, bottom: 8, left: 0, right: 0 });
-    expect(reachOf('top-bell')).toEqual({ top: 8, bottom: 8, left: 0, right: 0 });
-    // Two halves as wide as the pill with padding would be.
-    expect(drawnWidth('top-search')).toBe(46);
-    expect(drawnWidth('top-bell')).toBe(46);
+    expect(reachOf('top-search')).toEqual(OPEN);
+    expect(drawnWidth('top-search')).toBe(44);
   });
 
-  it('lets the tab’s own action answer a fingertip past every edge, up to the pill beside it', () => {
+  it('lets the tab’s own action answer a fingertip past every edge, beside search', () => {
     show(<TabHeader title="Messages" action={<HeaderButton icon="compose" label="New message" onPress={() => undefined} />} />);
-    // The pill reaches nothing sideways, so the action's reach across the gap is all of it.
     expect(reachOf('New message')).toEqual(OPEN);
     expect(drawnWidth('New message')).toBe(44);
   });
@@ -126,21 +112,19 @@ describe('the bar over a pushed page', () => {
     expect(screen.getByRole('button', { name: 'Close' })).toBeTruthy();
   });
 
-  /* A page that is a task keeps its far corner empty; a page to browse keeps search and the bell there. */
+  /* A page that is a task keeps its far corner empty; a page to browse keeps search there. */
   it('keeps the far corner empty on a page that is a task', () => {
     show(<ScreenHeader title="Change password" onBack={() => undefined} />);
     expect(screen.queryByRole('button', { name: 'Search' })).toBeNull();
-    expect(screen.queryByRole('button', { name: 'Notifications' })).toBeNull();
   });
 
-  it('keeps search and the bell on a page to browse', () => {
+  it('keeps search on a page to browse', () => {
     show(<ScreenHeader title="Badges" onBack={() => undefined} browse />);
     fireEvent.click(screen.getByRole('button', { name: 'Search' }));
     expect(navigation.navigate).toHaveBeenCalledWith('Search');
-    expect(screen.getByRole('button', { name: 'Notifications' })).toBeTruthy();
   });
 
-  it('shows a page’s own actions in place of search and the bell', () => {
+  it('shows a page’s own actions in place of search', () => {
     const share = vi.fn();
     show(<ScreenHeader title="Proverbs" onBack={() => undefined} browse right={<HeaderButton icon="share" label="Share" onPress={share} />} />);
     fireEvent.click(screen.getByRole('button', { name: 'Share' }));

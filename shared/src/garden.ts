@@ -391,10 +391,43 @@ export const LANDING_ORDER: ReadonlyArray<readonly [number, number]> = (() => {
 
 const at = (s: GardenState, u: number, v: number): GardenThing | undefined => s.things.find((t) => t.u === u && t.v === v);
 
-/** The first free open square in landing order, or null when every open square is taken. */
-export function landingSquare(s: GardenState): [number, number] | null {
-  for (const [u, v] of LANDING_ORDER) if (isOpen(u, v, s.level) && !at(s, u, v)) return [u, v];
-  return null;
+/** What stands tall or wide on its square: set close to another such thing, or in front of something low, it hides it. */
+const STANDS_TALL: ReadonlySet<GardenKey> = new Set<GardenKey>(['well', 'beehive', 'flag', 'awardCup', 'appleCup', 'sunStone', 'birdhouse', 'sunflowers']);
+const standsTall = (key: GardenKey): boolean => isTree(key) || STANDS_TALL.has(key);
+
+/**
+ * How crowded a free square would leave a new thing of a kind, from what stands on the eight squares round it: two tall
+ * things crowd each other unless they stand side by side across the view, and a tall thing hides a low one just behind it.
+ */
+function crowding(things: readonly GardenThing[], kind: GardenKey, u: number, v: number): number {
+  let score = 0;
+  for (const t of things) {
+    if (t.u === null || t.v === null) continue;
+    const du = t.u - u;
+    const dv = t.v - v;
+    if (Math.max(Math.abs(du), Math.abs(dv)) !== 1) continue;
+    const beside = du === -dv;
+    if (standsTall(kind) && standsTall(t.kind)) score += beside ? 1 : 6;
+    else if (standsTall(t.kind) && du >= 0 && dv >= 0) score += 3;
+    else if (standsTall(kind) && du <= 0 && dv <= 0) score += 3;
+  }
+  return score;
+}
+
+/**
+ * The free open square a new thing lands on, or null when every open square is taken. Without a kind it is the first in
+ * landing order; with one it is the least crowded, tall things leaning to the back of the land and low ones to the front,
+ * as in a garden border, so nothing new is set down on top of what is already there.
+ */
+export function landingSquare(s: GardenState, kind?: GardenKey): [number, number] | null {
+  let best: { square: [number, number]; score: number } | null = null;
+  for (const [u, v] of LANDING_ORDER) {
+    if (!isOpen(u, v, s.level) || at(s, u, v)) continue;
+    if (!kind) return [u, v];
+    const score = crowding(s.things, kind, u, v) + (standsTall(kind) ? 0.1 : -0.1) * (u + v);
+    if (!best || score < best.score) best = { square: [u, v], score };
+  }
+  return best?.square ?? null;
 }
 
 /** The squares beside one, along the four sides. */
@@ -672,10 +705,10 @@ export function standsOn<T extends { id: string; u: number | null; v: number | n
   return things.find((x) => x.u === u && x.v === v && x.id !== id) ?? null;
 }
 
-/** Where something new goes: the square asked for when open and free, else the first free one, else the shed. */
-export function landingFor(s: GardenState, want?: readonly [number, number] | null): [number, number] | null {
+/** Where something new goes: the square asked for when open and free, else the one with most room for its kind, else the shed. */
+export function landingFor(s: GardenState, want?: readonly [number, number] | null, kind?: GardenKey): [number, number] | null {
   if (want && isOpen(want[0], want[1], s.level) && !at(s, want[0], want[1])) return [want[0], want[1]];
-  return landingSquare(s);
+  return landingSquare(s, kind);
 }
 
 /** What opening the next ring asks now, with the drops still to pour first, or null when the whole hill is open. */
@@ -813,6 +846,28 @@ export function gardenNextStep(g: MyGarden): GardenStep {
   if (g.gewher >= GARDEN_CHEAPEST && standing.length < squares) return 'plant';
   if (standing.some((t) => t.stage === 2 && t.raise !== null && t.raise.of !== 'look' && g.gewher >= t.raise.gewher)) return 'raise';
   return thirsty ? 'wait' : 'learn';
+}
+
+/** What one tap on a thing in the learner's own garden does: picks what is ready, fetches a full well, or opens its card. */
+export type GardenTap = 'pick' | 'fetch' | 'open';
+
+export function gardenTap(g: MyGarden, t: GardenThingView): GardenTap {
+  if (t.u === null || t.v === null) return 'open';
+  if (t.kind === 'well') return g.well?.id === t.id && g.well.readyIn === 0 ? 'fetch' : 'open';
+  return t.ready ? 'pick' : 'open';
+}
+
+/**
+ * The thing the next step is done on, for the apps to point at: what is ready to pick, the full well, a thirsty plant
+ * while watering is still a tap on each plant, or what the gems can raise. Null where the step is a button instead.
+ */
+export function gardenStepThing(g: MyGarden, step: GardenStep, tapToPour: boolean): string | null {
+  const standing = g.things.filter((t) => t.u !== null && t.v !== null);
+  if (step === 'pick') return standing.find((t) => t.ready && t.kind !== 'well')?.id ?? null;
+  if (step === 'fetch') return g.well?.id ?? null;
+  if (step === 'pour') return tapToPour ? (standing.find((t) => t.toward !== null && !t.ready)?.id ?? null) : null;
+  if (step === 'raise') return standing.find((t) => t.stage === 2 && t.raise !== null && t.raise.of !== 'look' && g.gewher >= t.raise.gewher)?.id ?? null;
+  return null;
 }
 
 /** A garden as anyone sees it on its owner's profile: what stands where and how it has grown, nothing held. */

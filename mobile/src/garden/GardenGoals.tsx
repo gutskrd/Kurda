@@ -108,7 +108,7 @@ export function GoalsCard({
           ) : (
             <Text style={[styles.line, dir.text, { color: colors.textPrimary }]}>{t('garden.goals.allCame')}</Text>
           )}
-          <ClayButton label={t('garden.album')} size="compact" variant="outline" onPress={onAlbum} testID="garden-open-album" />
+          <ClayButton label={t('garden.album')} size="compact" variant="outline" onPress={onAlbum} testID="garden-goals-album" />
         </View>
       ) : null}
 

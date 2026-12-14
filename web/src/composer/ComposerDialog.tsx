@@ -5,9 +5,9 @@ const FOCUSABLE =
   'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), textarea:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
 /**
- * The composer's window: a centred panel on a wide screen, full screen on a phone. Not the shared Modal, since every
- * way out must go through `onRequestClose` to ask about unsaved words, and Post sits in a header above the phone
- * keyboard. Focus moves to `initialFocus` on open, wraps inside, and returns on close; the page behind does not scroll.
+ * The composer's window: a centred panel on a wide screen, a sheet risen from the bottom on a phone. Not the shared
+ * Modal, since every way out must go through `onRequestClose` to ask about unsaved words, and Post sits at the foot
+ * just above the phone keyboard. Focus moves to `initialFocus` on open, wraps inside, and returns on close; the page behind does not scroll.
  */
 export function ComposerDialog({
   labelledBy,
@@ -22,6 +22,7 @@ export function ComposerDialog({
   children: React.ReactNode;
 }): React.JSX.Element {
   const panelRef = useRef<HTMLDivElement>(null);
+  const overlayRef = useRef<HTMLDivElement>(null);
   const closeRef = useRef(onRequestClose);
   closeRef.current = onRequestClose;
 
@@ -35,6 +36,8 @@ export function ComposerDialog({
     };
     // Once per opening, since the composer mounts fresh each time and `initialFocus` is a ref read on open.
   }, [initialFocus]);
+
+  useKeyboardRoom(overlayRef);
 
   function onKeyDown(e: React.KeyboardEvent<HTMLDivElement>): void {
     if (e.key === 'Escape' && !e.defaultPrevented) {
@@ -58,6 +61,7 @@ export function ComposerDialog({
 
   return (
     <div
+      ref={overlayRef}
       className="cmp-overlay"
       onMouseDown={(e) => {
         if (e.target === e.currentTarget) closeRef.current();
@@ -76,4 +80,27 @@ export function ComposerDialog({
       </div>
     </div>
   );
+}
+
+/**
+ * Keeps the overlay to the part of the screen the keyboard leaves, so the foot with Post sits just above the keys. A
+ * phone's browser scrolls and shrinks only the visual viewport for its keyboard, which `visualViewport` reports.
+ */
+function useKeyboardRoom(ref: React.RefObject<HTMLDivElement | null>): void {
+  useEffect(() => {
+    const view = typeof window !== 'undefined' ? window.visualViewport : null;
+    const el = ref.current;
+    if (!view || !el) return;
+    const fit = (): void => {
+      el.style.setProperty('--vv-top', `${Math.max(0, view.offsetTop)}px`);
+      el.style.setProperty('--vv-h', `${view.height}px`);
+    };
+    fit();
+    view.addEventListener('resize', fit);
+    view.addEventListener('scroll', fit);
+    return () => {
+      view.removeEventListener('resize', fit);
+      view.removeEventListener('scroll', fit);
+    };
+  }, [ref]);
 }

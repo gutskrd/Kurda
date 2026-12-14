@@ -46,7 +46,7 @@ const LABEL = {
 
 const GLYPH: Record<ProfileSection, IconName> = {
   posts: 'wall',
-  games: 'play',
+  games: 'game',
   likes: 'heart',
   reposts: 'repost',
   saved: 'bookmark',

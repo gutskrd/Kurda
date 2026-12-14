@@ -507,7 +507,7 @@ describe('deleting your own post', () => {
     const dialogs = watchDialogs();
     const { client, onExit } = open({ 'DELETE /library/posts/p1': ok({ ...POST, status: 'removed' }) });
     fireEvent.click(await screen.findByRole('button', { name: 'Post options' }));
-    expect(dialogs.choices(0)).toEqual(['Copy link', 'Edit post', 'Delete post', 'Cancel']);
+    expect(dialogs.choices(0)).toEqual(['Copy link', 'Edit post', 'Who can reply and quote', 'Delete post', 'Cancel']);
     dialogs.press(0, 'Delete post');
     expect(dialogs.title(1)).toBe('Delete this post?');
     expect(dialogs.message(1)).toBe('This can’t be undone.');
@@ -619,6 +619,73 @@ describe('a post written on paper', () => {
     expect(getComputedStyle(strip).backgroundColor).toBe(rgb(paperColors(paper).sheet));
     expect(screen.getByTestId('post-strip-words').style.fontFamily).toContain(writingFace('hand', 'Carekê hebû…')!.family);
     expect(screen.queryByTestId('post-paper')).toBeNull();
+  });
+});
+
+describe('who may reply', () => {
+  const theirs = (over: Partial<LibraryPost> = {}): LibraryPost => ({ ...POST, authorId: azad.id, author: azad, ...over });
+
+  it.each([
+    ['friends', 'Only the author’s friends can reply'],
+    ['author', 'Only the author can reply'],
+  ] as const)('puts a locked line in place of the reply bar when the rule is %s and leaves the reader out', async (rule, said) => {
+    open({ 'GET /library/posts/p1': ok(theirs({ replyRule: rule, canReply: false })) }, [comment('c1')]);
+    const closed = await screen.findByTestId('replies-closed');
+    expect(closed.textContent).toBe(said);
+    expect(screen.queryByPlaceholderText('Add a comment…')).toBeNull();
+    // What is there to read stays.
+    expect(screen.getByText('comment c1')).toBeTruthy();
+  });
+
+  it('does not invite a first comment where the reader may not reply', async () => {
+    open({ 'GET /library/posts/p1': ok(theirs({ replyRule: 'author', canReply: false })) });
+    await screen.findByTestId('replies-closed');
+    expect(await screen.findByText('No comments yet.')).toBeTruthy();
+    expect(screen.queryByText('Be the first to say something.')).toBeNull();
+  });
+
+  it('keeps the reply bar for a reader the rule lets in', async () => {
+    open({ 'GET /library/posts/p1': ok(theirs({ replyRule: 'friends', canReply: true })) });
+    expect(await screen.findByPlaceholderText('Add a comment…')).toBeTruthy();
+    expect(screen.queryByTestId('replies-closed')).toBeNull();
+  });
+
+  it('says so in a word when replies closed since the page was read, and gives the bar way to the locked line', async () => {
+    const said = watchNotices();
+    open({ 'GET /library/posts/p1': ok(theirs({ replyRule: 'friends', canReply: true })), 'POST /library/posts/p1/comments': fail({ status: 403, code: 'REPLIES_CLOSED' }) });
+    await screen.findByText('No comments yet.');
+    type('Silav');
+    send();
+    await waitFor(() => expect(said).toHaveBeenCalledWith('Only the author’s friends can reply'));
+    expect(screen.getByTestId('replies-closed').textContent).toBe('Only the author’s friends can reply');
+    // Said once, in the word, rather than again in a dialog.
+    expect(alert).not.toHaveBeenCalled();
+  });
+
+  it('lets the author change it from the post’s menu, saved at once', async () => {
+    const dialogs = watchDialogs();
+    const { client } = open({ 'GET /library/posts/p1': ok({ ...POST, replyRule: 'anyone', canReply: true }), 'PATCH /library/posts/p1': ok({ ...POST, replyRule: 'author' }) });
+    fireEvent.click(await screen.findByRole('button', { name: 'Post options' }));
+    dialogs.press(0, 'Who can reply and quote');
+    const sheet = within(await screen.findByTestId('reply-rule-sheet'));
+    expect(sheet.getByText('You can always reply to your own post.')).toBeTruthy();
+    fireEvent.click(sheet.getByRole('radio', { name: 'Only you' }));
+    fireEvent.click(sheet.getByRole('button', { name: 'Done' }));
+    await waitFor(() => expect(client.calls.find((c) => c.method === 'PATCH')).toMatchObject({ path: '/library/posts/p1', body: { replyRule: 'author' } }));
+    // The author may always answer their own post, so the bar stays.
+    expect(screen.getByPlaceholderText('Add a comment…')).toBeTruthy();
+  });
+});
+
+describe('a post’s poll and quote', () => {
+  it('shows the poll and the post it quotes under its words', async () => {
+    const poll = { choices: [{ text: 'Çay', votes: 3 }, { text: 'Qehwe', votes: 1 }], voters: 4, endsAt: '2099-01-01T00:00:00Z', ended: false, mine: null, canVote: false };
+    const quoted = { gone: false as const, id: 'q1', author: azad, kind: 'gotin' as const, title: null, excerpt: 'Dar bi rehan e.', image: null, pictures: 0, poll: false, at: ago(MIN) };
+    open({ 'GET /library/posts/p1': ok({ ...POST, poll, quoted: { ...quoted, author: { ...azad, displayName: null } } }) });
+    expect(await screen.findByTestId('post-poll')).toBeTruthy();
+    expect(screen.getAllByTestId('post-poll-result').map((r) => r.getAttribute('aria-label'))).toEqual(['Çay, 75 percent', 'Qehwe, 25 percent']);
+    fireEvent.click(screen.getByRole('link', { name: 'Quoted post by azad: Dar bi rehan e.' }));
+    expect(navigation.navigate).toHaveBeenCalledWith('LibraryPost', { postId: 'q1' });
   });
 });
 

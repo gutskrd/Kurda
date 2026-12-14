@@ -21,7 +21,7 @@ import {
   UsersIcon,
   ParentalIcon,
 } from '../components/icons';
-import { isPlayGame, noticeFiltersFor, noticePicture, noticeShows, type NoticeFilter, type NoticePicture } from '@kurda/shared';
+import { compactCount, isPlayGame, noticeFiltersFor, noticePicture, noticeShows, type NoticeFilter, type NoticePicture } from '@kurda/shared';
 import { useLocale, useT } from '../i18n/I18nProvider';
 import type { MessageKey } from '../i18n/en';
 import { giftNoticeCount, plusNoticeOf, plusNoticeTitle, socialNotification, type NoteView } from '../reports/notifications';
@@ -197,8 +197,8 @@ export function NotificationList({
                 : n.data?.kind === 'gift'
                   ? gifts > 1
                     ? actor
-                      ? t('gift.fromLabelMany', { name: actor.name, count: gifts.toLocaleString(locale) })
-                      : t('gift.fromMemberMany', { count: gifts.toLocaleString(locale) })
+                      ? t('gift.fromLabelMany', { name: actor.name, count: compactCount(gifts, locale) })
+                      : t('gift.fromMemberMany', { count: compactCount(gifts, locale) })
                     : actor
                       ? t('gift.fromLabel', { name: actor.name })
                       : t('gift.fromMember')

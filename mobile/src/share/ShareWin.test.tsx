@@ -52,7 +52,7 @@ describe('the Share button', () => {
     await new Promise((r) => setTimeout(r, 0));
   });
 
-  it('is not felt in the hand: it only opens the sheet, as the app’s other Share buttons do', () => {
+  it('is felt only as the soft press every button gives: it only opens the sheet, as the app’s other Share buttons do', () => {
     vi.spyOn(Share, 'share').mockResolvedValue({ action: 'sharedAction' } as never);
     const felt: HapticEvent[] = [];
     const stop = onHaptic((e) => felt.push(e));
@@ -62,7 +62,7 @@ describe('the Share button', () => {
       resetHaptics();
       renderWithProviders(<ShareWin text={TEXT} />);
       fireEvent.click(screen.getByRole('button', { name: 'Share' }));
-      expect(felt).toEqual(['tap']);
+      expect(felt).toEqual(['tap', 'press']);
     } finally {
       stop();
     }

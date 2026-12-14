@@ -150,12 +150,12 @@ describe('each place a held account would post, message, upload, write or join',
     expect(screen.queryByText(refusal.message)).toBeNull();
   });
 
-  it('a post: the composer says so before anything is written, with Post off', async () => {
+  it('a post: the composer says so before anything is written, with no Post to press', async () => {
     signIn(true);
     testAuth.client = fakeClient({ 'GET /me/library/drafts?limit=20': ok({ posts: [] }) });
     renderWithProviders(<ComposeScreen onExit={() => undefined} store={memoryStore()} />);
     expect(await screen.findByText(HELD_SENTENCE)).toBeTruthy();
-    expect(disabled(screen.getByRole('button', { name: 'Post' }))).toBe(true);
+    expect(screen.queryByRole('button', { name: 'Post' })).toBeNull();
     expect(screen.queryByLabelText('Your post')).toBeNull();
     expect(screen.queryByRole('button', { name: 'Add pictures' })).toBeNull();
   });

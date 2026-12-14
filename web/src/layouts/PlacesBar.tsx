@@ -4,31 +4,40 @@ import { SELECTOR_LENS, TAB_BAR_SCROLL, tabBarScroll } from '@kurda/shared';
 import { dropLens, lensSupported, takeLens, type Lens } from '@kurda/shared/src/glass-lens';
 import { SelectorLens } from '../lib/selectorLens';
 import { useAuth } from '../auth/AuthProvider';
-import { UserIcon } from '../components/icons';
+import { PostIcon, UserIcon } from '../components/icons';
 import type { NavItem } from '../components/TopNav';
+import { PostPlus } from '../feed/PostPlus';
+import { useUnreadActivity } from '../notifications/ActivityView';
 import { useT } from '../i18n/I18nProvider';
 
 /**
  * The phone's bar of places (`useNavLinks`), floating over the bottom of the window like the phone app's
- * (mobile/src/navigation/TabBar.tsx): a pill of neutral glass, each place a filled glyph with its name under it; the page
- * leaves room for it (shell.css).
+ * (mobile/src/navigation/TabBar.tsx): a pill of neutral glass, each place a glyph alone, drawn solid where you are, its name
+ * said by the link rather than written under it; the page leaves room for it (shell.css).
  *
- * The current place wears the accent on its glyph and name, cross-fading as it changes, over a darker capsule of glass
+ * The current place wears the accent on its glyph, cross-fading as it changes, over a darker capsule of glass
  * that springs over to it as a lens magnifying the places it passes over, moved by transform alone. Something new
- * waiting (unread messages, a gift or a request) is a small red dot, said in the link's name. While the page scrolls
+ * waiting (unread messages or activity, a gift or a request) is a small dot, said in the link's name; activity counts
+ * here because on a phone notifications live in the inbox rather than behind a bell. Signed in, a "+" sits in
+ * the middle, as on the phone app's bar, and opens the composer from any page (feed/PostPlus.tsx). While the page scrolls
  * down the bar shrinks out of the way and comes back on a short scroll up (shared tab-bar-scroll.ts). Pressing the
  * current place scrolls to the top. Visitors see their two places and Sign in. It is mirrored in Arabic and Soranî,
  * drawn only on place roots (`isPlaceRoot`), and comes after the page in the document as the `nav` of places.
  */
-export function PlacesBar({ links }: { links: readonly NavItem[] }): React.JSX.Element {
+export function PlacesBar({ links: given }: { links: readonly NavItem[] }): React.JSX.Element {
   const t = useT();
   const { status } = useAuth();
   const { pathname } = useLocation();
+  const activity = useUnreadActivity();
+  const links = activity > 0 ? given.map((l) => (l.key === 'messages' ? { ...l, dot: true } : l)) : given;
 
-  const items: readonly NavItem[] =
-    status === 'signedIn' ? links : [...links, { key: 'login', label: t('nav.login'), to: '/login', icon: <UserIcon size={22} /> }];
+  // Signed in, the places with the "+" in the middle of them; a visitor gets their places and Sign in.
+  const items: readonly Slot[] =
+    status === 'signedIn'
+      ? [...links.slice(0, Math.ceil(links.length / 2)), POST, ...links.slice(Math.ceil(links.length / 2))]
+      : [...links, { key: 'login', label: t('nav.login'), to: '/login', icon: <UserIcon size={22} /> }];
   // counted from the reading edge; the styles turn it into a place along the bar, in either direction
-  const at = items.findIndex((l) => l.owns?.(pathname));
+  const at = items.findIndex((l) => l !== POST && l.owns?.(pathname));
 
   // One place's width and the row's height, in pixels, for the capsule's transforms (CSS cannot divide one length by
   // another); measured before the first paint, so the capsule is there from the start.
@@ -119,6 +128,14 @@ export function PlacesBar({ links }: { links: readonly NavItem[] }): React.JSX.E
         )}
         <ul className="places-list">
           {items.map((l, i) => {
+            if (l === POST)
+              return (
+                <li key="post">
+                  <PostPlus label={t('post.open')}>
+                    <PostFace />
+                  </PostPlus>
+                </li>
+              );
             const active = i === at;
             const badge = l.badge ?? 0;
             // the place's name, with what is waiting in words: the dot itself is only drawn
@@ -158,9 +175,9 @@ export function PlacesBar({ links }: { links: readonly NavItem[] }): React.JSX.E
                   <span className="places-lens-tint" data-lens-tint="" />
                   <ul className="places-list places-lens-copy" data-lens-copy="">
                     {items.map((l, i) => (
-                      <li key={l.key ?? l.to}>
-                        <span className={`places-link${i === at ? ' active' : ''}`}>
-                          <PlaceFace item={l} active={i === at} />
+                      <li key={l === POST ? 'post' : (l.key ?? l.to)}>
+                        <span className={`places-link${l === POST ? ' places-post' : i === at ? ' active' : ''}`}>
+                          {l === POST ? <PostFace /> : <PlaceFace item={l} active={i === at} />}
                         </span>
                       </li>
                     ))}
@@ -176,18 +193,26 @@ export function PlacesBar({ links }: { links: readonly NavItem[] }): React.JSX.E
   );
 }
 
-/** A place's filled glyph, as the reference bars draw them, with its dot, over its name, which the link already says. */
+/** The "+" among the places: never a place you are on, so the bar keeps the place you came from lit. */
+const POST = 'post';
+type Slot = NavItem | typeof POST;
+
+/** The "+" drawn as a place is, a glyph alone; its button says what it does. */
+function PostFace(): React.JSX.Element {
+  return (
+    <span className="places-glyph" aria-hidden="true">
+      <PostIcon size={22} />
+    </span>
+  );
+}
+
+/** A place's glyph, outline or solid where you are as on the phone's bar, with its dot; its name is the link's to say. */
 function PlaceFace({ item, active }: { item: NavItem; active: boolean }): React.JSX.Element {
   const badge = item.badge ?? 0;
   return (
-    <>
-      <span className="places-glyph" aria-hidden="true">
-        {item.key === 'profile' ? (active && item.activeIcon ? item.activeIcon : item.icon) : (item.activeIcon ?? item.icon)}
-        {badge > 0 || item.dot ? <span className="nav-dot" /> : null}
-      </span>
-      <span className="places-name" aria-hidden="true">
-        {item.label}
-      </span>
-    </>
+    <span className="places-glyph" aria-hidden="true">
+      {active && item.activeIcon ? item.activeIcon : item.icon}
+      {badge > 0 || item.dot ? <span className="nav-dot" /> : null}
+    </span>
   );
 }

@@ -6,7 +6,7 @@ import { changedWords, checkCreate, checkEdit, isNewDrawing, postDecor, postWord
 const post = (over: Partial<LibraryPost> = {}): LibraryPost => ({
   id: 'p1', authorId: 'u1', authorRole: 'user', type: 'gotin', title: null, body: 'Silav', audioMediaId: null,
   language: 'kmr', status: 'published', viewCount: 0, commentCount: 0, createdAt: new Date(0), updatedAt: new Date(0),
-  publishedAt: new Date(0), media: [], meme: false, sourceCredit: null, decor: null,
+  publishedAt: new Date(0), media: [], meme: false, sourceCredit: null, decor: null, replyRule: 'anyone', quoteOf: null, pollChoices: null,
   ...over,
 });
 const picture = (mediaKey: string) => ({ mediaKey, altText: null, width: 10, height: 10, state: 'clear' as const });

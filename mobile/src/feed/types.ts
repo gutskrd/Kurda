@@ -1,4 +1,4 @@
-import type { FeedImage, LetterDecor, PostGifts } from '@kurda/shared';
+import type { FeedImage, LetterDecor, PostGifts, PostPollView, PostQuoteView, ReplyRule } from '@kurda/shared';
 import type { TranslationKey } from '../i18n/translations';
 
 /**
@@ -127,6 +127,13 @@ export interface FeedItem {
   review?: 'held';
   /** The paper, face and drawing a written post is on; null when plain, and absent from an older API. */
   decor?: LetterDecor | null;
+  /** Who may reply to and quote it; an older API leaves these four out, which reads as open to anyone with nothing more. */
+  replyRule?: ReplyRule;
+  /** Whether this reader may reply to and quote it. */
+  canReply?: boolean;
+  poll?: PostPollView | null;
+  /** The post it quotes, as a small card under it. */
+  quoted?: PostQuoteView | null;
 }
 
 /** A card's pictures. Older APIs send only `imageUrl`, which stands in as one picture without description or size. */

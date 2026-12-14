@@ -9,7 +9,7 @@ import { visibilityOffered, type Visibility } from '../social/format';
 
 /**
  * The account fields Settings shows and changes, from GET /me: username, birth month, profile visibility, league
- * participation, and whether the user is 13–17 (which decides what is offered). Refetched whenever a settings
+ * participation, whether the day's row shows on Home, and whether the user is 13–17 (which decides what is offered). Refetched whenever a settings
  * screen comes into view, so rows reflect changes made on a page behind them. Each is null until loaded, so a row
  * shows no value rather than a guess.
  */
@@ -19,12 +19,14 @@ export interface MyAccount {
   birth: { year: number | null; month: number | null } | null;
   visibility: Visibility | null;
   leagues: boolean | null;
+  homeToday: boolean | null;
   minor: boolean;
   /** The error from loading the account, until the next attempt; a page that needs it shows the error and a retry. */
   failed: string | null;
   retry: () => void;
   changeVisibility: (next: Visibility) => void;
   changeLeagues: (on: boolean) => void;
+  changeHomeToday: (on: boolean) => void;
 }
 
 interface Me {
@@ -33,18 +35,20 @@ interface Me {
     username: string;
     minor?: boolean;
     leaguesEnabled?: boolean;
+    homeToday?: boolean;
     birthYear?: number | null;
     birthMonth?: number | null;
   };
 }
 
 export function useMyAccount(): MyAccount {
-  const { client } = useAuth();
+  const { client, refreshUser } = useAuth();
   const { t } = useI18n();
   const [username, setUsername] = useState<string | null>(null);
   const [birth, setBirth] = useState<MyAccount['birth']>(null);
   const [visibility, setVisibility] = useState<Visibility | null>(null);
   const [leagues, setLeagues] = useState<boolean | null>(null);
+  const [homeToday, setHomeToday] = useState<boolean | null>(null);
   const [minor, setMinor] = useState(false);
   const [failed, setFailed] = useState<string | null>(null);
 
@@ -64,6 +68,7 @@ export function useMyAccount(): MyAccount {
           setVisibility(res.data.user.profileVisibility);
           setMinor(res.data.user.minor === true);
           setLeagues(res.data.user.leaguesEnabled !== false);
+          setHomeToday(res.data.user.homeToday !== false);
         });
       },
       [client, t],
@@ -110,5 +115,38 @@ export function useMyAccount(): MyAccount {
     if (leagues !== null) taking.want('leagues', on, leagues);
   };
 
-  return { username, birth, visibility: shownVisibility, leagues: shownLeagues, minor, failed, retry, changeVisibility, changeLeagues };
+  // The day's row on Home, or only the fire by Home's title; Home reads it from the account, so that is read again.
+  const showing = useIntents<'homeToday', boolean>(
+    async (_key, on) => {
+      const res = await client.patch('/me', { homeToday: on });
+      if (res.ok) {
+        setHomeToday(on);
+        void refreshUser();
+      }
+      return res;
+    },
+    {
+      failed: (error) => {
+        if (!isMaintenance(error)) Alert.alert(t('settings.homeToday.title'), describeError(error, t));
+      },
+    },
+  );
+  const shownHomeToday = homeToday === null ? null : showing.shown('homeToday', homeToday);
+  const changeHomeToday = (on: boolean): void => {
+    if (homeToday !== null) showing.want('homeToday', on, homeToday);
+  };
+
+  return {
+    username,
+    birth,
+    visibility: shownVisibility,
+    leagues: shownLeagues,
+    homeToday: shownHomeToday,
+    minor,
+    failed,
+    retry,
+    changeVisibility,
+    changeLeagues,
+    changeHomeToday,
+  };
 }

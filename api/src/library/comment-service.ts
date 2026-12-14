@@ -4,6 +4,7 @@ import type { PublicUrl } from '../cosmetics/access.js';
 import { loadAuthors, unknownAuthor, type Author } from './service.js';
 import { writtenForSql } from '../users/age.js';
 import { notBlockedSql } from '../friends/blocked.js';
+import { mayAnswerSql } from './answers.js';
 
 export type AuthorRole = 'user' | 'admin';
 export const MAX_COMMENT_LEN = 10_000;
@@ -42,7 +43,7 @@ export interface Page {
 
 export type CreateResult =
   | { ok: true; comment: Comment }
-  | { ok: false; reason: 'empty' | 'post-not-found' | 'parent-not-found' };
+  | { ok: false; reason: 'empty' | 'post-not-found' | 'parent-not-found' | 'replies-closed' };
 export type MutateResult = { ok: true; comment: Comment } | { ok: false; reason: 'not-found' | 'forbidden' | 'empty' };
 
 interface Row {
@@ -70,14 +71,16 @@ export class LibraryCommentService {
     try {
       await client.query('BEGIN');
       // a post the commenter may not read answers as missing, as on reading
-      const post = await client.query<{ id: string }>(
-        `SELECT id FROM library_posts
+      const post = await client.query<{ id: string; open: boolean }>(
+        `SELECT id, ${mayAnswerSql('library_posts', '$2::uuid')} AS open FROM library_posts
           WHERE id = $1 AND status = 'published' AND ${writtenForSql('library_posts.author_id', '$2::uuid')}
             AND ${notBlockedSql('library_posts.author_id', '$2::uuid')}
           FOR UPDATE`,
         [postId, authorId],
       );
       if (post.rowCount === 0) { await client.query('ROLLBACK'); return { ok: false, reason: 'post-not-found' }; }
+      // Its author decides who may answer it (answers.ts), replies under other replies included.
+      if (!post.rows[0]!.open) { await client.query('ROLLBACK'); return { ok: false, reason: 'replies-closed' }; }
 
       let depth = 0;
       if (input.parentId) {

@@ -136,6 +136,8 @@ describe('Settings', () => {
     renderWithProviders(<SettingsPageScreen page="display" onExit={() => undefined} />);
     expect(screen.getByRole('button', { name: 'Language, English' })).toBeTruthy();
     expect(screen.getByRole('button', { name: /^Keyboard and accents, / })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Today on Home, On' }));
+    expect(navigation.navigate).toHaveBeenLastCalledWith('SettingsPage', { page: 'homeToday' });
   });
 
   it('finds any single setting from the search in its header, naming the page it is on, and says so when nothing matches', () => {
@@ -326,6 +328,20 @@ describe('Settings pages', () => {
       fireEvent.click(toggle);
     });
     expect(client.calls.find((c) => c.method === 'PATCH')).toEqual({ method: 'PATCH', path: '/me', body: { leaguesEnabled: false } });
+  });
+
+  it('takes the day’s row off Home in one tap, and says the fire stays', async () => {
+    const client = fakeClient({ 'GET /me': ME({ homeToday: true }), 'PATCH /me': ok({}) });
+    testAuth.client = client;
+    renderWithProviders(<SettingsPageScreen page="homeToday" onExit={() => undefined} />);
+    expect(screen.getByText(/only the fire at the top of Home stays/)).toBeTruthy();
+    const toggle = await screen.findByRole('switch', { name: 'Show on Home' });
+    await waitFor(() => expect(toggle.getAttribute('aria-checked')).toBe('true'));
+    await act(async () => {
+      fireEvent.click(toggle);
+    });
+    expect(client.calls.find((c) => c.method === 'PATCH')).toEqual({ method: 'PATCH', path: '/me', body: { homeToday: false } });
+    expect(testAuth.refreshUser).toHaveBeenCalled();
   });
 
   it('says so, and offers to try again, when the account cannot be read, rather than a switch greyed out for ever', async () => {

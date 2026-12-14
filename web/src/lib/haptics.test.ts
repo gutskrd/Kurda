@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { PATTERNS, canVibrate, haptic, resetHaptics, setVibration, vibrationOn } from './haptics';
+import { PATTERNS, canFeel, canVibrate, haptic, listenForPresses, resetHaptics, setVibration, vibrationOn } from './haptics';
 
 /** A phone's browser: a touch screen whose browser can vibrate. */
 function touchScreen(coarse = true) {
@@ -67,5 +67,59 @@ describe('haptic() on the web', () => {
 
     haptic('celebrate');
     expect(vibrate).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('the press tick', () => {
+  it('ticks softly for a press on a button, link, tab or switch, as the press lands', () => {
+    const vibrate = touchScreen();
+    document.body.innerHTML = '<button type="button" id="b"><span id="in">Search</span></button><a href="/x" id="a">Go</a>';
+    const stop = listenForPresses();
+    // A control that keeps its click to itself is felt all the same.
+    document.getElementById('b')!.addEventListener('click', (e) => e.stopPropagation());
+    document.getElementById('in')!.click();
+    expect(vibrate).toHaveBeenLastCalledWith(PATTERNS.tap);
+    vi.setSystemTime(50_100);
+    document.getElementById('a')!.click();
+    expect(vibrate).toHaveBeenCalledTimes(2);
+    stop();
+    vi.setSystemTime(50_200);
+    document.getElementById('a')!.click();
+    expect(vibrate).toHaveBeenCalledTimes(2);
+  });
+
+  it('stays still for a disabled control, a click into a text field, plain text, or anything marked to stay still', () => {
+    const vibrate = touchScreen();
+    document.body.innerHTML = [
+      '<button id="off" disabled>Post</button>',
+      '<button id="dim" aria-disabled="true">Post</button>',
+      '<label id="field">Name <input id="name" type="text"></label>',
+      '<p id="words">Words</p>',
+      '<div data-no-tick><button id="quiet">Key</button></div>',
+    ].join('');
+    const stop = listenForPresses();
+    for (const id of ['off', 'dim', 'name', 'words', 'quiet']) {
+      vi.setSystemTime(Date.now() + 100);
+      document.getElementById(id)!.click();
+    }
+    expect(vibrate).not.toHaveBeenCalled();
+    stop();
+  });
+
+  it('lets a press that means something be felt for that, and listens for nothing where nothing can be felt', () => {
+    const vibrate = touchScreen();
+    document.body.innerHTML = '<button id="answer">Silav</button>';
+    const stop = listenForPresses();
+    document.getElementById('answer')!.addEventListener('click', () => haptic('correct'));
+    document.getElementById('answer')!.click();
+    expect(vibrate.mock.calls).toEqual([[PATTERNS.tap], [PATTERNS.correct]]);
+    stop();
+
+    const mouse = touchScreen(false);
+    expect(canFeel()).toBe(false);
+    const none = listenForPresses();
+    document.getElementById('answer')!.click();
+    expect(mouse).not.toHaveBeenCalled();
+    none();
   });
 });

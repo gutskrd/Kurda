@@ -86,6 +86,8 @@ export const testAuth: {
     road?: RoadView | null;
     /** Set for a test of agreeing again to changed terms (legal/ReconsentPrompt). */
     needsReconsent?: boolean;
+    /** Set for a test of the day's row kept off Home (home/TodayRow). */
+    homeToday?: boolean;
   };
   baseUrl: string;
   /** Reading the account again after something changed; a test can ask whether it was. */

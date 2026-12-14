@@ -101,6 +101,15 @@ export const REACH_CONTROLS = [
   '.gs-help',
   // A friend's garden's kind words, 44px pills 8px apart that wrap (garden/garden.css).
   '.garden-word',
+  // The inbox's Chats and Activity, two halves of a 40px track that meet with no gap (styles/pages.css).
+  '.inbox-switch-tab',
+  // The composer's "Add a title" by your name, a 24px line of text, and its Post, a 40px pill (composer/composer.css).
+  '.cmp-kind-chip',
+  '.cmp-post',
+  // Activity's Mark all read, 32px tall with a mouse (styles/shell.css).
+  '.bell-read-all',
+  // A notice's Undo or View, 40px tall at its end (styles/social.css).
+  '.snack-action',
 ] as const;
 
 /** Links on a line of their own, enlarged only under a coarse pointer. */
@@ -162,12 +171,19 @@ export const LARGE_ENOUGH = [
   '.bubble-menu-item',
   // A post's ⋯ options, each a row the menu wide (at least 176px) and 48px tall (styles/social.css).
   '.fcard-menu-item',
+  // A poll's choices to vote for, each the post wide and 48px tall; a quoted post, a card the post wide and at least
+  // 48px tall; and who may reply, each a row the sheet wide and 56px tall (feed/postAnswers.css).
+  '.poll-vote',
+  '.qcard',
+  '.reply-rule-row',
   // A section's checkbox rows, each the section wide and at least 48px tall (styles/pages.css).
   '.section-toggle',
   // Settings' two quick tiles, half the column wide and 104px tall (styles/settings.css).
   '.settings-tile',
   '.list-row-main',
   '.places-link',
+  // Home's "What's new?" row, the column wide and 64px tall (styles/feed.css).
+  '.whatsnew',
   '.nav-link',
   '.ab-tile',
   '.faq-q',
@@ -209,8 +225,9 @@ export const LARGE_ENOUGH = [
   '.learn-tool-link',
   // The event card on Home, 64px tall across the column (events/events.css).
   '.event-card',
-  // The three columns of Home's Today card, a third of the card wide and over 90px tall (home/home.css).
-  '.today-stat',
+  // Home's day row: each part, and the fire beside the page's title, at least 48px each way (home/today-row.css).
+  '.today-row-chip',
+  '.today-title-fire',
   // The daily view's rows, its way back from the insights, and the profile figures that open a page or the daily view
   // (daily/daily.css, styles/pages.css): each at least 48px tall and wider still.
   '.daily-row',

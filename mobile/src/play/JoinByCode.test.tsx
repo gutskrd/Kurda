@@ -40,7 +40,8 @@ beforeEach(() => {
   navigation.navigate.mockReset();
   resetHaptics();
   felt = [];
-  stopFeeling = onHaptic((event) => felt.push(event));
+  // What the code does; the press of a key and the sheet settling as it opens are tested with those (theme/BottomSheet).
+  stopFeeling = onHaptic((event) => event !== 'press' && event !== 'tap' && felt.push(event));
 });
 afterEach(() => {
   stopFeeling();

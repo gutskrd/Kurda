@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { Fragment, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
   GARDEN_PICTURES,
   GARDEN_PLACES_LAID,
@@ -176,6 +176,15 @@ export interface SceneVisitor {
 /** How many drops a welcome-back shower lets fall, spread across the scene. */
 const SHOWER_DROPS = 36;
 
+/** What a page may ask of the scene: where a thing is on the screen, for rewards to fly from it. */
+export interface GardenSceneHandle {
+  thingRect: (id: string) => DOMRect | null;
+}
+
+/** The ring that marks the ground under the thing the next step is done on: a little wider than its square's diamond. */
+const RING_W = 46;
+const RING_H = 24;
+
 /** The floor's tiles as drawn: on open land only, back to front, each filling its square's diamond like a ground. */
 function laidTiles(tiles: readonly GardenTile[], level: GardenLevel): Array<{ tile: GardenTile; picture: GardenPictureName; box: GardenBox }> {
   return tiles
@@ -217,7 +226,8 @@ function visitorAt(visitor: SceneVisitor): { picture: GardenPictureName; box: Ga
  * button for the keyboard. Today's visitor stands among the things, and a welcome-back shower can fall over it all.
  * The places beside the garden stand on the grass below it, in front of everything in it; given `onPlace`, each is
  * tapped where it is painted, before anything behind it, and is a button for the keyboard. The hill, its sky and its
- * clouds wear the garden's look, which may set something drifting over it all.
+ * clouds wear the garden's look, which may set something drifting over it all. Given `pointAt`, the thing the next step
+ * is done on gets a ring on the ground and a marker bobbing over it, unless something is being carried, moved or laid.
  */
 export function GardenScene({
   level,
@@ -245,6 +255,8 @@ export function GardenScene({
   onPlace,
   placeLabel,
   shower,
+  pointAt,
+  handle,
   className,
 }: {
   level: GardenLevel;
@@ -283,6 +295,10 @@ export function GardenScene({
   placeLabel?: (place: GardenPlace) => string;
   /** a welcome-back shower is falling */
   shower?: boolean;
+  /** the thing the next step is done on, to point at */
+  pointAt?: string | null;
+  /** where the page asks where a thing is drawn, for rewards to fly from it */
+  handle?: React.Ref<GardenSceneHandle>;
   className?: string;
 }): React.JSX.Element {
   // The look the scene opened in appears at once; a look put on later fades in.
@@ -331,6 +347,7 @@ export function GardenScene({
   const stroke = useRef<{ pointer: number; last: string } | null>(null);
   // What the pointer's handlers and the carry's frames need of this drawing, read when they run.
   const latest = useRef({ laid, level, onDrop, onLift, onOver, taken, letGo: (_drop: boolean): void => undefined });
+  useImperativeHandle(handle, () => ({ thingRect: (id) => els.current.thing.get(id)?.getBoundingClientRect() ?? null }), []);
 
   /** Keeps each thing's element, its shadow's and its ground's, to move them as one. */
   const keep = (map: Map<string, HTMLElement>, id: string | undefined) => (el: HTMLElement | null) => {
@@ -636,6 +653,9 @@ export function GardenScene({
     return i === -1 ? laid.length : i;
   })();
   const guestPicture = guest && <img className="garden-picture" src={pictureUrl(guest.picture)} alt="" draggable={false} />;
+  // The pointer steps aside while a thing is carried, moved by choosing a square, or tiles are laid.
+  const pointed = pointAt && !carry && !onSquare && !painting ? laid.find((p) => p.thing.id === pointAt) : undefined;
+  const pointedAt = pointed && squareMiddle(pointed.thing.u, pointed.thing.v);
   // A visitor is tapped on its own picture to say who it is; while tiles are laid or a thing is moved it only stands there.
   const guestElement =
     visitor && guest ? (
@@ -796,6 +816,13 @@ export function GardenScene({
             />
           )}
         </div>
+        {pointedAt && (
+          <span
+            className="garden-point-ring"
+            style={placed({ left: pointedAt[0] - RING_W / 2, top: pointedAt[1] - RING_H / 2, width: RING_W, height: RING_H })}
+            aria-hidden="true"
+          />
+        )}
         {laid.map((p, i) => {
           // Today's visitor stands in its place among the things, so whatever stands in front of it hides it.
           const before = i === guestAt ? guestElement : null;
@@ -804,17 +831,20 @@ export function GardenScene({
           const springs = id !== undefined && grew?.has(id);
           const drinks = id !== undefined && rain?.has(id) === true;
           const picture = <img className={`garden-picture${springs ? ' is-growing' : drinks ? ' is-drinking' : ''}`} src={pictureUrl(p.picture)} alt="" draggable={false} />;
+          const tappable = onThing !== undefined && id !== undefined && !onSquare && !painting;
+          // A sign that answers a tap is drawn larger, as a target for a finger.
+          const glyph = tappable ? 18 : 14;
           // Gems to pick show a gem, a tree's crop with none the gift it may bring, a full well a drop to fetch, and a
           // thirsty thing in a friend's garden a drop to give it.
           const sign = p.thing.ready ? (
             <span className="garden-ready" aria-hidden="true">
-              {p.thing.kind === 'well' ? <WaterIcon size={14} /> : (p.thing.pays ?? 0) > 0 ? <GemIcon size={14} /> : <GiftIcon size={14} />}
+              {p.thing.kind === 'well' ? <WaterIcon size={glyph} /> : (p.thing.pays ?? 0) > 0 ? <GemIcon size={glyph} /> : <GiftIcon size={glyph} />}
             </span>
           ) : (
             id !== undefined &&
             thirsty?.has(id) === true && (
               <span className="garden-ready is-thirsty" aria-hidden="true">
-                <WaterIcon size={14} />
+                <WaterIcon size={glyph} />
               </span>
             )
           );
@@ -891,6 +921,16 @@ export function GardenScene({
           </span>
         )}
         <img key={`clouds-${theme}`} className={`garden-layer garden-clouds${newLook}`} src={pictureUrl(cloudsPicture(theme))} alt="" style={placed(cloudsBox(theme))} draggable={false} />
+        {/* Over the clouds and whatever stands in front, so it is never hidden; over a ready thing it waits above the sign. */}
+        {pointed && pointedAt && (
+          <span
+            className={`garden-point-mark${pointed.thing.ready ? ' is-over-sign' : ''}`}
+            style={{ left: `${(pointedAt[0] / GARDEN_SCENE_WIDTH) * 100}%`, top: `${(pointed.box.top / GARDEN_SCENE_HEIGHT) * 100}%` }}
+            aria-hidden="true"
+          >
+            <span className="garden-point-pin" />
+          </span>
+        )}
         {carry && (
           <div
             ref={ghost}

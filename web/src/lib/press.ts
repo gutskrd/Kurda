@@ -4,8 +4,8 @@
  * finger only after holding still for `TOUCH_HOLD_MS`, and a quicker tap still flashes pressed.
  */
 
-/** Whatever a click or tap does something on. */
-const PRESSABLE =
+/** Whatever a click or tap does something on; the press tick (haptics.ts) answers the same things. */
+export const PRESSABLE =
   'a[href], button, summary, label, select, [role="button"], [role="link"], [role="tab"], [role="menuitem"], [role="option"], [role="switch"], [role="checkbox"], [role="radio"], input[type="checkbox"], input[type="radio"], input[type="button"], input[type="submit"]';
 
 /** How long a finger holds still before it is a press rather than the start of a scroll. */
