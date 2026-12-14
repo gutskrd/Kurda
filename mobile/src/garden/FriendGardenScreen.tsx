@@ -24,6 +24,7 @@ import { useTheme } from '../theme/ThemeProvider';
 import { layout, radii, spacing, typography } from '../theme/tokens';
 import { usePageWidth } from '../theme/pageWidth';
 import { GardenScene, type SceneThing } from './GardenScene';
+import { useGardenLight } from './light';
 import { useMoment } from './moment';
 import { REACTION_WORDS, gardenName, kindLabel } from './names';
 
@@ -56,6 +57,7 @@ export function FriendGardenScreen({ userId, onExit }: { userId: string; onExit:
   const width = usePageWidth();
   const number = useCallback((n: number) => formatNumber(n, locale), [locale]);
   const [seen, setSeen] = useState<FriendGarden | null>(null);
+  const light = useGardenLight(seen?.garden.theme ?? 'default');
   const [error, setError] = useState<ApiError | null>(null);
   const [attempt, setAttempt] = useState(0);
   const [busy, setBusy] = useState<string | null>(null);
@@ -171,6 +173,7 @@ export function FriendGardenScreen({ userId, onExit }: { userId: string; onExit:
                 <GardenScene
                   level={seen.garden.level}
                   theme={seen.garden.theme ?? 'default'}
+                  light={light}
                   things={things}
                   tiles={seen.garden.tiles}
                   width={side}

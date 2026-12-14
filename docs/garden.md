@@ -6,7 +6,7 @@ Berîvan in Kurdish). Learning earns gems and wakes the garden each day; water c
 what is planted. Once grown, harvest kinds gather a few Gewher (gems) on each day the learner learns, and gems buy more
 to grow. The learner's tree is the garden's first tree, in the middle.
 The rules live in `shared/src/garden.ts`, `garden-tiles.ts`, `garden-beauty.ts`, `garden-goals.ts`, `garden-themes.ts`,
-`garden-week.ts`, `garden-visits.ts` and `garden-festival.ts`, the same on the server and in both apps.
+`garden-week.ts`, `garden-visits.ts`, `garden-festival.ts` and `garden-light.ts`, the same on the server and in both apps.
 
 ## Three things to hold
 
@@ -191,6 +191,14 @@ Every garden starts in its own green look, and its owner may buy others for the 
 A look bought is kept, and switching between looks owned is free (`POST /me/garden/theme/buy`, `POST /me/garden/theme`).
 Zêr is for a known adult only, as for decorations. Looks change the painting, never the rules: nothing grows faster
 and beauty is the same. Nothing drifts for a learner who asks for less motion.
+
+## Light through the day
+
+The garden is lit by the hour on the device it is seen on (`gardenLight` in `shared/src/garden-light.ts`): clear by
+day, rose at dawn, golden in the evening, violet at dusk and deep blue at night, easing from one to the next. As it
+darkens, the hut's windows and the Newroz fire glow. The light is laid over the ground, the things and the clouds;
+signs and the thing being moved stay as they are, so they always read. The night and volcano looks bring their own
+light and are left as painted. A friend's garden is lit by the visitor's hour, not the owner's.
 
 ## Beauty and visitors
 

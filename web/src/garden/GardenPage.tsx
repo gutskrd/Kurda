@@ -68,6 +68,7 @@ import { dailyWords, gardenName, kindAbout, kindLabel, kindNamed, newOnDay, stag
 import { changeBatches, squareKey, stageSquare, stagedChange, stagedTiles, type PathTool, type StagedFloor } from './paths';
 import { useMoment } from './moment';
 import { useGarden, type GardenAction, type GardenResult } from './useGarden';
+import { useGardenLight } from './light';
 import { WellCard, WellDetail, restWords, type GardenWell } from './Well';
 import './garden.css';
 
@@ -213,6 +214,7 @@ export function GardenPage(): React.JSX.Element {
   const who = user?.id ?? 'guest';
   const number = useCallback((n: number) => wholeCount(n, locale), [locale]);
   const { answer, at, loading, error, reload, refresh, act, setGems, arrange } = useGarden();
+  const light = useGardenLight(answer?.garden.theme ?? 'default');
   const [selected, setSelected] = useState<string | null>(null);
   const [moving, setMoving] = useState<string | null>(null);
   // The Shop's garden card opens the seed shop straight away (?seeds=1).
@@ -818,6 +820,7 @@ export function GardenPage(): React.JSX.Element {
           onPlace={visit}
           placeLabel={(place) => t(PLACE_WORDS[place])}
           fire={festival?.stage ?? null}
+          light={light}
           shower={shower}
           pointAt={target}
           handle={scene}

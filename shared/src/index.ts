@@ -130,6 +130,7 @@ export * from './garden-themes.js';
 export * from './garden-week.js';
 export * from './garden-visits.js';
 export * from './garden-festival.js';
+export * from './garden-light.js';
 export * from './home-today.js';
 /** The phone checkout: which products are packs or plans, who may buy, and what a purchase gave. */
 export * from './checkout.js';

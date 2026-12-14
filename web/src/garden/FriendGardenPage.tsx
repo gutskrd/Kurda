@@ -10,6 +10,7 @@ import { describeError } from '../lib/api';
 import { haptic } from '../lib/haptics';
 import { playLessonSound } from '../lib/sounds';
 import { GardenScene, type SceneThing } from './GardenScene';
+import { useGardenLight } from './light';
 import { useMoment } from './moment';
 import { REACTION_WORDS, gardenName, kindLabel } from './names';
 import './garden.css';
@@ -43,6 +44,7 @@ export function FriendGardenPage(): React.JSX.Element {
   const [note, setNote] = useState<string | null>(null);
   const [failed, setFailed] = useState<string | null>(null);
   const [rain, rainOn] = useMoment(RAIN_MS, NONE);
+  const light = useGardenLight(seen?.garden.theme ?? 'default');
   // One request at a time, so a double tap never sends a word or a watering twice.
   const going = useRef(false);
 
@@ -166,6 +168,7 @@ export function FriendGardenPage(): React.JSX.Element {
       <GardenScene
         level={seen.garden.level}
         theme={seen.garden.theme ?? 'default'}
+        light={light}
         things={things}
         tiles={seen.garden.tiles}
         label={meaning ?? name}

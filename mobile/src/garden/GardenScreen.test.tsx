@@ -1346,3 +1346,36 @@ describe('a garden on a profile', () => {
     expect(screen.getAllByTestId('garden-tile')).toHaveLength(1);
   });
 });
+
+describe('the hour’s light', () => {
+  const festival = { today: '2027-03-21', festival: { key: 'newroz' as const, year: 2027, stage: 1 as const, gardens: 1204 } };
+  const showAt = async (hour: number, extra: Parameters<typeof answer>[1] = festival) => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(2027, 2, 21, hour, 30));
+    testAuth.client = fakeClient({ 'GET /me/garden': ok(answer(first(), extra)) });
+    renderWithProviders(<GardenScreen onExit={() => undefined} />);
+    await screen.findByTestId('garden-open-market');
+  };
+  afterEach(() => vi.useRealTimers());
+
+  it('lays the night over the ground under what stands, keeps the signs as they are, and lights the hut and the fire', async () => {
+    await showAt(22);
+    expect(screen.getByTestId('garden-light-night')).toBeTruthy();
+    expect(screen.getByTestId('garden-lamps')).toBeTruthy();
+    expect(screen.getAllByTestId('garden-ready-sign').length).toBeGreaterThan(0);
+  });
+
+  it('turns golden in the evening and leaves the painting as it is by day', async () => {
+    await showAt(18);
+    expect(screen.getByTestId('garden-light-evening')).toBeTruthy();
+    cleanup();
+    await showAt(12);
+    expect(screen.queryByTestId(/^garden-light-/)).toBeNull();
+    expect(screen.queryByTestId('garden-lamps')).toBeNull();
+  });
+
+  it('leaves a look with its own night as it is', async () => {
+    await showAt(22, { theme: 'night', themes: ['default', 'night'] });
+    expect(screen.queryByTestId(/^garden-light-/)).toBeNull();
+  });
+});

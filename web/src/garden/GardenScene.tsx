@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { Fragment, useEffect, useId, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
   GARDEN_PICTURES,
   GARDEN_SCENE_HEIGHT,
@@ -11,12 +11,14 @@ import {
   depthScale,
   dropSquare,
   gardenCamera,
+  gardenLamps,
   gardenPlacesLaid,
   hillBox,
   groundOf,
   hillPicture,
   isOpen,
   layOutGarden,
+  litColor,
   pictureBox,
   placeAt,
   squareAt,
@@ -30,6 +32,7 @@ import {
   type GardenGround,
   type GardenKey,
   type GardenLevel,
+  type GardenLight,
   type GardenPictureName,
   type GardenMeadowSpot,
   type GardenSpot,
@@ -256,6 +259,7 @@ export function GardenScene({
   onPlace,
   placeLabel,
   fire = null,
+  light = null,
   shower,
   pointAt,
   handle,
@@ -297,6 +301,8 @@ export function GardenScene({
   placeLabel?: (place: GardenMeadowSpot) => string;
   /** the Newroz fire on the meadow while the festival lasts, at its stage */
   fire?: NewrozStage | null;
+  /** the light of the learner's hour over the painting, or none for the plain light of day */
+  light?: GardenLight | null;
   /** a welcome-back shower is falling */
   shower?: boolean;
   /** the thing the next step is done on, to point at */
@@ -322,6 +328,9 @@ export function GardenScene({
 
   const laid = useMemo(() => layOutGarden(things), [things]);
   const places = useMemo(() => gardenPlacesLaid(fire), [fire]);
+  const lamps = useMemo(() => gardenLamps(fire), [fire]);
+  const lit = light !== null && light.alpha > 0;
+  const litFilter = `garden-lit-${useId().replace(/[^a-zA-Z0-9]/g, '')}`;
   const floor = useMemo(() => laidTiles(tiles ?? [], level), [tiles, level]);
   const guest = visitor ? visitorAt(visitor) : null;
   const drops = useMemo(() => (shower && !prefersReducedMotion() ? Array.from({ length: SHOWER_DROPS }, (_, i) => i) : []), [shower]);
@@ -686,7 +695,7 @@ export function GardenScene({
     <div
       ref={scene}
       className={`garden-scene${carries ? ' can-carry' : ''}${className ? ` ${className}` : ''}`}
-      style={{ background: GARDEN_THEME_KINDS[theme].sky }}
+      style={{ background: litColor(GARDEN_THEME_KINDS[theme].sky, light) }}
       role="group"
       aria-label={label}
     >
@@ -931,6 +940,35 @@ export function GardenScene({
           </span>
         )}
         <img key={`clouds-${theme}`} className={`garden-layer garden-clouds${newLook}`} src={pictureUrl(cloudsPicture(theme))} alt="" style={placed(cloudsBox(theme))} draggable={false} />
+        {/* The hour's light over the whole painting, under the signs and marks, which keep their own colours to be read. */}
+        {lit && (
+          <>
+            <span className={`garden-light is-${light.part}`} style={{ background: light.color, opacity: light.alpha }} aria-hidden="true" />
+            {/* The same light laid over a carried thing alone, which rides above the signs it passes. */}
+            <svg className="garden-light-filter" aria-hidden="true">
+              <filter id={litFilter} colorInterpolationFilters="sRGB">
+                <feFlood floodColor={light.color} floodOpacity={light.alpha} />
+                <feComposite in2="SourceAlpha" operator="in" />
+                <feBlend in2="SourceGraphic" mode="multiply" />
+              </filter>
+            </svg>
+          </>
+        )}
+        {light && light.glow > 0 && (
+          <svg className="garden-lamps" viewBox={`0 0 ${GARDEN_SCENE_WIDTH} ${GARDEN_SCENE_HEIGHT}`} preserveAspectRatio="none" style={{ opacity: light.glow }} aria-hidden="true">
+            <defs>
+              <radialGradient id="garden-lamp">
+                <stop offset="0" stopColor="#fff1c4" stopOpacity="0.95" />
+                <stop offset="0.16" stopColor="#ffd27a" stopOpacity="0.6" />
+                <stop offset="0.5" stopColor="#ffb54d" stopOpacity="0.2" />
+                <stop offset="1" stopColor="#ff9d3d" stopOpacity="0" />
+              </radialGradient>
+            </defs>
+            {lamps.map((l, i) => (
+              <circle key={i} cx={l.x} cy={l.y} r={l.r} fill="url(#garden-lamp)" opacity={l.strength} />
+            ))}
+          </svg>
+        )}
         {/* Over the clouds and whatever stands in front, so it is never hidden; over a ready thing it waits above the sign. */}
         {pointed && pointedAt && (
           <span
@@ -948,7 +986,7 @@ export function GardenScene({
             style={placed(standingAt(carry.picture, carry.kind, ...squareMiddle(...carry.from)).box)}
             aria-hidden="true"
           >
-            <span className="garden-lifted" style={{ transformOrigin: `${carry.hold[0]}% ${carry.hold[1]}%` }}>
+            <span className="garden-lifted" style={{ transformOrigin: `${carry.hold[0]}% ${carry.hold[1]}%`, filter: lit ? `url(#${litFilter})` : undefined }}>
               {carriedGround && (
                 <img
                   ref={ghostGround}

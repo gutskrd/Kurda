@@ -580,6 +580,42 @@
   pointer-events: none;
 }
 
+/* The hour's light the painting is multiplied by, and the lamps that glow through it; both turn slowly as the day goes. */
+.garden-light {
+  mix-blend-mode: multiply;
+}
+
+.garden-lamps {
+  mix-blend-mode: screen;
+}
+
+.garden-light,
+.garden-lamps {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  transition:
+    background-color 2s linear,
+    opacity 2s linear;
+}
+
+.garden-light-filter {
+  position: absolute;
+  width: 0;
+  height: 0;
+}
+
+/* Signs, marks and the squares to choose from stay above the light, in the colours they are read by; a carried thing rides above the signs. */
+.garden-ready,
+.garden-point-mark,
+.garden-squares,
+.garden-carried {
+  z-index: 2;
+}
+
 .garden-squares {
   position: absolute;
   inset: 0;

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { Animated, Easing, Image, PanResponder, StyleSheet, View, type GestureResponderEvent, type ImageSourcePropType, type PanResponderGestureState } from 'react-native';
-import Svg, { Ellipse, Polygon } from 'react-native-svg';
+import { Animated, Easing, Image, PanResponder, Platform, StyleSheet, View, type GestureResponderEvent, type ImageSourcePropType, type PanResponderGestureState } from 'react-native';
+import Svg, { Circle, Defs, Ellipse, Polygon, RadialGradient, Stop } from 'react-native-svg';
 import {
   GARDEN_PICTURES,
   GARDEN_SHADOW_ALPHA,
@@ -11,6 +11,7 @@ import {
   depthScale,
   dropSquare,
   gardenCamera,
+  gardenLamps,
   hillBox,
   groundOf,
   hillPicture,
@@ -31,6 +32,7 @@ import {
   type GardenPlaced,
   type GardenKey,
   type GardenLevel,
+  type GardenLight,
   type GardenPictureName,
   type GardenMeadowSpot,
   type GardenSpot,
@@ -246,6 +248,7 @@ export function GardenScene({
   onPlace,
   placeLabel,
   fire = null,
+  light = null,
   pointAt,
 }: {
   level: GardenLevel;
@@ -292,6 +295,8 @@ export function GardenScene({
   placeLabel?: (place: GardenMeadowSpot) => string;
   /** the Newroz fire on the meadow while the festival lasts, at its stage */
   fire?: NewrozStage | null;
+  /** the light of the learner's hour over the painting, or none for the plain light of day */
+  light?: GardenLight | null;
   /** the thing the next step is done on, pointed at while nothing is moved, carried or laid */
   pointAt?: string | null;
 }): React.JSX.Element {
@@ -314,6 +319,9 @@ export function GardenScene({
 
   const laid = useMemo(() => layOutGarden(things), [things]);
   const places = useMemo(() => gardenPlacesLaid(fire), [fire]);
+  const lamps = useMemo(() => gardenLamps(fire), [fire]);
+  // The light tints each picture on its own, so the signs over things keep their colours.
+  const tint = light && light.alpha > 0 ? light : null;
   // Every sign bobs to one slow beat, while there is one and the screen is in front.
   const signed = laid.some((p) => signOf(p.thing, thirsty) !== null);
   const bob = useRef(new Animated.Value(0)).current;
@@ -729,6 +737,7 @@ export function GardenScene({
         ) : null}
         {guest?.shadow ? <Guest key={`shadow-${guest.kind}`} source={pictureOf(guest.shadow.picture)} box={placed(guest.shadow.box)} arriving={guest.arriving} /> : null}
       </View>
+      {tint ? <View {...UNSEEN} style={[StyleSheet.absoluteFill, { backgroundColor: tint.color }, lightOn('multiply', tint.alpha)]} testID={`garden-light-${tint.part}`} /> : null}
       {laid.map((p, i) => {
         const id = p.thing.id;
         const box = placed(p.box);
@@ -747,21 +756,37 @@ export function GardenScene({
             hidden={id !== undefined && carry?.id === id}
             sign={signOf(p.thing, thirsty)}
             bob={alive ? bob : null}
+            light={tint}
           />
         );
         // The visitor is drawn among the things, in front of those behind it and behind those in front.
-        if (guest && i === guestAt) return [<Guest key={`guest-${guest.kind}`} source={pictureOf(guest.picture)} box={placed(guest.box)} arriving={guest.arriving} />, thing];
+        if (guest && i === guestAt) return [<Guest key={`guest-${guest.kind}`} source={pictureOf(guest.picture)} box={placed(guest.box)} arriving={guest.arriving} light={tint} />, thing];
         return thing;
       })}
-      {guest && guestAt === -1 ? <Guest key={`guest-${guest.kind}`} source={pictureOf(guest.picture)} box={placed(guest.box)} arriving={guest.arriving} /> : null}
+      {guest && guestAt === -1 ? <Guest key={`guest-${guest.kind}`} source={pictureOf(guest.picture)} box={placed(guest.box)} arriving={guest.arriving} light={tint} /> : null}
       {places.map((p) =>
         !hasPicture(p.picture) ? null : p.place === 'fire' && (fire === 1 || fire === 2) ? (
-          <Fire key="place-fire" source={pictureOf(p.picture)} box={placed(p.box)} stage={fire} />
+          <Fire key="place-fire" source={pictureOf(p.picture)} box={placed(p.box)} stage={fire} light={tint} />
         ) : (
-          <Image {...UNSEEN} key={`place-${p.place}`} source={pictureOf(p.picture)} style={placed(p.box)} testID={`garden-place-${p.place}`} />
+          <Lit key={`place-${p.place}`} source={pictureOf(p.picture)} style={placed(p.box)} light={tint} testID={`garden-place-${p.place}`} />
         ),
       )}
-      <Image {...UNSEEN} source={pictureOf(cloudsPicture(theme))} style={placed(cloudsBox(theme))} />
+      <Lit source={pictureOf(cloudsPicture(theme))} style={placed(cloudsBox(theme))} light={tint} />
+      {light && light.glow > 0 ? (
+        <Svg {...UNSEEN} style={[StyleSheet.absoluteFill, lightOn('screen', light.glow)]} viewBox={`${view.left} ${view.top} ${view.width} ${view.height}`} testID="garden-lamps">
+          <Defs>
+            <RadialGradient id="garden-lamp">
+              <Stop offset="0" stopColor="#fff1c4" stopOpacity="0.95" />
+              <Stop offset="0.16" stopColor="#ffd27a" stopOpacity="0.6" />
+              <Stop offset="0.5" stopColor="#ffb54d" stopOpacity="0.2" />
+              <Stop offset="1" stopColor="#ff9d3d" stopOpacity="0" />
+            </RadialGradient>
+          </Defs>
+          {lamps.map((l, i) => (
+            <Circle key={i} cx={l.x} cy={l.y} r={l.r} fill="url(#garden-lamp)" opacity={l.strength} />
+          ))}
+        </Svg>
+      ) : null}
       {GARDEN_THEME_KINDS[theme].drift && !reduce ? <GardenDrift kind={GARDEN_THEME_KINDS[theme].drift!} width={width} height={height} /> : null}
       {shower && !reduce ? <Shower width={width} height={height} /> : null}
       {pointed ? (
@@ -788,7 +813,10 @@ export function GardenScene({
             ]}
           >
             {carriedGround ? <Animated.Image source={pictureOf(carriedGround)} style={{ position: 'absolute', ...ghost.ground }} /> : null}
-            <Image source={pictureOf(carry.picture)} style={StyleSheet.absoluteFill} />
+            {carriedGround && tint ? (
+              <Animated.Image source={pictureOf(carriedGround)} style={[{ position: 'absolute', ...ghost.ground }, lightOn('multiply', tint.alpha)]} tintColor={tint.color} />
+            ) : null}
+            <Lit source={pictureOf(carry.picture)} style={StyleSheet.absoluteFill} light={tint} />
           </Animated.View>
           {blocked ? (
             <View style={styles.noSign} testID="garden-blocked">
@@ -1121,12 +1149,20 @@ function guestUnder(g: PlacedGuest, x: number, y: number): boolean {
 }
 
 /** A visitor, or its shadow: still, and faded in the first time it comes. */
-function Guest({ source, box, arriving }: { source: ImageSourcePropType; box: Placed; arriving: boolean }): React.JSX.Element {
+function Guest({ source, box, arriving, light = null }: { source: ImageSourcePropType; box: Placed; arriving: boolean; light?: GardenLight | null }): React.JSX.Element {
   const seen = useRef(new Animated.Value(arriving ? 0 : 1)).current;
   useEffect(() => {
     if (arriving) Animated.timing(seen, { toValue: 1, duration: VISIT_MS, easing: Easing.out(Easing.quad), useNativeDriver: true }).start();
   }, [arriving, seen]);
-  return <Animated.Image {...UNSEEN} source={source} style={[box, { opacity: seen }]} testID="garden-guest" />;
+  const guest = <Animated.Image {...UNSEEN} source={source} style={[box, { opacity: seen }]} testID="garden-guest" />;
+  if (!light) return guest;
+  const laid = lightOn('multiply', light.alpha);
+  return (
+    <>
+      {guest}
+      <Animated.Image {...UNSEEN} source={source} style={[box, laid, { opacity: seen.interpolate({ inputRange: [0, 1], outputRange: [0, laid.opacity] }) }]} tintColor={light.color} />
+    </>
+  );
 }
 
 /** How long the Newroz fire takes to breathe once while it blazes, and once it only glows. */
@@ -1136,7 +1172,7 @@ const FIRE_MS = { 1: 850, 2: 1600 } as const;
  * The Newroz fire, breathing from its foot while it burns, slower once it only glows; still under Reduce Motion and
  * while the screen is out of sight.
  */
-function Fire({ source, box, stage }: { source: ImageSourcePropType; box: Placed; stage: 1 | 2 }): React.JSX.Element {
+function Fire({ source, box, stage, light = null }: { source: ImageSourcePropType; box: Placed; stage: 1 | 2; light?: GardenLight | null }): React.JSX.Element {
   const alive = useMotionAlive();
   const breath = useRef(new Animated.Value(0)).current;
   useEffect(() => {
@@ -1156,13 +1192,30 @@ function Fire({ source, box, stage }: { source: ImageSourcePropType; box: Placed
   // Scaled about the fire's foot, near the bottom of its picture, so it rises and settles where it stands.
   const foot = box.height * 0.38;
   const scaleY = breath.interpolate({ inputRange: [0, 1], outputRange: [1, 1.02] });
+  const shape = [box, { transform: [{ translateY: foot }, { scaleY }, { translateY: -foot }] }];
   return (
-    <Animated.Image
-      {...UNSEEN}
-      source={source}
-      style={[box, { transform: [{ translateY: foot }, { scaleY }, { translateY: -foot }] }]}
-      testID={`garden-place-fire-${stage}`}
-    />
+    <>
+      <Animated.Image {...UNSEEN} source={source} style={shape} testID={`garden-place-fire-${stage}`} />
+      {light ? <Animated.Image {...UNSEEN} source={source} style={[...shape, lightOn('multiply', light.alpha)]} tintColor={light.color} /> : null}
+    </>
+  );
+}
+
+/** Android blends layers from version 10; before it the light is laid on plainly and lighter, so it never fogs the painting. */
+const BLENDS = Platform.OS !== 'android' || (typeof Platform.Version === 'number' && Platform.Version >= 29);
+
+/** How a layer of the light is laid on: multiplied, or added for a glow, where the screen can blend; plainly and lighter where not. */
+function lightOn(mode: 'multiply' | 'screen', strength: number): { opacity: number; mixBlendMode?: 'multiply' | 'screen' } {
+  return BLENDS ? { opacity: strength, mixBlendMode: mode } : { opacity: strength * 0.55 };
+}
+
+/** A still picture with the hour's light laid over exactly what is painted, and nothing round it. */
+function Lit({ source, style, light, testID }: { source: ImageSourcePropType; style: object; light: GardenLight | null; testID?: string }): React.JSX.Element {
+  return (
+    <>
+      <Image {...UNSEEN} source={source} style={style} testID={testID} />
+      {light ? <Image {...UNSEEN} source={source} style={[style, lightOn('multiply', light.alpha)]} tintColor={light.color} /> : null}
+    </>
   );
 }
 
@@ -1302,6 +1355,7 @@ function Thing({
   hidden,
   sign,
   bob,
+  light,
 }: {
   register: (m: Mover | null) => void;
   picture: GardenPictureName;
@@ -1317,6 +1371,8 @@ function Thing({
   sign: Sign | null;
   /** the scene's slow beat its sign bobs to, or none where nothing moves */
   bob: Animated.Value | null;
+  /** the hour's light, laid over the picture and not its sign */
+  light: GardenLight | null;
 }): React.JSX.Element {
   const reduce = useReducedMotion();
   const g = useGlide(hidden);
@@ -1412,6 +1468,13 @@ function Thing({
       {/* The picture's own outline in a pale light, a little larger behind it, rims it without a box. */}
       {chosen ? <Image source={pictureOf(picture)} style={[StyleSheet.absoluteFill, styles.rim]} tintColor="#fffbe8" /> : null}
       <Animated.Image source={pictureOf(picture)} style={[StyleSheet.absoluteFill, styles.picture, { transform: [{ translateY: hop }, { scaleX: wide }, { scaleY: tall }, { scale: grow }] }]} />
+      {light ? (
+        <Animated.Image
+          source={pictureOf(picture)}
+          style={[StyleSheet.absoluteFill, styles.picture, { transform: [{ translateY: hop }, { scaleX: wide }, { scaleY: tall }, { scale: grow }] }, lightOn('multiply', light.alpha)]}
+          tintColor={light.color}
+        />
+      ) : null}
       {sign ? (
         <Animated.View
           style={[styles.sign, { left: box.width / 2 - SIGN / 2, top: -SIGN * SIGN_UP }, bob ? { transform: [{ translateY: bob.interpolate({ inputRange: [0, 1], outputRange: [0, -BOB] }) }] } : null]}

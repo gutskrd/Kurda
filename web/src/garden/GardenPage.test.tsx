@@ -1184,3 +1184,46 @@ describe('friends who came by', () => {
     expect(screen.queryByRole('region', { name: 'Friends came by' })).toBeNull();
   });
 });
+
+describe('the hour’s light', () => {
+  const at = (hour: number, minute = 0) => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(2027, 2, 21, hour, minute));
+  };
+  const festival = { today: '2027-03-21', festival: { key: 'newroz' as const, year: 2027, stage: 1 as const, gardens: 1204 } };
+
+  it('lays the night over the painting under the signs, and lights the hut and the burning fire', async () => {
+    at(22, 30);
+    serve({ 'GET /me/garden': answer(first(), {}, {}, festival) });
+    const { container } = renderApp(<GardenPage />, ['/app/garden']);
+    await screen.findByRole('button', { name: 'The Newroz fire: the spring festival' });
+    const light = container.querySelector<HTMLElement>('.garden-light.is-night')!;
+    expect(light).not.toBeNull();
+    expect(Number(light.style.opacity)).toBeGreaterThan(0.5);
+    // The hut’s window and lantern, and the fire.
+    expect(container.querySelectorAll('.garden-lamps circle')).toHaveLength(3);
+    expect(container.querySelector('.garden-light-filter filter')).not.toBeNull();
+  });
+
+  it('leaves the painting as it is by day, and lights nothing', async () => {
+    at(12);
+    serve({ 'GET /me/garden': answer(first(), {}, {}, festival) });
+    const { container } = renderApp(<GardenPage />, ['/app/garden']);
+    await screen.findByRole('button', { name: 'The Newroz fire: the spring festival' });
+    expect(container.querySelector('.garden-light')).toBeNull();
+    expect(container.querySelector('.garden-lamps')).toBeNull();
+  });
+
+  it('turns golden in the evening and leaves a look with its own night as it is', async () => {
+    at(18, 30);
+    serve({ 'GET /me/garden': answer(first()) });
+    const evening = renderApp(<GardenPage />, ['/app/garden']);
+    await screen.findByRole('button', { name: 'Hamo’s stall: seeds and more' });
+    expect(evening.container.querySelector('.garden-light.is-evening')).not.toBeNull();
+    evening.unmount();
+    serve({ 'GET /me/garden': answer(first(), {}, {}, { theme: 'night', themes: ['default', 'night'] }) });
+    const { container } = renderApp(<GardenPage />, ['/app/garden']);
+    await screen.findByRole('button', { name: 'Hamo’s stall: seeds and more' });
+    expect(container.querySelector('.garden-light')).toBeNull();
+  });
+});

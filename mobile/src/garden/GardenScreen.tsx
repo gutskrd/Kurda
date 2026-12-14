@@ -57,6 +57,7 @@ import { GardenDock, NextGlow, type DockButton } from './GardenDock';
 import { GardenGift } from './GardenGift';
 import { GoalsCard, VisitorAlbum } from './GardenGoals';
 import { GardenNewroz } from './GardenNewroz';
+import { useGardenLight } from './light';
 import { GardenLooks, lookName } from './GardenLooks';
 import { GardenPurse, type Flight, type Reward } from './GardenPurse';
 import { GardenScene, SHOWER_MS, pictureOf, thingPoint, type SceneThing, type SceneVisitor } from './GardenScene';
@@ -159,6 +160,7 @@ export function GardenScreen({ onExit, seeds = false }: { onExit: () => void; se
   const [room, setRoom] = useState(0);
   const number = useCallback((n: number) => formatNumber(n, locale), [locale]);
   const { answer, at, error, missing, load, act, setGems, arrange } = useGarden();
+  const light = useGardenLight(answer?.garden.theme ?? 'default');
   const seen = useGardenSeen(user?.id ?? null);
   const [selected, setSelected] = useState<string | null>(null);
   const [moving, setMoving] = useState<string | null>(null);
@@ -822,6 +824,7 @@ export function GardenScreen({ onExit, seeds = false }: { onExit: () => void; se
                     onPlace={paths ? undefined : visit}
                     placeLabel={(place) => t(PLACE_WORDS[place])}
                     fire={garden.festival?.stage ?? null}
+                    light={light}
                     pointAt={moving || paths || sheetOpen ? null : target}
                   />
                 </View>
