@@ -4021,7 +4021,7 @@ export const de: Catalogue = {
   'teach.rewards.does1': 'Jede Lektion hat drei Herzen, und nur eine falsche erste Antwort kostet eines; ein zweiter Versuch und deine eigene Bewertung deiner Aussprache nie. Ohne Herzen bist du nie ausgesperrt: Die Lektion neu zu beginnen ist immer kostenlos, und ein Trank aus den Truhen deiner Tagesaufgaben, nie zu kaufen, füllt deine Herzen wieder auf, wo du warst.',
   'teach.rewards.does2': 'Für das tägliche Zêr braucht es eine abgeschlossene Lektion oder Wiederholung: Die App zu öffnen reicht nicht, und ein verpasster Tag wirft es nicht auf den Anfang zurück. Es bleibt trotzdem eine Belohnung dafür, etwas abzuschließen – genau die Art, vor der oben gewarnt wird. Zêr gibst du nur dafür aus, wie dein Profil aussieht, oder für ein Geschenk an einen Freund, nie für etwas in einer Lektion.',
   'teach.rewards.does3':
-    'Serien verzeihen. Je fünf abgeschlossene Lektionen oder Wiederholungen bringen dir einen Serienschutz, der einen verpassten Tag überbrückt; du kannst immer nur einen aufbewahren. Deine längste Serie und deine Lerntage bleiben auf deinem Profil, wenn eine Serie endet.',
+    'Serien verzeihen. Deine erste Lektion bringt dir gleich zweimal Serienschutz, und je fünf abgeschlossene Lektionen oder Wiederholungen bringen dir einen weiteren; ein Serienschutz überbrückt einen verpassten Tag. Deine längste Serie und deine Lerntage bleiben auf deinem Profil, wenn eine Serie endet.',
   'teach.rewards.does4': 'Die Wochenligen sind freiwillig. Du kannst sie in den Einstellungen verlassen, und deine XP, deine Serie und dein Fortschritt zählen so oder so gleich.',
   'teach.rewards.does5':
     'Zêr verdienen nur Mitglieder von Hevalo+: mit Tagesaufgaben, den Bäumen in ihrem Garten, Meilensteinen ihrer Serie, Siegen gegen andere und bei Events, nie fürs Wiederholen einer Lektion.',
@@ -4530,9 +4530,11 @@ export const de: Catalogue = {
     'Für je {count} abgeschlossene Lektionen oder Übungen bekommst du einen Serienschutz. Er überbrückt einen verpassten Tag. Du kannst immer nur einen aufbewahren.',
   'profile.freezeHintPlus':
     'Für je {count} abgeschlossene Lektionen oder Übungen bekommst du einen Serienschutz. Er überbrückt einen verpassten Tag. Mit Hevalo+ kannst du {max} aufbewahren.',
+  'profile.freezeHintFirstMonth':
+    'Für je {count} abgeschlossene Lektionen oder Übungen bekommst du einen Serienschutz. Er überbrückt einen verpassten Tag. In deinem ersten Monat kannst du {max} aufbewahren.',
   'streak.repair.offer':
-    'Deine Serie von {count} Tagen ist zu Ende. Schließ bis einschließlich {date} an einem Tag {sessions} Lektionen oder Übungen ab, um sie zurückzuholen.',
-  'streak.repair.progress': 'Heute {done} von {needed}',
+    'Das passiert. Deine {count} Tage zählen weiter: Schließ bis einschließlich {date} {sessions} Lektionen oder Übungen ab, um deine Serie zurückzuholen.',
+  'streak.repair.progress': '{done} von {needed} geschafft',
   'streak.repair.plusPitch': 'Mit Hevalo+ hast du außerdem jeden Monat eine kostenlose Rückholung.',
   'streak.repair.restoreFree': 'Zurückholen, mit Hevalo+ kostenlos',
   'streak.repair.restoring': 'Wird zurückgeholt…',

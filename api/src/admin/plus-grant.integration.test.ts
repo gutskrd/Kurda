@@ -63,6 +63,8 @@ describe.skipIf(!DATABASE_URL)('giving Hevalo+ from the console (integration)', 
     second = (await register('pgSecond', '10.96.0.4', '{admin}')).token;
     moderator = (await register('pgMod', '10.96.0.2', '{moderator}')).token;
     ({ token: member, id: memberId } = await register('pgMember', '10.96.0.3', '{}'));
+    // past its first month, when a learner without Hevalo+ has room for one freeze
+    await pool.query(`UPDATE users SET created_at = now() - interval '60 days' WHERE id = $1`, [memberId]);
   });
 
   afterAll(async () => {

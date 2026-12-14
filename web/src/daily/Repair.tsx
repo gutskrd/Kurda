@@ -38,7 +38,7 @@ export function takeWonBack(streak: Pick<StreakSummary, 'restored'>, today: stri
 
 /**
  * The offer to win an ended streak back, quietly: one sentence naming the streak, what wins it back (lessons or practice
- * sessions in one day) and the last day, with today's sessions as a row of marks. A restore is never bought; a Hevalo+
+ * sessions on any day of the offer) and the last day, with the sessions since it ended as a row of marks. A restore is never bought; a Hevalo+
  * member with this month's free restore also has one button. No countdown, nothing about what will be lost. The server
  * decides, and a streak past restoring is said plainly with no button.
  */
@@ -52,7 +52,7 @@ export function RepairOffer({ offer, onRestored }: { offer: StreakRepairOffer; o
   const [gone, setGone] = useState(false);
   const [free, setFree] = useState(offer.free);
   const needed = Math.max(1, offer.sessionsNeeded ?? STREAK_WIN_BACK_SESSIONS);
-  const done = Math.min(needed, Math.max(0, offer.sessionsToday ?? 0));
+  const done = Math.min(needed, Math.max(0, offer.sessions ?? 0));
 
   async function restore(): Promise<void> {
     setBusy(true);

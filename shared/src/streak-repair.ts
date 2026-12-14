@@ -1,14 +1,14 @@
 /**
  * Restoring a streak that ended, as numbers and pure functions so the server and the apps agree. A streak ends on the first
  * day neither learned nor kept by a freeze. For a few days after, anyone wins it back by finishing three lessons or
- * practice sessions in one day, the missed days kept as a freeze keeps a day; a streak too short to miss is not offered
- * one, and a Hevalo+ member also has one free restore a calendar month. A restore is never bought. Every day is the
+ * practice sessions on any of those days, the missed days kept as a freeze keeps a day; a streak too short to miss is not
+ * offered one, and a Hevalo+ member also has one free restore a calendar month. A restore is never bought. Every day is the
  * learner's own calendar day ('YYYY-MM-DD'), and nothing here reads a clock: the server passes its today, so a phone's
  * clock never decides.
  */
 import { DAY_MS } from './time.js';
 
-/** Lessons or practice sessions finished in one day that win an ended streak back. */
+/** Lessons or practice sessions finished while the offer is open that win an ended streak back. */
 export const STREAK_WIN_BACK_SESSIONS = 3;
 /** A streak shorter than this is not offered a restore. */
 export const STREAK_REPAIR_MIN_DAYS = 3;
@@ -33,9 +33,9 @@ export interface StreakRepairOffer {
   days: number;
   /** a Hevalo+ member's free restore for this month is there to use */
   free: boolean;
-  /** lessons and practice sessions finished today, toward winning it back */
-  sessionsToday: number;
-  /** how many win it back in one day (`STREAK_WIN_BACK_SESSIONS`) */
+  /** lessons and practice sessions finished since it ended, toward winning it back */
+  sessions: number;
+  /** how many win it back (`STREAK_WIN_BACK_SESSIONS`) */
   sessionsNeeded: number;
   /** when the offer ends, as an ISO date-time: the end of the learner's last day it can be restored on */
   until: string;
@@ -76,9 +76,19 @@ export function freeRestoreAvailable({ plus, freeRepairsThisMonth }: { plus: boo
   return plus && freeRepairsThisMonth < PLUS_FREE_REPAIRS_PER_MONTH;
 }
 
-/** Whether a day's finished sessions win an open offer back. */
-export function winsBack(sessionsToday: number): boolean {
-  return sessionsToday >= STREAK_WIN_BACK_SESSIONS;
+/** Whether the sessions finished since a streak ended win an open offer back. */
+export function winsBack(sessions: number): boolean {
+  return sessions >= STREAK_WIN_BACK_SESSIONS;
+}
+
+/**
+ * The sessions counted toward winning `ended` back on `today`, from the server's running count and the last day it
+ * counted: none unless the offer is open, and only learning from the day the streak ended, so sessions from before the
+ * break never count toward it.
+ */
+export function winBackSessions(ended: EndedStreak | null | undefined, count: { on: string | null; sessions: number }, today: string): number {
+  if (!ended || count.on === null || !repairOpen(ended, today)) return 0;
+  return count.on >= streakEndedOn(ended) ? count.sessions : 0;
 }
 
 /** The first day of the calendar month a day falls in, from which free restores are counted. */

@@ -4013,7 +4013,7 @@ export const es: Catalogue = {
   'teach.rewards.does2':
     'El Zêr diario exige terminar una lección o un repaso: abrir la aplicación no basta, y saltarte un día no te hace volver a empezar. Aun así es una recompensa por terminar algo, justo del tipo al que se refiere la advertencia de arriba. El Zêr solo se gasta en el aspecto de tu perfil o en un regalo para un amigo, nunca en nada de una lección.',
   'teach.rewards.does3':
-    'Las rachas perdonan. Cada cinco lecciones o repasos que terminas te dan un protector de racha, que cubre un día perdido; solo puedes tener uno guardado a la vez. Tu racha más larga y tus días de aprendizaje se quedan en tu perfil cuando una racha termina.',
+    'Las rachas perdonan. Tu primera lección te da dos protectores de racha, y cada cinco lecciones o repasos que terminas te dan otro; un protector cubre un día perdido. Tu racha más larga y tus días de aprendizaje se quedan en tu perfil cuando una racha termina.',
   'teach.rewards.does4': 'Las ligas semanales son opcionales. Puedes salir de ellas en Ajustes, y tu XP, tu racha y tu progreso cuentan igual en ambos casos.',
   'teach.rewards.does5':
     'Solo los miembros de Hevalo+ ganan Zêr: con las misiones diarias, los árboles de su jardín, los hitos de su racha, las victorias contra otras personas y los eventos, nunca por repetir una lección.',
@@ -4522,9 +4522,10 @@ export const es: Catalogue = {
   'profile.stat.freezes': 'Protectores de racha',
   'profile.freezeHint': 'Por cada {count} lecciones o prácticas que terminas, ganas un protector de racha, que cubre un día perdido. Puedes guardar solo uno a la vez.',
   'profile.freezeHintPlus': 'Por cada {count} lecciones o prácticas que terminas, ganas un protector de racha, que cubre un día perdido. Con Hevalo+ puedes guardar {max} a la vez.',
+  'profile.freezeHintFirstMonth': 'Por cada {count} lecciones o prácticas que terminas, ganas un protector de racha, que cubre un día perdido. En tu primer mes puedes guardar {max} a la vez.',
   'streak.repair.offer':
-    'Tu racha de {count} días terminó. Para recuperarla, termina {sessions} lecciones o prácticas en un mismo día antes del final del {date}.',
-  'streak.repair.progress': '{done} de {needed} hoy',
+    'A veces pasa. Tus {count} días siguen contando: termina {sessions} lecciones o prácticas antes del final del {date} para recuperar tu racha.',
+  'streak.repair.progress': '{done} de {needed} hechas',
   'streak.repair.plusPitch': 'Con Hevalo+ también tienes una recuperación gratis al mes.',
   'streak.repair.restoreFree': 'Recuperar, gratis con Hevalo+',
   'streak.repair.restoring': 'Recuperando…',

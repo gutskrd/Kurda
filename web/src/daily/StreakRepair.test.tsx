@@ -33,7 +33,7 @@ const ended = (repair: StreakSummary['repair']): StreakSummary => ({
 const offer = (over: Partial<NonNullable<StreakSummary['repair']>> = {}): NonNullable<StreakSummary['repair']> => ({
   days: 12,
   free: false,
-  sessionsToday: 1,
+  sessions: 1,
   sessionsNeeded: 3,
   until: UNTIL,
   ...over,
@@ -88,14 +88,14 @@ afterEach(() => {
 });
 
 describe('a streak that can be won back', () => {
-  it('says which streak ended, what wins it back and through which day, with today’s sessions so far', async () => {
+  it('says the days still count, what wins them back and through which day, with the sessions so far', async () => {
     api({});
     await open();
     const sheet = screen.getByRole('dialog', { name: 'Streak' });
     expect(
-      within(sheet).getByText(`Your 12-day streak ended. Finish 3 lessons or practice sessions in one day, by the end of ${LAST_DAY}, to win it back.`),
+      within(sheet).getByText(`Life happens. Your 12 days still count: finish 3 lessons or practice sessions by the end of ${LAST_DAY} to win your streak back.`),
     ).toBeInTheDocument();
-    expect(within(sheet).getByLabelText('1 of 3 today')).toBeInTheDocument();
+    expect(within(sheet).getByLabelText('1 of 3 done')).toBeInTheDocument();
     // Nothing to press and nothing to buy, and nothing that hurries.
     expect(within(sheet).queryByRole('button', { name: /^Restore/ })).not.toBeInTheDocument();
     expect(within(sheet).queryByText(/gems|hurry|lose|last chance|hours? left|minutes? left|buy|purchase/i)).not.toBeInTheDocument();
@@ -166,7 +166,7 @@ describe('a streak that can be won back', () => {
     await open();
     await userEvent.click(await screen.findByRole('button', { name: 'Restore, free with Hevalo+' }));
     await waitFor(() => expect(screen.queryByRole('button', { name: /^Restore/ })).not.toBeInTheDocument());
-    expect(screen.getByLabelText('1 of 3 today')).toBeInTheDocument();
+    expect(screen.getByLabelText('1 of 3 done')).toBeInTheDocument();
     expect(screen.queryByText(/win it back by learning/)).not.toBeInTheDocument();
   });
 
@@ -180,7 +180,7 @@ describe('a streak that can be won back', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('This streak can no longer be brought back.');
     // Nothing left to press that could only fail again.
     expect(screen.queryByRole('button', { name: /^Restore/ })).not.toBeInTheDocument();
-    expect(screen.queryByText(/^Your 12-day streak ended/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/^Life happens\. Your 12 days/)).not.toBeInTheDocument();
   });
 
   it('says the offer in Sorani, right to left', async () => {
@@ -190,6 +190,6 @@ describe('a streak that can be won back', () => {
     await open();
     expect(document.documentElement.dir).toBe('rtl');
     expect(await screen.findByRole('button', { name: 'بیگەڕێنەرەوە، لەگەڵ Hevalo+ بەخۆڕاییە' })).toBeInTheDocument();
-    expect(screen.getByText(/^زنجیرەی .+ ڕۆژەکەت کۆتایی هات\./)).toBeInTheDocument();
+    expect(screen.getByText(/^جاری وا هەیە\. .+ ڕۆژەکەت هێشتا دەژمێردرێن/)).toBeInTheDocument();
   });
 });

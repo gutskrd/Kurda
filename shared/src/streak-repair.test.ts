@@ -10,6 +10,7 @@ import {
   repairOpen,
   repairStanding,
   streakEndedOn,
+  winBackSessions,
   winsBack,
   type EndedStreak,
 } from './streak-repair.js';
@@ -48,11 +49,24 @@ describe('the rules for restoring a streak', () => {
     expect(repairStanding(ended(), '2026-11-08')).toBe('expired');
   });
 
-  it('wins a streak back with the third session of a day, whatever its length', () => {
+  it('wins a streak back with the third session since it ended, whatever its length', () => {
     expect(winsBack(0)).toBe(false);
     expect(winsBack(2)).toBe(false);
     expect(winsBack(3)).toBe(true);
     expect(winsBack(5)).toBe(true);
+  });
+
+  it('counts sessions on any day of the offer, but none from before the break or after the offer', () => {
+    // two sessions on the first day back and one counted on the next both count
+    expect(winBackSessions(ended(), { on: '2026-11-05', sessions: 2 }, '2026-11-06')).toBe(2);
+    expect(winBackSessions(ended(), { on: '2026-11-07', sessions: 2 }, '2026-11-07')).toBe(2);
+    // the count was last kept on the streak’s own last day: that learning came before the break
+    expect(winBackSessions(ended(), { on: '2026-11-03', sessions: 4 }, '2026-11-05')).toBe(0);
+    expect(winBackSessions(ended(), { on: null, sessions: 0 }, '2026-11-05')).toBe(0);
+    // no offer, no count
+    expect(winBackSessions(null, { on: '2026-11-05', sessions: 2 }, '2026-11-05')).toBe(0);
+    expect(winBackSessions(ended(), { on: '2026-11-07', sessions: 2 }, '2026-11-08')).toBe(0);
+    expect(winBackSessions(ended({ restoredOn: '2026-11-06' }), { on: '2026-11-06', sessions: 3 }, '2026-11-06')).toBe(0);
   });
 
   it('gives a Hevalo+ member the month’s first restore and no second', () => {

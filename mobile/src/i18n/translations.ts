@@ -709,6 +709,7 @@ export type TranslationKey =
   | 'profile.stat.freezes'
   | 'profile.freezeHint'
   | 'profile.freezeHintPlus'
+  | 'profile.freezeHintFirstMonth'
   | 'settings.leagues.title'
   | 'settings.leagues.help'
   | 'settings.leagues.toggle'

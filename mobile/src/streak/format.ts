@@ -13,10 +13,12 @@ export interface Streak {
   sessionsPerFreeze?: number;
   /** The most freezes that can be held at once. */
   maxFreezes?: number;
+  /** A learner without Hevalo+ in their first month, whose room for two freezes lasts until it ends. */
+  firstMonth?: boolean;
   /** The missed day the last freeze covered, 'YYYY-MM-DD', or null; absent on older responses. */
   freezeUsedOn?: string | null;
   /**
-   * The ended streak that can still be won back: its length, today's sessions toward it and when the offer ends. Null
+   * The ended streak that can still be won back: its length, the sessions since toward it and when the offer ends. Null
    * when there is none; absent on older responses.
    */
   repair?: StreakRepairOffer | null;

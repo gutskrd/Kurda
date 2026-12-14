@@ -1303,8 +1303,8 @@ export const tr: Catalog = {
   'library.kind.poem': 'Şiir',
   'streak.day': '{count} gün',
   'streak.days': '{count} gün',
-  'streak.repair.offer': '{count} günlük serin sona erdi. Geri kazanmak için {date} bitmeden tek bir günde {sessions} ders ya da alıştırma bitir.',
-  'streak.repair.progress': 'Bugün {done}/{needed}',
+  'streak.repair.offer': 'Olur böyle şeyler. {count} günün hâlâ sayılıyor: serini geri kazanmak için {date} bitmeden {sessions} ders ya da alıştırma bitir.',
+  'streak.repair.progress': '{done}/{needed} tamam',
   'streak.repair.plusPitch': 'Hevalo+ ile serini ayda bir kez ücretsiz de geri getirebilirsin.',
   'streak.repair.restoreFree': 'Geri getir, Hevalo+ ile ücretsiz',
   'streak.repair.restoredTitle': '{count} günlük serin geri geldi',
@@ -2572,6 +2572,8 @@ export const tr: Catalog = {
     'Bitirdiğin her {count} ders ya da alıştırma sana bir seri kalkanı kazandırır. Bir kalkan, kaçırılan bir günü kapatır. Aynı anda yalnızca bir tane tutabilirsin.',
   'profile.freezeHintPlus':
     'Bitirdiğin her {count} ders ya da alıştırma sana bir seri kalkanı kazandırır. Bir kalkan, kaçırılan bir günü kapatır. Hevalo+ ile aynı anda {max} tane tutabilirsin.',
+  'profile.freezeHintFirstMonth':
+    'Bitirdiğin her {count} ders ya da alıştırma sana bir seri kalkanı kazandırır. Bir kalkan, kaçırılan bir günü kapatır. İlk ayında aynı anda {max} tane tutabilirsin.',
   'settings.leagues.title': 'Haftalık ligler',
   'settings.leagues.help': 'Lig, kazandığın XP’ye göre seni her hafta en fazla 19 kişiyle sıralar. İsteğe bağlıdır; ilerlemen her iki durumda da aynı sayılır.',
   'settings.leagues.toggle': 'Haftalık liglere katıl',

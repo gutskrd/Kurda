@@ -113,8 +113,9 @@ started again rather than counted. Apps too old to show hearts get lessons witho
   same bundles and prices without them. A child's profile buys nothing.
 
 Streak restore is no longer bought: a member gets one free restore a month (as today), and anyone wins a broken streak
-back by finishing three lessons or practice sessions in one day within the three-day window. A price of 500 Zêr or
-more needs a second admin's approval.
+back by finishing three lessons or practice sessions on any of the three days it can be restored. Every learner's
+first lesson also brings two streak freezes, and in their first month anyone has room for two; after it, two remain a
+member's. A price of 500 Zêr or more needs a second admin's approval.
 
 ## Gifts
 

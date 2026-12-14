@@ -4005,7 +4005,7 @@ export const fr: Catalogue = {
   'teach.rewards.found2': 'Dans les études sur les éléments de jeu dans l’éducation, la ludification avait de petits effets positifs sur l’apprentissage.',
   'teach.rewards.does1': 'Chaque leçon a trois cœurs, et seule une mauvaise première réponse en coûte un ; un deuxième essai et ta propre note de ta prononciation, jamais. Sans cœurs, tu n’es jamais bloqué : recommencer la leçon est toujours gratuit, et une potion trouvée dans les coffres de tes quêtes du jour, jamais vendue, remplit à nouveau tes cœurs là où tu en étais.',
   'teach.rewards.does2': 'Le Zêr quotidien demande une leçon ou une révision terminée : ouvrir l’application ne suffit pas, et un jour manqué ne le renvoie pas au début. Cela reste une récompense pour avoir terminé quelque chose, le genre même que vise la mise en garde ci-dessus. Le Zêr ne se dépense que pour l’apparence de ton profil ou pour un cadeau à un ami, jamais pour quoi que ce soit dans une leçon.',
-  'teach.rewards.does3': 'Les séries pardonnent. Toutes les cinq leçons ou révisions terminées, tu gagnes un gel de série, qui couvre un jour manqué ; tu peux en garder un à la fois. Ta plus longue série et tes jours d’apprentissage restent sur ton profil quand une série s’arrête.',
+  'teach.rewards.does3': 'Les séries pardonnent. Ta première leçon t’offre deux gels de série, et toutes les cinq leçons ou révisions terminées, tu en gagnes un autre ; un gel couvre un jour manqué. Ta plus longue série et tes jours d’apprentissage restent sur ton profil quand une série s’arrête.',
   'teach.rewards.does4': 'Les ligues hebdomadaires sont facultatives. Tu peux les quitter dans les Réglages, et tes XP, ta série et ta progression comptent pareil dans les deux cas.',
   'teach.rewards.does5':
     'Seuls les membres de Hevalo+ gagnent des Zêr : avec les quêtes du jour, les arbres de leur jardin, les étapes de leur série, les victoires contre d’autres personnes et les événements, jamais en refaisant une leçon.',
@@ -4515,9 +4515,10 @@ export const fr: Catalogue = {
   'profile.stat.freezes': 'Gels de série',
   'profile.freezeHint': 'Toutes les {count} leçons ou séances d’entraînement terminées, tu gagnes un gel de série. Un gel couvre un jour manqué. Tu peux en garder un seul à la fois.',
   'profile.freezeHintPlus': 'Toutes les {count} leçons ou séances d’entraînement terminées, tu gagnes un gel de série. Un gel couvre un jour manqué. Avec Hevalo+, tu peux en garder {max} à la fois.',
+  'profile.freezeHintFirstMonth': 'Toutes les {count} leçons ou séances d’entraînement terminées, tu gagnes un gel de série. Un gel couvre un jour manqué. Pendant ton premier mois, tu peux en garder {max} à la fois.',
   'streak.repair.offer':
-    'Ta série de {count} jours s’est terminée. Pour la récupérer, termine {sessions} leçons ou entraînements dans la même journée, avant la fin du {date}.',
-  'streak.repair.progress': '{done} sur {needed} aujourd’hui',
+    'Ça arrive. Tes {count} jours comptent toujours : termine {sessions} leçons ou entraînements avant la fin du {date} pour récupérer ta série.',
+  'streak.repair.progress': '{done} sur {needed} terminés',
   'streak.repair.plusPitch': 'Avec Hevalo+, tu as aussi une récupération gratuite par mois.',
   'streak.repair.restoreFree': 'Récupérer, gratuit avec Hevalo+',
   'streak.repair.restoring': 'Récupération…',

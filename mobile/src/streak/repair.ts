@@ -1,5 +1,5 @@
 /**
- * Winning an ended streak back, for the streak sheet: the last day to name, today's sessions toward it, and what a
+ * Winning an ended streak back, for the streak sheet: the last day to name, the sessions since toward it, and what a
  * refused restore means. The server decides (rules in shared streak-repair.ts, applied as lessons finish and by
  * POST /me/streak/repair for a member's free restore). Pure.
  */
@@ -24,10 +24,10 @@ export function repairLastDay(offer: Pick<StreakRepairOffer, 'until'>): Date | n
   return Number.isNaN(ends) ? null : new Date(ends - 60_000);
 }
 
-/** Today's sessions toward winning it back, never more than needed, and how many are needed. */
-export function winBackProgress(offer: Pick<StreakRepairOffer, 'sessionsToday' | 'sessionsNeeded'>): { done: number; needed: number } {
+/** The sessions since the streak ended toward winning it back, never more than needed, and how many are needed. */
+export function winBackProgress(offer: Pick<StreakRepairOffer, 'sessions' | 'sessionsNeeded'>): { done: number; needed: number } {
   const needed = Math.max(1, offer.sessionsNeeded ?? 3);
-  return { done: Math.min(needed, Math.max(0, offer.sessionsToday ?? 0)), needed };
+  return { done: Math.min(needed, Math.max(0, offer.sessions ?? 0)), needed };
 }
 
 /**

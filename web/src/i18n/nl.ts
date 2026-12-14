@@ -4007,7 +4007,7 @@ export const nl: Catalogue = {
   'teach.rewards.found2': 'In studies naar spelelementen in het onderwijs had gamificatie kleine positieve effecten op het leren.',
   'teach.rewards.does1': 'Elke les heeft drie hartjes, en alleen een fout eerste antwoord kost er een; een tweede poging en je eigen oordeel over je uitspraak nooit. Zonder hartjes zit je nooit vast: de les opnieuw beginnen is altijd gratis, en een drankje uit de kisten van je dagelijkse opdrachten, nooit te koop, vult je hartjes weer aan waar je was.',
   'teach.rewards.does2': 'Voor de dagelijkse Zêr is een afgeronde les of herhaling nodig: de app openen is niet genoeg, en een gemiste dag zet hem niet terug naar het begin. Het blijft wel een beloning voor het afronden van iets, precies het soort waar de waarschuwing hierboven over gaat. Zêr geef je alleen uit aan hoe je profiel eruitziet of aan een cadeau voor een vriend, nooit aan iets in een les.',
-  'teach.rewards.does3': 'Reeksen zijn vergevingsgezind. Elke vijf afgeronde lessen of herhalingen leveren een reeksbevriezing op, die één gemiste dag dekt; je kunt er één tegelijk bewaren. Je langste reeks en je leerdagen blijven op je profiel staan als een reeks eindigt.',
+  'teach.rewards.does3': 'Reeksen zijn vergevingsgezind. Je eerste les levert twee reeksbevriezingen op, en elke vijf afgeronde lessen of herhalingen nog één; een bevriezing dekt één gemiste dag. Je langste reeks en je leerdagen blijven op je profiel staan als een reeks eindigt.',
   'teach.rewards.does4': 'De wekelijkse competities zijn vrijwillig. Je kunt ze in Instellingen verlaten, en je XP, reeks en voortgang tellen hoe dan ook hetzelfde.',
   'teach.rewards.does5':
     'Alleen leden van Hevalo+ verdienen Zêr: met dagelijkse opdrachten, de bomen in hun tuin, mijlpalen in hun reeks, overwinningen op anderen en bij evenementen, nooit door een les opnieuw te doen.',
@@ -4515,9 +4515,10 @@ export const nl: Catalogue = {
   'profile.stat.freezes': 'Reeksbevriezingen',
   'profile.freezeHint': 'Elke {count} afgeronde lessen of oefensessies leveren een reeksbevriezing op. Die dekt één gemiste dag. Je kunt er één tegelijk bewaren.',
   'profile.freezeHintPlus': 'Elke {count} afgeronde lessen of oefensessies leveren een reeksbevriezing op. Die dekt één gemiste dag. Met Hevalo+ kun je er {max} tegelijk bewaren.',
+  'profile.freezeHintFirstMonth': 'Elke {count} afgeronde lessen of oefensessies leveren een reeksbevriezing op. Die dekt één gemiste dag. In je eerste maand kun je er {max} tegelijk bewaren.',
   'streak.repair.offer':
-    'Je reeks van {count} dagen is afgelopen. Rond tot en met {date} op één dag {sessions} lessen of oefensessies af om hem terug te winnen.',
-  'streak.repair.progress': 'Vandaag {done} van {needed}',
+    'Dat gebeurt. Je {count} dagen tellen nog steeds: rond tot en met {date} {sessions} lessen of oefensessies af om je reeks terug te winnen.',
+  'streak.repair.progress': '{done} van {needed} gedaan',
   'streak.repair.plusPitch': 'Met Hevalo+ heb je ook elke maand één gratis herstel.',
   'streak.repair.restoreFree': 'Terughalen, gratis met Hevalo+',
   'streak.repair.restoring': 'Wordt teruggehaald…',

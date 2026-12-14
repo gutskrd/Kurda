@@ -21,12 +21,23 @@ export interface StreakState {
 }
 
 export const MAX_FREEZES = 1;
-/** A Hevalo+ member has room for a second freeze. */
+/** A Hevalo+ member has room for a second freeze, and so has every learner in their first month. */
 export const PLUS_MAX_FREEZES = 2;
+/** Freezes given with a learner's first finished lesson or practice session, so the first week is never unprotected. */
+export const WELCOME_FREEZES = 2;
+/** How long after joining a learner may hold `PLUS_MAX_FREEZES` without Hevalo+. */
+export const FIRST_MONTH_DAYS = 30;
 
-/** The most freezes a learner may hold at once. */
-export function maxFreezesFor(plus: boolean): number {
-  return plus ? PLUS_MAX_FREEZES : MAX_FREEZES;
+/** The most freezes a learner may hold at once: two for a Hevalo+ member or in the first month, one otherwise. */
+export function maxFreezesFor(plus: boolean, firstMonth = false): number {
+  return plus || firstMonth ? PLUS_MAX_FREEZES : MAX_FREEZES;
+}
+
+/** Whether an account made at `joined` is still in its first month at `now`. */
+export function inFirstMonth(joined: Date | null, now: Date): boolean {
+  if (joined === null) return false;
+  const age = now.getTime() - joined.getTime();
+  return age >= 0 && age < FIRST_MONTH_DAYS * 86_400_000;
 }
 
 /** The services that count in a learner's zone read the zone check from here, beside the rest of the day arithmetic. */
@@ -216,6 +227,7 @@ export const EMPTY_TALLY: LearningTally = { daysLearned: 0, lastLearnedOn: null,
  * Records one finished lesson or practice session on `today`: the streak day as `record` counts it, once for days
  * learned, and one step toward a freeze; every fifth earns one unless the learner holds `maxFreezes`, when the count
  * waits full and the next session after a freeze is spent earns it. Learning is never wasted and nothing stockpiles.
+ * The very first learning day also tops the freezes up to `WELCOME_FREEZES`, once, since days learned only grow.
  */
 export function recordSession(
   streak: StreakState,
@@ -223,7 +235,9 @@ export function recordSession(
   today: string,
   maxFreezes: number = MAX_FREEZES,
 ): { streak: StreakState; tally: LearningTally; incremented: boolean; freezeEarned: boolean } {
-  const { state, incremented } = record(streak, today);
+  const recorded = record(streak, today);
+  const { incremented } = recorded;
+  const state = tally.daysLearned === 0 ? { ...recorded.state, freezes: Math.max(recorded.state.freezes, WELCOME_FREEZES) } : recorded.state;
   const firstToday = tally.lastLearnedOn !== today;
   let freezeProgress = Math.min(SESSIONS_PER_FREEZE, tally.freezeProgress + 1);
   let next = state;

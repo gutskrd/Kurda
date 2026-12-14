@@ -73,6 +73,8 @@ describe.skipIf(!DATABASE_URL)('a family plan’s members (integration)', () => 
     family = (await pool.query<{ id: string }>(`INSERT INTO families (owner_id) VALUES ($1) RETURNING id`, [owner.id])).rows[0]!.id;
     await pool.query(`INSERT INTO family_members (user_id, family_id, role) VALUES ($1, $3, 'owner'), ($2, $3, 'adult')`, [owner.id, adult.id, family]);
     child = await addChild();
+    // past their first month, so the room for freezes is the membership's alone
+    await pool.query(`UPDATE users SET created_at = now() - interval '60 days' WHERE id = ANY($1)`, [[owner.id, adult.id, plain.id, child]]);
   });
 
   afterAll(async () => {

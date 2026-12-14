@@ -1303,8 +1303,8 @@ export const de: Catalog = {
   'library.kind.poem': 'Gedicht',
   'streak.day': '{count} Tag',
   'streak.days': '{count} Tage',
-  'streak.repair.offer': 'Deine Serie von {count} Tagen ist zu Ende. Schließ bis einschließlich {date} an einem Tag {sessions} Lektionen oder Übungen ab, um sie zurückzuholen.',
-  'streak.repair.progress': 'Heute {done} von {needed}',
+  'streak.repair.offer': 'Das passiert. Deine {count} Tage zählen weiter: Schließ bis einschließlich {date} {sessions} Lektionen oder Übungen ab, um deine Serie zurückzuholen.',
+  'streak.repair.progress': '{done} von {needed} geschafft',
   'streak.repair.plusPitch': 'Mit Hevalo+ hast du außerdem jeden Monat eine kostenlose Rückholung.',
   'streak.repair.restoreFree': 'Zurückholen, mit Hevalo+ kostenlos',
   'streak.repair.restoredTitle': 'Deine Serie von {count} Tagen ist zurück',
@@ -2579,6 +2579,8 @@ export const de: Catalog = {
     'Für je {count} abgeschlossene Lektionen oder Übungen bekommst du einen Serienschutz. Er überbrückt einen verpassten Tag. Du kannst immer nur einen aufbewahren.',
   'profile.freezeHintPlus':
     'Für je {count} abgeschlossene Lektionen oder Übungen bekommst du einen Serienschutz. Er überbrückt einen verpassten Tag. Mit Hevalo+ kannst du {max} aufbewahren.',
+  'profile.freezeHintFirstMonth':
+    'Für je {count} abgeschlossene Lektionen oder Übungen bekommst du einen Serienschutz. Er überbrückt einen verpassten Tag. In deinem ersten Monat kannst du {max} aufbewahren.',
   'settings.leagues.title': 'Wochenligen',
   'settings.leagues.help': 'Eine Liga ordnet dich jede Woche nach deinen XP unter bis zu 19 anderen Lernenden ein. Sie ist freiwillig, und dein Fortschritt zählt in beiden Fällen gleich.',
   'settings.leagues.toggle': 'An Wochenligen teilnehmen',

@@ -4006,7 +4006,7 @@ export const tr: Catalogue = {
   'teach.rewards.does1': 'Her derste üç kalp var ve yalnızca yanlış bir ilk cevap bir kalbe mal olur; ikinci deneme ve konuşmana kendi verdiğin puan asla. Kalplerin bitse de ders sana asla kapanmaz: dersi yeniden başlatmak her zaman ücretsizdir, günlük görevlerinin sandıklarından çıkan ve asla satılmayan bir iksir de kalplerini kaldığın yerde yeniden doldurur.',
   'teach.rewards.does2': 'Günlük Zêr için bitmiş bir ders ya da tekrar gerekir: uygulamayı açmak yetmez ve kaçırılan bir gün onu başa döndürmez. Yine de bu, bir şeyi bitirmenin ödülüdür; yukarıdaki uyarının sözünü ettiği türden. Zêr yalnızca profilinin görünümüne ya da bir arkadaşına hediyeye harcanır, asla bir dersteki bir şeye harcanmaz.',
   'teach.rewards.does3':
-    'Seriler affedicidir. Bitirdiğin her beş ders ya da tekrar sana bir seri kalkanı kazandırır; kalkan, kaçırılan bir günü kapatır ve aynı anda yalnızca bir tane tutabilirsin. En uzun serin ve öğrendiğin günler, bir seri bittiğinde profilinde kalır.',
+    'Seriler affedicidir. İlk dersin sana iki seri kalkanı kazandırır, bitirdiğin her beş ders ya da tekrar da bir tane daha; bir kalkan, kaçırılan bir günü kapatır. En uzun serin ve öğrendiğin günler, bir seri bittiğinde profilinde kalır.',
   'teach.rewards.does4': 'Haftalık ligler isteğe bağlıdır. Ayarlar’da liglerden ayrılabilirsin; XP’n, serin ve ilerlemen her iki durumda da aynı sayılır.',
   'teach.rewards.does5':
     'Zêr’i yalnızca Hevalo+ üyeleri kazanır: günlük görevlerden, bahçelerindeki ağaçlardan, seri dönüm noktalarından, başkalarına karşı kazandıkları oyunlardan ve etkinliklerden; bir dersi yeniden yapmaktan asla.',
@@ -4517,8 +4517,10 @@ export const tr: Catalogue = {
     'Bitirdiğin her {count} ders ya da alıştırma sana bir seri kalkanı kazandırır. Bir kalkan, kaçırılan bir günü kapatır. Aynı anda yalnızca bir tane tutabilirsin.',
   'profile.freezeHintPlus':
     'Bitirdiğin her {count} ders ya da alıştırma sana bir seri kalkanı kazandırır. Bir kalkan, kaçırılan bir günü kapatır. Hevalo+ ile aynı anda {max} tane tutabilirsin.',
-  'streak.repair.offer': '{count} günlük serin sona erdi. Geri kazanmak için {date} bitmeden tek bir günde {sessions} ders ya da alıştırma bitir.',
-  'streak.repair.progress': 'Bugün {done}/{needed}',
+  'profile.freezeHintFirstMonth':
+    'Bitirdiğin her {count} ders ya da alıştırma sana bir seri kalkanı kazandırır. Bir kalkan, kaçırılan bir günü kapatır. İlk ayında aynı anda {max} tane tutabilirsin.',
+  'streak.repair.offer': 'Olur böyle şeyler. {count} günün hâlâ sayılıyor: serini geri kazanmak için {date} bitmeden {sessions} ders ya da alıştırma bitir.',
+  'streak.repair.progress': '{done}/{needed} tamam',
   'streak.repair.plusPitch': 'Hevalo+ ile serini ayda bir kez ücretsiz de geri getirebilirsin.',
   'streak.repair.restoreFree': 'Geri getir, Hevalo+ ile ücretsiz',
   'streak.repair.restoring': 'Geri getiriliyor…',

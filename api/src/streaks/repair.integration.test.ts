@@ -1,6 +1,6 @@
 /**
- * Winning an ended streak back against real Postgres: what /me offers, the third lesson or practice session of a day
- * winning it back, a Hevalo+ member's free restore a month (POST /me/streak/repair), every refusal (nothing to restore,
+ * Winning an ended streak back against real Postgres: what /me offers, the third lesson or practice session since it
+ * ended winning it back, a Hevalo+ member's free restore a month (POST /me/streak/repair), every refusal (nothing to restore,
  * too short, too late, no free restore left), repeated or concurrent requests restoring once, and the streak milestones
  * the streak pays on the way.
  */
@@ -31,14 +31,15 @@ describe.skipIf(!DATABASE_URL)('winning a streak back (integration)', () => {
 
   const learner = (): Promise<TestLearner> => makeLearner(pool, `srp${n++}${suffix}`);
 
-  /** A run of `days` ending on `lastActiveOn`, as the row held it before anything noticed it had ended. */
+  /** A run of `days` ending on `lastActiveOn`, each a day learned, as the row held it before anything noticed it had ended. */
   const seed = (userId: string, days: number, lastActiveOn: string, freezes = 0) =>
     pool.query(
-      `INSERT INTO user_streaks (user_id, current_streak, longest_streak, last_active_on, freezes)
-       VALUES ($1, $2, $2, $3, $4)
+      `INSERT INTO user_streaks (user_id, current_streak, longest_streak, last_active_on, freezes, days_learned, last_learned_on)
+       VALUES ($1, $2, $2, $3, $4, $2, $3)
        ON CONFLICT (user_id) DO UPDATE SET
          current_streak = EXCLUDED.current_streak, longest_streak = EXCLUDED.longest_streak,
          last_active_on = EXCLUDED.last_active_on, freezes = EXCLUDED.freezes,
+         days_learned = EXCLUDED.days_learned, last_learned_on = EXCLUDED.last_learned_on,
          ended_streak = 0, ended_last_active_on = NULL, ended_restored_on = NULL, sessions_on = NULL, sessions_today = 0`,
       [userId, days, lastActiveOn, freezes],
     );
@@ -96,14 +97,14 @@ describe.skipIf(!DATABASE_URL)('winning a streak back (integration)', () => {
     expect(ended).toMatchObject({
       current: 0,
       longest: 12,
-      repair: { days: 12, free: false, sessionsToday: 0, sessionsNeeded: STREAK_WIN_BACK_SESSIONS, until: '2026-03-12T00:00:00.000Z' },
+      repair: { days: 12, free: false, sessions: 0, sessionsNeeded: STREAK_WIN_BACK_SESSIONS, until: '2026-03-12T00:00:00.000Z' },
       restored: null,
     });
 
     const one = await streaks.recordActivity(who.id, 'UTC', at('2026-03-09'));
-    expect(one).toMatchObject({ current: 1, repair: { days: 12, sessionsToday: 1 } });
+    expect(one).toMatchObject({ current: 1, repair: { days: 12, sessions: 1 } });
     const two = await streaks.recordActivity(who.id, 'UTC', at('2026-03-09'));
-    expect(two).toMatchObject({ current: 1, repair: { sessionsToday: 2 } });
+    expect(two).toMatchObject({ current: 1, repair: { sessions: 2 } });
     const three = await streaks.recordActivity(who.id, 'UTC', at('2026-03-09'));
     expect(three).toMatchObject({ current: 13, longest: 13, lastActiveOn: '2026-03-09', repair: null, restored: { days: 12, on: '2026-03-09' } });
     expect(await repairs(who.id)).toEqual([{ ended: '2026-03-07', days: 12, cost: 0, free: false, won_back: true, on: '2026-03-09' }]);
@@ -119,17 +120,24 @@ describe.skipIf(!DATABASE_URL)('winning a streak back (integration)', () => {
     expect((await streaks.recordActivity(who.id, 'UTC', at('2026-03-10'))).current).toBe(14);
   });
 
-  it('counts sessions by the learner’s day, and not a game’s round', async () => {
+  it('counts sessions on every day of the offer, and not a game’s round', async () => {
     const who = await learner();
     await seed(who.id, 9, '2026-03-07');
-    await learnTimes(who.id, '2026-03-09', 2);
-    // a new day starts the count again
-    expect(await streaks.recordActivity(who.id, 'UTC', at('2026-03-10'))).toMatchObject({ current: 2, repair: { sessionsToday: 1 } });
+    expect(await streaks.recordActivity(who.id, 'UTC', at('2026-03-09'))).toMatchObject({ current: 1, repair: { sessions: 1 } });
     // rounds of a learning game keep the streak but win nothing back
-    for (let i = 0; i < 3; i++) await streaks.recordActivity(who.id, 'UTC', at('2026-03-10'), undefined, 'game');
-    expect((await streaks.get(who.id, 'UTC', at('2026-03-10'))).repair).toMatchObject({ sessionsToday: 1 });
-    expect(await streaks.recordActivity(who.id, 'UTC', at('2026-03-10'))).toMatchObject({ repair: { sessionsToday: 2 } });
-    expect(await streaks.recordActivity(who.id, 'UTC', at('2026-03-10'))).toMatchObject({ current: 11, repair: null });
+    for (let i = 0; i < 3; i++) await streaks.recordActivity(who.id, 'UTC', at('2026-03-09'), undefined, 'game');
+    // the next day the count goes on, and the third since it ended wins it back on the offer’s last day
+    expect((await streaks.get(who.id, 'UTC', at('2026-03-10'))).repair).toMatchObject({ sessions: 1 });
+    expect(await streaks.recordActivity(who.id, 'UTC', at('2026-03-10'))).toMatchObject({ current: 2, repair: { sessions: 2 } });
+    expect(await streaks.recordActivity(who.id, 'UTC', at('2026-03-11'))).toMatchObject({ current: 12, repair: null, restored: { days: 9, on: '2026-03-11' } });
+  });
+
+  it('never counts sessions from before the streak ended', async () => {
+    const who = await learner();
+    await seed(who.id, 9, '2026-03-06');
+    await learnTimes(who.id, '2026-03-07', 2);
+    // the 8th missed: the two on the 7th were part of the streak, not its winning back
+    expect(await streaks.recordActivity(who.id, 'UTC', at('2026-03-09'))).toMatchObject({ current: 1, repair: { days: 10, sessions: 1 } });
   });
 
   it('cannot be won back once the third day after it ended has passed', async () => {
@@ -327,7 +335,7 @@ describe.skipIf(!DATABASE_URL)('winning a streak back (integration)', () => {
       await seed(userId, 6, shiftDate(today, -3)); // ended two days ago: today and tomorrow are left
       const streak = (await call('GET', '/me/today')).json().streak;
       const until = `${shiftDate(today, 2)}T00:00:00.000Z`;
-      expect(streak).toMatchObject({ current: 0, repair: { days: 6, free: false, sessionsToday: 0, sessionsNeeded: 3, until } });
+      expect(streak).toMatchObject({ current: 0, repair: { days: 6, free: false, sessions: 0, sessionsNeeded: 3, until } });
 
       const refused = await call('POST', '/me/streak/repair');
       expect(refused.statusCode).toBe(409);

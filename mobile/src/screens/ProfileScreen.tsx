@@ -535,9 +535,11 @@ function AccountProfile() {
                 <ProfileFacts facts={yoursMore} />
                 {stats ? (
                   <Text style={[styles.hint, dir.text, { color: colors.textSecondary }]}>
-                    {freezeRoom > 1
-                      ? t('profile.freezeHintPlus', { count: stats.sessionsPerFreeze, max: formatNumber(freezeRoom, locale) })
-                      : t('profile.freezeHint', { count: stats.sessionsPerFreeze })}
+                    {streak?.firstMonth
+                      ? t('profile.freezeHintFirstMonth', { count: stats.sessionsPerFreeze, max: formatNumber(freezeRoom, locale) })
+                      : freezeRoom > 1
+                        ? t('profile.freezeHintPlus', { count: stats.sessionsPerFreeze, max: formatNumber(freezeRoom, locale) })
+                        : t('profile.freezeHint', { count: stats.sessionsPerFreeze })}
                   </Text>
                 ) : null}
                 {iconsOwned ? (

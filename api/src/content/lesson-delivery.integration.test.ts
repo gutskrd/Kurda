@@ -179,8 +179,8 @@ describe.skipIf(!DATABASE_URL)('lesson delivery (integration)', () => {
     expect(res.statusCode).toBe(200);
     // perfect first completion: BASE (10) + accuracy bonus (10) = 20
     expect(res.json()).toMatchObject({ correct: 3, total: 3, accuracy: 1, xpAwarded: 20 });
-    // first lesson finished today → streak of 1
-    expect(res.json().streak).toMatchObject({ current: 1, longest: 1, freezes: 0 });
+    // first lesson finished today → streak of 1, and the two welcome freezes
+    expect(res.json().streak).toMatchObject({ current: 1, longest: 1, freezes: 2 });
   });
 
   it('re-completing awards no further XP (idempotent)', async () => {

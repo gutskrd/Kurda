@@ -286,6 +286,8 @@ describe.skipIf(!DATABASE_URL)('user admin (integration)', () => {
     it('makes the person a member wherever membership is read', async () => {
       const name = `plusm${suffix}`.slice(0, 20);
       const id = await reg(name, '10.101.0.10');
+      // past its first month, when a learner without Hevalo+ has room for one freeze
+      await pool.query(`UPDATE users SET created_at = now() - interval '60 days' WHERE id = $1`, [id]);
       const token = (
         await app.inject({ method: 'POST', url: '/auth/login', payload: { email: `${name}_${suffix}@it.kurda.app`, password: 'a-strong-password1' } })
       ).json().tokens.accessToken as string;

@@ -9,8 +9,8 @@ describe('winning a streak back, as the sheet reads it', () => {
   });
 
   it('counts today’s sessions toward the three, never past them, and reads an older server as none yet', () => {
-    expect(winBackProgress({ sessionsToday: 1, sessionsNeeded: 3 })).toEqual({ done: 1, needed: 3 });
-    expect(winBackProgress({ sessionsToday: 5, sessionsNeeded: 3 })).toEqual({ done: 3, needed: 3 });
+    expect(winBackProgress({ sessions: 1, sessionsNeeded: 3 })).toEqual({ done: 1, needed: 3 });
+    expect(winBackProgress({ sessions: 5, sessionsNeeded: 3 })).toEqual({ done: 3, needed: 3 });
     expect(winBackProgress({} as never)).toEqual({ done: 0, needed: 3 });
   });
 

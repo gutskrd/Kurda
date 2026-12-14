@@ -53,7 +53,7 @@ const ended = (repair: Streak['repair']): Streak => ({
 const offer = (over: Partial<NonNullable<Streak['repair']>> = {}): NonNullable<Streak['repair']> => ({
   days: 12,
   free: false,
-  sessionsToday: 1,
+  sessions: 1,
   sessionsNeeded: 3,
   until: UNTIL,
   ...over,
@@ -95,11 +95,11 @@ async function feeling(run: (felt: HapticEvent[]) => Promise<void>): Promise<voi
 }
 
 describe('a streak that can be won back', () => {
-  it('says which streak ended, what wins it back and through which day, with today’s sessions so far', async () => {
+  it('says the days still count, what wins them back and through which day, with the sessions so far', async () => {
     testAuth.client = routes(ended(offer()));
     await open();
-    expect(screen.getByText(`Your 12-day streak ended. Finish 3 lessons or practice sessions in one day, by the end of ${LAST_DAY}, to win it back.`)).toBeTruthy();
-    expect(screen.getByLabelText('1 of 3 today')).toBeTruthy();
+    expect(screen.getByText(`Life happens. Your 12 days still count: finish 3 lessons or practice sessions by the end of ${LAST_DAY} to win your streak back.`)).toBeTruthy();
+    expect(screen.getByLabelText('1 of 3 done')).toBeTruthy();
     // Nothing to press and nothing to buy: the day's learning wins it back, and nothing is said that hurries.
     expect(screen.queryByRole('button', { name: /^Restore/ })).toBeNull();
     expect(screen.queryByText(/gems|buy|purchase/i)).toBeNull();
@@ -180,7 +180,7 @@ describe('a streak that can be won back', () => {
       expect(felt).toEqual(['error']);
     });
     expect(screen.getByTestId('streak-repair')).toBeTruthy();
-    expect(screen.getByLabelText('1 of 3 today')).toBeTruthy();
+    expect(screen.getByLabelText('1 of 3 done')).toBeTruthy();
     expect(screen.queryByText(/win it back by learning/)).toBeNull();
   });
 
@@ -194,7 +194,7 @@ describe('a streak that can be won back', () => {
     // In the catalogue's words, not the server's, with nothing left to press that could only fail again.
     expect(screen.queryByText(/have passed/)).toBeNull();
     expect(screen.queryByRole('button', { name: /^Restore/ })).toBeNull();
-    expect(screen.queryByText(/^Your 12-day streak ended/)).toBeNull();
+    expect(screen.queryByText(/^Life happens\. Your 12 days/)).toBeNull();
   });
 
   it('says the offer in Sorani, right to left', async () => {
@@ -202,7 +202,7 @@ describe('a streak that can be won back', () => {
     testAuth.client = routes(ended(offer({ free: true })));
     await open();
     expect(await screen.findByRole('button', { name: 'بیگەڕێنەرەوە، لەگەڵ Hevalo+ بەخۆڕاییە' })).toBeTruthy();
-    const sentence = screen.getByText(/^زنجیرەی .+ ڕۆژەکەت کۆتایی هات\./);
+    const sentence = screen.getByText(/^جاری وا هەیە\. .+ ڕۆژەکەت هێشتا دەژمێردرێن/);
     expect(getComputedStyle(sentence).textAlign).toBe('right');
   });
 });
