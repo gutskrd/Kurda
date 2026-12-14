@@ -84,6 +84,7 @@ function scheduleHousekeeping(app: FastifyInstance, config: AppConfig, jobs: Job
       // Backfill once, not on every boot, since an idle host restarts often; each dashboard is checked against its own table.
       const backfills: Array<[string, typeof analyticsJob | typeof economyJob]> = [
         ['analytics_daily_metrics', analyticsJob],
+        ['analytics_learning', analyticsJob],
         ['economy_daily', economyJob],
       ];
       for (const [table, job] of backfills) {

@@ -12,6 +12,25 @@ export const FUNNELS: Record<string, string[]> = {
   lesson: ['lesson_start', 'lesson_complete'],
 };
 
+/**
+ * The early learning marks counted for everyone who started on a day: learning on at least `need` days between day
+ * `first` and day `last` after it (day 0 is the day they started). Each is worked out once day `last` has come.
+ */
+export const LEARNING_MEASURES = [
+  { measure: 'first_lesson', first: 0, last: 0, need: 1 },
+  { measure: 'learned_d1', first: 1, last: 1, need: 1 },
+  { measure: 'back_d1_2', first: 1, last: 2, need: 1 },
+  { measure: 'three_days_week1', first: 0, last: 6, need: 3 },
+  { measure: 'learned_d7', first: 7, last: 7, need: 1 },
+  { measure: 'second_week', first: 7, last: 13, need: 1 },
+  { measure: 'learned_d30', first: 30, last: 30, need: 1 },
+] as const;
+export type LearningMeasure = (typeof LEARNING_MEASURES)[number]['measure'];
+
+/** The day's learning totals kept beside the active counts. */
+export const LEARNING_DAILY = ['learners', 'reminders_sent', 'reminders_followed', 'repairs', 'freezes_used'] as const;
+export type LearningDaily = (typeof LEARNING_DAILY)[number];
+
 /** Retained fraction of a cohort in [0,1]; 0 for an empty cohort. */
 export function retentionRate(cohortSize: number, retained: number): number {
   if (cohortSize <= 0) return 0;
