@@ -1,6 +1,7 @@
 import type pg from 'pg';
 import {
   FREE_MISS_TYPES,
+  HARD_MIN_ANSWERS,
   HEART_FREE_DAYS,
   LESSON_HEARTS,
   LESSON_REVIEW_TYPES,
@@ -26,7 +27,7 @@ import { lessonXp } from '../xp/rules.js';
 import { StreakService, type SessionStreak, type StreakSummary } from '../streaks/service.js';
 import { answeredTodaySql, countsAsLearning, localDate, safeTimeZone } from '../streaks/streak-logic.js';
 import { DailyGoalService } from '../goals/service.js';
-import { hardOnes, rateFirstAnswer } from '../review/difficulty.js';
+import { isHardFor, rateFirstAnswer, type Rated, type RatingExercise } from '../review/difficulty.js';
 import { ReviewService, feedsReview } from '../review/service.js';
 import { qualityFromVerdict } from '../review/sm2.js';
 import { modelAudioAfterAnswer } from '../lessonaudio/delivery.js';
@@ -307,32 +308,38 @@ export class LessonSessionService {
   private async buildView(session: SessionRow, lang: LessonLang, known?: LessonNotes): Promise<SessionView> {
     // a learner who changed language since is shown, and from now graded, in the new one
     const keep = sessionLang(session.lesson_lang) === lang ? null : this.pool.query(`UPDATE lesson_sessions SET lesson_lang = $2 WHERE id = $1`, [session.id, lang]);
-    type Played = ExerciseRow & { verdict: Verdict | null; accepted: boolean | null; review: boolean };
-    const [rows, reviews, notes] = await Promise.all([
+    type Played = ExerciseRow & { verdict: Verdict | null; accepted: boolean | null; review: boolean } & Rated;
+    // The lesson's own items and its look-backs in one read, each with how hard it has proved and the learner's ability
+    // in the lesson's course (review/difficulty.ts `isHardFor`).
+    const [rows, notes] = await Promise.all([
       this.pool.query<Played>(
-        `SELECT e.id, e.position, e.type, e.payload, a.verdict, a.accepted, false AS review
-           FROM exercises e LEFT JOIN session_answers a ON a.session_id = $2 AND a.exercise_id = e.id
-          WHERE e.lesson_id = $1 ORDER BY e.position ASC LIMIT $3`,
-        [session.lesson_id, session.id, session.total_count],
-      ),
-      this.pool.query<Played>(
-        `SELECT e.id, e.position, e.type, e.payload, a.verdict, a.accepted, true AS review
-           FROM lesson_session_reviews v JOIN exercises e ON e.id = v.exercise_id
-           LEFT JOIN session_answers a ON a.session_id = v.session_id AND a.exercise_id = e.id
-          WHERE v.session_id = $1 ORDER BY v.turn ASC`,
-        [session.id],
+        `SELECT x.id, x.position, x.type, x.payload, a.verdict, a.accepted, x.review, d.difficulty, d.answers AS rated, la.ability
+           FROM ((SELECT e.id, e.position, e.type, e.payload, false AS review, e.position AS turn
+                    FROM exercises e WHERE e.lesson_id = $1 ORDER BY e.position LIMIT $3)
+                 UNION ALL
+                 (SELECT e.id, e.position, e.type, e.payload, true, v.turn
+                    FROM lesson_session_reviews v JOIN exercises e ON e.id = v.exercise_id WHERE v.session_id = $2)) x
+           LEFT JOIN session_answers a ON a.session_id = $2 AND a.exercise_id = x.id
+           LEFT JOIN exercise_difficulty d ON d.exercise_id = x.id AND d.answers >= $5
+           LEFT JOIN learner_ability la ON la.user_id = $4
+                AND la.course_id = (SELECT u.course_id FROM lessons l JOIN skills s ON s.id = l.skill_id JOIN units u ON u.id = s.unit_id WHERE l.id = $1)
+          ORDER BY x.review, x.turn`,
+        [session.lesson_id, session.id, session.total_count, session.user_id, HARD_MIN_ANSWERS],
       ),
       known ?? this.notesOf(session.lesson_id),
       keep,
     ]);
-    const exercises = mixReview(rows.rows, reviews.rows);
+    const exercises = mixReview(
+      rows.rows.filter((r) => !r.review),
+      rows.rows.filter((r) => r.review),
+    );
     // a Soranî course is not translated, so its note and titles stay English (lesson-i18n.ts `exerciseIn`)
     const noteLang: LessonLang = varietyOf(notes.dialect) === 'sorani' ? 'en' : lang;
     const answered: SessionView['answered'] = {};
     for (const a of exercises) if (a.verdict !== null) answered[a.id] = { verdict: a.verdict, accepted: a.accepted! };
     const misses = exercises.filter((a) => a.verdict !== null && costsHeart(a.type, a.accepted!, a.review)).length;
     const hearts = heartsOf(session, misses);
-    const [delivered, potions, hard] = await Promise.all([
+    const [delivered, potions] = await Promise.all([
       deliverExercises(
         this.pool,
         session.id,
@@ -340,14 +347,9 @@ export class LessonSessionService {
         lang,
       ),
       hearts ? potionCount(this.pool, session.user_id) : undefined,
-      hardOnes(
-        this.pool,
-        session.user_id,
-        exercises.filter((ex) => ex.verdict === null).map((ex) => ex.id),
-      ),
     ]);
     // said before the learner answers, so a miss there reads as expected rather than as a failing
-    const hardMark = (id: string) => (hard.has(id) ? { hard: true } : {});
+    const hardMark = (ex: Played) => (ex.verdict === null && isHardFor(ex) ? { hard: true } : {});
 
     return {
       sessionId: session.id,
@@ -356,8 +358,8 @@ export class LessonSessionService {
       completed: session.completed_at !== null,
       exercises: exercises.map((ex, i) =>
         ex.review
-          ? { id: ex.id, type: ex.type, review: true, ...hardMark(ex.id), ...metBefore(delivered[i]!) }
-          : { id: ex.id, position: ex.position, type: ex.type, ...hardMark(ex.id), ...delivered[i] },
+          ? { id: ex.id, type: ex.type, review: true, ...hardMark(ex), ...metBefore(delivered[i]!) }
+          : { id: ex.id, position: ex.position, type: ex.type, ...hardMark(ex), ...delivered[i] },
       ),
       answered,
       grammarMd: lessonTextOrNull(noteLang, notes.grammar_md),
@@ -533,7 +535,7 @@ export class LessonSessionService {
     sessionId: string,
     userId: string,
     exerciseId: string,
-  ): Promise<{ session: SessionRow; ex: ExerciseRow; review: boolean; answered: boolean; dialect: string | null; misses: number }> {
+  ): Promise<{ session: SessionRow; ex: ExerciseRow; rating: RatingExercise | null; review: boolean; answered: boolean; dialect: string | null; misses: number }> {
     const result = await this.pool.query<
       SessionRow & {
         ex_id: string | null;
@@ -541,19 +543,24 @@ export class LessonSessionService {
         ex_type: ExerciseType;
         ex_payload: unknown;
         ex_review: boolean;
+        ex_course_id: string | null;
+        ex_unit: number | null;
         answered: boolean;
         dialect: string | null;
         misses: number;
       }
     >(
       `SELECT ls.*, e.id AS ex_id, e.position AS ex_position, e.type AS ex_type, e.payload AS ex_payload,
-              e.lesson_id IS DISTINCT FROM ls.lesson_id AS ex_review,
+              e.lesson_id IS DISTINCT FROM ls.lesson_id AS ex_review, eu.course_id AS ex_course_id, eu.position AS ex_unit,
               EXISTS (SELECT 1 FROM session_answers a WHERE a.session_id = ls.id AND a.exercise_id = e.id) AS answered,
               ${missesSql('ls.id')} AS misses,
               (SELECT c.dialect FROM lessons l JOIN skills s ON s.id = l.skill_id JOIN units u ON u.id = s.unit_id
                  JOIN courses c ON c.id = u.course_id WHERE l.id = ls.lesson_id) AS dialect
          FROM lesson_sessions ls
          LEFT JOIN exercises e ON e.id = $3 AND ((e.lesson_id = ls.lesson_id AND ${playedSql('e', 'ls')}) OR ${reviewSql('e.id', 'ls.id')})
+         -- the exercise's own unit, for the difficulty model's first guess at it (a look-back sits in an earlier one)
+         LEFT JOIN LATERAL (SELECT u.course_id, u.position FROM lessons l JOIN skills s ON s.id = l.skill_id JOIN units u ON u.id = s.unit_id
+                             WHERE l.id = e.lesson_id) eu ON true
         WHERE ls.id = $1 AND ls.user_id = $2`,
       [sessionId, userId, exerciseId],
     );
@@ -567,6 +574,7 @@ export class LessonSessionService {
     return {
       session: sessionOf(row)!,
       ex: { id: row.ex_id, position: row.ex_position, type: row.ex_type, payload: row.ex_payload },
+      rating: row.ex_course_id === null ? null : { id: row.ex_id, type: row.ex_type, payload: row.ex_payload, courseId: row.ex_course_id, unit: row.ex_unit! },
       review: row.ex_review,
       answered: row.answered,
       dialect: row.dialect,
@@ -580,7 +588,7 @@ export class LessonSessionService {
     exerciseId: string,
     answer: unknown,
   ): Promise<AnswerResult> {
-    const { session, ex, review, answered, dialect, misses } = await this.openSessionWith(sessionId, userId, exerciseId);
+    const { session, ex, rating, review, answered, dialect, misses } = await this.openSessionWith(sessionId, userId, exerciseId);
     // with no hearts left nothing new is answered, though an answer sent again still gets its first grading back
     if (!answered && heartsOf(session, misses)?.left === 0) throw outOfHearts();
 
@@ -623,7 +631,7 @@ export class LessonSessionService {
         if (recorded.inserted) {
           const quality = qualityFromVerdict(result.verdict, result.accepted);
           await this.reviews.record(userId, exerciseId, quality, new Date(), client);
-          await rateFirstAnswer(client, userId, exerciseId, result.accepted);
+          if (rating) await rateFirstAnswer(client, userId, rating, result.accepted);
         }
         await client.query('COMMIT');
       } catch (err) {

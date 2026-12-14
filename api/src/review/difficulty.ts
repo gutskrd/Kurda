@@ -10,42 +10,56 @@ import type { ExerciseType } from '../content/repository.js';
 
 type Executor = Pick<pg.Pool, 'query'>;
 
-/**
- * Rates one first answer. The learner's row is locked before the exercise's; a caller rating several answers in one
- * transaction passes them in exercise id order, so two learners' transactions never wait on each other's exercises.
- * An exercise outside a course rates nothing.
- */
-export async function rateFirstAnswer(db: Executor, userId: string, exerciseId: string, right: boolean): Promise<void> {
-  const found = await db.query<{ course_id: string; type: ExerciseType; payload: Record<string, unknown>; unit: number }>(
-    `SELECT u.course_id, e.type, e.payload, u.position AS unit
+/** An exercise as the difficulty model rates it: what it asks, and its course and unit for the starting guess. */
+export interface RatingExercise {
+  id: string;
+  type: ExerciseType;
+  payload: unknown;
+  courseId: string;
+  unit: number;
+}
+
+const payloadOf = (payload: unknown): Record<string, unknown> => (payload && typeof payload === 'object' ? (payload as Record<string, unknown>) : {});
+
+/** What `rateFirstAnswer` needs of an exercise, for a caller that has not read it already; null outside a course. */
+export async function exerciseForRating(db: Executor, exerciseId: string): Promise<RatingExercise | null> {
+  const found = await db.query<RatingExercise>(
+    `SELECT e.id, e.type, e.payload, u.course_id AS "courseId", u.position AS unit
        FROM exercises e JOIN lessons l ON l.id = e.lesson_id JOIN skills s ON s.id = l.skill_id JOIN units u ON u.id = s.unit_id
       WHERE e.id = $1`,
     [exerciseId],
   );
-  const ex = found.rows[0];
-  if (!ex) return;
-  // A no-op update on conflict locks an existing row and hands back what it holds, in one round trip.
-  const learner = (
-    await db.query<{ ability: number; answers: number }>(
-      `INSERT INTO learner_ability (user_id, course_id, ability) VALUES ($1, $2, $3)
-       ON CONFLICT (user_id, course_id) DO UPDATE SET answers = learner_ability.answers
-       RETURNING ability, answers`,
-      [userId, ex.course_id, START_ABILITY],
-    )
-  ).rows[0]!;
-  const item = (
-    await db.query<{ difficulty: number; answers: number }>(
-      `INSERT INTO exercise_difficulty (exercise_id, difficulty) VALUES ($1, $2)
-       ON CONFLICT (exercise_id) DO UPDATE SET answers = exercise_difficulty.answers
-       RETURNING difficulty, answers`,
-      [exerciseId, seedDifficulty(featuresOf(ex.type, ex.payload, ex.unit))],
+  return found.rows[0] ?? null;
+}
+
+/**
+ * Rates one first answer in two statements: both rows made or locked, then both moved. The exercise's insert reads the
+ * learner's, so the learner's row is always locked first; a caller rating several answers in one transaction passes
+ * them in exercise id order, so two learners' transactions never wait on each other's exercises.
+ */
+export async function rateFirstAnswer(db: Executor, userId: string, ex: RatingExercise, right: boolean): Promise<void> {
+  const payload = payloadOf(ex.payload);
+  // A no-op update on conflict locks an existing row and hands back what it holds.
+  const held = (
+    await db.query<{ ability: number; learner_answers: number; difficulty: number; item_answers: number }>(
+      `WITH learner AS (
+         INSERT INTO learner_ability (user_id, course_id, ability) VALUES ($1, $2, $3)
+         ON CONFLICT (user_id, course_id) DO UPDATE SET answers = learner_ability.answers
+         RETURNING ability, answers
+       ), item AS (
+         INSERT INTO exercise_difficulty (exercise_id, difficulty) SELECT $4::uuid, $5::real FROM learner
+         ON CONFLICT (exercise_id) DO UPDATE SET answers = exercise_difficulty.answers
+         RETURNING difficulty, answers
+       )
+       SELECT learner.ability, learner.answers AS learner_answers, item.difficulty, item.answers AS item_answers FROM learner, item`,
+      [userId, ex.courseId, START_ABILITY, ex.id, seedDifficulty(featuresOf(ex.type, payload, ex.unit))],
     )
   ).rows[0]!;
   const next = observeAnswer(
-    { value: learner.ability, answers: learner.answers },
-    { value: item.difficulty, answers: item.answers },
+    { value: held.ability, answers: held.learner_answers },
+    { value: held.difficulty, answers: held.item_answers },
     right,
-    guessChance(ex.type, optionsOf(ex.payload)),
+    guessChance(ex.type, optionsOf(payload)),
   );
   await db.query(
     `WITH learner AS (
@@ -53,27 +67,24 @@ export async function rateFirstAnswer(db: Executor, userId: string, exerciseId: 
      )
      UPDATE exercise_difficulty SET difficulty = $6, answers = $7, right_first = right_first + $8::int, updated_at = now()
       WHERE exercise_id = $5`,
-    [userId, ex.course_id, next.learner.value, next.learner.answers, exerciseId, next.item.value, next.item.answers, right ? 1 : 0],
+    [userId, ex.courseId, next.learner.value, next.learner.answers, ex.id, next.item.value, next.item.answers, right ? 1 : 0],
   );
 }
 
-/** Which of these exercises this learner will likely miss, by what enough learners' answers show (`isHardOne`). */
-export async function hardOnes(db: Executor, userId: string, exerciseIds: readonly string[]): Promise<Set<string>> {
-  if (exerciseIds.length === 0) return new Set();
-  const rated = await db.query<{ exercise_id: string; difficulty: number; answers: number; type: ExerciseType; options: number; ability: number | null }>(
-    `SELECT d.exercise_id, d.difficulty, d.answers, e.type, a.ability,
-            CASE WHEN jsonb_typeof(e.payload->'options') = 'array' THEN jsonb_array_length(e.payload->'options') ELSE 0 END AS options
-       FROM exercise_difficulty d JOIN exercises e ON e.id = d.exercise_id
-       JOIN lessons l ON l.id = e.lesson_id JOIN skills s ON s.id = l.skill_id JOIN units u ON u.id = s.unit_id
-       LEFT JOIN learner_ability a ON a.user_id = $1 AND a.course_id = u.course_id
-      WHERE d.exercise_id = ANY($2::uuid[]) AND d.answers >= $3`,
-    [userId, exerciseIds, HARD_MIN_ANSWERS],
-  );
-  return new Set(
-    rated.rows
-      .filter((r) => isHardOne(r.ability ?? START_ABILITY, { value: r.difficulty, answers: r.answers }, guessChance(r.type, r.options)))
-      .map((r) => r.exercise_id),
-  );
+/** What a session read knows of an exercise's record and the learner, for `isHardFor`; nulls where nothing is known yet. */
+export interface Rated {
+  type: ExerciseType;
+  payload: unknown;
+  difficulty: number | null;
+  /** First answers behind `difficulty`. */
+  rated: number | null;
+  ability: number | null;
+}
+
+/** Whether this learner will likely miss the exercise, by what enough learners' answers show (`isHardOne`). */
+export function isHardFor(ex: Rated): boolean {
+  if (ex.difficulty === null || ex.rated === null) return false;
+  return isHardOne(ex.ability ?? START_ABILITY, { value: ex.difficulty, answers: ex.rated }, guessChance(ex.type, optionsOf(payloadOf(ex.payload))));
 }
 
 /** How one exercise has gone for learners, for the lesson editor. */
