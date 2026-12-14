@@ -54,6 +54,14 @@ function server(opts: { signedIn?: boolean; detail?: Parameters<typeof riddleDet
   );
 }
 
+/** Opens the funnel, makes the choices in `pick`, and applies them. */
+async function filter(pick: (panel: HTMLElement) => Promise<void>): Promise<void> {
+  await userEvent.click(screen.getByRole('button', { name: /^Filter/ }));
+  const panel = screen.getByRole('dialog', { name: 'Filter' });
+  await pick(panel);
+  await userEvent.click(within(panel).getByRole('button', { name: /^Show/ }));
+}
+
 /** Everything the page holds, including every attribute such as titles and labels. */
 const markup = (): string => document.body.innerHTML;
 const leaks = (): string[] => Object.values(SECRET).filter((s) => markup().includes(s.split(' ')[0]!));
@@ -66,7 +74,7 @@ describe('the riddles: nothing spoils a riddle before it is asked for', () => {
     await screen.findByRole('region', { name: 'Riddle of the day' });
     expect(screen.getAllByText('Bi te re tê, lê qet nayê girtin. Ew çi ye?').length).toBeGreaterThan(0);
     // The translations too, once asked for.
-    await userEvent.click(screen.getByRole('button', { name: 'Show translations' }));
+    await filter((panel) => userEvent.click(within(panel).getByRole('switch', { name: 'Show translations' })));
     expect(screen.getByText('It comes with you, but can never be caught. What is it?')).toBeInTheDocument();
     expect(leaks()).toEqual([]);
     expect(asked(calls, /\/(hint|guess|reveal)$/)).toEqual([]);
@@ -129,10 +137,16 @@ describe('the riddles’ list', () => {
     server();
     pages('/app/learn/riddles');
     const all = await screen.findByRole('region', { name: 'All riddles' });
-    await userEvent.click(within(all).getByRole('radio', { name: /Hard/ }));
+    await userEvent.click(screen.getByRole('button', { name: 'Filter' }));
+    const panel = screen.getByRole('dialog', { name: 'Filter' });
+    // Each difficulty with how many riddles it holds, and the button says how many it will show.
+    await userEvent.click(within(panel).getByRole('radio', { name: 'Hard, 1' }));
+    await userEvent.click(within(panel).getByRole('button', { name: 'Show 1 riddle' }));
     expect(within(all).getAllByRole('link')).toHaveLength(1);
     expect(within(all).getByText('Bi şev tên, bi roj diçin.')).toBeInTheDocument();
-    await userEvent.click(within(all).getByRole('radio', { name: /All/ }));
+    expect(screen.getByRole('button', { name: 'Filter: Hard' })).toBeInTheDocument();
+    // Its chip takes it off again.
+    await userEvent.click(screen.getByRole('button', { name: 'Remove Hard' }));
     expect(within(all).getAllByRole('link')).toHaveLength(3);
   });
 
@@ -158,15 +172,24 @@ describe('the riddles’ list', () => {
     expect(screen.queryByRole('progressbar')).toBeNull();
   });
 
-  it('sits among the Stories section’s shelves, on its own', async () => {
+  it('is one of the Stories section’s shelves, chosen in its funnel and named by a chip', async () => {
     server();
     pages('/app/learn/riddles');
-    const shelves = await screen.findByRole('navigation', { name: 'Stories, riddles or proverbs' });
-    const links = within(shelves).getAllByRole('link');
-    expect(links.map((l) => l.getAttribute('href'))).toEqual(['/app/learn/stories', '/app/learn/riddles', '/app/learn/proverbs']);
-    expect(links[1]).toHaveAttribute('aria-current', 'page');
-    expect(within(links[1]!).getByText('Metelok')).toHaveAttribute('lang', 'ku');
-    expect(within(links[1]!).getByText('Riddles')).toBeInTheDocument();
+    await screen.findByRole('region', { name: 'All riddles' });
+    await userEvent.click(screen.getByRole('button', { name: 'Filter' }));
+    const shelves = within(screen.getByRole('dialog', { name: 'Filter' })).getByRole('radiogroup', { name: 'Stories, riddles or proverbs' });
+    expect(within(shelves).getByRole('radio', { name: 'Metelok' })).toHaveAttribute('aria-checked', 'true');
+    await userEvent.click(within(shelves).getByRole('radio', { name: 'Gotinên pêşiyan' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Show proverbs' }));
+    expect(await screen.findByText('the proverbs')).toBeInTheDocument();
+  });
+
+  it('goes back to the stories from the chip that names the riddles', async () => {
+    server();
+    pages('/app/learn/riddles');
+    await screen.findByRole('region', { name: 'All riddles' });
+    await userEvent.click(screen.getByRole('button', { name: 'Remove Riddles' }));
+    expect(await screen.findByText('the stories')).toBeInTheDocument();
   });
 });
 

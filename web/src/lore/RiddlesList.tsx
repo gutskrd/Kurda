@@ -3,16 +3,18 @@ import { useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { RIDDLE_DIFFICULTIES, dialectDirection, type RiddleCard, type RiddleDifficulty, type RiddleList, type RiddleState } from '@kurda/shared';
 import { useAuth } from '../auth/AuthProvider';
+import { FilterChip, FilterPill, FilterRadios, FilterSection, FilterSheet, FilterToggle, useFilterSheet } from '../components/FilterSheet';
 import { CheckIcon, ChevronIcon } from '../components/icons';
 import { LoreListSkeleton } from '../components/skeletons';
 import { EmptyState, ErrorState } from '../components/states';
 import { useLocale, usePageMeta, useT } from '../i18n/I18nProvider';
 import { describeError } from '../lib/api';
+import { BookButton } from '../learn/BookButton';
 import { LearnHeader } from '../learn/LearnHeader';
 import { dialectName } from '../learn/map';
 import { inReaderLanguage, rememberTranslations, rememberedTranslations, riddlePath, useLoreDialect, visitorRiddle } from './api';
 import { CATEGORY_KEY, DIFFICULTY_KEY, STATE_KEY } from './labels';
-import { GuestNote, ShelfSwitch, Translated, VarietySwitch } from './LoreParts';
+import { GuestNote, ShelfChip, ShelfOptions, Translated, VarietySwitch, shelfOpenKey, useOpenShelf, type Shelf } from './LoreParts';
 import { useArrival } from '../lib/motion';
 import '../styles/stories.css';
 import './lore.css';
@@ -27,16 +29,15 @@ function stateOf(card: RiddleCard, signedIn: boolean): RiddleState {
 
 /**
  * The riddles (/app/learn/riddles), Metelok, the Stories section's second shelf: the riddle of the day, then every
- * riddle of the variety, easiest first, filterable by difficulty. Each shows its question (with an optional
- * translation), difficulty, category and progress, never a hint or answer.
+ * riddle of the variety, easiest first. The funnel chooses the shelf, a difficulty and the translations. Each riddle
+ * shows its question (with an optional translation), difficulty, category and progress, never a hint or answer.
  */
 export function RiddlesList(): React.JSX.Element {
   const t = useT();
   usePageMeta(t('meta.riddles.title'), t('meta.riddles.description'));
   return (
     <div className="container learn-page story-library lore-page">
-      <LearnHeader view="stories" />
-      <ShelfSwitch here="riddles" />
+      <LearnHeader view="stories" action={<BookButton />} />
       <Riddles />
     </div>
   );
@@ -81,11 +82,9 @@ function Riddles(): React.JSX.Element {
       { replace: true },
     );
 
-  const toggleTranslations = (): void => {
-    setTranslations((on) => {
-      rememberTranslations(!on);
-      return !on;
-    });
+  const showTranslations = (on: boolean): void => {
+    rememberTranslations(on);
+    setTranslations(on);
   };
 
   const list = load.state === 'ready' ? load.list : null;
@@ -105,14 +104,16 @@ function Riddles(): React.JSX.Element {
     <>
       <header className="lore-head">
         <p className="lore-lede">{t('lore.riddles.lede')}</p>
-        <div className="lore-tools">
-          <VarietySwitch value={dialect} onChange={setDialect} />
-          {translatable && (
-            <button type="button" className={`story-chip lore-toggle${translations ? ' is-on' : ''}`} aria-pressed={translations} onClick={toggleTranslations}>
-              {t('lore.showTranslations')}
-            </button>
-          )}
-        </div>
+        <RiddleFilter
+          dialect={<VarietySwitch value={dialect} onChange={setDialect} />}
+          value={{ shelf: 'riddles', difficulty, translations }}
+          counts={list ? { total: list.total, ...counts } : null}
+          translatable={translatable}
+          onChange={(next) => {
+            choose(next.difficulty);
+            if (next.translations !== translations) showTranslations(next.translations);
+          }}
+        />
       </header>
 
       {load.state === 'error' && <ErrorState title={t('lore.riddles.loadFailed')} message={load.message} onRetry={() => setNonce((n) => n + 1)} />}
@@ -133,13 +134,6 @@ function Riddles(): React.JSX.Element {
             <h2 id="lore-riddles-all" className="story-section-title">
               {t('lore.riddles.all')}
             </h2>
-            <fieldset className="lore-filter">
-              <legend className="sr-only">{t('lore.difficulty')}</legend>
-              <FilterChip on={difficulty === null} onPick={() => choose(null)} label={t('lore.difficulty.any')} count={list.total} />
-              {RIDDLE_DIFFICULTIES.filter((d) => counts[d] > 0).map((d) => (
-                <FilterChip key={d} on={difficulty === d} onPick={() => choose(d)} label={t(DIFFICULTY_KEY[d])} count={counts[d]} />
-              ))}
-            </fieldset>
             <ol className={arriving ? 'lore-list rise-in' : 'lore-list'}>
               {shown.map((r) => (
                 <li key={r.slug}>
@@ -154,15 +148,93 @@ function Riddles(): React.JSX.Element {
   );
 }
 
-/** One difficulty filter choice: a radio drawn as a chip, with its riddle count. */
-function FilterChip({ on, onPick, label, count }: { on: boolean; onPick: () => void; label: string; count: number }): React.JSX.Element {
+/** What the riddles' funnel chooses: the shelf, a difficulty, and whether translations show under the questions. */
+interface RiddleChoice {
+  shelf: Shelf;
+  difficulty: RiddleDifficulty | null;
+  translations: boolean;
+}
+
+/**
+ * The variety switch with the funnel at the end of its line, and chips under them for the shelf and a chosen difficulty.
+ * `counts` are the variety's riddles, all and by difficulty, once the list is in.
+ */
+function RiddleFilter({
+  dialect,
+  value,
+  counts,
+  translatable,
+  onChange,
+}: {
+  dialect: React.ReactNode;
+  value: RiddleChoice;
+  counts: ({ total: number } & Record<RiddleDifficulty, number>) | null;
+  translatable: boolean;
+  onChange: (next: RiddleChoice) => void;
+}): React.JSX.Element {
+  const t = useT();
   const locale = useLocale();
+  const openShelf = useOpenShelf();
+  const sheet = useFilterSheet<RiddleChoice>({ value, onChange: (next) => (next.shelf === 'riddles' ? onChange(next) : openShelf(next.shelf)) });
+  const { id, draft, setDraft } = sheet;
+  const set = (next: Partial<RiddleChoice>): void => setDraft((d) => ({ ...d, ...next }));
+  const here = draft.shelf === 'riddles';
+  const number = (n: number): string => n.toLocaleString(locale);
+  const countOf = (n: number | undefined): { count?: string; countLabel?: string } => (n === undefined ? {} : { count: number(n), countLabel: number(n) });
+  const shown = counts ? (draft.difficulty ? counts[draft.difficulty] : counts.total) : null;
+  const applyLabel =
+    !here || shown === null
+      ? t(shelfOpenKey(draft.shelf))
+      : t(shown === 1 ? 'lore.riddles.applyOne' : 'lore.riddles.apply', { count: number(shown) });
+  const chosen = value.difficulty ? t(DIFFICULTY_KEY[value.difficulty]) : null;
+
   return (
-    <label className={`story-chip lore-filter-chip${on ? ' is-on' : ''}`}>
-      <input type="radio" name="lore-difficulty" checked={on} onChange={onPick} />
-      <span>{label}</span>
-      <span className="story-chip-count">{count.toLocaleString(locale)}</span>
-    </label>
+    <>
+      <div className="lore-tools">
+        {dialect}
+        <FilterSheet
+          control={sheet}
+          label={chosen ? t('lore.filter.buttonOn', { what: chosen }) : t('lore.filter.button')}
+          filled={chosen !== null}
+          title={t('lore.filter.title')}
+          resetLabel={t('feed.sortFilter.reset')}
+          resetDisabled={here && draft.difficulty === null}
+          onReset={() => set({ shelf: 'riddles', difficulty: null })}
+          applyLabel={applyLabel}
+          className="lore-filter-sheet"
+        >
+          <ShelfOptions id={id} value={draft.shelf} onChoose={(shelf) => set({ shelf })} />
+          {here && (
+            <>
+              <FilterSection title={t('lore.difficulty')} id={`${id}-difficulty`}>
+                <FilterRadios label={`${id}-difficulty`} axis="horizontal" className="ffilter-periods">
+                  <FilterPill on={draft.difficulty === null} label={t('lore.difficulty.any')} {...countOf(counts?.total)} onChoose={() => set({ difficulty: null })} />
+                  {RIDDLE_DIFFICULTIES.filter((d) => !counts || counts[d] > 0 || d === draft.difficulty).map((d) => (
+                    <FilterPill key={d} on={draft.difficulty === d} label={t(DIFFICULTY_KEY[d])} {...countOf(counts?.[d])} onChoose={() => set({ difficulty: d })} />
+                  ))}
+                </FilterRadios>
+              </FilterSection>
+              {translatable && (
+                <FilterSection>
+                  <FilterToggle on={draft.translations} label={t('lore.showTranslations')} onChange={(on) => set({ translations: on })} />
+                </FilterSection>
+              )}
+            </>
+          )}
+        </FilterSheet>
+      </div>
+      <div className="ffilter-chips lore-filter-chips">
+        <ShelfChip control={sheet} shelf="riddles" />
+        {chosen && (
+          <FilterChip
+            control={sheet}
+            label={chosen}
+            clearLabel={t('stories.filter.remove', { what: chosen })}
+            onClear={() => sheet.undo({ ...value, difficulty: null })}
+          />
+        )}
+      </div>
+    </>
   );
 }
 

@@ -1,8 +1,9 @@
 /**
  * The library's search, sort and filter, built on the community wall's panel (components/FilterSheet.tsx). The search
- * field searches as you type; order, level, length, narration and category sit behind the funnel as a draft until
- * "Show N stories", whose count the server answers as choices change. Active parts show as chips. The variety is not a
- * filter: the library's switch chooses it. Everything lives in the address, so a filtered shelf can be linked to.
+ * field searches as you type; the shelf (stories, riddles or proverbs), order, level, length, narration and category
+ * sit behind the funnel as a draft until "Show N stories", whose count the server answers as choices change, or until
+ * another shelf is shown. Active parts show as chips. The variety is not a filter: the library's switch chooses it.
+ * Everything lives in the address, so a filtered shelf can be linked to.
  */
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
@@ -30,6 +31,7 @@ import { HeadphonesIcon, SortIcon, TagIcon } from '../components/icons';
 import { SearchField } from '../components/SearchField';
 import { useLocale, useT } from '../i18n/I18nProvider';
 import type { MessageKey } from '../i18n/en';
+import { ShelfOptions, shelfOpenKey, useOpenShelf, type Shelf } from '../lore/LoreParts';
 import { categoryLabel, categoryTitle, levelHint, levelName } from './labels';
 import { LENGTH_KEY, minutesLabel } from './SetupSheet';
 import '../styles/stories.css';
@@ -99,6 +101,10 @@ export function queryOf(q: string, f: LibraryFilters, dialect: StoryDialect): St
     sort: f.sort === DEFAULT_STORY_SORT ? undefined : f.sort,
   };
 }
+
+/** The panel's draft: the filters, and which shelf to show. */
+type Drafted = LibraryFilters & { shelf: Shelf };
+const PLAIN: Drafted = { ...NO_FILTERS, shelf: 'stories' };
 
 /** How long a draft waits for the next choice before asking its count. */
 const COUNT_DEBOUNCE_MS = 250;
@@ -172,9 +178,16 @@ export function LibraryFilterBar({
 }): React.JSX.Element {
   const t = useT();
   const locale = useLocale();
-  const sheet = useFilterSheet({ value, onChange });
+  const openShelf = useOpenShelf();
+  // The panel also offers the other two shelves; choosing one shows it instead of narrowing the stories.
+  const current: Drafted = { ...value, shelf: 'stories' };
+  const sheet = useFilterSheet<Drafted>({
+    value: current,
+    onChange: ({ shelf, ...next }) => (shelf === 'stories' ? onChange(next) : openShelf(shelf)),
+  });
   const { id, draft, setDraft } = sheet;
-  const set = (next: Partial<LibraryFilters>): void => setDraft((d) => ({ ...d, ...next }));
+  const set = (next: Partial<Drafted>): void => setDraft((d) => ({ ...d, ...next }));
+  const stories = draft.shelf === 'stories';
 
   // Known without asking: the whole library and the shown list.
   const known = useMemo(() => {
@@ -186,8 +199,9 @@ export function LibraryFilterBar({
   }, [library, shownTotal, value, q, dialect]);
   const count = useDraftCount(sheet.open, q, draft, dialect, known);
   const number = (n: number): string => n.toLocaleString(locale);
-  const applyLabel =
-    count === null
+  const applyLabel = !stories
+    ? t(shelfOpenKey(draft.shelf))
+    : count === null
       ? t('stories.filter.applyAll')
       : count === 0
         ? t('stories.filter.applyNone')
@@ -236,57 +250,63 @@ export function LibraryFilterBar({
           filled={filled}
           title={t('feed.sortFilter.title')}
           resetLabel={t('feed.sortFilter.reset')}
-          resetDisabled={isPlain(draft)}
-          onReset={() => setDraft(NO_FILTERS)}
+          resetDisabled={stories && isPlain(draft)}
+          onReset={() => setDraft(PLAIN)}
           applyLabel={applyLabel}
           className="story-filter-sheet"
         >
-          <FilterSection title={t('feed.sort.title')} id={`${id}-sort`}>
-            <FilterRadios label={`${id}-sort`} axis="horizontal" className="ffilter-periods">
-              {(['level', 'newest', 'title'] as const).map((s) => (
-                <FilterPill key={s} on={draft.sort === s} label={t(SORT_KEY[s])} onChoose={() => set({ sort: s })} />
-              ))}
-            </FilterRadios>
-          </FilterSection>
+          <ShelfOptions id={id} value={draft.shelf} onChoose={(shelf) => set({ shelf })} />
 
-          <FilterSection title={t('stories.level')} id={`${id}-level`}>
-            <FilterRadios label={`${id}-level`} axis="vertical">
-              <FilterOption on={draft.level === null} label={t('stories.filter.anyLevel')} onChoose={() => set({ level: null })} />
-              {levels.map((l) => (
-                <FilterOption key={l} on={draft.level === l} label={levelName(l, t)} hint={levelHint(l, t)} onChoose={() => set({ level: l })} />
-              ))}
-            </FilterRadios>
-          </FilterSection>
+          {stories && (
+            <>
+              <FilterSection title={t('feed.sort.title')} id={`${id}-sort`}>
+                <FilterRadios label={`${id}-sort`} axis="horizontal" className="ffilter-periods">
+                  {(['level', 'newest', 'title'] as const).map((s) => (
+                    <FilterPill key={s} on={draft.sort === s} label={t(SORT_KEY[s])} onChoose={() => set({ sort: s })} />
+                  ))}
+                </FilterRadios>
+              </FilterSection>
 
-          <FilterSection title={t('stories.length')} id={`${id}-length`}>
-            <FilterRadios label={`${id}-length`} axis="vertical">
-              <FilterOption on={draft.length === null} label={t('stories.filter.anyLength')} onChoose={() => set({ length: null })} />
-              {STORY_LENGTHS.map((l) => (
-                <FilterOption key={l} on={draft.length === l} label={t(LENGTH_KEY[l])} hint={minutesFor(l)} onChoose={() => set({ length: l })} />
-              ))}
-            </FilterRadios>
-          </FilterSection>
+              <FilterSection title={t('stories.level')} id={`${id}-level`}>
+                <FilterRadios label={`${id}-level`} axis="vertical">
+                  <FilterOption on={draft.level === null} label={t('stories.filter.anyLevel')} onChoose={() => set({ level: null })} />
+                  {levels.map((l) => (
+                    <FilterOption key={l} on={draft.level === l} label={levelName(l, t)} hint={levelHint(l, t)} onChoose={() => set({ level: l })} />
+                  ))}
+                </FilterRadios>
+              </FilterSection>
 
-          <FilterSection>
-            <FilterToggle on={draft.narrated} label={t('stories.narrated')} hint={t('stories.filter.readAloudHint')} onChange={(narrated) => set({ narrated })} />
-          </FilterSection>
+              <FilterSection title={t('stories.length')} id={`${id}-length`}>
+                <FilterRadios label={`${id}-length`} axis="vertical">
+                  <FilterOption on={draft.length === null} label={t('stories.filter.anyLength')} onChoose={() => set({ length: null })} />
+                  {STORY_LENGTHS.map((l) => (
+                    <FilterOption key={l} on={draft.length === l} label={t(LENGTH_KEY[l])} hint={minutesFor(l)} onChoose={() => set({ length: l })} />
+                  ))}
+                </FilterRadios>
+              </FilterSection>
 
-          {categories.length > 0 && (
-            <FilterSection title={t('stories.filter.category')} id={`${id}-category`}>
-              <FilterRadios label={`${id}-category`} axis="horizontal" className="ffilter-periods">
-                <FilterPill on={draft.category === null} label={t('stories.filter.anyCategory')} onChoose={() => set({ category: null })} />
-                {categories.map((c) => (
-                  <FilterPill
-                    key={c.slug}
-                    on={draft.category === c.slug}
-                    label={categoryTitle(c, locale, t)}
-                    count={compactCount(c.count, locale)}
-                    countLabel={t('stories.library.categoryCount', { count: number(c.count) })}
-                    onChoose={() => set({ category: c.slug })}
-                  />
-                ))}
-              </FilterRadios>
-            </FilterSection>
+              <FilterSection>
+                <FilterToggle on={draft.narrated} label={t('stories.narrated')} hint={t('stories.filter.readAloudHint')} onChange={(narrated) => set({ narrated })} />
+              </FilterSection>
+
+              {categories.length > 0 && (
+                <FilterSection title={t('stories.filter.category')} id={`${id}-category`}>
+                  <FilterRadios label={`${id}-category`} axis="horizontal" className="ffilter-periods">
+                    <FilterPill on={draft.category === null} label={t('stories.filter.anyCategory')} onChoose={() => set({ category: null })} />
+                    {categories.map((c) => (
+                      <FilterPill
+                        key={c.slug}
+                        on={draft.category === c.slug}
+                        label={categoryTitle(c, locale, t)}
+                        count={compactCount(c.count, locale)}
+                        countLabel={t('stories.library.categoryCount', { count: number(c.count) })}
+                        onChoose={() => set({ category: c.slug })}
+                      />
+                    ))}
+                  </FilterRadios>
+                </FilterSection>
+              )}
+            </>
           )}
         </FilterSheet>
       </div>
@@ -294,10 +314,10 @@ export function LibraryFilterBar({
       {filled && (
         <div className="ffilter-chips story-filter-chips">
           {chips.map((c) => (
-            <FilterChip key={c.key} control={sheet} icon={c.icon} label={c.label} clearLabel={c.clear} onClear={() => sheet.undo({ ...value, ...c.undo })} />
+            <FilterChip key={c.key} control={sheet} icon={c.icon} label={c.label} clearLabel={c.clear} onClear={() => sheet.undo({ ...current, ...c.undo })} />
           ))}
           {chips.length >= 2 && (
-            <button type="button" className="link-btn story-filter-clear" onClick={() => sheet.undo(NO_FILTERS)}>
+            <button type="button" className="link-btn story-filter-clear" onClick={() => sheet.undo(PLAIN)}>
               {t('stories.filter.clearAll')}
             </button>
           )}

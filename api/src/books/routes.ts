@@ -10,6 +10,7 @@
  * book.
  */
 import type { FastifyInstance } from 'fastify';
+import { roadBookFileName } from '@kurda/shared';
 import { zodRoutes } from '../plugins/zod-provider.js';
 import { z } from 'zod';
 import { AppError } from '../plugins/errors.js';
@@ -59,12 +60,9 @@ export function registerBookRoutes(server: FastifyInstance, options: { online?: 
         if (made.size >= MADE_MAX) made.delete(made.keys().next().value!);
         made.set(key, pdf);
       }
-      // an edition in another language says so in its name, so a reader keeps two side by side
-      const edition = lang === 'en' ? '' : `-${lang}`;
-      const name = chapters.length === 1 ? `Reya-Kurmanci-Bes-${chapters[0]}${edition}.pdf` : `Reya-Kurmanci-Pirtuka-Hevalo${edition}.pdf`;
       return reply
         .header('content-type', 'application/pdf')
-        .header('content-disposition', `attachment; filename="${name}"`)
+        .header('content-disposition', `attachment; filename="${roadBookFileName(lang, chapters)}"`)
         .header('cache-control', 'public, max-age=3600')
         .send(await pdf);
     },

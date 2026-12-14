@@ -1020,24 +1020,6 @@ export function LettersHeroSkeleton(): React.JSX.Element {
   );
 }
 
-/** Hevalo's book card (learn/BookCard) while the server says whether there is a book: the face, its lines, the icon. */
-export function BookCardSkeleton(): React.JSX.Element {
-  return (
-    <span className="book-card skeleton-late" aria-hidden="true">
-      <Skeleton className="book-card-art" size={48} circle />
-      <span className="book-card-text">
-        <span className="book-card-title">
-          <Skeleton line w={112} />
-        </span>
-        <span className="book-card-sub">
-          <SkeletonText lines={2} lastWidth="54%" />
-        </span>
-      </span>
-      <Skeleton className="book-card-go" size={20} radius="var(--r-sm)" />
-    </span>
-  );
-}
-
 /** Your stories progress (StoriesLibrary's ProgressCard): its heading, the ring with its count, and the score tile. */
 export function StoryProgressSkeleton(): React.JSX.Element {
   return (
@@ -1100,12 +1082,6 @@ export function LoreListSkeleton({ kind, label }: { kind: 'riddles' | 'proverbs'
         <h2 className="story-section-title">
           <Skeleton line w={96} />
         </h2>
-        <div className="lore-filter">
-          {/* Each chip's words with its padding. */}
-          {[76, 84, 100, 80].map((w, i) => (
-            <Skeleton key={i} className="story-chip" w={w} />
-          ))}
-        </div>
         <ol className="lore-list">
           {times(4, (i) => (
             <li key={i}>
