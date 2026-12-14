@@ -35,6 +35,7 @@ import {
   type MyGarden,
 } from '@kurda/shared';
 import { GardenPage } from './GardenPage';
+import { setCalmGarden } from './calm';
 import { jsonResponse, renderApp } from '../test/utils';
 
 /*
@@ -48,6 +49,7 @@ afterEach(() => {
   vi.useRealTimers();
   vi.unstubAllGlobals();
   localStorage.clear();
+  setCalmGarden(false);
 });
 
 /** The stand-in server’s clock: answers count the well’s rest from here. */
@@ -158,6 +160,25 @@ describe('the garden page', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Water everything' }));
     expect(await screen.findByText(`Poured: ${poured.poured}.`)).toBeInTheDocument();
     expect(sent.find((s) => s.key === 'POST /me/garden/water')?.body).toEqual({ count: start.water });
+  });
+
+  it('lets a grown tree lean in the wind, and holds it still in a calm garden', async () => {
+    const grown = answer(first());
+    grown.garden.things = grown.garden.things.map((x) => (x.kind === 'beru' ? { ...x, stage: 2 } : x));
+    serve({ 'GET /me/garden': grown });
+    const { unmount } = renderApp(<GardenPage />, ['/app/garden']);
+    const oak = await screen.findByRole('button', { name: /Berû \(Oak\)/ });
+    const picture = oak.querySelector('.garden-picture') as HTMLElement;
+    expect(picture.className).toContain('is-swaying');
+    expect(picture.style.getPropertyValue('--sway-a')).toMatch(/deg$/);
+    // The well and the patch stand still.
+    expect(document.querySelectorAll('.garden-picture.is-swaying')).toHaveLength(1);
+    unmount();
+
+    setCalmGarden(true);
+    renderApp(<GardenPage />, ['/app/garden']);
+    const still = await screen.findByRole('button', { name: /Berû \(Oak\)/ });
+    expect(still.querySelector('.garden-picture')?.className).not.toContain('is-swaying');
   });
 
   it('says the one thing worth doing next: pour, wait for the well, or learn', async () => {

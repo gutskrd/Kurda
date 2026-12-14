@@ -8,6 +8,7 @@ import {
   cloudsBox,
   cloudsPicture,
   critterHour,
+  gardenSway,
   depthScale,
   dropSquare,
   gardenCamera,
@@ -863,7 +864,22 @@ export function GardenScene({
           const key = id ?? `${p.thing.u},${p.thing.v},${i}`;
           const springs = id !== undefined && grew?.has(id);
           const drinks = id !== undefined && rain?.has(id) === true;
-          const picture = <img className={`garden-picture${springs ? ' is-growing' : drinks ? ' is-drinking' : ''}`} src={pictureUrl(p.picture)} alt="" draggable={false} />;
+          const sway = !calm && id !== undefined && !springs && !drinks ? gardenSway({ id, kind: p.thing.kind, stage: p.thing.stage }, p.picture) : null;
+          const leans = sway && {
+            '--sway-a': `${sway.lean}deg`,
+            '--sway-t': `${sway.period / 2}ms`,
+            '--sway-d': `${-Math.round(sway.phase * sway.period)}ms`,
+            '--sway-o': `${(sway.origin[0] * 100).toFixed(1)}% ${(sway.origin[1] * 100).toFixed(1)}%`,
+          };
+          const picture = (
+            <img
+              className={`garden-picture${springs ? ' is-growing' : drinks ? ' is-drinking' : sway ? ' is-swaying' : ''}`}
+              src={pictureUrl(p.picture)}
+              alt=""
+              style={leans ? (leans as React.CSSProperties) : undefined}
+              draggable={false}
+            />
+          );
           const tappable = onThing !== undefined && id !== undefined && !onSquare && !painting;
           // A sign that answers a tap is drawn larger, as a target for a finger.
           const glyph = tappable ? 18 : 14;

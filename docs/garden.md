@@ -208,8 +208,12 @@ stays a few seconds (a sparrow turns round once) and flies off. Each kind that c
 however many flowers there are. They come only by day and never in rain, keep away while a sheet is open or something
 is moved or laid, and pay nothing: they are there so the hill feels alive. A friend's garden has them too.
 
+A soft wind moves the hill as well (`shared/src/garden-wind.ts`): grown trees lean about a degree and flowers about two,
+to and fro from their foot every four to seven seconds, each in its own time, and the cloud sea drifts slowly below.
+Seeds, buildings and anything just grown or drinking stay still.
+
 Settings › Display has a Calm garden switch, kept per device. With it, or on a device asking for less motion, nothing
-drifts or falls over the garden, the fire and the signs keep still, and the bee and the sparrow fade in and out where
+sways, drifts or falls over the garden, the fire and the signs keep still, and the bee and the sparrow fade in and out where
 they sit instead of flying.
 
 ## Beauty and visitors

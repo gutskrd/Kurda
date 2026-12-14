@@ -9,6 +9,7 @@ import {
   cloudsBox,
   cloudsPicture,
   critterHour,
+  gardenSway,
   depthScale,
   dropSquare,
   gardenCamera,
@@ -37,6 +38,7 @@ import {
   type GardenPictureName,
   type GardenMeadowSpot,
   type GardenSpot,
+  type GardenSway,
   type GardenThemeKey,
   type GardenTile,
   type GardenVisitorKey,
@@ -775,6 +777,7 @@ export function GardenScene({
             hidden={id !== undefined && carry?.id === id}
             sign={signOf(p.thing, thirsty)}
             bob={alive ? bob : null}
+            sway={alive && !still && id !== undefined && carry?.id !== id ? gardenSway({ id, kind: p.thing.kind, stage: p.thing.stage }, p.picture) : null}
             light={tint}
           />
         );
@@ -1373,6 +1376,7 @@ function Thing({
   hidden,
   sign,
   bob,
+  sway,
   light,
 }: {
   register: (m: Mover | null) => void;
@@ -1389,6 +1393,8 @@ function Thing({
   sign: Sign | null;
   /** the scene's slow beat its sign bobs to, or none where nothing moves */
   bob: Animated.Value | null;
+  /** how it leans in the wind, or none where it stands firm or nothing moves */
+  sway: GardenSway | null;
   /** the hour's light, laid over the picture and not its sign */
   light: GardenLight | null;
 }): React.JSX.Element {
@@ -1398,6 +1404,31 @@ function Thing({
   const wide = useRef(new Animated.Value(1)).current;
   const tall = useRef(new Animated.Value(1)).current;
   const hop = useRef(new Animated.Value(0)).current;
+  const wind = useRef(new Animated.Value(0)).current;
+  const lean = sway?.lean ?? 0;
+  const period = sway?.period ?? 0;
+  const phase = sway?.phase ?? 0;
+
+  // It leans from one side to the other and back, starting where its own swing is, for as long as it stands there.
+  useEffect(() => {
+    if (lean === 0) {
+      wind.setValue(0);
+      return;
+    }
+    const half = period / 2;
+    const rising = phase < 0.5;
+    const along = rising ? phase * 2 : phase * 2 - 1;
+    const ease = Easing.inOut(Easing.sin);
+    const to = (value: number, duration: number) => Animated.timing(wind, { toValue: value, duration, easing: ease, useNativeDriver: true });
+    wind.setValue(rising ? -Math.cos(Math.PI * along) : Math.cos(Math.PI * along));
+    const first = rising ? 1 : -1;
+    const swing = Animated.sequence([to(first, half * (1 - along)), Animated.loop(Animated.sequence([to(-first, half), to(first, half)]))]);
+    swing.start();
+    return () => swing.stop();
+  }, [lean, period, phase, wind]);
+  const skew = lean === 0 ? null : { skewX: wind.interpolate({ inputRange: [-1, 1], outputRange: [`${-lean}deg`, `${lean}deg`] }) };
+  const foot = sway ? { transformOrigin: `${(sway.origin[0] * 100).toFixed(1)}% ${(sway.origin[1] * 100).toFixed(1)}%` } : null;
+  const shape = { transform: [{ translateY: hop }, { scaleX: wide }, { scaleY: tall }, { scale: grow }, ...(skew ? [skew] : [])] };
 
   /** Pressed flat and springing back: a landing, or a drink. */
   const squash = useCallback(
@@ -1484,14 +1515,16 @@ function Thing({
       ]}
     >
       {/* The picture's own outline in a pale light, a little larger behind it, rims it without a box. */}
-      {chosen ? <Image source={pictureOf(picture)} style={[StyleSheet.absoluteFill, styles.rim]} tintColor="#fffbe8" /> : null}
-      <Animated.Image source={pictureOf(picture)} style={[StyleSheet.absoluteFill, styles.picture, { transform: [{ translateY: hop }, { scaleX: wide }, { scaleY: tall }, { scale: grow }] }]} />
-      {light ? (
+      {chosen ? (
         <Animated.Image
           source={pictureOf(picture)}
-          style={[StyleSheet.absoluteFill, styles.picture, { transform: [{ translateY: hop }, { scaleX: wide }, { scaleY: tall }, { scale: grow }] }, lightOn('multiply', light.alpha)]}
-          tintColor={light.color}
+          style={[StyleSheet.absoluteFill, styles.rim, foot, skew ? { transform: [{ scale: 1.05 }, skew] } : null]}
+          tintColor="#fffbe8"
         />
+      ) : null}
+      <Animated.Image source={pictureOf(picture)} style={[StyleSheet.absoluteFill, styles.picture, foot, shape]} />
+      {light ? (
+        <Animated.Image source={pictureOf(picture)} style={[StyleSheet.absoluteFill, styles.picture, foot, shape, lightOn('multiply', light.alpha)]} tintColor={light.color} />
       ) : null}
       {sign ? (
         <Animated.View
