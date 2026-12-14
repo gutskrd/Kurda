@@ -1327,6 +1327,44 @@
   stroke-width: 1.2;
 }
 
+/* Newroz: the fire at the head of its sheet, its Kurdish greeting and meaning, then the bowl and the pieces in rows. */
+.garden-newroz-fire {
+  justify-self: center;
+  width: 136px;
+  height: 136px;
+  object-fit: contain;
+}
+
+.garden-newroz-meaning {
+  margin: -6px 0 4px;
+  color: var(--ink-3);
+}
+
+.garden-newroz-about {
+  margin: 0;
+  color: var(--ink-2);
+}
+
+.garden-newroz-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-lg);
+  background: var(--surface-2);
+}
+
+.garden-newroz-row p {
+  flex: 1;
+  margin: 0;
+}
+
+.garden-newroz-count {
+  margin: 0;
+  color: var(--ink-3);
+}
+
 /* The places below the garden are picked by what is painted, like things; being large, they lift only a little. */
 .garden-place {
   pointer-events: none;
@@ -1334,6 +1372,38 @@
 
 .garden-place.is-hover .garden-picture {
   transform: scale(1.015);
+}
+
+/* The Newroz fire breathes from its foot: brisk while it blazes, slow once it only glows. */
+.garden-place.is-fire .garden-picture {
+  transform-origin: 50% 88%;
+  animation: garden-flicker 1.7s ease-in-out infinite;
+}
+
+.garden-place.is-fire.is-stage-2 .garden-picture {
+  animation-duration: 3.2s;
+}
+
+@keyframes garden-flicker {
+  0%,
+  100% {
+    transform: scale(1, 1);
+  }
+  30% {
+    transform: scale(0.996, 1.022);
+  }
+  55% {
+    transform: scale(1.003, 0.992);
+  }
+  80% {
+    transform: scale(0.998, 1.012);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .garden-place.is-fire .garden-picture {
+    animation: none;
+  }
 }
 
 /* Today's visitor stands on the grass like a thing; one arriving fades in, once. */

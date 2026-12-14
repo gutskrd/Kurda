@@ -9,6 +9,7 @@ import { paintBedAt, paintRingAt, paintMeadowAt, paintPavingAt } from './edging.
 import { TILE_PAINTERS } from './tiles.js';
 import { BOX, sprite, lay, flatten, SHADOW } from './cast.js';
 import { LANDMARKS, loadCast } from './landmarks.js';
+import { FESTIVAL_PICTURES, FESTIVAL_FIRES } from './festival.js';
 
 function canvas(w, h) {
   const c = document.createElement('canvas');
@@ -102,10 +103,11 @@ export default async function run() {
     grain(g, c.width, c.height, 5 + i, 12, 6);
     keep(name, cropped(c, (cx - box.x) * S, (cy - box.y) * S));
   });
-  // The places on the meadow beside the garden come after every picture, so each picture before them keeps its grain.
+  // The places on the meadow beside the garden come after every picture, and Newroz's pieces after them, so each
+  // picture before them keeps its grain.
   await loadCast('.');
   let seed = 10;
-  for (const [name, draw] of [...Object.entries(PICTURES), ...Object.entries(LANDMARKS)]) {
+  for (const [name, draw] of [...Object.entries(PICTURES), ...Object.entries(LANDMARKS), ...Object.entries(FESTIVAL_PICTURES), ...Object.entries(FESTIVAL_FIRES)]) {
     const body = sprite(draw, S);
     if (!draw.flat) keep(`${name}.shadow`, shadowOf(body));
     grain(body.getContext('2d'), body.width, body.height, seed++, 12, 6);

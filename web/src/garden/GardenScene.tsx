@@ -1,7 +1,6 @@
 import { Fragment, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
   GARDEN_PICTURES,
-  GARDEN_PLACES_LAID,
   GARDEN_SCENE_HEIGHT,
   GARDEN_SCENE_WIDTH,
   GARDEN_SHADOW_ALPHA,
@@ -12,6 +11,7 @@ import {
   depthScale,
   dropSquare,
   gardenCamera,
+  gardenPlacesLaid,
   hillBox,
   groundOf,
   hillPicture,
@@ -31,11 +31,12 @@ import {
   type GardenKey,
   type GardenLevel,
   type GardenPictureName,
-  type GardenPlace,
+  type GardenMeadowSpot,
   type GardenSpot,
   type GardenThemeKey,
   type GardenTile,
   type GardenVisitorKey,
+  type NewrozStage,
 } from '@kurda/shared';
 import { BlockIcon, GemIcon, GiftIcon, WaterIcon } from '../components/icons';
 import { prefersReducedMotion } from '../lib/motion';
@@ -254,6 +255,7 @@ export function GardenScene({
   onVisitor,
   onPlace,
   placeLabel,
+  fire = null,
   shower,
   pointAt,
   handle,
@@ -290,9 +292,11 @@ export function GardenScene({
   paintLabel?: (u: number, v: number) => string;
   visitor?: SceneVisitor | null;
   onVisitor?: () => void;
-  /** one of the places beside the garden tapped: the hut, the stall or the apple tree */
-  onPlace?: (place: GardenPlace) => void;
-  placeLabel?: (place: GardenPlace) => string;
+  /** one of the places beside the garden tapped: the hut, the stall, the apple tree or the Newroz fire */
+  onPlace?: (place: GardenMeadowSpot) => void;
+  placeLabel?: (place: GardenMeadowSpot) => string;
+  /** the Newroz fire on the meadow while the festival lasts, at its stage */
+  fire?: NewrozStage | null;
   /** a welcome-back shower is falling */
   shower?: boolean;
   /** the thing the next step is done on, to point at */
@@ -305,7 +309,7 @@ export function GardenScene({
   const firstLook = useRef(theme).current;
   const newLook = theme !== firstLook ? ' is-new-look' : '';
   const [hover, setHover] = useState<string | null>(null);
-  const [hoverPlace, setHoverPlace] = useState<GardenPlace | null>(null);
+  const [hoverPlace, setHoverPlace] = useState<GardenMeadowSpot | null>(null);
   const [pressing, setPressing] = useState<string | null>(null);
   const [carry, setCarry] = useState<Carry | null>(null);
   const [over, setOver] = useState<[number, number] | null>(null);
@@ -317,6 +321,7 @@ export function GardenScene({
   const placing = onPlace !== undefined && !onSquare && !painting;
 
   const laid = useMemo(() => layOutGarden(things), [things]);
+  const places = useMemo(() => gardenPlacesLaid(fire), [fire]);
   const floor = useMemo(() => laidTiles(tiles ?? [], level), [tiles, level]);
   const guest = visitor ? visitorAt(visitor) : null;
   const drops = useMemo(() => (shower && !prefersReducedMotion() ? Array.from({ length: SHOWER_DROPS }, (_, i) => i) : []), [shower]);
@@ -363,14 +368,14 @@ export function GardenScene({
     return [((clientX - r.left) / r.width) * GARDEN_SCENE_WIDTH, ((clientY - r.top) / r.height) * GARDEN_SCENE_HEIGHT];
   };
   /** The place under a pointer, painted in front of the garden. */
-  const placeUnder = (e: React.MouseEvent): GardenPlace | null => {
+  const placeUnder = (e: React.MouseEvent): GardenMeadowSpot | null => {
     const at = toScene(e.clientX, e.clientY);
-    return at ? placeAt(at[0], at[1]) : null;
+    return at ? placeAt(at[0], at[1], fire) : null;
   };
   /** The thing under a pointer, from where it is on the painting, unless a place stands in front of it there. */
   const under = (e: React.MouseEvent): string | null => {
     const at = toScene(e.clientX, e.clientY);
-    return at && !placeAt(at[0], at[1]) ? (thingAt(laid, at[0], at[1])?.id ?? null) : null;
+    return at && !placeAt(at[0], at[1], fire) ? (thingAt(laid, at[0], at[1])?.id ?? null) : null;
   };
 
   // Each time the things are drawn, whatever stands somewhere new glides there from where it was, and lands softly
@@ -779,9 +784,12 @@ export function GardenScene({
           </svg>
         )}
         <div className="garden-shadows" style={{ opacity: GARDEN_SHADOW_ALPHA }} aria-hidden="true">
-          {GARDEN_PLACES_LAID.map((p) => (
-            <img key={`place-shadow-${p.place}`} className="garden-layer" src={pictureUrl(p.shadow.picture)} alt="" style={placed(p.shadow.box)} draggable={false} />
-          ))}
+          {places.map(
+            (p) =>
+              p.shadow && (
+                <img key={`place-shadow-${p.place}`} className="garden-layer" src={pictureUrl(p.shadow.picture)} alt="" style={placed(p.shadow.box)} draggable={false} />
+              ),
+          )}
           {laid.map(
             (p, i) =>
               p.shadow && (
@@ -894,13 +902,15 @@ export function GardenScene({
           );
         })}
         {guestAt === laid.length && guestElement}
-        {GARDEN_PLACES_LAID.map((p) => {
+        {places.map((p) => {
           const picture = <img className="garden-picture" src={pictureUrl(p.picture)} alt="" draggable={false} />;
+          // The fire flickers while it burns and glows; its gathered wood stands still.
+          const lit = p.place === 'fire' && fire !== null && fire > 0 ? ` is-fire is-stage-${fire}` : '';
           return placing && !carry ? (
             <button
               key={p.place}
               type="button"
-              className={`garden-thing garden-place is-tappable${hoverPlace === p.place ? ' is-hover' : ''}`}
+              className={`garden-thing garden-place is-tappable${lit}${hoverPlace === p.place ? ' is-hover' : ''}`}
               style={placed(p.box)}
               aria-label={placeLabel?.(p.place)}
               onClick={() => onPlace?.(p.place)}
@@ -908,7 +918,7 @@ export function GardenScene({
               {picture}
             </button>
           ) : (
-            <span key={p.place} className="garden-thing garden-place" style={placed(p.box)} aria-hidden="true">
+            <span key={p.place} className={`garden-thing garden-place${lit}`} style={placed(p.box)} aria-hidden="true">
               {picture}
             </span>
           );

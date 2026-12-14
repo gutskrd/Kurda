@@ -8,6 +8,7 @@ import { GARDEN_ART_SCALE, GARDEN_PICTURES, type GardenPictureName } from './gar
 import { GARDEN_MASK_CELL, GARDEN_MASKS } from './garden-masks.js';
 import type { GardenVisitorKey } from './garden-beauty.js';
 import type { GardenThemeKey } from './garden-themes.js';
+import { newrozFirePicture, type NewrozStage } from './garden-festival.js';
 
 export const GARDEN_SCENE_WIDTH = 360;
 export const GARDEN_SCENE_HEIGHT = 460;
@@ -119,10 +120,13 @@ const GROUND_OF: Partial<Record<GardenKey, GardenGround>> = {
   crownImperials: 'meadow',
   bench: 'paving',
   birdhouse: 'paving',
+  anvil: 'paving',
+  dahol: 'paving',
   flag: 'plinth',
   sunStone: 'plinth',
   awardCup: 'plinth',
   appleCup: 'plinth',
+  fireBowl: 'plinth',
   kilim: 'rug',
 };
 
@@ -275,27 +279,45 @@ export type GardenPlace = (typeof GARDEN_PLACES)[number];
  */
 const PLACE_AT: Readonly<Record<GardenPlace, readonly [number, number]>> = { hut: [90, 332], market: [134, 376], orchard: [264, 364] };
 
-/** A place laid out: its picture and its shadow standing on its spot, a little larger nearer the viewer, as things are. */
+/** Something on the meadow below the garden: one of the three places, or the village fire while Newroz lasts. */
+export type GardenMeadowSpot = GardenPlace | 'fire';
+
+/**
+ * Where the Newroz fire burns: on the open meadow right of the stepping stones, before the apple tree. It is painted
+ * large for its glow and stands at this share of that, about a square across.
+ */
+const FIRE_AT: readonly [number, number] = [228, 388];
+const FIRE_SCALE = 0.72;
+
+/** A spot laid out: its picture and its shadow standing on it, a little larger nearer the viewer, as things are. A burning fire casts no shadow. */
 export interface GardenPlaceLaid {
-  place: GardenPlace;
+  place: GardenMeadowSpot;
   picture: GardenPictureName;
   box: GardenBox;
-  shadow: { picture: GardenPictureName; box: GardenBox };
+  shadow: { picture: GardenPictureName; box: GardenBox } | null;
 }
 
-/** The places, back to front: the order they are drawn in, in front of everything in the garden. */
-export const GARDEN_PLACES_LAID: readonly GardenPlaceLaid[] = [...GARDEN_PLACES]
-  .sort((a, b) => PLACE_AT[a][1] - PLACE_AT[b][1])
-  .map((place) => {
-    const [x, y] = PLACE_AT[place];
-    const shadow = `${place}.shadow` as GardenPictureName;
-    return { place, picture: place, box: pictureBox(place, x, y, depthScale(y)), shadow: { picture: shadow, box: pictureBox(shadow, x, y, depthScale(y)) } };
-  });
+const laidAt = (place: GardenMeadowSpot, picture: GardenPictureName, [x, y]: readonly [number, number], scale = 1): GardenPlaceLaid => {
+  const shadow = `${picture}.shadow` as GardenPictureName;
+  const k = depthScale(y) * scale;
+  return { place, picture, box: pictureBox(picture, x, y, k), shadow: shadow in GARDEN_PICTURES ? { picture: shadow, box: pictureBox(shadow, x, y, k) } : null };
+};
 
-/** The place painted under a point of the scene, the front-most one there, or null. */
-export function placeAt(x: number, y: number): GardenPlace | null {
-  for (let i = GARDEN_PLACES_LAID.length - 1; i >= 0; i--) {
-    const { box, picture, place } = GARDEN_PLACES_LAID[i]!;
+/** The spots, back to front: the order they are drawn in, in front of everything in the garden; with the fire at its stage while Newroz lasts. */
+export function gardenPlacesLaid(fire: NewrozStage | null = null): readonly GardenPlaceLaid[] {
+  const spots: Array<[number, GardenPlaceLaid]> = GARDEN_PLACES.map((place) => [PLACE_AT[place][1], laidAt(place, place, PLACE_AT[place])]);
+  if (fire !== null) spots.push([FIRE_AT[1], laidAt('fire', newrozFirePicture(fire), FIRE_AT, FIRE_SCALE)]);
+  return spots.sort((a, b) => a[0] - b[0]).map(([, laid]) => laid);
+}
+
+/** The three places, with no fire. */
+export const GARDEN_PLACES_LAID: readonly GardenPlaceLaid[] = gardenPlacesLaid();
+
+/** The spot painted under a point of the scene, the front-most one there, or null; the fire counts while it stands. */
+export function placeAt(x: number, y: number, fire: NewrozStage | null = null): GardenMeadowSpot | null {
+  const spots = fire === null ? GARDEN_PLACES_LAID : gardenPlacesLaid(fire);
+  for (let i = spots.length - 1; i >= 0; i--) {
+    const { box, picture, place } = spots[i]!;
     if (x < box.left || y < box.top || x >= box.left + box.width || y >= box.top + box.height) continue;
     const p = GARDEN_PICTURES[picture];
     if (paintedAt(picture, ((x - box.left) / box.width) * p.w, ((y - box.top) / box.height) * p.h)) return place;

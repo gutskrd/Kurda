@@ -69,7 +69,7 @@ beforeAll(() => {
 
 type Money = { gewher?: number; zer?: number; zerBuys?: boolean };
 /** What a garden says beside its things: its floor, whether today’s lesson woke it, any rain, its looks and its gift. */
-type Beside = Partial<Pick<MyGarden, 'tiles' | 'tileStock' | 'woke' | 'rain' | 'theme' | 'themes' | 'gift' | 'days' | 'visits'>>;
+type Beside = Partial<Pick<MyGarden, 'tiles' | 'tileStock' | 'woke' | 'rain' | 'theme' | 'themes' | 'gift' | 'days' | 'visits' | 'today' | 'festival'>>;
 
 /** A garden as GET /me/garden and every action answer it, with what the action did on top. */
 function answer(state: GardenState, money: Money = {}, over: Partial<GardenAnswer> = {}, beside: Beside = {}): GardenAnswer {
@@ -923,6 +923,53 @@ describe('the places below the garden', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Paths' }));
     expect(screen.queryByRole('button', { name: 'Xezo’s hut: your shed' })).toBeNull();
     expect(container.querySelectorAll('.garden-place')).toHaveLength(3);
+  });
+});
+
+describe('Newroz', () => {
+  const festival = (stage: 0 | 1 | 2) => ({ today: '2027-03-21', festival: { key: 'newroz' as const, year: 2027, stage, gardens: 1204 } });
+
+  it('lights the fire on the meadow while it lasts, and tells of the festival, the bowl and the gardens there', async () => {
+    serve({ 'GET /me/garden': answer(first(), {}, {}, festival(1)) });
+    const { container } = renderApp(<GardenPage />, ['/app/garden']);
+    await userEvent.click(await screen.findByRole('button', { name: 'The Newroz fire: the spring festival' }));
+    expect(container.querySelectorAll('.garden-place')).toHaveLength(4);
+    expect(container.querySelector('.garden-place.is-fire.is-stage-1')).not.toBeNull();
+    const sheet = await screen.findByRole('dialog', { name: 'Newroz pîroz be!' });
+    expect(within(sheet).getByText('The Newroz fire is burning! Spring and the new year have come.')).toBeInTheDocument();
+    expect(within(sheet).getByText('Finish a lesson during Newroz and a fire bowl comes to your garden, yours to keep.')).toBeInTheDocument();
+    expect(within(sheet).getByText('Gardens at the fire this year: 1,204')).toBeInTheDocument();
+    // No time is counted down: the fire comes back every spring.
+    expect(within(sheet).queryByText(/left|ends/i)).toBeNull();
+    // The new pieces are at the stall, one tap away.
+    await userEvent.click(within(sheet).getByRole('button', { name: 'Go to the stall' }));
+    const shop = await screen.findByRole('dialog', { name: 'Seeds and more' });
+    expect(within(shop).getByText('Kawa the blacksmith’s anvil on its stump, from the story of Newroz.')).toBeInTheDocument();
+  });
+
+  it('stands the gathered wood still, and says the bowl is kept once it is', async () => {
+    const state = first();
+    const withBowl = { ...state, things: [...state.things, { id: 'bowl', kind: 'fireBowl' as const, u: 4, v: 4, growth: 0, harvests: 0, held: 0, level: 1 }] };
+    serve({ 'GET /me/garden': answer(withBowl, {}, {}, festival(0)) });
+    const { container } = renderApp(<GardenPage />, ['/app/garden']);
+    await userEvent.click(await screen.findByRole('button', { name: 'The Newroz fire: the spring festival' }));
+    expect(container.querySelector('.garden-place.is-fire')).toBeNull();
+    const sheet = await screen.findByRole('dialog', { name: 'Newroz pîroz be!' });
+    expect(within(sheet).getByText(/^The village is gathering wood/)).toBeInTheDocument();
+    expect(within(sheet).getByText('Your fire bowl keeps a spark of this fire all year.')).toBeInTheDocument();
+  });
+
+  it('shows no fire on other days, and keeps the Newroz pieces off the stall until their first Newroz', async () => {
+    serve({ 'GET /me/garden': answer(first(), {}, {}, { today: '2026-12-14', festival: null }) });
+    const { container } = renderApp(<GardenPage />, ['/app/garden']);
+    await userEvent.click(await screen.findByRole('button', { name: 'Hamo’s stall: seeds and more' }));
+    expect(container.querySelectorAll('.garden-place')).toHaveLength(3);
+    expect(screen.queryByRole('button', { name: 'The Newroz fire: the spring festival' })).toBeNull();
+    const shop = await screen.findByRole('dialog', { name: 'Seeds and more' });
+    expect(within(shop).queryByText('Anvil')).toBeNull();
+    expect(within(shop).queryByText('Big drum')).toBeNull();
+    // The bowl is shown with what earns it, all year.
+    expect(within(shop).getByText('Earned by finishing a lesson during Newroz.')).toBeInTheDocument();
   });
 });
 

@@ -110,6 +110,7 @@ const KEEPSAKE_NAME: Record<KeepsakeKey, TranslationKey> = {
   awardCup: 'garden.kind.awardCup.name',
   kilim: 'garden.kind.kilim.name',
   appleCup: 'garden.kind.appleCup.name',
+  fireBowl: 'garden.kind.fireBowl.name',
 };
 
 const ACTION_WORDS: Record<ResultsAction, TranslationKey> = {

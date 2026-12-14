@@ -3,7 +3,6 @@ import { Animated, Easing, Image, PanResponder, StyleSheet, View, type GestureRe
 import Svg, { Ellipse, Polygon } from 'react-native-svg';
 import {
   GARDEN_PICTURES,
-  GARDEN_PLACES_LAID,
   GARDEN_SHADOW_ALPHA,
   GARDEN_SIDE,
   GARDEN_THEME_KINDS,
@@ -19,6 +18,7 @@ import {
   layOutGarden,
   paintedAt,
   pictureBox,
+  gardenPlacesLaid,
   placeAt,
   squareAt,
   squareCorners,
@@ -32,11 +32,12 @@ import {
   type GardenKey,
   type GardenLevel,
   type GardenPictureName,
-  type GardenPlace,
+  type GardenMeadowSpot,
   type GardenSpot,
   type GardenThemeKey,
   type GardenTile,
   type GardenVisitorKey,
+  type NewrozStage,
 } from '@kurda/shared';
 import { useMotionAlive } from '../a11y/useMotionAlive';
 import { useReducedMotion } from '../a11y/useReducedMotion';
@@ -244,6 +245,7 @@ export function GardenScene({
   paintLabel,
   onPlace,
   placeLabel,
+  fire = null,
   pointAt,
 }: {
   level: GardenLevel;
@@ -286,8 +288,10 @@ export function GardenScene({
   onPainting?: (on: boolean) => void;
   paintLabel?: (u: number, v: number) => string;
   /** one of the places beside the garden tapped: the hut, the stall or the apple tree */
-  onPlace?: (place: GardenPlace) => void;
-  placeLabel?: (place: GardenPlace) => string;
+  onPlace?: (place: GardenMeadowSpot) => void;
+  placeLabel?: (place: GardenMeadowSpot) => string;
+  /** the Newroz fire on the meadow while the festival lasts, at its stage */
+  fire?: NewrozStage | null;
   /** the thing the next step is done on, pointed at while nothing is moved, carried or laid */
   pointAt?: string | null;
 }): React.JSX.Element {
@@ -309,6 +313,7 @@ export function GardenScene({
   const placing = onPlace !== undefined && onSquare === undefined && onPaint === undefined;
 
   const laid = useMemo(() => layOutGarden(things), [things]);
+  const places = useMemo(() => gardenPlacesLaid(fire), [fire]);
   // Every sign bobs to one slow beat, while there is one and the screen is in front.
   const signed = laid.some((p) => signOf(p.thing, thirsty) !== null);
   const bob = useRef(new Animated.Value(0)).current;
@@ -413,9 +418,9 @@ export function GardenScene({
     painted: null as [number, number] | null,
     painting: false,
   });
-  const latest = useRef({ laid, level, view, k, reduce, picking, placing, onThing, onSquare, onCarry, onDrop, onRefuse, moving, taken, guest, onVisitor, onPaint, onPainting, onPlace, thirsty });
+  const latest = useRef({ laid, level, view, k, reduce, picking, placing, fire, onThing, onSquare, onCarry, onDrop, onRefuse, moving, taken, guest, onVisitor, onPaint, onPainting, onPlace, thirsty });
   useLayoutEffect(() => {
-    latest.current = { laid, level, view, k, reduce, picking, placing, onThing, onSquare, onCarry, onDrop, onRefuse, moving, taken, guest, onVisitor, onPaint, onPainting, onPlace, thirsty };
+    latest.current = { laid, level, view, k, reduce, picking, placing, fire, onThing, onSquare, onCarry, onDrop, onRefuse, moving, taken, guest, onVisitor, onPaint, onPainting, onPlace, thirsty };
   });
 
   /**
@@ -423,11 +428,11 @@ export function GardenScene({
    * else a thing's sign, unless something painted in front of it is under the finger; else the visitor where it is
    * painted in front, else the thing there.
    */
-  const pickAt = (x: number, y: number): { id: string } | { place: GardenPlace } | 'visitor' | null => {
-    const { laid: now, guest: g, onVisitor: greets, placing: places, k: scale, thirsty: dry } = latest.current;
-    const place = places ? placeAt(x, y) : null;
+  const pickAt = (x: number, y: number): { id: string } | { place: GardenMeadowSpot } | 'visitor' | null => {
+    const { laid: now, guest: g, onVisitor: greets, placing: places, fire: lit, k: scale, thirsty: dry } = latest.current;
+    const place = places ? placeAt(x, y, lit) : null;
     if (place) return { place };
-    if (placeAt(x, y)) return null;
+    if (placeAt(x, y, lit)) return null;
     const hit = thingAt(now, x, y);
     const sign = signAt(now, dry, scale, x, y);
     if (sign && sign.at >= (hit ? now.findIndex((p) => p.thing === hit) : -1)) return { id: sign.id };
@@ -712,7 +717,7 @@ export function GardenScene({
       ) : null}
       {refused ? <RedFlash key={refused.n} u={refused.u} v={refused.v} view={view} k={k} /> : null}
       <View {...UNSEEN} style={[StyleSheet.absoluteFill, { opacity: GARDEN_SHADOW_ALPHA }]} needsOffscreenAlphaCompositing>
-        {GARDEN_PLACES_LAID.map((p) => (hasPicture(p.shadow.picture) ? <Image key={`place-shadow-${p.place}`} source={pictureOf(p.shadow.picture)} style={placed(p.shadow.box)} /> : null))}
+        {places.map((p) => (p.shadow && hasPicture(p.shadow.picture) ? <Image key={`place-shadow-${p.place}`} source={pictureOf(p.shadow.picture)} style={placed(p.shadow.box)} /> : null))}
         {laid.map((p, i) => {
           if (!p.shadow) return null;
           const box = placed(p.shadow.box);
@@ -749,7 +754,13 @@ export function GardenScene({
         return thing;
       })}
       {guest && guestAt === -1 ? <Guest key={`guest-${guest.kind}`} source={pictureOf(guest.picture)} box={placed(guest.box)} arriving={guest.arriving} /> : null}
-      {GARDEN_PLACES_LAID.map((p) => (hasPicture(p.picture) ? <Image {...UNSEEN} key={`place-${p.place}`} source={pictureOf(p.picture)} style={placed(p.box)} testID={`garden-place-${p.place}`} /> : null))}
+      {places.map((p) =>
+        !hasPicture(p.picture) ? null : p.place === 'fire' && (fire === 1 || fire === 2) ? (
+          <Fire key="place-fire" source={pictureOf(p.picture)} box={placed(p.box)} stage={fire} />
+        ) : (
+          <Image {...UNSEEN} key={`place-${p.place}`} source={pictureOf(p.picture)} style={placed(p.box)} testID={`garden-place-${p.place}`} />
+        ),
+      )}
       <Image {...UNSEEN} source={pictureOf(cloudsPicture(theme))} style={placed(cloudsBox(theme))} />
       {GARDEN_THEME_KINDS[theme].drift && !reduce ? <GardenDrift kind={GARDEN_THEME_KINDS[theme].drift!} width={width} height={height} /> : null}
       {shower && !reduce ? <Shower width={width} height={height} /> : null}
@@ -862,7 +873,7 @@ export function GardenScene({
         />
       ) : null}
       {placing && !carry
-        ? GARDEN_PLACES_LAID.map((p) => (
+        ? places.map((p) => (
             <Pressable
               key={`a11y-place-${p.place}`}
               reach="none"
@@ -1116,6 +1127,43 @@ function Guest({ source, box, arriving }: { source: ImageSourcePropType; box: Pl
     if (arriving) Animated.timing(seen, { toValue: 1, duration: VISIT_MS, easing: Easing.out(Easing.quad), useNativeDriver: true }).start();
   }, [arriving, seen]);
   return <Animated.Image {...UNSEEN} source={source} style={[box, { opacity: seen }]} testID="garden-guest" />;
+}
+
+/** How long the Newroz fire takes to breathe once while it blazes, and once it only glows. */
+const FIRE_MS = { 1: 850, 2: 1600 } as const;
+
+/**
+ * The Newroz fire, breathing from its foot while it burns, slower once it only glows; still under Reduce Motion and
+ * while the screen is out of sight.
+ */
+function Fire({ source, box, stage }: { source: ImageSourcePropType; box: Placed; stage: 1 | 2 }): React.JSX.Element {
+  const alive = useMotionAlive();
+  const breath = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    if (!alive) return;
+    const loop = Animated.loop(
+      Animated.sequence([
+        Animated.timing(breath, { toValue: 1, duration: FIRE_MS[stage], easing: BREATH, useNativeDriver: true }),
+        Animated.timing(breath, { toValue: 0, duration: FIRE_MS[stage], easing: BREATH, useNativeDriver: true }),
+      ]),
+    );
+    loop.start();
+    return () => {
+      loop.stop();
+      breath.setValue(0);
+    };
+  }, [alive, stage, breath]);
+  // Scaled about the fire's foot, near the bottom of its picture, so it rises and settles where it stands.
+  const foot = box.height * 0.38;
+  const scaleY = breath.interpolate({ inputRange: [0, 1], outputRange: [1, 1.02] });
+  return (
+    <Animated.Image
+      {...UNSEEN}
+      source={source}
+      style={[box, { transform: [{ translateY: foot }, { scaleY }, { translateY: -foot }] }]}
+      testID={`garden-place-fire-${stage}`}
+    />
+  );
 }
 
 /** A tile on the ground, fading in when laid or tried out. */

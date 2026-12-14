@@ -34,6 +34,8 @@ const KIND: Record<GardenKey, { name: MessageKey; meaning: MessageKey; about: Me
   birdhouse: { name: 'garden.kind.birdhouse.name', meaning: 'garden.kind.birdhouse.meaning', about: 'garden.kind.birdhouse.about' },
   beehive: { name: 'garden.kind.beehive.name', meaning: 'garden.kind.beehive.meaning', about: 'garden.kind.beehive.about' },
   well: { name: 'garden.kind.well.name', meaning: 'garden.kind.well.meaning', about: 'garden.kind.well.about' },
+  anvil: { name: 'garden.kind.anvil.name', meaning: 'garden.kind.anvil.meaning', about: 'garden.kind.anvil.about' },
+  dahol: { name: 'garden.kind.dahol.name', meaning: 'garden.kind.dahol.meaning', about: 'garden.kind.dahol.about' },
   payiz: { name: 'garden.kind.payiz.name', meaning: 'garden.kind.payiz.meaning', about: 'garden.kind.payiz.about' },
   miraz: { name: 'garden.kind.miraz.name', meaning: 'garden.kind.miraz.meaning', about: 'garden.kind.miraz.about' },
   sev: { name: 'garden.kind.sev.name', meaning: 'garden.kind.sev.meaning', about: 'garden.kind.sev.about' },
@@ -42,6 +44,7 @@ const KIND: Record<GardenKey, { name: MessageKey; meaning: MessageKey; about: Me
   awardCup: { name: 'garden.kind.awardCup.name', meaning: 'garden.kind.awardCup.meaning', about: 'garden.kind.awardCup.about' },
   kilim: { name: 'garden.kind.kilim.name', meaning: 'garden.kind.kilim.meaning', about: 'garden.kind.kilim.about' },
   appleCup: { name: 'garden.kind.appleCup.name', meaning: 'garden.kind.appleCup.meaning', about: 'garden.kind.appleCup.about' },
+  fireBowl: { name: 'garden.kind.fireBowl.name', meaning: 'garden.kind.fireBowl.meaning', about: 'garden.kind.fireBowl.about' },
 };
 
 const FAMILY: Record<GardenFamily, MessageKey> = {

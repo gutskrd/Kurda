@@ -22,7 +22,7 @@ import {
   type GardenAnswer,
   type GardenKey,
   type GardenPay,
-  type GardenPlace,
+  type GardenMeadowSpot,
   type GardenStep,
   type GardenThemeKey,
   type GardenThingView,
@@ -56,6 +56,7 @@ import { GardenCameBy } from './GardenCameBy';
 import { GardenDock, NextGlow, type DockButton } from './GardenDock';
 import { GardenGift } from './GardenGift';
 import { GoalsCard, VisitorAlbum } from './GardenGoals';
+import { GardenNewroz } from './GardenNewroz';
 import { GardenLooks, lookName } from './GardenLooks';
 import { GardenPurse, type Flight, type Reward } from './GardenPurse';
 import { GardenScene, SHOWER_MS, pictureOf, thingPoint, type SceneThing, type SceneVisitor } from './GardenScene';
@@ -114,10 +115,11 @@ const CALM: Partial<Record<string, TranslationKey>> = {
 };
 
 /** What each place below the garden is, said to screen readers: who keeps it and what it opens. */
-const PLACE_WORDS: Record<GardenPlace, TranslationKey> = {
+const PLACE_WORDS: Record<GardenMeadowSpot, TranslationKey> = {
   hut: 'garden.place.hut',
   market: 'garden.place.market',
   orchard: 'garden.place.orchard',
+  fire: 'garden.place.fire',
 };
 
 type Standing = GardenThingView & { u: number; v: number };
@@ -165,6 +167,7 @@ export function GardenScreen({ onExit, seeds = false }: { onExit: () => void; se
   const [album, setAlbum] = useState(false);
   const [looks, setLooks] = useState(false);
   const [orchard, setOrchard] = useState(false);
+  const [newroz, setNewroz] = useState(false);
   const [tilesPay, setTilesPay] = useState<GardenPay>('gewher');
   const [busy, setBusy] = useState<string | null>(null);
   // The newest visit read, so the card stays away until a friend comes by again, even as the garden is read anew.
@@ -654,14 +657,18 @@ export function GardenScreen({ onExit, seeds = false }: { onExit: () => void; se
     announce(done);
   };
 
-  /** A place below the garden tapped: the hut opens the shed, the stall the seed shop, the apple tree Hevalo's goals. */
-  const visit = (place: GardenPlace): void => {
+  /**
+   * A place below the garden tapped: the hut opens the shed, the stall the seed shop, the apple tree Hevalo's goals and
+   * the Newroz fire the festival.
+   */
+  const visit = (place: GardenMeadowSpot): void => {
     haptic('select');
     playSound('tree-touch');
     setFailed(null);
     setSelected(null);
     if (place === 'hut') setShed(true);
     else if (place === 'market') setShop(true);
+    else if (place === 'fire') setNewroz(true);
     else setOrchard(true);
   };
 
@@ -814,6 +821,7 @@ export function GardenScreen({ onExit, seeds = false }: { onExit: () => void; se
                     }}
                     onPlace={paths ? undefined : visit}
                     placeLabel={(place) => t(PLACE_WORDS[place])}
+                    fire={garden.festival?.stage ?? null}
                     pointAt={moving || paths || sheetOpen ? null : target}
                   />
                 </View>
@@ -1014,6 +1022,21 @@ export function GardenScreen({ onExit, seeds = false }: { onExit: () => void; se
       {shop && garden ? (
         <Sheet title={t('garden.shop.title')} onClose={() => setShop(false)}>
           <SeedShop garden={garden} busy={busy} number={number} failed={failed} onBuy={(kind, pay) => void buy(kind, pay)} onGems={setGems} />
+        </Sheet>
+      ) : null}
+
+      {newroz && garden?.festival ? (
+        <Sheet title={t('garden.newroz.title')} onClose={() => setNewroz(false)}>
+          <GardenNewroz
+            garden={garden}
+            festival={garden.festival}
+            number={number}
+            onStall={() => {
+              haptic('select');
+              setNewroz(false);
+              setShop(true);
+            }}
+          />
         </Sheet>
       ) : null}
 

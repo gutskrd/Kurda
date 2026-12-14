@@ -9,6 +9,7 @@
 import type { GardenTile, GardenTileKey } from './garden-tiles.js';
 import type { GardenThemeKey } from './garden-themes.js';
 import type { GardenVisitNote } from './garden-visits.js';
+import type { GardenFestival } from './garden-festival.js';
 import { GEWHER_PER_ZER } from './shop-prices.js';
 import { TREE_POUR_MOST, isTreeSpecies, type TreeSpecies } from './tree.js';
 
@@ -32,9 +33,9 @@ export const GARDEN_KEYS = [
   'tomatoes', 'cabbage', 'pumpkin',
   'beru', 'spindar', 'kaj', 'bi', 'behiv',
   'tu', 'apple', 'hinar',
-  'flowerBush', 'bench', 'birdhouse', 'beehive', 'well',
+  'flowerBush', 'bench', 'birdhouse', 'beehive', 'well', 'anvil', 'dahol',
   'payiz', 'miraz', 'sev',
-  'flag', 'sunStone', 'awardCup', 'kilim', 'appleCup',
+  'flag', 'sunStone', 'awardCup', 'kilim', 'appleCup', 'fireBowl',
 ] as const;
 export type GardenKey = (typeof GARDEN_KEYS)[number];
 
@@ -100,6 +101,9 @@ export const GARDEN_KINDS: Readonly<Record<GardenKey, GardenKind>> = {
   birdhouse: kind('birdhouse', 'thing', 150, 0),
   beehive: kind('beehive', 'thing', 300, 0, 2),
   well: kind('well', 'thing', 400, 0),
+  // Kawa's anvil and the dahol came with the first Newroz.
+  anvil: kind('anvil', 'thing', 150, 0),
+  dahol: kind('dahol', 'thing', 120, 0),
   // Bought for Zêr, so they gather no gems: Zêr never turns into Gewher.
   payiz: kind('payiz', 'rare', 700, TREE_GROWN_DROPS),
   miraz: kind('miraz', 'rare', 900, TREE_GROWN_DROPS),
@@ -109,6 +113,7 @@ export const GARDEN_KINDS: Readonly<Record<GardenKey, GardenKind>> = {
   awardCup: kind('awardCup', 'keepsake', 0, 0),
   kilim: kind('kilim', 'keepsake', 0, 0),
   appleCup: kind('appleCup', 'keepsake', 0, 0),
+  fireBowl: kind('fireBowl', 'keepsake', 0, 0),
 };
 
 /** Whether a kind grows from seed in soil: the crops in their beds and the flowers in their planters. */
@@ -326,15 +331,16 @@ export const ownedOf = (s: Pick<GardenState, 'things'>, kind: GardenKey): number
 /** Whether a garden may have one more of a kind. */
 export const roomFor = (s: Pick<GardenState, 'things'>, kind: GardenKey): boolean => ownedOf(s, kind) < GARDEN_MOST[kind];
 
-/** Keepsakes and what earns each; every one is given once and never sold. */
+/** Keepsakes and what earns each; every one is given once and never sold. The fire bowl comes with a lesson during Newroz. */
 export const KEEPSAKES: Readonly<
-  Record<'flag' | 'sunStone' | 'awardCup' | 'kilim' | 'appleCup', { streak?: number; poured?: number; promotion?: true; road?: true }>
+  Record<'flag' | 'sunStone' | 'awardCup' | 'kilim' | 'appleCup' | 'fireBowl', { streak?: number; poured?: number; promotion?: true; road?: true; newroz?: true }>
 > = {
   flag: { streak: 7 },
   sunStone: { poured: 100 },
   awardCup: { promotion: true },
   kilim: { streak: 30 },
   appleCup: { road: true },
+  fireBowl: { newroz: true },
 };
 export type KeepsakeKey = keyof typeof KEEPSAKES;
 
@@ -392,7 +398,7 @@ export const LANDING_ORDER: ReadonlyArray<readonly [number, number]> = (() => {
 const at = (s: GardenState, u: number, v: number): GardenThing | undefined => s.things.find((t) => t.u === u && t.v === v);
 
 /** What stands tall or wide on its square: set close to another such thing, or in front of something low, it hides it. */
-const STANDS_TALL: ReadonlySet<GardenKey> = new Set<GardenKey>(['well', 'beehive', 'flag', 'awardCup', 'appleCup', 'sunStone', 'birdhouse', 'sunflowers']);
+const STANDS_TALL: ReadonlySet<GardenKey> = new Set<GardenKey>(['well', 'beehive', 'flag', 'awardCup', 'appleCup', 'sunStone', 'fireBowl', 'birdhouse', 'sunflowers']);
 const standsTall = (key: GardenKey): boolean => isTree(key) || STANDS_TALL.has(key);
 
 /**
@@ -720,11 +726,12 @@ export function nextLevel(s: Pick<GardenState, 'level' | 'poured'>): (GardenGrow
 
 /**
  * The keepsakes a learner has come to and does not hold, for a streak, the drops poured into the garden, whether they
- * have moved up a league and whether they have finished the whole lesson road, by the rule that earns its first certificate.
+ * have moved up a league, whether they have finished the whole lesson road, by the rule that earns its first certificate,
+ * and whether they have just finished a lesson during Newroz.
  */
 export function keepsakesDue(
   held: ReadonlySet<GardenKey>,
-  facts: { streak?: number; poured?: number; promoted?: boolean; road?: boolean },
+  facts: { streak?: number; poured?: number; promoted?: boolean; road?: boolean; newroz?: boolean },
 ): KeepsakeKey[] {
   return (Object.keys(KEEPSAKES) as KeepsakeKey[]).filter((key) => {
     if (held.has(key)) return false;
@@ -732,6 +739,7 @@ export function keepsakesDue(
     if (rule.streak !== undefined) return (facts.streak ?? 0) >= rule.streak;
     if (rule.poured !== undefined) return (facts.poured ?? 0) >= rule.poured;
     if (rule.road === true) return facts.road === true;
+    if (rule.newroz === true) return facts.newroz === true;
     return rule.promotion === true && facts.promoted === true;
   });
 }
@@ -820,6 +828,10 @@ export interface MyGarden {
   gift?: boolean;
   /** friends' visits the owner has not read yet, newest first (garden-visits.ts) */
   visits?: GardenVisitNote[];
+  /** the learner's own day (YYYY-MM-DD), which decides what the stall sells; missing from an older server */
+  today?: string;
+  /** Newroz while it lasts, else null (garden-festival.ts); missing from an older server */
+  festival?: GardenFestival | null;
 }
 
 /** The one thing most worth doing in a garden now, said in a line under it. */
