@@ -27,11 +27,11 @@ type Props = NativeStackScreenProps<AuthStackParamList, 'Welcome'> & {
 const counted = (steps: readonly FlowStep[]): number => steps.filter((s) => !s.alone).length;
 
 /** The road's questions, for unsealing a road someone comes back to change. */
-const ROAD_KEYS: ReadonlySet<string> = new Set(['dialect', 'for', 'level', 'goal', 'name']);
+const ROAD_KEYS: ReadonlySet<string> = new Set(['dialect', 'for', 'level', 'goal', 'when', 'name']);
 
 /**
  * Everything before the app, as one step-by-step flow on the welcome's evening sky (welcome/): the welcome and its
- * swipe, then on a sheet under one bar the language and reminders (onboarding/introSteps), the road (road/RoadBuilder),
+ * swipe, then on a sheet under one bar the language (onboarding/introSteps), the road (road/RoadBuilder),
  * the end where the oak grows and the ways in wait (welcome/Finale), and signing up (signUpSteps), after which the
  * emailed code carries the same bar on (onboarding/journey). Sign-in, the reset form
  * and a child's code open over it from the choice; trying as a guest takes its place until left.
