@@ -80,10 +80,11 @@ describe('the five places', () => {
     serve();
     visit('/app/learn/riddles');
     expect(await screen.findByRole('link', { name: 'Stories' })).toHaveAttribute('aria-current', 'page');
-    const shelves = screen.getByRole('navigation', { name: 'Stories, riddles or proverbs' });
-    expect(within(shelves).getByRole('link', { name: /Riddles/ })).toHaveAttribute('aria-current', 'page');
+    // The shelf shows as a chip beside the one filter, which opens the other two shelves.
+    expect(await screen.findByRole('button', { name: 'Riddles' })).toHaveAttribute('aria-haspopup', 'dialog');
+    expect(screen.getByRole('button', { name: 'Remove Riddles' })).toBeInTheDocument();
     visit('/app/learn/proverbs');
-    expect(await screen.findAllByRole('link', { name: /Proverbs/ })).not.toHaveLength(0);
+    expect(await screen.findByRole('button', { name: 'Proverbs' })).toBeInTheDocument();
     visit('/app/learn/proverbs/play');
     expect(await screen.findByRole('heading', { name: 'You need an account for this' })).toBeInTheDocument();
   });
