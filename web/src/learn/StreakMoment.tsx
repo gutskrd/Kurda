@@ -147,9 +147,10 @@ const CHEERS: Record<StreakMood, MessageKey> = {
   ordinary: 'lesson.streak.say.steady',
 };
 
-/** The medal over the card's top edge, and a day's medal in the week. */
+/** The medal over the card's top edge, a day's medal in the week, and the ice medal before the freezes. */
 const MEDAL = 132;
 const DAY_MEDAL = 38;
+const FREEZE_MEDAL = 36;
 
 /** The easing between the medal's poses: in and out, as a weighted thing moves. */
 const POSE_EASING = 'cubic-bezier(0.37, 0, 0.63, 1)';
@@ -325,20 +326,26 @@ export function StreakWeek({
           {next && next.stage !== 'cold' && next.stage !== 'spark' && <> · {t(FIRE_NEXT[next.stage], { count: number(next.at) })}</>}
         </p>
       )}
+      {/* The freezes in a row of their own, the ice medal before the words and the way to the next under them. */}
       {freeze && (
         <div className="end-freeze">
-          {freeze.kind === 'toward' && (
-            <div className="end-freeze-bar" aria-hidden="true">
-              <span style={{ '--to': freeze.done / freeze.per } as React.CSSProperties} />
-            </div>
-          )}
-          <p className="end-freeze-line">
-            {freeze.kind === 'toward'
-              ? t('lesson.streak.freeze', { done: number(freeze.done), per: number(freeze.per) })
-              : freeze.count === 1
-                ? t('lesson.streak.freezeReadyOne')
-                : t('lesson.streak.freezeReady', { count: number(freeze.count) })}
-          </p>
+          <span className="end-freeze-mark" aria-hidden="true">
+            <DayMedalArt kind="frozen" size={FREEZE_MEDAL} title="" />
+          </span>
+          <div className="end-freeze-body">
+            <p className="end-freeze-line">
+              {freeze.kind === 'toward'
+                ? t('lesson.streak.freeze', { done: number(freeze.done), per: number(freeze.per) })
+                : freeze.count === 1
+                  ? t('lesson.streak.freezeReadyOne')
+                  : t('lesson.streak.freezeReady', { count: number(freeze.count) })}
+            </p>
+            {freeze.kind === 'toward' && (
+              <div className="end-freeze-bar" aria-hidden="true">
+                <span style={{ '--to': freeze.done / freeze.per } as React.CSSProperties} />
+              </div>
+            )}
+          </div>
         </div>
       )}
     </section>
@@ -355,8 +362,8 @@ function WeekCell({ day, order }: { day: WeekDay; order: number }): React.JSX.El
   const locale = useLocale();
   const at = new Date(`${day.date}T00:00:00Z`);
   const full = weekdayName(day.weekday, locale);
-  // Short, as a calendar heads its columns; the course's Kurdish names have no short form, so their initial.
-  const short = locale === 'ku' || locale === 'ckb' ? weekdayName(day.weekday, locale, 'narrow') : new Intl.DateTimeFormat(locale, { weekday: 'short', timeZone: 'UTC' }).format(at);
+  // Short, as a calendar heads its columns; the course's Kurdish names have no short form and Arabic's is the whole name, so their initial.
+  const short = locale === 'ku' || locale === 'ckb' || locale === 'ar' ? weekdayName(day.weekday, locale, 'narrow') : new Intl.DateTimeFormat(locale, { weekday: 'short', timeZone: 'UTC' }).format(at);
   const words = day.isToday && day.state === 'learned' ? t('lesson.streak.week.learnedToday', { day: full }) : t(DAY_WORDS[day.state], { day: full });
   const medal = day.state === 'learned' || day.state === 'frozen' ? day.state : null;
   return (

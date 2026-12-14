@@ -94,6 +94,15 @@ describe('the week', () => {
     expect(days()[6]).toBe('هەینی: هێشتا نەهاتووە');
   });
 
+  it('heads the days with their initials in Arabic, whose short names are the whole names, and says them in full', async () => {
+    await speak('ar');
+    inLanguage(<StreakWeek streak={week} />);
+    const heads = [...document.querySelectorAll('.end-day-name')].map((el) => el.textContent ?? '');
+    expect(heads).toHaveLength(7);
+    for (const head of heads) expect([...head]).toHaveLength(1);
+    expect(days()[0]).toMatch(/^السبت/);
+  });
+
   it('names the fire stage under the streak, and the next one as a near goal', () => {
     const stage = (current: number): string | null => {
       inLanguage(<StreakWeek streak={{ ...week, current }} />);
