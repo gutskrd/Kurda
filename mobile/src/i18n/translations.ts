@@ -5155,6 +5155,7 @@ export type TranslationKey =
   | 'welcome.end.lead'
   | 'lesson.save.title'
   | 'lesson.save.body'
+  | 'lesson.save.bodyStreak'
   | 'lesson.save.action'
   | 'landing.who.title'
   | 'landing.who.family'

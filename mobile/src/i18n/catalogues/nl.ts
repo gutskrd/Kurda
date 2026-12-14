@@ -5137,6 +5137,7 @@ export const nl: Catalog = {
   'welcome.end.lead': 'Je weg is klaar. Je boom groeit met elke les.',
   'lesson.save.title': 'Bewaar wat je hebt geleerd',
   'lesson.save.body': 'Maak een gratis account, dan gaan deze les en je reeks mee. Het kost maar een minuut.',
+  'lesson.save.bodyStreak': 'Je reeks van {count} dagen en alles wat je hebt geleerd staan alleen op deze telefoon. Een gratis account bewaart ze veilig.',
   'lesson.save.action': 'Mijn voortgang bewaren',
   'landing.who.title': 'Voor wie leer je?',
   'landing.who.family': 'Mijn familie',

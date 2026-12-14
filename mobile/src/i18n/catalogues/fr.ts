@@ -5136,6 +5136,7 @@ export const fr: Catalog = {
   'welcome.end.lead': 'Ton chemin est prêt. Ton arbre grandit à chaque leçon.',
   'lesson.save.title': 'Garde ce que tu as appris',
   'lesson.save.body': 'Crée un compte gratuit, et cette leçon et ta série te suivent. Ça prend une minute.',
+  'lesson.save.bodyStreak': 'Ta série de {count} jours et tout ce que tu as appris ne sont que sur ce téléphone. Un compte gratuit les garde en sécurité.',
   'lesson.save.action': 'Sauvegarder ma progression',
   'landing.who.title': 'Pour qui apprends-tu ?',
   'landing.who.family': 'Ma famille',

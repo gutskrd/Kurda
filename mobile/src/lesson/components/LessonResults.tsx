@@ -73,7 +73,7 @@ interface Props {
   moments?: LessonMoments;
   /** A lesson (not practice) may end with the screen before the phone's notification question (push/ReminderOffer.tsx). */
   offerReminders?: boolean;
-  /** Opens the account form over the lesson; given, a guest's first finished lesson offers to save its progress (SaveProgressOffer). */
+  /** Opens the account form over the lesson; given, a guest's lesson offers to save its progress on the days it is due (SaveProgressOffer). */
   onSave?: () => void;
   /** The course's next lesson, when there is one to offer. */
   next?: { lessonId: string; title: string } | null;
@@ -242,7 +242,7 @@ export function LessonResults({
 
   if (after?.steps[0] === 'streak') return <StreakMoment streak={results.streak} goalDone={goalDone} onContinue={onward} />;
   if (after?.steps[0] === 'quests') return <QuestsScreen place="lesson" steps={results.quests} onDone={onward} />;
-  if (after?.steps[0] === 'save' && onSave) return <SaveProgressOffer onSave={onSave} onNotNow={onward} />;
+  if (after?.steps[0] === 'save' && onSave) return <SaveProgressOffer streak={results.streak.current} onSave={onSave} onNotNow={onward} />;
   if (after?.steps[0] === 'reminders') return <ReminderOffer onDone={onward} />;
 
   const canPractise = practise.length > 0 && !!onPractise;

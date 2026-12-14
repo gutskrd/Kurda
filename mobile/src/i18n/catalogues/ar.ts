@@ -5126,6 +5126,7 @@ export const ar: Catalog = {
   'welcome.end.lead': 'طريقك جاهز. شجرتك تكبر مع كل درس.',
   'lesson.save.title': 'احتفظ بما تعلّمته',
   'lesson.save.body': 'أنشئ حسابًا مجانيًا، وسيبقى معك هذا الدرس وسلسلتك. لن يستغرق ذلك سوى دقيقة.',
+  'lesson.save.bodyStreak': 'سلسلتك بأيامها الـ{count} وكل ما تعلّمته موجودة على هذا الهاتف فقط. حساب مجاني يحفظها بأمان.',
   'lesson.save.action': 'احفظ تقدّمي',
   'landing.who.title': 'لأجل من تتعلّم؟',
   'landing.who.family': 'عائلتي',

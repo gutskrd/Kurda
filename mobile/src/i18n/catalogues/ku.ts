@@ -5137,6 +5137,7 @@ export const ku: Catalog = {
   'welcome.end.lead': 'Rêya te amade ye. Dara te bi her dersê re mezin dibe.',
   'lesson.save.title': 'Tiştên ku tu fêr bûyî biparêze',
   'lesson.save.body': 'Tomareke bêpere çêke û ev wane û rêzeya te bi te re tên. Tenê xulekekê digire.',
+  'lesson.save.bodyStreak': 'Rêzeya te ya {count} rojan û hemû tiştên ku tu fêr bûyî tenê li ser vê telefonê ne. Tomareke bêpere wan diparêze.',
   'lesson.save.action': 'Pêşketina min biparêze',
   'landing.who.title': 'Tu ji bo kê hîn dibî?',
   'landing.who.family': 'Malbata min',

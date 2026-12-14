@@ -5134,6 +5134,7 @@ export const tr: Catalog = {
   'welcome.end.lead': 'Yolun hazır. Ağacın her derste büyüyor.',
   'lesson.save.title': 'Öğrendiklerin seninle kalsın',
   'lesson.save.body': 'Ücretsiz bir hesap aç; bu ders ve serin seninle gelsin. Yalnızca bir dakika sürer.',
+  'lesson.save.bodyStreak': '{count} günlük serin ve öğrendiğin her şey yalnızca bu telefonda. Ücretsiz bir hesap hepsini güvende tutar.',
   'lesson.save.action': 'İlerlememi kaydet',
   'landing.who.title': 'Kimin için öğreniyorsun?',
   'landing.who.family': 'Ailem için',
