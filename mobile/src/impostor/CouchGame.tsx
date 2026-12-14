@@ -112,7 +112,7 @@ export function CouchGame({ onLeave, ask }: { onLeave: () => void; ask?: CouchAs
       const res = await client.post<CouchDeck>('/games/impostor/couch/deck', { dialect, difficulty, category, ...(exclude.length > 0 ? { exclude } : {}) });
       setBusy(false);
       if (res.ok && Array.isArray(res.data?.cards) && res.data.cards.length > 0) return res.data.cards;
-      setFailed({ error: res.ok ? null : res.error, otherwise: 'games.couch.failed' });
+      setFailed('games.couch.failed');
       return null;
     },
     [client],

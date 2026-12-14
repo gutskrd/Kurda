@@ -557,41 +557,6 @@ button.gs-back,
   line-height: 1.5;
   text-wrap: pretty;
 }
-.gs .peyvok-uses-play {
-  margin: 0;
-  color: var(--ink-3);
-  font-size: var(--text);
-  text-align: center;
-}
-/* the day's free game is played: said kindly, with when the next comes, never a dead "Try again" */
-.gs .peyvok-used {
-  display: grid;
-  justify-items: center;
-  gap: var(--space-2);
-  justify-self: stretch;
-  padding: var(--space-5);
-  border: 1px solid var(--border);
-  border-radius: var(--r-xl);
-  background: var(--surface);
-  text-align: center;
-}
-.gs .peyvok-used-title {
-  margin: 0;
-  color: var(--ink);
-  font-weight: 700;
-}
-.gs .peyvok-used-line {
-  margin: 0;
-  color: var(--ink-2);
-  text-wrap: pretty;
-}
-.gs .peyvok-used-actions {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: var(--space-2);
-  margin-top: var(--space-2);
-}
 
 /* ---- Rhyming Words: the word to rhyme with, on the night, with the clock beside it ------ */
 .gs .rhyme-stage {

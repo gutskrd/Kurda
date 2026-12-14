@@ -178,10 +178,10 @@ export function WhoAmICouch({
     const res = await client.post<WhoAmICouchDeals>('/games/who-am-i/couch/deal', body);
     setBusy(false);
     if (!res.ok) {
-      // Too few approved cards is the room's to change; the day's free round says when the next comes; anything else is the connection.
-      return setFailed({ error: res.error, otherwise: res.error.code === 'GAME_UNAVAILABLE' ? 'games.whoAmI.couch.noCards' : 'games.couch.failed' });
+      // Too few approved cards is the room's to change; anything else is the connection.
+      return setFailed(res.error.code === 'GAME_UNAVAILABLE' ? 'games.whoAmI.couch.noCards' : 'games.couch.failed');
     }
-    if (!Array.isArray(res.data?.deals) || res.data.deals.length !== players.length) return setFailed({ error: null, otherwise: 'games.couch.failed' });
+    if (!Array.isArray(res.data?.deals) || res.data.deals.length !== players.length) return setFailed('games.couch.failed');
     haptic('tap');
     // Straight to the first hand-over: a card is read when it is answered about, not memorised. The seed comes from the
     // phone's random generator.

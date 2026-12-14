@@ -1,4 +1,3 @@
-import { dailyPlayFor } from '../plus/daily-play.js';
 /**
  * The learning games' routes: playing them, and writing their content.
  *
@@ -62,7 +61,6 @@ import {
   SOLO_MAX_ATTEMPTS,
   SOLO_ROUND_ITEMS,
   TRANSLATION_REVIEW,
-  isDailyPlayGame,
   lastLetterAvailability,
 } from '@kurda/shared';
 import { requireAuth } from '../plugins/auth.js';
@@ -251,10 +249,7 @@ export function registerLearnGameRoutes(server: FastifyInstance, deps: LearnGame
     { schema: { body: createBody }, config: { rateLimit: { max: ROUNDS_PER_MINUTE, windowMs: 60_000 } }, preHandler: requireAuth },
     async (req, reply) => {
       const b = req.body;
-      const userId = req.user!.id;
-      const start = () => solo.create(userId, b.game, b.dialect, b.difficulty);
-      // the Games page's rounds use the day's free play; a lesson's practice rounds (Build a Sentence, Hear It) never do
-      return reply.code(201).send(await (isDailyPlayGame(b.game) ? dailyPlayFor(server).around(userId, b.game, start) : start()));
+      return reply.code(201).send(await solo.create(req.user!.id, b.game, b.dialect, b.difficulty));
     },
   );
 

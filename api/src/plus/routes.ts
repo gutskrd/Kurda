@@ -1,8 +1,8 @@
 import type { FastifyInstance } from 'fastify';
 import { requireAccount, requireAuth } from '../plugins/auth.js';
-import { dailyPlayFor } from './daily-play.js';
 import { MembersBoxService } from './members-box.js';
 import { WalletService } from '../wallet/service.js';
+import { secondsToUtcMidnight } from '../limits/counters.js';
 
 /** A member's box: this month's, given on the first look of the month, and that it has been seen. */
 export function registerMembersBoxRoutes(app: FastifyInstance): MembersBoxService {
@@ -15,10 +15,12 @@ export function registerMembersBoxRoutes(app: FastifyInstance): MembersBoxServic
     return { ok: true };
   });
 
-  // today's free plays (shared daily-play.ts), so the Games page can say which games wait for tomorrow
-  app.get('/me/daily-plays', { config: { rateLimit: { max: 60, windowMs: 60_000 } }, preHandler: requireAuth }, async (req) =>
-    dailyPlayFor(app).view(req.user!.id),
-  );
+  // Stays for older apps, which ask before offering a game: every game is open to everyone, as often as they like.
+  app.get('/me/daily-plays', { config: { rateLimit: { max: 60, windowMs: 60_000 } }, preHandler: requireAuth }, async () => ({
+    unlimited: true,
+    used: [],
+    resetsInSec: secondsToUtcMidnight(),
+  }));
 
   return boxes;
 }

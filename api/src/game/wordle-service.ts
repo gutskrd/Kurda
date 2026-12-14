@@ -128,11 +128,7 @@ export class WordleService {
    * each dialect, the same for everyone; calling again the same day returns the existing game (unfinished or finished),
    * never a new word.
    */
-  async startDaily(
-    userId: string,
-    difficulty: Difficulty,
-    opts: { takePlay?: () => Promise<() => Promise<void>>; dialect?: WordleDialect } = {},
-  ): Promise<StartResult> {
+  async startDaily(userId: string, difficulty: Difficulty, opts: { dialect?: WordleDialect } = {}): Promise<StartResult> {
     const dayIndex = utcDayIndex(this.now());
     const dialect = opts.dialect ?? 'kmr';
 
@@ -148,40 +144,24 @@ export class WordleService {
     }
 
     // Two asks at once (a page that mounts twice, two devices opening the app together) both find no game above and
-    // both come here. The game is inserted and the day's free play (plus/daily-play.ts) taken in one transaction: the
-    // second insert waits on the first, then steps aside and is given the game the first one made, so only one of them
-    // takes the play. A refused play rolls the new game back with it.
-    let made: GameRow | undefined;
-    let giveBack: (() => Promise<void>) | null = null;
-    const client = await this.pool.connect();
-    try {
-      await client.query('BEGIN');
-      const inserted = await client.query<GameRow>(
-        `INSERT INTO wordle_games (user_id, mode, difficulty, day_index, target, target_length, dialect)
-         VALUES ($1, 'daily', $2, $3, $4, $5, $6)
-         ON CONFLICT (user_id, day_index, difficulty, dialect) WHERE mode = 'daily' DO NOTHING
-         RETURNING *`,
-        [userId, picked.difficulty, dayIndex, picked.target, toLetters(picked.target).length, dialect],
-      );
-      made = inserted.rows[0];
-      // only a new day's game uses the play, never going back to one already started
-      if (made) giveBack = (await opts.takePlay?.()) ?? null;
-      await client.query('COMMIT');
-    } catch (err) {
-      await client.query('ROLLBACK').catch(() => undefined);
-      await giveBack?.();
-      throw err;
-    } finally {
-      client.release();
-    }
+    // both come here. The day's game at a difficulty in a dialect is the table's to keep: the second insert steps aside
+    // and is given the game the first one made, rather than failing the request.
+    const inserted = await this.pool.query<GameRow>(
+      `INSERT INTO wordle_games (user_id, mode, difficulty, day_index, target, target_length, dialect)
+       VALUES ($1, 'daily', $2, $3, $4, $5, $6)
+       ON CONFLICT (user_id, day_index, difficulty, dialect) WHERE mode = 'daily' DO NOTHING
+       RETURNING *`,
+      [userId, picked.difficulty, dayIndex, picked.target, toLetters(picked.target).length, dialect],
+    );
+    const made = inserted.rows[0];
     if (made) return { ok: true, game: this.toView(made) };
     const kept = await this.dailyGame(userId, dayIndex, picked.difficulty, dialect);
     return kept ? { ok: true, game: await this.withWord(userId, kept) } : { ok: false, reason: 'empty-pool' };
   }
 
   /**
-   * The games a player can go back to today without a new play: each difficulty's daily already started, and the
-   * latest practice game still being played (a reload mid-word must not cost the day's play again).
+   * The games a player can go back to today: each difficulty's daily already started, and the latest practice game
+   * still being played, so a reload mid-word picks up the same word.
    */
   async today(userId: string): Promise<{ daily: WordleGameView[]; practice: WordleGameView | null }> {
     const dayIndex = utcDayIndex(this.now());

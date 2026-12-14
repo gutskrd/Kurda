@@ -216,15 +216,6 @@ describe('the setup', () => {
     expect(screen.queryByText(/Hand them the phone/)).toBeNull();
   });
 
-  it('says when the next free round comes once today’s is played, calmly and not as a fault', async () => {
-    testAuth.client = fakeClient({ [DEAL]: fail({ kind: 'rate_limited', status: 429, code: 'DAILY_PLAY_USED', details: { game: 'who-am-i', retryAfterSec: 3 * 3600 } }) });
-    renderWithProviders(<WhoAmICouch offer={OFFER} onLeave={() => undefined} />);
-    await start();
-    expect(await screen.findByText(/^You’ve played today’s free round of this game\. Play again in 3h/)).toBeTruthy();
-    expect(screen.queryByText(/connection/)).toBeNull();
-    expect(screen.queryByText(/Hand them the phone/)).toBeNull();
-  });
-
   it('says what to change when there are too few approved cards for a room this size', async () => {
     let asked = 0;
     testAuth.client = fakeClient({

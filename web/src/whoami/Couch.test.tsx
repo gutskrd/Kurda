@@ -233,16 +233,6 @@ describe('Ez kî me? on one phone, the setup', () => {
     expect(screen.getAllByRole('textbox').map((b) => (b as HTMLInputElement).value)).toEqual(['Azad', 'Berfîn']);
   });
 
-  it('says when the next free round comes once today’s is played, rather than blaming the connection', async () => {
-    const used = { status: 429, body: { code: 'DAILY_PLAY_USED', message: 'played', details: { game: 'who-am-i', retryAfterSec: 3 * 3600 } } };
-    serve({ 'POST /games/who-am-i/couch/deal': used, '/me': { user: { ...me.user, knownAdult: true } } });
-    open();
-    await start(['Azad', 'Berfîn']);
-    expect(await screen.findByRole('status')).toHaveTextContent('Play again in 3 hours');
-    expect(screen.queryByRole('alert')).toBeNull();
-    expect(screen.getByRole('link', { name: 'Play on with Hevalo+' })).toHaveAttribute('href', '/app/plus');
-  });
-
   it('says plainly when there are no cards to play with', async () => {
     serve(offer([]));
     open();

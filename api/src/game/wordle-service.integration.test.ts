@@ -131,50 +131,7 @@ describe.skipIf(!DATABASE_URL)('wordle service (integration)', () => {
     expect(rows.rows[0].n).toBe(1);
   });
 
-  it('takes the day’s free play once when two asks for the day’s game arrive together, and fails neither', async () => {
-    const u = await makeUser();
-    const svc = serviceAt(new Date('2026-08-04T09:00:00Z'));
-    let taken = 0;
-    let givenBack = 0;
-    // one free play: a second take is refused, as plus/daily-play.ts refuses it
-    const takePlay = async (): Promise<() => Promise<void>> => {
-      await new Promise((r) => setTimeout(r, 20));
-      if (taken >= 1) throw Object.assign(new Error('played'), { code: 'DAILY_PLAY_USED' });
-      taken += 1;
-      return async () => {
-        givenBack += 1;
-      };
-    };
-    const answers = await Promise.all(Array.from({ length: 4 }, () => svc.startDaily(u, 'medium', { takePlay })));
-    const ids = answers.map((a) => (a.ok ? a.game.id : null));
-    expect(ids.every((id) => id !== null)).toBe(true);
-    expect(new Set(ids).size).toBe(1);
-    expect(taken).toBe(1);
-    expect(givenBack).toBe(0);
-  });
-
-  it('keeps no game when the day’s free play is refused, so nothing is left half started', async () => {
-    const u = await makeUser();
-    const svc = serviceAt(new Date('2026-08-05T09:00:00Z'));
-    const refused = async (): Promise<() => Promise<void>> => {
-      throw Object.assign(new Error('played'), { code: 'DAILY_PLAY_USED' });
-    };
-    await expect(svc.startDaily(u, 'medium', { takePlay: refused })).rejects.toMatchObject({ code: 'DAILY_PLAY_USED' });
-    const rows = await pool.query(`SELECT count(*)::int AS n FROM wordle_games WHERE user_id = $1`, [u]);
-    expect(rows.rows[0].n).toBe(0);
-    // going back to a game already started takes no play
-    let asked = 0;
-    const counted = async (): Promise<() => Promise<void>> => {
-      asked += 1;
-      return async () => undefined;
-    };
-    const first = await svc.startDaily(u, 'medium', { takePlay: counted });
-    const again = await svc.startDaily(u, 'medium', { takePlay: refused });
-    expect(first.ok && again.ok && first.game.id === again.game.id).toBe(true);
-    expect(asked).toBe(1);
-  });
-
-  it('lists the games that can be gone back to today without a play: dailies started, and practice still playing', async () => {
+  it('lists the games that can be gone back to today: dailies started, and practice still playing', async () => {
     const u = await makeUser();
     const day = new Date('2026-08-06T09:00:00Z');
     const svc = serviceAt(day);

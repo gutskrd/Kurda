@@ -56,7 +56,6 @@ import { installRawBodyGate } from './plugins/raw-body-gate.js';
 import { requestIdGenerator } from './plugins/request-id.js';
 import { setupSecurityHeaders } from './plugins/security-headers.js';
 import { setupValidation } from './plugins/validation.js';
-import { dailyFreePlayCounted, setDailyPlayCounted } from './plus/daily-play.js';
 import { createPushProvider } from './push/provider.js';
 import { PushService, redisNudgeCap } from './push/service.js';
 import { DeviceTokenService } from './push/tokens-service.js';
@@ -127,7 +126,6 @@ export function buildApp(config: AppConfig, options: BuildAppOptions = {}): Fast
     trustProxy: trustProxyOption(config.TRUST_PROXY),
   });
   if (options.onRoute) app.addHook('onRoute', options.onRoute);
-  setDailyPlayCounted(app, dailyFreePlayCounted(config));
   // a lesson text its translators have not reached is shown in English and said once, not on every request
   useLessonCatalogues({ log: (missing) => app.log.warn({ lessonLang: missing.lang, kind: missing.kind, text: missing.text }, 'lesson text not translated; shown in English') });
 

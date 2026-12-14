@@ -222,7 +222,6 @@ function PlusPage({ onClose, onHistory, plan: initial }: { onClose: () => void; 
     { icon: 'sparkle', text: t('plus.perk.earn') },
     { icon: 'ice', text: t('plus.perk.streak') },
     { icon: 'palette', text: t('plus.perk.looks') },
-    { icon: 'game', text: t('plus.perk.games') },
     { icon: 'people', text: t('plus.perk.family', { count: FAMILY.people }) },
   ];
   const prices = Object.fromEntries(PLUS_PLANS.map((p) => [p.id, pricesOf(p, state.products, locale, t)])) as Record<PlusPlanId, PlanPrices | null>;

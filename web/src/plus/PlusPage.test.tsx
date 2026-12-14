@@ -23,10 +23,9 @@ describe('the Hevalo+ page', () => {
       'Earn Zêr from lessons, quests and streaks',
       'Two streak freezes and a free restore each month',
       'A crown, a royal frame, a gold Hevalo+ tag and a golden pigeon, only for members',
-      'Every game, as often as you like',
       'One family plan for up to 6 people',
     ]);
-    expect(document.body.textContent).not.toMatch(/offline|quiz room|no ads|ad-free/i);
+    expect(document.body.textContent).not.toMatch(/offline|quiz room|no ads|ad-free|as often as you like/i);
   });
 
   it('lists one month, twelve and six with the year chosen first, its price beside the monthly total struck through', () => {

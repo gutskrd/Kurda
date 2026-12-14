@@ -4,7 +4,6 @@ import { createTokenStorage, type TokenStorage } from './tokenStorage';
 import type { MessageKey } from '../i18n/en';
 import {
   ACCOUNT_HELD,
-  DAILY_PLAY_USED,
   isMissingRoute,
   isPictureRejection,
   isPlainPath,
@@ -380,7 +379,7 @@ export class ApiClient {
       for (const listener of parentalListeners) listener(envelope.code, envelope.details);
     }
     if (res.status === 429) {
-      // No header is no countdown, not a wait of none: a refusal such as DAILY_PLAY_USED carries its wait in `details`.
+      // No header is no countdown, not a wait of none: some refusals carry their wait in `details` instead.
       const header = res.headers.get('retry-after');
       const retryAfter = header === null || header.trim() === '' ? NaN : Number(header);
       return {
@@ -551,12 +550,6 @@ export function describeError(error: ApiError, t: Translate, locale?: string): s
   if (error.code === 'LOCKED') {
     const sec = lockedForSec(error);
     if (sec !== null) return t('error.code.lockedFor', { duration: durationInWords(sec, t, lang) });
-  }
-
-  // Today's free round of a game is played: when the next comes, rather than "too many tries" (shared daily-play.ts).
-  if (error.code === DAILY_PLAY_USED) {
-    const sec = lockedForSec(error);
-    if (sec !== null) return t('error.code.dailyPlayUsed', { duration: durationInWords(sec, t, lang) });
   }
 
   // Every 429 carries a Retry-After, and a live countdown beats any sentence.

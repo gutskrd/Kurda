@@ -6,7 +6,6 @@ import { Pressable } from '../theme/Pressable';
 import { useReducedMotion } from '../a11y/useReducedMotion';
 import { haptic } from '../feedback/haptics';
 import {
-  DAILY_PLAY_USED,
   IMPOSTOR_CLUE_SECONDS,
   IMPOSTOR_DEFAULT_CLUE_SECONDS,
   MAX_INVITEES_PER_REQUEST,
@@ -18,8 +17,6 @@ import {
   isMultiGame,
   meaningIn,
   STORY_DIALECTS,
-  dailyPlayOf,
-  type DailyPlays,
   type GameAccess,
   type GameDialect,
   type GameDifficulty,
@@ -44,9 +41,7 @@ import { StoryPresetFields, useCanHostOpen } from '../stories/SetupSheet';
 import { changeSetup, initialSetup, inviteSettings, type SetupState } from '../stories/setup';
 import { shownDialect, useStoryPrefs } from '../stories/prefs';
 import { Note, SectionLabel, Sheet } from '../stories/ui';
-import { createLobby, dailyPlays, inviteFriends, type FriendSummary } from './api';
-import { DailyRoundUsed } from '../games/DealRefused';
-import { formatCountdown } from '../i18n/format';
+import { createLobby, inviteFriends, type FriendSummary } from './api';
 import { FriendPicker, togglePick, useFriendsToAsk } from './FriendPicker';
 import { GAME_ICON, GAME_NAME_KEY } from './labels';
 import { DIFFICULTY_KEY, type Difficulty } from '../wordle/board';
@@ -194,30 +189,12 @@ export function InviteSheet({ target, onClose }: { target: InviteTarget; onClose
   const [picked, setPicked] = useState<string[]>(preselected ? [preselected] : []);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  /** Today's free round already played: said calmly, with when the next comes, never as a fault. */
-  const [dailyRefusal, setDailyRefusal] = useState<string | null>(null);
   /** An account limit (a chat mute blocks game cards too), shown as every send path shows it, with Account standing. */
   const [refusal, setRefusal] = useState<ApiError | null>(null);
   const refused = (e: ApiError): void => {
     if (restrictionOf(e)) setRefusal(e);
-    else if (e.code === DAILY_PLAY_USED) setDailyRefusal(describeError(e, t));
     else setError(inviteError(e, t));
   };
-  // Hosting a battle or a rhyme race uses the day's free round, so a spent one is said before anything is chosen.
-  const dailyGame = target.kind === 'lobby' ? null : dailyPlayOf(game);
-  const [plays, setPlays] = useState<DailyPlays | null>(null);
-  useEffect(() => {
-    if (!dailyGame) return;
-    let live = true;
-    void dailyPlays(client).then((res) => {
-      // An answer without the count (an older server) is read as no count rather than taken on trust.
-      if (live && res.ok && typeof res.data.unlimited === 'boolean' && Array.isArray(res.data.used)) setPlays(res.data);
-    });
-    return () => {
-      live = false;
-    };
-  }, [client, dailyGame]);
-  const roundSpent = dailyGame !== null && plays !== null && !plays.unlimited && plays.used.includes(dailyGame);
   const reduce = useReducedMotion();
   const [phase, setPhase] = useState<SendPhase>('picking');
   const [refusals, setRefusals] = useState(0);
@@ -322,7 +299,6 @@ export function InviteSheet({ target, onClose }: { target: InviteTarget; onClose
     if (busy) return;
     setBusy(true);
     setError(null);
-    setDailyRefusal(null);
     setRefusal(null);
     setSent(null);
     setPhase('sending');
@@ -388,10 +364,6 @@ export function InviteSheet({ target, onClose }: { target: InviteTarget; onClose
             <PickedTickets game={game} holders={holders} phase={phase} refused={refusals} />
           )}
           <SendErrorNotice error={refusal} onNavigate={onClose} style={styles.notice} />
-          {roundSpent && plays && !dailyRefusal ? (
-            <DailyRoundUsed text={t('error.code.dailyPlayUsed', { duration: formatCountdown(plays.resetsInSec * 1000, t) })} />
-          ) : null}
-          {dailyRefusal ? <DailyRoundUsed text={dailyRefusal} /> : null}
           {error ? <Note tone="danger" icon="alert">{error}</Note> : null}
           <ClayButton
             label={
@@ -404,7 +376,7 @@ export function InviteSheet({ target, onClose }: { target: InviteTarget; onClose
             tone="primary"
             size="large"
             busy={busy}
-            disabled={disabled || storyDisabled || partyDisabled || roundSpent}
+            disabled={disabled || storyDisabled || partyDisabled}
             onPress={() => void submit()}
           />
         </>
