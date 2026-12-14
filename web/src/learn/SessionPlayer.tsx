@@ -37,7 +37,7 @@ import { useAuth } from '../auth/AuthProvider';
 import type { CharacterReaction } from '../characters/SpeakingCharacter';
 import { hushReactions, sayReactionLater } from '../characters/reactions';
 import { Button } from '../components/Button';
-import { CloseIcon, HintIcon, SparkleIcon } from '../components/icons';
+import { CloseIcon, SparkleIcon } from '../components/icons';
 import { Modal } from '../components/Modal';
 import { ErrorState, Loading } from '../components/states';
 import { describeError } from '../lib/api';
@@ -59,6 +59,7 @@ import { pictureName } from './Pictures';
 import { Results, type NextLesson } from './Results';
 import { RunLabel, RunMoment } from './Run';
 import { Speaking } from './Speaking';
+import { TipsBulb } from './TipsBulb';
 import { exerciseClips, feedbackClip } from './Voice';
 import type { AnswerResult, CourseMap, LessonSessionView, RetryResult, SessionResults } from './types';
 
@@ -671,10 +672,10 @@ export function SessionPlayer({
           </Link>
           <ProgressBar value={progress(state)} label={t('lesson.progress')} run={run} />
           {state.hearts && <HeartsMeter hearts={state.hearts} fillOnMount={startedAgain} onOpen={() => setHeartsInfo(true)} />}
-          {/* a light bulb, as on the phone: the word took room the bar needs on a narrow screen */}
+          {/* a lit glass bulb beside the glass hearts, as on the phone: the word took room the bar needs on a narrow screen */}
           {grammarMd && (
             <button type="button" className="lesson-tips-btn" onClick={() => setTips(true)} aria-label={t('lesson.tips')} title={t('lesson.tips')}>
-              <HintIcon size={20} />
+              <TipsBulb />
             </button>
           )}
         </header>

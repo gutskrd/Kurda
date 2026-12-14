@@ -1241,6 +1241,8 @@ export {
 export * from './themes.js';
 /** The sign-in page's picture: afternoon light through a window on a blue wall, and the colours that stand on it. */
 export { wallLightInk, wallLightPatch, wallLightSvg, wallLightWall, type WallLightInk, type WallLightOptions } from './art/wall-light.js';
+/** The lesson's tips mark: a lit glass bulb in three layers, its glow, the glass and the light, beside the hearts. */
+export * from './art/tips-bulb.js';
 /** The Hevalo+ page's picture: the sky, the deer with his crown, and gold sparkles, as three layers. */
 export { PLUS_HERO_VIEW, plusHeroFigure, plusHeroSky, plusHeroSparkles } from './art/plus-hero.js';
 /** A hand holding a phone, for the front page's word about the phone apps: the hand, sleeve and phone, and the finger pads over its edge. */
