@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CHEST_GEWHER, DAILY_EARNED_GEWHER_CAP, FIRST_CHEST_GEWHER, LEAGUE_PROMOTION_GEWHER, chestGewher, dailyGewher } from './gewher.js';
+import { CHEST_GEWHER, CHEST_GEWHER_FIXED, DAILY_EARNED_GEWHER_CAP, FIRST_CHEST_GEWHER, LEAGUE_PROMOTION_GEWHER, chestGewher, dailyGewher } from './gewher.js';
 import { GARDEN_HOLD_DAYS, GARDEN_KEYS, GARDEN_KINDS, GARDEN_SIDE, HONEY_PER_FLOWER } from './garden.js';
 
 describe('Gewher', () => {
@@ -14,6 +14,16 @@ describe('Gewher', () => {
       expect(chestGewher(tier, 0)).toBe(low);
       expect(chestGewher(tier, 0.999999)).toBe(high);
     }
+  });
+
+  it('gives a learner not known to be an adult one amount from inside each tier’s range, rising with the tier', () => {
+    for (const tier of ['common', 'rare', 'epic'] as const) {
+      const [low, high] = CHEST_GEWHER[tier];
+      expect(CHEST_GEWHER_FIXED[tier]).toBeGreaterThanOrEqual(low);
+      expect(CHEST_GEWHER_FIXED[tier]).toBeLessThanOrEqual(high);
+    }
+    expect(CHEST_GEWHER_FIXED.common).toBeLessThan(CHEST_GEWHER_FIXED.rare);
+    expect(CHEST_GEWHER_FIXED.rare).toBeLessThan(CHEST_GEWHER_FIXED.epic);
   });
 
   it('puts enough in the first chest for three beds on the first day', () => {

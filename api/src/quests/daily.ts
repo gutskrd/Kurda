@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { QUEST_KINDS, chestGewher, type ChestTier, type QuestKind } from '@kurda/shared';
+import { CHEST_GEWHER, CHEST_GEWHER_FIXED, CHEST_HOLDS_POTION, QUEST_KINDS, chestGewher, type ChestHolds, type ChestTier, type QuestKind } from '@kurda/shared';
 
 /**
  * The pure part of daily quests: which three a learner gets, how much each asks, the chest it pays and what is in it.
@@ -23,6 +23,19 @@ export const CHEST_ZER: Readonly<Record<ChestTier, { min: number; max: number }>
   rare: { min: 10, max: 20 },
   epic: { min: 20, max: 35 },
 };
+
+/** Zêr a member's chest holds when they are not known to be an adult: one amount near the middle of each range, never a draw. */
+export const CHEST_ZER_FIXED: Readonly<Record<ChestTier, number>> = { common: 8, rare: 15, epic: 28 };
+
+/**
+ * What a chest of `tier` holds, as shown on it before it opens. `fixed` for anyone not known to be an adult: one amount
+ * of each, the same they are paid, so a minor's chest is never a draw. Zêr only for a member.
+ */
+export function chestHolds(tier: ChestTier, { member, fixed }: { member: boolean; fixed: boolean }): ChestHolds {
+  const gems = fixed ? ([CHEST_GEWHER_FIXED[tier], CHEST_GEWHER_FIXED[tier]] as const) : CHEST_GEWHER[tier];
+  const zer = !member ? null : fixed ? ([CHEST_ZER_FIXED[tier], CHEST_ZER_FIXED[tier]] as const) : ([CHEST_ZER[tier].min, CHEST_ZER[tier].max] as const);
+  return { gems, zer, potion: CHEST_HOLDS_POTION[tier] };
+}
 
 /** Days a finished quest's chest can still be opened, today included, so one finished before midnight is not lost after it. */
 export const CLAIM_DAYS = 7;

@@ -15,6 +15,16 @@ export type QuestKind = (typeof QUEST_KINDS)[number];
 /** How much a quest's chest holds, by how much the quest asked. */
 export type ChestTier = 'common' | 'rare' | 'epic';
 
+/**
+ * What a quest's chest holds, shown on it before it opens: each amount as a range with both ends included, the same at
+ * both ends when it is fixed. Zêr only for a Hevalo+ member; a potion in a rare or epic chest.
+ */
+export interface ChestHolds {
+  gems: readonly [number, number];
+  zer: readonly [number, number] | null;
+  potion: boolean;
+}
+
 /** One of today's quests (`GET /me/quests`). */
 export interface Quest {
   /** stable for the day, such as '2026-10-29:lessons' */
@@ -27,6 +37,8 @@ export interface Quest {
   /** done, with its chest not opened yet */
   claimable: boolean;
   claimed: boolean;
+  /** what its chest holds; absent from a server that does not say */
+  holds?: ChestHolds;
 }
 
 /** Today's quests, in the learner's own timezone. */
@@ -86,6 +98,13 @@ export interface QuestRow {
   to: number;
   claimable: boolean;
   claimed: boolean;
+  /** what its chest holds, when the server said */
+  holds?: ChestHolds;
+}
+
+/** One amount a chest holds as the apps write it: a single number when fixed, else both ends joined by a dash. */
+export function holdsAmount([low, high]: readonly [number, number], format: (n: number) => string): string {
+  return low === high ? format(low) : `${format(low)}–${format(high)}`;
 }
 
 const onBar = (n: number, target: number): number => Math.max(0, Math.min(target, n));
@@ -106,7 +125,8 @@ export function questRows(day: { quests: readonly Quest[] } | null, steps: reado
   return day.quests.map((q) => {
     const step = moved.get(q.id);
     const to = onBar(q.progress, q.target);
-    return { id: q.id, kind: q.kind, target: q.target, chest: q.chest, from: step ? Math.min(onBar(step.from, q.target), to) : to, to, claimable: q.claimable, claimed: q.claimed };
+    const row = { id: q.id, kind: q.kind, target: q.target, chest: q.chest, from: step ? Math.min(onBar(step.from, q.target), to) : to, to, claimable: q.claimable, claimed: q.claimed };
+    return q.holds ? { ...row, holds: q.holds } : row;
   });
 }
 

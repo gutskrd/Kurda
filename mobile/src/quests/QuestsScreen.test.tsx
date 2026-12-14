@@ -202,6 +202,24 @@ describe('the quests from Learn', () => {
     expect(screen.getAllByTestId('quest-chest-knocking')).toHaveLength(1);
   });
 
+  it('say what each chest not yet opened holds, as a range or one amount, and nothing on an open one', async () => {
+    const held: QuestDay = {
+      ...day,
+      quests: [
+        { ...day.quests[0]!, holds: { gems: [15, 25], zer: [6, 10], potion: false } },
+        { ...day.quests[1]!, holds: { gems: [40, 40], zer: null, potion: true } },
+        { ...day.quests[2]!, claimable: false, claimed: true, holds: { gems: [60, 90], zer: null, potion: true } },
+      ],
+    };
+    testAuth.client = fakeClient({ 'GET /me/quests': ok(held) });
+    renderWithProviders(<QuestsScreen place="learn" onDone={() => undefined} />);
+    expect(await screen.findByLabelText('Keep your streak going: 1 of 1, Chest ready to open. Its chest holds 15 to 25 gems, 6 to 10 Zêr')).toBeTruthy();
+    expect(screen.getByLabelText('Earn 40 XP: 25 of 40. Its chest holds 40 gems, a potion')).toBeTruthy();
+    expect(screen.getByText('15–25')).toBeTruthy();
+    expect(screen.getAllByTestId('quest-holds')).toHaveLength(2);
+    expect(screen.getAllByTestId('quest-holds-potion')).toHaveLength(1);
+  });
+
   it('say when they did not load and ask again, then list today’s quests with a chest to open and a way out', async () => {
     testAuth.client = fakeClient({ 'GET /me/quests': inTurn(offline, ok(day)) });
     const onDone = vi.fn();

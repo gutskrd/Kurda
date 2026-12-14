@@ -290,12 +290,14 @@ Some things are never sold, only earned, and stay in the garden as its history:
 | Source | Gems |
 |---|---|
 | The first chest of the garden, once | 150, on top of what the chest holds |
-| Daily quest chests | common 15–25, rare 30–45, epic 60–90 |
+| Daily quest chests | common 15–25, rare 30–45, epic 60–90; fixed 20, 40, 75 for anyone not known to be an adult |
 | The daily claim (a lesson that day) | 10, 10, 15, 15, 20, 20, 50 |
 | League promotion | 75 |
 | Harvest kinds | what they gathered, as above |
 | Watering a friend's plant | 2, at most 5 times a day |
 
+- A chest says what it holds before it opens, on every quest row: each amount's range, or for a teen, a guest or an
+  account of unknown age the one amount they will get, so nothing in a chest is a draw for them.
 - Streak milestones and tournament wins pay no gems; they keep their own rewards.
 - Everything earned counts toward a cap of 3,000 gems a day, above an honest learner's best day.
 - A child's profile has no chests, so it is given the first chest's 150 gems the day its garden is made, under the

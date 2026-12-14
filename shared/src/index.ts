@@ -152,11 +152,13 @@ export * from './earning.js';
 /** Today's three quests, and the chests they pay: learning only, never anything paid. */
 export {
   QUEST_KINDS,
+  holdsAmount,
   justDone,
   nextChest,
   questRows,
   waitingRows,
   withOpened,
+  type ChestHolds,
   type ChestOpening,
   type ChestTier,
   type Quest,

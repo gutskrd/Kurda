@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { justDone, nextChest, questRows, waitingRows, withOpened, type Quest, type QuestDay, type QuestStep } from './quests.js';
+import { holdsAmount, justDone, nextChest, questRows, waitingRows, withOpened, type Quest, type QuestDay, type QuestStep } from './quests.js';
 
 const day: QuestDay = {
   date: '2026-10-29',
@@ -37,6 +37,21 @@ describe('questRows', () => {
   it('never runs a bar backwards or past its end', () => {
     const over: QuestDay = { ...day, quests: [{ ...day.quests[1]!, progress: 60 }] };
     expect(questRows(over, [{ ...steps[1]!, from: 50 }])[0]).toMatchObject({ from: 40, to: 40 });
+  });
+});
+
+describe('what a chest holds', () => {
+  it('rides along on the rows when the server said, and stays off them when it did not', () => {
+    const holds = { gems: [15, 25], zer: null, potion: false } as const;
+    const rows = questRows({ ...day, quests: [{ ...day.quests[0]!, holds }, day.quests[1]!] });
+    expect(rows[0]!.holds).toEqual(holds);
+    expect(rows[1]).not.toHaveProperty('holds');
+  });
+
+  it('writes one number when fixed, and both ends with a dash when it is a range', () => {
+    const format = (n: number) => `#${n}`;
+    expect(holdsAmount([20, 20], format)).toBe('#20');
+    expect(holdsAmount([15, 25], format)).toBe('#15–#25');
   });
 });
 

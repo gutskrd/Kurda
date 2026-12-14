@@ -32,7 +32,8 @@ never bought, given, traded or turned into Zêr or money (`docs/garden.md`).
   league promotion pays 25 Zêr (was 10 Gewher), a tournament win 125 Zêr (was 50 Gewher).
 - **The move to 100 Zêr to the euro.** Every Zêr price and earning was halved and rounded to a tidy 5. Balances were
   not: nobody's number went down, and what early learners saved buys twice as much, as a thank-you.
-- **Nothing random is sold.** No paid chests, wheels or packs with unknown contents. Free rewards may vary in size.
+- **Nothing random is sold.** No paid chests, wheels or packs with unknown contents. Free rewards may vary in size
+  within a range shown before the chest opens; for anyone not known to be an adult they hold one fixed amount instead.
 - **Looks only.** Zêr never buys XP, answers, streak protection, league places or quiz advantages.
 
 ## Earning
@@ -45,7 +46,7 @@ only to an account the server knows is an adult and only while Hevalo+ is on sal
 |---|---|
 | Daily Zêr (the 7-day cycle) | 5, 10, 10, 15, 15, 20, 50 |
 | Members' box, once each paid month | 1,000 Zêr, 3 bouquets of roses (Desteya gulan) to give free, that month's members-only icon or background |
-| Daily quest chests | common 6–10, rare 10–20, epic 20–35 |
+| Daily quest chests | common 6–10, rare 10–20, epic 20–35; fixed 8, 15, 28 for a member not known to be an adult |
 | Tree harvest | 15 |
 | Streak milestones: 7, 14, 30, 60, 100, 200, 365 days | 40, 60, 120, 150, 250, 400, 800 |
 | Wins against other people (online games and quiz nights, rooms of 2+ accounts) | 10 a win, 3 paid wins a day |
