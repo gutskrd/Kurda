@@ -1,6 +1,6 @@
 /**
  * A poll on a post: the post's words ask, two to four short choices answer, and it stays open for a day, three days or a
- * week. Everyone votes once and sees the counts after voting, when it closes, or always when it is their own. The API
+ * week. Everyone votes once, its author too, and sees the counts after voting or once it closes. The API
  * checks a poll with `checkPoll` and both apps build it with the same rules, so the composer and the server agree.
  */
 import { stripControlChars } from './sanitize.js';
@@ -91,7 +91,7 @@ export function parsePollDraft(raw: unknown): PollDraft | null {
 
 /**
  * A poll as one reader is sent it (`poll` on a post and on a wall card). `votes` per choice and `total` are null until
- * the reader may see them: after voting, once it has closed, or on their own poll.
+ * the reader may see them: after voting, or once it has closed.
  */
 export interface PostPollView {
   choices: Array<{ text: string; votes: number | null }>;

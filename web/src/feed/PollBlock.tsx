@@ -1,6 +1,6 @@
 /**
  * A post's poll under its words (shared post-poll): a button per choice while the reader may vote, and the results once
- * they may see them, after voting, when it has closed, or on their own poll. A vote shows at once, its bars growing
+ * they may see them, after voting or once it has closed. A vote shows at once, its bars growing
  * when the counts arrive, and is taken back with the reason if refused. The answer is kept with the post in this tab's
  * memory (lib/apiMemory.ts), so the wall and the post's page agree after a vote.
  */

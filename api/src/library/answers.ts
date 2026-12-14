@@ -79,7 +79,7 @@ export async function answersFrom(
   const withPoll = rows.filter((r) => r.has_poll);
   const quotedIds = [...new Set(rows.flatMap((r) => (r.quote_of ? [r.quote_of] : [])))];
   const [polls, quotes] = await Promise.all([
-    pollsFor(db, withPoll.map((r) => ({ id: r.id, authorId: r.author_id })), viewerId, now),
+    pollsFor(db, withPoll.map((r) => r.id), viewerId, now),
     quotesFor(db, quotedIds, viewerId, publicUrl),
   ]);
   for (const r of rows) {
@@ -104,36 +104,35 @@ interface PollRow {
 /** Each poll with its counts per choice and this reader's vote, read from the votes in one statement. */
 export async function pollsFor(
   db: Executor,
-  posts: ReadonlyArray<{ id: string; authorId: string }>,
+  postIds: readonly string[],
   viewerId: string | null,
   now: Date = new Date(),
 ): Promise<Map<string, PostPollView>> {
   const out = new Map<string, PostPollView>();
-  if (posts.length === 0) return out;
+  if (postIds.length === 0) return out;
   const res = await db.query<PollRow>(
     `SELECT p.post_id, p.choices, p.ends_at,
             ARRAY(SELECT (SELECT count(*) FROM post_poll_votes v WHERE v.post_id = p.post_id AND v.choice = g.c)::int
                     FROM generate_series(0, cardinality(p.choices) - 1) AS g(c) ORDER BY g.c) AS counts,
             (SELECT v.choice FROM post_poll_votes v WHERE v.post_id = p.post_id AND v.user_id = $2::uuid) AS mine
        FROM post_polls p WHERE p.post_id = ANY($1::uuid[])`,
-    [posts.map((p) => p.id), viewerId],
+    [postIds, viewerId],
   );
-  const authors = new Map(posts.map((p) => [p.id, p.authorId]));
-  for (const r of res.rows) out.set(r.post_id, pollView(r, authors.get(r.post_id) === viewerId && viewerId !== null, now));
+  for (const r of res.rows) out.set(r.post_id, pollView(r, now));
   return out;
 }
 
-/** One poll as one reader is sent it: counts once they voted, once it closed, or always on their own. */
-export function pollView(r: Pick<PollRow, 'choices' | 'ends_at' | 'counts' | 'mine'>, own: boolean, now: Date): PostPollView {
+/** One poll as one reader is sent it, its author included: counts once they voted or once it closed. */
+export function pollView(r: Pick<PollRow, 'choices' | 'ends_at' | 'counts' | 'mine'>, now: Date): PostPollView {
   const ended = r.ends_at.getTime() <= now.getTime();
-  const shown = ended || own || r.mine !== null;
+  const shown = ended || r.mine !== null;
   return {
     choices: r.choices.map((text, i) => ({ text, votes: shown ? (r.counts[i] ?? 0) : null })),
     voters: r.counts.reduce((a, b) => a + b, 0),
     endsAt: r.ends_at.toISOString(),
     ended,
     mine: r.mine,
-    canVote: !ended && !own && r.mine === null,
+    canVote: !ended && r.mine === null,
   };
 }
 
@@ -219,8 +218,8 @@ export async function quoteProblem(db: Executor, quoteOf: string, authorId: stri
   return res.rows[0]!.allowed ? null : { code: 'QUOTE_NOT_ALLOWED' };
 }
 
-/** Why a vote is refused: no such poll for this reader, it has closed, it is their own, or they already voted. */
-export type VoteRefusal = 'not-found' | 'ended' | 'own' | 'voted' | 'choice';
+/** Why a vote is refused: no such poll for this reader, it has closed, or they already voted. */
+export type VoteRefusal = 'not-found' | 'ended' | 'voted' | 'choice';
 
 /** Casts one reader's vote, once; the poll as they now see it, or why not. */
 export async function castVote(
@@ -230,15 +229,14 @@ export async function castVote(
   choice: number,
   now: Date = new Date(),
 ): Promise<{ ok: true; poll: PostPollView } | { ok: false; reason: VoteRefusal }> {
-  const found = await db.query<{ author_id: string; choices: string[]; ends_at: Date }>(
-    `SELECT l.author_id, p.choices, p.ends_at FROM post_polls p JOIN library_posts l ON l.id = p.post_id
+  const found = await db.query<{ choices: string[]; ends_at: Date }>(
+    `SELECT p.choices, p.ends_at FROM post_polls p JOIN library_posts l ON l.id = p.post_id
       WHERE p.post_id = $1 AND l.status = 'published' AND ${writtenForSql('l.author_id', '$2::uuid')}
         AND ${notBlockedSql('l.author_id', '$2::uuid')}`,
     [postId, userId],
   );
   const poll = found.rows[0];
   if (!poll) return { ok: false, reason: 'not-found' };
-  if (poll.author_id === userId) return { ok: false, reason: 'own' };
   if (poll.ends_at.getTime() <= now.getTime()) return { ok: false, reason: 'ended' };
   if (!Number.isInteger(choice) || choice < 0 || choice >= poll.choices.length) return { ok: false, reason: 'choice' };
   // The poll's closing time is checked again as the vote goes in, so one sent as it closes is not counted after.
@@ -252,7 +250,7 @@ export async function castVote(
     const mine = await db.query(`SELECT 1 FROM post_poll_votes WHERE post_id = $1 AND user_id = $2`, [postId, userId]);
     return { ok: false, reason: mine.rowCount ? 'voted' : 'ended' };
   }
-  const views = await pollsFor(db, [{ id: postId, authorId: poll.author_id }], userId, now);
+  const views = await pollsFor(db, [postId], userId, now);
   return { ok: true, poll: views.get(postId)! };
 }
 

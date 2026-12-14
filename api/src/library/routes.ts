@@ -252,7 +252,7 @@ export function registerLibraryRoutes(
 
   /**
    * Vote in a post's poll, once: answered with the poll as the voter now sees it, counts included. Refused 404 when the
-   * poll is not there for them, 409 once it has closed or they have voted, and 403 on their own poll.
+   * poll is not there for them and 409 once it has closed or they have voted. Its author votes like anyone else.
    */
   app.post(
     '/library/posts/:id/poll/vote',
@@ -268,8 +268,6 @@ export function registerLibraryRoutes(
       switch (res.reason) {
         case 'not-found':
           return reply.code(404).send({ code: 'NOT_FOUND', message: 'no such poll' });
-        case 'own':
-          return reply.code(403).send({ code: 'OWN_POLL', message: 'you cannot vote in your own poll' });
         case 'ended':
           return reply.code(409).send({ code: 'POLL_ENDED', message: 'this poll has closed' });
         case 'voted':
