@@ -42,6 +42,9 @@ export const MOVE_TEXT_RETENTION_DAYS = 30;
 const CANCELLED_RETENTION_DAYS = 7;
 const GAME_RETENTION_DAYS = 400;
 /** Every game is friendly; older phone builds read this from the view without checking it is there. */
+/** A room is for more than one person, whatever its game's fewest players. */
+const ROOM_MIN_PEOPLE = 2;
+
 const OLD_BUILD_FRIENDLY: RatedState = { rated: false, counts: false, friendlyReason: 'chosen', damped: false };
 
 type Executor = Pick<pg.Pool, 'query'>;
@@ -65,6 +68,8 @@ export interface LobbyRow {
   teams: number;
   seats_issued: number;
   access: 'friends' | 'open';
+  /** the host plays too; false when they only run the game */
+  host_plays: boolean;
   chat_group_id: string | null;
   next_lobby_id: string | null;
   rematch_of: string | null;
@@ -193,20 +198,22 @@ export class MultiplayerService {
     if (m.offers && !(await m.offers(this.pool, choices))) throw new AppError('GAME_UNAVAILABLE', 404, 'this game is not offered with these choices yet');
     const id = await this.engine.create(async (client, touched) => {
       await this.limitHosting(client, touched, game, hostId);
+      const room = await this.seatsFor(client, m, hostId, choices.maxPlayers, choices.hostPlays);
       const row = await client.query<{ id: string }>(
         `INSERT INTO game_lobbies (game, host_id, mode, dialect, settings, min_players, max_players, teams, access,
-                                   chat_group_id, seats_issued)
-         VALUES ($1, $2, 'group', $3, $4, $5, $6, $7, $8, $9, 1) RETURNING id`,
+                                   chat_group_id, host_plays, seats_issued)
+         VALUES ($1, $2, 'group', $3, $4, $5, $6, $7, $8, $9, $10, 1) RETURNING id`,
         [
           game,
           hostId,
           choices.dialect,
           JSON.stringify(choices.settings),
-          m.minPlayers,
-          await this.roomSize(client, m, hostId, choices.maxPlayers),
+          room.min,
+          room.max,
           m.teams,
           choices.access,
           opts.chatGroupId,
+          choices.hostPlays,
         ],
       );
       const lobbyId = row.rows[0]!.id;
@@ -427,11 +434,20 @@ export class MultiplayerService {
       }
     }
     const seated = t.players.filter((p) => !p.removed && p.left_at === null);
-    const seats: RulesSeat[] = seated.map((p) => ({ seat: p.seat, team: p.team, bot: p.bot, host: p.user_id !== null && p.user_id === t.lobby.host_id }));
+    const all: RulesSeat[] = seated.map((p) => ({
+      seat: p.seat,
+      team: p.team,
+      bot: p.bot,
+      host: !t.lobby.host_plays && p.user_id !== null && p.user_id === t.lobby.host_id,
+    }));
+    // a host who only runs the game takes no seat at the table; only a game whose rules show a presenter is told of theirs
+    const playing = all.filter((s) => !s.host);
     // what the game is dealt from approved content goes to the rules alone: never into the lobby's stored settings
     const players = seated.filter((p) => p.user_id !== null && p.bot === null).map((p) => p.user_id!);
-    const settings = m.deal ? await m.deal(t.client, t.lobby.settings, { dialect: t.lobby.dialect, seed: t.lobby.seed, seats, players }) : t.lobby.settings;
-    const state = m.rules.init(settings, seats, { now: t.now.getTime(), seed: t.lobby.seed });
+    const settings = m.deal
+      ? await m.deal(t.client, t.lobby.settings, { dialect: t.lobby.dialect, seed: t.lobby.seed, seats: playing, players })
+      : t.lobby.settings;
+    const state = m.rules.init(settings, m.presents ? all : playing, { now: t.now.getTime(), seed: t.lobby.seed });
     await this.bump(t, `status = 'active', started_at = $3`, [t.now], { card: true });
     await this.saveState(t, state, { card: true });
   }
@@ -622,7 +638,8 @@ export class MultiplayerService {
       removedIds: players.filter((p) => p.removed && p.user_id).map((p) => p.user_id!),
       nextLobbyId: lobby.next_lobby_id,
       rematchOf: lobby.rematch_of,
-      rematchKind: members.length > 2 ? 'round' : 'pair',
+      // two who can play the game again at once; a host who only runs it, but for a presenter, leaves too few for that
+      rematchKind: members.length > 2 || (!lobby.host_plays && !moduleOf(lobby.game).presents) ? 'round' : 'pair',
     };
   }
 
@@ -693,12 +710,14 @@ export class MultiplayerService {
       const access = t.lobby.access === 'open' && (await mayHostOpen(t.client, host.user_id!, t.lobby.game)) ? 'open' : 'friends';
       // the join rule as for any lobby, with the host alone at the table
       if (!(await this.mayJoin(t.client, { ...t.lobby, host_id: host.user_id, access }, [{ ...host, removed: false }], other.user_id!))) throw gameNotFound();
+      const plays = this.nextHostPlays(t, host.user_id!);
+      const room = await this.nextSeats(t, host.user_id!, plays);
       const row = await t.client.query<LobbyRow>(
         `INSERT INTO game_lobbies (game, host_id, mode, dialect, settings, min_players, max_players, teams, access, chat_group_id,
-                                   rematch_of, seats_issued)
-         VALUES ($1, $2, 'group', $3, $4, $5, $6, $7, $8, $9, $10, 2) RETURNING *`,
-        [t.lobby.game, host.user_id, t.lobby.dialect, JSON.stringify(t.lobby.settings), t.lobby.min_players,
-          await this.nextRoomSize(t, host.user_id!), t.lobby.teams, access, t.lobby.chat_group_id, t.lobby.id],
+                                   rematch_of, host_plays, seats_issued)
+         VALUES ($1, $2, 'group', $3, $4, $5, $6, $7, $8, $9, $10, $11, 2) RETURNING *`,
+        [t.lobby.game, host.user_id, t.lobby.dialect, JSON.stringify(t.lobby.settings), room.min, room.max, t.lobby.teams, access,
+          t.lobby.chat_group_id, t.lobby.id, plays],
       );
       created = row.rows[0]!.id;
       await t.client.query(
@@ -731,12 +750,14 @@ export class MultiplayerService {
       const controller = this.factsOf(t.lobby, t.players).hostId;
       if (controller !== userId) throw new AppError('NOT_HOST', 403, 'only the host can open the next round');
       const access = t.lobby.access === 'open' && (await mayHostOpen(t.client, userId, t.lobby.game)) ? 'open' : 'friends';
+      const plays = this.nextHostPlays(t, userId);
+      const room = await this.nextSeats(t, userId, plays);
       const row = await t.client.query<{ id: string }>(
         `INSERT INTO game_lobbies (game, host_id, mode, dialect, settings, min_players, max_players, teams, access, chat_group_id,
-                                   rematch_of, seats_issued)
-         VALUES ($1, $2, 'group', $3, $4, $5, $6, $7, $8, $9, $10, 1) RETURNING id`,
-        [t.lobby.game, userId, t.lobby.dialect, JSON.stringify(t.lobby.settings), t.lobby.min_players,
-          await this.nextRoomSize(t, userId), t.lobby.teams, access, t.lobby.chat_group_id, t.lobby.id],
+                                   rematch_of, host_plays, seats_issued)
+         VALUES ($1, $2, 'group', $3, $4, $5, $6, $7, $8, $9, $10, $11, 1) RETURNING id`,
+        [t.lobby.game, userId, t.lobby.dialect, JSON.stringify(t.lobby.settings), room.min, room.max, t.lobby.teams, access,
+          t.lobby.chat_group_id, t.lobby.id, plays],
       );
       created = row.rows[0]!.id;
       await t.client.query(`INSERT INTO game_lobby_players (lobby_id, seat, user_id, team, last_seen_at) VALUES ($1, 1, $2, $3, now())`, [
@@ -1187,16 +1208,28 @@ export class MultiplayerService {
     return maySitTogether(db, userId, memberIds);
   }
 
-  /** The seats a lobby this host opens may have: the game's own word when it has one (`roomSize`), else what was asked, up to the game's most. */
-  private async roomSize(db: Executor, m: AnyGameModule, hostId: string, requested: number): Promise<number> {
+  /**
+   * The fewest and most people a lobby this host opens takes. Its players are the game's own word when it has one
+   * (`roomSize`), else what was asked, up to the game's most; a host who only runs the game has a seat of their own on top.
+   */
+  private async seatsFor(db: Executor, m: AnyGameModule, hostId: string, requested: number, hostPlays: boolean): Promise<{ min: number; max: number }> {
     const asked = Math.min(m.maxPlayers, requested);
-    return m.roomSize ? Math.max(m.minPlayers, await m.roomSize(db, hostId, asked)) : asked;
+    const players = m.roomSize ? Math.max(m.minPlayers, await m.roomSize(db, hostId, asked)) : asked;
+    const own = hostPlays ? 0 : 1;
+    const min = Math.max(ROOM_MIN_PEOPLE, m.minPlayers + own);
+    return { min, max: Math.max(min, players + own) };
   }
 
-  /** The next game's seats: the same as this one's, or, where the host decides the size, what its new host may seat. */
-  private async nextRoomSize(t: Tx, hostId: string): Promise<number> {
+  /** Whether the next game's host plays: as in this one, but a stand-in who played goes on playing. */
+  private nextHostPlays(t: Tx, hostId: string): boolean {
+    return t.lobby.host_plays || hostId !== t.lobby.host_id;
+  }
+
+  /** The next game's seats: as many players as this one's, or, where the host decides the size, what its new host may seat. */
+  private async nextSeats(t: Tx, hostId: string, hostPlays: boolean): Promise<{ min: number; max: number }> {
     const m = moduleOf(t.lobby.game);
-    return this.roomSize(t.client, m, hostId, m.roomSize ? m.maxPlayers : t.lobby.max_players);
+    const players = t.lobby.max_players - (t.lobby.host_plays ? 0 : 1);
+    return this.seatsFor(t.client, m, hostId, m.roomSize ? m.maxPlayers : players, hostPlays);
   }
 
   private phaseOf(lobby: LobbyRow): LobbyPhase {
@@ -1297,6 +1330,7 @@ export class MultiplayerService {
       maxPlayers: lobby.max_players,
       teams: lobby.teams,
       isHost: lobby.host_id === viewerId,
+      hostPlays: lobby.host_plays,
       canControl: controller === viewerId,
       createdBy: lobby.host_id === viewerId ? viewerId : host ? seatId(host.seat) : seatId(0),
       nextLobbyId: lobby.next_lobby_id,

@@ -200,6 +200,44 @@ describe.skipIf(!DATABASE_URL || !REDIS_URL)('multiplayer learning games (integr
     expect((await call(stranger, 'GET', `/mp/last-letter/${id}`)).status).toBe(404);
   });
 
+  it('seats a host who only runs the game one place over the players, keeps their controls, and never gives them a turn or a place', async () => {
+    const host = await register('runs_h');
+    const a = await register('runs_a');
+    const b = await register('runs_b');
+    await befriend(pool, host.id, a.id);
+    await befriend(pool, host.id, b.id);
+    const id = await lobby(host, { maxPlayers: 2, hostPlays: false });
+    const open = await view(host, id);
+    expect(open).toMatchObject({ hostPlays: false, minPlayers: 3, maxPlayers: 3 });
+    expect((await call(a, 'POST', `/mp/last-letter/${id}/join`)).status).toBe(200);
+    // the host and one player are not yet a game of two players
+    expect((await call(host, 'POST', `/mp/last-letter/${id}/start`)).body.code).toBe('NEED_PLAYERS');
+    expect((await call(b, 'POST', `/mp/last-letter/${id}/join`)).status).toBe(200);
+    expect((await call(host, 'POST', `/mp/last-letter/${id}/start`)).status).toBe(200);
+
+    const watching = await view(host, id);
+    expect(watching).toMatchObject({ status: 'active', isHost: true, hostPlays: false, canControl: true });
+    const players = watching.board!.seats.map((x) => x.seat);
+    expect(players).not.toContain(watching.me!.seat);
+    expect(players).toHaveLength(2);
+    expect(watching.board!.turn!.seat).not.toBe(watching.me!.seat);
+    expect((await word(host, id, CHAIN[0]!)).status).toBe(409);
+    // the two who play finish it between them, and only they are placed
+    const [first] = await turnOf(id, a, b);
+    expect((await call(first, 'POST', `/mp/last-letter/${id}/leave`)).status).toBe(200);
+    const over = await view(host, id);
+    expect(over.status).toBe('finished');
+    expect(over.results!.map((r) => r.seat)).not.toContain(over.me!.seat);
+    expect(over.results).toHaveLength(2);
+  });
+
+  it('keeps a host who plays as a player, as before', async () => {
+    const { host, id } = await started('plays');
+    const v = await view(host, id);
+    expect(v.hostPlays).toBe(true);
+    expect(v.board!.seats.map((x) => x.seat)).toContain(v.me!.seat);
+  });
+
   it('chains words, strikes a word the dictionary does not have, and never shows the refused text to anyone else', async () => {
     const { host, guest, id } = await started('chain');
     const [first, second] = await turnOf(id, host, guest);

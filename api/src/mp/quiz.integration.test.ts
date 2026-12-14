@@ -230,6 +230,19 @@ describe.skipIf(!DATABASE_URL || !REDIS_URL)('Şeva Pirsan, the quiz night (inte
       expect((await answer(host, id, 0)).body.code).toBe('NOT_YOUR_TURN');
     });
 
+    it('lets a host play along instead of presenting: a player like the rest, in a room seating the players alone', async () => {
+      const host = await person();
+      const { id } = await room(host, { questions: 5, hostPlays: true });
+      const open = (await call(host, 'GET', `/mp/quiz/${id}`)).body as View;
+      expect(open).toMatchObject({ hostPlays: true, minPlayers: 2, maxPlayers: QUIZ_SEATS_FREE });
+      await fill(host, id, 1);
+      expect((await call(host, 'POST', `/mp/quiz/${id}/start`)).status).toBe(200);
+      const playing = (await call(host, 'GET', `/mp/quiz/${id}`)).body as View;
+      expect(playing.board!.role).toBe('player');
+      expect((await state(id)).players).toContain(await seatOf(id, host));
+      expect((await answer(host, id, 0)).status).toBe(200);
+    });
+
     it('scores a faster right answer higher, takes one answer a question, and refuses one after the question closed', async () => {
       const { people, id } = await started(5, 3);
       const [a, b, c] = people as [User, User, User];
