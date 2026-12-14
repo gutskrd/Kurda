@@ -2373,6 +2373,7 @@ export const en = {
   'lesson.streak.freezeReadyOne': 'You have a freeze saved',
   'lesson.streak.freezeReady': 'You have {count} freezes saved',
   'lesson.streak.say.first': 'Day one, done! Every long streak starts just like this.',
+  'lesson.streak.promise': 'I’ll be back tomorrow',
   'lesson.streak.say.back': 'You’re back. Same time tomorrow?',
   'lesson.streak.say.best': 'Your longest streak yet!',
   'lesson.streak.say.steady': 'Another day of learning done. See you again tomorrow!',

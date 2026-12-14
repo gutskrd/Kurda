@@ -2278,6 +2278,7 @@ export const tr: Catalogue = {
   'lesson.streak.freezeReadyOne': 'Saklı bir seri kalkanın var',
   'lesson.streak.freezeReady': 'Saklı {count} seri kalkanın var',
   'lesson.streak.say.first': 'İlk gün tamam! Her uzun seri tam böyle başlar.',
+  'lesson.streak.promise': 'Yarın yine geleceğim',
   'lesson.streak.say.back': 'Geri döndün. Yarın aynı saatte?',
   'lesson.streak.say.best': 'Şimdiye kadarki en uzun serin!',
   'lesson.streak.say.steady': 'Bir gün daha öğrendin. Yarın yine görüşürüz!',

@@ -3737,6 +3737,7 @@ export type TranslationKey =
   | 'lesson.streak.unit'
   | 'lesson.streak.unitOne'
   | 'lesson.streak.seeYou'
+  | 'lesson.streak.promise'
   | 'lesson.streak.weekdays'
   | 'lesson.streak.weekLearned'
   | 'lesson.streak.weekFrozen'

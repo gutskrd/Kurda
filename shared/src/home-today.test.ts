@@ -19,11 +19,12 @@ describe('the greeting on Home', () => {
 });
 
 describe('the one next step on Home', () => {
-  it('offers a waiting chest first, even before the day’s lesson', () => {
-    expect(homeStep(day({ chests: 2, zer: true }))).toEqual({ kind: 'chest' });
+  it('leads with the day’s lesson while it is not done, even with a chest and Zêr waiting', () => {
+    expect(homeStep(day({ chests: 2, zer: true, streak: 3 }))).toEqual({ kind: 'lesson', keep: true });
   });
 
-  it('offers today’s Zêr next, once there is no chest', () => {
+  it('offers a waiting chest once the lesson is done, then today’s Zêr', () => {
+    expect(homeStep(day({ chests: 2, zer: true, learnedToday: true }))).toEqual({ kind: 'chest' });
     expect(homeStep(day({ zer: true, learnedToday: true }))).toEqual({ kind: 'zer' });
   });
 
@@ -71,7 +72,7 @@ describe('the row over the wall', () => {
     expect(homeRow(rowDay({ learnedToday: true, questsLeft: 0 }))).toEqual({ mood: 'done', step: { kind: 'done' }, action: false });
   });
 
-  it('puts a waiting reward before the first lesson’s way in', () => {
-    expect(homeRow(rowDay({ daysLearned: 0, streak: 0, zer: true }))).toMatchObject({ mood: 'todo', step: { kind: 'zer' }, action: true });
+  it('keeps the first lesson’s way in ahead of a waiting reward', () => {
+    expect(homeRow(rowDay({ daysLearned: 0, streak: 0, zer: true }))).toMatchObject({ mood: 'first', step: { kind: 'lesson', keep: false }, action: true });
   });
 });

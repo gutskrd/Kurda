@@ -2293,6 +2293,7 @@ export const ckb: Catalogue = {
   'lesson.streak.freezeReadyOne': 'بەستنێکت هەڵگرتووە',
   'lesson.streak.freezeReady': '{count} بەستنت هەڵگرتووە',
   'lesson.streak.say.first': 'ڕۆژی یەکەم تەواو بوو! هەموو زنجیرەیەکی درێژ بەم شێوەیە دەست پێدەکات.',
+  'lesson.streak.promise': 'سبەینێ دەگەڕێمەوە',
   'lesson.streak.say.back': 'گەڕایتەوە. سبەینێ هەمان کات؟',
   'lesson.streak.say.best': 'درێژترین زنجیرەت تا ئێستا!',
   'lesson.streak.say.steady': 'ڕۆژێکی تریش فێربوویت. سبەینێ دەتبینمەوە!',

@@ -2290,6 +2290,7 @@ export const ku: Catalogue = {
   'lesson.streak.freezeReadyOne': 'Cemidandinek li cem te ye',
   'lesson.streak.freezeReady': '{count} cemidandin li cem te ne',
   'lesson.streak.say.first': 'Roja yekem qediya! Her rêzeyeke dirêj wiha dest pê dike.',
+  'lesson.streak.promise': 'Ez ê sibê dîsa werim',
   'lesson.streak.say.back': 'Tu vegeriyayî. Sibê dîsa di heman demê de?',
   'lesson.streak.say.best': 'Rêzeya te ya herî dirêj heta niha!',
   'lesson.streak.say.steady': 'Rojeke din jî tu fêr bûyî. Sibê dîsa em hev bibînin!',

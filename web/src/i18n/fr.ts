@@ -2280,6 +2280,7 @@ export const fr: Catalogue = {
   'lesson.streak.freezeReadyOne': 'Tu as un gel de côté',
   'lesson.streak.freezeReady': 'Tu as {count} gels de côté',
   'lesson.streak.say.first': 'Premier jour, c’est fait ! Toute longue série commence comme ça.',
+  'lesson.streak.promise': 'Je reviens demain',
   'lesson.streak.say.back': 'Te revoilà. Même heure demain ?',
   'lesson.streak.say.best': 'Ta plus longue série jusqu’ici !',
   'lesson.streak.say.steady': 'Encore un jour d’apprentissage. À demain !',

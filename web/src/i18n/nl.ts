@@ -2284,6 +2284,7 @@ export const nl: Catalogue = {
   'lesson.streak.freezeReadyOne': 'Je hebt een bevriezing bewaard',
   'lesson.streak.freezeReady': 'Je hebt {count} bevriezingen bewaard',
   'lesson.streak.say.first': 'Dag één zit erop! Elke lange reeks begint precies zo.',
+  'lesson.streak.promise': 'Morgen ben ik er weer',
   'lesson.streak.say.back': 'Je bent terug. Morgen zelfde tijd?',
   'lesson.streak.say.best': 'Je langste reeks tot nu toe!',
   'lesson.streak.say.steady': 'Weer een dag geleerd. Tot morgen!',

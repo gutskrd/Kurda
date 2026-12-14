@@ -586,7 +586,13 @@ function StreakWeekScreen({
       <Animated.View style={[styles.bar, { paddingBottom: bottom, opacity: show.onward, transform: [{ translateY: risen(show.onward) }] }]} testID="streak-onward">
         {/* On milestone days, a quiet Share over the way on, which keeps the foot of the screen. */}
         {streakMilestone(day) ? <ShareWin text={streakShare(t, locale, day)} testID="streak-share" /> : null}
-        <ClayButton label={t(goalDone ? 'lesson.streak.seeYou' : 'common.continue')} tone="primary" size="large" onPress={onward} />
+        {/* A learner's very first streak day asks for tomorrow rather than just moving on. */}
+        <ClayButton
+          label={t(speech.mood === 'start' ? 'lesson.streak.promise' : goalDone ? 'lesson.streak.seeYou' : 'common.continue')}
+          tone="primary"
+          size="large"
+          onPress={onward}
+        />
       </Animated.View>
     </View>
   );

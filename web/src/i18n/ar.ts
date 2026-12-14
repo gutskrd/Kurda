@@ -2273,6 +2273,7 @@ export const ar: Catalogue = {
   'lesson.streak.freezeReadyOne': 'لديك تجميد محفوظ',
   'lesson.streak.freezeReady': 'التجميدات المحفوظة لديك: {count}',
   'lesson.streak.say.first': 'اليوم الأول، تم! كل سلسلة طويلة تبدأ هكذا تمامًا.',
+  'lesson.streak.promise': 'سأعود غدًا',
   'lesson.streak.say.back': 'لقد عدت. في الموعد نفسه غدًا؟',
   'lesson.streak.say.best': 'أطول سلسلة لك حتى الآن!',
   'lesson.streak.say.steady': 'يوم آخر من التعلّم. أراك غدًا!',

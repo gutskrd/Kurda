@@ -2290,6 +2290,7 @@ export const de: Catalogue = {
   'lesson.streak.freezeReadyOne': 'Du hast einen Serienschutz in Reserve',
   'lesson.streak.freezeReady': 'Serienschutz in Reserve: {count}',
   'lesson.streak.say.first': 'Tag eins geschafft! Jede lange Serie fängt genau so an.',
+  'lesson.streak.promise': 'Morgen bin ich wieder da',
   'lesson.streak.say.back': 'Du bist zurück. Morgen zur selben Zeit?',
   'lesson.streak.say.best': 'Deine längste Serie bisher!',
   'lesson.streak.say.steady': 'Wieder ein Tag gelernt. Bis morgen!',

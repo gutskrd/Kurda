@@ -2281,6 +2281,7 @@ export const es: Catalogue = {
   'lesson.streak.freezeReadyOne': 'Tienes un protector guardado',
   'lesson.streak.freezeReady': 'Tienes {count} protectores guardados',
   'lesson.streak.say.first': '¡Primer día, hecho! Toda racha larga empieza justo así.',
+  'lesson.streak.promise': 'Mañana vuelvo',
   'lesson.streak.say.back': 'Has vuelto. ¿Mañana a la misma hora?',
   'lesson.streak.say.best': '¡Tu racha más larga hasta ahora!',
   'lesson.streak.say.steady': 'Un día más aprendiendo. ¡Hasta mañana!',

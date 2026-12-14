@@ -17,6 +17,7 @@ import {
   resultsLine,
   resultsOutcome,
   streakMilestone,
+  streakMood,
   streakReveal,
   toLeagueTier,
   withOpened,
@@ -244,6 +245,9 @@ export function Results({
       <ShareWin text={streakShare(t, locale, results.streak.current)} />
     ) : null;
 
+  // A learner's very first streak day asks for tomorrow rather than just moving on.
+  const onwardWord = stage === 'week' && streakMood(results.streak) === 'start' ? t('lesson.streak.promise') : t('lesson.continue');
+
   let bar: React.ReactNode;
   if (stage === 'flame') {
     // The flame has the whole screen and moves on by itself.
@@ -266,7 +270,7 @@ export function Results({
         }
       >
         <Button size="lg" className="lesson-bar-go" onClick={onward}>
-          {t('lesson.continue')}
+          {onwardWord}
         </Button>
       </BarRow>
     );
@@ -292,7 +296,7 @@ export function Results({
     bar = (
       <BarRow start={shareButton}>
         <Button size="lg" className="lesson-bar-go" onClick={onward}>
-          {t('lesson.continue')}
+          {onwardWord}
         </Button>
       </BarRow>
     );

@@ -28,8 +28,9 @@ export interface HomeDay {
 }
 
 /**
- * The card's one next step: a reward waiting comes first (a chest, then today's Zêr), then the day's lesson (to keep
- * a streak, or to start one), then the quests still open, and with nothing left, that the day is done.
+ * The card's one next step: the day's lesson while it is not done (to keep a streak, or to start one), then a reward
+ * waiting (a chest, then today's Zêr), then the quests still open, and with nothing left, that the day is done. Learning
+ * leads so that rewards follow it rather than stand in for it.
  */
 export type HomeStep =
   | { kind: 'chest' }
@@ -39,9 +40,9 @@ export type HomeStep =
   | { kind: 'done' };
 
 export function homeStep(day: HomeDay): HomeStep {
+  if (!day.learnedToday) return { kind: 'lesson', keep: day.streak > 0 };
   if (day.chests > 0) return { kind: 'chest' };
   if (day.zer) return { kind: 'zer' };
-  if (!day.learnedToday) return { kind: 'lesson', keep: day.streak > 0 };
   if (day.questsLeft > 0) return { kind: 'quests', left: day.questsLeft };
   return { kind: 'done' };
 }
@@ -77,10 +78,9 @@ export interface HomeRow {
 
 export function homeRow(day: HomeRowDay): HomeRow {
   const step = homeStep(day);
-  const reward = step.kind === 'chest' || step.kind === 'zer';
   if (step.kind === 'done') return { mood: 'done', step, action: false };
-  if (day.learnedToday) return { mood: 'learned', step, action: reward };
-  if (day.daysLearned === 0 && !reward) return { mood: 'first', step, action: true };
+  if (day.learnedToday) return { mood: 'learned', step, action: step.kind === 'chest' || step.kind === 'zer' };
+  if (day.daysLearned === 0) return { mood: 'first', step, action: true };
   const late = !day.young && day.streak >= HOME_LATE_STREAK && day.hour >= 24 - HOME_LATE_HOURS;
   return { mood: late ? 'late' : 'todo', step, action: true };
 }
