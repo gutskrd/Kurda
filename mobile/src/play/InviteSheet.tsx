@@ -6,6 +6,7 @@ import { Pressable } from '../theme/Pressable';
 import { useReducedMotion } from '../a11y/useReducedMotion';
 import { haptic } from '../feedback/haptics';
 import {
+  DAILY_PLAY_USED,
   IMPOSTOR_CLUE_SECONDS,
   IMPOSTOR_DEFAULT_CLUE_SECONDS,
   MAX_INVITEES_PER_REQUEST,
@@ -16,6 +17,8 @@ import {
   impostorCategoryTone,
   meaningIn,
   STORY_DIALECTS,
+  dailyPlayOf,
+  type DailyPlays,
   type GameAccess,
   type GameDialect,
   type GameDifficulty,
@@ -24,6 +27,7 @@ import {
   type StoryListItem,
 } from '@kurda/shared';
 import { useAuth } from '../auth/AuthContext';
+import { mayOpenCodeGame, openHint } from './open-games';
 import { describeError, type Translate } from '../api/errors';
 import type { ApiError } from '../api/types';
 import type { RootNavigation } from '../navigation/rootStack';
@@ -39,7 +43,9 @@ import { StoryPresetFields, useCanHostOpen } from '../stories/SetupSheet';
 import { changeSetup, initialSetup, inviteSettings, type SetupState } from '../stories/setup';
 import { shownDialect, useStoryPrefs } from '../stories/prefs';
 import { Note, SectionLabel, Sheet } from '../stories/ui';
-import { createLobby, inviteFriends, type FriendSummary } from './api';
+import { createLobby, dailyPlays, inviteFriends, type FriendSummary } from './api';
+import { DailyRoundUsed } from '../games/DealRefused';
+import { formatCountdown } from '../i18n/format';
 import { FriendPicker, togglePick, useFriendsToAsk } from './FriendPicker';
 import { GAME_ICON, GAME_NAME_KEY } from './labels';
 import { DIFFICULTY_KEY, type Difficulty } from '../wordle/board';
@@ -132,7 +138,7 @@ function useRhymeDialects(enabled: boolean): readonly StoryDialect[] {
  * and closes into the lobby, or stays open in a lobby for more.
  */
 export function InviteSheet({ target, onClose }: { target: InviteTarget; onClose: () => void }): React.JSX.Element {
-  const { client } = useAuth();
+  const { client, user } = useAuth();
   const navigation = useNavigation<RootNavigation>();
   const { colors } = useTheme();
   const { t, locale } = useI18n();
@@ -167,7 +173,7 @@ export function InviteSheet({ target, onClose }: { target: InviteTarget; onClose
         (g !== 'quiz' || quizDialects.length > 0)),
   );
   const [quizQuestions, setQuizQuestions] = useState<string>(String(QUIZ_DEFAULT_QUESTIONS));
-  // A party game may be opened to any adult with its code, by a host the server lets open one; a group's stays the group's.
+  // A party game may be opened to anyone with its code in the host's age band (the server decides); a group's stays the group's.
   const [partyAccess, setPartyAccess] = useState<GameAccess>('friends');
   const [partyLevel, setPartyLevel] = useState<GameDifficulty>('beginner');
   const [clueSeconds, setClueSeconds] = useState<string>(String(IMPOSTOR_DEFAULT_CLUE_SECONDS));
@@ -185,12 +191,30 @@ export function InviteSheet({ target, onClose }: { target: InviteTarget; onClose
   const [picked, setPicked] = useState<string[]>(preselected ? [preselected] : []);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  /** Today's free round already played: said calmly, with when the next comes, never as a fault. */
+  const [dailyRefusal, setDailyRefusal] = useState<string | null>(null);
   /** An account limit (a chat mute blocks game cards too), shown as every send path shows it, with Account standing. */
   const [refusal, setRefusal] = useState<ApiError | null>(null);
   const refused = (e: ApiError): void => {
     if (restrictionOf(e)) setRefusal(e);
+    else if (e.code === DAILY_PLAY_USED) setDailyRefusal(describeError(e, t));
     else setError(inviteError(e, t));
   };
+  // Hosting a battle or a rhyme race uses the day's free round, so a spent one is said before anything is chosen.
+  const dailyGame = target.kind === 'lobby' ? null : dailyPlayOf(game);
+  const [plays, setPlays] = useState<DailyPlays | null>(null);
+  useEffect(() => {
+    if (!dailyGame) return;
+    let live = true;
+    void dailyPlays(client).then((res) => {
+      // An answer without the count (an older server) is read as no count rather than taken on trust.
+      if (live && res.ok && typeof res.data.unlimited === 'boolean' && Array.isArray(res.data.used)) setPlays(res.data);
+    });
+    return () => {
+      live = false;
+    };
+  }, [client, dailyGame]);
+  const roundSpent = dailyGame !== null && plays !== null && !plays.unlimited && plays.used.includes(dailyGame);
   const reduce = useReducedMotion();
   const [phase, setPhase] = useState<SendPhase>('picking');
   const [refusals, setRefusals] = useState(0);
@@ -256,11 +280,11 @@ export function InviteSheet({ target, onClose }: { target: InviteTarget; onClose
   const impostorParty = game === 'impostor' && target.kind !== 'lobby' ? partyChoice() : null;
   const impostorCategories = categoriesAt(useImpostorCategories(impostorParty && impostorOffer.length > 0 ? impostorParty.dialect : null), impostorParty?.level);
   const categoryNow = impostorCategories.some((c) => c.slug === category) ? category : '';
-  const mayOpen = canHostOpen && (target.kind === 'new' || target.kind === 'dm') && (game === 'impostor' || game === 'who-am-i' || game === 'quiz');
+  const mayOpen = (target.kind === 'new' || target.kind === 'dm') && game !== 'stories' && mayOpenCodeGame(user, game, canHostOpen);
   const access: GameAccess = mayOpen ? partyAccess : 'friends';
   const settings = (): Record<string, unknown> => {
-    if (game === 'wordle-battle') return { difficulty };
-    if (game === 'rhyme-match') return { dialect: rhymeDialect };
+    if (game === 'wordle-battle') return { difficulty, access };
+    if (game === 'rhyme-match') return { dialect: rhymeDialect, access };
     if (game === 'impostor') {
       const party = partyChoice();
       return { dialect: party.dialect, difficulty: party.level, clueSeconds: Number(clueSeconds), category: categoryNow || null, access };
@@ -268,7 +292,7 @@ export function InviteSheet({ target, onClose }: { target: InviteTarget; onClose
     if (game === 'last-letter') {
       // A Last Letter lobby uses one dialect the dictionary can check: the chosen one if offered.
       const wanted = dialect === 'sorani' ? 'ckb' : 'kmr';
-      return { dialect: letterDialects.includes(wanted) || letterDialects.length === 0 ? wanted : letterDialects[0] };
+      return { dialect: letterDialects.includes(wanted) || letterDialects.length === 0 ? wanted : letterDialects[0], access };
     }
     if (game === 'who-am-i') return { ...partySettings, access };
     if (game === 'quiz') {
@@ -293,6 +317,7 @@ export function InviteSheet({ target, onClose }: { target: InviteTarget; onClose
     if (busy) return;
     setBusy(true);
     setError(null);
+    setDailyRefusal(null);
     setRefusal(null);
     setSent(null);
     setPhase('sending');
@@ -358,6 +383,10 @@ export function InviteSheet({ target, onClose }: { target: InviteTarget; onClose
             <PickedTickets game={game} holders={holders} phase={phase} refused={refusals} />
           )}
           <SendErrorNotice error={refusal} onNavigate={onClose} style={styles.notice} />
+          {roundSpent && plays && !dailyRefusal ? (
+            <DailyRoundUsed text={t('error.code.dailyPlayUsed', { duration: formatCountdown(plays.resetsInSec * 1000, t) })} />
+          ) : null}
+          {dailyRefusal ? <DailyRoundUsed text={dailyRefusal} /> : null}
           {error ? <Note tone="danger" icon="alert">{error}</Note> : null}
           <ClayButton
             label={
@@ -370,7 +399,7 @@ export function InviteSheet({ target, onClose }: { target: InviteTarget; onClose
             tone="primary"
             size="large"
             busy={busy}
-            disabled={disabled || storyDisabled || partyDisabled}
+            disabled={disabled || storyDisabled || partyDisabled || roundSpent}
             onPress={() => void submit()}
           />
         </>
@@ -517,7 +546,7 @@ export function InviteSheet({ target, onClose }: { target: InviteTarget; onClose
                 labelOf={(v) => t(ACCESS_KEY[v])}
               />
               <Text style={[styles.hint, { color: colors.textSecondary }]}>
-                {partyAccess === 'open' ? t('stories.access.openHint') : t('stories.access.friendsHint')}
+                {partyAccess === 'open' ? t(openHint(game, user)) : t('stories.access.friendsHint')}
               </Text>
             </View>
           ) : null}

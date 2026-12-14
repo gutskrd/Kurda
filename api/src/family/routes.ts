@@ -34,7 +34,7 @@ import type { PairingWatch } from './pairing-watch.js';
  *   POST   /me/family/teens/:teenId                     the owner adds a teen they supervise
  *   POST   /me/family/children        { name, birthYear, birthMonth, avatar, consent }   a parent makes a child's profile (10 a day)
  *   GET    /me/family/children/:childId                 one child: profile, switches, consent, devices
- *   PATCH  /me/family/children/:childId  { name?, avatar?, remindersAllowed? }
+ *   PATCH  /me/family/children/:childId  { name?, avatar?, remindersAllowed?, codeGamesAllowed? }
  *   DELETE /me/family/children/:childId                 deleted now, with everything in it
  *   POST   /me/family/children/:childId/export          the child's data, as their parent's download
  *   GET    /me/family/children/:childId/export
@@ -94,6 +94,7 @@ const childPatchBody = z
     name: z.string().min(1).max(CHILD_NAME_MAX * 2).optional(),
     avatar: z.string().min(1).max(40).optional(),
     remindersAllowed: z.boolean().optional(),
+    codeGamesAllowed: z.boolean().optional(),
   })
   .refine((b) => Object.keys(b).length > 0, { message: 'nothing to change' });
 const convertBody = z.strictObject({

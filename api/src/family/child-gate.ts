@@ -8,8 +8,8 @@ import { assertNotPaused } from '../parental/supervision.js';
  * listed here, each an exact `METHOD /route`, and is refused everything else, so a route added later is closed to
  * children until someone decides it belongs. A child learns (lessons, practice, stories read aloud, riddles, proverbs,
  * the alphabet, the dictionary, their garden, streaks, XP, badges, looks they own, games on one phone and quiz nights their
- * own family hosts) and never meets anyone else: no chat, friends, posts, letters, other online games, boards, profiles,
- * uploads, gifts, shop or analytics.
+ * own family hosts, or, once a parent allows it, someone else's open quiz night, where they stay nameless) and never talks
+ * to anyone else: no chat, friends, posts, letters, other online games, boards, profiles, uploads, gifts, shop or analytics.
  *
  * A child's session is for the phone app alone, so any request from a browser (which always says its origin) is
  * refused too; outside production a developer's own machine may run the phone app in a browser.

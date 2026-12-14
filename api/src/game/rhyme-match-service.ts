@@ -36,7 +36,7 @@ const DEFAULT_WINDOW_MS = 60_000;
 const MIN_WINDOW_MS = 30_000;
 const MAX_WINDOW_MS = 180_000;
 
-export type CreateResult = { ok: true; match: RhymeMatchState } | { ok: false; reason: 'empty-lexicon' | 'open-needs-adult' };
+export type CreateResult = { ok: true; match: RhymeMatchState } | { ok: false; reason: 'empty-lexicon' | 'open-not-allowed' };
 export type JoinResult =
   | { ok: true; match: RhymeMatchState }
   | { ok: false; reason: 'not-found' | 'not-open' | 'full' | 'already-joined' };
@@ -183,7 +183,7 @@ export class RhymeMatchService {
     },
   ): Promise<CreateResult> {
     const access = opts.access ?? 'friends';
-    if (access === 'open' && !(await mayHostOpen(this.pool, userId))) return { ok: false, reason: 'open-needs-adult' };
+    if (access === 'open' && !(await mayHostOpen(this.pool, userId, 'rhyme-match'))) return { ok: false, reason: 'open-not-allowed' };
     const dialect = opts.dialect ?? 'kurmanci';
     const prompt = await pickRhymePrompt(this.pool, dialect, { recent: await recentRhymePrompts(this.pool, [userId], dialect) });
     if (!prompt) return { ok: false, reason: 'empty-lexicon' };
@@ -221,7 +221,7 @@ export class RhymeMatchService {
         cancelled = true;
         return { ok: false, reason: 'not-found' };
       }
-      if (!(await mayJoin(client, match, seats, userId))) return { ok: false, reason: 'not-found' };
+      if (!(await mayJoin(client, T, match, seats, userId))) return { ok: false, reason: 'not-found' };
       if (match.status !== 'lobby') return { ok: false, reason: 'not-open' };
       if (present(seats).length >= match.max_players) return { ok: false, reason: 'full' };
       const seat = await takeSeat(client, T, matchId);
@@ -327,7 +327,7 @@ export class RhymeMatchService {
       await this.settle(match, now);
       return { ok: true, match: await this.state(matchId, userId) };
     }
-    if (!(await mayJoin(this.pool, match, seats, userId))) return { ok: false, reason: 'not-found' };
+    if (!(await mayJoin(this.pool, T, match, seats, userId))) return { ok: false, reason: 'not-found' };
     if (match.status === 'lobby' && !lobbyIdle(match, now)) return { ok: true, match: await this.state(matchId, userId) };
     if (match.status === 'active' || match.status === 'finished') return { ok: false, reason: 'started' };
     return { ok: false, reason: 'not-found' };
@@ -522,10 +522,11 @@ export class RhymeMatchService {
       if (!prompt) return { ok: false, reason: 'empty-lexicon' };
       const host = pair.find((s) => s.user_id === match.created_by) ?? pair[0]!;
       const other = pair.find((s) => s !== host)!;
-      const access: GameAccess = match.access === 'open' && (await mayHostOpen(client, host.user_id)) ? 'open' : 'friends';
+      const access: GameAccess = match.access === 'open' && (await mayHostOpen(client, host.user_id, 'rhyme-match')) ? 'open' : 'friends';
       const allowed = await canJoin(client, {
         joinerId: other.user_id,
         hostId: host.user_id,
+        game: 'rhyme-match',
         access,
         memberIds: [host.user_id],
         chatGroupId: match.chat_group_id,
@@ -569,7 +570,7 @@ export class RhymeMatchService {
       if (match.status !== 'finished') return { ok: false, reason: 'not-finished' };
       if (match.created_by !== hostId) return { ok: false, reason: 'forbidden' };
       if (!prompt) return { ok: false, reason: 'empty-lexicon' };
-      const access: GameAccess = match.access === 'open' && (await mayHostOpen(client, hostId)) ? 'open' : 'friends';
+      const access: GameAccess = match.access === 'open' && (await mayHostOpen(client, hostId, 'rhyme-match')) ? 'open' : 'friends';
       const m = await client.query<{ id: string }>(
         `INSERT INTO rhyme_matches (created_by, dialect, prompt, window_ms, max_players, access, chat_group_id, rematch_of, updated_at)
          VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) RETURNING id`,

@@ -39,8 +39,8 @@ export function registerRhymeMatchRoutes(server: FastifyInstance, deps: Omit<Rhy
     const body = req.body;
     const res = await dailyPlayFor(server).around(userId, 'rhyme', () => matches.create(userId, body), (r) => r.ok);
     if (!res.ok) {
-      if (res.reason === 'open-needs-adult') {
-        return reply.code(403).send({ code: 'OPEN_GAMES_ADULTS_ONLY', message: 'only adults can open a game to everyone' });
+      if (res.reason === 'open-not-allowed') {
+        return reply.code(403).send({ code: 'OPEN_GAMES_ADULTS_ONLY', message: 'this account cannot open a game to people who are not friends' });
       }
       return reply.code(503).send({ code: 'EMPTY_LEXICON', message: 'no words available for play' });
     }

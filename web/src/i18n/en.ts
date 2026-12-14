@@ -2928,7 +2928,7 @@ export const en = {
   'stories.error.inGame': 'You’re in a game on this story with others right now. Finish that one first.',
   'stories.error.noStory': 'No story of that length yet. Try another length.',
   'stories.error.notFound': 'This game isn’t available. It may have ended, or it may be only for the host’s friends.',
-  'stories.error.openNotAllowed': 'Only adults can open a game to people who aren’t their friends.',
+  'stories.error.openNotAllowed': 'This account can’t open a game to people who aren’t your friends.',
   'stories.error.started': 'This game has already started.',
   'stories.error.tooLate': 'Time ran out before your answer arrived, so it didn’t count.',
   'stories.error.tooMany': 'You’re already hosting three games. Finish or leave one first.',
@@ -3071,7 +3071,7 @@ export const en = {
   'stories.check.resultCapped': 'You had already checked this story {count} times today, so this one earned no XP, but it still counted as learning.',
   'stories.setup.access': 'Who can join',
   'stories.setup.accessFriends': 'My friends',
-  'stories.setup.accessOpen': 'Anyone 18+ with the code',
+  'stories.setup.accessOpen': 'Anyone with the code',
   'stories.setup.create': 'Create game',
   'stories.setup.editTitle': 'Game settings',
   'stories.setup.mode': 'Who’s playing',
@@ -3429,7 +3429,9 @@ export const en = {
   'play.code.shareCopied': 'Invite copied. Paste it in a message to your friend.',
   'play.code.shareTap': 'Or tap to join:',
   'play.code.hint': 'Friends open Games › Join with a code and type it in.',
-  'play.code.hintOpen': 'Any adult can join with it: Games › Join with a code.',
+  'play.code.hintOpen': 'Adults can join with the code: Games › Join with a code.',
+  'play.code.hintOpenAll': 'Anyone can join with the code: Games › Join with a code. This game has no chat.',
+  'play.code.hintOpenTeen': 'Other teens can join with the code: Games › Join with a code. It stays closed to adults.',
   'play.join.title': 'Join with a code',
   'play.join.cardBody': 'Got a code from a friend? Type it in and you’re in their game.',
   'play.join.cardAction': 'Enter code',
@@ -3608,7 +3610,7 @@ export const en = {
   'games.couch.way.odd': 'Odd word out',
   'games.couch.way.classic.note': 'The impostor is told only the category.',
   'games.couch.way.blind.note': 'The impostor is told nothing at all.',
-  'games.couch.way.odd.note': 'Nobody is told who the impostor is, not even the impostor: their word is simply a different one.',
+  'games.couch.way.odd.note': 'The impostor has a different word and doesn’t know it.',
   'games.couch.oddFallback': 'No odd word this time, so this game is classic.',
   'games.couch.impostors': 'Impostors',
   'games.couch.anyCategory': 'Any',
@@ -3894,7 +3896,7 @@ export const en = {
   'legal.contents': 'On this page',
   'reconsent.title': 'We’ve updated our Terms and Privacy policy',
   'reconsent.body':
-    'They now say more plainly what we keep and why, how our automatic checks work, what you can do about it, and what happens if Hevalo changes or closes. Please read them and agree to keep using Hevalo.',
+    'They now say who sees your name in games opened with a code, which open games are for one age group, and that a parent can let their child join games that have no chat. Please read them and agree to keep using Hevalo.',
   'reconsent.agree': 'Agree and continue',
   'reconsent.leave': 'I don’t agree: delete my account',
   'reconsent.failed': 'That didn’t go through. Please try again.',
@@ -4188,6 +4190,8 @@ export const en = {
     'Community posts by learners of 18 or over can be read by anyone, also without an account, and can appear in search engines. What learners under 18 write is shown only to them and their friends. Messages and letters go only to the people you send them to.',
   'privacy.visibility.rankings':
     'The rankings show a username, a picture and a score: XP this week, all the XP ever earned, or the Zêr someone holds now. The rankings of everyone and of a country can be seen also without an account, and list only adults whose profile is visible to anyone or to Hevalo learners; friends see each other on their friends’ rankings, and the others in your weekly league see your username and XP. Everyone, the Hevalo team included, is ranked by the same rules. Turning off Weekly leagues in Settings takes you off every ranking; with your profile visible only to friends you are on your friends’ rankings alone, and with it visible to nobody, on none.',
+  'privacy.visibility.games':
+    'In a game opened to anyone with its code, other players see your name and picture only if they are your friends or everyone playing is an adult; otherwise you show as “Player” and a number. Open games where players write to each other are kept to one age group, adults or 13 to 17; the others have no chat and are open to every age.',
   'privacy.visibility.block': 'You can block anyone. Somebody you block can no longer find or contact you.',
   'privacy.safety.title': 'Keeping it safe',
   'privacy.safety.body':
@@ -4203,7 +4207,7 @@ export const en = {
   'privacy.children.profiles':
     'Children under 13 cannot make an account. A parent can make a child profile for a child of 6 to 12 in the Hevalo app, and the parent’s consent is recorded when they do; we then email the parent to confirm it, with a link to delete the profile. A child profile holds only: a first name or nickname, the month and year of birth, a picture chosen from Hevalo’s own avatars, the child’s learning (lessons, answers, XP, streaks, badges and their garden), how long they use the app each day for the parent’s limits, the phones the child is signed in on, and, if the parent allows reminders, a notification token. Hevalo never asks a child for an email address, phone number, photo, voice recording or location, and keeps no record of the internet address a child uses.',
   'privacy.children.use':
-    'We use this only to run the child’s learning and the parent’s controls. A child cannot chat, post, add friends, write letters, play online with anyone outside their family or appear in rankings, and nothing about a child is shown outside their family. Nothing can be bought on a child profile: a child can only ask, and a parent decides. Children’s data is never used for advertising, never sold and never shared, except with the companies that host Hevalo, send its emails to the parent and deliver its notifications, which may use it only to do that for us.',
+    'We use this only to run the child’s learning and the parent’s controls. A child cannot chat, post, add friends, write letters or appear in rankings, and plays online only with their family, unless a parent lets them join games without chat using someone else’s code. In those games the other players see only the child’s moves, never their name or picture, and nobody can write to them. Nothing else about a child is shown outside their family. Nothing can be bought on a child profile: a child can only ask, and a parent decides. Children’s data is never used for advertising, never sold and never shared, except with the companies that host Hevalo, send its emails to the parent and deliver its notifications, which may use it only to do that for us.',
   'privacy.children.parents':
     'A parent can see their child’s learning, download all of the child’s data and delete the profile at any time in the app; deleting it removes everything about the child at once and stops anything more being collected. A child profile unused for 12 months is deleted, after we email the parent a month before, and a parent who deletes their own account deletes their children’s profiles with it. Nothing a child did is kept after their profile is deleted, except a record that the parent gave or withdrew consent, without the child’s name or birth date, for three years. Questions or requests about a child’s data can be sent to the email address or phone number at the top of this page.',
   'privacy.processors.lead': 'A few companies work for Hevalo and may use personal data only on our instructions:',

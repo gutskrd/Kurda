@@ -315,9 +315,9 @@ describe.skipIf(!DATABASE_URL)('play: invites, cards and playing again (integrat
     const tooMany = Array.from({ length: MAX_INVITEES_PER_REQUEST + 1 }, () => crypto.randomUUID());
     expect((await call(host, 'POST', '/play/invites', { game: 'wordle-battle', lobbyId: made.lobbyId, userIds: tooMany })).status).toBe(400);
 
-    // a minor cannot open a game to everyone
-    const minorOpen = await call(minor, 'POST', '/play/lobbies', { game: 'wordle-battle', settings: { access: 'open' } });
-    expect(minorOpen).toMatchObject({ status: 403, body: { code: 'OPEN_GAMES_ADULTS_ONLY' } });
+    // a teen may open a game to other teens
+    const teenOpen = await call(minor, 'POST', '/play/lobbies', { game: 'wordle-battle', settings: { access: 'open' } });
+    expect(teenOpen.status).toBe(201);
     // settings that are not presets are refused
     const bad = await call(host, 'POST', '/play/lobbies', { game: 'wordle-battle', settings: { difficulty: 'impossible' } });
     expect(bad).toMatchObject({ status: 400, body: { code: 'BAD_SETTINGS' } });
@@ -334,9 +334,9 @@ describe.skipIf(!DATABASE_URL)('play: invites, cards and playing again (integrat
     const pushed = vi.spyOn(MessagePushes.prototype, 'direct');
     const pushedTo = (userId: string) => pushed.mock.calls.filter(([, to]) => to === userId);
 
-    // An open game and a minor friend: counted, listed and carded like an adult friend, so `invited` reveals nothing about
-    // which friends are children.
-    const open = await lobby(host, [adult.id, minor.id], { settings: { access: 'open' } });
+    // An adult's open game whose players write to each other, and a minor friend: counted, listed and carded like an adult
+    // friend, so `invited` reveals nothing about which friends are children.
+    const open = await storyLobby(host, 'group', await story('open12'), [adult.id, minor.id], 'open');
     expect(open.invited).toBe(2);
     const outgoing = (await call(host, 'GET', '/play/invites')).body.outgoing.find(
       (g: { lobbyId: string }) => g.lobbyId === open.lobbyId,
@@ -352,7 +352,7 @@ describe.skipIf(!DATABASE_URL)('play: invites, cards and playing again (integrat
     expect(pushedTo(minor.id)).toEqual([]);
     expect((await pool.query(`SELECT 1 FROM notifications WHERE user_id = $1`, [minor.id])).rowCount).toBe(0);
     expect((await call(minor, 'GET', '/play/invites')).body.incoming).toEqual([]);
-    expect((await call(minor, 'GET', `/play/cards/wordle-battle/${open.lobbyId}`)).body.status).toBe('unavailable');
+    expect((await call(minor, 'GET', `/play/cards/stories/${open.lobbyId}`)).body.status).toBe('unavailable');
     // an invite they were never shown is not theirs to answer, and it stays pending for the host
     const held = (await inviteOf(open.lobbyId, minor.id))!;
     expect((await call(minor, 'POST', `/play/invites/${held.id}/accept`)).status).toBe(404);
@@ -577,10 +577,10 @@ describe.skipIf(!DATABASE_URL)('play: invites, cards and playing again (integrat
     storyIds.push(s.id);
     return s.id;
   };
-  const storyLobby = async (host: User, mode: 'duo' | 'group', storyId: string, invite: string[]) => {
+  const storyLobby = async (host: User, mode: 'duo' | 'group', storyId: string, invite: string[], access: 'friends' | 'open' = 'friends') => {
     const res = await call(host, 'POST', '/play/lobbies', {
       game: 'stories',
-      settings: { mode, storyId, questionCount: 3, timerSeconds: 0, textDuring: 'visible', access: 'friends' },
+      settings: { mode, storyId, questionCount: 3, timerSeconds: 0, textDuring: 'visible', access },
       invite,
     });
     expect(res.status, JSON.stringify(res.body)).toBe(201);

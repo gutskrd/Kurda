@@ -1,6 +1,6 @@
 import type pg from 'pg';
 import type { GameAccess } from '@kurda/shared';
-import { areFriendsSql, notKnownAdultSql } from '../users/age.js';
+import { areFriendsSql, playBandSql } from '../users/age.js';
 
 type Executor = Pick<pg.Pool, 'query'>;
 
@@ -11,7 +11,8 @@ export interface JoinFacts {
   /** a block, either way, between the joiner and anyone in the game (present, gone or removed) */
   blocked: boolean;
   access: GameAccess;
-  joinerIsKnownAdult: boolean;
+  /** the joiner is in the host's age band (`playBandSql`), which an account without a band never is */
+  sameBandAsHost: boolean;
   /** the joiner is the host (coming back to their own game) */
   isHost: boolean;
   friendsWithHost: boolean;
@@ -25,8 +26,8 @@ export interface JoinFacts {
  *
  * Never anyone the host removed, nor anyone with a block either way against anyone in the game (checked against the
  * whole roster, so a block keeps someone out of every lobby you are in). Then:
- * - an 'open' game takes known adults only: a minor or an account of unknown age never joins, even as the host's
- *   friend, so a child is never in a game strangers can enter;
+ * - an 'open' game takes only the host's age band (13–17 or 18+), even as the host's friend, and a guest, a
+ *   child's profile or an account of unknown age joins none, so no adult stranger is ever in a teen's game;
  * - a 'friends' game takes the host's accepted friends and the members of a group chat it was shared into. Groups are
  *   private (owners and admins add only their own friends), so that brings nobody new to a child.
  *
@@ -37,7 +38,7 @@ export interface JoinFacts {
  */
 export function canJoin(f: JoinFacts): boolean {
   if (f.removed || f.blocked) return false;
-  if (f.access === 'open') return f.joinerIsKnownAdult;
+  if (f.access === 'open') return f.sameBandAsHost;
   return f.isHost || f.friendsWithHost || f.inSharedGroup;
 }
 
@@ -50,7 +51,7 @@ export async function joinFacts(
   const res = await executor.query<{
     removed: boolean;
     blocked: boolean;
-    adult: boolean;
+    same_band: boolean;
     friends: boolean;
     in_group: boolean;
   }>(
@@ -59,7 +60,8 @@ export async function joinFacts(
        EXISTS (SELECT 1 FROM story_game_players p JOIN blocks b
                  ON (b.blocker_id = p.user_id AND b.blocked_id = $2) OR (b.blocker_id = $2 AND b.blocked_id = p.user_id)
                 WHERE p.game_id = $1 AND p.user_id <> $2) AS blocked,
-       COALESCE((SELECT NOT ${notKnownAdultSql('u')} FROM users u WHERE u.id = $2 AND u.deleted_at IS NULL), false) AS adult,
+       COALESCE((SELECT ${playBandSql('u')} = ${playBandSql('h')} FROM users u, users h
+                  WHERE u.id = $2 AND u.deleted_at IS NULL AND h.id = $3 AND h.deleted_at IS NULL), false) AS same_band,
        ($3::uuid IS NOT NULL AND ${areFriendsSql('$2::uuid', '$3::uuid')}) AS friends,
        ($4::uuid IS NOT NULL AND EXISTS (
           SELECT 1 FROM group_members gm JOIN groups g ON g.id = gm.group_id
@@ -72,18 +74,9 @@ export async function joinFacts(
     removed: r.removed,
     blocked: r.blocked,
     access: game.access,
-    joinerIsKnownAdult: r.adult,
+    sameBandAsHost: r.same_band,
     isHost: game.hostId === joinerId,
     friendsWithHost: r.friends,
     inSharedGroup: r.in_group,
   };
-}
-
-/** Whether someone is a known adult right now (may host an open game). */
-export async function isKnownAdult(executor: Executor, userId: string): Promise<boolean> {
-  const res = await executor.query<{ adult: boolean }>(
-    `SELECT NOT ${notKnownAdultSql('u')} AS adult FROM users u WHERE u.id = $1 AND u.deleted_at IS NULL`,
-    [userId],
-  );
-  return res.rows[0]?.adult ?? false;
 }

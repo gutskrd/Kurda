@@ -1,6 +1,6 @@
 /**
  * The multiplayer engine and Tîpa Dawî through the routes against real Postgres: a lobby from invite to rematch, turns
- * running out, players going away or leaving, per-player views, placement XP and Game Ranks, the join rule for minors
+ * running out, players going away or leaving, per-player views, placement XP and Game Ranks, the join rule by age band
  * and blocks, reports by seat, and the database's game lists.
  */
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
@@ -331,19 +331,16 @@ describe.skipIf(!DATABASE_URL || !REDIS_URL)('multiplayer learning games (integr
     expect((await pool.query(`SELECT status, code FROM game_lobbies WHERE id = $1`, [idle])).rows[0]).toEqual({ status: 'cancelled', code: null });
   });
 
-  it('keeps open games to known adults, and a block keeps two people out of each other’s games', async () => {
+  it('lets anyone with the code into an open game nobody types in, a teen too, and a block keeps two people out of each other’s games', async () => {
     const adult = await register('safe_a');
     const minor = await register('safe_m', 14);
     const other = await register('safe_o');
-    // a minor cannot open a game to everyone
-    const open = await call(minor, 'POST', '/play/lobbies', { game: 'last-letter', settings: { dialect: 'kmr', access: 'open' } });
-    expect(open.status).toBe(403);
     const id = await lobby(adult, { access: 'open' });
     const code = (await view(adult, id)).code!;
-    // a minor never joins an open game, even as the host's friend
-    await befriend(pool, adult.id, minor.id);
-    expect((await call(minor, 'POST', '/play/join', { code })).status).toBe(404);
-    // a stranger adult may, until a block either way
+    // a teen who is a stranger joins with the code, and with a teen at the table nobody there is named
+    expect((await call(minor, 'POST', '/play/join', { code })).status).toBe(200);
+    expect((await view(minor, id)).players.find((p) => p.isHost)!.name).toBeNull();
+    // a stranger adult may too, until a block either way
     await block(pool, other.id, adult.id);
     expect((await call(other, 'POST', '/play/join', { code })).status).toBe(404);
     const card = await call(other, 'GET', `/play/cards/last-letter/${id}`);

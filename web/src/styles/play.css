@@ -75,16 +75,51 @@
 .invite-friend:hover {
   background: var(--surface);
 }
+/* the tick box: still the native checkbox, drawn round to match the app's ticks, and filled with the ink once ticked */
 .invite-friend input {
   flex: none;
-  width: 20px;
-  height: 20px;
+  display: grid;
+  place-content: center;
+  width: 24px;
+  height: 24px;
   margin: 0;
+  border: 2px solid var(--border-strong);
+  border-radius: 50%;
+  background: transparent;
   cursor: pointer;
+  appearance: none;
+  transition:
+    background var(--dur-fast) ease,
+    border-color var(--dur-fast) ease;
+}
+.invite-friend input::before {
+  content: '';
+  width: 10px;
+  height: 6px;
+  margin-top: -2px;
+  border-left: 2.5px solid var(--app-bg);
+  border-bottom: 2.5px solid var(--app-bg);
+  transform: rotate(-45deg) scale(0);
+  transition: transform var(--dur-fast) var(--ease-out);
+}
+.invite-friend input:checked {
+  border-color: var(--ink);
+  background: var(--ink);
+}
+.invite-friend input:checked::before {
+  transform: rotate(-45deg) scale(1);
+}
+.invite-friend input:focus-visible {
+  outline: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .invite-friend input,
+  .invite-friend input::before {
+    transition: none;
+  }
 }
 .invite-friend.is-on {
   background: var(--surface-2);
-  border-color: var(--border-strong);
 }
 .invite-friend:has(input:focus-visible) {
   outline: 2px solid var(--focus);

@@ -365,7 +365,9 @@ describe('Xapînok, the room', () => {
   it('says how many each way of playing seats', async () => {
     serve({ ...offered(true), ...categories });
     renderPlay(<Impostor />, { route: '/app/games/impostor' });
-    expect(await screen.findByText('Party game · 3 to 8 online · up to 10 on one phone')).toBeInTheDocument();
+    // The parts keep a no-break space before each dot, so a line never starts with one.
+    const meta = await screen.findByText((_, el) => el?.classList.contains('imp-hero-meta') === true);
+    expect(meta.textContent?.replace(/\u00a0/g, ' ')).toBe('Party game · 3 to 8 online · up to 10 on one phone');
   });
 
   it('says the host is away while they are, and that they left once they have', async () => {

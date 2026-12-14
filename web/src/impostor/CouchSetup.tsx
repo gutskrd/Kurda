@@ -172,13 +172,13 @@ export function CouchSetup({
             first={12}
             moreLabel={(count) => t('common.showMoreCount', { count })}
             options={[
-              { value: '', label: t('games.couch.anyCategory'), art: <CategoryArt category={null} size={52} />, tone: impostorCategoryTone(null) },
+              { value: '', label: t('games.couch.anyCategory'), art: <CategoryArt category={null} size={48} />, tone: impostorCategoryTone(null) },
               ...impostorCategoriesInOrder(level.categories).map((c) => ({
                 value: c.slug,
                 label: c.ku,
                 hint: meaningIn(c.meanings, locale) ?? undefined,
                 lang: script.lang,
-                art: <CategoryArt category={c.slug} size={52} />,
+                art: <CategoryArt category={c.slug} size={48} />,
                 tone: impostorCategoryTone(c.slug),
               })),
             ]}

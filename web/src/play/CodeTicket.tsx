@@ -9,6 +9,7 @@ import { prefersReducedMotion, useInFront } from '../lib/motion';
 import { shareOrCopy } from '../lib/shareOrCopy';
 import { TicketBody, TicketStub, ticketClass } from '../ui/Ticket';
 import { GAME_NAME_KEY } from './playApi';
+import { openCodeHint } from './open-games';
 
 /**
  * A lobby's join code as an upright ticket (ui/Ticket.tsx), the same for every game's lobby; friends type it in
@@ -167,7 +168,7 @@ export function CodeTicket({
           </Button>
           {invite}
         </div>
-        <p className="code-ticket-hint">{access === 'open' ? t('play.code.hintOpen') : t('play.code.hint')}</p>
+        <p className="code-ticket-hint">{t(access === 'open' ? openCodeHint(game, user) : 'play.code.hint')}</p>
       </TicketBody>
       {/* The toast, announced as it appears and gone on its own. */}
       <p className="code-ticket-notes" role="status">

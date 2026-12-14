@@ -1,15 +1,22 @@
 import type pg from 'pg';
-import type { GameAccess } from '@kurda/shared';
+import { playersWrite, type GameAccess, type PlayGame } from '@kurda/shared';
 import { resolveAvatarUrl, type PublicUrl } from '../cosmetics/access.js';
-import { areFriendsSql, notKnownAdultSql } from '../users/age.js';
+import { ADULT_PLAY_BAND, areFriendsSql, playBandSql } from '../users/age.js';
 
 type Executor = Pick<pg.Pool, 'query'>;
+
+/** An account that may meet strangers in a chat-free game: never a guest, and a child's profile only with its parent's yes. */
+const meetsStrangersSql = (u: string): string =>
+  `(NOT ${u}.guest AND (${u}.kind IS DISTINCT FROM 'child'
+     OR EXISTS (SELECT 1 FROM child_profiles cp WHERE cp.user_id = ${u}.id AND cp.code_games_allowed)))`;
 
 /** What the join rule looks at, for one person and one game. */
 export interface JoinCheck {
   joinerId: string;
   /** null when the host's account is gone: nobody new joins a game without one */
   hostId: string | null;
+  /** An open game keeps to the host's age band where its players write to each other (`playersWrite`). */
+  game: PlayGame;
   access: GameAccess;
   /** everyone in the game the host has not removed — still there or gone */
   memberIds: readonly string[];
@@ -20,12 +27,15 @@ export interface JoinCheck {
 }
 
 /**
- * Who may join a game, one rule for Peyvok Battle, Rhyme Match and Stories.
+ * Who may join a game, one rule for every online game.
  * Never anyone the host removed, and never anyone with a block either way against anyone in the game, present or
  * gone. Then:
  *
- * - an 'open' game takes only known adults, friends of the host included; only a known adult can open one, so a child
- *   is never in a game strangers can walk into;
+ * - an 'open' chat-free game takes anyone with its code, of any age, a child's profile once its parent says yes: nobody
+ *   can write to anyone there, and strangers stay nameless unless everyone at the table is an adult (`identities`);
+ * - an 'open' game whose players write to each other takes only people in the host's age band (`playBandSql`: 13–17
+ *   or 18+), friends of the host included. Child profiles and accounts of unknown age have no band, so they never open
+ *   one or walk into one, and no adult is ever in a teen's;
  * - a 'friends' game takes the host's friends and the members of a group chat it was shared into, while the host is
  *   still a member. Every group is private and filled by members' own friends, so this brings no stranger to a child.
  *
@@ -48,12 +58,14 @@ export async function canJoinEach(
   if (game.hostId === null || asked.length === 0) return joiners.map(() => false);
   // everyone in the game; a joiner is left out of their own block check
   const everyone = [...new Set([game.hostId, ...game.memberIds])];
-  const res = await executor.query<{ n: number; blocked: boolean; adult: boolean; friends: boolean; in_group: boolean }>(
+  const res = await executor.query<{ n: number; blocked: boolean; account: boolean; same_band: boolean; friends: boolean; in_group: boolean }>(
     `SELECT t.n::int AS n,
+       EXISTS (SELECT 1 FROM users u WHERE u.id = t.id AND u.deleted_at IS NULL AND ${meetsStrangersSql('u')}) AS account,
        EXISTS (SELECT 1 FROM blocks b
                 WHERE (b.blocker_id = t.id AND b.blocked_id = ANY($2::uuid[]) AND b.blocked_id <> t.id)
                    OR (b.blocked_id = t.id AND b.blocker_id = ANY($2::uuid[]) AND b.blocker_id <> t.id)) AS blocked,
-       COALESCE((SELECT NOT ${notKnownAdultSql('u')} FROM users u WHERE u.id = t.id AND u.deleted_at IS NULL), false) AS adult,
+       COALESCE((SELECT ${playBandSql('u')} = ${playBandSql('h')} FROM users u, users h
+                  WHERE u.id = t.id AND u.deleted_at IS NULL AND h.id = $3 AND h.deleted_at IS NULL), false) AS same_band,
        ${areFriendsSql('t.id', '$3::uuid')} AS friends,
        ($4::uuid IS NOT NULL AND EXISTS (
           SELECT 1 FROM group_members gm JOIN groups g ON g.id = gm.group_id
@@ -67,7 +79,7 @@ export async function canJoinEach(
   for (const r of res.rows) {
     const id = asked[r.n - 1]!.id;
     if (r.blocked) allowed.set(id, false);
-    else if (game.access === 'open') allowed.set(id, r.adult);
+    else if (game.access === 'open') allowed.set(id, playersWrite(game.game) ? r.same_band : r.account);
     else allowed.set(id, id === game.hostId || r.friends || r.in_group);
   }
   return joiners.map((j) => !j.removed && allowed.get(j.id) === true);
@@ -85,7 +97,7 @@ export interface Kin {
  * included, besides whom `canJoin` admits; a child's profile joins only such a lobby, and only its own family's. Asked
  * beside `canJoin`, with the same no for a block either way against anyone in the game.
  */
-export async function kinOf(executor: Executor, check: Omit<JoinCheck, 'access' | 'chatGroupId' | 'removed'>): Promise<Kin> {
+export async function kinOf(executor: Executor, check: Pick<JoinCheck, 'joinerId' | 'hostId' | 'memberIds'>): Promise<Kin> {
   if (check.hostId === null) return { child: false, family: false };
   const everyone = [...new Set([check.hostId, ...check.memberIds])];
   const res = await executor.query<{ child: boolean; family: boolean }>(
@@ -103,8 +115,9 @@ export async function kinOf(executor: Executor, check: Omit<JoinCheck, 'access' 
 
 /**
  * The players `viewerId` may not exchange free text with in a game where players write to each other: anyone with a
- * block either way, and, when either is a minor or of unknown age, anyone not their friend. Symmetric, so neither
- * sees what the other may not. This keeps a child in a friends lobby of strangers from writing to or reading them.
+ * block either way, and anyone not their friend outside their own age band (`playBandSql`). Two strangers of one band
+ * may trade a game's short, checked clues; strangers of different bands, or anyone without a band, may not. Symmetric,
+ * so neither sees what the other may not.
  */
 export async function textApart(executor: Executor, viewerId: string, otherIds: readonly string[]): Promise<Set<string>> {
   const others = [...new Set(otherIds)].filter((id) => id !== viewerId);
@@ -114,7 +127,7 @@ export async function textApart(executor: Executor, viewerId: string, otherIds: 
       WHERE v.id = $1
         AND (EXISTS (SELECT 1 FROM blocks b
                       WHERE (b.blocker_id = v.id AND b.blocked_id = o.id) OR (b.blocker_id = o.id AND b.blocked_id = v.id))
-             OR ((${notKnownAdultSql('v')} OR ${notKnownAdultSql('o')}) AND NOT ${areFriendsSql('v.id', 'o.id')}))`,
+             OR (NOT COALESCE(${playBandSql('v')} = ${playBandSql('o')}, false) AND NOT ${areFriendsSql('v.id', 'o.id')}))`,
     [viewerId, others],
   );
   return new Set(res.rows.map((r) => r.id));
@@ -122,19 +135,25 @@ export async function textApart(executor: Executor, viewerId: string, otherIds: 
 
 /**
  * Whether `joinerId` may sit with these members in a game where players write to each other: none is someone they may
- * not exchange text with (`textApart`). Asked alongside `canJoin`, so minors only ever sit with their friends.
+ * not exchange text with (`textApart`). Asked alongside `canJoin`, so a teen sits with strangers only of their own band.
  */
 export async function maySitTogether(executor: Executor, joinerId: string, memberIds: readonly string[]): Promise<boolean> {
   return (await textApart(executor, joinerId, memberIds)).size === 0;
 }
 
-/** Whether someone may open a game to every adult with the link: a known adult now. */
-export async function mayHostOpen(executor: Executor, userId: string): Promise<boolean> {
-  const res = await executor.query<{ adult: boolean }>(
-    `SELECT NOT ${notKnownAdultSql('u')} AS adult FROM users u WHERE u.id = $1 AND u.deleted_at IS NULL`,
+/**
+ * Whether someone may open `game` to anyone with its code: for a chat-free game, everyone who may join one
+ * (`meetsStrangersSql`); for one whose players write to each other, only someone with an age band (`playBandSql`), whose
+ * game then keeps to that band. Never a guest.
+ */
+export async function mayHostOpen(executor: Executor, userId: string, game: PlayGame): Promise<boolean> {
+  const res = await executor.query<{ banded: boolean; meets: boolean }>(
+    `SELECT ${playBandSql('u')} IS NOT NULL AS banded, ${meetsStrangersSql('u')} AS meets
+       FROM users u WHERE u.id = $1 AND u.deleted_at IS NULL AND NOT u.guest`,
     [userId],
   );
-  return res.rows[0]?.adult ?? false;
+  const row = res.rows[0];
+  return row !== undefined && (playersWrite(game) ? row.banded : row.meets);
 }
 
 /** A name and face one player may be shown for another. */
@@ -145,8 +164,10 @@ export interface Identity {
 
 /**
  * The identity rule: the players whose name and picture `viewerId` may see, friends, their own family and, in an 'open'
- * game (all known adults by the join rule), anyone without a block either way. Everyone else is "Player N" with the
- * default picture, so a missing name means only "not my friend". The viewer's own entry is the caller's to fill.
+ * game where every player is an adult, any other player without a block either way. Everyone else is "Player N" with
+ * the default picture, so a missing name means only "not my friend"; a young player's name never reaches a stranger,
+ * and with a young player at the table adults go nameless too, so no stranger can tell who the young one is. `userIds`
+ * is everyone at the table; the viewer's own entry is the caller's to fill.
  */
 export async function identities(
   executor: Executor,
@@ -169,8 +190,12 @@ export async function identities(
        FROM users u
       WHERE u.id = ANY($2::uuid[]) AND u.deleted_at IS NULL
         AND (${areFriendsSql('u.id', '$1::uuid')}
-             OR (($3 = 'open' OR EXISTS (SELECT 1 FROM family_members fa JOIN family_members fb ON fb.family_id = fa.family_id
-                                          WHERE fa.user_id = u.id AND fb.user_id = $1))
+             OR ((($3 = 'open'
+                   AND NOT EXISTS (SELECT 1 FROM users w
+                                    WHERE (w.id = ANY($2::uuid[]) OR w.id = $1::uuid) AND w.deleted_at IS NULL
+                                      AND ${playBandSql('w')} IS DISTINCT FROM '${ADULT_PLAY_BAND}'))
+                  OR EXISTS (SELECT 1 FROM family_members fa JOIN family_members fb ON fb.family_id = fa.family_id
+                              WHERE fa.user_id = u.id AND fb.user_id = $1))
                  AND NOT EXISTS (
                    SELECT 1 FROM blocks b
                     WHERE (b.blocker_id = $1 AND b.blocked_id = u.id) OR (b.blocker_id = u.id AND b.blocked_id = $1))))`,

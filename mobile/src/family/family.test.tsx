@@ -358,3 +358,30 @@ describe('child mode', () => {
     expect(screen.getByTestId('top-search')).toBeTruthy();
   });
 });
+
+describe('a child’s page', () => {
+  it('keeps code games off until the parent turns them on, and says what they let the child do', async () => {
+    const detail = (codeGamesAllowed: boolean) => ({
+      child,
+      remindersAllowed: false,
+      purchasesAllowed: false,
+      codeGamesAllowed,
+      consentedAt: '2026-11-03T00:00:00.000Z',
+      consentVersion: 'test',
+      devices: [],
+    });
+    const client = fakeClient({
+      'GET /me/family': ok(IN_FAMILY),
+      'GET /me/family/children/c1': ok(detail(false)),
+      'PATCH /me/family/children/c1': ok(detail(true)),
+    });
+    testAuth.client = client;
+    page('familyChild', 'c1');
+    const games = await screen.findByRole('switch', { name: t('family.codeGames') });
+    expect(games.getAttribute('aria-checked')).toBe('false');
+    expect(screen.getByText(t('family.codeGames.footer', { name: 'Rojîn' }))).toBeTruthy();
+    fireEvent.click(games);
+    await waitFor(() => expect(screen.getByRole('switch', { name: t('family.codeGames') }).getAttribute('aria-checked')).toBe('true'));
+    expect(client.calls.find((c) => c.method === 'PATCH')?.body).toEqual({ codeGamesAllowed: true });
+  });
+});

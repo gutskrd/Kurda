@@ -2826,7 +2826,7 @@ export const nl: Catalogue = {
   'stories.error.inGame': 'Je speelt nu met anderen een spel over dit verhaal. Maak dat eerst af.',
   'stories.error.noStory': 'Nog geen verhaal van die lengte. Probeer een andere lengte.',
   'stories.error.notFound': 'Dit spel is niet beschikbaar. Het is misschien afgelopen, of alleen voor vrienden van de spelleider.',
-  'stories.error.openNotAllowed': 'Alleen volwassenen kunnen een spel openzetten voor mensen die niet hun vrienden zijn.',
+  'stories.error.openNotAllowed': 'Met dit account kun je geen spel openzetten voor mensen die niet je vrienden zijn.',
   'stories.error.started': 'Dit spel is al begonnen.',
   'stories.error.tooLate': 'De tijd was om voordat je antwoord aankwam, dus het telde niet.',
   'stories.error.tooMany': 'Je bent al spelleider van drie spellen. Maak er eerst één af of verlaat er één.',
@@ -2968,7 +2968,7 @@ export const nl: Catalogue = {
     'Je had de vragen over dit verhaal vandaag al {count} keer gedaan, dus deze keer leverde geen XP op. Het telde nog wel als leren.',
   'stories.setup.access': 'Wie mag meedoen',
   'stories.setup.accessFriends': 'Mijn vrienden',
-  'stories.setup.accessOpen': 'Iedereen van 18+ met de code',
+  'stories.setup.accessOpen': 'Iedereen met de code',
   'stories.setup.create': 'Spel maken',
   'stories.setup.editTitle': 'Spelinstellingen',
   'stories.setup.mode': 'Wie speelt er',
@@ -3326,7 +3326,9 @@ export const nl: Catalogue = {
   'play.code.shareCopied': 'Uitnodiging gekopieerd. Plak hem in een bericht aan je vriend.',
   'play.code.shareTap': 'Of tik om mee te doen:',
   'play.code.hint': 'Vrienden openen Spellen › Meedoen met een code en typen hem in.',
-  'play.code.hintOpen': 'Elke volwassene kan ermee meedoen: Spellen › Meedoen met een code.',
+  'play.code.hintOpen': 'Volwassenen kunnen meedoen met de code: Spellen › Meedoen met een code.',
+  'play.code.hintOpenAll': 'Iedereen kan meedoen met de code: Spellen › Meedoen met een code. Dit spel heeft geen chat.',
+  'play.code.hintOpenTeen': 'Andere tieners kunnen meedoen met de code: Spellen › Meedoen met een code. Voor volwassenen blijft het dicht.',
   'play.join.title': 'Meedoen met een code',
   'play.join.cardBody': 'Een code van een vriend gekregen? Typ hem in en speel mee.',
   'play.join.cardAction': 'Code invoeren',
@@ -3504,7 +3506,7 @@ export const nl: Catalogue = {
   'games.couch.way.odd': 'Het vreemde woord',
   'games.couch.way.classic.note': 'De bedrieger krijgt alleen de categorie te horen.',
   'games.couch.way.blind.note': 'De bedrieger krijgt helemaal niets te horen.',
-  'games.couch.way.odd.note': 'Niemand weet wie de bedrieger is, ook de bedrieger zelf niet: die heeft gewoon een ander woord.',
+  'games.couch.way.odd.note': 'De bedrieger heeft een ander woord en weet het zelf niet.',
   'games.couch.oddFallback': 'Deze keer was er geen ander woord, dus spelen we klassiek.',
   'games.couch.impostors': 'Bedriegers',
   'games.couch.anyCategory': 'Alles',
@@ -3790,7 +3792,7 @@ export const nl: Catalogue = {
   'legal.contents': 'Op deze pagina',
   'reconsent.title': 'We hebben onze voorwaarden en ons privacybeleid bijgewerkt',
   'reconsent.body':
-    'Ze zeggen nu duidelijker wat we bewaren en waarom, hoe onze automatische controles werken, wat je ertegen kunt doen en wat er gebeurt als Hevalo verandert of stopt. Lees ze en ga akkoord om Hevalo te blijven gebruiken.',
+    'Ze zeggen nu wie je naam ziet in spellen die met een code open zijn, welke open spellen voor één leeftijdsgroep zijn en dat een ouder het eigen kind kan laten meedoen aan spellen zonder chat. Lees ze en ga akkoord om Hevalo te blijven gebruiken.',
   'reconsent.agree': 'Akkoord en doorgaan',
   'reconsent.leave': 'Ik ga niet akkoord: verwijder mijn account',
   'reconsent.failed': 'Dat is niet gelukt. Probeer het opnieuw.',
@@ -4080,6 +4082,8 @@ export const nl: Catalogue = {
     'Communityberichten van leerlingen van 18 jaar of ouder kan iedereen lezen, ook zonder account, en ze kunnen in zoekmachines verschijnen. Wat leerlingen onder de 18 schrijven, is alleen te zien voor henzelf en hun vrienden. Chatberichten en brieven gaan alleen naar de mensen naar wie je ze stuurt.',
   'privacy.visibility.rankings':
     'De ranglijsten tonen een gebruikersnaam, een afbeelding en een score: de XP van deze week, alle XP ooit verdiend, of de Zêr die iemand nu heeft. De ranglijsten van iedereen en van een land zijn ook zonder account te zien en tonen alleen volwassenen van wie het profiel zichtbaar is voor iedereen of voor Hevalo-leerlingen; vrienden zien elkaar op de ranglijsten van hun vrienden, en de anderen in je wekelijkse competitie zien je gebruikersnaam en XP. Iedereen, ook het team van Hevalo, wordt volgens dezelfde regels gerangschikt. Zet je Wekelijkse competities uit in Instellingen, dan sta je op geen enkele ranglijst meer; is je profiel alleen zichtbaar voor vrienden, dan sta je alleen op de ranglijsten van je vrienden, en is het voor niemand zichtbaar, dan op geen enkele.',
+  'privacy.visibility.games':
+    'In een spel dat open is voor iedereen met de code, zien andere spelers je naam en afbeelding alleen als ze je vrienden zijn of als iedereen die meespeelt volwassen is; anders verschijn je als ‘Speler’ met een nummer. Open spellen waarin spelers elkaar schrijven, blijven bij één leeftijdsgroep, volwassenen of 13 tot 17 jaar; de andere hebben geen chat en staan open voor elke leeftijd.',
   'privacy.visibility.block': 'Je kunt iedereen blokkeren. Wie je blokkeert, kan je niet meer vinden of contact met je opnemen.',
   'privacy.safety.title': 'Veiligheid',
   'privacy.safety.body':
@@ -4095,7 +4099,7 @@ export const nl: Catalogue = {
   'privacy.children.profiles':
     'Kinderen onder de 13 kunnen geen account aanmaken. Een ouder kan in de Hevalo-app een kinderprofiel maken voor een kind van 6 tot 12, en de toestemming van de ouder wordt daarbij vastgelegd; daarna mailen we de ouder om die te bevestigen, met een link om het profiel te verwijderen. Een kinderprofiel bevat alleen: een voornaam of bijnaam, de maand en het jaar van geboorte, een afbeelding gekozen uit Hevalo’s eigen avatars, de leervoortgang van het kind (lessen, antwoorden, XP, reeksen, badges en de eigen tuin), hoe lang het kind de app elke dag gebruikt, voor de limieten van de ouder, de telefoons waarop het kind is ingelogd en, als de ouder herinneringen toestaat, een meldingstoken. Hevalo vraagt een kind nooit om een e-mailadres, telefoonnummer, foto, spraakopname of locatie, en houdt niet bij welk internetadres een kind gebruikt.',
   'privacy.children.use':
-    'We gebruiken dit alleen voor het leren van het kind en het ouderlijk toezicht. Een kind kan niet chatten, posten, vrienden toevoegen, brieven schrijven, online spelen met iemand buiten het eigen gezin of in ranglijsten verschijnen, en niets over een kind wordt buiten het gezin getoond. Op een kinderprofiel kan niets gekocht worden: een kind kan het alleen vragen, en een ouder beslist. Gegevens van kinderen worden nooit gebruikt voor advertenties, nooit verkocht en nooit gedeeld, behalve met de bedrijven die Hevalo hosten, de e-mails ervan naar de ouder sturen en de meldingen ervan bezorgen, en die mogen ze alleen gebruiken om dat voor ons te doen.',
+    'We gebruiken dit alleen voor het leren van het kind en het ouderlijk toezicht. Een kind kan niet chatten, posten, vrienden toevoegen, brieven schrijven of in ranglijsten verschijnen, en speelt online alleen met het eigen gezin, tenzij een ouder het kind met de code van iemand anders laat meedoen aan spellen zonder chat. In die spellen zien de andere spelers alleen de zetten van het kind, nooit de naam of afbeelding, en niemand kan het kind iets schrijven. Verder wordt niets over een kind buiten het gezin getoond. Op een kinderprofiel kan niets gekocht worden: een kind kan het alleen vragen, en een ouder beslist. Gegevens van kinderen worden nooit gebruikt voor advertenties, nooit verkocht en nooit gedeeld, behalve met de bedrijven die Hevalo hosten, de e-mails ervan naar de ouder sturen en de meldingen ervan bezorgen, en die mogen ze alleen gebruiken om dat voor ons te doen.',
   'privacy.children.parents':
     'Een ouder kan op elk moment in de app de leervoortgang van het kind zien, alle gegevens van het kind downloaden en het profiel verwijderen; verwijderen wist meteen alles over het kind, en daarna wordt er niets meer verzameld. Een kinderprofiel dat 12 maanden niet gebruikt is, wordt verwijderd, nadat we de ouder een maand van tevoren hebben gemaild, en een ouder die het eigen account verwijdert, verwijdert daarmee ook de profielen van de kinderen. Na het verwijderen van een kinderprofiel wordt niets bewaard van wat het kind deed, behalve een registratie dat de ouder toestemming gaf of introk, zonder naam of geboortedatum van het kind, gedurende drie jaar. Met vragen of verzoeken over de gegevens van een kind kun je terecht bij het e-mailadres of telefoonnummer bovenaan deze pagina.',
   'privacy.processors.lead': 'Een paar bedrijven werken voor Hevalo en mogen persoonsgegevens alleen volgens onze instructies gebruiken:',

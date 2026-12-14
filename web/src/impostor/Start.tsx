@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react';
+import { Fragment, type CSSProperties } from 'react';
 import { Link } from 'react-router-dom';
 import { COUCH_MAX_PLAYERS, COUCH_WAYS, IMPOSTOR_MAX_PLAYERS, IMPOSTOR_MIN_PLAYERS, dialectDirection, impostorCategoriesInOrder, impostorCategoryTone, impostorWayTone, meaningIn } from '@kurda/shared';
 import { LinkButton } from '../components/Button';
@@ -44,13 +44,22 @@ export function ImpostorStart(): React.JSX.Element {
   }
   const categories = impostorCategoriesInOrder(couch?.difficulties[0]?.categories ?? []);
   const script = dialectDirection(dialect);
+  const meta = t('games.impostor.hero.meta', { min: IMPOSTOR_MIN_PLAYERS, max: IMPOSTOR_MAX_PLAYERS, couch: COUCH_MAX_PLAYERS }).split(' · ');
   return (
     <div className="imp-start">
       <section className="imp-hero" aria-labelledby="imp-hero-tagline">
         <div className="imp-hero-art">
           <EmblemArt emblem="cards" size={184} />
         </div>
-        <p className="imp-hero-meta">{t('games.impostor.hero.meta', { min: IMPOSTOR_MIN_PLAYERS, max: IMPOSTOR_MAX_PLAYERS, couch: COUCH_MAX_PLAYERS })}</p>
+        <p className="imp-hero-meta">
+          {/* a line breaks only after a dot, never before one or inside a part */}
+          {meta.map((part, i) => (
+            <Fragment key={i}>
+              {i > 0 ? ' ' : null}
+              <span className="imp-hero-meta-part">{i < meta.length - 1 ? `${part}\u00a0·` : part}</span>
+            </Fragment>
+          ))}
+        </p>
         <h2 id="imp-hero-tagline" className="imp-hero-tagline">
           {t('games.impostor.hero.tagline')}
         </h2>
@@ -104,12 +113,14 @@ export function ImpostorStart(): React.JSX.Element {
                   style={{ '--tone': impostorCategoryTone(c.slug) } as CSSProperties}
                 >
                   <span className="imp-cat-art">
-                    <CategoryArt category={c.slug} size={52} />
+                    <CategoryArt category={c.slug} size={48} />
                   </span>
-                  <span className="imp-cat-name" lang={script.lang}>
-                    {c.ku}
+                  <span className="imp-cat-words">
+                    <span className="imp-cat-name" lang={script.lang}>
+                      {c.ku}
+                    </span>
+                    <span className="imp-cat-meaning">{meaningIn(c.meanings, locale)}</span>
                   </span>
-                  <span className="imp-cat-meaning">{meaningIn(c.meanings, locale)}</span>
                 </Link>
               </li>
             ))}

@@ -2820,7 +2820,7 @@ export const tr: Catalogue = {
   'stories.error.inGame': 'Şu anda başkalarıyla bu hikâye üzerine bir oyundasın. Önce onu bitir.',
   'stories.error.noStory': 'Bu uzunlukta henüz hikâye yok. Başka bir uzunluk dene.',
   'stories.error.notFound': 'Bu oyun kullanılamıyor. Bitmiş olabilir ya da yalnızca kurucunun arkadaşlarına açık olabilir.',
-  'stories.error.openNotAllowed': 'Bir oyunu arkadaşı olmayan kişilere yalnızca yetişkinler açabilir.',
+  'stories.error.openNotAllowed': 'Bu hesap, arkadaşı olmayan kişilere oyun açamaz.',
   'stories.error.started': 'Bu oyun zaten başladı.',
   'stories.error.tooLate': 'Cevabın ulaşmadan süre doldu, bu yüzden sayılmadı.',
   'stories.error.tooMany': 'Zaten üç oyunun kurucususun. Önce birini bitir ya da ondan ayrıl.',
@@ -2961,7 +2961,7 @@ export const tr: Catalogue = {
   'stories.check.resultCapped': 'Bu hikâyeyi bugün zaten {count} kez kontrol etmiştin; bu kontrol XP kazandırmadı ama yine de öğrenme sayıldı.',
   'stories.setup.access': 'Kim katılabilir',
   'stories.setup.accessFriends': 'Arkadaşlarım',
-  'stories.setup.accessOpen': 'Kodu olan 18 yaş üstü herkes',
+  'stories.setup.accessOpen': 'Kodu olan herkes',
   'stories.setup.create': 'Oyun oluştur',
   'stories.setup.editTitle': 'Oyun ayarları',
   'stories.setup.mode': 'Kim oynuyor',
@@ -3319,7 +3319,9 @@ export const tr: Catalogue = {
   'play.code.shareCopied': 'Davet kopyalandı. Bir mesaja yapıştırıp arkadaşına gönder.',
   'play.code.shareTap': 'Ya da katılmak için dokun:',
   'play.code.hint': 'Arkadaşların Oyunlar › Kodla katıl’ı açıp bu kodu yazar.',
-  'play.code.hintOpen': 'Her yetişkin bununla katılabilir: Oyunlar › Kodla katıl.',
+  'play.code.hintOpen': 'Yetişkinler kodla katılabilir: Oyunlar › Kodla katıl.',
+  'play.code.hintOpenAll': 'Kodu olan herkes katılabilir: Oyunlar › Kodla katıl. Bu oyunda sohbet yok.',
+  'play.code.hintOpenTeen': 'Diğer gençler kodla katılabilir: Oyunlar › Kodla katıl. Yetişkinlere kapalı kalır.',
   'play.join.title': 'Kodla katıl',
   'play.join.cardBody': 'Bir arkadaşından kod mu aldın? Yaz ve oyununa katıl.',
   'play.join.cardAction': 'Kodu gir',
@@ -3498,7 +3500,7 @@ export const tr: Catalogue = {
   'games.couch.way.odd': 'Farklı kelime',
   'games.couch.way.classic.note': 'Sahtekâr yalnızca kategoriyi bilir.',
   'games.couch.way.blind.note': 'Sahtekâr hiçbir şey bilmez.',
-  'games.couch.way.odd.note': 'Sahtekârın kim olduğunu kimse bilmez, kendisi bile: onun kelimesi sadece başka bir kelimedir.',
+  'games.couch.way.odd.note': 'Sahtekârın kelimesi farklıdır ama bunu bilmez.',
   'games.couch.oddFallback': 'Bu sefer farklı bir kelime yoktu, bu yüzden klasik oynanıyor.',
   'games.couch.impostors': 'Sahtekârlar',
   'games.couch.anyCategory': 'Hepsi',
@@ -3785,7 +3787,7 @@ export const tr: Catalogue = {
   'legal.contents': 'Bu sayfada',
   'reconsent.title': 'Kullanım koşullarımızı ve gizlilik politikamızı güncelledik',
   'reconsent.body':
-    'Artık neyi neden sakladığımızı, otomatik denetimlerimizin nasıl çalıştığını, bunlara karşı neler yapabileceğini ve Hevalo değişir ya da kapanırsa ne olacağını daha açık anlatıyorlar. Hevalo’yu kullanmaya devam etmek için lütfen oku ve kabul et.',
+    'Artık kodla açılan oyunlarda adını kimin gördüğünü, hangi açık oyunların tek bir yaş grubuna ait olduğunu ve bir ebeveynin çocuğunun sohbetsiz oyunlara katılmasına izin verebileceğini anlatıyorlar. Hevalo’yu kullanmaya devam etmek için lütfen oku ve kabul et.',
   'reconsent.agree': 'Kabul et ve devam et',
   'reconsent.leave': 'Kabul etmiyorum: hesabımı sil',
   'reconsent.failed': 'Bu işlem tamamlanamadı. Lütfen tekrar dene.',
@@ -4079,6 +4081,8 @@ export const tr: Catalogue = {
     '18 yaşında ya da daha büyük öğrencilerin topluluk gönderilerini, hesabı olmayanlar da dâhil herkes okuyabilir ve bu gönderiler arama motorlarında görünebilir. 18 yaşından küçük öğrencilerin yazdıkları yalnızca kendilerine ve arkadaşlarına gösterilir. Mesajlar ve mektuplar yalnızca onları gönderdiğin kişilere gider.',
   'privacy.visibility.rankings':
     'Sıralamalar bir kullanıcı adı, bir resim ve bir puan gösterir: bu haftanın XP’si, şimdiye kadar kazanılan tüm XP ya da birinin şu anda sahip olduğu Zêr. Herkesin ve bir ülkenin sıralamaları hesap olmadan da görülebilir ve yalnızca profili herkese ya da Hevalo öğrencilerine açık olan yetişkinleri gösterir; arkadaşlar birbirlerini arkadaş sıralamalarında görür, haftalık ligindeki diğer kişiler de kullanıcı adını ve XP’ni görür. Hevalo ekibi de dâhil herkes aynı kurallarla sıralanır. Ayarlar’da Haftalık ligler’i kapatırsan hiçbir sıralamada yer almazsın; profilin yalnızca arkadaşlarına açıksa yalnızca arkadaşlarının sıralamalarında, hiç kimseye açık değilse hiçbirinde yer alırsın.',
+  'privacy.visibility.games':
+    'Koduyla herkese açık bir oyunda diğer oyuncular adını ve resmini yalnızca arkadaşınsa ya da oynayan herkes yetişkinse görür; yoksa “Oyuncu” ve bir numara olarak görünürsün. Oyuncuların birbirine yazdığı açık oyunlar tek bir yaş grubuyla sınırlıdır, yetişkinler ya da 13–17 yaş; diğerlerinde sohbet yoktur ve her yaşa açıktır.',
   'privacy.visibility.block': 'İstediğin kişiyi engelleyebilirsin. Engellediğin biri seni artık bulamaz ve sana ulaşamaz.',
   'privacy.safety.title': 'Güvenlik',
   'privacy.safety.body':
@@ -4094,7 +4098,7 @@ export const tr: Catalogue = {
   'privacy.children.profiles':
     '13 yaşından küçük çocuklar hesap açamaz. Bir ebeveyn, Hevalo uygulamasında 6 ile 12 yaş arasındaki bir çocuk için çocuk profili oluşturabilir ve bunu yaptığında ebeveynin rızası kaydedilir; ardından rızayı onaylaması için ebeveyne, profili silmeye yarayan bir bağlantı içeren bir e-posta göndeririz. Bir çocuk profili yalnızca şunları içerir: bir ad ya da takma ad, doğum ayı ve yılı, Hevalo’nun kendi avatarlarından seçilmiş bir resim, çocuğun öğrenmesi (dersler, cevaplar, XP, seriler, rozetler ve bahçesi), ebeveynin koyduğu sınırlar için uygulamayı her gün ne kadar kullandığı, çocuğun giriş yaptığı telefonlar ve ebeveyn hatırlatıcılara izin verirse bir bildirim jetonu. Hevalo bir çocuktan asla e-posta adresi, telefon numarası, fotoğraf, ses kaydı ya da konum istemez ve bir çocuğun kullandığı internet adresini hiçbir yerde kaydetmez.',
   'privacy.children.use':
-    'Bunları yalnızca çocuğun öğrenmesini ve ebeveyn denetimini yürütmek için kullanırız. Bir çocuk sohbet edemez, gönderi paylaşamaz, arkadaş ekleyemez, mektup yazamaz, ailesi dışından biriyle çevrim içi oynayamaz ya da sıralamalarda görünemez; bir çocukla ilgili hiçbir şey ailesi dışında gösterilmez. Bir çocuk profilinde hiçbir şey satın alınamaz: çocuk yalnızca isteyebilir, kararı ebeveyn verir. Çocukların verileri asla reklam için kullanılmaz, asla satılmaz ve asla paylaşılmaz; tek istisna, Hevalo’yu barındıran, e-postalarını ebeveyne gönderen ve bildirimlerini ileten şirketlerdir ve bunlar da verileri yalnızca bu işi bizim için yapmak üzere kullanabilir.',
+    'Bunları yalnızca çocuğun öğrenmesini ve ebeveyn denetimini yürütmek için kullanırız. Bir çocuk sohbet edemez, gönderi paylaşamaz, arkadaş ekleyemez, mektup yazamaz ya da sıralamalarda görünemez; ebeveyni başka birinin koduyla sohbetsiz oyunlara katılmasına izin vermedikçe yalnızca ailesiyle çevrim içi oynar. Bu oyunlarda diğer oyuncular yalnızca çocuğun hamlelerini görür, adını ya da resmini asla görmez ve kimse ona yazamaz. Bir çocukla ilgili başka hiçbir şey ailesi dışında gösterilmez. Bir çocuk profilinde hiçbir şey satın alınamaz: çocuk yalnızca isteyebilir, kararı ebeveyn verir. Çocukların verileri asla reklam için kullanılmaz, asla satılmaz ve asla paylaşılmaz; tek istisna, Hevalo’yu barındıran, e-postalarını ebeveyne gönderen ve bildirimlerini ileten şirketlerdir ve bunlar da verileri yalnızca bu işi bizim için yapmak üzere kullanabilir.',
   'privacy.children.parents':
     'Bir ebeveyn uygulamada istediği zaman çocuğunun öğrenmesini görebilir, çocuğun tüm verilerini indirebilir ve profili silebilir; silmek, çocukla ilgili her şeyi bir anda kaldırır ve o andan itibaren hiçbir veri toplanmaz. 12 ay kullanılmayan bir çocuk profili, ebeveyne bir ay önceden e-posta gönderdikten sonra silinir; kendi hesabını silen bir ebeveyn de çocuklarının profillerini onunla birlikte siler. Profili silindikten sonra çocuğun yaptığı hiçbir şey saklanmaz; tek istisna, ebeveynin rıza verdiğini ya da geri çektiğini gösteren, çocuğun adını ya da doğum tarihini içermeyen ve üç yıl saklanan bir kayıttır. Bir çocuğun verileriyle ilgili soru ya da talepler bu sayfanın en üstündeki e-posta adresine ya da telefon numarasına iletilebilir.',
   'privacy.processors.lead': 'Birkaç şirket Hevalo için çalışır ve kişisel verileri yalnızca bizim talimatlarımızla kullanabilir:',

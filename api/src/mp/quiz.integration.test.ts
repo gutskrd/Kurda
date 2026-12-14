@@ -51,7 +51,7 @@ describe.skipIf(!DATABASE_URL || !REDIS_URL)('Şeva Pirsan, the quiz night (inte
     return { id: made.id, token: tokens.accessToken };
   };
   const member = (who: User) => pool.query(`UPDATE users SET premium_until = '2030-01-01T00:00:00Z' WHERE id = $1`, [who.id]);
-  const call = async (who: User, method: 'GET' | 'POST' | 'PUT', url: string, payload?: unknown) => {
+  const call = async (who: User, method: 'GET' | 'POST' | 'PUT' | 'PATCH', url: string, payload?: unknown) => {
     const res = await app.inject({
       method,
       url,
@@ -373,11 +373,16 @@ describe.skipIf(!DATABASE_URL || !REDIS_URL)('Şeva Pirsan, the quiz night (inte
       expect((await call(stranger, 'POST', '/me/family/quiz/join', { code })).status).toBe(404);
     });
 
-    it('lets a child of the family into nothing but a friends room', async () => {
+    it('keeps a child out of an open room until their parent lets them join code games, and then hides them from strangers', async () => {
       const { parent, child } = await family();
-      // a known adult may open a room to every adult; a child is never in one
-      const { code } = await room(parent, { access: 'open' });
+      const stranger = await person();
+      const { id, code } = await room(stranger, { access: 'open' });
       expect((await call(child, 'POST', '/me/family/quiz/join', { code })).status).toBe(404);
+      const page = await call(parent, 'PATCH', `/me/family/children/${child.id}`, { codeGamesAllowed: true });
+      expect(page.body.codeGamesAllowed).toBe(true);
+      expect((await call(child, 'POST', '/me/family/quiz/join', { code })).status).toBe(200);
+      const seen = ((await call(stranger, 'GET', `/mp/quiz/${id}`)).body as View).players;
+      expect(seen.filter((p) => !p.isHost).map((p) => p.name)).toEqual([null]);
     });
   });
 });

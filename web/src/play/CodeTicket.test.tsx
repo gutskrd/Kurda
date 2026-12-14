@@ -113,9 +113,12 @@ describe('the code ticket', () => {
     expect(within(ticket()).getByRole('button', { name: 'Invite friends' })).toBeInTheDocument();
   });
 
-  it('says who may join with it', () => {
-    renderApp(<CodeTicket game="stories" code="ABC234" access="open" />);
-    expect(screen.getByText('Any adult can join with it: Games › Join with a code.')).toBeInTheDocument();
+  it('says who may join with it: the host’s age band where players write to each other, anyone where nobody does', () => {
+    const first = renderApp(<CodeTicket game="stories" code="ABC234" access="open" />);
+    expect(screen.getByText('Adults can join with the code: Games › Join with a code.')).toBeInTheDocument();
+    first.unmount();
+    renderApp(<CodeTicket game="quiz" code="ABC234" access="open" />);
+    expect(screen.getByText('Anyone can join with the code: Games › Join with a code. This game has no chat.')).toBeInTheDocument();
   });
 
   it('is gone with the code, leaving Invite friends on its own', () => {

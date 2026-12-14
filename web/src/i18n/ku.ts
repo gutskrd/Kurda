@@ -2832,7 +2832,7 @@ export const ku: Catalogue = {
   'stories.error.inGame': 'Tu niha bi kesên din re di lîstikekê de yî li ser vê çîrokê. Pêşî wê biqedîne.',
   'stories.error.noStory': 'Hîn çîrokeke bi vê dirêjahiyê tune. Dirêjahiyeke din biceribîne.',
   'stories.error.notFound': 'Ev lîstik ne berdest e. Dibe ku qediyabe, an tenê ji bo hevalên mêvandar be.',
-  'stories.error.openNotAllowed': 'Tenê mezin dikarin lîstikekê ji kesên ku ne hevalên wan in re vekin.',
+  'stories.error.openNotAllowed': 'Ev tomar nikare lîstikekê ji kesên ku ne hevalên wî ne re veke.',
   'stories.error.started': 'Ev lîstik berê dest pê kiriye.',
   'stories.error.tooLate': 'Dem qediya berî ku bersiva te bigihêje, loma nehat hejmartin.',
   'stories.error.tooMany': 'Tu niha mêvandarê sê lîstikan î. Pêşî yekê biqedîne an jê derkeve.',
@@ -2973,7 +2973,7 @@ export const ku: Catalogue = {
   'stories.check.resultCapped': 'Te îro berê {count} caran ev çîrok kontrol kiribû, loma vê carê XP nehat dayîn, lê dîsa jî wek fêrbûn hat hejmartin.',
   'stories.setup.access': 'Kî dikare beşdar bibe',
   'stories.setup.accessFriends': 'Hevalên min',
-  'stories.setup.accessOpen': 'Her kesê 18+ ku kod pê re be',
+  'stories.setup.accessOpen': 'Her kesê ku kod pê re be',
   'stories.setup.create': 'Lîstikê çêke',
   'stories.setup.editTitle': 'Mîhengên lîstikê',
   'stories.setup.mode': 'Kî dilîze',
@@ -3334,7 +3334,9 @@ export const ku: Catalogue = {
   'play.code.shareCopied': 'Vexwendin hat kopîkirin. Wê di peyamekê de ji hevalê xwe re bişîne.',
   'play.code.shareTap': 'An jî li girêdanê bitikîne û beşdar bibe:',
   'play.code.hint': 'Heval Lîstik › Bi kodekê beşdar bibe vedikin û vê kodê dinivîsin.',
-  'play.code.hintOpen': 'Her mezinek dikare pê beşdar bibe: Lîstik › Bi kodekê beşdar bibe.',
+  'play.code.hintOpen': 'Mezin dikarin bi kodê beşdar bibin: Lîstik › Bi kodekê beşdar bibe.',
+  'play.code.hintOpenAll': 'Her kes dikare bi kodê beşdar bibe: Lîstik › Bi kodekê beşdar bibe. Di vê lîstikê de axaftin tune ye.',
+  'play.code.hintOpenTeen': 'Ciwanên din dikarin bi kodê beşdar bibin: Lîstik › Bi kodekê beşdar bibe. Ji mezinan re girtî dimîne.',
   'play.join.title': 'Bi kodekê beşdar bibe',
   'play.join.cardBody': 'Ji hevalekî kodek wergirt? Binivîse û beşdarî lîstikê bibe.',
   'play.join.cardAction': 'Kodê binivîse',
@@ -3514,7 +3516,7 @@ export const ku: Catalogue = {
   'games.couch.way.odd': 'Peyva cuda',
   'games.couch.way.classic.note': 'Xapînok tenê cureyê peyvê dizane.',
   'games.couch.way.blind.note': 'Xapînok tiştekî nizane.',
-  'games.couch.way.odd.note': 'Kes nizane xapînok kî ye, xapînok bi xwe jî nizane: ew tenê peyveke cuda werdigire.',
+  'games.couch.way.odd.note': 'Peyva xapînok cuda ye û ew vê nizane.',
   'games.couch.oddFallback': 'Vê carê peyveke cuda tune bû: lîstika klasîk.',
   'games.couch.impostors': 'Xapînok',
   'games.couch.anyCategory': 'Hemû cure',
@@ -3799,7 +3801,7 @@ export const ku: Catalogue = {
   'legal.contents': 'Di vê rûpelê de',
   'reconsent.title': 'Me mercên bikaranînê û polîtîkaya nihêniyê nû kirin',
   'reconsent.body':
-    'Niha ew zelaltir dibêjin em çi diparêzin û çima, kontrolên me yên otomatîk çawa dixebitin, tu dikarî li hember wan çi bikî û heke Hevalo biguhere an were girtin dê çi bibe. Ji kerema xwe wan bixwîne û qebûl bike da ku tu Hevalo bi kar bînî.',
+    'Niha ew dibêjin kî navê te di lîstikên bi kodê vekirî de dibîne, kîjan lîstikên vekirî ji yek koma temenî re ne, û ku dêûbavek dikare bihêle zarokê xwe beşdarî lîstikên bê axaftin bibe. Ji kerema xwe wan bixwîne û qebûl bike da ku tu Hevalo bi kar bînî.',
   'reconsent.agree': 'Qebûl bike û bidomîne',
   'reconsent.leave': 'Ez qebûl nakim: tomara min jê bibe',
   'reconsent.failed': 'Ev nebû. Ji kerema xwe dîsa biceribîne.',
@@ -4103,6 +4105,8 @@ export const ku: Catalogue = {
     'Şandiyên civakê yên fêrxwazên 18 salî û mezintir dikarin ji aliyê her kesî ve, bêyî tomar jî, werin xwendin û dikarin di motorên lêgerînê de xuya bibin. Tiştên ku fêrxwazên di bin 18 saliyê de dinivîsin tenê ji wan û hevalên wan re tên nîşandan. Peyam û name tenê diçin ba kesên ku tu ji wan re dişînî.',
   'privacy.visibility.rankings':
     'Rêzbendî navê bikarhêner, wêneyek û xalek nîşan didin: XP ya vê hefteyê, hemû XP ya ku heta niha hatiye qezenckirin, an Zêra ku kesek niha heye. Rêzbendiya her kesî û ya welatekî bêyî tomar jî tên dîtin, û tenê mezinên ku profîla wan ji her kesî an ji fêrxwazên Hevalo re xuya ye nîşan didin; heval hev du di rêzbendiya hevalan de dibînin, û yên din ên di lîga te ya heftane de navê te yê bikarhêner û XP ya te dibînin. Her kes, tîma Hevalo jî, bi heman rêzikan tê rêzkirin. Heke tu Lîgên heftane di Mîhengê de bigirî, tu di tu rêzbendiyê de nayî nîşandan; heke profîla te tenê ji hevalan re xuya be, tu tenê di rêzbendiya hevalên xwe de yî, û heke ji tu kesî re xuya nebe, di tu yekê de.',
+  'privacy.visibility.games':
+    'Di lîstikekê de ku bi kodê ji her kesî re vekirî ye, lîstikvanên din nav û wêneyê te tenê dibînin heke ew hevalên te bin an her kesê ku dilîze mezin be; wekî din tu wek “Lîstikvan” û hejmarek xuya dibî. Lîstikên vekirî yên ku lîstikvan tê de ji hev re dinivîsin tenê ji yek koma temenî re ne, mezin an 13 heta 17 salî; yên din axaftin tê de tune ye û ji her temenî re vekirî ne.',
   'privacy.visibility.block': 'Tu dikarî her kesî asteng bikî. Kesê ku tu asteng dikî êdî nikare te bibîne an bi te re têkilî deyne.',
   'privacy.safety.title': 'Ewlehî',
   'privacy.safety.body':
@@ -4118,7 +4122,7 @@ export const ku: Catalogue = {
   'privacy.children.profiles':
     'Zarokên di bin 13 saliyê de nikarin tomarekê çêkin. Dêûbavek dikare di sepana Hevalo de ji bo zarokekî 6 heta 12 salî profîleke zarokan çêke, û gava wiya dike razîbûna dêûbav tê tomarkirin; paşê em ji bo piştrastkirinê e-nameyekê ji dêûbav re dişînin, bi girêdanekê ji bo jêbirina profîlê. Profîla zarokê tenê van tiştan dihewîne: navekî pêşîn an nasnavek, meh û sala jidayikbûnê, wêneyekî ku ji avatarên Hevalo bi xwe hatiye hilbijartin, fêrbûna zarokê (wane, bersiv, XP, rêze, nîşan û baxçeyê wî), zarok her roj çiqas sepanê bi kar tîne ji bo sînorên dêûbav, telefonên ku zarok bi wan têketî ye, û, heke dêûbav destûrê bide bîrxistinan, nîşaneke agahdariyan. Hevalo tu caran ji zarokekî navnîşana e-nameyê, hejmara telefonê, wêne, tomarkirina dengî an cih naxwaze, û navnîşana înternetê ya ku zarokek bi kar tîne qet tomar nake.',
   'privacy.children.use':
-    'Em van daneyan tenê ji bo fêrbûna zarokê û çavdêriya dêûbavan bi kar tînin. Zarok nikare sohbet bike, biweşîne, hevalan zêde bike, nameyan binivîse, bi kesekî derveyî malbata xwe re serhêl bilîze an di rêzbendiyan de xuya bibe, û tu tiştekî derbarê zarokekî de li derveyî malbatê nayê nîşandan. Li ser profîla zarokê tu tişt nayê kirîn: zarok tenê dikare bixwaze, û dêûbav biryarê dide. Daneyên zarokan tu caran ji bo reklamê nayên bikaranîn, nayên firotin û bi kesî re nayên parvekirin, ji bilî bi wan pargîdaniyan re ku mêvandariya Hevalo dikin, e-nameyên wê ji dêûbav re dişînin û agahdariyên wê digihînin; ew jî dikarin wan tenê ji bo vî karî ji bo me bi kar bînin.',
+    'Em van daneyan tenê ji bo fêrbûna zarokê û çavdêriya dêûbavan bi kar tînin. Zarok nikare sohbet bike, biweşîne, hevalan zêde bike, nameyan binivîse an di rêzbendiyan de xuya bibe, û tenê bi malbata xwe re serhêl dilîze, heta ku dêûbavek bihêle ew bi kodeke kesekî din beşdarî lîstikên bê axaftin bibe. Di wan lîstikan de lîstikvanên din tenê tevgerên zarokê dibînin, qet nav û wêneyê zarokê nabînin, û kes nikare tiştekî jê re binivîse. Tiştekî din derbarê zarokekî de li derveyî malbatê nayê nîşandan. Li ser profîla zarokê tu tişt nayê kirîn: zarok tenê dikare bixwaze, û dêûbav biryarê dide. Daneyên zarokan tu caran ji bo reklamê nayên bikaranîn, nayên firotin û bi kesî re nayên parvekirin, ji bilî bi wan pargîdaniyan re ku mêvandariya Hevalo dikin, e-nameyên wê ji dêûbav re dişînin û agahdariyên wê digihînin; ew jî dikarin wan tenê ji bo vî karî ji bo me bi kar bînin.',
   'privacy.children.parents':
     'Dêûbavek dikare her dem di sepanê de fêrbûna zarokê xwe bibîne, hemû daneyên zarokê daxe û profîlê jê bibe; jêbirin her tiştê derbarê zarokê de di cih de radike û nahêle ku tiştekî din were berhevkirin. Profîla zarokê ya ku 12 mehan nehatibe bikaranîn tê jêbirin, piştî ku em mehekê berê e-nameyekê ji dêûbav re bişînin; û dêûbavê ku tomara xwe jê dibe, profîlên zarokên xwe jî pê re jê dibe. Piştî ku profîla zarokekî hat jêbirin, tu tiştê ku zarok kiriye nayê hilanîn, ji bilî belgeyekê ku dêûbav razîbûn daye an paşve kişandiye, bêyî nav û dîroka jidayikbûna zarokê, ji bo sê salan. Ji bo pirs an daxwazên li ser daneyên zarokekî, tu dikarî bi navnîşana e-nameyê an hejmara telefonê ya li serê vê rûpelê xwe bigihînî me.',
   'privacy.processors.lead': 'Çend pargîdanî ji bo Hevalo kar dikin û dikarin daneyên kesane tenê li gorî rêwerzên me bi kar bînin:',

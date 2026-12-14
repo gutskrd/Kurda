@@ -24,6 +24,18 @@ export function isPlayGame(v: unknown): v is PlayGame {
   return (PLAY_GAMES as readonly unknown[]).includes(v);
 }
 
+/**
+ * The online games whose players write to each other: a story's lines and the impostor's clues. Strangers meet in one
+ * of these only within one age band. Every other game is chat-free (moves, picks and dictionary words), so its code
+ * is open to anyone of any age, and strangers stay nameless there unless everyone at the table is an adult.
+ */
+export const WRITTEN_PLAY_GAMES = ['stories', 'impostor'] as const satisfies readonly PlayGame[];
+
+/** Whether the players of `game` write to each other (`WRITTEN_PLAY_GAMES`). */
+export function playersWrite(game: PlayGame): boolean {
+  return (WRITTEN_PLAY_GAMES as readonly PlayGame[]).includes(game);
+}
+
 /** Where an invite is in its life. */
 export const INVITE_STATUSES = ['pending', 'accepted', 'declined', 'cancelled', 'expired'] as const;
 export type InviteStatus = (typeof INVITE_STATUSES)[number];

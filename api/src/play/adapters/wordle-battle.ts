@@ -2,7 +2,7 @@ import { z } from 'zod';
 import type { InviteSummary, LobbyCard } from '@kurda/shared';
 import { AppError } from '../../plugins/errors.js';
 import type { WordleBattleService } from '../../game/wordle-battle-service.js';
-import { nextGameError, openGamesAdultsOnly, parseSettings } from '../errors.js';
+import { nextGameError, openGameNotAllowed, parseSettings } from '../errors.js';
 import type { JoinOutcome, LobbyFacts, PlayAdapter, Series } from '../types.js';
 
 /** The presets a Peyvok Battle is created with from an invite (as on POST /wordle/battles). */
@@ -22,7 +22,7 @@ export class WordleBattleAdapter implements PlayAdapter {
     const s = parseSettings(settingsSchema, settings);
     const res = await this.battles.create(hostId, { ...s, chatGroupId: opts.chatGroupId });
     if (res.ok) return res.battle.id;
-    if (res.reason === 'open-needs-adult') throw openGamesAdultsOnly();
+    if (res.reason === 'open-not-allowed') throw openGameNotAllowed();
     throw new AppError('EMPTY_POOL', 503, 'no words available for play');
   }
 

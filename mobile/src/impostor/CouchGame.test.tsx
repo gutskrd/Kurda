@@ -191,7 +191,7 @@ describe('the way in', () => {
     });
     renderWithProviders(<ImpostorScreen onExit={() => undefined} />);
     // Each way to play is a card that says what the impostor is told.
-    press(await screen.findByText('Odd word out').then(() => /^Odd word out\. Nobody is told who the impostor is/));
+    press(await screen.findByText('Odd word out').then(() => /^Odd word out\. The impostor has a different word/));
     await screen.findByRole('button', { name: 'Deal the cards' });
     expect(screen.getByRole('radio', { name: /^Odd word out/ }).getAttribute('aria-checked')).toBe('true');
     press('Back');

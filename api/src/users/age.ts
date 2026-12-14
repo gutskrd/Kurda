@@ -1,6 +1,6 @@
 import type { FastifyReply, FastifyRequest } from 'fastify';
 import type pg from 'pg';
-import { ADULT_AGE, DIGITAL_CONSENT_AGE, isBelowConsentAge, isMinor, type BirthMonth } from '@kurda/shared';
+import { ADULT_AGE, DIGITAL_CONSENT_AGE, MIN_SIGNUP_AGE, isBelowConsentAge, isMinor, type BirthMonth } from '@kurda/shared';
 import { AppError } from '../plugins/errors.js';
 import { requireAuth } from '../plugins/auth.js';
 
@@ -69,6 +69,21 @@ export function knownConsentAgeSql(alias: string): string {
 /** SQL twin of `!isKnownAdultRow`: the user behind `alias` is a minor or has no birth month on record; the test for who strangers may find or reach. */
 export function notKnownAdultSql(alias: string): string {
   return `(${alias}.birth_year IS NULL OR ${minorSql(alias)})`;
+}
+
+/** The band of known adults in `playBandSql`, the only one whose members see each other's names in an open game. */
+export const ADULT_PLAY_BAND = '18+';
+
+/**
+ * SQL: the band the user behind `alias` meets strangers' games in: '18+' or '13-17', known to the month; NULL for a
+ * guest, a child's profile or an account of unknown age, who meet only friends and family. A game open to anyone with
+ * its code holds one band, so every teen may play with every teen, and adults with adults.
+ */
+export function playBandSql(alias: string): string {
+  return `(CASE WHEN ${alias}.guest OR ${alias}.kind = 'child' OR ${alias}.birth_year IS NULL THEN NULL
+                WHEN NOT ${minorSql(alias)} THEN '${ADULT_PLAY_BAND}'
+                WHEN ${knownBelowSql(alias, MIN_SIGNUP_AGE)} THEN NULL
+                ELSE '13-17' END)`;
 }
 
 /**

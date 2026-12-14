@@ -51,7 +51,7 @@ import {
   sentenceRecordings,
 } from '../stories/service.js';
 import { resolveAvatarUrl } from '../cosmetics/access.js';
-import { areFriendsSql } from '../users/age.js';
+import { ADULT_PLAY_BAND, areFriendsSql, playBandSql } from '../users/age.js';
 import { XpService } from '../xp/service.js';
 import { StreakService } from '../streaks/service.js';
 import { DailyGoalService } from '../goals/service.js';
@@ -68,7 +68,8 @@ import {
   revealEndsAt,
   type PhasePlayer,
 } from './logic.js';
-import { canJoin, isKnownAdult, joinFacts } from './join-rule.js';
+import { canJoin, joinFacts } from './join-rule.js';
+import { mayHostOpen } from '../play/access.js';
 import { LocalStoryCatalog, type GameStory, type StoryCatalog } from './stories-source.js';
 import { payRewards, type Reward } from './rewards.js';
 import { TableEngine, bumpRow, isTableId, makeRoomToHost, type PollHead, type TableLog, type TableTx } from '../table-games/engine.js';
@@ -217,9 +218,9 @@ export class StoryGamesService {
   // -------------------------------------------------------------------------
   // creating and joining
 
-  /** What the setup screen may offer this person: 'open' games only to known adults. */
+  /** What the setup screen may offer this person: an 'open' game to anyone with an age band (`playBandSql`). */
   async options(userId: string): Promise<{ canHostOpen: boolean }> {
-    return { canHostOpen: await isKnownAdult(this.pool, userId) };
+    return { canHostOpen: await mayHostOpen(this.pool, userId, 'stories') };
   }
 
   /** `POST /story-games`: a new game, with its creator in it. */
@@ -261,8 +262,8 @@ export class StoryGamesService {
     }
     const solo = input.mode === 'solo';
     const access: GameAccess = solo ? 'friends' : input.access;
-    if (access === 'open' && !(await isKnownAdult(this.pool, userId))) {
-      throw new AppError('OPEN_NOT_ALLOWED', 403, 'only an adult can open a game to people who are not friends');
+    if (access === 'open' && !(await mayHostOpen(this.pool, userId, 'stories'))) {
+      throw new AppError('OPEN_NOT_ALLOWED', 403, 'this account cannot open a game to people who are not friends');
     }
     if (solo) {
       // a quiz alone on a story you are being asked about in a group right now
@@ -470,11 +471,13 @@ export class StoryGamesService {
         deleted: boolean;
         friend: boolean;
         blocked: boolean;
+        adult: boolean;
       }
     >(
       `SELECT p.*, u.username, u.display_name, u.profile_photo_key, u.selected_avatar_key,
               u.deleted_at IS NOT NULL AS deleted,
               (p.user_id <> $2 AND ${areFriendsSql('p.user_id', '$2::uuid')}) AS friend,
+              COALESCE(${playBandSql('u')} = '${ADULT_PLAY_BAND}', false) AS adult,
               EXISTS (SELECT 1 FROM blocks b
                        WHERE (b.blocker_id = p.user_id AND b.blocked_id = $2)
                           OR (b.blocker_id = $2 AND b.blocked_id = p.user_id)) AS blocked
@@ -738,8 +741,8 @@ export class StoryGamesService {
         if (others.length > 0) {
           throw new AppError('ACCESS_LOCKED', 409, 'who can join can be changed only before anyone else has joined');
         }
-        if (access === 'open' && !(await isKnownAdult(t.client, userId))) {
-          throw new AppError('OPEN_NOT_ALLOWED', 403, 'only an adult can open a game to people who are not friends');
+        if (access === 'open' && !(await mayHostOpen(t.client, userId, 'stories'))) {
+          throw new AppError('OPEN_NOT_ALLOWED', 403, 'this account cannot open a game to people who are not friends');
         }
       }
       await this.bump(
@@ -1102,7 +1105,7 @@ export class StoryGamesService {
       }
       this.requireController(t, userId);
       const story = await this.nextStory(t, opts.storyId, userId);
-      const access: GameAccess = t.game.access === 'open' && (await isKnownAdult(t.client, userId)) ? 'open' : 'friends';
+      const access: GameAccess = t.game.access === 'open' && (await mayHostOpen(t.client, userId, 'stories')) ? 'open' : 'friends';
       const me = t.players.find((p) => p.user_id === userId)!;
       const round = await this.insertGame(t.client, t.others, userId, story, {
         mode: t.game.mode,
@@ -1146,7 +1149,7 @@ export class StoryGamesService {
       const other = pair.find((p) => p !== host)!;
       const story = await this.nextStory(t, opts.storyId, host.user_id, true);
       const access: GameAccess =
-        t.game.access === 'open' && (await isKnownAdult(t.client, host.user_id)) ? 'open' : 'friends';
+        t.game.access === 'open' && (await mayHostOpen(t.client, host.user_id, 'stories')) ? 'open' : 'friends';
       const rematch = await this.insertGame(t.client, t.others, host.user_id, story, {
         mode: t.game.mode,
         questionCount: t.game.question_count,

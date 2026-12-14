@@ -2822,7 +2822,7 @@ export const fr: Catalogue = {
   'stories.error.inGame': 'Tu joues déjà une partie sur cette histoire avec d’autres. Termine-la d’abord.',
   'stories.error.noStory': 'Pas encore d’histoire de cette longueur. Essaie une autre longueur.',
   'stories.error.notFound': 'Cette partie n’est pas disponible. Elle est peut-être terminée, ou réservée aux amis de l’hôte.',
-  'stories.error.openNotAllowed': 'Seuls les adultes peuvent ouvrir une partie à des personnes qui ne sont pas leurs amis.',
+  'stories.error.openNotAllowed': 'Ce compte ne peut pas ouvrir une partie à des personnes qui ne sont pas ses amis.',
   'stories.error.started': 'Cette partie a déjà commencé.',
   'stories.error.tooLate': 'Le temps était écoulé avant que ta réponse arrive, elle n’a donc pas compté.',
   'stories.error.tooMany': 'Tu animes déjà trois parties. Termines-en une ou quittes-en une d’abord.',
@@ -2963,7 +2963,7 @@ export const fr: Catalogue = {
   'stories.check.resultCapped': 'Tu avais déjà fait le contrôle de cette histoire {count} fois aujourd’hui : celui-ci n’a pas rapporté d’XP, mais il a compté comme de l’apprentissage.',
   'stories.setup.access': 'Qui peut rejoindre',
   'stories.setup.accessFriends': 'Mes amis',
-  'stories.setup.accessOpen': 'Toute personne de 18 ans ou plus avec le code',
+  'stories.setup.accessOpen': 'Toute personne avec le code',
   'stories.setup.create': 'Créer la partie',
   'stories.setup.editTitle': 'Réglages de la partie',
   'stories.setup.mode': 'Qui joue',
@@ -3322,7 +3322,9 @@ export const fr: Catalogue = {
   'play.code.shareCopied': 'Invitation copiée. Colle-la dans un message à ton ami.',
   'play.code.shareTap': 'Ou touche pour rejoindre :',
   'play.code.hint': 'Tes amis ouvrent Jeux › Rejoindre avec un code et le tapent.',
-  'play.code.hintOpen': 'Tout adulte peut rejoindre avec ce code : Jeux › Rejoindre avec un code.',
+  'play.code.hintOpen': 'Les adultes peuvent rejoindre avec le code : Jeux › Rejoindre avec un code.',
+  'play.code.hintOpenAll': 'Tout le monde peut rejoindre avec le code : Jeux › Rejoindre avec un code. Ce jeu n’a pas de discussion.',
+  'play.code.hintOpenTeen': 'D’autres ados peuvent rejoindre avec le code : Jeux › Rejoindre avec un code. La partie reste fermée aux adultes.',
   'play.join.title': 'Rejoindre avec un code',
   'play.join.cardBody': 'Un ami t’a donné un code ? Tape-le et rejoins sa partie.',
   'play.join.cardAction': 'Saisir le code',
@@ -3500,7 +3502,7 @@ export const fr: Catalogue = {
   'games.couch.way.odd': 'Le mot différent',
   'games.couch.way.classic.note': 'L’imposteur ne connaît que la catégorie.',
   'games.couch.way.blind.note': 'L’imposteur ne sait rien du tout.',
-  'games.couch.way.odd.note': 'Personne ne sait qui est l’imposteur, pas même lui : il a simplement un autre mot.',
+  'games.couch.way.odd.note': 'L’imposteur a un autre mot et ne le sait pas.',
   'games.couch.oddFallback': 'Pas de mot différent cette fois : on joue en classique.',
   'games.couch.impostors': 'Imposteurs',
   'games.couch.anyCategory': 'Toutes',
@@ -3787,7 +3789,7 @@ export const fr: Catalogue = {
   'legal.contents': 'Sur cette page',
   'reconsent.title': 'Nous avons mis à jour nos conditions d’utilisation et notre politique de confidentialité',
   'reconsent.body':
-    'Elles expliquent plus clairement ce que nous conservons et pourquoi, comment fonctionnent nos contrôles automatiques, ce que tu peux faire pour les contester et ce qui se passe si Hevalo change ou ferme. Lis-les et accepte-les pour continuer à utiliser Hevalo.',
+    'Elles expliquent désormais qui voit ton nom dans les jeux ouverts avec un code, quels jeux ouverts sont réservés à une seule tranche d’âge, et qu’un parent peut laisser son enfant rejoindre des jeux sans discussion. Lis-les et accepte-les pour continuer à utiliser Hevalo.',
   'reconsent.agree': 'Accepter et continuer',
   'reconsent.leave': 'Je refuse : supprimer mon compte',
   'reconsent.failed': 'Ça n’a pas fonctionné. Réessaie.',
@@ -4079,6 +4081,8 @@ export const fr: Catalogue = {
     'Les publications de la communauté écrites par des apprenants de 18 ans ou plus peuvent être lues par tout le monde, même sans compte, et peuvent apparaître dans les moteurs de recherche. Ce qu’écrivent les apprenants de moins de 18 ans n’est montré qu’à eux et à leurs amis. Les messages et les lettres ne vont qu’aux personnes à qui tu les envoies.',
   'privacy.visibility.rankings':
     'Les classements montrent un nom d’utilisateur, une image et un score : les XP de la semaine, tous les XP jamais gagnés, ou les Zêr que quelqu’un possède en ce moment. Les classements de tout le monde et d’un pays peuvent être vus même sans compte et ne montrent que des adultes dont le profil est visible par tout le monde ou par les apprenants de Hevalo ; les amis se voient entre eux dans les classements de leurs amis, et les autres participants de ta ligue hebdomadaire voient ton nom d’utilisateur et tes XP. Tout le monde, l’équipe de Hevalo comprise, est classé selon les mêmes règles. Désactiver Ligues hebdomadaires dans les Réglages te retire de tous les classements ; avec un profil visible seulement par tes amis, tu n’apparais que dans les classements de tes amis, et avec un profil visible par personne, dans aucun.',
+  'privacy.visibility.games':
+    'Dans un jeu ouvert à toute personne qui a son code, les autres joueurs ne voient ton nom et ton image que s’ils sont tes amis ou si tous ceux qui jouent sont adultes ; sinon, tu apparais comme « Joueur » suivi d’un numéro. Les jeux ouverts où les joueurs s’écrivent sont réservés à une seule tranche d’âge, les adultes ou les 13 à 17 ans ; les autres n’ont pas de discussion et sont ouverts à tous les âges.',
   'privacy.visibility.block': 'Tu peux bloquer n’importe qui. Une personne que tu bloques ne peut plus te trouver ni te contacter.',
   'privacy.safety.title': 'Sécurité',
   'privacy.safety.body':
@@ -4094,7 +4098,7 @@ export const fr: Catalogue = {
   'privacy.children.profiles':
     'Les enfants de moins de 13 ans ne peuvent pas créer de compte. Un parent peut créer un profil enfant pour un enfant de 6 à 12 ans dans l’app Hevalo, et son consentement est alors enregistré ; nous lui envoyons ensuite un e-mail pour le confirmer, avec un lien pour supprimer le profil. Un profil enfant ne contient que : un prénom ou un surnom, le mois et l’année de naissance, une image choisie parmi les avatars de Hevalo, l’apprentissage de l’enfant (leçons, réponses, XP, séries, badges et son jardin), le temps qu’il passe chaque jour dans l’app, pour les limites fixées par le parent, les téléphones sur lesquels l’enfant est connecté et, si le parent autorise les rappels, un jeton de notifications. Hevalo ne demande jamais à un enfant son adresse e-mail, son numéro de téléphone, une photo, un enregistrement vocal ni sa position, et ne garde aucune trace de l’adresse internet qu’utilise un enfant.',
   'privacy.children.use':
-    'Nous utilisons ces données uniquement pour l’apprentissage de l’enfant et le contrôle parental. Un enfant ne peut pas discuter, publier, ajouter des amis, écrire des lettres, jouer en ligne avec quiconque hors de sa famille ni apparaître dans les classements, et rien de ce qui concerne un enfant n’est montré hors de sa famille. Rien ne peut être acheté sur un profil enfant : l’enfant peut seulement demander, et un parent décide. Les données des enfants ne sont jamais utilisées pour la publicité, jamais vendues et jamais partagées, sauf avec les entreprises qui hébergent Hevalo, envoient ses e-mails au parent et acheminent ses notifications, qui ne peuvent les utiliser que pour faire cela pour nous.',
+    'Nous utilisons ces données uniquement pour l’apprentissage de l’enfant et le contrôle parental. Un enfant ne peut pas discuter, publier, ajouter des amis, écrire des lettres ni apparaître dans les classements, et ne joue en ligne qu’avec sa famille, sauf si un parent lui permet de rejoindre des jeux sans discussion avec le code de quelqu’un d’autre. Dans ces jeux, les autres joueurs ne voient que ses coups, jamais son nom ni son image, et personne ne peut lui écrire. Rien d’autre concernant un enfant n’est montré hors de sa famille. Rien ne peut être acheté sur un profil enfant : l’enfant peut seulement demander, et un parent décide. Les données des enfants ne sont jamais utilisées pour la publicité, jamais vendues et jamais partagées, sauf avec les entreprises qui hébergent Hevalo, envoient ses e-mails au parent et acheminent ses notifications, qui ne peuvent les utiliser que pour faire cela pour nous.',
   'privacy.children.parents':
     'Un parent peut à tout moment, dans l’app, voir l’apprentissage de son enfant, télécharger toutes ses données et supprimer le profil ; la suppression efface d’un coup tout ce qui concerne l’enfant et met fin à toute collecte. Un profil enfant inutilisé pendant 12 mois est supprimé, après un e-mail envoyé au parent un mois avant, et un parent qui supprime son propre compte supprime avec lui les profils de ses enfants. Rien de ce qu’a fait un enfant n’est conservé après la suppression de son profil, sauf une trace indiquant que le parent a donné ou retiré son consentement, sans le nom ni la date de naissance de l’enfant, pendant trois ans. Les questions ou demandes concernant les données d’un enfant peuvent être envoyées à l’adresse e-mail ou au numéro de téléphone indiqués en haut de cette page.',
   'privacy.processors.lead': 'Quelques entreprises travaillent pour Hevalo et ne peuvent utiliser des données personnelles que sur nos instructions :',

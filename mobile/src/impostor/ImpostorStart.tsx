@@ -89,14 +89,16 @@ export function ImpostorStart({ onCouch }: { onCouch: (ask?: CouchAsk) => void }
             onPress={() => onCouch({ way })}
             accessibilityRole="button"
             accessibilityLabel={`${t(WAY_KEY[way])}. ${t(WAY_NOTE[way])}`}
-            style={({ pressed }) => [styles.way, { flexDirection: dir.row, backgroundColor: `${impostorWayTone(way)}26`, opacity: pressed ? pressedDim : 1 }]}
+            style={({ pressed }) => [styles.way, { flexDirection: dir.row, backgroundColor: colors.surface, opacity: pressed ? pressedDim : 1 }]}
           >
-            <View style={[styles.wayArt, { backgroundColor: `${impostorWayTone(way)}3a` }]}>
+            <View style={[styles.wayArt, { backgroundColor: `${impostorWayTone(way)}33` }]}>
               <WayArt way={way} size={60} />
             </View>
             <View style={styles.wayText}>
               <Text style={[styles.wayName, dir.text, { color: colors.textPrimary }]}>{t(WAY_KEY[way])}</Text>
-              <Text style={[styles.wayNote, dir.text, { color: colors.textSecondary }]}>{t(WAY_NOTE[way])}</Text>
+              <Text style={[styles.wayNote, dir.text, { color: colors.textSecondary }]} numberOfLines={2}>
+                {t(WAY_NOTE[way])}
+              </Text>
             </View>
             <View style={dir.flip}>
               <Icon name="chevron-right" size={18} color={colors.textSecondary} />
@@ -120,17 +122,21 @@ export function ImpostorStart({ onCouch }: { onCouch: (ask?: CouchAsk) => void }
                     onPress={() => onCouch({ category: c.slug })}
                     accessibilityRole="button"
                     accessibilityLabel={meaning ? `${c.ku} · ${meaning}` : c.ku}
-                    style={({ pressed }) => [styles.cat, { backgroundColor: `${impostorCategoryTone(c.slug)}26`, opacity: pressed ? pressedDim : 1 }]}
+                    style={({ pressed }) => [styles.cat, { backgroundColor: colors.surface, opacity: pressed ? pressedDim : 1 }]}
                   >
-                    <CategoryArt category={c.slug} size={52} />
-                    <Text style={[c.ku.length > 9 ? styles.catNameLong : styles.catName, { color: colors.textPrimary, writingDirection: script.writingDirection }]} numberOfLines={2}>
-                      {c.ku}
-                    </Text>
-                    {meaning ? (
-                      <Text style={[styles.catMeaning, { color: colors.textSecondary }]} numberOfLines={1}>
-                        {meaning}
+                    <View style={[styles.catArt, { backgroundColor: `${impostorCategoryTone(c.slug)}33` }]}>
+                      <CategoryArt category={c.slug} size={48} />
+                    </View>
+                    <View style={styles.catWords}>
+                      <Text style={[c.ku.length > 9 ? styles.catNameLong : styles.catName, { color: colors.textPrimary, writingDirection: script.writingDirection }]} numberOfLines={2}>
+                        {c.ku}
                       </Text>
-                    ) : null}
+                      {meaning ? (
+                        <Text style={[styles.catMeaning, { color: colors.textSecondary }]} numberOfLines={2}>
+                          {meaning}
+                        </Text>
+                      ) : null}
+                    </View>
                   </Pressable>
                 );
               })}
@@ -171,7 +177,7 @@ const styles = StyleSheet.create({
   centre: { textAlign: 'center' },
   body: { fontSize: typography.sizes.text, lineHeight: 24 },
   hero: { alignItems: 'center', gap: spacing.sm, paddingTop: spacing.lg, paddingBottom: spacing.lg, paddingHorizontal: spacing.md },
-  meta: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold, letterSpacing: 1, textTransform: 'uppercase', textAlign: 'center', color: TABLE.goldSoft },
+  meta: { fontSize: typography.sizes.text, fontWeight: typography.weights.medium, textAlign: 'center', color: TABLE.inkSoft, maxWidth: 300 },
   tagline: { fontSize: typography.sizes.title, lineHeight: 34, fontWeight: typography.weights.bold, textAlign: 'center', color: TABLE.ink, maxWidth: 280 },
   play: { alignSelf: 'stretch', marginTop: spacing.md },
   friends: {
@@ -187,7 +193,8 @@ const styles = StyleSheet.create({
   friendsText: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold, color: TABLE.ink },
   shelf: { gap: spacing.sm },
   title: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold },
-  way: { minHeight: 84, alignItems: 'center', gap: 12, padding: 12, borderRadius: radii.lg },
+  // Plain cards of one height; only each picture's tile takes its colour.
+  way: { minHeight: 96, alignItems: 'center', gap: 12, padding: 12, borderRadius: radii.lg },
   wayArt: { width: 64, height: 64, borderRadius: radii.md, alignItems: 'center', justifyContent: 'center' },
   wayText: { flex: 1, gap: 2 },
   wayName: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold },
@@ -195,7 +202,10 @@ const styles = StyleSheet.create({
   strip: { flexGrow: 0, marginHorizontal: -layout.gutter },
   fill: { flexGrow: 0 },
   stripRow: { gap: spacing.sm, paddingHorizontal: layout.gutter },
-  cat: { width: 104, minHeight: 116, alignItems: 'center', gap: 4, paddingTop: 12, paddingBottom: spacing.sm, paddingHorizontal: 4, borderRadius: radii.lg },
+  // Every category the same size: the picture's tile at the top, the name and its meaning centred under it.
+  cat: { width: 112, height: 172, alignItems: 'center', gap: spacing.sm, paddingTop: 12, paddingBottom: spacing.sm, paddingHorizontal: 6, borderRadius: radii.lg },
+  catArt: { width: 64, height: 64, borderRadius: radii.md, alignItems: 'center', justifyContent: 'center' },
+  catWords: { flex: 1, alignSelf: 'stretch', alignItems: 'center', justifyContent: 'flex-start', gap: 2 },
   catName: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold, textAlign: 'center' },
   catNameLong: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold, textAlign: 'center' },
   catMeaning: { fontSize: typography.sizes.text, textAlign: 'center' },

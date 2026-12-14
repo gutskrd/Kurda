@@ -32,20 +32,24 @@
   font-weight: 600;
   color: var(--ink-3);
 }
+/* every choice in a group is the same size: equal columns, and a label too long for its column wraps inside it */
 .chip-radio-options {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
   gap: 8px;
 }
 .chip-radio-option {
   position: relative;
-  display: inline-flex;
+  display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
+  min-width: 0;
   min-height: 44px;
-  padding: 6px 16px;
+  padding: 6px 12px;
   border-radius: var(--r-pill);
+  text-align: center;
+  overflow-wrap: break-word;
   border: 1px solid var(--border-strong);
   background: var(--surface-2);
   color: var(--ink-2);
@@ -71,9 +75,10 @@
   cursor: pointer;
 }
 .chip-radio-option.is-on {
-  background: var(--picked-fill);
-  color: var(--picked-ink);
-  border-color: var(--picked-fill);
+  background: var(--chosen-fill);
+  color: var(--chosen-ink);
+  border-color: var(--chosen-edge);
+  font-weight: 650;
 }
 .chip-radio-option:has(input:focus-visible) {
   outline: 2px solid var(--focus);
@@ -86,7 +91,46 @@
   font-variant-numeric: tabular-nums;
 }
 .chip-radio-option.is-on .chip-radio-hint {
-  color: color-mix(in srgb, var(--primary-ink) 70%, transparent);
+  color: var(--ink-2);
+}
+/*
+ * Two to four choices are one control, as a segmented switch: a track with equal segments and the chosen one lifted
+ * on it (play/ChipRadio.tsx sets the class).
+ */
+.chip-radio.is-segmented .chip-radio-options {
+  grid-template-columns: none;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 4px;
+  padding: 4px;
+  border-radius: var(--r-pill);
+  background: var(--surface-2);
+}
+.chip-radio.is-segmented .chip-radio-option {
+  min-height: 40px;
+  padding: 4px 8px;
+  border-color: transparent;
+  background: transparent;
+  color: var(--ink-2);
+  line-height: 1.15;
+}
+.chip-radio.is-segmented .chip-radio-option:hover:not(.is-on) {
+  background: var(--surface-2);
+  color: var(--ink);
+}
+.chip-radio.is-segmented .chip-radio-option.is-on {
+  border-color: var(--chosen-edge);
+  background: var(--chosen-fill);
+  color: var(--chosen-ink);
+}
+@media (pointer: coarse) {
+  .chip-radio.is-segmented .chip-radio-option {
+    min-height: 44px;
+  }
+}
+/* a few choices with words too long for a switch: one under another, each the full width */
+.chip-radio.is-stacked .chip-radio-options {
+  grid-template-columns: minmax(0, 1fr);
 }
 
 /* ---- the library (StoriesLibrary.tsx) ------------------------------------------ */

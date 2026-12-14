@@ -8,7 +8,7 @@ import { WordleBattleAdapter } from './adapters/wordle-battle.js';
 import { PlayEvents, type PlayNotifier } from './events.js';
 import { PlayService } from './service.js';
 import { bornYearsAgo } from '../test/age.js';
-import { befriend } from '../test/social.js';
+import { befriend, block } from '../test/social.js';
 
 const DATABASE_URL = process.env.DATABASE_URL;
 
@@ -23,6 +23,7 @@ class FakeNotifier implements PlayNotifier {
 describe.skipIf(!DATABASE_URL)('play sweep (integration)', () => {
   let pool: pg.Pool;
   let play: PlayService;
+  let wordle: WordleBattleService;
   let events: PlayEvents;
   const notifier = new FakeNotifier();
   const suffix = Math.random().toString(36).slice(2, 8);
@@ -52,8 +53,9 @@ describe.skipIf(!DATABASE_URL)('play sweep (integration)', () => {
       entryIds.push(r.rows[0]!.id);
     }
     events = new PlayEvents(pool, notifier, { coalesceMs: 0 });
+    wordle = new WordleBattleService(pool, { now: () => clock.t });
     play = new PlayService(pool, {
-      adapters: [new WordleBattleAdapter(new WordleBattleService(pool, { now: () => clock.t }))],
+      adapters: [new WordleBattleAdapter(wordle)],
       events,
       friends: new FriendService(pool),
       inbox: { record: async () => undefined },
@@ -112,10 +114,15 @@ describe.skipIf(!DATABASE_URL)('play sweep (integration)', () => {
   it('an invite held from a friend expires for the host like any other; the friend is never told', async () => {
     clock.t = new Date();
     const host = await makeUser();
-    const minor = await makeUser(15);
-    await befriend(pool, host, minor);
-    const made = await play.createLobby(host, { game: 'wordle-battle', settings: { access: 'open' }, invite: [minor] });
-    expect(made.invited).toBe(1);
+    const seated = await makeUser();
+    const friend = await makeUser();
+    await befriend(pool, host, seated);
+    await befriend(pool, host, friend);
+    // a friend who has blocked someone already at the table is invited as far as the host can tell, and never asked
+    const made = await play.createLobby(host, { game: 'wordle-battle', settings: {}, invite: [] });
+    expect((await wordle.join(made.lobbyId, seated)).ok).toBe(true);
+    await block(pool, friend, seated);
+    expect(await play.invite(host, 'wordle-battle', made.lobbyId, [friend])).toEqual({ invited: 1 });
     const invite = (
       await pool.query<{ id: string; held: boolean }>(`SELECT id, held FROM play_invites WHERE lobby_id = $1`, [made.lobbyId])
     ).rows[0]!;
@@ -126,6 +133,6 @@ describe.skipIf(!DATABASE_URL)('play sweep (integration)', () => {
     await play.sweep();
     const updates = notifier.told.filter((t) => t.event.type === 'play_invite_update' && t.event.inviteId === invite.id);
     expect(updates.map((u) => u.userId)).toEqual([host]);
-    expect(notifier.told.some((t) => t.userId === minor)).toBe(false);
+    expect(notifier.told.some((t) => t.userId === friend)).toBe(false);
   });
 });
