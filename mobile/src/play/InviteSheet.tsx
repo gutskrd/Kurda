@@ -368,8 +368,8 @@ export function InviteSheet({ target, onClose }: { target: InviteTarget; onClose
   };
 
   const needsFriend = target.kind === 'lobby' || target.kind === 'new' || target.kind === 'dm';
-  // A quiz night can be made with nobody picked: the room fills from its code, shown in the lobby.
-  const disabled = needsFriend && picked.length === 0 && !(target.kind === 'new' && game === 'quiz');
+  // A quiz night, or any game open to whoever has the code, can be made with nobody picked: the room fills from its code.
+  const disabled = needsFriend && picked.length === 0 && !(target.kind === 'new' && (game === 'quiz' || access === 'open'));
   const storyDisabled = game === 'stories' && target.kind !== 'lobby' && stories.length === 0;
   const partyDisabled = game === 'who-am-i' && target.kind !== 'lobby' && partySettings === null;
 

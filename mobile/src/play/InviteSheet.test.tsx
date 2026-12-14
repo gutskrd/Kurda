@@ -411,8 +411,12 @@ describe('InviteSheet', () => {
     try {
       renderWithProviders(<InviteSheet target={{ kind: 'new', game: 'wordle-battle' }} onClose={() => undefined} />);
       const who = await screen.findByRole('radiogroup', { name: 'Who can join' });
+      expect(screen.getByRole('button', { name: 'Create the game' }).getAttribute('aria-disabled')).toBe('true');
       fireEvent.click(within(who).getByRole('radio', { name: 'Open' }));
       expect(screen.getByText('Anyone with the code can join. This game has no chat.')).toBeTruthy();
+      // Open to the code, it needs nobody picked: the code is how the others come in.
+      fireEvent.click(screen.getByRole('button', { name: 'Create the game' }));
+      await waitFor(() => expect(client.calls.find((c) => c.path === '/play/lobbies')?.body).toMatchObject({ game: 'wordle-battle', settings: { access: 'open' } }));
     } finally {
       testAuth.user = before;
     }
