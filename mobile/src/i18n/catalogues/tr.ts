@@ -2469,7 +2469,6 @@ export const tr: Catalog = {
   'plus.cancelShort': 'Uygulama mağazandan istediğin zaman iptal edebilirsin',
   'plus.terms.free': '{date} tarihine kadar ücretsiz. Sonrası: {price}. İptal edene kadar otomatik olarak yenilenir.',
   'plus.terms.paid': '{date} tarihine kadar {intro}. Sonrası: {price}. İptal edene kadar otomatik olarak yenilenir.',
-  'plus.monthlyPrice': 'Aylık fiyatla {price}',
   'plus.plan.family': 'Aile',
   'plus.price.year': 'Yılda {price}',
   'plus.price.month': 'Ayda {price}',

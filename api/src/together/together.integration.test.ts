@@ -15,7 +15,8 @@ import { bornYearsAgo } from '../test/age.js';
 import { removeLearners } from '../test/progress.js';
 import { befriend } from '../test/social.js';
 import { GdprService } from '../gdpr/service.js';
-import { countLearningWeek, noteMilestone } from './tally.js';
+import { ContentRepository } from '../content/repository.js';
+import { countLearningWeek, noteChapter, noteMilestone } from './tally.js';
 
 const DATABASE_URL = process.env.DATABASE_URL;
 
@@ -251,6 +252,33 @@ describe.skipIf(!DATABASE_URL)('learning together (integration)', () => {
     await countLearningWeek(pool, mo.id, 'UTC', new Date(monday.getTime() + 86_400_000));
     const row = await pool.query(`SELECT days, sessions FROM learning_weeks WHERE user_id = $1 AND week = $2::date`, [mo.id, week]);
     expect(row.rows[0]).toEqual({ days: 2, sessions: 3 });
+  });
+
+  it('keeps a chapter for friends to cheer once every published lesson in it is finished, numbered by its place', async () => {
+    const pa = await learner('pa');
+    const repo = new ContentRepository(pool);
+    const course = await repo.createCourse({ slug: `tg-${suffix}`, titleKu: 'K', titleEn: 'Chapters' });
+    await repo.createUnit(course, 1, 'Y', 'One');
+    const skill = await repo.createSkill(await repo.createUnit(course, 2, 'D', 'Two'), 1, 'B', 'Basics');
+    const [first, second, draft] = [await repo.createLesson(skill, 1, 'A', 'A'), await repo.createLesson(skill, 2, 'B', 'B'), await repo.createLesson(skill, 3, 'C', 'C')];
+    await repo.publishLesson(first!);
+    await repo.publishLesson(second!);
+    const finish = async (lessonId: string) => {
+      await pool.query(`INSERT INTO lesson_sessions (user_id, lesson_id, total_count, expires_at, completed_at) VALUES ($1, $2, 1, now() + interval '1 hour', now())`, [
+        pa.id,
+        lessonId,
+      ]);
+      await noteChapter(pool, pa.id, lessonId);
+    };
+    const kept = async () => (await pool.query(`SELECT kind, value FROM friend_milestones WHERE user_id = $1`, [pa.id])).rows;
+    await finish(first!);
+    expect(await kept()).toEqual([]);
+    // a draft still being written is not part of the chapter yet
+    expect(draft).toBeTruthy();
+    await finish(second!);
+    expect(await kept()).toEqual([{ kind: 'chapter', value: 2 }]);
+    await noteChapter(pool, pa.id, second!);
+    expect(await kept()).toEqual([{ kind: 'chapter', value: 2 }]);
   });
 
   it('leaves nothing of learning together behind when an account is erased, and puts it in the data export', async () => {

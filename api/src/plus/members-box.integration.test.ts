@@ -6,10 +6,11 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { FastifyInstance } from 'fastify';
 import pg from 'pg';
-import { MEMBERS_BOX_FREE_GIFTS, MEMBERS_BOX_ZER, membersBoxItem } from '@kurda/shared';
+import { FAMILY_MONTHLY_STORE_ID, MEMBERS_BOX_FREE_GIFTS, MEMBERS_BOX_ZER, membersBoxItem } from '@kurda/shared';
 import { buildApp } from '../app.js';
 import { loadConfig } from '../config/env.js';
 import { activate } from '../test/activate.js';
+import { FraudService } from '../fraud/service.js';
 import { makeLearner, removeLearners, type TestLearner } from '../test/progress.js';
 import { SubscriptionService } from '../iap/subscriptions.js';
 import type { VerifiedReceipt } from '../iap/verifier.js';
@@ -89,15 +90,20 @@ describe.skipIf(!DATABASE_URL)('the members’ box (integration)', () => {
   });
 
   /** A monthly plan as the store confirms it: its free week, a paid month, or a refund. */
-  const store = (key: string, tx: string, sub: { trial?: boolean; state?: 'active' | 'revoked'; expiresAt: string }): VerifiedReceipt => ({
+  const store = (
+    key: string,
+    tx: string,
+    sub: { trial?: boolean; state?: 'active' | 'revoked'; expiresAt: string },
+    productId = 'app.hevalo.plus.monthly',
+  ): VerifiedReceipt => ({
     valid: true,
     transactionId: `${tx}-${suffix}`,
-    productId: 'app.hevalo.plus.monthly',
+    productId,
     environment: 'sandbox',
     ownershipType: 'purchased',
     subscription: {
       key: `${key}-${suffix}`,
-      productId: 'app.hevalo.plus.monthly',
+      productId,
       state: sub.state ?? 'active',
       expiresAt: new Date(sub.expiresAt),
       autoRenews: true,
@@ -135,6 +141,29 @@ describe.skipIf(!DATABASE_URL)('the members’ box (integration)', () => {
     await boxes.ensure(covered.id, new Date('2026-09-21T10:00:00Z'));
     await subs.keep('google', store('kept', 'k1', { state: 'revoked', expiresAt: '2026-10-20T10:00:00Z' }), null, new Date('2026-09-25T10:00:00Z'));
     expect((await wallet.balances(covered.id)).zer).toBe(MEMBERS_BOX_ZER);
+  });
+
+  it('takes back the boxes of everyone a refunded family plan covered, and pauses its buyer for the Zêr already spent', async () => {
+    const subs = new SubscriptionService(pool, undefined, new FraudService(pool, wallet));
+    const owner = await learner();
+    const adult = await learner();
+    await subs.keep('google', store('fam', 'f1', { expiresAt: '2026-11-20T10:00:00Z' }, FAMILY_MONTHLY_STORE_ID), owner.id, new Date('2026-10-20T10:00:00Z'));
+    const family = (await pool.query<{ id: string }>(`SELECT id FROM families WHERE owner_id = $1`, [owner.id])).rows[0]!.id;
+    await pool.query(`INSERT INTO family_members (user_id, family_id, role) VALUES ($1, $2, 'adult')`, [adult.id, family]);
+    await boxes.ensure(owner.id, new Date('2026-10-21T10:00:00Z'));
+    await boxes.ensure(adult.id, new Date('2026-10-21T10:00:00Z'));
+    await wallet.debit({ userId: adult.id, currency: 'zer', amount: 400, reason: 'shop_purchase', idempotencyKey: `mbox-fam-spend-${suffix}` });
+
+    await subs.keep('google', store('fam', 'f1', { state: 'revoked', expiresAt: '2026-11-20T10:00:00Z' }, FAMILY_MONTHLY_STORE_ID), null, new Date('2026-10-25T10:00:00Z'));
+    expect((await wallet.balances(owner.id)).zer).toBe(0);
+    expect((await wallet.balances(adult.id)).zer).toBe(0);
+    expect((await boxes.view(adult.id, new Date('2026-10-25T10:00:00Z'))).freeGifts).toBe(0);
+    const hold = await pool.query<{ evidence: { owed: Record<string, number> } }>(
+      `SELECT r.evidence FROM fraud_reviews r JOIN account_holds h ON h.user_id = r.user_id WHERE r.user_id = $1`,
+      [owner.id],
+    );
+    expect(hold.rows.map((r) => r.evidence.owed)).toEqual([{ [adult.id]: 400 }]);
+    expect((await pool.query(`SELECT 1 FROM account_holds WHERE user_id = $1`, [adult.id])).rowCount).toBe(0);
   });
 
   it('gives nobody else a box, and a lapsed member none', async () => {

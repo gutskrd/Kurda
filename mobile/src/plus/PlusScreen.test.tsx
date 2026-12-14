@@ -92,14 +92,14 @@ describe('the Hevalo+ page on the phone', () => {
     expect(radios).toEqual(['plus-plan-yearly', 'plus-plan-monthly', 'plus-plan-family']);
     const yearly = screen.getByTestId('plus-plan-yearly');
     expect(yearly.getAttribute('aria-checked')).toBe('true');
-    expect(yearly.textContent).toBe('Save 47%12 months€149.88€77.99€6.50/mo');
+    expect(yearly.textContent).toBe('Save 47%12 months€77.99 a year€6.50/mo');
     expect(screen.getByTestId('plus-plan-monthly').textContent).toBe('1 month€12.49/mo');
-    expect(screen.getByRole('radio', { name: '12 months, €77.99 a year, €6.50 a month, €149.88 at the monthly price, Save 47%' })).toBeTruthy();
+    expect(screen.getByRole('radio', { name: '12 months, €77.99 a year, €6.50 a month, Save 47%' })).toBeTruthy();
     expect(screen.getByText('One plan for up to 6 of you, wherever they live: about €2.50 each a month')).toBeTruthy();
     expect(document.body.textContent).toContain('1,000 Zêr (≈ €10)');
     fireEvent.click(screen.getByTestId('plus-plan-monthly'));
     expect(screen.getByTestId('plus-plan-monthly').getAttribute('aria-checked')).toBe('true');
-    expect(screen.getByTestId('plus-plan-yearly').textContent).toBe('12 monthsSave 47%€149.88€77.99€6.50/mo');
+    expect(screen.getByTestId('plus-plan-yearly').textContent).toBe('12 monthsSave 47%€77.99 a year€6.50/mo');
     fireEvent.click(screen.getByRole('button', { name: 'Start my free week' }));
     expect(checkout.buy).toHaveBeenCalledWith('app.hevalo.plus.monthly');
   });

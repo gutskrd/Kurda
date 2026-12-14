@@ -767,6 +767,8 @@ export class LessonSessionService {
     let streak: StreakSummary | null = null;
     let firstCompletion: boolean | null = null;
     let learnedNow = false;
+    // the learner's circles still short of the week's goal, as counting the session found them
+    let circles: string[] = [];
     let claimedNow = false;
     let quests: QuestStep[] = [];
     let garden: GardenLesson | null = null;
@@ -827,7 +829,7 @@ export class LessonSessionService {
             // and the learner's day in their garden, which the first lesson makes
             garden = await gardenLearned(client, new WalletService(this.pool), userId);
             // and the week their circles count, and the milestones friends and family may cheer
-            await countLearningWeek(client, userId, tz);
+            circles = await countLearningWeek(client, userId, tz);
             await noteLearningDays(client, userId, streak!.daysLearned);
             if (firstCompletion) await noteChapter(client, userId, session.lesson_id);
             learnedNow = true;
@@ -857,7 +859,7 @@ export class LessonSessionService {
       const grant = this.earn.grant(userId, PERFECT_LESSON_RULE, perfectLessonRef(slot, userId));
       await grant.catch(bestEffort(this.log, 'perfect lesson Zêr not granted', { userId }));
     }
-    if (this.together && learnedNow) await this.together.afterLearning(userId).catch(bestEffort(this.log, 'circle goals not checked', { userId }));
+    if (this.together && learnedNow) await this.together.afterLearning(userId, circles).catch(bestEffort(this.log, 'circle goals not checked', { userId }));
     if (this.milestones && claimedNow) {
       // out of the whole lesson, so a lesson with something put off is never "perfect"
       const wholeLesson = played > 0 ? correct / played : 0;

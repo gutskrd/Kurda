@@ -275,6 +275,10 @@ export const LARGE_ENOUGH = [
   '.pc-face.is-link',
   // A quiz night's answers, 72px tall in a row of two (quiz/quiz.css).
   '.quiz-choice',
+  // Learning together: a person to ask, a row the sheet wide and at least 56px tall, and the circle's card on Learn,
+  // the column wide and two lines tall (together/together.css).
+  '.together-pick',
+  '.together-strip',
 ] as const;
 
 /** Sideways-scrolling rows of controls, padded above and below for their reach. */

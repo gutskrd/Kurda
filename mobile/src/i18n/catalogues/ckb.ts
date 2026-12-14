@@ -2473,7 +2473,6 @@ export const ckb: Catalog = {
   'plus.cancelShort': 'هەر کاتێک بتەوێت لە فرۆشگای ئەپەکاندا هەڵیبوەشێنەوە',
   'plus.terms.free': 'تا {date} بەخۆڕایی، دواتر {price}. تا هەڵیدەوەشێنیتەوە، خۆکارانە نوێ دەبێتەوە.',
   'plus.terms.paid': '{intro} تا {date}، دواتر {price}. تا هەڵیدەوەشێنیتەوە، خۆکارانە نوێ دەبێتەوە.',
-  'plus.monthlyPrice': '{price} بە نرخی مانگانە',
   'plus.plan.family': 'خێزان',
   'plus.price.year': '{price} بۆ ساڵێک',
   'plus.price.month': '{price} بۆ مانگێک',

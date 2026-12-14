@@ -18,13 +18,16 @@ export function stillAhead(iso: string | null | undefined, now: number = Date.no
   return Number.isFinite(at) && at > now;
 }
 
-/** A Hevalo+ member now, by the end of membership /me gives. */
-export function isPlusMember(user: Pick<SessionUser, 'premiumUntil'> | null, now: number = Date.now()): boolean {
-  return stillAhead(user?.premiumUntil, now);
+/**
+ * A Hevalo+ member now: by the end of membership /me gives, and by the server's own clock when it gave it, so a phone
+ * whose clock is set back keeps nothing once the server says membership has ended.
+ */
+export function isPlusMember(user: Pick<SessionUser, 'premiumUntil' | 'premium'> | null, now: number = Date.now()): boolean {
+  return user?.premium !== false && stillAhead(user?.premiumUntil, now);
 }
 
 /** Whether to suggest Hevalo+ to this account: while it is on sale, to a known adult who is not a member already. */
-export function plusOfferAllowed(user: Pick<SessionUser, 'knownAdult' | 'premiumUntil'> | null, onSale: boolean = PLUS_ON_SALE): boolean {
+export function plusOfferAllowed(user: Pick<SessionUser, 'knownAdult' | 'premiumUntil' | 'premium'> | null, onSale: boolean = PLUS_ON_SALE): boolean {
   return onSale && isKnownAdult(user) && !isPlusMember(user);
 }
 

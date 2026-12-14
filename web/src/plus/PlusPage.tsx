@@ -9,7 +9,6 @@ import {
   PLUS_PLANS,
   QUIZ_SEATS_PLUS,
   formatEuros,
-  planAtMonthlyCents,
   planMonthlyCents,
   planSavingPercent,
   plusFirstPlan,
@@ -205,10 +204,10 @@ function GiftedTime({ gifts }: { gifts: readonly PlusGiftReceived[] }): React.JS
 }
 
 /**
- * One plan in the list: its name, then for a longer plan the price it bills (the year's beside the twelve months it
- * would cost at the monthly price, struck through), and what it comes to a month at the end. Chosen, it lifts out of
- * the list onto paper with a gold edge and a gold tick; the year wears a Popular tab or pill. Screen readers hear the
- * billed price first and the struck one named for what it is.
+ * One plan in the list: its name, then for a longer plan the price it bills with its period, the strongest price on
+ * it as the stores ask, and what it comes to a month, quieter, at the end. No price is struck through, since a crossed-out
+ * price reads as one once charged. Chosen, it lifts out of the list onto paper with a gold edge and a gold tick; a plan
+ * that saves wears its saving as a tab or pill.
  */
 function PlanRow({
   plan,
@@ -227,15 +226,12 @@ function PlanRow({
   // a saving the page can work out, never a claim about what most people choose
   const saving = plan.people === 1 ? planSavingPercent(plan, MONTHLY) : 0;
   const save = saving > 0 ? t('plus.save', { percent: saving.toLocaleString(locale) }) : null;
-  const atMonthly = planAtMonthlyCents(plan, MONTHLY);
-  const struck = save && atMonthly > plan.priceCents ? price(atMonthly) : null;
   const billed = price(plan.priceCents);
   const perMonth = price(planMonthlyCents(plan));
   const label = [
     t(PLAN_NAME[plan.id]),
     t(BILLED[plan.months], { price: billed }),
     plan.months > 1 ? t('plus.price.month', { price: perMonth }) : null,
-    struck ? t('plus.monthlyPrice', { price: struck }) : null,
     plan.people > 1 ? t('plus.people', { count: plan.people }) : null,
     save,
   ]
@@ -258,10 +254,7 @@ function PlanRow({
         </span>
         {plan.people > 1 ? <span className="plus-plan-people">{t('plus.people', { count: plan.people })}</span> : null}
         {plan.months > 1 ? (
-          <span className="plus-plan-price">
-            {struck ? <s>{struck}</s> : null}
-            <b>{billed}</b>
-          </span>
+          <span className="plus-plan-price">{t(BILLED[plan.months], { price: billed })}</span>
         ) : null}
       </span>
       <span className={`plus-plan-month${plan.months === 1 ? ' is-billed' : ''}`}>{t('plus.perMonth', { price: perMonth })}</span>

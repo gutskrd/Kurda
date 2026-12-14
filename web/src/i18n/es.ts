@@ -4467,7 +4467,6 @@ export const es: Catalogue = {
   'plus.plan.halfyear': '6 meses',
   'plus.price.halfyear': '{price} cada 6 meses',
   'plus.perMonth': '{price}/mes',
-  'plus.monthlyPrice': '{price} al precio mensual',
   'plus.plan.family': 'Familia',
   'plus.price.year': '{price} al año',
   'plus.price.month': '{price} al mes',

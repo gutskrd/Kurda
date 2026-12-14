@@ -4557,7 +4557,6 @@ export const en = {
   'plus.plan.halfyear': '6 months',
   'plus.price.halfyear': '{price} every 6 months',
   'plus.perMonth': '{price}/mo',
-  'plus.monthlyPrice': '{price} at the monthly price',
   'plus.plan.family': 'Family',
   'plus.price.year': '{price} a year',
   'plus.price.month': '{price} a month',

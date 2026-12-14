@@ -36,7 +36,9 @@ import { giftSenderShownSql, SENDER_COLUMNS, toSender, type SenderRow } from '..
 import type { IapPlatform, VerifiedReceipt } from '../iap/verifier.js';
 import { lockStoreTransaction, storeTransactionClosed } from '../iap/locks.js';
 import type { FraudService } from '../fraud/service.js';
+import type { WalletService } from '../wallet/service.js';
 import { DAY_MS, giftedTimeAhead, lockPlusGiftTime, settlePlusGiftTime } from './gift-time.js';
+import { takeBackBoxes } from './members-box.js';
 
 const PLUS_SKUS = PLUS_GIFTS.map((g) => g.sku);
 
@@ -221,15 +223,17 @@ function timeState(row: { banked_ms: string; starts_at: Date | null }, now: Date
 /**
  * The store refunded or revoked the purchase of a Hevalo+ gift, inside the refund's transaction with its receipt held:
  * still in the bag, it leaves the bag; given, whatever of it is unused is taken back from its recipient, banked time
- * first, then the stretch still to come on their membership, never time already used. Zêr is never taken. Each is
- * recorded; a gift already refunded changes nothing. Says where the gift was: still in the bag, or given.
+ * first, then the stretch still to come on their membership, never time already used, and the members' boxes it opened
+ * give back their Zêr as far as the recipient's balance allows. Each is recorded; a gift already refunded changes
+ * nothing. Says where the gift was, still in the bag or given, and the box Zêr already spent.
  */
 export async function refundPlusGiftWithin(
   client: pg.PoolClient,
+  wallet: WalletService,
   platform: IapPlatform,
   transactionId: string,
   now: Date = new Date(),
-): Promise<'bag' | 'given' | null> {
+): Promise<{ state: 'bag' | 'given'; owed: number } | null> {
   const found = await client.query<{ id: string; buyer_id: string | null }>(`SELECT id, buyer_id FROM plus_gifts WHERE platform = $1 AND transaction_id = $2`, [
     platform,
     transactionId,
@@ -242,11 +246,13 @@ export async function refundPlusGiftWithin(
     await lockZerRow(client, ref.buyer_id);
     await client.query(`SELECT pg_advisory_xact_lock(hashtextextended($1, 0))`, [`gift-bag:${ref.buyer_id}`]);
   }
-  const current = await client.query<{ state: string; recipient_id: string | null; sku: string }>(`SELECT state, recipient_id, sku FROM plus_gifts WHERE id = $1`, [
-    ref.id,
-  ]);
+  const current = await client.query<{ state: string; recipient_id: string | null; sku: string; given_at: Date | null }>(
+    `SELECT state, recipient_id, sku, given_at FROM plus_gifts WHERE id = $1`,
+    [ref.id],
+  );
   const gift = current.rows[0]!;
   if (gift.state === 'refunded') return null;
+  let owed = 0;
   if (gift.state === 'bag') {
     await client.query(`SELECT 1 FROM plus_gifts WHERE id = $1 FOR UPDATE`, [ref.id]);
     if (ref.buyer_id) {
@@ -256,9 +262,11 @@ export async function refundPlusGiftWithin(
   } else if (gift.recipient_id) {
     const taken = await settlePlusGiftTime(client, gift.recipient_id, { now, drop: ref.id });
     await record(client, ref.id, 'taken_back', gift.recipient_id, taken);
+    // and the members' boxes that time opened, as a refunded plan's go back
+    owed = (await takeBackBoxes(client, wallet, gift.recipient_id, gift.given_at ?? now, now)).owed;
   }
   await client.query(`UPDATE plus_gifts SET state = 'refunded', refunded_at = $2 WHERE id = $1`, [ref.id, now]);
-  return gift.state === 'bag' ? 'bag' : 'given';
+  return { state: gift.state === 'bag' ? 'bag' : 'given', owed };
 }
 
 // ─────────────────────────────────────────────────────────────── seen

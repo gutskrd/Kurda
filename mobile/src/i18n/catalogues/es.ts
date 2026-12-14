@@ -2473,7 +2473,6 @@ export const es: Catalog = {
   'plus.cancelShort': 'Cancela cuando quieras en tu tienda de aplicaciones',
   'plus.terms.free': 'Gratis hasta el {date}; después, {price}. Se renueva automáticamente hasta que canceles.',
   'plus.terms.paid': '{intro} hasta el {date}; después, {price}. Se renueva automáticamente hasta que canceles.',
-  'plus.monthlyPrice': '{price} al precio mensual',
   'plus.plan.family': 'Familia',
   'plus.price.year': '{price} al año',
   'plus.price.month': '{price} al mes',

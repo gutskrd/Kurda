@@ -2476,7 +2476,6 @@ export const de: Catalog = {
   'plus.cancelShort': 'Jederzeit in deinem App-Store kündbar',
   'plus.terms.free': 'Kostenlos bis {date}, danach {price}. Verlängert sich automatisch, bis du kündigst.',
   'plus.terms.paid': '{intro} bis {date}, danach {price}. Verlängert sich automatisch, bis du kündigst.',
-  'plus.monthlyPrice': '{price} zum Monatspreis',
   'plus.plan.family': 'Familie',
   'plus.price.year': '{price} pro Jahr',
   'plus.price.month': '{price} pro Monat',

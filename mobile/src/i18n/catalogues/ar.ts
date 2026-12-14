@@ -2467,7 +2467,6 @@ export const ar: Catalog = {
   'plus.cancelShort': 'يمكنك الإلغاء متى شئت من متجر التطبيقات',
   'plus.terms.free': 'مجانًا حتى {date}، ثم {price}. يتجدّد تلقائيًا إلى أن تلغيه.',
   'plus.terms.paid': '{intro} حتى {date}، ثم {price}. يتجدّد تلقائيًا إلى أن تلغيه.',
-  'plus.monthlyPrice': '{price} بالسعر الشهري',
   'plus.plan.family': 'العائلة',
   'plus.price.year': '{price} سنويًا',
   'plus.price.month': '{price} شهريًا',

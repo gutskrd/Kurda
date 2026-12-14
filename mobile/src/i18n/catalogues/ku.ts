@@ -2475,7 +2475,6 @@ export const ku: Catalog = {
   'plus.cancelShort': 'Kengê bixwazî, di firoşgeha sepanan de betal bike',
   'plus.terms.free': 'Heta {date} belaş, paşê {price}. Heta ku tu betal bikî, bi xwe nû dibe.',
   'plus.terms.paid': '{intro} heta {date}, paşê {price}. Heta ku tu betal bikî, bi xwe nû dibe.',
-  'plus.monthlyPrice': '{price} bi bihayê mehane',
   'plus.plan.family': 'Malbat',
   'plus.price.year': '{price} salê',
   'plus.price.month': '{price} mehê',

@@ -88,8 +88,6 @@ export interface PlanPrices {
   billed: string;
   /** what that comes to a month, short ("€6.50/mo") and in words for a screen reader */
   perMonth: { short: string; said: string } | null;
-  /** the same months at the monthly plan's price, struck through beside the price, where the plan saves */
-  struck: string | null;
   /** how much it saves against the monthly plan in the same currency, a whole percent rounded down; null where nothing */
   save: number | null;
   /** the store gives this account a free first week on it */
@@ -141,7 +139,6 @@ export function pricesOf(plan: PlusPlan, products: Readonly<Record<string, Store
   const month = plan.months === 1 ? price : known ? isolate(money(Math.round((own.amount! / plan.months) * 100) / 100, own.currency!, locale), locale) : null;
   const atMonthly = plan.people === 1 && plan.months > 1 && monthly?.amount && known && monthly.currency === own.currency ? monthly.amount * plan.months : null;
   const save = atMonthly !== null && atMonthly > own.amount! ? Math.floor((1 - own.amount! / atMonthly) * 100) : 0;
-  const struck = save > 0 ? isolate(money(atMonthly!, own.currency!, locale), locale) : null;
   const intro = own.intro;
   const ends = intro ? periodEnd(intro.lasts, now) : null;
   const date = ends ? isolate(shortDay(ends, locale), locale) : '';
@@ -151,7 +148,6 @@ export function pricesOf(plan: PlusPlan, products: Readonly<Record<string, Store
     price,
     billed,
     perMonth: month ? { short: t('plus.perMonth', { price: month }), said: t('plus.price.month', { price: month }) } : null,
-    struck,
     save: save > 0 ? save : null,
     freeWeek: intro !== null && intro.price === null && isWeek(intro.lasts),
     terms: !intro
@@ -521,9 +517,10 @@ function Hero(): React.JSX.Element {
 
 /**
  * One plan in the list. Chosen, it lifts out of the list onto paper with a gold edge, a gold tick at its corner and, on a
- * plan that saves, a tab saying how much. What it bills is the strongest price on it, with the same months at the
- * monthly price struck beside it where it saves; what that comes to a month sits quieter at the end. The monthly plan's
- * price is its month, so it stands at the end in full. Without the store's prices yet, a quiet block stands in.
+ * plan that saves, a tab saying how much. What it bills, with its period, is the strongest price on it, as the stores ask;
+ * what that comes to a month sits quieter at the end. No price is struck through, since a crossed-out price reads as one
+ * once charged. The monthly plan's price is its month, so it stands at the end in full. Without the store's prices yet,
+ * a quiet block stands in.
  */
 function PlanRow({
   plan,
@@ -559,7 +556,6 @@ function PlanRow({
     t(PLAN_NAME[plan.id]),
     prices?.billed ?? null,
     monthOnly ? null : (prices?.perMonth?.said ?? null),
-    prices?.struck ? t('plus.monthlyPrice', { price: prices.struck }) : null,
     people,
     save,
   ]
@@ -591,20 +587,13 @@ function PlanRow({
             </View>
             {people ? <Text style={[styles.planLine, dir.text, { color: soft }]}>{people}</Text> : null}
             {prices && !monthOnly ? (
-              <View style={[styles.priceLine, { flexDirection: dir.row }]}>
-                {prices.struck ? (
-                  <Text style={[styles.struck, { color: soft }]} accessible={false}>
-                    {prices.struck}
-                  </Text>
-                ) : null}
-                <Text style={[styles.price, { color: ink }]}>{prices.price}</Text>
-              </View>
+              <Text style={[styles.price, dir.text, { color: ink }]}>{prices.billed}</Text>
             ) : !prices && loading ? (
               <Skeleton width={96} height={18} style={dir.rtl ? styles.end : undefined} />
             ) : null}
           </View>
           {prices?.perMonth ? (
-            <Text style={[monthOnly ? styles.price : styles.perMonth, { color: monthOnly ? ink : chosen ? PAPER.gold : soft }]}>{prices.perMonth.short}</Text>
+            <Text style={[monthOnly ? styles.price : styles.perMonth, { color: monthOnly ? ink : soft }]}>{prices.perMonth.short}</Text>
           ) : !prices && loading && monthOnly ? (
             <Skeleton width={80} height={18} />
           ) : null}
@@ -670,10 +659,8 @@ const styles = StyleSheet.create({
   pill: { borderRadius: radii.pill, borderWidth: 1, paddingHorizontal: spacing.sm },
   pillText: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
   planLine: { fontSize: typography.sizes.text, lineHeight: 22 },
-  priceLine: { alignItems: 'baseline', gap: spacing.sm },
-  struck: { fontSize: typography.sizes.text, textDecorationLine: 'line-through', fontVariant: ['tabular-nums'] },
   price: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold, fontVariant: ['tabular-nums'] },
-  perMonth: { fontSize: typography.sizes.text, fontWeight: typography.weights.medium, fontVariant: ['tabular-nums'] },
+  perMonth: { fontSize: typography.sizes.text, fontWeight: typography.weights.regular, fontVariant: ['tabular-nums'] },
   // The tick is cut from the same gold as the edge it sits on, so the two read as one piece.
   tick: { position: 'absolute', top: -10, width: 26, height: 26, borderRadius: radii.pill, alignItems: 'center', justifyContent: 'center' },
   tickLtr: { right: -4 },

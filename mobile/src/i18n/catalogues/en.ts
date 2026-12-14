@@ -2469,7 +2469,6 @@ export const en: Catalog = {
   'plus.cancelShort': 'Cancel anytime in your app store',
   'plus.terms.free': 'Free until {date}, then {price}. Renews automatically until you cancel.',
   'plus.terms.paid': '{intro} until {date}, then {price}. Renews automatically until you cancel.',
-  'plus.monthlyPrice': '{price} at the monthly price',
   'plus.plan.family': 'Family',
   'plus.price.year': '{price} a year',
   'plus.price.month': '{price} a month',

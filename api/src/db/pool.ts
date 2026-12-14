@@ -7,14 +7,18 @@ export const STATEMENT_TIMEOUT_MS = 30_000;
 /** A transaction left open by a lost client is rolled back after this, so its locks are not held for ever. */
 export const IDLE_IN_TRANSACTION_TIMEOUT_MS = 60_000;
 
+/** What a connection does, named on it so the database's own view of its sessions says which part of Hevalo holds each. */
+export type PoolRole = 'api' | 'worker' | 'scheduler' | 'listener';
+
 /**
  * The settings every app connection starts with. JIT is off: the app's queries are short, and compiling one costs
  * tens of milliseconds and more memory than running it, as soon as a plan's estimate passes the JIT threshold.
  */
-export function poolOptions(config: AppConfig): pg.PoolConfig {
+export function poolOptions(config: AppConfig, role: PoolRole = 'api'): pg.PoolConfig {
   return {
     connectionString: config.DATABASE_URL,
-    max: 10,
+    application_name: `hevalo-${role}`,
+    max: config.DATABASE_POOL_MAX,
     connectionTimeoutMillis: 5_000,
     statement_timeout: STATEMENT_TIMEOUT_MS,
     idle_in_transaction_session_timeout: IDLE_IN_TRANSACTION_TIMEOUT_MS,
@@ -29,8 +33,11 @@ export const IDLE_CONNECTION_MS = 60_000;
  * A pool. `warm` connections, once opened, stay open: on a small database a new connection's handshake and password
  * check cost far more than the queries a page sends, and a page sends its first dozen requests at once.
  */
-export function createPool(config: AppConfig, { warm = 0, onIdleError }: { warm?: number; onIdleError?: (err: Error) => void } = {}): pg.Pool {
-  const pool = new pg.Pool({ ...poolOptions(config), min: warm, idleTimeoutMillis: IDLE_CONNECTION_MS });
+export function createPool(
+  config: AppConfig,
+  { warm = 0, onIdleError, role = 'api' }: { warm?: number; onIdleError?: (err: Error) => void; role?: PoolRole } = {},
+): pg.Pool {
+  const pool = new pg.Pool({ ...poolOptions(config, role), min: warm, idleTimeoutMillis: IDLE_CONNECTION_MS });
   // A connection the database drops while it waits here is replaced on the next query; unheard, the error would end the
   // process.
   pool.on('error', (err) => onIdleError?.(err));
@@ -39,8 +46,8 @@ export function createPool(config: AppConfig, { warm = 0, onIdleError }: { warm?
 
 /** A connection outside the pool, for LISTEN: a pooled one goes back to whoever asks next, and its LISTEN with it. */
 export function createListener(config: AppConfig): pg.Client {
-  const { connectionString, connectionTimeoutMillis, statement_timeout, options } = poolOptions(config);
-  return new pg.Client({ connectionString, connectionTimeoutMillis, statement_timeout, options, keepAlive: true });
+  const { connectionString, application_name, connectionTimeoutMillis, statement_timeout, options } = poolOptions(config, 'listener');
+  return new pg.Client({ connectionString, application_name, connectionTimeoutMillis, statement_timeout, options, keepAlive: true });
 }
 
 /** Minimal query surface so the health check is testable without Postgres. */

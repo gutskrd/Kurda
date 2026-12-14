@@ -63,8 +63,9 @@ export class DailyGoalService {
     now: Date = new Date(),
   ): Promise<DailyGoalStatus> {
     const day = localDate(now, tz);
-    // The goal, today's row (seeded if new) and the XP earned on the learner's day (DST-safe via AT TIME ZONE) in one
-    // statement, since this runs on every lesson and every home-screen view.
+    // The goal, today's row (seeded if new) and the XP earned on the learner's day in one statement, since this runs on
+    // every lesson and every home-screen view. The day is a range of instants (DST-safe via AT TIME ZONE), so the
+    // ledger's (user_id, created_at) index reads that day alone rather than every row the learner ever earned.
     const res = await executor.query<GoalRow & { goal: GoalOption; earned: string }>(
       `WITH current AS (
          SELECT COALESCE((SELECT daily_goal FROM users WHERE id = $1), $4::int) AS goal
@@ -76,7 +77,8 @@ export class DailyGoalService {
        )
        SELECT current.goal, today.effective_goal, today.completed_at, today.reward_granted,
               (SELECT COALESCE(SUM(amount), 0)::text FROM xp_ledger
-                WHERE user_id = $1 AND (created_at AT TIME ZONE $3::text)::date = $2::date) AS earned
+                WHERE user_id = $1 AND created_at >= ($2::date::timestamp AT TIME ZONE $3::text)
+                  AND created_at < (($2::date + 1)::timestamp AT TIME ZONE $3::text)) AS earned
          FROM current, today`,
       [userId, day, tz, DEFAULT_DAILY_GOAL],
     );
@@ -150,7 +152,8 @@ export class DailyGoalService {
       `UPDATE daily_goals
           SET effective_goal = CASE
                 WHEN completed_at IS NULL AND NOT EXISTS (
-                  SELECT 1 FROM xp_ledger WHERE user_id = $1 AND (created_at AT TIME ZONE $4::text)::date = $2::date
+                  SELECT 1 FROM xp_ledger WHERE user_id = $1 AND created_at >= ($2::date::timestamp AT TIME ZONE $4::text)
+                     AND created_at < (($2::date + 1)::timestamp AT TIME ZONE $4::text)
                 ) THEN $3
                 ELSE LEAST(effective_goal, $3)
               END

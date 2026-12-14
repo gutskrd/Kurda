@@ -2469,7 +2469,6 @@ export const nl: Catalog = {
   'plus.cancelShort': 'Altijd op te zeggen in je appwinkel',
   'plus.terms.free': 'Gratis tot {date}, daarna {price}. Wordt automatisch verlengd tot je opzegt.',
   'plus.terms.paid': '{intro} tot {date}, daarna {price}. Wordt automatisch verlengd tot je opzegt.',
-  'plus.monthlyPrice': '{price} tegen de maandprijs',
   'plus.plan.family': 'Gezin',
   'plus.price.year': '{price} per jaar',
   'plus.price.month': '{price} per maand',

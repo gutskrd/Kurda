@@ -4460,7 +4460,6 @@ export const nl: Catalogue = {
   'plus.plan.halfyear': '6 maanden',
   'plus.price.halfyear': '{price} per 6 maanden',
   'plus.perMonth': '{price}/mnd',
-  'plus.monthlyPrice': '{price} tegen de maandprijs',
   'plus.plan.family': 'Gezin',
   'plus.price.year': '{price} per jaar',
   'plus.price.month': '{price} per maand',

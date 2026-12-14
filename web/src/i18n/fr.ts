@@ -4460,7 +4460,6 @@ export const fr: Catalogue = {
   'plus.plan.halfyear': '6 mois',
   'plus.price.halfyear': '{price} tous les 6 mois',
   'plus.perMonth': '{price}/mois',
-  'plus.monthlyPrice': '{price} au prix mensuel',
   'plus.plan.family': 'Famille',
   'plus.price.year': '{price} par an',
   'plus.price.month': '{price} par mois',

@@ -56,7 +56,8 @@ function mayShareSql(a: string, b: string): string {
 
 /** What the lesson and practice services tell learning together after a learner's session is recorded. */
 export interface LearningTogether {
-  afterLearning(userId: string): Promise<void>;
+  /** `circles` are those `countLearningWeek` found still short of the week's goal; left out, they are read here. */
+  afterLearning(userId: string, circles?: readonly string[]): Promise<void>;
 }
 
 const notFound = (): AppError => new AppError('TOGETHER_NOT_FOUND', 404, 'no such circle here');
@@ -474,15 +475,19 @@ export class TogetherService implements LearningTogether {
    * After a lesson or practice session is recorded: each of the learner's circles whose goal that learning met is marked
    * reached for the week, once, and everyone else in it hears so. Best-effort, outside the learning's transaction.
    */
-  async afterLearning(userId: string, now: Date = new Date()): Promise<void> {
+  async afterLearning(userId: string, circles?: readonly string[], now: Date = new Date()): Promise<void> {
     const week = togetherWeek(now);
-    const mine = await this.pool.query<{ circle_id: string }>(
-      `SELECT m.circle_id FROM together_members m JOIN together_circles c ON c.id = m.circle_id
-        WHERE m.user_id = $1 AND m.joined_at IS NOT NULL AND c.reached_week IS DISTINCT FROM $2::date`,
-      [userId, week],
-    );
-    if (mine.rows.length === 0) return;
-    const members = await this.membersOf(this.pool, mine.rows.map((r) => r.circle_id));
+    const open =
+      circles ??
+      (
+        await this.pool.query<{ circle_id: string }>(
+          `SELECT m.circle_id FROM together_members m JOIN together_circles c ON c.id = m.circle_id
+            WHERE m.user_id = $1 AND m.joined_at IS NOT NULL AND c.reached_week IS DISTINCT FROM $2::date`,
+          [userId, week],
+        )
+      ).rows.map((r) => r.circle_id);
+    if (open.length === 0) return;
+    const members = await this.membersOf(this.pool, [...open]);
     const ids = [...new Set([...members.values()].flat().map((m) => m.id))];
     const weeks = await weeksOf(this.pool, ids, weeksBack(week), week);
     for (const [circleId, people] of members) {

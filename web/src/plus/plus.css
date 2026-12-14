@@ -286,23 +286,14 @@
   color: #6e5b40;
 }
 .plus-plan-price {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: var(--space-2);
+  font-weight: 700;
   font-variant-numeric: tabular-nums;
-}
-.plus-plan-price s {
-  color: var(--ink-3);
-}
-.plus-plan.is-chosen .plus-plan-price s {
-  color: #6e5b40;
 }
 /* the month's share stays below the price it bills, except on the one-month plan, where it is that price */
 .plus-plan-month {
   flex: none;
-  color: var(--ink-2);
-  font-weight: 500;
+  color: var(--ink-3);
+  font-weight: 400;
   font-variant-numeric: tabular-nums;
 }
 .plus-plan-month.is-billed {
@@ -310,7 +301,7 @@
   font-weight: 700;
 }
 .plus-plan.is-chosen .plus-plan-month {
-  color: #845a0f;
+  color: #6e5b40;
 }
 .plus-plan.is-chosen .plus-plan-month.is-billed {
   color: var(--paper-ink);

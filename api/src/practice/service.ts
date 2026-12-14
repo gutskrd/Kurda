@@ -726,6 +726,8 @@ export class PracticeService {
     let streak: StreakSummary | null = null;
     let claimedNow = false;
     let learnedNow = false;
+    // the learner's circles still short of the week's goal, as counting the session found them
+    let circles: string[] = [];
     let passedNow: boolean | null = null;
     let quests: QuestStep[] = [];
     let garden: GardenLesson | null = null;
@@ -766,7 +768,7 @@ export class PracticeService {
             quests = await moveQuests(client, userId, tz, { lesson: false, accuracy, perfect: false, listeningRight, xpToday: goal.earnedXp });
             // practice is learning too: it counts the garden's day as a lesson does, and the week of the learner's circles
             garden = await gardenLearned(client, new WalletService(this.pool), userId);
-            await countLearningWeek(client, userId, tz);
+            circles = await countLearningWeek(client, userId, tz);
             await noteLearningDays(client, userId, streak!.daysLearned);
             learnedNow = true;
           }
@@ -780,7 +782,7 @@ export class PracticeService {
       }
     }
     if (streak === null) streak = await this.streaks.get(userId, timeZone);
-    if (this.together && learnedNow) await this.together.afterLearning(userId).catch(() => undefined);
+    if (this.together && learnedNow) await this.together.afterLearning(userId, circles).catch(() => undefined);
     // best-effort, after the commit, idempotent (streak-30)
     if (this.milestones && claimedNow && !jumpTo) {
       await this.milestones.recordStreak(userId, streak.current).catch(() => undefined);

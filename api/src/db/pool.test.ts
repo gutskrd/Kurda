@@ -26,5 +26,12 @@ describe('poolOptions', () => {
     expect(opts.options).toBe('-c jit=off');
     expect(opts.statement_timeout).toBe(30_000);
     expect(opts.idle_in_transaction_session_timeout).toBe(60_000);
+    expect(opts.max).toBe(10);
+    expect(opts.application_name).toBe('hevalo-api');
+  });
+
+  it('names each role’s connections and takes the pool size from the configuration', () => {
+    const opts = poolOptions(loadConfig({ DATABASE_URL: 'postgres://u:p@localhost:5432/db', NODE_ENV: 'test', DATABASE_POOL_MAX: '20' }), 'worker');
+    expect(opts).toMatchObject({ max: 20, application_name: 'hevalo-worker' });
   });
 });

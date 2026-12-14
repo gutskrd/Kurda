@@ -9,6 +9,7 @@ import {
   type SubscriptionReceiptView,
   type SubscriptionState,
 } from '@kurda/shared';
+import type { FraudService } from '../fraud/service.js';
 import { AppError } from '../plugins/errors.js';
 import { premiumUntilSql, type PublicUrl } from '../cosmetics/access.js';
 import { createFamilyIfNone, membershipOf } from '../family/common.js';
@@ -68,6 +69,7 @@ export class SubscriptionService {
   constructor(
     private readonly pool: pg.Pool,
     private readonly publicUrl: PublicUrl = () => null,
+    private readonly fraud?: FraudService,
   ) {}
 
   /**
@@ -125,9 +127,7 @@ export class SubscriptionService {
       if (plan === 'family' && buyer && SUBSCRIPTION_ACCESS_STATES.includes(sub.state)) await this.startFamily(client, owner, now);
       await this.settle(client, owner, now);
       // refunded: the members' boxes of the period paid back go back too, as a refunded pack's Zêr does
-      if (prior && prior.state !== 'revoked' && sub.state === 'revoked') {
-        await takeBackBoxes(client, new WalletService(this.pool), owner, refundedSince(prior, sub.expiresAt ?? now), now);
-      }
+      if (prior && prior.state !== 'revoked' && sub.state === 'revoked') await this.takeBack(client, platform, sub.key, owner, plan, refundedSince(prior, sub.expiresAt ?? now), now);
       await client.query('COMMIT');
       return { userId: owner, plan, duplicate };
     } catch (err) {
@@ -135,6 +135,28 @@ export class SubscriptionService {
       throw err;
     } finally {
       client.release();
+    }
+  }
+
+  /**
+   * A refunded plan's boxes come back from everyone it covered, the whole family for a family plan. Zêr already spent
+   * pauses the buyer's account for a review, as a pack refunded after it was spent does.
+   */
+  private async takeBack(client: pg.PoolClient, platform: IapPlatform, key: string, owner: string, plan: PlusPlanId, since: Date, now: Date): Promise<void> {
+    const members =
+      plan === 'family'
+        ? (await client.query<{ user_id: string }>(`SELECT fm.user_id FROM family_members fm JOIN families f ON f.id = fm.family_id WHERE f.owner_id = $1`, [owner])).rows.map(
+            (r) => r.user_id,
+          )
+        : [];
+    const wallet = new WalletService(this.pool);
+    const owed: Record<string, number> = {};
+    for (const person of new Set([owner, ...members])) {
+      const back = await takeBackBoxes(client, wallet, person, since, now);
+      if (back.owed > 0) owed[person] = back.owed;
+    }
+    if (this.fraud && Object.keys(owed).length > 0) {
+      await this.fraud.hold(client, { userId: owner, receiptId: null, flags: ['REFUNDED_AFTER_SPEND'], evidence: { platform, subscription: key, plan, owed } });
     }
   }
 
@@ -232,15 +254,16 @@ export class SubscriptionService {
   }
 
   /**
-   * Subscriptions at or past their end that have not been asked about for a while, for the sweep to ask the store
-   * again: a renewal whose notice never arrived still lands, and a lapse still ends.
+   * Subscriptions for the sweep to ask the store about again, those at or past their end first: a renewal whose notice
+   * never arrived still lands, and a lapse still ends. Every other one still giving access is asked about every few
+   * days as well, so a refund or revocation whose notice was lost still ends what it paid for.
    */
   async due(now: Date = new Date(), limit = 100): Promise<Array<{ platform: IapPlatform; key: string }>> {
     const r = await this.pool.query<{ platform: IapPlatform; subscription_key: string }>(
       `SELECT platform, subscription_key FROM plus_subscriptions
         WHERE state IN ('active', 'grace', 'canceled', 'on_hold', 'pending')
-          AND (expires_at IS NULL OR expires_at < $1::timestamptz + interval '1 hour')
-          AND updated_at < $1::timestamptz - interval '6 hours'
+          AND ((expires_at IS NULL OR expires_at < $1::timestamptz + interval '1 hour') AND updated_at < $1::timestamptz - interval '6 hours'
+               OR updated_at < $1::timestamptz - interval '3 days')
         ORDER BY expires_at NULLS FIRST LIMIT $2`,
       [now, limit],
     );

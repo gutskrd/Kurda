@@ -4473,7 +4473,6 @@ export const de: Catalogue = {
   'plus.plan.halfyear': '6 Monate',
   'plus.price.halfyear': '{price} alle 6 Monate',
   'plus.perMonth': '{price}/Monat',
-  'plus.monthlyPrice': '{price} zum Monatspreis',
   'plus.plan.family': 'Familie',
   'plus.price.year': '{price} pro Jahr',
   'plus.price.month': '{price} pro Monat',

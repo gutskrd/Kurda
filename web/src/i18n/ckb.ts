@@ -4475,7 +4475,6 @@ export const ckb: Catalogue = {
   'plus.plan.halfyear': '٦ مانگ',
   'plus.price.halfyear': '{price} هەر ٦ مانگ جارێک',
   'plus.perMonth': '{price} بۆ مانگێک',
-  'plus.monthlyPrice': '{price} بە نرخی مانگانە',
   'plus.plan.family': 'خێزان',
   'plus.price.year': '{price} بۆ ساڵێک',
   'plus.price.month': '{price} بۆ مانگێک',

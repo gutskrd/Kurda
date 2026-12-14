@@ -4483,7 +4483,6 @@ export const ku: Catalogue = {
   'plus.plan.halfyear': '6 meh',
   'plus.price.halfyear': '{price} her 6 mehan carekê',
   'plus.perMonth': '{price}/meh',
-  'plus.monthlyPrice': '{price} bi bihayê mehane',
   'plus.plan.family': 'Malbat',
   'plus.price.year': '{price} salê',
   'plus.price.month': '{price} mehê',

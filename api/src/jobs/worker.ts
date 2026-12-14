@@ -47,7 +47,7 @@ import { JobRegistry } from './registry.js';
 export function buildRegistry(config?: AppConfig, log?: pino.Logger): JobRegistry {
   const registry = new JobRegistry();
   if (config?.DATABASE_URL) {
-    const pool = createPool(config);
+    const pool = createPool(config, { role: 'worker' });
     // The real, suppression-aware email sender; the stub only without a database.
     registry.register(makeSendEmailJob(new EmailService(pool, createEmailProvider(config))));
     const storage = createStorage(config);

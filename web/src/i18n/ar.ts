@@ -4441,7 +4441,6 @@ export const ar: Catalogue = {
   'plus.plan.halfyear': '6 أشهر',
   'plus.price.halfyear': '{price} كل 6 أشهر',
   'plus.perMonth': '{price} شهريًا',
-  'plus.monthlyPrice': '{price} بالسعر الشهري',
   'plus.plan.family': 'العائلة',
   'plus.price.year': '{price} سنويًا',
   'plus.price.month': '{price} شهريًا',

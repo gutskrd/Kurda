@@ -39,18 +39,18 @@ describe('the Hevalo+ page', () => {
     expect(screen.getAllByRole('listitem')[0]!.textContent).toBe('Host quiz nights for up to 50 players. Everyone joins free.');
   });
 
-  it('offers the year and the month, the year chosen first with its saving and the monthly total struck through', () => {
+  it('offers the year and the month, the year chosen first with its saving and its price named with its period, nothing struck through', () => {
     open();
     const radios = screen.getAllByRole('radio');
     expect(radios.map((r) => r.getAttribute('aria-label'))).toEqual([
-      '12 months, €77.99 a year, €6.50 a month, €149.88 at the monthly price, Save 47%',
+      '12 months, €77.99 a year, €6.50 a month, Save 47%',
       '1 month, €12.49 a month',
       'Family, €179.99 a year, €15.00 a month, Up to 6 people',
     ]);
     const yearly = radios[0]!;
     expect(yearly.getAttribute('aria-checked')).toBe('true');
-    expect(yearly.textContent).toBe('Save 47%12 months€149.88€77.99€6.50/mo');
-    expect(yearly.querySelector('s')?.textContent).toBe('€149.88');
+    expect(yearly.textContent).toBe('Save 47%12 months€77.99 a year€6.50/mo');
+    expect(yearly.querySelector('s')).toBeNull();
     expect(radios[1]!.textContent).toBe('1 month€12.49/mo');
     expect(screen.queryByRole('radio', { name: /^6 months/ })).toBeNull();
   });
@@ -62,7 +62,7 @@ describe('the Hevalo+ page', () => {
     expect(month.getAttribute('aria-checked')).toBe('true');
     const yearly = screen.getByRole('radio', { name: /^12 months/ });
     expect(yearly.getAttribute('aria-checked')).toBe('false');
-    expect(yearly.textContent).toBe('12 monthsSave 47%€149.88€77.99€6.50/mo');
+    expect(yearly.textContent).toBe('12 monthsSave 47%€77.99 a year€6.50/mo');
     expect(screen.getByRole('radio', { name: /^Family/ }).textContent).toContain('Up to 6 people');
   });
 

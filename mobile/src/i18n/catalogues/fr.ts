@@ -2472,7 +2472,6 @@ export const fr: Catalog = {
   'plus.cancelShort': 'Résiliable à tout moment dans ta boutique d’applications',
   'plus.terms.free': 'Gratuit jusqu’au {date}, puis {price}. Se renouvelle automatiquement jusqu’à ce que tu résilies.',
   'plus.terms.paid': '{intro} jusqu’au {date}, puis {price}. Se renouvelle automatiquement jusqu’à ce que tu résilies.',
-  'plus.monthlyPrice': '{price} au prix mensuel',
   'plus.plan.family': 'Famille',
   'plus.price.year': '{price} par an',
   'plus.price.month': '{price} par mois',

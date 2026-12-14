@@ -5021,7 +5021,6 @@ export type TranslationKey =
   | 'plus.cancelShort'
   | 'plus.terms.free'
   | 'plus.terms.paid'
-  | 'plus.monthlyPrice'
   | 'plus.plan.family'
   | 'plus.price.year'
   | 'plus.price.month'

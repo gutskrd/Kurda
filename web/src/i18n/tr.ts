@@ -4460,7 +4460,6 @@ export const tr: Catalogue = {
   'plus.plan.halfyear': '6 ay',
   'plus.price.halfyear': '6 ayda bir {price}',
   'plus.perMonth': '{price}/ay',
-  'plus.monthlyPrice': 'Aylık fiyatla {price}',
   'plus.plan.family': 'Aile',
   'plus.price.year': 'Yılda {price}',
   'plus.price.month': 'Ayda {price}',
