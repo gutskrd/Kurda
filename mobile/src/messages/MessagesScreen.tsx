@@ -25,7 +25,7 @@ import { useDirection } from '../reports/direction';
 import { useTabBarInset } from '../navigation/tabBarLayout';
 import { useTabBarScroll } from '../navigation/tabBarScroll';
 import { TabHeader } from '../navigation/TopBar';
-import { HeaderButton } from '../navigation/HeaderButton';
+import { ActionPill, HeaderButton } from '../navigation/HeaderButton';
 import { useOpenSlide } from '../social/SocialSlide';
 import { Avatar } from '../profile/Avatar';
 import { TicketBadge } from '../play/Ticket';
@@ -81,7 +81,7 @@ interface RequestRow {
  * with a count. The field filters what is loaded, and chips narrow to unread or groups. A moderator wellbeing
  * check is pinned above everything until read.
  *
- * "New group" is a row at the head of the list (or the empty state's button). It asks for a name, then opens the
+ * New group is the two-people glyph beside the "+" (and the empty state's button). It asks for a name, then opens the
  * group's chat with the add-friends sheet, since groups are private and only their owner adds people.
  *
  * `view` opens the tab on one view (a notification's banner or push); the screen applies it once and calls
@@ -272,8 +272,6 @@ export function MessagesScreen({ view, onViewShown }: { view?: string; onViewSho
   const newGroup = () => setComposing(true);
   const nothingAtAll = shownChats !== null && shownChats.length === 0 && shownGroups.length === 0;
   const typed = query.trim().length > 0;
-  // The new-group row heads a non-empty list; an empty one offers it as its button.
-  const offersNewGroup = shownChats !== null && !nothingAtAll && !typed && (filter === 'all' || (filter === 'groups' && shownGroups.length > 0));
 
   const header = (
     <View style={styles.listHead}>
@@ -329,26 +327,6 @@ export function MessagesScreen({ view, onViewShown }: { view?: string; onViewSho
       ) : null}
 
       {letters && filter !== 'groups' ? <LettersRow home={letters} onPress={() => navigation.navigate('Letters')} /> : null}
-
-      {offersNewGroup ? (
-        <PressableScale
-          onPress={newGroup}
-          accessibilityRole="button"
-          accessibilityLabel={t('groups.new')}
-          testID="messages-new-group"
-          style={[styles.requests, { backgroundColor: colors.surface, flexDirection: dir.row }]}
-        >
-          <View style={styles.faces}>
-            <View style={[styles.newGroupMark, { backgroundColor: colors.controlTrack }]}>
-              <Icon name="people" size={20} tone="primary" />
-            </View>
-          </View>
-          <Text style={[styles.rowName, styles.unreadName, dir.text, { color: colors.textPrimary }]} numberOfLines={1}>
-            {t('groups.new')}
-          </Text>
-          <Icon name="plus" size={18} color={colors.textSecondary} />
-        </PressableScale>
-      ) : null}
     </View>
   );
 
@@ -416,7 +394,10 @@ export function MessagesScreen({ view, onViewShown }: { view?: string; onViewSho
           activity ? (
             <HeaderButton icon="gear" label={t('settings.notifications')} onPress={() => navigation.navigate('Notifications')} testID="activity-settings" />
           ) : chatOff ? null : (
-            <HeaderButton icon="plus" label={t('messages.new')} onPress={() => setStarting(true)} testID="messages-plus" />
+            <ActionPill>
+              <HeaderButton icon="people-add" label={t('groups.new')} onPress={newGroup} testID="messages-new-group" />
+              <HeaderButton icon="plus" label={t('messages.new')} onPress={() => setStarting(true)} testID="messages-plus" />
+            </ActionPill>
           )
         }
       />
@@ -437,7 +418,7 @@ export function MessagesScreen({ view, onViewShown }: { view?: string; onViewSho
         testID="messages-ways"
         items={[
           { key: 'message', label: t('messages.new'), art: <Icon name="compose" size={24} tone="primary" />, onPress: openSlide, testID: 'messages-way-message' },
-          { key: 'group', label: t('groups.new'), art: <Icon name="people" size={24} tone="primary" />, onPress: newGroup, testID: 'messages-way-group' },
+          { key: 'group', label: t('groups.new'), art: <Icon name="people-add" size={24} tone="primary" />, onPress: newGroup, testID: 'messages-way-group' },
           {
             key: 'scan',
             label: t('friendCode.scan'),
@@ -704,9 +685,6 @@ const styles = StyleSheet.create({
   online: { position: 'absolute', right: 0, bottom: 0, width: 14, height: 14, borderRadius: radii.pill, borderWidth: 2 },
   count: { minWidth: 20, height: 20, paddingHorizontal: 6, borderRadius: radii.pill, alignItems: 'center', justifyContent: 'center' },
   countText: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold },
-  // "New group": a row shaped like the requests row above it, its mark where the faces are.
-  newGroupMark: { width: 36, height: 36, borderRadius: radii.pill, alignItems: 'center', justifyContent: 'center' },
-
   // A guest's tab: the offer, centred under the title with room above it.
   guest: { alignItems: 'center', gap: spacing.sm, paddingHorizontal: layout.gutter, paddingTop: spacing.xl },
   guestMark: { width: 64, height: 64, borderRadius: radii.pill, alignItems: 'center', justifyContent: 'center', marginBottom: spacing.xs },
