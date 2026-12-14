@@ -669,9 +669,22 @@ export function headOnCard(dr: Drawing, who: 'deer' | 'wolf', face: CardFace, sc
   (who === 'deer' ? deerHead : wolfHead)(dr, (face.left + face.right) / 2, middle, scale);
 }
 
-/** A standing playing card with its face in `face`, turned `angle` about the foot of the fan; `mark` draws on its face. */
-function card(dr: Drawing, x: number, y: number, w: number, h: number, face: Tones, angle = 0, mark?: (on: CardFace) => void): void {
-  turned(dr, angle, 60, 118, () => {
+/**
+ * A standing playing card with its face in `face`, turned `angle` about `pivot` (the foot of the fan unless said);
+ * `mark` draws on its face.
+ */
+function card(
+  dr: Drawing,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  face: Tones,
+  angle = 0,
+  mark?: (on: CardFace) => void,
+  pivot: readonly [number, number] = [60, 118],
+): void {
+  turned(dr, angle, pivot[0], pivot[1], () => {
     form(dr, rr(x, y, w, h, 7), face, 4, CARD_RIM);
     mark?.({ left: x + CARD_RIM, top: y + CARD_RIM, right: x + w, bottom: y + h });
   });
@@ -692,12 +705,12 @@ const blind: Draw = (dr) => {
   dot(dr, 64, 40, 2, '#fff1b8');
 };
 
-/** Odd word out: three alike and one different. */
+/** Odd word out: three deer in a row, and the last one's card a different colour, tipped out of line. */
 const odd: Draw = (dr) => {
-  bead(dr, 34, 36, 19, TEAL, 4);
-  bead(dr, 86, 36, 19, TEAL, 4);
-  bead(dr, 34, 86, 19, TEAL, 4);
-  form(dr, star(86, 86, 25), tones(ORANGE), 4, 2.6);
+  const deer = (on: CardFace): void => headOnCard(dr, 'deer', on, 0.4);
+  card(dr, 10, 36, 34, 50, DEER_CARD, -8, deer, [27, 86]);
+  card(dr, 43, 34, 34, 50, DEER_CARD, 0, deer);
+  card(dr, 76, 26, 34, 50, tones(GOLD), 14, deer, [93, 76]);
 };
 
 const WAYS: Readonly<Record<ImpostorWay, { draw: Draw; tone: string; title: string }>> = {
