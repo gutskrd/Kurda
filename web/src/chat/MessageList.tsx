@@ -98,7 +98,8 @@ export function MessageList<T extends ChatMessage>({
   return (
     <>
       {sections.map((section) => (
-        <Fragment key={section.day}>
+        // Each day in its own box, so its sticky date leaves with it rather than piling up under the next day's.
+        <section key={section.day} className="chat-day-group">
           <div className="chat-day" role="separator">
             <span>{section.label}</span>
           </div>
@@ -232,7 +233,7 @@ export function MessageList<T extends ChatMessage>({
               </div>
             );
           })}
-        </Fragment>
+        </section>
       ))}
     </>
   );
