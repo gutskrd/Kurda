@@ -4,3 +4,7 @@
 # tokens are random and the server keeps only their hash, so the old sample
 # opens nothing, but the commit stays in history and the scan reads history.
 41793c88206a08b05d0d912792e6ba146feca480:api/src/security/injection.integration.test.ts:generic-api-key:50
+#
+# A device storage name, not a secret: the constant once named ROAD_KEY held where
+# the chosen road dialect is kept on the phone.
+714458985c86fd3ab57b3df57ee7d2e93c3c633f:mobile/src/learn/courseDialect.ts:generic-api-key:15

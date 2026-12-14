@@ -12,7 +12,7 @@ import { deviceStore, type DeviceStore } from '../keyboard/deviceStore';
 export type CourseScript = 'kmr' | 'ckb';
 
 const KEY = 'hevalo.course-dialect.v1';
-const ROAD_KEY = 'hevalo.road-dialect.v1';
+const ROAD_STORE = 'hevalo.road-dialect.v1';
 let known: CourseScript | null = null;
 /** undefined until read from this device or said */
 let road: CourseScript | null | undefined;
@@ -33,7 +33,7 @@ export function rememberRoadDialect(dialect: string | null | undefined, store: D
   const next = isScript(dialect) ? dialect : null;
   if (next === road) return;
   road = next;
-  void (next ? store.set(ROAD_KEY, next) : store.remove(ROAD_KEY));
+  void (next ? store.set(ROAD_STORE, next) : store.remove(ROAD_STORE));
 }
 
 /** The learner's Kurdish: the road's choice, else what Learn last said, else what this device kept, else Kurmancî. */
@@ -42,7 +42,7 @@ export function useCourseDialect(store: DeviceStore = deviceStore): CourseScript
   useEffect(() => {
     if (known && road !== undefined) return;
     let live = true;
-    void Promise.all([store.get(KEY), store.get(ROAD_KEY)]).then(([saved, chosen]) => {
+    void Promise.all([store.get(KEY), store.get(ROAD_STORE)]).then(([saved, chosen]) => {
       if (!live) return;
       if (road === undefined) road = isScript(chosen) ? chosen : null;
       if (!known && isScript(saved)) known = saved;
