@@ -109,12 +109,12 @@
   color: inherit;
 }
 
-/* The balances stacked as a pair in the width of one, after a rule rather than in a box, since they are not a control. */
+/* The balances side by side on one line, after a rule rather than in a box, since they are not a control. */
 .purse {
   display: flex;
-  flex-direction: column;
-  gap: 1px;
-  padding-block: 2px;
+  align-items: center;
+  gap: 14px;
+  min-height: 44px;
   padding-inline: 14px 4px;
   border-inline-start: 1px solid var(--border);
   color: var(--ink-2);
