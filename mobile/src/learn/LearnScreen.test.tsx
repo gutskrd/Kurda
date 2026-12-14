@@ -415,7 +415,7 @@ describe('Learn', () => {
 
   it('shows the goal a road sealed as Learn opens has set, on its card and in the corner, though the bar read the old one', async () => {
     const before = testAuth.user;
-    testAuth.user = { ...before, road: { name: 'Rojîn', title: null, for: 'family', level: 'some', sealedAt: '2026-12-04T10:00:00Z' } };
+    testAuth.user = { ...before, road: { name: 'Rojîn', title: null, dialect: 'kmr', for: 'family', level: 'some', sealedAt: '2026-12-04T10:00:00Z' } };
     let goal: GoalOption = 20;
     const status = (): DailyGoalStatus => ({ goal, effectiveGoal: goal, earnedXp: 0, progress: 0, completed: false });
     try {

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { act, render, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { PATH_RETURN, PATH_STAMP_REPRESS } from '@kurda/shared';
 import { Route, Routes, useLocation } from 'react-router-dom';
@@ -14,6 +14,7 @@ import { Review } from './Review';
 import { NextLesson } from './NextLesson';
 import { onNotice } from '../lib/notice';
 import { TalkIcon } from '../components/icons';
+import { en } from '../i18n/en';
 
 /* The learning routes as a learner moves through them (Learn, a course map, a lesson, a review, the next lesson after sign-up), against a scripted API. */
 
@@ -25,14 +26,14 @@ interface Call {
 
 let calls: Call[] = [];
 
-function serve(routes: Record<string, unknown>): void {
+function serve(routes: Record<string, unknown>, me: Record<string, unknown> = {}): void {
   vi.stubGlobal(
     'fetch',
     vi.fn(async (url: string, init?: RequestInit) => {
       const path = new URL(url).pathname;
       const method = init?.method ?? 'GET';
       const body = typeof init?.body === 'string' ? (JSON.parse(init.body) as unknown) : undefined;
-      if (path === '/me') return jsonResponse(200, { user: { id: 'me', username: 'me', emailVerified: true } });
+      if (path === '/me') return jsonResponse(200, { user: { id: 'me', username: 'me', emailVerified: true, ...me } });
       calls.push({ method, path, body });
       const reply = routes[`${method} ${path}`];
       if (reply instanceof Response) return reply;
@@ -683,6 +684,28 @@ describe('a course map', () => {
     await userEvent.click(within(screen.getByTestId('lp-section-3')).getByRole('button', { name: 'Jump ahead to Chapter 4: a short test opens it' }));
     expect(within(screen.getByRole('dialog', { name: 'Jump to Chapter 4?' })).getByRole('link', { name: 'Start the test' })).toHaveAttribute('href', '/app/learn/jump/c1/r4');
   });
+
+  it('opens the test that finds their place by itself, once, for someone who said they speak and read some', async () => {
+    const road = { name: 'Rojda', title: null, dialect: 'kmr', for: 'self', level: 'talk', sealedAt: '2026-12-04T10:00:00Z' };
+    const learn = { 'GET /courses': { courses: [courses.courses[0]] }, 'GET /courses/c1/map': sections(), 'GET /practice/due': { due: 0, available: 0 } };
+    try {
+      serve(learn, { road });
+      routes('/app/learn');
+      const offer = await screen.findByRole('dialog', { name: 'Jump to Chapter 3?' }, { timeout: 3000 });
+      expect(within(offer).getByText(en['coursemap.jump.placeLead'])).toBeInTheDocument();
+      expect(within(offer).getByRole('link', { name: 'Start the test' })).toHaveAttribute('href', '/app/learn/jump/c1/r3');
+      await userEvent.keyboard('{Escape}');
+      cleanup();
+
+      serve(learn, { road });
+      routes('/app/learn');
+      await screen.findByRole('region', { name: 'Kurmanji for Beginners' });
+      await new Promise((r) => setTimeout(r, 1600));
+      expect(screen.queryByRole('dialog', { name: 'Jump to Chapter 3?' })).not.toBeInTheDocument();
+    } finally {
+      localStorage.removeItem('hevalo.learn.placeOffered');
+    }
+  }, 15_000);
 
   it('puts a bar over the topic to do now with a piece for each lesson, makes a finished one a wax seal with an apple for each round, and says the round in its card', async () => {
     serve({ 'GET /courses/c1/map': sections(), 'GET /practice/due': { due: 0, available: 0 } });

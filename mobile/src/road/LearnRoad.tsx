@@ -3,9 +3,11 @@ import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { StyleSheet, View } from 'react-native';
 import { isGoalOption, type DailyGoalStatus, type GoalOption } from '@kurda/shared';
 import { useAuth } from '../auth/AuthContext';
+import { spacing } from '../theme/tokens';
 import type { RootNavigation } from '../navigation/rootStack';
 import { RoadCard, RoadInvite } from './RoadCard';
 import { RoadSheet } from './RoadSheet';
+import { SoraniNote } from './SoraniNote';
 import { takeRoadSealed } from './sealMoment';
 
 /**
@@ -42,10 +44,11 @@ export function LearnRoad({ goal, onSaved }: { goal: DailyGoalStatus | null; onS
     <View style={styles.wrap}>
       <RoadCard road={road} goal={kept} sealed={sealed} onEdit={kept !== null ? () => setEditing(true) : undefined} testID="learn-road" />
       {kept !== null && <RoadSheet road={road} goal={kept} visible={editing} onClose={() => setEditing(false)} onSaved={onSaved} />}
+      <SoraniNote />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  wrap: { alignSelf: 'stretch' },
+  wrap: { alignSelf: 'stretch', gap: spacing.sm },
 });

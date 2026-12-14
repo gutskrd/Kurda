@@ -2,18 +2,19 @@ import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
   GOAL_OPTIONS,
+  ROAD_DIALECTS,
   ROAD_FOR,
   ROAD_LEVELS,
   ROAD_NAME_MAX,
   ROAD_TITLE_MAX,
   defaultRoadTitle,
   isGoalOption,
-  offersJump,
   parseRoadPlan,
   roadName,
   type CompanionStatus,
   type DailyGoalStatus,
   type GoalOption,
+  type RoadDialect,
   type RoadFor,
   type RoadLevel,
 } from '@kurda/shared';
@@ -27,11 +28,12 @@ import { useApiGet } from '../lib/useApi';
 import { keepRoadDraft } from '../road/draft';
 import { RoadCard } from '../road/RoadCard';
 import { RoadChoices } from '../road/RoadChoices';
-import { FOR_CHOICES, GOAL_WORDS, LEVEL_WORDS } from '../road/words';
+import { DIALECT_SAMPLES, DIALECT_WORDS, FOR_CHOICES, GOAL_WORDS, LEVEL_REPLIES, LEVEL_WORDS } from '../road/words';
+import { rememberRoadDialect } from '../stories/prefs';
 import '../road/road.css';
 
-type Step = 'for' | 'level' | 'goal' | 'name';
-const STEPS: readonly Step[] = ['for', 'level', 'goal', 'name'];
+type Step = 'dialect' | 'for' | 'level' | 'goal' | 'name';
+const STEPS: readonly Step[] = ['dialect', 'for', 'level', 'goal', 'name'];
 
 /** How long the seal takes to press before the page moves on. */
 const SEAL_MS = 1100;
@@ -43,8 +45,8 @@ function firstName(displayName: string | null | undefined): string {
 }
 
 /**
- * Build your own road (/start), before Hevalo shows anything else: who it is for, how much Kurdish they know, how many
- * lessons a day, and the name it carries, each chosen on its own screen with the card taking shape on the last. Seal it
+ * Build your own road (/start), before Hevalo shows anything else: which Kurdish, who it is for, where they start, how
+ * many lessons a day, and the name it carries, each chosen on its own screen with the card taking shape on the last. Seal it
  * and it is theirs: saved to the account at once, or kept in this browser until a session exists to seal it to
  * (road/RoadDraftApplier.tsx), the guest's whose first lesson comes next, and it heads Learn from the first visit.
  */
@@ -58,8 +60,9 @@ export function Start(): React.JSX.Element {
   const goalNow = useApiGet<DailyGoalStatus>(signedIn && user?.road ? '/me/daily-goal' : null);
   const road = user?.road ?? null;
 
-  const [step, setStep] = useState<Step>('for');
+  const [step, setStep] = useState<Step>('dialect');
   const [back, setBack] = useState(false);
+  const [dialect, setDialect] = useState<RoadDialect | null>(road?.dialect ?? null);
   const [whom, setWhom] = useState<RoadFor | null>(road?.for ?? visitor.learningFor);
   const [level, setLevel] = useState<RoadLevel | null>(road?.level ?? null);
   const [goal, setGoal] = useState<GoalOption | null>(null);
@@ -78,6 +81,7 @@ export function Start(): React.JSX.Element {
     if (!user || filledFor.current === user.id) return;
     filledFor.current = user.id;
     const had = user.road ?? null;
+    setDialect((d) => d ?? had?.dialect ?? null);
     setWhom((w) => w ?? had?.for ?? null);
     setLevel((l) => l ?? had?.level ?? null);
     setName((n) => n || (had?.name ?? firstName(user.displayName)));
@@ -98,7 +102,7 @@ export function Start(): React.JSX.Element {
     setProblem(null);
   };
   const shownName = name.trim();
-  const plan = parseRoadPlan({ name, title: title.trim() || null, for: whom, level, goal });
+  const plan = parseRoadPlan({ name, title: title.trim() || null, dialect, for: whom, level, goal });
 
   async function seal(e: React.FormEvent): Promise<void> {
     e.preventDefault();
@@ -106,6 +110,8 @@ export function Start(): React.JSX.Element {
       setProblem(roadName(name) ? t('start.title.invalid') : t('start.name.invalid'));
       return;
     }
+    // Stories, games and the letters open in the Kurdish chosen from now on, account or not.
+    rememberRoadDialect(plan.dialect);
     if (signedIn) {
       setBusy(true);
       const res = await client.put('/me/road', plan);
@@ -149,6 +155,38 @@ export function Start(): React.JSX.Element {
         </div>
 
         <div key={step} className={`start-body${back ? ' is-back' : ''}`}>
+          {step === 'dialect' && (
+            <>
+              <div className="auth-head">
+                <h1 id={heading}>{t('start.dialect.title')}</h1>
+              </div>
+              <RoadChoices
+                legend={t('start.dialect.title')}
+                value={dialect}
+                options={ROAD_DIALECTS.map((k) => {
+                  const sample = k === 'unsure' ? null : DIALECT_SAMPLES[k];
+                  const note = DIALECT_WORDS[k].note;
+                  return { value: k, label: t(DIALECT_WORDS[k].label), note: sample ? sample.text : note ? t(note) : undefined, noteLang: sample?.lang };
+                })}
+                onChange={setDialect}
+              />
+              {/* Hevalo answers the choice; for Soranî, plainly what there is and what is still being made. */}
+              <p className="start-reply" aria-live="polite">
+                {dialect ? t(DIALECT_WORDS[dialect].reply) : ' '}
+              </p>
+              <Button block disabled={!dialect} onClick={() => go('for')}>
+                {t('start.next')}
+              </Button>
+              {!signedIn && (
+                <p className="start-account">
+                  <Link to="/login" className="reach-line" state={{ from: '/app/learn' }}>
+                    {t('start.haveAccount')}
+                  </Link>
+                </p>
+              )}
+            </>
+          )}
+
           {step === 'for' && (
             <>
               <div className="auth-head">
@@ -167,13 +205,6 @@ export function Start(): React.JSX.Element {
               <Button block disabled={!whom} onClick={() => go('level')}>
                 {t('start.next')}
               </Button>
-              {!signedIn && (
-                <p className="start-account">
-                  <Link to="/login" className="reach-line" state={{ from: '/app/learn' }}>
-                    {t('start.haveAccount')}
-                  </Link>
-                </p>
-              )}
             </>
           )}
 
@@ -189,7 +220,7 @@ export function Start(): React.JSX.Element {
                 onChange={setLevel}
               />
               <p className="start-reply" aria-live="polite">
-                {level && offersJump(level) ? t('start.level.jump') : ' '}
+                {level ? t(LEVEL_REPLIES[level]) : ' '}
               </p>
               <Button block disabled={!level} onClick={() => go('goal')}>
                 {t('start.next')}

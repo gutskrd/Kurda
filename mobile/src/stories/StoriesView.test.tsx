@@ -137,6 +137,9 @@ describe('the library’s helpers', () => {
     // A choice holds whatever the interface language.
     expect(shownDialect('ckb', 'kurmanci')).toBe('kurmanci');
     expect(shownDialect('ckb', null)).toBe('sorani');
+    expect(shownDialect('en', null, 'ckb')).toBe('sorani');
+    expect(shownDialect('ckb', null, 'kmr')).toBe('kurmanci');
+    expect(shownDialect('ckb', 'kurmanci', 'ckb')).toBe('kurmanci');
     expect(shownDialect('de', null)).toBe('kurmanci');
     expect(shownDialect('ar', null)).toBe('kurmanci');
   });

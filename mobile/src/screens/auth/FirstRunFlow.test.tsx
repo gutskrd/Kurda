@@ -128,7 +128,8 @@ describe('the first launch', () => {
     expect(await asked(en['welcome.ask.language'])).toBeTruthy();
     expect(dots().getAttribute('aria-valuenow')).toBe('1');
     await tap(screen.getByTestId('step-skip'));
-    expect(await asked(en['welcome.ask.for'])).toBeTruthy();
+    // The road opens on which Kurdish, so a Soranî learner hears what their road holds before the rest.
+    expect(await asked(en['welcome.ask.dialect'])).toBeTruthy();
     expect(dots().getAttribute('aria-valuenow')).toBe('3');
     expect(onIntroSeen).toHaveBeenCalledTimes(1);
     // The road has no Skip: what it asks shapes the lessons.
@@ -140,8 +141,8 @@ describe('the first launch', () => {
 
   it('counts every step from the language to the last of signing up on one row of dots', async () => {
     renderFlow({ opensOn: 'language' });
-    // Two intro steps, four road questions and six sign-up questions: the welcome and the sign-in choice are not questions.
-    expect(dots().getAttribute('aria-valuemax')).toBe('12');
+    // Two intro steps, five road questions and six sign-up questions: the welcome and the sign-in choice are not questions.
+    expect(dots().getAttribute('aria-valuemax')).toBe('13');
   });
 
   it('opens on the welcome, where Get started goes on to the language and the quiet link opens signing in', async () => {
@@ -189,7 +190,7 @@ describe('the sign-in choice', () => {
     renderFlow();
     await tap(screen.getByRole('button', { name: en['welcome.email'] }));
     expect(await asked(en['guide.register.name.question'])).toBeTruthy();
-    expect(dots().getAttribute('aria-valuenow')).toBe('7');
+    expect(dots().getAttribute('aria-valuenow')).toBe('8');
     await press(en['common.back']);
     expect(await onChoice()).toBeTruthy();
   });
@@ -209,7 +210,7 @@ describe('the sign-in choice', () => {
 });
 
 describe('with a road built before the account', () => {
-  const road = { name: 'Rojîn', title: null, for: 'family', level: 'new', goal: 30 } as const;
+  const road = { name: 'Rojîn', title: null, dialect: 'kmr', for: 'family', level: 'new', goal: 30 } as const;
 
   it('says the road is ready over the ways in, and goes back to its last question to change it', async () => {
     await keepRoadDraft(road);
@@ -302,7 +303,7 @@ describe('signing up in the flow', () => {
     renderFlow();
     await signUp();
     await waitFor(() => expect(auth.register).toHaveBeenCalledTimes(1));
-    expect(heldJourney('code')).toEqual({ before: 12, count: 13, carriedOn: true });
+    expect(heldJourney('code')).toEqual({ before: 13, count: 14, carriedOn: true });
     // Only the code carries it on, not the birth month asked after Apple or Google.
     expect(heldJourney('birth')).toBeUndefined();
   });
@@ -349,7 +350,7 @@ describe('continuing with Apple', () => {
       fullName: 'Rojda Amed',
     });
     // A new account asks the birth month next, as the following dots.
-    expect(heldJourney('birth')).toEqual({ before: 6, count: 8, carriedOn: true });
+    expect(heldJourney('birth')).toEqual({ before: 7, count: 9, carriedOn: true });
   });
 
   it('still sends the code on a later sign-in, when Apple shares no name', async () => {

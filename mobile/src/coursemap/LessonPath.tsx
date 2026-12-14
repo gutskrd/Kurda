@@ -8,6 +8,7 @@ import {
   PATH_MOTION,
   PATH_RETURN,
   PATH_START_WORDS,
+  findsPlaceFirst,
   hevaloEats,
   isSoraniDialect,
   lessonPath,
@@ -41,6 +42,7 @@ import { duration, pressedDim } from '../theme/motion';
 import { Skeleton, SkeletonText } from '../theme/Skeleton';
 import { useTheme } from '../theme/ThemeProvider';
 import { layout, radii, spacing, typography, wash } from '../theme/tokens';
+import { notePlaceOffered, placeOffered } from '../learn/findPlace';
 import { JumpSheet } from './JumpSheet';
 import { REST, TONES, levelWords, stopLabel, type ToneColors } from './path';
 import { MASCOT_MIN_WIDTH, PathMascot } from './PathMascot';
@@ -147,6 +149,9 @@ export interface UnitPlace {
   onGo?: () => void;
   goLabel?: string;
 }
+
+/** How long Learn lets the road settle before it offers the test that finds the learner's place. */
+const PLACE_AFTER_MS = 1400;
 
 /**
  * One course as a lesson path, one section open at a time. Units are grouped into sections by level (shared
@@ -327,6 +332,32 @@ export const LessonPath = memo(function LessonPath({
   }, []);
   const [guide, setGuide] = useState<{ title: string; skills: SkillNode[] } | null>(null);
   const [jumpTo, setJumpTo] = useState<Unit | null>(null);
+  // Someone who said they speak and read some Kurdish is offered the test to the nearest chapter it can open, once.
+  const [placing, setPlacing] = useState(false);
+  const placeFor = user?.road && findsPlaceFirst(user.road.level) ? user.id : null;
+  const placeTarget = useMemo(() => path.units.find((u) => u.jump) ?? null, [path]);
+  const placeTried = useRef(false);
+  useEffect(() => {
+    if (!placeFor || !placeTarget || placeTried.current) return;
+    let live = true;
+    let timer: ReturnType<typeof setTimeout> | null = null;
+    void placeOffered(placeFor).then((offered) => {
+      if (!live || offered) return;
+      timer = setTimeout(
+        () => {
+          placeTried.current = true;
+          void notePlaceOffered(placeFor);
+          setPlacing(true);
+          setJumpTo(placeTarget);
+        },
+        reduce ? 0 : PLACE_AFTER_MS,
+      );
+    });
+    return () => {
+      live = false;
+      if (timer) clearTimeout(timer);
+    };
+  }, [placeFor, placeTarget, reduce]);
   // Where each unit, and the path under its heading, sit, to find the focus stop.
   const unitTop = useRef<Record<string, number>>({});
   const unitHeight = useRef<Record<string, number>>({});
@@ -782,10 +813,15 @@ export const LessonPath = memo(function LessonPath({
       <JumpSheet
         unit={jumpTo}
         tone={jumpTo ? TONES[scheme][jumpTo.tone] : null}
-        onClose={() => setJumpTo(null)}
+        lead={placing ? t('coursemap.jump.placeLead') : null}
+        onClose={() => {
+          setJumpTo(null);
+          setPlacing(false);
+        }}
         onStart={() => {
           if (!jumpTo) return;
           setJumpTo(null);
+          setPlacing(false);
           navigation.navigate('JumpTest', { courseId, unitId: jumpTo.unitId });
         }}
       />

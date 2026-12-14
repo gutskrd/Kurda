@@ -147,8 +147,10 @@ interface MeRow {
   /** 'child' for a child's profile made by their parent (family/) */
   kind: string;
   /** the later of the account's own membership and its family plan's (cosmetics/access.ts `premiumUntilSql`), on GET /me */
-  plus_until?: Date | null;  road_name: string | null;
+  plus_until?: Date | null;
+  road_name: string | null;
   road_title: string | null;
+  road_dialect: string | null;
   road_for: string | null;
   road_level: string | null;
   road_sealed_at: Date | null;

@@ -9,6 +9,7 @@ import {
   compareLocaleOf,
   latinLetterGroups,
   latinLetterHint,
+  roadVariety,
   soraniLetterGroups,
   type AlphabetAudioResponse,
   type AlphabetScript,
@@ -88,7 +89,7 @@ function soraniTile(l: SoraniLetter, arabicReader: boolean): TileData {
  * when they arrive.
  */
 export function AlphabetScreen({ script: asked, onExit }: { script?: AlphabetScript; onExit: () => void }): React.JSX.Element {
-  const { client } = useAuth();
+  const { client, user } = useAuth();
   const { colors } = useTheme();
   const { t, locale } = useI18n();
   const dir = useDirection();
@@ -100,7 +101,7 @@ export function AlphabetScreen({ script: asked, onExit }: { script?: AlphabetScr
 
   // A link may ask for either alphabet; anything else it says is ignored.
   const [chosen, setChosen] = useState<AlphabetScript | null>(asked === 'kmr' || asked === 'ckb' ? asked : null);
-  const script: AlphabetScript = chosen ?? (locale === 'ckb' ? 'ckb' : 'kmr');
+  const script: AlphabetScript = chosen ?? roadVariety(user?.road?.dialect) ?? (locale === 'ckb' ? 'ckb' : 'kmr');
 
   // Generated clips from the first frame, replaced by recordings once the server names them.
   const [audio, setAudio] = useState<AlphabetAudio>(GENERATED);

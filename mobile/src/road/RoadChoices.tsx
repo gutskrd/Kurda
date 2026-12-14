@@ -91,7 +91,7 @@ export function RoadChoices<T extends string | number>({
             {i > 0 && <View style={[styles.hairline, { backgroundColor: colors.separator }]} />}
             <View style={styles.words}>
               <Text style={[styles.label, dir.text, { color: colors.textPrimary }]}>{o.label}</Text>
-              {o.note ? <Text style={[styles.note, dir.text, { color: colors.textSecondary }]}>{o.note}</Text> : null}
+              {o.note ? <Text style={[styles.note, dir.free, !dir.rtl && styles.noteStart, { color: colors.textSecondary }]}>{o.note}</Text> : null}
             </View>
             <View style={[styles.mark, on && { backgroundColor: colors.chosenInk }]}>
               {on && <Icon name="check" size={14} color={colors.background} />}
@@ -111,6 +111,8 @@ const styles = StyleSheet.create({
   words: { flex: 1, minWidth: 0, gap: 2 },
   label: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
   note: { fontSize: typography.sizes.text },
+  // a sample in another script keeps its own direction but starts under its label
+  noteStart: { textAlign: 'left' },
   mark: { width: 24, height: 24, borderRadius: radii.pill, alignItems: 'center', justifyContent: 'center' },
   chipsBlock: { gap: spacing.sm },
   legend: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },

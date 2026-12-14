@@ -2,7 +2,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { forgetRoadDraft, keepRoadDraft, peekRoadDraft } from './draft';
 
-const plan = { name: 'Rojda', title: null, for: 'family', level: 'some', goal: 20 } as const;
+const plan = { name: 'Rojda', title: null, dialect: 'ckb', for: 'family', level: 'some', goal: 20 } as const;
 
 afterEach(() => {
   vi.useRealTimers();

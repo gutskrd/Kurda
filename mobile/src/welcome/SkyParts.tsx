@@ -133,7 +133,7 @@ function Row<T>({ option, on, last, height, onPress, k, testID }: { option: SkyO
       ) : null}
       <View style={styles.rowWords} ref={option.lead ? undefined : lead} collapsable={false}>
         <Text style={[styles.rowName, dir.free, height < 50 && styles.rowNameSmall]}>{option.label}</Text>
-        {option.note ? <Text style={[styles.rowNote, dir.free]}>{option.note}</Text> : null}
+        {option.note ? <Text style={[styles.rowNote, dir.free, !dir.rtl && styles.rowNoteStart]}>{option.note}</Text> : null}
       </View>
       <Animated.View style={[styles.radio, { transform: [{ scale: squeeze }] }]}>
         <Animated.View style={[styles.radioFill, { opacity: mark, transform: [{ scale: mark.interpolate({ inputRange: [0, 1], outputRange: [0, 1], extrapolate: 'clamp' }) }] }]} />
@@ -532,6 +532,8 @@ const styles = StyleSheet.create({
   rowName: { fontSize: 16, fontWeight: '500', color: '#FFFFFF' },
   rowNameSmall: { fontSize: 15.5 },
   rowNote: { fontSize: 12.5, color: 'rgba(255,255,255,0.5)', marginTop: 2 },
+  // a sample in another script keeps its own direction but starts under its label
+  rowNoteStart: { textAlign: 'left' },
   radio: { width: 24, height: 24, borderRadius: radii.pill, boxShadow: 'inset 0 0 0 1.5px rgba(255,255,255,0.28)', alignItems: 'center', justifyContent: 'center' },
   radioFill: { position: 'absolute', left: 0, top: 0, width: 24, height: 24, borderRadius: radii.pill, backgroundColor: SKY_GREEN },
   bars: { flexDirection: 'row', gap: 3, alignItems: 'flex-end', width: 22, height: 18 },

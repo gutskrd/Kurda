@@ -27,7 +27,7 @@ type Props = NativeStackScreenProps<AuthStackParamList, 'Welcome'> & {
 const counted = (steps: readonly FlowStep[]): number => steps.filter((s) => !s.alone).length;
 
 /** The road's questions, for unsealing a road someone comes back to change. */
-const ROAD_KEYS: ReadonlySet<string> = new Set(['for', 'level', 'goal', 'name']);
+const ROAD_KEYS: ReadonlySet<string> = new Set(['dialect', 'for', 'level', 'goal', 'name']);
 
 /**
  * Everything before the app, as one step-by-step flow on the welcome's evening sky (welcome/): the welcome and its
@@ -53,7 +53,7 @@ export function FirstRunFlow({ navigation, route, opensOn, onIntroSeen }: Props)
   const at = useRef<string>(route.params?.at ?? opensOn);
   const introSeen = useRef(!(INTRO_KEYS as readonly string[]).includes(opensOn));
 
-  const intro = useIntroSteps({ skipTo: 'for', onHaveAccount: () => navigation.navigate('Login') });
+  const intro = useIntroSteps({ skipTo: 'dialect', onHaveAccount: () => navigation.navigate('Login') });
   const road = useRoadSteps({ mode: 'draft', onHaveAccount: () => navigation.navigate('Login'), look: 'sky' });
   // The questions before the choice: the welcome and the choice stand alone and are not counted among them.
   const beforeChoice = counted(intro) + road.steps.length;

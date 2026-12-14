@@ -116,10 +116,35 @@
 
 /* at the head of Learn; an invitation put away leaves nothing */
 .learn-road {
+  display: grid;
+  gap: var(--space-2);
   margin-top: var(--space-3);
 }
 .learn-road:empty {
   display: none;
+}
+
+/* for a Soranî learner while Soranî has no lesson road: what is ready, in a row of quiet links */
+.sorani-note {
+  align-items: flex-start;
+}
+.sorani-note-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-4);
+  margin: var(--space-2) 0 0;
+}
+.sorani-note-links a {
+  color: var(--accent-text);
+  font-weight: 600;
+  text-decoration: none;
+}
+.sorani-note-links a:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.sorani-note-hide {
+  align-self: flex-start;
 }
 
 /* above the sign-up form, for a road waiting for its account */
@@ -196,6 +221,10 @@
 }
 .road-choice-note {
   color: var(--ink-3);
+}
+/* A sample in another script keeps its own direction but starts under its label, like the others. */
+.road-choice-note[dir] {
+  justify-self: start;
 }
 .road-choice-mark {
   display: grid;

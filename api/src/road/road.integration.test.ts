@@ -92,6 +92,21 @@ describe.skipIf(!DATABASE_URL)('learner road (integration)', () => {
     expect(res.json().goal).toMatchObject({ goal: 10, effectiveGoal: 10 });
   });
 
+  it('keeps which Kurdish was asked for, and an app that does not ask leaves it as it is', async () => {
+    const u = await makeUser('6');
+    const sealed = await authed(u.token, 'PUT', '/me/road', { ...plan, dialect: 'ckb' });
+    expect(sealed.statusCode, sealed.body).toBe(200);
+    expect(sealed.json().road).toMatchObject({ dialect: 'ckb' });
+    const older = await authed(u.token, 'PUT', '/me/road', { ...plan, goal: 20 });
+    expect(older.json().road).toMatchObject({ dialect: 'ckb' });
+    const changed = await authed(u.token, 'PUT', '/me/road', { ...plan, dialect: 'unsure' });
+    expect(changed.json().road).toMatchObject({ dialect: 'unsure' });
+    expect((await authed(u.token, 'GET', '/me')).json().user.road).toMatchObject({ dialect: 'unsure' });
+    // a road sealed before the question was asked has none
+    const v = await makeUser('7');
+    expect((await authed(v.token, 'PUT', '/me/road', plan)).json().road).toMatchObject({ dialect: null });
+  });
+
   it('refuses a road with a bad part, and changes nothing', async () => {
     const u = await makeUser('4');
     for (const bad of [
@@ -102,6 +117,7 @@ describe.skipIf(!DATABASE_URL)('learner road (integration)', () => {
       { ...plan, title: '<b>mine</b>' },
       { ...plan, for: 'boss' },
       { ...plan, level: 'expert' },
+      { ...plan, dialect: 'zazaki' },
       { ...plan, goal: 25 },
     ]) {
       const res = await authed(u.token, 'PUT', '/me/road', bad);
@@ -126,13 +142,13 @@ describe.skipIf(!DATABASE_URL)('learner road (integration)', () => {
 
   it('is in the data export and gone once the account is closed', async () => {
     const u = await makeUser('5');
-    await authed(u.token, 'PUT', '/me/road', { ...plan, title: 'Rêya min' });
+    await authed(u.token, 'PUT', '/me/road', { ...plan, title: 'Rêya min', dialect: 'kmr' });
     const gdpr = new GdprService(pool);
     const data = await gdpr.buildExport(u.id);
-    expect(data.user).toMatchObject({ road_name: 'Rojda', road_title: 'Rêya min', road_for: 'family', road_level: 'some' });
+    expect(data.user).toMatchObject({ road_name: 'Rojda', road_title: 'Rêya min', road_dialect: 'kmr', road_for: 'family', road_level: 'some' });
     await pool.query(`UPDATE users SET deletion_requested_at = now() - interval '31 days' WHERE id = $1`, [u.id]);
     await gdpr.anonymizeExpired();
-    const row = await pool.query(`SELECT road_name, road_title, road_for, road_level, road_sealed_at FROM users WHERE id = $1`, [u.id]);
-    expect(row.rows[0]).toEqual({ road_name: null, road_title: null, road_for: null, road_level: null, road_sealed_at: null });
+    const row = await pool.query(`SELECT road_name, road_title, road_dialect, road_for, road_level, road_sealed_at FROM users WHERE id = $1`, [u.id]);
+    expect(row.rows[0]).toEqual({ road_name: null, road_title: null, road_dialect: null, road_for: null, road_level: null, road_sealed_at: null });
   });
 });

@@ -292,13 +292,17 @@ export {
 } from './lesson-path.js';
 /** A topic's rounds: the ring round its stop and the stars under it, from how often each lesson was finished. */
 export { PATH_BAR, TOPIC_STARS, applePath, barPieces, nextInRound, sealApples, topicRounds, type TopicRounds } from './lesson-rounds.js';
-/** The learner's own road: who it is for, how much they know, the goal they set and the name they gave it. */
+/** The learner's own road: which Kurdish, who it is for, how much they know, the goal they set and the name they gave it. */
 export {
+  ROAD_DIALECTS,
   ROAD_FOR,
   ROAD_LEVELS,
   ROAD_NAME_MAX,
   ROAD_TITLE_MAX,
+  SORANI_ROAD_OPEN,
   defaultRoadTitle,
+  findsPlaceFirst,
+  isRoadDialect,
   isRoadFor,
   isRoadLevel,
   lessonsForGoal,
@@ -308,6 +312,8 @@ export {
   roadName,
   roadTitle,
   roadTitleShown,
+  roadVariety,
+  type RoadDialect,
   type RoadFor,
   type RoadLevel,
   type RoadPlan,

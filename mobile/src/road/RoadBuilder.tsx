@@ -3,17 +3,18 @@ import { StyleSheet, View } from 'react-native';
 import { Text } from '../theme/Text';
 import {
   GOAL_OPTIONS,
+  ROAD_DIALECTS,
   ROAD_FOR,
   ROAD_LEVELS,
   ROAD_NAME_MAX,
   ROAD_TITLE_MAX,
   defaultRoadTitle,
   isGoalOption,
-  offersJump,
   parseRoadPlan,
   roadName,
   type DailyGoalStatus,
   type GoalOption,
+  type RoadDialect,
   type RoadFor,
   type RoadLevel,
   type RoadView,
@@ -28,12 +29,13 @@ import { heldDim } from '../theme/MotionParts';
 import { Pressable } from '../theme/Pressable';
 import { useTheme } from '../theme/ThemeProvider';
 import { spacing, typography } from '../theme/tokens';
+import { rememberRoadDialect } from '../learn/courseDialect';
 import { keepRoadDraft } from './draft';
 import { RoadCard, SEAL_PRESS_MS } from './RoadCard';
 import { RoadChoices } from './RoadChoices';
 import { noteRoadSealed } from './sealMoment';
 import { useRoadDraft } from './useRoadDraft';
-import { FOR_CHOICES, GOAL_WORDS, LEVEL_WORDS } from './words';
+import { DIALECT_WORDS, FOR_CHOICES, GOAL_WORDS, LEVEL_REPLIES, LEVEL_WORDS, dialectNote } from './words';
 import { Bars, FOR_PICTURES, GoalDeck, NameSeal, SkyRows, Thumb } from '../welcome/SkyParts';
 
 /** How long the sealed card is shown before the builder moves on: the press and a breath after it. */
@@ -46,7 +48,7 @@ export function firstName(displayName: string | null | undefined): string {
 }
 
 /**
- * Build your own road, as the website's /start: who it is for, how much Kurdish they know, how many lessons a day, and
+ * Build your own road, as the website's /start: which Kurdish, who it is for, how much Kurdish they know, how many lessons a day, and
  * the name it carries, one question a step with Hevalo answering each choice, the card taking shape as the name is
  * typed. Sealing presses the seal in and holds it there a moment, and then it is theirs.
  *
@@ -75,6 +77,7 @@ export function useRoadSteps({
   const road: RoadView | null = mode === 'account' ? (user?.road ?? null) : null;
   const was = road ?? draft;
 
+  const [dialect, setDialect] = useState<RoadDialect | null>(was?.dialect ?? null);
   const [whom, setWhom] = useState<RoadFor | null>(was?.for ?? null);
   const [level, setLevel] = useState<RoadLevel | null>(was?.level ?? null);
   const [goal, setGoal] = useState<GoalOption | null>(draft?.goal ?? null);
@@ -86,6 +89,7 @@ export function useRoadSteps({
   // A draft read back after the screen opened fills in what is still empty, never undoing a choice already made.
   useEffect(() => {
     if (!draft || mode !== 'draft') return;
+    setDialect((d) => d ?? draft.dialect);
     setWhom((w) => w ?? draft.for);
     setLevel((l) => l ?? draft.level);
     setGoal((g) => g ?? draft.goal);
@@ -107,11 +111,12 @@ export function useRoadSteps({
   }, [client, mode]);
 
   const shownName = name.trim();
-  const plan = (): ReturnType<typeof parseRoadPlan> => parseRoadPlan({ name, title: title.trim() || null, for: whom, level, goal });
+  const plan = (): ReturnType<typeof parseRoadPlan> => parseRoadPlan({ name, title: title.trim() || null, dialect, for: whom, level, goal });
 
   const seal = async (): Promise<StepOutcome> => {
     const next = plan();
     if (!next) return { ok: false, error: roadName(name) ? t('start.title.invalid') : t('start.name.invalid') };
+    rememberRoadDialect(next.dialect);
     if (mode === 'draft') {
       // A phone that cannot store it still holds it for this run, which is where the account is usually made.
       await keepRoadDraft(next);
@@ -135,10 +140,26 @@ export function useRoadSteps({
   const sky = look === 'sky';
   const steps: FlowStep[] = [
     {
+      key: 'dialect',
+      question: sky ? t('welcome.ask.dialect') : t('start.dialect.title'),
+      // Asked first, so a Soranî learner hears plainly what their road holds before building the rest of it.
+      says: dialect ? t(DIALECT_WORDS[dialect].reply) : t('road.build.hello'),
+      ready: dialect !== null,
+      render: () => {
+        const options = ROAD_DIALECTS.map((k) => ({ value: k, label: t(DIALECT_WORDS[k].label), note: dialectNote(k, t) }));
+        return sky ? (
+          <SkyRows legend={t('start.dialect.title')} value={dialect} options={options} onChange={setDialect} testID="road-dialect" />
+        ) : (
+          <RoadChoices legend={t('start.dialect.title')} value={dialect} options={options} onChange={setDialect} testID="road-dialect" />
+        );
+      },
+      footer: onHaveAccount ? link(t('start.haveAccount'), onHaveAccount, 'road-have-account') : undefined,
+    },
+    {
       key: 'for',
       question: sky ? t('welcome.ask.for') : t('landing.who.title'),
       // Hevalo answers the choice in the front page's own words.
-      says: whom ? t(FOR_CHOICES[whom].reply) : t('road.build.hello'),
+      says: whom ? t(FOR_CHOICES[whom].reply) : t('road.build.for'),
       ready: whom !== null,
       render: () =>
         sky ? (
@@ -158,12 +179,11 @@ export function useRoadSteps({
             testID="road-for"
           />
         ),
-      footer: onHaveAccount ? link(t('start.haveAccount'), onHaveAccount, 'road-have-account') : undefined,
     },
     {
       key: 'level',
       question: sky ? t('welcome.ask.level') : t('start.level.title'),
-      says: level ? (offersJump(level) ? t('start.level.jump') : t('road.level.newNote')) : t('road.build.level'),
+      says: level ? t(LEVEL_REPLIES[level]) : t('road.build.level'),
       ready: level !== null,
       render: () =>
         sky ? (

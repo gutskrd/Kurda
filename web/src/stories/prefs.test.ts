@@ -2,6 +2,7 @@ import { describe, it, expect, afterEach, vi } from 'vitest';
 import {
   defaultVariety,
   rememberCourseDialect,
+  rememberRoadDialect,
   rememberVariety,
   rememberedEnglish,
   rememberedSolo,
@@ -37,6 +38,16 @@ describe('the variety Stories opens on', () => {
     expect(defaultVariety('en')).toBe('kurmanci');
     localStorage.setItem('hevalo.stories.variety', 'sorani');
     expect(defaultVariety('de')).toBe('sorani');
+  });
+
+  it('is the Kurdish chosen for the road before the course, since Soranî learners walk the Kurmancî road for now', () => {
+    rememberCourseDialect('kurmanji');
+    rememberRoadDialect('ckb');
+    expect(defaultVariety('en')).toBe('sorani');
+    expect(shownVariety('en')).toBe('sorani');
+    // Not sure forgets the choice, and the course counts again.
+    rememberRoadDialect('unsure');
+    expect(defaultVariety('ckb')).toBe('kurmanci');
   });
 
   it('keeps a choice made in this tab', () => {

@@ -3,6 +3,7 @@ import { StyleSheet, View } from 'react-native';
 import { Text } from '../theme/Text';
 import {
   GOAL_OPTIONS,
+  ROAD_DIALECTS,
   ROAD_FOR,
   ROAD_LEVELS,
   ROAD_NAME_MAX,
@@ -11,6 +12,7 @@ import {
   parseRoadPlan,
   type DailyGoalStatus,
   type GoalOption,
+  type RoadDialect,
   type RoadFor,
   type RoadLevel,
   type RoadView,
@@ -19,6 +21,7 @@ import { useAuth } from '../auth/AuthContext';
 import { GuideField } from '../auth/guide/GuideField';
 import type { StepTools } from '../auth/guide/StepFlow';
 import { haptic } from '../feedback/haptics';
+import { rememberRoadDialect } from '../learn/courseDialect';
 import { useI18n } from '../i18n/I18nContext';
 import { useDirection } from '../reports/direction';
 import { BottomSheet, SheetScrollView } from '../theme/BottomSheet';
@@ -27,11 +30,11 @@ import { useTheme } from '../theme/ThemeProvider';
 import { layout, spacing, typography } from '../theme/tokens';
 import { RoadCard } from './RoadCard';
 import { RoadChoices } from './RoadChoices';
-import { FOR_CHOICES, GOAL_WORDS, LEVEL_WORDS } from './words';
+import { DIALECT_WORDS, FOR_CHOICES, GOAL_WORDS, LEVEL_WORDS } from './words';
 
 /**
- * Changing the road later, from its card on Learn, as the website's sheet does: the name, its title, who it is for, how
- * much Kurdish they know and the lessons a day, with the card redrawn as they go. Saved whole (PUT /me/road), which
+ * Changing the road later, from its card on Learn, as the website's sheet does: the name, its title, which Kurdish, who
+ * it is for, how much Kurdish they know and the lessons a day, with the card redrawn as they go. Saved whole (PUT /me/road), which
  * sets the daily goal too; the day it was first sealed stays.
  */
 export function RoadSheet({
@@ -54,6 +57,7 @@ export function RoadSheet({
   const dir = useDirection();
   const [name, setName] = useState(road.name);
   const [title, setTitle] = useState(road.title ?? '');
+  const [dialect, setDialect] = useState<RoadDialect | null>(road.dialect);
   const [whom, setWhom] = useState<RoadFor>(road.for);
   const [level, setLevel] = useState<RoadLevel>(road.level);
   const [daily, setDaily] = useState<GoalOption>(goal);
@@ -65,13 +69,14 @@ export function RoadSheet({
     if (!visible) return;
     setName(road.name);
     setTitle(road.title ?? '');
+    setDialect(road.dialect);
     setWhom(road.for);
     setLevel(road.level);
     setDaily(goal);
     setProblem(null);
   }, [visible, road, goal]);
 
-  const plan = parseRoadPlan({ name, title: title.trim() || null, for: whom, level, goal: daily });
+  const plan = parseRoadPlan({ name, title: title.trim() || null, dialect, for: whom, level, goal: daily });
 
   const save = async (): Promise<void> => {
     if (busy) return;
@@ -89,6 +94,7 @@ export function RoadSheet({
       return;
     }
     haptic('correct');
+    rememberRoadDialect(res.data.road.dialect);
     keepRoad(res.data.road);
     onSaved(res.data.goal);
     onClose();
@@ -131,6 +137,14 @@ export function RoadSheet({
             testID="road-sheet-title"
           />
         </View>
+        <RoadChoices
+          chips
+          legend={t('start.dialect.title')}
+          value={dialect}
+          options={ROAD_DIALECTS.map((k) => ({ value: k, label: t(DIALECT_WORDS[k].label) }))}
+          onChange={setDialect}
+          testID="road-sheet-dialect"
+        />
         <RoadChoices
           chips
           legend={t('landing.who.title')}

@@ -25,7 +25,7 @@ import { noteRoadSealed, takeRoadSealed } from './sealMoment';
 patchReactNativeWeb({ reduceMotion: true });
 const en = TRANSLATIONS.en;
 
-const road: RoadView = { name: 'Rojîn', title: null, for: 'family', level: 'new', sealedAt: '2026-11-30T10:00:00Z' };
+const road: RoadView = { name: 'Rojîn', title: null, dialect: 'kmr', for: 'family', level: 'new', sealedAt: '2026-11-30T10:00:00Z' };
 const goal = { goal: 20, effectiveGoal: 20, earnedXp: 5, completed: false } as DailyGoalStatus;
 const felt: string[] = [];
 let quiet: () => void = () => undefined;
@@ -43,6 +43,7 @@ afterEach(() => {
   quiet();
   restore();
   navigation.navigate.mockReset();
+  navigation.popTo.mockReset();
   auth.user = null;
   takeRoadSealed();
 });
@@ -87,6 +88,33 @@ describe('the road at the head of Learn', () => {
     });
     await new Promise((r) => setTimeout(r, 20));
     expect(felt).toEqual(['celebrate']);
+  });
+
+  it('tells someone who asked for Soranî that their lessons are Kurmancî for now, and opens the Soranî that is ready', async () => {
+    auth.user = { id: 'u1', road: { ...road, dialect: 'ckb' } };
+    renderWithProviders(<LearnRoad goal={goal} onSaved={() => undefined} />);
+    expect(await screen.findByRole('heading', { name: en['learn.sorani.title'] })).toBeTruthy();
+    fireEvent.click(screen.getByTestId('sorani-note-letters'));
+    expect(navigation.navigate).toHaveBeenCalledWith('Alphabet', { script: 'ckb' });
+    fireEvent.click(screen.getByTestId('sorani-note-stories'));
+    expect(navigation.popTo).toHaveBeenCalledWith('Tabs', { screen: 'Learn', params: { view: 'stories' } });
+    fireEvent.click(screen.getByTestId('sorani-note-games'));
+    expect(navigation.popTo).toHaveBeenCalledWith('Tabs', { screen: 'Learn', params: { view: 'games' } });
+
+    // Put away, it stays away on this phone.
+    fireEvent.click(screen.getByTestId('sorani-note-hide'));
+    expect(screen.queryByTestId('sorani-note')).toBeNull();
+    cleanup();
+    renderWithProviders(<LearnRoad goal={goal} onSaved={() => undefined} />);
+    await new Promise((r) => setTimeout(r, 30));
+    expect(screen.queryByTestId('sorani-note')).toBeNull();
+  });
+
+  it('says nothing of Soranî to a Kurmancî learner', async () => {
+    auth.user = { id: 'u1', road };
+    renderWithProviders(<LearnRoad goal={goal} onSaved={() => undefined} />);
+    await new Promise((r) => setTimeout(r, 30));
+    expect(screen.queryByTestId('sorani-note')).toBeNull();
   });
 
   it('presses the seal when the road arrives while Learn is already in view', async () => {

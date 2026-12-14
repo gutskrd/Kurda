@@ -37,3 +37,11 @@ letters, friend and family notices and game invites are people reaching you and 
 
 Quiet hours and each category's switch are checked when a push is delivered, so a change applies to pushes already
 queued. A letter held by quiet hours waits until they end; everything else that falls in them is dropped.
+
+## When Soranî lessons open
+
+The welcome questions ask which Kurdish a learner wants (`users.road_dialect`: `kmr`, `ckb` or `unsure`). Lessons
+exist only in Kurmancî for now (`SORANI_ROAD_OPEN` in `shared/src/road-plan.ts`), so a learner who picks Soranî
+starts there and sees a note on Learn pointing to the Soranî letters, stories and games. When the first Soranî course
+opens, flip that flag and send everyone with `road_dialect = 'ckb'` one announcement in their language. It counts
+towards the daily cap, and it goes only to those with **News and offers** turned on.

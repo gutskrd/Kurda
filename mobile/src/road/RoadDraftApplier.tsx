@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { DailyGoalStatus, RoadView } from '@kurda/shared';
 import { useAuth } from '../auth/AuthContext';
+import { rememberRoadDialect } from '../learn/courseDialect';
 import { forgetRoadDraft, readRoadDraft } from './draft';
 import { noteRoadSealed } from './sealMoment';
 
@@ -19,6 +20,12 @@ export function RoadDraftApplier(): null {
   const missed = useRef(false);
   const asked = useRef<string | null>(null);
   const [round, setRound] = useState(0);
+
+  // This phone follows the account's choice of Kurdish, for the games, stories and letters that open in it.
+  const chosen = status !== 'signedIn' || user?.road === undefined ? undefined : (user.road?.dialect ?? null);
+  useEffect(() => {
+    if (chosen !== undefined) rememberRoadDialect(chosen);
+  }, [chosen]);
 
   useEffect(() => {
     if (status !== 'signedIn' || !user || user.kind === 'child') return;

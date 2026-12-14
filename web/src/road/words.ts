@@ -1,5 +1,5 @@
-/** The words each part of a learner's road is said in: who it is for, how much they know and the lessons a day. */
-import type { GoalOption, RoadFor, RoadLevel } from '@kurda/shared';
+/** The words each part of a learner's road is said in: which Kurdish, who it is for, how much they know and the lessons a day. */
+import type { GoalOption, RoadDialect, RoadFor, RoadLevel } from '@kurda/shared';
 import type { MessageKey } from '../i18n/en';
 
 export const FOR_WORDS: Record<RoadFor, MessageKey> = {
@@ -19,10 +19,33 @@ export const FOR_CHOICES: Record<RoadFor, { label: MessageKey; reply: MessageKey
   curious: { label: 'landing.who.curious', reply: 'landing.who.reply.curious' },
 };
 
+/**
+ * Which Kurdish, each with Hevalo's answer. Kurmancî and Soranî are shown by a greeting in their own script rather than a
+ * description, since that is how most people recognise the Kurdish they heard at home.
+ */
+export const DIALECT_WORDS: Record<RoadDialect, { label: MessageKey; note: MessageKey | null; reply: MessageKey }> = {
+  kmr: { label: 'road.dialect.kmr', note: null, reply: 'road.dialect.kmrReply' },
+  ckb: { label: 'road.dialect.ckb', note: null, reply: 'road.dialect.ckbReply' },
+  unsure: { label: 'road.dialect.unsure', note: 'road.dialect.unsureNote', reply: 'road.dialect.unsureReply' },
+};
+
+/** A greeting in each variety, the same whatever the interface language. */
+export const DIALECT_SAMPLES: Record<'kmr' | 'ckb', { text: string; lang: string }> = {
+  kmr: { text: 'Silav! Tu çawa yî?', lang: 'ku' },
+  ckb: { text: 'سڵاو! چۆنی؟', lang: 'ckb' },
+};
+
 export const LEVEL_WORDS: Record<RoadLevel, { label: MessageKey; note: MessageKey }> = {
   new: { label: 'road.level.new', note: 'road.level.newNote' },
   some: { label: 'road.level.some', note: 'road.level.someNote' },
   talk: { label: 'road.level.talk', note: 'road.level.talkNote' },
+};
+
+/** Hevalo's answer to where the learner starts: what their road does with it. */
+export const LEVEL_REPLIES: Record<RoadLevel, MessageKey> = {
+  new: 'start.level.newReply',
+  some: 'start.level.someReply',
+  talk: 'start.level.jump',
 };
 
 /** A goal said as lessons a day, each its own sentence so no language has to build a plural. */
