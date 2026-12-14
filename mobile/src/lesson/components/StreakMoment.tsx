@@ -521,7 +521,7 @@ function StreakWeekScreen({
         <Pressable onPress={finish} accessible={false} focusable={false} style={styles.weekTap} testID="streak-card">
           {/* One card: the hour's painting across its top, the medal standing on the painting's foot, the streak and the week under it. */}
           <Animated.View
-            style={[styles.panel, { backgroundColor: colors.surface, borderColor: colors.glassBorder, opacity: show.open, transform: [{ translateY: risen(show.open) }] }]}
+            style={[styles.panel, { backgroundColor: colors.surface, opacity: show.open, transform: [{ translateY: risen(show.open) }] }]}
           >
             {/* The painting waits here for the day's work rather than over Home. */}
             <Animated.View style={{ opacity: stay }}>
@@ -723,7 +723,7 @@ function FreezeLine({ streak, filled }: { streak: Streak; filled: Clocked }): Re
   return (
     // A row of its own under the card: the ice medal, then the words with the way to the next freeze under them.
     <View
-      style={[styles.freeze, { flexDirection: dir.row, backgroundColor: colors.surface, borderColor: colors.glassBorder }]}
+      style={[styles.freeze, { flexDirection: dir.row, backgroundColor: colors.surface }]}
       accessible
       accessibilityLabel={words}
     >
@@ -750,7 +750,7 @@ const styles = StyleSheet.create({
   grew: { maxWidth: 320, fontSize: typography.sizes.text, fontWeight: typography.weights.bold, lineHeight: 28, textAlign: 'center', marginTop: spacing.md, paddingHorizontal: layout.gutter },
   weekBody: { flexGrow: 1, justifyContent: 'center', paddingHorizontal: layout.gutter, paddingVertical: spacing.md, maxWidth: layout.column, width: '100%', alignSelf: 'center' },
   weekTap: { gap: spacing.md },
-  panel: { borderRadius: radii.xl, borderWidth: StyleSheet.hairlineWidth },
+  panel: { borderRadius: radii.xl },
   card: { alignItems: 'center', paddingTop: MEDAL / 2 + spacing.sm, paddingBottom: spacing.ml, paddingHorizontal: spacing.md },
   cardWords: { alignSelf: 'stretch', alignItems: 'center', gap: spacing.xs + 2 },
   // Half over the card's top edge.
@@ -782,7 +782,6 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.md,
     paddingHorizontal: spacing.ml,
     borderRadius: radii.lg,
-    borderWidth: StyleSheet.hairlineWidth,
   },
   freezeBody: { flex: 1, gap: spacing.sm },
   freezeText: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
