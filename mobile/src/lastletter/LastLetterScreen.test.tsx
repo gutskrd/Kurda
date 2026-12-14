@@ -130,6 +130,19 @@ describe('LastLetterScreen', () => {
     expect(screen.getByText('Waiting for more players…')).toBeTruthy();
   });
 
+  it('marks a host who only runs the game as not playing, and tells them they are watching once it starts', async () => {
+    const people = [seat(1, { userId: 'me', isMe: true, isHost: true }), seat(2, { name: 'Rojda' }), seat(3, { name: 'Zana' })];
+    testAuth.client = fakeClient({ ...quiet, 'GET /mp/last-letter/g1': ok(room({ hostPlays: false, minPlayers: 3, maxPlayers: 7, players: people.slice(0, 2) })) });
+    renderWithProviders(<LastLetterScreen id="g1" onExit={() => undefined} />);
+    expect(await screen.findByText('not playing')).toBeTruthy();
+    cleanup();
+
+    const turn = { seat: 2, n: 3, startedAt: new Date().toISOString(), endsAt: new Date(Date.now() + 20_000).toISOString() };
+    testAuth.client = fakeClient({ ...quiet, 'GET /mp/last-letter/g1': ok(active({ turn, yourTurn: false }, { hostPlays: false, players: people })) });
+    renderWithProviders(<LastLetterScreen id="g1" onExit={() => undefined} />);
+    expect(await screen.findByText('You’re hosting this one: follow along as they play.')).toBeTruthy();
+  });
+
   it('reads the game again on play_changed for it, and only for it', async () => {
     const client = fakeClient({ ...quiet, 'GET /mp/last-letter/g1': ok(room()) });
     testAuth.client = client;

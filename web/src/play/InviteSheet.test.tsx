@@ -103,6 +103,28 @@ describe('InviteSheet', () => {
     await waitFor(() => expect((posted(other.calls, '/play/lobbies') as { settings: { access: string } }).settings.access).toBe('friends'));
   });
 
+  it('lets the host of a group game play along or only run it, a quiz night hosted by default', async () => {
+    const quiz = { 'GET /mp/quiz/availability': { dialects: [{ dialect: 'kmr', group: true, solo: false }] } };
+    const { calls } = api(quiz);
+    open({ kind: 'new', game: 'quiz' }, true);
+    const sheet = await screen.findByRole('dialog');
+    const part = await within(sheet).findByRole('radiogroup', { name: 'Your part' });
+    expect(within(part).getByRole('radio', { name: 'Just host' })).toBeChecked();
+    expect(within(sheet).getByText('You start the game and follow it, without taking a turn.')).toBeInTheDocument();
+    await userEvent.click(within(part).getByRole('radio', { name: 'Play along' }));
+    expect(within(sheet).queryByText('You start the game and follow it, without taking a turn.')).toBeNull();
+    await userEvent.click(within(sheet).getByRole('button', { name: /^Create/ }));
+    await waitFor(() => expect(posted(calls, '/play/lobbies')).toMatchObject({ game: 'quiz', settings: { hostPlays: true } }));
+  });
+
+  it('asks nothing about the host’s part for a game for two', async () => {
+    api();
+    open({ kind: 'new', game: 'wordle-battle' }, true);
+    const sheet = await screen.findByRole('dialog');
+    await within(sheet).findByRole('radiogroup', { name: 'Who can join' });
+    expect(within(sheet).queryByRole('radiogroup', { name: 'Your part' })).toBeNull();
+  });
+
   it('lets a teen open a word battle to anyone with the code', async () => {
     const { calls } = api({ 'GET /me': { user: { id: 'me', username: 'roj', displayName: 'Roj', emailVerified: true, minor: true } } });
     open({ kind: 'new', game: 'wordle-battle' }, true);

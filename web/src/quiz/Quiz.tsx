@@ -1,5 +1,5 @@
 import { Link, useSearchParams } from 'react-router-dom';
-import { QUIZ_SEATS_PLUS, learnGame, type MultiView, type QuizBoard, type QuizOutcome } from '@kurda/shared';
+import { QUIZ_SEATS_PLUS, learnGame, playerRoom, type MultiView, type QuizBoard, type QuizOutcome } from '@kurda/shared';
 import { useAuth } from '../auth/AuthProvider';
 import { UsersIcon } from '../components/icons';
 import { Loading } from '../components/states';
@@ -25,8 +25,8 @@ type View = MultiView<QuizBoard | null>;
 
 /**
  * Şeva Pirsan, the quiz night (/app/games/quiz): one person hosts on a screen the room can see, everyone else answers
- * on their own phone. Without an id it shows the start; with one, the room (play/MultiRoom.tsx). How many a room seats
- * is the server's to say, from the host's membership.
+ * on their own phone, unless the host chose to play along and no one presents. Without an id it shows the start; with
+ * one, the room (play/MultiRoom.tsx). How many a room seats is the server's to say, from the host's membership.
  */
 export function Quiz(): React.JSX.Element {
   const [params] = useSearchParams();
@@ -113,6 +113,7 @@ function Room({ id }: { id: string }): React.JSX.Element {
       newPath={PATH}
       newLabel={t('games.quiz.name')}
       lobbyNote={(v) => <LobbyNote view={v} />}
+      hostNote={false}
       playing={(v) => <QuizBoardView view={v} skew={room.skew} move={room.move} />}
       ending={(v) => <QuizPodium view={v} />}
       scoreOf={(r) => t('games.party.points', { count: r.score })}
@@ -124,7 +125,7 @@ function Room({ id }: { id: string }): React.JSX.Element {
 function LobbyNote({ view }: { view: View }): React.JSX.Element {
   const t = useT();
   const s = view.settings as { questions?: number };
-  const players = Math.max(0, view.maxPlayers - 1);
+  const players = playerRoom(view);
   return (
     <div className="quiz-lobby-note">
       <p className="muted">

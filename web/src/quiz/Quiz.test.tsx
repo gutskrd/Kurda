@@ -66,7 +66,7 @@ describe('Şeva Pirsan, the start', () => {
     await userEvent.click(within(length).getByRole('radio', { name: '15 questions' }));
     await userEvent.click(screen.getByRole('button', { name: 'Create game' }));
     await waitFor(() =>
-      expect(calls.find((c) => c.method === 'POST' && c.url.endsWith('/play/lobbies'))?.body).toEqual({ game: 'quiz', settings: { dialect: 'kmr', questions: 15, access: 'friends' } }),
+      expect(calls.find((c) => c.method === 'POST' && c.url.endsWith('/play/lobbies'))?.body).toEqual({ game: 'quiz', settings: { dialect: 'kmr', questions: 15, access: 'friends', hostPlays: false } }),
     );
     await waitFor(() => expect(where()).toBe('/app/games/quiz?id=q9'));
   });
@@ -143,6 +143,7 @@ function room(mine: number, opts: { status?: 'lobby' | 'active'; maxPlayers?: nu
       maxPlayers: opts.maxPlayers ?? 9,
       teams: 0,
       isHost: mine === 1,
+      hostPlays: false,
       canControl: mine === 1,
       createdBy: mine === 1 ? 'me' : 'seat:1',
       nextLobbyId: null,

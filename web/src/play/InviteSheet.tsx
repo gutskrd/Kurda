@@ -34,6 +34,7 @@ import {
   type StoryLength,
   type TextDuring,
   type TimerSeconds,
+  isMultiGame,
 } from '@kurda/shared';
 import { useAuth } from '../auth/AuthProvider';
 import { Button } from '../components/Button';
@@ -303,6 +304,11 @@ export function InviteForm({
   const partyReady = target.kind === 'lobby' || game !== 'who-am-i' || partySettings !== null;
   const quizReady = target.kind === 'lobby' || game !== 'quiz' || quizDialects.length > 0;
 
+  // The host plays too or only runs the game; a quiz night's host presents unless they choose to play along.
+  const [hostPlaysChosen, setHostPlays] = useState<boolean | null>(null);
+  const hostPlays = hostPlaysChosen ?? game !== 'quiz';
+  const offersHostChoice = target.kind !== 'lobby' && isMultiGame(game);
+
   // Only a new game for friends may be opened wider; a group's game stays the group's.
   const mayOpen = target.kind === 'new' && game !== 'stories' && mayOpenCodeGames(user, game);
   const accessNow: GameAccess = mayOpen ? access : 'friends';
@@ -320,14 +326,14 @@ export function InviteForm({
       case 'rhyme-match':
         return { dialect: rhymeDialect, access: accessNow };
       case 'last-letter':
-        return { dialect: letterDialect, turnSeconds, access: accessNow };
+        return { dialect: letterDialect, turnSeconds, access: accessNow, hostPlays };
       case 'impostor':
-        return { dialect: partyHere?.dialect ?? wanted, difficulty: difficultyNow ?? 'beginner', clueSeconds, category: categoryNow || null, access: accessNow };
+        return { dialect: partyHere?.dialect ?? wanted, difficulty: difficultyNow ?? 'beginner', clueSeconds, category: categoryNow || null, access: accessNow, hostPlays };
       case 'who-am-i':
-        return { ...(partySettings ?? {}), access: accessNow };
+        return { ...(partySettings ?? {}), access: accessNow, hostPlays };
       case 'quiz':
         // the room's size is left to the server, which seats as many as the host's membership allows
-        return { dialect: quizDialect, questions: quizQuestions, access: accessNow };
+        return { dialect: quizDialect, questions: quizQuestions, access: accessNow, hostPlays };
       case 'stories':
         return {
           mode,
@@ -615,6 +621,21 @@ export function InviteForm({
             ]}
           />
           {text === 'hidden' && <p className="story-setup-note">{t('stories.setup.textHiddenHint')}</p>}
+        </>
+      )}
+
+      {offersHostChoice && (
+        <>
+          <ChipRadio
+            label={t('play.host.label')}
+            value={hostPlays ? 'plays' : 'runs'}
+            onChange={(v) => setHostPlays(v === 'plays')}
+            options={[
+              { value: 'plays' as const, label: t('play.host.plays') },
+              { value: 'runs' as const, label: t('play.host.runs') },
+            ]}
+          />
+          {!hostPlays && <p className="story-setup-note">{t('play.host.runsHint')}</p>}
         </>
       )}
 

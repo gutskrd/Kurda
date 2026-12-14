@@ -101,6 +101,7 @@ function view(state: QuizState | null, mine: number, over: Record<string, unknow
     maxPlayers: 9,
     teams: 0,
     isHost: mine === 1,
+    hostPlays: false,
     canControl: mine === 1,
     createdBy: mine === 1 ? 'me' : 'seat:1',
     nextLobbyId: null,

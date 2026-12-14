@@ -2018,6 +2018,10 @@
   font-weight: 600;
   color: var(--ink-3);
 }
+/* a host who only runs the game: said beside the crown, quieter still */
+.sg-host-out {
+  font-weight: 500;
+}
 .sg-away {
   font-size: var(--text);
   color: var(--ink-3);

@@ -15,6 +15,7 @@ import {
   QUIZ_QUESTION_COUNTS,
   impostorCategoriesInOrder,
   impostorCategoryTone,
+  isMultiGame,
   meaningIn,
   STORY_DIALECTS,
   dailyPlayOf,
@@ -181,6 +182,8 @@ export function InviteSheet({ target, onClose }: { target: InviteTarget; onClose
   const [category, setCategory] = useState('');
   // Who Am I?'s choices from its own fields; null when it cannot be made in the chosen Kurdish.
   const [partySettings, setPartySettings] = useState<Record<string, unknown> | null>(null);
+  // Whether the host takes a turn: by default they do, but a quiz night's host presents unless they choose to play.
+  const [hostPlaysChosen, setHostPlays] = useState<boolean | null>(null);
   const [stories, setStories] = useState<StoryListItem[]>([]);
   const [story, setStory] = useState<SetupState>(() => initialSetup({ mode: 'duo', dialect, length: 'short' }));
   const { friends, recentIds, failed: friendsFailed, retry: retryFriends } = useFriendsToAsk();
@@ -282,23 +285,25 @@ export function InviteSheet({ target, onClose }: { target: InviteTarget; onClose
   const categoryNow = impostorCategories.some((c) => c.slug === category) ? category : '';
   const mayOpen = (target.kind === 'new' || target.kind === 'dm') && game !== 'stories' && mayOpenCodeGame(user, game, canHostOpen);
   const access: GameAccess = mayOpen ? partyAccess : 'friends';
+  const hostPlays = hostPlaysChosen ?? game !== 'quiz';
+  const offersHostChoice = target.kind !== 'lobby' && isMultiGame(game);
   const settings = (): Record<string, unknown> => {
     if (game === 'wordle-battle') return { difficulty, access };
     if (game === 'rhyme-match') return { dialect: rhymeDialect, access };
     if (game === 'impostor') {
       const party = partyChoice();
-      return { dialect: party.dialect, difficulty: party.level, clueSeconds: Number(clueSeconds), category: categoryNow || null, access };
+      return { dialect: party.dialect, difficulty: party.level, clueSeconds: Number(clueSeconds), category: categoryNow || null, access, hostPlays };
     }
     if (game === 'last-letter') {
       // A Last Letter lobby uses one dialect the dictionary can check: the chosen one if offered.
       const wanted = dialect === 'sorani' ? 'ckb' : 'kmr';
-      return { dialect: letterDialects.includes(wanted) || letterDialects.length === 0 ? wanted : letterDialects[0], access };
+      return { dialect: letterDialects.includes(wanted) || letterDialects.length === 0 ? wanted : letterDialects[0], access, hostPlays };
     }
-    if (game === 'who-am-i') return { ...partySettings, access };
+    if (game === 'who-am-i') return { ...partySettings, access, hostPlays };
     if (game === 'quiz') {
       // The room's size is left to the server, which seats as many as the host's membership allows.
       const wanted = dialect === 'sorani' ? 'ckb' : 'kmr';
-      return { dialect: quizDialects.includes(wanted) || quizDialects.length === 0 ? wanted : quizDialects[0], questions: Number(quizQuestions), access };
+      return { dialect: quizDialects.includes(wanted) || quizDialects.length === 0 ? wanted : quizDialects[0], questions: Number(quizQuestions), access, hostPlays };
     }
     return inviteSettings({ ...story, dialect });
   };
@@ -535,6 +540,19 @@ export function InviteSheet({ target, onClose }: { target: InviteTarget; onClose
             </View>
           ) : null}
           {game === 'who-am-i' ? <TableChoices offers={tableOffers ?? []} dialect={dialect === 'sorani' ? 'ckb' : 'kmr'} onChange={setPartySettings} /> : null}
+          {offersHostChoice ? (
+            <View style={styles.field}>
+              <SectionLabel>{t('play.host.label')}</SectionLabel>
+              <Segmented<'plays' | 'runs'>
+                groupLabel={t('play.host.label')}
+                options={['plays', 'runs']}
+                value={hostPlays ? 'plays' : 'runs'}
+                onChange={(v) => setHostPlays(v === 'plays')}
+                labelOf={(v) => t(v === 'plays' ? 'play.host.plays' : 'play.host.runs')}
+              />
+              {!hostPlays ? <Text style={[styles.hint, { color: colors.textSecondary }]}>{t('play.host.runsHint')}</Text> : null}
+            </View>
+          ) : null}
           {mayOpen ? (
             <View style={styles.field}>
               <SectionLabel>{t('stories.setup.access')}</SectionLabel>
