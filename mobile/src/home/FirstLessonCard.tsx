@@ -62,7 +62,7 @@ export function FirstLessonCard({ onStart, store = deviceStore }: { onStart: () 
     });
   };
   return (
-    <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.glassBorder }]} testID="first-lesson">
+    <View style={[styles.card, { backgroundColor: colors.surface }]} testID="first-lesson">
       <View style={[styles.top, { flexDirection: dir.row }]}>
         <HevaloWindow size={WINDOW_H} flip={dir.rtl} style={styles.art} />
         <View style={[styles.words, { alignItems: dir.rtl ? 'flex-end' : 'flex-start' }]}>
@@ -88,7 +88,7 @@ export function FirstLessonCard({ onStart, store = deviceStore }: { onStart: () 
 }
 
 const styles = StyleSheet.create({
-  card: { gap: spacing.md, padding: spacing.md, borderRadius: radii.lg, borderWidth: StyleSheet.hairlineWidth, marginBottom: spacing.md },
+  card: { gap: spacing.md, padding: spacing.md, borderRadius: radii.lg, marginBottom: spacing.md },
   top: { alignItems: 'flex-start', gap: spacing.ms },
   art: { alignSelf: 'center' },
   words: { flex: 1, minWidth: 0, gap: 2, alignSelf: 'center' },
