@@ -7,6 +7,7 @@ import {
   ROAD_LEVELS,
   ROAD_NAME_MAX,
   ROAD_TITLE_MAX,
+  ROAD_WHEN,
   defaultRoadTitle,
   isGoalOption,
   parseRoadPlan,
@@ -17,6 +18,7 @@ import {
   type RoadDialect,
   type RoadFor,
   type RoadLevel,
+  type RoadWhen,
 } from '@kurda/shared';
 import { useAuth } from '../auth/AuthProvider';
 import { AuthCard } from '../auth/AuthCard';
@@ -28,12 +30,12 @@ import { useApiGet } from '../lib/useApi';
 import { keepRoadDraft } from '../road/draft';
 import { RoadCard } from '../road/RoadCard';
 import { RoadChoices } from '../road/RoadChoices';
-import { DIALECT_SAMPLES, DIALECT_WORDS, FOR_CHOICES, GOAL_WORDS, LEVEL_REPLIES, LEVEL_WORDS } from '../road/words';
+import { DIALECT_SAMPLES, DIALECT_WORDS, FOR_CHOICES, GOAL_WORDS, LEVEL_REPLIES, LEVEL_WORDS, WHEN_WORDS } from '../road/words';
 import { rememberRoadDialect } from '../stories/prefs';
 import '../road/road.css';
 
-type Step = 'dialect' | 'for' | 'level' | 'goal' | 'name';
-const STEPS: readonly Step[] = ['dialect', 'for', 'level', 'goal', 'name'];
+type Step = 'dialect' | 'for' | 'level' | 'goal' | 'when' | 'name';
+const STEPS: readonly Step[] = ['dialect', 'for', 'level', 'goal', 'when', 'name'];
 
 /** How long the seal takes to press before the page moves on. */
 const SEAL_MS = 1100;
@@ -46,7 +48,7 @@ function firstName(displayName: string | null | undefined): string {
 
 /**
  * Build your own road (/start), before Hevalo shows anything else: which Kurdish, who it is for, where they start, how
- * many lessons a day, and the name it carries, each chosen on its own screen with the card taking shape on the last. Seal it
+ * many lessons a day, when in the day, and the name it carries, each chosen on its own screen with the card taking shape on the last. Seal it
  * and it is theirs: saved to the account at once, or kept in this browser until a session exists to seal it to
  * (road/RoadDraftApplier.tsx), the guest's whose first lesson comes next, and it heads Learn from the first visit.
  */
@@ -66,6 +68,7 @@ export function Start(): React.JSX.Element {
   const [whom, setWhom] = useState<RoadFor | null>(road?.for ?? visitor.learningFor);
   const [level, setLevel] = useState<RoadLevel | null>(road?.level ?? null);
   const [goal, setGoal] = useState<GoalOption | null>(null);
+  const [when, setWhen] = useState<RoadWhen | null>(road?.when ?? null);
   const [name, setName] = useState(road?.name ?? firstName(user?.displayName));
   const [title, setTitle] = useState(road?.title ?? '');
   const [naming, setNaming] = useState(Boolean(road?.title));
@@ -84,6 +87,7 @@ export function Start(): React.JSX.Element {
     setDialect((d) => d ?? had?.dialect ?? null);
     setWhom((w) => w ?? had?.for ?? null);
     setLevel((l) => l ?? had?.level ?? null);
+    setWhen((w) => w ?? had?.when ?? null);
     setName((n) => n || (had?.name ?? firstName(user.displayName)));
     setTitle((v) => v || (had?.title ?? ''));
     if (had?.title) setNaming(true);
@@ -102,7 +106,7 @@ export function Start(): React.JSX.Element {
     setProblem(null);
   };
   const shownName = name.trim();
-  const plan = parseRoadPlan({ name, title: title.trim() || null, dialect, for: whom, level, goal });
+  const plan = parseRoadPlan({ name, title: title.trim() || null, dialect, for: whom, level, goal, when });
 
   async function seal(e: React.FormEvent): Promise<void> {
     e.preventDefault();
@@ -240,7 +244,20 @@ export function Start(): React.JSX.Element {
                 options={GOAL_OPTIONS.map((g) => ({ value: g, label: t(GOAL_WORDS[g].label), note: t(GOAL_WORDS[g].note) }))}
                 onChange={setGoal}
               />
-              <Button block disabled={!goal} onClick={() => go('name')}>
+              <Button block disabled={!goal} onClick={() => go('when')}>
+                {t('start.next')}
+              </Button>
+            </>
+          )}
+
+          {step === 'when' && (
+            <>
+              <div className="auth-head">
+                <h1 id={heading}>{t('start.when.title')}</h1>
+                <p>{t('start.when.body')}</p>
+              </div>
+              <RoadChoices legend={t('start.when.title')} value={when} options={ROAD_WHEN.map((w) => ({ value: w, label: t(WHEN_WORDS[w]) }))} onChange={setWhen} />
+              <Button block disabled={!when} onClick={() => go('name')}>
                 {t('start.next')}
               </Button>
             </>

@@ -57,13 +57,19 @@ async function chooseUpToName(level = 'road.level.some' as const, dialect = 'kmr
   expect(screen.getAllByRole('radio').every((r) => !(r as HTMLInputElement).checked)).toBe(true);
   await userEvent.click(screen.getByRole('radio', { name: new RegExp(en['road.goal.two']) }));
   await userEvent.click(continueButton());
+
+  // When in their day: a moment they already have, none chosen for them.
+  expect(await screen.findByRole('heading', { name: en['start.when.title'] })).toBeInTheDocument();
+  expect(continueButton()).toBeDisabled();
+  await userEvent.click(screen.getByRole('radio', { name: en['road.when.dinner'] }));
+  await userEvent.click(continueButton());
   expect(await screen.findByRole('heading', { name: en['start.name.title'] })).toBeInTheDocument();
 }
 
 describe('Start', () => {
   it('builds a visitor’s road step by step, keeps it, and opens a first lesson before any account', async () => {
     renderStart();
-    expect(screen.getByRole('list', { name: 'Step 1 of 5' })).toBeInTheDocument();
+    expect(screen.getByRole('list', { name: 'Step 1 of 6' })).toBeInTheDocument();
     await chooseUpToName();
 
     const seal = screen.getByRole('button', { name: en['start.seal'] });
@@ -76,7 +82,7 @@ describe('Start', () => {
 
     await userEvent.click(seal);
     expect(await screen.findByRole('button', { name: en['start.sealed'] })).toBeInTheDocument();
-    expect(peekRoadDraft()).toEqual({ name: 'Rojda', title: null, dialect: 'kmr', for: 'family', level: 'some', goal: 20 });
+    expect(peekRoadDraft()).toEqual({ name: 'Rojda', title: null, dialect: 'kmr', for: 'family', level: 'some', goal: 20, when: 'dinner' });
     expect(await screen.findByText('at /try', undefined, { timeout: 3000 })).toBeInTheDocument();
   });
 
@@ -125,7 +131,7 @@ describe('Start', () => {
     await waitFor(() => expect(fetchMock.mock.calls.some(([url]) => String(url).endsWith('/me/road'))).toBe(true));
     const put = fetchMock.mock.calls.find(([url]) => String(url).endsWith('/me/road'))!;
     expect(put[1]?.method).toBe('PUT');
-    expect(JSON.parse(String(put[1]?.body))).toEqual({ name: 'Rojda', title: null, dialect: 'kmr', for: 'family', level: 'some', goal: 20 });
+    expect(JSON.parse(String(put[1]?.body))).toEqual({ name: 'Rojda', title: null, dialect: 'kmr', for: 'family', level: 'some', goal: 20, when: 'dinner' });
     expect(peekRoadDraft()).toBeNull();
     expect(await screen.findByText('at /app/learn', undefined, { timeout: 3000 })).toBeInTheDocument();
   });

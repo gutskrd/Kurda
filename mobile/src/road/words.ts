@@ -1,5 +1,5 @@
 /** The words for each road choice, the website's own (web/src/road/words.ts), as phone catalogue keys. */
-import type { GoalOption, RoadDialect, RoadFor, RoadLevel } from '@kurda/shared';
+import type { GoalOption, RoadDialect, RoadFor, RoadLevel, RoadWhen } from '@kurda/shared';
 import type { TranslationKey } from '../i18n/translations';
 
 /** Who the road is for, as its card says it: "For my family". */
@@ -59,4 +59,12 @@ export const GOAL_WORDS: Record<GoalOption, { label: TranslationKey; note: Trans
   20: { label: 'road.goal.two', note: 'road.goal.twoNote' },
   30: { label: 'road.goal.three', note: 'road.goal.threeNote' },
   50: { label: 'road.goal.five', note: 'road.goal.fiveNote' },
+};
+
+/** Each time of day as a moment the learner already has, since a plan tied to a routine is the one that sticks. */
+export const WHEN_WORDS: Record<RoadWhen, TranslationKey> = {
+  breakfast: 'road.when.breakfast',
+  afternoon: 'road.when.afternoon',
+  dinner: 'road.when.dinner',
+  bed: 'road.when.bed',
 };

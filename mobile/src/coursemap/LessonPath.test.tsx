@@ -339,7 +339,7 @@ describe('the lesson path', () => {
   it('opens the test that finds their place by itself, once, for someone who said they speak and read some', async () => {
     client();
     const before = testAuth.user;
-    testAuth.user = { ...before, road: { name: 'Rojda', title: null, dialect: 'kmr', for: 'self', level: 'talk', sealedAt: '2026-12-04T10:00:00Z' } };
+    testAuth.user = { ...before, road: { name: 'Rojda', title: null, dialect: 'kmr', for: 'self', level: 'talk', when: null, sealedAt: '2026-12-04T10:00:00Z' } };
     try {
       renderWithProviders(<LessonPath map={levelled()} due={0} onFocus={() => undefined} />);
       const lead = await screen.findByTestId('lp-jump-lead');

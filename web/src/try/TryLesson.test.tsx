@@ -101,7 +101,7 @@ afterEach(() => {
 
 describe('a first lesson before an account', () => {
   it('starts a guest of its own, seals the road built on /start to it, and opens the lesson up next', async () => {
-    keepRoadDraft({ name: 'Rojda', title: null, dialect: 'kmr', for: 'family', level: 'new', goal: 20 });
+    keepRoadDraft({ name: 'Rojda', title: null, dialect: 'kmr', for: 'family', level: 'new', goal: 20, when: 'afternoon' });
     serve({
       'POST /auth/guest': jsonResponse(201, { user: { ...GUEST, road: undefined }, tokens: TOKENS }),
       'GET /me': { user: GUEST },
@@ -120,7 +120,7 @@ describe('a first lesson before an account', () => {
     expect(localStorage.getItem('hevalo_tokens')).toBeNull();
     expect(calls.find((c) => c.path === '/lessons/l1/session')!.auth).toBe('Bearer guest-access');
     await waitFor(() => expect(calls.some((c) => c.method === 'PUT' && c.path === '/me/road')).toBe(true));
-    expect(calls.find((c) => c.path === '/me/road')!.body).toEqual({ name: 'Rojda', title: null, dialect: 'kmr', for: 'family', level: 'new', goal: 20 });
+    expect(calls.find((c) => c.path === '/me/road')!.body).toEqual({ name: 'Rojda', title: null, dialect: 'kmr', for: 'family', level: 'new', goal: 20, when: 'afternoon' });
     await waitFor(() => expect(peekRoadDraft()).toBeNull());
     // The way out of the lesson is the front page it came from.
     expect(screen.getByRole('link', { name: en['lesson.leave'] })).toHaveAttribute('href', '/');

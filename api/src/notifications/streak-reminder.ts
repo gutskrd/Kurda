@@ -11,8 +11,10 @@ import { REMINDER_COPY, type ReminderCopy, type ReminderMessage } from './remind
 
 export type { ReminderMessage } from './reminder-copy.js';
 
-/** Default send hour when we have no practice history for a user. */
+/** Default send hour when we have no practice history for a user and they planned no time of day. */
 export const FALLBACK_HOUR = 19;
+/** The latest hour a minor is reminded at, whatever their habit or plan: children are not pinged late in the evening. */
+export const MINOR_LATEST_HOUR = 20;
 /** The late nudge for a long streak, early enough to sit before most people's quiet hours and well before midnight. */
 export const LAST_CHANCE_HOUR = 21;
 export const LAST_CHANCE_MIN_STREAK = 7;
@@ -52,19 +54,27 @@ export interface ReminderContext {
   localHour: number;
   /** The user's most common practice hour (0-23), or null if unknown. */
   historicalHour: number | null;
+  /** The hour of the time of day they planned with their road (shared ROAD_WHEN_HOUR), or null if they chose none. */
+  plannedHour?: number | null;
 }
 
-/** Where the primary reminder fires: the historical practice hour, else 19:00. */
-export function preferredHour(historicalHour: number | null): number {
-  if (historicalHour === null || historicalHour < 0 || historicalHour > 23) return FALLBACK_HOUR;
-  return historicalHour;
+const isHour = (h: number | null | undefined): h is number => typeof h === 'number' && Number.isInteger(h) && h >= 0 && h <= 23;
+
+/** Where the primary reminder fires: the historical practice hour, else the hour they planned, else 19:00. */
+export function preferredHour(historicalHour: number | null, plannedHour: number | null = null): number {
+  if (isHour(historicalHour)) return historicalHour;
+  return isHour(plannedHour) ? plannedHour : FALLBACK_HOUR;
 }
 
-/** The hour of the day's reminder: the usual hour, an hour later once the streak is a habit, so it lands only if missed. */
-export function reminderHour(ctx: Pick<ReminderContext, 'historicalHour' | 'currentStreak' | 'streakAlive'>): number {
-  const hour = preferredHour(ctx.historicalHour);
+/**
+ * The hour of the day's reminder: the usual hour, an hour later once the streak is a habit, so it lands only if missed.
+ * A minor's never comes after MINOR_LATEST_HOUR.
+ */
+export function reminderHour(ctx: Pick<ReminderContext, 'historicalHour' | 'plannedHour' | 'currentStreak' | 'streakAlive'> & { adult?: boolean }): number {
+  const hour = preferredHour(ctx.historicalHour, ctx.plannedHour ?? null);
   const habit = ctx.streakAlive && ctx.currentStreak >= HABIT_STREAK && ctx.historicalHour !== null;
-  return habit ? Math.min(hour + 1, 23) : hour;
+  const due = habit ? Math.min(hour + 1, 23) : hour;
+  return ctx.adult === false ? Math.min(due, MINOR_LATEST_HOUR) : due;
 }
 
 /**

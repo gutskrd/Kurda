@@ -18,7 +18,7 @@ import { RoadSheet } from './RoadSheet';
 patchReactNativeWeb({ reduceMotion: true });
 const en = TRANSLATIONS.en;
 
-const road: RoadView = { name: 'Rojîn', title: null, dialect: 'kmr', for: 'self', level: 'new', sealedAt: '2026-11-30T10:00:00Z' };
+const road: RoadView = { name: 'Rojîn', title: null, dialect: 'kmr', for: 'self', level: 'new', when: null, sealedAt: '2026-11-30T10:00:00Z' };
 const felt: string[] = [];
 let quiet: () => void = () => undefined;
 let restore: () => void = () => undefined;
@@ -50,8 +50,8 @@ async function save(): Promise<void> {
 }
 
 describe('changing the road from Learn', () => {
-  it('saves the whole road with the new goal and hands the goal on', async () => {
-    const changed: RoadView = { ...road, name: 'Rojîna', for: 'children' };
+  it('saves the whole road with the new goal and time of day, and hands the goal on', async () => {
+    const changed: RoadView = { ...road, name: 'Rojîna', for: 'children', when: 'bed' };
     const goal = { goal: 30, effectiveGoal: 30, earnedXp: 0, completed: false };
     auth.client.put.mockResolvedValue({ ok: true, data: { road: changed, goal } });
     const onSaved = vi.fn();
@@ -60,9 +60,10 @@ describe('changing the road from Learn', () => {
     fireEvent.change(screen.getByTestId('road-sheet-name'), { target: { value: 'Rojîna' } });
     fireEvent.click(screen.getByTestId('road-sheet-for-children'));
     fireEvent.click(screen.getByTestId('road-sheet-goal-30'));
+    fireEvent.click(screen.getByTestId('road-sheet-when-bed'));
     expect(screen.getByTestId('road-sheet-card').textContent).toContain('Rojîna');
     await save();
-    expect(auth.client.put).toHaveBeenCalledWith('/me/road', { name: 'Rojîna', title: null, dialect: 'kmr', for: 'children', level: 'new', goal: 30 });
+    expect(auth.client.put).toHaveBeenCalledWith('/me/road', { name: 'Rojîna', title: null, dialect: 'kmr', for: 'children', level: 'new', goal: 30, when: 'bed' });
     expect(auth.keepRoad).toHaveBeenCalledWith(changed);
     expect(onSaved).toHaveBeenCalledWith(goal);
     expect(onClose).toHaveBeenCalledTimes(1);

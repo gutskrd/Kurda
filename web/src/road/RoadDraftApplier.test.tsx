@@ -5,7 +5,7 @@ import { RoadDraftApplier } from './RoadDraftApplier';
 import { keepRoadDraft, peekRoadDraft } from './draft';
 import { renderApp, jsonResponse } from '../test/utils';
 
-const plan = { name: 'Rojda', title: null, dialect: 'kmr', for: 'partner', level: 'new', goal: 30 } as const;
+const plan = { name: 'Rojda', title: null, dialect: 'kmr', for: 'partner', level: 'new', goal: 30, when: 'bed' } as const;
 
 afterEach(() => {
   vi.restoreAllMocks();

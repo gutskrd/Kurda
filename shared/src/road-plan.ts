@@ -1,6 +1,6 @@
 /**
  * The learner's own road: what they chose before Hevalo showed them anything (which Kurdish, who they learn for, how much
- * they know, how many lessons a day) and the name they gave it. It stays private to them; the apps draw it at the head of
+ * they know, how many lessons a day, and when in their day) and the name they gave it. It stays private to them; the apps draw it at the head of
  * the road and in the day's greeting. The server stores it with PUT /me/road and checks it with `parseRoadPlan`.
  */
 import { normalizeKurdish } from './kurdish-text.js';
@@ -24,6 +24,16 @@ export const ROAD_DIALECTS = ['kmr', 'ckb', 'unsure'] as const;
 export type RoadDialect = (typeof ROAD_DIALECTS)[number];
 
 /**
+ * When in their day the learner plans to learn, tied to something they already do, since a plan tied to a routine builds
+ * a habit where a bare reminder does not. It sets the reminder's hour until the learner's own usual hour is known.
+ */
+export const ROAD_WHEN = ['breakfast', 'afternoon', 'dinner', 'bed'] as const;
+export type RoadWhen = (typeof ROAD_WHEN)[number];
+
+/** The local hour each moment stands for, as the hourly reminder reads it. */
+export const ROAD_WHEN_HOUR: Readonly<Record<RoadWhen, number>> = { breakfast: 8, afternoon: 17, dinner: 20, bed: 21 };
+
+/**
  * Whether Soranî has a lesson road of its own. Until it does, someone who asks for Soranî is told so plainly, learns on
  * the Kurmancî road meanwhile, and has Soranî everywhere else (letters, stories, games); their answer is kept so they
  * can be told when Soranî lessons arrive.
@@ -43,6 +53,8 @@ export interface RoadPlan {
   for: RoadFor;
   level: RoadLevel;
   goal: GoalOption;
+  /** null from an app that does not ask yet, which likewise leaves the kept answer as it is */
+  when: RoadWhen | null;
 }
 
 /** The road as GET /me answers it: the plan without its goal, which /me/daily-goal keeps, and when it was sealed. */
@@ -53,6 +65,8 @@ export interface RoadView {
   dialect: RoadDialect | null;
   for: RoadFor;
   level: RoadLevel;
+  /** null for a road sealed before the question was asked */
+  when: RoadWhen | null;
   sealedAt: string;
 }
 
@@ -66,6 +80,10 @@ export function isRoadLevel(v: unknown): v is RoadLevel {
 
 export function isRoadDialect(v: unknown): v is RoadDialect {
   return typeof v === 'string' && (ROAD_DIALECTS as readonly string[]).includes(v);
+}
+
+export function isRoadWhen(v: unknown): v is RoadWhen {
+  return typeof v === 'string' && (ROAD_WHEN as readonly string[]).includes(v);
 }
 
 /** The variety the learner chose, for what the apps show in Kurdish outside lessons; null when they have not chosen one. */
@@ -103,8 +121,9 @@ export function parseRoadPlan(v: unknown): RoadPlan | null {
   if (!name || (v.title != null && v.title !== '' && !title)) return null;
   if (!isRoadFor(v.for) || !isRoadLevel(v.level)) return null;
   if (v.dialect != null && !isRoadDialect(v.dialect)) return null;
+  if (v.when != null && !isRoadWhen(v.when)) return null;
   if (typeof v.goal !== 'number' || !isGoalOption(v.goal)) return null;
-  return { name, title, dialect: v.dialect ?? null, for: v.for, level: v.level, goal: v.goal };
+  return { name, title, dialect: v.dialect ?? null, for: v.for, level: v.level, goal: v.goal, when: v.when ?? null };
 }
 
 /** Lessons a day that meet a goal, for saying it as lessons rather than XP: a lesson earns at least BASE_LESSON_XP. */

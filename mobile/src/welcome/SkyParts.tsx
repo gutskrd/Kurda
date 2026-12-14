@@ -1,7 +1,6 @@
-import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Animated, Easing, PanResponder, StyleSheet, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
-import { SvgXml } from 'react-native-svg';
 import { GOAL_OPTIONS, defaultRoadTitle, roadInitial, roadName, type GoalOption, type RoadFor, type RoadLevel } from '@kurda/shared';
 import { useReducedMotion } from '../a11y/useReducedMotion';
 import type { StepTools } from '../auth/guide/StepFlow';
@@ -14,7 +13,7 @@ import { Icon } from '../theme/Icon';
 import { Pressable } from '../theme/Pressable';
 import { Text, TextInput } from '../theme/Text';
 import { radii } from '../theme/tokens';
-import { drawingOf, placeOf, scopeOf, type Picture } from './art';
+import type { Picture } from './art';
 import { Bubble } from './Bubble';
 import { useSerif } from './Emphasis';
 import { OUT, SPRING, arrive, partStyle, run } from './motion';
@@ -476,54 +475,6 @@ export function NameSeal({
   );
 }
 
-/** A reminder as it would come in on the lock screen: Hevalo's icon, his name, "now", and the line. */
-export function ReminderNote({ line, now, aside }: { line: string; now: string; aside: string }): React.JSX.Element {
-  const reduce = useReducedMotion();
-  const dir = useDirection();
-  const [drop] = useState(() => new Animated.Value(reduce ? 1 : 0));
-  useEffect(() => {
-    if (reduce) return;
-    const land = setTimeout(() => haptic('tap'), 760);
-    run(drop, 1, 760, SPRING, 420).start();
-    return () => clearTimeout(land);
-  }, [reduce, drop]);
-  const placed = placeOf('head:hevalo');
-  const scope = scopeOf(useId());
-  const [drawn] = useState(() => drawingOf('head:hevalo', `note${scope}`));
-  const [l, tp, w, h] = placed.box;
-  return (
-    <View>
-      <Animated.View
-        style={[
-          styles.note,
-          { flexDirection: dir.row },
-          {
-            opacity: drop,
-            transform: [
-              { translateY: drop.interpolate({ inputRange: [0, 1], outputRange: [-46, 0] }) },
-              { scale: drop.interpolate({ inputRange: [0, 1], outputRange: [0.92, 1] }) },
-            ],
-          },
-        ]}
-        accessible
-        accessibilityLabel={['Hevalo', now, line].join(', ')}
-      >
-        <View style={[styles.noteIcon, { backgroundColor: placed.plate }]}>
-          {'svg' in drawn ? <SvgXml xml={drawn.svg} width={w * 38} height={h * 38} style={{ position: 'absolute', left: l * 38, top: tp * 38 }} /> : null}
-        </View>
-        <View style={styles.flex}>
-          <View style={[styles.noteHead, { flexDirection: dir.row }]}>
-            <Text style={styles.noteName}>Hevalo</Text>
-            <Text style={styles.noteNow}>{now}</Text>
-          </View>
-          <Text style={[styles.noteLine, dir.free]}>{line}</Text>
-        </View>
-      </Animated.View>
-      <Text style={styles.aside}>{aside}</Text>
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   row: { alignItems: 'center', gap: 14 },
@@ -563,18 +514,4 @@ const styles = StyleSheet.create({
   rename: { marginTop: 6, minHeight: 44, justifyContent: 'center', paddingHorizontal: 12 },
   renameText: { fontSize: 13.5, fontWeight: '500', color: 'rgba(255,255,255,0.8)' },
   private: { marginTop: 4, fontSize: 12.5, color: 'rgba(255,255,255,0.45)' },
-  note: {
-    marginTop: 4,
-    padding: 14,
-    borderRadius: radii.xl,
-    gap: 12,
-    backgroundColor: 'rgba(255,255,255,0.12)',
-    boxShadow: 'inset 0 0 0 1px rgba(255,255,255,0.08), 0 18px 40px rgba(0,0,0,0.3)',
-  },
-  noteIcon: { width: 38, height: 38, borderRadius: radii.md, overflow: 'hidden' },
-  noteHead: { justifyContent: 'space-between', alignItems: 'baseline' },
-  noteName: { fontSize: 14, fontWeight: '600', color: '#FFFFFF' },
-  noteNow: { fontSize: 12, color: 'rgba(255,255,255,0.5)' },
-  noteLine: { marginTop: 2, fontSize: 13.5, lineHeight: 19, color: 'rgba(255,255,255,0.86)' },
-  aside: { marginTop: 18, fontSize: 12.5, lineHeight: 19, color: 'rgba(255,255,255,0.5)', textAlign: 'center' },
 });

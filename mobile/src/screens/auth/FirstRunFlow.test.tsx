@@ -130,18 +130,18 @@ describe('the first launch', () => {
     await tap(screen.getByTestId('step-skip'));
     // The road opens on which Kurdish, so a Soranî learner hears what their road holds before the rest.
     expect(await asked(en['welcome.ask.dialect'])).toBeTruthy();
-    expect(dots().getAttribute('aria-valuenow')).toBe('3');
+    expect(dots().getAttribute('aria-valuenow')).toBe('2');
     expect(onIntroSeen).toHaveBeenCalledTimes(1);
     // The road has no Skip: what it asks shapes the lessons.
     expect(screen.queryByTestId('step-skip')).toBeNull();
     await press(en['common.back']);
-    expect(await asked(en['welcome.ask.notify'])).toBeTruthy();
+    expect(await asked(en['welcome.ask.language'])).toBeTruthy();
     expect(onIntroSeen).toHaveBeenCalledTimes(1);
   });
 
   it('counts every step from the language to the last of signing up on one row of dots', async () => {
     renderFlow({ opensOn: 'language' });
-    // Two intro steps, five road questions and six sign-up questions: the welcome and the sign-in choice are not questions.
+    // One intro step, six road questions and six sign-up questions: the welcome and the sign-in choice are not questions.
     expect(dots().getAttribute('aria-valuemax')).toBe('13');
   });
 
@@ -210,7 +210,7 @@ describe('the sign-in choice', () => {
 });
 
 describe('with a road built before the account', () => {
-  const road = { name: 'Rojîn', title: null, dialect: 'kmr', for: 'family', level: 'new', goal: 30 } as const;
+  const road = { name: 'Rojîn', title: null, dialect: 'kmr', for: 'family', level: 'new', goal: 30, when: 'dinner' } as const;
 
   it('says the road is ready over the ways in, and goes back to its last question to change it', async () => {
     await keepRoadDraft(road);
@@ -219,8 +219,9 @@ describe('with a road built before the account', () => {
     await tap(screen.getByTestId('step-back'));
     expect(await asked(en['welcome.ask.name'])).toBeTruthy();
     await press(en['common.back']);
-    await press(en['common.back']);
-    await press(en['common.back']);
+    expect(await asked(en['welcome.ask.when'])).toBeTruthy();
+    await waitFor(() => expect(screen.getByTestId('road-when-dinner').getAttribute('aria-checked')).toBe('true'));
+    for (let i = 0; i < 3; i++) await press(en['common.back']);
     expect(await asked(en['welcome.ask.for'])).toBeTruthy();
     await waitFor(() => expect(screen.getByTestId('road-for-family').getAttribute('aria-checked')).toBe('true'));
   });

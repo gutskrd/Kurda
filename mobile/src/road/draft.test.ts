@@ -4,7 +4,7 @@ import type { RoadPlan } from '@kurda/shared';
 import { memoryStore } from '../keyboard/deviceStore';
 import { forgetRoadDraft, heldRoadDraft, keepRoadDraft, onRoadDraft, readRoadDraft, setDraftStore } from './draft';
 
-const plan: RoadPlan = { name: 'Rojîn', title: null, dialect: 'kmr', for: 'self', level: 'new', goal: 20 };
+const plan: RoadPlan = { name: 'Rojîn', title: null, dialect: 'kmr', for: 'self', level: 'new', goal: 20, when: 'afternoon' };
 let store: ReturnType<typeof memoryStore>;
 
 beforeEach(() => {

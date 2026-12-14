@@ -25,7 +25,7 @@ import { noteRoadSealed, takeRoadSealed } from './sealMoment';
 patchReactNativeWeb({ reduceMotion: true });
 const en = TRANSLATIONS.en;
 
-const road: RoadView = { name: 'Rojîn', title: null, dialect: 'kmr', for: 'family', level: 'new', sealedAt: '2026-11-30T10:00:00Z' };
+const road: RoadView = { name: 'Rojîn', title: null, dialect: 'kmr', for: 'family', level: 'new', when: null, sealedAt: '2026-11-30T10:00:00Z' };
 const goal = { goal: 20, effectiveGoal: 20, earnedXp: 5, completed: false } as DailyGoalStatus;
 const felt: string[] = [];
 let quiet: () => void = () => undefined;

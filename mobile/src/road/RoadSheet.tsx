@@ -8,6 +8,7 @@ import {
   ROAD_LEVELS,
   ROAD_NAME_MAX,
   ROAD_TITLE_MAX,
+  ROAD_WHEN,
   defaultRoadTitle,
   parseRoadPlan,
   type DailyGoalStatus,
@@ -16,6 +17,7 @@ import {
   type RoadFor,
   type RoadLevel,
   type RoadView,
+  type RoadWhen,
 } from '@kurda/shared';
 import { useAuth } from '../auth/AuthContext';
 import { GuideField } from '../auth/guide/GuideField';
@@ -30,12 +32,12 @@ import { useTheme } from '../theme/ThemeProvider';
 import { layout, spacing, typography } from '../theme/tokens';
 import { RoadCard } from './RoadCard';
 import { RoadChoices } from './RoadChoices';
-import { DIALECT_WORDS, FOR_CHOICES, GOAL_WORDS, LEVEL_WORDS } from './words';
+import { DIALECT_WORDS, FOR_CHOICES, GOAL_WORDS, LEVEL_WORDS, WHEN_WORDS } from './words';
 
 /**
  * Changing the road later, from its card on Learn, as the website's sheet does: the name, its title, which Kurdish, who
- * it is for, how much Kurdish they know and the lessons a day, with the card redrawn as they go. Saved whole (PUT /me/road), which
- * sets the daily goal too; the day it was first sealed stays.
+ * it is for, how much Kurdish they know, the lessons a day and when in the day, with the card redrawn as they go. Saved whole
+ * (PUT /me/road), which sets the daily goal too; the day it was first sealed stays.
  */
 export function RoadSheet({
   road,
@@ -61,6 +63,7 @@ export function RoadSheet({
   const [whom, setWhom] = useState<RoadFor>(road.for);
   const [level, setLevel] = useState<RoadLevel>(road.level);
   const [daily, setDaily] = useState<GoalOption>(goal);
+  const [when, setWhen] = useState<RoadWhen | null>(road.when);
   const [problem, setProblem] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -73,10 +76,11 @@ export function RoadSheet({
     setWhom(road.for);
     setLevel(road.level);
     setDaily(goal);
+    setWhen(road.when);
     setProblem(null);
   }, [visible, road, goal]);
 
-  const plan = parseRoadPlan({ name, title: title.trim() || null, dialect, for: whom, level, goal: daily });
+  const plan = parseRoadPlan({ name, title: title.trim() || null, dialect, for: whom, level, goal: daily, when });
 
   const save = async (): Promise<void> => {
     if (busy) return;
@@ -168,6 +172,14 @@ export function RoadSheet({
           options={GOAL_OPTIONS.map((g) => ({ value: g, label: t(GOAL_WORDS[g].label) }))}
           onChange={setDaily}
           testID="road-sheet-goal"
+        />
+        <RoadChoices
+          chips
+          legend={t('start.when.title')}
+          value={when}
+          options={ROAD_WHEN.map((w) => ({ value: w, label: t(WHEN_WORDS[w]) }))}
+          onChange={setWhen}
+          testID="road-sheet-when"
         />
         {problem ? (
           <Text style={[styles.problem, dir.text, { color: colors.danger }]} accessibilityLiveRegion="polite" testID="road-sheet-problem">

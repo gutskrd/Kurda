@@ -4,6 +4,7 @@ import {
   dueReminder,
   EXPLORE,
   FALLBACK_HOUR,
+  MINOR_LATEST_HOUR,
   familyOf,
   LAST_CHANCE_HOUR,
   pickTemplate,
@@ -44,6 +45,12 @@ describe('preferredHour', () => {
     expect(preferredHour(null)).toBe(FALLBACK_HOUR);
     expect(preferredHour(99)).toBe(FALLBACK_HOUR); // out of range
   });
+
+  it('uses the hour the learner planned until their own usual hour is known', () => {
+    expect(preferredHour(null, 8)).toBe(8);
+    expect(preferredHour(18, 8)).toBe(18);
+    expect(preferredHour(null, 30)).toBe(FALLBACK_HOUR);
+  });
 });
 
 describe('reminderHour', () => {
@@ -53,6 +60,13 @@ describe('reminderHour', () => {
     expect(reminderHour({ historicalHour: 23, currentStreak: 60, streakAlive: true })).toBe(23);
     // without a usual hour there is no usual time to miss
     expect(reminderHour({ historicalHour: null, currentStreak: 60, streakAlive: true })).toBe(FALLBACK_HOUR);
+  });
+
+  it('never reminds a minor after 20:00, whatever their habit or plan', () => {
+    expect(reminderHour({ historicalHour: 22, currentStreak: 3, streakAlive: true, adult: false })).toBe(MINOR_LATEST_HOUR);
+    expect(reminderHour({ historicalHour: null, plannedHour: 21, currentStreak: 0, streakAlive: false, adult: false })).toBe(MINOR_LATEST_HOUR);
+    expect(reminderHour({ historicalHour: null, plannedHour: 21, currentStreak: 0, streakAlive: false, adult: true })).toBe(21);
+    expect(reminderHour({ historicalHour: 8, currentStreak: 3, streakAlive: true, adult: false })).toBe(8);
   });
 });
 

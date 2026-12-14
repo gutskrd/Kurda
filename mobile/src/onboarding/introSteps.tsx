@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { useI18n } from '../i18n/I18nContext';
 import { LOCALES, LOCALE_LABEL, type Locale } from '../i18n/translations';
 import type { FlowStep } from '../auth/guide/StepFlow';
-import { ReminderNote, SkyRows } from '../welcome/SkyParts';
+import { SkyRows } from '../welcome/SkyParts';
 import { WelcomeStep } from '../welcome/WelcomeStep';
 import { createOnboardingStorage, type PersistedOnboarding } from './storage';
 
@@ -41,13 +41,13 @@ export function useOnboarding(): {
 }
 
 /** The intro's steps, in order; past the last of them the intro counts as seen. */
-export const INTRO_KEYS = ['welcome', 'language', 'notifications'] as const;
+export const INTRO_KEYS = ['welcome', 'language'] as const;
 
 /**
  * The intro as the first steps of the first-run flow, drawn on the welcome's evening sky (welcome/SkySheet): the
- * welcome, which opens on a swipe and leads on with Get started or to signing in; the language (tapping one changes
- * the app's language at once, so every word after it, Hevalo's included, is in it); and what reminders are for, shown
- * as one would arrive. Skip on the last two goes on to building the road.
+ * welcome, which opens on a swipe and leads on with Get started or to signing in; and the language (tapping one changes
+ * the app's language at once, so every word after it, Hevalo's included, is in it). Skip on the language goes on to
+ * building the road, which asks when in the day the learner will come.
  */
 export function useIntroSteps({ skipTo, onHaveAccount }: { skipTo: string; onHaveAccount: () => void }): FlowStep[] {
   const { t, locale, setLocale } = useI18n();
@@ -74,14 +74,6 @@ export function useIntroSteps({ skipTo, onHaveAccount }: { skipTo: string; onHav
           testID="language"
         />
       ),
-    },
-    {
-      key: 'notifications',
-      question: t('welcome.ask.notify'),
-      says: t('guide.intro.notify.says'),
-      skipTo,
-      // Informational only: the system's own question comes after a lesson, or from Settings.
-      render: () => <ReminderNote line={t('welcome.notify.sample')} now={t('welcome.notify.now')} aside={t('onboarding.notify.later')} />,
     },
   ];
 }

@@ -228,6 +228,22 @@ describe.skipIf(!DATABASE_URL)('streak reminders (integration)', () => {
     expect(sent.filter((s) => s.userId === fresh)).toHaveLength(3);
   });
 
+  it('welcomes a new learner at the time of day they planned with their road', async () => {
+    const planned = await register('streakWhen', '10.96.0.19');
+    await withPhone(planned);
+    await pool.query(
+      `UPDATE users SET timezone = 'UTC', created_at = '2026-07-01T10:00:00Z', road_name = 'Rojda', road_for = 'self', road_level = 'new',
+              road_sealed_at = '2026-07-01T10:00:00Z', road_when = 'breakfast'
+        WHERE id = $1`,
+      [planned],
+    );
+    sent.length = 0;
+    await service.runHourly(new Date('2026-07-02T19:30:00Z'));
+    expect(sent.some((s) => s.userId === planned)).toBe(false);
+    await service.runHourly(new Date('2026-07-03T08:30:00Z'));
+    expect(sent.filter((s) => s.userId === planned)).toHaveLength(1);
+  });
+
   it('reminds nobody without a phone signed in to the account', async () => {
     const webOnly = await register('streakP', '10.96.0.10');
     await seed(webOnly, 5, '2026-07-09');

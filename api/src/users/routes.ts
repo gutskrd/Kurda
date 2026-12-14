@@ -153,6 +153,7 @@ interface MeRow {
   road_dialect: string | null;
   road_for: string | null;
   road_level: string | null;
+  road_when: string | null;
   road_sealed_at: Date | null;
 }
 

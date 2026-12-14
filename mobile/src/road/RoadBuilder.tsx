@@ -8,6 +8,7 @@ import {
   ROAD_LEVELS,
   ROAD_NAME_MAX,
   ROAD_TITLE_MAX,
+  ROAD_WHEN,
   defaultRoadTitle,
   isGoalOption,
   parseRoadPlan,
@@ -18,6 +19,7 @@ import {
   type RoadFor,
   type RoadLevel,
   type RoadView,
+  type RoadWhen,
 } from '@kurda/shared';
 import { MIN_TOUCH_TARGET } from '../a11y/a11y';
 import { useAuth } from '../auth/AuthContext';
@@ -35,7 +37,7 @@ import { RoadCard, SEAL_PRESS_MS } from './RoadCard';
 import { RoadChoices } from './RoadChoices';
 import { noteRoadSealed } from './sealMoment';
 import { useRoadDraft } from './useRoadDraft';
-import { DIALECT_WORDS, FOR_CHOICES, GOAL_WORDS, LEVEL_REPLIES, LEVEL_WORDS, dialectNote } from './words';
+import { DIALECT_WORDS, FOR_CHOICES, GOAL_WORDS, LEVEL_REPLIES, LEVEL_WORDS, WHEN_WORDS, dialectNote } from './words';
 import { Bars, FOR_PICTURES, GoalDeck, NameSeal, SkyRows, Thumb } from '../welcome/SkyParts';
 
 /** How long the sealed card is shown before the builder moves on: the press and a breath after it. */
@@ -81,6 +83,7 @@ export function useRoadSteps({
   const [whom, setWhom] = useState<RoadFor | null>(was?.for ?? null);
   const [level, setLevel] = useState<RoadLevel | null>(was?.level ?? null);
   const [goal, setGoal] = useState<GoalOption | null>(draft?.goal ?? null);
+  const [when, setWhen] = useState<RoadWhen | null>(was?.when ?? null);
   const [name, setName] = useState(was?.name ?? (mode === 'account' ? firstName(user?.displayName) : ''));
   const [title, setTitle] = useState(was?.title ?? '');
   const [naming, setNaming] = useState(Boolean(was?.title));
@@ -111,7 +114,7 @@ export function useRoadSteps({
   }, [client, mode]);
 
   const shownName = name.trim();
-  const plan = (): ReturnType<typeof parseRoadPlan> => parseRoadPlan({ name, title: title.trim() || null, dialect, for: whom, level, goal });
+  const plan = (): ReturnType<typeof parseRoadPlan> => parseRoadPlan({ name, title: title.trim() || null, dialect, for: whom, level, goal, when });
 
   const seal = async (): Promise<StepOutcome> => {
     const next = plan();
@@ -221,6 +224,20 @@ export function useRoadSteps({
             testID="road-goal"
           />
         ),
+    },
+    {
+      key: 'when',
+      question: sky ? t('welcome.ask.when') : t('start.when.title'),
+      says: t('start.when.body'),
+      ready: when !== null,
+      render: () => {
+        const options = ROAD_WHEN.map((w) => ({ value: w, label: t(WHEN_WORDS[w]) }));
+        return sky ? (
+          <SkyRows legend={t('start.when.title')} value={when} options={options} onChange={setWhen} testID="road-when" />
+        ) : (
+          <RoadChoices legend={t('start.when.title')} value={when} options={options} onChange={setWhen} testID="road-when" />
+        );
+      },
     },
     {
       key: 'name',

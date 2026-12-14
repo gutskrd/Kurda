@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
+  ROAD_WHEN,
+  ROAD_WHEN_HOUR,
   defaultRoadTitle,
   findsPlaceFirst,
   lessonsForGoal,
@@ -12,7 +14,7 @@ import {
   roadVariety,
 } from './road-plan.js';
 
-const PLAN = { name: 'Rojda', title: null, dialect: 'kmr', for: 'family', level: 'new', goal: 20 };
+const PLAN = { name: 'Rojda', title: null, dialect: 'kmr', for: 'family', level: 'new', goal: 20, when: 'dinner' };
 
 describe('the learner’s own road', () => {
   it('keeps a name as typed, tidied, and refuses one that is empty, too long, hidden or a link', () => {
@@ -38,6 +40,7 @@ describe('the learner’s own road', () => {
       { ...PLAN, for: 'work' },
       { ...PLAN, level: 'fluent' },
       { ...PLAN, dialect: 'zazaki' },
+      { ...PLAN, when: 'noon' },
       { ...PLAN, goal: 25 },
       { ...PLAN, goal: '20' },
       [],
@@ -53,6 +56,19 @@ describe('the learner’s own road', () => {
     expect(parseRoadPlan({ ...PLAN, dialect: null })).toEqual({ ...PLAN, dialect: null });
     expect(parseRoadPlan({ ...PLAN, dialect: 'ckb' })).toEqual({ ...PLAN, dialect: 'ckb' });
     expect(parseRoadPlan({ ...PLAN, dialect: 'unsure' })).toEqual({ ...PLAN, dialect: 'unsure' });
+  });
+
+  it('takes a plan from an app that does not ask when, leaving the answer unsaid', () => {
+    const older: Partial<typeof PLAN> = { ...PLAN };
+    delete older.when;
+    expect(parseRoadPlan(older)).toEqual({ ...PLAN, when: null });
+    for (const when of ROAD_WHEN) expect(parseRoadPlan({ ...PLAN, when })).toEqual({ ...PLAN, when });
+  });
+
+  it('gives each moment of the day an hour in the waking day, in the order of the day', () => {
+    const hours = ROAD_WHEN.map((w) => ROAD_WHEN_HOUR[w]);
+    expect(hours).toEqual([...hours].sort((a, b) => a - b));
+    for (const hour of hours) expect(hour >= 7 && hour <= 21).toBe(true);
   });
 
   it('shows Kurdish outside lessons in the variety chosen, and nothing chosen when unsure', () => {

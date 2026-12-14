@@ -311,12 +311,15 @@ export {
   ROAD_LEVELS,
   ROAD_NAME_MAX,
   ROAD_TITLE_MAX,
+  ROAD_WHEN,
+  ROAD_WHEN_HOUR,
   SORANI_ROAD_OPEN,
   defaultRoadTitle,
   findsPlaceFirst,
   isRoadDialect,
   isRoadFor,
   isRoadLevel,
+  isRoadWhen,
   lessonsForGoal,
   offersJump,
   parseRoadPlan,
@@ -330,6 +333,7 @@ export {
   type RoadLevel,
   type RoadPlan,
   type RoadView,
+  type RoadWhen,
 } from './road-plan.js';
 /** The road certificate: its stamp, number, checking address and where its words sit, and the words in each language. */
 export {

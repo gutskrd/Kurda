@@ -1,4 +1,5 @@
 import type pg from 'pg';
+import { ROAD_WHEN_HOUR, isRoadWhen } from '@kurda/shared';
 import type { Notification } from '../push/service.js';
 import {
   dueReminder,
@@ -92,6 +93,8 @@ interface CandidateRow {
   zone: string;
   /** the language the account chose; the reminder is written in it */
   locale: string | null;
+  /** when in the day they planned to learn, with their road */
+  road_when: string | null;
 }
 
 /** The wordings one learner heard lately with the last day of each, and the days a daily reminder went. */
@@ -141,6 +144,7 @@ export class StreakReminderService {
          d.today - COALESCE(a.last_seen, d.joined) AS away,
          d.today - d.joined AS joined_days,
          u.locale,
+         u.road_when,
          tz.zone,
          EXTRACT(HOUR FROM ($1::timestamptz AT TIME ZONE tz.zone))::int AS local_hour,
          d.today::text AS local_today
@@ -194,6 +198,7 @@ export class StreakReminderService {
         accountDays: row.joined_days,
         localHour: row.local_hour,
         historicalHour: usual.get(row.user_id)?.hour ?? null,
+        plannedHour: isRoadWhen(row.road_when) ? ROAD_WHEN_HOUR[row.road_when] : null,
       });
       if (kind) due.push({ row, kind });
     }
