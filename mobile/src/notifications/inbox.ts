@@ -29,6 +29,10 @@ export type DeepLink =
   | { screen: 'Rankings' }
   /** A friend watered your garden or left a kind word: your garden, where the visit is listed. */
   | { screen: 'Garden' }
+  /** An ask to join a circle, a circle's goal met, or a cheer: learning together, where each is answered or collected. */
+  | { screen: 'Together' }
+  /** A free week about to end or a year about to renew: Hevalo+, where a member sees their plan and manages it. */
+  | { screen: 'Plus' }
   /** Someone asked to come back to a group you run: the requests themselves, waiting on an answer. */
   | { screen: 'GroupRequests'; params: { groupId: string } }
   /**
@@ -71,6 +75,13 @@ const PARENTAL_NOTICES = [
 
 export function isParentalNotice(data: Record<string, unknown>): boolean {
   return (PARENTAL_NOTICES as readonly unknown[]).includes(data.kind);
+}
+
+/** What learning together tells someone: asked into a circle, a circle's goal met, and a friend's cheer. */
+const TOGETHER_NOTICES = ['together_ask', 'together_reached', 'together_cheer'] as const;
+
+export function isTogetherNotice(data: Record<string, unknown>): boolean {
+  return (TOGETHER_NOTICES as readonly unknown[]).includes(data.kind);
 }
 
 /**
@@ -127,6 +138,8 @@ export function resolveDeepLink(data: Record<string, unknown>): DeepLink | null 
   if (data.kind === 'badge') return { screen: 'Badges' };
   if (data.kind === 'league_safe' || data.kind === 'league_promotion' || data.kind === 'league_trophy') return { screen: 'Rankings' };
   if (data.kind === 'garden_visit') return { screen: 'Garden' };
+  if (isTogetherNotice(data)) return { screen: 'Together' };
+  if (data.kind === 'plus_trial_ends' || data.kind === 'plus_renews') return { screen: 'Plus' };
   switch (data.screen) {
     case 'EventQuests':
       return { screen: 'EventQuests' };
@@ -250,6 +263,14 @@ export function noticeKind(item: Pick<InboxItem, 'category' | 'data'>): NoticeKi
       return { icon: 'trophy', reward: true };
     case 'garden_visit':
       return { icon: 'heart', reward: false };
+    case 'plus_trial_ends':
+    case 'plus_renews':
+      return { icon: 'crown', reward: false };
+    // Learning together is about friends and family, even when gems wait at the end of it.
+    case 'together_ask':
+    case 'together_reached':
+    case 'together_cheer':
+      return { icon: 'people', reward: false };
     case 'report_outcome':
       return { icon: 'flag', reward: false };
     case 'sanction':

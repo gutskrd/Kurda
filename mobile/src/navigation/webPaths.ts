@@ -20,6 +20,8 @@ export const WEB_PATH_LINKS = {
   Badges: 'app/badges',
   // The garden took the tree's place, so a link to the tree opens the garden.
   Garden: { path: 'app/garden', alias: ['app/tree'] },
+  // Learning together, where its notifications and the website's links lead.
+  Together: 'app/together',
   Shop: 'app/shop',
   Settings: 'app/settings',
   // The solo games, Peyvok at its old name's address too.

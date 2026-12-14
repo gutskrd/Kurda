@@ -15,45 +15,70 @@ function open(): void {
 }
 
 describe('the Hevalo+ page', () => {
-  it('names only what members get in this build, the most valuable first', () => {
+  it('leads with taking Kurdish anywhere for someone learning on their own, each reason a result', () => {
     open();
+    expect(screen.getByText('Take Kurdish with you, in your own style')).toBeTruthy();
+    expect(screen.getByText('Every lesson stays free for everyone. Members pay for the extras, and that keeps it free.')).toBeTruthy();
     const perks = screen.getAllByRole('listitem').map((li) => li.textContent);
     expect(perks).toEqual([
-      'A box every month: 1,000 Zêr and 3 bouquets of roses to give',
-      'Earn Zêr from lessons, quests and streaks',
-      'Two streak freezes and a free restore each month',
-      'A crown, a royal frame, a gold Hevalo+ tag and a golden pigeon, only for members',
-      'One family plan for up to 6 people',
+      'Take 5 units with you on your phone, for the flight and the village',
+      'Host quiz nights for up to 50 players. Everyone joins free.',
+      'Every month: a seasonal look to keep, 3 bouquets to send and 1,000 Zêr (worth €10.00) for looks and gifts',
+      'Stand out as a member: a crown, a royal frame, a gold tag and a golden pigeon, worn while you’re with us',
+      'Your lessons earn Zêr for looks and gifts',
+      'A busy week won’t break your streak: two freezes and a free restore each month',
+      'One plan for up to 6 of you, wherever they live: about €2.50 each a month',
     ]);
-    expect(document.body.textContent).not.toMatch(/offline|quiz room|no ads|ad-free|as often as you like/i);
+    // games stay free for everyone, so they are never a reason to pay
+    expect(document.body.textContent).not.toMatch(/no ads|ad-free|unlimited games|as often as you like/i);
   });
 
-  it('lists one month, twelve and six with the year chosen first, its price beside the monthly total struck through', () => {
+  it('puts the reason that opened the page first', () => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response('{}', { status: 401 })));
+    renderApp(<PlusPage />, ['/app/plus?from=host']);
+    expect(screen.getAllByRole('listitem')[0]!.textContent).toBe('Host quiz nights for up to 50 players. Everyone joins free.');
+  });
+
+  it('offers the year and the month, the year chosen first with its saving and the monthly total struck through', () => {
     open();
     const radios = screen.getAllByRole('radio');
     expect(radios.map((r) => r.getAttribute('aria-label'))).toEqual([
+      '12 months, €77.99 a year, €6.50 a month, €149.88 at the monthly price, Save 47%',
       '1 month, €12.49 a month',
-      '12 months, €77.99 a year, €6.50 a month, €149.88 at the monthly price, Popular',
-      '6 months, €46.99 every 6 months, €7.83 a month',
       'Family, €179.99 a year, €15.00 a month, Up to 6 people',
     ]);
-    const yearly = radios[1]!;
+    const yearly = radios[0]!;
     expect(yearly.getAttribute('aria-checked')).toBe('true');
-    expect(yearly.textContent).toBe('Popular12 months€149.88€77.99€6.50/mo');
+    expect(yearly.textContent).toBe('Save 47%12 months€149.88€77.99€6.50/mo');
     expect(yearly.querySelector('s')?.textContent).toBe('€149.88');
-    expect(radios[0]!.textContent).toBe('1 month€12.49/mo');
-    expect(radios[2]!.textContent).toBe('6 months€46.99€7.83/mo');
+    expect(radios[1]!.textContent).toBe('1 month€12.49/mo');
+    expect(screen.queryByRole('radio', { name: /^6 months/ })).toBeNull();
   });
 
-  it('moves the choice to the plan tapped, the year keeping its Popular mark', () => {
+  it('moves the choice to the plan tapped, the year keeping its saving as a pill', () => {
     open();
-    const half = screen.getByRole('radio', { name: /^6 months/ });
-    fireEvent.click(half);
-    expect(half.getAttribute('aria-checked')).toBe('true');
+    const month = screen.getByRole('radio', { name: /^1 month/ });
+    fireEvent.click(month);
+    expect(month.getAttribute('aria-checked')).toBe('true');
     const yearly = screen.getByRole('radio', { name: /^12 months/ });
     expect(yearly.getAttribute('aria-checked')).toBe('false');
-    expect(yearly.textContent).toBe('12 monthsPopular€149.88€77.99€6.50/mo');
+    expect(yearly.textContent).toBe('12 monthsSave 47%€149.88€77.99€6.50/mo');
     expect(screen.getByRole('radio', { name: /^Family/ }).textContent).toContain('Up to 6 people');
+  });
+
+  it('pitches learning together to someone learning for their family, the family plan chosen first', async () => {
+    localStorage.setItem('hevalo_tokens', JSON.stringify({ accessToken: 'a', refreshToken: 'r' }));
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) => {
+        if (url.endsWith('/me')) return jsonResponse(200, { user: { id: 'me', username: 'rojda', displayName: 'Rojda', knownAdult: true, road: { for: 'family' } } });
+        return jsonResponse(200, {});
+      }),
+    );
+    renderApp(<PlusPage />, ['/app/plus']);
+    expect(await screen.findByText('Learn Kurdish together, on one family plan')).toBeTruthy();
+    expect(screen.getAllByRole('listitem')[0]!.textContent).toBe('One plan for up to 6 of you, wherever they live: about €2.50 each a month');
+    expect(screen.getByRole('radio', { name: /^Family/ }).getAttribute('aria-checked')).toBe('true');
   });
 
   it('keeps the terms under the button: renewal, restore, the terms and the privacy policy, and a way out', () => {
@@ -101,7 +126,7 @@ describe('the Hevalo+ page', () => {
     const lines = within(gifted).getAllByRole('listitem').map((li) => li.textContent);
     expect(lines).toEqual([`1 month from @azadRunning until ${new Date('2027-02-01T12:00:00.000Z').toLocaleDateString('en', { dateStyle: 'medium' })}`, '1 year from a Hevalo learnerStarts when your subscription stops']);
     // before what members get, and with no price of its own
-    expect(gifted.compareDocumentPosition(screen.getByText('Earn Zêr from lessons, quests and streaks')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(gifted.compareDocumentPosition(screen.getByText('Your lessons earn Zêr for looks and gifts')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(gifted.textContent).not.toMatch(/€/);
   });
 

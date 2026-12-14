@@ -1,0 +1,193 @@
+/**
+ * Billing reminders for Hevalo+ bought in the phone stores, so no charge comes as a surprise: a free week is told
+ * PLUS_TRIAL_REMIND_DAYS before it ends, and a yearly plan PLUS_RENEW_REMIND_DAYS before it renews, once a period, by
+ * email to a confirmed address and in the in-app notices. Never as a push: pushes can be switched off and are held to a
+ * few a day, and a reminder of a charge must depend on neither. Only our own table is read, so the reminders go whether
+ * or not the stores can be asked.
+ */
+import type pg from 'pg';
+import { FAMILY_MONTHLY_STORE_ID, PLUS_PLANS, PLUS_RENEW_REMIND_DAYS, PLUS_TRIAL_REMIND_DAYS, safeTimeZone, type PlusPlanId } from '@kurda/shared';
+import { emailDay } from '../email/dates.js';
+import { emailLocaleFor } from '../email/templates.js';
+import type { SendEmailPayload } from '../jobs/email.js';
+import type { Notification } from '../push/service.js';
+import type { IapPlatform } from './verifier.js';
+
+/** What a reminder is about: a free week ending, or a yearly plan renewing. */
+export type PlusReminderKind = 'plus_trial_ends' | 'plus_renews';
+
+/** Each store's own page for its subscriptions, where a plan is changed or cancelled. */
+export const STORE_SUBSCRIPTIONS_URL: Record<IapPlatform, string> = {
+  apple: 'https://apps.apple.com/account/subscriptions',
+  google: 'https://play.google.com/store/account/subscriptions',
+};
+
+/** The phone a store is on, as the apps name it. */
+const PHONE: Record<IapPlatform, 'ios' | 'android'> = { apple: 'ios', google: 'android' };
+
+/** The plans that renew by the year; the family plan the stores also sell by the month is told apart by its product. */
+const YEARLY_PLANS: readonly PlusPlanId[] = PLUS_PLANS.filter((plan) => plan.months === 12).map((plan) => plan.id);
+
+/** Subscriptions claimed at a time; a run claims batches until none is left. */
+const BATCH = 200;
+
+/** A subscription claimed for its reminder, with what its owner's notice and email need. */
+export interface DueReminder {
+  id: string;
+  userId: string;
+  platform: IapPlatform;
+  plan: PlusPlanId;
+  kind: PlusReminderKind;
+  /** the end of the period: when the free week ends or the plan renews */
+  at: Date;
+  email: string | null;
+  emailVerified: boolean;
+  username: string;
+  locale: string | null;
+  timezone: string | null;
+}
+
+interface ClaimedRow {
+  id: string;
+  user_id: string;
+  platform: IapPlatform;
+  plan: PlusPlanId;
+  trial: boolean;
+  expires_at: Date;
+  email: string | null;
+  email_verified: boolean;
+  username: string;
+  locale: string | null;
+  timezone: string | null;
+}
+
+/**
+ * The in-app notice, in English like every notice, with the facts in `data` for the apps to word. Its category only
+ * picks the list's glyph: a dated happening, as events are, and nothing that a switch or the day's cap would hold back.
+ */
+export function plusReminderNotice(r: Pick<DueReminder, 'kind' | 'at' | 'plan' | 'platform' | 'timezone'>): Notification {
+  const day = emailDay(r.at, 'en', safeTimeZone(r.timezone));
+  const data = { kind: r.kind, at: r.at.toISOString(), plan: r.plan, platform: PHONE[r.platform] };
+  if (r.kind === 'plus_trial_ends') {
+    return {
+      category: 'events',
+      title: 'Your free week ends soon',
+      body: `Your free week of Hevalo+ ends on ${day}. If you keep it, your plan starts then. To stop, cancel in your phone’s app store before then. Every lesson stays free either way.`,
+      data,
+    };
+  }
+  return {
+    category: 'events',
+    title: 'Your yearly Hevalo+ renews soon',
+    body: `Your yearly Hevalo+ renews on ${day}. Nothing to do if you’re staying. To change or cancel, open your phone’s app store before then. Thank you for keeping Hevalo going.`,
+    data,
+  };
+}
+
+/** The email, in the reader's language with the day as it is where they are, or null without a confirmed address. */
+export function plusReminderEmail(r: DueReminder): SendEmailPayload | null {
+  if (!r.email || !r.emailVerified) return null;
+  const locale = emailLocaleFor(r.locale);
+  return {
+    to: r.email,
+    template: r.kind === 'plus_trial_ends' ? 'plus-trial-ends' : 'plus-renews',
+    vars: { username: r.username, date: emailDay(r.at, locale, safeTimeZone(r.timezone)), link: STORE_SUBSCRIPTIONS_URL[r.platform] },
+    locale,
+  };
+}
+
+/** One period's reminder by name, so the same reminder queued twice is one email. */
+function reminderKey(r: Pick<DueReminder, 'id' | 'at'>): string {
+  return `plus-reminder-${r.id}-${r.at.getTime()}`;
+}
+
+export interface PlusReminderDeps {
+  inbox: { record(userId: string, notification: Notification): Promise<void> };
+  /** Queues or sends one email under `key`; null where no email can go. */
+  mail: ((email: SendEmailPayload, key: string) => Promise<void>) | null;
+  log?: { warn: (obj: unknown, msg?: string) => void };
+}
+
+export class PlusReminders {
+  constructor(
+    private readonly pool: pg.Pool,
+    private readonly deps: PlusReminderDeps,
+  ) {}
+
+  /**
+   * Claims the subscriptions due a reminder, a batch at a time, and tells each owner. A run stops at a reminder that
+   * reached nobody, which waits for the next run rather than being claimed again at once.
+   */
+  async runDue(now: Date = new Date()): Promise<{ reminded: number }> {
+    let reminded = 0;
+    for (;;) {
+      const due = await this.claim(now);
+      let missed = 0;
+      for (const r of due) {
+        if (await this.tell(r)) reminded++;
+        else missed++;
+      }
+      if (due.length < BATCH || missed > 0) return { reminded };
+    }
+  }
+
+  /**
+   * Marks each due period reminded and returns it, in one statement before anything is sent, so replicas running at
+   * once never tell a period twice. Due: a free week or a paid year within its reminder days and not yet ended, of a
+   * live subscription that is active and set to renew. Grace is left out, since there the period has ended and the
+   * store is already retrying the payment; test purchases renew within minutes and are left out too.
+   */
+  private async claim(now: Date): Promise<DueReminder[]> {
+    const r = await this.pool.query<ClaimedRow>(
+      `UPDATE plus_subscriptions s SET reminded_expires_at = s.expires_at
+         FROM users u
+        WHERE u.id = s.user_id AND s.reminded_expires_at IS DISTINCT FROM s.expires_at
+          AND s.id IN (
+            SELECT d.id FROM plus_subscriptions d
+             WHERE d.state = 'active' AND d.auto_renews AND d.environment = 'production'
+               AND d.expires_at > $1::timestamptz
+               AND d.reminded_expires_at IS DISTINCT FROM d.expires_at
+               AND CASE WHEN d.trial THEN d.expires_at <= $1::timestamptz + make_interval(days => $2::int)
+                        ELSE d.plan = ANY($4::text[]) AND d.product_id <> $5 AND d.expires_at <= $1::timestamptz + make_interval(days => $3::int) END
+               AND EXISTS (SELECT 1 FROM users du WHERE du.id = d.user_id AND du.deleted_at IS NULL)
+             ORDER BY d.expires_at LIMIT $6
+             FOR UPDATE OF d SKIP LOCKED)
+        RETURNING s.id, s.user_id, s.platform, s.plan, s.trial, s.expires_at, u.email, u.email_verified_at IS NOT NULL AS email_verified,
+                  u.username, u.locale, u.timezone`,
+      [now, PLUS_TRIAL_REMIND_DAYS, PLUS_RENEW_REMIND_DAYS, YEARLY_PLANS, FAMILY_MONTHLY_STORE_ID, BATCH],
+    );
+    return r.rows.map((row) => ({
+      id: row.id,
+      userId: row.user_id,
+      platform: row.platform,
+      plan: row.plan,
+      kind: row.trial ? 'plus_trial_ends' : 'plus_renews',
+      at: row.expires_at,
+      email: row.email,
+      emailVerified: row.email_verified,
+      username: row.username,
+      locale: row.locale,
+      timezone: row.timezone,
+    }));
+  }
+
+  /**
+   * Tells one owner in the notices and, with a confirmed address, by email. Once either has gone the period stays
+   * reminded; a reminder that reached them nowhere gives its claim back for the next run.
+   */
+  private async tell(r: DueReminder): Promise<boolean> {
+    const warn = (msg: string) => (err: unknown) => {
+      this.deps.log?.warn({ err, subscription: r.id }, msg);
+      return false;
+    };
+    const noticed = await this.deps.inbox.record(r.userId, plusReminderNotice(r)).then(() => true, warn('a Hevalo+ reminder notice could not be recorded'));
+    const mail = this.deps.mail;
+    const email = mail ? plusReminderEmail(r) : null;
+    const mailed = mail && email ? await mail(email, reminderKey(r)).then(() => true, warn('a Hevalo+ reminder email could not be sent')) : false;
+    if (noticed || mailed) return true;
+    await this.pool
+      .query(`UPDATE plus_subscriptions SET reminded_expires_at = NULL WHERE id = $1 AND reminded_expires_at = $2`, [r.id, r.at])
+      .catch(warn('a Hevalo+ reminder could not be given back'));
+    return false;
+  }
+}

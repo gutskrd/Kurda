@@ -104,6 +104,16 @@ export const es: EmailLanguage = {
       text: 'Hola, {username}:\n\nNadie ha usado el perfil infantil de {child} en Hevalo en once meses. Un perfil infantil sin usar se elimina al cabo de un año, con todo lo que contiene, así que este se eliminará dentro de un mes aproximadamente.\n\nPara conservarlo, abre este enlace: {link}\n\nEl enlace es válido durante 45 días. Si prefieres que se elimine ya, elimínalo en Ajustes › Familia.\n\nEl equipo de Hevalo',
       button: 'Conservar el perfil',
     },
+    'plus-trial-ends': {
+      subject: 'Tu semana gratis de Hevalo+ termina el {date}',
+      text: 'Hola, {username}:\n\nTu semana gratis de Hevalo+ termina el {date}. Si continúas, tu plan empieza ese día, con su primer pago.\n\nSi prefieres dejarlo, cancela antes en la tienda de aplicaciones de tu móvil: {link}\n\nEn cualquier caso, todas las lecciones siguen siendo gratis.\n\nEl equipo de Hevalo',
+      button: 'Gestionar tu suscripción',
+    },
+    'plus-renews': {
+      subject: 'Tu Hevalo+ anual se renueva el {date}',
+      text: 'Hola, {username}:\n\nTu Hevalo+ anual se renueva el {date}, con el pago del próximo año. Si te quedas, no tienes que hacer nada.\n\nPara cambiar o cancelar tu plan, abre antes la tienda de aplicaciones de tu móvil: {link}\n\nGracias por ayudar a que Hevalo siga adelante.\n\nEl equipo de Hevalo',
+      button: 'Gestionar tu suscripción',
+    },
   },
   help: '¿Necesitas ayuda? Escribe a {email}.',
   fallback: 'Si el botón no funciona, copia este enlace:',

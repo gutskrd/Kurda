@@ -44,14 +44,16 @@ import { nextStep, type NextStep } from './next';
 import { rememberCourseDialect } from './courseDialect';
 import { ActionPill, HeaderButton } from '../navigation/HeaderButton';
 import { pressedDim } from '../theme/motion';
+import { TogetherCard } from '../together/TogetherCard';
 
 /**
  * Learn's lessons: the course as a lesson road, and nothing else. Above it stand the course's name and, under search,
- * a pill of two buttons for the letters and first words and for the dictionary. The road shows one course and one
- * section at a time and draws only the units near the screen; it scrolls to the current skill on first show, and its
- * review stop picks up a review left part-way. The learner's own road heads it (`goal` is the bar's, `onGoalSaved` the
- * road's sheet changing it). Learn's one-at-a-time moments (a kept streak, the reminder banner) show here. Pull to
- * refresh reloads the course and, via `onRefresh`, the bar.
+ * a pill of buttons for the letters and first words, learning together and the dictionary, with learning together's
+ * card under them while it has news (together/TogetherCard). The road shows one course and one section at a time and
+ * draws only the units near the screen; it scrolls to the current skill on first show, and its review stop picks up a
+ * review left part-way. The learner's own road heads it (`goal` is the bar's, `onGoalSaved` the road's sheet changing
+ * it). Learn's one-at-a-time moments (a kept streak, the reminder banner) show here. Pull to refresh reloads the course
+ * and, via `onRefresh`, the bar.
  */
 export function LessonsView({
   scrollRef,
@@ -75,7 +77,7 @@ export function LessonsView({
   toLesson?: number;
 }): React.JSX.Element {
   const navigation = useNavigation<RootNavigation>();
-  const { client } = useAuth();
+  const { client, isGuest } = useAuth();
   const { colors } = useTheme();
   const { t } = useI18n();
   const dir = useDirection();
@@ -365,6 +367,8 @@ export function LessonsView({
             )}
             <LearnTools />
           </View>
+          {/* Circles are made of friends and family, which only an account has. */}
+          {!isGuest ? <TogetherCard /> : null}
         </View>
 
         {courses && courses.length > 0 ? (
@@ -489,13 +493,18 @@ function CourseSkeleton(): React.JSX.Element {
   );
 }
 
-/** The letters and first words, and the dictionary: two buttons in one pill under search, drawn as a pill is. */
+/**
+ * The letters and first words, learning together, and the dictionary: buttons in one pill under search, drawn as a pill
+ * is. Learning together is for an account alone, so a guest's pill keeps two.
+ */
 function LearnTools(): React.JSX.Element {
   const navigation = useNavigation<RootNavigation>();
+  const { isGuest } = useAuth();
   const { t } = useI18n();
   return (
     <ActionPill>
       <HeaderButton icon="text" label={t('words.title')} onPress={() => navigation.navigate('Words')} testID="learn-words" />
+      {!isGuest ? <HeaderButton icon="people" label={t('together.eyebrow')} onPress={() => navigation.navigate('Together')} testID="learn-together" /> : null}
       <HeaderButton icon="dictionary" label={t('nav.dictionary')} onPress={() => navigation.navigate('Dictionary')} testID="learn-dictionary" />
     </ActionPill>
   );

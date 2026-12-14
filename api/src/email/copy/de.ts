@@ -104,6 +104,16 @@ export const de: EmailLanguage = {
       text: 'Hallo {username},\n\ndas Kinderprofil von {child} wurde auf Hevalo seit elf Monaten nicht genutzt. Ein ungenutztes Kinderprofil wird nach einem Jahr mit allen Inhalten gelöscht, dieses also in etwa einem Monat.\n\nUm es zu behalten, öffne diesen Link: {link}\n\nDer Link ist 45 Tage lang gültig. Wenn es lieber gleich gelöscht werden soll, lösche es unter Einstellungen › Familie.\n\nDein Hevalo-Team',
       button: 'Profil behalten',
     },
+    'plus-trial-ends': {
+      subject: 'Deine Gratiswoche bei Hevalo+ endet am {date}',
+      text: 'Hallo {username},\n\ndeine Gratiswoche bei Hevalo+ endet am {date}. Wenn du dabeibleibst, beginnt dann dein Abo mit der ersten Zahlung.\n\nWenn du nicht weitermachen möchtest, kündige vorher im App-Store deines Handys: {link}\n\nAlle Lektionen bleiben so oder so kostenlos.\n\nDein Hevalo-Team',
+      button: 'Abo verwalten',
+    },
+    'plus-renews': {
+      subject: 'Dein Jahresabo für Hevalo+ verlängert sich am {date}',
+      text: 'Hallo {username},\n\ndein Jahresabo für Hevalo+ verlängert sich am {date}, dann wird die Zahlung für das nächste Jahr fällig. Wenn du dabeibleibst, musst du nichts tun.\n\nUm dein Abo zu ändern oder zu kündigen, öffne vorher den App-Store deines Handys: {link}\n\nDanke, dass du Hevalo am Laufen hältst.\n\nDein Hevalo-Team',
+      button: 'Abo verwalten',
+    },
   },
   help: 'Brauchst du Hilfe? Schreib an {email}.',
   fallback: 'Falls der Button nicht funktioniert, kopiere diesen Link:',

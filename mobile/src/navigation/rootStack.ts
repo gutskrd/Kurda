@@ -1,7 +1,7 @@
 import type { CompositeNavigationProp, NavigatorScreenParams } from '@react-navigation/native';
 import type { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import type { AlphabetScript, GameDialect, PlusPlanId, PracticeMode, ProverbRoundMode } from '@kurda/shared';
+import type { AlphabetScript, GameDialect, PlusFrom, PlusPlanId, PracticeMode, ProverbRoundMode } from '@kurda/shared';
 import type { LearnView, MessagesView } from './tabs';
 import type { SettingsPageKey } from '../settings/SettingsPageScreen';
 import type { WhatsNewPrompt } from '../composer/whatsNew';
@@ -42,8 +42,11 @@ export type RootStackParamList = {
   NextLesson: undefined;
   /** The units this phone keeps for offline use, whose lessons open from here with no connection (offline/DownloadsScreen). */
   Downloads: undefined;
-  /** Hevalo+: what members get, the plans and their checkout (plus/PlusScreen); `plan` is the one chosen as it opens. */
-  Plus: { plan?: PlusPlanId } | undefined;
+  /**
+   * Hevalo+: what members get, the plans and their checkout (plus/PlusScreen); `plan` is the one chosen as it opens, and
+   * `from` the feature that led there, whose reason is told first.
+   */
+  Plus: { plan?: PlusPlanId; from?: PlusFrom } | undefined;
   /**
    * A practice session, started at once. `exerciseIds`: practise these rather than what is due; `mode`: another kind of
    * practice from the hub, with `unitId` for a unit's review; `sessionId`: a review left part-way through, resumed.
@@ -189,6 +192,8 @@ export type RootStackParamList = {
   Garden: { seeds?: boolean } | undefined;
   /** A friend's garden, to look round, leave a warm word in and water (garden/FriendGardenScreen). */
   FriendGarden: { userId: string };
+  /** Learning together: circles with a shared weekly goal, and friends' milestones to cheer (together/TogetherScreen). */
+  Together: undefined;
   /** One word set; `set` is checked where the screen is drawn, since a link can carry anything. */
   WordSet: { set: string; script?: AlphabetScript };
   Saved: undefined;

@@ -61,7 +61,8 @@ export async function exportProgress(db: Executor, userId: string): Promise<Reco
       `SELECT platform, product_id, zer, status, environment, created_at, refunded_at FROM iap_receipts WHERE user_id = $1 ORDER BY created_at`,
     ),
     storeSubscriptions: await q(
-      `SELECT platform, product_id, plan, state, auto_renews, expires_at, created_at, updated_at FROM plus_subscriptions WHERE user_id = $1 ORDER BY created_at`,
+      `SELECT platform, product_id, plan, state, auto_renews, expires_at, reminded_expires_at, created_at, updated_at
+         FROM plus_subscriptions WHERE user_id = $1 ORDER BY created_at`,
     ),
     // A Hevalo+ member's monthly boxes: what each held, and the free gifts left.
     membersBoxes: await q(

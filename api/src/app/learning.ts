@@ -72,6 +72,9 @@ import { StoriesService } from '../stories/service.js';
 import { StreakService } from '../streaks/service.js';
 import { registerStreakRoutes } from '../streaks/routes.js';
 import { registerGardenRoutes } from '../garden/routes.js';
+import type { FriendService } from '../friends/service.js';
+import { registerTogetherRoutes } from '../together/routes.js';
+import { TogetherService } from '../together/service.js';
 import { GardenVisits } from '../garden/visits.js';
 import type { GardenService } from '../garden/service.js';
 import type { WalletService } from '../wallet/service.js';
@@ -123,10 +126,16 @@ export function registerLearning(
     publicUrl: (key: string) => string | null;
     push: PushService;
     inbox: InboxService;
+    friends: FriendService;
   },
 ): { playEvents: PlayEvents } {
   const { wallet, xp, badges, publicUrl } = deps;
-  registerLessonRoutes(app, deps.earn, xp, badges);
+  // learning together: friends' and family's circles with a shared weekly goal that lessons and practice move, and
+  // cheers for each other's milestones; a block parts two people in every circle they share
+  const together = new TogetherService(app.db, wallet, publicUrl, progressNotices({ inbox: deps.inbox, push: deps.push, jobs: app.jobs }));
+  registerTogetherRoutes(app, together);
+  deps.friends.onBlocked((blocker, blocked) => together.onBlock(blocker, blocked));
+  registerLessonRoutes(app, deps.earn, xp, badges, together);
   registerDailyGoalRoutes(app);
   // the road the learner built and named on their first screens
   registerRoadRoutes(app);
@@ -143,7 +152,7 @@ export function registerLearning(
   const gardenNews = progressNotices({ inbox: deps.inbox, push: deps.push, jobs: app.jobs });
   registerGardenRoutes(app, deps.gardens, new GardenVisits(app.db, wallet, gardenNews));
   registerReviewRoutes(app);
-  registerPracticeRoutes(app, xp, badges);
+  registerPracticeRoutes(app, xp, badges, together);
   // The learning games (Build a Sentence and after): approved content only, rounds made and checked here, paid by
   // performance, and their content's review in the admin panel.
   registerLearnGameRoutes(app, { xp, milestones: badges, config, recordingFiles: options.recordingFiles });

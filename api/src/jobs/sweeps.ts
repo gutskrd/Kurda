@@ -1,8 +1,9 @@
 /**
  * The periodic sweeps the API process runs on its own timers: the daily upkeep of tables that only grow, ownerless
- * groups and stale friend requests, subscriptions at their end, families' daily upkeep and the hourly streak reminders;
- * and, without a job queue, the league week, badge rarity and the economy and dashboard rollups the queue otherwise
- * runs. Every run is idempotent, so several replicas are harmless; a failed run is logged and the next one tries again.
+ * groups and stale friend requests, subscriptions at their end and Hevalo+ billing reminders, families' daily upkeep and
+ * the hourly streak reminders; and, without a job queue, the league week, badge rarity and the economy and dashboard
+ * rollups the queue otherwise runs. Every run is idempotent, so several replicas are harmless; a failed run is logged
+ * and the next one tries again.
  * All of them stop when the app closes.
  */
 import type { FastifyInstance } from 'fastify';
@@ -16,6 +17,7 @@ import type { EconomyService } from '../economy/service.js';
 import type { ChildService } from '../family/children.js';
 import type { FriendService } from '../friends/service.js';
 import type { GroupService } from '../groups/service.js';
+import type { PlusReminders } from '../iap/reminders.js';
 import type { IapService } from '../iap/service.js';
 import type { LeagueService } from '../leagues/service.js';
 import { pruneReminderLog, type StreakReminderService } from '../notifications/streak-reminder-service.js';
@@ -33,6 +35,8 @@ export interface SweepServices {
   friends: FriendService;
   /** the purchases service, when the stores can be asked about a subscription again; null when they cannot */
   subscriptions: IapService | null;
+  /** reminders before a free week ends or a yearly plan renews, from our own table alone */
+  plusReminders: PlusReminders;
   economy: EconomyService;
   dashboards: DashboardService;
   children: ChildService;
@@ -88,6 +92,8 @@ export function startSweeps(app: FastifyInstance, config: AppConfig, s: SweepSer
   // Subscriptions at their end are asked about again, so a renewal or lapse whose store notice was lost still counts.
   const subscriptions = s.subscriptions;
   if (subscriptions) every(HOUR_MS, () => void subscriptions.refreshDue().catch(warn('subscription refresh failed')));
+  // And members are reminded before a free week ends or a yearly plan renews, whether or not the stores can be asked.
+  every(HOUR_MS, () => void s.plusReminders.runDue().catch(warn('Hevalo+ reminders failed')));
 
   // With a queue the rollup job does this (jobs/maintenance.ts); the timer is for a process without one.
   if (!app.jobs) {

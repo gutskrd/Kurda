@@ -34,6 +34,8 @@ import { modelAudioAfterAnswer } from '../lessonaudio/delivery.js';
 import type { MilestoneRecorder } from '../achievements/service.js';
 import { moveQuests } from '../quests/service.js';
 import { gardenLearned } from '../garden/service.js';
+import { countLearningWeek, noteChapter, noteLearningDays } from '../together/tally.js';
+import type { LearningTogether } from '../together/service.js';
 import { WalletService } from '../wallet/service.js';
 import { bestEffort, type WarnLog } from '../observability/best-effort.js';
 import { potionCount, takePotion } from '../potions/service.js';
@@ -263,6 +265,7 @@ export class LessonSessionService {
   private readonly reviews: ReviewService;
   private readonly earn?: EarnGranter;
   private readonly milestones?: MilestoneRecorder;
+  private readonly together?: LearningTogether;
   private readonly log?: WarnLog;
 
   constructor(
@@ -274,6 +277,7 @@ export class LessonSessionService {
       reviews?: ReviewService;
       earn?: EarnGranter;
       milestones?: MilestoneRecorder;
+      together?: LearningTogether;
       log?: WarnLog;
     } = {},
   ) {
@@ -283,6 +287,7 @@ export class LessonSessionService {
     this.reviews = deps.reviews ?? new ReviewService(pool);
     this.earn = deps.earn;
     this.milestones = deps.milestones;
+    this.together = deps.together;
     this.log = deps.log;
   }
 
@@ -761,6 +766,7 @@ export class LessonSessionService {
     let xpAwarded = 0;
     let streak: StreakSummary | null = null;
     let firstCompletion: boolean | null = null;
+    let learnedNow = false;
     let claimedNow = false;
     let quests: QuestStep[] = [];
     let garden: GardenLesson | null = null;
@@ -820,6 +826,11 @@ export class LessonSessionService {
             quests = await moveQuests(client, userId, tz, { lesson: true, accuracy, perfect, listeningRight, xpToday: goal.earnedXp });
             // and the learner's day in their garden, which the first lesson makes
             garden = await gardenLearned(client, new WalletService(this.pool), userId);
+            // and the week their circles count, and the milestones friends and family may cheer
+            await countLearningWeek(client, userId, tz);
+            await noteLearningDays(client, userId, streak!.daysLearned);
+            if (firstCompletion) await noteChapter(client, userId, session.lesson_id);
+            learnedNow = true;
           }
         }
         await client.query('COMMIT');
@@ -846,6 +857,7 @@ export class LessonSessionService {
       const grant = this.earn.grant(userId, PERFECT_LESSON_RULE, perfectLessonRef(slot, userId));
       await grant.catch(bestEffort(this.log, 'perfect lesson Zêr not granted', { userId }));
     }
+    if (this.together && learnedNow) await this.together.afterLearning(userId).catch(bestEffort(this.log, 'circle goals not checked', { userId }));
     if (this.milestones && claimedNow) {
       // out of the whole lesson, so a lesson with something put off is never "perfect"
       const wholeLesson = played > 0 ? correct / played : 0;

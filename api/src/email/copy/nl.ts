@@ -104,6 +104,16 @@ export const nl: EmailLanguage = {
       text: 'Hallo {username},\n\nHet kinderprofiel van {child} op Hevalo is al elf maanden niet gebruikt. Een ongebruikt kinderprofiel wordt na een jaar verwijderd, met alles erin. Dit profiel wordt dus over ongeveer een maand verwijderd.\n\nWil je het bewaren? Open dan deze link: {link}\n\nDe link is 45 dagen geldig. Mag het profiel nu al weg? Verwijder het dan via Instellingen › Gezin.\n\nHet Hevalo-team',
       button: 'Profiel bewaren',
     },
+    'plus-trial-ends': {
+      subject: 'Je gratis week van Hevalo+ eindigt op {date}',
+      text: 'Hallo {username},\n\nJe gratis week van Hevalo+ eindigt op {date}. Blijf je, dan begint je abonnement op die dag, met de eerste betaling.\n\nWil je stoppen? Zeg dan vóór die tijd op in de appwinkel van je telefoon: {link}\n\nAlle lessen blijven hoe dan ook gratis.\n\nHet Hevalo-team',
+      button: 'Beheer je abonnement',
+    },
+    'plus-renews': {
+      subject: 'Je jaarabonnement op Hevalo+ wordt verlengd op {date}',
+      text: 'Hallo {username},\n\nJe jaarabonnement op Hevalo+ wordt verlengd op {date}, met de betaling voor het komende jaar. Blijf je? Dan hoef je niets te doen.\n\nWil je iets wijzigen of opzeggen? Open dan vóór die tijd de appwinkel van je telefoon: {link}\n\nBedankt dat je Hevalo draaiende houdt.\n\nHet Hevalo-team',
+      button: 'Beheer je abonnement',
+    },
   },
   help: 'Hulp nodig? Schrijf naar {email}.',
   fallback: 'Werkt de knop niet? Kopieer dan deze link:',

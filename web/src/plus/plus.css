@@ -231,6 +231,13 @@
   transform: scale(1.02);
   z-index: 1;
 }
+/* first or last in its list, the chosen card covers the list's edge rather than leaving a sliver of it showing */
+.plus-plan.is-chosen:first-child {
+  margin-top: calc(-1 * var(--space-1) - 1px);
+}
+.plus-plan.is-chosen:last-child {
+  margin-bottom: calc(-1 * var(--space-1) - 1px);
+}
 .plus-plan.has-tab {
   padding-top: calc(var(--space-5) + var(--space-3));
 }

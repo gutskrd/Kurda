@@ -67,7 +67,7 @@ export function PlusSeatsLine(): React.JSX.Element | null {
   return (
     <View style={[styles.plusLine, { flexDirection: dir.row }]} testID="quiz-plus-seats">
       <Text style={[styles.body, styles.plusText, dir.text, { color: colors.textSecondary }]}>{t('games.quiz.plusSeats', { count: QUIZ_SEATS_PLUS })}</Text>
-      <Pressable onPress={() => navigation.navigate('Plus')} accessibilityRole="link" style={({ pressed }) => [styles.plusLink, pressed && heldDim]}>
+      <Pressable onPress={() => navigation.navigate('Plus', { from: 'host' })} accessibilityRole="link" style={({ pressed }) => [styles.plusLink, pressed && heldDim]}>
         <Text style={[styles.body, { color: colors.primary }]}>{t('games.quiz.plusLink')}</Text>
       </Pressable>
     </View>

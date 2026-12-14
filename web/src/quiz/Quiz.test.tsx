@@ -75,7 +75,7 @@ describe('Şeva Pirsan, the start', () => {
     serve(offered(true), { ...ME, knownAdult: true });
     renderPlay(<Quiz />, { route: '/app/games/quiz' });
     const line = await screen.findByText(PLUS_LINE, { exact: false });
-    expect(within(line).getByRole('link', { name: 'About Hevalo+' })).toHaveAttribute('href', '/app/plus');
+    expect(within(line).getByRole('link', { name: 'About Hevalo+' })).toHaveAttribute('href', '/app/plus?from=host');
     expect(screen.getAllByText(PLUS_LINE, { exact: false })).toHaveLength(1);
   });
 
@@ -85,7 +85,7 @@ describe('Şeva Pirsan, the start', () => {
       const page = renderPlay(<Quiz />, { route: '/app/games/quiz' });
       await screen.findByRole('button', { name: 'Create game' });
       expect(screen.queryByText(PLUS_LINE, { exact: false })).toBeNull();
-      expect(document.querySelector('a[href="/app/plus"]')).toBeNull();
+      expect(document.querySelector('a[href^="/app/plus"]')).toBeNull();
       page.unmount();
       vi.unstubAllGlobals();
       forgetMpAvailability();
@@ -197,7 +197,7 @@ describe('Şeva Pirsan, waiting to start', () => {
     room(1, { status: 'lobby', user: { ...ME, knownAdult: true } });
     open();
     expect(await screen.findByText(/5 questions · Up to 8 players/)).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'About Hevalo+' })).toHaveAttribute('href', '/app/plus');
+    expect(screen.getByRole('link', { name: 'About Hevalo+' })).toHaveAttribute('href', '/app/plus?from=host');
   });
 
   it('says nothing of membership in a member’s room of fifty, nor to a player who is not the host', async () => {

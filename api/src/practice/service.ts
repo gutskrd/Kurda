@@ -31,6 +31,8 @@ import { modelAudioAfterAnswer } from '../lessonaudio/delivery.js';
 import { settleJump, type JumpOutcome, type JumpTarget } from '../jump/settle.js';
 import { moveQuests } from '../quests/service.js';
 import { gardenLearned } from '../garden/service.js';
+import { countLearningWeek, noteLearningDays } from '../together/tally.js';
+import type { LearningTogether } from '../together/service.js';
 import { WalletService } from '../wallet/service.js';
 
 /** Practice sessions earn half the XP a fresh lesson does. */
@@ -181,6 +183,7 @@ export class PracticeService {
   private readonly goals: DailyGoalService;
   private readonly reviews: ReviewService;
   private readonly milestones?: MilestoneRecorder;
+  private readonly together?: LearningTogether;
 
   constructor(
     private readonly pool: pg.Pool,
@@ -190,6 +193,7 @@ export class PracticeService {
       goals?: DailyGoalService;
       reviews?: ReviewService;
       milestones?: MilestoneRecorder;
+      together?: LearningTogether;
     } = {},
   ) {
     this.xp = deps.xp ?? new XpService(pool);
@@ -197,6 +201,7 @@ export class PracticeService {
     this.goals = deps.goals ?? new DailyGoalService(pool);
     this.reviews = deps.reviews ?? new ReviewService(pool);
     this.milestones = deps.milestones;
+    this.together = deps.together;
   }
 
   /**
@@ -720,6 +725,7 @@ export class PracticeService {
     let xpAwarded = 0;
     let streak: StreakSummary | null = null;
     let claimedNow = false;
+    let learnedNow = false;
     let passedNow: boolean | null = null;
     let quests: QuestStep[] = [];
     let garden: GardenLesson | null = null;
@@ -758,8 +764,11 @@ export class PracticeService {
           if (learning) {
             const listeningRight = counts.rows[0]!.listening_right;
             quests = await moveQuests(client, userId, tz, { lesson: false, accuracy, perfect: false, listeningRight, xpToday: goal.earnedXp });
-            // practice is learning too: it counts the garden's day as a lesson does
+            // practice is learning too: it counts the garden's day as a lesson does, and the week of the learner's circles
             garden = await gardenLearned(client, new WalletService(this.pool), userId);
+            await countLearningWeek(client, userId, tz);
+            await noteLearningDays(client, userId, streak!.daysLearned);
+            learnedNow = true;
           }
         }
         await client.query('COMMIT');
@@ -771,6 +780,7 @@ export class PracticeService {
       }
     }
     if (streak === null) streak = await this.streaks.get(userId, timeZone);
+    if (this.together && learnedNow) await this.together.afterLearning(userId).catch(() => undefined);
     // best-effort, after the commit, idempotent (streak-30)
     if (this.milestones && claimedNow && !jumpTo) {
       await this.milestones.recordStreak(userId, streak.current).catch(() => undefined);

@@ -20,6 +20,7 @@ import {
   TrophyIcon,
   UsersIcon,
   ParentalIcon,
+  MembersIcon,
 } from '../components/icons';
 import { compactCount, isPlayGame, noticeFiltersFor, noticePicture, noticeShows, type NoticeFilter, type NoticePicture } from '@kurda/shared';
 import { useLocale, useT } from '../i18n/I18nProvider';
@@ -29,6 +30,8 @@ import { playNotification } from '../play/notifications';
 import { progressNotification } from '../ranks/notifications';
 import { groupNotification } from '../groups/notifications';
 import { gardenNotification } from '../garden/notifications';
+import { togetherNotification } from '../together/notifications';
+import { plusNotification } from '../plus/notifications';
 import { parentalNotification } from '../parental/notifications';
 import { usePlayInvites } from '../play/PlayProvider';
 import { useRail } from '../social/RailProvider';
@@ -78,6 +81,7 @@ const KIND_ICON: Record<NoteKind, (p: { size?: number }) => React.JSX.Element> =
   groupBan: BlockIcon,
   groupAsk: InviteIcon,
   parental: ParentalIcon,
+  plus: MembersIcon,
   notice: BellIcon,
 };
 
@@ -186,6 +190,8 @@ export function NotificationList({
                 playNotification(n, t, incoming) ??
                 progressNotification(n, t) ??
                 gardenNotification(n, t) ??
+                togetherNotification(n, t) ??
+                plusNotification(n, t, locale) ??
                 groupNotification(n, t, locale) ??
                 parentalNotification(n, t, locale);
               // A gift says who it is from, or that a member sent it when the server no longer names them here, and how

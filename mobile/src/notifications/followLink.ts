@@ -94,7 +94,9 @@ export function notificationText(item: Pick<InboxItem, 'title' | 'body' | 'data'
       ? { title: t('letters.notify.homeTitle'), body: t('letters.notify.homeBody') }
       : { title: t('letters.notify.title'), body: t('letters.notify.body') };
   }
-  const progress = progressText(item.data, t) ?? gardenText(item.data, t) ?? groupText(item.data, t, locale) ?? parentalText(item.data, t, locale as Locale);
+  const fromFriends = gardenText(item.data, t) ?? togetherText(item.data, t);
+  const progress =
+    progressText(item.data, t) ?? fromFriends ?? groupText(item.data, t, locale) ?? parentalText(item.data, t, locale as Locale) ?? plusText(item.data, t, locale);
   if (progress) return progress;
   return { title: item.title, body: item.body };
 }
@@ -199,10 +201,6 @@ function groupText(data: Record<string, unknown>, t: Translate, locale: string):
   }
 }
 
-/**
- * A badge or league notification in the reader's language, from its kind and ids alone (the server's line is English
- * and names the badge in Kurmancî). Calm words: what happened, never what you might lose.
- */
 /** A friend's visit to the reader's garden, naming them; without the name the server's line stays. */
 function gardenText(data: Record<string, unknown>, t: Translate): { title: string; body: string } | null {
   if (data.kind !== 'garden_visit') return null;
@@ -212,6 +210,35 @@ function gardenText(data: Record<string, unknown>, t: Translate): { title: strin
   return data.what === 'word' ? { title: t('notifications.gardenWord.title'), body: t('notifications.gardenWord.body', { name }) } : null;
 }
 
+/** A free week about to end or a Hevalo+ year about to renew, with the day it happens in the reader's own calendar words. */
+function plusText(data: Record<string, unknown>, t: Translate, locale: string): { title: string; body: string } | null {
+  if (data.kind !== 'plus_trial_ends' && data.kind !== 'plus_renews') return null;
+  const at = typeof data.at === 'string' ? new Date(data.at) : null;
+  if (!at || Number.isNaN(at.getTime())) return null;
+  const date = at.toLocaleDateString(locale, { day: 'numeric', month: 'long', year: 'numeric' });
+  return data.kind === 'plus_trial_ends'
+    ? { title: t('notifications.plusTrialEnds.title', { date }), body: t('notifications.plusTrialEnds.body') }
+    : { title: t('notifications.plusRenews.title', { date }), body: t('notifications.plusRenews.body') };
+}
+
+/**
+ * Learning together's news: an ask to join a circle and a cheer, naming the friend, and a circle's goal met, which needs
+ * no name. Without the friend's name the server's line stays.
+ */
+function togetherText(data: Record<string, unknown>, t: Translate): { title: string; body: string } | null {
+  if (data.kind === 'together_reached') return { title: t('notifications.togetherReached.title'), body: t('notifications.togetherReached.body') };
+  if (data.kind !== 'together_ask' && data.kind !== 'together_cheer') return null;
+  const name = typeof data.fromName === 'string' && data.fromName.trim() ? data.fromName.trim() : null;
+  if (!name) return null;
+  return data.kind === 'together_ask'
+    ? { title: t('notifications.togetherAsked.title'), body: t('notifications.togetherAsked.body', { name }) }
+    : { title: t('notifications.togetherCheered.title'), body: t('notifications.togetherCheered.body', { name }) };
+}
+
+/**
+ * A badge or league notification in the reader's language, from its kind and ids alone (the server's line is English
+ * and names the badge in Kurmancî). Calm words: what happened, never what you might lose.
+ */
 function progressText(data: Record<string, unknown>, t: Translate): { title: string; body: string } | null {
   switch (data.kind) {
     case 'badge': {

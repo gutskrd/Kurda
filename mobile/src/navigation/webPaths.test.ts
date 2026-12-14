@@ -22,6 +22,7 @@ describe('the website’s addresses', () => {
     expect(opens('app/settings')).toEqual({ name: 'Settings' });
     expect(opens('app/badges')).toEqual({ name: 'Badges' });
     expect(opens('app/friends')).toEqual({ name: 'Friends' });
+    expect(opens('app/together')).toEqual({ name: 'Together' });
     expect(opens('app/saved')).toEqual({ name: 'Saved' });
     expect(opens('app/garden')).toEqual({ name: 'Garden' });
     expect(opens('app/tree')).toEqual({ name: 'Garden' });

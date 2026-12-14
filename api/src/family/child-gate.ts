@@ -113,6 +113,15 @@ export const CHILD_ROUTES: ReadonlySet<string> = new Set([
   'POST /me/garden/theme/buy',
   'POST /me/garden/theme',
   'POST /me/garden/gift',
+  // learning together, inside the child's own family alone (together/service.ts asks family for anyone with a child)
+  'GET /me/together',
+  'GET /me/together/people',
+  'POST /me/together/circles',
+  'POST /me/together/circles/:id/ask',
+  'POST /me/together/circles/:id/join',
+  'POST /me/together/circles/:id/leave',
+  'POST /me/together/circles/:id/claim',
+  'POST /me/together/milestones/:id/cheer',
   // badges and the old achievements
   'GET /me/badges',
   'GET /me/badges/unseen',

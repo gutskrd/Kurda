@@ -71,6 +71,13 @@ export const EMAIL_TEMPLATES = [
   'family-child-added',
   /** To a parent a month before an unused child profile is deleted, with a way to keep it. */
   'family-child-unused',
+  /**
+   * To a Hevalo+ member before their phone's app store charges them: days before a free week ends, and days before a
+   * yearly plan renews (iap/reminders.ts). Each links the store's own subscriptions page and never names a price, which
+   * only the store knows.
+   */
+  'plus-trial-ends',
+  'plus-renews',
 ] as const;
 export type EmailTemplate = (typeof EMAIL_TEMPLATES)[number];
 
@@ -163,6 +170,9 @@ const PICTURE: Record<EmailTemplate, EmailPicture> = {
   // a child's profile is something looked after, and an unused one has its time running out
   'family-child-added': 'shield',
   'family-child-unused': 'hourglass',
+  // a free week running down, and a heads-up before a renewal
+  'plus-trial-ends': 'hourglass',
+  'plus-renews': 'bell',
 };
 
 /** Paragraphs longer than this are left-aligned; centred they would be a ragged block. */

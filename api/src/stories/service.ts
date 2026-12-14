@@ -55,6 +55,7 @@ import { escapeLike } from '../db/like.js';
 import { AppError } from '../plugins/errors.js';
 import { voiceColumns, voiceOf, type VoiceRow } from '../speakers/voice.js';
 import { localDate, safeTimeZone } from '../streaks/streak-logic.js';
+import { noteFirstStory } from '../together/tally.js';
 
 /** The pool (its own transaction) or a client inside the caller's transaction. */
 export type Executor = Pick<pg.Pool, 'query'>;
@@ -766,6 +767,8 @@ export class StoriesService {
              finished_at = COALESCE(story_reading.finished_at, EXCLUDED.finished_at), updated_at = now()`,
       [userId, id, Math.max(0, Math.floor(input.paragraph)), share, finished],
     );
+    // a first story read to the end is a milestone friends and family may cheer
+    if (finished) await noteFirstStory(this.pool, userId, id).catch(() => undefined);
     return (await this.meFor(userId, [id])).get(id) ?? emptyMe();
   }
 

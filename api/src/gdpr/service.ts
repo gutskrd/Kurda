@@ -28,6 +28,7 @@ import { UNCONFIRMED_SIGNUP, UNCONFIRMED_SIGNUP_DAYS, forgetOldSends } from '../
 import { exportGifts } from '../gifts/gdpr.js';
 import { exportVault } from '../vault/gdpr.js';
 import { exportCertificates } from '../certificates/gdpr.js';
+import { eraseTogether, exportTogether } from '../together/gdpr.js';
 
 export const DELETION_GRACE_DAYS = 14;
 
@@ -389,6 +390,8 @@ export class GdprService {
     await executor.query(`DELETE FROM garden_visits WHERE visitor_id = $1`, [userId]);
     await executor.query(`DELETE FROM user_trees WHERE user_id = $1`, [userId]);
     await executor.query(`DELETE FROM user_tree_kinds WHERE user_id = $1`, [userId]);
+    // their circles, counted weeks, collected goal gems, milestones and cheers
+    await eraseTogether(executor, userId);
     await executor.query(
       `UPDATE refresh_tokens SET revoked_at = now() WHERE user_id = $1 AND revoked_at IS NULL`,
       [userId],
@@ -622,6 +625,7 @@ export class GdprService {
           }
         : null,
       gardenVisitsMade: gardenVisitsMade.rows,
+      learningTogether: await exportTogether(this.pool, userId),
       posts,
       sessions: sessions.rows,
       signInDevices: devices.rows,

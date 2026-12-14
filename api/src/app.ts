@@ -263,8 +263,8 @@ export function buildApp(config: AppConfig, options: BuildAppOptions = {}): Fast
     }
     const { achievements } = registerAccounts(app, config, { adminAccess, earn, activity });
     const community = registerCommunity(app, config, options, { metricsRegistry, friends, activity, gardens, push });
-    const { economy, subscriptions } = registerPurchases(app, config, { wallet, publicUrl });
-    const { playEvents } = registerLearning(app, config, options, { ...progression, wallet, earn, gardens, publicUrl, push, inbox });
+    const { economy, subscriptions, plusReminders } = registerPurchases(app, config, { wallet, inbox, publicUrl });
+    const { playEvents } = registerLearning(app, config, options, { ...progression, wallet, earn, gardens, publicUrl, push, inbox, friends });
     // adminTotp, maintenance and appVersions are set whenever a database is configured, which this branch requires
     registerCourseContent(app, config, options, adminTotp!);
     const { children, streakReminders } = registerNotificationsAndFamilies(app, config, {
@@ -316,7 +316,7 @@ export function buildApp(config: AppConfig, options: BuildAppOptions = {}): Fast
       publicUrl,
     });
 
-    startSweeps(app, config, { leagues, badges, groups: community.groups, friends, subscriptions, economy, dashboards, children, streakReminders });
+    startSweeps(app, config, { leagues, badges, groups: community.groups, friends, subscriptions, plusReminders, economy, dashboards, children, streakReminders });
   }
 
   // crash reports from the apps, into the log; needs neither the database nor a signed-in caller

@@ -135,7 +135,7 @@ describe('QuizScreen, the start', () => {
     expect(screen.getByText('After the last question, the top three take the podium.')).toBeTruthy();
     expect(screen.getByText(PLUS_LINE)).toBeTruthy();
     fireEvent.click(screen.getByRole('link', { name: 'About Hevalo+' }));
-    expect(navigation.navigate).toHaveBeenCalledWith('Plus');
+    expect(navigation.navigate).toHaveBeenCalledWith('Plus', { from: 'host' });
     expect(screen.getAllByText(PLUS_LINE)).toHaveLength(1);
   });
 

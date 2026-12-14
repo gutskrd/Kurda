@@ -22,6 +22,7 @@ export type NoteKind =
   | 'groupBan'
   | 'groupAsk'
   | 'parental'
+  | 'plus'
   | 'notice';
 
 const BY_DATA: Record<string, NoteKind> = {
@@ -52,6 +53,8 @@ const BY_DATA: Record<string, NoteKind> = {
   parental_zone: 'parental',
   parental_leave: 'parental',
   parental_birth: 'parental',
+  plus_trial_ends: 'plus',
+  plus_renews: 'plus',
 };
 
 const BY_CATEGORY: Record<string, NoteKind> = {

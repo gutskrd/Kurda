@@ -155,10 +155,10 @@ member's. A price of 500 Zêr or more needs a second admin's approval.
 | Plan | Price | A month | Store id |
 |---|---|---|---|
 | 1 month | €12.49 | €12.49 | `app.hevalo.plus.monthly` |
-| 12 months, shown as popular and chosen first | €77.99 (€149.88 at the monthly price) | €6.50 | `app.hevalo.plus.yearly` |
-| 6 months | €46.99 | €7.83 | `app.hevalo.plus.halfyear` |
+| 12 months, chosen first for someone learning on their own, marked with its saving (47%) | €77.99 (€149.88 at the monthly price) | €6.50 | `app.hevalo.plus.yearly` |
+| 6 months, still renewing for those who have it but no longer offered | €46.99 | €7.83 | `app.hevalo.plus.halfyear` |
 | Family monthly, up to 6 people | €19.99 | €19.99 | `app.hevalo.family.monthly` |
-| Family yearly, up to 6 people | €179.99 | €15.00 | `app.hevalo.family.yearly` |
+| Family yearly, up to 6 people, chosen first for someone learning with or for family | €179.99 | €15.00 (€2.50 each for six) | `app.hevalo.family.yearly` |
 
 The three plans for one person sit in one store subscription group and each starts with a 7-day free trial, the
 store's introductory offer, which the store gives an account once. The app says "free week" only when the store says
@@ -172,6 +172,21 @@ phone stores (renewal terms, restore and manage links on the paywall). The serve
 renewal or refund notice with the store itself (`api/src/iap`); the apps never decide who is a member. A store
 subscription makes its buyer a member until its end; a family plan also covers the family its buyer owns, and starts
 one for a buyer in none.
+
+How the page tells it (`PLUS_PAGE_PLANS`, `plusPitch`, `plusPerkOrder` in @kurda/shared plus.ts):
+
+- It offers a year, a month and the family plan. Its headline follows who the learner said the road is for: learning
+  with or for family, a partner or children reads "Learn Kurdish together, on one family plan" with the family plan
+  chosen; anyone else reads "Take Kurdish with you, in your own style" with the year chosen.
+- Every reason is written as what it changes for the learner, not as a feature name, in the same order: the family
+  plan, hosting and offline first for those learning together; offline and hosting first for those on their own. A page
+  opened from a full quiz room (`?from=host`) or a locked download (`?from=offline`) tells that reason first.
+- Above the reasons it says why there is a paid tier at all: every lesson stays free for everyone, and members pay for
+  the extras that keep it free. Games are free and unlimited for everyone, so they are never a reason to pay.
+- A saving is shown only as the figure the prices give, never "Popular" or "Best value".
+- A free week's terms say the day it will be reminded about: two days before it ends (`PLUS_TRIAL_REMIND_DAYS`), and a
+  yearly plan is reminded ten days before it renews (`PLUS_RENEW_REMIND_DAYS`), by email and in the app's notices, so
+  nobody is charged by surprise.
 
 What keeps it paid for:
 

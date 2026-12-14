@@ -107,6 +107,16 @@ export const fr: EmailLanguage = {
       text: 'Bonjour {username},\n\nPersonne n’a utilisé le profil enfant de {child} sur Hevalo depuis onze mois. Un profil enfant inutilisé est supprimé au bout d’un an, avec tout son contenu : celui-ci le sera donc dans un mois environ.\n\nPour le garder, ouvre ce lien : {link}\n\nLe lien est valable 45 jours. Si tu préfères qu’il disparaisse dès maintenant, supprime-le dans Réglages › Famille.\n\nL’équipe Hevalo',
       button: 'Garder le profil',
     },
+    'plus-trial-ends': {
+      subject: 'Ta semaine gratuite de Hevalo+ se termine le {date}',
+      text: 'Bonjour {username},\n\nTa semaine gratuite de Hevalo+ se termine le {date}. Si tu continues, ta formule commence ce jour-là, avec son premier paiement.\n\nPour arrêter, résilie avant cette date dans la boutique d’applications de ton téléphone : {link}\n\nDans tous les cas, toutes les leçons restent gratuites.\n\nL’équipe Hevalo',
+      button: 'Gérer ton abonnement',
+    },
+    'plus-renews': {
+      subject: 'Ton Hevalo+ annuel se renouvelle le {date}',
+      text: 'Bonjour {username},\n\nTon Hevalo+ annuel se renouvelle le {date}, avec le paiement de l’année à venir. Si tu restes, tu n’as rien à faire.\n\nPour changer de formule ou résilier, ouvre la boutique d’applications de ton téléphone avant cette date : {link}\n\nMerci de faire vivre Hevalo.\n\nL’équipe Hevalo',
+      button: 'Gérer ton abonnement',
+    },
   },
   help: 'Besoin d’aide ? Il suffit d’écrire à {email}.',
   fallback: 'Si le bouton ne fonctionne pas, copie ce lien :',

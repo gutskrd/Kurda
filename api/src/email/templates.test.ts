@@ -2,6 +2,7 @@ import { existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { EMAIL_PICTURES } from '@kurda/shared';
+import { STORE_SUBSCRIPTIONS_URL } from '../iap/reminders.js';
 import { EMAIL_LOCALES, EMAIL_TEMPLATES, renderEmail, emailLocaleFor } from './templates.js';
 
 describe('renderEmail', () => {
@@ -48,6 +49,26 @@ describe('renderEmail', () => {
         expect(r.html, `${locale} ${template}`).toMatch(court[locale]!);
       }
     }
+  });
+
+  /** A Hevalo+ reminder says the day and the way to the store, and never a price, which only the store knows (iap/reminders.ts). */
+  it('tells a member the day their free week ends or their year renews and where to cancel, without a price, in every language', () => {
+    const link = STORE_SUBSCRIPTIONS_URL.apple;
+    for (const locale of EMAIL_LOCALES) {
+      for (const template of ['plus-trial-ends', 'plus-renews'] as const) {
+        const r = renderEmail(template, locale, { username: 'rojda', date: '16.12.2026', link });
+        const where = `${template} ${locale}`;
+        expect(r.subject, where).toContain('16.12.2026');
+        expect(r.text, where).toContain('16.12.2026');
+        expect(r.text, where).toContain('Hevalo+');
+        expect(r.html, where).toContain(`href="${link}" class="btn"`);
+        // no figure but the date it is given, so no price
+        const copy = renderEmail(template, locale);
+        expect(`${copy.subject}\n${copy.text}`, where).not.toMatch(/[\p{Nd}€$£]|EUR/u);
+      }
+    }
+    expect(renderEmail('plus-trial-ends', 'en').text).toMatch(/cancel in your phone’s app store before then.*\n\nEvery lesson stays free either way\./s);
+    expect(renderEmail('plus-renews', 'en').text).toMatch(/nothing to do\..*open your phone’s app store before then.*Thank you for keeping Hevalo going\./s);
   });
 
   it('leaves unknown placeholders intact', () => {
@@ -218,6 +239,7 @@ describe('every email, designed', () => {
     endsOn: '1 December 2026',
     child: 'Rojîn',
     privacy: 'https://hevalo.app/privacy#children',
+    date: '16 December 2026',
   };
   /** The words of an HTML email, as a reader gets them. */
   const words = (html: string): string =>
@@ -347,6 +369,8 @@ describe('every email, designed', () => {
     expect(shown('moderation-urgent')).toBe('flag');
     expect(shown('copyright-received')).toBe('document');
     expect(shown('copyright-kept')).toBe('scales');
+    expect(shown('plus-trial-ends')).toBe('hourglass');
+    expect(shown('plus-renews')).toBe('bell');
   });
 });
 

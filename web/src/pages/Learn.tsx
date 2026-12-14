@@ -6,7 +6,7 @@ import { ErrorState, EmptyState } from '../components/states';
 import { CourseMapSkeleton } from '../components/skeletons';
 import { Skeleton } from '../components/Skeleton';
 import { Fire } from '../components/Fire';
-import { CheckIcon, DictionaryIcon, TextIcon } from '../components/icons';
+import { CheckIcon, DictionaryIcon, TextIcon, UsersIcon } from '../components/icons';
 import { useAuth } from '../auth/AuthProvider';
 import { useLocale, useT } from '../i18n/I18nProvider';
 import { CoursePath } from '../learn/CoursePath';
@@ -23,6 +23,7 @@ import { publishedDictionary } from '../layouts/navLinks';
 import { RoadCard, RoadInvite } from '../road/RoadCard';
 import { RoadSheet } from '../road/RoadSheet';
 import { SoraniNote } from '../road/SoraniNote';
+import { TogetherCard } from '../together/TogetherCard';
 
 /**
  * Today at the head of the road: the streak (opening the daily view) and today's goal as a ring with its XP (opening
@@ -105,11 +106,17 @@ function LearnTools(): React.JSX.Element {
   const { status } = useAuth();
   const words = t('words.title');
   const dictionary = t('nav.dictionary');
+  const together = t('together.eyebrow');
   return (
     <div className="learn-tools glass">
       <Link to="/app/learn/words" className="learn-tools-btn" aria-label={words} title={words}>
         <TextIcon size={22} />
       </Link>
+      {status === 'signedIn' && (
+        <Link to="/app/together" className="learn-tools-btn" aria-label={together} title={together}>
+          <UsersIcon size={22} />
+        </Link>
+      )}
       {status === 'signedIn' ? (
         <Link to="/app/dictionary" className="learn-tools-btn" aria-label={dictionary} title={dictionary}>
           <DictionaryIcon size={22} />
@@ -212,6 +219,7 @@ function Lessons(): React.JSX.Element {
         <LearnTools />
       </div>
       <LearnRoad goal={changed ?? goal.data ?? null} onSaved={setChanged} />
+      <TogetherCard />
       {entries && entries.length > 1 && (
         <nav className="lp-courses learn-courses-switch" aria-label={t('coursemap.courses')}>
           {entries.map(({ course }) => (

@@ -8,16 +8,24 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
   MEMBERS_BOX_FREE_GIFTS,
   MEMBERS_BOX_ZER,
+  OFFLINE_MAX_UNITS,
   PLUS_HERO_VIEW,
+  PLUS_PAGE_PLANS,
   PLUS_PLANS,
-  POPULAR_PLAN,
+  PLUS_TRIAL_REMIND_DAYS,
+  QUIZ_SEATS_PLUS,
   REWARD_GOLD,
+  plusFirstPlan,
   plusHeroFigure,
   plusHeroSky,
   plusHeroSparkles,
+  plusPerkOrder,
+  plusPitch,
+  type PlusFrom,
   type PlusGiftReceived,
   type PlusGiftTime,
   type PlusMembershipView,
+  type PlusPerk,
   type PlusPlan,
   type PlusPlanId,
 } from '@kurda/shared';
@@ -47,11 +55,12 @@ import type { StoreIntro, StoreProduct, StorePeriod, StorePlatform } from '../ch
 import { ClayButton } from '../theme/glass';
 import { Skeleton } from '../theme/Skeleton';
 import { PlusGiftArt } from '../gifts/plusGift';
+import { useZerValue } from '../shop/value';
 
 const MONTHLY = PLUS_PLANS.find((p) => p.id === 'monthly')!;
 const FAMILY = PLUS_PLANS.find((p) => p.id === 'family')!;
-/** The plans for one person, listed together in their own order; the family plan stands apart beneath them. */
-const OWN_PLANS = PLUS_PLANS.filter((p) => p.people === 1);
+/** The plans for one person the page offers, the year first; the family plan stands apart beneath them. */
+const OWN_PLANS = PLUS_PAGE_PLANS.map((id) => PLUS_PLANS.find((p) => p.id === id)!).filter((p) => p.people === 1);
 
 export const PLAN_NAME: Readonly<Record<PlusPlanId, TranslationKey>> = {
   monthly: 'plus.plan.monthly',
@@ -79,8 +88,10 @@ export interface PlanPrices {
   billed: string;
   /** what that comes to a month, short ("€6.50/mo") and in words for a screen reader */
   perMonth: { short: string; said: string } | null;
-  /** the same months at the monthly plan's price, struck through beside the price; on the popular plan only */
+  /** the same months at the monthly plan's price, struck through beside the price, where the plan saves */
   struck: string | null;
+  /** how much it saves against the monthly plan in the same currency, a whole percent rounded down; null where nothing */
+  save: number | null;
   /** the store gives this account a free first week on it */
   freeWeek: boolean;
   /** how it renews, said above the button that buys it */
@@ -128,20 +139,25 @@ export function pricesOf(plan: PlusPlan, products: Readonly<Record<string, Store
   const billed = t(BILLED[plan.months], { price });
   const known = own.amount !== null && own.currency !== null;
   const month = plan.months === 1 ? price : known ? isolate(money(Math.round((own.amount! / plan.months) * 100) / 100, own.currency!, locale), locale) : null;
-  const atMonthly = monthly?.amount && known && monthly.currency === own.currency ? monthly.amount * plan.months : null;
-  const struck = plan.id === POPULAR_PLAN && atMonthly !== null && atMonthly > own.amount! ? isolate(money(atMonthly, own.currency!, locale), locale) : null;
+  const atMonthly = plan.people === 1 && plan.months > 1 && monthly?.amount && known && monthly.currency === own.currency ? monthly.amount * plan.months : null;
+  const save = atMonthly !== null && atMonthly > own.amount! ? Math.floor((1 - own.amount! / atMonthly) * 100) : 0;
+  const struck = save > 0 ? isolate(money(atMonthly!, own.currency!, locale), locale) : null;
   const intro = own.intro;
-  const date = intro ? isolate(shortDay(periodEnd(intro.lasts, now), locale), locale) : '';
+  const ends = intro ? periodEnd(intro.lasts, now) : null;
+  const date = ends ? isolate(shortDay(ends, locale), locale) : '';
+  // the server reminds a free week's member two days before it ends, so the terms can name that day
+  const remind = ends ? isolate(shortDay(new Date(ends.getTime() - PLUS_TRIAL_REMIND_DAYS * 86_400_000), locale), locale) : '';
   return {
     price,
     billed,
     perMonth: month ? { short: t('plus.perMonth', { price: month }), said: t('plus.price.month', { price: month }) } : null,
     struck,
+    save: save > 0 ? save : null,
     freeWeek: intro !== null && intro.price === null && isWeek(intro.lasts),
     terms: !intro
       ? t('plus.terms', { price: billed })
       : intro.price === null
-        ? t('plus.terms.free', { date, price: billed })
+        ? `${t('plus.terms.free', { date, price: billed })} ${t('plus.trialReminder', { date: remind })}`
         : t('plus.terms.paid', { intro: introCost({ ...intro, price: intro.price }, locale, t), date, price: billed }),
   };
 }
@@ -165,15 +181,17 @@ function closedWords(availability: CheckoutAvailability, t: Translate): { text: 
 }
 
 /**
- * The Hevalo+ page, on its own night in either scheme: the deer under the sky, the plans in one list with the chosen one
- * lifted out on paper (what it bills standing out, what that comes to a month beside it), the family plan beneath, and
- * the gold button pinned at the foot with how the chosen plan renews just above it. A free first week is promised only
+ * The Hevalo+ page, on its own night in either scheme: the deer under the sky, a headline for what the learner said they
+ * learn for, the plans in one list with the chosen one lifted out on paper (what it bills standing out, what that comes
+ * to a month beside it), the family plan beneath, and the gold button pinned at the foot with how the chosen plan renews
+ * just above it. The family plan is chosen first for those learning with family, the year for everyone else, and each
+ * reason to join is told as what it changes, the one that opened the page first. A free first week is promised only
  * where the store says this account gets one. What members get, restore, offer codes, purchase history and the legal
  * links follow below. A member sees where their membership stands instead, and how to manage it in their app store, or
  * who manages a family's plan, and Hevalo+ they were given as a gift. Where buying is not open nothing suggests it.
  * Only a known adult sees the page: a child's profile and anyone under 18 or of unknown age are taken straight back.
  */
-export function PlusScreen(props: { onClose: () => void; onHistory?: () => void; plan?: PlusPlanId }): React.JSX.Element {
+export function PlusScreen(props: { onClose: () => void; onHistory?: () => void; plan?: PlusPlanId; from?: PlusFrom }): React.JSX.Element {
   return (
     <DarkScheme>
       <StatusBar style="light" />
@@ -182,7 +200,17 @@ export function PlusScreen(props: { onClose: () => void; onHistory?: () => void;
   );
 }
 
-function PlusPage({ onClose, onHistory, plan: initial }: { onClose: () => void; onHistory?: () => void; plan?: PlusPlanId }): React.JSX.Element | null {
+function PlusPage({
+  onClose,
+  onHistory,
+  plan: initial,
+  from,
+}: {
+  onClose: () => void;
+  onHistory?: () => void;
+  plan?: PlusPlanId;
+  from?: PlusFrom;
+}): React.JSX.Element | null {
   const openLegal = useOpenLegal();
   const { colors } = useTheme();
   const { t, locale } = useI18n();
@@ -190,7 +218,11 @@ function PlusPage({ onClose, onHistory, plan: initial }: { onClose: () => void; 
   const insets = useSafeAreaInsets();
   const dir = useDirection();
   const checkout = useCheckout();
-  const [chosen, setChosen] = useState<PlusPlanId>(initial ?? POPULAR_PLAN);
+  const zerValue = useZerValue();
+  const pitch = plusPitch(user?.road?.for);
+  // a plan asked for as the page opens is chosen if the page offers it; otherwise the pitch's, until the learner taps one
+  const [picked, setChosen] = useState<PlusPlanId | null>(initial && PLUS_PAGE_PLANS.includes(initial) ? initial : null);
+  const chosen = picked ?? plusFirstPlan(pitch);
   const [footer, setFooter] = useState(0);
   const scrolled = useRef(new Animated.Value(0)).current;
   const topFade = scrolled.interpolate({ inputRange: [0, 96], outputRange: [0, 1], extrapolate: 'clamp' });
@@ -217,14 +249,19 @@ function PlusPage({ onClose, onHistory, plan: initial }: { onClose: () => void; 
   const closed = closedWords(state.availability, t);
   // a plan is offered only where it could be bought now, or soon once the store or Hevalo can be reached again
   const offer = !membership?.member && !onHold && (open || loading || closed?.retry === true);
-  const perks: { icon: IconName; text: string }[] = [
-    { icon: 'gift', text: t('plus.perk.box', { zer: formatNumber(MEMBERS_BOX_ZER, locale), gifts: formatNumber(MEMBERS_BOX_FREE_GIFTS, locale) }) },
-    { icon: 'sparkle', text: t('plus.perk.earn') },
-    { icon: 'ice', text: t('plus.perk.streak') },
-    { icon: 'palette', text: t('plus.perk.looks') },
-    { icon: 'people', text: t('plus.perk.family', { count: FAMILY.people }) },
-  ];
   const prices = Object.fromEntries(PLUS_PLANS.map((p) => [p.id, pricesOf(p, state.products, locale, t)])) as Record<PlusPlanId, PlanPrices | null>;
+  const count = (n: number) => formatNumber(n, locale);
+  const each = familyEach(state.products, locale);
+  const perk: Record<PlusPerk, { icon: IconName; text: string }> = {
+    family: { icon: 'people', text: each ? t('plus.perk.familyEach', { count: count(FAMILY.people), price: each }) : t('plus.perk.family', { count: FAMILY.people }) },
+    host: { icon: 'crown', text: t('plus.perk.host', { count: count(QUIZ_SEATS_PLUS) }) },
+    offline: { icon: 'download', text: t('plus.perk.offline', { count: count(OFFLINE_MAX_UNITS) }) },
+    box: { icon: 'gift', text: t('plus.perk.boxValue', { gifts: count(MEMBERS_BOX_FREE_GIFTS), zer: count(MEMBERS_BOX_ZER), value: zerValue(MEMBERS_BOX_ZER) }) },
+    royal: { icon: 'palette', text: t('plus.perk.royal') },
+    earn: { icon: 'sparkle', text: t('plus.perk.earnLessons') },
+    streak: { icon: 'ice', text: t('plus.perk.busyWeek') },
+  };
+  const perks = plusPerkOrder(pitch, from ?? null).map((key) => ({ key, ...perk[key] }));
   const chosenPlan = PLUS_PLANS.find((p) => p.id === chosen)!;
   const chosenPrices = prices[chosen];
   const pinned = offer && open && chosenPrices !== null;
@@ -254,7 +291,7 @@ function PlusPage({ onClose, onHistory, plan: initial }: { onClose: () => void; 
               </Text>
             </View>
             <Text style={[styles.lead, { color: colors.textPrimary }]}>
-              {offer ? t(chosenPrices?.freeWeek ? 'plus.choosePlan.freeWeek' : 'plus.choosePlan') : t('plus.promise')}
+              {offer ? t(pitch === 'together' ? 'plus.pitch.together' : 'plus.pitch.own') : t('plus.mission')}
             </Text>
           </View>
 
@@ -278,9 +315,9 @@ function PlusPage({ onClose, onHistory, plan: initial }: { onClose: () => void; 
           ) : null}
 
           <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.separator }]}>
-            {offer ? <Text style={[styles.perkText, dir.text, { color: colors.textSecondary }]}>{t('plus.promise')}</Text> : null}
+            {offer ? <Text style={[styles.perkText, dir.text, { color: colors.textSecondary }]}>{t('plus.mission')}</Text> : null}
             {perks.map((perk) => (
-              <View key={perk.icon} style={[styles.perk, { flexDirection: dir.row }]}>
+              <View key={perk.key} style={[styles.perk, { flexDirection: dir.row }]}>
                 <View style={[styles.perkIcon, { backgroundColor: `${colors.gold}29` }]}>
                   <Icon name={perk.icon} size={20} color={colors.gold} />
                 </View>
@@ -330,6 +367,13 @@ function PlusPage({ onClose, onHistory, plan: initial }: { onClose: () => void; 
       </View>
     </View>
   );
+}
+
+/** What the family plan comes to a month for each of its people, in the store's currency; null until the store lists it. */
+function familyEach(products: Readonly<Record<string, StoreProduct>>, locale: Locale): string | null {
+  const own = products[FAMILY.storeId];
+  if (!own || own.amount === null || own.currency === null) return null;
+  return isolate(money(Math.round((own.amount / FAMILY.months / FAMILY.people) * 100) / 100, own.currency, locale), locale);
 }
 
 /** The name of whoever owns the family whose plan makes this account a member, once read. */
@@ -476,9 +520,9 @@ function Hero(): React.JSX.Element {
 }
 
 /**
- * One plan in the list. Chosen, it lifts out of the list onto paper with a gold edge, a gold tick at its corner and, on
- * the popular plan, a tab saying so. What it bills is the strongest price on it, with the same months at the monthly
- * price struck beside it on the popular plan; what that comes to a month sits quieter at the end. The monthly plan's
+ * One plan in the list. Chosen, it lifts out of the list onto paper with a gold edge, a gold tick at its corner and, on a
+ * plan that saves, a tab saying how much. What it bills is the strongest price on it, with the same months at the
+ * monthly price struck beside it where it saves; what that comes to a month sits quieter at the end. The monthly plan's
  * price is its month, so it stands at the end in full. Without the store's prices yet, a quiet block stands in.
  */
 function PlanRow({
@@ -497,6 +541,7 @@ function PlanRow({
   t: Translate;
 }): React.JSX.Element {
   const { colors } = useTheme();
+  const { locale } = useI18n();
   const reduce = useReducedMotion();
   const dir = useDirection();
   const lift = useRef(new Animated.Value(chosen ? 1 : 0)).current;
@@ -504,7 +549,8 @@ function PlanRow({
     if (reduce) lift.setValue(chosen ? 1 : 0);
     else Animated.spring(lift, { toValue: chosen ? 1 : 0, friction: 7, tension: 170, useNativeDriver: true }).start();
   }, [chosen, reduce, lift]);
-  const popular = plan.id === POPULAR_PLAN;
+  // a saving the store's prices give, never a claim about what most people choose
+  const save = prices?.save ? t('plus.save', { percent: formatNumber(prices.save, locale) }) : null;
   const monthOnly = plan.months === 1;
   const ink = chosen ? PAPER.ink : colors.textPrimary;
   const soft = chosen ? PAPER.soft : colors.textSecondary;
@@ -515,7 +561,7 @@ function PlanRow({
     monthOnly ? null : (prices?.perMonth?.said ?? null),
     prices?.struck ? t('plus.monthlyPrice', { price: prices.struck }) : null,
     people,
-    popular ? t('plus.popular') : null,
+    save,
   ]
     .filter(Boolean)
     .join(', ');
@@ -528,18 +574,18 @@ function PlanRow({
           { transform: [{ scale: lift.interpolate({ inputRange: [0, 1], outputRange: [1, 1.02] }) }] },
         ]}
       >
-        {chosen && popular ? (
+        {chosen && save ? (
           <View style={[styles.tab, { backgroundColor: colors.gold }, dir.rtl ? styles.tabRtl : styles.tabLtr]}>
-            <Text style={[styles.tabText, { color: colors.textOnGold }]}>{t('plus.popular')}</Text>
+            <Text style={[styles.tabText, { color: colors.textOnGold }]}>{save}</Text>
           </View>
         ) : null}
         <View style={[styles.rowLine, { flexDirection: dir.row }]}>
           <View style={styles.rowWords}>
             <View style={[styles.nameLine, { flexDirection: dir.row }]}>
               <Text style={[styles.planName, dir.text, { color: ink }]}>{t(PLAN_NAME[plan.id])}</Text>
-              {popular && !chosen ? (
+              {save && !chosen ? (
                 <View style={[styles.pill, { borderColor: colors.gold }]}>
-                  <Text style={[styles.pillText, { color: colors.gold }]}>{t('plus.popular')}</Text>
+                  <Text style={[styles.pillText, { color: colors.gold }]}>{save}</Text>
                 </View>
               ) : null}
             </View>

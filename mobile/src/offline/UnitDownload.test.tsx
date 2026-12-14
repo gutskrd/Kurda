@@ -139,7 +139,7 @@ describe('the same place for someone who is not a member', () => {
     testAuth.user = { ...ME, knownAdult: true, premiumUntil: null };
     show(offline({ member: false }));
     fireEvent.click(screen.getByRole('button', { name: 'With Hevalo+, you can download chapters to learn offline' }));
-    expect(navigation.navigate).toHaveBeenCalledWith('Plus');
+    expect(navigation.navigate).toHaveBeenCalledWith('Plus', { from: 'offline' });
   });
 
   it('says nothing under the other chapters', () => {

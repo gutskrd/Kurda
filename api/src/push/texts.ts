@@ -64,6 +64,9 @@ export const PUSH_LINES = [
   'messageDirectGame',
   'gardenWatered',
   'gardenWord',
+  'togetherAsked',
+  'togetherReached',
+  'togetherCheered',
 ] as const;
 
 export type PushLineKey = (typeof PUSH_LINES)[number];
@@ -281,6 +284,13 @@ function sayWhat(data: Readonly<Record<string, string>>, reader: PushReader, dat
     case 'garden_visit':
       if (data.what === 'watered') return say('gardenWatered', { name: named(data.fromName) });
       return data.what === 'word' ? say('gardenWord', { name: named(data.fromName) }) : null;
+
+    case 'together_ask':
+      return say('togetherAsked', { name: named(data.fromName) });
+    case 'together_reached':
+      return say('togetherReached', {});
+    case 'together_cheer':
+      return say('togetherCheered', { name: named(data.fromName) });
     default:
       return null;
   }

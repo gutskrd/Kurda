@@ -104,6 +104,16 @@ export const ku: EmailLanguage = {
       text: 'Silav {username},\n\nYanzdeh meh in ku kesî profîla zarokan a {child} li Hevalo bi kar neaniye. Profîleke zarokan a ku nayê bikaranîn piştî salekê bi hemû tiştên tê de tê jêbirin, ji ber vê yekê ev profîl dê di nêzîkî mehekê de were jêbirin.\n\nJi bo ku bimîne, vê girêdanê veke: {link}\n\nEv girêdan ji bo 45 rojan derbasdar e. Heke tu dixwazî ew niha here, wê di Mîhengan de, paşê di Malbatê de, jê bibe.\n\nTîma Hevalo',
       button: 'Profîlê bihêle',
     },
+    'plus-trial-ends': {
+      subject: 'Hefteya te ya belaş a Hevalo+ di {date} de bi dawî dibe',
+      text: 'Silav {username},\n\nHefteya te ya belaş a Hevalo+ di {date} de bi dawî dibe. Heke tu bidomînî, plana te wê demê dest pê dike û dayîna yekem tê kirin.\n\nHeke tu naxwazî bidomînî, berî wê demê di firoşgeha sepanan a telefona xwe de betal bike: {link}\n\nHer çi bibe, hemû wane belaş dimînin.\n\nTîma Hevalo',
+      button: 'Endametiya xwe birêve bibe',
+    },
+    'plus-renews': {
+      subject: 'Hevalo+ ya te ya salane di {date} de nû dibe',
+      text: 'Silav {username},\n\nHevalo+ ya te ya salane di {date} de nû dibe û dayîna sala bê wê demê tê kirin. Heke tu bimînî, ne hewce ye tu tiştekî bikî.\n\nJi bo guhertin an betalkirinê, berî wê demê firoşgeha sepanan a telefona xwe veke: {link}\n\nSpas ku tu Hevalo li ser piyan dihêlî.\n\nTîma Hevalo',
+      button: 'Endametiya xwe birêve bibe',
+    },
   },
   help: 'Alîkarî divê? Ji {email} re binivîse.',
   fallback: 'Heke bişkok naxebite, vê girêdanê kopî bike:',

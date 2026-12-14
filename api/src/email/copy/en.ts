@@ -104,6 +104,16 @@ export const en: EmailLanguage = {
       text: 'Hello {username},\n\nNobody has used {child}’s child profile on Hevalo for eleven months. An unused child profile is deleted after a year, with everything in it, so this one will be deleted in about a month.\n\nTo keep it, open this link: {link}\n\nThe link works for 45 days. If you would rather it went now, delete it in Settings, then Family.\n\nThe Hevalo team',
       button: 'Keep the profile',
     },
+    'plus-trial-ends': {
+      subject: 'Your free week of Hevalo+ ends on {date}',
+      text: 'Hello {username},\n\nYour free week of Hevalo+ ends on {date}. If you keep it, your plan starts then, with its first payment.\n\nTo stop, cancel in your phone’s app store before then: {link}\n\nEvery lesson stays free either way.\n\nThe Hevalo team',
+      button: 'Manage your subscription',
+    },
+    'plus-renews': {
+      subject: 'Your yearly Hevalo+ renews on {date}',
+      text: 'Hello {username},\n\nYour yearly Hevalo+ renews on {date}, with the payment for the year ahead. If you’re staying, there’s nothing to do.\n\nTo change or cancel, open your phone’s app store before then: {link}\n\nThank you for keeping Hevalo going.\n\nThe Hevalo team',
+      button: 'Manage your subscription',
+    },
   },
   help: 'Need a hand? Write to {email}.',
   fallback: 'If the button doesn’t work, copy this link:',

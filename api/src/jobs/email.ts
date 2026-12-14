@@ -41,6 +41,8 @@ const payloadSchema = z.object({
     'parental-leave-requested',
     'family-child-added',
     'family-child-unused',
+    'plus-trial-ends',
+    'plus-renews',
   ]),
   vars: z.record(z.string(), z.string()).default({}),
   /** Recipient language, any of the app's; English when omitted. */
