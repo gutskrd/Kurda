@@ -29,7 +29,7 @@ import {
 import { useMotionAlive } from '../../a11y/useMotionAlive';
 import { useReducedMotion } from '../../a11y/useReducedMotion';
 import { useCelebrationHold } from '../../badges/BadgeCelebrationHost';
-import { haptic } from '../../feedback/haptics';
+import { haptic, stayStill } from '../../feedback/haptics';
 import { playSound } from '../../feedback/sounds';
 import { sayReactionLater } from '../../characters/reactions';
 import { useI18n } from '../../i18n/I18nContext';
@@ -487,7 +487,11 @@ function StreakWeekScreen({
 
   /** A tap on the card while it plays: everything to its end state at once. */
   const finish = useCallback(() => {
-    if (settled) return;
+    // A tap on a card already finished changes nothing, so it is not felt either.
+    if (settled) {
+      stayStill();
+      return;
+    }
     playing.current?.stop();
     clock.setValue(plan.overMs);
     moment.skip();

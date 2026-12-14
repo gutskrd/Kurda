@@ -374,7 +374,11 @@ describe('the card coming alive', () => {
       expect(opacity(screen.getByTestId('streak-onward'))).toBe(1);
       expect(shown.getByTestId('streak-medal-turn').style.transform).toContain('scaleY(1)');
       expect(felt).toEqual(['celebrate']);
+      // Long enough after the first tap that a press would be felt again, as on a slow phone.
+      const later = Date.now() + 2_000;
+      const clock = vi.spyOn(Date, 'now').mockReturnValue(later);
       fireEvent.click(shown.getByTestId('streak-card'));
+      clock.mockRestore();
       expect(felt).toEqual(['celebrate']);
     } finally {
       stop();
