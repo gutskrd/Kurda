@@ -6,7 +6,7 @@ Berîvan in Kurdish). Learning earns gems and wakes the garden each day; water c
 what is planted. Once grown, harvest kinds gather a few Gewher (gems) on each day the learner learns, and gems buy more
 to grow. The learner's tree is the garden's first tree, in the middle.
 The rules live in `shared/src/garden.ts`, `garden-tiles.ts`, `garden-beauty.ts`, `garden-goals.ts`, `garden-themes.ts`,
-`garden-week.ts` and `garden-visits.ts`, the same on the server and in both apps.
+`garden-week.ts`, `garden-visits.ts` and `garden-festival.ts`, the same on the server and in both apps.
 
 ## Three things to hold
 
@@ -96,7 +96,8 @@ to the garden as they left it. Every kind is one of two: a **harvest** kind, whi
 - **The well**: every garden has one from the start (see below). Plants on the four squares beside it grow half as
   much again from every bucket.
 - **The beehive** (300 gems, a harvest kind): gathers 2 gems a day, and 1 more for each bloomed flower bed beside it.
-- **Things to sit in the garden:** a flowering bush (60), a bench (120), a birdhouse (150).
+- **Things to sit in the garden:** a flowering bush (60), a bench (120), a birdhouse (150), and from the first Newroz
+  Kawa's anvil (150) and the dahol (120).
 - **Potions** for lessons are sold in the seed shop and on the out-of-hearts sheet for 60 gems each, up to the three a
   learner can hold.
 
@@ -234,6 +235,19 @@ never a reminder to come back to the garden. It is its own notification setting,
 minor, like streak reminders; the in-app list still shows the news. Tapping it opens the garden, where the card says
 who came.
 
+## Newroz
+
+Each year from 14 to 27 March the village fire stands on the grass below the hill (`NEWROZ` in
+`shared/src/garden-festival.ts`, by the learner's own day): its wood is gathered from the 14th, it burns from the 20th,
+the eve of Newroz, and glows down from the 22nd. Tapping it tells the story of Kawa and the fire, how many gardens
+were tended during the festival so far (everyone's, counted every few minutes, never ranked), and whether the fire
+bowl is already in this garden. The fire flickers gently and stands still for a learner who asks for less motion.
+
+- **The fire bowl.** The first lesson finished during the festival sets the fire bowl down, a keepsake like the
+  others. Opening the garden brings nothing, so the bowl comes with learning.
+- **Kawa's anvil and the dahol** come to the stall with the first Newroz, 14 March 2027, and stay sold all year after
+  it; before that the server refuses them (`GARDEN_NOT_SOLD`).
+
 ## Keepsakes
 
 Some things are never sold, only earned, and stay in the garden as its history:
@@ -245,6 +259,7 @@ Some things are never sold, only earned, and stay in the garden as its history:
 | League cup (bearing the Kanî crest) | the first league promotion |
 | Kilim with tea | the first 30-day streak |
 | Cup of apples (the road certificate’s trophy) | every lesson on the lesson road finished, as earns its first certificate |
+| Fire bowl | a lesson finished during Newroz |
 
 ## Earning Gewher
 
