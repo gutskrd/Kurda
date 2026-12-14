@@ -200,6 +200,18 @@ darkens, the hut's windows and the Newroz fire glow. The light is laid over the 
 signs and the thing being moved stay as they are, so they always read. The night and volcano looks bring their own
 light and are left as painted. A friend's garden is lit by the visitor's hour, not the owner's.
 
+## Small lives
+
+Now and then a bee flies in to a flower in bloom, or a sparrow to the well, a bench, the birdhouse or a grown tree
+(`shared/src/garden-critters.ts`). One comes at a time, first after a few seconds and then about twice a minute; it
+stays a few seconds (a sparrow turns round once) and flies off. Each kind that can come is as likely as the other,
+however many flowers there are. They come only by day and never in rain, keep away while a sheet is open or something
+is moved or laid, and pay nothing: they are there so the hill feels alive. A friend's garden has them too.
+
+Settings › Display has a Calm garden switch, kept per device. With it, or on a device asking for less motion, nothing
+drifts or falls over the garden, the fire and the signs keep still, and the bee and the sparrow fade in and out where
+they sit instead of flying.
+
 ## Beauty and visitors
 
 A garden's beauty grows with what is planted and grown, raised, laid and opened, and never falls: nothing is sold, a

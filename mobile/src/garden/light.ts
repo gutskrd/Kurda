@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { AppState } from 'react-native';
+import { AppState, Platform } from 'react-native';
 import { gardenLight, type GardenLight, type GardenThemeKey } from '@kurda/shared';
 import { onBackFromBackground } from '../net/backFromBackground';
 
@@ -18,4 +18,12 @@ export function useGardenLight(theme: GardenThemeKey): GardenLight | null {
     };
   }, []);
   return useMemo(() => gardenLight(now, theme), [now, theme]);
+}
+
+/** Android blends layers from version 10; before it the light is laid on plainly and lighter, so it never fogs the painting. */
+const BLENDS = Platform.OS !== 'android' || (typeof Platform.Version === 'number' && Platform.Version >= 29);
+
+/** How a layer of the light is laid on: multiplied, or added for a glow, where the screen can blend; plainly and lighter where not. */
+export function lightOn(mode: 'multiply' | 'screen', strength: number): { opacity: number; mixBlendMode?: 'multiply' | 'screen' } {
+  return BLENDS ? { opacity: strength, mixBlendMode: mode } : { opacity: strength * 0.55 };
 }

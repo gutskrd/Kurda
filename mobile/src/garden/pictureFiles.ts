@@ -62,6 +62,10 @@ import cloudsNight from '../../assets/garden/clouds-night.webp';
 import cloudsSpring from '../../assets/garden/clouds-spring.webp';
 import cloudsVolcano from '../../assets/garden/clouds-volcano.webp';
 import cloudsWinter from '../../assets/garden/clouds-winter.webp';
+import critterBee from '../../assets/garden/critter-bee.webp';
+import critterSparrow from '../../assets/garden/critter-sparrow.webp';
+import critterSparrowDown from '../../assets/garden/critter-sparrow-down.webp';
+import critterSparrowUp from '../../assets/garden/critter-sparrow-up.webp';
 import crownImperials from '../../assets/garden/crownImperials.webp';
 import crownImperialsLook2 from '../../assets/garden/crownImperials-look2.webp';
 import crownImperialsLook2Shadow from '../../assets/garden/crownImperials-look2.shadow.webp';
@@ -381,6 +385,10 @@ export const GARDEN_PICTURE_FILES: Record<GardenPictureName, ImageSourcePropType
   'clouds-spring': cloudsSpring,
   'clouds-volcano': cloudsVolcano,
   'clouds-winter': cloudsWinter,
+  'critter-bee': critterBee,
+  'critter-sparrow': critterSparrow,
+  'critter-sparrow-down': critterSparrowDown,
+  'critter-sparrow-up': critterSparrowUp,
   'crownImperials': crownImperials,
   'crownImperials-look2': crownImperialsLook2,
   'crownImperials-look2.shadow': crownImperialsLook2Shadow,

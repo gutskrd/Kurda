@@ -4607,6 +4607,8 @@ export const ar: Catalogue = {
   'home.today.show': 'إظهار في الرئيسية',
   'home.today.hideNote': 'تبقى النار أعلى الرئيسية وتفتح هذا.',
   'home.today.showNote': 'الآن تُظهر النار أعلى الرئيسية يومك وحدها.',
+  'settings.calmGarden.title': 'حديقة هادئة',
+  'settings.calmGarden.help': 'لا شيء ينجرف أو يطير فوق حديقتك، ويظهر النحل والعصافير ببساطة حيث يحطّون.',
   'settings.homeToday.title': 'اليوم في الرئيسية',
   'settings.homeToday.help': 'سلسلتك ومهام اليوم وخطوتك التالية في سطر رفيع فوق المنشورات. عند إخفائه تبقى النار أعلى الرئيسية وحدها.',
   'settings.homeToday.toggle': 'إظهار في الرئيسية',

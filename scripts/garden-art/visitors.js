@@ -21,7 +21,7 @@ function rgba(hex, a) {
  * Paints one form: its colour, a soft light from the upper left, shade toward the far side and a darker edge feathered
  * inward, all kept inside the shape. box is [x0, y0, x1, y1], the reach of the light and shade.
  */
-function form(g, path, box, o) {
+export function form(g, path, box, o) {
   const [x0, y0, x1, y1] = box;
   const w = x1 - x0;
   const h = y1 - y0;
@@ -58,7 +58,7 @@ function form(g, path, box, o) {
 }
 
 /** A soft feathered patch of colour: a blush, a shadow under a chin, the glow on a shell. */
-function blush(g, x, y, rx, ry, colour, alpha, soft = 0.3) {
+export function blush(g, x, y, rx, ry, colour, alpha, soft = 0.3) {
   g.save();
   g.filter = `blur(${soft * px(g)}px)`;
   g.globalAlpha = alpha;
@@ -70,7 +70,7 @@ function blush(g, x, y, rx, ry, colour, alpha, soft = 0.3) {
 }
 
 /** One brushed hair, spine or barb: from a base of width w to a fine point, bending a little along the way. */
-function hair(g, x, y, a, len, w, colour, bend = 0) {
+export function hair(g, x, y, a, len, w, colour, bend = 0) {
   const dx = Math.cos(a);
   const dy = Math.sin(a);
   const nx = (-dy * w) / 2;
@@ -87,7 +87,7 @@ function hair(g, x, y, a, len, w, colour, bend = 0) {
 }
 
 /** A line of paint through points, round at its ends; three points make one smooth curve. */
-function line(g, pts, width, colour, alpha = 1) {
+export function line(g, pts, width, colour, alpha = 1) {
   g.save();
   g.globalAlpha = alpha;
   g.beginPath();
@@ -103,7 +103,7 @@ function line(g, pts, width, colour, alpha = 1) {
 }
 
 /** A glossy eye: the dark bead, a soft rim round it, and the window's light caught twice. */
-function eye(g, x, y, r, o = {}) {
+export function eye(g, x, y, r, o = {}) {
   if (o.ring) {
     g.beginPath();
     g.arc(x, y, r * (o.ringSize ?? 1.45), 0, Math.PI * 2);

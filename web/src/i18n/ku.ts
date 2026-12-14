@@ -4650,6 +4650,8 @@ export const ku: Catalogue = {
   'home.today.show': 'Li Malê nîşan bide',
   'home.today.hideNote': 'Agirê li jora Malê dimîne û vê vedike.',
   'home.today.showNote': 'Niha tenê agirê li jora Malê roja te nîşan dide.',
+  'settings.calmGarden.title': 'Baxçeyê aram',
+  'settings.calmGarden.help': 'Baxçe bê tevger dimîne: tiştek di ser re nafire, û mêşhingiv û çivîk bi tenê li cihê ku lê datînin xuya dibin.',
   'settings.homeToday.title': 'Îro li Malê',
   'settings.homeToday.help': 'Rêzeya te, erkên îro û gava te ya din di rêzeke zirav de li ser şandiyan. Gava veşartî be, tenê agirê li jora Malê dimîne.',
   'settings.homeToday.toggle': 'Li Malê nîşan bide',

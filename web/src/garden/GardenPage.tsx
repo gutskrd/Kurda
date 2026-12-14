@@ -823,6 +823,8 @@ export function GardenPage(): React.JSX.Element {
           light={light}
           shower={shower}
           pointAt={target}
+          critters
+          quiet={sheetOpen || moving !== null || paths || busy !== null}
           handle={scene}
         />
         {flights.gem && <GardenFlight flight={flights.gem} kind="gem" />}

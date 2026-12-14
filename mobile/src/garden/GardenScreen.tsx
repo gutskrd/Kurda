@@ -826,6 +826,8 @@ export function GardenScreen({ onExit, seeds = false }: { onExit: () => void; se
                     fire={garden.festival?.stage ?? null}
                     light={light}
                     pointAt={moving || paths || sheetOpen ? null : target}
+                    critters
+                    quiet={sheetOpen || moving !== null || paths || busy !== null}
                   />
                 </View>
 

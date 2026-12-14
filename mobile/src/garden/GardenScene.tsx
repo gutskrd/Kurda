@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { Animated, Easing, Image, PanResponder, Platform, StyleSheet, View, type GestureResponderEvent, type ImageSourcePropType, type PanResponderGestureState } from 'react-native';
+import { Animated, Easing, Image, PanResponder, StyleSheet, View, type GestureResponderEvent, type ImageSourcePropType, type PanResponderGestureState } from 'react-native';
 import Svg, { Circle, Defs, Ellipse, Polygon, RadialGradient, Stop } from 'react-native-svg';
 import {
   GARDEN_PICTURES,
@@ -8,6 +8,7 @@ import {
   GARDEN_THEME_KINDS,
   cloudsBox,
   cloudsPicture,
+  critterHour,
   depthScale,
   dropSquare,
   gardenCamera,
@@ -47,7 +48,10 @@ import { haptic } from '../feedback/haptics';
 import { Icon } from '../theme/Icon';
 import { Pressable } from '../theme/Pressable';
 import { radii } from '../theme/tokens';
+import { useGardenStill } from './calm';
+import { GardenCritters } from './GardenCritters';
 import { GardenDrift } from './GardenDrift';
+import { lightOn } from './light';
 import { GARDEN_PICTURE_FILES } from './pictureFiles';
 
 /** A thing the scene draws: where it stands and how it has grown, and its id when it can be tapped. */
@@ -250,6 +254,8 @@ export function GardenScene({
   fire = null,
   light = null,
   pointAt,
+  critters = false,
+  quiet = false,
 }: {
   level: GardenLevel;
   /** the look the hill, its sky and its clouds are painted in, with whatever drifts over it */
@@ -299,8 +305,13 @@ export function GardenScene({
   light?: GardenLight | null;
   /** the thing the next step is done on, pointed at while nothing is moved, carried or laid */
   pointAt?: string | null;
+  /** a bee or a sparrow now and then, over what calls it */
+  critters?: boolean;
+  /** the learner is busy elsewhere on the screen, so no critter comes and one here leaves */
+  quiet?: boolean;
 }): React.JSX.Element {
   const reduce = useReducedMotion();
+  const still = useGardenStill();
   const alive = useMotionAlive();
   const [carry, setCarry] = useState<Carry | null>(null);
   const [over, setOver] = useState<[number, number] | null>(null);
@@ -318,6 +329,14 @@ export function GardenScene({
   const placing = onPlace !== undefined && onSquare === undefined && onPaint === undefined;
 
   const laid = useMemo(() => layOutGarden(things), [things]);
+  // A critter keeps off what carries a sign or the marker for the next step, which would hide it once it settled.
+  const perches = useMemo(
+    () =>
+      laid.flatMap(({ thing, picture, box }) =>
+        thing.id && signOf(thing, thirsty) === null && thing.id !== pointAt ? [{ thing: { id: thing.id, kind: thing.kind, stage: thing.stage }, picture, box }] : [],
+      ),
+    [laid, thirsty, pointAt],
+  );
   const places = useMemo(() => gardenPlacesLaid(fire), [fire]);
   const lamps = useMemo(() => gardenLamps(fire), [fire]);
   // The light tints each picture on its own, so the signs over things keep their colours.
@@ -326,7 +345,7 @@ export function GardenScene({
   const signed = laid.some((p) => signOf(p.thing, thirsty) !== null);
   const bob = useRef(new Animated.Value(0)).current;
   useEffect(() => {
-    if (!alive || !signed) return;
+    if (!alive || !signed || still) return;
     const loop = Animated.loop(
       Animated.sequence([
         Animated.timing(bob, { toValue: 1, duration: BOB_MS, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
@@ -338,7 +357,7 @@ export function GardenScene({
       loop.stop();
       bob.setValue(0);
     };
-  }, [alive, signed, bob]);
+  }, [alive, signed, still, bob]);
   // Laid back to front, so a tile in front overlaps the one behind it as the painting does.
   const floor = useMemo(() => [...(tiles ?? [])].sort((a, b) => a.u + a.v - (b.u + b.v) || a.u - b.u), [tiles]);
   const guest = useMemo(() => guestOf(visitor ?? null), [visitor]);
@@ -771,6 +790,16 @@ export function GardenScene({
           <Lit key={`place-${p.place}`} source={pictureOf(p.picture)} style={placed(p.box)} light={tint} testID={`garden-place-${p.place}`} />
         ),
       )}
+      {critters ? (
+        <GardenCritters
+          spots={perches}
+          still={still}
+          view={view}
+          k={k}
+          light={tint}
+          quiet={quiet || carry !== null || onSquare !== undefined || onPaint !== undefined || shower || !critterHour(light?.part)}
+        />
+      ) : null}
       <Lit source={pictureOf(cloudsPicture(theme))} style={placed(cloudsBox(theme))} light={tint} />
       {light && light.glow > 0 ? (
         <Svg {...UNSEEN} style={[StyleSheet.absoluteFill, lightOn('screen', light.glow)]} viewBox={`${view.left} ${view.top} ${view.width} ${view.height}`} testID="garden-lamps">
@@ -787,8 +816,8 @@ export function GardenScene({
           ))}
         </Svg>
       ) : null}
-      {GARDEN_THEME_KINDS[theme].drift && !reduce ? <GardenDrift kind={GARDEN_THEME_KINDS[theme].drift!} width={width} height={height} /> : null}
-      {shower && !reduce ? <Shower width={width} height={height} /> : null}
+      {GARDEN_THEME_KINDS[theme].drift && !still ? <GardenDrift kind={GARDEN_THEME_KINDS[theme].drift!} width={width} height={height} /> : null}
+      {shower && !still ? <Shower width={width} height={height} /> : null}
       {pointed ? (
         <PointerMarker
           key={`marker-${pointAt}`}
@@ -1174,9 +1203,10 @@ const FIRE_MS = { 1: 850, 2: 1600 } as const;
  */
 function VillageFire({ source, box, stage }: { source: ImageSourcePropType; box: Placed; stage: 1 | 2 }): React.JSX.Element {
   const alive = useMotionAlive();
+  const still = useGardenStill();
   const breath = useRef(new Animated.Value(0)).current;
   useEffect(() => {
-    if (!alive) return;
+    if (!alive || still) return;
     const loop = Animated.loop(
       Animated.sequence([
         Animated.timing(breath, { toValue: 1, duration: FIRE_MS[stage], easing: BREATH, useNativeDriver: true }),
@@ -1188,21 +1218,13 @@ function VillageFire({ source, box, stage }: { source: ImageSourcePropType; box:
       loop.stop();
       breath.setValue(0);
     };
-  }, [alive, stage, breath]);
+  }, [alive, still, stage, breath]);
   // Scaled about the fire's foot, near the bottom of its picture, so it rises and settles where it stands.
   const foot = box.height * 0.38;
   const scaleY = breath.interpolate({ inputRange: [0, 1], outputRange: [1, 1.02] });
   const shape = [box, { transform: [{ translateY: foot }, { scaleY }, { translateY: -foot }] }];
   // A burning fire gives its own light, so the hour's light is never laid over it.
   return <Animated.Image {...UNSEEN} source={source} style={shape} testID={`garden-place-fire-${stage}`} />;
-}
-
-/** Android blends layers from version 10; before it the light is laid on plainly and lighter, so it never fogs the painting. */
-const BLENDS = Platform.OS !== 'android' || (typeof Platform.Version === 'number' && Platform.Version >= 29);
-
-/** How a layer of the light is laid on: multiplied, or added for a glow, where the screen can blend; plainly and lighter where not. */
-function lightOn(mode: 'multiply' | 'screen', strength: number): { opacity: number; mixBlendMode?: 'multiply' | 'screen' } {
-  return BLENDS ? { opacity: strength, mixBlendMode: mode } : { opacity: strength * 0.55 };
 }
 
 /** A still picture with the hour's light laid over exactly what is painted, and nothing round it. */

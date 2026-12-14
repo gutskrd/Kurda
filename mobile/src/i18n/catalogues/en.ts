@@ -5200,6 +5200,8 @@ export const en: Catalog = {
   'home.today.show': 'Show on Home',
   'home.today.hideNote': 'The fire at the top of Home stays and opens this.',
   'home.today.showNote': 'For now only the fire at the top of Home shows your day.',
+  'settings.calmGarden.title': 'Calm garden',
+  'settings.calmGarden.help': 'Nothing drifts or flies across your garden; bees and sparrows simply appear where they settle.',
   'settings.homeToday.title': 'Today on Home',
   'settings.homeToday.help': 'Your streak, today’s quests and your next step in one slim row above the posts. When hidden, only the fire at the top of Home stays.',
   'settings.homeToday.toggle': 'Show on Home',

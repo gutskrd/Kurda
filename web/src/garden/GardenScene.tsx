@@ -1,6 +1,5 @@
 import { Fragment, useEffect, useId, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
-  GARDEN_PICTURES,
   GARDEN_SCENE_HEIGHT,
   GARDEN_SCENE_WIDTH,
   GARDEN_SHADOW_ALPHA,
@@ -8,6 +7,7 @@ import {
   GARDEN_THEME_KINDS,
   cloudsBox,
   cloudsPicture,
+  critterHour,
   depthScale,
   dropSquare,
   gardenCamera,
@@ -43,16 +43,16 @@ import {
 } from '@kurda/shared';
 import { BlockIcon, GemIcon, GiftIcon, WaterIcon } from '../components/icons';
 import { prefersReducedMotion } from '../lib/motion';
+import { GardenCritters } from './GardenCritters';
 import { GardenDrift } from './GardenDrift';
+import { isPainted, pictureUrl } from './pictures';
+import { useGardenStill } from './calm';
 
 /** A thing the scene draws: where it stands and how it has grown, and its id when it can be tapped. */
 export type SceneThing = GardenSpot & { id?: string; pays?: number };
 
-/** The painted pictures are served beside the app. */
-export const pictureUrl = (name: GardenPictureName): string => `/garden/${name}.webp`;
-
-/** Whether a picture has been painted yet; the visitors come before their pictures do, and wait unseen until then. */
-export const isPainted = (name: string): name is GardenPictureName => name in GARDEN_PICTURES;
+// The pictures' addresses live beside the scene, for the parts of the garden drawn apart from it.
+export { isPainted, pictureUrl } from './pictures';
 
 /** A mouse carries a thing once it has dragged this far; a finger holds still this long, within `SLOP`, to lift one. */
 const DRAG_PX = 5;
@@ -228,6 +228,7 @@ function visitorAt(visitor: SceneVisitor): { picture: GardenPictureName; box: Ga
  * softly; something new drops in. The floor's tiles lie on the open land under the grounds and shadows. Given `onPaint`,
  * the open squares are drawn out to be laid with tiles, tapped one by one or swept over in one stroke, and each is a
  * button for the keyboard. Today's visitor stands among the things, and a welcome-back shower can fall over it all.
+ * Given `critters`, a bee or a sparrow comes by now and then, never while anything is being done.
  * The places beside the garden stand on the grass below it, in front of everything in it; given `onPlace`, each is
  * tapped where it is painted, before anything behind it, and is a button for the keyboard. The hill, its sky and its
  * clouds wear the garden's look, which may set something drifting over it all. Given `pointAt`, the thing the next step
@@ -260,8 +261,10 @@ export function GardenScene({
   placeLabel,
   fire = null,
   light = null,
-  shower,
+  shower = false,
   pointAt,
+  critters = false,
+  quiet = false,
   handle,
   className,
 }: {
@@ -307,6 +310,10 @@ export function GardenScene({
   shower?: boolean;
   /** the thing the next step is done on, to point at */
   pointAt?: string | null;
+  /** a bee and a sparrow come and go over the garden now and then */
+  critters?: boolean;
+  /** the learner is busy elsewhere on the page, so no critter comes and one here leaves */
+  quiet?: boolean;
   /** where the page asks where a thing is drawn, for rewards to fly from it */
   handle?: React.Ref<GardenSceneHandle>;
   className?: string;
@@ -327,13 +334,22 @@ export function GardenScene({
   const placing = onPlace !== undefined && !onSquare && !painting;
 
   const laid = useMemo(() => layOutGarden(things), [things]);
+  const calm = useGardenStill();
+  // A critter keeps off what carries a sign or the marker for the next step, which would hide it once it settled.
+  const perches = useMemo(
+    () =>
+      critters
+        ? laid.filter((p): p is typeof p & { thing: { id: string } } => p.thing.id !== undefined && !p.thing.ready && !thirsty?.has(p.thing.id) && p.thing.id !== pointAt)
+        : [],
+    [critters, laid, thirsty, pointAt],
+  );
   const places = useMemo(() => gardenPlacesLaid(fire), [fire]);
   const lamps = useMemo(() => gardenLamps(fire), [fire]);
   const lit = light !== null && light.alpha > 0;
   const litFilter = `garden-lit-${useId().replace(/[^a-zA-Z0-9]/g, '')}`;
   const floor = useMemo(() => laidTiles(tiles ?? [], level), [tiles, level]);
   const guest = visitor ? visitorAt(visitor) : null;
-  const drops = useMemo(() => (shower && !prefersReducedMotion() ? Array.from({ length: SHOWER_DROPS }, (_, i) => i) : []), [shower]);
+  const drops = useMemo(() => (shower && !calm ? Array.from({ length: SHOWER_DROPS }, (_, i) => i) : []), [shower, calm]);
   /** Whether something other than `id` stands on a square. */
   const taken = (u: number, v: number, id: string | null | undefined): boolean => standsOn(things as Array<SceneThing & { id: string }>, u, v, id ?? undefined) !== null;
   const blocked = carry !== null && over !== null && taken(over[0], over[1], carry.id);
@@ -694,7 +710,7 @@ export function GardenScene({
   return (
     <div
       ref={scene}
-      className={`garden-scene${carries ? ' can-carry' : ''}${className ? ` ${className}` : ''}`}
+      className={`garden-scene${carries ? ' can-carry' : ''}${calm ? ' is-calm' : ''}${className ? ` ${className}` : ''}`}
       style={{ background: litColor(GARDEN_THEME_KINDS[theme].sky, light) }}
       role="group"
       aria-label={label}
@@ -938,6 +954,9 @@ export function GardenScene({
               <span key={n} className="garden-shower-drop" style={{ '--x': `${((n * 37) % 100) + 0.5}%`, '--d': `${(n * 53) % 1400}ms` } as React.CSSProperties} />
             ))}
           </span>
+        )}
+        {critters && (
+          <GardenCritters spots={perches} still={calm} quiet={quiet || carry !== null || painting || onSquare !== undefined || shower || !critterHour(light?.part)} />
         )}
         <img key={`clouds-${theme}`} className={`garden-layer garden-clouds${newLook}`} src={pictureUrl(cloudsPicture(theme))} alt="" style={placed(cloudsBox(theme))} draggable={false} />
         {/* The hour's light over the whole painting, under the signs and marks, which keep their own colours to be read. */}

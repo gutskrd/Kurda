@@ -169,6 +169,7 @@ export function FriendGardenPage(): React.JSX.Element {
         level={seen.garden.level}
         theme={seen.garden.theme ?? 'default'}
         light={light}
+        critters
         things={things}
         tiles={seen.garden.tiles}
         label={meaning ?? name}

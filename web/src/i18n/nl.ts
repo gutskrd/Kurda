@@ -4627,6 +4627,8 @@ export const nl: Catalogue = {
   'home.today.show': 'Tonen op Start',
   'home.today.hideNote': 'Het vuur bovenaan Start blijft en opent dit.',
   'home.today.showNote': 'Nu laat alleen het vuur bovenaan Start je dag zien.',
+  'settings.calmGarden.title': 'Rustige tuin',
+  'settings.calmGarden.help': 'Er zweeft of vliegt niets over je tuin; bijen en mussen verschijnen gewoon waar ze neerstrijken.',
   'settings.homeToday.title': 'Vandaag op Start',
   'settings.homeToday.help': 'Je reeks, de opdrachten van vandaag en je volgende stap in één smalle rij boven de berichten. Verborgen blijft alleen het vuur bovenaan Start.',
   'settings.homeToday.toggle': 'Tonen op Start',

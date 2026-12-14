@@ -4628,6 +4628,8 @@ export const tr: Catalogue = {
   'home.today.show': 'Ana sayfada göster',
   'home.today.hideNote': 'Ana sayfanın üstündeki ateş kalır ve bunu açar.',
   'home.today.showNote': 'Şimdilik gününü yalnızca ana sayfanın üstündeki ateş gösteriyor.',
+  'settings.calmGarden.title': 'Sakin bahçe',
+  'settings.calmGarden.help': 'Bahçende hiçbir şey süzülmez ya da uçmaz; arılar ve serçeler kondukları yerde beliriverir.',
   'settings.homeToday.title': 'Ana sayfada bugün',
   'settings.homeToday.help': 'Serin, bugünkü görevler ve sıradaki adımın, gönderilerin üstünde ince bir satırda. Gizlersen yalnızca ana sayfanın üstündeki ateş kalır.',
   'settings.homeToday.toggle': 'Ana sayfada göster',

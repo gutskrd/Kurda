@@ -4627,6 +4627,8 @@ export const fr: Catalogue = {
   'home.today.show': 'Afficher sur l’Accueil',
   'home.today.hideNote': 'Le feu en haut de l’Accueil reste et ouvre ceci.',
   'home.today.showNote': 'Pour l’instant, seul le feu en haut de l’Accueil montre ta journée.',
+  'settings.calmGarden.title': 'Jardin paisible',
+  'settings.calmGarden.help': 'Rien ne flotte ni ne vole au-dessus de ton jardin. Abeilles et moineaux apparaissent simplement là où ils se posent.',
   'settings.homeToday.title': 'Aujourd’hui sur l’Accueil',
   'settings.homeToday.help': 'Ta série, les quêtes du jour et ta prochaine étape sur une fine ligne au-dessus des publications. Masquée, seul le feu en haut de l’Accueil reste.',
   'settings.homeToday.toggle': 'Afficher sur l’Accueil',

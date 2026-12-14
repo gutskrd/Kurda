@@ -2465,3 +2465,87 @@
   font-weight: 600;
   color: var(--ink);
 }
+
+/* The bee and the sparrow: over everything standing and under the hour's light, sized in the scene's own units, never in the way of a tap. */
+.garden-critters {
+  position: absolute;
+  inset: 0;
+  container-type: inline-size;
+  pointer-events: none;
+}
+
+.garden-critter {
+  position: absolute;
+  width: 0;
+  height: 0;
+}
+
+/* The pictures face left; one flying or sitting the other way is turned about its feet. */
+.garden-critter.is-turned {
+  transform: scaleX(-1);
+}
+
+.garden-critter-frame {
+  position: absolute;
+  max-width: none;
+  user-select: none;
+}
+
+/* A sparrow's wings beat between its two flying frames. */
+.garden-critter.is-flying .garden-critter-frame.is-up {
+  animation: garden-flap-up 220ms steps(1, end) infinite;
+}
+
+.garden-critter.is-flying .garden-critter-frame.is-down {
+  animation: garden-flap-down 220ms steps(1, end) infinite;
+}
+
+@keyframes garden-flap-up {
+  0% {
+    opacity: 1;
+  }
+  50%,
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes garden-flap-down {
+  0% {
+    opacity: 0;
+  }
+  50%,
+  100% {
+    opacity: 1;
+  }
+}
+
+/* A bee hovers where it stops, bobbing a little on its wings. */
+.garden-critter.is-bee:not(.is-still) .garden-critter-frame {
+  animation: garden-hover 640ms ease-in-out infinite alternate;
+}
+
+@keyframes garden-hover {
+  from {
+    transform: translateY(-0.4cqw);
+  }
+  to {
+    transform: translateY(0.3cqw);
+  }
+}
+
+/* A calm garden keeps its fire still and its signs from bobbing, as the device's own wish for less motion does. */
+.garden-scene.is-calm .garden-place.is-fire .garden-picture {
+  animation: none;
+}
+
+.garden-scene.is-calm .garden-thing.is-tappable .garden-ready:not(.is-thirsty),
+.garden-scene.is-calm .garden-ready.is-thirsty {
+  animation: garden-sign 280ms var(--ease-bounce);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .garden-critter-frame {
+    animation: none;
+  }
+}

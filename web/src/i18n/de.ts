@@ -4642,6 +4642,8 @@ export const de: Catalogue = {
   'home.today.show': 'Auf der Startseite anzeigen',
   'home.today.hideNote': 'Das Feuer oben auf der Startseite bleibt und öffnet das hier.',
   'home.today.showNote': 'Gerade zeigt nur das Feuer oben auf der Startseite deinen Tag.',
+  'settings.calmGarden.title': 'Ruhiger Garten',
+  'settings.calmGarden.help': 'Über deinen Garten weht und fliegt nichts; Bienen und Spatzen erscheinen einfach dort, wo sie sich niederlassen.',
   'settings.homeToday.title': 'Heute auf der Startseite',
   'settings.homeToday.help': 'Deine Serie, die Tagesaufgaben und dein nächster Schritt in einer schmalen Zeile über den Beiträgen. Ausgeblendet bleibt nur das Feuer oben auf der Startseite.',
   'settings.homeToday.toggle': 'Auf der Startseite anzeigen',

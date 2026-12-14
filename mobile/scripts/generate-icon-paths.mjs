@@ -175,6 +175,9 @@ const MAP = {
   // --- Haptics ---
   vibrate: { glyph: 'Vibrate', note: 'Settings → Vibration: whether this phone buzzes' },
 
+  // --- The garden ---
+  plant: { glyph: 'Plant', note: 'web PlantIcon — Settings → Calm garden' },
+
   // --- Signed-in devices ---
   devices: { glyph: 'Devices', note: 'Settings → Signed-in devices, and a device that never said what it is' },
   'device-phone': { glyph: 'DeviceMobile', note: 'a phone signed in to your account' },

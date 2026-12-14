@@ -5230,6 +5230,8 @@ export type TranslationKey =
   | 'home.today.show'
   | 'home.today.hideNote'
   | 'home.today.showNote'
+  | 'settings.calmGarden.title'
+  | 'settings.calmGarden.help'
   | 'settings.homeToday.title'
   | 'settings.homeToday.help'
   | 'settings.homeToday.toggle'

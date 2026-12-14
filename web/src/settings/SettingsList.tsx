@@ -195,12 +195,15 @@ export function SettingsChoices<T extends string>({
 
 /** An on/off row: the title, a line on what it does, and a switch at its end. */
 export function SettingsSwitch({
+  icon,
   title,
   subtitle,
   checked,
   disabled = false,
   onChange,
 }: {
+  /** Left out on a page of switches; given where the switch sits among rows that have one. */
+  icon?: React.ReactNode;
   title: string;
   subtitle?: string;
   checked: boolean;
@@ -210,6 +213,7 @@ export function SettingsSwitch({
   const id = useId();
   return (
     <label className={`settings-row settings-switch${disabled ? ' is-off' : ''}`}>
+      {icon !== undefined && <span className="settings-row-icon">{icon}</span>}
       <span className="settings-row-text">
         <span className="settings-row-title" id={id}>
           {title}

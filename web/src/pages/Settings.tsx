@@ -28,6 +28,7 @@ import {
   LanguageIcon,
   LockIcon,
   MailIcon,
+  PlantIcon,
   ProfileIcon,
   RulesIcon,
   SignOutIcon,
@@ -42,6 +43,7 @@ import { BlockedUsers } from '../settings/BlockedUsers';
 import { ChangePassword } from '../settings/ChangePassword';
 import { ChangeUsername } from '../settings/ChangeUsername';
 import { SignedInDevices } from '../settings/SignedInDevices';
+import { setCalmGarden, useCalmGarden } from '../garden/calm';
 import { SettingsChoices, SettingsDanger, SettingsFrame, SettingsRow, SettingsSection, SettingsSwitch, searchable } from '../settings/SettingsList';
 import { SettingsHome, THEME_LABEL, useLimited } from '../settings/SettingsHome';
 import { StorageData } from '../settings/StorageData';
@@ -386,9 +388,13 @@ function SignOutEverywhere(): React.JSX.Element {
   );
 }
 
-/** Content and display: the interface's language, the language lessons explain Kurmancî in, its look, and the keyboard for Kurdish letters. */
+/**
+ * Content and display: the interface's language, the language lessons explain Kurmancî in, its look, the keyboard for
+ * Kurdish letters, the day's row on Home, and whether the garden keeps still on this device.
+ */
 function DisplayRows({ me }: { me: MeState }): React.JSX.Element {
   const t = useT();
+  const calm = useCalmGarden();
   const current = me.user?.locale;
   const lessonLang = me.user?.lessonLang;
   const { locale } = useI18n();
@@ -407,6 +413,9 @@ function DisplayRows({ me }: { me: MeState }): React.JSX.Element {
         value={fromAccount(me, me.user ? t(me.user.homeToday !== false ? 'settings.on' : 'settings.off') : undefined)}
         to={settingsPath('home-today')}
       />
+      <li>
+        <SettingsSwitch icon={<PlantIcon />} title={t('settings.calmGarden.title')} subtitle={t('settings.calmGarden.help')} checked={calm} onChange={setCalmGarden} />
+      </li>
     </SettingsSection>
   );
 }

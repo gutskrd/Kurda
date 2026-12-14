@@ -5209,6 +5209,8 @@ export const es: Catalog = {
   'home.today.show': 'Mostrar en Inicio',
   'home.today.hideNote': 'El fuego de arriba en Inicio se queda y abre esto.',
   'home.today.showNote': 'Por ahora solo el fuego de arriba en Inicio muestra tu día.',
+  'settings.calmGarden.title': 'Jardín tranquilo',
+  'settings.calmGarden.help': 'Nada flota ni vuela sobre tu jardín; las abejas y los gorriones aparecen sin más donde se posan.',
   'settings.homeToday.title': 'Hoy en Inicio',
   'settings.homeToday.help': 'Tu racha, las misiones de hoy y tu siguiente paso en una fila fina sobre las publicaciones. Si la ocultas, solo queda el fuego de arriba en Inicio.',
   'settings.homeToday.toggle': 'Mostrar en Inicio',

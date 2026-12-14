@@ -182,6 +182,7 @@ export function FriendGardenScreen({ userId, onExit }: { userId: string; onExit:
                   thirsty={canWater ? thirsty : NONE}
                   onThing={canWater ? (key) => void water(key) : undefined}
                   thingLabel={label}
+                  critters
                 />
 
                 <View style={styles.below}>

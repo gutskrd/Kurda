@@ -10,6 +10,7 @@ import { TILE_PAINTERS } from './tiles.js';
 import { BOX, sprite, lay, flatten, SHADOW } from './cast.js';
 import { LANDMARKS, loadCast } from './landmarks.js';
 import { FESTIVAL_PICTURES, FESTIVAL_FIRES } from './festival.js';
+import { CRITTER_PICTURES } from './critters.js';
 
 function canvas(w, h) {
   const c = document.createElement('canvas');
@@ -110,6 +111,12 @@ export default async function run() {
   for (const [name, draw] of [...Object.entries(PICTURES), ...Object.entries(LANDMARKS), ...Object.entries(FESTIVAL_PICTURES), ...Object.entries(FESTIVAL_FIRES)]) {
     const body = sprite(draw, S);
     if (!draw.flat) keep(`${name}.shadow`, shadowOf(body));
+    grain(body.getContext('2d'), body.width, body.height, seed++, 12, 6);
+    keep(name, cropped(body, -BOX.x * S, -BOX.y * S));
+  }
+  // The bee and the sparrow come last of all, so every picture before them keeps its grain.
+  for (const [name, draw] of Object.entries(CRITTER_PICTURES)) {
+    const body = sprite(draw, S);
     grain(body.getContext('2d'), body.width, body.height, seed++, 12, 6);
     keep(name, cropped(body, -BOX.x * S, -BOX.y * S));
   }
