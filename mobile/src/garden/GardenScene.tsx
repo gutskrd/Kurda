@@ -766,7 +766,7 @@ export function GardenScene({
       {guest && guestAt === -1 ? <Guest key={`guest-${guest.kind}`} source={pictureOf(guest.picture)} box={placed(guest.box)} arriving={guest.arriving} light={tint} /> : null}
       {places.map((p) =>
         !hasPicture(p.picture) ? null : p.place === 'fire' && (fire === 1 || fire === 2) ? (
-          <Fire key="place-fire" source={pictureOf(p.picture)} box={placed(p.box)} stage={fire} light={tint} />
+          <VillageFire key="place-fire" source={pictureOf(p.picture)} box={placed(p.box)} stage={fire} />
         ) : (
           <Lit key={`place-${p.place}`} source={pictureOf(p.picture)} style={placed(p.box)} light={tint} testID={`garden-place-${p.place}`} />
         ),
@@ -1172,7 +1172,7 @@ const FIRE_MS = { 1: 850, 2: 1600 } as const;
  * The Newroz fire, breathing from its foot while it burns, slower once it only glows; still under Reduce Motion and
  * while the screen is out of sight.
  */
-function Fire({ source, box, stage, light = null }: { source: ImageSourcePropType; box: Placed; stage: 1 | 2; light?: GardenLight | null }): React.JSX.Element {
+function VillageFire({ source, box, stage }: { source: ImageSourcePropType; box: Placed; stage: 1 | 2 }): React.JSX.Element {
   const alive = useMotionAlive();
   const breath = useRef(new Animated.Value(0)).current;
   useEffect(() => {
@@ -1193,12 +1193,8 @@ function Fire({ source, box, stage, light = null }: { source: ImageSourcePropTyp
   const foot = box.height * 0.38;
   const scaleY = breath.interpolate({ inputRange: [0, 1], outputRange: [1, 1.02] });
   const shape = [box, { transform: [{ translateY: foot }, { scaleY }, { translateY: -foot }] }];
-  return (
-    <>
-      <Animated.Image {...UNSEEN} source={source} style={shape} testID={`garden-place-fire-${stage}`} />
-      {light ? <Animated.Image {...UNSEEN} source={source} style={[...shape, lightOn('multiply', light.alpha)]} tintColor={light.color} /> : null}
-    </>
-  );
+  // A burning fire gives its own light, so the hour's light is never laid over it.
+  return <Animated.Image {...UNSEEN} source={source} style={shape} testID={`garden-place-fire-${stage}`} />;
 }
 
 /** Android blends layers from version 10; before it the light is laid on plainly and lighter, so it never fogs the painting. */

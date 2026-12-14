@@ -1410,6 +1410,11 @@
   transform: scale(1.015);
 }
 
+/* A burning fire gives its own light, so it stands above the hour's light; the lamp under it lights the grass round it. */
+.garden-place.is-fire {
+  z-index: 2;
+}
+
 /* The Newroz fire breathes from its foot: brisk while it blazes, slow once it only glows. */
 .garden-place.is-fire .garden-picture {
   transform-origin: 50% 88%;
