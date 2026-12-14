@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { AccessibilityInfo, StyleSheet, View } from 'react-native';
 import { Text } from '../theme/Text';
 import { useNavigation } from '@react-navigation/native';
-import { hostSitsOut, playedView, watchesAsHost, type MultiGame, type MultiResult, type MultiSeat, type MultiView } from '@kurda/shared';
+import { hostSitsOut, playedView, playersAt, watchesAsHost, type MultiGame, type MultiResult, type MultiSeat, type MultiView } from '@kurda/shared';
 import { describeError, type Translate } from '../api/errors';
 import { haptic } from '../feedback/haptics';
 import { leftResults, reportGameFinished } from '../feedback/gameFinished';
@@ -174,7 +174,7 @@ export function GameRoom<Board>({
         <GlassCard>
           <View style={styles.card}>
             {lobbyNote?.(view)}
-            <Text style={[styles.blurb, { color: colors.textSecondary }]}>{t('games.lobbyWaiting', { count: present.length })}</Text>
+            <Text style={[styles.blurb, { color: colors.textSecondary }]}>{t('games.lobbyWaiting', { count: playersAt(view, view.players).length })}</Text>
             {view.me !== null && view.teams > 0 ? (
               <TeamPicker
                 players={view.players}

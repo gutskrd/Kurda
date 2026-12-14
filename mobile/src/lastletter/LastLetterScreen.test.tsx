@@ -135,6 +135,7 @@ describe('LastLetterScreen', () => {
     testAuth.client = fakeClient({ ...quiet, 'GET /mp/last-letter/g1': ok(room({ hostPlays: false, minPlayers: 3, maxPlayers: 7, players: people.slice(0, 2) })) });
     renderWithProviders(<LastLetterScreen id="g1" onExit={() => undefined} />);
     expect(await screen.findByText('not playing')).toBeTruthy();
+    expect(screen.getByText('Waiting for players. Joined so far: 1')).toBeTruthy();
     cleanup();
 
     const turn = { seat: 2, n: 3, startedAt: new Date().toISOString(), endsAt: new Date(Date.now() + 20_000).toISOString() };
