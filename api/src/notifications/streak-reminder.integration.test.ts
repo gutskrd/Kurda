@@ -1,10 +1,11 @@
-/** Personalized streak reminders against real Postgres. */
+/** Personalized learning reminders against real Postgres. */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { FastifyInstance } from 'fastify';
 import pg from 'pg';
 import { buildApp } from '../app.js';
 import { loadConfig } from '../config/env.js';
-import { REMINDER_LOG_KEPT_DAYS, StreakReminderService, pruneReminderLog, type ReminderEnqueuer } from './streak-reminder-service.js';
+import { REMINDER_LOG_KEPT_DAYS, StreakReminderService, pruneReminderLog, tallyReminderTemplates, type ReminderEnqueuer } from './streak-reminder-service.js';
+import { REMINDER_COPY } from './reminder-copy.js';
 import type { Notification } from '../push/service.js';
 import { bornYearsAgo } from '../test/age.js';
 
@@ -46,8 +47,18 @@ describe.skipIf(!DATABASE_URL)('streak reminders (integration)', () => {
     return res.json().user.id;
   }
 
-  // Seed a user in UTC with a live streak and XP history at 08:00 UTC.
+  // A phone signed in to the account, without which nobody is reminded.
+  async function withPhone(userId: string): Promise<void> {
+    await pool.query(
+      `INSERT INTO device_tokens (user_id, platform, token, family_id)
+       SELECT $1, 'ios', $2, family_id FROM refresh_tokens WHERE user_id = $1 AND revoked_at IS NULL ORDER BY created_at DESC LIMIT 1`,
+      [userId, `reminder-phone-${userId}`],
+    );
+  }
+
+  // Seed a user in UTC with a live streak, XP history at 08:00 UTC and a phone.
   async function seed(userId: string, streak: number, lastActiveOn: string): Promise<void> {
+    await withPhone(userId);
     await pool.query(`UPDATE users SET timezone = 'UTC' WHERE id = $1`, [userId]);
     await pool.query(
       `INSERT INTO user_streaks (user_id, current_streak, last_active_on)
@@ -71,7 +82,8 @@ describe.skipIf(!DATABASE_URL)('streak reminders (integration)', () => {
     app = buildApp(config);
     await app.ready();
     pool = new pg.Pool({ connectionString: DATABASE_URL });
-    service = new StreakReminderService(pool, enqueuer);
+    // the first wording not heard lately, every time, so a test can tell which one went
+    service = new StreakReminderService(pool, enqueuer, () => 0);
     atRisk = await register('streakA', '10.96.0.1');
     practiced = await register('streakB', '10.96.0.2');
     await seed(atRisk, 5, '2026-06-14'); // streak alive, not practiced on the 15th
@@ -121,9 +133,13 @@ describe.skipIf(!DATABASE_URL)('streak reminders (integration)', () => {
     await service.runHourly(new Date('2026-06-16T08:30:00Z'));
     // both of the run's reminders queued together, not one round trip each
     expect(calls - before).toBe(1);
+    // a minor hears a gentle line with no streak in it, an adult hears their streak's length
     const german = sent.find((s) => s.userId === minorOptedIn);
-    expect(german?.notification.title).toBe('Ein paar Minuten Kurdisch?');
-    expect(sent.find((s) => s.userId === atRisk)?.notification.title).toBe('A few minutes of Kurdish?');
+    expect(REMINDER_COPY.de.gentle.map((m) => m.title)).toContain(german?.notification.title);
+    expect(german?.notification.body).not.toContain('5');
+    const english = sent.find((s) => s.userId === atRisk);
+    expect(REMINDER_COPY.en.streak.map((line) => line(5).title)).toContain(english?.notification.title);
+    expect(english?.notification.body).toContain('5 days');
     await pool.query(`UPDATE users SET locale = 'en' WHERE id = $1`, [minorOptedIn]);
   });
 
@@ -180,15 +196,96 @@ describe.skipIf(!DATABASE_URL)('streak reminders (integration)', () => {
     expect(sent.some((s) => s.userId === atRisk)).toBe(true);
   });
 
-  it('reminds nobody of a streak that has already ended, but does while a freeze still holds it', async () => {
+  it('speaks of a streak only while it lives, a freeze holding it included', async () => {
     const lapsed = await register('streakL', '10.96.0.7');
     const frozen = await register('streakF', '10.96.0.8');
     await seed(lapsed, 10, '2026-06-10'); // four days missed, no freeze: the run ended, though nobody has looked since
     await seed(frozen, 10, '2026-06-13'); // one day missed, covered by the freeze it holds
     await pool.query(`UPDATE user_streaks SET freezes = 1 WHERE user_id = $1`, [frozen]);
+    sent.length = 0;
     await service.runHourly(new Date('2026-06-15T08:30:00Z'));
-    expect(sent.filter((s) => s.userId === lapsed)).toHaveLength(0);
-    expect(sent.filter((s) => s.userId === frozen)).toHaveLength(1);
+    const gentle = sent.filter((s) => s.userId === lapsed);
+    expect(gentle).toHaveLength(1);
+    expect(REMINDER_COPY.en.gentle.map((m) => m.body)).toContain(gentle[0]!.notification.body);
+    const held = sent.filter((s) => s.userId === frozen);
+    expect(held).toHaveLength(1);
+    expect(held[0]!.notification.body).toContain('10 days');
+  });
+
+  it('welcomes a new account that has not begun on its first days, never on the day it joined', async () => {
+    const fresh = await register('streakW', '10.96.0.9');
+    await withPhone(fresh);
+    await pool.query(`UPDATE users SET timezone = 'UTC', created_at = '2026-07-01T10:00:00Z' WHERE id = $1`, [fresh]);
+    sent.length = 0;
+    // no history, so 19:00; the day it joined first
+    await service.runHourly(new Date('2026-07-01T19:30:00Z'));
+    expect(sent.some((s) => s.userId === fresh)).toBe(false);
+    for (const day of ['02', '03', '04']) await service.runHourly(new Date(`2026-07-${day}T19:30:00Z`));
+    const welcomes = sent.filter((s) => s.userId === fresh);
+    expect(welcomes.map((s) => s.notification.title)).toEqual(REMINDER_COPY.en.welcome.map((m) => m.title));
+    // and then it is let be
+    await service.runHourly(new Date('2026-07-05T19:30:00Z'));
+    expect(sent.filter((s) => s.userId === fresh)).toHaveLength(3);
+  });
+
+  it('reminds nobody without a phone signed in to the account', async () => {
+    const webOnly = await register('streakP', '10.96.0.10');
+    await seed(webOnly, 5, '2026-07-09');
+    await pool.query(`DELETE FROM device_tokens WHERE user_id = $1`, [webOnly]);
+    sent.length = 0;
+    await service.runHourly(new Date('2026-07-10T08:30:00Z'));
+    expect(sent.some((s) => s.userId === webOnly)).toBe(false);
+  });
+
+  it('tells an adult once that reminders stop only if they were being reminded, then says their place is saved', async () => {
+    const reminded = await register('streakS', '10.96.0.11');
+    const quiet = await register('streakQ', '10.96.0.12');
+    await seed(reminded, 4, '2026-08-01');
+    await seed(quiet, 4, '2026-08-01');
+    // the week after the lapse: one gentle line a day, which the quiet one never got
+    await pool.query(
+      `INSERT INTO streak_reminders_sent (user_id, sent_on, kind, template) VALUES ($1, '2026-08-07', 'lapsed', 'gentle.0')`,
+      [reminded],
+    );
+    sent.length = 0;
+    await service.runHourly(new Date('2026-08-09T08:30:00Z'));
+    expect(sent.filter((s) => s.userId === reminded).map((s) => s.notification.title)).toEqual([REMINDER_COPY.en.stop[0]!.title]);
+    expect(sent.some((s) => s.userId === quiet)).toBe(false);
+    await service.runHourly(new Date('2026-08-15T08:30:00Z'));
+    expect(sent.filter((s) => s.userId === reminded).map((s) => s.notification.title)).toEqual([
+      REMINDER_COPY.en.stop[0]!.title,
+      REMINDER_COPY.en.saved[0]!.title,
+    ]);
+  });
+
+  it('records each send’s words and does not repeat them within the week', async () => {
+    const daily = await register('streakR', '10.96.0.13');
+    await seed(daily, 3, '2026-09-01');
+    for (const day of ['02', '03', '04']) {
+      await practisedOn(`2026-09-${String(Number(day) - 1).padStart(2, '0')}`, daily);
+      await service.runHourly(new Date(`2026-09-${day}T08:30:00Z`));
+    }
+    const log = await pool.query<{ template: string }>(`SELECT template FROM streak_reminders_sent WHERE user_id = $1 ORDER BY sent_on`, [daily]);
+    expect(log.rows.map((r) => r.template)).toEqual(['streak.0', 'streak.1', 'streak.2']);
+  });
+
+  it('adds each send to its words’ record once, with whether learning followed within two hours', async () => {
+    const tallied = await register('streakT', '10.96.0.14');
+    const wording = `test.${suffix}`;
+    await pool.query(
+      `INSERT INTO streak_reminders_sent (user_id, sent_on, kind, template, sent_at) VALUES
+         ($1, (now() AT TIME ZONE 'UTC')::date - 2, 'primary', $2, now() - interval '50 hours'),
+         ($1, (now() AT TIME ZONE 'UTC')::date - 1, 'primary', $2, now() - interval '26 hours'),
+         ($1, (now() AT TIME ZONE 'UTC')::date, 'primary', $2, now() - interval '1 hour')`,
+      [tallied, wording],
+    );
+    // a lesson an hour after the first; the second is left unanswered, and the third's two hours are not over
+    await pool.query(`INSERT INTO xp_ledger (user_id, source, amount, created_at) VALUES ($1, 'lesson', 10, now() - interval '49 hours')`, [tallied]);
+    await tallyReminderTemplates(pool);
+    await tallyReminderTemplates(pool);
+    const record = await pool.query(`SELECT sent, followed FROM reminder_templates WHERE template = $1`, [wording]);
+    expect(record.rows[0]).toEqual({ sent: 2, followed: 1 });
+    await pool.query(`DELETE FROM reminder_templates WHERE template = $1`, [wording]);
   });
 
   /** A service whose statements a test can read, each with its values. */

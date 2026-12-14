@@ -1330,7 +1330,7 @@ export const ar: Catalog = {
   'notifications.filter.games': 'الألعاب',
   'notifications.filter.progress': 'التقدّم',
   'notifications.filter.hevalo': 'من Hevalo',
-  'notifications.pref.streak': 'تذكيرات السلسلة',
+  'notifications.pref.streak': 'تذكيرات التعلّم',
   'notifications.pref.friends': 'نشاط الأصدقاء',
   'notifications.pref.letters': 'المراسلة',
   'notifications.pref.messages': 'الرسائل',

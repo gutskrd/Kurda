@@ -3735,7 +3735,7 @@ export const tr: Catalogue = {
 
   // ---- notification preferences -------------------------------------------
   'notifications.title': 'Bildirimler',
-  'notifications.pref.streak': 'Seri hatırlatmaları',
+  'notifications.pref.streak': 'Öğrenme hatırlatmaları',
   'notifications.pref.dailyStreak': 'Günlük seri',
   'notifications.pref.dailyStreakHint': 'Ana sayfada üst üste günlerini sayar ve devam etmeni hatırlatır.',
   'notifications.pref.friends': 'Arkadaş etkinliği',

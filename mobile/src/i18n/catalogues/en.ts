@@ -1331,7 +1331,7 @@ export const en: Catalog = {
   'notifications.filter.games': 'Games',
   'notifications.filter.progress': 'Progress',
   'notifications.filter.hevalo': 'From Hevalo',
-  'notifications.pref.streak': 'Streak reminders',
+  'notifications.pref.streak': 'Learning reminders',
   'notifications.pref.friends': 'Friend activity',
   'notifications.pref.letters': 'Letters',
   'notifications.pref.messages': 'Messages',

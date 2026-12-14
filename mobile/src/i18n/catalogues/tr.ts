@@ -1331,7 +1331,7 @@ export const tr: Catalog = {
   'notifications.filter.games': 'Oyunlar',
   'notifications.filter.progress': 'İlerleme',
   'notifications.filter.hevalo': 'Hevalo’dan',
-  'notifications.pref.streak': 'Seri hatırlatmaları',
+  'notifications.pref.streak': 'Öğrenme hatırlatmaları',
   'notifications.pref.friends': 'Arkadaş etkinliği',
   'notifications.pref.letters': 'Mektuplar',
   'notifications.pref.messages': 'Mesajlar',

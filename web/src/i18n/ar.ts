@@ -3727,7 +3727,7 @@ export const ar: Catalogue = {
 
   // ---- notification preferences -------------------------------------------
   'notifications.title': 'الإشعارات',
-  'notifications.pref.streak': 'تذكيرات السلسلة',
+  'notifications.pref.streak': 'تذكيرات التعلّم',
   'notifications.pref.dailyStreak': 'السلسلة اليومية',
   'notifications.pref.dailyStreakHint': 'تعدّ أيامك المتتالية في الرئيسية وتذكّرك بالمواصلة.',
   'notifications.pref.friends': 'نشاط الأصدقاء',

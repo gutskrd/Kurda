@@ -1,19 +1,53 @@
 /**
- * Pure streak-reminder timing: for one user at one moment, whether to remind them and how, judged by their local
- * hour. The job runs hourly and only users whose local hour matches are sent one.
+ * Pure reminder rules: for one learner at one moment, whether to remind them, which kind, and in which words. The job
+ * runs hourly and only learners whose local hour matches are sent one. Adults with a streak hear about it; minors hear
+ * one gentle line a day while a streak lives (if they turned reminders on) and nothing after a lapse. After a lapse an
+ * adult hears a gentle line a day for a week, then one note that the reminders stop, then two "your place is saved"
+ * notes at two weeks and a month, and nothing more until they come back.
  */
-import { isAppLocale, type AppLocale } from '@kurda/shared';
+import { isAppLocale } from '@kurda/shared';
+import { dayDiff } from '../streaks/streak-logic.js';
+import { REMINDER_COPY, type ReminderCopy, type ReminderMessage } from './reminder-copy.js';
+
+export type { ReminderMessage } from './reminder-copy.js';
 
 /** Default send hour when we have no practice history for a user. */
-export const FALLBACK_HOUR = 19; // 7pm local
-export const LAST_CHANCE_HOUR = 22; // 2h before local midnight
+export const FALLBACK_HOUR = 19;
+/** The late nudge for a long streak, early enough to sit before most people's quiet hours and well before midnight. */
+export const LAST_CHANCE_HOUR = 21;
 export const LAST_CHANCE_MIN_STREAK = 7;
+/** Days after sign-up on which someone who has not begun yet hears a welcome. */
+export const WELCOME_DAYS = 3;
+/** Days after a lapse on which an adult still hears one gentle line a day. */
+export const LAPSED_DAYS = 7;
+/** The day after those, when one note says the daily reminders stop. */
+export const STOP_DAY = LAPSED_DAYS + 1;
+/** Days away on which an adult hears that their place is saved; after the last, nothing until they return. */
+export const SAVED_DAYS: readonly number[] = [14, 30];
+/** A streak this long is a habit: the reminder comes an hour after the usual time, a safety net rather than a cue. */
+export const HABIT_STREAK = 28;
+/** Words a learner heard are not used for them again within this many days, while others are left. */
+export const REPEAT_AFTER_DAYS = 7;
+/** How often a pick ignores how well each wording is followed, so every wording keeps being tried. */
+export const EXPLORE = 0.1;
+/** Sends' worth of the family's average a wording's own record starts from, so a handful of sends cannot crown one. */
+export const PRIOR_SENDS = 10;
 
-export type ReminderKind = 'primary' | 'last_chance';
+export type ReminderKind = 'primary' | 'last_chance' | 'welcome' | 'lapsed' | 'stop' | 'saved';
 
 export interface ReminderContext {
+  /** known to be 18 or over; minors hear no late nudge and nothing after a lapse */
+  adult: boolean;
+  /** the stored streak still holds today: its missed days fit the freezes held */
+  streakAlive: boolean;
   currentStreak: number;
-  practicedToday: boolean;
+  freezes: number;
+  /** whether they have ever learned or played; someone who never began hears only the welcome days */
+  started: boolean;
+  /** local days since they last learned or played, or since sign-up for someone who never began; 0 is today */
+  daysAway: number;
+  /** local days since sign-up */
+  accountDays: number;
   /** 0-23 in the user's timezone. */
   localHour: number;
   /** The user's most common practice hour (0-23), or null if unknown. */
@@ -26,131 +60,107 @@ export function preferredHour(historicalHour: number | null): number {
   return historicalHour;
 }
 
+/** The hour of the day's reminder: the usual hour, an hour later once the streak is a habit, so it lands only if missed. */
+export function reminderHour(ctx: Pick<ReminderContext, 'historicalHour' | 'currentStreak' | 'streakAlive'>): number {
+  const hour = preferredHour(ctx.historicalHour);
+  const habit = ctx.streakAlive && ctx.currentStreak >= HABIT_STREAK && ctx.historicalHour !== null;
+  return habit ? Math.min(hour + 1, 23) : hour;
+}
+
 /**
- * The reminder to send now, or null: never after practice today or without a live streak. The 22:00 nudge for streaks
- * of 7 or more (`last_chance` in the send log) beats the primary reminder when they coincide.
+ * The reminder to send now, or null. Never on a day already learned, nor on the day of sign-up. The 21:00 nudge goes
+ * only to an adult with a streak of 7 or more that no freeze would keep, and only when their usual hour is not later.
  */
 export function dueReminder(ctx: ReminderContext): ReminderKind | null {
-  if (ctx.practicedToday) return null;
-  if (ctx.currentStreak < 1) return null;
-  if (ctx.currentStreak >= LAST_CHANCE_MIN_STREAK && ctx.localHour === LAST_CHANCE_HOUR) {
-    return 'last_chance';
+  if (ctx.daysAway <= 0) return null;
+  const hour = reminderHour(ctx);
+  if (ctx.streakAlive && ctx.currentStreak >= 1) {
+    const late = ctx.adult && ctx.currentStreak >= LAST_CHANCE_MIN_STREAK && ctx.daysAway > ctx.freezes && hour <= LAST_CHANCE_HOUR;
+    if (late && ctx.localHour === LAST_CHANCE_HOUR) return 'last_chance';
+    return ctx.localHour === hour ? 'primary' : null;
   }
-  if (ctx.localHour === preferredHour(ctx.historicalHour)) return 'primary';
-  return null;
+  if (ctx.localHour !== hour) return null;
+  if (!ctx.started) return ctx.accountDays >= 1 && ctx.accountDays <= WELCOME_DAYS ? 'welcome' : null;
+  if (!ctx.adult) return null;
+  if (ctx.daysAway <= LAPSED_DAYS) return 'lapsed';
+  if (ctx.daysAway === STOP_DAY) return 'stop';
+  return SAVED_DAYS.includes(ctx.daysAway) ? 'saved' : null;
 }
 
-export interface ReminderMessage {
-  title: string;
-  body: string;
+/** A set of wordings for one situation; the streak's carry the number. */
+export type TemplateFamily = keyof ReminderCopy;
+
+/** Which wordings a kind uses: only adults hear their streak's length. */
+export function familyOf(kind: ReminderKind, adult: boolean): TemplateFamily {
+  switch (kind) {
+    case 'primary':
+      return adult ? 'streak' : 'gentle';
+    case 'last_chance':
+      return 'lastChance';
+    case 'welcome':
+      return 'welcome';
+    case 'lapsed':
+      return 'gentle';
+    case 'stop':
+      return 'stop';
+    case 'saved':
+      return 'saved';
+  }
 }
 
-interface ReminderCopy {
-  primary: (days: number) => ReminderMessage;
-  lastChance: ReminderMessage;
+/** The ids of a family's wordings, as the send log records them: `streak.0`, `streak.1`, … */
+export function templateIds(family: TemplateFamily): string[] {
+  return REMINDER_COPY.en[family].map((_, i) => `${family}.${i}`);
+}
+
+/** How often a wording was sent and followed by learning within two hours, summed over every learner. */
+export interface TemplateRecord {
+  sent: number;
+  followed: number;
 }
 
 /**
- * The copy in every app language. An invitation, not a warning: it gives the streak's length and how little today
- * needs, never what could be lost. It says "your streak is N days" rather than "you have learned N days in a row",
- * since Peyvok and freezes keep a streak too. Where a noun changes with the number the sentence picks the form or
- * isolates the number; Kurmancî, Soranî and Turkish keep the singular after a number.
+ * The wording for one learner: never one they heard in the last REPEAT_AFTER_DAYS while another is left, else the one
+ * heard longest ago. Among those it mostly takes the wording most often followed by learning, each record drawn toward
+ * the family's average by PRIOR_SENDS so a new one is not judged on a handful of sends, and EXPLORE of the time any of
+ * them, so the record keeps learning.
  */
-const REMINDER_COPY: Record<AppLocale, ReminderCopy> = {
-  en: {
-    primary: (n) => ({
-      title: 'A few minutes of Kurdish?',
-      body: `Your streak is ${n} ${n === 1 ? 'day' : 'days'}. One short lesson or practice counts for today.`,
-    }),
-    lastChance: {
-      title: 'There is still time today',
-      body: 'A short practice before midnight counts for today.',
-    },
-  },
-  ku: {
-    primary: (n) => ({
-      title: 'Çend xulek bi kurdî?',
-      body: `Rêzeya te ${n} roj e. Dersek an temrîneke kurt ji bo îro bes e.`,
-    }),
-    lastChance: {
-      title: 'Îro hê dem heye',
-      body: 'Temrîneke kurt berî nîvê şevê ji bo îro tê hesibandin.',
-    },
-  },
-  ckb: {
-    primary: (n) => ({
-      title: 'چەند خولەکێک بە کوردی؟',
-      body: `زنجیرەکەت ${n} ڕۆژە. وانەیەک یان ڕاهێنانێکی کورت بۆ ئەمڕۆ بەسە.`,
-    }),
-    lastChance: {
-      title: 'ئەمڕۆ هێشتا کات هەیە',
-      body: 'ڕاهێنانێکی کورت پێش نیوەشەو بۆ ئەمڕۆ هەژمار دەکرێت.',
-    },
-  },
-  ar: {
-    primary: (n) => ({
-      title: 'بضع دقائق من الكردية؟',
-      body: `أيام سلسلتك: ${n}. درس قصير أو تدريب واحد يكفي لليوم.`,
-    }),
-    lastChance: {
-      title: 'ما زال هناك وقت اليوم',
-      body: 'تدريب قصير قبل منتصف الليل يُحتسب لليوم.',
-    },
-  },
-  tr: {
-    primary: (n) => ({
-      title: 'Birkaç dakika Kürtçe?',
-      body: `Serin ${n} gün. Kısa bir ders ya da alıştırma bugün için yeterli.`,
-    }),
-    lastChance: {
-      title: 'Bugün için hâlâ vakit var',
-      body: 'Gece yarısından önce kısa bir alıştırma bugüne sayılır.',
-    },
-  },
-  de: {
-    primary: (n) => ({
-      title: 'Ein paar Minuten Kurdisch?',
-      body: `Deine Serie steht bei ${n} ${n === 1 ? 'Tag' : 'Tagen'}. Eine kurze Lektion oder Übung zählt für heute.`,
-    }),
-    lastChance: {
-      title: 'Heute ist noch Zeit',
-      body: 'Eine kurze Übung vor Mitternacht zählt für heute.',
-    },
-  },
-  fr: {
-    primary: (n) => ({
-      title: 'Quelques minutes de kurde ?',
-      body: `Ta série est de ${n} ${n === 1 ? 'jour' : 'jours'}. Une courte leçon ou un exercice compte pour aujourd’hui.`,
-    }),
-    lastChance: {
-      title: 'Il reste du temps aujourd’hui',
-      body: 'Un court exercice avant minuit compte pour aujourd’hui.',
-    },
-  },
-  es: {
-    primary: (n) => ({
-      title: '¿Unos minutos de kurdo?',
-      body: `Tu racha es de ${n} ${n === 1 ? 'día' : 'días'}. Una lección corta o una práctica cuenta para hoy.`,
-    }),
-    lastChance: {
-      title: 'Todavía hay tiempo hoy',
-      body: 'Una práctica corta antes de medianoche cuenta para hoy.',
-    },
-  },
-  nl: {
-    primary: (n) => ({
-      title: 'Een paar minuten Koerdisch?',
-      body: `Je reeks staat op ${n} ${n === 1 ? 'dag' : 'dagen'}. Een korte les of oefening telt voor vandaag.`,
-    }),
-    lastChance: {
-      title: 'Er is vandaag nog tijd',
-      body: 'Een korte oefening voor middernacht telt voor vandaag.',
-    },
-  },
-};
+export function pickTemplate(
+  family: TemplateFamily,
+  heard: ReadonlyMap<string, string>,
+  today: string,
+  record: ReadonlyMap<string, TemplateRecord>,
+  random: () => number = Math.random,
+): string {
+  const ids = templateIds(family);
+  const fresh = ids.filter((id) => {
+    const last = heard.get(id);
+    return last === undefined || dayDiff(last, today) >= REPEAT_AFTER_DAYS;
+  });
+  let pool = fresh;
+  if (pool.length === 0) {
+    // every one was heard lately: dates as 'YYYY-MM-DD' sort as text, so the first is the longest ago
+    const oldest = ids.map((id) => heard.get(id) ?? '').sort()[0];
+    pool = ids.filter((id) => heard.get(id) === oldest);
+  }
+  const anyOf = (list: string[]): string => list[Math.min(list.length - 1, Math.floor(random() * list.length))]!;
+  if (pool.length === 1 || random() < EXPLORE) return anyOf(pool);
+  const sum = (field: keyof TemplateRecord): number => ids.reduce((total, id) => total + (record.get(id)?.[field] ?? 0), 0);
+  const mean = sum('sent') > 0 ? sum('followed') / sum('sent') : 0.5;
+  const rate = (id: string): number => {
+    const r = record.get(id);
+    return ((r?.followed ?? 0) + PRIOR_SENDS * mean) / ((r?.sent ?? 0) + PRIOR_SENDS);
+  };
+  const best = Math.max(...pool.map(rate));
+  return anyOf(pool.filter((id) => rate(id) === best));
+}
 
-/** The copy for each reminder kind in the account's app language, English for anything the app does not speak. */
-export function reminderMessage(kind: ReminderKind, streak: number, locale?: string | null): ReminderMessage {
+/** A wording's words in the account's app language (English for anything the app does not speak); `streak` fills the number. */
+export function reminderMessage(template: string, streak: number, locale?: string | null): ReminderMessage {
   const copy = REMINDER_COPY[isAppLocale(locale) ? locale : 'en'];
-  return kind === 'last_chance' ? { ...copy.lastChance } : copy.primary(streak);
+  const [family, index] = template.split('.') as [string, string | undefined];
+  const known: TemplateFamily = family in copy ? (family as TemplateFamily) : 'gentle';
+  const list = copy[known];
+  const entry = list[Number(index)] ?? list[0]!;
+  return typeof entry === 'function' ? entry(streak) : { ...entry };
 }

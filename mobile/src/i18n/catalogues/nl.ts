@@ -1330,7 +1330,7 @@ export const nl: Catalog = {
   'notifications.filter.games': 'Spellen',
   'notifications.filter.progress': 'Voortgang',
   'notifications.filter.hevalo': 'Van Hevalo',
-  'notifications.pref.streak': 'Reeksherinneringen',
+  'notifications.pref.streak': 'Leerherinneringen',
   'notifications.pref.friends': 'Vriendenactiviteit',
   'notifications.pref.letters': 'Brieven',
   'notifications.pref.messages': 'Berichten',

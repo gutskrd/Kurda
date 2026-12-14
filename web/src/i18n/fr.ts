@@ -3737,7 +3737,7 @@ export const fr: Catalogue = {
 
   // ---- notification preferences -------------------------------------------
   'notifications.title': 'Notifications',
-  'notifications.pref.streak': 'Rappels de série',
+  'notifications.pref.streak': 'Rappels d’apprentissage',
   'notifications.pref.dailyStreak': 'Série quotidienne',
   'notifications.pref.dailyStreakHint': 'Compte tes jours d’affilée sur l’Accueil et te rappelle de continuer.',
   'notifications.pref.friends': 'Activité des amis',

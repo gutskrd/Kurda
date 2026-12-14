@@ -66,7 +66,7 @@ describe('notification settings', () => {
     testAuth.user = { ...before, knownAdult: true };
     try {
       renderWithProviders(<NotificationsScreen onExit={() => undefined} />);
-      expect(await screen.findByRole('switch', { name: 'Streak reminders' })).toBeTruthy();
+      expect(await screen.findByRole('switch', { name: 'Learning reminders' })).toBeTruthy();
       expect(screen.queryByText('Counts your days in a row on Home and reminds you to keep going.')).toBeNull();
     } finally {
       testAuth.user = before;

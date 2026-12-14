@@ -3752,7 +3752,7 @@ export const ckb: Catalogue = {
 
   // ---- notification preferences -------------------------------------------
   'notifications.title': 'ئاگادارکردنەوەکان',
-  'notifications.pref.streak': 'بیرخستنەوەی زنجیرە',
+  'notifications.pref.streak': 'بیرخستنەوەی فێربوون',
   'notifications.pref.dailyStreak': 'زنجیرەی ڕۆژانە',
   'notifications.pref.dailyStreakHint': 'لە سەرەتا ڕۆژە لە دوای یەکەکانت دەژمێرێت و بیرت دەخاتەوە بەردەوام بیت.',
   'notifications.pref.friends': 'چالاکیی هاوڕێکان',

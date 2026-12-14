@@ -3844,7 +3844,7 @@ export const en = {
 
   // ---- notification preferences -------------------------------------------
   'notifications.title': 'Notifications',
-  'notifications.pref.streak': 'Streak reminders',
+  'notifications.pref.streak': 'Learning reminders',
   'notifications.pref.dailyStreak': 'Daily streak',
   'notifications.pref.dailyStreakHint': 'Counts your days in a row on Home and reminds you to keep going.',
   'notifications.pref.friends': 'Friend activity',

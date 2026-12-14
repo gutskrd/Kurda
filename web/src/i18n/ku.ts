@@ -3749,7 +3749,7 @@ export const ku: Catalogue = {
 
   // ---- notification preferences -------------------------------------------
   'notifications.title': 'Agahdarî',
-  'notifications.pref.streak': 'Bîrxistinên rêzeyê',
+  'notifications.pref.streak': 'Bîrxistinên fêrbûnê',
   'notifications.pref.dailyStreak': 'Rêzeya rojane',
   'notifications.pref.dailyStreakHint': 'Li Malê rojên te yên li pey hev dihejmêre û bîra te tîne ku berdewam bikî.',
   'notifications.pref.friends': 'Çalakiya hevalan',

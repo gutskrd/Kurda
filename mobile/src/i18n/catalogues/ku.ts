@@ -1333,7 +1333,7 @@ export const ku: Catalog = {
   'notifications.filter.games': 'Lîstik',
   'notifications.filter.progress': 'Pêşketin',
   'notifications.filter.hevalo': 'Ji Hevalo',
-  'notifications.pref.streak': 'Bîrxistinên rêzeyê',
+  'notifications.pref.streak': 'Bîrxistinên fêrbûnê',
   'notifications.pref.friends': 'Çalakiya hevalan',
   'notifications.pref.letters': 'Name',
   'notifications.pref.messages': 'Peyam',

@@ -1332,7 +1332,7 @@ export const ckb: Catalog = {
   'notifications.filter.games': 'یارییەکان',
   'notifications.filter.progress': 'پێشکەوتن',
   'notifications.filter.hevalo': 'لە Hevaloوە',
-  'notifications.pref.streak': 'بیرخستنەوەی زنجیرە',
+  'notifications.pref.streak': 'بیرخستنەوەی فێربوون',
   'notifications.pref.friends': 'چالاکیی هاوڕێکان',
   'notifications.pref.letters': 'نامەگۆڕینەوە',
   'notifications.pref.messages': 'پەیامەکان',

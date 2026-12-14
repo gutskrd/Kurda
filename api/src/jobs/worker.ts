@@ -19,7 +19,7 @@ import { makeRecordsRetentionJob } from './retention-jobs.js';
 import { WalletReconciler } from '../wallet/reconcile.js';
 import { makePushSendJob, pushRecorded } from './push-jobs.js';
 import { letterPushStillNews } from '../letters/notice.js';
-import { PushService } from '../push/service.js';
+import { PushService, redisNudgeCap } from '../push/service.js';
 import { DeviceTokenService } from '../push/tokens-service.js';
 import { createPushProvider } from '../push/provider.js';
 import { NotificationPrefsService } from '../notifications/prefs-service.js';
@@ -76,12 +76,14 @@ export function buildRegistry(config?: AppConfig, log?: pino.Logger): JobRegistr
     if (storage) {
       registry.register(makeExportJob(gdpr));
     }
-    // Queued push delivery, gated by preferences and a parent's switches at delivery time.
+    const redis = config.REDIS_URL ? createRedis(config) : undefined;
+    // Queued push delivery, gated by preferences, a parent's switches and the day's few nudges at delivery time.
     const push = new PushService(
       new DeviceTokenService(pool),
       createPushProvider(config, log),
       new NotificationPrefsService(pool),
       (userId, notification) => pushMutedByParent(pool, userId, notification),
+      redis ? redisNudgeCap(redis) : undefined,
     );
     const queue = config.REDIS_URL ? JobQueue.create(config) : null;
     // That check can find a link whose time is up and end it here, so its notices and the parent's email go as on the API.
@@ -96,7 +98,6 @@ export function buildRegistry(config?: AppConfig, log?: pino.Logger): JobRegistr
     );
     // The league week (Monday's settle, Wednesday's merge) and the badges' nightly rarity and daily push. Promotion news
     // goes through the queue as ordinary pushes; a badge a settle unlocks is celebrated on the API instances via the bus.
-    const redis = config.REDIS_URL ? createRedis(config) : undefined;
     const inbox = new InboxService(pool);
     const bus = redis ? new RedisRoomPublisher(redis) : null;
     const { leagues, badges } = createProgression(pool, {

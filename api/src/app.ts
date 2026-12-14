@@ -58,7 +58,7 @@ import { setupSecurityHeaders } from './plugins/security-headers.js';
 import { setupValidation } from './plugins/validation.js';
 import { dailyFreePlayCounted, setDailyPlayCounted } from './plus/daily-play.js';
 import { createPushProvider } from './push/provider.js';
-import { PushService } from './push/service.js';
+import { PushService, redisNudgeCap } from './push/service.js';
 import { DeviceTokenService } from './push/tokens-service.js';
 import { setupRateLimit } from './ratelimit/plugin.js';
 import { MemoryRateLimitStore, RedisRateLimitStore } from './ratelimit/store.js';
@@ -241,11 +241,17 @@ export function buildApp(config: AppConfig, options: BuildAppOptions = {}): Fast
     const friends = new FriendService(app.db);
     const activity = new ActivityService(app.db, friends);
 
-    // Push: device tokens and queued delivery, gated by category preferences and quiet hours at delivery; set up here
+    // Push: device tokens and queued delivery, gated by category preferences, quiet hours and the day's few nudges at delivery; set up here
     // because league and badge news below goes through it.
     const deviceTokens = new DeviceTokenService(app.db);
     const notificationPrefs = new NotificationPrefsService(app.db);
-    const push = new PushService(deviceTokens, createPushProvider(config, app.log), notificationPrefs, (uid, n) => pushMutedByParent(app.db, uid, n));
+    const push = new PushService(
+      deviceTokens,
+      createPushProvider(config, app.log),
+      notificationPrefs,
+      (uid, n) => pushMutedByParent(app.db, uid, n),
+      app.redis ? redisNudgeCap(app.redis) : undefined,
+    );
     const inbox = new InboxService(app.db);
 
     const progression = registerProgression(app, config, { earn, activity, push, inbox });

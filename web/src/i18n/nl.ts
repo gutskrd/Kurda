@@ -3740,7 +3740,7 @@ export const nl: Catalogue = {
 
   // ---- notification preferences -------------------------------------------
   'notifications.title': 'Meldingen',
-  'notifications.pref.streak': 'Reeksherinneringen',
+  'notifications.pref.streak': 'Leerherinneringen',
   'notifications.pref.dailyStreak': 'Dagreeks',
   'notifications.pref.dailyStreakHint': 'Telt op Start je dagen op rij en herinnert je eraan om door te gaan.',
   'notifications.pref.friends': 'Vriendenactiviteit',

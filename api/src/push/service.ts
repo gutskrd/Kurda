@@ -1,3 +1,5 @@
+import type { Redis } from 'ioredis';
+import { localDay } from '@kurda/shared';
 import { batchMessages } from './batching.js';
 import type { PushMessage, PushProvider } from './provider.js';
 import { pushText } from './texts.js';
@@ -21,9 +23,9 @@ export interface DeliveryReport {
 }
 
 /**
- * How long a push may wait for an offline phone before it is not worth showing. A streak reminder is about today, so
- * it lapses after two hours (the later one goes at 22:00, so never after midnight); everything else keeps the
- * service's default.
+ * How long a push may wait for an offline phone before it is not worth showing. A reminder is about today, so it
+ * lapses after two hours (the latest goes at 21:00, so never after midnight); everything else keeps the service's
+ * default.
  */
 const FRESH_FOR: Partial<Record<NotificationCategory, number>> = {
   streak: 2 * 60 * 60,
@@ -37,10 +39,42 @@ const FRESH_FOR: Partial<Record<NotificationCategory, number>> = {
  */
 export const HELD_IN_QUIET: ReadonlySet<NotificationCategory> = new Set(['letters']);
 
-/** The delivery-time preference gate. */
+/**
+ * The pushes Hevalo sends of its own accord: reminders, league and badge news, garden news, events and offers. A person
+ * hears at most DAILY_NUDGES of these a day, whatever their mix. A person reaching you (a message, a letter, a friend or
+ * family notice, a game invite) is never held back by it.
+ */
+export const NUDGE_CATEGORIES: ReadonlySet<NotificationCategory> = new Set(['streak', 'progress', 'garden', 'events', 'marketing']);
+export const DAILY_NUDGES = 3;
+
+/** Counts a person's nudges on their local day; `take` says whether one more may go, and counts it if so. */
+export interface NudgeCap {
+  take(userId: string, day: string): Promise<boolean>;
+}
+
+/**
+ * The cap kept in Redis, one counter per person and day that lapses two days on. A counter that cannot be read lets the
+ * push through: a lost count costs one extra push, a stuck one would silence everyone.
+ */
+export function redisNudgeCap(redis: Pick<Redis, 'multi'>, limit = DAILY_NUDGES): NudgeCap {
+  return {
+    async take(userId, day) {
+      const key = `push:nudges:${userId}:${day}`;
+      try {
+        const res = await redis.multi().incr(key).expire(key, 2 * 24 * 60 * 60).exec();
+        const count = Number(res?.[0]?.[1] ?? 0);
+        return count <= limit;
+      } catch {
+        return true;
+      }
+    },
+  };
+}
+
 /** Whether something other than the person's own settings keeps a push from them: a parent's switch (parental/supervision.ts). */
 export type PushMute = (userId: string, notification: Notification) => Promise<boolean>;
 
+/** The delivery-time preference gate. */
 export interface NotificationGate {
   allows(userId: string, category: NotificationCategory, at?: Date): Promise<boolean>;
   /** when a push held back only by quiet hours could go (notifications/prefs-service.ts) */
@@ -58,6 +92,7 @@ export class PushService {
     private readonly provider: PushProvider,
     private readonly gate?: NotificationGate,
     private readonly muted?: PushMute,
+    private readonly cap?: NudgeCap,
   ) {}
 
   /** Send to every device of `userId`; returns counts sent + pruned. */
@@ -72,6 +107,10 @@ export class PushService {
 
     const { devices, locale, timeZone } = await this.tokens.recipient(userId);
     if (devices.length === 0) return { sent: 0, pruned: 0 };
+    // counted only once it would reach a phone, so a push nobody could receive takes no place in the day's few
+    if (this.cap && NUDGE_CATEGORIES.has(notification.category) && !(await this.cap.take(userId, localDay(new Date(), timeZone ?? 'UTC')))) {
+      return { sent: 0, pruned: 0, suppressed: true };
+    }
 
     // Worded at sending in the reader's current language (texts.ts); the notice keeps its English for the list, which the apps word themselves.
     const { title, body } = pushText(notification, { userId, locale, timeZone }) ?? notification;

@@ -3740,7 +3740,7 @@ export const es: Catalogue = {
 
   // ---- notification preferences -------------------------------------------
   'notifications.title': 'Notificaciones',
-  'notifications.pref.streak': 'Recordatorios de racha',
+  'notifications.pref.streak': 'Recordatorios de aprendizaje',
   'notifications.pref.dailyStreak': 'Racha diaria',
   'notifications.pref.dailyStreakHint': 'Cuenta tus días seguidos en Inicio y te recuerda que sigas.',
   'notifications.pref.friends': 'Actividad de amigos',

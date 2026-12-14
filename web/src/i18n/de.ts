@@ -3752,7 +3752,7 @@ export const de: Catalogue = {
 
   // ---- notification preferences -------------------------------------------
   'notifications.title': 'Mitteilungen',
-  'notifications.pref.streak': 'Serien-Erinnerungen',
+  'notifications.pref.streak': 'Lernerinnerungen',
   'notifications.pref.dailyStreak': 'Tagesserie',
   'notifications.pref.dailyStreakHint': 'Zählt auf der Startseite deine Tage in Folge und erinnert dich, dranzubleiben.',
   'notifications.pref.friends': 'Aktivität von Freunden',
