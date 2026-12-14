@@ -76,6 +76,8 @@ interface Props {
   lastHeart?: boolean;
   /** A light word under a costly miss that mistakes are how words are learnt (player.ts `missLine`). */
   missLine?: TranslationKey | null;
+  /** A right first answer to an item most learners at this level miss, which earns a word of its own. */
+  hardWon?: boolean;
 }
 
 /**
@@ -112,6 +114,7 @@ export function FeedbackFooter({
   putAway = null,
   lastHeart = false,
   missLine = null,
+  hardWon = false,
 }: Props) {
   const { colors } = useTheme();
   const valley = useValley();
@@ -241,6 +244,7 @@ export function FeedbackFooter({
         </View>
       ) : null}
       {hint ? <Text style={[styles.note, dir.text, { color: colors.textPrimary }]}>{hint}</Text> : null}
+      {hardWon ? <Text style={[styles.note, dir.text, { color: colors.textPrimary }]}>{t('lesson.hardOneRight')}</Text> : null}
       {feedback.comesBack ? <Text style={[styles.note, dir.text, { color: colors.textPrimary }]}>{t('lesson.comesBack')}</Text> : null}
       {missLine ? <Text style={[styles.note, dir.text, { color: colors.textSecondary }]}>{t(missLine)}</Text> : null}
       {lastHeart ? <Text style={[styles.note, dir.text, { color: colors.textPrimary }]}>{t('hearts.last')}</Text> : null}

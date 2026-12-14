@@ -2099,6 +2099,8 @@ export const nl: Catalogue = {
   'lesson.tips': 'Tips',
   'lesson.secondTry': 'Tweede poging',
   'lesson.reviewItem': 'Uit een eerdere les',
+  'lesson.hardOne': 'Een lastige',
+  'lesson.hardOneRight': 'Dat was een lastige, en je had hem goed.',
   'lesson.savedAsYouGo': 'Elk antwoord wordt bewaard zodra je het geeft, dus je kunt weggaan en binnen een dag verdergaan waar je was.',
   'lesson.check': 'Controleren',
   'lesson.checking': 'Controleren…',

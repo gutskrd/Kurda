@@ -715,7 +715,13 @@ export function SessionPlayer({
         ) : state.status !== 'finished' && ex ? (
           // Keyed by the turn, so each exercise rises into place as it comes (styles/motion.css).
           <div className="lesson-stage" key={`stage-${state.index}`}>
-            {reask ? <p className="lesson-badge">{t('lesson.secondTry')}</p> : ex.review && <p className="lesson-badge">{t('lesson.reviewItem')}</p>}
+            {reask ? (
+              <p className="lesson-badge">{t('lesson.secondTry')}</p>
+            ) : ex.review ? (
+              <p className="lesson-badge">{t('lesson.reviewItem')}</p>
+            ) : (
+              ex.hard && <p className="lesson-badge">{t('lesson.hardOne')}</p>
+            )}
             {/* The lesson's name in small capitals over each question (the h1 says it to screen readers), or a new-words badge. */}
             {ex.newWords?.length && !reask ? (
               <NewWordBadge count={ex.newWords.length} />
@@ -771,6 +777,7 @@ export function SessionPlayer({
             run={extras.run}
             lastHeart={lastHeart}
             misses={misses}
+            hardWon={!!ex.hard && shownFeedback.accepted && !reask}
             onWhy={grammarMd ? () => setTips(true) : null}
             onContinue={next}
           />

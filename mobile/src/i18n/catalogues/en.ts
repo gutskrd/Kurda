@@ -2978,6 +2978,8 @@ export const en: Catalog = {
   // ---- end mobile-ranks ----
   'lesson.secondTry': 'One more try: it’s practice only and doesn’t change your score',
   'lesson.reviewItem': 'From an earlier lesson: a quick look back so it stays with you',
+  'lesson.hardOne': 'A hard one: many learners miss it at first, so take your time',
+  'lesson.hardOneRight': 'That was a hard one, and you got it.',
   'lesson.inARow': '{count} in a row',
   'lesson.comesBack': 'This one will come back in a moment.',
   'lesson.hearIt': 'Hear it',

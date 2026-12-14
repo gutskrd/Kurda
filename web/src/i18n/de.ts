@@ -2105,6 +2105,8 @@ export const de: Catalogue = {
   'lesson.tips': 'Tipps',
   'lesson.secondTry': 'Zweiter Versuch',
   'lesson.reviewItem': 'Aus einer früheren Lektion',
+  'lesson.hardOne': 'Eine knifflige',
+  'lesson.hardOneRight': 'Die war knifflig, und du hattest sie richtig.',
   'lesson.savedAsYouGo': 'Jede Antwort wird gespeichert, sobald du sie gibst – du kannst gehen und innerhalb eines Tages dort weitermachen, wo du aufgehört hast.',
   'lesson.check': 'Prüfen',
   'lesson.checking': 'Wird geprüft…',

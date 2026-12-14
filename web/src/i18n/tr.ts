@@ -2094,6 +2094,8 @@ export const tr: Catalogue = {
   'lesson.tips': 'İpuçları',
   'lesson.secondTry': 'İkinci deneme',
   'lesson.reviewItem': 'Önceki bir dersten',
+  'lesson.hardOne': 'Zor bir soru',
+  'lesson.hardOneRight': 'Zor bir soruydu ve bildin.',
   'lesson.savedAsYouGo': 'Her yanıt verdiğin anda kaydedilir; çıkıp bir gün içinde kaldığın yere dönebilirsin.',
   'lesson.check': 'Kontrol et',
   'lesson.checking': 'Kontrol ediliyor…',

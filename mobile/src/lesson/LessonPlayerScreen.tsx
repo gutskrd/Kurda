@@ -947,6 +947,8 @@ function SessionPlayerBody({
           <Text style={[styles.reask, dir.text, { color: colors.textSecondary }]}>{t('lesson.secondTry')}</Text>
         ) : ex?.review ? (
           <Text style={[styles.reask, dir.text, { color: colors.textSecondary }]}>{t('lesson.reviewItem')}</Text>
+        ) : ex?.hard ? (
+          <Text style={[styles.reask, dir.text, { color: colors.textSecondary }]}>{t('lesson.hardOne')}</Text>
         ) : null}
         {state.hearts ? <HeartsHint top={headerHeight} gone={heartsOpen} /> : null}
 
@@ -1075,6 +1077,7 @@ function SessionPlayerBody({
               onContinue={goOn}
               lastHeart={lastHeart}
               missLine={missLine(state.feedback, misses, lastHeart)}
+              hardWon={!!ex?.hard && !!state.feedback?.accepted && !reask}
             />
           </PressAtOnce>
         )}

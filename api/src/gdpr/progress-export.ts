@@ -4,9 +4,10 @@ import type pg from 'pg';
  * A learner's progress for their data export: XP and what counted, league tier and weeks, streaks, repairs and
  * milestones, their Zêr and its ledger, members' boxes, the gift bag and their gift limit, potions, badges, old achievements, the
  * rated games behind ranked badges, archived league seasons, shelved stories and reading progress, saved words, lessons
- * with their answers, the review schedule, learning-game rounds and ladders, riddles, and the village's levels. Stories
- * and words are named by what the learner saw (slug, title, headword, dialect), not row ids. Only their own rows;
- * ratings and Game Ranks seasons are the export's `gameRanks` (ranks/gdpr.ts).
+ * with their answers, the review schedule and how able the difficulty model judges them, learning-game rounds and
+ * ladders, riddles, and the village's levels. Stories and words are named by what the learner saw (slug, title,
+ * headword, dialect), not row ids. Only their own rows; ratings and Game Ranks seasons are the export's `gameRanks`
+ * (ranks/gdpr.ts).
  */
 type Executor = Pick<pg.Pool, 'query'>;
 
@@ -124,6 +125,11 @@ export async function exportProgress(db: Executor, userId: string): Promise<Reco
            FROM review_items WHERE user_id = $1 ORDER BY created_at DESC LIMIT ${EXPORT_REVIEW_ITEMS_MAX + 1}`,
       ),
       EXPORT_REVIEW_ITEMS_MAX,
+    ),
+    // How able the difficulty model judges them in each course, from their graded first answers (review/difficulty.ts).
+    learnerAbility: await q(
+      `SELECT c.slug AS course, a.ability, a.answers, a.updated_at
+         FROM learner_ability a JOIN courses c ON c.id = a.course_id WHERE a.user_id = $1 ORDER BY c.slug`,
     ),
     // Learning-game rounds as played (not item answers, which are content) and ladder heights.
     learningGames: await q(

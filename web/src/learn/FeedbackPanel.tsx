@@ -113,6 +113,7 @@ export function FeedbackPanel({
   run = null,
   lastHeart = false,
   misses = 0,
+  hardWon = false,
   onWhy = null,
   onContinue,
 }: {
@@ -139,6 +140,8 @@ export function FeedbackPanel({
   lastHeart?: boolean;
   /** This was a first miss of a kind that costs a heart, the session's `misses`-th; 0 for any other answer. */
   misses?: number;
+  /** A right first answer to an item most learners at this level miss, which earns a word of its own. */
+  hardWon?: boolean;
   /** Opens the skill's Tips, when it has them. */
   onWhy?: (() => void) | null;
   onContinue: () => void;
@@ -246,6 +249,7 @@ export function FeedbackPanel({
           )}
           {hint && <p className="lesson-hint-line">{hint}</p>}
 
+          {hardWon && <p className="lesson-note">{t('lesson.hardOneRight')}</p>}
           {feedback.comesBack && <p className="lesson-note">{t('lesson.fb.comesBack')}</p>}
           {feedback.reask && <p className="lesson-note">{t('lesson.fb.reaskNote')}</p>}
           {lastHeart && <p className="lesson-note lesson-last-heart">{t('lesson.hearts.last')}</p>}

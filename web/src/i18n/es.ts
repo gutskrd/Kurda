@@ -2096,6 +2096,8 @@ export const es: Catalogue = {
   'lesson.tips': 'Consejos',
   'lesson.secondTry': 'Segundo intento',
   'lesson.reviewItem': 'De una lección anterior',
+  'lesson.hardOne': 'Una difícil',
+  'lesson.hardOneRight': 'Era difícil y la acertaste.',
   'lesson.savedAsYouGo': 'Cada respuesta se guarda en cuanto la das, así que puedes salir y volver en el plazo de un día a donde lo dejaste.',
   'lesson.check': 'Comprobar',
   'lesson.checking': 'Comprobando…',

@@ -32,6 +32,7 @@ import type { ExerciseType } from '../content/repository.js';
 import { SESSION_TTL_HOURS, heartsDueSql, type LessonSessionService, type SessionResults } from '../content/sessions.js';
 import { modelAudiosAfterAnswer, recordingSizes } from '../lessonaudio/delivery.js';
 import { assertNotPaused, countOfflineMinutes } from '../parental/supervision.js';
+import { rateFirstAnswer } from '../review/difficulty.js';
 import { ReviewService, feedsReview } from '../review/service.js';
 import { qualityFromVerdict } from '../review/sm2.js';
 
@@ -252,6 +253,11 @@ export class OfflineService {
         );
         for (const [exerciseId, g] of graded) {
           if (feedsReview(g.type)) await this.reviews.record(userId, exerciseId, qualityFromVerdict(g.verdict, g.accepted), now, client);
+        }
+        // in exercise order, so syncs by two learners never wait on each other's exercises (`rateFirstAnswer`)
+        for (const exerciseId of [...graded.keys()].sort()) {
+          const g = graded.get(exerciseId)!;
+          if (feedsReview(g.type)) await rateFirstAnswer(client, userId, exerciseId, g.accepted);
         }
         await countOfflineMinutes(client, userId, started, minutes);
         await client.query('COMMIT');

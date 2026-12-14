@@ -289,6 +289,30 @@ describe('a look back from an earlier lesson', () => {
   });
 });
 
+describe('a hard one', () => {
+  it('names an item most learners miss, and a right first answer to it earns a word of its own', async () => {
+    serve({ 'POST /sessions/s1/answers': right });
+    play({ sessionId: 's1', exercises: [{ ...typed('h', 'apple'), hard: true }, ...EXERCISES], answered: {}, hearts: { left: 3, max: 3 } }, { potions: 2 });
+    expect(await screen.findByText('A hard one')).toBeInTheDocument();
+    await answer('sêv');
+    const sheet = await screen.findByRole('region', { name: 'Feedback' });
+    expect(within(sheet).getByText('That was a hard one, and you got it.')).toBeInTheDocument();
+    await userEvent.click(within(sheet).getByRole('button', { name: 'Continue' }));
+    await screen.findByText('hello');
+    expect(screen.queryByText('A hard one')).toBeNull();
+  });
+
+  it('says nothing extra after a miss, and the earlier-lesson label wins over it', async () => {
+    serve({ 'POST /sessions/s1/answers': { ...wrong, hearts: { left: 2, max: 3 } } });
+    play({ sessionId: 's1', exercises: [{ ...typed('h', 'apple'), hard: true, review: true }, ...EXERCISES], answered: {}, hearts: { left: 3, max: 3 } }, { potions: 2 });
+    expect(await screen.findByText('From an earlier lesson')).toBeInTheDocument();
+    expect(screen.queryByText('A hard one')).toBeNull();
+    await answer('nope');
+    const sheet = await screen.findByRole('region', { name: 'Feedback' });
+    expect(within(sheet).queryByText('That was a hard one, and you got it.')).toBeNull();
+  });
+});
+
 describe('the light word after a miss', () => {
   it('follows a heart-costing miss with a line of its own, a different one each time', async () => {
     serve({ 'POST /sessions/s1/answers': (body: unknown) => ({ ...wrong, hearts: { left: (body as { exerciseId: string }).exerciseId === 'a' ? 2 : 1, max: 3 } }) });

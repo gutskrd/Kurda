@@ -20,6 +20,7 @@ import { XpService, lessonCompletionXp } from '../xp/service.js';
 import { StreakService, type SessionStreak, type StreakSummary } from '../streaks/service.js';
 import { answeredTodaySql, countsAsLearning, localDate, safeTimeZone } from '../streaks/streak-logic.js';
 import { DailyGoalService } from '../goals/service.js';
+import { rateFirstAnswer } from '../review/difficulty.js';
 import { ReviewService, feedsReview } from '../review/service.js';
 import { qualityFromVerdict } from '../review/sm2.js';
 import type { MilestoneRecorder } from '../achievements/service.js';
@@ -594,6 +595,8 @@ export class PracticeService {
         const quality = qualityFromVerdict(result.verdict, result.accepted);
         await this.reviews.record(userId, exerciseId, quality, new Date(), client);
       }
+      // A jump test's answers still say how able the learner is and how hard the item is.
+      if (feedsReview(ex.type)) await rateFirstAnswer(client, userId, exerciseId, result.accepted);
       await client.query('COMMIT');
     } catch (err) {
       await client.query('ROLLBACK').catch(() => undefined);

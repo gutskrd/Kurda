@@ -2090,6 +2090,8 @@ export const ar: Catalogue = {
   'lesson.tips': 'نصائح',
   'lesson.secondTry': 'محاولة ثانية',
   'lesson.reviewItem': 'من درس سابق',
+  'lesson.hardOne': 'سؤال صعب',
+  'lesson.hardOneRight': 'كان سؤالًا صعبًا، وأجبت عنه.',
   'lesson.savedAsYouGo': 'تُحفظ كل إجابة فور تقديمها، فيمكنك المغادرة والعودة خلال يوم إلى حيث توقفت.',
   'lesson.check': 'تحقّق',
   'lesson.checking': 'جارٍ التحقّق…',

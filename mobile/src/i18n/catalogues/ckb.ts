@@ -2982,6 +2982,8 @@ export const ckb: Catalog = {
   // ---- end mobile-ranks ----
   'lesson.secondTry': 'جارێکی تر: تەنها بۆ ڕاهێنان، ناژمێردرێت',
   'lesson.reviewItem': 'لە وانەکانی پێشووەوە: بیرخستنەوەیەکی کورت بۆ ئەوەی لە یادت بمێنێت',
+  'lesson.hardOne': 'پرسیارێکی قورس: زۆر کەس یەکەم جار هەڵە دەکەن، پەلە مەکە',
+  'lesson.hardOneRight': 'پرسیارێکی قورس بوو، و زانیت.',
   'lesson.inARow': '{count} لەسەر یەک',
   'lesson.comesBack': 'ئەم پرسیارە دوای چەند پرسیارێک دەگەڕێتەوە.',
   'lesson.hearIt': 'گوێ بگرە',

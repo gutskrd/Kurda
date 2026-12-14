@@ -2982,6 +2982,8 @@ export const fr: Catalog = {
   // ---- end mobile-ranks ----
   'lesson.secondTry': 'Encore un essai : juste pour t’entraîner, il ne change pas ton score',
   'lesson.reviewItem': 'D’une leçon précédente : un petit rappel pour que ça reste',
+  'lesson.hardOne': 'Une corsée : beaucoup la ratent au début, alors prends ton temps',
+  'lesson.hardOneRight': 'Elle était corsée, et tu l’as eue.',
   'lesson.inARow': '{count} d’affilée',
   'lesson.comesBack': 'Cette question reviendra dans un instant.',
   'lesson.hearIt': 'Écouter',

@@ -2106,6 +2106,8 @@ export const ku: Catalogue = {
   'lesson.tips': 'Şîret',
   'lesson.secondTry': 'Ceribandina duyem',
   'lesson.reviewItem': 'Ji dersên berê',
+  'lesson.hardOne': 'Pirsek dijwar',
+  'lesson.hardOneRight': 'Ev pirsek dijwar bû, û te zanî.',
   'lesson.savedAsYouGo': 'Her bersiv di cih de tê tomarkirin, ji ber vê tu dikarî derkevî û di nav rojekê de vegerî cihê ku lê mayî.',
   'lesson.check': 'Kontrol bike',
   'lesson.checking': 'Tê kontrolkirin…',

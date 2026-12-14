@@ -2931,6 +2931,8 @@ export type TranslationKey =
   | 'time.daysAgo'
   | 'lesson.secondTry'
   | 'lesson.reviewItem'
+  | 'lesson.hardOne'
+  | 'lesson.hardOneRight'
   | 'lesson.inARow'
   | 'lesson.comesBack'
   | 'lesson.hearIt'

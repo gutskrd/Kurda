@@ -2976,6 +2976,8 @@ export const ar: Catalog = {
   // ---- end mobile-ranks ----
   'lesson.secondTry': 'محاولة أخرى: للتدريب فقط، لا تغيّر نتيجتك',
   'lesson.reviewItem': 'من درس سابق: مراجعة سريعة حتى يبقى في ذهنك',
+  'lesson.hardOne': 'سؤال صعب: كثيرون يخطئون فيه أول مرة، فخذ وقتك',
+  'lesson.hardOneRight': 'كان سؤالًا صعبًا، وأجبت عنه.',
   'lesson.inARow': '{count} على التوالي',
   'lesson.comesBack': 'سيعود هذا السؤال بعد قليل.',
   'lesson.hearIt': 'استمع',

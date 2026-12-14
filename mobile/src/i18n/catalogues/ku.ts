@@ -2984,6 +2984,8 @@ export const ku: Catalog = {
   // ---- end mobile-ranks ----
   'lesson.secondTry': 'Careke din: tenê ji bo fêrbûnê, nayê hejmartin',
   'lesson.reviewItem': 'Ji dersên berê: bîranînek kurt, da ku di bîra te de bimîne',
+  'lesson.hardOne': 'Pirsek dijwar: gelek kes cara pêşî şaş dibin, lez neke',
+  'lesson.hardOneRight': 'Ev pirsek dijwar bû, û te zanî.',
   'lesson.inARow': '{count} li pey hev',
   'lesson.comesBack': 'Ev pirs piştî çend pirsan dîsa tê.',
   'lesson.hearIt': 'Guhdarî bike',

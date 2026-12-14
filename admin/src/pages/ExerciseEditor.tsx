@@ -24,10 +24,13 @@ export function ExerciseCard({
   onMove,
   onRemove,
   recordHref,
+  record = null,
 }: {
   index: number;
   count: number;
   exercise: Exercise;
+  /** How this exercise has gone for learners, in one line (lessons.ts `recordLine`); null before anyone answers it. */
+  record?: string | null;
   /** A conversation's recording page: null while it is not saved yet, so there is nothing there to record. */
   recordHref?: string | null;
   /** Problems in this exercise, paths inside its payload ('prompt', 'options.1'). */
@@ -93,6 +96,7 @@ export function ExerciseCard({
           </div>
         )}
       </header>
+      {record && <p className="ex-record">{record}</p>}
 
       <div className="ex-body">
         {!readOnly && (

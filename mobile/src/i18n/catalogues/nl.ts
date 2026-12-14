@@ -2978,6 +2978,8 @@ export const nl: Catalog = {
   // ---- end mobile-ranks ----
   'lesson.secondTry': 'Nog een poging: alleen om te oefenen, je score verandert niet',
   'lesson.reviewItem': 'Uit een eerdere les: even terugkijken, zodat het blijft hangen',
+  'lesson.hardOne': 'Een lastige: veel mensen hebben hem eerst fout, dus neem de tijd',
+  'lesson.hardOneRight': 'Dat was een lastige, en je had hem goed.',
   'lesson.inARow': '{count} op rij',
   'lesson.comesBack': 'Deze komt zo nog een keer terug.',
   'lesson.hearIt': 'Beluisteren',

@@ -2988,6 +2988,8 @@ export const de: Catalog = {
   // ---- end mobile-ranks ----
   'lesson.secondTry': 'Noch ein Versuch – nur zum Üben, er zählt nicht für dein Ergebnis',
   'lesson.reviewItem': 'Aus einer früheren Lektion: ein kurzer Blick zurück, damit es bleibt',
+  'lesson.hardOne': 'Eine knifflige: Viele liegen hier anfangs daneben, also lass dir Zeit',
+  'lesson.hardOneRight': 'Die war knifflig, und du hattest sie richtig.',
   'lesson.inARow': '{count} in Folge',
   'lesson.comesBack': 'Diese Aufgabe kommt gleich noch einmal.',
   'lesson.hearIt': 'Anhören',

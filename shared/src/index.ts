@@ -104,6 +104,23 @@ export {
   potionFills,
   type Hearts,
 } from './lesson-hearts.js';
+/** How hard each exercise is and how able each learner is, nudged after every first answer. */
+export {
+  HARD_BELOW,
+  HARD_MIN_ANSWERS,
+  SKILL_LIMIT,
+  START_ABILITY,
+  featuresOf,
+  guessChance,
+  isHardOne,
+  observeAnswer,
+  optionsOf,
+  seedDifficulty,
+  stepSize,
+  successChance,
+  type Estimate,
+  type ItemFeatures,
+} from './difficulty.js';
 /** Due review mixed into lessons: how many, which kinds, and where they fall. */
 export { LESSON_REVIEW_MAX, LESSON_REVIEW_SHARE, LESSON_REVIEW_TYPES, lessonReviewCount, mixReview } from './lesson-review.js';
 /** The week a kept streak is shown in, laid out the same on the phone and the website. */

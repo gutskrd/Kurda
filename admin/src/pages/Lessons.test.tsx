@@ -345,6 +345,32 @@ describe('the lesson editor', () => {
     expect(api.calls.some((c) => c.path === '/admin/content/lessons/l-1/new-version')).toBe(true);
   });
 
+  it('says how learners have done with each exercise, and names the version they answered', async () => {
+    const answered = {
+      version: 1,
+      exercises: [
+        { position: 1, type: 'translate', answers: 134, rightFirst: 55, harderThan: 0.8 },
+        { position: 2, type: 'multiple_choice', answers: 6, rightFirst: 5, harderThan: null },
+      ],
+    };
+    fakeApi(on('GET', '/admin/content/lessons/l-1', json({ ...DETAIL, status: 'published' })), on('GET', '/admin/content/lessons/l-1/record', json(answered)));
+    location.hash = '#/lessons/l-1';
+    renderUi(<Lessons />);
+    const first = await screen.findByRole('article', { name: /1\s*Translate/ });
+    expect(await within(first).findByText('Answered 134 times · 41% right first time · harder than most')).toBeInTheDocument();
+    expect(screen.getByText('Answered 6 times · too few answers to judge yet')).toBeInTheDocument();
+  });
+
+  it('shows a new draft the answers its published version had', async () => {
+    fakeApi(
+      on('GET', '/admin/content/lessons/l-1', json({ ...DETAIL, version: 2 })),
+      on('GET', '/admin/content/lessons/l-1/record', json({ version: 1, exercises: [{ position: 1, type: 'translate', answers: 40, rightFirst: 30, harderThan: 0.5 }] })),
+    );
+    location.hash = '#/lessons/l-1';
+    renderUi(<Lessons />);
+    expect(await screen.findByText('In version 1, answered 40 times · 75% right first time · about as hard as most')).toBeInTheDocument();
+  });
+
   it('asks before leaving unsaved changes, in its own dialog, and goes on when told to', async () => {
     const user = userEvent.setup();
     fakeApi(on('GET', '/admin/content/lessons/l-1', json(DETAIL)), on('GET', '/admin/content/lessons?status=all', json(LIST)));

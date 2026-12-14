@@ -2982,6 +2982,8 @@ export const es: Catalog = {
   // ---- end mobile-ranks ----
   'lesson.secondTry': 'Otro intento: solo para practicar, no cambia tu puntuación',
   'lesson.reviewItem': 'De una lección anterior: un repaso rápido para que no se te olvide',
+  'lesson.hardOne': 'Una difícil: a muchos les cuesta al principio, así que tómate tu tiempo',
+  'lesson.hardOneRight': 'Era difícil y la acertaste.',
   'lesson.inARow': '{count} seguidas',
   'lesson.comesBack': 'Esta pregunta volverá a salir dentro de poco.',
   'lesson.hearIt': 'Escuchar',

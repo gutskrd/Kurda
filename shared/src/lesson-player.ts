@@ -112,6 +112,8 @@ export interface DeliveredExercise {
   lineVoices?: Array<RecordingVoice | null>;
   /** an item met in an earlier lesson and due to recall, mixed into this lesson (lesson-review.ts) */
   review?: boolean;
+  /** an item this learner will likely miss, by what many learners' answers show (difficulty.ts `isHardOne`) */
+  hard?: boolean;
   /** The variety of the item's course: a review mixes courses so each item says its own, while a lesson's session says it once. */
   dialect?: string;
   /**

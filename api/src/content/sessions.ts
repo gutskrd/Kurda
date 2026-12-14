@@ -26,6 +26,7 @@ import { lessonXp } from '../xp/rules.js';
 import { StreakService, type SessionStreak, type StreakSummary } from '../streaks/service.js';
 import { answeredTodaySql, countsAsLearning, localDate, safeTimeZone } from '../streaks/streak-logic.js';
 import { DailyGoalService } from '../goals/service.js';
+import { hardOnes, rateFirstAnswer } from '../review/difficulty.js';
 import { ReviewService, feedsReview } from '../review/service.js';
 import { qualityFromVerdict } from '../review/sm2.js';
 import { modelAudioAfterAnswer } from '../lessonaudio/delivery.js';
@@ -146,9 +147,10 @@ export interface SessionView {
   completed: boolean;
   /**
    * answer fields stripped, with what the client shows beside them (`deliverExercises`), the lesson's in its order with
-   * due reviews from earlier lessons spread among them (`review`, without a position)
+   * due reviews from earlier lessons spread among them (`review`, without a position); an unanswered one this learner
+   * will likely miss is marked `hard` (review/difficulty.ts)
    */
-  exercises: Array<{ id: string; position?: number; type: ExerciseType; review?: boolean } & DeliveredFields>;
+  exercises: Array<{ id: string; position?: number; type: ExerciseType; review?: boolean; hard?: boolean } & DeliveredFields>;
   /** exercises already answered in this session (resume) */
   answered: Record<string, { verdict: Verdict; accepted: boolean }>;
   /** markdown grammar note for this lesson's skill, if any, in `lessonLang` */
@@ -330,7 +332,7 @@ export class LessonSessionService {
     for (const a of exercises) if (a.verdict !== null) answered[a.id] = { verdict: a.verdict, accepted: a.accepted! };
     const misses = exercises.filter((a) => a.verdict !== null && costsHeart(a.type, a.accepted!, a.review)).length;
     const hearts = heartsOf(session, misses);
-    const [delivered, potions] = await Promise.all([
+    const [delivered, potions, hard] = await Promise.all([
       deliverExercises(
         this.pool,
         session.id,
@@ -338,14 +340,25 @@ export class LessonSessionService {
         lang,
       ),
       hearts ? potionCount(this.pool, session.user_id) : undefined,
+      hardOnes(
+        this.pool,
+        session.user_id,
+        exercises.filter((ex) => ex.verdict === null).map((ex) => ex.id),
+      ),
     ]);
+    // said before the learner answers, so a miss there reads as expected rather than as a failing
+    const hardMark = (id: string) => (hard.has(id) ? { hard: true } : {});
 
     return {
       sessionId: session.id,
       lessonId: session.lesson_id,
       expiresAt: new Date(session.expires_at).toISOString(),
       completed: session.completed_at !== null,
-      exercises: exercises.map((ex, i) => (ex.review ? { id: ex.id, type: ex.type, review: true, ...metBefore(delivered[i]!) } : { id: ex.id, position: ex.position, type: ex.type, ...delivered[i] })),
+      exercises: exercises.map((ex, i) =>
+        ex.review
+          ? { id: ex.id, type: ex.type, review: true, ...hardMark(ex.id), ...metBefore(delivered[i]!) }
+          : { id: ex.id, position: ex.position, type: ex.type, ...hardMark(ex.id), ...delivered[i] },
+      ),
       answered,
       grammarMd: lessonTextOrNull(noteLang, notes.grammar_md),
       lessonLang: noteLang,
@@ -610,6 +623,7 @@ export class LessonSessionService {
         if (recorded.inserted) {
           const quality = qualityFromVerdict(result.verdict, result.accepted);
           await this.reviews.record(userId, exerciseId, quality, new Date(), client);
+          await rateFirstAnswer(client, userId, exerciseId, result.accepted);
         }
         await client.query('COMMIT');
       } catch (err) {

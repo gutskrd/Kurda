@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { blankPayload, exerciseIssues, forSave, issuesFor, parseExercisesJson, recordHref, sameDraft, type Exercise } from './lessons';
+import { blankPayload, exerciseIssues, forSave, issuesFor, parseExercisesJson, recordHref, recordLine, sameDraft, type Exercise } from './lessons';
 
 const ex = (type: Exercise['type'], payload: Record<string, unknown>): Exercise => ({ position: 1, type, payload });
 
@@ -198,5 +198,20 @@ describe('an item that says what it asks', () => {
     expect(exerciseIssues(mc({ ask: 'missing', prompt: 'Ez baş im.' })).map((i) => i.path)).toEqual(['prompt']);
     expect(exerciseIssues(mc({ ask: 'missing', prompt: 'Ez ___ im.' }))).toEqual([]);
     expect(exerciseIssues(mc({ ask: 'picture', prompt: 'sêv', options: ['apple', 'unicorn'] })).map((i) => i.path)).toEqual(['options.1']);
+  });
+});
+
+describe('how an exercise has gone, in one line', () => {
+  const rec = { position: 1, type: 'translate' as const, answers: 134, rightFirst: 55, harderThan: 0.8 };
+  it('gives the answers, the share right first time and how hard it is against the course', () => {
+    expect(recordLine(rec)).toBe('Answered 134 times · 41% right first time · harder than most');
+    expect(recordLine({ ...rec, answers: 2400, rightFirst: 2280, harderThan: 0.02 })).toBe('Answered 2,400 times · 95% right first time · one of the easiest in the course');
+    expect(recordLine({ ...rec, harderThan: 0.95 })).toMatch(/one of the hardest in the course$/);
+    expect(recordLine({ ...rec, harderThan: 0.5 })).toMatch(/about as hard as most$/);
+  });
+
+  it('holds back a judgement on too few answers, and names an earlier version’s answers', () => {
+    expect(recordLine({ ...rec, answers: 1, rightFirst: 1, harderThan: null })).toBe('Answered once · too few answers to judge yet');
+    expect(recordLine({ ...rec, answers: 7, harderThan: null }, 3)).toBe('In version 3, answered 7 times · too few answers to judge yet');
   });
 });
