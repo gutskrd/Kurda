@@ -52,6 +52,7 @@ import { restoredDraft, useOutgoing } from './sending';
 import { dmDraft, useChatDraft } from './drafts';
 import { GiftLoopRow, GiftLoopViewportProvider, useGiftLoopViewport } from '../gifts/loopStage';
 import { KEYBOARD_ROOM } from '../theme/keyboard';
+import { useFootBar } from '../navigation/footRoom';
 import { PageFoot } from '../theme/PageFoot';
 import { useOlderPages } from './olderPages';
 
@@ -100,6 +101,7 @@ export function ChatScreen({
   const dir = useDirection();
   const mirrored = dir.row === 'row-reverse';
   const bottom = useScreenBottomInset(spacing.md);
+  const footBar = useFootBar();
   // A held account reads the chat as usual; the field waits until a person has checked the account.
   const held = useAccountHeld();
   const me = user?.id ?? '';
@@ -508,11 +510,11 @@ export function ChatScreen({
         <SendErrorNotice error={sendError} onDismiss={() => setSendError(null)} heldShownBeside />
 
         {held ? (
-          <View style={[styles.heldRow, { paddingBottom: bottom, borderTopColor: colors.separator }]}>
+          <View onLayout={footBar} style={[styles.heldRow, { paddingBottom: bottom, borderTopColor: colors.separator }]}>
             <HeldNotice />
           </View>
         ) : (
-          <View style={[styles.inputRow, { flexDirection: dir.row, paddingBottom: bottom, borderTopColor: colors.separator }]}>
+          <View onLayout={footBar} style={[styles.inputRow, { flexDirection: dir.row, paddingBottom: bottom, borderTopColor: colors.separator }]}>
             {canGiveGifts(user) ? (
               <Pressable
                 onPress={() => setPicking(true)}

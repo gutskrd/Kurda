@@ -341,17 +341,29 @@ html:has(.lesson-bar) {
   border-color: var(--border-strong);
   color: var(--ink);
 }
-.lesson-top .lesson-tips-btn {
+/* the tips: a gold light bulb in a ring matching the way out */
+.lesson-tips-btn {
   flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
   border: 1.5px solid var(--border);
+  border-radius: 50%;
   background: var(--bg);
-  color: var(--ink);
-  font-size: var(--text);
-  font-weight: 700;
+  color: var(--gold-ink);
+  cursor: pointer;
 }
-.lesson-top .lesson-tips-btn:hover:not(:disabled) {
+.lesson-tips-btn:hover {
   border-color: var(--border-strong);
-  background: var(--bg);
+}
+.lesson-tips-btn:active {
+  transform: scale(var(--press-scale));
+}
+.lesson-tips-btn:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
 }
 .lesson-stage {
   display: grid;

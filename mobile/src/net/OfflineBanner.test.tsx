@@ -7,6 +7,9 @@ import { TRANSLATIONS } from '../i18n/translations';
 import { OfflineBanner } from './OfflineBanner';
 
 vi.mock('react-native', () => import('../play/testing/native'));
+vi.mock('react-native-svg', () => import('../reports/testing/svg'));
+vi.mock('expo-linear-gradient', () => import('../reports/testing/stubs'));
+vi.mock('@react-navigation/native', () => import('../play/testing/navigation'));
 vi.mock('expo-secure-store', () => import('../reports/testing/stubs'));
 vi.mock('react-native-safe-area-context', () => import('../reports/testing/stubs'));
 // Online throughout: the banner rests in its hidden position, where the two motion settings differ.
@@ -18,10 +21,10 @@ afterEach(cleanup);
 const wrapper = (): string => screen.getByText(TRANSLATIONS.en['net.offline.banner']).parentElement?.parentElement?.getAttribute('style') ?? '';
 
 describe('the offline banner', () => {
-  it('waits above its place, to drop in from there', async () => {
+  it('waits below its place, to rise in from there', async () => {
     patchReactNativeWeb({ reduceMotion: false });
     renderWithProviders(<OfflineBanner />);
-    await waitFor(() => expect(wrapper()).toContain('translateY(-24px)'));
+    await waitFor(() => expect(wrapper()).toContain('translateY(24px)'));
     expect(wrapper()).toContain('opacity: 0');
   });
 

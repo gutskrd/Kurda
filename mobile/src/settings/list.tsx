@@ -32,26 +32,30 @@ export function SettingsSection({
   title,
   footer,
   first = false,
+  danger = false,
   children,
 }: {
   title?: string;
   /** A sentence under the rows: what the setting above it does, said once. */
   footer?: string;
   first?: boolean;
+  /** The danger zone: what cannot be undone, under a red heading in a thin red frame, kept last on its page. */
+  danger?: boolean;
   children: ReactNode;
 }): React.JSX.Element {
   const { colors } = useTheme();
   const dir = useDirection();
+  const frame = danger ? { borderWidth: StyleSheet.hairlineWidth * 2, borderColor: `${colors.destructive}73` } : null;
   return (
-    <View style={first ? null : styles.apart}>
+    <View style={first ? null : danger ? styles.dangerApart : styles.apart}>
       {title ? (
-        <Text style={[styles.header, dir.text, { color: colors.textSecondary }]} accessibilityRole="header">
+        <Text style={[styles.header, dir.text, { color: danger ? colors.destructive : colors.textSecondary }]} accessibilityRole="header">
           {title}
         </Text>
       ) : (
         <View style={styles.headless} />
       )}
-      <View style={[styles.group, { backgroundColor: colors.glassFill, shadowColor: colors.softShadow }]}>{children}</View>
+      <View style={[styles.group, { backgroundColor: colors.glassFill, shadowColor: colors.softShadow }, frame]}>{children}</View>
       {footer ? <SettingsNote>{footer}</SettingsNote> : null}
     </View>
   );
@@ -106,7 +110,7 @@ function RowBody({ icon, title, subtitle, value, destructive, attention, end }: 
   const dir = useDirection();
   const fontScale = useFontScale();
   const width = usePageWidth();
-  const ink = destructive ? colors.danger : colors.textPrimary;
+  const ink = destructive ? colors.destructive : colors.textPrimary;
   const note = attention ? colors.primary : colors.textSecondary;
   return (
     <View style={[styles.row, { flexDirection: dir.row }]}>
@@ -296,7 +300,7 @@ export function SettingsCategory({
 }): React.JSX.Element {
   const { colors } = useTheme();
   const dir = useDirection();
-  const ink = destructive ? colors.danger : colors.textPrimary;
+  const ink = destructive ? colors.destructive : colors.textPrimary;
   return (
     <Pressable
       onPress={onPress}
@@ -432,6 +436,7 @@ export function useOnOff(): (on: boolean) => string {
 
 const styles = StyleSheet.create({
   apart: { marginTop: spacing.md },
+  dangerApart: { marginTop: spacing.xl },
   // A card as the app's others are: a little lift off the page, clipped so a pressed row stays inside its corners.
   group: {
     marginHorizontal: layout.gutter,

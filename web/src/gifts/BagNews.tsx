@@ -6,6 +6,7 @@ import { CloseButton } from '../components/CloseButton';
 import { useI18n, useT } from '../i18n/I18nProvider';
 import { isPlaceRoot } from '../layouts/roots';
 import { canGiveGifts } from './access';
+import { FootStack } from '../lib/footStack';
 import { lazyPart } from '../lib/lazyPart';
 
 // The gift's picture is drawn by code fetched when something first lands in the bag, not with the first page.
@@ -21,11 +22,12 @@ export const BAG_NEWS_SHOWN_MS = 8_000;
 export const BAG_NEWS_LEAVE_MS = 280;
 
 /**
- * A slim strip over the bar of places when small gifts land in the gift bag (a streak milestone, a win, a harvest):
- * "Qehwe is in your gift bag", what it is, and Give, which opens Messages to choose whom to give it to. It shows only
- * on a place's own page, so it waits out a lesson, a game or any page with its own controls at the foot, and goes by
- * itself after a few seconds unless the pointer or keyboard is on it. Going, closing or giving marks the arrivals told.
- * The day's own gift is said by the daily card instead. Announced politely, without taking focus.
+ * A slim strip over the bar of places, in the column of notices there (lib/footStack.tsx), when small gifts land in
+ * the gift bag (a streak milestone, a win, a harvest): "Qehwe is in your gift bag", what it is, and Give, which opens
+ * Messages to choose whom to give it to. It shows only on a place's own page, so it waits out a lesson, a game or any
+ * page with its own controls at the foot, and goes by itself after a few seconds unless the pointer or keyboard is on
+ * it. Going, closing or giving marks the arrivals told. The day's own gift is said by the daily card instead. Announced
+ * politely, without taking focus.
  */
 export function BagNews(): React.JSX.Element | null {
   const t = useT();
@@ -89,45 +91,47 @@ export function BagNews(): React.JSX.Element | null {
   const hint = many ? t('bag.news.giveMany') : meaning ? t('bag.news.meaning', { meaning }) : t('bag.news.giveOne');
 
   return (
-    // The strip waits for the gift's picture, so it arrives whole.
-    <Suspense fallback={null}>
-      <div
-        className={`bag-news glass${leaving ? ' is-leaving' : ''}`}
-        role="status"
-        onPointerEnter={() => setPointerOn(true)}
-        onPointerLeave={() => setPointerOn(false)}
-        onFocus={() => setFocusIn(true)}
-        onBlur={(e) => {
-          if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setFocusIn(false);
-        }}
-      >
-        <GiftItemArt assetUrl={first.assetUrl} category="gift" size={36} className="bag-news-art" />
-        <span className="bag-news-words">
-          <span className="bag-news-title">
-            {many ? (
-              t('bag.news.many', { count: compactCount(arrivals.length, locale) })
-            ) : (
-              <>
-                {before}
-                <b lang="ku">{first.name}</b>
-                {after}
-              </>
-            )}
-          </span>
-          <span className="bag-news-hint">{hint}</span>
-        </span>
-        <CloseButton className="bag-news-close" label={t('bag.news.close')} onClick={told} />
-        <button
-          type="button"
-          className="btn btn-primary btn-sm bag-news-give"
-          onClick={() => {
-            told();
-            navigate('/app/messages');
+    <FootStack>
+      {/* The strip waits for the gift's picture, so it arrives whole. */}
+      <Suspense fallback={null}>
+        <div
+          className={`bag-news glass${leaving ? ' is-leaving' : ''}`}
+          role="status"
+          onPointerEnter={() => setPointerOn(true)}
+          onPointerLeave={() => setPointerOn(false)}
+          onFocus={() => setFocusIn(true)}
+          onBlur={(e) => {
+            if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setFocusIn(false);
           }}
         >
-          {t('bag.news.give')}
-        </button>
-      </div>
-    </Suspense>
+          <GiftItemArt assetUrl={first.assetUrl} category="gift" size={36} className="bag-news-art" />
+          <span className="bag-news-words">
+            <span className="bag-news-title">
+              {many ? (
+                t('bag.news.many', { count: compactCount(arrivals.length, locale) })
+              ) : (
+                <>
+                  {before}
+                  <b lang="ku">{first.name}</b>
+                  {after}
+                </>
+              )}
+            </span>
+            <span className="bag-news-hint">{hint}</span>
+          </span>
+          <CloseButton className="bag-news-close" label={t('bag.news.close')} onClick={told} />
+          <button
+            type="button"
+            className="btn btn-primary btn-sm bag-news-give"
+            onClick={() => {
+              told();
+              navigate('/app/messages');
+            }}
+          >
+            {t('bag.news.give')}
+          </button>
+        </div>
+      </Suspense>
+    </FootStack>
   );
 }

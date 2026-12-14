@@ -7,7 +7,7 @@ import { renderWithProviders } from '../reports/testing/harness';
 import { navigation } from './testing/navigation';
 import { RealtimeProvider } from '../realtime/RealtimeProvider';
 import { FakeSocket } from '../realtime/testing/fakeSocket';
-import { InviteBanner, rootIsTabs } from './InviteBanner';
+import { InviteBanner } from './InviteBanner';
 import { useQuietInvites } from './quietInvites';
 import { patchReactNativeWeb } from '../reports/testing/rnWebPatches';
 import { onHaptic, resetHaptics } from '../feedback/haptics';
@@ -276,14 +276,6 @@ describe('InviteBanner', () => {
       act(() => FakeSocket.all[0]!.push('user:me', { type: 'play_invite', invite: next }));
       expect(await screen.findByRole('button', { name: 'Join Azad’s game' })).toBeTruthy();
     });
-  });
-
-  it('sits above the tab bar only where there is one', () => {
-    expect(rootIsTabs({ getRootState: () => ({ index: 0, routes: [{ name: 'Tabs' }] }) })).toBe(true);
-    expect(rootIsTabs({ getRootState: () => ({ index: 1, routes: [{ name: 'Tabs' }, { name: 'StoriesHub' }] }) })).toBe(false);
-    // Before the navigator has state, the first screen is the tabs.
-    expect(rootIsTabs({ getRootState: () => undefined })).toBe(true);
-    expect(rootIsTabs({})).toBe(true);
   });
 });
 

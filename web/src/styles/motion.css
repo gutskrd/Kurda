@@ -1005,6 +1005,20 @@
     transform: translateY(0) rotate(calc(var(--t-out, -1) * 0.5deg));
   }
 }
+/* the same swing, from below, for a ticket at the foot of a phone's screen (social.css `.foot-stack`) */
+@keyframes ticket-swing-up {
+  from {
+    opacity: 0;
+    transform: translateY(16px) rotate(calc(var(--t-out, -1) * -3deg));
+  }
+  45% {
+    opacity: 1;
+    transform: translateY(-2px) rotate(calc(var(--t-out, -1) * 1.2deg));
+  }
+  75% {
+    transform: translateY(0) rotate(calc(var(--t-out, -1) * -0.5deg));
+  }
+}
 @keyframes ticket-tear {
   25% {
     opacity: 1;

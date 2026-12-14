@@ -1,5 +1,5 @@
 /**
- * Pushes that arrive while the app is open, handed from the push handler to the arrival toasts at the top of the screen
+ * Pushes that arrive while the app is open, handed from the push handler to the arrival toasts at the foot of the screen
  * (ArrivalToasts) in place of the system's banner, which cannot draw Hevalo's pictures or speak the reader's language.
  * With nothing on screen to show them, the system banner shows as before.
  */

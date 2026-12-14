@@ -137,11 +137,11 @@ describe('a notification that arrives while the app is open', () => {
     expect(arrived()).toHaveLength(0);
   });
 
-  it('goes when flicked up, and springs back from a nudge', () => {
+  it('goes when flicked down, and springs back from a nudge', () => {
     vi.useFakeTimers();
     renderWithProviders(<NoticeToasts />);
     act(() => announceArrival({ id: 'p6', title: 'You moved up', body: '', data: PROMOTED }));
-    // The finger takes the card once it has moved up a little, and the push is measured from there, a frame at a time.
+    // The finger takes the card once it has moved down a little, and the pull is measured from there, a frame at a time.
     const swipe = (...ys: number[]): void => {
       const card = screen.getByTestId('arrival-toast');
       const at = (y: number) => [{ identifier: 1, clientX: 60, clientY: y, pageX: 60, pageY: y }];
@@ -153,9 +153,9 @@ describe('a notification that arrives while the app is open', () => {
       fireEvent.touchEnd(card, { touches: [], changedTouches: at(ys.at(-1)!) });
       act(() => vi.advanceTimersByTime(duration.base));
     };
-    swipe(70, 65);
+    swipe(90, 95);
     expect(arrived()).toHaveLength(1);
-    swipe(70, 40, 10);
+    swipe(90, 120, 150);
     expect(arrived()).toHaveLength(0);
   });
 

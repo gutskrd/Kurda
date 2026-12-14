@@ -199,7 +199,31 @@
 .settings-row.is-danger,
 .settings-row.is-danger:hover,
 .settings-row.is-danger .settings-row-icon {
-  color: var(--danger);
+  color: var(--destructive);
+}
+/* The danger zone: last on its page, framed in a thin red line with its own heading, so it is never pressed by habit. */
+.settings-danger {
+  /* its rows reach just inside the frame rather than to the page's edges */
+  --bleed: var(--space-2);
+  margin-top: var(--space-6);
+  padding: var(--space-1) var(--space-3) var(--space-3);
+  border: 1px solid color-mix(in srgb, var(--destructive) 45%, transparent);
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--destructive) 6%, transparent);
+}
+.settings-danger-title {
+  margin: 0;
+  padding: var(--space-3) 0 var(--space-1);
+  font-size: var(--text);
+  font-weight: 600;
+  color: var(--destructive);
+}
+.settings-danger .settings-row {
+  border-radius: 12px;
+}
+.settings-danger-note {
+  margin: var(--space-1) 0 0;
+  color: var(--ink-3);
 }
 
 /* ---- one of a few ---------------------------------------------------------- */

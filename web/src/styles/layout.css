@@ -470,10 +470,18 @@ button.nav-link {
   padding-top: max(40px, calc(var(--invite-banner-h, 0px) + 28px));
   min-height: calc(100dvh - var(--nav-h));
 }
-/* a lesson or a review, alone on the screen (layouts/FocusLayout.tsx): no bar above it to clear */
+/* a lesson or a review, alone on the screen (layouts/FocusLayout.tsx): no bar above it to clear. It comes up over the
+   app as a layer of its own, and holds no transform once there, so its bar stays fixed to the screen. */
 .focus-main {
   min-height: 100dvh;
   min-height: 100dvh;
+  animation: focus-rise var(--dur-slow) var(--ease-emphasis) backwards;
+}
+@keyframes focus-rise {
+  from {
+    opacity: 0;
+    transform: translateY(28px);
+  }
 }
 .page-header {
   margin-bottom: var(--space-6);

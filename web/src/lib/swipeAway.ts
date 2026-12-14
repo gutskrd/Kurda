@@ -1,4 +1,5 @@
 import { useCallback, useRef } from 'react';
+import { FOOT_WIDTH } from './footStack';
 import { playsMotion } from './motion';
 
 /** How far, or how fast, a flick must go to send a banner away. */
@@ -6,12 +7,10 @@ const AWAY_PX = 36;
 const AWAY_SPEED = 0.45; // px per ms
 /** How far a finger moves before it is dragging rather than tapping. */
 const SLOP_PX = 8;
-/** The widths at which banners drop from the top of the screen (pages.css, rail.css) and snacks sit over the bar. */
-const PHONE_WIDTH = '(max-width: 820px)';
 
 /**
- * A banner on a phone's screen flicked away toward its own edge, as the phone's own are: one at the top goes up, a snack
- * over the bar goes down. It follows the finger that way, resists being pulled the other, and either leaves or springs
+ * A banner on a phone's screen flicked away toward its own edge, as the phone's own are: the notices at the foot
+ * (lib/footStack.tsx) go down, one pinned to the top would go up. It follows the finger that way, resists being pulled the other, and either leaves or springs
  * back on release. A tap stays a tap; the drag that moved it never becomes a click. A mouse has the close button or
  * the timer instead.
  */
@@ -32,7 +31,7 @@ export function useSwipeAway<T extends HTMLElement>(
   const onPointerDown = useCallback((e: React.PointerEvent<T>) => {
     swallow.current = false;
     // Only at a phone's width, where their styles pin them to an edge.
-    if (e.pointerType === 'mouse' || window.matchMedia?.(PHONE_WIDTH).matches !== true) return;
+    if (e.pointerType === 'mouse' || window.matchMedia?.(FOOT_WIDTH).matches !== true) return;
     drag.current = { id: e.pointerId, y: e.clientY, at: e.timeStamp, dy: 0, moving: false };
   }, []);
 

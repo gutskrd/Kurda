@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { onSnack, type Snack } from '../lib/snack';
+import { FootStack } from '../lib/footStack';
 import { useSwipeAway } from '../lib/swipeAway';
 import { BookmarkIcon, BookmarkOffIcon } from './icons';
 
@@ -11,7 +12,8 @@ const LEAVE_MS = 240;
 
 /**
  * The one snack showing (lib/snack.ts), a slim card of glass that springs up from behind a phone's bar of places and
- * drops back behind it, or sits at the foot of the page where there is no bar. A new snack takes the place of the one
+ * drops back behind it, at the top of the column of notices there (lib/footStack.tsx), or sits at the foot of the page
+ * where there is no bar. A new snack takes the place of the one
  * showing. It leaves by itself unless the pointer or focus rests on it, a flick down sends it at once, and the
  * always-present live region reads each one out as it comes. Mounted once in the shell.
  */
@@ -58,36 +60,38 @@ export function SnackBar(): React.JSX.Element {
 
   const shown = snack?.snack;
   return (
-    <div className="snack-region" role="status" aria-live="polite">
-      {shown && (
-        <div
-          key={snack.id}
-          ref={swipe.ref}
-          className={`snack${leaving ? ' is-leaving' : ''}`}
-          {...swipe.handlers}
-          onPointerEnter={() => setHeld(true)}
-          onPointerLeave={() => setHeld(false)}
-          onFocus={() => setHeld(true)}
-          onBlur={() => setHeld(false)}
-          data-testid="snack"
-        >
-          {shown.icon === 'saved' && <BookmarkIcon size={20} weight="fill" className="snack-icon" />}
-          {shown.icon === 'unsaved' && <BookmarkOffIcon size={20} className="snack-icon" />}
-          <span className="snack-text">{shown.text}</span>
-          {shown.action && (
-            <button
-              type="button"
-              className="snack-action"
-              onClick={() => {
-                shown.action?.onPress();
-                leave();
-              }}
-            >
-              {shown.action.label}
-            </button>
-          )}
-        </div>
-      )}
-    </div>
+    <FootStack>
+      <div className="snack-region" role="status" aria-live="polite">
+        {shown && (
+          <div
+            key={snack.id}
+            ref={swipe.ref}
+            className={`snack${leaving ? ' is-leaving' : ''}`}
+            {...swipe.handlers}
+            onPointerEnter={() => setHeld(true)}
+            onPointerLeave={() => setHeld(false)}
+            onFocus={() => setHeld(true)}
+            onBlur={() => setHeld(false)}
+            data-testid="snack"
+          >
+            {shown.icon === 'saved' && <BookmarkIcon size={20} weight="fill" className="snack-icon" />}
+            {shown.icon === 'unsaved' && <BookmarkOffIcon size={20} className="snack-icon" />}
+            <span className="snack-text">{shown.text}</span>
+            {shown.action && (
+              <button
+                type="button"
+                className="snack-action"
+                onClick={() => {
+                  shown.action?.onPress();
+                  leave();
+                }}
+              >
+                {shown.action.label}
+              </button>
+            )}
+          </div>
+        )}
+      </div>
+    </FootStack>
   );
 }

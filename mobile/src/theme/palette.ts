@@ -36,6 +36,8 @@ export interface Palette {
   cardRim: string;
   gold: string;
   danger: string;
+  /** What cannot be undone, such as deleting the account: the phone's own red, words and marks only. */
+  destructive: string;
   success: string;
   successFill: string; // Soft tint behind a "correct" banner.
   dangerFill: string; // Soft tint behind a "wrong" banner.
@@ -180,6 +182,7 @@ export const LIGHT: Palette = {
   cardRim: 'transparent',
   gold: REWARD_GOLD.light.gold,
   danger: ANSWER.light.wrong.text,
+  destructive: '#D70015',
   like: '#E0263F',
   saved: '#F5B400',
   savedEdge: '#A87600',
@@ -258,6 +261,7 @@ export const DARK: Palette = {
   cardRim: 'transparent',
   gold: REWARD_GOLD.dark.gold,
   danger: ANSWER.dark.wrong.text,
+  destructive: '#FF453A',
   like: '#FF5A6A',
   saved: '#FFC83D',
   savedEdge: '#FFC83D',

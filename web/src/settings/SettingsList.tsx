@@ -13,6 +13,21 @@ import { useMediaQuery } from '../lib/useMediaQuery';
  * comes last, in red.
  */
 
+/** The danger zone: what cannot be undone, last on its page under a red heading and frame, with what it does said once. */
+export function SettingsDanger({ note, children }: { note?: string; children: React.ReactNode }): React.JSX.Element {
+  const t = useT();
+  const id = useId();
+  return (
+    <section className="settings-danger" aria-labelledby={id}>
+      <h2 className="settings-danger-title" id={id}>
+        {t('settings.danger.title')}
+      </h2>
+      <ul className="settings-rows">{children}</ul>
+      {note && <p className="settings-danger-note">{note}</p>}
+    </section>
+  );
+}
+
 /** A group of rows under a short heading; the last group has none. */
 export function SettingsSection({ title, children }: { title?: string; children: React.ReactNode }): React.JSX.Element {
   const id = useId();

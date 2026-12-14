@@ -1,48 +1,52 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { Animated, PanResponder, StyleSheet, type LayoutChangeEvent } from 'react-native';
+import { Animated, PanResponder, StyleSheet } from 'react-native';
 import { useReducedMotion } from '../a11y/useReducedMotion';
+import { useScreenReaderAnswer } from '../a11y/useScreenReader';
 import { springTo, timing } from './animate';
-import { floating } from './floating';
 import { GlassFill, useGlassShape } from './LiquidGlass';
 import { duration } from './motion';
 import { radii } from './tokens';
 
-/** How far up a banner is pushed before letting go sends it away. */
+/** How far down a banner is pulled before letting go sends it away. */
 const FLING_PX = 28;
 /** How long a banner stays after a finger lets go of it without sending it away. */
 const LINGER_MS = 3000;
+/** The least a timed banner stays while a screen reader is on, so there is time to reach it. */
+export const BANNER_READER_MS = 10_000;
+/** How far below its place a banner starts, and sinks back to as it goes. */
+const RISE = 24;
+/** How far it gives when pulled up, away from its way out. */
+const GIVE = 12;
 
 /**
- * A banner at the top of the screen, drawn as the phone's own: a rounded glass card that drops from under the status bar
- * on a spring and goes back up the way it came, by itself after `stayMs`, or sooner when flicked up or when its contents
- * call `leave`. A finger resting on it holds it there. Under Reduce Motion it fades in and out where it stands.
+ * Every in-app notice's card (navigation/footStack.ts places them): a rounded glass card that rises into its place at
+ * the foot of the screen on a spring and sinks back the way it came, by itself after `stayMs`, or sooner when flicked
+ * down or when its contents call `leave`. Without `stayMs` it stays until answered. A finger resting on it holds it
+ * there. Under Reduce Motion it fades in and out where it stands.
  */
 export function Banner({
-  top,
   stayMs,
   onGone,
   testID,
   children,
 }: {
-  /** How far below the screen's top edge the banners start, so each can start and leave just past that edge. */
-  top: number;
-  stayMs: number;
+  stayMs?: number;
   /** Its way out is over: the caller can let it go. */
   onGone: () => void;
   testID: string;
   children: (leave: () => void) => ReactNode;
 }): React.JSX.Element {
   const reduce = useReducedMotion();
+  const reader = useScreenReaderAnswer();
   const glass = useGlassShape('raised');
   const shown = useRef(new Animated.Value(0)).current;
   const drag = useRef(new Animated.Value(0)).current;
   const [leaving, setLeaving] = useState(false);
-  // Where its bottom edge sits below the banners' top, once laid out.
-  const [extent, setExtent] = useState(120);
   const clock = useRef<ReturnType<typeof setTimeout>>(undefined);
   const gone = useRef<ReturnType<typeof setTimeout>>(undefined);
   const done = useRef(onGone);
   done.current = onGone;
+  const stay = stayMs === undefined ? undefined : reader ? Math.max(stayMs, BANNER_READER_MS) : stayMs;
 
   const leave = useCallback(() => {
     if (gone.current) return;
@@ -52,20 +56,18 @@ export function Banner({
     gone.current = setTimeout(() => done.current(), duration.base);
   }, [shown]);
   const wait = useCallback(
-    (ms: number) => {
+    (ms: number | undefined) => {
       clearTimeout(clock.current);
-      if (!gone.current) clock.current = setTimeout(leave, ms);
+      if (ms !== undefined && !gone.current) clock.current = setTimeout(leave, ms);
     },
     [leave],
   );
 
   useEffect(() => {
-    wait(stayMs);
-    return () => {
-      clearTimeout(clock.current);
-      clearTimeout(gone.current);
-    };
-  }, [wait, stayMs]);
+    wait(stay);
+    return () => clearTimeout(clock.current);
+  }, [wait, stay]);
+  useEffect(() => () => clearTimeout(gone.current), []);
   useEffect(() => {
     if (gone.current) return;
     const run = reduce ? timing(shown, 1, duration.base) : springTo(shown, 1, 'arrive');
@@ -73,41 +75,44 @@ export function Banner({
     return () => run.stop();
   }, [shown, reduce]);
 
+  const linger = stay === undefined ? undefined : LINGER_MS;
   const pan = useMemo(
     () =>
       PanResponder.create({
-        onMoveShouldSetPanResponder: (_, g) => g.dy < -6 && Math.abs(g.dy) > Math.abs(g.dx),
+        onMoveShouldSetPanResponder: (_, g) => Math.abs(g.dy) > 6 && Math.abs(g.dy) > Math.abs(g.dx),
         onPanResponderGrant: () => clearTimeout(clock.current),
-        onPanResponderMove: (_, g) => drag.setValue(Math.min(0, g.dy)),
+        // Down follows the finger; up gives a little and no more.
+        onPanResponderMove: (_, g) => drag.setValue(g.dy > 0 ? g.dy : Math.max(g.dy * 0.25, -GIVE)),
         onPanResponderRelease: (_, g) => {
-          if (g.dy < -FLING_PX || g.vy < -0.5) return leave();
+          if (g.dy > FLING_PX || g.vy > 0.5) return leave();
           springTo(drag, 0, 'release').start();
-          wait(LINGER_MS);
+          wait(linger);
         },
         onPanResponderTerminate: () => {
           springTo(drag, 0, 'release').start();
-          wait(LINGER_MS);
+          wait(linger);
         },
       }),
-    [drag, leave, wait],
+    [drag, leave, wait, linger],
   );
 
-  const measure = (e: LayoutChangeEvent): void => setExtent(e.nativeEvent.layout.y + e.nativeEvent.layout.height);
-  // From its place to just past the screen's top edge, shadow and all.
-  const reach = top + extent + floating.raised.shadowRadius;
-  const fall = shown.interpolate({ inputRange: [0, 1], outputRange: [-reach, 0] });
+  const rise = shown.interpolate({ inputRange: [0, 1], outputRange: [RISE, 0] });
+  const fade = shown.interpolate({ inputRange: [0, 0.5, 1], outputRange: [0, 1, 1], extrapolate: 'clamp' });
   return (
     <Animated.View
       {...pan.panHandlers}
-      onLayout={measure}
       onTouchStart={() => clearTimeout(clock.current)}
-      onTouchEnd={() => wait(LINGER_MS)}
-      onTouchCancel={() => wait(LINGER_MS)}
+      onTouchEnd={() => wait(linger)}
+      onTouchCancel={() => wait(linger)}
       accessibilityLiveRegion="polite"
       pointerEvents={leaving ? 'none' : 'auto'}
       accessibilityElementsHidden={leaving}
       importantForAccessibility={leaving ? 'no-hide-descendants' : 'auto'}
-      style={[styles.card, ...glass, reduce ? { opacity: shown, transform: [{ translateY: drag }] } : { transform: [{ translateY: Animated.add(fall, drag) }] }]}
+      style={[
+        styles.card,
+        ...glass,
+        reduce ? { opacity: shown, transform: [{ translateY: drag }] } : { opacity: fade, transform: [{ translateY: Animated.add(rise, drag) }] },
+      ]}
       testID={testID}
     >
       <GlassFill radius={radii.xl} lift="raised" />

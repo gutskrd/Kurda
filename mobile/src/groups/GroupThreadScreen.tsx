@@ -28,6 +28,7 @@ import { EmptyState } from '../theme/EmptyState';
 import { ScreenHeader } from '../navigation/ScreenHeader';
 import { ActionPill, HeaderButton, HeaderMenu } from '../navigation/HeaderButton';
 import { GroupAvatar } from './GroupAvatar';
+import { useFootBar } from '../navigation/footRoom';
 import { useScreenBottomInset } from '../navigation/tabBarLayout';
 import { useDirection } from '../reports/direction';
 import { MessageField } from '../chat/SendButton';
@@ -128,6 +129,7 @@ export function GroupThreadScreen({
   // Mirrored in right-to-left languages, as a chat with one friend is.
   const dir = useDirection();
   const bottom = useScreenBottomInset(spacing.md);
+  const footBar = useFootBar();
   const { t, locale } = useI18n();
   const reduce = useReducedMotion();
   // A held account reads the group as usual; the field waits until a person has checked the account.
@@ -744,11 +746,11 @@ export function GroupThreadScreen({
 
         {/* Out of the group there is nothing to send: the card says where they stand. */}
         {outside || missing ? null : accountHeld ? (
-          <View style={[styles.heldRow, { paddingBottom: bottom, borderTopColor: colors.separator }]}>
+          <View onLayout={footBar} style={[styles.heldRow, { paddingBottom: bottom, borderTopColor: colors.separator }]}>
             <HeldNotice />
           </View>
         ) : (
-          <View style={[styles.inputRow, { flexDirection: dir.row, paddingBottom: bottom, borderTopColor: colors.separator }]}>
+          <View onLayout={footBar} style={[styles.inputRow, { flexDirection: dir.row, paddingBottom: bottom, borderTopColor: colors.separator }]}>
             {canGiveGifts(user) ? (
               <Pressable
                 onPress={() => openPicker()}

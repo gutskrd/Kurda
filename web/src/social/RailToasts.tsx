@@ -4,6 +4,7 @@ import { CloseButton } from '../components/CloseButton';
 import { BellIcon, GameIcon, TicketIcon } from '../components/icons';
 import type { Arrival } from './useSocialRail';
 import { useT } from '../i18n/I18nProvider';
+import { FootStack } from '../lib/footStack';
 import { lazyPart } from '../lib/lazyPart';
 import { useSwipeAway } from '../lib/swipeAway';
 
@@ -15,8 +16,8 @@ const LINGER_MS = 8_000;
 
 /**
  * New arrivals announced in the corner, since a game invite expires in two minutes and a badge alone is too easy to
- * miss. Toasts stack up to three, and each opens the rail. On a phone they drop from the top as the phone's own
- * banners do, and a flick up sends one away (rail.css, lib/swipeAway.ts).
+ * miss. Toasts stack up to three, and each opens the rail. On a phone they rise into the column of notices above the bar
+ * (lib/footStack.tsx), and a flick down sends one away (rail.css, lib/swipeAway.ts).
  */
 export function RailToasts({
   arrivals,
@@ -29,14 +30,16 @@ export function RailToasts({
 }): React.JSX.Element | null {
   if (arrivals.length === 0) return null;
   return (
-    <div className="rail-toasts" role="status" aria-live="polite">
-      {arrivals.map((a) => (
-        // A toast with a picture waits for its drawing, so it lands whole and its timer starts as it shows.
-        <Suspense key={a.key} fallback={null}>
-          <Toast arrival={a} onDismiss={() => onDismiss(a.key)} onOpen={onOpen} />
-        </Suspense>
-      ))}
-    </div>
+    <FootStack>
+      <div className="rail-toasts" role="status" aria-live="polite">
+        {arrivals.map((a) => (
+          // A toast with a picture waits for its drawing, so it lands whole and its timer starts as it shows.
+          <Suspense key={a.key} fallback={null}>
+            <Toast arrival={a} onDismiss={() => onDismiss(a.key)} onOpen={onOpen} />
+          </Suspense>
+        ))}
+      </div>
+    </FootStack>
   );
 }
 
@@ -59,7 +62,7 @@ function Toast({
   onOpen: () => void;
 }): React.JSX.Element {
   const t = useT();
-  const swipe = useSwipeAway<HTMLDivElement>(onDismiss);
+  const swipe = useSwipeAway<HTMLDivElement>(onDismiss, 'down');
   useEffect(() => {
     const timer = setTimeout(onDismiss, LINGER_MS);
     return () => clearTimeout(timer);

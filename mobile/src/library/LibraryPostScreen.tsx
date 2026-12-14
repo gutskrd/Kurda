@@ -53,6 +53,7 @@ import { shownName } from '../social/format';
 import { PollBlock } from '../feed/PollBlock';
 import { QuoteCard } from '../feed/QuoteCard';
 import { repliesClosedKey } from '../composer/ReplyRule';
+import { useFootBar } from '../navigation/footRoom';
 import { useScreenBottomInset } from '../navigation/tabBarLayout';
 import { showNotice } from '../theme/notice';
 import type { ReplyRule } from '@kurda/shared';
@@ -335,8 +336,9 @@ export function RepliesClosed({ rule }: { rule: ReplyRule | undefined }): React.
   const { t } = useI18n();
   const dir = useDirection();
   const bottom = useScreenBottomInset(spacing.md);
+  const footBar = useFootBar();
   return (
-    <View style={[styles.closed, { flexDirection: dir.row, paddingBottom: bottom, borderTopColor: colors.separator }]} testID="replies-closed">
+    <View onLayout={footBar} style={[styles.closed, { flexDirection: dir.row, paddingBottom: bottom, borderTopColor: colors.separator }]} testID="replies-closed">
       <Icon name="lock" size={16} color={colors.textSecondary} />
       <Text style={[styles.closedText, dir.text, { color: colors.textSecondary }]}>{t(repliesClosedKey(rule))}</Text>
     </View>

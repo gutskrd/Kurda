@@ -8,6 +8,7 @@ const HEX_KEYS: (keyof Palette)[] = [
   'accent',
   'gold',
   'danger',
+  'destructive',
   'success',
   'textPrimary',
   'textSecondary',

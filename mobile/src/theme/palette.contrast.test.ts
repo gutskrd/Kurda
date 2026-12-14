@@ -132,6 +132,11 @@ for (const p of [LIGHT, DARK]) {
       expect(contrastRatio(p.danger, p.background)).toBeGreaterThanOrEqual(AA_LARGE);
     });
 
+    // Delete account is read as words, so its red meets the body-text bar.
+    it('the destructive red on the background is legible as text (4.5:1)', () => {
+      expect(contrastRatio(p.destructive, p.background)).toBeGreaterThanOrEqual(AA_NORMAL);
+    });
+
     // The unread dot and tab count are in the ink, with the number in the primary button label's colour.
     it('the unread badge stands out from the page (3:1) and its count is legible (4.5:1)', () => {
       expect(contrastRatio(p.primary, p.background)).toBeGreaterThanOrEqual(AA_LARGE);

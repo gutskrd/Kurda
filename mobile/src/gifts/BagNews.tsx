@@ -9,9 +9,9 @@ import { useAuth } from '../auth/AuthContext';
 import { useI18n } from '../i18n/I18nContext';
 import { formatCompact } from '../i18n/format';
 import { useCurrentRoute } from '../navigation/currentRoute';
-import { useFootRoomTaken } from '../navigation/footRoom';
+import { useFootStyle } from '../navigation/footStack';
 import type { RootNavigation } from '../navigation/rootStack';
-import { TAB_BAR_SIDE, useTabBarRoom } from '../navigation/tabBarLayout';
+import { TAB_BAR_SIDE } from '../navigation/tabBarLayout';
 import { TABS } from '../navigation/tabs';
 import { useInvitesQuieted } from '../play/quietInvites';
 import { useDirection } from '../reports/direction';
@@ -36,8 +36,6 @@ const LOOK_EVERY_MS = 60_000;
 /** How long the strip stays by itself while no finger is on it and no screen reader is running. */
 export const BAG_NEWS_SHOWN_MS = 8_000;
 
-/** The air between the tab bar (or a tab's own floating button) and the strip. */
-const GAP = 12;
 /** The close button's drawn disc, which sits on the strip's top end corner. */
 const CLOSE = 26;
 /** How far the disc stands out past the strip's corner. */
@@ -48,7 +46,8 @@ const CLOSE_ROOM = 26;
 /**
  * A slim strip over the tab bar when small gifts land in the gift bag (a streak milestone, a win, a harvest): "Qehwe is
  * in your gift bag", what it is, and Give, which opens Messages to choose whom to give it to. It shows only on a tab,
- * never over a lesson, a game or any screen pushed over the tabs, and sits above a tab's own floating button. It goes
+ * never over a lesson, a game or any screen pushed over the tabs, and stands in the column at the foot of the screen
+ * (navigation/footStack.ts), so it clears a tab's own floating button and any invite under it. It goes
  * by itself after a few seconds unless a finger is on it or a screen reader is running. Going, closing or giving marks
  * the arrivals told. The day's own gift is said by the daily card instead. Announced politely, without taking focus.
  * Hevalo+ bought for a friend is said first, "Hevalo+ · Mehek is in your gift bag" and "Give it to a friend", when it
@@ -125,10 +124,10 @@ function BagStrip({ arrivals, onTold, onGive }: { arrivals: readonly Landed[]; o
   const { colors } = useTheme();
   const { t, locale } = useI18n();
   const dir = useDirection();
-  const barRoom = useTabBarRoom();
   const reduce = useReducedMotion();
   const reader = useScreenReaderAnswer();
-  const footRoom = useFootRoomTaken();
+  const [height, setHeight] = useState(0);
+  const place = useFootStyle('bag', height);
   const glass = useGlassShape('raised');
   const [touching, setTouching] = useState(false);
   const shown = useRef(new Animated.Value(0)).current;
@@ -169,15 +168,11 @@ function BagStrip({ arrivals, onTold, onGive }: { arrivals: readonly Landed[]; o
     return () => clearTimeout(id);
   }, [reader, touching, leave]);
 
-  const bottom = barRoom + footRoom + GAP;
   const rise = reduce ? 0 : shown.interpolate({ inputRange: [0, 1], outputRange: [12, 0] });
   const mirrored = dir.row === 'row-reverse';
   return (
-    <Animated.View
-      style={[styles.wrap, { bottom, opacity: shown, transform: [{ translateY: rise }] }]}
-      pointerEvents="box-none"
-      testID="bag-news"
-    >
+    <Animated.View style={[styles.wrap, place]} pointerEvents="box-none" onLayout={(e) => setHeight(Math.round(e.nativeEvent.layout.height))}>
+    <Animated.View style={{ opacity: shown, transform: [{ translateY: rise }] }} pointerEvents="box-none" testID="bag-news">
       <View style={styles.column} pointerEvents="box-none">
         <View
           style={[styles.strip, ...glass, mirrored ? styles.stripMirrored : styles.stripEnd, { flexDirection: dir.row }]}
@@ -220,6 +215,7 @@ function BagStrip({ arrivals, onTold, onGive }: { arrivals: readonly Landed[]; o
           <Icon name="close" size={14} tone="secondary" />
         </Pressable>
       </View>
+    </Animated.View>
     </Animated.View>
   );
 }

@@ -22,6 +22,7 @@ import { useCatchUp } from '../realtime/useCatchUp';
 import { onParentalRefusal } from '../lib/api';
 import { onNotice } from '../lib/notice';
 import { LEAVE_MS, playsMotion } from '../lib/motion';
+import { FootStack } from '../lib/footStack';
 import { useSwipeAway } from '../lib/swipeAway';
 
 /**
@@ -244,7 +245,7 @@ export function useMessages(): MessagesContextValue {
   return useContext(MessagesCtx) ?? NO_PROVIDER;
 }
 
-/** The stack of arrival banners. Rendered once, by the provider. */
+/** The stack of arrival banners, in the column of notices at a phone's foot (lib/footStack.tsx). Rendered once, by the provider. */
 function MessageToasts(): React.JSX.Element | null {
   const { toasts, dismissToast } = useMessages();
   const t = useT();
@@ -252,23 +253,25 @@ function MessageToasts(): React.JSX.Element | null {
   const shown = useLeavingToasts(toasts);
   if (shown.length === 0) return null;
   return (
-    <div className="msg-toasts" role="region" aria-label={t('chat.newMessages')}>
-      {shown.map(({ toast, leaving }) => {
-        // A banner on its way out is only a picture: hidden from assistive technology and out of the tab order.
-        if (leaving) {
-          return (
-            <div key={toast.id} className="msg-toast is-leaving" aria-hidden="true" inert>
-              <p className="msg-toast-open msg-toast-notice">{toast.title}</p>
-            </div>
-          );
-        }
-        return <MessageBanner key={toast.id} toast={toast} onDismiss={dismissToast} onOpen={navigate} />;
-      })}
-    </div>
+    <FootStack>
+      <div className="msg-toasts" role="region" aria-label={t('chat.newMessages')}>
+        {shown.map(({ toast, leaving }) => {
+          // A banner on its way out is only a picture: hidden from assistive technology and out of the tab order.
+          if (leaving) {
+            return (
+              <div key={toast.id} className="msg-toast is-leaving" aria-hidden="true" inert>
+                <p className="msg-toast-open msg-toast-notice">{toast.title}</p>
+              </div>
+            );
+          }
+          return <MessageBanner key={toast.id} toast={toast} onDismiss={dismissToast} onOpen={navigate} />;
+        })}
+      </div>
+    </FootStack>
   );
 }
 
-/** One banner: opening it leads to the conversation, and on a phone a flick up sends it away (lib/swipeAway.ts). */
+/** One banner: opening it leads to the conversation, and on a phone a flick down sends it away (lib/swipeAway.ts). */
 function MessageBanner({
   toast,
   onDismiss,
@@ -280,7 +283,7 @@ function MessageBanner({
 }): React.JSX.Element {
   const t = useT();
   const to = toast.to;
-  const swipe = useSwipeAway<HTMLDivElement>(() => onDismiss(toast.id));
+  const swipe = useSwipeAway<HTMLDivElement>(() => onDismiss(toast.id), 'down');
   return (
     <div ref={swipe.ref} className="msg-toast" role="status" {...swipe.handlers}>
       {to === null ? (

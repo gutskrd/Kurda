@@ -312,7 +312,7 @@ export function Results({
               {shareButton}
               {actions.backLink && (
                 <Link to={exitTo} className="link-btn lesson-results-back">
-                  {kind === 'lesson' ? t('lesson.results.backToPath') : exitLabel}
+                  {kind === 'lesson' && exitTo.startsWith('/app/learn') ? t('lesson.results.backToPath') : exitLabel}
                 </Link>
               )}
             </>

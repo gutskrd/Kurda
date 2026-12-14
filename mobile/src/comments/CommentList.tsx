@@ -10,6 +10,7 @@ import { MIN_TOUCH_TARGET, decorative, reachSlop } from '../a11y/a11y';
 import { useI18n } from '../i18n/I18nContext';
 import { formatCompact, formatNumber } from '../i18n/format';
 import type { RootNavigation } from '../navigation/rootStack';
+import { useFootBar } from '../navigation/footRoom';
 import { useScreenBottomInset } from '../navigation/tabBarLayout';
 import { noticeTime } from '../notifications/inbox';
 import { Avatar } from '../profile/Avatar';
@@ -306,6 +307,7 @@ export function CommentComposer({
   // In Soranî and Arabic the words start on the right and Send sits on the left, as in a chat.
   const dir = useDirection();
   const bottom = useScreenBottomInset(spacing.md);
+  const footBar = useFootBar();
   const { isGuest, require } = useAccountGate();
   const held = useAccountHeld();
   const postsOff = useParentalOff('posts');
@@ -313,7 +315,7 @@ export function CommentComposer({
   /* A guest sees where a comment would go, and tapping it offers an account rather than a field that would be refused. */
   if (isGuest) {
     return (
-      <View style={[styles.composerWrap, { paddingBottom: bottom }]}>
+      <View onLayout={footBar} style={[styles.composerWrap, { paddingBottom: bottom }]}>
         <Pressable
           onPress={() => require('comment')}
           accessibilityRole="button"
@@ -335,13 +337,13 @@ export function CommentComposer({
   // has commenting turned off.
   if (held || postsOff) {
     return (
-      <View style={[styles.composerWrap, { paddingBottom: bottom }]}>
+      <View onLayout={footBar} style={[styles.composerWrap, { paddingBottom: bottom }]}>
         {held ? <HeldNotice style={styles.held} /> : <ParentalNote style={styles.held} />}
       </View>
     );
   }
   return (
-    <View style={[styles.composerWrap, { paddingBottom: bottom }]}>
+    <View onLayout={footBar} style={[styles.composerWrap, { paddingBottom: bottom }]}>
       {target ? (
         <View style={[styles.replying, { flexDirection: dir.row }]}>
           <Text style={[styles.replyingText, dir.text, { color: colors.textSecondary }]} numberOfLines={1}>
