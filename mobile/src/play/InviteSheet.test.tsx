@@ -220,7 +220,7 @@ describe('InviteSheet', () => {
     await waitFor(() => expect(onClose).toHaveBeenCalled());
     expect(client.calls.find((c) => c.path === '/play/lobbies')?.body).toEqual({
       game: 'wordle-battle',
-      settings: { difficulty: 'hard' },
+      settings: { difficulty: 'hard', access: 'friends' },
       invite: undefined,
       chat: { groupId: 'grp-1' },
     });
@@ -355,25 +355,46 @@ describe('InviteSheet', () => {
     expect(client.calls.find((c) => c.method === 'POST' && c.path === '/play/invites')?.body).toEqual({ game: 'rhyme-match', lobbyId: 'm1', userIds: ['u-azad', 'u-sipan'] });
   });
 
-  it('lets a host who may open a quiz to any adult do so, and offers it to nobody else', async () => {
+  it('lets any account open a game with no chat to anyone with the code, and keeps a guest’s to friends', async () => {
     const quiz = { 'GET /mp/quiz/availability': ok({ dialects: [{ dialect: 'kmr', group: true, solo: false }] }), 'POST /play/lobbies': ok({ game: 'quiz', lobbyId: 'q1', invited: 0 }) };
-    const adult = fakeClient(routes({ ...quiz, 'GET /story-games/options': ok({ canHostOpen: true }) }));
-    testAuth.client = adult;
+    const me = fakeClient(routes(quiz));
+    testAuth.client = me;
     renderWithProviders(<InviteSheet target={{ kind: 'new', game: 'quiz' }} onClose={() => undefined} />);
     const who = await screen.findByRole('radiogroup', { name: 'Who can join' });
     fireEvent.click(within(who).getByRole('radio', { name: 'Open' }));
-    expect(screen.getByText('Any adult with the code can join.')).toBeTruthy();
+    expect(screen.getByText('Anyone with the code can join. This game has no chat.')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Create the game' }));
-    await waitFor(() => expect(adult.calls.find((c) => c.path === '/play/lobbies')?.body).toMatchObject({ game: 'quiz', settings: { access: 'open' } }));
+    await waitFor(() => expect(me.calls.find((c) => c.path === '/play/lobbies')?.body).toMatchObject({ game: 'quiz', settings: { access: 'open' } }));
     cleanup();
 
-    const other = fakeClient(routes(quiz));
-    testAuth.client = other;
-    renderWithProviders(<InviteSheet target={{ kind: 'new', game: 'quiz' }} onClose={() => undefined} />);
-    await act(async () => undefined);
-    expect(screen.queryByRole('radiogroup', { name: 'Who can join' })).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: 'Create the game' }));
-    await waitFor(() => expect(other.calls.find((c) => c.path === '/play/lobbies')?.body).toMatchObject({ game: 'quiz', settings: { access: 'friends' } }));
+    const before = testAuth.user;
+    testAuth.user = { ...before, guest: true };
+    const guest = fakeClient(routes(quiz));
+    testAuth.client = guest;
+    try {
+      renderWithProviders(<InviteSheet target={{ kind: 'new', game: 'quiz' }} onClose={() => undefined} />);
+      await act(async () => undefined);
+      expect(screen.queryByRole('radiogroup', { name: 'Who can join' })).toBeNull();
+      fireEvent.click(screen.getByRole('button', { name: 'Create the game' }));
+      await waitFor(() => expect(guest.calls.find((c) => c.path === '/play/lobbies')?.body).toMatchObject({ game: 'quiz', settings: { access: 'friends' } }));
+    } finally {
+      testAuth.user = before;
+    }
+  });
+
+  it('lets a teen open a word battle to anyone with the code', async () => {
+    const before = testAuth.user;
+    testAuth.user = { ...before, minor: true };
+    const client = fakeClient(routes());
+    testAuth.client = client;
+    try {
+      renderWithProviders(<InviteSheet target={{ kind: 'new', game: 'wordle-battle' }} onClose={() => undefined} />);
+      const who = await screen.findByRole('radiogroup', { name: 'Who can join' });
+      fireEvent.click(within(who).getByRole('radio', { name: 'Open' }));
+      expect(screen.getByText('Anyone with the code can join. This game has no chat.')).toBeTruthy();
+    } finally {
+      testAuth.user = before;
+    }
   });
 
   it('needs a friend picked before a new game can be made from a profile', async () => {

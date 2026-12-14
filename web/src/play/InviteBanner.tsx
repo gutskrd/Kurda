@@ -6,6 +6,7 @@ import { Avatar } from '../components/Avatar';
 import { CaretDownIcon, CloseIcon } from '../components/icons';
 import { useT } from '../i18n/I18nProvider';
 import { isFocusedPath } from '../layouts/focus';
+import { FOOT_WIDTH, FootStack } from '../lib/footStack';
 import { prefersReducedMotion } from '../lib/motion';
 import { useOptimisticSend } from '../lib/optimistic';
 import { useMediaQuery } from '../lib/useMediaQuery';
@@ -35,8 +36,9 @@ const wait = (ms: number): Promise<void> => new Promise((resolve) => window.setT
 /**
  * Invites waiting for you ("Rojda invited you to Peyvok Battle · Hard") with Join and "Not now ▾" (Later, or Not this
  * game, told to the host softly). `role=status`, so it is announced without taking focus, and it stays until answered or
- * expired. Its room is reserved above the page (`--invite-banner-h`); on a phone or during a game it is a one-line chip
- * that opens on a tap, and during a lesson or review it waits for the next page (`isFocusedPath`).
+ * expired. On a wide screen its room is reserved above the page (`--invite-banner-h`); at a phone's width it rises into
+ * the column of notices at the foot instead (lib/footStack.tsx). On a phone or during a game it is a one-line chip that
+ * opens on a tap, and during a lesson or review it waits for the next page (`isFocusedPath`).
  *
  * Each invite is a ticket (ui/Ticket.tsx) in its game's colour that swings in; Join tears off its stub, Not now folds
  * it away, and invites beyond those shown show as a small stack with the count. Under reduced motion it simply appears
@@ -52,6 +54,7 @@ export function InviteBanner(): React.JSX.Element | null {
   const narrow = useMediaQuery('(max-width: 560px)');
   const playing = useInvitesQuiet();
   const compact = narrow || playing;
+  const foot = useMediaQuery(FOOT_WIDTH);
   const max = compact ? MAX_BANNERS_NARROW : MAX_BANNERS;
   const reserve = useReservedSpace();
   const waiting = (lists?.incoming ?? []).filter(
@@ -60,8 +63,9 @@ export function InviteBanner(): React.JSX.Element | null {
   if (held || waiting.length === 0) return null;
   const done = (id: string): void => setAnswered((prev) => new Set(prev).add(id));
   const more = Math.max(0, waiting.length - max);
-  return (
-    <div className="invite-banners" ref={reserve} role="region" aria-label={t('play.banner.region')}>
+  const banners = (
+    // At the foot it takes no room from the page: the page scrolls under it, as under the bar.
+    <div className="invite-banners" ref={foot ? undefined : reserve} role="region" aria-label={t('play.banner.region')}>
       {waiting.slice(0, max).map((invite, i, shown) => {
         const last = i === shown.length - 1;
         // The next in line, as the edges of a stack under the last ticket.
@@ -83,6 +87,7 @@ export function InviteBanner(): React.JSX.Element | null {
       })}
     </div>
   );
+  return foot ? <FootStack>{banners}</FootStack> : banners;
 }
 
 /**

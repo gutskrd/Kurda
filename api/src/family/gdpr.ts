@@ -30,12 +30,12 @@ export async function exportFamily(db: Executor, userId: string): Promise<Record
     : { rows: [] };
   const children = await db.query(
     `SELECT u.display_name AS name, u.birth_year, u.birth_month, cp.consent_version, cp.consented_at, cp.reminders_allowed,
-            cp.purchases_allowed, cp.created_at
+            cp.purchases_allowed, cp.code_games_allowed, cp.created_at
        FROM child_profiles cp JOIN users u ON u.id = cp.user_id WHERE cp.parent_id = $1 ORDER BY cp.created_at`,
     [userId],
   );
   const ownProfile = await db.query(
-    `SELECT cp.consent_version, cp.consented_at, cp.reminders_allowed, cp.purchases_allowed, cp.created_at,
+    `SELECT cp.consent_version, cp.consented_at, cp.reminders_allowed, cp.purchases_allowed, cp.code_games_allowed, cp.created_at,
             COALESCE(NULLIF(trim(p.display_name), ''), p.username) AS parent
        FROM child_profiles cp JOIN users p ON p.id = cp.parent_id WHERE cp.user_id = $1`,
     [userId],

@@ -74,6 +74,8 @@ export const testAuth: {
     supervision?: SupervisionState | null;
     /** Set for a test of child mode (family/). */
     kind?: 'person' | 'child';
+    /** Set for a test of what a teen sees (play/ and stories/ open games). */
+    minor?: boolean;
     child?: { parentName: string; returnable: boolean; remindersAllowed: boolean } | null;
     avatarUrl?: string | null;
     /** Set for a test of the lesson language (lesson/LessonLanguage.tsx); null asks for one before a lesson. */

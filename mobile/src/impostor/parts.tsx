@@ -171,12 +171,16 @@ export function PictureCards<T extends string>({
             accessibilityState={{ checked: on }}
             aria-checked={on}
             accessibilityLabel={o.hint ? `${o.label}. ${o.hint}` : o.label}
-            style={({ pressed }) => [styles.card, { backgroundColor: wash(o.tone, on ? 0.3 : 0.14), borderColor: on ? o.tone : 'transparent', opacity: pressed ? pressedDim : 1 }]}
+            style={({ pressed }) => [styles.card, { backgroundColor: colors.surface, borderColor: on ? colors.textPrimary : 'transparent', opacity: pressed ? pressedDim : 1 }]}
           >
-            <View style={[styles.cardArt, { backgroundColor: wash(o.tone, 0.22) }]}>{o.art}</View>
+            <View style={[styles.cardArt, { backgroundColor: wash(o.tone, 0.2) }]}>{o.art}</View>
             <View style={styles.cardText}>
               <Text style={[styles.cardLabel, { color: colors.textPrimary }]}>{o.label}</Text>
-              {o.hint ? <Text style={[styles.cardHint, { color: colors.textSecondary }]}>{o.hint}</Text> : null}
+              {o.hint ? (
+                <Text style={[styles.cardHint, { color: colors.textSecondary }]} numberOfLines={2}>
+                  {o.hint}
+                </Text>
+              ) : null}
             </View>
             <Tick on={on} />
           </Pressable>
@@ -225,18 +229,20 @@ export function PictureTiles<T extends string>({
           accessibilityState={{ checked: on }}
           aria-checked={on}
           accessibilityLabel={o.hint ? `${o.label} · ${o.hint}` : o.label}
-          style={({ pressed }) => [styles.tile, { backgroundColor: wash(o.tone, on ? 0.32 : 0.14), borderColor: on ? o.tone : 'transparent', opacity: pressed ? pressedDim : 1 }]}
+          style={({ pressed }) => [styles.tile, { backgroundColor: colors.surface, borderColor: on ? colors.textPrimary : 'transparent', opacity: pressed ? pressedDim : 1 }]}
         >
-          <View style={styles.tileTick}>{on ? <Tick on small /> : null}</View>
-          {o.art}
-          <Text style={[o.label.length > LONG ? styles.tileLabelLong : styles.tileLabel, { color: colors.textPrimary }]} numberOfLines={2}>
-            {o.label}
-          </Text>
-          {o.hint ? (
-            <Text style={[styles.tileHint, { color: colors.textSecondary }]} numberOfLines={1}>
-              {o.hint}
+          <View style={[styles.tileArt, { backgroundColor: wash(o.tone, 0.2) }]}>{o.art}</View>
+          <View style={styles.tileWords}>
+            <Text style={[o.label.length > LONG ? styles.tileLabelLong : styles.tileLabel, { color: colors.textPrimary }]} numberOfLines={2}>
+              {o.label}
             </Text>
-          ) : null}
+            {o.hint ? (
+              <Text style={[styles.tileHint, { color: colors.textSecondary }]} numberOfLines={2}>
+                {o.hint}
+              </Text>
+            ) : null}
+          </View>
+          <View style={styles.tileTick}>{on ? <Tick on small /> : null}</View>
         </Pressable>
       </View>
     );
@@ -290,7 +296,8 @@ const styles = StyleSheet.create({
   tick: { width: 24, height: 24, borderRadius: radii.pill, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
   tickSmall: { width: 18, height: 18, borderRadius: radii.pill, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
   cards: { gap: spacing.sm },
-  card: { minHeight: 84, flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, borderWidth: 2, borderRadius: radii.lg },
+  // Plain cards and tiles of one size each; only the picture's tile takes its colour, and the chosen one the ink's edge.
+  card: { minHeight: 96, flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, borderWidth: 2, borderRadius: radii.lg },
   cardArt: { width: 64, height: 64, borderRadius: radii.md, alignItems: 'center', justifyContent: 'center' },
   cardText: { flex: 1, gap: 2 },
   cardLabel: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold },
@@ -300,8 +307,10 @@ const styles = StyleSheet.create({
   strip: { flexGrow: 0, marginHorizontal: -layout.gutter },
   fill: { flexGrow: 0 },
   stripRow: { gap: spacing.sm, paddingHorizontal: layout.gutter },
-  stripCell: { width: 104 },
-  tile: { minHeight: 116, alignItems: 'center', gap: 4, paddingTop: 12, paddingBottom: spacing.sm, paddingHorizontal: 4, borderWidth: 2, borderRadius: radii.lg },
+  stripCell: { width: 108 },
+  tile: { height: 168, alignItems: 'center', gap: spacing.sm, paddingTop: 12, paddingBottom: spacing.sm, paddingHorizontal: 4, borderWidth: 2, borderRadius: radii.lg },
+  tileArt: { width: 60, height: 60, borderRadius: radii.md, alignItems: 'center', justifyContent: 'center' },
+  tileWords: { flex: 1, alignSelf: 'stretch', alignItems: 'center', justifyContent: 'flex-start', gap: 2 },
   tileTick: { position: 'absolute', top: 6, right: 6 },
   tileLabel: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold, textAlign: 'center' },
   tileLabelLong: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold, textAlign: 'center' },

@@ -264,7 +264,7 @@ describe('WordleBattle', () => {
 
     await userEvent.click(await screen.findByRole('radio', { name: 'Hard' }));
     await userEvent.click(screen.getByRole('button', { name: 'Create game' }));
-    await waitFor(() => expect(created).toEqual({ game: 'wordle-battle', settings: { difficulty: 'hard' } }));
+    await waitFor(() => expect(created).toEqual({ game: 'wordle-battle', settings: { difficulty: 'hard', access: 'friends' } }));
     // Its lobby, with the code to hand out.
     expect(await screen.findByRole('button', { name: 'Copy the join code A B C 2 3 4' })).toBeInTheDocument();
   });

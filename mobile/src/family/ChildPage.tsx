@@ -72,7 +72,7 @@ function useChild(childId: string): { detail: ChildDetail | null; failed: string
 /**
  * A parent's page for one child: their week of learning, the daily limit and bedtime (parental controls' own pages),
  * the phones the child uses, with this phone handed over behind the family PIN and the child's own phone set up with
- * a code, learning reminders, the child's data to download, and deleting the profile. At 13, the way to give the
+ * a code, learning reminders, games with a code, the child's data to download, and deleting the profile. At 13, the way to give the
  * child an account of their own.
  */
 export function ChildPage({ teenId: childId }: { teenId: string }): React.JSX.Element {
@@ -121,8 +121,8 @@ export function ChildPage({ teenId: childId }: { teenId: string }): React.JSX.El
       }
     });
   };
-  const reminders = (on: boolean): void => {
-    void changeChild(client, childId, { remindersAllowed: on }).then((res) => {
+  const change = (patch: { remindersAllowed: boolean } | { codeGamesAllowed: boolean }): void => {
+    void changeChild(client, childId, patch).then((res) => {
       if (res.ok) set(res.data);
       else sayNotSaved(res.error, t);
     });
@@ -249,7 +249,16 @@ export function ChildPage({ teenId: childId }: { teenId: string }): React.JSX.El
       </SettingsSection>
 
       <SettingsSection footer={t('family.reminders.footer')}>
-        <SettingsSwitch icon="bell" title={t('family.reminders')} value={detail.remindersAllowed} onValueChange={reminders} />
+        <SettingsSwitch icon="bell" title={t('family.reminders')} value={detail.remindersAllowed} onValueChange={(on) => change({ remindersAllowed: on })} />
+      </SettingsSection>
+
+      <SettingsSection footer={t('family.codeGames.footer', { name: child.name })}>
+        <SettingsSwitch
+          icon="ticket"
+          title={t('family.codeGames')}
+          value={detail.codeGamesAllowed}
+          onValueChange={(on) => change({ codeGamesAllowed: on })}
+        />
       </SettingsSection>
 
       <SettingsSection title={t('family.data')} footer={t('family.data.footer', { date: formatDate(detail.consentedAt, locale, t) })}>

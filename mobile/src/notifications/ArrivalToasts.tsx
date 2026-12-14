@@ -32,7 +32,7 @@ const MAX_ARRIVALS = 3;
  * Pushes that arrive while the app is open (arrivals.ts), each as a banner like the phone's own (theme/Banner): who it
  * is from, or the notification's picture or its kind's glyph, its words in the reader's language, and when. A badge or
  * league result is a reward: its medal pops in and three sparkles light round it. A tap opens what it is about; a flick
- * up sends it away sooner. At most three at once, the newest last, and one push is never shown twice at once.
+ * down sends it away sooner. At most three at once, the newest last, and one push is never shown twice at once.
  * `onShow` hears each one as it comes.
  */
 export function useArrivals(onShow?: () => void): { arrivals: Arrival[]; dismiss: (id: string) => void } {
@@ -59,7 +59,7 @@ export function useArrivals(onShow?: () => void): { arrivals: Arrival[]; dismiss
   return { arrivals, dismiss };
 }
 
-export function ArrivalBanner({ arrival, top, onGone }: { arrival: Arrival; top: number; onGone: () => void }): React.JSX.Element {
+export function ArrivalBanner({ arrival, onGone }: { arrival: Arrival; onGone: () => void }): React.JSX.Element {
   const nav = useContext(NavigationContainerRefContext);
   const { client } = useAuth();
   const { colors } = useTheme();
@@ -80,7 +80,7 @@ export function ArrivalBanner({ arrival, top, onGone }: { arrival: Arrival; top:
   useEffect(() => announce(), []);
 
   return (
-    <Banner top={top} stayMs={ARRIVAL_MS} onGone={onGone} testID="arrival-toast">
+    <Banner stayMs={ARRIVAL_MS} onGone={onGone} testID="arrival-toast">
       {(leave) => (
         <Pressable
           onPress={() => {

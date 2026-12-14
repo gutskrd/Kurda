@@ -64,6 +64,21 @@ export function useScreenBottomInset(min: number): number {
   return keyboard ? min : Math.max(insets.bottom, min);
 }
 
+/** How tall the on-screen keyboard stands, 0 while it is down; from the moment it starts to rise on iOS, once it is up on Android. */
+export function useKeyboardHeight(): number {
+  const [height, setHeight] = useState(0);
+  useEffect(() => {
+    const ios = Platform.OS === 'ios';
+    const show = Keyboard.addListener(ios ? 'keyboardWillShow' : 'keyboardDidShow', (e) => setHeight(e?.endCoordinates?.height ?? 0));
+    const hide = Keyboard.addListener(ios ? 'keyboardWillHide' : 'keyboardDidHide', () => setHeight(0));
+    return () => {
+      show.remove();
+      hide.remove();
+    };
+  }, []);
+  return height;
+}
+
 /** Whether the on-screen keyboard is up — from the moment it starts to rise on iOS, once it is up on Android. */
 export function useKeyboardShown(): boolean {
   const [shown, setShown] = useState(false);

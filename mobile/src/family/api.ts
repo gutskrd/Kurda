@@ -64,6 +64,8 @@ export interface ChildDetail {
   child: ChildSummary;
   remindersAllowed: boolean;
   purchasesAllowed: boolean;
+  /** whether the child may join a game with no chat with a code from outside the family */
+  codeGamesAllowed: boolean;
   consentedAt: string;
   consentVersion: string;
   devices: ChildDevice[];
@@ -115,7 +117,7 @@ export interface NewChild {
 export const addChild = (client: ApiClient, input: NewChild): Promise<ApiResult<{ child: ChildSummary }>> =>
   client.post('/me/family/children', { ...input, consent: true });
 export const readChild = (client: ApiClient, id: string): Promise<ApiResult<ChildDetail>> => client.get<ChildDetail>(child(id));
-export const changeChild = (client: ApiClient, id: string, patch: Partial<{ name: string; avatar: string; remindersAllowed: boolean }>): Promise<ApiResult<ChildDetail>> =>
+export const changeChild = (client: ApiClient, id: string, patch: Partial<{ name: string; avatar: string; remindersAllowed: boolean; codeGamesAllowed: boolean }>): Promise<ApiResult<ChildDetail>> =>
   client.patch<ChildDetail>(child(id), patch);
 export const deleteChild = (client: ApiClient, id: string): Promise<ApiResult<{ deleted: true }>> => client.delete(child(id));
 export const askChildExport = (client: ApiClient, id: string): Promise<ApiResult<{ requested: true; reused: boolean }>> => client.post(`${child(id)}/export`, {});

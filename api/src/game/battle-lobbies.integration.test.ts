@@ -159,24 +159,39 @@ describe.skipIf(!DATABASE_URL)('battle lobbies (integration)', () => {
       expect((await wordle.state(id, host)).createdBy).toBe(host);
     });
 
-    it('in an open battle any adult joins and everyone is named — but never across a block; only an adult opens one', async () => {
+    it('an open battle takes anyone with the code, a teen too; strangers are named only while every player is an adult, never across a block', async () => {
       const host = await makeUser();
       const adult = await makeUser();
       const blocker = await makeUser();
       const minor = await makeUser('minor');
-      expect(await wordle.create(minor, { difficulty: 'medium', access: 'open' })).toEqual({ ok: false, reason: 'open-needs-adult' });
 
       const created = await wordle.create(host, { difficulty: 'medium', access: 'open' });
       if (!created.ok) throw new Error(created.reason);
       const id = created.battle.id;
       expect((await wordle.join(id, adult)).ok).toBe(true);
-      // a minor with the link is told it does not exist
-      expect(await wordle.join(id, minor)).toEqual({ ok: false, reason: 'not-found' });
       expect((await wordle.join(id, blocker)).ok).toBe(true);
       await block(pool, blocker, adult);
       const seen = await wordle.state(id, adult);
       expect(seen.players.find((p) => p.seat === 1)!.name).toBe('Name ' + users.indexOf(host));
       expect(seen.players.find((p) => p.seat === 3)!.name).toBeNull();
+      // nobody types to anybody in this game, so a teen with the code joins; from then on every stranger goes nameless
+      expect((await wordle.join(id, minor)).ok).toBe(true);
+      const after = await wordle.state(id, adult);
+      expect(after.players.find((p) => p.seat === 1)!.name).toBeNull();
+      expect((await wordle.state(id, minor)).players.every((p) => p.seat === 4 || p.name === null)).toBe(true);
+    });
+
+    it('a teen opens a battle: another teen and an adult join with the code, and nobody at the table is named', async () => {
+      const host = await makeUser('minor');
+      const teen = await makeUser('minor');
+      const adult = await makeUser();
+      const created = await wordle.create(host, { difficulty: 'medium', access: 'open' });
+      if (!created.ok) throw new Error(created.reason);
+      const id = created.battle.id;
+      expect((await wordle.join(id, teen)).ok).toBe(true);
+      expect((await wordle.join(id, adult)).ok).toBe(true);
+      const seen = await wordle.state(id, adult);
+      expect(seen.players.filter((p) => p.seat !== 3).map((p) => p.name)).toEqual([null, null]);
     });
 
     it('leaving: a lobby forgets you; the host leaving calls it off; a battle under way finishes you where you stand', async () => {

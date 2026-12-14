@@ -922,14 +922,22 @@ describe('Civak', () => {
       expect(within(row()).getByRole('link', { name: 'Continue' })).toHaveAttribute('href', '/app/learn/next');
     });
 
-    it('shows someone new only the way in', async () => {
+    it('shows someone new only the first lesson’s card, which a ✕ puts away for good', async () => {
       signIn();
       const view = fourDayView({ days: { 1: {}, 2: {}, 6: {}, 7: {}, 8: {}, 9: {} }, streak: { current: 0, longest: 0, lastActiveOn: null, daysLearned: 0 }, daily: { canClaim: false, learnedToday: false } });
       dayFetch({ view, board: quests([0, 0, 0]) });
+      const { unmount } = renderApp(<Civak />, ['/app/civak']);
+      const card = await screen.findByRole('region', { name: 'Your first Kurdish lesson' });
+      expect(within(card).getByRole('link', { name: 'Start lesson' })).toHaveAttribute('href', '/app/learn/next');
+      expect(screen.queryByRole('button', { name: /streak/ })).toBeNull();
+      await userEvent.click(within(card).getByRole('button', { name: 'Hide' }));
+      expect(screen.queryByRole('region', { name: 'Your first Kurdish lesson' })).toBeNull();
+      unmount();
+      dayFetch({ view, board: quests([0, 0, 0]) });
       renderApp(<Civak />, ['/app/civak']);
-      expect(await screen.findByText('Start your first lesson')).toBeInTheDocument();
-      expect(within(row()).getByRole('link', { name: 'Start' })).toHaveAttribute('href', '/app/learn/next');
-      expect(within(row()).queryByRole('button', { name: /streak/ })).toBeNull();
+      await screen.findByRole('heading', { level: 1, name: 'Community' });
+      await waitFor(() => expect(vi.mocked(fetch).mock.calls.some(([url]) => String(url).includes('/me/quests'))).toBe(true));
+      expect(screen.queryByRole('region', { name: 'Your first Kurdish lesson' })).toBeNull();
     });
 
     it('shows this week’s learned days rather than a count to anyone not shown one', async () => {

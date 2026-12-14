@@ -5,7 +5,7 @@ const facts = (over: Partial<JoinFacts> = {}): JoinFacts => ({
   removed: false,
   blocked: false,
   access: 'friends',
-  joinerIsKnownAdult: true,
+  sameBandAsHost: true,
   isHost: false,
   friendsWithHost: false,
   inSharedGroup: false,
@@ -19,13 +19,13 @@ describe('canJoin', () => {
     expect(canJoin(facts({ inSharedGroup: true }))).toBe(true);
     expect(canJoin(facts({ isHost: true }))).toBe(true);
     // age plays no part in a friends game
-    expect(canJoin(facts({ friendsWithHost: true, joinerIsKnownAdult: false }))).toBe(true);
+    expect(canJoin(facts({ friendsWithHost: true, sameBandAsHost: false }))).toBe(true);
   });
 
-  it('an open game: known adults, and only known adults — even a friend of the host', () => {
+  it('an open game: the host’s age band, and only that band — even a friend of the host', () => {
     expect(canJoin(facts({ access: 'open' }))).toBe(true);
-    expect(canJoin(facts({ access: 'open', joinerIsKnownAdult: false }))).toBe(false);
-    expect(canJoin(facts({ access: 'open', joinerIsKnownAdult: false, friendsWithHost: true }))).toBe(false);
+    expect(canJoin(facts({ access: 'open', sameBandAsHost: false }))).toBe(false);
+    expect(canJoin(facts({ access: 'open', sameBandAsHost: false, friendsWithHost: true }))).toBe(false);
   });
 
   it('never someone the host removed, nor anyone with a block either way against any member', () => {

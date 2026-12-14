@@ -3260,17 +3260,9 @@ button.mkp-fact {
   margin-inline-end: 6px;
 }
 
-/* On a phone they drop from the very top over the bar, as the phone's own banners do: a rounded card of thick glass that
-   springs down into place, rises away when done, and can be flicked up (lib/swipeAway.ts). Bottom-anchored banners
-   would land on the compose bar once a conversation goes full-screen. */
+/* On a phone they join the column of notices above the bar or the typing bar (lib/footStack.tsx): a rounded card of
+   thick glass that springs up into place, sinks away when done, and can be flicked down (lib/swipeAway.ts). */
 @media (max-width: 820px) {
-  .msg-toasts {
-    left: 8px;
-    right: 8px;
-    top: calc(env(safe-area-inset-top, 0px) + 8px);
-    bottom: auto;
-    width: auto;
-  }
   .msg-toast {
     min-height: 60px;
     border: 0;
@@ -3283,7 +3275,7 @@ button.mkp-fact {
       inset 0 1px 0 var(--glass-shine),
       var(--glass-shadow);
     touch-action: none;
-    animation: banner-drop 560ms var(--ease-spring);
+    animation: snack-in 520ms var(--ease-spring) both;
   }
   .msg-toast-open {
     justify-content: center;
@@ -3293,7 +3285,7 @@ button.mkp-fact {
     background: none;
   }
   .msg-toast.is-leaving {
-    animation: banner-rise 240ms cubic-bezier(0.4, 0, 1, 1) forwards;
+    animation: snack-out 240ms cubic-bezier(0.4, 0, 1, 1) both;
   }
 }
 @media (max-width: 820px) and (prefers-reduced-motion: reduce) {

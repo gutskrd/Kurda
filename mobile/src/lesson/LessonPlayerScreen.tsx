@@ -49,6 +49,7 @@ import { autoplayOn } from '../feedback/autoplayPref';
 import { LessonResults } from './components/LessonResults';
 import { ProgressBar } from './components/ProgressBar';
 import { RunLabel, RunMoment } from './components/RunCount';
+import { TipsBulb } from './components/TipsBulb';
 import { emptyMatch, type MatchState } from './match';
 import {
   RUN_SHOWN_FROM,
@@ -937,10 +938,8 @@ function SessionPlayerBody({
               accessibilityLabel={t('lesson.grammarTips')}
               style={({ pressed }) => [styles.headerButton, pressed && styles.pressed]}
             >
-              {/* A cream pill on the hairline, like the way out. */}
-              <View style={[styles.pill, { backgroundColor: valley.card, borderColor: valley.line }]}>
-                <Icon name="lightbulb" size={18} color={colors.goldText} />
-              </View>
+              {/* A lit glass bulb beside the glass hearts, the same size to the eye. */}
+              <TipsBulb />
             </Pressable>
           ) : null}
         </View>
@@ -1239,7 +1238,6 @@ const styles = StyleSheet.create({
   // A fingertip's reach round the 36-point circle or pill; the row's own gap does the spacing.
   headerButton: { minWidth: MIN_TOUCH_TARGET, minHeight: MIN_TOUCH_TARGET, alignItems: 'center', justifyContent: 'center', marginHorizontal: -spacing.xs },
   round: { width: 36, height: 36, borderRadius: radii.pill, borderWidth: CARD.edge, alignItems: 'center', justifyContent: 'center' },
-  pill: { height: 36, paddingHorizontal: spacing.ms, borderRadius: radii.pill, borderWidth: CARD.edge, alignItems: 'center', justifyContent: 'center' },
   pressed: { opacity: pressedDim },
   reask: { fontSize: typography.sizes.text, paddingHorizontal: layout.gutter },
   progressWrap: { flex: 1 },

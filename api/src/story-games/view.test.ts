@@ -78,6 +78,7 @@ function playerRow(seat: number, over: Partial<ViewPlayer> = {}): ViewPlayer {
     avatarUrl: `https://img/${seat}`,
     friend: false,
     blocked: false,
+    adult: true,
     deleted: false,
     away: false,
     awayAt: T.getTime() + 45_000,
@@ -259,14 +260,21 @@ describe('renderView', () => {
 });
 
 describe('mayShowIdentity', () => {
-  const p = (over: Partial<ViewPlayer> = {}) => ({ friend: false, blocked: false, deleted: false, ...over });
-  it('self, friends, and in an open game anyone without a block — and never a closed account', () => {
-    expect(mayShowIdentity('friends', p(), true)).toBe(true);
-    expect(mayShowIdentity('friends', p({ friend: true }), false)).toBe(true);
-    expect(mayShowIdentity('friends', p(), false)).toBe(false);
-    expect(mayShowIdentity('open', p(), false)).toBe(true);
-    expect(mayShowIdentity('open', p({ blocked: true }), false)).toBe(false);
-    expect(mayShowIdentity('friends', p({ friend: true, blocked: true }), false)).toBe(false);
-    expect(mayShowIdentity('open', p({ deleted: true }), false)).toBe(false);
+  const p = (over: Partial<ViewPlayer> = {}) => ({ friend: false, blocked: false, deleted: false, adult: true, ...over });
+  it('self, friends, and in an adults’ open game any adult without a block — and never a closed account', () => {
+    expect(mayShowIdentity('friends', p(), true, true)).toBe(true);
+    expect(mayShowIdentity('friends', p({ friend: true }), false, true)).toBe(true);
+    expect(mayShowIdentity('friends', p(), false, true)).toBe(false);
+    expect(mayShowIdentity('open', p(), false, true)).toBe(true);
+    expect(mayShowIdentity('open', p({ blocked: true }), false, true)).toBe(false);
+    expect(mayShowIdentity('friends', p({ friend: true, blocked: true }), false, true)).toBe(false);
+    expect(mayShowIdentity('open', p({ deleted: true }), false, true)).toBe(false);
+  });
+
+  it('keeps every teen in a teens’ open game a nameless seat to strangers, but not to their friends', () => {
+    expect(mayShowIdentity('open', p({ adult: false }), false, false)).toBe(false);
+    expect(mayShowIdentity('open', p(), false, false)).toBe(false);
+    expect(mayShowIdentity('open', p({ adult: false }), false, true)).toBe(false);
+    expect(mayShowIdentity('open', p({ adult: false, friend: true }), false, false)).toBe(true);
   });
 });

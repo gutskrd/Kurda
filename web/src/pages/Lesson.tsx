@@ -17,14 +17,25 @@ import { rememberCourseDialect } from '../stories/prefs';
 export function Lesson(): React.JSX.Element {
   const { lessonId = '' } = useParams();
   const [params] = useSearchParams();
-  const course = params.get('course');
+  const { state } = useLocation();
   // One lesson per page: moving to another lesson's address starts it afresh rather than showing the first meanwhile.
   // A learner with the app in Kurmancî is asked first which language should explain it, once.
   return (
-    <LessonLanguageGate exitTo={course ? `/app/learn/course/${encodeURIComponent(course)}` : '/app/learn'}>
+    <LessonLanguageGate exitTo={lessonExit(state, params.get('course')).to}>
       <LessonPage key={lessonId} lessonId={lessonId} />
     </LessonLanguageGate>
   );
+}
+
+/**
+ * Where a lesson's ✕, Escape and Done lead: back to Learn's own path when opened there, Home when opened from Home's
+ * card, and otherwise to the course's page.
+ */
+function lessonExit(state: unknown, course: string | null): { to: string; back: 'learn' | 'home' | 'course' } {
+  const from = (state as { from?: unknown } | null)?.from;
+  if (from === '/app') return { to: from, back: 'home' };
+  if (typeof from === 'string' && /^\/app\/learn(\?|$)/.test(from)) return { to: from, back: 'learn' };
+  return course ? { to: `/app/learn/course/${encodeURIComponent(course)}`, back: 'course' } : { to: '/app/learn', back: 'learn' };
 }
 
 function LessonPage({ lessonId }: { lessonId: string }): React.JSX.Element {
@@ -34,9 +45,7 @@ function LessonPage({ lessonId }: { lessonId: string }): React.JSX.Element {
   const { state } = useLocation();
   const course = params.get('course');
   const title = (state as { title?: unknown } | null)?.title;
-  // Opened from Learn's own path: back there, on the same course, not to the course's page.
-  const from = (state as { from?: unknown } | null)?.from;
-  const learnHome = typeof from === 'string' && /^\/app\/learn(\?|$)/.test(from) ? from : null;
+  const exit = lessonExit(state, course);
   // A lesson in progress is never drawn from memory; the server says where it stands each time. Asking for hearts gives
   // a new session its three; one already open keeps what it started with.
   const { data, error, loading, reload } = useApiGet<LessonSessionView>(`/lessons/${encodeURIComponent(lessonId)}/session?hearts=1`, { fresh: true });
@@ -46,7 +55,8 @@ function LessonPage({ lessonId }: { lessonId: string }): React.JSX.Element {
   // The current course is the variety Stories opens on (stories/prefs.ts).
   useEffect(() => rememberCourseDialect(view?.dialect), [view?.dialect]);
 
-  const exitTo = learnHome ?? (course ? `/app/learn/course/${encodeURIComponent(course)}` : '/app/learn');
+  const exitTo = exit.to;
+  const exitLabel = exit.back === 'home' ? t('lesson.backToHome') : exit.back === 'course' ? t('lesson.backToCourse') : t('lesson.backToLearn');
 
   // The lesson's frame while its session loads, with the lesson's way out.
   if (loading && !view) return <LessonPlaceholder label={t('lesson.loading')} exitTo={exitTo} />;
@@ -57,7 +67,7 @@ function LessonPage({ lessonId }: { lessonId: string }): React.JSX.Element {
           title={t('lesson.loadFailed')}
           message={error ?? t('net.loadFailedBody')}
           onRetry={reload}
-          back={{ to: exitTo, label: course && !learnHome ? t('lesson.backToCourse') : t('lesson.backToLearn') }}
+          back={{ to: exitTo, label: exitLabel }}
         />
       </div>
     );
@@ -80,7 +90,7 @@ function LessonPage({ lessonId }: { lessonId: string }): React.JSX.Element {
       courseId={course}
       lessonId={lessonId}
       exitTo={exitTo}
-      exitLabel={course && !learnHome ? t('lesson.backToCourse') : t('lesson.backToLearn')}
+      exitLabel={exitLabel}
       onPractise={(exerciseIds) => navigate('/app/learn/review', { state: { exerciseIds } })}
       onRestart={() => {
         setAgain(null);

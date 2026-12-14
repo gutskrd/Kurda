@@ -464,16 +464,25 @@ button.nav-link {
 .app-main {
   /* --rb-space: the rating box's height while it is up (feedback/FeedbackHost),
      so the end of the page can still be scrolled clear of it */
-  padding: 40px 0 calc(80px + var(--rb-space, 0px));
+  /* a phone's home indicator and a browser's floating bar sit over the bottom edge: the end of a page scrolls clear of them */
+  padding: 40px 0 calc(80px + env(safe-area-inset-bottom, 0px) + var(--rb-space, 0px));
   /* an invite banner waiting under the navigation takes its own room (play.css),
      and the page starts a little under it rather than a whole top margin under */
   padding-top: max(40px, calc(var(--invite-banner-h, 0px) + 28px));
   min-height: calc(100dvh - var(--nav-h));
 }
-/* a lesson or a review, alone on the screen (layouts/FocusLayout.tsx): no bar above it to clear */
+/* a lesson or a review, alone on the screen (layouts/FocusLayout.tsx): no bar above it to clear. It comes up over the
+   app as a layer of its own, and holds no transform once there, so its bar stays fixed to the screen. */
 .focus-main {
   min-height: 100dvh;
   min-height: 100dvh;
+  animation: focus-rise var(--dur-slow) var(--ease-emphasis) backwards;
+}
+@keyframes focus-rise {
+  from {
+    opacity: 0;
+    transform: translateY(28px);
+  }
 }
 .page-header {
   margin-bottom: var(--space-6);

@@ -8,6 +8,7 @@ import type { GardenPictureName } from './garden-pictures.js';
 export const GARDEN_MASK_CELL = 6;
 
 export const GARDEN_MASKS: Readonly<Partial<Record<GardenPictureName, string>>> = {
+  'anvil': 'HgA/gD+AP+A/8A/4B/wH/of/z//v/4PBAQAA',
   'apple-0': '5v3/////++cfPzjAAAMM+OABAA==',
   'apple-1': 'EPzA/4f/f/z/4/8f///8///////////////8/8P/A8APABwA4AAABwA4AMABAA8A/APgDwAAAA==',
   'apple-2': 'AMAPAIY/gP//A///H/z/f/D//+H//wf//w/8///9///3///f/////////f//9///j///N/j/AwD8DwCABwAAHgAAeAAA4AAAgAMAAA4AAHgAAOABAIAHAMD/AAD/BwD8DwAAAwAAAAA=',
@@ -32,11 +33,13 @@ export const GARDEN_MASKS: Readonly<Partial<Record<GardenPictureName, string>>> 
   'crownImperials-look3': 'eA6A+wHeD+B/AP4D8A/gfwD/B/h/8P/H///+//f/v////f+H/x/wPwB/AMAAAA==',
   'crownImperials-look4': 'eA6A+wHeD+B/AP4D8A/gfwD/B/h/8P/H///+//f/v///+f8H/w/gHwA8AAAAAA==',
   'crownImperials-look5': '4BwA7gfwfgD+B8B/APwD8D8A/gf4//D/f////////////////4f/H+B/APwBAA8A',
+  'dahol': '/v//////////////8wM=',
   'daisies': '8D/A/wP/H/z/8f+////9/+//P/z/gP8B8AMABgA=',
   'daisies-look2': 'AD8A/w/4/4D/D////////////////4f/D+A/APgAAAcA',
   'daisies-look3': 'AAcA/APw/4D/D///9///////////////f/z/Af4HgB8AcAA=',
   'daisies-look4': '8D/A/wP/H/z/8f+////9/+//f/7/wf8D+AcADwAAAA==',
   'daisies-look5': '8D/A/wP/H/z/8f+////9/+//f/7/wf8D+AcADwAAAA==',
+  'fireBowl': 'HhYIGBw8P39/f3///38+PBw8Pj4+GA==',
   'flag': 'DgAY4PH/4//H/4//H/8//n/8//j/8f8hAEAAgAAAAQACAAQACAAQACAAQACAAAABAA8APwB+APwAcAAA',
   'flowerBush': 'wB+A/wD+P/j/5/////////////////+f///w/wAAAAAAAA==',
   'hinar-0': '/v79+/fPjw8MGDDwwAAA',
@@ -67,6 +70,9 @@ export const GARDEN_MASKS: Readonly<Partial<Record<GardenPictureName, string>>> 
   'narcissus-look3': '+A/A/wH+H/z/4P+H///8/+//f///+/+P/z/w/wD+AMADAAAA',
   'narcissus-look4': '+A3A/wH+H/z/4P+H///8/+//f///+/+P/z/wfwD+AMABAA==',
   'narcissus-look5': '+A3A/wH+H/z/4P+H///8/+//f///+/+P/z/wfwD+AMABAA==',
+  'newroz-0': 'APAAAAAAfAAAAAB+AAAAAD8AAADAHwAAAOAfAAAA8A8AAAD8DwAAAP4HAACA/wMAAMD/AwAA4P8BAAD4/wEAAPz/AAAA/v8AAID/fwAAwP8/AADg/z8AAPj/HwAA/P8fAID//x8AwP//HwD4//8/APz//x8A////D4D////3wf////vD/////++/////59//n//z7//P/4H/f4B/gP0DAD8AAAAADA==',
+  'newroz-1': 'AEAAAAAAAAIAAAAAIAAAAAAAAQAAAAAAAAAAAAAAAAAAAAgCAAAAUBwEAACAYCAAAAAGAwAAADAYAAAAAMAAAAAAAA8AAAAAeAAAAADAAwAAAAA/AAAAAPgBAAAAyB8AAABg/gAAAAD/DwAAAPh/AAAAwP8HAAAA/j8AAADw/wMAAID/HwAAYPz/AQAA5/8PAABw/38AAID//wMAAPz/PwAA4P//AQAA//8PAAD4/38AAMD//wMAAPz/HwAA4P//AQAA//8PAAD4/38AAMD//wMAAP7/HwAA8P//AADA//8HAAD//38AAP7//w8A8P7/fwCA////AwD+//8/APD///8BAP///wcA+P8PPwAA/3l4AAD4x/sDAADe/QMAAGDuAQAAAAAAAAAAAAAAAA==',
+  'newroz-2': 'ADAAAABgBAAAAAgAAAAYAAAAGAAAACAAAAAAAAAAwAAAAIADAACABwAAAB8AALD/AADw/w8A/P//Afj/zwP8/P8fePz/PHj///Pw/v/v4f3//4H3//wDv+/hB/jP8wPwd/cHAO/+AADAHQAA',
   'orchard': 'AAC4AQAY/AeAf/8/gP///4D///+B////A////wf+//8P/P//H/j//3/w////+f////f////v//////////////9///////7////9//9/8P///8D//88AkP8PAAD/BwAA8AMAAMAHAAAABwAAAA8AAAAeAAAAPAAAAHgAAADwAAAA7gEAANwDAAC4BwAA8P8BAOD/BwDA/w8AgP9/AGD/zwDADgAAAAAAAAA=',
   'payiz-0': '+Pvf////P//5xz9wgAMc4AAHfOADAA==',
   'payiz-1': 'APgBxj/w/w/+/8P/f/j/D///+/////////////////f/f/z/D/w/APABAA4AwAEAOAAABwDgAAAcAOAfAPwDgD8AAAAA',

@@ -1,14 +1,15 @@
 /** The join and identity rules every online game shares, against real Postgres. */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import pg from 'pg';
-import { canJoin, canJoinEach, identities, mayHostOpen, type JoinCheck } from './access.js';
+import { canJoin, canJoinEach, identities, mayHostOpen, maySitTogether, textApart, type JoinCheck } from './access.js';
 import { queriesDuring } from '../test/query-count.js';
 import { bornYearsAgo } from '../test/age.js';
 import { befriend, block } from '../test/social.js';
 
 const DATABASE_URL = process.env.DATABASE_URL;
 
-type Age = 'adult' | 'minor' | 'unknown';
+/** 'minor' is 15; 'young-teen' (13) and 'older-teen' (17) are the two ends of the teen band. */
+type Age = 'adult' | 'minor' | 'young-teen' | 'older-teen' | 'unknown' | 'guest' | 'child';
 
 describe.skipIf(!DATABASE_URL)('play join rule (integration)', () => {
   let pool: pg.Pool;
@@ -18,10 +19,20 @@ describe.skipIf(!DATABASE_URL)('play join rule (integration)', () => {
 
   const makeUser = async (age: Age = 'adult'): Promise<string> => {
     const n = users.length;
-    const birth = age === 'adult' ? bornYearsAgo(30) : age === 'minor' ? bornYearsAgo(15) : null;
+    const years = { adult: 30, guest: 30, minor: 15, 'young-teen': 13, 'older-teen': 17, child: 9, unknown: null }[age];
+    const birth = years === null ? null : bornYearsAgo(years);
     const res = await pool.query<{ id: string }>(
-      `INSERT INTO users (email, username, display_name, birth_year, birth_month) VALUES ($1, $2, $3, $4, $5) RETURNING id`,
-      [`acc_${n}_${suffix}@it.kurda.app`, `acc_${n}_${suffix}`, `Player ${n}`, birth?.birthYear ?? null, birth?.birthMonth ?? null],
+      `INSERT INTO users (email, username, display_name, birth_year, birth_month, guest, kind)
+       VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING id`,
+      [
+        age === 'guest' || age === 'child' ? null : `acc_${n}_${suffix}@it.kurda.app`,
+        `acc_${n}_${suffix}`,
+        `Player ${n}`,
+        birth?.birthYear ?? null,
+        birth?.birthMonth ?? null,
+        age === 'guest',
+        age === 'child' ? 'child' : 'person',
+      ],
     );
     users.push(res.rows[0]!.id);
     return res.rows[0]!.id;
@@ -39,7 +50,18 @@ describe.skipIf(!DATABASE_URL)('play join rule (integration)', () => {
     }
     return id;
   };
+  /** A child's profile under this parent, its code games switched as the parent chose. */
+  const childOf = async (parentId: string, codeGames: boolean): Promise<string> => {
+    const child = await makeUser('child');
+    await pool.query(
+      `INSERT INTO child_profiles (user_id, parent_id, consent_version, consented_at, code_games_allowed) VALUES ($1, $2, 'test', now(), $3)`,
+      [child, parentId, codeGames],
+    );
+    return child;
+  };
+  /** A story game unless said otherwise: its players write to each other, so an open one keeps to one age band. */
   const check = (over: Partial<JoinCheck> & Pick<JoinCheck, 'joinerId' | 'hostId'>): JoinCheck => ({
+    game: 'stories',
     access: 'friends',
     memberIds: [over.hostId!],
     chatGroupId: null,
@@ -122,8 +144,50 @@ describe.skipIf(!DATABASE_URL)('play join rule (integration)', () => {
 
   });
 
-  describe("an 'open' game", () => {
-    it('takes any known adult, and never a minor or an account of unknown age — even a friend', async () => {
+  describe("an 'open' chat-free game", () => {
+    it('takes anyone with an account, of any age and either way round, a child’s profile once its parent says yes, never a guest', async () => {
+      const adult = await makeUser();
+      const teen = await makeUser('minor');
+      const parent = await makeUser();
+      const child = await childOf(parent, true);
+      const keptIn = await childOf(parent, false);
+      const unknown = await makeUser('unknown');
+      const guest = await makeUser('guest');
+      for (const game of ['wordle-battle', 'rhyme-match', 'last-letter', 'who-am-i', 'quiz'] as const) {
+        const open = { game, access: 'open' } as const;
+        expect(await canJoin(pool, check({ ...open, joinerId: teen, hostId: adult })), game).toBe(true);
+        expect(await canJoin(pool, check({ ...open, joinerId: child, hostId: adult })), game).toBe(true);
+        expect(await canJoin(pool, check({ ...open, joinerId: keptIn, hostId: adult })), game).toBe(false);
+        expect(await canJoin(pool, check({ ...open, joinerId: unknown, hostId: adult })), game).toBe(true);
+        expect(await canJoin(pool, check({ ...open, joinerId: adult, hostId: teen })), game).toBe(true);
+        expect(await canJoin(pool, check({ ...open, joinerId: adult, hostId: child })), game).toBe(true);
+        expect(await canJoin(pool, check({ ...open, joinerId: guest, hostId: adult })), game).toBe(false);
+      }
+      // the parent changes their mind, and the next join is refused
+      await pool.query(`UPDATE child_profiles SET code_games_allowed = false WHERE user_id = $1`, [child]);
+      expect(await canJoin(pool, check({ game: 'quiz', access: 'open', joinerId: child, hostId: adult }))).toBe(false);
+    });
+
+    it('still refuses a block either way with anyone in it, and keeps a friends game to friends', async () => {
+      const host = await makeUser();
+      const child = await childOf(await makeUser(), true);
+      const teen = await makeUser('minor');
+      await block(pool, host, teen);
+      expect(await canJoin(pool, check({ game: 'quiz', access: 'open', joinerId: teen, hostId: host }))).toBe(false);
+      expect(await canJoin(pool, check({ game: 'quiz', access: 'friends', joinerId: child, hostId: host }))).toBe(false);
+    });
+
+    it('can be hosted by every account that may join one, never by a guest or a child kept to the family', async () => {
+      const parent = await makeUser();
+      for (const age of ['adult', 'minor', 'unknown'] as const) expect(await mayHostOpen(pool, await makeUser(age), 'wordle-battle'), age).toBe(true);
+      expect(await mayHostOpen(pool, await childOf(parent, true), 'wordle-battle')).toBe(true);
+      expect(await mayHostOpen(pool, await childOf(parent, false), 'wordle-battle')).toBe(false);
+      expect(await mayHostOpen(pool, await makeUser('guest'), 'wordle-battle')).toBe(false);
+    });
+  });
+
+  describe("an 'open' game whose players write to each other", () => {
+    it('an adult’s takes any known adult, and never a teen or an account of unknown age — even a friend', async () => {
       const host = await makeUser();
       const adultStranger = await makeUser();
       const minorFriend = await makeUser('minor');
@@ -135,10 +199,61 @@ describe.skipIf(!DATABASE_URL)('play join rule (integration)', () => {
       expect(await canJoin(pool, check({ joinerId: unknownFriend, hostId: host, access: 'open' }))).toBe(false);
     });
 
-    it('can only be hosted by a known adult', async () => {
-      expect(await mayHostOpen(pool, await makeUser())).toBe(true);
-      expect(await mayHostOpen(pool, await makeUser('minor'))).toBe(false);
-      expect(await mayHostOpen(pool, await makeUser('unknown'))).toBe(false);
+    it('a teen’s takes any known teen, and never an adult — even a friend — nor a guest or a child’s profile', async () => {
+      const host = await makeUser('minor');
+      const teenStranger = await makeUser('minor');
+      const adultFriend = await makeUser();
+      const unknown = await makeUser('unknown');
+      const child = await makeUser('child');
+      await befriend(pool, host, adultFriend);
+      expect(await canJoin(pool, check({ joinerId: teenStranger, hostId: host, access: 'open' }))).toBe(true);
+      expect(await canJoin(pool, check({ joinerId: adultFriend, hostId: host, access: 'open' }))).toBe(false);
+      expect(await canJoin(pool, check({ joinerId: unknown, hostId: host, access: 'open' }))).toBe(false);
+      expect(await canJoin(pool, check({ joinerId: child, hostId: host, access: 'open' }))).toBe(false);
+      expect(await canJoin(pool, check({ joinerId: host, hostId: host, access: 'open' }))).toBe(true);
+    });
+
+    it('puts every teen in one band: a 13-year-old and a 17-year-old meet either way round', async () => {
+      const younger = await makeUser('young-teen');
+      const older = await makeUser('older-teen');
+      expect(await canJoin(pool, check({ joinerId: younger, hostId: older, access: 'open' }))).toBe(true);
+      expect(await canJoin(pool, check({ joinerId: older, hostId: younger, access: 'open' }))).toBe(true);
+      expect([...(await textApart(pool, younger, [older]))]).toEqual([]);
+      expect(await maySitTogether(pool, younger, [older])).toBe(true);
+    });
+
+    it('can be hosted by a known adult or a known teen, never by a guest, a child’s profile or an unknown age', async () => {
+      for (const game of ['stories', 'impostor'] as const) {
+        expect(await mayHostOpen(pool, await makeUser(), game)).toBe(true);
+        expect(await mayHostOpen(pool, await makeUser('minor'), game)).toBe(true);
+        expect(await mayHostOpen(pool, await makeUser('older-teen'), game)).toBe(true);
+        expect(await mayHostOpen(pool, await makeUser('unknown'), game)).toBe(false);
+        expect(await mayHostOpen(pool, await makeUser('guest'), game)).toBe(false);
+        expect(await mayHostOpen(pool, await makeUser('child'), game)).toBe(false);
+      }
+    });
+  });
+
+  describe('free text between players', () => {
+    it('passes between strangers of one band, and never between a teen and an adult stranger', async () => {
+      const teen = await makeUser('minor');
+      const teen2 = await makeUser('minor');
+      const adult = await makeUser();
+      const adult2 = await makeUser();
+      const unknown = await makeUser('unknown');
+      expect([...(await textApart(pool, teen, [teen2, adult, unknown]))].sort()).toEqual([adult, unknown].sort());
+      expect([...(await textApart(pool, adult, [adult2, teen, unknown]))].sort()).toEqual([teen, unknown].sort());
+      expect(await maySitTogether(pool, teen, [teen2])).toBe(true);
+      expect(await maySitTogether(pool, teen, [teen2, adult])).toBe(false);
+    });
+
+    it('passes between friends of any age, and never across a block', async () => {
+      const teen = await makeUser('minor');
+      const adultFriend = await makeUser();
+      const teen2 = await makeUser('minor');
+      await befriend(pool, teen, adultFriend);
+      await block(pool, teen2, teen);
+      expect([...(await textApart(pool, teen, [adultFriend, teen2]))]).toEqual([teen2]);
     });
   });
 
@@ -179,7 +294,7 @@ describe.skipIf(!DATABASE_URL)('play join rule (integration)', () => {
         open: [true, false, true, false, false, true, true],
       };
       for (const access of ['friends', 'open'] as const) {
-        const run = await queriesDuring(pool, () => canJoinEach(pool, { hostId: host, access, memberIds: [host, other], chatGroupId: null }, joiners));
+        const run = await queriesDuring(pool, () => canJoinEach(pool, { hostId: host, game: 'stories', access, memberIds: [host, other], chatGroupId: null }, joiners));
         expect(run.result, access).toEqual(expected[access]);
         expect(run.count).toBe(1);
         for (const [i, j] of joiners.entries()) {
@@ -212,13 +327,38 @@ describe.skipIf(!DATABASE_URL)('play join rule (integration)', () => {
       expect(shown.get(friend)!.avatarUrl).toBeTruthy();
     });
 
-    it("names everyone in an 'open' game (all adults there) but nobody across a block", async () => {
+    it("names every adult to an adult in an 'open' game, but nobody across a block", async () => {
       const viewer = await makeUser();
       const a = await makeUser();
       const b = await makeUser();
       await block(pool, b, viewer);
       const shown = await identities(pool, viewer, [viewer, a, b], 'open');
       expect([...shown.keys()]).toEqual([a]);
+    });
+
+    it('keeps every stranger nameless, adults to adults too, once a young player is at the table', async () => {
+      const adult = await makeUser();
+      const adult2 = await makeUser();
+      const child = await makeUser('child');
+      const teen = await makeUser('minor');
+      expect([...(await identities(pool, adult, [adult, adult2], 'open')).keys()]).toEqual([adult2]);
+      for (const young of [child, teen]) {
+        const table = [adult, adult2, young];
+        expect([...(await identities(pool, adult, table, 'open')).keys()]).toEqual([]);
+        expect([...(await identities(pool, young, table, 'open')).keys()]).toEqual([]);
+      }
+      // a friend at the table is still named
+      await befriend(pool, adult, adult2);
+      expect([...(await identities(pool, adult, [adult, adult2, child], 'open')).keys()]).toEqual([adult2]);
+    });
+
+    it("keeps teens nameless to each other in a teens' 'open' game, unless they are friends", async () => {
+      const viewer = await makeUser('minor');
+      const stranger = await makeUser('minor');
+      const friend = await makeUser('minor');
+      await befriend(pool, viewer, friend);
+      expect([...(await identities(pool, viewer, [viewer, stranger, friend], 'open')).keys()]).toEqual([friend]);
+      expect([...(await identities(pool, stranger, [stranger, viewer], 'open')).keys()]).toEqual([]);
     });
   });
 });

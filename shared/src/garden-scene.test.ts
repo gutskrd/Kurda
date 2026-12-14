@@ -5,6 +5,7 @@ import { GARDEN_PICTURES, type GardenPictureName } from './garden-pictures.js';
 import {
   GARDEN_PLACES,
   GARDEN_PLACES_LAID,
+  gardenPlacesLaid,
   GARDEN_SCENE_HEIGHT,
   GARDEN_SCENE_WIDTH,
   cloudsBox,
@@ -205,7 +206,8 @@ describe('the places beside the garden', () => {
     expect(GARDEN_PLACES_LAID.map((p) => p.place).sort()).toEqual([...GARDEN_PLACES].sort());
     for (const { place, picture, box, shadow } of GARDEN_PLACES_LAID) {
       expect(GARDEN_PICTURES, place).toHaveProperty([picture]);
-      expect(GARDEN_PICTURES, place).toHaveProperty([shadow.picture]);
+      expect(shadow, place).not.toBeNull();
+      expect(GARDEN_PICTURES, place).toHaveProperty([shadow!.picture]);
       const p = GARDEN_PICTURES[picture];
       const foot: [number, number] = [box.left + (p.x / p.w) * box.width, box.top + (p.y / p.h) * box.height];
       expect(squareAt(...foot), place).toBeNull();
@@ -221,6 +223,23 @@ describe('the places beside the garden', () => {
     expect(placeAt(264, 340)).toBe('orchard');
     expect(placeAt(...squareMiddle(3, 3))).toBeNull();
     expect(placeAt(200, 400)).toBeNull();
+  });
+
+  it('adds the Newroz fire on the open meadow while it lasts, its wood casting a shadow and its flames none', () => {
+    const view = gardenCamera(1);
+    for (const stage of [0, 1, 2] as const) {
+      const spots = gardenPlacesLaid(stage);
+      expect(spots.map((p) => p.place)).toEqual(['hut', 'orchard', 'market', 'fire']);
+      const fire = spots.find((p) => p.place === 'fire')!;
+      expect(fire.picture).toBe(`newroz-${stage}`);
+      expect(fire.shadow === null).toBe(stage > 0);
+      expect(fire.box.left).toBeGreaterThan(view.left);
+      expect(fire.box.left + fire.box.width).toBeLessThan(view.left + view.width);
+    }
+    expect(placeAt(228, 380)).toBeNull();
+    expect(placeAt(228, 380, 0)).toBe('fire');
+    expect(placeAt(228, 380, 1)).toBe('fire');
+    expect(placeAt(...squareMiddle(3, 3), 1)).toBeNull();
   });
 });
 

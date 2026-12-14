@@ -21,7 +21,7 @@ export function CaughtUp({ offer = null, onOlder }: { offer?: CaughtUpOffer; onO
         {offer === 'rest' ? t('feed.caughtUp.rest') : offer === 'lesson' ? t('feed.caughtUp.lesson') : t('feed.caughtUp.body')}
       </p>
       {offer === 'lesson' && (
-        <LinkButton size="sm" className="feed-caught-up-action" to="/app/learn/next">
+        <LinkButton size="sm" className="feed-caught-up-action" to="/app/learn/next" state={{ from: '/app' }}>
           {t('learn.continue')}
         </LinkButton>
       )}

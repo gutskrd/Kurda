@@ -65,7 +65,7 @@ beforeEach(() => {
 afterEach(cleanup);
 
 /** What the purse holds, and the floor, the day, the looks, the gift and the friends who came by, besides its things. */
-type Money = { gewher?: number; zer?: number; zerBuys?: boolean } & Partial<Pick<MyGarden, 'tiles' | 'tileStock' | 'woke' | 'rain' | 'theme' | 'themes' | 'gift' | 'days' | 'visits'>>;
+type Money = { gewher?: number; zer?: number; zerBuys?: boolean } & Partial<Pick<MyGarden, 'tiles' | 'tileStock' | 'woke' | 'rain' | 'theme' | 'themes' | 'gift' | 'days' | 'visits' | 'today' | 'festival'>>;
 
 const MINUTE = 60_000;
 
@@ -92,6 +92,8 @@ function answer(state: GardenState, money: Money = {}, over: Partial<GardenAnswe
       ...(money.gift === undefined ? {} : { gift: money.gift }),
       ...(money.days === undefined ? {} : { days: money.days }),
       ...(money.visits === undefined ? {} : { visits: money.visits }),
+      ...(money.today === undefined ? {} : { today: money.today }),
+      ...(money.festival === undefined ? {} : { festival: money.festival }),
     },
     grew: [],
     ready: [],
@@ -1047,6 +1049,57 @@ describe('the places below the garden', () => {
   });
 });
 
+describe('Newroz', () => {
+  const festival = (stage: 0 | 1 | 2) => ({ today: '2027-03-21', festival: { key: 'newroz' as const, year: 2027, stage, gardens: 1204 } });
+
+  it('lights the fire on the meadow while it lasts, and tells of the festival, the bowl and the gardens there', async () => {
+    testAuth.client = fakeClient({ 'GET /me/garden': ok(answer(first(), festival(1))) });
+    renderWithProviders(<GardenScreen onExit={() => undefined} />);
+    const fire = await screen.findByTestId('garden-open-fire');
+    expect(fire.getAttribute('aria-label')).toBe('The Newroz fire: the spring festival');
+    expect(screen.getByTestId('garden-place-fire-1')).toBeTruthy();
+    await sensed(async (heard, felt) => {
+      fireEvent.click(fire);
+      expect(heard).toContain('tree-touch');
+      expect(felt).toContain('select');
+    });
+    const sheet = await screen.findByTestId('garden-newroz');
+    expect(within(sheet).getByText('The Newroz fire is burning! Spring and the new year have come.')).toBeTruthy();
+    expect(within(sheet).getByText('Finish a lesson during Newroz and a fire bowl comes to your garden, yours to keep.')).toBeTruthy();
+    expect(within(sheet).getByText('Gardens at the fire this year: 1,204')).toBeTruthy();
+    // The new pieces are at the stall, one tap away.
+    fireEvent.click(within(sheet).getByTestId('garden-newroz-stall'));
+    const shop = await screen.findByTestId('garden-seed-shop');
+    expect(within(shop).getByTestId('garden-shop-anvil')).toBeTruthy();
+    expect(within(shop).getByTestId('garden-shop-dahol')).toBeTruthy();
+    expect(screen.queryByTestId('garden-newroz')).toBeNull();
+  });
+
+  it('stands the gathered wood still, and says the bowl is kept once it is', async () => {
+    const state = first();
+    const withBowl = { ...state, things: [...state.things, { id: 'bowl', kind: 'fireBowl' as const, u: 4, v: 4, growth: 0, harvests: 0, held: 0, level: 1 }] };
+    testAuth.client = fakeClient({ 'GET /me/garden': ok(answer(withBowl, festival(0))) });
+    renderWithProviders(<GardenScreen onExit={() => undefined} />);
+    fireEvent.click(await screen.findByTestId('garden-open-fire'));
+    expect(screen.getByTestId('garden-place-fire')).toBeTruthy();
+    const sheet = await screen.findByTestId('garden-newroz');
+    expect(within(sheet).getByText(/^The village is gathering wood/)).toBeTruthy();
+    expect(within(sheet).getByText('Your fire bowl keeps a spark of this fire all year.')).toBeTruthy();
+  });
+
+  it('shows no fire on other days, and keeps the Newroz pieces off the stall until their first Newroz', async () => {
+    testAuth.client = fakeClient({ 'GET /me/garden': ok(answer(first(), { today: '2026-12-14', festival: null })) });
+    renderWithProviders(<GardenScreen onExit={() => undefined} />);
+    fireEvent.click(await screen.findByTestId('garden-open-market'));
+    expect(screen.queryByTestId('garden-open-fire')).toBeNull();
+    const shop = await screen.findByTestId('garden-seed-shop');
+    expect(within(shop).queryByTestId('garden-shop-anvil')).toBeNull();
+    expect(within(shop).queryByTestId('garden-shop-dahol')).toBeNull();
+    // The bowl is shown with what earns it, all year.
+    expect(within(shop).getByText('Earned by finishing a lesson during Newroz.')).toBeTruthy();
+  });
+});
+
 describe('paying in Zêr', () => {
   it('lets an adult buy a decoration for Zêr instead of gems', async () => {
     const start = first();
@@ -1291,5 +1344,38 @@ describe('a garden on a profile', () => {
     const glimpse = { level: 1 as const, things: [{ kind: 'beru' as const, u: 3, v: 3, stage: 1 as const, ready: false }], tiles: [{ u: 2, v: 3, kind: 'cobbles' as const }] };
     renderWithProviders(<ProfileGarden garden={glimpse} />);
     expect(screen.getAllByTestId('garden-tile')).toHaveLength(1);
+  });
+});
+
+describe('the hour’s light', () => {
+  const festival = { today: '2027-03-21', festival: { key: 'newroz' as const, year: 2027, stage: 1 as const, gardens: 1204 } };
+  const showAt = async (hour: number, extra: Parameters<typeof answer>[1] = festival) => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(2027, 2, 21, hour, 30));
+    testAuth.client = fakeClient({ 'GET /me/garden': ok(answer(first(), extra)) });
+    renderWithProviders(<GardenScreen onExit={() => undefined} />);
+    await screen.findByTestId('garden-open-market');
+  };
+  afterEach(() => vi.useRealTimers());
+
+  it('lays the night over the ground under what stands, keeps the signs as they are, and lights the hut and the fire', async () => {
+    await showAt(22);
+    expect(screen.getByTestId('garden-light-night')).toBeTruthy();
+    expect(screen.getByTestId('garden-lamps')).toBeTruthy();
+    expect(screen.getAllByTestId('garden-ready-sign').length).toBeGreaterThan(0);
+  });
+
+  it('turns golden in the evening and leaves the painting as it is by day', async () => {
+    await showAt(18);
+    expect(screen.getByTestId('garden-light-evening')).toBeTruthy();
+    cleanup();
+    await showAt(12);
+    expect(screen.queryByTestId(/^garden-light-/)).toBeNull();
+    expect(screen.queryByTestId('garden-lamps')).toBeNull();
+  });
+
+  it('leaves a look with its own night as it is', async () => {
+    await showAt(22, { theme: 'night', themes: ['default', 'night'] });
+    expect(screen.queryByTestId(/^garden-light-/)).toBeNull();
   });
 });

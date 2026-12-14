@@ -79,9 +79,27 @@ export interface ChildPage {
   child: ChildSummary;
   remindersAllowed: boolean;
   purchasesAllowed: boolean;
+  /** whether the child may join a game nobody types in with a code from outside the family */
+  codeGamesAllowed: boolean;
   consentedAt: string;
   consentVersion: string;
   devices: ChildDevice[];
+}
+
+/** What a parent may change on a child's profile. */
+export interface ChildPatch {
+  name?: string;
+  avatar?: string;
+  remindersAllowed?: boolean;
+  codeGamesAllowed?: boolean;
+}
+
+interface ChildSwitches {
+  reminders_allowed: boolean;
+  purchases_allowed: boolean;
+  code_games_allowed: boolean;
+  consented_at: Date;
+  consent_version: string;
 }
 
 export interface NewChild {
@@ -181,9 +199,9 @@ export class ChildService {
   }
 
   /** One of the caller's children, or 404 for any child that is not theirs. */
-  private async ownChild(db: Executor, parentId: string, childId: string): Promise<ChildRow & { reminders_allowed: boolean; purchases_allowed: boolean; consented_at: Date; consent_version: string }> {
-    const r = await db.query<ChildRow & { reminders_allowed: boolean; purchases_allowed: boolean; consented_at: Date; consent_version: string }>(
-      `SELECT ${CHILD_COLUMNS}, cp.reminders_allowed, cp.purchases_allowed, cp.consented_at, cp.consent_version
+  private async ownChild(db: Executor, parentId: string, childId: string): Promise<ChildRow & ChildSwitches> {
+    const r = await db.query<ChildRow & ChildSwitches>(
+      `SELECT ${CHILD_COLUMNS}, cp.reminders_allowed, cp.purchases_allowed, cp.code_games_allowed, cp.consented_at, cp.consent_version
          FROM child_profiles cp JOIN users u ON u.id = cp.user_id LEFT JOIN parental_controls c ON c.teen_id = u.id
         WHERE cp.parent_id = $1 AND cp.user_id = $2`,
       [parentId, childId],
@@ -265,13 +283,14 @@ export class ChildService {
     return summary!;
   }
 
-  /** What a parent sees of one child beyond the week: the profile, the two switches, the consent, and the devices. */
+  /** What a parent sees of one child beyond the week: the profile, the switches, the consent, and the devices. */
   async page(parentId: string, childId: string, now: Date = new Date()): Promise<ChildPage> {
     const row = await this.ownChild(this.pool, parentId, childId);
     return {
       child: await this.summary(row, now),
       remindersAllowed: row.reminders_allowed,
       purchasesAllowed: row.purchases_allowed,
+      codeGamesAllowed: row.code_games_allowed,
       consentedAt: row.consented_at.toISOString(),
       consentVersion: row.consent_version,
       devices: await childDevices(this.pool, childId),
@@ -279,10 +298,10 @@ export class ChildService {
   }
 
   /**
-   * A parent changes a child's name, avatar or reminders. Reminders turned off take the child's phones off
+   * A parent changes a child's name, avatar, reminders or code games. Reminders turned off take the child's phones off
    * notifications at once, since a phone is only told while reminders are allowed.
    */
-  async update(parentId: string, childId: string, patch: { name?: string; avatar?: string; remindersAllowed?: boolean }, now: Date = new Date()): Promise<ChildPage> {
+  async update(parentId: string, childId: string, patch: ChildPatch, now: Date = new Date()): Promise<ChildPage> {
     await inTransaction(this.pool, async (client) => {
       await this.ownChild(client, parentId, childId);
       if (patch.name !== undefined) {
@@ -297,6 +316,9 @@ export class ChildService {
       if (patch.remindersAllowed !== undefined) {
         await client.query(`UPDATE child_profiles SET reminders_allowed = $2 WHERE user_id = $1`, [childId, patch.remindersAllowed]);
         if (!patch.remindersAllowed) await client.query(`DELETE FROM device_tokens WHERE user_id = $1`, [childId]);
+      }
+      if (patch.codeGamesAllowed !== undefined) {
+        await client.query(`UPDATE child_profiles SET code_games_allowed = $2 WHERE user_id = $1`, [childId, patch.codeGamesAllowed]);
       }
     });
     return this.page(parentId, childId, now);

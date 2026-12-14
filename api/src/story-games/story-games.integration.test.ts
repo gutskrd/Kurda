@@ -442,29 +442,30 @@ describe.skipIf(!DATABASE_URL)('story games (integration)', () => {
       expect((await call(c, 'POST', '/story-games/join', { id: view.id })).statusCode).toBe(404);
     });
 
-    it('takes only known adults into an open game, and lets only an adult host open one', async () => {
+    it('keeps an open game to the host’s age band, adults with adults and teens with teens', async () => {
       const host = await signUp('oh');
       const teen = await signUp('ot', 15);
+      const teen2 = await signUp('ot2', 16);
       const adult = await signUp('oa');
       await befriend(host, teen);
-      expect((await call(teen, 'GET', '/story-games/options')).json()).toEqual({ canHostOpen: false });
+      expect((await call(teen, 'GET', '/story-games/options')).json()).toEqual({ canHostOpen: true });
       expect((await call(host, 'GET', '/story-games/options')).json()).toEqual({ canHostOpen: true });
       const s = await story('open1');
-      const refused = await call(teen, 'POST', '/story-games', {
-        mode: 'group',
-        storyId: s.id,
-        questionCount: 3,
-        timerSeconds: 60,
-        textDuring: 'visible',
-        access: 'open',
-      });
-      expect(refused.statusCode).toBe(403);
-      expect(refused.json().code).toBe('OPEN_NOT_ALLOWED');
-
+      const open = { mode: 'group', storyId: s.id, questionCount: 3, timerSeconds: 60, textDuring: 'visible', access: 'open' };
       const { view } = await lobby(host, [], { mode: 'group', access: 'open' });
       // a stranger who is an adult may join; the host's own teenage friend may not
       expect((await call(adult, 'POST', '/story-games/join', { code: view.code })).statusCode).toBe(200);
       expect((await call(teen, 'POST', '/story-games/join', { code: view.code })).statusCode).toBe(404);
+
+      // a teen's open game takes a teen stranger, who sees the host only as a seat, and no adult at all
+      const teens = await call(teen, 'POST', '/story-games', open);
+      expect(teens.statusCode).toBe(201);
+      const code = teens.json().code as string;
+      expect((await call(teen2, 'POST', '/story-games/join', { code })).statusCode).toBe(200);
+      expect((await call(adult, 'POST', '/story-games/join', { code })).statusCode).toBe(404);
+      expect((await call(host, 'POST', '/story-games/join', { code })).statusCode).toBe(404);
+      const tv = await getView(teen2, teens.json().id as string);
+      expect(tv.players.find((p) => p.seat === 1)!.name).toBeNull();
 
       // a friends lobby with someone else in it cannot be opened afterwards
       const f = await lobby(host, [teen], { mode: 'group' });

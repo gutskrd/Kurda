@@ -13,6 +13,21 @@ import { useMediaQuery } from '../lib/useMediaQuery';
  * comes last, in red.
  */
 
+/** The danger zone: what cannot be undone, last on its page under a red heading and frame, with what it does said once. */
+export function SettingsDanger({ note, children }: { note?: string; children: React.ReactNode }): React.JSX.Element {
+  const t = useT();
+  const id = useId();
+  return (
+    <section className="settings-danger" aria-labelledby={id}>
+      <h2 className="settings-danger-title" id={id}>
+        {t('settings.danger.title')}
+      </h2>
+      <ul className="settings-rows">{children}</ul>
+      {note && <p className="settings-danger-note">{note}</p>}
+    </section>
+  );
+}
+
 /** A group of rows under a short heading; the last group has none. */
 export function SettingsSection({ title, children }: { title?: string; children: React.ReactNode }): React.JSX.Element {
   const id = useId();
@@ -180,12 +195,15 @@ export function SettingsChoices<T extends string>({
 
 /** An on/off row: the title, a line on what it does, and a switch at its end. */
 export function SettingsSwitch({
+  icon,
   title,
   subtitle,
   checked,
   disabled = false,
   onChange,
 }: {
+  /** Left out on a page of switches; given where the switch sits among rows that have one. */
+  icon?: React.ReactNode;
   title: string;
   subtitle?: string;
   checked: boolean;
@@ -195,6 +213,7 @@ export function SettingsSwitch({
   const id = useId();
   return (
     <label className={`settings-row settings-switch${disabled ? ' is-off' : ''}`}>
+      {icon !== undefined && <span className="settings-row-icon">{icon}</span>}
       <span className="settings-row-text">
         <span className="settings-row-title" id={id}>
           {title}

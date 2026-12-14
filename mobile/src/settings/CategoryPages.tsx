@@ -6,6 +6,7 @@ import { useAuth } from '../auth/AuthContext';
 import { birthMonthLabel } from '../auth/birthMonth';
 import { useConfirmDelete } from '../auth/useConfirmDelete';
 import { FeedbackSettingsRows } from '../feedback/FeedbackSettings';
+import { useCalmGarden } from '../garden/calm';
 import { haptic } from '../feedback/haptics';
 import { useI18n } from '../i18n/I18nContext';
 import { LOCALE_LABEL } from '../i18n/translations';
@@ -20,7 +21,7 @@ import { useMyAccount } from './account';
 import { useCanBuy, useCheckout } from '../checkout/CheckoutProvider';
 import { PLUS_PAGE_OPEN } from '../plus/open';
 import { useSettingsAttention } from './attention';
-import { SettingsRow, SettingsSection, useOnOff } from './list';
+import { SettingsRow, SettingsSection, SettingsSwitch, useOnOff } from './list';
 import type { SettingsPageKey } from './SettingsPageScreen';
 import { atHandle } from '../profile/handle';
 
@@ -39,7 +40,7 @@ function usePage(): (key: SettingsPageKey) => () => void {
  * nobody looking for something else reaches it by accident.
  */
 export function AccountPage(): React.JSX.Element {
-  const { client, logout } = useAuth();
+  const { client, logout, isGuest } = useAuth();
   const navigation = useNavigation<RootNavigation>();
   const { t } = useI18n();
   const page = usePage();
@@ -112,7 +113,7 @@ export function AccountPage(): React.JSX.Element {
       <SettingsSection>
         <SettingsRow icon="sign-out" title={t('settings.sessions.signOutEverywhere')} opens={false} onPress={signOutEverywhere} />
       </SettingsSection>
-      <SettingsSection>
+      <SettingsSection danger title={t('settings.danger.title')} footer={isGuest ? t('settings.delete.guestWarning') : t('settings.delete.warning')}>
         <SettingsRow icon="trash" title={t('settings.delete.title')} destructive opens={false} onPress={deleting.ask} />
       </SettingsSection>
       {deleting.sheet}
@@ -121,11 +122,12 @@ export function AccountPage(): React.JSX.Element {
 }
 
 /**
- * The language the app is in, the one lessons explain Kurmancî in, how it looks, the keyboard for Kurdish letters, and
- * for an account whether the day's row shows on Home.
+ * The language the app is in, the one lessons explain Kurmancî in, how it looks, the keyboard for Kurdish letters, for
+ * an account whether the day's row shows on Home, and whether the garden keeps still on this phone.
  */
 export function DisplayPage(): React.JSX.Element {
   const { t, locale } = useI18n();
+  const [calm, setCalm] = useCalmGarden();
   const { user, isGuest } = useAuth();
   const { preference } = useTheme();
   const [keyboard] = useKeyboardPrefs();
@@ -140,6 +142,7 @@ export function DisplayPage(): React.JSX.Element {
       {isGuest ? null : (
         <SettingsRow icon="flame" title={t('settings.homeToday.title')} value={onOff(user?.homeToday !== false)} onPress={page('homeToday')} />
       )}
+      <SettingsSwitch icon="plant" title={t('settings.calmGarden.title')} subtitle={t('settings.calmGarden.help')} value={calm} onValueChange={setCalm} />
     </SettingsSection>
   );
 }

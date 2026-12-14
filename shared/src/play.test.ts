@@ -1,11 +1,17 @@
 import { describe, expect, it } from 'vitest';
-import { isMissingRoute, ROUTE_NOT_FOUND_MESSAGE } from './play.js';
+import { LEARN_GAMES } from './games/registry.js';
+import { MULTI_GAMES } from './games/multi/games.js';
+import { PLAY_GAMES, playersWrite } from './play.js';
 
-describe('isMissingRoute', () => {
-  it('is the API’s not-found handler, and no game’s own NOT_FOUND', () => {
-    expect(isMissingRoute({ code: 'NOT_FOUND', message: ROUTE_NOT_FOUND_MESSAGE })).toBe(true);
-    expect(isMissingRoute({ code: 'NOT_FOUND', message: 'no such battle' })).toBe(false);
-    expect(isMissingRoute({ code: 'GAME_NOT_FOUND', message: ROUTE_NOT_FOUND_MESSAGE })).toBe(false);
-    expect(isMissingRoute({ message: ROUTE_NOT_FOUND_MESSAGE })).toBe(false);
+describe('playersWrite', () => {
+  it('agrees with every multiplayer game’s own free-text flag', () => {
+    for (const game of MULTI_GAMES) expect(playersWrite(game)).toBe(LEARN_GAMES.find((g) => g.id === game)?.freeText === true);
+  });
+
+  it('counts a story’s lines as writing, and the word races as chat-free', () => {
+    expect(playersWrite('stories')).toBe(true);
+    expect(playersWrite('wordle-battle')).toBe(false);
+    expect(playersWrite('rhyme-match')).toBe(false);
+    expect(PLAY_GAMES.filter(playersWrite)).toEqual(['stories', 'impostor']);
   });
 });

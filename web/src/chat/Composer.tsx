@@ -1,6 +1,7 @@
 import { useEffect, useRef, type ReactNode } from 'react';
 import { SendIcon } from '../components/icons';
 import { useT } from '../i18n/I18nProvider';
+import { useFootRoom } from '../lib/footStack';
 import { useMediaQuery } from '../lib/useMediaQuery';
 import { HeldNotice, useAccountHeld } from '../reports/HeldNotice';
 import { ParentalNote, useParentalOff } from '../parental/ParentalNote';
@@ -31,10 +32,12 @@ interface ComposerProps {
 export function Composer(props: ComposerProps): React.JSX.Element {
   const held = useAccountHeld();
   const off = useParentalOff('chat');
+  // A phone's notices rise above the bar rather than over it (lib/footStack.tsx).
+  const footRoom = useFootRoom<HTMLDivElement>();
   // A held account can read the thread but not write in it, so the box gives way to what is happening; so does a teen
   // whose parent switched messages off.
   if (held || off) {
-    return <div className="chat-compose">{held ? <HeldNotice className="is-inline" /> : <ParentalNote className="is-inline" />}</div>;
+    return <div ref={footRoom} className="chat-compose">{held ? <HeldNotice className="is-inline" /> : <ParentalNote className="is-inline" />}</div>;
   }
   return <MessageBox {...props} />;
 }
@@ -43,6 +46,7 @@ function MessageBox({ value, onChange, onSubmit, placeholder, maxLength = 2000, 
   const t = useT();
   const ref = useRef<HTMLTextAreaElement>(null);
   const touch = useMediaQuery(TOUCH);
+  const footRoom = useFootRoom<HTMLFormElement>();
 
   // Reset to auto before measuring, or scrollHeight never reports less than the current height. The field is
   // border-box, so the border is added to scrollHeight or each extra line is 2px short and shows a scrollbar.
@@ -61,6 +65,7 @@ function MessageBox({ value, onChange, onSubmit, placeholder, maxLength = 2000, 
 
   return (
     <form
+      ref={footRoom}
       className="chat-compose"
       onSubmit={(e) => {
         e.preventDefault();

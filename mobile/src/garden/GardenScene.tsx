@@ -1,17 +1,19 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Animated, Easing, Image, PanResponder, StyleSheet, View, type GestureResponderEvent, type ImageSourcePropType, type PanResponderGestureState } from 'react-native';
-import Svg, { Ellipse, Polygon } from 'react-native-svg';
+import Svg, { Circle, Defs, Ellipse, Polygon, RadialGradient, Stop } from 'react-native-svg';
 import {
   GARDEN_PICTURES,
-  GARDEN_PLACES_LAID,
   GARDEN_SHADOW_ALPHA,
   GARDEN_SIDE,
   GARDEN_THEME_KINDS,
   cloudsBox,
   cloudsPicture,
+  critterHour,
+  gardenSway,
   depthScale,
   dropSquare,
   gardenCamera,
+  gardenLamps,
   hillBox,
   groundOf,
   hillPicture,
@@ -19,6 +21,7 @@ import {
   layOutGarden,
   paintedAt,
   pictureBox,
+  gardenPlacesLaid,
   placeAt,
   squareAt,
   squareCorners,
@@ -31,12 +34,15 @@ import {
   type GardenPlaced,
   type GardenKey,
   type GardenLevel,
+  type GardenLight,
   type GardenPictureName,
-  type GardenPlace,
+  type GardenMeadowSpot,
   type GardenSpot,
+  type GardenSway,
   type GardenThemeKey,
   type GardenTile,
   type GardenVisitorKey,
+  type NewrozStage,
 } from '@kurda/shared';
 import { useMotionAlive } from '../a11y/useMotionAlive';
 import { useReducedMotion } from '../a11y/useReducedMotion';
@@ -44,7 +50,10 @@ import { haptic } from '../feedback/haptics';
 import { Icon } from '../theme/Icon';
 import { Pressable } from '../theme/Pressable';
 import { radii } from '../theme/tokens';
+import { useGardenStill } from './calm';
+import { GardenCritters } from './GardenCritters';
 import { GardenDrift } from './GardenDrift';
+import { lightOn } from './light';
 import { GARDEN_PICTURE_FILES } from './pictureFiles';
 
 /** A thing the scene draws: where it stands and how it has grown, and its id when it can be tapped. */
@@ -244,7 +253,11 @@ export function GardenScene({
   paintLabel,
   onPlace,
   placeLabel,
+  fire = null,
+  light = null,
   pointAt,
+  critters = false,
+  quiet = false,
 }: {
   level: GardenLevel;
   /** the look the hill, its sky and its clouds are painted in, with whatever drifts over it */
@@ -286,12 +299,21 @@ export function GardenScene({
   onPainting?: (on: boolean) => void;
   paintLabel?: (u: number, v: number) => string;
   /** one of the places beside the garden tapped: the hut, the stall or the apple tree */
-  onPlace?: (place: GardenPlace) => void;
-  placeLabel?: (place: GardenPlace) => string;
+  onPlace?: (place: GardenMeadowSpot) => void;
+  placeLabel?: (place: GardenMeadowSpot) => string;
+  /** the Newroz fire on the meadow while the festival lasts, at its stage */
+  fire?: NewrozStage | null;
+  /** the light of the learner's hour over the painting, or none for the plain light of day */
+  light?: GardenLight | null;
   /** the thing the next step is done on, pointed at while nothing is moved, carried or laid */
   pointAt?: string | null;
+  /** a bee or a sparrow now and then, over what calls it */
+  critters?: boolean;
+  /** the learner is busy elsewhere on the screen, so no critter comes and one here leaves */
+  quiet?: boolean;
 }): React.JSX.Element {
   const reduce = useReducedMotion();
+  const still = useGardenStill();
   const alive = useMotionAlive();
   const [carry, setCarry] = useState<Carry | null>(null);
   const [over, setOver] = useState<[number, number] | null>(null);
@@ -309,11 +331,23 @@ export function GardenScene({
   const placing = onPlace !== undefined && onSquare === undefined && onPaint === undefined;
 
   const laid = useMemo(() => layOutGarden(things), [things]);
+  // A critter keeps off what carries a sign or the marker for the next step, which would hide it once it settled.
+  const perches = useMemo(
+    () =>
+      laid.flatMap(({ thing, picture, box }) =>
+        thing.id && signOf(thing, thirsty) === null && thing.id !== pointAt ? [{ thing: { id: thing.id, kind: thing.kind, stage: thing.stage }, picture, box }] : [],
+      ),
+    [laid, thirsty, pointAt],
+  );
+  const places = useMemo(() => gardenPlacesLaid(fire), [fire]);
+  const lamps = useMemo(() => gardenLamps(fire), [fire]);
+  // The light tints each picture on its own, so the signs over things keep their colours.
+  const tint = light && light.alpha > 0 ? light : null;
   // Every sign bobs to one slow beat, while there is one and the screen is in front.
   const signed = laid.some((p) => signOf(p.thing, thirsty) !== null);
   const bob = useRef(new Animated.Value(0)).current;
   useEffect(() => {
-    if (!alive || !signed) return;
+    if (!alive || !signed || still) return;
     const loop = Animated.loop(
       Animated.sequence([
         Animated.timing(bob, { toValue: 1, duration: BOB_MS, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
@@ -325,7 +359,7 @@ export function GardenScene({
       loop.stop();
       bob.setValue(0);
     };
-  }, [alive, signed, bob]);
+  }, [alive, signed, still, bob]);
   // Laid back to front, so a tile in front overlaps the one behind it as the painting does.
   const floor = useMemo(() => [...(tiles ?? [])].sort((a, b) => a.u + a.v - (b.u + b.v) || a.u - b.u), [tiles]);
   const guest = useMemo(() => guestOf(visitor ?? null), [visitor]);
@@ -413,9 +447,9 @@ export function GardenScene({
     painted: null as [number, number] | null,
     painting: false,
   });
-  const latest = useRef({ laid, level, view, k, reduce, picking, placing, onThing, onSquare, onCarry, onDrop, onRefuse, moving, taken, guest, onVisitor, onPaint, onPainting, onPlace, thirsty });
+  const latest = useRef({ laid, level, view, k, reduce, picking, placing, fire, onThing, onSquare, onCarry, onDrop, onRefuse, moving, taken, guest, onVisitor, onPaint, onPainting, onPlace, thirsty });
   useLayoutEffect(() => {
-    latest.current = { laid, level, view, k, reduce, picking, placing, onThing, onSquare, onCarry, onDrop, onRefuse, moving, taken, guest, onVisitor, onPaint, onPainting, onPlace, thirsty };
+    latest.current = { laid, level, view, k, reduce, picking, placing, fire, onThing, onSquare, onCarry, onDrop, onRefuse, moving, taken, guest, onVisitor, onPaint, onPainting, onPlace, thirsty };
   });
 
   /**
@@ -423,11 +457,11 @@ export function GardenScene({
    * else a thing's sign, unless something painted in front of it is under the finger; else the visitor where it is
    * painted in front, else the thing there.
    */
-  const pickAt = (x: number, y: number): { id: string } | { place: GardenPlace } | 'visitor' | null => {
-    const { laid: now, guest: g, onVisitor: greets, placing: places, k: scale, thirsty: dry } = latest.current;
-    const place = places ? placeAt(x, y) : null;
+  const pickAt = (x: number, y: number): { id: string } | { place: GardenMeadowSpot } | 'visitor' | null => {
+    const { laid: now, guest: g, onVisitor: greets, placing: places, fire: lit, k: scale, thirsty: dry } = latest.current;
+    const place = places ? placeAt(x, y, lit) : null;
     if (place) return { place };
-    if (placeAt(x, y)) return null;
+    if (placeAt(x, y, lit)) return null;
     const hit = thingAt(now, x, y);
     const sign = signAt(now, dry, scale, x, y);
     if (sign && sign.at >= (hit ? now.findIndex((p) => p.thing === hit) : -1)) return { id: sign.id };
@@ -712,7 +746,7 @@ export function GardenScene({
       ) : null}
       {refused ? <RedFlash key={refused.n} u={refused.u} v={refused.v} view={view} k={k} /> : null}
       <View {...UNSEEN} style={[StyleSheet.absoluteFill, { opacity: GARDEN_SHADOW_ALPHA }]} needsOffscreenAlphaCompositing>
-        {GARDEN_PLACES_LAID.map((p) => (hasPicture(p.shadow.picture) ? <Image key={`place-shadow-${p.place}`} source={pictureOf(p.shadow.picture)} style={placed(p.shadow.box)} /> : null))}
+        {places.map((p) => (p.shadow && hasPicture(p.shadow.picture) ? <Image key={`place-shadow-${p.place}`} source={pictureOf(p.shadow.picture)} style={placed(p.shadow.box)} /> : null))}
         {laid.map((p, i) => {
           if (!p.shadow) return null;
           const box = placed(p.shadow.box);
@@ -724,6 +758,7 @@ export function GardenScene({
         ) : null}
         {guest?.shadow ? <Guest key={`shadow-${guest.kind}`} source={pictureOf(guest.shadow.picture)} box={placed(guest.shadow.box)} arriving={guest.arriving} /> : null}
       </View>
+      {tint ? <View {...UNSEEN} style={[StyleSheet.absoluteFill, { backgroundColor: tint.color }, lightOn('multiply', tint.alpha)]} testID={`garden-light-${tint.part}`} /> : null}
       {laid.map((p, i) => {
         const id = p.thing.id;
         const box = placed(p.box);
@@ -742,17 +777,50 @@ export function GardenScene({
             hidden={id !== undefined && carry?.id === id}
             sign={signOf(p.thing, thirsty)}
             bob={alive ? bob : null}
+            sway={alive && !still && id !== undefined && carry?.id !== id ? gardenSway({ id, kind: p.thing.kind, stage: p.thing.stage }, p.picture) : null}
+            light={tint}
           />
         );
         // The visitor is drawn among the things, in front of those behind it and behind those in front.
-        if (guest && i === guestAt) return [<Guest key={`guest-${guest.kind}`} source={pictureOf(guest.picture)} box={placed(guest.box)} arriving={guest.arriving} />, thing];
+        if (guest && i === guestAt) return [<Guest key={`guest-${guest.kind}`} source={pictureOf(guest.picture)} box={placed(guest.box)} arriving={guest.arriving} light={tint} />, thing];
         return thing;
       })}
-      {guest && guestAt === -1 ? <Guest key={`guest-${guest.kind}`} source={pictureOf(guest.picture)} box={placed(guest.box)} arriving={guest.arriving} /> : null}
-      {GARDEN_PLACES_LAID.map((p) => (hasPicture(p.picture) ? <Image {...UNSEEN} key={`place-${p.place}`} source={pictureOf(p.picture)} style={placed(p.box)} testID={`garden-place-${p.place}`} /> : null))}
-      <Image {...UNSEEN} source={pictureOf(cloudsPicture(theme))} style={placed(cloudsBox(theme))} />
-      {GARDEN_THEME_KINDS[theme].drift && !reduce ? <GardenDrift kind={GARDEN_THEME_KINDS[theme].drift!} width={width} height={height} /> : null}
-      {shower && !reduce ? <Shower width={width} height={height} /> : null}
+      {guest && guestAt === -1 ? <Guest key={`guest-${guest.kind}`} source={pictureOf(guest.picture)} box={placed(guest.box)} arriving={guest.arriving} light={tint} /> : null}
+      {places.map((p) =>
+        !hasPicture(p.picture) ? null : p.place === 'fire' && (fire === 1 || fire === 2) ? (
+          <VillageFire key="place-fire" source={pictureOf(p.picture)} box={placed(p.box)} stage={fire} />
+        ) : (
+          <Lit key={`place-${p.place}`} source={pictureOf(p.picture)} style={placed(p.box)} light={tint} testID={`garden-place-${p.place}`} />
+        ),
+      )}
+      {critters ? (
+        <GardenCritters
+          spots={perches}
+          still={still}
+          view={view}
+          k={k}
+          light={tint}
+          quiet={quiet || carry !== null || onSquare !== undefined || onPaint !== undefined || shower || !critterHour(light?.part)}
+        />
+      ) : null}
+      <Lit source={pictureOf(cloudsPicture(theme))} style={placed(cloudsBox(theme))} light={tint} />
+      {light && light.glow > 0 ? (
+        <Svg {...UNSEEN} style={[StyleSheet.absoluteFill, lightOn('screen', light.glow)]} viewBox={`${view.left} ${view.top} ${view.width} ${view.height}`} testID="garden-lamps">
+          <Defs>
+            <RadialGradient id="garden-lamp">
+              <Stop offset="0" stopColor="#fff1c4" stopOpacity="0.95" />
+              <Stop offset="0.16" stopColor="#ffd27a" stopOpacity="0.6" />
+              <Stop offset="0.5" stopColor="#ffb54d" stopOpacity="0.2" />
+              <Stop offset="1" stopColor="#ff9d3d" stopOpacity="0" />
+            </RadialGradient>
+          </Defs>
+          {lamps.map((l, i) => (
+            <Circle key={i} cx={l.x} cy={l.y} r={l.r} fill="url(#garden-lamp)" opacity={l.strength} />
+          ))}
+        </Svg>
+      ) : null}
+      {GARDEN_THEME_KINDS[theme].drift && !still ? <GardenDrift kind={GARDEN_THEME_KINDS[theme].drift!} width={width} height={height} /> : null}
+      {shower && !still ? <Shower width={width} height={height} /> : null}
       {pointed ? (
         <PointerMarker
           key={`marker-${pointAt}`}
@@ -777,7 +845,10 @@ export function GardenScene({
             ]}
           >
             {carriedGround ? <Animated.Image source={pictureOf(carriedGround)} style={{ position: 'absolute', ...ghost.ground }} /> : null}
-            <Image source={pictureOf(carry.picture)} style={StyleSheet.absoluteFill} />
+            {carriedGround && tint ? (
+              <Animated.Image source={pictureOf(carriedGround)} style={[{ position: 'absolute', ...ghost.ground }, lightOn('multiply', tint.alpha)]} tintColor={tint.color} />
+            ) : null}
+            <Lit source={pictureOf(carry.picture)} style={StyleSheet.absoluteFill} light={tint} />
           </Animated.View>
           {blocked ? (
             <View style={styles.noSign} testID="garden-blocked">
@@ -862,7 +933,7 @@ export function GardenScene({
         />
       ) : null}
       {placing && !carry
-        ? GARDEN_PLACES_LAID.map((p) => (
+        ? places.map((p) => (
             <Pressable
               key={`a11y-place-${p.place}`}
               reach="none"
@@ -1110,12 +1181,63 @@ function guestUnder(g: PlacedGuest, x: number, y: number): boolean {
 }
 
 /** A visitor, or its shadow: still, and faded in the first time it comes. */
-function Guest({ source, box, arriving }: { source: ImageSourcePropType; box: Placed; arriving: boolean }): React.JSX.Element {
+function Guest({ source, box, arriving, light = null }: { source: ImageSourcePropType; box: Placed; arriving: boolean; light?: GardenLight | null }): React.JSX.Element {
   const seen = useRef(new Animated.Value(arriving ? 0 : 1)).current;
   useEffect(() => {
     if (arriving) Animated.timing(seen, { toValue: 1, duration: VISIT_MS, easing: Easing.out(Easing.quad), useNativeDriver: true }).start();
   }, [arriving, seen]);
-  return <Animated.Image {...UNSEEN} source={source} style={[box, { opacity: seen }]} testID="garden-guest" />;
+  const guest = <Animated.Image {...UNSEEN} source={source} style={[box, { opacity: seen }]} testID="garden-guest" />;
+  if (!light) return guest;
+  const laid = lightOn('multiply', light.alpha);
+  return (
+    <>
+      {guest}
+      <Animated.Image {...UNSEEN} source={source} style={[box, laid, { opacity: seen.interpolate({ inputRange: [0, 1], outputRange: [0, laid.opacity] }) }]} tintColor={light.color} />
+    </>
+  );
+}
+
+/** How long the Newroz fire takes to breathe once while it blazes, and once it only glows. */
+const FIRE_MS = { 1: 850, 2: 1600 } as const;
+
+/**
+ * The Newroz fire, breathing from its foot while it burns, slower once it only glows; still under Reduce Motion and
+ * while the screen is out of sight.
+ */
+function VillageFire({ source, box, stage }: { source: ImageSourcePropType; box: Placed; stage: 1 | 2 }): React.JSX.Element {
+  const alive = useMotionAlive();
+  const still = useGardenStill();
+  const breath = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    if (!alive || still) return;
+    const loop = Animated.loop(
+      Animated.sequence([
+        Animated.timing(breath, { toValue: 1, duration: FIRE_MS[stage], easing: BREATH, useNativeDriver: true }),
+        Animated.timing(breath, { toValue: 0, duration: FIRE_MS[stage], easing: BREATH, useNativeDriver: true }),
+      ]),
+    );
+    loop.start();
+    return () => {
+      loop.stop();
+      breath.setValue(0);
+    };
+  }, [alive, still, stage, breath]);
+  // Scaled about the fire's foot, near the bottom of its picture, so it rises and settles where it stands.
+  const foot = box.height * 0.38;
+  const scaleY = breath.interpolate({ inputRange: [0, 1], outputRange: [1, 1.02] });
+  const shape = [box, { transform: [{ translateY: foot }, { scaleY }, { translateY: -foot }] }];
+  // A burning fire gives its own light, so the hour's light is never laid over it.
+  return <Animated.Image {...UNSEEN} source={source} style={shape} testID={`garden-place-fire-${stage}`} />;
+}
+
+/** A still picture with the hour's light laid over exactly what is painted, and nothing round it. */
+function Lit({ source, style, light, testID }: { source: ImageSourcePropType; style: object; light: GardenLight | null; testID?: string }): React.JSX.Element {
+  return (
+    <>
+      <Image {...UNSEEN} source={source} style={style} testID={testID} />
+      {light ? <Image {...UNSEEN} source={source} style={[style, lightOn('multiply', light.alpha)]} tintColor={light.color} /> : null}
+    </>
+  );
 }
 
 /** A tile on the ground, fading in when laid or tried out. */
@@ -1254,6 +1376,8 @@ function Thing({
   hidden,
   sign,
   bob,
+  sway,
+  light,
 }: {
   register: (m: Mover | null) => void;
   picture: GardenPictureName;
@@ -1269,6 +1393,10 @@ function Thing({
   sign: Sign | null;
   /** the scene's slow beat its sign bobs to, or none where nothing moves */
   bob: Animated.Value | null;
+  /** how it leans in the wind, or none where it stands firm or nothing moves */
+  sway: GardenSway | null;
+  /** the hour's light, laid over the picture and not its sign */
+  light: GardenLight | null;
 }): React.JSX.Element {
   const reduce = useReducedMotion();
   const g = useGlide(hidden);
@@ -1276,6 +1404,31 @@ function Thing({
   const wide = useRef(new Animated.Value(1)).current;
   const tall = useRef(new Animated.Value(1)).current;
   const hop = useRef(new Animated.Value(0)).current;
+  const wind = useRef(new Animated.Value(0)).current;
+  const lean = sway?.lean ?? 0;
+  const period = sway?.period ?? 0;
+  const phase = sway?.phase ?? 0;
+
+  // It leans from one side to the other and back, starting where its own swing is, for as long as it stands there.
+  useEffect(() => {
+    if (lean === 0) {
+      wind.setValue(0);
+      return;
+    }
+    const half = period / 2;
+    const rising = phase < 0.5;
+    const along = rising ? phase * 2 : phase * 2 - 1;
+    const ease = Easing.inOut(Easing.sin);
+    const to = (value: number, duration: number) => Animated.timing(wind, { toValue: value, duration, easing: ease, useNativeDriver: true });
+    wind.setValue(rising ? -Math.cos(Math.PI * along) : Math.cos(Math.PI * along));
+    const first = rising ? 1 : -1;
+    const swing = Animated.sequence([to(first, half * (1 - along)), Animated.loop(Animated.sequence([to(-first, half), to(first, half)]))]);
+    swing.start();
+    return () => swing.stop();
+  }, [lean, period, phase, wind]);
+  const skew = lean === 0 ? null : { skewX: wind.interpolate({ inputRange: [-1, 1], outputRange: [`${-lean}deg`, `${lean}deg`] }) };
+  const foot = sway ? { transformOrigin: `${(sway.origin[0] * 100).toFixed(1)}% ${(sway.origin[1] * 100).toFixed(1)}%` } : null;
+  const shape = { transform: [{ translateY: hop }, { scaleX: wide }, { scaleY: tall }, { scale: grow }, ...(skew ? [skew] : [])] };
 
   /** Pressed flat and springing back: a landing, or a drink. */
   const squash = useCallback(
@@ -1362,8 +1515,17 @@ function Thing({
       ]}
     >
       {/* The picture's own outline in a pale light, a little larger behind it, rims it without a box. */}
-      {chosen ? <Image source={pictureOf(picture)} style={[StyleSheet.absoluteFill, styles.rim]} tintColor="#fffbe8" /> : null}
-      <Animated.Image source={pictureOf(picture)} style={[StyleSheet.absoluteFill, styles.picture, { transform: [{ translateY: hop }, { scaleX: wide }, { scaleY: tall }, { scale: grow }] }]} />
+      {chosen ? (
+        <Animated.Image
+          source={pictureOf(picture)}
+          style={[StyleSheet.absoluteFill, styles.rim, foot, skew ? { transform: [{ scale: 1.05 }, skew] } : null]}
+          tintColor="#fffbe8"
+        />
+      ) : null}
+      <Animated.Image source={pictureOf(picture)} style={[StyleSheet.absoluteFill, styles.picture, foot, shape]} />
+      {light ? (
+        <Animated.Image source={pictureOf(picture)} style={[StyleSheet.absoluteFill, styles.picture, foot, shape, lightOn('multiply', light.alpha)]} tintColor={light.color} />
+      ) : null}
       {sign ? (
         <Animated.View
           style={[styles.sign, { left: box.width / 2 - SIGN / 2, top: -SIGN * SIGN_UP }, bob ? { transform: [{ translateY: bob.interpolate({ inputRange: [0, 1], outputRange: [0, -BOB] }) }] } : null]}

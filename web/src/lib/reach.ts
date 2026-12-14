@@ -54,6 +54,8 @@ export const REACH_CONTROLS = [
   '.lesson-play-round',
   // A lesson's hearts, a 40px pill in its header that opens what they mean (learn/hearts.css).
   '.lesson-hearts',
+  // A lesson's tips, a 40px light bulb in its header.
+  '.lesson-tips-btn',
   // The story player's buttons are 44px across and its speed 36px tall with a mouse.
   '.story-player-btn',
   '.story-player-rate',

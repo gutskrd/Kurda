@@ -30,6 +30,7 @@ import { ChipRadio } from '../play/ChipRadio';
 import { createGame, gamePath, storyError } from './api';
 import { levelName } from './labels';
 import { rememberSolo, rememberedExtraTime, rememberedSolo, soloCountFor } from './prefs';
+import { openCodeHint } from '../play/open-games';
 import '../styles/stories.css';
 
 export const MODE_KEY: Record<StoryGameMode, MessageKey> = {
@@ -86,7 +87,7 @@ export function SetupSheet({
   onSaved?: (view: StoryGameView) => void;
 }): React.JSX.Element {
   const t = useT();
-  const { client } = useAuth();
+  const { client, user } = useAuth();
   const navigate = useNavigate();
   const solo = rememberedSolo();
   const fixed: ChosenStory | null =
@@ -299,6 +300,7 @@ export function SetupSheet({
             ]}
           />
         )}
+        {shared && access === 'open' && <p className="story-setup-note">{t(openCodeHint('stories', user))}</p>}
 
         {error && (
           <p className="msg msg-error" role="alert">

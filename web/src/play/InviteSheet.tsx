@@ -13,7 +13,9 @@ import {
   QUIZ_DEFAULT_QUESTIONS,
   QUIZ_QUESTION_COUNTS,
   STORY_LENGTHS,
+  DAILY_PLAY_USED,
   TIMER_PRESETS,
+  dailyPlayOf,
   dialectDirection,
   impostorCategoriesInOrder,
   impostorCategoryTone,
@@ -21,6 +23,7 @@ import {
   meaningIn,
   storyTextDirection,
   type GameAccess,
+  type DailyPlays,
   type GameDifficulty,
   type ImpostorClueSeconds,
   type LastLetterTurnSeconds,
@@ -45,7 +48,11 @@ import { dialectName } from '../learn/map';
 import { useStoriesAvailable, useStoryList } from '../stories/catalogue';
 import { defaultVariety } from '../stories/prefs';
 import { LENGTH_KEY, MODE_KEY, minutesLabel, type ChosenStory } from '../stories/SetupSheet';
-import { isKnownAdult } from '../gifts/nudges';
+import { mayOpenCodeGames, openCodeHint } from './open-games';
+import { DailyRoundUsed } from '../games/DealRefused';
+import { describeError } from '../lib/api';
+import { durationInWords } from '../lib/timeWords';
+import { useApiGet } from '../lib/useApi';
 import { ChipRadio } from './ChipRadio';
 import { FriendPicker } from './FriendPicker';
 import { AdmitTray, SENT_MS, TicketsSent, flightMs, type Admit } from './InviteTickets';
@@ -201,11 +208,11 @@ export function InviteForm({
   const [timer, setTimer] = useState<TimerSeconds>(DEFAULT_TIMER[mode]);
   const [timerTouched, setTimerTouched] = useState(false);
   const [text, setText] = useState<TextDuring>('visible');
-  // A party game may be opened to any adult with its code, by a host the server knows to be an adult (play/access.ts).
+  // A new game may be opened to anyone with its code, as far as the host may (play/open-games.ts).
   const [access, setAccess] = useState<GameAccess>('friends');
   const [friends, setFriends] = useState<string[]>(target.kind === 'new' && target.friend ? [target.friend.userId] : []);
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<{ text: string; daily: boolean } | null>(null);
   // The tickets: in the hand, flying or sent, and how many times a hand was refused.
   const [phase, setPhase] = useState<'hand' | 'flying' | 'sent'>('hand');
   const [refusals, setRefusals] = useState(0);
@@ -297,17 +304,23 @@ export function InviteForm({
   const quizReady = target.kind === 'lobby' || game !== 'quiz' || quizDialects.length > 0;
 
   // Only a new game for friends may be opened wider; a group's game stays the group's.
-  const mayOpen = target.kind === 'new' && isKnownAdult(user) && (game === 'impostor' || game === 'who-am-i' || game === 'quiz');
+  const mayOpen = target.kind === 'new' && game !== 'stories' && mayOpenCodeGames(user, game);
   const accessNow: GameAccess = mayOpen ? access : 'friends';
+
+  // Making a game spends today's free round of it (shared daily-play.ts), so a spent one is said before Create, calmly.
+  const dailyGame = target.kind === 'lobby' ? null : dailyPlayOf(game);
+  const fetchedPlays = useApiGet<DailyPlays>(dailyGame ? '/me/daily-plays' : null, { fresh: true }).data;
+  const plays = fetchedPlays && typeof fetchedPlays.unlimited === 'boolean' && Array.isArray(fetchedPlays.used) ? fetchedPlays : null;
+  const roundSpent = dailyGame !== null && plays !== null && !plays.unlimited && plays.used.includes(dailyGame);
 
   function settings(): Record<string, unknown> {
     switch (game) {
       case 'wordle-battle':
-        return { difficulty };
+        return { difficulty, access: accessNow };
       case 'rhyme-match':
-        return { dialect: rhymeDialect };
+        return { dialect: rhymeDialect, access: accessNow };
       case 'last-letter':
-        return { dialect: letterDialect, turnSeconds };
+        return { dialect: letterDialect, turnSeconds, access: accessNow };
       case 'impostor':
         return { dialect: partyHere?.dialect ?? wanted, difficulty: difficultyNow ?? 'beginner', clueSeconds, category: categoryNow || null, access: accessNow };
       case 'who-am-i':
@@ -364,7 +377,8 @@ export function InviteForm({
     if (!res.ok) {
       setPhase('hand');
       if (flight > 0) setRefusals((n) => n + 1);
-      setError(playError(res.error, t));
+      const daily = res.error.code === DAILY_PLAY_USED;
+      setError({ text: daily ? describeError(res.error, t, locale) : playError(res.error, t), daily });
       return;
     }
     rememberFriends(friends);
@@ -615,7 +629,7 @@ export function InviteForm({
               { value: 'open' as const, label: t('stories.setup.accessOpen') },
             ]}
           />
-          {access === 'open' && <p className="story-setup-note">{t('play.code.hintOpen')}</p>}
+          {access === 'open' && <p className="story-setup-note">{t(openCodeHint(game, user))}</p>}
         </>
       )}
 
@@ -632,18 +646,22 @@ export function InviteForm({
         />
       )}
 
-      {error && (
+      {roundSpent && plays && !error ? (
+        <DailyRoundUsed text={t('error.code.dailyPlayUsed', { duration: durationInWords(plays.resetsInSec, t, locale) })} />
+      ) : null}
+      {error?.daily ? <DailyRoundUsed text={error.text} /> : null}
+      {error && !error.daily ? (
         <p className="msg msg-error" role="alert">
-          {error}
+          {error.text}
         </p>
-      )}
+      ) : null}
       <div className="story-setup-submit">
         <AdmitTray game={game} people={admits} group={groupName} flying={phase === 'flying'} back={refusals} scope={form} />
         <Button
           type="submit"
           size="lg"
           block
-          disabled={busy || !storyReady || !partyReady || !quizReady || (target.kind === 'lobby' && friends.length === 0)}
+          disabled={busy || roundSpent || !storyReady || !partyReady || !quizReady || (target.kind === 'lobby' && friends.length === 0)}
         >
           {busy ? t('play.invite.sending') : submitLabel}
         </Button>

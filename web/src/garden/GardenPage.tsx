@@ -31,7 +31,7 @@ import {
   type GardenAnswer,
   type GardenKey,
   type GardenPay,
-  type GardenPlace,
+  type GardenMeadowSpot,
   type GardenStep,
   type GardenThemeKey,
   type GardenThingView,
@@ -58,6 +58,7 @@ import { GardenCameBy } from './GardenCameBy';
 import { GardenGift } from './GardenGift';
 import { GardenGoals } from './GardenGoals';
 import { GardenLooks, lookName } from './GardenLooks';
+import { GardenNewroz } from './GardenNewroz';
 import { GardenPaths } from './GardenPaths';
 import { GardenScene, isPainted, pictureUrl, type GardenSceneHandle, type SceneThing, type SceneVisitor } from './GardenScene';
 import { Keeper } from './Keeper';
@@ -67,6 +68,7 @@ import { dailyWords, gardenName, kindAbout, kindLabel, kindNamed, newOnDay, stag
 import { changeBatches, squareKey, stageSquare, stagedChange, stagedTiles, type PathTool, type StagedFloor } from './paths';
 import { useMoment } from './moment';
 import { useGarden, type GardenAction, type GardenResult } from './useGarden';
+import { useGardenLight } from './light';
 import { WellCard, WellDetail, restWords, type GardenWell } from './Well';
 import './garden.css';
 
@@ -165,10 +167,11 @@ const STEP_WORDS: Record<Exclude<GardenStep, 'fetch'>, MessageKey> = {
 };
 
 /** What each place below the garden is, said to screen readers: who keeps it and what it opens. */
-const PLACE_WORDS: Record<GardenPlace, MessageKey> = {
+const PLACE_WORDS: Record<GardenMeadowSpot, MessageKey> = {
   hut: 'garden.place.hut',
   market: 'garden.place.market',
   orchard: 'garden.place.orchard',
+  fire: 'garden.place.fire',
 };
 
 /** Actions that spend gems or Zêr: only one at a time, so a second tap never pays twice from a balance read once. */
@@ -211,6 +214,7 @@ export function GardenPage(): React.JSX.Element {
   const who = user?.id ?? 'guest';
   const number = useCallback((n: number) => wholeCount(n, locale), [locale]);
   const { answer, at, loading, error, reload, refresh, act, setGems, arrange } = useGarden();
+  const light = useGardenLight(answer?.garden.theme ?? 'default');
   const [selected, setSelected] = useState<string | null>(null);
   const [moving, setMoving] = useState<string | null>(null);
   // The Shop's garden card opens the seed shop straight away (?seeds=1).
@@ -219,6 +223,7 @@ export function GardenPage(): React.JSX.Element {
   const [shed, setShed] = useState(false);
   const [album, setAlbum] = useState(false);
   const [orchard, setOrchard] = useState(false);
+  const [newroz, setNewroz] = useState(false);
   const [looks, setLooks] = useState(false);
   // Friends' visits marked read here, so their card is put away before the server's next answer says so.
   const [cameRead, setCameRead] = useState(false);
@@ -731,17 +736,22 @@ export function GardenPage(): React.JSX.Element {
   const stepWords = step === 'fetch' || step === 'gift' || (asleep && (step === 'learn' || step === 'wait')) ? null : stepKey(step);
   const well = garden.well;
   const wellThing = well ? (things.find((x) => x.id === well.id) ?? null) : null;
-  const sheetOpen = (thing !== null && !moving) || shop || shed || album || orchard || looks;
+  const sheetOpen = (thing !== null && !moving) || shop || shed || album || orchard || looks || newroz;
   // Hevalo says the next step even while the well's card would say it, since the card is not in the sheet.
   const hevaloSays = step === 'fetch' ? (well ? t('garden.step.fetch', { count: number(well.drops) }) : null) : t(stepKey(step));
-  /** A place below the garden tapped: the hut opens the shed, the stall the seed shop, the apple tree Hevalo's goals. */
-  const visit = (place: GardenPlace) => {
+  /**
+   * A place below the garden tapped: the hut opens the shed, the stall the seed shop, the apple tree Hevalo's goals and
+   * the Newroz fire the festival.
+   */
+  const visit = (place: GardenMeadowSpot) => {
     playLessonSound('tree-touch');
     setSelected(null);
     if (place === 'hut') setShed(true);
     else if (place === 'market') setShop(true);
+    else if (place === 'fire') setNewroz(true);
     else setOrchard(true);
   };
+  const festival = garden.festival ?? null;
   const shownFloor = paths ? stagedTiles(floor, staged) : floor;
   const giftBusy = busy?.startsWith('gift:') ? (busy.slice(5) as GiftFlower) : null;
   // The thing the next step is done on, pointed at in the scene while nothing else is going on over it.
@@ -809,8 +819,12 @@ export function GardenPage(): React.JSX.Element {
           onVisitor={() => visitor && setNote(visitor.label)}
           onPlace={visit}
           placeLabel={(place) => t(PLACE_WORDS[place])}
+          fire={festival?.stage ?? null}
+          light={light}
           shower={shower}
           pointAt={target}
+          critters
+          quiet={sheetOpen || moving !== null || paths || busy !== null}
           handle={scene}
         />
         {flights.gem && <GardenFlight flight={flights.gem} kind="gem" />}
@@ -1041,6 +1055,20 @@ export function GardenPage(): React.JSX.Element {
           </Keeper>
           <GardenGoals garden={garden} number={number} />
         </div>
+      </Sheet>
+
+      <Sheet open={newroz && festival !== null} onClose={() => setNewroz(false)} label={t('garden.newroz.title')}>
+        {festival && (
+          <GardenNewroz
+            garden={garden}
+            festival={festival}
+            number={number}
+            onStall={() => {
+              setNewroz(false);
+              setShop(true);
+            }}
+          />
+        )}
       </Sheet>
 
       <Sheet open={looks} onClose={() => setLooks(false)} label={t('garden.looks.title')}>

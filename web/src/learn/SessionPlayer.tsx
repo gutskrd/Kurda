@@ -59,6 +59,7 @@ import { pictureName } from './Pictures';
 import { Results, type NextLesson } from './Results';
 import { RunLabel, RunMoment } from './Run';
 import { Speaking } from './Speaking';
+import { TipsBulb } from './TipsBulb';
 import { exerciseClips, feedbackClip } from './Voice';
 import type { AnswerResult, CourseMap, LessonSessionView, RetryResult, SessionResults } from './types';
 
@@ -671,10 +672,11 @@ export function SessionPlayer({
           </Link>
           <ProgressBar value={progress(state)} label={t('lesson.progress')} run={run} />
           {state.hearts && <HeartsMeter hearts={state.hearts} fillOnMount={startedAgain} onOpen={() => setHeartsInfo(true)} />}
+          {/* a lit glass bulb beside the glass hearts, as on the phone: the word took room the bar needs on a narrow screen */}
           {grammarMd && (
-            <Button variant="ghost" size="sm" className="lesson-tips-btn" onClick={() => setTips(true)}>
-              {t('lesson.tips')}
-            </Button>
+            <button type="button" className="lesson-tips-btn" onClick={() => setTips(true)} aria-label={t('lesson.tips')} title={t('lesson.tips')}>
+              <TipsBulb />
+            </button>
           )}
         </header>
 

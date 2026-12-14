@@ -16,6 +16,7 @@ import { useOptimistic } from '../lib/optimistic';
 import { lazyPart } from '../lib/lazyPart';
 import { useQuestBoard, type QuestBoard } from '../quests/useQuestDay';
 import { useRail, useRailPresent } from '../social/RailProvider';
+import { FirstLessonCard, FROM_HOME } from './FirstLessonCard';
 import { readSeen, writeSeen, type Seen } from './seen';
 import { TodaySheet, type TodayPart } from './TodaySheet';
 import './today-row.css';
@@ -23,7 +24,7 @@ import './today-row.css';
 // The chest opening is fetched when a chest is first opened, not with the home page.
 const ChestScreen = lazyPart(() => import('../quests/ChestScreen').then((m) => m.ChestScreen));
 
-/** Where Start and Continue go: the lesson Learn would open next (pages/NextLesson.tsx). */
+/** Where Continue goes: the lesson Learn would open next (pages/NextLesson.tsx), told to come back Home. */
 const NEXT_LESSON = '/app/learn/next';
 /** The fire's height in the row and by the title, small enough to sit with the text. */
 const ROW_FIRE = 22;
@@ -96,7 +97,8 @@ function Day({ titleSlot, today }: { titleSlot: HTMLElement | null; today: Today
   const dayDone = !!row && (row.mood === 'done' || (row.mood === 'learned' && !row.action));
   const foldedBefore = dayDone && !!view && seen.folded === view.today;
   const folded = dayDone && (foldedBefore || fold === 'folded');
-  const inRail = railHere && wide && !rail.collapsed && !!rail.daySlot && onHome;
+  // Someone new is invited in the wall's own column, where the eye already is, even beside an open friends column.
+  const inRail = row?.mood !== 'first' && railHere && wide && !rail.collapsed && !!rail.daySlot && onHome;
   const day = view?.today ?? null;
   const covered = open !== null;
 
@@ -196,27 +198,17 @@ function Waiting({ loading, onRetry }: { loading: boolean; onRetry: () => void }
         <span className="today-row-retry">{t('common.retry')}</span>
       </button>
       <span className="today-row-gap" />
-      <LinkButton size="sm" to={NEXT_LESSON}>
+      <LinkButton size="sm" to={NEXT_LESSON} state={{ from: FROM_HOME }}>
         {t('learn.continue')}
       </LinkButton>
     </section>
   );
 }
 
-/** The row over the wall: the way in for someone new, else the streak or week, the quests, and the one button. */
+/** The row over the wall: the first lesson's card for someone new, else the streak or week, the quests, and the one button. */
 function RowBody({ view, board, row, weekly, seen, onSheet, onChest, folding }: Parts & { row: HomeRow; folding: boolean }): React.JSX.Element {
   const t = useT();
-  if (row.mood === 'first' || !view) {
-    return (
-      <section className="today-row is-first" aria-label={t('learn.today.title')}>
-        <p className="today-row-words">{t('home.row.first')}</p>
-        <span className="today-row-gap" />
-        <LinkButton size="sm" to={NEXT_LESSON}>
-          {t('learn.start')}
-        </LinkButton>
-      </section>
-    );
-  }
+  if (row.mood === 'first' || !view) return <FirstLessonCard />;
   const lit = row.mood === 'learned' || row.mood === 'done';
   return (
     <div className={`today-row-fold${folding ? ' is-folding' : ''}`}>
@@ -245,17 +237,6 @@ function Module({ view, board, row, weekly, seen, onSheet, onChest, loading, onR
           <span className="today-row-words">{t('net.loadFailed')}</span>
           <span className="today-row-retry">{t('common.retry')}</span>
         </button>
-      </section>
-    );
-  }
-  if (row.mood === 'first') {
-    return (
-      <section className="today-module" aria-label={t('learn.today.title')}>
-        <h2 className="today-module-title">{t('learn.today.title')}</h2>
-        <p className="today-row-words">{t('home.row.first')}</p>
-        <LinkButton size="sm" block to={NEXT_LESSON}>
-          {t('learn.start')}
-        </LinkButton>
       </section>
     );
   }
@@ -394,7 +375,7 @@ function StepButton({ step, block, onChest, onZer }: { step: HomeStep; block?: b
     );
   }
   return (
-    <LinkButton size="sm" block={block} to={NEXT_LESSON}>
+    <LinkButton size="sm" block={block} to={NEXT_LESSON} state={{ from: FROM_HOME }}>
       {t('learn.continue')}
     </LinkButton>
   );

@@ -6,7 +6,7 @@ Berîvan in Kurdish). Learning earns gems and wakes the garden each day; water c
 what is planted. Once grown, harvest kinds gather a few Gewher (gems) on each day the learner learns, and gems buy more
 to grow. The learner's tree is the garden's first tree, in the middle.
 The rules live in `shared/src/garden.ts`, `garden-tiles.ts`, `garden-beauty.ts`, `garden-goals.ts`, `garden-themes.ts`,
-`garden-week.ts` and `garden-visits.ts`, the same on the server and in both apps.
+`garden-week.ts`, `garden-visits.ts`, `garden-festival.ts` and `garden-light.ts`, the same on the server and in both apps.
 
 ## Three things to hold
 
@@ -96,7 +96,8 @@ to the garden as they left it. Every kind is one of two: a **harvest** kind, whi
 - **The well**: every garden has one from the start (see below). Plants on the four squares beside it grow half as
   much again from every bucket.
 - **The beehive** (300 gems, a harvest kind): gathers 2 gems a day, and 1 more for each bloomed flower bed beside it.
-- **Things to sit in the garden:** a flowering bush (60), a bench (120), a birdhouse (150).
+- **Things to sit in the garden:** a flowering bush (60), a bench (120), a birdhouse (150), and from the first Newroz
+  Kawa's anvil (150) and the dahol (120).
 - **Potions** for lessons are sold in the seed shop and on the out-of-hearts sheet for 60 gems each, up to the three a
   learner can hold.
 
@@ -191,6 +192,30 @@ A look bought is kept, and switching between looks owned is free (`POST /me/gard
 Zêr is for a known adult only, as for decorations. Looks change the painting, never the rules: nothing grows faster
 and beauty is the same. Nothing drifts for a learner who asks for less motion.
 
+## Light through the day
+
+The garden is lit by the hour on the device it is seen on (`gardenLight` in `shared/src/garden-light.ts`): clear by
+day, rose at dawn, golden in the evening, violet at dusk and deep blue at night, easing from one to the next. As it
+darkens, the hut's windows and the Newroz fire glow. The light is laid over the ground, the things and the clouds;
+signs and the thing being moved stay as they are, so they always read. The night and volcano looks bring their own
+light and are left as painted. A friend's garden is lit by the visitor's hour, not the owner's.
+
+## Small lives
+
+Now and then a bee flies in to a flower in bloom, or a sparrow to the well, a bench, the birdhouse or a grown tree
+(`shared/src/garden-critters.ts`). One comes at a time, first after a few seconds and then about twice a minute; it
+stays a few seconds (a sparrow turns round once) and flies off. Each kind that can come is as likely as the other,
+however many flowers there are. They come only by day and never in rain, keep away while a sheet is open or something
+is moved or laid, and pay nothing: they are there so the hill feels alive. A friend's garden has them too.
+
+A soft wind moves the hill as well (`shared/src/garden-wind.ts`): grown trees lean about a degree and flowers about two,
+to and fro from their foot every four to seven seconds, each in its own time, and the cloud sea drifts slowly below.
+Seeds, buildings and anything just grown or drinking stay still.
+
+Settings › Display has a Calm garden switch, kept per device. With it, or on a device asking for less motion, nothing
+sways, drifts or falls over the garden, the fire and the signs keep still, and the bee and the sparrow fade in and out where
+they sit instead of flying.
+
 ## Beauty and visitors
 
 A garden's beauty grows with what is planted and grown, raised, laid and opened, and never falls: nothing is sold, a
@@ -234,6 +259,19 @@ never a reminder to come back to the garden. It is its own notification setting,
 minor, like streak reminders; the in-app list still shows the news. Tapping it opens the garden, where the card says
 who came.
 
+## Newroz
+
+Each year from 14 to 27 March the village fire stands on the grass below the hill (`NEWROZ` in
+`shared/src/garden-festival.ts`, by the learner's own day): its wood is gathered from the 14th, it burns from the 20th,
+the eve of Newroz, and glows down from the 22nd. Tapping it tells the story of Kawa and the fire, how many gardens
+were tended during the festival so far (everyone's, counted every few minutes, never ranked), and whether the fire
+bowl is already in this garden. The fire flickers gently and stands still for a learner who asks for less motion.
+
+- **The fire bowl.** The first lesson finished during the festival sets the fire bowl down, a keepsake like the
+  others. Opening the garden brings nothing, so the bowl comes with learning.
+- **Kawa's anvil and the dahol** come to the stall with the first Newroz, 14 March 2027, and stay sold all year after
+  it; before that the server refuses them (`GARDEN_NOT_SOLD`).
+
 ## Keepsakes
 
 Some things are never sold, only earned, and stay in the garden as its history:
@@ -245,6 +283,7 @@ Some things are never sold, only earned, and stay in the garden as its history:
 | League cup (bearing the Kanî crest) | the first league promotion |
 | Kilim with tea | the first 30-day streak |
 | Cup of apples (the road certificate’s trophy) | every lesson on the lesson road finished, as earns its first certificate |
+| Fire bowl | a lesson finished during Newroz |
 
 ## Earning Gewher
 

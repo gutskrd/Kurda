@@ -1,7 +1,7 @@
 /*
  * Impostor's start page (impostor/Start.tsx) and picture choices (impostor/PictureRadio.tsx). The hero is the game's
- * night-blue and gold table in both themes; the rest uses page surfaces tinted by each picture's `--tone`. The main
- * button is the only gold one. Under Reduce Motion nothing moves.
+ * night-blue table in both themes; cards and choices are plain page surfaces of one size, and only each picture's tile
+ * takes its `--tone`. The buttons that start a game are gold. Under Reduce Motion nothing moves.
  */
 .imp-start {
   display: grid;
@@ -24,33 +24,26 @@
   gap: var(--space-2);
   padding: var(--space-6) var(--space-5) var(--space-5);
   border-radius: var(--r-xl);
-  background: radial-gradient(120% 80% at 50% 0%, #4a3a8c 0%, var(--night) 52%, var(--night-deep) 100%);
+  background: linear-gradient(to bottom, var(--night), var(--night-deep));
   color: var(--night-ink);
   text-align: center;
   overflow: hidden;
   isolation: isolate;
 }
-/* the lamp over the table: one soft pool of gold light behind the cards */
-.imp-hero::before {
-  content: '';
-  position: absolute;
-  z-index: -1;
-  inset: -20% 10% auto;
-  height: 260px;
-  border-radius: 50%;
-  background: radial-gradient(closest-side, rgba(242, 182, 50, 0.28), rgba(242, 182, 50, 0));
-}
 .imp-hero-art {
   display: grid;
   place-items: center;
-  animation: imp-float 5s ease-in-out infinite;
+  animation: imp-float 6s ease-in-out infinite;
 }
 .imp-hero-meta {
+  max-width: 32ch;
   font-size: var(--text);
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: #f2c95a;
+  font-weight: 500;
+  text-wrap: balance;
+  color: color-mix(in srgb, var(--night-ink) 72%, transparent);
+}
+.imp-hero-meta-part {
+  white-space: nowrap;
 }
 .imp-hero-tagline {
   /* a heading takes the page's own ink unless told: the table is night in both themes */
@@ -68,9 +61,10 @@
   width: min(100%, 420px);
   margin-top: var(--space-4);
 }
-/* Play: gold, standing off the table on its own edge */
+/* Play, Deal and Create game: gold, standing off the page on their own edge */
 .imp-hero-play.btn,
-.couch-deal-btn.btn {
+.couch-deal-btn.btn,
+.imp-panel .story-setup-submit .btn {
   --lip: #a8791a;
   height: 58px;
   border: 0;
@@ -86,16 +80,25 @@
     background var(--dur-fast) ease;
 }
 .imp-hero-play.btn:hover:not(:disabled),
-.couch-deal-btn.btn:hover:not(:disabled) {
+.couch-deal-btn.btn:hover:not(:disabled),
+.imp-panel .story-setup-submit .btn:hover:not(:disabled) {
   background: #f7c651;
 }
 .imp-hero-play.btn:active:not(:disabled),
-.couch-deal-btn.btn:active:not(:disabled) {
+.couch-deal-btn.btn:active:not(:disabled),
+.imp-panel .story-setup-submit .btn:active:not(:disabled) {
   transform: translateY(3px);
   box-shadow: 0 2px 0 var(--lip);
 }
-.couch-deal-btn.btn:disabled {
+.couch-deal-btn.btn:disabled,
+.imp-panel .story-setup-submit .btn:disabled {
   opacity: 0.7;
+}
+/* in the page the form ends with its button, in the flow: pinned to the window it would cover the choices above it */
+.imp-panel .story-setup-submit {
+  position: static;
+  padding-top: var(--space-2);
+  background: none;
 }
 .imp-hero-friends.btn {
   height: 48px;
@@ -147,10 +150,11 @@
   align-items: center;
   gap: var(--space-3);
   height: 100%;
+  min-height: 96px;
   padding: var(--space-3) var(--space-4) var(--space-3) var(--space-3);
   border-radius: var(--r-lg);
-  border: 1px solid color-mix(in srgb, var(--tone) 34%, var(--border));
-  background: color-mix(in srgb, var(--tone) 14%, var(--surface-solid));
+  border: 1px solid var(--border);
+  background: var(--surface-solid);
   color: var(--ink);
   text-decoration: none;
   transition:
@@ -160,8 +164,7 @@
 }
 .imp-way:hover {
   transform: translateY(-2px);
-  border-color: color-mix(in srgb, var(--tone) 70%, var(--border));
-  background: color-mix(in srgb, var(--tone) 22%, var(--surface-solid));
+  border-color: var(--border-strong);
 }
 .imp-way-art {
   display: grid;
@@ -169,7 +172,7 @@
   width: 72px;
   height: 72px;
   border-radius: var(--r-md);
-  background: color-mix(in srgb, var(--tone) 22%, transparent);
+  background: color-mix(in srgb, var(--tone) 20%, var(--surface-solid));
 }
 .imp-way-text {
   display: grid;
@@ -180,9 +183,13 @@
   font-weight: 700;
 }
 .imp-way-note {
+  display: -webkit-box;
   font-size: var(--text);
   line-height: 1.35;
   color: var(--ink-3);
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
 }
 .imp-way-go {
   display: grid;
@@ -207,45 +214,75 @@
 .imp-cat-strip::-webkit-scrollbar {
   display: none;
 }
+/* The items stretch to the tallest card, and each card fills its item, so the row shares one height. */
 .imp-cat-strip li {
+  display: flex;
   flex: none;
   scroll-snap-align: start;
 }
+/* every card the same size: the picture at the top, the name (up to two lines) and its meaning centred under it */
 .imp-cat {
   display: grid;
+  grid-template-rows: 64px minmax(0, 1fr);
   justify-items: center;
-  gap: 2px;
-  width: 104px;
+  gap: var(--space-2);
+  width: 112px;
+  min-height: 128px;
   padding: var(--space-3) var(--space-2);
   border-radius: var(--r-lg);
-  border: 1px solid color-mix(in srgb, var(--tone) 30%, var(--border));
-  background: color-mix(in srgb, var(--tone) 14%, var(--surface-solid));
+  border: 1px solid var(--border);
+  background: var(--surface-solid);
   color: var(--ink);
   text-align: center;
   text-decoration: none;
   transition:
     transform var(--dur) var(--ease-spring),
-    background var(--dur-fast) ease;
+    border-color var(--dur-fast) ease;
 }
 .imp-cat:hover {
   transform: translateY(-2px);
-  background: color-mix(in srgb, var(--tone) 24%, var(--surface-solid));
+  border-color: var(--border-strong);
 }
 .imp-cat-art {
-  margin-bottom: 4px;
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  border-radius: var(--r-md);
+  background: color-mix(in srgb, var(--tone) 20%, var(--surface-solid));
 }
-.imp-cat-name {
+.imp-cat-words {
+  display: grid;
+  align-content: start;
+  justify-items: center;
+  gap: 2px;
+  max-width: 100%;
+  min-height: 0;
+}
+.imp-cat-name,
+.pic-radio.is-tiles .pic-option-label,
+.pic-radio.is-strip .pic-option-label {
+  display: -webkit-box;
   max-width: 100%;
   font-weight: 700;
   line-height: 1.2;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
 }
-.imp-cat-meaning {
+.imp-cat-meaning,
+.pic-radio.is-tiles .pic-option-hint,
+.pic-radio.is-strip .pic-option-hint {
+  display: -webkit-box;
   max-width: 100%;
   font-size: var(--text);
   line-height: 1.2;
   color: var(--ink-3);
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
 }
 
 /* ---- a choice among pictures (PictureRadio.tsx) ---- */
@@ -262,8 +299,10 @@
 .pic-radio.is-cards .pic-radio-options {
   grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
 }
+/* Every row as tall as the tallest tile, so all tiles share one size without a fixed height leaving gaps. */
 .pic-radio.is-tiles .pic-radio-options {
   grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+  grid-auto-rows: 1fr;
 }
 .pic-radio.is-strip .pic-radio-options {
   display: flex;
@@ -281,8 +320,8 @@
   display: grid;
   gap: var(--space-3);
   border-radius: var(--r-lg);
-  border: 2px solid transparent;
-  background: color-mix(in srgb, var(--tone) 12%, var(--surface-solid));
+  border: 1px solid var(--border);
+  background: var(--surface-solid);
   color: var(--ink);
   cursor: pointer;
   transition:
@@ -299,11 +338,12 @@
   cursor: pointer;
 }
 .pic-option:hover {
-  background: color-mix(in srgb, var(--tone) 20%, var(--surface-solid));
+  border-color: var(--border-strong);
 }
+/* the chosen one: the ink's edge, drawn 2px wide without moving anything, and the tick */
 .pic-option.is-on {
-  border-color: color-mix(in srgb, var(--tone) 82%, var(--ink));
-  background: color-mix(in srgb, var(--tone) 26%, var(--surface-solid));
+  border-color: var(--chosen-edge);
+  box-shadow: inset 0 0 0 1px var(--chosen-edge);
 }
 .pic-option:has(input:focus-visible) {
   outline: 2px solid var(--focus);
@@ -312,6 +352,8 @@
 .pic-option-art {
   display: grid;
   place-items: center;
+  border-radius: var(--r-md);
+  background: color-mix(in srgb, var(--tone) 20%, var(--surface-solid));
 }
 .pic-option-text {
   display: grid;
@@ -329,7 +371,6 @@
 .imp-cat.is-long .imp-cat-name {
   font-size: var(--text);
   letter-spacing: -0.01em;
-  overflow-wrap: break-word;
 }
 .pic-radio-more {
   justify-self: center;
@@ -370,11 +411,12 @@
   align-items: center;
   padding: var(--space-3) var(--space-4) var(--space-3) var(--space-3);
 }
+.pic-radio.is-cards .pic-option {
+  min-height: 96px;
+}
 .pic-radio.is-cards .pic-option-art {
   width: 68px;
   height: 68px;
-  border-radius: var(--r-md);
-  background: color-mix(in srgb, var(--tone) 20%, transparent);
 }
 .pic-radio.is-cards .pic-option-label {
   font-size: var(--text);
@@ -382,23 +424,30 @@
 .pic-radio.is-cards .pic-option-hint {
   font-size: var(--text);
 }
-/* small squares: the picture over its name, the tick in the corner */
+/* Small tiles, all one size (the grid rows and the strip's stretch see to that): picture on top, name and meaning under it. */
 .pic-radio.is-tiles .pic-option,
 .pic-radio.is-strip .pic-option {
+  grid-template-rows: 60px minmax(0, 1fr);
   justify-items: center;
-  align-content: start;
-  gap: 6px;
-  min-height: 118px;
+  gap: var(--space-2);
+  min-height: 128px;
   padding: var(--space-3) 6px var(--space-2);
   text-align: center;
 }
 .pic-radio.is-strip .pic-option {
   flex: none;
-  width: 100px;
+  width: 108px;
+}
+.pic-radio.is-tiles .pic-option-art,
+.pic-radio.is-strip .pic-option-art {
+  width: 60px;
+  height: 60px;
 }
 .pic-radio.is-tiles .pic-option-text,
 .pic-radio.is-strip .pic-option-text {
+  align-content: start;
   justify-items: center;
+  max-width: 100%;
 }
 .pic-radio.is-tiles .pic-option-tick,
 .pic-radio.is-strip .pic-option-tick {
@@ -419,10 +468,10 @@
 @keyframes imp-float {
   0%,
   100% {
-    transform: translateY(0) rotate(-1.5deg);
+    transform: translateY(0);
   }
   50% {
-    transform: translateY(-8px) rotate(1.5deg);
+    transform: translateY(-4px);
   }
 }
 
@@ -434,7 +483,8 @@
   .imp-cat,
   .pic-option,
   .imp-hero-play.btn,
-  .couch-deal-btn.btn {
+  .couch-deal-btn.btn,
+  .imp-panel .story-setup-submit .btn {
     transition: none;
   }
   .imp-way:hover,

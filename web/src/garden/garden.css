@@ -217,17 +217,36 @@
   width: 100%;
   height: 100%;
   transform-origin: 50% 92%;
-  transition: transform 220ms var(--ease-bounce), filter 160ms var(--ease-out);
+  transition:
+    transform 220ms var(--ease-bounce),
+    scale 220ms var(--ease-bounce),
+    filter 160ms var(--ease-out);
 }
 
+/* Hover and press scale on their own, so they add to the wind's lean rather than stopping it. */
 .garden-thing.is-hover .garden-picture {
-  transform: scale(1.03);
+  scale: 1.03;
 }
 
 /* Held down, a thing is pressed into the ground, the more the longer a finger holds it, until it lifts. */
 .garden-thing.is-pressing .garden-picture {
-  transform: scale(1.04, 0.94);
-  transition: transform 280ms var(--ease-out);
+  scale: 1.04 0.94;
+  transition: scale 280ms var(--ease-out);
+}
+
+/* Trees and flowers lean a little to and fro from their foot, each in its own time (shared/src/garden-wind.ts). */
+.garden-picture.is-swaying {
+  transform-origin: var(--sway-o);
+  animation: garden-wind var(--sway-t) ease-in-out var(--sway-d) infinite alternate;
+}
+
+@keyframes garden-wind {
+  from {
+    transform: skewX(calc(var(--sway-a) * -1));
+  }
+  to {
+    transform: skewX(var(--sway-a));
+  }
 }
 
 /* What is carried leaves its square empty; it rides in the air above everything, over its own shadow on the grass. */
@@ -578,6 +597,63 @@
 
 .garden-clouds {
   pointer-events: none;
+}
+
+/* The cloud sea drifts slowly to and fro, a little larger than the scene so its edges never show. */
+.garden-scene:not(.is-calm) .garden-clouds {
+  transform-origin: 50% 100%;
+  animation: garden-clouds 48s ease-in-out infinite alternate;
+}
+
+.garden-scene:not(.is-calm) .garden-clouds.is-new-look {
+  animation:
+    garden-look-in 420ms var(--ease-out) both,
+    garden-clouds 48s ease-in-out infinite alternate;
+}
+
+@keyframes garden-clouds {
+  from {
+    transform: scale(1.03) translateX(-1.1%);
+  }
+  to {
+    transform: scale(1.03) translateX(1.1%);
+  }
+}
+
+/* The hour's light the painting is multiplied by, and the lamps that glow through it; both turn slowly as the day goes. */
+.garden-light {
+  mix-blend-mode: multiply;
+}
+
+.garden-lamps {
+  mix-blend-mode: screen;
+}
+
+.garden-light,
+.garden-lamps {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  transition:
+    background-color 2s linear,
+    opacity 2s linear;
+}
+
+.garden-light-filter {
+  position: absolute;
+  width: 0;
+  height: 0;
+}
+
+/* Signs, marks and the squares to choose from stay above the light, in the colours they are read by; a carried thing rides above the signs. */
+.garden-ready,
+.garden-point-mark,
+.garden-squares,
+.garden-carried {
+  z-index: 2;
 }
 
 .garden-squares {
@@ -1327,6 +1403,44 @@
   stroke-width: 1.2;
 }
 
+/* Newroz: the fire at the head of its sheet, its Kurdish greeting and meaning, then the bowl and the pieces in rows. */
+.garden-newroz-fire {
+  justify-self: center;
+  width: 136px;
+  height: 136px;
+  object-fit: contain;
+}
+
+.garden-newroz-meaning {
+  margin: -6px 0 4px;
+  color: var(--ink-3);
+}
+
+.garden-newroz-about {
+  margin: 0;
+  color: var(--ink-2);
+}
+
+.garden-newroz-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-lg);
+  background: var(--surface-2);
+}
+
+.garden-newroz-row p {
+  flex: 1;
+  margin: 0;
+}
+
+.garden-newroz-count {
+  margin: 0;
+  color: var(--ink-3);
+}
+
 /* The places below the garden are picked by what is painted, like things; being large, they lift only a little. */
 .garden-place {
   pointer-events: none;
@@ -1334,6 +1448,43 @@
 
 .garden-place.is-hover .garden-picture {
   transform: scale(1.015);
+}
+
+/* A burning fire gives its own light, so it stands above the hour's light; the lamp under it lights the grass round it. */
+.garden-place.is-fire {
+  z-index: 2;
+}
+
+/* The Newroz fire breathes from its foot: brisk while it blazes, slow once it only glows. */
+.garden-place.is-fire .garden-picture {
+  transform-origin: 50% 88%;
+  animation: garden-flicker 1.7s ease-in-out infinite;
+}
+
+.garden-place.is-fire.is-stage-2 .garden-picture {
+  animation-duration: 3.2s;
+}
+
+@keyframes garden-flicker {
+  0%,
+  100% {
+    transform: scale(1, 1);
+  }
+  30% {
+    transform: scale(0.996, 1.022);
+  }
+  55% {
+    transform: scale(1.003, 0.992);
+  }
+  80% {
+    transform: scale(0.998, 1.012);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .garden-place.is-fire .garden-picture {
+    animation: none;
+  }
 }
 
 /* Today's visitor stands on the grass like a thing; one arriving fades in, once. */
@@ -2353,4 +2504,88 @@
 .garden-friend .page-sub a {
   font-weight: 600;
   color: var(--ink);
+}
+
+/* The bee and the sparrow: over everything standing and under the hour's light, sized in the scene's own units, never in the way of a tap. */
+.garden-critters {
+  position: absolute;
+  inset: 0;
+  container-type: inline-size;
+  pointer-events: none;
+}
+
+.garden-critter {
+  position: absolute;
+  width: 0;
+  height: 0;
+}
+
+/* The pictures face left; one flying or sitting the other way is turned about its feet. */
+.garden-critter.is-turned {
+  transform: scaleX(-1);
+}
+
+.garden-critter-frame {
+  position: absolute;
+  max-width: none;
+  user-select: none;
+}
+
+/* A sparrow's wings beat between its two flying frames. */
+.garden-critter.is-flying .garden-critter-frame.is-up {
+  animation: garden-flap-up 220ms steps(1, end) infinite;
+}
+
+.garden-critter.is-flying .garden-critter-frame.is-down {
+  animation: garden-flap-down 220ms steps(1, end) infinite;
+}
+
+@keyframes garden-flap-up {
+  0% {
+    opacity: 1;
+  }
+  50%,
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes garden-flap-down {
+  0% {
+    opacity: 0;
+  }
+  50%,
+  100% {
+    opacity: 1;
+  }
+}
+
+/* A bee hovers where it stops, bobbing a little on its wings. */
+.garden-critter.is-bee:not(.is-still) .garden-critter-frame {
+  animation: garden-hover 640ms ease-in-out infinite alternate;
+}
+
+@keyframes garden-hover {
+  from {
+    transform: translateY(-0.4cqw);
+  }
+  to {
+    transform: translateY(0.3cqw);
+  }
+}
+
+/* A calm garden keeps its fire still and its signs from bobbing, as the device's own wish for less motion does. */
+.garden-scene.is-calm .garden-place.is-fire .garden-picture {
+  animation: none;
+}
+
+.garden-scene.is-calm .garden-thing.is-tappable .garden-ready:not(.is-thirsty),
+.garden-scene.is-calm .garden-ready.is-thirsty {
+  animation: garden-sign 280ms var(--ease-bounce);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .garden-critter-frame {
+    animation: none;
+  }
 }

@@ -14,9 +14,11 @@ const arrival = (over: Partial<Arrival> = {}): Arrival => ({
 
 /** A toast with a picture shows once the picture's code has arrived. */
 const shown = async (a: Arrival) => {
-  const { container } = render(<RailToasts arrivals={[a]} onDismiss={vi.fn()} onOpen={vi.fn()} />);
-  await waitFor(() => expect(container.querySelector('.rail-toast')).not.toBeNull());
-  return container;
+  const before = document.querySelectorAll('.rail-toasts').length;
+  render(<RailToasts arrivals={[a]} onDismiss={vi.fn()} onOpen={vi.fn()} />);
+  // The toasts live in the column of notices on the page, not inside what was rendered; the newest list is this one.
+  await waitFor(() => expect(document.querySelectorAll('.rail-toasts')[before]?.querySelector('.rail-toast')).toBeTruthy());
+  return document.querySelectorAll('.rail-toasts')[before]!;
 };
 
 describe('RailToasts', () => {

@@ -10,6 +10,7 @@ import {
   grownPictureOf,
   hasUnlocked,
   onShelf,
+  soldOn,
   zerPriceOf,
   type GardenFamily,
   type GardenKey,
@@ -49,6 +50,7 @@ const EARNED_BY: Record<KeepsakeKey, TranslationKey> = {
   sunStone: 'garden.keepsake.sunStone',
   awardCup: 'garden.keepsake.awardCup',
   appleCup: 'garden.keepsake.appleCup',
+  fireBowl: 'garden.keepsake.fireBowl',
 };
 
 /**
@@ -114,7 +116,7 @@ export function SeedShop({
           {group.families
             .filter((f) => f !== 'rare' || garden.zerBuys)
             .map((family) => {
-              const keys = GARDEN_KEYS.filter((k) => GARDEN_KINDS[k].family === family && gardenUse(k) === group.use && onShelf(k, garden.days));
+              const keys = GARDEN_KEYS.filter((k) => GARDEN_KINDS[k].family === family && gardenUse(k) === group.use && onShelf(k, garden.days) && soldOn(k, garden.today));
               if (keys.length === 0) return null;
               return (
                 <View key={family} style={styles.section}>

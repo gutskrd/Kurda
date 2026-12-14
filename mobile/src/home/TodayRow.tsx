@@ -22,6 +22,7 @@ import { Text } from '../theme/Text';
 import { useTheme } from '../theme/ThemeProvider';
 import { pressedDim } from '../theme/motion';
 import { radii, spacing, typography } from '../theme/tokens';
+import { FirstLessonCard } from './FirstLessonCard';
 import { useSeen, type Seen } from './seen';
 import { TodaySheet, type TodayPart } from './TodaySheet';
 
@@ -206,7 +207,7 @@ function barShares(day: QuestDay): Record<string, number> {
 
 /**
  * The day as one slim row over the wall, in the wall's own surface: the streak's fire and days, today's quests as short
- * bars, and at most one button. Someone new sees only the way in, and anyone not shown a day count this week's learned
+ * bars, and at most one button. Someone new sees only the first lesson's card, and anyone not shown a day count this week's learned
  * days as dots; only an adult ever sees the late tint. A finished day folds away into the fire by the title. Each part
  * opens the day's sheet, and a press is felt as the app's light tick.
  */
@@ -232,14 +233,7 @@ export function TodayRow({ day }: { day: HomeDay }): React.JSX.Element | null {
     }
     return <View style={[styles.row, { borderBottomColor: colors.separator }]} testID="today-row-loading" />;
   }
-  if (row.mood === 'first') {
-    return (
-      <View style={[styles.row, { flexDirection: dir.row, borderBottomColor: colors.separator }]} testID="today-row">
-        <Text style={[styles.words, styles.first, dir.text, { color: colors.textSecondary }]}>{t('home.row.first')}</Text>
-        <ClayButton label={t('learn.start')} tone="primary" size="compact" onPress={day.openLesson} testID="today-row-step" />
-      </View>
-    );
-  }
+  if (row.mood === 'first') return <FirstLessonCard onStart={day.openLesson} />;
   return <RowBody day={day} row={row} view={view} />;
 }
 
@@ -505,7 +499,6 @@ const styles = StyleSheet.create({
   number: { fontSize: typography.sizes.text, lineHeight: 22, fontWeight: typography.weights.bold, fontVariant: ['tabular-nums'] },
   words: { fontSize: typography.sizes.text },
   strong: { fontWeight: typography.weights.bold },
-  first: { flex: 1 },
   dots: { gap: 5 },
   dot: { width: 8, height: 8, borderRadius: radii.pill },
   bars: { gap: 4 },

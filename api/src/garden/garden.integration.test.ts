@@ -5,7 +5,7 @@
  * shown on the profile and in the data export, and a child's garden with the gems a child may have.
  */
 import { randomUUID } from 'node:crypto';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import type { FastifyInstance } from 'fastify';
 import pg from 'pg';
 import {
@@ -24,6 +24,8 @@ import {
   GARDEN_TILE_KEYS,
   GARDEN_TILE_PRICES,
   GARDEN_WATER_MOST,
+  NEWROZ_PIECES,
+  newrozOn,
   TREE_GROWN_DROPS,
   TREE_HARVEST_ZER,
   TREE_ZER_CROPS_A_DAY,
@@ -141,18 +143,22 @@ describe.skipIf(!DATABASE_URL)('the learner’s garden (integration)', () => {
   const fetchedAgo = (who: Learner, minutes: number) => pool.query(`UPDATE gardens SET fetched_at = now() - make_interval(mins => $2) WHERE user_id = $1`, [who.id, minutes]);
   /** A moment `days` from now, for coming back on a later day of the learner's own. */
   const later = (days: number) => new Date(Date.now() + days * 86_400_000);
-  /** A lesson finished `days` from now, counting that day as a finished lesson does. */
-  const learnOn = async (who: Learner, days: number) => {
+  /** A lesson finished at `at`, counting that day as a finished lesson does. */
+  const learnAt = async (who: Learner, at: Date) => {
     const client = await pool.connect();
     try {
       await client.query('BEGIN');
-      const learned = await gardenLearned(client, wallet, who.id, later(days));
+      const learned = await gardenLearned(client, wallet, who.id, at);
       await client.query('COMMIT');
       return learned;
     } finally {
       client.release();
     }
   };
+  /** A lesson finished `days` from now. */
+  const learnOn = (who: Learner, days: number) => learnAt(who, later(days));
+  /** The keepsakes a learner's first lesson of the day at `at` brings, a learner in UTC: the fire bowl during Newroz. */
+  const festive = (at: Date) => (newrozOn(at.toISOString().slice(0, 10)) ? ['fireBowl'] : []);
 
   beforeAll(async () => {
     app = buildApp(config);
@@ -202,7 +208,7 @@ describe.skipIf(!DATABASE_URL)('the learner’s garden (integration)', () => {
   it('wakes the garden with a finished lesson, the first making it, and brings no water', async () => {
     const ben = await learner('lesson');
     const body = await playLesson(ben, lessons[0]!);
-    expect(body.garden).toEqual({ woke: true, keepsakes: [], days: 1 });
+    expect(body.garden).toEqual({ woke: true, keepsakes: festive(new Date()), days: 1 });
     expect(await garden(ben)).toMatchObject({ water: 0, woke: true, rain: 0 });
     // the day's second lesson has nothing new to say about the garden
     expect((await playLesson(ben, lessons[1]!)).garden).toBeUndefined();
@@ -408,7 +414,7 @@ describe.skipIf(!DATABASE_URL)('the learner’s garden (integration)', () => {
     const short = GARDEN_RAIN_AFTER_DAYS - 1;
     expect((await gardens.mine(ivo.id, later(short))).garden).toMatchObject({ rain: 0, water: drops });
     // a lesson brings none: the rain greets the garden opened
-    expect(await learnOn(ivo, GARDEN_RAIN_AFTER_DAYS)).toEqual({ woke: true, keepsakes: [], days: 1 });
+    expect(await learnOn(ivo, GARDEN_RAIN_AFTER_DAYS)).toEqual({ woke: true, keepsakes: festive(later(GARDEN_RAIN_AFTER_DAYS)), days: 1 });
     const back = await gardens.mine(ivo.id, later(GARDEN_RAIN_AFTER_DAYS));
     expect(back.garden).toMatchObject({ rain: GARDEN_RAIN, water: drops + GARDEN_RAIN });
     // the garden shows that day's rain all day, and brings no more
@@ -506,6 +512,49 @@ describe.skipIf(!DATABASE_URL)('the learner’s garden (integration)', () => {
     const kinds = (res.json().garden.things as Thing[]).map((t) => t.kind).sort();
     expect(kinds).toEqual(['beru', 'flag', 'sunStone', GARDEN_FIRST_PATCH.kind, 'well']);
     expect((await call(jo, 'GET', '/me/garden')).json().arrived).toEqual([]);
+  });
+
+  it('lights the Newroz fire in March and brings its fire bowl with a lesson then, never with a visit or on another day', async () => {
+    const nu = await learner('newroz');
+    await pool.query(`UPDATE users SET timezone = 'UTC' WHERE id = $1`, [nu.id]);
+    await garden(nu);
+    const gardens = new GardenService(pool, wallet);
+    const eve = new Date('2027-03-13T12:00:00Z');
+    const lit = new Date('2027-03-21T12:00:00Z');
+    expect((await gardens.mine(nu.id, eve)).garden).toMatchObject({ today: '2027-03-13', festival: null });
+    expect((await learnAt(nu, eve)).keepsakes).toEqual([]);
+    // the fire burns for a visit, which brings nothing
+    const seen = await gardens.mine(nu.id, lit);
+    expect(seen.arrived).toEqual([]);
+    expect(seen.garden).toMatchObject({ today: '2027-03-21', festival: { key: 'newroz', year: 2027, stage: 1 } });
+    expect((await learnAt(nu, lit)).keepsakes).toEqual(['fireBowl']);
+    expect((await garden(nu)).things.filter((t) => t.kind === 'fireBowl')).toHaveLength(1);
+    // the count is kept a few minutes, so a new one shows this garden among the festival’s
+    const glow = (await new GardenService(pool, wallet).mine(nu.id, new Date('2027-03-22T12:00:00Z'))).garden.festival;
+    expect(glow).toMatchObject({ stage: 2 });
+    expect(glow!.gardens).toBeGreaterThanOrEqual(1);
+    // a keepsake comes once
+    expect((await learnAt(nu, new Date('2027-03-23T12:00:00Z'))).keepsakes).toEqual([]);
+  });
+
+  it('sells Kawa’s anvil and the dahol from the first Newroz on, and refuses them before it', async () => {
+    const ka = await learner('anvil');
+    await pool.query(`UPDATE users SET timezone = 'UTC' WHERE id = $1`, [ka.id]);
+    await garden(ka);
+    const cost = NEWROZ_PIECES.reduce((sum, key) => sum + GARDEN_KINDS[key].price, 0);
+    await give(ka, cost);
+    const before = await gems(ka);
+    const gardens = new GardenService(pool, wallet);
+    vi.useFakeTimers({ toFake: ['Date'] });
+    try {
+      vi.setSystemTime(new Date('2027-03-13T12:00:00Z'));
+      for (const key of NEWROZ_PIECES) await expect(gardens.buy(ka.id, key)).rejects.toMatchObject({ code: 'GARDEN_NOT_SOLD' });
+      vi.setSystemTime(new Date('2027-03-14T12:00:00Z'));
+      for (const key of NEWROZ_PIECES) expect((await gardens.buy(ka.id, key)).placed).toEqual(expect.any(String));
+    } finally {
+      vi.useRealTimers();
+    }
+    expect(await gems(ka)).toBe(before - cost);
   });
 
   it('shows on the owner’s profile with its floor, passing over a tile this server does not know', async () => {

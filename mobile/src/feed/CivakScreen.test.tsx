@@ -85,14 +85,14 @@ describe('Home', () => {
   });
 
   /* Laid out as the website's Home: the page's name and line, the day's slim row, then the wall. */
-  it('leads with its name and line, then the day’s row over the wall, as the website does', async () => {
+  it('leads with its name and line, then the day over the wall, as the website does', async () => {
     open({ extra: { [TODAY_PATH]: ok(todayView()), 'GET /me/quests': ok({ date: '2026-11-18', monthDone: 0, waiting: [], quests: [] }) } });
     expect(screen.getByRole('heading', { name: 'Community' })).toBeTruthy();
     expect(screen.getByText('Stories, poems and pictures from everyone.')).toBeTruthy();
-    // Nothing learned yet, ever: the row is only the way in.
-    const row = await screen.findByTestId('today-row');
-    expect(within(row).getByText('Start your first lesson')).toBeTruthy();
-    fireEvent.click(within(row).getByRole('button', { name: 'Start' }));
+    // Nothing learned yet, ever: the day is only the first lesson's card.
+    const card = await screen.findByTestId('first-lesson');
+    expect(within(card).getByText('Your first Kurdish lesson')).toBeTruthy();
+    fireEvent.click(within(card).getByRole('button', { name: 'Start lesson' }));
     expect(navigation.navigate).toHaveBeenCalledWith('NextLesson');
   });
 

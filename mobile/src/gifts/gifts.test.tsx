@@ -1154,7 +1154,7 @@ describe('GiftArrivals', () => {
     expect(screen.queryByText('Rojda sent you a gift')).toBeNull();
   });
 
-  it('shows the banner for a chat that is open but behind another screen', () => {
+  it('shows the banner for a chat that is open but behind another screen', async () => {
     testAuth.client = fakeClient({ 'GET /me/gifts/unseen': ok({ unseen: 1 }) });
     function OpenChat() {
       useOpenChat({ kind: 'dm', userId: 'u2' });
@@ -1171,6 +1171,8 @@ describe('GiftArrivals', () => {
     act(() => userEvents.handler?.(received({ kind: 'dm', userId: 'u2' })));
     expect(screen.getByText('Rojda sent you a gift')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Later' }));
+    // It sinks away before it is gone.
+    await waitFor(() => expect(screen.queryByText('Rojda sent you a gift')).toBeNull());
 
     // Back in the chat: the gift appearing in the thread is the announcement.
     act(() => focus.listeners.get('focus')?.forEach((cb) => cb()));

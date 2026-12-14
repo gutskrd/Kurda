@@ -1,5 +1,5 @@
 import type { GardenDrift as DriftKind } from '@kurda/shared';
-import { prefersReducedMotion } from '../lib/motion';
+import { useGardenStill } from './calm';
 
 /** How many pieces drift for each kind: few enough to stay calm, enough to read as weather. */
 const PIECES: Record<DriftKind, number> = { petals: 14, leaves: 12, snow: 22, sugar: 14, embers: 14, fireflies: 9, glints: 10 };
@@ -10,10 +10,11 @@ const spread = (n: number, salt: number): number => ((n * 73 + salt * 31) % 97) 
 /**
  * What drifts over a garden's look: petals, leaves, snow or sugar falling and swaying, embers rising, fireflies
  * wandering, or flakes of crystal turning as they fall. Each piece loops on its own time from its own place. Nothing is
- * drawn for a learner who asks for less motion.
+ * drawn for a learner who asks for less motion, or for a calm garden.
  */
 export function GardenDrift({ kind }: { kind: DriftKind }): React.JSX.Element | null {
-  if (prefersReducedMotion()) return null;
+  const still = useGardenStill();
+  if (still) return null;
   return (
     <span className={`garden-drift is-${kind}`} aria-hidden="true">
       {Array.from({ length: PIECES[kind] }, (_, n) => (

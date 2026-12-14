@@ -2,7 +2,7 @@ import { z } from 'zod';
 import type { InviteSummary, LobbyCard } from '@kurda/shared';
 import { AppError } from '../../plugins/errors.js';
 import type { RhymeMatchService } from '../../game/rhyme-match-service.js';
-import { nextGameError, openGamesAdultsOnly, parseSettings } from '../errors.js';
+import { nextGameError, openGameNotAllowed, parseSettings } from '../errors.js';
 import type { JoinOutcome, LobbyFacts, PlayAdapter, Series } from '../types.js';
 
 /** The presets a Rhyme Match is created with from an invite (as on POST /rhyme/matches). */
@@ -23,7 +23,7 @@ export class RhymeMatchAdapter implements PlayAdapter {
     const s = parseSettings(settingsSchema, settings);
     const res = await this.matches.create(hostId, { ...s, chatGroupId: opts.chatGroupId });
     if (res.ok) return res.match.id;
-    if (res.reason === 'open-needs-adult') throw openGamesAdultsOnly();
+    if (res.reason === 'open-not-allowed') throw openGameNotAllowed();
     throw new AppError('EMPTY_LEXICON', 503, 'no words available for play');
   }
 

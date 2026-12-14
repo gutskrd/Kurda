@@ -231,6 +231,21 @@ describe('InviteBanner', () => {
     expect(room()).toBe('');
   });
 
+  it('waits at the foot of a phone’s screen, over the page rather than pushing it down', async () => {
+    vi.stubGlobal('matchMedia', (query: string) => ({
+      matches: query.includes('max-width'),
+      media: query,
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+    }));
+    fakeApi({ 'GET /play/invites': lists() });
+    const { container } = renderPlay(<InviteBanner />);
+    const chip = await screen.findByRole('status');
+    expect(chip.closest('.foot-stack')).not.toBeNull();
+    expect(container.contains(chip)).toBe(false);
+    expect(document.documentElement.style.getPropertyValue('--invite-banner-h')).toBe('');
+  });
+
   it('appears when an invite arrives, without a reload', async () => {
     let answer = lists([]);
     const { calls } = fakeApi({ 'GET /play/invites': () => answer });

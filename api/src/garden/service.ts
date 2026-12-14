@@ -33,6 +33,9 @@ import {
   isGardenTileKey,
   keepsakesDue,
   landingFor,
+  newrozOn,
+  newrozStart,
+  soldOn,
   moveThing,
   nextLevel,
   noTileStock,
@@ -56,6 +59,7 @@ import {
   type GardenTileChange,
   type KeepsakeKey,
   type GardenAnswer,
+  type GardenFestival,
   type GardenLesson,
   type GardenVisitNote,
   type MyGarden,
@@ -222,6 +226,8 @@ interface Loaded {
   state: GardenState;
   /** when it was loaded, in milliseconds, which says how long the well still rests */
   now: number;
+  /** the learner's own day (YYYY-MM-DD) */
+  day: string;
   /** the request that fetched the well last */
   fetchId: string | null;
   /** things a new day brought ready to pick */
@@ -255,7 +261,7 @@ async function load(db: Executor, userId: string, now: Date, learned = false): P
   const zone = row.timezone ?? 'UTC';
   const day = localDate(now, zone);
   const woke = row.tended_on !== null && day <= row.tended_on;
-  const base = { now: now.getTime(), fetchId: row.fetch_id, gathered: [], woke, counted: false, days: null };
+  const base = { now: now.getTime(), day, fetchId: row.fetch_id, gathered: [], woke, counted: false, days: null };
   if (!learned) {
     const fetchedOn = row.fetched_at ? localDate(row.fetched_at, zone) : null;
     const away = fetchedOn !== null && dayDiff(fetchedOn, day) >= GARDEN_RAIN_AFTER_DAYS && (row.rain_on === null || row.rain_on < fetchedOn);
@@ -346,11 +352,17 @@ async function setDown(
 
 /**
  * Sets down the keepsakes the learner has come to and does not hold: a week's and a month's streak at their longest,
- * a hundred drops poured, a league promotion and the whole lesson road finished. Asked whenever the garden is opened or
- * watered, so a keepsake earned elsewhere arrives the next time the learner is here. The road is only asked about while
- * its trophy is still to come, since it is the dearest of these to work out.
+ * a hundred drops poured, a league promotion, the whole lesson road finished, and a lesson during Newroz (`newroz`,
+ * which only a finished lesson tells). Asked whenever the garden is opened or watered, so a keepsake earned elsewhere
+ * arrives the next time the learner is here. The road is only asked about while its trophy is still to come, since it
+ * is the dearest of these to work out.
  */
-async function bringKeepsakes(db: Executor, userId: string, s: GardenState): Promise<{ state: GardenState; arrived: string[]; kinds: KeepsakeKey[] }> {
+async function bringKeepsakes(
+  db: Executor,
+  userId: string,
+  s: GardenState,
+  newroz = false,
+): Promise<{ state: GardenState; arrived: string[]; kinds: KeepsakeKey[] }> {
   const facts = await db.query<{ longest: number | null; promoted: boolean }>(
     `SELECT (SELECT longest_streak FROM user_streaks WHERE user_id = $1) AS longest,
             EXISTS (SELECT 1 FROM league_weeks WHERE user_id = $1 AND outcome = 'promoted') AS promoted`,
@@ -363,6 +375,7 @@ async function bringKeepsakes(db: Executor, userId: string, s: GardenState): Pro
     poured: s.poured,
     promoted: facts.rows[0]?.promoted ?? false,
     road: !holds.has('appleCup') && (await roadDone(db, userId)),
+    newroz,
   });
   let state = s;
   const arrived: string[] = [];
@@ -387,7 +400,7 @@ export async function gardenLearned(db: pg.PoolClient, wallet: WalletService, us
   await lockPurse(db, userId);
   if (await ensureGarden(db, userId)) await welcomeChild(db, wallet, userId);
   const day = await load(db, userId, now, true);
-  const kept = await bringKeepsakes(db, userId, day.state);
+  const kept = await bringKeepsakes(db, userId, day.state, newrozOn(day.day) !== null);
   return { woke: day.counted, keepsakes: kept.kinds, ...(day.days !== null ? { days: day.days } : {}) };
 }
 
@@ -434,7 +447,13 @@ async function adultsOnly(db: Executor, userId: string): Promise<void> {
   if (who.rows[0]?.child !== false) throw new AppError('CHILD_PROFILE', 403, 'this part of Hevalo is not for child profiles');
 }
 
+/** How long a count of the festival's gardens stands before it is counted again. */
+const FESTIVAL_COUNT_MS = 5 * 60_000;
+
 export class GardenService {
+  /** The last count of gardens tended this Newroz, which every garden view shares for a few minutes. */
+  private festivalCount: { year: number; at: number; gardens: number } | null = null;
+
   constructor(
     private readonly pool: pg.Pool,
     private readonly wallet: WalletService,
@@ -460,6 +479,20 @@ export class GardenService {
     } finally {
       client.release();
     }
+  }
+
+  /** Newroz on the learner's day with the gardens tended since it began, or null on any other day. */
+  private async festival(db: Executor, day: string): Promise<GardenFestival | null> {
+    const on = newrozOn(day);
+    if (!on) return null;
+    const last = this.festivalCount;
+    let gardens = last?.year === on.year && Date.now() - last.at < FESTIVAL_COUNT_MS ? last.gardens : null;
+    if (gardens === null) {
+      const c = await db.query<{ n: number }>(`SELECT count(*)::int AS n FROM gardens WHERE tended_on >= $1::date`, [newrozStart(on.year)]);
+      gardens = c.rows[0]!.n;
+      this.festivalCount = { year: on.year, at: Date.now(), gardens };
+    }
+    return { key: 'newroz', year: on.year, stage: on.stage, gardens };
   }
 
   private async view(db: Executor, userId: string, s: GardenState, at: Loaded): Promise<MyGarden> {
@@ -496,6 +529,8 @@ export class GardenService {
       days: row.learned_days,
       gift: row.gift,
       visits: await visitNotes(db, userId, row.seen),
+      today: at.day,
+      festival: await this.festival(db, at.day),
     };
   }
 
@@ -603,7 +638,8 @@ export class GardenService {
   /**
    * Buys a kind and sets it down on `at` when that square is open and free, else on the first free square, else in the
    * shed. Gems for nearly everything, and a decoration for its Zêr instead when `pay` asks; the rare trees are Zêr
-   * alone. A child's profile pays nothing in Zêr; a keepsake is never sold, and a garden has no more of a kind than
+   * alone. A child's profile pays nothing in Zêr; a keepsake is never sold, nor a Newroz piece before the first Newroz on
+   * the learner's own day, and a garden has no more of a kind than
    * `GARDEN_MOST` allows. `requestId` makes a retried purchase buy once. 404 GARDEN_KIND_NOT_FOUND, 409 GARDEN_NOT_SOLD,
    * GARDEN_GEMS_ONLY or GARDEN_ENOUGH, 403 CHILD_PROFILE, 402 INSUFFICIENT_FUNDS.
    */
@@ -618,6 +654,7 @@ export class GardenService {
     const amount = zerInstead ?? kind.price;
     return this.change(userId, currency === 'zer', new Date(), async (db, s, day) => {
       if (currency === 'zer') await adultsOnly(db, userId);
+      if (!soldOn(key, day.day)) throw new AppError('GARDEN_NOT_SOLD', 409, 'this comes to the stall with the first Newroz');
       const once = requestId ? `garden-buy:${userId}:${requestId}` : undefined;
       // a retry of a purchase that went through answers the garden, even now that the kind is at its most
       if (once && (await spent(db, once))) return { ...NOTHING, garden: await this.view(db, userId, s, day) };

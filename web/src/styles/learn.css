@@ -341,17 +341,44 @@ html:has(.lesson-bar) {
   border-color: var(--border-strong);
   color: var(--ink);
 }
-.lesson-top .lesson-tips-btn {
+/* the tips: a lit glass bulb standing free beside the hearts, which it matches */
+.lesson-tips-btn {
   flex: none;
-  border: 1.5px solid var(--border);
-  background: var(--bg);
-  color: var(--ink);
-  font-size: var(--text);
-  font-weight: 700;
+  display: inline-grid;
+  place-items: center;
+  min-width: 40px;
+  min-height: 40px;
+  padding: 0 2px;
+  border: 0;
+  border-radius: var(--r-pill);
+  background: none;
+  cursor: pointer;
 }
-.lesson-top .lesson-tips-btn:hover:not(:disabled) {
-  border-color: var(--border-strong);
-  background: var(--bg);
+.lesson-tips-btn:hover {
+  background: var(--surface-2);
+}
+.lesson-tips-btn:active {
+  transform: scale(var(--press-scale));
+}
+.lesson-tips-btn:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+/* The tips bulb's three parts (learn/TipsBulb.tsx) laid on one another: the glow, the bulb, the light inside it. */
+.tips-bulb {
+  position: relative;
+  display: block;
+  flex: none;
+}
+.tips-bulb-part {
+  position: absolute;
+  inset: 0;
+  line-height: 0;
+}
+.tips-bulb-part > svg {
+  display: block;
+  width: 100%;
+  height: 100%;
 }
 .lesson-stage {
   display: grid;

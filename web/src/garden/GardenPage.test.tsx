@@ -35,6 +35,7 @@ import {
   type MyGarden,
 } from '@kurda/shared';
 import { GardenPage } from './GardenPage';
+import { setCalmGarden } from './calm';
 import { jsonResponse, renderApp } from '../test/utils';
 
 /*
@@ -48,6 +49,7 @@ afterEach(() => {
   vi.useRealTimers();
   vi.unstubAllGlobals();
   localStorage.clear();
+  setCalmGarden(false);
 });
 
 /** The stand-in server’s clock: answers count the well’s rest from here. */
@@ -69,7 +71,7 @@ beforeAll(() => {
 
 type Money = { gewher?: number; zer?: number; zerBuys?: boolean };
 /** What a garden says beside its things: its floor, whether today’s lesson woke it, any rain, its looks and its gift. */
-type Beside = Partial<Pick<MyGarden, 'tiles' | 'tileStock' | 'woke' | 'rain' | 'theme' | 'themes' | 'gift' | 'days' | 'visits'>>;
+type Beside = Partial<Pick<MyGarden, 'tiles' | 'tileStock' | 'woke' | 'rain' | 'theme' | 'themes' | 'gift' | 'days' | 'visits' | 'today' | 'festival'>>;
 
 /** A garden as GET /me/garden and every action answer it, with what the action did on top. */
 function answer(state: GardenState, money: Money = {}, over: Partial<GardenAnswer> = {}, beside: Beside = {}): GardenAnswer {
@@ -158,6 +160,25 @@ describe('the garden page', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Water everything' }));
     expect(await screen.findByText(`Poured: ${poured.poured}.`)).toBeInTheDocument();
     expect(sent.find((s) => s.key === 'POST /me/garden/water')?.body).toEqual({ count: start.water });
+  });
+
+  it('lets a grown tree lean in the wind, and holds it still in a calm garden', async () => {
+    const grown = answer(first());
+    grown.garden.things = grown.garden.things.map((x) => (x.kind === 'beru' ? { ...x, stage: 2 } : x));
+    serve({ 'GET /me/garden': grown });
+    const { unmount } = renderApp(<GardenPage />, ['/app/garden']);
+    const oak = await screen.findByRole('button', { name: /Berû \(Oak\)/ });
+    const picture = oak.querySelector('.garden-picture') as HTMLElement;
+    expect(picture.className).toContain('is-swaying');
+    expect(picture.style.getPropertyValue('--sway-a')).toMatch(/deg$/);
+    // The well and the patch stand still.
+    expect(document.querySelectorAll('.garden-picture.is-swaying')).toHaveLength(1);
+    unmount();
+
+    setCalmGarden(true);
+    renderApp(<GardenPage />, ['/app/garden']);
+    const still = await screen.findByRole('button', { name: /Berû \(Oak\)/ });
+    expect(still.querySelector('.garden-picture')?.className).not.toContain('is-swaying');
   });
 
   it('says the one thing worth doing next: pour, wait for the well, or learn', async () => {
@@ -926,6 +947,53 @@ describe('the places below the garden', () => {
   });
 });
 
+describe('Newroz', () => {
+  const festival = (stage: 0 | 1 | 2) => ({ today: '2027-03-21', festival: { key: 'newroz' as const, year: 2027, stage, gardens: 1204 } });
+
+  it('lights the fire on the meadow while it lasts, and tells of the festival, the bowl and the gardens there', async () => {
+    serve({ 'GET /me/garden': answer(first(), {}, {}, festival(1)) });
+    const { container } = renderApp(<GardenPage />, ['/app/garden']);
+    await userEvent.click(await screen.findByRole('button', { name: 'The Newroz fire: the spring festival' }));
+    expect(container.querySelectorAll('.garden-place')).toHaveLength(4);
+    expect(container.querySelector('.garden-place.is-fire.is-stage-1')).not.toBeNull();
+    const sheet = await screen.findByRole('dialog', { name: 'Newroz pîroz be!' });
+    expect(within(sheet).getByText('The Newroz fire is burning! Spring and the new year have come.')).toBeInTheDocument();
+    expect(within(sheet).getByText('Finish a lesson during Newroz and a fire bowl comes to your garden, yours to keep.')).toBeInTheDocument();
+    expect(within(sheet).getByText('Gardens at the fire this year: 1,204')).toBeInTheDocument();
+    // No time is counted down: the fire comes back every spring.
+    expect(within(sheet).queryByText(/left|ends/i)).toBeNull();
+    // The new pieces are at the stall, one tap away.
+    await userEvent.click(within(sheet).getByRole('button', { name: 'Go to the stall' }));
+    const shop = await screen.findByRole('dialog', { name: 'Seeds and more' });
+    expect(within(shop).getByText('Kawa the blacksmith’s anvil on its stump, from the story of Newroz.')).toBeInTheDocument();
+  });
+
+  it('stands the gathered wood still, and says the bowl is kept once it is', async () => {
+    const state = first();
+    const withBowl = { ...state, things: [...state.things, { id: 'bowl', kind: 'fireBowl' as const, u: 4, v: 4, growth: 0, harvests: 0, held: 0, level: 1 }] };
+    serve({ 'GET /me/garden': answer(withBowl, {}, {}, festival(0)) });
+    const { container } = renderApp(<GardenPage />, ['/app/garden']);
+    await userEvent.click(await screen.findByRole('button', { name: 'The Newroz fire: the spring festival' }));
+    expect(container.querySelector('.garden-place.is-fire')).toBeNull();
+    const sheet = await screen.findByRole('dialog', { name: 'Newroz pîroz be!' });
+    expect(within(sheet).getByText(/^The village is gathering wood/)).toBeInTheDocument();
+    expect(within(sheet).getByText('Your fire bowl keeps a spark of this fire all year.')).toBeInTheDocument();
+  });
+
+  it('shows no fire on other days, and keeps the Newroz pieces off the stall until their first Newroz', async () => {
+    serve({ 'GET /me/garden': answer(first(), {}, {}, { today: '2026-12-14', festival: null }) });
+    const { container } = renderApp(<GardenPage />, ['/app/garden']);
+    await userEvent.click(await screen.findByRole('button', { name: 'Hamo’s stall: seeds and more' }));
+    expect(container.querySelectorAll('.garden-place')).toHaveLength(3);
+    expect(screen.queryByRole('button', { name: 'The Newroz fire: the spring festival' })).toBeNull();
+    const shop = await screen.findByRole('dialog', { name: 'Seeds and more' });
+    expect(within(shop).queryByText('Anvil')).toBeNull();
+    expect(within(shop).queryByText('Big drum')).toBeNull();
+    // The bowl is shown with what earns it, all year.
+    expect(within(shop).getByText('Earned by finishing a lesson during Newroz.')).toBeInTheDocument();
+  });
+});
+
 describe('paying in Zêr', () => {
   it('sells an adult a decoration for gems or a tenth as many Zêr, and a harvest kind for gems only', async () => {
     const start = first();
@@ -1135,5 +1203,48 @@ describe('friends who came by', () => {
     renderApp(<GardenPage />, ['/app/garden']);
     expect(await screen.findByRole('heading', { name: 'Baxçeyê te' })).toBeInTheDocument();
     expect(screen.queryByRole('region', { name: 'Friends came by' })).toBeNull();
+  });
+});
+
+describe('the hour’s light', () => {
+  const at = (hour: number, minute = 0) => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(2027, 2, 21, hour, minute));
+  };
+  const festival = { today: '2027-03-21', festival: { key: 'newroz' as const, year: 2027, stage: 1 as const, gardens: 1204 } };
+
+  it('lays the night over the painting under the signs, and lights the hut and the burning fire', async () => {
+    at(22, 30);
+    serve({ 'GET /me/garden': answer(first(), {}, {}, festival) });
+    const { container } = renderApp(<GardenPage />, ['/app/garden']);
+    await screen.findByRole('button', { name: 'The Newroz fire: the spring festival' });
+    const light = container.querySelector<HTMLElement>('.garden-light.is-night')!;
+    expect(light).not.toBeNull();
+    expect(Number(light.style.opacity)).toBeGreaterThan(0.5);
+    // The hut’s window and lantern, and the fire.
+    expect(container.querySelectorAll('.garden-lamps circle')).toHaveLength(3);
+    expect(container.querySelector('.garden-light-filter filter')).not.toBeNull();
+  });
+
+  it('leaves the painting as it is by day, and lights nothing', async () => {
+    at(12);
+    serve({ 'GET /me/garden': answer(first(), {}, {}, festival) });
+    const { container } = renderApp(<GardenPage />, ['/app/garden']);
+    await screen.findByRole('button', { name: 'The Newroz fire: the spring festival' });
+    expect(container.querySelector('.garden-light')).toBeNull();
+    expect(container.querySelector('.garden-lamps')).toBeNull();
+  });
+
+  it('turns golden in the evening and leaves a look with its own night as it is', async () => {
+    at(18, 30);
+    serve({ 'GET /me/garden': answer(first()) });
+    const evening = renderApp(<GardenPage />, ['/app/garden']);
+    await screen.findByRole('button', { name: 'Hamo’s stall: seeds and more' });
+    expect(evening.container.querySelector('.garden-light.is-evening')).not.toBeNull();
+    evening.unmount();
+    serve({ 'GET /me/garden': answer(first(), {}, {}, { theme: 'night', themes: ['default', 'night'] }) });
+    const { container } = renderApp(<GardenPage />, ['/app/garden']);
+    await screen.findByRole('button', { name: 'Hamo’s stall: seeds and more' });
+    expect(container.querySelector('.garden-light')).toBeNull();
   });
 });

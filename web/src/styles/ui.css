@@ -165,7 +165,7 @@
   background: var(--surface-2);
   color: var(--ink);
 }
-/* destructive, confirmed: the fill on its own darker lip. Before confirming it is only red words */
+/* destructive: the red fill on its own darker lip; a quieter place says it in red words (`btn-danger-text`) */
 .btn-danger {
   background: var(--danger-fill);
   border-color: var(--danger-fill);
@@ -177,7 +177,7 @@
 }
 .btn-danger-text,
 .btn-danger-text:hover:not(:disabled) {
-  color: var(--danger);
+  color: var(--destructive);
   box-shadow: none;
 }
 

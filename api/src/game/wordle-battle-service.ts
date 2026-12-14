@@ -59,7 +59,7 @@ export const AWAY_SECONDS = 120;
 /** `last_seen_at` is written at most this often per player. */
 const SEEN_EVERY_SECONDS = 15;
 
-export type CreateResult = { ok: true; battle: BattleState } | { ok: false; reason: 'empty-pool' | 'open-needs-adult' };
+export type CreateResult = { ok: true; battle: BattleState } | { ok: false; reason: 'empty-pool' | 'open-not-allowed' };
 export type JoinResult =
   | { ok: true; battle: BattleState }
   | { ok: false; reason: 'not-found' | 'not-open' | 'full' | 'already-joined' };
@@ -232,7 +232,7 @@ export class WordleBattleService {
     },
   ): Promise<CreateResult> {
     const access = opts.access ?? 'friends';
-    if (access === 'open' && !(await mayHostOpen(this.pool, userId))) return { ok: false, reason: 'open-needs-adult' };
+    if (access === 'open' && !(await mayHostOpen(this.pool, userId, 'wordle-battle'))) return { ok: false, reason: 'open-not-allowed' };
     const picked = await this.pickTarget(opts.difficulty, await recentTargets(this.pool, [userId]));
     if (!picked) return { ok: false, reason: 'empty-pool' };
     const maxPlayers = Math.min(8, Math.max(2, opts.maxPlayers ?? 8));
@@ -271,7 +271,7 @@ export class WordleBattleService {
         cancelled = true;
         return { ok: false, reason: 'not-found' };
       }
-      if (!(await mayJoin(client, battle, seats, userId))) return { ok: false, reason: 'not-found' };
+      if (!(await mayJoin(client, T, battle, seats, userId))) return { ok: false, reason: 'not-found' };
       if (battle.status !== 'lobby') return { ok: false, reason: 'not-open' };
       if (present(seats).length >= battle.max_players) return { ok: false, reason: 'full' };
       const seat = await takeSeat(client, T, battleId);
@@ -384,7 +384,7 @@ export class WordleBattleService {
       await this.settle(battle, userId, now);
       return { ok: true, battle: await this.state(battleId, userId) };
     }
-    if (!(await mayJoin(this.pool, battle, seats, userId))) return { ok: false, reason: 'not-found' };
+    if (!(await mayJoin(this.pool, T, battle, seats, userId))) return { ok: false, reason: 'not-found' };
     if (battle.status === 'lobby' && !lobbyIdle(battle, now)) return { ok: true, battle: await this.state(battleId, userId) };
     if (battle.status === 'active' || battle.status === 'finished') return { ok: false, reason: 'started' };
     return { ok: false, reason: 'not-found' };
@@ -583,10 +583,11 @@ export class WordleBattleService {
       if (!picked) return { ok: false, reason: 'empty-pool' };
       const host = pair.find((s) => s.user_id === battle.created_by) ?? pair[0]!;
       const other = pair.find((s) => s !== host)!;
-      const access: GameAccess = battle.access === 'open' && (await mayHostOpen(client, host.user_id)) ? 'open' : 'friends';
+      const access: GameAccess = battle.access === 'open' && (await mayHostOpen(client, host.user_id, 'wordle-battle')) ? 'open' : 'friends';
       const allowed = await canJoin(client, {
         joinerId: other.user_id,
         hostId: host.user_id,
+        game: 'wordle-battle',
         access,
         memberIds: [host.user_id],
         chatGroupId: battle.chat_group_id,
@@ -636,7 +637,7 @@ export class WordleBattleService {
       if (battle.status !== 'finished') return { ok: false, reason: 'not-finished' };
       if (battle.created_by !== hostId) return { ok: false, reason: 'forbidden' };
       if (!picked) return { ok: false, reason: 'empty-pool' };
-      const access: GameAccess = battle.access === 'open' && (await mayHostOpen(client, hostId)) ? 'open' : 'friends';
+      const access: GameAccess = battle.access === 'open' && (await mayHostOpen(client, hostId, 'wordle-battle')) ? 'open' : 'friends';
       const b = await client.query<{ id: string }>(
         `INSERT INTO wordle_battles (created_by, difficulty, target, target_length, max_players, access, chat_group_id, rematch_of, updated_at)
          VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) RETURNING id`,

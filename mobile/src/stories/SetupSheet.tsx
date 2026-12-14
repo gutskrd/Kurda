@@ -92,6 +92,7 @@ export function StoryPresetFields({
 }): React.JSX.Element {
   const { colors, scheme } = useTheme();
   const { t } = useI18n();
+  const { user } = useAuth();
   // The chosen story gets the warm wash like every chosen option; green is only for a right answer.
   const chosenFill = hueSteps(scheme, 'violet').wash;
   const set = (patch: Parameters<typeof changeSetup>[1]) => onChange(changeSetup(state, patch));
@@ -214,7 +215,7 @@ export function StoryPresetFields({
             labelOf={(v) => t(ACCESS_KEY[v])}
           />
           <Text style={[styles.hint, { color: colors.textSecondary }]}>
-            {state.access === 'open' ? t('stories.access.openHint') : t('stories.access.friendsHint')}
+            {state.access === 'open' ? t(user?.minor ? 'stories.access.openHintTeen' : 'stories.access.openHint') : t('stories.access.friendsHint')}
           </Text>
         </View>
       ) : null}

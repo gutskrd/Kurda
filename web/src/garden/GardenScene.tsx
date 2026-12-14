@@ -1,7 +1,5 @@
-import { Fragment, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { Fragment, useEffect, useId, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
-  GARDEN_PICTURES,
-  GARDEN_PLACES_LAID,
   GARDEN_SCENE_HEIGHT,
   GARDEN_SCENE_WIDTH,
   GARDEN_SHADOW_ALPHA,
@@ -9,14 +7,19 @@ import {
   GARDEN_THEME_KINDS,
   cloudsBox,
   cloudsPicture,
+  critterHour,
+  gardenSway,
   depthScale,
   dropSquare,
   gardenCamera,
+  gardenLamps,
+  gardenPlacesLaid,
   hillBox,
   groundOf,
   hillPicture,
   isOpen,
   layOutGarden,
+  litColor,
   pictureBox,
   placeAt,
   squareAt,
@@ -30,25 +33,27 @@ import {
   type GardenGround,
   type GardenKey,
   type GardenLevel,
+  type GardenLight,
   type GardenPictureName,
-  type GardenPlace,
+  type GardenMeadowSpot,
   type GardenSpot,
   type GardenThemeKey,
   type GardenTile,
   type GardenVisitorKey,
+  type NewrozStage,
 } from '@kurda/shared';
 import { BlockIcon, GemIcon, GiftIcon, WaterIcon } from '../components/icons';
 import { prefersReducedMotion } from '../lib/motion';
+import { GardenCritters } from './GardenCritters';
 import { GardenDrift } from './GardenDrift';
+import { isPainted, pictureUrl } from './pictures';
+import { useGardenStill } from './calm';
 
 /** A thing the scene draws: where it stands and how it has grown, and its id when it can be tapped. */
 export type SceneThing = GardenSpot & { id?: string; pays?: number };
 
-/** The painted pictures are served beside the app. */
-export const pictureUrl = (name: GardenPictureName): string => `/garden/${name}.webp`;
-
-/** Whether a picture has been painted yet; the visitors come before their pictures do, and wait unseen until then. */
-export const isPainted = (name: string): name is GardenPictureName => name in GARDEN_PICTURES;
+// The pictures' addresses live beside the scene, for the parts of the garden drawn apart from it.
+export { isPainted, pictureUrl } from './pictures';
 
 /** A mouse carries a thing once it has dragged this far; a finger holds still this long, within `SLOP`, to lift one. */
 const DRAG_PX = 5;
@@ -224,6 +229,7 @@ function visitorAt(visitor: SceneVisitor): { picture: GardenPictureName; box: Ga
  * softly; something new drops in. The floor's tiles lie on the open land under the grounds and shadows. Given `onPaint`,
  * the open squares are drawn out to be laid with tiles, tapped one by one or swept over in one stroke, and each is a
  * button for the keyboard. Today's visitor stands among the things, and a welcome-back shower can fall over it all.
+ * Given `critters`, a bee or a sparrow comes by now and then, never while anything is being done.
  * The places beside the garden stand on the grass below it, in front of everything in it; given `onPlace`, each is
  * tapped where it is painted, before anything behind it, and is a button for the keyboard. The hill, its sky and its
  * clouds wear the garden's look, which may set something drifting over it all. Given `pointAt`, the thing the next step
@@ -254,8 +260,12 @@ export function GardenScene({
   onVisitor,
   onPlace,
   placeLabel,
-  shower,
+  fire = null,
+  light = null,
+  shower = false,
   pointAt,
+  critters = false,
+  quiet = false,
   handle,
   className,
 }: {
@@ -290,13 +300,21 @@ export function GardenScene({
   paintLabel?: (u: number, v: number) => string;
   visitor?: SceneVisitor | null;
   onVisitor?: () => void;
-  /** one of the places beside the garden tapped: the hut, the stall or the apple tree */
-  onPlace?: (place: GardenPlace) => void;
-  placeLabel?: (place: GardenPlace) => string;
+  /** one of the places beside the garden tapped: the hut, the stall, the apple tree or the Newroz fire */
+  onPlace?: (place: GardenMeadowSpot) => void;
+  placeLabel?: (place: GardenMeadowSpot) => string;
+  /** the Newroz fire on the meadow while the festival lasts, at its stage */
+  fire?: NewrozStage | null;
+  /** the light of the learner's hour over the painting, or none for the plain light of day */
+  light?: GardenLight | null;
   /** a welcome-back shower is falling */
   shower?: boolean;
   /** the thing the next step is done on, to point at */
   pointAt?: string | null;
+  /** a bee and a sparrow come and go over the garden now and then */
+  critters?: boolean;
+  /** the learner is busy elsewhere on the page, so no critter comes and one here leaves */
+  quiet?: boolean;
   /** where the page asks where a thing is drawn, for rewards to fly from it */
   handle?: React.Ref<GardenSceneHandle>;
   className?: string;
@@ -305,7 +323,7 @@ export function GardenScene({
   const firstLook = useRef(theme).current;
   const newLook = theme !== firstLook ? ' is-new-look' : '';
   const [hover, setHover] = useState<string | null>(null);
-  const [hoverPlace, setHoverPlace] = useState<GardenPlace | null>(null);
+  const [hoverPlace, setHoverPlace] = useState<GardenMeadowSpot | null>(null);
   const [pressing, setPressing] = useState<string | null>(null);
   const [carry, setCarry] = useState<Carry | null>(null);
   const [over, setOver] = useState<[number, number] | null>(null);
@@ -317,9 +335,22 @@ export function GardenScene({
   const placing = onPlace !== undefined && !onSquare && !painting;
 
   const laid = useMemo(() => layOutGarden(things), [things]);
+  const calm = useGardenStill();
+  // A critter keeps off what carries a sign or the marker for the next step, which would hide it once it settled.
+  const perches = useMemo(
+    () =>
+      critters
+        ? laid.filter((p): p is typeof p & { thing: { id: string } } => p.thing.id !== undefined && !p.thing.ready && !thirsty?.has(p.thing.id) && p.thing.id !== pointAt)
+        : [],
+    [critters, laid, thirsty, pointAt],
+  );
+  const places = useMemo(() => gardenPlacesLaid(fire), [fire]);
+  const lamps = useMemo(() => gardenLamps(fire), [fire]);
+  const lit = light !== null && light.alpha > 0;
+  const litFilter = `garden-lit-${useId().replace(/[^a-zA-Z0-9]/g, '')}`;
   const floor = useMemo(() => laidTiles(tiles ?? [], level), [tiles, level]);
   const guest = visitor ? visitorAt(visitor) : null;
-  const drops = useMemo(() => (shower && !prefersReducedMotion() ? Array.from({ length: SHOWER_DROPS }, (_, i) => i) : []), [shower]);
+  const drops = useMemo(() => (shower && !calm ? Array.from({ length: SHOWER_DROPS }, (_, i) => i) : []), [shower, calm]);
   /** Whether something other than `id` stands on a square. */
   const taken = (u: number, v: number, id: string | null | undefined): boolean => standsOn(things as Array<SceneThing & { id: string }>, u, v, id ?? undefined) !== null;
   const blocked = carry !== null && over !== null && taken(over[0], over[1], carry.id);
@@ -363,14 +394,14 @@ export function GardenScene({
     return [((clientX - r.left) / r.width) * GARDEN_SCENE_WIDTH, ((clientY - r.top) / r.height) * GARDEN_SCENE_HEIGHT];
   };
   /** The place under a pointer, painted in front of the garden. */
-  const placeUnder = (e: React.MouseEvent): GardenPlace | null => {
+  const placeUnder = (e: React.MouseEvent): GardenMeadowSpot | null => {
     const at = toScene(e.clientX, e.clientY);
-    return at ? placeAt(at[0], at[1]) : null;
+    return at ? placeAt(at[0], at[1], fire) : null;
   };
   /** The thing under a pointer, from where it is on the painting, unless a place stands in front of it there. */
   const under = (e: React.MouseEvent): string | null => {
     const at = toScene(e.clientX, e.clientY);
-    return at && !placeAt(at[0], at[1]) ? (thingAt(laid, at[0], at[1])?.id ?? null) : null;
+    return at && !placeAt(at[0], at[1], fire) ? (thingAt(laid, at[0], at[1])?.id ?? null) : null;
   };
 
   // Each time the things are drawn, whatever stands somewhere new glides there from where it was, and lands softly
@@ -680,8 +711,8 @@ export function GardenScene({
   return (
     <div
       ref={scene}
-      className={`garden-scene${carries ? ' can-carry' : ''}${className ? ` ${className}` : ''}`}
-      style={{ background: GARDEN_THEME_KINDS[theme].sky }}
+      className={`garden-scene${carries ? ' can-carry' : ''}${calm ? ' is-calm' : ''}${className ? ` ${className}` : ''}`}
+      style={{ background: litColor(GARDEN_THEME_KINDS[theme].sky, light) }}
       role="group"
       aria-label={label}
     >
@@ -779,9 +810,12 @@ export function GardenScene({
           </svg>
         )}
         <div className="garden-shadows" style={{ opacity: GARDEN_SHADOW_ALPHA }} aria-hidden="true">
-          {GARDEN_PLACES_LAID.map((p) => (
-            <img key={`place-shadow-${p.place}`} className="garden-layer" src={pictureUrl(p.shadow.picture)} alt="" style={placed(p.shadow.box)} draggable={false} />
-          ))}
+          {places.map(
+            (p) =>
+              p.shadow && (
+                <img key={`place-shadow-${p.place}`} className="garden-layer" src={pictureUrl(p.shadow.picture)} alt="" style={placed(p.shadow.box)} draggable={false} />
+              ),
+          )}
           {laid.map(
             (p, i) =>
               p.shadow && (
@@ -830,7 +864,22 @@ export function GardenScene({
           const key = id ?? `${p.thing.u},${p.thing.v},${i}`;
           const springs = id !== undefined && grew?.has(id);
           const drinks = id !== undefined && rain?.has(id) === true;
-          const picture = <img className={`garden-picture${springs ? ' is-growing' : drinks ? ' is-drinking' : ''}`} src={pictureUrl(p.picture)} alt="" draggable={false} />;
+          const sway = !calm && id !== undefined && !springs && !drinks ? gardenSway({ id, kind: p.thing.kind, stage: p.thing.stage }, p.picture) : null;
+          const leans = sway && {
+            '--sway-a': `${sway.lean}deg`,
+            '--sway-t': `${sway.period / 2}ms`,
+            '--sway-d': `${-Math.round(sway.phase * sway.period)}ms`,
+            '--sway-o': `${(sway.origin[0] * 100).toFixed(1)}% ${(sway.origin[1] * 100).toFixed(1)}%`,
+          };
+          const picture = (
+            <img
+              className={`garden-picture${springs ? ' is-growing' : drinks ? ' is-drinking' : sway ? ' is-swaying' : ''}`}
+              src={pictureUrl(p.picture)}
+              alt=""
+              style={leans ? (leans as React.CSSProperties) : undefined}
+              draggable={false}
+            />
+          );
           const tappable = onThing !== undefined && id !== undefined && !onSquare && !painting;
           // A sign that answers a tap is drawn larger, as a target for a finger.
           const glyph = tappable ? 18 : 14;
@@ -894,13 +943,15 @@ export function GardenScene({
           );
         })}
         {guestAt === laid.length && guestElement}
-        {GARDEN_PLACES_LAID.map((p) => {
+        {places.map((p) => {
           const picture = <img className="garden-picture" src={pictureUrl(p.picture)} alt="" draggable={false} />;
+          // The fire flickers while it burns and glows; its gathered wood stands still.
+          const lit = p.place === 'fire' && fire !== null && fire > 0 ? ` is-fire is-stage-${fire}` : '';
           return placing && !carry ? (
             <button
               key={p.place}
               type="button"
-              className={`garden-thing garden-place is-tappable${hoverPlace === p.place ? ' is-hover' : ''}`}
+              className={`garden-thing garden-place is-tappable${lit}${hoverPlace === p.place ? ' is-hover' : ''}`}
               style={placed(p.box)}
               aria-label={placeLabel?.(p.place)}
               onClick={() => onPlace?.(p.place)}
@@ -908,7 +959,7 @@ export function GardenScene({
               {picture}
             </button>
           ) : (
-            <span key={p.place} className="garden-thing garden-place" style={placed(p.box)} aria-hidden="true">
+            <span key={p.place} className={`garden-thing garden-place${lit}`} style={placed(p.box)} aria-hidden="true">
               {picture}
             </span>
           );
@@ -920,7 +971,39 @@ export function GardenScene({
             ))}
           </span>
         )}
+        {critters && (
+          <GardenCritters spots={perches} still={calm} quiet={quiet || carry !== null || painting || onSquare !== undefined || shower || !critterHour(light?.part)} />
+        )}
         <img key={`clouds-${theme}`} className={`garden-layer garden-clouds${newLook}`} src={pictureUrl(cloudsPicture(theme))} alt="" style={placed(cloudsBox(theme))} draggable={false} />
+        {/* The hour's light over the whole painting, under the signs and marks, which keep their own colours to be read. */}
+        {lit && (
+          <>
+            <span className={`garden-light is-${light.part}`} style={{ background: light.color, opacity: light.alpha }} aria-hidden="true" />
+            {/* The same light laid over a carried thing alone, which rides above the signs it passes. */}
+            <svg className="garden-light-filter" aria-hidden="true">
+              <filter id={litFilter} colorInterpolationFilters="sRGB">
+                <feFlood floodColor={light.color} floodOpacity={light.alpha} />
+                <feComposite in2="SourceAlpha" operator="in" />
+                <feBlend in2="SourceGraphic" mode="multiply" />
+              </filter>
+            </svg>
+          </>
+        )}
+        {light && light.glow > 0 && (
+          <svg className="garden-lamps" viewBox={`0 0 ${GARDEN_SCENE_WIDTH} ${GARDEN_SCENE_HEIGHT}`} preserveAspectRatio="none" style={{ opacity: light.glow }} aria-hidden="true">
+            <defs>
+              <radialGradient id="garden-lamp">
+                <stop offset="0" stopColor="#fff1c4" stopOpacity="0.95" />
+                <stop offset="0.16" stopColor="#ffd27a" stopOpacity="0.6" />
+                <stop offset="0.5" stopColor="#ffb54d" stopOpacity="0.2" />
+                <stop offset="1" stopColor="#ff9d3d" stopOpacity="0" />
+              </radialGradient>
+            </defs>
+            {lamps.map((l, i) => (
+              <circle key={i} cx={l.x} cy={l.y} r={l.r} fill="url(#garden-lamp)" opacity={l.strength} />
+            ))}
+          </svg>
+        )}
         {/* Over the clouds and whatever stands in front, so it is never hidden; over a ready thing it waits above the sign. */}
         {pointed && pointedAt && (
           <span
@@ -938,7 +1021,7 @@ export function GardenScene({
             style={placed(standingAt(carry.picture, carry.kind, ...squareMiddle(...carry.from)).box)}
             aria-hidden="true"
           >
-            <span className="garden-lifted" style={{ transformOrigin: `${carry.hold[0]}% ${carry.hold[1]}%` }}>
+            <span className="garden-lifted" style={{ transformOrigin: `${carry.hold[0]}% ${carry.hold[1]}%`, filter: lit ? `url(#${litFilter})` : undefined }}>
               {carriedGround && (
                 <img
                   ref={ghostGround}

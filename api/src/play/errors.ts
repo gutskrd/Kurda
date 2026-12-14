@@ -6,9 +6,9 @@ export function gameNotFound(): AppError {
   return new AppError('GAME_NOT_FOUND', 404, 'no such game');
 }
 
-/** Only a known adult may open a game to every adult with the link. */
-export function openGamesAdultsOnly(): AppError {
-  return new AppError('OPEN_GAMES_ADULTS_ONLY', 403, 'only adults can open a game to everyone');
+/** Only an account with an age band may open a game to everyone in it with the code; the code stays for older apps. */
+export function openGameNotAllowed(): AppError {
+  return new AppError('OPEN_GAMES_ADULTS_ONLY', 403, 'this account cannot open a game to people who are not friends');
 }
 
 /** What the play layer's rematch and next-round calls answer when they cannot. */

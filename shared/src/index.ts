@@ -129,6 +129,10 @@ export * from './garden-goals.js';
 export * from './garden-themes.js';
 export * from './garden-week.js';
 export * from './garden-visits.js';
+export * from './garden-festival.js';
+export * from './garden-light.js';
+export * from './garden-critters.js';
+export * from './garden-wind.js';
 export * from './home-today.js';
 /** The phone checkout: which products are packs or plans, who may buy, and what a purchase gave. */
 export * from './checkout.js';
@@ -1239,6 +1243,8 @@ export {
 export * from './themes.js';
 /** The sign-in page's picture: afternoon light through a window on a blue wall, and the colours that stand on it. */
 export { wallLightInk, wallLightPatch, wallLightSvg, wallLightWall, type WallLightInk, type WallLightOptions } from './art/wall-light.js';
+/** The lesson's tips mark: a lit glass bulb in three layers, its glow, the glass and the light, beside the hearts. */
+export * from './art/tips-bulb.js';
 /** The Hevalo+ page's picture: the sky, the deer with his crown, and gold sparkles, as three layers. */
 export { PLUS_HERO_VIEW, plusHeroFigure, plusHeroSky, plusHeroSparkles } from './art/plus-hero.js';
 /** A hand holding a phone, for the front page's word about the phone apps: the hand, sleeve and phone, and the finger pads over its edge. */

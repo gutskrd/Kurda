@@ -4,7 +4,6 @@ import { AccessibilityInfo, Animated, Easing, findNodeHandle, Platform, StyleShe
 import { Text } from '../theme/Text';
 import { Pressable } from '../theme/Pressable';
 import { PressableScale, heldDim } from '../theme/MotionParts';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { DeclineReason, IncomingInvite } from '@kurda/shared';
 import { useAuth } from '../auth/AuthContext';
 import { describeError, isRetryable, type Translate } from '../api/errors';
@@ -14,7 +13,7 @@ import { MIN_TOUCH_TARGET } from '../a11y/a11y';
 import { useReducedMotion } from '../a11y/useReducedMotion';
 import { haptic } from '../feedback/haptics';
 import type { RootNavigation } from '../navigation/rootStack';
-import { useTabBarRoom } from '../navigation/tabBarLayout';
+import { useFootStyle, type FootStyle } from '../navigation/footStack';
 import { Avatar } from '../profile/Avatar';
 import { useDirection } from '../reports/direction';
 import { useRealtimeReconnect } from '../realtime/RealtimeProvider';
@@ -40,8 +39,10 @@ import { TEAR_MS, Ticket, TicketBadge, ticketTone } from './Ticket';
  * a short toast would vanish before a screen-reader user reached it. Android gets a polite live region; iOS one
  * announcement on arrival.
  *
- * It sits low (above any tab bar) and no wider than a phone, so the header stays free. "Hide" folds it into a pill
- * without answering, and it hides itself during games. "Not now" offers only the two preset reasons the host hears.
+ * It sits low in the column at the foot of the screen, under all but the offline pill (navigation/footStack.ts), so
+ * briefer notices stand above it and never move it from under a finger, and it is no wider than a phone. "Hide" folds
+ * it into a pill without answering, and it hides itself during games. "Not now" offers only the two preset reasons the
+ * host hears.
  *
  * The invite is a ticket (Ticket.tsx) that swings in from below; Join tears the stub then opens the lobby, "not
  * now" folds it away, and further invites peek out behind as a fan. Under Reduce Motion nothing travels.
@@ -49,9 +50,7 @@ import { TEAR_MS, Ticket, TicketBadge, ticketTone } from './Ticket';
 export function InviteBanner(): React.JSX.Element | null {
   const { client, isGuest } = useAuth();
   const { t } = useI18n();
-  const insets = useSafeAreaInsets();
-  const barRoom = useTabBarRoom();
-  const onTabs = useOnTabs();
+  const [height, setHeight] = useState(0);
   const [invites, setInvites] = useState<IncomingInvite[]>([]);
   const quiet = useInvitesQuieted();
   const [, setTick] = useState(0);
@@ -116,6 +115,7 @@ export function InviteBanner(): React.JSX.Element | null {
   const now = Date.now();
   const shown = liveInvites(invites, now);
   const invite = shown[0] ?? null;
+  const place = useFootStyle('invite', invite && !quiet ? height : 0);
 
   // Drop an invite when it expires, without asking the server.
   const wait = nextExpiry(shown, now);
@@ -140,8 +140,6 @@ export function InviteBanner(): React.JSX.Element | null {
   }, [invite, headline, quiet]);
 
   if (!invite || quiet) return null;
-  // Low on the screen so the header stays free: above the tab bar on a tab, above the bottom edge on a pushed screen.
-  const bottom = onTabs ? barRoom + spacing.sm : insets.bottom + spacing.md;
   // Keyed by invite, so a new front invite starts open whatever was done with the last.
   return (
     <InviteCard
@@ -150,39 +148,13 @@ export function InviteBanner(): React.JSX.Element | null {
       headline={headline}
       count={shown.length}
       behind={shown.slice(1, 3)}
-      bottom={bottom}
+      place={place}
+      onMeasure={setHeight}
       onAnswer={answer}
       onDecline={decline}
       onGone={remove}
     />
   );
-}
-
-interface RootStateSource {
-  getRootState?: () => { index?: number; routes?: Array<{ name: string }> } | undefined;
-  addListener?: (event: 'state', listener: () => void) => () => void;
-}
-
-/**
- * Whether the screen in front is a tab, where the tab bar sits under the banner. The banner is outside every
- * navigator, so it reads the root state from the navigation container.
- */
-function useOnTabs(): boolean {
-  const navigation = useNavigation() as unknown as RootStateSource;
-  const [onTabs, setOnTabs] = useState(() => rootIsTabs(navigation));
-  useEffect(() => {
-    setOnTabs(rootIsTabs(navigation));
-    if (typeof navigation.addListener !== 'function') return;
-    return navigation.addListener('state', () => setOnTabs(rootIsTabs(navigation)));
-  }, [navigation]);
-  return onTabs;
-}
-
-export function rootIsTabs(navigation: RootStateSource): boolean {
-  const state = navigation.getRootState?.();
-  // Before the first screen is up, it will be the tabs.
-  if (!state?.routes?.length) return true;
-  return state.routes[state.index ?? 0]?.name === 'Tabs';
 }
 
 /** How long "not now" takes to fold the ticket away. */
@@ -193,7 +165,8 @@ function InviteCard({
   headline,
   count,
   behind,
-  bottom,
+  place,
+  onMeasure,
   onAnswer,
   onDecline,
   onGone,
@@ -203,7 +176,9 @@ function InviteCard({
   count: number;
   /** The next waiting invites, peeking out behind this one. */
   behind: IncomingInvite[];
-  bottom: number;
+  /** Where it stands in the column at the foot of the screen (navigation/footStack.ts), and how it reports its height. */
+  place: FootStyle;
+  onMeasure: (height: number) => void;
   onAnswer: (id: string) => void;
   onDecline: (invite: IncomingInvite, reason: DeclineReason) => void;
   onGone: (id: string) => void;
@@ -307,7 +282,7 @@ function InviteCard({
 
   if (hidden) {
     return (
-      <View pointerEvents="box-none" style={[styles.wrap, { bottom }]}>
+      <Animated.View pointerEvents="box-none" style={[styles.wrap, place]} onLayout={(e) => onMeasure(Math.round(e.nativeEvent.layout.height))}>
         <View pointerEvents="box-none" style={[styles.column, styles.pillColumn]}>
           <PressableScale
             onPress={() => setHidden(false)}
@@ -330,7 +305,7 @@ function InviteCard({
             </View>
           </PressableScale>
         </View>
-      </View>
+      </Animated.View>
     );
   }
 
@@ -353,7 +328,7 @@ function InviteCard({
   };
 
   return (
-    <View pointerEvents="box-none" style={[styles.wrap, { bottom }]}>
+    <Animated.View pointerEvents="box-none" style={[styles.wrap, place]} onLayout={(e) => onMeasure(Math.round(e.nativeEvent.layout.height))}>
       <Animated.View style={[styles.column, arriving]}>
         <Animated.View style={folding}>
           {/* The invites after this one, fanned out behind it with their own stub colours. */}
@@ -468,7 +443,7 @@ function InviteCard({
         </Animated.View>
       </Animated.View>
       {region}
-    </View>
+    </Animated.View>
   );
 }
 

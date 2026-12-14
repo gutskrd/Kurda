@@ -195,6 +195,7 @@ export function useSettingsCatalog(): { categories: Category[]; leaves: Leaf[] }
       },
       // The day's row is an account's: a guest has no streak or quests on Home.
       ...(isGuest ? [] : [{ key: 'homeToday', icon: 'flame' as const, title: t('settings.homeToday.title'), terms: [t('settings.homeToday.toggle')], open: page('homeToday') }]),
+      { key: 'calmGarden', icon: 'plant', title: t('settings.calmGarden.title'), terms: [t('settings.calmGarden.help'), t('garden.eyebrow')], open: at('display') },
     ]),
     ...on('privacy', [
       { key: 'visibility', icon: 'eye', title: t('settings.privacy.title'), terms: [], open: page('visibility') },

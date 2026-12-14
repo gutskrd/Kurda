@@ -143,10 +143,11 @@ export async function takeSeat(executor: Executor, t: BattleTables, id: string):
 }
 
 /** The join rule (play/access.ts) for this game as it stands. */
-export async function mayJoin(executor: Executor, row: LobbyRow, seats: readonly SeatRow[], userId: string): Promise<boolean> {
+export async function mayJoin(executor: Executor, t: BattleTables, row: LobbyRow, seats: readonly SeatRow[], userId: string): Promise<boolean> {
   return canJoin(executor, {
     joinerId: userId,
     hostId: row.created_by,
+    game: t.game,
     access: row.access,
     memberIds: inGame(seats).map((s) => s.user_id),
     chatGroupId: row.chat_group_id,
@@ -263,7 +264,7 @@ export async function lobbyCard(
   const mine = seats.find((s) => s.user_id === viewerId);
   if (mine?.removed) return unavailableCard(t.game, lobbyId);
   const isMember = mine !== undefined;
-  if (!isMember && !(await mayJoin(executor, row, seats, viewerId))) return unavailableCard(t.game, lobbyId);
+  if (!isMember && !(await mayJoin(executor, t, row, seats, viewerId))) return unavailableCard(t.game, lobbyId);
   const facts = factsOf(t, row, seats, now);
   const players = facts.activeIds.length;
   let status: LobbyCardStatus;

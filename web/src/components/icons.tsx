@@ -77,6 +77,7 @@ import { ShieldCheck } from '@phosphor-icons/react/dist/icons/ShieldCheck';
 import { HandHeart } from '@phosphor-icons/react/dist/icons/HandHeart';
 import { Checks } from '@phosphor-icons/react/dist/icons/Checks';
 import { Sparkle } from '@phosphor-icons/react/dist/icons/Sparkle';
+import { Plant } from '@phosphor-icons/react/dist/icons/Plant';
 // A lesson's results: XP earned, and how many were right first time.
 import { Lightning } from '@phosphor-icons/react/dist/icons/Lightning';
 import { Snowflake } from '@phosphor-icons/react/dist/icons/Snowflake';
@@ -351,6 +352,8 @@ export const CareIcon = /*#__PURE__*/ named(HandHeart, 22);
 /* Marking every notification read. */
 export const ReadAllIcon = /*#__PURE__*/ named(Checks, 18);
 export const SparkleIcon = /*#__PURE__*/ named(Sparkle, 16, 'fill');
+/** Settings → Calm garden. */
+export const PlantIcon = /*#__PURE__*/ named(Plant, 22);
 export const XpIcon = /*#__PURE__*/ named(Lightning, 22, 'fill');
 export const AccuracyIcon = /*#__PURE__*/ named(Target, 22, 'bold');
 

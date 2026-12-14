@@ -19,6 +19,7 @@ import type { HapticEvent } from '../feedback/hapticPacing';
 import { TODAY_PATH, fourDayView, todayView } from '../daily/testing/today';
 import type { TodayView } from '../daily/today';
 import type { ApiResult } from '../api/types';
+import { onSnack, type Snack } from '../theme/snack';
 import { TodayDaySheet, TodayRow, TodayTitleFire, useHomeDay, type HomeDay } from './TodayRow';
 
 /* Home's day: the slim row over the wall, the fire by the title, and the one sheet both open. */
@@ -130,14 +131,29 @@ describe('the day’s row on Home', () => {
     expect(navigation.navigate).toHaveBeenCalledWith('NextLesson');
   });
 
-  it('shows someone new only the way in, with no numbers yet', async () => {
+  it('shows someone new only the first lesson’s card, with no numbers yet', async () => {
     adult();
     open({ today: todayView({ daily: { member: false } }), day: quests({ done: 0 }) });
-    const row = await screen.findByTestId('today-row');
-    expect(within(row).getByText('Start your first lesson')).toBeTruthy();
+    const card = await screen.findByTestId('first-lesson');
+    expect(within(card).getByText('Your first Kurdish lesson')).toBeTruthy();
+    expect(within(card).getByText('Lesson 1')).toBeTruthy();
     expect(screen.queryByTestId('today-row-streak')).toBeNull();
-    fireEvent.click(within(row).getByRole('button', { name: 'Start' }));
+    fireEvent.click(within(card).getByRole('button', { name: 'Start lesson' }));
     expect(navigation.navigate).toHaveBeenCalledWith('NextLesson');
+  });
+
+  it('puts the first lesson’s card away with its ✕, and Undo brings it back', async () => {
+    adult();
+    const snacks: Snack[] = [];
+    const stop = onSnack((s) => snacks.push(s));
+    open({ today: todayView({ daily: { member: false } }), day: quests({ done: 0 }) });
+    const card = await screen.findByTestId('first-lesson');
+    fireEvent.click(within(card).getByRole('button', { name: 'Hide' }));
+    await waitFor(() => expect(screen.queryByTestId('first-lesson')).toBeNull());
+    expect(snacks.at(-1)?.text).toBe('Hidden. Your first lesson always waits in Learn.');
+    act(() => snacks.at(-1)?.action?.onPress());
+    expect(await screen.findByTestId('first-lesson')).toBeTruthy();
+    stop();
   });
 
   it('tints an adult’s streak late in the evening, and never a young learner’s', async () => {

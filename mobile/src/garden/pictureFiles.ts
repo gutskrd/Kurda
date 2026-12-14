@@ -9,6 +9,8 @@ import albumNightingale from '../../assets/garden/album-nightingale.webp';
 import albumPartridge from '../../assets/garden/album-partridge.webp';
 import albumStork from '../../assets/garden/album-stork.webp';
 import albumTortoise from '../../assets/garden/album-tortoise.webp';
+import anvil from '../../assets/garden/anvil.webp';
+import anvilShadow from '../../assets/garden/anvil.shadow.webp';
 import apple0 from '../../assets/garden/apple-0.webp';
 import apple0Shadow from '../../assets/garden/apple-0.shadow.webp';
 import apple1 from '../../assets/garden/apple-1.webp';
@@ -60,6 +62,10 @@ import cloudsNight from '../../assets/garden/clouds-night.webp';
 import cloudsSpring from '../../assets/garden/clouds-spring.webp';
 import cloudsVolcano from '../../assets/garden/clouds-volcano.webp';
 import cloudsWinter from '../../assets/garden/clouds-winter.webp';
+import critterBee from '../../assets/garden/critter-bee.webp';
+import critterSparrow from '../../assets/garden/critter-sparrow.webp';
+import critterSparrowDown from '../../assets/garden/critter-sparrow-down.webp';
+import critterSparrowUp from '../../assets/garden/critter-sparrow-up.webp';
 import crownImperials from '../../assets/garden/crownImperials.webp';
 import crownImperialsLook2 from '../../assets/garden/crownImperials-look2.webp';
 import crownImperialsLook2Shadow from '../../assets/garden/crownImperials-look2.shadow.webp';
@@ -70,6 +76,8 @@ import crownImperialsLook4Shadow from '../../assets/garden/crownImperials-look4.
 import crownImperialsLook5 from '../../assets/garden/crownImperials-look5.webp';
 import crownImperialsLook5Shadow from '../../assets/garden/crownImperials-look5.shadow.webp';
 import crownImperialsShadow from '../../assets/garden/crownImperials.shadow.webp';
+import dahol from '../../assets/garden/dahol.webp';
+import daholShadow from '../../assets/garden/dahol.shadow.webp';
 import daisies from '../../assets/garden/daisies.webp';
 import daisiesLook2 from '../../assets/garden/daisies-look2.webp';
 import daisiesLook2Shadow from '../../assets/garden/daisies-look2.shadow.webp';
@@ -80,6 +88,8 @@ import daisiesLook4Shadow from '../../assets/garden/daisies-look4.shadow.webp';
 import daisiesLook5 from '../../assets/garden/daisies-look5.webp';
 import daisiesLook5Shadow from '../../assets/garden/daisies-look5.shadow.webp';
 import daisiesShadow from '../../assets/garden/daisies.shadow.webp';
+import fireBowl from '../../assets/garden/fireBowl.webp';
+import fireBowlShadow from '../../assets/garden/fireBowl.shadow.webp';
 import flag from '../../assets/garden/flag.webp';
 import flagShadow from '../../assets/garden/flag.shadow.webp';
 import flowerBush from '../../assets/garden/flowerBush.webp';
@@ -168,6 +178,10 @@ import narcissusLook4Shadow from '../../assets/garden/narcissus-look4.shadow.web
 import narcissusLook5 from '../../assets/garden/narcissus-look5.webp';
 import narcissusLook5Shadow from '../../assets/garden/narcissus-look5.shadow.webp';
 import narcissusShadow from '../../assets/garden/narcissus.shadow.webp';
+import newroz0 from '../../assets/garden/newroz-0.webp';
+import newroz0Shadow from '../../assets/garden/newroz-0.shadow.webp';
+import newroz1 from '../../assets/garden/newroz-1.webp';
+import newroz2 from '../../assets/garden/newroz-2.webp';
 import orchard from '../../assets/garden/orchard.webp';
 import orchardShadow from '../../assets/garden/orchard.shadow.webp';
 import paving from '../../assets/garden/paving.webp';
@@ -318,6 +332,8 @@ export const GARDEN_PICTURE_FILES: Record<GardenPictureName, ImageSourcePropType
   'album-partridge': albumPartridge,
   'album-stork': albumStork,
   'album-tortoise': albumTortoise,
+  'anvil': anvil,
+  'anvil.shadow': anvilShadow,
   'apple-0': apple0,
   'apple-0.shadow': apple0Shadow,
   'apple-1': apple1,
@@ -369,6 +385,10 @@ export const GARDEN_PICTURE_FILES: Record<GardenPictureName, ImageSourcePropType
   'clouds-spring': cloudsSpring,
   'clouds-volcano': cloudsVolcano,
   'clouds-winter': cloudsWinter,
+  'critter-bee': critterBee,
+  'critter-sparrow': critterSparrow,
+  'critter-sparrow-down': critterSparrowDown,
+  'critter-sparrow-up': critterSparrowUp,
   'crownImperials': crownImperials,
   'crownImperials-look2': crownImperialsLook2,
   'crownImperials-look2.shadow': crownImperialsLook2Shadow,
@@ -379,6 +399,8 @@ export const GARDEN_PICTURE_FILES: Record<GardenPictureName, ImageSourcePropType
   'crownImperials-look5': crownImperialsLook5,
   'crownImperials-look5.shadow': crownImperialsLook5Shadow,
   'crownImperials.shadow': crownImperialsShadow,
+  'dahol': dahol,
+  'dahol.shadow': daholShadow,
   'daisies': daisies,
   'daisies-look2': daisiesLook2,
   'daisies-look2.shadow': daisiesLook2Shadow,
@@ -389,6 +411,8 @@ export const GARDEN_PICTURE_FILES: Record<GardenPictureName, ImageSourcePropType
   'daisies-look5': daisiesLook5,
   'daisies-look5.shadow': daisiesLook5Shadow,
   'daisies.shadow': daisiesShadow,
+  'fireBowl': fireBowl,
+  'fireBowl.shadow': fireBowlShadow,
   'flag': flag,
   'flag.shadow': flagShadow,
   'flowerBush': flowerBush,
@@ -477,6 +501,10 @@ export const GARDEN_PICTURE_FILES: Record<GardenPictureName, ImageSourcePropType
   'narcissus-look5': narcissusLook5,
   'narcissus-look5.shadow': narcissusLook5Shadow,
   'narcissus.shadow': narcissusShadow,
+  'newroz-0': newroz0,
+  'newroz-0.shadow': newroz0Shadow,
+  'newroz-1': newroz1,
+  'newroz-2': newroz2,
   'orchard': orchard,
   'orchard.shadow': orchardShadow,
   'paving': paving,
