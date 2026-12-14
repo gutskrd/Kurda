@@ -56,7 +56,10 @@ describe('the proverbs’ list', () => {
     fakeApi({ 'GET /proverbs': list });
     pages('/app/learn/proverbs');
     const all = await screen.findByRole('region', { name: 'All proverbs' });
-    await userEvent.click(within(all).getByRole('radio', { name: 'Wisdom' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Filter' }));
+    const panel = screen.getByRole('dialog', { name: 'Filter' });
+    await userEvent.click(within(panel).getByRole('radio', { name: 'Wisdom, 1' }));
+    await userEvent.click(within(panel).getByRole('button', { name: 'Show 1 proverb' }));
     expect(within(all).getAllByRole('link')).toHaveLength(1);
     expect(within(all).getByText('Ziman bê hestî ye.')).toBeInTheDocument();
     expect(screen.getByRole('region', { name: 'Proverb of the day' })).toBeInTheDocument();

@@ -68,9 +68,9 @@ describe.skipIf(!DATABASE_URL || !REDIS_URL)('polls, reply rules and quotes (int
     const res = await write(me, { body: 'Kîjan demsal?', poll: { choices: ['Bihar', 'Havîn', 'Payîz'], days: 3 } });
     expect(res.statusCode, res.body).toBe(201);
     const poll = res.json().poll;
-    // the author never votes but always sees the counts
-    expect(poll).toMatchObject({ voters: 0, ended: false, mine: null, canVote: false });
-    expect(poll.choices).toEqual([{ text: 'Bihar', votes: 0 }, { text: 'Havîn', votes: 0 }, { text: 'Payîz', votes: 0 }]);
+    // the author votes like anyone else, so the counts wait for their vote too
+    expect(poll).toMatchObject({ voters: 0, ended: false, mine: null, canVote: true });
+    expect(poll.choices).toEqual([{ text: 'Bihar', votes: null }, { text: 'Havîn', votes: null }, { text: 'Payîz', votes: null }]);
     const days = (new Date(poll.endsAt).getTime() - Date.now()) / 86_400_000;
     expect(days).toBeGreaterThan(2.9);
     expect(days).toBeLessThan(3.1);
@@ -93,7 +93,7 @@ describe.skipIf(!DATABASE_URL || !REDIS_URL)('polls, reply rules and quotes (int
     expect((await pool.query(`SELECT count(*)::int AS n FROM post_polls p JOIN library_posts l ON l.id = p.post_id WHERE l.author_id = $1`, [me.id])).rows[0].n).toBe(1);
   });
 
-  it('shows a reader the counts only once they vote, takes one vote each, and refuses the author, a second vote and a closed poll', async () => {
+  it('shows a reader the counts only once they vote, takes one vote each, the author’s too, and refuses a second vote and a closed poll', async () => {
     const me = await person('pollster');
     const reader = await person('voter');
     const other = await person('late');
@@ -109,20 +109,22 @@ describe.skipIf(!DATABASE_URL || !REDIS_URL)('polls, reply rules and quotes (int
     expect(cast.statusCode, cast.body).toBe(200);
     expect(cast.json().poll).toMatchObject({ voters: 1, mine: 0, canVote: false, choices: [{ text: 'Çay', votes: 1 }, { text: 'Qehwe', votes: 0 }] });
     expect((await vote(reader, id, 1)).json()).toMatchObject({ code: 'ALREADY_VOTED' });
-    expect((await vote(me, id, 0)).statusCode).toBe(403);
+    const own = await vote(me, id, 1);
+    expect(own.statusCode, own.body).toBe(200);
+    expect(own.json().poll).toMatchObject({ voters: 2, mine: 1, canVote: false, choices: [{ votes: 1 }, { votes: 1 }] });
     expect((await vote(other, id, 2)).json()).toMatchObject({ code: 'INVALID_CHOICE' });
     expect((await vote(other, '00000000-0000-4000-8000-000000000000', 0)).statusCode).toBe(404);
 
     // someone who has not voted still sees how many have, but not how
-    expect((await read(id, other)).json().poll).toMatchObject({ voters: 1, choices: [{ votes: null }, { votes: null }] });
-    expect((await onWall(other, id))?.poll).toMatchObject({ voters: 1, canVote: true });
+    expect((await read(id, other)).json().poll).toMatchObject({ voters: 2, choices: [{ votes: null }, { votes: null }] });
+    expect((await onWall(other, id))?.poll).toMatchObject({ voters: 2, canVote: true });
 
     await pool.query(`UPDATE post_polls SET ends_at = now() - interval '1 minute' WHERE post_id = $1`, [id]);
     const late = await vote(other, id, 1);
     expect(late.statusCode).toBe(409);
     expect(late.json()).toMatchObject({ code: 'POLL_ENDED' });
     // once it closes everyone sees the result
-    expect((await read(id, other)).json().poll).toMatchObject({ ended: true, canVote: false, choices: [{ votes: 1 }, { votes: 0 }] });
+    expect((await read(id, other)).json().poll).toMatchObject({ ended: true, canVote: false, choices: [{ votes: 1 }, { votes: 1 }] });
 
     // an edit keeps the poll as it was
     const edited = await call('PATCH', `/library/posts/${id}`, me.token, { body: 'Çay an qehwe, bi rastî?' });

@@ -368,12 +368,25 @@ describe('the library’s sort and filter panel', () => {
             </>
           }
         />
+        <Route path="/app/learn/riddles" element={<p>the riddles</p>} />
       </Routes>,
       [entry],
     );
     await screen.findByRole('button', { name: /^Sort and filter/ });
     return api;
   }
+
+  it('shows the riddles or the proverbs from the same panel, in place of the stories', async () => {
+    const { calls } = await open('/app/learn/stories?level=A2');
+    await userEvent.click(screen.getByRole('button', { name: /^Sort and filter/ }));
+    await userEvent.click(within(group('Stories, riddles or proverbs')).getByRole('radio', { name: 'Metelok' }));
+    // The stories' own choices step aside, and the panel says what it will show.
+    expect(within(panel()).queryByRole('radiogroup', { name: 'Level' })).toBeNull();
+    expect(within(panel()).getByRole('button', { name: 'Reset' })).toBeEnabled();
+    await userEvent.click(within(panel()).getByRole('button', { name: 'Show riddles' }));
+    expect(await screen.findByText('the riddles')).toBeInTheDocument();
+    expect(lists(calls)).toEqual(['/stories?level=2&dialect=kurmanci&limit=24']);
+  });
 
   it('puts one funnel beside the search, and every choice in plain words behind it', async () => {
     const { calls } = await open();
@@ -385,9 +398,15 @@ describe('the library’s sort and filter panel', () => {
     expect(funnel).toHaveAttribute('aria-haspopup', 'dialog');
     await userEvent.click(funnel);
 
-    // The list's three orders, easiest first by default, where the keyboard starts.
+    // First the shelf, each named in Kurdish with its meaning: the stories, where the keyboard starts, or the others.
+    const shelves = group('Stories, riddles or proverbs');
+    expect(names(shelves)).toEqual(['Çîrok', 'Metelok', 'Gotinên pêşiyan']);
+    expect(within(shelves).getByRole('radio', { name: 'Çîrok' })).toHaveFocus();
+    expect(within(shelves).getByRole('radio', { name: 'Metelok' })).toHaveAccessibleDescription('Riddles');
+    expect(within(shelves).getByText('Metelok')).toHaveAttribute('lang', 'ku');
+    // The list's three orders, easiest first by default.
     expect(names(group('Sort by'))).toEqual(['Easiest first', 'Newest', 'A to Z']);
-    expect(within(group('Sort by')).getByRole('radio', { name: 'Easiest first' })).toHaveFocus();
+    expect(within(group('Sort by')).getByRole('radio', { name: 'Easiest first' })).toHaveAttribute('aria-checked', 'true');
     // Only the levels that have a story, each by a plain name with what it means.
     expect(names(group('Level'))).toEqual(['Any level', 'Starter', 'Beginner', 'Intermediate']);
     expect(within(group('Level')).getByRole('radio', { name: 'Starter' })).toHaveAccessibleDescription('First words and short sentences');

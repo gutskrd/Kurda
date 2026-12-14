@@ -412,15 +412,17 @@ describe('InviteSheet, its tickets', () => {
     testAuth.client = client;
     renderWithProviders(<InviteSheet target={{ kind: 'lobby', game: 'wordle-battle', lobbyId: 'b1', mode: 'group' }} onClose={() => undefined} />);
     await screen.findByRole('checkbox', { name: 'Azad, online now' });
-    // The sheet queries Reduce Motion as it opens; let the answer arrive before tapping.
-    await tick();
+    // The sheet buzzes once as it lands. Wait for it and forget it, so the send's own buzz is neither paced away nor
+    // joined by it, however slow the machine.
+    await waitFor(() => expect(felt).toEqual(['tap']));
+    resetHaptics();
+    felt.length = 0;
     fireEvent.click(screen.getByRole('checkbox', { name: 'Azad, online now' }));
     // The row says who is picked; their ticket is a picture of it.
     expect(screen.getAllByText('Azad')).toHaveLength(2);
     fireEvent.click(screen.getByRole('button', { name: 'Send invites (1)' }));
-    await tick();
     // The server has them and the ticket is flying: a haptic, but no announcement yet.
-    expect(felt).toEqual(['tap']);
+    await waitFor(() => expect(felt).toEqual(['tap']));
     expect(screen.queryByText('Invite sent to Azad')).toBeNull();
     expect(await screen.findByText('Invite sent to Azad')).toBeTruthy();
     expect(client.calls.find((c) => c.method === 'POST' && c.path === '/play/invites')?.body).toEqual({ game: 'wordle-battle', lobbyId: 'b1', userIds: ['u-azad'] });

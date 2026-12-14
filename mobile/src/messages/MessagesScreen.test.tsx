@@ -210,7 +210,7 @@ describe('Messages', () => {
     expect(navigation.navigate).not.toHaveBeenCalled();
   });
 
-  it('starts a group in one tap from the list: a name is all it asks, and its chat opens on adding friends', async () => {
+  it('starts a group in one tap from the header: a name is all it asks, and its chat opens on adding friends', async () => {
     const client = open({}, { 'POST /groups': ok({ id: 'g-new' }) });
     // One tap, at the head of the list everyone lands on.
     fireEvent.click(await screen.findByTestId('messages-new-group'));
@@ -228,15 +228,21 @@ describe('Messages', () => {
     expect(navigation.navigate).toHaveBeenCalledWith('GroupThread', { groupId: 'g-new', name: 'Koma nû', addFriends: true });
   });
 
-  it('keeps New group out of the way of a search, and of the unread', async () => {
+  /** The empty state's own New group, beside the one in the header. */
+  function emptyNewGroup(): HTMLElement {
+    const offers = screen.getAllByRole('button', { name: 'New group' }).filter((b) => b.getAttribute('data-testid') !== 'messages-new-group');
+    expect(offers).toHaveLength(1);
+    return offers[0] as HTMLElement;
+  }
+
+  it('keeps New group in the header whatever the list shows', async () => {
     open();
-    await screen.findByTestId('messages-new-group');
+    const button = await screen.findByTestId('messages-new-group');
+    expect(button.getAttribute('aria-label')).toBe('New group');
     fireEvent.click(screen.getByRole('button', { name: 'Unread, 2' }));
-    expect(screen.queryByTestId('messages-new-group')).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: 'Groups' }));
-    expect(screen.getByTestId('messages-new-group')).toBeTruthy();
     fireEvent.change(screen.getByLabelText('Search conversations'), { target: { value: 'kl' } });
-    expect(screen.queryByTestId('messages-new-group')).toBeNull();
+    fireEvent.click(screen.getByTestId('messages-new-group'));
+    expect(screen.getByLabelText('Name')).toBeTruthy();
   });
 
   it('offers New group where there are no groups yet, in place of an empty list', async () => {
@@ -245,7 +251,7 @@ describe('Messages', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Groups' }));
     expect(screen.getByText('No groups yet')).toBeTruthy();
     expect(screen.getByText('Start a group and add your friends to chat together.')).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: 'New group' }));
+    fireEvent.click(emptyNewGroup());
     expect(screen.getByLabelText('Name')).toBeTruthy();
   });
 
@@ -268,9 +274,7 @@ describe('Messages', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Find friends' }));
     expect(navigation.navigate).toHaveBeenCalledWith('Search');
     expect(screen.getByText('No messages yet')).toBeTruthy();
-    // The empty state carries New group itself, so the row above it is not drawn twice.
-    expect(screen.queryByTestId('messages-new-group')).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: 'New group' }));
+    fireEvent.click(emptyNewGroup());
     expect(screen.getByLabelText('Name')).toBeTruthy();
   });
 
@@ -409,8 +413,9 @@ describe('Messages and Activity', () => {
     fireEvent.click(activity);
     expect(await screen.findByText('A new badge')).toBeTruthy();
     expect(screen.queryByText('azad')).toBeNull();
-    // The corner's "+" starts a conversation; on Activity it is the way to the notification settings.
+    // The corner's "+" and New group start conversations; on Activity the corner is the way to the notification settings.
     expect(screen.queryByRole('button', { name: 'New message' })).toBeNull();
+    expect(screen.queryByTestId('messages-new-group')).toBeNull();
     fireEvent.click(screen.getByTestId('activity-settings'));
     expect(navigation.navigate).toHaveBeenCalledWith('Notifications');
     fireEvent.click(screen.getByRole('button', { name: 'Messages' }));
@@ -429,6 +434,7 @@ describe('Messages and Activity', () => {
     const client = inbox();
     expect(await screen.findByTestId('parental-wall-chat')).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'New message' })).toBeNull();
+    expect(screen.queryByTestId('messages-new-group')).toBeNull();
     fireEvent.click(await screen.findByRole('button', { name: /^Activity/ }));
     expect(await screen.findByText('A new badge')).toBeTruthy();
     // Nothing of the conversations is asked for, since the server would refuse it.

@@ -17,7 +17,7 @@ import { useCatchUp } from '../realtime/useCatchUp';
 import { ErrorState, EmptyState } from '../components/states';
 import { ConversationsSkeleton } from '../components/skeletons';
 import { Button, LinkButton, useNudge } from '../components/Button';
-import { BellSlashIcon, ChatsIcon, ChevronIcon, InviteIcon, NewMessageIcon, UsersIcon } from '../components/icons';
+import { BellSlashIcon, ChatsIcon, ChevronIcon, GroupAddIcon, InviteIcon, NewMessageIcon } from '../components/icons';
 import { SearchField } from '../components/SearchField';
 import { Modal } from '../components/Modal';
 import { Avatar } from '../components/Avatar';
@@ -129,10 +129,16 @@ function Inbox(): React.JSX.Element {
       <div className="page-header page-header-row">
         <h1 className="page-title">{t('chat.title')}</h1>
         <span className="chat-head-actions">
-          <Button variant="secondary" size="sm" className="chat-new-group" aria-haspopup="dialog" onClick={newGroup}>
-            <UsersIcon size={16} />
-            {t('groups.new')}
-          </Button>
+          <button
+            type="button"
+            className="icon-btn icon-btn-lg"
+            aria-haspopup="dialog"
+            aria-label={t('groups.new')}
+            title={t('groups.new')}
+            onClick={newGroup}
+          >
+            <GroupAddIcon size={22} />
+          </button>
           <button
             type="button"
             className="icon-btn icon-btn-lg"

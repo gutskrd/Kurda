@@ -1173,6 +1173,13 @@
   justify-content: space-between;
   gap: var(--space-4);
 }
+/* the heading and the group's own action beside it, which a phone sends to the far end of the line */
+.learn-head-title {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  min-width: 0;
+}
 
 /* a two-way switch: two links that look like one control, the current half on a pill */
 .switch {
@@ -1239,8 +1246,12 @@
   color: inherit;
 }
 @media (max-width: 768px) {
-  .learn-head .switch {
+  .learn-head .switch,
+  .learn-head-title {
     width: 100%;
+  }
+  .learn-head-title {
+    justify-content: space-between;
   }
   .switch-btn {
     height: 40px;

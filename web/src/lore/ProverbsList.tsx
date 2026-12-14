@@ -1,18 +1,20 @@
 import { useEffect, useState } from 'react';
 // Soranî proverbs in a typeface made for Arabic script.
 import { Link, useSearchParams } from 'react-router-dom';
-import { PROVERB_ROUND_ITEMS, dialectDirection, isProverbTheme, type ProverbList, type ProverbView } from '@kurda/shared';
+import { PROVERB_ROUND_ITEMS, dialectDirection, isProverbTheme, type ProverbList, type ProverbTheme, type ProverbView } from '@kurda/shared';
 import { useAuth } from '../auth/AuthProvider';
+import { FilterChip, FilterPill, FilterRadios, FilterSection, FilterSheet, useFilterSheet } from '../components/FilterSheet';
 import { ChevronIcon } from '../components/icons';
 import { LoreListSkeleton } from '../components/skeletons';
 import { EmptyState, ErrorState } from '../components/states';
 import { useLocale, usePageMeta, useT } from '../i18n/I18nProvider';
 import { describeError } from '../lib/api';
+import { BookButton } from '../learn/BookButton';
 import { LearnHeader } from '../learn/LearnHeader';
 import { dialectName } from '../learn/map';
 import { PROVERB_ROUND, inReaderLanguage, inVariety, proverbPath, useLoreDialect } from './api';
 import { THEME_KEY, TRADITION_TAG_KEY } from './labels';
-import { ShelfSwitch, Translated, VarietySwitch } from './LoreParts';
+import { ShelfChip, ShelfOptions, Translated, VarietySwitch, shelfOpenKey, useOpenShelf, type Shelf } from './LoreParts';
 import { useArrival } from '../lib/motion';
 import '../styles/stories.css';
 import './lore.css';
@@ -21,18 +23,96 @@ type Load = { state: 'loading' } | { state: 'ready'; list: ProverbList } | { sta
 
 /**
  * The proverbs (/app/learn/proverbs), Gotinên pêşiyan, the Stories section's third shelf: the proverb of the day, then
- * every proverb of the variety with its translation and origin, filterable by theme, and the round at the foot. The
- * whole variety is fetched once and filtered here, since there are only a few dozen.
+ * every proverb of the variety with its translation and origin, and the round at the foot. The funnel chooses the shelf
+ * and a theme. The whole variety is fetched once and filtered here, since there are only a few dozen.
  */
 export function ProverbsList(): React.JSX.Element {
   const t = useT();
   usePageMeta(t('meta.proverbs.title'), t('meta.proverbs.description'));
   return (
     <div className="container learn-page story-library lore-page">
-      <LearnHeader view="stories" />
-      <ShelfSwitch here="proverbs" />
+      <LearnHeader view="stories" action={<BookButton />} />
       <Proverbs />
     </div>
+  );
+}
+
+/** What the proverbs' funnel chooses: the shelf and a theme. */
+interface ProverbChoice {
+  shelf: Shelf;
+  theme: ProverbTheme | null;
+}
+
+/** The variety switch with the funnel at the end of its line, and chips under them for the shelf and a chosen theme. */
+function ProverbFilter({
+  dialect,
+  value,
+  list,
+  onChange,
+}: {
+  dialect: React.ReactNode;
+  value: ProverbChoice;
+  /** The variety's proverbs, once in, for the themes and their counts. */
+  list: ProverbList | null;
+  onChange: (next: ProverbChoice) => void;
+}): React.JSX.Element {
+  const t = useT();
+  const locale = useLocale();
+  const openShelf = useOpenShelf();
+  const sheet = useFilterSheet<ProverbChoice>({ value, onChange: (next) => (next.shelf === 'proverbs' ? onChange(next) : openShelf(next.shelf)) });
+  const { id, draft, setDraft } = sheet;
+  const here = draft.shelf === 'proverbs';
+  const number = (n: number): string => n.toLocaleString(locale);
+  const counted = (th: ProverbTheme | null): number => (list?.proverbs ?? []).filter((p) => !th || p.themes.includes(th)).length;
+  const countOf = (th: ProverbTheme | null): { count?: string; countLabel?: string } => (list ? { count: number(counted(th)), countLabel: number(counted(th)) } : {});
+  const shown = list ? counted(draft.theme) : null;
+  const applyLabel =
+    !here || shown === null
+      ? t(shelfOpenKey(draft.shelf))
+      : t(shown === 1 ? 'lore.proverbs.applyOne' : 'lore.proverbs.apply', { count: number(shown) });
+  const chosen = value.theme ? t(THEME_KEY[value.theme]) : null;
+  const themes = list?.themes ?? [];
+
+  return (
+    <>
+      <div className="lore-tools">
+        {dialect}
+        <FilterSheet
+          control={sheet}
+          label={chosen ? t('lore.filter.buttonOn', { what: chosen }) : t('lore.filter.button')}
+          filled={chosen !== null}
+          title={t('lore.filter.title')}
+          resetLabel={t('feed.sortFilter.reset')}
+          resetDisabled={here && draft.theme === null}
+          onReset={() => setDraft({ shelf: 'proverbs', theme: null })}
+          applyLabel={applyLabel}
+          className="lore-filter-sheet"
+        >
+          <ShelfOptions id={id} value={draft.shelf} onChoose={(shelf) => setDraft((d) => ({ ...d, shelf }))} />
+          {here && themes.length > 1 && (
+            <FilterSection title={t('lore.proverbs.themes')} id={`${id}-theme`}>
+              <FilterRadios label={`${id}-theme`} axis="horizontal" className="ffilter-periods">
+                <FilterPill on={draft.theme === null} label={t('lore.proverbs.anyTheme')} {...countOf(null)} onChoose={() => setDraft((d) => ({ ...d, theme: null }))} />
+                {themes.map((th) => (
+                  <FilterPill key={th} on={draft.theme === th} label={t(THEME_KEY[th])} {...countOf(th)} onChoose={() => setDraft((d) => ({ ...d, theme: th }))} />
+                ))}
+              </FilterRadios>
+            </FilterSection>
+          )}
+        </FilterSheet>
+      </div>
+      <div className="ffilter-chips lore-filter-chips">
+        <ShelfChip control={sheet} shelf="proverbs" />
+        {chosen && (
+          <FilterChip
+            control={sheet}
+            label={chosen}
+            clearLabel={t('stories.filter.remove', { what: chosen })}
+            onClear={() => sheet.undo({ ...value, theme: null })}
+          />
+        )}
+      </div>
+    </>
   );
 }
 
@@ -81,9 +161,12 @@ function Proverbs(): React.JSX.Element {
     <>
       <header className="lore-head">
         <p className="lore-lede">{t('lore.proverbs.lede')}</p>
-        <div className="lore-tools">
-          <VarietySwitch value={dialect} onChange={setDialect} />
-        </div>
+        <ProverbFilter
+          dialect={<VarietySwitch value={dialect} onChange={setDialect} />}
+          value={{ shelf: 'proverbs', theme }}
+          list={list}
+          onChange={(next) => choose(next.theme)}
+        />
       </header>
 
       {load.state === 'error' && <ErrorState title={t('lore.proverbs.loadFailed')} message={load.message} onRetry={() => setNonce((n) => n + 1)} />}
@@ -98,21 +181,6 @@ function Proverbs(): React.JSX.Element {
             <h2 id="lore-proverbs-all" className="story-section-title">
               {t('lore.proverbs.all')}
             </h2>
-            {list.themes.length > 1 && (
-              <fieldset className="lore-filter">
-                <legend className="sr-only">{t('lore.proverbs.themes')}</legend>
-                <label className={`story-chip lore-filter-chip${theme === null ? ' is-on' : ''}`}>
-                  <input type="radio" name="lore-theme" checked={theme === null} onChange={() => choose(null)} />
-                  <span>{t('lore.proverbs.anyTheme')}</span>
-                </label>
-                {list.themes.map((th) => (
-                  <label key={th} className={`story-chip lore-filter-chip${theme === th ? ' is-on' : ''}`}>
-                    <input type="radio" name="lore-theme" checked={theme === th} onChange={() => choose(th)} />
-                    <span>{t(THEME_KEY[th])}</span>
-                  </label>
-                ))}
-              </fieldset>
-            )}
             {shown.length === 0 ? (
               <p className="lore-none">{t('lore.proverbs.noneInTheme')}</p>
             ) : (

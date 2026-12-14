@@ -1382,3 +1382,5 @@ export * from './family.js';
 export * from './glyphs.js';
 /** When staff may read letters and private chats: reports, automatic flags, and safety reviews, each on the Access log. */
 export * from './message-access.js';
+/** The file name of a downloaded Hevalo book, one chapter or the whole road, in its edition's language. */
+export * from './road-book.js';

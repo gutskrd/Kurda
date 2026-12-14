@@ -3,7 +3,7 @@ import { useFocusEffect } from '@react-navigation/native';
 import { Linking, StyleSheet, View } from 'react-native';
 import { Text } from '../theme/Text';
 import { SvgXml } from 'react-native-svg';
-import { characterSvg } from '@kurda/shared';
+import { characterSvg, resolveLessonLang } from '@kurda/shared';
 import { useAuth } from '../auth/AuthContext';
 import { formatNumber } from '../i18n/format';
 import { useI18n } from '../i18n/I18nContext';
@@ -22,7 +22,7 @@ const ART = 52;
  * has no book.
  */
 export function BookCard(): React.JSX.Element | null {
-  const { client } = useAuth();
+  const { client, user } = useAuth();
   const { colors } = useTheme();
   const { t, locale } = useI18n();
   const dir = useDirection();
@@ -43,7 +43,9 @@ export function BookCard(): React.JSX.Element | null {
 
   if (chapters === 0) return null;
   const sub = chapters === 1 ? t('book.card.subOne') : t('book.card.sub', { count: formatNumber(chapters, locale) });
-  const open = (): void => void Linking.openURL(`${client.baseUrl}/books/road.pdf`).catch(() => undefined);
+  // The edition in the language the learner's lessons explain themselves in.
+  const lang = resolveLessonLang(user?.lessonLang, locale) ?? 'en';
+  const open = (): void => void Linking.openURL(`${client.baseUrl}/books/road.pdf?lang=${lang}`).catch(() => undefined);
   return (
     <PressableScale
       onPress={open}

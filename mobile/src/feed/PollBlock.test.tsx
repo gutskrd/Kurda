@@ -183,7 +183,7 @@ describe('a poll’s results', () => {
     expect(third).not.toBe(first);
   });
 
-  it('shows its own author the counts without asking', () => {
+  it('shows the counts without asking whenever the server sends them, with no vote left to cast', () => {
     testAuth.client = fakeClient({});
     renderWithProviders(<PollBlock postId="p1" poll={counted({ mine: null })} />);
     expect(screen.queryByRole('button', { name: /Vote for/ })).toBeNull();

@@ -1,11 +1,12 @@
 /**
- * Parts shared by the riddle and proverb screens: the shelf switch, the variety choice, translated text under the
- * Kurdish, the source list, the challenge button and the guest note.
+ * Parts shared by the stories, riddle and proverb screens: the choice of shelf in each one's filter panel, the variety
+ * choice, translated text under the Kurdish, the source list, the challenge button and the guest note.
  */
-import { useEffect, useId, useRef, useState } from 'react';
-import { Link, useLocation } from 'react-router-dom';
+import { useCallback, useEffect, useId, useRef, useState } from 'react';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { GAME_DIALECTS, type AppLocale, type GameDialect, type LoreSource } from '@kurda/shared';
 import { COPIED_MS } from '../components/CopyButton';
+import { FilterChip, FilterOption, FilterRadios, FilterSection, type FilterSheetControl } from '../components/FilterSheet';
 import { CheckIcon, LinkIcon, ShareIcon } from '../components/icons';
 import { IconSwap } from '../components/IconSwap';
 import { useLocale, useT } from '../i18n/I18nProvider';
@@ -17,39 +18,61 @@ import { PROVERBS, RIDDLES } from './api';
 import '../styles/stories.css';
 import './lore.css';
 
-type Shelf = 'stories' | 'riddles' | 'proverbs';
+/** The Stories section's three shelves. */
+export type Shelf = 'stories' | 'riddles' | 'proverbs';
 
-const SHELVES: ReadonlyArray<{ shelf: Shelf; to: string; name: MessageKey; meaning: MessageKey }> = [
-  { shelf: 'stories', to: STORIES_LIBRARY, name: 'lore.shelf.stories.name', meaning: 'lore.shelf.stories.meaning' },
-  { shelf: 'riddles', to: RIDDLES, name: 'lore.shelf.riddles.name', meaning: 'lore.shelf.riddles.meaning' },
-  { shelf: 'proverbs', to: PROVERBS, name: 'lore.shelf.proverbs.name', meaning: 'lore.shelf.proverbs.meaning' },
+const SHELVES: ReadonlyArray<{ shelf: Shelf; to: string; name: MessageKey; meaning: MessageKey; open: MessageKey }> = [
+  { shelf: 'stories', to: STORIES_LIBRARY, name: 'lore.shelf.stories.name', meaning: 'lore.shelf.stories.meaning', open: 'lore.shelf.stories.open' },
+  { shelf: 'riddles', to: RIDDLES, name: 'lore.shelf.riddles.name', meaning: 'lore.shelf.riddles.meaning', open: 'lore.shelf.riddles.open' },
+  { shelf: 'proverbs', to: PROVERBS, name: 'lore.shelf.proverbs.name', meaning: 'lore.shelf.proverbs.meaning', open: 'lore.shelf.proverbs.open' },
 ];
+const shelfOf = (shelf: Shelf): (typeof SHELVES)[number] => SHELVES.find((s) => s.shelf === shelf)!;
+
+/** What a shelf's panel applies with once another shelf is chosen in it: "Show riddles". */
+export const shelfOpenKey = (shelf: Shelf): MessageKey => shelfOf(shelf).open;
 
 /**
- * The Stories section's three shelves (stories, riddles, proverbs) under Learn's switch, each named in Kurdish with
- * its meaning where it differs. They are links that replace the address, so Back leaves the section.
+ * The first part of each shelf's filter panel: which of the three shelves to show, each named in Kurdish with its meaning
+ * beneath where it differs.
  */
-export function ShelfSwitch({ here }: { here: Shelf }): React.JSX.Element {
+export function ShelfOptions({ id, value, onChoose }: { id: string; value: Shelf; onChoose: (shelf: Shelf) => void }): React.JSX.Element {
   const t = useT();
   const locale = useLocale();
   const nameLang = locale === 'ckb' ? 'ckb' : 'ku';
   return (
-    <nav className="lore-shelves" aria-label={t('lore.shelf.label')}>
-      {SHELVES.map((s) => {
-        const name = t(s.name);
-        const meaning = t(s.meaning);
-        const on = s.shelf === here;
-        return (
-          <Link key={s.shelf} to={s.to} replace className={`lore-shelf${on ? ' is-on' : ''}`} aria-current={on ? 'page' : undefined}>
-            <span className="lore-shelf-name" lang={nameLang}>
-              {name}
-            </span>
-            {meaning !== name && <span className="lore-shelf-meaning">{meaning}</span>}
-          </Link>
-        );
-      })}
-    </nav>
+    <FilterSection title={t('lore.shelf.label')} id={`${id}-shelf`}>
+      <FilterRadios label={`${id}-shelf`} axis="vertical">
+        {SHELVES.map((s) => {
+          const name = t(s.name);
+          const meaning = t(s.meaning);
+          return (
+            <FilterOption
+              key={s.shelf}
+              on={value === s.shelf}
+              label={name}
+              lang={nameLang}
+              hint={meaning !== name ? meaning : undefined}
+              onChoose={() => onChoose(s.shelf)}
+            />
+          );
+        })}
+      </FilterRadios>
+    </FilterSection>
   );
+}
+
+/** Shows another shelf in place of this one, replacing the address so Back still leaves the section. */
+export function useOpenShelf(): (shelf: Shelf) => void {
+  const navigate = useNavigate();
+  return useCallback((shelf: Shelf) => navigate(shelfOf(shelf).to, { replace: true }), [navigate]);
+}
+
+/** The chip naming the riddles or proverbs while they are shown; it opens the panel, and its ✕ goes back to the stories. */
+export function ShelfChip<V>({ control, shelf }: { control: FilterSheetControl<V>; shelf: Exclude<Shelf, 'stories'> }): React.JSX.Element {
+  const t = useT();
+  const open = useOpenShelf();
+  const label = t(shelfOf(shelf).meaning);
+  return <FilterChip control={control} label={label} clearLabel={t('stories.filter.remove', { what: label })} onClear={() => open('stories')} />;
 }
 
 /** Kurmancî or Soranî as two radios in the app's segmented control. */

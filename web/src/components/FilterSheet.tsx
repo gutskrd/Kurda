@@ -273,7 +273,20 @@ export function FilterRadios({
 }
 
 /** One choice in a list: its name, an optional hint, and a tick when chosen. */
-export function FilterOption({ on, label, hint, onChoose }: { on: boolean; label: string; hint?: string; onChoose: () => void }): React.JSX.Element {
+export function FilterOption({
+  on,
+  label,
+  hint,
+  lang,
+  onChoose,
+}: {
+  on: boolean;
+  label: string;
+  hint?: string;
+  /** The label's language, where it is not the page's. */
+  lang?: string;
+  onChoose: () => void;
+}): React.JSX.Element {
   const hintId = useId();
   return (
     <button
@@ -287,7 +300,7 @@ export function FilterOption({ on, label, hint, onChoose }: { on: boolean; label
       onClick={onChoose}
     >
       <span className="ffilter-item-text">
-        <span>{label}</span>
+        <span lang={lang}>{label}</span>
         {hint && (
           <span id={hintId} className="ffilter-item-hint">
             {hint}

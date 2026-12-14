@@ -26,7 +26,7 @@ import { useLocale, usePageMeta, useT } from '../i18n/I18nProvider';
 import type { MessageKey } from '../i18n/en';
 import { describeError } from '../lib/api';
 import { LearnHeader } from '../learn/LearnHeader';
-import { BookCard } from '../learn/BookCard';
+import { BookButton } from '../learn/BookButton';
 import { useDebouncedValue } from '../dictionary/useDebouncedValue';
 import { STORIES_LIBRARY, gamePath, storyError } from './api';
 import { useStoryList } from './catalogue';
@@ -36,7 +36,7 @@ import { rememberVariety, rememberedExtraTime, shownVariety } from './prefs';
 import { MODE_KEY, SetupSheet } from './SetupSheet';
 import { StoryCard } from './StoryCard';
 import { JoinCodeForm } from '../play/JoinCode';
-import { ShelfSwitch, VarietySwitch } from '../lore/LoreParts';
+import { VarietySwitch } from '../lore/LoreParts';
 import { useArrival } from '../lib/motion';
 import { useEdgeFade } from '../lib/edgeFade';
 import '../styles/stories.css';
@@ -68,10 +68,7 @@ export function StoriesLibrary(): React.JSX.Element {
   }
   return (
     <div className="container learn-page story-library">
-      <LearnHeader view="stories" />
-      <ShelfSwitch here="stories" />
-      {/* The course on paper, once a chapter is online. */}
-      <BookCard />
+      <LearnHeader view="stories" action={<BookButton />} />
       <Library />
     </div>
   );
@@ -314,9 +311,24 @@ function Library(): React.JSX.Element {
     </div>
   );
 
+  // Search and the funnel come first: the funnel also leads to the riddles and proverbs, so it stays when this is empty.
+  const filterBar = (
+    <LibraryFilterBar
+      q={q}
+      typed={typed}
+      onType={setTyped}
+      value={filters}
+      onChange={choose}
+      dialect={dialect}
+      library={library}
+      shownTotal={active && results.items ? results.total : null}
+    />
+  );
+
   if (nothingYet) {
     return (
       <>
+        {filterBar}
         {variety}
         <EmptyState title={t('stories.library.empty')} />
       </>
@@ -330,18 +342,9 @@ function Library(): React.JSX.Element {
 
   return (
     <>
+      {filterBar}
       {variety}
       {progress}
-      <LibraryFilterBar
-        q={q}
-        typed={typed}
-        onType={setTyped}
-        value={filters}
-        onChange={choose}
-        dialect={dialect}
-        library={library}
-        shownTotal={active && results.items ? results.total : null}
-      />
       {!signedIn && status !== 'restoring' && <GuestLine />}
 
       {active ? (

@@ -31,7 +31,7 @@ describe('Hevalo’s book on Learn', () => {
     const opened = vi.spyOn(Linking, 'openURL').mockResolvedValue(true);
     renderWithProviders(<BookCard />);
     fireEvent.click(await screen.findByRole('link', { name: /^Hevalo’s book\. 2 chapters of the path, to keep or print/ }));
-    expect(opened).toHaveBeenCalledWith('http://api.test/books/road.pdf');
+    expect(opened).toHaveBeenCalledWith('http://api.test/books/road.pdf?lang=en');
   });
 
   it('says one chapter when there is one', async () => {

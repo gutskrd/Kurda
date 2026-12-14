@@ -35,7 +35,6 @@ export const REACH_CONTROLS = [
   '.chat-send',
   '.chat-run-avatar',
   '.chat-jump',
-  '.lore-toggle',
   '.yours-link',
   '.letter-sheet-report',
   '.cmp-kind-option',

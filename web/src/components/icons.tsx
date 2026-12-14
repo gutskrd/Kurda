@@ -211,6 +211,8 @@ export const TrophyIcon = /*#__PURE__*/ named(Trophy, 22);
 export const UserIcon = /*#__PURE__*/ drawn('person', 22, 'person-fill');
 /** More than one person: friends, the social panel, a group. */
 export const UsersIcon = /*#__PURE__*/ named(Users, 22);
+/** Two people with a plus: starting a group. */
+export const GroupAddIcon = /*#__PURE__*/ drawn('people-add', 22);
 /** A parent with a child in front of them: parental controls. */
 export const ParentalIcon = /*#__PURE__*/ drawn('parental', 22);
 /** A streak, drawn as a flame as on the phone. */
