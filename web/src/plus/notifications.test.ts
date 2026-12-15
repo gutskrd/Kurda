@@ -22,6 +22,18 @@ describe('plusNotification', () => {
     expect(view?.to).toBeUndefined();
   });
 
+  it('names six months renewing, and a monthly plan’s yearly note, in their own words', () => {
+    const at = '2027-01-09T10:00:00.000Z';
+    expect(plusNotification(note({ kind: 'plus_renews', at, plan: 'halfyear', platform: 'ios' }), t, 'en')).toEqual({
+      title: `Your six months of Hevalo+ renew on ${day}`,
+      body: en['notify.plusRenews.body'],
+    });
+    expect(plusNotification(note({ kind: 'plus_anniversary', at, plan: 'monthly', platform: 'ios' }), t, 'en')).toEqual({
+      title: `Your Hevalo+ renews every month, next on ${day}`,
+      body: en['notify.plusAnniversary.body'],
+    });
+  });
+
   it('leaves other notices, and a reminder without a readable day, to the server’s words', () => {
     expect(plusNotification(note({ kind: 'gift' }), t, 'en')).toBeNull();
     expect(plusNotification(note({ kind: 'plus_renews', at: 'soon' }), t, 'en')).toBeNull();
@@ -32,5 +44,6 @@ describe('plusNotification', () => {
   it('wears the Hevalo+ glyph in the list', () => {
     expect(noteKind({ category: 'events', data: { kind: 'plus_trial_ends' } })).toBe('plus');
     expect(noteKind({ category: 'events', data: { kind: 'plus_renews' } })).toBe('plus');
+    expect(noteKind({ category: 'events', data: { kind: 'plus_anniversary' } })).toBe('plus');
   });
 });

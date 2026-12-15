@@ -52,10 +52,10 @@ describe('renderEmail', () => {
   });
 
   /** A Hevalo+ reminder says the day and the way to the store, and never a price, which only the store knows (iap/reminders.ts). */
-  it('tells a member the day their free week ends or their year renews and where to cancel, without a price, in every language', () => {
+  it('tells a member the day their free week ends or their plan renews and where to cancel, without a price, in every language', () => {
     const link = STORE_SUBSCRIPTIONS_URL.apple;
     for (const locale of EMAIL_LOCALES) {
-      for (const template of ['plus-trial-ends', 'plus-renews'] as const) {
+      for (const template of ['plus-trial-ends', 'plus-renews', 'plus-renews-half', 'plus-anniversary'] as const) {
         const r = renderEmail(template, locale, { username: 'rojda', date: '16.12.2026', link });
         const where = `${template} ${locale}`;
         expect(r.subject, where).toContain('16.12.2026');
@@ -69,6 +69,8 @@ describe('renderEmail', () => {
     }
     expect(renderEmail('plus-trial-ends', 'en').text).toMatch(/cancel in your phone’s app store before then.*\n\nEvery lesson stays free either way\./s);
     expect(renderEmail('plus-renews', 'en').text).toMatch(/nothing to do\..*open your phone’s app store before then.*Thank you for keeping Hevalo going\./s);
+    expect(renderEmail('plus-renews-half', 'en').text).toContain('with the payment for the six months ahead');
+    expect(renderEmail('plus-anniversary', 'en').text).toMatch(/^Hello \{username\},\n\nA once-a-year note.*renews every month, next on \{date\}/s);
   });
 
   it('leaves unknown placeholders intact', () => {

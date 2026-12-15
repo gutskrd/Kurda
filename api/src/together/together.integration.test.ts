@@ -1,7 +1,7 @@
 /**
  * Learning together through the real routes against real Postgres: circles started, asked, joined and left; who may
  * share a circle (friends, family, the same age band, never a child outside its family or two people with a block
- * between them); a goal met and its gems collected once; and friends' milestones cheered, with the owner told once a
+ * between them), and what a removed friendship takes back; a goal met and its gems collected once; and friends' milestones cheered, with the owner told once a
  * day. Also the weeks a finished session counts and an erased account's rows.
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -48,7 +48,7 @@ describe.skipIf(!DATABASE_URL)('learning together (integration)', () => {
     return { id: res.json().user.id as string, token: res.json().tokens.accessToken as string };
   }
 
-  const call = (who: Learner, method: 'GET' | 'POST', url: string, payload?: unknown) =>
+  const call = (who: Learner, method: 'GET' | 'POST' | 'DELETE', url: string, payload?: unknown) =>
     app.inject({ method, url, payload: payload as never, headers: { authorization: `Bearer ${who.token}` }, remoteAddress: `10.${net}.201.1` });
   const view = async (who: Learner) => {
     const res = await call(who, 'GET', '/me/together');
@@ -211,6 +211,62 @@ describe.skipIf(!DATABASE_URL)('learning together (integration)', () => {
     expect((await view(hu)).circles[0].people.map((p: { id: string }) => p.id)).toEqual([hu.id]);
     expect((await call(hu, 'POST', `/me/together/circles/${circle.id}/leave`)).statusCode).toBe(200);
     expect((await pool.query(`SELECT 1 FROM together_circles WHERE id = $1`, [circle.id])).rows).toEqual([]);
+  });
+
+  it('takes back what a removed friendship stood on, and keeps family and two adults together', async () => {
+    type Person = { id: string; joined: boolean };
+    const people = (circle: { people: Person[] }) => circle.people.map((p) => [p.id, p.joined]);
+    // Jo, a teen, shares a circle with Ka, an adult friend, who asked Lu, an adult friend of both, into it
+    const jo = await learner('ujo');
+    const ka = await learner('uka');
+    const lu = await learner('ulu');
+    await teen(jo);
+    await befriend(pool, jo.id, ka.id);
+    await befriend(pool, jo.id, lu.id);
+    await befriend(pool, ka.id, lu.id);
+    const circle = (await start(jo, [ka])).json().circles[0];
+    expect((await call(ka, 'POST', `/me/together/circles/${circle.id}/join`)).statusCode).toBe(200);
+    expect((await call(ka, 'POST', `/me/together/circles/${circle.id}/ask`, { friend: lu.id })).statusCode).toBe(200);
+
+    // Jo removes Ka: a teen and an adult no longer friends may not share, so Ka is taken out and Jo keeps the circle
+    expect((await call(jo, 'DELETE', `/friends/${ka.id}`)).statusCode).toBe(200);
+    expect((await view(ka)).circles).toEqual([]);
+    expect(people((await view(jo)).circles[0])).toEqual([
+      [jo.id, true],
+      [lu.id, false],
+    ]);
+    // Lu, only asked, removes Jo: Lu’s ask goes and the circle stays Jo’s
+    expect((await call(lu, 'DELETE', `/friends/${jo.id}`)).statusCode).toBe(200);
+    expect((await view(lu)).circles).toEqual([]);
+    expect(people((await view(jo)).circles[0])).toEqual([[jo.id, true]]);
+
+    // two adults stay in the circle they share, as strangers may, but an ask still unanswered between them is withdrawn
+    const ma = await learner('uma');
+    const ne = await learner('une');
+    await befriend(pool, ma.id, ne.id);
+    const shared = (await start(ma, [ne])).json().circles[0];
+    expect((await call(ne, 'POST', `/me/together/circles/${shared.id}/join`)).statusCode).toBe(200);
+    const second = (await start(ma, [ne])).json().circles.find((c: { id: string }) => c.id !== shared.id);
+    expect((await call(ma, 'DELETE', `/friends/${ne.id}`)).statusCode).toBe(200);
+    expect((await view(ne)).circles.map((c: { id: string }) => c.id)).toEqual([shared.id]);
+    const left = (await view(ma)).circles;
+    expect(people(left.find((c: { id: string }) => c.id === shared.id))).toEqual([
+      [ma.id, true],
+      [ne.id, true],
+    ]);
+    expect(people(left.find((c: { id: string }) => c.id === second.id))).toEqual([[ma.id, true]]);
+
+    // family is untouched: a parent who also removes their teen as a friend keeps the circle and the ask
+    const pa = await learner('upa');
+    const so = await learner('uso');
+    await teen(so);
+    await family(pa, [so, 'teen']);
+    await befriend(pool, pa.id, so.id);
+    const home = (await start(pa, [so])).json().circles[0];
+    expect((await call(so, 'POST', `/me/together/circles/${home.id}/join`)).statusCode).toBe(200);
+    expect((await start(pa, [so])).statusCode).toBe(200);
+    expect((await call(pa, 'DELETE', `/friends/${so.id}`)).statusCode).toBe(200);
+    expect((await view(so)).circles.map((c: { asked: boolean }) => c.asked)).toEqual([false, true]);
   });
 
   it('shows friends’ milestones to cheer, tells the owner once a day, and hides those kept to nobody', async () => {

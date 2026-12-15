@@ -243,18 +243,23 @@ describe('Hevalo+ reminders, in the reader’s language', () => {
   const date = new Date(at).toLocaleDateString('de', { day: 'numeric', month: 'long', year: 'numeric' });
   const ends = { title: 'Your free week ends soon', body: 'Cancel before then.', data: { kind: 'plus_trial_ends', at, plan: 'yearly', platform: 'ios' } };
   const renews = { title: 'Your Hevalo+ year renews soon', body: 'Nothing to do.', data: { kind: 'plus_renews', at, plan: 'yearly', platform: 'android' } };
+  const half = { ...renews, data: { ...renews.data, plan: 'halfyear' } };
+  const yearly = { title: 'Your Hevalo+ renews every month', body: 'A note.', data: { kind: 'plus_anniversary', at, plan: 'monthly', platform: 'ios' } };
 
   it('says the day in the reader’s own words, and keeps the server’s line when the day is missing', () => {
     expect(notificationText(ends, say, 'de')).toEqual({ title: say('notifications.plusTrialEnds.title', { date }), body: say('notifications.plusTrialEnds.body') });
     expect(notificationText(renews, say, 'de')).toEqual({ title: say('notifications.plusRenews.title', { date }), body: say('notifications.plusRenews.body') });
+    expect(notificationText(half, say, 'de')).toEqual({ title: say('notifications.plusRenewsHalf.title', { date }), body: say('notifications.plusRenews.body') });
+    expect(notificationText(yearly, say, 'de')).toEqual({ title: say('notifications.plusAnniversary.title', { date }), body: say('notifications.plusAnniversary.body') });
     const dateless = { ...ends, data: { kind: 'plus_trial_ends', at: 'soon' } };
     expect(notificationText(dateless, say, 'de')).toEqual({ title: ends.title, body: ends.body });
   });
 
   it('opens Hevalo+, where the plan is managed, as a push does', async () => {
     const f = fakes();
-    for (const item of [ends, renews]) await followDeepLink(resolveDeepLink(item.data)!, f.navigation, f.client);
+    for (const item of [ends, renews, yearly]) await followDeepLink(resolveDeepLink(item.data)!, f.navigation, f.client);
     expect(f.went).toEqual([
+      ['Plus', undefined],
       ['Plus', undefined],
       ['Plus', undefined],
     ]);

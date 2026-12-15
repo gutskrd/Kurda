@@ -39,6 +39,8 @@ export interface VerifiedReceipt {
   revoked?: boolean;
   /** the account token the purchase was started with (GET /iap/checkout), when the store kept one */
   accountToken?: string | null;
+  /** the sender proved nothing but an id, so the purchase counts only for the account its token names */
+  tokenOnly?: boolean;
   /** how many of the product were bought at once */
   quantity?: number;
   /** set for a subscription */
@@ -77,6 +79,7 @@ export class StubReceiptVerifier implements ReceiptVerifier {
       pending?: boolean;
       revoked?: boolean;
       accountToken?: string;
+      tokenOnly?: boolean;
       quantity?: number;
       expiresAt?: string;
       state?: SubscriptionState;
@@ -99,6 +102,7 @@ export class StubReceiptVerifier implements ReceiptVerifier {
       ...(parsed.pending ? { pending: true } : {}),
       ...(parsed.revoked ? { revoked: true } : {}),
       ...(parsed.accountToken ? { accountToken: parsed.accountToken } : {}),
+      ...(parsed.tokenOnly ? { tokenOnly: true } : {}),
       ...(parsed.quantity ? { quantity: parsed.quantity } : {}),
       // a token with an end date describes a subscription, as a store's answer for a plan would
       ...(parsed.expiresAt

@@ -135,6 +135,7 @@ export function registerLearning(
   const together = new TogetherService(app.db, wallet, publicUrl, progressNotices({ inbox: deps.inbox, push: deps.push, jobs: app.jobs }));
   registerTogetherRoutes(app, together);
   deps.friends.onBlocked((blocker, blocked) => together.onBlock(blocker, blocked));
+  deps.friends.onUnfriended((user, other) => together.onUnfriend(user, other));
   registerLessonRoutes(app, deps.earn, xp, badges, together);
   registerDailyGoalRoutes(app);
   // the road the learner built and named on their first screens

@@ -5436,4 +5436,7 @@ export const ckb: Catalog = {
   'notifications.plusTrialEnds.body': 'لەگەڵ Hevalo+ دەمێنیتەوە؟ پێویست ناکات هیچ بکەیت. ئەگەر نامێنیتەوە، پێش ئەو کاتە لە فرۆشگای ئەپەکانی مۆبایلەکەتدا هەڵیبوەشێنەوە و هیچ نادەیت.',
   'notifications.plusRenews.title': 'ساڵی Hevalo+ەکەت لە {date} نوێ دەبێتەوە',
   'notifications.plusRenews.body': 'دەمێنیتەوە؟ پێویست ناکات هیچ بکەیت. بۆ گۆڕین یان هەڵوەشاندنەوەی، پێش ئەو کاتە بڕۆ بۆ فرۆشگای ئەپەکانی مۆبایلەکەت.',
+  'notifications.plusRenewsHalf.title': 'شەش مانگی Hevalo+ەکەت لە {date} نوێ دەبێتەوە',
+  'notifications.plusAnniversary.title': 'Hevalo+ەکەت هەموو مانگێک نوێ دەبێتەوە، جاری داهاتوو لە {date}',
+  'notifications.plusAnniversary.body': 'ساڵی جارێک بیرت دەخەینەوە، بۆ ئەوەی هیچ پارەدانێک لەناکاو نەبێت. دەمێنیتەوە؟ پێویست ناکات هیچ بکەیت. بۆ گۆڕین یان هەڵوەشاندنەوەی، بڕۆ بۆ فرۆشگای ئەپەکانی مۆبایلەکەت.',
 };

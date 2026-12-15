@@ -5445,7 +5445,10 @@ export type TranslationKey =
   | 'notifications.plusTrialEnds.title'
   | 'notifications.plusTrialEnds.body'
   | 'notifications.plusRenews.title'
-  | 'notifications.plusRenews.body';
+  | 'notifications.plusRenews.body'
+  | 'notifications.plusRenewsHalf.title'
+  | 'notifications.plusAnniversary.title'
+  | 'notifications.plusAnniversary.body';
 
 /** One language's strings, every key required, so a missing one is a type error in that language's file. */
 export type Catalog = Record<TranslationKey, string>;

@@ -5,6 +5,7 @@ import pg from 'pg';
 import { buildApp } from '../app.js';
 import { loadConfig } from '../config/env.js';
 import { activate } from '../test/activate.js';
+import { befriend } from '../test/social.js';
 import { FriendService } from './service.js';
 
 const DATABASE_URL = process.env.DATABASE_URL;
@@ -144,6 +145,21 @@ describe.skipIf(!DATABASE_URL)('friend system (integration)', () => {
     expect(seen).toEqual([[id.c!, id.d!, true]]);
     expect(await friends.areBlocked(id.c!, id.d!)).toBe(true);
     await friends.unblock(id.c!, id.d!);
+  });
+
+  it('tells unfriend listeners once a friendship is gone, never when there was none, and a failing one keeps it gone', async () => {
+    const seen: Array<[string, string]> = [];
+    friends.onUnfriended((user, other) => {
+      seen.push([user, other]);
+    });
+    friends.onUnfriended(() => {
+      throw new Error('a listener that fails');
+    });
+    await befriend(pool, id.d!, id.e!);
+    await friends.unfriend(id.d!, id.e!);
+    await friends.unfriend(id.d!, id.e!);
+    expect(seen).toEqual([[id.d!, id.e!]]);
+    expect(has((await friends.list(id.d!)).friends, id.e!)).toBe(false);
   });
 
   /** The blocklist, with its own users, since the tests above change the a–e graph and this list must be exhaustive. */

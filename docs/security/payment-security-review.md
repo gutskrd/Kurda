@@ -69,10 +69,17 @@ Legend: ✅ tested (automated), 🛡️ enforced in code, 🎫 ticketed follow-u
   (`iap/apple.ts`, an ES256 token for the In-App Purchase key) and the Play
   Developer API (`iap/google.ts`, a service account). What the app sends only
   names the transaction; what comes back over the store's TLS decides.
-- ✅ `apple.test.ts`, `google.test.ts` — the stores' answers mocked.
+- 🛡️ The app's copy of an App Store transaction must carry Apple's signature
+  (`iap/apple-jws.ts`: the x5c chain ends in the pinned Apple Root CA - G3, the
+  leaf and intermediate carry Apple's marker extensions, ES256 over the
+  payload), which proves the device holds it. An offer-code purchase carries no
+  account token, so a transaction id alone is never enough to claim one.
+- ✅ `apple.test.ts`, `apple-jws.test.ts`, `google.test.ts` — the stores'
+  answers mocked, and a signing chain built in memory for each run.
 - 🛡️ A purchase carries the account's token (Apple's app account token, Play's
   obfuscated account id) from `GET /iap/checkout`; one carrying another
-  account's token is refused (`OTHER_ACCOUNT`).
+  account's token is refused (`OTHER_ACCOUNT`). One sent as a bare App Store
+  transaction id counts only for the account its token names.
 
 ### 2.4 **Environment confusion** (sandbox receipt on production)
 - 🛡️ `redeem` rejects a `sandbox` receipt when `NODE_ENV === production`

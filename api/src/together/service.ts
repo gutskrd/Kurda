@@ -531,6 +531,33 @@ export class TogetherService implements LearningTogether {
       await endEmpty(client, left.rows.map((r) => r.circle_id));
     });
   }
+
+  /**
+   * Removing a friend takes back what stood on the friendship. An unanswered ask between the two is withdrawn, since an
+   * ask needs a direct tie; and where the two may no longer share a circle (an adult and a teen, say, who were there as
+   * friends) the other person is taken out, so the one who ended the friendship keeps their circles. When the remover
+   * was only asked, their ask goes instead. Family is untouched, and two adults may stay together, as strangers may.
+   */
+  async onUnfriend(userId: string, otherId: string): Promise<void> {
+    await this.inCircle(null, async (client) => {
+      const asks = await client.query<{ circle_id: string }>(
+        `DELETE FROM together_members m
+          WHERE m.joined_at IS NULL AND ((m.user_id = $1 AND m.asked_by = $2) OR (m.user_id = $2 AND m.asked_by = $1))
+            AND NOT ${sameFamilySql('$1::uuid', '$2::uuid')}
+         RETURNING m.circle_id`,
+        [userId, otherId],
+      );
+      const parted = await client.query<{ circle_id: string }>(
+        `DELETE FROM together_members m USING users a, users b
+          WHERE a.id = $1 AND b.id = $2 AND NOT ${mayShareSql('a', 'b')}
+            AND ((m.user_id = $2 AND EXISTS (SELECT 1 FROM together_members o WHERE o.circle_id = m.circle_id AND o.user_id = $1 AND o.joined_at IS NOT NULL))
+              OR (m.user_id = $1 AND m.joined_at IS NULL AND EXISTS (SELECT 1 FROM together_members o WHERE o.circle_id = m.circle_id AND o.user_id = $2)))
+         RETURNING m.circle_id`,
+        [userId, otherId],
+      );
+      await endEmpty(client, [...asks.rows, ...parted.rows].map((r) => r.circle_id));
+    });
+  }
 }
 
 /** Ends each of `circleIds` that nobody has joined any more; its open asks go with it. */

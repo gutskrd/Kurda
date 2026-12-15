@@ -84,6 +84,13 @@ export function isTogetherNotice(data: Record<string, unknown>): boolean {
   return (TOGETHER_NOTICES as readonly unknown[]).includes(data.kind);
 }
 
+/** The reminders before Hevalo+ charges: a free week ending, a plan renewing, and a monthly plan's yearly note. */
+const PLUS_REMINDERS = ['plus_trial_ends', 'plus_renews', 'plus_anniversary'] as const;
+
+export function isPlusReminder(data: Record<string, unknown>): boolean {
+  return (PLUS_REMINDERS as readonly unknown[]).includes(data.kind);
+}
+
 /**
  * A notification's `data` as a navigation target, or null when there is no valid one; the caller then just marks it
  * read rather than opening a dead screen.
@@ -139,7 +146,7 @@ export function resolveDeepLink(data: Record<string, unknown>): DeepLink | null 
   if (data.kind === 'league_safe' || data.kind === 'league_promotion' || data.kind === 'league_trophy') return { screen: 'Rankings' };
   if (data.kind === 'garden_visit') return { screen: 'Garden' };
   if (isTogetherNotice(data)) return { screen: 'Together' };
-  if (data.kind === 'plus_trial_ends' || data.kind === 'plus_renews') return { screen: 'Plus' };
+  if (isPlusReminder(data)) return { screen: 'Plus' };
   switch (data.screen) {
     case 'EventQuests':
       return { screen: 'EventQuests' };
@@ -265,6 +272,7 @@ export function noticeKind(item: Pick<InboxItem, 'category' | 'data'>): NoticeKi
       return { icon: 'heart', reward: false };
     case 'plus_trial_ends':
     case 'plus_renews':
+    case 'plus_anniversary':
       return { icon: 'crown', reward: false };
     // Learning together is about friends and family, even when gems wait at the end of it.
     case 'together_ask':

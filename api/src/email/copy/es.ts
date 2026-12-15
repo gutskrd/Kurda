@@ -114,6 +114,16 @@ export const es: EmailLanguage = {
       text: 'Hola, {username}:\n\nTu Hevalo+ anual se renueva el {date}, con el pago del próximo año. Si te quedas, no tienes que hacer nada.\n\nPara cambiar o cancelar tu plan, abre antes la tienda de aplicaciones de tu móvil: {link}\n\nGracias por ayudar a que Hevalo siga adelante.\n\nEl equipo de Hevalo',
       button: 'Gestionar tu suscripción',
     },
+    'plus-renews-half': {
+      subject: 'Tu Hevalo+ semestral se renueva el {date}',
+      text: 'Hola, {username}:\n\nTu Hevalo+ semestral se renueva el {date}, con el pago de los próximos seis meses. Si te quedas, no tienes que hacer nada.\n\nPara cambiar o cancelar tu plan, abre antes la tienda de aplicaciones de tu móvil: {link}\n\nGracias por ayudar a que Hevalo siga adelante.\n\nEl equipo de Hevalo',
+      button: 'Gestionar tu suscripción',
+    },
+    'plus-anniversary': {
+      subject: 'Tu Hevalo+ mensual se renueva de nuevo el {date}',
+      text: 'Hola, {username}:\n\nUn aviso una vez al año, para que ningún cobro te sorprenda: tu Hevalo+ se renueva cada mes, la próxima vez el {date}, con el pago de ese mes. Si te quedas, no tienes que hacer nada.\n\nPara cambiar o cancelar tu plan, abre la tienda de aplicaciones de tu móvil: {link}\n\nGracias por ayudar a que Hevalo siga adelante.\n\nEl equipo de Hevalo',
+      button: 'Gestionar tu suscripción',
+    },
   },
   help: '¿Necesitas ayuda? Escribe a {email}.',
   fallback: 'Si el botón no funciona, copia este enlace:',
