@@ -1,4 +1,4 @@
-import { lazy } from 'react';
+import { Suspense, lazy, useState } from 'react';
 import { Navigate, Route, Routes, useLocation, useParams, type Location } from 'react-router-dom';
 // The browser's router, with each change of page carried as a view transition.
 import { CarriedRouter } from './lib/viewTransition';
@@ -19,16 +19,10 @@ import './landing/landing.css';
 import { NotFound } from './pages/NotFound';
 import { FriendCodeLink } from './profile/FriendCodeLink';
 import { SuspensionGate } from './reports/SuspensionGate';
-import { ReconsentPrompt } from './legal/ReconsentPrompt';
-import { AccountWatch } from './reports/AccountWatch';
 // The screen shown in place of the app while Hevalo is taken offline from the admin console.
 import { MaintenanceGate } from './maintenance/MaintenanceGate';
-import { StandingWarnings } from './reports/StandingWarnings';
 // Parental controls: the usage beat for a supervised teen, and the pause screen while Hevalo rests.
 import { PauseGate, SupervisionProvider } from './parental/Supervision';
-import { GiftArrivals } from './gifts/GiftArrivals';
-import { BagNews } from './gifts/BagNews';
-import { BadgeCelebrations } from './badges/BadgeCelebrations';
 import { ProfileModalProvider } from './profile/ProfileModal';
 import { RealtimeProvider } from './realtime/RealtimeProvider';
 import { MessagesProvider } from './chat/MessagesProvider';
@@ -36,7 +30,6 @@ import { RailProvider } from './social/RailProvider';
 import { PlayProvider } from './play/PlayProvider';
 import { I18nProvider } from './i18n/I18nProvider';
 import { useHeldLocation } from './i18n/heldLocation';
-import { ReactionVoices } from './characters/ReactionCaption';
 import { AccountLocale } from './i18n/AccountLocale';
 import { RoadDraftApplier } from './road/RoadDraftApplier';
 
@@ -128,6 +121,31 @@ const HowHevaloTeaches = lazy(() =>
 // Reports and account standing (reports/): the two Settings pages, the suspension screen, and a one-time warning.
 const MyReports = lazy(() => import('./reports/MyReports').then((m) => ({ default: m.MyReports })));
 const AccountStanding = lazy(() => import('./reports/AccountStanding').then((m) => ({ default: m.AccountStanding })));
+// App-wide pieces a visitor's first download leaves out.
+const MemberNotices = lazy(() => import('./components/MemberOverlays').then((m) => ({ default: m.MemberNotices })));
+const MemberChecks = lazy(() => import('./components/MemberOverlays').then((m) => ({ default: m.MemberChecks })));
+const ReactionVoices = lazy(() => import('./characters/ReactionCaption').then((m) => ({ default: m.ReactionVoices })));
+
+/** What only a member can get (components/MemberOverlays.tsx), fetched once someone is signed in. */
+function ForMembers({ children }: { children: React.ReactNode }): React.JSX.Element | null {
+  const { status } = useAuth();
+  return status === 'signedIn' ? <Suspense fallback={null}>{children}</Suspense> : null;
+}
+
+/**
+ * Hevalo's and Xezo's lines are said only in lessons and the app, so their captions and recorded takes wait until the
+ * visitor first gets there, then stay for the visit.
+ */
+function Voices(): React.JSX.Element | null {
+  const { pathname } = useLocation();
+  const [needed, setNeeded] = useState(false);
+  if (!needed && (pathname === '/try' || pathname === '/app' || pathname.startsWith('/app/'))) setNeeded(true);
+  return needed ? (
+    <Suspense fallback={null}>
+      <ReactionVoices />
+    </Suspense>
+  ) : null;
+}
 
 /** Keeps signed-in users out of the sign-in and sign-up pages, except for the moment the page holds to see them in (auth/arrival). */
 function RedirectIfAuthed({ children }: { children: React.ReactNode }): React.JSX.Element {
@@ -436,14 +454,12 @@ export function AppTree({ Router }: { Router: (props: { children: React.ReactNod
         <ProfileModalProvider>
         {/* Inside the router: it reads the URL to know which chat is open. */}
         <MessagesProvider>
-        <StandingWarnings />
-        {/* "Rojda sent you a gift — Open", anywhere in the app. */}
-        <GiftArrivals />
-        <BagNews />
-        {/* A badge earned, celebrated wherever you are, after a game's own result. */}
-        <BadgeCelebrations />
+        {/* Warnings, gifts and badges, wherever the member is. */}
+        <ForMembers>
+          <MemberNotices />
+        </ForMembers>
         {/* Hevalo's and Xezo's reaction lines, captioned wherever they are said. */}
-        <ReactionVoices />
+        <Voices />
         {/* Outermost: while Hevalo is offline nothing below can load, a suspension's reasons included. */}
         <MaintenanceGate>
         <SuspensionGate>
@@ -452,10 +468,10 @@ export function AppTree({ Router }: { Router: (props: { children: React.ReactNod
         <PauseGate>
         {/* The social column's data and game invites, held once for every shell, so moving between a lesson and the app keeps the bar's counts. */}
         <RailProvider>
-        {/* A limit given or lifted, a hold included, shows as soon as the server says so. */}
-        <AccountWatch />
-        {/* After the Terms or the Privacy Policy changed, a member is asked to agree again. */}
-        <ReconsentPrompt />
+        {/* Limits as soon as the server says so, and agreeing again after the Terms or Privacy Policy changed. */}
+        <ForMembers>
+          <MemberChecks />
+        </ForMembers>
         <PlayProvider>
         <DrawnRoutes />
         </PlayProvider>
