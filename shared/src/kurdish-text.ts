@@ -1,4 +1,4 @@
-/** Text keys for comparing and searching Kurdish: usernames, answer checking and dictionary search. */
+/** Text keys for comparing and searching Kurdish (usernames, answer checking and dictionary search), and which script a course is in. */
 
 const DIACRITIC_FOLD: Record<string, string> = {
   ê: 'e',
@@ -100,4 +100,10 @@ export function answerKey(input: string): string {
       const code = d.charCodeAt(0);
       return String(code - (code >= 0x06f0 ? 0x06f0 : 0x0660));
     });
+}
+
+/** Whether a course's `dialect` is Soranî, which is written in Arabic script. */
+export function isSoraniDialect(dialect: string | null | undefined): boolean {
+  const d = (dialect ?? '').trim().toLowerCase();
+  return d === 'sorani' || d === 'soranî' || d === 'ckb' || d === 'central kurdish';
 }

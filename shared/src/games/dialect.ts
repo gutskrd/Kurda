@@ -5,8 +5,7 @@
  * `toDialect`, so a Soranî course can never be read as Kurmancî. Dialects never mix in a round: `fitsDialect` admits a
  * text to a pool, and `foldForDialect` is the one key guesses and stored words are compared by.
  */
-import { answerKey, foldDiacritics } from '../kurdish-text.js';
-import { isSoraniDialect } from '../lesson-answers.js';
+import { answerKey, foldDiacritics, isSoraniDialect } from '../kurdish-text.js';
 
 /** The varieties, as every game table stores them. */
 export const GAME_DIALECTS = ['kmr', 'ckb'] as const;

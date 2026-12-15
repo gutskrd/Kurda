@@ -5,7 +5,7 @@
  * needs a native speaker's check. Only right answers are praised; "almost", "not yet" and spoken self-ratings keep their
  * own words, which must stay true of the answer.
  */
-import { isSoraniDialect } from './lesson-answers.js';
+import { isSoraniDialect } from './kurdish-text.js';
 
 export const PRAISE = {
   kmr: ['Aferîn!', 'Pir baş!', 'Rast e!', 'Gelek baş!'],

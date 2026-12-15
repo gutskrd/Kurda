@@ -13,7 +13,6 @@ import {
   isDraftComplete,
   isLeftMatched,
   isRightMatched,
-  isSoraniDialect,
   answerDiff,
   letterDiff,
   liftTile,
@@ -28,6 +27,7 @@ import {
   typingKeys,
   type DiffSegment,
 } from './lesson-answers.js';
+import { isSoraniDialect } from './kurdish-text.js';
 
 describe('typedHint', () => {
   it('says when only the marks differ, each pair of letters once', () => {

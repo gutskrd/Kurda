@@ -4,6 +4,7 @@
  * learner's timezone; this lays them out alike on both apps.
  */
 import { DAY_MS } from './time.js';
+import { firstDayOfWeek, fromDay, toDay } from './week-start.js';
 import { wordIn, wordSet } from './word-sets/words.js';
 
 export type WeekDayState = 'learned' | 'frozen' | 'rest' | 'today' | 'missed' | 'ahead';
@@ -22,31 +23,6 @@ export interface WeekDay {
 export interface RecentDay {
   date: string;
   kind: 'learned' | 'frozen' | 'rest';
-}
-
-/** The day a week starts on in the reader's language: Saturday where wall calendars start there (Kurdish, Arabic, Persian), Monday elsewhere. */
-export function weekStartsOn(language: string): number {
-  const lang = language.toLowerCase().split(/[-_]/)[0];
-  return lang === 'ku' || lang === 'ckb' || lang === 'kmr' || lang === 'ar' || lang === 'fa' ? 6 : 1;
-}
-
-function toDay(date: string): number {
-  return Date.UTC(Number(date.slice(0, 4)), Number(date.slice(5, 7)) - 1, Number(date.slice(8, 10)));
-}
-
-function fromDay(ms: number): string {
-  return new Date(ms).toISOString().slice(0, 10);
-}
-
-/** The first day of the week `today` ('YYYY-MM-DD') falls in, for a week starting on `startsOn` (0 Sunday to 6 Saturday). */
-export function firstDayOfWeek(today: string, startsOn: number): string {
-  const now = toDay(today);
-  return fromDay(now - ((new Date(now).getUTCDay() - startsOn + 7) % 7) * DAY_MS);
-}
-
-/** The calendar date `days` after `date` (negative for before). */
-export function addDays(date: string, days: number): string {
-  return fromDay(toDay(date) + days * DAY_MS);
 }
 
 /** Which of a day's kinds it shows: learned over a rest day, a rest day over frozen. */

@@ -5,7 +5,8 @@
  * reason for a break is asked or kept. Every day is the learner's own calendar day ('YYYY-MM-DD') and nothing here
  * reads a clock: the server passes its today.
  */
-import { addDays, type RecentDay } from './streak-week.js';
+import type { RecentDay } from './streak-week.js';
+import { addDays } from './week-start.js';
 
 /** The longest break, in days: long enough for Ramadan. */
 export const BREAK_MAX_DAYS = 30;
