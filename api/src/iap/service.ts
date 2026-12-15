@@ -85,12 +85,16 @@ export class IapService {
     return r.rows[0]!.token;
   }
 
-  /** A purchase carrying another account's token was started from that account, which alone may redeem it. */
-  private async assertOwnPurchase(userId: string, token: string | null | undefined): Promise<void> {
-    if (!token || !/^[0-9a-f-]{36}$/i.test(token)) return;
-    const r = await this.pool.query<{ user_id: string }>(`SELECT user_id FROM iap_account_tokens WHERE token = $1`, [token]);
-    const owner = r.rows[0]?.user_id;
+  /**
+   * A purchase carrying another account's token was started from that account, which alone may redeem it. One known
+   * only by its id must name the caller's own token, since anyone who learns an id could send it.
+   */
+  private async assertOwnPurchase(userId: string, verified: VerifiedReceipt): Promise<void> {
+    const token = verified.accountToken;
+    const r = token && /^[0-9a-f-]{36}$/i.test(token) ? await this.pool.query<{ user_id: string }>(`SELECT user_id FROM iap_account_tokens WHERE token = $1`, [token]) : null;
+    const owner = r?.rows[0]?.user_id;
     if (owner && owner !== userId) throw new AppError('OTHER_ACCOUNT', 409, 'this purchase was made from another Hevalo account');
+    if (verified.tokenOnly && owner !== userId) throw new AppError('INVALID_RECEIPT', 400, 'receipt failed validation');
   }
 
   /**
@@ -134,7 +138,7 @@ export class IapService {
     // the store has not been paid yet: the app keeps the purchase and tries again once it has
     if (verified.pending) throw new AppError('PURCHASE_PENDING', 409, 'the store is still waiting for this payment');
     await this.assertEnvironment(userId, verified);
-    await this.assertOwnPurchase(userId, verified.accountToken);
+    await this.assertOwnPurchase(userId, verified);
     const gift = verified.subscription ? null : plusGiftForProduct(verified.productId);
     if (gift) return redeemPlusGift(this.pool, this.fraud, userId, platform, verified, gift);
     if (plusPlanForProduct(verified.productId) || verified.subscription) return this.redeemPlan(userId, platform, verified);

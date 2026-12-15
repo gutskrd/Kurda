@@ -55,6 +55,7 @@ const BY_DATA: Record<string, NoteKind> = {
   parental_birth: 'parental',
   plus_trial_ends: 'plus',
   plus_renews: 'plus',
+  plus_anniversary: 'plus',
 };
 
 const BY_CATEGORY: Record<string, NoteKind> = {

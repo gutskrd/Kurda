@@ -5439,4 +5439,7 @@ export const de: Catalog = {
   'notifications.plusTrialEnds.body': 'Du bleibst bei Hevalo+? Dann musst du nichts tun. Wenn nicht, kündige vorher im App-Store deines Handys und du zahlst nichts.',
   'notifications.plusRenews.title': 'Dein Hevalo+-Jahr verlängert sich am {date}',
   'notifications.plusRenews.body': 'Du bleibst? Dann musst du nichts tun. Zum Ändern oder Kündigen gehst du vorher in den App-Store deines Handys.',
+  'notifications.plusRenewsHalf.title': 'Dein Hevalo+-Halbjahr verlängert sich am {date}',
+  'notifications.plusAnniversary.title': 'Dein Hevalo+ verlängert sich jeden Monat, als Nächstes am {date}',
+  'notifications.plusAnniversary.body': 'Einmal im Jahr eine Erinnerung, damit dich keine Abbuchung überrascht. Du bleibst? Dann musst du nichts tun. Zum Ändern oder Kündigen gehst du in den App-Store deines Handys.',
 };

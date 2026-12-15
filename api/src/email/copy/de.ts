@@ -114,6 +114,16 @@ export const de: EmailLanguage = {
       text: 'Hallo {username},\n\ndein Jahresabo für Hevalo+ verlängert sich am {date}, dann wird die Zahlung für das nächste Jahr fällig. Wenn du dabeibleibst, musst du nichts tun.\n\nUm dein Abo zu ändern oder zu kündigen, öffne vorher den App-Store deines Handys: {link}\n\nDanke, dass du Hevalo am Laufen hältst.\n\nDein Hevalo-Team',
       button: 'Abo verwalten',
     },
+    'plus-renews-half': {
+      subject: 'Dein Halbjahresabo für Hevalo+ verlängert sich am {date}',
+      text: 'Hallo {username},\n\ndein Halbjahresabo für Hevalo+ verlängert sich am {date}, dann wird die Zahlung für die nächsten sechs Monate fällig. Wenn du dabeibleibst, musst du nichts tun.\n\nUm dein Abo zu ändern oder zu kündigen, öffne vorher den App-Store deines Handys: {link}\n\nDanke, dass du Hevalo am Laufen hältst.\n\nDein Hevalo-Team',
+      button: 'Abo verwalten',
+    },
+    'plus-anniversary': {
+      subject: 'Dein Monatsabo für Hevalo+ verlängert sich als Nächstes am {date}',
+      text: 'Hallo {username},\n\neinmal im Jahr eine kurze Erinnerung, damit dich keine Abbuchung überrascht: Dein Hevalo+ verlängert sich jeden Monat, das nächste Mal am {date}, mit der Zahlung für diesen Monat. Wenn du dabeibleibst, musst du nichts tun.\n\nUm dein Abo zu ändern oder zu kündigen, öffne den App-Store deines Handys: {link}\n\nDanke, dass du Hevalo am Laufen hältst.\n\nDein Hevalo-Team',
+      button: 'Abo verwalten',
+    },
   },
   help: 'Brauchst du Hilfe? Schreib an {email}.',
   fallback: 'Falls der Button nicht funktioniert, kopiere diesen Link:',

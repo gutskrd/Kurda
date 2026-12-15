@@ -114,6 +114,16 @@ export const nl: EmailLanguage = {
       text: 'Hallo {username},\n\nJe jaarabonnement op Hevalo+ wordt verlengd op {date}, met de betaling voor het komende jaar. Blijf je? Dan hoef je niets te doen.\n\nWil je iets wijzigen of opzeggen? Open dan vóór die tijd de appwinkel van je telefoon: {link}\n\nBedankt dat je Hevalo draaiende houdt.\n\nHet Hevalo-team',
       button: 'Beheer je abonnement',
     },
+    'plus-renews-half': {
+      subject: 'Je halfjaarabonnement op Hevalo+ wordt verlengd op {date}',
+      text: 'Hallo {username},\n\nJe halfjaarabonnement op Hevalo+ wordt verlengd op {date}, met de betaling voor de komende zes maanden. Blijf je? Dan hoef je niets te doen.\n\nWil je iets wijzigen of opzeggen? Open dan vóór die tijd de appwinkel van je telefoon: {link}\n\nBedankt dat je Hevalo draaiende houdt.\n\nHet Hevalo-team',
+      button: 'Beheer je abonnement',
+    },
+    'plus-anniversary': {
+      subject: 'Je maandabonnement op Hevalo+ wordt weer verlengd op {date}',
+      text: 'Hallo {username},\n\nEén keer per jaar een korte herinnering, zodat geen betaling je verrast: je Hevalo+ wordt elke maand verlengd, de volgende keer op {date}, met de betaling voor die maand. Blijf je? Dan hoef je niets te doen.\n\nWil je iets wijzigen of opzeggen? Open dan de appwinkel van je telefoon: {link}\n\nBedankt dat je Hevalo draaiende houdt.\n\nHet Hevalo-team',
+      button: 'Beheer je abonnement',
+    },
   },
   help: 'Hulp nodig? Schrijf naar {email}.',
   fallback: 'Werkt de knop niet? Kopieer dan deze link:',

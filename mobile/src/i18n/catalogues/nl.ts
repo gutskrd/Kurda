@@ -5431,4 +5431,7 @@ export const nl: Catalog = {
   'notifications.plusTrialEnds.body': 'Blijf je bij Hevalo+? Dan hoef je niets te doen. Zo niet, zeg dan vóór die tijd op in de appwinkel van je telefoon en je betaalt niets.',
   'notifications.plusRenews.title': 'Je Hevalo+-jaar wordt op {date} verlengd',
   'notifications.plusRenews.body': 'Blijf je? Dan hoef je niets te doen. Wil je het wijzigen of opzeggen, ga dan vóór die tijd naar de appwinkel van je telefoon.',
+  'notifications.plusRenewsHalf.title': 'Je Hevalo+-halfjaar wordt op {date} verlengd',
+  'notifications.plusAnniversary.title': 'Je Hevalo+ wordt elke maand verlengd, de volgende keer op {date}',
+  'notifications.plusAnniversary.body': 'Eén keer per jaar een herinnering, zodat geen betaling je verrast. Blijf je? Dan hoef je niets te doen. Wil je het wijzigen of opzeggen, ga dan naar de appwinkel van je telefoon.',
 };

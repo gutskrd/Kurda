@@ -166,6 +166,21 @@ describe.skipIf(!DATABASE_URL)('the phone checkout (integration)', () => {
       expect(await iap.redeem(buyer.id, 'apple', bought, 'app.hevalo.zer.500')).toMatchObject({ granted: true, zer: 500 });
     });
 
+    it('counts a purchase known only by its id for the account its token names, and for nobody else', async () => {
+      const buyer = await learner();
+      const other = await learner();
+      const token = await iap.accountToken(buyer.id);
+      const refused = { code: 'INVALID_RECEIPT', statusCode: 400 };
+      // an offer-code purchase carries no token, and a token may name no account left
+      await expect(iap.redeem(other.id, 'apple', receipt('bare-none', { tokenOnly: true }), 'app.hevalo.zer.500')).rejects.toMatchObject(refused);
+      const stray = receipt('bare-stray', { tokenOnly: true, accountToken: '00000000-0000-4000-8000-000000000000' });
+      await expect(iap.redeem(other.id, 'apple', stray, 'app.hevalo.zer.500')).rejects.toMatchObject(refused);
+      const bare = receipt('bare-tied', { tokenOnly: true, accountToken: token });
+      await expect(iap.redeem(other.id, 'apple', bare, 'app.hevalo.zer.500')).rejects.toMatchObject({ code: 'OTHER_ACCOUNT' });
+      expect(await zer(other.id)).toBe(0);
+      expect(await iap.redeem(buyer.id, 'apple', bare, 'app.hevalo.zer.500')).toMatchObject({ granted: true, zer: 500 });
+    });
+
     it('takes back what is left of a refunded pack, once', async () => {
       const adult = await learner();
       await iap.redeem(adult.id, 'google', receipt('refund'), 'app.hevalo.zer.500');

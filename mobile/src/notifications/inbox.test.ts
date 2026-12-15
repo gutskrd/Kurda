@@ -138,8 +138,8 @@ describe('progress notifications', () => {
     }
   });
 
-  it('opens Hevalo+ for a free week ending or a year renewing, drawn with the crown', () => {
-    for (const kind of ['plus_trial_ends', 'plus_renews']) {
+  it('opens Hevalo+ for a free week ending, a plan renewing or a monthly plan’s yearly note, drawn with the crown', () => {
+    for (const kind of ['plus_trial_ends', 'plus_renews', 'plus_anniversary']) {
       const data = { kind, at: '2026-12-20T10:00:00.000Z', plan: 'yearly', platform: 'ios' };
       expect(resolveDeepLink(data)).toEqual({ screen: 'Plus' });
       expect(noticeKind({ category: 'events', data })).toEqual({ icon: 'crown', reward: false });

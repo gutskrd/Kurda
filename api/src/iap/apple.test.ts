@@ -1,7 +1,8 @@
 import { createVerify, generateKeyPairSync } from 'node:crypto';
 import { describe, expect, it, vi } from 'vitest';
-import { AppleStore, APPLE_API_HOSTS, appleIapKey, appleState, appleTransactionIdOf, jwsPayload, type AppleIapKey } from './apple.js';
+import { AppleStore, APPLE_API_HOSTS, appleIapKey, appleState, jwsPayload, type AppleIapKey } from './apple.js';
 import { loadConfig } from '../config/env.js';
+import { appleChain } from '../test/apple-chain.js';
 
 const { privateKey, publicKey } = generateKeyPairSync('ec', { namedCurve: 'prime256v1' });
 const KEY: AppleIapKey = {
@@ -14,6 +15,9 @@ const KEY: AppleIapKey = {
 /** A JWS as Apple's API returns one; only its payload is read, since it arrives over Apple's own TLS. */
 const jws = (payload: unknown): string =>
   `${Buffer.from('{"alg":"ES256"}').toString('base64url')}.${Buffer.from(JSON.stringify(payload)).toString('base64url')}.c2ln`;
+
+/** Signs as Apple signs the app's copy of a transaction; the store under test pins this chain's root. */
+const chain = appleChain();
 
 const pack = (over: Record<string, unknown> = {}) => ({
   transactionId: '2000000123',
@@ -47,7 +51,7 @@ function apple(routes: Routes) {
     const hit = routes[`${env} ${path}`] ?? { status: 404, body: { errorCode: 4040010 } };
     return new Response(JSON.stringify(hit.body ?? {}), { status: hit.status });
   });
-  return { store: new AppleStore(KEY, { fetch: fetch as unknown as typeof globalThis.fetch }), fetch };
+  return { store: new AppleStore(KEY, { fetch: fetch as unknown as typeof globalThis.fetch, rootFingerprint: chain.rootFingerprint }), fetch };
 }
 
 describe('the App Store client', () => {
@@ -66,18 +70,32 @@ describe('the App Store client', () => {
     expect(key).toEqual({ issuerId: 'i', keyId: 'k', privateKey: 'a\nb', bundleId: 'app.hevalo.mobile' });
   });
 
-  it('finds the transaction id in what the app sends, and nothing else', () => {
-    expect(appleTransactionIdOf('2000000123')).toBe('2000000123');
-    expect(appleTransactionIdOf(jws({ transactionId: '2000000456' }))).toBe('2000000456');
-    expect(appleTransactionIdOf(jws({ transactionId: '../admin' }))).toBeNull();
-    expect(appleTransactionIdOf('not a receipt')).toBeNull();
+  it('takes the app’s copy only when Apple signed it, and a bare id only through its account token', async () => {
+    const { store, fetch } = apple({ 'production /inApps/v1/transactions/2000000123': { status: 200, body: { signedTransactionInfo: jws(pack()) } } });
+    const signed = await store.verify(chain.sign(pack()), 'app.hevalo.zer.500');
+    expect(signed).toMatchObject({ valid: true, transactionId: '2000000123' });
+    expect(signed.tokenOnly).toBeUndefined();
+    expect(await store.verify('2000000123', 'app.hevalo.zer.500')).toMatchObject({ valid: true, tokenOnly: true });
+    fetch.mockClear();
+    // unsigned, signed by anyone but Apple, for another app, or naming no transaction: Apple is never even asked
+    for (const forged of [
+      jws(pack()),
+      appleChain().sign(pack()),
+      chain.sign(pack({ bundleId: 'com.example.other' })),
+      chain.sign(pack({ transactionId: '../admin' })),
+      `${chain.sign(pack()).slice(0, -4)}AAAA`,
+      'not a receipt',
+    ]) {
+      expect((await store.verify(forged, 'app.hevalo.zer.500')).valid).toBe(false);
+    }
+    expect(fetch).not.toHaveBeenCalled();
     expect(jwsPayload('a.b')).toBeNull();
   });
 
   it('verifies a pack with Apple, whatever the app’s copy of the receipt says', async () => {
     const { store, fetch } = apple({ 'production /inApps/v1/transactions/2000000123': { status: 200, body: { signedTransactionInfo: jws(pack()) } } });
     // the app's copy claims a dearer pack; Apple's answer is what counts
-    const r = await store.verify(jws(pack({ productId: 'app.hevalo.zer.6500' })), 'app.hevalo.zer.500');
+    const r = await store.verify(chain.sign(pack({ productId: 'app.hevalo.zer.6500' })), 'app.hevalo.zer.500');
     expect(r).toMatchObject({
       valid: true,
       transactionId: '2000000123',
@@ -116,7 +134,7 @@ describe('the App Store client', () => {
         body: { data: [{ lastTransactions: [{ originalTransactionId: '2000000800', status: 1, signedTransactionInfo: jws(renewed), signedRenewalInfo: jws({ autoRenewStatus: 1 }) }] }] },
       },
     });
-    const r = await store.verify('2000000900', 'app.hevalo.plus.yearly');
+    const r = await store.verify(chain.sign(plan()), 'app.hevalo.plus.yearly');
     expect(r.subscription).toEqual({
       key: '2000000800',
       productId: 'app.hevalo.plus.yearly',
@@ -135,7 +153,7 @@ describe('the App Store client', () => {
           status: 200,
           body: { data: [{ lastTransactions: [{ originalTransactionId: '2000000800', status: 1, signedTransactionInfo: jws(plan(over)) }] }] },
         },
-      }).store.verify('2000000900', 'app.hevalo.plus.yearly');
+      }).store.verify(chain.sign(plan()), 'app.hevalo.plus.yearly');
     expect((await answer({ offerType: 1, offerDiscountType: 'FREE_TRIAL', price: 0 })).subscription?.trial).toBe(true);
     expect((await answer({ price: 77990 })).subscription?.trial).toBe(false);
   });
