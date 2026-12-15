@@ -31,7 +31,6 @@
 }
 /* Over the ring while today's game is in front; it keeps its line when another is, so the ring never moves. */
 .gp-today {
-  margin-bottom: calc(var(--space-2) * -1);
   text-align: center;
   transition: opacity var(--dur) var(--ease-out);
 }

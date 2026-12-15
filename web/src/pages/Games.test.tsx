@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { screen, within } from '@testing-library/react';
+import { fireEvent, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Route, Routes, useLocation } from 'react-router-dom';
 import { Games, featuredGame, ringStampWidth, type GameEntry } from './Games';
@@ -136,6 +136,56 @@ describe('Games hub', () => {
     await userEvent.click(about);
     await userEvent.click(within(ringOf()).getByRole('button', { name: '2 of 3: Peyvên Hevserwa' }));
     expect(document.querySelector('.gp-ring-card.is-flipped')).toBeNull();
+  });
+
+  it('settles a turning ring that a tap catches on the nearest stamp, and does not turn that stamp over', async () => {
+    signIn();
+    renderApp(<Games />, ['/app/games']);
+    await screen.findByRole('link', { name: 'Pêşbaziya Nivîsandinê, Play' });
+    // Motion on, the ring's frames run one at a time, and a press carries its button as a browser's does.
+    vi.stubGlobal(
+      'PointerEvent',
+      class extends MouseEvent {
+        readonly pointerId: number;
+        readonly pointerType: string;
+        constructor(type: string, init: PointerEventInit = {}) {
+          super(type, init);
+          this.pointerId = init.pointerId ?? 0;
+          this.pointerType = init.pointerType ?? '';
+        }
+      },
+    );
+    vi.stubGlobal('matchMedia', (query: string) => ({ matches: false, media: query, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {} }));
+    let queued: FrameRequestCallback[] = [];
+    let now = performance.now();
+    vi.stubGlobal('requestAnimationFrame', (run: FrameRequestCallback) => queued.push(run));
+    vi.stubGlobal('cancelAnimationFrame', () => {
+      queued = [];
+    });
+    const frames = (most: number): void => {
+      for (let i = 0; i < most && queued.length > 0; i++) {
+        const due = queued;
+        queued = [];
+        now += 16;
+        due.forEach((run) => run(now));
+      }
+    };
+    const drum = document.querySelector<HTMLElement>('.gp-ring-drum')!;
+    const turned = (): number => Number(/rotateY\((-?[\d.e-]+)deg\)/.exec(drum.style.transform)?.[1] ?? NaN);
+    // Today's game is the third stamp, so one stamp's turn is half the drum's.
+    const step = -turned() / 2;
+
+    fireEvent.click(screen.getByRole('button', { name: 'Previous game' }));
+    frames(6);
+    expect(Number.isInteger(Math.round((turned() / step) * 1e6) / 1e6)).toBe(false);
+    const stage = document.querySelector<HTMLElement>('.gp-ring-stage')!;
+    fireEvent.pointerDown(stage, { pointerId: 1, pointerType: 'touch', button: 0, clientX: 100 });
+    fireEvent.pointerUp(stage, { pointerId: 1, pointerType: 'touch', button: 0, clientX: 100 });
+    fireEvent.click(within(frontStamp()).getByRole('button', { name: /^About / }));
+    expect(document.querySelector('.gp-ring-card.is-flipped')).toBeNull();
+    frames(500);
+    expect(queued).toHaveLength(0);
+    expect(Math.abs(turned() / step - Math.round(turned() / step))).toBeLessThan(1e-6);
   });
 
   it('has no filter to work: a handful of games is read faster than a control that sorts them', async () => {

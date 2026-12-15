@@ -195,7 +195,8 @@ export function StampRing({
   };
 
   // ---- dragging, flicking and the wheel --------------------------------------------------
-  const drag = useRef<{ id: number; x: number; from: number; moved: boolean; trail: Array<{ at: number; time: number }> } | null>(null);
+  // `caught` says the press stopped a turning ring, which it then only settles, as a scrolling list is caught.
+  const drag = useRef<{ id: number; x: number; from: number; moved: boolean; caught: boolean; trail: Array<{ at: number; time: number }> } | null>(null);
   const swallowClick = useRef(false);
   const stampPx = width * DRAG_STAMP;
 
@@ -203,8 +204,9 @@ export function StampRing({
     // A drag that ended off the ring never got its click, so a new press starts with nothing to swallow.
     swallowClick.current = false;
     if (e.button !== 0 || count < 2) return;
+    const caught = heading.current !== null;
     hold();
-    drag.current = { id: e.pointerId, x: e.clientX, from: position.current, moved: false, trail: [{ at: position.current, time: e.timeStamp }] };
+    drag.current = { id: e.pointerId, x: e.clientX, from: position.current, moved: false, caught, trail: [{ at: position.current, time: e.timeStamp }] };
   };
   const onPointerMove = (e: React.PointerEvent<HTMLDivElement>): void => {
     const d = drag.current;
@@ -230,7 +232,15 @@ export function StampRing({
     const d = drag.current;
     if (!d || d.id !== e.pointerId) return;
     drag.current = null;
-    if (!d.moved) return;
+    if (!d.moved) {
+      // A tap or a page scroll that stopped the ring mid-turn leaves it on the nearest stamp, never between two; the tap
+      // that caught it is not also a press on the stamp under it.
+      if (d.caught || position.current !== Math.round(position.current)) {
+        swallowClick.current = d.caught && !cancelled;
+        settle(ringSettle(position.current, 0, count));
+      }
+      return;
+    }
     swallowClick.current = !cancelled;
     const first = d.trail[0]!;
     const last = d.trail[d.trail.length - 1]!;

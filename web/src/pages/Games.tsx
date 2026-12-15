@@ -152,12 +152,13 @@ function useRoom(): [React.RefObject<HTMLDivElement | null>, number] {
 }
 
 /**
- * The front game's ways in as buttons under the ring: the first solid, a second quiet. Signed out, every game needs an
- * account for its score, so the one button leads to signing in.
+ * The front game's ways in as buttons under the ring: the first solid, a second quiet, side by side so the row keeps
+ * its height as the ring turns. Signed out, every game needs an account for its score, so the one button leads to
+ * signing in.
  */
 function Ways({ game, signedIn }: { game: GameEntry; signedIn: boolean }): React.JSX.Element {
   const t = useT();
-  // A teen whose parent switched online games off keeps the solo ways in, and is told why the others are gone.
+  // A teen whose parent switched online games off keeps the solo ways in; the note under the ring says why.
   const onlineOff = useParentalOff('games');
   if (!signedIn) {
     return (
@@ -172,7 +173,6 @@ function Ways({ game, signedIn }: { game: GameEntry; signedIn: boolean }): React
   const ways = onlineOff ? game.ways.filter((w) => w.labelKey !== 'games.mode.online') : game.ways;
   return (
     <div className="gp-ways">
-      {onlineOff && ways.length < game.ways.length && <ParentalNote compact />}
       {ways.map((way, i) => (
         // Named with the game, since "Play" alone names no game.
         <Link key={way.href} to={way.href} className={`btn btn-lg ${i === 0 ? 'btn-primary' : 'btn-secondary'}`} aria-label={`${name}, ${t(way.labelKey)}`}>
