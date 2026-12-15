@@ -26,7 +26,7 @@ export function bedtimeLabel(bedtime: Bedtime | null, t: Translate, locale: Loca
 }
 
 /** Whether the phone has the words to write dates in this language; without them (Kurdish, often) it would use another's. */
-function namesDates(locale: Locale): boolean {
+export function namesDates(locale: Locale): boolean {
   try {
     return Intl.DateTimeFormat.supportedLocalesOf([locale]).length > 0;
   } catch {

@@ -4,7 +4,7 @@ import { useNavigation } from '@react-navigation/native';
 import { questRows, type LeagueView } from '@kurda/shared';
 import { useFocusRead } from '../api/focusRead';
 import { useAuth } from '../auth/AuthContext';
-import { DailyBody } from '../daily/DailySheet';
+import { DailyBody, STEP_TITLE, type DailyStep } from '../daily/DailySheet';
 import type { Today } from '../daily/today';
 import { formatNumber } from '../i18n/format';
 import { useI18n } from '../i18n/I18nContext';
@@ -64,7 +64,7 @@ export function TodaySheet({
 }): React.JSX.Element {
   const { t } = useI18n();
   const navigation = useNavigation<RootNavigation>();
-  const [step, setStep] = useState<'view' | 'insights'>('view');
+  const [step, setStep] = useState<DailyStep>('view');
   useEffect(() => {
     if (visible) setStep('view');
   }, [visible]);
@@ -72,8 +72,8 @@ export function TodaySheet({
     <BottomSheet
       visible={visible}
       onClose={onClose}
-      title={step === 'insights' ? t('daily.insights.title') : t('learn.today.title')}
-      onBack={step === 'insights' ? () => setStep('view') : undefined}
+      title={step === 'view' ? t('learn.today.title') : t(STEP_TITLE[step])}
+      onBack={step === 'view' ? undefined : () => setStep('view')}
       contentStyle={styles.scroller}
       testID="today-sheet"
     >
@@ -82,6 +82,7 @@ export function TodaySheet({
           at={at}
           step={step}
           onInsights={() => setStep('insights')}
+          onRest={() => setStep('rest')}
           today={today}
           quests={quests}
           weekly={weekly}
@@ -103,6 +104,7 @@ function TodayBody({
   at,
   step,
   onInsights,
+  onRest,
   today,
   quests,
   weekly,
@@ -112,8 +114,9 @@ function TodayBody({
   onLearn,
 }: {
   at: TodayPart;
-  step: 'view' | 'insights';
+  step: DailyStep;
   onInsights: () => void;
+  onRest: () => void;
   today: Today;
   quests: QuestToday;
   weekly: boolean;
@@ -139,6 +142,7 @@ function TodayBody({
       today={today}
       step={step}
       onInsights={onInsights}
+      onRest={onRest}
       onLearn={onLearn}
       weekly={weekly}
       scrollRef={scroll}

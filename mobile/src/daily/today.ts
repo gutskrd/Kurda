@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { weekStartsOn, type TodayWeek } from '@kurda/shared';
+import { weekStartsOn, type StreakHolds, type TodayWeek } from '@kurda/shared';
 import { useAuth } from '../auth/AuthContext';
 import { useI18n } from '../i18n/I18nContext';
 import type { DailyStatus } from '../rewards/daily';
@@ -13,6 +13,8 @@ export interface TodayView extends TodayWeek {
   dailyStreak?: boolean;
   /** The learner's last day with a finished lesson or practice ('YYYY-MM-DD'), null before the first; absent on an older server. */
   lastLearnedOn?: string | null;
+  /** The weekly rest day and breaks; absent on an older server, which has neither. */
+  holds?: StreakHolds;
 }
 
 /** Whether a lesson or practice was finished today: the day's own row, or the daily reward's word on an older server. */
@@ -20,8 +22,8 @@ export function learnedToday(view: TodayView): boolean {
   return view.days.find((d) => d.date === view.today)?.learned ?? view.daily.learnedToday ?? false;
 }
 
-/** What a claim or a restore changed, shown until the server's next answer says it. */
-type Change = Partial<Pick<TodayView, 'streak' | 'daily'>>;
+/** What a claim, a restore or a rest day changed, shown until the server's next answer says it. */
+type Change = Partial<Pick<TodayView, 'streak' | 'daily' | 'holds'>>;
 
 export interface Today {
   view: TodayView | null;

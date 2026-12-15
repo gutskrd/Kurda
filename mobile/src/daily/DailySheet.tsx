@@ -38,15 +38,17 @@ import { layout, radii, spacing, typography, wash } from '../theme/tokens';
 import { DailyZer } from './DailyZer';
 import { Insights } from './Insights';
 import { RepairOffer, Restored, takeWonBack } from './Repair';
+import { RestRow, RestStep } from './RestDays';
 import type { Today, TodayView } from './today';
 import { WeekRow, thisWeek } from './WeekRow';
 
 /**
  * The daily view, as on the website: one sheet for the streak and the daily Zêr, opened from the home card, Learn's
  * fire and the profile. The fire with the streak under it, this week's days, today's Zêr, the week's stats, what the
- * insights say, the latest badge, and quietly the freezes, a restore while one is offered, the longest streak and the
- * fire's stages. The insights open as a second step in the same sheet, with a ‹ back. `onStreak` hands a restored
- * streak to the opener; `onLearn` is the way to a lesson when today's Zêr waits for one.
+ * insights say, the latest badge, the rest day and breaks, and quietly the freezes, a restore while one is offered, the
+ * longest streak and the fire's stages. The insights and the rest day open as further steps in the same sheet, with a
+ * ‹ back. `onStreak` hands a restored streak to the opener; `onLearn` is the way to a lesson when today's Zêr waits for
+ * one.
  */
 export function DailySheet({
   visible,
@@ -62,7 +64,7 @@ export function DailySheet({
   onLearn?: () => void;
 }): React.JSX.Element {
   const { t } = useI18n();
-  const [step, setStep] = useState<'view' | 'insights'>('view');
+  const [step, setStep] = useState<DailyStep>('view');
   useEffect(() => {
     if (visible) setStep('view');
   }, [visible]);
@@ -70,8 +72,8 @@ export function DailySheet({
     <BottomSheet
       visible={visible}
       onClose={onClose}
-      title={step === 'insights' ? t('daily.insights.title') : t('profile.stat.streak')}
-      onBack={step === 'insights' ? () => setStep('view') : undefined}
+      title={step === 'view' ? t('profile.stat.streak') : t(STEP_TITLE[step])}
+      onBack={step === 'view' ? undefined : () => setStep('view')}
       contentStyle={styles.scroller}
       testID="daily-sheet"
     >
@@ -80,6 +82,7 @@ export function DailySheet({
           today={today}
           step={step}
           onInsights={() => setStep('insights')}
+          onRest={() => setStep('rest')}
           onStreak={onStreak}
           onLearn={
             onLearn
@@ -95,6 +98,12 @@ export function DailySheet({
   );
 }
 
+/** The sheet's steps: the view, and the two it opens. */
+export type DailyStep = 'view' | 'insights' | 'rest';
+
+/** The title a sheet shows over each further step. */
+export const STEP_TITLE: Record<Exclude<DailyStep, 'view'>, TranslationKey> = { insights: 'daily.insights.title', rest: 'daily.rest.title' };
+
 /**
  * The open sheet's content, mounted only while open, so the just-restored state is forgotten on close. Home's day sheet
  * puts its painting on `top` and its own parts `after`, and with `weekly` counts this week's learned days for anyone not
@@ -104,6 +113,7 @@ export function DailyBody({
   today,
   step,
   onInsights,
+  onRest,
   onStreak,
   onLearn,
   top,
@@ -112,8 +122,10 @@ export function DailyBody({
   scrollRef,
 }: {
   today: Today;
-  step: 'view' | 'insights';
+  step: DailyStep;
   onInsights: () => void;
+  /** Opens the rest day's step; without it the row is left out. */
+  onRest?: () => void;
   onStreak?: (streak: Streak) => void;
   onLearn?: () => void;
   top?: ReactNode;
@@ -149,9 +161,16 @@ export function DailyBody({
       </SheetScrollView>
     );
   }
+  if (step === 'rest' && view.holds) {
+    return (
+      <SheetScrollView contentContainerStyle={styles.body} showsVerticalScrollIndicator={false}>
+        <RestStep holds={view.holds} today={view.today} weekStart={view.weekStart} onChange={(holds) => today.change({ holds })} />
+      </SheetScrollView>
+    );
+  }
   const streak = restored ?? view.streak;
   const offer = restored || weekly ? null : (view.streak.repair ?? null);
-  const week = thisWeek(view.days, view.today, view.weekStart);
+  const week = thisWeek(view.days, view.today, view.weekStart, view.holds);
   return (
     <SheetScrollView ref={scrollRef} contentContainerStyle={styles.body} showsVerticalScrollIndicator={false} testID="daily-scroll">
       {top}
@@ -188,6 +207,8 @@ export function DailyBody({
         </Row>
       ) : null}
       {view.badge ? <LatestBadge badge={view.badge} /> : null}
+      {/* Only where the day count shows, since a rest day keeps a count going. */}
+      {!weekly && view.holds && onRest ? <RestRow holds={view.holds} today={view.today} onOpen={onRest} /> : null}
       {weekly ? null : <FreezeLine streak={streak} />}
       {weekly ? null : <FireSteps days={streak.current} longest={streak.longest} />}
       {after}

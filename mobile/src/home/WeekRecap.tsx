@@ -176,7 +176,13 @@ export function WeekRecapCard({ recap, onPutAway }: { recap: WeekRecap; onPutAwa
                     { backgroundColor: state === 'learned' ? colors.gold : state === 'kept' ? ice.wash : colors.controlTrack },
                   ]}
                 >
-                  {state === 'learned' ? <Icon name="check" size={16} color={colors.textOnGold} /> : state === 'kept' ? <Icon name="ice" size={16} color={ice.deep} /> : null}
+                  {state === 'learned' ? (
+                    <Icon name="check" size={16} color={colors.textOnGold} />
+                  ) : state === 'kept' ? (
+                    <Icon name="ice" size={16} color={ice.deep} />
+                  ) : state === 'rest' ? (
+                    <Icon name="moon" size={15} color={colors.textSecondary} />
+                  ) : null}
                 </View>
               </View>
             );
