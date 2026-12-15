@@ -45,13 +45,12 @@ describe('the library', () => {
     const featured = shelf('Featured');
     expect(within(featured).getByRole('link', { name: 'Şengê û Pengê, Read' })).toHaveAttribute('href', '/app/learn/stories/senge-u-penge');
     // A story's words are marked as Kurdish; its level is a plain name, never a CEFR letter.
-    expect(featured.querySelector('.story-book-spine-title')).toHaveAttribute('lang', 'ku');
+    expect(featured.querySelector('.story-display-title')).toHaveAttribute('lang', 'ku');
     expect(within(featured).getByText('Beginner · ~4 min')).toBeInTheDocument();
     expect(within(featured).queryByText('A2')).toBeNull();
-    expect(featured.querySelectorAll('.story-book-spine-mark > i.is-on')).toHaveLength(2);
     // A story without a chosen cover lies on its own rug; one with a cover wears its picture.
-    expect(featured.querySelector('.story-book-cover img')).toHaveAttribute('src', `/cosmetics/backgrounds/${storyRugFor('senge-u-penge').file}`);
-    expect(shelf('Bookmarks').querySelector('.story-book-cover img')).toHaveAttribute('src', '/cosmetics/backgrounds/made-06-gola-sin.webp');
+    expect(featured.querySelector('.story-display-book.is-front img')).toHaveAttribute('src', `/cosmetics/backgrounds/${storyRugFor('senge-u-penge').file}`);
+    expect(shelf('Bookmarks').querySelector('.story-display-book.is-front img')).toHaveAttribute('src', '/cosmetics/backgrounds/made-06-gola-sin.webp');
 
     // A story part-read stands on the plinth with how far in the reader is and how long is left.
     const display = shelf('Continue reading');
@@ -84,8 +83,8 @@ describe('the library', () => {
     // Back on the shelves, it stands with the reader's other bookmarks.
     await userEvent.click(screen.getByRole('button', { name: 'Remove Animal fables' }));
     const bookmarks = await screen.findByRole('region', { name: 'Bookmarks' });
-    expect(within(bookmarks).getByRole('button', { name: 'Şengê û Pengê, Read' })).toBeInTheDocument();
-    expect(within(bookmarks).getByRole('button', { name: 'Dara Tûyê, Intermediate' })).toBeInTheDocument();
+    expect(within(bookmarks).getByRole('link', { name: 'Şengê û Pengê, Read' })).toBeInTheDocument();
+    expect([...bookmarks.querySelectorAll('.story-display-title')].map((t) => t.textContent)).toEqual(['Şengê û Pengê', 'Dara Tûyê']);
   });
 
   it('puts a refused bookmark back and says so', async () => {
@@ -345,7 +344,7 @@ describe('the library', () => {
     expect(regions().filter((n) => order.includes(n))).toEqual(order);
     const legends = shelf('Legends and history');
     expect(within(legends).getByRole('link', { name: 'Kawayê Hesinkar, Read' })).toHaveAttribute('href', '/app/learn/stories/kmr-kawaye-hesinkar');
-    expect(legends.querySelector('.story-book-cover img')).toHaveAttribute('src', '/cosmetics/backgrounds/story-kawa.webp');
+    expect(legends.querySelector('.story-display-book.is-front img')).toHaveAttribute('src', '/cosmetics/backgrounds/story-kawa.webp');
   });
 
   it('keeps the switch when a variety has no story yet, as the way to the other', async () => {

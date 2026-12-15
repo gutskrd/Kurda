@@ -1,10 +1,10 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { fireEvent, screen } from '@testing-library/react';
+import { fireEvent, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Route, Routes } from 'react-router-dom';
 import type { StoryListItem } from '@kurda/shared';
 import { jsonResponse, renderApp } from '../test/utils';
-import { ReadingShelf } from './ReadingShelf';
+import { DisplayShelf, type DisplayShelfProps } from './DisplayShelf';
 import { listItem } from './testing';
 
 afterEach(() => {
@@ -31,11 +31,21 @@ const begun = [
   listItem({ id: 'c', slug: 'bazar', title: 'بازاڕ', dialect: 'sorani', summary: 'ئێمە دەچینە بازاڕ.', me: reading({ paragraph: 1, share: 0.1 }) }),
 ];
 
-function shelf(stories: StoryListItem[] = begun) {
+/** The stories begun on their shelf, or `shelves` of any kind one under another. */
+function shelf(stories: StoryListItem[] = begun, shelves: DisplayShelfProps[] = [{ shelf: 'reading', title: 'Continue reading', stories }]) {
   vi.stubGlobal('fetch', vi.fn(async () => jsonResponse(200, {})));
   return renderApp(
     <Routes>
-      <Route path="/" element={<ReadingShelf stories={stories} />} />
+      <Route
+        path="/"
+        element={
+          <>
+            {shelves.map((d) => (
+              <DisplayShelf key={d.shelf} {...d} />
+            ))}
+          </>
+        }
+      />
       <Route path="/app/learn/stories/:slug" element={<p>the story page</p>} />
     </Routes>,
   );
@@ -122,5 +132,57 @@ describe('the display shelf of stories being read', () => {
     shelf([]);
     expect(screen.queryByRole('heading', { name: 'Continue reading' })).toBeNull();
     expect(document.querySelector('.story-display')).toBeNull();
+  });
+});
+
+/** Stories not begun, as the editors' picks hold them. */
+const fresh = [
+  listItem({ id: 'd', slug: 'roj', title: 'Roj', summary: 'Roj hiltê.' }),
+  listItem({ id: 'e', slug: 'baran', title: 'Baran', level: 2, cefr: 'A2', readingMinutes: 4 }),
+];
+
+describe('a display shelf of stories not begun', () => {
+  it('shows a new story’s level and length under the shelf and starts it from Read', async () => {
+    shelf([], [{ shelf: 'featured', title: 'Featured', stories: fresh }]);
+    const featured = screen.getByRole('region', { name: 'Featured' });
+    expect(within(featured).getByText('Roj hiltê.')).toBeInTheDocument();
+    expect(within(featured).getByText('Starter · ~2 min')).toBeInTheDocument();
+    expect(featured.querySelector('.story-display-progress')).toBeNull();
+    // Readers see a level's plain name, never the CEFR letter.
+    await userEvent.click(within(featured).getByRole('button', { name: 'Next story' }));
+    expect(within(featured).getByText('Beginner · ~4 min')).toBeInTheDocument();
+    expect(within(featured).queryByText(/A2/)).toBeNull();
+    await userEvent.click(within(featured).getByRole('link', { name: 'Baran, Read' }));
+    expect(await screen.findByText('the story page')).toBeInTheDocument();
+  });
+
+  it('goes on with a bookmarked story the reader has begun, and starts one they have not', async () => {
+    const marked = [
+      listItem({ id: 'f', slug: 'kew', title: 'Kew', readingMinutes: 6, me: reading({ bookmarked: true, paragraph: 4, share: 0.5 }) }),
+      listItem({ id: 'g', slug: 'gul', title: 'Gul', me: reading({ bookmarked: true, finishedAt: '2026-12-01T10:00:00Z', share: 1 }) }),
+    ];
+    shelf([], [{ shelf: 'bookmarks', title: 'Bookmarks', stories: marked }]);
+    const bookmarks = screen.getByRole('region', { name: 'Bookmarks' });
+    expect(within(bookmarks).getByRole('link', { name: 'Kew, Continue' })).toBeInTheDocument();
+    expect(within(bookmarks).getByText('50% read · 3 min left')).toBeInTheDocument();
+    await userEvent.click(within(bookmarks).getByRole('button', { name: 'Next story' }));
+    // A story read to its end is begun no longer: it starts again from Read.
+    expect(within(bookmarks).getByRole('link', { name: 'Gul, Read' })).toBeInTheDocument();
+  });
+
+  it('offers the whole list behind a shelf, and each shelf keeps its own book on the plinth', async () => {
+    const seeAll = vi.fn();
+    shelf([], [
+      { shelf: 'featured', title: 'Featured', stories: fresh },
+      { shelf: 'recent', title: 'Recently added', stories: [listItem({ id: 'h', slug: 'befr', title: 'Befr' }), listItem({ id: 'i', slug: 'ba', title: 'Ba' })], seeAll },
+    ]);
+    expect(within(screen.getByRole('region', { name: 'Featured' })).queryByRole('button', { name: 'See all' })).toBeNull();
+    const recent = screen.getByRole('region', { name: 'Recently added' });
+    await userEvent.click(within(recent).getByRole('button', { name: 'See all' }));
+    expect(seeAll).toHaveBeenCalledTimes(1);
+
+    await userEvent.click(within(recent).getByRole('button', { name: 'Next story' }));
+    const plinths = [...document.querySelectorAll<HTMLElement>('.story-display-book.is-front')].map((b) => b.textContent);
+    expect(plinths).toEqual(['Roj', 'Ba']);
   });
 });

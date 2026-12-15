@@ -5,8 +5,9 @@
  * keep a spinner. `label` is the key a screen reader hears, defaulting to "Loading…".
  */
 import { Fragment } from 'react';
-import { PATH_GEOMETRY, openingStops } from '@kurda/shared';
+import { PATH_GEOMETRY, displaySize, openingStops } from '@kurda/shared';
 import { Skeleton, SkeletonButton, SkeletonRegion, SkeletonText } from './Skeleton';
+import { useRingRoom } from '../games/ringRoom';
 import { useT } from '../i18n/I18nProvider';
 import type { MessageKey } from '../i18n/en';
 
@@ -526,24 +527,33 @@ export function StoryListSkeleton({ count = 6, label }: { count?: number; label?
   );
 }
 
-/** The library's bookcase: two shelves of spines in the case's own dark, a name above each. */
+/** The library's shelves: two display shelves, each a book on its plinth with its lines under it, in the shelves' sizes. */
 export function StoryLibrarySkeleton({ label }: { label?: MessageKey }): React.JSX.Element {
   const t = useT();
+  const [box, room] = useRingRoom();
+  const size = displaySize(room);
+  const stage = {
+    '--display-width': `${size.width}px`,
+    '--display-height': `${size.height}px`,
+    '--plinth-width': `${size.plinth.width}px`,
+    '--plinth-top': `${size.plinth.top}px`,
+    '--plinth-front': `${size.plinth.front}px`,
+    height: `${size.stage}px`,
+  } as React.CSSProperties;
   return (
     <SkeletonRegion label={t(label ?? 'common.loading')}>
-      <div className="story-bookcase scheme-night">
+      <div ref={box}>
         {times(2, (row) => (
-          <div className="story-shelf-unit" key={row}>
-            <div className="story-shelf-head">
+          <div className="story-display-section" key={row}>
+            <div className="story-display-head">
               <Skeleton line w={row === 0 ? 112 : 136} />
             </div>
-            <div className="story-shelf-stand">
-              <ul className="story-shelf-books">
-                {times(9, (i) => (
-                  <li className="story-shelf-skeleton-spine" key={i} />
-                ))}
-              </ul>
+            <div className="story-display-skeleton-stage" style={stage}>
+              <span className="story-display-plinth" />
+              <Skeleton className="story-display-skeleton-book" />
             </div>
+            <Skeleton line w="70%" />
+            <SkeletonButton size="lg" w={240} />
           </div>
         ))}
       </div>

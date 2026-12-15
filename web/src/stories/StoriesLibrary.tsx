@@ -36,8 +36,7 @@ import { LibraryFilterBar, NO_FILTERS, isPlain, queryOf, readFilters, writeFilte
 import { rememberVariety, rememberedExtraTime, shownVariety } from './prefs';
 import { MODE_KEY, SetupSheet } from './SetupSheet';
 import { StoryCard } from './StoryCard';
-import { Bookcase, type BookcaseShelf } from './Bookcase';
-import { ReadingShelf } from './ReadingShelf';
+import { DisplayShelf, type DisplayShelfProps } from './DisplayShelf';
 import { JoinCodeForm } from '../play/JoinCode';
 import { VarietySwitch } from '../lore/LoreParts';
 import { useArrival } from '../lib/motion';
@@ -353,8 +352,8 @@ function Library(): React.JSX.Element {
 
   // Once the shelves are in, the display shelf of stories begun leads them and your progress follows it.
   const shelves = !active && !error && library !== null && library.total > 0;
-  const bookcase: BookcaseShelf[] = (layout?.shelves ?? []).map((shelf) => ({
-    key: shelf.key,
+  const displays: DisplayShelfProps[] = (layout?.shelves ?? []).map((shelf) => ({
+    shelf: shelf.key,
     stories: shelf.stories,
     title:
       shelf.key === 'legends'
@@ -385,11 +384,15 @@ function Library(): React.JSX.Element {
         <EmptyState title={t('stories.library.empty')} />
       ) : (
         <div className={arriving ? 'list-arrival rise-in' : 'list-arrival'}>
-          {/* The stories begun lead, standing on a display shelf; another set starts again at its latest. */}
-          {signedIn && layout && <ReadingShelf key={layout.reading.map((s) => s.id).join()} stories={layout.reading} />}
+          {/* The stories begun lead on their own display shelf; another set of books on a shelf starts again at its first. */}
+          {signedIn && layout && (
+            <DisplayShelf key={layout.reading.map((s) => s.id).join()} shelf="reading" title={t('stories.library.continue')} stories={layout.reading} />
+          )}
           {progress}
           {games.length > 0 && <UnfinishedGames games={games} />}
-          <Bookcase shelves={bookcase} />
+          {displays.map((d) => (
+            <DisplayShelf key={`${d.shelf}:${d.stories.map((s) => s.id).join()}`} {...d} />
+          ))}
           {layout?.allBegun && <AllBegun onAll={() => choose({ ...NO_FILTERS, sort: 'newest' })} />}
           <Categories categories={library.categories} onPick={(slug) => choose({ ...NO_FILTERS, category: slug })} />
         </div>

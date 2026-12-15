@@ -221,18 +221,17 @@ describe('StoriesView', () => {
     expect(headings).toEqual(['Continue reading', 'Featured', 'Recently added', 'Bookmarks', 'Categories', 'Play together']);
     // Begun, Bajar stands on the display shelf with how far in the reader is, and on no other shelf.
     expect(screen.getByTestId('story-display-progress').textContent).toBe('40% read · 2 min left');
-    expect(screen.queryByRole('button', { name: /^Bajar, (Read|Beginner)$/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: /^Bajar, Read$/ })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Bajar, Continue' }));
     expect(navigation.navigate).toHaveBeenLastCalledWith('StoryReader', { slug: 'bajar' });
     // Each story not begun stands on the first shelf it belongs to: Nanê Germ with the picks, not again with the newest.
     const featured = screen.getByTestId('story-shelf-featured');
-    // The open book and its Read button both say so.
-    expect(within(featured).getAllByRole('button', { name: 'Nanê Germ, Read' })).toHaveLength(2);
+    expect(within(featured).getByRole('button', { name: 'Nanê Germ, Read' })).toBeTruthy();
     expect(within(screen.getByTestId('story-shelf-recent')).queryByRole('button', { name: /^Nanê Germ/ })).toBeNull();
-    // The open book's level by a plain name, never the CEFR letter, and its minutes.
-    expect(featured.textContent).toContain('Starter · 2 min');
+    // The plinth's story by its level's plain name, never the CEFR letter, and its minutes.
+    expect(within(featured).getByTestId('story-display-facts').textContent).toBe('Starter · 2 min');
     expect(featured.textContent).not.toMatch(/\bA1\b/);
-    fireEvent.click(within(featured).getByTestId('story-shelf-featured-read'));
+    fireEvent.click(within(featured).getByTestId('story-display-read'));
     expect(navigation.navigate).toHaveBeenLastCalledWith('StoryReader', { slug: 'nane-germ' });
   });
 
@@ -245,7 +244,7 @@ describe('StoriesView', () => {
     testAuth.client = c;
     renderWithProviders(<StoriesView />);
     expect(await screen.findByText('You’ve started every story on these shelves.')).toBeTruthy();
-    expect(screen.queryByTestId('story-bookcase')).toBeNull();
+    expect(screen.queryByTestId('story-shelf-featured')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'All stories' }));
     expect(await screen.findByText('1 story found')).toBeTruthy();
     expect(lists(c)).toEqual(['/stories?dialect=kurmanci&sort=newest&limit=24']);
@@ -262,8 +261,8 @@ describe('StoriesView', () => {
     const shelf = screen.getByTestId('story-shelf-legends');
     // The shelf's name says the category once; no book repeats it.
     expect(within(shelf).getAllByText('Legends and history')).toHaveLength(1);
-    expect(within(shelf).getAllByRole('button', { name: 'Kawayê Hesinkar, Read' })).toHaveLength(2);
-    fireEvent.click(within(shelf).getByTestId('story-shelf-legends-read'));
+    expect(within(shelf).getByRole('button', { name: 'Kawayê Hesinkar, Read' })).toBeTruthy();
+    fireEvent.click(within(shelf).getByTestId('story-display-read'));
     expect(navigation.navigate).toHaveBeenCalledWith('StoryReader', { slug: 'kmr-kawaye-hesinkar' });
   });
 
@@ -521,7 +520,7 @@ describe('StoriesView', () => {
     expect(chosen()).toEqual(['Soranî']);
     expect(kept()).toBe('sorani');
     const recent = screen.getByTestId('story-shelf-recent');
-    expect(within(recent).getAllByRole('button', { name: 'بازاڕ, Read' })).toHaveLength(2);
+    expect(within(recent).getByRole('button', { name: 'بازاڕ, Read' })).toBeTruthy();
     expect(within(recent).queryByRole('button', { name: /^Nanê Germ/ })).toBeNull();
     expect(screen.queryByRole('heading', { name: 'Featured' })).toBeNull();
     expect(screen.getByRole('button', { name: 'All stories, 1' })).toBeTruthy();
@@ -646,7 +645,7 @@ describe('StoriesView', () => {
     // Back on the shelves, both stand on the Bookmarks shelf.
     fireEvent.click(screen.getByRole('button', { name: 'Clear filters' }));
     const bookmarks = await screen.findByTestId('story-shelf-bookmarks');
-    const titles = within(bookmarks).getAllByTestId(/^story-book/).map((b) => b.getAttribute('aria-label')!.split(',')[0]);
+    const titles = within(bookmarks).getAllByText(/^(Nanê Germ|بازاڕ)$/).map((b) => b.textContent);
     expect(titles.sort()).toEqual(['Nanê Germ', 'بازاڕ']);
   });
 

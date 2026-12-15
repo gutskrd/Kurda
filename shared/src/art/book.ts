@@ -1,8 +1,7 @@
 /**
- * Books as both apps draw them. The stories being read stand on a display shelf with their covers to the reader: one on a
+ * Books as both apps draw them. Every shelf of the library is a display shelf with the covers to the reader: one book on a
  * plinth in the middle, the next ones beside it and cut off by the column's edges, and a swipe brings another onto the
- * plinth. The stories not read yet stand on shelves as on the front page: spines out, with one turned to show its cover.
- * A place on the display shelf is a fractional index, as on the games' ring.
+ * plinth. A place on the display shelf is a fractional index, as on the games' ring.
  */
 import { HUES, type HueName } from '../hues.js';
 import { PAGE, type ThemeScheme } from '../themes.js';
@@ -116,27 +115,6 @@ export function displayFront(position: number, count: number): number {
 export function displaySettle(position: number, velocity: number, count: number): number {
   const coast = Math.max(-2, Math.min(2, velocity * 0.2));
   return displayFront(position + coast, count);
-}
-
-/** A shelf laid out for a column `column` wide, in pixels. */
-export interface ShelfSize {
-  /** the turned-out book's cover width */
-  cover: number;
-  /** every book's height */
-  height: number;
-  /** a closed book's spine: room for its title read up the spine */
-  spine: number;
-  /** the air between two books */
-  gap: number;
-}
-
-/** Never wider than this, so a cover stays a book in the hand on a wide screen. */
-const SHELF_COVER_MOST = 196;
-
-/** Half the column for the open cover, the spines beside it a fifth of that, as on the front page's shelf. */
-export function shelfSize(column: number): ShelfSize {
-  const cover = Math.max(96, Math.round(Math.min(SHELF_COVER_MOST, column * 0.5)));
-  return { cover, height: Math.round((cover * 4) / 3), spine: Math.max(30, Math.round(cover * 0.2)), gap: Math.max(4, Math.round(cover * 0.04)) };
 }
 
 function clamp01(value: number): number {

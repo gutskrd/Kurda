@@ -22,10 +22,12 @@ import { sectionLabel } from '../theme/fonts';
 import { ClayButton } from '../theme/glass';
 import { Icon } from '../theme/Icon';
 import { Pressable } from '../theme/Pressable';
+import { Skeleton, SkeletonText } from '../theme/Skeleton';
 import { Text } from '../theme/Text';
 import { useTheme } from '../theme/ThemeProvider';
 import { radii, spacing, typography } from '../theme/tokens';
 import { StoryCover } from './covers';
+import { levelName } from './labels';
 import { minutesLeft } from './reading';
 import { storyTextProps, storyTextStyle } from './storyText';
 
@@ -50,20 +52,31 @@ const near = (i: number, at: number): boolean => Math.abs(i - at) <= DRAWN;
 const BAR_WIDTH = 56;
 const BAR_HEIGHT = 4;
 
+export interface DisplayShelfProps {
+  /** The shelf's key in the library's layout (shared story-shelves.ts), or `reading` for the stories begun. */
+  shelf: string;
+  /** In the reader's language. */
+  title: string;
+  stories: readonly StoryListItem[];
+  /** Opens the whole list this shelf is drawn from, when there is one. */
+  seeAll?: () => void;
+  onOpen: (story: StoryListItem) => void;
+}
+
 /**
- * The stories the reader has begun, standing on a display shelf with their covers out, as on the website
- * (web/src/stories/ReadingShelf) from the shared art/book.ts: the latest read stands on a plinth in the middle and the
- * next ones beside it, cut off by the column's edges in reading order. A swipe or a flick moves the row and it settles
- * with a book on the plinth, with a light tick as each arrives; a tap on a book beside the plinth brings it there, and a
- * tap on the one on it opens it. Under the shelf, what that story is about, how far in the reader is, and one button
- * that goes on with it, between the arrows.
+ * One shelf of the library, its stories standing with their covers out, as on the website (web/src/stories/DisplayShelf)
+ * from the shared art/book.ts: the first stands on a plinth in the middle and the next ones beside it, cut off by the
+ * column's edges in reading order. A swipe or a flick moves the row and it settles with a book on the plinth, with a
+ * light tick as each arrives; a tap on a book beside the plinth brings it there, and a tap on the one on it opens it.
+ * Under the shelf, what that story is about, then how far in the reader is for a story begun or its level and length
+ * for a new one, and one button that goes on with it or starts it, between the arrows.
  *
  * Every book follows one animated position through curves sampled from the shared maths, so a move runs on the native
  * thread. The shelf takes a sideways swipe and gives an upright one back to the page, so the page still scrolls over
  * it; it finds the book under a tap from where it landed. Only the books near the plinth are drawn, so a long row costs
  * no more than a short one. For a screen reader it is one adjustable control whose activation opens the plinth's story.
  */
-export function ReadingShelf({ stories, onOpen }: { stories: readonly StoryListItem[]; onOpen: (story: StoryListItem) => void }): React.JSX.Element | null {
+export function DisplayShelf({ shelf, title, stories, seeAll, onOpen }: DisplayShelfProps): React.JSX.Element | null {
   const { t } = useI18n();
   const { colors } = useTheme();
   const dir = useDirection();
@@ -218,7 +231,9 @@ export function ReadingShelf({ stories, onOpen }: { stories: readonly StoryListI
 
   if (!current) return null;
   const place = (i: number): string => t('games.ring.place', { n: i + 1, total: count });
-  const label = t('stories.continue');
+  // A story begun goes on where the reader stopped; any other starts at its beginning.
+  const goesOn = shelf === 'reading' || isBegun(current);
+  const label = t(goesOn ? 'stories.continue' : 'stories.overview.read');
   const plinth = DISPLAY_PLINTH[colors.scheme];
 
   const onAction = (e: AccessibilityActionEvent): void => {
@@ -228,15 +243,23 @@ export function ReadingShelf({ stories, onOpen }: { stories: readonly StoryListI
   };
 
   return (
-    <View style={styles.section}>
-      <Text style={[sectionLabel, styles.heading, { color: colors.textSecondary }]} accessibilityRole="header">
-        {t('stories.library.continue')}
-      </Text>
+    <View style={styles.section} testID={`story-shelf-${shelf}`}>
+      <View style={[styles.head, { flexDirection: dir.row }]}>
+        <Text style={[sectionLabel, styles.heading, dir.text, { color: colors.textSecondary }]} accessibilityRole="header" numberOfLines={1}>
+          {title}
+        </Text>
+        {seeAll ? (
+          <Pressable onPress={seeAll} accessibilityRole="button" reach="open" style={[styles.all, { flexDirection: dir.row }]} testID={`story-shelf-${shelf}-all`}>
+            <Text style={[styles.allText, { color: colors.textSecondary }]}>{t('feed.seeAllSaved')}</Text>
+            <Icon name="chevron-right" size={14} color={colors.textSecondary} style={dir.flip} />
+          </Pressable>
+        ) : null}
+      </View>
       <View
         {...swipe.panHandlers}
         accessible
         accessibilityRole="adjustable"
-        accessibilityLabel={t('stories.library.continue')}
+        accessibilityLabel={title}
         aria-valuetext={`${place(at)}: ${current.title}`}
         accessibilityHint={current.summary ?? undefined}
         accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }, { name: 'activate' }]}
@@ -266,16 +289,22 @@ export function ReadingShelf({ stories, onOpen }: { stories: readonly StoryListI
         </View>
       </View>
 
-      {/* What the plinth's story is about, how far in the reader is, and the one thing to do, between the arrows. */}
+      {/* What the plinth's story is about, how far in the reader is or how long it is, and the one thing to do, between the arrows. */}
       <Text style={[styles.about, storyTextStyle(current.dialect), styles.centred, { color: colors.textSecondary, maxWidth: column }]} numberOfLines={2} {...storyTextProps(current.dialect)}>
         {current.summary ?? ''}
       </Text>
-      <Progress story={current} />
+      {goesOn ? (
+        <Progress story={current} />
+      ) : (
+        <Text style={[styles.facts, { color: colors.textSecondary }]} testID="story-display-facts">
+          {levelName(current.level, t)} · {t('stories.minutes', { count: current.readingMinutes })}
+        </Text>
+      )}
       <View style={[styles.go, { flexDirection: dir.row }]}>
         {count > 1 ? <Arrow way="back" label={t('stories.stack.previous')} disabled={at === 0} onPress={() => turn(-1)} /> : null}
         <ClayButton
           label={label}
-          // Named with the story, since "Continue" alone names none.
+          // Named with the story, since "Continue" or "Read" alone names none.
           accessibilityLabel={`${current.title}, ${label}`}
           tone="primary"
           size="large"
@@ -287,6 +316,36 @@ export function ReadingShelf({ stories, onOpen }: { stories: readonly StoryListI
       </View>
     </View>
   );
+}
+
+/** The shape of a shelf while the library loads: its name, a book on its plinth, and the lines under it. */
+export function DisplayShelfSkeleton({ wide }: { wide?: boolean }): React.JSX.Element {
+  const { colors } = useTheme();
+  const dir = useDirection();
+  const { width: windowWidth } = useWindowDimensions();
+  const { column } = ringRoom(windowWidth);
+  const size = displaySize(column);
+  const plinth = DISPLAY_PLINTH[colors.scheme];
+  return (
+    <View style={styles.section}>
+      <View style={[styles.head, { flexDirection: dir.row }]}>
+        <SkeletonText size={typography.sizes.text} width={wide ? 132 : 96} />
+      </View>
+      <View style={{ width: column, height: size.stage }}>
+        <Plinth size={size} left={(column - size.plinth.width) / 2} face={plinth.face} side={plinth.side} />
+        <View style={[styles.book, { left: (column - size.width) / 2, bottom: size.plinth.front + size.plinth.top / 2 }]}>
+          <Skeleton width={size.width} height={size.height} radius={Math.round(size.width * 0.07)} />
+        </View>
+      </View>
+      <SkeletonText size={typography.sizes.text} width={Math.round(column * 0.7)} />
+      <Skeleton width={Math.min(240, column - 2 * (ARROW + spacing.ms))} height={ARROW} radius={radii.pill} />
+    </View>
+  );
+}
+
+/** Whether the reader has begun a story and not finished it, as the bookmarks' shelf may hold. */
+function isBegun(story: StoryListItem): boolean {
+  return (story.me?.share ?? 0) > 0 && !story.me?.finishedAt;
 }
 
 /** How far into the plinth's story the reader is, as a line that fills and in words. */
@@ -407,7 +466,11 @@ function Arrow({ way, label, disabled, onPress }: { way: 'back' | 'on'; label: s
 
 const styles = StyleSheet.create({
   section: { alignItems: 'center', gap: spacing.ms, marginBottom: spacing.lg },
-  heading: { textAlign: 'center' },
+  // The shelf's name at the start of the line and, when there is one, the way to the whole list at its end.
+  head: { alignSelf: 'stretch', alignItems: 'center', justifyContent: 'space-between', gap: spacing.ms, minHeight: 44, marginBottom: -spacing.sm },
+  heading: { flexShrink: 1 },
+  all: { alignItems: 'center', gap: spacing.xs, minHeight: 44, paddingHorizontal: spacing.sm, marginEnd: -spacing.sm },
+  allText: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
   stage: { overflow: 'hidden' },
   plinth: { position: 'absolute', bottom: 0 },
   plinthFront: { borderBottomLeftRadius: 6, borderBottomRightRadius: 6 },
@@ -421,6 +484,7 @@ const styles = StyleSheet.create({
   title: { fontSize: typography.sizes.text, lineHeight: 19, fontWeight: typography.weights.semibold },
   centred: { textAlign: 'center' },
   about: { fontSize: typography.sizes.text, lineHeight: 24, minHeight: 48 },
+  facts: { fontSize: typography.sizes.text, marginTop: -spacing.xs },
   progress: { alignItems: 'center', justifyContent: 'center', gap: spacing.sm, marginTop: -spacing.xs },
   bar: { width: BAR_WIDTH, height: BAR_HEIGHT, borderRadius: radii.pill, overflow: 'hidden' },
   barFill: { height: BAR_HEIGHT, borderRadius: radii.pill },
