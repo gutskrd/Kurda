@@ -111,6 +111,13 @@ export const REACH_CONTROLS = [
   '.bell-read-all',
   // A notice's Undo or View, 40px tall at its end (styles/social.css).
   '.snack-action',
+  // The rest day's None and seven days, 44px tall 6px apart, and a break's calendar days, 40px tall meeting their
+  // neighbours side by side with 4px between weeks (daily/daily.css).
+  '.rest-chip',
+  '.rest-cal-day',
+  // The games ring's arrows, 44px discs for a mouse, and its row of covers, 40px discs 4px apart (games/stamp-ring.css).
+  '.gp-ring-arrow',
+  '.gp-ring-dot',
 ] as const;
 
 /** Links on a line of their own, enlarged only under a coarse pointer. */
@@ -226,6 +233,10 @@ export const LARGE_ENOUGH = [
   '.learn-tool-link',
   // The event card on Home, 64px tall across the column (events/events.css).
   '.event-card',
+  // The games ring's stage, the column wide and taller than a stamp, which a drag turns and a tap opens; and the front
+  // stamp's press, the whole stamp (games/stamp-ring.css).
+  '.gp-ring-stage',
+  '.gp-ring-press',
   // Home's day row: each part, and the fire beside the page's title, at least 48px each way (home/today-row.css).
   '.today-row-chip',
   '.today-title-fire',

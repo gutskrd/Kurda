@@ -254,6 +254,8 @@
   flex-wrap: wrap;
   justify-content: center;
   gap: var(--space-1);
+  --reach-room-x: 4px;
+  --reach-room-y: 4px;
 }
 .gp-ring-dot {
   display: grid;

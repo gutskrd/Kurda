@@ -706,6 +706,7 @@
   display: grid;
   grid-template-columns: auto repeat(7, minmax(0, 1fr));
   gap: 6px;
+  --reach-room-x: 6px;
 }
 .rest-chip {
   min-width: 0;
@@ -753,11 +754,14 @@
   opacity: 0.35;
   cursor: default;
 }
+/* Days meet side by side, so they reach only up and down, into half the 4px between weeks. */
 .rest-calendar {
   width: 100%;
   border-collapse: separate;
   border-spacing: 0 4px;
   table-layout: fixed;
+  --reach-room-x: 0px;
+  --reach-room-y: 4px;
 }
 .rest-calendar th {
   padding-bottom: 4px;
