@@ -15,6 +15,8 @@ function visit(at: string, me?: Record<string, unknown>): ReturnType<typeof vi.f
   if (me) localStorage.setItem('hevalo_tokens', JSON.stringify({ accessToken: 'a', refreshToken: 'r' }));
   const fetchMock = vi.fn(async (url: string) => {
     if (me && url.endsWith('/me')) return jsonResponse(200, { user: me });
+    // A visitor's lesson asks for a guest session; a busy server's answer leaves the page waiting with no user to read.
+    if (url.endsWith('/auth/guest')) return jsonResponse(503, { error: { code: 'UNAVAILABLE', message: 'busy' } });
     return jsonResponse(200, url.endsWith('/gifts/bag') ? { arrivals: [] } : {});
   });
   vi.stubGlobal('fetch', fetchMock);
@@ -36,6 +38,9 @@ describe('what the app fetches only where it is used', () => {
   it('reads the lines once a visitor reaches a lesson', async () => {
     const fetchMock = visit('/try');
     await waitFor(() => expect(askedForTakes(fetchMock)).toBe(true));
+    // The guest session's answer is read before the test ends, so nothing is left running into the next.
+    await waitFor(() => expect(fetchMock.mock.calls.some(([url]) => String(url).endsWith('/auth/guest'))).toBe(true));
+    await act(() => new Promise((done) => setTimeout(done, 50)));
   });
 
   it('still asks a member to agree again, from the part fetched after signing in', async () => {
