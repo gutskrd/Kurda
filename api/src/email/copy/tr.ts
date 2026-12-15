@@ -114,6 +114,16 @@ export const tr: EmailLanguage = {
       text: 'Merhaba {username},\n\nYıllık Hevalo+ aboneliğin {date} tarihinde, gelecek yılın ödemesiyle birlikte yenileniyor. Devam edeceksen yapman gereken bir şey yok.\n\nPlanını değiştirmek ya da iptal etmek için bu tarihten önce telefonunun uygulama mağazasını aç: {link}\n\nHevalo’nun yoluna devam etmesine destek olduğun için teşekkürler.\n\nHevalo Ekibi',
       button: 'Aboneliğini yönet',
     },
+    'plus-renews-half': {
+      subject: 'Altı aylık Hevalo+ aboneliğin {date} tarihinde yenileniyor',
+      text: 'Merhaba {username},\n\nAltı aylık Hevalo+ aboneliğin {date} tarihinde, önümüzdeki altı ayın ödemesiyle birlikte yenileniyor. Devam edeceksen yapman gereken bir şey yok.\n\nPlanını değiştirmek ya da iptal etmek için bu tarihten önce telefonunun uygulama mağazasını aç: {link}\n\nHevalo’nun yoluna devam etmesine destek olduğun için teşekkürler.\n\nHevalo Ekibi',
+      button: 'Aboneliğini yönet',
+    },
+    'plus-anniversary': {
+      subject: 'Aylık Hevalo+ aboneliğin bir sonraki kez {date} tarihinde yenileniyor',
+      text: 'Merhaba {username},\n\nHiçbir ödeme seni şaşırtmasın diye yılda bir kez hatırlatıyoruz: Hevalo+ aboneliğin her ay yenileniyor, bir sonraki kez {date} tarihinde, o ayın ödemesiyle birlikte. Devam edeceksen yapman gereken bir şey yok.\n\nPlanını değiştirmek ya da iptal etmek için telefonunun uygulama mağazasını aç: {link}\n\nHevalo’nun yoluna devam etmesine destek olduğun için teşekkürler.\n\nHevalo Ekibi',
+      button: 'Aboneliğini yönet',
+    },
   },
   help: 'Yardıma mı ihtiyacın var? {email} adresine yaz.',
   fallback: 'Düğme çalışmazsa bu bağlantıyı kopyala:',

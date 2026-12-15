@@ -1,7 +1,8 @@
 /**
- * Hevalo+ billing reminders against real Postgres: a free week told days before it ends and a yearly plan days before
- * it renews, once a period however often and however many sweeps run, in the notices always and by email to a
- * confirmed address only; a monthly renewal, a plan not set to renew and a period already told are left alone.
+ * Hevalo+ billing reminders against real Postgres: a free week told days before it ends, a yearly or six-month plan
+ * days before it renews and a plan paid by the month once a year, once a period however often and however many sweeps
+ * run, in the notices always and by email to a confirmed address only; the months between a monthly plan's yearly notes,
+ * a plan not set to renew and a period already told are left alone.
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import pg from 'pg';
@@ -50,13 +51,15 @@ describe.skipIf(!DATABASE_URL)('Hevalo+ billing reminders (integration)', () => 
     platform?: 'apple' | 'google';
     environment?: 'production' | 'sandbox';
     remindedAt?: Date;
+    /** when the subscription began; now unless given */
+    createdAt?: Date;
   }
 
   const subscribe = async (who: Member, p: Plan): Promise<string> => {
     const plan = p.plan ?? 'yearly';
     const r = await pool.query<{ id: string }>(
-      `INSERT INTO plus_subscriptions (user_id, platform, subscription_key, product_id, plan, environment, state, auto_renews, expires_at, trial, reminded_expires_at)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11) RETURNING id`,
+      `INSERT INTO plus_subscriptions (user_id, platform, subscription_key, product_id, plan, environment, state, auto_renews, expires_at, trial, reminded_expires_at, created_at)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, COALESCE($12::timestamptz, now())) RETURNING id`,
       [
         who.id,
         p.platform ?? 'apple',
@@ -69,6 +72,7 @@ describe.skipIf(!DATABASE_URL)('Hevalo+ billing reminders (integration)', () => 
         p.ends,
         p.trial ?? false,
         p.remindedAt ?? null,
+        p.createdAt ?? null,
       ],
     );
     return r.rows[0]!.id;
@@ -134,15 +138,63 @@ describe.skipIf(!DATABASE_URL)('Hevalo+ billing reminders (integration)', () => 
     expect(mailTo(later)).toEqual([]);
   });
 
-  it('never reminds a monthly or six-month renewal, nor a family plan paid by the month', async () => {
+  it('tells a six-month plan renewing in ten days, in its own words and its own email', async () => {
     const who = await member();
-    await subscribe(who, { plan: 'monthly', ends: inDays(1) });
-    await subscribe(who, { plan: 'halfyear', ends: inDays(3) });
-    await subscribe(who, { plan: 'family', product: FAMILY_MONTHLY_STORE_ID, ends: inDays(5) });
+    const ends = inDays(PLUS_RENEW_REMIND_DAYS - 1);
+    await subscribe(who, { plan: 'halfyear', ends });
 
     await reminders.runDue();
-    expect(await notices(who)).toEqual([]);
-    expect(mailTo(who)).toEqual([]);
+    const told = await notices(who);
+    expect(told).toEqual([
+      expect.objectContaining({ title: 'Your six-month Hevalo+ renews soon', data: { kind: 'plus_renews', at: ends.toISOString(), plan: 'halfyear', platform: 'ios' } }),
+    ]);
+    expect(told[0]!.body).toMatch(/^Your six-month Hevalo\+ renews on \d{1,2} \w+ \d{4}\. Nothing to do if you’re staying\./);
+    expect(mailTo(who)).toEqual([expect.objectContaining({ template: 'plus-renews-half', vars: expect.objectContaining({ link: STORE_SUBSCRIPTIONS_URL.apple }) })]);
+  });
+
+  it('tells a plan paid by the month once a year, before the renewal nearest its anniversary, and not in the months between', async () => {
+    // a plan that began this month, and one that began eleven months ago: neither renewal is near a year on
+    const fresh = await member();
+    await subscribe(fresh, { plan: 'monthly', ends: inDays(1) });
+    const young = await member();
+    await subscribe(young, { plan: 'monthly', ends: inDays(5), createdAt: inDays(5 - 334) });
+    // a plan that began a year ago, renewing for the twelfth time in five days
+    const who = await member();
+    const ends = inDays(5);
+    const id = await subscribe(who, { plan: 'monthly', platform: 'google', ends, createdAt: inDays(5 - 365) });
+    // a family plan paid by the month, whose free week was told a year before this renewal
+    const family = await member();
+    const familyEnds = inDays(PLUS_RENEW_REMIND_DAYS - 1);
+    await subscribe(family, { plan: 'family', product: FAMILY_MONTHLY_STORE_ID, ends: familyEnds, createdAt: inDays(-400), remindedAt: inDays(PLUS_RENEW_REMIND_DAYS - 1 - 365) });
+
+    await reminders.runDue();
+    await reminders.runDue();
+
+    expect(await notices(fresh)).toEqual([]);
+    expect(await notices(young)).toEqual([]);
+    expect(mailTo(young)).toEqual([]);
+    const told = await notices(who);
+    expect(told).toEqual([
+      expect.objectContaining({
+        category: 'events',
+        title: 'Your Hevalo+ renews every month',
+        data: { kind: 'plus_anniversary', at: ends.toISOString(), plan: 'monthly', platform: 'android' },
+      }),
+    ]);
+    expect(told[0]!.body).toMatch(/^A once-a-year note, so no charge comes as a surprise: your Hevalo\+ renews every month, next on \d{1,2} \w+ \d{4}\./);
+    expect(mailTo(who)).toEqual([expect.objectContaining({ template: 'plus-anniversary', vars: expect.objectContaining({ link: STORE_SUBSCRIPTIONS_URL.google }) })]);
+    expect((await notices(family)).map((x) => x.data)).toEqual([expect.objectContaining({ kind: 'plus_anniversary', plan: 'family', at: familyEnds.toISOString() })]);
+
+    // the next month renews and is left alone; the renewal a year on is told again
+    const next = new Date(ends.getTime() + 30 * DAY);
+    await pool.query(`UPDATE plus_subscriptions SET expires_at = $2 WHERE id = $1`, [id, next]);
+    await reminders.runDue(new Date(next.getTime() - 5 * DAY));
+    expect(await notices(who)).toHaveLength(1);
+    const yearOn = new Date(ends.getTime() + 365 * DAY);
+    await pool.query(`UPDATE plus_subscriptions SET expires_at = $2 WHERE id = $1`, [id, yearOn]);
+    await reminders.runDue(new Date(yearOn.getTime() - 5 * DAY));
+    expect((await notices(who)).map((x) => x.data.at)).toEqual([ends.toISOString(), yearOn.toISOString()]);
+    expect(mailTo(who)).toHaveLength(2);
   });
 
   it('tells a yearly plan renewing in ten days, a family’s year too, with the store’s own page', async () => {

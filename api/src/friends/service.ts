@@ -95,6 +95,7 @@ interface EdgeRow {
  */
 export class FriendService {
   private readonly blockListeners: Array<(blocker: string, blocked: string) => Promise<void> | void> = [];
+  private readonly unfriendListeners: Array<(user: string, other: string) => Promise<void> | void> = [];
 
   constructor(private readonly pool: pg.Pool) {}
 
@@ -104,6 +105,11 @@ export class FriendService {
    */
   onBlocked(listener: (blocker: string, blocked: string) => Promise<void> | void): void {
     this.blockListeners.push(listener);
+  }
+
+  /** Runs `listener` after a friendship is removed, for what stood on it elsewhere; a failing listener keeps it removed. */
+  onUnfriended(listener: (user: string, other: string) => Promise<void> | void): void {
+    this.unfriendListeners.push(listener);
   }
 
   /** Are these two users blocked from each other (in either direction)? */
@@ -296,10 +302,16 @@ export class FriendService {
   /** Remove an accepted friendship. */
   async unfriend(user: string, other: string): Promise<void> {
     const { lo, hi } = canonicalPair(user, other);
-    await this.pool.query(
+    const gone = await this.pool.query(
       `DELETE FROM friendships WHERE user_lo = $1 AND user_hi = $2 AND status = 'accepted'`,
       [lo, hi],
     );
+    if ((gone.rowCount ?? 0) === 0) return;
+    for (const listener of this.unfriendListeners) {
+      await Promise.resolve()
+        .then(() => listener(user, other))
+        .catch(() => undefined);
+    }
   }
 
   /**

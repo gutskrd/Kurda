@@ -117,6 +117,16 @@ export const fr: EmailLanguage = {
       text: 'Bonjour {username},\n\nTon Hevalo+ annuel se renouvelle le {date}, avec le paiement de l’année à venir. Si tu restes, tu n’as rien à faire.\n\nPour changer de formule ou résilier, ouvre la boutique d’applications de ton téléphone avant cette date : {link}\n\nMerci de faire vivre Hevalo.\n\nL’équipe Hevalo',
       button: 'Gérer ton abonnement',
     },
+    'plus-renews-half': {
+      subject: 'Ton Hevalo+ semestriel se renouvelle le {date}',
+      text: 'Bonjour {username},\n\nTon Hevalo+ semestriel se renouvelle le {date}, avec le paiement des six mois à venir. Si tu restes, tu n’as rien à faire.\n\nPour changer de formule ou résilier, ouvre la boutique d’applications de ton téléphone avant cette date : {link}\n\nMerci de faire vivre Hevalo.\n\nL’équipe Hevalo',
+      button: 'Gérer ton abonnement',
+    },
+    'plus-anniversary': {
+      subject: 'Ton Hevalo+ mensuel : prochain renouvellement le {date}',
+      text: 'Bonjour {username},\n\nUn petit rappel une fois par an, pour qu’aucun prélèvement ne te surprenne : ton Hevalo+ se renouvelle chaque mois, la prochaine fois le {date}, avec le paiement de ce mois-là. Si tu restes, tu n’as rien à faire.\n\nPour changer de formule ou résilier, ouvre la boutique d’applications de ton téléphone : {link}\n\nMerci de faire vivre Hevalo.\n\nL’équipe Hevalo',
+      button: 'Gérer ton abonnement',
+    },
   },
   help: 'Besoin d’aide ? Il suffit d’écrire à {email}.',
   fallback: 'Si le bouton ne fonctionne pas, copie ce lien :',

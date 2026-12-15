@@ -184,9 +184,10 @@ How the page tells it (`PLUS_PAGE_PLANS`, `plusPitch`, `plusPerkOrder` in @kurda
 - Above the reasons it says why there is a paid tier at all: every lesson stays free for everyone, and members pay for
   the extras that keep it free. Games are free and unlimited for everyone, so they are never a reason to pay.
 - A saving is shown only as the figure the prices give, never "Popular" or "Best value".
-- A free week's terms say the day it will be reminded about: two days before it ends (`PLUS_TRIAL_REMIND_DAYS`), and a
-  yearly plan is reminded ten days before it renews (`PLUS_RENEW_REMIND_DAYS`), by email and in the app's notices, so
-  nobody is charged by surprise.
+- A free week's terms say the day it will be reminded about: two days before it ends (`PLUS_TRIAL_REMIND_DAYS`). A
+  yearly or six-month plan is reminded ten days before each renewal (`PLUS_RENEW_REMIND_DAYS`), and a plan paid by the
+  month once a year, before the renewal nearest its anniversary. Each goes by email and in the app's notices, so nobody
+  is charged by surprise.
 
 What keeps it paid for:
 

@@ -97,7 +97,7 @@ export function plusPerkOrder(pitch: PlusPitch, from: PlusFrom | null): PlusPerk
 /** Days before a free week ends that the member is reminded, by email and in the app's notices. */
 export const PLUS_TRIAL_REMIND_DAYS = 2;
 
-/** Days before a yearly plan renews that the member is reminded the same way. */
+/** Days before a yearly or six-month plan renews, and before a monthly plan's yearly note falls due, that the member is reminded the same way. */
 export const PLUS_RENEW_REMIND_DAYS = 10;
 
 /** The day a free week starting `from` will be reminded about, so the page can promise it. */

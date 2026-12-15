@@ -11,7 +11,7 @@ import { badgeDef, isPlayGame, letterNoticeOf } from '@kurda/shared';
 import { badgeName, isKnownBadge } from '../badges/format';
 import { knownTier, leagueName } from '../leagues/format';
 import { formatDay } from '../reports/sendErrors';
-import { isGroupNotice, isParentalNotice, type DeepLink, type InboxItem } from './inbox';
+import { isGroupNotice, isParentalNotice, isPlusReminder, type DeepLink, type InboxItem } from './inbox';
 import { pictureReviewOf, pictureReviewText } from '../pictures/review';
 import { isHoldNotice } from '../reports/hold';
 import { noticeGiftCount } from '../gifts/quantity';
@@ -210,15 +210,19 @@ function gardenText(data: Record<string, unknown>, t: Translate): { title: strin
   return data.what === 'word' ? { title: t('notifications.gardenWord.title'), body: t('notifications.gardenWord.body', { name }) } : null;
 }
 
-/** A free week about to end or a Hevalo+ year about to renew, with the day it happens in the reader's own calendar words. */
+/**
+ * A free week about to end, a Hevalo+ year or six months about to renew, or a monthly plan's yearly note, with the day it
+ * happens in the reader's own calendar words.
+ */
 function plusText(data: Record<string, unknown>, t: Translate, locale: string): { title: string; body: string } | null {
-  if (data.kind !== 'plus_trial_ends' && data.kind !== 'plus_renews') return null;
+  if (!isPlusReminder(data)) return null;
   const at = typeof data.at === 'string' ? new Date(data.at) : null;
   if (!at || Number.isNaN(at.getTime())) return null;
   const date = at.toLocaleDateString(locale, { day: 'numeric', month: 'long', year: 'numeric' });
-  return data.kind === 'plus_trial_ends'
-    ? { title: t('notifications.plusTrialEnds.title', { date }), body: t('notifications.plusTrialEnds.body') }
-    : { title: t('notifications.plusRenews.title', { date }), body: t('notifications.plusRenews.body') };
+  if (data.kind === 'plus_trial_ends') return { title: t('notifications.plusTrialEnds.title', { date }), body: t('notifications.plusTrialEnds.body') };
+  if (data.kind === 'plus_anniversary') return { title: t('notifications.plusAnniversary.title', { date }), body: t('notifications.plusAnniversary.body') };
+  const title = data.plan === 'halfyear' ? t('notifications.plusRenewsHalf.title', { date }) : t('notifications.plusRenews.title', { date });
+  return { title, body: t('notifications.plusRenews.body') };
 }
 
 /**

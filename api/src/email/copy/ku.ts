@@ -114,6 +114,16 @@ export const ku: EmailLanguage = {
       text: 'Silav {username},\n\nHevalo+ ya te ya salane di {date} de nû dibe û dayîna sala bê wê demê tê kirin. Heke tu bimînî, ne hewce ye tu tiştekî bikî.\n\nJi bo guhertin an betalkirinê, berî wê demê firoşgeha sepanan a telefona xwe veke: {link}\n\nSpas ku tu Hevalo li ser piyan dihêlî.\n\nTîma Hevalo',
       button: 'Endametiya xwe birêve bibe',
     },
+    'plus-renews-half': {
+      subject: 'Hevalo+ ya te ya şeşmehî di {date} de nû dibe',
+      text: 'Silav {username},\n\nHevalo+ ya te ya şeşmehî di {date} de nû dibe û dayîna şeş mehên bê wê demê tê kirin. Heke tu bimînî, ne hewce ye tu tiştekî bikî.\n\nJi bo guhertin an betalkirinê, berî wê demê firoşgeha sepanan a telefona xwe veke: {link}\n\nSpas ku tu Hevalo li ser piyan dihêlî.\n\nTîma Hevalo',
+      button: 'Endametiya xwe birêve bibe',
+    },
+    'plus-anniversary': {
+      subject: 'Hevalo+ ya te ya mehane cara bê di {date} de nû dibe',
+      text: 'Silav {username},\n\nEm salê carekê te bi bîr dixin, da ku ti dayîn te ecêbmayî nehêle: Hevalo+ ya te her meh nû dibe, cara bê di {date} de, bi dayîna wê mehê re. Heke tu bimînî, ne hewce ye tu tiştekî bikî.\n\nJi bo guhertin an betalkirinê, firoşgeha sepanan a telefona xwe veke: {link}\n\nSpas ku tu Hevalo li ser piyan dihêlî.\n\nTîma Hevalo',
+      button: 'Endametiya xwe birêve bibe',
+    },
   },
   help: 'Alîkarî divê? Ji {email} re binivîse.',
   fallback: 'Heke bişkok naxebite, vê girêdanê kopî bike:',

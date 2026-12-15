@@ -1,7 +1,8 @@
 /**
  * Billing reminders for Hevalo+ bought in the phone stores, so no charge comes as a surprise: a free week is told
- * PLUS_TRIAL_REMIND_DAYS before it ends, and a yearly plan PLUS_RENEW_REMIND_DAYS before it renews, once a period, by
- * email to a confirmed address and in the in-app notices. Never as a push: pushes can be switched off and are held to a
+ * PLUS_TRIAL_REMIND_DAYS before it ends, a yearly or six-month plan PLUS_RENEW_REMIND_DAYS before it renews, and a plan
+ * paid by the month once a year, before the renewal nearest its anniversary, since a small monthly charge is the one
+ * most easily forgotten. Each goes once a period, by email to a confirmed address and in the in-app notices. Never as a push: pushes can be switched off and are held to a
  * few a day, and a reminder of a charge must depend on neither. Only our own table is read, so the reminders go whether
  * or not the stores can be asked.
  */
@@ -13,8 +14,8 @@ import type { SendEmailPayload } from '../jobs/email.js';
 import type { Notification } from '../push/service.js';
 import type { IapPlatform } from './verifier.js';
 
-/** What a reminder is about: a free week ending, or a yearly plan renewing. */
-export type PlusReminderKind = 'plus_trial_ends' | 'plus_renews';
+/** What a reminder is about: a free week ending, a yearly or six-month plan renewing, or a monthly plan's yearly note. */
+export type PlusReminderKind = 'plus_trial_ends' | 'plus_renews' | 'plus_anniversary';
 
 /** Each store's own page for its subscriptions, where a plan is changed or cancelled. */
 export const STORE_SUBSCRIPTIONS_URL: Record<IapPlatform, string> = {
@@ -25,8 +26,13 @@ export const STORE_SUBSCRIPTIONS_URL: Record<IapPlatform, string> = {
 /** The phone a store is on, as the apps name it. */
 const PHONE: Record<IapPlatform, 'ios' | 'android'> = { apple: 'ios', google: 'android' };
 
-/** The plans that renew by the year; the family plan the stores also sell by the month is told apart by its product. */
-const YEARLY_PLANS: readonly PlusPlanId[] = PLUS_PLANS.filter((plan) => plan.months === 12).map((plan) => plan.id);
+/** The plans that renew by the half-year or the year; the family plan the stores also sell by the month is told apart by its product. */
+const LONG_PLANS: readonly PlusPlanId[] = PLUS_PLANS.filter((plan) => plan.months >= 6).map((plan) => plan.id);
+
+/** Whether a subscription renews by the half-year or the year, as the claim below decides it too. */
+function renewsLong(plan: PlusPlanId, productId: string): boolean {
+  return LONG_PLANS.includes(plan) && productId !== FAMILY_MONTHLY_STORE_ID;
+}
 
 /** Subscriptions claimed at a time; a run claims batches until none is left. */
 const BATCH = 200;
@@ -38,7 +44,7 @@ export interface DueReminder {
   platform: IapPlatform;
   plan: PlusPlanId;
   kind: PlusReminderKind;
-  /** the end of the period: when the free week ends or the plan renews */
+  /** the end of the period: when the free week ends or the plan next renews */
   at: Date;
   email: string | null;
   emailVerified: boolean;
@@ -52,6 +58,7 @@ interface ClaimedRow {
   user_id: string;
   platform: IapPlatform;
   plan: PlusPlanId;
+  product_id: string;
   trial: boolean;
   expires_at: Date;
   email: string | null;
@@ -76,12 +83,28 @@ export function plusReminderNotice(r: Pick<DueReminder, 'kind' | 'at' | 'plan' |
       data,
     };
   }
+  if (r.kind === 'plus_anniversary') {
+    return {
+      category: 'events',
+      title: 'Your Hevalo+ renews every month',
+      body: `A once-a-year note, so no charge comes as a surprise: your Hevalo+ renews every month, next on ${day}. Nothing to do if you’re staying. To change or cancel, open your phone’s app store. Thank you for keeping Hevalo going.`,
+      data,
+    };
+  }
+  const length = r.plan === 'halfyear' ? 'six-month' : 'yearly';
   return {
     category: 'events',
-    title: 'Your yearly Hevalo+ renews soon',
-    body: `Your yearly Hevalo+ renews on ${day}. Nothing to do if you’re staying. To change or cancel, open your phone’s app store before then. Thank you for keeping Hevalo going.`,
+    title: `Your ${length} Hevalo+ renews soon`,
+    body: `Your ${length} Hevalo+ renews on ${day}. Nothing to do if you’re staying. To change or cancel, open your phone’s app store before then. Thank you for keeping Hevalo going.`,
     data,
   };
+}
+
+/** Which email tells a reminder: the half-year has its own, since its payment covers six months, not a year. */
+function reminderTemplate(r: Pick<DueReminder, 'kind' | 'plan'>): SendEmailPayload['template'] {
+  if (r.kind === 'plus_trial_ends') return 'plus-trial-ends';
+  if (r.kind === 'plus_anniversary') return 'plus-anniversary';
+  return r.plan === 'halfyear' ? 'plus-renews-half' : 'plus-renews';
 }
 
 /** The email, in the reader's language with the day as it is where they are, or null without a confirmed address. */
@@ -90,7 +113,7 @@ export function plusReminderEmail(r: DueReminder): SendEmailPayload | null {
   const locale = emailLocaleFor(r.locale);
   return {
     to: r.email,
-    template: r.kind === 'plus_trial_ends' ? 'plus-trial-ends' : 'plus-renews',
+    template: reminderTemplate(r),
     vars: { username: r.username, date: emailDay(r.at, locale, safeTimeZone(r.timezone)), link: STORE_SUBSCRIPTIONS_URL[r.platform] },
     locale,
   };
@@ -133,9 +156,11 @@ export class PlusReminders {
 
   /**
    * Marks each due period reminded and returns it, in one statement before anything is sent, so replicas running at
-   * once never tell a period twice. Due: a free week or a paid year within its reminder days and not yet ended, of a
-   * live subscription that is active and set to renew. Grace is left out, since there the period has ended and the
-   * store is already retrying the payment; test purchases renew within minutes and are left out too.
+   * once never tell a period twice. Due: a free week, or a paid period within its reminder days and not yet ended, of a
+   * live subscription that is active and set to renew. A monthly period is due only once it ends a year or more after
+   * the last one told, or after the subscription began, with a few days' slack for how the stores date a renewal; the
+   * eleventh month falls weeks short of that. Grace is left out, since there the period has ended and the store is
+   * already retrying the payment; test purchases renew within minutes and are left out too.
    */
   private async claim(now: Date): Promise<DueReminder[]> {
     const r = await this.pool.query<ClaimedRow>(
@@ -148,20 +173,22 @@ export class PlusReminders {
                AND d.expires_at > $1::timestamptz
                AND d.reminded_expires_at IS DISTINCT FROM d.expires_at
                AND CASE WHEN d.trial THEN d.expires_at <= $1::timestamptz + make_interval(days => $2::int)
-                        ELSE d.plan = ANY($4::text[]) AND d.product_id <> $5 AND d.expires_at <= $1::timestamptz + make_interval(days => $3::int) END
+                        ELSE d.expires_at <= $1::timestamptz + make_interval(days => $3::int)
+                             AND (d.plan = ANY($4::text[]) AND d.product_id <> $5
+                                  OR d.expires_at >= COALESCE(d.reminded_expires_at, d.created_at) + interval '1 year' - make_interval(days => $3::int)) END
                AND EXISTS (SELECT 1 FROM users du WHERE du.id = d.user_id AND du.deleted_at IS NULL)
              ORDER BY d.expires_at LIMIT $6
              FOR UPDATE OF d SKIP LOCKED)
-        RETURNING s.id, s.user_id, s.platform, s.plan, s.trial, s.expires_at, u.email, u.email_verified_at IS NOT NULL AS email_verified,
+        RETURNING s.id, s.user_id, s.platform, s.plan, s.product_id, s.trial, s.expires_at, u.email, u.email_verified_at IS NOT NULL AS email_verified,
                   u.username, u.locale, u.timezone`,
-      [now, PLUS_TRIAL_REMIND_DAYS, PLUS_RENEW_REMIND_DAYS, YEARLY_PLANS, FAMILY_MONTHLY_STORE_ID, BATCH],
+      [now, PLUS_TRIAL_REMIND_DAYS, PLUS_RENEW_REMIND_DAYS, LONG_PLANS, FAMILY_MONTHLY_STORE_ID, BATCH],
     );
     return r.rows.map((row) => ({
       id: row.id,
       userId: row.user_id,
       platform: row.platform,
       plan: row.plan,
-      kind: row.trial ? 'plus_trial_ends' : 'plus_renews',
+      kind: row.trial ? 'plus_trial_ends' : renewsLong(row.plan, row.product_id) ? 'plus_renews' : 'plus_anniversary',
       at: row.expires_at,
       email: row.email,
       emailVerified: row.email_verified,

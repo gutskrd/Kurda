@@ -43,6 +43,8 @@ const payloadSchema = z.object({
     'family-child-unused',
     'plus-trial-ends',
     'plus-renews',
+    'plus-renews-half',
+    'plus-anniversary',
   ]),
   vars: z.record(z.string(), z.string()).default({}),
   /** Recipient language, any of the app's; English when omitted. */

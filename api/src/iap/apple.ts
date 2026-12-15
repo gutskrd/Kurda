@@ -2,12 +2,13 @@ import { createPrivateKey, createSign } from 'node:crypto';
 import type { SubscriptionState } from '@kurda/shared';
 import type { AppConfig } from '../config/env.js';
 import { AppError } from '../plugins/errors.js';
+import { verifiedAppleJws } from './apple-jws.js';
 import type { IapEnvironment, StoreEvent, StoreSubscription, VerifiedReceipt } from './verifier.js';
 
 /**
  * App Store purchases, checked with Apple's App Store Server API. A transaction is read from Apple over TLS, so what it
  * says is Apple's word; what the app sends, and what a server notification says, only tell the server which
- * transaction to ask about.
+ * transaction to ask about. The app's copy must still carry Apple's signature, which proves the device holds it.
  */
 
 export const APPLE_API_HOSTS: Record<IapEnvironment, string> = {
@@ -79,14 +80,6 @@ export function jwsPayload<T>(jws: string): T | null {
   }
 }
 
-/** The transaction id in what the app sent: a signed transaction's (only to know what to ask Apple), or a bare id. */
-export function appleTransactionIdOf(receipt: string): string | null {
-  const trimmed = receipt.trim();
-  if (/^\d{1,40}$/.test(trimmed)) return trimmed;
-  const id = jwsPayload<{ transactionId?: unknown }>(trimmed)?.transactionId;
-  return typeof id === 'string' && /^\d{1,40}$/.test(id) ? id : null;
-}
-
 /** A subscription's state from Apple's status code: 1 active, 2 expired, 3 billing retry, 4 grace period, 5 revoked. */
 export function appleState(status: number, renewal: AppleRenewal | null, tx: Pick<AppleTransaction, 'revocationDate'>): SubscriptionState {
   if (tx.revocationDate) return 'revoked';
@@ -105,16 +98,21 @@ function storeDown(detail: string): AppError {
   return new AppError('STORE_UNAVAILABLE', 503, `the App Store could not be asked: ${detail}`);
 }
 
+const TRANSACTION_ID = /^\d{1,40}$/;
+
 export class AppleStore {
   private readonly fetch: typeof fetch;
   private readonly timeoutMs: number;
+  private readonly rootFingerprint: string | undefined;
 
+  /** `rootFingerprint` stands in for Apple's root in tests only; left out, Apple's is pinned. */
   constructor(
     private readonly key: AppleIapKey,
-    deps: { fetch?: typeof fetch; timeoutMs?: number } = {},
+    deps: { fetch?: typeof fetch; timeoutMs?: number; rootFingerprint?: string } = {},
   ) {
     this.fetch = deps.fetch ?? ((input, init) => fetch(input, init));
     this.timeoutMs = deps.timeoutMs ?? TIMEOUT_MS;
+    this.rootFingerprint = deps.rootFingerprint;
   }
 
   /** The bearer token: an ES256 JWT for the In-App Purchase key, for this app only. ES256 wants the raw r‖s signature. */
@@ -175,7 +173,7 @@ export class AppleStore {
     return null;
   }
 
-  private receiptOf(environment: IapEnvironment, tx: AppleTransaction, subscription?: StoreSubscription): VerifiedReceipt {
+  private receiptOf(environment: IapEnvironment, tx: AppleTransaction, subscription?: StoreSubscription, tokenOnly = false): VerifiedReceipt {
     return {
       valid: true,
       transactionId: tx.transactionId,
@@ -186,6 +184,7 @@ export class AppleStore {
       quantity: tx.quantity ?? 1,
       ...(tx.revocationDate ? { revoked: true } : {}),
       ...(subscription ? { subscription } : {}),
+      ...(tokenOnly ? { tokenOnly: true } : {}),
     };
   }
 
@@ -205,14 +204,20 @@ export class AppleStore {
     };
   }
 
-  /** What the app sent (a signed transaction or its id), as Apple has it; invalid when Apple does not know it. */
+  /**
+   * What the app sent, as Apple has it: a transaction Apple signed, or a bare id. Anyone who learns an id can send it,
+   * so a bare one is marked to count only through its account token; anything else that does not verify is invalid.
+   */
   async verify(receipt: string, productId: string): Promise<VerifiedReceipt> {
-    const id = appleTransactionIdOf(receipt);
-    if (!id) return invalid(productId);
+    const sent = receipt.trim();
+    const bare = TRANSACTION_ID.test(sent);
+    const signed = bare ? null : verifiedAppleJws<{ transactionId?: unknown; bundleId?: unknown }>(sent, { rootFingerprint: this.rootFingerprint });
+    const id = bare ? sent : signed?.bundleId === this.key.bundleId ? signed.transactionId : null;
+    if (typeof id !== 'string' || !TRANSACTION_ID.test(id)) return invalid(productId);
     const found = await this.transaction(id);
     if (!found || found.tx.productId !== productId) return invalid(productId);
-    if (found.tx.type !== SUBSCRIPTION_TYPE) return this.receiptOf(found.environment, found.tx);
-    return this.receiptOf(found.environment, found.tx, await this.subscriptionOf(found.tx));
+    const subscription = found.tx.type === SUBSCRIPTION_TYPE ? await this.subscriptionOf(found.tx) : undefined;
+    return this.receiptOf(found.environment, found.tx, subscription, bare);
   }
 
   /** A subscription as it stands now, by its original transaction id. */

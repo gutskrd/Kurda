@@ -114,6 +114,16 @@ export const en: EmailLanguage = {
       text: 'Hello {username},\n\nYour yearly Hevalo+ renews on {date}, with the payment for the year ahead. If you’re staying, there’s nothing to do.\n\nTo change or cancel, open your phone’s app store before then: {link}\n\nThank you for keeping Hevalo going.\n\nThe Hevalo team',
       button: 'Manage your subscription',
     },
+    'plus-renews-half': {
+      subject: 'Your six-month Hevalo+ renews on {date}',
+      text: 'Hello {username},\n\nYour six-month Hevalo+ renews on {date}, with the payment for the six months ahead. If you’re staying, there’s nothing to do.\n\nTo change or cancel, open your phone’s app store before then: {link}\n\nThank you for keeping Hevalo going.\n\nThe Hevalo team',
+      button: 'Manage your subscription',
+    },
+    'plus-anniversary': {
+      subject: 'Your monthly Hevalo+ renews next on {date}',
+      text: 'Hello {username},\n\nA once-a-year note, so no charge comes as a surprise: your Hevalo+ renews every month, next on {date}, with that month’s payment. If you’re staying, there’s nothing to do.\n\nTo change or cancel, open your phone’s app store: {link}\n\nThank you for keeping Hevalo going.\n\nThe Hevalo team',
+      button: 'Manage your subscription',
+    },
   },
   help: 'Need a hand? Write to {email}.',
   fallback: 'If the button doesn’t work, copy this link:',
