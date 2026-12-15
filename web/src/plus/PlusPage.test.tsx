@@ -130,6 +130,52 @@ describe('the Hevalo+ page', () => {
     expect(gifted.textContent).not.toMatch(/€/);
   });
 
+  it('offers a member nothing to buy and leads their perks to where the website uses them', async () => {
+    localStorage.setItem('hevalo_tokens', JSON.stringify({ accessToken: 'a', refreshToken: 'r' }));
+    const plus: PlusMembershipView = { member: true, until: '2027-12-01T12:00:00.000Z', via: 'store', subscription: null };
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) => {
+        if (url.endsWith('/me')) return jsonResponse(200, { user: { id: 'me', username: 'rojda', displayName: 'Rojda', knownAdult: true } });
+        if (url.endsWith('/me/plus')) return jsonResponse(200, plus);
+        if (url.endsWith('/me/members-box')) return jsonResponse(200, { box: { month: '2026-12', zer: 300, item: null, seen: true }, freeGifts: 3 });
+        return jsonResponse(200, {});
+      }),
+    );
+    renderApp(<PlusPage />, ['/app/plus?from=host']);
+    const card = (await screen.findByRole('heading', { name: 'You’re a Hevalo+ member' })).closest('section') as HTMLElement;
+    expect(card.textContent).toContain(new Date('2027-12-01T12:00:00.000Z').toLocaleDateString('en', { dateStyle: 'medium' }));
+    expect(screen.queryByRole('radiogroup')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Get Hevalo+' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Restore purchases' })).toBeNull();
+    const perks = screen.getByTestId('plus-perks');
+    expect(within(perks).getByRole('heading', { name: 'Make the most of it' })).toBeTruthy();
+    await screen.findByRole('link', { name: 'This month’s members’ box is waiting in the shop' });
+    const links = within(perks).getAllByRole('link').map((a) => [a.textContent, a.getAttribute('href')]);
+    // what brought them here leads; offline and the family plan are the phone’s, so they stay words here
+    expect(links).toEqual([
+      ['Host a quiz night for up to 50 players', '/app/games/quiz'],
+      ['This month’s members’ box is waiting in the shop', '/app/shop'],
+      ['Wear your crown, royal frame and gold tag', '/app/profile/edit'],
+    ]);
+  });
+
+  it('tells a member without this month’s box when it comes', async () => {
+    localStorage.setItem('hevalo_tokens', JSON.stringify({ accessToken: 'a', refreshToken: 'r' }));
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) => {
+        if (url.endsWith('/me')) return jsonResponse(200, { user: { id: 'me', username: 'rojda', displayName: 'Rojda', knownAdult: true } });
+        if (url.endsWith('/me/plus')) return jsonResponse(200, { member: true, until: '2027-12-01T12:00:00.000Z', via: 'store', subscription: null });
+        if (url.endsWith('/me/members-box')) return jsonResponse(200, { box: null, freeGifts: 3 });
+        return jsonResponse(200, {});
+      }),
+    );
+    renderApp(<PlusPage />, ['/app/plus']);
+    expect(await screen.findByText('Your members’ box comes on your first visit each month. A free week doesn’t bring one.')).toBeTruthy();
+    expect(screen.queryByRole('link', { name: /members’ box/ })).toBeNull();
+  });
+
   it('counts a signed-in adult’s visit once, credited to where the page was opened', async () => {
     localStorage.setItem('hevalo_tokens', JSON.stringify({ accessToken: 'a', refreshToken: 'r' }));
     const fetchMock = vi.fn(async (url: string) => {

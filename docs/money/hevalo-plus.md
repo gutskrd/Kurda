@@ -190,6 +190,10 @@ How the page tells it (`PLUS_PAGE_PLANS`, `plusPitch`, `plusPerkOrder` in @kurda
   yearly or six-month plan is reminded ten days before each renewal (`PLUS_RENEW_REMIND_DAYS`), and a plan paid by the
   month once a year, before the renewal nearest its anniversary. Each goes by email and in the app's notices, so nobody
   is charged by surprise.
+- A member is offered nothing to buy. Under *Make the most of it* the same reasons lead to where they are used: the
+  phone's downloads, a quiz night, the family page for a family plan's owner, this month's members' box in the shop, and
+  the looks editor for the royal set. On the website only hosting, the box and the looks lead anywhere. Until the
+  month's box is given the row says it comes on the first visit each month, and that a free week brings none.
 
 How it is measured (`api/src/plus/funnel.ts`, the admin console's *Hevalo+ funnel* table): only daily totals, never
 who. A look is counted when an adult who could join and is not a member opens the page, once a day for each place it

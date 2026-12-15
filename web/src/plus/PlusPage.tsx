@@ -18,6 +18,7 @@ import {
   plusHeroFigure,
   plusHeroSky,
   plusHeroSparkles,
+  type MembersBoxView,
   type PlusGiftReceived,
   type PlusMembershipView,
   type PlusPerk,
@@ -30,7 +31,7 @@ import { useLocale, useT } from '../i18n/I18nProvider';
 import { useDarkPage } from '../theme/useDarkPage';
 import { CloseButton } from '../components/CloseButton';
 import { PlusButton } from '../components/PlusButton';
-import { CheckIcon, DownloadIcon, GiftIcon, HostIcon, IceIcon, MembersIcon, PaletteIcon, SparkleIcon, UsersIcon } from '../components/icons';
+import { CheckIcon, ChevronIcon, DownloadIcon, GiftIcon, HostIcon, IceIcon, MembersIcon, PaletteIcon, SparkleIcon, UsersIcon } from '../components/icons';
 import { GiftItemArt, plusGiftArtUrl } from '../gifts/GiftArt';
 import type { MessageKey } from '../i18n/en';
 import './plus.css';
@@ -47,7 +48,8 @@ const BILLED: Record<PlusPlan['months'], MessageKey> = { 1: 'plus.price.month', 
  * for, the plans with the family's or the year's chosen first, the gold button with the renewal terms, then the
  * reasons to join, each a result rather than a feature, and the legal links. The website sells nothing, so the button
  * says where Hevalo+ is bought. Hevalo+ someone gave them shows first: from whom, and until when it runs or when it
- * starts. Nobody signed in who is not known to be an adult sees it.
+ * starts. A member is offered nothing to buy: they see until when they are one, and the perks the website has lead to
+ * where they are used. Nobody signed in who is not known to be an adult sees it.
  */
 export function PlusPage(): React.JSX.Element {
   const t = useT();
@@ -55,18 +57,32 @@ export function PlusPage(): React.JSX.Element {
   const navigate = useNavigate();
   const { user, client } = useAuth();
   const dark = useDarkPage();
-  const [gifted, setGifted] = useState<PlusGiftReceived[]>([]);
+  const [membership, setMembership] = useState<PlusMembershipView | null>(null);
+  const [box, setBox] = useState<MembersBoxView['box']>(null);
   const signedIn = Boolean(user);
   useEffect(() => {
     if (!signedIn) return;
     let live = true;
     void client.get<PlusMembershipView>('/me/plus').then((res) => {
-      if (live && res.ok) setGifted(res.data.gifts?.gifts ?? []);
+      if (live && res.ok) setMembership(res.data);
     });
     return () => {
       live = false;
     };
   }, [client, signedIn]);
+  const member = membership?.member === true;
+  // this month's members' box, read only for a member; the website never gives it (a visit to the app does)
+  useEffect(() => {
+    if (!member) return;
+    let live = true;
+    void client.get<MembersBoxView>('/me/members-box').then((res) => {
+      if (live && res.ok) setBox(res.data.box);
+    });
+    return () => {
+      live = false;
+    };
+  }, [client, member]);
+  const gifted = membership?.gifts?.gifts ?? [];
   const [params] = useSearchParams();
   const from = plusFrom(params.get('from'));
   const mayJoin = Boolean(user) && user?.kind !== 'child' && isKnownAdult(user);
@@ -107,7 +123,17 @@ export function PlusPage(): React.JSX.Element {
     earn: { icon: <SparkleIcon size={22} weight="regular" />, text: t('plus.perk.earnLessons') },
     streak: { icon: <IceIcon size={22} />, text: t('plus.perk.busyWeek') },
   };
-  const perks = plusPerkOrder(pitch, from).map((key) => ({ key, ...perk[key] }));
+  // a member's perks lead to where the website lets them be used; the rest stay as they are said to someone deciding
+  const use: Partial<Record<PlusPerk, { text: string; to: string }>> = member
+    ? {
+        host: { text: t('plus.use.host', { count: count(QUIZ_SEATS_PLUS) }), to: '/app/games/quiz' },
+        ...(box ? { box: { text: t('plus.use.boxReady'), to: '/app/shop' } } : {}),
+        royal: { text: t('plus.use.royal'), to: '/app/profile/edit' },
+      }
+    : {};
+  if (member && !box) perk.box = { ...perk.box, text: t('plus.use.boxNext') };
+  const perks = plusPerkOrder(pitch, from).map((key) => ({ key, ...perk[key], use: use[key] }));
+  const until = membership?.until ? new Date(membership.until).toLocaleDateString(locale, { dateStyle: 'medium' }) : null;
 
   return (
     <main className="plus-page">
@@ -123,9 +149,19 @@ export function PlusPage(): React.JSX.Element {
             <MembersIcon size={28} />
             {t('profile.premium')}
           </h1>
-          <p className="plus-promise">{t(pitch === 'together' ? 'plus.pitch.together' : 'plus.pitch.own')}</p>
+          <p className="plus-promise">{member ? t('plus.mission') : t(pitch === 'together' ? 'plus.pitch.together' : 'plus.pitch.own')}</p>
         </header>
+        {member ? (
+          <section className="plus-gifted" aria-labelledby="plus-member-title" data-testid="plus-membership">
+            <h2 id="plus-member-title" className="plus-gifted-title">
+              {t('plus.member.title')}
+            </h2>
+            {until ? <p className="plus-member-line">{t('plus.member.until', { date: until })}</p> : null}
+          </section>
+        ) : null}
         {gifted.length > 0 && <GiftedTime gifts={gifted} />}
+        {member ? null : (
+          <>
         <div className="plus-plans" role="radiogroup" aria-label={t('plus.choosePlan')}>
           <div className="plus-plan-list">
             {OWN_PLANS.map((plan) => (
@@ -143,22 +179,38 @@ export function PlusPage(): React.JSX.Element {
           </p>
         ) : null}
         <p className="plus-fine">{t('plus.renews')}</p>
-        <div className="plus-perks">
-          <p className="plus-perks-lead">{t('plus.mission')}</p>
+          </>
+        )}
+        <div className="plus-perks" data-testid="plus-perks">
+          {member ? <h2 className="plus-perks-title">{t('plus.use.title')}</h2> : <p className="plus-perks-lead">{t('plus.mission')}</p>}
           <ul className="plus-perk-list">
             {perks.map((perk) => (
               <li key={perk.key} className="plus-perk">
-                <span className="plus-perk-icon">{perk.icon}</span>
-                <span>{perk.text}</span>
+                {perk.use ? (
+                  <Link className="plus-perk-link" to={perk.use.to}>
+                    <span className="plus-perk-icon">{perk.icon}</span>
+                    <span className="plus-perk-text">{perk.use.text}</span>
+                    <ChevronIcon size={16} className="plus-perk-go flip-rtl" />
+                  </Link>
+                ) : (
+                  <>
+                    <span className="plus-perk-icon">{perk.icon}</span>
+                    <span>{perk.text}</span>
+                  </>
+                )}
               </li>
             ))}
           </ul>
         </div>
         <p className="plus-links">
-          <button type="button" className="plus-link" onClick={() => setTold(true)}>
-            {t('plus.restore')}
-          </button>
-          <span aria-hidden="true">·</span>
+          {member ? null : (
+            <>
+              <button type="button" className="plus-link" onClick={() => setTold(true)}>
+                {t('plus.restore')}
+              </button>
+              <span aria-hidden="true">·</span>
+            </>
+          )}
           <Link className="plus-link" to="/terms">
             {t('footer.terms')}
           </Link>

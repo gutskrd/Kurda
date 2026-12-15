@@ -23,6 +23,7 @@ import {
   plusPitch,
   type PlusFrom,
   type PlusGiftReceived,
+  type MembersBoxView,
   type PlusGiftTime,
   type PlusMembershipView,
   type PlusPerk,
@@ -79,6 +80,9 @@ const BILLED: Readonly<Record<PlusPlan['months'], TranslationKey>> = { 1: 'plus.
 const PAPER = { fill: '#FFF7E8', ink: REWARD_GOLD.light.onGold, soft: '#6E5B40', gold: REWARD_GOLD.light.goldText } as const;
 
 type Translate = (key: TranslationKey, vars?: Record<string, string | number>) => string;
+
+/** Where a member's perks are used, so the page can lead a new member there (the routes are the app's). */
+export type PlusPlace = 'offline' | 'host' | 'family' | 'box' | 'royal';
 
 /** A plan's prices as the store gives them for this storefront, and its renewal terms in words. */
 export interface PlanPrices {
@@ -187,7 +191,13 @@ function closedWords(availability: CheckoutAvailability, t: Translate): { text: 
  * who manages a family's plan, and Hevalo+ they were given as a gift. Where buying is not open nothing suggests it.
  * Only a known adult sees the page: a child's profile and anyone under 18 or of unknown age are taken straight back.
  */
-export function PlusScreen(props: { onClose: () => void; onHistory?: () => void; plan?: PlusPlanId; from?: PlusFrom }): React.JSX.Element {
+export function PlusScreen(props: {
+  onClose: () => void;
+  onHistory?: () => void;
+  onGo?: (place: PlusPlace) => void;
+  plan?: PlusPlanId;
+  from?: PlusFrom;
+}): React.JSX.Element {
   return (
     <DarkScheme>
       <StatusBar style="light" />
@@ -199,11 +209,13 @@ export function PlusScreen(props: { onClose: () => void; onHistory?: () => void;
 function PlusPage({
   onClose,
   onHistory,
+  onGo,
   plan: initial,
   from,
 }: {
   onClose: () => void;
   onHistory?: () => void;
+  onGo?: (place: PlusPlace) => void;
   plan?: PlusPlanId;
   from?: PlusFrom;
 }): React.JSX.Element | null {
@@ -239,10 +251,12 @@ function PlusPage({
     const platform = Platform.OS === 'ios' || Platform.OS === 'android' ? Platform.OS : 'web';
     void client.post('/me/plus/views', { platform, ...(from ? { from } : {}) });
   }, [away, client, from]);
+  const membership = checkout.state.membership;
+  const member = !away && membership?.member === true;
+  const box = useMonthBox(member);
   if (away) return null;
 
   const { state } = checkout;
-  const membership = state.membership;
   const open = state.availability === 'open';
   const loading = state.availability === 'loading';
   const busy = state.status.phase === 'buying' || state.status.phase === 'confirming' || state.status.phase === 'restoring';
@@ -263,7 +277,20 @@ function PlusPage({
     earn: { icon: 'sparkle', text: t('plus.perk.earnLessons') },
     streak: { icon: 'ice', text: t('plus.perk.busyWeek') },
   };
-  const perks = plusPerkOrder(pitch, from ?? null).map((key) => ({ key, ...perk[key] }));
+  // a member is shown the same perks as ways in: each one used somewhere in the app leads there
+  const ownsFamily = member && membership?.via === 'store' && membership.subscription?.plan === 'family';
+  const use: Partial<Record<PlusPerk, { text: string; place: PlusPlace }>> =
+    member && onGo
+      ? {
+          offline: { text: t('plus.use.offline', { count: count(OFFLINE_MAX_UNITS) }), place: 'offline' },
+          host: { text: t('plus.use.host', { count: count(QUIZ_SEATS_PLUS) }), place: 'host' },
+          ...(ownsFamily ? { family: { text: t('plus.use.family', { count: count(FAMILY.people) }), place: 'family' as const } } : {}),
+          ...(box ? { box: { text: t('plus.use.boxReady'), place: 'box' as const } } : {}),
+          royal: { text: t('plus.use.royal'), place: 'royal' },
+        }
+      : {};
+  if (member && !box) perk.box = { ...perk.box, text: t('plus.use.boxNext') };
+  const perks = plusPerkOrder(pitch, from ?? null).map((key) => ({ key, ...perk[key], use: use[key] }));
   const chosenPlan = PLUS_PLANS.find((p) => p.id === chosen)!;
   const chosenPrices = prices[chosen];
   const pinned = offer && open && chosenPrices !== null;
@@ -316,16 +343,40 @@ function PlusPage({
             </View>
           ) : null}
 
-          <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.separator }]}>
+          <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.separator }]} testID="plus-perks">
             {offer ? <Text style={[styles.perkText, dir.text, { color: colors.textSecondary }]}>{t('plus.mission')}</Text> : null}
-            {perks.map((perk) => (
-              <View key={perk.key} style={[styles.perk, { flexDirection: dir.row }]}>
+            {member ? (
+              <Text style={[styles.memberTitle, dir.text, { color: colors.textPrimary }]} accessibilityRole="header">
+                {t('plus.use.title')}
+              </Text>
+            ) : null}
+            {perks.map((perk) => {
+              const icon = (
                 <View style={[styles.perkIcon, { backgroundColor: `${colors.gold}29` }]}>
                   <Icon name={perk.icon} size={20} color={colors.gold} />
                 </View>
-                <Text style={[styles.perkText, dir.text, { color: colors.textPrimary }]}>{perk.text}</Text>
-              </View>
-            ))}
+              );
+              const way = perk.use;
+              return way && onGo ? (
+                <Pressable
+                  key={perk.key}
+                  onPress={() => onGo(way.place)}
+                  accessibilityRole="link"
+                  accessibilityLabel={way.text}
+                  style={({ pressed }) => [styles.perk, { flexDirection: dir.row }, pressed && heldDim]}
+                  testID={`plus-use-${way.place}`}
+                >
+                  {icon}
+                  <Text style={[styles.perkText, dir.text, { color: colors.textPrimary }]}>{way.text}</Text>
+                  <Icon name="chevron-right" size={16} color={colors.textSecondary} style={dir.flip ?? undefined} />
+                </Pressable>
+              ) : (
+                <View key={perk.key} style={[styles.perk, { flexDirection: dir.row }]}>
+                  {icon}
+                  <Text style={[styles.perkText, dir.text, { color: colors.textPrimary }]}>{perk.text}</Text>
+                </View>
+              );
+            })}
           </View>
           <CheckoutNote kind="plus" />
           {offer && open ? <Text style={[styles.centre, { color: colors.textSecondary }]}>{`${t('plus.cancelAnytime')} ${t('checkout.payNote')}`}</Text> : null}
@@ -369,6 +420,23 @@ function PlusPage({
       </View>
     </View>
   );
+}
+
+/** This month's members' box once read, for a member only; null when it is not there (not given yet, or a free week). */
+function useMonthBox(member: boolean): MembersBoxView['box'] {
+  const { client } = useAuth();
+  const [box, setBox] = useState<MembersBoxView['box']>(null);
+  useEffect(() => {
+    if (!member) return;
+    let live = true;
+    void client.get<MembersBoxView>('/me/members-box').then((res) => {
+      if (live && res.ok) setBox(res.data.box);
+    });
+    return () => {
+      live = false;
+    };
+  }, [client, member]);
+  return member ? box : null;
 }
 
 /** What the family plan comes to a month for each of its people, in the store's currency; null until the store lists it. */
