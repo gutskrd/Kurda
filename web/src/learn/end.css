@@ -537,6 +537,11 @@
 .end-day.is-missed .end-day-mark {
   color: var(--ink-4);
 }
+/* A rest day or a day of a break: a quiet moon. */
+.end-day.is-rest .end-day-mark {
+  background: var(--surface-2);
+  color: var(--ink-3);
+}
 /* Today, still to learn: ringed. */
 .end-day.is-today:not(.is-learned):not(.is-frozen) .end-day-mark {
   box-shadow: inset 0 0 0 2px var(--gold);

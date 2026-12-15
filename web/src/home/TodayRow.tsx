@@ -279,7 +279,7 @@ function StreakChip({ view, lit, weekly, from, onOpen }: { view: TodayView; lit:
   const number = (n: number): string => new Intl.NumberFormat(locale).format(n);
   const days = view.streak.current;
   if (weekly) {
-    const week = thisWeek(view.days, view.today, view.weekStart);
+    const week = thisWeek(view.days, view.today, view.weekStart, view.holds);
     const learned = week.filter((d) => d.state === 'learned').length;
     return (
       <button

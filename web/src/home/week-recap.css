@@ -62,7 +62,7 @@
   gap: 6px;
 }
 /* The week row's own marks (daily/daily.css): a day learned in gold with a tick, a kept day in the shared blue with
-   the freeze's flake, others quiet. */
+   the freeze's flake, a rest day's moon, others quiet. */
 .week-recap-dot {
   display: grid;
   place-items: center;
@@ -78,6 +78,9 @@
 .week-recap-day.is-kept .week-recap-dot {
   background: var(--hue-wash);
   color: var(--hue-deep);
+}
+.week-recap-day.is-rest .week-recap-dot {
+  color: var(--ink-3);
 }
 .week-recap-initial {
   font-size: var(--text);

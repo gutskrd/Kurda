@@ -24,6 +24,7 @@ import {
 } from '@kurda/shared';
 import { Fire } from '../components/Fire';
 import { RollingNumber } from '../components/RollingNumber';
+import { MoonIcon } from '../components/icons';
 import { DayMedalArt, StreakMedal } from '../ranks/art';
 import { TodayScene } from '../home/TodayScene';
 import { CelebrationArt } from '../ranks/Celebration';
@@ -354,8 +355,8 @@ export function StreakWeek({
 
 /**
  * One day of the week: its short name over what happened. A learned day has a small gold medal, a frozen one an ice-blue
- * medal with a snowflake; future and missed days show their date, missed ones more quietly, never a cross. Today is
- * ringed until learned, its medal arrives last, and its full name is announced.
+ * medal with a snowflake, a rest day a quiet moon; future and missed days show their date, missed ones more quietly,
+ * never a cross. Today is ringed until learned, its medal arrives last, and its full name is announced.
  */
 function WeekCell({ day, order }: { day: WeekDay; order: number }): React.JSX.Element {
   const t = useT();
@@ -376,7 +377,13 @@ function WeekCell({ day, order }: { day: WeekDay; order: number }): React.JSX.El
         {short}
       </span>
       <span className="end-day-mark" aria-hidden="true">
-        {medal ? <DayMedalArt kind={medal} size={DAY_MEDAL} title="" /> : new Intl.NumberFormat(locale, { useGrouping: false }).format(at.getUTCDate())}
+        {medal ? (
+          <DayMedalArt kind={medal} size={DAY_MEDAL} title="" />
+        ) : day.state === 'rest' ? (
+          <MoonIcon size={18} />
+        ) : (
+          new Intl.NumberFormat(locale, { useGrouping: false }).format(at.getUTCDate())
+        )}
       </span>
     </li>
   );

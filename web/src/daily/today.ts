@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { weekStartsOn, type TodayWeek } from '@kurda/shared';
+import { weekStartsOn, type StreakHolds, type TodayWeek } from '@kurda/shared';
 import { useLocale } from '../i18n/I18nProvider';
 import type { DailyRewardStatus, StreakSummary } from '../lib/types';
 import { useApiGet } from '../lib/useApi';
@@ -15,10 +15,12 @@ export interface TodayView extends TodayWeek {
   dailyStreak?: boolean;
   /** The last day with a finished lesson or practice, so Home can tell a return after a gap; absent from an older server. */
   lastLearnedOn?: string | null;
+  /** The weekly rest day and the break planned or under way; absent from an older server. */
+  holds?: StreakHolds;
 }
 
 /** What a claim or a restore changed, shown until the server's next answer says it. */
-type Change = Partial<Pick<TodayView, 'streak' | 'daily'>>;
+type Change = Partial<Pick<TodayView, 'streak' | 'daily' | 'holds'>>;
 
 export interface Today {
   view: TodayView | null;

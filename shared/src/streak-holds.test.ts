@@ -2,15 +2,20 @@ import { describe, expect, it } from 'vitest';
 import {
   BREAK_MAX_DAYS,
   BREAK_YEAR_DAYS,
+  breakDayOpen,
   breakDaysLeft,
+  breakMonths,
   breakRefusal,
   currentBreak,
   firstRestDay,
   isHeld,
+  monthWeeks,
   nextRestDay,
   restDaysAhead,
   restStartsOn,
+  shiftMonth,
   streakHoldsView,
+  tapBreakDay,
   type StreakHold,
 } from './streak-holds.js';
 
@@ -123,5 +128,44 @@ describe('the days ahead in the week row', () => {
     // a changed rest day counts only from the day it begins
     expect(restDaysAhead(streakHoldsView([rest(SUN, '2026-12-21')], TODAY), TODAY)).toEqual([]);
     expect(restDaysAhead(streakHoldsView([], TODAY), TODAY)).toEqual([]);
+  });
+});
+
+describe('picking a break on the calendar', () => {
+  it('lays a month out in weeks from the reader’s first weekday', () => {
+    // December 2026 begins on a Tuesday
+    const weeks = monthWeeks('2026-12', 1);
+    expect(weeks[0]).toEqual([null, '2026-12-01', '2026-12-02', '2026-12-03', '2026-12-04', '2026-12-05', '2026-12-06']);
+    expect(weeks.at(-1)).toEqual(['2026-12-28', '2026-12-29', '2026-12-30', '2026-12-31', null, null, null]);
+    expect(monthWeeks('2026-12', SAT)[0]!.slice(0, 4)).toEqual([null, null, null, '2026-12-01']);
+    expect(monthWeeks('2027-02', 1).flat().filter(Boolean)).toHaveLength(28);
+    expect(shiftMonth('2026-12', 1)).toBe('2027-01');
+    expect(shiftMonth('2027-01', -1)).toBe('2026-12');
+  });
+
+  it('spans the months from tomorrow to the last day of the latest break', () => {
+    expect(breakMonths(TODAY)).toEqual({ first: '2026-12', last: '2027-04' });
+    expect(breakMonths('2026-12-31')).toEqual({ first: '2027-01', last: '2027-04' });
+  });
+
+  it('takes a first day, then a last, and begins again on a day that cannot end it', () => {
+    const none = { from: null, until: null };
+    expect(breakDayOpen(none, TODAY, TODAY, 60)).toBe(false);
+    expect(tapBreakDay(none, TODAY, TODAY, 60)).toEqual(none);
+    const first = tapBreakDay(none, '2026-12-20', TODAY, 60);
+    expect(first).toEqual({ from: '2026-12-20', until: null });
+    expect(tapBreakDay(first, '2026-12-24', TODAY, 60)).toEqual({ from: '2026-12-20', until: '2026-12-24' });
+    expect(tapBreakDay(first, '2026-12-20', TODAY, 60)).toEqual({ from: '2026-12-20', until: '2026-12-20' });
+    // earlier than the first day, or past the longest break, it begins again
+    expect(tapBreakDay(first, '2026-12-18', TODAY, 60)).toEqual({ from: '2026-12-18', until: null });
+    expect(tapBreakDay(first, '2027-01-19', TODAY, 60)).toEqual({ from: '2027-01-19', until: null });
+    // a last day may fall past the ninety days a first day may not
+    const late = tapBreakDay(none, '2027-03-15', TODAY, 60);
+    expect(breakDayOpen(late, '2027-03-20', TODAY, 60)).toBe(true);
+    expect(breakDayOpen(none, '2027-03-20', TODAY, 60)).toBe(false);
+    // the year’s days left bound it too
+    expect(tapBreakDay(first, '2026-12-22', TODAY, 3)).toEqual({ from: '2026-12-20', until: '2026-12-22' });
+    expect(tapBreakDay(first, '2026-12-23', TODAY, 3)).toEqual({ from: '2026-12-23', until: null });
+    expect(breakDayOpen(none, '2026-12-20', TODAY, 0)).toBe(false);
   });
 });

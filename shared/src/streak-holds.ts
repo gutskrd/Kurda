@@ -169,3 +169,48 @@ export function restDaysAhead(view: StreakHolds, today: string, days = 7): Recen
   }
   return out;
 }
+
+/** The month `by` months from `month` ('YYYY-MM'). */
+export function shiftMonth(month: string, by: number): string {
+  const [year, index] = month.split('-').map(Number) as [number, number];
+  return new Date(Date.UTC(year, index - 1 + by, 1)).toISOString().slice(0, 7);
+}
+
+/** The days of `month` ('YYYY-MM') in weeks from `startsOn` (0 Sunday), with null where a week runs into another month. */
+export function monthWeeks(month: string, startsOn: number): (string | null)[][] {
+  const first = `${month}-01`;
+  const cells: (string | null)[] = Array.from({ length: (weekdayOf(first) - startsOn + 7) % 7 }, () => null);
+  const days = between(first, `${shiftMonth(month, 1)}-01`);
+  for (let i = 0; i < days; i++) cells.push(addDays(first, i));
+  while (cells.length % 7 !== 0) cells.push(null);
+  return Array.from({ length: cells.length / 7 }, (_, w) => cells.slice(w * 7, w * 7 + 7));
+}
+
+/** The first and last months a break's days can fall in, from tomorrow to the last day of the latest break. */
+export function breakMonths(today: string): { first: string; last: string } {
+  return { first: addDays(today, 1).slice(0, 7), last: addDays(today, BREAK_AHEAD_DAYS + BREAK_MAX_DAYS - 1).slice(0, 7) };
+}
+
+/** A break being picked on the calendar: the first day, then the last. */
+export interface BreakPick {
+  from: string | null;
+  until: string | null;
+}
+
+const canStart = (date: string, today: string, left: number): boolean => left > 0 && date > today && between(today, date) <= BREAK_AHEAD_DAYS;
+const canEnd = (from: string, date: string, left: number): boolean => date >= from && breakLength(from, date) <= Math.min(BREAK_MAX_DAYS, left);
+
+/** Whether tapping `date` does anything: it can begin a break, or end the one being picked; `left` is the year's days left. */
+export function breakDayOpen(pick: BreakPick, date: string, today: string, left: number): boolean {
+  return canStart(date, today, left) || (pick.from !== null && pick.until === null && canEnd(pick.from, date, left));
+}
+
+/**
+ * The pick after tapping `date`: a first day, then a last day on or after it that keeps the break within its rules (the
+ * first day again makes a one-day break). Any other day begins a new pick, and a day no break could use changes nothing.
+ */
+export function tapBreakDay(pick: BreakPick, date: string, today: string, left: number): BreakPick {
+  if (pick.from !== null && pick.until === null && canEnd(pick.from, date, left)) return { from: pick.from, until: date };
+  if (canStart(date, today, left)) return { from: date, until: null };
+  return pick;
+}
