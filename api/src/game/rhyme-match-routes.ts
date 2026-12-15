@@ -1,10 +1,11 @@
-import type { FastifyInstance, FastifyReply } from 'fastify';
+import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { zodRoutes } from '../plugins/zod-provider.js';
 import { z } from 'zod';
 import { lowerUuid } from '../http/ids.js';
 import { requireAccount } from '../plugins/auth.js';
 import { requireBirthMonth } from '../users/age.js';
 import { requireParental } from '../parental/supervision.js';
+import { gameNotFound } from '../play/errors.js';
 import { RhymeMatchService, type RhymeMatchDeps } from './rhyme-match-service.js';
 
 const createBody = z.object({
@@ -76,13 +77,6 @@ export function registerRhymeMatchRoutes(server: FastifyInstance, deps: Omit<Rhy
     }
   });
 
-  /** Leave: a lobby (the host leaving calls it off), or a match under way (your score stands). */
-  app.post('/rhyme/matches/:id/leave', { schema: { params: idParam }, config: { skipValidation: true }, preHandler: requireAccount }, async (req, reply) => {
-    const res = await matches.leave(req.params.id, req.user!.id);
-    if (!res.ok) return notFound(reply);
-    return { ok: true };
-  });
-
   /** The host takes a player out of the lobby, by seat. */
   app.post('/rhyme/matches/:id/remove', { schema: { params: idParam, body: removeBody }, preHandler: requireAccount }, async (req, reply) => {
     const { seat } = req.body;
@@ -100,45 +94,63 @@ export function registerRhymeMatchRoutes(server: FastifyInstance, deps: Omit<Rhy
     }
   });
 
-  /** Submit a rhyme (scored server-side); returns the result + live scoreboard. */
-  app.post(
-    '/rhyme/matches/:id/submissions',
-    { schema: { params: idParam, body: submitBody }, config: { rateLimit: { max: 120, windowMs: 60_000 } }, preHandler: requireAccount },
-    async (req, reply) => {
-      const { word } = req.body;
-      const res = await matches.submit(req.params.id, req.user!.id, word);
-      if (res.ok) return { match: res.match, result: res.result };
-      switch (res.reason) {
-        case 'not-found':
-          return notFound(reply);
-        case 'not-in-match':
-          return reply.code(403).send({ code: 'NOT_IN_MATCH', message: 'you are not in this match' });
-        case 'not-active':
-          return reply.code(409).send({ code: 'NOT_ACTIVE', message: 'this match is not in play' });
+  // A child's profile plays a match by code on paths of its own (family/child-gate.ts), never these; joining is
+  // `POST /me/code-games/join` (play/routes.ts), under the same join rule.
+  const childOnly = async (req: FastifyRequest): Promise<void> => {
+    if (req.user?.child !== true) throw gameNotFound();
+  };
+  const ways = [
+    { base: '/rhyme/matches', pre: [requireAccount] },
+    { base: '/me/code-games/rhyme', pre: [requireAccount, childOnly] },
+  ];
+  for (const { base, pre } of ways) {
+    /** Leave: a lobby (the host leaving calls it off), or a match under way (your score stands). */
+    app.post(`${base}/:id/leave`, { schema: { params: idParam }, config: { skipValidation: true }, preHandler: pre }, async (req, reply) => {
+      const res = await matches.leave(req.params.id, req.user!.id);
+      if (!res.ok) return notFound(reply);
+      return { ok: true };
+    });
+
+    /** Submit a rhyme (scored server-side); returns the result + live scoreboard. */
+    app.post(
+      `${base}/:id/submissions`,
+      { schema: { params: idParam, body: submitBody }, config: { rateLimit: { max: 120, windowMs: 60_000 } }, preHandler: pre },
+      async (req, reply) => {
+        const { word } = req.body;
+        const res = await matches.submit(req.params.id, req.user!.id, word);
+        if (res.ok) return { match: res.match, result: res.result };
+        switch (res.reason) {
+          case 'not-found':
+            return notFound(reply);
+          case 'not-in-match':
+            return reply.code(403).send({ code: 'NOT_IN_MATCH', message: 'you are not in this match' });
+          case 'not-active':
+            return reply.code(409).send({ code: 'NOT_ACTIVE', message: 'this match is not in play' });
+        }
+      },
+    );
+
+    /**
+     * The caller's live match view (own words, shared scoreboard, time left). Someone who may join sees the lobby; a
+     * latecomer gets 409 GAME_STARTED rather than "time's up".
+     */
+    app.get(`${base}/:id`, { schema: { params: idParam }, config: { skipValidation: true }, preHandler: pre }, async (req, reply) => {
+      const res = await matches.read(req.params.id, req.user!.id);
+      if (res.ok) return res.match;
+      if (res.reason === 'started') {
+        return reply.code(409).send({ code: 'GAME_STARTED', message: 'this match has already started' });
       }
-    },
-  );
+      return notFound(reply);
+    });
 
-  /**
-   * The caller's live match view (own words, shared scoreboard, time left). Someone who may join sees the lobby; a
-   * latecomer gets 409 GAME_STARTED rather than "time's up".
-   */
-  app.get('/rhyme/matches/:id', { schema: { params: idParam }, config: { skipValidation: true }, preHandler: requireAccount }, async (req, reply) => {
-    const res = await matches.read(req.params.id, req.user!.id);
-    if (res.ok) return res.match;
-    if (res.reason === 'started') {
-      return reply.code(409).send({ code: 'GAME_STARTED', message: 'this match has already started' });
-    }
-    return notFound(reply);
-  });
-
-  /** Post-match results: placement + scores + everyone's used words + XP. */
-  app.get('/rhyme/matches/:id/results', { schema: { params: idParam }, config: { skipValidation: true }, preHandler: requireAccount }, async (req, reply) => {
-    const { id } = req.params;
-    const results = await matches.results(id, req.user!.id);
-    if (results) return results;
-    // members are told it is not over yet; anyone else, that it does not exist
-    if (!(await matches.isMember(id, req.user!.id))) return notFound(reply);
-    return reply.code(409).send({ code: 'NOT_FINISHED', message: 'results are available once the match ends' });
-  });
+    /** Post-match results: placement + scores + everyone's used words + XP. */
+    app.get(`${base}/:id/results`, { schema: { params: idParam }, config: { skipValidation: true }, preHandler: pre }, async (req, reply) => {
+      const { id } = req.params;
+      const results = await matches.results(id, req.user!.id);
+      if (results) return results;
+      // members are told it is not over yet; anyone else, that it does not exist
+      if (!(await matches.isMember(id, req.user!.id))) return notFound(reply);
+      return reply.code(409).send({ code: 'NOT_FINISHED', message: 'results are available once the match ends' });
+    });
+  }
 }

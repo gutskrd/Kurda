@@ -8,6 +8,7 @@ import {
   REMATCH_OFFER_SECONDS,
   isRetiredGame,
   normalizeJoinCode,
+  playersWrite,
   type ChatGameRef,
   type DeclineReason,
   type IncomingInvite,
@@ -391,8 +392,11 @@ export class PlayService {
    * that game's own join, so the join rule decides as for an invite. Every refusal and an unused code are the same 404;
    * a code is cleared when its game starts. 409 is only for a story game whose questions began while its code was being
    * shared, or a full one.
+   *
+   * A child's profile asks with `chatFree` (`POST /me/code-games/join`), so a code to a game where players write to
+   * each other is a code to nothing.
    */
-  async joinByCode(userId: string, input: string): Promise<JoinedByCode> {
+  async joinByCode(userId: string, input: string, opts: { chatFree?: boolean } = {}): Promise<JoinedByCode> {
     const code = normalizeJoinCode(input);
     if (!code) throw gameNotFound();
     // the multiplayer learning games share one table, which names its game
@@ -406,12 +410,18 @@ export class PlayService {
     );
     const row = found.rows[0];
     // A code left on a lobby of a retired game is nobody's code.
-    if (!row || isRetiredGame(row.game)) throw gameNotFound();
+    if (!row || isRetiredGame(row.game) || (opts.chatFree && playersWrite(row.game))) throw gameNotFound();
     const outcome = await this.adapter(row.game).join(userId, row.id);
     if (outcome === 'joined' || outcome === 'already') return { game: row.game, lobbyId: row.id };
     if (outcome === 'started') throw new AppError('GAME_STARTED', 409, 'this game has already started');
     if (outcome === 'full') throw new AppError('GAME_FULL', 409, 'this game is full');
     throw gameNotFound();
+  }
+
+  /** `GET /me/code-games`: whether a child's parent lets them join open games with a code, besides their family's. */
+  async codeGamesAllowed(childId: string): Promise<{ allowed: boolean }> {
+    const res = await this.pool.query<{ allowed: boolean }>(`SELECT code_games_allowed AS allowed FROM child_profiles WHERE user_id = $1`, [childId]);
+    return { allowed: res.rows[0]?.allowed ?? false };
   }
 
   /** `POST /play/invites/:id/decline`: "not now", with a preset reason the host sees softly worded. */

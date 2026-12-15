@@ -1,4 +1,4 @@
-import type { FastifyInstance } from 'fastify';
+import type { FastifyInstance, FastifyRequest } from 'fastify';
 import { zodRoutes } from '../plugins/zod-provider.js';
 import { z } from 'zod';
 import { lowerUuid } from '../http/ids.js';
@@ -11,6 +11,7 @@ import type { FriendService } from '../friends/service.js';
 import { WordleBattleService } from '../game/wordle-battle-service.js';
 import { RhymeMatchService } from '../game/rhyme-match-service.js';
 import type { PlayEvents } from './events.js';
+import { gameNotFound } from './errors.js';
 import { PlayService, type PlayDeps } from './service.js';
 import { WordleBattleAdapter } from './adapters/wordle-battle.js';
 import { RhymeMatchAdapter } from './adapters/rhyme-match.js';
@@ -134,6 +135,18 @@ export function registerPlayRoutes(server: FastifyInstance, deps: PlayRouteDeps)
     '/play/join',
     { schema: { body: joinBody }, config: { rateLimit: { max: 10, windowMs: 60_000 } }, preHandler: [requireAccount, requireBirthMonth, requireParental('games')] },
     async (req) => play.joinByCode(req.user!.id, req.body.code),
+  );
+
+  // A child's profile joins by code here alone (family/child-gate.ts), only a game where nobody writes to anyone, by the
+  // same join rule: its family's friends game, or an open one once its parent says yes (play/access.ts).
+  const childOnly = async (req: FastifyRequest): Promise<void> => {
+    if (req.user?.child !== true) throw gameNotFound();
+  };
+  app.get('/me/code-games', { preHandler: [requireAccount, childOnly] }, async (req) => play.codeGamesAllowed(req.user!.id));
+  app.post(
+    '/me/code-games/join',
+    { schema: { body: joinBody }, config: { rateLimit: { max: 10, windowMs: 60_000 } }, preHandler: [requireAccount, childOnly] },
+    async (req) => play.joinByCode(req.user!.id, req.body.code, { chatFree: true }),
   );
 
   /** The banners to show, and your list of answers to your own invites. */

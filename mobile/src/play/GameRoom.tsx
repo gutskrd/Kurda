@@ -52,6 +52,11 @@ interface GameRoomProps<Board> {
   scoreOf: (result: MultiResult, view: MultiView<Board>) => string;
   /** The room tells a host who only runs the game that they are watching; false where the board says so itself. */
   hostNote?: boolean;
+  /**
+   * A child's profile at the table (read through `useGameView`'s child `base`): no code to share, names list, teams,
+   * report flags, rematch or invites, only the game, Leave and the places.
+   */
+  child?: boolean;
 }
 
 /**
@@ -75,6 +80,7 @@ export function GameRoom<Board>({
   verdict,
   scoreOf,
   hostNote = true,
+  child = false,
 }: GameRoomProps<Board>): React.JSX.Element {
   const { colors } = useTheme();
   const { t } = useI18n();
@@ -162,7 +168,7 @@ export function GameRoom<Board>({
     const enough = present.length >= view.minPlayers;
     return (
       <>
-        {view.me !== null ? (
+        {view.me !== null && !child ? (
           <LobbyShare
             game={game}
             lobbyId={id}
@@ -175,7 +181,7 @@ export function GameRoom<Board>({
           <View style={styles.card}>
             {lobbyNote?.(view)}
             <Text style={[styles.blurb, { color: colors.textSecondary }]}>{t('games.lobbyWaiting', { count: playersAt(view, view.players).length })}</Text>
-            {view.me !== null && view.teams > 0 ? (
+            {child ? null : view.me !== null && view.teams > 0 ? (
               <TeamPicker
                 players={view.players}
                 teams={view.teams}
@@ -194,7 +200,7 @@ export function GameRoom<Board>({
               />
             ) : null}
             {notice ? <Text style={[styles.error, { color: colors.danger }]}>{notice}</Text> : null}
-            {view.me === null ? (
+            {view.me === null && !child ? (
               <ClayButton label={busy ? t('games.joining') : t('play.room.join')} tone="primary" busy={busy} onPress={() => void control('join')} style={styles.stretch} />
             ) : view.isHost && enough ? (
               <ClayButton
@@ -249,7 +255,7 @@ export function GameRoom<Board>({
   const own = verdict?.(shown) ?? null;
   const reportable = (seat: number): boolean => {
     const x = view.players.find((y) => y.seat === seat);
-    return !!x && !x.isMe && !x.bot;
+    return !child && !!x && !x.isMe && !x.bot;
   };
   const anyFlag = (view.results ?? []).some((r) => reportable(r.seat));
   return (
@@ -287,7 +293,7 @@ export function GameRoom<Board>({
           })}
         </View>
         {view.mode === 'solo' ? <Text style={[styles.note, { color: colors.textSecondary }]}>{t('games.noXpAlone')}</Text> : null}
-        {view.me !== null && view.mode === 'group' ? (
+        {view.me !== null && view.mode === 'group' && !child ? (
           <View style={styles.stretch}>
             <RematchPanel
               game={game}

@@ -144,8 +144,8 @@ export type RootStackParamList = {
   WhoAmI: { id?: string; way?: 'phone' | 'friends' } | undefined;
   /** Şeva Pirsan, the quiz night: an id for a room (a code, an invite, a card); nothing for the start. */
   Quiz: { id?: string } | undefined;
-  /** A child's profile in a quiz night its own family hosts (quiz/FamilyQuizScreen), joined by the room's code. */
-  FamilyQuiz: undefined;
+  /** A child's profile joining a game with others by its code (family/ChildCodeGamesScreen). */
+  ChildCodeGames: undefined;
   /** An id when an invite link opened it (`/app/games/stories?id=…`): it hands over to that game. */
   Stories: { id?: string } | undefined;
   StoryReader: { slug: string };

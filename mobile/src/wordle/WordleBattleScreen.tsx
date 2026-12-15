@@ -13,7 +13,7 @@ import { useI18n } from '../i18n/I18nContext';
 import type { TranslationKey } from '../i18n/translations';
 import { ScreenHeader } from '../navigation/ScreenHeader';
 import { useGameBack } from '../navigation/hardwareBack';
-import { LobbyPeople, useLobbyRefresh } from '../play/lobby';
+import { CHILD_POLL_MS, LobbyPeople, useLobbyRefresh } from '../play/lobby';
 import { FriendPicker, togglePick, useFriendsToAsk } from '../play/FriendPicker';
 import { inviteFriends } from '../play/api';
 import { showNotice } from '../theme/notice';
@@ -31,6 +31,7 @@ import { WordleKeyboard } from './WordleKeyboard';
 import { WordMeaningLine } from './WordAnswer';
 import { leftResults, reportGameFinished } from '../feedback/gameFinished';
 import {
+  BATTLE_BASE,
   createBattle,
   getBattle,
   getResults,
@@ -159,11 +160,12 @@ function CreateBattle({ onEnter }: { onEnter: (id: string) => void }): React.JSX
 }
 
 /** One room: lobby, play, scoreboard. Polls until the match is over. */
-function BattleRoom({
+export function BattleRoom({
   id,
   onLeave,
   onOpen,
   onExit,
+  child = false,
 }: {
   id: string;
   /** To a new battle, in this screen. */
@@ -171,6 +173,8 @@ function BattleRoom({
   onOpen: (id: string) => void;
   /** The screen's own back. */
   onExit: () => void;
+  /** A child's profile plays on its own routes, with no code to share, names, reports, rematch or invites. */
+  child?: boolean;
 }): React.JSX.Element {
   const { client, user } = useAuth();
   const { colors } = useTheme();
@@ -188,9 +192,10 @@ function BattleRoom({
   const [inviting, setInviting] = useState(false);
   // The server has no battle here for this viewer: never one, not theirs, or the host removed them.
   const [gone, setGone] = useState(false);
+  const base = child ? BATTLE_BASE.child : BATTLE_BASE.everyone;
 
   const load = useCallback(async () => {
-    const res = await getBattle(client, id);
+    const res = await getBattle(client, id, base);
     if (res.ok) {
       setBattle(res.data);
       loadedOnce.current = true;
@@ -200,7 +205,7 @@ function BattleRoom({
       // A later poll failing is a blip; the first one failing is the whole screen.
       setError(res.error.code === 'GAME_STARTED' ? t('stories.join.started') : describeError(res.error, t));
     }
-  }, [client, id, t]);
+  }, [client, id, t, base]);
 
   /*
    * Changes (a join, the start, an opponent's guess, the end) are pushed as `play_changed` and the screen
@@ -209,7 +214,7 @@ function BattleRoom({
   useEffect(() => {
     void load();
   }, [load]);
-  useLobbyRefresh('wordle-battle', id, () => void load(), !gone && battle?.status !== 'finished' && battle?.status !== 'cancelled');
+  useLobbyRefresh('wordle-battle', id, () => void load(), !gone && battle?.status !== 'finished' && battle?.status !== 'cancelled', child ? CHILD_POLL_MS : undefined);
 
   // Results are fetched once the battle is over and nothing polls; a failed fetch is shown with a retry, not an
   // endless spinner.
@@ -218,11 +223,11 @@ function BattleRoom({
   useEffect(() => {
     if (battle?.status !== 'finished' || results) return;
     setResultsFailed(false);
-    void getResults(client, id).then((r) => {
+    void getResults(client, id, base).then((r) => {
       if (r.ok) setResults(r.data);
       else setResultsFailed(true);
     });
-  }, [battle?.status, results, client, id, resultsAsk]);
+  }, [battle?.status, results, client, id, resultsAsk, base]);
 
   /*
    * A battle played to its end here counts as a finished game for the rating box once its results are in, as a
@@ -268,7 +273,7 @@ function BattleRoom({
   useQuietInvites(battle?.status === 'active');
   const isHost = battle ? (battle.isHost ?? battle.createdBy === user?.id) : false;
   // Backing out of the lobby leaves it after asking; mid-race Android's back asks and the iOS swipe is off.
-  useLeaveLobbyOnBack(!gone && battle?.status === 'lobby' && me != null, isHost, () => leaveBattle(client, id));
+  useLeaveLobbyOnBack(!gone && battle?.status === 'lobby' && me != null, isHost, () => leaveBattle(client, id, base));
   useGameBack(active ? () => askLeaveGame(t, onExit) : null);
 
   const submit = useCallback(async () => {
@@ -279,7 +284,7 @@ function BattleRoom({
     }
     setBusy(true);
     setNotice(null);
-    const res = await guessInBattle(client, id, draft.join(''));
+    const res = await guessInBattle(client, id, draft.join(''), base);
     setBusy(false);
     if (res.ok) {
       setBattle(res.data);
@@ -291,7 +296,7 @@ function BattleRoom({
       // A rejected guess costs no attempt — the draft stays put, with a reason.
       setNotice(guessMessage(res.error, t));
     }
-  }, [client, id, battle, me, active, busy, draft, t]);
+  }, [client, id, battle, me, active, busy, draft, t, base]);
 
   const press = useCallback(
     (key: string) => {
@@ -321,7 +326,7 @@ function BattleRoom({
           <Text style={[styles.blurb, { color: colors.textSecondary }]} accessibilityLiveRegion="polite">
             {gone ? t('stories.game.unavailable') : t('stories.game.cancelled')}
           </Text>
-          <ClayButton label={t('games.battle.new')} tone="primary" onPress={onLeave} style={styles.stretch} />
+          <ClayButton label={child ? t('child.codeGames.another') : t('games.battle.new')} tone="primary" onPress={onLeave} style={styles.stretch} />
         </View>
       </GlassCard>
     );
@@ -345,7 +350,7 @@ function BattleRoom({
     return (
       <>
         {/* The code to tell people, with Invite friends beside it: for whoever is in the lobby. */}
-        {battle.me != null ? (
+        {battle.me != null && !child ? (
           <LobbyShare
             game="wordle-battle"
             lobbyId={id}
@@ -359,7 +364,7 @@ function BattleRoom({
             <Text style={[styles.blurb, { color: colors.textSecondary }]}>
               {t('games.lobbyWaiting', { count: playerCount })}
             </Text>
-            {battle.me != null ? (
+            {battle.me != null && !child ? (
               <LobbyPeople
                 game="wordle-battle"
                 lobbyId={id}
@@ -401,7 +406,7 @@ function BattleRoom({
                 label={isHost ? t('stories.lobby.cancelGame') : t('stories.lobby.leave')}
                 tone="danger"
                 variant="outline"
-                onPress={onExit}
+                onPress={child ? () => void leaveBattle(client, id, base).finally(onLeave) : onExit}
                 style={styles.stretch}
               />
             ) : null}
@@ -450,7 +455,7 @@ function BattleRoom({
                     </Text>
                     {r.xpAwarded ? <Text style={[styles.xp, { color: colors.goldText }]}>+{r.xpAwarded} XP</Text> : null}
                     {/* Anyone else in the game can be reported, by seat. */}
-                    {r.userId !== user?.id && r.seat !== undefined ? (
+                    {r.userId !== user?.id && r.seat !== undefined && !child ? (
                       <PlayerReportButton game="wordle-battle" gameId={results.id} seat={r.seat} name={r.name ?? null} />
                     ) : null}
                   </View>
@@ -463,17 +468,19 @@ function BattleRoom({
             <Loading />
           )}
           {/* Play again with the same people: a rematch for two, the host's next round for more. */}
-          <View style={styles.stretch}>
-            <RematchPanel
-              game="wordle-battle"
-              lobbyId={id}
-              isHost={isHost}
-              other={results?.ranking.find((r) => !(r.isMe ?? r.userId === user?.id))?.name ?? t('games.opponent')}
-              onOpen={onOpen}
-              onInviteOthers={() => setInviting(true)}
-            />
-          </View>
-          <ClayButton label={t('games.battle.new')} tone="neutral" onPress={onLeave} style={styles.stretch} />
+          {child ? null : (
+            <View style={styles.stretch}>
+              <RematchPanel
+                game="wordle-battle"
+                lobbyId={id}
+                isHost={isHost}
+                other={results?.ranking.find((r) => !(r.isMe ?? r.userId === user?.id))?.name ?? t('games.opponent')}
+                onOpen={onOpen}
+                onInviteOthers={() => setInviting(true)}
+              />
+            </View>
+          )}
+          <ClayButton label={child ? t('child.codeGames.another') : t('games.battle.new')} tone="neutral" onPress={onLeave} style={styles.stretch} />
           {inviting ? <InviteSheet target={{ kind: 'new', game: 'wordle-battle' }} onClose={() => setInviting(false)} /> : null}
         </View>
       </GlassCard>

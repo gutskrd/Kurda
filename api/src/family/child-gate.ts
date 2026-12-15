@@ -7,9 +7,10 @@ import { assertNotPaused } from '../parental/supervision.js';
  * What a child profile may do, decided for every request in one place: a child's session reaches only the routes
  * listed here, each an exact `METHOD /route`, and is refused everything else, so a route added later is closed to
  * children until someone decides it belongs. A child learns (lessons, practice, stories read aloud, riddles, proverbs,
- * the alphabet, the dictionary, their garden, streaks, XP, badges, looks they own, games on one phone and quiz nights their
- * own family hosts, or, once a parent allows it, someone else's open quiz night, where they stay nameless) and never talks
- * to anyone else: no chat, friends, posts, letters, other online games, boards, profiles, uploads, gifts, shop or analytics.
+ * the alphabet, the dictionary, their garden, streaks, XP, badges, looks they own, games on one phone, and games with a
+ * code where nobody writes to anyone: their own family's, or, once a parent allows it, anyone's open one, where they stay
+ * nameless) and never talks to anyone else: no chat, friends, posts, letters, games with writing, boards, profiles,
+ * uploads, gifts, shop or analytics. Those games are played on paths of their own, never the online games' routes.
  *
  * A child's session is for the phone app alone, so any request from a browser (which always says its origin) is
  * refused too; outside production a developer's own machine may run the phone app in a browser.
@@ -167,7 +168,21 @@ export const CHILD_ROUTES: ReadonlySet<string> = new Set([
   'POST /race',
   'POST /race/:id/finish',
   'GET /race/best',
-  // a quiz night hosted by their own family, answered on their own phone (mp/routes.ts)
+  // games with a code where nobody writes to anyone, on the child's own phone: joined by code (play/routes.ts), then a
+  // table game (mp/routes.ts), a word battle or a rhyme match (game/*-routes.ts); the quiz night's older paths stay
+  'GET /me/code-games',
+  'POST /me/code-games/join',
+  'GET /me/code-games/mp/:id',
+  'POST /me/code-games/mp/:id/moves',
+  'POST /me/code-games/mp/:id/leave',
+  'GET /me/code-games/wordle/:id',
+  'POST /me/code-games/wordle/:id/guesses',
+  'POST /me/code-games/wordle/:id/leave',
+  'GET /me/code-games/wordle/:id/results',
+  'GET /me/code-games/rhyme/:id',
+  'POST /me/code-games/rhyme/:id/submissions',
+  'POST /me/code-games/rhyme/:id/leave',
+  'GET /me/code-games/rhyme/:id/results',
   'POST /me/family/quiz/join',
   'GET /me/family/quiz/:id',
   'POST /me/family/quiz/:id/moves',
@@ -210,6 +225,10 @@ export const RESTING_ROUTES: ReadonlySet<string> = new Set([
   'POST /rhyme/training/:id/end',
   'POST /race',
   'POST /race/:id/finish',
+  'POST /me/code-games/join',
+  'POST /me/code-games/mp/:id/moves',
+  'POST /me/code-games/wordle/:id/guesses',
+  'POST /me/code-games/rhyme/:id/submissions',
   'POST /me/family/quiz/join',
   'POST /me/family/quiz/:id/moves',
 ]);

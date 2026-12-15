@@ -17,12 +17,14 @@ import { heldDim } from '../theme/MotionParts';
 
 /** How often a battle or match polls when nothing has prompted it; `play_changed` events drive the screen otherwise. */
 const FALLBACK_POLL_MS = 10_000;
+/** A child's profile has no live connection (api family/child-gate.ts), so its battle or match is read this often instead. */
+export const CHILD_POLL_MS = 3_000;
 
 /**
  * Keeps a game screen current: on `play_changed` (or a rematch update) for this lobby, after reconnecting, and every
- * FALLBACK_POLL_MS in case an event was missed. Never in the background.
+ * `pollMs` in case an event was missed. Never in the background.
  */
-export function useLobbyRefresh(game: PlayGame, lobbyId: string, refresh: () => void, active: boolean): void {
+export function useLobbyRefresh(game: PlayGame, lobbyId: string, refresh: () => void, active: boolean, pollMs = FALLBACK_POLL_MS): void {
   const ref = useRef(refresh);
   ref.current = refresh;
   useUserEvents(
@@ -44,9 +46,9 @@ export function useLobbyRefresh(game: PlayGame, lobbyId: string, refresh: () => 
   }, []);
   useEffect(() => {
     if (!active || !foreground) return;
-    const id = setInterval(() => ref.current(), FALLBACK_POLL_MS);
+    const id = setInterval(() => ref.current(), pollMs);
     return () => clearInterval(id);
-  }, [active, foreground]);
+  }, [active, foreground, pollMs]);
 }
 
 interface LobbySeat {

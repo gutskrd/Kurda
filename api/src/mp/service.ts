@@ -18,7 +18,7 @@ import {
 import { AppError } from '../plugins/errors.js';
 import { lockPersonFor } from '../limits/limits.js';
 import type { PublicUrl } from '../cosmetics/access.js';
-import { canJoin, identities, kinOf, mayHostOpen, maySitTogether, textApart } from '../play/access.js';
+import { canJoin, identities, mayHostOpen, maySitTogether, textApart } from '../play/access.js';
 import { gameNotFound, openGameNotAllowed, parseSettings } from '../play/errors.js';
 import { seatId, tallySeries } from '../play/lobby.js';
 import type { JoinOutcome, LobbyChange, LobbyFacts, LobbyPhase, Series } from '../play/types.js';
@@ -326,16 +326,15 @@ export class MultiplayerService {
   }
 
   /**
-   * A child's profile joining a family game by its code (`POST /me/family/quiz/join`): only a lobby of a family game,
-   * and then only by the rule in `mayJoin` (its family's, or an open one once its parent says yes). Anything else is
-   * the same "not found" as a code that does not exist.
+   * A child's profile joining by code on its own routes (`POST /me/family/quiz/join`): only a lobby of a chat-free game,
+   * and then only by the join rule (`mayJoin`). Anything else is the same "not found" as a code that does not exist.
    */
-  async joinFamilyByCode(userId: string, input: string): Promise<string> {
+  async joinChatFreeByCode(userId: string, input: string): Promise<string> {
     const code = normalizeJoinCode(input);
     if (!code) throw gameNotFound();
     const row = await this.pool.query<{ id: string; game: MultiGame }>(`SELECT id, game FROM game_lobbies WHERE code = $1 AND ${playedGamesSql('game')}`, [code]);
     const found = row.rows[0];
-    if (!found || !moduleOf(found.game).family) throw gameNotFound();
+    if (!found || moduleOf(found.game).freeText) throw gameNotFound();
     const outcome = await this.join(userId, found.id);
     if (outcome === 'started') throw new AppError('GAME_STARTED', 409, 'this game has already started');
     if (outcome === 'full') throw new AppError('GAME_FULL', 409, 'this game is full');
@@ -343,12 +342,12 @@ export class MultiplayerService {
     return found.id;
   }
 
-  /** Whether a lobby is of a family game, for the routes a child's profile plays one by; a missing one is not. */
-  async isFamilyGame(lobbyId: string): Promise<boolean> {
+  /** Whether a lobby is of a game where nobody writes to anyone, for the routes a child's profile plays by; a missing one is not. */
+  async isChatFree(lobbyId: string): Promise<boolean> {
     if (!isTableId(lobbyId)) return false;
     const row = await this.pool.query<{ game: MultiGame }>(`SELECT game FROM game_lobbies WHERE id = $1 AND ${playedGamesSql('game')}`, [lobbyId]);
     const game = row.rows[0]?.game;
-    return game !== undefined && !!moduleOf(game).family;
+    return game !== undefined && !moduleOf(game).freeText;
   }
 
   /**
@@ -1181,30 +1180,22 @@ export class MultiplayerService {
 
   /**
    * The join rule (`canJoin`), plus for free-text games that the joiner may exchange text with everyone at the table
-   * (`maySitTogether`: a stranger only of one's own age band, so a teen never sits with an adult stranger). A family
-   * game's friends lobby also takes the host's family (`kinOf`); a child's profile joins that or, once its parent says
-   * yes, an open chat-free game, and nothing else. Refused like any other no.
+   * (`maySitTogether`: a stranger only of one's own age band, so a teen never sits with an adult stranger). A child's
+   * profile thereby joins only a chat-free game: its family's friends game, or an open one once its parent says yes.
+   * Refused like any other no.
    */
   private async mayJoin(db: Executor, lobby: LobbyRow, players: readonly PlayerRow[], userId: string): Promise<boolean> {
-    const m = moduleOf(lobby.game);
     const memberIds = this.people(players).map((p) => p.user_id!);
-    const removed = players.some((p) => p.user_id === userId && p.removed);
-    const kin = await kinOf(db, { joinerId: userId, hostId: lobby.host_id, memberIds });
-    // a family game's friends lobby takes the host's family; a child's profile joins that or an open chat-free game
-    const family = !!m.family && lobby.access === 'friends' && kin.family && !removed;
-    if (kin.child && (lobby.access !== 'open' || m.freeText)) return family;
-    const allowed =
-      family ||
-      (await canJoin(db, {
-        joinerId: userId,
-        hostId: lobby.host_id,
-        game: lobby.game,
-        access: lobby.access,
-        memberIds,
-        chatGroupId: lobby.chat_group_id,
-        removed,
-      }));
-    if (!allowed || !m.freeText) return allowed;
+    const allowed = await canJoin(db, {
+      joinerId: userId,
+      hostId: lobby.host_id,
+      game: lobby.game,
+      access: lobby.access,
+      memberIds,
+      chatGroupId: lobby.chat_group_id,
+      removed: players.some((p) => p.user_id === userId && p.removed),
+    });
+    if (!allowed || !moduleOf(lobby.game).freeText) return allowed;
     return maySitTogether(db, userId, memberIds);
   }
 
