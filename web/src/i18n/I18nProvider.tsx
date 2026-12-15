@@ -1,7 +1,7 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { DEFAULT_LOCALE, localeDir, type AppLocale } from '@kurda/shared';
 import type { Catalogue, MessageKey } from './en';
-import { LOCALE_STORAGE_KEY, loadCatalogue, readyCatalogue, resolveLocale } from './catalogues';
+import { LOCALE_STORAGE_KEY, isSlice, loadCatalogue, readyCatalogue, resolveLocale, wholeCatalogue } from './catalogues';
 
 /** A message lookup, as `useT` returns; modules without React take one as a parameter. */
 export type Translate = (key: MessageKey, vars?: Record<string, string | number>) => string;
@@ -12,6 +12,11 @@ interface I18n {
   t: Translate;
   /** Remember a choice locally. Persisting it to an account is the caller's job. */
   setLocale: (next: AppLocale) => void;
+  /**
+   * While the front page draws from its slice of the language (catalogues.ts), fetches the rest and draws from it;
+   * resolves once it does, the same promise each time. Null once the whole catalogue is drawn from (heldLocation.ts).
+   */
+  wholeText: (() => Promise<void>) | null;
 }
 
 const Ctx = createContext<I18n | null>(null);
@@ -83,15 +88,33 @@ export function I18nProvider({ children }: { children: ReactNode }): React.JSX.E
   const [locale, setLocaleState] = useState<AppLocale>(resolveLocale);
   const [catalogue, setCatalogue] = useState<Catalogue>(() => readyCatalogue(resolveLocale()) ?? readyCatalogue('en') ?? {});
 
+  // The rest of a language drawn from its front-page slice, fetched once per language.
+  const rest = useRef<{ locale: AppLocale; promise: Promise<void> } | null>(null);
+  const fetchRest = useCallback((): Promise<void> => {
+    if (rest.current?.locale === locale) return rest.current.promise;
+    const promise: Promise<void> = loadCatalogue(locale).then((next) => {
+      if (rest.current?.promise === promise) setCatalogue(next);
+    });
+    rest.current = { locale, promise };
+    return promise;
+  }, [locale]);
+
   /**
    * Keeps the catalogue in step with the choice: synchronous when already loaded, as on first render after `main.tsx`
-   * preloads it, and awaited after a change in Settings.
+   * preloads it, and awaited after a change in Settings. The front page's slice is drawn first, and the rest fetched
+   * once the page has loaded and the browser is idle, so it never competes with the page's own first download.
    */
   useEffect(() => {
-    const here = readyCatalogue(locale);
-    if (here) {
-      setCatalogue(here);
+    const whole = wholeCatalogue(locale);
+    if (whole) {
+      setCatalogue(whole);
       return;
+    }
+    const slice = readyCatalogue(locale);
+    if (slice) {
+      setCatalogue(slice);
+      // A visitor saving data, or on a slow connection, fetches the rest only on leaving the front page (heldLocation.ts).
+      return sparingData() ? undefined : afterLoad(() => void fetchRest());
     }
     let cancelled = false;
     void loadCatalogue(locale).then((next) => {
@@ -100,7 +123,7 @@ export function I18nProvider({ children }: { children: ReactNode }): React.JSX.E
     return () => {
       cancelled = true;
     };
-  }, [locale]);
+  }, [locale, fetchRest]);
 
   const setLocale = useCallback((next: AppLocale) => {
     setLocaleState(next);
@@ -129,9 +152,10 @@ export function I18nProvider({ children }: { children: ReactNode }): React.JSX.E
       ?.setAttribute('content', page?.description ?? translator(catalogue)('app.description'));
   }, [locale, catalogue, page]);
 
+  const partial = isSlice(catalogue);
   const value = useMemo<I18n>(
-    () => ({ locale, setLocale, t: translator(catalogue, locale) }),
-    [locale, catalogue, setLocale],
+    () => ({ locale, setLocale, t: translator(catalogue, locale), wholeText: partial ? fetchRest : null }),
+    [locale, catalogue, setLocale, partial, fetchRest],
   );
 
   return (
@@ -139,6 +163,29 @@ export function I18nProvider({ children }: { children: ReactNode }): React.JSX.E
       <PageMetaCtx.Provider value={setPage}>{children}</PageMetaCtx.Provider>
     </Ctx.Provider>
   );
+}
+
+/** Whether the visitor asked to save data or is on a slow connection, as the front page's own scenes judge it. */
+function sparingData(): boolean {
+  const connection = (navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } }).connection;
+  return Boolean(connection?.saveData) || ['slow-2g', '2g', '3g'].includes(connection?.effectiveType ?? '');
+}
+
+/** Runs `then` once the page has loaded and the browser is idle; returns the way to call it off. */
+function afterLoad(then: () => void): () => void {
+  let idle = 0;
+  let timer = 0;
+  const go = (): void => {
+    if (typeof window.requestIdleCallback === 'function') idle = window.requestIdleCallback(then, { timeout: 2000 });
+    else timer = window.setTimeout(then, 0);
+  };
+  if (document.readyState === 'complete') go();
+  else window.addEventListener('load', go, { once: true });
+  return () => {
+    window.removeEventListener('load', go);
+    if (idle && typeof window.cancelIdleCallback === 'function') window.cancelIdleCallback(idle);
+    window.clearTimeout(timer);
+  };
 }
 
 interface PageMeta {

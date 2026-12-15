@@ -105,12 +105,12 @@ if (session) {
 
 /*
  * No catalogue ships in the entry chunk, so the reader's is fetched before the first render; rendering first would show
- * each message's key. `preloadCatalogue` falls back to English rather than rejecting. The front page and
- * the wall are waited for too, so they never flash a placeholder over the page drawn ahead; one that fails to arrive is
- * left for the router to meet.
+ * each message's key. A visitor opening the front page fetches only its slice of the language, and the rest follows.
+ * `preloadCatalogue` falls back to English rather than rejecting. The front page and the wall are waited for too, so
+ * they never flash a placeholder over the page drawn ahead; one that fails to arrive is left for the router to meet.
  */
 const firstPage = firstPageAt(window.location.pathname)?.load().catch(() => undefined);
-void Promise.all([preloadCatalogue(), firstPage]).then(() => {
+void Promise.all([preloadCatalogue({ front: window.location.pathname === '/' && !session }), firstPage]).then(() => {
   createRoot(root).render(
     <StrictMode>
       <App />
