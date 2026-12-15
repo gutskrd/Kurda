@@ -33,8 +33,8 @@ export type WeekRecapStatKey = 'lessons' | 'xp' | 'stories' | 'practice' | 'word
 export interface WeekRecap {
   weekOf: string;
   headline: WeekRecapHeadline;
-  /** each of the seven days in order: learned, kept by a freeze or a restore, or neither */
-  days: ('learned' | 'kept' | 'none')[];
+  /** each of the seven days in order: learned, a rest day or a day of a break, kept by a freeze or a restore, or none of these */
+  days: ('learned' | 'kept' | 'rest' | 'none')[];
   daysLearned: number;
   stats: { key: WeekRecapStatKey; value: number }[];
   /** the lesson count passed during the week, said as "that makes N lessons" */
@@ -98,7 +98,7 @@ export function weekRecap(last: readonly TodayDay[], extras: WeekRecapExtras): W
   return {
     weekOf: extras.weekOf,
     headline: headlineFor(daysLearned, extras),
-    days: last.map((d) => (d.learned ? 'learned' : d.frozen ? 'kept' : 'none')),
+    days: last.map((d) => (d.learned ? 'learned' : d.rest ? 'rest' : d.frozen ? 'kept' : 'none')),
     daysLearned,
     stats: all.filter((s) => s.value > 0).slice(0, WEEK_RECAP_STATS),
     milestone: lessonMilestone(extras.lessonsBefore, extras.lessonsAfter),

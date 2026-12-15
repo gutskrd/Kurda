@@ -48,6 +48,8 @@ export interface ReminderContext {
   started: boolean;
   /** local days since they last learned or played, or since sign-up for someone who never began; 0 is today */
   daysAway: number;
+  /** rest days and days of a break among those, today left out (the job never reminds on one); absent reads as none */
+  heldDays?: number;
   /** local days since sign-up */
   accountDays: number;
   /** 0-23 in the user's timezone. */
@@ -79,13 +81,15 @@ export function reminderHour(ctx: Pick<ReminderContext, 'historicalHour' | 'plan
 
 /**
  * The reminder to send now, or null. Never on a day already learned, nor on the day of sign-up. The 21:00 nudge goes
- * only to an adult with a streak of 7 or more that no freeze would keep, and only when their usual hour is not later.
+ * only to an adult with a streak of 7 or more that no freeze would keep, held days not counting as missed, and only
+ * when their usual hour is not later.
  */
 export function dueReminder(ctx: ReminderContext): ReminderKind | null {
   if (ctx.daysAway <= 0) return null;
   const hour = reminderHour(ctx);
   if (ctx.streakAlive && ctx.currentStreak >= 1) {
-    const late = ctx.adult && ctx.currentStreak >= LAST_CHANCE_MIN_STREAK && ctx.daysAway > ctx.freezes && hour <= LAST_CHANCE_HOUR;
+    const missed = ctx.daysAway - (ctx.heldDays ?? 0);
+    const late = ctx.adult && ctx.currentStreak >= LAST_CHANCE_MIN_STREAK && missed > ctx.freezes && hour <= LAST_CHANCE_HOUR;
     if (late && ctx.localHour === LAST_CHANCE_HOUR) return 'last_chance';
     return ctx.localHour === hour ? 'primary' : null;
   }

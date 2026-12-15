@@ -42,6 +42,23 @@ describe('streakWeek', () => {
     expect(week[2]!.state).toBe('learned');
   });
 
+  it('shows a rest day over frozen, today and the days ahead included, and learned over a rest day', () => {
+    const week = streakWeek({
+      today: '2026-10-29',
+      recent: [
+        { date: '2026-10-26', kind: 'frozen' },
+        { date: '2026-10-26', kind: 'rest' },
+        { date: '2026-10-27', kind: 'rest' },
+        { date: '2026-10-27', kind: 'learned' },
+        { date: '2026-10-29', kind: 'rest' },
+        { date: '2026-10-31', kind: 'rest' },
+      ],
+      startsOn: 1,
+    });
+    expect(week.map((d) => d.state)).toEqual(['rest', 'learned', 'missed', 'rest', 'ahead', 'rest', 'ahead']);
+    expect(week[3]!.isToday).toBe(true);
+  });
+
   it('crosses a month and a year end', () => {
     const week = streakWeek({ today: '2026-12-31', recent: [], startsOn: 6 });
     expect(week.map((d) => d.date)).toEqual(['2026-12-26', '2026-12-27', '2026-12-28', '2026-12-29', '2026-12-30', '2026-12-31', '2027-01-01']);

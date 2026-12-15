@@ -31,10 +31,12 @@ describe('weekStats', () => {
 });
 
 describe('recentDays', () => {
-  it('lists learned and frozen days as the week row reads them', () => {
-    expect(recentDays(fortnight({ 1: { learned: true }, 2: { frozen: true } }))).toEqual([
+  it('lists learned, frozen and rest days as the week row reads them', () => {
+    expect(recentDays(fortnight({ 1: { learned: true }, 2: { frozen: true }, 3: { rest: true, frozen: true }, 4: { rest: true, learned: true } }))).toEqual([
       { date: '2026-11-10', kind: 'learned' },
       { date: '2026-11-11', kind: 'frozen' },
+      { date: '2026-11-12', kind: 'rest' },
+      { date: '2026-11-13', kind: 'learned' },
     ]);
   });
 });

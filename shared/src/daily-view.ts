@@ -13,6 +13,8 @@ export interface TodayDay {
   learned: boolean;
   /** kept by a freeze or a restore and not learned */
   frozen: boolean;
+  /** a rest day or a day of a planned break and not learned (shared streak-holds); absent from an older server */
+  rest?: boolean;
   /** lessons worked through, at least half of their items answered that day */
   lessons: number;
   /** practice sessions that paid XP */
@@ -72,7 +74,9 @@ export function weekStats(days: readonly TodayDay[]): WeekStats {
 
 /** The days as the streak's week row reads them (`streakWeek`). */
 export function recentDays(days: readonly TodayDay[]): RecentDay[] {
-  return days.flatMap((d): RecentDay[] => (d.learned ? [{ date: d.date, kind: 'learned' }] : d.frozen ? [{ date: d.date, kind: 'frozen' }] : []));
+  return days.flatMap((d): RecentDay[] =>
+    d.learned ? [{ date: d.date, kind: 'learned' }] : d.rest ? [{ date: d.date, kind: 'rest' }] : d.frozen ? [{ date: d.date, kind: 'frozen' }] : [],
+  );
 }
 
 /**

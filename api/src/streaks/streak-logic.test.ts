@@ -11,11 +11,13 @@ import {
   maxFreezesFor,
   record,
   recordSession,
+  restore,
   safeTimeZone,
   SESSIONS_PER_FREEZE,
   settle,
   shiftDate,
   WELCOME_FREEZES,
+  type Held,
   type LearningTally,
   type StreakState,
 } from './streak-logic.js';
@@ -173,6 +175,61 @@ describe('settle (read-time)', () => {
     const a = settle(s, '2026-07-10');
     const b = settle(a, '2026-07-10');
     expect(b).toEqual(a);
+  });
+});
+
+describe('rest days and planned breaks', () => {
+  // 2026-12-12 is a Saturday
+  const saturdays: Held = (d) => new Date(`${d}T00:00:00Z`).getUTCDay() === 6;
+  const days = (...list: string[]): Held => (d) => list.includes(d);
+  const alive = (over: Partial<StreakState> = {}): StreakState => ({ currentStreak: 10, longestStreak: 10, lastActiveOn: '2026-12-11', freezes: 0, ...over });
+
+  it('waits across a rest day without a freeze, and today’s lesson continues the run', () => {
+    const settled = settle(alive(), '2026-12-13', saturdays);
+    expect(settled).toMatchObject({ currentStreak: 10, freezes: 0, lastActiveOn: '2026-12-12' });
+    expect(settled.freezeUsedOn ?? null).toBeNull();
+    expect(record(alive(), '2026-12-13', saturdays).state.currentStreak).toBe(11);
+  });
+
+  it('counts learning on a rest day as usual', () => {
+    expect(record(alive(), '2026-12-12', saturdays).state).toMatchObject({ currentStreak: 11, lastActiveOn: '2026-12-12' });
+  });
+
+  it('waits across every day of a break', () => {
+    const held = days('2026-12-12', '2026-12-13', '2026-12-14', '2026-12-15');
+    expect(settle(alive(), '2026-12-16', held)).toMatchObject({ currentStreak: 10, lastActiveOn: '2026-12-15', freezes: 0 });
+  });
+
+  it('spends freezes only on the missed days, the kept stretch spanning a rest day between them', () => {
+    const settled = settle(alive({ freezes: 2 }), '2026-12-14', saturdays);
+    expect(settled).toMatchObject({ currentStreak: 10, freezes: 1, lastActiveOn: '2026-12-13', freezeUsedOn: '2026-12-13', freezeUsedDays: 1 });
+    const both = settle(alive({ lastActiveOn: '2026-12-10', freezes: 2 }), '2026-12-14', saturdays);
+    expect(both).toMatchObject({ freezes: 0, freezeUsedOn: '2026-12-13', freezeUsedDays: 3 });
+  });
+
+  it('joins a kept stretch across a rest day when settled again later', () => {
+    // Friday kept by a freeze, then Saturday held: Sunday's freeze continues the stretch from Friday
+    const friday = settle(alive({ lastActiveOn: '2026-12-10', freezes: 2 }), '2026-12-12', saturdays);
+    expect(friday).toMatchObject({ freezeUsedOn: '2026-12-11', freezeUsedDays: 1, lastActiveOn: '2026-12-11' });
+    const sunday = settle(settle(friday, '2026-12-13', saturdays), '2026-12-14', saturdays);
+    expect(sunday).toMatchObject({ freezes: 0, freezeUsedOn: '2026-12-13', freezeUsedDays: 3 });
+  });
+
+  it('ends a run on the first missed day after held ones, the offer counted from there', () => {
+    const broken = settle(alive(), '2026-12-15', saturdays);
+    expect(broken.currentStreak).toBe(0);
+    expect(broken.ended).toEqual({ days: 10, lastActiveOn: '2026-12-12', restoredOn: null });
+    expect(broken.lastActiveOn).toBe('2026-12-11');
+  });
+
+  it('restores a run across held days', () => {
+    const back = restore(alive({ lastActiveOn: '2026-12-08' }), '2026-12-15', saturdays);
+    expect(back).toMatchObject({ currentStreak: 10, lastActiveOn: '2026-12-14' });
+  });
+
+  it('leaves everything as before with nothing held', () => {
+    expect(settle(alive({ freezes: 1 }), '2026-12-13')).toMatchObject({ freezes: 0, freezeUsedOn: '2026-12-12', freezeUsedDays: 1 });
+    expect(settle(alive({ freezes: 1, freezeUsedOn: '2026-12-11', freezeUsedDays: 2 }), '2026-12-13')).toMatchObject({ freezeUsedDays: 3 });
   });
 });
 

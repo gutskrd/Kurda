@@ -1,9 +1,10 @@
 import type pg from 'pg';
-import { TODAY_DAYS, addDays, firstDayOfWeek, membersBoxMonth, type TodayBadge, type TodayDay, type TodayWeek } from '@kurda/shared';
+import { TODAY_DAYS, addDays, firstDayOfWeek, membersBoxMonth, type StreakHolds, type TodayBadge, type TodayDay, type TodayWeek } from '@kurda/shared';
 import { isPremiumActive, memberZerUntilSql, paidMemberZerUntilSql } from '../cosmetics/access.js';
 import { dailyRewardView, type DailyRewardView } from '../rewards/daily-cycle.js';
 import { MembersBoxService } from '../plus/members-box.js';
 import { givePlusWeekNote, plusWeekNoteDue } from '../plus/week-note.js';
+import { heldDaySql } from './holds.js';
 import { StreakService, type StreakSummary } from './service.js';
 import { answeredTodaySql, countsAsLearningSql, localDate, safeTimeZone } from './streak-logic.js';
 import { notKnownAdultSql } from '../users/age.js';
@@ -19,6 +20,8 @@ export interface TodayView extends TodayWeek {
   dailyStreak: boolean;
   /** The last day with a finished lesson or practice ('YYYY-MM-DD' in the learner's zone), so an app can tell a return after a gap. */
   lastLearnedOn: string | null;
+  /** The weekly rest day and the break planned or under way, for the day sheet that changes them (shared streak-holds). */
+  holds: StreakHolds;
 }
 
 interface AccountRow {
@@ -47,6 +50,7 @@ interface DayRow {
   xp: number;
   learned: boolean;
   kept: boolean;
+  held: boolean;
 }
 
 /**
@@ -96,7 +100,7 @@ export class TodayService {
     const tz = safeTimeZone(row?.timezone);
     const today = localDate(now, tz);
     const first = addDays(firstDayOfWeek(today, startsOn), -7);
-    const [{ streak, lastLearnedOn }, days] = await Promise.all([this.streaks.current(userId, tz, now), this.days(userId, tz, first)]);
+    const [{ streak, lastLearnedOn, holds }, days] = await Promise.all([this.streaks.current(userId, tz, now), this.days(userId, tz, first)]);
     if (this.opts.offerPlus && row?.adult && !row.plus_noted && !member && plusWeekNoteDue(streak.current)) await givePlusWeekNote(this.pool, userId, today);
     const badge: TodayBadge | null =
       row?.badge_key && row.badge_tier && row.badge_at ? { key: row.badge_key, tier: row.badge_tier, earnedAt: new Date(row.badge_at).toISOString() } : null;
@@ -108,6 +112,7 @@ export class TodayService {
       streak,
       dailyStreak: row?.daily_streak ?? false,
       lastLearnedOn,
+      holds,
       daily: dailyRewardView(
         { cycleDay: row?.cycle_day ?? 0, lastClaimOn: row?.last_claim_on ?? null },
         today,
@@ -155,7 +160,8 @@ export class TodayService {
        )
        SELECT g.day::text AS date, COALESCE(l.n, 0) AS lessons, COALESCE(p.n, 0) AS practice, GREATEST(COALESCE(x.n, 0), 0) AS xp,
               (l.n IS NOT NULL OR p.n IS NOT NULL OR EXISTS (SELECT 1 FROM games WHERE games.day = g.day)) AS learned,
-              EXISTS (SELECT 1 FROM kept WHERE kept.day = g.day) AS kept
+              EXISTS (SELECT 1 FROM kept WHERE kept.day = g.day) AS kept,
+              ${heldDaySql('$1', 'g.day')} AS held
          FROM (SELECT ($3::date + i) AS day FROM generate_series(0, $4::int - 1) i) g
          LEFT JOIN lessons l ON l.day = g.day
          LEFT JOIN practice p ON p.day = g.day
@@ -163,6 +169,15 @@ export class TodayService {
         ORDER BY g.day`,
       [userId, tz, first, TODAY_DAYS],
     );
-    return res.rows.map((d) => ({ date: d.date, learned: d.learned, frozen: d.kept && !d.learned, lessons: d.lessons, practice: d.practice, xp: d.xp }));
+    // a held day shows as a rest day, even where a kept stretch spans it
+    return res.rows.map((d) => ({
+      date: d.date,
+      learned: d.learned,
+      frozen: d.kept && !d.learned && !d.held,
+      rest: d.held && !d.learned,
+      lessons: d.lessons,
+      practice: d.practice,
+      xp: d.xp,
+    }));
   }
 }

@@ -143,6 +143,7 @@ export {
 } from './daily-view.js';
 /** Restoring a streak that ended: how it is won back, how long it is offered, and what a Hevalo+ member is given. */
 export * from './streak-repair.js';
+export * from './streak-holds.js';
 export * from './plus.js';
 /** Zêr: what it is worth in money, and how it is earned. */
 export * from './zer.js';
