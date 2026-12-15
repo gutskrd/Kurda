@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { addDays, firstDayOfWeek, streakWeek, weekStartsOn, weekdayName } from './streak-week.js';
+import { streakWeek, weekdayName } from './streak-week.js';
+import { addDays, firstDayOfWeek, weekStartsOn } from './week-start.js';
 
 describe('streakWeek', () => {
   // 2026-10-29 is a Thursday

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { BADGES } from './badges.js';
-import { ART_SLOT_FAMILIES, artSlot, artSlotsOf, badgeLevelName, isArtSlot, overrideFor, parseArtSlot } from './art-slots.js';
+import { ART_SLOT_FAMILIES, artSlot, overrideFor, parseArtSlot } from './art-slot-names.js';
+import { artSlotsOf, badgeLevelName, isArtSlot } from './art-slots.js';
 
 describe('picture slots', () => {
   it('names a slot by family, key and, for a badge, a level', () => {

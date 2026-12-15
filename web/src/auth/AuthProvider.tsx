@@ -2,7 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { ApiClient, createApiClient, describeError } from '../lib/api';
 import { persistTokens } from '../lib/tokenStorage';
 import { forgetAnswers, remember } from '../lib/apiMemory';
-import { forgetDrafts } from '../letters/drafts';
+import { forgetDrafts } from '../letters/forgetDrafts';
 import { thisDeviceName } from '../lib/deviceName';
 import { pollWhileVisible } from '../lib/pollWhileVisible';
 import type { ApiError, AuthPayload, SessionUser } from '../lib/types';

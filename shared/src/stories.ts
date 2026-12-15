@@ -9,7 +9,7 @@
 import { foldVariantChar, isInvisibleChar, lessonAudioKey } from './lesson-audio.js';
 import type { RecordingVoice } from './lipsync/speakers.js';
 import type { RatedState } from './ranks.js';
-import { isSoraniDialect } from './lesson-answers.js';
+import { isSoraniDialect } from './kurdish-text.js';
 import type { AppLocale } from './locales.js';
 
 /** The two varieties Hevalo teaches, spelled as the rhyme games store them. */

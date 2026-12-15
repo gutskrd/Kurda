@@ -5,7 +5,8 @@ import type { AccountStanding as Standing, MyReport, StandingSanction, Suspended
 import { renderApp, jsonResponse } from '../test/utils';
 import { MyReports } from './MyReports';
 import { AccountStanding } from './AccountStanding';
-import { scheduledDeletion, SuspensionGate, SuspensionScreen } from './SuspensionGate';
+import { SuspensionGate } from './SuspensionGate';
+import { scheduledDeletion, SuspensionScreen } from './SuspensionScreen';
 import { Login } from '../pages/Login';
 import { StandingWarnings } from './StandingWarnings';
 

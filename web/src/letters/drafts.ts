@@ -1,4 +1,7 @@
 import { checkLetterDecor, DEFAULT_PAPER, STICKERS_MAX, type LetterPaper, type PaperNote, type PaperSticker, type PaperStroke } from '@kurda/shared';
+import { DRAFTS_KEY as KEY } from './forgetDrafts';
+
+export { forgetDrafts } from './forgetDrafts';
 
 /**
  * Letter drafts, kept as they are written since the page can change underneath (a bird leaves, a pen pal says
@@ -26,7 +29,6 @@ interface Store {
   drafts: Record<string, Kept>;
 }
 
-const KEY = 'hevalo_letter_drafts';
 /** A draft untouched this long is let go: a letter half written a month ago is not the one being written now. */
 const KEEP_MS = 30 * 86_400_000;
 /** More places to write from than anybody has open at once: five pen pals, a visitor and a bird of your own. */
@@ -118,13 +120,4 @@ export function strayAnswers(who: string | null, here: string | null): string[] 
   if (!who) return [];
   const mine = here ? visitorDraft(here) : null;
   return Object.keys(read(who).drafts).filter((place) => place.startsWith('visitor:') && place !== mine);
-}
-
-/** Every draft let go: at sign-out, so nobody at this browser next finds what was being written. */
-export function forgetDrafts(): void {
-  try {
-    localStorage.removeItem(KEY);
-  } catch {
-    // nothing could be kept, so nothing is left behind
-  }
 }

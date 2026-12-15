@@ -15,7 +15,7 @@ import type { MessageKey } from '../i18n/en';
 import type { ApiClient } from '../lib/api';
 import type { ApiError, ApiResult } from '../lib/types';
 import { INVITE_NAME_KEY } from '../lib/gameInvites';
-import { dialectName } from '../learn/map';
+import { dialectName } from '../learn/dialectName';
 import { gamePath, storyError } from '../stories/api';
 import { rememberedExtraTime } from '../stories/prefs';
 import type { Translate } from '../i18n/I18nProvider';

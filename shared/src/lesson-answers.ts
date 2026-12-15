@@ -3,7 +3,7 @@
  * Kurdish key bar, the comparison feedback shows (word by word, letters only inside a near miss), and the kind of slip
  * a typed miss was. Pure and shared by both apps, like `lesson-player.ts`.
  */
-import { answerKey, foldDiacritics, foldLetter } from './kurdish-text.js';
+import { answerKey, foldDiacritics, foldLetter, isSoraniDialect } from './kurdish-text.js';
 import { PUNCTUATION } from './lesson-grading.js';
 import { meaningLooseKey, meaningWordKey, type LessonLang } from './lesson-langs.js';
 import type { ExerciseType, SelfRating } from './lesson-player.js';
@@ -216,12 +216,6 @@ export const KURMANJI_KEYS = ['ê', 'î', 'û', 'ç', 'ş'] as const;
 
 /** The Soranî letters an Arabic or Persian keyboard lacks, or types as a lookalike character. */
 export const SORANI_KEYS = ['ڕ', 'ڵ', 'ێ', 'ۆ', 'ە', 'ی', 'ک', 'گ', 'چ', 'پ', 'ژ', 'ڤ'] as const;
-
-/** Whether a course's `dialect` is Soranî, which is written in Arabic script. */
-export function isSoraniDialect(dialect: string | null | undefined): boolean {
-  const d = (dialect ?? '').trim().toLowerCase();
-  return d === 'sorani' || d === 'soranî' || d === 'ckb' || d === 'central kurdish';
-}
 
 /** The letters a key bar offers for a course's variety of Kurdish. */
 export function typingKeys(dialect: string | null | undefined): readonly string[] {

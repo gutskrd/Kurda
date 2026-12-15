@@ -6,6 +6,7 @@ export {
   dictionaryKey,
   foldLetter,
   answerKey,
+  isSoraniDialect,
 } from './kurdish-text.js';
 /** Usernames: the one rule the server, the browser and the phone check, and how a name is read out of text. */
 export * from './username.js';
@@ -124,7 +125,8 @@ export {
 /** Due review mixed into lessons: how many, which kinds, and where they fall. */
 export { LESSON_REVIEW_MAX, LESSON_REVIEW_SHARE, LESSON_REVIEW_TYPES, lessonReviewCount, mixReview } from './lesson-review.js';
 /** The week a kept streak is shown in, laid out the same on the phone and the website. */
-export { addDays, firstDayOfWeek, streakWeek, weekStartsOn, weekdayName, type RecentDay, type WeekDay, type WeekDayState } from './streak-week.js';
+export { streakWeek, weekdayName, type RecentDay, type WeekDay, type WeekDayState } from './streak-week.js';
+export { addDays, firstDayOfWeek, weekStartsOn } from './week-start.js';
 /** The daily view's two weeks, its stats and what its insights say, read alike by both apps. */
 export {
   TODAY_DAYS,
@@ -456,7 +458,6 @@ export {
   isDraftComplete,
   isLeftMatched,
   isRightMatched,
-  isSoraniDialect,
   letterDiff,
   liftTile,
   pairKey,
@@ -1383,6 +1384,7 @@ export * from './security-log.js';
 export * from './admin-roles.js';
 // Every picture an admin can replace with an upload, and how the apps find the replacement.
 export * from './art-slots.js';
+export * from './art-slot-names.js';
 // The addresses vulnerability scanners try, which no Hevalo page can ever be.
 export * from './scanner-paths.js';
 // Taking Hevalo offline for a while from the admin, and what people see meanwhile.
