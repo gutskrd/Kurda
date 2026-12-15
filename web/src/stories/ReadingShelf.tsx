@@ -1,7 +1,7 @@
-import { useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { bookCloth, stackFront, stackOrder, stackPlace, stackSettle, stackSize, storyCoverFor, storyTextDirection, type StoryListItem } from '@kurda/shared';
-import { useT } from '../i18n/I18nProvider';
+import { bookCloth, displayAt, displayFront, displayPlace, displaySettle, displaySize, localeDir, storyCoverFor, storyTextDirection, type StoryListItem } from '@kurda/shared';
+import { useLocale, useT } from '../i18n/I18nProvider';
 import { ChevronIcon } from '../components/icons';
 import { useRingRoom } from '../games/ringRoom';
 import { haptic } from '../lib/haptics';
@@ -9,79 +9,70 @@ import { playsMotion } from '../lib/motion';
 import { useGrowsFrom } from '../lib/viewTransition';
 import { readerPath } from './api';
 import { StoryCover } from './Cover';
-import { levelName, minutesLeft } from './labels';
+import { minutesLeft } from './labels';
 import '../styles/stories.css';
 
 /** A press that moves less than this is a tap, not a drag. */
 const DRAG_START = 6;
-/** The spring that settles the pile on a book: quick, and damped so it never swings back. */
+/** The spring that settles the shelf on a book: quick, and damped so it never swings back. */
 const SPRING = { stiffness: 170, damping: 26 } as const;
-/** How far past either end the pile gives under a finger before it holds. */
+/** How far past either end the shelf gives under a finger before it holds. */
 const END_GIVE = 0.3;
-/** Books further than this from the front are faded out, so they are not drawn at all. */
-const DRAWN = 4;
+/** Books further than this from the plinth are faded out, so they are not drawn at all. */
+const DRAWN = 3;
 
 /**
- * The stories the reader has begun, as a pile of hardcovers seen from their spines (shared art/book.ts), as on the
- * phone: the front book lies at eye level showing only its spine and title, and the books above and below it tip back
- * towards it so a strip of each painted cover shows. The latest read lies at the front. A drag or a flick moves the pile
- * and it settles on a book, with a light tick as each reaches the front; pressing another book brings it to the front,
- * and pressing the front one opens it where the reader stopped. Under the pile, what the front story is about, how far
- * into it the reader is, and one button that goes on with it, between the arrows that move the pile.
+ * The stories the reader has begun, standing on a display shelf with their covers out (shared art/book.ts), as on the
+ * phone: the latest read stands on a plinth in the middle and the next ones beside it, cut off by the column's edges in
+ * reading order. A swipe or a flick moves the row and it settles with a book on the plinth, with a light tick as each
+ * arrives; pressing a book beside the plinth brings it there, and pressing the one on it opens it where the reader
+ * stopped. Under the shelf, what that story is about, how far in the reader is, and one button that goes on with it,
+ * between the arrows that move the row.
  *
- * The pile is drawn by writing each book's transforms once a frame, never through React state, so a move costs no
- * renders until another book reaches the front. Every face is laid out on the stage's middle with its own perspective,
- * so all of them are seen from one point. Only the books near the front are drawn, so a long pile costs no more than a
- * short one. For assistive technology it is a carousel showing one story at a time, and under Reduce Motion every move
- * is a jump.
+ * The row is drawn by writing each book's transform once a frame, never through React state, so a move costs no renders
+ * until another book reaches the plinth. The stage holds the one perspective all books are seen from. Only the books
+ * near the plinth are drawn, so a long row costs no more than a short one. For assistive technology it is a carousel
+ * showing one story at a time, and under Reduce Motion every move is a jump.
  */
-export function ReadingPile({ stories }: { stories: readonly StoryListItem[] }): React.JSX.Element | null {
+export function ReadingShelf({ stories }: { stories: readonly StoryListItem[] }): React.JSX.Element | null {
   const t = useT();
+  const way = localeDir(useLocale()) === 'rtl' ? -1 : 1;
   const [box, room] = useRingRoom();
-  const size = stackSize(room);
-  const { books, start } = useMemo(() => stackOrder(stories), [stories]);
-  const count = books.length;
-  const [front, setFront] = useState(start);
+  const size = displaySize(room);
+  const count = stories.length;
+  const [front, setFront] = useState(0);
   const [announced, setAnnounced] = useState(false);
   const at = Math.max(0, Math.min(front, count - 1));
-  const current = books[at] ?? null;
-  // The front spine opens into the story, from the book or the button under the pile.
-  const grows = useGrowsFrom(current ? `story:${current.slug}` : null, { within: '.story-stack-section' });
+  const current = stories[at] ?? null;
+  // The book on the plinth opens into the story, from the book or the button under the shelf.
+  const grows = useGrowsFrom(current ? `story:${current.slug}` : null, { within: '.story-display-section' });
   const read = useRef<HTMLAnchorElement>(null);
 
   const stage = useRef<HTMLDivElement>(null);
   const bookEls = useRef<Array<HTMLDivElement | null>>([]);
-  const coverEls = useRef<Array<HTMLDivElement | null>>([]);
-  const spineEls = useRef<Array<HTMLDivElement | null>>([]);
-  // Where the pile stands, as a fractional index; kept out of state so a move costs no renders.
+  // Where the row stands, as a fractional index; kept out of state so a move costs no renders.
   const position = useRef(at);
   const shown = useRef(at);
   const frame = useRef(0);
   const heading = useRef<number | null>(null);
 
-  /** Draws the pile at `place`: each spine's place, each cover's tilt, and how strongly each book is drawn. */
+  /** Draws the row at `place`: each book's place, size and turn, and how strongly it is drawn. */
   const paint = (place: number): void => {
     bookEls.current.forEach((book, i) => {
-      const cover = coverEls.current[i];
-      const spine = spineEls.current[i];
-      if (!book || !cover || !spine) return;
-      const p = stackPlace(i - place, size);
+      if (!book) return;
+      const p = displayPlace(i - place, size);
       book.style.zIndex = String(p.layer);
       book.style.opacity = p.opacity.toFixed(3);
       book.style.visibility = p.opacity > 0 ? '' : 'hidden';
-      spine.style.transform = `perspective(${size.perspective}px) translateY(${p.spineY.toFixed(2)}px)`;
-      cover.style.transform = `perspective(${size.perspective}px) translateY(${p.hingeY.toFixed(2)}px) rotateX(${p.turn.toFixed(2)}deg) translateY(${p.reach.toFixed(2)}px)`;
-      cover.style.visibility = p.covered ? '' : 'hidden';
-      // The hinge's shadow lies along the cover's edge at the spine: its head for a book above the front, its foot below.
-      cover.dataset.hinge = p.reach < 0 ? 'foot' : 'head';
+      book.style.transform = `translateX(${(p.x * way).toFixed(2)}px) rotateY(${(p.turn * way).toFixed(2)}deg) scale(${p.scale.toFixed(4)})`;
     });
   };
 
-  /** Moves the pile to `place`, telling the page and the hand when another book reaches the front. */
+  /** Moves the row to `place`, telling the page and the hand when another book reaches the plinth. */
   const moveTo = (place: number): void => {
     position.current = place;
     paint(place);
-    const next = stackFront(place, count);
+    const next = displayFront(place, count);
     if (next === shown.current) return;
     shown.current = next;
     setAnnounced(true);
@@ -89,7 +80,7 @@ export function ReadingPile({ stories }: { stories: readonly StoryListItem[] }):
     setFront(next);
   };
 
-  /** Springs the pile to `target`, starting at `velocity` books a second; a jump where motion is off. */
+  /** Springs the row to `target`, starting at `velocity` books a second; a jump where motion is off. */
   const settle = (target: number, velocity = 0): void => {
     cancelAnimationFrame(frame.current);
     heading.current = target;
@@ -122,25 +113,33 @@ export function ReadingPile({ stories }: { stories: readonly StoryListItem[] }):
     heading.current = null;
   };
 
-  // Laid out again whenever the books or their size change, standing still on the front book.
+  // Laid out again whenever the books, their size or the reading direction change, standing still on the plinth's book.
   const layOut = useEffectEvent((): void => {
     hold();
     position.current = at;
     shown.current = at;
     paint(at);
   });
-  useLayoutEffect(() => layOut(), [count, size.long, size.pitch]);
-  // A book coming near the front is drawn where the pile stands before it shows.
+  useLayoutEffect(() => layOut(), [count, size.width, size.pitch, way]);
+  // A book coming near the plinth is drawn where the row stands before it shows.
   const repaint = useEffectEvent((): void => paint(position.current));
   useLayoutEffect(() => repaint(), [at]);
   useEffect(() => () => cancelAnimationFrame(frame.current), []);
 
-  /** Moves the pile by `by` books from where it stands or is heading. */
-  const turn = (by: number): void => settle(stackFront((heading.current ?? Math.round(position.current)) + by, count));
+  /** Moves the row by `by` books from where it stands or is heading. */
+  const turn = (by: number): void => settle(displayFront((heading.current ?? Math.round(position.current)) + by, count));
 
-  // ---- dragging and flicking ------------------------------------------------------------
-  // `caught` says the press stopped a moving pile, which it then only settles, as a scrolling list is caught.
-  const drag = useRef<{ id: number; y: number; from: number; moved: boolean; caught: boolean; trail: Array<{ at: number; time: number }> } | null>(null);
+  // ---- swiping and flicking --------------------------------------------------------------
+  // `caught` says the press stopped a moving row, which it then only settles, as a scrolling list is caught.
+  const drag = useRef<{
+    id: number;
+    x: number;
+    y: number;
+    from: number;
+    moved: boolean;
+    caught: boolean;
+    trail: Array<{ at: number; time: number }>;
+  } | null>(null);
   const swallowClick = useRef(false);
 
   const onPointerDown = (e: React.PointerEvent<HTMLDivElement>): void => {
@@ -148,19 +147,19 @@ export function ReadingPile({ stories }: { stories: readonly StoryListItem[] }):
     if (e.button !== 0 || count < 2) return;
     const caught = heading.current !== null;
     hold();
-    drag.current = { id: e.pointerId, y: e.clientY, from: position.current, moved: false, caught, trail: [{ at: position.current, time: e.timeStamp }] };
+    drag.current = { id: e.pointerId, x: e.clientX, y: e.clientY, from: position.current, moved: false, caught, trail: [{ at: position.current, time: e.timeStamp }] };
   };
   const onPointerMove = (e: React.PointerEvent<HTMLDivElement>): void => {
     const d = drag.current;
     if (!d || d.id !== e.pointerId) return;
-    const dy = e.clientY - d.y;
+    const dx = e.clientX - d.x;
     if (!d.moved) {
-      if (Math.abs(dy) < DRAG_START) return;
+      if (Math.abs(dx) < DRAG_START) return;
       d.moved = true;
       stage.current?.setPointerCapture?.(e.pointerId);
     }
-    // Drawn down, the books above come to the front.
-    const to = d.from - dy / size.pitch;
+    // Drawn towards the start of the line, the books after the plinth come onto it.
+    const to = d.from - (dx * way) / size.pitch;
     const held = Math.max(0, Math.min(count - 1, to));
     const place = held + (to - held) * END_GIVE;
     moveTo(place);
@@ -172,10 +171,10 @@ export function ReadingPile({ stories }: { stories: readonly StoryListItem[] }):
     if (!d || d.id !== e.pointerId) return;
     drag.current = null;
     if (!d.moved) {
-      // A tap that caught a moving pile only stops it, on the nearest book, and is not also a press on that book.
+      // A tap that caught a moving row only stops it, on the nearest book, and is not also a press on that book.
       if (d.caught || position.current !== Math.round(position.current)) {
         swallowClick.current = d.caught && !cancelled;
-        settle(stackSettle(position.current, 0, count));
+        settle(displaySettle(position.current, 0, count));
       }
       return;
     }
@@ -184,7 +183,7 @@ export function ReadingPile({ stories }: { stories: readonly StoryListItem[] }):
     const last = d.trail[d.trail.length - 1]!;
     const span = (last.time - first.time) / 1000;
     const velocity = cancelled || span <= 0 ? 0 : (last.at - first.at) / span;
-    settle(stackSettle(position.current, velocity, count), velocity);
+    settle(displaySettle(position.current, velocity, count), velocity);
   };
 
   const onClickCapture = (e: React.MouseEvent): void => {
@@ -193,17 +192,22 @@ export function ReadingPile({ stories }: { stories: readonly StoryListItem[] }):
     e.preventDefault();
     e.stopPropagation();
   };
-  // Another book is brought to the front; the front one opens.
-  const onClick = (e: React.MouseEvent): void => {
+  // A book beside the plinth is brought onto it; the one on it opens. A press in the air between books finds the nearest.
+  const onClick = (e: React.MouseEvent<HTMLDivElement>): void => {
     const book = e.target instanceof Element ? e.target.closest<HTMLElement>('[data-book]') : null;
-    const index = book ? Number(book.dataset.book) : -1;
-    if (index < 0) return;
+    let index = book ? Number(book.dataset.book) : -1;
+    if (index < 0) {
+      const rect = e.currentTarget.getBoundingClientRect();
+      if (rect.width === 0) return;
+      index = displayAt((e.clientX - rect.left - rect.width / 2) * way, position.current, count, size);
+    }
     if (index === at) read.current?.click();
     else settle(index);
   };
 
   const onKeyDown = (e: React.KeyboardEvent): void => {
-    const by = e.key === 'ArrowDown' ? 1 : e.key === 'ArrowUp' ? -1 : 0;
+    // The arrow keys follow the page: in a right-to-left language the next book stands to the left.
+    const by = e.key === 'ArrowRight' ? way : e.key === 'ArrowLeft' ? -way : 0;
     if (by !== 0) {
       e.preventDefault();
       turn(by);
@@ -216,20 +220,24 @@ export function ReadingPile({ stories }: { stories: readonly StoryListItem[] }):
   if (!current) return null;
   const placeOf = (i: number): string => t('pictures.position', { n: i + 1, total: count });
   const stageStyle = {
-    '--stack-long': `${size.long}px`,
-    '--stack-depth': `${size.depth}px`,
-    '--stack-spine': `${size.spine}px`,
-    height: `${size.height}px`,
+    '--display-width': `${size.width}px`,
+    '--display-height': `${size.height}px`,
+    '--display-pages': `${size.pages}px`,
+    '--plinth-width': `${size.plinth.width}px`,
+    '--plinth-top': `${size.plinth.top}px`,
+    '--plinth-front': `${size.plinth.front}px`,
+    height: `${size.stage}px`,
+    perspective: `${size.perspective}px`,
   } as React.CSSProperties;
   const { lang, dir } = storyTextDirection(current.dialect);
 
   return (
-    <section ref={box} className="story-stack-section" aria-labelledby="story-stack-label">
-      <h2 id="story-stack-label" className="story-stack-label">
+    <section ref={box} className="story-display-section" aria-labelledby="story-display-label">
+      <h2 id="story-display-label" className="story-display-label">
         {t('stories.library.continue')}
       </h2>
       <div
-        className="story-stack"
+        className="story-display"
         role="group"
         tabIndex={0}
         aria-roledescription={t('games.ring.carousel')}
@@ -238,7 +246,7 @@ export function ReadingPile({ stories }: { stories: readonly StoryListItem[] }):
       >
         <div
           ref={stage}
-          className="story-stack-stage"
+          className="story-display-stage"
           style={stageStyle}
           onPointerDown={onPointerDown}
           onPointerMove={onPointerMove}
@@ -247,78 +255,81 @@ export function ReadingPile({ stories }: { stories: readonly StoryListItem[] }):
           onClickCapture={onClickCapture}
           onClick={onClick}
         >
-          {books.map((story, i) => {
+          {/* The plinth stays put while the books move over it. */}
+          <span className="story-display-plinth" aria-hidden="true" />
+          {stories.map((story, i) => {
             if (Math.abs(i - at) > DRAWN) return null;
             const title = storyTextDirection(story.dialect);
-            const isFront = i === at;
+            const onPlinth = i === at;
             return (
               <div
                 key={story.id}
                 ref={(el) => {
                   bookEls.current[i] = el;
+                  // The book on the plinth is what opens into the story.
+                  const strike = onPlinth ? grows(el) : undefined;
+                  return () => {
+                    bookEls.current[i] = null;
+                    strike?.();
+                  };
                 }}
                 data-book={i}
-                className={`story-stack-book${isFront ? ' is-front' : ''}`}
+                className={`story-display-book${onPlinth ? ' is-front' : ''}`}
                 style={clothOf(story)}
                 role="group"
                 aria-roledescription={t('stories.stack.slide')}
                 aria-label={`${placeOf(i)}: ${story.title}`}
-                aria-hidden={isFront ? undefined : true}
+                aria-hidden={onPlinth ? undefined : true}
               >
-                <div
-                  className="story-stack-cover"
-                  ref={(el) => {
-                    coverEls.current[i] = el;
-                  }}
-                >
-                  <StoryCover slug={story.slug} cover={story.cover} className="story-stack-painting" />
-                </div>
-                <div
-                  className="story-stack-spine"
-                  ref={(el) => {
-                    spineEls.current[i] = el;
-                    // The front spine is what opens into the story.
-                    const strike = isFront ? grows(el) : undefined;
-                    return () => {
-                      spineEls.current[i] = null;
-                      strike?.();
-                    };
-                  }}
-                >
-                  <span className="story-stack-title" lang={title.lang} dir={title.dir}>
+                <span className="story-display-back" aria-hidden="true" />
+                <span className="story-display-pages" aria-hidden="true" />
+                <span className="story-display-cover">
+                  <StoryCover slug={story.slug} cover={story.cover} className="story-display-painting" />
+                  <span className="story-display-title" lang={title.lang} dir={title.dir}>
                     {story.title}
                   </span>
-                  <span className="story-stack-level">{levelName(story.level, t)}</span>
-                </div>
+                </span>
               </div>
             );
           })}
         </div>
       </div>
 
-      {/* What the front story is about, how far in the reader is, and the one thing to do, between the arrows. */}
-      <p className="story-stack-about" lang={lang} dir={dir}>
+      {/* What the plinth's story is about, how far in the reader is, and the one thing to do, between the arrows. */}
+      <p className="story-display-about" lang={lang} dir={dir}>
         {current.summary ?? ''}
       </p>
       <Progress story={current} />
-      <div className="story-stack-go">
+      <div className="story-display-go">
         {count > 1 && (
-          <button type="button" className="story-stack-arrow story-stack-arrow--up" aria-label={t('stories.stack.previous')} disabled={at === 0} onClick={() => turn(-1)}>
+          <button
+            type="button"
+            className="story-display-arrow story-display-arrow--back"
+            aria-label={t('stories.stack.previous')}
+            disabled={at === 0}
+            onClick={() => turn(-1)}
+          >
             <ChevronIcon size={20} />
           </button>
         )}
         {/* Named with the story, since "Continue" alone names none. */}
-        <Link ref={read} to={readerPath(current.slug)} className="btn btn-primary btn-lg story-stack-read" aria-label={`${current.title}, ${t('stories.continue')}`}>
+        <Link ref={read} to={readerPath(current.slug)} className="btn btn-primary btn-lg story-display-read" aria-label={`${current.title}, ${t('stories.continue')}`}>
           {t('stories.continue')}
         </Link>
         {count > 1 && (
-          <button type="button" className="story-stack-arrow story-stack-arrow--down" aria-label={t('stories.stack.next')} disabled={at === count - 1} onClick={() => turn(1)}>
+          <button
+            type="button"
+            className="story-display-arrow story-display-arrow--on"
+            aria-label={t('stories.stack.next')}
+            disabled={at === count - 1}
+            onClick={() => turn(1)}
+          >
             <ChevronIcon size={20} />
           </button>
         )}
       </div>
 
-      {/* Said when another book reaches the front, not when the page opens. */}
+      {/* Said when another book reaches the plinth, not when the page opens. */}
       <p className="sr-only" aria-live="polite">
         {announced ? `${placeOf(at)}: ${current.title}` : ''}
       </p>
@@ -326,24 +337,24 @@ export function ReadingPile({ stories }: { stories: readonly StoryListItem[] }):
   );
 }
 
-/** The cloth and its ink for the stylesheet, from the hue of the story's painting. */
+/** The cloth, its ink and the back board for the stylesheet, from the hue of the story's painting. */
 function clothOf(story: StoryListItem): React.CSSProperties {
-  const { cloth, ink } = bookCloth(storyCoverFor(story).cover.hue);
-  return { '--book-cloth': cloth, '--book-ink': ink } as React.CSSProperties;
+  const { cloth, ink, board } = bookCloth(storyCoverFor(story).cover.hue);
+  return { '--book-cloth': cloth, '--book-ink': ink, '--book-board': board } as React.CSSProperties;
 }
 
-/** How far into the front story the reader is, as a line that fills and in words. */
+/** How far into the plinth's story the reader is, as a line that fills and in words. */
 function Progress({ story }: { story: StoryListItem }): React.JSX.Element {
   const t = useT();
   const share = Math.max(0, Math.min(1, story.me?.share ?? 0));
   const left = minutesLeft(story);
   const percent = Math.round(share * 100);
   return (
-    <div className="story-stack-progress">
-      <span className="story-stack-progress-bar" aria-hidden="true">
+    <div className="story-display-progress">
+      <span className="story-display-progress-bar" aria-hidden="true">
         <span style={{ '--p': share } as React.CSSProperties} />
       </span>
-      <span className="story-stack-progress-text">
+      <span className="story-display-progress-text">
         {t('stories.library.progress', { percent })}
         {left !== null && ` · ${t('stories.library.minutesLeft', { count: left })}`}
       </span>

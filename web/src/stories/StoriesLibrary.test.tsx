@@ -32,11 +32,11 @@ const cardOf = (title: string, inside: HTMLElement = document.body) => within(in
 const regions = () => screen.getAllByRole('region').map((r) => r.getAttribute('aria-label') ?? document.getElementById(r.getAttribute('aria-labelledby') ?? '')?.textContent ?? '');
 
 describe('the library', () => {
-  it('lays out the stories begun as a pile and the rest on shelves, in order, each book with its facts', async () => {
+  it('lays out the stories begun on a display shelf and the rest on shelves, in order, each book with its facts', async () => {
     fakeApi({ 'GET /stories/library': libraryFixture() });
     library();
     await screen.findByRole('region', { name: 'Featured' });
-    // What the reader is part-way through leads as a pile of books, then their progress, then the shelves of the rest.
+    // What the reader is part-way through leads on a display shelf, then their progress, then the shelves of the rest.
     const order = ['Continue reading', 'Your progress', 'Featured', 'Bookmarks', 'Categories'];
     expect(regions().filter((n) => order.includes(n))).toEqual(order);
     // A story begun or finished stands on no shelf of new ones, nor twice on them, and a shelf left empty is not drawn.
@@ -53,10 +53,10 @@ describe('the library', () => {
     expect(featured.querySelector('.story-book-cover img')).toHaveAttribute('src', `/cosmetics/backgrounds/${storyRugFor('senge-u-penge').file}`);
     expect(shelf('Bookmarks').querySelector('.story-book-cover img')).toHaveAttribute('src', '/cosmetics/backgrounds/made-06-gola-sin.webp');
 
-    // A story part-read leads the pile with how far in the reader is and how long is left.
-    const pile = shelf('Continue reading');
-    expect(within(pile).getByRole('link', { name: 'Bazar, Continue' })).toHaveAttribute('href', '/app/learn/stories/bazar');
-    expect(within(pile).getByText('50% read · 2 min left')).toBeInTheDocument();
+    // A story part-read stands on the plinth with how far in the reader is and how long is left.
+    const display = shelf('Continue reading');
+    expect(within(display).getByRole('link', { name: 'Bazar, Continue' })).toHaveAttribute('href', '/app/learn/stories/bazar');
+    expect(within(display).getByText('50% read · 2 min left')).toBeInTheDocument();
   });
 
   it('shows the reader their progress: the ring of stories finished and the average check score', async () => {

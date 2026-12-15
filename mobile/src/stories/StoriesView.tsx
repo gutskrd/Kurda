@@ -42,7 +42,7 @@ import { layout, radii, spacing, typography } from '../theme/tokens';
 import { activeGames, getLibrary, listStories, searchStories, setBookmark } from './api';
 import { Bookcase, BookcaseSkeleton, type BookcaseShelf } from './Bookcase';
 import { StoryCover } from './covers';
-import { ReadingPile } from './ReadingPile';
+import { ReadingShelf } from './ReadingShelf';
 import { MODE_KEY, categoryLabel, categoryTitle, levelName } from './labels';
 import { LibraryFilterChips, LibraryFilterSheet, NO_FILTER, activeParts, filterButtonLabel, isFiltering, isPlainFilter, libraryQuery, type LibraryFilter } from './LibraryFilter';
 import { shownDialect, useStoryPrefs } from './prefs';
@@ -84,7 +84,7 @@ const VARIETY_SWITCH_HEIGHT = 46;
  * this phone. A legend told in both varieties is one story with two tellings. Only the reader's own shelves hold
  * stories of either variety. A variety's page is kept once shown and refreshed behind it.
  *
- * Signed in, the page starts with the stories begun as a pile of books (stories/ReadingPile.tsx), then reading
+ * Signed in, the page starts with the stories begun on a display shelf (stories/ReadingShelf.tsx), then reading
  * progress and the story games to go on with. The stories not begun stand on shelves (stories/Bookcase.tsx): the
  * editors' picks, the legends (on their own shelf so newer stories cannot push them off) and the newest, each story on
  * the first it belongs to (shared story-shelves.ts), then the bookmarks; then the categories. Typing or filtering
@@ -130,7 +130,7 @@ export function StoriesView({ scrollRef, inTab = false }: { scrollRef?: Ref<Scro
   const results = found?.dialect === dialect ? found : null;
   const filtering = isFiltering(q, filter);
   const personal = !isGuest;
-  // Begun stories to the pile, the rest to the shelves; a guest has no pile and no bookmarks.
+  // Begun stories to the display shelf, the rest to the bookcase; a guest has neither the display nor bookmarks.
   const shelving = useMemo(() => (library ? libraryShelves(personal ? library : { ...library, continue: [], bookmarks: [] }) : null), [library, personal]);
   // Story games are played with others, and a child's account plays none: it reads.
   const together = personal && !isChild;
@@ -361,8 +361,8 @@ export function StoriesView({ scrollRef, inTab = false }: { scrollRef?: Ref<Scro
     }));
     body = (
       <>
-        {/* The stories begun first, as a pile of books, the latest read in front; a new pile starts again there. */}
-        {shelving && shelving.reading.length > 0 ? <ReadingPile key={shelving.reading.map((s) => s.id).join()} stories={shelving.reading} onOpen={open} /> : null}
+        {/* The stories begun first, on a display shelf, the latest read on the plinth; a new set starts again there. */}
+        {shelving && shelving.reading.length > 0 ? <ReadingShelf key={shelving.reading.map((s) => s.id).join()} stories={shelving.reading} onOpen={open} /> : null}
         {personal && library.me ? <ProgressCard me={library.me} /> : null}
         {personal && active.length > 0 ? (
           <View style={styles.section}>

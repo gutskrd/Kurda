@@ -1,5 +1,5 @@
 /**
- * How the library page sorts its stories (both apps). Stories begun and not finished lie in the reader's pile to go on
+ * How the library page sorts its stories (both apps). Stories begun and not finished stand on the reader's display shelf to go on
  * with. The editors' picks, the legends and the newest stand on shelves that hold only stories not begun, each story on
  * the first of those shelves it belongs to. Bookmarks keep a shelf of their own however far each has been read.
  */

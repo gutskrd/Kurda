@@ -118,8 +118,8 @@ export const REACH_CONTROLS = [
   // The games ring's arrows, 44px discs for a mouse, and its row of covers, 40px discs 4px apart (games/stamp-ring.css).
   '.gp-ring-arrow',
   '.gp-ring-dot',
-  // The reading pile's arrows, 44px discs, and a shelf's See all, 44px tall (styles/stories.css).
-  '.story-stack-arrow',
+  // The display shelf's arrows, 44px discs, and a shelf's See all, 44px tall (styles/stories.css).
+  '.story-display-arrow',
   '.story-shelf-all',
 ] as const;
 
@@ -240,9 +240,9 @@ export const LARGE_ENOUGH = [
   // stamp's press, the whole stamp (games/stamp-ring.css).
   '.gp-ring-stage',
   '.gp-ring-press',
-  // The reading pile's stage, the column wide and taller than a book, which a drag turns and a tap opens; and a book on a
+  // The display shelf's stage, the column wide and taller than a book, which a swipe moves and a tap opens; and a book on a
   // shelf, a spine at least 30px wide and a book tall (styles/stories.css).
-  '.story-stack-stage',
+  '.story-display-stage',
   '.story-book-box',
   // Home's day row: each part, and the fire beside the page's title, at least 48px each way (home/today-row.css).
   '.today-row-chip',

@@ -179,7 +179,7 @@ function Shelf({ shelf, size }: { shelf: BookcaseShelf; size: ShelfSize }): Reac
   );
 }
 
-/** The cloth and its ink for the stylesheet, from the hue of the story's painting, as on the pile. */
+/** The cloth and its ink for the stylesheet, from the hue of the story's painting, as on the display shelf. */
 function clothOf(story: StoryListItem): React.CSSProperties {
   const { cloth, ink } = bookCloth(storyCoverFor(story).cover.hue);
   return { '--book-cloth': cloth, '--book-ink': ink } as React.CSSProperties;

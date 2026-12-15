@@ -33,7 +33,7 @@ describe('isUnread', () => {
 });
 
 describe('libraryShelves', () => {
-  it('lays the begun stories in the pile and keeps them off the shelves', () => {
+  it('stands the begun stories on the display shelf and keeps them off the shelves', () => {
     const begun = story('b', { share: 0.4, paragraph: 2 });
     const out = libraryShelves(library({ continue: [begun], featured: [begun, story('f')], recent: [story('r')] }));
     expect(out.reading.map((s) => s.id)).toEqual(['b']);

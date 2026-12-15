@@ -37,7 +37,7 @@ import { rememberVariety, rememberedExtraTime, shownVariety } from './prefs';
 import { MODE_KEY, SetupSheet } from './SetupSheet';
 import { StoryCard } from './StoryCard';
 import { Bookcase, type BookcaseShelf } from './Bookcase';
-import { ReadingPile } from './ReadingPile';
+import { ReadingShelf } from './ReadingShelf';
 import { JoinCodeForm } from '../play/JoinCode';
 import { VarietySwitch } from '../lore/LoreParts';
 import { useArrival } from '../lib/motion';
@@ -267,7 +267,7 @@ function Library(): React.JSX.Element {
   };
 
   const { library, error, reload, patch } = useLibrary(status !== 'restoring', signedIn, dialect);
-  // The stories begun for the pile, and the unread ones shelved (shared/story-shelves.ts).
+  // The stories begun for the display shelf, and the unread ones shelved (shared/story-shelves.ts).
   const layout = useMemo(() => (library ? libraryShelves(library) : null), [library]);
   const active = q.trim() !== '' || !isPlain(filters);
   const results = useStoryResults(active ? queryOf(q, filters, dialect) : null);
@@ -351,7 +351,7 @@ function Library(): React.JSX.Element {
   if (signedIn && library?.me) progress = <ProgressCard me={library.me} />;
   else if (signedIn && !library && !error) progress = <StoryProgressSkeleton />;
 
-  // Once the shelves are in, the pile of stories begun leads them and your progress follows it.
+  // Once the shelves are in, the display shelf of stories begun leads them and your progress follows it.
   const shelves = !active && !error && library !== null && library.total > 0;
   const bookcase: BookcaseShelf[] = (layout?.shelves ?? []).map((shelf) => ({
     key: shelf.key,
@@ -385,8 +385,8 @@ function Library(): React.JSX.Element {
         <EmptyState title={t('stories.library.empty')} />
       ) : (
         <div className={arriving ? 'list-arrival rise-in' : 'list-arrival'}>
-          {/* The stories begun lead, as a pile of books; another set starts again at its latest. */}
-          {signedIn && layout && <ReadingPile key={layout.reading.map((s) => s.id).join()} stories={layout.reading} />}
+          {/* The stories begun lead, standing on a display shelf; another set starts again at its latest. */}
+          {signedIn && layout && <ReadingShelf key={layout.reading.map((s) => s.id).join()} stories={layout.reading} />}
           {progress}
           {games.length > 0 && <UnfinishedGames games={games} />}
           <Bookcase shelves={bookcase} />

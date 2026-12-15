@@ -6,7 +6,7 @@ const RING_STAMP = 228;
 const NARROWEST = 320;
 
 /**
- * The page's column and the width of the stamps on a ring, for a window `windowWidth` wide; the stories' pile of books
+ * The page's column and the width of the stamps on a ring, for a window `windowWidth` wide; the stories' display shelf
  * takes the same column. The column is never wider than a reading column, and the ring is seen across the whole screen.
  */
 export function ringRoom(windowWidth: number): { column: number; stamp: number } {

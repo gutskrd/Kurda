@@ -1,16 +1,16 @@
 import { memo, useEffect, useMemo, useRef, useState } from 'react';
 import { Animated, PanResponder, StyleSheet, View, useWindowDimensions, type AccessibilityActionEvent, type ViewStyle } from 'react-native';
-import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
+import Svg, { Polygon } from 'react-native-svg';
 import {
+  DISPLAY_PLINTH,
   bookCloth,
-  stackAt,
-  stackFront,
-  stackOrder,
-  stackPlace,
-  stackSettle,
-  stackSize,
+  displayAt,
+  displayFront,
+  displayPlace,
+  displaySettle,
+  displaySize,
   storyCoverFor,
-  type StackSize,
+  type DisplaySize,
   type StoryListItem,
 } from '@kurda/shared';
 import { useReducedMotion } from '../a11y/useReducedMotion';
@@ -26,73 +26,70 @@ import { Text } from '../theme/Text';
 import { useTheme } from '../theme/ThemeProvider';
 import { radii, spacing, typography } from '../theme/tokens';
 import { StoryCover } from './covers';
-import { levelName } from './labels';
 import { minutesLeft } from './reading';
 import { storyTextProps, storyTextStyle } from './storyText';
 
-/** A touch that moves less than this is a tap on a book, not a drag. */
+/** A touch that moves less than this is a tap on a book, not a swipe. */
 const TAP = 6;
-/** The spring that settles the pile on a book: quick, and damped so it never swings back (the website's). */
+/** The spring that settles the shelf on a book: quick, and damped so it never swings back (the website's). */
 const SPRING = { stiffness: 170, damping: 26, mass: 1 } as const;
-/** How far past either end the pile gives under a finger before it holds. */
+/** How far past either end the shelf gives under a finger before it holds. */
 const END_GIVE = 0.3;
-/** The pile's curves are sampled this often, in books, out to where the furthest have faded. */
+/** The shelf's curves are sampled this often, in books, out to where the furthest have faded. */
 const SAMPLE_STEP = 0.05;
 const SAMPLE_REACH = 3.2;
-/** The share of the stage at each end over which the pile fades into the page. */
-const FADE_SHARE = 0.12;
 /** The arrows beside the button, a fingertip across. */
 const ARROW = 44;
-/** Books further than this from the front have faded out, so they are not drawn at all. */
-const DRAWN = 4;
+/** Books further than this from the plinth have faded out, so they are not drawn at all. */
+const DRAWN = 3;
 
-/** Whether the book at i is close enough to the front one to be drawn. */
+/** Whether the book at i is close enough to the plinth to be drawn. */
 const near = (i: number, at: number): boolean => Math.abs(i - at) <= DRAWN;
 
-/** The progress line under the pile. */
+/** The progress line under the shelf. */
 const BAR_WIDTH = 56;
 const BAR_HEIGHT = 4;
 
 /**
- * The stories the reader has begun, as a pile of hardcovers seen from their spines, as on the website
- * (web/src/stories/ReadingPile) from the shared art/book.ts: the front book lies at eye level showing only its spine and
- * title, and the books above and below it tip back towards it so a strip of each painted cover shows. The latest read
- * lies at the front. A drag or a flick moves the pile and it settles on a book, with a light tick as each reaches the
- * front; a tap on another book brings it to the front, and a tap on the front one opens it. Under the pile, what the
- * front story is about, how far into it the reader is, and one button that goes on with it, between the arrows.
+ * The stories the reader has begun, standing on a display shelf with their covers out, as on the website
+ * (web/src/stories/ReadingShelf) from the shared art/book.ts: the latest read stands on a plinth in the middle and the
+ * next ones beside it, cut off by the column's edges in reading order. A swipe or a flick moves the row and it settles
+ * with a book on the plinth, with a light tick as each arrives; a tap on a book beside the plinth brings it there, and a
+ * tap on the one on it opens it. Under the shelf, what that story is about, how far in the reader is, and one button
+ * that goes on with it, between the arrows.
  *
  * Every book follows one animated position through curves sampled from the shared maths, so a move runs on the native
- * thread. Each spine and cover carries its own perspective from the stage's middle, so the pile is seen from one point.
- * Only the books near the front are drawn, so a long pile costs no more than a short one. The stage takes every touch
- * on it, as a picker wheel does, and finds the book under a tap from where it landed; for a screen reader it is one
- * adjustable control whose activation opens the front story.
+ * thread. The shelf takes a sideways swipe and gives an upright one back to the page, so the page still scrolls over
+ * it; it finds the book under a tap from where it landed. Only the books near the plinth are drawn, so a long row costs
+ * no more than a short one. For a screen reader it is one adjustable control whose activation opens the plinth's story.
  */
-export function ReadingPile({ stories, onOpen }: { stories: readonly StoryListItem[]; onOpen: (story: StoryListItem) => void }): React.JSX.Element | null {
+export function ReadingShelf({ stories, onOpen }: { stories: readonly StoryListItem[]; onOpen: (story: StoryListItem) => void }): React.JSX.Element | null {
   const { t } = useI18n();
   const { colors } = useTheme();
+  const dir = useDirection();
+  const way = dir.rtl ? -1 : 1;
   const reduceMotion = useReducedMotion();
   const { width: windowWidth } = useWindowDimensions();
   const { column } = ringRoom(windowWidth);
-  const size = stackSize(column);
-  const { books, start } = useMemo(() => stackOrder(stories), [stories]);
-  const count = books.length;
-  const [front, setFront] = useState(start);
+  const size = displaySize(column);
+  const count = stories.length;
+  const [front, setFront] = useState(0);
   const at = Math.max(0, Math.min(front, count - 1));
-  const current = books[at];
+  const current = stories[at];
 
   const position = useRef(new Animated.Value(at)).current;
-  // Where the pile stands, the book last in front, and where a spring is taking it, read by the gestures between frames.
+  // Where the row stands, the book last on the plinth, and where a spring is taking it, read by the gestures between frames.
   const now = useRef(at);
   const shown = useRef(at);
   const spin = useRef<{ id: number; heading: number | null }>({ id: 0, heading: null });
   const counted = useRef(count);
   counted.current = count;
 
-  // Every change of the position is followed here: a tick for the hand and the page told as another book reaches the front.
+  // Every change of the position is followed here: a tick for the hand and the page told as another book reaches the plinth.
   useEffect(() => {
     const id = position.addListener(({ value }) => {
       now.current = value;
-      const next = stackFront(value, counted.current);
+      const next = displayFront(value, counted.current);
       if (next === shown.current) return;
       shown.current = next;
       haptic('select');
@@ -101,7 +98,7 @@ export function ReadingPile({ stories, onOpen }: { stories: readonly StoryListIt
     return () => position.removeListener(id);
   }, [position]);
 
-  /** Springs the pile to `target`, starting at `velocity` books a second; a jump where motion is off. */
+  /** Springs the row to `target`, starting at `velocity` books a second; a jump where motion is off. */
   const settle = (target: number, velocity = 0): void => {
     if (reduceMotion) {
       position.setValue(target);
@@ -121,104 +118,108 @@ export function ReadingPile({ stories, onOpen }: { stories: readonly StoryListIt
       if (spin.current.id === id) spin.current.heading = null;
     });
   };
-  /** Moves the pile by `by` books from where it stands or is heading. */
-  const turn = (by: number): void => settle(stackFront((spin.current.heading ?? Math.round(now.current)) + by, count));
-  /** A tap `y` pixels down the stage: the front book opens, any other comes to the front. */
-  const tap = (y: number): void => {
-    const book = stackAt(y - size.height / 2, shown.current, count, size);
-    const story = books[book];
+  /** Moves the row by `by` books from where it stands or is heading. */
+  const turn = (by: number): void => settle(displayFront((spin.current.heading ?? Math.round(now.current)) + by, count));
+  /** A tap `x` pixels across the stage: the plinth's book opens, any other comes onto the plinth. */
+  const tap = (x: number): void => {
+    const book = displayAt((x - column / 2) * way, shown.current, count, size);
+    const story = stories[book];
     if (book === shown.current && story) onOpen(story);
     else settle(book);
   };
-  // The gestures are made once for the pile's shape and reach the latest render's moves through here.
+  // The gestures are made once for the shelf's shape and reach the latest render's moves through here.
   const moves = useRef({ settle, tap });
   moves.current = { settle, tap };
 
-  const grabbed = useRef({ from: 0, caught: false, y: 0 });
-  const drag = useMemo(
+  // `swiping` says the touch has gone sideways and the row is the finger's; until then an upright move is the page's.
+  const grabbed = useRef({ from: 0, caught: false, x: 0, swiping: false });
+  const swipe = useMemo(
     () =>
       PanResponder.create({
-        // The pile takes the touch from its start, as a picker wheel does, so a drag on it never scrolls the page.
+        // The shelf hears every touch from its start, so a tap can find its book and a moving row can be caught.
         onStartShouldSetPanResponder: () => true,
-        onMoveShouldSetPanResponder: () => true,
+        onMoveShouldSetPanResponder: (_, g) => Math.abs(g.dx) > TAP && Math.abs(g.dx) > Math.abs(g.dy),
         onPanResponderGrant: (e) => {
-          // A touch on a moving pile catches it, as a scrolling list is caught, and is not also a tap on a book.
+          // A touch on a moving row catches it, as a scrolling list is caught, and is not also a tap on a book.
           const caught = spin.current.heading !== null;
           spin.current.heading = null;
-          grabbed.current = { from: now.current, caught, y: e.nativeEvent.locationY };
+          grabbed.current = { from: now.current, caught, x: e.nativeEvent.locationX, swiping: false };
           position.stopAnimation((value) => {
             grabbed.current.from = value;
             now.current = value;
           });
         },
         onPanResponderMove: (_, g) => {
+          if (!grabbed.current.swiping) {
+            if (Math.abs(g.dx) < TAP || Math.abs(g.dx) < Math.abs(g.dy)) return;
+            grabbed.current.swiping = true;
+          }
           if (counted.current < 2) return;
-          // Drawn down, the books above come to the front.
-          const to = grabbed.current.from - g.dy / size.pitch;
+          // Drawn towards the start of the line, the books after the plinth come onto it.
+          const to = grabbed.current.from - (g.dx * way) / size.pitch;
           const held = Math.max(0, Math.min(counted.current - 1, to));
           position.setValue(held + (to - held) * END_GIVE);
         },
         onPanResponderRelease: (_, g) => {
-          if (Math.abs(g.dx) < TAP && Math.abs(g.dy) < TAP) {
-            if (grabbed.current.caught) moves.current.settle(stackSettle(now.current, 0, counted.current));
-            else moves.current.tap(grabbed.current.y);
+          if (!grabbed.current.swiping && Math.abs(g.dx) < TAP && Math.abs(g.dy) < TAP) {
+            if (grabbed.current.caught) moves.current.settle(displaySettle(now.current, 0, counted.current));
+            else moves.current.tap(grabbed.current.x);
             return;
           }
-          const velocity = -(g.vy * 1000) / size.pitch;
-          moves.current.settle(stackSettle(now.current, velocity, counted.current), velocity);
+          const velocity = grabbed.current.swiping ? -(g.vx * 1000 * way) / size.pitch : 0;
+          moves.current.settle(displaySettle(now.current, velocity, counted.current), velocity);
         },
-        onPanResponderTerminate: () => moves.current.settle(stackSettle(now.current, 0, counted.current)),
-        onPanResponderTerminationRequest: () => false,
+        onPanResponderTerminate: () => moves.current.settle(displaySettle(now.current, 0, counted.current)),
+        // An upright move belongs to the page; once the row is the finger's, it keeps it.
+        onPanResponderTerminationRequest: () => !grabbed.current.swiping,
       }),
-    [position, size.pitch],
+    [position, size.pitch, way],
   );
 
-  // The pile's curves for one book's offset from the front: where its spine lies, how its cover turns, how strongly it
-  // is drawn. A book changes sides at the front, so the curves step there between two samples a hair apart.
+  // The shelf's curves for one book's offset from the plinth: where it stands, its size and turn, and how strongly it
+  // is drawn, all mirrored for a right-to-left page.
   const curves = useMemo(() => {
     const inputRange: number[] = [];
     const steps = Math.round(SAMPLE_REACH / SAMPLE_STEP);
-    for (let k = -steps; k <= steps; k++) {
-      if (k === 0) inputRange.push(-0.0001, 0.0001);
-      else inputRange.push(k * SAMPLE_STEP);
-    }
-    const placed = inputRange.map((offset) => stackPlace(offset, size));
+    for (let k = -steps; k <= steps; k++) inputRange.push(k * SAMPLE_STEP);
+    const placed = inputRange.map((offset) => displayPlace(offset, size));
     return {
       inputRange,
-      spineY: placed.map((p) => p.spineY),
-      hingeY: placed.map((p) => p.hingeY),
-      turn: placed.map((p) => `${p.turn}deg`),
-      reach: placed.map((p) => p.reach),
+      x: placed.map((p) => p.x * way),
+      // Scaled from the foot of its middle, so every book stands on the plinth's line.
+      lift: placed.map((p) => (size.height * (1 - p.scale)) / 2),
+      scale: placed.map((p) => p.scale),
+      turn: placed.map((p) => `${p.turn * way}deg`),
       opacity: placed.map((p) => p.opacity),
-      covered: placed.map((p) => (p.covered ? 1 : 0)),
-      // The hinge's shadow lies along the cover's head for a book above the front, along its foot below.
-      shade: placed.map((p) => (p.reach > 0 ? 1 : -1)),
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- the size is made afresh each render from these three
-  }, [size.pitch, size.spine, size.depth]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the size is made afresh each render from these two
+  }, [size.pitch, size.height, way]);
 
-  // Each book's moving parts, made once for the pile's shape, so a render as another book reaches the front never
+  // Each book's moving parts, made once for the shelf's shape, so a render as another book reaches the plinth never
   // re-attaches a moving book.
   const parts = useMemo(
     () =>
-      books.map((_, i) => {
+      stories.map((_, i) => {
         const offset = Animated.add(Animated.multiply(position, -1), i);
         const curve = (outputRange: number[] | string[]) => offset.interpolate({ inputRange: curves.inputRange, outputRange, extrapolate: 'clamp' });
         return {
           opacity: curve(curves.opacity),
-          spine: [{ perspective: size.perspective }, { translateY: curve(curves.spineY) }],
-          cover: [{ perspective: size.perspective }, { translateY: curve(curves.hingeY) }, { rotateX: curve(curves.turn) }, { translateY: curve(curves.reach) }],
-          covered: curve(curves.covered),
-          shade: curve(curves.shade),
+          transform: [
+            { perspective: size.perspective },
+            { translateX: curve(curves.x) },
+            { translateY: curve(curves.lift) },
+            { rotateY: curve(curves.turn) },
+            { scale: curve(curves.scale) },
+          ],
         };
       }),
-    [books, position, curves, size.perspective],
+    [stories, position, curves, size.perspective],
   );
 
   if (!current) return null;
   const place = (i: number): string => t('games.ring.place', { n: i + 1, total: count });
   const label = t('stories.continue');
-  const fade = Math.round(size.height * FADE_SHARE);
+  const plinth = DISPLAY_PLINTH[colors.scheme];
 
   const onAction = (e: AccessibilityActionEvent): void => {
     if (e.nativeEvent.actionName === 'increment') turn(1);
@@ -232,7 +233,7 @@ export function ReadingPile({ stories, onOpen }: { stories: readonly StoryListIt
         {t('stories.library.continue')}
       </Text>
       <View
-        {...drag.panHandlers}
+        {...swipe.panHandlers}
         accessible
         accessibilityRole="adjustable"
         accessibilityLabel={t('stories.library.continue')}
@@ -240,39 +241,38 @@ export function ReadingPile({ stories, onOpen }: { stories: readonly StoryListIt
         accessibilityHint={current.summary ?? undefined}
         accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }, { name: 'activate' }]}
         onAccessibilityAction={onAction}
-        testID="story-stack"
-        style={[styles.stage, { width: column, height: size.height }]}
+        testID="story-display"
+        style={[styles.stage, { width: column, height: size.stage }]}
       >
-        {/* The books take no touches themselves, so a tap lands on the stage and is placed from its top. */}
+        {/* The plinth and the books take no touches themselves, so a tap lands on the stage and is placed from its side. */}
         <View pointerEvents="none" style={StyleSheet.absoluteFill}>
-          {books.map((story, i) =>
+          <Plinth size={size} left={(column - size.plinth.width) / 2} face={plinth.face} side={plinth.side} />
+          {stories.map((story, i) =>
             !near(i, at) ? null : (
-              <PileBook
+              <ShelfBook
                 key={story.id}
                 story={story}
-                level={levelName(story.level, t)}
                 parts={parts[i]!}
                 size={size}
-                left={(column - size.long) / 2}
-                stage={size.height}
-                // The books nearest the front are drawn over those further away.
+                left={(column - size.width - size.pages) / 2}
+                // Mirrored by hand unless the platform already mirrors the screen.
+                mirror={dir.row === 'row-reverse'}
+                // The books nearest the plinth are drawn over those further away.
                 layer={100 - Math.abs(i - at) * 4}
-                front={i === at}
+                onPlinth={i === at}
               />
             ),
           )}
-          <Fade colour={colors.background} height={fade} width={column} edge="top" />
-          <Fade colour={colors.background} height={fade} width={column} edge="bottom" />
         </View>
       </View>
 
-      {/* What the front story is about, how far in the reader is, and the one thing to do, between the arrows. */}
+      {/* What the plinth's story is about, how far in the reader is, and the one thing to do, between the arrows. */}
       <Text style={[styles.about, storyTextStyle(current.dialect), styles.centred, { color: colors.textSecondary, maxWidth: column }]} numberOfLines={2} {...storyTextProps(current.dialect)}>
         {current.summary ?? ''}
       </Text>
       <Progress story={current} />
-      <View style={styles.go}>
-        {count > 1 ? <Arrow way="up" label={t('stories.stack.previous')} disabled={at === 0} onPress={() => turn(-1)} /> : null}
+      <View style={[styles.go, { flexDirection: dir.row }]}>
+        {count > 1 ? <Arrow way="back" label={t('stories.stack.previous')} disabled={at === 0} onPress={() => turn(-1)} /> : null}
         <ClayButton
           label={label}
           // Named with the story, since "Continue" alone names none.
@@ -281,15 +281,15 @@ export function ReadingPile({ stories, onOpen }: { stories: readonly StoryListIt
           size="large"
           onPress={() => onOpen(current)}
           style={{ width: Math.min(240, column - 2 * (ARROW + spacing.ms)) }}
-          testID="story-stack-read"
+          testID="story-display-read"
         />
-        {count > 1 ? <Arrow way="down" label={t('stories.stack.next')} disabled={at === count - 1} onPress={() => turn(1)} /> : null}
+        {count > 1 ? <Arrow way="on" label={t('stories.stack.next')} disabled={at === count - 1} onPress={() => turn(1)} /> : null}
       </View>
     </View>
   );
 }
 
-/** How far into the front story the reader is, as a line that fills and in words. */
+/** How far into the plinth's story the reader is, as a line that fills and in words. */
 function Progress({ story }: { story: StoryListItem }): React.JSX.Element {
   const { t } = useI18n();
   const { colors } = useTheme();
@@ -298,7 +298,7 @@ function Progress({ story }: { story: StoryListItem }): React.JSX.Element {
   const percent = Math.round(share * 100);
   const words = `${t('stories.library.progress', { percent })} · ${t('stories.overview.minutesLeft', { count: minutesLeft(story.readingMinutes, share) })}`;
   return (
-    <View style={[styles.progress, { flexDirection: dir.row }]} testID="story-stack-progress">
+    <View style={[styles.progress, { flexDirection: dir.row }]} testID="story-display-progress">
       <View style={[styles.bar, { backgroundColor: colors.controlTrack }]}>
         <View style={[styles.barFill, { width: BAR_WIDTH * share, backgroundColor: colors.primary }, dir.rtl ? styles.barEnd : null]} />
       </View>
@@ -307,101 +307,89 @@ function Progress({ story }: { story: StoryListItem }): React.JSX.Element {
   );
 }
 
-/** A book's moving parts, kept for as long as the pile keeps its shape. */
+/** The plinth under the middle of the stage: its lit top face narrowing as it goes back, and its front a step darker. */
+function Plinth({ size, left, face, side }: { size: DisplaySize; left: number; face: string; side: string }): React.JSX.Element {
+  const { width, top, front } = size.plinth;
+  const inset = width * 0.04;
+  return (
+    <View style={[styles.plinth, { left, width, height: top + front }]}>
+      <Svg width={width} height={top}>
+        <Polygon points={`${inset},0 ${width - inset},0 ${width},${top} 0,${top}`} fill={face} />
+      </Svg>
+      <View style={[styles.plinthFront, { height: front, backgroundColor: side }]} />
+    </View>
+  );
+}
+
+/** A book's moving parts, kept for as long as the shelf keeps its shape. */
 interface BookParts {
   opacity: Animated.AnimatedNode;
-  spine: Animated.WithAnimatedValue<ViewStyle['transform']>;
-  cover: Animated.WithAnimatedValue<ViewStyle['transform']>;
-  covered: Animated.AnimatedNode;
-  shade: Animated.AnimatedNode;
+  transform: Animated.WithAnimatedValue<ViewStyle['transform']>;
 }
 
 /**
- * One book on the pile: its cover, hinged on the spine's edge nearer the front, and its cloth spine with the title and
- * level printed on it in the cloth's ink. Both are laid out on the stage's middle, where their perspective is seen from.
+ * One book on the shelf, its cover to the reader and seen from a little to its fore-edge's side: the back board peeks
+ * past the page block, and the cover carries its painting in a window with the title printed under it in the cloth's
+ * ink. The fore-edge follows the page's reading direction, as a book in that script is bound.
  */
-const PileBook = memo(function PileBook({
+const ShelfBook = memo(function ShelfBook({
   story,
-  level,
   parts,
   size,
   left,
-  stage,
+  mirror,
   layer,
-  front,
+  onPlinth,
 }: {
   story: StoryListItem;
-  level: string;
   parts: BookParts;
-  size: StackSize;
+  size: DisplaySize;
   left: number;
-  stage: number;
+  mirror: boolean;
   layer: number;
-  front: boolean;
+  onPlinth: boolean;
 }): React.JSX.Element {
-  const { cloth, ink } = bookCloth(storyCoverFor(story).cover.hue);
+  const { cloth, ink, board } = bookCloth(storyCoverFor(story).cover.hue);
+  const radius = Math.round(size.width * 0.07);
+  const pad = Math.round(size.width * 0.11);
+  const window = size.width - 2 * pad;
+  // The cover stands at the binding's side, the pages and the board at the fore-edge's.
+  const start = mirror ? { right: 0 } : { left: 0 };
+  const end = (by: number) => (mirror ? { left: by } : { right: by });
   return (
-    <Animated.View style={[StyleSheet.absoluteFill, { zIndex: layer, opacity: parts.opacity }]} testID={front ? 'story-stack-front' : undefined}>
-      <Animated.View
-        style={[styles.cover, { left, top: (stage - size.depth) / 2, width: size.long, height: size.depth, opacity: parts.covered, transform: parts.cover }]}
-      >
-        <StoryCover slug={story.slug} cover={story.cover} radius={radii.xs} style={StyleSheet.absoluteFill} />
-        <Animated.View style={[StyleSheet.absoluteFill, { transform: [{ scaleY: parts.shade }] }]}>
-          <Svg width={size.long} height={size.depth}>
-            <Defs>
-              <LinearGradient id="stack-hinge" x1="0" y1="0" x2="0" y2="1">
-                <Stop offset="0" stopColor="#000" stopOpacity={0.3} />
-                <Stop offset="0.18" stopColor="#000" stopOpacity={0.06} />
-                <Stop offset="0.4" stopColor="#000" stopOpacity={0} />
-              </LinearGradient>
-            </Defs>
-            <Rect width={size.long} height={size.depth} fill="url(#stack-hinge)" />
-          </Svg>
-        </Animated.View>
-      </Animated.View>
-      <Animated.View style={[styles.spine, { left, top: (stage - size.spine) / 2, width: size.long, height: size.spine, backgroundColor: cloth, transform: parts.spine }]}>
-        {/* The cloth rounds over the spine: darker where it turns away at either edge, lit along its middle. */}
-        <Svg width={size.long} height={size.spine} style={StyleSheet.absoluteFill}>
-          <Defs>
-            <LinearGradient id="stack-spine" x1="0" y1="0" x2="0" y2="1">
-              <Stop offset="0" stopColor="#000" stopOpacity={0.22} />
-              <Stop offset="0.3" stopColor="#fff" stopOpacity={0.12} />
-              <Stop offset="0.62" stopColor="#fff" stopOpacity={0.04} />
-              <Stop offset="1" stopColor="#000" stopOpacity={0.26} />
-            </LinearGradient>
-          </Defs>
-          <Rect width={size.long} height={size.spine} fill="url(#stack-spine)" />
-        </Svg>
-        <Text style={[styles.title, storyTextStyle(story.dialect), styles.centred, { color: ink }]} numberOfLines={1} {...storyTextProps(story.dialect)}>
+    <Animated.View
+      testID={onPlinth ? 'story-display-front' : undefined}
+      style={[
+        styles.book,
+        { left, bottom: size.plinth.front + size.plinth.top / 2, width: size.width + size.pages, height: size.height, zIndex: layer, opacity: parts.opacity, transform: parts.transform },
+      ]}
+    >
+      <View style={[styles.part, end(0), { width: size.width, height: size.height, borderRadius: radius, backgroundColor: board }]} />
+      <View
+        style={[
+          styles.part,
+          styles.pages,
+          end(Math.round(size.pages * 0.3)),
+          { top: size.height * 0.035, width: size.pages * 1.5, height: size.height * 0.93 },
+          mirror ? styles.pagesStart : styles.pagesEnd,
+        ]}
+      />
+      <View style={[styles.part, styles.cover, start, { width: size.width, height: size.height, borderRadius: radius, backgroundColor: cloth, paddingTop: pad, paddingHorizontal: pad }]}>
+        {/* The hinge along the spine: one shade step, the cover's only one. */}
+        <View style={[styles.hinge, mirror ? { right: size.width * 0.06 } : { left: size.width * 0.06 }]} />
+        <StoryCover slug={story.slug} cover={story.cover} radius={Math.round(radius * 0.7)} style={{ width: window, height: Math.round((window * 7) / 8) }} />
+        <Text style={[styles.title, storyTextStyle(story.dialect), { color: ink, marginTop: pad * 0.8 }]} numberOfLines={2} {...storyTextProps(story.dialect)}>
           {story.title}
         </Text>
-        <Text style={[styles.level, { color: ink }]} numberOfLines={1}>
-          {level}
-        </Text>
-      </Animated.View>
+      </View>
     </Animated.View>
   );
 });
 
-/** The page's colour over one end of the stage, fading to nothing, so the pile goes on out of sight. */
-function Fade({ colour, height, width, edge }: { colour: string; height: number; width: number; edge: 'top' | 'bottom' }): React.JSX.Element {
-  const id = `stack-fade-${edge}`;
-  return (
-    <Svg width={width} height={height} style={[styles.fade, edge === 'top' ? { top: 0 } : { bottom: 0 }]}>
-      <Defs>
-        <LinearGradient id={id} x1="0" y1={edge === 'top' ? '0' : '1'} x2="0" y2={edge === 'top' ? '1' : '0'}>
-          <Stop offset="0" stopColor={colour} stopOpacity={1} />
-          <Stop offset="1" stopColor={colour} stopOpacity={0} />
-        </LinearGradient>
-      </Defs>
-      <Rect width={width} height={height} fill={`url(#${id})`} />
-    </Svg>
-  );
-}
-
-/** A round button beside Read that moves the pile a book up or down. */
-function Arrow({ way, label, disabled, onPress }: { way: 'up' | 'down'; label: string; disabled: boolean; onPress: () => void }): React.JSX.Element {
+/** A round button beside Continue that moves the row a book back or on, pointing the way it moves. */
+function Arrow({ way, label, disabled, onPress }: { way: 'back' | 'on'; label: string; disabled: boolean; onPress: () => void }): React.JSX.Element {
   const { colors } = useTheme();
+  const dir = useDirection();
   return (
     <Pressable
       onPress={onPress}
@@ -409,10 +397,10 @@ function Arrow({ way, label, disabled, onPress }: { way: 'up' | 'down'; label: s
       accessibilityRole="button"
       accessibilityLabel={label}
       accessibilityState={{ disabled }}
-      testID={`story-stack-${way}`}
+      testID={`story-display-${way}`}
       style={[styles.arrow, { borderColor: colors.separator, backgroundColor: colors.glassFill, opacity: disabled ? 0.4 : 1 }]}
     >
-      <Icon name="chevron-down" size={20} color={colors.textSecondary} style={way === 'up' ? styles.upward : undefined} />
+      <Icon name={way === 'on' ? 'chevron-right' : 'chevron-left'} size={20} color={colors.textSecondary} style={dir.flip} />
     </Pressable>
   );
 }
@@ -421,34 +409,23 @@ const styles = StyleSheet.create({
   section: { alignItems: 'center', gap: spacing.ms, marginBottom: spacing.lg },
   heading: { textAlign: 'center' },
   stage: { overflow: 'hidden' },
-  cover: { position: 'absolute', borderRadius: radii.xs, overflow: 'hidden', backfaceVisibility: 'hidden' },
-  spine: {
-    position: 'absolute',
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 10,
-    paddingHorizontal: spacing.md,
-    borderRadius: radii.xs,
-    overflow: 'hidden',
-    backfaceVisibility: 'hidden',
-    // A soft shadow under the spine on iOS; Android draws none rather than lift the book out of its place in the pile.
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 6 },
-    shadowOpacity: 0.3,
-    shadowRadius: 6,
-  },
-  title: { flexShrink: 1, fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
+  plinth: { position: 'absolute', bottom: 0 },
+  plinthFront: { borderBottomLeftRadius: 6, borderBottomRightRadius: 6 },
+  book: { position: 'absolute' },
+  part: { position: 'absolute', top: 0 },
+  pages: { backgroundColor: '#EFE8DA', borderColor: '#D9D0BF', borderWidth: 1 },
+  pagesEnd: { borderTopRightRadius: 4, borderBottomRightRadius: 4 },
+  pagesStart: { borderTopLeftRadius: 4, borderBottomLeftRadius: 4 },
+  cover: { overflow: 'hidden' },
+  hinge: { position: 'absolute', top: 0, bottom: 0, width: 2, backgroundColor: 'rgba(0,0,0,0.22)' },
+  title: { fontSize: typography.sizes.text, lineHeight: 19, fontWeight: typography.weights.semibold },
   centred: { textAlign: 'center' },
-  level: { flexShrink: 0, fontSize: typography.sizes.text, opacity: 0.74 },
-  fade: { position: 'absolute', left: 0, zIndex: 200 },
   about: { fontSize: typography.sizes.text, lineHeight: 24, minHeight: 48 },
   progress: { alignItems: 'center', justifyContent: 'center', gap: spacing.sm, marginTop: -spacing.xs },
   bar: { width: BAR_WIDTH, height: BAR_HEIGHT, borderRadius: radii.pill, overflow: 'hidden' },
   barFill: { height: BAR_HEIGHT, borderRadius: radii.pill },
   barEnd: { alignSelf: 'flex-end' },
   progressText: { fontSize: typography.sizes.text, fontVariant: ['tabular-nums'] },
-  go: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.ms },
+  go: { alignItems: 'center', justifyContent: 'center', gap: spacing.ms },
   arrow: { width: ARROW, height: ARROW, borderRadius: radii.pill, borderWidth: StyleSheet.hairlineWidth, alignItems: 'center', justifyContent: 'center' },
-  upward: { transform: [{ rotate: '180deg' }] },
 });

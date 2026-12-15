@@ -2703,19 +2703,27 @@ button.sg-option:focus-visible {
   margin-top: 8px;
 }
 
-/* ---- the stories begun, as a pile of books seen from their spines (stories/ReadingPile.tsx) ---------- */
+/* ---- the stories begun, standing on a display shelf with their covers out (stories/ReadingShelf.tsx) ---------- */
 /*
- * Every cover and spine is laid out on the stage's middle and placed by the transform the component writes each frame
- * (shared art/book.ts), each with its own perspective from that middle, so the whole pile is seen from one point.
+ * Every book stands on the plinth's top face in the middle of the stage and is moved along the row by the transform the
+ * component writes each frame (shared art/book.ts); the stage holds the one perspective they are all seen from. The
+ * plinth is a slate step off the page: a lit top face and a front face one shade darker.
  */
-.story-stack-section {
+.story-display-section {
+  /* shared art/book.ts DISPLAY_PLINTH */
+  --plinth-face: #2e3c43;
+  --plinth-side: #1f2b30;
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: var(--space-3);
   margin-bottom: 28px;
 }
-.story-stack-label {
+:root[data-theme='light'] .story-display-section {
+  --plinth-face: #e4eaed;
+  --plinth-side: #d6dfe3;
+}
+.story-display-label {
   margin: 0;
   color: var(--ink-3);
   font-family: var(--font-sans);
@@ -2727,115 +2735,149 @@ button.sg-option:focus-visible {
   text-transform: uppercase;
 }
 /* Arabic script is joined, and tracking pulls the joins apart */
-[dir='rtl'] .story-stack-label {
+[dir='rtl'] .story-display-label {
   letter-spacing: normal;
 }
-.story-stack {
+.story-display {
   width: 100%;
   border-radius: var(--r-md);
 }
-/* The pile takes the keys; its focus ring is drawn round the front spine, the one thing the keys act on. */
-.story-stack:focus-visible {
+/* The shelf takes the keys; its focus ring is drawn round the plinth's book, the one thing the keys act on. */
+.story-display:focus-visible {
   outline: none;
 }
-.story-stack:focus-visible .story-stack-book.is-front .story-stack-spine {
+.story-display:focus-visible .story-display-book.is-front .story-display-cover {
   outline: 2px solid var(--focus);
   outline-offset: 3px;
 }
-/* A finger on the pile moves the pile, not the page; the ends fade into the page as the pile goes on out of sight. */
-.story-stack-stage {
+/* A sideways swipe moves the row and an upright one scrolls the page; the row fades into the page at the column's edges. */
+.story-display-stage {
   position: relative;
   width: 100%;
   overflow: hidden;
-  touch-action: none;
+  touch-action: pan-y;
   user-select: none;
+  -webkit-user-select: none;
   cursor: grab;
-  -webkit-mask-image: linear-gradient(to bottom, transparent, #000 12%, #000 88%, transparent);
-  mask-image: linear-gradient(to bottom, transparent, #000 12%, #000 88%, transparent);
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 7%, #000 93%, transparent);
+  mask-image: linear-gradient(to right, transparent, #000 7%, #000 93%, transparent);
 }
-.story-stack-stage:active {
+.story-display-stage:active {
   cursor: grabbing;
 }
-.story-stack-book {
+.story-display-plinth {
   position: absolute;
-  inset: 0;
+  bottom: 0;
+  left: 50%;
+  width: var(--plinth-width);
+  height: calc(var(--plinth-top) + var(--plinth-front));
+  margin-left: calc(var(--plinth-width) / -2);
   pointer-events: none;
 }
-.story-stack-cover,
-.story-stack-spine {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  width: var(--stack-long);
-  pointer-events: auto;
-  cursor: pointer;
-  backface-visibility: hidden;
-}
-/* The cover is as deep as the book is wide; its painting is cropped to it. */
-.story-stack-cover {
-  height: var(--stack-depth);
-  margin: calc(var(--stack-depth) / -2) 0 0 calc(var(--stack-long) / -2);
-  overflow: hidden;
-  border-radius: 3px;
-  background: var(--book-cloth);
-}
-.story-stack-painting {
-  display: block;
-  width: 100%;
-  height: 100%;
-  aspect-ratio: auto;
-  border-radius: 0;
-}
-/* the spine's shadow along the cover's edge at the hinge */
-.story-stack-cover::after {
+.story-display-plinth::before,
+.story-display-plinth::after {
   content: '';
   position: absolute;
-  inset: 0;
-  background: linear-gradient(to bottom, rgb(0 0 0 / 0.3), rgb(0 0 0 / 0.06) 18%, transparent 40%);
-  pointer-events: none;
+  left: 0;
+  right: 0;
 }
-.story-stack-cover[data-hinge='foot']::after {
-  background: linear-gradient(to top, rgb(0 0 0 / 0.3), rgb(0 0 0 / 0.06) 18%, transparent 40%);
+/* the top face, narrowing as it goes back */
+.story-display-plinth::before {
+  top: 0;
+  height: var(--plinth-top);
+  background: var(--plinth-face);
+  clip-path: polygon(4% 0, 96% 0, 100% 100%, 0 100%);
+}
+.story-display-plinth::after {
+  bottom: 0;
+  height: var(--plinth-front);
+  border-radius: 0 0 6px 6px;
+  background: var(--plinth-side);
 }
 /*
- * A cloth spine rounded as a hardcover's is: darker where it turns away at either edge, lit along its middle. The title
- * and the level are printed on it in the cloth's ink, the same by day and by night.
+ * A hardcover with its cover to the reader, seen from a little to its fore-edge's side: the back board peeks past the
+ * page block, and the cover carries its painting in a window with the title printed under it in the cloth's ink. The
+ * fore-edge follows the page's reading direction, as a book in that script is bound.
  */
-.story-stack-spine {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 10px;
-  height: var(--stack-spine);
-  margin: calc(var(--stack-spine) / -2) 0 0 calc(var(--stack-long) / -2);
-  padding: 0 var(--space-4);
-  border-radius: 3px;
-  background:
-    linear-gradient(to bottom, rgb(0 0 0 / 0.22), rgb(255 255 255 / 0.12) 30%, rgb(255 255 255 / 0.04) 62%, rgb(0 0 0 / 0.26)),
-    var(--book-cloth);
-  box-shadow: 0 10px 16px -10px rgb(0 0 0 / 0.6);
-  color: var(--book-ink);
-  white-space: nowrap;
+.story-display-book {
+  --display-radius: calc(var(--display-width) * 0.07);
+  position: absolute;
+  bottom: calc(var(--plinth-front) + var(--plinth-top) / 2);
+  left: 50%;
+  width: calc(var(--display-width) + var(--display-pages));
+  height: var(--display-height);
+  margin-left: calc((var(--display-width) + var(--display-pages)) / -2);
+  transform-origin: 50% 100%;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
 }
-.story-stack-title {
-  min-width: 0;
+.story-display-book > span {
+  position: absolute;
+  top: 0;
+  height: 100%;
+}
+.story-display-back {
+  inset-inline-end: 0;
+  width: var(--display-width);
+  border-radius: var(--display-radius);
+  background: var(--book-board);
+}
+.story-display-book > .story-display-pages {
+  inset-inline-end: calc(var(--display-pages) * 0.3);
+  top: 3.5%;
+  width: calc(var(--display-pages) * 1.5);
+  height: 93%;
+  border-radius: 0 4px 4px 0;
+  background: repeating-linear-gradient(90deg, #efe8da 0 2px, #d9d0bf 2px 3px);
+}
+[dir='rtl'] .story-display-pages {
+  border-radius: 4px 0 0 4px;
+}
+.story-display-cover {
+  inset-inline-start: 0;
+  display: flex;
+  flex-direction: column;
+  width: var(--display-width);
+  padding: 11% 11% 0;
+  overflow: hidden;
+  border-radius: var(--display-radius);
+  background: var(--book-cloth);
+}
+/* the hinge along the spine: one shade step, the cover's only one */
+.story-display-cover::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  inset-inline-start: 6%;
+  width: 2px;
+  background: rgb(0 0 0 / 0.22);
+}
+.story-display-painting {
+  flex: none;
+  aspect-ratio: 8 / 7;
+  border-radius: calc(var(--display-radius) * 0.7);
+  box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.12);
+}
+.story-display-painting img {
+  pointer-events: none;
+  -webkit-user-drag: none;
+}
+.story-display-title {
+  display: -webkit-box;
+  margin-top: 9%;
   overflow: hidden;
   color: var(--book-ink);
   font-family: var(--font-sans);
   font-size: var(--text);
   font-weight: 700;
-  line-height: 1.2;
-  text-overflow: ellipsis;
+  line-height: 1.15;
+  text-wrap: balance;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
 }
-.story-stack-level {
-  flex: none;
-  color: var(--book-ink);
-  font-size: var(--text);
-  font-weight: 600;
-  opacity: 0.74;
-}
-/* What the front story is about: two lines, the same height whichever book is in front. */
-.story-stack-about {
+/* What the plinth's story is about: two lines, the same height whichever book stands there. */
+.story-display-about {
   display: -webkit-box;
   width: 100%;
   max-width: 34em;
@@ -2849,8 +2891,8 @@ button.sg-option:focus-visible {
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
 }
-/* how far into the front story the reader is: a short line that fills, and the same in words */
-.story-stack-progress {
+/* how far into the plinth's story the reader is: a short line that fills, and the same in words */
+.story-display-progress {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -2860,7 +2902,7 @@ button.sg-option:focus-visible {
   font-size: var(--text);
   font-variant-numeric: tabular-nums;
 }
-.story-stack-progress-bar {
+.story-display-progress-bar {
   flex: none;
   width: 56px;
   height: 4px;
@@ -2868,24 +2910,24 @@ button.sg-option:focus-visible {
   overflow: hidden;
   background: var(--surface-3);
 }
-.story-stack-progress-bar > span {
+.story-display-progress-bar > span {
   display: block;
   height: 100%;
   border-radius: inherit;
   background: var(--accent);
 }
-.story-stack-go {
+.story-display-go {
   display: flex;
   align-items: center;
   justify-content: center;
   gap: var(--space-3);
   width: 100%;
 }
-.story-stack-read {
+.story-display-read {
   flex: 0 1 240px;
   min-width: 0;
 }
-.story-stack-arrow {
+.story-display-arrow {
   display: grid;
   flex: none;
   place-items: center;
@@ -2898,23 +2940,26 @@ button.sg-option:focus-visible {
   color: var(--ink-2);
   cursor: pointer;
 }
-.story-stack-arrow:hover:not(:disabled) {
+.story-display-arrow:hover:not(:disabled) {
   border-color: var(--border-strong);
   color: var(--ink);
 }
-.story-stack-arrow:active:not(:disabled) {
+.story-display-arrow:active:not(:disabled) {
   transform: scale(var(--press-scale));
 }
-.story-stack-arrow:disabled {
+.story-display-arrow:disabled {
   opacity: 0.4;
   cursor: default;
 }
-/* the chevron points right; up for the book above, down for the one below */
-.story-stack-arrow--up svg {
-  transform: rotate(-90deg);
+/* the chevron points right, towards the next book; back points the other way, and both turn round right to left */
+.story-display-arrow--back svg {
+  transform: scaleX(-1);
 }
-.story-stack-arrow--down svg {
-  transform: rotate(90deg);
+[dir='rtl'] .story-display-arrow--on svg {
+  transform: scaleX(-1);
+}
+[dir='rtl'] .story-display-arrow--back svg {
+  transform: none;
 }
 
 /* ---- the bookcase: stories not read yet, on shelves ---------------------------- */
