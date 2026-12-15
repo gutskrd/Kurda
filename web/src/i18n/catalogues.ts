@@ -20,23 +20,50 @@ const LOADERS: Record<AppLocale, () => Promise<Record<string, unknown>>> = {
   ar: () => import('./ar'),
 };
 
+/**
+ * Each language's slice of the words the front page draws (src/i18n/slice.ts), so a first visit there fetches a few
+ * kilobytes rather than the whole catalogue, which follows once the page has settled.
+ */
+const SLICES: Record<AppLocale, () => Promise<{ default: Catalogue }>> = {
+  en: () => import('virtual:front-catalogue/en'),
+  ku: () => import('virtual:front-catalogue/ku'),
+  ckb: () => import('virtual:front-catalogue/ckb'),
+  nl: () => import('virtual:front-catalogue/nl'),
+  de: () => import('virtual:front-catalogue/de'),
+  es: () => import('virtual:front-catalogue/es'),
+  fr: () => import('virtual:front-catalogue/fr'),
+  tr: () => import('virtual:front-catalogue/tr'),
+  ar: () => import('virtual:front-catalogue/ar'),
+};
+
 const cache = new Map<AppLocale, Catalogue>();
+const slices = new Map<AppLocale, Catalogue>();
 
 /** In-flight loads, so two components asking at once make one request. */
 const pending = new Map<AppLocale, Promise<Catalogue>>();
 
-/** The catalogue for `locale` if it is already here, and nothing if it is not. */
+/** The catalogue for `locale` if it is already here, else its front-page slice, and nothing if neither is. */
 export function readyCatalogue(locale: AppLocale): Catalogue | undefined {
+  return cache.get(locale) ?? slices.get(locale);
+}
+
+/** The whole catalogue for `locale`, only once it is here. */
+export function wholeCatalogue(locale: AppLocale): Catalogue | undefined {
   return cache.get(locale);
+}
+
+/** Whether `catalogue` is a front-page slice rather than a whole catalogue. */
+export function isSlice(catalogue: Catalogue): boolean {
+  return [...slices.values()].includes(catalogue);
 }
 
 /**
  * Fetches a catalogue, or returns the cached one. A failed load falls back to English rather than throwing, and English
  * that fails to load to no catalogue at all, which shows each message's key.
  */
-export async function loadCatalogue(locale: AppLocale): Promise<Catalogue> {
+export function loadCatalogue(locale: AppLocale): Promise<Catalogue> {
   const have = cache.get(locale);
-  if (have) return have;
+  if (have) return Promise.resolve(have);
 
   const inFlight = pending.get(locale);
   if (inFlight) return inFlight;
@@ -86,7 +113,26 @@ function readStoredLocale(): AppLocale | null {
   }
 }
 
-/** Fetch the language this visitor is about to be shown. Awaited before first paint. */
-export async function preloadCatalogue(): Promise<void> {
-  await loadCatalogue(resolveLocale());
+/**
+ * Fetch the language this visitor is about to be shown. Awaited before first paint. With `front`, a visitor opening the
+ * front page, only its slice is fetched; one that fails to arrive is replaced by the whole catalogue.
+ */
+export async function preloadCatalogue({ front = false }: { front?: boolean } = {}): Promise<void> {
+  const locale = resolveLocale();
+  if (!front || cache.has(locale)) {
+    await loadCatalogue(locale);
+    return;
+  }
+  try {
+    slices.set(locale, (await SLICES[locale]()).default);
+  } catch {
+    await loadCatalogue(locale);
+  }
+}
+
+/** Forgets every catalogue and slice fetched, for tests that start from a first visit. */
+export function forgetCatalogues(): void {
+  cache.clear();
+  slices.clear();
+  pending.clear();
 }

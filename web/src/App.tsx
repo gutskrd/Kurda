@@ -1,5 +1,5 @@
 import { lazy } from 'react';
-import { Navigate, Route, Routes, useLocation, useParams } from 'react-router-dom';
+import { Navigate, Route, Routes, useLocation, useParams, type Location } from 'react-router-dom';
 // The browser's router, with each change of page carried as a view transition.
 import { CarriedRouter } from './lib/viewTransition';
 import { AuthProvider, useAuth } from './auth/AuthProvider';
@@ -35,6 +35,7 @@ import { MessagesProvider } from './chat/MessagesProvider';
 import { RailProvider } from './social/RailProvider';
 import { PlayProvider } from './play/PlayProvider';
 import { I18nProvider } from './i18n/I18nProvider';
+import { useHeldLocation } from './i18n/heldLocation';
 import { ReactionVoices } from './characters/ReactionCaption';
 import { AccountLocale } from './i18n/AccountLocale';
 import { RoadDraftApplier } from './road/RoadDraftApplier';
@@ -172,10 +173,18 @@ function PhoneAddress({ to }: { to: string }): React.JSX.Element {
 /** Paths of retired games under /app (lobbies were the page plus `?id=`), including the bare addresses some had. */
 const RETIRED_GAME_PATHS = ['games/dont-say', 'games/bluff', 'games/village', 'games/kingdom', 'village', 'kingdom', 'games/what-would-you-say'] as const;
 
-/** Every address the site answers and what it draws, as its own component so the table (redirects especially) can be tested. */
-export function AppRoutes(): React.JSX.Element {
+/** The routes, holding the front page while the rest of its language is on the way (i18n/heldLocation.ts). */
+function DrawnRoutes(): React.JSX.Element {
+  return <AppRoutes location={useHeldLocation()} />;
+}
+
+/**
+ * Every address the site answers and what it draws, as its own component so the table (redirects especially) can be
+ * tested. Given a `location`, it draws that address instead of the router's.
+ */
+export function AppRoutes({ location }: { location?: Location } = {}): React.JSX.Element {
   return (
-    <Routes>
+    <Routes location={location}>
       {/* The landing page, pages about Hevalo, and old public addresses that now live in the app. */}
       <Route element={<MarketingLayout />}>
         <Route path="/" element={<Landing />} />
@@ -448,7 +457,7 @@ export function AppTree({ Router }: { Router: (props: { children: React.ReactNod
         {/* After the Terms or the Privacy Policy changed, a member is asked to agree again. */}
         <ReconsentPrompt />
         <PlayProvider>
-        <AppRoutes />
+        <DrawnRoutes />
         </PlayProvider>
         </RailProvider>
         </PauseGate>

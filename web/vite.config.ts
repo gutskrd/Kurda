@@ -1,10 +1,13 @@
 /// <reference types="vitest/config" />
+import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { defineConfig, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 import { pressStyles } from './src/lib/pressStyles';
 import { trimIconWeights } from './src/lib/iconWeights';
+import { isFrontKey, sliceModule } from './src/i18n/slice';
 
 const require = createRequire(import.meta.url);
 
@@ -30,9 +33,32 @@ function iconWeights(): Plugin {
   };
 }
 
+/** Where the catalogues live, for their front-page slices. */
+const I18N = join(dirname(fileURLToPath(import.meta.url)), 'src', 'i18n');
+const FRONT_SLICE = 'virtual:front-catalogue/';
+
+/** Each language's slice of the words the front page draws, `virtual:front-catalogue/<locale>` (src/i18n/slice.ts). */
+function frontSlices(): Plugin {
+  return {
+    name: 'front-slices',
+    resolveId(id) {
+      return id.startsWith(FRONT_SLICE) ? '\0' + id : null;
+    },
+    load(id) {
+      if (!id.startsWith('\0' + FRONT_SLICE)) return null;
+      const locale = id.slice(FRONT_SLICE.length + 1);
+      if (!/^[a-z]+$/.test(locale)) throw new Error(`front slice: no catalogue named ${locale}`);
+      const file = join(I18N, `${locale}.ts`);
+      this.addWatchFile(file);
+      return sliceModule(readFileSync(file, 'utf8'), isFrontKey);
+    },
+  };
+}
+
 /**
- * Names the built files public/early.js fetches ahead: each language's catalogue, and the code and sheets of the front
- * page and the wall beyond what the shell already loads. They go into the shell as a data block, which is never run.
+ * Names the built files public/early.js fetches ahead: each language's catalogue and its front-page slice, and the code
+ * and sheets of the front page and the wall beyond what the shell already loads. They go into the shell as a data block,
+ * which is never run.
  */
 function earlyFiles(): Plugin {
   const PAGES: Record<string, string> = { '/': '/src/pages/Landing.tsx', '/app': '/src/pages/Civak.tsx' };
@@ -68,6 +94,13 @@ function earlyFiles(): Plugin {
             return locale && !c.isEntry ? [[locale, '/' + c.fileName]] : [];
           }),
         );
+        // And each one's front-page slice, fetched instead on a first visit to the front page (src/i18n/slice.ts).
+        const slices = Object.fromEntries(
+          chunks.flatMap((c) => {
+            const id = c.facadeModuleId ?? '';
+            return id.startsWith('\0' + FRONT_SLICE) ? [[id.slice(FRONT_SLICE.length + 1), '/' + c.fileName]] : [];
+          }),
+        );
         const pages = Object.fromEntries(
           Object.entries(PAGES).flatMap(([path, source]) => {
             const c = named(source);
@@ -75,7 +108,7 @@ function earlyFiles(): Plugin {
           }),
         );
         // `<` is escaped so no file name could ever close the block early.
-        const data = JSON.stringify({ catalogues, pages }).replace(/</g, '\\u003c');
+        const data = JSON.stringify({ catalogues, slices, pages }).replace(/</g, '\\u003c');
         return [
           { tag: 'script', attrs: { type: 'application/json', id: 'early-files' }, children: data, injectTo: 'head' },
           // Async, so it runs as soon as it arrives rather than waiting for the app's sheet like a plain script would.
@@ -89,14 +122,21 @@ function earlyFiles(): Plugin {
 // The app talks to the API cross-origin via VITE_API_URL (src/lib/config.ts); point it at http://localhost:3000 for a
 // local API. There is no build-time secret.
 export default defineConfig(({ command }) => ({
-  plugins: [react(), iconWeights(), earlyFiles()],
+  plugins: [react(), iconWeights(), frontSlices(), earlyFiles()],
   // Pressed looks only for real presses, hover looks only where something can hover (src/lib/pressStyles.ts).
   css: { postcss: { plugins: [pressStyles()] } },
   server: { port: 5174 },
   build: {
     outDir: 'dist',
     sourcemap: false,
-    rollupOptions: { output: { manualChunks: (id: string) => (VENDOR.test(id) ? 'vendor' : undefined) } },
+    rollupOptions: {
+      output: {
+        manualChunks: (id: string) => (VENDOR.test(id) ? 'vendor' : undefined),
+        // A language's front-page slice is named apart from its whole catalogue, which shares the locale's name.
+        chunkFileNames: (chunk: { facadeModuleId: string | null }) =>
+          chunk.facadeModuleId?.startsWith('\0' + FRONT_SLICE) ? 'assets/front-[name]-[hash].js' : 'assets/[name]-[hash].js',
+      },
+    },
   },
   resolve: {
     // Mobile pins a different React patch, so tests could load two copies (null hook dispatcher); force one.
