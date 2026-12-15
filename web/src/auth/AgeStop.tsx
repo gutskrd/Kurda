@@ -5,34 +5,8 @@ import type { MessageKey } from '../i18n/en';
 import { shareOrCopy } from '../lib/shareOrCopy';
 import { AuthCard } from './AuthCard';
 
-const STOP_KEY = 'hevalo.ageStop';
-
 /** The three things a parent does in the phone app, in order. */
 const STEPS: readonly MessageKey[] = ['age.parent.step.signIn', 'age.parent.step.add', 'age.parent.step.code'];
-
-/**
- * Remembers for this browser session that sign-up stopped on age, so a reload or Back keeps the explanation rather
- * than offering an empty form to retry with another year. Session storage, so a different person tomorrow is asked
- * afresh; without storage the stop lasts as long as the page.
- */
-export type AgeStopKind = 'refused' | 'closed';
-
-export function rememberAgeStop(kind: AgeStopKind): void {
-  try {
-    sessionStorage.setItem(STOP_KEY, kind);
-  } catch {
-    // Private mode or storage disabled: the in-page state is enough.
-  }
-}
-
-export function ageStopRemembered(): AgeStopKind | null {
-  try {
-    const kind = sessionStorage.getItem(STOP_KEY);
-    return kind === 'refused' || kind === 'closed' ? kind : null;
-  } catch {
-    return null;
-  }
-}
 
 /** Where a parent reads how a child profile works: the privacy policy's part on children. */
 function childProfilesPage(): string {

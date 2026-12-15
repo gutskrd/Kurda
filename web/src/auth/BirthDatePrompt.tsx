@@ -5,7 +5,7 @@ import { describeError } from '../lib/api';
 import { Button } from '../components/Button';
 import { useT } from '../i18n/I18nProvider';
 import { BirthMonthFields, EMPTY_BIRTH_MONTH, birthMonthOf } from './BirthMonthFields';
-import { rememberAgeStop } from './AgeStop';
+import { rememberAgeStop } from './ageStopMemory';
 
 /**
  * The blocking question for an account with no birth month, since the answer decides who can find or message the

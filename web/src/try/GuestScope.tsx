@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Link, Navigate } from 'react-router-dom';
 import { AuthCard } from '../auth/AuthCard';
-import { AgeStop, ageStopRemembered } from '../auth/AgeStop';
+import { AgeStop } from '../auth/AgeStop';
+import { ageStopRemembered } from '../auth/ageStopMemory';
 import { AuthScope, useAuth, type AuthContextValue, type RegisterInput } from '../auth/AuthProvider';
 import { arrivalHeld } from '../auth/arrival';
 import { authErrorField } from '../auth/fieldProblem';
