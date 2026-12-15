@@ -164,6 +164,8 @@ export * from './garden-critters.js';
 export * from './garden-wind.js';
 export * from './home-today.js';
 export * from './welcome-back.js';
+/** Your week in Kurdish: last week's card on Home in the first days of a new one. */
+export * from './week-recap.js';
 /** Learning together: shared weekly goals in small circles, and cheers for friends' milestones. */
 export * from './together.js';
 /** The phone checkout: which products are packs or plans, who may buy, and what a purchase gave. */

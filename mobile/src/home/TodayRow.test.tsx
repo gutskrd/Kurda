@@ -428,3 +428,95 @@ describe('welcome back on Home', () => {
     expect(await screen.findByTestId('today-sheet')).toBeTruthy();
   });
 });
+
+describe('last week on Home', () => {
+  const RECAP = 'GET /me/week-recap?weekStart=1';
+  const extras = (over: Record<string, unknown> = {}) => ({
+    weekOf: '2026-11-09',
+    stories: 2,
+    savedWords: 0,
+    planted: 0,
+    lessonsBefore: 6,
+    lessonsAfter: 9,
+    league: null,
+    ...over,
+  });
+  const promoted = {
+    weekKey: '2026-11-09',
+    mode: 'league',
+    tier: 'dilop',
+    tierAfter: 'kani',
+    outcome: 'promoted',
+    rank: 3,
+    groupSize: 30,
+    weeklyXp: 65,
+    goalXp: 0,
+    goalMet: false,
+    trophy: false,
+    zer: 0,
+  };
+
+  /** Wednesday, nothing learned yet, after a week learned on Tuesday, Wednesday and Sunday. */
+  const lastWeekView = (): TodayView =>
+    todayView({
+      days: {
+        1: { learned: true, lessons: 1, xp: 20 },
+        2: { learned: true, lessons: 1, xp: 15 },
+        6: { learned: true, lessons: 1, practice: 1, xp: 30 },
+        7: { learned: true, lessons: 1, xp: 20 },
+        8: { learned: true, lessons: 1, xp: 20 },
+      },
+      streak: { current: 3, longest: 9, daysLearned: 20, lastActiveOn: '2026-11-17' },
+      daily: { member: false },
+    });
+
+  it('looks back on a week learned on three days, over the row, with the league’s word', async () => {
+    adult();
+    const client = open({ today: lastWeekView(), more: { [RECAP]: ok({ recap: extras({ league: promoted }) }) } });
+    const card = await screen.findByTestId('week-recap');
+    expect(within(card).getByText('A good week')).toBeTruthy();
+    expect(within(card).getAllByTestId('week-recap-learned')).toHaveLength(3);
+    expect(within(card).getByLabelText('You learned on 3 of 7 days.')).toBeTruthy();
+    expect(within(card).getByLabelText('Lessons done: 3')).toBeTruthy();
+    expect(within(card).getByLabelText('XP earned: 65')).toBeTruthy();
+    expect(within(card).getByLabelText('Stories read: 2')).toBeTruthy();
+    expect(within(card).getByText(/Place 3 of 30\./)).toBeTruthy();
+    // It only looks back: the day's row under it keeps its own button.
+    expect(screen.getByTestId('today-row-step')).toBeTruthy();
+    expect(client.calls.filter((c) => c.path.startsWith('/me/week-recap'))).toHaveLength(1);
+  });
+
+  it('waits while a return after a gap is greeted, and asks nothing', async () => {
+    adult();
+    const streak = { current: 0, longest: 3, daysLearned: 5, lastActiveOn: '2026-11-11' };
+    const today = { ...todayView({ days: { 2: { learned: true, lessons: 1 } }, streak, daily: { member: false } }), lastLearnedOn: '2026-11-11' };
+    const client = open({ today, more: { [RECAP]: ok({ recap: extras() }) } });
+    await waitFor(() => expect(screen.queryByTestId('today-row-loading')).toBeNull());
+    await new Promise((r) => setTimeout(r, 20));
+    expect(screen.queryByTestId('week-recap')).toBeNull();
+    expect(client.calls.some((c) => c.path.startsWith('/me/week-recap'))).toBe(false);
+  });
+
+  it('puts the card away until next week with a tap felt, and Undo brings it back', async () => {
+    adult();
+    const felt: HapticEvent[] = [];
+    resetHaptics();
+    const stop = onHaptic((e) => felt.push(e));
+    const snacks: Snack[] = [];
+    const stopSnacks = onSnack((s) => snacks.push(s));
+    try {
+      const client = open({ today: lastWeekView(), more: { [RECAP]: ok({ recap: extras() }) } });
+      fireEvent.click(await screen.findByRole('button', { name: 'Put away' }));
+      await waitFor(() => expect(screen.queryByTestId('week-recap')).toBeNull());
+      expect(felt).toContain('tap');
+      expect(snacks.at(-1)?.text).toBe('Put away until next week.');
+      act(() => snacks.at(-1)?.action?.onPress());
+      expect(await screen.findByTestId('week-recap')).toBeTruthy();
+      // The answer already held is shown again without asking twice.
+      expect(client.calls.filter((c) => c.path.startsWith('/me/week-recap'))).toHaveLength(1);
+    } finally {
+      stop();
+      stopSnacks();
+    }
+  });
+});

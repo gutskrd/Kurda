@@ -40,3 +40,20 @@ Reminders while away stay as they are (`api/src/notifications/streak-reminder.ts
 an adult hears a gentle line a day for a week, one note that the reminders stop,
 then that their place is saved at two weeks and at a month, then nothing. Anyone
 not known to be an adult hears nothing after a lapse and gets only the card.
+
+## Last week, on the week's first days
+A learner who learned at least once last week sees a small look back on Home
+during the first three days of their week (`shared/src/week-recap.ts`, served
+by `api/src/streaks/week-recap.ts` as GET /me/week-recap, shown by
+`web/src/home/WeekRecap.tsx` and `mobile/src/home/WeekRecap.tsx`). It holds the
+seven days as learned, kept by a freeze or empty; a headline by days learned
+(every day, five or more, three or more, fewer, or a first week); and up to
+four honest counts above zero: lessons, XP, stories read, practice sessions,
+words saved and new things in the garden. A lesson milestone crossed that week
+and last week's league result add one line each; the place in a group shows
+only for someone known to be an adult.
+
+It waits while the welcome-back card is due, for someone new, and when the day
+is not on Home. It is asked for once a week, offers no button that repeats the
+day's lesson, and can be put away until next week with ✕ (kept on the device,
+with Undo).

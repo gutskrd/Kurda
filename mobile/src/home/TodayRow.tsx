@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Animated, StyleSheet, View } from 'react-native';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
-import { fireLevel, homeRow, type HomeRow, type HomeStep, type QuestDay } from '@kurda/shared';
+import { WELCOME_BACK_CARD_FROM, daysMissed, fireLevel, homeRow, type HomeRow, type HomeStep, type QuestDay } from '@kurda/shared';
 import { useReducedMotion } from '../a11y/useReducedMotion';
 import { useAuth } from '../auth/AuthContext';
 import { learnedToday, useToday, type Today, type TodayView } from '../daily/today';
@@ -23,6 +23,7 @@ import { useTheme } from '../theme/ThemeProvider';
 import { pressedDim } from '../theme/motion';
 import { radii, spacing, typography } from '../theme/tokens';
 import { FirstLessonCard } from './FirstLessonCard';
+import { WeekRecapCard, useWeekRecap, type WeekRecapState } from './WeekRecap';
 import { WelcomeBackCard, useWelcomeBack, type WelcomeBack } from './WelcomeBack';
 import { useSeen, type Seen } from './seen';
 import { TodaySheet, type TodayPart } from './TodaySheet';
@@ -73,6 +74,8 @@ export interface HomeDay {
   scrolled: () => void;
   /** Home's greeting after a gap of three days or more, shown over the row (home/WelcomeBack). */
   welcome: WelcomeBack;
+  /** Last week's card early in a new one, shown over the row (home/WeekRecap). */
+  lastWeek: WeekRecapState;
 }
 
 /**
@@ -125,6 +128,10 @@ export function useHomeDay(): HomeDay | null {
         })
       : null;
   const dayDone = !!row && (row.mood === 'done' || (row.mood === 'learned' && !row.action));
+  // Early in a new week, a look back at the last one; a return after a gap is greeted first, and someone new not at all.
+  const away = view ? daysMissed(view.lastLearnedOn ?? null, view.today) : null;
+  const returning = !!view && away !== null && away >= WELCOME_BACK_CARD_FROM && !learnedToday(view);
+  const lastWeek = useWeekRecap(member ? view : null, !onHome || returning || !!welcome.back || !row || row.mood === 'first');
   const date = view?.today ?? null;
   const foldedBefore = dayDone && seenReady && seen.folded === date;
   const folded = dayDone && (foldedBefore || fold === 'folded');
@@ -202,6 +209,7 @@ export function useHomeDay(): HomeDay | null {
     openLesson,
     scrolled,
     welcome,
+    lastWeek,
   };
 }
 
@@ -227,7 +235,8 @@ export function TodayRow({ day }: { day: HomeDay }): React.JSX.Element | null {
   const card = back && view ? (
     <WelcomeBackCard back={back} view={view} onPutAway={day.welcome.putAway} onLesson={day.openLesson} onRepair={() => day.openSheet('top')} />
   ) : null;
-  if (!onHome || folded) return card;
+  const recap = day.lastWeek.recap ? <WeekRecapCard recap={day.lastWeek.recap} onPutAway={day.lastWeek.putAway} /> : null;
+  if (!onHome || folded) return card ?? recap;
   if (!row || !view || !seenReady) {
     if (today.failed && !view) {
       return (
@@ -252,7 +261,12 @@ export function TodayRow({ day }: { day: HomeDay }): React.JSX.Element | null {
       </>
     );
   }
-  return <RowBody day={day} row={row} view={view} />;
+  return (
+    <>
+      {recap}
+      <RowBody day={day} row={row} view={view} />
+    </>
+  );
 }
 
 /** The row itself, which folds to nothing once the day is done, closing the gap over the wall. */
