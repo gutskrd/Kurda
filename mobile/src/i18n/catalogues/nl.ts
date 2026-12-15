@@ -4922,7 +4922,7 @@ export const nl: Catalog = {
   'family.reminders': 'Leerherinneringen',
   'family.reminders.footer': 'Een korte herinnering op de telefoon om vandaag te leren. Er wordt nooit iets anders gestuurd.',
   'family.codeGames': 'Spellen met een code',
-  'family.codeGames.footer': 'Laat {name} met de code van iemand buiten de familie meedoen aan spellen zonder chat, zoals Şeva Pirsan. Spelers buiten de familie zien de naam van {name} nooit, en niemand kan {name} iets schrijven.',
+  'family.codeGames.footer': 'Laat {name} met de code van iemand buiten de familie meedoen aan spellen zonder chat, zoals Şeva Pirsan. Staat het uit, dan speelt {name} alleen mee in spellen waarvan iemand uit je familie de spelleider is en waaraan ook vrienden van die persoon kunnen meedoen. Spelers buiten de familie zien de naam van {name} nooit, en niemand kan {name} iets schrijven.',
   'family.remove.adult': '{name} verlaat je gezin, en de profielen die {name} voor de eigen kinderen maakte ook.',
   'family.remove.body': '{name} verlaat je gezin.',
   'family.remove.confirm': 'Uit het gezin halen',

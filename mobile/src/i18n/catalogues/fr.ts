@@ -4921,7 +4921,7 @@ export const fr: Catalog = {
   'family.reminders': 'Rappels d’apprentissage',
   'family.reminders.footer': 'Un court rappel sur son téléphone pour apprendre aujourd’hui. Rien d’autre ne lui est jamais envoyé.',
   'family.codeGames': 'Jeux avec un code',
-  'family.codeGames.footer': 'Permet à {name} de rejoindre, avec le code de quelqu’un hors de la famille, des jeux sans discussion comme Şeva Pirsan. Les joueurs hors de la famille ne voient jamais le nom de {name}, et personne ne peut lui écrire.',
+  'family.codeGames.footer': 'Permet à {name} de rejoindre, avec le code de quelqu’un hors de la famille, des jeux sans discussion comme Şeva Pirsan. Désactivé, {name} ne joue qu’aux jeux dont un membre de ta famille est l’hôte, que les amis de cette personne peuvent aussi rejoindre. Les joueurs hors de la famille ne voient jamais le nom de {name}, et personne ne peut lui écrire.',
   'family.remove.adult': '{name} quitte ta famille, ainsi que les profils créés pour ses enfants.',
   'family.remove.body': '{name} quitte ta famille.',
   'family.remove.confirm': 'Retirer de la famille',

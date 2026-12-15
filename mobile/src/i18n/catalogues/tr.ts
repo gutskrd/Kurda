@@ -4919,7 +4919,7 @@ export const tr: Catalog = {
   'family.reminders': 'Öğrenme hatırlatmaları',
   'family.reminders.footer': 'Telefonuna bugün öğrenmesi için kısa bir hatırlatma. Başka hiçbir şey gönderilmez.',
   'family.codeGames': 'Kodla oyunlar',
-  'family.codeGames.footer': '{name}, aile dışından birinin koduyla Şeva Pirsan gibi sohbetsiz oyunlara katılabilir. Aile dışındaki oyuncular {name} adını hiç görmez ve kimse ona bir şey yazamaz.',
+  'family.codeGames.footer': '{name}, aile dışından birinin koduyla Şeva Pirsan gibi sohbetsiz oyunlara katılabilir. Kapalıyken {name} yalnızca ailenden birinin kurduğu oyunlarda oynar; o kişinin arkadaşları da bu oyunlara katılabilir. Aile dışındaki oyuncular {name} adını hiç görmez ve kimse ona bir şey yazamaz.',
   'family.remove.adult': '{name} ailenden ayrılır; çocukları için oluşturduğu profiller de.',
   'family.remove.body': '{name} ailenden ayrılır.',
   'family.remove.confirm': 'Aileden çıkar',

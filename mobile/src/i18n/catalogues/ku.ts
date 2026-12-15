@@ -4922,7 +4922,7 @@ export const ku: Catalog = {
   'family.reminders': 'Bîrxistinên hînbûnê',
   'family.reminders.footer': 'Bîrxistineke kurt li ser telefona wan ku îro hîn bibin. Tiştekî din qet ji wan re nayê şandin.',
   'family.codeGames': 'Lîstikên bi kodê',
-  'family.codeGames.footer': 'Dihêle {name} bi kodeke kesekî ji derveyî malbatê beşdarî lîstikên bê axaftin bibe, wek Şeva Pirsan. Lîstikvanên ji derveyî malbatê qet navê {name} nabînin, û kes nikare tiştekî jê re binivîse.',
+  'family.codeGames.footer': 'Dihêle {name} bi kodeke kesekî ji derveyî malbatê beşdarî lîstikên bê axaftin bibe, wek Şeva Pirsan. Dema ku ew girtî be, {name} tenê lîstikên ku kesek ji malbata te mêvandariya wan dike dilîze, ku hevalên wî kesî jî dikarin tê de beşdar bibin. Lîstikvanên ji derveyî malbatê qet navê {name} nabînin, û kes nikare tiştekî jê re binivîse.',
   'family.remove.adult': '{name} ji malbata te derdikeve, û profîlên ku wan ji bo zarokên xwe çêkirine jî.',
   'family.remove.body': '{name} ji malbata te derdikeve.',
   'family.remove.confirm': 'Ji malbatê derxe',

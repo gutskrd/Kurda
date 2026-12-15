@@ -4913,7 +4913,7 @@ export const en: Catalog = {
   'family.reminders': 'Learning reminders',
   'family.reminders.footer': 'A short reminder on their phone to learn today. Nothing else is ever sent to them.',
   'family.codeGames': 'Games with a code',
-  'family.codeGames.footer': 'Lets {name} join games with no chat, like Şeva Pirsan, with a code from someone outside the family. Players outside the family never see {name}’s name, and nobody can write to them.',
+  'family.codeGames.footer': 'Lets {name} join games with no chat, like Şeva Pirsan, with a code from someone outside the family. When it is off, {name} plays only games someone in your family hosts, which that person’s friends can also join. Players outside the family never see {name}’s name, and nobody can write to them.',
   'family.remove.adult': '{name} leaves your family, and so do the profiles they made for their children.',
   'family.remove.body': '{name} leaves your family.',
   'family.remove.confirm': 'Take out of the family',

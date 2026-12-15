@@ -4930,7 +4930,7 @@ export const de: Catalog = {
   'family.reminders': 'Lern-Erinnerungen',
   'family.reminders.footer': 'Eine kurze Erinnerung auf dem Handy, heute zu lernen. Sonst wird nie etwas gesendet.',
   'family.codeGames': 'Spiele mit Code',
-  'family.codeGames.footer': '{name} darf mit dem Code von jemandem außerhalb der Familie bei Spielen ohne Chat mitmachen, etwa bei Şeva Pirsan. Mitspielende außerhalb der Familie sehen den Namen von {name} nie, und niemand kann {name} schreiben.',
+  'family.codeGames.footer': '{name} darf mit dem Code von jemandem außerhalb der Familie bei Spielen ohne Chat mitmachen, etwa bei Şeva Pirsan. Ist es aus, spielt {name} nur bei Spielen mit, bei denen jemand aus deiner Familie Gastgeber ist und auch dessen Freunde mitspielen können. Mitspielende außerhalb der Familie sehen den Namen von {name} nie, und niemand kann {name} schreiben.',
   'family.remove.adult': '{name} verlässt deine Familie, ebenso die Profile, die {name} für die eigenen Kinder erstellt hat.',
   'family.remove.body': '{name} verlässt deine Familie.',
   'family.remove.confirm': 'Aus der Familie nehmen',

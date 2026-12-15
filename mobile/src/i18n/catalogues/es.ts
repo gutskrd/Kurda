@@ -4922,7 +4922,7 @@ export const es: Catalog = {
   'family.reminders': 'Recordatorios para aprender',
   'family.reminders.footer': 'Un breve recordatorio en su teléfono para aprender hoy. Nunca se le envía nada más.',
   'family.codeGames': 'Juegos con código',
-  'family.codeGames.footer': 'Permite que {name} se una con el código de alguien de fuera de la familia a juegos sin chat, como Şeva Pirsan. Quienes no son de la familia nunca ven el nombre de {name}, y nadie puede escribirle.',
+  'family.codeGames.footer': 'Permite que {name} se una con el código de alguien de fuera de la familia a juegos sin chat, como Şeva Pirsan. Si está desactivado, {name} solo juega a juegos en los que alguien de tu familia es el anfitrión, a los que también pueden unirse los amigos de esa persona. Quienes no son de la familia nunca ven el nombre de {name}, y nadie puede escribirle.',
   'family.remove.adult': '{name} sale de tu familia, y también los perfiles que creó para sus hijos.',
   'family.remove.body': '{name} sale de tu familia.',
   'family.remove.confirm': 'Sacar de la familia',
