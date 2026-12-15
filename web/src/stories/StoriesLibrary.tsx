@@ -34,6 +34,7 @@ import { LibraryFilterBar, NO_FILTERS, isPlain, queryOf, readFilters, writeFilte
 import { rememberVariety, rememberedExtraTime, shownVariety } from './prefs';
 import { MODE_KEY, SetupSheet } from './SetupSheet';
 import { StoryCard } from './StoryCard';
+import { FeaturedStack } from './FeaturedStack';
 import { JoinCodeForm } from '../play/JoinCode';
 import { VarietySwitch } from '../lore/LoreParts';
 import { useArrival } from '../lib/motion';
@@ -339,11 +340,14 @@ function Library(): React.JSX.Element {
   if (signedIn && library?.me) progress = <ProgressCard me={library.me} />;
   else if (signedIn && !library && !error) progress = <StoryProgressSkeleton />;
 
+  // Once the shelves are in, the featured pile leads them and your progress follows it.
+  const shelves = !active && !error && library !== null && library.total > 0;
+
   return (
     <>
       {filterBar}
       {variety}
-      {progress}
+      {!shelves && progress}
       {!signedIn && status !== 'restoring' && <GuestLine />}
 
       {active ? (
@@ -356,9 +360,11 @@ function Library(): React.JSX.Element {
         <EmptyState title={t('stories.library.empty')} />
       ) : (
         <div className={arriving ? 'list-arrival rise-in' : 'list-arrival'}>
+          {/* The editors' picks lead, as a pile of books; another set of picks starts again at its first. */}
+          <FeaturedStack key={library.featured.map((s) => s.id).join()} stories={library.featured} />
+          {progress}
           {games.length > 0 && <UnfinishedGames games={games} />}
           <Shelf id="continue" title={t('stories.library.continue')} stories={library.continue} names={names} onBookmarked={bookmarked} />
-          <Shelf id="featured" title={t('stories.library.featured')} stories={library.featured} names={names} onBookmarked={bookmarked} />
           {/* The legends on their own shelf under their category's name, so newer stories never push one off. */}
           <Shelf
             id="legends"

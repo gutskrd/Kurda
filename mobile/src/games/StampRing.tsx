@@ -2,7 +2,6 @@ import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useStat
 import { Animated, PanResponder, StyleSheet, View, type AccessibilityActionEvent, type ViewStyle } from 'react-native';
 import { SvgXml } from 'react-native-svg';
 import {
-  gameEmblemHue,
   PAGE,
   ringFront,
   ringLoops,
@@ -12,31 +11,29 @@ import {
   ringSettle,
   ringTowards,
   ringWrap,
-  stampLook,
   stampShapeFor,
   stampSvg,
-  type GameEmblem,
 } from '@kurda/shared';
-import { Text } from '../theme/Text';
 import { haptic } from '../feedback/haptics';
 import { useReducedMotion } from '../a11y/useReducedMotion';
 import { useI18n } from '../i18n/I18nContext';
 import { useTheme } from '../theme/ThemeProvider';
 import { Pressable, ReachGroup } from '../theme/Pressable';
-import { radii, typography } from '../theme/tokens';
-import { GameArt } from './GameArt';
-import { GameStamp, useStampSize } from './GameStamp';
+import { radii } from '../theme/tokens';
+import { useStampSize } from './GameStamp';
 
-/** A game as the ring shows it, its words already in the reader's language. */
-export interface RingGame {
+/** One card on the ring, its words already in the reader's language. */
+export interface RingItem {
   key: string;
-  emblem: GameEmblem;
   name: string;
-  meaning: string | null;
-  /** What you do in it, printed on the back of its stamp. */
-  line: string;
-  /** Who it is played with. */
-  company: string;
+  /** Said by a screen reader while the card is in front: what it is. */
+  hint?: string;
+}
+
+/** How the front card is drawn: whether it is the front one, and whether its picture may move. */
+export interface RingFace {
+  front: boolean;
+  moving: boolean;
 }
 
 /** The room between neighbouring stamps on the drum, from edge to edge (the website's `RING_GAP`). */
@@ -59,49 +56,63 @@ const INDEX_GAP = 4;
 const STAGE_PAD = 16;
 
 /**
- * The Games screen's stamps on a turning drum, as on the website (web/src/games/StampRing.tsx) from the shared
- * stamp-ring.ts: the front stamp faces the reader, its neighbours turn away and fade, and stamps on the far side show
- * their backs. A swipe or a flick turns it and it settles on a stamp, with a light tick as each one comes to the front;
- * pressing a side stamp brings it round, pressing the front one turns it over, and the row of covers under it goes
- * straight to any game.
+ * The games' stamps on a turning drum, as on the website (web/src/games/StampRing.tsx) from the shared stamp-ring.ts.
+ * The front card faces the reader, its neighbours turn away and fade, and cards on the far side show their backs. A swipe or a flick turns it and it settles on a card, with a light tick as
+ * each one comes to the front; pressing a side card brings it round, pressing the front one turns it over, and the row
+ * of covers under it goes straight to any card.
  *
  * Every stamp's place follows one animated position through curves sampled from the shared maths, so a turn runs on
  * the native thread. The curves are built once for the ring's shape and kept across renders, so a page that re-renders
  * as another stamp reaches the front never re-attaches a moving stamp. Native views keep no shared depth, so each stamp
  * carries its own perspective, shows its face or its back by which way it is turned, and the stamps nearest the front
  * are drawn last. A touch on a turning ring catches it, as a scrolling list is caught. For a screen reader the ring is
- * one adjustable control: swiping up or down turns it, and the front game's line is its hint.
+ * one adjustable control: swiping up or down turns it, and the front card's hint is its hint.
  */
-export function StampRing({
-  games,
+export function StampRing<T extends RingItem>({
+  items,
   front,
   onFront,
   width,
   stageWidth,
   rtl,
+  label,
+  face,
+  back: backOf,
+  thumb,
+  tint,
   moving = true,
   testID,
   children,
 }: {
-  games: readonly RingGame[];
+  items: readonly T[];
   front: number;
-  /** Called as another stamp reaches the front, by any means. */
+  /** Called as another card reaches the front, by any means. */
   onFront: (index: number) => void;
   width: number;
   /** The width of the view the drum is seen through. */
   stageWidth: number;
   rtl: boolean;
-  /** Whether the front stamp's cover moves: while the screen is the one being looked at. */
+  /** What the ring holds, for a screen reader. */
+  label: string;
+  face: (item: T, state: RingFace) => ReactNode;
+  /** The words on the back, in `ink` on a stamp's paper. */
+  back: (item: T, ink: string) => ReactNode;
+  /** The card's small cover in the row under the ring. */
+  thumb: (item: T) => ReactNode;
+  /** The colour that rings the front card's cover in the row. */
+  tint: (item: T) => string;
+  /** Whether the front card's picture moves: while the screen is the one being looked at. */
   moving?: boolean;
   testID?: string;
-  /** What is done with the front game, laid between the ring and the row of covers. */
+  /** What is done with the front card, laid between the ring and the row of covers. */
   children?: ReactNode;
 }): React.JSX.Element {
   const { t } = useI18n();
   const { scheme, colors } = useTheme();
   const reduceMotion = useReducedMotion();
-  const count = games.length;
-  const { height } = useStampSize(width, true);
+  const count = items.length;
+  const stamp = useStampSize(width, true);
+  const height = stamp.height;
   const radius = ringRadius(width, RING_GAP, count);
   const depth = Math.round(width * RING_DEPTH);
   const sign = rtl ? -1 : 1;
@@ -256,12 +267,20 @@ export function StampRing({
   }, [loops, count, depth, radius, sign, fade]);
 
   // The back of a stamp: the same perforated paper in the page's dark slate, a step above it by night. Only the front
-  // stamp is drawn with one, so turning the ring draws no backs nobody sees.
+  // card is drawn with one, so turning the ring draws no backs nobody sees.
   const back = useMemo(() => {
     const slate = PAGE[scheme];
     const paper = scheme === 'dark' ? slate.high : slate.ink;
-    return { xml: stampSvg({ width, height, paper, glow: 'none', strength: 0, ...stampShapeFor(width) }), ink: scheme === 'dark' ? slate.ink : slate.page };
+    const ink = scheme === 'dark' ? slate.ink : slate.page;
+    return { xml: stampSvg({ width, height, paper, glow: 'none', strength: 0, ...stampShapeFor(width) }), ink };
   }, [scheme, width, height]);
+
+  // The page's drawings reach each card through one steady pair of functions, so a card is drawn again only when its
+  // own item, place or front changes.
+  const drawn = useRef({ face, backOf });
+  drawn.current = { face, backOf };
+  const drawFace = useCallback((item: RingItem, state: RingFace) => drawn.current.face(item as T, state), []);
+  const drawBack = useCallback((item: RingItem, ink: string) => drawn.current.backOf(item as T, ink), []);
 
   // Each stamp's moving parts, made once for the ring's shape: its place on the drum from the one position, and its own
   // hinge, which turns only while it is the front stamp.
@@ -292,10 +311,10 @@ export function StampRing({
     [turning, loops, count, position, curves, flip, depth, sign],
   );
   const stageHeight = height + STAGE_PAD * 2;
-  const current = games[front];
+  const current = items[front];
   const place = (i: number): string => t('games.ring.place', { n: i + 1, total: count });
 
-  // One handler for every stamp, so a stamp that has not changed is not drawn again: the front one turns over, any
+  // One handler for every card, so a stamp that has not changed is not drawn again: the front one turns over, any
   // other is brought round.
   const press = useRef((_index: number): void => undefined);
   press.current = (index) => (index === front ? setFlipped((was) => !was) : bring(index));
@@ -313,18 +332,18 @@ export function StampRing({
         {...drag.panHandlers}
         accessible
         accessibilityRole="adjustable"
-        accessibilityLabel={t('nav.games')}
+        accessibilityLabel={label}
         accessibilityValue={current ? { text: `${place(front)}: ${current.name}` } : undefined}
-        accessibilityHint={current?.line}
+        accessibilityHint={current?.hint}
         accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }, { name: 'activate' }]}
         onAccessibilityAction={onAction}
         testID={testID}
         style={[styles.stage, { width: stageWidth, height: stageHeight }]}
       >
-        {games.map((g, i) => (
+        {items.map((item, i) => (
           <RingCard
-            key={g.key}
-            game={g}
+            key={item.key}
+            item={item}
             parts={parts[i]!}
             width={width}
             height={height}
@@ -338,27 +357,29 @@ export function StampRing({
             veilColour={colors.background}
             index={i}
             onPress={pressCard}
+            drawFace={drawFace}
+            drawBack={drawBack}
           />
         ))}
       </View>
 
       {children}
 
-      {/* Every game's cover in a row: where the ring stands, and a way straight to any game. */}
+      {/* Every card's cover in a row: where the ring stands, and a way straight to any card. */}
       {count > 1 ? (
         <ReachGroup gap={INDEX_GAP}>
           <View style={[styles.index, { flexDirection: rtl ? 'row-reverse' : 'row' }]}>
-            {games.map((g, i) => (
+            {items.map((item, i) => (
               <Pressable
-                key={g.key}
+                key={item.key}
                 onPress={() => bring(i)}
                 accessibilityRole="button"
-                accessibilityLabel={`${place(i)}: ${g.name}`}
+                accessibilityLabel={`${place(i)}: ${item.name}`}
                 accessibilityState={{ selected: i === front }}
-                testID={`pick-${g.key}`}
-                style={[styles.dot, i === front ? [styles.dotFront, { borderColor: stampLook(scheme, gameEmblemHue(g.emblem), true).glow }] : null]}
+                testID={`pick-${item.key}`}
+                style={[styles.dot, i === front ? [styles.dotFront, { borderColor: tint(item) }] : null]}
               >
-                <GameArt game={g.emblem} size={28} />
+                {thumb(item)}
               </Pressable>
             ))}
           </View>
@@ -368,7 +389,7 @@ export function StampRing({
   );
 }
 
-/** A stamp's moving parts, kept for as long as the ring keeps its shape. */
+/** A card's moving parts, kept for as long as the ring keeps its shape. */
 interface CardParts {
   transform: Animated.WithAnimatedValue<ViewStyle['transform']>;
   face: Animated.AnimatedNode;
@@ -377,11 +398,11 @@ interface CardParts {
 }
 
 /**
- * One stamp on the drum. Its moving parts come in made, so a render (another stamp reaching the front) changes only its
+ * One card on the drum. Its moving parts come in made, so a render (another card reaching the front) changes only its
  * layer and whether it has a back; the native thread keeps turning it meanwhile.
  */
 const RingCard = memo(function RingCard({
-  game,
+  item,
   index,
   parts,
   width,
@@ -394,8 +415,10 @@ const RingCard = memo(function RingCard({
   back,
   veilColour,
   onPress,
+  drawFace,
+  drawBack,
 }: {
-  game: RingGame;
+  item: RingItem;
   index: number;
   parts: CardParts;
   width: number;
@@ -408,28 +431,23 @@ const RingCard = memo(function RingCard({
   back: { xml: string; ink: string };
   veilColour: string;
   onPress: (index: number) => void;
+  drawFace: (item: RingItem, state: RingFace) => ReactNode;
+  drawBack: (item: RingItem, ink: string) => ReactNode;
 }): React.JSX.Element {
   return (
     <Animated.View style={[styles.card, { width, height, left, top, zIndex: layer, transform: parts.transform }]}>
       <Animated.View style={[StyleSheet.absoluteFill, { opacity: parts.face }]}>
-        <GameStamp game={game.emblem} name={game.name} meaning={game.meaning} width={width} large moving={moving && isFront} />
+        {drawFace(item, { front: isFront, moving: moving && isFront })}
         <Animated.View pointerEvents="none" style={[styles.veil, { backgroundColor: veilColour, opacity: parts.veil }]} />
       </Animated.View>
-      {/* Only the front stamp has a back, drawn mirrored so it reads the right way round once the stamp is over. */}
+      {/* Only the front card has a back, drawn mirrored so it reads the right way round once the card is over. */}
       {isFront ? (
         <Animated.View style={[StyleSheet.absoluteFill, styles.back, { opacity: parts.back }]}>
           <SvgXml xml={back.xml} width={width} height={height} style={StyleSheet.absoluteFill} />
-          <View style={[styles.backWords, { padding: Math.round(width * 0.13) }]}>
-            <Text style={[styles.backName, { color: back.ink }]} numberOfLines={2}>
-              {game.name}
-            </Text>
-            <View style={[styles.backRule, { backgroundColor: back.ink }]} />
-            <Text style={[styles.backLine, { color: back.ink }]}>{game.line}</Text>
-            <Text style={[styles.backCompany, { color: back.ink }]}>{game.company}</Text>
-          </View>
+          <View style={[styles.backWords, { padding: Math.round(width * 0.13) }]}>{drawBack(item, back.ink)}</View>
         </Animated.View>
       ) : null}
-      <Pressable style={StyleSheet.absoluteFill} reach="none" haptic={false} onPress={() => onPress(index)} testID={`ring-${game.key}`} />
+      <Pressable style={StyleSheet.absoluteFill} reach="none" haptic={false} onPress={() => onPress(index)} testID={`ring-${item.key}`} />
     </Animated.View>
   );
 });
@@ -443,10 +461,6 @@ const styles = StyleSheet.create({
   // Reaches past the stamp's edge to take its light down with it.
   veil: { position: 'absolute', top: -12, left: -12, right: -12, bottom: -12 },
   backWords: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 10 },
-  backName: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold, textAlign: 'center' },
-  backRule: { width: 28, height: 2, borderRadius: radii.pill, opacity: 0.4 },
-  backLine: { fontSize: typography.sizes.text, lineHeight: 22, textAlign: 'center' },
-  backCompany: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold, textAlign: 'center', opacity: 0.8 },
   index: { flexWrap: 'wrap', justifyContent: 'center', gap: INDEX_GAP },
   dot: { width: 40, height: 40, borderRadius: radii.pill, borderWidth: 2, borderColor: 'transparent', alignItems: 'center', justifyContent: 'center', opacity: 0.55 },
   // The game in front: full strength, a little larger, ringed in its own hue.

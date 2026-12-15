@@ -2730,3 +2730,192 @@ button.sg-option:focus-visible {
 .sg-ended-actions {
   margin-top: 8px;
 }
+
+/* ---- the featured stories as a pile of books seen from their spines (stories/FeaturedStack.tsx) ---------- */
+/*
+ * Every cover and spine is laid out on the stage's middle and placed by the transform the component writes each frame
+ * (shared art/book.ts), each with its own perspective from that middle, so the whole pile is seen from one point.
+ */
+.story-stack-section {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-3);
+  margin-bottom: 28px;
+}
+.story-stack-label {
+  margin: 0;
+  color: var(--ink-3);
+  font-family: var(--font-sans);
+  font-size: var(--text);
+  font-weight: 700;
+  line-height: 1.3;
+  letter-spacing: 0.08em;
+  text-align: center;
+  text-transform: uppercase;
+}
+/* Arabic script is joined, and tracking pulls the joins apart */
+[dir='rtl'] .story-stack-label {
+  letter-spacing: normal;
+}
+.story-stack {
+  width: 100%;
+  border-radius: var(--r-md);
+}
+/* The pile takes the keys; its focus ring is drawn round the front spine, the one thing the keys act on. */
+.story-stack:focus-visible {
+  outline: none;
+}
+.story-stack:focus-visible .story-stack-book.is-front .story-stack-spine {
+  outline: 2px solid var(--focus);
+  outline-offset: 3px;
+}
+/* A finger on the pile moves the pile, not the page; the ends fade into the page as the pile goes on out of sight. */
+.story-stack-stage {
+  position: relative;
+  width: 100%;
+  overflow: hidden;
+  touch-action: none;
+  user-select: none;
+  cursor: grab;
+  -webkit-mask-image: linear-gradient(to bottom, transparent, #000 12%, #000 88%, transparent);
+  mask-image: linear-gradient(to bottom, transparent, #000 12%, #000 88%, transparent);
+}
+.story-stack-stage:active {
+  cursor: grabbing;
+}
+.story-stack-book {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.story-stack-cover,
+.story-stack-spine {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: var(--stack-long);
+  pointer-events: auto;
+  cursor: pointer;
+  backface-visibility: hidden;
+}
+/* The cover is as deep as the book is wide; its painting is cropped to it. */
+.story-stack-cover {
+  height: var(--stack-depth);
+  margin: calc(var(--stack-depth) / -2) 0 0 calc(var(--stack-long) / -2);
+  overflow: hidden;
+  border-radius: 3px;
+  background: var(--book-cloth);
+}
+.story-stack-painting {
+  display: block;
+  width: 100%;
+  height: 100%;
+  aspect-ratio: auto;
+  border-radius: 0;
+}
+/* the spine's shadow along the cover's edge at the hinge */
+.story-stack-cover::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to bottom, rgb(0 0 0 / 0.3), rgb(0 0 0 / 0.06) 18%, transparent 40%);
+  pointer-events: none;
+}
+.story-stack-cover[data-hinge='foot']::after {
+  background: linear-gradient(to top, rgb(0 0 0 / 0.3), rgb(0 0 0 / 0.06) 18%, transparent 40%);
+}
+/*
+ * A cloth spine rounded as a hardcover's is: darker where it turns away at either edge, lit along its middle. The title
+ * and the level are printed on it in the cloth's ink, the same by day and by night.
+ */
+.story-stack-spine {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  height: var(--stack-spine);
+  margin: calc(var(--stack-spine) / -2) 0 0 calc(var(--stack-long) / -2);
+  padding: 0 var(--space-4);
+  border-radius: 3px;
+  background:
+    linear-gradient(to bottom, rgb(0 0 0 / 0.22), rgb(255 255 255 / 0.12) 30%, rgb(255 255 255 / 0.04) 62%, rgb(0 0 0 / 0.26)),
+    var(--book-cloth);
+  box-shadow: 0 10px 16px -10px rgb(0 0 0 / 0.6);
+  color: var(--book-ink);
+  white-space: nowrap;
+}
+.story-stack-title {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--book-ink);
+  font-family: var(--font-sans);
+  font-size: var(--text);
+  font-weight: 700;
+  line-height: 1.2;
+  text-overflow: ellipsis;
+}
+.story-stack-level {
+  flex: none;
+  color: var(--book-ink);
+  font-size: var(--text);
+  font-weight: 600;
+  opacity: 0.74;
+}
+/* What the front story is about: two lines, the same height whichever book is in front. */
+.story-stack-about {
+  display: -webkit-box;
+  width: 100%;
+  max-width: 34em;
+  min-height: calc(2 * 1.45em);
+  margin: 0;
+  overflow: hidden;
+  color: var(--ink-2);
+  font-size: var(--text);
+  line-height: 1.45;
+  text-align: center;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+.story-stack-go {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-3);
+  width: 100%;
+}
+.story-stack-read {
+  flex: 0 1 240px;
+  min-width: 0;
+}
+.story-stack-arrow {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: var(--r-pill);
+  background: var(--surface);
+  color: var(--ink-2);
+  cursor: pointer;
+}
+.story-stack-arrow:hover:not(:disabled) {
+  border-color: var(--border-strong);
+  color: var(--ink);
+}
+.story-stack-arrow:active:not(:disabled) {
+  transform: scale(var(--press-scale));
+}
+.story-stack-arrow:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+/* the chevron points right; up for the book above, down for the one below */
+.story-stack-arrow--up svg {
+  transform: rotate(-90deg);
+}
+.story-stack-arrow--down svg {
+  transform: rotate(90deg);
+}

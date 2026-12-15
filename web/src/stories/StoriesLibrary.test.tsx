@@ -36,10 +36,11 @@ describe('the library', () => {
     fakeApi({ 'GET /stories/library': libraryFixture() });
     library();
     await screen.findByRole('region', { name: 'Featured' });
-    const order = ['Your progress', 'Continue reading', 'Featured', 'Recently added', 'Categories', 'Bookmarks'];
+    // The editors' picks lead as a pile of books, and the reader's progress follows them.
+    const order = ['Featured', 'Your progress', 'Continue reading', 'Recently added', 'Categories', 'Bookmarks'];
     expect(regions().filter((n) => order.includes(n))).toEqual(order);
 
-    const card = cardOf('Şengê û Pengê', shelf('Featured'));
+    const card = cardOf('Şengê û Pengê', shelf('Recently added'));
     expect(within(card).getByRole('link')).toHaveAttribute('href', '/app/learn/stories/senge-u-penge');
     // A story's words are marked as Kurdish; its level is a plain name with a hover hint, never a CEFR letter.
     expect(within(card).getByText('Şengê û Pengê')).toHaveAttribute('lang', 'ku');
@@ -72,9 +73,9 @@ describe('the library', () => {
     const { calls } = fakeApi({ 'GET /stories/library': libraryFixture(), 'PUT /stories/f1/bookmark': { bookmarked: true }, 'DELETE /stories/b1/bookmark': { bookmarked: false } });
     library();
     await screen.findByRole('region', { name: 'Featured' });
-    const mark = within(shelf('Featured')).getByRole('button', { name: 'Bookmark Şengê û Pengê' });
+    const mark = within(shelf('Recently added')).getByRole('button', { name: 'Bookmark Şengê û Pengê' });
     await userEvent.click(mark);
-    expect(within(shelf('Featured')).getByRole('button', { name: 'Remove the bookmark on Şengê û Pengê' })).toHaveAttribute('aria-pressed', 'true');
+    expect(within(shelf('Recently added')).getByRole('button', { name: 'Remove the bookmark on Şengê û Pengê' })).toHaveAttribute('aria-pressed', 'true');
     await waitFor(() => expect(calls.some((c) => c.method === 'PUT' && c.path === '/stories/f1/bookmark')).toBe(true));
     expect(within(shelf('Bookmarks')).getByText('Şengê û Pengê')).toBeInTheDocument();
 
@@ -87,9 +88,9 @@ describe('the library', () => {
     fakeApi({ 'GET /stories/library': libraryFixture(), 'PUT /stories/f1/bookmark': refused(500, 'DOWN') });
     library();
     await screen.findByRole('region', { name: 'Featured' });
-    await userEvent.click(within(shelf('Featured')).getByRole('button', { name: 'Bookmark Şengê û Pengê' }));
+    await userEvent.click(within(shelf('Recently added')).getByRole('button', { name: 'Bookmark Şengê û Pengê' }));
     expect(await screen.findByRole('alert')).toHaveTextContent('The bookmark didn’t save.');
-    expect(within(shelf('Featured')).getByRole('button', { name: 'Bookmark Şengê û Pengê' })).toHaveAttribute('aria-pressed', 'false');
+    expect(within(shelf('Recently added')).getByRole('button', { name: 'Bookmark Şengê û Pengê' })).toHaveAttribute('aria-pressed', 'false');
   });
 
   it('searches as you type, a moment after you stop', async () => {
@@ -175,7 +176,7 @@ describe('the library', () => {
     expect(within(categories).getByRole('button', { name: /^Gedichte/ })).toBeInTheDocument();
     expect(within(categories).getByRole('button', { name: /^Songs/ })).toBeInTheDocument();
     // And a card says its category the same way.
-    expect(within(shelf('Empfohlen')).getByText('Tierfabeln')).toBeInTheDocument();
+    expect(within(shelf('Neu dazugekommen')).getByText('Tierfabeln')).toBeInTheDocument();
   });
 
   it('lets a visitor browse without personal shelves, and says what signing in adds', async () => {

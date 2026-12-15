@@ -2,7 +2,8 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { fireEvent, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Route, Routes, useLocation } from 'react-router-dom';
-import { Games, featuredGame, ringStampWidth, type GameEntry } from './Games';
+import { Games, featuredGame, type GameEntry } from './Games';
+import { ringStampWidth } from '../games/ringRoom';
 import { renderApp, jsonResponse } from '../test/utils';
 
 const DAY = 86_400_000;

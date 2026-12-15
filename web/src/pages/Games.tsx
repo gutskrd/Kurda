@@ -1,6 +1,6 @@
-import { useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { gameOfTheDay, localeDir, type GameEmblem } from '@kurda/shared';
+import { gameEmblemHue, gameOfTheDay, localeDir, type GameEmblem, type HueName } from '@kurda/shared';
 import { useLocale, useT, type Translate } from '../i18n/I18nProvider';
 import type { MessageKey } from '../i18n/en';
 import { LinkButton } from '../components/Button';
@@ -11,7 +11,9 @@ import { JoinCodeEntry } from '../play/JoinCode';
 import { ParentalNote, useParentalOff } from '../parental/ParentalNote';
 import { WEB_LEARN_GAMES, useListedLearnGames } from '../games/learnGames';
 import { GameArt } from '../games/GameArt';
-import { StampRing, type RingGame } from '../games/StampRing';
+import { GameStamp } from '../games/GameStamp';
+import { StampRing, type RingWords } from '../games/StampRing';
+import { ringStampWidth, useRingRoom } from '../games/ringRoom';
 import { PodiumArt } from '../games/PodiumArt';
 import { useGrowsFrom } from '../lib/viewTransition';
 import '../games/games-page.css';
@@ -32,6 +34,18 @@ export interface GameEntry {
   company: readonly Company[];
   /** False while it lacks approved content: listed, but not opened. */
   ready: boolean;
+}
+
+/** A game as its stamp on the ring shows it, its words already in the reader's language. */
+interface RingGame {
+  id: GameEmblem;
+  name: string;
+  hue: HueName;
+  meaning: string | null;
+  /** What the game is, printed on the back of its stamp. */
+  body: string;
+  /** Who it is played with. */
+  company: string;
 }
 
 /** The three original games, each with its own pages, rules and tables (see games/registry.ts). */
@@ -100,57 +114,6 @@ function meaningOf(game: GameEntry, t: Translate): string | null {
   return meaning && meaning !== t(game.nameKey) ? meaning : null;
 }
 
-/** The front stamp: the phone app's width on a phone, growing with the page to a width that still reads as one stamp. */
-const RING_STAMP = 228;
-const RING_STAMP_WIDEST = 272;
-const RING_SHARE = 0.3;
-/** Air either side of the front stamp, so its neighbours always show. */
-const RING_AIR = 32;
-/** The least room the ring is laid out for; a narrower page is cut at its edges rather than squeezed. */
-const LEAST_ROOM = 240;
-/** A 320px phone's room less its gutters, the guess when the window will not say how wide it is. */
-const PHONE_ROOM = 288;
-/** The page's widest column and its gutters (`--container` in styles/tokens.css, `.container` in styles/base.css). */
-const COLUMN = 1120;
-const GUTTER = { phone: 16, wide: 24, phoneUpTo: 640 } as const;
-
-/** The front stamp's width in the page's room: the phone app's on a phone, a little wider on a wide page, never to its edge. */
-export function ringStampWidth(across: number): number {
-  const room = Math.max(LEAST_ROOM, across);
-  return Math.min(Math.max(RING_STAMP, Math.round(room * RING_SHARE)), RING_STAMP_WIDEST, room - RING_AIR * 2);
-}
-
-/** The page's room judged from the window alone, for the first draw before measuring. */
-function roomFromWindow(): number {
-  const across = typeof window === 'undefined' ? 0 : window.innerWidth;
-  if (!(across > 0)) return PHONE_ROOM;
-  return Math.min(across, COLUMN) - (across <= GUTTER.phoneUpTo ? GUTTER.phone : GUTTER.wide) * 2;
-}
-
-/**
- * The room the page's column has for stamps, and the ref of the measured box. A stamp's perforations are counted out for
- * its width, so it must be known here: guessed from the window, measured before the first draw is shown so the ring
- * never changes size, then followed on resize. Without an observer or layout the guess stands.
- */
-function useRoom(): [React.RefObject<HTMLDivElement | null>, number] {
-  const box = useRef<HTMLDivElement>(null);
-  const [room, setRoom] = useState(roomFromWindow);
-  useLayoutEffect(() => {
-    const el = box.current;
-    if (!el) return;
-    const measure = (): void => {
-      const across = el.clientWidth;
-      if (across > 0) setRoom(across);
-    };
-    measure();
-    if (typeof ResizeObserver !== 'function') return;
-    const watching = new ResizeObserver(measure);
-    watching.observe(el);
-    return () => watching.disconnect();
-  }, []);
-  return [box, room];
-}
-
 /**
  * The front game's ways in as buttons under the ring: the first solid, a second quiet, side by side so the row keeps
  * its height as the ring turns. Signed out, every game needs an account for its score, so the one button leads to
@@ -198,7 +161,7 @@ export function Games(): React.JSX.Element {
   const t = useT();
   const dir = localeDir(useLocale());
   const gamesOff = useParentalOff('games');
-  const [ringBox, room] = useRoom();
+  const [ringBox, room] = useRingRoom();
   const width = ringStampWidth(room);
   // The learning games (games/learnGames.tsx), each with whether it can be played yet.
   const learnGames = useListedLearnGames();
@@ -239,10 +202,18 @@ export function Games(): React.JSX.Element {
   const ring: RingGame[] = open.map((g) => ({
     id: g.id,
     name: t(g.nameKey),
+    hue: gameEmblemHue(g.id),
     meaning: meaningOf(g, t),
     body: t(g.bodyKey),
     company: g.company.map((c) => t(c === 'solo' ? 'games.filter.solo' : 'games.filter.friends')).join(' \u00b7 '),
   }));
+  const words: RingWords = {
+    label: t('games.title'),
+    slide: t('games.ring.slide'),
+    about: (name) => t('games.ring.about', { name }),
+    previous: t('games.ring.previous'),
+    next: t('games.ring.next'),
+  };
 
   return (
     <div className="container game-page gp">
@@ -259,13 +230,27 @@ export function Games(): React.JSX.Element {
               {t('games.featured')}
             </p>
             <StampRing
-              games={ring}
+              items={ring}
               front={frontIndex}
               onFront={(i) => setChosen(open[i]?.id ?? null)}
               width={width}
               dir={dir}
               ready={settled}
-              coverRef={cover}
+              words={words}
+              // Only the stamp in front moves; the rest rest. Its cover grows into the game's page.
+              face={(g, isFront) => (
+                <GameStamp game={g.id} name={g.name} meaning={g.meaning} width={width} large moving={isFront} coverRef={isFront ? cover : undefined} />
+              )}
+              back={(g) => (
+                <>
+                  <p className="gp-ring-back-name" dir="auto" aria-hidden="true">
+                    {g.name}
+                  </p>
+                  <p className="gp-ring-back-body">{g.body}</p>
+                  <p className="gp-ring-back-company">{g.company}</p>
+                </>
+              )}
+              thumb={(g) => <GameArt game={g.id} size={28} />}
             >
               <Ways key={front.id} game={front} signedIn={signedIn} />
             </StampRing>

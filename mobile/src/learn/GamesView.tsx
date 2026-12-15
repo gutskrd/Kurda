@@ -3,7 +3,7 @@ import { useFocusEffect, useIsFocused, useNavigation } from '@react-navigation/n
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { Text } from '../theme/Text';
 import { PressableScale } from '../theme/MotionParts';
-import { gameOfTheDay, type IncomingInvite } from '@kurda/shared';
+import { gameEmblemHue, gameOfTheDay, stampLook, type GameEmblem, type IncomingInvite } from '@kurda/shared';
 import { useAuth } from '../auth/AuthContext';
 import { MIN_TOUCH_TARGET } from '../a11y/a11y';
 import type { RootNavigation } from '../navigation/rootStack';
@@ -30,11 +30,25 @@ import { useUserEvents } from '../realtime/useUserEvents';
 import { PHONE_LEARN_GAMES, useLearnGamesListing } from '../games/learnGames';
 import { GAME_CARDS, GAME_MEANING, learnGameCard, type GameCard, type GameMode, type GameWay } from '../games/gameCards';
 import { GameArt } from '../games/GameArt';
-import { StampRing, type RingGame } from '../games/StampRing';
+import { GameStamp } from '../games/GameStamp';
+import { StampRing } from '../games/StampRing';
+import { ringRoom } from '../games/ringRoom';
 import { usePageWidth } from '../theme/pageWidth';
 
 type Mode = GameMode;
 type Way = GameWay;
+
+/** A game as the ring shows it, its words already in the reader's language. */
+interface RingGame {
+  key: string;
+  emblem: GameEmblem;
+  name: string;
+  meaning: string | null;
+  /** What you do in it, printed on the back of its stamp and said as the ring's hint. */
+  hint: string;
+  /** Who it is played with. */
+  company: string;
+}
 
 const MODE_LABEL: Record<Mode, TranslationKey> = {
   solo: 'games.mode.solo',
@@ -69,17 +83,14 @@ export function GamesView({
 }): React.JSX.Element {
   const navigation = useNavigation<RootNavigation>();
   const { client, isGuest } = useAuth();
-  const { colors } = useTheme();
+  const { colors, scheme } = useTheme();
   const { t } = useI18n();
   const dir = useDirection();
   const tabBarInset = useTabBarInset();
   const tabScroll = useTabBarScroll();
   const windowWidth = usePageWidth();
-  // Never wider than a reading column, nor narrower than the narrowest phone, which a window reports before it is
-  // measured. The ring is seen across the whole screen, so its neighbours are cut by the screen and not the gutter.
-  const page = Math.max(NARROWEST, Math.min(windowWidth, layout.column));
-  const column = page - layout.gutter * 2;
-  const ringWidth = Math.min(RING_STAMP, column - spacing.xl * 2);
+  // The ring is seen across the whole screen, so its neighbours are cut by the screen and not the gutter.
+  const { column, stamp: ringWidth } = ringRoom(windowWidth);
   // The game the ring was turned to; until then, today's.
   const [chosen, setChosen] = useState<string | null>(null);
   const [invites, setInvites] = useState<IncomingInvite[]>([]);
@@ -112,7 +123,7 @@ export function GamesView({
         const name = t(card.name);
         const meaningKey = GAME_MEANING[card.emblem];
         // What the name means, unless the interface is Kurdish and the two are the same words.
-        return { key: card.key, emblem: card.emblem, name, meaning: meaningKey && t(meaningKey) !== name ? t(meaningKey) : null, line: t(card.line), company: t(MODE_LABEL[card.mode]) };
+        return { key: card.key, emblem: card.emblem, name, meaning: meaningKey && t(meaningKey) !== name ? t(meaningKey) : null, hint: t(card.line), company: t(MODE_LABEL[card.mode]) };
       }),
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the list is read again when its games or the language change
     [ringKey, t],
@@ -229,12 +240,26 @@ export function GamesView({
           </Text>
           <View style={{ marginHorizontal: -(windowWidth - column) / 2 }}>
             <StampRing
-              games={ring}
+              items={ring}
               front={frontIndex}
               onFront={(i) => setChosen(playable[i]?.key ?? null)}
               width={ringWidth}
               stageWidth={windowWidth}
               rtl={dir.row === 'row-reverse'}
+              label={t('nav.games')}
+              face={(g, { moving }) => <GameStamp game={g.emblem} name={g.name} meaning={g.meaning} width={ringWidth} large moving={moving} />}
+              back={(g, ink) => (
+                <>
+                  <Text style={[styles.backName, { color: ink }]} numberOfLines={2}>
+                    {g.name}
+                  </Text>
+                  <View style={[styles.backRule, { backgroundColor: ink }]} />
+                  <Text style={[styles.backLine, { color: ink }]}>{g.hint}</Text>
+                  <Text style={[styles.backCompany, { color: ink }]}>{g.company}</Text>
+                </>
+              )}
+              thumb={(g) => <GameArt game={g.emblem} size={28} />}
+              tint={(g) => stampLook(scheme, gameEmblemHue(g.emblem), true).glow}
               moving={watching}
               testID="game-ring"
             >
@@ -318,10 +343,6 @@ export function GamesView({
  * inside the invite card's padding.
  */
 const JOIN_HEIGHT = 36;
-/** The front stamp on the ring, at its widest: the website's on a phone. */
-const RING_STAMP = 228;
-/** The narrowest screen the page is laid out for. */
-const NARROWEST = 320;
 /** The widest the row of ways in gets: two buttons a thumb's reach apart, not a bar across a wide screen. */
 const WAYS_WIDTH = 360;
 
@@ -352,6 +373,11 @@ const styles = StyleSheet.create({
   hero: { alignItems: 'center', gap: spacing.xs },
   heroWays: { gap: spacing.sm },
   way: { flex: 1 },
+  // The back of the front stamp: what the game is, and who it is played with.
+  backName: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold, textAlign: 'center' },
+  backRule: { width: 28, height: 2, borderRadius: radii.pill, opacity: 0.4 },
+  backLine: { fontSize: typography.sizes.text, lineHeight: 22, textAlign: 'center' },
+  backCompany: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold, textAlign: 'center', opacity: 0.8 },
 
   // A game not open yet is only named: quieter than a card, and nothing to press.
   soonRow: { flexWrap: 'wrap', gap: spacing.sm },

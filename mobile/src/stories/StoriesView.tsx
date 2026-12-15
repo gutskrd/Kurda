@@ -30,6 +30,7 @@ import { useTheme } from '../theme/ThemeProvider';
 import { layout, radii, spacing, typography } from '../theme/tokens';
 import { activeGames, getLibrary, listStories, searchStories, setBookmark } from './api';
 import { StoryCover } from './covers';
+import { FeaturedStack } from './FeaturedStack';
 import { MODE_KEY, categoryLabel, categoryTitle, levelName } from './labels';
 import { LibraryFilterChips, LibraryFilterSheet, NO_FILTER, activeParts, filterButtonLabel, isFiltering, isPlainFilter, libraryQuery, type LibraryFilter } from './LibraryFilter';
 import { shownDialect, useStoryPrefs } from './prefs';
@@ -64,8 +65,9 @@ const VARIETY_SWITCH_HEIGHT = 46;
  * this phone. A legend told in both varieties is one story with two tellings. Only the reader's own shelves hold
  * stories of either variety. A variety's page is kept once shown and refreshed behind it.
  *
- * Signed in, the shelves are: reading progress, stories to continue, editors' picks, legends (on their own shelf so
- * newer stories cannot push them off), newest, categories and bookmarks. Typing or filtering (stories/LibraryFilter)
+ * Signed in, the page starts with the editors' picks as a pile of books (stories/FeaturedStack.tsx); then reading
+ * progress, stories to continue, legends (on their own shelf so newer stories cannot push them off), newest, categories
+ * and bookmarks. Typing or filtering (stories/LibraryFilter)
  * turns the shelves into one paged list. Guests see the same shelves without the personal ones.
  *
  * Each card shows the cover (stories/covers.tsx), title and summary line, level, length, category, a narration mark,
@@ -324,7 +326,6 @@ export function StoriesView({ scrollRef, inTab = false }: { scrollRef?: Ref<Scro
   } else if (library) {
     const shelves: Array<{ key: string; title: string; stories: StoryListItem[]; filed?: boolean }> = [
       ...(personal ? [{ key: 'continue', title: t('stories.library.continue'), stories: library.continue }] : []),
-      { key: 'featured', title: t('stories.library.featured'), stories: library.featured },
       // The legends on their own shelf under their category's name, so no newer story pushes one off.
       { key: 'legends', title: categoryLabel(LEGEND_CATEGORY, library.categories, locale, t) ?? '', stories: library.legends ?? [], filed: false },
       { key: 'recent', title: t('stories.library.recent'), stories: library.recent },
@@ -332,6 +333,8 @@ export function StoriesView({ scrollRef, inTab = false }: { scrollRef?: Ref<Scro
     let shown = 0;
     body = (
       <>
+        {/* The editors' picks first, as a pile of books; another set of picks starts again at its first. */}
+        <FeaturedStack key={library.featured.map((s) => s.id).join()} stories={library.featured} onOpen={open} />
         {personal && library.me ? <ProgressCard me={library.me} /> : null}
         {personal && active.length > 0 ? (
           <View style={styles.section}>
