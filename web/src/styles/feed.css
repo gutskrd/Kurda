@@ -641,6 +641,10 @@
   cursor: text;
   -webkit-tap-highlight-color: transparent;
 }
+/* Home's day row right under it keeps even room of its own, so none is added between them (home/today-row.css). */
+.whatsnew:has(+ .today-row, + .today-row-fold) {
+  margin-block-end: 0;
+}
 .whatsnew .friend-avatar {
   flex: none;
   width: 40px;

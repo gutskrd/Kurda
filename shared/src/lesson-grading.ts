@@ -14,29 +14,39 @@ import type { ExerciseType, SelfRating, Verdict } from './lesson-player.js';
 export const SELF_RATINGS = ['good', 'close', 'retry'] as const satisfies readonly SelfRating[];
 
 /** What a learner may send for each exercise type; anything else is a wrong answer, never a crash. */
-export const answerSchemas = {
-  multiple_choice: z.object({ choice: z.number().int().min(0) }),
-  translate: z.object({ text: z.string().max(500) }),
-  /** left→right pairing the learner made, as the two texts of each pair */
-  match_pairs: z.object({
-    matches: z
-      .array(z.object({ left: z.string().max(120), right: z.string().max(120) }))
-      .max(8),
-  }),
-  /** listening is transcription, the same shape as translate */
-  listening: z.object({ text: z.string().max(500) }),
-  /**
-   * Speaking sends the learner's own rating after hearing their take beside the native model. The take stays on their
-   * device. `audioKey` is still read from older clients that uploaded the take and sent no rating.
-   */
-  speaking: z.object({
-    audioKey: z.string().min(1).max(300).optional(),
-    selfRating: z.enum(SELF_RATINGS).optional(),
-  }),
-  writing: z.object({ text: z.string().max(1000) }),
-  /** the answer to the question after the conversation, as a position in the order shown */
-  conversation: z.object({ choice: z.number().int().min(0) }),
-} as const satisfies Record<ExerciseType, z.ZodType>;
+function buildAnswerSchemas() {
+  return {
+    multiple_choice: z.object({ choice: z.number().int().min(0) }),
+    translate: z.object({ text: z.string().max(500) }),
+    /** left→right pairing the learner made, as the two texts of each pair */
+    match_pairs: z.object({
+      matches: z
+        .array(z.object({ left: z.string().max(120), right: z.string().max(120) }))
+        .max(8),
+    }),
+    /** listening is transcription, the same shape as translate */
+    listening: z.object({ text: z.string().max(500) }),
+    /**
+     * Speaking sends the learner's own rating after hearing their take beside the native model. The take stays on their
+     * device. `audioKey` is still read from older clients that uploaded the take and sent no rating.
+     */
+    speaking: z.object({
+      audioKey: z.string().min(1).max(300).optional(),
+      selfRating: z.enum(SELF_RATINGS).optional(),
+    }),
+    writing: z.object({ text: z.string().max(1000) }),
+    /** the answer to the question after the conversation, as a position in the order shown */
+    conversation: z.object({ choice: z.number().int().min(0) }),
+  } as const satisfies Record<ExerciseType, z.ZodType>;
+}
+
+type AnswerSchemas = ReturnType<typeof buildAnswerSchemas>;
+let built: AnswerSchemas | undefined;
+
+/** The answer schemas, built on first use, so a page that only shows exercises and never grades carries no validator. */
+export function answerSchemas(): AnswerSchemas {
+  return (built ??= buildAnswerSchemas());
+}
 
 /** What grading needs of an exercise, and nothing the learner is not about to be told anyway. */
 export type AnswerCheck =
@@ -182,7 +192,7 @@ function gradePairs(pairsIn: ReadonlyArray<{ left: string; right: string }>, mat
  * 'wrong'. A multiple-choice answer is a place in the order the learner was shown, which the check's `correct` is too.
  */
 export function gradeAnswer(check: AnswerCheck, answer: unknown): CheckResult {
-  const parsed = answerSchemas[check.type].safeParse(answer);
+  const parsed = answerSchemas()[check.type].safeParse(answer);
   if (!parsed.success) return WRONG;
   switch (check.type) {
     case 'multiple_choice':
@@ -202,7 +212,7 @@ export function gradeAnswer(check: AnswerCheck, answer: unknown): CheckResult {
       return gradeText(check.accepted, text, { strict: check.strict });
     }
     case 'speaking': {
-      const spoken = parsed.data as z.infer<(typeof answerSchemas)['speaking']>;
+      const spoken = parsed.data as z.infer<AnswerSchemas['speaking']>;
       // neither a rating nor (from older clients) a recording: skipping is never a pass
       if (!spoken.selfRating && !spoken.audioKey) return WRONG;
       const grade = selfRatingGrade(spoken.selfRating);

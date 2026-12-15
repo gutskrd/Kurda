@@ -485,7 +485,7 @@ const SMALL_RING_FADE = [
 ] as const;
 
 /** The small version's flame scale per stage: the young ones visibly smaller in the same box. */
-const SMALL_SCALE: Readonly<Record<FireStage, number>> = { cold: 1, spark: 0.6, kindling: 0.8, campfire: 1, bigfire: 1, bonfire: 1, blaze: 1, newroz: 1 };
+const SMALL_SCALE: Readonly<Record<FireStage, number>> = { cold: 1, spark: 0.75, kindling: 0.88, campfire: 1, bigfire: 1, bonfire: 1, blaze: 1, newroz: 1 };
 
 /** How far the flame reaches, from its outlines' box. */
 function reach(tongues: readonly FireTongue[]): { w: number; h: number } {

@@ -46,7 +46,8 @@ export function HeroStage(): React.JSX.Element {
           <span className="fp-hs-handle">@rojin</span>
         </div>
         <div className="fp-hs-picture">
-          <img src={storyCoverPath('siyabend') ?? undefined} alt="" width={640} height={360} decoding="async" fetchPriority="high" />
+          {/* Lazy, as the post is hidden on a phone, where a hidden lazy picture is never fetched. */}
+          <img src={storyCoverPath('siyabend') ?? undefined} alt="" width={640} height={360} loading="lazy" decoding="async" />
           <img className="fp-hs-mark" src={mark.src} alt="" style={mark.style} />
         </div>
         <figcaption className="fp-hs-caption">

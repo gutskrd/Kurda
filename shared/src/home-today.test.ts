@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { homeGreetingAt, homeRow, homeStep, type HomeDay, type HomeRowDay } from './home-today.js';
+import { homeGreetingAt, homeRow, homeStep, questRing, type HomeDay, type HomeRowDay } from './home-today.js';
 
 const day = (over: Partial<HomeDay> = {}): HomeDay => ({ chests: 0, zer: false, learnedToday: false, streak: 0, questsLeft: 3, ...over });
 
@@ -74,5 +74,26 @@ describe('the row over the wall', () => {
 
   it('keeps the first lesson’s way in ahead of a waiting reward', () => {
     expect(homeRow(rowDay({ daysLearned: 0, streak: 0, zer: true }))).toMatchObject({ mood: 'first', step: { kind: 'lesson', keep: false }, action: true });
+  });
+});
+
+describe('questRing', () => {
+  it('cuts the ring into one arc per quest with even gaps, starting just past twelve o’clock', () => {
+    const ring = questRing(3, 24, 3);
+    expect(ring.r).toBe(10.5);
+    expect(ring.around).toBeCloseTo(2 * Math.PI * 10.5);
+    expect(ring.arcs).toHaveLength(3);
+    const [a, b, c] = ring.arcs;
+    expect(b!.turn - a!.turn).toBeCloseTo(120);
+    expect(c!.turn - b!.turn).toBeCloseTo(120);
+    expect(a!.turn).toBeGreaterThan(0);
+    expect(a!.length).toBeCloseTo(ring.around / 3 - 5.5);
+    // what the arcs and the gaps between them take adds up to the whole circle
+    expect(ring.arcs.reduce((sum, arc) => sum + arc.length, 0) + 3 * 5.5).toBeCloseTo(ring.around);
+  });
+
+  it('draws a single quest as the whole circle, and treats no quests as one', () => {
+    expect(questRing(1, 24, 3).arcs).toEqual([{ turn: 0, length: questRing(1, 24, 3).around }]);
+    expect(questRing(0, 24, 3).arcs).toHaveLength(1);
   });
 });

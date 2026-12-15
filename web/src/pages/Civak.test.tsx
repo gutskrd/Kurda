@@ -900,9 +900,10 @@ describe('Civak', () => {
       dayFetch();
       renderApp(<Civak />, ['/app/civak']);
       const streak = await screen.findByRole('button', { name: '4-day streak. Today’s lesson is done' });
-      const bars = await screen.findByRole('button', { name: 'Daily quests, 1 of 3 done' });
-      expect(streak.compareDocumentPosition(bars) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-      expect(bars.querySelectorAll('.today-row-bar')).toHaveLength(3);
+      const quests = await screen.findByRole('button', { name: 'Daily quests, 1 of 3 done' });
+      expect(streak.compareDocumentPosition(quests) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+      expect(quests.querySelectorAll('.today-row-ring-fill')).toHaveLength(3);
+      expect(quests).toHaveTextContent('1/3');
       // Today's Zêr waits, so the row's one button claims it, and it is the page's only accent.
       const claim = within(row()).getByRole('button', { name: 'Claim' });
       expect(screen.getByRole('button', { name: 'Post something' })).not.toHaveClass('btn-primary');

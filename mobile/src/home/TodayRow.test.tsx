@@ -118,7 +118,7 @@ describe('the day’s row on Home', () => {
     expect(client.calls).toHaveLength(0);
   });
 
-  it('holds its height while the day loads, then shows the streak, the quests as bars and the one step', async () => {
+  it('holds its height while the day loads, then shows the streak, the quests as a ring with a count and the one step', async () => {
     adult();
     open({ today: waiting() });
     expect(screen.getByTestId('today-row-loading')).toBeTruthy();
@@ -126,7 +126,7 @@ describe('the day’s row on Home', () => {
     const order = [...row.querySelectorAll('[data-testid]')].map((t) => t.getAttribute('data-testid')).filter((id) => /^today-row-[a-z]+$/.test(id ?? ''));
     expect(order).toEqual(['today-row-streak', 'today-row-quests', 'today-row-step']);
     expect(screen.getByRole('button', { name: '3 days' })).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Daily quests, 1 of 3 done' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Daily quests, 1 of 3 done' }).textContent).toContain('1/3');
     fireEvent.click(within(row).getByRole('button', { name: 'Continue' }));
     expect(navigation.navigate).toHaveBeenCalledWith('NextLesson');
   });
@@ -298,7 +298,7 @@ describe('a finished day', () => {
 });
 
 describe('the day’s sheet', () => {
-  it('opens at today’s quests from their bars, with the chest to open and the week’s league for an adult in the leagues', async () => {
+  it('opens at today’s quests from their ring, with the chest to open and the week’s league for an adult in the leagues', async () => {
     adult();
     open({ today: fourDayView(), day: quests({ claimable: true }) });
     fireEvent.click(await screen.findByRole('button', { name: 'Daily quests, 1 of 3 done' }));

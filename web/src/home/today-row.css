@@ -1,15 +1,19 @@
 /* Home's day as one slim row over the wall (home/TodayRow.tsx): the wall's own surface and hairline, with no painting
    and nothing moving while it waits. Its words show beside the numbers only where the row has room for them. Numbers
-   roll and bars sweep once, on from what the last visit showed. */
+   roll and the quest ring sweeps once, on from what the last visit showed. */
 .today-row {
   --roll-dur: 240ms;
   display: flex;
   align-items: center;
   gap: var(--space-2);
   min-block-size: 48px;
-  /* Room above and below, so a raised button never touches the hairline under it. */
+  /* Even room above and below, so everything in it sits midway between the hairline over it and its own. */
   padding-block: var(--space-2);
   border-block-end: 1px solid var(--separator);
+}
+/* The button is centred with its lip, the lip being part of what the eye sees as the button. */
+.today-row > .btn {
+  margin-block-end: var(--lip-h);
 }
 /* A finished day's row folds to nothing, closing the gap over the wall as the fire by the title fades in. */
 .today-row-fold {
@@ -73,8 +77,11 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  inline-size: 22px;
-  block-size: 22px;
+  /* As wide as the drawing, so the number sits close beside it. */
+  inline-size: auto;
+  block-size: 28px;
+  /* A young flame stands low in its box, rooted at the foot, so the box is raised a little to meet the number. */
+  margin-block-end: 6px;
   transition:
     filter var(--dur) var(--ease-out),
     opacity var(--dur) var(--ease-out);
@@ -91,7 +98,8 @@
   font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
-.today-row.is-todo .today-row-number {
+.today-row.is-todo .today-row-number,
+.today-row.is-todo .today-row-count {
   color: var(--ink-3);
 }
 .today-row.is-late .today-row-number {
@@ -110,25 +118,47 @@
   white-space: nowrap;
 }
 
-/* One short bar per quest, filling in gold. */
-.today-row-bars {
-  display: inline-flex;
-  gap: 4px;
+/* Today's quests as one ring, an arc each filling in gold, with how many are done beside it. */
+.today-row-ring {
+  display: inline-grid;
+  place-items: center;
+  inline-size: 24px;
+  block-size: 24px;
 }
-.today-row-bar {
-  display: block;
-  inline-size: 16px;
-  block-size: 6px;
-  border-radius: 3px;
-  background: var(--surface-3);
-  overflow: hidden;
+.today-row-ring > * {
+  grid-area: 1 / 1;
 }
-.today-row-bar-fill {
+.today-row-ring svg {
   display: block;
-  block-size: 100%;
-  border-radius: inherit;
-  background: var(--gold);
-  transition: inline-size 360ms var(--ease-out);
+  overflow: visible;
+}
+.today-row-ring-track,
+.today-row-ring-fill {
+  fill: none;
+  stroke-linecap: round;
+}
+.today-row-ring-track {
+  stroke: var(--surface-3);
+}
+.today-row-ring-fill {
+  stroke: var(--gold);
+  transition:
+    stroke-dashoffset 360ms var(--ease-out),
+    opacity var(--dur) var(--ease-out);
+}
+/* An arc not begun draws nothing, where its round end would otherwise leave a dot. */
+.today-row-ring-fill.is-empty {
+  opacity: 0;
+}
+.today-row-ring-check {
+  color: var(--gold-ink);
+  animation: fade var(--dur) var(--ease-out) both;
+}
+.today-row-count {
+  font-size: var(--text);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-2);
 }
 
 /* This week's seven days as dots, today's ringed, for anyone not shown a day count. */
@@ -229,8 +259,12 @@
 .today-module.is-late .today-row-number {
   color: var(--gold-ink);
 }
+/* Where the words show, they say the count, so the figures alone are not shown twice. */
 .today-module .today-row-label {
   display: inline;
+}
+.today-module .today-row-count {
+  display: none;
 }
 .civak-day:empty {
   display: none;
@@ -240,12 +274,15 @@
   .today-row-label {
     display: inline;
   }
+  .today-row-count {
+    display: none;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .today-row-chip,
   .today-row-fire,
-  .today-row-bar-fill,
+  .today-row-ring-fill,
   .today-title-fire,
   .today-row-fold,
   .today-row-fold > .today-row {

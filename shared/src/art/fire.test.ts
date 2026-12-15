@@ -331,8 +331,8 @@ describe('the light version', () => {
 
   it('shows the stage: the young flames smaller, the full flame from the campfire, a white-blue heart at the blaze and gold behind the Newroz fire', () => {
     const full = drawn('campfire', 0, FIRE_SMALL).flame.h;
-    expect(drawn('spark', 0, FIRE_SMALL).flame.h / full).toBeCloseTo(0.6, 1);
-    expect(drawn('kindling', 0, FIRE_SMALL).flame.h / full).toBeCloseTo(0.8, 1);
+    expect(drawn('spark', 0, FIRE_SMALL).flame.h / full).toBeCloseTo(0.75, 1);
+    expect(drawn('kindling', 0, FIRE_SMALL).flame.h / full).toBeCloseTo(0.88, 1);
     for (const s of ['bigfire', 'bonfire', 'blaze', 'newroz', 'cold'] as const) expect(drawn(s, 0, FIRE_SMALL).flame.h, s).toBe(full);
     expect(fireColours({ stage: 'blaze', scheme: 'light' }).tongues.heart).toHaveLength(3);
     expect(drawn('newroz', 0, FIRE_SMALL).halo).not.toBeNull();
@@ -495,7 +495,8 @@ describe('growing into the next stage', () => {
     const g = fireGrowth(lvl('spark'), lvl('kindling'), FIRE_SMALL)!;
     expect(g.from.small).toBe(true);
     expect([g.burst.length, g.flash, g.fade]).toEqual([0, null, null]);
-    expect(g.in.poses[0]!.sy).toBeCloseTo(0.75, 1);
+    // It starts at the spark's height against the kindling's, the two young flames' scales.
+    expect(g.in.poses[0]!.sy).toBeCloseTo(0.75 / 0.88, 2);
   });
 });
 

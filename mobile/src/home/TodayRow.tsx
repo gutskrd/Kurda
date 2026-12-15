@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Animated, StyleSheet, View } from 'react-native';
+import Svg, { Circle, G } from 'react-native-svg';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
-import { WELCOME_BACK_CARD_FROM, daysMissed, fireLevel, homeRow, type HomeRow, type HomeStep, type QuestDay } from '@kurda/shared';
+import { WELCOME_BACK_CARD_FROM, daysMissed, fireLevel, homeRow, questRing, type HomeRow, type HomeStep, type QuestDay } from '@kurda/shared';
 import { useReducedMotion } from '../a11y/useReducedMotion';
 import { useAuth } from '../auth/AuthContext';
 import { learnedToday, useToday, type Today, type TodayView } from '../daily/today';
@@ -28,22 +29,27 @@ import { WelcomeBackCard, useWelcomeBack, type WelcomeBack } from './WelcomeBack
 import { useSeen, type Seen } from './seen';
 import { TodaySheet, type TodayPart } from './TodaySheet';
 
-/** The fire's height in the row and by the title, small enough to sit with the numbers. */
-const ROW_FIRE = 22;
-/** The row's height, a fingertip, held while the day loads so the wall does not jump. */
+/** The fire's height in the row and by the title: the largest of the plain flames drawn beside numbers (shared `FIRE_SMALL`). */
+const ROW_FIRE = 28;
+/** The row's presses, a fingertip tall. */
 const ROW_HEIGHT = 48;
+/** Room under the presses matching the room over them, so the button, lip and all, sits midway between the lines. */
+const ROW_UNDER = spacing.sm;
+
 /** How long a finished day's lit row stays before it folds away, unless the wall is scrolled first. */
 const DWELL_MS = 1500;
 /** The fold's own length, after which the row is gone; instant under Reduce Motion. */
 const FOLD_MS = 300;
-/** How long the number rolls on and the bars sweep on from what the last visit showed. */
+/** How long the number rolls on and the quest ring sweeps on from what the last visit showed. */
 const ROLL_MS = 240;
 const SWEEP_MS = 360;
-/** One short bar per quest. */
-const BAR = { width: 16, height: 6 } as const;
+/** The quests' ring, of about the fire's weight: its box and its line. */
+const RING = { size: 24, stroke: 3 } as const;
 /** The grey of a fire not lit yet today, drawn quieter than the lit one. */
 const UNLIT = '#8F969B';
 const UNLIT_SHOWS = 0.55;
+
+const AnimatedCircle = Animated.createAnimatedComponent(Circle);
 
 /** How the row stands once today's lesson is done and nothing waits: shown, folding, or folded into the title's fire. */
 type Fold = 'open' | 'folding' | 'folded';
@@ -160,7 +166,7 @@ export function useHomeDay(): HomeDay | null {
     return () => clearTimeout(timer);
   }, [fold, reduce]);
 
-  // The streak and the bars as shown now are where the next visit moves on from.
+  // The streak and the ring as shown now are where the next visit moves on from.
   const streakNow = view?.streak.current;
   useEffect(() => {
     if (streakNow !== undefined && seenReady) write({ streak: streakNow });
@@ -219,8 +225,8 @@ function barShares(day: QuestDay): Record<string, number> {
 }
 
 /**
- * The day as one slim row over the wall, in the wall's own surface: the streak's fire and days, today's quests as short
- * bars, and at most one button. Someone new sees only the first lesson's card, and anyone not shown a day count this week's learned
+ * The day as one slim row over the wall, in the wall's own surface: the streak's fire and days, today's quests as a
+ * ring, and at most one button. Someone new sees only the first lesson's card, and anyone not shown a day count this week's learned
  * days as dots; only an adult ever sees the late tint. A finished day folds away into the fire by the title. Each part
  * opens the day's sheet, and a press is felt as the app's light tick.
  */
@@ -409,7 +415,10 @@ function StreakNumber({ days, from, colour }: { days: number; from?: number; col
   return <RollingNumber from={rollFrom} to={days} progress={progress} travel={!reduce} text={styles.number} colour={colour} maxScale={1.3} />;
 }
 
-/** Today's quests as one short bar each, each sweeping on from the share last shown; a press opens them in the sheet. */
+/**
+ * Today's quests as one ring, an arc each filling in gold on from the share last shown, with how many are done beside
+ * it and a check in the ring once all are. A press opens them in the sheet.
+ */
 function QuestsChip({ quests, from, onOpen }: { quests: QuestToday; from?: Record<string, number>; onOpen: () => void }): React.JSX.Element | null {
   const { colors } = useTheme();
   const { t, locale } = useI18n();
@@ -428,27 +437,57 @@ function QuestsChip({ quests, from, onOpen }: { quests: QuestToday; from?: Recor
     return () => run.stop();
   }, [sweep.key, reduce, progress]);
   if (!day || day.quests.length === 0) return null;
-  const words = t('quests.card.done', { done: formatNumber(quests.done, locale), total: formatNumber(day.quests.length, locale) });
+  const total = day.quests.length;
+  const all = quests.done >= total;
+  const words = t('quests.card.done', { done: formatNumber(quests.done, locale), total: formatNumber(total, locale) });
+  const ring = questRing(total, RING.size, RING.stroke);
+  const mid = RING.size / 2;
   return (
     <Pressable
       onPress={onOpen}
       accessibilityRole="button"
       accessibilityLabel={`${t('quests.title')}, ${words}`}
       testID="today-row-quests"
-      style={({ pressed }) => [styles.chip, { flexDirection: dir.row }, pressed && styles.pressed]}
+      style={({ pressed }) => [styles.chip, styles.quests, { flexDirection: dir.row }, pressed && styles.pressed]}
     >
-      <View style={[styles.bars, { flexDirection: dir.row }]}>
-        {day.quests.map((q) => {
-          const now = sweep.to[q.id] ?? 0;
-          const before = Math.min(now, sweep.from[q.id] ?? now);
-          const width = progress.interpolate({ inputRange: [0, 1], outputRange: [before * BAR.width, now * BAR.width] });
-          return (
-            <View key={q.id} style={[styles.bar, { backgroundColor: colors.controlTrack, alignItems: dir.rtl ? 'flex-end' : 'flex-start' }]}>
-              <Animated.View style={[styles.barFill, { width, backgroundColor: colors.gold }]} />
-            </View>
-          );
-        })}
+      <View style={styles.ring}>
+        <Svg width={RING.size} height={RING.size}>
+          {day.quests.map((q, i) => {
+            const arc = ring.arcs[i]!;
+            const now = sweep.to[q.id] ?? 0;
+            const before = Math.min(now, sweep.from[q.id] ?? now);
+            const dash = `${arc.length} ${ring.around}`;
+            const offset = progress.interpolate({ inputRange: [0, 1], outputRange: [arc.length * (1 - before), arc.length * (1 - now)] });
+            return (
+              // Turned so the arc starts at its place from twelve o'clock; a shortened dash is its filled share.
+              <G key={q.id} transform={`rotate(${arc.turn - 90} ${mid} ${mid})`}>
+                <Circle cx={mid} cy={mid} r={ring.r} stroke={colors.controlTrack} strokeWidth={ring.stroke} strokeLinecap="round" strokeDasharray={dash} fill="none" />
+                {now > 0 ? (
+                  <AnimatedCircle
+                    cx={mid}
+                    cy={mid}
+                    r={ring.r}
+                    stroke={colors.gold}
+                    strokeWidth={ring.stroke}
+                    strokeLinecap="round"
+                    strokeDasharray={dash}
+                    strokeDashoffset={offset}
+                    fill="none"
+                  />
+                ) : null}
+              </G>
+            );
+          })}
+        </Svg>
+        {all ? (
+          <View style={styles.ringCheck} pointerEvents="none">
+            <Icon name="check" size={12} color={colors.goldText} weight="bold" />
+          </View>
+        ) : null}
       </View>
+      <Text style={[styles.count, { color: colors.textSecondary }]} maxFontSizeMultiplier={1.3}>
+        {formatNumber(quests.done, locale)}/{formatNumber(total, locale)}
+      </Text>
     </Pressable>
   );
 }
@@ -520,20 +559,22 @@ export function TodayDaySheet({ day }: { day: HomeDay }): React.JSX.Element {
 
 const styles = StyleSheet.create({
   fold: { overflow: 'hidden' },
-  row: { alignItems: 'center', gap: spacing.sm, minHeight: ROW_HEIGHT, borderBottomWidth: StyleSheet.hairlineWidth },
+  row: { alignItems: 'center', gap: spacing.sm, minHeight: ROW_HEIGHT + ROW_UNDER, paddingBottom: ROW_UNDER, borderBottomWidth: StyleSheet.hairlineWidth },
   // Each part is one press the row's full height; the first lines its fire up with the gutter's edge.
   chip: { alignItems: 'center', gap: spacing.sm, minHeight: ROW_HEIGHT, minWidth: ROW_HEIGHT, paddingHorizontal: spacing.sm, borderRadius: radii.md },
   lead: { marginStart: -spacing.sm },
   title: { minHeight: 44, gap: 4 },
   pressed: { opacity: pressedDim },
   gap: { flex: 1 },
-  fire: { width: ROW_FIRE, height: ROW_FIRE, alignItems: 'center', justifyContent: 'center' },
+  // As wide as its drawing, and raised a little, as a young flame stands low in its box.
+  fire: { height: ROW_FIRE, alignItems: 'center', justifyContent: 'center', marginBottom: 6 },
   number: { fontSize: typography.sizes.text, lineHeight: 22, fontWeight: typography.weights.bold, fontVariant: ['tabular-nums'] },
   words: { fontSize: typography.sizes.text },
   strong: { fontWeight: typography.weights.bold },
   dots: { gap: 5 },
   dot: { width: 8, height: 8, borderRadius: radii.pill },
-  bars: { gap: 4 },
-  bar: { width: BAR.width, height: BAR.height, borderRadius: BAR.height / 2, overflow: 'hidden' },
-  barFill: { height: '100%', borderRadius: BAR.height / 2 },
+  quests: { gap: 6 },
+  ring: { width: RING.size, height: RING.size },
+  ringCheck: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, alignItems: 'center', justifyContent: 'center' },
+  count: { fontSize: typography.sizes.text, lineHeight: 22, fontWeight: typography.weights.bold, fontVariant: ['tabular-nums'] },
 });
