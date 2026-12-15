@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BOOK_ASPECT, bookCloth, stackAt, stackFront, stackOrder, stackPlace, stackSettle, stackSize } from './book.js';
+import { BOOK_ASPECT, bookCloth, shelfSize, stackAt, stackFront, stackOrder, stackPlace, stackSettle, stackSize } from './book.js';
 import { HUE_NAMES } from '../hues.js';
 import { contrastRatio } from '../letter-paper.js';
 
@@ -88,5 +88,16 @@ describe('the pile of story books', () => {
       const { cloth, ink } = bookCloth(hue);
       expect(contrastRatio(ink, cloth)).toBeGreaterThanOrEqual(7);
     }
+  });
+});
+
+describe('shelfSize', () => {
+  it('gives the open cover half the column, with spines a fifth of it, and stops growing on a wide screen', () => {
+    const phone = shelfSize(358);
+    expect(phone.cover).toBe(179);
+    expect(phone.height).toBe(Math.round((179 * 4) / 3));
+    expect(phone.spine).toBeGreaterThanOrEqual(30);
+    expect(shelfSize(2000).cover).toBe(196);
+    expect(shelfSize(100).cover).toBe(96);
   });
 });

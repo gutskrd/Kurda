@@ -526,26 +526,27 @@ export function StoryListSkeleton({ count = 6, label }: { count?: number; label?
   );
 }
 
-/** The library's shelves: two rows of cards under a heading each. */
+/** The library's bookcase: two shelves of spines in the case's own dark, a name above each. */
 export function StoryLibrarySkeleton({ label }: { label?: MessageKey }): React.JSX.Element {
   const t = useT();
-  const titles = ['48%', '36%', '56%', '40%'];
   return (
     <SkeletonRegion label={t(label ?? 'common.loading')}>
-      {times(2, (row) => (
-        <div className="story-shelf" key={row}>
-          <h2 className="story-section-title">
-            <Skeleton line w={row === 0 ? 112 : 136} />
-          </h2>
-          <ul className="story-shelf-row">
-            {times(4, (i) => (
-              <li key={i}>
-                <StoryCardBox title={titles[(i + row) % titles.length]!} />
-              </li>
-            ))}
-          </ul>
-        </div>
-      ))}
+      <div className="story-bookcase scheme-night">
+        {times(2, (row) => (
+          <div className="story-shelf-unit" key={row}>
+            <div className="story-shelf-head">
+              <Skeleton line w={row === 0 ? 112 : 136} />
+            </div>
+            <div className="story-shelf-stand">
+              <ul className="story-shelf-books">
+                {times(9, (i) => (
+                  <li className="story-shelf-skeleton-spine" key={i} />
+                ))}
+              </ul>
+            </div>
+          </div>
+        ))}
+      </div>
     </SkeletonRegion>
   );
 }

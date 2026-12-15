@@ -17,6 +17,7 @@ import { useReducedMotion } from '../a11y/useReducedMotion';
 import { haptic } from '../feedback/haptics';
 import { ringRoom } from '../games/ringRoom';
 import { useI18n } from '../i18n/I18nContext';
+import { useDirection } from '../reports/direction';
 import { sectionLabel } from '../theme/fonts';
 import { ClayButton } from '../theme/glass';
 import { Icon } from '../theme/Icon';
@@ -26,6 +27,7 @@ import { useTheme } from '../theme/ThemeProvider';
 import { radii, spacing, typography } from '../theme/tokens';
 import { StoryCover } from './covers';
 import { levelName } from './labels';
+import { minutesLeft } from './reading';
 import { storyTextProps, storyTextStyle } from './storyText';
 
 /** A touch that moves less than this is a tap on a book, not a drag. */
@@ -41,21 +43,31 @@ const SAMPLE_REACH = 3.2;
 const FADE_SHARE = 0.12;
 /** The arrows beside the button, a fingertip across. */
 const ARROW = 44;
+/** Books further than this from the front have faded out, so they are not drawn at all. */
+const DRAWN = 4;
+
+/** Whether the book at i is close enough to the front one to be drawn. */
+const near = (i: number, at: number): boolean => Math.abs(i - at) <= DRAWN;
+
+/** The progress line under the pile. */
+const BAR_WIDTH = 56;
+const BAR_HEIGHT = 4;
 
 /**
- * The editors' picks as a pile of hardcovers seen from their spines, as on the website (web/src/stories/FeaturedStack)
- * from the shared art/book.ts: the front book lies at eye level showing only its spine and title, and the books above
- * and below it tip back towards it so a strip of each painted cover shows. A drag or a flick moves the pile and it
- * settles on a book, with a light tick as each reaches the front; a tap on another book brings it to the front, and a
- * tap on the front one opens it. Under the pile, what the front story is about and one button that reads it, between
- * the arrows that move the pile.
+ * The stories the reader has begun, as a pile of hardcovers seen from their spines, as on the website
+ * (web/src/stories/ReadingPile) from the shared art/book.ts: the front book lies at eye level showing only its spine and
+ * title, and the books above and below it tip back towards it so a strip of each painted cover shows. The latest read
+ * lies at the front. A drag or a flick moves the pile and it settles on a book, with a light tick as each reaches the
+ * front; a tap on another book brings it to the front, and a tap on the front one opens it. Under the pile, what the
+ * front story is about, how far into it the reader is, and one button that goes on with it, between the arrows.
  *
  * Every book follows one animated position through curves sampled from the shared maths, so a move runs on the native
  * thread. Each spine and cover carries its own perspective from the stage's middle, so the pile is seen from one point.
- * The stage takes every touch on it, as a picker wheel does, and finds the book under a tap from where it landed; for a
- * screen reader it is one adjustable control whose activation opens the front story.
+ * Only the books near the front are drawn, so a long pile costs no more than a short one. The stage takes every touch
+ * on it, as a picker wheel does, and finds the book under a tap from where it landed; for a screen reader it is one
+ * adjustable control whose activation opens the front story.
  */
-export function FeaturedStack({ stories, onOpen }: { stories: readonly StoryListItem[]; onOpen: (story: StoryListItem) => void }): React.JSX.Element | null {
+export function ReadingPile({ stories, onOpen }: { stories: readonly StoryListItem[]; onOpen: (story: StoryListItem) => void }): React.JSX.Element | null {
   const { t } = useI18n();
   const { colors } = useTheme();
   const reduceMotion = useReducedMotion();
@@ -205,8 +217,7 @@ export function FeaturedStack({ stories, onOpen }: { stories: readonly StoryList
 
   if (!current) return null;
   const place = (i: number): string => t('games.ring.place', { n: i + 1, total: count });
-  const me = current.me;
-  const label = me?.finishedAt ? t('stories.stack.again') : me && me.share > 0 ? t('stories.continue') : t('stories.overview.read');
+  const label = t('stories.continue');
   const fade = Math.round(size.height * FADE_SHARE);
 
   const onAction = (e: AccessibilityActionEvent): void => {
@@ -218,13 +229,13 @@ export function FeaturedStack({ stories, onOpen }: { stories: readonly StoryList
   return (
     <View style={styles.section}>
       <Text style={[sectionLabel, styles.heading, { color: colors.textSecondary }]} accessibilityRole="header">
-        {t('stories.library.featured')}
+        {t('stories.library.continue')}
       </Text>
       <View
         {...drag.panHandlers}
         accessible
         accessibilityRole="adjustable"
-        accessibilityLabel={t('stories.library.featured')}
+        accessibilityLabel={t('stories.library.continue')}
         aria-valuetext={`${place(at)}: ${current.title}`}
         accessibilityHint={current.summary ?? undefined}
         accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }, { name: 'activate' }]}
@@ -234,33 +245,37 @@ export function FeaturedStack({ stories, onOpen }: { stories: readonly StoryList
       >
         {/* The books take no touches themselves, so a tap lands on the stage and is placed from its top. */}
         <View pointerEvents="none" style={StyleSheet.absoluteFill}>
-          {books.map((story, i) => (
-            <PileBook
-              key={story.id}
-              story={story}
-              level={levelName(story.level, t)}
-              parts={parts[i]!}
-              size={size}
-              left={(column - size.long) / 2}
-              stage={size.height}
-              // The books nearest the front are drawn over those further away.
-              layer={100 - Math.abs(i - at) * 4}
-              front={i === at}
-            />
-          ))}
+          {books.map((story, i) =>
+            !near(i, at) ? null : (
+              <PileBook
+                key={story.id}
+                story={story}
+                level={levelName(story.level, t)}
+                parts={parts[i]!}
+                size={size}
+                left={(column - size.long) / 2}
+                stage={size.height}
+                // The books nearest the front are drawn over those further away.
+                layer={100 - Math.abs(i - at) * 4}
+                front={i === at}
+              />
+            ),
+          )}
           <Fade colour={colors.background} height={fade} width={column} edge="top" />
           <Fade colour={colors.background} height={fade} width={column} edge="bottom" />
         </View>
       </View>
 
-      {/* What the front story is about, and the one thing to do with it, between the arrows that move the pile. */}
+      {/* What the front story is about, how far in the reader is, and the one thing to do, between the arrows. */}
       <Text style={[styles.about, storyTextStyle(current.dialect), styles.centred, { color: colors.textSecondary, maxWidth: column }]} numberOfLines={2} {...storyTextProps(current.dialect)}>
         {current.summary ?? ''}
       </Text>
+      <Progress story={current} />
       <View style={styles.go}>
         {count > 1 ? <Arrow way="up" label={t('stories.stack.previous')} disabled={at === 0} onPress={() => turn(-1)} /> : null}
         <ClayButton
           label={label}
+          // Named with the story, since "Continue" alone names none.
           accessibilityLabel={`${current.title}, ${label}`}
           tone="primary"
           size="large"
@@ -270,6 +285,24 @@ export function FeaturedStack({ stories, onOpen }: { stories: readonly StoryList
         />
         {count > 1 ? <Arrow way="down" label={t('stories.stack.next')} disabled={at === count - 1} onPress={() => turn(1)} /> : null}
       </View>
+    </View>
+  );
+}
+
+/** How far into the front story the reader is, as a line that fills and in words. */
+function Progress({ story }: { story: StoryListItem }): React.JSX.Element {
+  const { t } = useI18n();
+  const { colors } = useTheme();
+  const dir = useDirection();
+  const share = Math.max(0, Math.min(1, story.me?.share ?? 0));
+  const percent = Math.round(share * 100);
+  const words = `${t('stories.library.progress', { percent })} · ${t('stories.overview.minutesLeft', { count: minutesLeft(story.readingMinutes, share) })}`;
+  return (
+    <View style={[styles.progress, { flexDirection: dir.row }]} testID="story-stack-progress">
+      <View style={[styles.bar, { backgroundColor: colors.controlTrack }]}>
+        <View style={[styles.barFill, { width: BAR_WIDTH * share, backgroundColor: colors.primary }, dir.rtl ? styles.barEnd : null]} />
+      </View>
+      <Text style={[styles.progressText, { color: colors.textSecondary }]}>{words}</Text>
     </View>
   );
 }
@@ -312,7 +345,7 @@ const PileBook = memo(function PileBook({
       <Animated.View
         style={[styles.cover, { left, top: (stage - size.depth) / 2, width: size.long, height: size.depth, opacity: parts.covered, transform: parts.cover }]}
       >
-        <StoryCover slug={story.slug} cover={story.cover} radius={3} style={StyleSheet.absoluteFill} />
+        <StoryCover slug={story.slug} cover={story.cover} radius={radii.xs} style={StyleSheet.absoluteFill} />
         <Animated.View style={[StyleSheet.absoluteFill, { transform: [{ scaleY: parts.shade }] }]}>
           <Svg width={size.long} height={size.depth}>
             <Defs>
@@ -388,7 +421,7 @@ const styles = StyleSheet.create({
   section: { alignItems: 'center', gap: spacing.ms, marginBottom: spacing.lg },
   heading: { textAlign: 'center' },
   stage: { overflow: 'hidden' },
-  cover: { position: 'absolute', borderRadius: 3, overflow: 'hidden', backfaceVisibility: 'hidden' },
+  cover: { position: 'absolute', borderRadius: radii.xs, overflow: 'hidden', backfaceVisibility: 'hidden' },
   spine: {
     position: 'absolute',
     flexDirection: 'row',
@@ -396,7 +429,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: 10,
     paddingHorizontal: spacing.md,
-    borderRadius: 3,
+    borderRadius: radii.xs,
     overflow: 'hidden',
     backfaceVisibility: 'hidden',
     // A soft shadow under the spine on iOS; Android draws none rather than lift the book out of its place in the pile.
@@ -410,6 +443,11 @@ const styles = StyleSheet.create({
   level: { flexShrink: 0, fontSize: typography.sizes.text, opacity: 0.74 },
   fade: { position: 'absolute', left: 0, zIndex: 200 },
   about: { fontSize: typography.sizes.text, lineHeight: 24, minHeight: 48 },
+  progress: { alignItems: 'center', justifyContent: 'center', gap: spacing.sm, marginTop: -spacing.xs },
+  bar: { width: BAR_WIDTH, height: BAR_HEIGHT, borderRadius: radii.pill, overflow: 'hidden' },
+  barFill: { height: BAR_HEIGHT, borderRadius: radii.pill },
+  barEnd: { alignSelf: 'flex-end' },
+  progressText: { fontSize: typography.sizes.text, fontVariant: ['tabular-nums'] },
   go: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.ms },
   arrow: { width: ARROW, height: ARROW, borderRadius: radii.pill, borderWidth: StyleSheet.hairlineWidth, alignItems: 'center', justifyContent: 'center' },
   upward: { transform: [{ rotate: '180deg' }] },

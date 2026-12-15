@@ -1,8 +1,8 @@
 /**
- * The featured stories as a pile of hardcovers seen from their spines (both apps). The front book lies at eye level, so
- * only its spine shows, with the title on it; the books above and below it are tipped back towards it, so a strip of
- * each painted cover shows between the spines. A finger, a flick, the wheel or a key moves the pile a book at a time.
- * Both apps draw it from this arithmetic; a position is a fractional index into the pile, as on the games' ring.
+ * Books as both apps draw them. The stories being read lie in a pile of hardcovers seen from their spines: the front
+ * book lies at eye level, so only its spine shows, and the books above and below it are tipped back towards it, so a
+ * strip of each painted cover shows between the spines. The stories not read yet stand on shelves as on the front page:
+ * spines out, with one turned to show its cover. A position in the pile is a fractional index, as on the games' ring.
  */
 import { HUES, type HueName } from '../hues.js';
 
@@ -141,6 +141,27 @@ export function stackOrder<T>(picks: readonly T[]): { books: T[]; start: number 
     else books[--above] = pick;
   });
   return { books, start: Math.max(0, start) };
+}
+
+/** A shelf laid out for a column `column` wide, in pixels. */
+export interface ShelfSize {
+  /** the turned-out book's cover width */
+  cover: number;
+  /** every book's height */
+  height: number;
+  /** a closed book's spine: room for its title read up the spine */
+  spine: number;
+  /** the air between two books */
+  gap: number;
+}
+
+/** Never wider than this, so a cover stays a book in the hand on a wide screen. */
+const SHELF_COVER_MOST = 196;
+
+/** Half the column for the open cover, the spines beside it a fifth of that, as on the front page's shelf. */
+export function shelfSize(column: number): ShelfSize {
+  const cover = Math.max(96, Math.round(Math.min(SHELF_COVER_MOST, column * 0.5)));
+  return { cover, height: Math.round((cover * 4) / 3), spine: Math.max(30, Math.round(cover * 0.2)), gap: Math.max(4, Math.round(cover * 0.04)) };
 }
 
 function clamp01(value: number): number {

@@ -1273,7 +1273,21 @@ export { HAND_PHONE_SCREEN, HAND_PHONE_VIEW, handPhoneSvg, type HandPhoneOptions
 /** A hand holding up a game's stamp and turning it over, for the front page's games moment: its layers and the turn's frames. */
 export { HAND_STAMP_CARD, HAND_STAMP_FLIP, HAND_STAMP_VIEW, handStampCardAt, handStampFlip, handStampBonesAt, handStampPointsAt, handStampShapesAt, handStampSvg, type HandStampOptions } from './art/hand-stamp.js';
 /** A story as a book on the stories' ring: its size beside the stamps and the colour of its cloth. */
-export { BOOK_ASPECT, bookCloth, stackAt, stackFront, stackOrder, stackPlace, stackSettle, stackSize, type StackPlace, type StackSize } from './art/book.js';
+export {
+  BOOK_ASPECT,
+  bookCloth,
+  shelfSize,
+  stackAt,
+  stackFront,
+  stackOrder,
+  stackPlace,
+  stackSettle,
+  stackSize,
+  type ShelfSize,
+  type StackPlace,
+  type StackSize,
+} from './art/book.js';
+export { SHELF_MOST, isUnread, libraryShelves, type LibraryLayout, type LibraryShelf, type LibraryShelfKey } from './story-shelves.js';
 /** The nine hues drawings are coloured in, each in the same four steps, light and dark. */
 export { HUES, HUE_NAMES, hueSteps, isHueName, type HueName, type HueScheme, type HueSteps } from './hues.js';
 /** The streak's fire: its flames, sparks and logs, their colours and how each part moves, drawn the same by both apps. */

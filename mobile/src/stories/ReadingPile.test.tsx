@@ -12,7 +12,7 @@ import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
 import type { StoryListItem } from '@kurda/shared';
 import { renderWithProviders } from '../reports/testing/harness';
 import { patchReactNativeWeb } from '../reports/testing/rnWebPatches';
-import { FeaturedStack } from './FeaturedStack';
+import { ReadingPile } from './ReadingPile';
 
 patchReactNativeWeb({ reduceMotion: true });
 
@@ -56,52 +56,57 @@ const story = (over: Partial<StoryListItem>): StoryListItem => ({
   ...over,
 });
 
-/** Three picks in the editors' order: the first leads, the second lies under it and the third above. */
-const picks = [
-  story({ id: 'a' }),
+/** Three stories begun, the latest read first: it leads, the second lies under it and the third above. */
+const begun = [
+  story({ id: 'a', me: reading({ paragraph: 3, share: 0.4 }), readingMinutes: 5 }),
   story({ id: 'b', slug: 'bajar', title: 'Bajar', summary: 'Em diçin bajêr.', me: reading({ paragraph: 2, share: 0.5 }) }),
-  story({ id: 'c', slug: 'bazar', title: 'بازاڕ', dialect: 'sorani', summary: 'ئێمە دەچینە بازاڕ.', me: reading({ finishedAt: '2026-10-01T00:00:00Z' }) }),
+  story({ id: 'c', slug: 'bazar', title: 'بازاڕ', dialect: 'sorani', summary: 'ئێمە دەچینە بازاڕ.', me: reading({ paragraph: 1, share: 0.1 }) }),
 ];
 
 const front = (): HTMLElement => screen.getByTestId('story-stack-front');
-const read = (): HTMLElement => screen.getByTestId('story-stack-read');
+const go = (): HTMLElement => screen.getByTestId('story-stack-read');
 
-describe('the featured pile of books', () => {
-  it('leads with the first pick, its title on the front spine, and says where it stands', () => {
-    renderWithProviders(<FeaturedStack stories={picks} onOpen={() => undefined} />);
-    expect(screen.getByText('Featured')).toBeTruthy();
+describe('the pile of stories begun', () => {
+  it('leads with the latest read, says how far in the reader is, and goes on with it', () => {
+    const onOpen = vi.fn();
+    renderWithProviders(<ReadingPile stories={begun} onOpen={onOpen} />);
+    expect(screen.getByText('Continue reading')).toBeTruthy();
     expect(front().textContent).toContain('Nanê Germ');
     expect(screen.getByTestId('story-stack').getAttribute('aria-valuetext')).toBe('2 of 3: Nanê Germ');
     expect(screen.getByText('Dayik nan dipêje.')).toBeTruthy();
-    expect(read().getAttribute('aria-label')).toBe('Nanê Germ, Read');
+    expect(screen.getByTestId('story-stack-progress').textContent).toBe('40% read · 3 min left');
+    expect(go().getAttribute('aria-label')).toBe('Nanê Germ, Continue');
+    fireEvent.click(go());
+    expect(onOpen).toHaveBeenCalledWith(begun[0]);
   });
 
-  it('moves with the arrows, with the button following the front book, and stops at either end', async () => {
-    renderWithProviders(<FeaturedStack stories={picks} onOpen={() => undefined} />);
+  it('moves with the arrows, with the button and the progress following the front book, and stops at either end', async () => {
+    renderWithProviders(<ReadingPile stories={begun} onOpen={() => undefined} />);
     fireEvent.click(screen.getByTestId('story-stack-down'));
     await waitFor(() => expect(front().textContent).toContain('Bajar'));
-    expect(read().getAttribute('aria-label')).toBe('Bajar, Continue');
-    expect(screen.getByText('Em diçin bajêr.')).toBeTruthy();
+    expect(go().getAttribute('aria-label')).toBe('Bajar, Continue');
+    expect(screen.getByTestId('story-stack-progress').textContent).toBe('50% read · 1 min left');
     expect(screen.getByTestId('story-stack-down').getAttribute('aria-disabled')).toBe('true');
 
     fireEvent.click(screen.getByTestId('story-stack-up'));
     await waitFor(() => expect(front().textContent).toContain('Nanê Germ'));
     fireEvent.click(screen.getByTestId('story-stack-up'));
     await waitFor(() => expect(front().textContent).toContain('بازاڕ'));
-    expect(read().getAttribute('aria-label')).toBe('بازاڕ, Read again');
+    expect(go().getAttribute('aria-label')).toBe('بازاڕ, Continue');
     expect(screen.getByTestId('story-stack-up').getAttribute('aria-disabled')).toBe('true');
   });
 
-  it('opens the front story from the button', () => {
-    const onOpen = vi.fn();
-    renderWithProviders(<FeaturedStack stories={picks} onOpen={onOpen} />);
-    fireEvent.click(read());
-    expect(onOpen).toHaveBeenCalledWith(picks[0]);
+  it('draws only the books near the front, however long the pile', () => {
+    const many = Array.from({ length: 30 }, (_, i) => story({ id: `s${i}`, slug: `s-${i}`, title: `Çîrok ${i}`, me: reading({ paragraph: 1, share: 0.2 }) }));
+    renderWithProviders(<ReadingPile stories={many} onOpen={() => undefined} />);
+    const drawn = screen.getByTestId('story-stack').textContent ?? '';
+    const titles = many.filter((s) => drawn.includes(`${s.title}Starter`)).length;
+    expect(titles).toBe(9);
   });
 
-  it('shows nothing without picks', () => {
-    renderWithProviders(<FeaturedStack stories={[]} onOpen={() => undefined} />);
-    expect(screen.queryByText('Featured')).toBeNull();
+  it('shows nothing when nothing is begun', () => {
+    renderWithProviders(<ReadingPile stories={[]} onOpen={() => undefined} />);
+    expect(screen.queryByText('Continue reading')).toBeNull();
     expect(screen.queryByTestId('story-stack')).toBeNull();
   });
 });

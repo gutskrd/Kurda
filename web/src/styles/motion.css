@@ -243,6 +243,7 @@
 .player-meter > span,
 .ab-progress-track > span,
 .story-card-progress > span,
+.story-stack-progress-bar > span,
 .lore-solved-bar > span,
 .race-progress-fill,
 .cmp-tile-progress > span {
@@ -253,6 +254,7 @@
 [dir='rtl'] .player-meter > span,
 [dir='rtl'] .ab-progress-track > span,
 [dir='rtl'] .story-card-progress > span,
+[dir='rtl'] .story-stack-progress-bar > span,
 [dir='rtl'] .lore-solved-bar > span,
 [dir='rtl'] .race-progress-fill,
 [dir='rtl'] .cmp-tile-progress > span {
@@ -263,6 +265,7 @@
 .player-meter > span,
 .ab-progress-track > span,
 .story-card-progress > span,
+.story-stack-progress-bar > span,
 .lore-solved-bar > span {
   transition: transform var(--dur-progress) var(--ease-out);
 }

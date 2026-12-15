@@ -1,10 +1,20 @@
-import { useCallback, useEffect, useRef, useState, type ReactNode, type Ref } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode, type Ref } from 'react';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { Text } from '../theme/Text';
 import { Pressable, ReachGroup } from '../theme/Pressable';
 import Svg, { Circle } from 'react-native-svg';
-import { STORY_DIALECTS, roadVariety, type StoryCategory, type StoryDialect, type StoryGameSummary, type StoryLibrary, type StoryListItem } from '@kurda/shared';
+import {
+  STORY_DIALECTS,
+  libraryShelves,
+  roadVariety,
+  type LibraryShelfKey,
+  type StoryCategory,
+  type StoryDialect,
+  type StoryGameSummary,
+  type StoryLibrary,
+  type StoryListItem,
+} from '@kurda/shared';
 import { useAuth } from '../auth/AuthContext';
 import { describeError } from '../api/errors';
 import { useIntents } from '../api/optimistic';
@@ -12,6 +22,7 @@ import type { ApiError } from '../api/types';
 import { MIN_TOUCH_TARGET } from '../a11y/a11y';
 import { haptic } from '../feedback/haptics';
 import { useI18n } from '../i18n/I18nContext';
+import type { TranslationKey } from '../i18n/translations';
 import { formatCompact, formatNumber } from '../i18n/format';
 import { HeaderButton } from '../navigation/HeaderButton';
 import type { RootNavigation } from '../navigation/rootStack';
@@ -29,8 +40,9 @@ import { Skeleton, SkeletonText, lineOf } from '../theme/Skeleton';
 import { useTheme } from '../theme/ThemeProvider';
 import { layout, radii, spacing, typography } from '../theme/tokens';
 import { activeGames, getLibrary, listStories, searchStories, setBookmark } from './api';
+import { Bookcase, BookcaseSkeleton, type BookcaseShelf } from './Bookcase';
 import { StoryCover } from './covers';
-import { FeaturedStack } from './FeaturedStack';
+import { ReadingPile } from './ReadingPile';
 import { MODE_KEY, categoryLabel, categoryTitle, levelName } from './labels';
 import { LibraryFilterChips, LibraryFilterSheet, NO_FILTER, activeParts, filterButtonLabel, isFiltering, isPlainFilter, libraryQuery, type LibraryFilter } from './LibraryFilter';
 import { shownDialect, useStoryPrefs } from './prefs';
@@ -53,6 +65,13 @@ function withMe(list: StoryListItem[], id: string, patch: (me: StoryListItem['me
 /** The category the server sends on its own shelf (`legends`), which also names that shelf. */
 const LEGEND_CATEGORY = 'legend';
 
+/** The shelves named by the catalogue; the legends' shelf takes its category's name. */
+const SHELF_TITLE: Record<Exclude<LibraryShelfKey, 'legends'>, TranslationKey> = {
+  featured: 'stories.library.featured',
+  recent: 'stories.library.recent',
+  bookmarks: 'stories.library.bookmarks',
+};
+
 /** How long typing settles before the list is requested. */
 const SEARCH_DEBOUNCE_MS = 300;
 
@@ -65,10 +84,12 @@ const VARIETY_SWITCH_HEIGHT = 46;
  * this phone. A legend told in both varieties is one story with two tellings. Only the reader's own shelves hold
  * stories of either variety. A variety's page is kept once shown and refreshed behind it.
  *
- * Signed in, the page starts with the editors' picks as a pile of books (stories/FeaturedStack.tsx); then reading
- * progress, stories to continue, legends (on their own shelf so newer stories cannot push them off), newest, categories
- * and bookmarks. Typing or filtering (stories/LibraryFilter)
- * turns the shelves into one paged list. Guests see the same shelves without the personal ones.
+ * Signed in, the page starts with the stories begun as a pile of books (stories/ReadingPile.tsx), then reading
+ * progress and the story games to go on with. The stories not begun stand on shelves (stories/Bookcase.tsx): the
+ * editors' picks, the legends (on their own shelf so newer stories cannot push them off) and the newest, each story on
+ * the first it belongs to (shared story-shelves.ts), then the bookmarks; then the categories. Typing or filtering
+ * (stories/LibraryFilter) turns the shelves into one paged list of cards. Guests see the same shelves without the
+ * personal ones.
  *
  * Each card shows the cover (stories/covers.tsx), title and summary line, level, length, category, a narration mark,
  * an optimistic bookmark toggle, and reading progress; tapping opens the story's overview. Above the switch sit the
@@ -109,6 +130,8 @@ export function StoriesView({ scrollRef, inTab = false }: { scrollRef?: Ref<Scro
   const results = found?.dialect === dialect ? found : null;
   const filtering = isFiltering(q, filter);
   const personal = !isGuest;
+  // Begun stories to the pile, the rest to the shelves; a guest has no pile and no bookmarks.
+  const shelving = useMemo(() => (library ? libraryShelves(personal ? library : { ...library, continue: [], bookmarks: [] }) : null), [library, personal]);
   // Story games are played with others, and a child's account plays none: it reads.
   const together = personal && !isChild;
 
@@ -320,21 +343,26 @@ export function StoriesView({ scrollRef, inTab = false }: { scrollRef?: Ref<Scro
       </View>
     );
   } else if (library === null && !libraryError) {
-    body = <LibrarySkeleton cardWidth={cardWidth} columns={columns} personal={personal} />;
+    body = <LibrarySkeleton personal={personal} />;
   } else if (libraryError && !library) {
     body = <ErrorRetry message={describeError(libraryError, t)} onRetry={load} />;
   } else if (library) {
-    const shelves: Array<{ key: string; title: string; stories: StoryListItem[]; filed?: boolean }> = [
-      ...(personal ? [{ key: 'continue', title: t('stories.library.continue'), stories: library.continue }] : []),
-      // The legends on their own shelf under their category's name, so no newer story pushes one off.
-      { key: 'legends', title: categoryLabel(LEGEND_CATEGORY, library.categories, locale, t) ?? '', stories: library.legends ?? [], filed: false },
-      { key: 'recent', title: t('stories.library.recent'), stories: library.recent },
-    ];
-    let shown = 0;
+    const bookcase: BookcaseShelf[] = (shelving?.shelves ?? []).map((shelf) => ({
+      key: shelf.key,
+      // The legends under their category's name.
+      title: shelf.key === 'legends' ? (categoryLabel(LEGEND_CATEGORY, library.categories, locale, t) ?? '') : t(SHELF_TITLE[shelf.key]),
+      stories: shelf.stories,
+      seeAll:
+        shelf.key === 'legends'
+          ? () => setFilter({ ...NO_FILTER, category: LEGEND_CATEGORY })
+          : shelf.key === 'recent'
+            ? () => setFilter({ ...NO_FILTER, sort: 'newest' })
+            : undefined,
+    }));
     body = (
       <>
-        {/* The editors' picks first, as a pile of books; another set of picks starts again at its first. */}
-        <FeaturedStack key={library.featured.map((s) => s.id).join()} stories={library.featured} onOpen={open} />
+        {/* The stories begun first, as a pile of books, the latest read in front; a new pile starts again there. */}
+        {shelving && shelving.reading.length > 0 ? <ReadingPile key={shelving.reading.map((s) => s.id).join()} stories={shelving.reading} onOpen={open} /> : null}
         {personal && library.me ? <ProgressCard me={library.me} /> : null}
         {personal && active.length > 0 ? (
           <View style={styles.section}>
@@ -347,19 +375,14 @@ export function StoriesView({ scrollRef, inTab = false }: { scrollRef?: Ref<Scro
           </View>
         ) : null}
         {library.total === 0 ? <Note icon="story">{t('stories.library.empty')}</Note> : null}
-        {shelves.map((shelf) => {
-          if (shelf.stories.length === 0) return null;
-          const from = shown;
-          shown += shelf.stories.length;
-          return (
-            <View key={shelf.key} style={styles.section}>
-              <Text style={[styles.heading, dir.text, { color: colors.textSecondary }]} accessibilityRole="header">
-                {shelf.title}
-              </Text>
-              {grid(shelf.stories, from, shelf.filed ?? true)}
-            </View>
-          );
-        })}
+        <Bookcase shelves={bookcase} onOpen={open} />
+        {/* Every story on the shelves begun: said once, with the way to all of them. */}
+        {shelving?.allBegun ? (
+          <View style={[styles.allBegun, { flexDirection: dir.row }]}>
+            <Text style={[styles.allBegunText, dir.text, { color: colors.textSecondary }]}>{t('stories.library.allBegun')}</Text>
+            <ClayButton label={t('stories.library.all')} variant="outline" size="compact" onPress={() => setFilter({ ...NO_FILTER, sort: 'newest' })} />
+          </View>
+        ) : null}
         {library.total > 0 && library.categories.length > 0 ? (
           <View style={styles.section}>
             <Text style={[styles.heading, dir.text, { color: colors.textSecondary }]} accessibilityRole="header">
@@ -376,14 +399,6 @@ export function StoriesView({ scrollRef, inTab = false }: { scrollRef?: Ref<Scro
                   ))}
               </ReachGroup>
             </View>
-          </View>
-        ) : null}
-        {personal && library.bookmarks.length > 0 ? (
-          <View style={styles.section}>
-            <Text style={[styles.heading, dir.text, { color: colors.textSecondary }]} accessibilityRole="header">
-              {t('stories.library.bookmarks')}
-            </Text>
-            {grid(library.bookmarks, shown)}
           </View>
         ) : null}
         {together ? (
@@ -738,7 +753,7 @@ function GridSkeleton({ cardWidth, count }: { cardWidth: number; count: number }
 }
 
 /** The shelves while loading: the progress card's shape, then two rows of cards. */
-function LibrarySkeleton({ cardWidth, columns, personal }: { cardWidth: number; columns: number; personal: boolean }): React.JSX.Element {
+function LibrarySkeleton({ personal }: { personal: boolean }): React.JSX.Element {
   const { colors } = useTheme();
   const { t } = useI18n();
   return (
@@ -753,14 +768,7 @@ function LibrarySkeleton({ cardWidth, columns, personal }: { cardWidth: number; 
           </View>
         </View>
       ) : null}
-      <View style={styles.section}>
-        <SkeletonText size={typography.sizes.text} width={96} />
-        <GridSkeleton cardWidth={cardWidth} count={columns} />
-      </View>
-      <View style={styles.section}>
-        <SkeletonText size={typography.sizes.text} width={120} />
-        <GridSkeleton cardWidth={cardWidth} count={columns} />
-      </View>
+      <BookcaseSkeleton />
     </View>
   );
 }
@@ -770,6 +778,8 @@ const styles = StyleSheet.create({
   sections: { gap: spacing.lg },
   section: { gap: spacing.sm },
   heading: { ...sectionLabel },
+  allBegun: { alignItems: 'center', justifyContent: 'space-between', gap: spacing.ms },
+  allBegunText: { flexShrink: 1, fontSize: typography.sizes.text },
   searchRow: { alignItems: 'center', gap: spacing.xs },
   search: { flex: 1 },
   chip: {

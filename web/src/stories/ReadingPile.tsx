@@ -9,7 +9,7 @@ import { playsMotion } from '../lib/motion';
 import { useGrowsFrom } from '../lib/viewTransition';
 import { readerPath } from './api';
 import { StoryCover } from './Cover';
-import { levelName } from './labels';
+import { levelName, minutesLeft } from './labels';
 import '../styles/stories.css';
 
 /** A press that moves less than this is a tap, not a drag. */
@@ -18,20 +18,24 @@ const DRAG_START = 6;
 const SPRING = { stiffness: 170, damping: 26 } as const;
 /** How far past either end the pile gives under a finger before it holds. */
 const END_GIVE = 0.3;
+/** Books further than this from the front are faded out, so they are not drawn at all. */
+const DRAWN = 4;
 
 /**
- * The editors' picks as a pile of hardcovers seen from their spines (shared art/book.ts), as on the phone: the front
- * book lies at eye level showing only its spine and title, and the books above and below it tip back towards it so a
- * strip of each painted cover shows. A drag or a flick moves the pile and it settles on a book, with a light tick as each
- * reaches the front; pressing another book brings it to the front, and pressing the front one opens it. Under the pile,
- * what the front story is about and one button that reads it, between the arrows that move the pile.
+ * The stories the reader has begun, as a pile of hardcovers seen from their spines (shared art/book.ts), as on the
+ * phone: the front book lies at eye level showing only its spine and title, and the books above and below it tip back
+ * towards it so a strip of each painted cover shows. The latest read lies at the front. A drag or a flick moves the pile
+ * and it settles on a book, with a light tick as each reaches the front; pressing another book brings it to the front,
+ * and pressing the front one opens it where the reader stopped. Under the pile, what the front story is about, how far
+ * into it the reader is, and one button that goes on with it, between the arrows that move the pile.
  *
  * The pile is drawn by writing each book's transforms once a frame, never through React state, so a move costs no
  * renders until another book reaches the front. Every face is laid out on the stage's middle with its own perspective,
- * so all of them are seen from one point. For assistive technology it is a carousel showing one story at a time, and
- * under Reduce Motion every move is a jump.
+ * so all of them are seen from one point. Only the books near the front are drawn, so a long pile costs no more than a
+ * short one. For assistive technology it is a carousel showing one story at a time, and under Reduce Motion every move
+ * is a jump.
  */
-export function FeaturedStack({ stories }: { stories: readonly StoryListItem[] }): React.JSX.Element | null {
+export function ReadingPile({ stories }: { stories: readonly StoryListItem[] }): React.JSX.Element | null {
   const t = useT();
   const [box, room] = useRingRoom();
   const size = stackSize(room);
@@ -126,6 +130,9 @@ export function FeaturedStack({ stories }: { stories: readonly StoryListItem[] }
     paint(at);
   });
   useLayoutEffect(() => layOut(), [count, size.long, size.pitch]);
+  // A book coming near the front is drawn where the pile stands before it shows.
+  const repaint = useEffectEvent((): void => paint(position.current));
+  useLayoutEffect(() => repaint(), [at]);
   useEffect(() => () => cancelAnimationFrame(frame.current), []);
 
   /** Moves the pile by `by` books from where it stands or is heading. */
@@ -219,14 +226,14 @@ export function FeaturedStack({ stories }: { stories: readonly StoryListItem[] }
   return (
     <section ref={box} className="story-stack-section" aria-labelledby="story-stack-label">
       <h2 id="story-stack-label" className="story-stack-label">
-        {t('stories.library.featured')}
+        {t('stories.library.continue')}
       </h2>
       <div
         className="story-stack"
         role="group"
         tabIndex={0}
         aria-roledescription={t('games.ring.carousel')}
-        aria-label={t('stories.library.featured')}
+        aria-label={t('stories.library.continue')}
         onKeyDown={onKeyDown}
       >
         <div
@@ -241,6 +248,7 @@ export function FeaturedStack({ stories }: { stories: readonly StoryListItem[] }
           onClick={onClick}
         >
           {books.map((story, i) => {
+            if (Math.abs(i - at) > DRAWN) return null;
             const title = storyTextDirection(story.dialect);
             const isFront = i === at;
             return (
@@ -288,17 +296,21 @@ export function FeaturedStack({ stories }: { stories: readonly StoryListItem[] }
         </div>
       </div>
 
-      {/* What the front story is about, and the one thing to do with it, between the arrows that move the pile. */}
+      {/* What the front story is about, how far in the reader is, and the one thing to do, between the arrows. */}
       <p className="story-stack-about" lang={lang} dir={dir}>
         {current.summary ?? ''}
       </p>
+      <Progress story={current} />
       <div className="story-stack-go">
         {count > 1 && (
           <button type="button" className="story-stack-arrow story-stack-arrow--up" aria-label={t('stories.stack.previous')} disabled={at === 0} onClick={() => turn(-1)}>
             <ChevronIcon size={20} />
           </button>
         )}
-        <ReadButton key={current.id} story={current} linkRef={read} />
+        {/* Named with the story, since "Continue" alone names none. */}
+        <Link ref={read} to={readerPath(current.slug)} className="btn btn-primary btn-lg story-stack-read" aria-label={`${current.title}, ${t('stories.continue')}`}>
+          {t('stories.continue')}
+        </Link>
         {count > 1 && (
           <button type="button" className="story-stack-arrow story-stack-arrow--down" aria-label={t('stories.stack.next')} disabled={at === count - 1} onClick={() => turn(1)}>
             <ChevronIcon size={20} />
@@ -320,15 +332,21 @@ function clothOf(story: StoryListItem): React.CSSProperties {
   return { '--book-cloth': cloth, '--book-ink': ink } as React.CSSProperties;
 }
 
-/** Reads the front story: from the start, from where the reader stopped, or again once finished. */
-function ReadButton({ story, linkRef }: { story: StoryListItem; linkRef: React.Ref<HTMLAnchorElement> }): React.JSX.Element {
+/** How far into the front story the reader is, as a line that fills and in words. */
+function Progress({ story }: { story: StoryListItem }): React.JSX.Element {
   const t = useT();
-  const me = story.me;
-  const label = me?.finishedAt ? t('stories.stack.again') : me && me.share > 0 ? t('stories.continue') : t('stories.stack.read');
+  const share = Math.max(0, Math.min(1, story.me?.share ?? 0));
+  const left = minutesLeft(story);
+  const percent = Math.round(share * 100);
   return (
-    // Named with the story, since "Read" alone names none.
-    <Link ref={linkRef} to={readerPath(story.slug)} className="btn btn-primary btn-lg story-stack-read" aria-label={`${story.title}, ${label}`}>
-      {label}
-    </Link>
+    <div className="story-stack-progress">
+      <span className="story-stack-progress-bar" aria-hidden="true">
+        <span style={{ '--p': share } as React.CSSProperties} />
+      </span>
+      <span className="story-stack-progress-text">
+        {t('stories.library.progress', { percent })}
+        {left !== null && ` · ${t('stories.library.minutesLeft', { count: left })}`}
+      </span>
+    </div>
   );
 }
