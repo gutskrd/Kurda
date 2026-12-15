@@ -626,9 +626,9 @@ export class StreakService {
          FROM streak_repairs r, generate_series(1, r.repaired_on - r.ended_last_active_on - 1) n
         WHERE r.user_id = $1 AND r.repaired_on > $3::date - $4::int
        UNION
-       SELECT g.day::date::text, 'rest'
-         FROM generate_series(($3::date - $4::int)::timestamp, ($3::date + 6)::timestamp, interval '1 day') g(day)
-        WHERE ${heldDaySql('$1', 'g.day::date')}
+       SELECT ($3::date + g.n)::text, 'rest'
+         FROM generate_series(${1 - RECENT_DAYS}, 6) g(n)
+        WHERE ${heldDaySql('$1', '($3::date + g.n)')}
        ORDER BY date`,
       [userId, tz, today, RECENT_DAYS - 1],
     );

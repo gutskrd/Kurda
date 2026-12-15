@@ -169,13 +169,14 @@ export class StreakReminderService {
        -- the last day they learned or played; a game round keeps a streak too, so it is not a lapse
        CROSS JOIN LATERAL (SELECT GREATEST(s.last_active_on, s.last_learned_on) AS last_seen) a
        -- Rest days and days of a break since the streak last counted are not missed. Counted only for a live-looking
-       -- streak of someone who chose any, and over at most HELD_SPAN days, since no longer gap can be held.
+       -- streak of someone who chose any, and over at most HELD_SPAN days, since no longer gap can be held. The series has
+       -- fixed bounds so the planner sizes it truly, and OFFSET 0 counts once per learner for every use below.
        CROSS JOIN LATERAL (SELECT CASE
          WHEN COALESCE(s.current_streak, 0) >= 1 AND d.today - s.last_active_on BETWEEN 2 AND ${HELD_SPAN}
               AND EXISTS (SELECT 1 FROM streak_holds h0 WHERE h0.user_id = u.id)
-         THEN (SELECT count(*)::int FROM generate_series(s.last_active_on + 1, d.today - 1, interval '1 day') g(day)
-                WHERE ${heldDaySql('u.id', 'g.day::date')})
-         ELSE 0 END AS held_away) h
+         THEN (SELECT count(*)::int FROM generate_series(1, ${HELD_SPAN - 1}) g(n)
+                WHERE g.n < d.today - s.last_active_on AND ${heldDaySql('u.id', '(s.last_active_on + g.n)')})
+         ELSE 0 END AS held_away OFFSET 0) h
        -- Missed days are settled only when the learner is next seen, so a stored streak can have ended already. It
        -- lives while the missed days, held ones left out, fit the freezes held (settle, in streaks/streak-logic.ts).
        CROSS JOIN LATERAL (SELECT
