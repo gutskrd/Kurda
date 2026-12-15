@@ -4045,10 +4045,6 @@ export const ar: Catalog = {
   'stories.results.toStory': 'العودة إلى القصة',
   'stories.results.another': 'قصة أخرى',
   'stories.results.noXp': 'منحتك هذه القصة XP مرّتين اليوم، لذا لم تمنحك جولة الأسئلة هذه أيّ XP. لكنها تُحسب يوم تعلّم.',
-  // --- Hevalo's book ---
-  'book.card.title': 'كتاب Hevalo',
-  'book.card.subOne': 'الفصل الأول من الطريق، لتحتفظ به أو تطبعه: قصة حمو والكلمات والقواعد. افتح ملف PDF.',
-  'book.card.sub': '{count} من فصول الطريق، لتحتفظ بها أو تطبعها: قصص حمو والكلمات والقواعد. افتح ملف PDF.',
   // The garden on its hill: the screen, the seed shop, the shed, the land and the kinds (garden/).
   'garden.eyebrow': 'حديقتك',
   'garden.nameMeaning': '{name} ({meaning})',

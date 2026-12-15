@@ -5154,13 +5154,6 @@ export const tr: Catalogue = {
   'invite.broken.title': 'Bu davet eksik',
   'invite.broken.body': 'Bağlantının bir parçası eksik. Arkadaşından kodu iste ve Oyunlar › Kodla katıl bölümüne yaz.',
   'invite.broken.games': 'Oyunları aç',
-  // the book of the path
-  'book.title': 'Hevalo’nun kitabı',
-  'book.aboutOne': 'Yolun 1. bölümü, saklamak ya da yazdırmak için: Hamo’nun hikâyesi, kelimeler ve dil bilgisi. PDF’yi indir.',
-  'book.about': 'Yolun {count} bölümü, saklamak ya da yazdırmak için: Hamo’nun hikâyeleri, kelimeler ve dil bilgisi. PDF’yi indir.',
-  'book.preparing': 'Hevalo’nun kitabı hazırlanıyor, birkaç saniye sürer.',
-  'book.saved': 'Hevalo’nun kitabı indirilenlerde.',
-  'book.failed': 'Kitap indirilemedi. Birazdan yeniden dene.',
 
   // ---- Settings: categories, storage and data, parental controls ----------
   'settings.account.sub': 'Kullanıcı adı • Parola • Cihazlar',

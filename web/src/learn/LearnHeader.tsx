@@ -10,10 +10,9 @@ glidesBetween('learn-switch', Object.values(LEARN_PATHS));
 /**
  * Learn's heading with the Lessons · Stories · Games switch. The switch is links, since each group has its own address,
  * and it replaces the address so Back leaves Learn. Visiting a group records it (`learnView`) for the Learn tab. The
- * chosen ground slides to the group chosen as the page changes, as the phone's capsule does. A group's own `action`
- * stands beside the heading.
+ * chosen ground slides to the group chosen as the page changes, as the phone's capsule does.
  */
-export function LearnHeader({ view, action }: { view: LearnView; action?: React.ReactNode }): React.JSX.Element {
+export function LearnHeader({ view }: { view: LearnView }): React.JSX.Element {
   const t = useT();
   useEffect(() => rememberLearnView(view), [view]);
 
@@ -27,7 +26,6 @@ export function LearnHeader({ view, action }: { view: LearnView; action?: React.
     <div className="page-header learn-head">
       <div className="learn-head-title">
         <h1 className="page-title">{t('nav.learn')}</h1>
-        {action}
       </div>
       <nav className="switch" aria-label={t('learn.view.label')}>
         {tabs.map((tab) => (

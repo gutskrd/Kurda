@@ -9,7 +9,6 @@ import { LoreListSkeleton } from '../components/skeletons';
 import { EmptyState, ErrorState } from '../components/states';
 import { useLocale, usePageMeta, useT } from '../i18n/I18nProvider';
 import { describeError } from '../lib/api';
-import { BookButton } from '../learn/BookButton';
 import { LearnHeader } from '../learn/LearnHeader';
 import { dialectName } from '../learn/map';
 import { PROVERB_ROUND, inReaderLanguage, inVariety, proverbPath, useLoreDialect } from './api';
@@ -31,7 +30,7 @@ export function ProverbsList(): React.JSX.Element {
   usePageMeta(t('meta.proverbs.title'), t('meta.proverbs.description'));
   return (
     <div className="container learn-page story-library lore-page">
-      <LearnHeader view="stories" action={<BookButton />} />
+      <LearnHeader view="stories" />
       <Proverbs />
     </div>
   );

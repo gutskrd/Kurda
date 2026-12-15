@@ -1,14 +1,14 @@
 /**
- * The book's drawings from SVG into the PDF: the svg-to-pdfkit converter with one change to how it clips.
+ * Drawings from SVG into a PDF (a certificate's sheet): the svg-to-pdfkit converter with one change to how it clips.
  *
  * The converter draws every SVG clip-path as a soft mask, which some PDF viewers do not composite, dropping what lies
- * under it (Hamo's moustache, irises, teeth). A real PDF clipping path works in every viewer and is smaller and faster,
+ * under it (a certificate's woven band and its scene). A real PDF clipping path works in every viewer and is smaller and faster,
  * so a clip-path of one plain shape (path, rect, circle, ellipse, line, polygon) becomes one here. Anything else
  * (several shapes, text, a clip-path on the clip-path) keeps the soft mask.
  *
  * The converter keeps its drawing code private in its one exported function, so the change is patched into its source
- * at load time: each piece is found by exact text and replaced, and if the package changes the book refuses to print
- * rather than printing without clips. The package is MIT-licensed and otherwise unchanged.
+ * at load time: each piece is found by exact text and replaced, and if the package changes nothing is printed rather than
+ * printed without clips. The package is MIT-licensed and otherwise unchanged.
  */
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -63,13 +63,13 @@ function load(): SvgToPdf {
   ];
   for (const [at, to] of changes) {
     const found = source.split(at).length - 1;
-    if (found !== 1) throw new Error(`books: the SVG converter at ${file} is not the one its clipping change was written for (a piece was found ${found} times)`);
+    if (found !== 1) throw new Error(`pdf: the SVG converter at ${file} is not the one its clipping change was written for (a piece was found ${found} times)`);
     source = source.replace(at, () => to);
   }
   const factory = runInThisContext(`(function (module) {${source}\n})`, { filename: file }) as (module: { exports: unknown }) => void;
   const module: { exports: unknown } = { exports: {} };
   factory(module);
-  if (typeof module.exports !== 'function') throw new Error(`books: the SVG converter at ${file} exported no function`);
+  if (typeof module.exports !== 'function') throw new Error(`pdf: the SVG converter at ${file} exported no function`);
   return module.exports as SvgToPdf;
 }
 

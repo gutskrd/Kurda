@@ -4051,10 +4051,6 @@ export const tr: Catalog = {
   'stories.results.toStory': 'Hikâyeye dön',
   'stories.results.another': 'Başka bir hikâye',
   'stories.results.noXp': 'Bu hikâye bugün sana zaten iki kez XP kazandırdı, bu yüzden bu soru turu XP kazandırmadı. Yine de öğrenme günü sayılır.',
-  // --- Hevalo's book ---
-  'book.card.title': 'Hevalo’nun kitabı',
-  'book.card.subOne': 'Yolun 1. bölümü, saklamak ya da yazdırmak için: Hamo’nun hikâyesi, kelimeler ve dil bilgisi. PDF’yi aç.',
-  'book.card.sub': 'Yolun {count} bölümü, saklamak ya da yazdırmak için: Hamo’nun hikâyeleri, kelimeler ve dil bilgisi. PDF’yi aç.',
   // The garden on its hill: the screen, the seed shop, the shed, the land and the kinds (garden/).
   'garden.eyebrow': 'Bahçen',
   'garden.nameMeaning': '{name} ({meaning})',

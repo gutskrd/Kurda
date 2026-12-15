@@ -5169,13 +5169,6 @@ export const de: Catalogue = {
   'invite.broken.title': 'Diese Einladung ist unvollständig',
   'invite.broken.body': 'Dem Link fehlt ein Teil. Frag deinen Freund nach dem Code und gib ihn unter Spiele › Mit einem Code beitreten ein.',
   'invite.broken.games': 'Spiele öffnen',
-  // the book of the path
-  'book.title': 'Hevalos Buch',
-  'book.aboutOne': 'Kapitel 1 des Weges zum Behalten oder Ausdrucken: Hamos Geschichte, die Wörter und die Grammatik. Lade das PDF herunter.',
-  'book.about': '{count} Kapitel des Weges zum Behalten oder Ausdrucken: Hamos Geschichten, die Wörter und die Grammatik. Lade das PDF herunter.',
-  'book.preparing': 'Hevalos Buch wird gemacht, das dauert ein paar Sekunden.',
-  'book.saved': 'Hevalos Buch ist in deinen Downloads.',
-  'book.failed': 'Das Buch ließ sich nicht herunterladen. Versuch es gleich noch einmal.',
 
   // ---- Settings: categories, storage and data, parental controls ----------
   'settings.account.sub': 'Benutzername • Passwort • Geräte',

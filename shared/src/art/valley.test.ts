@@ -6,7 +6,6 @@
  */
 import { describe, expect, it } from 'vitest';
 import { PATH_LANDMARKS } from '../path-world.js';
-import { BOOK_SPOTS, bookSpotSvg } from './book.js';
 import { PATH_LANDMARK_LOOP, pathLandmarkSvg, pathLoopSvg } from './path-landmark.js';
 import { moonlitKeepingLamps, relight } from './light.js';
 import { seeded } from './svg.js';
@@ -75,9 +74,8 @@ describe('the valley’s trees', () => {
     }
   });
 
-  it('draws every landmark of the road and every one of the book’s small things with its trees joined up', () => {
+  it('draws every landmark of the road with its trees joined up', () => {
     for (const landmark of PATH_LANDMARKS) for (const dark of [false, true]) expect(() => pathLandmarkSvg({ landmark, dark })).not.toThrow();
-    for (const spot of BOOK_SPOTS) expect(() => bookSpotSvg({ spot })).not.toThrow();
   });
 });
 

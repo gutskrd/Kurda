@@ -5132,13 +5132,6 @@ export const ar: Catalogue = {
   'invite.broken.title': 'هذه الدعوة غير مكتملة',
   'invite.broken.body': 'ينقص الرابط جزء. اطلب الرمز من صديقك واكتبه في الألعاب › انضم برمز.',
   'invite.broken.games': 'افتح الألعاب',
-  // the book of the path
-  'book.title': 'كتاب Hevalo',
-  'book.aboutOne': 'الفصل الأول من الطريق، لتحتفظ به أو تطبعه: قصة حمو والكلمات والقواعد. نزّل ملف PDF.',
-  'book.about': '{count} من فصول الطريق، لتحتفظ بها أو تطبعها: قصص حمو والكلمات والقواعد. نزّل ملف PDF.',
-  'book.preparing': 'نُجهّز كتاب Hevalo، يستغرق ذلك بضع ثوانٍ.',
-  'book.saved': 'كتاب Hevalo في التنزيلات لديك.',
-  'book.failed': 'تعذّر تنزيل الكتاب. حاول مرة أخرى بعد قليل.',
 
   // ---- Settings: categories, storage and data, parental controls ----------
   'settings.account.sub': 'اسم المستخدم • كلمة المرور • الأجهزة',

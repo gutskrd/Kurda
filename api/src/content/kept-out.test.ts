@@ -1,5 +1,5 @@
 /**
- * Guards what the course, the games and the book print: the names of the owner's own family are never among them. The
+ * Guards what the course and the games print: the names of the owner's own family are never among them. The
  * names are held only as SHA-256 digests of their lower-case spelling, so they are written nowhere, not even here.
  */
 import { createHash } from 'node:crypto';
@@ -7,7 +7,6 @@ import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { AUTHOR, FRIENDS, LETTER } from '../books/prose.js';
 
 const KEPT_OUT = new Set([
   'be3a4d030d7b46fef0e0f12e6cd5c5d24a9c0d4e11fc9bcd25da6002e83c655e',
@@ -52,12 +51,11 @@ function jsonFiles(dir: string): string[] {
 }
 
 describe('names kept out', () => {
-  it('appear nowhere in the course, its translations, the stories, the games or the book’s own words', () => {
+  it('appear nowhere in the course, its translations, the stories or the games', () => {
     const content = fileURLToPath(new URL('../../content/', import.meta.url));
     const files = jsonFiles(content);
     expect(files.length).toBeGreaterThan(20);
     for (const file of files) expect(keptOutIn(readFileSync(file, 'utf8')), file).toEqual([]);
-    expect(keptOutIn(JSON.stringify({ AUTHOR, FRIENDS, LETTER }))).toEqual([]);
   });
 
   it('are found with an ending, but an ordinary lower-case word never is', () => {

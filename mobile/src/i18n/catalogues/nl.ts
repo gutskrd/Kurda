@@ -4054,10 +4054,6 @@ export const nl: Catalog = {
   'stories.results.toStory': 'Terug naar het verhaal',
   'stories.results.another': 'Een ander verhaal',
   'stories.results.noXp': 'Dit verhaal leverde je vandaag al twee keer XP op, dus deze keer leverde het niets op. Het telt wel als leerdag.',
-  // --- Hevalo's book ---
-  'book.card.title': 'Het boek van Hevalo',
-  'book.card.subOne': 'Hoofdstuk 1 van de weg, om te bewaren of te printen: Hamo’s verhaal, de woorden en de grammatica. Open de pdf.',
-  'book.card.sub': '{count} hoofdstukken van de weg, om te bewaren of te printen: Hamo’s verhalen, de woorden en de grammatica. Open de pdf.',
   // The garden on its hill: the screen, the seed shop, the shed, the land and the kinds (garden/).
   'garden.eyebrow': 'Jouw tuin',
   'garden.nameMeaning': '{name} ({meaning})',

@@ -4048,10 +4048,6 @@ export const en: Catalog = {
   'stories.results.toStory': 'Back to the story',
   'stories.results.another': 'Another story',
   'stories.results.noXp': 'This story already earned you XP twice today, so this round of questions earned none. It still counts as a day of learning.',
-  // --- Hevalo's book ---
-  'book.card.title': 'Hevalo’s book',
-  'book.card.subOne': 'Chapter 1 of the path, to keep or print: Hamo’s story, the words and the grammar. Open the PDF.',
-  'book.card.sub': '{count} chapters of the path, to keep or print: Hamo’s stories, the words and the grammar. Open the PDF.',
   // The garden on its hill: the screen, the seed shop, the shed, the land and the kinds (garden/).
   'garden.eyebrow': 'Your garden',
   'garden.nameMeaning': '{name} ({meaning})',

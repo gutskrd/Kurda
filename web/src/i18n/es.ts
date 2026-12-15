@@ -5160,13 +5160,6 @@ export const es: Catalogue = {
   'invite.broken.title': 'Esta invitación está incompleta',
   'invite.broken.body': 'Al enlace le falta una parte. Pídele el código a tu amigo y escríbelo en Juegos › Unirse con un código.',
   'invite.broken.games': 'Abrir Juegos',
-  // the book of the path
-  'book.title': 'El libro de Hevalo',
-  'book.aboutOne': 'El capítulo 1 del camino, para guardar o imprimir: la historia de Hamo, las palabras y la gramática. Descarga el PDF.',
-  'book.about': '{count} capítulos del camino, para guardar o imprimir: las historias de Hamo, las palabras y la gramática. Descarga el PDF.',
-  'book.preparing': 'Preparando el libro de Hevalo; tarda unos segundos.',
-  'book.saved': 'El libro de Hevalo está en tus descargas.',
-  'book.failed': 'No se pudo descargar el libro. Inténtalo de nuevo en un momento.',
 
   // ---- Settings: categories, storage and data, parental controls ----------
   'settings.account.sub': 'Nombre de usuario • Contraseña • Dispositivos',

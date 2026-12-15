@@ -4052,10 +4052,6 @@ export const fr: Catalog = {
   'stories.results.toStory': 'Retour à l’histoire',
   'stories.results.another': 'Une autre histoire',
   'stories.results.noXp': 'Cette histoire t’a déjà rapporté des XP deux fois aujourd’hui, donc cette série de questions n’en rapporte pas. Elle compte quand même comme journée d’apprentissage.',
-  // --- Hevalo's book ---
-  'book.card.title': 'Le livre de Hevalo',
-  'book.card.subOne': 'Le chapitre 1 du chemin, à garder ou à imprimer : l’histoire de Hamo, les mots et la grammaire. Ouvre le PDF.',
-  'book.card.sub': '{count} chapitres du chemin, à garder ou à imprimer : les histoires de Hamo, les mots et la grammaire. Ouvre le PDF.',
   // The garden on its hill: the screen, the seed shop, the shed, the land and the kinds (garden/).
   'garden.eyebrow': 'Ton jardin',
   'garden.nameMeaning': '{name} ({meaning})',

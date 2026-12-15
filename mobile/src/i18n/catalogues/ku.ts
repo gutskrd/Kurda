@@ -4055,10 +4055,6 @@ export const ku: Catalog = {
   'stories.results.toStory': 'Vegere çîrokê',
   'stories.results.another': 'Çîrokeke din',
   'stories.results.noXp': 'Îro vê çîrokê du caran XP da te, lewma vê carê XP neda. Dîsa jî wek rojeke fêrbûnê tê hejmartin.',
-  // --- Hevalo's book ---
-  'book.card.title': 'Pirtûka Hevalo',
-  'book.card.subOne': 'Beşa 1ê ya rêyê, ji bo hilanînê an çapkirinê: çîroka Hamo, peyv û rêziman. PDF’ê veke.',
-  'book.card.sub': '{count} beşên rêyê, ji bo hilanînê an çapkirinê: çîrokên Hamo, peyv û rêziman. PDF’ê veke.',
   // The garden on its hill: the screen, the seed shop, the shed, the land and the kinds (garden/).
   'garden.eyebrow': 'Baxçeyê te',
   'garden.nameMeaning': '{name} ({meaning})',

@@ -1,8 +1,7 @@
 /**
  * A certificate as a PDF to keep or print: the sheet's drawing (shared art/certificate.ts) on an A4 page lying on its
- * side, which has the sheet's own proportions, with its words set where `CERTIFICATE_LINES` places them. The book's press
- * sets them (books/sheet.ts), so names and lines in Arabic script are shaped and ordered as the book's are; the page is
- * never mirrored, since the drawing is the same in every language.
+ * side, which has the sheet's own proportions, with its words set where `CERTIFICATE_LINES` places them by the press
+ * (pdf/press.ts), so names and lines in Arabic script are shaped and ordered right; the drawing is the same in every language.
  */
 import {
   CERTIFICATE_INK,
@@ -13,14 +12,13 @@ import {
   certificateSvg,
   certificateText,
   formatCertificateCode,
+  lessonLangDir,
   type CertificateLine,
   type CertificateText,
   type LessonLang,
 } from '@kurda/shared';
-import { bookWording } from '../books/editions.js';
-import { Press, type FontKey, type Type } from '../books/sheet.js';
-import { svgToPdf } from '../books/svg-to-pdf.js';
-import { ENGLISH } from '../books/wording.js';
+import { Press, type FontKey, type Type } from '../pdf/press.js';
+import { svgToPdf } from '../pdf/svg-to-pdf.js';
 import type { CertificateView } from './service.js';
 
 /** A4 on its side, in points: the sheet's 1400 × 990 is the same shape. */
@@ -71,8 +69,8 @@ export function certificateWordsFor(c: CertificateView, origin: string): Certifi
 
 export async function renderCertificatePdf(c: CertificateView, origin: string): Promise<Buffer> {
   const text = certificateWordsFor(c, origin);
-  const words = isLessonLang(c.locale) ? bookWording(c.locale) : ENGLISH;
-  const press = new Press(`${text.title} · ${text.name}`, 'Hevalo', words, { size: PAGE, lang: c.locale, subject: text.code, mirror: false });
+  const rtl = isLessonLang(c.locale) && lessonLangDir(c.locale) === 'rtl';
+  const press = new Press({ title: `${text.title} · ${text.name}`, subject: text.code, size: PAGE, lang: c.locale, rtl });
   press.page(CERTIFICATE_INK.paper);
   svgToPdf(press.doc, certificateSvg({ code: c.code, tier: c.tier, checkUrl: certificateCheckUrl(origin, c.code) }), 0, 0, { width: PAGE.w, height: PAGE.h, preserveAspectRatio: 'xMidYMid meet' });
   for (const line of CERTIFICATE_LINES) {

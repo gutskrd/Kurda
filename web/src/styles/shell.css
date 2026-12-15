@@ -1173,7 +1173,7 @@
   justify-content: space-between;
   gap: var(--space-4);
 }
-/* the heading and the group's own action beside it, which a phone sends to the far end of the line */
+/* the heading, the full width of a phone's line above the switch */
 .learn-head-title {
   display: flex;
   align-items: center;
@@ -1249,9 +1249,6 @@
   .learn-head .switch,
   .learn-head-title {
     width: 100%;
-  }
-  .learn-head-title {
-    justify-content: space-between;
   }
   .switch-btn {
     height: 40px;

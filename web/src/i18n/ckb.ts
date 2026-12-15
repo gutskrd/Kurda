@@ -5167,13 +5167,6 @@ export const ckb: Catalogue = {
   'invite.broken.title': 'ئەم بانگهێشتە تەواو نییە',
   'invite.broken.body': 'بەشێک لە بەستەرەکە کەمە. لە هاوڕێکەت داوای کۆدەکە بکە و لە «یاری» › «بە کۆدێک بەشدار بە» بینووسە.',
   'invite.broken.games': 'یارییەکان بکەرەوە',
-  // the book of the path
-  'book.title': 'پەڕتووکی Hevalo',
-  'book.aboutOne': 'بەشی یەکەمی ڕێگاکە، بۆ هەڵگرتن یان چاپکردن: چیرۆکی حەمۆ، وشەکان و ڕێزمان. PDFەکە دابگرە.',
-  'book.about': '{count} بەشی ڕێگاکە، بۆ هەڵگرتن یان چاپکردن: چیرۆکەکانی حەمۆ، وشەکان و ڕێزمان. PDFەکە دابگرە.',
-  'book.preparing': 'پەڕتووکی Hevalo ئامادە دەکرێت، چەند چرکەیەک دەخایەنێت.',
-  'book.saved': 'پەڕتووکی Hevalo لە داگیراوەکانتدایە.',
-  'book.failed': 'پەڕتووکەکە دانەگیرا. دوای کەمێک دووبارە هەوڵ بدەوە.',
 
   // ---- Settings: categories, storage and data, parental controls ----------
   'settings.account.sub': 'ناوی بەکارهێنەر • وشەی نهێنی • ئامێرەکان',

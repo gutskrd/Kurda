@@ -1,5 +1,5 @@
 /**
- * The book's SVG converter (svg-to-pdf.ts): a clip-path of one plain shape becomes a real PDF clipping path, placed
+ * The SVG converter (svg-to-pdf.ts): a clip-path of one plain shape becomes a real PDF clipping path, placed
  * where the shape is and moved by its transform and the clip path's units; anything a clipping path cannot express
  * keeps the converter's default soft mask.
  */
@@ -21,7 +21,7 @@ async function drawn(body: string): Promise<string> {
 
 const red = '<path d="M0,0H100V100H0z" fill="#ff0000"/>';
 
-describe('the book’s SVG converter', () => {
+describe('the SVG converter', () => {
   it('clips to one plain shape with a clipping path, and no soft mask', async () => {
     const pdf = await drawn(`<defs><clipPath id="c"><path d="M10,20H40V50H10z"/></clipPath></defs><g clip-path="url(#c)">${red}</g>`);
     expect(pdf).not.toContain('/SMask');

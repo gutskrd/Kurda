@@ -22,8 +22,7 @@
     "dict:import": "tsx scripts/import-lexicon.ts",
     "events:seed": "tsx scripts/seed-events.ts",
     "worker": "tsx src/workers/main.ts",
-    "dev:db": "node scripts/dev-db.mjs",
-    "book:export": "tsx scripts/book-export.ts"
+    "dev:db": "node scripts/dev-db.mjs"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.11.0",

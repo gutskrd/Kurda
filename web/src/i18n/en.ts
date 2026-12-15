@@ -5249,13 +5249,6 @@ export const en = {
   'invite.broken.title': 'This invitation is not complete',
   'invite.broken.body': 'The link is missing a part. Ask your friend for the code and type it in under Games › Join with a code.',
   'invite.broken.games': 'Open Games',
-  // the book of the path
-  'book.title': 'Hevalo’s book',
-  'book.aboutOne': 'Chapter 1 of the path, to keep or print: Hamo’s story, the words and the grammar. Download the PDF.',
-  'book.about': '{count} chapters of the path, to keep or print: Hamo’s stories, the words and the grammar. Download the PDF.',
-  'book.preparing': 'Making Hevalo’s book. It takes a few seconds.',
-  'book.saved': 'Hevalo’s book is in your downloads.',
-  'book.failed': 'The book didn’t download. Try again in a moment.',
 
   // ---- Settings: categories, storage and data, parental controls ----------
   'settings.account.sub': 'Username • Password • Devices',

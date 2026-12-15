@@ -5175,13 +5175,6 @@ export const ku: Catalogue = {
   'invite.broken.title': 'Ev vexwendin kêm e',
   'invite.broken.body': 'Beşek ji girêdanê kêm e. Ji hevalê xwe kodê bixwaze û wê li Lîstik › Bi kodekê beşdar bibe binivîse.',
   'invite.broken.games': 'Lîstikan veke',
-  // the book of the path
-  'book.title': 'Pirtûka Hevalo',
-  'book.aboutOne': 'Beşa 1ê ya rêyê, ji bo hilanînê an çapkirinê: çîroka Hamo, peyv û rêziman. PDF’ê daxe.',
-  'book.about': '{count} beşên rêyê, ji bo hilanînê an çapkirinê: çîrokên Hamo, peyv û rêziman. PDF’ê daxe.',
-  'book.preparing': 'Pirtûka Hevalo tê amadekirin, çend çirkeyan dikişîne.',
-  'book.saved': 'Pirtûka Hevalo di daxistinên te de ye.',
-  'book.failed': 'Pirtûk nehat daxistin. Piştî demekê dîsa biceribîne.',
 
   // ---- Settings: categories, storage and data, parental controls ----------
   'settings.account.sub': 'Navê bikarhêner • Şîfre • Amûr',

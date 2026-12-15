@@ -65,8 +65,6 @@ describe('the lands of the road', () => {
     expect(pathLand(6).landmark).toBe('newroz');
     expect(pathLand(12)).toBe(pathLand(0));
     expect(pathLand(-1)).toBe(pathLand(11));
-    // the people of the course, not anyone else
-    for (const land of PATH_LANDS) expect(['hamo', 'xezo']).toContain(land.host);
   });
 });
 

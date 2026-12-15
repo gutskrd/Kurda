@@ -4059,10 +4059,6 @@ export const ckb: Catalog = {
   'stories.results.toStory': 'گەڕانەوە بۆ چیرۆکەکە',
   'stories.results.another': 'چیرۆکێکی دیکە',
   'stories.results.noXp': 'ئەمڕۆ ئەم چیرۆکە دوو جار XPی پێدایت، بۆیە ئەم جارە هیچ XPی نەدا. هێشتا وەک ڕۆژێکی فێربوون دەژمێردرێت.',
-  // --- Hevalo's book ---
-  'book.card.title': 'پەڕتووکی Hevalo',
-  'book.card.subOne': 'بەشی یەکەمی ڕێگاکە، بۆ هەڵگرتن یان چاپکردن: چیرۆکی حەمۆ، وشەکان و ڕێزمان. PDFەکە بکەرەوە.',
-  'book.card.sub': '{count} بەشی ڕێگاکە، بۆ هەڵگرتن یان چاپکردن: چیرۆکەکانی حەمۆ، وشەکان و ڕێزمان. PDFەکە بکەرەوە.',
   // The garden on its hill: the screen, the seed shop, the shed, the land and the kinds (garden/).
   'garden.eyebrow': 'باخچەکەت',
   'garden.nameMeaning': '{name} ({meaning})',

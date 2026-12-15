@@ -5153,13 +5153,6 @@ export const nl: Catalogue = {
   'invite.broken.title': 'Deze uitnodiging is niet compleet',
   'invite.broken.body': 'Er ontbreekt een stuk van de link. Vraag je vriend om de code en typ die in bij Spellen › Meedoen met een code.',
   'invite.broken.games': 'Spellen openen',
-  // the book of the path
-  'book.title': 'Het boek van Hevalo',
-  'book.aboutOne': 'Hoofdstuk 1 van de weg, om te bewaren of te printen: Hamo’s verhaal, de woorden en de grammatica. Download de pdf.',
-  'book.about': '{count} hoofdstukken van de weg, om te bewaren of te printen: Hamo’s verhalen, de woorden en de grammatica. Download de pdf.',
-  'book.preparing': 'Het boek van Hevalo wordt gemaakt, dat duurt een paar seconden.',
-  'book.saved': 'Het boek van Hevalo staat in je downloads.',
-  'book.failed': 'Het boek kon niet worden gedownload. Probeer het zo nog eens.',
 
   // ---- Settings: categories, storage and data, parental controls ----------
   'settings.account.sub': 'Gebruikersnaam • Wachtwoord • Apparaten',

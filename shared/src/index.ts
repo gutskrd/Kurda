@@ -435,7 +435,6 @@ export {
   type SceneAct,
   type SceneBeat,
   type PathGround,
-  type PathHost,
   type PathLand,
   type PathLandmark,
 } from './path-world.js';
@@ -1252,32 +1251,6 @@ export {
   type GiftArtOptions,
   type WordPictureId,
   type WordPictureOptions,
-  BOOK_APPLE_BITES,
-  BOOK_BACKDROP,
-  BOOK_PAINTS,
-  BOOK_POSES,
-  BOOK_SETTINGS,
-  BOOK_SILHOUETTES,
-  BOOK_SPOTS,
-  bookAppleSvg,
-  bookBackdropSvg,
-  bookCastSvg,
-  bookPaintSvg,
-  bookPostmarkSvg,
-  bookRidgeAt,
-  bookSilhouetteSvg,
-  bookSkyMarks,
-  bookSpotSvg,
-  type BookArtOptions,
-  type BookCastOptions,
-  type BookOrb,
-  type BookPaint,
-  type BookPose,
-  type BookSetting,
-  type BookSilhouette,
-  type BookSkyBox,
-  type BookSkyMark,
-  type BookSpot,
 } from './art/index.js';
 /** The art's metals, for what a screen draws around an emblem (a progress bar, a glow, confetti), so the colours match exactly. */
 export {
@@ -1435,5 +1408,3 @@ export * from './family.js';
 export * from './glyphs.js';
 /** When staff may read letters and private chats: reports, automatic flags, and safety reviews, each on the Access log. */
 export * from './message-access.js';
-/** The file name of a downloaded Hevalo book, one chapter or the whole road, in its edition's language. */
-export * from './road-book.js';

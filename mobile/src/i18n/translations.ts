@@ -3990,10 +3990,6 @@ export type TranslationKey =
   | 'stories.results.toStory'
   | 'stories.results.another'
   | 'stories.results.noXp'
-  // --- Hevalo's book ---
-  | 'book.card.title'
-  | 'book.card.subOne'
-  | 'book.card.sub'
   // --- The garden (garden/) ---
   | 'garden.eyebrow'
   | 'garden.nameMeaning'
