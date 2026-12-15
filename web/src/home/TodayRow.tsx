@@ -1,6 +1,6 @@
 import { Suspense, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { fireLevel, homeRow, type HomeRow, type HomeStep } from '@kurda/shared';
+import { WELCOME_BACK_CARD_FROM, daysMissed, fireLevel, homeRow, type HomeRow, type HomeStep } from '@kurda/shared';
 import { useAuth } from '../auth/AuthProvider';
 import { Button, LinkButton } from '../components/Button';
 import { Fire } from '../components/Fire';
@@ -19,6 +19,7 @@ import { useRail, useRailPresent } from '../social/RailProvider';
 import { FirstLessonCard, FROM_HOME } from './FirstLessonCard';
 import { readSeen, writeSeen, type Seen } from './seen';
 import { TodaySheet, type TodayPart } from './TodaySheet';
+import { WeekRecapCard, useWeekRecap } from './WeekRecap';
 import { WelcomeBackCard, useWelcomeBack } from './WelcomeBack';
 import './today-row.css';
 
@@ -142,6 +143,10 @@ function Day({ titleSlot, today }: { titleSlot: HTMLElement | null; today: Today
   // A return after a gap is met first; its warm-up is then the one button, so the row holds its own back.
   const welcome = useWelcomeBack(view);
   const back = welcome.back && view && row?.mood !== 'first' ? welcome.back : null;
+  // Early in a new week, a look back at the last one; a return after a gap is greeted first, and someone new not at all.
+  const away = view ? daysMissed(view.lastLearnedOn ?? null, view.today) : null;
+  const returning = !!view && away !== null && away >= WELCOME_BACK_CARD_FROM && !learnedToday(view);
+  const lastWeek = useWeekRecap(view, !onHome || returning || !!welcome.back || !row || row.mood === 'first');
 
   let shown: React.JSX.Element | null = null;
   if (onHome && !inRail && !folded) {
@@ -155,6 +160,7 @@ function Day({ titleSlot, today }: { titleSlot: HTMLElement | null; today: Today
   return (
     <>
       {back && view && <WelcomeBackCard back={back} view={view} onPutAway={welcome.putAway} onRepair={() => openSheet('top')} />}
+      {!back && lastWeek.recap && <WeekRecapCard recap={lastWeek.recap} onPutAway={lastWeek.putAway} />}
       {shown}
       {inRail && rail.daySlot && createPortal(<Module {...parts} loading={today.loading || board.loading} onRetry={today.reload} />, rail.daySlot)}
       {titleFire && titleSlot && createPortal(<TitleFire view={view} lit={learnedToday(view)} weekly={weekly} onOpen={() => openSheet('top')} />, titleSlot)}

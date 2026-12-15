@@ -80,6 +80,40 @@ function inWeekSql(alias: string, week: string): string {
 }
 
 /** Grants earned Zêr for a rule and reference id, and the garden's gems. */
+/** A learner's settled result for one league week, as GET /me/league and Home's week card show it; null if they had none. */
+export async function leagueWeekResult(executor: Executor, userId: string, weekKey: string): Promise<LeagueWeekResult | null> {
+  const r = await executor.query<{
+    week_key: string;
+    mode: 'league' | 'personal';
+    tier: string | null;
+    tier_after: string | null;
+    outcome: 'promoted' | 'demoted' | 'stayed' | null;
+    rank: number | null;
+    group_size: number | null;
+    weekly_xp: number;
+    goal_xp: number;
+    goal_met: boolean;
+    trophy: boolean;
+    zer: number;
+  }>(`SELECT * FROM league_weeks WHERE user_id = $1 AND week_key = $2`, [userId, weekKey]);
+  const w = r.rows[0];
+  if (!w) return null;
+  return {
+    weekKey: w.week_key,
+    mode: w.mode,
+    tier: toLeagueTier(w.tier),
+    tierAfter: toLeagueTier(w.tier_after),
+    outcome: w.outcome,
+    rank: w.rank,
+    groupSize: w.group_size,
+    weeklyXp: w.weekly_xp,
+    goalXp: w.goal_xp,
+    goalMet: w.goal_met,
+    trophy: w.trophy,
+    zer: w.zer,
+  };
+}
+
 export interface EarnGranter {
   grant(userId: string, ruleKey: string, refId: string): Promise<{ granted: number }>;
   payGewher?(input: GewherInput): Promise<{ granted: number }>;
@@ -525,36 +559,7 @@ export class LeagueService {
   }
 
   private async lastWeek(userId: string, weekKey: string): Promise<LeagueWeekResult | null> {
-    const r = await this.pool.query<{
-      week_key: string;
-      mode: 'league' | 'personal';
-      tier: string | null;
-      tier_after: string | null;
-      outcome: 'promoted' | 'demoted' | 'stayed' | null;
-      rank: number | null;
-      group_size: number | null;
-      weekly_xp: number;
-      goal_xp: number;
-      goal_met: boolean;
-      trophy: boolean;
-      zer: number;
-    }>(`SELECT * FROM league_weeks WHERE user_id = $1 AND week_key = $2`, [userId, previousWeek(weekKey)]);
-    const w = r.rows[0];
-    if (!w) return null;
-    return {
-      weekKey: w.week_key,
-      mode: w.mode,
-      tier: toLeagueTier(w.tier),
-      tierAfter: toLeagueTier(w.tier_after),
-      outcome: w.outcome,
-      rank: w.rank,
-      groupSize: w.group_size,
-      weeklyXp: w.weekly_xp,
-      goalXp: w.goal_xp,
-      goalMet: w.goal_met,
-      trophy: w.trophy,
-      zer: w.zer,
-    };
+    return leagueWeekResult(this.pool, userId, previousWeek(weekKey));
   }
 
   /** The four previous weeks and this one, oldest first, for "you vs last week". */
