@@ -126,6 +126,43 @@
   font-size: var(--text);
   line-height: 1.35;
 }
+/* a member's perk that leads to where it is used: the whole row is the link, with the reading-way chevron at its end */
+.plus-perk-link {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  min-height: 48px;
+  gap: var(--space-3);
+  margin: calc(-1 * var(--space-2));
+  padding: var(--space-2);
+  border-radius: var(--r-md);
+  color: inherit;
+  text-decoration: none;
+}
+.plus-perk-link:hover {
+  background: var(--gold-soft);
+}
+.plus-perk-link:focus-visible {
+  outline: 2px solid var(--gold-ink);
+  outline-offset: 2px;
+}
+.plus-perk-text {
+  flex: 1;
+}
+.plus-perk-go {
+  flex: none;
+  color: var(--ink-3);
+}
+.plus-perks-title {
+  margin: 0;
+  font-size: var(--text);
+  font-weight: 700;
+}
+.plus-member-line {
+  margin: 0;
+  font-size: var(--text);
+  line-height: 1.4;
+}
 .plus-perk-icon {
   display: inline-grid;
   flex: none;

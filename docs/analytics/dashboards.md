@@ -65,8 +65,22 @@ over the selected range. This is a *reach* funnel (did the user do each step in
 the window), not a strict per-session ordered funnel — sufficient for the
 product-health view; session-scoped funnels are a later refinement.
 
+### Hevalo+ — `GET /admin/analytics/plus`
+Which moments lead to the plan page and which lead to a plan, one row per place the page was opened from (`PLUS_FROM`
+in @kurda/shared plus.ts, then `page` for anywhere else or an app too old to say), summed over the range from
+`analytics_daily_metrics`:
+- `views.ios`, `views.android`, `views.web` — `plus.view.<platform>.<from>`: adults who could join and are not members
+  opening the page, each at most once a day per place (remembered in Redis for two days under the day, the place and
+  the account; nothing about the person reaches the table).
+- `starts` — `plus.start.<from>`: store subscriptions redeemed for the first time with access. Renewals, restores,
+  repeated receipts and a store's change of plan are not counted.
+- `trials` — `plus.trial.<from>`: those starts that began with the free week.
+
+The counts are added as they happen rather than worked out by the rollup, so `refreshDay` leaves them alone. Children,
+teens, guests, members and anyone a parent has stopped from buying are never counted.
+
 The admin console shows these as *Week one*, *Learners per day*, *Came back to
-learn* and *Reminders and streak help* on the Analytics page.
+learn*, *Reminders and streak help* and *Hevalo+ funnel* on the Analytics page.
 
 ## Refresh
 - Scheduled: every 3 hours the rollup job recomputes the last 3 days, so today stays current and a missed run heals.

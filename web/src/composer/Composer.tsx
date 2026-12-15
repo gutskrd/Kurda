@@ -502,7 +502,7 @@ export function Composer({ onClose, onPosted, editing = null, startFiles, prompt
         onClick={() => {
           if (userId) saveDraft(userId, draft);
           onClose();
-          navigate('/app/plus');
+          navigate('/app/plus?from=composer');
         }}
       >
         {t('composer.plusMoreLink')}

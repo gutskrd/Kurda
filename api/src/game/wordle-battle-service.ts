@@ -14,6 +14,7 @@ import {
   lobbyCard,
   lobbyIdle,
   makeRoomToHost,
+  childMayStay,
   mayJoin,
   present,
   rematchChain,
@@ -388,6 +389,13 @@ export class WordleBattleService {
     if (battle.status === 'lobby' && !lobbyIdle(battle, now)) return { ok: true, battle: await this.state(battleId, userId) };
     if (battle.status === 'active' || battle.status === 'finished') return { ok: false, reason: 'started' };
     return { ok: false, reason: 'not-found' };
+  }
+
+  /** Whether a child's profile may go on in this battle, asked on the child's own paths; one who may not leaves it. */
+  async childMayStay(battleId: string, childId: string): Promise<boolean> {
+    const answer = await childMayStay(this.pool, T, battleId, childId);
+    if (answer === 'leave') await this.leave(battleId, childId);
+    return answer === 'stay';
   }
 
   /**

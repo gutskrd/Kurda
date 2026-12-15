@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import type { PlusFunnelRow } from '@kurda/shared';
 import { api } from '../api';
 import { Button, EmptyState, ErrorState, Loading, PageHeader, Section, Stat, errorLine, useLoad, useToast, type Tone } from '../ui';
 
@@ -93,6 +94,27 @@ function dayLabel(day: string): string {
   return Number.isNaN(d.getTime()) ? day : d.toLocaleDateString(undefined, { day: 'numeric', month: 'short', timeZone: 'UTC' });
 }
 
+/** Where the plan page was opened from, in words. */
+const PLUS_FROM_NAMES: Record<PlusFunnelRow['from'], string> = {
+  host: 'Quiz room full',
+  offline: 'Keeping a unit for offline',
+  family: 'Family page',
+  shop: 'Shop',
+  looks: 'Looks and the royal set',
+  letters: 'Letters',
+  composer: 'Writing a long post',
+  vault: 'Vault',
+  settings: 'Settings',
+  week: 'Note after a first week-long streak',
+  page: 'Opened plainly, or from an older app',
+};
+
+/** Plans begun per look at the page on a phone, where plans are sold; null with no looks to divide by. */
+export function plusRate(row: Pick<PlusFunnelRow, 'views' | 'starts'>): number | null {
+  const phone = row.views.ios + row.views.android;
+  return phone === 0 ? null : row.starts / phone;
+}
+
 /** The ranges people ask for, and a custom one. */
 const PRESETS = [
   { key: '7', label: '7 days', days: 7 },
@@ -155,15 +177,17 @@ export function Analytics(): React.JSX.Element {
     const q = `from=${from}&to=${to}`;
     // The same number of days just before, to compare with.
     const before = `from=${daysBefore(from, days)}&to=${daysBefore(from, 1)}`;
-    const [a, p, on, le, re, lr] = await Promise.all([
+    const [a, p, on, le, re, lr, pl] = await Promise.all([
       api<{ points: ActivityPoint[] }>(`/admin/analytics/activity?${q}`),
       api<{ points: ActivityPoint[] }>(`/admin/analytics/activity?${before}`),
       api<{ steps: FunnelStep[] }>(`/admin/analytics/funnel?${q}&name=onboarding`),
       api<{ steps: FunnelStep[] }>(`/admin/analytics/funnel?${q}&name=lesson`),
       api<{ cohorts: RetentionPoint[] }>(`/admin/analytics/retention?${q}`),
       api<{ days: LearningDay[]; cohorts: LearningCohort[] }>(`/admin/analytics/learning?${q}`),
+      // a server from before this table answers nothing for it, which leaves the rest of the page as it was
+      api<{ rows: PlusFunnelRow[] }>(`/admin/analytics/plus?${q}`).catch(() => null),
     ]);
-    return { activity: a.points, previous: p.points, onboarding: on.steps, lesson: le.steps, retention: re.cohorts, learning: lr };
+    return { activity: a.points, previous: p.points, onboarding: on.steps, lesson: le.steps, retention: re.cohorts, learning: lr, plus: pl?.rows ?? null };
   }, [from, to]);
 
   async function refreshRollups(): Promise<void> {
@@ -188,7 +212,7 @@ export function Analytics(): React.JSX.Element {
     <div>
       <PageHeader
         title="Analytics"
-        subtitle="Active people, sign-ups, funnels, retention and learning, each beside the same number for the period before."
+        subtitle="Active people, sign-ups, funnels, retention, learning and the Hevalo+ funnel, most beside the same number for the period before."
         actions={
           <Button icon="refresh" onClick={() => void refreshRollups()} busy={refreshing}>
             {refreshing ? 'Working out…' : 'Recount'}
@@ -267,6 +291,8 @@ export function Analytics(): React.JSX.Element {
           <Retention points={d.retention} />
 
           <Learning days={d.learning.days} cohorts={d.learning.cohorts} />
+
+          <PlusFunnel rows={d.plus} />
         </>
       )}
     </div>
@@ -384,6 +410,65 @@ function Learning({ days, cohorts }: { days: readonly LearningDay[]; cohorts: re
         </div>
       </Section>
     </>
+  );
+}
+
+/**
+ * The members' funnel: for each place the plan page opens from, how often adults who are not members looked at it
+ * (once a day each), and how many plans began there. Plans are sold on phones, so the rate is per phone look.
+ */
+function PlusFunnel({ rows }: { rows: readonly PlusFunnelRow[] | null }): React.JSX.Element {
+  const seen = (rows ?? []).filter((r) => r.views.ios + r.views.android + r.views.web + r.starts > 0);
+  const total = seen.reduce(
+    (n, r) => ({ views: { ios: n.views.ios + r.views.ios, android: n.views.android + r.views.android, web: n.views.web + r.views.web }, starts: n.starts + r.starts, trials: n.trials + r.trials }),
+    { views: { ios: 0, android: 0, web: 0 }, starts: 0, trials: 0 },
+  );
+  const pct = (rate: number | null): string => (rate === null ? '—' : `${(rate * 100).toFixed(rate < 0.1 ? 1 : 0)}%`);
+  return (
+    <Section
+      title="Hevalo+ funnel"
+      description="Where the plan page was opened from, how often adults who could join looked at it (each person once a day for each place), and how many plans began after opening it there. Only totals are kept."
+    >
+      {rows === null ? (
+        <EmptyState title="The server does not count this yet." compact icon="chart" />
+      ) : seen.length === 0 ? (
+        <EmptyState title="Nobody opened the plan page in this range." compact icon="chart" />
+      ) : (
+        <>
+          <div className="stats is-flat">
+            <Stat label="Looks on a phone" value={(total.views.ios + total.views.android).toLocaleString()} hint={`${total.views.web.toLocaleString()} more on the website`} />
+            <Stat label="Plans begun" value={total.starts.toLocaleString()} hint={`${total.trials.toLocaleString()} with a free week`} />
+            <Stat label="Begun per phone look" value={pct(plusRate(total))} />
+          </div>
+          <div className="table-scroll">
+            <table className="plus-funnel">
+              <thead>
+                <tr>
+                  <th scope="col">Opened from</th>
+                  <th scope="col">Phone looks</th>
+                  <th scope="col">Website looks</th>
+                  <th scope="col">Plans begun</th>
+                  <th scope="col">Free weeks</th>
+                  <th scope="col">Per phone look</th>
+                </tr>
+              </thead>
+              <tbody>
+                {seen.map((r) => (
+                  <tr key={r.from}>
+                    <th scope="row">{PLUS_FROM_NAMES[r.from]}</th>
+                    <td>{(r.views.ios + r.views.android).toLocaleString()}</td>
+                    <td>{r.views.web.toLocaleString()}</td>
+                    <td>{r.starts.toLocaleString()}</td>
+                    <td>{r.trials.toLocaleString()}</td>
+                    <td>{pct(plusRate(r))}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </>
+      )}
+    </Section>
   );
 }
 

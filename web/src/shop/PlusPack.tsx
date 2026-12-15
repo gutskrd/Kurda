@@ -160,7 +160,7 @@ export function PlusPackSheet({
             <RoyalLine state={state} />
           )}
           {state === 'locked' && offerPlus && (
-            <Link to="/app/plus" className="btn btn-secondary">
+            <Link to="/app/plus?from=looks" className="btn btn-secondary">
               <MembersIcon size={16} />
               {t('shop.plus.see')}
             </Link>

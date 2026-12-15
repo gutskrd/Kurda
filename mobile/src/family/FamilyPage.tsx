@@ -212,7 +212,7 @@ function ChildAsks({ overview, onChanged }: { overview: FamilyOverview; onChange
   };
   const sayYes = (): void => {
     haptic('tap');
-    navigation.navigate('Plus', { plan: 'family' });
+    navigation.navigate('Plus', { plan: 'family', from: 'family' });
   };
 
   // the family's plan covers only who is in the family, so a child outside it is not asked about here

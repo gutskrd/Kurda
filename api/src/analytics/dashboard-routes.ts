@@ -58,6 +58,15 @@ export function registerDashboardRoutes(server: FastifyInstance, dashboards: Das
     },
   );
 
+  app.get(
+    '/admin/analytics/plus',
+    { schema: { querystring: rangeQuery }, preHandler: requireRoles('admin') },
+    async (req) => {
+      const { from, to } = range(req.query);
+      return { from, to, rows: await dashboards.plus(from, to) };
+    },
+  );
+
   /** Ops/manual rollup refresh for a specific day (defaults to yesterday). */
   app.post(
     '/admin/analytics/refresh',

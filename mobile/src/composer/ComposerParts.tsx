@@ -151,7 +151,7 @@ export function PlusLine({ text, testID }: { text: string; testID: string }): Re
   return (
     <View style={[styles.plusLine, { flexDirection: dir.row }]} testID={testID}>
       <Text style={[styles.hint, styles.plusText, dir.text, { color: colors.textSecondary }]}>{text}</Text>
-      <Pressable onPress={() => navigation.navigate('Plus')} accessibilityRole="link" style={({ pressed }) => [styles.plusLink, pressed && heldDim]}>
+      <Pressable onPress={() => navigation.navigate('Plus', { from: 'composer' })} accessibilityRole="link" style={({ pressed }) => [styles.plusLink, pressed && heldDim]}>
         <Text style={[styles.plusLinkText, { color: colors.primary }]}>{t('composer.plusMoreLink')}</Text>
       </Pressable>
     </View>

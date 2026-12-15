@@ -8,6 +8,7 @@ import type { PublicUrl } from '../cosmetics/access.js';
 import { parentalAllows } from '../parental/supervision.js';
 import { isKnownAdultAccount } from '../users/age.js';
 import { redeemPlusGift, refundPlusGiftWithin } from '../plus/plus-gifts.js';
+import { countPlusStart, type PlusFunnelFrom } from '../plus/funnel.js';
 import { lockStoreTransaction, storeTransactionClosed } from './locks.js';
 import { SubscriptionService } from './subscriptions.js';
 import { bestEffort, type WarnLog } from '../observability/best-effort.js';
@@ -127,7 +128,7 @@ export class IapService {
    * Redeems a store purchase for the account: a pack's Zêr, or a plan's membership. Refused before the store is asked
    * for anyone who may not buy, so a purchase can only land on an account that could have started it.
    */
-  async redeem(userId: string, platform: IapPlatform, token: string, productId: string): Promise<RedeemAnswer> {
+  async redeem(userId: string, platform: IapPlatform, token: string, productId: string, from: PlusFunnelFrom = 'page'): Promise<RedeemAnswer> {
     const refusal = await this.refusal(userId, platform);
     if (refusal === 'off') throw new AppError('IAP_UNAVAILABLE', 503, 'purchases are not available on this deployment yet');
     if (refusal) throw new AppError('PURCHASE_NOT_ALLOWED', 403, 'this account cannot buy in Hevalo', { reason: refusal });
@@ -141,18 +142,19 @@ export class IapService {
     await this.assertOwnPurchase(userId, verified);
     const gift = verified.subscription ? null : plusGiftForProduct(verified.productId);
     if (gift) return redeemPlusGift(this.pool, this.fraud, userId, platform, verified, gift);
-    if (plusPlanForProduct(verified.productId) || verified.subscription) return this.redeemPlan(userId, platform, verified);
+    if (plusPlanForProduct(verified.productId) || verified.subscription) return this.redeemPlan(userId, platform, verified, from);
     return { kind: 'zer', ...(await this.redeemPack(userId, platform, verified)) };
   }
 
-  /** A plan's subscription, kept for the account, and where its membership stands now. */
-  private async redeemPlan(userId: string, platform: IapPlatform, verified: VerifiedReceipt): Promise<RedeemAnswer> {
+  /** A plan's subscription, kept for the account, and where its membership stands now; a new one counts in the members' funnel. */
+  private async redeemPlan(userId: string, platform: IapPlatform, verified: VerifiedReceipt, from: PlusFunnelFrom): Promise<RedeemAnswer> {
     if (!verified.subscription) throw new AppError('INVALID_RECEIPT', 400, 'receipt failed validation');
     // the store's own family sharing stays off for plans (docs/app-store/children-and-selling.md), as Hevalo's family
     // plan covers a family; one shared anyway belongs to its buyer, never to whoever it reached
     if (verified.ownershipType === 'family_shared') throw new AppError('SHARED_PLAN', 409, 'a plan shared by the store belongs to the person who bought it');
-    const kept = await this.subscriptions.keep(platform, verified, userId);
-    return { kind: 'plus', plan: kept!.plan, duplicate: kept!.duplicate, membership: await this.subscriptions.membership(userId) };
+    const kept = (await this.subscriptions.keep(platform, verified, userId))!;
+    if (kept.started) await countPlusStart(this.pool, from, kept.trial).catch(bestEffort(this.log, 'could not count a plan start', { from }));
+    return { kind: 'plus', plan: kept.plan, duplicate: kept.duplicate, membership: await this.subscriptions.membership(userId) };
   }
 
   /** A pack's Zêr, granted once per store transaction. */

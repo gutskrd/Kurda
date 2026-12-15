@@ -236,7 +236,7 @@ describe('Hevalo+ in the shop', () => {
     show(<PlusRow />, checkoutOf());
     expect(screen.getByTestId('shop-plus-offer').textContent).toContain('Members get 1,000 Zêr and 3 bouquets of roses to give every month');
     fireEvent.click(screen.getByRole('button', { name: 'See Hevalo+' }));
-    expect(navigation.navigate).toHaveBeenCalledWith('Plus');
+    expect(navigation.navigate).toHaveBeenCalledWith('Plus', { from: 'shop' });
   });
 
   it('takes a member to where their membership stands instead', () => {
@@ -257,7 +257,7 @@ describe('the Hevalo+ page’s checkout', () => {
     expect(screen.getByTestId('plus-plan-monthly').textContent).toContain('$12.49/mo');
     expect(screen.getByTestId('plus-terms').textContent).toMatch(/^\$0\.99 until .+, then \$12\.49 a month\. Renews automatically until you cancel\.$/);
     fireEvent.click(screen.getByRole('button', { name: 'Get Hevalo+' }));
-    expect(api.buy).toHaveBeenCalledWith(PLUS_PLANS.find((p) => p.id === 'monthly')!.storeId);
+    expect(api.buy).toHaveBeenCalledWith(PLUS_PLANS.find((p) => p.id === 'monthly')!.storeId, undefined);
     expect(screen.getByText(/You pay through your phone’s app store\. Hevalo never sees or stores your card details\./)).toBeTruthy();
   });
 

@@ -4211,7 +4211,7 @@ export const en = {
   'privacy.children.profiles':
     'Children under 13 cannot make an account. A parent can make a child profile for a child of 6 to 12 in the Hevalo app, and the parent’s consent is recorded when they do; we then email the parent to confirm it, with a link to delete the profile. A child profile holds only: a first name or nickname, the month and year of birth, a picture chosen from Hevalo’s own avatars, the child’s learning (lessons, answers, XP, streaks, badges and their garden), how long they use the app each day for the parent’s limits, the phones the child is signed in on, and, if the parent allows reminders, a notification token. Hevalo never asks a child for an email address, phone number, photo, voice recording or location, and keeps no record of the internet address a child uses.',
   'privacy.children.use':
-    'We use this only to run the child’s learning and the parent’s controls. A child cannot chat, post, add friends, write letters or appear in rankings, and plays online only with their family, unless a parent lets them join games without chat using someone else’s code. In those games the other players see only the child’s moves, never their name or picture, and nobody can write to them. Nothing else about a child is shown outside their family. Nothing can be bought on a child profile: a child can only ask, and a parent decides. Children’s data is never used for advertising, never sold and never shared, except with the companies that host Hevalo, send its emails to the parent and deliver its notifications, which may use it only to do that for us.',
+    'We use this only to run the child’s learning and the parent’s controls. A child cannot chat, post, add friends, write letters or appear in rankings, and plays online only in games without chat: games someone in their family hosts, which the host’s friends may also join, and, if a parent allows it, games open to anyone with the code. Anyone outside the family sees only the child’s moves, never their name or picture, and nobody can write to them. Nothing else about a child is shown outside their family. Nothing can be bought on a child profile: a child can only ask, and a parent decides. Children’s data is never used for advertising, never sold and never shared, except with the companies that host Hevalo, send its emails to the parent and deliver its notifications, which may use it only to do that for us.',
   'privacy.children.parents':
     'A parent can see their child’s learning, download all of the child’s data and delete the profile at any time in the app; deleting it removes everything about the child at once and stops anything more being collected. A child profile unused for 12 months is deleted, after we email the parent a month before, and a parent who deletes their own account deletes their children’s profiles with it. Nothing a child did is kept after their profile is deleted, except a record that the parent gave or withdrew consent, without the child’s name or birth date, for three years. Questions or requests about a child’s data can be sent to the email address or phone number at the top of this page.',
   'privacy.processors.lead': 'A few companies work for Hevalo and may use personal data only on our instructions:',
@@ -5514,6 +5514,13 @@ export const en = {
   'notify.plusGift.running': 'It has started.',
   'notify.plusGift.waiting': 'It starts when your current membership ends.',
   'plus.gifted.title': 'Hevalo+ given to you',
+  'plus.member.title': 'You’re a Hevalo+ member',
+  'plus.member.until': 'You’re a member until {date}.',
+  'plus.use.title': 'Make the most of it',
+  'plus.use.host': 'Host a quiz night for up to {count} players',
+  'plus.use.boxReady': 'This month’s members’ box is waiting in the shop',
+  'plus.use.boxNext': 'Your members’ box comes on your first visit each month. A free week doesn’t bring one.',
+  'plus.use.royal': 'Wear your crown, royal frame and gold tag',
   'plus.gifted.month': '1 month from {name}',
   'plus.gifted.year': '1 year from {name}',
   'plus.gifted.running': 'Running until {date}',
@@ -6108,6 +6115,8 @@ export const en = {
   'notify.plusTrialEnds.body': 'Staying with Hevalo+? There’s nothing to do. Not staying? Cancel in your phone’s app store before then and you won’t pay.',
   'notify.plusRenews.title': 'Your Hevalo+ year renews on {date}',
   'notify.plusRenews.body': 'Staying? There’s nothing to do. To change or cancel it, go to your phone’s app store before then.',
+  'notify.plusWeek.title': 'Seven days in a row',
+  'notify.plusWeek.body': 'A whole week of Kurdish, well done. So a busy week won’t break your streak, Hevalo+ members can hold two freezes and bring back a lost streak free once a month. Every lesson stays free either way.',
   'notify.plusRenewsHalf.title': 'Your six months of Hevalo+ renew on {date}',
   'notify.plusAnniversary.title': 'Your Hevalo+ renews every month, next on {date}',
   'notify.plusAnniversary.body': 'A once-a-year note so no charge surprises you. Staying? There’s nothing to do. To change or cancel it, go to your phone’s app store.',

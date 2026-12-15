@@ -171,6 +171,9 @@ export function registerMultiplayerRoutes(server: FastifyInstance, deps: Multipl
   const chatFree = async (id: string): Promise<void> => {
     if (!(await mp.isChatFree(id))) throw gameNotFound();
   };
+  const mayStay = async (id: string, childId: string): Promise<void> => {
+    if (!(await mp.childMayStay(id, childId))) throw gameNotFound();
+  };
 
   app.post(
     '/me/family/quiz/join',
@@ -188,7 +191,7 @@ export function registerMultiplayerRoutes(server: FastifyInstance, deps: Multipl
       async (req) => {
         const { id } = req.params;
         const { v } = req.query;
-        await chatFree(id);
+        await mayStay(id, req.user!.id);
         return (await mp.poll(id, req.user!.id, v, (stop) => req.raw.once('close', stop))) ?? {};
       },
     );
@@ -198,7 +201,7 @@ export function registerMultiplayerRoutes(server: FastifyInstance, deps: Multipl
       { schema: { params: familyParams, body: gameBody }, config: perMinute(TABLE_RATE_LIMITS.play), preHandler: [requireAccount, childOnly] },
       async (req) => {
         const { id } = req.params;
-        await chatFree(id);
+        await mayStay(id, req.user!.id);
         return mp.move(id, req.user!.id, req.body);
       },
     );

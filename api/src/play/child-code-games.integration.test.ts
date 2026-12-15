@@ -57,7 +57,7 @@ describe.skipIf(!DATABASE_URL)('play: a child’s games with a code (integration
     await activate(app, pool, res);
     return { id: res.json().user.id, token: res.json().tokens.accessToken };
   };
-  const call = async (who: User, method: 'GET' | 'POST' | 'PATCH', url: string, payload?: unknown) => {
+  const call = async (who: User, method: 'GET' | 'POST' | 'PATCH' | 'DELETE', url: string, payload?: unknown) => {
     const res = await app.inject({
       method,
       url,
@@ -205,5 +205,65 @@ describe.skipIf(!DATABASE_URL)('play: a child’s games with a code (integration
     expect(parentSees.players.find((p) => !p.isMe)?.name).toBe('Rojîn');
     expect((await call(child, 'POST', `/rhyme/matches/${id}/submissions`, { word: 'welat' })).body.code).toBe('CHILD_PROFILE');
     expect((await call(child, 'POST', `/me/code-games/rhyme/${id}/leave`)).status).toBe(200);
+  });
+
+  it('leaves a stranger’s open game at the next look once the parent turns code games off', async () => {
+    const { parent, child } = await family();
+    await allow(parent, child);
+    const host = await register();
+    const battle = await lobby('wordle-battle', host, 'open');
+    expect((await join(child, battle.code)).status).toBe(200);
+    expect((await call(host, 'POST', `/wordle/battles/${battle.id}/start`)).status).toBe(200);
+    const match = await lobby('rhyme-match', host, 'open');
+    expect((await join(child, match.code)).status).toBe(200);
+    await allow(parent, child, false);
+    // a battle under way: the child is out of it, and gone for good
+    expect((await call(child, 'POST', `/me/code-games/wordle/${battle.id}/guesses`, { word: 'malan' })).status).toBe(404);
+    expect((await call(child, 'GET', `/me/code-games/wordle/${battle.id}`)).status).toBe(404);
+    const seat = await pool.query<{ left_at: Date | null }>(`SELECT left_at FROM wordle_battle_players WHERE battle_id = $1 AND user_id = $2`, [battle.id, child.id]);
+    expect(seat.rows[0]?.left_at).not.toBeNull();
+    // a lobby: the child's seat is given up, and the host sees only themselves
+    expect((await call(child, 'GET', `/me/code-games/rhyme/${match.id}`)).status).toBe(404);
+    const left = await pool.query(`SELECT 1 FROM rhyme_match_players WHERE match_id = $1 AND user_id = $2`, [match.id, child.id]);
+    expect(left.rowCount).toBe(0);
+    expect((await join(child, match.code)).status).toBe(404);
+  });
+
+  it('leaves a game hosted by someone who left the family, and stays in their parent’s own', async () => {
+    const { parent, child } = await family();
+    const aunt = await register();
+    const { code } = (await call(parent, 'POST', '/me/family/invite')).body as { code: string };
+    expect((await call(aunt, 'POST', '/me/family/join', { code })).status).toBe(200);
+    const theirs = await lobby('wordle-battle', aunt, 'friends');
+    expect((await join(child, theirs.code)).status).toBe(200);
+    const ours = await lobby('rhyme-match', parent, 'friends');
+    expect((await join(child, ours.code)).status).toBe(200);
+    expect((await call(aunt, 'POST', '/me/family/leave')).status).toBe(200);
+    expect((await call(child, 'GET', `/me/code-games/wordle/${theirs.id}`)).status).toBe(404);
+    expect((await call(child, 'GET', `/me/code-games/rhyme/${ours.id}`)).status).toBe(200);
+  });
+
+  it('joins their parent’s friends game, known by name, even when the two are in no family', async () => {
+    const { parent, child } = await family();
+    expect((await call(parent, 'DELETE', '/me/family')).status).toBe(200);
+    const { id, code } = await lobby('rhyme-match', parent, 'friends');
+    expect((await join(child, code)).status).toBe(200);
+    const parentSees = (await call(parent, 'GET', `/rhyme/matches/${id}`)).body as { players: Seat[] };
+    expect(parentSees.players.find((p) => !p.isMe)?.name).toBe('Rojîn');
+  });
+
+  it('never joins a stranger’s friends game through a friendship, whatever the switch says', async () => {
+    const { parent, child } = await family();
+    await allow(parent, child);
+    const stranger = await register();
+    // children cannot make friends; a friendship that got there anyway still opens nothing
+    await pool.query(
+      `INSERT INTO friendships (user_lo, user_hi, status, requested_by, responded_at) VALUES (LEAST($1::uuid, $2::uuid), GREATEST($1::uuid, $2::uuid), 'accepted', $1, now())`,
+      [stranger.id, child.id],
+    );
+    for (const game of ['wordle-battle', 'rhyme-match'] as const) {
+      const closed = await lobby(game, stranger, 'friends');
+      expect((await join(child, closed.code)).status, game).toBe(404);
+    }
   });
 });

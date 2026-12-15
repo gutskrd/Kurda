@@ -38,8 +38,9 @@ export interface JoinCheck {
  *   one or walk into one, and no adult is ever in a teen's;
  * - a 'friends' game takes the host's friends and the members of a group chat it was shared into, while the host is
  *   still a member. Every group is private and filled by members' own friends, so this brings no stranger to a child.
- *   A chat-free one also takes the host's family, a child's profile included without its parent's switch, as a family
- *   at one table: the host's friends there see the child as "Player N", and nobody can write to anyone.
+ *   A chat-free one also takes the host's family, and their own children's profiles, as a family at one table: the
+ *   host's friends there see the child as "Player N", and nobody can write to anyone. A child's profile joins a friends
+ *   game only this way, without its parent's switch, whatever friendship or group it might ever be counted in.
  *
  * A game shared into a formerly open group (`groups.privacy` 'open', migration 1751000420000) admits nobody on that
  * account: its members are strangers, and a friends game may hold the host's teenage friend. A host who wants them
@@ -68,6 +69,7 @@ export async function canJoinEach(
     friends: boolean;
     in_group: boolean;
     family: boolean;
+    child: boolean;
   }>(
     `SELECT t.n::int AS n,
        EXISTS (SELECT 1 FROM users u WHERE u.id = t.id AND u.deleted_at IS NULL AND ${meetsStrangersSql('u')}) AS account,
@@ -82,8 +84,10 @@ export async function canJoinEach(
            WHERE gm.group_id = $4 AND gm.user_id = t.id
              AND g.archived_at IS NULL AND g.privacy <> 'open'
              AND EXISTS (SELECT 1 FROM group_members h WHERE h.group_id = $4 AND h.user_id = $3))) AS in_group,
-       EXISTS (SELECT 1 FROM family_members a JOIN family_members b ON b.family_id = a.family_id
-                WHERE a.user_id = t.id AND b.user_id = $3) AS family
+       (EXISTS (SELECT 1 FROM family_members a JOIN family_members b ON b.family_id = a.family_id
+                 WHERE a.user_id = t.id AND b.user_id = $3)
+        OR EXISTS (SELECT 1 FROM child_profiles cp WHERE cp.user_id = t.id AND cp.parent_id = $3)) AS family,
+       EXISTS (SELECT 1 FROM users u WHERE u.id = t.id AND u.kind = 'child') AS child
        FROM unnest($1::uuid[]) WITH ORDINALITY AS t(id, n)`,
     [asked.map((j) => j.id), everyone, game.hostId, game.chatGroupId],
   );
@@ -92,6 +96,7 @@ export async function canJoinEach(
     const id = asked[r.n - 1]!.id;
     if (r.blocked) allowed.set(id, false);
     else if (game.access === 'open') allowed.set(id, playersWrite(game.game) ? r.same_band : r.account);
+    else if (r.child) allowed.set(id, id === game.hostId || (r.family && !playersWrite(game.game)));
     else allowed.set(id, id === game.hostId || r.friends || r.in_group || (r.family && !playersWrite(game.game)));
   }
   return joiners.map((j) => !j.removed && allowed.get(j.id) === true);
@@ -179,7 +184,9 @@ export async function identities(
                                     WHERE (w.id = ANY($2::uuid[]) OR w.id = $1::uuid) AND w.deleted_at IS NULL
                                       AND ${playBandSql('w')} IS DISTINCT FROM '${ADULT_PLAY_BAND}'))
                   OR EXISTS (SELECT 1 FROM family_members fa JOIN family_members fb ON fb.family_id = fa.family_id
-                              WHERE fa.user_id = u.id AND fb.user_id = $1))
+                              WHERE fa.user_id = u.id AND fb.user_id = $1)
+                  OR EXISTS (SELECT 1 FROM child_profiles cp
+                              WHERE (cp.user_id = u.id AND cp.parent_id = $1) OR (cp.user_id = $1 AND cp.parent_id = u.id)))
                  AND NOT EXISTS (
                    SELECT 1 FROM blocks b
                     WHERE (b.blocker_id = $1 AND b.blocked_id = u.id) OR (b.blocker_id = u.id AND b.blocked_id = $1))))`,

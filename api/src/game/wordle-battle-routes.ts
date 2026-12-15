@@ -101,10 +101,12 @@ export function registerWordleBattleRoutes(server: FastifyInstance, deps: Omit<W
     if (req.user?.child !== true) throw gameNotFound();
   };
   const ways = [
-    { base: '/wordle/battles', pre: [requireAccount] },
-    { base: '/me/code-games/wordle', pre: [requireAccount, childOnly] },
+    { base: '/wordle/battles', pre: [requireAccount], child: false },
+    { base: '/me/code-games/wordle', pre: [requireAccount, childOnly], child: true },
   ];
-  for (const { base, pre } of ways) {
+  // On the child's paths every look and move first asks whether the child may still be in the game (`childMayStay`).
+  for (const { base, pre, child } of ways) {
+    const gone = async (id: string, userId: string): Promise<boolean> => child && !(await battles.childMayStay(id, userId));
     /**
      * Leave a lobby (a host leaving calls it off) or a battle under way (finished where you stand, so the others stop
      * waiting).
@@ -121,6 +123,7 @@ export function registerWordleBattleRoutes(server: FastifyInstance, deps: Omit<W
       { schema: { params: idParam, body: guessBody }, config: { rateLimit: { max: 60, windowMs: 60_000 } }, preHandler: pre },
       async (req, reply) => {
         const { word } = req.body;
+        if (await gone(req.params.id, req.user!.id)) return notFound(reply);
         const res = await battles.guess(req.params.id, req.user!.id, word);
         if (res.ok) return res.battle;
         return guessError(reply, res.reason);
@@ -132,6 +135,7 @@ export function registerWordleBattleRoutes(server: FastifyInstance, deps: Omit<W
      * latecomer gets 409 GAME_STARTED.
      */
     app.get(`${base}/:id`, { schema: { params: idParam }, config: { skipValidation: true }, preHandler: pre }, async (req, reply) => {
+      if (await gone(req.params.id, req.user!.id)) return notFound(reply);
       const res = await battles.read(req.params.id, req.user!.id);
       if (res.ok) return res.battle;
       if (res.reason === 'started') {

@@ -108,6 +108,8 @@ describe('the privacy policy on children', () => {
     expect(en['privacy.children.profiles']).toMatch(/never asks a child for an email address, phone number, photo, voice recording or location/);
     expect(en['privacy.children.use']).toMatch(/never used for advertising, never sold/);
     expect(en['privacy.children.use']).toMatch(/Nothing can be bought on a child profile/);
+    expect(en['privacy.children.use']).toMatch(/plays online only in games without chat: games someone in their family hosts/);
+    expect(en['privacy.children.use']).toMatch(/Anyone outside the family sees only the child’s moves, never their name or picture/);
     expect(en['privacy.children.parents']).toMatch(/unused for 12 months is deleted/);
   });
 

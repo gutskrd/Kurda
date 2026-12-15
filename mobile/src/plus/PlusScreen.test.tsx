@@ -7,12 +7,12 @@ vi.mock('expo-linear-gradient', () => import('../reports/testing/stubs'));
 vi.mock('react-native-safe-area-context', () => import('../reports/testing/stubs'));
 vi.mock('../auth/AuthContext', () => import('../reports/testing/auth'));
 vi.mock('../theme/Pressable', () => import('../testing/reach'));
-import { cleanup, fireEvent, screen, within } from '@testing-library/react';
+import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import type { PlusMembershipView } from '@kurda/shared';
 import { beforeEach } from 'vitest';
 import { renderWithProviders } from '../reports/testing/harness';
 import { patchReactNativeWeb } from '../reports/testing/rnWebPatches';
-import { testAuth } from '../reports/testing/auth';
+import { fakeClient, ok, testAuth } from '../reports/testing/auth';
 import { forgetReach } from '../testing/reach';
 import { PlusScreen } from './PlusScreen';
 import { CheckoutContextProvider, type CheckoutApi } from '../checkout/CheckoutProvider';
@@ -49,9 +49,11 @@ patchReactNativeWeb({ reduceMotion: true });
 beforeEach(() => {
   testAuth.user.knownAdult = true;
 });
+const firstClient = testAuth.client;
 afterEach(() => {
   cleanup();
   forgetReach();
+  testAuth.client = firstClient;
   testAuth.user.kind = undefined;
   testAuth.user.knownAdult = undefined;
   testAuth.user.road = undefined;
@@ -84,7 +86,7 @@ describe('the Hevalo+ page on the phone', () => {
     const checkout = euroCheckout();
     renderWithProviders(
       <CheckoutContextProvider value={checkout}>
-        <PlusScreen onClose={() => undefined} />
+        <PlusScreen onClose={() => undefined} from="letters" />
       </CheckoutContextProvider>,
     );
     expect(screen.getByText('Take Kurdish with you, in your own style')).toBeTruthy();
@@ -101,7 +103,10 @@ describe('the Hevalo+ page on the phone', () => {
     expect(screen.getByTestId('plus-plan-monthly').getAttribute('aria-checked')).toBe('true');
     expect(screen.getByTestId('plus-plan-yearly').textContent).toBe('12 monthsSave 47%€77.99 a year€6.50/mo');
     fireEvent.click(screen.getByRole('button', { name: 'Start my free week' }));
-    expect(checkout.buy).toHaveBeenCalledWith('app.hevalo.plus.monthly');
+    expect(checkout.buy).toHaveBeenCalledWith('app.hevalo.plus.monthly', 'letters');
+    // the page's opening is counted once, credited to where it was opened from
+    const views = (testAuth.client as unknown as { calls: { method: string; path: string; body?: { from?: string } }[] }).calls.filter((c) => c.path === '/me/plus/views');
+    expect(views.filter((c) => c.body?.from === 'letters')).toEqual([{ method: 'POST', path: '/me/plus/views', body: { platform: 'web', from: 'letters' } }]);
   });
 
   it('leads with the family plan for someone learning with or for their family', () => {
@@ -212,6 +217,58 @@ describe('the Hevalo+ page on the phone', () => {
       </CheckoutContextProvider>,
     );
     expect(screen.queryByTestId('plus-gifted')).toBeNull();
+  });
+
+  it('leads a member from each perk to where it is used, and the family plan’s owner to their family', async () => {
+    const base = euroCheckout();
+    const box = { month: '2026-12', zer: 300, item: null, seen: false };
+    testAuth.client = fakeClient({ 'GET /me/members-box': ok({ box, freeGifts: 3 }), 'POST /me/plus/views': ok({}) });
+    const sub = { plan: 'family' as const, productId: 'app.hevalo.family.yearly', platform: 'apple' as const, state: 'active' as const, autoRenews: true, expiresAt: '2027-12-01T00:00:00.000Z' };
+    const membership: PlusMembershipView = { member: true, until: sub.expiresAt, via: 'store', subscription: sub };
+    const onGo = vi.fn();
+    renderWithProviders(
+      <CheckoutContextProvider value={{ ...base, state: { ...base.state, membership } }}>
+        <PlusScreen onClose={() => undefined} onGo={onGo} from="host" />
+      </CheckoutContextProvider>,
+    );
+    const perks = screen.getByTestId('plus-perks');
+    expect(within(perks).getByRole('heading', { name: 'Make the most of it' })).toBeTruthy();
+    // what brought them here leads, as for someone deciding
+    expect(within(perks).getAllByRole('link')[0]?.getAttribute('aria-label')).toBe('Host a quiz night for up to 50 players');
+    await waitFor(() => expect(screen.getByTestId('plus-use-box')).toBeTruthy());
+    for (const place of ['offline', 'host', 'family', 'box', 'royal'] as const) fireEvent.click(screen.getByTestId(`plus-use-${place}`));
+    expect(onGo.mock.calls.map(([place]) => place)).toEqual(['offline', 'host', 'family', 'box', 'royal']);
+    expect(screen.getByText('This month’s members’ box is waiting in the shop')).toBeTruthy();
+  });
+
+  it('says when the box comes to a member without one this month, and offers no family link to a plan for one', async () => {
+    const base = euroCheckout();
+    const client = fakeClient({ 'GET /me/members-box': ok({ box: null, freeGifts: 3 }), 'POST /me/plus/views': ok({}) });
+    testAuth.client = client;
+    const sub = { plan: 'yearly' as const, productId: 'app.hevalo.plus.yearly', platform: 'apple' as const, state: 'active' as const, autoRenews: true, expiresAt: '2027-12-01T00:00:00.000Z' };
+    renderWithProviders(
+      <CheckoutContextProvider value={{ ...base, state: { ...base.state, membership: { member: true, until: sub.expiresAt, via: 'store', subscription: sub } } }}>
+        <PlusScreen onClose={() => undefined} onGo={() => undefined} />
+      </CheckoutContextProvider>,
+    );
+    await waitFor(() => expect(client.calls.some((c) => c.path === '/me/members-box')).toBe(true));
+    expect(screen.getByText('Your members’ box comes on your first visit each month. A free week doesn’t bring one.')).toBeTruthy();
+    expect(screen.queryByTestId('plus-use-box')).toBeNull();
+    expect(screen.queryByTestId('plus-use-family')).toBeNull();
+    expect(screen.getByTestId('plus-use-host')).toBeTruthy();
+  });
+
+  it('asks nothing of the box and links nowhere for someone who is not a member', () => {
+    const client = fakeClient({ 'POST /me/plus/views': ok({}) });
+    testAuth.client = client;
+    renderWithProviders(
+      <CheckoutContextProvider value={euroCheckout()}>
+        <PlusScreen onClose={() => undefined} onGo={() => undefined} />
+      </CheckoutContextProvider>,
+    );
+    expect(within(screen.getByTestId('plus-perks')).queryAllByRole('link')).toHaveLength(0);
+    expect(screen.queryByText('Make the most of it')).toBeNull();
+    expect(client.calls.some((c) => c.path === '/me/members-box')).toBe(false);
   });
 
   it('never shows itself to a child’s profile', () => {

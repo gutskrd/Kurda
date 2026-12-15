@@ -4102,7 +4102,7 @@ export const tr: Catalogue = {
   'privacy.children.profiles':
     '13 yaşından küçük çocuklar hesap açamaz. Bir ebeveyn, Hevalo uygulamasında 6 ile 12 yaş arasındaki bir çocuk için çocuk profili oluşturabilir ve bunu yaptığında ebeveynin rızası kaydedilir; ardından rızayı onaylaması için ebeveyne, profili silmeye yarayan bir bağlantı içeren bir e-posta göndeririz. Bir çocuk profili yalnızca şunları içerir: bir ad ya da takma ad, doğum ayı ve yılı, Hevalo’nun kendi avatarlarından seçilmiş bir resim, çocuğun öğrenmesi (dersler, cevaplar, XP, seriler, rozetler ve bahçesi), ebeveynin koyduğu sınırlar için uygulamayı her gün ne kadar kullandığı, çocuğun giriş yaptığı telefonlar ve ebeveyn hatırlatıcılara izin verirse bir bildirim jetonu. Hevalo bir çocuktan asla e-posta adresi, telefon numarası, fotoğraf, ses kaydı ya da konum istemez ve bir çocuğun kullandığı internet adresini hiçbir yerde kaydetmez.',
   'privacy.children.use':
-    'Bunları yalnızca çocuğun öğrenmesini ve ebeveyn denetimini yürütmek için kullanırız. Bir çocuk sohbet edemez, gönderi paylaşamaz, arkadaş ekleyemez, mektup yazamaz ya da sıralamalarda görünemez; ebeveyni başka birinin koduyla sohbetsiz oyunlara katılmasına izin vermedikçe yalnızca ailesiyle çevrim içi oynar. Bu oyunlarda diğer oyuncular yalnızca çocuğun hamlelerini görür, adını ya da resmini asla görmez ve kimse ona yazamaz. Bir çocukla ilgili başka hiçbir şey ailesi dışında gösterilmez. Bir çocuk profilinde hiçbir şey satın alınamaz: çocuk yalnızca isteyebilir, kararı ebeveyn verir. Çocukların verileri asla reklam için kullanılmaz, asla satılmaz ve asla paylaşılmaz; tek istisna, Hevalo’yu barındıran, e-postalarını ebeveyne gönderen ve bildirimlerini ileten şirketlerdir ve bunlar da verileri yalnızca bu işi bizim için yapmak üzere kullanabilir.',
+    'Bunları yalnızca çocuğun öğrenmesini ve ebeveyn denetimini yürütmek için kullanırız. Bir çocuk sohbet edemez, gönderi paylaşamaz, arkadaş ekleyemez, mektup yazamaz ya da sıralamalarda görünemez; çevrim içi yalnızca sohbetsiz oyunlar oynar: ailesinden birinin kurduğu ve kurucunun arkadaşlarının da katılabileceği oyunlar ile, ebeveyni izin verirse, kodu olan herkese açık oyunlar. Aile dışındaki herkes yalnızca çocuğun hamlelerini görür, adını ya da resmini asla görmez ve kimse ona yazamaz. Bir çocukla ilgili başka hiçbir şey ailesi dışında gösterilmez. Bir çocuk profilinde hiçbir şey satın alınamaz: çocuk yalnızca isteyebilir, kararı ebeveyn verir. Çocukların verileri asla reklam için kullanılmaz, asla satılmaz ve asla paylaşılmaz; tek istisna, Hevalo’yu barındıran, e-postalarını ebeveyne gönderen ve bildirimlerini ileten şirketlerdir ve bunlar da verileri yalnızca bu işi bizim için yapmak üzere kullanabilir.',
   'privacy.children.parents':
     'Bir ebeveyn uygulamada istediği zaman çocuğunun öğrenmesini görebilir, çocuğun tüm verilerini indirebilir ve profili silebilir; silmek, çocukla ilgili her şeyi bir anda kaldırır ve o andan itibaren hiçbir veri toplanmaz. 12 ay kullanılmayan bir çocuk profili, ebeveyne bir ay önceden e-posta gönderdikten sonra silinir; kendi hesabını silen bir ebeveyn de çocuklarının profillerini onunla birlikte siler. Profili silindikten sonra çocuğun yaptığı hiçbir şey saklanmaz; tek istisna, ebeveynin rıza verdiğini ya da geri çektiğini gösteren, çocuğun adını ya da doğum tarihini içermeyen ve üç yıl saklanan bir kayıttır. Bir çocuğun verileriyle ilgili soru ya da talepler bu sayfanın en üstündeki e-posta adresine ya da telefon numarasına iletilebilir.',
   'privacy.processors.lead': 'Birkaç şirket Hevalo için çalışır ve kişisel verileri yalnızca bizim talimatlarımızla kullanabilir:',
@@ -5419,6 +5419,13 @@ export const tr: Catalogue = {
   'notify.plusGift.running': 'Başladı.',
   'notify.plusGift.waiting': 'Mevcut üyeliğin bitince başlar.',
   'plus.gifted.title': 'Sana hediye edilen Hevalo+',
+  'plus.member.title': 'Hevalo+ üyesisin',
+  'plus.member.until': '{date} tarihine kadar üyesin.',
+  'plus.use.title': 'Üyeliğinden en iyi şekilde yararlan',
+  'plus.use.host': '{count} oyuncuya kadar bir bilgi yarışması gecesi düzenle',
+  'plus.use.boxReady': 'Bu ayın üye kutusu mağazada seni bekliyor',
+  'plus.use.boxNext': 'Üye kutun her ay ilk ziyaretinde gelir. Ücretsiz hafta kutu getirmez.',
+  'plus.use.royal': 'Tacını, kraliyet çerçeveni ve altın etiketini tak',
   'plus.gifted.month': '{name} kişisinden 1 ay',
   'plus.gifted.year': '{name} kişisinden 1 yıl',
   'plus.gifted.running': '{date} tarihine kadar geçerli',
@@ -6012,6 +6019,8 @@ export const tr: Catalogue = {
   'notify.plusTrialEnds.body': 'Hevalo+ ile devam mı? Hiçbir şey yapmana gerek yok. Devam etmeyeceksen o tarihten önce telefonunun uygulama mağazasından iptal et, ödeme yapmazsın.',
   'notify.plusRenews.title': 'Hevalo+ yılın {date} tarihinde yenileniyor',
   'notify.plusRenews.body': 'Devam mı? Hiçbir şey yapmana gerek yok. Değiştirmek ya da iptal etmek için o tarihten önce telefonunun uygulama mağazasına git.',
+  'notify.plusWeek.title': 'Üst üste yedi gün',
+  'notify.plusWeek.body': 'Koca bir hafta Kürtçe, tebrikler! Yoğun bir hafta serini bozmasın diye Hevalo+ üyeleri iki seri kalkanı saklayabilir ve ayda bir kez kaybolan bir seriyi ücretsiz geri getirebilir. Her ders her durumda ücretsiz kalır.',
   'notify.plusRenewsHalf.title': 'Hevalo+ altı ayın {date} tarihinde yenileniyor',
   'notify.plusAnniversary.title': 'Hevalo+ her ay yenileniyor, bir sonraki kez {date} tarihinde',
   'notify.plusAnniversary.body': 'Hiçbir ödeme seni şaşırtmasın diye yılda bir kez hatırlatıyoruz. Devam mı? Hiçbir şey yapmana gerek yok. Değiştirmek ya da iptal etmek için telefonunun uygulama mağazasına git.',

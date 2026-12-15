@@ -212,9 +212,10 @@ function gardenText(data: Record<string, unknown>, t: Translate): { title: strin
 
 /**
  * A free week about to end, a Hevalo+ year or six months about to renew, or a monthly plan's yearly note, with the day it
- * happens in the reader's own calendar words.
+ * happens in the reader's own calendar words; and the one note after a first week-long streak.
  */
 function plusText(data: Record<string, unknown>, t: Translate, locale: string): { title: string; body: string } | null {
+  if (data.kind === 'plus_week') return { title: t('notifications.plusWeek.title'), body: t('notifications.plusWeek.body') };
   if (!isPlusReminder(data)) return null;
   const at = typeof data.at === 'string' ? new Date(data.at) : null;
   if (!at || Number.isNaN(at.getTime())) return null;

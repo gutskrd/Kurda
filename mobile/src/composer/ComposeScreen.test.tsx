@@ -577,7 +577,7 @@ describe('a slideshow', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Add pictures' }));
     expect(await screen.findByText('Hevalo+ members can add up to 30 pictures to a post.')).toBeTruthy();
     fireEvent.click(screen.getByRole('link', { name: 'About Hevalo+' }));
-    expect(navigation.navigate).toHaveBeenCalledWith('Plus');
+    expect(navigation.navigate).toHaveBeenCalledWith('Plus', { from: 'composer' });
   });
 
   it('tells a known adult the checkout lets buy, at the end of the text, that Hevalo+ members can write fifty thousand', async () => {
@@ -590,7 +590,7 @@ describe('a slideshow', () => {
     fireEvent.change(box, { target: { value: 'a'.repeat(3_000) } });
     expect(screen.getByText('Hevalo+ members can write up to 50,000 characters in a post.')).toBeTruthy();
     fireEvent.click(within(screen.getByTestId('composer-plus-longer')).getByRole('link', { name: 'About Hevalo+' }));
-    expect(navigation.navigate).toHaveBeenCalledWith('Plus');
+    expect(navigation.navigate).toHaveBeenCalledWith('Plus', { from: 'composer' });
   });
 
   it('lets someone with Hevalo+ write fifty thousand, and never offers it to them', async () => {

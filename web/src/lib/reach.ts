@@ -236,6 +236,8 @@ export const LARGE_ENOUGH = [
   '.mkp-fact--link',
   // A Hevalo+ plan, a card the column wide and over 90px tall (plus/plus.css).
   '.plus-plan',
+  // A member's perk that leads where it is used, a row the card wide and at least 48px tall (plus/plus.css).
+  '.plus-perk-link',
   // The gift wall's gold ribbon and its rows of givers, the column wide and at least 48px tall, and its tiles, square and
   // a quarter of the column or more (profile/gift-wall.css).
   '.gwall-plus',

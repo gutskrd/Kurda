@@ -95,9 +95,43 @@ describe('Analytics', () => {
       on('GET', /^\/admin\/analytics\/funnel/, json({ steps })),
       on('GET', /^\/admin\/analytics\/retention/, json({ cohorts })),
       on('GET', /^\/admin\/analytics\/learning/, json({ days: learningDays, cohorts: learningCohorts })),
+      on('GET', /^\/admin\/analytics\/plus/, json({ rows: plusRows })),
       on('POST', '/admin/analytics/refresh', json({ ok: true })),
     );
   }
+
+  const none = { ios: 0, android: 0, web: 0 };
+  const plusRows = [
+    { from: 'host', views: { ios: 30, android: 10, web: 5 }, starts: 2, trials: 1 },
+    { from: 'shop', views: none, starts: 0, trials: 0 },
+    { from: 'page', views: { ios: 0, android: 0, web: 4 }, starts: 1, trials: 0 },
+  ];
+
+  it('shows the Hevalo+ funnel by where the plan page was opened, leaving out places nobody opened it from', async () => {
+    answers();
+    renderUi(<Analytics />);
+    const section = await screen.findByRole('region', { name: 'Hevalo+ funnel' });
+    const rows = within(section).getAllByRole('row').map((r) => [...r.children].map((c) => c.textContent));
+    expect(rows).toEqual([
+      ['Opened from', 'Phone looks', 'Website looks', 'Plans begun', 'Free weeks', 'Per phone look'],
+      ['Quiz room full', '40', '5', '2', '1', '5.0%'],
+      ['Opened plainly, or from an older app', '0', '4', '1', '0', '—'],
+    ]);
+    expect(within(section).getByText('Begun per phone look').closest('.stat')!.textContent).toContain('7.5%');
+  });
+
+  it('leaves the rest of the page standing when the server does not count the funnel yet', async () => {
+    fakeApi(
+      on('GET', /^\/admin\/analytics\/activity/, json({ points: activity })),
+      on('GET', /^\/admin\/analytics\/funnel/, json({ steps })),
+      on('GET', /^\/admin\/analytics\/retention/, json({ cohorts })),
+      on('GET', /^\/admin\/analytics\/learning/, json({ days: learningDays, cohorts: learningCohorts })),
+      on('GET', /^\/admin\/analytics\/plus/, failure(404, 'NOT_FOUND', 'no such route')),
+    );
+    renderUi(<Analytics />);
+    expect(await screen.findByText('The server does not count this yet.')).toBeInTheDocument();
+    expect(screen.getByText('Active per day')).toBeInTheDocument();
+  });
 
   it('shows each number beside the same number for the days before, and the funnels in words', async () => {
     answers();

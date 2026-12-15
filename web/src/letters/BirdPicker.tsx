@@ -108,7 +108,7 @@ export function BirdPicker({
       <div className="letters-picker-actions">
         {price === null ? (
           offerPlus && (
-            <Link to="/app/plus" className="btn btn-secondary letters-write">
+            <Link to="/app/plus?from=letters" className="btn btn-secondary letters-write">
               <MembersIcon size={16} />
               {t('shop.plus.see')}
             </Link>

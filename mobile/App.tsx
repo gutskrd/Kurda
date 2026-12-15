@@ -434,6 +434,13 @@ function SignedInRoot() {
               from={route.params?.from}
               onClose={() => (navigation.canGoBack() ? navigation.goBack() : navigation.navigate('Tabs', { screen: 'Learn' }))}
               onHistory={() => navigation.navigate('SettingsPage', { page: 'purchases' })}
+              onGo={(place) => {
+                if (place === 'offline') navigation.navigate('Downloads');
+                else if (place === 'host') navigation.navigate('Quiz');
+                else if (place === 'family') navigation.navigate('SettingsPage', { page: 'family' });
+                else if (place === 'box') navigation.navigate('Shop');
+                else navigation.navigate('EditProfile');
+              }}
             />
           )}
         </RootStack.Screen>

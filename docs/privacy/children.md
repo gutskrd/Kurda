@@ -39,12 +39,15 @@ internal operations, and is disclosed to no third party beyond service providers
   make information public, the consent method must be raised to one COPPA accepts for disclosure, and separate consent
   asked. Today neither happens.
 - A child plays with others only in games joined by code where nobody writes to anyone: quiz night, last letter,
-  who-am-I, word battle and rhyme match. Without the parent’s say, only a game someone in the family hosts for friends
-  and family. Games with a code are off until the parent turns them on on the child’s page; then the child may also
-  join anyone’s open game of these kinds, with a code someone else gives them. Anyone outside the family sees
-  “Player N” and the child’s answers, never a name, picture or account id, and nobody can write to the child, so no
-  personal information leaves the family; the switch is the parent’s own yes for open games, and turning it off keeps
-  the child out of them again.
+  who-am-I, word battle and rhyme match. Without the parent’s say, only a game the parent or someone in the family
+  hosts for friends and family; a friendship or a group never lets a child into anyone else’s. Games with a code are
+  off until the parent turns them on on the child’s page; then the child may also join anyone’s open game of these
+  kinds, with a code someone else gives them. Anyone outside the family sees “Player N” and the child’s answers, never
+  a name, picture or account id, and nobody can write to the child, so no personal information leaves the family; the
+  switch is the parent’s own yes for open games. Turning it off keeps the child out of them again: every time the
+  child’s phone looks at or plays a game that is not over, the server asks the join rule afresh, so a child already
+  in an open game, or in a game hosted by someone who has left the family, leaves it at once and it is gone for them
+  (`childMayStay`, mp/service.ts and play/lobby.ts).
 
 ## 3. Risks and what reduces them
 

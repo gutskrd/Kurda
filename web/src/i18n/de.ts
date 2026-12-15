@@ -4119,7 +4119,7 @@ export const de: Catalogue = {
   'privacy.children.profiles':
     'Kinder unter 13 können kein Konto anlegen. Ein Elternteil kann in der Hevalo-App ein Kinderprofil für ein Kind von 6 bis 12 anlegen, und seine Einwilligung wird dabei festgehalten; danach schicken wir dem Elternteil eine E-Mail zur Bestätigung, mit einem Link zum Löschen des Profils. Ein Kinderprofil enthält nur: einen Vornamen oder Spitznamen, Monat und Jahr der Geburt, ein Bild aus Hevalos eigenen Avataren, den Lernfortschritt des Kindes (Lektionen, Antworten, XP, Serien, Abzeichen und seinen Garten), wie lange es die App jeden Tag nutzt, für die Limits der Eltern, die Handys, auf denen das Kind angemeldet ist, und, wenn das Elternteil Erinnerungen erlaubt, ein Mitteilungs-Token. Hevalo fragt ein Kind nie nach E-Mail-Adresse, Telefonnummer, Foto, Sprachaufnahme oder Standort und hält nicht fest, welche Internetadresse ein Kind nutzt.',
   'privacy.children.use':
-    'Wir nutzen das nur, um das Lernen des Kindes und die Elternkontrolle zu betreiben. Ein Kind kann nicht chatten, posten, Freunde hinzufügen, Briefe schreiben oder in Ranglisten erscheinen und spielt online nur mit seiner Familie, es sei denn, ein Elternteil erlaubt ihm, mit dem Code einer anderen Person an Spielen ohne Chat teilzunehmen. In diesen Spielen sehen die anderen nur die Spielzüge des Kindes, nie seinen Namen oder sein Bild, und niemand kann ihm schreiben. Sonst wird nichts über ein Kind außerhalb seiner Familie gezeigt. Auf einem Kinderprofil lässt sich nichts kaufen: Ein Kind kann nur fragen, und ein Elternteil entscheidet. Daten von Kindern werden nie für Werbung genutzt, nie verkauft und nie weitergegeben, außer an die Unternehmen, die Hevalo hosten, seine E-Mails an das Elternteil verschicken und seine Mitteilungen zustellen – und die dürfen sie nur nutzen, um genau das für uns zu tun.',
+    'Wir nutzen das nur, um das Lernen des Kindes und die Elternkontrolle zu betreiben. Ein Kind kann nicht chatten, posten, Freunde hinzufügen, Briefe schreiben oder in Ranglisten erscheinen und spielt online nur Spiele ohne Chat: Spiele, bei denen jemand aus seiner Familie Gastgeber ist und auch dessen Freunde mitspielen können, und, wenn ein Elternteil es erlaubt, Spiele, die allen mit dem Code offenstehen. Wer nicht zur Familie gehört, sieht nur die Spielzüge des Kindes, nie seinen Namen oder sein Bild, und niemand kann ihm schreiben. Sonst wird nichts über ein Kind außerhalb seiner Familie gezeigt. Auf einem Kinderprofil lässt sich nichts kaufen: Ein Kind kann nur fragen, und ein Elternteil entscheidet. Daten von Kindern werden nie für Werbung genutzt, nie verkauft und nie weitergegeben, außer an die Unternehmen, die Hevalo hosten, seine E-Mails an das Elternteil verschicken und seine Mitteilungen zustellen – und die dürfen sie nur nutzen, um genau das für uns zu tun.',
   'privacy.children.parents':
     'Ein Elternteil kann in der App jederzeit den Lernfortschritt seines Kindes sehen, alle Daten des Kindes herunterladen und das Profil löschen; das Löschen entfernt alles über das Kind auf einmal, und danach wird nichts mehr erhoben. Ein Kinderprofil, das 12 Monate nicht genutzt wurde, wird gelöscht, nachdem wir dem Elternteil einen Monat vorher eine E-Mail geschickt haben, und wer als Elternteil das eigene Konto löscht, löscht damit auch die Profile seiner Kinder. Nach dem Löschen eines Kinderprofils bleibt nichts von dem erhalten, was das Kind getan hat, außer einem Nachweis, dass das Elternteil eingewilligt oder die Einwilligung widerrufen hat, ohne Namen oder Geburtsdatum des Kindes, für drei Jahre. Fragen oder Anliegen zu den Daten eines Kindes kannst du an die E-Mail-Adresse oder Telefonnummer oben auf dieser Seite richten.',
   'privacy.processors.lead': 'Einige wenige Unternehmen arbeiten für Hevalo und dürfen personenbezogene Daten nur nach unseren Weisungen verwenden:',
@@ -5435,6 +5435,13 @@ export const de: Catalogue = {
   'notify.plusGift.running': 'Es hat begonnen.',
   'notify.plusGift.waiting': 'Es beginnt, wenn deine jetzige Mitgliedschaft endet.',
   'plus.gifted.title': 'Dir geschenktes Hevalo+',
+  'plus.member.title': 'Du bist Mitglied bei Hevalo+',
+  'plus.member.until': 'Du bist bis {date} Mitglied.',
+  'plus.use.title': 'Hol das Beste raus',
+  'plus.use.host': 'Veranstalte einen Quizabend für bis zu {count} Leute',
+  'plus.use.boxReady': 'Die Mitgliederbox dieses Monats wartet im Shop auf dich',
+  'plus.use.boxNext': 'Deine Mitgliederbox kommt jeden Monat bei deinem ersten Besuch. Eine Gratiswoche bringt keine.',
+  'plus.use.royal': 'Trag deine Krone, deinen königlichen Rahmen und deinen goldenen Tag',
   'plus.gifted.month': '1 Monat von {name}',
   'plus.gifted.year': '1 Jahr von {name}',
   'plus.gifted.running': 'Läuft bis {date}',
@@ -6030,6 +6037,8 @@ export const de: Catalogue = {
   'notify.plusTrialEnds.body': 'Du bleibst bei Hevalo+? Dann musst du nichts tun. Wenn nicht, kündige vorher im App-Store deines Handys und du zahlst nichts.',
   'notify.plusRenews.title': 'Dein Hevalo+-Jahr verlängert sich am {date}',
   'notify.plusRenews.body': 'Du bleibst? Dann musst du nichts tun. Zum Ändern oder Kündigen gehst du vorher in den App-Store deines Handys.',
+  'notify.plusWeek.title': 'Sieben Tage in Folge',
+  'notify.plusWeek.body': 'Eine ganze Woche Kurdisch, stark! Damit eine volle Woche deine Serie nicht abreißen lässt, können Hevalo+-Mitglieder zweimal Serienschutz bereithalten und einmal im Monat eine verlorene Serie kostenlos zurückholen. Jede Lektion bleibt so oder so kostenlos.',
   'notify.plusRenewsHalf.title': 'Dein Hevalo+-Halbjahr verlängert sich am {date}',
   'notify.plusAnniversary.title': 'Dein Hevalo+ verlängert sich jeden Monat, als Nächstes am {date}',
   'notify.plusAnniversary.body': 'Einmal im Jahr eine Erinnerung, damit dich keine Abbuchung überrascht. Du bleibst? Dann musst du nichts tun. Zum Ändern oder Kündigen gehst du in den App-Store deines Handys.',

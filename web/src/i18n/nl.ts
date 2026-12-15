@@ -4103,7 +4103,7 @@ export const nl: Catalogue = {
   'privacy.children.profiles':
     'Kinderen onder de 13 kunnen geen account aanmaken. Een ouder kan in de Hevalo-app een kinderprofiel maken voor een kind van 6 tot 12, en de toestemming van de ouder wordt daarbij vastgelegd; daarna mailen we de ouder om die te bevestigen, met een link om het profiel te verwijderen. Een kinderprofiel bevat alleen: een voornaam of bijnaam, de maand en het jaar van geboorte, een afbeelding gekozen uit Hevalo’s eigen avatars, de leervoortgang van het kind (lessen, antwoorden, XP, reeksen, badges en de eigen tuin), hoe lang het kind de app elke dag gebruikt, voor de limieten van de ouder, de telefoons waarop het kind is ingelogd en, als de ouder herinneringen toestaat, een meldingstoken. Hevalo vraagt een kind nooit om een e-mailadres, telefoonnummer, foto, spraakopname of locatie, en houdt niet bij welk internetadres een kind gebruikt.',
   'privacy.children.use':
-    'We gebruiken dit alleen voor het leren van het kind en het ouderlijk toezicht. Een kind kan niet chatten, posten, vrienden toevoegen, brieven schrijven of in ranglijsten verschijnen, en speelt online alleen met het eigen gezin, tenzij een ouder het kind met de code van iemand anders laat meedoen aan spellen zonder chat. In die spellen zien de andere spelers alleen de zetten van het kind, nooit de naam of afbeelding, en niemand kan het kind iets schrijven. Verder wordt niets over een kind buiten het gezin getoond. Op een kinderprofiel kan niets gekocht worden: een kind kan het alleen vragen, en een ouder beslist. Gegevens van kinderen worden nooit gebruikt voor advertenties, nooit verkocht en nooit gedeeld, behalve met de bedrijven die Hevalo hosten, de e-mails ervan naar de ouder sturen en de meldingen ervan bezorgen, en die mogen ze alleen gebruiken om dat voor ons te doen.',
+    'We gebruiken dit alleen voor het leren van het kind en het ouderlijk toezicht. Een kind kan niet chatten, posten, vrienden toevoegen, brieven schrijven of in ranglijsten verschijnen, en speelt online alleen spellen zonder chat: spellen waarvan iemand uit het gezin de spelleider is en waaraan ook vrienden van de spelleider kunnen meedoen, en, als een ouder het toestaat, spellen die openstaan voor iedereen met de code. Wie niet tot het gezin hoort, ziet alleen de zetten van het kind, nooit de naam of afbeelding, en niemand kan het kind iets schrijven. Verder wordt niets over een kind buiten het gezin getoond. Op een kinderprofiel kan niets gekocht worden: een kind kan het alleen vragen, en een ouder beslist. Gegevens van kinderen worden nooit gebruikt voor advertenties, nooit verkocht en nooit gedeeld, behalve met de bedrijven die Hevalo hosten, de e-mails ervan naar de ouder sturen en de meldingen ervan bezorgen, en die mogen ze alleen gebruiken om dat voor ons te doen.',
   'privacy.children.parents':
     'Een ouder kan op elk moment in de app de leervoortgang van het kind zien, alle gegevens van het kind downloaden en het profiel verwijderen; verwijderen wist meteen alles over het kind, en daarna wordt er niets meer verzameld. Een kinderprofiel dat 12 maanden niet gebruikt is, wordt verwijderd, nadat we de ouder een maand van tevoren hebben gemaild, en een ouder die het eigen account verwijdert, verwijdert daarmee ook de profielen van de kinderen. Na het verwijderen van een kinderprofiel wordt niets bewaard van wat het kind deed, behalve een registratie dat de ouder toestemming gaf of introk, zonder naam of geboortedatum van het kind, gedurende drie jaar. Met vragen of verzoeken over de gegevens van een kind kun je terecht bij het e-mailadres of telefoonnummer bovenaan deze pagina.',
   'privacy.processors.lead': 'Een paar bedrijven werken voor Hevalo en mogen persoonsgegevens alleen volgens onze instructies gebruiken:',
@@ -5424,6 +5424,13 @@ export const nl: Catalogue = {
   'notify.plusGift.running': 'Het is begonnen.',
   'notify.plusGift.waiting': 'Het begint als je huidige lidmaatschap afloopt.',
   'plus.gifted.title': 'Hevalo+ die je cadeau kreeg',
+  'plus.member.title': 'Je bent lid van Hevalo+',
+  'plus.member.until': 'Je bent lid tot {date}.',
+  'plus.use.title': 'Haal er alles uit',
+  'plus.use.host': 'Organiseer een quizavond voor maximaal {count} spelers',
+  'plus.use.boxReady': 'De ledenbox van deze maand ligt voor je klaar in de winkel',
+  'plus.use.boxNext': 'Je ledenbox komt elke maand bij je eerste bezoek. Een gratis week brengt er geen.',
+  'plus.use.royal': 'Draag je kroon, koninklijke lijst en gouden tag',
   'plus.gifted.month': '1 maand van {name}',
   'plus.gifted.year': '1 jaar van {name}',
   'plus.gifted.running': 'Loopt tot {date}',
@@ -6018,6 +6025,8 @@ export const nl: Catalogue = {
   'notify.plusTrialEnds.body': 'Blijf je bij Hevalo+? Dan hoef je niets te doen. Zo niet, zeg dan vóór die tijd op in de appwinkel van je telefoon en je betaalt niets.',
   'notify.plusRenews.title': 'Je Hevalo+-jaar wordt op {date} verlengd',
   'notify.plusRenews.body': 'Blijf je? Dan hoef je niets te doen. Wil je het wijzigen of opzeggen, ga dan vóór die tijd naar de appwinkel van je telefoon.',
+  'notify.plusWeek.title': 'Zeven dagen op rij',
+  'notify.plusWeek.body': 'Een hele week Koerdisch, goed gedaan! Zodat een drukke week je reeks niet breekt, kunnen Hevalo+-leden twee bevriezingen bewaren en één keer per maand een verloren reeks gratis terughalen. Elke les blijft hoe dan ook gratis.',
   'notify.plusRenewsHalf.title': 'Je Hevalo+-halfjaar wordt op {date} verlengd',
   'notify.plusAnniversary.title': 'Je Hevalo+ wordt elke maand verlengd, de volgende keer op {date}',
   'notify.plusAnniversary.body': 'Eén keer per jaar een herinnering, zodat geen betaling je verrast. Blijf je? Dan hoef je niets te doen. Wil je het wijzigen of opzeggen, ga dan naar de appwinkel van je telefoon.',

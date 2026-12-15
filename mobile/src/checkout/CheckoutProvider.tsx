@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useMemo, useRef, useSyncExternalStore, type ReactNode } from 'react';
-import { PLUS_ON_SALE, ZER_ON_SALE, ZER_PACKS, minorDigits, packZer } from '@kurda/shared';
+import { PLUS_ON_SALE, ZER_ON_SALE, ZER_PACKS, minorDigits, packZer, type PlusFrom } from '@kurda/shared';
 import { useAuth } from '../auth/AuthContext';
 import { isKnownAdult } from '../gifts/nudges';
 import { Checkout, CLOSED, type CheckoutState } from './checkout';
@@ -14,7 +14,8 @@ import { setStoreRate } from '../shop/value';
 
 export interface CheckoutApi {
   state: CheckoutState;
-  buy: (productId: string) => void;
+  /** `from`: where the plan page was opened, credited when a plan begins */
+  buy: (productId: string, from?: PlusFrom) => void;
   restore: () => void;
   manage: () => void;
   /** the store's own sheet for an offer code */
@@ -78,7 +79,7 @@ export function CheckoutProvider({ children }: { children: ReactNode }): React.J
     () =>
       checkout
         ? {
-            buy: (id) => void checkout.buy(id),
+            buy: (id, from) => void checkout.buy(id, from),
             restore: () => void checkout.restore(),
             manage: () => void checkout.manage(),
             redeemCode: () => void checkout.redeemCode(),
