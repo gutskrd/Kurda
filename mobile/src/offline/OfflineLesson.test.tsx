@@ -227,6 +227,27 @@ describe('hearts in a downloaded lesson', () => {
     expect(value.finish).toHaveBeenCalledTimes(1);
     expect(client.calls.some((c) => c.path.includes('/potion') || c.path.includes('/restart') || c.path === '/me/potions')).toBe(false);
   });
+
+  it('leaves them out of a download made in a learner’s first week, so any number of mistakes still finishes', async () => {
+    testAuth.client = fakeClient(away);
+    const value = play(offline({ load: vi.fn(async () => ({ ...pack(four), hearts: false })) }));
+    for (const shown of ['Water a?', 'Water b?', 'Water c?', 'Water d?']) {
+      expect(await screen.findByText(shown)).toBeTruthy();
+      await choose('nan');
+    }
+    // The missed ones come round again, and right second tries finish the lesson.
+    for (let i = 0; i < 8; i += 1) {
+      const next = await screen.findByText(/^(Lesson done|One more try)/);
+      if (next.textContent === 'Lesson done') break;
+      await choose('av');
+    }
+    expect(await screen.findByText('Lesson done')).toBeTruthy();
+    expect(screen.queryByText('Out of hearts')).toBeNull();
+    expect(screen.queryByRole('button', { name: /hearts left/ })).toBeNull();
+    const sent = vi.mocked(value.finish).mock.calls[0]![0] as FinishedAttempt;
+    expect(sent.hearts).toBeUndefined();
+    expect(sent.answers).toHaveLength(4);
+  });
 });
 
 describe('a lesson that is not downloaded, with no connection', () => {

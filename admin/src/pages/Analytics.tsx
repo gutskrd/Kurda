@@ -24,6 +24,55 @@ export interface RetentionPoint {
   rate: number;
 }
 
+/** The early learning marks the server counts for everyone who started on a day. */
+export type LearningMeasure = 'first_lesson' | 'learned_d1' | 'back_d1_2' | 'three_days_week1' | 'learned_d7' | 'second_week' | 'learned_d30';
+export interface LearningCohort {
+  cohortDay: string;
+  measure: LearningMeasure;
+  cohortSize: number;
+  reached: number;
+}
+/** A day's learning totals; one not kept for that day is absent. */
+interface LearningDay {
+  day: string;
+  learners?: number;
+  reminders_sent?: number;
+  reminders_followed?: number;
+  repairs?: number;
+  freezes_used?: number;
+}
+
+/** The week-one marks shown first, in the order a new learner meets them. */
+const WEEK_ONE: ReadonlyArray<{ measure: LearningMeasure; label: string }> = [
+  { measure: 'first_lesson', label: 'Learned the day they started' },
+  { measure: 'back_d1_2', label: 'Learned on day 1 or 2' },
+  { measure: 'three_days_week1', label: 'Learned on 3 days of week one' },
+  { measure: 'second_week', label: 'Learned in their second week' },
+];
+
+/** Of everyone who started in the range, the share who reached a mark (start days too young for it left out). */
+export function markAt(cohorts: readonly LearningCohort[], measure: LearningMeasure): { rate: number; people: number } | null {
+  const at = cohorts.filter((c) => c.measure === measure && c.cohortSize > 0);
+  const people = at.reduce((n, c) => n + c.cohortSize, 0);
+  if (people === 0) return null;
+  return { rate: at.reduce((n, c) => n + c.reached, 0) / people, people };
+}
+
+/** The learning-return marks as retention points, so the same grid shows who came back to learn on day 1, 7 and 30. */
+export function learningRetention(cohorts: readonly LearningCohort[]): RetentionPoint[] {
+  const dayOf: Partial<Record<LearningMeasure, number>> = { learned_d1: 1, learned_d7: 7, learned_d30: 30 };
+  return cohorts.flatMap((c) => {
+    const dayN = dayOf[c.measure];
+    return dayN === undefined ? [] : [{ cohortDay: c.cohortDay, dayN, cohortSize: c.cohortSize, retained: c.reached, rate: c.cohortSize > 0 ? c.reached / c.cohortSize : 0 }];
+  });
+}
+
+/** A day total summed over the range; null when no day in it kept that total. */
+function sumOf(days: readonly LearningDay[], key: Exclude<keyof LearningDay, 'day'>): number | null {
+  const kept = days.filter((d) => d[key] !== undefined);
+  return kept.length === 0 ? null : kept.reduce((n, d) => n + (d[key] ?? 0), 0);
+}
+
 function ymd(d: Date): string {
   return d.toISOString().slice(0, 10);
 }
@@ -106,14 +155,15 @@ export function Analytics(): React.JSX.Element {
     const q = `from=${from}&to=${to}`;
     // The same number of days just before, to compare with.
     const before = `from=${daysBefore(from, days)}&to=${daysBefore(from, 1)}`;
-    const [a, p, on, le, re] = await Promise.all([
+    const [a, p, on, le, re, lr] = await Promise.all([
       api<{ points: ActivityPoint[] }>(`/admin/analytics/activity?${q}`),
       api<{ points: ActivityPoint[] }>(`/admin/analytics/activity?${before}`),
       api<{ steps: FunnelStep[] }>(`/admin/analytics/funnel?${q}&name=onboarding`),
       api<{ steps: FunnelStep[] }>(`/admin/analytics/funnel?${q}&name=lesson`),
       api<{ cohorts: RetentionPoint[] }>(`/admin/analytics/retention?${q}`),
+      api<{ days: LearningDay[]; cohorts: LearningCohort[] }>(`/admin/analytics/learning?${q}`),
     ]);
-    return { activity: a.points, previous: p.points, onboarding: on.steps, lesson: le.steps, retention: re.cohorts };
+    return { activity: a.points, previous: p.points, onboarding: on.steps, lesson: le.steps, retention: re.cohorts, learning: lr };
   }, [from, to]);
 
   async function refreshRollups(): Promise<void> {
@@ -138,7 +188,7 @@ export function Analytics(): React.JSX.Element {
     <div>
       <PageHeader
         title="Analytics"
-        subtitle="Active people, sign-ups, funnels and retention, each beside the same number for the period before."
+        subtitle="Active people, sign-ups, funnels, retention and learning, each beside the same number for the period before."
         actions={
           <Button icon="refresh" onClick={() => void refreshRollups()} busy={refreshing}>
             {refreshing ? 'Working out…' : 'Recount'}
@@ -215,6 +265,8 @@ export function Analytics(): React.JSX.Element {
           </div>
 
           <Retention points={d.retention} />
+
+          <Learning days={d.learning.days} cohorts={d.learning.cohorts} />
         </>
       )}
     </div>
@@ -289,6 +341,52 @@ export function Bars({ points, unit, total: showTotal = true }: { points: Array<
   );
 }
 
+/**
+ * Whether new learners come back to learn, from the learning the server keeps rather than app opens: the week-one marks,
+ * learners per day, the learning-return grid and how reminders and streak help are used. Children's profiles are not
+ * counted, and the reminder and freeze totals start from the day they began to be kept.
+ */
+function Learning({ days, cohorts }: { days: readonly LearningDay[]; cohorts: readonly LearningCohort[] }): React.JSX.Element {
+  const sent = sumOf(days, 'reminders_sent');
+  const followed = sumOf(days, 'reminders_followed');
+  const repairs = sumOf(days, 'repairs');
+  const freezes = sumOf(days, 'freezes_used');
+  return (
+    <>
+      <Section title="Week one" description="Of the people who started on a day in this range, the share who reached each step of a first learning week. Children’s profiles are not counted.">
+        <div className="stats is-flat">
+          {WEEK_ONE.map(({ measure, label }) => {
+            const r = markAt(cohorts, measure);
+            return <Stat key={measure} label={label} value={r ? `${Math.round(r.rate * 100)}%` : '—'} hint={r ? `of ${r.people.toLocaleString()}` : 'Too soon'} />;
+          })}
+        </div>
+      </Section>
+
+      <Section title="Learners per day" description="People who finished a lesson, a practice or a story that day.">
+        <Bars points={days.filter((p) => p.learners !== undefined).map((p) => ({ day: p.day, value: p.learners ?? 0 }))} unit="learners" />
+      </Section>
+
+      <Retention
+        points={learningRetention(cohorts)}
+        title="Came back to learn"
+        description="Of the people who started on a day, the share who learned again a day, a week and a month later."
+      />
+
+      <Section title="Reminders and streak help">
+        <div className="stats is-flat">
+          <Stat
+            label="Reminders followed by learning"
+            value={sent && followed !== null ? `${Math.round((followed / sent) * 100)}%` : '—'}
+            hint={sent ? `of ${sent.toLocaleString()} sent, within two hours` : 'None counted in this range'}
+          />
+          <Stat label="Streaks repaired" value={repairs === null ? '—' : repairs.toLocaleString()} />
+          <Stat label="Freezes used" value={freezes === null ? '—' : freezes.toLocaleString()} hint={freezes === null ? 'Counted from the day this began' : undefined} />
+        </div>
+      </Section>
+    </>
+  );
+}
+
 function Funnel({ title, description, steps }: { title: string; description: string; steps: FunnelStep[] }): React.JSX.Element {
   const top = steps[0]?.users ?? 0;
   return (
@@ -324,7 +422,15 @@ function Funnel({ title, description, steps }: { title: string; description: str
  * Retention as a grid that fits a phone: a row per join day, newest first, a column per day after (1, 7, 30), each
  * cell the shaded share who came back, totals on top. Fourteen rows at first.
  */
-export function Retention({ points }: { points: readonly RetentionPoint[] }): React.JSX.Element {
+export function Retention({
+  points,
+  title = 'Retention',
+  description = 'Of the people who joined on a day, the share who came back a day, a week and a month later.',
+}: {
+  points: readonly RetentionPoint[];
+  title?: string;
+  description?: string;
+}): React.JSX.Element {
   const [all, setAll] = useState(false);
   const dayNs = [...new Set(points.map((p) => p.dayN))].sort((a, b) => a - b);
   const cohorts = [...new Set(points.map((p) => p.cohortDay))].sort((a, b) => b.localeCompare(a));
@@ -334,7 +440,7 @@ export function Retention({ points }: { points: readonly RetentionPoint[] }): Re
   const after = (n: number): string => (n === 1 ? 'Next day' : n === 7 ? 'After a week' : n === 30 ? 'After a month' : `Day ${n}`);
 
   return (
-    <Section title="Retention" description="Of the people who joined on a day, the share who came back a day, a week and a month later.">
+    <Section title={title} description={description}>
       {cohorts.length === 0 ? (
         <EmptyState title="No group has been around long enough in this range." compact icon="chart" />
       ) : (
@@ -345,7 +451,7 @@ export function Retention({ points }: { points: readonly RetentionPoint[] }): Re
               return <Stat key={n} label={after(n)} value={r ? `${Math.round(r.rate * 100)}%` : '—'} hint={r ? `of ${r.people.toLocaleString()}` : 'Too soon'} />;
             })}
           </div>
-          <div className="cohorts" role="table" aria-label="Retention by the day people joined" style={{ '--cohort-cols': dayNs.length } as React.CSSProperties}>
+          <div className="cohorts" role="table" aria-label={`${title} by the day people joined`} style={{ '--cohort-cols': dayNs.length } as React.CSSProperties}>
             <div className="cohort-row is-head" role="row">
               <span role="columnheader">Joined</span>
               {dayNs.map((n) => (

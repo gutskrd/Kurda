@@ -80,6 +80,11 @@ export function registerContentAdminRoutes(
     return lesson;
   });
 
+  /** How each exercise has gone for learners: first answers, the share right first time, and how hard against the course. */
+  app.get('/admin/content/lessons/:id/record', { schema: { params: idParam }, ...guardNoValidation }, async (req) => {
+    return content.record(req.params.id);
+  });
+
   app.put(
     '/admin/content/lessons/:id',
     { schema: { params: idParam, body: updateBody }, preHandler: guard.preHandler },

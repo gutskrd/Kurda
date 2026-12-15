@@ -29,7 +29,7 @@ import {
 import { useMotionAlive } from '../../a11y/useMotionAlive';
 import { useReducedMotion } from '../../a11y/useReducedMotion';
 import { useCelebrationHold } from '../../badges/BadgeCelebrationHost';
-import { haptic } from '../../feedback/haptics';
+import { haptic, stayStill } from '../../feedback/haptics';
 import { playSound } from '../../feedback/sounds';
 import { sayReactionLater } from '../../characters/reactions';
 import { useI18n } from '../../i18n/I18nContext';
@@ -47,7 +47,6 @@ import { ConfettiBurst, GlowRing, SoftGlow, useCelebration } from '../../theme/C
 import { Fire } from '../../theme/Fire';
 import { display } from '../../theme/fonts';
 import { ClayButton } from '../../theme/glass';
-import { Icon } from '../../theme/Icon';
 import { duration, easeOut } from '../../theme/motion';
 import { useTheme } from '../../theme/ThemeProvider';
 import { layout, radii, spacing, typography } from '../../theme/tokens';
@@ -71,8 +70,11 @@ const MEDAL_FOOT = '50% 88%';
 const MEDAL_RING = 150;
 const MEDAL_GLOW = 240;
 const MEDAL_REACH = 120;
-/** A week day's medal or date. */
+/** A week day's medal or date, and the ice medal before the freezes. */
 const DAY = 36;
+const FREEZE_MEDAL = 36;
+/** The ice medal's blue (shared art/medals.ts), so the freeze bar reads as the freeze's. */
+const ICE = '#6fb6ec';
 /** Durations: the number's roll, the words reaching full ink, today's medal popping in, and the card opening. */
 const ROLL_MS = 480;
 const INK_MS = 260;
@@ -485,7 +487,11 @@ function StreakWeekScreen({
 
   /** A tap on the card while it plays: everything to its end state at once. */
   const finish = useCallback(() => {
-    if (settled) return;
+    // A tap on a card already finished changes nothing, so it is not felt either.
+    if (settled) {
+      stayStill();
+      return;
+    }
     playing.current?.stop();
     clock.setValue(plan.overMs);
     moment.skip();
@@ -517,13 +523,15 @@ function StreakWeekScreen({
       <ScrollView contentContainerStyle={styles.weekBody}>
         {/* A tap anywhere finishes it; screen readers skip it and read the card's final state. */}
         <Pressable onPress={finish} accessible={false} focusable={false} style={styles.weekTap} testID="streak-card">
-          {/* A quiet panel holding the hour's painting over the card, the medal standing between them half over the card's edge. */}
-          <Animated.View style={[styles.panel, { backgroundColor: colors.controlTrack, opacity: show.open, transform: [{ translateY: risen(show.open) }] }]}>
+          {/* One card: the hour's painting across its top, the medal standing on the painting's foot, the streak and the week under it. */}
+          <Animated.View
+            style={[styles.panel, { backgroundColor: colors.surface, opacity: show.open, transform: [{ translateY: risen(show.open) }] }]}
+          >
             {/* The painting waits here for the day's work rather than over Home. */}
             <Animated.View style={{ opacity: stay }}>
               <TodayScene hour={hour} foot />
             </Animated.View>
-            <View style={[styles.card, { backgroundColor: colors.surface }]}>
+            <View style={styles.card}>
               {/* A picture beside the words that say it, so not read twice. */}
               <View style={styles.medal} accessibilityElementsHidden importantForAccessibility="no-hide-descendants" testID="streak-medal">
                 <Animated.View style={[styles.medalGlow, { opacity: show.glow }]} pointerEvents="none">
@@ -586,7 +594,13 @@ function StreakWeekScreen({
       <Animated.View style={[styles.bar, { paddingBottom: bottom, opacity: show.onward, transform: [{ translateY: risen(show.onward) }] }]} testID="streak-onward">
         {/* On milestone days, a quiet Share over the way on, which keeps the foot of the screen. */}
         {streakMilestone(day) ? <ShareWin text={streakShare(t, locale, day)} testID="streak-share" /> : null}
-        <ClayButton label={t(goalDone ? 'lesson.streak.seeYou' : 'common.continue')} tone="primary" size="large" onPress={onward} />
+        {/* A learner's very first streak day asks for tomorrow rather than just moving on. */}
+        <ClayButton
+          label={t(speech.mood === 'start' ? 'lesson.streak.promise' : goalDone ? 'lesson.streak.seeYou' : 'common.continue')}
+          tone="primary"
+          size="large"
+          onPress={onward}
+        />
       </Animated.View>
     </View>
   );
@@ -711,13 +725,20 @@ function FreezeLine({ streak, filled }: { streak: Streak; filled: Clocked }): Re
         : t('lesson.streak.freezeReady', { count: formatNumber(freeze.count, locale) })
       : t('lesson.streak.freeze', { done: formatNumber(freeze.done, locale), per: formatNumber(freeze.per, locale) });
   return (
-    <View style={styles.freeze} accessible accessibilityLabel={words}>
-      <View style={[styles.freezeHead, { flexDirection: dir.row }]}>
-        <Icon name="ice" size={18} color={colors.textSecondary} />
+    // A row of its own under the card: the ice medal, then the words with the way to the next freeze under them.
+    <View
+      style={[styles.freeze, { flexDirection: dir.row, backgroundColor: colors.surface }]}
+      accessible
+      accessibilityLabel={words}
+    >
+      <DayMedalArt kind="frozen" size={FREEZE_MEDAL} label="" />
+      <View style={styles.freezeBody}>
         <Text style={[styles.freezeText, dir.text, { color: colors.textPrimary }]}>{words}</Text>
-      </View>
-      <View style={[styles.track, { backgroundColor: colors.controlTrack }]} onLayout={(e) => setWidth(e.nativeEvent.layout.width)}>
-        <Animated.View style={[styles.fill, { backgroundColor: colors.gold, opacity: width > 0 ? 1 : 0, transform: [{ translateX }] }]} />
+        {freeze.kind === 'toward' ? (
+          <View style={[styles.track, { backgroundColor: colors.controlTrack }]} onLayout={(e) => setWidth(e.nativeEvent.layout.width)}>
+            <Animated.View style={[styles.fill, { backgroundColor: ICE, opacity: width > 0 ? 1 : 0, transform: [{ translateX }] }]} />
+          </View>
+        ) : null}
       </View>
     </View>
   );
@@ -733,8 +754,8 @@ const styles = StyleSheet.create({
   grew: { maxWidth: 320, fontSize: typography.sizes.text, fontWeight: typography.weights.bold, lineHeight: 28, textAlign: 'center', marginTop: spacing.md, paddingHorizontal: layout.gutter },
   weekBody: { flexGrow: 1, justifyContent: 'center', paddingHorizontal: layout.gutter, paddingVertical: spacing.md, maxWidth: layout.column, width: '100%', alignSelf: 'center' },
   weekTap: { gap: spacing.md },
-  panel: { gap: spacing.sm, borderRadius: radii.xl, padding: spacing.sm },
-  card: { alignItems: 'center', borderRadius: radii.lg, paddingTop: MEDAL / 2 + spacing.sm, paddingBottom: spacing.ml, paddingHorizontal: spacing.sm },
+  panel: { borderRadius: radii.xl },
+  card: { alignItems: 'center', paddingTop: MEDAL / 2 + spacing.sm, paddingBottom: spacing.ml, paddingHorizontal: spacing.md },
   cardWords: { alignSelf: 'stretch', alignItems: 'center', gap: spacing.xs + 2 },
   // Half over the card's top edge.
   medal: { position: 'absolute', top: -MEDAL / 2, alignSelf: 'center', width: MEDAL, height: MEDAL },
@@ -758,10 +779,17 @@ const styles = StyleSheet.create({
   dayRing: { borderWidth: 2 },
   dayDate: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold, fontVariant: ['tabular-nums'] },
   dayGone: { opacity: 0.7 },
-  freeze: { alignSelf: 'stretch', gap: spacing.sm },
-  freezeHead: { alignItems: 'center', gap: spacing.sm },
-  freezeText: { flex: 1, fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
-  track: { height: 10, borderRadius: radii.pill, overflow: 'hidden' },
+  freeze: {
+    alignSelf: 'stretch',
+    alignItems: 'center',
+    gap: spacing.md,
+    paddingVertical: spacing.md,
+    paddingHorizontal: spacing.ml,
+    borderRadius: radii.lg,
+  },
+  freezeBody: { flex: 1, gap: spacing.sm },
+  freezeText: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
+  track: { height: 8, borderRadius: radii.pill, overflow: 'hidden' },
   fill: { width: '100%', height: '100%', borderRadius: radii.pill },
   bar: { paddingHorizontal: layout.gutter, paddingTop: spacing.sm, gap: spacing.sm },
 });

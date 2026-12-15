@@ -635,6 +635,33 @@
 .quest-row + .quest-row.is-done {
   border-top-color: transparent;
 }
+/* What the quest asks, with what its chest holds at the far end, over the chest. */
+.quest-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+.quest-holds {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  color: var(--ink-3);
+  font-size: var(--text);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.3;
+}
+.quest-hold {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.quest-hold.is-potion {
+  margin-block: -3px;
+}
 .quest-ask {
   margin: 0;
   color: var(--ink);

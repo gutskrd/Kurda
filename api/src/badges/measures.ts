@@ -283,10 +283,12 @@ export const MEASURES: Readonly<Record<string, Measure>> = {
   review_items_remembered: count(
     `SELECT count(*) AS n FROM review_items WHERE user_id = $1 AND repetitions >= 2 AND interval_days >= 6`,
   ),
+  // every item a lesson played right, its reviews included, so right reviews never make up for a missed item
   perfect_lessons: count(
     `SELECT count(*) AS n FROM lesson_sessions ls
       WHERE ls.user_id = $1 AND ls.completed_at IS NOT NULL AND ls.total_count > 0
-        AND (SELECT count(*) FROM session_answers a WHERE a.session_id = ls.id AND a.accepted) >= ls.total_count`,
+        AND (SELECT count(*) FROM session_answers a WHERE a.session_id = ls.id AND a.accepted)
+            >= ls.total_count + (SELECT count(*) FROM lesson_session_reviews v WHERE v.session_id = ls.id)`,
   ),
   review_answers: count(
     `SELECT count(*) AS n FROM practice_answers a JOIN practice_sessions s ON s.id = a.session_id

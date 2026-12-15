@@ -55,7 +55,7 @@ export function UnitDownload({
   if (!offline?.supported || lessonIds.length === 0) return null;
   if (!offline.member) {
     if (!current || !plusOfferAllowed(user)) return null;
-    return <Line icon="lock" words={t('offline.locked')} tint={colors.textSecondary} onPress={() => navigation.navigate('Plus')} testID="unit-download-locked" />;
+    return <Line icon="lock" words={t('offline.locked')} tint={colors.textSecondary} onPress={() => navigation.navigate('Plus', { from: 'offline' })} testID="unit-download-locked" />;
   }
 
   const state = offline.stateOf(unitId, lessonIds);

@@ -304,6 +304,7 @@ describe('the start', () => {
       minutes: 10,
       answers: 4,
       access: 'friends',
+      hostPlays: true,
     });
   });
 

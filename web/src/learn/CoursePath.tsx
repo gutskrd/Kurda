@@ -59,6 +59,9 @@ const STAMP_SETTLE_MS = 450;
 /** Room over a stop for the bubble standing on it, when the banner brings it to just under itself. */
 const BUBBLE_ROOM = 56;
 
+/** How long Learn waits before offering the test that finds the learner's place, so a road just sealed is seen first. */
+const PLACE_AFTER_MS = 1400;
+
 /** The section a stop is in, from 0; null for no stop. */
 function sectionOf(path: Path<SkillNode>, key: string | null): number | null {
   if (!key) return null;
@@ -83,6 +86,7 @@ export function CoursePath({
   showHeader = true,
   home = null,
   given,
+  findPlace = null,
 }: {
   courseId: string;
   showHeader?: boolean;
@@ -92,6 +96,11 @@ export function CoursePath({
    * that failed there (`null`) is fetched here, so the path can say so and retry.
    */
   given?: { map: Map | null; courses: CourseSummary[]; due: ApiState<PracticeDue> };
+  /**
+   * For someone who said they read some Kurdish (shared `findsPlaceFirst`): once the path is drawn, the test into the
+   * first later chapter opens by itself, after the road's seal has had its moment; `onOffered` records that it was.
+   */
+  findPlace?: { onOffered: () => void } | null;
 }): React.JSX.Element {
   const t = useT();
   const locale = useLocale();
@@ -112,6 +121,7 @@ export function CoursePath({
   const [openKey, setOpenKey] = useState<string | null>(null);
   const [guide, setGuide] = useState<{ skills: SkillNode[]; label: string } | null>(null);
   const [jumpTo, setJumpTo] = useState<Unit | null>(null);
+  const [placing, setPlacing] = useState(false);
   const [away, setAway] = useState<'up' | 'down' | null>(null);
   const pathRef = useRef<HTMLDivElement>(null);
   const scrolled = useRef(false);
@@ -171,6 +181,26 @@ export function CoursePath({
     const played = ret ? (ret.changes.ring[0]?.key ?? ret.changes.finished[0] ?? ret.from) : null;
     nodeOf(played ?? path.focus)?.scrollIntoView?.({ block: 'center', behavior: reduceMotion || ret ? 'auto' : 'smooth' });
   }, [path, nodeOf, reduceMotion, ret, showHeader]);
+
+  // The test that finds the learner's place: the nearest chapter a test can open.
+  const placeTarget = path?.units.find((u) => u.jump) ?? null;
+  const offerPlace = findPlace?.onOffered ?? null;
+  const placeOffered = useRef(false);
+  useEffect(() => {
+    // A course with no test to offer leaves the offer for the road that has one.
+    if (!offerPlace || !placeTarget || placeOffered.current) return;
+    const timer = window.setTimeout(
+      () => {
+        placeOffered.current = true;
+        offerPlace();
+        setPlacing(true);
+        setJumpTo(placeTarget);
+      },
+      reduceMotion ? 0 : PLACE_AFTER_MS,
+    );
+    return () => window.clearTimeout(timer);
+  }, [offerPlace, placeTarget, reduceMotion]);
+
   const movesOn = (ret?.changes.current ?? null) !== null;
   useEffect(() => {
     if (step === STEP.bubble && movesOn && path?.focus) nodeOf(path.focus)?.scrollIntoView?.({ block: 'center', behavior: 'smooth' });
@@ -563,7 +593,16 @@ export function CoursePath({
       )}
 
       <GuideSheet guide={guide} onClose={() => setGuide(null)} />
-      <JumpSheet unit={jumpTo} courseId={data.course.id} from={home ?? `/app/learn/course/${encodeURIComponent(courseId)}`} onClose={() => setJumpTo(null)} />
+      <JumpSheet
+        unit={jumpTo}
+        courseId={data.course.id}
+        from={home ?? `/app/learn/course/${encodeURIComponent(courseId)}`}
+        lead={placing ? t('coursemap.jump.placeLead') : null}
+        onClose={() => {
+          setJumpTo(null);
+          setPlacing(false);
+        }}
+      />
     </div>
   );
 }

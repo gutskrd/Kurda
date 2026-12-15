@@ -9,6 +9,7 @@ import {
   repairOpen,
   repairStanding,
   streakMilestonesBetween,
+  winBackSessions,
   winsBack,
   type RecentDay,
   type RepairRefusal,
@@ -25,6 +26,7 @@ import {
   dayDiff,
   EMPTY_TALLY,
   grantFreeze,
+  inFirstMonth,
   localDate,
   maxFreezesFor,
   RECENT_DAYS,
@@ -47,8 +49,10 @@ export interface StreakSummary {
   current: number;
   longest: number;
   freezes: number;
-  /** The most freezes this learner may hold, for drawing empty places: one, two for a Hevalo+ member, never fewer than held. */
+  /** The most freezes this learner may hold, for drawing empty places: one, two for a Hevalo+ member or in the first month, never fewer than held. */
   maxFreezes: number;
+  /** A learner without Hevalo+ in their first month, who has room for two freezes until it ends. */
+  firstMonth: boolean;
   /** 'YYYY-MM-DD' in the user's tz, or null if never active */
   lastActiveOn: string | null;
   /** Days with a finished lesson or practice session, ever; shown beside the streak because a missed day never takes it away. */
@@ -58,7 +62,7 @@ export interface StreakSummary {
   sessionsPerFreeze: number;
   /** The missed day the last freeze covered ('YYYY-MM-DD' in the user's zone), or null, so an app can say once the streak was kept. */
   freezeUsedOn: string | null;
-  /** The ended streak that can still be won back: its length, today's sessions toward it, and when the offer ends; null when there is none. */
+  /** The ended streak that can still be won back: its length, the sessions since toward it, and when the offer ends; null when there is none. */
   repair: StreakRepairOffer | null;
   /** The ended run's restore, when one brought it back: how long it was and on which of the learner's days, so an app can say once that it is back. */
   restored: { days: number; on: string } | null;
@@ -115,14 +119,24 @@ interface StreakRow {
   sessions_today: number;
 }
 
-/** A learner's row as the service uses it: the run, the tally, today's sessions, and whether they are a Hevalo+ member. */
+/** A learner's row as the service uses it: the run, the tally, the win-back count, membership, and when they joined. */
 interface Loaded {
   state: StreakState;
   tally: LearningTally;
-  /** lessons and practice sessions finished on `sessionsOn`, toward winning an ended run back */
-  sessionsOn: string | null;
-  sessionsToday: number;
+  /**
+   * The running count of lessons and practice sessions toward winning an ended run back and the last day it counted,
+   * kept in the sessions_today and sessions_on columns; `winBackSessions` reads it against the run on offer.
+   */
+  winBack: { on: string | null; sessions: number };
   premiumUntil: Date | null;
+  joined: Date | null;
+}
+
+/** The most freezes this learner may hold at `now`, and whether that is the first month's room rather than Hevalo+'s. */
+function freezeRoom(loaded: Pick<Loaded, 'premiumUntil' | 'joined'>, now: Date): { max: number; firstMonth: boolean } {
+  const plus = isPremiumActive(loaded.premiumUntil, now);
+  const firstMonth = inFirstMonth(loaded.joined, now);
+  return { max: maxFreezesFor(plus, firstMonth), firstMonth: firstMonth && !plus };
 }
 
 const EMPTY: StreakState = { currentStreak: 0, longestStreak: 0, lastActiveOn: null, freezes: 0 };
@@ -157,13 +171,14 @@ function rowToTally(row: StreakRow | undefined): LearningTally {
   };
 }
 
-function toSummary(s: StreakState, t: LearningTally, plus: boolean, repair: StreakRepairOffer | null): StreakSummary {
+function toSummary(s: StreakState, t: LearningTally, room: { max: number; firstMonth: boolean }, repair: StreakRepairOffer | null): StreakSummary {
   const restoredOn = s.ended?.restoredOn ?? null;
   return {
     current: s.currentStreak,
     longest: s.longestStreak,
     freezes: s.freezes,
-    maxFreezes: Math.max(maxFreezesFor(plus), s.freezes),
+    maxFreezes: Math.max(room.max, s.freezes),
+    firstMonth: room.firstMonth,
     lastActiveOn: s.lastActiveOn,
     daysLearned: t.daysLearned,
     freezeProgress: t.freezeProgress,
@@ -239,13 +254,13 @@ export class StreakService {
    */
   private async load(executor: Executor, userId: string, opts: { lock?: boolean } = {}): Promise<Loaded> {
     if (opts.lock) await executor.query(`SELECT 1 FROM user_streaks WHERE user_id = $1 FOR UPDATE`, [userId]);
-    const res = await executor.query<StreakRow & { premium_until: Date | null }>(
+    const res = await executor.query<StreakRow & { premium_until: Date | null; joined: Date | null }>(
       `SELECT s.current_streak, s.longest_streak, s.last_active_on::text AS last_active_on, s.freezes,
               s.days_learned, s.last_learned_on::text AS last_learned_on, s.freeze_progress,
               s.freeze_used_on::text AS freeze_used_on, s.freeze_used_days,
               s.ended_streak, s.ended_last_active_on::text AS ended_last_active_on, s.ended_restored_on::text AS ended_restored_on,
               s.sessions_on::text AS sessions_on, s.sessions_today,
-              ${premiumUntilSql('u')} AS premium_until
+              ${premiumUntilSql('u')} AS premium_until, u.created_at AS joined
          FROM users u LEFT JOIN user_streaks s ON s.user_id = u.id
         WHERE u.id = $1`,
       [userId],
@@ -254,15 +269,10 @@ export class StreakService {
     return {
       state: rowToState(row),
       tally: rowToTally(row),
-      sessionsOn: row?.sessions_on ?? null,
-      sessionsToday: row?.sessions_today ?? 0,
+      winBack: { on: dateText(row?.sessions_on ?? null), sessions: row?.sessions_today ?? 0 },
       premiumUntil: row?.premium_until ?? null,
+      joined: row?.joined ?? null,
     };
-  }
-
-  /** Today's lessons and practice sessions toward winning a run back, from what the row holds. */
-  private sessionsOn(loaded: Pick<Loaded, 'sessionsOn' | 'sessionsToday'>, today: string): number {
-    return loaded.sessionsOn === today ? loaded.sessionsToday : 0;
   }
 
   /**
@@ -397,7 +407,7 @@ export class StreakService {
     userId: string,
     state: StreakState,
     plus: boolean,
-    sessionsToday: number,
+    sessions: number,
     today: string,
     timeZone: string,
   ): Promise<StreakRepairOffer | null> {
@@ -406,7 +416,7 @@ export class StreakService {
     const free = plus && freeRestoreAvailable({ plus, freeRepairsThisMonth: await this.freeRepairsThisMonth(executor, userId, today) });
     // the offer ends as the day after its last one begins, for the learner
     const until = startOfLocalDay(shiftDate(repairLastDay(ended), 1), timeZone);
-    return { days: ended.days, free, sessionsToday, sessionsNeeded: STREAK_WIN_BACK_SESSIONS, until: until.toISOString() };
+    return { days: ended.days, free, sessions, sessionsNeeded: STREAK_WIN_BACK_SESSIONS, until: until.toISOString() };
   }
 
   private async summary(
@@ -417,17 +427,19 @@ export class StreakService {
     tally: LearningTally,
     now: Date,
     timeZone: string,
-    sessionsToday?: number,
+    sessions?: number,
   ): Promise<StreakSummary> {
     const plus = isPremiumActive(loaded.premiumUntil, now);
     const today = localDate(now, timeZone);
-    return toSummary(state, tally, plus, await this.offer(executor, userId, state, plus, sessionsToday ?? this.sessionsOn(loaded, today), today, timeZone));
+    const counted = sessions ?? winBackSessions(state.ended, loaded.winBack, today);
+    return toSummary(state, tally, freezeRoom(loaded, now), await this.offer(executor, userId, state, plus, counted, today, timeZone));
   }
 
   /**
    * Records a finished lesson or practice session: counts today's streak at most once per local day, adds the day to
    * days learned, and moves the next freeze closer (`recordSession`). A lesson or practice session (`kind` 'session', not
-   * a game's round) also counts toward winning back an ended run, which the day's third does while the offer is open.
+   * a game's round) also counts toward winning back an ended run, which the third since it ended does while the offer is
+   * open; the welcome freezes come with the first, and the first month has room for two.
    * A milestone the streak reaches is paid. Runs in the caller's transaction when given an executor; callers do this only
    * on the transition to completed and only for a learning session (`countsAsLearning`).
    */
@@ -442,11 +454,11 @@ export class StreakService {
     return this.within(executor, async (tx) => {
       const before = await this.load(tx, userId, { lock: true });
       const plus = isPremiumActive(before.premiumUntil, now);
-      const recorded = recordSession(before.state, before.tally, today, maxFreezesFor(plus));
+      const recorded = recordSession(before.state, before.tally, today, freezeRoom(before, now).max);
       let streak = recorded.streak;
       const tally = recorded.tally;
-      const sessions = this.sessionsOn(before, today) + (kind === 'session' ? 1 : 0);
       const run = streak.ended ?? null;
+      const sessions = winBackSessions(run, before.winBack, today) + (kind === 'session' ? 1 : 0);
       const open = run !== null && repairStanding(run, today) === 'open';
       const wonBack = kind === 'session' && winsBack(sessions) && open && (await this.recordRestore(tx, userId, run, today, 'won_back'));
       if (wonBack) streak = restore(streak, today);
@@ -531,7 +543,7 @@ export class StreakService {
       const run = ended!;
       const plus = isPremiumActive(loaded.premiumUntil, now);
       if (standing === 'open' && !freeRestoreAvailable({ plus, freeRepairsThisMonth: await this.freeRepairsThisMonth(client, userId, today) })) {
-        throw new AppError('WIN_IT_BACK', 409, `finish ${STREAK_WIN_BACK_SESSIONS} lessons or practice sessions today to win this streak back`);
+        throw new AppError('WIN_IT_BACK', 409, `finish ${STREAK_WIN_BACK_SESSIONS} lessons or practice sessions while the offer is open to win this streak back`);
       }
       // The record first: one row per ended run, so a run restored before is found here rather than restored again.
       if (standing === 'open' && (await this.recordRestore(client, userId, run, today, 'free'))) {
@@ -606,7 +618,7 @@ export class StreakService {
   async grantFreeze(userId: string, executor: Executor = this.pool, now: Date = new Date()): Promise<number> {
     return this.within(executor, async (tx) => {
       const before = await this.load(tx, userId, { lock: true });
-      const after = grantFreeze(before.state, maxFreezesFor(isPremiumActive(before.premiumUntil, now)));
+      const after = grantFreeze(before.state, freezeRoom(before, now).max);
       await this.save(tx, userId, after);
       return after.freezes;
     });

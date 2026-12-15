@@ -160,7 +160,8 @@ describe('a second freeze (Hevalo+)', () => {
 
   it('is earned by the tenth session, where one freeze is the most without it', () => {
     const sessions = (max: number): Both => {
-      let s: Both = { streak: fresh, tally: EMPTY_TALLY };
+      // a learner past their first day, whose welcome freezes would otherwise fill both places
+      let s: Both = { streak: fresh, tally: { ...EMPTY_TALLY, daysLearned: 20, lastLearnedOn: '2026-06-01' } };
       for (let i = 0; i < 10; i++) s = recordSession(s.streak, s.tally, shiftDate('2026-07-01', i), max);
       return s;
     };

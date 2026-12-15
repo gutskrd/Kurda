@@ -9,9 +9,7 @@ import {
   quizDeck,
   quizOptionTexts,
   quizPlayerSeats,
-  quizPlayersOf,
   quizPoints,
-  quizRoomSize,
   quizRules as R,
   type QuizQuestion,
   type QuizState,
@@ -38,18 +36,22 @@ function answer(state: QuizState, seat: number, choice: number, at = T0 + 1000):
 }
 
 describe('the room’s size', () => {
-  it('seats eight players for a free host and fifty for a member, the host’s own seat on top', () => {
+  it('seats eight players for a free host and fifty for a member', () => {
     expect(quizPlayerSeats(false)).toBe(QUIZ_SEATS_FREE);
     expect(quizPlayerSeats(true)).toBe(QUIZ_SEATS_PLUS);
     expect(QUIZ_SEATS_FREE).toBe(8);
     expect(QUIZ_SEATS_PLUS).toBe(50);
-    expect(quizRoomSize(8)).toBe(9);
-    expect(quizPlayersOf(quizRoomSize(50))).toBe(50);
-    expect(quizPlayersOf(0)).toBe(0);
   });
 });
 
 describe('the start', () => {
+  it('makes a host who plays along a player like the rest, with no one presenting', () => {
+    const s = R.init({ dialect: 'kmr', questions: 5, deck: DECK }, seats(2).map((x) => ({ ...x, host: false })), { now: T0, seed: 's' });
+    expect(s.host).toBeNull();
+    expect(s.players).toEqual([1, 2, 3]);
+    expect(R.viewFor(s, 1).role).toBe('player');
+  });
+
   it('opens the first question for every player but the host, who presents', () => {
     const s = start();
     expect(s.host).toBe(1);

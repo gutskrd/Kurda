@@ -28,12 +28,15 @@ export function GoalRing({
   goal,
   size = 96,
   tint,
+  track,
   showNumbers = true,
 }: {
   xp: number;
   goal: number;
   size?: number;
   tint: readonly [string, string];
+  /** The empty ring; a small ring on the page needs more than the faint control track to read at 0. */
+  track?: string;
   /** The XP in the middle; a small ring shows only the check or nothing. */
   showNumbers?: boolean;
 }): React.JSX.Element {
@@ -78,7 +81,7 @@ export function GoalRing({
             <Stop offset="1" stopColor={tint[1]} />
           </LinearGradient>
         </Defs>
-        <Circle cx={size / 2} cy={size / 2} r={r} stroke={colors.controlTrack} strokeWidth={stroke} fill="none" />
+        <Circle cx={size / 2} cy={size / 2} r={r} stroke={track ?? colors.controlTrack} strokeWidth={stroke} fill="none" />
         {f > 0 ? (
           <AnimatedCircle
             cx={size / 2}

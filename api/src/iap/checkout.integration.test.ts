@@ -237,6 +237,15 @@ describe.skipIf(!DATABASE_URL)('the phone checkout (integration)', () => {
       expect(await until(other.id)).toBeNull();
     });
 
+    it('refuses a plan the store shared with its buyer’s family, which belongs to the buyer alone', async () => {
+      const relative = await learner();
+      const end = new Date(Date.now() + 30 * DAY);
+      await expect(iap.redeem(relative.id, 'apple', plan('shared', end, { ownershipType: 'family_shared' }), 'app.hevalo.plus.monthly')).rejects.toMatchObject({
+        code: 'SHARED_PLAN',
+      });
+      expect(await until(relative.id)).toBeNull();
+    });
+
     it('renews, lapses and ends on a refund as the store’s notices say', async () => {
       const adult = await learner();
       const first = new Date(Date.now() + 2 * DAY);
@@ -314,6 +323,29 @@ describe.skipIf(!DATABASE_URL)('the phone checkout (integration)', () => {
       const sweeping = new IapService(pool, wallet, store, config, new FraudService(pool, wallet));
       expect(await sweeping.refreshDue()).toBeGreaterThanOrEqual(1);
       expect((await until(adult.id))?.toISOString()).toBe(renewed.toISOString());
+    });
+  });
+
+  describe('a quiet subscription', () => {
+    it('is asked about again every few days mid-period, so a refund whose notice was lost still ends it', async () => {
+      const adult = await learner();
+      const end = new Date(Date.now() + 20 * DAY);
+      await iap.redeem(adult.id, 'apple', plan('quiet', end), 'app.hevalo.plus.monthly');
+      const store: ReceiptVerifier = {
+        verify: () => Promise.reject(new Error('not asked')),
+        refreshSubscription: (_platform, key) =>
+          key === `sub_quiet_${suffix}`
+            ? new StubReceiptVerifier().verify('apple', plan('quiet', end, { state: 'revoked', transactionId: `chk_quiet2_${suffix}` }), 'app.hevalo.plus.monthly')
+            : Promise.reject(new Error('not this one')),
+      };
+      const sweeping = new IapService(pool, wallet, store, config, new FraudService(pool, wallet));
+      // asked about a day ago, it waits
+      await pool.query(`UPDATE plus_subscriptions SET updated_at = now() - interval '1 day' WHERE subscription_key = $1`, [`sub_quiet_${suffix}`]);
+      await sweeping.refreshDue();
+      expect((await until(adult.id))?.toISOString()).toBe(end.toISOString());
+      await pool.query(`UPDATE plus_subscriptions SET updated_at = now() - interval '4 days' WHERE subscription_key = $1`, [`sub_quiet_${suffix}`]);
+      await sweeping.refreshDue();
+      expect(await until(adult.id)).toBeNull();
     });
   });
 

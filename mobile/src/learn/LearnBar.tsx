@@ -1,6 +1,6 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { useNavigation } from '@react-navigation/native';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet, View, type LayoutChangeEvent } from 'react-native';
 import { Text } from '../theme/Text';
 import { Pressable } from '../theme/Pressable';
 import { fireLevel } from '@kurda/shared';
@@ -24,16 +24,24 @@ import { Skeleton } from '../theme/Skeleton';
 import { useTheme } from '../theme/ThemeProvider';
 import { fontScaleCap, radii, spacing, typography } from '../theme/tokens';
 import { pressedDim } from '../theme/motion';
-import { useNarrowPage } from '../theme/pageWidth';
 
-/** The ring in the bar: an icon's size. */
-const RING = 24;
+/** Every picture in the bar is one size, so the stats read as one even row. */
+const ART = 22;
+
+/** The stats the bar can show, each its own button. */
+type StatKey = 'streak' | 'goal' | 'gems' | 'zer';
+
+/** The least room between two stats. */
+const MIN_GAP = spacing.sm;
+/** Room kept free before the search button: numbers that would run closer than this give way to the ring. */
+const END_ROOM = spacing.sm;
 
 /**
- * Today's status in Learn's top corner: the streak, the daily goal as a filling ring with its XP beside it, as on the
- * website, and the purse, each opening more (the daily view, the goal picker, the shop). The purse is the Zêr, with the
- * garden's gems stacked under it where the server sends them. The numbers are plain: nothing counts down or warns
- * of loss, and a zero streak shows a cold fire saying a lesson today starts one. Some readers are children.
+ * Today's status in Learn's top corner, one line of the same picture-and-number stats: the streak, the daily goal as a
+ * filling ring, the garden's gems and the Zêr, each opening more (the daily view, the goal picker, the shop). The Zêr
+ * shows only to a Hevalo+ member or someone holding some, since nobody else earns it. The numbers are plain: nothing
+ * counts down or warns of loss, and a zero streak shows a cold fire saying a lesson today starts one. Some readers are
+ * children.
  *
  * The streak and goal it reads are passed on (`onStreak`, `onGoal`) for Learn's own moments; a new `reloadKey` reloads all three
  * (pull to refresh). `onLearn` brings the lesson to do now into view when the daily view's "Go to Learn" is pressed.
@@ -57,11 +65,27 @@ export function LearnBar({
   const [goal, setGoal] = useState<DailyGoalStatus | null>(null);
   const [streak, setStreak] = useState<Streak | null>(null);
   const [purse, setPurse] = useState<{ zer: number; gewher?: number } | null>(null);
+  const [member, setMember] = useState(false);
   const [settled, setSettled] = useState(false);
   const [open, setOpen] = useState<'streak' | 'goal' | null>(null);
   const today = useToday(open === 'streak');
-  // Beside the search and bell the three stats fit from 320pt (NARROW_PAGE); narrower, the goal keeps its ring alone.
-  const narrow = useNarrowPage();
+  // How the row fits, measured as it lays out: the room it has, each stat's width, and the goal's width with its numbers.
+  const [ringOnly, setRingOnly] = useState(false);
+  const fit = useRef<{ room: number; goalFull: number; widths: Map<StatKey, number>; shown: StatKey[] }>({ room: 0, goalFull: 0, widths: new Map(), shown: [] });
+  const measure = (key: StatKey | 'room', width: number): void => {
+    const f = fit.current;
+    if (key === 'room') f.room = width;
+    else {
+      f.widths.set(key, width);
+      if (key === 'goal' && !ringOnly) f.goalFull = width;
+    }
+    setRingOnly((was) => {
+      if (f.room <= 0 || f.shown.some((k) => !f.widths.has(k))) return was;
+      // The goal counts at its full width even while it shows the ring alone, so the row does not flip back and forth.
+      const need = f.shown.reduce((sum, k) => sum + (k === 'goal' && was ? f.goalFull : f.widths.get(k)!), 0) + MIN_GAP * (f.shown.length - 1);
+      return need > f.room - END_ROOM + 1;
+    });
+  };
 
   // Fresh each time Learn comes back from a lesson or any other page, since a lesson moves all three; a quick tab
   // switch keeps them (navigation/tabFocusLoad). The streak is only on GET /me.
@@ -69,7 +93,7 @@ export function LearnBar({
     async (live: () => boolean) => {
       const [g, me, wallet] = await Promise.all([
         client.get<DailyGoalStatus>('/me/daily-goal'),
-        client.get<{ user: { streak?: Streak } }>('/me'),
+        client.get<{ user: { streak?: Streak; premium?: boolean } }>('/me'),
         client.get<{ balances: { zer: number; gewher?: number } }>('/me/wallet'),
       ]);
       if (!live()) return false;
@@ -81,6 +105,7 @@ export function LearnBar({
         setStreak(me.data.user.streak);
         onStreak?.(me.data.user.streak);
       }
+      if (me.ok) setMember(me.data.user.premium === true);
       if (wallet.ok) setPurse({ zer: wallet.data.balances.zer, gewher: wallet.data.balances.gewher });
       setSettled(true);
       return g.ok && me.ok && wallet.ok;
@@ -117,78 +142,95 @@ export function LearnBar({
   // A button that opens a sheet: the sheet arriving is the answer, not a buzz.
   const show = (which: 'streak' | 'goal') => setOpen(which);
 
+  // Measured from the first frame, the placeholder's included, since the row keeps its width once the stats arrive.
+  const onRoom = (e: LayoutChangeEvent): void => measure('room', e.nativeEvent.layout.width);
+
   if (!settled) {
     return (
-      <View style={[styles.bar, { flexDirection: dir.row }]}>
-        <Skeleton width={44} height={24} radius={radii.pill} />
-        <Skeleton width={RING} height={RING} radius={radii.pill} />
-        <Skeleton width={64} height={24} radius={radii.pill} />
+      <View style={[styles.bar, { flexDirection: dir.row }]} onLayout={onRoom}>
+        <Skeleton width={44} height={ART} radius={radii.pill} />
+        <Gap />
+        <Skeleton width={64} height={ART} radius={radii.pill} />
+        <Gap />
+        <Skeleton width={44} height={ART} radius={radii.pill} />
       </View>
     );
   }
 
-  return (
-    <View style={[styles.bar, { flexDirection: dir.row }]}>
-      {streak ? (
-        <Pressable
-          onPress={() => show('streak')}
-          accessibilityRole="button"
-          accessibilityLabel={t('learn.bar.streak', { days: streakWords })}
-          style={({ pressed }) => [styles.stat, { flexDirection: dir.row, opacity: pressed ? pressedDim : 1 }]}
-          testID="learn-bar-streak"
-        >
-          <Fire size={24} level={fireLevel(days)} />
-          <Text style={[styles.number, { color: lit ? colors.textPrimary : colors.textSecondary }]}>{formatNumber(days, locale)}</Text>
-        </Pressable>
-      ) : null}
-      {goal ? (
-        <Pressable
-          onPress={() => show('goal')}
-          accessibilityRole="button"
-          accessibilityLabel={goalWords}
-          style={({ pressed }) => [styles.stat, { flexDirection: dir.row, opacity: pressed ? pressedDim : 1 }]}
-          testID="learn-bar-goal"
-        >
+  // Each stat is a picture and one short number, one button each. The gaps between them give way on a narrow phone first;
+  // when even the smallest gaps leave too little room, the goal shows its ring alone. The labels say everything whole.
+  const zerShown = purse !== null && (purse.gewher === undefined || member || purse.zer > 0);
+  const stat = (key: StatKey, label: string, onPress: () => void, content: React.ReactNode): React.JSX.Element => (
+    <Pressable
+      key={key}
+      onPress={onPress}
+      onLayout={(e) => measure(key, e.nativeEvent.layout.width)}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      style={({ pressed }) => [styles.stat, { flexDirection: dir.row, opacity: pressed ? pressedDim : 1 }]}
+      testID={`learn-bar-${key}`}
+    >
+      {content}
+    </Pressable>
+  );
+  const stats: React.JSX.Element[] = [];
+  if (streak) {
+    stats.push(
+      stat('streak', t('learn.bar.streak', { days: streakWords }), () => show('streak'), (
+        <>
+          <Fire size={ART + 2} level={fireLevel(days)} />
+          <StatNumber value={formatNumber(days, locale)} muted={!lit} />
+        </>
+      )),
+    );
+  }
+  if (goal) {
+    stats.push(
+      stat('goal', goalWords, () => show('goal'), (
+        <>
           <View importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
-            <GoalRing xp={goal.earnedXp} goal={goal.effectiveGoal} size={RING} tint={[colors.gold, colors.goldText]} showNumbers={false} />
+            <GoalRing xp={goal.earnedXp} goal={goal.effectiveGoal} size={ART} tint={[colors.gold, colors.goldText]} track={colors.locked} showNumbers={false} />
           </View>
-          {/* A passed goal shows what was earned, not "130/20 XP"; on the narrowest phones the ring alone shows it. */}
-          {narrow ? null : (
-          <Text style={[styles.number, { color: colors.textPrimary }]}>
-            {goal.completed
-              ? t('leagues.xpCount', { xp: formatNumber(goal.earnedXp, locale) })
-              : t('learn.today.goalShort', { xp: formatNumber(goal.earnedXp, locale), goal: formatNumber(goal.effectiveGoal, locale) })}
-          </Text>
+          {/* The ring says it is the day's XP, so the numbers go without the word; a passed goal shows what was earned. */}
+          {ringOnly ? null : (
+            <StatNumber
+              value={
+                goal.completed
+                  ? formatNumber(goal.earnedXp, locale)
+                  : `${formatNumber(goal.earnedXp, locale)}/${formatNumber(goal.effectiveGoal, locale)}`
+              }
+            />
           )}
-        </Pressable>
-      ) : null}
-      {purse !== null ? (
-        <Pressable
-          onPress={() => navigation.navigate('Shop')}
-          accessibilityRole="button"
-          accessibilityLabel={
-            purse.gewher === undefined
-              ? t('learn.bar.zer', { count: formatNumber(purse.zer, locale) })
-              : t('learn.bar.purse', { zer: formatNumber(purse.zer, locale), gems: formatNumber(purse.gewher, locale) })
-          }
-          style={({ pressed }) => [styles.stat, { flexDirection: dir.row, opacity: pressed ? pressedDim : 1 }]}
-          testID="learn-bar-zer"
-        >
-          {purse.gewher === undefined ? (
-            <>
-              <Icon name="coin" size={22} color={colors.gold} />
-              {/* Short once it is large (12.3K), so the bar keeps to one line; its label says it whole. */}
-              <Text style={[styles.number, { color: colors.textPrimary }]}>{formatCompact(purse.zer, locale)}</Text>
-            </>
-          ) : (
-            // The Zêr and the gems stacked as a pair in the width of one, as on the website, so the bar keeps its three stats.
-            <View style={styles.pair} testID="learn-bar-purse">
-              <PurseRow icon="coin" amount={formatCompact(purse.zer, locale)} />
-              <PurseRow icon="gem" amount={formatCompact(purse.gewher, locale)} />
-            </View>
-          )}
-        </Pressable>
-      ) : null}
+        </>
+      )),
+    );
+  }
+  // Short once large (12.3K), so the row keeps to one line.
+  if (purse?.gewher !== undefined) {
+    stats.push(
+      stat('gems', t('learn.bar.gems', { count: formatNumber(purse.gewher, locale) }), () => navigation.navigate('Shop'), (
+        <>
+          <Icon name="gem" size={ART} />
+          <StatNumber value={formatCompact(purse.gewher, locale)} />
+        </>
+      )),
+    );
+  }
+  if (purse && zerShown) {
+    stats.push(
+      stat('zer', t('learn.bar.zer', { count: formatNumber(purse.zer, locale) }), () => navigation.navigate('Shop'), (
+        <>
+          <Icon name="coin" size={ART} color={colors.gold} />
+          <StatNumber value={formatCompact(purse.zer, locale)} />
+        </>
+      )),
+    );
+  }
+  fit.current.shown = stats.map((s) => s.key as StatKey);
+
+  return (
+    <View style={[styles.bar, { flexDirection: dir.row }]} onLayout={onRoom}>
+      {stats.flatMap((s, i) => (i === 0 ? [s] : [<Gap key={`gap-${i}`} />, s]))}
 
       <DailySheet
         visible={open === 'streak'}
@@ -219,29 +261,27 @@ export function LearnBar({
   );
 }
 
-/** One balance of the stacked purse: its picture and its short amount. */
-function PurseRow({ icon, amount }: { icon: 'coin' | 'gem'; amount: string }): React.JSX.Element {
+/** A stat's number: bold, even-width digits, one line, and growing with the reader's text only so far that the row still fits. */
+function StatNumber({ value, muted = false }: { value: string; muted?: boolean }): React.JSX.Element {
   const { colors } = useTheme();
-  const dir = useDirection();
   return (
-    <View style={[styles.pairRow, { flexDirection: dir.row }]}>
-      <Icon name={icon} size={16} />
-      {/* Two lines in the bar's height, so they grow less with the reader's text size; the label says them whole. */}
-      <Text style={[styles.pairNumber, { color: colors.textPrimary }]} maxFontSizeMultiplier={fontScaleCap.heading}>
-        {amount}
-      </Text>
-    </View>
+    <Text style={[styles.number, { color: muted ? colors.textSecondary : colors.textPrimary }]} numberOfLines={1} maxFontSizeMultiplier={fontScaleCap.heading}>
+      {value}
+    </Text>
   );
 }
 
+/** The room between two stats: a comfortable gap that shrinks on a narrow phone, never below a small one. */
+function Gap(): React.JSX.Element {
+  return <View style={styles.gap} />;
+}
+
 const styles = StyleSheet.create({
-  bar: { alignItems: 'center', gap: spacing.xs },
+  bar: { flex: 1, alignItems: 'center', paddingEnd: END_ROOM },
   // Each stat is a 44pt target however small its number.
-  stat: { minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center', gap: spacing.xs, paddingHorizontal: spacing.xs },
+  stat: { minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center', gap: 6, flexShrink: 0 },
+  gap: { width: spacing.lg, minWidth: MIN_GAP, flexShrink: 1 },
   number: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold, fontVariant: ['tabular-nums'] },
-  pair: { gap: 1 },
-  pairRow: { alignItems: 'center', gap: spacing.xs },
-  pairNumber: { fontSize: typography.sizes.text, lineHeight: 20, fontWeight: typography.weights.bold, fontVariant: ['tabular-nums'] },
   sheetBody: { gap: spacing.md, paddingBottom: spacing.sm },
   goalHead: { alignItems: 'center', gap: spacing.md },
   goalWords: { flex: 1, fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },

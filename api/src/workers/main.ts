@@ -33,7 +33,7 @@ async function main(): Promise<void> {
   const privateCheck = await storage?.checkPrivateBucket();
   if (privateCheck && !privateCheck.ok) log.error({ error: privateCheck.error }, 'private storage refused a write: data exports are refused until it takes one');
   if (config.DATABASE_URL) {
-    const pool = createPool(config);
+    const pool = createPool(config, { role: 'scheduler' });
     const queue = JobQueue.create(config);
     const scheduled = await scheduleMaintenance(queue, pool, storage);
     log.info({ scheduled }, 'scheduled the recurring housekeeping and rollups');

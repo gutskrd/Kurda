@@ -126,6 +126,26 @@ describe('progress notifications', () => {
     expect(noticeKind({ category: 'garden', data: { kind: 'garden_visit' } })).toEqual({ icon: 'heart', reward: false });
   });
 
+  it('opens learning together for an ask, a goal reached and a cheer, drawn as friends', () => {
+    const notices = [
+      { kind: 'together_ask', circleId: 'c1', fromName: 'Berîvan', fromUserId: 'u2' },
+      { kind: 'together_reached', circleId: 'c1' },
+      { kind: 'together_cheer', fromName: 'Berîvan', fromUserId: 'u2' },
+    ];
+    for (const data of notices) {
+      expect(resolveDeepLink(data)).toEqual({ screen: 'Together' });
+      expect(noticeKind({ category: 'friends', data })).toEqual({ icon: 'people', reward: false });
+    }
+  });
+
+  it('opens Hevalo+ for a free week ending or a year renewing, drawn with the crown', () => {
+    for (const kind of ['plus_trial_ends', 'plus_renews']) {
+      const data = { kind, at: '2026-12-20T10:00:00.000Z', plan: 'yearly', platform: 'ios' };
+      expect(resolveDeepLink(data)).toEqual({ screen: 'Plus' });
+      expect(noticeKind({ category: 'events', data })).toEqual({ icon: 'crown', reward: false });
+    }
+  });
+
   it('opens the league on Rankings for safe, a promotion and a Pêla week', () => {
     for (const kind of ['league_safe', 'league_promotion', 'league_trophy']) {
       expect(resolveDeepLink({ kind, weekKey: '2026-10-05', tier: 'cem' })).toEqual({ screen: 'Rankings' });

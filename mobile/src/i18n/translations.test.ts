@@ -43,46 +43,6 @@ describe('translation catalogs', () => {
     for (const { code, nativeName } of APP_LOCALES) expect(LOCALE_LABEL[code]).toBe(nativeName);
   });
 
-  /**
-   * The onboarding notification slide may describe only what the server sends: a streak reminder, in the
-   * account's language, on a day the streak is still waiting (api/src/notifications/streak-reminder-service.ts),
-   * delivered to the in-app notifications. Reminders are on by default for adults and off for minors, so the
-   * slide says they can be turned on or off, and where: Settings › Notifications, by the names of Settings and its
-   * Notifications row in each language.
-   */
-  it('promises no daily story in the notifications slide', () => {
-    expect(TRANSLATIONS.en['onboarding.notify.title']).not.toMatch(/story/i);
-    // The slide says once, in Hevalo's bubble, what a reminder is.
-    expect(TRANSLATIONS.en['guide.intro.notify.says']).toMatch(/streak/i);
-    for (const locale of LOCALES) {
-      const slide = `${TRANSLATIONS[locale]['onboarding.notify.title']} ${TRANSLATIONS[locale]['guide.intro.notify.says']}`;
-      expect(slide, locale).not.toMatch(/story|çîrok|Geschichte|relato|öykü|قصة|récit|verhaal|چیرۆک/i);
-    }
-  });
-
-  it('says the streak reminder is a note left only if wanted, turned on or off in the notifications’ own settings', () => {
-    expect(TRANSLATIONS.en['guide.intro.notify.says']).toMatch(/only if you want/i);
-    expect(TRANSLATIONS.en['onboarding.notify.later']).toMatch(/on or off/i);
-    // Every language names the place, in the word its Notifications screen uses.
-    const place: Record<(typeof LOCALES)[number], string> = {
-      en: 'notifications',
-      ku: 'agahdari',
-      ckb: 'ئاگادارکردنەوە',
-      ar: 'إشعارات',
-      tr: 'bildirim',
-      de: 'Mitteilungen',
-      fr: 'notifications',
-      es: 'notificaciones',
-      nl: 'meldingen',
-    };
-    for (const locale of LOCALES) {
-      expect(TRANSLATIONS[locale]['notifications.title'], locale).toMatch(new RegExp(place[locale].slice(0, 5), 'i'));
-      expect(TRANSLATIONS[locale]['onboarding.notify.later'], locale).toMatch(new RegExp(place[locale].slice(0, 5), 'i'));
-      expect(TRANSLATIONS[locale]['onboarding.notify.later'], locale).toContain(TRANSLATIONS[locale]['settings.title']);
-      expect(TRANSLATIONS[locale]['onboarding.notify.later'], locale).toContain(TRANSLATIONS[locale]['notifications.title']);
-    }
-  });
-
   it('names the one currency the same on the leaderboards, the shop and the gift sheet, and keeps the garden’s gems out of them', () => {
     for (const locale of LOCALES) {
       const c = TRANSLATIONS[locale];

@@ -13,7 +13,7 @@ import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-libra
 import { Share } from 'react-native';
 import { renderWithProviders } from '../reports/testing/harness';
 import { patchReactNativeWeb } from '../reports/testing/rnWebPatches';
-import { fail, fakeClient, ok, testAuth } from '../reports/testing/auth';
+import { fakeClient, ok, testAuth } from '../reports/testing/auth';
 import { LIGHT } from '../theme/palette';
 import { tileTone } from '../theme/tileTones';
 import { buildBoard } from './board';
@@ -329,8 +329,7 @@ describe('Peyvok’s word, once the game is over', () => {
     let practices = 0;
     testAuth.client = fakeClient({
       'GET /wordle/stats': ok(STATS),
-      // With Hevalo+ there is always another word to play.
-      'GET /wordle/today': ok({ daily: [], practice: null, plays: { unlimited: true, used: [], resetsInSec: 0 } }),
+      'GET /wordle/today': ok({ daily: [], practice: null }),
       'POST /wordle/practice': () => ok(practices++ === 0 ? over('lost', 'practice') : playing),
       'POST /wordle/daily': () => new Promise((r) => (answerDaily = r)),
     } as never);
@@ -347,47 +346,31 @@ describe('Peyvok’s word, once the game is over', () => {
   });
 });
 
-/*
- * The day's free game: opening the screen reads what there is today and starts nothing; a game begins on a press, and
- * once the free game is played a calm card says when the next comes, with the way back to the day's word.
- */
-describe('Peyvok’s free game of the day', () => {
-  const FIVE_HOURS = 5 * 3600;
-  const free = (used: boolean) => ({ unlimited: false, used: used ? ['peyvok'] : [], resetsInSec: FIVE_HOURS });
-
+/* Opening the screen reads what there is today and starts nothing: a game begins on a press, and a board begun today opens as it was. */
+describe('Peyvok’s start', () => {
   afterEach(() => localStorage.removeItem('kurda_peyvok_difficulty_v1'));
 
-  it('opens on the start with nothing begun, and says the press uses the day’s free game', async () => {
-    const client = fakeClient({ 'GET /wordle/stats': ok(STATS), 'GET /wordle/today': ok({ daily: [], practice: null, plays: free(false) }) });
+  it('opens on the start with nothing begun', async () => {
+    const client = fakeClient({ 'GET /wordle/stats': ok(STATS), 'GET /wordle/today': ok({ daily: [], practice: null }) });
     testAuth.client = client;
     renderWithProviders(<WordleScreen onExit={() => undefined} />);
     expect(await screen.findByRole('button', { name: 'Play today’s word' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Play a practice word' })).toBeTruthy();
-    expect(screen.getByText('This uses today’s free game.')).toBeTruthy();
     expect(client.calls.some((c) => c.method === 'POST')).toBe(false);
   });
 
-  it('says calmly when the free game is played, offers the day’s word again, and starts nothing', async () => {
-    const client = fakeClient({
-      'GET /wordle/stats': ok(STATS),
-      'GET /wordle/today': ok({ daily: [{ ...over('won'), difficulty: 'hard' }], practice: null, plays: free(true) }),
-    });
+  it('opens the day’s word again once it is over, without asking for a new one', async () => {
+    const client = fakeClient({ 'GET /wordle/stats': ok(STATS), 'GET /wordle/today': ok({ daily: [over('won')], practice: null }) });
     testAuth.client = client;
     renderWithProviders(<WordleScreen onExit={() => undefined} />);
-    expect(await screen.findByText('You’ve played today’s free game.')).toBeTruthy();
-    expect(screen.getByText('One free round of each game a day. New rounds in 5h 0m.')).toBeTruthy();
-    expect(screen.queryByRole('button', { name: 'Play today’s word' })).toBeNull();
-    expect(screen.queryByRole('button', { name: 'Play a practice word' })).toBeNull();
-    expect(screen.queryByText('Couldn’t load this')).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: 'See today’s word' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'See today’s word' }));
     expect(await screen.findByText('Solved it!')).toBeTruthy();
-    expect(screen.getByRole('radio', { name: 'Hard' }).getAttribute('aria-checked')).toBe('true');
     expect(client.calls.some((c) => c.method === 'POST')).toBe(false);
   });
 
   it('goes back to a daily already begun as it was, with no new game asked for', async () => {
     const begun = { ...over('won'), status: 'playing' as const, guesses: [row('mal', 'ygx')], remainingAttempts: 5, target: null };
-    const client = fakeClient({ 'GET /wordle/stats': ok(STATS), 'GET /wordle/today': ok({ daily: [begun], practice: null, plays: free(true) }) });
+    const client = fakeClient({ 'GET /wordle/stats': ok(STATS), 'GET /wordle/today': ok({ daily: [begun], practice: null }) });
     testAuth.client = client;
     renderWithProviders(<WordleScreen onExit={() => undefined} />);
     fireEvent.click(await screen.findByRole('button', { name: 'Continue today’s word' }));
@@ -395,49 +378,21 @@ describe('Peyvok’s free game of the day', () => {
     expect(client.calls.some((c) => c.method === 'POST')).toBe(false);
   });
 
-  it('offers no other word to a free player once the day’s is played: tomorrow brings a new one', async () => {
+  it('keeps a practice word one press away once the day’s word is played', async () => {
     testAuth.client = fakeClient({
       'GET /wordle/stats': ok(STATS),
-      'GET /wordle/today': ok({ daily: [], practice: null, plays: free(false) }),
+      'GET /wordle/today': ok({ daily: [], practice: null }),
       'POST /wordle/daily': ok(over('won')),
     });
     renderWithProviders(<WordleScreen onExit={() => undefined} />);
     fireEvent.click(await screen.findByRole('button', { name: 'Play today’s word' }));
-    expect(await screen.findByText('Solved it!')).toBeTruthy();
-    expect(screen.getByText('Come back tomorrow for a new word.')).toBeTruthy();
-    expect(screen.queryByRole('button', { name: 'Play a practice word' })).toBeNull();
-  });
-
-  it('keeps a practice word one press away with Hevalo+', async () => {
-    testAuth.client = fakeClient({
-      'GET /wordle/stats': ok(STATS),
-      'GET /wordle/today': ok({ daily: [], practice: null, plays: { unlimited: true, used: [], resetsInSec: 0 } }),
-      'POST /wordle/daily': ok(over('won')),
-    });
-    renderWithProviders(<WordleScreen onExit={() => undefined} />);
-    expect(await screen.findByRole('button', { name: 'Play today’s word' })).toBeTruthy();
-    expect(screen.queryByText('This uses today’s free game.')).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: 'Play today’s word' }));
     expect(await screen.findByText('Solved it!')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Play a practice word' })).toBeTruthy();
-    expect(screen.queryByText('Come back tomorrow for a new word.')).toBeNull();
-  });
-
-  it('shows the calm card, not an error, when the free game was played on another device meanwhile', async () => {
-    testAuth.client = fakeClient({
-      'GET /wordle/stats': ok(STATS),
-      'GET /wordle/today': ok({ daily: [], practice: null, plays: free(false) }),
-      'POST /wordle/daily': fail({ code: 'DAILY_PLAY_USED', status: 429, details: { game: 'peyvok', retryAfterSec: FIVE_HOURS } }),
-    });
-    renderWithProviders(<WordleScreen onExit={() => undefined} />);
-    fireEvent.click(await screen.findByRole('button', { name: 'Play today’s word' }));
-    expect(await screen.findByText('You’ve played today’s free game.')).toBeTruthy();
-    expect(screen.queryByRole('button', { name: 'Play today’s word' })).toBeNull();
   });
 
   it('opens on the difficulty chosen last time', async () => {
     localStorage.setItem('kurda_peyvok_difficulty_v1', 'hard');
-    const client = fakeClient({ 'GET /wordle/stats': ok(STATS), 'GET /wordle/today': ok({ daily: [], practice: null, plays: free(false) }), 'POST /wordle/daily': ok(over('won')) });
+    const client = fakeClient({ 'GET /wordle/stats': ok(STATS), 'GET /wordle/today': ok({ daily: [], practice: null }), 'POST /wordle/daily': ok(over('won')) });
     testAuth.client = client;
     renderWithProviders(<WordleScreen onExit={() => undefined} />);
     // Read from the device before the press, so the word asked for is a hard one.

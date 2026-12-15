@@ -13,6 +13,8 @@ export interface TodayView extends TodayWeek {
    * parent allows reminders. Everyone else sees the days learned this week. Absent from an older server.
    */
   dailyStreak?: boolean;
+  /** The last day with a finished lesson or practice, so Home can tell a return after a gap; absent from an older server. */
+  lastLearnedOn?: string | null;
 }
 
 /** What a claim or a restore changed, shown until the server's next answer says it. */

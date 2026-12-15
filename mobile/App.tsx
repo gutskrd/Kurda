@@ -87,6 +87,7 @@ import { LeagueScreen } from './src/leagues/LeagueScreen';
 import { RankingsScreen } from './src/leagues/RankingsScreen';
 import { BadgesScreen } from './src/badges/BadgesScreen';
 import { FriendGardenScreen } from './src/garden/FriendGardenScreen';
+import { TogetherScreen } from './src/together/TogetherScreen';
 import { GardenScreen } from './src/garden/GardenScreen';
 import { BadgeCelebrationHost } from './src/badges/BadgeCelebrationHost';
 import { SocialScreen } from './src/social/SocialScreen';
@@ -344,6 +345,8 @@ const tabScreens: TabScreens = {
       onViewShown={() => setParams({ view: undefined })}
       code={route.params?.code}
       onCodeShown={() => setParams({ code: undefined })}
+      editRoad={route.params?.editRoad === true}
+      onEditRoadShown={() => setParams({ editRoad: undefined })}
     />
   ),
   Messages: ({ route, setParams }) => <MessagesScreen view={route.params?.view} onViewShown={() => setParams({ view: undefined })} />,
@@ -428,6 +431,7 @@ function SignedInRoot() {
           {({ route, navigation }) => (
             <PlusScreen
               plan={route.params?.plan}
+              from={route.params?.from}
               onClose={() => (navigation.canGoBack() ? navigation.goBack() : navigation.navigate('Tabs', { screen: 'Learn' }))}
               onHistory={() => navigation.navigate('SettingsPage', { page: 'purchases' })}
             />
@@ -515,6 +519,14 @@ function SignedInRoot() {
         {({ route, navigation }) => (
           <GuestWall reason="friends" onBack={backFrom(navigation)}>
             <FriendGardenScreen userId={route.params.userId} onExit={backFrom(navigation)} />
+          </GuestWall>
+        )}
+      </RootStack.Screen>
+      {/* Circles are made of friends and family, so a guest meets the account offer here. */}
+      <RootStack.Screen name="Together" options={card}>
+        {({ navigation }) => (
+          <GuestWall reason="friends" onBack={backFrom(navigation)}>
+            <TogetherScreen onExit={backFrom(navigation)} />
           </GuestWall>
         )}
       </RootStack.Screen>

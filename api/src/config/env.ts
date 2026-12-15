@@ -16,6 +16,11 @@ const envSchema = z.object({
     .string()
     .regex(/^postgres(ql)?:\/\//, 'must be a postgres:// connection URL')
     .optional(),
+  /**
+   * Connections each pool may hold at once (the API's and the job worker's). Raise it with the database plan: two pools
+   * per instance, twice that while a deploy overlaps, and a few more must fit under the plan's connection limit.
+   */
+  DATABASE_POOL_MAX: z.coerce.number().int().min(2).max(50).default(10),
   /** Optional; without it caching is a no-op and /health reports not_configured. */
   REDIS_URL: z
     .string()
@@ -251,11 +256,6 @@ const envSchema = z.object({
    * SHA-1 leave the server). Unset, on everywhere except under test, which must stay off the network.
    */
   PASSWORD_BREACH_CHECK: z.enum(['true', 'false']).optional(),
-  /**
-   * Whether someone without Hevalo+ gets one free round of each game a day (plus/daily-play.ts), counted in Redis.
-   * Unset, on everywhere except under test, where suites start many games from one account.
-   */
-  DAILY_FREE_PLAY: z.enum(['true', 'false']).optional(),
   /**
    * Comma-separated browser origins allowed to call the API. Native apps send no Origin and are unaffected; empty
    * means no cross-origin browser access.

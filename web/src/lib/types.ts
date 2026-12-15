@@ -88,12 +88,16 @@ export interface StreakSummary {
   /** Finished sessions towards the next freeze, out of `sessionsPerFreeze`. */
   freezeProgress?: number;
   sessionsPerFreeze?: number;
-  /** The most freezes held at once: one, or two for a Hevalo+ member. */
+  /** The most freezes held at once: one, or two for a Hevalo+ member or in the first month. */
   maxFreezes?: number;
-  /** The ended streak that can still be won back, with today's sessions toward it and its deadline; null when none. */
+  /** A learner without Hevalo+ in their first month, whose room for two freezes lasts until it ends. */
+  firstMonth?: boolean;
+  /** The ended streak that can still be won back, with the sessions since toward it and its deadline; null when none. */
   repair?: StreakRepairOffer | null;
   /** The ended run won back, and on which day; null or absent otherwise. */
   restored?: { days: number; on: string } | null;
+  /** The missed day the last freeze covered, or null; absent on older responses. */
+  freezeUsedOn?: string | null;
 }
 
 /** What POST /me/streak/repair answers with: a Hevalo+ member's free restore. */

@@ -3,15 +3,19 @@ import {
   countsAsLearning,
   dayDiff,
   EMPTY_TALLY,
+  FIRST_MONTH_DAYS,
   grantFreeze,
+  inFirstMonth,
   localDate,
   MAX_FREEZES,
+  maxFreezesFor,
   record,
   recordSession,
   safeTimeZone,
   SESSIONS_PER_FREEZE,
   settle,
   shiftDate,
+  WELCOME_FREEZES,
   type LearningTally,
   type StreakState,
 } from './streak-logic.js';
@@ -174,9 +178,11 @@ describe('settle (read-time)', () => {
 
 describe('recordSession (days learned and earned freezes)', () => {
   type Both = { streak: StreakState; tally: LearningTally };
+  /** A learner who learned before, so the first day’s welcome freezes are behind them. */
+  const seasoned: LearningTally = { daysLearned: 30, lastLearnedOn: '2026-05-01', freezeProgress: 0 };
   /** One session a day for `n` consecutive days from 2026-07-01. */
-  const sessions = (n: number): Both => {
-    let s: Both = { streak: fresh, tally: EMPTY_TALLY };
+  const sessions = (n: number, tally: LearningTally = EMPTY_TALLY): Both => {
+    let s: Both = { streak: fresh, tally };
     for (let i = 0; i < n; i++) s = recordSession(s.streak, s.tally, shiftDate('2026-07-01', i));
     return s;
   };
@@ -199,7 +205,7 @@ describe('recordSession (days learned and earned freezes)', () => {
   });
 
   it('earns a freeze on every fifth session', () => {
-    let s = sessions(4);
+    let s = sessions(4, seasoned);
     expect(s.streak.freezes).toBe(0);
     expect(s.tally.freezeProgress).toBe(4);
     const fifth = recordSession(s.streak, s.tally, '2026-07-05');
@@ -212,7 +218,7 @@ describe('recordSession (days learned and earned freezes)', () => {
 
   it('holds a full count at the cap and pays it once a freeze is spent', () => {
     // a freeze at session 5; sessions 6–10 fill the count to the top
-    const full = sessions(10);
+    const full = sessions(10, seasoned);
     expect(full.streak.freezes).toBe(MAX_FREEZES);
     expect(full.tally.freezeProgress).toBe(SESSIONS_PER_FREEZE);
 
@@ -226,6 +232,38 @@ describe('recordSession (days learned and earned freezes)', () => {
     expect(back.freezeEarned).toBe(true);
     expect(back.streak.freezes).toBe(MAX_FREEZES);
     expect(back.tally.freezeProgress).toBe(0);
+  });
+
+  it('gives two freezes with the first learning day, and only then', () => {
+    const first = sessions(1);
+    expect(first.streak.freezes).toBe(WELCOME_FREEZES);
+    expect(WELCOME_FREEZES).toBe(2);
+    // a learner who had learned before and spent their freezes gets none for learning again
+    const again = recordSession({ ...first.streak, freezes: 0 }, first.tally, '2026-07-02');
+    expect(again.streak.freezes).toBe(0);
+    // held above the usual cap, they stop the fifth session from earning a third
+    const four = sessions(4);
+    const fifth = recordSession(four.streak, four.tally, '2026-07-05');
+    expect(fifth.freezeEarned).toBe(false);
+    expect(fifth.streak.freezes).toBe(WELCOME_FREEZES);
+  });
+
+  it('keeps a first-week streak through two missed days', () => {
+    const three = sessions(3);
+    const back = recordSession(three.streak, three.tally, '2026-07-06'); // the 4th and the 5th missed
+    expect(back.streak.currentStreak).toBe(4);
+    expect(back.streak.freezes).toBe(0);
+    expect(back.streak.freezeUsedOn).toBe('2026-07-05');
+  });
+
+  it('has room for two freezes in the first month without Hevalo+', () => {
+    expect(maxFreezesFor(false)).toBe(MAX_FREEZES);
+    expect(maxFreezesFor(false, true)).toBe(2);
+    expect(maxFreezesFor(true, true)).toBe(2);
+    const joined = new Date('2026-07-01T10:00:00Z');
+    expect(inFirstMonth(joined, new Date('2026-07-30T09:00:00Z'))).toBe(true);
+    expect(inFirstMonth(joined, new Date(joined.getTime() + FIRST_MONTH_DAYS * 86_400_000))).toBe(false);
+    expect(inFirstMonth(null, joined)).toBe(false);
   });
 });
 

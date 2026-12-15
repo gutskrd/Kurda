@@ -6,6 +6,7 @@ import { varietyOf } from './item-words.js';
 import { ContentRepository, type ExerciseType } from './repository.js';
 import type { ContentStatus } from './workflow.js';
 import { silentListening, type SilentListening } from '../lessonaudio/publish-guard.js';
+import { lessonRecord } from '../review/difficulty.js';
 
 export interface ExerciseInput {
   position: number;
@@ -239,6 +240,11 @@ export class ContentAdminService {
       courseTitle: r.course_title,
       nextPosition: r.next_position,
     }));
+  }
+
+  /** How the lesson's exercises have gone for learners (difficulty.ts `lessonRecord`). */
+  record(lessonId: string): ReturnType<typeof lessonRecord> {
+    return lessonRecord(this.pool, lessonId);
   }
 
   /** Full editable view of a lesson (for the editor), including its lock version. */

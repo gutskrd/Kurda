@@ -66,7 +66,7 @@ describe('Şeva Pirsan, the start', () => {
     await userEvent.click(within(length).getByRole('radio', { name: '15 questions' }));
     await userEvent.click(screen.getByRole('button', { name: 'Create game' }));
     await waitFor(() =>
-      expect(calls.find((c) => c.method === 'POST' && c.url.endsWith('/play/lobbies'))?.body).toEqual({ game: 'quiz', settings: { dialect: 'kmr', questions: 15, access: 'friends' } }),
+      expect(calls.find((c) => c.method === 'POST' && c.url.endsWith('/play/lobbies'))?.body).toEqual({ game: 'quiz', settings: { dialect: 'kmr', questions: 15, access: 'friends', hostPlays: false } }),
     );
     await waitFor(() => expect(where()).toBe('/app/games/quiz?id=q9'));
   });
@@ -75,7 +75,7 @@ describe('Şeva Pirsan, the start', () => {
     serve(offered(true), { ...ME, knownAdult: true });
     renderPlay(<Quiz />, { route: '/app/games/quiz' });
     const line = await screen.findByText(PLUS_LINE, { exact: false });
-    expect(within(line).getByRole('link', { name: 'About Hevalo+' })).toHaveAttribute('href', '/app/plus');
+    expect(within(line).getByRole('link', { name: 'About Hevalo+' })).toHaveAttribute('href', '/app/plus?from=host');
     expect(screen.getAllByText(PLUS_LINE, { exact: false })).toHaveLength(1);
   });
 
@@ -85,7 +85,7 @@ describe('Şeva Pirsan, the start', () => {
       const page = renderPlay(<Quiz />, { route: '/app/games/quiz' });
       await screen.findByRole('button', { name: 'Create game' });
       expect(screen.queryByText(PLUS_LINE, { exact: false })).toBeNull();
-      expect(document.querySelector('a[href="/app/plus"]')).toBeNull();
+      expect(document.querySelector('a[href^="/app/plus"]')).toBeNull();
       page.unmount();
       vi.unstubAllGlobals();
       forgetMpAvailability();
@@ -143,6 +143,7 @@ function room(mine: number, opts: { status?: 'lobby' | 'active'; maxPlayers?: nu
       maxPlayers: opts.maxPlayers ?? 9,
       teams: 0,
       isHost: mine === 1,
+      hostPlays: false,
       canControl: mine === 1,
       createdBy: mine === 1 ? 'me' : 'seat:1',
       nextLobbyId: null,
@@ -196,7 +197,7 @@ describe('Şeva Pirsan, waiting to start', () => {
     room(1, { status: 'lobby', user: { ...ME, knownAdult: true } });
     open();
     expect(await screen.findByText(/5 questions · Up to 8 players/)).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'About Hevalo+' })).toHaveAttribute('href', '/app/plus');
+    expect(screen.getByRole('link', { name: 'About Hevalo+' })).toHaveAttribute('href', '/app/plus?from=host');
   });
 
   it('says nothing of membership in a member’s room of fifty, nor to a player who is not the host', async () => {

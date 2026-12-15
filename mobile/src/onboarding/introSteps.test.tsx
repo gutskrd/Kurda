@@ -96,7 +96,7 @@ describe('the intro steps', () => {
     await press(en['welcome.start']);
     await waitFor(() => expect(question(en['welcome.ask.language'])).toBeTruthy());
     expect(screen.getByRole('progressbar').getAttribute('aria-valuenow')).toBe('1');
-    expect(screen.getByRole('progressbar').getAttribute('aria-valuemax')).toBe('3');
+    expect(screen.getByRole('progressbar').getAttribute('aria-valuemax')).toBe('2');
     await press(en['common.back']);
     await waitFor(() => expect(screen.getByRole('button', { name: en['welcome.start'] })).toBeTruthy());
     expect(screen.queryByRole('button', { name: en['welcome.swipe'] })).toBeNull();
@@ -137,37 +137,33 @@ describe('the intro steps', () => {
     expect(getComputedStyle(screen.getByTestId('step-back').parentElement as HTMLElement).flexDirection).toBe('row-reverse');
   });
 
-  it('turns on to the reminders in the language chosen, and back again with it still chosen', async () => {
+  it('goes on to the road in the language chosen, and back again with it still chosen', async () => {
     renderWithProviders(<Intro initialStep="language" />);
     await settle();
     fireEvent.click(screen.getByRole('radio', { name: 'Deutsch' }));
     await settle();
     await press(de['common.continue']);
-    await waitFor(() => expect(question(de['welcome.ask.notify'])).toBeTruthy());
-    expect(screen.getByText(de['onboarding.notify.later'])).toBeTruthy();
+    await waitFor(() => expect(screen.getByRole('heading', { name: 'The road' })).toBeTruthy());
     expect(screen.queryByRole('heading', { name: plain(de['welcome.ask.language']) })).toBeNull();
     await press(de['common.back']);
     await waitFor(() => expect(question(de['welcome.ask.language'])).toBeTruthy());
     expect(screen.getByRole('radio', { name: 'Deutsch' }).getAttribute('aria-checked')).toBe('true');
   });
 
-  it('skips from any of its steps straight on to the road', async () => {
-    for (const step of ['language', 'notifications']) {
-      renderWithProviders(<Intro initialStep={step} />);
-      await settle();
-      fireEvent.click(screen.getByTestId('step-skip'));
-      await waitFor(() => expect(screen.getByRole('heading', { name: 'The road' })).toBeTruthy());
-      expect(screen.queryByTestId('step-skip')).toBeNull();
-      cleanup();
-    }
+  it('skips from the language straight on to the road', async () => {
+    renderWithProviders(<Intro initialStep="language" />);
+    await settle();
+    fireEvent.click(screen.getByTestId('step-skip'));
+    await waitFor(() => expect(screen.getByRole('heading', { name: 'The road' })).toBeTruthy());
+    expect(screen.queryByTestId('step-skip')).toBeNull();
   });
 
-  it('counts the road on the same bar, one past the reminders', async () => {
-    renderWithProviders(<Intro initialStep="notifications" />);
+  it('counts the road on the same bar, one past the language', async () => {
+    renderWithProviders(<Intro initialStep="language" />);
     await settle();
-    expect(screen.getByRole('progressbar').getAttribute('aria-valuenow')).toBe('2');
-    expect(screen.getByRole('progressbar').getAttribute('aria-valuemax')).toBe('3');
+    expect(screen.getByRole('progressbar').getAttribute('aria-valuenow')).toBe('1');
+    expect(screen.getByRole('progressbar').getAttribute('aria-valuemax')).toBe('2');
     await press(en['common.continue']);
-    await waitFor(() => expect(screen.getByRole('progressbar').getAttribute('aria-valuenow')).toBe('3'));
+    await waitFor(() => expect(screen.getByRole('progressbar').getAttribute('aria-valuenow')).toBe('2'));
   });
 });

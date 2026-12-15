@@ -1,12 +1,13 @@
 /**
  * Hearts in lessons against real Postgres: a wrong first answer costs one, none left stops answers and the finish, a
  * potion fills them again once however often it is sent, and starting again is free. Potions come from quest chests
- * and are bought with gems, so a lesson gives none. Apps that do not ask for hearts get sessions without them.
+ * and are bought with gems, so a lesson gives none. Apps that do not ask for hearts get sessions without them, and so
+ * do a learner's first week and a child's profile.
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { FastifyInstance } from 'fastify';
 import pg from 'pg';
-import { POTION_CAP, POTION_GEWHER } from '@kurda/shared';
+import { HEART_FREE_DAYS, POTION_CAP, POTION_GEWHER } from '@kurda/shared';
 import { buildApp } from '../app.js';
 import { WalletService } from '../wallet/service.js';
 import { loadConfig } from '../config/env.js';
@@ -43,7 +44,8 @@ describe.skipIf(!DATABASE_URL)('lesson hearts (integration)', () => {
   const authed = (player: Player, method: 'GET' | 'POST', url: string, payload?: unknown) =>
     app.inject({ method, url, payload: payload as never, headers: { authorization: `Bearer ${player.token}` }, remoteAddress: '10.33.0.1' });
 
-  async function register(name: string): Promise<Player> {
+  /** A learner past their first week, as hearts need, unless `days` says how long ago they joined. */
+  async function register(name: string, days = HEART_FREE_DAYS + 1): Promise<Player> {
     const reg = await app.inject({
       method: 'POST',
       url: '/auth/register',
@@ -59,6 +61,7 @@ describe.skipIf(!DATABASE_URL)('lesson hearts (integration)', () => {
     await activate(app, pool, reg);
     const player = { id: reg.json().user.id as string, token: reg.json().tokens.accessToken as string };
     players.push(player);
+    await pool.query(`UPDATE users SET created_at = now() - make_interval(days => $2) WHERE id = $1`, [player.id, days]);
     return player;
   }
 
@@ -119,6 +122,25 @@ describe.skipIf(!DATABASE_URL)('lesson hearts (integration)', () => {
     const done = await authed(player, 'POST', `/sessions/${view.sessionId}/complete`);
     expect(done.statusCode).toBe(200);
     expect(done.json().hearts).toBeUndefined();
+  });
+
+  it('gives no hearts in a learner’s first week, even when they start again, and none ever to a child’s profile', async () => {
+    const fresh = await register('hweek', HEART_FREE_DAYS - 1);
+    const view = await start(fresh);
+    expect(view.hearts).toBeUndefined();
+    for (let i = 0; i < 4; i++) expect((await say(fresh, view.sessionId, i, false)).json().hearts).toBeUndefined();
+    const again = await authed(fresh, 'POST', `/sessions/${view.sessionId}/restart`);
+    expect(again.statusCode).toBe(200);
+    expect(again.json().hearts).toBeUndefined();
+
+    const child = await register('hchild');
+    await pool.query(`UPDATE users SET kind = 'child' WHERE id = $1`, [child.id]);
+    expect((await start(child)).hearts).toBeUndefined();
+
+    // the week over, the next lesson has them
+    await pool.query(`UPDATE users SET created_at = now() - make_interval(days => $2) WHERE id = $1`, [fresh.id, HEART_FREE_DAYS]);
+    await pool.query(`UPDATE lesson_sessions SET expires_at = now() - interval '1 second' WHERE user_id = $1`, [fresh.id]);
+    expect((await start(fresh)).hearts).toEqual({ left: 3, max: 3 });
   });
 
   it('takes a heart for each wrong first answer but none for a spoken one, and stops answers and the finish at none', async () => {

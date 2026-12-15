@@ -34,18 +34,21 @@ export function seatName(p: Pick<SeatPlayer, 'seat' | 'name' | 'isMe'>, t: Trans
 
 /**
  * Who is in the lobby by seat, the host marked, with Remove beside the others for the host (confirmed twice). The same
- * panel as a story game's lobby.
+ * panel as a story game's lobby. A host who only runs the game is listed but not counted among the players.
  */
 export function LobbyRoster({
   players,
   max,
+  hostPlays = true,
   canRemove,
   onRemove,
   game,
   gameId,
 }: {
   players: readonly SeatPlayer[];
+  /** the seats for players */
   max: number;
+  hostPlays?: boolean;
   canRemove: boolean;
   onRemove: (seat: number) => Promise<void>;
   /** The game and lobby, so a ⋯ beside each other player can report them by seat. */
@@ -56,11 +59,12 @@ export function LobbyRoster({
   // The server leaves your own face to the client, which has it already.
   const myAvatar = useRail().data.you?.avatarUrl ?? null;
   const present = players.filter((p) => !p.gone);
+  const playing = present.filter((p) => hostPlays || !p.isHost);
   return (
     <div className="sg-panel lobby-roster">
       <div className="sg-panel-head">
         <h2 className="sg-panel-title" id="lobby-players-title">
-          {t('stories.game.players', { count: present.length, max })}
+          {t('stories.game.players', { count: playing.length, max })}
         </h2>
       </div>
       <ul className="sg-players" aria-labelledby="lobby-players-title">
@@ -73,6 +77,7 @@ export function LobbyRoster({
                 <span className="sg-host">
                   <HostIcon size={12} />
                   {t('stories.game.host')}
+                  {!hostPlays && <span className="sg-host-out">{` · ${t('play.room.notPlaying')}`}</span>}
                 </span>
               )}
             </span>

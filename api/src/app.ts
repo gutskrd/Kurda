@@ -56,9 +56,8 @@ import { installRawBodyGate } from './plugins/raw-body-gate.js';
 import { requestIdGenerator } from './plugins/request-id.js';
 import { setupSecurityHeaders } from './plugins/security-headers.js';
 import { setupValidation } from './plugins/validation.js';
-import { dailyFreePlayCounted, setDailyPlayCounted } from './plus/daily-play.js';
 import { createPushProvider } from './push/provider.js';
-import { PushService } from './push/service.js';
+import { PushService, redisNudgeCap } from './push/service.js';
 import { DeviceTokenService } from './push/tokens-service.js';
 import { setupRateLimit } from './ratelimit/plugin.js';
 import { MemoryRateLimitStore, RedisRateLimitStore } from './ratelimit/store.js';
@@ -127,7 +126,6 @@ export function buildApp(config: AppConfig, options: BuildAppOptions = {}): Fast
     trustProxy: trustProxyOption(config.TRUST_PROXY),
   });
   if (options.onRoute) app.addHook('onRoute', options.onRoute);
-  setDailyPlayCounted(app, dailyFreePlayCounted(config));
   // a lesson text its translators have not reached is shown in English and said once, not on every request
   useLessonCatalogues({ log: (missing) => app.log.warn({ lessonLang: missing.lang, kind: missing.kind, text: missing.text }, 'lesson text not translated; shown in English') });
 
@@ -241,11 +239,17 @@ export function buildApp(config: AppConfig, options: BuildAppOptions = {}): Fast
     const friends = new FriendService(app.db);
     const activity = new ActivityService(app.db, friends);
 
-    // Push: device tokens and queued delivery, gated by category preferences and quiet hours at delivery; set up here
+    // Push: device tokens and queued delivery, gated by category preferences, quiet hours and the day's few nudges at delivery; set up here
     // because league and badge news below goes through it.
     const deviceTokens = new DeviceTokenService(app.db);
     const notificationPrefs = new NotificationPrefsService(app.db);
-    const push = new PushService(deviceTokens, createPushProvider(config, app.log), notificationPrefs, (uid, n) => pushMutedByParent(app.db, uid, n));
+    const push = new PushService(
+      deviceTokens,
+      createPushProvider(config, app.log),
+      notificationPrefs,
+      (uid, n) => pushMutedByParent(app.db, uid, n),
+      app.redis ? redisNudgeCap(app.redis) : undefined,
+    );
     const inbox = new InboxService(app.db);
 
     const progression = registerProgression(app, config, { earn, activity, push, inbox });
@@ -259,8 +263,8 @@ export function buildApp(config: AppConfig, options: BuildAppOptions = {}): Fast
     }
     const { achievements } = registerAccounts(app, config, { adminAccess, earn, activity });
     const community = registerCommunity(app, config, options, { metricsRegistry, friends, activity, gardens, push });
-    const { economy, subscriptions } = registerPurchases(app, config, { wallet, publicUrl });
-    const { playEvents } = registerLearning(app, config, options, { ...progression, wallet, earn, gardens, publicUrl, push, inbox });
+    const { economy, subscriptions, plusReminders } = registerPurchases(app, config, { wallet, inbox, publicUrl });
+    const { playEvents } = registerLearning(app, config, options, { ...progression, wallet, earn, gardens, publicUrl, push, inbox, friends });
     // adminTotp, maintenance and appVersions are set whenever a database is configured, which this branch requires
     registerCourseContent(app, config, options, adminTotp!);
     const { children, streakReminders } = registerNotificationsAndFamilies(app, config, {
@@ -312,7 +316,7 @@ export function buildApp(config: AppConfig, options: BuildAppOptions = {}): Fast
       publicUrl,
     });
 
-    startSweeps(app, config, { leagues, badges, groups: community.groups, friends, subscriptions, economy, dashboards, children, streakReminders });
+    startSweeps(app, config, { leagues, badges, groups: community.groups, friends, subscriptions, plusReminders, economy, dashboards, children, streakReminders });
   }
 
   // crash reports from the apps, into the log; needs neither the database nor a signed-in caller

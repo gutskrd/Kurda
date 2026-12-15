@@ -61,28 +61,30 @@ describe.skipIf(!DATABASE_URL)('learning streak (integration)', () => {
     await app.close();
   });
 
-  it('earns a freeze with the fifth finished session, and keeps it', async () => {
-    for (const day of ['2026-05-01', '2026-05-02', '2026-05-02', '2026-05-03']) {
+  it('gives two freezes with the first finished session, and earns none past the room for them', async () => {
+    expect(await streaks.recordActivity(userId, 'UTC', at('2026-05-01'))).toMatchObject({ current: 1, freezes: 2, freezeProgress: 1 });
+    for (const day of ['2026-05-02', '2026-05-02', '2026-05-03']) {
       await streaks.recordActivity(userId, 'UTC', at(day));
     }
+    // these days come before the account was made, so outside its first month: room for one, and two held
     const fifth = await streaks.recordActivity(userId, 'UTC', at('2026-05-04'));
-    expect(fifth).toMatchObject({ current: 4, freezes: 1, freezeProgress: 0, daysLearned: 4 });
+    expect(fifth).toMatchObject({ current: 4, freezes: 2, maxFreezes: 2, firstMonth: false, freezeProgress: 5, daysLearned: 4 });
 
     const row = await pool.query(
       `SELECT freezes, freeze_progress, days_learned, last_learned_on::text AS last FROM user_streaks WHERE user_id = $1`,
       [userId],
     );
-    expect(row.rows[0]).toEqual({ freezes: 1, freeze_progress: 0, days_learned: 4, last: '2026-05-04' });
+    expect(row.rows[0]).toEqual({ freezes: 2, freeze_progress: 5, days_learned: 4, last: '2026-05-04' });
   });
 
   it('a daily Peyvok win keeps the streak but is not a day learned', async () => {
     const played = await streaks.recordPlayDay(userId, 'UTC', at('2026-05-05'));
-    expect(played).toMatchObject({ current: 5, daysLearned: 4, freezeProgress: 0 });
+    expect(played).toMatchObject({ current: 5, daysLearned: 4, freezeProgress: 5 });
     expect(await streaks.lastLearnedOn(userId)).toBe('2026-05-04');
   });
 
   it('/me shows the longest streak and the days learned beside the current one', async () => {
-    // the run lapses (two days missed, one freeze spends on the first)…
+    // the run lapses (three days missed, one more than the two freezes keep)…
     await streaks.recordActivity(userId, 'UTC', at('2026-05-09'));
     const me = await app.inject({
       method: 'GET',
@@ -104,13 +106,21 @@ describe.skipIf(!DATABASE_URL)('learning streak (integration)', () => {
     const me = () =>
       app.inject({ method: 'GET', url: '/me', headers: { authorization: `Bearer ${token}` }, remoteAddress: '10.142.0.2' });
     const kept = (await me()).json().user.streak;
-    expect(kept).toMatchObject({ current: 3, freezes: 0, maxFreezes: 1, freezeUsedOn: shiftDate(today, -1), lastActiveOn: shiftDate(today, -1) });
+    // the account is days old, so its first month has room for two
+    expect(kept).toMatchObject({ current: 3, freezes: 0, maxFreezes: 2, firstMonth: true, freezeUsedOn: shiftDate(today, -1), lastActiveOn: shiftDate(today, -1) });
     // read again, the same day stays: it is what an app compares with the one it last said
     expect((await me()).json().user.streak.freezeUsedOn).toBe(shiftDate(today, -1));
     // and a lesson after it keeps it too
     const after = await streaks.recordActivity(userId, 'UTC');
     expect(after).toMatchObject({ current: 4, freezeUsedOn: shiftDate(today, -1) });
   });
+
+  /** A learner who learned long before, so the first day’s welcome freezes are behind them. */
+  const seasoned = async (tag: string) => {
+    const who = await makeLearner(pool, tag);
+    await pool.query(`INSERT INTO user_streaks (user_id, days_learned, last_learned_on) VALUES ($1, 30, '2026-06-01')`, [who.id]);
+    return who;
+  };
 
   /** Ten sessions, one a day from 1 August: enough for two freezes if there is room for two. */
   const tenDays = async (id: string) => {
@@ -120,12 +130,12 @@ describe.skipIf(!DATABASE_URL)('learning streak (integration)', () => {
   };
 
   it('holds one freeze without Hevalo+, however much is learned', async () => {
-    const who = await makeLearner(pool, `learn_one_${suffix}`);
+    const who = await seasoned(`learn_one_${suffix}`);
     expect(await tenDays(who.id)).toMatchObject({ current: 10, freezes: 1, maxFreezes: 1, freezeProgress: 5 });
   });
 
   it('a Hevalo+ member earns and holds a second freeze, and two missed days in a row are both kept', async () => {
-    const who = await makeLearner(pool, `learn_plus_${suffix}`);
+    const who = await seasoned(`learn_plus_${suffix}`);
     await pool.query(`UPDATE users SET premium_until = '2027-01-01T00:00:00Z' WHERE id = $1`, [who.id]);
     expect(await tenDays(who.id)).toMatchObject({ current: 10, freezes: 2, maxFreezes: 2, freezeProgress: 0 });
 
@@ -141,7 +151,7 @@ describe.skipIf(!DATABASE_URL)('learning streak (integration)', () => {
   });
 
   it('keeps a second freeze after membership ends, and earns no more while holding it', async () => {
-    const who = await makeLearner(pool, `learn_lapsed_${suffix}`);
+    const who = await seasoned(`learn_lapsed_${suffix}`);
     await pool.query(`UPDATE users SET premium_until = '2026-08-10T23:00:00Z' WHERE id = $1`, [who.id]);
     expect(await tenDays(who.id)).toMatchObject({ freezes: 2, maxFreezes: 2 });
     // membership over: the two held are still there and still drawn, and five more sessions add none
@@ -149,5 +159,20 @@ describe.skipIf(!DATABASE_URL)('learning streak (integration)', () => {
     expect(after).toMatchObject({ freezes: 2, maxFreezes: 2 });
     for (let i = 0; i < 5; i++) after = await streaks.recordActivity(who.id, 'UTC', at('2026-08-11'));
     expect(after).toMatchObject({ current: 11, freezes: 2, maxFreezes: 2, freezeProgress: 5 });
+  });
+
+  it('a new account has room for two freezes through its first month, and keeps them after', async () => {
+    const who = await makeLearner(pool, `learn_new_${suffix}`);
+    const now = new Date();
+    expect(await streaks.recordActivity(who.id, 'UTC', now)).toMatchObject({ current: 1, freezes: 2, maxFreezes: 2, firstMonth: true });
+    // one spent, the next sessions earn it back while the month lasts
+    await pool.query(`UPDATE user_streaks SET freezes = 1, freeze_progress = 4 WHERE user_id = $1`, [who.id]);
+    expect(await streaks.recordActivity(who.id, 'UTC', now)).toMatchObject({ freezes: 2, freezeProgress: 0 });
+    // a month on, two held are kept, and nothing more is earned with them
+    const later = new Date(now.getTime() + 31 * 86_400_000);
+    await pool.query(`UPDATE user_streaks SET last_active_on = $2 WHERE user_id = $1`, [who.id, localDate(later, 'UTC')]);
+    expect(await streaks.get(who.id, 'UTC', later)).toMatchObject({ freezes: 2, maxFreezes: 2, firstMonth: false });
+    await pool.query(`UPDATE user_streaks SET freezes = 1, freeze_progress = 4 WHERE user_id = $1`, [who.id]);
+    expect(await streaks.recordActivity(who.id, 'UTC', later)).toMatchObject({ freezes: 1, maxFreezes: 1, freezeProgress: 5 });
   });
 });

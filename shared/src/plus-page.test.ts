@@ -1,10 +1,49 @@
 import { describe, expect, it } from 'vitest';
-import { PLUS_PLANS, POPULAR_PLAN, formatEuros, planAtMonthlyCents, planMonthlyCents, planSavingPercent } from './plus.js';
+import {
+  MEMBERS_BOX_ZER_CENTS,
+  PLUS_PAGE_PLANS,
+  PLUS_PLANS,
+  POPULAR_PLAN,
+  formatEuros,
+  planAtMonthlyCents,
+  planMonthlyCents,
+  planSavingPercent,
+  plusFirstPlan,
+  plusFrom,
+  plusPerkOrder,
+  plusPitch,
+  plusTrialReminderDay,
+} from './plus.js';
 import { PLUS_HERO_VIEW, plusHeroFigure, plusHeroSky, plusHeroSparkles } from './art/plus-hero.js';
 
 const plan = (id: string) => PLUS_PLANS.find((p) => p.id === id)!;
 
 describe('the Hevalo+ plans', () => {
+  it('offers the year first, then the month and the family, and no longer the six months', () => {
+    expect(PLUS_PAGE_PLANS).toEqual(['yearly', 'monthly', 'family']);
+    expect(PLUS_PAGE_PLANS.every((id) => PLUS_PLANS.some((p) => p.id === id))).toBe(true);
+  });
+
+  it('opens on the family plan for those learning with others, and on the year for everyone else', () => {
+    for (const reason of ['family', 'partner', 'children']) expect(plusFirstPlan(plusPitch(reason))).toBe('family');
+    for (const reason of ['self', 'curious', null, undefined, 'something new']) expect(plusFirstPlan(plusPitch(reason))).toBe('yearly');
+  });
+
+  it('tells the family plan first to those learning together, taking Kurdish along first to everyone else, and the reason that opened the page before both', () => {
+    expect(plusPerkOrder('together', null)).toEqual(['family', 'host', 'offline', 'box', 'royal', 'earn', 'streak']);
+    expect(plusPerkOrder('own', null)).toEqual(['offline', 'host', 'box', 'royal', 'earn', 'streak', 'family']);
+    expect(plusPerkOrder('together', 'host')).toEqual(['host', 'family', 'offline', 'box', 'royal', 'earn', 'streak']);
+    expect(plusPerkOrder('own', plusFrom('offline'))[0]).toBe('offline');
+    for (const order of [plusPerkOrder('own', 'host'), plusPerkOrder('together', 'offline')]) expect(new Set(order).size).toBe(7);
+    expect(plusFrom('games')).toBeNull();
+    expect(plusFrom(null)).toBeNull();
+  });
+
+  it('says what the box’s Zêr would cost to buy, and when a free week’s reminder comes', () => {
+    expect(MEMBERS_BOX_ZER_CENTS).toBe(1000);
+    expect(plusTrialReminderDay(new Date('2026-12-14T10:00:00Z')).toISOString()).toBe('2026-12-19T10:00:00.000Z');
+  });
+
   it('lists the month, the popular year and the six months, then the family, at the prices in the money model', () => {
     expect(PLUS_PLANS.map((p) => [p.id, p.storeId, p.priceCents, p.months])).toEqual([
       ['monthly', 'app.hevalo.plus.monthly', 1249, 1],

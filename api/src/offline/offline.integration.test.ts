@@ -6,7 +6,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { FastifyInstance } from 'fastify';
 import pg from 'pg';
-import { gradeAnswer, localDay, type OfflineAttempt, type OfflineExercise, type OfflineUnit } from '@kurda/shared';
+import { HEART_FREE_DAYS, gradeAnswer, localDay, type OfflineAttempt, type OfflineExercise, type OfflineUnit } from '@kurda/shared';
 import { buildApp } from '../app.js';
 import { loadConfig } from '../config/env.js';
 import { issueAccessToken } from '../auth/tokens.js';
@@ -38,7 +38,8 @@ describe.skipIf(!DATABASE_URL)('offline lessons (integration)', () => {
   const authed = (player: Player, method: 'GET' | 'POST', url: string, payload?: unknown) =>
     app.inject({ method, url, payload: payload as never, headers: { authorization: `Bearer ${player.token}` }, remoteAddress: '10.41.0.1' });
 
-  async function register(name: string, member: boolean): Promise<Player> {
+  /** A learner past their first week, as lessons with hearts need, unless `days` says how long ago they joined. */
+  async function register(name: string, member: boolean, days = HEART_FREE_DAYS + 1): Promise<Player> {
     const reg = await app.inject({
       method: 'POST',
       url: '/auth/register',
@@ -48,6 +49,7 @@ describe.skipIf(!DATABASE_URL)('offline lessons (integration)', () => {
     await activate(app, pool, reg);
     const player = { id: reg.json().user.id as string, token: reg.json().tokens.accessToken as string };
     if (member) await pool.query(`UPDATE users SET premium_until = now() + interval '30 days' WHERE id = $1`, [player.id]);
+    await pool.query(`UPDATE users SET created_at = now() - make_interval(days => $2) WHERE id = $1`, [player.id, days]);
     players.push(player);
     return player;
   }
@@ -129,7 +131,7 @@ describe.skipIf(!DATABASE_URL)('offline lessons (integration)', () => {
     const res = await authed(member, 'GET', `/offline/units/${unitId}`);
     expect(res.statusCode).toBe(200);
     unit = res.json() as OfflineUnit;
-    expect(unit).toMatchObject({ unitId, courseId, title: 'Unit', lessonLang: 'en' });
+    expect(unit).toMatchObject({ unitId, courseId, title: 'Unit', lessonLang: 'en', hearts: true });
     expect(unit.lessons.map((l) => l.lessonId)).toEqual([lessonId]);
     const [mc, tr, li, sp] = unit.lessons[0]!.exercises;
     // shown as a session shows them: never the stored answer fields
@@ -215,6 +217,19 @@ describe.skipIf(!DATABASE_URL)('offline lessons (integration)', () => {
     const old = await authed(member, 'POST', '/offline/attempts', attempt(unit, wrong));
     expect(old.statusCode).toBe(200);
     expect(old.json().results.hearts).toBeUndefined();
+  });
+
+  it('downloads a learner’s first week without hearts, and counts a lesson whatever its misses', async () => {
+    const fresh = await register('offw', true, 1);
+    const res = await authed(fresh, 'GET', `/offline/units/${unitId}`);
+    expect(res.statusCode).toBe(200);
+    const theirs = res.json() as OfflineUnit;
+    expect(theirs.hearts).toBe(false);
+    // even an attempt that says it was played with them, from an app that played them anyway
+    const wrong = answersFor(theirs.lessons[0]!.exercises, false, new Date().toISOString());
+    const sent = await authed(fresh, 'POST', '/offline/attempts', { ...attempt(theirs, wrong), hearts: true });
+    expect(sent.statusCode, sent.body).toBe(200);
+    expect(sent.json().results.hearts).toBeUndefined();
   });
 
   it('refuses an answer for an exercise outside the lesson, and a download that is someone else’s', async () => {

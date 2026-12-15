@@ -9,7 +9,6 @@ import {
   QUIZ_SEATS_PLUS,
   quizDeck,
   quizPlayerSeats,
-  quizRoomSize,
   quizRules,
   quizWordUsable,
   type QuizBoard,
@@ -29,8 +28,8 @@ import type { GameModule, LobbyChoices } from '../module.js';
 import { markTableSeen, tableSeen } from '../table-seen.js';
 
 /**
- * Şeva Pirsan, the quiz night, on the server (shared/src/games/quiz/rules.ts). The host presents and never answers;
- * everyone else answers on their own phone. Questions are dealt at the start from approved Kurdish only: the words of
+ * Şeva Pirsan, the quiz night, on the server (shared/src/games/quiz/rules.ts). The host presents and never answers,
+ * unless they choose to play along; everyone else answers on their own phone. Questions are dealt at the start from approved Kurdish only: the words of
  * published lessons, approved story glossaries and approved word cards (`wordsOf`), each asked with its own meaning and
  * three others' of the same sort. Nothing is typed.
  *
@@ -52,16 +51,19 @@ const lobbySchema = z
   .object({
     dialect: z.enum(['kmr', 'ckb']).default('kmr'),
     questions: questions.default(QUIZ_DEFAULT_QUESTIONS),
-    // the players the host would seat, the host left out; the host's membership caps it (`roomSize`)
+    // the players the host would seat, a presenting host left out; the host's membership caps it (`roomSize`)
     players: z.number().int().min(QUIZ_MIN_PLAYERS).max(QUIZ_SEATS_PLUS).optional(),
     access: z.enum(['friends', 'open']).default('friends'),
+    // a night's host presents unless they choose to play along
+    hostPlays: z.boolean().default(false),
   })
   .transform(
     (s): LobbyChoices<QuizSettings> => ({
       settings: { dialect: s.dialect, questions: s.questions },
       dialect: s.dialect,
-      maxPlayers: quizRoomSize(s.players ?? QUIZ_SEATS_PLUS),
+      maxPlayers: s.players ?? QUIZ_SEATS_PLUS,
       access: s.access,
+      hostPlays: s.hostPlays,
     }),
   );
 
@@ -98,15 +100,16 @@ export const quizModule: GameModule<QuizState, QuizMove, QuizSettings, QuizBoard
   rules: quizRules,
   lobbySchema,
   moveSchema,
-  minPlayers: quizRoomSize(QUIZ_MIN_PLAYERS),
-  maxPlayers: quizRoomSize(QUIZ_SEATS_PLUS),
+  minPlayers: QUIZ_MIN_PLAYERS,
+  maxPlayers: QUIZ_SEATS_PLUS,
   teams: 0,
+  presents: true,
   xpSource: 'game_quiz_place',
   family: true,
   podium: true,
 
   async roomSize(db, hostId, requested) {
-    return Math.min(requested, quizRoomSize(quizPlayerSeats(await hostIsMember(db, hostId))));
+    return Math.min(requested, quizPlayerSeats(await hostIsMember(db, hostId)));
   },
 
   summary(dialect) {

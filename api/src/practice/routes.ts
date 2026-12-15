@@ -7,6 +7,7 @@ import { requireAuth } from '../plugins/auth.js';
 import { PracticeService, PRACTICE_TARGET } from './service.js';
 import type { XpService } from '../xp/service.js';
 import type { MilestoneRecorder } from '../achievements/service.js';
+import type { LearningTogether } from '../together/service.js';
 
 const answerBody = z.object({
   exerciseId: lowerUuid(),
@@ -27,9 +28,9 @@ const startBody = z
   .refine((b) => (b.mode === 'unit') === (b.unitId !== undefined), { message: 'a unit review, and only a unit review, names its unit', path: ['unitId'] })
   .nullish();
 
-export function registerPracticeRoutes(server: FastifyInstance, xp?: XpService, milestones?: MilestoneRecorder): void {
+export function registerPracticeRoutes(server: FastifyInstance, xp?: XpService, milestones?: MilestoneRecorder, together?: LearningTogether): void {
   const app = zodRoutes(server);
-  const practice = new PracticeService(app.db, { xp, milestones });
+  const practice = new PracticeService(app.db, { xp, milestones, together });
 
   /** One-tap: generate a practice session of the kind asked (or an empty-state suggestion). */
   app.post(

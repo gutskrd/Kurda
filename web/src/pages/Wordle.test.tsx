@@ -37,9 +37,9 @@ const wonGame = {
   xpAwarded: 0,
 };
 
-/** What GET /wordle/today answers: games that can be gone back to, and the day's plays. */
-function today(daily: unknown[] = [], plays: unknown = { unlimited: false, used: [], resetsInSec: 3 * 3600 }, practice: unknown = null) {
-  return { daily, practice, plays };
+/** What GET /wordle/today answers: games that can be gone back to. */
+function today(daily: unknown[] = [], practice: unknown = null) {
+  return { daily, practice };
 }
 
 /** Presses the start's Play button: nothing is asked for before it. */
@@ -335,7 +335,7 @@ describe('Peyvok and the keyboard in front of you', () => {
 describe('Peyvok’s result, shared', () => {
   const SITE = window.location.origin;
 
-  /** A device with a share sheet; a finished `daily` is today's, reopened, and `practice` is what Play gives a member. */
+  /** A device with a share sheet; a finished `daily` is today's, reopened, and `practice` is what Play gives. */
   function open(games: { daily?: unknown; practice?: unknown }): () => string {
     const share = vi.fn(async (_data: ShareData) => undefined);
     vi.stubGlobal('navigator', { ...navigator, share, clipboard: navigator.clipboard });
@@ -343,7 +343,7 @@ describe('Peyvok’s result, shared', () => {
     vi.stubGlobal(
       'fetch',
       vi.fn(async (url: string) => {
-        if (url.includes('/wordle/today')) return jsonResponse(200, today(reopened, { unlimited: true, used: [], resetsInSec: 600 }));
+        if (url.includes('/wordle/today')) return jsonResponse(200, today(reopened));
         if (url.includes('/wordle/daily')) return jsonResponse(200, games.daily ?? startedGame);
         if (url.includes('/wordle/practice')) return jsonResponse(200, games.practice ?? startedGame);
         if (url.includes('/me')) return jsonResponse(200, { user: { id: 'u-4471', username: 'rojda', emailVerified: true } });
@@ -528,7 +528,7 @@ describe('Peyvok’s word, once the game is over', () => {
     vi.stubGlobal(
       'fetch',
       vi.fn(async (url: string, init?: RequestInit) => {
-        if (url.includes('/wordle/today')) return jsonResponse(200, today([], { unlimited: true, used: [], resetsInSec: 600 }));
+        if (url.includes('/wordle/today')) return jsonResponse(200, today());
         if (url.includes('/wordle/daily')) {
           const { difficulty } = JSON.parse(String(init?.body)) as { difficulty: string };
           if (difficulty === 'medium') return new Promise<Response>((resolve) => (answerMedium = resolve));
@@ -550,14 +550,14 @@ describe('Peyvok’s word, once the game is over', () => {
   });
 });
 
-/* One free Peyvok a day (shared daily-play.ts): opening and browsing never spend it, and once it is spent the page says so kindly. */
-describe('Peyvok’s free game of the day', () => {
+/* Opening and browsing never start a word: a game begins on Play, and one begun today comes back as it was. */
+describe('Peyvok’s start', () => {
   const posted: string[] = [];
   afterEach(() => {
     posted.length = 0;
   });
 
-  function serve(answer: { today?: unknown; start?: Response | (() => Response); me?: unknown }): void {
+  function serve(answer: { today?: unknown; start?: Response | (() => Response) }): void {
     vi.stubGlobal(
       'fetch',
       vi.fn(async (url: string, init?: RequestInit) => {
@@ -567,17 +567,16 @@ describe('Peyvok’s free game of the day', () => {
           const start = answer.start ?? jsonResponse(200, startedGame);
           return typeof start === 'function' ? start() : start;
         }
-        if (url.includes('/me')) return jsonResponse(200, answer.me ?? { user: { id: 'me', username: 'ada', emailVerified: true } });
+        if (url.includes('/me')) return jsonResponse(200, { user: { id: 'me', username: 'ada', emailVerified: true } });
         return jsonResponse(200, {});
       }),
     );
   }
 
-  it('says under Play that it uses the day’s free game, and starts nothing until it is pressed', async () => {
+  it('starts nothing until Play is pressed', async () => {
     serve({ today: today(), start: jsonResponse(200, { ...startedGame, mode: 'practice', difficulty: 'easy' }) });
     renderApp(<Wordle />, ['/app/games/peyvok']);
-    expect(await screen.findByText('This uses today’s free game.')).toBeInTheDocument();
-    expect(screen.getByText(/Guess the Kurdish word in six tries/)).toBeInTheDocument();
+    expect(await screen.findByText(/Guess the Kurdish word in six tries/)).toBeInTheDocument();
     await userEvent.click(screen.getByRole('tab', { name: 'Easy' }));
     await userEvent.click(screen.getByRole('tab', { name: 'Practice' }));
     expect(posted).toEqual([]);
@@ -586,71 +585,22 @@ describe('Peyvok’s free game of the day', () => {
     expect(posted).toEqual(['/wordle/practice']);
   });
 
-  it('says nothing of a free game to a member, who plays without a count', async () => {
-    serve({ today: today([], { unlimited: true, used: [], resetsInSec: 600 }) });
-    renderApp(<Wordle />, ['/app/games/peyvok']);
-    await screen.findByRole('button', { name: 'Play today’s word' });
-    expect(screen.queryByText('This uses today’s free game.')).toBeNull();
-  });
-
   it('goes back to today’s word begun earlier as it was, without asking for a game', async () => {
     const begun = { ...startedGame, guesses: [{ guess: 'mal', letters: ['m', 'a', 'l'], feedback: ['gray', 'green', 'gray'] }], remainingAttempts: 5 };
-    serve({ today: today([begun], { unlimited: false, used: ['peyvok'], resetsInSec: 600 }) });
+    serve({ today: today([begun]) });
     renderApp(<Wordle />, ['/app/games/peyvok']);
     expect(await screen.findByRole('button', { name: 'k' })).toBeInTheDocument();
     expect(screen.getAllByRole('group', { name: /Guess/ }).length).toBeGreaterThan(0);
     expect(posted).toEqual([]);
   });
 
-  it('says kindly when the free game is played and when the next comes, with the way back to the word and no Try again', async () => {
-    const easyDaily = { ...wonGame, id: 'w-easy', difficulty: 'easy' };
-    serve({ today: today([easyDaily], { unlimited: false, used: ['peyvok'], resetsInSec: 3 * 3600 + 20 * 60 }) });
+  it('says the word of the day comes back tomorrow once it is over, and offers a practice word all the same', async () => {
+    serve({ today: today([wonGame]), start: jsonResponse(200, { ...startedGame, id: 'w2', mode: 'practice' }) });
     renderApp(<Wordle />, ['/app/games/peyvok']);
-    expect(await screen.findByText('You’ve played today’s free game.')).toBeInTheDocument();
-    expect(screen.getByText(/^One free round of each game a day\. New rounds in 3 hours/)).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: /try again/i })).toBeNull();
-    expect(screen.queryByRole('button', { name: 'Play today’s word' })).toBeNull();
-    // Not a known adult: no way to Hevalo+.
-    expect(screen.queryByRole('link', { name: 'Play on with Hevalo+' })).toBeNull();
-    await userEvent.click(screen.getByRole('button', { name: 'See today’s word' }));
-    expect(await screen.findByText(/solved it/i)).toBeInTheDocument();
-    expect(screen.getByRole('tab', { name: 'Easy' })).toHaveAttribute('aria-selected', 'true');
-    expect(posted).toEqual([]);
-  });
-
-  it('shows a known adult who is not a member the way past the count', async () => {
-    serve({
-      today: today([], { unlimited: false, used: ['peyvok'], resetsInSec: 600 }),
-      me: { user: { id: 'me', username: 'ada', emailVerified: true, knownAdult: true } },
-    });
-    localStorage.setItem('hevalo_tokens', JSON.stringify({ accessToken: 'a', refreshToken: 'r' }));
-    renderApp(<Wordle />, ['/app/games/peyvok']);
-    expect(await screen.findByRole('link', { name: 'Play on with Hevalo+' })).toHaveAttribute('href', '/app/plus');
-  });
-
-  it('turns a refusal for a free game played elsewhere into the same calm card', async () => {
-    serve({
-      today: today(),
-      start: () => jsonResponse(429, { code: 'DAILY_PLAY_USED', message: 'played', details: { game: 'peyvok', retryAfterSec: 2 * 3600 } }),
-    });
-    renderApp(<Wordle />, ['/app/games/peyvok']);
-    await play();
-    expect(await screen.findByText('You’ve played today’s free game.')).toBeInTheDocument();
-    expect(screen.getByText(/New rounds in 2 hours/)).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: /try again/i })).toBeNull();
-  });
-
-  it('promises no more words to a free player once the day’s game is over, and offers practice to a member', async () => {
-    serve({ today: today([wonGame], { unlimited: false, used: ['peyvok'], resetsInSec: 600 }) });
-    const free = renderApp(<Wordle />, ['/app/games/peyvok']);
     expect(await screen.findByText('Come back tomorrow for a new word.')).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Play a practice word' })).toBeNull();
-    expect(screen.queryByText(/unlimited/i)).toBeNull();
-    free.unmount();
-
-    serve({ today: today([wonGame], { unlimited: true, used: [], resetsInSec: 600 }) });
-    renderApp(<Wordle />, ['/app/games/peyvok']);
-    expect(await screen.findByRole('button', { name: 'Play a practice word' })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Play a practice word' }));
+    expect(await screen.findByRole('button', { name: 'k' })).toBeInTheDocument();
+    expect(posted).toEqual(['/wordle/practice']);
   });
 
   it('puts the keys away once the game is over, and keeps the rules a press away while playing', async () => {

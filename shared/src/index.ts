@@ -91,7 +91,38 @@ export {
   type Verdict,
 } from './lesson-player.js';
 /** Hearts in a lesson and the potion that fills them again: what costs one, how many are left, where potions are found. */
-export { CHEST_HOLDS_POTION, FREE_MISS_TYPES, LESSON_HEARTS, POTION_CAP, POTION_GEWHER, costsHeart, heartsLeft, potionFills, type Hearts } from './lesson-hearts.js';
+export {
+  CHEST_HOLDS_POTION,
+  FREE_MISS_TYPES,
+  HEART_FREE_DAYS,
+  LESSON_HEARTS,
+  POTION_CAP,
+  POTION_GEWHER,
+  costsHeart,
+  heartsDue,
+  heartsLeft,
+  potionFills,
+  type Hearts,
+} from './lesson-hearts.js';
+/** How hard each exercise is and how able each learner is, nudged after every first answer. */
+export {
+  HARD_BELOW,
+  HARD_MIN_ANSWERS,
+  SKILL_LIMIT,
+  START_ABILITY,
+  featuresOf,
+  guessChance,
+  isHardOne,
+  observeAnswer,
+  optionsOf,
+  seedDifficulty,
+  stepSize,
+  successChance,
+  type Estimate,
+  type ItemFeatures,
+} from './difficulty.js';
+/** Due review mixed into lessons: how many, which kinds, and where they fall. */
+export { LESSON_REVIEW_MAX, LESSON_REVIEW_SHARE, LESSON_REVIEW_TYPES, lessonReviewCount, mixReview } from './lesson-review.js';
 /** The week a kept streak is shown in, laid out the same on the phone and the website. */
 export { addDays, firstDayOfWeek, streakWeek, weekStartsOn, weekdayName, type RecentDay, type WeekDay, type WeekDayState } from './streak-week.js';
 /** The daily view's two weeks, its stats and what its insights say, read alike by both apps. */
@@ -113,8 +144,6 @@ export {
 /** Restoring a streak that ended: how it is won back, how long it is offered, and what a Hevalo+ member is given. */
 export * from './streak-repair.js';
 export * from './plus.js';
-/** One free play a day of each game without Hevalo+: the games, the refusal and the day's view. */
-export * from './daily-play.js';
 /** Zêr: what it is worth in money, and how it is earned. */
 export * from './zer.js';
 /** Gewher, the garden's gems: earned by everyone, never sold, spent in the garden and on potions; and the garden itself. */
@@ -134,17 +163,22 @@ export * from './garden-light.js';
 export * from './garden-critters.js';
 export * from './garden-wind.js';
 export * from './home-today.js';
+export * from './welcome-back.js';
+/** Learning together: shared weekly goals in small circles, and cheers for friends' milestones. */
+export * from './together.js';
 /** The phone checkout: which products are packs or plans, who may buy, and what a purchase gave. */
 export * from './checkout.js';
 export * from './earning.js';
 /** Today's three quests, and the chests they pay: learning only, never anything paid. */
 export {
   QUEST_KINDS,
+  holdsAmount,
   justDone,
   nextChest,
   questRows,
   waitingRows,
   withOpened,
+  type ChestHolds,
   type ChestOpening,
   type ChestTier,
   type Quest,
@@ -292,15 +326,22 @@ export {
 } from './lesson-path.js';
 /** A topic's rounds: the ring round its stop and the stars under it, from how often each lesson was finished. */
 export { PATH_BAR, TOPIC_STARS, applePath, barPieces, nextInRound, sealApples, topicRounds, type TopicRounds } from './lesson-rounds.js';
-/** The learner's own road: who it is for, how much they know, the goal they set and the name they gave it. */
+/** The learner's own road: which Kurdish, who it is for, how much they know, the goal they set and the name they gave it. */
 export {
+  ROAD_DIALECTS,
   ROAD_FOR,
   ROAD_LEVELS,
   ROAD_NAME_MAX,
   ROAD_TITLE_MAX,
+  ROAD_WHEN,
+  ROAD_WHEN_HOUR,
+  SORANI_ROAD_OPEN,
   defaultRoadTitle,
+  findsPlaceFirst,
+  isRoadDialect,
   isRoadFor,
   isRoadLevel,
+  isRoadWhen,
   lessonsForGoal,
   offersJump,
   parseRoadPlan,
@@ -308,10 +349,13 @@ export {
   roadName,
   roadTitle,
   roadTitleShown,
+  roadVariety,
+  type RoadDialect,
   type RoadFor,
   type RoadLevel,
   type RoadPlan,
   type RoadView,
+  type RoadWhen,
 } from './road-plan.js';
 /** The road certificate: its stamp, number, checking address and where its words sit, and the words in each language. */
 export {

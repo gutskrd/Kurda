@@ -16,6 +16,12 @@ export const CHEST_GEWHER: Readonly<Record<ChestTier, readonly [number, number]>
   epic: [60, 90],
 };
 
+/**
+ * The gems a chest holds for anyone not known to be an adult (a teen, a child's profile, a guest or an account of
+ * unknown age): one amount, shown before it opens, so nothing is a draw for them. About the middle of each range.
+ */
+export const CHEST_GEWHER_FIXED: Readonly<Record<ChestTier, number>> = { common: 20, rare: 40, epic: 75 };
+
 /** What the first chest a learner opens after gardens began holds on top: enough for three beds on the first day. */
 export const FIRST_CHEST_GEWHER = 150;
 

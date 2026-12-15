@@ -213,9 +213,10 @@ describe('missLine', () => {
     expect(lines).toEqual(['lesson.missFun.stick', 'lesson.missFun.remember', 'lesson.missFun.teaches', 'lesson.missFun.hevalo', 'lesson.missFun.stick']);
   });
 
-  it('says nothing for a right answer, a second try, a spoken answer or the last heart', () => {
+  it('says nothing for a right answer, a second try, a look back, a spoken answer or the last heart', () => {
     expect(missLine({ ...wrong, verdict: 'correct', accepted: true }, 1, false)).toBeNull();
     expect(missLine({ ...wrong, reask: true }, 1, false)).toBeNull();
+    expect(missLine({ ...wrong, review: true }, 1, false)).toBeNull();
     expect(missLine({ ...wrong, exerciseType: 'speaking' }, 1, false)).toBeNull();
     expect(missLine(wrong, 1, true)).toBeNull();
     expect(missLine(null, 1, false)).toBeNull();

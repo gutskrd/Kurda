@@ -4,9 +4,11 @@ import { MIN_TOUCH_TARGET } from '../../a11y/a11y';
 import { useAuth } from '../../auth/AuthContext';
 import { GuestBenefits } from '../../auth/AccountGate';
 import { markSaveOffered, saveOfferDue } from '../../auth/saveOffer';
+import { localDay } from '../../garden/visits';
 import { useCelebrationHold } from '../../badges/BadgeCelebrationHost';
 import { HevaloWindow } from '../../characters/HevaloWindow';
 import { useI18n } from '../../i18n/I18nContext';
+import { formatNumber } from '../../i18n/format';
 import { deviceStore, type DeviceStore } from '../../keyboard/deviceStore';
 import { useHardwareBack } from '../../navigation/hardwareBack';
 import { useScreenBottomInset, useScreenTopInset } from '../../navigation/tabBarLayout';
@@ -24,8 +26,8 @@ const WINDOW = 180;
 
 /**
  * Whether a lesson's results are followed by the offer below: only for a guest, only where the lesson can open the
- * account form (`enabled`), and only once per guest (auth/saveOffer.ts). Null while the phone is asked; a way on
- * pressed before then skips the offer without counting it.
+ * account form (`enabled`), and only on the learning days auth/saveOffer.ts allows. Null while the phone is asked; a
+ * way on pressed before then skips the offer without counting it.
  */
 export function useSaveOffer(enabled: boolean, store: DeviceStore = deviceStore): boolean | null {
   const { user, isGuest } = useAuth();
@@ -38,7 +40,7 @@ export function useSaveOffer(enabled: boolean, store: DeviceStore = deviceStore)
     }
     let live = true;
     setDue(null);
-    void saveOfferDue(guestId, store).then((answer) => {
+    void saveOfferDue(guestId, localDay(), store).then((answer) => {
       if (live) setDue(answer);
     });
     return () => {
@@ -49,13 +51,25 @@ export function useSaveOffer(enabled: boolean, store: DeviceStore = deviceStore)
 }
 
 /**
- * A guest's first finished lesson ends here, after its own celebration: Hevalo at his window, what an account keeps
- * (the guest's profile lists the same), "Save my progress", which opens the account form over the lesson and keeps
- * everything learned so far (ClaimAccountScreen), and a quiet "Not now" that goes on as the lesson would have.
- * Android's back is "Not now". Nothing moves on by itself, and nothing asks for money.
+ * A guest's lesson ends here on the days it is due, after its own celebration: Hevalo at his window, what is at stake
+ * (a streak of two days or more by name), what an account keeps (the guest's profile lists the same), "Save my
+ * progress", which opens the account form over the lesson and keeps everything learned so far (ClaimAccountScreen),
+ * and a quiet "Not now" that goes on as the lesson would have. Android's back is "Not now". Nothing moves on by
+ * itself, and nothing asks for money.
  */
-export function SaveProgressOffer({ onSave, onNotNow, store = deviceStore }: { onSave: () => void; onNotNow: () => void; store?: DeviceStore }): React.JSX.Element {
-  const { t } = useI18n();
+export function SaveProgressOffer({
+  streak = 0,
+  onSave,
+  onNotNow,
+  store = deviceStore,
+}: {
+  /** The guest's streak in days, as this lesson left it. */
+  streak?: number;
+  onSave: () => void;
+  onNotNow: () => void;
+  store?: DeviceStore;
+}): React.JSX.Element {
+  const { t, locale } = useI18n();
   const { colors } = useTheme();
   const { user } = useAuth();
   const dir = useDirection();
@@ -71,7 +85,7 @@ export function SaveProgressOffer({ onSave, onNotNow, store = deviceStore }: { o
   const seen = useEffectEvent(() => {
     if (noted.current) return;
     noted.current = true;
-    if (user) void markSaveOffered(user.id, store);
+    if (user) void markSaveOffered(user.id, localDay(), store);
     AccessibilityInfo.announceForAccessibility?.(title);
   });
   useEffect(() => seen(), []);
@@ -96,7 +110,9 @@ export function SaveProgressOffer({ onSave, onNotNow, store = deviceStore }: { o
         <Text style={[styles.title, reading, { color: colors.textPrimary }]} accessibilityRole="header">
           {title}
         </Text>
-        <Text style={[styles.text, reading, { color: colors.textSecondary }]}>{t('lesson.save.body')}</Text>
+        <Text style={[styles.text, reading, { color: colors.textSecondary }]}>
+          {streak >= 2 ? t('lesson.save.bodyStreak', { count: formatNumber(streak, locale) }) : t('lesson.save.body')}
+        </Text>
         <GlassCard style={styles.card}>
           <GuestBenefits />
         </GlassCard>

@@ -19,6 +19,7 @@ import { TONES } from './path';
 import { UnitRailSheet } from './PathWorld';
 import type { CourseMap, SkillNode } from './types';
 import { ICON_PATHS } from '../theme/icon-paths';
+import { deviceStore } from '../keyboard/deviceStore';
 
 patchReactNativeWeb({ reduceMotion: true });
 beforeEach(() => navigation.navigate.mockReset());
@@ -333,6 +334,25 @@ describe('the lesson path', () => {
     expect(button('Chapter 1, Basics').getAttribute('aria-selected')).toBe('false');
     fireEvent.click(button('Chapter 1, Basics'));
     expect(pick).toHaveBeenCalledWith('u1');
+  });
+
+  it('opens the test that finds their place by itself, once, for someone who said they speak and read some', async () => {
+    client();
+    const before = testAuth.user;
+    testAuth.user = { ...before, road: { name: 'Rojda', title: null, dialect: 'kmr', for: 'self', level: 'talk', when: null, sealedAt: '2026-12-04T10:00:00Z' } };
+    try {
+      renderWithProviders(<LessonPath map={levelled()} due={0} onFocus={() => undefined} />);
+      const lead = await screen.findByTestId('lp-jump-lead');
+      expect(lead.textContent).toBe('You said you speak and read some Kurdish, so let’s find your place first.');
+      expect(within(screen.getByTestId('lp-jump-sheet')).getByRole('heading', { name: 'Jump to Chapter 3?' })).toBeTruthy();
+      cleanup();
+      renderWithProviders(<LessonPath map={levelled()} due={0} onFocus={() => undefined} />);
+      await new Promise((r) => setTimeout(r, 50));
+      expect(screen.queryByTestId('lp-jump-lead')).toBeNull();
+    } finally {
+      testAuth.user = before;
+      await deviceStore.remove('hevalo.learn.place-offered.v1');
+    }
   });
 
   it('offers to jump ahead to a later unit, and starts its test from a sheet that explains it', () => {

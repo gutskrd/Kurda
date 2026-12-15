@@ -22,6 +22,7 @@ const KIND_TITLE: Record<Exclude<PracticeMode, 'review'>, MessageKey> = {
   listen: 'practice.hub.listen',
   speak: 'practice.hub.speak',
   unit: 'practice.hub.unit',
+  warmup: 'practice.warmup.title',
 };
 
 interface Passed {
@@ -87,10 +88,11 @@ function ReviewPage({ sessionId }: { sessionId: string | undefined }): React.JSX
   const started = useRef<number | null>(null);
   const exerciseIds = passed.exerciseIds;
   const asked = exerciseIds ? null : askedKind(params);
-  // A session the practice page started goes back there; review goes back to Learn.
+  // A session the practice page started goes back there; review, and a warm-up from Home, go on to Learn.
   const kind = asked?.mode ?? passed.mode ?? null;
-  const exitTo = kind ? PRACTICE_PAGE : '/app/learn';
-  const exitLabel = kind ? t('practice.back') : t('review.backToLearn');
+  const toLearn = !kind || kind === 'warmup';
+  const exitTo = toLearn ? '/app/learn' : PRACTICE_PAGE;
+  const exitLabel = toLearn ? t('review.backToLearn') : t('practice.back');
   const heldSession = view?.sessionId;
   // What a new session asks for is read as it starts, not followed: a start happens once per attempt.
   const newSessionAsk = useEffectEvent(() => ({

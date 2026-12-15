@@ -146,49 +146,6 @@ describe('MemoryThiefScreen', () => {
     expect(screen.queryByRole('button', { name: 'Start' })).toBeNull();
   });
 
-  it('holds Start back once today’s free round is played, and says when the next comes', async () => {
-    testAuth.client = fakeClient({
-      'GET /games/availability?dialect=kmr': availability('kmr'),
-      'GET /games/solo/open?game=memory-thief&dialect=kmr': ok({ id: null }),
-      'GET /me/daily-plays': ok({ unlimited: false, used: ['memory-thief'], resetsInSec: 3 * 3600 }),
-    });
-    renderWithProviders(<MemoryThiefScreen onExit={() => undefined} />);
-    expect(await screen.findByText(/^You’ve played today’s free round of this game\. Play again in 3h/)).toBeTruthy();
-    await waitFor(() => expect(screen.getByRole('button', { name: 'Start' }).getAttribute('aria-disabled')).toBe('true'));
-    expect(screen.queryByText('Starting uses today’s free round of this game.')).toBeNull();
-    // Hevalo+ is offered only where it can be bought, to a known adult.
-    expect(screen.queryByRole('link', { name: 'Play on with Hevalo+' })).toBeNull();
-  });
-
-  it('says before the start that it uses the day’s free round, and turns a refused start into the same notice', async () => {
-    testAuth.client = fakeClient({
-      'GET /games/availability?dialect=kmr': availability('kmr'),
-      'GET /games/solo/open?game=memory-thief&dialect=kmr': ok({ id: null }),
-      'GET /me/daily-plays': ok({ unlimited: false, used: [], resetsInSec: 2 * 3600 }),
-      'POST /games/solo/sessions': fail({ kind: 'rate_limited', status: 429, code: 'DAILY_PLAY_USED', details: { game: 'memory-thief', retryAfterSec: 2 * 3600 } }),
-    });
-    renderWithProviders(<MemoryThiefScreen onExit={() => undefined} />);
-    expect(await screen.findByText('Starting uses today’s free round of this game.')).toBeTruthy();
-    await ready();
-    fireEvent.click(screen.getByRole('button', { name: 'Start' }));
-    expect(await screen.findByText(/^You’ve played today’s free round of this game\. Play again in 2h/)).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Start' }).getAttribute('aria-disabled')).toBe('true');
-  });
-
-  it('says nothing of a free round to a member', async () => {
-    const client = fakeClient({
-      'GET /games/availability?dialect=kmr': availability('kmr'),
-      'GET /games/solo/open?game=memory-thief&dialect=kmr': ok({ id: null }),
-      'GET /me/daily-plays': ok({ unlimited: true, used: [], resetsInSec: 3600 }),
-    });
-    testAuth.client = client;
-    renderWithProviders(<MemoryThiefScreen onExit={() => undefined} />);
-    await ready();
-    await waitFor(() => expect(client.calls.some((c) => c.path === '/me/daily-plays')).toBe(true));
-    expect(screen.queryByText('Starting uses today’s free round of this game.')).toBeNull();
-    expect(screen.queryByText(/free round/)).toBeNull();
-  });
-
   it('says what can be played could not be read, in place of the difficulties, and asks again on Try again', async () => {
     let asked = 0;
     testAuth.client = fakeClient({

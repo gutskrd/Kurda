@@ -66,7 +66,6 @@ interface Sent {
 function server(
   handlers: { answer?: (body: { index: number; answer: { choice: number }; attempt: number }) => unknown; hint?: (body: { evidence?: string }) => unknown; finish?: unknown },
   available = true,
-  plays: unknown = null,
   opened: DetectiveBoardView = board(),
 ) {
   const sent: Sent[] = [];
@@ -74,7 +73,6 @@ function server(
   vi.stubGlobal(
     'fetch',
     vi.fn(async (url: string, init?: RequestInit) => {
-      if (url.includes('/me/daily-plays')) return plays ? jsonResponse(200, plays) : jsonResponse(404, { code: 'NOT_FOUND', message: 'none' });
       if (url.includes('/me')) return jsonResponse(200, { user: { id: 'me', username: 'ada', displayName: 'Ada', email: 'ada@example.com', emailVerified: true } });
       if (url.includes('/games/availability'))
         return jsonResponse(200, { dialect: 'kmr', games: [{ id: 'detective', available, difficulties: available ? ['beginner'] : [], levels: {}, levelled: true, minimum: 1 }] });
@@ -126,7 +124,7 @@ describe('Detektîf', () => {
       { id: 'mes', name: 'Mêş', about: en('The bees.'), portrait: null, icon: 'bees' },
       { id: 'ejder', name: 'Ejder', about: en('Something new.'), portrait: null, icon: 'dragon' as never },
     ];
-    server({}, true, null, board({ suspects }));
+    server({}, true, board({ suspects }));
     renderApp(<Detective />, ['/app/games/detective']);
     await userEvent.click(await screen.findByRole('button', { name: 'Start' }));
     const boardEl = await screen.findByRole('region', { name: 'The case board' });
@@ -162,14 +160,6 @@ describe('Detektîf', () => {
     expect(screen.getByText('Every case is solved from Kurdish evidence. Answer each question, then accuse a suspect. Hints help, but a case has only a few.')).toBeInTheDocument();
     expect(await screen.findByRole('radio', { name: 'Beginner' })).toBeChecked();
     expect(document.body).not.toHaveTextContent('XP');
-  });
-
-  it('holds Start back once today’s free case is played, and says when the next comes', async () => {
-    server({}, true, { unlimited: false, used: ['detective'], resetsInSec: 4 * 3600 });
-    renderApp(<Detective />, ['/app/games/detective']);
-    expect(await screen.findByRole('status')).toHaveTextContent('You’ve played today’s free round of this game. Play again in 4 hours.');
-    expect(await screen.findByRole('button', { name: 'Start' })).toBeDisabled();
-    expect(screen.queryByRole('link', { name: 'Play on with Hevalo+' })).toBeNull();
   });
 
   it('spends a hint on a card’s meaning, and another on the case’s own hint', async () => {

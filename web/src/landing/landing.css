@@ -307,12 +307,21 @@
 
 /* ---- the hero's stage: the app on a phone, its pieces floating round it --------- */
 /* Drawn at one size and scaled to the room it has, so the pieces keep their places; a phone gets its own taller layout. */
+/*
+ * The stage keeps its full drawn size in layout, so it is held in its own box: a browser without overflow clip (Safari
+ * before 16) would otherwise widen the whole page and push the hero off centre. The box reaches the hero's edges, with
+ * room above and below for the pieces' shadows, and takes no more space than before.
+ */
 .fp-hero-art {
   --stage-w: 1000px;
   --stage-h: 700px;
   --stage-s: 1;
+  box-sizing: content-box;
   width: 100%;
   height: calc(var(--stage-h) * var(--stage-s));
+  margin: -40px -16px;
+  padding: 40px 16px;
+  overflow: hidden;
 }
 .fp-hero-scale {
   position: relative;
@@ -2109,6 +2118,8 @@
   border-radius: 32px;
   background: var(--fp-shelf-bg);
   box-shadow: inset 0 0 0 1px rgba(243, 241, 236, 0.06);
+  /* a closed book's box is a cover wide, so the last one reaches past the screen; held in here for Safari before 16 */
+  overflow: hidden;
 }
 .fp-legends .fp-h2 {
   color: var(--fp-shelf-ink);

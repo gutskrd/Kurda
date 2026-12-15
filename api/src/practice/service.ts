@@ -10,6 +10,7 @@ import {
   type PracticeMode,
   type QuestStep,
   type RecordingVoice,
+  warmupSize,
 } from '@kurda/shared';
 import { AppError } from '../plugins/errors.js';
 import { SKIPPABLE_TYPES, exerciseSeed, type Verdict } from '../content/exercises.js';
@@ -20,14 +21,18 @@ import { XpService, lessonCompletionXp } from '../xp/service.js';
 import { StreakService, type SessionStreak, type StreakSummary } from '../streaks/service.js';
 import { answeredTodaySql, countsAsLearning, localDate, safeTimeZone } from '../streaks/streak-logic.js';
 import { DailyGoalService } from '../goals/service.js';
+import { exerciseForRating, rateFirstAnswer } from '../review/difficulty.js';
 import { ReviewService, feedsReview } from '../review/service.js';
 import { qualityFromVerdict } from '../review/sm2.js';
 import type { MilestoneRecorder } from '../achievements/service.js';
-import { PRACTICE_TARGET, PRACTICE_MIN, selectPracticeItems } from './practice-select.js';
+import { PRACTICE_TARGET, PRACTICE_MIN, selectPracticeItems, warmupItems, warmupKnownCount } from './practice-select.js';
+import { daysMissedFor } from '../streaks/welcome-back.js';
 import { modelAudioAfterAnswer } from '../lessonaudio/delivery.js';
 import { settleJump, type JumpOutcome, type JumpTarget } from '../jump/settle.js';
 import { moveQuests } from '../quests/service.js';
 import { gardenLearned } from '../garden/service.js';
+import { countLearningWeek, noteLearningDays } from '../together/tally.js';
+import type { LearningTogether } from '../together/service.js';
 import { WalletService } from '../wallet/service.js';
 
 /** Practice sessions earn half the XP a fresh lesson does. */
@@ -178,6 +183,7 @@ export class PracticeService {
   private readonly goals: DailyGoalService;
   private readonly reviews: ReviewService;
   private readonly milestones?: MilestoneRecorder;
+  private readonly together?: LearningTogether;
 
   constructor(
     private readonly pool: pg.Pool,
@@ -187,6 +193,7 @@ export class PracticeService {
       goals?: DailyGoalService;
       reviews?: ReviewService;
       milestones?: MilestoneRecorder;
+      together?: LearningTogether;
     } = {},
   ) {
     this.xp = deps.xp ?? new XpService(pool);
@@ -194,6 +201,7 @@ export class PracticeService {
     this.goals = deps.goals ?? new DailyGoalService(pool);
     this.reviews = deps.reviews ?? new ReviewService(pool);
     this.milestones = deps.milestones;
+    this.together = deps.together;
   }
 
   /**
@@ -281,6 +289,8 @@ export class PracticeService {
         return this.mistakeItems(userId);
       case 'unit':
         return this.unitItems(userId, unitId!);
+      case 'warmup':
+        return this.warmup(userId);
       default:
         return this.finishedItems(userId, PRACTICE_MODE_TYPES[mode]);
     }
@@ -325,6 +335,34 @@ export class PracticeService {
     const row = res.rows[0]!;
     if (!row.reached) throw new AppError('PRACTICE_UNIT_NOT_REACHED', 403, 'finish a lesson in this unit to review it');
     return row.ids;
+  }
+
+  /**
+   * A warm-up for a learner back after a gap, as long as their time away asks (shared `warmupSize`): the items with the
+   * longest intervals first, then the most overdue item of each unit reached, newest unit first, round by round.
+   */
+  private async warmup(userId: string): Promise<string[]> {
+    const size = warmupSize(await daysMissedFor(this.pool, userId));
+    const res = await this.pool.query<{ known: string[]; spread: string[] }>(
+      `WITH mine AS (
+         SELECT r.item_id, r.interval_days, r.easiness, r.due_at, un.position AS unit_at
+           FROM review_items r
+           JOIN exercises e ON e.id::text = r.item_id
+           JOIN lessons l ON l.id = e.lesson_id JOIN skills s ON s.id = l.skill_id JOIN units un ON un.id = s.unit_id
+          WHERE r.user_id = $1 AND e.type <> 'speaking'
+       ), known AS (
+         SELECT item_id, row_number() OVER (ORDER BY interval_days DESC, easiness DESC, item_id) AS at
+           FROM mine ORDER BY at LIMIT $2
+       ), spread AS (
+         SELECT m.item_id, m.unit_at, row_number() OVER (PARTITION BY m.unit_at ORDER BY m.due_at, m.item_id) AS turn
+           FROM mine m WHERE NOT EXISTS (SELECT 1 FROM known k WHERE k.item_id = m.item_id)
+       )
+       SELECT ARRAY(SELECT item_id FROM known ORDER BY at) AS known,
+              ARRAY(SELECT item_id FROM spread ORDER BY turn, unit_at DESC LIMIT $3) AS spread`,
+      [userId, warmupKnownCount(size), size],
+    );
+    const row = res.rows[0]!;
+    return warmupItems(row.known, row.spread, size);
   }
 
   /** Due items first, padded with the weakest known ones (`selectPracticeItems`). */
@@ -594,6 +632,11 @@ export class PracticeService {
         const quality = qualityFromVerdict(result.verdict, result.accepted);
         await this.reviews.record(userId, exerciseId, quality, new Date(), client);
       }
+      // A jump test's answers still say how able the learner is and how hard the item is.
+      if (feedsReview(ex.type)) {
+        const rating = await exerciseForRating(client, exerciseId);
+        if (rating) await rateFirstAnswer(client, userId, rating, result.accepted);
+      }
       await client.query('COMMIT');
     } catch (err) {
       await client.query('ROLLBACK').catch(() => undefined);
@@ -682,6 +725,9 @@ export class PracticeService {
     let xpAwarded = 0;
     let streak: StreakSummary | null = null;
     let claimedNow = false;
+    let learnedNow = false;
+    // the learner's circles still short of the week's goal, as counting the session found them
+    let circles: string[] = [];
     let passedNow: boolean | null = null;
     let quests: QuestStep[] = [];
     let garden: GardenLesson | null = null;
@@ -720,8 +766,11 @@ export class PracticeService {
           if (learning) {
             const listeningRight = counts.rows[0]!.listening_right;
             quests = await moveQuests(client, userId, tz, { lesson: false, accuracy, perfect: false, listeningRight, xpToday: goal.earnedXp });
-            // practice is learning too: it counts the garden's day as a lesson does
+            // practice is learning too: it counts the garden's day as a lesson does, and the week of the learner's circles
             garden = await gardenLearned(client, new WalletService(this.pool), userId);
+            circles = await countLearningWeek(client, userId, tz);
+            await noteLearningDays(client, userId, streak!.daysLearned);
+            learnedNow = true;
           }
         }
         await client.query('COMMIT');
@@ -733,6 +782,7 @@ export class PracticeService {
       }
     }
     if (streak === null) streak = await this.streaks.get(userId, timeZone);
+    if (this.together && learnedNow) await this.together.afterLearning(userId, circles).catch(() => undefined);
     // best-effort, after the commit, idempotent (streak-30)
     if (this.milestones && claimedNow && !jumpTo) {
       await this.milestones.recordStreak(userId, streak.current).catch(() => undefined);

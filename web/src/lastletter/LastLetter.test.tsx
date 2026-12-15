@@ -118,6 +118,20 @@ describe('Tîpa Dawî, the room', () => {
     expect(screen.getByRole('button', { name: 'Waiting for more players…' })).toBeDisabled();
   });
 
+
+  it('marks a host who only runs the game as not playing, and leaves them out of the count', async () => {
+    serve({ '/mp/last-letter/g1': room({ hostPlays: false, minPlayers: 3, maxPlayers: 7, players: [seat(1, { userId: 'me', isMe: true, isHost: true }), seat(2, { name: 'Rojda' })] }) });
+    renderPlay(<LastLetter />, { route: '/app/games/last-letter?id=g1' });
+    expect(await screen.findByRole('heading', { name: 'Players · 1 of 6' })).toBeInTheDocument();
+    expect(screen.getByText(/not playing/)).toBeInTheDocument();
+  });
+
+  it('tells a host who only runs the game that they are watching once it starts', async () => {
+    const players = [seat(1, { userId: 'me', isMe: true, isHost: true }), seat(2, { name: 'Rojda' }), seat(3, { name: 'Zana' })];
+    serve({ '/mp/last-letter/g1': active({ turn: { seat: 2, n: 3, startedAt: new Date().toISOString(), endsAt: new Date(Date.now() + 20_000).toISOString() }, yourTurn: false }, { hostPlays: false, players }) });
+    renderPlay(<LastLetter />, { route: '/app/games/last-letter?id=g1' });
+    expect(await screen.findByText('You’re hosting this one: follow along as they play.')).toBeInTheDocument();
+  });
   it('offers Join to someone the join rule lets in, and joins through the engine', async () => {
     const calls = serve({
       '/mp/last-letter/g1': room({ isHost: false, canControl: false, createdBy: 'seat:1', me: null, players: [seat(1, { isHost: true, name: 'Rojda' })] }),

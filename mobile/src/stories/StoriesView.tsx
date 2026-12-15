@@ -4,7 +4,7 @@ import { ScrollView, StyleSheet, View } from 'react-native';
 import { Text } from '../theme/Text';
 import { Pressable, ReachGroup } from '../theme/Pressable';
 import Svg, { Circle } from 'react-native-svg';
-import { STORY_DIALECTS, type StoryCategory, type StoryDialect, type StoryGameSummary, type StoryLibrary, type StoryListItem } from '@kurda/shared';
+import { STORY_DIALECTS, roadVariety, type StoryCategory, type StoryDialect, type StoryGameSummary, type StoryLibrary, type StoryListItem } from '@kurda/shared';
 import { useAuth } from '../auth/AuthContext';
 import { describeError } from '../api/errors';
 import { useIntents } from '../api/optimistic';
@@ -74,7 +74,7 @@ const VARIETY_SWITCH_HEIGHT = 46;
  * riddles and proverbs (lore/), and at the foot the ways into a story game with others: set one up, or join by code.
  */
 export function StoriesView({ scrollRef, inTab = false }: { scrollRef?: Ref<ScrollView>; inTab?: boolean }): React.JSX.Element {
-  const { client, isGuest, isChild } = useAuth();
+  const { client, isGuest, isChild, user } = useAuth();
   const navigation = useNavigation<RootNavigation>();
   const { colors } = useTheme();
   const { t, locale } = useI18n();
@@ -83,8 +83,8 @@ export function StoriesView({ scrollRef, inTab = false }: { scrollRef?: Ref<Scro
   const tabScroll = useTabBarScroll();
   const { prefs, ready, update } = useStoryPrefs();
   const width = usePageWidth();
-  // The one variety on show: what the switch says and this phone remembers.
-  const dialect = shownDialect(locale, prefs.dialect);
+  // The one variety on show: what the switch says and this phone remembers, else the road's Kurdish.
+  const dialect = shownDialect(locale, prefs.dialect, roadVariety(user?.road?.dialect));
 
   // Each variety's front page, kept once shown so switching back is instant; the new answer replaces it on arrival.
   const [libraries, setLibraries] = useState<Partial<Record<StoryDialect, StoryLibrary>>>({});

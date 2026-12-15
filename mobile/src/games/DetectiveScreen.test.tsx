@@ -177,17 +177,6 @@ describe('DetectiveScreen', () => {
     expect(screen.getByText('E')).toBeTruthy();
   });
 
-  it('holds Start back once today’s free case is played, and says when the next comes', async () => {
-    testAuth.client = fakeClient({
-      'GET /games/availability?dialect=kmr': availability(),
-      'GET /games/solo/open?game=detective&dialect=kmr': ok({ id: null }),
-      'GET /me/daily-plays': ok({ unlimited: false, used: ['detective'], resetsInSec: 4 * 3600 }),
-    });
-    renderWithProviders(<DetectiveScreen onExit={() => undefined} />);
-    expect(await screen.findByText(/^You’ve played today’s free round of this game\. Play again in 4h/, undefined, SLOW)).toBeTruthy();
-    await waitFor(() => expect(screen.getByRole('button', { name: 'Start' }).getAttribute('aria-disabled')).toBe('true'), SLOW);
-  });
-
   it('lets the player mark each suspect while reading, a mark tapped again taken off, and sends none of it', async () => {
     const client = routes([], [{ board: board() }]);
     testAuth.client = client;

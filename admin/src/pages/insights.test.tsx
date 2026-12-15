@@ -71,6 +71,18 @@ describe('Analytics', () => {
     { cohortDay: '2026-10-08', dayN: 1, cohortSize: 50, retained: 30, rate: 0.6 },
   ];
 
+  const learningDays = [
+    { day: '2026-10-11', learners: 30, repairs: 1 },
+    { day: '2026-10-12', learners: 36, repairs: 2, reminders_sent: 40, reminders_followed: 10, freezes_used: 3 },
+  ];
+  const learningCohorts = [
+    { cohortDay: '2026-10-01', measure: 'first_lesson', cohortSize: 100, reached: 70 },
+    { cohortDay: '2026-10-08', measure: 'first_lesson', cohortSize: 50, reached: 20 },
+    { cohortDay: '2026-10-01', measure: 'back_d1_2', cohortSize: 100, reached: 45 },
+    { cohortDay: '2026-10-01', measure: 'learned_d1', cohortSize: 100, reached: 30 },
+    { cohortDay: '2026-10-01', measure: 'learned_d7', cohortSize: 100, reached: 12 },
+  ];
+
   /** The range shown answers with `activity`; any other (the days before it) with `before`. */
   function answers(): ReturnType<typeof fakeApi> {
     let first = true;
@@ -82,6 +94,7 @@ describe('Analytics', () => {
       }),
       on('GET', /^\/admin\/analytics\/funnel/, json({ steps })),
       on('GET', /^\/admin\/analytics\/retention/, json({ cohorts })),
+      on('GET', /^\/admin\/analytics\/learning/, json({ days: learningDays, cohorts: learningCohorts })),
       on('POST', '/admin/analytics/refresh', json({ ok: true })),
     );
   }
@@ -134,9 +147,28 @@ describe('Analytics', () => {
     expect(within(rows[1]!).getByRole('cell', { name: 'After a week: not yet' })).toBeInTheDocument();
     expect(within(rows[2]!).getByRole('cell', { name: 'Next day: 40%, 40 of 100' })).toBeInTheDocument();
     // Of everyone who joined, weighted by how many joined each day: 70 of 150.
-    const totals = screen.getByText('Next day', { selector: '.stat-label' }).closest('.stat') as HTMLElement;
+    const section = screen.getByRole('region', { name: 'Retention' });
+    const totals = within(section).getByText('Next day', { selector: '.stat-label' }).closest('.stat') as HTMLElement;
     expect(totals.textContent).toContain('47%');
     expect(totals.textContent).toContain('of 150');
+  });
+
+  it('shows week one and coming back to learn from learning, not app opens', async () => {
+    answers();
+    renderUi(<Analytics />);
+    const week = await screen.findByRole('region', { name: 'Week one' });
+    // Of everyone who started, weighted by each day: 90 of 150.
+    const first = within(week).getByText('Learned the day they started').closest('.stat') as HTMLElement;
+    expect(first.textContent).toContain('60%');
+    expect(first.textContent).toContain('of 150');
+    const third = within(week).getByText('Learned on 3 days of week one').closest('.stat') as HTMLElement;
+    expect(third.textContent).toContain('Too soon');
+    const back = screen.getByRole('table', { name: 'Came back to learn by the day people joined' });
+    expect(within(back).getByRole('cell', { name: 'After a week: 12%, 12 of 100' })).toBeInTheDocument();
+    const help = screen.getByRole('region', { name: 'Reminders and streak help' });
+    expect(help.textContent).toContain('25%');
+    expect(help.textContent).toContain('of 40 sent, within two hours');
+    expect(within(help).getByText('Streaks repaired').closest('.stat')!.textContent).toContain('3');
   });
 
   it('says a failure is one, rather than drawing zeros', async () => {

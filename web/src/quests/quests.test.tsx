@@ -47,6 +47,23 @@ describe('the list', () => {
     expect(second).not.toHaveClass('is-fresh');
     expect(third!.querySelector('.quest-fill')).not.toHaveClass('is-moving');
   });
+
+  it('says what each chest not yet opened holds, as ranges or one amount, and nothing on an open one', () => {
+    const held: QuestDay = {
+      ...day,
+      quests: [
+        { ...day.quests[0]!, holds: { gems: [15, 25], zer: [6, 10], potion: false } },
+        { ...day.quests[1]!, holds: { gems: [40, 40], zer: null, potion: true } },
+        { ...day.quests[2]!, holds: { gems: [60, 90], zer: null, potion: true } },
+      ],
+    };
+    renderApp(<QuestList rows={questRows(held)} />);
+    const [first, second, third] = screen.getAllByRole('listitem');
+    expect(within(first!).getByText('Its chest holds 15 to 25 gems, 6 to 10 Zêr')).toBeInTheDocument();
+    expect(first!.querySelector('.quest-holds')).toHaveTextContent('15–25');
+    expect(within(second!).getByText('Its chest holds 40 gems, a potion')).toBeInTheDocument();
+    expect(third!.querySelector('.quest-holds')).toBeNull();
+  });
 });
 
 describe('a chest', () => {

@@ -103,7 +103,7 @@ describe('starting as a guest', () => {
 
   it('turns the single step into the same question when a built road meets a refusal', async () => {
     auth.continueAsGuest.mockResolvedValue({ message: en['error.code.signupRejected'], code: 'SIGNUP_REJECTED' });
-    await keepRoadDraft({ name: 'Rojîn', title: null, for: 'self', level: 'new', goal: 30 });
+    await keepRoadDraft({ name: 'Rojîn', title: null, dialect: 'kmr', for: 'self', level: 'new', goal: 30, when: 'dinner' });
     const onSignIn = vi.fn();
     renderWithProviders(<GuestStartFlow onExit={() => undefined} onSignIn={onSignIn} onRegister={() => undefined} />);
     await press(en['guide.guest.start']);
@@ -122,7 +122,7 @@ describe('starting as a guest', () => {
 
   it('starts learning from the first step when a road was built, leaving the goal to the road', async () => {
     auth.continueAsGuest.mockResolvedValue(null);
-    await keepRoadDraft({ name: 'Rojîn', title: null, for: 'self', level: 'new', goal: 30 });
+    await keepRoadDraft({ name: 'Rojîn', title: null, dialect: 'kmr', for: 'self', level: 'new', goal: 30, when: 'dinner' });
     renderWithProviders(<GuestStartFlow onExit={() => undefined} onSignIn={() => undefined} onRegister={() => undefined} />);
     expect(screen.getByText(en['guide.guest.hello.question'])).toBeTruthy();
     expect(screen.queryByTestId('step-progress')).toBeNull();

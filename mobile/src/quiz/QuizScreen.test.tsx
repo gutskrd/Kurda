@@ -101,6 +101,7 @@ function view(state: QuizState | null, mine: number, over: Record<string, unknow
     maxPlayers: 9,
     teams: 0,
     isHost: mine === 1,
+    hostPlays: false,
     canControl: mine === 1,
     createdBy: mine === 1 ? 'me' : 'seat:1',
     nextLobbyId: null,
@@ -134,7 +135,7 @@ describe('QuizScreen, the start', () => {
     expect(screen.getByText('After the last question, the top three take the podium.')).toBeTruthy();
     expect(screen.getByText(PLUS_LINE)).toBeTruthy();
     fireEvent.click(screen.getByRole('link', { name: 'About Hevalo+' }));
-    expect(navigation.navigate).toHaveBeenCalledWith('Plus');
+    expect(navigation.navigate).toHaveBeenCalledWith('Plus', { from: 'host' });
     expect(screen.getAllByText(PLUS_LINE)).toHaveLength(1);
   });
 

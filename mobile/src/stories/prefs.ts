@@ -66,12 +66,14 @@ const DEFAULT_PREFS: StoryPrefs = {
 };
 
 /**
- * The variety Stories shows (library, reader switch, game setup): the last choice on this phone, else Soranî under
- * a Soranî interface and Kurmancî otherwise. Only the switch records a choice (`dialect`); opening a story of the
- * other variety from a link does not.
+ * The variety Stories shows (library, reader switch, game setup): the last choice on this phone, else the Kurdish
+ * chosen for the road, else Soranî under a Soranî interface and Kurmancî otherwise. Only the switch records a choice
+ * (`dialect`); opening a story of the other variety from a link does not.
  */
-export function shownDialect(locale: string, chosen: StoryDialect | null): StoryDialect {
-  return chosen ?? (locale === 'ckb' ? 'sorani' : 'kurmanci');
+export function shownDialect(locale: string, chosen: StoryDialect | null, road: 'kmr' | 'ckb' | null = null): StoryDialect {
+  if (chosen) return chosen;
+  if (road) return road === 'ckb' ? 'sorani' : 'kurmanci';
+  return locale === 'ckb' ? 'sorani' : 'kurmanci';
 }
 
 /** Parses what was stored field by field; anything unknown falls back to the default. */

@@ -382,6 +382,27 @@ describe('InviteSheet', () => {
     }
   });
 
+  it('lets the host of a group game play along or only run it, a quiz night hosted by default', async () => {
+    const quiz = { 'GET /mp/quiz/availability': ok({ dialects: [{ dialect: 'kmr', group: true, solo: false }] }), 'POST /play/lobbies': ok({ game: 'quiz', lobbyId: 'q1', invited: 0 }) };
+    const client = fakeClient(routes(quiz));
+    testAuth.client = client;
+    renderWithProviders(<InviteSheet target={{ kind: 'new', game: 'quiz' }} onClose={() => undefined} />);
+    const part = await screen.findByRole('radiogroup', { name: 'Your part' });
+    expect(within(part).getByRole('radio', { name: 'Just host' }).getAttribute('aria-checked')).toBe('true');
+    expect(screen.getByText('You start the game and follow it, without taking a turn.')).toBeTruthy();
+    fireEvent.click(within(part).getByRole('radio', { name: 'Play along' }));
+    expect(screen.queryByText('You start the game and follow it, without taking a turn.')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Create the game' }));
+    await waitFor(() => expect(client.calls.find((c) => c.path === '/play/lobbies')?.body).toMatchObject({ game: 'quiz', settings: { hostPlays: true } }));
+  });
+
+  it('asks nothing about the host’s part for a game for two', async () => {
+    testAuth.client = fakeClient(routes());
+    renderWithProviders(<InviteSheet target={{ kind: 'new', game: 'wordle-battle' }} onClose={() => undefined} />);
+    await screen.findByRole('radiogroup', { name: 'Who can join' });
+    expect(screen.queryByRole('radiogroup', { name: 'Your part' })).toBeNull();
+  });
+
   it('lets a teen open a word battle to anyone with the code', async () => {
     const before = testAuth.user;
     testAuth.user = { ...before, minor: true };
@@ -390,8 +411,12 @@ describe('InviteSheet', () => {
     try {
       renderWithProviders(<InviteSheet target={{ kind: 'new', game: 'wordle-battle' }} onClose={() => undefined} />);
       const who = await screen.findByRole('radiogroup', { name: 'Who can join' });
+      expect(screen.getByRole('button', { name: 'Create the game' }).getAttribute('aria-disabled')).toBe('true');
       fireEvent.click(within(who).getByRole('radio', { name: 'Open' }));
       expect(screen.getByText('Anyone with the code can join. This game has no chat.')).toBeTruthy();
+      // Open to the code, it needs nobody picked: the code is how the others come in.
+      fireEvent.click(screen.getByRole('button', { name: 'Create the game' }));
+      await waitFor(() => expect(client.calls.find((c) => c.path === '/play/lobbies')?.body).toMatchObject({ game: 'wordle-battle', settings: { access: 'open' } }));
     } finally {
       testAuth.user = before;
     }

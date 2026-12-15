@@ -43,9 +43,6 @@
 .ll-board > * {
   min-width: 0;
 }
-.mp-room {
-  min-width: 0;
-}
 
 /* The turn: the ring with the letter in it, and whose turn it is. */
 .ll-turn {
@@ -113,18 +110,8 @@
   color: var(--ink-3, var(--ink));
 }
 
-/* The chain: cards in a row, with the link letters lit. */
-.ll-chain.is-empty {
-  padding: var(--space-4, 16px);
-  border: 1px dashed var(--border-strong);
-  border-radius: var(--r-lg);
-  text-align: center;
-}
-.ll-chain.is-empty p {
-  margin: 0;
-}
 /*
- * A scrolling row clips anything reaching past it (reach.css), so the chain pads 8px above and below its cards and a
+ * The chain: cards in a row, with the link letters lit. A scrolling row clips anything reaching past it (reach.css), so the chain pads 8px above and below its cards and a
  * negative margin takes it back.
  */
 .ll-cards {
@@ -271,19 +258,6 @@
   grid-column: 1 / -1;
   margin: 0;
   color: var(--danger);
-}
-
-.mp-standin {
-  margin: 0;
-  color: var(--ink-3, var(--ink));
-}
-/* The results heading takes focus for screen readers but is not a keyboard stop, so it has no ring. */
-.mp-room .match-verdict[tabindex='-1']:focus {
-  outline: none;
-}
-.mp-leave {
-  display: flex;
-  justify-content: flex-end;
 }
 
 @keyframes ll-arrive {

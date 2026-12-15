@@ -241,7 +241,7 @@ export function Couch(): React.JSX.Element {
       const res = await client.post<WhoAmICouchDeals>('/games/who-am-i/couch/deal', { dialect, difficulty, players: names.length, answers: 4 });
       setBusy(false);
       if (!res.ok || !Array.isArray(res.data?.deals) || res.data.deals.length !== names.length) {
-        setFailed({ error: res.ok ? null : res.error, otherwise: !res.ok && res.error.status === 409 ? 'games.whoAmI.couch.noCards' : 'games.couch.failed' });
+        setFailed(!res.ok && res.error.status === 409 ? 'games.whoAmI.couch.noCards' : 'games.couch.failed');
         return;
       }
       try {

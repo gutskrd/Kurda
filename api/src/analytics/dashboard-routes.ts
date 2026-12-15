@@ -40,6 +40,15 @@ export function registerDashboardRoutes(server: FastifyInstance, dashboards: Das
   );
 
   app.get(
+    '/admin/analytics/learning',
+    { schema: { querystring: rangeQuery }, preHandler: requireRoles('admin') },
+    async (req) => {
+      const { from, to } = range(req.query);
+      return { from, to, ...(await dashboards.learning(from, to)) };
+    },
+  );
+
+  app.get(
     '/admin/analytics/funnel',
     { schema: { querystring: rangeQuery.extend({ name: z.enum(['onboarding', 'lesson']) }) }, preHandler: requireRoles('admin') },
     async (req) => {

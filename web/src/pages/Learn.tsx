@@ -1,15 +1,16 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
-import { fireLevel, isGoalOption, type DailyGoalStatus } from '@kurda/shared';
+import { findsPlaceFirst, fireLevel, isGoalOption, type DailyGoalStatus } from '@kurda/shared';
 import { useApiGet } from '../lib/useApi';
 import { ErrorState, EmptyState } from '../components/states';
 import { CourseMapSkeleton } from '../components/skeletons';
 import { Skeleton } from '../components/Skeleton';
 import { Fire } from '../components/Fire';
-import { CheckIcon, DictionaryIcon, TextIcon } from '../components/icons';
+import { CheckIcon, DictionaryIcon, TextIcon, UsersIcon } from '../components/icons';
 import { useAuth } from '../auth/AuthProvider';
 import { useLocale, useT } from '../i18n/I18nProvider';
 import { CoursePath } from '../learn/CoursePath';
+import { notePlaceOffered, placeOffered } from '../learn/findPlace';
 import type { PracticeDue } from '../learn/types';
 import type { MeProfile, StreakSummary } from '../lib/types';
 import { useCourses, type CourseEntry } from '../learn/useCourses';
@@ -21,6 +22,8 @@ import { GoalRing, GoalSheet } from '../learn/GoalSheet';
 import { publishedDictionary } from '../layouts/navLinks';
 import { RoadCard, RoadInvite } from '../road/RoadCard';
 import { RoadSheet } from '../road/RoadSheet';
+import { SoraniNote } from '../road/SoraniNote';
+import { TogetherCard } from '../together/TogetherCard';
 
 /**
  * Today at the head of the road: the streak (opening the daily view) and today's goal as a ring with its XP (opening
@@ -103,11 +106,17 @@ function LearnTools(): React.JSX.Element {
   const { status } = useAuth();
   const words = t('words.title');
   const dictionary = t('nav.dictionary');
+  const together = t('together.eyebrow');
   return (
     <div className="learn-tools glass">
       <Link to="/app/learn/words" className="learn-tools-btn" aria-label={words} title={words}>
         <TextIcon size={22} />
       </Link>
+      {status === 'signedIn' && (
+        <Link to="/app/together" className="learn-tools-btn" aria-label={together} title={together}>
+          <UsersIcon size={22} />
+        </Link>
+      )}
       {status === 'signedIn' ? (
         <Link to="/app/dictionary" className="learn-tools-btn" aria-label={dictionary} title={dictionary}>
           <DictionaryIcon size={22} />
@@ -152,18 +161,21 @@ function pickCourse(entries: CourseEntry[], asked: string | null): CourseEntry |
 
 /**
  * The road the learner built on /start, with their name and goal on it, heading the page from the first visit; until
- * they build one, an invitation to. A road just sealed arrives pressing its seal, once.
+ * they build one, an invitation to. A road just sealed arrives pressing its seal, once. A Soranî learner finds, under it,
+ * what Soranî is ready while their lessons are Kurmancî.
  */
 function LearnRoad({ goal, onSaved }: { goal: DailyGoalStatus | null; onSaved: (g: DailyGoalStatus) => void }): React.JSX.Element | null {
   const { user } = useAuth();
   const location = useLocation();
   const navigate = useNavigate();
   const [sealed] = useState(() => (location.state as { sealed?: unknown } | null)?.sealed === true);
-  const [editing, setEditing] = useState(false);
-  // The press plays on arrival only, not again on a reload or on coming back.
+  // Home's welcome back can ask for the road to be looked at again, so it opens ready to change.
+  const [editing, setEditing] = useState(() => (location.state as { editRoad?: unknown } | null)?.editRoad === true);
+  // The press, and the road opened from Home, happen on arrival only, not again on a reload or on coming back.
+  const arrived = sealed || (location.state as { editRoad?: unknown } | null)?.editRoad === true;
   useEffect(() => {
-    if (sealed) navigate({ pathname: location.pathname, search: location.search }, { replace: true, state: null });
-  }, [sealed, navigate, location.pathname, location.search]);
+    if (arrived) navigate({ pathname: location.pathname, search: location.search }, { replace: true, state: null });
+  }, [arrived, navigate, location.pathname, location.search]);
   const road = user?.road;
   // Not known yet (just signed in, /me on its way): nothing, rather than an invitation that then turns into a card.
   if (road === undefined) return null;
@@ -172,6 +184,7 @@ function LearnRoad({ goal, onSaved }: { goal: DailyGoalStatus | null; onSaved: (
   return (
     <div className="learn-road">
       <RoadCard road={road} goal={kept} sealed={sealed} onEdit={kept !== null ? () => setEditing(true) : undefined} />
+      <SoraniNote />
       {kept !== null && <RoadSheet road={road} goal={kept} open={editing} onClose={() => setEditing(false)} onSaved={onSaved} />}
     </div>
   );
@@ -191,6 +204,14 @@ function Lessons(): React.JSX.Element {
   const home = picked && entries && entries.length > 1 ? `/app/learn?course=${encodeURIComponent(picked.course.id)}` : '/app/learn';
   // The path gets the map and courses this page already holds, so it does not fetch them again.
   const courses = useMemo(() => (entries ?? []).map((e) => e.course), [entries]);
+  // Someone who said they read some Kurdish is offered the test that finds their place, once.
+  const { user } = useAuth();
+  const userId = user?.id ?? null;
+  const placeDue = Boolean(userId && user?.road && findsPlaceFirst(user.road.level) && !placeOffered(userId));
+  const onPlaceOffered = useCallback(() => {
+    if (userId) notePlaceOffered(userId);
+  }, [userId]);
+  const findPlace = useMemo(() => (placeDue ? { onOffered: onPlaceOffered } : null), [placeDue, onPlaceOffered]);
   return (
     <>
       <div className="learn-top">
@@ -198,6 +219,7 @@ function Lessons(): React.JSX.Element {
         <LearnTools />
       </div>
       <LearnRoad goal={changed ?? goal.data ?? null} onSaved={setChanged} />
+      <TogetherCard />
       {entries && entries.length > 1 && (
         <nav className="lp-courses learn-courses-switch" aria-label={t('coursemap.courses')}>
           {entries.map(({ course }) => (
@@ -222,6 +244,7 @@ function Lessons(): React.JSX.Element {
             showHeader={false}
             home={home}
             given={{ map: picked.map, courses, due }}
+            findPlace={findPlace}
           />
         </section>
       ) : error ? (

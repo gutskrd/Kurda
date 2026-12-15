@@ -5,7 +5,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { FastifyInstance } from 'fastify';
 import pg from 'pg';
-import { FIRST_CHEST_GEWHER, type QuestKind, type QuestStep } from '@kurda/shared';
+import { CHEST_GEWHER_FIXED, FIRST_CHEST_GEWHER, type ChestTier, type QuestKind, type QuestStep } from '@kurda/shared';
 import { buildApp } from '../app.js';
 import { loadConfig } from '../config/env.js';
 import { ContentRepository } from '../content/repository.js';
@@ -15,7 +15,7 @@ import { bornYearsAgo } from '../test/age.js';
 import { addXp, removeLearners } from '../test/progress.js';
 import { WalletService } from '../wallet/service.js';
 import { localDate, shiftDate } from '../streaks/streak-logic.js';
-import { chestAmount, chestGems, chestTier, pickQuests, questId } from './daily.js';
+import { CHEST_ZER_FIXED, chestAmount, chestGems, chestHolds, chestTier, pickQuests, questId } from './daily.js';
 import { DailyQuestService, QUEST_LEDGER_REASON } from './service.js';
 
 const DATABASE_URL = process.env.DATABASE_URL;
@@ -165,7 +165,16 @@ describe.skipIf(!DATABASE_URL)('daily quests (integration)', () => {
       const picked = pickQuests(ana.id, day);
       expect(first.json()).toEqual({
         date: day,
-        quests: picked.map((q) => ({ id: questId(day, q.kind), kind: q.kind, target: q.target, progress: 0, chest: q.chest, claimable: false, claimed: false })),
+        quests: picked.map((q) => ({
+          id: questId(day, q.kind),
+          kind: q.kind,
+          target: q.target,
+          progress: 0,
+          chest: q.chest,
+          claimable: false,
+          claimed: false,
+          holds: chestHolds(q.chest, { member: false, fixed: false }),
+        })),
         monthDone: 0,
         waiting: [],
       });
@@ -413,6 +422,7 @@ describe.skipIf(!DATABASE_URL)('daily quests (integration)', () => {
       await pool.query(`UPDATE users SET premium_until = '2030-01-01T00:00:00Z' WHERE id = $1`, [who.id]);
       return who;
     };
+    const memberHolds = (tier: ChestTier) => chestHolds(tier, { member: true, fixed: false });
     const ledger = async (who: Learner) =>
       (
         await pool.query<{ amount: number; reason: string; ref_id: string }>(
@@ -511,9 +521,9 @@ describe.skipIf(!DATABASE_URL)('daily quests (integration)', () => {
       expect(read.statusCode, read.body).toBe(200);
       expect(read.json().quests).toHaveLength(3);
       expect(read.json().waiting).toEqual([
-        { id: questId(yesterday, 'streak'), kind: 'streak', target: 1, progress: 1, chest: 'common', claimable: true, claimed: false },
-        { id: questId(yesterday, 'listening'), kind: 'listening', target: 5, progress: 5, chest: 'rare', claimable: true, claimed: false },
-        { id: questId(shiftDate(day, -3), 'perfect'), kind: 'perfect', target: 1, progress: 1, chest: 'epic', claimable: true, claimed: false },
+        { id: questId(yesterday, 'streak'), kind: 'streak', target: 1, progress: 1, chest: 'common', claimable: true, claimed: false, holds: memberHolds('common') },
+        { id: questId(yesterday, 'listening'), kind: 'listening', target: 5, progress: 5, chest: 'rare', claimable: true, claimed: false, holds: memberHolds('rare') },
+        { id: questId(shiftDate(day, -3), 'perfect'), kind: 'perfect', target: 1, progress: 1, chest: 'epic', claimable: true, claimed: false, holds: memberHolds('epic') },
       ]);
 
       const opened = await call(ola, 'POST', `/me/quests/${questId(yesterday, 'listening')}/claim`);
@@ -586,6 +596,51 @@ describe.skipIf(!DATABASE_URL)('daily quests (integration)', () => {
         { kind: 'perfect', gewher: b.gewher },
         { kind: 'streak', gewher: a.gewher },
       ]);
+    });
+
+    it('shows an adult member what each chest holds as ranges, Zêr included', async () => {
+      const ida = await earner('holds');
+      const day = today();
+      await seed(ida, [
+        ['streak', 1],
+        ['lessons', 3],
+        ['perfect', 1],
+      ]);
+      const read = (await call(ida, 'GET', '/me/quests')).json();
+      expect(read.quests.map((q: { holds: unknown }) => q.holds)).toEqual([
+        { gems: [15, 25], zer: [6, 10], potion: false },
+        { gems: [30, 45], zer: [10, 20], potion: true },
+        { gems: [60, 90], zer: [20, 35], potion: true },
+      ]);
+      expect(read.date).toBe(day);
+    });
+
+    it('holds one fixed amount for a teen member, shown before it opens and paid as shown', async () => {
+      const tia = await earner('teen');
+      await pool.query(`UPDATE users SET birth_year = $2, birth_month = $3 WHERE id = $1`, [tia.id, bornYearsAgo(15).birthYear, bornYearsAgo(15).birthMonth]);
+      const day = today();
+      await finished(tia, day, 'streak', 1);
+      await pool.query(`INSERT INTO user_quests (user_id, day, kind, target, chest) VALUES ($1, $2, 'perfect', 1, 'epic')`, [tia.id, day]);
+      const read = (await call(tia, 'GET', '/me/quests')).json();
+      expect(read.quests.map((q: { holds: unknown }) => q.holds)).toEqual([
+        { gems: [20, 20], zer: [8, 8], potion: false },
+        { gems: [75, 75], zer: [28, 28], potion: true },
+      ]);
+
+      const id = questId(day, 'streak');
+      const opened = (await call(tia, 'POST', `/me/quests/${encodeURIComponent(id)}/claim`)).json();
+      expect(opened).toMatchObject({ amount: CHEST_ZER_FIXED.common, gewher: CHEST_GEWHER_FIXED.common + FIRST_CHEST_GEWHER, earnsZer: true });
+    });
+
+    it('holds fixed gems for an account whose age is not known, and no Zêr when not a member', async () => {
+      const uma = await learner('unknown');
+      await pool.query(`UPDATE users SET birth_year = NULL, birth_month = NULL WHERE id = $1`, [uma.id]);
+      const day = today();
+      await finished(uma, day, 'streak', 1);
+      const read = (await call(uma, 'GET', '/me/quests')).json();
+      expect(read.quests[0].holds).toEqual({ gems: [20, 20], zer: null, potion: false });
+      const opened = (await call(uma, 'POST', `/me/quests/${encodeURIComponent(questId(day, 'streak'))}/claim`)).json();
+      expect(opened).toMatchObject({ amount: 0, gewher: CHEST_GEWHER_FIXED.common + FIRST_CHEST_GEWHER, earnsZer: false });
     });
 
     it('opens empty for someone who is not a member, and says they do not earn Zêr', async () => {

@@ -51,6 +51,8 @@ export interface OfflineUnit {
   dialect: string | null;
   lessonLang: LessonLang;
   downloadedAt: string;
+  /** whether its lessons are played with hearts (lesson-hearts.ts `heartsDue`); a download from before this field has them */
+  hearts?: boolean;
   lessons: OfflineLesson[];
   audio: OfflineAudio[];
   /** what the download takes on the phone: the lessons and their recordings */

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { QUEST_KINDS, type QuestKind } from '@kurda/shared';
-import { CHEST_ZER, chestAmount, chestTier, dayQuests, parseQuestId, pickQuests, questId, questMoves, questTarget, type QuestEvent } from './daily.js';
+import { CHEST_GEWHER, QUEST_KINDS, type QuestKind } from '@kurda/shared';
+import { CHEST_ZER, CHEST_ZER_FIXED, chestAmount, chestHolds, chestTier, dayQuests, parseQuestId, pickQuests, questId, questMoves, questTarget, type QuestEvent } from './daily.js';
 
 const USER = '0b6c1f8e-6d0a-4c51-9a35-2f1b3c4d5e6f';
 
@@ -102,6 +102,26 @@ describe('chestAmount', () => {
 
   it('holds 6 to 10 Zêr in a member’s common chest, 10 to 20 in a rare one and 20 to 35 in an epic one', () => {
     expect(CHEST_ZER).toEqual({ common: { min: 6, max: 10 }, rare: { min: 10, max: 20 }, epic: { min: 20, max: 35 } });
+  });
+});
+
+describe('chestHolds', () => {
+  it('shows an adult each amount’s whole range, and Zêr only to a member', () => {
+    expect(chestHolds('rare', { member: true, fixed: false })).toEqual({ gems: CHEST_GEWHER.rare, zer: [10, 20], potion: true });
+    expect(chestHolds('common', { member: false, fixed: false })).toEqual({ gems: CHEST_GEWHER.common, zer: null, potion: false });
+  });
+
+  it('shows anyone not known to be an adult one amount, inside the adult range, the same that is paid', () => {
+    for (const tier of ['common', 'rare', 'epic'] as const) {
+      const holds = chestHolds(tier, { member: true, fixed: true });
+      expect(holds.gems[0]).toBe(holds.gems[1]);
+      expect(holds.gems[0]).toBeGreaterThanOrEqual(CHEST_GEWHER[tier][0]);
+      expect(holds.gems[0]).toBeLessThanOrEqual(CHEST_GEWHER[tier][1]);
+      expect(holds.zer).toEqual([CHEST_ZER_FIXED[tier], CHEST_ZER_FIXED[tier]]);
+      expect(CHEST_ZER_FIXED[tier]).toBeGreaterThanOrEqual(CHEST_ZER[tier].min);
+      expect(CHEST_ZER_FIXED[tier]).toBeLessThanOrEqual(CHEST_ZER[tier].max);
+    }
+    expect(chestHolds('epic', { member: false, fixed: true })).toEqual({ gems: [75, 75], zer: null, potion: true });
   });
 });
 

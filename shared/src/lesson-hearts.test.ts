@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CHEST_HOLDS_POTION, LESSON_HEARTS, POTION_CAP, costsHeart, heartsLeft, potionFills } from './lesson-hearts.js';
+import { CHEST_HOLDS_POTION, HEART_FREE_DAYS, LESSON_HEARTS, POTION_CAP, costsHeart, heartsDue, heartsLeft, potionFills } from './lesson-hearts.js';
 
 describe('lesson hearts', () => {
   it('starts every lesson with three', () => {
@@ -25,6 +25,17 @@ describe('lesson hearts', () => {
     expect(potionFills({ left: 0, max: 3 })).toBe(3);
     expect(potionFills({ left: 2, max: 3 })).toBe(1);
     expect(potionFills({ left: 3, max: 3 })).toBe(0);
+  });
+
+  it('keeps hearts out of a learner’s first week and out of a child’s profile', () => {
+    const now = new Date('2026-12-14T12:00:00Z');
+    const daysAgo = (d: number) => new Date(now.getTime() - d * 86_400_000);
+    expect(HEART_FREE_DAYS).toBe(7);
+    expect(heartsDue({ joinedAt: daysAgo(0), child: false }, now)).toBe(false);
+    expect(heartsDue({ joinedAt: daysAgo(6.9), child: false }, now)).toBe(false);
+    expect(heartsDue({ joinedAt: daysAgo(7), child: false }, now)).toBe(true);
+    expect(heartsDue({ joinedAt: daysAgo(400), child: false }, now)).toBe(true);
+    expect(heartsDue({ joinedAt: daysAgo(400), child: true }, now)).toBe(false);
   });
 
   it('finds potions only in rare and epic chests, and holds a few', () => {

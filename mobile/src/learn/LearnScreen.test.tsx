@@ -168,19 +168,32 @@ describe('Learn', () => {
     expect(navigation.navigate).toHaveBeenLastCalledWith('Dictionary');
   });
 
-  /* The purse stacks the garden's gems under the Zêr where the server sends them, as one way to the shop. */
-  it('shows the garden’s gems in the purse beside the Zêr, and none where an older server sends no gems', async () => {
+  /* The garden's gems and the Zêr stand side by side on the bar's one line, each a way to the shop. */
+  it('shows the garden’s gems beside the Zêr, and none where an older server sends no gems', async () => {
     client(STREAK, undefined, { 'GET /me/wallet': ok({ balances: { zer: 1240, gewher: 350 } }) });
     renderWithProviders(<LearnScreen />);
-    fireEvent.click(await screen.findByRole('button', { name: '1,240 Zêr and 350 gems. Open the shop' }));
+    fireEvent.click(await screen.findByRole('button', { name: '350 gems. Open the shop' }));
     expect(navigation.navigate).toHaveBeenCalledWith('Shop');
-    expect(screen.getByTestId('learn-bar-purse').textContent).toBe('1.2K350');
+    expect(screen.getByTestId('learn-bar-gems').textContent).toBe('350');
+    expect(screen.getByRole('button', { name: '1,240 Zêr. Open the shop' }).textContent).toBe('1.2K');
     cleanup();
     client();
     renderWithProviders(<LearnScreen />);
     expect(await screen.findByRole('button', { name: '1,240 Zêr. Open the shop' })).toBeTruthy();
-    expect(screen.queryByTestId('learn-bar-purse')).toBeNull();
+    expect(screen.queryByTestId('learn-bar-gems')).toBeNull();
     expect(screen.queryByText(/gems/)).toBeNull();
+  });
+
+  /* Only a member earns Zêr, so someone who is not one and holds none sees the gems alone; a member always sees both. */
+  it('leaves the Zêr out for someone who holds none and cannot earn it', async () => {
+    client(STREAK, undefined, { 'GET /me/wallet': ok({ balances: { zer: 0, gewher: 350 } }) });
+    renderWithProviders(<LearnScreen />);
+    expect(await screen.findByRole('button', { name: '350 gems. Open the shop' })).toBeTruthy();
+    expect(screen.queryByTestId('learn-bar-zer')).toBeNull();
+    cleanup();
+    client(STREAK, undefined, { 'GET /me/wallet': ok({ balances: { zer: 0, gewher: 350 } }), 'GET /me': ok({ user: { streak: STREAK, premium: true } }) });
+    renderWithProviders(<LearnScreen />);
+    expect(await screen.findByRole('button', { name: '0 Zêr. Open the shop' })).toBeTruthy();
   });
 
   /* Learn's corner shows today's status at a glance (streak, daily goal, Zêr), and each opens more. */
@@ -415,7 +428,7 @@ describe('Learn', () => {
 
   it('shows the goal a road sealed as Learn opens has set, on its card and in the corner, though the bar read the old one', async () => {
     const before = testAuth.user;
-    testAuth.user = { ...before, road: { name: 'Rojîn', title: null, for: 'family', level: 'some', sealedAt: '2026-12-04T10:00:00Z' } };
+    testAuth.user = { ...before, road: { name: 'Rojîn', title: null, dialect: 'kmr', for: 'family', level: 'some', when: null, sealedAt: '2026-12-04T10:00:00Z' } };
     let goal: GoalOption = 20;
     const status = (): DailyGoalStatus => ({ goal, effectiveGoal: goal, earnedXp: 0, progress: 0, completed: false });
     try {

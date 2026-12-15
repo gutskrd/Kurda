@@ -1,0 +1,52 @@
+# Notifications
+
+How Hevalo decides what to push, and when it stays quiet.
+
+## Learning reminders
+
+One switch in settings, **Learning reminders** (`notification_prefs.streak`), covers every reminder below. It starts
+on for adults and off for minors and accounts of unknown age, who must turn it on themselves. A reminder only goes to
+a phone signed in to the account. The job runs hourly (`api/src/notifications/streak-reminder-service.ts`); the rules
+are pure and tested (`streak-reminder.ts`).
+
+| Situation | What is sent | Who |
+| --- | --- | --- |
+| A live streak, not learned today | One line at the learner's usual hour (see below). Once the streak is 28 days or more it comes an hour after the usual time, so it lands only when that time was missed. | Adults hear their streak's length; minors hear a gentle line with no streak in it. |
+| A streak of 7 or more that no freeze would keep through tonight | One more line at 21:00, unless their usual hour is later. | Adults only |
+| Days 1–3 after sign-up, nothing learned yet | A welcome line at the usual hour. Never on the day they joined, and nothing after day 3 for someone who never began. | Anyone with the switch on |
+| 1–7 days after the last learning day, no live streak | A gentle line at the usual hour. | Adults only |
+| Day 8 | One note: “We'll stop reminding you. Your place and your garden are saved.” Sent only if a daily reminder went in the week before. | Adults only |
+| Days 14 and 30 | “Your place is saved.” Then nothing until they come back. | Adults only |
+
+Learning or playing on any day starts the ladder over. A game round counts, since it keeps a streak too.
+
+The usual hour is the most common hour of the learner's last 90 days. Before there is any, it is the time of day they
+planned when building their road ("When will you learn?": after breakfast 08:00, after school or work 17:00, after
+dinner 20:00, before bed 21:00), and failing that 19:00. Tying the reminder to an everyday moment the learner named
+makes the habit easier to keep. A minor's reminder never comes after 20:00.
+
+### Wording
+
+Each situation has several wordings in all nine languages (`api/src/notifications/reminder-copy.ts`). They are
+invitations, never warnings: no loss, no guilt, and streak lines say "your streak is N days" rather than "N days of
+learning in a row". The send log records the wording each learner heard; none is used for them again within seven
+days while another is left. Among the rest, the pick mostly takes the wording most often followed by learning within
+two hours, and one time in ten any of them. That record (`reminder_templates`) is tallied once a day from the send
+log and holds counts only, no people.
+
+## A daily cap on Hevalo's own pushes
+
+Reminders, league and badge news, garden news, events and offers count as Hevalo's own nudges. A person hears at most
+**three** of them on their local day, whatever the mix (`DAILY_NUDGES` in `api/src/push/service.ts`). Messages,
+letters, friend and family notices and game invites are people reaching you and are never held back by the cap.
+
+Quiet hours and each category's switch are checked when a push is delivered, so a change applies to pushes already
+queued. A letter held by quiet hours waits until they end; everything else that falls in them is dropped.
+
+## When Soranî lessons open
+
+The welcome questions ask which Kurdish a learner wants (`users.road_dialect`: `kmr`, `ckb` or `unsure`). Lessons
+exist only in Kurmancî for now (`SORANI_ROAD_OPEN` in `shared/src/road-plan.ts`), so a learner who picks Soranî
+starts there and sees a note on Learn pointing to the Soranî letters, stories and games. When the first Soranî course
+opens, flip that flag and send everyone with `road_dialect = 'ckb'` one announcement in their language. It counts
+towards the daily cap, and it goes only to those with **News and offers** turned on.

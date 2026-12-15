@@ -17,7 +17,10 @@ export interface RulesSeat {
   team: number | null;
   /** a computer player ('hevalo'), or null for a person */
   bot: string | null;
-  /** the person who opened the room, for a game where the host presents rather than plays (a quiz night) */
+  /**
+   * the person who opened the room and only runs it, handed only to a game whose rules show a presenter (a quiz night);
+   * every other game is never given that seat
+   */
   host?: boolean;
 }
 

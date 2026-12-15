@@ -36,3 +36,16 @@ function dedupe(ids: string[]): string[] {
   }
   return out;
 }
+
+/**
+ * A warm-up for a learner back after a gap: what they know best first, so it opens with a win, then a little from every
+ * unit they reached (`spread`, round by round across units), so it also shows where they stand. Never more than `size`.
+ */
+export function warmupItems(known: string[], spread: string[], size: number): string[] {
+  return dedupe([...known, ...spread]).slice(0, size);
+}
+
+/** How many of a warm-up's items are the best-known ones it opens with: about half. */
+export function warmupKnownCount(size: number): number {
+  return Math.ceil(size / 2);
+}

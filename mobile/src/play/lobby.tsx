@@ -69,12 +69,15 @@ export function LobbyPeople({
   lobbyId,
   players,
   isHost,
+  hostPlays = true,
   onRemove,
 }: {
   game: PlayGame;
   lobbyId: string;
   players: readonly LobbySeat[];
   isHost: boolean;
+  /** False when the host only runs the game, so their row says they are not playing. */
+  hostPlays?: boolean;
   /** The host's remove action, by seat; omitted, nobody is offered it. */
   onRemove?: (seat: number) => void;
 }): React.JSX.Element {
@@ -101,6 +104,7 @@ export function LobbyPeople({
                   </Text>
                   {/* The host's crown in the quiet detail ink; gold is for what is earned. */}
                   {p.isHost ? <Icon name="crown" size={14} color={colors.textSecondary} /> : null}
+                  {p.isHost && !hostPlays ? <Text style={[styles.out, { color: colors.textSecondary }]}>{t('play.room.notPlaying')}</Text> : null}
                   {/* Anyone else in the lobby can be reported, by seat. */}
                   {!p.isMe ? <PlayerReportButton game={game} gameId={lobbyId} seat={p.seat} name={p.name ?? null} /> : null}
                   {onRemove && isHost && !p.isMe && !p.isHost ? (
@@ -128,5 +132,6 @@ const styles = StyleSheet.create({
   players: { gap: spacing.xs },
   player: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, minHeight: MIN_TOUCH_TARGET },
   name: { flex: 1, fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
+  out: { fontSize: typography.sizes.text, fontWeight: typography.weights.regular },
   remove: { width: MIN_TOUCH_TARGET, height: MIN_TOUCH_TARGET, alignItems: 'center', justifyContent: 'center', borderRadius: radii.pill },
 });

@@ -3,7 +3,7 @@ import { useNavigation } from '@react-navigation/native';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { Text } from '../theme/Text';
 import { Pressable } from '../theme/Pressable';
-import { QUIZ_SEATS_PLUS, type QuizBoard, type QuizOutcome } from '@kurda/shared';
+import { QUIZ_SEATS_PLUS, playerRoom, type QuizBoard, type QuizOutcome } from '@kurda/shared';
 import { useAuth } from '../auth/AuthContext';
 import { useCanBuy } from '../checkout/CheckoutProvider';
 import { leftResults } from '../feedback/gameFinished';
@@ -31,8 +31,9 @@ const STEPS = ['games.quiz.how.host', 'games.quiz.how.answer', 'games.quiz.how.p
 
 /**
  * Şeva Pirsan, the quiz night, on the phone (web/src/quiz/Quiz.tsx): one person hosts on a screen the room can see,
- * everyone else answers on their own phone. Without an id, the start; with one, the room (play/GameRoom.tsx). How
- * many a room seats is the server's to say, from the host's membership.
+ * everyone else answers on their own phone, unless the host chose to play along and no one presents. Without an id,
+ * the start; with one, the room (play/GameRoom.tsx). How many a room seats is the server's to say, from the host's
+ * membership.
  */
 export function QuizScreen({ id: initialId, onExit }: { id?: string; onExit: () => void }): React.JSX.Element {
   const { t } = useI18n();
@@ -66,7 +67,7 @@ export function PlusSeatsLine(): React.JSX.Element | null {
   return (
     <View style={[styles.plusLine, { flexDirection: dir.row }]} testID="quiz-plus-seats">
       <Text style={[styles.body, styles.plusText, dir.text, { color: colors.textSecondary }]}>{t('games.quiz.plusSeats', { count: QUIZ_SEATS_PLUS })}</Text>
-      <Pressable onPress={() => navigation.navigate('Plus')} accessibilityRole="link" style={({ pressed }) => [styles.plusLink, pressed && heldDim]}>
+      <Pressable onPress={() => navigation.navigate('Plus', { from: 'host' })} accessibilityRole="link" style={({ pressed }) => [styles.plusLink, pressed && heldDim]}>
         <Text style={[styles.body, { color: colors.primary }]}>{t('games.quiz.plusLink')}</Text>
       </Pressable>
     </View>
@@ -127,7 +128,7 @@ function LobbyNote({ view }: { view: QuizView }): React.JSX.Element {
   const { colors } = useTheme();
   const { t } = useI18n();
   const s = view.settings as { questions?: number };
-  const players = Math.max(0, view.maxPlayers - 1);
+  const players = playerRoom(view);
   return (
     <View style={styles.note}>
       <Text style={[styles.body, styles.centre, { color: colors.textSecondary }]}>
@@ -154,6 +155,7 @@ function Room({ id, onNew, onOpen }: { id: string; onNew: () => void; onOpen: (i
       onOpen={onOpen}
       newLabel={t('games.quiz.name')}
       lobbyNote={(v) => <LobbyNote view={v} />}
+      hostNote={false}
       playing={(v) => <QuizBoardView view={v} skew={room.skew} move={room.move} />}
       ending={(v) => <QuizPodium view={v} />}
       scoreOf={(r) => t('games.party.points', { count: r.score })}

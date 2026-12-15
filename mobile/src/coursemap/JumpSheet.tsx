@@ -13,26 +13,31 @@ import { radii, spacing, typography } from '../theme/tokens';
 import type { ToneColors } from './path';
 import type { SkillNode } from './types';
 
-/** The "Jump here?" offer: what a jump does, the test's length and pass mark (shared `PATH_JUMP`), and a start button. */
+/**
+ * The "Jump here?" offer: what a jump does, the test's length and pass mark (shared `PATH_JUMP`), and a start button.
+ * `lead` says why it was opened unasked, when Learn offers it to find the learner's place.
+ */
 export function JumpSheet({
   unit,
   tone,
+  lead = null,
   onClose,
   onStart,
 }: {
   unit: PathUnit<SkillNode> | null;
   tone: ToneColors | null;
+  lead?: string | null;
   onClose: () => void;
   onStart: () => void;
 }): React.JSX.Element {
   return (
     <BottomSheet visible={unit !== null} onClose={onClose} testID="lp-jump-sheet">
-      {unit && tone ? <Offer unit={unit} tone={tone} onStart={onStart} /> : null}
+      {unit && tone ? <Offer unit={unit} tone={tone} lead={lead} onStart={onStart} /> : null}
     </BottomSheet>
   );
 }
 
-function Offer({ unit, tone, onStart }: { unit: PathUnit<SkillNode>; tone: ToneColors; onStart: () => void }): React.JSX.Element {
+function Offer({ unit, tone, lead, onStart }: { unit: PathUnit<SkillNode>; tone: ToneColors; lead: string | null; onStart: () => void }): React.JSX.Element {
   const { colors } = useTheme();
   const { t, locale } = useI18n();
   const dir = useDirection();
@@ -54,6 +59,11 @@ function Offer({ unit, tone, onStart }: { unit: PathUnit<SkillNode>; tone: ToneC
           </Text>
         </View>
       </View>
+      {lead ? (
+        <Text style={[styles.line, styles.lead, dir.text, { color: colors.textPrimary }]} testID="lp-jump-lead">
+          {lead}
+        </Text>
+      ) : null}
       <Text style={[styles.line, dir.text, { color: colors.textSecondary }]}>{t('coursemap.jump.body', { n })}</Text>
       <View style={styles.facts}>
         {facts.map((fact) => (
@@ -78,6 +88,7 @@ const styles = StyleSheet.create({
   eyebrow: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
   title: { ...display(typography.sizes.text) },
   line: { fontSize: typography.sizes.text, lineHeight: 23 },
+  lead: { fontWeight: typography.weights.medium },
   facts: { gap: spacing.xs },
   fact: { alignItems: 'center', gap: spacing.sm },
   factText: { flex: 1, fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },

@@ -713,7 +713,8 @@ export class LeagueService {
           `INSERT INTO league_weeks (user_id, week_key, mode, weekly_xp, goal_xp, goal_met)
            SELECT l.user_id, $1::text, 'personal', SUM(${countedXpSql('l')})::int, $2::int, SUM(${countedXpSql('l')}) >= $2
              FROM xp_ledger l JOIN users u ON u.id = l.user_id
-            WHERE ${inWeekSql('l', '$1')} AND u.deleted_at IS NULL
+            -- only a positive row ever counts (xp/rules.ts), and saying so lets the week be read by its index
+            WHERE ${inWeekSql('l', '$1')} AND l.amount > 0 AND u.deleted_at IS NULL
             GROUP BY l.user_id
            HAVING SUM(${countedXpSql('l')}) > 0
            ON CONFLICT (user_id, week_key) DO NOTHING

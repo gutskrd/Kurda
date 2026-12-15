@@ -164,24 +164,35 @@ export async function spendFreeGifts(client: pg.PoolClient, userId: string, coun
   return true;
 }
 
+/** What a refund took back from one person's boxes, and the Zêr already spent that it could not. */
+export interface BoxesTakenBack {
+  taken: number;
+  owed: number;
+}
+
 /**
  * A store refunded a plan: the boxes given since `since`, its refunded period, lose their unused free gifts and give
- * back their Zêr as far as the balance allows, never below nothing. Someone whose membership is still paid for by
- * another plan, a family or a grant keeps them. Runs in the caller's transaction.
+ * back their Zêr as far as the balance allows, never below nothing; what was already spent is owed, for the caller to
+ * pause the buyer's account over. Someone whose membership is still paid for by another plan, a family or a grant
+ * keeps them. Runs in the caller's transaction.
  */
-export async function takeBackBoxes(client: pg.PoolClient, wallet: WalletService, userId: string, since: Date, now: Date = new Date()): Promise<number> {
+export async function takeBackBoxes(client: pg.PoolClient, wallet: WalletService, userId: string, since: Date, now: Date = new Date()): Promise<BoxesTakenBack> {
   const paid = await client.query<{ until: Date | null }>(`SELECT ${paidMemberZerUntilSql('u')} AS until FROM users u WHERE u.id = $1`, [userId]);
-  if (isPremiumActive(paid.rows[0]?.until ?? null, now)) return 0;
+  if (isPremiumActive(paid.rows[0]?.until ?? null, now)) return { taken: 0, owed: 0 };
   const boxes = await client.query<{ month: string; zer: number }>(
     `UPDATE members_boxes SET free_gifts_left = 0 WHERE user_id = $1 AND granted_at >= $2
       RETURNING to_char(month, 'YYYY-MM') AS month, zer`,
     [userId, since],
   );
   let taken = 0;
+  let owed = 0;
   for (const box of boxes.rows.sort((a, b) => a.month.localeCompare(b.month))) {
     const bal = await client.query<{ balance: number }>(`SELECT balance FROM wallet_balances WHERE user_id = $1 AND currency = 'zer' FOR UPDATE`, [userId]);
     const amount = Math.min(bal.rows[0]?.balance ?? 0, box.zer);
-    if (amount <= 0) break;
+    if (amount <= 0) {
+      owed += box.zer;
+      continue;
+    }
     const done = await wallet.debitWithin(client, {
       userId,
       currency: 'zer',
@@ -190,7 +201,10 @@ export async function takeBackBoxes(client: pg.PoolClient, wallet: WalletService
       refId: box.month,
       idempotencyKey: `members-box-refund:${userId}:${box.month}`,
     });
-    if (!done.duplicate) taken += amount;
+    // an earlier refund already settled this box
+    if (done.duplicate) continue;
+    taken += amount;
+    owed += box.zer - amount;
   }
-  return taken;
+  return { taken, owed };
 }

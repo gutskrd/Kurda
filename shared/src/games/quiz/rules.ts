@@ -4,9 +4,9 @@
  * comes, and the night ends on a podium. Pure rules (multi/rules.ts); the questions are dealt on the server at the start
  * from approved Kurdish only (`quizDeck`, api/src/mp/games/quiz.ts), so nothing unreviewed reaches a room.
  *
- * Hidden: the right option until a question closes, and every other player's answer to it. The host never answers, so
- * a room's seats are its players' and the host's own (`quizRoomSize`). How many players a room seats is decided on the
- * server from the host's membership when it is opened.
+ * Hidden: the right option until a question closes, and every other player's answer to it. A host who presents never
+ * answers; one who plays along is a player like the rest, and no one presents. How many players a room seats is decided
+ * on the server from the host's membership when it is opened.
  */
 import type { Meanings } from '../content.js';
 import type { GameDialect } from '../dialect.js';
@@ -38,16 +38,6 @@ export const QUIZ_MIN_WORDS = 40;
 /** Players a host's room seats: the most, for a member, or the free number. */
 export function quizPlayerSeats(member: boolean): number {
   return member ? QUIZ_SEATS_PLUS : QUIZ_SEATS_FREE;
-}
-
-/** A room's seats as the engine counts them: its players and the host who presents. */
-export function quizRoomSize(players: number): number {
-  return players + 1;
-}
-
-/** The players a room of this many seats takes, the host's own seat left out. */
-export function quizPlayersOf(roomSize: number): number {
-  return Math.max(0, roomSize - 1);
 }
 
 /** What a right answer scores after `elapsed` of a `window`-long question: from QUIZ_POINTS.most down to its least. */

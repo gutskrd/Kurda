@@ -169,7 +169,11 @@ export function Profile(): React.JSX.Element {
               ]}
             />
             <p className="field-hint mkp-yours-hint">
-              {maxFreezes > 1 ? t('profile.freezeHintPlus', { count: sessionsPerFreeze, max: maxFreezes }) : t('profile.freezeHint', { count: sessionsPerFreeze })}
+              {me.streak.firstMonth
+                ? t('profile.freezeHintFirstMonth', { count: sessionsPerFreeze, max: maxFreezes })
+                : maxFreezes > 1
+                  ? t('profile.freezeHintPlus', { count: sessionsPerFreeze, max: maxFreezes })
+                  : t('profile.freezeHint', { count: sessionsPerFreeze })}
             </p>
             {icons.length > 0 && (
               <div className="mkp-collection">

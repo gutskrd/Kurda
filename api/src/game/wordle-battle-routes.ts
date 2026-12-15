@@ -6,7 +6,6 @@ import { requireAccount } from '../plugins/auth.js';
 import { requireBirthMonth } from '../users/age.js';
 import { requireParental } from '../parental/supervision.js';
 import { WordleBattleService, type WordleBattleDeps } from './wordle-battle-service.js';
-import { dailyPlayFor } from '../plus/daily-play.js';
 
 const createBody = z.object({
   difficulty: z.enum(['easy', 'medium', 'hard']).default('medium'),
@@ -36,9 +35,7 @@ export function registerWordleBattleRoutes(server: FastifyInstance, deps: Omit<W
 
   /** Create a battle lobby (creator auto-joins); pick difficulty + player cap. */
   app.post('/wordle/battles', { schema: { body: createBody }, config: { rateLimit: { max: 20, windowMs: 60_000 } }, preHandler: [requireAccount, requireBirthMonth, requireParental('games')] }, async (req, reply) => {
-    const body = req.body;
-    const userId = req.user!.id;
-    const res = await dailyPlayFor(server).around(userId, 'peyvok', () => battles.create(userId, body), (r) => r.ok);
+    const res = await battles.create(req.user!.id, req.body);
     if (!res.ok) {
       if (res.reason === 'open-not-allowed') {
         return reply.code(403).send({ code: 'OPEN_GAMES_ADULTS_ONLY', message: 'this account cannot open a game to people who are not friends' });

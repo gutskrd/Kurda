@@ -249,6 +249,12 @@ the provisioning profile and the push notification key itself.
 - [ ] Tried once on an iPad as well: App Review opens iPhone apps on an iPad,
       and every screen has to work in that window.
 
+- [ ] A reviewer's walk before every submission, repeated until one finds
+      nothing: every tab, every button on it, and each path below, on a
+      simulator or the web build, fixing what breaks between rounds. Review
+      checks that the app works and follows the rules, not whether it is
+      good, so a dead button or a missing link fails it where a plain screen
+      does not. The owner's own walk on TestFlight is the last gate.
 - [ ] Installed from TestFlight on a real iPhone and walked through once:
       sign up, the emailed code, a lesson, a profile picture (the picture
       check question once, then the photo prompt),
@@ -267,6 +273,15 @@ the provisioning profile and the push notification key itself.
 - [ ] A child profile made from Settings → Family, switched to, and back to the
       parent with the PIN.
 - [ ] No in-app purchase products attached to the 1.1.0 submission.
+
+### If the review comes back
+
+- Answer in the Resolution Center the same day, saying what changed or why
+  the app already meets the guideline; a clear answer often clears it within
+  hours without a new build.
+- Expedited review only for a real deadline: a fix for a crash in the live
+  version, or a dated event such as the Newroz festival. It is limited, and
+  asking without need costs the next real one.
 
 ## 7. The day it is approved
 
@@ -377,6 +392,12 @@ website already shows what it is worth, "≈ €3" for 300 Zêr and "≈ €2.50
 250 (shared `zerValue`); once the store's own price for the smallest pack is
 known on the phone it is said in the reader's store currency instead. Only
 Hevalo+ members earn Zêr; anyone can buy it.
+
+Pricing and the legal links are where reviews most often stop a build, so every
+plan shows the price it bills with its period ("€77.99 a year") as its
+strongest price, what that comes to a month quieter beside it, and no price
+struck through: a crossed-out price reads as one once charged. A price a
+reviewer queries is confirmed in the Resolution Center as intended.
 
 The paywall (the Hevalo+ page) shows the price, the period, that it renews
 until cancelled, the introductory price and what follows it, and links to the

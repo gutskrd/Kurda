@@ -400,7 +400,7 @@ describe('the way on', () => {
   });
 });
 
-// A guest's first finished lesson ends on the offer to keep it with an account, after the lesson's own moments.
+// A guest's lesson ends on the offer to keep it with an account on the days it is due, after the lesson's own moments.
 describe('a guest’s offer to save their progress', () => {
   const TITLE = 'Keep what you’ve learned';
   const account = testAuth.user;
@@ -429,6 +429,8 @@ describe('a guest’s offer to save their progress', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
 
     expect(await screen.findByRole('heading', { name: TITLE })).toBeTruthy();
+    // What is at stake, by name.
+    expect(screen.getByText('Your 6-day streak and everything you’ve learned live only on this phone. A free account keeps them safe.')).toBeTruthy();
     expect(screen.getByText('Keep your progress on every device')).toBeTruthy();
     expect(screen.getByText('Play and chat with friends')).toBeTruthy();
     // Two ways on and nothing to buy.
@@ -443,24 +445,39 @@ describe('a guest’s offer to save their progress', () => {
     expect(onDone).toHaveBeenCalledTimes(1);
   });
 
-  it('is offered once per guest, and the phone’s back is Not now', async () => {
-    const onDone = vi.fn();
-    show({ lesson, onSave: () => undefined, onDone });
+  it('comes back on a later learning day, three times at most and never twice in a day, and the phone’s back is Not now', async () => {
+    vi.useFakeTimers({ toFake: ['Date'], shouldAdvanceTime: true });
+    try {
+      /** Finishes a lesson on the given day and says whether the offer followed it. */
+      const finish = async (day: string): Promise<boolean> => {
+        vi.setSystemTime(new Date(`${day}T18:00:00`));
+        const onDone = vi.fn();
+        show({ lesson, onSave: () => undefined, onDone });
+        const done = await screen.findByRole('button', { name: 'Done' });
+        await settle();
+        fireEvent.click(done);
+        await settle();
+        const offered = screen.queryByRole('heading', { name: TITLE }) !== null;
+        if (offered) act(() => void pressBack());
+        expect(onDone).toHaveBeenCalledTimes(1);
+        cleanup();
+        return offered;
+      };
+      const days = ['2026-11-02', '2026-11-02', '2026-11-03', '2026-11-05', '2026-11-05', '2026-11-06'];
+      const offered: boolean[] = [];
+      for (const day of days) offered.push(await finish(day));
+      expect(offered).toEqual([true, false, true, true, false, false]);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('shows the first offer’s own words before there is a streak to name', async () => {
+    show({ lesson, results: { ...results, streak: { ...results.streak, current: 1 } }, onSave: () => undefined });
     const done = await screen.findByRole('button', { name: 'Done' });
     await settle();
     fireEvent.click(done);
-    expect(await screen.findByRole('heading', { name: TITLE })).toBeTruthy();
-    act(() => void pressBack());
-    expect(onDone).toHaveBeenCalledTimes(1);
-    cleanup();
-
-    const later = vi.fn();
-    show({ lesson, onSave: () => undefined, onDone: later });
-    const again = await screen.findByRole('button', { name: 'Done' });
-    await settle();
-    fireEvent.click(again);
-    expect(later).toHaveBeenCalledTimes(1);
-    expect(screen.queryByText(TITLE)).toBeNull();
+    expect(await screen.findByText('Make a free account and this lesson and your streak come with you. It takes a minute.')).toBeTruthy();
   });
 
   it('never follows an account’s lesson, practice, or a lesson with no way to the form', async () => {

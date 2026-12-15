@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { AccessibilityInfo, StyleSheet, View } from 'react-native';
 import { Text } from '../theme/Text';
 import { useNavigation } from '@react-navigation/native';
-import type { MultiGame, MultiResult, MultiSeat, MultiView } from '@kurda/shared';
+import { hostSitsOut, playedView, playersAt, watchesAsHost, type MultiGame, type MultiResult, type MultiSeat, type MultiView } from '@kurda/shared';
 import { describeError, type Translate } from '../api/errors';
 import { haptic } from '../feedback/haptics';
 import { leftResults, reportGameFinished } from '../feedback/gameFinished';
@@ -50,6 +50,8 @@ interface GameRoomProps<Board> {
   /** The headline for the viewer when the game has its own ("You caught the impostor!"); otherwise won or over by place. */
   verdict?: (view: MultiView<Board>) => { won: boolean; label: string } | null;
   scoreOf: (result: MultiResult, view: MultiView<Board>) => string;
+  /** The room tells a host who only runs the game that they are watching; false where the board says so itself. */
+  hostNote?: boolean;
 }
 
 /**
@@ -72,6 +74,7 @@ export function GameRoom<Board>({
   ending,
   verdict,
   scoreOf,
+  hostNote = true,
 }: GameRoomProps<Board>): React.JSX.Element {
   const { colors } = useTheme();
   const { t } = useI18n();
@@ -102,7 +105,7 @@ export function GameRoom<Board>({
     if (view?.status === 'finished' && played.current) {
       played.current = false;
       const mine = view.results?.find((r) => r.seat === view.me?.seat);
-      const own = verdict?.(view) ?? null;
+      const own = verdict?.(playedView(view)) ?? null;
       reportGameFinished({ moment: (own ? own.won : mine?.place === 1) ? 'won' : 'other' });
       AccessibilityInfo.announceForAccessibility?.(own?.label ?? (mine?.place === 1 ? t('games.youWon') : t('play.room.over')));
     }
@@ -171,7 +174,7 @@ export function GameRoom<Board>({
         <GlassCard>
           <View style={styles.card}>
             {lobbyNote?.(view)}
-            <Text style={[styles.blurb, { color: colors.textSecondary }]}>{t('games.lobbyWaiting', { count: present.length })}</Text>
+            <Text style={[styles.blurb, { color: colors.textSecondary }]}>{t('games.lobbyWaiting', { count: playersAt(view, view.players).length })}</Text>
             {view.me !== null && view.teams > 0 ? (
               <TeamPicker
                 players={view.players}
@@ -182,7 +185,13 @@ export function GameRoom<Board>({
                 onTeam={(seat, team) => control('team', { seat, team })}
               />
             ) : view.me !== null ? (
-              <LobbyPeople game={game} lobbyId={id} players={view.players.map((p) => ({ ...p, name: p.isMe ? p.name : p.bot ? t('play.room.hevalo') : p.name }))} isHost={view.isHost} />
+              <LobbyPeople
+                game={game}
+                lobbyId={id}
+                players={view.players.map((p) => ({ ...p, name: p.isMe ? p.name : p.bot ? t('play.room.hevalo') : p.name }))}
+                isHost={view.isHost}
+                hostPlays={!hostSitsOut(view)}
+              />
             ) : null}
             {notice ? <Text style={[styles.error, { color: colors.danger }]}>{notice}</Text> : null}
             {view.me === null ? (
@@ -208,6 +217,9 @@ export function GameRoom<Board>({
     );
   }
 
+  // A host who only runs the game sees the board as someone watching it.
+  const shown = playedView(view);
+
   if (view.status === 'active') {
     return (
       <>
@@ -216,7 +228,8 @@ export function GameRoom<Board>({
             {t(view.players.some((p) => p.isHost && !p.gone) ? 'play.room.standIn' : 'play.room.standInLeft')}
           </Text>
         ) : null}
-        {playing(view)}
+        {hostNote && watchesAsHost(view) ? <Text style={[styles.note, { color: colors.textSecondary }]}>{t('play.room.watching')}</Text> : null}
+        {playing(shown)}
         {view.me !== null ? (
           <ClayButton
             label={leaving ? t('play.room.leaveGameConfirm') : t('play.room.leaveGame')}
@@ -233,7 +246,7 @@ export function GameRoom<Board>({
   // Finished.
   const mine = view.results?.find((r) => r.seat === view.me?.seat);
   const other = view.players.find((p) => !p.isMe && !p.bot);
-  const own = verdict?.(view) ?? null;
+  const own = verdict?.(shown) ?? null;
   const reportable = (seat: number): boolean => {
     const x = view.players.find((y) => y.seat === seat);
     return !!x && !x.isMe && !x.bot;
@@ -243,7 +256,7 @@ export function GameRoom<Board>({
     <GlassCard>
       <View style={styles.card}>
         <Verdict won={own ? own.won : mine?.place === 1}>{own?.label ?? (mine?.place === 1 ? t('games.youWon') : t('play.room.over'))}</Verdict>
-        {ending?.(view)}
+        {ending?.(shown)}
         <View style={styles.stretch} accessibilityLabel={t('play.room.results')}>
           {(view.results ?? []).map((r) => {
             const p = view.players.find((x) => x.seat === r.seat);

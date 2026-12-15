@@ -201,6 +201,20 @@ describe('MessageList', () => {
     expect(screen.getByText('Today')).toBeInTheDocument();
   });
 
+  it('keeps each day and its date in a box of its own, so one day’s sticky date leaves with that day', () => {
+    const yesterday = new Date();
+    yesterday.setDate(yesterday.getDate() - 1);
+    yesterday.setHours(22, 0, 0, 0);
+    const { container } = show(
+      <MessageList messages={[msg('1', 'u2', 'old', yesterday.toISOString()), msg('2', 'u2', 'new', at(9, 0))]} myId="me" />,
+    );
+    const days = [...container.querySelectorAll('.chat-day-group')];
+    expect(days).toHaveLength(2);
+    expect(days.map((d) => d.querySelector('.chat-day')?.textContent)).toEqual(['Yesterday', 'Today']);
+    expect(days[0]).toHaveTextContent('old');
+    expect(days[0]).not.toHaveTextContent('new');
+  });
+
   /** Month and weekday names come from `toLocaleDateString`, which uses the browser language unless given a locale. */
   it('separates days in the reader’s language', async () => {
     localStorage.setItem('hevalo_locale', 'de');

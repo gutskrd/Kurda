@@ -1,6 +1,7 @@
 /**
  * What this device remembers about Stories: the variety, text size, English under questions, extra time and the "Quiz
- * yourself" settings. Storage may throw or be empty, so every read falls back to a default.
+ * yourself" settings, and which Kurdish the learner chose for their road. Storage may throw or be empty, so every read
+ * falls back to a default.
  */
 import {
   DEFAULT_QUESTION_COUNT,
@@ -24,6 +25,7 @@ const KEY = {
   extraTime: 'hevalo.stories.extraTime',
   quiz: 'hevalo.stories.quiz',
   course: 'hevalo.learn.courseDialect',
+  road: 'hevalo.road.dialect',
 } as const;
 
 function read(key: string): string | null {
@@ -56,15 +58,34 @@ export function courseDialect(): StoryDialect | null {
   return isStoryDialect(course) ? course : null;
 }
 
+// ---- The Kurdish chosen for the road ----
+
+/**
+ * Records which Kurdish the learner chose for their road (road/RoadDraftApplier.tsx keeps it in step with the account);
+ * not sure, or no choice, forgets it.
+ */
+export function rememberRoadDialect(dialect: string | null | undefined): void {
+  write(KEY.road, dialect === 'kmr' || dialect === 'ckb' ? storyDialectForCourse(dialect) : null);
+}
+
+/** The Kurdish the learner chose for their road, or null when they have not chosen one. */
+export function roadDialect(): StoryDialect | null {
+  const road = read(KEY.road);
+  return isStoryDialect(road) ? road : null;
+}
+
 /** This tab's own choice, so visiting a story and coming back keeps the variety. */
 let sessionVariety: StoryDialect | null = null;
 
 /**
- * The variety the hub opens on: the learner's course, else Soranî for a Soranî interface, else the last choice, else
- * Kurmancî. A choice made in this tab wins while it is open.
+ * The variety the hub opens on: the Kurdish chosen for the road, else the learner's course, else Soranî for a Soranî
+ * interface, else the last choice, else Kurmancî. A choice made in this tab wins while it is open. The road comes before
+ * the course because someone who asked for Soranî learns on the Kurmancî road until Soranî has one.
  */
 export function defaultVariety(locale: string): StoryDialect {
   if (sessionVariety) return sessionVariety;
+  const road = roadDialect();
+  if (road) return road;
   const course = courseDialect();
   if (course) return course;
   if (locale === 'ckb') return 'sorani';
@@ -75,13 +96,16 @@ export function defaultVariety(locale: string): StoryDialect {
 
 /**
  * The variety stories are shown in: the last choice on this device (by a story switch or the riddles' and proverbs'
- * shelves, which share it), else Soranî for a Soranî interface, else Kurmancî. Unlike `defaultVariety` the course does
- * not count. Only a switch records a choice (`rememberVariety`); opening a story from a link does not.
+ * shelves, which share it), else the Kurdish chosen for the road, else Soranî for a Soranî interface, else Kurmancî.
+ * Unlike `defaultVariety` the course does not count. Only a switch records a choice (`rememberVariety`); opening a story
+ * from a link does not.
  */
 export function shownVariety(locale: string): StoryDialect {
   if (sessionVariety) return sessionVariety;
   const last = read(KEY.variety);
   if (isStoryDialect(last)) return last;
+  const road = roadDialect();
+  if (road) return road;
   return locale === 'ckb' ? 'sorani' : 'kurmanci';
 }
 

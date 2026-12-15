@@ -62,6 +62,7 @@ const LEDGER_REASON: Readonly<Record<string, string>> = {
   'gewher:harvest': 'Gems from a garden harvest',
   'gewher:honey': 'Gems from the garden’s honey',
   'gewher:help': 'Gems for watering a friend’s garden',
+  'gewher:together': 'Gems for a goal met with friends or family',
   garden_buy: 'Bought for the garden',
   garden_raise: 'Garden thing raised a level',
   garden_tiles: 'Garden tiles laid',

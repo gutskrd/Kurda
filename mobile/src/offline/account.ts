@@ -23,6 +23,7 @@ function trimmed(user: SessionUser): SessionUser {
     ...(user.knownAdult !== undefined ? { knownAdult: user.knownAdult } : {}),
     ...(user.timezone !== undefined ? { timezone: user.timezone } : {}),
     ...(user.premiumUntil !== undefined ? { premiumUntil: user.premiumUntil } : {}),
+    ...(user.premium !== undefined ? { premium: user.premium } : {}),
     ...(user.lessonLang !== undefined ? { lessonLang: user.lessonLang } : {}),
     ...(user.lessonLocale !== undefined ? { lessonLocale: user.lessonLocale } : {}),
     ...(user.supervision !== undefined ? { supervision: user.supervision } : {}),

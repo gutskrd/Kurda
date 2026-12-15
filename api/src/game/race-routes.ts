@@ -1,4 +1,3 @@
-import { dailyPlayFor } from '../plus/daily-play.js';
 import type { FastifyInstance } from 'fastify';
 import { zodRoutes } from '../plugins/zod-provider.js';
 import { z } from 'zod';
@@ -67,9 +66,7 @@ export function registerRaceRoutes(
   // pace, only a script's (it had only the API's default of a hundred)
   app.post('/race', { schema: { body: startBody }, config: { rateLimit: { max: 30, windowMs: 60_000 } }, preHandler: requireAuth }, async (req, reply) => {
     const { length, difficulty, dialect, accentMode } = req.body;
-    const userId = req.user!.id;
-    const start = () => race.start(userId, { length: (length ?? difficulty) as RaceLength | undefined, dialect, accentMode });
-    const game = await dailyPlayFor(server).around(userId, 'race', start, (made) => made !== null);
+    const game = await race.start(req.user!.id, { length: (length ?? difficulty) as RaceLength | undefined, dialect, accentMode });
     if (!game) {
       return reply.code(503).send({ code: 'EMPTY_RACE_POOL', message: 'no race texts available yet' });
     }

@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { PushService } from './service.js';
+import { DAILY_NUDGES, PushService, redisNudgeCap, type NudgeCap } from './service.js';
 import { StubPushProvider, type PushPlatform } from './provider.js';
 import type { DeviceToken, DeviceTokenService } from './tokens-service.js';
 
@@ -111,5 +111,82 @@ describe('PushService.deliver', () => {
     expect(await new PushService(svc, provider).deliver('u1', { category: 'games', title: 't', body: 'b' })).toEqual({ sent: 0, pruned: 0 });
     expect(provider.sent).toHaveLength(0);
     expect(prune).not.toHaveBeenCalled();
+  });
+
+  it('lets a person hear only a few of Hevalo’s own nudges a day, while people reaching them always get through', async () => {
+    const provider = new StubPushProvider();
+    const { svc } = fakeTokens([dev('a1')], 'en', 'Asia/Baghdad');
+    const counts = new Map<string, number>();
+    const take = vi.fn(async (userId: string, day: string) => {
+      const n = (counts.get(`${userId}|${day}`) ?? 0) + 1;
+      counts.set(`${userId}|${day}`, n);
+      return n <= DAILY_NUDGES;
+    });
+    const service = new PushService(svc, provider, undefined, undefined, { take });
+    const nudges = ['streak', 'progress', 'garden', 'events'] as const;
+    const reports = [];
+    for (const category of nudges) reports.push(await service.deliver('u1', { category, title: 't', body: 'b' }));
+    expect(reports.map((r) => r.sent)).toEqual([1, 1, 1, 0]);
+    expect(reports[3]).toEqual({ sent: 0, pruned: 0, suppressed: true });
+    // messages, letters, friends and game invites are people, never counted
+    for (const category of ['messages', 'letters', 'friends', 'games'] as const) {
+      expect((await service.deliver('u1', { category, title: 't', body: 'b' })).sent, category).toBe(1);
+    }
+    expect(take).toHaveBeenCalledTimes(4);
+    // counted on the person's own calendar day
+    expect(take.mock.calls[0]![1]).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+  });
+
+  it('counts no nudge that could reach no phone', async () => {
+    const take = vi.fn<NudgeCap['take']>(async () => true);
+    const service = new PushService(fakeTokens([]).svc, new StubPushProvider(), undefined, undefined, { take });
+    await service.deliver('u1', { category: 'streak', title: 't', body: 'b' });
+    expect(take).not.toHaveBeenCalled();
+  });
+});
+
+describe('redisNudgeCap', () => {
+  /** A Redis stand-in that keeps counters, or fails every command. */
+  function fakeRedis(fail = false) {
+    const values = new Map<string, number>();
+    const ttl = new Map<string, number>();
+    const multi = () => {
+      const ops: Array<() => [null, number]> = [];
+      const chain = {
+        incr(key: string) {
+          ops.push(() => {
+            values.set(key, (values.get(key) ?? 0) + 1);
+            return [null, values.get(key)!];
+          });
+          return chain;
+        },
+        expire(key: string, seconds: number) {
+          ops.push(() => {
+            ttl.set(key, seconds);
+            return [null, 1];
+          });
+          return chain;
+        },
+        exec: async () => {
+          if (fail) throw new Error('connection lost');
+          return ops.map((op) => op());
+        },
+      };
+      return chain;
+    };
+    return { redis: { multi } as unknown as Parameters<typeof redisNudgeCap>[0], values, ttl };
+  }
+
+  it('allows the day’s few and refuses the rest, per person and day, and lets the counter lapse', async () => {
+    const { redis, ttl } = fakeRedis();
+    const cap = redisNudgeCap(redis, 2);
+    expect([await cap.take('u1', '2026-12-14'), await cap.take('u1', '2026-12-14'), await cap.take('u1', '2026-12-14')]).toEqual([true, true, false]);
+    expect(await cap.take('u2', '2026-12-14')).toBe(true);
+    expect(await cap.take('u1', '2026-12-15')).toBe(true);
+    expect(ttl.get('push:nudges:u1:2026-12-14')).toBe(2 * 24 * 60 * 60);
+  });
+
+  it('lets a push through when the counter cannot be reached', async () => {
+    expect(await redisNudgeCap(fakeRedis(true).redis).take('u1', '2026-12-14')).toBe(true);
   });
 });

@@ -92,6 +92,29 @@ describe('Profile view (full, read-only)', () => {
     expect(screen.getByText(en['profile.freezeHint'].replace('{count}', '5'))).toBeInTheDocument();
   });
 
+  it('says a new learner has room for two freezes in their first month', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(
+        routedFetch({
+          '/me/wallet': { balances: { zer: 0 }, history: [] },
+          '/friends': { friends: [], total: 0 },
+          '/me': {
+            user: {
+              ...meUser,
+              streak: { current: 1, longest: 1, freezes: 2, maxFreezes: 2, firstMonth: true, lastActiveOn: '2026-08-20', daysLearned: 1, freezeProgress: 1, sessionsPerFreeze: 5 },
+            },
+          },
+        }),
+      ),
+    );
+    renderApp(<Profile />, ['/app/profile']);
+    await screen.findByText('Ada Lovelace');
+    await openYours();
+    expect(fact(en['profile.stat.freezes'])).toBe('2');
+    expect(screen.getByText(en['profile.freezeHintFirstMonth'].replace('{count}', '5').replace('{max}', '2'))).toBeInTheDocument();
+  });
+
   // Your streak is the way into the daily view, opened in place.
   it('opens the daily view from your streak', async () => {
     vi.stubGlobal(

@@ -16,8 +16,8 @@ import { keepRoadDraft, readRoadDraft, setDraftStore } from './draft';
 import { RoadDraftApplier } from './RoadDraftApplier';
 import { onRoadSealed, takeRoadSealed } from './sealMoment';
 
-const plan: RoadPlan = { name: 'Rojîn', title: null, for: 'family', level: 'some', goal: 20 };
-const sealed: RoadView = { name: 'Rojîn', title: null, for: 'family', level: 'some', sealedAt: '2026-12-04T10:00:00Z' };
+const plan: RoadPlan = { name: 'Rojîn', title: null, dialect: 'kmr', for: 'family', level: 'some', goal: 20, when: 'breakfast' };
+const sealed: RoadView = { name: 'Rojîn', title: null, dialect: 'kmr', for: 'family', level: 'some', when: 'breakfast', sealedAt: '2026-12-04T10:00:00Z' };
 
 beforeEach(async () => {
   setDraftStore(memoryStore());

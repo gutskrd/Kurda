@@ -52,7 +52,7 @@ describe('NotificationPrefsCard', () => {
     vi.stubGlobal('fetch', s.fetch);
     renderApp(<NotificationPrefsCard />);
 
-    expect(await screen.findByRole('checkbox', { name: 'Streak reminders' })).toBeChecked();
+    expect(await screen.findByRole('checkbox', { name: 'Learning reminders' })).toBeChecked();
     expect(screen.getByRole('checkbox', { name: 'Friend activity' })).toBeChecked();
     expect(screen.getByRole('checkbox', { name: 'Game invites and results' })).not.toBeChecked();
     expect(screen.getByRole('checkbox', { name: 'Events and quests' })).toBeChecked();
@@ -76,7 +76,7 @@ describe('NotificationPrefsCard', () => {
     const daily = await screen.findByRole('checkbox', { name: /^Daily streak/ });
     expect(daily).not.toBeChecked();
     expect(screen.getByText('Counts your days in a row on Home and reminds you to keep going.')).toBeInTheDocument();
-    expect(screen.queryByRole('checkbox', { name: 'Streak reminders' })).toBeNull();
+    expect(screen.queryByRole('checkbox', { name: 'Learning reminders' })).toBeNull();
   });
 
   it('gives letters a switch of their own, beside friends', async () => {
@@ -109,7 +109,7 @@ describe('NotificationPrefsCard', () => {
     vi.stubGlobal('fetch', s.fetch);
     renderApp(<NotificationPrefsCard />);
 
-    await userEvent.click(await screen.findByRole('checkbox', { name: 'Streak reminders' }));
+    await userEvent.click(await screen.findByRole('checkbox', { name: 'Learning reminders' }));
     await waitFor(() => expect(s.puts).toHaveLength(1));
     expect(s.puts[0]).toEqual({ streak: false });
   });
@@ -176,10 +176,10 @@ describe('NotificationPrefsCard', () => {
     );
     renderApp(<NotificationPrefsCard />);
     const retry = await screen.findByRole('button', { name: 'Try again' });
-    expect(screen.queryByRole('checkbox', { name: 'Streak reminders' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('checkbox', { name: 'Learning reminders' })).not.toBeInTheDocument();
     fail = false;
     await userEvent.click(retry);
-    expect(await screen.findByRole('checkbox', { name: 'Streak reminders' })).toBeInTheDocument();
+    expect(await screen.findByRole('checkbox', { name: 'Learning reminders' })).toBeInTheDocument();
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 
@@ -188,11 +188,11 @@ describe('NotificationPrefsCard', () => {
     vi.stubGlobal('fetch', s.fetch);
     renderApp(<NotificationPrefsCard />);
 
-    const streak = await screen.findByRole('checkbox', { name: 'Streak reminders' });
+    const streak = await screen.findByRole('checkbox', { name: 'Learning reminders' });
     await userEvent.click(streak);
 
     expect(await screen.findByRole('status')).toBeInTheDocument();
-    await waitFor(() => expect(screen.getByRole('checkbox', { name: 'Streak reminders' })).toBeChecked());
+    await waitFor(() => expect(screen.getByRole('checkbox', { name: 'Learning reminders' })).toBeChecked());
   });
 
   it('moves every switch at once, and sends what changed meanwhile when the first answer comes', async () => {
@@ -206,11 +206,11 @@ describe('NotificationPrefsCard', () => {
     );
     renderApp(<NotificationPrefsCard />);
 
-    await userEvent.click(await screen.findByRole('checkbox', { name: 'Streak reminders' }));
+    await userEvent.click(await screen.findByRole('checkbox', { name: 'Learning reminders' }));
     await userEvent.click(screen.getByRole('checkbox', { name: 'Game invites and results' }));
-    await userEvent.click(screen.getByRole('checkbox', { name: 'Streak reminders' }));
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Learning reminders' }));
     // Both moved on screen; only the first change is out.
-    expect(screen.getByRole('checkbox', { name: 'Streak reminders' })).toBeChecked();
+    expect(screen.getByRole('checkbox', { name: 'Learning reminders' })).toBeChecked();
     expect(screen.getByRole('checkbox', { name: 'Game invites and results' })).not.toBeChecked();
     expect(puts.map((p) => p.patch)).toEqual([{ streak: false }]);
     puts[0]!.answer(jsonResponse(200, stored({ streak: false })));
@@ -218,7 +218,7 @@ describe('NotificationPrefsCard', () => {
     await waitFor(() => expect(puts.map((p) => p.patch)).toEqual([{ streak: false }, { streak: true, games: false }]));
     puts[1]!.answer(jsonResponse(200, stored({ games: false })));
     await waitFor(() => expect(screen.getByRole('checkbox', { name: 'Game invites and results' })).not.toBeChecked());
-    expect(screen.getByRole('checkbox', { name: 'Streak reminders' })).toBeChecked();
+    expect(screen.getByRole('checkbox', { name: 'Learning reminders' })).toBeChecked();
   });
 
   it('reads in the chosen language', async () => {
@@ -228,7 +228,7 @@ describe('NotificationPrefsCard', () => {
 
     expect(await screen.findByRole('heading', { name: 'Bildirimler' })).toBeInTheDocument();
     // The heading shows before the saved preferences arrive; the switches come with them.
-    expect(await screen.findByRole('checkbox', { name: 'Seri hatırlatmaları' })).toBeInTheDocument();
+    expect(await screen.findByRole('checkbox', { name: 'Öğrenme hatırlatmaları' })).toBeInTheDocument();
     expect(screen.getByRole('checkbox', { name: 'Sessiz saatleri aç' })).toBeInTheDocument();
     // The two ends are labelled start and finish rather than from and to.
     expect(screen.getByLabelText('Başlangıç')).toHaveValue('22:00');

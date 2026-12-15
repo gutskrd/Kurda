@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { DAILY_PLAY_USED, dialectDirection, readDailyPlayDetails, type DailyPlays, type GameDialect } from '@kurda/shared';
+import { dialectDirection, type GameDialect } from '@kurda/shared';
 import { useAuth } from '../auth/AuthProvider';
 import { describeError } from '../lib/api';
 import { useOptimisticSend } from '../lib/optimistic';
 import type { ApiError, WordleGame } from '../lib/types';
 import { Loading } from '../components/states';
-import { Button, LinkButton } from '../components/Button';
+import { Button } from '../components/Button';
 import { TrophyIcon } from '../components/icons';
 import { WordleBoard, WordleKeyboard, revealMs, useReveal } from '../components/WordleBoard';
 import { WordAnswer, type WordMeanings } from '../components/WordAnswer';
@@ -16,14 +16,11 @@ import type { MessageKey } from '../i18n/en';
 import { haptic } from '../lib/haptics';
 import { playLessonSound } from '../lib/sounds';
 import { playsMotion, prefersReducedMotion } from '../lib/motion';
-import { durationInWords } from '../lib/timeWords';
 import { GameHead, stageTone } from '../games/GameHead';
 import { ShareWin } from '../share/ShareWin';
 import { wordGameShare } from '../share/winText';
 import { useCelebrationHold } from '../ranks/Celebration';
 import { useQuietInvites } from '../play/quietInvites';
-import { plusOfferAllowed } from '../gifts/nudges';
-import { PLUS_PAGE_OPEN } from '../plus/open';
 import { courseDialect } from '../stories/prefs';
 
 type Mode = 'daily' | 'practice';
@@ -93,11 +90,10 @@ function writeDialect(dialect: GameDialect): void {
   }
 }
 
-/** GET /wordle/today: the games that can be gone back to without a play, and the day's free plays. */
+/** GET /wordle/today: the games that can be gone back to. */
 interface PeyvokToday {
   daily?: PeyvokGame[];
   practice?: PeyvokGame | null;
-  plays?: DailyPlays;
 }
 
 /** Where a board is kept on this page: each difficulty has its own daily in each dialect, and practice its own word. */
@@ -197,14 +193,14 @@ function PeyvokRules({ id, dialect }: { id?: string; dialect: GameDialect }): Re
 /**
  * Solo Peyvok, scored by the server with the answer withheld until the end. Opening the page, and pressing its chips,
  * never starts a game: a game the player already began today comes back as it was, and a new one starts only from its
- * Play button, which says when it uses the day's free game. Once that is used, a calm card says when the next comes.
+ * Play button.
  *
  * Played alone it earns no XP, said once. The result names the word, found or not, with its meaning from the word's own
  * card and Save to vocabulary (components/WordAnswer.tsx). A quiet Share sends a line telling how it went, the grid of
  * fruit and the game's address (share/winText.ts), which give nothing of the word away.
  */
 export function Wordle(): React.JSX.Element {
-  const { client, user } = useAuth();
+  const { client } = useAuth();
   const t = useT();
   const locale = useLocale();
   const [mode, setMode] = useState<Mode>('daily');
@@ -214,8 +210,6 @@ export function Wordle(): React.JSX.Element {
   useEffect(() => writeDialect(dialect), [dialect]);
   // Every board this visit knows, by mode and difficulty: today's from the server, then those started here.
   const [boards, setBoards] = useState<Record<string, PeyvokGame>>({});
-  // The day's free plays; null until the server says, or when it cannot.
-  const [plays, setPlays] = useState<DailyPlays | null>(null);
   const [looked, setLooked] = useState(false);
   const [starting, setStarting] = useState(false);
   const [startError, setStartError] = useState<string | null>(null);
@@ -249,7 +243,7 @@ export function Wordle(): React.JSX.Element {
   const game = boards[key] ?? null;
   const keep = useCallback((g: PeyvokGame) => setBoards((b) => ({ ...b, [boardKey(g.mode, g.difficulty, dialectOf(g))]: g })), []);
 
-  // What can be gone back to today, and the day's plays: read once, and nothing is started by reading it.
+  // What can be gone back to today: read once, and nothing is started by reading it.
   useEffect(() => {
     let live = true;
     void client.get<PeyvokToday>('/wordle/today').then((res) => {
@@ -258,7 +252,6 @@ export function Wordle(): React.JSX.Element {
         const known: Record<string, PeyvokGame> = {};
         for (const g of [...(res.data.daily ?? []), ...(res.data.practice ? [res.data.practice] : [])]) known[boardKey(g.mode, g.difficulty, dialectOf(g))] = g;
         setBoards((b) => ({ ...known, ...b }));
-        if (res.data.plays && typeof res.data.plays.unlimited === 'boolean') setPlays(res.data.plays);
       }
       setLooked(true);
     });
@@ -276,11 +269,6 @@ export function Wordle(): React.JSX.Element {
     setStartError(null);
   }, [key]);
 
-  const freeUsed = plays !== null && !plays.unlimited && plays.used.includes('peyvok');
-  // Another game can be started today: always with Hevalo+, else while the day's free game is unplayed.
-  const canStart = plays !== null && (plays.unlimited || !freeUsed);
-  const offerPlus = PLUS_PAGE_OPEN && plusOfferAllowed(user);
-
   const refuse = useCallback((why: string) => {
     setNotice(why);
     setRefusals((n) => n + 1);
@@ -297,14 +285,8 @@ export function Wordle(): React.JSX.Element {
       setStarting(false);
       if (res.ok) {
         keep(res.data);
-        // A game started here used the day's free play, if it is counted.
-        setPlays((p) => (p && !p.unlimited && !p.used.includes('peyvok') ? { ...p, used: [...p.used, 'peyvok'] } : p));
       } else if (res.error.code === 'EMPTY_POOL') {
         setEmpty((e) => new Set(e).add(boardKey(asked, difficulty, dialect)));
-      } else if (res.error.code === DAILY_PLAY_USED) {
-        // Played on another device meanwhile: the calm card, with when the next comes.
-        const next = readDailyPlayDetails(res.error.details)?.retryAfterSec;
-        setPlays((p) => ({ unlimited: false, used: [...new Set([...(p?.used ?? []), 'peyvok' as const])], resetsInSec: next ?? p?.resetsInSec ?? 0 }));
       } else {
         setStartError(describeError(res.error, t));
       }
@@ -409,11 +391,6 @@ export function Wordle(): React.JSX.Element {
   // The physical keyboard: any key typing an alphabet letter (AltGr, Option and dead keys included), Backspace and Enter.
   useWordleKeys(playing, press, game ? dialectOf(game) : dialect);
 
-  // Today's word as played, to go back to from the card that says the free game is used.
-  const playedDaily =
-    [dialect, ...DIALECTS.filter((d) => d !== dialect)].flatMap((l) => DIFFICULTIES.map((d) => boards[boardKey('daily', d, l)])).find((g) => g !== undefined) ??
-    null;
-
   return (
     <div className="container game-page gs" style={stageTone('peyvok')}>
       <GameHead game="peyvok" title={t('games.wordle.name')}>
@@ -463,33 +440,11 @@ export function Wordle(): React.JSX.Element {
           <PeyvokRules dialect={dialect} />
           {empty.has(key) ? (
             <div className="wordle-msg">{t('games.wordle.emptyDifficulty')}</div>
-          ) : freeUsed && plays ? (
-            // The day's free game is played: when the next comes, the way back to it, and Hevalo+ only to an adult who could join.
-            <div className="peyvok-used" role="status">
-              <p className="peyvok-used-title">{t('games.wordle.playedToday')}</p>
-              <p className="peyvok-used-line">{t('games.daily.note', { duration: durationInWords(plays.resetsInSec, t, locale) })}</p>
-              <div className="peyvok-used-actions">
-                {playedDaily && (
-                  <Button
-                    variant="ghost"
-                    onClick={() => {
-                      setMode('daily');
-                      setDifficulty(playedDaily.difficulty);
-                      setDialect(dialectOf(playedDaily));
-                    }}
-                  >
-                    {t('games.wordle.seeDaily')}
-                  </Button>
-                )}
-                {offerPlus && <LinkButton to="/app/plus">{t('games.daily.plus')}</LinkButton>}
-              </div>
-            </div>
           ) : (
             <>
               <Button size="lg" className="gs-go" disabled={starting} aria-busy={starting || undefined} onClick={() => void start(mode)}>
                 {mode === 'daily' ? t('games.wordle.playDaily') : t('games.wordle.playPractice')}
               </Button>
-              {plays && !plays.unlimited && <p className="peyvok-uses-play">{t('games.wordle.usesPlay')}</p>}
               {startError && (
                 <div className="wordle-notice" role="alert">
                   {startError}
@@ -532,15 +487,11 @@ export function Wordle(): React.JSX.Element {
                 />
               )}
               <p className="gs-alone">{t('games.noXpAlone')}</p>
-              {/* Another word only where one can be had: with Hevalo+, or while the day's free game is unplayed. */}
+              {/* The word of the day is one a day; practice words are there whenever the player wants another. */}
               {mode === 'daily' && <p className="muted">{t('games.wordle.comeBackTomorrow')}</p>}
-              {canStart ? (
-                <Button disabled={starting} onClick={() => void start('practice')}>
-                  {mode === 'practice' ? t('games.playAgain') : t('games.wordle.playPractice')}
-                </Button>
-              ) : (
-                mode === 'practice' && <p className="muted">{t('games.wordle.comeBackTomorrow')}</p>
-              )}
+              <Button disabled={starting} onClick={() => void start('practice')}>
+                {mode === 'practice' ? t('games.playAgain') : t('games.wordle.playPractice')}
+              </Button>
               {startError && (
                 <div className="wordle-notice" role="alert">
                   {startError}

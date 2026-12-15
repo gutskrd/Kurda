@@ -103,6 +103,7 @@ const BadgesPage = lazy(() => import('./badges/BadgesPage').then((m) => ({ defau
 const GardenPage = lazy(() => import('./garden/GardenPage').then((m) => ({ default: m.GardenPage })));
 // A friend's garden, to look round, leave a kind word in and water.
 const FriendGardenPage = lazy(() => import('./garden/FriendGardenPage').then((m) => ({ default: m.FriendGardenPage })));
+const TogetherPage = lazy(() => import('./together/TogetherPage').then((m) => ({ default: m.TogetherPage })));
 // The events running now, with their quests and rewards.
 const EventsPage = lazy(() => import('./events/EventsPage').then((m) => ({ default: m.EventsPage })));
 const Friends = lazy(() => import('./pages/Friends').then((m) => ({ default: m.Friends })));
@@ -371,6 +372,7 @@ export function AppRoutes(): React.JSX.Element {
         <Route path="badges" element={<RequireAccount what="gate.what.profile"><BadgesPage /></RequireAccount>} />
         <Route path="garden" element={<RequireAccount what="gate.what.profile"><GardenPage /></RequireAccount>} />
         <Route path="gardens/:id" element={<RequireAccount what="gate.what.profile"><FriendGardenPage /></RequireAccount>} />
+        <Route path="together" element={<RequireAccount what="gate.what.course"><TogetherPage /></RequireAccount>} />
         {/* The tree grew into a garden; old links still find it. */}
         <Route path="tree" element={<Navigate to="/app/garden" replace />} />
         {/* The events running now and their quests, reached from Learn while one runs (events/EventsPage.tsx). */}

@@ -15,9 +15,11 @@ type Executor = Pick<pg.Pool, 'query'>;
 export interface LobbyChoices<Settings> {
   settings: Settings;
   dialect: LetterDialect;
-  /** 2..max for a group game */
+  /** the players a group game seats, 2..max, a host who only runs the game left out */
   maxPlayers: number;
   access: GameAccess;
+  /** the host plays too, or only runs the game (keeping its controls, with no turn and no place) */
+  hostPlays: boolean;
 }
 
 /** A move the rules can judge, and what of it is kept with the move for a report. */
@@ -52,6 +54,11 @@ export interface GameModule<State = unknown, Move = unknown, Settings = unknown,
    * else sees it, capped at `maxLength`. A move with nothing typed gives null and skips the gate.
    */
   readonly freeText?: { maxLength: number; textOf: (raw: Raw) => string | null };
+  /**
+   * A host who only runs the game is shown a presenter's board by the rules (a quiz night), so their seat goes to `init`
+   * marked `host`; any other game is never given that seat.
+   */
+  readonly presents?: boolean;
   /** played against Hevalo by one person: what the computer seat is */
   readonly solo?: { bot: 'hevalo' };
   /** the XP source placement is paid from (registered in GAME_XP_SOURCES) */
@@ -82,9 +89,9 @@ export interface GameModule<State = unknown, Move = unknown, Settings = unknown,
    */
   availability?(db: Executor, dialect: LetterDialect): Promise<{ group: boolean; solo: boolean } & Record<string, unknown>>;
   /**
-   * The seats a lobby this host opens may have, given the number asked for: a game whose room size depends on who hosts
-   * (a quiz night's on the host's membership) says so here, read on the server whenever a lobby is made. Left out, the
-   * number asked for, up to `maxPlayers`.
+   * The players a lobby this host opens may seat, given the number asked for: a game whose room size depends on who
+   * hosts (a quiz night's on the host's membership) says so here, read on the server whenever a lobby is made. Left out,
+   * the number asked for, up to `maxPlayers`. A host who only runs the game has a seat of their own on top.
    */
   roomSize?(db: Executor, hostId: string, requested: number): Promise<number>;
   /** A game for the whole family: a friends lobby takes the host's family, children included, besides the host's friends. */

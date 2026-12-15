@@ -117,6 +117,43 @@ export interface LessonDetail {
   untranslated?: Untranslated[];
 }
 
+/** How one exercise has gone for learners (`GET /admin/content/lessons/:id/record`). */
+export interface ExerciseRecord {
+  position: number;
+  type: ExerciseType;
+  answers: number;
+  rightFirst: number;
+  /** The share of the course's judged exercises it is harder than; null until it has enough answers to judge. */
+  harderThan: number | null;
+}
+
+export interface LessonRecord {
+  /** The version these answers were given to: this one, or the newest answered one while this one has none. */
+  version: number | null;
+  exercises: ExerciseRecord[];
+}
+
+/** How hard an exercise is against the rest of its course, in words. */
+function hardness(harderThan: number): string {
+  if (harderThan >= 0.9) return 'one of the hardest in the course';
+  if (harderThan >= 0.67) return 'harder than most';
+  if (harderThan > 0.33) return 'about as hard as most';
+  if (harderThan > 0.1) return 'easier than most';
+  return 'one of the easiest in the course';
+}
+
+/** One line on how an exercise has gone: "Answered 134 times · 41% right first time · harder than most". */
+export function recordLine(record: ExerciseRecord, fromVersion: number | null = null): string {
+  const times = record.answers === 1 ? 'once' : `${record.answers.toLocaleString('en-GB')} times`;
+  const parts = [`${fromVersion === null ? 'Answered' : `In version ${fromVersion}, answered`} ${times}`];
+  if (record.harderThan === null) {
+    parts.push('too few answers to judge yet');
+  } else {
+    parts.push(`${Math.round((100 * record.rightFirst) / record.answers)}% right first time`, hardness(record.harderThan));
+  }
+  return parts.join(' · ');
+}
+
 /** A lesson language whose catalogue lacks some of a lesson's English, found by the exact English. */
 export interface Untranslated {
   lang: string;

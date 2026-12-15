@@ -35,6 +35,7 @@ import { ACCEPTED_HOLD_MS, DECLINE_FOLD_MS, FriendRequestTicket, TicketSlip, typ
 import { usePullRefresh } from '../net/usePullRefresh';
 import { useUnread } from '../messages/unread';
 import { useHiddenByBlock } from './blocks';
+import { TogetherLink } from '../together/TogetherCard';
 
 interface UserRow {
   userId: string;
@@ -59,7 +60,8 @@ interface Suggestion extends UserRow {
 
 /**
  * Friends: find people, and see and manage every friendship in flight (friends, incoming and sent requests, and who to
- * ask next). A pushed screen, opened from the friend count and the menu on your profile.
+ * ask next), with the way to learning together once there is a friend. A pushed screen, opened from the friend count and
+ * the menu on your profile.
  */
 export function SocialScreen({ onExit }: { onExit: () => void }) {
   const { client } = useAuth();
@@ -354,6 +356,8 @@ export function SocialScreen({ onExit }: { onExit: () => void }) {
             refreshControl={pull}
             ListHeaderComponent={
               <View>
+                {/* Learning together is made of friends, so its way in waits until there is one. */}
+                {without(friends).length > 0 ? <TogetherLink /> : null}
                 {without(requests).length > 0 ? (
                   <View style={styles.tickets}>
                     {section('friends.requests')}

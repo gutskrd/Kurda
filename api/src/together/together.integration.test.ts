@@ -1,0 +1,303 @@
+/**
+ * Learning together through the real routes against real Postgres: circles started, asked, joined and left; who may
+ * share a circle (friends, family, the same age band, never a child outside its family or two people with a block
+ * between them); a goal met and its gems collected once; and friends' milestones cheered, with the owner told once a
+ * day. Also the weeks a finished session counts and an erased account's rows.
+ */
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import type { FastifyInstance } from 'fastify';
+import pg from 'pg';
+import { CIRCLE_MAX, CIRCLES_EACH, TOGETHER_EACH, TOGETHER_GEWHER, togetherKind, togetherWeek } from '@kurda/shared';
+import { buildApp } from '../app.js';
+import { loadConfig } from '../config/env.js';
+import { activate } from '../test/activate.js';
+import { bornYearsAgo } from '../test/age.js';
+import { removeLearners } from '../test/progress.js';
+import { befriend } from '../test/social.js';
+import { GdprService } from '../gdpr/service.js';
+import { ContentRepository } from '../content/repository.js';
+import { countLearningWeek, noteChapter, noteMilestone } from './tally.js';
+
+const DATABASE_URL = process.env.DATABASE_URL;
+
+interface Learner {
+  id: string;
+  token: string;
+}
+
+describe.skipIf(!DATABASE_URL)('learning together (integration)', () => {
+  const config = loadConfig({ DATABASE_URL, NODE_ENV: 'test', LOG_LEVEL: 'fatal' });
+  let app: FastifyInstance;
+  let pool: pg.Pool;
+  const suffix = Date.now().toString(36);
+  const net = 30 + Math.floor(Math.random() * 200);
+  let registered = 0;
+  const week = togetherWeek(new Date());
+  const kind = togetherKind(week);
+
+  async function learner(tag: string): Promise<Learner> {
+    registered += 1;
+    const res = await app.inject({
+      method: 'POST',
+      url: '/auth/register',
+      payload: { email: `tg_${tag}_${suffix}@it.kurda.app`, username: `tg_${tag}_${suffix}`.slice(0, 30), password: 'a-strong-password1', acceptTerms: true, ...bornYearsAgo(30) },
+      remoteAddress: `10.${net}.${registered}.2`,
+    });
+    expect(res.statusCode, res.body).toBe(201);
+    await activate(app, pool, res);
+    return { id: res.json().user.id as string, token: res.json().tokens.accessToken as string };
+  }
+
+  const call = (who: Learner, method: 'GET' | 'POST', url: string, payload?: unknown) =>
+    app.inject({ method, url, payload: payload as never, headers: { authorization: `Bearer ${who.token}` }, remoteAddress: `10.${net}.201.1` });
+  const view = async (who: Learner) => {
+    const res = await call(who, 'GET', '/me/together');
+    expect(res.statusCode, res.body).toBe(200);
+    return res.json();
+  };
+  const start = (who: Learner, friends: Learner[]) => call(who, 'POST', '/me/together/circles', { friends: friends.map((f) => f.id) });
+  /** This week's learning that meets one newcomer's share of the week's goal. */
+  const learnShare = (who: Learner) =>
+    pool.query(`INSERT INTO learning_weeks (user_id, week, days, sessions, last_day) VALUES ($1, $2::date, $3, $4, $2::date)`, [
+      who.id,
+      week,
+      kind === 'days' ? TOGETHER_EACH.days : 1,
+      kind === 'lessons' ? TOGETHER_EACH.lessons : 1,
+    ]);
+  const teen = (who: Learner) =>
+    pool.query(`UPDATE users SET birth_year = extract(year FROM now())::int - 15, birth_month = 1 WHERE id = $1`, [who.id]);
+  const family = async (owner: Learner, ...members: Array<[Learner, 'adult' | 'teen' | 'child']>) => {
+    const made = await pool.query<{ id: string }>(`INSERT INTO families (owner_id) VALUES ($1) RETURNING id`, [owner.id]);
+    await pool.query(`INSERT INTO family_members (user_id, family_id, role) VALUES ($1, $2, 'owner')`, [owner.id, made.rows[0]!.id]);
+    for (const [m, role] of members) await pool.query(`INSERT INTO family_members (user_id, family_id, role) VALUES ($1, $2, $3)`, [m.id, made.rows[0]!.id, role]);
+  };
+
+  beforeAll(async () => {
+    app = buildApp(config);
+    await app.ready();
+    pool = new pg.Pool({ connectionString: DATABASE_URL });
+  });
+
+  afterAll(async () => {
+    await removeLearners(pool, `%_${suffix}@it.kurda.app`);
+    await pool.end();
+    await app.close();
+  });
+
+  it('starts a circle, asks a friend who joins, and pays a goal met together once to those who learned', async () => {
+    const ana = await learner('ana');
+    const bo = await learner('bo');
+    await befriend(pool, ana.id, bo.id);
+    expect((await call(ana, 'GET', '/me/together/people')).json().people).toEqual([expect.objectContaining({ id: bo.id, family: false, full: false })]);
+
+    const started = await start(ana, [bo]);
+    expect(started.statusCode, started.body).toBe(200);
+    const circle = started.json().circles[0];
+    expect(circle.people.map((p: { id: string; joined: boolean }) => [p.id, p.joined])).toEqual([
+      [ana.id, true],
+      [bo.id, false],
+    ]);
+    expect(circle.goal).toMatchObject({ week, kind, target: 2 * TOGETHER_EACH[kind], progress: 0, done: false });
+
+    // Bo is asked, by Ana, and may join
+    const asked = (await view(bo)).circles[0];
+    expect(asked).toMatchObject({ id: circle.id, asked: true, askedBy: expect.stringContaining('tg_ana') });
+    const told = await pool.query(`SELECT 1 FROM notifications WHERE user_id = $1 AND data->>'kind' = 'together_ask'`, [bo.id]);
+    expect(told.rows).toHaveLength(1);
+    expect((await call(bo, 'POST', `/me/together/circles/${circle.id}/join`)).statusCode).toBe(200);
+
+    // Ana alone meets only her share; nothing to collect yet
+    await learnShare(ana);
+    const half = (await view(ana)).circles[0];
+    expect(half.goal).toMatchObject({ progress: TOGETHER_EACH[kind], done: false });
+    expect(half.people.find((p: { you: boolean }) => p.you).helped).toBe(true);
+    expect((await call(ana, 'POST', `/me/together/circles/${circle.id}/claim`, { week })).json().code).toBe('TOGETHER_NOTHING_TO_CLAIM');
+
+    // Bo's share meets it, and each collects the same gems once
+    await learnShare(bo);
+    const claimed = await call(ana, 'POST', `/me/together/circles/${circle.id}/claim`, { week });
+    expect(claimed.statusCode, claimed.body).toBe(200);
+    expect(claimed.json().granted).toBe(TOGETHER_GEWHER);
+    expect(claimed.json().circles[0].goal).toMatchObject({ done: true, claimable: false, claimed: true });
+    expect((await call(ana, 'POST', `/me/together/circles/${circle.id}/claim`, { week })).statusCode).toBe(409);
+    expect((await call(bo, 'POST', `/me/together/circles/${circle.id}/claim`, { week })).json().granted).toBe(TOGETHER_GEWHER);
+    const paid = await pool.query(`SELECT count(*)::int AS n FROM wallet_ledger WHERE user_id = ANY($1::uuid[]) AND reason = 'gewher:together'`, [[ana.id, bo.id]]);
+    expect(paid.rows[0].n).toBe(2);
+  });
+
+  it('marks a goal reached once, and tells the others in the circle', async () => {
+    const cy = await learner('cy');
+    const di = await learner('di');
+    await befriend(pool, cy.id, di.id);
+    const circle = (await start(cy, [di])).json().circles[0];
+    await call(di, 'POST', `/me/together/circles/${circle.id}/join`);
+    await learnShare(cy);
+    await learnShare(di);
+    const { TogetherService } = await import('./service.js');
+    const pushes: string[] = [];
+    const together = new TogetherService(pool, null as never, () => null, { push: async (id) => void pushes.push(id) });
+    await together.afterLearning(cy.id);
+    await together.afterLearning(cy.id);
+    expect(pushes).toEqual([di.id]);
+    const reached = await pool.query(`SELECT to_char(reached_week, 'YYYY-MM-DD') AS w FROM together_circles WHERE id = $1`, [circle.id]);
+    expect(reached.rows[0].w).toBe(week);
+  });
+
+  it('asks only friends and family, and only those who fit with everyone already there', async () => {
+    const ed = await learner('ed');
+    const fa = await learner('fa');
+    const gu = await learner('gu');
+    const stranger = await learner('stranger');
+    await befriend(pool, ed.id, fa.id);
+    await befriend(pool, ed.id, gu.id);
+    expect((await start(ed, [stranger])).json()).toMatchObject({ code: 'TOGETHER_CANT_ASK', details: { reason: 'not_connected' } });
+    // Gu is Ed's friend but a teen, and Fa is an adult Gu does not know: they may not share a circle
+    await teen(gu);
+    const circle = (await start(ed, [fa])).json().circles[0];
+    const refused = await call(ed, 'POST', `/me/together/circles/${circle.id}/ask`, { friend: gu.id });
+    expect(refused.json()).toMatchObject({ code: 'TOGETHER_CANT_ASK', details: { reason: 'not_with_everyone' } });
+    expect((await call(ed, 'POST', `/me/together/circles/${circle.id}/ask`, { friend: fa.id })).json().code).toBe('TOGETHER_ALREADY_IN');
+    // and only someone in the circle may ask
+    expect((await call(stranger, 'POST', `/me/together/circles/${circle.id}/ask`, { friend: ed.id })).statusCode).toBe(404);
+  });
+
+  it('keeps each person to a few circles, and each circle to a few people', async () => {
+    const host = await learner('host');
+    const friends = await Promise.all(Array.from({ length: CIRCLE_MAX }, (_, i) => learner(`f${i}`)));
+    for (const f of friends) await befriend(pool, host.id, f.id);
+    const full = await start(host, friends.slice(0, CIRCLE_MAX - 1));
+    expect(full.statusCode, full.body).toBe(200);
+    const id = full.json().circles[0].id;
+    expect((await call(host, 'POST', `/me/together/circles/${id}/ask`, { friend: friends[CIRCLE_MAX - 1]!.id })).json().code).toBe('TOGETHER_FULL');
+    for (let i = 1; i < CIRCLES_EACH; i += 1) expect((await start(host, [friends[CIRCLE_MAX - 1]!])).statusCode).toBe(200);
+    expect((await view(host)).canStart).toBe(false);
+    expect((await start(host, [friends[0]!])).json().code).toBe('TOGETHER_TOO_MANY');
+    // and someone asked into as many as anyone may be cannot be asked into one more
+    const last = friends[CIRCLE_MAX - 1]!;
+    const other = await learner('other');
+    const third = await learner('third');
+    await befriend(pool, other.id, last.id);
+    await befriend(pool, third.id, last.id);
+    expect((await start(other, [last])).statusCode).toBe(200);
+    expect((await start(third, [last])).json().code).toBe('TOGETHER_THEY_HAVE_MANY');
+  });
+
+  it('keeps a child’s circle inside the child’s family', async () => {
+    const mum = await learner('mum');
+    const kid = await learner('kid');
+    const aunt = await learner('aunt');
+    const neighbour = await learner('neighbour');
+    await pool.query(`UPDATE users SET kind = 'child' WHERE id = $1`, [kid.id]);
+    await family(mum, [kid, 'child'], [aunt, 'adult']);
+    await befriend(pool, mum.id, neighbour.id);
+    const people = (await call(kid, 'GET', '/me/together/people')).json().people.map((p: { id: string; family: boolean }) => [p.id, p.family]);
+    expect(people).toEqual(expect.arrayContaining([[mum.id, true], [aunt.id, true]]));
+    const circle = (await start(mum, [kid, aunt])).json().circles[0];
+    expect(circle.people).toHaveLength(3);
+    const refused = await call(mum, 'POST', `/me/together/circles/${circle.id}/ask`, { friend: neighbour.id });
+    expect(refused.json()).toMatchObject({ code: 'TOGETHER_CANT_ASK', details: { reason: 'not_with_everyone' } });
+    expect((await call(kid, 'POST', `/me/together/circles/${circle.id}/join`)).statusCode).toBe(200);
+  });
+
+  it('parts two people in a circle when one blocks the other, and ends a circle nobody is left in', async () => {
+    const hu = await learner('hu');
+    const iv = await learner('iv');
+    await befriend(pool, hu.id, iv.id);
+    const circle = (await start(hu, [iv])).json().circles[0];
+    await call(iv, 'POST', `/me/together/circles/${circle.id}/join`);
+    expect((await call(iv, 'POST', `/friends/${hu.id}/block`)).statusCode).toBe(200);
+    // the person who blocked leaves; the circle stays for the other
+    expect((await view(iv)).circles).toEqual([]);
+    expect((await view(hu)).circles[0].people.map((p: { id: string }) => p.id)).toEqual([hu.id]);
+    expect((await call(hu, 'POST', `/me/together/circles/${circle.id}/leave`)).statusCode).toBe(200);
+    expect((await pool.query(`SELECT 1 FROM together_circles WHERE id = $1`, [circle.id])).rows).toEqual([]);
+  });
+
+  it('shows friends’ milestones to cheer, tells the owner once a day, and hides those kept to nobody', async () => {
+    const jo = await learner('jo');
+    const ka = await learner('ka');
+    const lo = await learner('lo');
+    await befriend(pool, jo.id, ka.id);
+    await befriend(pool, jo.id, lo.id);
+    await noteMilestone(pool, ka.id, 'days', 30);
+    await noteMilestone(pool, ka.id, 'days', 30);
+    await noteMilestone(pool, ka.id, 'chapter', 2);
+    await noteMilestone(pool, lo.id, 'story', 1);
+    await pool.query(`UPDATE users SET profile_visibility = 'nobody' WHERE id = $1`, [lo.id]);
+    const seen = (await view(jo)).milestones;
+    expect(seen.map((m: { who: { id: string }; kind: string; value: number }) => [m.who.id, m.kind, m.value])).toEqual([
+      [ka.id, 'chapter', 2],
+      [ka.id, 'days', 30],
+    ]);
+    const [chapter, days] = seen;
+    expect((await call(jo, 'POST', `/me/together/milestones/${chapter.id}/cheer`, { cheer: 'piroz' })).json()).toEqual({ mine: 'piroz' });
+    expect((await call(jo, 'POST', `/me/together/milestones/${days.id}/cheer`, { cheer: 'aferin' })).statusCode).toBe(200);
+    expect((await call(jo, 'POST', `/me/together/milestones/${days.id}/cheer`, { cheer: 'yuck' })).statusCode).toBe(400);
+    expect((await call(lo, 'POST', `/me/together/milestones/${days.id}/cheer`, { cheer: 'biji' })).statusCode).toBe(404);
+    expect((await view(jo)).milestones.map((m: { mine: string | null }) => m.mine)).toEqual(['piroz', 'aferin']);
+    const received = (await view(ka)).received;
+    expect(received.map((r: { from: { id: string }; cheer: string }) => [r.from.id, r.cheer])).toEqual([
+      [jo.id, 'aferin'],
+      [jo.id, 'piroz'],
+    ]);
+    const told = await pool.query(`SELECT count(*)::int AS n FROM notifications WHERE user_id = $1 AND data->>'kind' = 'together_cheer'`, [ka.id]);
+    expect(told.rows[0].n).toBe(1);
+  });
+
+  it('counts a session’s week once a day for days and every time for sessions', async () => {
+    const mo = await learner('mo');
+    const monday = new Date(`${week}T09:00:00Z`);
+    await countLearningWeek(pool, mo.id, 'UTC', monday);
+    await countLearningWeek(pool, mo.id, 'UTC', new Date(monday.getTime() + 3_600_000));
+    await countLearningWeek(pool, mo.id, 'UTC', new Date(monday.getTime() + 86_400_000));
+    const row = await pool.query(`SELECT days, sessions FROM learning_weeks WHERE user_id = $1 AND week = $2::date`, [mo.id, week]);
+    expect(row.rows[0]).toEqual({ days: 2, sessions: 3 });
+  });
+
+  it('keeps a chapter for friends to cheer once every published lesson in it is finished, numbered by its place', async () => {
+    const pa = await learner('pa');
+    const repo = new ContentRepository(pool);
+    const course = await repo.createCourse({ slug: `tg-${suffix}`, titleKu: 'K', titleEn: 'Chapters' });
+    await repo.createUnit(course, 1, 'Y', 'One');
+    const skill = await repo.createSkill(await repo.createUnit(course, 2, 'D', 'Two'), 1, 'B', 'Basics');
+    const [first, second, draft] = [await repo.createLesson(skill, 1, 'A', 'A'), await repo.createLesson(skill, 2, 'B', 'B'), await repo.createLesson(skill, 3, 'C', 'C')];
+    await repo.publishLesson(first!);
+    await repo.publishLesson(second!);
+    const finish = async (lessonId: string) => {
+      await pool.query(`INSERT INTO lesson_sessions (user_id, lesson_id, total_count, expires_at, completed_at) VALUES ($1, $2, 1, now() + interval '1 hour', now())`, [
+        pa.id,
+        lessonId,
+      ]);
+      await noteChapter(pool, pa.id, lessonId);
+    };
+    const kept = async () => (await pool.query(`SELECT kind, value FROM friend_milestones WHERE user_id = $1`, [pa.id])).rows;
+    await finish(first!);
+    expect(await kept()).toEqual([]);
+    // a draft still being written is not part of the chapter yet
+    expect(draft).toBeTruthy();
+    await finish(second!);
+    expect(await kept()).toEqual([{ kind: 'chapter', value: 2 }]);
+    await noteChapter(pool, pa.id, second!);
+    expect(await kept()).toEqual([{ kind: 'chapter', value: 2 }]);
+  });
+
+  it('leaves nothing of learning together behind when an account is erased, and puts it in the data export', async () => {
+    const ny = await learner('ny');
+    const os = await learner('os');
+    await befriend(pool, ny.id, os.id);
+    const circle = (await start(ny, [os])).json().circles[0];
+    await learnShare(ny);
+    await noteMilestone(pool, ny.id, 'days', 7);
+    const gdpr = new GdprService(pool);
+    const exported = (await gdpr.buildExport(ny.id)) as { learningTogether: { circles: unknown[]; learningWeeks: unknown[]; milestones: unknown[] } };
+    expect(exported.learningTogether.circles).toHaveLength(1);
+    expect(exported.learningTogether.learningWeeks).toHaveLength(1);
+    expect(exported.learningTogether.milestones).toHaveLength(1);
+    await gdpr.closeNow(ny.id, 'guest_left');
+    for (const table of ['together_members', 'learning_weeks', 'friend_milestones']) {
+      expect((await pool.query(`SELECT 1 FROM ${table} WHERE user_id = $1`, [ny.id])).rows, table).toEqual([]);
+    }
+    // the circle Ny started ends, since nobody else had joined it
+    expect((await pool.query(`SELECT 1 FROM together_circles WHERE id = $1`, [circle.id])).rows).toEqual([]);
+  });
+});

@@ -1,5 +1,5 @@
 import type pg from 'pg';
-import { CHEST_HOLDS_POTION, FIRST_CHEST_GEWHER, QUEST_KINDS, memberPay, type ChestOpening, type ChestTier, type Quest, type QuestDay, type QuestKind, type QuestStep } from '@kurda/shared';
+import { CHEST_GEWHER_FIXED, CHEST_HOLDS_POTION, FIRST_CHEST_GEWHER, QUEST_KINDS, memberPay, type ChestOpening, type ChestTier, type Quest, type QuestDay, type QuestKind, type QuestStep } from '@kurda/shared';
 import { AppError } from '../plugins/errors.js';
 import type { WalletService } from '../wallet/service.js';
 import { assertEconomyNotHeld } from '../economy/standing.js';
@@ -8,7 +8,8 @@ import { earnWithin } from '../earn/service.js';
 import { earnGewherWithin, firstGewherKey } from '../earn/gewher.js';
 import { localDate, safeTimeZone, shiftDate } from '../streaks/streak-logic.js';
 import { findPotion } from '../potions/service.js';
-import { CLAIM_DAYS, chestAmount, chestGems, dayQuests, parseQuestId, pickQuests, questId, questMoves, type QuestEvent } from './daily.js';
+import { notKnownAdultSql } from '../users/age.js';
+import { CHEST_ZER_FIXED, CLAIM_DAYS, chestAmount, chestGems, chestHolds, dayQuests, parseQuestId, pickQuests, questId, questMoves, type QuestEvent } from './daily.js';
 
 /** Executor: a pool or a client, so quests can move inside a completion's transaction. */
 type Executor = Pick<pg.Pool, 'query'>;
@@ -99,18 +100,18 @@ export class DailyQuestService {
     private readonly wallet: WalletService,
   ) {}
 
-  private async timeZone(userId: string): Promise<string> {
-    const res = await this.pool.query<{ timezone: string | null }>(`SELECT timezone FROM users WHERE id = $1`, [userId]);
-    return safeTimeZone(res.rows[0]?.timezone);
-  }
-
-  /** The learner's time zone, and whether they are a Hevalo+ member, the only learners whose chests hold Zêr. */
-  private async account(userId: string, now: Date): Promise<{ tz: string; plus: boolean }> {
-    const res = await this.pool.query<{ timezone: string | null; premium_until: Date | null }>(
-      `SELECT u.timezone, ${memberZerUntilSql('u')} AS premium_until FROM users u WHERE u.id = $1`,
+  /**
+   * The learner's time zone; whether they are a Hevalo+ member, the only learners whose chests hold Zêr; and whether
+   * their chests hold fixed amounts: a guest, a child's profile or anyone not known to be an adult never gets a draw.
+   */
+  private async account(userId: string, now: Date): Promise<{ tz: string; plus: boolean; fixed: boolean }> {
+    const res = await this.pool.query<{ timezone: string | null; premium_until: Date | null; fixed: boolean }>(
+      `SELECT u.timezone, ${memberZerUntilSql('u')} AS premium_until, (u.guest OR u.kind = 'child' OR ${notKnownAdultSql('u')}) AS fixed
+         FROM users u WHERE u.id = $1`,
       [userId],
     );
-    return { tz: safeTimeZone(res.rows[0]?.timezone), plus: isPremiumActive(res.rows[0]?.premium_until ?? null, now) };
+    const row = res.rows[0];
+    return { tz: safeTimeZone(row?.timezone), plus: isPremiumActive(row?.premium_until ?? null, now), fixed: row?.fixed ?? true };
   }
 
   /**
@@ -118,10 +119,11 @@ export class DailyQuestService {
    * still waiting. Read on every Learn visit, so one statement in the learner's time zone.
    */
   async today(userId: string, now: Date = new Date()): Promise<QuestDay> {
-    return this.read(userId, localDate(now, await this.timeZone(userId)), true);
+    const { tz, plus, fixed } = await this.account(userId, now);
+    return this.read(userId, localDate(now, tz), { member: plus, fixed }, true);
   }
 
-  private async read(userId: string, day: string, firstTry: boolean): Promise<QuestDay> {
+  private async read(userId: string, day: string, who: { member: boolean; fixed: boolean }, firstTry: boolean): Promise<QuestDay> {
     const [kinds, targets, chests] = pickedColumns(userId, day);
     const res = await this.pool.query<{
       day: string;
@@ -157,7 +159,7 @@ export class DailyQuestService {
     );
     const todays = res.rows.filter((row) => row.day === day);
     // Made at the same moment by another request: this statement's snapshot predates those rows, the next one's does not.
-    if (todays.length === 0 && firstTry) return this.read(userId, day, false);
+    if (todays.length === 0 && firstTry) return this.read(userId, day, who, false);
     const toQuest = (row: (typeof res.rows)[number]): Quest => ({
       id: questId(row.day, row.kind),
       kind: row.kind,
@@ -166,6 +168,7 @@ export class DailyQuestService {
       chest: row.chest,
       claimable: row.progress >= row.target && !row.claimed,
       claimed: row.claimed,
+      holds: chestHolds(row.chest, who),
     });
     // newest day first, each day's in the order its quests are shown
     const waiting = inKindOrder(res.rows.filter((row) => row.day !== day)).sort((a, b) => b.day.localeCompare(a.day));
@@ -178,17 +181,18 @@ export class DailyQuestService {
    * nothing for anyone not a Hevalo+ member, so a retry never redraws; the quest is marked opened by a conditional update
    * in the credit's transaction, so of two concurrent claims only one opens it. A rare or epic chest also holds a potion
    * for every learner (`CHEST_HOLDS_POTION`), kept while the shelf has room. Every chest holds gems for the garden, for
-   * everyone alike (`chestGems`), and the first a learner ever opens holds `FIRST_CHEST_GEWHER` more, paid once.
+   * everyone (`chestGems`), and the first a learner ever opens holds `FIRST_CHEST_GEWHER` more, paid once. Anyone not
+   * known to be an adult is paid the fixed amounts their chest showed (`CHEST_ZER_FIXED`, `CHEST_GEWHER_FIXED`).
    */
   async claim(userId: string, id: string, now: Date = new Date()): Promise<ChestOpening> {
     const quest = parseQuestId(id);
     if (!quest) throw new AppError('QUEST_NOT_FOUND', 404, 'no such quest');
     // a confirmed bot or a payment-fraud hold opens no chest (economy/standing.ts)
     await assertEconomyNotHeld(this.pool, userId, 'rewards');
-    const { tz, plus } = await this.account(userId, now);
+    const { tz, plus, fixed } = await this.account(userId, now);
     const today = localDate(now, tz);
     if (quest.day > today || quest.day <= shiftDate(today, -CLAIM_DAYS)) throw new AppError('QUEST_NOT_FOUND', 404, 'no such quest');
-    const amounts = TIERS.map((tier) => memberPay(chestAmount(tier, userId, id), plus));
+    const amounts = TIERS.map((tier) => memberPay(fixed ? CHEST_ZER_FIXED[tier] : chestAmount(tier, userId, id), plus));
 
     const client = await this.pool.connect();
     try {
@@ -232,7 +236,7 @@ export class DailyQuestService {
       // the gems after the Zêr, the purse's one lock order (earn/gewher.ts)
       const gems = await earnGewherWithin(client, this.wallet, {
         userId,
-        amount: chestGems(row.chest, userId, id),
+        amount: fixed ? CHEST_GEWHER_FIXED[row.chest] : chestGems(row.chest, userId, id),
         source: 'chest',
         refId: id,
         idempotencyKey: `chest-gems:${userId}:${id}`,

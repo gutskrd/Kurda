@@ -1,0 +1,105 @@
+/**
+ * The ways into learning together from elsewhere, as on the website (web/src/together/TogetherCard.tsx): a card on Learn
+ * while there is something to see, and a row on Friends.
+ */
+import { useCallback, useState } from 'react';
+import { useNavigation } from '@react-navigation/native';
+import { StyleSheet } from 'react-native';
+import type { TogetherView } from '@kurda/shared';
+import { useAuth } from '../auth/AuthContext';
+import { useI18n } from '../i18n/I18nContext';
+import type { RootNavigation } from '../navigation/rootStack';
+import { useTabFocusLoad } from '../navigation/tabFocusLoad';
+import { useDirection } from '../reports/direction';
+import { GlassCard, GlassRow } from '../theme/glass';
+import { pressedDim } from '../theme/motion';
+import { Pressable } from '../theme/Pressable';
+import { Text } from '../theme/Text';
+import { useTheme } from '../theme/ThemeProvider';
+import { radii, spacing, typography } from '../theme/tokens';
+import { GoalFill } from './CircleCard';
+import { goalLine, viewOf } from './words';
+
+/**
+ * Learning together on Learn, shown only while there is something to see: an ask to answer, a circle's goal this week,
+ * or a friend's milestone not cheered yet. The way in when there is nothing is the tools' button beside it. Read again
+ * each time Learn comes back from a page over it, so a circle joined there shows here.
+ */
+export function TogetherCard(): React.JSX.Element | null {
+  const navigation = useNavigation<RootNavigation>();
+  const { client } = useAuth();
+  const { colors } = useTheme();
+  const { t } = useI18n();
+  const dir = useDirection();
+  const [view, setView] = useState<TogetherView | null>(null);
+
+  const load = useCallback(
+    async (live: () => boolean) => {
+      const res = await client.get<TogetherView>('/me/together');
+      if (!live()) return false;
+      // An answer without the lists (a server that does not know learning together yet) shows nothing rather than failing.
+      if (res.ok) setView(viewOf(res.data));
+      return res.ok;
+    },
+    [client],
+  );
+  useTabFocusLoad(load);
+
+  if (!view) return null;
+  const asked = view.circles.find((c) => c.asked);
+  const circle = view.circles.find((c) => !c.asked);
+  const uncheered = view.milestones.some((m) => m.mine === null);
+  if (!asked && !circle && !uncheered) return null;
+
+  // An ask to answer, or gems to collect, is news, and the card says so in the accent.
+  const news = Boolean(asked) || view.circles.some((c) => c.goal.claimable || c.last?.claimable === true);
+  const line = asked
+    ? asked.askedBy
+      ? t('together.asked', { name: asked.askedBy })
+      : t('together.askedSomeone')
+    : circle
+      ? circle.goal.done
+        ? t('together.done')
+        : goalLine(circle.goal, t)
+      : t('together.card.cheer');
+  const title = t('together.eyebrow');
+  return (
+    <Pressable
+      onPress={() => navigation.navigate('Together')}
+      accessibilityRole="button"
+      accessibilityLabel={`${title}, ${line}`}
+      style={({ pressed }) => [
+        styles.strip,
+        {
+          backgroundColor: news ? colors.accentSoft : colors.surface,
+          borderColor: news ? colors.accent : 'transparent',
+          opacity: pressed ? pressedDim : 1,
+        },
+      ]}
+      testID="learn-together-card"
+    >
+      <Text style={[styles.title, dir.text, { color: colors.textSecondary }]}>{title}</Text>
+      <Text style={[styles.line, dir.text, { color: colors.textPrimary }]}>{line}</Text>
+      {circle && !asked ? <GoalFill goal={circle.goal} slim /> : null}
+    </Pressable>
+  );
+}
+
+/** The way to learning together from Friends: friends are who a circle is made of. */
+export function TogetherLink(): React.JSX.Element {
+  const navigation = useNavigation<RootNavigation>();
+  const { t } = useI18n();
+  return (
+    <GlassCard padding="tight" style={styles.link}>
+      <GlassRow icon="people" title={t('together.eyebrow')} subtitle={t('together.card.sub')} onPress={() => navigation.navigate('Together')} />
+    </GlassCard>
+  );
+}
+
+const styles = StyleSheet.create({
+  // The edge shows only while news waits, and is transparent otherwise, so the card never moves when it comes.
+  strip: { gap: spacing.xs, paddingVertical: spacing.ms, paddingHorizontal: spacing.md, borderRadius: radii.lg, borderWidth: 1 },
+  title: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
+  line: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
+  link: { marginTop: spacing.sm },
+});

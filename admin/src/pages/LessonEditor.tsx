@@ -11,12 +11,14 @@ import {
   issuesFor,
   parseExercisesJson,
   recordHref,
+  recordLine,
   sameDraft,
   untranslatedLine,
   type Exercise,
   type ExerciseType,
   type Issue,
   type LessonDetail,
+  type LessonRecord,
   type Untranslated,
 } from '../lessons';
 import {
@@ -64,6 +66,7 @@ export function LessonEditor({ id }: { id: string }): React.JSX.Element {
   const [lesson, setLesson] = useState<LessonDetail | null>(null);
   const [loadError, setLoadError] = useState<unknown>(null);
   const [draft, setDraft] = useState<Draft | null>(null);
+  const [record, setRecord] = useState<LessonRecord | null>(null);
   const [mode, setMode] = useState<'form' | 'json'>('form');
   const [json, setJson] = useState('');
   const [jsonProblem, setJsonProblem] = useState<string | null>(null);
@@ -92,8 +95,26 @@ export function LessonEditor({ id }: { id: string }): React.JSX.Element {
     void load();
   }, [load]);
 
+  // How learners have done with each exercise is extra: the editor works the same without it.
+  useEffect(() => {
+    let live = true;
+    api<LessonRecord>(`/admin/content/lessons/${encodeURIComponent(id)}/record`).then(
+      (r) => live && setRecord(r),
+      () => undefined,
+    );
+    return () => {
+      live = false;
+    };
+  }, [id]);
+
   const editable = lesson?.status === 'draft';
   const dirty = !!lesson && !!draft && editable && !sameDraft(draftOf(lesson), draft);
+
+  /** An exercise's record, by its saved place and kind; unsaved edits may have moved it, so they show none. */
+  const howItWent = (ex: Exercise): string | null => {
+    const found = dirty ? undefined : record?.exercises.find((r) => r.position === ex.position && r.type === ex.type);
+    return found ? recordLine(found, record!.version !== lesson?.version ? record!.version : null) : null;
+  };
 
   // Leaving with unsaved work asks first, in the admin's own dialog.
   const dirtyRef = useRef(false);
@@ -482,6 +503,7 @@ export function LessonEditor({ id }: { id: string }): React.JSX.Element {
                 onMove={(by) => move(i, by)}
                 onRemove={() => void remove(i)}
                 recordHref={recordOf(ex)}
+                record={howItWent(ex)}
               />
             ))}
           </div>

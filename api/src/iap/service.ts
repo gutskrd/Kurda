@@ -59,7 +59,7 @@ export class IapService {
     publicUrl: PublicUrl = () => null,
     private readonly log?: WarnLog,
   ) {
-    this.subscriptions = new SubscriptionService(pool, publicUrl);
+    this.subscriptions = new SubscriptionService(pool, publicUrl, fraud);
   }
 
   /**
@@ -144,6 +144,9 @@ export class IapService {
   /** A plan's subscription, kept for the account, and where its membership stands now. */
   private async redeemPlan(userId: string, platform: IapPlatform, verified: VerifiedReceipt): Promise<RedeemAnswer> {
     if (!verified.subscription) throw new AppError('INVALID_RECEIPT', 400, 'receipt failed validation');
+    // the store's own family sharing stays off for plans (docs/app-store/children-and-selling.md), as Hevalo's family
+    // plan covers a family; one shared anyway belongs to its buyer, never to whoever it reached
+    if (verified.ownershipType === 'family_shared') throw new AppError('SHARED_PLAN', 409, 'a plan shared by the store belongs to the person who bought it');
     const kept = await this.subscriptions.keep(platform, verified, userId);
     return { kind: 'plus', plan: kept!.plan, duplicate: kept!.duplicate, membership: await this.subscriptions.membership(userId) };
   }
@@ -278,16 +281,16 @@ export class IapService {
       }
 
       if (plusGiftForProduct(receipt.product_id)) {
-        const was = await refundPlusGiftWithin(client, platform, transactionId, now);
+        const was = await refundPlusGiftWithin(client, this.wallet, platform, transactionId, now);
         await client.query(`UPDATE iap_receipts SET status = 'refunded', refunded_at = $2, clawed_back = 0 WHERE id = $1`, [receipt.id, now]);
-        // refunded after it was given: the membership time is taken back, but what it opened meanwhile is not, so the
-        // buyer's account pauses for a review as a pack's does
-        if (was === 'given') {
+        // refunded after it was given: the membership time and the recipient's boxes are taken back, but what the time
+        // opened meanwhile is not, so the buyer's account pauses for a review as a pack's does
+        if (was?.state === 'given') {
           await this.fraud.hold(client, {
             userId: receipt.user_id,
             receiptId: receipt.id,
             flags: ['REFUNDED_AFTER_SPEND'],
-            evidence: { platform, transactionId, plusGift: receipt.product_id },
+            evidence: { platform, transactionId, plusGift: receipt.product_id, boxZerOwed: was.owed },
           });
         }
         await client.query('COMMIT');
@@ -370,7 +373,8 @@ export class IapService {
   }
 
   /**
-   * Asks the stores again about subscriptions at their end, so a renewal or lapse whose notice was lost still counts.
+   * Asks the stores again about subscriptions at their end, and every few days about the rest still giving access, so a
+   * renewal, lapse or refund whose notice was lost still counts.
    * One that fails to answer is tried on a later sweep; the count of subscriptions moved is returned.
    */
   async refreshDue(now: Date = new Date()): Promise<number> {

@@ -3,6 +3,7 @@
  * (an end date on the account). The streak benefits live with the streak rules: a free restore a month
  * (`PLUS_FREE_REPAIRS_PER_MONTH`, streak-repair.ts) and room for a second freeze (the server's streak logic).
  */
+import { ZER_BASE_RATE } from './zer.js';
 
 /**
  * Whether the apps may show Hevalo+ to people who are not members: the plans and their checkout in the phone app, and
@@ -49,8 +50,60 @@ export const PLUS_PLANS: readonly PlusPlan[] = [
   { id: 'family', storeId: 'app.hevalo.family.yearly', priceCents: 17999, months: 12, people: 6 },
 ];
 
-/** The plan the page chooses first and marks as the one most people take. */
+/**
+ * The plans the page offers, the year first: the six months stay renewing for those who have them but are no longer
+ * offered, so the choice is a year, a month, or the family.
+ */
+export const PLUS_PAGE_PLANS: readonly PlusPlanId[] = ['yearly', 'monthly', 'family'];
+
+/** The plan the page chooses first for someone learning on their own. */
 export const POPULAR_PLAN: PlusPlanId = 'yearly';
+
+/**
+ * How the page opens, from who the learner said the road is for: learning with or for others leads with the family
+ * plan, chosen first; learning for oneself leads with taking Kurdish along, the year chosen.
+ */
+export type PlusPitch = 'together' | 'own';
+
+export function plusPitch(roadFor: string | null | undefined): PlusPitch {
+  return roadFor === 'family' || roadFor === 'partner' || roadFor === 'children' ? 'together' : 'own';
+}
+
+/** The plan chosen first for a pitch. */
+export function plusFirstPlan(pitch: PlusPitch): PlusPlanId {
+  return pitch === 'together' ? 'family' : POPULAR_PLAN;
+}
+
+/** The reasons to join a page can name, each told as what it changes for the learner. */
+export type PlusPerk = 'family' | 'host' | 'offline' | 'box' | 'royal' | 'earn' | 'streak';
+
+/** What can open the page with its own reason first: a full quiz room's host, or a unit kept for a trip. */
+export type PlusFrom = 'host' | 'offline';
+
+export function plusFrom(value: string | null | undefined): PlusFrom | null {
+  return value === 'host' || value === 'offline' ? value : null;
+}
+
+/**
+ * The reasons in the order they are told: what learning with others gains first for those learning with family, what
+ * taking Kurdish along gains first for those on their own, and the reason that opened the page before both.
+ */
+export function plusPerkOrder(pitch: PlusPitch, from: PlusFrom | null): PlusPerk[] {
+  const order: PlusPerk[] =
+    pitch === 'together' ? ['family', 'host', 'offline', 'box', 'royal', 'earn', 'streak'] : ['offline', 'host', 'box', 'royal', 'earn', 'streak', 'family'];
+  return from ? [from, ...order.filter((k) => k !== from)] : order;
+}
+
+/** Days before a free week ends that the member is reminded, by email and in the app's notices. */
+export const PLUS_TRIAL_REMIND_DAYS = 2;
+
+/** Days before a yearly plan renews that the member is reminded the same way. */
+export const PLUS_RENEW_REMIND_DAYS = 10;
+
+/** The day a free week starting `from` will be reminded about, so the page can promise it. */
+export function plusTrialReminderDay(from: Date, trialDays: number = PLUS_TRIAL_DAYS): Date {
+  return new Date(from.getTime() + (trialDays - PLUS_TRIAL_REMIND_DAYS) * 86_400_000);
+}
 
 /** A plan's price spread over its months, in cents rounded to the nearest cent. */
 export function planMonthlyCents(plan: PlusPlan): number {
@@ -81,6 +134,9 @@ export function formatEuros(cents: number, locale: string): string {
 /** The members' box, once each month a member is a member: Zêr, bouquets of roses to give, and that month's members-only item. */
 export const MEMBERS_BOX_ZER = 1000;
 export const MEMBERS_BOX_FREE_GIFTS = 3;
+
+/** What the box's Zêr would cost to buy, in euro cents at the base rate (100 Zêr to the euro), so the page can say it. */
+export const MEMBERS_BOX_ZER_CENTS = Math.round((MEMBERS_BOX_ZER * ZER_BASE_RATE.amountMinor) / ZER_BASE_RATE.zer);
 
 /** The gift a free gift from the box pays for: one bouquet of roses (Desteya gulan) for a friend. */
 export const FREE_GIFT_SKU = 'gift-deste-gul';

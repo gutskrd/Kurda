@@ -104,6 +104,16 @@ export const tr: EmailLanguage = {
       text: 'Merhaba {username},\n\n{child} adlı çocuğun Hevalo’daki profili on bir aydır kullanılmıyor. Kullanılmayan bir çocuk profili, içindeki her şeyle birlikte bir yıl sonra silinir; bu profil de yaklaşık bir ay içinde silinecek.\n\nProfili saklamak için bu bağlantıyı aç: {link}\n\nBağlantı 45 gün geçerlidir. Profilin hemen silinmesini istersen Ayarlar › Aile bölümünden sil.\n\nHevalo Ekibi',
       button: 'Profili sakla',
     },
+    'plus-trial-ends': {
+      subject: 'Hevalo+ ücretsiz haftan {date} tarihinde bitiyor',
+      text: 'Merhaba {username},\n\nHevalo+ ücretsiz haftan {date} tarihinde bitiyor. Devam edersen planın o gün ilk ödemesiyle birlikte başlar.\n\nDevam etmek istemezsen bu tarihten önce telefonunun uygulama mağazasından iptal et: {link}\n\nHer durumda tüm dersler ücretsiz kalır.\n\nHevalo Ekibi',
+      button: 'Aboneliğini yönet',
+    },
+    'plus-renews': {
+      subject: 'Yıllık Hevalo+ aboneliğin {date} tarihinde yenileniyor',
+      text: 'Merhaba {username},\n\nYıllık Hevalo+ aboneliğin {date} tarihinde, gelecek yılın ödemesiyle birlikte yenileniyor. Devam edeceksen yapman gereken bir şey yok.\n\nPlanını değiştirmek ya da iptal etmek için bu tarihten önce telefonunun uygulama mağazasını aç: {link}\n\nHevalo’nun yoluna devam etmesine destek olduğun için teşekkürler.\n\nHevalo Ekibi',
+      button: 'Aboneliğini yönet',
+    },
   },
   help: 'Yardıma mı ihtiyacın var? {email} adresine yaz.',
   fallback: 'Düğme çalışmazsa bu bağlantıyı kopyala:',

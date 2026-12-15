@@ -1684,6 +1684,12 @@ button.chat-run-avatar:hover {
 }
 
 /* a day's worth of conversation, announced once: a pill that stays at the head of the thread while that day is being read */
+/* a day of the thread: its date sticks only while the day is in view, then leaves with it */
+.chat-day-group {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
 .chat-day {
   position: sticky;
   top: 2px;

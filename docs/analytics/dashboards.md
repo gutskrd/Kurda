@@ -1,9 +1,9 @@
 # Core dashboards
 
-Daily-refreshed dashboards over the event store. A scheduled job runs
-`DashboardService.refreshDay(day)` once per day (default: yesterday, UTC) and
-materializes **counts only** into rollup tables (`analytics_daily_metrics`,
-`analytics_retention`) — no user ids, no PII. Because the numbers are stored,
+Daily dashboards. A scheduled job runs `DashboardService.refreshDay(day)` for
+the last few days (UTC) and materializes **counts only** into rollup tables
+(`analytics_daily_metrics`, `analytics_retention`, `analytics_learning`) — no
+user ids, no PII. Because the numbers are stored,
 they stay correct after a user is deleted or anonymized (raw events cascade
 away; history remains). All endpoints are admin-only and accept `?from=&to=`
 (YYYY-MM-DD; default: last 30 days).
@@ -11,20 +11,48 @@ away; history remains). All endpoints are admin-only and accept `?from=&to=`
 ## Definitions
 
 ### Activity — `GET /admin/analytics/activity`
-- **DAU** — distinct users with **≥ 1 tracked event** on that day.
+- **DAU** — distinct users the app's heartbeat saw that day (`user_activity_days`).
 - **WAU** — distinct active users over the **7-day window ending on that day** (inclusive).
 - **MAU** — distinct active users over the **30-day window ending on that day**.
 
-"Active" means *any* validated event in the schema registry (a screen view
-counts). Anonymous/unauthenticated events (no `user_id`) are excluded.
-
 ### Retention — `GET /admin/analytics/retention`
-For a **cohort** of users **first seen** on `cohort_day`:
-- **D1 / D7 / D30** — the fraction of that cohort with **≥ 1 event exactly N days later**.
+For the **cohort** of accounts made on `cohort_day`:
+- **D1 / D7 / D30** — the fraction of that cohort the heartbeat saw **exactly N days later**.
 - `rate = retained / cohort_size` (0 for an empty cohort).
 
-"First seen" = the earliest day the user has any event. Cohorts are computed when
-they mature (on day `cohort_day + N`).
+Cohorts are computed when they mature (on day `cohort_day + N`).
+
+### Learning — `GET /admin/analytics/learning`
+Whether new learners come back **to learn**, rather than only to open the app,
+worked out from what the server already keeps to run lessons. A **learning day**
+is a UTC day with a finished lesson, practice or story (`xp_ledger`, learning
+sources only; games do not count). Children's profiles are never counted.
+
+For everyone who started on a day (accounts and phone guests), `cohorts` holds
+how many reached each early mark (`analytics_learning`), worked out once the
+mark's last day has come:
+
+| Measure | Reached by |
+|---|---|
+| `first_lesson` | learning on the day they started (day 0) |
+| `learned_d1` | learning on day 1 |
+| `back_d1_2` | learning on day 1 or 2 |
+| `three_days_week1` | learning on at least 3 of days 0–6 |
+| `learned_d7` | learning on day 7 |
+| `second_week` | learning on any of days 7–13 |
+| `learned_d30` | learning on day 30 |
+
+`days` holds each day's totals in `analytics_daily_metrics`:
+- `learners` — distinct people with a learning day.
+- `repairs` — streaks repaired.
+- `reminders_sent`, `reminders_followed` — reminders sent, and how many were
+  followed by learning within two hours.
+- `freezes_used` — learners who used a streak freeze that day.
+
+The reminder log is kept only about a week, and a streak keeps only the last day
+a freeze was used, so these last three are counted only while the day is recent
+and then left alone: they start from the day they began to be kept, and a
+backfill never writes them for older days.
 
 ### Funnels — `GET /admin/analytics/funnel?name=onboarding|lesson`
 Ordered event-type sequences; a user **reaches a step** by firing its event that day.
@@ -37,8 +65,12 @@ over the selected range. This is a *reach* funnel (did the user do each step in
 the window), not a strict per-session ordered funnel — sufficient for the
 product-health view; session-scoped funnels are a later refinement.
 
+The admin console shows these as *Week one*, *Learners per day*, *Came back to
+learn* and *Reminders and streak help* on the Analytics page.
+
 ## Refresh
-- Scheduled: a 24h interval calls `refreshDay()` for yesterday.
+- Scheduled: every 3 hours the rollup job recomputes the last 3 days, so today stays current and a missed run heals.
+- First start with an empty table: a one-time backfill of 60 days.
 - Manual/ops/backfill: `POST /admin/analytics/refresh?day=YYYY-MM-DD` recomputes a specific day (idempotent upsert).
 
 ## GDPR

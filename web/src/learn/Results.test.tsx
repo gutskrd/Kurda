@@ -269,6 +269,16 @@ describe('after the results', () => {
     expect(document.querySelector('.end-week')).toBeNull();
   });
 
+  it('asks for tomorrow on a learner’s very first streak day, and goes on with it', async () => {
+    serve({ 'GET /me/quests': day });
+    show({ quests: steps, streak: { ...base.streak, current: 1, longest: 1, daysLearned: 1 } }, { moments: kept });
+    await userEvent.click(screen.getByRole('button', { name: 'Continue' }));
+    // The first day lit the fire, so its flame has the screen first.
+    await userEvent.keyboard('{Escape}');
+    await userEvent.click(await screen.findByRole('button', { name: 'I’ll be back tomorrow' }));
+    expect(await screen.findByRole('heading', { name: 'Quest complete!' })).toBeInTheDocument();
+  });
+
   it('takes the way on from the streak’s card at once under reduced motion', async () => {
     reduceMotion();
     serve({ 'GET /me/quests': day });

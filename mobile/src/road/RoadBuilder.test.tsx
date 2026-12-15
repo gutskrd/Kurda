@@ -26,7 +26,7 @@ import { takeRoadSealed } from './sealMoment';
 patchReactNativeWeb({ reduceMotion: true });
 const en = TRANSLATIONS.en;
 
-const road: RoadView = { name: 'Rojîn', title: 'Rêya Malê', for: 'family', level: 'some', sealedAt: '2026-11-30T10:00:00Z' };
+const road: RoadView = { name: 'Rojîn', title: 'Rêya Malê', dialect: 'kmr', for: 'family', level: 'some', when: 'afternoon', sealedAt: '2026-11-30T10:00:00Z' };
 
 beforeEach(() => {
   setDraftStore(memoryStore());
@@ -72,8 +72,14 @@ describe('building your own road', () => {
   it('holds each step until it is answered, then keeps the sealed road on the phone and moves on after the seal', async () => {
     const onSealed = vi.fn();
     renderWithProviders(<Draft onSealed={onSealed} />);
-    expect(screen.getByText(en['landing.who.title'])).toBeTruthy();
+    expect(screen.getByText(en['start.dialect.title'])).toBeTruthy();
     expect(screen.getByTestId('speech-bubble').textContent).toBe(en['road.build.hello']);
+    expect(held()).toBe(true);
+    await choose('road-dialect-kmr');
+    expect(screen.getByTestId('speech-bubble').textContent).toBe(en['road.dialect.kmrReply']);
+    await press(en['common.continue']);
+    await screen.findByText(en['landing.who.title']);
+    expect(screen.getByTestId('speech-bubble').textContent).toBe(en['road.build.for']);
     expect(held()).toBe(true);
     await choose('road-for-self');
     expect(held()).toBe(false);
@@ -86,11 +92,16 @@ describe('building your own road', () => {
     await screen.findByText(en['start.goal.title']);
     await choose('road-goal-20');
     await press(en['common.continue']);
+    await screen.findByTestId('road-when');
+    expect(screen.getByTestId('speech-bubble').textContent).toBe(en['start.when.body']);
+    expect(held()).toBe(true);
+    await choose('road-when-dinner');
+    await press(en['common.continue']);
     await screen.findByText(en['start.name.title']);
     expect(held()).toBe(true);
     fireEvent.change(screen.getByTestId('road-name'), { target: { value: 'Rojîn' } });
     await press(en['start.seal']);
-    await waitFor(() => expect(heldRoadDraft()).toEqual({ name: 'Rojîn', title: null, for: 'self', level: 'talk', goal: 20 }));
+    await waitFor(() => expect(heldRoadDraft()).toEqual({ name: 'Rojîn', title: null, dialect: 'kmr', for: 'self', level: 'talk', goal: 20, when: 'dinner' }));
     expect(screen.getByTestId('speech-bubble').textContent).toBe(en['start.sealed']);
     expect(onSealed).not.toHaveBeenCalled();
     await waitFor(() => expect(onSealed).toHaveBeenCalledTimes(1), { timeout: SEAL_MS + 1500 });
@@ -98,9 +109,9 @@ describe('building your own road', () => {
   });
 
   it('turns back a name of nothing but spaces under the field', async () => {
-    await keepRoadDraft({ name: 'Rojîn', title: null, for: 'self', level: 'new', goal: 10 });
+    await keepRoadDraft({ name: 'Rojîn', title: null, dialect: 'kmr', for: 'self', level: 'new', goal: 10, when: 'bed' });
     renderWithProviders(<Draft onSealed={() => undefined} />);
-    for (let i = 0; i < 3; i++) await press(en['common.continue']);
+    for (let i = 0; i < 5; i++) await press(en['common.continue']);
     await screen.findByText(en['start.name.title']);
     fireEvent.change(screen.getByTestId('road-name'), { target: { value: '   ' } });
     expect(held()).toBe(true);
@@ -110,14 +121,28 @@ describe('building your own road', () => {
   });
 
   it('starts from a road kept earlier, so changing one thing never means choosing everything again', async () => {
-    await keepRoadDraft({ name: 'Rojîn', title: 'Rêya Malê', for: 'partner', level: 'some', goal: 50 });
+    await keepRoadDraft({ name: 'Rojîn', title: 'Rêya Malê', dialect: 'kmr', for: 'partner', level: 'some', goal: 50, when: 'breakfast' });
     renderWithProviders(<Draft onSealed={() => undefined} />);
+    await waitFor(() => expect(screen.getByTestId('road-dialect-kmr').getAttribute('aria-checked')).toBe('true'));
+    await press(en['common.continue']);
     await waitFor(() => expect(screen.getByTestId('road-for-partner').getAttribute('aria-checked')).toBe('true'));
     expect(screen.getByTestId('speech-bubble').textContent).toBe(en['landing.who.reply.partner']);
     for (let i = 0; i < 3; i++) await press(en['common.continue']);
+    await waitFor(() => expect(screen.getByTestId('road-when-breakfast').getAttribute('aria-checked')).toBe('true'));
+    await press(en['common.continue']);
     await screen.findByText(en['start.name.title']);
     expect((screen.getByTestId('road-name') as HTMLInputElement).value).toBe('Rojîn');
     expect((screen.getByTestId('road-title') as HTMLInputElement).value).toBe('Rêya Malê');
+  });
+
+  it('tells someone who asks for Soranî plainly what their road holds, and helps someone not sure', async () => {
+    renderWithProviders(<Draft onSealed={() => undefined} />);
+    expect(screen.getByText('سڵاو! چۆنی؟')).toBeTruthy();
+    expect(screen.getByText(en['road.dialect.unsureNote'])).toBeTruthy();
+    await choose('road-dialect-ckb');
+    expect(screen.getByTestId('speech-bubble').textContent).toBe(en['road.dialect.ckbReply']);
+    await choose('road-dialect-unsure');
+    expect(screen.getByTestId('speech-bubble').textContent).toBe(en['road.dialect.unsureReply']);
   });
 
   it('offers the way in for someone who already has an account', async () => {
@@ -132,6 +157,8 @@ describe('building your own road', () => {
     auth.client.put.mockResolvedValue({ ok: true, data: { road, goal: { goal: 30 } } });
     renderWithProviders(<RoadBuilder onSealed={() => undefined} onExit={() => undefined} />);
     expect(screen.getByRole('button', { name: en['common.close'] })).toBeTruthy();
+    await choose('road-dialect-kmr');
+    await press(en['common.continue']);
     await choose('road-for-family');
     await press(en['common.continue']);
     await choose('road-level-some');
@@ -139,10 +166,14 @@ describe('building your own road', () => {
     // The goal they already keep is chosen for them.
     await waitFor(() => expect(screen.getByTestId('road-goal-30').getAttribute('aria-checked')).toBe('true'));
     await press(en['common.continue']);
+    await choose('road-when-afternoon');
+    await press(en['common.continue']);
     await screen.findByText(en['start.name.title']);
     expect((screen.getByTestId('road-name') as HTMLInputElement).value).toBe('Rojîn');
     await press(en['start.seal']);
-    await waitFor(() => expect(auth.client.put).toHaveBeenCalledWith('/me/road', { name: 'Rojîn', title: null, for: 'family', level: 'some', goal: 30 }));
+    await waitFor(() =>
+      expect(auth.client.put).toHaveBeenCalledWith('/me/road', { name: 'Rojîn', title: null, dialect: 'kmr', for: 'family', level: 'some', goal: 30, when: 'afternoon' }),
+    );
     expect(auth.keepRoad).toHaveBeenCalledWith(road);
     expect(takeRoadSealed()).toBe(true);
     expect(heldRoadDraft()).toBeNull();
@@ -152,7 +183,7 @@ describe('building your own road', () => {
     auth.user = { id: 'u1', displayName: null, road };
     auth.client.put.mockResolvedValue({ ok: false, error: { kind: 'client', status: 400, code: 'INVALID_ROAD', message: 'bad' } });
     renderWithProviders(<RoadBuilder onSealed={() => undefined} onExit={() => undefined} />);
-    for (let i = 0; i < 3; i++) await press(en['common.continue']);
+    for (let i = 0; i < 5; i++) await press(en['common.continue']);
     await screen.findByText(en['start.name.title']);
     await press(en['start.seal']);
     expect((await screen.findByTestId('step-error')).textContent).toBe(en['road.invalid']);

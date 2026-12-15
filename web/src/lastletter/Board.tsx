@@ -220,7 +220,7 @@ function TurnRing({ share, low, label, children }: { share: number; low: boolean
 }
 
 /** The chain so far: each word a card, its first and last letters lit so the links show. */
-function WordChain({ board, name, mySeat }: { board: LastLetterBoard; name: (seat: number) => string; mySeat: number | null }): React.JSX.Element {
+function WordChain({ board, name, mySeat }: { board: LastLetterBoard; name: (seat: number) => string; mySeat: number | null }): React.JSX.Element | null {
   const t = useT();
   const locale = useLocale();
   const list = useRef<HTMLOListElement>(null);
@@ -235,13 +235,8 @@ function WordChain({ board, name, mySeat }: { board: LastLetterBoard; name: (sea
       el.scrollTo({ left: dir === 'rtl' ? -el.scrollWidth : el.scrollWidth, behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
     }
   }, [board.chain.length, dir]);
-  if (board.chain.length === 0) {
-    return (
-      <div className="ll-chain is-empty">
-        <p className="muted">{t('games.lastLetter.firstWord')}</p>
-      </div>
-    );
-  }
+  // The ring already says the first word may start anywhere, so an empty chain draws nothing.
+  if (board.chain.length === 0) return null;
   return (
     <div className="ll-chain">
       <h3 className="sr-only">{t('games.lastLetter.chain')}</h3>

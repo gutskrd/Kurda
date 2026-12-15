@@ -27,10 +27,10 @@ interface Look {
 }
 const LOOKS: Record<string, Look> = {
   language: { colors: ['#5aa7ff', '#2f6fd6'], icon: 'globe' },
-  notifications: { colors: ['#ffcf5a', '#f08a1c'], icon: 'bell' },
   for: { colors: ['#ff8aa5', '#e0466b'], icon: 'heart' },
   level: { colors: ['#7fe08f', '#2c9e57'], icon: 'mountains' },
   goal: { colors: ['#ffb36b', '#e85d2a'], icon: 'target' },
+  when: { colors: ['#ffcf5a', '#f08a1c'], icon: 'clock' },
   name: { colors: ['#ff7a6b', '#c22f2f'], icon: 'pencil' },
   username: { colors: ['#b28cff', '#6b3fd6'], icon: 'person' },
   method: { colors: ['#b28cff', '#6b3fd6'], icon: 'person' },

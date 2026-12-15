@@ -9,9 +9,10 @@ import type { UnitTone } from './lesson-path.js';
 /**
  * The kinds of practice session (POST /practice/session `mode`): `review`, the words due, padded with the weakest (the
  * default); `mistakes`, what was lately got wrong; `listen` and `speak`, only exercises heard or said; `words`, only
- * word-level exercises; `unit`, anything from one reached unit (`unitId`).
+ * word-level exercises; `unit`, anything from one reached unit (`unitId`); `warmup`, the short set a learner back after a
+ * gap starts with (welcome-back.ts): what they know best first, then a little from every unit they reached.
  */
-export const PRACTICE_MODES = ['review', 'mistakes', 'listen', 'speak', 'words', 'unit'] as const;
+export const PRACTICE_MODES = ['review', 'mistakes', 'listen', 'speak', 'words', 'unit', 'warmup'] as const;
 export type PracticeMode = (typeof PRACTICE_MODES)[number];
 
 /** The exercise types the type-limited modes draw on, from the lessons the learner finished. */

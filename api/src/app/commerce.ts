@@ -17,6 +17,8 @@ import { CosmeticsService } from '../cosmetics/service.js';
 import type { EarnService } from '../earn/service.js';
 import { registerEconomyRoutes } from '../economy/routes.js';
 import { EconomyService } from '../economy/service.js';
+import { createEmailProvider } from '../email/provider.js';
+import { EmailService } from '../email/service.js';
 import { registerFraudRoutes } from '../fraud/routes.js';
 import { FraudService } from '../fraud/service.js';
 import type { FriendService } from '../friends/service.js';
@@ -24,9 +26,11 @@ import { registerGiftRoutes } from '../gifts/routes.js';
 import { confirmSecretFrom } from '../gifts/safety.js';
 import { GiftService } from '../gifts/service.js';
 import type { GroupService } from '../groups/service.js';
+import { PlusReminders } from '../iap/reminders.js';
 import { registerIapRoutes } from '../iap/routes.js';
 import { IapService } from '../iap/service.js';
 import { assertProductionVerifier, createReceiptVerifier, purchasesOff } from '../iap/verifier.js';
+import { sendEmailJob } from '../jobs/email.js';
 import { registerMaintenanceRoutes } from '../maintenance/routes.js';
 import type { MaintenanceService } from '../maintenance/service.js';
 import type { InboxService } from '../notifications/inbox-service.js';
@@ -46,12 +50,15 @@ import type { WalletService } from '../wallet/service.js';
 import type { XpService } from '../xp/service.js';
 import type { LiveSocial } from './community.js';
 
-/** Profile cosmetics, payment fraud review, purchases from the app stores, and the economy's daily faucet and sink stats. */
+/**
+ * Profile cosmetics, payment fraud review, purchases from the app stores with their billing reminders, and the economy's
+ * daily faucet and sink stats.
+ */
 export function registerPurchases(
   app: FastifyInstance,
   config: AppConfig,
-  deps: { wallet: WalletService; publicUrl: (key: string) => string | null },
-): { economy: EconomyService; subscriptions: IapService | null } {
+  deps: { wallet: WalletService; inbox: InboxService; publicUrl: (key: string) => string | null },
+): { economy: EconomyService; subscriptions: IapService | null; plusReminders: PlusReminders } {
   // The shop is registered with gifts, below the chats a gift is posted in. Profile cosmetics: equipping (access checked
   // on the server) and favourites.
   registerCosmeticsRoutes(app, new CosmeticsService(app.db));
@@ -78,8 +85,23 @@ export function registerPurchases(
   // Economy monitoring: the ledger rolled into daily faucet and sink stats.
   const economy = new EconomyService(app.db);
   registerEconomyRoutes(app, economy);
+  // Reminders before a free week ends or a yearly plan renews (jobs/sweeps.ts). Email goes through the job queue when
+  // there is one, else straight to the provider, so a reminder of a charge never waits on a queue that is not there.
+  let directEmail: EmailService | null = null;
+  const plusReminders = new PlusReminders(app.db, {
+    inbox: deps.inbox,
+    mail: async (email, key) => {
+      if (app.jobs) {
+        await app.jobs.enqueue(sendEmailJob, email, { idempotencyKey: key });
+        return;
+      }
+      directEmail ??= new EmailService(app.db, createEmailProvider(config, app.log));
+      await directEmail.send(email.to, email.template, email.vars, email.locale ?? 'en', { idempotencyKey: key });
+    },
+    log: app.log,
+  });
   // subscriptions at their end are asked about again (jobs/sweeps.ts), when the stores can be asked
-  return { economy, subscriptions: receiptVerifier.refreshSubscription ? iap : null };
+  return { economy, subscriptions: receiptVerifier.refreshSubscription ? iap : null, plusReminders };
 }
 
 /**

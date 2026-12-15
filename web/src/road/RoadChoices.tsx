@@ -5,6 +5,8 @@ export interface RoadOption<T> {
   value: T;
   label: string;
   note?: string;
+  /** the note's language, for a note written in Kurdish whatever the interface */
+  noteLang?: string;
 }
 
 /**
@@ -35,7 +37,11 @@ export function RoadChoices<T extends string | number>({
             <input type="radio" className="road-choice-input" name={name} value={String(o.value)} checked={on} onChange={() => onChange(o.value)} />
             <span className="road-choice-text">
               <span className="road-choice-label">{o.label}</span>
-              {o.note && !chips && <span className="road-choice-note">{o.note}</span>}
+              {o.note && !chips && (
+                <span className="road-choice-note" lang={o.noteLang} dir={o.noteLang ? 'auto' : undefined}>
+                  {o.note}
+                </span>
+              )}
             </span>
             {!chips && <span className="road-choice-mark">{on && <CheckIcon size={18} weight="bold" />}</span>}
           </label>

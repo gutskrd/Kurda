@@ -163,6 +163,41 @@ describe('a friend’s visit to your garden', () => {
   });
 });
 
+describe('learning together, in the reader’s language', () => {
+  const say = (key: TranslationKey, vars?: Record<string, string | number>) => interpolate(TRANSLATIONS.de[key], vars);
+  const from = { fromName: 'Berîvan', fromUserId: 'u2' };
+  const ask = { title: 'Learn together', body: 'Berîvan asked you to learn together.', data: { kind: 'together_ask', circleId: 'c1', ...from } };
+  const reached = { title: 'Goal reached together', body: 'Your circle reached this week’s goal.', data: { kind: 'together_reached', circleId: 'c1' } };
+  const cheer = { title: 'A cheer for you', body: 'Berîvan cheered you on.', data: { kind: 'together_cheer', ...from } };
+
+  it('names who asked or cheered, says a goal reached without a name, and keeps the server’s English line', () => {
+    expect(notificationText(ask, say, 'de')).toEqual({
+      title: say('notifications.togetherAsked.title'),
+      body: say('notifications.togetherAsked.body', { name: 'Berîvan' }),
+    });
+    expect(notificationText(cheer, say, 'de').body).toBe(say('notifications.togetherCheered.body', { name: 'Berîvan' }));
+    const goal = { title: say('notifications.togetherReached.title'), body: say('notifications.togetherReached.body') };
+    expect(notificationText(reached, say, 'de')).toEqual(goal);
+    expect(notificationText(ask, say, 'en')).toEqual({ title: ask.title, body: ask.body });
+  });
+
+  it('keeps the server’s line for an ask or a cheer it cannot name', () => {
+    const nameless = { ...cheer, data: { kind: 'together_cheer', fromName: '  ' } };
+    expect(notificationText(nameless, say, 'de')).toEqual({ title: cheer.title, body: cheer.body });
+    expect(notificationText({ ...ask, data: { kind: 'together_ask', circleId: 'c1' } }, say, 'ku')).toEqual({ title: ask.title, body: ask.body });
+  });
+
+  it('opens learning together from each, as a push does', async () => {
+    const f = fakes();
+    for (const item of [ask, reached, cheer]) await followDeepLink(resolveDeepLink(item.data)!, f.navigation, f.client);
+    expect(f.went).toEqual([
+      ['Together', undefined],
+      ['Together', undefined],
+      ['Together', undefined],
+    ]);
+  });
+});
+
 describe('a group’s news, in the reader’s language', () => {
   const say = (key: TranslationKey, vars?: Record<string, string | number>) => interpolate(TRANSLATIONS.de[key], vars);
   const news = (data: Record<string, unknown>) =>
@@ -199,5 +234,29 @@ describe('a group’s news, in the reader’s language', () => {
     expect(resolveDeepLink({ kind: 'group_banned', groupId: 'g1', groupName: 'Newroz' })).toEqual({ screen: 'GroupThread', params: { groupId: 'g1', name: 'Newroz' } });
     // Removed, they are out of it: the line is read where it is and opens nothing that would only say "not found".
     expect(resolveDeepLink({ kind: 'group_removed', groupId: 'g1', groupName: 'Newroz' })).toBeNull();
+  });
+});
+
+describe('Hevalo+ reminders, in the reader’s language', () => {
+  const say = (key: TranslationKey, vars?: Record<string, string | number>) => interpolate(TRANSLATIONS.de[key], vars);
+  const at = '2026-12-20T10:00:00.000Z';
+  const date = new Date(at).toLocaleDateString('de', { day: 'numeric', month: 'long', year: 'numeric' });
+  const ends = { title: 'Your free week ends soon', body: 'Cancel before then.', data: { kind: 'plus_trial_ends', at, plan: 'yearly', platform: 'ios' } };
+  const renews = { title: 'Your Hevalo+ year renews soon', body: 'Nothing to do.', data: { kind: 'plus_renews', at, plan: 'yearly', platform: 'android' } };
+
+  it('says the day in the reader’s own words, and keeps the server’s line when the day is missing', () => {
+    expect(notificationText(ends, say, 'de')).toEqual({ title: say('notifications.plusTrialEnds.title', { date }), body: say('notifications.plusTrialEnds.body') });
+    expect(notificationText(renews, say, 'de')).toEqual({ title: say('notifications.plusRenews.title', { date }), body: say('notifications.plusRenews.body') });
+    const dateless = { ...ends, data: { kind: 'plus_trial_ends', at: 'soon' } };
+    expect(notificationText(dateless, say, 'de')).toEqual({ title: ends.title, body: ends.body });
+  });
+
+  it('opens Hevalo+, where the plan is managed, as a push does', async () => {
+    const f = fakes();
+    for (const item of [ends, renews]) await followDeepLink(resolveDeepLink(item.data)!, f.navigation, f.client);
+    expect(f.went).toEqual([
+      ['Plus', undefined],
+      ['Plus', undefined],
+    ]);
   });
 });

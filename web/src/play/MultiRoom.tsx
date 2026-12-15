@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import type { MultiGame, MultiResult, MultiSeat, MultiView } from '@kurda/shared';
+import { hostSitsOut, playedView, playerRoom, watchesAsHost, type MultiGame, type MultiResult, type MultiSeat, type MultiView } from '@kurda/shared';
 import { Button } from '../components/Button';
 import { ConfirmButton } from '../components/ConfirmButton';
 import { TrophyIcon } from '../components/icons';
@@ -19,6 +19,7 @@ import { TeamPicker } from './TeamPicker';
 import { playError } from './playApi';
 import { useQuietInvites } from './quietInvites';
 import type { GameViewHandle } from './useGameView';
+import './multi-room.css';
 
 /** "You", Hevalo, a friend's name, or "Player 3": a seat's name in a multiplayer learning game. */
 export function multiSeatName(p: Pick<MultiSeat, 'seat' | 'name' | 'isMe' | 'bot'>, t: Translate): string {
@@ -52,6 +53,8 @@ export interface GameRoomProps<Board> {
   verdict?: (view: MultiView<Board>) => { won: boolean; label: string } | null;
   /** A place's score in the game's words ("Words: 12"). */
   scoreOf: (result: MultiResult, view: MultiView<Board>) => string;
+  /** The room tells a host who only runs the game that they are watching; false where the board says so itself. */
+  hostNote?: boolean;
 }
 
 /**
@@ -71,6 +74,7 @@ export function GameRoom<Board>({
   ending,
   verdict,
   scoreOf,
+  hostNote = true,
 }: GameRoomProps<Board>): React.JSX.Element {
   const t = useT();
   const navigate = useNavigate();
@@ -130,7 +134,15 @@ export function GameRoom<Board>({
             onRemove={(seat) => control('remove', { seat })}
           />
         ) : (
-          <LobbyRoster players={view.players} max={view.maxPlayers} canRemove={view.isHost} onRemove={(seat) => control('remove', { seat })} game={game} gameId={id} />
+          <LobbyRoster
+            players={view.players}
+            max={playerRoom(view)}
+            hostPlays={!hostSitsOut(view)}
+            canRemove={view.isHost}
+            onRemove={(seat) => control('remove', { seat })}
+            game={game}
+            gameId={id}
+          />
         )}
         {view.isHost && <InvitedList game={game} lobbyId={id} room={room_} headingLevel={2} />}
         {notice && (
@@ -154,6 +166,9 @@ export function GameRoom<Board>({
     );
   }
 
+  // A host who only runs the game sees the board as someone watching it.
+  const played = playedView(view);
+
   if (view.status === 'active') {
     return (
       <div className="match-play mp-room">
@@ -162,7 +177,12 @@ export function GameRoom<Board>({
             {t(view.players.some((p) => p.isHost && !p.gone) ? 'play.room.standIn' : 'play.room.standInLeft')}
           </p>
         )}
-        {playing(view)}
+        {hostNote && watchesAsHost(view) && (
+          <p className="mp-standin" role="status">
+            {t('play.room.watching')}
+          </p>
+        )}
+        {playing(played)}
         {view.me !== null && (
           <div className="mp-leave">
             <ConfirmButton
@@ -181,11 +201,11 @@ export function GameRoom<Board>({
   // Finished.
   const mine = view.results?.find((r) => r.seat === view.me?.seat);
   const others = view.players.filter((p) => !p.isMe && !p.bot);
-  const own = verdict?.(view) ?? null;
+  const own = verdict?.(played) ?? null;
   return (
     <div className="match-results mp-room">
       <Verdict won={own ? own.won : mine?.place === 1} label={own?.label ?? (mine?.place === 1 ? t('games.youWon') : t('play.room.over'))} />
-      {ending?.(view)}
+      {ending?.(played)}
       <span ref={readPast} className="mp-read-past" aria-hidden="true" />
       <RankList label={t('play.room.results')}>
         {(view.results ?? []).map((r) => {

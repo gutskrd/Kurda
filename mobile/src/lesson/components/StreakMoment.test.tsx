@@ -165,6 +165,15 @@ describe('the kept streak', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'See you tomorrow' }));
     expect(onContinue).toHaveBeenCalledTimes(1);
   });
+
+  it('asks for tomorrow on a learner’s very first streak day, goal done or not, and goes on with it', async () => {
+    const onContinue = vi.fn();
+    show({ current: 1, longest: 1, daysLearned: 1, recent: [] }, true, onContinue);
+    await card();
+    expect(screen.queryByRole('button', { name: 'See you tomorrow' })).toBeNull();
+    fireEvent.click(await screen.findByRole('button', { name: 'I’ll be back tomorrow' }));
+    await waitFor(() => expect(onContinue).toHaveBeenCalledTimes(1));
+  });
 });
 
 /** What screen readers are told, in order. */
@@ -365,7 +374,11 @@ describe('the card coming alive', () => {
       expect(opacity(screen.getByTestId('streak-onward'))).toBe(1);
       expect(shown.getByTestId('streak-medal-turn').style.transform).toContain('scaleY(1)');
       expect(felt).toEqual(['celebrate']);
+      // Long enough after the first tap that a press would be felt again, as on a slow phone.
+      const later = Date.now() + 2_000;
+      const clock = vi.spyOn(Date, 'now').mockReturnValue(later);
       fireEvent.click(shown.getByTestId('streak-card'));
+      clock.mockRestore();
       expect(felt).toEqual(['celebrate']);
     } finally {
       stop();

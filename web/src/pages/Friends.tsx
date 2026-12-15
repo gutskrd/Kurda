@@ -11,6 +11,7 @@ import { useT } from '../i18n/I18nProvider';
 import { PlayWithButton } from '../play/PlayButtons';
 import type { UserSummary } from '../lib/types';
 import { LinkButton } from '../components/Button';
+import { TogetherLink } from '../together/TogetherCard';
 import { SearchIcon } from '../components/icons';
 import { useRail } from '../social/RailProvider';
 import { RequestTicket } from '../social/FriendTickets';
@@ -124,6 +125,7 @@ export function Friends(): React.JSX.Element {
           {t('rail.findPeople')}
         </LinkButton>
       </div>
+      {yours.length > 0 && <TogetherLink />}
 
       {err && (
         <div className="msg msg-error" role="alert">

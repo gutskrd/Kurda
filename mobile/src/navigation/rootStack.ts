@@ -1,19 +1,20 @@
 import type { CompositeNavigationProp, NavigatorScreenParams } from '@react-navigation/native';
 import type { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import type { AlphabetScript, GameDialect, PlusPlanId, PracticeMode, ProverbRoundMode } from '@kurda/shared';
+import type { AlphabetScript, GameDialect, PlusFrom, PlusPlanId, PracticeMode, ProverbRoundMode } from '@kurda/shared';
 import type { LearnView, MessagesView } from './tabs';
 import type { SettingsPageKey } from '../settings/SettingsPageScreen';
 import type { WhatsNewPrompt } from '../composer/whatsNew';
 
 /**
  * The four tabs and their params. Home takes the half and kind of the wall to open on (a link, or the menu); Learn
- * takes the view to open on, so `hevalo://play` lands on Games, and an invite link's `code` for Join with a code;
+ * takes the view to open on, so `hevalo://play` lands on Games, an invite link's `code` for Join with a code, and
+ * `editRoad` to open the road's sheet, as Home's welcome back asks;
  * Messages takes its view too, so a notification's banner or push opens Activity.
  */
 export type TabParamList = {
   Home: { section?: string; kind?: string } | undefined;
-  Learn: { view?: LearnView; code?: string } | undefined;
+  Learn: { view?: LearnView; code?: string; editRoad?: boolean } | undefined;
   Messages: { view?: MessagesView } | undefined;
   Profile: undefined;
   /** The "+" in the middle of the system bar: never shown, since pressing it opens the composer over the tabs. */
@@ -41,8 +42,11 @@ export type RootStackParamList = {
   NextLesson: undefined;
   /** The units this phone keeps for offline use, whose lessons open from here with no connection (offline/DownloadsScreen). */
   Downloads: undefined;
-  /** Hevalo+: what members get, the plans and their checkout (plus/PlusScreen); `plan` is the one chosen as it opens. */
-  Plus: { plan?: PlusPlanId } | undefined;
+  /**
+   * Hevalo+: what members get, the plans and their checkout (plus/PlusScreen); `plan` is the one chosen as it opens, and
+   * `from` the feature that led there, whose reason is told first.
+   */
+  Plus: { plan?: PlusPlanId; from?: PlusFrom } | undefined;
   /**
    * A practice session, started at once. `exerciseIds`: practise these rather than what is due; `mode`: another kind of
    * practice from the hub, with `unitId` for a unit's review; `sessionId`: a review left part-way through, resumed.
@@ -188,6 +192,8 @@ export type RootStackParamList = {
   Garden: { seeds?: boolean } | undefined;
   /** A friend's garden, to look round, leave a warm word in and water (garden/FriendGardenScreen). */
   FriendGarden: { userId: string };
+  /** Learning together: circles with a shared weekly goal, and friends' milestones to cheer (together/TogetherScreen). */
+  Together: undefined;
   /** One word set; `set` is checked where the screen is drawn, since a link can carry anything. */
   WordSet: { set: string; script?: AlphabetScript };
   Saved: undefined;

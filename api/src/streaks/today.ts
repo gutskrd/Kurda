@@ -16,6 +16,8 @@ export interface TodayView extends TodayWeek {
    * this week instead, until a teen turns streak reminders on or a child's parent allows reminders.
    */
   dailyStreak: boolean;
+  /** The last day with a finished lesson or practice ('YYYY-MM-DD' in the learner's zone), so an app can tell a return after a gap. */
+  lastLearnedOn: string | null;
 }
 
 interface AccountRow {
@@ -95,6 +97,7 @@ export class TodayService {
       badge,
       streak,
       dailyStreak: row?.daily_streak ?? false,
+      lastLearnedOn,
       daily: dailyRewardView(
         { cycleDay: row?.cycle_day ?? 0, lastClaimOn: row?.last_claim_on ?? null },
         today,

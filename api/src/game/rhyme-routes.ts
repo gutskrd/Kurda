@@ -1,4 +1,3 @@
-import { dailyPlayFor } from '../plus/daily-play.js';
 import type { FastifyInstance } from 'fastify';
 import { zodRoutes } from '../plugins/zod-provider.js';
 import { z } from 'zod';
@@ -39,9 +38,7 @@ export function registerRhymeRoutes(
     // a round is a row and several reads: thirty a minute is more than anyone plays
     { schema: { body: startBody }, config: { rateLimit: { max: 30, windowMs: 60_000 } }, preHandler: requireAuth },
     async (req, reply) => {
-      const { dialect } = req.body;
-      const userId = req.user!.id;
-      const res = await dailyPlayFor(server).around(userId, 'rhyme', () => rhyme.startTraining(userId, dialect), (r) => r.ok);
+      const res = await rhyme.startTraining(req.user!.id, req.body.dialect);
       if (!res.ok) {
         return reply.code(503).send({ code: 'EMPTY_LEXICON', message: 'no words available for play' });
       }

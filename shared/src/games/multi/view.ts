@@ -62,6 +62,8 @@ export interface MultiView<Board = unknown, Settings = unknown> {
   teams: number;
   /** the viewer is the host */
   isHost: boolean;
+  /** the host plays too; false when they only run the game, keeping its controls without a turn (a quiz night's presenter) */
+  hostPlays: boolean;
   /** the viewer holds the host controls now: the host, or a stand-in while the host is away or gone */
   canControl: boolean;
   /** the host: the viewer's own id when they host, else the host's `seat:N` */
@@ -81,4 +83,30 @@ export interface MultiView<Board = unknown, Settings = unknown> {
 export interface MultiMoveAnswer<Board = unknown, Outcome = unknown, Settings = unknown> {
   view: MultiView<Board, Settings>;
   outcome: Outcome;
+}
+
+/** The host only runs this game: they keep its controls and watch, with no turn and no place. */
+export function hostSitsOut(view: Pick<MultiView, 'hostPlays'>): boolean {
+  // An older server says nothing, and its hosts all played but a quiz night's presenter, whose board says so itself.
+  return view.hostPlays === false;
+}
+
+/** The viewer is a host who only runs the game, so the board treats them as one watching. */
+export function watchesAsHost(view: Pick<MultiView, 'hostPlays' | 'isHost'>): boolean {
+  return view.isHost && hostSitsOut(view);
+}
+
+/** The view as the board should take it: a host who only runs the game has no seat at the table. */
+export function playedView<V extends Pick<MultiView, 'hostPlays' | 'isHost' | 'me'>>(view: V): V {
+  return watchesAsHost(view) ? { ...view, me: null } : view;
+}
+
+/** The seats a room has for players, the host's own left out when they only run the game. */
+export function playerRoom(view: Pick<MultiView, 'hostPlays' | 'maxPlayers'>): number {
+  return Math.max(0, view.maxPlayers - (hostSitsOut(view) ? 1 : 0));
+}
+
+/** Those playing among the seats listed: everyone present but a host who only runs the game. */
+export function playersAt<S extends Pick<MultiSeat, 'isHost' | 'gone'>>(view: Pick<MultiView, 'hostPlays'>, seats: readonly S[]): S[] {
+  return seats.filter((p) => !p.gone && !(p.isHost && hostSitsOut(view)));
 }

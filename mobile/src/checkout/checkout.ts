@@ -110,6 +110,8 @@ function refusalOf(error: ApiError): { pending: true } | { trouble: CheckoutTrou
     case 'PURCHASE_PENDING':
       return { pending: true };
     case 'OTHER_ACCOUNT':
+    // a plan the store shared from a relative's purchase is theirs, as one bought on another account is
+    case 'SHARED_PLAN':
       return { trouble: 'otherAccount' };
     case 'PURCHASE_NOT_ALLOWED':
       return { trouble: 'notAllowed' };

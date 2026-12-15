@@ -32,7 +32,8 @@ never bought, given, traded or turned into Zêr or money (`docs/garden.md`).
   league promotion pays 25 Zêr (was 10 Gewher), a tournament win 125 Zêr (was 50 Gewher).
 - **The move to 100 Zêr to the euro.** Every Zêr price and earning was halved and rounded to a tidy 5. Balances were
   not: nobody's number went down, and what early learners saved buys twice as much, as a thank-you.
-- **Nothing random is sold.** No paid chests, wheels or packs with unknown contents. Free rewards may vary in size.
+- **Nothing random is sold.** No paid chests, wheels or packs with unknown contents. Free rewards may vary in size
+  within a range shown before the chest opens; for anyone not known to be an adult they hold one fixed amount instead.
 - **Looks only.** Zêr never buys XP, answers, streak protection, league places or quiz advantages.
 
 ## Earning
@@ -45,7 +46,7 @@ only to an account the server knows is an adult and only while Hevalo+ is on sal
 |---|---|
 | Daily Zêr (the 7-day cycle) | 5, 10, 10, 15, 15, 20, 50 |
 | Members' box, once each paid month | 1,000 Zêr, 3 bouquets of roses (Desteya gulan) to give free, that month's members-only icon or background |
-| Daily quest chests | common 6–10, rare 10–20, epic 20–35 |
+| Daily quest chests | common 6–10, rare 10–20, epic 20–35; fixed 8, 15, 28 for a member not known to be an adult |
 | Tree harvest | 15 |
 | Streak milestones: 7, 14, 30, 60, 100, 200, 365 days | 40, 60, 120, 150, 250, 400, 800 |
 | Wins against other people (online games and quiz nights, rooms of 2+ accounts) | 10 a win, 3 paid wins a day |
@@ -73,8 +74,11 @@ nothing locks: starting the lesson again is always free, and a potion fills ever
 There is one potion, found in quest chests (a rare or an epic chest holds one) or bought for 60 gems, for everyone
 alike, members and children too. A learner holds at most three; one found beyond that is not kept, and none is sold
 past it. Potions are never sold for Zêr or money, never turned into Zêr or given away, and Hevalo+ adds none. Practice, reviews and tests to jump ahead have no hearts.
-A lesson played offline keeps its hearts on the phone, where no potion works, so one whose hearts ran out there is
-started again rather than counted. Apps too old to show hearts get lessons without them.
+A learner's first seven days have no hearts at all, so the first week is spent finding a rhythm rather than running
+out; lessons started from the eighth day have them. A child's profile never has hearts. A lesson played offline keeps
+its hearts on the phone, where no potion works, so one whose hearts ran out there is started again rather than
+counted; a unit downloaded in the first week, or by a child, is played without them. Apps too old to show hearts get
+lessons without them.
 
 ## Spending
 
@@ -113,8 +117,9 @@ started again rather than counted. Apps too old to show hearts get lessons witho
   same bundles and prices without them. A child's profile buys nothing.
 
 Streak restore is no longer bought: a member gets one free restore a month (as today), and anyone wins a broken streak
-back by finishing three lessons or practice sessions in one day within the three-day window. A price of 500 Zêr or
-more needs a second admin's approval.
+back by finishing three lessons or practice sessions on any of the three days it can be restored. Every learner's
+first lesson also brings two streak freezes, and in their first month anyone has room for two; after it, two remain a
+member's. A price of 500 Zêr or more needs a second admin's approval.
 
 ## Gifts
 
@@ -150,10 +155,10 @@ more needs a second admin's approval.
 | Plan | Price | A month | Store id |
 |---|---|---|---|
 | 1 month | €12.49 | €12.49 | `app.hevalo.plus.monthly` |
-| 12 months, shown as popular and chosen first | €77.99 (€149.88 at the monthly price) | €6.50 | `app.hevalo.plus.yearly` |
-| 6 months | €46.99 | €7.83 | `app.hevalo.plus.halfyear` |
+| 12 months, chosen first for someone learning on their own, marked with its saving (47%) | €77.99 (€149.88 at the monthly price) | €6.50 | `app.hevalo.plus.yearly` |
+| 6 months, still renewing for those who have it but no longer offered | €46.99 | €7.83 | `app.hevalo.plus.halfyear` |
 | Family monthly, up to 6 people | €19.99 | €19.99 | `app.hevalo.family.monthly` |
-| Family yearly, up to 6 people | €179.99 | €15.00 | `app.hevalo.family.yearly` |
+| Family yearly, up to 6 people, chosen first for someone learning with or for family | €179.99 | €15.00 (€2.50 each for six) | `app.hevalo.family.yearly` |
 
 The three plans for one person sit in one store subscription group and each starts with a 7-day free trial, the
 store's introductory offer, which the store gives an account once. The app says "free week" only when the store says
@@ -161,12 +166,27 @@ this account may still have it; otherwise it shows the plain prices. The price e
 full beside its monthly figure, and the crossed-out figure is what the same months cost at the monthly price.
 
 Members get: Zêr from learning and playing (only members earn it), the daily Zêr and the members' box; members-only
-icons and backgrounds to wear, and the royal set (below); two streak freezes and a free restore a month; every game as
-often as they like (anyone else plays each once a day, see Games); bigger quiz rooms (up to 50 players, others 8); lessons and audio downloaded for offline use. Paying is through the
+icons and backgrounds to wear, and the royal set (below); two streak freezes and a free restore a month; bigger quiz
+rooms (up to 50 players, others 8); lessons and audio downloaded for offline use. Paying is through the
 phone stores (renewal terms, restore and manage links on the paywall). The server checks every store receipt and every
 renewal or refund notice with the store itself (`api/src/iap`); the apps never decide who is a member. A store
 subscription makes its buyer a member until its end; a family plan also covers the family its buyer owns, and starts
 one for a buyer in none.
+
+How the page tells it (`PLUS_PAGE_PLANS`, `plusPitch`, `plusPerkOrder` in @kurda/shared plus.ts):
+
+- It offers a year, a month and the family plan. Its headline follows who the learner said the road is for: learning
+  with or for family, a partner or children reads "Learn Kurdish together, on one family plan" with the family plan
+  chosen; anyone else reads "Take Kurdish with you, in your own style" with the year chosen.
+- Every reason is written as what it changes for the learner, not as a feature name, in the same order: the family
+  plan, hosting and offline first for those learning together; offline and hosting first for those on their own. A page
+  opened from a full quiz room (`?from=host`) or a locked download (`?from=offline`) tells that reason first.
+- Above the reasons it says why there is a paid tier at all: every lesson stays free for everyone, and members pay for
+  the extras that keep it free. Games are free and unlimited for everyone, so they are never a reason to pay.
+- A saving is shown only as the figure the prices give, never "Popular" or "Best value".
+- A free week's terms say the day it will be reminded about: two days before it ends (`PLUS_TRIAL_REMIND_DAYS`), and a
+  yearly plan is reminded ten days before it renews (`PLUS_RENEW_REMIND_DAYS`), by email and in the app's notices, so
+  nobody is charged by surprise.
 
 What keeps it paid for:
 
@@ -218,13 +238,10 @@ on, if that is still the member's own. A member who returns puts the set on agai
 
 ## Games
 
-Anyone plays each game on the Games page once a day for free; members play as often as they like. The count is kept
-per UTC day on the server (`api/src/plus/daily-play.ts`, @kurda/shared daily-play.ts). Starting a round, hosting a game
-with friends and offering a rematch use that game's play for the day; going back to a round already started and joining
-someone else's game never do, so a friend without Hevalo+ can always join. A start that fails hands the play back. The
-Games page postmarks a game once its free round is played and says when new ones come, with the way to Hevalo+ only for
-a known adult who is not a member. Without Redis nothing is counted, as with every daily ceiling, and
-`DAILY_FREE_PLAY=false` turns the count off; it is off by default only under tests.
+Every game on the Games page is free and unlimited for everyone, members or not: nothing counts rounds, and starting,
+hosting, a rematch or joining a friend's game never asks for Hevalo+. Peyvok's word of the day stays one a day for each
+difficulty and dialect, as the puzzle is; its practice words are there as often as anyone likes. Older phone apps still ask
+`GET /me/daily-plays` before offering a game, and it tells them every game is open.
 
 ## Quiz nights
 

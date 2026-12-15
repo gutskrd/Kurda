@@ -29,9 +29,10 @@ import { exerciseSeed } from '../content/exercises.js';
 import { varietyOf } from '../content/item-words.js';
 import { answerCheckIn, checkAnswerIn, learnerLang, lessonLangColumns, lessonText, lessonTextOrNull, sessionLang, titleIn } from '../content/lesson-i18n.js';
 import type { ExerciseType } from '../content/repository.js';
-import { SESSION_TTL_HOURS, type LessonSessionService, type SessionResults } from '../content/sessions.js';
+import { SESSION_TTL_HOURS, heartsDueSql, type LessonSessionService, type SessionResults } from '../content/sessions.js';
 import { modelAudiosAfterAnswer, recordingSizes } from '../lessonaudio/delivery.js';
 import { assertNotPaused, countOfflineMinutes } from '../parental/supervision.js';
+import { exerciseForRating, rateFirstAnswer } from '../review/difficulty.js';
 import { ReviewService, feedsReview } from '../review/service.js';
 import { qualityFromVerdict } from '../review/sm2.js';
 
@@ -79,8 +80,8 @@ export class OfflineService {
    */
   async download(userId: string, unitId: string): Promise<OfflineUnit> {
     const [who] = await Promise.all([
-      this.pool.query<{ plus_until: Date | null; lesson_locale: string | null; app_locale: string | null }>(
-        `SELECT ${premiumUntilSql('u')} AS plus_until, ${lessonLangColumns('u')} FROM users u WHERE u.id = $1`,
+      this.pool.query<{ plus_until: Date | null; hearts_due: boolean; lesson_locale: string | null; app_locale: string | null }>(
+        `SELECT ${premiumUntilSql('u')} AS plus_until, ${heartsDueSql('u')} AS hearts_due, ${lessonLangColumns('u')} FROM users u WHERE u.id = $1`,
         [userId],
       ),
       assertNotPaused(this.pool, userId),
@@ -160,6 +161,7 @@ export class OfflineService {
       dialect: unit.dialect,
       lessonLang: shownLang,
       downloadedAt: saved.rows[0]!.created_at.toISOString(),
+      hearts: me.hearts_due,
       lessons: out,
       audio,
       bytes,
@@ -178,9 +180,9 @@ export class OfflineService {
     const before = await this.counted(userId, attempt.attemptId);
     if (before) return { duplicate: true, results: await this.sessions.complete(before, userId) };
 
-    const found = await this.pool.query<{ lesson_ids: string[]; lesson_lang: string; created_at: Date; dialect: string | null; lesson_there: boolean }>(
-      `SELECT d.lesson_ids, d.lesson_lang, d.created_at, c.dialect, EXISTS (SELECT 1 FROM lessons l WHERE l.id = $3) AS lesson_there
-         FROM offline_downloads d JOIN units u ON u.id = d.unit_id JOIN courses c ON c.id = u.course_id
+    const found = await this.pool.query<{ lesson_ids: string[]; lesson_lang: string; created_at: Date; dialect: string | null; lesson_there: boolean; hearts_due: boolean }>(
+      `SELECT d.lesson_ids, d.lesson_lang, d.created_at, c.dialect, EXISTS (SELECT 1 FROM lessons l WHERE l.id = $3) AS lesson_there, ${heartsDueSql('me')} AS hearts_due
+         FROM offline_downloads d JOIN units u ON u.id = d.unit_id JOIN courses c ON c.id = u.course_id JOIN users me ON me.id = d.user_id
         WHERE d.id = $1 AND d.user_id = $2`,
       [attempt.downloadId, userId, attempt.lessonId],
     );
@@ -217,8 +219,9 @@ export class OfflineService {
       const result = checkAnswerIn(lang, ex.type, ex.payload, a.answer, exerciseSeed(attempt.downloadId, ex.id), download.dialect);
       graded.set(ex.id, { type: ex.type, verdict: result.verdict, accepted: result.accepted });
     }
-    // no potion works offline, so a lesson whose hearts ran out there was never finished
-    if (attempt.hearts && [...graded.values()].filter((g) => costsHeart(g.type, g.accepted)).length >= LESSON_HEARTS) {
+    // played with hearts and still due them; no potion works offline, so a lesson whose hearts ran out was never finished
+    const hearts = attempt.hearts === true && download.hearts_due;
+    if (hearts && [...graded.values()].filter((g) => costsHeart(g.type, g.accepted)).length >= LESSON_HEARTS) {
       throw new AppError('OFFLINE_OUT_OF_HEARTS', 422, 'that lesson ran out of hearts, so it was not finished');
     }
     const minutes = Math.min(OFFLINE_MINUTES_MAX, Math.max(1, Math.ceil((finished.getTime() - started.getTime()) / 60_000)));
@@ -230,7 +233,7 @@ export class OfflineService {
       const session = await client.query<{ id: string }>(
         `INSERT INTO lesson_sessions (user_id, lesson_id, total_count, correct_count, expires_at, lesson_lang, with_hearts)
          VALUES ($1, $2, $3, $4, now() + ($5 || ' hours')::interval, $6, $7) RETURNING id`,
-        [userId, attempt.lessonId, exercises.rowCount, [...graded.values()].filter((g) => g.accepted).length, String(SESSION_TTL_HOURS), lang, attempt.hearts === true],
+        [userId, attempt.lessonId, exercises.rowCount, [...graded.values()].filter((g) => g.accepted).length, String(SESSION_TTL_HOURS), lang, hearts],
       );
       const id = session.rows[0]!.id;
       // the attempt's id is the gate: a second sending waits here for the first to commit, then finds its session
@@ -250,6 +253,12 @@ export class OfflineService {
         );
         for (const [exerciseId, g] of graded) {
           if (feedsReview(g.type)) await this.reviews.record(userId, exerciseId, qualityFromVerdict(g.verdict, g.accepted), now, client);
+        }
+        // in exercise order, so syncs by two learners never wait on each other's exercises (`rateFirstAnswer`)
+        for (const exerciseId of [...graded.keys()].sort()) {
+          const g = graded.get(exerciseId)!;
+          const rating = feedsReview(g.type) ? await exerciseForRating(client, exerciseId) : null;
+          if (rating) await rateFirstAnswer(client, userId, rating, g.accepted);
         }
         await countOfflineMinutes(client, userId, started, minutes);
         await client.query('COMMIT');
