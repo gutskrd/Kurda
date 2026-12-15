@@ -8,6 +8,7 @@
  * left in place if it fails. Shop files carry the shop's order number (`made-06-gola-sin.webp`), so it is kept beside the
  * key; the legends' covers are not for sale and are named for their legend (`story-kawa.webp`).
  */
+import type { HueName } from './hues.js';
 import { fnv1a } from './stable-hash.js';
 
 export interface StoryCover {
@@ -21,6 +22,8 @@ export interface StoryCover {
   en: string;
   /** a painted scene, or a woven kilim */
   kind: 'scene' | 'kilim';
+  /** the hue its painting is mostly in, for the stamp it is set in */
+  hue: HueName;
 }
 
 /** One of the seven kilims: a cover like any other, and the default for a story without one. */
@@ -30,58 +33,59 @@ export interface StoryRug extends StoryCover {
   ground: string;
 }
 
-const cover = (n: number, key: string, ku: string, en: string): StoryCover => ({
+const cover = (n: number, key: string, ku: string, en: string, hue: HueName): StoryCover => ({
   key,
   file: `made-${String(n).padStart(2, '0')}-${key}.webp`,
   ku,
   en,
   kind: 'scene',
+  hue,
 });
 
 /** A cover painted for one legend, not sold in the shop, so its file is named for it rather than numbered. */
-const legend = (key: string, ku: string, en: string): StoryCover => ({ key, file: `story-${key}.webp`, ku, en, kind: 'scene' });
+const legend = (key: string, ku: string, en: string, hue: HueName): StoryCover => ({ key, file: `story-${key}.webp`, ku, en, kind: 'scene', hue });
 
 /** A kilim, with the colour that stands for it. */
-const rug = (n: number, key: string, ku: string, en: string, ground: string): StoryRug => ({ ...cover(n, key, ku, en), kind: 'kilim', ground });
+const rug = (n: number, key: string, ku: string, en: string, ground: string, hue: HueName): StoryRug => ({ ...cover(n, key, ku, en, hue), kind: 'kilim', ground });
 
 /** The seven kilims, in the shop's order. */
 export const STORY_RUGS: readonly StoryRug[] = [
-  rug(21, 'kilima-sor', 'Kilîma Sor', 'Red kilim', '#926351'),
-  rug(22, 'kilima-mor', 'Kilîma Mor', 'Purple kilim', '#8f655a'),
-  rug(23, 'kilima-zer', 'Kilîma Zer', 'Gold kilim', '#936e4e'),
-  rug(24, 'kilima-kesk', 'Kilîma Kesk', 'Green kilim', '#886f54'),
-  rug(25, 'kilima-sin', 'Kilîma Şîn', 'Blue kilim', '#95776a'),
-  rug(26, 'kilima-gulan', 'Kilîma Gulan', 'Rose kilim', '#ac917e'),
-  rug(27, 'kilima-seve', 'Kilîma Şevê', 'Night kilim', '#2a2b37'),
+  rug(21, 'kilima-sor', 'Kilîma Sor', 'Red kilim', '#926351', 'red'),
+  rug(22, 'kilima-mor', 'Kilîma Mor', 'Purple kilim', '#8f655a', 'violet'),
+  rug(23, 'kilima-zer', 'Kilîma Zer', 'Gold kilim', '#936e4e', 'gold'),
+  rug(24, 'kilima-kesk', 'Kilîma Kesk', 'Green kilim', '#886f54', 'green'),
+  rug(25, 'kilima-sin', 'Kilîma Şîn', 'Blue kilim', '#95776a', 'blue'),
+  rug(26, 'kilima-gulan', 'Kilîma Gulan', 'Rose kilim', '#ac917e', 'pink'),
+  rug(27, 'kilima-seve', 'Kilîma Şevê', 'Night kilim', '#2a2b37', 'indigo'),
 ];
 
 /** Every cover: the legends' own first, then the shop's in its order, scenes before kilims. */
 export const STORY_COVERS: readonly StoryCover[] = [
-  legend('kawa', 'Kawayê Hesinkar', 'Kawa the blacksmith'),
-  legend('sahmaran', 'Şahmaran', 'The serpent queen'),
-  legend('mem-u-zin', 'Mem û Zîn', 'Mem and Zîn'),
-  legend('siyabend', 'Siyabend û Xecê', 'Siyabend and Xecê'),
-  legend('dimdim', 'Kela Dimdimê', 'The fortress of Dimdim'),
-  cover(1, 'hevalo', 'Hevalo', 'Hevalo violet'),
-  cover(2, 'seva-zozanan', 'Şeva Zozanan', 'Night on the high pastures'),
-  cover(3, 'ezmane-sterkan', 'Ezmanê Stêrkan', 'Sky full of stars'),
-  cover(4, 'heyva-zivin', 'Heyva Zîvîn', 'Silver moon'),
-  cover(5, 'berfa-ciyayan', 'Berfa Çiyayan', 'Snow on the mountains'),
-  cover(6, 'gola-sin', 'Gola Şîn', 'Blue lake'),
-  cover(7, 'ronahiya-bakur', 'Ronahiya Bakur', 'Northern lights'),
-  cover(8, 'bin-erxewanan', 'Binê Erxewanan', 'Under the Judas trees'),
-  cover(9, 'berbang', 'Berbang', 'Daybreak'),
-  cover(10, 'mija-gulan', 'Mija Gulan', 'Rose mist'),
-  cover(11, 'evara-zerin', 'Êvara Zêrîn', 'Golden evening'),
-  cover(12, 'agire-newroze', 'Agirê Newrozê', 'Newroz fire'),
-  cover(13, 'evara-sor', 'Êvara Sor', 'Red evening'),
-  cover(14, 'seva-sor', 'Şeva Sor', 'Red night'),
-  cover(15, 'lalezar', 'Lalezar', 'Tulip field'),
-  cover(16, 'zozan', 'Zozan', 'High pasture'),
-  cover(17, 'bihar', 'Bihar', 'Spring'),
-  cover(18, 'daristana-seve', 'Daristana Şevê', 'Forest at night'),
-  cover(19, 'mij', 'Mij', 'Mist'),
-  cover(20, 'newroz', 'Rengên Newrozê', 'The colours of Newroz'),
+  legend('kawa', 'Kawayê Hesinkar', 'Kawa the blacksmith', 'indigo'),
+  legend('sahmaran', 'Şahmaran', 'The serpent queen', 'gold'),
+  legend('mem-u-zin', 'Mem û Zîn', 'Mem and Zîn', 'violet'),
+  legend('siyabend', 'Siyabend û Xecê', 'Siyabend and Xecê', 'blue'),
+  legend('dimdim', 'Kela Dimdimê', 'The fortress of Dimdim', 'blue'),
+  cover(1, 'hevalo', 'Hevalo', 'Hevalo violet', 'violet'),
+  cover(2, 'seva-zozanan', 'Şeva Zozanan', 'Night on the high pastures', 'indigo'),
+  cover(3, 'ezmane-sterkan', 'Ezmanê Stêrkan', 'Sky full of stars', 'teal'),
+  cover(4, 'heyva-zivin', 'Heyva Zîvîn', 'Silver moon', 'blue'),
+  cover(5, 'berfa-ciyayan', 'Berfa Çiyayan', 'Snow on the mountains', 'blue'),
+  cover(6, 'gola-sin', 'Gola Şîn', 'Blue lake', 'blue'),
+  cover(7, 'ronahiya-bakur', 'Ronahiya Bakur', 'Northern lights', 'teal'),
+  cover(8, 'bin-erxewanan', 'Binê Erxewanan', 'Under the Judas trees', 'pink'),
+  cover(9, 'berbang', 'Berbang', 'Daybreak', 'gold'),
+  cover(10, 'mija-gulan', 'Mija Gulan', 'Rose mist', 'blue'),
+  cover(11, 'evara-zerin', 'Êvara Zêrîn', 'Golden evening', 'gold'),
+  cover(12, 'agire-newroze', 'Agirê Newrozê', 'Newroz fire', 'orange'),
+  cover(13, 'evara-sor', 'Êvara Sor', 'Red evening', 'red'),
+  cover(14, 'seva-sor', 'Şeva Sor', 'Red night', 'red'),
+  cover(15, 'lalezar', 'Lalezar', 'Tulip field', 'red'),
+  cover(16, 'zozan', 'Zozan', 'High pasture', 'green'),
+  cover(17, 'bihar', 'Bihar', 'Spring', 'green'),
+  cover(18, 'daristana-seve', 'Daristana Şevê', 'Forest at night', 'teal'),
+  cover(19, 'mij', 'Mij', 'Mist', 'blue'),
+  cover(20, 'newroz', 'Rengên Newrozê', 'The colours of Newroz', 'orange'),
   ...STORY_RUGS,
 ];
 

@@ -187,7 +187,7 @@ describe('StoriesView', () => {
   });
 
   it('lets the Categories chips share the gaps between them, and a card’s bookmark answer a fingertip inside the card', async () => {
-    testAuth.client = client();
+    testAuth.client = client({ 'GET /stories?category=fable&dialect=kurmanci&limit=24': ok({ stories: [NAN], total: 1 }) });
     renderWithProviders(<StoriesView />);
     await screen.findByRole('heading', { name: 'Categories' });
     // 36 tall, wrapping onto rows 8 apart: half of that every way, so 44 tall by the word plus 8.
@@ -195,7 +195,10 @@ describe('StoriesView', () => {
       expect(reachLimitOf(name)).toEqual({ top: 4, bottom: 4, left: 4, right: 4 });
       expect(reachOf(name)).toEqual({ top: 4, bottom: 4, left: 4, right: 4 });
     }
-    // Drawn at 32 over the cover, 14 in from the corner: 8 every way reaches 48 and stays on the card.
+    // The cards are the list behind a category; their bookmark is drawn at 32 over the cover, 14 in from the corner:
+    // 8 every way reaches 48 and stays on the card.
+    fireEvent.click(screen.getByRole('button', { name: 'Animal fables, 1' }));
+    await screen.findByRole('button', { name: 'Nanê Germ' });
     expect(reachOf('Bookmark')).toEqual({ top: 8, bottom: 8, left: 8, right: 8 });
   });
 
@@ -210,23 +213,42 @@ describe('StoriesView', () => {
     await waitFor(() => expect([count('/stories/library?dialect=kurmanci'), count('/story-games/active')]).toEqual([before[0]! + 1, before[1]! + 1]));
   });
 
-  it('opens on the reading so far, then the shelves: continue, featured, recent, categories, bookmarks', async () => {
+  it('opens on the stories begun as a pile, then the reading so far, the shelves of stories not begun, and the categories', async () => {
     testAuth.client = client();
     renderWithProviders(<StoriesView />);
     expect(await screen.findByLabelText(/Your progress\. 1 of 3 stories finished\. Average score on story questions: 80%/)).toBeTruthy();
     const headings = screen.getAllByRole('heading').map((h) => h.textContent);
-    expect(headings).toEqual(['Continue reading', 'Featured', 'Recently added', 'Categories', 'Bookmarks', 'Play together']);
-    // A card reads its title in the story's language and shows its facts in the app's.
-    const cards = screen.getAllByRole('button', { name: 'Bajar' });
-    expect(cards[0]!.getAttribute('lang')).toBe('ku');
-    // Its level by a plain name, never the CEFR letter.
-    expect(within(cards[0]!).getByText('Beginner')).toBeTruthy();
-    expect(within(cards[0]!).queryByText('A2')).toBeNull();
-    // The minutes beside the level, and the category whole on its own line.
-    expect(within(cards[0]!).getByText('~2 min')).toBeTruthy();
-    expect(within(cards[0]!).getByText('Village life')).toBeTruthy();
-    fireEvent.click(cards[0]!);
-    expect(navigation.navigate).toHaveBeenCalledWith('StoryReader', { slug: 'bajar' });
+    expect(headings).toEqual(['Continue reading', 'Featured', 'Recently added', 'Bookmarks', 'Categories', 'Play together']);
+    // Begun, Bajar is in the pile with how far in the reader is, and on no shelf.
+    expect(screen.getByTestId('story-stack-progress').textContent).toBe('40% read · 2 min left');
+    expect(screen.queryByRole('button', { name: /^Bajar, (Read|Beginner)$/ })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Bajar, Continue' }));
+    expect(navigation.navigate).toHaveBeenLastCalledWith('StoryReader', { slug: 'bajar' });
+    // Each story not begun stands on the first shelf it belongs to: Nanê Germ with the picks, not again with the newest.
+    const featured = screen.getByTestId('story-shelf-featured');
+    // The open book and its Read button both say so.
+    expect(within(featured).getAllByRole('button', { name: 'Nanê Germ, Read' })).toHaveLength(2);
+    expect(within(screen.getByTestId('story-shelf-recent')).queryByRole('button', { name: /^Nanê Germ/ })).toBeNull();
+    // The open book's level by a plain name, never the CEFR letter, and its minutes.
+    expect(featured.textContent).toContain('Starter · 2 min');
+    expect(featured.textContent).not.toMatch(/\bA1\b/);
+    fireEvent.click(within(featured).getByTestId('story-shelf-featured-read'));
+    expect(navigation.navigate).toHaveBeenLastCalledWith('StoryReader', { slug: 'nane-germ' });
+  });
+
+  it('says so when every story on the shelves is begun, with the way to all of them', async () => {
+    const BEGUN = story({ id: 's2', slug: 'bajar', title: 'Bajar', me: me({ share: 0.4, paragraph: 3 }) });
+    const c = client(
+      { 'GET /stories?dialect=kurmanci&sort=newest&limit=24': ok({ stories: [BEGUN], total: 1 }) },
+      library({ featured: [BEGUN], recent: [BEGUN], continue: [BEGUN], bookmarks: [] }),
+    );
+    testAuth.client = c;
+    renderWithProviders(<StoriesView />);
+    expect(await screen.findByText('You’ve started every story on these shelves.')).toBeTruthy();
+    expect(screen.queryByTestId('story-bookcase')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'All stories' }));
+    expect(await screen.findByText('1 story found')).toBeTruthy();
+    expect(lists(c)).toEqual(['/stories?dialect=kurmanci&sort=newest&limit=24']);
   });
 
   it('gives the legends a shelf of their own after the editors’ picks, named as their category is', async () => {
@@ -236,12 +258,36 @@ describe('StoriesView', () => {
     renderWithProviders(<StoriesView />);
     await screen.findByRole('heading', { name: 'Featured' });
     const headings = screen.getAllByRole('heading').map((h) => h.textContent);
-    expect(headings).toEqual(['Continue reading', 'Featured', 'Legends and history', 'Recently added', 'Categories', 'Bookmarks', 'Play together']);
-    const shelf = screen.getByRole('heading', { name: 'Legends and history' }).parentElement!;
-    // The shelf's name says the category once; no card repeats it.
+    expect(headings).toEqual(['Continue reading', 'Featured', 'Legends and history', 'Recently added', 'Bookmarks', 'Categories', 'Play together']);
+    const shelf = screen.getByTestId('story-shelf-legends');
+    // The shelf's name says the category once; no book repeats it.
     expect(within(shelf).getAllByText('Legends and history')).toHaveLength(1);
-    fireEvent.click(within(shelf).getByRole('button', { name: 'Kawayê Hesinkar' }));
+    expect(within(shelf).getAllByRole('button', { name: 'Kawayê Hesinkar, Read' })).toHaveLength(2);
+    fireEvent.click(within(shelf).getByTestId('story-shelf-legends-read'));
     expect(navigation.navigate).toHaveBeenCalledWith('StoryReader', { slug: 'kmr-kawaye-hesinkar' });
+  });
+
+  it('opens the whole list behind the legends’ and the newest shelves', async () => {
+    const kawa = story({ id: 's9', slug: 'kmr-kawaye-hesinkar', title: 'Kawayê Hesinkar', level: 3, length: 'saga', category: 'legend', cover: 'kawa', me: me() });
+    const legend = { slug: 'legend', name: { en: 'Legends and history', ku: 'Efsane û dîrok' }, position: 2, count: 1 };
+    const c = client(
+      {
+        'GET /stories?category=legend&dialect=kurmanci&limit=24': ok({ stories: [kawa], total: 1 }),
+        'GET /stories?dialect=kurmanci&sort=newest&limit=24': ok({ stories: [BAZAR, kawa], total: 2 }),
+      },
+      library({ legends: [kawa], categories: [...CATEGORIES, legend] }),
+    );
+    testAuth.client = c;
+    renderWithProviders(<StoriesView />);
+    // The picks have no list of their own beyond their shelf.
+    await screen.findByRole('heading', { name: 'Featured' });
+    expect(screen.queryByTestId('story-shelf-featured-all')).toBeNull();
+    fireEvent.click(screen.getByTestId('story-shelf-legends-all'));
+    expect(await screen.findByText('1 story found')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Clear filters' }));
+    fireEvent.click(await screen.findByTestId('story-shelf-recent-all'));
+    expect(await screen.findByText('2 stories found')).toBeTruthy();
+    expect(lists(c)).toEqual(['/stories?category=legend&dialect=kurmanci&limit=24', '/stories?dialect=kurmanci&sort=newest&limit=24']);
   });
 
   it('names the categories it knows in every language from its own words, and one added since from the list', async () => {
@@ -474,14 +520,13 @@ describe('StoriesView', () => {
     expect(await screen.findByLabelText(/Your progress\. 0 of 1 stories finished/)).toBeTruthy();
     expect(chosen()).toEqual(['Soranî']);
     expect(kept()).toBe('sorani');
-    const recent = screen.getByRole('heading', { name: 'Recently added' }).parentElement!;
-    expect(within(recent).getByRole('button', { name: 'بازاڕ' })).toBeTruthy();
-    expect(within(recent).queryByRole('button', { name: 'Nanê Germ' })).toBeNull();
+    const recent = screen.getByTestId('story-shelf-recent');
+    expect(within(recent).getAllByRole('button', { name: 'بازاڕ, Read' })).toHaveLength(2);
+    expect(within(recent).queryByRole('button', { name: /^Nanê Germ/ })).toBeNull();
     expect(screen.queryByRole('heading', { name: 'Featured' })).toBeNull();
     expect(screen.getByRole('button', { name: 'All stories, 1' })).toBeTruthy();
     // What the reader is part-way through is theirs, whatever its variety.
-    const reading = screen.getByRole('heading', { name: 'Continue reading' }).parentElement!;
-    expect(within(reading).getByRole('button', { name: 'Bajar' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Bajar, Continue' })).toBeTruthy();
     expect(pages(c)).toEqual(['/stories/library?dialect=kurmanci', '/stories/library?dialect=sorani']);
 
     // Back again: the previous page shows at once and is re-requested behind it.
@@ -572,59 +617,72 @@ describe('StoriesView', () => {
 
   it('bookmarks at once, asks the server after, and takes it back when the server refuses', async () => {
     const c = client({
+      'GET /stories?dialect=kurmanci&limit=24': ok({ stories: [NAN, BAJAR, BAZAR], total: 3 }),
       'PUT /stories/s1/bookmark': ok({ bookmarked: true }),
       'DELETE /stories/s3/bookmark': fail({ status: 500, kind: 'server', message: 'no' }),
     });
     testAuth.client = c;
+    renderWithProviders(<StoriesView />);
+    // The bookmarks are on the cards of the whole list.
+    fireEvent.click(await screen.findByRole('button', { name: 'All stories, 3' }));
+    await screen.findByText('3 stories found');
     const felt: HapticEvent[] = [];
     const stop = onHaptic((event) => felt.push(event));
-    renderWithProviders(<StoriesView />);
-    await screen.findByRole('heading', { name: 'Featured' });
-    // Nanê Germ is on two shelves; one tap marks both and files it under Bookmarks.
-    const featured = screen.getByRole('heading', { name: 'Featured' }).parentElement!;
-    fireEvent.click(within(featured).getByRole('button', { name: 'Bookmark' }));
+    // One tap on Nanê Germ, first in the list, marks it.
+    fireEvent.click(screen.getAllByRole('button', { name: 'Bookmark' })[0]!);
     expect(felt).toEqual(['tap']);
     await waitFor(() => expect(c.calls.some((call) => call.method === 'PUT' && call.path === '/stories/s1/bookmark')).toBe(true));
-    const bookmarks = screen.getByRole('heading', { name: 'Bookmarks' }).parentElement!;
-    expect(within(bookmarks).getByRole('button', { name: 'Nanê Germ' })).toBeTruthy();
-    expect(screen.getAllByRole('button', { name: 'Bookmarked' }).length).toBeGreaterThanOrEqual(3);
+    expect(screen.getAllByRole('button', { name: 'Bookmarked' })).toHaveLength(2);
     // An active bookmark is the saved yellow; an inactive one the page's quiet ink.
     for (const on of screen.getAllByRole('button', { name: 'Bookmarked' })) expect(fillOf(on)).toBe(NIGHT.saved);
     for (const off of screen.getAllByRole('button', { name: 'Bookmark' })) expect(fillOf(off)).toBe(NIGHT.textSecondary);
 
     // The Soranî story's bookmark cannot be removed: the mark comes back and the refusal shows.
-    const before = screen.getAllByRole('button', { name: 'Bookmarked' }).length;
-    fireEvent.click(within(bookmarks).getAllByRole('button', { name: 'Bookmarked' }).at(-1)!);
-    await waitFor(() => expect(screen.getAllByRole('button', { name: 'Bookmarked' }).length).toBe(before));
-    expect(screen.getByText(/try again|went wrong|could not/i)).toBeTruthy();
+    fireEvent.click(screen.getAllByRole('button', { name: 'Bookmarked' }).at(-1)!);
+    await waitFor(() => expect(screen.getByText(/try again|went wrong|could not/i)).toBeTruthy());
+    expect(screen.getAllByRole('button', { name: 'Bookmarked' })).toHaveLength(2);
     stop();
+
+    // Back on the shelves, both stand on the Bookmarks shelf.
+    fireEvent.click(screen.getByRole('button', { name: 'Clear filters' }));
+    const bookmarks = await screen.findByTestId('story-shelf-bookmarks');
+    const titles = within(bookmarks).getAllByTestId(/^story-book/).map((b) => b.getAttribute('aria-label')!.split(',')[0]);
+    expect(titles.sort()).toEqual(['Nanê Germ', 'بازاڕ']);
   });
 
   it('ends rapid bookmark taps on the last one, sending one request at a time', async () => {
     const answers: ((r: unknown) => void)[] = [];
     const later = () => new Promise((resolve) => answers.push(resolve));
-    const c = client({ 'PUT /stories/s1/bookmark': later, 'DELETE /stories/s1/bookmark': later } as never);
+    const c = client({
+      'GET /stories?dialect=kurmanci&limit=24': ok({ stories: [NAN, BAJAR, BAZAR], total: 3 }),
+      'PUT /stories/s1/bookmark': later,
+      'DELETE /stories/s1/bookmark': later,
+    } as never);
     testAuth.client = c;
     renderWithProviders(<StoriesView />);
-    await screen.findByRole('heading', { name: 'Featured' });
-    const featured = () => screen.getByRole('heading', { name: 'Featured' }).parentElement!;
-    fireEvent.click(within(featured()).getByRole('button', { name: 'Bookmark' }));
-    fireEvent.click(within(featured()).getByRole('button', { name: 'Bookmarked' }));
-    fireEvent.click(within(featured()).getByRole('button', { name: 'Bookmark' }));
-    // On the shelves at once, before any answer, and only the first tap has gone.
-    expect(within(featured()).getByRole('button', { name: 'Bookmarked' })).toBeTruthy();
+    fireEvent.click(await screen.findByRole('button', { name: 'All stories, 3' }));
+    await screen.findByText('3 stories found');
+    // Nanê Germ's mark, first in the list, whichever way it stands.
+    const mark = () => screen.getAllByRole('button', { name: /^Bookmark(ed)?$/ })[0]!;
+    fireEvent.click(mark());
+    fireEvent.click(mark());
+    fireEvent.click(mark());
+    // On the card at once, before any answer, and only the first tap has gone.
+    expect(mark().getAttribute('aria-label')).toBe('Bookmarked');
     const writes = () => c.calls.filter((call) => call.method !== 'GET').map((call) => `${call.method} ${call.path}`);
     expect(writes()).toEqual(['PUT /stories/s1/bookmark']);
     await act(async () => answers[0]!(ok({ bookmarked: true })));
     // The server holds what the last tap wanted, so nothing more is sent.
     expect(writes()).toEqual(['PUT /stories/s1/bookmark']);
-    expect(within(featured()).getByRole('button', { name: 'Bookmarked' })).toBeTruthy();
+    expect(mark().getAttribute('aria-label')).toBe('Bookmarked');
   });
 
   it('names a story’s level in the quiet pill, not in the gold of what is earned', async () => {
-    testAuth.client = client();
+    testAuth.client = client({ 'GET /stories?dialect=kurmanci&limit=24': ok({ stories: [NAN, BAJAR, BAZAR], total: 3 }) });
     renderWithProviders(<StoriesView />);
-    await screen.findByRole('heading', { name: 'Featured' });
+    // On the cards; the books on the shelves print it as dots on their own cloth.
+    fireEvent.click(await screen.findByRole('button', { name: 'All stories, 3' }));
+    await screen.findByText('3 stories found');
     const levels = screen.getAllByText('Starter');
     expect(levels.length).toBeGreaterThan(0);
     for (const level of levels) expect(rgbOf(level.style.color)).toEqual(rgbOf(NIGHT.textSecondary));

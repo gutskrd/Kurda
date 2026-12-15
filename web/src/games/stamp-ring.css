@@ -10,15 +10,37 @@
   /* how far side stamps fade at their most turned: further into a dark page than into a light one */
   --gp-ring-fade: 0.62;
   display: grid;
-  gap: var(--space-4);
+  gap: var(--space-2);
 }
 :root[data-theme='light'] .gp-ring {
   --gp-ring-fade: 0.4;
 }
 
-/* The view spans the phone's screen edge to edge, so the neighbours are cut by the screen and not by the gutter. */
+/*
+ * The view spans the phone's screen edge to edge, so the neighbours are cut by the screen and not by the gutter. Its
+ * sides fade into the page, so the drum seems to go on past them; the fades are the page's own colour laid over the
+ * stamps, since a mask would also cut a stamp turning over above and below.
+ */
 .gp-ring-view {
   position: relative;
+}
+.gp-ring-view::before,
+.gp-ring-view::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  z-index: 1;
+  width: 10%;
+  pointer-events: none;
+}
+.gp-ring-view::before {
+  left: 0;
+  background: linear-gradient(to right, var(--app-bg), transparent);
+}
+.gp-ring-view::after {
+  right: 0;
+  background: linear-gradient(to left, var(--app-bg), transparent);
 }
 @media (max-width: 640px) {
   .gp-ring-view {
@@ -27,12 +49,12 @@
 }
 
 /*
- * The stage leaves room above and below the stamp for its light and for a stamp turning over, whose near edge grows
- * as it comes forward; its own edges fade, so the drum seems to go on past them.
+ * The stage is the stamp's height and the reach of its light, so what is over and under the ring sits close to the
+ * stamp. It cuts the drum at its sides only: a stamp turning over grows above and below it for a moment, uncut.
  */
 .gp-ring-stage {
   position: relative;
-  height: calc(var(--gp-ring-height) * 1.24 + 32px);
+  height: calc(var(--gp-ring-height) + 32px);
   overflow: hidden;
   opacity: 0;
   perspective: var(--gp-ring-depth);
@@ -41,8 +63,12 @@
   user-select: none;
   -webkit-user-select: none;
   -webkit-tap-highlight-color: transparent;
-  -webkit-mask-image: linear-gradient(to right, transparent, #000 10%, #000 90%, transparent);
-  mask-image: linear-gradient(to right, transparent, #000 10%, #000 90%, transparent);
+}
+@supports (overflow: clip) {
+  .gp-ring-stage {
+    overflow-x: clip;
+    overflow-y: visible;
+  }
 }
 .gp-ring-stage:active {
   cursor: grabbing;
@@ -205,7 +231,7 @@
 .gp-ring-arrow {
   position: absolute;
   top: 50%;
-  z-index: 1;
+  z-index: 2;
   display: none;
   place-items: center;
   width: 44px;
@@ -249,11 +275,13 @@
 }
 
 /* ---- every game's cover in a row ----------------------------------------------------- */
+/* A step further from the buttons than they are from the stamp, so the buttons read as the stamp's own. */
 .gp-ring-index {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
   gap: var(--space-1);
+  margin-top: var(--space-2);
   --reach-room-x: 4px;
   --reach-room-y: 4px;
 }

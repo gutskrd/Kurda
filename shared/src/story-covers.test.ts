@@ -5,6 +5,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
 import { describe, expect, it } from 'vitest';
+import { HUE_NAMES } from './hues.js';
 import { STORY_CATEGORY_SLUG_PATTERN, STORY_COVER_MAX } from './stories.js';
 import { STORY_COVERS, STORY_COVER_DIR, STORY_RUGS, storyCover, storyCoverFor, storyCoverPath, storyRugFor } from './story-covers.js';
 
@@ -22,6 +23,8 @@ describe('the story covers', () => {
       expect(c.file).toMatch(new RegExp(`^(made-\\d{2}|story)-${c.key}\\.webp$`));
       expect(c.ku.trim()).not.toBe('');
       expect(c.en.trim()).not.toBe('');
+      // the stamp a story is set in takes its paper from the painting
+      expect(HUE_NAMES).toContain(c.hue);
     }
     // the shop’s are numbered in its order, with no gap
     const shop = STORY_COVERS.filter((c) => c.file.startsWith('made-'));

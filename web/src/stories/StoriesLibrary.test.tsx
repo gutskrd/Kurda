@@ -32,31 +32,31 @@ const cardOf = (title: string, inside: HTMLElement = document.body) => within(in
 const regions = () => screen.getAllByRole('region').map((r) => r.getAttribute('aria-label') ?? document.getElementById(r.getAttribute('aria-labelledby') ?? '')?.textContent ?? '');
 
 describe('the library', () => {
-  it('lays out the shelves in order, each card with its facts', async () => {
+  it('lays out the stories begun as a pile and the rest on shelves, in order, each book with its facts', async () => {
     fakeApi({ 'GET /stories/library': libraryFixture() });
     library();
     await screen.findByRole('region', { name: 'Featured' });
-    const order = ['Your progress', 'Continue reading', 'Featured', 'Recently added', 'Categories', 'Bookmarks'];
+    // What the reader is part-way through leads as a pile of books, then their progress, then the shelves of the rest.
+    const order = ['Continue reading', 'Your progress', 'Featured', 'Bookmarks', 'Categories'];
     expect(regions().filter((n) => order.includes(n))).toEqual(order);
+    // A story begun or finished stands on no shelf of new ones, nor twice on them, and a shelf left empty is not drawn.
+    expect(screen.queryByRole('region', { name: 'Recently added' })).toBeNull();
 
-    const card = cardOf('Şengê û Pengê', shelf('Featured'));
-    expect(within(card).getByRole('link')).toHaveAttribute('href', '/app/learn/stories/senge-u-penge');
-    // A story's words are marked as Kurdish; its level is a plain name with a hover hint, never a CEFR letter.
-    expect(within(card).getByText('Şengê û Pengê')).toHaveAttribute('lang', 'ku');
-    expect(within(card).getByText('Beginner')).toHaveAttribute('title', 'Everyday sentences and short stories');
-    expect(within(card).queryByText('A2')).toBeNull();
-    expect(within(card).getByText('Animal fables')).toBeInTheDocument();
-    expect(within(card).getByText('~4 min')).toBeInTheDocument();
-    expect(within(card).getByText('Read aloud')).toBeInTheDocument();
+    const featured = shelf('Featured');
+    expect(within(featured).getByRole('link', { name: 'Şengê û Pengê, Read' })).toHaveAttribute('href', '/app/learn/stories/senge-u-penge');
+    // A story's words are marked as Kurdish; its level is a plain name, never a CEFR letter.
+    expect(featured.querySelector('.story-book-spine-title')).toHaveAttribute('lang', 'ku');
+    expect(within(featured).getByText('Beginner · ~4 min')).toBeInTheDocument();
+    expect(within(featured).queryByText('A2')).toBeNull();
+    expect(featured.querySelectorAll('.story-book-spine-mark > i.is-on')).toHaveLength(2);
     // A story without a chosen cover lies on its own rug; one with a cover wears its picture.
-    expect(card.querySelector('.story-cover img')).toHaveAttribute('src', `/cosmetics/backgrounds/${storyRugFor('senge-u-penge').file}`);
-    expect(card.querySelector('.story-cover svg')).toBeNull();
-    expect(cardOf('Dara Tûyê', shelf('Bookmarks')).querySelector('.story-cover img')).toHaveAttribute('src', '/cosmetics/backgrounds/made-06-gola-sin.webp');
+    expect(featured.querySelector('.story-book-cover img')).toHaveAttribute('src', `/cosmetics/backgrounds/${storyRugFor('senge-u-penge').file}`);
+    expect(shelf('Bookmarks').querySelector('.story-book-cover img')).toHaveAttribute('src', '/cosmetics/backgrounds/made-06-gola-sin.webp');
 
-    // A story part-read says how long is left, and shows it as a hairline.
-    const started = cardOf('Bazar', shelf('Continue reading'));
-    expect(within(started).getByText('2 min left')).toBeInTheDocument();
-    expect(started.querySelector('.story-card-progress > span')).toHaveStyle({ '--p': '0.5' });
+    // A story part-read leads the pile with how far in the reader is and how long is left.
+    const pile = shelf('Continue reading');
+    expect(within(pile).getByRole('link', { name: 'Bazar, Continue' })).toHaveAttribute('href', '/app/learn/stories/bazar');
+    expect(within(pile).getByText('50% read · 2 min left')).toBeInTheDocument();
   });
 
   it('shows the reader their progress: the ring of stories finished and the average check score', async () => {
@@ -68,28 +68,63 @@ describe('the library', () => {
     expect(screen.getByText('80%')).toBeInTheDocument();
   });
 
-  it('bookmarks a story at once, tells the server, and the Bookmarks shelf follows', async () => {
-    const { calls } = fakeApi({ 'GET /stories/library': libraryFixture(), 'PUT /stories/f1/bookmark': { bookmarked: true }, 'DELETE /stories/b1/bookmark': { bookmarked: false } });
-    library();
-    await screen.findByRole('region', { name: 'Featured' });
-    const mark = within(shelf('Featured')).getByRole('button', { name: 'Bookmark Şengê û Pengê' });
-    await userEvent.click(mark);
-    expect(within(shelf('Featured')).getByRole('button', { name: 'Remove the bookmark on Şengê û Pengê' })).toHaveAttribute('aria-pressed', 'true');
+  it('bookmarks a found story at once, tells the server, and the Bookmarks shelf follows', async () => {
+    const fable = libraryFixture().featured[0]!;
+    const { calls } = fakeApi({
+      'GET /stories/library': libraryFixture(),
+      'GET /stories': { stories: [fable], total: 1 },
+      'PUT /stories/f1/bookmark': { bookmarked: true },
+    });
+    library('/app/learn/stories?category=fable');
+    const card = await waitFor(() => cardOf('Şengê û Pengê'));
+    await userEvent.click(within(card).getByRole('button', { name: 'Bookmark Şengê û Pengê' }));
+    expect(within(card).getByRole('button', { name: 'Remove the bookmark on Şengê û Pengê' })).toHaveAttribute('aria-pressed', 'true');
     await waitFor(() => expect(calls.some((c) => c.method === 'PUT' && c.path === '/stories/f1/bookmark')).toBe(true));
-    expect(within(shelf('Bookmarks')).getByText('Şengê û Pengê')).toBeInTheDocument();
 
-    await userEvent.click(within(shelf('Bookmarks')).getByRole('button', { name: 'Remove the bookmark on Dara Tûyê' }));
-    await waitFor(() => expect(calls.some((c) => c.method === 'DELETE' && c.path === '/stories/b1/bookmark')).toBe(true));
-    expect(within(shelf('Bookmarks')).queryByText('Dara Tûyê')).toBeNull();
+    // Back on the shelves, it stands with the reader's other bookmarks.
+    await userEvent.click(screen.getByRole('button', { name: 'Remove Animal fables' }));
+    const bookmarks = await screen.findByRole('region', { name: 'Bookmarks' });
+    expect(within(bookmarks).getByRole('button', { name: 'Şengê û Pengê, Read' })).toBeInTheDocument();
+    expect(within(bookmarks).getByRole('button', { name: 'Dara Tûyê, Intermediate' })).toBeInTheDocument();
   });
 
   it('puts a refused bookmark back and says so', async () => {
-    fakeApi({ 'GET /stories/library': libraryFixture(), 'PUT /stories/f1/bookmark': refused(500, 'DOWN') });
-    library();
-    await screen.findByRole('region', { name: 'Featured' });
-    await userEvent.click(within(shelf('Featured')).getByRole('button', { name: 'Bookmark Şengê û Pengê' }));
+    const fable = libraryFixture().featured[0]!;
+    fakeApi({ 'GET /stories/library': libraryFixture(), 'GET /stories': { stories: [fable], total: 1 }, 'PUT /stories/f1/bookmark': refused(500, 'DOWN') });
+    library('/app/learn/stories?category=fable');
+    const card = await waitFor(() => cardOf('Şengê û Pengê'));
+    await userEvent.click(within(card).getByRole('button', { name: 'Bookmark Şengê û Pengê' }));
     expect(await screen.findByRole('alert')).toHaveTextContent('The bookmark didn’t save.');
-    expect(within(shelf('Featured')).getByRole('button', { name: 'Bookmark Şengê û Pengê' })).toHaveAttribute('aria-pressed', 'false');
+    expect(within(card).getByRole('button', { name: 'Bookmark Şengê û Pengê' })).toHaveAttribute('aria-pressed', 'false');
+  });
+
+  it('says so when every story on the shelves is begun, and opens all of them from there', async () => {
+    const begun = libraryFixture().continue[0]!;
+    const { calls } = fakeApi({
+      'GET /stories/library': libraryFixture({ featured: [begun], recent: [begun], bookmarks: [] }),
+      'GET /stories': { stories: [begun], total: 1 },
+    });
+    library();
+    await screen.findByRole('region', { name: 'Continue reading' });
+    expect(screen.queryByRole('region', { name: 'Featured' })).toBeNull();
+    expect(screen.getByText('You’ve started every story on these shelves.')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'All stories' }));
+    await waitFor(() => expect(calls.at(-1)?.path).toBe('/stories?dialect=kurmanci&sort=newest&limit=24'));
+  });
+
+  it('opens the whole list behind the legends’ and the newest shelves', async () => {
+    const kawa = listItem({ id: 'k1', slug: 'kmr-kawaye-hesinkar', title: 'Kawayê Hesinkar', level: 3, category: 'legend' });
+    const fresh = listItem({ id: 'n1', slug: 'roj', title: 'Roj' });
+    const fixture = libraryFixture({ legends: [kawa], recent: [fresh] });
+    fixture.categories = fixture.categories.map((c) => (c.slug === 'legend' ? { ...c, count: 1 } : c));
+    const { calls } = fakeApi({ 'GET /stories/library': fixture, 'GET /stories': { stories: [], total: 0 } });
+    library();
+    expect(within(await screen.findByRole('region', { name: 'Featured' })).queryByRole('button', { name: 'See all' })).toBeNull();
+    await userEvent.click(within(shelf('Legends and history')).getByRole('button', { name: 'See all' }));
+    await waitFor(() => expect(calls.at(-1)?.path).toBe('/stories?category=legend&dialect=kurmanci&limit=24'));
+    await userEvent.click(screen.getByRole('button', { name: 'Remove Legends and history' }));
+    await userEvent.click(within(await screen.findByRole('region', { name: 'Recently added' })).getByRole('button', { name: 'See all' }));
+    await waitFor(() => expect(calls.at(-1)?.path).toBe('/stories?dialect=kurmanci&sort=newest&limit=24'));
   });
 
   it('searches as you type, a moment after you stop', async () => {
@@ -174,8 +209,6 @@ describe('the library', () => {
     // A category the app does not know keeps the list's own name: German where it has one, else English.
     expect(within(categories).getByRole('button', { name: /^Gedichte/ })).toBeInTheDocument();
     expect(within(categories).getByRole('button', { name: /^Songs/ })).toBeInTheDocument();
-    // And a card says its category the same way.
-    expect(within(shelf('Empfohlen')).getByText('Tierfabeln')).toBeInTheDocument();
   });
 
   it('lets a visitor browse without personal shelves, and says what signing in adds', async () => {
@@ -253,11 +286,11 @@ describe('the library', () => {
     await waitFor(() => expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuetext', '0 of 1 stories finished'));
     expect(chosen()).toEqual(['Soranî']);
     expect(localStorage.getItem('hevalo.stories.variety')).toBe('sorani');
-    expect(within(shelf('Recently added')).getByText('بازاڕ')).toBeInTheDocument();
+    expect(within(shelf('Recently added')).getByRole('link', { name: 'بازاڕ, Read' })).toBeInTheDocument();
     expect(within(shelf('Recently added')).queryByText('Şengê û Pengê')).toBeNull();
     expect(screen.queryByRole('region', { name: 'Featured' })).toBeNull();
     // What the reader is part-way through is theirs, whatever its variety.
-    expect(within(shelf('Continue reading')).getByText('Bazar')).toBeInTheDocument();
+    expect(within(shelf('Continue reading')).getByRole('link', { name: 'Bazar, Continue' })).toBeInTheDocument();
     expect(pages(calls)).toEqual(['/stories/library?dialect=kurmanci', '/stories/library?dialect=sorani']);
 
     // Back again: the page shown before is there at once, and asked for again behind it.
@@ -302,20 +335,17 @@ describe('the library', () => {
 
   it('gives the legends a shelf of their own after the editors’ picks, named as their category is', async () => {
     const kawa = listItem({ id: 'k1', slug: 'kmr-kawaye-hesinkar', title: 'Kawayê Hesinkar', level: 3, length: 'saga', category: 'legend', cover: 'kawa' });
-    const fixture = libraryFixture({ legends: [kawa] });
+    const fresh = listItem({ id: 'n1', slug: 'roj', title: 'Roj' });
+    const fixture = libraryFixture({ legends: [kawa], recent: [fresh] });
     fixture.categories = fixture.categories.map((c) => (c.slug === 'legend' ? { ...c, count: 1 } : c));
     fakeApi({ 'GET /stories/library': fixture });
     library();
     await screen.findByRole('region', { name: 'Featured' });
     const order = ['Featured', 'Legends and history', 'Recently added'];
     expect(regions().filter((n) => order.includes(n))).toEqual(order);
-    expect(within(shelf('Legends and history')).getByRole('link', { name: /Kawayê Hesinkar/ })).toHaveAttribute('href', '/app/learn/stories/kmr-kawaye-hesinkar');
-    // The shelf's name says what they are once: no card on it says it again.
-    expect(within(shelf('Legends and history')).queryByText('Legends and history', { selector: '.story-card-meta span' })).toBeNull();
-    expect(within(shelf('Legends and history')).getByText('Kawayê Hesinkar').closest('.story-card')!.querySelector('.story-cover img')).toHaveAttribute(
-      'src',
-      '/cosmetics/backgrounds/story-kawa.webp',
-    );
+    const legends = shelf('Legends and history');
+    expect(within(legends).getByRole('link', { name: 'Kawayê Hesinkar, Read' })).toHaveAttribute('href', '/app/learn/stories/kmr-kawaye-hesinkar');
+    expect(legends.querySelector('.story-book-cover img')).toHaveAttribute('src', '/cosmetics/backgrounds/story-kawa.webp');
   });
 
   it('keeps the switch when a variety has no story yet, as the way to the other', async () => {

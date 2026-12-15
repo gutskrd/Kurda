@@ -1,6 +1,5 @@
 import { useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
-  gameEmblemHue,
   ringFront,
   ringLoops,
   ringOffset,
@@ -12,25 +11,31 @@ import {
   stampShapeFor,
   stampSize,
   stampSvg,
-  type GameEmblem,
+  type HueName,
 } from '@kurda/shared';
 import { useT } from '../i18n/I18nProvider';
 import { ChevronIcon } from '../components/icons';
 import { haptic } from '../lib/haptics';
 import { playsMotion } from '../lib/motion';
-import { GameArt } from './GameArt';
-import { GameStamp } from './GameStamp';
 import './stamp-ring.css';
 
-/** A game as the ring shows it, its words already in the reader's language. */
-export interface RingGame {
-  id: GameEmblem;
+/** A stamp on the ring: its key, its name in the reader's language, and the hue of its paper. */
+export interface RingItem {
+  id: string;
   name: string;
-  meaning: string | null;
-  /** What the game is, printed on the back of its stamp. */
-  body: string;
-  /** Who it is played with. */
-  company: string;
+  hue: HueName;
+}
+
+/** What the ring calls itself and its stamps, in the reader's language. */
+export interface RingWords {
+  /** the ring's name, as a group */
+  label: string;
+  /** one stamp, as a slide of the carousel */
+  slide: string;
+  /** the front stamp's button that turns it over */
+  about: (name: string) => string;
+  previous: string;
+  next: string;
 }
 
 /** The room between neighbouring stamps on the drum, from edge to edge. */
@@ -47,28 +52,31 @@ const SPRING = { stiffness: 170, damping: 26 } as const;
 const ARC_GIVE = 0.3;
 
 /**
- * The Games page's stamps on a turning drum (shared stamp-ring.ts): the front stamp faces the reader at full size, its
- * neighbours turn away round the drum and dim, and stamps on the far side show their backs through the gaps. A drag or a
- * flick turns it and it settles on a stamp, with a light tick as each one comes to the front; a horizontal wheel, the
- * arrow keys, the side arrows and the row of covers under it turn it too. Pressing a side stamp brings it round, and
- * pressing the front one turns it over to read what the game is on its back.
+ * The games' stamps on a turning drum (shared stamp-ring.ts). The front one faces the reader at full size, its neighbours
+ * turn away round the drum and dim, and those on the far side show their backs through the gaps. A drag or a flick turns
+ * it and it settles on one, with a light tick as each comes to the front; a horizontal wheel, the arrow keys, the side
+ * arrows and the row of covers under it turn it too. Pressing a side one brings it round, and pressing the front one turns
+ * it over to read about it on its back. The page draws each face, back and small cover.
  *
  * The ring is drawn by writing one transform per frame to the drum and a shade to each stamp, never through React state,
  * so a turn costs no renders until another stamp reaches the front. It follows the carousel pattern for assistive
  * technology: one stamp is shown at a time, the others are hidden, and a change is announced. Under Reduce Motion every
  * turn is a jump.
  */
-export function StampRing({
-  games,
+export function StampRing<T extends RingItem>({
+  items,
   front,
   onFront,
   width,
   dir,
   ready,
-  coverRef,
+  words,
+  face,
+  back,
+  thumb,
   children,
 }: {
-  games: readonly RingGame[];
+  items: readonly T[];
   front: number;
   /** Called as another stamp reaches the front, by any means. */
   onFront: (index: number) => void;
@@ -76,17 +84,22 @@ export function StampRing({
   dir: 'ltr' | 'rtl';
   /** False while the list may still grow, so the stamps wait unseen rather than rearrange in view. */
   ready: boolean;
-  /** The front stamp's cover, for the game page it grows into. */
-  coverRef?: React.Ref<HTMLSpanElement>;
-  /** What goes between the ring and the row of covers: the front game's ways in. */
+  words: RingWords;
+  /** A stamp's face, at the ring's width; `front` says it is the one facing the reader. */
+  face: (item: T, front: boolean) => React.ReactNode;
+  /** The words on a stamp's back. */
+  back: (item: T) => React.ReactNode;
+  /** A stamp's small cover, in the row under the ring. */
+  thumb: (item: T) => React.ReactNode;
+  /** What goes between the ring and the row of covers: what is done with the front stamp. */
   children?: React.ReactNode;
 }): React.JSX.Element {
   const t = useT();
-  const count = games.length;
-  const { height } = stampSize(width, true);
+  const count = items.length;
+  const height = stampSize(width, true).height;
   const step = ringStep(count);
   const radius = ringRadius(width, RING_GAP, count);
-  // A right-to-left reader's next game is on the left.
+  // A right-to-left reader's next stamp is on the left.
   const sign = dir === 'rtl' ? -1 : 1;
   const [flipped, setFlipped] = useState(false);
   const [announced, setAnnounced] = useState(false);
@@ -195,7 +208,8 @@ export function StampRing({
   };
 
   // ---- dragging, flicking and the wheel --------------------------------------------------
-  const drag = useRef<{ id: number; x: number; from: number; moved: boolean; trail: Array<{ at: number; time: number }> } | null>(null);
+  // `caught` says the press stopped a turning ring, which it then only settles, as a scrolling list is caught.
+  const drag = useRef<{ id: number; x: number; from: number; moved: boolean; caught: boolean; trail: Array<{ at: number; time: number }> } | null>(null);
   const swallowClick = useRef(false);
   const stampPx = width * DRAG_STAMP;
 
@@ -203,8 +217,9 @@ export function StampRing({
     // A drag that ended off the ring never got its click, so a new press starts with nothing to swallow.
     swallowClick.current = false;
     if (e.button !== 0 || count < 2) return;
+    const caught = heading.current !== null;
     hold();
-    drag.current = { id: e.pointerId, x: e.clientX, from: position.current, moved: false, trail: [{ at: position.current, time: e.timeStamp }] };
+    drag.current = { id: e.pointerId, x: e.clientX, from: position.current, moved: false, caught, trail: [{ at: position.current, time: e.timeStamp }] };
   };
   const onPointerMove = (e: React.PointerEvent<HTMLDivElement>): void => {
     const d = drag.current;
@@ -230,7 +245,15 @@ export function StampRing({
     const d = drag.current;
     if (!d || d.id !== e.pointerId) return;
     drag.current = null;
-    if (!d.moved) return;
+    if (!d.moved) {
+      // A tap or a page scroll that stopped the ring mid-turn leaves it on the nearest stamp, never between two; the tap
+      // that caught it is not also a press on the stamp under it.
+      if (d.caught || position.current !== Math.round(position.current)) {
+        swallowClick.current = d.caught && !cancelled;
+        settle(ringSettle(position.current, 0, count));
+      }
+      return;
+    }
     swallowClick.current = !cancelled;
     const first = d.trail[0]!;
     const last = d.trail[d.trail.length - 1]!;
@@ -295,7 +318,7 @@ export function StampRing({
   );
 
   const place = (i: number): string => t('pictures.position', { n: i + 1, total: count });
-  const current = games[front];
+  const current = items[front];
   const stageStyle = {
     '--gp-ring-width': `${width}px`,
     '--gp-ring-height': `${height}px`,
@@ -303,7 +326,7 @@ export function StampRing({
   } as React.CSSProperties;
 
   return (
-    <div className="gp-ring" role="group" aria-roledescription={t('games.ring.carousel')} aria-label={t('games.title')} onKeyDown={onKeyDown}>
+    <div className="gp-ring" role="group" aria-roledescription={t('games.ring.carousel')} aria-label={words.label} onKeyDown={onKeyDown}>
       <div className="gp-ring-view">
         <div
           ref={stage}
@@ -317,7 +340,7 @@ export function StampRing({
           onClick={onClick}
         >
           <div ref={drum} className="gp-ring-drum">
-            {games.map((g, i) => {
+            {items.map((g, i) => {
               const isFront = i === front;
               const far = Math.abs(ringOffset(i, front, count)) > 2;
               return (
@@ -327,27 +350,20 @@ export function StampRing({
                     cards.current[i] = el;
                   }}
                   data-ring={i}
-                  className={`gp-ring-card hue-${gameEmblemHue(g.id)}${isFront ? ' is-front' : ''}${isFront && flipped ? ' is-flipped' : ''}${far ? ' is-far' : ''}`}
+                  className={`gp-ring-card hue-${g.hue}${isFront ? ' is-front' : ''}${isFront && flipped ? ' is-flipped' : ''}${far ? ' is-far' : ''}`}
                   style={{ transform: `rotateY(${i * step * sign}deg) translateZ(${radius}px)` }}
                   role="group"
-                  aria-roledescription={t('games.ring.slide')}
+                  aria-roledescription={words.slide}
                   aria-label={`${place(i)}: ${g.name}`}
                   aria-hidden={isFront ? undefined : true}
                 >
                   <div className="gp-ring-flip">
                     <article className="gp-ring-face gp-ring-face--front">
-                      {/* Only the stamp in front moves; the rest rest. */}
-                      <GameStamp game={g.id} name={g.name} meaning={g.meaning} width={width} large moving={isFront} coverRef={isFront ? coverRef : undefined} />
+                      {face(g, isFront)}
                     </article>
                     <div id={`gp-ring-back-${g.id}`} className="gp-ring-face gp-ring-face--back">
                       <span className="gp-ring-back-paper" aria-hidden="true" dangerouslySetInnerHTML={backPaper} />
-                      <div className="gp-ring-back-words">
-                        <p className="gp-ring-back-name" dir="auto" aria-hidden="true">
-                          {g.name}
-                        </p>
-                        <p className="gp-ring-back-body">{g.body}</p>
-                        <p className="gp-ring-back-company">{g.company}</p>
-                      </div>
+                      <div className="gp-ring-back-words">{back(g)}</div>
                     </div>
                   </div>
                   {isFront && (
@@ -356,7 +372,7 @@ export function StampRing({
                       className="gp-ring-press"
                       aria-expanded={flipped}
                       aria-controls={`gp-ring-back-${g.id}`}
-                      aria-label={t('games.ring.about', { name: g.name })}
+                      aria-label={words.about(g.name)}
                       onClick={() => setFlipped((was) => !was)}
                     />
                   )}
@@ -367,10 +383,10 @@ export function StampRing({
         </div>
         {count > 1 && (
           <>
-            <button type="button" className="gp-ring-arrow gp-ring-arrow--back" aria-label={t('games.ring.previous')} onClick={() => turn(-1)}>
+            <button type="button" className="gp-ring-arrow gp-ring-arrow--back" aria-label={words.previous} onClick={() => turn(-1)}>
               <ChevronIcon size={20} />
             </button>
-            <button type="button" className="gp-ring-arrow gp-ring-arrow--ahead" aria-label={t('games.ring.next')} onClick={() => turn(1)}>
+            <button type="button" className="gp-ring-arrow gp-ring-arrow--ahead" aria-label={words.next} onClick={() => turn(1)}>
               <ChevronIcon size={20} />
             </button>
           </>
@@ -379,19 +395,19 @@ export function StampRing({
 
       {children}
 
-      {/* Every game's cover in a row: where the ring stands, and a way straight to any game. */}
+      {/* Every stamp's cover in a row: where the ring stands, and a way straight to any of them. */}
       {count > 1 && (
         <div className="gp-ring-index">
-          {games.map((g, i) => (
+          {items.map((g, i) => (
             <button
               key={g.id}
               type="button"
-              className={`gp-ring-dot hue-${gameEmblemHue(g.id)}${i === front ? ' is-front' : ''}`}
+              className={`gp-ring-dot hue-${g.hue}${i === front ? ' is-front' : ''}`}
               aria-label={`${place(i)}: ${g.name}`}
               aria-current={i === front ? 'true' : undefined}
               onClick={() => bring(i)}
             >
-              <GameArt game={g.id} size={28} />
+              {thumb(g)}
             </button>
           ))}
         </div>

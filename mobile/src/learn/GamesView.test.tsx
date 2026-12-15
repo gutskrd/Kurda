@@ -22,6 +22,7 @@ import { resetCourseDialect } from './courseDialect';
 import { GAME_CARDS } from '../games/gameCards';
 import { joined } from '../play/joining';
 import { GamesView, featuredCard } from './GamesView';
+import { onHaptic, resetHaptics } from '../feedback/haptics';
 
 patchReactNativeWeb({ reduceMotion: true });
 
@@ -299,6 +300,25 @@ describe('the games list', () => {
     fireEvent.click(screen.getByTestId('pick-impostor'));
     fireEvent.click(await screen.findByTestId('game-impostor'));
     expect(navigation.navigate).toHaveBeenCalledWith('Impostor');
+  });
+
+  it('stands still on today’s game while the learning games arrive, with no tick for a turn nobody made', async () => {
+    // A day when today’s game is the first of the three built-in ones, and the fourth once the learning games have come.
+    vi.setSystemTime(3 * 86_400_000);
+    const felt: string[] = [];
+    resetHaptics();
+    const stop = onHaptic((event) => felt.push(event));
+    const client = fakeClient({ ...base, 'GET /games/availability?dialect=kmr': availability([game('memory-thief'), game('impostor')]) });
+    testAuth.client = client;
+    renderWithProviders(<GamesView />);
+    expect(await screen.findByTestId('ring-memory-thief')).toBeTruthy();
+    await settled(client);
+    stop();
+    expect(felt).not.toContain('select');
+    // The stamp in front is today’s, as the word over the ring says.
+    const picked = screen.getAllByTestId(/^pick-/).find((el) => el.getAttribute('aria-selected') === 'true');
+    expect(picked).toBeTruthy();
+    expect(screen.getByText('Featured').getAttribute('aria-hidden')).not.toBe('true');
   });
 
   it('starts the ring on today’s game, a different one each day, and says so while it is in front', async () => {

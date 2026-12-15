@@ -4,10 +4,12 @@ import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-do
 import {
   compactCount,
   isStoryDialect,
+  libraryShelves,
   storyQueryString,
   storySpelling,
   storyTextDirection,
   type GameDialect,
+  type LibraryShelfKey,
   type StoryCategory,
   type StoryDialect,
   type StoryGameSummary,
@@ -34,10 +36,11 @@ import { LibraryFilterBar, NO_FILTERS, isPlain, queryOf, readFilters, writeFilte
 import { rememberVariety, rememberedExtraTime, shownVariety } from './prefs';
 import { MODE_KEY, SetupSheet } from './SetupSheet';
 import { StoryCard } from './StoryCard';
+import { Bookcase, type BookcaseShelf } from './Bookcase';
+import { ReadingPile } from './ReadingPile';
 import { JoinCodeForm } from '../play/JoinCode';
 import { VarietySwitch } from '../lore/LoreParts';
 import { useArrival } from '../lib/motion';
-import { useEdgeFade } from '../lib/edgeFade';
 import '../styles/stories.css';
 
 /** How many stories a filtered page brings, and how many more each "More" adds. */
@@ -45,6 +48,13 @@ export const PAGE = 24;
 
 /** The category the server sends as its own shelf (`legends`), which also names that shelf. */
 const LEGEND_CATEGORY = 'legend';
+
+/** Each shelf's name; the legends' is their category's, which the server names. */
+const SHELF_TITLE: Record<Exclude<LibraryShelfKey, 'legends'>, MessageKey> = {
+  featured: 'stories.library.featured',
+  recent: 'stories.library.recent',
+  bookmarks: 'stories.library.bookmarks',
+};
 
 /**
  * The library (/app/learn/stories): one variety at a time, chosen by the same switch as the riddles and proverbs, and
@@ -257,6 +267,8 @@ function Library(): React.JSX.Element {
   };
 
   const { library, error, reload, patch } = useLibrary(status !== 'restoring', signedIn, dialect);
+  // The stories begun for the pile, and the unread ones shelved (shared/story-shelves.ts).
+  const layout = useMemo(() => (library ? libraryShelves(library) : null), [library]);
   const active = q.trim() !== '' || !isPlain(filters);
   const results = useStoryResults(active ? queryOf(q, filters, dialect) : null);
   const names = useMemo(() => categoryNames(library?.categories, locale, t), [library?.categories, locale, t]);
@@ -339,11 +351,28 @@ function Library(): React.JSX.Element {
   if (signedIn && library?.me) progress = <ProgressCard me={library.me} />;
   else if (signedIn && !library && !error) progress = <StoryProgressSkeleton />;
 
+  // Once the shelves are in, the pile of stories begun leads them and your progress follows it.
+  const shelves = !active && !error && library !== null && library.total > 0;
+  const bookcase: BookcaseShelf[] = (layout?.shelves ?? []).map((shelf) => ({
+    key: shelf.key,
+    stories: shelf.stories,
+    title:
+      shelf.key === 'legends'
+        ? (categoryLabel(LEGEND_CATEGORY, library?.categories, locale, t) ?? LEGEND_CATEGORY)
+        : t(SHELF_TITLE[shelf.key]),
+    seeAll:
+      shelf.key === 'legends'
+        ? () => choose({ ...NO_FILTERS, category: LEGEND_CATEGORY })
+        : shelf.key === 'recent'
+          ? () => choose({ ...NO_FILTERS, sort: 'newest' })
+          : undefined,
+  }));
+
   return (
     <>
       {filterBar}
       {variety}
-      {progress}
+      {!shelves && progress}
       {!signedIn && status !== 'restoring' && <GuestLine />}
 
       {active ? (
@@ -356,21 +385,13 @@ function Library(): React.JSX.Element {
         <EmptyState title={t('stories.library.empty')} />
       ) : (
         <div className={arriving ? 'list-arrival rise-in' : 'list-arrival'}>
+          {/* The stories begun lead, as a pile of books; another set starts again at its latest. */}
+          {signedIn && layout && <ReadingPile key={layout.reading.map((s) => s.id).join()} stories={layout.reading} />}
+          {progress}
           {games.length > 0 && <UnfinishedGames games={games} />}
-          <Shelf id="continue" title={t('stories.library.continue')} stories={library.continue} names={names} onBookmarked={bookmarked} />
-          <Shelf id="featured" title={t('stories.library.featured')} stories={library.featured} names={names} onBookmarked={bookmarked} />
-          {/* The legends on their own shelf under their category's name, so newer stories never push one off. */}
-          <Shelf
-            id="legends"
-            title={categoryLabel(LEGEND_CATEGORY, library.categories, locale, t) ?? LEGEND_CATEGORY}
-            stories={library.legends ?? []}
-            names={names}
-            filed={false}
-            onBookmarked={bookmarked}
-          />
-          <Shelf id="recent" title={t('stories.library.recent')} stories={library.recent} names={names} onBookmarked={bookmarked} />
+          <Bookcase shelves={bookcase} />
+          {layout?.allBegun && <AllBegun onAll={() => choose({ ...NO_FILTERS, sort: 'newest' })} />}
           <Categories categories={library.categories} onPick={(slug) => choose({ ...NO_FILTERS, category: slug })} />
-          <Shelf id="bookmarks" title={t('stories.library.bookmarks')} stories={library.bookmarks} names={names} onBookmarked={bookmarked} />
         </div>
       )}
 
@@ -488,39 +509,16 @@ function Results({
   );
 }
 
-/** One sideways-scrolling row; nothing when it is empty (a visitor's shelves, a new library). */
-function Shelf({
-  id,
-  title,
-  stories,
-  names,
-  filed = true,
-  onBookmarked,
-}: {
-  id: string;
-  /** In the reader's language. */
-  title: string;
-  stories: StoryListItem[];
-  names: ReadonlyMap<string, string>;
-  /** False on one category's shelf (the legends'), whose name already says the category. */
-  filed?: boolean;
-  onBookmarked: (story: StoryListItem, on: boolean) => void;
-}): React.JSX.Element | null {
-  const fade = useEdgeFade<HTMLUListElement>();
-  if (stories.length === 0) return null;
+/** Every story on the shelves begun: a word to say so, and the way to all of them. */
+function AllBegun({ onAll }: { onAll: () => void }): React.JSX.Element {
+  const t = useT();
   return (
-    <section className="story-shelf" aria-labelledby={`story-shelf-${id}`}>
-      <h2 className="story-section-title" id={`story-shelf-${id}`}>
-        {title}
-      </h2>
-      <ul className="story-shelf-row" ref={fade}>
-        {stories.map((s) => (
-          <li key={s.id}>
-            <StoryCard story={s} category={filed && s.category ? (names.get(s.category) ?? null) : null} onBookmarked={onBookmarked} />
-          </li>
-        ))}
-      </ul>
-    </section>
+    <p className="story-all-begun">
+      <span>{t('stories.library.allBegun')}</span>
+      <Button variant="secondary" size="sm" onClick={onAll}>
+        {t('stories.library.all')}
+      </Button>
+    </p>
   );
 }
 

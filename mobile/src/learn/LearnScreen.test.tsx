@@ -270,8 +270,8 @@ describe('Learn', () => {
     fireEvent.click(storiesTab());
     expect(storiesTab().getAttribute('aria-selected')).toBe('true');
     expect(await screen.findByRole('heading', { name: 'Featured' })).toBeTruthy();
-    // On two shelves (featured, and the newest); either opens the story.
-    fireEvent.click(screen.getAllByRole('button', { name: 'Nanê Germ' })[0]!);
+    // Not yet begun, it stands once on the Featured shelf, turned out to show its cover; a tap on it opens the story.
+    fireEvent.click(screen.getByTestId('story-book-open'));
     expect(navigation.navigate).toHaveBeenCalledWith('StoryReader', { slug: 'nane-germ' });
     await waitFor(() => expect(localStorage.getItem(LEARN_VIEW_KEY)).toBe('stories'));
 
