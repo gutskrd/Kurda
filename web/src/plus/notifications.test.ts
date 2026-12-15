@@ -34,6 +34,12 @@ describe('plusNotification', () => {
     });
   });
 
+  it('words the note after a first week-long streak and opens the Hevalo+ page from it, under the streak’s glyph', () => {
+    const view = plusNotification(note({ kind: 'plus_week' }), translator({ ...en, ...ku }), 'ku');
+    expect(view).toEqual({ title: ku['notify.plusWeek.title'], body: ku['notify.plusWeek.body'], to: '/app/plus?from=week' });
+    expect(noteKind({ category: 'streak', data: { kind: 'plus_week' } })).toBe('streak');
+  });
+
   it('leaves other notices, and a reminder without a readable day, to the server’s words', () => {
     expect(plusNotification(note({ kind: 'gift' }), t, 'en')).toBeNull();
     expect(plusNotification(note({ kind: 'plus_renews', at: 'soon' }), t, 'en')).toBeNull();

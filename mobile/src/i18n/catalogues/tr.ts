@@ -5435,6 +5435,8 @@ export const tr: Catalog = {
   'notifications.plusTrialEnds.body': 'Hevalo+ ile devam mı? Hiçbir şey yapmana gerek yok. Devam etmeyeceksen o tarihten önce telefonunun uygulama mağazasından iptal et, ödeme yapmazsın.',
   'notifications.plusRenews.title': 'Hevalo+ yılın {date} tarihinde yenileniyor',
   'notifications.plusRenews.body': 'Devam mı? Hiçbir şey yapmana gerek yok. Değiştirmek ya da iptal etmek için o tarihten önce telefonunun uygulama mağazasına git.',
+  'notifications.plusWeek.title': 'Üst üste yedi gün',
+  'notifications.plusWeek.body': 'Koca bir hafta Kürtçe, tebrikler! Yoğun bir hafta serini bozmasın diye Hevalo+ üyeleri iki seri kalkanı saklayabilir ve ayda bir kez kaybolan bir seriyi ücretsiz geri getirebilir. Her ders her durumda ücretsiz kalır.',
   'notifications.plusRenewsHalf.title': 'Hevalo+ altı ayın {date} tarihinde yenileniyor',
   'notifications.plusAnniversary.title': 'Hevalo+ her ay yenileniyor, bir sonraki kez {date} tarihinde',
   'notifications.plusAnniversary.body': 'Hiçbir ödeme seni şaşırtmasın diye yılda bir kez hatırlatıyoruz. Devam mı? Hiçbir şey yapmana gerek yok. Değiştirmek ya da iptal etmek için telefonunun uygulama mağazasına git.',

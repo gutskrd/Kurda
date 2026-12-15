@@ -5437,6 +5437,8 @@ export const fr: Catalog = {
   'notifications.plusTrialEnds.body': 'Tu restes avec Hevalo+ ? Tu n’as rien à faire. Sinon, résilie avant dans la boutique d’applications de ton téléphone et tu ne paieras rien.',
   'notifications.plusRenews.title': 'Ton année Hevalo+ se renouvelle le {date}',
   'notifications.plusRenews.body': 'Tu restes ? Tu n’as rien à faire. Pour la modifier ou la résilier, va avant cette date dans la boutique d’applications de ton téléphone.',
+  'notifications.plusWeek.title': 'Sept jours d’affilée',
+  'notifications.plusWeek.body': 'Une semaine entière de kurde, bravo ! Pour qu’une semaine chargée ne casse pas ta série, les membres Hevalo+ peuvent garder deux gels et récupérer gratuitement une série perdue une fois par mois. Chaque leçon reste gratuite dans tous les cas.',
   'notifications.plusRenewsHalf.title': 'Ton semestre Hevalo+ se renouvelle le {date}',
   'notifications.plusAnniversary.title': 'Ton Hevalo+ se renouvelle chaque mois : prochain renouvellement le {date}',
   'notifications.plusAnniversary.body': 'Un rappel une fois par an, pour qu’aucun prélèvement ne te surprenne. Tu restes ? Tu n’as rien à faire. Pour le modifier ou le résilier, va dans la boutique d’applications de ton téléphone.',

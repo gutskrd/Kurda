@@ -14,9 +14,9 @@ const todayQuery = z.object({ weekStart: z.coerce.number().int().min(0).max(6).o
  * /me/welcome-back says what a return after a gap is met with, and the one action is a Hevalo+ member's free restore of
  * the streak that ended.
  */
-export function registerStreakRoutes(server: FastifyInstance, streaks: StreakService): void {
+export function registerStreakRoutes(server: FastifyInstance, streaks: StreakService, opts: { offerPlus: boolean }): void {
   const app = zodRoutes(server);
-  const today = new TodayService(app.db, streaks);
+  const today = new TodayService(app.db, streaks, undefined, opts);
 
   /** The daily view: the streak, fourteen days in the learner's zone, today's Zêr, the latest badge, and a member's new box. */
   app.get('/me/today', { schema: { querystring: todayQuery }, preHandler: requireAuth }, async (req) =>

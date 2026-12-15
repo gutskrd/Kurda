@@ -182,7 +182,8 @@ How the page tells it (`PLUS_PAGE_PLANS`, `plusPitch`, `plusPerkOrder` in @kurda
   plan, hosting and offline first for those learning together; offline and hosting first for those on their own. A page
   opened from a moment with its own reason tells that reason first: a full quiz room (`?from=host`) hosting, a locked
   download (`?from=offline`) offline, the family page (`family`) the family plan, a members-only look (`looks`) the royal
-  set and the shop (`shop`) the members' box (`PLUS_FROM`, `plusPerkOrder`).
+  set, the shop (`shop`) the members' box, and the note after a first week-long streak (`week`) the streak's freezes
+  and restore (`PLUS_FROM`, `plusPerkOrder`).
 - Above the reasons it says why there is a paid tier at all: every lesson stays free for everyone, and members pay for
   the extras that keep it free. Games are free and unlimited for everyone, so they are never a reason to pay.
 - A saving is shown only as the figure the prices give, never "Popular" or "Best value".
@@ -194,6 +195,11 @@ How the page tells it (`PLUS_PAGE_PLANS`, `plusPitch`, `plusPerkOrder` in @kurda
   phone's downloads, a quiz night, the family page for a family plan's owner, this month's members' box in the shop, and
   the looks editor for the royal set. On the website only hosting, the box and the looks lead anywhere. Until the
   month's box is given the row says it comes on the first visit each month, and that a free week brings none.
+- One note, once an account, is the only time Hevalo+ comes to a learner rather than the learner to it: on the first
+  visit while a streak is in its second week, a known adult who is not a member finds a notice that says what members
+  get for a streak, and that every lesson stays free (`api/src/plus/week-note.ts`). It is never pushed or emailed, goes
+  to nobody under 18 or of unknown age, and waits while Hevalo+ is not sold. The day it was given is kept with the
+  streak, so deleting it does not bring it back. Tapping it opens the page from `week`.
 
 How it is measured (`api/src/plus/funnel.ts`, the admin console's *Hevalo+ funnel* table): only daily totals, never
 who. A look is counted when an adult who could join and is not a member opens the page, once a day for each place it

@@ -4,6 +4,7 @@
  * lessons) with the starter content seeded at start.
  */
 import type { FastifyInstance } from 'fastify';
+import { PLUS_ON_SALE } from '@kurda/shared';
 import type { ActivityService } from '../activity/service.js';
 import { registerDictionaryImportRoutes } from '../admin/dictionary-import-routes.js';
 import { registerGameContentRoutes } from '../admin/game-content-routes.js';
@@ -37,6 +38,7 @@ import { registerLearnGameRoutes } from '../games/routes.js';
 import { seedStarterLibrary } from '../games/starter-library.js';
 import { seedStarterGameContent } from '../games/starters.js';
 import { registerDailyGoalRoutes } from '../goals/routes.js';
+import { purchasesOff } from '../iap/verifier.js';
 import { badgeNotices } from '../jobs/badge-jobs.js';
 import { registerPathJumpRoutes } from '../jump/routes.js';
 import { LeaderboardService } from '../leaderboards/service.js';
@@ -143,8 +145,9 @@ export function registerLearning(
   registerDailyRewardRoutes(app, new DailyRewardService(app.db, wallet, publicUrl));
   // a Hevalo+ member's monthly box: Zêr, free gifts and that month's members-only item
   registerMembersBoxRoutes(app);
-  // a streak that ended, won back by a day's learning (or a Hevalo+ member's free restore of the month)
-  registerStreakRoutes(app, new StreakService(app.db, wallet));
+  // a streak that ended, won back by a day's learning (or a Hevalo+ member's free restore of the month); the one note
+  // about Hevalo+ after a first week-long streak waits until it is sold
+  registerStreakRoutes(app, new StreakService(app.db, wallet), { offerPlus: PLUS_ON_SALE && !purchasesOff(config) });
   // today's three quests, moved by finished lessons and practice, each paying a chest of gems, and Zêr to a member
   registerDailyQuestRoutes(app, new DailyQuestService(app.db, wallet));
   // the potions that fill a lesson's hearts again, found in quest chests and never sold

@@ -5438,6 +5438,8 @@ export const es: Catalog = {
   'notifications.plusTrialEnds.body': '¿Te quedas con Hevalo+? No tienes que hacer nada. Si no, cancela antes en la tienda de aplicaciones de tu móvil y no pagarás.',
   'notifications.plusRenews.title': 'Tu año de Hevalo+ se renueva el {date}',
   'notifications.plusRenews.body': '¿Te quedas? No tienes que hacer nada. Para cambiarlo o cancelarlo, ve antes a la tienda de aplicaciones de tu móvil.',
+  'notifications.plusWeek.title': 'Siete días seguidos',
+  'notifications.plusWeek.body': 'Una semana entera de kurdo, ¡bien hecho! Para que una semana ajetreada no rompa tu racha, los miembros de Hevalo+ pueden guardar dos protectores y recuperar gratis una racha perdida una vez al mes. Todas las lecciones siguen siendo gratis de todos modos.',
   'notifications.plusRenewsHalf.title': 'Tu semestre de Hevalo+ se renueva el {date}',
   'notifications.plusAnniversary.title': 'Tu Hevalo+ se renueva cada mes: la próxima vez, el {date}',
   'notifications.plusAnniversary.body': 'Un aviso al año para que ningún cobro te sorprenda. ¿Te quedas? No tienes que hacer nada. Para cambiarlo o cancelarlo, ve a la tienda de aplicaciones de tu móvil.',

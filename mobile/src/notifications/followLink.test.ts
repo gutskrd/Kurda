@@ -255,6 +255,14 @@ describe('Hevalo+ reminders, in the reader’s language', () => {
     expect(notificationText(dateless, say, 'de')).toEqual({ title: ends.title, body: ends.body });
   });
 
+  it('words the note after a first week-long streak, and opens Hevalo+ leading with the streak', async () => {
+    const week = { title: 'Seven days in a row', body: 'A whole week.', data: { kind: 'plus_week' } };
+    expect(notificationText(week, say, 'de')).toEqual({ title: say('notifications.plusWeek.title'), body: say('notifications.plusWeek.body') });
+    const f = fakes();
+    await followDeepLink(resolveDeepLink(week.data)!, f.navigation, f.client);
+    expect(f.went).toEqual([['Plus', { from: 'week' }]]);
+  });
+
   it('opens Hevalo+, where the plan is managed, as a push does', async () => {
     const f = fakes();
     for (const item of [ends, renews, yearly]) await followDeepLink(resolveDeepLink(item.data)!, f.navigation, f.client);

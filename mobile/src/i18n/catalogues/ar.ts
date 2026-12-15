@@ -5427,6 +5427,8 @@ export const ar: Catalog = {
   'notifications.plusTrialEnds.body': 'ستبقى مع Hevalo+؟ لا داعي لفعل أي شيء. وإن لم تبقَ، فألغِه قبل ذلك من متجر التطبيقات في هاتفك ولن تدفع شيئًا.',
   'notifications.plusRenews.title': 'تتجدّد سنتك في Hevalo+ في {date}',
   'notifications.plusRenews.body': 'ستبقى؟ لا داعي لفعل أي شيء. لتغييرها أو إلغائها، اذهب قبل ذلك إلى متجر التطبيقات في هاتفك.',
+  'notifications.plusWeek.title': 'سبعة أيام متتالية',
+  'notifications.plusWeek.body': 'أسبوع كامل من الكردية، أحسنت! حتى لا يكسر أسبوعٌ مزدحم سلسلتك، يمكن لأعضاء Hevalo+ الاحتفاظ بتجميدين واستعادة سلسلة ضائعة مجانًا مرة كل شهر. وتبقى كل الدروس مجانية في كل الأحوال.',
   'notifications.plusRenewsHalf.title': 'تتجدّد أشهرك الستة في Hevalo+ في {date}',
   'notifications.plusAnniversary.title': 'يتجدّد Hevalo+ لديك كل شهر، والمرة القادمة في {date}',
   'notifications.plusAnniversary.body': 'تذكير مرة في السنة حتى لا تفاجئك أي دفعة. ستبقى؟ لا داعي لفعل أي شيء. لتغييره أو إلغائه، اذهب إلى متجر التطبيقات في هاتفك.',

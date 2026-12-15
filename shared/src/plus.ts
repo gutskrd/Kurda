@@ -79,10 +79,11 @@ export type PlusPerk = 'family' | 'host' | 'offline' | 'box' | 'royal' | 'earn' 
 
 /**
  * Where the page was opened from, each a moment the membership answers: a full quiz room's host, a unit kept for a
- * trip, a relative joining, the shop, the looks picker, a letter's bird, a long post, the vault or Settings. The
- * page counts its views by these, and a plan bought there is credited to the same one.
+ * trip, a relative joining, the shop, the looks picker, a letter's bird, a long post, the vault, Settings, or the one
+ * note after a learner's first week-long streak. The page counts its views by these, and a plan bought there is
+ * credited to the same one.
  */
-export const PLUS_FROM = ['host', 'offline', 'family', 'shop', 'looks', 'letters', 'composer', 'vault', 'settings'] as const;
+export const PLUS_FROM = ['host', 'offline', 'family', 'shop', 'looks', 'letters', 'composer', 'vault', 'settings', 'week'] as const;
 export type PlusFrom = (typeof PLUS_FROM)[number];
 
 export function plusFrom(value: string | null | undefined): PlusFrom | null {
@@ -90,7 +91,7 @@ export function plusFrom(value: string | null | undefined): PlusFrom | null {
 }
 
 /** The reason told first when the page opens from a moment that has its own. */
-const LEAD_PERK: Partial<Record<PlusFrom, PlusPerk>> = { host: 'host', offline: 'offline', family: 'family', looks: 'royal', shop: 'box' };
+const LEAD_PERK: Partial<Record<PlusFrom, PlusPerk>> = { host: 'host', offline: 'offline', family: 'family', looks: 'royal', shop: 'box', week: 'streak' };
 
 /**
  * The reasons in the order they are told: what learning with others gains first for those learning with family, what

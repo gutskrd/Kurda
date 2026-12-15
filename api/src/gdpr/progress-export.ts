@@ -39,7 +39,7 @@ export async function exportProgress(db: Executor, userId: string): Promise<Reco
       (
         await q(
           `SELECT current_streak, longest_streak, last_active_on, freezes, days_learned, last_learned_on,
-                  freeze_used_on, ended_streak, ended_last_active_on, ended_restored_on
+                  freeze_used_on, ended_streak, ended_last_active_on, ended_restored_on, plus_noted_on
              FROM user_streaks WHERE user_id = $1`,
         )
       )[0] ?? null,

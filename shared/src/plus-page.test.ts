@@ -44,6 +44,7 @@ describe('the Hevalo+ plans', () => {
     expect(plusPerkOrder('own', 'family')[0]).toBe('family');
     expect(plusPerkOrder('own', 'looks')[0]).toBe('royal');
     expect(plusPerkOrder('together', 'shop')[0]).toBe('box');
+    expect(plusPerkOrder('together', 'week')[0]).toBe('streak');
     for (const from of ['letters', 'composer', 'vault', 'settings'] as const) expect(plusPerkOrder('together', from)).toEqual(plusPerkOrder('together', null));
     for (const from of PLUS_FROM) {
       expect(plusFrom(from)).toBe(from);

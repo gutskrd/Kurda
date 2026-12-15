@@ -3,6 +3,7 @@ import { TODAY_DAYS, addDays, firstDayOfWeek, membersBoxMonth, type TodayBadge, 
 import { isPremiumActive, memberZerUntilSql, paidMemberZerUntilSql } from '../cosmetics/access.js';
 import { dailyRewardView, type DailyRewardView } from '../rewards/daily-cycle.js';
 import { MembersBoxService } from '../plus/members-box.js';
+import { givePlusWeekNote, plusWeekNoteDue } from '../plus/week-note.js';
 import { StreakService, type StreakSummary } from './service.js';
 import { answeredTodaySql, countsAsLearningSql, localDate, safeTimeZone } from './streak-logic.js';
 import { notKnownAdultSql } from '../users/age.js';
@@ -33,6 +34,10 @@ interface AccountRow {
   /** this month's members' box has been given */
   boxed: boolean;
   daily_streak: boolean;
+  /** a known adult's own account: not a child's profile, not a guest */
+  adult: boolean;
+  /** the note about Hevalo+ after a first week-long streak was given (plus/week-note.ts) */
+  plus_noted: boolean;
 }
 
 interface DayRow {
@@ -50,13 +55,15 @@ interface DayRow {
  * apps read on a visit, so a member's box for a new month is given here (plus/members-box.ts), once a month. Days are
  * the learner's calendar days, bounded by their local midnights, so every count is credited to the day it happened
  * where they live. The days count what the streak counts: lessons worked through (`countsAsLearning`), practice that
- * paid XP and learning games, with the XP as the daily goal sums it.
+ * paid XP and learning games, with the XP as the daily goal sums it. The visit after a known adult's first week-long
+ * streak also gives the one note about Hevalo+, when it is sold here and they are not a member.
  */
 export class TodayService {
   constructor(
     private readonly pool: pg.Pool,
     private readonly streaks: StreakService = new StreakService(pool),
     private readonly boxes: MembersBoxService = new MembersBoxService(pool),
+    private readonly opts: { offerPlus?: boolean } = {},
   ) {}
 
   async view(userId: string, startsOn: number, now: Date = new Date()): Promise<TodayView> {
@@ -67,7 +74,9 @@ export class TodayService {
                 WHEN u.kind = 'child' THEN COALESCE((SELECT cp.reminders_allowed FROM child_profiles cp WHERE cp.user_id = u.id), false)
                 WHEN u.guest OR ${notKnownAdultSql('u')} THEN COALESCE((SELECT np.streak FROM notification_prefs np WHERE np.user_id = u.id), false)
                 ELSE true
-              END AS daily_streak
+              END AS daily_streak,
+              (u.kind <> 'child' AND NOT u.guest AND NOT ${notKnownAdultSql('u')}) AS adult,
+              COALESCE((SELECT s.plus_noted_on IS NOT NULL FROM user_streaks s WHERE s.user_id = u.id), false) AS plus_noted
          FROM users u
          LEFT JOIN daily_rewards d ON d.user_id = u.id
          LEFT JOIN LATERAL (
@@ -88,6 +97,7 @@ export class TodayService {
     const today = localDate(now, tz);
     const first = addDays(firstDayOfWeek(today, startsOn), -7);
     const [{ streak, lastLearnedOn }, days] = await Promise.all([this.streaks.current(userId, tz, now), this.days(userId, tz, first)]);
+    if (this.opts.offerPlus && row?.adult && !row.plus_noted && !member && plusWeekNoteDue(streak.current)) await givePlusWeekNote(this.pool, userId, today);
     const badge: TodayBadge | null =
       row?.badge_key && row.badge_tier && row.badge_at ? { key: row.badge_key, tier: row.badge_tier, earnedAt: new Date(row.badge_at).toISOString() } : null;
     return {

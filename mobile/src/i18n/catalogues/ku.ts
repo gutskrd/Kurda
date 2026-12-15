@@ -5438,6 +5438,8 @@ export const ku: Catalog = {
   'notifications.plusTrialEnds.body': 'Tu bi Hevalo+ re dimînî? Ne hewce ye tu tiştekî bikî. Heke namînî, berî wê di firoşgeha sepanan a telefona xwe de betal bike û tu tiştekî nadî.',
   'notifications.plusRenews.title': 'Sala te ya Hevalo+ di {date} de nû dibe',
   'notifications.plusRenews.body': 'Tu dimînî? Ne hewce ye tu tiştekî bikî. Ji bo guhertin an betalkirinê, berî wê here firoşgeha sepanan a telefona xwe.',
+  'notifications.plusWeek.title': 'Heft roj li pey hev',
+  'notifications.plusWeek.body': 'Hefteyeke tevahî bi kurdî, destxweş! Da ku hefteyeke qerebalix rêzeya te neşikîne, endamên Hevalo+ dikarin du cemidandinan hilînin û mehê carekê rêzeyeke şikestî bêpere vegerînin. Her ders bi her awayî bêpere dimîne.',
   'notifications.plusRenewsHalf.title': 'Şeş mehên te yên Hevalo+ di {date} de nû dibin',
   'notifications.plusAnniversary.title': 'Hevalo+ ya te her meh nû dibe, cara bê di {date} de',
   'notifications.plusAnniversary.body': 'Em salê carekê te bi bîr dixin, da ku ti dayîn te ecêbmayî nehêle. Tu dimînî? Ne hewce ye tu tiştekî bikî. Ji bo guhertin an betalkirinê, here firoşgeha sepanan a telefona xwe.',

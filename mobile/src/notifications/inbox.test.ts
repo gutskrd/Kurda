@@ -146,6 +146,12 @@ describe('progress notifications', () => {
     }
   });
 
+  it('opens Hevalo+ from a first week-long streak’s note, which wears the streak’s flame', () => {
+    const data = { kind: 'plus_week' };
+    expect(resolveDeepLink(data)).toEqual({ screen: 'Plus', params: { from: 'week' } });
+    expect(noticeKind({ category: 'streak', data })).toEqual({ icon: 'flame', reward: false });
+  });
+
   it('opens the league on Rankings for safe, a promotion and a Pêla week', () => {
     for (const kind of ['league_safe', 'league_promotion', 'league_trophy']) {
       expect(resolveDeepLink({ kind, weekKey: '2026-10-05', tier: 'cem' })).toEqual({ screen: 'Rankings' });

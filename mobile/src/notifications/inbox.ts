@@ -1,5 +1,5 @@
 /** Pure notification-inbox helpers, with no React Native. */
-import { DAY_MS, isPlayGame, letterNoticeOf, type IncomingInvite, type PlayGame } from '@kurda/shared';
+import { DAY_MS, isPlayGame, letterNoticeOf, type IncomingInvite, type PlayGame, type PlusFrom } from '@kurda/shared';
 import type { Translate } from '../api/errors';
 import type { IconName } from '../theme/Icon';
 import { socialDeepLink, str, type SocialDeepLink } from '../reports/deepLinks';
@@ -31,8 +31,11 @@ export type DeepLink =
   | { screen: 'Garden' }
   /** An ask to join a circle, a circle's goal met, or a cheer: learning together, where each is answered or collected. */
   | { screen: 'Together' }
-  /** A free week about to end or a year about to renew: Hevalo+, where a member sees their plan and manages it. */
-  | { screen: 'Plus' }
+  /**
+   * A free week about to end or a year about to renew: Hevalo+, where a member sees their plan and manages it. The note
+   * after a first week-long streak opens it from that moment (`from`), so it leads with what members get for a streak.
+   */
+  | { screen: 'Plus'; params?: { from: PlusFrom } }
   /** Someone asked to come back to a group you run: the requests themselves, waiting on an answer. */
   | { screen: 'GroupRequests'; params: { groupId: string } }
   /**
@@ -147,6 +150,7 @@ export function resolveDeepLink(data: Record<string, unknown>): DeepLink | null 
   if (data.kind === 'garden_visit') return { screen: 'Garden' };
   if (isTogetherNotice(data)) return { screen: 'Together' };
   if (isPlusReminder(data)) return { screen: 'Plus' };
+  if (data.kind === 'plus_week') return { screen: 'Plus', params: { from: 'week' } };
   switch (data.screen) {
     case 'EventQuests':
       return { screen: 'EventQuests' };
@@ -274,6 +278,9 @@ export function noticeKind(item: Pick<InboxItem, 'category' | 'data'>): NoticeKi
     case 'plus_renews':
     case 'plus_anniversary':
       return { icon: 'crown', reward: false };
+    // The note after a first week-long streak is about the learner's streak, not a reward.
+    case 'plus_week':
+      return { icon: 'flame', reward: false };
     // Learning together is about friends and family, even when gems wait at the end of it.
     case 'together_ask':
     case 'together_reached':

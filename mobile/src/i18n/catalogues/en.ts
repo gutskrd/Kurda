@@ -5429,6 +5429,8 @@ export const en: Catalog = {
   'notifications.plusTrialEnds.body': 'Staying with Hevalo+? There’s nothing to do. Not staying? Cancel in your phone’s app store before then and you won’t pay.',
   'notifications.plusRenews.title': 'Your Hevalo+ year renews on {date}',
   'notifications.plusRenews.body': 'Staying? There’s nothing to do. To change or cancel it, go to your phone’s app store before then.',
+  'notifications.plusWeek.title': 'Seven days in a row',
+  'notifications.plusWeek.body': 'A whole week of Kurdish, well done. So a busy week won’t break your streak, Hevalo+ members can hold two freezes and bring back a lost streak free once a month. Every lesson stays free either way.',
   'notifications.plusRenewsHalf.title': 'Your six months of Hevalo+ renew on {date}',
   'notifications.plusAnniversary.title': 'Your Hevalo+ renews every month, next on {date}',
   'notifications.plusAnniversary.body': 'A once-a-year note so no charge surprises you. Staying? There’s nothing to do. To change or cancel it, go to your phone’s app store.',

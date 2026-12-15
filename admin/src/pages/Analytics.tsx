@@ -105,6 +105,7 @@ const PLUS_FROM_NAMES: Record<PlusFunnelRow['from'], string> = {
   composer: 'Writing a long post',
   vault: 'Vault',
   settings: 'Settings',
+  week: 'Note after a first week-long streak',
   page: 'Opened plainly, or from an older app',
 };
 

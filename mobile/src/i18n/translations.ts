@@ -5456,6 +5456,8 @@ export type TranslationKey =
   | 'notifications.plusTrialEnds.body'
   | 'notifications.plusRenews.title'
   | 'notifications.plusRenews.body'
+  | 'notifications.plusWeek.title'
+  | 'notifications.plusWeek.body'
   | 'notifications.plusRenewsHalf.title'
   | 'notifications.plusAnniversary.title'
   | 'notifications.plusAnniversary.body';
