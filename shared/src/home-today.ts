@@ -84,3 +84,39 @@ export function homeRow(day: HomeRowDay): HomeRow {
   const late = !day.young && day.streak >= HOME_LATE_STREAK && day.hour >= 24 - HOME_LATE_HOURS;
   return { mood: late ? 'late' : 'todo', step, action: true };
 }
+
+/** One quest's arc on the ring: where it starts, clockwise from twelve o'clock in degrees, and its drawn length. */
+export interface QuestArc {
+  turn: number;
+  length: number;
+}
+
+/** Today's quests as one ring cut into an arc each, as the row draws them: the circle, and each arc on it. */
+export interface QuestRing {
+  size: number;
+  stroke: number;
+  r: number;
+  /** The circle's length, the period every arc's dashes are laid out against. */
+  around: number;
+  arcs: QuestArc[];
+}
+
+/** The room between two arcs, beyond the round ends both draw past their length. */
+const ARC_GAP = 2.5;
+
+/**
+ * The quest ring at `size` with a `stroke`-wide line: one arc per quest, in the order they are listed, with round ends
+ * and an even gap between neighbours; a single quest is the whole circle. Each arc is drawn as a dash starting at its
+ * turn, so its filled share is the same dash shortened, which both apps animate.
+ */
+export function questRing(count: number, size: number, stroke: number): QuestRing {
+  const n = Math.max(1, Math.floor(count));
+  const r = (size - stroke) / 2;
+  const around = 2 * Math.PI * r;
+  if (n === 1) return { size, stroke, r, around, arcs: [{ turn: 0, length: around }] };
+  // The round ends reach half the line's width past each end, so the gap is cut that much wider.
+  const cut = ARC_GAP + stroke;
+  const slot = around / n;
+  const lead = ((cut / 2) / around) * 360;
+  return { size, stroke, r, around, arcs: Array.from({ length: n }, (_, i) => ({ turn: (i * 360) / n + lead, length: slot - cut })) };
+}

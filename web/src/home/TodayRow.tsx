@@ -1,6 +1,6 @@
 import { Suspense, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { WELCOME_BACK_CARD_FROM, daysMissed, fireLevel, homeRow, type HomeRow, type HomeStep } from '@kurda/shared';
+import { WELCOME_BACK_CARD_FROM, daysMissed, fireLevel, homeRow, questRing, type HomeRow, type HomeStep } from '@kurda/shared';
 import { useAuth } from '../auth/AuthProvider';
 import { Button, LinkButton } from '../components/Button';
 import { Fire } from '../components/Fire';
@@ -28,8 +28,10 @@ const ChestScreen = lazyPart(() => import('../quests/ChestScreen').then((m) => m
 
 /** Where Continue goes: the lesson Learn would open next (pages/NextLesson.tsx), told to come back Home. */
 const NEXT_LESSON = '/app/learn/next';
-/** The fire's height in the row and by the title, small enough to sit with the text. */
-const ROW_FIRE = 22;
+/** The fire's height in the row and by the title: the largest of the plain flames drawn beside text (shared `FIRE_SMALL`). */
+const ROW_FIRE = 28;
+/** The quests' ring beside it, of about the fire's weight: its box and its line. */
+const RING = { size: 24, stroke: 3 } as const;
 /** How long a finished day's lit row stays before it folds away, unless the wall is scrolled first. */
 const DWELL_MS = 1500;
 /** The fold's own length (today-row.css), after which the row is gone; it is instant under reduced motion. */
@@ -44,7 +46,7 @@ type Fold = 'open' | 'folding' | 'folded';
 
 /**
  * Home's day as one slim row over the wall, in the wall's own surface: the streak's fire and days, today's quests as
- * short bars, and at most one button (shared `homeRow`). Someone new sees only the way in. Anyone not shown a day count
+ * a ring, and at most one button (shared `homeRow`). Someone new sees only the way in. Anyone not shown a day count
  * sees this week's learned days as dots, and only an adult ever sees the late tint. Once the lesson is done and nothing
  * waits, the lit row stays a moment and folds away, leaving a lit fire by the page's title (`titleSlot`) for the rest
  * of the day. On a wide screen with the friends column open, the day sits at its top instead. Hidden from Home, only
@@ -95,7 +97,7 @@ function Day({ titleSlot, today }: { titleSlot: HTMLElement | null; today: Today
           hour: new Date().getHours(),
         })
       : null;
-  // The lesson is done and nothing waits: quests left show only as bars, and the row folds away.
+  // The lesson is done and nothing waits: quests left show only on the ring, and the row folds away.
   const dayDone = !!row && (row.mood === 'done' || (row.mood === 'learned' && !row.action));
   const foldedBefore = dayDone && !!view && seen.folded === view.today;
   const folded = dayDone && (foldedBefore || fold === 'folded');
@@ -128,7 +130,7 @@ function Day({ titleSlot, today }: { titleSlot: HTMLElement | null; today: Today
     return () => window.clearTimeout(timer);
   }, [fold]);
 
-  // The streak and the bars as shown now are where the next visit moves on from.
+  // The streak and the ring as shown now are where the next visit moves on from.
   const sharesKey = board.day ? JSON.stringify(barShares(board)) : null;
   const streakNow = view?.streak.current;
   useEffect(() => {
@@ -326,7 +328,10 @@ function StreakChip({ view, lit, weekly, from, onOpen }: { view: TodayView; lit:
   );
 }
 
-/** Today's quests as one short bar each, each sweeping on from the share the last visit showed; a press opens them. */
+/**
+ * Today's quests as one ring, an arc each filling in gold on from the share the last visit showed, with how many are
+ * done beside it (in words where the row has room) and a check in the ring once all are. A press opens them.
+ */
 function QuestsChip({ board, from, onOpen }: { board: QuestBoard; from?: Record<string, number>; onOpen: () => void }): React.JSX.Element | null {
   const t = useT();
   const locale = useLocale();
@@ -336,18 +341,39 @@ function QuestsChip({ board, from, onOpen }: { board: QuestBoard; from?: Record<
   if (!board.day || rows.length === 0) return null;
   const words = t('quests.card.done', { done: number(done), total: number(rows.length) });
   const shares = barShares(board);
+  const ring = questRing(rows.length, RING.size, RING.stroke);
+  const mid = RING.size / 2;
+  const all = done >= rows.length;
   return (
     <button type="button" className="today-row-chip" aria-haspopup="dialog" aria-label={`${t('quests.title')}, ${words}`} onClick={onOpen}>
-      <span className="today-row-bars" aria-hidden="true">
-        {rows.map((r) => {
-          const now = shares[r.id] ?? 0;
-          const before = Math.min(now, from?.[r.id] ?? now);
-          return (
-            <span key={r.id} className="today-row-bar">
-              <span className="today-row-bar-fill" style={{ inlineSize: `${Math.round((swept ? now : before) * 100)}%` }} />
-            </span>
-          );
-        })}
+      <span className={`today-row-ring${all ? ' is-done' : ''}`} aria-hidden="true">
+        <svg width={RING.size} height={RING.size} viewBox={`0 0 ${RING.size} ${RING.size}`}>
+          {rows.map((r, i) => {
+            const arc = ring.arcs[i]!;
+            const now = shares[r.id] ?? 0;
+            const share = swept ? now : Math.min(now, from?.[r.id] ?? now);
+            const dash = `${arc.length} ${ring.around}`;
+            return (
+              // Turned so the arc starts at its place from twelve o'clock; a shortened dash is its filled share.
+              <g key={r.id} transform={`rotate(${arc.turn - 90} ${mid} ${mid})`}>
+                <circle className="today-row-ring-track" cx={mid} cy={mid} r={ring.r} strokeWidth={ring.stroke} strokeDasharray={dash} />
+                <circle
+                  className={`today-row-ring-fill${share > 0 ? '' : ' is-empty'}`}
+                  cx={mid}
+                  cy={mid}
+                  r={ring.r}
+                  strokeWidth={ring.stroke}
+                  strokeDasharray={dash}
+                  strokeDashoffset={arc.length * (1 - share)}
+                />
+              </g>
+            );
+          })}
+        </svg>
+        {all && <CheckIcon size={12} weight="bold" className="today-row-ring-check" />}
+      </span>
+      <span className="today-row-count" aria-hidden="true">
+        {number(done)}/{number(rows.length)}
       </span>
       <span className="today-row-label" aria-hidden="true">
         {words}
@@ -356,7 +382,7 @@ function QuestsChip({ board, from, onOpen }: { board: QuestBoard; from?: Record<
   );
 }
 
-/** False for the first frame the bars are drawn, so they are drawn at the last visit's shares and then sweep on. */
+/** False for the first frame the ring is drawn, so its arcs are drawn at the last visit's shares and then sweep on. */
 function useSwept(ready: boolean): boolean {
   const [swept, setSwept] = useState(false);
   const started = useRef(false);
