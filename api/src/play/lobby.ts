@@ -155,6 +155,21 @@ export async function mayJoin(executor: Executor, t: BattleTables, row: LobbyRow
   });
 }
 
+/**
+ * Whether a child's profile in this game may go on in it: while the game is not over, only if the join rule would
+ * still let them into it. The child's own paths ask it, so a parent who turns code games off, or a change of family,
+ * takes the child out at their next look ('leave' while they are still in it) and the game is gone for them after.
+ */
+export async function childMayStay(executor: Executor, t: BattleTables, id: string, childId: string): Promise<'stay' | 'leave' | 'gone'> {
+  const r = await executor.query<LobbyRow>(`SELECT * FROM ${t.table} WHERE id = $1`, [id]);
+  const row = r.rows[0];
+  if (!row || (row.status !== 'lobby' && row.status !== 'active')) return 'stay';
+  const seats = await seatsOf(executor, t, id);
+  const mine = seats.find((s) => s.user_id === childId && !s.removed);
+  if (!mine || (await mayJoin(executor, t, row, seats, childId))) return 'stay';
+  return mine.left_at === null ? 'leave' : 'gone';
+}
+
 /** A player as another player sees them (the identity rule). */
 export interface SeatPlayer {
   seat: number;

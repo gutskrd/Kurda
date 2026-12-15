@@ -342,6 +342,25 @@ export class MultiplayerService {
     return found.id;
   }
 
+  /**
+   * Whether a child's profile may go on at this table, asked on the child's own paths: only a game where nobody writes
+   * to anyone, and while it is not over, only one the join rule would still let them into. A parent who turns code
+   * games off, or a change of family, so takes the child out at their next look, leaving as anyone leaves; the game is
+   * then gone for them.
+   */
+  async childMayStay(lobbyId: string, childId: string): Promise<boolean> {
+    if (!isTableId(lobbyId)) return false;
+    const l = await this.pool.query<LobbyRow>(`SELECT * FROM game_lobbies WHERE id = $1 AND ${playedGamesSql('game')}`, [lobbyId]);
+    const lobby = l.rows[0];
+    if (!lobby || moduleOf(lobby.game).freeText) return false;
+    if (lobby.status !== 'lobby' && lobby.status !== 'active') return true;
+    const players = await this.loadPlayers(this.pool, lobbyId);
+    const mine = players.find((p) => p.user_id === childId && !p.removed);
+    if (!mine || (await this.mayJoin(this.pool, lobby, players, childId))) return true;
+    if (mine.left_at === null) await this.leave(lobbyId, childId);
+    return false;
+  }
+
   /** Whether a lobby is of a game where nobody writes to anyone, for the routes a child's profile plays by; a missing one is not. */
   async isChatFree(lobbyId: string): Promise<boolean> {
     if (!isTableId(lobbyId)) return false;

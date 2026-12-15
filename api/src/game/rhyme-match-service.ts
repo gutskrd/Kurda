@@ -15,6 +15,7 @@ import {
   lobbyCard,
   lobbyIdle,
   makeRoomToHost,
+  childMayStay,
   mayJoin,
   present,
   rematchChain,
@@ -331,6 +332,13 @@ export class RhymeMatchService {
     if (match.status === 'lobby' && !lobbyIdle(match, now)) return { ok: true, match: await this.state(matchId, userId) };
     if (match.status === 'active' || match.status === 'finished') return { ok: false, reason: 'started' };
     return { ok: false, reason: 'not-found' };
+  }
+
+  /** Whether a child's profile may go on in this match, asked on the child's own paths; one who may not leaves it. */
+  async childMayStay(matchId: string, childId: string): Promise<boolean> {
+    const answer = await childMayStay(this.pool, T, matchId, childId);
+    if (answer === 'leave') await this.leave(matchId, childId);
+    return answer === 'stay';
   }
 
   /**

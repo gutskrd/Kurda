@@ -100,10 +100,12 @@ export function registerRhymeMatchRoutes(server: FastifyInstance, deps: Omit<Rhy
     if (req.user?.child !== true) throw gameNotFound();
   };
   const ways = [
-    { base: '/rhyme/matches', pre: [requireAccount] },
-    { base: '/me/code-games/rhyme', pre: [requireAccount, childOnly] },
+    { base: '/rhyme/matches', pre: [requireAccount], child: false },
+    { base: '/me/code-games/rhyme', pre: [requireAccount, childOnly], child: true },
   ];
-  for (const { base, pre } of ways) {
+  // On the child's paths every look and move first asks whether the child may still be in the game (`childMayStay`).
+  for (const { base, pre, child } of ways) {
+    const gone = async (id: string, userId: string): Promise<boolean> => child && !(await matches.childMayStay(id, userId));
     /** Leave: a lobby (the host leaving calls it off), or a match under way (your score stands). */
     app.post(`${base}/:id/leave`, { schema: { params: idParam }, config: { skipValidation: true }, preHandler: pre }, async (req, reply) => {
       const res = await matches.leave(req.params.id, req.user!.id);
@@ -117,6 +119,7 @@ export function registerRhymeMatchRoutes(server: FastifyInstance, deps: Omit<Rhy
       { schema: { params: idParam, body: submitBody }, config: { rateLimit: { max: 120, windowMs: 60_000 } }, preHandler: pre },
       async (req, reply) => {
         const { word } = req.body;
+        if (await gone(req.params.id, req.user!.id)) return notFound(reply);
         const res = await matches.submit(req.params.id, req.user!.id, word);
         if (res.ok) return { match: res.match, result: res.result };
         switch (res.reason) {
@@ -135,6 +138,7 @@ export function registerRhymeMatchRoutes(server: FastifyInstance, deps: Omit<Rhy
      * latecomer gets 409 GAME_STARTED rather than "time's up".
      */
     app.get(`${base}/:id`, { schema: { params: idParam }, config: { skipValidation: true }, preHandler: pre }, async (req, reply) => {
+      if (await gone(req.params.id, req.user!.id)) return notFound(reply);
       const res = await matches.read(req.params.id, req.user!.id);
       if (res.ok) return res.match;
       if (res.reason === 'started') {

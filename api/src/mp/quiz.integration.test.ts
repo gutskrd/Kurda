@@ -413,6 +413,28 @@ describe.skipIf(!DATABASE_URL || !REDIS_URL)('Şeva Pirsan, the quiz night (inte
       const seen = ((await call(stranger, 'GET', `/mp/quiz/${id}`)).body as View).players;
       expect(seen.filter((p) => !p.isHost).map((p) => p.name)).toEqual([null]);
     });
+
+    it('takes a child out of an open room at their next look once their parent turns code games off', async () => {
+      const { parent, child } = await family();
+      const stranger = await person();
+      const waiting = await room(stranger, { access: 'open' });
+      const playing = await room(stranger, { access: 'open' });
+      await fill(stranger, playing.id, 1);
+      expect((await call(parent, 'PATCH', `/me/family/children/${child.id}`, { codeGamesAllowed: true })).status).toBe(200);
+      expect((await call(child, 'POST', '/me/code-games/join', { code: waiting.code })).status).toBe(200);
+      expect((await call(child, 'POST', '/me/code-games/join', { code: playing.code })).status).toBe(200);
+      expect((await call(stranger, 'POST', `/mp/quiz/${playing.id}/start`)).status).toBe(200);
+      expect((await call(parent, 'PATCH', `/me/family/children/${child.id}`, { codeGamesAllowed: false })).status).toBe(200);
+      // the waiting room: the child's seat is given up
+      expect((await call(child, 'GET', `/me/code-games/mp/${waiting.id}`)).status).toBe(404);
+      expect(((await call(stranger, 'GET', `/mp/quiz/${waiting.id}`)).body as View).players.filter((p) => !p.isHost)).toEqual([]);
+      // the game under way: no more answers, and the game is gone for the child
+      const right = (await state(playing.id)).questions[0]!.answer;
+      expect((await call(child, 'POST', `/me/code-games/mp/${playing.id}/moves`, { choice: right })).status).toBe(404);
+      expect((await call(child, 'GET', `/me/family/quiz/${playing.id}`)).status).toBe(404);
+      const seat = await pool.query<{ left_at: Date | null }>(`SELECT left_at FROM game_lobby_players WHERE lobby_id = $1 AND user_id = $2`, [playing.id, child.id]);
+      expect(seat.rows[0]?.left_at).not.toBeNull();
+    });
   });
 });
 
