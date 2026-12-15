@@ -3309,6 +3309,7 @@ export const ckb: Catalog = {
   'games.mode.both': 'بە تەنها یان لەگەڵ هاوڕێکان',
   'games.comingSoon': 'بەم زووانە',
   'games.featured': 'هەڵبژاردە',
+  'games.ring.place': '{n} لە {total}',
   'games.wordle.playDaily': 'وشەی ئەمڕۆ یاری بکە',
   'games.wordle.continueDaily': 'وشەی ئەمڕۆ بەردەوام بکە',
   'games.wordle.seeDaily': 'وشەی ئەمڕۆ ببینە',

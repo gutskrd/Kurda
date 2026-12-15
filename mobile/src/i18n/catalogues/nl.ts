@@ -3305,6 +3305,7 @@ export const nl: Catalog = {
   'games.mode.both': 'Alleen of met vrienden',
   'games.comingSoon': 'Binnenkort',
   'games.featured': 'Uitgelicht',
+  'games.ring.place': '{n} van {total}',
   'games.wordle.playDaily': 'Speel het woord van vandaag',
   'games.wordle.continueDaily': 'Ga verder met het woord van vandaag',
   'games.wordle.seeDaily': 'Bekijk het woord van vandaag',

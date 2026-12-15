@@ -3315,6 +3315,7 @@ export const de: Catalog = {
   'games.mode.both': 'Allein oder mit Freunden',
   'games.comingSoon': 'Bald verfügbar',
   'games.featured': 'Empfohlen',
+  'games.ring.place': '{n} von {total}',
   'games.wordle.playDaily': 'Wort des Tages spielen',
   'games.wordle.continueDaily': 'Wort des Tages weiterspielen',
   'games.wordle.seeDaily': 'Wort des Tages ansehen',

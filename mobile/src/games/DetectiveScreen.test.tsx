@@ -236,9 +236,10 @@ describe('the games list', () => {
       'GET /games/availability?dialect=kmr': availability(),
     });
     renderWithProviders(<GamesView />);
-    const card = await screen.findByTestId('game-detective', {}, SLOW);
-    // The game is on the shelf or, on the day it is featured, the featured game's Play: named either way.
-    expect(card.getAttribute('aria-label')).toMatch(/^Detektîf, (Play|Solo\. Solve a case from Kurdish evidence, then name who did it\.)$/);
+    // On the ring, and its Play under it once turned to the front.
+    fireEvent.click(await screen.findByTestId('pick-detective', {}, SLOW));
+    const card = await screen.findByTestId('game-detective');
+    expect(card.getAttribute('aria-label')).toBe('Detektîf, Play');
     fireEvent.click(card);
     expect(navigation.navigate).toHaveBeenCalledWith('Detective');
   });

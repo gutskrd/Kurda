@@ -3303,6 +3303,7 @@ export const ar: Catalog = {
   'games.mode.both': 'منفردًا أو مع الأصدقاء',
   'games.comingSoon': 'قريبًا',
   'games.featured': 'مختارات',
+  'games.ring.place': '{n} من {total}',
   'games.wordle.playDaily': 'العب كلمة اليوم',
   'games.wordle.continueDaily': 'تابع كلمة اليوم',
   'games.wordle.seeDaily': 'اعرض كلمة اليوم',

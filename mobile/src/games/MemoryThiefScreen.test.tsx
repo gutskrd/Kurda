@@ -365,9 +365,10 @@ describe('the games list', () => {
   it('adds Dizê Bîrê as a card once it can be played, one tap to open', async () => {
     testAuth.client = fakeClient({ ...base, 'GET /games/availability?dialect=kmr': availability('kmr') });
     renderWithProviders(<GamesView />);
+    // On the ring, and its Play under it once turned to the front.
+    fireEvent.click(await screen.findByTestId('pick-memory-thief'));
     const card = await screen.findByTestId('game-memory-thief');
-    // The game is on the shelf or, on the day it is featured, the featured game's Play: named either way.
-    expect(card.getAttribute('aria-label')).toMatch(/^Dizê Bîrê, (Play|Solo\. Study a real passage, then give back the words the thief took\.)$/);
+    expect(card.getAttribute('aria-label')).toBe('Dizê Bîrê, Play');
     fireEvent.click(card);
     expect(navigation.navigate).toHaveBeenCalledWith('MemoryThief');
   });

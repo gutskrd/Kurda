@@ -3247,6 +3247,7 @@ export type TranslationKey =
   | 'games.mode.both'
   | 'games.comingSoon'
   | 'games.featured'
+  | 'games.ring.place'
   | 'games.wordle.playDaily'
   | 'games.wordle.continueDaily'
   | 'games.wordle.seeDaily'

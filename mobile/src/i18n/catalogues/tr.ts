@@ -3308,6 +3308,7 @@ export const tr: Catalog = {
   'games.mode.both': 'Tek başına ya da arkadaşlarla',
   'games.comingSoon': 'Çok yakında',
   'games.featured': 'Öne çıkan',
+  'games.ring.place': '{n} / {total}',
   'games.wordle.playDaily': 'Bugünün kelimesini oyna',
   'games.wordle.continueDaily': 'Bugünün kelimesine devam et',
   'games.wordle.seeDaily': 'Bugünün kelimesini gör',

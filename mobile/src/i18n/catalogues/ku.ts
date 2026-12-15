@@ -3312,6 +3312,7 @@ export const ku: Catalog = {
   'games.mode.both': 'Bi tenê an bi hevalan re',
   'games.comingSoon': 'Di demeke nêzîk de',
   'games.featured': 'Bijarte',
+  'games.ring.place': '{n} ji {total}',
   'games.wordle.playDaily': 'Peyva îroyîn bilîze',
   'games.wordle.continueDaily': 'Peyva îroyîn bidomîne',
   'games.wordle.seeDaily': 'Peyva îroyîn bibîne',

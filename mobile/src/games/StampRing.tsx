@@ -1,0 +1,370 @@
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { Animated, PanResponder, StyleSheet, View, type AccessibilityActionEvent } from 'react-native';
+import { SvgXml } from 'react-native-svg';
+import {
+  gameEmblemHue,
+  PAGE,
+  ringFront,
+  ringLoops,
+  ringOffset,
+  ringPlace,
+  ringRadius,
+  ringSettle,
+  ringTowards,
+  ringWrap,
+  stampLook,
+  stampShapeFor,
+  stampSvg,
+  type GameEmblem,
+} from '@kurda/shared';
+import { Text } from '../theme/Text';
+import { haptic } from '../feedback/haptics';
+import { useReducedMotion } from '../a11y/useReducedMotion';
+import { useI18n } from '../i18n/I18nContext';
+import { useTheme } from '../theme/ThemeProvider';
+import { Pressable, ReachGroup } from '../theme/Pressable';
+import { radii, typography } from '../theme/tokens';
+import { GameArt } from './GameArt';
+import { GameStamp, useStampSize } from './GameStamp';
+
+/** A game as the ring shows it, its words already in the reader's language. */
+export interface RingGame {
+  key: string;
+  emblem: GameEmblem;
+  name: string;
+  meaning: string | null;
+  /** What you do in it, printed on the back of its stamp. */
+  line: string;
+  /** Who it is played with. */
+  company: string;
+}
+
+/** The room between neighbouring stamps on the drum, from edge to edge (the website's `RING_GAP`). */
+const RING_GAP = 28;
+/** The depth of the view, in stamp widths: close enough that the sides turn visibly away. */
+const RING_DEPTH = 3.4;
+/** How far a finger travels to turn the ring by one stamp, in stamp widths. */
+const DRAG_STAMP = 0.9;
+/** How far side stamps fade at their most turned, into a dark page and a light one. */
+const FADE = { dark: 0.62, light: 0.4 } as const;
+/** The spring that settles the ring on a stamp: quick, and damped so it never swings back. */
+const SPRING = { stiffness: 170, damping: 26, mass: 1 } as const;
+/** Points sampled across one turn for the drum's curves; enough that no step between them shows. */
+const SAMPLES = 48;
+/** Keeps the turned position positive before it is wrapped, which every platform wraps alike. */
+const WINDINGS = 1000;
+/** Space between the covers in the row under the ring; each one reaches half of it. */
+const INDEX_GAP = 4;
+
+/**
+ * The Games screen's stamps on a turning drum, as on the website (web/src/games/StampRing.tsx) from the shared
+ * stamp-ring.ts: the front stamp faces the reader, its neighbours turn away and fade, and stamps on the far side show
+ * their backs. A swipe or a flick turns it and it settles on a stamp, with a light tick as each one comes to the front;
+ * pressing a side stamp brings it round, pressing the front one turns it over, and the row of covers under it goes
+ * straight to any game.
+ *
+ * Every stamp's place follows one animated position through curves sampled from the shared maths, so a turn runs on
+ * the native thread and costs no renders until another stamp reaches the front. Native views keep no shared depth, so
+ * each stamp carries its own perspective, shows its face or its back by which way it is turned, and the stamps nearest
+ * the front are drawn last. For a screen reader the ring is one adjustable control: swiping up or down turns it, and
+ * the front game's line is its hint.
+ */
+export function StampRing({
+  games,
+  front,
+  onFront,
+  width,
+  stageWidth,
+  rtl,
+  moving = true,
+  testID,
+  children,
+}: {
+  games: readonly RingGame[];
+  front: number;
+  /** Called as another stamp reaches the front, by any means. */
+  onFront: (index: number) => void;
+  width: number;
+  /** The width of the view the drum is seen through. */
+  stageWidth: number;
+  rtl: boolean;
+  /** Whether the front stamp's cover moves: while the screen is the one being looked at. */
+  moving?: boolean;
+  testID?: string;
+  /** What is done with the front game, laid between the ring and the row of covers. */
+  children?: ReactNode;
+}): React.JSX.Element {
+  const { t } = useI18n();
+  const { scheme, colors } = useTheme();
+  const reduceMotion = useReducedMotion();
+  const count = games.length;
+  const { height } = useStampSize(width, true);
+  const radius = ringRadius(width, RING_GAP, count);
+  const depth = Math.round(width * RING_DEPTH);
+  const sign = rtl ? -1 : 1;
+  const loops = ringLoops(count);
+  const fade = FADE[scheme];
+  const [flipped, setFlipped] = useState(false);
+
+  const position = useRef(new Animated.Value(front)).current;
+  const flip = useRef(new Animated.Value(0)).current;
+  // Where the ring stands and which stamp was last in front, read by the gestures between frames.
+  const at = useRef(front);
+  const shown = useRef(front);
+  const latest = useRef({ count, onFront });
+  latest.current = { count, onFront };
+
+  // Every change of the position is followed here: the front stamp, a tick for the hand, and the page told.
+  useEffect(() => {
+    const id = position.addListener(({ value }) => {
+      at.current = value;
+      const next = ringFront(value, latest.current.count);
+      if (next === shown.current) return;
+      shown.current = next;
+      setFlipped(false);
+      haptic('select');
+      latest.current.onFront(next);
+    });
+    return () => position.removeListener(id);
+  }, [position]);
+
+  // The ring is laid out again whenever its stamps change, standing still on the front stamp.
+  useEffect(() => {
+    position.stopAnimation();
+    position.setValue(shown.current);
+    at.current = shown.current;
+    // Read once here: a later front is a turn, handled below.
+  }, [count, position]);
+
+  /** Springs the ring to `target`, at `velocity` stamps a second; a jump where motion is off. */
+  const settle = (target: number, velocity = 0): void => {
+    const done = (): void => {
+      // A closed ring is brought back into one turn, which looks the same and keeps the numbers small.
+      if (loops) position.setValue(ringWrap(target, count));
+    };
+    if (reduceMotion) {
+      position.setValue(target);
+      done();
+      return;
+    }
+    Animated.spring(position, {
+      toValue: target,
+      velocity,
+      ...SPRING,
+      restDisplacementThreshold: 0.001,
+      restSpeedThreshold: 0.001,
+      useNativeDriver: true,
+    }).start(({ finished }) => finished && done());
+  };
+
+  // A front the page chose itself turns the ring to it; one the ring reported is where it already is.
+  useEffect(() => {
+    if (front !== shown.current) settle(ringTowards(at.current, front, count));
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- a turn follows the front alone
+  }, [front]);
+
+  // The stamp turns over on its own hinge, and back when another comes round.
+  useEffect(() => {
+    if (reduceMotion) flip.setValue(flipped ? 1 : 0);
+    else Animated.spring(flip, { toValue: flipped ? 1 : 0, stiffness: 140, damping: 16, mass: 1, useNativeDriver: true }).start();
+  }, [flipped, flip, reduceMotion]);
+
+  const bring = (index: number): void => {
+    setFlipped(false);
+    settle(ringTowards(at.current, index, count));
+  };
+  const turn = (by: number): void => {
+    const from = Math.round(at.current);
+    bring(ringWrap(loops ? from + by : Math.max(0, Math.min(count - 1, from + by)), count));
+  };
+
+  // A sideways swipe turns the ring and leaves upright ones to the page; a flick carries on and settles.
+  const stampPx = width * DRAG_STAMP;
+  const grabbed = useRef(0);
+  const drag = useMemo(
+    () =>
+      PanResponder.create({
+        onMoveShouldSetPanResponder: (_, g) => count > 1 && Math.abs(g.dx) > 8 && Math.abs(g.dx) > Math.abs(g.dy) * 1.2,
+        onPanResponderGrant: () => {
+          position.stopAnimation((value) => (grabbed.current = value));
+          setFlipped(false);
+        },
+        onPanResponderMove: (_, g) => {
+          const to = grabbed.current - (g.dx / stampPx) * sign;
+          // An arc gives a little past its ends and no further, so it is felt to stop.
+          const held = Math.max(0, Math.min(count - 1, to));
+          position.setValue(loops ? to : held + (to - held) * 0.3);
+        },
+        onPanResponderRelease: (_, g) => {
+          const velocity = -((g.vx * 1000) / stampPx) * sign;
+          settle(ringSettle(at.current, velocity, count), velocity);
+        },
+        onPanResponderTerminate: () => settle(ringSettle(at.current, 0, count)),
+        onPanResponderTerminationRequest: () => false,
+      }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- rebuilt with the ring's shape; settle reads the same
+    [count, stampPx, sign, loops, position],
+  );
+
+  // How far round each stamp stands, in stamps from the front, as an animated value: wrapped on a closed ring.
+  const offsets = useMemo(
+    () =>
+      games.map((_, i) =>
+        loops
+          ? Animated.add(Animated.modulo(Animated.add(Animated.multiply(position, -1), i + count / 2 + count * WINDINGS), count), -count / 2)
+          : Animated.add(Animated.multiply(position, -1), i),
+      ),
+    [games, loops, count, position],
+  );
+  // The drum's curves for one stamp's offset: where it stands across, how near, how turned and how faded.
+  const curves = useMemo(() => {
+    const span = loops ? count / 2 : count;
+    const inputRange: number[] = [];
+    for (let k = 0; k <= SAMPLES; k++) inputRange.push(-span + (2 * span * k) / SAMPLES);
+    const placed = inputRange.map((offset) => ringPlace(offset, count));
+    const near = placed.map((p) => depth / (depth - p.depth * radius));
+    return {
+      inputRange,
+      across: placed.map((p, k) => p.across * radius * near[k]! * sign),
+      near,
+      angle: placed.map((p) => `${p.angle * sign}deg`),
+      // Whether the face is towards the reader: a stamp turned past a quarter is not drawn, and only the front one has a back.
+      facing: placed.map((p) => (p.shown && Math.abs(p.angle) < 90 ? 1 : 0)),
+      // How deep the veil of the page's colour lies over a stamp turning away; the stamp itself stays opaque.
+      veil: placed.map((p) => p.shade * fade),
+    };
+  }, [loops, count, depth, radius, sign, fade]);
+
+  // The back of a stamp: the same perforated paper in the page's dark slate, a step above it by night. Only the front
+  // stamp is drawn with one, so turning the ring draws no backs nobody sees.
+  const back = useMemo(() => {
+    const slate = PAGE[scheme];
+    const paper = scheme === 'dark' ? slate.high : slate.ink;
+    return { xml: stampSvg({ width, height, paper, glow: 'none', strength: 0, ...stampShapeFor(width) }), ink: scheme === 'dark' ? slate.ink : slate.page };
+  }, [scheme, width, height]);
+
+  // The front stamp's hinge, and which side of it shows: the face until it is half over, then the back.
+  const hinge = flip.interpolate({ inputRange: [0, 1], outputRange: ['0deg', `${180 * sign}deg`] });
+  const faceUp = flip.interpolate({ inputRange: [0, 0.5, 0.501, 1], outputRange: [1, 1, 0, 0] });
+  const stageHeight = Math.round(height * 1.24 + 32);
+  const current = games[front];
+  const place = (i: number): string => t('games.ring.place', { n: i + 1, total: count });
+
+  const onAction = (e: AccessibilityActionEvent): void => {
+    if (e.nativeEvent.actionName === 'increment') turn(1);
+    else if (e.nativeEvent.actionName === 'decrement') turn(-1);
+    else if (e.nativeEvent.actionName === 'activate') setFlipped((was) => !was);
+  };
+
+  return (
+    <View style={styles.ring}>
+      <View
+        {...drag.panHandlers}
+        accessible
+        accessibilityRole="adjustable"
+        accessibilityLabel={t('nav.games')}
+        accessibilityValue={current ? { text: `${place(front)}: ${current.name}` } : undefined}
+        accessibilityHint={current?.line}
+        accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }, { name: 'activate' }]}
+        onAccessibilityAction={onAction}
+        testID={testID}
+        style={[styles.stage, { width: stageWidth, height: stageHeight }]}
+      >
+        {games.map((g, i) => {
+          const isFront = i === front;
+          const offset = offsets[i]!;
+          const curve = <T extends number | string>(outputRange: T[]) =>
+            offset.interpolate({ inputRange: curves.inputRange, outputRange: outputRange as string[] | number[], extrapolate: 'clamp' });
+          const facing = curve(curves.facing);
+          const shows = isFront ? Animated.multiply(facing, faceUp) : facing;
+          return (
+            <Animated.View
+              key={g.key}
+              style={[
+                styles.card,
+                // The stamps nearest the front are drawn over those further round.
+                { width, height, left: (stageWidth - width) / 2, top: (stageHeight - height) / 2, zIndex: 100 - Math.round(Math.abs(ringOffset(i, front, count)) * 2) },
+                {
+                  transform: [
+                    { perspective: depth },
+                    { translateX: curve(curves.across) },
+                    { scale: curve(curves.near) },
+                    { rotateY: curve(curves.angle) },
+                    { rotateY: isFront ? hinge : '0deg' },
+                  ],
+                },
+              ]}
+            >
+              <Animated.View style={[StyleSheet.absoluteFill, { opacity: shows }]}>
+                <GameStamp game={g.emblem} name={g.name} meaning={g.meaning} width={width} large moving={moving && isFront} />
+                <Animated.View pointerEvents="none" style={[styles.veil, { backgroundColor: colors.background, opacity: curve(curves.veil) }]} />
+              </Animated.View>
+              {/* The back is drawn mirrored, so it reads the right way round once the stamp is turned over. */}
+              {isFront ? (
+                <Animated.View style={[StyleSheet.absoluteFill, styles.back, { opacity: Animated.add(1, Animated.multiply(shows, -1)) }]}>
+                  <SvgXml xml={back.xml} width={width} height={height} style={StyleSheet.absoluteFill} />
+                  <View style={[styles.backWords, { padding: Math.round(width * 0.13) }]}>
+                    <Text style={[styles.backName, { color: back.ink }]} numberOfLines={2}>
+                      {g.name}
+                    </Text>
+                    <View style={[styles.backRule, { backgroundColor: back.ink }]} />
+                    <Text style={[styles.backLine, { color: back.ink }]}>{g.line}</Text>
+                    <Text style={[styles.backCompany, { color: back.ink }]}>{g.company}</Text>
+                  </View>
+                </Animated.View>
+              ) : null}
+              <Pressable
+                style={StyleSheet.absoluteFill}
+                reach="none"
+                haptic={false}
+                onPress={() => (isFront ? setFlipped((was) => !was) : bring(i))}
+                testID={`ring-${g.key}`}
+              />
+            </Animated.View>
+          );
+        })}
+      </View>
+
+      {children}
+
+      {/* Every game's cover in a row: where the ring stands, and a way straight to any game. */}
+      {count > 1 ? (
+        <ReachGroup gap={INDEX_GAP}>
+          <View style={[styles.index, { flexDirection: rtl ? 'row-reverse' : 'row' }]}>
+            {games.map((g, i) => (
+              <Pressable
+                key={g.key}
+                onPress={() => bring(i)}
+                accessibilityRole="button"
+                accessibilityLabel={`${place(i)}: ${g.name}`}
+                accessibilityState={{ selected: i === front }}
+                testID={`pick-${g.key}`}
+                style={[styles.dot, i === front ? [styles.dotFront, { borderColor: stampLook(scheme, gameEmblemHue(g.emblem), true).glow }] : null]}
+              >
+                <GameArt game={g.emblem} size={28} />
+              </Pressable>
+            ))}
+          </View>
+        </ReachGroup>
+      ) : null}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  ring: { alignItems: 'center', gap: 12 },
+  stage: { overflow: 'hidden' },
+  card: { position: 'absolute' },
+  back: { transform: [{ scaleX: -1 }] },
+  // Reaches past the stamp's edge to take its light down with it.
+  veil: { position: 'absolute', top: -12, left: -12, right: -12, bottom: -12 },
+  backWords: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 10 },
+  backName: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold, textAlign: 'center' },
+  backRule: { width: 28, height: 2, borderRadius: radii.pill, opacity: 0.4 },
+  backLine: { fontSize: typography.sizes.text, lineHeight: 22, textAlign: 'center' },
+  backCompany: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold, textAlign: 'center', opacity: 0.8 },
+  index: { flexWrap: 'wrap', justifyContent: 'center', gap: INDEX_GAP },
+  dot: { width: 40, height: 40, borderRadius: radii.pill, borderWidth: 2, borderColor: 'transparent', alignItems: 'center', justifyContent: 'center', opacity: 0.55 },
+  // The game in front: full strength, a little larger, ringed in its own hue.
+  dotFront: { opacity: 1, transform: [{ scale: 1.08 }] },
+});

@@ -3309,6 +3309,7 @@ export const es: Catalog = {
   'games.mode.both': 'Solo o con amigos',
   'games.comingSoon': 'Próximamente',
   'games.featured': 'Destacado',
+  'games.ring.place': '{n} de {total}',
   'games.wordle.playDaily': 'Jugar la palabra de hoy',
   'games.wordle.continueDaily': 'Seguir con la palabra de hoy',
   'games.wordle.seeDaily': 'Ver la palabra de hoy',

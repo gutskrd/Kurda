@@ -17,6 +17,11 @@ import { GameArt } from './GameArt';
  *
  * It is a picture, not a control: whoever shows it wraps it in the pressable and names it for screen readers.
  */
+/** A stamp's height, margin and cover size at `width`, grown for the reader's text size as the stamp itself grows. */
+export function useStampSize(width: number, large = false): { height: number; pad: number; art: number } {
+  return stampSize(width, large, useFontScale({ max: TEXT_MAX }));
+}
+
 export function GameStamp({
   game,
   name,
@@ -40,8 +45,7 @@ export function GameStamp({
   // The paper, inks and light for this scheme; the one put forward shines, the others glow quietly.
   const look = stampLook(scheme, gameEmblemHue(game), large);
   // Larger text asks for a taller stamp: the words keep their room, and every stamp in a row grows alike.
-  const textScale = useFontScale({ max: TEXT_MAX });
-  const { height, pad, art } = stampSize(width, large, textScale);
+  const { height, pad, art } = useStampSize(width, large);
   const box = stampBox(width, height, look.strength, look.reach);
   // No outline: the light shows where the paper ends.
   const paper = useMemo(
