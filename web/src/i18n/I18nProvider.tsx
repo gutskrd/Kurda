@@ -113,7 +113,8 @@ export function I18nProvider({ children }: { children: ReactNode }): React.JSX.E
     const slice = readyCatalogue(locale);
     if (slice) {
       setCatalogue(slice);
-      return afterLoad(() => void fetchRest());
+      // A visitor saving data, or on a slow connection, fetches the rest only on leaving the front page (heldLocation.ts).
+      return sparingData() ? undefined : afterLoad(() => void fetchRest());
     }
     let cancelled = false;
     void loadCatalogue(locale).then((next) => {
@@ -162,6 +163,12 @@ export function I18nProvider({ children }: { children: ReactNode }): React.JSX.E
       <PageMetaCtx.Provider value={setPage}>{children}</PageMetaCtx.Provider>
     </Ctx.Provider>
   );
+}
+
+/** Whether the visitor asked to save data or is on a slow connection, as the front page's own scenes judge it. */
+function sparingData(): boolean {
+  const connection = (navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } }).connection;
+  return Boolean(connection?.saveData) || ['slow-2g', '2g', '3g'].includes(connection?.effectiveType ?? '');
 }
 
 /** Runs `then` once the page has loaded and the browser is idle; returns the way to call it off. */

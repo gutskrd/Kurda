@@ -142,6 +142,19 @@ describe('a first visit to the front page', () => {
     await waitFor(() => expect(wholeCatalogue('en')).toBeDefined());
   });
 
+  it('leaves the rest for later when the visitor is saving data', async () => {
+    Object.defineProperty(navigator, 'connection', { value: { saveData: true }, configurable: true });
+    try {
+      const { idle } = await firstVisit('/');
+      await screen.findByRole('heading', { level: 1 });
+      act(idle);
+      await act(() => new Promise((done) => setTimeout(done, 100)));
+      expect(wholeCatalogue('en')).toBeUndefined();
+    } finally {
+      Reflect.deleteProperty(navigator, 'connection');
+    }
+  });
+
   it('holds the next page until the rest is here, so it never shows a key', async () => {
     await firstVisit('/');
     const hero = (await screen.findByRole('heading', { level: 1 })).closest('section')!;
