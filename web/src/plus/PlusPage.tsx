@@ -68,6 +68,12 @@ export function PlusPage(): React.JSX.Element {
     };
   }, [client, signedIn]);
   const [params] = useSearchParams();
+  const from = plusFrom(params.get('from'));
+  const mayJoin = Boolean(user) && user?.kind !== 'child' && isKnownAdult(user);
+  // the page's opening is counted by where it came from, as a daily total and only for someone who could join
+  useEffect(() => {
+    if (mayJoin) void client.post('/me/plus/views', { platform: 'web', ...(from ? { from } : {}) });
+  }, [client, mayJoin, from]);
   const pitch = plusPitch(user?.road?.for);
   // the account can arrive after the first paint, so the first choice follows it until the learner taps a plan
   const [picked, setChosen] = useState<PlusPlanId | null>(null);
@@ -101,7 +107,7 @@ export function PlusPage(): React.JSX.Element {
     earn: { icon: <SparkleIcon size={22} weight="regular" />, text: t('plus.perk.earnLessons') },
     streak: { icon: <IceIcon size={22} />, text: t('plus.perk.busyWeek') },
   };
-  const perks = plusPerkOrder(pitch, plusFrom(params.get('from'))).map((key) => ({ key, ...perk[key] }));
+  const perks = plusPerkOrder(pitch, from).map((key) => ({ key, ...perk[key] }));
 
   return (
     <main className="plus-page">

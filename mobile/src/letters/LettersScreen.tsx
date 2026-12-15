@@ -693,7 +693,7 @@ export function LettersScreen({ onExit, bird, onBirdUsed }: { onExit: () => void
         current={data.bird}
         before={data.birdBefore ?? null}
         member={data.birdMember ?? false}
-        onSeePlus={offerPlus ? () => navigation.navigate('Plus') : undefined}
+        onSeePlus={offerPlus ? () => navigation.navigate('Plus', { from: 'letters' }) : undefined}
         picked={pick}
         zer={data.zer}
         gewher={data.gewher}

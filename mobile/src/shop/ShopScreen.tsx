@@ -469,7 +469,7 @@ export function ShopScreen({ onExit, onEarnMore, getZer = false }: { onExit: () 
             <PlusRow />
             <ZerPacks />
             <View style={styles.ownRows}>
-              <YourBird home={letters} zer={purse} onZer={learnZer} onGems={learnGems} onSeePlus={offerPlus ? () => navigation.navigate('Plus') : undefined} />
+              <YourBird home={letters} zer={purse} onZer={learnZer} onGems={learnGems} onSeePlus={offerPlus ? () => navigation.navigate('Plus', { from: 'shop' }) : undefined} />
               <YourGarden />
             </View>
           </View>
@@ -604,7 +604,7 @@ export function ShopScreen({ onExit, onEarnMore, getZer = false }: { onExit: () 
               onWear={() => royalIntent.want('royal', true, royalWorn)}
               onSeePlus={() => {
                 setRoyalOpen(false);
-                navigation.navigate('Plus');
+                navigation.navigate('Plus', { from: 'looks' });
               }}
             />
           ) : null}

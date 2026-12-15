@@ -130,6 +130,26 @@ describe('the Hevalo+ page', () => {
     expect(gifted.textContent).not.toMatch(/€/);
   });
 
+  it('counts a signed-in adult’s visit once, credited to where the page was opened', async () => {
+    localStorage.setItem('hevalo_tokens', JSON.stringify({ accessToken: 'a', refreshToken: 'r' }));
+    const fetchMock = vi.fn(async (url: string) => {
+      if (url.endsWith('/me')) return jsonResponse(200, { user: { id: 'me', username: 'rojda', displayName: 'Rojda', knownAdult: true } });
+      return jsonResponse(200, {});
+    });
+    vi.stubGlobal('fetch', fetchMock);
+    renderApp(<PlusPage />, ['/app/plus?from=vault']);
+    await vi.waitFor(() => expect(fetchMock.mock.calls.some(([url]) => String(url).endsWith('/me/plus/views'))).toBe(true));
+    const views = fetchMock.mock.calls.filter(([url]) => String(url).endsWith('/me/plus/views'));
+    expect(views).toHaveLength(1);
+    expect(JSON.parse(String((views[0] as unknown as [string, RequestInit])[1].body))).toEqual({ platform: 'web', from: 'vault' });
+  });
+
+  it('counts nothing for a visitor who is not signed in', async () => {
+    open();
+    await Promise.resolve();
+    expect(vi.mocked(fetch).mock.calls.some(([url]) => String(url).endsWith('/me/plus/views'))).toBe(false);
+  });
+
   it('says nothing of gifted time when there is none', async () => {
     open();
     await Promise.resolve();

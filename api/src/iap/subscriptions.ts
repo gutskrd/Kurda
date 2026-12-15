@@ -63,6 +63,10 @@ export interface KeptSubscription {
   plan: PlusPlanId;
   /** the store said nothing new: a retry, or a restore of what was already kept */
   duplicate: boolean;
+  /** redeemed for the first time, with access, and not a store's change of plan from an earlier one */
+  started: boolean;
+  /** the store is giving it free for now */
+  trial: boolean;
 }
 
 export class SubscriptionService {
@@ -129,7 +133,8 @@ export class SubscriptionService {
       // refunded: the members' boxes of the period paid back go back too, as a refunded pack's Zêr does
       if (prior && prior.state !== 'revoked' && sub.state === 'revoked') await this.takeBack(client, platform, sub.key, owner, plan, refundedSince(prior, sub.expiresAt ?? now), now);
       await client.query('COMMIT');
-      return { userId: owner, plan, duplicate };
+      const started = prior === undefined && buyer !== null && !sub.replaces && SUBSCRIPTION_ACCESS_STATES.includes(sub.state);
+      return { userId: owner, plan, duplicate, started, trial: sub.trial === true };
     } catch (err) {
       await client.query('ROLLBACK').catch(() => undefined);
       throw err;

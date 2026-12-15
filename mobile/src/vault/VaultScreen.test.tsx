@@ -259,7 +259,7 @@ describe('the vault on the phone for anyone else', () => {
     expect(screen.getByText('Once a gift has been yours for 7 days')).toBeTruthy();
     expect(screen.getByTestId('vault-door-locked')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: /See Hevalo\+/ }));
-    expect(navigation.navigate).toHaveBeenCalledWith('Plus');
+    expect(navigation.navigate).toHaveBeenCalledWith('Plus', { from: 'vault' });
     expect(document.body.textContent).not.toMatch(/Zêr each|Gul/);
   });
 

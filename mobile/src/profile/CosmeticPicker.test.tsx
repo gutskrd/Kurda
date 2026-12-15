@@ -231,7 +231,7 @@ describe('the inventory (Edit profile → Cosmetics)', () => {
       const client = openRoyal(false);
       const velvet = await screen.findByRole('button', { name: 'Qedîfeya Şahane' });
       fireEvent.click(velvet);
-      expect(navigation.navigate).toHaveBeenCalledWith('Plus');
+      expect(navigation.navigate).toHaveBeenCalledWith('Plus', { from: 'looks' });
       expect(client.calls.some((c) => c.method === 'PUT')).toBe(false);
     });
 

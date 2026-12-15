@@ -84,7 +84,7 @@ describe('the Hevalo+ page on the phone', () => {
     const checkout = euroCheckout();
     renderWithProviders(
       <CheckoutContextProvider value={checkout}>
-        <PlusScreen onClose={() => undefined} />
+        <PlusScreen onClose={() => undefined} from="letters" />
       </CheckoutContextProvider>,
     );
     expect(screen.getByText('Take Kurdish with you, in your own style')).toBeTruthy();
@@ -101,7 +101,10 @@ describe('the Hevalo+ page on the phone', () => {
     expect(screen.getByTestId('plus-plan-monthly').getAttribute('aria-checked')).toBe('true');
     expect(screen.getByTestId('plus-plan-yearly').textContent).toBe('12 monthsSave 47%€77.99 a year€6.50/mo');
     fireEvent.click(screen.getByRole('button', { name: 'Start my free week' }));
-    expect(checkout.buy).toHaveBeenCalledWith('app.hevalo.plus.monthly');
+    expect(checkout.buy).toHaveBeenCalledWith('app.hevalo.plus.monthly', 'letters');
+    // the page's opening is counted once, credited to where it was opened from
+    const views = (testAuth.client as unknown as { calls: { method: string; path: string; body?: { from?: string } }[] }).calls.filter((c) => c.path === '/me/plus/views');
+    expect(views.filter((c) => c.body?.from === 'letters')).toEqual([{ method: 'POST', path: '/me/plus/views', body: { platform: 'web', from: 'letters' } }]);
   });
 
   it('leads with the family plan for someone learning with or for their family', () => {

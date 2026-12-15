@@ -417,7 +417,7 @@ function Locked(): React.JSX.Element {
             <Text style={[styles.pointText, dir.text, { color: colors.textPrimary }]}>{p.text}</Text>
           </View>
         ))}
-        <PlusButton label={t('vault.locked.cta')} onJoin={() => navigation.navigate('Plus')} />
+        <PlusButton label={t('vault.locked.cta')} onJoin={() => navigation.navigate('Plus', { from: 'vault' })} />
         <Text style={[styles.quiet, dir.text, { color: colors.textSecondary }]}>{t('vault.locked.keep')}</Text>
       </GlassCard>
     </>

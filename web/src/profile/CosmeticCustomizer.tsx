@@ -476,7 +476,7 @@ function CosmeticTile({
         </>
       ) : tile.royal && offerPlus ? (
         // the royal set is Hevalo+'s alone: the way to wear it is to join, by a plain button so the gold one stays the only one
-        <Link to="/app/plus" className="btn btn-secondary btn-sm cosmetic-action">
+        <Link to="/app/plus?from=looks" className="btn btn-secondary btn-sm cosmetic-action">
           <MembersIcon size={14} />
           {t('profile.premium')}
         </Link>

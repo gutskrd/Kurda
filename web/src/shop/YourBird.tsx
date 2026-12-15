@@ -351,7 +351,7 @@ export function YourBird({
               )}
               {price === null ? (
                 offerPlus && (
-                  <Link to="/app/plus" className="btn btn-secondary btn-sm">
+                  <Link to="/app/plus?from=shop" className="btn btn-secondary btn-sm">
                     <MembersIcon size={14} />
                     {t('shop.plus.see')}
                   </Link>

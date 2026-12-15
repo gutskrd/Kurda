@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   MEMBERS_BOX_ZER_CENTS,
+  PLUS_FROM,
   PLUS_PAGE_PLANS,
   PLUS_PLANS,
   POPULAR_PLAN,
@@ -37,6 +38,17 @@ describe('the Hevalo+ plans', () => {
     for (const order of [plusPerkOrder('own', 'host'), plusPerkOrder('together', 'offline')]) expect(new Set(order).size).toBe(7);
     expect(plusFrom('games')).toBeNull();
     expect(plusFrom(null)).toBeNull();
+  });
+
+  it('leads with the reason that fits the moment the page opened from, and keeps the usual order for the rest', () => {
+    expect(plusPerkOrder('own', 'family')[0]).toBe('family');
+    expect(plusPerkOrder('own', 'looks')[0]).toBe('royal');
+    expect(plusPerkOrder('together', 'shop')[0]).toBe('box');
+    for (const from of ['letters', 'composer', 'vault', 'settings'] as const) expect(plusPerkOrder('together', from)).toEqual(plusPerkOrder('together', null));
+    for (const from of PLUS_FROM) {
+      expect(plusFrom(from)).toBe(from);
+      expect(new Set(plusPerkOrder('own', from)).size).toBe(7);
+    }
   });
 
   it('says what the box’s Zêr would cost to buy, and when a free week’s reminder comes', () => {

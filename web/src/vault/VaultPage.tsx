@@ -378,7 +378,7 @@ function Locked(): React.JSX.Element {
             </li>
           ))}
         </ul>
-        <PlusButton label={t('vault.locked.cta')} onJoin={() => navigate('/app/plus')} />
+        <PlusButton label={t('vault.locked.cta')} onJoin={() => navigate('/app/plus?from=vault')} />
         <p className="vault-quiet">{t('vault.locked.keep')}</p>
       </section>
     </div>

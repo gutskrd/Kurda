@@ -14,6 +14,8 @@ import {
 } from './dashboards.js';
 import { FOLLOWED_WITHIN_HOURS } from '../notifications/streak-reminder-service.js';
 import { LEARNING_XP_SOURCES } from '../xp/rules.js';
+import { plusFunnel } from '../plus/funnel.js';
+import type { PlusFunnelRow } from '@kurda/shared';
 
 /**
  * Formats a pg `date` (parsed to local midnight) as YYYY-MM-DD from its local parts; `toISOString()` would shift
@@ -256,6 +258,11 @@ export class DashboardService {
     );
     const totals = new Map(res.rows.map((r) => [r.metric, Number(r.total)]));
     return conversionRates(steps.map((step) => ({ step, users: totals.get(`funnel.${name}.${step}`) ?? 0 })));
+  }
+
+  /** The members' funnel over a range: plan-page views and plans begun, by where the page was opened. */
+  async plus(from: string, to: string): Promise<PlusFunnelRow[]> {
+    return plusFunnel(this.pool, from, to);
   }
 
   /** Retention cohorts (with rate) whose cohort day falls in the range. */

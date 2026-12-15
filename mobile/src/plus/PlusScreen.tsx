@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Animated, Easing, StyleSheet, View } from 'react-native';
+import { Animated, Easing, Platform, StyleSheet, View } from 'react-native';
 import { Text } from '../theme/Text';
 import { SvgXml } from 'react-native-svg';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -210,7 +210,7 @@ function PlusPage({
   const openLegal = useOpenLegal();
   const { colors } = useTheme();
   const { t, locale } = useI18n();
-  const { user } = useAuth();
+  const { user, client } = useAuth();
   const insets = useSafeAreaInsets();
   const dir = useDirection();
   const checkout = useCheckout();
@@ -233,6 +233,12 @@ function PlusPage({
     refreshMembership();
     return dismiss;
   }, [away, refreshMembership, dismiss]);
+  // the page's opening is counted by where it came from, as a daily total and only for someone who could join
+  useEffect(() => {
+    if (away) return;
+    const platform = Platform.OS === 'ios' || Platform.OS === 'android' ? Platform.OS : 'web';
+    void client.post('/me/plus/views', { platform, ...(from ? { from } : {}) });
+  }, [away, client, from]);
   if (away) return null;
 
   const { state } = checkout;
@@ -351,7 +357,7 @@ function PlusPage({
           </Text>
           <PlusButton
             label={t(chosenPrices.freeWeek ? 'plus.cta.freeWeek' : 'plus.cta')}
-            onJoin={() => (busy ? undefined : checkout.buy(chosenPlan.storeId))}
+            onJoin={() => (busy ? undefined : checkout.buy(chosenPlan.storeId, from))}
           />
         </View>
       ) : null}

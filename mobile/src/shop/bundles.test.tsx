@@ -269,7 +269,7 @@ describe('the Hevalo+ royal set at the start of the phone’s bundles', () => {
     expect(within(royal).getByText('Only for Hevalo+ members')).toBeTruthy();
     fireEvent.click(royal);
     fireEvent.click(await screen.findByTestId('bundle-plus-see'));
-    expect(navigation.navigate).toHaveBeenCalledWith('Plus');
+    expect(navigation.navigate).toHaveBeenCalledWith('Plus', { from: 'looks' });
     expect(screen.queryByTestId('bundle-plus-wear')).toBeNull();
     expect(client.calls.some((c) => c.method === 'PUT' || c.path.startsWith('/users/'))).toBe(false);
     expect(bought(client)).toBe(false);

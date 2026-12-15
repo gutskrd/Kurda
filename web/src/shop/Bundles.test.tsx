@@ -311,7 +311,7 @@ describe('the Hevalo+ royal set at the start of the bundles', () => {
     expect(within(royal).getByText('Only for Hevalo+ members')).toBeInTheDocument();
     await userEvent.click(within(royal).getByRole('button', { name: 'See what’s inside The royal set' }));
     const sheet = await screen.findByRole('dialog', { name: 'The royal set' });
-    expect(within(sheet).getByRole('link', { name: 'See Hevalo+' })).toHaveAttribute('href', '/app/plus');
+    expect(within(sheet).getByRole('link', { name: 'See Hevalo+' })).toHaveAttribute('href', '/app/plus?from=looks');
     expect(within(sheet).queryByRole('button', { name: 'Wear the set' })).toBeNull();
     expect(calls.some((c) => c.method === 'PUT')).toBe(false);
     expect(bought(calls)).toBe(false);

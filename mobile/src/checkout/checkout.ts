@@ -8,6 +8,7 @@ import {
   zerPackForProduct,
   type CheckoutRefusal,
   type CheckoutView,
+  type PlusFrom,
   type PlusGiftId,
   type PlusMembershipView,
   type RedeemAnswer,
@@ -144,6 +145,8 @@ export class Checkout {
   private stopListening: (() => void) | null = null;
   private connecting: Promise<boolean> | null = null;
   private accountToken: string | null = null;
+  /** where the plan page was opened before the purchase under way, so a plan begun is credited there */
+  private boughtFrom: { productId: string; from: PlusFrom } | null = null;
   /** purchases in hand, by token, so the listener, a recovery and a restore never redeem one twice at once */
   private readonly inHand = new Set<string>();
   private recovering: Promise<void> | null = null;
@@ -242,10 +245,11 @@ export class Checkout {
   }
 
   /** Opens the store's purchase sheet for a product; the outcome arrives from the store. */
-  async buy(productId: string): Promise<void> {
+  async buy(productId: string, from?: PlusFrom): Promise<void> {
     const { store } = this.deps;
     const product = this.state.products[productId];
     if (!store || this.state.availability !== 'open' || !this.accountToken || this.busy()) return;
+    this.boughtFrom = from ? { productId, from } : null;
     if (!product) return this.set({ status: { phase: 'failed', productId, why: 'unavailable' } });
     // set before the sheet is asked for, so a second tap in the same moment finds the checkout busy
     this.set({ status: { phase: 'buying', productId } });
@@ -303,7 +307,8 @@ export class Checkout {
         return null;
       }
       if (!quiet) this.set({ status: { phase: 'confirming', productId: purchase.productId } });
-      const res = await client.post<RedeemAnswer>('/iap/redeem', { platform: store.platform, productId: purchase.productId, receipt: purchase.token });
+      const from = this.boughtFrom?.productId === purchase.productId ? this.boughtFrom.from : undefined;
+      const res = await client.post<RedeemAnswer>('/iap/redeem', { platform: store.platform, productId: purchase.productId, receipt: purchase.token, ...(from ? { from } : {}) });
       if (res.ok) {
         // a finish that fails leaves the purchase with the store, which hands it back later as a repeat; Zêr and
         // Hevalo+ for a friend are bought again and again, so the store is told they were used up
@@ -393,7 +398,7 @@ export class Checkout {
     if (status.phase === 'kept') return this.recover();
     if (status.phase === 'failed' && status.productId && (status.why === 'store' || status.why === 'network')) {
       this.set({ status: { phase: 'idle' } });
-      return this.buy(status.productId);
+      return this.buy(status.productId, this.boughtFrom?.productId === status.productId ? this.boughtFrom.from : undefined);
     }
   }
 

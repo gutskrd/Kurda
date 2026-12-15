@@ -50,7 +50,7 @@ export function PlusRow(): React.JSX.Element | null {
       <Text style={[styles.text, dir.text, { color: colors.textPrimary }]}>
         {t('shop.plus.pitch', { zer: formatNumber(MEMBERS_BOX_ZER, locale), gifts: formatNumber(MEMBERS_BOX_FREE_GIFTS, locale) })}
       </Text>
-      <ClayButton label={t('shop.plus.see')} variant="outline" onPress={() => navigation.navigate('Plus')} testID="shop-plus-see" />
+      <ClayButton label={t('shop.plus.see')} variant="outline" onPress={() => navigation.navigate('Plus', { from: 'shop' })} testID="shop-plus-see" />
     </View>
   );
 }

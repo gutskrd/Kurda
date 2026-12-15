@@ -176,7 +176,7 @@ describe('a child’s ask for Hevalo+', () => {
     expect(screen.getByText(t('family.asks'))).toBeTruthy();
     expect(screen.getByText(t('family.asks.footer'))).toBeTruthy();
     fireEvent.click(screen.getByTestId('family-ask-yes-r1'));
-    expect(navigation.navigate).toHaveBeenLastCalledWith('Plus', { plan: 'family' });
+    expect(navigation.navigate).toHaveBeenLastCalledWith('Plus', { plan: 'family', from: 'family' });
     expect(client.calls.some((c) => c.method === 'POST')).toBe(false);
     fireEvent.click(screen.getByTestId('family-ask-no-r1'));
     await waitFor(() => expect(client.calls.some((c) => c.method === 'POST' && c.path === '/me/family/purchase-requests/r1/decline')).toBe(true));

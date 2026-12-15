@@ -101,7 +101,7 @@ export function AccountPage(): React.JSX.Element {
               icon="crown"
               title={t('profile.premium')}
               subtitle={membership?.subscription ? t('plus.manage') : undefined}
-              onPress={() => navigation.navigate('Plus')}
+              onPress={() => navigation.navigate('Plus', { from: 'settings' })}
               testID="settings-plus"
             />
           ) : null}

@@ -1,7 +1,7 @@
 import type { FastifyInstance } from 'fastify';
 import { zodRoutes } from '../plugins/zod-provider.js';
 import { z } from 'zod';
-import { packZer, zerPackForProduct } from '@kurda/shared';
+import { packZer, PLUS_FROM, PLUS_VIEW_PLATFORMS, zerPackForProduct } from '@kurda/shared';
 import { requireAccount, requireRoles } from '../plugins/auth.js';
 import { AppError } from '../plugins/errors.js';
 import type { AppConfig } from '../config/env.js';
@@ -10,6 +10,7 @@ import type { AppleStore } from './apple.js';
 import type { GooglePlay } from './google.js';
 import { StoreReceiptVerifier, type ReceiptVerifier, type StoreEvent } from './verifier.js';
 import { safeEqual, SharedSecretWebhookVerifier } from './webhook-auth.js';
+import { countPlusView } from '../plus/funnel.js';
 
 const platform = z.enum(['apple', 'google']);
 
@@ -18,7 +19,11 @@ const redeemBody = z.object({
   productId: z.string().min(1).max(120),
   /** opaque store receipt/token, validated server-to-server */
   receipt: z.string().min(1).max(20_000),
+  /** where the plan page was opened before this purchase, for the members' funnel */
+  from: z.enum(PLUS_FROM).optional(),
 });
+
+const viewBody = z.object({ from: z.enum(PLUS_FROM).optional(), platform: z.enum(PLUS_VIEW_PLATFORMS) });
 
 const packBody = z.object({
   platform,
@@ -68,6 +73,22 @@ export function registerIapRoutes(server: FastifyInstance, iap: IapService, conf
   /** Where the caller's Hevalo+ stands: until when, by what, and their own store subscription. */
   app.get('/me/plus', { preHandler: requireAccount }, async (req) => iap.membership(req.user!.id));
 
+  /**
+   * The plan page was opened: counted in the members' funnel when the caller could join, so a teen's or a parent-held
+   * account's look is left out. Purchases still off on this server count, so the page can be measured before it sells.
+   */
+  app.post(
+    '/me/plus/views',
+    { schema: { body: viewBody }, config: { rateLimit: { max: 30, windowMs: 60_000, per: 'user-or-ip' as const } }, preHandler: requireAccount },
+    async (req) => {
+      const reason = await iap.refusal(req.user!.id);
+      const counted =
+        (reason === null || reason === 'off') &&
+        (await countPlusView(server.db, server.hasDecorator('redis') ? server.redis : null, req.user!.id, req.body.from ?? 'page', req.body.platform));
+      return { counted };
+    },
+  );
+
   /** Redeem a validated store receipt: a pack's Zêr (idempotent per transaction) or a plan's membership. */
   app.post(
     '/iap/redeem',
@@ -77,8 +98,8 @@ export function registerIapRoutes(server: FastifyInstance, iap: IapService, conf
       preHandler: requireAccount,
     },
     async (req) => {
-      const { platform: p, productId, receipt } = req.body;
-      return iap.redeem(req.user!.id, p, receipt, productId);
+      const { platform: p, productId, receipt, from } = req.body;
+      return iap.redeem(req.user!.id, p, receipt, productId, from ?? 'page');
     },
   );
 

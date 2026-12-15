@@ -229,7 +229,7 @@ export function CosmeticPicker({
     return (
       <PressableScale
         key={item.sku}
-        onPress={() => (locked ? offerPlus && navigation.navigate('Plus') : put(current as CosmeticSlot | 'frame', item.sku, on))}
+        onPress={() => (locked ? offerPlus && navigation.navigate('Plus', { from: 'looks' }) : put(current as CosmeticSlot | 'frame', item.sku, on))}
         disabled={locked && !offerPlus}
         accessibilityRole="button"
         accessibilityState={{ selected: on }}

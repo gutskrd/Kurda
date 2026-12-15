@@ -77,12 +77,20 @@ export function plusFirstPlan(pitch: PlusPitch): PlusPlanId {
 /** The reasons to join a page can name, each told as what it changes for the learner. */
 export type PlusPerk = 'family' | 'host' | 'offline' | 'box' | 'royal' | 'earn' | 'streak';
 
-/** What can open the page with its own reason first: a full quiz room's host, or a unit kept for a trip. */
-export type PlusFrom = 'host' | 'offline';
+/**
+ * Where the page was opened from, each a moment the membership answers: a full quiz room's host, a unit kept for a
+ * trip, a relative joining, the shop, the looks picker, a letter's bird, a long post, the vault or Settings. The
+ * page counts its views by these, and a plan bought there is credited to the same one.
+ */
+export const PLUS_FROM = ['host', 'offline', 'family', 'shop', 'looks', 'letters', 'composer', 'vault', 'settings'] as const;
+export type PlusFrom = (typeof PLUS_FROM)[number];
 
 export function plusFrom(value: string | null | undefined): PlusFrom | null {
-  return value === 'host' || value === 'offline' ? value : null;
+  return (PLUS_FROM as readonly string[]).includes(value ?? '') ? (value as PlusFrom) : null;
 }
+
+/** The reason told first when the page opens from a moment that has its own. */
+const LEAD_PERK: Partial<Record<PlusFrom, PlusPerk>> = { host: 'host', offline: 'offline', family: 'family', looks: 'royal', shop: 'box' };
 
 /**
  * The reasons in the order they are told: what learning with others gains first for those learning with family, what
@@ -91,7 +99,23 @@ export function plusFrom(value: string | null | undefined): PlusFrom | null {
 export function plusPerkOrder(pitch: PlusPitch, from: PlusFrom | null): PlusPerk[] {
   const order: PlusPerk[] =
     pitch === 'together' ? ['family', 'host', 'offline', 'box', 'royal', 'earn', 'streak'] : ['offline', 'host', 'box', 'royal', 'earn', 'streak', 'family'];
-  return from ? [from, ...order.filter((k) => k !== from)] : order;
+  const lead = from ? LEAD_PERK[from] : undefined;
+  return lead ? [lead, ...order.filter((k) => k !== lead)] : order;
+}
+
+/** Where a plan page was seen, for counting its views: the phone apps, which sell, and the website, which only shows. */
+export const PLUS_VIEW_PLATFORMS = ['ios', 'android', 'web'] as const;
+export type PlusViewPlatform = (typeof PLUS_VIEW_PLATFORMS)[number];
+
+/** One row of the members' funnel: an entry point's plan-page views by platform, and the plans started from it. */
+export interface PlusFunnelRow {
+  /** the entry point, or 'page' for the page reached plainly */
+  from: PlusFrom | 'page';
+  views: Record<PlusViewPlatform, number>;
+  /** new subscriptions redeemed after opening the page from here, free weeks included */
+  starts: number;
+  /** of those, the ones that began with a free week */
+  trials: number;
 }
 
 /** Days before a free week ends that the member is reminded, by email and in the app's notices. */

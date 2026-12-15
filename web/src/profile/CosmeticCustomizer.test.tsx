@@ -440,7 +440,7 @@ describe('CosmeticCustomizer', () => {
       const velvet = screen.getByText('Qedîfeya Şahane', { selector: '.cosmetic-name' }).closest('figure')!;
       expect(within(velvet).queryByRole('button', { name: 'Wear' })).not.toBeInTheDocument();
       expect(within(velvet).queryByRole('button', { name: /Buy|Free/ })).not.toBeInTheDocument();
-      expect(await within(velvet).findByRole('link', { name: 'Hevalo+' })).toHaveAttribute('href', '/app/plus');
+      expect(await within(velvet).findByRole('link', { name: 'Hevalo+' })).toHaveAttribute('href', '/app/plus?from=looks');
       // the Owned filter leaves it out: it is a member's to wear, not anyone's to own
       await userEvent.click(screen.getByRole('radio', { name: 'Owned' }));
       expect(names()).toEqual(['Hevalo']);
