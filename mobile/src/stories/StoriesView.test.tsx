@@ -213,14 +213,14 @@ describe('StoriesView', () => {
     await waitFor(() => expect([count('/stories/library?dialect=kurmanci'), count('/story-games/active')]).toEqual([before[0]! + 1, before[1]! + 1]));
   });
 
-  it('opens on the stories begun as a pile, then the reading so far, the shelves of stories not begun, and the categories', async () => {
+  it('opens on the stories begun on a display shelf, then the reading so far, the shelves of stories not begun, and the categories', async () => {
     testAuth.client = client();
     renderWithProviders(<StoriesView />);
     expect(await screen.findByLabelText(/Your progress\. 1 of 3 stories finished\. Average score on story questions: 80%/)).toBeTruthy();
     const headings = screen.getAllByRole('heading').map((h) => h.textContent);
     expect(headings).toEqual(['Continue reading', 'Featured', 'Recently added', 'Bookmarks', 'Categories', 'Play together']);
-    // Begun, Bajar is in the pile with how far in the reader is, and on no shelf.
-    expect(screen.getByTestId('story-stack-progress').textContent).toBe('40% read · 2 min left');
+    // Begun, Bajar stands on the display shelf with how far in the reader is, and on no other shelf.
+    expect(screen.getByTestId('story-display-progress').textContent).toBe('40% read · 2 min left');
     expect(screen.queryByRole('button', { name: /^Bajar, (Read|Beginner)$/ })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Bajar, Continue' }));
     expect(navigation.navigate).toHaveBeenLastCalledWith('StoryReader', { slug: 'bajar' });
