@@ -9,7 +9,6 @@ import { LoreListSkeleton } from '../components/skeletons';
 import { EmptyState, ErrorState } from '../components/states';
 import { useLocale, usePageMeta, useT } from '../i18n/I18nProvider';
 import { describeError } from '../lib/api';
-import { BookButton } from '../learn/BookButton';
 import { LearnHeader } from '../learn/LearnHeader';
 import { dialectName } from '../learn/map';
 import { inReaderLanguage, rememberTranslations, rememberedTranslations, riddlePath, useLoreDialect, visitorRiddle } from './api';
@@ -37,7 +36,7 @@ export function RiddlesList(): React.JSX.Element {
   usePageMeta(t('meta.riddles.title'), t('meta.riddles.description'));
   return (
     <div className="container learn-page story-library lore-page">
-      <LearnHeader view="stories" action={<BookButton />} />
+      <LearnHeader view="stories" />
       <Riddles />
     </div>
   );

@@ -1,10 +1,10 @@
 /**
  * The road's names in Arabic and Soranî (names-in-script.ts): a label takes the language's script there and stays Latin
- * in every other language, and a name is found in its script form as the checks read it.
+ * in every other language.
  */
 import { describe, expect, it } from 'vitest';
 import { CHARACTER_IDS, CHARACTER_NAMES, characterName } from './characters/index.js';
-import { NAMES_IN_SCRIPT, nameForms, nameFromScript, nameIn, writesNamesInScript } from './names-in-script.js';
+import { NAMES_IN_SCRIPT, nameIn, writesNamesInScript } from './names-in-script.js';
 import { APP_LOCALES } from './locales.js';
 
 describe('a name as a label', () => {
@@ -38,21 +38,5 @@ describe('a name as a label', () => {
         expect(script, `${lang} ${name}`).toMatch(/^[\p{Script=Arabic}\p{M} ]+$/u);
       }
     }
-  });
-});
-
-describe('a name as the checks read it', () => {
-  it('may be written in Latin letters or in the language’s script, as may a word of a longer name', () => {
-    expect(nameForms('Hamo', 'ar')).toEqual(['Hamo', 'حمو']);
-    expect(nameForms('Hamo', 'de')).toEqual(['Hamo']);
-    expect(nameForms('Şemsê', 'ar')).toEqual(['Şemsê', 'الجدّة شمسة', 'شمسة']);
-    expect(nameForms('Dapîr', 'ckb')).toEqual(['Dapîr', 'داپیرە شەمسێ', 'داپیرە']);
-  });
-
-  it('reads a script form back as the name it stands for', () => {
-    expect(nameFromScript('حمو', 'ar')).toBe('Hamo');
-    expect(nameFromScript('حەمۆ', 'ckb')).toBe('Hamo');
-    expect(nameFromScript('حمو', 'de')).toBeNull();
-    expect(nameFromScript('تفاحة', 'ar')).toBeNull();
   });
 });

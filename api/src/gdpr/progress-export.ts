@@ -1,8 +1,8 @@
 import type pg from 'pg';
 
 /**
- * A learner's progress for their data export: XP and what counted, league tier and weeks, streaks, repairs and
- * milestones, their Zêr and its ledger, members' boxes, the gift bag and their gift limit, potions, badges, old achievements, the
+ * A learner's progress for their data export: XP and what counted, league tier and weeks, streaks, rest days and
+ * breaks, repairs and milestones, their Zêr and its ledger, members' boxes, the gift bag and their gift limit, potions, badges, old achievements, the
  * rated games behind ranked badges, archived league seasons, shelved stories and reading progress, saved words, lessons
  * with their answers, the review schedule and how able the difficulty model judges them, learning-game rounds and
  * ladders, riddles, and the village's levels. Stories and words are named by what the learner saw (slug, title,
@@ -47,6 +47,8 @@ export async function exportProgress(db: Executor, userId: string): Promise<Reco
     streakRepairs: await q(
       `SELECT ended_last_active_on, days, cost, free, won_back, repaired_on, created_at FROM streak_repairs WHERE user_id = $1 ORDER BY created_at`,
     ),
+    // The rest day they chose and the breaks they planned, kept as history so past days read the rule that held then.
+    streakHolds: await q(`SELECT kind, weekday, starts_on, ends_on, created_at FROM streak_holds WHERE user_id = $1 ORDER BY starts_on, id`),
     // The streak milestones that paid, and what.
     streakMilestones: await q(`SELECT days, paid_on, zer FROM streak_milestones WHERE user_id = $1 ORDER BY paid_on, days`),
     // Their Zêr, and every movement of it, the retired Gewher's history included.

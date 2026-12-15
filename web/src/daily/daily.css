@@ -111,6 +111,12 @@
   box-shadow: none;
   color: var(--hue-deep);
 }
+.week-dot.is-rest,
+.week-day.is-rest .week-dot {
+  background: var(--surface-2);
+  box-shadow: none;
+  color: var(--ink-2);
+}
 .week-dot.is-missed,
 .week-day.is-missed .week-dot {
   background: var(--surface-2);
@@ -654,4 +660,169 @@
 }
 .insights-tip-row.is-then::before {
   background: var(--chart-then);
+}
+
+/* ---- the rest day and breaks: a row, then a step with a weekday picker and a month calendar ------------------------- */
+.rest-row-icon {
+  background: var(--surface-3);
+  color: var(--ink-2);
+}
+.rest-row-note {
+  color: var(--ink-3);
+  font-size: var(--text);
+  font-weight: 400;
+}
+.rest-lead,
+.rest-note,
+.rest-pick,
+.rest-break-now,
+.rest-problem {
+  margin: 0;
+  font-size: var(--text);
+  line-height: 1.45;
+}
+.rest-lead,
+.rest-note {
+  color: var(--ink-3);
+}
+.rest-pick,
+.rest-break-now {
+  color: var(--ink);
+  font-weight: 650;
+}
+.rest-problem {
+  color: var(--danger);
+}
+.rest-card {
+  display: grid;
+  gap: 12px;
+  padding: 16px;
+}
+.rest-card .daily-card-title {
+  margin: 0;
+}
+/* None and the seven days in one even row: each at least a finger wide, never wrapping. */
+.rest-days {
+  display: grid;
+  grid-template-columns: auto repeat(7, minmax(0, 1fr));
+  gap: 6px;
+  --reach-room-x: 6px;
+}
+.rest-chip {
+  min-width: 0;
+  min-height: 44px;
+  padding: 0 4px;
+  border: 0;
+  border-radius: var(--r-pill);
+  background: var(--surface-3);
+  color: var(--ink-2);
+  font: inherit;
+  font-weight: 650;
+  cursor: pointer;
+}
+.rest-chip-none {
+  padding: 0 12px;
+}
+.rest-chip:hover {
+  color: var(--ink);
+}
+.rest-chip.is-on {
+  background: var(--gold-soft);
+  box-shadow: inset 0 0 0 1.5px var(--gold);
+  color: var(--gold-ink);
+}
+.rest-chip[aria-busy='true'],
+.rest-days[aria-busy='true'] .rest-chip {
+  cursor: progress;
+}
+.rest-month {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.rest-month-name {
+  font-weight: 700;
+}
+.rest-month-go.is-back svg,
+[dir='rtl'] .rest-month-go:not(.is-back) svg {
+  transform: scaleX(-1);
+}
+[dir='rtl'] .rest-month-go.is-back svg {
+  transform: none;
+}
+.rest-month-go:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+/* Days meet side by side, so they reach only up and down, into half the 4px between weeks. */
+.rest-calendar {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0 4px;
+  table-layout: fixed;
+  --reach-room-x: 0px;
+  --reach-room-y: 4px;
+}
+.rest-calendar th {
+  padding-bottom: 4px;
+  color: var(--ink-3);
+  font-size: var(--text);
+  font-weight: 600;
+}
+.rest-calendar td {
+  padding: 0;
+  text-align: center;
+}
+.rest-cal-day {
+  width: 100%;
+  min-height: 40px;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+.rest-cal-day:disabled {
+  color: var(--ink-4);
+  cursor: default;
+}
+.rest-cal-day.is-today {
+  font-weight: 800;
+}
+/* The picked break as one band: ends rounded and filled, the days between on the band, which reaches halfway into each end. */
+.rest-calendar td.rest-band {
+  position: relative;
+}
+.rest-calendar td.rest-band::before {
+  content: '';
+  position: absolute;
+  inset-block: 0;
+  inset-inline: 0;
+  background: var(--gold-soft);
+}
+.rest-calendar td.rest-band.is-start::before {
+  inset-inline-start: 50%;
+}
+.rest-calendar td.rest-band.is-end::before {
+  inset-inline-end: 50%;
+}
+.rest-band .rest-cal-day {
+  position: relative;
+}
+.rest-cal-day.is-inside {
+  color: var(--gold-ink);
+}
+.rest-cal-day.is-start,
+.rest-cal-day.is-end {
+  border-radius: var(--r-pill);
+  background: var(--gold);
+  color: var(--daily-gold-ink, #3a2400);
+  font-weight: 700;
+}
+@media (hover: hover) {
+  .rest-cal-day:not(:disabled):not(.is-start):not(.is-end):hover {
+    border-radius: var(--r-pill);
+    background: var(--surface-3);
+  }
 }

@@ -61,7 +61,7 @@ export const CHILD_ROUTES: ReadonlySet<string> = new Set([
   'POST /practice/sessions/:id/answers',
   'POST /practice/sessions/:id/complete',
   'POST /practice/sessions/:id/retry',
-  // stories read aloud, and the Hevalo book
+  // stories read aloud
   'GET /stories',
   'GET /stories/library',
   'GET /stories/categories',
@@ -70,8 +70,6 @@ export const CHILD_ROUTES: ReadonlySet<string> = new Set([
   'PUT /stories/:id/bookmark',
   'DELETE /stories/:id/bookmark',
   'GET /me/stories',
-  'GET /books/road',
-  'GET /books/road.pdf',
   // the road certificate, under the name the parent gave the profile
   'GET /me/certificate',
   'POST /me/certificate',

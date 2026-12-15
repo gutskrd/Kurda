@@ -1,10 +1,9 @@
 import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { gameEmblemHue, gameOfTheDay, type GameEmblem } from '@kurda/shared';
-import { useT, type Translate } from '../i18n/I18nProvider';
+import { gameOfTheDay, localeDir, type GameEmblem } from '@kurda/shared';
+import { useLocale, useT, type Translate } from '../i18n/I18nProvider';
 import type { MessageKey } from '../i18n/en';
 import { LinkButton } from '../components/Button';
-import { Modal } from '../components/Modal';
 import { useAuth } from '../auth/AuthProvider';
 import { LearnHeader } from '../learn/LearnHeader';
 import { ChevronIcon } from '../components/icons';
@@ -12,7 +11,7 @@ import { JoinCodeEntry } from '../play/JoinCode';
 import { ParentalNote, useParentalOff } from '../parental/ParentalNote';
 import { WEB_LEARN_GAMES, useListedLearnGames } from '../games/learnGames';
 import { GameArt } from '../games/GameArt';
-import { GameStamp } from '../games/GameStamp';
+import { StampRing, type RingGame } from '../games/StampRing';
 import { PodiumArt } from '../games/PodiumArt';
 import { useGrowsFrom } from '../lib/viewTransition';
 import '../games/games-page.css';
@@ -101,16 +100,13 @@ function meaningOf(game: GameEntry, t: Translate): string | null {
   return meaning && meaning !== t(game.nameKey) ? meaning : null;
 }
 
-/** The gap between stamps: room for each one's light (16 from its edge) to fade before the next begins. */
-const STAMP_GAP = 28;
-/** A shelf stamp at its widest, and the narrowest before the shelf drops one per row. */
-const STAMP_WIDEST = 200;
-const STAMP_NARROWEST = 168;
-/** The featured stamp: the phone app's width on a phone, about a third wider than shelf stamps as they grow, with air either side. */
-const HERO_STAMP = 228;
-const HERO_TO_SHELF = 1.35;
-const HERO_AIR = 32;
-/** The least room the stamps are laid out for; a narrower page is cut at its edges rather than squeezed. */
+/** The front stamp: the phone app's width on a phone, growing with the page to a width that still reads as one stamp. */
+const RING_STAMP = 228;
+const RING_STAMP_WIDEST = 272;
+const RING_SHARE = 0.3;
+/** Air either side of the front stamp, so its neighbours always show. */
+const RING_AIR = 32;
+/** The least room the ring is laid out for; a narrower page is cut at its edges rather than squeezed. */
 const LEAST_ROOM = 240;
 /** A 320px phone's room less its gutters, the guess when the window will not say how wide it is. */
 const PHONE_ROOM = 288;
@@ -118,16 +114,10 @@ const PHONE_ROOM = 288;
 const COLUMN = 1120;
 const GUTTER = { phone: 16, wide: 24, phoneUpTo: 640 } as const;
 
-/**
- * How stamps are laid out in the page's room: how many per row, each one's width, and the featured stamp's width. Two to
- * a row on a phone, more as the page widens without any going below `STAMP_NARROWEST`; never wider than `STAMP_WIDEST`,
- * with a short row centred.
- */
-export function shelfLayout(across: number): { columns: number; width: number; hero: number } {
+/** The front stamp's width in the page's room: the phone app's on a phone, a little wider on a wide page, never to its edge. */
+export function ringStampWidth(across: number): number {
   const room = Math.max(LEAST_ROOM, across);
-  const columns = Math.max(2, Math.floor((room + STAMP_GAP) / (STAMP_NARROWEST + STAMP_GAP)));
-  const width = Math.min(STAMP_WIDEST, Math.floor((room - STAMP_GAP * (columns - 1)) / columns));
-  return { columns, width, hero: Math.min(Math.max(HERO_STAMP, Math.round(width * HERO_TO_SHELF)), room - HERO_AIR * 2) };
+  return Math.min(Math.max(RING_STAMP, Math.round(room * RING_SHARE)), RING_STAMP_WIDEST, room - RING_AIR * 2);
 }
 
 /** The page's room judged from the window alone, for the first draw before measuring. */
@@ -139,7 +129,7 @@ function roomFromWindow(): number {
 
 /**
  * The room the page's column has for stamps, and the ref of the measured box. A stamp's perforations are counted out for
- * its width, so it must be known here: guessed from the window, measured before the first draw is shown so the shelf
+ * its width, so it must be known here: guessed from the window, measured before the first draw is shown so the ring
  * never changes size, then followed on resize. Without an observer or layout the guess stands.
  */
 function useRoom(): [React.RefObject<HTMLDivElement | null>, number] {
@@ -162,8 +152,8 @@ function useRoom(): [React.RefObject<HTMLDivElement | null>, number] {
 }
 
 /**
- * A game's ways in as buttons, under the featured stamp and in a two-way stamp's dialog: the first solid, a second
- * quiet. Signed out, every game needs an account for its score, so the one button leads to signing in.
+ * The front game's ways in as buttons under the ring: the first solid, a second quiet. Signed out, every game needs an
+ * account for its score, so the one button leads to signing in.
  */
 function Ways({ game, signedIn }: { game: GameEntry; signedIn: boolean }): React.JSX.Element {
   const t = useT();
@@ -194,103 +184,22 @@ function Ways({ game, signedIn }: { game: GameEntry; signedIn: boolean }): React
 }
 
 /**
- * One game as a pressable stamp (games/GameStamp.tsx) with the press laid over it: a link for one way in, or a button
- * opening a dialog of both ways (`onOffer`); signed out, it leads to signing in and says so. The press sits beside the
- * stamp, not around it, since a heading inside a button is no heading to a screen reader, and its label names the game,
- * who it is played with and what you do. `settled` says the shelf has its final shape, so a cover can travel back to it.
- */
-function Stamp({
-  game,
-  width,
-  signedIn,
-  settled,
-  onOffer,
-  large = false,
-  place = 0,
-}: {
-  game: GameEntry;
-  width: number;
-  signedIn: boolean;
-  settled: boolean;
-  onOffer: (game: GameEntry) => void;
-  large?: boolean;
-  place?: number;
-}): React.JSX.Element {
-  const t = useT();
-  // Hovering, pressing or focusing a shelf stamp replays its cover once.
-  const [again, setAgain] = useState(0);
-  const stir = large ? undefined : (): void => setAgain((n) => n + 1);
-  const name = t(game.nameKey);
-  const meaning = meaningOf(game, t);
-  // The cover travels to the game page's head and back (lib/viewTransition.tsx); the featured stamp's buttons carry it
-  // too. A visitor's press leads to signing in, where no cover is waited for.
-  const cover = useGrowsFrom(settled && signedIn ? `game:${game.id}` : null, { within: large ? '.gp-featured' : '.gp-stamp' });
-  const company = game.company.map((c) => t(c === 'solo' ? 'games.filter.solo' : 'games.filter.friends')).join(', ');
-  const said = `${name}, ${company}. ${t(game.lineKey)}`;
-  return (
-    // It wears the game's hue like its stamp, so the keyboard's focus ring is drawn in it (games-page.css).
-    <article className={`gp-stamp hue-${gameEmblemHue(game.id)}`} onPointerEnter={stir} onPointerDown={stir} onFocus={stir}>
-      {/* The featured game moves while in view; each shelf cover plays once as it arrives, staggered, then rests. */}
-      {large ? (
-        <GameStamp game={game.id} name={name} meaning={meaning} width={width} large moving coverRef={cover} />
-      ) : (
-        <GameStamp game={game.id} name={name} meaning={meaning} width={width} moving="once" after={300 + place * 160} again={again} coverRef={cover} />
-      )}
-      {!signedIn ? (
-        <Link to="/login" state={{ from: '/app/games' }} className="gp-stamp-press" aria-label={`${said} ${t('games.signInToPlay')}`} />
-      ) : game.ways.length === 1 ? (
-        <Link to={game.ways[0]!.href} className="gp-stamp-press" aria-label={said} />
-      ) : (
-        <button type="button" className="gp-stamp-press" aria-haspopup="dialog" aria-label={said} onClick={() => onOffer(game)} />
-      )}
-    </article>
-  );
-}
-
-/** A two-way game's dialog: the cover, name and meaning, what the game is, and a button per way, each carrying the cover. */
-function Offer({ game }: { game: GameEntry }): React.JSX.Element {
-  const t = useT();
-  const meaning = meaningOf(game, t);
-  const cover = useGrowsFrom(`game:${game.id}`, { within: '.gp-offer' });
-  return (
-    <div className="gp-offer">
-      {/* Alone in front of the reader, so it moves while seen. */}
-      <GameArt game={game.id} size={112} moving ref={cover} />
-      {/* In its own direction, as on its stamp. */}
-      <h2 className="gp-offer-name" dir="auto">
-        {t(game.nameKey)}
-      </h2>
-      {meaning && (
-        <p className="gp-offer-meaning" dir="auto">
-          {meaning}
-        </p>
-      )}
-      <p className="gp-offer-body">{t(game.bodyKey)}</p>
-      <Ways game={game} signedIn />
-    </div>
-  );
-}
-
-/**
- * Learn's Games group (/app/games), as on the phone (mobile/src/learn/GamesView.tsx) with more room: today's game as a
- * large featured stamp with its ways in, the code entry and rankings, then every other game on a shelf of stamps. A
- * one-way stamp opens its game; a two-way one opens a dialog. There is no filter.
+ * Learn's Games group (/app/games), as on the phone (mobile/src/learn/GamesView.tsx): every playable game as a stamp on a
+ * turning ring (games/StampRing.tsx), starting on today's game, with the front game's ways in under it and its cover in
+ * the row beneath; then the code entry and rankings. Turning the front stamp over says what the game is.
  *
- * Every game needs an account, since the server scores against the player; visitors see every game and are told once
- * that a press leads to signing in. Games still short of content are named in a row at the foot, so the shelf holds only
- * what opens. Stories have their own group.
+ * Every game needs an account, since the server scores against the player; visitors see every game, and its button
+ * leads to signing in. Games still short of content are named in a row at the foot, so the ring holds only what opens.
+ * Stories have their own group.
  */
 export function Games(): React.JSX.Element {
   const { status } = useAuth();
   const signedIn = status === 'signedIn';
   const t = useT();
+  const dir = localeDir(useLocale());
   const gamesOff = useParentalOff('games');
-  // The game whose ways in are offered, while its dialog is up.
-  const [offered, setOffered] = useState<GameEntry | null>(null);
-  // A session ending closes the offer, so it is not open again on the next sign-in.
-  if (!signedIn && offered) setOffered(null);
-  const [shelfBox, room] = useRoom();
-  const { columns, width, hero } = shelfLayout(room);
+  const [ringBox, room] = useRoom();
+  const width = ringStampWidth(room);
   // The learning games (games/learnGames.tsx), each with whether it can be played yet.
   const learnGames = useListedLearnGames();
 
@@ -319,24 +228,50 @@ export function Games(): React.JSX.Element {
   const soon = games.filter((g) => !g.ready);
   // No learning game is listed until all have been counted, then all are, ready or not.
   const settled = learnGames.length > 0;
-  // The featured game stands above the shelf and is not repeated on it.
-  const featured = featuredGame(games, Date.now());
-  const shelf = open.filter((g) => g !== featured);
+  const today = featuredGame(games, Date.now());
+  // The ring starts on today's game and stays wherever the reader turns it.
+  const [chosen, setChosen] = useState<GameEmblem | null>(null);
+  const frontIndex = Math.max(0, open.findIndex((g) => g.id === (chosen ?? today?.id)));
+  const front = open[frontIndex] ?? null;
+  // The cover travels to the game page's head and back (lib/viewTransition.tsx), from the stamp or a button under it. A
+  // visitor's press leads to signing in, where no cover is waited for.
+  const cover = useGrowsFrom(settled && signedIn && front ? `game:${front.id}` : null, { within: '.gp-ring-section' });
+  const ring: RingGame[] = open.map((g) => ({
+    id: g.id,
+    name: t(g.nameKey),
+    meaning: meaningOf(g, t),
+    body: t(g.bodyKey),
+    company: g.company.map((c) => t(c === 'solo' ? 'games.filter.solo' : 'games.filter.friends')).join(' \u00b7 '),
+  }));
 
   return (
     <div className="container game-page gp">
       <LearnHeader view="games" />
 
-      {featured && (
-        <section className="gp-featured" aria-labelledby="gp-featured-label">
-          <h2 id="gp-featured-label" className="gp-label">
-            {t('games.featured')}
-          </h2>
-          <Stamp key={featured.id} game={featured} width={hero} signedIn={signedIn} settled={settled} onOffer={setOffered} large />
-          <p className="gp-featured-body">{t(featured.bodyKey)}</p>
-          <Ways game={featured} signedIn={signedIn} />
-        </section>
-      )}
+      <section ref={ringBox} className="gp-ring-section" aria-labelledby="gp-games-label">
+        <h2 id="gp-games-label" className="sr-only">
+          {t('games.title')}
+        </h2>
+        {front && (
+          <>
+            {/* Today's game says so while it is in front; the line keeps its room so nothing moves when it goes. */}
+            <p className={`gp-today${front === today ? '' : ' is-away'}`} aria-hidden={front === today ? undefined : true}>
+              {t('games.featured')}
+            </p>
+            <StampRing
+              games={ring}
+              front={frontIndex}
+              onFront={(i) => setChosen(open[i]?.id ?? null)}
+              width={width}
+              dir={dir}
+              ready={settled}
+              coverRef={cover}
+            >
+              <Ways key={front.id} game={front} signedIn={signedIn} />
+            </StampRing>
+          </>
+        )}
+      </section>
 
       <div className="gp-quick">
         {/* A friend's code into their game: one way in for every online game, unless a teen's parent switched those off. */}
@@ -351,31 +286,6 @@ export function Games(): React.JSX.Element {
           <ChevronIcon size={16} className="games-rankings-go" />
         </Link>
       </div>
-
-      {/* Stamps per row, their width and gap are counted here and laid out by the stylesheet. */}
-      <section
-        className="gp-games"
-        aria-labelledby="gp-games-label"
-        style={{ '--gp-columns': columns, '--gp-stamp': `${width}px`, '--gp-stamp-gap': `${STAMP_GAP}px` } as React.CSSProperties}
-      >
-        <div className="gp-games-head">
-          <h2 id="gp-games-label" className="gp-label">
-            {t('games.title')}
-          </h2>
-          {/* Said once, where the stamps begin: a visitor's press leads to signing in. */}
-          {!signedIn && (
-            <Link to="/login" state={{ from: '/app/games' }} className="gp-signin">
-              {t('games.signInToPlay')}
-              <ChevronIcon size={14} className="gp-signin-go" />
-            </Link>
-          )}
-        </div>
-        <div ref={shelfBox} className="gp-shelf">
-          {shelf.map((g, i) => (
-            <Stamp key={g.id} game={g} width={width} signedIn={signedIn} settled={settled} onOffer={setOffered} place={i} />
-          ))}
-        </div>
-      </section>
 
       {soon.length > 0 && (
         <section className="gp-soon" aria-labelledby="gp-soon-title">
@@ -406,11 +316,6 @@ export function Games(): React.JSX.Element {
           </LinkButton>
         </div>
       )}
-
-      {/* The ways into a two-way game, growing out of the pressed stamp (components/Modal.tsx). */}
-      <Modal open={offered !== null} onClose={() => setOffered(null)} label={offered ? t(offered.nameKey) : ''}>
-        {offered && <Offer game={offered} />}
-      </Modal>
     </div>
   );
 }

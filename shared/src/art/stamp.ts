@@ -1,9 +1,9 @@
 /**
- * The stamp shape, the app's own motif (letters travel by bird): a game on the Games page is a stamp, and each book
- * chapter ends in one. It is a rectangle bitten by an even row of half-round perforations. `stampOutline` is the shape
- * alone for each app to fill; `stampSvg` is a blank stamp with its glow, made of a dozen faint widening strokes of the
- * outline rather than a blur, since renderers draw blurs differently and PDFs have none. `stampSize` and `stampLook`
- * fix a picture stamp's proportions and colours here, so the two apps cannot drift apart.
+ * The stamp shape, the app's own motif (letters travel by bird): a game on the Games page is a stamp. It is a rectangle
+ * bitten by an even row of half-round perforations. `stampOutline` is the shape alone for each app to fill; `stampSvg` is
+ * a blank stamp with its glow, made of a dozen faint widening strokes of the outline rather than a blur, since renderers
+ * draw blurs differently. `stampSize` and `stampLook` fix a picture stamp's proportions and colours here, so the two apps
+ * cannot drift apart.
  */
 import { hueSteps, type HueName, type HueScheme } from '../hues.js';
 import { escapeXml, mix, n2 as num, n3 } from './svg.js';

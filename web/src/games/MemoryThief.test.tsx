@@ -322,13 +322,12 @@ describe('Dizê Bîrê', () => {
 });
 
 describe('Learn’s games list', () => {
-  // a game is a stamp, and a game with one way in is that stamp, pressed: there is no Play on it to look for
-  it('lists Dizê Bîrê as a stamp once it can be played, and the stamp opens it', async () => {
+  // a game is a stamp on the ring, and turned to the front its one way in is under it
+  it('lists Dizê Bîrê as a stamp once it can be played, and its button opens it', async () => {
     server(session([item()]), () => ({}));
     renderApp(<Games />, ['/app/games']);
-    const stamp = (await screen.findByRole('heading', { name: 'Dizê Bîrê' })).closest('article')!;
-    expect(stamp).toHaveClass('gp-stamp');
-    const way = await within(stamp).findByRole('link', { name: 'Dizê Bîrê, On your own. Study a real passage, then give back the words the thief took.' });
-    expect(way).toHaveAttribute('href', '/app/games/memory-thief');
+    await userEvent.click(await screen.findByRole('button', { name: /: Dizê Bîrê$/ }));
+    expect(await screen.findByRole('heading', { name: 'Dizê Bîrê', level: 3 })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Dizê Bîrê, Play' })).toHaveAttribute('href', '/app/games/memory-thief');
   });
 });

@@ -2,13 +2,13 @@
  * The picture on a shared win's link preview: a postcard scene with the characters, the letter bird carrying the news
  * and a cancelled stamp in the corner. One scene per kind (lesson, streak, badge, league, peyvok). It carries no words,
  * since fonts and languages differ; the only marks are a streak's days in the badge figures. It never says who sent it.
- * Everything is placed from existing drawings (the book's poses via `bookCastSvg`, the lesson road's landmarks, the
+ * Everything is placed from existing drawings (the friends' poses via `castSvg`, the lesson road's landmarks, the
  * stamp, postmark and medal). Drawn at 1200 × 630, what link previews show uncropped, and the same at any size.
  */
 import { HUES, type HueName, type HueSteps } from '../hues.js';
 import type { LeagueTier } from '../leagues.js';
 import type { PathLandmark } from '../path-world.js';
-import { bookAppleSvg, bookCastSvg, bookPostmarkSvg, type BookPose } from './book.js';
+import { appleSvg, castSvg, postmarkSvg, type CastPose } from './cast.js';
 import { gameEmblemSvg } from './games.js';
 import { leagueEmblemSvg } from './leagues.js';
 import { letterBirdSvg } from './letters.js';
@@ -52,8 +52,8 @@ interface Scene {
   hue: HueName;
   night: boolean;
   landmark: PathLandmark;
-  hamo: BookPose<'hamo'>;
-  hevalo: BookPose<'hevalo'>;
+  hamo: CastPose<'hamo'>;
+  hevalo: CastPose<'hevalo'>;
 }
 
 const SCENES: Readonly<Record<ShareCardKind, Scene>> = {
@@ -129,15 +129,15 @@ function landmark(which: PathLandmark, cx: number, size: number, dark: boolean, 
 }
 
 /** Hamo standing on the hill, `height` tall, his middle at `cx`. */
-function hamo(pose: BookPose<'hamo'>, cx: number, height: number, id: string): string {
-  const svg = bookCastSvg({ who: 'hamo', pose, crop: 'full', idPrefix: `${id}hamo` });
+function hamo(pose: CastPose<'hamo'>, cx: number, height: number, id: string): string {
+  const svg = castSvg({ who: 'hamo', pose, crop: 'full', idPrefix: `${id}hamo` });
   const width = height * ratioOf(svg);
   return placed(svg, cx - width / 2, FEET - height, width, height);
 }
 
 /** Hevalo from the chest up, rising into the picture from its lower edge. */
-function hevalo(pose: BookPose<'hevalo'>, cx: number, size: number, id: string): string {
-  const svg = bookCastSvg({ who: 'hevalo', pose, idPrefix: `${id}deer` });
+function hevalo(pose: CastPose<'hevalo'>, cx: number, size: number, id: string): string {
+  const svg = castSvg({ who: 'hevalo', pose, idPrefix: `${id}deer` });
   // High enough that what he holds in his mouth is in the picture; the rise in front hides where his chest ends.
   return placed(svg, cx - size / 2, SHARE_CARD.height - size - RISE, size, size);
 }
@@ -178,7 +178,7 @@ function stampFace(kind: ShareCardKind, news: News, hue: HueSteps, dr: Drawing, 
   const { days } = news;
   const picture = (svg: string, size: number, lift = 0): string => placed(svg, w / 2 - size / 2, inner.y + (inner.h - size) / 2 - lift, size, size);
   let face: string;
-  if (kind === 'lesson') face = picture(bookAppleSvg({ bites: 0, idPrefix: `${id}apple` }), 150);
+  if (kind === 'lesson') face = picture(appleSvg({ idPrefix: `${id}apple` }), 150);
   else if (kind === 'badge') face = picture(streakMedalSvg({ idPrefix: `${id}medal` }), 164);
   else if (kind === 'league') face = picture(leagueEmblemSvg({ tier: news.tier, idPrefix: `${id}tier` }), 164);
   else if (kind === 'peyvok') {
@@ -206,7 +206,7 @@ function stamp(kind: ShareCardKind, news: News, scene: Scene, hue: HueSteps, dr:
   const outline = stampOutline(w, h, stampShapeFor(w));
   // One ink that shows on the white paper and the sky alike, day or night.
   const ink = scene.night ? HUES.dark[scene.hue].base : hue.deep;
-  const mark = bookPostmarkSvg({ ink, idPrefix: `${id}pm` });
+  const mark = postmarkSvg({ ink, idPrefix: `${id}pm` });
   return (
     `<g transform="translate(${x} ${y}) rotate(${tilt} ${w / 2} ${h / 2})">` +
     `<path d="${outline}" transform="translate(7 11)" fill="#14112e" fill-opacity="${scene.night ? 0.35 : 0.14}"/>` +

@@ -1,6 +1,6 @@
 /**
- * Hevalo's colours: nine hues, each in the same four steps, for light and dark, for drawings (a share card, a chapter of
- * the book). In the interface every hue is the slate page's own steps (`hueSteps`), since colour there belongs to the
+ * Hevalo's colours: nine hues, each in the same four steps, for light and dark, for drawings (a share card, a game's
+ * stamp). In the interface every hue is the slate page's own steps (`hueSteps`), since colour there belongs to the
  * one accent (themes.ts). The steps sit at the same lightness in a perceptual space, so a
  * row reads as one family:
  *

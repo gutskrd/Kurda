@@ -212,6 +212,28 @@ describe.skipIf(!DATABASE_URL)('streak reminders (integration)', () => {
     expect(held[0]!.notification.body).toContain('10 days');
   });
 
+  it('reminds nobody on their rest day or during a break, and counts those days as kept', async () => {
+    const resting = await register('streakR', '10.96.0.20');
+    const away = await register('streakP', '10.96.0.21');
+    const back = await register('streakQ', '10.96.0.22');
+    await seed(resting, 10, '2026-06-14');
+    await seed(away, 10, '2026-06-12');
+    await seed(back, 10, '2026-06-11');
+    // the 15th is a Monday, their rest day
+    await pool.query(`INSERT INTO streak_holds (user_id, kind, weekday, starts_on) VALUES ($1, 'rest', 1, '2026-06-01')`, [resting]);
+    // under way on the 15th
+    await pool.query(`INSERT INTO streak_holds (user_id, kind, starts_on, ends_on) VALUES ($1, 'break', '2026-06-13', '2026-06-16')`, [away]);
+    // over the day before: the three days away were all held, no freeze needed
+    await pool.query(`INSERT INTO streak_holds (user_id, kind, starts_on, ends_on) VALUES ($1, 'break', '2026-06-12', '2026-06-14')`, [back]);
+    sent.length = 0;
+    await service.runHourly(new Date('2026-06-15T08:30:00Z'));
+    expect(sent.some((s) => s.userId === resting)).toBe(false);
+    expect(sent.some((s) => s.userId === away)).toBe(false);
+    const mine = sent.filter((s) => s.userId === back);
+    expect(mine).toHaveLength(1);
+    expect(mine[0]!.notification.body).toContain('10 days');
+  });
+
   it('welcomes a new account that has not begun on its first days, never on the day it joined', async () => {
     const fresh = await register('streakW', '10.96.0.9');
     await withPhone(fresh);

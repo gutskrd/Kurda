@@ -13,7 +13,6 @@ import type { AdminTotpService } from '../admin/totp-service.js';
 import { registerAlphabetAudioRoutes } from '../alphabet/routes.js';
 import { createProgression, type Progression } from '../badges/progression.js';
 import { registerBadgeRoutes } from '../badges/routes.js';
-import { registerBookRoutes } from '../books/routes.js';
 import { registerCertificateRoutes } from '../certificates/routes.js';
 import type { AppConfig } from '../config/env.js';
 import { registerContentAdminRoutes } from '../content/admin-routes.js';
@@ -224,8 +223,6 @@ export function registerCourseContent(app: FastifyInstance, config: AppConfig, o
   // Stories: reading for everyone, writing in the admin panel, and the starter stories seeded once each, published and
   // kept as their files say until changed in the panel.
   registerStoryRoutes(app, new StoriesService(app.db, app.cache));
-  // and the Hevalo book: the road's chapters that are online, as a PDF to keep
-  registerBookRoutes(app);
   // and the road certificate: earned from the learner's own records, checked by its number on Hevalo's site
   registerCertificateRoutes(app, { origin: config.APP_BASE_URL });
   registerStoryAdminRoutes(app, new StoryAdminService(app.db, app.cache));

@@ -45,6 +45,7 @@ import { timing } from '../../theme/animate';
 import { BURST } from '../../theme/celebration';
 import { ConfettiBurst, GlowRing, SoftGlow, useCelebration } from '../../theme/CelebrationParts';
 import { Fire } from '../../theme/Fire';
+import { Icon } from '../../theme/Icon';
 import { display } from '../../theme/fonts';
 import { ClayButton } from '../../theme/glass';
 import { duration, easeOut } from '../../theme/motion';
@@ -648,9 +649,9 @@ function Spark({ dx, size, afterMs, startMs, colour }: { dx: number; size: numbe
 
 /**
  * The streak's week: day initials over seven places from the learner's first weekday (Saturday in Kurdish and
- * Arabic). A learned day wears a small gold laurel medal, a frozen day an ice-blue snowflake medal; days to come and
- * missed days show their date (missed ones more quietly, never a cross), and today, still to learn, its date in a
- * gold ring. Each has a sign, never colour alone. They arrive in order, today's popping in last.
+ * Arabic). A learned day wears a small gold laurel medal, a frozen day an ice-blue snowflake medal, a rest day or a day
+ * of a break a moon; days to come and missed days show their date (missed ones more quietly, never a cross), and today,
+ * still to learn, its date in a gold ring. Each has a sign, never colour alone. They arrive in order, today's popping in last.
  */
 function WeekRow({ week, names, day }: { week: WeekDay[]; names: Clocked; day: (order: number, pops: boolean) => { opacity: Clocked; scale: Clocked } }): React.JSX.Element {
   const { colors } = useTheme();
@@ -659,9 +660,11 @@ function WeekRow({ week, names, day }: { week: WeekDay[]; names: Clocked; day: (
   const initials = t('lesson.streak.weekdays').split(' ');
   const learned = week.filter((d) => d.state === 'learned').length;
   const frozen = week.filter((d) => d.state === 'frozen').length;
+  const rested = week.filter((d) => d.state === 'rest').length;
   const summary = [
     t('lesson.streak.weekLearned', { count: formatNumber(learned, locale) }),
     frozen > 0 ? t('lesson.streak.weekFrozen', { count: formatNumber(frozen, locale) }) : null,
+    rested > 0 ? t('lesson.streak.weekRest', { count: formatNumber(rested, locale) }) : null,
   ]
     .filter(Boolean)
     .join(', ');
@@ -697,6 +700,10 @@ function DayMark({ day, arrival }: { day: WeekDay; arrival: { opacity: Clocked; 
     >
       {medal ? (
         <DayMedalArt kind={medal} size={DAY} label="" />
+      ) : day.state === 'rest' ? (
+        <View style={[styles.day, { backgroundColor: colors.controlTrack }]}>
+          <Icon name="moon" size={18} color={colors.textSecondary} />
+        </View>
       ) : (
         <Text style={[styles.dayDate, { color: day.state === 'missed' ? colors.textSecondary : colors.textPrimary }, day.state === 'missed' && styles.dayGone]} maxFontSizeMultiplier={1.2}>
           {formatNumber(date, locale)}

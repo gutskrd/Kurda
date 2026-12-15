@@ -352,31 +352,3 @@ export { WORD_PICTURES, WORD_PICTURE_IDS, wordPictureSvg, type WordPictureId, ty
 export { detectiveSuspectSvg, type SuspectArtOptions } from './suspects.js';
 export { DICTIONARY_CANVAS, DICTIONARY_TILE, dictionarySvg, dictionaryStillSvg, dictionaryTileSvg, dictionaryTiles, type DictionaryArtOptions, type DictionaryTile } from './dictionary.js';
 export { GIFT_ART_IDS, PLUS_GIFT_ART, giftArtKey, giftArtSvg, giftLoopParts, isGiftArtId, type GiftArtId, type GiftArtOptions, type GiftLoopParts } from './gift-art.js';
-export {
-  BOOK_APPLE_BITES,
-  BOOK_BACKDROP,
-  BOOK_PAINTS,
-  BOOK_POSES,
-  BOOK_SETTINGS,
-  BOOK_SILHOUETTES,
-  BOOK_SPOTS,
-  bookAppleSvg,
-  bookBackdropSvg,
-  bookCastSvg,
-  bookPaintSvg,
-  bookPostmarkSvg,
-  bookRidgeAt,
-  bookSilhouetteSvg,
-  bookSkyMarks,
-  bookSpotSvg,
-  type BookArtOptions,
-  type BookCastOptions,
-  type BookOrb,
-  type BookPaint,
-  type BookPose,
-  type BookSetting,
-  type BookSilhouette,
-  type BookSkyBox,
-  type BookSkyMark,
-  type BookSpot,
-} from './book.js';

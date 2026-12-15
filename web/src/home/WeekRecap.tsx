@@ -1,7 +1,7 @@
 import { useEffect, useId, useState } from 'react';
 import { addDays, splitWeeks, weekRecap, weekRecapDue, weekdayName, type WeekRecap, type WeekRecapExtras, type WeekRecapHeadline, type WeekRecapStatKey } from '@kurda/shared';
 import { useAuth } from '../auth/AuthProvider';
-import { CheckIcon, CloseIcon, IceIcon } from '../components/icons';
+import { CheckIcon, CloseIcon, IceIcon, MoonIcon } from '../components/icons';
 import type { TodayView } from '../daily/today';
 import type { MessageKey } from '../i18n/en';
 import { useLocale, useT } from '../i18n/I18nProvider';
@@ -141,7 +141,7 @@ export function WeekRecapCard({ recap, onPutAway }: { recap: WeekRecap; onPutAwa
               <li key={date} className={`week-recap-day is-${state}`} aria-hidden="true">
                 <span className="week-recap-initial">{weekdayName(new Date(`${date}T00:00:00Z`).getUTCDay(), locale, 'narrow')}</span>
                 <span className={`week-recap-dot${state === 'kept' ? ' hue-blue' : ''}`}>
-                  {state === 'learned' ? <CheckIcon size={14} /> : state === 'kept' ? <IceIcon size={14} /> : null}
+                  {state === 'learned' ? <CheckIcon size={14} /> : state === 'kept' ? <IceIcon size={14} /> : state === 'rest' ? <MoonIcon size={13} /> : null}
                 </span>
               </li>
             );

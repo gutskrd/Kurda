@@ -97,6 +97,13 @@ describe('dueReminder', () => {
     expect(dueReminder(ctx({ adult: false, currentStreak: 30, localHour: LAST_CHANCE_HOUR }))).toBeNull();
   });
 
+  it('counts a rest day or a planned break since the last lesson as kept, not missed, for the late nudge', () => {
+    // yesterday was their rest day: tonight is no more pressing than any other evening with a freeze held
+    expect(dueReminder(ctx({ currentStreak: 30, freezes: 1, daysAway: 2, heldDays: 1, localHour: LAST_CHANCE_HOUR }))).toBeNull();
+    // back from a five-day break with no freeze: tonight still counts
+    expect(dueReminder(ctx({ currentStreak: 30, daysAway: 6, heldDays: 5, localHour: LAST_CHANCE_HOUR }))).toBe('last_chance');
+  });
+
   it('sends no late nudge to someone whose usual hour is later, whose own reminder comes then', () => {
     expect(dueReminder(ctx({ currentStreak: 20, historicalHour: 22, localHour: LAST_CHANCE_HOUR }))).toBeNull();
     expect(dueReminder(ctx({ currentStreak: 20, historicalHour: 22, localHour: 22 }))).toBe('primary');

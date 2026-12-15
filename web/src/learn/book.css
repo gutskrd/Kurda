@@ -1,4 +1,0 @@
-/* Hevalo's book on Learn › Stories (learn/BookButton.tsx): the open book drawn in the accent, so the button reads as the book. */
-.book-btn .btn-face svg {
-  color: var(--accent-text);
-}

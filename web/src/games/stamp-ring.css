@@ -1,0 +1,299 @@
+/*
+ * The Games page's ring of stamps (games/StampRing.tsx). The stage looks into a drum: the drum turns by one transform
+ * the component writes each frame, each stamp stands on it at its own angle, and a stamp turns over on its own hinge.
+ * The 3D chain keeps its depth from the drum down to each face. Faces stay opaque, so nothing round the back shows
+ * through them; instead a veil of the page's own colour deepens by the `--shade` the component writes, so stamps
+ * turning away recede into the page. Only the front stamp has a back to turn over to. Under Reduce Motion nothing
+ * animates here; the component jumps instead of turning.
+ */
+.gp-ring {
+  /* how far side stamps fade at their most turned: further into a dark page than into a light one */
+  --gp-ring-fade: 0.62;
+  display: grid;
+  gap: var(--space-4);
+}
+:root[data-theme='light'] .gp-ring {
+  --gp-ring-fade: 0.4;
+}
+
+/* The view spans the phone's screen edge to edge, so the neighbours are cut by the screen and not by the gutter. */
+.gp-ring-view {
+  position: relative;
+}
+@media (max-width: 640px) {
+  .gp-ring-view {
+    margin-inline: -16px;
+  }
+}
+
+/*
+ * The stage leaves room above and below the stamp for its light and for a stamp turning over, whose near edge grows
+ * as it comes forward; its own edges fade, so the drum seems to go on past them.
+ */
+.gp-ring-stage {
+  position: relative;
+  height: calc(var(--gp-ring-height) * 1.24 + 32px);
+  overflow: hidden;
+  opacity: 0;
+  perspective: var(--gp-ring-depth);
+  cursor: grab;
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 10%, #000 90%, transparent);
+  mask-image: linear-gradient(to right, transparent, #000 10%, #000 90%, transparent);
+}
+.gp-ring-stage:active {
+  cursor: grabbing;
+}
+/* The stamps come in once the list is whole, so none is seen moving to make room. The fade is on the stage, since
+   opacity on the drum would flatten it. */
+.gp-ring-stage.is-ready {
+  opacity: 1;
+  transition: opacity var(--dur-slow) var(--ease-out);
+}
+.gp-ring-drum {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+  will-change: transform;
+}
+
+/* Each stamp is centred on the drum's axis; its angle and distance come from the component. */
+.gp-ring-card {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: var(--gp-ring-width);
+  height: var(--gp-ring-height);
+  margin: calc(var(--gp-ring-height) / -2) 0 0 calc(var(--gp-ring-width) / -2);
+  transform-style: preserve-3d;
+}
+/* Stamps round the back take no presses, so a tap lands on what is seen. */
+.gp-ring-card.is-far {
+  pointer-events: none;
+}
+.gp-ring-card:not(.is-front) {
+  cursor: pointer;
+}
+
+/* The hinge a stamp turns over on, with a little overshoot, as card does. */
+.gp-ring-flip {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+  transition: transform 620ms var(--ease-spring);
+}
+.gp-ring-card.is-flipped .gp-ring-flip {
+  transform: rotateY(180deg);
+}
+[dir='rtl'] .gp-ring-card.is-flipped .gp-ring-flip {
+  transform: rotateY(-180deg);
+}
+.gp-ring-face {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  -webkit-backface-visibility: hidden;
+  backface-visibility: hidden;
+}
+/* The veil reaches past the stamp's edge to take its light down with it. */
+.gp-ring-face--front::after {
+  content: '';
+  position: absolute;
+  inset: -12px;
+  background: var(--app-bg);
+  opacity: calc(var(--shade, 0) * var(--gp-ring-fade));
+  pointer-events: none;
+}
+/* A stamp keeps its back a moment after leaving the front, long enough to finish turning face up. */
+.gp-ring-face--back {
+  visibility: hidden;
+  transform: rotateY(180deg);
+  transition: visibility 0s linear 620ms;
+}
+.gp-ring-card.is-front .gp-ring-face--back {
+  visibility: visible;
+  transition-delay: 0s;
+}
+
+/* ---- the back of a stamp ------------------------------------------------------------ */
+/* The same perforated paper in the page's dark slate, a step above it by night, with what the game is in pale ink. */
+.gp-ring-face--back {
+  --gp-back-paper: var(--hue-wash);
+  --gp-back-ink: var(--hue-deep);
+}
+:root[data-theme='light'] .gp-ring-face--back {
+  --gp-back-paper: var(--hue-deep);
+  --gp-back-ink: var(--hue-tint);
+}
+.gp-ring-back-paper {
+  position: absolute;
+  inset: 0;
+  display: block;
+  line-height: 0;
+  color: var(--gp-back-paper);
+}
+.gp-ring-back-words {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-3);
+  height: 100%;
+  padding: calc(var(--gp-ring-width) * 0.13);
+  color: var(--gp-back-ink);
+  text-align: center;
+}
+.gp-ring-back-name {
+  margin: 0;
+  font-size: var(--text);
+  font-weight: 700;
+  line-height: 1.2;
+  text-wrap: balance;
+}
+/* a short rule under the name, as on the back of a card */
+.gp-ring-back-name::after {
+  content: '';
+  display: block;
+  width: 28px;
+  height: 2px;
+  margin: var(--space-3) auto 0;
+  border-radius: 1px;
+  background: currentColor;
+  opacity: 0.4;
+}
+.gp-ring-back-body {
+  margin: 0;
+  font-size: var(--text);
+  line-height: 1.4;
+  text-wrap: pretty;
+}
+.gp-ring-back-company {
+  margin: 0;
+  font-size: var(--text);
+  font-weight: 600;
+  line-height: 1.3;
+  opacity: 0.8;
+}
+
+/* What is pressed lies over the front stamp, a hair in front of both faces, so it is found whichever is showing. */
+.gp-ring-press {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--r-xs);
+  background: none;
+  cursor: pointer;
+  transform: translateZ(2px);
+  -webkit-tap-highlight-color: transparent;
+}
+/* The focus ring uses the stamp's deep ink, since the app's own focus colour could vanish on a stamp's glow. */
+.gp-ring-press:focus-visible {
+  outline: 2px solid var(--hue-deep);
+  outline-offset: 6px;
+}
+
+/* ---- the side arrows, for a pointer that cannot swipe ---------------------------------- */
+.gp-ring-arrow {
+  position: absolute;
+  top: 50%;
+  z-index: 1;
+  display: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin-top: -22px;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: var(--r-pill);
+  background: var(--surface);
+  color: var(--ink-2);
+  cursor: pointer;
+  transition:
+    background var(--dur-fast) ease,
+    transform var(--dur-fast) ease;
+}
+.gp-ring-arrow:hover {
+  border-color: var(--border-strong);
+  color: var(--ink);
+}
+.gp-ring-arrow:active {
+  transform: scale(var(--press-scale));
+}
+.gp-ring-arrow--back {
+  inset-inline-start: var(--space-2);
+}
+.gp-ring-arrow--ahead {
+  inset-inline-end: var(--space-2);
+}
+/* the chevron points right; the way back points to where reading starts, the way ahead to where it goes */
+.gp-ring-arrow--back svg,
+[dir='rtl'] .gp-ring-arrow--ahead svg {
+  transform: scaleX(-1);
+}
+[dir='rtl'] .gp-ring-arrow--back svg {
+  transform: none;
+}
+@media (hover: hover) and (pointer: fine) {
+  .gp-ring-arrow {
+    display: grid;
+  }
+}
+
+/* ---- every game's cover in a row ----------------------------------------------------- */
+.gp-ring-index {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-1);
+  --reach-room-x: 4px;
+  --reach-room-y: 4px;
+}
+.gp-ring-dot {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--r-pill);
+  background: none;
+  cursor: pointer;
+  opacity: 0.55;
+  transition:
+    opacity var(--dur) var(--ease-out),
+    transform var(--dur) var(--ease-out);
+}
+.gp-ring-dot:hover {
+  opacity: 0.85;
+}
+/* the game in front: full strength, a little larger, ringed in its own hue */
+.gp-ring-dot.is-front {
+  opacity: 1;
+  box-shadow: 0 0 0 2px var(--hue-base);
+  transform: scale(1.08);
+}
+.gp-ring-dot:focus-visible {
+  outline: 2px solid var(--hue-deep);
+  outline-offset: 2px;
+}
+.gp-ring-dot .gp-art {
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gp-ring-flip,
+  .gp-ring-face--back,
+  .gp-ring-dot,
+  .gp-ring-stage.is-ready {
+    transition: none;
+  }
+}

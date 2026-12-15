@@ -28,6 +28,7 @@ import { badgeNamed, badgeTierNamed } from '../ranks/names';
 import { DailyZer } from './DailyZer';
 import { Insights } from './Insights';
 import { RepairOffer, Restored, takeWonBack } from './Repair';
+import { RestRow, RestStep } from './RestDays';
 import type { Today, TodayView } from './today';
 import { WeekRow, thisWeek } from './WeekRow';
 import './daily.css';
@@ -35,9 +36,9 @@ import './daily.css';
 /**
  * The daily view, one sheet for the streak and the daily Zêr, opened from the home card, Learn's "Today" and the profile:
  * the fire with the streak under it, this week's days, today's Zêr, the week's stats, what the insights say, the latest
- * badge, and quietly the freezes, the way to win an ended streak back while it can be, the longest streak and the fire's
- * stages. A streak won back by today's learning is greeted once. The insights open as a second step in the same sheet.
- * `onStreak` hands a restored streak to the opener.
+ * badge, the rest day and breaks, and quietly the freezes, the way to win an ended streak back while it can be, the
+ * longest streak and the fire's stages. A streak won back by today's learning is greeted once. The insights and the rest
+ * day open as further steps in the same sheet. `onStreak` hands a restored streak to the opener.
  */
 export function DailySheet({
   open,
@@ -79,7 +80,7 @@ export function DailyBody({
   weekly?: boolean;
 }): React.JSX.Element {
   const t = useT();
-  const [step, setStep] = useState<'view' | 'insights'>('view');
+  const [step, setStep] = useState<'view' | 'insights' | 'rest'>('view');
   const [restored, setRestored] = useState<StreakSummary | null>(null);
   const [wonBack, setWonBack] = useState(false);
   const view = today.view;
@@ -91,6 +92,11 @@ export function DailyBody({
   }
   const weeks = splitWeeks(view);
   const insights = weekInsights(weeks, view.streak.daysLearned ?? 0);
+  if (step === 'rest' && view.holds) {
+    return (
+      <RestStep holds={view.holds} today={view.today} weekStart={view.weekStart} onBack={() => setStep('view')} onChange={(holds) => today.change({ holds })} />
+    );
+  }
   if (step === 'insights') {
     return (
       <div className="daily daily-step">
@@ -105,7 +111,7 @@ export function DailyBody({
   }
   const streak = restored ?? view.streak;
   const offer = restored || weekly ? null : (view.streak.repair ?? null);
-  const week = thisWeek(view.days, view.today, view.weekStart);
+  const week = thisWeek(view.days, view.today, view.weekStart, view.holds);
   return (
     <div className="daily">
       {top}
@@ -146,6 +152,8 @@ export function DailyBody({
         </button>
       )}
       {view.badge && <LatestBadge badge={view.badge} />}
+      {/* only where the day count is shown, since a rest day keeps a count going */}
+      {!weekly && view.holds && <RestRow holds={view.holds} today={view.today} onOpen={() => setStep('rest')} />}
       {!weekly && <FreezeLine streak={streak} />}
       {!weekly && <FireSteps days={streak.current} longest={streak.longest} />}
       {after}

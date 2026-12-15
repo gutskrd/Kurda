@@ -11,8 +11,12 @@ import {
   streakMilestonesBetween,
   winBackSessions,
   winsBack,
+  isHeld,
+  streakHoldsView,
   type RecentDay,
   type RepairRefusal,
+  type StreakHold,
+  type StreakHolds,
   type StreakRepairOffer,
 } from '@kurda/shared';
 import { isPremiumActive, premiumUntilSql } from '../cosmetics/access.js';
@@ -20,6 +24,7 @@ import { AppError } from '../plugins/errors.js';
 import { WalletService } from '../wallet/service.js';
 import { earnReason, earnWithin } from '../earn/service.js';
 import { grantBagGiftWithin } from '../gifts/bag.js';
+import { heldDaySql, holdsJsonSql } from './holds.js';
 import {
   answeredTodaySql,
   countsAsLearningSql,
@@ -38,6 +43,7 @@ import {
   settle,
   shiftDate,
   startOfLocalDay,
+  type Held,
   type LearningTally,
   type StreakState,
 } from './streak-logic.js';
@@ -130,6 +136,13 @@ interface Loaded {
   winBack: { on: string | null; sessions: number };
   premiumUntil: Date | null;
   joined: Date | null;
+  /** the learner's rest day and breaks that can still hold a day the run has not settled (shared streak-holds) */
+  holds: StreakHold[];
+}
+
+/** The days a learner's rules hold, for the streak arithmetic. */
+function heldBy(loaded: Pick<Loaded, 'holds'>): Held {
+  return (date) => isHeld(loaded.holds, date);
 }
 
 /** The most freezes this learner may hold at `now`, and whether that is the first month's room rather than Hevalo+'s. */
@@ -254,13 +267,13 @@ export class StreakService {
    */
   private async load(executor: Executor, userId: string, opts: { lock?: boolean } = {}): Promise<Loaded> {
     if (opts.lock) await executor.query(`SELECT 1 FROM user_streaks WHERE user_id = $1 FOR UPDATE`, [userId]);
-    const res = await executor.query<StreakRow & { premium_until: Date | null; joined: Date | null }>(
+    const res = await executor.query<StreakRow & { premium_until: Date | null; joined: Date | null; holds: StreakHold[] }>(
       `SELECT s.current_streak, s.longest_streak, s.last_active_on::text AS last_active_on, s.freezes,
               s.days_learned, s.last_learned_on::text AS last_learned_on, s.freeze_progress,
               s.freeze_used_on::text AS freeze_used_on, s.freeze_used_days,
               s.ended_streak, s.ended_last_active_on::text AS ended_last_active_on, s.ended_restored_on::text AS ended_restored_on,
               s.sessions_on::text AS sessions_on, s.sessions_today,
-              ${premiumUntilSql('u')} AS premium_until, u.created_at AS joined
+              ${premiumUntilSql('u')} AS premium_until, u.created_at AS joined, ${holdsJsonSql('u.id', 's.last_active_on')} AS holds
          FROM users u LEFT JOIN user_streaks s ON s.user_id = u.id
         WHERE u.id = $1`,
       [userId],
@@ -272,6 +285,7 @@ export class StreakService {
       winBack: { on: dateText(row?.sessions_on ?? null), sessions: row?.sessions_today ?? 0 },
       premiumUntil: row?.premium_until ?? null,
       joined: row?.joined ?? null,
+      holds: row?.holds ?? [],
     };
   }
 
@@ -454,18 +468,19 @@ export class StreakService {
     return this.within(executor, async (tx) => {
       const before = await this.load(tx, userId, { lock: true });
       const plus = isPremiumActive(before.premiumUntil, now);
-      const recorded = recordSession(before.state, before.tally, today, freezeRoom(before, now).max);
+      const held = heldBy(before);
+      const recorded = recordSession(before.state, before.tally, today, freezeRoom(before, now).max, held);
       let streak = recorded.streak;
       const tally = recorded.tally;
       const run = streak.ended ?? null;
       const sessions = winBackSessions(run, before.winBack, today) + (kind === 'session' ? 1 : 0);
       const open = run !== null && repairStanding(run, today) === 'open';
       const wonBack = kind === 'session' && winsBack(sessions) && open && (await this.recordRestore(tx, userId, run, today, 'won_back'));
-      if (wonBack) streak = restore(streak, today);
+      if (wonBack) streak = restore(streak, today, held);
       await this.saveWithTally(tx, userId, streak, tally);
       await tx.query(`UPDATE user_streaks SET sessions_on = $2::date, sessions_today = $3 WHERE user_id = $1`, [userId, today, sessions]);
       // a run won back reached its own milestones before it ended, so only those past its length are new
-      const from = Math.max(settle(before.state, today).currentStreak, wonBack ? run.days : 0);
+      const from = Math.max(settle(before.state, today, held).currentStreak, wonBack ? run.days : 0);
       const milestone = await this.payMilestones(tx, userId, from, streak.currentStreak, today, plus, now);
       return { ...(await this.summary(tx, userId, before, streak, tally, now, timeZone, sessions)), milestone };
     });
@@ -484,10 +499,11 @@ export class StreakService {
     const today = localDate(now, timeZone);
     return this.within(executor, async (tx) => {
       const before = await this.load(tx, userId, { lock: true });
-      const { state } = record(before.state, today);
+      const held = heldBy(before);
+      const { state } = record(before.state, today, held);
       await this.save(tx, userId, state);
       const plus = isPremiumActive(before.premiumUntil, now);
-      const milestone = await this.payMilestones(tx, userId, settle(before.state, today).currentStreak, state.currentStreak, today, plus, now);
+      const milestone = await this.payMilestones(tx, userId, settle(before.state, today, held).currentStreak, state.currentStreak, today, plus, now);
       return { ...(await this.summary(tx, userId, before, state, before.tally, now, timeZone)), milestone };
     });
   }
@@ -501,19 +517,23 @@ export class StreakService {
     return (await this.current(userId, timeZone, now)).streak;
   }
 
-  /** `get`, with the last day learned beside it, which the daily view needs for today's Zêr. */
-  async current(userId: string, timeZone: string, now: Date = new Date()): Promise<{ streak: StreakSummary; lastLearnedOn: string | null }> {
+  /** `get`, with the last day learned and the rest day and breaks beside it, which the daily view needs. */
+  async current(userId: string, timeZone: string, now: Date = new Date()): Promise<{ streak: StreakSummary; lastLearnedOn: string | null; holds: StreakHolds }> {
     const today = localDate(now, timeZone);
     let loaded = await this.load(this.pool, userId);
-    let settled = settle(loaded.state, today);
+    let settled = settle(loaded.state, today, heldBy(loaded));
     if (moved(loaded.state, settled)) {
       await this.within(this.pool, async (tx) => {
         loaded = await this.load(tx, userId, { lock: true });
-        settled = settle(loaded.state, today);
+        settled = settle(loaded.state, today, heldBy(loaded));
         if (moved(loaded.state, settled)) await this.save(tx, userId, settled);
       });
     }
-    return { streak: await this.summary(this.pool, userId, loaded, settled, loaded.tally, now, timeZone), lastLearnedOn: loaded.tally.lastLearnedOn };
+    return {
+      streak: await this.summary(this.pool, userId, loaded, settled, loaded.tally, now, timeZone),
+      lastLearnedOn: loaded.tally.lastLearnedOn,
+      holds: streakHoldsView(loaded.holds, today),
+    };
   }
 
   /**
@@ -532,7 +552,8 @@ export class StreakService {
     try {
       await client.query('BEGIN');
       loaded = await this.load(client, userId, { lock: true });
-      const settled = settle(loaded.state, today);
+      const held = heldBy(loaded);
+      const settled = settle(loaded.state, today, held);
       const ended = settled.ended ?? null;
       let standing = repairStanding(ended, today);
       // Restored already: the same answer again while its offer would have been open, nothing to restore after.
@@ -557,7 +578,7 @@ export class StreakService {
         result = { restored: true, duplicate: true, days: was?.days ?? run.days, free: was?.free ?? false };
       }
       // A run recorded as restored whose row says otherwise is corrected here too, without using another restore.
-      state = standing === 'open' ? restore(settled, today) : settled;
+      state = standing === 'open' ? restore(settled, today, held) : settled;
       if (state !== settled || moved(loaded.state, settled)) await this.save(client, userId, state);
       // as when one is won back, only the milestones past the run's own length are new
       if (state !== settled) await this.payMilestones(client, userId, Math.max(settled.currentStreak, run.days), state.currentStreak, today, plus, now);
@@ -576,7 +597,8 @@ export class StreakService {
    * (completion in their zone with half its items answered that day, `countsAsLearning`), plus the days freezes kept.
    * One statement over the learner's own sessions: practice counts when it paid XP (never a jump-ahead test), and a
    * learning game's round when at least half was right (`learning_counted`). Days a restore bridged show as kept
-   * (`frozen`), unless one was learned anyway.
+   * (`frozen`), unless one was learned anyway. Rest days and days of a break come as `rest`, the week ahead included, so
+   * the week row can say when the next one is.
    */
   async recent(userId: string, timeZone: string, now: Date = new Date()): Promise<{ today: string; recent: RecentDay[] }> {
     const tz = safeTimeZone(timeZone);
@@ -603,6 +625,10 @@ export class StreakService {
        SELECT (r.repaired_on - n)::text, 'frozen'
          FROM streak_repairs r, generate_series(1, r.repaired_on - r.ended_last_active_on - 1) n
         WHERE r.user_id = $1 AND r.repaired_on > $3::date - $4::int
+       UNION
+       SELECT ($3::date + g.n)::text, 'rest'
+         FROM generate_series(${1 - RECENT_DAYS}, 6) g(n)
+        WHERE ${heldDaySql('$1', '($3::date + g.n)')}
        ORDER BY date`,
       [userId, tz, today, RECENT_DAYS - 1],
     );

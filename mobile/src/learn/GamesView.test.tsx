@@ -34,12 +34,12 @@ const availability = (games: Array<ReturnType<typeof game>>) => ok({ dialect: 'k
 
 /** The list, once the answer about the learning games has arrived and been drawn. */
 async function settled(client: ReturnType<typeof fakeClient>): Promise<void> {
-  expect(await screen.findByTestId('card-wordle')).toBeTruthy();
+  expect(await screen.findByTestId('ring-wordle')).toBeTruthy();
   await waitFor(() => expect(client.calls.some((c) => c.path.startsWith('/games/availability'))).toBe(true));
   await new Promise((resolve) => setTimeout(resolve, 20));
 }
 
-/** The featured game changes daily. Each test is pinned to a day when the race is featured, so the cards tested are regular cards. */
+/** The featured game changes daily. Each test is pinned to a day when the race is featured, so the ring starts on it. */
 const A_DAY_THE_RACE_IS_FEATURED = 2 * 86_400_000;
 
 beforeEach(() => {
@@ -123,14 +123,17 @@ describe('the games list', () => {
     expect(count('/ranks/me')).toBe(0);
   });
 
-  it('adds a learning game as a card like the others once it can be played, one tap to open', async () => {
+  it('adds a learning game as a stamp like the others once it can be played, one tap to open', async () => {
     testAuth.client = fakeClient({ ...base, 'GET /games/availability?dialect=kmr': availability([game('memory-thief')]) });
     renderWithProviders(<GamesView />);
-    const card = await screen.findByTestId('game-memory-thief');
-    expect(card.getAttribute('aria-label')).toBe('Dizê Bîrê, Solo. Study a real passage, then give back the words the thief took.');
-    fireEvent.click(card);
+    expect(await screen.findByTestId('ring-memory-thief')).toBeTruthy();
+    // Turned to the front from the row of covers, its one way in is under the ring.
+    fireEvent.click(screen.getByTestId('pick-memory-thief'));
+    const play = await screen.findByTestId('game-memory-thief');
+    expect(play.getAttribute('aria-label')).toBe('Dizê Bîrê, Play');
+    fireEvent.click(play);
     expect(navigation.navigate).toHaveBeenCalledWith('MemoryThief');
-    expect(screen.getByTestId('card-wordle')).toBeTruthy();
+    expect(screen.getByTestId('ring-wordle')).toBeTruthy();
   });
 
   it('says the learning games could not be read, and asks again on coming back and when pulled down', async () => {
@@ -147,7 +150,7 @@ describe('the games list', () => {
     await waitFor(() => expect(asked()).toBe(before + 1));
     reachable = true;
     fireEvent.click(screen.getByTestId('pull-to-refresh'));
-    expect(await screen.findByTestId('game-memory-thief')).toBeTruthy();
+    expect(await screen.findByTestId('ring-memory-thief')).toBeTruthy();
     expect(screen.queryByText(said)).toBeNull();
   });
 
@@ -156,6 +159,7 @@ describe('the games list', () => {
     testAuth.client = client;
     renderWithProviders(<GamesView />);
     await settled(client);
+    expect(screen.queryByTestId('ring-memory-thief')).toBeNull();
     expect(screen.queryByTestId('game-memory-thief')).toBeNull();
   });
 
@@ -164,7 +168,7 @@ describe('the games list', () => {
     const client = fakeClient({ ...base, 'GET /games/availability?dialect=kmr': availability([game('memory-thief', false)]) });
     testAuth.client = client;
     renderWithProviders(<GamesView />);
-    expect(await screen.findByTestId('card-wordle')).toBeTruthy();
+    expect(await screen.findByTestId('ring-wordle')).toBeTruthy();
     // Named under the stamps, and nothing to press.
     const card = await screen.findByTestId('game-memory-thief');
     expect(card.getAttribute('aria-label')).toBe('Dizê Bîrê, Coming soon');
@@ -181,6 +185,7 @@ describe('the games list', () => {
       'GET /mp/last-letter/availability': ok({ dialects: [{ dialect: 'kmr', group: true, solo: false }] }),
     });
     renderWithProviders(<GamesView />);
+    fireEvent.click(await screen.findByTestId('pick-last-letter'));
     fireEvent.click(await screen.findByTestId('game-last-letter'));
     expect(navigation.navigate).toHaveBeenCalledWith('LastLetter');
     cleanup();
@@ -192,8 +197,8 @@ describe('the games list', () => {
       'GET /mp/last-letter/availability': ok({ dialects: [{ dialect: 'kmr', group: false, solo: false }] }),
     });
     renderWithProviders(<GamesView />);
-    expect(await screen.findByTestId('game-memory-thief')).toBeTruthy();
-    expect(screen.queryByTestId('game-last-letter')).toBeNull();
+    expect(await screen.findByTestId('ring-memory-thief')).toBeTruthy();
+    expect(screen.queryByTestId('ring-last-letter')).toBeNull();
   });
 
   it('lists a guest’s games without asking where The Last Letter is played, since the server keeps that to accounts', async () => {
@@ -204,8 +209,8 @@ describe('the games list', () => {
       const client = fakeClient({ ...base, 'GET /games/availability?dialect=kmr': availability([game('memory-thief')]) });
       testAuth.client = client;
       renderWithProviders(<GamesView />);
-      expect(await screen.findByTestId('game-memory-thief')).toBeTruthy();
-      expect(screen.queryByTestId('game-last-letter')).toBeNull();
+      expect(await screen.findByTestId('ring-memory-thief')).toBeTruthy();
+      expect(screen.queryByTestId('ring-last-letter')).toBeNull();
       expect(client.calls.some((c) => c.path.startsWith('/mp/'))).toBe(false);
     } finally {
       testAuth.user = before;
@@ -225,8 +230,11 @@ describe('the games list', () => {
     testAuth.client = client;
     renderWithProviders(<GamesView />);
     await settled(client);
-    expect(screen.getByTestId('game-memory-thief')).toBeTruthy();
-    for (const id of ['dont-say', 'bluff', 'kingdom', 'what-would-you-say']) expect(screen.queryByTestId(`game-${id}`), id).toBeNull();
+    expect(screen.getByTestId('ring-memory-thief')).toBeTruthy();
+    for (const id of ['dont-say', 'bluff', 'kingdom', 'what-would-you-say']) {
+      expect(screen.queryByTestId(`ring-${id}`), id).toBeNull();
+      expect(screen.queryByTestId(`game-${id}`), id).toBeNull();
+    }
     for (const name of ['Don’t Say the Word!', 'Kurdish Bluff', 'The Village', 'What Would You Say?']) expect(screen.queryByText(name), name).toBeNull();
     expect(GAME_CARDS.flatMap((c) => c.ways.map((w) => w.key))).toEqual(['wordle', 'battle', 'rhyme', 'rhymeMatch', 'race']);
   });
@@ -236,35 +244,36 @@ describe('the games list', () => {
     testAuth.client = client;
     renderWithProviders(<GamesView />);
     await settled(client);
-    // The card, and perhaps the featured game above it, each say both.
-    expect(screen.getAllByText('Pêşbaziya Nivîsandinê').length).toBeGreaterThan(0);
-    expect(screen.getAllByText('Typing race').length).toBe(screen.getAllByText('Pêşbaziya Nivîsandinê').length);
-    expect(screen.getAllByText('Rhyming words').length).toBe(screen.getAllByText('Peyvên Hevserwa').length);
+    // Each stamp says both on its face; the front one’s back names it again over what it is.
+    expect(screen.getAllByText('Typing race')).toHaveLength(1);
+    expect(screen.getAllByText('Rhyming words')).toHaveLength(1);
+    expect(screen.getAllByText('Pêşbaziya Nivîsandinê')).toHaveLength(2);
     expect(screen.queryByText('Typing Race')).toBeNull();
+    // Peyvok means only itself.
+    expect(screen.getAllByText('Peyvok')).toHaveLength(1);
   });
 
-  it('gives Peyvok one stamp, which offers playing alone and playing a friend', async () => {
+  it('gives Peyvok one stamp, and offers playing alone and playing a friend under the ring once it is in front', async () => {
     const client = fakeClient({ ...base, 'GET /games/availability?dialect=kmr': availability([]) });
     testAuth.client = client;
     renderWithProviders(<GamesView />);
     await settled(client);
-    // One stamp for the game, not one for each way to play it, and nothing offered until it is pressed.
-    expect(screen.getAllByText('Peyvok')).toHaveLength(1);
+    // One stamp for the game, not one for each way to play it, and its ways offered only while it is in front.
+    expect(screen.getAllByTestId(/^ring-/).map((el) => el.getAttribute('data-testid'))).toEqual(['ring-wordle', 'ring-rhyme', 'ring-race']);
     expect(screen.queryByText('Pêşbaziya Peyvan')).toBeNull();
     expect(screen.queryByTestId('game-wordle')).toBeNull();
-    const stamp = screen.getByTestId('card-wordle');
-    expect(stamp.getAttribute('role')).toBe('button');
-    expect(stamp.getAttribute('aria-label')).toBe('Peyvok, Solo or with friends. Guess the Kurdish word in six tries.');
-    fireEvent.click(stamp);
+    // A side stamp pressed comes round to the front.
+    fireEvent.click(screen.getByTestId('ring-wordle'));
     const solo = await screen.findByTestId('game-wordle');
     expect(solo.getAttribute('aria-label')).toBe('Peyvok, Solo');
     expect(screen.getByTestId('game-battle').getAttribute('aria-label')).toBe('Peyvok, With friends');
-    // The sheet says what the game is, which the stamp has no room for.
+    expect(screen.queryByTestId('game-race')).toBeNull();
+    // Its back says what the game is and who it is played with.
     expect(screen.getByText('Guess the Kurdish word in six tries.')).toBeTruthy();
+    expect(screen.getAllByText('Solo or with friends').length).toBeGreaterThan(0);
     fireEvent.click(solo);
     expect(navigation.navigate).toHaveBeenCalledWith('Wordle');
-    fireEvent.click(screen.getByTestId('card-wordle'));
-    fireEvent.click(await screen.findByTestId('game-battle'));
+    fireEvent.click(screen.getByTestId('game-battle'));
     expect(navigation.navigate).toHaveBeenCalledWith('WordleBattle');
   });
 
@@ -273,33 +282,32 @@ describe('the games list', () => {
     testAuth.client = client;
     renderWithProviders(<GamesView />);
     await settled(client);
-    // One stamp for the game, no way to play it alone, and its ways offered once it is pressed.
-    const stamp = await screen.findByTestId('card-who-am-i');
-    expect(screen.getAllByText('Ez kî me?')).toHaveLength(1);
+    // One stamp for the game, no way to play it alone, and its ways offered once it is in front.
+    expect(await screen.findByTestId('ring-who-am-i')).toBeTruthy();
     expect(screen.queryByTestId('game-who-am-i')).toBeNull();
     expect(screen.queryByTestId('game-who-am-i-phone')).toBeNull();
-    fireEvent.click(stamp);
+    fireEvent.click(screen.getByTestId('pick-who-am-i'));
     const phone = await screen.findByTestId('game-who-am-i-phone');
     expect(phone.getAttribute('aria-label')).toBe('Ez kî me?, On this phone');
     fireEvent.click(phone);
     expect(navigation.navigate).toHaveBeenCalledWith('WhoAmI', { way: 'phone' });
-    fireEvent.click(screen.getByTestId('card-who-am-i'));
     const friends = await screen.findByTestId('game-who-am-i-friends');
     expect(friends.getAttribute('aria-label')).toBe('Ez kî me?, With friends');
     fireEvent.click(friends);
     expect(navigation.navigate).toHaveBeenCalledWith('WhoAmI', { way: 'friends' });
-    // Xapînok's own screen asks how to play: its stamp is the one way in.
-    fireEvent.click(screen.getByTestId('game-impostor'));
+    // Xapînok's own screen asks how to play: it has the one way in.
+    fireEvent.click(screen.getByTestId('pick-impostor'));
+    fireEvent.click(await screen.findByTestId('game-impostor'));
     expect(navigation.navigate).toHaveBeenCalledWith('Impostor');
   });
 
-  it('puts one game forward above the cards, a different one each day, and does not say it twice', async () => {
+  it('starts the ring on today’s game, a different one each day, and says so while it is in front', async () => {
     const client = fakeClient({ ...base, 'GET /games/availability?dialect=kmr': availability([]) });
     testAuth.client = client;
     renderWithProviders(<GamesView />);
     await settled(client);
     expect(screen.getAllByText('Featured')).toHaveLength(1);
-    expect(screen.getAllByText('Pêşbaziya Nivîsandinê')).toHaveLength(1);
+    expect(screen.getByTestId('game-ring').getAttribute('aria-valuetext') ?? screen.getByTestId('game-ring').getAttribute('aria-label')).toBeTruthy();
     fireEvent.click(screen.getByTestId('game-race'));
     expect(navigation.navigate).toHaveBeenCalledWith('Race');
 
@@ -315,11 +323,11 @@ describe('the games list', () => {
     testAuth.client = client;
     renderWithProviders(<GamesView />);
     await settled(client);
-    expect(await screen.findByTestId('game-impostor')).toBeTruthy();
+    expect(await screen.findByTestId('ring-impostor')).toBeTruthy();
     expect(screen.queryByTestId('games-filter-all')).toBeNull();
     expect(screen.queryByTestId('games-filter-friends')).toBeNull();
     // Every game is listed whoever it is played with.
-    for (const id of ['game-impostor', 'game-memory-thief']) expect(screen.getByTestId(id)).toBeTruthy();
+    for (const id of ['ring-impostor', 'ring-memory-thief']) expect(screen.getByTestId(id)).toBeTruthy();
   });
 
   // Build a Sentence and Hear It, Find It are practice (practice/exercises.ts), listed with the lessons.
@@ -332,7 +340,7 @@ describe('the games list', () => {
     testAuth.client = client;
     renderWithProviders(<GamesView />);
     await settled(client);
-    expect(screen.queryByTestId('game-build-sentence')).toBeNull();
+    expect(screen.queryByTestId('ring-build-sentence')).toBeNull();
     expect(screen.queryByTestId('game-hear-it')).toBeNull();
   });
 });

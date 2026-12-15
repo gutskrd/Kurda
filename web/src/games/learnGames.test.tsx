@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { LAST_LETTER_LEARN_ENTRY } from '@kurda/shared';
 import { Games } from '../pages/Games';
 import { forgetLastLetterAvailability } from '../lastletter/availability';
@@ -29,45 +30,56 @@ function server(games: Record<string, boolean>, chain = false): void {
   );
 }
 
+/** Turns the ring to the game named, from the row of covers under it, once the game is on the ring; its stamp in front. */
+async function bringRound(name: string): Promise<HTMLElement> {
+  const pick = await screen.findByRole('button', { name: new RegExp(`: ${name.replace(/[?]/g, '\\?')}$`) });
+  await userEvent.click(pick);
+  await screen.findByRole('heading', { name, level: 3 });
+  return document.querySelector<HTMLElement>('.gp-ring-card.is-front')!;
+}
+
+/** Whether a game is a stamp on the ring, shown or not. */
+const onRing = (name: string): boolean => [...document.querySelectorAll('.gp-ring-card h3')].some((h) => h.textContent === name);
+
 describe('Learn’s games list', () => {
   it('adds a learning game as a stamp like the others once it can be played, one press to open', async () => {
     server({ 'memory-thief': true });
     renderApp(<Games />, ['/app/games']);
-    const stamp = (await screen.findByRole('heading', { name: 'Dizê Bîrê' })).closest('article')!;
-    expect(stamp).toHaveClass('gp-stamp');
-    // One way in, so the stamp itself names the game, who it is played with and what you do, and opens it.
-    const way = await within(stamp).findByRole('link', { name: 'Dizê Bîrê, On your own. Study a real passage, then give back the words the thief took.' });
-    expect(way).toHaveAttribute('href', '/app/games/memory-thief');
+    const stamp = await bringRound('Dizê Bîrê');
+    // Who it is played with and what it is, on its back.
+    expect(within(stamp).getByText('On your own')).toBeInTheDocument();
+    // One way in, under the ring.
+    expect(await screen.findByRole('link', { name: 'Dizê Bîrê, Play' })).toHaveAttribute('href', '/app/games/memory-thief');
     // the games that were there are all still there
-    expect(screen.getByRole('heading', { name: 'Peyvok' })).toBeInTheDocument();
+    expect(onRing('Peyvok')).toBe(true);
   });
 
-  it('names it under the shelf as coming soon, with no way in, while there is not enough approved content in the learner’s Kurdish', async () => {
+  it('names it under the ring as coming soon, with no way in, while there is not enough approved content in the learner’s Kurdish', async () => {
     server({ 'memory-thief': false });
     renderApp(<Games />, ['/app/games']);
-    expect(await screen.findByRole('heading', { name: 'Peyvok' })).toBeInTheDocument();
     // once the count has come back, and said no
     const soon = await screen.findByRole('region', { name: 'Coming soon' });
     const card = within(soon).getByRole('heading', { name: 'Dizê Bîrê' }).closest('article')!;
     expect(card).toHaveClass('is-soon');
     expect(within(soon).queryByRole('link')).toBeNull();
-    // and it is not a stamp on the shelf
-    expect(card).not.toHaveClass('gp-stamp');
+    // and it is not a stamp on the ring
+    expect(onRing('Dizê Bîrê')).toBe(false);
+    expect(onRing('Peyvok')).toBe(true);
   });
 
   it('lists Tîpa Dawî where its dictionary can check words in the learner’s Kurdish, and only there', async () => {
     forgetLastLetterAvailability();
     server({ 'memory-thief': true }, true);
     renderApp(<Games />, ['/app/games']);
-    const stamp = (await screen.findByRole('heading', { name: 'Tîpa Dawî' })).closest('article')!;
-    // against Hevalo or with friends, on the one page: one way in, so the stamp is it
-    const way = (): HTMLElement => within(stamp).getByRole('link', { name: /^Tîpa Dawî, On your own, With friends\./ });
-    await waitFor(() => expect(way()).toHaveAttribute('href', LAST_LETTER_LEARN_ENTRY.path));
+    const stamp = await bringRound('Tîpa Dawî');
+    // against Hevalo or with friends, on the one page: one way in
+    expect(within(stamp).getByText('On your own · With friends')).toBeInTheDocument();
+    await waitFor(() => expect(screen.getByRole('link', { name: 'Tîpa Dawî, Play' })).toHaveAttribute('href', LAST_LETTER_LEARN_ENTRY.path));
     cleanup();
     forgetLastLetterAvailability();
     server({ 'memory-thief': true }, false);
     renderApp(<Games />, ['/app/games']);
-    expect(await screen.findByRole('heading', { name: 'Dizê Bîrê' })).toBeInTheDocument();
+    await bringRound('Dizê Bîrê');
     // still named, as coming soon, after the games that can be played
     const soon = screen.getByRole('region', { name: 'Coming soon' });
     expect(within(soon).getByRole('heading', { name: 'Tîpa Dawî' })).toBeInTheDocument();
@@ -78,15 +90,12 @@ describe('Learn’s games list', () => {
   it('never lists the lessons’ two exercises among the games, even when they can be done', async () => {
     server({ 'memory-thief': true, 'build-sentence': true, 'hear-it': true });
     renderApp(<Games />, ['/app/games']);
-    expect(await screen.findByRole('heading', { name: 'Dizê Bîrê' })).toBeInTheDocument();
-    expect(screen.queryByRole('heading', { name: 'Build a Sentence' })).toBeNull();
-    expect(screen.queryByRole('heading', { name: 'Hear It, Find It' })).toBeNull();
+    await bringRound('Dizê Bîrê');
+    expect(onRing('Build a Sentence')).toBe(false);
+    expect(onRing('Hear It, Find It')).toBe(false);
   });
 
-  /*
-   * Ez kî me? is never played alone, so like Xapînok its stamp is the one way in and it is a game for friends, which
-   * screen readers are told with the stamp.
-   */
+  // Ez kî me? is never played alone, so like Xapînok it has one way in and its stamp says it is a game for friends.
   it('lists Ez kî me? as a game for friends with one way in, as Xapînok is', async () => {
     server({ 'memory-thief': true, impostor: true, 'who-am-i': true });
     renderApp(<Games />, ['/app/games']);
@@ -94,23 +103,23 @@ describe('Learn’s games list', () => {
       ['Ez kî me?', '/app/games/who-am-i'],
       ['Xapînok', '/app/games/impostor'],
     ] as const) {
-      const stamp = (await screen.findByRole('heading', { name })).closest('article')!;
-      await waitFor(() => expect(within(stamp).getAllByRole('link').map((a) => a.getAttribute('href'))).toEqual([href]));
-      const way = within(stamp).getByRole('link');
-      expect(way).toHaveAccessibleName(expect.stringContaining(`${name}, With friends. `));
-      expect(way).not.toHaveAccessibleName(expect.stringContaining('On your own'));
+      const stamp = await bringRound(name);
+      expect(within(stamp).getByText('With friends')).toBeInTheDocument();
+      expect(within(stamp).queryByText(/On your own/)).toBeNull();
+      await waitFor(() => expect(document.querySelectorAll('.gp-ways a')).toHaveLength(1));
+      expect(screen.getByRole('link', { name: `${name}, Play` })).toHaveAttribute('href', href);
     }
     // and a game played alone says so instead
-    const alone = screen.getByRole('heading', { name: 'Dizê Bîrê' }).closest('article')!;
-    expect(within(alone).getByRole('link', { name: /^Dizê Bîrê, On your own\. / })).toBeInTheDocument();
+    expect(within(await bringRound('Dizê Bîrê')).getByText('On your own')).toBeInTheDocument();
   });
 
   // an old answer, or a server a version behind, may still name the games that are gone
   it('draws no stamp for a game that is no longer part of Hevalo, whatever the server says', async () => {
     server({ 'memory-thief': true, 'dont-say': true, bluff: true, kingdom: true, 'what-would-you-say': true });
     renderApp(<Games />, ['/app/games']);
-    expect(await screen.findByRole('heading', { name: 'Dizê Bîrê' })).toBeInTheDocument();
-    for (const gone of [/Don’t Say/, /Bluff/, /Village/, /Would You Say/]) expect(screen.queryByRole('heading', { name: gone })).toBeNull();
+    await bringRound('Dizê Bîrê');
+    const names = [...document.querySelectorAll('.gp-ring-card h3')].map((h) => h.textContent ?? '');
+    for (const gone of [/Don’t Say/, /Bluff/, /Village/, /Would You Say/]) expect(names.some((n) => gone.test(n))).toBe(false);
     expect(document.querySelector('a[href="/app/games/what-would-you-say"]')).toBeNull();
   });
 });

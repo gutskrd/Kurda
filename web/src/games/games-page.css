@@ -1,15 +1,15 @@
 /*
- * Learn's Games page (pages/Games.tsx), a page of stamps (games/GameStamp.tsx): the featured stamp in the middle with
- * its description and buttons, the shelf of the rest (as many per row as the page computes), and the pressable
- * overlays. All colour is in the stamps (`--hue-*`); their glow reaches past their boxes, so nothing here clips them.
- * Only transform and opacity animate, and nothing moves under Reduce Motion.
+ * Learn's Games page (pages/Games.tsx): the ring of stamps (games/StampRing.tsx, stamp-ring.css) with today's mark over
+ * it and the front game's buttons under it, then the code entry, the rankings and what is on the way. All colour is in
+ * the stamps (`--hue-*`). Only transform and opacity animate, and nothing moves under Reduce Motion.
  */
 .gp {
   --gp-gap: var(--space-3);
 }
 
-/* the small word over each part of the page: the game put forward, the shelf, what is on the way */
-.gp-label {
+/* the small word over a part of the page: today's game, what is on the way */
+.gp-label,
+.gp-today {
   margin: 0;
   color: var(--ink-3);
   font-family: var(--font-sans);
@@ -20,29 +20,23 @@
   text-transform: uppercase;
 }
 /* Arabic script is joined, and tracking pulls the joins apart */
-[dir='rtl'] .gp-label {
+[dir='rtl'] .gp-label,
+[dir='rtl'] .gp-today {
   letter-spacing: normal;
 }
 
-/* ---- the game put forward today ---------------------------------------------------- */
-.gp-featured {
-  display: grid;
-  justify-items: center;
-  gap: var(--space-4);
+/* ---- the ring ------------------------------------------------------------------------ */
+.gp-ring-section {
   margin-bottom: var(--space-8);
+}
+/* Over the ring while today's game is in front; it keeps its line when another is, so the ring never moves. */
+.gp-today {
+  margin-bottom: calc(var(--space-2) * -1);
   text-align: center;
+  transition: opacity var(--dur) var(--ease-out);
 }
-/* its light has the room to fade out before the words above and below it */
-.gp-featured .gp-stamp {
-  margin-block: var(--space-2);
-}
-.gp-featured-body {
-  max-width: 44ch;
-  margin: 0;
-  color: var(--ink-3);
-  font-size: var(--text);
-  line-height: 1.4;
-  text-wrap: balance;
+.gp-today.is-away {
+  opacity: 0;
 }
 
 /* ---- a game's ways in --------------------------------------------------------------- */
@@ -56,42 +50,8 @@
 }
 .gp-ways .btn {
   flex: 1 1 auto;
-  min-width: min(100%, 168px);
+  min-width: min(100%, 132px);
   max-width: 280px;
-}
-
-/* ---- a stamp that is pressed -------------------------------------------------------- */
-.gp-stamp {
-  position: relative;
-  transition: transform var(--dur) var(--ease-out);
-}
-/* what is pressed lies over the whole stamp, beside its heading and not around it */
-.gp-stamp-press {
-  position: absolute;
-  inset: 0;
-  z-index: 1;
-  display: block;
-  width: 100%;
-  height: 100%;
-  margin: 0;
-  padding: 0;
-  border: 0;
-  border-radius: var(--r-xs);
-  background: none;
-  cursor: pointer;
-}
-/* The focus ring uses the stamp's deep ink, since the app's own focus colour could vanish on a stamp's glow. */
-.gp-stamp-press:focus-visible {
-  outline: 2px solid var(--hue-deep);
-  outline-offset: 4px;
-}
-/* under a pointer a stamp lifts a little off the page, and under a press it gives, as a button does */
-.gp-stamp:hover {
-  transform: translateY(-3px);
-}
-.gp-stamp:has(.gp-stamp-press:active) {
-  transform: scale(var(--press-scale));
-  transition-duration: 80ms;
 }
 
 /* ---- the code and the rankings ------------------------------------------------------ */
@@ -107,88 +67,7 @@
   margin-bottom: 0;
 }
 
-/* ---- The shelf ---------------------------------------------------------------------- */
-/*
- * Level rows of stamps with room for their glow. The page computes columns, width and gap (`--gp-columns`,
- * `--gp-stamp`, `--gp-stamp-gap`); a short row is centred, with the shelf's heading over its first stamp.
- */
-.gp-games-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3);
-  max-width: calc(var(--gp-columns) * var(--gp-stamp) + (var(--gp-columns) - 1) * var(--gp-stamp-gap));
-  margin-inline: auto;
-}
-/* The visitor's note that pressing a stamp leads to sign-in: a full touch height without growing its line. */
-.gp-signin {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-1);
-  min-height: 44px;
-  margin-block: calc(var(--space-3) * -1);
-  margin-inline-end: calc(var(--space-3) * -1);
-  padding-inline: var(--space-3);
-  border-radius: var(--r-pill);
-  color: var(--primary);
-  font-size: var(--text);
-  font-weight: 600;
-  transition: background var(--dur-fast) ease;
-}
-.gp-signin:hover {
-  background: var(--primary-soft);
-}
-[dir='rtl'] .gp-signin-go {
-  transform: scaleX(-1);
-}
-/* the first row's light fades out under the shelf's word, not over it */
-.gp-shelf {
-  display: grid;
-  grid-template-columns: repeat(var(--gp-columns), var(--gp-stamp));
-  justify-content: center;
-  gap: calc(var(--gp-stamp-gap) + var(--space-1)) var(--gp-stamp-gap);
-  padding-top: var(--space-5);
-}
-
-/* ---- a game's ways in, offered in a dialog ------------------------------------------ */
-.gp-offer {
-  display: grid;
-  justify-items: center;
-  gap: var(--space-2);
-  padding-top: var(--space-2);
-  text-align: center;
-}
-.gp-offer-name {
-  margin-top: var(--space-3);
-  font-size: var(--text-title);
-  text-wrap: balance;
-}
-/* what the name means, in the reader's language: quiet, and close under the name it belongs to */
-.gp-offer-meaning {
-  margin-top: calc(var(--space-1) * -1);
-  color: var(--ink-3);
-  font-size: var(--text);
-  font-weight: 600;
-  line-height: 1.3;
-}
-.gp-offer-body {
-  max-width: 34ch;
-  margin-block: var(--space-1) var(--space-4);
-  color: var(--ink-2);
-  font-size: var(--text);
-  line-height: 1.45;
-  text-wrap: pretty;
-}
-/* in a dialog each way has a row to itself, as wide as the dialog */
-.gp-offer .gp-ways {
-  flex-direction: column;
-}
-.gp-offer .gp-ways .btn {
-  max-width: none;
-}
-
 /* ---- on the way ---------------------------------------------------------------------- */
-/* clear of the light of the last row of stamps */
 .gp-soon {
   margin-top: var(--space-8);
 }
@@ -233,8 +112,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .gp-stamp:hover,
-  .gp-stamp:has(.gp-stamp-press:active) {
-    transform: none;
+  .gp-today {
+    transition: none;
   }
 }

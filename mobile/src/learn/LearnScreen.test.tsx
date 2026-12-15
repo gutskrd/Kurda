@@ -276,7 +276,7 @@ describe('Learn', () => {
     await waitFor(() => expect(localStorage.getItem(LEARN_VIEW_KEY)).toBe('stories'));
 
     fireEvent.click(gamesTab());
-    expect(await screen.findByTestId('game-featured')).toBeTruthy();
+    expect(await screen.findByTestId('game-ring')).toBeTruthy();
     expect(screen.queryByTestId('game-stories')).toBeNull();
   });
 
@@ -295,7 +295,7 @@ describe('Learn', () => {
     renderWithProviders(<LearnScreen />);
     fireEvent.click(gamesTab());
     expect(gamesTab().getAttribute('aria-selected')).toBe('true');
-    expect(await screen.findByTestId('game-featured')).toBeTruthy();
+    expect(await screen.findByTestId('game-ring')).toBeTruthy();
     await waitFor(() => expect(localStorage.getItem(LEARN_VIEW_KEY)).toBe('games'));
 
     // The next time Learn opens, it opens where it was left.
@@ -310,7 +310,7 @@ describe('Learn', () => {
     const shown = vi.fn();
     renderWithProviders(<LearnScreen view="games" onViewShown={shown} />);
     expect(gamesTab().getAttribute('aria-selected')).toBe('true');
-    expect(await screen.findByTestId('game-featured')).toBeTruthy();
+    expect(await screen.findByTestId('game-ring')).toBeTruthy();
     expect(shown).toHaveBeenCalled();
     expect(localStorage.getItem(LEARN_VIEW_KEY)).toBeNull();
   });
@@ -318,10 +318,9 @@ describe('Learn', () => {
   it('lists the games as stamps, and offers each way a game is played', async () => {
     client();
     renderWithProviders(<LearnScreen view="games" />);
-    await screen.findByTestId('game-featured');
-    // Peyvok's ways in are under its stamp on the day it is featured, and behind its stamp on other days.
-    const onShelf = screen.queryByTestId('card-wordle');
-    if (onShelf) fireEvent.click(onShelf);
+    await screen.findByTestId('game-ring');
+    // Peyvok's ways in are under the ring once it is turned to the front.
+    fireEvent.click(await screen.findByTestId('pick-wordle'));
     const battle = await screen.findByTestId('game-battle');
     expect(battle.getAttribute('aria-label')).toBe('Peyvok, With friends');
     fireEvent.click(battle);

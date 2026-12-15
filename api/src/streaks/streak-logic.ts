@@ -1,7 +1,8 @@
 /**
  * Pure streak arithmetic: every input is explicit, so day boundaries and freeze rules (DST edges included) are fully
  * unit-tested. It also remembers the run that last ended so it can be restored for a few days (`restore`; price and
- * days are the shared streak-repair rules).
+ * days are the shared streak-repair rules). A learner's rest days and planned breaks (shared streak-holds) come in as
+ * `Held`: such a day is never missed, so the run waits across it without a freeze.
  */
 import { repairOpen, safeTimeZone, type EndedStreak } from '@kurda/shared';
 
@@ -19,6 +20,12 @@ export interface StreakState {
   /** The run that last ended, or null or absent: its length, last day, and whether it was restored. */
   ended?: EndedStreak | null;
 }
+
+/** Whether a calendar day is one of the learner's rest days or a day of a planned break. */
+export type Held = (date: string) => boolean;
+
+/** No day held: a learner who chose no rest day and planned no break. */
+export const NOTHING_HELD: Held = () => false;
 
 export const MAX_FREEZES = 1;
 /** A Hevalo+ member has room for a second freeze, and so has every learner in their first month. */
@@ -84,31 +91,46 @@ export function startOfLocalDay(date: string, timeZone: string): Date {
   return new Date(from);
 }
 
+/** Whether every day after `from` up to `to`, both as 'YYYY-MM-DD', is held; true when there are none. */
+function heldThrough(from: string, to: string, held: Held): boolean {
+  for (let day = shiftDate(from, 1); day <= to; day = shiftDate(day, 1)) if (!held(day)) return false;
+  return true;
+}
+
 /**
- * Brings a stored state up to `today` without counting today: missed days are covered while there is a freeze for
- * each (spent, with the last covered day kept as `freezeUsedOn`); a longer gap ends the run (current 0, freezes and the
- * last active date kept, and the run saved as `ended` for restoring). An already ended run is left alone. Idempotent
- * for a given `today`.
+ * Brings a stored state up to `today` without counting today. Held days in between are not missed; the missed days
+ * are covered while there is a freeze for each (spent, with the last covered day kept as `freezeUsedOn` and the days
+ * from the first, held ones between included, as `freezeUsedDays`). Either way the anchor moves to yesterday. A longer
+ * gap ends the run (current 0, freezes and the last active date kept, and the run saved as `ended` for restoring, its
+ * last day the one before the first missed). An already ended run is left alone. Idempotent for a given `today`.
  */
-export function settle(state: StreakState, today: string): StreakState {
+export function settle(state: StreakState, today: string, held: Held = NOTHING_HELD): StreakState {
   if (state.lastActiveOn === null) return state;
   const gap = dayDiff(state.lastActiveOn, today);
   if (gap <= 1) return state; // active today or yesterday — run alive
   if (state.currentStreak <= 0) return state; // ended before: nothing to keep, nothing more to end
-  const missed = gap - 1;
-  if (missed <= state.freezes) {
-    // every missed day covered: advance the anchor to yesterday, the last day a freeze kept
-    const yesterday = shiftDate(today, -1);
-    const joins = state.freezeUsedOn === state.lastActiveOn; // the day before these was kept by a freeze too
+  const missed: string[] = [];
+  for (let day = shiftDate(state.lastActiveOn, 1); day < today && missed.length <= state.freezes; day = shiftDate(day, 1)) {
+    if (!held(day)) missed.push(day);
+  }
+  const yesterday = shiftDate(today, -1);
+  if (missed.length === 0) return { ...state, lastActiveOn: yesterday }; // every day between was held
+  if (missed.length <= state.freezes) {
+    const first = missed[0]!;
+    const last = missed[missed.length - 1]!;
+    // the last kept day before these, with only held days since, continues the same kept stretch
+    const before = state.freezeUsedOn ?? null;
+    const joins = before !== null && before <= state.lastActiveOn && heldThrough(before, state.lastActiveOn, held);
     return {
       ...state,
-      freezes: state.freezes - missed,
+      freezes: state.freezes - missed.length,
       lastActiveOn: yesterday,
-      freezeUsedOn: yesterday,
-      freezeUsedDays: (joins ? (state.freezeUsedDays ?? 1) : 0) + missed,
+      freezeUsedOn: last,
+      freezeUsedDays: joins ? (state.freezeUsedDays ?? 1) + dayDiff(before, last) : dayDiff(first, last) + 1,
     };
   }
-  return { ...state, currentStreak: 0, ended: endRun(state, today) }; // run broken
+  // run broken: it last counted the day before the first missed, held days after its last learning included
+  return { ...state, currentStreak: 0, ended: endRun({ ...state, lastActiveOn: shiftDate(missed[0]!, -1) }, today) };
 }
 
 /**
@@ -128,8 +150,8 @@ function endRun(state: StreakState, today: string): EndedStreak {
  * nothing learned since, the count is the ended run's and its anchor moves to yesterday, so today's lesson is its next
  * day. With a newer live run, its days are added and its anchor kept. No freeze is spent.
  */
-export function restore(state: StreakState, today: string): StreakState {
-  const settled = settle(state, today);
+export function restore(state: StreakState, today: string, held: Held = NOTHING_HELD): StreakState {
+  const settled = settle(state, today, held);
   const ended = settled.ended;
   if (!ended) return settled;
   const since = settled.currentStreak; // 0 unless a run begun after the break is alive
@@ -147,8 +169,8 @@ export function restore(state: StreakState, today: string): StreakState {
  * Records a goal-meeting activity for `today`: settles first, then counts today at most once, a consecutive day
  * extending the run and any gap restarting it at 1. Returns the new state and whether today newly counted.
  */
-export function record(state: StreakState, today: string): { state: StreakState; incremented: boolean } {
-  const settled = settle(state, today);
+export function record(state: StreakState, today: string, held: Held = NOTHING_HELD): { state: StreakState; incremented: boolean } {
+  const settled = settle(state, today, held);
   if (settled.lastActiveOn === today) return { state: settled, incremented: false };
 
   let current: number;
@@ -234,8 +256,9 @@ export function recordSession(
   tally: LearningTally,
   today: string,
   maxFreezes: number = MAX_FREEZES,
+  held: Held = NOTHING_HELD,
 ): { streak: StreakState; tally: LearningTally; incremented: boolean; freezeEarned: boolean } {
-  const recorded = record(streak, today);
+  const recorded = record(streak, today, held);
   const { incremented } = recorded;
   const state = tally.daysLearned === 0 ? { ...recorded.state, freezes: Math.max(recorded.state.freezes, WELCOME_FREEZES) } : recorded.state;
   const firstToday = tally.lastLearnedOn !== today;

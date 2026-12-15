@@ -13,6 +13,7 @@ import {
   type ReminderKind,
   type TemplateRecord,
 } from './streak-reminder.js';
+import { heldDaySql } from '../streaks/holds.js';
 import { dayDiff } from '../streaks/streak-logic.js';
 import { notKnownAdultSql } from '../users/age.js';
 import { deleteInBatches } from '../db/batches.js';
@@ -73,6 +74,12 @@ export interface ReminderEnqueuer {
   enqueue(reminders: ReadonlyArray<{ userId: string; notification: Notification }>): Promise<void>;
 }
 
+/**
+ * The longest gap whose rest days and break are counted: a month's break with the rest days and freezes around it fits,
+ * and a longer gap always has more missed days than any freezes held.
+ */
+const HELD_SPAN = 45;
+
 interface CandidateRow {
   user_id: string;
   current_streak: number;
@@ -85,6 +92,8 @@ interface CandidateRow {
   started: boolean;
   /** local days since they last learned or played, or since sign-up if they never began */
   away: number;
+  /** rest days and days of a break among the days since the streak last counted, today left out */
+  held_away: number;
   /** local days since sign-up */
   joined_days: number;
   local_hour: number;
@@ -142,6 +151,7 @@ export class StreakReminderService {
          f.live, f.adult,
          a.last_seen IS NOT NULL AS started,
          d.today - COALESCE(a.last_seen, d.joined) AS away,
+         h.held_away,
          d.today - d.joined AS joined_days,
          u.locale,
          u.road_when,
@@ -158,10 +168,19 @@ export class StreakReminderService {
        CROSS JOIN LATERAL (SELECT ($1::timestamptz AT TIME ZONE tz.zone)::date AS today, (u.created_at AT TIME ZONE tz.zone)::date AS joined) d
        -- the last day they learned or played; a game round keeps a streak too, so it is not a lapse
        CROSS JOIN LATERAL (SELECT GREATEST(s.last_active_on, s.last_learned_on) AS last_seen) a
+       -- Rest days and days of a break since the streak last counted are not missed. Counted only for a live-looking
+       -- streak of someone who chose any, and over at most HELD_SPAN days, since no longer gap can be held. The series has
+       -- fixed bounds so the planner sizes it truly, and OFFSET 0 counts once per learner for every use below.
+       CROSS JOIN LATERAL (SELECT CASE
+         WHEN COALESCE(s.current_streak, 0) >= 1 AND d.today - s.last_active_on BETWEEN 2 AND ${HELD_SPAN}
+              AND EXISTS (SELECT 1 FROM streak_holds h0 WHERE h0.user_id = u.id)
+         THEN (SELECT count(*)::int FROM generate_series(1, ${HELD_SPAN - 1}) g(n)
+                WHERE g.n < d.today - s.last_active_on AND ${heldDaySql('u.id', '(s.last_active_on + g.n)')})
+         ELSE 0 END AS held_away OFFSET 0) h
        -- Missed days are settled only when the learner is next seen, so a stored streak can have ended already. It
-       -- lives while the missed days fit the freezes held (settle, in streaks/streak-logic.ts).
+       -- lives while the missed days, held ones left out, fit the freezes held (settle, in streaks/streak-logic.ts).
        CROSS JOIN LATERAL (SELECT
-         COALESCE(s.current_streak >= 1 AND s.last_active_on IS NOT NULL AND d.today - s.last_active_on <= 1 + s.freezes, false) AS live,
+         COALESCE(s.current_streak >= 1 AND s.last_active_on IS NOT NULL AND d.today - s.last_active_on - h.held_away <= 1 + s.freezes, false) AS live,
          NOT ${notKnownAdultSql('u')} AS adult) f
        LEFT JOIN notification_prefs p ON p.user_id = u.id
        WHERE d.today - COALESCE(a.last_seen, d.joined) BETWEEN 1 AND $2::int
@@ -169,6 +188,8 @@ export class StreakReminderService {
          AND (f.live
               OR (a.last_seen IS NULL AND d.today - d.joined BETWEEN 1 AND $3::int)
               OR (a.last_seen IS NOT NULL AND f.adult AND (d.today - a.last_seen <= $4::int OR d.today - a.last_seen = ANY($5::int[]))))
+         -- nobody is reminded on their rest day or during a break they planned
+         AND NOT ${heldDaySql('u.id', 'd.today')}
          -- an account on its way to deletion is not coaxed back to a streak it
          -- asked to have erased (signing in again cancels the deletion, and the
          -- reminders come back with it); nor is one already closed
@@ -195,6 +216,7 @@ export class StreakReminderService {
         freezes: row.freezes,
         started: row.started,
         daysAway: row.away,
+        heldDays: row.held_away,
         accountDays: row.joined_days,
         localHour: row.local_hour,
         historicalHour: usual.get(row.user_id)?.hour ?? null,

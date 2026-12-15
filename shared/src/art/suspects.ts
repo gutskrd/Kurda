@@ -1,7 +1,7 @@
 /**
  * Detektîf's suspects that no character plays, drawn as the animal or thing they are: a catalogue word's picture where
  * there is one (word-pictures.ts), the same animal in the coat its story gives it (a black dog, a golden snake), the
- * book's own animals for Zerê, the white goat and the ram, and a few painted for the cases alone (bees, wind, fog, a
+ * road's own animals for Zerê, the white goat and the ram, and a few painted for the cases alone (bees, wind, fog, a
  * mountain road, a bed). The case board shows one where a person's portrait would be.
  */
 import type { DetectiveSuspectIcon } from '../games/detective/rules.js';

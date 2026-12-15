@@ -36,29 +36,25 @@ export type PathLandmark = (typeof PATH_LANDMARKS)[number];
 export const PATH_GROUNDS = ['orchard', 'meadow', 'lanes', 'town', 'stubble', 'plaza', 'bloom', 'honey', 'valley', 'alpine', 'autumn', 'snow'] as const;
 export type PathGround = (typeof PATH_GROUNDS)[number];
 
-/** Who of the course's people belongs to a unit's land, standing in its chapter's opening picture in the book. */
-export type PathHost = 'hamo' | 'xezo';
-
 export interface PathLand {
   landmark: PathLandmark;
   ground: PathGround;
-  host: PathHost;
 }
 
-/** The twelve lands of the road in order. Hamo keeps the village and its stories; Xezo goes to town, the market, the pastures and school. */
+/** The twelve lands of the road in order. */
 export const PATH_LANDS: readonly PathLand[] = [
-  { landmark: 'gate', ground: 'orchard', host: 'hamo' },
-  { landmark: 'teahouse', ground: 'meadow', host: 'hamo' },
-  { landmark: 'spring', ground: 'lanes', host: 'xezo' },
-  { landmark: 'bazaar', ground: 'town', host: 'xezo' },
-  { landmark: 'busstop', ground: 'stubble', host: 'hamo' },
-  { landmark: 'citywall', ground: 'plaza', host: 'xezo' },
-  { landmark: 'newroz', ground: 'bloom', host: 'hamo' },
-  { landmark: 'hives', ground: 'honey', host: 'xezo' },
-  { landmark: 'bridge', ground: 'valley', host: 'hamo' },
-  { landmark: 'tents', ground: 'alpine', host: 'xezo' },
-  { landmark: 'school', ground: 'autumn', host: 'xezo' },
-  { landmark: 'hearth', ground: 'snow', host: 'hamo' },
+  { landmark: 'gate', ground: 'orchard' },
+  { landmark: 'teahouse', ground: 'meadow' },
+  { landmark: 'spring', ground: 'lanes' },
+  { landmark: 'bazaar', ground: 'town' },
+  { landmark: 'busstop', ground: 'stubble' },
+  { landmark: 'citywall', ground: 'plaza' },
+  { landmark: 'newroz', ground: 'bloom' },
+  { landmark: 'hives', ground: 'honey' },
+  { landmark: 'bridge', ground: 'valley' },
+  { landmark: 'tents', ground: 'alpine' },
+  { landmark: 'school', ground: 'autumn' },
+  { landmark: 'hearth', ground: 'snow' },
 ];
 
 /** The land of a course's unit, by its place in the course from 0. */

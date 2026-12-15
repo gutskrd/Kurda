@@ -2,15 +2,13 @@ import { useCallback, useRef, useState, type Ref } from 'react';
 import { useFocusEffect, useIsFocused, useNavigation } from '@react-navigation/native';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { Text } from '../theme/Text';
-import { PressableScale, Rise } from '../theme/MotionParts';
-import { useListEntrance } from '../theme/animate';
+import { PressableScale } from '../theme/MotionParts';
 import { gameOfTheDay, type IncomingInvite } from '@kurda/shared';
 import { useAuth } from '../auth/AuthContext';
 import { MIN_TOUCH_TARGET } from '../a11y/a11y';
 import type { RootNavigation } from '../navigation/rootStack';
 import { useTabBarInset } from '../navigation/tabBarLayout';
 import { useTabBarScroll } from '../navigation/tabBarScroll';
-import { BottomSheet } from '../theme/BottomSheet';
 import { ClayButton, ErrorRetry } from '../theme/glass';
 import { Icon } from '../theme/Icon';
 import { useTheme } from '../theme/ThemeProvider';
@@ -32,7 +30,7 @@ import { useUserEvents } from '../realtime/useUserEvents';
 import { PHONE_LEARN_GAMES, useLearnGamesListing } from '../games/learnGames';
 import { GAME_CARDS, GAME_MEANING, learnGameCard, type GameCard, type GameMode, type GameWay } from '../games/gameCards';
 import { GameArt } from '../games/GameArt';
-import { GameStamp } from '../games/GameStamp';
+import { StampRing, type RingGame } from '../games/StampRing';
 import { usePageWidth } from '../theme/pageWidth';
 
 type Mode = GameMode;
@@ -54,15 +52,10 @@ export function featuredCard(cards: readonly GameCard[], now: number): GameCard 
 /**
  * Learn's third group: the games.
  *
- * At the top, small, the way to the rankings, out of the way of people who only came to play. Then any
- * game a friend invited you to (invites expire), then today's featured game and joining by code.
- *
- * Every game is a stamp (games/GameStamp.tsx): its drawn cover on paper of its own hue, its Kurdish name and its
- * meaning. The featured game is a large stamp with a line about it and its ways in below. The rest stand two to a
- * row like a collection page. A stamp with one way opens the game; one with two (alone or with friends) opens a
- * small sheet describing the game and offering each way, since two buttons do not fit on a stamp. No filter: a
- * handful of games reads faster than a sort control. Games still short of approved content are only named, under
- * the stamps.
+ * At the top, small, the way to the rankings, out of the way of people who only came to play. Then any game a friend
+ * invited you to (invites expire), then every playable game as a stamp on a turning ring (games/StampRing.tsx), as on
+ * the website: it starts on today's game, the front game's ways in stand under it, and turning the front stamp over
+ * says what the game is. Then joining by code. Games still short of approved content are only named, at the foot.
  */
 export function GamesView({
   scrollRef,
@@ -82,16 +75,13 @@ export function GamesView({
   const tabBarInset = useTabBarInset();
   const tabScroll = useTabBarScroll();
   const windowWidth = usePageWidth();
-  // Two stamps to a row, three where there is room; never wider than a reading column, nor narrower than the
-  // narrowest phone, which a window reports before it is measured.
-  const column = Math.max(NARROWEST, Math.min(windowWidth, layout.column)) - layout.gutter * 2;
-  const columns = column >= 560 ? 3 : 2;
-  const stampWidth = Math.floor((column - STAMP_GAP * (columns - 1)) / columns);
-  const heroWidth = Math.min(HERO_STAMP, column - spacing.xl * 2);
-  // The game whose ways in are being offered, while its sheet is up.
-  const [choosing, setChoosing] = useState<GameCard | null>(null);
-  // The stamps are laid down one after another on arrival, and stand still on later visits.
-  const enter = useListEntrance(true);
+  // Never wider than a reading column, nor narrower than the narrowest phone, which a window reports before it is
+  // measured. The ring is seen across the whole screen, so its neighbours are cut by the screen and not the gutter.
+  const page = Math.max(NARROWEST, Math.min(windowWidth, layout.column));
+  const column = page - layout.gutter * 2;
+  const ringWidth = Math.min(RING_STAMP, column - spacing.xl * 2);
+  // The game the ring was turned to; until then, today's.
+  const [chosen, setChosen] = useState<string | null>(null);
   const [invites, setInvites] = useState<IncomingInvite[]>([]);
   // The learning games (games/learnGames.ts): all of them, those without enough approved content as coming soon.
   const { games: learnGames, failed: gamesFailed, reload: reloadGames } = useLearnGamesListing();
@@ -108,13 +98,17 @@ export function GamesView({
       return phone ? [learnGameCard({ id: g.id, ...phone, mode, ready })] : [];
     }),
   ];
-  // The game put forward stands above the cards, and is not said twice among them.
   const featured = featuredCard(cards, Date.now());
-  // The featured game's meaning, unless the interface is Kurdish and the two are the same.
-  const featuredMeaningKey = featured ? GAME_MEANING[featured.emblem] : undefined;
-  const featuredMeaning = featured && featuredMeaningKey && t(featuredMeaningKey) !== t(featured.name) ? t(featuredMeaningKey) : null;
-  const shelf = cards.filter((c) => !c.soon && c !== featured);
+  const playable = cards.filter((c) => !c.soon);
   const upcoming = cards.filter((c) => c.soon);
+  const frontIndex = Math.max(0, playable.findIndex((c) => c.key === (chosen ?? featured?.key)));
+  const front = playable[frontIndex] ?? null;
+  const ring: RingGame[] = playable.map((card) => {
+    const name = t(card.name);
+    const meaningKey = GAME_MEANING[card.emblem];
+    // What the name means, unless the interface is Kurdish and the two are the same words.
+    return { key: card.key, emblem: card.emblem, name, meaning: meaningKey && t(meaningKey) !== name ? t(meaningKey) : null, line: t(card.line), company: t(MODE_LABEL[card.mode]) };
+  });
 
   /**
    * Load the invites, on focus and on pull. `live` says whether the answer is still wanted; a screen left meanwhile
@@ -171,7 +165,6 @@ export function GamesView({
 
   const open = useCallback(
     (way: Way) => {
-      setChoosing(null);
       // Only Who Am I?'s screen takes a way to open on; every other game has a screen per way.
       if (way.route === 'WhoAmI' && way.params) navigation.navigate('WhoAmI', way.params);
       else navigation.navigate(way.route);
@@ -181,7 +174,7 @@ export function GamesView({
 
   const shown = liveInvites(invites, Date.now());
 
-  const page = (
+  return (
     <ScrollView
       ref={scrollRef}
       onScroll={tabScroll}
@@ -237,69 +230,46 @@ export function GamesView({
         </View>
       ) : null}
 
-      {featured ? (
+      {front ? (
         <View style={styles.hero}>
-          <Text style={[styles.heading, { color: colors.textSecondary }]}>{t('games.featured')}</Text>
-          <Rise delay={enter(0)} style={styles.heroStamp}>
-            <PressableScale
-              onPress={() => (featured.ways.length === 1 ? open(featured.ways[0]!) : setChoosing(featured))}
-              accessibilityRole="button"
-              accessibilityLabel={`${t(featured.name)}${featuredMeaning ? `, ${featuredMeaning}` : ''}. ${t(featured.line)}`}
-              testID="game-featured"
+          {/* Today's game says so while it is in front; the line keeps its room so nothing moves when it goes. */}
+          <Text style={[styles.heading, { color: colors.textSecondary, opacity: front === featured ? 1 : 0 }]} accessibilityElementsHidden={front !== featured}>
+            {t('games.featured')}
+          </Text>
+          <View style={{ marginHorizontal: -(windowWidth - column) / 2 }}>
+            <StampRing
+              games={ring}
+              front={frontIndex}
+              onFront={(i) => setChosen(playable[i]?.key ?? null)}
+              width={ringWidth}
+              stageWidth={windowWidth}
+              rtl={dir.row === 'row-reverse'}
+              moving={watching}
+              testID="game-ring"
             >
-              <GameStamp game={featured.emblem} name={t(featured.name)} meaning={featuredMeaning} width={heroWidth} large moving={watching} />
-            </PressableScale>
-          </Rise>
-          <Text style={[styles.heroLine, { color: colors.textSecondary }]}>{t(featured.line)}</Text>
-          <View style={styles.heroWays}>
-            {featured.ways.map((way, i) => (
-              // Labelled with the game's name, like the other way beside it: "Play" alone tells a screen reader nothing.
-              <ClayButton
-                key={way.key}
-                label={t(way.label)}
-                accessibilityLabel={`${t(featured.name)}, ${t(way.label)}`}
-                tone={i === 0 ? 'primary' : 'neutral'}
-                size="large"
-                icon={i === 0 ? undefined : 'people'}
-                onPress={() => open(way)}
-                testID={`game-${way.key}`}
-              />
-            ))}
+              {/* The front game's ways in, right under its stamp, in the column's width. */}
+              <View style={[styles.heroWays, { width: column }]}>
+                {front.ways.map((way, i) => (
+                  // Labelled with the game's name, like the other way beside it: "Play" alone tells a screen reader nothing.
+                  <ClayButton
+                    key={way.key}
+                    label={t(way.label)}
+                    accessibilityLabel={`${t(front.name)}, ${t(way.label)}`}
+                    tone={i === 0 ? 'primary' : 'neutral'}
+                    size="large"
+                    icon={i === 0 ? undefined : 'people'}
+                    onPress={() => open(way)}
+                    testID={`game-${way.key}`}
+                  />
+                ))}
+              </View>
+            </StampRing>
           </View>
         </View>
       ) : null}
 
       {/* A code a friend read out or sent opens their game, whichever of the games it is. */}
       <JoinCodeCard code={code} onCodeShown={onCodeShown} />
-
-      <View style={styles.section}>
-        <Text style={[styles.heading, dir.text, { color: colors.textSecondary }]} accessibilityRole="header">
-          {t('nav.games')}
-        </Text>
-        <View style={[styles.stamps, { flexDirection: dir.row }]}>
-          {shelf.map((card, place) => {
-            const name = t(card.name);
-            const meaningKey = GAME_MEANING[card.emblem];
-            // What the name means, unless the interface is Kurdish and the two are the same words.
-            const meaning = meaningKey && t(meaningKey) !== name ? t(meaningKey) : null;
-            const single = card.ways.length === 1 ? card.ways[0]! : null;
-            return (
-              <Rise key={card.key} delay={enter(place + 1)}>
-                <PressableScale
-                  onPress={() => (single ? open(single) : setChoosing(card))}
-                  accessibilityRole="button"
-                  accessibilityLabel={`${name}, ${t(MODE_LABEL[card.mode])}. ${t(card.line)}`}
-                  // One way in: the stamp is the game. Two: the stamp is the card that offers them.
-                  testID={single ? `game-${card.key}` : `card-${card.key}`}
-                >
-                  {/* Each cover a little after the one before, so the page never moves as one. */}
-                  <GameStamp game={card.emblem} name={name} meaning={meaning} width={stampWidth} moving={watching} after={900 + place * 1300} />
-                </PressableScale>
-              </Rise>
-            );
-          })}
-        </View>
-      </View>
 
       {/* Without the learning games' list only the games with friends are shown, so the gap is said and can be filled. */}
       {gamesFailed ? <ErrorRetry onRetry={reloadGames} /> : null}
@@ -331,52 +301,6 @@ export function GamesView({
       ) : null}
     </ScrollView>
   );
-
-  return (
-    <>
-      {page}
-      {/* Beside the page, not in it: a sheet among the page's rows would get a row gap of its own. */}
-      <WaysSheet card={choosing} onClose={() => setChoosing(null)} onOpen={open} />
-    </>
-  );
-}
-
-/**
- * The ways into a game with more than one: a line about the game and a button per way, the app's own first. It
- * opens from the pressed stamp and closes when a way is chosen or it is dismissed, keeping the last game while it
- * leaves so its text does not vanish early.
- */
-function WaysSheet({ card, onClose, onOpen }: { card: GameCard | null; onClose: () => void; onOpen: (way: Way) => void }): React.JSX.Element {
-  const { colors } = useTheme();
-  const { t } = useI18n();
-  const dir = useDirection();
-  const [last, setLast] = useState<GameCard | null>(card);
-  if (card && card !== last) setLast(card);
-  const shown = card ?? last;
-  return (
-    <BottomSheet visible={card !== null} onClose={onClose} title={shown ? t(shown.name) : undefined} testID="game-ways">
-      {shown ? (
-        <View style={styles.ways}>
-          <View style={[styles.waysTop, { flexDirection: dir.row }]}>
-            <GameArt game={shown.emblem} size={72} />
-            <Text style={[styles.waysLine, dir.text, { color: colors.textSecondary }]}>{t(shown.line)}</Text>
-          </View>
-          {shown.ways.map((way, i) => (
-            <ClayButton
-              key={way.key}
-              label={t(way.label)}
-              accessibilityLabel={`${t(shown.name)}, ${t(way.label)}`}
-              tone={i === 0 ? 'primary' : 'neutral'}
-              size="large"
-              icon={way.label === 'games.mode.friends' ? 'people' : undefined}
-              onPress={() => onOpen(way)}
-              testID={`game-${way.key}`}
-            />
-          ))}
-        </View>
-      ) : null}
-    </BottomSheet>
-  );
 }
 
 /**
@@ -384,10 +308,8 @@ function WaysSheet({ card, onClose, onOpen }: { card: GameCard | null; onClose: 
  * inside the invite card's padding.
  */
 const JOIN_HEIGHT = 36;
-/** The gap between stamps, across and down: room for each one's glow to fade before the next. */
-const STAMP_GAP = 20;
-/** The stamp put forward today, at its widest. */
-const HERO_STAMP = 228;
+/** The front stamp on the ring, at its widest: the website's on a phone. */
+const RING_STAMP = 228;
 /** The narrowest screen the page is laid out for. */
 const NARROWEST = 320;
 
@@ -413,20 +335,9 @@ const styles = StyleSheet.create({
   joinButton: { minHeight: JOIN_HEIGHT, paddingHorizontal: spacing.md, borderRadius: radii.pill, alignItems: 'center', justifyContent: 'center' },
   joinText: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
 
-  // The game put forward: its stamp in the middle of the page, its line and its ways in under it.
-  hero: { alignItems: 'center', gap: spacing.md, paddingTop: spacing.xs },
-  heroStamp: { marginVertical: spacing.sm },
-  heroLine: { fontSize: typography.sizes.text, lineHeight: 24, textAlign: 'center', paddingHorizontal: spacing.md },
-  heroWays: { alignSelf: 'stretch', gap: spacing.sm },
-
-  // When new free rounds come, under the shelf's word, with the way past the count beside it where it fits.
-
-  // A collection page: stamps in level rows, with air between for their glow.
-  stamps: { flexWrap: 'wrap', columnGap: STAMP_GAP, rowGap: STAMP_GAP + 4, paddingTop: spacing.sm },
-
-  ways: { gap: spacing.sm, paddingBottom: spacing.sm },
-  waysTop: { alignItems: 'center', gap: spacing.md, marginBottom: spacing.sm },
-  waysLine: { flex: 1, fontSize: typography.sizes.text, lineHeight: 24 },
+  // The ring in the middle of the page, today's word over it and the front game's ways in under it.
+  hero: { alignItems: 'center', gap: spacing.sm, paddingTop: spacing.xs },
+  heroWays: { gap: spacing.sm },
 
   // A game not open yet is only named: quieter than a card, and nothing to press.
   soonRow: { flexWrap: 'wrap', gap: spacing.sm },
