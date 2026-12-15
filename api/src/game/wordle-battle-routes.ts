@@ -1,10 +1,11 @@
-import type { FastifyInstance, FastifyReply } from 'fastify';
+import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { zodRoutes } from '../plugins/zod-provider.js';
 import { z } from 'zod';
 import { lowerUuid } from '../http/ids.js';
 import { requireAccount } from '../plugins/auth.js';
 import { requireBirthMonth } from '../users/age.js';
 import { requireParental } from '../parental/supervision.js';
+import { gameNotFound } from '../play/errors.js';
 import { WordleBattleService, type WordleBattleDeps } from './wordle-battle-service.js';
 
 const createBody = z.object({
@@ -77,16 +78,6 @@ export function registerWordleBattleRoutes(server: FastifyInstance, deps: Omit<W
     }
   });
 
-  /**
-   * Leave a lobby (a host leaving calls it off) or a battle under way (finished where you stand, so the others stop
-   * waiting).
-   */
-  app.post('/wordle/battles/:id/leave', { schema: { params: idParam }, config: { skipValidation: true }, preHandler: requireAccount }, async (req, reply) => {
-    const res = await battles.leave(req.params.id, req.user!.id);
-    if (!res.ok) return notFound(reply);
-    return { ok: true };
-  });
-
   /** The host takes a player out of the lobby, by seat. */
   app.post('/wordle/battles/:id/remove', { schema: { params: idParam, body: removeBody }, preHandler: requireAccount }, async (req, reply) => {
     const { seat } = req.body;
@@ -104,40 +95,61 @@ export function registerWordleBattleRoutes(server: FastifyInstance, deps: Omit<W
     }
   });
 
-  /** Submit one guess (scored server-side; own feedback + opponent progress back). */
-  app.post(
-    '/wordle/battles/:id/guesses',
-    { schema: { params: idParam, body: guessBody }, config: { rateLimit: { max: 60, windowMs: 60_000 } }, preHandler: requireAccount },
-    async (req, reply) => {
-      const { word } = req.body;
-      const res = await battles.guess(req.params.id, req.user!.id, word);
+  // A child's profile plays a battle by code on paths of its own (family/child-gate.ts), never these; joining is
+  // `POST /me/code-games/join` (play/routes.ts), under the same join rule.
+  const childOnly = async (req: FastifyRequest): Promise<void> => {
+    if (req.user?.child !== true) throw gameNotFound();
+  };
+  const ways = [
+    { base: '/wordle/battles', pre: [requireAccount] },
+    { base: '/me/code-games/wordle', pre: [requireAccount, childOnly] },
+  ];
+  for (const { base, pre } of ways) {
+    /**
+     * Leave a lobby (a host leaving calls it off) or a battle under way (finished where you stand, so the others stop
+     * waiting).
+     */
+    app.post(`${base}/:id/leave`, { schema: { params: idParam }, config: { skipValidation: true }, preHandler: pre }, async (req, reply) => {
+      const res = await battles.leave(req.params.id, req.user!.id);
+      if (!res.ok) return notFound(reply);
+      return { ok: true };
+    });
+
+    /** Submit one guess (scored server-side; own feedback + opponent progress back). */
+    app.post(
+      `${base}/:id/guesses`,
+      { schema: { params: idParam, body: guessBody }, config: { rateLimit: { max: 60, windowMs: 60_000 } }, preHandler: pre },
+      async (req, reply) => {
+        const { word } = req.body;
+        const res = await battles.guess(req.params.id, req.user!.id, word);
+        if (res.ok) return res.battle;
+        return guessError(reply, res.reason);
+      },
+    );
+
+    /**
+     * The caller's live match view (own guesses, opponents' progress only). Someone who may join sees the lobby; a
+     * latecomer gets 409 GAME_STARTED.
+     */
+    app.get(`${base}/:id`, { schema: { params: idParam }, config: { skipValidation: true }, preHandler: pre }, async (req, reply) => {
+      const res = await battles.read(req.params.id, req.user!.id);
       if (res.ok) return res.battle;
-      return guessError(reply, res.reason);
-    },
-  );
+      if (res.reason === 'started') {
+        return reply.code(409).send({ code: 'GAME_STARTED', message: 'this battle has already started' });
+      }
+      return notFound(reply);
+    });
 
-  /**
-   * The caller's live match view (own guesses, opponents' progress only). Someone who may join sees the lobby; a
-   * latecomer gets 409 GAME_STARTED.
-   */
-  app.get('/wordle/battles/:id', { schema: { params: idParam }, config: { skipValidation: true }, preHandler: requireAccount }, async (req, reply) => {
-    const res = await battles.read(req.params.id, req.user!.id);
-    if (res.ok) return res.battle;
-    if (res.reason === 'started') {
-      return reply.code(409).send({ code: 'GAME_STARTED', message: 'this battle has already started' });
-    }
-    return notFound(reply);
-  });
-
-  /** Post-match results: all guess histories + the word + placement + XP. */
-  app.get('/wordle/battles/:id/results', { schema: { params: idParam }, config: { skipValidation: true }, preHandler: requireAccount }, async (req, reply) => {
-    const { id } = req.params;
-    const results = await battles.results(id, req.user!.id);
-    if (results) return results;
-    // members are told it is not over yet; anyone else, that it does not exist
-    if (!(await battles.isMember(id, req.user!.id))) return notFound(reply);
-    return reply.code(409).send({ code: 'NOT_FINISHED', message: 'results are available once the match ends' });
-  });
+    /** Post-match results: all guess histories + the word + placement + XP. */
+    app.get(`${base}/:id/results`, { schema: { params: idParam }, config: { skipValidation: true }, preHandler: pre }, async (req, reply) => {
+      const { id } = req.params;
+      const results = await battles.results(id, req.user!.id);
+      if (results) return results;
+      // members are told it is not over yet; anyone else, that it does not exist
+      if (!(await battles.isMember(id, req.user!.id))) return notFound(reply);
+      return reply.code(409).send({ code: 'NOT_FINISHED', message: 'results are available once the match ends' });
+    });
+  }
 }
 
 function guessError(reply: FastifyReply, reason: 'wrong-length' | 'not-a-word' | 'not-found' | 'not-active' | 'finished' | 'not-in-match'): FastifyReply {

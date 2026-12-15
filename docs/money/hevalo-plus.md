@@ -225,9 +225,9 @@ on, if that is still the member's own. A member who returns puts the set on agai
 - A child signs in on the parent's phone (a profile switch; going back to the parent needs the family PIN) or on
   their own phone with a short pairing code the parent shows. The parent sees and removes the child's devices.
 - A child can learn: lessons, practice, stories read aloud, riddles, proverbs, the alphabet, the dictionary, the
-  tree, streaks, XP, badges, earned looks and one-phone games, and quiz nights their family hosts. A child cannot chat, add
-  friends, post, write letters, play online with anyone outside the family, appear on rankings or be found by
-  others. Nothing about a child is shown outside the family.
+  tree, streaks, XP, badges, earned looks and one-phone games, and games with a code where nobody writes to anyone:
+  their family's, or anyone's open one once the parent allows it. A child cannot chat, add friends, post, write
+  letters, appear on rankings or be found by others. Nothing about a child is shown outside the family.
 - **Purchases are off on child profiles.** A child can ask; the parent approves on their own phone and pays there,
   and the Zêr or plan lands on the child. Teens follow the existing parental purchases switch.
 - The parent sets the daily time and bedtime as for teens, sees each week's learning, downloads the child's data,
@@ -254,9 +254,9 @@ quiet line that members' rooms seat 50, with a link to read about Hevalo+, and o
 
 Questions come only from approved Kurdish: the words of published lessons and approved story glossaries, each asked
 with its own meaning and three others'; the unused `quiz_questions` table is not read. Playing needs an account, as in
-every online game. Placement XP and the podium's Zêr follow the earning table above. Children join only rooms their
-own family hosts, through their own routes (`/me/family/quiz`); others in the room see a child as "Player N" unless
-they are family. The cover art is deliberately minimal for now.
+every online game. Placement XP and the podium's Zêr follow the earning table above. Children join by code on their
+own routes (`/me/code-games`): a room their family hosts, or anyone's open one once a parent allows it; others in the
+room see a child as "Player N" unless they are family. The cover art is deliberately minimal for now.
 
 Later: hosts' own questions (filtered like posts), packs on culture, history and Newroz with native review, and
 guests joining with a filtered nickname.

@@ -94,8 +94,6 @@ export interface GameModule<State = unknown, Move = unknown, Settings = unknown,
    * the number asked for, up to `maxPlayers`. A host who only runs the game has a seat of their own on top.
    */
   roomSize?(db: Executor, hostId: string, requested: number): Promise<number>;
-  /** A game for the whole family: a friends lobby takes the host's family, children included, besides the host's friends. */
-  readonly family?: boolean;
   /** A finished game counted pays a quiz night's podium (earn/wins.ts) besides the win. */
   readonly podium?: boolean;
 }

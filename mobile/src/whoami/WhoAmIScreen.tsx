@@ -31,7 +31,7 @@ import { ScreenHeader } from '../navigation/ScreenHeader';
 import { PartyTimer } from '../party/Composer';
 import { GameRoom, multiSeatName } from '../play/GameRoom';
 import { InviteSheet } from '../play/InviteSheet';
-import { useGameView } from '../play/useGameView';
+import { childTableBase, useGameView } from '../play/useGameView';
 import { useDirection } from '../reports/direction';
 import { ClayButton, GradientBackground } from '../theme/glass';
 import { Icon } from '../theme/Icon';
@@ -108,7 +108,7 @@ export function WhoAmIScreen({ id: initialId, way, onExit }: { id?: string; way?
         <GradientBackground>
           <ScreenHeader title={t('games.whoAmI.name')} onBack={onExit} />
           <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
-            <TableRoom key={id} id={id} onNew={() => setId(null)} onOpen={setId} />
+            <WhoAmITableRoom key={id} id={id} onNew={() => setId(null)} onOpen={setId} />
           </ScrollView>
         </GradientBackground>
       </GuestWall>
@@ -215,10 +215,14 @@ function nextDeadline(board: WhoAmITableBoard): string {
   return Date.parse(board.endsAt) < Date.parse(board.phaseEndsAt) ? board.endsAt : board.phaseEndsAt;
 }
 
-function TableRoom({ id, onNew, onOpen }: { id: string; onNew: () => void; onOpen: (id: string) => void }): React.JSX.Element {
+/** One table's room. With `child`, a child's profile sits at it on its own routes (Play with a code). */
+export function WhoAmITableRoom({ id, onNew, onOpen, child = false }: { id: string; onNew: () => void; onOpen: (id: string) => void; child?: boolean }): React.JSX.Element {
   const { colors } = useTheme();
   const { t } = useI18n();
-  const room = useGameView<WhoAmITableBoard | null, WhoAmITableOutcome>('who-am-i', id, { deadlineOf: (v) => (v.board ? nextDeadline(v.board) : null) });
+  const room = useGameView<WhoAmITableBoard | null, WhoAmITableOutcome>('who-am-i', id, {
+    base: child ? childTableBase(id) : undefined,
+    deadlineOf: (v) => (v.board ? nextDeadline(v.board) : null),
+  });
   return (
     <GameRoom
       game="who-am-i"
@@ -226,7 +230,8 @@ function TableRoom({ id, onNew, onOpen }: { id: string; onNew: () => void; onOpe
       room={room}
       onNew={onNew}
       onOpen={onOpen}
-      newLabel={t('games.whoAmI.name')}
+      child={child}
+      newLabel={child ? t('child.codeGames.another') : t('games.whoAmI.name')}
       lobbyNote={(v) => {
         const s = v.settings as { difficulty?: GameDifficulty; minutes?: number };
         return (

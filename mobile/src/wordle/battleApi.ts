@@ -81,6 +81,10 @@ export interface BattleResults {
  * layered on later without changes. An opponent's row carries only a guess count and how many letters are green,
  * never their guesses, which would give away the shared answer.
  */
+/** Where a battle is read and played: everyone's routes, or a child profile's own (api family/child-gate.ts). */
+export const BATTLE_BASE = { everyone: '/wordle/battles', child: '/me/code-games/wordle' } as const;
+type BattleBase = (typeof BATTLE_BASE)[keyof typeof BATTLE_BASE];
+
 export const createBattle = (client: ApiClient, difficulty: Difficulty): Promise<ApiResult<BattleState>> =>
   client.post('/wordle/battles', { difficulty });
 
@@ -91,20 +95,20 @@ export const startBattle = (client: ApiClient, id: string): Promise<ApiResult<Ba
   client.post(`/wordle/battles/${encodeURIComponent(id)}/start`);
 
 /** Leave the lobby (the host leaving cancels it for everyone), or a battle under way, finishing where you stand so nobody waits. */
-export const leaveBattle = (client: ApiClient, id: string): Promise<ApiResult<{ ok: true }>> =>
-  client.post(`/wordle/battles/${encodeURIComponent(id)}/leave`);
+export const leaveBattle = (client: ApiClient, id: string, base: BattleBase = BATTLE_BASE.everyone): Promise<ApiResult<{ ok: true }>> =>
+  client.post(`${base}/${encodeURIComponent(id)}/leave`);
 
 /** The host takes a player out of the lobby, by seat; they cannot join it again. */
 export const removeFromBattle = (client: ApiClient, id: string, seat: number): Promise<ApiResult<BattleState>> =>
   client.post(`/wordle/battles/${encodeURIComponent(id)}/remove`, { seat });
 
-export const guessInBattle = (client: ApiClient, id: string, word: string): Promise<ApiResult<BattleState>> =>
-  client.post(`/wordle/battles/${encodeURIComponent(id)}/guesses`, { word });
+export const guessInBattle = (client: ApiClient, id: string, word: string, base: BattleBase = BATTLE_BASE.everyone): Promise<ApiResult<BattleState>> =>
+  client.post(`${base}/${encodeURIComponent(id)}/guesses`, { word });
 
-export const getBattle = (client: ApiClient, id: string): Promise<ApiResult<BattleState>> =>
+export const getBattle = (client: ApiClient, id: string, base: BattleBase = BATTLE_BASE.everyone): Promise<ApiResult<BattleState>> =>
   // Let an invite accepted a moment ago land first: until it has, this battle is nobody's (play/joining.ts).
-  joined(id).then(() => client.get(`/wordle/battles/${encodeURIComponent(id)}`));
+  joined(id).then(() => client.get(`${base}/${encodeURIComponent(id)}`));
 
 /** 409s until the match is over — the word is in here, so it cannot come sooner. */
-export const getResults = (client: ApiClient, id: string): Promise<ApiResult<BattleResults>> =>
-  client.get(`/wordle/battles/${encodeURIComponent(id)}/results`);
+export const getResults = (client: ApiClient, id: string, base: BattleBase = BATTLE_BASE.everyone): Promise<ApiResult<BattleResults>> =>
+  client.get(`${base}/${encodeURIComponent(id)}/results`);

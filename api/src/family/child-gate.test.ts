@@ -65,7 +65,7 @@ const NEVER_FOR_A_CHILD: Array<[RegExp, string]> = [
 
 /**
  * Every route that pays, spends, gives or shows Zêr. Wins against other people have no route of their own: they are paid
- * when an online game ends, and online games are never a child's.
+ * when an online game ends, and never to a child's profile (earn/service.ts `earnsZer`).
  */
 const MONEY_ROUTES = [
   'GET /me/wallet',

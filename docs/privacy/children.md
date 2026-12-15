@@ -38,16 +38,19 @@ internal operations, and is disclosed to no third party beyond service providers
 - If Hevalo ever discloses children’s information to a third party for its own use, or adds features where a child can
   make information public, the consent method must be raised to one COPPA accepts for disclosure, and separate consent
   asked. Today neither happens.
-- Games with a code are off until the parent turns them on on the child’s page. Then the child may join, with a code
-  someone else gives them, an open game that has no chat (today the quiz night). The other players see “Player N” and
-  the child’s answers, never a name, picture or account id, and nobody can write to the child, so no personal
-  information leaves the family; the switch is the parent’s own yes for it, and turning it off keeps the child out again.
+- A child plays with others only in games joined by code where nobody writes to anyone: quiz night, last letter,
+  who-am-I, word battle and rhyme match. Without the parent’s say, only a game someone in the family hosts for friends
+  and family. Games with a code are off until the parent turns them on on the child’s page; then the child may also
+  join anyone’s open game of these kinds, with a code someone else gives them. Anyone outside the family sees
+  “Player N” and the child’s answers, never a name, picture or account id, and nobody can write to the child, so no
+  personal information leaves the family; the switch is the parent’s own yes for open games, and turning it off keeps
+  the child out of them again.
 
 ## 3. Risks and what reduces them
 
 | Risk | Likelihood before | Measures | Remaining |
 |---|---|---|---|
-| A stranger contacts a child | high on a social app | children cannot chat, post, add friends, write letters, appear in rankings or be found, and play online only in their family unless a parent turns on games with a code, which open only games with no chat, where the child stays nameless; enforced on the server for every route | low |
+| A stranger contacts a child | high on a social app | children cannot chat, post, add friends, write letters, appear in rankings or be found; they play online only in games where nobody writes to anyone, hosted by their family unless a parent turns on games with a code, and stay nameless to anyone outside the family; enforced on the server for every route | low |
 | Staff read a teen’s letters or messages without need | medium | read only when someone in the conversation reports one, an automatic check flags one, or a superadmin opens a 24-hour safety review for a reason from a fixed list; every reading on the Access log every admin sees (security-program.md) | low |
 | A child’s data is seen outside the family | medium | no public profile, name never shown outside the family, family boards visible only to members | low |
 | A child spends money or is pushed to | medium | nothing can be bought on a child profile; a parent approves and pays; no ads; no paid random rewards | low |

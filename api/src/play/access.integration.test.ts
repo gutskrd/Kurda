@@ -144,6 +144,46 @@ describe.skipIf(!DATABASE_URL)('play join rule (integration)', () => {
 
   });
 
+  describe("a 'friends' chat-free game", () => {
+    /** A family owned by its first member, everyone after joining as `role`. */
+    const familyOf = async (owner: string, ...rest: Array<[string, 'adult' | 'teen' | 'child']>): Promise<void> => {
+      const fam = await pool.query<{ id: string }>(`INSERT INTO families (owner_id) VALUES ($1) RETURNING id`, [owner]);
+      const id = fam.rows[0]!.id;
+      await pool.query(`INSERT INTO family_members (user_id, family_id, role) VALUES ($1, $2, 'owner')`, [owner, id]);
+      for (const [who, role] of rest) await pool.query(`INSERT INTO family_members (user_id, family_id, role) VALUES ($1, $2, $3)`, [who, id, role]);
+    };
+
+    it('takes the host’s family, a child’s profile without its parent’s switch, and nobody’s family into a game with writing', async () => {
+      const parent = await makeUser();
+      const child = await childOf(parent, false);
+      const aunt = await makeUser();
+      const teen = await makeUser('minor');
+      await familyOf(parent, [child, 'child'], [aunt, 'adult'], [teen, 'teen']);
+      for (const game of ['wordle-battle', 'rhyme-match', 'last-letter', 'who-am-i', 'quiz'] as const) {
+        for (const who of [child, aunt, teen]) expect(await canJoin(pool, check({ game, joinerId: who, hostId: parent })), game).toBe(true);
+        // the family's own child hosting none of them, a relative's game takes the child as well
+        expect(await canJoin(pool, check({ game, joinerId: child, hostId: aunt })), game).toBe(true);
+      }
+      for (const game of ['stories', 'impostor'] as const) {
+        for (const who of [child, aunt, teen]) expect(await canJoin(pool, check({ game, joinerId: who, hostId: parent })), game).toBe(false);
+      }
+    });
+
+    it('takes no other family’s child, and nobody with a block either way against anyone at the table', async () => {
+      const parent = await makeUser();
+      const child = await childOf(parent, true);
+      await familyOf(parent, [child, 'child']);
+      const neighbour = await makeUser();
+      await familyOf(neighbour);
+      expect(await canJoin(pool, check({ game: 'last-letter', joinerId: child, hostId: neighbour }))).toBe(false);
+      const friend = await makeUser();
+      await befriend(pool, parent, friend);
+      await block(pool, friend, child);
+      expect(await canJoin(pool, check({ game: 'last-letter', joinerId: child, hostId: parent, memberIds: [parent, friend] }))).toBe(false);
+      expect(await canJoin(pool, check({ game: 'last-letter', joinerId: child, hostId: parent }))).toBe(true);
+    });
+  });
+
   describe("an 'open' chat-free game", () => {
     it('takes anyone with an account, of any age and either way round, a child’s profile once its parent says yes, never a guest', async () => {
       const adult = await makeUser();

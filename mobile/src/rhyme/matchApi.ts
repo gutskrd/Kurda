@@ -83,6 +83,10 @@ export interface MatchResults {
  * server's: the phone posts a word and is told whether and how much it counted, so a modified client cannot
  * invent points.
  */
+/** Where a match is read and played: everyone's routes, or a child profile's own (api family/child-gate.ts). */
+export const MATCH_BASE = { everyone: '/rhyme/matches', child: '/me/code-games/rhyme' } as const;
+type MatchBase = (typeof MATCH_BASE)[keyof typeof MATCH_BASE];
+
 export const createMatch = (client: ApiClient, dialect: Dialect): Promise<ApiResult<MatchState>> =>
   client.post('/rhyme/matches', { dialect });
 
@@ -93,8 +97,8 @@ export const startMatch = (client: ApiClient, id: string): Promise<ApiResult<Mat
   client.post(`/rhyme/matches/${encodeURIComponent(id)}/start`);
 
 /** Leave the lobby (the host leaving cancels it for everyone), or a match under way, keeping your score. */
-export const leaveMatch = (client: ApiClient, id: string): Promise<ApiResult<{ ok: true }>> =>
-  client.post(`/rhyme/matches/${encodeURIComponent(id)}/leave`);
+export const leaveMatch = (client: ApiClient, id: string, base: MatchBase = MATCH_BASE.everyone): Promise<ApiResult<{ ok: true }>> =>
+  client.post(`${base}/${encodeURIComponent(id)}/leave`);
 
 /** The host takes a player out of the lobby, by seat; they cannot join it again. */
 export const removeFromMatch = (client: ApiClient, id: string, seat: number): Promise<ApiResult<MatchState>> =>
@@ -104,13 +108,14 @@ export const submitRhyme = (
   client: ApiClient,
   id: string,
   word: string,
+  base: MatchBase = MATCH_BASE.everyone,
 ): Promise<ApiResult<{ match: MatchState; result: SubmitOutcome }>> =>
-  client.post(`/rhyme/matches/${encodeURIComponent(id)}/submissions`, { word });
+  client.post(`${base}/${encodeURIComponent(id)}/submissions`, { word });
 
-export const getMatch = (client: ApiClient, id: string): Promise<ApiResult<MatchState>> =>
+export const getMatch = (client: ApiClient, id: string, base: MatchBase = MATCH_BASE.everyone): Promise<ApiResult<MatchState>> =>
   // Let an invite accepted a moment ago land first: until it has, this match is nobody's (play/joining.ts).
-  joined(id).then(() => client.get(`/rhyme/matches/${encodeURIComponent(id)}`));
+  joined(id).then(() => client.get(`${base}/${encodeURIComponent(id)}`));
 
 /** 409s until the match is over — the prompt and everyone's words are in here. */
-export const getMatchResults = (client: ApiClient, id: string): Promise<ApiResult<MatchResults>> =>
-  client.get(`/rhyme/matches/${encodeURIComponent(id)}/results`);
+export const getMatchResults = (client: ApiClient, id: string, base: MatchBase = MATCH_BASE.everyone): Promise<ApiResult<MatchResults>> =>
+  client.get(`${base}/${encodeURIComponent(id)}/results`);

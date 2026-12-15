@@ -9,12 +9,12 @@ import { forgetMpAvailability } from '../games/mpAvailability';
 import { navigation } from '../play/testing/navigation';
 import { fakeClient, fail, ok, testAuth } from '../reports/testing/auth';
 import { renderWithProviders } from '../reports/testing/harness';
-import { FamilyQuizScreen } from './FamilyQuizScreen';
+import { ChildCodeGamesScreen } from '../family/ChildCodeGamesScreen';
 import { QuizScreen } from './QuizScreen';
 
 /**
  * Şeva Pirsan on the phone: the start and its one line about bigger rooms, the lobby, the host's screen and a player's
- * phone before and after a question closes, the podium, and a child joining a night their family hosts. Each room is
+ * phone before and after a question closes, the podium, and a child joining a night by its code. Each room is
  * built by `quizRules` and seen from the reader's seat, so the tests show what a real room would.
  */
 
@@ -316,14 +316,15 @@ describe('QuizScreen, the end', () => {
   });
 });
 
-describe('FamilyQuizScreen', () => {
-  it('joins a night the family hosts by its code and answers through the child’s own routes', async () => {
+describe('a child at a quiz night (Play with a code)', () => {
+  it('joins a night by its code and answers through the child’s own routes', async () => {
     testAuth.user = { ...ME, kind: 'child', child: { parentName: 'Ada', returnable: true, remindersAllowed: false } };
     let state = night();
     const client = fakeClient({
-      'POST /me/family/quiz/join': ok(view(null, 2)),
-      'GET /me/family/quiz/r1': () => ok(view(state, 2)),
-      'POST /me/family/quiz/r1/moves': (body) => {
+      'GET /me/code-games': ok({ allowed: false }),
+      'POST /me/code-games/join': ok({ game: 'quiz', lobbyId: 'r1' }),
+      'GET /me/code-games/mp/r1': () => ok(view(state, 2)),
+      'POST /me/code-games/mp/r1/moves': (body) => {
         const res = quizRules.apply(state, 2, body as { choice: number }, state.opensAt + 1000);
         if (!res.ok) return fail({ status: 409, code: 'MOVE_REFUSED' });
         state = res.state;
@@ -331,23 +332,36 @@ describe('FamilyQuizScreen', () => {
       },
     });
     testAuth.client = client;
-    renderWithProviders(<FamilyQuizScreen onExit={() => undefined} />);
-    fireEvent.change(screen.getByLabelText('Quiz night code'), { target: { value: 'abc 234' } });
-    fireEvent.click(screen.getByTestId('family-quiz-join'));
-    await waitFor(() => expect(client.calls.find((c) => c.path === '/me/family/quiz/join')?.body).toEqual({ code: 'ABC234' }));
+    renderWithProviders(<ChildCodeGamesScreen onExit={() => undefined} />);
+    fireEvent.change(screen.getByLabelText('Game code'), { target: { value: 'abc 234' } });
+    fireEvent.click(screen.getByTestId('child-code-games-join'));
+    await waitFor(() => expect(client.calls.find((c) => c.path === '/me/code-games/join')?.body).toEqual({ code: 'ABC234' }));
     fireEvent.click(await screen.findByRole('radio', { name: 'water' }));
     expect(await screen.findByText('Answer sent. Waiting for the others.')).toBeTruthy();
     // nothing of the grown-ups’ games: no roster, invite or report, and never their routes
-    expect(client.calls.every((c) => c.path.startsWith('/me/family/quiz'))).toBe(true);
+    expect(client.calls.every((c) => c.path.startsWith('/me/code-games'))).toBe(true);
     expect(screen.queryByText('Invite friends')).toBeNull();
   });
 
-  it('says a code that finds nothing in words for a child, pointing back to the family', async () => {
+  it('shows the places with no report flag or rematch, and Join another game', async () => {
     testAuth.user = { ...ME, kind: 'child', child: { parentName: 'Ada', returnable: true, remindersAllowed: false } };
-    testAuth.client = fakeClient({ 'POST /me/family/quiz/join': fail({ status: 404, code: 'GAME_NOT_FOUND' }) });
-    renderWithProviders(<FamilyQuizScreen onExit={() => undefined} />);
-    fireEvent.change(screen.getByLabelText('Quiz night code'), { target: { value: 'ABC234' } });
-    fireEvent.click(screen.getByTestId('family-quiz-join'));
-    expect(await screen.findByText('No quiz night your family is hosting has this code. Check it with them.')).toBeTruthy();
+    const state = tick(answer(tick(night({ 2: 1, 3: 2, 4: 0 })), { 2: 0, 3: 2, 4: 0 }));
+    const client = fakeClient({
+      'GET /me/code-games': ok({ allowed: false }),
+      'POST /me/code-games/join': ok({ game: 'quiz', lobbyId: 'r1' }),
+      'GET /me/code-games/mp/r1': ok(view(state, 2)),
+    });
+    testAuth.client = client;
+    renderWithProviders(<ChildCodeGamesScreen onExit={() => undefined} />);
+    fireEvent.change(screen.getByLabelText('Game code'), { target: { value: 'ABC234' } });
+    fireEvent.click(screen.getByTestId('child-code-games-join'));
+    const another = await screen.findByRole('button', { name: 'Join another game' });
+    // the places are there, Baran’s among them, with no report flag and no rematch
+    expect(screen.getByTestId('result-3')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /Baran/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: /Rematch|Play again|Next round/ })).toBeNull();
+    fireEvent.click(another);
+    expect(await screen.findByLabelText('Game code')).toBeTruthy();
+    expect(client.calls.every((c) => c.path.startsWith('/me/code-games'))).toBe(true);
   });
 });

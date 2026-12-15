@@ -35,7 +35,7 @@ import { markTableSeen, tableSeen } from '../table-seen.js';
  *
  * A room seats QUIZ_SEATS_PLUS players when its host is a Hevalo+ member and QUIZ_SEATS_FREE otherwise, decided here
  * from the host's membership when the room is made (`roomSize`); a bigger room asked for by a free host is made at the
- * free size. A room of family is open to the host's children (`family`), and its podium pays (`podium`).
+ * free size. Its podium pays (`podium`); like every chat-free game, a friends room takes the host's family (play/access.ts).
  */
 
 /** The room's record of the words it was asked (`game_seen`). */
@@ -105,7 +105,6 @@ export const quizModule: GameModule<QuizState, QuizMove, QuizSettings, QuizBoard
   teams: 0,
   presents: true,
   xpSource: 'game_quiz_place',
-  family: true,
   podium: true,
 
   async roomSize(db, hostId, requested) {

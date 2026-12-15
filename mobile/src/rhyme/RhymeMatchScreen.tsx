@@ -14,7 +14,7 @@ import { useTheme } from '../theme/ThemeProvider';
 import { useI18n } from '../i18n/I18nContext';
 import type { TranslationKey } from '../i18n/translations';
 import { useGameBack } from '../navigation/hardwareBack';
-import { LobbyPeople, useLobbyRefresh } from '../play/lobby';
+import { CHILD_POLL_MS, LobbyPeople, useLobbyRefresh } from '../play/lobby';
 import { FriendPicker, togglePick, useFriendsToAsk } from '../play/FriendPicker';
 import { inviteFriends } from '../play/api';
 import { showNotice } from '../theme/notice';
@@ -29,6 +29,7 @@ import { PlayerReportButton } from '../reports/PlayerReportButton';
 import {
   createMatch,
   getMatch,
+  MATCH_BASE,
   getMatchResults,
   joinMatch,
   leaveMatch,
@@ -206,11 +207,12 @@ function CreateMatch({ onEnter }: { onEnter: (id: string) => void }): React.JSX.
 }
 
 /** One room: lobby, the timed round, the scoreboard. Polls until it is over. */
-function MatchRoom({
+export function MatchRoom({
   id,
   onLeave,
   onOpen,
   onExit,
+  child = false,
 }: {
   id: string;
   /** To a new match, in this screen. */
@@ -218,6 +220,8 @@ function MatchRoom({
   onOpen: (id: string) => void;
   /** The screen's own back. */
   onExit: () => void;
+  /** A child's profile plays on its own routes, with no code to share, names, reports, rematch or invites. */
+  child?: boolean;
 }): React.JSX.Element {
   const { client, user } = useAuth();
   const { colors } = useTheme();
@@ -241,6 +245,7 @@ function MatchRoom({
   const [inviting, setInviting] = useState(false);
   // The server has no match here for this viewer: never one, not theirs, or the host removed them.
   const [gone, setGone] = useState(false);
+  const base = child ? MATCH_BASE.child : MATCH_BASE.everyone;
 
   /** Takes the server's view of the match, and its time left with it. */
   const take = useCallback((view: MatchState) => {
@@ -251,7 +256,7 @@ function MatchRoom({
   }, []);
 
   const load = useCallback(async () => {
-    const res = await getMatch(client, id);
+    const res = await getMatch(client, id, base);
     if (res.ok) {
       take(res.data);
       loadedOnce.current = true;
@@ -261,7 +266,7 @@ function MatchRoom({
       // A later poll failing is a blip; the first one failing is the whole screen.
       setError(res.error.code === 'GAME_STARTED' ? t('stories.join.started') : describeError(res.error, t));
     }
-  }, [client, id, t, take]);
+  }, [client, id, t, take, base]);
 
   /*
    * Every scored word, join and start is pushed as `play_changed` and the screen refetches then, with a slow poll
@@ -270,7 +275,7 @@ function MatchRoom({
   useEffect(() => {
     void load();
   }, [load]);
-  useLobbyRefresh('rhyme-match', id, () => void load(), !gone && match?.status !== 'finished' && match?.status !== 'cancelled');
+  useLobbyRefresh('rhyme-match', id, () => void load(), !gone && match?.status !== 'finished' && match?.status !== 'cancelled', child ? CHILD_POLL_MS : undefined);
 
   // Results are fetched once the match is over and nothing polls; a failed fetch is shown with a retry, not an
   // endless spinner.
@@ -279,11 +284,11 @@ function MatchRoom({
   useEffect(() => {
     if (match?.status !== 'finished' || results) return;
     setResultsFailed(false);
-    void getMatchResults(client, id).then((r) => {
+    void getMatchResults(client, id, base).then((r) => {
       if (r.ok) setResults(r.data);
       else setResultsFailed(true);
     });
-  }, [match?.status, results, client, id, resultsAsk]);
+  }, [match?.status, results, client, id, resultsAsk, base]);
 
   // A match played to its end here counts as a finished game for the rating box; one opened already finished does not.
   const played = useRef(false);
@@ -311,7 +316,7 @@ function MatchRoom({
   useQuietInvites(match?.status === 'active');
   const isHost = match ? (match.isHost ?? match.createdBy === user?.id) : false;
   // Backing out of the lobby leaves it after asking; during a round Android's back asks and the iOS swipe is off.
-  useLeaveLobbyOnBack(!gone && match?.status === 'lobby' && match.me != null, isHost, () => leaveMatch(client, id));
+  useLeaveLobbyOnBack(!gone && match?.status === 'lobby' && match.me != null, isHost, () => leaveMatch(client, id, base));
   useGameBack(active ? () => askLeaveGame(t, onExit) : null);
 
   const submit = useCallback(async () => {
@@ -319,7 +324,7 @@ function MatchRoom({
     if (!typed || !active || busy) return;
     setBusy(true);
     setNotice(null);
-    const res = await submitRhyme(client, id, typed);
+    const res = await submitRhyme(client, id, typed, base);
     setBusy(false);
     if (!res.ok) {
       // Time running out is the game, not a failure; anything else kept the word from going.
@@ -338,7 +343,7 @@ function MatchRoom({
       // The refused word stays, chosen whole, so the next try replaces it or one letter is fixed.
       typing.chooseAll(word);
     }
-  }, [word, active, busy, client, id, t, take, typing]);
+  }, [word, active, busy, client, id, t, take, typing, base]);
 
   const act = async (work: () => Promise<{ ok: true; data: MatchState } | { ok: false; error: ApiError }>) => {
     setBusy(true);
@@ -357,7 +362,7 @@ function MatchRoom({
           <Text style={[styles.blurb, { color: colors.textSecondary }]} accessibilityLiveRegion="polite">
             {gone ? t('stories.game.unavailable') : t('stories.game.cancelled')}
           </Text>
-          <ClayButton label={t('games.rhymeMatch.new')} tone="primary" onPress={onLeave} style={styles.stretch} />
+          <ClayButton label={child ? t('child.codeGames.another') : t('games.rhymeMatch.new')} tone="primary" onPress={onLeave} style={styles.stretch} />
         </View>
       </GlassCard>
     );
@@ -382,7 +387,7 @@ function MatchRoom({
     return (
       <>
         {/* The code to tell people, with Invite friends beside it: for whoever is in the lobby. */}
-        {match.me != null ? (
+        {match.me != null && !child ? (
           <LobbyShare
             game="rhyme-match"
             lobbyId={id}
@@ -396,7 +401,7 @@ function MatchRoom({
             <Text style={[styles.blurb, { color: colors.textSecondary }]}>
               {t('games.lobbyWaiting', { count: playerCount })}
             </Text>
-            {match.me != null ? (
+            {match.me != null && !child ? (
               <LobbyPeople
                 game="rhyme-match"
                 lobbyId={id}
@@ -438,7 +443,7 @@ function MatchRoom({
                 label={isHost ? t('stories.lobby.cancelGame') : t('stories.lobby.leave')}
                 tone="danger"
                 variant="outline"
-                onPress={onExit}
+                onPress={child ? () => void leaveMatch(client, id, base).finally(onLeave) : onExit}
                 style={styles.stretch}
               />
             ) : null}
@@ -475,7 +480,7 @@ function MatchRoom({
                     </Text>
                     {r.xpAwarded ? <Text style={[styles.xp, { color: colors.goldText }]}>+{r.xpAwarded} XP</Text> : null}
                     {/* Anyone else in the game can be reported, by seat. */}
-                    {r.userId !== user?.id && r.seat !== undefined ? (
+                    {r.userId !== user?.id && r.seat !== undefined && !child ? (
                       <PlayerReportButton game="rhyme-match" gameId={results.id} seat={r.seat} name={r.name ?? null} />
                     ) : null}
                   </View>
@@ -490,17 +495,19 @@ function MatchRoom({
             <Loading />
           )}
           {/* Play again with the same people: a rematch for two, the host's next round for more. */}
-          <View style={styles.stretch}>
-            <RematchPanel
-              game="rhyme-match"
-              lobbyId={id}
-              isHost={isHost}
-              other={results?.ranking.find((r) => !(r.isMe ?? r.userId === user?.id))?.name ?? t('games.opponent')}
-              onOpen={onOpen}
-              onInviteOthers={() => setInviting(true)}
-            />
-          </View>
-          <ClayButton label={t('games.rhymeMatch.new')} tone="neutral" onPress={onLeave} style={styles.stretch} />
+          {child ? null : (
+            <View style={styles.stretch}>
+              <RematchPanel
+                game="rhyme-match"
+                lobbyId={id}
+                isHost={isHost}
+                other={results?.ranking.find((r) => !(r.isMe ?? r.userId === user?.id))?.name ?? t('games.opponent')}
+                onOpen={onOpen}
+                onInviteOthers={() => setInviting(true)}
+              />
+            </View>
+          )}
+          <ClayButton label={child ? t('child.codeGames.another') : t('games.rhymeMatch.new')} tone="neutral" onPress={onLeave} style={styles.stretch} />
           {inviting ? <InviteSheet target={{ kind: 'new', game: 'rhyme-match' }} onClose={() => setInviting(false)} /> : null}
         </View>
       </GlassCard>

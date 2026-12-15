@@ -25,7 +25,6 @@ import { stackOptions } from '../navigation/stackOptions';
 import { PracticeHubScreen } from '../practice/PracticeHubScreen';
 import { PracticeScreen } from '../practice/PracticeScreen';
 import { PushRegistration } from '../push/PushRegistration';
-import { FamilyQuizScreen } from '../quiz/FamilyQuizScreen';
 import { RaceScreen } from '../race/RaceScreen';
 import { DictionaryScreen } from '../screens/DictionaryScreen';
 import { SettingsPageScreen } from '../settings/SettingsPageScreen';
@@ -36,6 +35,7 @@ import { GardenScreen } from '../garden/GardenScreen';
 import { WordleScreen } from '../wordle/WordleScreen';
 import { WordSetScreen } from '../words/WordSetScreen';
 import { WordsScreen } from '../words/WordsScreen';
+import { ChildCodeGamesScreen } from './ChildCodeGamesScreen';
 import { ChildHome } from './ChildHome';
 import { ChildProfile } from './ChildProfile';
 
@@ -156,9 +156,9 @@ export function ChildRoot(): React.JSX.Element {
         <ChildStack.Screen name="Race" options={card}>
           {({ navigation }) => <RaceScreen onExit={backFrom(navigation)} />}
         </ChildStack.Screen>
-        {/* A quiz night the child's own family hosts, the one game here played with others (api family/child-gate.ts). */}
-        <ChildStack.Screen name="FamilyQuiz" options={card}>
-          {({ navigation }) => <FamilyQuizScreen onExit={backFrom(navigation)} />}
+        {/* Games played with others by code, where nobody writes to anyone (api family/child-gate.ts). */}
+        <ChildStack.Screen name="ChildCodeGames" options={card}>
+          {({ navigation }) => <ChildCodeGamesScreen onExit={backFrom(navigation)} />}
         </ChildStack.Screen>
         <ChildStack.Screen name="BuildSentence" options={card}>
           {({ navigation }) => <BuildSentenceScreen onExit={backFrom(navigation)} />}

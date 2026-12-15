@@ -161,55 +161,59 @@ export function registerMultiplayerRoutes(server: FastifyInstance, deps: Multipl
     async (req) => mp.setTeam(req.params.id, req.user!.id, req.body.seat, req.body.team),
   );
 
-  // A child's profile plays a quiz night its family hosts through these routes alone (family/child-gate.ts), never the
-  // online games' own; each answers only for a family game, and the join rule admits a child only to their family's.
+  // A child's profile plays at a table through these routes alone (family/child-gate.ts), never the online games' own:
+  // each answers only for a game where nobody writes to anyone, and the join rule admits a child only to their family's
+  // or, once a parent says yes, an open one. A child joins by code on `POST /me/code-games/join` (play/routes.ts); the
+  // quiz night's older join and paths stay for phones from before it.
   const childOnly = async (req: FastifyRequest): Promise<void> => {
     if (req.user?.child !== true) throw gameNotFound();
   };
-  const familyGame = async (id: string): Promise<void> => {
-    if (!(await mp.isFamilyGame(id))) throw gameNotFound();
+  const chatFree = async (id: string): Promise<void> => {
+    if (!(await mp.isChatFree(id))) throw gameNotFound();
   };
 
   app.post(
     '/me/family/quiz/join',
     { schema: { body: familyCodeBody }, config: perMinute(TABLE_RATE_LIMITS.join), preHandler: [requireAccount, childOnly] },
     async (req) => {
-      const id = await mp.joinFamilyByCode(req.user!.id, req.body.code);
+      const id = await mp.joinChatFreeByCode(req.user!.id, req.body.code);
       return mp.view(id, req.user!.id);
     },
   );
 
-  app.get(
-    '/me/family/quiz/:id',
-    { schema: { params: familyParams, querystring: pollQuery }, config: perMinute(TABLE_RATE_LIMITS.poll), preHandler: [requireAccount, childOnly] },
-    async (req) => {
-      const { id } = req.params;
-      const { v } = req.query;
-      await familyGame(id);
-      return (await mp.poll(id, req.user!.id, v, (stop) => req.raw.once('close', stop))) ?? {};
-    },
-  );
+  for (const base of ['/me/family/quiz', '/me/code-games/mp']) {
+    app.get(
+      `${base}/:id`,
+      { schema: { params: familyParams, querystring: pollQuery }, config: perMinute(TABLE_RATE_LIMITS.poll), preHandler: [requireAccount, childOnly] },
+      async (req) => {
+        const { id } = req.params;
+        const { v } = req.query;
+        await chatFree(id);
+        return (await mp.poll(id, req.user!.id, v, (stop) => req.raw.once('close', stop))) ?? {};
+      },
+    );
 
-  app.post(
-    '/me/family/quiz/:id/moves',
-    { schema: { params: familyParams, body: gameBody }, config: perMinute(TABLE_RATE_LIMITS.play), preHandler: [requireAccount, childOnly] },
-    async (req) => {
-      const { id } = req.params;
-      await familyGame(id);
-      return mp.move(id, req.user!.id, req.body);
-    },
-  );
+    app.post(
+      `${base}/:id/moves`,
+      { schema: { params: familyParams, body: gameBody }, config: perMinute(TABLE_RATE_LIMITS.play), preHandler: [requireAccount, childOnly] },
+      async (req) => {
+        const { id } = req.params;
+        await chatFree(id);
+        return mp.move(id, req.user!.id, req.body);
+      },
+    );
 
-  app.post(
-    '/me/family/quiz/:id/leave',
-    { schema: { params: familyParams }, config: { ...perMinute(TABLE_RATE_LIMITS.play), skipValidation: true }, preHandler: [requireAccount, childOnly] },
-    async (req) => {
-      const { id } = req.params;
-      await familyGame(id);
-      await mp.leave(id, req.user!.id);
-      return { ok: true };
-    },
-  );
+    app.post(
+      `${base}/:id/leave`,
+      { schema: { params: familyParams }, config: { ...perMinute(TABLE_RATE_LIMITS.play), skipValidation: true }, preHandler: [requireAccount, childOnly] },
+      async (req) => {
+        const { id } = req.params;
+        await chatFree(id);
+        await mp.leave(id, req.user!.id);
+        return { ok: true };
+      },
+    );
+  }
 
   return MULTI_GAMES.map((g) => new GenericLobbyAdapter(g, mp));
 }

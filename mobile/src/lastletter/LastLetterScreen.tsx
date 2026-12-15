@@ -17,7 +17,7 @@ import { ScreenHeader } from '../navigation/ScreenHeader';
 import { GameRoom, multiSeatName } from '../play/GameRoom';
 import { InviteSheet } from '../play/InviteSheet';
 import { JoinCodeCard } from '../play/JoinByCode';
-import { useGameView } from '../play/useGameView';
+import { childTableBase, useGameView } from '../play/useGameView';
 import { ClayButton, GlassCard, GradientBackground, Segmented } from '../theme/glass';
 import { KEYBOARD_ROOM } from '../theme/keyboard';
 import { useTheme } from '../theme/ThemeProvider';
@@ -55,7 +55,7 @@ export function LastLetterScreen({ id: initialId, onExit }: { id?: string; onExi
           keyboardShouldPersistTaps="handled"
           automaticallyAdjustKeyboardInsets={Platform.OS === 'ios'}
         >
-          {id ? <Room key={id} id={id} onNew={() => setId(null)} onOpen={setId} /> : <Start onEnter={setId} onExit={onExit} />}
+          {id ? <LastLetterRoom key={id} id={id} onNew={() => setId(null)} onOpen={setId} /> : <Start onEnter={setId} onExit={onExit} />}
         </ScrollView>
       </KeyboardAvoidingView>
     </GradientBackground>
@@ -156,10 +156,12 @@ function Start({ onEnter, onExit }: { onEnter: (id: string) => void; onExit: () 
   );
 }
 
-function Room({ id, onNew, onOpen }: { id: string; onNew: () => void; onOpen: (id: string) => void }): React.JSX.Element {
+/** One game's room. With `child`, a child's profile sits at it on its own routes (Play with a code). */
+export function LastLetterRoom({ id, onNew, onOpen, child = false }: { id: string; onNew: () => void; onOpen: (id: string) => void; child?: boolean }): React.JSX.Element {
   const { colors } = useTheme();
   const { t } = useI18n();
   const room = useGameView<LastLetterBoard | null, LastLetterOutcome>('last-letter', id, {
+    base: child ? childTableBase(id) : undefined,
     deadlineOf: (v) => v.board?.turn?.endsAt ?? null,
   });
   return (
@@ -169,7 +171,8 @@ function Room({ id, onNew, onOpen }: { id: string; onNew: () => void; onOpen: (i
       room={room}
       onNew={onNew}
       onOpen={onOpen}
-      newLabel={t('games.lastLetter.name')}
+      child={child}
+      newLabel={child ? t('child.codeGames.another') : t('games.lastLetter.name')}
       lobbyNote={(v) => {
         const s = v.settings as { turnSeconds?: number };
         return (

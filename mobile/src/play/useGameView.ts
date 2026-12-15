@@ -35,6 +35,9 @@ export interface GameViewHandle<Board, Outcome = unknown> {
   move: (body: unknown) => Promise<ApiResult<MultiMoveAnswer<Board, Outcome>>>;
 }
 
+/** Where a child's profile reads and plays a table game, its own routes (api family/child-gate.ts). */
+export const childTableBase = (id: string): string => `/me/code-games/mp/${encodeURIComponent(id)}`;
+
 /** A long-poll that timed out answers with an empty object. */
 type NoView = { [key: string]: never };
 
@@ -60,8 +63,8 @@ const wait = (ms: number, stopped: () => boolean): Promise<void> =>
  * - Just after a turn's deadline (`deadlineOf`) the game is read once with its version, so the server settles it.
  * - `serverNow` gives the server-clock offset for every countdown.
  *
- * `base` reads the game at another address with the same shape, as a child's profile reads a quiz night its family
- * hosts (`/me/family/quiz/:id`).
+ * `base` reads the game at another address with the same shape, as a child's profile reads a table game on its own
+ * routes (`childTableBase`).
  */
 export function useGameView<Board, Outcome = unknown>(
   game: MultiGame,

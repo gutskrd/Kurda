@@ -376,6 +376,22 @@ describe.skipIf(!DATABASE_URL || !REDIS_URL)('Şeva Pirsan, the quiz night (inte
       expect((await call(child, 'POST', `/me/family/quiz/${id}/leave`)).status).toBe(200);
     });
 
+    it('lets a child join by the one code join and play on the tables’ shared child paths', async () => {
+      const { parent, child } = await family();
+      const { id, code } = await room(parent);
+      await fill(parent, id, 1);
+      const joined = await call(child, 'POST', '/me/code-games/join', { code });
+      expect(joined.status, joined.raw).toBe(200);
+      expect(joined.body).toEqual({ game: 'quiz', lobbyId: id });
+      expect((await call(parent, 'POST', `/mp/quiz/${id}/start`)).status).toBe(200);
+      const right = (await state(id)).questions[0]!.answer;
+      expect((await call(child, 'POST', `/me/code-games/mp/${id}/moves`, { choice: right })).status).toBe(200);
+      expect(((await call(child, 'GET', `/me/code-games/mp/${id}`)).body as View).board!.mine!.choice).toBe(right);
+      expect((await call(child, 'POST', `/me/code-games/mp/${id}/leave`)).status).toBe(200);
+      // the table's own routes stay closed to the child
+      expect((await call(child, 'GET', `/mp/quiz/${id}`)).body.code).toBe('CHILD_PROFILE');
+    });
+
     it('keeps a child out of any other room, and out of the online games’ own routes', async () => {
       const { child } = await family();
       const stranger = await person();

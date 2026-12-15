@@ -17,7 +17,7 @@ import { ScreenHeader } from '../navigation/ScreenHeader';
 import { GameRoom } from '../play/GameRoom';
 import { InviteSheet } from '../play/InviteSheet';
 import { JoinCodeCard } from '../play/JoinByCode';
-import { useGameView } from '../play/useGameView';
+import { childTableBase, useGameView } from '../play/useGameView';
 import { useDirection } from '../reports/direction';
 import { ClayButton, ErrorRetry, GlassCard, GradientBackground } from '../theme/glass';
 import { heldDim } from '../theme/MotionParts';
@@ -46,7 +46,7 @@ export function QuizScreen({ id: initialId, onExit }: { id?: string; onExit: () 
     <GradientBackground>
       <ScreenHeader title={t('games.quiz.name')} onBack={onExit} />
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
-        {id ? <Room key={id} id={id} onNew={() => setId(null)} onOpen={setId} /> : <Start />}
+        {id ? <QuizRoom key={id} id={id} onNew={() => setId(null)} onOpen={setId} /> : <Start />}
       </ScrollView>
     </GradientBackground>
   );
@@ -141,9 +141,11 @@ function LobbyNote({ view }: { view: QuizView }): React.JSX.Element {
   );
 }
 
-function Room({ id, onNew, onOpen }: { id: string; onNew: () => void; onOpen: (id: string) => void }): React.JSX.Element {
+/** One quiz night's room. With `child`, a child's profile sits at it on its own routes (Play with a code). */
+export function QuizRoom({ id, onNew, onOpen, child = false }: { id: string; onNew: () => void; onOpen: (id: string) => void; child?: boolean }): React.JSX.Element {
   const { t } = useI18n();
   const room = useGameView<QuizBoard | null, QuizOutcome>('quiz', id, {
+    base: child ? childTableBase(id) : undefined,
     deadlineOf: (v) => (v.board && v.board.phase !== 'done' ? v.board.endsAt : null),
   });
   return (
@@ -153,7 +155,8 @@ function Room({ id, onNew, onOpen }: { id: string; onNew: () => void; onOpen: (i
       room={room}
       onNew={onNew}
       onOpen={onOpen}
-      newLabel={t('games.quiz.name')}
+      child={child}
+      newLabel={child ? t('child.codeGames.another') : t('games.quiz.name')}
       lobbyNote={(v) => <LobbyNote view={v} />}
       hostNote={false}
       playing={(v) => <QuizBoardView view={v} skew={room.skew} move={room.move} />}
