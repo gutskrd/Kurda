@@ -25,7 +25,10 @@ import {
   type NoticePerson,
 } from './notices.js';
 
-/** The switches a write is refused for; purchases are told to the shop list instead (`parentalAllows`). */
+/**
+ * The switches a route guard names. Purchases guard no route of their own: each spend of Zêr checks it where it is
+ * made (`assertParentalAllowed`), and the shop list is told (`parentalAllows`).
+ */
 export type GuardedSwitch = Exclude<ParentalSwitch, 'purchases'>;
 
 /** A beat counts one minute at most this often, whichever device or tab sends it. */
@@ -212,7 +215,7 @@ function guardRead(db: Executor, userId: string): Promise<SupervisionState | nul
 }
 
 /** 403 PARENTAL_BLOCKED: a parent switched this part of Hevalo off. */
-export function parentalBlocked(control: GuardedSwitch): AppError {
+export function parentalBlocked(control: ParentalSwitch): AppError {
   return new AppError('PARENTAL_BLOCKED', 403, 'your parent turned this off', { control });
 }
 
@@ -226,7 +229,7 @@ export function parentalPaused(state: SupervisionState): AppError {
  * PARENTAL_PAUSED during bedtime or once the day's limit is used. A switch that is off is said first, since the pause
  * passes and the switch does not.
  */
-export async function assertParentalAllowed(db: Executor, userId: string, control: GuardedSwitch): Promise<void> {
+export async function assertParentalAllowed(db: Executor, userId: string, control: ParentalSwitch): Promise<void> {
   const state = await guardRead(db, userId);
   if (!state) return;
   if (!state.controls[control]) throw parentalBlocked(control);

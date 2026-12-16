@@ -4722,7 +4722,8 @@ export const fr: Catalog = {
   'parental.switch.friends': 'Demandes d’ami',
   'parental.switch.friends.hint': 'Désactivé : pas d’envoi ni d’acceptation de demandes d’ami.',
   'parental.switch.purchases': 'Achats',
-  'parental.switch.purchases.hint': 'Désactivé : les achats sont masqués dans l’app. De toute façon, Hevalo ne vend jamais rien aux moins de 18 ans.',
+  'parental.switch.purchases.hint':
+    'Désactivé : les achats sont masqués dans l’app et le Zêr ne peut pas être dépensé. De toute façon, Hevalo ne vend jamais rien aux moins de 18 ans.',
   'parental.privacy.teen': 'Tes parents voient ton temps d’apprentissage et ta progression. Jamais tes messages, tes lettres, tes publications ni tes amis.',
   'parental.parent.intro':
     'Ajoute ton ado pour fixer une limite quotidienne et une heure du coucher sur son compte, et désactiver certaines parties de Hevalo. Tu verras son temps d’apprentissage et sa progression, jamais ses messages, ses lettres ni ses publications.',

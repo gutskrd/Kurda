@@ -4730,7 +4730,8 @@ export const de: Catalog = {
   'parental.switch.friends': 'Freundschaftsanfragen',
   'parental.switch.friends.hint': 'Aus: keine Freundschaftsanfragen senden oder annehmen.',
   'parental.switch.purchases': 'Käufe',
-  'parental.switch.purchases.hint': 'Aus: Kaufen ist in der App ausgeblendet. Hevalo verkauft ohnehin nie etwas an Menschen unter 18.',
+  'parental.switch.purchases.hint':
+    'Aus: Kaufen ist in der App ausgeblendet, und Zêr kann nicht ausgegeben werden. Hevalo verkauft ohnehin nie etwas an Menschen unter 18.',
   'parental.privacy.teen': 'Deine Eltern sehen deine Lernzeit und deinen Fortschritt. Nie deine Nachrichten, Briefe, Beiträge oder Freunde.',
   'parental.parent.intro': 'Füge dein Kind hinzu, um auf seinem Konto ein Tageslimit und eine Schlafenszeit festzulegen und Teile von Hevalo auszuschalten. Du siehst seine Lernzeit und seinen Fortschritt, aber nie seine Nachrichten, Briefe oder Beiträge.',
   'parental.addTeen': 'Teenager hinzufügen',

@@ -80,6 +80,7 @@ import {
 } from '../earn/gewher.js';
 import { grantBagGiftWithin } from '../gifts/bag.js';
 import { areFriendsSql } from '../users/age.js';
+import { assertParentalAllowed } from '../parental/supervision.js';
 import { dayDiff, localDate } from '../streaks/streak-logic.js';
 import type { WalletService } from '../wallet/service.js';
 
@@ -441,10 +442,14 @@ async function visitNotes(db: Executor, userId: string, seen: Date | null): Prom
   }));
 }
 
-/** Refuses Zêr spent from a child's profile, which neither earns nor spends it. 403 CHILD_PROFILE. */
-async function adultsOnly(db: Executor, userId: string): Promise<void> {
+/**
+ * Refuses Zêr spent from a child's profile, which neither earns nor spends it (403 CHILD_PROFILE), and by a teen whose
+ * parent switched purchases off (403 PARENTAL_BLOCKED). Gems are only ever earned, so paying in them is not asked.
+ */
+async function mayPayZer(db: Executor, userId: string): Promise<void> {
   const who = await db.query<{ child: boolean }>(`SELECT kind = 'child' AS child FROM users WHERE id = $1`, [userId]);
   if (who.rows[0]?.child !== false) throw new AppError('CHILD_PROFILE', 403, 'this part of Hevalo is not for child profiles');
+  await assertParentalAllowed(db, userId, 'purchases');
 }
 
 /** How long a count of the festival's gardens stands before it is counted again. */
@@ -653,7 +658,7 @@ export class GardenService {
     const currency = zerInstead !== null ? 'zer' : kind.currency;
     const amount = zerInstead ?? kind.price;
     return this.change(userId, currency === 'zer', new Date(), async (db, s, day) => {
-      if (currency === 'zer') await adultsOnly(db, userId);
+      if (currency === 'zer') await mayPayZer(db, userId);
       if (!soldOn(key, day.day)) throw new AppError('GARDEN_NOT_SOLD', 409, 'this comes to the stall with the first Newroz');
       const once = requestId ? `garden-buy:${userId}:${requestId}` : undefined;
       // a retry of a purchase that went through answers the garden, even now that the kind is at its most
@@ -733,7 +738,7 @@ export class GardenService {
       if (done === 'many') throw new AppError('GARDEN_TILE_MANY', 409, 'that is too many squares for one change');
       if (done.gewher > 0) {
         // tiles are a decoration, so a change may be paid in Zêr instead: a tenth of its gems, rounded up to a tidy 5
-        if (pay === 'zer') await adultsOnly(db, userId);
+        if (pay === 'zer') await mayPayZer(db, userId);
         const paid = await this.wallet.debitWithin(db, {
           userId,
           currency: pay,
@@ -782,7 +787,7 @@ export class GardenService {
     if (key === 'default') throw new AppError('GARDEN_THEME_FREE', 409, 'every garden has this look');
     const once = `garden-theme:${userId}:${requestId}`;
     return this.change(userId, pay === 'zer', new Date(), async (db, s, at) => {
-      if (pay === 'zer') await adultsOnly(db, userId);
+      if (pay === 'zer') await mayPayZer(db, userId);
       if (await spent(db, once)) return { ...NOTHING, garden: await this.view(db, userId, s, at) };
       const owned = await db.query(`SELECT 1 FROM garden_themes WHERE user_id = $1 AND theme = $2`, [userId, key]);
       if ((owned.rowCount ?? 0) === 0) {

@@ -4717,7 +4717,7 @@ export const en: Catalog = {
   'parental.switch.friends': 'Friend requests',
   'parental.switch.friends.hint': 'Off: no sending or accepting friend requests.',
   'parental.switch.purchases': 'Purchases',
-  'parental.switch.purchases.hint': 'Off hides buying in the app. Hevalo never sells anything to anyone under 18 in any case.',
+  'parental.switch.purchases.hint': 'Off hides buying in the app and stops spending Zêr. Hevalo never sells anything to anyone under 18 in any case.',
   'parental.privacy.teen': 'Your parents see your learning time and progress, but never your messages, letters, posts or friends.',
   'parental.parent.intro': 'Add your teen to set a daily limit and a bedtime on their account, and switch off parts of Hevalo for them. You’ll see their learning time and progress, never their messages, letters or posts.',
   'parental.addTeen': 'Add a teen',

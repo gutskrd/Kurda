@@ -5258,7 +5258,8 @@ export const nl: Catalogue = {
   'parental.switch.friends': 'Vriendschapsverzoeken',
   'parental.switch.friendsHint': 'Uit: geen vriendschapsverzoeken versturen of accepteren.',
   'parental.switch.purchases': 'Aankopen',
-  'parental.switch.purchasesHint': 'Uit: kopen wordt in de app verborgen. Hevalo verkoopt sowieso nooit iets aan iemand onder de 18.',
+  'parental.switch.purchasesHint':
+    'Uit: kopen wordt in de app verborgen en Zêr kan niet worden uitgegeven. Hevalo verkoopt sowieso nooit iets aan iemand onder de 18.',
   'parental.privacy.teen':
     'Je ouders zien je leertijd, lessen, XP en reeks. Je chatberichten, brieven, geplaatste berichten, vrienden of met wie je praat zien ze nooit.',
   'parental.privacy.parent':
