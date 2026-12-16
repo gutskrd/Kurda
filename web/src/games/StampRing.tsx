@@ -1,5 +1,6 @@
 import { useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
+  ringCatches,
   ringFront,
   ringLoops,
   ringOffset,
@@ -50,6 +51,11 @@ const DRAG_START = 6;
 const SPRING = { stiffness: 170, damping: 26 } as const;
 /** How far past either end an arc gives under a finger before it holds. */
 const ARC_GIVE = 0.3;
+/**
+ * The spring a stamp turns over on: it moves the moment it is pressed, passes edge on in about a seventh of a second
+ * and lands without swinging back, which would show the other side again. A turn reversed part-way keeps its speed.
+ */
+const FLIP_SPRING = { stiffness: 120, damping: 22 } as const;
 
 /**
  * The games' stamps on a turning drum (shared stamp-ring.ts). The front one faces the reader at full size, its neighbours
@@ -59,7 +65,8 @@ const ARC_GIVE = 0.3;
  * it over to read about it on its back. The page draws each face, back and small cover.
  *
  * The ring is drawn by writing one transform per frame to the drum and a shade to each stamp, never through React state,
- * so a turn costs no renders until another stamp reaches the front. It follows the carousel pattern for assistive
+ * so a turn costs no renders until another stamp reaches the front. Each stamp's hinge is written the same way, with
+ * which side is up, so only one side is ever drawn. It follows the carousel pattern for assistive
  * technology: one stamp is shown at a time, the others are hidden, and a change is announced. Under Reduce Motion every
  * turn is a jump.
  */
@@ -107,6 +114,7 @@ export function StampRing<T extends RingItem>({
   const stage = useRef<HTMLDivElement>(null);
   const drum = useRef<HTMLDivElement>(null);
   const cards = useRef<Array<HTMLDivElement | null>>([]);
+  const hinges = useRef<Array<HTMLDivElement | null>>([]);
   // Where the ring stands, as a fractional index; kept out of state so a turn costs no renders.
   const position = useRef(front);
   const shown = useRef(front);
@@ -138,6 +146,9 @@ export function StampRing<T extends RingItem>({
     onFront(next);
   };
 
+  /** Ends a turn on stamp `target`. A closed ring is brought back into one turn, which looks the same and keeps the numbers small. */
+  const land = (target: number): void => moveTo(ringLoops(count) ? ringWrap(target, count) : target);
+
   // Where a spring is taking the ring, so a second press while it turns goes on from there.
   const heading = useRef<number | null>(null);
 
@@ -160,8 +171,7 @@ export function StampRing<T extends RingItem>({
       at += speed * dt;
       if (Math.abs(at - target) < 0.0005 && Math.abs(speed) < 0.005) {
         heading.current = null;
-        // A closed ring is brought back into one turn, which looks the same and keeps the numbers small.
-        moveTo(ringLoops(count) ? ringWrap(target, count) : target);
+        land(target);
         return;
       }
       moveTo(at);
@@ -176,12 +186,69 @@ export function StampRing<T extends RingItem>({
     heading.current = null;
   };
 
+  // ---- each stamp's hinge ----------------------------------------------------------------
+  // How far over each stamp is, from 0 (face up) to 1 (its back up), and the turns under way with their speed.
+  const over = useRef<number[]>([]);
+  const swings = useRef(new Map<number, { to: number; speed: number }>());
+  const flipFrame = useRef(0);
+  const flipLast = useRef<number | null>(null);
+
+  /** Draws stamp `i` turned `at` of the way over, with the side that is up; the stylesheet draws only that side. */
+  const drawHinge = (i: number, at: number): void => {
+    over.current[i] = at;
+    const el = hinges.current[i];
+    if (!el) return;
+    el.style.transform = at !== 0 ? `rotateY(${at * 180 * sign}deg)` : '';
+    el.dataset.side = at > 0.5 ? 'back' : 'face';
+  };
+
+  const stepHinges = (now: number): void => {
+    flipFrame.current = 0;
+    // The first frame of a turn moves it by a frame's worth, so a press is answered at once.
+    const dt = Math.min(0.032, Math.max(0, (now - (flipLast.current ?? now - 16)) / 1000));
+    flipLast.current = now;
+    for (const [i, swing] of swings.current) {
+      const from = over.current[i] ?? 0;
+      swing.speed += (-FLIP_SPRING.stiffness * (from - swing.to) - FLIP_SPRING.damping * swing.speed) * dt;
+      let at = from + swing.speed * dt;
+      if (Math.abs(at - swing.to) < 0.001 && Math.abs(swing.speed) < 0.01) {
+        at = swing.to;
+        swings.current.delete(i);
+      }
+      drawHinge(i, at);
+    }
+    if (swings.current.size > 0) flipFrame.current = requestAnimationFrame(stepHinges);
+    else flipLast.current = null;
+  };
+
+  /** Turns every stamp to the side it should show: the front one over while it is flipped, the rest face up. */
+  const turnHinges = (jump: boolean): void => {
+    for (let i = 0; i < count; i++) {
+      const to = i === front && flipped ? 1 : 0;
+      const swing = swings.current.get(i);
+      if (jump || !playsMotion()) {
+        swings.current.delete(i);
+        drawHinge(i, to);
+      } else if (swing) swing.to = to;
+      else if ((over.current[i] ?? 0) !== to) swings.current.set(i, { to, speed: 0 });
+    }
+    if (swings.current.size > 0 && !flipFrame.current) flipFrame.current = requestAnimationFrame(stepHinges);
+  };
+  const swing = useEffectEvent((): void => turnHinges(false));
+  useEffect(() => swing(), [flipped, front]);
+
   // The ring is laid out again whenever its stamps, size or direction change, standing still on the front stamp.
   const layOut = useEffectEvent((): void => {
     hold();
     position.current = front;
     shown.current = front;
     paint(front);
+    cancelAnimationFrame(flipFrame.current);
+    flipFrame.current = 0;
+    flipLast.current = null;
+    swings.current.clear();
+    over.current.length = count;
+    turnHinges(true);
   });
   useLayoutEffect(() => layOut(), [count, width, radius, step, sign]);
 
@@ -191,7 +258,13 @@ export function StampRing<T extends RingItem>({
   });
   useEffect(() => follow(), [front]);
 
-  useEffect(() => () => cancelAnimationFrame(frame.current), []);
+  useEffect(
+    () => () => {
+      cancelAnimationFrame(frame.current);
+      cancelAnimationFrame(flipFrame.current);
+    },
+    [],
+  );
 
   /** Turns the ring by `by` stamps from where it stands or is heading. */
   const turn = (by: number): void => {
@@ -217,8 +290,11 @@ export function StampRing<T extends RingItem>({
     // A drag that ended off the ring never got its click, so a new press starts with nothing to swallow.
     swallowClick.current = false;
     if (e.button !== 0 || count < 2) return;
-    const caught = heading.current !== null;
+    // A ring still seen turning is caught; one already still to the eye ends its turn, and the press is on its stamp.
+    const turning = heading.current;
+    const caught = ringCatches(position.current, turning);
     hold();
+    if (turning !== null && !caught) land(turning);
     drag.current = { id: e.pointerId, x: e.clientX, from: position.current, moved: false, caught, trail: [{ at: position.current, time: e.timeStamp }] };
   };
   const onPointerMove = (e: React.PointerEvent<HTMLDivElement>): void => {
@@ -357,7 +433,12 @@ export function StampRing<T extends RingItem>({
                   aria-label={`${place(i)}: ${g.name}`}
                   aria-hidden={isFront ? undefined : true}
                 >
-                  <div className="gp-ring-flip">
+                  <div
+                    ref={(el) => {
+                      hinges.current[i] = el;
+                    }}
+                    className="gp-ring-flip"
+                  >
                     <article className="gp-ring-face gp-ring-face--front">
                       {face(g, isFront)}
                     </article>

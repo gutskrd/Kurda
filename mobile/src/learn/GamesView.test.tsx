@@ -321,6 +321,21 @@ describe('the games list', () => {
     expect(screen.getByText('Featured').getAttribute('aria-hidden')).not.toBe('true');
   });
 
+  it('knocks lightly once as the front stamp turns over, as the website’s press does', async () => {
+    const client = fakeClient({ ...base, 'GET /games/availability?dialect=kmr': availability([]) });
+    testAuth.client = client;
+    renderWithProviders(<GamesView />);
+    await settled(client);
+    const front = screen.getAllByTestId(/^pick-/).find((el) => el.getAttribute('aria-selected') === 'true')!;
+    const key = front.getAttribute('data-testid')!.slice('pick-'.length);
+    const felt: string[] = [];
+    resetHaptics();
+    const stop = onHaptic((event) => felt.push(event));
+    fireEvent.click(screen.getByTestId(`ring-${key}`));
+    stop();
+    expect(felt).toEqual(['tap']);
+  });
+
   it('starts the ring on today’s game, a different one each day, and says so while it is in front', async () => {
     const client = fakeClient({ ...base, 'GET /games/availability?dialect=kmr': availability([]) });
     testAuth.client = client;

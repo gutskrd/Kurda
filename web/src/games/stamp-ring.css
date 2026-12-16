@@ -1,9 +1,9 @@
 /*
  * The Games page's ring of stamps (games/StampRing.tsx). The stage looks into a drum: the drum turns by one transform
- * the component writes each frame, each stamp stands on it at its own angle, and a stamp turns over on its own hinge.
- * The 3D chain keeps its depth from the drum down to each face. Faces stay opaque, so nothing round the back shows
- * through them; instead a veil of the page's own colour deepens by the `--shade` the component writes, so stamps
- * turning away recede into the page. Only the front stamp has a back to turn over to. Under Reduce Motion nothing
+ * the component writes each frame, each stamp stands on it at its own angle, and a stamp turns over on its own hinge,
+ * also written by the component with the side that is up. The 3D chain keeps its depth from the drum down to each face.
+ * Faces stay opaque, so nothing round the back shows through them; instead a veil of the page's own colour deepens by
+ * the `--shade` the component writes, so stamps turning away recede into the page. Under Reduce Motion nothing
  * animates here; the component jumps instead of turning.
  */
 .gp-ring {
@@ -104,25 +104,27 @@
   cursor: pointer;
 }
 
-/* The hinge a stamp turns over on, with a little overshoot, as card does. */
+/* The hinge a stamp turns over on; the component turns it. */
 .gp-ring-flip {
   position: absolute;
   inset: 0;
   transform-style: preserve-3d;
-  transition: transform 620ms var(--ease-spring);
 }
-.gp-ring-card.is-flipped .gp-ring-flip {
-  transform: rotateY(180deg);
-}
-[dir='rtl'] .gp-ring-card.is-flipped .gp-ring-flip {
-  transform: rotateY(-180deg);
-}
+/* A stamp turned away round the drum shows nothing of itself, as on the phone. */
 .gp-ring-face {
   position: absolute;
   inset: 0;
   margin: 0;
   -webkit-backface-visibility: hidden;
   backface-visibility: hidden;
+}
+/*
+ * A stamp turning over draws only the side that is up, switched as it passes edge on. A hidden back face alone is not
+ * enough there: a moving cover is a layer of its own, which some browsers would still show through a turned stamp.
+ */
+.gp-ring-flip[data-side='back'] > .gp-ring-face--front,
+.gp-ring-flip:not([data-side='back']) > .gp-ring-face--back {
+  visibility: hidden;
 }
 /* The veil reaches past the stamp's edge to take its light down with it. */
 .gp-ring-face--front::after {
@@ -133,15 +135,9 @@
   opacity: calc(var(--shade, 0) * var(--gp-ring-fade));
   pointer-events: none;
 }
-/* A stamp keeps its back a moment after leaving the front, long enough to finish turning face up. */
+/* The back lies the other way round on the hinge, so it reads the right way once the stamp is over. */
 .gp-ring-face--back {
-  visibility: hidden;
   transform: rotateY(180deg);
-  transition: visibility 0s linear 620ms;
-}
-.gp-ring-card.is-front .gp-ring-face--back {
-  visibility: visible;
-  transition-delay: 0s;
 }
 
 /* ---- the back of a stamp ------------------------------------------------------------ */
@@ -318,8 +314,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .gp-ring-flip,
-  .gp-ring-face--back,
   .gp-ring-dot,
   .gp-ring-stage.is-ready {
     transition: none;

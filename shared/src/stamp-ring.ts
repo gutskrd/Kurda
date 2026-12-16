@@ -8,6 +8,8 @@
 
 /** The fewest stamps that close the ring. */
 export const RING_CLOSES = 6;
+/** A turn this close to its stamp, in stamps, has ended to the eye, though its spring has a little way still to run. */
+export const RING_AT_REST = 0.01;
 /** An arc spaces its stamps as a ring of this many would. */
 export const RING_PLACES = 8;
 /** Beyond this angle a stamp has turned its face away; it is still drawn, showing its back, as a stamp on a drum would. */
@@ -85,6 +87,14 @@ export function ringSettle(position: number, velocity: number, count: number): n
   const coast = Math.max(-2, Math.min(2, velocity * 0.2));
   const to = Math.round(position + coast);
   return ringLoops(count) ? to : Math.max(0, Math.min(count - 1, to));
+}
+
+/**
+ * Whether a press at `position` catches a ring turning towards `target` (null when it is not turning). Only a turn
+ * still seen is caught; one already still to the eye is left to end, so a tap just after a swipe reaches its stamp.
+ */
+export function ringCatches(position: number, target: number | null): boolean {
+  return target !== null && Math.abs(position - target) > RING_AT_REST;
 }
 
 /** The target nearest `position` that shows stamp `index`, so a jump turns the short way round. */
