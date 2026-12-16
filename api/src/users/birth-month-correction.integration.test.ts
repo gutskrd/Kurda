@@ -72,6 +72,15 @@ describe.skipIf(!DATABASE_URL)('correcting a birth month from the console (integ
         [target],
       )
     ).rows;
+  // The console call's own entry is written by an onResponse hook after the reply has gone out, so wait for it to land.
+  const trailOnceLogged = async (target: string) => {
+    for (let tries = 0; tries < 40; tries++) {
+      const rows = await trail(target);
+      if (rows.some((r) => r.action.startsWith('PUT '))) return rows;
+      await new Promise((r) => setTimeout(r, 25));
+    }
+    return trail(target);
+  };
 
   beforeAll(async () => {
     app = buildApp(config);
@@ -113,7 +122,7 @@ describe.skipIf(!DATABASE_URL)('correcting a birth month from the console (integ
     expect(await me(adult)).toMatchObject({ ...to, minor: false });
     const from = bornYearsAgo(30);
     // the correction's own entry, then the console call that made it
-    expect(await trail(adult.id)).toEqual([
+    expect(await trailOnceLogged(adult.id)).toEqual([
       {
         action: 'user.birth_month.correct',
         before: { birthYear: from.birthYear, birthMonth: from.birthMonth },
