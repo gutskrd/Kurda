@@ -188,9 +188,10 @@ export class GdprService {
    * provider sign-in that never answered the question, or an account from before it was asked. Whether such a person
    * is a child cannot be known, so what the sign-in kept is not kept longer. Guests, whose age nobody asks, child
    * profiles and staff are left alone, and an account whose week began before the rule waits for NO_BIRTH_MONTH_LEGACY.
-   * Closed as an account found to be under 13 is; batched and idempotent, like the guest purge beside it.
+   * Closed as an account found to be under 13 is; batched and idempotent, like the guest purge beside it. The rule's
+   * dates can be given so a test stages them years back, where no other test's account can be swept.
    */
-  async purgeAgelessAccounts(now = new Date()): Promise<number> {
+  async purgeAgelessAccounts(now = new Date(), legacy: { before: Date; until: Date } = NO_BIRTH_MONTH_LEGACY): Promise<number> {
     const cutoff = new Date(now.getTime() - NO_BIRTH_MONTH_DAYS * 24 * 3_600_000);
     const due = await this.pool.query<{ id: string }>(
       `SELECT u.id FROM users u
@@ -199,7 +200,7 @@ export class GdprService {
           AND ($3::boolean OR COALESCE(u.claimed_from_guest_at, u.created_at) >= $2)
         ORDER BY u.created_at
         LIMIT 200`,
-      [cutoff, NO_BIRTH_MONTH_LEGACY.before, now >= NO_BIRTH_MONTH_LEGACY.until],
+      [cutoff, legacy.before, now >= legacy.until],
     );
     for (const row of due.rows) await this.closeNow(row.id, 'no_birth_month');
     return due.rows.length;

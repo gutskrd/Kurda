@@ -2,8 +2,8 @@
  * An account that never gives its birth month is closed a week after it was made, against real Postgres: a provider
  * sign-in that never answered goes through the same erase as any closing account, and nothing else does (an answered
  * one, a newer one, a guest, a child's profile, staff). A guest who became an account by a provider sign-in has the
- * week from then, and an account whose week began before the rule waits for its grace to end. Each run is made as of a
- * fixed moment around the rule's dates, with the accounts' times set to match.
+ * week from then, and an account whose week began before the rule waits for its grace to end. The rule's dates are
+ * staged years back, with the accounts' times set to match, so no run can sweep another test's accounts.
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { SignJWT, generateKeyPair, type JWTVerifyGetKey } from 'jose';
@@ -14,7 +14,10 @@ import { bornYearsAgo } from '../test/age.js';
 import { GdprService, NO_BIRTH_MONTH_DAYS, NO_BIRTH_MONTH_LEGACY } from './service.js';
 
 const DATABASE_URL = process.env.DATABASE_URL;
-const { before: RULE_START, until: GRACE_END } = NO_BIRTH_MONTH_LEGACY;
+// The real rule's month of grace, moved to a time before any other test's account was made.
+const RULE_START = new Date('2010-03-01T00:00:00Z');
+const GRACE_END = new Date(RULE_START.getTime() + (NO_BIRTH_MONTH_LEGACY.until.getTime() - NO_BIRTH_MONTH_LEGACY.before.getTime()));
+const LEGACY = { before: RULE_START, until: GRACE_END };
 /** `days` (and `minutes`) after `from`. */
 const after = (from: Date, days: number, minutes = 0): Date => new Date(from.getTime() + days * 86_400_000 + minutes * 60_000);
 
@@ -101,7 +104,7 @@ describe.skipIf(!DATABASE_URL)('accounts that never give a birth month (integrat
     expect((await state(silent)).sessions).toBeGreaterThan(0);
 
     const now = after(RULE_START, NO_BIRTH_MONTH_DAYS + 1);
-    expect(await gdpr.purgeAgelessAccounts(now)).toBeGreaterThanOrEqual(1);
+    expect(await gdpr.purgeAgelessAccounts(now, LEGACY)).toBeGreaterThanOrEqual(1);
 
     // closed as any account is: address scrubbed, the provider unlinked, every session ended
     const gone = await state(silent);
@@ -112,7 +115,7 @@ describe.skipIf(!DATABASE_URL)('accounts that never give a birth month (integrat
     for (const kept of [answered, recent, staff, guest, childId]) expect((await state(kept)).closed, kept).toBe(false);
 
     // run again, nothing more of these goes
-    await gdpr.purgeAgelessAccounts(now);
+    await gdpr.purgeAgelessAccounts(now, LEGACY);
     for (const kept of [answered, recent, staff, guest, childId]) expect((await state(kept)).closed, kept).toBe(false);
   });
 
@@ -125,10 +128,10 @@ describe.skipIf(!DATABASE_URL)('accounts that never give a birth month (integrat
     const claimedAt = after(RULE_START, 1);
     await pool.query(`UPDATE users SET created_at = $2, claimed_from_guest_at = $3 WHERE id = $1`, [guest, after(claimedAt, -30), claimedAt]);
 
-    await gdpr.purgeAgelessAccounts(after(claimedAt, NO_BIRTH_MONTH_DAYS - 1));
+    await gdpr.purgeAgelessAccounts(after(claimedAt, NO_BIRTH_MONTH_DAYS - 1), LEGACY);
     expect((await state(guest)).closed).toBe(false);
 
-    await gdpr.purgeAgelessAccounts(after(claimedAt, NO_BIRTH_MONTH_DAYS + 1));
+    await gdpr.purgeAgelessAccounts(after(claimedAt, NO_BIRTH_MONTH_DAYS + 1), LEGACY);
     expect((await state(guest)).closed).toBe(true);
   });
 
@@ -142,18 +145,17 @@ describe.skipIf(!DATABASE_URL)('accounts that never give a birth month (integrat
     const first = await provider('first');
     await madeAt(first, RULE_START);
 
-    await gdpr.purgeAgelessAccounts(after(RULE_START, NO_BIRTH_MONTH_DAYS, -1));
+    await gdpr.purgeAgelessAccounts(after(RULE_START, NO_BIRTH_MONTH_DAYS, -1), LEGACY);
     for (const id of [legacy, lastOld, first]) expect((await state(id)).closed, id).toBe(false);
 
-    await gdpr.purgeAgelessAccounts(after(RULE_START, NO_BIRTH_MONTH_DAYS, 1));
+    await gdpr.purgeAgelessAccounts(after(RULE_START, NO_BIRTH_MONTH_DAYS, 1), LEGACY);
     expect((await state(first)).closed).toBe(true);
     for (const id of [legacy, lastOld]) expect((await state(id)).closed, id).toBe(false);
 
-    await gdpr.purgeAgelessAccounts(after(GRACE_END, 0, -1));
+    await gdpr.purgeAgelessAccounts(after(GRACE_END, 0, -1), LEGACY);
     for (const id of [legacy, lastOld]) expect((await state(id)).closed, id).toBe(false);
 
-    // Every account from before the rule may go now, other tests' leftovers too, so the batches run until none is left.
-    while ((await gdpr.purgeAgelessAccounts(GRACE_END)) > 0);
+    await gdpr.purgeAgelessAccounts(GRACE_END, LEGACY);
     for (const id of [legacy, lastOld]) expect((await state(id)).closed, id).toBe(true);
   });
 });
