@@ -386,6 +386,16 @@ describe('a post in the chain', () => {
 });
 
 describe('the wall', () => {
+  // An adult, whose wall opens on For you; a younger reader's newest-first wall is tested with the Home screen.
+  let reader = testAuth.user;
+  beforeEach(() => {
+    reader = testAuth.user;
+    testAuth.user = { ...reader, knownAdult: true };
+  });
+  afterEach(() => {
+    testAuth.user = reader;
+  });
+
   it('drops a deleted post at once, and every repost of it', async () => {
     testAuth.client = fakeClient({
       'GET /feed?section=all&sort=foryou&limit=8': ok({

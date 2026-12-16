@@ -80,7 +80,6 @@ describe('the admin’s navigation', () => {
       'Feedback',
       'Playbook',
       'Safety reviews',
-      'Access log',
       'My security',
     ]);
     const nav = screen.getAllByRole('navigation', { name: 'Admin pages' })[0]!;
