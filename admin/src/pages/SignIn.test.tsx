@@ -11,6 +11,7 @@ import { getRefreshToken, getToken, setToken } from '../api';
 import { AuthProvider } from '../auth';
 import { failure, fakeApi, json, on, type Route } from '../test/fetch';
 import { renderUi } from '../test/render';
+import { installChallengeWidget, placed, removeChallengeWidget, widgetSays } from '../test/challengeWidget';
 import { SignIn } from './SignIn';
 
 const session = (over: Record<string, unknown> = {}): Route =>
@@ -175,6 +176,64 @@ describe('the password, under its email', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Forgot password' }));
     expect(await said('status')).toHaveTextContent('If that account exists, a password-reset link has been sent.');
     expect(api.calls.find((c) => c.path === '/auth/request-password-reset')?.body).toEqual({ email: 'rojda@hevalo.app' });
+  });
+});
+
+describe('the human check, which the server asks for after a few wrong tries and for a reset link', () => {
+  afterEach(removeChallengeWidget);
+
+  const loginBody = (api: ReturnType<typeof fakeApi>): Record<string, unknown> => api.calls.find((c) => c.path === '/admin/auth/login')!.body as Record<string, unknown>;
+
+  it('runs out of sight on the password step and sends its token with the sign-in, a fresh one each try', async () => {
+    const widget = installChallengeWidget();
+    const { api } = show(false, on('POST', '/admin/auth/login', failure(401, 'INVALID_CREDENTIALS', 'invalid email or password')));
+    await toPassword();
+    await waitFor(() => expect(placed.length).toBeGreaterThan(0));
+    expect(placed.at(-1)!.options).toMatchObject({ sitekey: 'test-site-key', action: 'login', appearance: 'interaction-only', theme: 'dark' });
+    widgetSays('callback', 'tok-a');
+    await userEvent.type(screen.getByLabelText('Password'), 'wrong{Enter}');
+    expect(await said('alert')).toHaveTextContent('That email and password don’t match.');
+    expect(loginBody(api).captchaToken).toBe('tok-a');
+    expect(widget.reset).toHaveBeenCalled();
+  });
+
+  it('asks for the check to be finished when the server wants it after a few wrong tries', async () => {
+    installChallengeWidget();
+    show(false, on('POST', '/admin/auth/login', failure(403, 'CAPTCHA_REQUIRED', 'complete the challenge to sign in', { captchaRequired: true })));
+    await toPassword();
+    await waitFor(() => expect(placed.length).toBeGreaterThan(0));
+    widgetSays('callback', 'tok-b');
+    await userEvent.type(screen.getByLabelText('Password'), 'right{Enter}');
+    expect(await said('alert')).toHaveTextContent('After a few wrong tries Hevalo first checks that a person is signing in.');
+  });
+
+  it('says the check could not run in this browser when it cannot load, rather than a wrong password', async () => {
+    installChallengeWidget(() => undefined);
+    const { api } = show(false, on('POST', '/admin/auth/login', failure(403, 'CAPTCHA_REQUIRED', 'complete the challenge to sign in', { captchaRequired: true })));
+    await userEvent.type(await toPassword(), 'right{Enter}');
+    expect(await said('alert')).toHaveTextContent('The safety check couldn’t run in this browser.');
+    expect(loginBody(api)).not.toHaveProperty('captchaToken');
+  });
+
+  it('sends a reset link with the check’s token', async () => {
+    installChallengeWidget();
+    const { api } = show(false, on('POST', '/auth/request-password-reset', json({ ok: true })));
+    await toPassword();
+    await waitFor(() => expect(placed.length).toBeGreaterThan(0));
+    widgetSays('callback', 'tok-c');
+    await userEvent.click(screen.getByRole('button', { name: 'Forgot password' }));
+    expect(await said('status')).toHaveTextContent('If that account exists, a password-reset link has been sent.');
+    expect(api.calls.find((c) => c.path === '/auth/request-password-reset')?.body).toEqual({ email: 'rojda@hevalo.app', captchaToken: 'tok-c' });
+  });
+
+  it('says so instead of claiming a reset link went out when the check cannot run', async () => {
+    installChallengeWidget(() => undefined);
+    const { api } = show(false, on('POST', '/auth/request-password-reset', json({ ok: true })));
+    await toPassword();
+    await waitFor(() => expect(placed.length).toBeGreaterThan(0));
+    await userEvent.click(screen.getByRole('button', { name: 'Forgot password' }));
+    expect(await said('alert')).toHaveTextContent('The safety check couldn’t run in this browser.');
+    expect(api.calls.some((c) => c.path === '/auth/request-password-reset')).toBe(false);
   });
 });
 

@@ -6,6 +6,7 @@ import { hasSession, useAuth } from '../auth';
 import { SessionProvider, sessionFrom, type AdminSession } from '../session';
 import { Banner, Button, Icon, clockTime, describeError, errorLine, reducedMotion, useCountdown } from '../ui';
 import { Companion, HAPPY_MS } from '../brand/Companion';
+import { useChallenge } from '../challenge';
 
 /**
  * Signing in, one step at a time on one card turning like a wheel: email, password, the 2FA code or its setup, then
@@ -25,11 +26,19 @@ export function emailProblem(value: string): string | null {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v) ? null : 'Enter the whole email address, like name@hevalo.app.';
 }
 
+/** The human check could not run in this browser, so the server cannot be shown a person is here. */
+const CHECK_BROKEN = 'The safety check couldn’t run in this browser. Check the connection and let this site’s check through any content blocker, then try again.';
+
 /** Why a sign-in did not go through, in words that say what to do next and how long to wait. */
-export function signInProblem(err: unknown): string {
+export function signInProblem(err: unknown, checkBroken = false): string {
   if (err instanceof ApiError && err.code === 'INVALID_CREDENTIALS') return 'That email and password don’t match. Check both and try again.';
   if (err instanceof ApiError && err.code === 'LOGIN_VERIFICATION_REQUIRED') {
     return 'This sign-in was held back for a safety check. Try again later, or from the network you usually use. If it keeps happening, ask whoever runs Hevalo.';
+  }
+  if (err instanceof ApiError && err.code === 'CAPTCHA_REQUIRED') {
+    return checkBroken
+      ? CHECK_BROKEN
+      : 'After a few wrong tries Hevalo first checks that a person is signing in. Finish the check above if it shows, then sign in again.';
   }
   if (err instanceof ApiError && err.status === 429) return describeError(err).message;
   return errorLine(err, 'signing in');
@@ -148,8 +157,8 @@ export function SignIn({ warm, children }: { warm: () => Promise<unknown>; child
         email={email.trim()}
         onStatus={setFace}
         onChangeEmail={() => go('email', true)}
-        onSignIn={async (password, remember) => {
-          await login(email.trim(), password, remember);
+        onSignIn={async (password, remember, captchaToken) => {
+          await login(email.trim(), password, remember, captchaToken);
           localStorage.setItem(RETURNING_KEY, '1');
           fresh.current = true;
           void check();
@@ -426,9 +435,10 @@ function PasswordStep({
   email: string;
   onStatus: (s: CompanionStatus) => void;
   onChangeEmail: () => void;
-  onSignIn: (password: string, remember: boolean) => Promise<void>;
+  onSignIn: (password: string, remember: boolean, captchaToken?: string) => Promise<void>;
 }): React.JSX.Element {
   const id = useId();
+  const challenge = useChallenge('login');
   const input = useRef<HTMLInputElement>(null);
   const [password, setPassword] = useState('');
   const [remember, setRemember] = useState(true);
@@ -463,23 +473,34 @@ function PasswordStep({
     setBusy(true);
     setError(null);
     setNote(null);
+    const captchaToken = await challenge.token();
     try {
-      await onSignIn(password, remember);
+      await onSignIn(password, remember, captchaToken ?? undefined);
     } catch (err) {
       if (err instanceof ApiError && err.status === 429) setPausedUntil(Date.now() + (err.retryAfterSec ?? 60) * 1000);
-      setError(signInProblem(err));
+      setError(signInProblem(err, challenge.present && !captchaToken));
       setBusy(false);
+    } finally {
+      challenge.spend();
     }
   }
 
   async function forgot(): Promise<void> {
     setError(null);
     setNote(null);
+    // The server answers a missing check as it answers success, so a check that could not run is said here instead.
+    const captchaToken = await challenge.token();
+    if (challenge.present && !captchaToken) {
+      setError(CHECK_BROKEN);
+      return;
+    }
     try {
-      await api('/auth/request-password-reset', { method: 'POST', body: { email } });
+      await api('/auth/request-password-reset', { method: 'POST', body: { email, ...(captchaToken ? { captchaToken } : {}) } });
       setNote('If that account exists, a password-reset link has been sent.');
     } catch (err) {
       setError(errorLine(err, 'the reset link'));
+    } finally {
+      challenge.spend();
     }
   }
 
@@ -544,6 +565,8 @@ function PasswordStep({
           Forgot password
         </button>
       </div>
+
+      {challenge.box}
 
       {error && (
         <div className="login-msg error" role="alert">
