@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { checkUsername, type CompanionStatus } from '@kurda/shared';
+import { checkUsername, isBelowMinimumAge, type CompanionStatus } from '@kurda/shared';
 import { useAuth } from '../auth/AuthProvider';
 import { AuthCard } from '../auth/AuthCard';
 import { arrivalPause, holdArrival } from '../auth/arrival';
@@ -56,8 +56,13 @@ export function Register(): React.JSX.Element {
   const [inside, setInside] = useState(false);
   const held = useRef<(() => void) | null>(null);
   useEffect(() => () => held.current?.(), []);
-  // Solved while the form is filled in, so the account is asked for without a wait.
-  const challenge = useChallenge(claiming ? 'claim' : 'signup');
+  /*
+   * The human check, a third party's, starts only once a birth month of 13 or over is chosen, so nothing is fetched for
+   * a child, and is solved while the rest is filled in. The server still asks its token of every sign-up.
+   */
+  const born = birthMonthOf(birth);
+  const oldEnough = born !== null && !isBelowMinimumAge({ year: born.birthYear, month: born.birthMonth });
+  const challenge = useChallenge(claiming ? 'claim' : 'signup', oldEnough);
 
   async function submit(e: React.FormEvent): Promise<void> {
     e.preventDefault();

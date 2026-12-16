@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Platform, StyleSheet, View } from 'react-native';
+import { MIN_SIGNUP_AGE } from '@kurda/shared';
 import { Text } from '../../theme/Text';
 import { radii, spacing, typography } from '../../theme/tokens';
 import { ClayButton } from '../../theme/glass';
@@ -53,13 +54,14 @@ export function ClaimAccountScreen({
   const { colors } = useTheme();
   const dir = useDirection();
   const { t, locale } = useI18n();
-  const challenge = useChallenge('claim');
   const [username, setUsername] = useState(user?.username ?? '');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   // Unset until the ruler moves, so an age is never chosen for someone who only taps on.
   const [age, setAge] = useState<number | null>(null);
   const [month, setMonth] = useState<number | null>(null);
+  // The human check, a third party's, runs only for an age that may have an account, so nothing is fetched for a child.
+  const challenge = useChallenge('claim', { active: age !== null && age >= MIN_SIGNUP_AGE });
   const [mayHaveAccount, setMayHaveAccount] = useState(false);
   // Apple's button where available, and both sign-in sheets, as on the sign-in screen.
   const { appleAvailable, onApple, onGoogle } = useSocialSignIn();

@@ -23,8 +23,9 @@ import { LoginScreen } from './LoginScreen';
 import { useSignUpSteps } from './signUpSteps';
 
 /*
- * The human check on the phone’s ways in: it rides along with Create, Send reset link and, once the server asks for it,
- * Sign in; and when it could not run, the person is told so rather than left with a refusal that names nothing.
+ * The human check on the phone’s ways in: it rides along with Create, for an age that may have an account, Send reset
+ * link and, once the server asks for it, Sign in; and when it could not run, the person is told so rather than left
+ * with a refusal that names nothing.
  */
 
 patchReactNativeWeb({ reduceMotion: true });
@@ -51,14 +52,14 @@ function SignUp() {
   return <StepFlow steps={steps} notice={notice} onFinish={() => undefined} />;
 }
 
-/** Answers every sign-up question up to the review. */
-async function toReview(): Promise<void> {
+/** Answers every sign-up question up to the review, giving `age` on the ruler. */
+async function toReview(age = 34): Promise<void> {
   renderWithProviders(<SignUp />);
   fireEvent.change(screen.getByTestId('username'), { target: { value: 'rojda_k' } });
   await press(en['common.continue']);
   expect(await screen.findByRole('slider')).toBeTruthy();
   act(() => {
-    fireEvent.scroll(screen.getByTestId('age-ruler-scroll'), { target: { scrollLeft: offsetForAge(34, ageRange().min) } });
+    fireEvent.scroll(screen.getByTestId('age-ruler-scroll'), { target: { scrollLeft: offsetForAge(age, ageRange().min) } });
   });
   await press(en['common.continue']);
   fireEvent.click(await screen.findByRole('radio', { name: 'March' }));
@@ -78,6 +79,15 @@ describe('the check when signing up', () => {
     act(() => pageSays({ kind: 'token', token: 'pass-1' }));
     await press(en['auth.register.submit']);
     await waitFor(() => expect(auth.register).toHaveBeenCalledWith(expect.objectContaining({ captchaToken: 'pass-1' })));
+  });
+
+  it('never runs for an age under 13, whose answer the server refuses without it', async () => {
+    auth.register.mockResolvedValue({ message: 'too young', code: 'UNDER_MINIMUM_AGE' });
+    await toReview(12);
+    expect(pageShown()).toBeNull();
+    await press(en['auth.register.submit']);
+    await waitFor(() => expect(auth.stopForAge).toHaveBeenCalledWith('refused'));
+    expect(auth.register.mock.calls[0]![0]).not.toHaveProperty('captchaToken');
   });
 
   it('says the check did not go through when it could not run and the server refused', async () => {
