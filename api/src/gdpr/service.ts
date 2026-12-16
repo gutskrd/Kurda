@@ -44,6 +44,9 @@ export const EXPORT_KEPT_DAYS = 7;
 /** Days an account may go without a birth month before it is closed (`purgeAgelessAccounts`). */
 export const NO_BIRTH_MONTH_DAYS = 7;
 
+/** An account whose week began `before` this rule shipped is closed only from `until`, so none goes on the first run. */
+export const NO_BIRTH_MONTH_LEGACY = { before: new Date('2026-12-17T00:00:00Z'), until: new Date('2027-01-16T00:00:00Z') } as const;
+
 /**
  * Cancels a deletion still in its grace period, since the app and the notice promise that signing in again keeps the
  * account. Every sign-in path calls this before issuing a session. True when there was a deletion to cancel.
@@ -184,8 +187,8 @@ export class GdprService {
    * Closes the accounts with no birth month NO_BIRTH_MONTH_DAYS after they were made, or after a guest became one: a
    * provider sign-in that never answered the question, or an account from before it was asked. Whether such a person
    * is a child cannot be known, so what the sign-in kept is not kept longer. Guests, whose age nobody asks, child
-   * profiles and staff are left alone. Closed as an account found to be under 13 is; batched and idempotent, like the
-   * guest purge beside it.
+   * profiles and staff are left alone, and an account whose week began before the rule waits for NO_BIRTH_MONTH_LEGACY.
+   * Closed as an account found to be under 13 is; batched and idempotent, like the guest purge beside it.
    */
   async purgeAgelessAccounts(now = new Date()): Promise<number> {
     const cutoff = new Date(now.getTime() - NO_BIRTH_MONTH_DAYS * 24 * 3_600_000);
@@ -193,9 +196,10 @@ export class GdprService {
       `SELECT u.id FROM users u
         WHERE u.birth_year IS NULL AND NOT u.guest AND u.kind <> 'child' AND cardinality(u.roles) = 0 AND u.deleted_at IS NULL
           AND COALESCE(u.claimed_from_guest_at, u.created_at) < $1
+          AND ($3::boolean OR COALESCE(u.claimed_from_guest_at, u.created_at) >= $2)
         ORDER BY u.created_at
         LIMIT 200`,
-      [cutoff],
+      [cutoff, NO_BIRTH_MONTH_LEGACY.before, now >= NO_BIRTH_MONTH_LEGACY.until],
     );
     for (const row of due.rows) await this.closeNow(row.id, 'no_birth_month');
     return due.rows.length;
