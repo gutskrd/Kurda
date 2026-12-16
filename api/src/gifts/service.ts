@@ -27,6 +27,7 @@ import {
 import { AppError } from '../plugins/errors.js';
 import { assertUnrestricted } from '../moderation/restrictions.js';
 import { assertParentalAllowed, parentalAllows } from '../parental/supervision.js';
+import { watchGiftsToMinors } from './watch.js';
 import { assertEconomyNotHeld } from '../economy/standing.js';
 import { canonicalPair } from '../friends/pair.js';
 import type { FriendService } from '../friends/service.js';
@@ -171,6 +172,8 @@ interface GiftViews {
  *   pass.
  * - From the gift bag as from Zêr, under every rule above; the bag is the only thing a bag's gifts can leave by.
  * - Neither from Zêr nor from the bag while a parent has switched a teen's purchases off (403 PARENTAL_BLOCKED).
+ * - An adult's gifts to minors outside their family are watched after the commit (watch.ts): a pattern opens a case
+ *   for staff, and the gift goes all the same.
  * - Hevalo+ bought as a gift (plus/plus-gifts.ts) only from the bag, one at a time to one person in a chat, and under its
  *   own rules besides: never to a child's profile, to someone under 18 only from their parent, five a day, and no more
  *   gifted time waiting for anyone than two years. Its time lands on their membership in the send's transaction.
@@ -284,6 +287,10 @@ export class GiftService {
         .catch((err) => this.deps.log?.warn({ err, batchId: settled.batchId }, 'a gift was given but telling people failed'));
       // the giving badge counts it from the gifts table; best-effort
       await this.deps.badges?.onGiftSent(fromId).catch(() => undefined);
+      // an adult's gifts to minors outside their family alert staff; the gift has gone whatever this finds
+      await watchGiftsToMinors(this.pool, fromId, settled.batchId).catch((err) =>
+        this.deps.log?.warn({ err, batchId: settled.batchId }, 'a gift was given but the watch on gifts to minors failed'),
+      );
     }
 
     const [balance, freeGifts, bag] = await Promise.all([
