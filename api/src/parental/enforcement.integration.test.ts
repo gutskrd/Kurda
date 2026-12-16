@@ -320,6 +320,29 @@ describe.skipIf(!DATABASE_URL || !REDIS_URL)('parental switches at every write (
     expect(sent).toEqual(['device']);
   });
 
+  it('holds a resting teen’s letters for the next day and drops their other pushes, parental news too', async () => {
+    const midnight = new Date(`${localDay(new Date(Date.now() + 86_400_000), 'UTC')}T00:00:00.000Z`);
+    expect(await pushMutedByParent(pool, resting.id, { category: 'letters', data: { kind: 'letter' } })).toEqual(midnight);
+    expect(await pushMutedByParent(pool, resting.id, { category: 'friends', data: { kind: 'parental_changed' } })).toEqual(midnight);
+    const push = new PushService(
+      { recipient: async () => ({ devices: [{ token: 'device', platform: 'ios' }], locale: 'en', timeZone: 'UTC' }), prune: async () => 0 } as never,
+      { send: async () => ({ sent: 1, invalidTokens: [] }) } as never,
+      undefined,
+      (userId, notification) => pushMutedByParent(pool, userId, notification),
+    );
+    expect(await push.deliver(resting.id, { category: 'letters', title: 'A letter', body: 'A bird landed.', data: { kind: 'letter' } })).toEqual({
+      sent: 0,
+      pruned: 0,
+      suppressed: true,
+      heldUntil: midnight,
+    });
+    expect(await push.deliver(resting.id, { category: 'friends', title: 'Changed', body: 'Changed.', data: { kind: 'parental_changed' } })).toEqual({
+      sent: 0,
+      pruned: 0,
+      suppressed: true,
+    });
+  });
+
   it('lets no old request bring a switched-off teen back into a group or make a friend for them', async () => {
     const owner = await person(15);
     const groupId = await groupOf(owner);

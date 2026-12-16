@@ -18,7 +18,7 @@ export interface DeliveryReport {
   pruned: number;
   /** True when preferences/quiet hours blocked delivery at send time. */
   suppressed?: boolean;
-  /** For a push held by quiet hours to go when they end (`HELD_IN_QUIET`): when that is. */
+  /** For a push held by quiet hours or a parent's rest to go when they end (`HELD_IN_QUIET`): when that is. */
   heldUntil?: Date;
 }
 
@@ -34,8 +34,8 @@ const FRESH_FOR: Partial<Record<NotificationCategory, number>> = {
 };
 
 /**
- * Categories whose push waits for quiet hours to end instead of being dropped: a letter is a person writing to you,
- * while a reminder or badge news is worthless the next morning.
+ * Categories whose push waits for quiet hours, or a parent's rest, to end instead of being dropped: a letter is a person
+ * writing to you, while a reminder or badge news is worthless the next morning.
  */
 export const HELD_IN_QUIET: ReadonlySet<NotificationCategory> = new Set(['letters']);
 
@@ -71,8 +71,11 @@ export function redisNudgeCap(redis: Pick<Redis, 'multi'>, limit = DAILY_NUDGES)
   };
 }
 
-/** Whether something other than the person's own settings keeps a push from them: a parent's switch (parental/supervision.ts). */
-export type PushMute = (userId: string, notification: Notification) => Promise<boolean>;
+/**
+ * Whether something other than the person's own settings keeps a push from them: true for a parent's switch, and the
+ * end of the rest while a parent's bedtime or daily limit pauses Hevalo (parental/supervision.ts).
+ */
+export type PushMute = (userId: string, notification: Notification) => Promise<boolean | Date>;
 
 /** The delivery-time preference gate. */
 export interface NotificationGate {
@@ -103,7 +106,11 @@ export class PushService {
       return { sent: 0, pruned: 0, suppressed: true, ...(heldUntil ? { heldUntil } : {}) };
     }
     // a teen whose parent switched letters, messages, games or friends off is not pushed about them; the inbox keeps it
-    if (this.muted && (await this.muted(userId, notification))) return { sent: 0, pruned: 0, suppressed: true };
+    const muted = this.muted ? await this.muted(userId, notification) : false;
+    if (muted instanceof Date) {
+      return { sent: 0, pruned: 0, suppressed: true, ...(HELD_IN_QUIET.has(notification.category) ? { heldUntil: muted } : {}) };
+    }
+    if (muted) return { sent: 0, pruned: 0, suppressed: true };
 
     const { devices, locale, timeZone } = await this.tokens.recipient(userId);
     if (devices.length === 0) return { sent: 0, pruned: 0 };

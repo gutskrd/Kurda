@@ -12,7 +12,7 @@ import {
 } from '@kurda/shared';
 import type { PublicUrl } from '../cosmetics/access.js';
 import { loadAuthors, unknownAuthor, type Author } from '../social/authors.js';
-import { writtenForSql } from '../users/age.js';
+import { isNotKnownAdultUser, writtenForSql } from '../users/age.js';
 import { notBlockedSql } from '../friends/blocked.js';
 import { postGiftsFor } from '../gifts/posts.js';
 import { pictureStateSql } from '../media/postMedia.js';
@@ -251,6 +251,7 @@ export class FeedService {
   /**
    * One page of the wall and where the next starts (`next`, null at the wall's end). `olderFrom` is where on this page
    * For you's last days end and the older posts begin, for the apps' "all caught up" line; null when that is not here.
+   * A reader not known to be an adult, whose wall opens newest first, is given the same line there (`recentEnd`).
    * Builds from before cursors send an offset instead, which every order but For you still follows.
    */
   async page(viewerId: string | null, opts: FeedPageOptions = {}): Promise<FeedPage | null> {
@@ -277,10 +278,25 @@ export class FeedService {
       rows = (await this.pool.query<PagedRow>(feedSql(sort), [wall.section, wall.dbType, limit, from, viewerId, since])).rows;
       next = rows.length === limit ? { k: 'n', n: from + rows.length } : null;
     } else {
-      rows = await this.inTime(sort, wall, limit, cursor?.k === 't' ? cursor : null, cursor ? 0 : offset);
+      const after = cursor?.k === 't' ? cursor : null;
+      rows = await this.inTime(sort, wall, limit, after, cursor ? 0 : offset);
       next = rows.length === limit ? pastLast(rows) : null;
+      if (sort === 'newest' && viewerId) olderFrom = await this.recentEnd(rows, after, viewerId, opts.now ?? new Date());
     }
     return { items: await this.hydrate(rows, viewerId, publicUrl), next: next && encodeCursor(next), olderFrom };
+  }
+
+  /**
+   * Where on a page of the newest-first wall the posts of For you's last days end, for a reader not known to be an
+   * adult, whom the apps ask to rest there; null for anyone else, and when the end is not on this page.
+   */
+  private async recentEnd(rows: readonly PagedRow[], after: { at: string } | null, viewerId: string, now: Date): Promise<number | null> {
+    // A post's time key carries microseconds, so the window's start is written to the same length to compare as text.
+    const since = new Date(now.getTime() - WINDOW_DAYS * 86_400_000).toISOString().replace('Z', '000Z');
+    const at = rows.findIndex((r) => r.at_key <= since);
+    // With nothing recent before it, on this page or the one before, there is nothing to be caught up on.
+    if (at < 0 || (at === 0 && !(after && after.at > since))) return null;
+    return (await isNotKnownAdultUser(this.pool, viewerId)) ? at : null;
   }
 
   /** The posts of one page, for callers that page by offset alone. */

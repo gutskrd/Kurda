@@ -162,6 +162,7 @@ export const en = {
   'feed.sort.discussed': 'Most discussed',
   'feed.sort.discussedHint': 'Most comments',
   'feed.sort.clear': 'Back to For you',
+  'feed.sort.clearNewest': 'Back to Newest',
   'feed.caughtUp.title': 'You’re all caught up',
   'feed.caughtUp.body': 'You’ve seen the latest posts. Older ones follow below.',
   'feed.caughtUp.lesson': 'Older posts follow below. Today’s lesson is still waiting.',
@@ -3875,6 +3876,7 @@ export const en = {
   'notifications.quietHours': 'Quiet hours',
   'notifications.enableQuietHours': 'Turn on quiet hours',
   'notifications.quietHoursHelp': 'We won’t send notifications during these hours.',
+  'notifications.night': 'Notifications always stay silent at night, from {from} to {to}.',
   'notifications.quietFrom': 'From',
   'notifications.quietTo': 'To',
 

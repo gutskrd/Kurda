@@ -21,7 +21,8 @@ import {
 /**
  * Which notification categories the reader gets, and quiet hours (`GET`/`PUT /me/notification-prefs`). Each control
  * moves at once and saves on change (lib/optimistic.ts), sending only what differs from what the server has; a failure
- * puts the controls back and says why.
+ * puts the controls back and says why. News and offers are for known adults alone, and anyone else is told the night
+ * their age keeps quiet.
  */
 export function NotificationPrefsCard(): React.JSX.Element {
   const { client, user } = useAuth();
@@ -35,6 +36,8 @@ export function NotificationPrefsCard(): React.JSX.Element {
     category === 'streak' && daily ? t('notifications.pref.dailyStreak') : t(CATEGORY_LABEL[category]);
   const hint = (category: NotificationCategory): React.JSX.Element | null =>
     category === 'streak' && daily ? <span className="section-toggle-hint">{t('notifications.pref.dailyStreakHint')}</span> : null;
+  // the server refuses offers to anyone else
+  const categories = NOTIFICATION_CATEGORIES.filter((category) => category !== 'marketing' || user?.knownAdult === true);
   const [loaded, setLoaded] = useState<NotificationPrefs | null>(null);
   /*
    * The error itself rather than its message, so the effect below needs no translator (and does not refetch on a
@@ -94,7 +97,7 @@ export function NotificationPrefsCard(): React.JSX.Element {
         <SkeletonRegion label={t('common.loading')}>
           <div aria-hidden="true">
             <ul className="section-toggles">
-              {NOTIFICATION_CATEGORIES.map((category) => (
+              {categories.map((category) => (
                 <li key={category}>
                   <span className="section-toggle">
                     <Skeleton w={17} h={17} radius={4} style={{ marginTop: 3, flex: 'none' }} />
@@ -123,7 +126,7 @@ export function NotificationPrefsCard(): React.JSX.Element {
       ) : (
         <>
           <ul className="section-toggles">
-            {NOTIFICATION_CATEGORIES.map((category) => (
+            {categories.map((category) => (
               <li key={category}>
                 <label className="section-toggle">
                   <input
@@ -146,6 +149,11 @@ export function NotificationPrefsCard(): React.JSX.Element {
           <p className="muted" style={{ fontSize: 'var(--text)', marginTop: 0, marginBottom: 10 }}>
             {t('notifications.quietHoursHelp')}
           </p>
+          {prefs.night && (
+            <p className="muted" style={{ fontSize: 'var(--text)', marginTop: 0, marginBottom: 10 }}>
+              {t('notifications.night', { from: formatMinute(prefs.night.startMin), to: formatMinute(prefs.night.endMin) })}
+            </p>
+          )}
 
           <label className="section-toggle" style={{ paddingTop: 0 }}>
             <input

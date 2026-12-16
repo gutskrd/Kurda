@@ -1,7 +1,9 @@
 /**
- * Pure notification preference logic. A push needs its category on and a moment outside quiet hours. The gate runs at
- * delivery, so a change applies to sends already queued. Marketing defaults off: opt-in only. A letter's push is not
- * dropped in quiet hours but waits for them to end (`minutesToQuietEnd`, push/service.ts), going then if still news.
+ * Pure notification preference logic. A push needs its category on and a moment outside quiet hours: the person's own,
+ * and for anyone not known to be an adult the night their age keeps quiet (`minorNight`). The gate runs at delivery, so
+ * a change applies to sends already queued. Marketing defaults off: opt-in only, and for known adults alone. A letter's
+ * push is not dropped in quiet hours but waits for them to end (`minutesToQuietEnd`, push/service.ts), going then if
+ * still news.
  */
 
 export const NOTIFICATION_CATEGORIES = ['streak', 'friends', 'games', 'events', 'marketing', 'progress', 'letters', 'messages', 'garden'] as const;
@@ -24,6 +26,28 @@ export interface NotificationPrefs {
   /** Minutes-of-day [0,1440). null/null = no quiet hours. May wrap midnight. */
   quietStartMin: number | null;
   quietEndMin: number | null;
+}
+
+/** A stretch of the day from `startMin` up to `endMin`, minutes-of-day [0,1440), which may wrap midnight. */
+export interface QuietWindow {
+  startMin: number;
+  endMin: number;
+}
+
+/**
+ * The nights no push reaches someone not known to be an adult, in their own time zone: from 21:00 below 16, from 22:00
+ * at 16 and 17, until 07:00. A rule of their age rather than a setting; their own quiet hours hold pushes as well.
+ */
+export const NIGHT_UNDER_16: QuietWindow = { startMin: 21 * 60, endMin: 7 * 60 };
+export const NIGHT_16_17: QuietWindow = { startMin: 22 * 60, endMin: 7 * 60 };
+
+/**
+ * The night that holds a person's pushes: none for a known adult, the later one for a teen known to be 16 or 17, and the
+ * earlier one for everyone else, an account whose age is not known included.
+ */
+export function minorNight(age: { knownAdult: boolean; sixteenOrOver: boolean }): QuietWindow | null {
+  if (age.knownAdult) return null;
+  return age.sixteenOrOver ? NIGHT_16_17 : NIGHT_UNDER_16;
 }
 
 /**
@@ -59,23 +83,42 @@ export function minuteOfDayInTz(now: Date, timeZone: string): number {
   return (hour % 24) * 60 + minute;
 }
 
-/** Whether `minute` falls in the quiet window, handling a midnight wrap. */
-export function inQuietHours(prefs: NotificationPrefs, minute: number): boolean {
-  const { quietStartMin: start, quietEndMin: end } = prefs;
-  if (start === null || end === null) return false;
-  if (start === end) return false; // empty window
+/** Whether `minute` falls in `window`, handling a midnight wrap; a window that starts where it ends is empty. */
+export function inWindow(window: QuietWindow, minute: number): boolean {
+  const { startMin: start, endMin: end } = window;
+  if (start === end) return false;
   return start < end ? minute >= start && minute < end : minute >= start || minute < end;
 }
 
-/** Category enabled and not currently in quiet hours. */
-export function allows(prefs: NotificationPrefs, category: NotificationCategory, minute: number): boolean {
-  if (!prefs[category]) return false;
-  return !inQuietHours(prefs, minute);
+/** The person's own quiet hours as a window, or null while they have none. */
+function ownQuiet(prefs: NotificationPrefs): QuietWindow | null {
+  return prefs.quietStartMin === null || prefs.quietEndMin === null ? null : { startMin: prefs.quietStartMin, endMin: prefs.quietEndMin };
 }
 
-/** Minutes from `minute` until the quiet window ends, or null outside it; a push held for quiet hours is sent then. */
-export function minutesToQuietEnd(prefs: NotificationPrefs, minute: number): number | null {
-  if (!inQuietHours(prefs, minute) || prefs.quietEndMin === null) return null;
-  const left = (prefs.quietEndMin - minute + 1440) % 1440;
-  return left === 0 ? 1440 : left;
+/** Whether `minute` falls in the person's own quiet window, handling a midnight wrap. */
+export function inQuietHours(prefs: NotificationPrefs, minute: number): boolean {
+  const own = ownQuiet(prefs);
+  return own !== null && inWindow(own, minute);
+}
+
+/** Category enabled, and not currently in quiet hours or the night of `night`. */
+export function allows(prefs: NotificationPrefs, category: NotificationCategory, minute: number, night: QuietWindow | null = null): boolean {
+  if (!prefs[category]) return false;
+  return !inQuietHours(prefs, minute) && !(night && inWindow(night, minute));
+}
+
+/**
+ * Minutes from `minute` until neither the person's quiet hours nor `night` hold pushes, or null when neither does now; a
+ * push held for them is sent then. Where one window runs straight on from the other, the wait covers both.
+ */
+export function minutesToQuietEnd(prefs: NotificationPrefs, minute: number, night: QuietWindow | null = null): number | null {
+  const windows = [ownQuiet(prefs), night].filter((w): w is QuietWindow => w !== null);
+  let waited = 0;
+  for (let round = 0; round < windows.length; round++) {
+    const at = (minute + waited) % 1440;
+    const lefts = windows.filter((w) => inWindow(w, at)).map((w) => (w.endMin - at + 1440) % 1440 || 1440);
+    if (lefts.length === 0) break;
+    waited += Math.max(...lefts);
+  }
+  return waited === 0 ? null : waited;
 }

@@ -139,6 +139,7 @@ export const ckb: Catalogue = {
   'feed.sort.discussed': 'زۆرترین لێدوان',
   'feed.sort.discussedHint': 'بەپێی ژمارەی لێدوانەکان',
   'feed.sort.clear': 'گەڕانەوە بۆ «بۆ تۆ»',
+  'feed.sort.clearNewest': 'گەڕانەوە بۆ «نوێترین»',
   'feed.caughtUp.title': 'هەموو نوێیەکانت بینی',
   'feed.caughtUp.body': 'پۆستە کۆنترەکان لە خوارەوەن.',
   'feed.caughtUp.lesson': 'پۆستە کۆنترەکان لە خوارەوەن. وانەی ئەمڕۆت هێشتا چاوەڕێتە.',
@@ -3783,6 +3784,7 @@ export const ckb: Catalogue = {
   'notifications.quietHours': 'کاتژمێرە بێدەنگەکان',
   'notifications.enableQuietHours': 'کاتژمێرە بێدەنگەکان چالاک بکە',
   'notifications.quietHoursHelp': 'لەم ماوەیەدا هیچ ئاگادارکردنەوەیەک نانێردرێت.',
+  'notifications.night': 'ئاگادارکردنەوەکان هەموو شەوێک لە {from} تا {to} بێدەنگ دەبن.',
   'notifications.quietFrom': 'لە',
   'notifications.quietTo': 'بۆ',
 

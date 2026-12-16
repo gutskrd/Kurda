@@ -673,6 +673,7 @@ export * from './reactions.js';
 /** Age from a birth month and year: the API decides who is a minor, and both sign-up forms ask and refuse alike. */
 export {
   ADULT_AGE,
+  AGE_STOP_DAYS,
   DIGITAL_CONSENT_AGE,
   EARLIEST_BIRTH_YEAR,
   MIN_CHILD_PROFILE_AGE,

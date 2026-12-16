@@ -10,8 +10,9 @@ import { installChallengeWidget, placed, removeChallengeWidget, widgetSays } fro
 import { en } from '../i18n/en';
 
 /*
- * The human check on the website's ways in: its token rides along with Create account and Send reset link and, once the
- * server asks for it, Sign in; and when the check could not run, the reader is told that, not something vaguer.
+ * The human check on the website's ways in: its token rides along with Create account, once a birth month old enough
+ * for an account is chosen, and Send reset link and, once the server asks for it, Sign in; and when the check could not
+ * run, the reader is told that, not something vaguer.
  */
 
 afterEach(() => {
@@ -37,24 +38,38 @@ function at(path: string, page: React.JSX.Element) {
   );
 }
 
-async function fillRegister(): Promise<void> {
+async function fillRegister(year = '1990'): Promise<void> {
   await userEvent.type(screen.getByLabelText('Email'), 'a@b.com');
   await userEvent.type(screen.getByLabelText('Username'), 'ada');
   await userEvent.type(screen.getByLabelText('Password'), 'a-strong-password1');
   await userEvent.selectOptions(screen.getByLabelText(en['age.month']), '3');
-  await userEvent.selectOptions(screen.getByLabelText(en['age.year']), '1990');
+  await userEvent.selectOptions(screen.getByLabelText(en['age.year']), year);
 }
 
 describe('the check when signing up', () => {
+  it('loads only once a birth month of 13 or over is chosen, and never for a younger one', async () => {
+    const widget = installChallengeWidget();
+    vi.stubGlobal('fetch', vi.fn(async () => jsonResponse(400, { code: 'VALIDATION', message: 'stop here' })));
+    at('/register', <Register />);
+    await fillRegister(String(new Date().getUTCFullYear() - 10));
+    expect(widget.render).not.toHaveBeenCalled();
+    expect(document.querySelector('script[src*="challenges"]')).toBeNull();
+    await userEvent.selectOptions(screen.getByLabelText(en['age.year']), '1990');
+    await waitFor(() => expect(widget.render).toHaveBeenCalledTimes(1));
+    // A younger year chosen again takes the check away.
+    await userEvent.selectOptions(screen.getByLabelText(en['age.year']), String(new Date().getUTCFullYear() - 10));
+    expect(widget.remove).toHaveBeenCalledWith('w1');
+  });
+
   it('sends its token with Create account', async () => {
     const widget = installChallengeWidget();
     const fetchMock = vi.fn(async () => jsonResponse(400, { code: 'VALIDATION', message: 'stop here' }));
     vi.stubGlobal('fetch', fetchMock);
     at('/register', <Register />);
+    await fillRegister();
     await waitFor(() => expect(widget.render).toHaveBeenCalled());
     expect(placed[0]!.options.action).toBe('signup');
     act(() => void widgetSays('callback', 'pass-1'));
-    await fillRegister();
     await userEvent.click(screen.getByRole('button', { name: en['auth.register.submit'] }));
     await waitFor(() => expect(bodyOf(fetchMock, '/auth/register')).toMatchObject({ captchaToken: 'pass-1' }));
     // Spent, so the next try gets a fresh one.
@@ -66,9 +81,9 @@ describe('the check when signing up', () => {
     const fetchMock = vi.fn(async () => jsonResponse(400, { code: 'SIGNUP_REJECTED', message: 'rejected' }));
     vi.stubGlobal('fetch', fetchMock);
     at('/register', <Register />);
+    await fillRegister();
     await waitFor(() => expect(widget.render).toHaveBeenCalled());
     act(() => void widgetSays('error-callback', '300030'));
-    await fillRegister();
     await userEvent.click(screen.getByRole('button', { name: en['auth.register.submit'] }));
     expect(await screen.findByText(en['auth.challenge.failed'])).toBeInTheDocument();
     expect(bodyOf(fetchMock, '/auth/register')).not.toHaveProperty('captchaToken');

@@ -10,8 +10,19 @@ export type FeedSort = (typeof FEED_SORTS)[number];
 export const FEED_PERIODS = ['day', 'week', 'month', 'year', 'all'] as const;
 export type FeedPeriod = (typeof FEED_PERIODS)[number];
 
-/** The wall as the apps open it. The server reads a request without an order as newest first, as older builds mean it. */
+/**
+ * The wall as the apps open it for a known adult and a signed-out visitor (`plainFeedSort`). The server reads a request
+ * without an order as newest first, as older builds mean it.
+ */
 export const DEFAULT_FEED_SORT: FeedSort = 'foryou';
+
+/**
+ * The order a signed-in reader's wall opens in: For you for a known adult, and newest first for anyone else, whose wall
+ * is ranked by how posts were met only once they choose For you themselves.
+ */
+export function plainFeedSort(knownAdult: boolean): FeedSort {
+  return knownAdult ? DEFAULT_FEED_SORT : 'newest';
+}
 
 /** How many posts the apps ask for: a first page small enough to arrive at once, then a few screens at a time. */
 export const FEED_FIRST_PAGE = 8;

@@ -1,6 +1,6 @@
 import { Fragment, useCallback, useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { DEFAULT_FEED_PERIOD, DEFAULT_FEED_SORT, FEED_FIRST_PAGE, isFeedPeriod, isFeedSort, sortRanks } from '@kurda/shared';
+import { DEFAULT_FEED_PERIOD, FEED_FIRST_PAGE, isFeedPeriod, isFeedSort, sortRanks } from '@kurda/shared';
 import { useAuth } from '../auth/AuthProvider';
 import { describeError } from '../lib/api';
 import type { ApiError, FeedItem } from '../lib/types';
@@ -8,7 +8,7 @@ import { EmptyState, ErrorState } from '../components/states';
 import { Button, LinkButton } from '../components/Button';
 import { FeedSkeleton } from '../components/skeletons';
 import { FeedCard } from '../feed/FeedCard';
-import { DEFAULT_FILTER, FeedFilter, FeedFilterChips, isDefaultFilter, useFeedFilter, type FeedFilterValue } from '../feed/FeedFilter';
+import { FeedFilter, FeedFilterChips, isDefaultFilter, plainFilter, useFeedFilter, usePlainSort, type FeedFilterValue } from '../feed/FeedFilter';
 import { PostButton } from '../feed/PostButton';
 import { WhatsNew } from '../feed/WhatsNew';
 import { usePosted } from '../feed/posted';
@@ -87,9 +87,10 @@ export function Civak(): React.JSX.Element {
   const section = asSection(params.get('section'));
   // A kind from the other half is dropped rather than sent, since the server would refuse it.
   const kind = kindWithin(section, params.get('kind'));
-  // An order or range the address does not mean falls back to the plain wall's.
+  // An order or range the address does not mean falls back to the plain wall's, which is newest first for anyone not known to be an adult.
+  const plain = usePlainSort();
   const rawSort = params.get('sort');
-  const sort = isFeedSort(rawSort) ? rawSort : DEFAULT_FEED_SORT;
+  const sort = isFeedSort(rawSort) ? rawSort : plain;
   const rawPeriod = params.get('period');
   const period = sortRanks(sort) && isFeedPeriod(rawPeriod) ? rawPeriod : DEFAULT_FEED_PERIOD;
   const value: FeedFilterValue = { section, kind, sort, period };
@@ -99,7 +100,7 @@ export function Civak(): React.JSX.Element {
     const next: Record<string, string> = {};
     if (to.section !== 'all') next.section = to.section;
     if (to.kind) next.kind = to.kind;
-    if (to.sort !== DEFAULT_FEED_SORT) next.sort = to.sort;
+    if (to.sort !== plain) next.sort = to.sort;
     if (sortRanks(to.sort) && to.period !== DEFAULT_FEED_PERIOD) next.period = to.period;
     setParams(next, { replace: true });
     // A new order or filter starts at its first post, so jump back to the top if scrolled past, at once rather than
@@ -273,18 +274,18 @@ export function Civak(): React.JSX.Element {
         // range is empty.
         <EmptyState
           title={t('civak.empty')}
-          message={isDefaultFilter(value) && !guest ? t('civak.emptyBody') : undefined}
+          message={isDefaultFilter(value, plain) && !guest ? t('civak.emptyBody') : undefined}
           action={
-            isDefaultFilter(value) && guest ? (
+            isDefaultFilter(value, plain) && guest ? (
               <LinkButton to="/register" size="sm" className="state-action">
                 {t('auth.login.createAccount')}
               </LinkButton>
-            ) : isDefaultFilter(value) ? (
+            ) : isDefaultFilter(value, plain) ? (
               <LinkButton to="/app/search" size="sm" className="state-action">
                 {t('rail.findPeople')}
               </LinkButton>
             ) : (
-              <Button type="button" variant="secondary" size="sm" className="state-action" onClick={() => choose(DEFAULT_FILTER)}>
+              <Button type="button" variant="secondary" size="sm" className="state-action" onClick={() => choose(plainFilter(plain))}>
                 {t('civak.filter.clear')}
               </Button>
             )
@@ -296,7 +297,7 @@ export function Civak(): React.JSX.Element {
           <div className={arriving ? 'feed rise-in' : 'feed'}>
             {wallItems!.map((item) => (
               <Fragment key={item.key}>
-                {/* For you's last days end here; older posts follow, newest first. */}
+                {/* For you's last days end here, or on the newest-first wall of anyone told to rest; older posts follow, newest first. */}
                 {item.key === wall?.olderKey && <CaughtUp offer={offer === 'rest' ? null : offer} />}
                 <FeedCard item={item} onChanged={replace} onRemoved={drop} onWall />
               </Fragment>

@@ -130,6 +130,7 @@ export const nl: Catalogue = {
   'feed.sort.discussed': 'Meest besproken',
   'feed.sort.discussedHint': 'Meeste reacties',
   'feed.sort.clear': 'Terug naar Voor jou',
+  'feed.sort.clearNewest': 'Terug naar Nieuwste',
   'feed.caughtUp.title': 'Je bent helemaal bij',
   'feed.caughtUp.body': 'Je hebt de nieuwste berichten gezien. Oudere staan hieronder.',
   'feed.caughtUp.lesson': 'Oudere berichten staan hieronder. Je les van vandaag wacht nog.',
@@ -3771,6 +3772,7 @@ export const nl: Catalogue = {
   'notifications.quietHours': 'Stille uren',
   'notifications.enableQuietHours': 'Stille uren inschakelen',
   'notifications.quietHoursHelp': 'In deze periode worden geen meldingen verstuurd.',
+  'notifications.night': '’s Nachts blijven meldingen altijd stil, van {from} tot {to}.',
   'notifications.quietFrom': 'Van',
   'notifications.quietTo': 'Tot',
 

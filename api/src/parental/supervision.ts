@@ -282,14 +282,18 @@ export function noticeSwitch(notification: Pick<Notification, 'category' | 'data
 }
 
 /**
- * Whether a parent's switch keeps this push from `userId`; the inbox keeps it either way. Asked at delivery, so it
- * costs a lookup only for the kinds a switch covers.
+ * Whether a parent keeps this push from `userId`: true when their switch covers it, and the end of the rest during a
+ * bedtime or once the day's limit is used, whatever the push is about. The inbox keeps it either way. Asked at
+ * delivery, with the one lookup that finds nothing for anyone not supervised.
  */
-export async function pushMutedByParent(db: Executor, userId: string, notification: Pick<Notification, 'category' | 'data'>): Promise<boolean> {
+export async function pushMutedByParent(db: Executor, userId: string, notification: Pick<Notification, 'category' | 'data'>): Promise<boolean | Date> {
   // a child's phone hears only the learning reminders their parent allows (family/reminders.ts)
   if (await childPushMuted(db, userId, notification)) return true;
+  const state = await guardRead(db, userId);
+  if (!state) return false;
   const control = noticeSwitch(notification);
-  return control !== null && !(await parentalAllows(db, userId, control));
+  if (control !== null && !state.controls[control]) return true;
+  return state.paused && state.resumesAt ? new Date(state.resumesAt) : false;
 }
 
 /**

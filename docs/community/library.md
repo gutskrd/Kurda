@@ -199,7 +199,8 @@ another. Newest and oldest page by exact time and id, so a post written while
 someone reads never pushes a post they saw onto the next page. Older apps still
 send `offset` and get the same posts as before.
 
-`sort` is `foryou` (the apps' default), `newest`, `oldest`, `popular` or
+`sort` is `foryou` (the apps' default for a known adult and a signed-out
+visitor), `newest` (their default for everyone else), `oldest`, `popular` or
 `discussed`; a request without it reads newest first, as it always did.
 
 For you (`api/src/feed/forYou.ts`) ranks the posts of the last 7 days, at most
@@ -220,6 +221,10 @@ Only open signals count: hearts, reposts, comments, friendships and time.
 Nothing about what someone looked at or for how long, and gifts bought with
 money never lift a post. It runs in Postgres on the wall's existing indexes,
 with no outside service. Newest first is one tap away in the sort menu.
+
+A reader not known to be an adult opens on newest first instead, and For you is
+theirs to choose. Their newest-first pages carry `olderFrom` too, where the
+last 7 days end, so the apps can stop their wall there for a rest.
 
 ## Follow-ups
 

@@ -130,6 +130,7 @@ export const fr: Catalogue = {
   'feed.sort.discussed': 'Plus discutées',
   'feed.sort.discussedHint': 'Le plus de commentaires',
   'feed.sort.clear': 'Revenir à « Pour toi »',
+  'feed.sort.clearNewest': 'Revenir à « Plus récentes »',
   'feed.caughtUp.title': 'Tu es à jour',
   'feed.caughtUp.body': 'Tu as vu les dernières publications. Les plus anciennes suivent.',
   'feed.caughtUp.lesson': 'Les publications plus anciennes suivent. Ta leçon du jour t’attend encore.',
@@ -3768,6 +3769,7 @@ export const fr: Catalogue = {
   'notifications.quietHours': 'Heures silencieuses',
   'notifications.enableQuietHours': 'Activer les heures silencieuses',
   'notifications.quietHoursHelp': 'Aucune notification n’est envoyée pendant cette plage horaire.',
+  'notifications.night': 'La nuit, les notifications restent toujours silencieuses, de {from} à {to}.',
   'notifications.quietFrom': 'De',
   'notifications.quietTo': 'À',
 

@@ -130,6 +130,7 @@ export const tr: Catalogue = {
   'feed.sort.discussed': 'En çok konuşulan',
   'feed.sort.discussedHint': 'En çok yorum alan',
   'feed.sort.clear': '“Senin için”e dön',
+  'feed.sort.clearNewest': '“En yeni”ye dön',
   'feed.caughtUp.title': 'Güncelsin',
   'feed.caughtUp.body': 'En yeni gönderileri gördün. Eskiler aşağıda.',
   'feed.caughtUp.lesson': 'Eski gönderiler aşağıda. Bugünkü dersin hâlâ seni bekliyor.',
@@ -3766,6 +3767,7 @@ export const tr: Catalogue = {
   'notifications.quietHours': 'Sessiz saatler',
   'notifications.enableQuietHours': 'Sessiz saatleri aç',
   'notifications.quietHoursHelp': 'Bu aralıkta hiçbir bildirim gönderilmez.',
+  'notifications.night': 'Bildirimler her gece {from} ile {to} arasında sessiz kalır.',
   'notifications.quietFrom': 'Başlangıç',
   'notifications.quietTo': 'Bitiş',
 

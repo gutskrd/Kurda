@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { DEFAULT_FEED_PERIOD, DEFAULT_FEED_SORT, FEED_PERIODS, FEED_SORTS, sortRanks, type FeedPeriod, type FeedSort } from '@kurda/shared';
+import { DEFAULT_FEED_PERIOD, FEED_PERIODS, FEED_SORTS, sortRanks, type FeedPeriod, type FeedSort } from '@kurda/shared';
 import { useI18n } from '../i18n/I18nContext';
 import type { TranslationKey } from '../i18n/translations';
 import { FilterHeading, FilterOption, FilterOptions, FilterPill, FilterPills, FilterSheet, FilterSubheading } from '../theme/FilterSheet';
@@ -17,17 +17,17 @@ export interface FeedFilterValue {
   period: FeedPeriod;
 }
 
-/** The wall as it opens: everything, newest first. */
-export const DEFAULT_FILTER: FeedFilterValue = { section: 'all', kind: null, sort: DEFAULT_FEED_SORT, period: DEFAULT_FEED_PERIOD };
+/** The wall as it opens: everything, in the reader's plain order (`plainFeedSort`). */
+export const plainFilter = (sort: FeedSort): FeedFilterValue => ({ section: 'all', kind: null, sort, period: DEFAULT_FEED_PERIOD });
 
 /** The same choice normalised: a kind only within its half, and a range only for an order that ranks. */
 export function normalise(v: FeedFilterValue): FeedFilterValue {
   return { section: v.section, kind: kindWithin(v.section, v.kind), sort: v.sort, period: sortRanks(v.sort) ? v.period : DEFAULT_FEED_PERIOD };
 }
 
-export function isDefaultFilter(v: FeedFilterValue): boolean {
+export function isDefaultFilter(v: FeedFilterValue, plain: FeedSort): boolean {
   const n = normalise(v);
-  return n.section === 'all' && !n.kind && n.sort === DEFAULT_FEED_SORT && n.period === DEFAULT_FEED_PERIOD;
+  return n.section === 'all' && !n.kind && n.sort === plain && n.period === DEFAULT_FEED_PERIOD;
 }
 
 const ALL_OF: Partial<Record<FeedSection, TranslationKey>> = { gotin: 'civak.filter.allWriting', dimen: 'civak.filter.allPictures' };
@@ -61,9 +61,9 @@ export function filterLabel(t: (key: TranslationKey) => string, value: Pick<Feed
   return kind ? `${t(section.labelKey)} · ${t(kind.labelKey)}` : t(section.labelKey);
 }
 
-/** The wall's order in words ("Most popular · This week"), or null while it is For you. */
-export function sortLabel(t: (key: TranslationKey) => string, value: Pick<FeedFilterValue, 'sort' | 'period'>): string | null {
-  if (value.sort === DEFAULT_FEED_SORT) return null;
+/** The wall's order in words ("Most popular · This week"), or null while it is the reader's plain order. */
+export function sortLabel(t: (key: TranslationKey) => string, value: Pick<FeedFilterValue, 'sort' | 'period'>, plain: FeedSort): string | null {
+  if (value.sort === plain) return null;
   const word = t(SORT_WORD[value.sort]);
   return sortRanks(value.sort) && value.period !== DEFAULT_FEED_PERIOD ? `${word} · ${t(PERIOD_WORD[value.period])}` : word;
 }
@@ -71,17 +71,20 @@ export function sortLabel(t: (key: TranslationKey) => string, value: Pick<FeedFi
 /**
  * Sort and filter the wall in one sheet: the order (For you, newest, oldest, most popular, most discussed), the time range
  * for the two that rank, and which posts. Nothing applies until "Show posts", so choosing three things does not
- * reload the wall three times, and closing any other way leaves it unchanged. "Reset" restores the defaults.
+ * reload the wall three times, and closing any other way leaves it unchanged. "Reset" restores the reader's plain wall.
  * Built from theme/FilterSheet.tsx, as the stories library is; the chips under the faces are its FilterChip.
  */
 export function FeedFilterSheet({
   visible,
   value,
+  plain,
   onApply,
   onClose,
 }: {
   visible: boolean;
   value: FeedFilterValue;
+  /** the order the reader's wall opens in */
+  plain: FeedSort;
   onApply: (next: FeedFilterValue) => void;
   onClose: () => void;
 }): React.JSX.Element {
@@ -101,8 +104,8 @@ export function FeedFilterSheet({
       onClose={onClose}
       title={t('feed.sortFilter.title')}
       resetLabel={t('feed.sortFilter.reset')}
-      resetDisabled={isDefaultFilter(draft)}
-      onReset={() => setDraft(DEFAULT_FILTER)}
+      resetDisabled={isDefaultFilter(draft, plain)}
+      onReset={() => setDraft(plainFilter(plain))}
       applyLabel={t('feed.sortFilter.apply')}
       onApply={() => onApply(normalise(draft))}
       testID="feed-filter-sheet"

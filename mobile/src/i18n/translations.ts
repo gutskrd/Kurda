@@ -1260,6 +1260,7 @@ export type TranslationKey =
   | 'feed.sort.discussed'
   | 'feed.sort.discussedHint'
   | 'feed.sort.clear'
+  | 'feed.sort.clearNewest'
   | 'feed.caughtUp.title'
   | 'feed.caughtUp.body'
   | 'feed.period.title'
@@ -1539,6 +1540,7 @@ export type TranslationKey =
   | 'notifications.quietHours'
   | 'notifications.enableQuietHours'
   | 'notifications.quietHoursHelp'
+  | 'notifications.night'
   | 'profile.unavailable'
   | 'friends.searchToStart'
 

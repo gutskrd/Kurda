@@ -19,7 +19,11 @@ import { TODAY_PATH, todayView } from '../daily/testing/today';
 
 patchReactNativeWeb({ reduceMotion: true });
 const signedIn = testAuth.user;
-beforeEach(() => navigation.navigate.mockReset());
+beforeEach(() => {
+  navigation.navigate.mockReset();
+  // an adult unless a test says otherwise, whose wall opens on For you
+  testAuth.user = { ...signedIn, knownAdult: true };
+});
 afterEach(() => {
   cleanup();
   testAuth.user = signedIn;
@@ -45,10 +49,12 @@ const post = (id: string) => ({
   engagement: { liked: false, likes: 0, reposted: false, reposts: 0, bookmarked: false, bookmarks: 0 },
 });
 
-/** The plain wall’s first page, as the screen asks for it. */
+/** The plain wall’s first page, as the screen asks for it for an adult, and for anyone not known to be one. */
 const FIRST = '/feed?section=all&sort=foryou&limit=8';
+const NEWEST = '/feed?section=all&sort=newest&limit=8';
 
 function open({
+  first = FIRST,
   unread = 0,
   items = [] as unknown[],
   next = null as string | null,
@@ -57,7 +63,7 @@ function open({
   props = {} as React.ComponentProps<typeof CivakScreen>,
 } = {}) {
   const client = fakeClient({
-    [`GET ${FIRST}`]: ok({ items, next, olderFrom }),
+    [`GET ${first}`]: ok({ items, next, olderFrom }),
     ...extra,
     'GET /chat/conversations': ok({ conversations: [] }),
     'GET /me/groups/unread': ok({ unread: [] }),
@@ -341,8 +347,25 @@ describe('For you', () => {
     expect(screen.getByText('Post c')).toBeTruthy();
   });
 
+  it('opens newest first for anyone not known to be an adult, with For you theirs to choose', async () => {
+    testAuth.user = { ...signedIn, knownAdult: false };
+    const client = open({ first: NEWEST, items: [post('a')], extra: { [`GET ${FIRST}`]: ok({ items: [post('f')] }) } });
+    expect(await screen.findByText('Post a')).toBeTruthy();
+    expect(client.calls.some((c) => c.path === FIRST)).toBe(false);
+    fireEvent.click(screen.getByRole('button', { name: 'Sort and filter' }));
+    const sortBy = screen.getByRole('radiogroup', { name: 'Sort by' });
+    expect(sortBy.querySelector('[aria-checked="true"]')?.textContent).toContain('Newest');
+    fireEvent.click(within(sortBy).getByRole('radio', { name: /^For you/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Show posts' }));
+    expect(await screen.findByText('Post f')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Back to Newest' }));
+    expect(await screen.findByText('Post a')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Back to Newest' })).toBeNull();
+  });
+
   it('stops a young learner’s wall there, with the older posts one press away', async () => {
-    open({ items: [post('a'), post('b'), post('c')], olderFrom: 2 });
+    testAuth.user = { ...signedIn, knownAdult: false };
+    open({ first: NEWEST, items: [post('a'), post('b'), post('c')], olderFrom: 2 });
     const line = await screen.findByTestId('feed-caught-up');
     expect(within(line).getByText('That’s everything new. Time for a break.')).toBeTruthy();
     expect(screen.queryByText('Post c')).toBeNull();

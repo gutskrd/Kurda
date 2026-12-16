@@ -135,6 +135,7 @@ export const ar: Catalogue = {
   'feed.sort.discussed': 'الأكثر نقاشًا',
   'feed.sort.discussedHint': 'الأكثر تعليقًا',
   'feed.sort.clear': 'العودة إلى «لك»',
+  'feed.sort.clearNewest': 'العودة إلى «الأحدث»',
   'feed.caughtUp.title': 'اطّلعت على كل جديد',
   'feed.caughtUp.body': 'رأيت أحدث المنشورات. تليها الأقدم في الأسفل.',
   'feed.caughtUp.lesson': 'المنشورات الأقدم في الأسفل. درس اليوم ما زال بانتظارك.',
@@ -3758,6 +3759,7 @@ export const ar: Catalogue = {
   'notifications.quietHours': 'ساعات الهدوء',
   'notifications.enableQuietHours': 'تفعيل ساعات الهدوء',
   'notifications.quietHoursHelp': 'لا تُرسَل أي إشعارات خلال هذه الفترة.',
+  'notifications.night': 'تبقى الإشعارات صامتة كل ليلة من {from} حتى {to}.',
   'notifications.quietFrom': 'من',
   'notifications.quietTo': 'إلى',
 

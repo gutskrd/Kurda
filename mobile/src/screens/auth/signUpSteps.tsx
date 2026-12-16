@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
+import { MIN_SIGNUP_AGE } from '@kurda/shared';
 import { Text } from '../../theme/Text';
 import { radii, spacing, typography } from '../../theme/tokens';
 import { ClayButton } from '../../theme/glass';
@@ -31,7 +32,7 @@ import { useChallenge } from '../../auth/challenge/useChallenge';
  * intro's language and the birth month and year (guide/age.ts). Under 13 no account is made and AgeStopScreen takes
  * over; an address that may have an account gets a neutral notice (`notice`) with ways to sign in. On success the
  * verify-email gate takes over; `creating` is told just before the account is asked for, and whether it was made. The
- * human check (auth/challenge) runs out of sight on the review step and rides along with Create.
+ * human check (auth/challenge) runs out of sight on the review step, for an age of 13 or over, and rides along with Create.
  */
 export function useSignUpSteps({
   onSignIn,
@@ -46,9 +47,10 @@ export function useSignUpSteps({
   const { colors } = useTheme();
   const dir = useDirection();
   const { t, locale } = useI18n();
-  const challenge = useChallenge('signup');
   const [username, setUsername] = useState('');
   const [age, setAge] = useState<number | null>(null);
+  // The human check, a third party's, runs only for an age that may have an account, so nothing is fetched for a child.
+  const challenge = useChallenge('signup', { active: age !== null && age >= MIN_SIGNUP_AGE });
   const [month, setMonth] = useState<number | null>(null);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -186,7 +188,7 @@ export function useSignUpSteps({
         challenge.spend();
         // Refused without a pass from the check: the check is what to fix, not the answers.
         if (error.code === 'SIGNUP_REJECTED' && challenge.present && !captchaToken) return { ok: false, error: t('auth.challenge.failed') };
-        // Under 13 no account was made; the app root shows the explanation for as long as the app is open.
+        // Under 13 no account was made; the app root shows the explanation for as long as the phone remembers it.
         if (error.code === 'UNDER_MINIMUM_AGE') {
           void stopForAge('refused');
           return { ok: false, error: null };
