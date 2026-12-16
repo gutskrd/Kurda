@@ -41,6 +41,9 @@ export const EXPORT_LOST_AFTER_MIN = 60;
 /** Days a finished export is offered for download; then its file and its record are deleted (`expireExports`). */
 export const EXPORT_KEPT_DAYS = 7;
 
+/** Days an account may go without a birth month before it is closed (`purgeAgelessAccounts`). */
+export const NO_BIRTH_MONTH_DAYS = 7;
+
 /**
  * Cancels a deletion still in its grace period, since the app and the notice promise that signing in again keeps the
  * account. Every sign-in path calls this before issuing a session. True when there was a deletion to cancel.
@@ -150,7 +153,7 @@ export class GdprService {
    * orphan sweep. What stays is the same as for `anonymizeExpired`, except that the username is free at once: nobody
    * knew a guest's or an unconfirmed account's name, and a child's is not kept.
    */
-  async closeNow(userId: string, reason: 'under_minimum_age' | 'guest_left' | 'guest_idle' | 'never_confirmed'): Promise<void> {
+  async closeNow(userId: string, reason: 'under_minimum_age' | 'guest_left' | 'guest_idle' | 'never_confirmed' | 'no_birth_month'): Promise<void> {
     await this.leaveStoryGames(userId);
     await this.revokeAppleSignIn(userId);
     const files = await this.eraseAndAnonymize(userId, { holdName: false });
@@ -174,6 +177,27 @@ export class GdprService {
       [cutoff],
     );
     for (const row of due.rows) await this.closeNow(row.id, 'guest_idle');
+    return due.rows.length;
+  }
+
+  /**
+   * Closes the accounts with no birth month NO_BIRTH_MONTH_DAYS after they were made, or after a guest became one: a
+   * provider sign-in that never answered the question, or an account from before it was asked. Whether such a person
+   * is a child cannot be known, so what the sign-in kept is not kept longer. Guests, whose age nobody asks, child
+   * profiles and staff are left alone. Closed as an account found to be under 13 is; batched and idempotent, like the
+   * guest purge beside it.
+   */
+  async purgeAgelessAccounts(now = new Date()): Promise<number> {
+    const cutoff = new Date(now.getTime() - NO_BIRTH_MONTH_DAYS * 24 * 3_600_000);
+    const due = await this.pool.query<{ id: string }>(
+      `SELECT u.id FROM users u
+        WHERE u.birth_year IS NULL AND NOT u.guest AND u.kind <> 'child' AND cardinality(u.roles) = 0 AND u.deleted_at IS NULL
+          AND COALESCE(u.claimed_from_guest_at, u.created_at) < $1
+        ORDER BY u.created_at
+        LIMIT 200`,
+      [cutoff],
+    );
+    for (const row of due.rows) await this.closeNow(row.id, 'no_birth_month');
     return due.rows.length;
   }
 

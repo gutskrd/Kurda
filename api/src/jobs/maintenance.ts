@@ -17,9 +17,9 @@ import type { JobQueue } from './queue.js';
 
 /**
  * The recurring housekeeping every deployment needs: closing accounts whose deletion grace period is over, closing
- * idle guest accounts, releasing uploads nothing claimed, a daily check that every balance equals its ledger, gifted
- * Hevalo+ laid out again once a day, the royal set taken off former members each hour, records past their retention
- * deleted daily, and the dashboards' rollups.
+ * idle guest accounts and accounts that never gave a birth month, releasing uploads nothing claimed, a daily check that
+ * every balance equals its ledger, gifted Hevalo+ laid out again once a day, the royal set taken off former members each
+ * hour, records past their retention deleted daily, and the dashboards' rollups.
  * Only names and payloads are scheduled here; whichever process consumes the queue runs them (jobs/worker.ts). Both the
  * API and the worker call this, and stable schedule ids keep one schedule each.
  */

@@ -4,8 +4,9 @@ import { defineJob, type JobDefinition } from './registry.js';
 
 /**
  * Closes guest accounts nobody has touched for two months (gdpr/service.ts `purgeIdleGuests`), and in the same run
- * ends email sign-ups never confirmed (`purgeUnconfirmedSignups`). Scheduled with the other housekeeping
- * (jobs/maintenance.ts), twice a day, working off any backlog a batch per run.
+ * ends email sign-ups never confirmed (`purgeUnconfirmedSignups`) and closes accounts that never gave a birth month
+ * (`purgeAgelessAccounts`). Scheduled with the other housekeeping (jobs/maintenance.ts), twice a day, working off any
+ * backlog a batch per run.
  */
 
 export const PURGE_GUESTS_JOB_NAME = 'purge-idle-guests';
@@ -21,6 +22,9 @@ export function makePurgeGuestsJob(service: GdprService): JobDefinition<Record<s
       // And the sign-ups nobody confirmed within the week (auth/pending-signups.ts).
       const ended = await service.purgeUnconfirmedSignups();
       ctx.log.info({ ended }, 'unconfirmed sign-up purge finished');
+      // And the accounts that went a week without a birth month.
+      const ageless = await service.purgeAgelessAccounts();
+      ctx.log.info({ closed: ageless }, 'purge of accounts with no birth month finished');
     },
   });
 }
