@@ -680,6 +680,7 @@ export const tr: Catalog = {
   'feed.sort.discussed': 'En çok konuşulan',
   'feed.sort.discussedHint': 'En çok yorum alan',
   'feed.sort.clear': '“Senin için”e dön',
+  'feed.sort.clearNewest': '“En yeni”ye dön',
   'feed.caughtUp.title': 'Güncelsin',
   'feed.caughtUp.body': 'En yeni gönderileri gördün. Eskiler aşağıda.',
   'feed.period.title': 'Zaman aralığı',

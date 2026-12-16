@@ -3,10 +3,12 @@ import {
   DEFAULT_FEED_SORT,
   FEED_PERIODS,
   FEED_SORTS,
+  plainFeedSort,
   sortRanks,
   type FeedPeriod,
   type FeedSort,
 } from '@kurda/shared';
+import { useAuth } from '../auth/AuthProvider';
 import {
   FilterChip,
   FilterOption,
@@ -30,8 +32,17 @@ export interface FeedFilterValue {
   period: FeedPeriod;
 }
 
-/** The wall as it opens: everything, For you first. */
-export const DEFAULT_FILTER: FeedFilterValue = { section: 'all', kind: null, sort: DEFAULT_FEED_SORT, period: DEFAULT_FEED_PERIOD };
+/** The wall as it opens: everything, in the reader's plain order (`usePlainSort`). */
+export const plainFilter = (sort: FeedSort): FeedFilterValue => ({ section: 'all', kind: null, sort, period: DEFAULT_FEED_PERIOD });
+
+/**
+ * The order the reader's wall opens in (`plainFeedSort`): newest first for a signed-in account not known to be an adult,
+ * For you for everyone else, a signed-out visitor included.
+ */
+export function usePlainSort(): FeedSort {
+  const { status, user } = useAuth();
+  return status === 'signedIn' ? plainFeedSort(user?.knownAdult === true) : DEFAULT_FEED_SORT;
+}
 
 /** "All writing" or "All pictures": a whole section chosen. */
 const ALL_OF: Partial<Record<FeedSection, MessageKey>> = { gotin: 'civak.filter.allWriting', dimen: 'civak.filter.allPictures' };
@@ -61,9 +72,9 @@ function normalised(value: FeedFilterValue): FeedFilterValue {
   return sortRanks(value.sort) ? value : { ...value, period: DEFAULT_FEED_PERIOD };
 }
 
-export function isDefaultFilter(value: FeedFilterValue): boolean {
+export function isDefaultFilter(value: FeedFilterValue, plain: FeedSort): boolean {
   const v = normalised(value);
-  return v.section === 'all' && v.kind === null && v.sort === DEFAULT_FEED_SORT && v.period === DEFAULT_FEED_PERIOD;
+  return v.section === 'all' && v.kind === null && v.sort === plain && v.period === DEFAULT_FEED_PERIOD;
 }
 
 const same = (a: FeedFilterValue, b: FeedFilterValue): boolean => {
@@ -81,18 +92,18 @@ function filterLabel(t: Translate, value: Pick<FeedFilterValue, 'section' | 'kin
   return kind ? `${t(section.labelKey)} · ${t(kind.labelKey)}` : t(section.labelKey);
 }
 
-/** The order and its range, such as "Most popular · This week", or null for For you. */
-function sortLabel(t: Translate, value: Pick<FeedFilterValue, 'sort' | 'period'>): string | null {
-  if (value.sort === DEFAULT_FEED_SORT) return null;
+/** The order and its range, such as "Most popular · This week", or null for the reader's plain order. */
+function sortLabel(t: Translate, value: Pick<FeedFilterValue, 'sort' | 'period'>, plain: FeedSort): string | null {
+  if (value.sort === plain) return null;
   const ranged = sortRanks(value.sort) && value.period !== DEFAULT_FEED_PERIOD;
   return ranged ? `${t(SORT_LABEL[value.sort])} · ${t(PERIOD_LABEL[value.period])}` : t(SORT_LABEL[value.sort]);
 }
 
 /** Everything that differs from the plain wall, for the button's name, such as "Most popular, This week, Pictures · Meme". */
-function activeParts(t: Translate, value: FeedFilterValue): string[] {
+function activeParts(t: Translate, value: FeedFilterValue, plain: FeedSort): string[] {
   const v = normalised(value);
   const parts: string[] = [];
-  if (v.sort !== DEFAULT_FEED_SORT) parts.push(t(SORT_LABEL[v.sort]));
+  if (v.sort !== plain) parts.push(t(SORT_LABEL[v.sort]));
   if (sortRanks(v.sort) && v.period !== DEFAULT_FEED_PERIOD) parts.push(t(PERIOD_LABEL[v.period]));
   const kind = filterLabel(t, v);
   if (kind) parts.push(kind);
@@ -110,8 +121,9 @@ export function useFeedFilter(value: FeedFilterValue, onChange: (next: FeedFilte
 /** What differs from the plain wall, as chips over it: each reopens the panel, and its ✕ undoes that part alone. */
 export function FeedFilterChips({ control, value }: { control: FeedFilterControl; value: FeedFilterValue }): React.JSX.Element | null {
   const t = useT();
+  const plain = usePlainSort();
   const kindText = filterLabel(t, value);
-  const sortText = sortLabel(t, normalised(value));
+  const sortText = sortLabel(t, normalised(value), plain);
   if (!sortText && !kindText) return null;
   return (
     <span className="ffilter-chips">
@@ -120,8 +132,8 @@ export function FeedFilterChips({ control, value }: { control: FeedFilterControl
           control={control}
           icon={<SortIcon size={15} />}
           label={sortText}
-          clearLabel={t('feed.sort.clear')}
-          onClear={() => control.undo({ ...value, sort: DEFAULT_FEED_SORT, period: DEFAULT_FEED_PERIOD })}
+          clearLabel={t(plain === 'newest' ? 'feed.sort.clearNewest' : 'feed.sort.clear')}
+          onClear={() => control.undo({ ...value, sort: plain, period: DEFAULT_FEED_PERIOD })}
         />
       )}
       {kindText && (
@@ -146,9 +158,10 @@ export function FeedFilterChips({ control, value }: { control: FeedFilterControl
  */
 export function FeedFilter({ control: sheet, value }: { control: FeedFilterControl; value: FeedFilterValue }): React.JSX.Element {
   const t = useT();
+  const plain = usePlainSort();
   const { id, draft, setDraft } = sheet;
 
-  const parts = activeParts(t, value);
+  const parts = activeParts(t, value, plain);
   const filled = parts.length > 0;
   const buttonLabel = filled ? t('feed.sortFilter.buttonOn', { what: parts.join(', ') }) : t('feed.sortFilter.button');
 
@@ -164,8 +177,8 @@ export function FeedFilter({ control: sheet, value }: { control: FeedFilterContr
         filled={filled}
         title={t('feed.sortFilter.title')}
         resetLabel={t('feed.sortFilter.reset')}
-        resetDisabled={isDefaultFilter(draft)}
-        onReset={() => setDraft(DEFAULT_FILTER)}
+        resetDisabled={isDefaultFilter(draft, plain)}
+        onReset={() => setDraft(plainFilter(plain))}
         applyLabel={t('feed.sortFilter.apply')}
       >
         <FilterSection title={t('feed.sort.title')} id={`${id}-sort`}>

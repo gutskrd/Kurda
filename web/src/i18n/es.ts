@@ -131,6 +131,7 @@ export const es: Catalogue = {
   'feed.sort.discussed': 'Más comentadas',
   'feed.sort.discussedHint': 'Con más comentarios',
   'feed.sort.clear': 'Volver a «Para ti»',
+  'feed.sort.clearNewest': 'Volver a «Más recientes»',
   'feed.caughtUp.title': 'Estás al día',
   'feed.caughtUp.body': 'Ya viste las publicaciones más recientes. Las anteriores siguen abajo.',
   'feed.caughtUp.lesson': 'Abajo siguen las publicaciones anteriores. Tu lección de hoy aún te espera.',

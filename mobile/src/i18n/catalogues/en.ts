@@ -680,6 +680,7 @@ export const en: Catalog = {
   'feed.sort.discussed': 'Most discussed',
   'feed.sort.discussedHint': 'Most comments',
   'feed.sort.clear': 'Back to For you',
+  'feed.sort.clearNewest': 'Back to Newest',
   'feed.caughtUp.title': 'You’re all caught up',
   'feed.caughtUp.body': 'You’ve seen the latest posts. Older ones follow below.',
   'feed.period.title': 'From',

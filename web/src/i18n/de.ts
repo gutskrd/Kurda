@@ -130,6 +130,7 @@ export const de: Catalogue = {
   'feed.sort.discussed': 'Meistdiskutierte',
   'feed.sort.discussedHint': 'Die meisten Kommentare',
   'feed.sort.clear': 'Zurück zu „Für dich“',
+  'feed.sort.clearNewest': 'Zurück zu „Neueste“',
   'feed.caughtUp.title': 'Du bist auf dem neuesten Stand',
   'feed.caughtUp.body': 'Du hast die neuesten Beiträge gesehen. Ältere folgen darunter.',
   'feed.caughtUp.lesson': 'Ältere Beiträge folgen darunter. Deine Lektion für heute wartet noch.',

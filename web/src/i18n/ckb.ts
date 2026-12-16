@@ -139,6 +139,7 @@ export const ckb: Catalogue = {
   'feed.sort.discussed': 'زۆرترین لێدوان',
   'feed.sort.discussedHint': 'بەپێی ژمارەی لێدوانەکان',
   'feed.sort.clear': 'گەڕانەوە بۆ «بۆ تۆ»',
+  'feed.sort.clearNewest': 'گەڕانەوە بۆ «نوێترین»',
   'feed.caughtUp.title': 'هەموو نوێیەکانت بینی',
   'feed.caughtUp.body': 'پۆستە کۆنترەکان لە خوارەوەن.',
   'feed.caughtUp.lesson': 'پۆستە کۆنترەکان لە خوارەوەن. وانەی ئەمڕۆت هێشتا چاوەڕێتە.',

@@ -679,6 +679,7 @@ export const nl: Catalog = {
   'feed.sort.discussed': 'Meest besproken',
   'feed.sort.discussedHint': 'Meeste reacties',
   'feed.sort.clear': 'Terug naar Voor jou',
+  'feed.sort.clearNewest': 'Terug naar Nieuwste',
   'feed.caughtUp.title': 'Je bent helemaal bij',
   'feed.caughtUp.body': 'Je hebt de nieuwste berichten gezien. Oudere staan hieronder.',
   'feed.period.title': 'Periode',

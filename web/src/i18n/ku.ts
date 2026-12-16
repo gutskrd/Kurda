@@ -137,6 +137,7 @@ export const ku: Catalogue = {
   'feed.sort.discussed': 'Yên herî zêde şîrovekirî',
   'feed.sort.discussedHint': 'Şîroveyên herî zêde',
   'feed.sort.clear': 'Vegere “Ji bo te”',
+  'feed.sort.clearNewest': 'Vegere “Yên herî nû”',
   'feed.caughtUp.title': 'Te yên herî nû dîtin',
   'feed.caughtUp.body': 'Şandiyên kevntir li jêr in.',
   'feed.caughtUp.lesson': 'Şandiyên kevntir li jêr in. Waneya te ya îro hîn li benda te ye.',

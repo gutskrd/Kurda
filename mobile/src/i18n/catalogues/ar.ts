@@ -679,6 +679,7 @@ export const ar: Catalog = {
   'feed.sort.discussed': 'الأكثر نقاشًا',
   'feed.sort.discussedHint': 'الأكثر تعليقًا',
   'feed.sort.clear': 'العودة إلى «لك»',
+  'feed.sort.clearNewest': 'العودة إلى «الأحدث»',
   'feed.caughtUp.title': 'اطّلعت على كل جديد',
   'feed.caughtUp.body': 'رأيت أحدث المنشورات. تليها الأقدم في الأسفل.',
   'feed.period.title': 'الفترة',

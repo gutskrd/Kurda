@@ -680,6 +680,7 @@ export const fr: Catalog = {
   'feed.sort.discussed': 'Plus discutées',
   'feed.sort.discussedHint': 'Le plus de commentaires',
   'feed.sort.clear': 'Revenir à « Pour toi »',
+  'feed.sort.clearNewest': 'Revenir à « Plus récentes »',
   'feed.caughtUp.title': 'Tu es à jour',
   'feed.caughtUp.body': 'Tu as vu les dernières publications. Les plus anciennes suivent.',
   'feed.period.title': 'Période',
