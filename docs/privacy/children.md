@@ -1,19 +1,21 @@
 # Children’s data in Hevalo: assessment and rules
 
 Hevalo is not a children’s app, but a parent can make a profile for a child of 6 to 12, and teens of 13 to 17 have
-their own accounts. This page is the record of how children’s data is handled: the data protection impact assessment
-the GDPR asks for (art. 35, and the UK Age Appropriate Design Code), the retention policy and consent method the US
-children’s privacy rule asks for (COPPA, 16 CFR 312, as amended in 2025), and what to do with a parent’s request. The
-public version is the “Children” part of hevalo.app/privacy; the two must say the same thing. Review this page once a
-year and whenever a feature reaches children.
+their own accounts. This page is the record of how children’s data is handled: the part of the data protection impact
+assessment (GDPR art. 35, and the UK Age Appropriate Design Code) about child profiles, whose whole is
+[`dpia.md`](dpia.md), the retention policy and consent method the US children’s privacy rule asks for (COPPA, 16 CFR
+312, as amended in 2025), and what to do with a parent’s request. The public version is the “Children” part of
+hevalo.app/privacy; the two must say the same thing. Review this page once a year and whenever a feature reaches
+children.
 
 ## 1. What is processed, and why
 
 | Data | Why | Kept |
 |---|---|---|
 | First name or nickname, birth month and year, preset avatar | to greet the child, apply the age rules, show the profile to the family | while the profile exists |
-| Lessons, answers, XP, streaks, badges, tree | the learning itself and the parent’s week view | while the profile exists |
+| Lessons, answers, XP, streaks, badges, garden | the learning itself and the parent’s week view | while the profile exists |
 | Minutes in the app per day | the parent’s daily limit and bedtime | while the profile exists |
+| Time zone and app language, as the child’s phone sets them | to end the child’s day, bedtime and daily limit on their own clock; to show the app in their language | while the profile exists |
 | Devices signed in (random id, last use) | keep the child signed in; let the parent sign a device out | 180 days after last use |
 | Notification token, only if the parent allows reminders | learning reminders | until reminders are off or the device is signed out |
 | Consent record (parent, time, notice version, created or deleted) | proof of the parent’s consent | 3 years, without the child’s name or birth date |
@@ -54,10 +56,10 @@ internal operations, and is disclosed to no third party beyond service providers
 | Risk | Likelihood before | Measures | Remaining |
 |---|---|---|---|
 | A stranger contacts a child | high on a social app | children cannot chat, post, add friends, write letters, appear in rankings or be found; they play online only in games where nobody writes to anyone, hosted by their family unless a parent turns on games with a code, and stay nameless to anyone outside the family; enforced on the server for every route | low |
-| Staff read a teen’s letters or messages without need | medium | read only when someone in the conversation reports one, an automatic check flags one, or a superadmin opens a 24-hour safety review for a reason from a fixed list; every reading on the Access log every admin sees (security-program.md) | low |
-| A child’s data is seen outside the family | medium | no public profile, name never shown outside the family, family boards visible only to members | low |
+| Staff read a teen’s letters or messages without need | medium | read only when someone in the conversation reports one, an automatic check flags one, or a superadmin opens a 24-hour safety review for a reason from a fixed list; every reading on the Access log, which only superadmins read and which is kept two years (security-program.md) | low |
+| A child’s data is seen outside the family | medium | no public profile; the name is never shown outside the family, except that a certificate page the family shares shows only the first name and the initial of the last name; family boards visible only to members | low |
 | A child spends money or is pushed to | medium | nothing can be bought on a child profile; a parent approves and pays; no ads; no paid random rewards | low |
-| A child is nudged to over-use the app | medium | the parent’s daily limit and bedtime; no streak repairs sold; reminders only if the parent allows | low |
+| A child is nudged to over-use the app | medium | the parent’s daily limit and bedtime; no streak repairs sold; reminders only if the parent allows, never after 20:00, during the bedtime or once the daily limit is reached | low |
 | Someone who is not the parent makes a profile | low | only confirmed adult accounts; confirmation email to that account; the profile lives under the parent’s account | low |
 | Data kept longer than needed | medium | 12 months of no use deletes the profile (the parent is emailed a month before); deletion is immediate and complete | low |
 | A breach exposes children’s data | low | the security program (security-program.md); little data held; no contact details for children | low |

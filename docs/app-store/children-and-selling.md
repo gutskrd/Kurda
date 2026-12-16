@@ -93,7 +93,8 @@ it do that (the owner sets these up; nothing here is in the repository):
 
   > Children under 13 cannot make an account. A parent can make a child profile (ages 6 to 12) in Settings → Family;
   > the parent consents on that screen and gets a confirmation email. A child profile is learning only: no chat,
-  > posts, friends, letters, online play outside the family, rankings, uploads or purchases. Switch to it from
+  > posts, friends, letters, rankings, uploads or purchases. Online, a child plays only games where nobody writes to
+  > anyone, hosted by the family unless the parent allows open games, and is shown to others as “Player N”. Switch to it from
   > Settings → Family → the child; the family PIN in these notes returns to the parent. Hevalo has no ads and no
   > third-party analytics, and children’s data is used only to run their learning.
 

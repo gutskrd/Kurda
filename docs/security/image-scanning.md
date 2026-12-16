@@ -1,64 +1,60 @@
-# Automatic Image Scanning
+# The picture check
 
-Every uploaded image is auto-classified (NSFW / violence) and hash-matched
-(CSAM) at the media finalize step, and the verdict **gates whether it is ever
-publicly served**. This is the machine baseline behind the human review in #292
-— images can't be text-filtered, so scanning is the only pre-serve defense.
+Every picture someone shares is checked before anyone else can see it: a post's pictures, a profile or group picture,
+and a drawing on a letter (`PICTURE_SURFACES`, `shared/src/picture-review.ts`). Children's profiles cannot upload
+pictures at all. This page says what the check does and, as plainly, what it does not.
 
-## Pipeline
+## What runs
 
-```
-upload confirmed → scan → verdict → media_uploads.scan_status  (gate)
-                                  → image_scans  (audit + review #102)
-```
+- **The AI check** (`api/src/moderation/vision-scanner.ts`). The picture alone, turned upright and made smaller (768
+  pixels on its longest side), goes to an AI vision service working for Hevalo, with a fixed instruction. Nothing about
+  the person goes with it: no account, name or words. The service answers, for each category, how sure it is that
+  the picture shows it: none, possible, likely or certain. The categories are sexual, suggestive, minor safety (any
+  sexualised, nude or partly nude picture of someone who may be under 18), violence, self-harm, hate, drugs and
+  shocking.
+- **The decision** (`decidePicture`, `api/src/moderation/image-scan.ts`), the same for every picture:
 
-- **Verdict engine** (`moderation/image-scan.ts`, pure): NSFW + violence scores
-  → `allow` / `flag` / `gate` / `auto_block`; a **CSAM hash match overrides
-  everything** → `hard_block` + evidence preservation. Per-surface thresholds
-  (`feed` vs stricter `profile`).
-- **Scanner seam** (`moderation/image-scanner.ts`): `ImageScanner` is
-  provider-agnostic — a cloud vision API or self-hosted model + a CSAM hashing
-  service drops in by config. `StubImageScanner` reports clean by default (with a
-  per-key override for tests/staging). **Fails closed** (`gate`) on any scanner
-  error — an unscanned image is never served; there is no fail-open for images.
-- **Orchestrator** (`moderation/image-moderation-service.ts`): image consumers
-  call `scan(mediaKey, surface)` once an upload is confirmed and **before serving
-  it**. It sets `media_uploads.scan_status` (`cleared` / `gated` / `blocked`),
-  records every above-`allow` verdict in `image_scans` (scores + reasons + model
-  version, #104), and exposes `isServable(key)` for consumers to check.
+  | Finding | Outcome |
+  |---|---|
+  | minor safety at possible or above | never shown; kept privately as evidence; an urgent case opens (below) |
+  | sexual, violence, self-harm, hate or shocking at likely or certain | refused, with the reason; its owner can ask a person to look; a letter's drawing is held for a person instead |
+  | any of those at possible, suggestive at possible, or drugs at likely | held: only its owner sees it ("Being checked") until a person decides |
+  | nothing | shown at once |
 
-## Visibility gate
+- **Exact copies.** The same bytes as a picture already refused are refused again without a new check, and the same
+  bytes as a picture already cleared are not checked twice (`pictures-service.ts`). This compares Hevalo's own
+  pictures with each other only.
+- **People.** Held pictures, refusals their owners ask about and reported pictures wait on the admin console's
+  Picture checks page for a moderator. A picture reported by three learners within a day is hidden until one decides.
 
-`media_uploads.scan_status`:
+## When the check cannot answer
 
-| status | served? | set by |
-| --- | --- | --- |
-| `cleared` | yes | `allow` / `flag` verdict, or a reversed false positive |
-| `gated` | no (blur/hold) | `gate` verdict |
-| `blocked` | no | `auto_block` / `hard_block` |
+Nothing uncertain is ever cleared (`api/src/moderation/image-moderation-service.ts`):
 
-Existing rows default to `cleared` (backward-compatible); a consumer that opts
-into scanning gets the gate. `isServable` returns true only for `cleared`.
+- without the service's key, in production every picture waits for a person, and the server says so in its start-up
+  log (`picture-checker.ts`);
+- an error, a timeout, a refusal or an answer that does not fit the schema holds the picture for a person;
+- past the service's daily limit, every picture waits for a person; one account past its own daily limit, or with five
+  pictures already waiting, is asked to wait.
 
-## CSAM handling
+## Child-abuse material
 
-A CSAM hash match is **hard-blocked with the `image_scans` record preserved**
-(`preserve_evidence = true`) — never soft-deleted. A preserved-evidence flag can
-be `actioned` but **never reversed to servable** (enforced in `resolve`). The
-legal/reporting workflow (mandated reporting, evidence handoff) is coordinated
-with counsel; this issue provides the technical seam + the safe default
-(block + preserve).
+A `minor_safety` finding stores the picture only in private storage with `preserve_evidence` set, opens a priority 0
+case and emails every moderation admin (`pictures-service.ts`, `alerts.ts`). Such a picture is decided only from its
+case, never from the quick picture review. A moderator who confirms it takes the CSAM action, and the superadmin files
+the report by hand: see [csam-reporting.md](csam-reporting.md). Nothing is reported outside Hevalo automatically.
+Preserved evidence is deleted 365 days after the decision unless a legal hold is recorded on the case.
 
-## Reversibility
+## What it does not do
 
-`GET /admin/moderation/image-flags` (pending feed) + `POST …/:id/resolve`
-`{ outcome: 'actioned' | 'reversed' }`. `reversed` re-clears a false positive;
-CSAM stays blocked regardless.
+- **No matching against lists of known abuse images.** Hevalo has no access to such a list and compares no picture
+  with one. If one is added later, it belongs in this page and in the privacy texts on the day it runs.
+- **No check of voice notes or other audio.** They are handled by reports and people.
+- **No guarantee.** The AI check can miss things and can be wrong; reports, the hold for anything uncertain and people
+  reviewing are what stand behind it.
 
-## Deferred / follow-ups
+## Where it is recorded
 
-- Concrete scanner adapter (cloud vision + PhotoDNA-style hashing), config-only.
-- Call `scan` at each image finalize: profile pictures (#181), memes (#290).
-- Animated GIF frame sampling; perceptual-hash dedupe + repeat-offender detection.
-- Async scan via the job queue (#7) with a `pending`-hold for slow scans.
-- The #102 queue UI reads `image_scans` alongside text flags + human reports.
+Each check is a row in `image_scans` with the findings, the model, what it cost and how the picture came to be held;
+`media_uploads.scan_status` says whether a picture may be served. Refused pictures are kept privately for 182 days, for
+a review and an appeal, then deleted.

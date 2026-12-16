@@ -741,7 +741,7 @@ export const tr: Catalog = {
   'auth.legal.privacy': 'Gizlilik politikası',
   'reconsent.title': 'Kullanım koşullarımızı ve gizlilik politikamızı güncelledik',
   'reconsent.body':
-    'Artık kodla açılan oyunlarda adını kimin gördüğünü, hangi açık oyunların tek bir yaş grubuna ait olduğunu ve bir ebeveynin çocuğunun sohbetsiz oyunlara katılmasına izin verebileceğini anlatıyorlar. Hevalo’yu kullanmaya devam etmek için lütfen oku ve kabul et.',
+    'Artık gençlerin sohbetlerde, mektuplarda, liglerde ve bildirimlerde nasıl korunduğunu, güvenlik kontrollerimizin ne yaptığını, kanıtları ve ekip kayıtlarını ne kadar sakladığımızı ve Birleşik Krallık’ta nasıl bildirimde bulunup şikâyet edileceğini anlatıyorlar. Hevalo’yu kullanmaya devam etmek için lütfen oku ve kabul et.',
   'reconsent.agree': 'Kabul et ve devam et',
   'reconsent.leave': 'Kabul etmiyorum: hesabımı sil',
   'reconsent.failed': 'Bu işlem tamamlanamadı. Lütfen tekrar dene.',
@@ -4845,14 +4845,15 @@ export const tr: Catalog = {
   'family.add.nameHint': 'Yalnızca ailen görür. Sadece harf; rakam ya da bağlantı yok.',
   'family.add.nameInvalid': 'Rakam ya da bağlantı içermeyen, harflerden oluşan bir ad ya da takma ad kullan.',
   'family.add.notice.kept':
-    'Hevalo yalnızca öğrenmesi için gerekenleri saklar: burada seçtiğin ad, doğum ayı ve yılı ile avatar; öğrendikleri (dersler, cevaplar, XP, seriler, rozetler, ağaç); sınırların için uygulamada geçirdiği süre; senin onayın; giriş yaptığı telefonlar; ve yalnızca hatırlatmalara izin verirsen bir bildirim jetonu.',
-  'family.add.notice.not': 'Başka hiçbir şey yok: e-posta, telefon numarası, fotoğraf, ses, konum, kişiler ya da analiz kimlikleri yok. Hevalo’da kimseye yazamaz ve kimseyle tanışamaz.',
+    'Hevalo yalnızca öğrenmesi için gerekenleri saklar: burada seçtiğin ad, doğum ayı ve yılı ile avatar; öğrendikleri (dersler, cevaplar, XP, seriler, rozetler, bahçesi); sınırların için uygulamada geçirdiği süre; sınırlar kendi saatine göre işlesin diye telefonunun saat dilimi ve dili; senin onayın; giriş yaptığı telefonlar; ve yalnızca hatırlatmalara izin verirsen bir bildirim jetonu.',
+  'family.add.notice.not':
+    'Başka hiçbir şey yok: e-posta, telefon numarası, fotoğraf, ses, konum, kişiler ya da analiz kimlikleri yok. Hevalo’da kimse ona yazamaz. Başkalarıyla yalnızca kimsenin kimseye yazmadığı oyunlarda oynar: ailenin kurduğu oyunlarda ve yalnızca sen izin verirsen açık oyunlarda; ailen dışındaki oyuncular onu yalnızca “2. oyuncu” gibi bir numarayla görür.',
   'family.add.notice.providers': 'Bunları bizim adımıza yalnızca Hevalo’yu barındıran, e-postalarını gönderen ve bildirimlerini ileten hizmetler işler.',
   'family.add.notice.read': 'Hevalo çocukların verilerini nasıl korur',
   'family.add.notice.rights': 'Ayarlar › Aile bölümünde öğrendiklerini istediğin zaman görebilir, tüm verilerini indirebilir ve profili silebilirsin.',
   'family.add.notice.title': 'Profili oluşturmadan önce',
   'family.add.notice.use':
-    'Yalnızca öğrenmesini ve senin denetimlerini yürütmek için kullanılır: asla reklam için kullanılmaz, satılmaz ve ailen dışında kimseye gösterilmez.',
+    'Yalnızca öğrenmesini ve senin denetimlerini yürütmek için kullanılır: asla reklam için kullanılmaz ve satılmaz. Ailen dışındakiler yalnızca oyunlardaki hamlelerini ve kazandığı bir sertifikada adını ve soyadının ilk harfini görür.',
   'family.add.year': 'Doğum yılı',
   'family.addChild': 'Çocuk ekle',
   'family.addTeen': 'Genç ekle',

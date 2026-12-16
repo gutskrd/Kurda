@@ -22,7 +22,9 @@ collected.
 
 **Access**
 - Staff use the admin console with roles (`api/src/admin/roles.ts`) and a second factor (TOTP); every staff action
-  is recorded in the audit log.
+  is recorded in the admin audit trail.
+- A birth month is corrected only by a superadmin, with a reason, on the audit trail; a correction to under 13 closes
+  the account, as a sign-up under 13 would.
 - Hosting, database, storage, email and store accounts are held by the owner, and each must have two-factor
   sign-in turned on.
 - The database accepts connections only from listed addresses.
@@ -32,9 +34,11 @@ collected.
   case shows it with the few letters or messages around it, the reported one marked. An automatic check flags it: its
   case shows the flagged one alone. Or a safety review.
 - An automatic check puts a letter or private message before a moderator only for something serious: sexual words
-  or slurs from the word filter, sexual, hateful or self-harm content from the text classifier, a held drawing, or
-  anything sent to a minor (a letter in a teen band, a message to a minor, a group with one in it). Plain swearing
-  between adults only counts against its writer. A flag is kept as long as its case’s evidence, a year after the decision,
+  from the word filter (its list for slurs is still empty, so it catches none), a phone number, email address, link
+  or social media handle in a direct or group message with a minor in it (held until a moderator has looked), a held
+  drawing, or any word the filter catches in something sent to a minor (a letter in a teen band, a message to a minor,
+  a group with one in it). No text classifier looks for sexual, hateful or self-harm content: the only one is a spam
+  check. Plain swearing between adults only counts against its writer. A flag is kept as long as its case’s evidence, a year after the decision,
   and goes with its writer’s account when that is deleted.
 - Only a superadmin opens a safety review: for one named account, read by one staff member who moderates and who
   writes with the account nowhere a review reads (a correspondence, a letter at either one’s window, direct messages,
@@ -48,16 +52,29 @@ collected.
   writes to nobody, cannot be reviewed.
 - Every grant, early end and reading, and every case about a letter or private message a moderator opens (its
   drawing too), goes to the Access log, the admin audit trail and the security log (under the staff member): who,
-  whose, when, why, which kind of conversation and how many messages, never what they say. Every admin reads the
-  Access log; the note behind a review and the case it names are for superadmins, since a case id would tie a
-  reporter to the person they reported. The Access log, the reviews, the audit trail and the security log cannot be
-  changed or emptied, and nothing leaves them early. Opening a review is a warning on the security log’s “Needs attention” list, so another
-  superadmin sees each one.
+  whose, when, why, which kind of conversation and how many messages, never what they say. Only superadmins read the
+  Access log, with the note behind each review and the case it names, since a case id would tie a reporter to the
+  person they reported. The Access log, the reviews, the audit trail and the security log cannot be changed or
+  emptied. The Access log and the audit trail are kept two years and the security log 90 days (a year for warnings and
+  worse), then deleted; nothing leaves them earlier. Opening a review is a warning on the security log’s “Needs
+  attention” list, so another superadmin sees each one.
 - The person under review is not told. If they ask to see these records, the owner decides case by case, within the
   limits art. 23 of the GDPR and art. 41 of the Dutch implementation act (UAVG) allow for preventing crime and
   protecting others.
 - The rules live in `api/src/message-access`, `api/src/moderation/service.ts` and migrations `1751000870000` to
   `1751000872000`, and are tested in `api/src/message-access/message-access.integration.test.ts`.
+
+**Moderation**
+- What runs, and nothing more: the word filter, a short list of rude and sexual words in four languages that masks
+  them in messages, letters, group names and game words and mutes writers it keeps catching
+  (`api/src/moderation/filter.ts`); the spam check on posts, comments, messages, group texts and game words
+  (`classifier.ts`); the AI picture check before any picture is shown (`docs/security/image-scanning.md`); the
+  contact-detail check, which refuses phone numbers, emails, links and handles in letters and holds them in direct
+  and group messages with a minor in them (`shared/src/letters.ts`); reports from anyone; and people, who decide
+  every case.
+- A picture that may show a child being sexually abused is blocked and preserved, and the superadmin reports it by
+  hand (`docs/security/csam-reporting.md`). Nothing is reported outside Hevalo automatically.
+- Moderators are alerted when an adult gives gifts to several minors outside their family, or often to one.
 
 **Accounts**
 - Passwords are hashed with Argon2id; failed sign-ins are rate limited and accounts lock after repeated failures.
@@ -74,7 +91,9 @@ collected.
 - Only what a feature needs is collected (see the privacy page and `docs/privacy/children.md`); children give no
   contact details and no internet address is kept from their sign-ins.
 - Retention jobs delete sign-in records, devices, refused pictures, expired child profiles and deleted accounts on
-  the schedule the privacy page states.
+  the schedule the privacy page states; preserved child-abuse evidence 365 days after its decision unless a legal
+  hold is recorded; accounts made through Apple or Google that never give a birth month after 7 days; the admin audit
+  trail and the Access log after two years.
 
 **Code**
 - Every change runs lint, type checks, unit and database tests, a dependency audit that blocks high and critical
@@ -84,9 +103,11 @@ collected.
 
 **Providers**
 - Only providers that bind themselves to process data on our instructions, keep it secure and help with requests are
-  used: hosting and database, website delivery and file storage, email, phone notifications, and picture checking.
-  Each has a data processing agreement with standard contractual clauses or Data Privacy Framework certification; a
-  copy of each is kept with the business records.
+  used: hosting and database, website delivery, file storage and the human check, email, phone notifications, and
+  picture checking. Each has a data processing agreement with standard contractual clauses or Data Privacy Framework
+  certification; a copy of each is kept with the business records (`docs/privacy/records-of-processing.md`).
+- No error-tracking or analytics service is switched on: server errors stay in the hosting company's logs, and crash
+  reports from the phone come to Hevalo's own server without the account.
 
 ## 4. Testing and monitoring
 
@@ -95,6 +116,7 @@ collected.
 - The owner tries restoring the database from a backup at least once a year.
 - A security review of the code is run before each release that changes accounts, uploads, payments or children’s
   features.
+- The child-abuse reporting procedure is tested once a year (`docs/security/csam-reporting.md`, "Yearly test").
 
 ## 5. If something goes wrong
 
@@ -107,10 +129,11 @@ collected.
 
 ## 6. Yearly review
 
-Every year, and after any incident: re-read this page and `docs/privacy/children.md`, check that each safeguard still
-holds, read the Access log and check that every safety review had a reason that holds, check the providers’ terms, and
-write the date and anything changed here.
+Every year, and after any incident: re-read this page, `docs/privacy/children.md`, the impact assessment
+(`dpia.md`), the online safety assessments (`online-safety-assessments.md`) and the record of processing
+(`records-of-processing.md`); check that each safeguard still holds, read the Access log and check that every safety
+review had a reason that holds, check the providers’ terms, and write the date and anything changed here.
 
 | Date | By | Changes |
 |---|---|---|
-| | | |
+| 16 December 2026 | prepared for the owner to confirm | Safety texts corrected to what runs: the word filter (no slur list yet), the spam check, the AI picture check, contact-detail checks and people; no text classifier, no matching against lists of known abuse images, and child-abuse reports filed by hand under a written procedure (`docs/security/csam-reporting.md`). Impact assessment, online safety assessments and record of processing written. For minors: group chats hold only the minor’s friends; contact details held in their chats; profiles friends-only under 16; new pen pals for 13–15 only with a parent’s yes; circles with non-friends in the letter age bands; quiet hours for notifications and no marketing; Home starts on Newest; the under-13 stop kept on the device for 30 days. A child’s certificate page shows a first name and initial. A parent’s purchases switch also stops spending Zêr. Gifts from adults to several minors alert moderators. Preserved evidence deleted after 365 days unless held; audit trail and Access log kept two years and read only by superadmins; birth-month corrections by a superadmin. Accounts without a birth month deleted after 7 days. |

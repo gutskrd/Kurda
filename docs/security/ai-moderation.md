@@ -1,10 +1,16 @@
 # AI-Assisted Content Moderation
 
-The automated moderation tier: it scores user text and auto-flags / auto-actions
-suspicious content, **layered after** the fast wordlist filter (#086). The
-wordlist is the cheap first pass; this is the smart second pass that catches
-evasion, context, and spam patterns wordlists miss. It feeds the **same #102
-human review queue** — no separate review surface.
+The automated moderation tier for text: it scores what people write and flags
+or acts on what scores high, after the word filter (`moderation/filter.ts`). It
+feeds the same human review queue as everything else.
+
+**What runs today is a spam check only.** No hosted text model is configured,
+so the default heuristic below is the classifier in production: it scores spam
+and scams, and nothing else. Sexual words are caught only by the word filter's
+short list, slurs not at all until its slur list is filled, and self-harm only
+by reports. Phone numbers, emails, links and handles have their own check, on
+letters and on chats with a minor in them. Do not describe this tier as more
+than that anywhere until a model is wired in.
 
 ## Pipeline
 
@@ -17,8 +23,8 @@ text → (#086 wordlist mask) → classify → policy → action → moderation_
   (`chat` / `library` / `caption` / `profile`; profiles strictest). Severe
   categories (hate / sexual / self-harm) get a lower block threshold.
 - **Classifier seam** (`moderation/classifier.ts`): `ModerationClassifier` is
-  provider-agnostic — a hosted API (OpenAI / Perspective-style) or a self-hosted
-  model drops in by config. `classifyForSurface` degrades gracefully: any
+  provider-agnostic — a hosted moderation API or a self-hosted model drops in by
+  config. `classifyForSurface` degrades gracefully: any
   classifier error yields the configured **fail-open** (low-risk surfaces) or
   **fail-closed** (high-risk → `auto_hide`) result, never a throw.
 - **Orchestrator** (`moderation/ai-service.ts`): classify (identical-text
@@ -48,6 +54,9 @@ decisions are auditable and overturnable.
 - `POST /chat/:userId/messages` — after the wordlist + trust checks, a
   high-confidence hit (`auto_block`, or `auto_hide` since a DM can't be hidden
   after delivery) blocks the send; lower hits flag for review.
+- Posts, captions and alt text (`trust/post-gate.ts`), comments on library and
+  picture posts, group names and descriptions, and words typed in online games
+  (`mp/free-text.ts`): screened after they land, flagging for review.
 
 ## Deferred / follow-ups
 

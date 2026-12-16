@@ -141,9 +141,11 @@ already through it.
   >   "…" at the top of any profile → Report.
   > - Block: the "…" at the top of a profile → Block; the list is in
   >   Settings → Privacy → Blocked people.
-  > - Text is filtered for objectionable words when it is posted; reported
-  >   content is reviewed by a person within 24 hours and removed, and the
-  >   account that posted it is restricted or closed.
+  > - Messages, letters and group names pass a word filter when they are
+  >   sent, posts and comments a spam check, and every picture is checked
+  >   before anyone else sees it; reported content is reviewed by a person
+  >   within 24 hours and removed, and the account that posted it is
+  >   restricted or closed.
   > - Terms are agreed to at sign-up; they are in Settings → About & legal →
   >   Terms of Use.
   > - Contact: support@hevalo.app, also in Settings → Help → Contact support.
@@ -153,10 +155,13 @@ already through it.
   >
   > Letters (pen pals): a learner can send one letter at a time to another
   > learner chosen at random, and only within the same age band (13–15,
-  > 16–17, adults). Letters carry no links or contact details, pass the same
+  > 16–17, adults), and 13–15s get new pen pals only when a linked parent
+  > allows letters. Letters carry no links or contact details, pass the same
   > word filter, and every letter can be reported and its writer blocked.
   > Direct messages are between friends only, and people under 18 cannot be
-  > sent friend requests.
+  > sent friend requests. A group chat with someone under 18 in it holds only
+  > that person's friends, and a phone number, email, link or handle in a
+  > chat with someone under 18 is held until a moderator has looked at it.
   >
   > The "How are you enjoying Hevalo?" stars are our own feedback form; they
   > never lead to the App Store, and the store's rating prompt is the system's.
