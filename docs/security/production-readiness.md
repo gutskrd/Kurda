@@ -173,7 +173,8 @@ cannot retrieve another's private fields.
   hot tables** (`notifications`, `rhyme_games`) via an in-repo `ensure_partitions()`
   lifecycle; pagination on list endpoints.
 - Observability: structured `pino` logs with request IDs, `prom-client` metrics,
-  Sentry, audit routes for admin actions. Secrets are never logged.
+  an optional error-tracking hook that is not switched on in production, and
+  audit routes for admin actions. Secrets are never logged.
 
 ## 15. Secrets
 
