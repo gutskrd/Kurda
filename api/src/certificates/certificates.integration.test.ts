@@ -252,6 +252,26 @@ describe.skipIf(!DATABASE_URL)('road certificates (integration)', () => {
     await expect(certificates.correct(id, { name: 'Anything Else' })).rejects.toMatchObject({ code: 'NAME_FIXED' });
   });
 
+  it('shows a child’s certificate to anyone with its number under the first name and an initial only', async () => {
+    const { id } = await register('certkid2', '10.171.0.11');
+    await pool.query(`UPDATE users SET kind = 'child', display_name = 'Rojda Kaya' WHERE id = $1`, [id]);
+    await finishAll(id, 1);
+    const { certificate } = await certificates.claim(id, {});
+    expect(certificate.name).toBe('Rojda Kaya');
+    expect((await certificates.standing(id)).certificate).toMatchObject({ name: 'Rojda Kaya' });
+
+    const checked = await app.inject({ method: 'GET', url: `/certificates/${certificate.code}`, remoteAddress: '10.171.1.5' });
+    expect(checked.json()).toMatchObject({ code: certificate.code, name: 'Rojda K.', status: 'valid' });
+    expect(JSON.stringify(checked.json())).not.toContain('Kaya');
+    const pdf = await app.inject({ method: 'GET', url: `/certificates/${certificate.code}/pdf`, remoteAddress: '10.171.1.5' });
+    expect(pdf.statusCode).toBe(200);
+
+    const adult = await register('certgrown', '10.171.0.12');
+    await finishAll(adult.id, 1);
+    const grown = await certificates.claim(adult.id, { name: 'Rojda Kaya' });
+    expect(await certificates.check(grown.certificate.code)).toMatchObject({ name: 'Rojda Kaya' });
+  });
+
   it('lets staff withdraw a holder’s certificates, after which none checks out and none can be claimed', async () => {
     const admin = await register('certadmin', '10.171.0.9', '{admin}');
     const { id } = await register('certbad', '10.171.0.10');

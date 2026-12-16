@@ -121,6 +121,17 @@ export function improves(held: { tier: number; lessons: number } | null, earned:
   return earned > held.tier || (earned === held.tier && road.lessons > held.lessons);
 }
 
+/**
+ * A child's name as anyone holding a certificate's number sees it: the first name and the initial of the last, so
+ * "Rojda Kaya" shows as "Rojda K.". A single name is shown as it is, since it says no more than the short form would.
+ */
+export function childPublicName(name: string): string {
+  const words = name.trim().split(/\s+/);
+  if (words.length < 2) return words[0] ?? '';
+  const initial = Array.from(words[words.length - 1]!)[0]!.toLocaleUpperCase();
+  return `${words[0]} ${initial}.`;
+}
+
 /** A name for a certificate: tidy, readable, and clear of anything the word filter catches. Throws a field error when not. */
 export function acceptName(input: string): string {
   const name = certificateName(input);
@@ -365,13 +376,21 @@ export class CertificateService {
     throw new Error('certificates: could not draw an unused number');
   }
 
-  /** A certificate by its number, for the page that checks it; a withdrawn one says only that. */
+  /**
+   * A certificate by its number, for the page that checks it and the PDF anyone with the number can fetch; a withdrawn
+   * one says only that. A child profile's certificate shows only the first name and an initial (`childPublicName`).
+   */
   async check(code: string): Promise<CertificateView | { code: string; status: 'withdrawn' } | null> {
-    const { rows } = await this.pool.query<CertificateRow>(`SELECT ${ROW} FROM certificates WHERE code = $1`, [code]);
+    const { rows } = await this.pool.query<CertificateRow & { child: boolean }>(
+      `SELECT ${ROW}, EXISTS (SELECT 1 FROM users u WHERE u.id = certificates.user_id AND u.kind = 'child') AS child
+         FROM certificates WHERE code = $1`,
+      [code],
+    );
     const row = rows[0];
     if (!row) return null;
     if (row.withdrawn_at) return { code: row.code, status: 'withdrawn' };
-    return view(row);
+    const shown = view(row);
+    return row.child ? { ...shown, name: childPublicName(shown.name) } : shown;
   }
 
   /** Staff: a certificate with its holder, whichever its state. */
