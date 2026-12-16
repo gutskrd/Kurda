@@ -51,7 +51,7 @@ export function Register(): React.JSX.Element {
   const [road] = useState(peekRoadDraft);
   const problems = useFieldProblem<Field>({ email: 'email', username: 'username', password: 'password' });
   const [busy, setBusy] = useState(false);
-  // Read once: an earlier refusal this browser session keeps the form away.
+  // Read once: an earlier refusal in this browser keeps the form away for the days it is remembered (auth/ageStopMemory.ts).
   const [stopped, setStopped] = useState<AgeStopKind | null>(ageStopRemembered);
   const [inside, setInside] = useState(false);
   const held = useRef<(() => void) | null>(null);

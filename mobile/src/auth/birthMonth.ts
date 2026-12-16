@@ -28,7 +28,7 @@ export function birthMonthLabel(t: (key: TranslationKey) => string, year: number
 }
 
 /**
- * Why an answer stopped at age, kept while the app is open: 'refused' when sign-up made no account, 'closed' when the
- * one-time question closed an existing one.
+ * Why an answer stopped at age, kept on the phone for a while (auth/ageStop.ts): 'refused' when sign-up made no account,
+ * 'closed' when the one-time question closed an existing one.
  */
 export type AgeStopKind = 'refused' | 'closed';

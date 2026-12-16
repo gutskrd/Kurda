@@ -186,7 +186,7 @@ export function useSignUpSteps({
         challenge.spend();
         // Refused without a pass from the check: the check is what to fix, not the answers.
         if (error.code === 'SIGNUP_REJECTED' && challenge.present && !captchaToken) return { ok: false, error: t('auth.challenge.failed') };
-        // Under 13 no account was made; the app root shows the explanation for as long as the app is open.
+        // Under 13 no account was made; the app root shows the explanation for as long as the phone remembers it.
         if (error.code === 'UNDER_MINIMUM_AGE') {
           void stopForAge('refused');
           return { ok: false, error: null };
