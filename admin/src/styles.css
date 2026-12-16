@@ -556,6 +556,10 @@ td strong, td .name { color: var(--text); font-weight: 600; }
 .login-msg { margin: 0 0 16px; font-size: 13px; line-height: 1.45; text-align: center; color: rgba(255, 255, 255, 0.9); }
 .login-msg.error { color: #ffb3a7; }
 
+/* The human check's place above the button (challenge.tsx): it keeps itself out of sight, and gets room when it asks for a tick. */
+.challenge { max-width: 100%; }
+.challenge--asking { margin-bottom: 16px; }
+
 @media (max-width: 520px) {
   .login-stage { width: 100%; }
   /* A phone shows the ribbons small, right behind the card: less frost, so they still show through it. */

@@ -37,6 +37,11 @@
 # CSP3 attribute support falls back to style-src and silently reproduces
 # exactly this bug, so it is not the safer option it looks like.
 #
+# script-src and frame-src carry the human check's one host
+# (src/challenge.tsx): after a few wrong passwords, and for a reset link, the
+# server asks for its token, and the check runs as that host's script inside
+# that host's frame. Nothing else on the page comes from outside.
+#
 # X-Robots-Tag keeps the console out of every search engine's index, so its
 # address is not something anyone finds by searching.
 #
@@ -46,7 +51,7 @@
 # pronunciation is kept: those are only ever played (media-src) or shown
 # (img-src), which needs neither a connect-src entry nor CORS on their side.
 /*
-  Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://hevalo.app https://*.hevalo.app; font-src 'self'; media-src 'self' blob: https:; connect-src 'self' https://kurda-api.onrender.com; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; object-src 'none'; manifest-src 'self'; worker-src 'self'; upgrade-insecure-requests
+  Content-Security-Policy: default-src 'none'; script-src 'self' https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://hevalo.app https://*.hevalo.app; font-src 'self'; media-src 'self' blob: https:; connect-src 'self' https://kurda-api.onrender.com; frame-src https://challenges.cloudflare.com; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; object-src 'none'; manifest-src 'self'; worker-src 'self'; upgrade-insecure-requests
   X-Frame-Options: DENY
   X-Content-Type-Options: nosniff
   Referrer-Policy: no-referrer

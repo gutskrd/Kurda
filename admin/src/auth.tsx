@@ -11,7 +11,8 @@ interface AuthState {
   me: Me | null;
   /** Reads who is signed in, once; it throws when it cannot, for the sign-in to show with a way to try again. */
   loadMe: () => Promise<void>;
-  login: (email: string, password: string, remember?: boolean) => Promise<void>;
+  /** `captchaToken` is the human check's one-use token (challenge.tsx), when this build shows the check. */
+  login: (email: string, password: string, remember?: boolean, captchaToken?: string) => Promise<void>;
   logout: () => void;
 }
 
@@ -41,12 +42,12 @@ export function AuthProvider({ children }: { children: ReactNode }): React.JSX.E
     if (getToken()) loadMe().catch(() => undefined);
   }, [loadMe]);
 
-  async function login(email: string, password: string, remember = true): Promise<void> {
+  async function login(email: string, password: string, remember = true, captchaToken?: string): Promise<void> {
     const res = await api<{ tokens: { accessToken: string; refreshToken: string } }>('/admin/auth/login', {
       method: 'POST',
       // The name the admin's own Settings lists this session under; "Remember
       // me" left off keeps the session on the server for a day, not a month.
-      body: { email, password, deviceName: consoleName(), remember },
+      body: { email, password, deviceName: consoleName(), remember, ...(captchaToken ? { captchaToken } : {}) },
     });
     setToken(res.tokens.accessToken, remember, res.tokens.refreshToken);
     // The login payload omits roles — fetch the full profile so role-based UI works.
