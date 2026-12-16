@@ -10,6 +10,7 @@ import type { CaseDetail, ModerationSummary } from '@kurda/shared';
 import { setToken } from '../api';
 import { AuthProvider } from '../auth';
 import { rememberQueueOrder } from '../moderation';
+import { SessionProvider, type AdminSession } from '../session';
 import { bytes, failure, fakeApi, json, on, type Call, type Route } from '../test/fetch';
 import { CASE_ID, ME_ID, REPORTER_A, SUBJECT_ID, caseDetail, preview, queueItem } from '../test/moderation';
 import { renderUi } from '../test/render';
@@ -36,15 +37,23 @@ const summary: ModerationSummary = {
 
 const me: Route = on('GET', '/me', json({ user: { id: ME_ID, username: 'rojda' } }));
 
+const OWNER: AdminSession = { roles: ['superadmin'], staffRoles: ['superadmin'], capabilities: ['moderation.act'], needsEnrollment: false, needsVerification: false };
+const MODERATOR: AdminSession = { roles: ['moderator'], staffRoles: ['moderator'], capabilities: ['moderation.act'], needsEnrollment: false, needsVerification: false };
+
 function show(hash: string, ...routes: Route[]): ReturnType<typeof fakeApi> {
+  return showAs(null, hash, ...routes);
+}
+
+function showAs(session: AdminSession | null, hash: string, ...routes: Route[]): ReturnType<typeof fakeApi> {
   setToken('tok');
   location.hash = hash;
   const api = fakeApi(me, on('GET', '/admin/moderation/summary', json(summary)), ...routes);
-  renderUi(
+  const page = (
     <AuthProvider>
       <Moderation />
-    </AuthProvider>,
+    </AuthProvider>
   );
+  renderUi(session ? <SessionProvider value={session}>{page}</SessionProvider> : page);
   return api;
 }
 
@@ -511,6 +520,30 @@ describe('a case', () => {
     await user.click(screen.getByRole('button', { name: 'Sanction this person' }));
     const sheet = await screen.findByRole('dialog', { name: 'Decision' });
     expect(within(sheet).getByLabelText('Action')).toHaveValue('warning');
+  });
+
+  it('lets only a superadmin put a case on legal hold, and asks why', async () => {
+    const user = userEvent.setup();
+    const hold = `/admin/moderation/cases/${CASE_ID}/legal-hold`;
+    const { calls } = showAs(OWNER, at, detailRoute(caseDetail({ case: { category: 'child_safety', status: 'actioned' } })), on('PUT', hold, json({ legalHold: true })));
+    await user.click(await screen.findByRole('button', { name: 'Put on legal hold' }));
+    await user.type(await screen.findByLabelText('Why (for the record)'), 'The police asked us to keep it');
+    await user.click(screen.getByRole('button', { name: 'Put on hold' }));
+    await waitFor(() => expect(calls.filter((c) => c.method === 'PUT' && c.path === hold)).toHaveLength(1));
+    expect(calls.find((c) => c.method === 'PUT' && c.path === hold)!.body).toEqual({ hold: true, reason: 'The police asked us to keep it' });
+  });
+
+  it('shows a moderator that a case is on legal hold, with nothing to change it', async () => {
+    showAs(MODERATOR, at, detailRoute(caseDetail({ case: { category: 'child_safety', status: 'actioned', legalHold: true } })));
+    expect(await screen.findByRole('heading', { name: 'Legal hold' })).toBeInTheDocument();
+    expect(screen.getByText('The evidence is kept until the hold is lifted.')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Lift the hold' })).not.toBeInTheDocument();
+  });
+
+  it('shows nothing about legal holds to a moderator when the case has none', async () => {
+    showAs(MODERATOR, at, detailRoute(caseDetail()));
+    expect(await screen.findByRole('heading', { name: 'Bullying or harassment' })).toBeInTheDocument();
+    expect(screen.queryByText('Legal hold')).not.toBeInTheDocument();
   });
 
   it('tells a moderator who is part of the case that someone else handles it', async () => {

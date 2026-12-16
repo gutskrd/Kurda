@@ -6,6 +6,7 @@ import type { Cache } from '../cache/cache.js';
 import { isBuiltInArtKey, isUploadedArtKey } from '../cosmetics/access.js';
 import { claimArt, releaseArt } from './art.js';
 import { notBlockedSql } from '../friends/blocked.js';
+import { assertParentalAllowed } from '../parental/supervision.js';
 
 export interface ShopItem {
   sku: string;
@@ -387,10 +388,11 @@ export class ShopService {
   }
 
   /**
-   * Atomic purchase: validate, debit, grant, or nothing. Throws ITEM_NOT_FOUND, ITEM_UNAVAILABLE, NOT_FOR_GEWHER or
-   * ALREADY_OWNED before any debit, and InsufficientFundsError when the wallet cannot cover it. `currency` 'gewher' pays
-   * in gems at the item's gem price (shared shop-prices.ts), and the answer's balance is then the gems left. The same
-   * request key answers the first paid purchase again, and IDEMPOTENCY_REUSED when it was spent on another item.
+   * Atomic purchase: validate, debit, grant, or nothing. Throws ITEM_NOT_FOUND, ITEM_UNAVAILABLE, NOT_FOR_GEWHER,
+   * ALREADY_OWNED or PARENTAL_BLOCKED (Zêr, with purchases switched off) before any debit, and InsufficientFundsError
+   * when the wallet cannot cover it. `currency` 'gewher' pays in gems at the item's gem price (shared shop-prices.ts),
+   * and the answer's balance is then the gems left. The same request key answers the first paid purchase again, and
+   * IDEMPOTENCY_REUSED when it was spent on another item.
    */
   async purchase(
     userId: string,
@@ -448,6 +450,8 @@ export class ShopService {
           throw new AppError('ALREADY_OWNED', 409, 'you already own this item');
         }
       }
+      // A parent who switched purchases off stops a teen spending Zêr; gems are only ever earned, so they still pay.
+      if (pay === 'zer' && price > 0) await assertParentalAllowed(client, userId, 'purchases');
 
       let balance = 0;
       if (price > 0) {

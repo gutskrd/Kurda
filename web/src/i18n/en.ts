@@ -5364,7 +5364,7 @@ export const en = {
   'parental.switch.friends': 'Friend requests',
   'parental.switch.friendsHint': 'Off: no sending or accepting friend requests.',
   'parental.switch.purchases': 'Purchases',
-  'parental.switch.purchasesHint': 'Off hides buying in the app. Hevalo never sells anything to anyone under 18 in any case.',
+  'parental.switch.purchasesHint': 'Off hides buying in the app and stops spending Zêr. Hevalo never sells anything to anyone under 18 in any case.',
   'parental.privacy.teen': 'Your parents see your learning time, lessons, XP and streak. They never see your messages, letters, posts, friends or who you talk to.',
   'parental.privacy.parent': 'You see each teen’s learning time and progress, never their messages, letters, posts, friends or who they talk to.',
   'parental.privacy.parentOf': 'You see {name}’s learning time and progress, never their messages, letters, posts, friends or who they talk to.',

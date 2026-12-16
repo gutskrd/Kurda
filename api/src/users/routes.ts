@@ -26,6 +26,7 @@ import { requireAccountCaller } from '../moderation/appeal-token.js';
 import { accountHoldOf } from '../moderation/returns.js';
 import { birthDateRequired, isBelowConsentAgeRow, isKnownAdultRow, isMinorRow } from './age.js';
 import { BirthMonthService, birthDateBodySchema } from './birth-month.js';
+import { normalizeReason } from '../admin/moderation.js';
 import { leaveThisWeek, returnThisWeek } from '../leagues/service.js';
 import { TIME_ZONE_MESSAGE, storableTimeZone } from '../streaks/time-zones.js';
 import { RequestValidationError } from '../plugins/validation.js';
@@ -499,6 +500,25 @@ export function registerUserRoutes(server: FastifyInstance, config: AppConfig): 
       await birthMonths.set(req.user!.id, { year: birthYear, month: birthMonth });
       const row = await app.db.query<MeRow>(`SELECT * FROM users WHERE id = $1`, [req.user!.id]);
       return { user: toMe(row.rows[0] as MeRow) };
+    },
+  );
+
+  /**
+   * A superadmin corrects someone's birth month from the console, with a reason (BirthMonthService `correct`). Under 13
+   * closes the account at once and answers 200 with `accountClosed`, since the correction itself succeeded.
+   */
+  app.put(
+    '/admin/users/:id/birth-month',
+    {
+      schema: { params: z.object({ id: lowerUuid() }), body: birthDateBodySchema.extend({ reason: z.string() }) },
+      config: { rateLimit: { max: 20, windowMs: 60_000, per: 'user-or-ip' as const } },
+      preHandler: [requireAuth, requireRoles('superadmin')],
+    },
+    async (req) => {
+      const { birthYear, birthMonth } = req.body;
+      const reason = normalizeReason(req.body.reason);
+      if (!reason) throw new AppError('REASON_REQUIRED', 400, 'a reason is required');
+      return birthMonths.correct({ adminId: req.user!.id, reason, requestId: String(req.id) }, req.params.id, { year: birthYear, month: birthMonth });
     },
   );
 

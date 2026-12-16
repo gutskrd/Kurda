@@ -16,6 +16,7 @@ import { ReportsService } from './reports-service.js';
 import { SanctionsService } from './sanctions-service.js';
 import { AiModerationService } from './ai-service.js';
 import { evidenceObjectKey } from './pseudonym.js';
+import { PictureReviewService } from './pictures-service.js';
 import { runQuarantine } from './quarantine.js';
 
 const DATABASE_URL = process.env.DATABASE_URL;
@@ -352,5 +353,87 @@ describe.skipIf(!DATABASE_URL)('moderation sweeps (integration)', () => {
     expect(m.rows[0]).toEqual({ preserve_evidence: false, confirmed: false });
     await new MediaService(pool, storage.asStorage).cleanupOrphans();
     expect(storage.evidence.has(evidenceObjectKey(key))).toBe(false);
+  });
+
+  it('keeps a CSAM case’s files past their year while a legal hold is recorded, and lets them go once it is lifted', async () => {
+    const reporter = await user('rep9');
+    const author = await user('auth9');
+    const admin = await user('adm9');
+    const key = `image-post/sweep9_${suffix}.webp`;
+    await media(key, true);
+    const storage = new FakeStorage();
+    storage.upload(key);
+    const withStorage = new CasesService(pool, sanctions, { storage: storage.asStorage });
+    const post = await pool.query<{ id: string }>(
+      `INSERT INTO image_posts (author_id, author_role, image_media_id, caption) VALUES ($1, 'user', $2, 'c') RETURNING id`,
+      [author, key],
+    );
+    const { receipt } = await reports.file(reporter, { targetType: 'image_post', targetId: post.rows[0]!.id, category: 'child_safety' });
+    const caseId = (await pool.query<{ case_id: string }>(`SELECT case_id FROM reports WHERE id = $1`, [receipt.report.id])).rows[0]!.case_id;
+    const out = await withStorage.csam(caseId, admin);
+    await withStorage.fileEscalation(out.escalation.id, admin, 'CT-2');
+    await pool.query(`UPDATE moderation_cases SET resolved_at = now() - interval '400 days', legal_hold = true WHERE id = $1`, [caseId]);
+
+    await queue.pruneEvidence();
+    const kept = async () =>
+      (
+        await pool.query<{ preserve_evidence: boolean; pruned: boolean }>(
+          `SELECT m.preserve_evidence, c.evidence ? 'pruned' AS pruned FROM media_uploads m, moderation_cases c WHERE m.key = $1 AND c.id = $2`,
+          [key, caseId],
+        )
+      ).rows[0];
+    expect(await kept()).toEqual({ preserve_evidence: true, pruned: false });
+    expect((await pool.query(`SELECT 1 FROM reports WHERE id = $1 AND evidence_pruned_at IS NULL`, [receipt.report.id])).rowCount).toBe(1);
+    await new MediaService(pool, storage.asStorage).cleanupOrphans();
+    expect(storage.evidence.has(evidenceObjectKey(key))).toBe(true);
+
+    await pool.query(`UPDATE moderation_cases SET legal_hold = false WHERE id = $1`, [caseId]);
+    await queue.pruneEvidence();
+    expect(await kept()).toEqual({ preserve_evidence: false, pruned: true });
+    await new MediaService(pool, storage.asStorage).cleanupOrphans();
+    expect(storage.evidence.has(evidenceObjectKey(key))).toBe(false);
+  });
+
+  it('a year on, deletes the private copy a published picture kept as child-safety evidence, and the check’s mark on it', async () => {
+    const author = await user('auth10');
+    const key = `image-post/sweep10_${suffix}.webp`;
+    keys.push(key);
+    const copy = evidenceObjectKey(key);
+    const storage = new FakeStorage();
+    storage.upload(key);
+    await storage.putEvidence(copy, Buffer.from('x'), 'image/webp');
+    // a possible child-safety hit a moderator found innocent: published, its private copy kept as evidence
+    await pool.query(
+      `INSERT INTO media_uploads (key, content_type, content_length, confirmed_at, created_at, scan_status, private_key, preserve_evidence, uploader_id)
+       VALUES ($1, 'image/webp', 10, now(), now() - interval '400 days', 'cleared', $2, true, $3)`,
+      [key, copy, author],
+    );
+    await pool.query(`INSERT INTO image_posts (author_id, author_role, image_media_id, caption) VALUES ($1, 'user', $2, 'c')`, [author, key]);
+    await pool.query(
+      `INSERT INTO image_scans (media_key, surface, action, reasons, csam_match, preserve_evidence, model_version, status, uploader_id)
+       VALUES ($1, 'feed', 'hard_block', ARRAY['child_safety'], false, true, 'stub-clean-v1', 'reversed', $2)`,
+      [key, author],
+    );
+    await pool.query(
+      `INSERT INTO moderation_cases (source, source_ref, subject_user_id, severity, summary, evidence, source_created_at, status, resolution, resolved_at)
+       VALUES ('image_flag', $1, $2, 100, 'A picture', jsonb_build_object('mediaKey', $3::text, 'origin', 'child_safety'), now() - interval '400 days',
+               'no_violation', 'no_violation', now() - interval '366 days')`,
+      [`sweep10-${suffix}`, author, key],
+    );
+    const pictures = new PictureReviewService(pool, { checks: {} as never, storage: () => storage.asStorage });
+
+    // not while the evidence is still kept
+    await pictures.expireKeptCopies();
+    expect(storage.evidence.has(copy)).toBe(true);
+
+    await queue.pruneEvidence();
+    const scan = await pool.query<{ p: boolean }>(`SELECT preserve_evidence AS p FROM image_scans WHERE media_key = $1`, [key]);
+    expect(scan.rows).toEqual([{ p: false }]);
+    expect(await pictures.expireKeptCopies()).toBeGreaterThanOrEqual(1);
+    expect(storage.evidence.has(copy)).toBe(false);
+    expect(storage.publicObjects.has(key)).toBe(true);
+    const m = await pool.query(`SELECT private_key, preserve_evidence, confirmed_at IS NOT NULL AS confirmed FROM media_uploads WHERE key = $1`, [key]);
+    expect(m.rows[0]).toEqual({ private_key: null, preserve_evidence: false, confirmed: true });
+    await pool.query(`DELETE FROM image_scans WHERE media_key = $1`, [key]);
   });
 });

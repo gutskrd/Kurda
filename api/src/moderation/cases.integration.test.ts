@@ -98,6 +98,28 @@ describe.skipIf(!DATABASE_URL)('moderation cases (integration)', () => {
     expect(session.capabilities).toContain('moderation.act');
   });
 
+  it('lets only a superadmin record or lift a legal hold, with a reason, and never on evidence already pruned', async () => {
+    const person = await target('hold');
+    const caseId = await reportCase(reporter, { targetType: 'user', targetId: person.id, category: 'child_safety' });
+    const hold = (who: Person, body: Record<string, unknown>) => call('PUT', `/admin/moderation/cases/${caseId}/legal-hold`, who.token, body);
+    for (const who of [modA, legacy]) expect((await hold(who, { hold: true, reason: 'asked by the police' })).statusCode).toBe(403);
+    expect((await hold(modB, { hold: true })).statusCode).toBe(400);
+    const set = await hold(modB, { hold: true, reason: 'asked by the police' });
+    expect([set.statusCode, set.json()]).toEqual([200, { legalHold: true }]);
+    expect((await detail(caseId)).case.legalHold).toBe(true);
+    const audited = await eventually(
+      async () => (await pool.query(`SELECT reason FROM admin_audit_log WHERE admin_id = $1 AND target_id = $2`, [modB.id, caseId])).rows,
+      (rows) => rows.length > 0,
+    );
+    expect(audited).toEqual([{ reason: 'asked by the police' }]);
+    expect((await hold(modB, { hold: false, reason: 'the inquiry closed' })).json()).toEqual({ legalHold: false });
+    expect((await detail(caseId)).case.legalHold).toBe(false);
+
+    await pool.query(`UPDATE moderation_cases SET evidence = '{"pruned": true}'::jsonb WHERE id = $1`, [caseId]);
+    expect((await hold(modB, { hold: true, reason: 'too late' })).json().code).toBe('EVIDENCE_PRUNED');
+    expect((await call('PUT', `/admin/moderation/cases/00000000-0000-4000-8000-0000000000ab/legal-hold`, modB.token, { hold: true, reason: 'no case' })).statusCode).toBe(404);
+  });
+
   it('pages the queue most urgent first, filters it, and survives a row about nothing', async () => {
     const people = [await target('pga'), await target('pgb'), await target('pgc')];
     await reportCase(reporter, { targetType: 'user', targetId: people[0]!.id, category: 'spam' });

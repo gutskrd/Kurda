@@ -4726,7 +4726,8 @@ export const ku: Catalog = {
   'parental.switch.friends': 'Daxwazên hevaltiyê',
   'parental.switch.friends.hint': 'Girtî: ne şandin ne jî pejirandina daxwazên hevaltiyê.',
   'parental.switch.purchases': 'Kirîn',
-  'parental.switch.purchases.hint': 'Girtî: kirîn di sepanê de nayê nîşandan. Hevalo bi her awayî tiştekî nafiroşe kesên di bin 18 saliyê de.',
+  'parental.switch.purchases.hint':
+    'Girtî: kirîn di sepanê de nayê nîşandan û Zêr nayê xerckirin. Hevalo bi her awayî tiştekî nafiroşe kesên di bin 18 saliyê de.',
   'parental.privacy.teen': 'Dêûbavên te dema fêrbûn û pêşketina te dibînin. Ew qet peyam, name, şandî û hevalên te nabînin.',
   'parental.parent.intro': 'Ciwanê xwe zêde bike da ku li ser tomara wî sînorekî rojane û demeke xewê deynî û hin beşên Hevalo jê re bigirî. Tu dê dema fêrbûn û pêşketina wî bibînî, lê qet peyam, name û şandiyên wî nabînî.',
   'parental.addTeen': 'Ciwanekî zêde bike',

@@ -2,7 +2,7 @@
  * When staff may read letters and private chats, in the words the API and the admin console share. Staff read a letter
  * or a direct or group message only when someone in the conversation reports it, when an automatic check flags it, or
  * under a safety review: a superadmin letting one staff member read one account's letters and private chats,
- * read-only, for 24 hours, for a reason from a fixed list. Each reading is on the Access log, which every admin can
+ * read-only, for 24 hours, for a reason from a fixed list. Each reading is on the Access log, which superadmins can
  * see; what was read never is.
  */
 import type { LetterDecor } from './letter-paper.js';
@@ -180,5 +180,5 @@ export interface AccessLogPage {
  *        (403 REVIEWER_INVOLVED once the reader writes with the account; 410 REVIEW_ENDED after)
  *   GET  /admin/safety-reviews/:id/conversations/:kind/:conversationId?before=  its reader, while open → ReviewConversationPage
  *        (404 for a conversation or a `before` not in it; 429 READ_LIMIT past SAFETY_REVIEW_READS_PER_HOUR)
- *   GET  /admin/message-access/log?before=               every admin → AccessLogPage (notes and cases for superadmins only)
+ *   GET  /admin/message-access/log?before=               superadmin → AccessLogPage (403 FORBIDDEN for anyone else)
  */

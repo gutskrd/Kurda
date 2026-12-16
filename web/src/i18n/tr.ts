@@ -5268,7 +5268,7 @@ export const tr: Catalogue = {
   'parental.switch.friends': 'Arkadaşlık istekleri',
   'parental.switch.friendsHint': 'Kapalı: arkadaşlık isteği gönderilemez, kabul edilemez.',
   'parental.switch.purchases': 'Satın almalar',
-  'parental.switch.purchasesHint': 'Kapalı: uygulamada satın alma gizlenir. Hevalo zaten 18 yaşından küçüklere hiçbir şey satmaz.',
+  'parental.switch.purchasesHint': 'Kapalı: uygulamada satın alma gizlenir ve Zêr harcanamaz. Hevalo zaten 18 yaşından küçüklere hiçbir şey satmaz.',
   'parental.privacy.teen': 'Ebeveynlerin öğrenme süreni, derslerini, XP’ni ve serini görür. Mesajlarını, mektuplarını, gönderilerini, arkadaşlarını ya da kiminle konuştuğunu asla görmezler.',
   'parental.privacy.parent': 'Her gencin öğrenme süresini ve ilerlemesini görürsün; mesajlarını, mektuplarını, gönderilerini, arkadaşlarını ya da kiminle konuştuğunu asla görmezsin.',
   'parental.privacy.parentOf': '{name} adlı gencin öğrenme süresini ve ilerlemesini görürsün; mesajlarını, mektuplarını, gönderilerini, arkadaşlarını ya da kiminle konuştuğunu asla görmezsin.',

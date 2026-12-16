@@ -10,9 +10,8 @@ import {
 } from '@kurda/shared';
 import { requireAdmin, requireCapability } from '../admin/routes.js';
 import { lowerUuid } from '../http/ids.js';
-import { ADMIN_ROLES, LEGACY_ADMIN_ROLE } from '../admin/roles.js';
 import type { AdminTotpService } from '../admin/totp-service.js';
-import { requireAuth, requireRoles } from '../plugins/auth.js';
+import { requireAuth } from '../plugins/auth.js';
 import type { MessageAccessService, Viewer } from './service.js';
 
 const idParam = z.object({ id: lowerUuid() });
@@ -44,8 +43,8 @@ const viewerOf = (req: FastifyRequest): Viewer => ({ id: req.user!.id, superadmi
 
 /**
  * Safety reviews and the Access log, behind the console's second factor. Only a superadmin opens a review, at most a
- * few an hour on top of the service's daily count; only its reader opens what it covers; and every admin can read the
- * Access log, so nobody reads private messages unseen.
+ * few an hour on top of the service's daily count; only its reader opens what it covers; and the superadmins read the
+ * Access log, so nobody reads private messages unseen, while the log itself stays out of wider staff hands.
  */
 export function registerMessageAccessRoutes(server: FastifyInstance, access: MessageAccessService, totp: AdminTotpService): void {
   const app = zodRoutes(server);
@@ -88,7 +87,7 @@ export function registerMessageAccessRoutes(server: FastifyInstance, access: Mes
 
   app.get(
     '/admin/message-access/log',
-    { schema: { querystring: logQuery }, preHandler: [requireAuth, requireRoles(...ADMIN_ROLES, LEGACY_ADMIN_ROLE)] },
+    { schema: { querystring: logQuery }, preHandler: [requireAuth, requireAdmin(totp, 'superadmin')] },
     async (req) => {
       const q = req.query;
       return access.log(viewerOf(req), q.before ?? null, q.limit);

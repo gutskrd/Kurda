@@ -141,6 +141,43 @@ export function Escalations({ escalations, onChanged }: { escalations: CaseEscal
 }
 
 /** Notes moderators leave each other on the case. */
+/**
+ * The legal hold: while it is on, the case's evidence outlives the year it is otherwise kept after the decision. Only a
+ * superadmin records or lifts one, with a reason for the audit log; anyone else sees only that the case is held.
+ */
+export function LegalHold({ caseId, held, canSet, onChanged }: { caseId: string; held: boolean; canSet: boolean; onChanged: () => void }): React.JSX.Element | null {
+  const dialogs = useDialogs();
+  const toast = useToast();
+  if (!held && !canSet) return null;
+
+  async function change(): Promise<void> {
+    const reason = await dialogs.prompt({
+      title: held ? 'Lift the legal hold?' : 'Put this case on legal hold?',
+      label: 'Why (for the record)',
+      body: held
+        ? 'Its evidence is then deleted as usual, a year after the decision.'
+        : 'Its evidence is kept past the usual year until the hold is lifted. Use it only when a court, the police or a hotline asks.',
+      multiline: true,
+      maxLength: 2000,
+      confirmLabel: held ? 'Lift the hold' : 'Put on hold',
+    });
+    if (!reason) return;
+    try {
+      await api(`/admin/moderation/cases/${caseId}/legal-hold`, { method: 'PUT', body: { hold: !held, reason } });
+      toast.success(held ? 'Hold lifted.' : 'On legal hold.');
+      onChanged();
+    } catch (err) {
+      toast.error(errorLine(err, 'moderation'));
+    }
+  }
+
+  return (
+    <Section title="Legal hold" description={held ? 'The evidence is kept until the hold is lifted.' : 'The evidence is deleted a year after the decision.'}>
+      {canSet && <Button onClick={() => void change()}>{held ? 'Lift the hold' : 'Put on legal hold'}</Button>}
+    </Section>
+  );
+}
+
 export function Notes({ caseId, notes, onAdded }: { caseId: string; notes: CaseNote[]; onAdded: (note: CaseNote) => void }): React.JSX.Element {
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);

@@ -6,8 +6,9 @@ phone stores. The website shows what people own and what things are worth, and s
 
 ## One currency for sale: Zêr
 
-Zêr is the only currency that is sold: earned by Hevalo+ members through learning, bought in packs by anyone, spent on
-looks, gifts and the garden's three rare trees. Gewher (gems) is the garden's own and is never sold: everyone, members
+Zêr is the only currency that is sold: earned by Hevalo+ members through learning, bought in packs by known adults
+only (never by anyone under 18, of unknown age, a guest or a child's profile), spent on looks, gifts and the garden's
+three rare trees. Gewher (gems) is the garden's own and is never sold: everyone, members
 and children alike, earns it from quest chests, the daily claim, league promotion and the garden's harvest kinds, and
 spends it on seeds, saplings, garden things, levels, tiles, land and potions, and on the everyday looks below; it is
 never bought, given, traded or turned into Zêr or money (`docs/garden.md`).
@@ -141,9 +142,9 @@ member's. A price of 500 Zêr or more needs a second admin's approval.
   people are known adults.
 - The existing limits stay (10 sent a day, 3 a day to one friend, 10 received a day). Gifts are never currency and
   are never turned into money.
-- Safeguards, held by the server: under 18, gifts of at most 500 Zêr and 2,000 Zêr a calendar month in all (from the
-  1st at midnight UTC, the same instant everywhere, so no time zone can be moved to start a month early); to
-  someone under 18 (or of unknown age), only from a friend and at most 500 Zêr; a send of 2,000 Zêr or more, all its
+- Safeguards, held by the server: under 18, gifts of at most 1,000 Zêr and 5,000 Zêr a calendar month in all (from
+  the 1st at midnight UTC, the same instant everywhere, so no time zone can be moved to start a month early); to
+  someone under 18 (or of unknown age), only from a friend and at most 1,000 Zêr; a send of 2,000 Zêr or more, all its
   recipients together, asks once more with its money amount, by a signed token for that one send; and an adult may set
   a daily, weekly or monthly limit (rolling 24 hours, 7 or 30 days), lowered at once and raised or removed a day later.
   Limits, balance and bag are checked under the sender's lock, so two quick sends cannot overspend.

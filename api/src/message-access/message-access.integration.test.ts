@@ -437,8 +437,9 @@ describe.skipIf(!DATABASE_URL)('reading letters and private chats (integration)'
   });
 
   describe('the Access log', () => {
-    it('is read by every admin, says who opened whose messages and why, and is closed to members', async () => {
-      const res = await call('GET', '/admin/message-access/log?limit=200', support.token);
+    it('is read by superadmins only, says who opened whose messages and why, and is closed to other staff and members', async () => {
+      for (const staff of [support, moderator]) expect((await call('GET', '/admin/message-access/log?limit=200', staff.token)).statusCode).toBe(403);
+      const res = await call('GET', '/admin/message-access/log?limit=200', owner.token);
       expect(res.statusCode, res.body).toBe(200);
       const page = res.json() as AccessLogPage;
       const mine = page.entries.filter((e) => e.review?.id === reviewId);
@@ -448,10 +449,7 @@ describe.skipIf(!DATABASE_URL)('reading letters and private chats (integration)'
       expect(res.body).not.toContain(secret);
     });
 
-    it('keeps the note and the case for superadmins', async () => {
-      const support_ = (await call('GET', '/admin/message-access/log?limit=200', support.token)).json() as AccessLogPage;
-      expect(support_.entries.every((e) => e.caseId === null && (e.review === null || e.review.note === null))).toBe(true);
-      expect(support_.open.every((r) => r.note === null && r.caseId === null)).toBe(true);
+    it('shows superadmins the note and the case', async () => {
       const owners = (await call('GET', '/admin/message-access/log?limit=200', owner.token)).json() as AccessLogPage;
       expect(owners.entries.find((e) => e.review?.id === reviewId)?.review?.note).toBe(note);
       // a moderator sees which reviews are open, and only their own with its note
@@ -492,8 +490,9 @@ describe.skipIf(!DATABASE_URL)('reading letters and private chats (integration)'
       expect((await call('GET', `/admin/safety-reviews/${id}/conversations/letters/${threadId}`, moderator.token)).statusCode).toBe(200);
       expect((await call('GET', `/admin/safety-reviews/${id}/conversations/direct/${dilan.id}`, moderator.token)).statusCode).toBe(404);
 
-      const forSupport = (await call('GET', '/admin/message-access/log?limit=200', support.token)).json() as AccessLogPage;
-      expect(forSupport.entries.some((e) => e.caseId !== null)).toBe(false);
+      expect((await call('GET', '/admin/message-access/log?limit=200', support.token)).statusCode).toBe(403);
+      const forOwner = (await call('GET', '/admin/message-access/log?limit=200', judge.token)).json() as AccessLogPage;
+      expect(forOwner.entries.some((e) => e.caseId === reportCaseId)).toBe(true);
 
       // a decided case needs no more context
       await pool.query(`UPDATE moderation_cases SET status = 'no_violation', resolution = 'no_violation', resolved_at = now() WHERE id = $1`, [reportCaseId]);

@@ -10,7 +10,8 @@
  *   POST  /admin/certificates/:code/withdraw staff: withdraw a holder's certificates ({ reason })
  *
  * Claiming needs an account of one's own; a guest is asked to make one first. The checking routes are public and
- * limited per address, and a number is far too long to guess. A withdrawal is written to the staff audit log like every
+ * limited per address, and a number is far too long to guess; they show a child profile's certificate under its first
+ * name and an initial only. A withdrawal is written to the staff audit log like every
  * other staff change (admin/audit-routes.ts), under the certificate's number.
  */
 import type { FastifyInstance } from 'fastify';

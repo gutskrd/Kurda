@@ -25,7 +25,6 @@ describe('who sees which page — what the API allows, not a guess', () => {
       'feedback',
       'playbook',
       'safety-reviews',
-      'access-log',
       'security',
     ]);
     // The API answers a moderator 403 on these.
@@ -49,7 +48,6 @@ describe('who sees which page — what the API allows, not a guess', () => {
       'rhyme',
       'race',
       'game-content',
-      'access-log',
       'security',
     ]);
   });
@@ -78,7 +76,7 @@ describe('who sees which page — what the API allows, not a guess', () => {
   });
 
   it('support sees the people, the support inbox and the feedback, a founder the tags', () => {
-    expect(ids(SUPPORT)).toEqual(['dashboard', 'users', 'email', 'feedback', 'access-log', 'security']);
+    expect(ids(SUPPORT)).toEqual(['dashboard', 'users', 'email', 'feedback', 'security']);
     expect(ids(FOUNDER)).toEqual(['dashboard', 'tags', 'security']);
   });
 
@@ -105,9 +103,9 @@ describe('who sees which page — what the API allows, not a guess', () => {
     expect(landingRoute({ ...EDITOR, voices: [] })).toBe('dashboard');
   });
 
-  it('opens the Access log to every admin, and safety reviews only to those who moderate', () => {
-    for (const s of [MODERATOR, EDITOR, LEGACY, SUPPORT, OWNER]) expect(mayOpenPage('access-log', s)).toBe(true);
-    for (const s of [FOUNDER, VOICE_ACTOR]) expect(mayOpenPage('access-log', s)).toBe(false);
+  it('opens the Access log to superadmins only, and safety reviews only to those who moderate', () => {
+    expect(mayOpenPage('access-log', OWNER)).toBe(true);
+    for (const s of [MODERATOR, EDITOR, LEGACY, SUPPORT, FOUNDER, VOICE_ACTOR]) expect(mayOpenPage('access-log', s)).toBe(false);
     for (const s of [MODERATOR, LEGACY, OWNER]) expect(mayOpenPage('safety-reviews', s)).toBe(true);
     for (const s of [EDITOR, SUPPORT, FOUNDER, VOICE_ACTOR]) expect(mayOpenPage('safety-reviews', s)).toBe(false);
   });

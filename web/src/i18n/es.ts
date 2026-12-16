@@ -5277,7 +5277,8 @@ export const es: Catalogue = {
   'parental.switch.friends': 'Solicitudes de amistad',
   'parental.switch.friendsHint': 'Desactivado: ni enviar ni aceptar solicitudes de amistad.',
   'parental.switch.purchases': 'Compras',
-  'parental.switch.purchasesHint': 'Desactivado: las compras se ocultan en la app. De todos modos, Hevalo nunca vende nada a menores de 18 años.',
+  'parental.switch.purchasesHint':
+    'Desactivado: las compras se ocultan en la app y no se puede gastar Zêr. De todos modos, Hevalo nunca vende nada a menores de 18 años.',
   'parental.privacy.teen': 'Tus padres ven tu tiempo de aprendizaje, lecciones, XP y racha. Nunca ven tus mensajes, cartas, publicaciones, amistades ni con quién hablas.',
   'parental.privacy.parent': 'Ves el tiempo de aprendizaje y el progreso de cada adolescente, nunca sus mensajes, cartas, publicaciones, amistades ni con quién habla.',
   'parental.privacy.parentOf': 'Ves el tiempo de aprendizaje y el progreso de {name}, nunca sus mensajes, cartas, publicaciones, amistades ni con quién habla.',

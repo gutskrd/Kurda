@@ -24,6 +24,7 @@ import {
 import { AppError } from '../plugins/errors.js';
 import { cosmeticAssetUrl, giftOnOffer, type PublicUrl } from '../cosmetics/access.js';
 import { isKnownAdultAccount } from '../users/age.js';
+import { assertParentalAllowed } from '../parental/supervision.js';
 import { lockZerRow } from '../gifts/bag.js';
 import type { WalletService } from '../wallet/service.js';
 import { SENSITIVE_PRICE } from '../admin/config-service.js';
@@ -166,9 +167,10 @@ export class BundleService {
 
   /**
    * Buys a bundle at the price the server works out now. Refuses, before any Zêr moves: a child's profile
-   * (CHILD_NO_PURCHASES), an unknown or unlisted bundle, a part that cannot be had, one whose every cosmetic is owned
-   * (ALREADY_OWNED), a price that is not the one the buyer was shown (PRICE_CHANGED), gifts the bag has no room for
-   * (BAG_FULL) and too little Zêr (INSUFFICIENT_FUNDS). The same request key answers the first purchase again.
+   * (CHILD_NO_PURCHASES), a teen whose parent switched purchases off (PARENTAL_BLOCKED), an unknown or unlisted
+   * bundle, a part that cannot be had, one whose every cosmetic is owned (ALREADY_OWNED), a price that is not the one
+   * the buyer was shown (PRICE_CHANGED), gifts the bag has no room for (BAG_FULL) and too little Zêr
+   * (INSUFFICIENT_FUNDS). The same request key answers the first purchase again.
    */
   async purchase(
     userId: string,
@@ -197,6 +199,8 @@ export class BundleService {
       // A child's profile has no Zêr and buys nothing; the child gate keeps it off this route, and this keeps it off the purchase.
       const who = await client.query<{ kind: string }>(`SELECT kind FROM users WHERE id = $1 AND deleted_at IS NULL`, [userId]);
       if (!who.rows[0] || who.rows[0].kind === 'child') throw new AppError('CHILD_NO_PURCHASES', 403, 'purchases are made by a parent');
+      // A bundle is always paid in Zêr, which a parent who switched purchases off stops a teen spending.
+      await assertParentalAllowed(client, userId, 'purchases');
 
       const found = await client.query<BundleRow>(`SELECT * FROM shop_bundles WHERE id = $1 FOR SHARE`, [bundleId]);
       const bundle = found.rows[0];
