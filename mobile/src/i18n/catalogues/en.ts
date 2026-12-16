@@ -740,7 +740,7 @@ export const en: Catalog = {
   'auth.legal.privacy': 'Privacy policy',
   'reconsent.title': 'We’ve updated our Terms and Privacy policy',
   'reconsent.body':
-    'They now say who sees your name in games opened with a code, which open games are for one age group, and that a parent can let their child join games that have no chat. Please read them and agree to keep using Hevalo.',
+    'They now say how teens are protected in chats, letters, leagues and notifications, what our safety checks do, how long we keep evidence and staff records, and how to report and complain in the UK. Please read them and agree to keep using Hevalo.',
   'reconsent.agree': 'Agree and continue',
   'reconsent.leave': 'I don’t agree: delete my account',
   'reconsent.failed': 'That didn’t go through. Please try again.',
@@ -4839,13 +4839,16 @@ export const en: Catalog = {
   'family.add.name': 'First name or nickname',
   'family.add.nameHint': 'Only your family sees it. Letters only, no numbers or links.',
   'family.add.nameInvalid': 'Use a first name or nickname in letters, without numbers or links.',
-  'family.add.notice.kept': 'Hevalo keeps only what their learning needs: the name, birth month and year and avatar you choose here; their learning (lessons, answers, XP, streaks, badges, the tree); their time in the app for your limits; your consent; the phones they sign in on; and a notification token only if you allow reminders.',
-  'family.add.notice.not': 'Nothing else: no email, phone number, photo, voice, location, contacts or analytics identifiers. They can’t write to or meet anyone on Hevalo.',
+  'family.add.notice.kept':
+    'Hevalo keeps only what their learning needs: the name, birth month and year and avatar you choose here; their learning (lessons, answers, XP, streaks, badges, their garden); their time in the app for your limits; their phone’s time zone and language, so the limits follow their clock; your consent; the phones they sign in on; and a notification token only if you allow reminders.',
+  'family.add.notice.not':
+    'Nothing else: no email, phone number, photo, voice, location, contacts or analytics identifiers. Nobody can write to them on Hevalo. They play with others only in games where nobody writes to anyone: ones your family hosts, and open games only if you allow them; players outside your family see them as “Player” and a number.',
   'family.add.notice.providers': 'Only the services that host Hevalo, send its email and deliver its notifications handle it for us.',
   'family.add.notice.read': 'How Hevalo looks after children’s data',
   'family.add.notice.rights': 'You can see their learning, download all their data and delete the profile at any time, in Settings › Family.',
   'family.add.notice.title': 'Before you make the profile',
-  'family.add.notice.use': 'It is used only to run their learning and your controls: never for ads, never sold, and never shown to anyone outside your family.',
+  'family.add.notice.use':
+    'It is used only to run their learning and your controls: never for ads and never sold. Outside your family, others see only their moves in games and, on a certificate they earn, their first name and the first letter of their last name.',
   'family.add.year': 'Birth year',
   'family.addChild': 'Add a child',
   'family.addTeen': 'Add a teen',

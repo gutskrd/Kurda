@@ -742,7 +742,7 @@ export const ku: Catalog = {
   'auth.legal.privacy': 'Polîtîkaya nihêniyê',
   'reconsent.title': 'Me mercên bikaranînê û polîtîkaya nihêniyê nû kirin',
   'reconsent.body':
-    'Niha ew dibêjin kî navê te di lîstikên bi kodê vekirî de dibîne, kîjan lîstikên vekirî ji yek koma temenî re ne, û ku dêûbavek dikare bihêle zarokê xwe beşdarî lîstikên bê axaftin bibe. Ji kerema xwe wan bixwîne û qebûl bike da ku tu Hevalo bi kar bînî.',
+    'Niha ew dibêjin ciwan di sohbet, name, lîg û agahdariyan de çawa tên parastin, kontrolên me yên ewlehiyê çi dikin, em delîl û qeydên karmendên xwe çiqas hildigirin, û meriv li Keyaniya Yekbûyî çawa radigihîne û gilî dike. Ji kerema xwe wan bixwîne û qebûl bike da ku tu Hevalo bi kar bînî.',
   'reconsent.agree': 'Qebûl bike û bidomîne',
   'reconsent.leave': 'Ez qebûl nakim: tomara min jê bibe',
   'reconsent.failed': 'Ev nebû. Ji kerema xwe dîsa biceribîne.',
@@ -4848,13 +4848,15 @@ export const ku: Catalog = {
   'family.add.nameHint': 'Tenê malbata te wê dibîne. Tenê tîp, bê hejmar an girêdan.',
   'family.add.nameInvalid': 'Nav an nasnavekî bi tîpan bi kar bîne, bê hejmar an girêdan.',
   'family.add.notice.kept':
-    'Hevalo tenê tiştên ku hînbûna wan hewce dike diparêze: nav, meh û sala jidayikbûnê û avatara ku tu li vir hildibijêrî; hînbûna wan (wane, bersiv, XP, rêze, nîşan, dar); dema wan a di sepanê de ji bo sînorên te; razîbûna te; telefonên ku pê têdikevin; û nîşana agahdariyan tenê heke tu destûrê bidî bîrxistinan.',
-  'family.add.notice.not': 'Tiştekî din tune: ne e-name, ne hejmara telefonê, ne wêne, ne deng, ne cih, ne têkilî û ne jî nasnameyên analîzê. Ew li Hevalo nikarin ji kesî re binivîsin an bi kesî re hevdîtin bikin.',
+    'Hevalo tenê tiştên ku hînbûna wan hewce dike diparêze: nav, meh û sala jidayikbûnê û avatara ku tu li vir hildibijêrî; hînbûna wan (wane, bersiv, XP, rêze, nîşan, baxçeyê wan); dema wan a di sepanê de ji bo sînorên te; herêma demê û zimanê telefona wan, da ku sînor li gorî saeta wan bin; razîbûna te; telefonên ku pê têdikevin; û nîşana agahdariyan tenê heke tu destûrê bidî bîrxistinan.',
+  'family.add.notice.not':
+    'Tiştekî din tune: ne e-name, ne hejmara telefonê, ne wêne, ne deng, ne cih, ne têkilî û ne jî nasnameyên analîzê. Li Hevalo kes nikare ji wan re binivîse. Ew tenê di lîstikên ku tê de kes ji kesî re nanivîse bi kesên din re dilîzin: yên ku malbata te mêvandariya wan dike, û lîstikên vekirî tenê heke tu destûrê bidî; lîstikvanên li derveyî malbata te wan wek “Lîstikvan” û hejmarekê dibînin.',
   'family.add.notice.providers': 'Tenê ew xizmetên ku Hevalo mêvandar dikin, e-nameyên wê dişînin û agahdariyên wê digihînin, ji bo me pê re mijûl dibin.',
   'family.add.notice.read': 'Hevalo çawa li daneyên zarokan xwedî derdikeve',
   'family.add.notice.rights': 'Tu dikarî her dem di Mîheng › Malbat de hînbûna wan bibînî, hemû daneyên wan daxînî û profîlê jê bibî.',
   'family.add.notice.title': 'Berî ku tu profîlê çêkî',
-  'family.add.notice.use': 'Ev tenê ji bo hînbûna wan û kontrolên te tê bikaranîn: qet ne ji bo reklaman, qet nayê firotin û qet ji kesekî li derveyî malbata te re nayê nîşandan.',
+  'family.add.notice.use':
+    'Ev tenê ji bo hînbûna wan û kontrolên te tê bikaranîn: qet ne ji bo reklaman e û qet nayê firotin. Li derveyî malbata te, yên din tenê tevgerên wan ên di lîstikan de dibînin û, li ser bawernameyeke ku ew werdigirin, navê wan ê pêşîn û tîpa yekem a paşnavê wan.',
   'family.add.year': 'Sala jidayikbûnê',
   'family.addChild': 'Zarokekî zêde bike',
   'family.addTeen': 'Ciwanekî zêde bike',

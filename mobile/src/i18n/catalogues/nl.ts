@@ -739,7 +739,7 @@ export const nl: Catalog = {
   'auth.legal.privacy': 'Privacybeleid',
   'reconsent.title': 'We hebben onze voorwaarden en ons privacybeleid bijgewerkt',
   'reconsent.body':
-    'Ze zeggen nu wie je naam ziet in spellen die met een code open zijn, welke open spellen voor één leeftijdsgroep zijn en dat een ouder het eigen kind kan laten meedoen aan spellen zonder chat. Lees ze en ga akkoord om Hevalo te blijven gebruiken.',
+    'Ze zeggen nu hoe tieners worden beschermd in chats, brieven, competities en meldingen, wat onze veiligheidscontroles doen, hoe lang we bewijs en de logboeken van ons team bewaren, en hoe je in het Verenigd Koninkrijk iets meldt of een klacht indient. Lees ze en ga akkoord om Hevalo te blijven gebruiken.',
   'reconsent.agree': 'Akkoord en doorgaan',
   'reconsent.leave': 'Ik ga niet akkoord: verwijder mijn account',
   'reconsent.failed': 'Dat is niet gelukt. Probeer het opnieuw.',
@@ -4847,13 +4847,16 @@ export const nl: Catalog = {
   'family.add.name': 'Voornaam of bijnaam',
   'family.add.nameHint': 'Alleen je gezin ziet hem. Alleen letters, geen cijfers of links.',
   'family.add.nameInvalid': 'Gebruik een voornaam of bijnaam in letters, zonder cijfers of links.',
-  'family.add.notice.kept': 'Hevalo bewaart alleen wat het leren nodig heeft: de naam, geboortemaand en -jaar en avatar die je hier kiest; wat er geleerd wordt (lessen, antwoorden, XP, reeksen, badges, de boom); de tijd in de app voor jouw limieten; jouw toestemming; de telefoons waarop wordt ingelogd; en een meldingstoken alleen als je herinneringen toestaat.',
-  'family.add.notice.not': 'Verder niets: geen e-mail, telefoonnummer, foto’s, stem, locatie, contacten of analyse-ID’s. Op Hevalo kan het niemand schrijven en niemand ontmoeten.',
+  'family.add.notice.kept':
+    'Hevalo bewaart alleen wat het leren nodig heeft: de naam, geboortemaand en -jaar en avatar die je hier kiest; wat er geleerd wordt (lessen, antwoorden, XP, reeksen, badges, de eigen tuin); de tijd in de app voor jouw limieten; de tijdzone en taal van de telefoon, zodat de limieten de eigen klok volgen; jouw toestemming; de telefoons waarop wordt ingelogd; en een meldingstoken alleen als je herinneringen toestaat.',
+  'family.add.notice.not':
+    'Verder niets: geen e-mail, telefoonnummer, foto’s, stem, locatie, contacten of analyse-ID’s. Op Hevalo kan niemand het kind schrijven. Met anderen speelt het alleen spellen waarin niemand iemand iets schrijft: spellen die je gezin organiseert, en open spellen alleen als jij dat toestaat; spelers buiten je gezin zien het als ‘Speler’ met een nummer.',
   'family.add.notice.providers': 'Alleen de diensten die Hevalo hosten, de e-mail versturen en de meldingen bezorgen, verwerken het voor ons.',
   'family.add.notice.read': 'Hoe Hevalo zorgt voor de gegevens van kinderen',
   'family.add.notice.rights': 'Je kunt altijd zien wat er geleerd wordt, alle gegevens downloaden en het profiel verwijderen, via Instellingen › Gezin.',
   'family.add.notice.title': 'Voordat je het profiel maakt',
-  'family.add.notice.use': 'Het wordt alleen gebruikt voor het leren en voor jouw instellingen: nooit voor advertenties, nooit verkocht en nooit getoond aan iemand buiten je gezin.',
+  'family.add.notice.use':
+    'Het wordt alleen gebruikt voor het leren en voor jouw instellingen: nooit voor advertenties en nooit verkocht. Buiten je gezin zien anderen alleen de zetten in spellen en, op een certificaat dat het kind haalt, de voornaam en de eerste letter van de achternaam.',
   'family.add.year': 'Geboortejaar',
   'family.addChild': 'Kind toevoegen',
   'family.addTeen': 'Tiener toevoegen',

@@ -740,7 +740,7 @@ export const de: Catalog = {
   'auth.legal.privacy': 'Datenschutzerklärung',
   'reconsent.title': 'Wir haben unsere Nutzungsbedingungen und unsere Datenschutzerklärung aktualisiert',
   'reconsent.body':
-    'Sie sagen jetzt, wer deinen Namen in Spielen sieht, die per Code offen sind, welche offenen Spiele nur für eine Altersgruppe sind und dass Eltern ihr Kind an Spielen ohne Chat teilnehmen lassen können. Bitte lies sie und stimme zu, um Hevalo weiter zu nutzen.',
+    'Sie sagen jetzt, wie Jugendliche in Chats, Briefen, Ligen und Mitteilungen geschützt werden, was unsere Sicherheitsprüfungen tun, wie lange wir Beweise und die Protokolle unseres Teams aufbewahren und wie man im Vereinigten Königreich Inhalte meldet und sich beschwert. Bitte lies sie und stimme zu, um Hevalo weiter zu nutzen.',
   'reconsent.agree': 'Zustimmen und weiter',
   'reconsent.leave': 'Ich stimme nicht zu: Konto löschen',
   'reconsent.failed': 'Das hat nicht geklappt. Bitte versuche es erneut.',
@@ -4854,13 +4854,15 @@ export const de: Catalog = {
   'family.add.nameHint': 'Nur deine Familie sieht ihn. Nur Buchstaben, keine Zahlen oder Links.',
   'family.add.nameInvalid': 'Nimm einen Vornamen oder Spitznamen aus Buchstaben, ohne Zahlen oder Links.',
   'family.add.notice.kept':
-    'Hevalo speichert nur, was das Lernen braucht: Name, Geburtsmonat und -jahr und den Avatar, die du hier wählst; das Gelernte (Lektionen, Antworten, XP, Serien, Abzeichen, den Baum); die Zeit in der App für deine Limits; deine Einwilligung; die Handys, auf denen es angemeldet ist; und ein Mitteilungs-Token nur, wenn du Erinnerungen erlaubst.',
-  'family.add.notice.not': 'Sonst nichts: keine E-Mail, Telefonnummer, Fotos, Stimme, Standort, Kontakte oder Analyse-Kennungen. Auf Hevalo kann es niemandem schreiben und niemanden kennenlernen.',
+    'Hevalo speichert nur, was das Lernen braucht: Name, Geburtsmonat und -jahr und den Avatar, die du hier wählst; das Gelernte (Lektionen, Antworten, XP, Serien, Abzeichen, seinen Garten); die Zeit in der App für deine Limits; Zeitzone und Sprache seines Handys, damit die Limits nach seiner Uhr laufen; deine Einwilligung; die Handys, auf denen es angemeldet ist; und ein Mitteilungs-Token nur, wenn du Erinnerungen erlaubst.',
+  'family.add.notice.not':
+    'Sonst nichts: keine E-Mail, Telefonnummer, Fotos, Stimme, Standort, Kontakte oder Analyse-Kennungen. Auf Hevalo kann ihm niemand schreiben. Mit anderen spielt es nur Spiele, in denen niemand jemandem schreibt: solche, die deine Familie veranstaltet, und offene Spiele nur, wenn du sie erlaubst; Mitspielende außerhalb deiner Familie sehen es als „Spieler“ mit einer Nummer.',
   'family.add.notice.providers': 'Nur die Dienste, die Hevalo hosten, seine E-Mails versenden und seine Mitteilungen zustellen, verarbeiten es für uns.',
   'family.add.notice.read': 'Wie Hevalo mit Kinderdaten umgeht',
   'family.add.notice.rights': 'Du kannst jederzeit unter Einstellungen › Familie das Gelernte sehen, alle Daten herunterladen und das Profil löschen.',
   'family.add.notice.title': 'Bevor du das Profil erstellst',
-  'family.add.notice.use': 'Es dient nur dem Lernen und deinen Einstellungen: nie für Werbung, nie verkauft und nie jemandem außerhalb deiner Familie gezeigt.',
+  'family.add.notice.use':
+    'Es dient nur dem Lernen und deinen Einstellungen: nie für Werbung und nie verkauft. Außerhalb deiner Familie sehen andere nur seine Spielzüge und, auf einem Zertifikat, das es bekommt, seinen Vornamen und den ersten Buchstaben seines Nachnamens.',
   'family.add.year': 'Geburtsjahr',
   'family.addChild': 'Kind hinzufügen',
   'family.addTeen': 'Teenager hinzufügen',

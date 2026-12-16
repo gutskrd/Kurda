@@ -740,7 +740,7 @@ export const fr: Catalog = {
   'auth.legal.privacy': 'Politique de confidentialité',
   'reconsent.title': 'Nous avons mis à jour nos conditions d’utilisation et notre politique de confidentialité',
   'reconsent.body':
-    'Elles expliquent désormais qui voit ton nom dans les jeux ouverts avec un code, quels jeux ouverts sont réservés à une seule tranche d’âge, et qu’un parent peut laisser son enfant rejoindre des jeux sans discussion. Lis-les et accepte-les pour continuer à utiliser Hevalo.',
+    'Elles expliquent désormais comment les adolescents sont protégés dans les discussions, les lettres, les ligues et les notifications, ce que font nos vérifications de sécurité, combien de temps nous gardons les preuves et le registre de notre équipe, et comment signaler et se plaindre au Royaume-Uni. Lis-les et accepte-les pour continuer à utiliser Hevalo.',
   'reconsent.agree': 'Accepter et continuer',
   'reconsent.leave': 'Je refuse : supprimer mon compte',
   'reconsent.failed': 'Ça n’a pas fonctionné. Réessaie.',
@@ -4846,13 +4846,16 @@ export const fr: Catalog = {
   'family.add.name': 'Prénom ou surnom',
   'family.add.nameHint': 'Seule ta famille le voit. Des lettres seulement, sans chiffres ni liens.',
   'family.add.nameInvalid': 'Utilise un prénom ou un surnom en lettres, sans chiffres ni liens.',
-  'family.add.notice.kept': 'Hevalo ne garde que ce dont son apprentissage a besoin : le prénom, le mois et l’année de naissance et l’avatar choisis ici ; son apprentissage (leçons, réponses, XP, séries, badges, l’arbre) ; son temps dans l’app pour tes limites ; ton consentement ; les téléphones où il est connecté ; et un jeton de notification seulement si tu autorises les rappels.',
-  'family.add.notice.not': 'Rien d’autre : ni e-mail, ni numéro de téléphone, ni photo, ni voix, ni position, ni contacts, ni identifiant d’analyse. Sur Hevalo, il ne peut écrire à personne ni rencontrer personne.',
+  'family.add.notice.kept':
+    'Hevalo ne garde que ce dont son apprentissage a besoin : le prénom, le mois et l’année de naissance et l’avatar choisis ici ; son apprentissage (leçons, réponses, XP, séries, badges, son jardin) ; son temps dans l’app pour tes limites ; le fuseau horaire et la langue de son téléphone, pour que les limites suivent son heure ; ton consentement ; les téléphones où il est connecté ; et un jeton de notification seulement si tu autorises les rappels.',
+  'family.add.notice.not':
+    'Rien d’autre : ni e-mail, ni numéro de téléphone, ni photo, ni voix, ni position, ni contacts, ni identifiant d’analyse. Sur Hevalo, personne ne peut lui écrire. Avec d’autres, il ne joue qu’à des jeux où personne n’écrit à personne : ceux qu’organise ta famille, et les jeux ouverts seulement si tu le permets ; les joueurs hors de ta famille le voient comme « Joueur » suivi d’un numéro.',
   'family.add.notice.providers': 'Seuls les services qui hébergent Hevalo, envoient ses e-mails et livrent ses notifications s’en occupent pour nous.',
   'family.add.notice.read': 'Comment Hevalo prend soin des données des enfants',
   'family.add.notice.rights': 'Tu peux voir son apprentissage, télécharger toutes ses données et supprimer le profil à tout moment, dans Réglages › Famille.',
   'family.add.notice.title': 'Avant de créer le profil',
-  'family.add.notice.use': 'Cela ne sert qu’à son apprentissage et à tes contrôles : jamais pour la publicité, jamais vendu, jamais montré à quelqu’un hors de ta famille.',
+  'family.add.notice.use':
+    'Cela ne sert qu’à son apprentissage et à tes contrôles : jamais pour la publicité, jamais vendu. Hors de ta famille, les autres ne voient que ses coups dans les jeux et, sur un certificat qu’il obtient, son prénom et l’initiale de son nom de famille.',
   'family.add.year': 'Année de naissance',
   'family.addChild': 'Ajouter un enfant',
   'family.addTeen': 'Ajouter un ado',
