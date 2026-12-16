@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { isBelowMinimumAge, isMinor, isPlausibleBirthMonth } from '@kurda/shared';
 import type { AdminUserModeration, AdminUserReport, AgeBadge, ApplySanctionRequest, ApplySanctionResult, AppealStatus, CaseSanctionView } from '@kurda/shared';
 import { api } from '../api';
 import { useAuth } from '../auth';
@@ -24,12 +25,15 @@ import {
   Drawer,
   EmptyState,
   ErrorState,
+  FieldRow,
   FormActions,
   Loading,
   PageHeader,
   Section,
+  Select,
   Table,
   Tabs,
+  TextInput,
   Time,
   UserLink,
   absoluteTime,
@@ -161,6 +165,7 @@ export function UserPage({ id, tab }: { id: string; tab?: string }): React.JSX.E
         {current === 'profile' && moderation && canModerate && <SamePersonPanel user={u} />}
         {current === 'profile' && canAdjust && <TeamRole user={u} onChanged={reload} />}
         {current === 'profile' && canAdjust && (u.kind ?? 'person') === 'person' && <SafetyReviewPanel user={u} />}
+        {current === 'profile' && canAdjust && u.kind !== 'child' && <BirthMonthPanel user={u} onChanged={reload} />}
         {current === 'profile' && canAdjust && <VoiceRole user={u} onChanged={reload} />}
         {current === 'standing' && moderation && <StandingTab user={u} canModerate={canModerate} onChanged={reload} />}
         {current === 'reports' && moderation && <ReportsTab user={u} />}
@@ -267,6 +272,95 @@ function SafetyReviewPanel({ user: u }: { user: UserDetail }): React.JSX.Element
         For a child’s safety, a threat to someone, a legal request or a report that needs more context, a superadmin can open a safety review:
         read-only, for 24 hours, and recorded on the Access log. @{u.username} is not told.
       </p>
+    </Section>
+  );
+}
+
+const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+
+/**
+ * A superadmin corrects the birth month (PUT /admin/users/:id/birth-month) when someone shows it is wrong, with a reason
+ * for the audit trail. The account goes where that month takes it, so what will happen is said and confirmed first;
+ * under 13 closes the account, which the username is typed for. Never on the admin's own page.
+ */
+function BirthMonthPanel({ user: u, onChanged }: { user: UserDetail; onChanged: () => void }): React.JSX.Element | null {
+  const { me } = useAuth();
+  const [year, setYear] = useState('');
+  const [month, setMonth] = useState('');
+  const [reason, setReason] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [touched, setTouched] = useState(false);
+  const dialogs = useDialogs();
+  const toast = useToast();
+  const birth = { year: Number(year), month: Number(month) };
+  const dateError = !year.trim() || !month ? 'Enter the year and the month.' : isPlausibleBirthMonth(birth) ? null : 'That month is not possible.';
+  const reasonError = reason.trim() ? null : 'Say why, for the audit log.';
+
+  async function submit(e: React.FormEvent): Promise<void> {
+    e.preventDefault();
+    setTouched(true);
+    if (dateError || reasonError) return;
+    const when = `${MONTHS[birth.month - 1]} ${birth.year}`;
+    const closes = isBelowMinimumAge(birth);
+    const yes = await dialogs.confirm(
+      closes
+        ? {
+            title: `Close @${u.username}’s account?`,
+            body: `Born in ${when}, they are under 13, so the account is closed and its data erased at once, as at sign-up. This cannot be undone.`,
+            confirmLabel: 'Close the account',
+            tone: 'danger',
+            typed: { phrase: u.username },
+          }
+        : {
+            title: `Set @${u.username}’s birth month to ${when}?`,
+            body: isMinor(birth)
+              ? 'That makes them under 18: the protections for minors apply, and their profile is shown to friends only.'
+              : 'That makes them 18 or over: the protections for minors no longer apply, and any parental supervision ends.',
+            confirmLabel: 'Correct it',
+          },
+    );
+    if (!yes) return;
+    setBusy(true);
+    try {
+      const res = await api<{ accountClosed: boolean }>(`/admin/users/${encodeURIComponent(u.id)}/birth-month`, {
+        method: 'PUT',
+        body: { birthYear: birth.year, birthMonth: birth.month, reason: reason.trim() },
+      });
+      toast.success(res.accountClosed ? 'The account is closed and its data erased.' : `Birth month set to ${when}.`);
+      setYear('');
+      setMonth('');
+      setReason('');
+      setTouched(false);
+      onChanged();
+    } catch (err) {
+      toast.error(errorLine(err, 'people'));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  // the API refuses an admin's own: another superadmin corrects it
+  if (me?.id === u.id) return null;
+  return (
+    <Section title="Birth month" description="Correct it only when they show it is wrong. Under 13, the account is closed.">
+      <form className="form" noValidate onSubmit={(e) => void submit(e)}>
+        <FieldRow>
+          <TextInput label="Year" inputMode="numeric" value={year} onChange={(e) => setYear(e.target.value)} error={touched ? dateError : undefined} required />
+          <Select
+            label="Month"
+            value={month}
+            onChange={(e) => setMonth(e.target.value)}
+            options={[{ value: '', label: 'Choose…', disabled: true }, ...MONTHS.map((name, i) => ({ value: String(i + 1), label: name }))]}
+            required
+          />
+        </FieldRow>
+        <TextInput label="Reason" value={reason} onChange={(e) => setReason(e.target.value)} error={touched ? reasonError : undefined} required maxLength={500} />
+        <FormActions>
+          <Button type="submit" variant="primary" busy={busy}>
+            Correct the birth month
+          </Button>
+        </FormActions>
+      </form>
     </Section>
   );
 }
