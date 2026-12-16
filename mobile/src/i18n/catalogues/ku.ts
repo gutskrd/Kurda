@@ -984,6 +984,7 @@ export const ku: Catalog = {
   'notifications.quietHours': 'Demên bêdeng',
   'notifications.enableQuietHours': 'Demên bêdeng veke',
   'notifications.quietHoursHelp': 'Di vê demê de tu agahdarî nayê şandin.',
+  'notifications.night': 'Bi şev ji {from} heta {to} agahdarî her tim bêdeng in.',
   'profile.unavailable': 'Ev profîl ne berdest e.',
   'friends.searchToStart': 'Ji bo destpêkê li hevalan bigere.',
   'username.new': 'Navê bikarhêner ê nû',

@@ -3771,6 +3771,7 @@ export const es: Catalogue = {
   'notifications.quietHours': 'Horas de silencio',
   'notifications.enableQuietHours': 'Activar las horas de silencio',
   'notifications.quietHoursHelp': 'No se envían notificaciones durante este horario.',
+  'notifications.night': 'Por la noche, las notificaciones siempre están en silencio, de {from} a {to}.',
   'notifications.quietFrom': 'Desde',
   'notifications.quietTo': 'Hasta',
 

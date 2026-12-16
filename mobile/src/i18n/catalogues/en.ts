@@ -982,6 +982,7 @@ export const en: Catalog = {
   'notifications.quietHours': 'Quiet hours',
   'notifications.enableQuietHours': 'Turn on quiet hours',
   'notifications.quietHoursHelp': 'We won’t send notifications during these hours.',
+  'notifications.night': 'Notifications always stay silent at night, from {from} to {to}.',
   'profile.unavailable': 'This profile isn’t available.',
   'friends.searchToStart': 'Search for friends to get started.',
   'username.new': 'New username',

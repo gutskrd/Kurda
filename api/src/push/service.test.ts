@@ -105,6 +105,19 @@ describe('PushService.deliver', () => {
     expect(provider.sent).toHaveLength(0);
   });
 
+  it('holds a letter for the end of a parent’s rest, and drops anything else it stops', async () => {
+    const provider = new StubPushProvider();
+    const { svc } = fakeTokens([dev('a1')]);
+    const rested = new Date('2026-11-19T00:00:00Z');
+    const muted = vi.fn(async (): Promise<boolean | Date> => rested);
+    const service = new PushService(svc, provider, undefined, muted);
+    expect(await service.deliver('u1', { category: 'letters', title: 't', body: 'b' })).toEqual({ sent: 0, pruned: 0, suppressed: true, heldUntil: rested });
+    expect(await service.deliver('u1', { category: 'messages', title: 't', body: 'b' })).toEqual({ sent: 0, pruned: 0, suppressed: true });
+    muted.mockResolvedValueOnce(false);
+    expect(await service.deliver('u1', { category: 'messages', title: 't', body: 'b' })).toMatchObject({ sent: 1 });
+    expect(provider.sent).toHaveLength(1);
+  });
+
   it('is a no-op when the user has no devices', async () => {
     const provider = new StubPushProvider();
     const { svc, prune } = fakeTokens([]);

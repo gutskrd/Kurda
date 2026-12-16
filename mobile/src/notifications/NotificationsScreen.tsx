@@ -37,15 +37,20 @@ interface Quiet {
   end: number | null;
 }
 
-/** This phone's notification permission, the per-category switches, and quiet hours. */
+/**
+ * This phone's notification permission, the per-category switches, and quiet hours. News and offers are for known
+ * adults alone, and anyone else is told the night their age keeps quiet.
+ */
 export function NotificationsScreen({ onExit }: { onExit: () => void }) {
   const { client, user, isGuest } = useAuth();
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   /*
    * Anyone not known to be an adult sees the week's learned days on Home until they turn streak reminders on, so for
    * them the switch is named for both: the day count and its reminder.
    */
   const daily = !!user && !isGuest && user.knownAdult !== true;
+  // the server refuses offers to anyone else
+  const categories = NOTIFICATION_CATEGORIES.filter((cat) => cat !== 'marketing' || user?.knownAdult === true);
   const [prefs, setPrefs] = useState<NotificationPrefs | null>(null);
   const [error, setError] = useState<ApiError | null>(null);
 
@@ -113,13 +118,17 @@ export function NotificationsScreen({ onExit }: { onExit: () => void }) {
           {() => {
             if (!shown) return null;
             const quiet = quietEnabled(shown);
+            const night = shown.night
+              ? t('notifications.night', { from: formatMinute(shown.night.startMin, locale), to: formatMinute(shown.night.endMin, locale) })
+              : null;
+            const quietNote = [quiet ? t('notifications.quietHoursHelp') : null, night].filter(Boolean).join(' ');
             return (
         <ScrollView contentContainerStyle={styles.content}>
           <SendErrorNotice error={saveError} onDismiss={() => setSaveError(null)} style={styles.notice} />
           {/* Whether the phone lets anything through at all, before what to send. */}
           <DevicePushControl />
           <SettingsSection title={t('notifications.categories')} first>
-            {NOTIFICATION_CATEGORIES.map((cat: NotificationCategory) => (
+            {categories.map((cat: NotificationCategory) => (
               <SettingsSwitch
                 key={cat}
                 title={cat === 'streak' && daily ? t('notifications.pref.dailyStreak') : t(CATEGORY_LABEL[cat])}
@@ -129,7 +138,7 @@ export function NotificationsScreen({ onExit }: { onExit: () => void }) {
               />
             ))}
           </SettingsSection>
-          <SettingsSection title={t('notifications.quietHours')} footer={quiet ? t('notifications.quietHoursHelp') : undefined}>
+          <SettingsSection title={t('notifications.quietHours')} footer={quietNote || undefined}>
             <SettingsSwitch
               icon="moon"
               title={t('notifications.enableQuietHours')}

@@ -1539,6 +1539,7 @@ export type TranslationKey =
   | 'notifications.quietHours'
   | 'notifications.enableQuietHours'
   | 'notifications.quietHoursHelp'
+  | 'notifications.night'
   | 'profile.unavailable'
   | 'friends.searchToStart'
 

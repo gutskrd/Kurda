@@ -3766,6 +3766,7 @@ export const tr: Catalogue = {
   'notifications.quietHours': 'Sessiz saatler',
   'notifications.enableQuietHours': 'Sessiz saatleri aç',
   'notifications.quietHoursHelp': 'Bu aralıkta hiçbir bildirim gönderilmez.',
+  'notifications.night': 'Bildirimler her gece {from} ile {to} arasında sessiz kalır.',
   'notifications.quietFrom': 'Başlangıç',
   'notifications.quietTo': 'Bitiş',
 

@@ -3771,6 +3771,7 @@ export const nl: Catalogue = {
   'notifications.quietHours': 'Stille uren',
   'notifications.enableQuietHours': 'Stille uren inschakelen',
   'notifications.quietHoursHelp': 'In deze periode worden geen meldingen verstuurd.',
+  'notifications.night': '’s Nachts blijven meldingen altijd stil, van {from} tot {to}.',
   'notifications.quietFrom': 'Van',
   'notifications.quietTo': 'Tot',
 

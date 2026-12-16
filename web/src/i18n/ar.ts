@@ -3758,6 +3758,7 @@ export const ar: Catalogue = {
   'notifications.quietHours': 'ساعات الهدوء',
   'notifications.enableQuietHours': 'تفعيل ساعات الهدوء',
   'notifications.quietHoursHelp': 'لا تُرسَل أي إشعارات خلال هذه الفترة.',
+  'notifications.night': 'تبقى الإشعارات صامتة كل ليلة من {from} حتى {to}.',
   'notifications.quietFrom': 'من',
   'notifications.quietTo': 'إلى',
 

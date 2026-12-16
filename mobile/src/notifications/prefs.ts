@@ -40,6 +40,14 @@ export interface NotificationPrefs {
   marketing: boolean;
   quietStartMin: number | null;
   quietEndMin: number | null;
+  /** The night every push waits out for anyone not known to be an adult, set by the server for their age; null for an adult. */
+  night?: QuietWindow | null;
+}
+
+/** A stretch of the day in minutes [0,1440), which may wrap midnight. */
+export interface QuietWindow {
+  startMin: number;
+  endMin: number;
 }
 
 // Half an hour, which is what the steppers' spoken names say ("start half an hour earlier").

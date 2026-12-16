@@ -3875,6 +3875,7 @@ export const en = {
   'notifications.quietHours': 'Quiet hours',
   'notifications.enableQuietHours': 'Turn on quiet hours',
   'notifications.quietHoursHelp': 'We won’t send notifications during these hours.',
+  'notifications.night': 'Notifications always stay silent at night, from {from} to {to}.',
   'notifications.quietFrom': 'From',
   'notifications.quietTo': 'To',
 

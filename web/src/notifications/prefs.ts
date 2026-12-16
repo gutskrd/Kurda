@@ -44,6 +44,14 @@ export interface NotificationPrefs {
   /** minutes-of-day [0,1440); null/null means no quiet hours. May wrap midnight. */
   quietStartMin: number | null;
   quietEndMin: number | null;
+  /** The night every push waits out for anyone not known to be an adult, set by the server for their age; null for an adult. */
+  night?: QuietWindow | null;
+}
+
+/** A stretch of the day in minutes [0,1440), which may wrap midnight. */
+export interface QuietWindow {
+  startMin: number;
+  endMin: number;
 }
 
 /** Quiet hours are on only when both ends are set, as on the server. */

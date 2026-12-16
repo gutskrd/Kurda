@@ -982,6 +982,7 @@ export const tr: Catalog = {
   'notifications.quietHours': 'Sessiz saatler',
   'notifications.enableQuietHours': 'Sessiz saatleri aç',
   'notifications.quietHoursHelp': 'Bu aralıkta hiçbir bildirim gönderilmez.',
+  'notifications.night': 'Bildirimler her gece {from} ile {to} arasında sessiz kalır.',
   'profile.unavailable': 'Bu profil kullanılamıyor.',
   'friends.searchToStart': 'Başlamak için arkadaş ara.',
   'username.new': 'Yeni kullanıcı adı',

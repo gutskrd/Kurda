@@ -3783,6 +3783,7 @@ export const de: Catalogue = {
   'notifications.quietHours': 'Ruhezeiten',
   'notifications.enableQuietHours': 'Ruhezeiten einschalten',
   'notifications.quietHoursHelp': 'In diesem Zeitraum werden keine Mitteilungen gesendet.',
+  'notifications.night': 'Nachts bleiben Mitteilungen immer stumm, von {from} bis {to}.',
   'notifications.quietFrom': 'Von',
   'notifications.quietTo': 'Bis',
 

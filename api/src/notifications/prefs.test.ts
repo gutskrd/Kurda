@@ -3,8 +3,11 @@ import {
   allows,
   defaultPrefs,
   inQuietHours,
+  minorNight,
   minuteOfDayInTz,
   minutesToQuietEnd,
+  NIGHT_16_17,
+  NIGHT_UNDER_16,
   type NotificationPrefs,
 } from './prefs.js';
 
@@ -91,5 +94,33 @@ describe('minutesToQuietEnd', () => {
   it('gives messages a setting of their own, on for everybody at first', () => {
     expect(defaultPrefs().messages).toBe(true);
     expect(defaultPrefs({ minor: true }).messages).toBe(true);
+  });
+});
+
+describe('minorNight', () => {
+  it('keeps nights quiet from 21:00 below 16 and from 22:00 at 16 and 17, until 07:00', () => {
+    expect(minorNight({ knownAdult: false, sixteenOrOver: false })).toEqual({ startMin: 21 * 60, endMin: 7 * 60 });
+    expect(minorNight({ knownAdult: false, sixteenOrOver: true })).toEqual({ startMin: 22 * 60, endMin: 7 * 60 });
+    expect(minorNight({ knownAdult: true, sixteenOrOver: true })).toBeNull();
+  });
+
+  it('stops every category in the night, and lets them through from seven', () => {
+    for (const minute of [21 * 60, 23 * 60 + 59, 0, 6 * 60 + 59]) expect(allows(prefs(), 'letters', minute, NIGHT_UNDER_16), String(minute)).toBe(false);
+    expect(allows(prefs(), 'letters', 7 * 60, NIGHT_UNDER_16)).toBe(true);
+    expect(allows(prefs(), 'friends', 20 * 60 + 59, NIGHT_UNDER_16)).toBe(true);
+    expect(allows(prefs(), 'friends', 21 * 60 + 30, NIGHT_16_17)).toBe(true);
+    expect(allows(prefs(), 'friends', 22 * 60, NIGHT_16_17)).toBe(false);
+  });
+
+  it('holds a push until both the night and the person’s own quiet hours are over', () => {
+    expect(minutesToQuietEnd(prefs(), 23 * 60, NIGHT_UNDER_16)).toBe(8 * 60);
+    expect(minutesToQuietEnd(prefs(), 12 * 60, NIGHT_UNDER_16)).toBeNull();
+    // their own hours run on past the night
+    const late = prefs({ quietStartMin: 6 * 60, quietEndMin: 9 * 60 });
+    expect(minutesToQuietEnd(late, 23 * 60, NIGHT_UNDER_16)).toBe(10 * 60);
+    // and start before it, ending inside it
+    const early = prefs({ quietStartMin: 20 * 60, quietEndMin: 22 * 60 });
+    expect(minutesToQuietEnd(early, 20 * 60 + 30, NIGHT_UNDER_16)).toBe(10 * 60 + 30);
+    expect(allows(early, 'letters', 22 * 60 + 30, NIGHT_UNDER_16)).toBe(false);
   });
 });

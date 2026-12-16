@@ -118,4 +118,73 @@ describe.skipIf(!DATABASE_URL)('notification preferences (integration)', () => {
     expect(report.suppressed).toBe(true);
     expect(report.sent).toBe(0);
   });
+
+  describe('for anyone not known to be an adult', () => {
+    let seq = 0;
+    /** Someone `years` and a half old, or of unknown age for null, living in `timeZone`. */
+    const person = async (years: number | null, timeZone = 'UTC'): Promise<string> => {
+      const n = seq++;
+      const birth = years === null ? { birthYear: null, birthMonth: null } : bornYearsAgo(years);
+      const r = await pool.query<{ id: string }>(
+        `INSERT INTO users (email, username, birth_year, birth_month, timezone, email_verified_at) VALUES ($1, $2, $3, $4, $5, now()) RETURNING id`,
+        [`notif_n${n}_${suffix}@it.kurda.app`, `notif_n${n}_${suffix}`.slice(0, 30), birth.birthYear, birth.birthMonth, timeZone],
+      );
+      return r.rows[0]!.id;
+    };
+    const at = (iso: string) => new Date(iso);
+
+    it('keeps every push from a teen below 16 from 21:00 to 07:00 where they live', async () => {
+      const teen = await person(14, 'Asia/Baghdad');
+      expect(await prefs.allows(teen, 'letters', at('2026-03-21T17:59:00Z'))).toBe(true); // 20:59 in Baghdad
+      for (const iso of ['2026-03-21T18:00:00Z', '2026-03-21T23:00:00Z', '2026-03-22T03:59:00Z']) {
+        expect(await prefs.allows(teen, 'friends', at(iso)), iso).toBe(false);
+      }
+      expect(await prefs.allows(teen, 'friends', at('2026-03-22T04:00:00Z'))).toBe(true); // 07:00
+      expect(await prefs.quietUntil(teen, 'letters', at('2026-03-21T20:15:30Z'))).toEqual(at('2026-03-22T04:00:00Z'));
+      expect((await prefs.get(teen)).night).toEqual({ startMin: 21 * 60, endMin: 7 * 60 });
+    });
+
+    it('starts the night at 22:00 at 16 and 17, and keeps none for an adult', async () => {
+      const older = await person(17, 'Asia/Baghdad');
+      expect(await prefs.allows(older, 'games', at('2026-03-21T18:30:00Z'))).toBe(true); // 21:30
+      expect(await prefs.allows(older, 'games', at('2026-03-21T19:00:00Z'))).toBe(false); // 22:00
+      expect((await prefs.get(older)).night).toEqual({ startMin: 22 * 60, endMin: 7 * 60 });
+      const grown = await person(30, 'Asia/Baghdad');
+      expect(await prefs.allows(grown, 'games', at('2026-03-21T23:00:00Z'))).toBe(true);
+      expect(await prefs.quietUntil(grown, 'letters', at('2026-03-21T23:00:00Z'))).toBeNull();
+      expect((await prefs.get(grown)).night).toBeNull();
+    });
+
+    it('treats an account of unknown age as below 16', async () => {
+      const unknown = await person(null);
+      expect(await prefs.allows(unknown, 'messages', at('2026-03-21T21:30:00Z'))).toBe(false);
+      expect((await prefs.get(unknown)).night).toEqual({ startMin: 21 * 60, endMin: 7 * 60 });
+    });
+
+    it('holds a letter past the night the clocks go back, looking again when it is early', async () => {
+      const teen = await person(14, 'Europe/Berlin');
+      // 23:30 summer time; the night ends at 07:00 winter time, 06:00 UTC
+      const first = await prefs.quietUntil(teen, 'letters', at('2026-10-24T21:30:00Z'));
+      expect(first).toEqual(at('2026-10-25T05:00:00Z'));
+      expect(await prefs.allows(teen, 'letters', first!)).toBe(false);
+      expect(await prefs.quietUntil(teen, 'letters', first!)).toEqual(at('2026-10-25T06:00:00Z'));
+      expect(await prefs.allows(teen, 'letters', at('2026-10-25T06:00:00Z'))).toBe(true);
+    });
+
+    it('refuses offers to anyone not known to be an adult, and reads an old yes as no', async () => {
+      const teen = await person(16);
+      await expect(prefs.update(teen, { marketing: true })).rejects.toMatchObject({ code: 'MARKETING_ADULTS_ONLY', statusCode: 403 });
+      await pool.query(`INSERT INTO notification_prefs (user_id, marketing) VALUES ($1, true)`, [teen]);
+      expect((await prefs.get(teen)).marketing).toBe(false);
+      expect(await prefs.allows(teen, 'marketing', at('2026-03-21T12:00:00Z'))).toBe(false);
+      // saving anything else stores the old yes as no
+      expect((await prefs.update(teen, { games: false })).marketing).toBe(false);
+      expect((await pool.query(`SELECT marketing FROM notification_prefs WHERE user_id = $1`, [teen])).rows[0].marketing).toBe(false);
+      expect((await prefs.update(await person(null), { marketing: false })).marketing).toBe(false);
+      // an adult may still say yes
+      const grown = await person(30);
+      expect((await prefs.update(grown, { marketing: true })).marketing).toBe(true);
+      expect(await prefs.allows(grown, 'marketing', at('2026-03-21T12:00:00Z'))).toBe(true);
+    });
+  });
 });

@@ -43,6 +43,12 @@ letters, friend and family notices and game invites are people reaching you and 
 Quiet hours and each category's switch are checked when a push is delivered, so a change applies to pushes already
 queued. A letter held by quiet hours waits until they end; everything else that falls in them is dropped.
 
+Anyone not known to be an adult also has a night no push reaches, in their own time zone: 21:00–07:00 below 16 and
+for an account of unknown age, 22:00–07:00 at 16 and 17 (`minorNight` in `api/src/notifications/prefs.ts`). It is
+not a setting; their notification settings say when it is. A supervised teen's bedtime or used-up daily limit holds
+pushes the same way until it ends. **News and offers** are for known adults only: the server refuses to turn them on
+for anyone else, and an old "on" reads as off.
+
 ## When Soranî lessons open
 
 The welcome questions ask which Kurdish a learner wants (`users.road_dialect`: `kmr`, `ckb` or `unsure`). Lessons

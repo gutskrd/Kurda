@@ -981,6 +981,7 @@ export const ckb: Catalog = {
   'notifications.quietHours': 'کاتژمێرە بێدەنگەکان',
   'notifications.enableQuietHours': 'کاتژمێرە بێدەنگەکان چالاک بکە',
   'notifications.quietHoursHelp': 'لەم ماوەیەدا هیچ ئاگادارکردنەوەیەک نانێردرێت.',
+  'notifications.night': 'ئاگادارکردنەوەکان هەموو شەوێک لە {from} تا {to} بێدەنگ دەبن.',
   'profile.unavailable': 'ئەم پرۆفایلە بەردەست نییە.',
   'friends.searchToStart': 'بۆ دەستپێکردن بەدوای هاوڕێدا بگەڕێ.',
   'username.new': 'ناوی بەکارهێنەری نوێ',
