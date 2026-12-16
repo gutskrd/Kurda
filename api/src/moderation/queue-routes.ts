@@ -14,7 +14,7 @@ import {
   type ReportPriority,
 } from '@kurda/shared';
 import { requireCapability } from '../admin/routes.js';
-import { requireAuth } from '../plugins/auth.js';
+import { requireAuth, requireRoles } from '../plugins/auth.js';
 import { AppError } from '../plugins/errors.js';
 import type { MessageAccessService } from '../message-access/service.js';
 import type { AppealsService } from './appeals-service.js';
@@ -29,6 +29,7 @@ const idParam = z.object({ id: lowerUuid() });
 // an empty POST arrives with no body at all
 const noBody = z.object({}).nullish();
 const reasonBody = z.object({ reason: z.string().trim().min(1).max(2000) });
+const holdBody = z.object({ hold: z.boolean(), reason: z.string().trim().min(3).max(2000) });
 const statement = z.string().trim().min(1).max(MAX_STATEMENT_LEN);
 const durationHours = z.number().int().min(1).max(24 * 365).nullable().optional();
 /** What a suspension or ban does to the person's content; Keep when absent. */
@@ -108,8 +109,8 @@ const appealDecideBody = z.object({
 
 /**
  * The moderation admin API (M4). Every route needs the `moderation.act` capability (moderators, superadmins and the
- * legacy `admin` role) and, being under /admin, a verified second factor. Every successful call is audited with its
- * case, sanction or user as target.
+ * legacy `admin` role), the legal hold the superadmin role, and, being under /admin, a verified second factor. Every
+ * successful call is audited with its case, sanction or user as target.
  */
 export function registerModerationQueueRoutes(
   server: FastifyInstance,
@@ -218,6 +219,28 @@ export function registerModerationQueueRoutes(
     await cases.reopen(req.params.id, req.user!.id, req.body.reason);
     return { reopened: true };
   });
+
+  /**
+   * Superadmins only: a legal hold keeps a case's evidence past its year (queue-service.ts `pruneEvidence`) until it is
+   * lifted, for a court, the police or a hotline that asks for it. Evidence already pruned cannot be held again.
+   */
+  app.put(
+    '/admin/moderation/cases/:id/legal-hold',
+    { schema: { params: idParam, body: holdBody }, preHandler: [requireAuth, requireRoles('superadmin')] },
+    async (req) => {
+      const { hold } = req.body;
+      const set = await app.db.query(
+        `UPDATE moderation_cases SET legal_hold = $2, updated_at = now() WHERE id = $1 AND NOT ($2 AND evidence ? 'pruned')`,
+        [req.params.id, hold],
+      );
+      if (!set.rowCount) {
+        const found = await app.db.query(`SELECT 1 FROM moderation_cases WHERE id = $1`, [req.params.id]);
+        if (!found.rowCount) throw new AppError('NOT_FOUND', 404, 'no such case');
+        throw new AppError('EVIDENCE_PRUNED', 409, 'this case’s evidence is already gone, so there is nothing to hold');
+      }
+      return { legalHold: hold };
+    },
+  );
 
   app.post('/admin/moderation/cases/:id/escalate', { schema: { params: idParam, body: reasonBody }, preHandler: guard }, async (req) => ({
     escalation: await cases.escalate(req.params.id, req.user!.id, req.body.reason),

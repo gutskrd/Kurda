@@ -697,6 +697,8 @@ export interface CaseDetail {
     /** what the automated feeds recorded, or the old reports' summary */
     evidence: Record<string, unknown>;
     contentRemoved: boolean;
+    /** a superadmin recorded a legal hold: the evidence outlives its year until it is lifted; optional for older panels */
+    legalHold?: boolean;
   };
   reports: CaseReportView[];
   subject: CaseSubjectView | null;
@@ -890,6 +892,7 @@ export interface CsamActionResult {
  *   POST /admin/moderation/cases/:id/escalate  { reason } → { escalation: CaseEscalation }
  *   POST /admin/moderation/cases/:id/csam      { note? } → CsamActionResult
  *   POST /admin/moderation/escalations/:id/filed  { reference } → { escalation: CaseEscalation }
+ *   PUT  /admin/moderation/cases/:id/legal-hold  { hold, reason } → { legalHold }   superadmin (409 EVIDENCE_PRUNED)
  *   GET  /admin/moderation/approvals           → { approvals: PendingApproval[] }
  *   POST /admin/moderation/approvals/:sanctionId/approve  → { sanction: CaseSanctionView }
  *   POST /admin/moderation/approvals/:sanctionId/reject   { reason } → { sanction: CaseSanctionView }

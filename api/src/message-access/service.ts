@@ -633,7 +633,7 @@ export class MessageAccessService {
   }
 
   /**
-   * The Access log for every admin: the reviews open now, then each grant, end and reading, newest first. It says who
+   * The Access log, for superadmins: the reviews open now, then each grant, end and reading, newest first. It says who
    * opened whose letters or messages, when, why and how many, and which kind of conversation, never with whom. Notes
    * and cases are for superadmins: a case id would tie a reporter's review to the person they reported.
    */

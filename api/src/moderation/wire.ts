@@ -215,6 +215,8 @@ export function registerModeration(app: FastifyInstance, config: AppConfig, opti
   const prune = () =>
     void (async () => {
       await queue.pruneEvidence().catch((err) => app.log.warn({ err }, 'evidence retention sweep failed'));
+      // and the private copies published pictures kept only as that evidence
+      await pictures.expireKeptCopies().catch((err) => app.log.warn({ err }, 'kept picture copy retention sweep failed'));
       // refused pictures nobody asked about go once the window to ask and appeal has passed
       await pictures.expireRefused().catch((err) => app.log.warn({ err }, 'refused picture retention sweep failed'));
       // and any ban the registry is missing (the ones carried over from the old columns), rows of ended ones, and

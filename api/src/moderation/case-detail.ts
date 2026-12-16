@@ -81,6 +81,7 @@ export async function caseDetail(deps: CaseDeps, caseId: string, viewerId?: stri
       resolvedBy: row.resolved_by,
       evidence: row.evidence ?? {},
       contentRemoved: row.removed_content !== null,
+      legalHold: row.legal_hold,
     },
     reports,
     subject,

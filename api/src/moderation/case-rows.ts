@@ -48,6 +48,7 @@ export interface CaseRow extends CaseSourceRow {
   minor_involved: boolean;
   notify_reporters: boolean;
   removed_content: RemovalRecord | null;
+  legal_hold: boolean;
 }
 
 /** Joined person columns the queue and the detail both read. */
