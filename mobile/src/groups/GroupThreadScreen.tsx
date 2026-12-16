@@ -53,6 +53,7 @@ import { GiftSendAnimation, sendCaption } from '../gifts/GiftSendAnimation';
 import { GiftUnwrap, type UnwrapTarget } from '../gifts/GiftUnwrap';
 import { ReportSheet, type ReportTarget } from '../reports/ReportSheet';
 import { SendErrorNotice } from '../reports/SendError';
+import { SafetyNote } from '../chat/SafetyNote';
 import { HeldNotice, useAccountHeld } from '../reports/HeldNotice';
 import { restrictionOf } from '../reports/sendErrors';
 import { ChatGameButton } from '../play/ChatGameButton';
@@ -642,6 +643,7 @@ export function GroupThreadScreen({
             ) : undefined
           }
         />
+        {member ? <SafetyNote kind="group" /> : null}
 
         {loading ? (
           <ClubThreadSkeleton />

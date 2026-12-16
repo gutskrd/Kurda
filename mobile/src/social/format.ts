@@ -84,10 +84,11 @@ export const VISIBILITY_HINT: Record<Visibility, TranslationKey> = {
 };
 
 /**
- * Whether a rung is offered at all. A minor's profile is never on the open web: the server refuses 'everyone' for a
- * minor, so the phone does not offer it.
+ * Whether a rung is offered at all. A minor's profile is never on the open web, and below 16 it is for friends only:
+ * the server refuses both, so the phone does not offer them.
  */
-export function visibilityOffered(visibility: Visibility, minor: boolean): boolean {
+export function visibilityOffered(visibility: Visibility, minor: boolean, under16 = false): boolean {
+  if (under16 && visibility === 'members') return false;
   return !(minor && visibility === 'everyone');
 }
 

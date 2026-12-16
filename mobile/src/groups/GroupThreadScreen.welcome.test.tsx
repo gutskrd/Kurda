@@ -253,4 +253,16 @@ describe('bringing friends into a group', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Find people' }));
     expect(onFindPeople).toHaveBeenCalled();
   });
+
+  it('tells a member under 18, at the top of their first group, to keep contact details out and where to report', async () => {
+    const before = testAuth.user;
+    testAuth.user = { ...before, minor: true };
+    try {
+      open({ 'GET /groups/g1/chat': ok({ messages: [] }) });
+      expect(await screen.findByTestId('chat-safety-group')).toBeTruthy();
+    } finally {
+      testAuth.user = before;
+      localStorage.clear();
+    }
+  });
 });
