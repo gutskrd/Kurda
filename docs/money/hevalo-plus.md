@@ -99,10 +99,10 @@ lessons without them.
 - **Gems for everyday looks** (shared `gewherPriceOf`). A background, an icon, a tag or a frame priced at 200 Zêr or
   less can also be bought for ten gems to each Zêr, and the letter bird changed for 2,500 gems; members' items,
   bundles, gifts and anything dearer stay Zêr only, so gems never send a gift.
-- **Zêr for the garden** (shared `zerPriceOf`, `zerForGems`). A known adult may pay for a garden decoration or a
-  change of tiles in Zêr instead of gems, at one Zêr for each ten gems, rounded up to 5. Harvest kinds, the well,
-  levels, land, potions and fetching early stay gems only, so Zêr never buys gems or what gathers them, and a child's
-  profile never spends Zêr (`docs/garden.md`).
+- **Zêr for the garden** (shared `zerPriceOf`, `zerForGems`). Anyone but a child's profile, and a teen only while
+  their parent's purchases switch is on, may pay for a garden decoration or a change of tiles in Zêr instead of gems,
+  at one Zêr for each ten gems, rounded up to 5. Harvest kinds, the well, levels, land, potions and fetching early stay
+  gems only, so Zêr never buys gems or what gathers them, and a child's profile never spends Zêr (`docs/garden.md`).
 - **A ladder by craft** (shared `PRICE_LADDER`). Each step is a rarity the shop names beside the price: Classic,
   Fine, Rare and, for the five showpiece frames, Masterwork. A background costs about what a flower gift or a kitten
   does, a frame about what a samovar or a frame drum does; the dearest frame is under two months of Hevalo+, which lends
