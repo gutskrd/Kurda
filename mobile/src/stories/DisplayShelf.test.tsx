@@ -133,7 +133,7 @@ describe('a display shelf of stories not begun', () => {
     expect(onOpen).toHaveBeenCalledWith(fresh[1]);
   });
 
-  it('goes on with a bookmarked story the reader has begun, and starts one read to its end', async () => {
+  it('goes on with a bookmarked story the reader has begun, and offers one read to its end again', async () => {
     const marked = [
       story({ id: 'f', slug: 'kew', title: 'Kew', readingMinutes: 6, me: reading({ bookmarked: true, paragraph: 4, share: 0.5 }) }),
       story({ id: 'g', slug: 'gul', title: 'Gul', me: reading({ bookmarked: true, finishedAt: '2026-12-01T10:00:00Z', share: 1 }) }),
@@ -142,7 +142,10 @@ describe('a display shelf of stories not begun', () => {
     expect(go().getAttribute('aria-label')).toBe('Kew, Continue');
     expect(screen.getByTestId('story-display-progress').textContent).toBe('50% read · 3 min left');
     fireEvent.click(screen.getByTestId('story-display-on'));
-    await waitFor(() => expect(go().getAttribute('aria-label')).toBe('Gul, Read'));
+    await waitFor(() => expect(go().getAttribute('aria-label')).toBe('Gul, Read again'));
+    // Marked as finished where the progress line was, with its level and length.
+    expect(screen.queryByTestId('story-display-progress')).toBeNull();
+    expect(screen.getByTestId('story-display-facts').textContent).toBe('Finished · Starter · 2 min');
   });
 
   it('offers the whole list behind a shelf that has one', () => {

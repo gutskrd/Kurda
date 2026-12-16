@@ -157,6 +157,7 @@ export function libraryFixture(over: Partial<StoryLibrary> = {}): StoryLibrary {
     recent: [kept, fable, started],
     continue: [started],
     bookmarks: [kept],
+    finished: [kept],
     // The list's own names; the page uses the catalogue's for categories it knows ("Animal fables", not "Fables").
     categories: [
       { slug: 'fable', name: { en: 'Fables', ku: 'Çîrokên ajalan' }, position: 1, count: 1 },

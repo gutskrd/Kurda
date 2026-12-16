@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { SHELF_MOST, isUnread, libraryShelves } from './story-shelves.js';
-import type { StoryListItem, StoryMe } from './stories.js';
+import { SHELF_MOST, isFinished, isUnread, levelShelves, libraryShelves } from './story-shelves.js';
+import type { StoryLevel, StoryListItem, StoryMe } from './stories.js';
 
 const me = (over: Partial<StoryMe> = {}): StoryMe => ({
   bookmarked: false,
@@ -14,7 +14,7 @@ const me = (over: Partial<StoryMe> = {}): StoryMe => ({
 });
 const story = (id: string, mine?: Partial<StoryMe> | null): StoryListItem =>
   ({ id, slug: id, title: id, me: mine === null ? undefined : me(mine ?? {}) }) as StoryListItem;
-const library = (over: Partial<Record<'featured' | 'legends' | 'recent' | 'continue' | 'bookmarks', StoryListItem[]>>) => ({
+const library = (over: Partial<Record<'featured' | 'legends' | 'recent' | 'continue' | 'bookmarks' | 'finished', StoryListItem[]>>) => ({
   featured: [],
   legends: [],
   recent: [],
@@ -22,6 +22,7 @@ const library = (over: Partial<Record<'featured' | 'legends' | 'recent' | 'conti
   bookmarks: [],
   ...over,
 });
+const done = (id: string, more: Partial<StoryMe> = {}): StoryListItem => story(id, { finishedAt: '2026-12-01T00:00:00Z', share: 1, ...more });
 
 describe('isUnread', () => {
   it('counts a visitor’s story and a story not begun as unread, and a begun or finished one as read', () => {
@@ -67,9 +68,52 @@ describe('libraryShelves', () => {
     expect(out.shelves[1]!.stories.map((s) => s.id)).toEqual(['d']);
   });
 
+  it('ends the page with the stories finished, after the bookmarks, a story on both when it is both', () => {
+    const marked = done('m', { bookmarked: true });
+    const out = libraryShelves(library({ recent: [story('r'), done('a')], bookmarks: [marked], finished: [marked, done('a')] }));
+    expect(out.shelves.map((s) => [s.key, s.stories.map((x) => x.id)])).toEqual([
+      ['recent', ['r']],
+      ['bookmarks', ['m']],
+      ['finished', ['m', 'a']],
+    ]);
+  });
+
+  it('holds at most a shelf’s worth of finished stories and leaves the shelf off when there are none', () => {
+    const many = Array.from({ length: 30 }, (_, i) => done(`d${i}`));
+    expect(libraryShelves(library({ finished: many })).shelves.find((s) => s.key === 'finished')!.stories).toHaveLength(SHELF_MOST);
+    expect(libraryShelves(library({ recent: [story('r')] })).shelves.map((s) => s.key)).toEqual(['recent']);
+    // an older server sends no finished row at all
+    expect(libraryShelves({ featured: [], recent: [story('r')], continue: [], bookmarks: [] }).shelves.map((s) => s.key)).toEqual(['recent']);
+  });
+
   it('says when every story on the shelves has been begun', () => {
     const done = story('d', { finishedAt: '2026-12-01T00:00:00Z', share: 1 });
     expect(libraryShelves(library({ recent: [done] })).allBegun).toBe(true);
     expect(libraryShelves(library({})).allBegun).toBe(false);
+  });
+});
+
+describe('isFinished', () => {
+  it('is true only once the reader has read to the end', () => {
+    expect(isFinished(done('a'))).toBe(true);
+    expect(isFinished(story('a', { share: 0.9, paragraph: 8 }))).toBe(false);
+    expect(isFinished(story('a', null))).toBe(false);
+  });
+});
+
+describe('levelShelves', () => {
+  const at = (id: string, level: StoryLevel): StoryListItem => ({ ...story(id), level });
+
+  it('stands the stories on one shelf per level, easiest first, keeping their order on each', () => {
+    const out = levelShelves([at('c', 3), at('a', 1), at('d', 3), at('b', 1), at('e', 5)]);
+    expect(out.map((s) => [s.level, s.stories.map((x) => x.id)])).toEqual([
+      [1, ['a', 'b']],
+      [3, ['c', 'd']],
+      [5, ['e']],
+    ]);
+  });
+
+  it('has no shelves without stories', () => {
+    expect(levelShelves([])).toEqual([]);
   });
 });

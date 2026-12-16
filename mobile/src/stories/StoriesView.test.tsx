@@ -187,7 +187,7 @@ describe('StoriesView', () => {
   });
 
   it('lets the Categories chips share the gaps between them, and a card’s bookmark answer a fingertip inside the card', async () => {
-    testAuth.client = client({ 'GET /stories?category=fable&dialect=kurmanci&limit=24': ok({ stories: [NAN], total: 1 }) });
+    testAuth.client = client({ 'GET /stories?dialect=kurmanci&limit=24': ok({ stories: [NAN], total: 1 }) });
     renderWithProviders(<StoriesView />);
     await screen.findByRole('heading', { name: 'Categories' });
     // 36 tall, wrapping onto rows 8 apart: half of that every way, so 44 tall by the word plus 8.
@@ -195,9 +195,9 @@ describe('StoriesView', () => {
       expect(reachLimitOf(name)).toEqual({ top: 4, bottom: 4, left: 4, right: 4 });
       expect(reachOf(name)).toEqual({ top: 4, bottom: 4, left: 4, right: 4 });
     }
-    // The cards are the list behind a category; their bookmark is drawn at 32 over the cover, 14 in from the corner:
+    // The cards are the list behind All stories; their bookmark is drawn at 32 over the cover, 14 in from the corner:
     // 8 every way reaches 48 and stays on the card.
-    fireEvent.click(screen.getByRole('button', { name: 'Animal fables, 1' }));
+    fireEvent.click(screen.getByRole('button', { name: 'All stories, 3' }));
     await screen.findByRole('button', { name: 'Nanê Germ' });
     expect(reachOf('Bookmark')).toEqual({ top: 8, bottom: 8, left: 8, right: 8 });
   });
@@ -271,7 +271,7 @@ describe('StoriesView', () => {
     const legend = { slug: 'legend', name: { en: 'Legends and history', ku: 'Efsane û dîrok' }, position: 2, count: 1 };
     const c = client(
       {
-        'GET /stories?category=legend&dialect=kurmanci&limit=24': ok({ stories: [kawa], total: 1 }),
+        'GET /stories?category=legend&dialect=kurmanci&limit=50': ok({ stories: [kawa], total: 1 }),
         'GET /stories?dialect=kurmanci&sort=newest&limit=24': ok({ stories: [BAZAR, kawa], total: 2 }),
       },
       library({ legends: [kawa], categories: [...CATEGORIES, legend] }),
@@ -282,11 +282,14 @@ describe('StoriesView', () => {
     await screen.findByRole('heading', { name: 'Featured' });
     expect(screen.queryByTestId('story-shelf-featured-all')).toBeNull();
     fireEvent.click(screen.getByTestId('story-shelf-legends-all'));
-    expect(await screen.findByText('1 story found')).toBeTruthy();
+    // A category on its own opens under its name, on a shelf per level.
+    expect(await screen.findByRole('heading', { name: 'Legends and history' })).toBeTruthy();
+    expect(await screen.findByText('Stories: 1')).toBeTruthy();
+    expect(within(screen.getByTestId('story-shelf-level-3')).getByRole('button', { name: 'Kawayê Hesinkar, Read' })).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Clear filters' }));
     fireEvent.click(await screen.findByTestId('story-shelf-recent-all'));
     expect(await screen.findByText('2 stories found')).toBeTruthy();
-    expect(lists(c)).toEqual(['/stories?category=legend&dialect=kurmanci&limit=24', '/stories?dialect=kurmanci&sort=newest&limit=24']);
+    expect(lists(c)).toEqual(['/stories?category=legend&dialect=kurmanci&limit=50', '/stories?dialect=kurmanci&sort=newest&limit=24']);
   });
 
   it('names the categories it knows in every language from its own words, and one added since from the list', async () => {
@@ -321,8 +324,43 @@ describe('StoriesView', () => {
     expect(screen.queryByText('Your progress')).toBeNull();
     expect(screen.queryByRole('heading', { name: 'Continue reading' })).toBeNull();
     expect(screen.queryByRole('heading', { name: 'Bookmarks' })).toBeNull();
+    expect(screen.queryByRole('heading', { name: 'Finished' })).toBeNull();
     expect(screen.queryByRole('heading', { name: 'Play together' })).toBeNull();
     expect(c.calls.some((call) => call.path === '/story-games/active')).toBe(false);
+    // Nor a filter for the stories finished, a personal shelf too.
+    fireEvent.click(screen.getByRole('button', { name: 'Sort and filter' }));
+    expect(within(screen.getByTestId('stories-filter-sheet')).queryByRole('switch', { name: 'Finished' })).toBeNull();
+  });
+
+  it('keeps the stories finished on a shelf of their own, read again from there, with all of them a list away', async () => {
+    const done = (id: string, title: string) => story({ id, slug: id, title, level: 2, me: me({ share: 1, paragraph: 6, finishedAt: '2026-12-01T00:00:00Z' }) });
+    const c = client(
+      { 'GET /stories?dialect=kurmanci&read=finished&limit=24': ok({ stories: [done('d1', 'Gol')], total: 5 }) },
+      library({ finished: [done('d1', 'Gol'), done('d2', 'Şev')], me: { finished: 5, total: 9, averageScore: null } }),
+    );
+    testAuth.client = c;
+    renderWithProviders(<StoriesView />);
+    // The last of the reader's own shelves, after the bookmarks.
+    await screen.findByRole('heading', { name: 'Finished' });
+    const headings = screen.getAllByRole('heading').map((h) => h.textContent);
+    expect(headings.indexOf('Finished')).toBe(headings.indexOf('Bookmarks') + 1);
+    const finished = screen.getByTestId('story-shelf-finished');
+    expect(within(finished).getByRole('button', { name: 'Gol, Read again' })).toBeTruthy();
+    expect(within(finished).getByTestId('story-display-facts').textContent).toBe('Finished · Beginner · 2 min');
+    // Five finished and two on the shelf: the rest are behind See all, as a list narrowed to them.
+    fireEvent.click(within(finished).getByTestId('story-shelf-finished-all'));
+    expect(await screen.findByText('5 stories found')).toBeTruthy();
+    expect(c.calls.map((call) => call.path)).toContain('/stories?dialect=kurmanci&read=finished&limit=24');
+    fireEvent.click(screen.getByRole('button', { name: 'Remove Finished' }));
+    expect(await screen.findByTestId('story-shelf-finished')).toBeTruthy();
+  });
+
+  it('offers no See all when the finished shelf already holds every story finished', async () => {
+    const gol = story({ id: 'd1', slug: 'd1', title: 'Gol', me: me({ share: 1, finishedAt: '2026-12-01T00:00:00Z' }) });
+    testAuth.client = client({}, library({ finished: [gol], me: { finished: 1, total: 3, averageScore: null } }));
+    renderWithProviders(<StoriesView />);
+    expect(await screen.findByTestId('story-shelf-finished')).toBeTruthy();
+    expect(screen.queryByTestId('story-shelf-finished-all')).toBeNull();
   });
 
   it('keeps a child’s library to reading: its bookmarks, and no games with others or codes to join them', async () => {
@@ -371,7 +409,8 @@ describe('StoriesView', () => {
   const group = (name: string) => within(sheet()).getByRole('radiogroup', { name });
   const names = (radios: HTMLElement) => within(radios).getAllByRole('radio').map((r) => r.getAttribute('aria-label'));
   const counts = (c: ReturnType<typeof client>) => c.calls.filter((call) => call.path.includes('limit=1&') || call.path.endsWith('limit=1')).map((call) => call.path);
-  const lists = (c: ReturnType<typeof client>) => c.calls.filter((call) => call.path.includes('limit=24')).map((call) => call.path);
+  // The lists asked for: pages of cards, and a category's shelves, which come 50 at a time.
+  const lists = (c: ReturnType<typeof client>) => c.calls.filter((call) => /limit=(24|50)\b/.test(call.path)).map((call) => call.path);
 
   it('puts sorting and filtering behind one funnel beside the search, every choice in plain words', async () => {
     const c = client({}, library({ levels: [{ level: 1, count: 2 }, { level: 2, count: 1 }] }));
@@ -391,6 +430,7 @@ describe('StoriesView', () => {
     expect(within(sheet()).queryByRole('radio', { name: /Soranî|Kurmancî/ })).toBeNull();
     expect(names(group('Length'))).toEqual(['Any length', 'Short, 1–2 min', 'Medium, 3–5 min', 'Long, 5–8 min', 'In chapters, 10–27 min']);
     expect(within(sheet()).getByRole('switch', { name: 'Read aloud' })).toBeTruthy();
+    expect(within(sheet()).getByRole('switch', { name: 'Finished' })).toBeTruthy();
     expect(names(group('Category'))).toEqual(['Any category', 'Animal fables, 1', 'Village life, 1', 'Everyday life, 1']);
     expect(sheet().textContent).not.toMatch(/\b[ABC][12]\b/);
     // The whole library's count is known without asking.
@@ -462,18 +502,30 @@ describe('StoriesView', () => {
     const felt: HapticEvent[] = [];
     const stop = onHaptic((event) => felt.push(event));
     const c = client({
-      'GET /stories?category=fable&dialect=kurmanci&limit=24': ok({ stories: [BAZAR], total: 1 }),
+      'GET /stories?category=fable&dialect=kurmanci&limit=50': ok({ stories: [BAZAR], total: 1 }),
       'GET /stories?category=fable&dialect=kurmanci&audio=1&limit=1': ok({ stories: [BAZAR], total: 1 }),
       'GET /stories?category=fable&dialect=kurmanci&audio=1&limit=24': ok({ stories: [BAZAR], total: 1 }),
     });
     testAuth.client = c;
     renderWithProviders(<StoriesView />);
     await screen.findByRole('heading', { name: 'Featured' });
-    // A category from the shelf's own chips, with its count.
-    fireEvent.click(screen.getByRole('button', { name: 'Animal fables, 1' }));
+    // A category from the shelf's own chips, with its count. The chips sit at the foot of the library, so the
+    // category opens at the top of the page rather than at its end.
+    const had = Object.getOwnPropertyDescriptor(Element.prototype, 'scroll');
+    const scrolled = vi.fn();
+    Object.defineProperty(Element.prototype, 'scroll', { value: scrolled, configurable: true, writable: true });
+    try {
+      fireEvent.click(screen.getByRole('button', { name: 'Animal fables, 1' }));
+      expect(scrolled).toHaveBeenCalledWith({ top: 0, left: 0, behavior: 'auto' });
+    } finally {
+      if (had) Object.defineProperty(Element.prototype, 'scroll', had);
+      else delete (Element.prototype as { scroll?: unknown }).scroll;
+    }
     expect(felt).toEqual(['select']);
-    expect(await screen.findByRole('button', { name: 'بازاڕ' })).toBeTruthy();
-    expect(screen.getByText('1 story found')).toBeTruthy();
+    // Alone, the category stands on its own shelves under its name, the easiest level first.
+    expect(await screen.findByRole('heading', { name: 'Animal fables' })).toBeTruthy();
+    expect(await screen.findByText('Stories: 1')).toBeTruthy();
+    expect(within(screen.getByTestId('story-shelf-level-1')).getByRole('button', { name: 'بازاڕ, Read' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Sort and filter: Animal fables' })).toBeTruthy();
 
     // A chip opens the sheet on what is shown.
@@ -482,6 +534,9 @@ describe('StoriesView', () => {
     fireEvent.click(within(sheet()).getByRole('switch', { name: 'Read aloud' }));
     fireEvent.click(await within(sheet()).findByRole('button', { name: 'Show 1 story' }));
     await waitFor(() => expect(lists(c).at(-1)).toBe('/stories?category=fable&dialect=kurmanci&audio=1&limit=24'));
+    // With more than the category chosen, the stories are a list of cards again.
+    expect(await screen.findByText('1 story found')).toBeTruthy();
+    expect(screen.queryByTestId('story-shelf-level-1')).toBeNull();
 
     // Each part's ✕ removes only that part.
     fireEvent.click(screen.getByRole('button', { name: 'Remove Read aloud' }));
@@ -569,19 +624,19 @@ describe('StoriesView', () => {
   it('asks the list on show again in the other variety when the switch moves', async () => {
     const c = client({
       'GET /stories/library?dialect=sorani': ok(SORANI_LIBRARY),
-      'GET /stories?category=fable&dialect=kurmanci&limit=24': ok({ stories: [NAN], total: 1 }),
-      'GET /stories?category=fable&dialect=sorani&limit=24': ok({ stories: [BAZAR], total: 1 }),
+      'GET /stories?category=fable&dialect=kurmanci&limit=50': ok({ stories: [NAN], total: 1 }),
+      'GET /stories?category=fable&dialect=sorani&limit=50': ok({ stories: [BAZAR], total: 1 }),
     });
     testAuth.client = c;
     renderWithProviders(<StoriesView />);
     await screen.findByRole('heading', { name: 'Featured' });
     fireEvent.click(screen.getByRole('button', { name: 'Animal fables, 1' }));
-    expect(await screen.findByRole('button', { name: 'Nanê Germ' })).toBeTruthy();
+    expect(await screen.findByRole('button', { name: 'Nanê Germ, Read' })).toBeTruthy();
     fireEvent.click(screen.getByRole('radio', { name: 'Soranî' }));
-    // The Kurmancî list goes at once, never shown under the other variety's name.
-    expect(screen.queryByRole('button', { name: 'Nanê Germ' })).toBeNull();
-    expect(await screen.findByRole('button', { name: 'بازاڕ' })).toBeTruthy();
-    expect(lists(c)).toEqual(['/stories?category=fable&dialect=kurmanci&limit=24', '/stories?category=fable&dialect=sorani&limit=24']);
+    // The Kurmancî shelves go at once, never shown under the other variety's name.
+    expect(screen.queryByRole('button', { name: 'Nanê Germ, Read' })).toBeNull();
+    expect(await screen.findByRole('button', { name: 'بازاڕ, Read' })).toBeTruthy();
+    expect(lists(c)).toEqual(['/stories?category=fable&dialect=kurmanci&limit=50', '/stories?category=fable&dialect=sorani&limit=50']);
     // The chosen category stays chosen.
     expect(screen.getByRole('button', { name: 'Sort and filter: Animal fables' })).toBeTruthy();
   });

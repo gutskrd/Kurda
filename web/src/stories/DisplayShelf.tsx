@@ -1,8 +1,20 @@
 import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { bookCloth, displayAt, displayFront, displayPlace, displaySettle, displaySize, localeDir, storyCoverFor, storyTextDirection, type StoryListItem } from '@kurda/shared';
+import {
+  bookCloth,
+  displayAt,
+  displayFront,
+  displayPlace,
+  displaySettle,
+  displaySize,
+  isFinished,
+  localeDir,
+  storyCoverFor,
+  storyTextDirection,
+  type StoryListItem,
+} from '@kurda/shared';
 import { useLocale, useT } from '../i18n/I18nProvider';
-import { ChevronIcon } from '../components/icons';
+import { CheckIcon, ChevronIcon } from '../components/icons';
 import { useRingRoom } from '../games/ringRoom';
 import { haptic } from '../lib/haptics';
 import { playsMotion } from '../lib/motion';
@@ -36,8 +48,8 @@ export interface DisplayShelfProps {
  * first stands on a plinth in the middle and the next ones beside it, cut off by the column's edges in reading order. A
  * swipe or a flick moves the row and it settles with a book on the plinth, with a light tick as each arrives; pressing a
  * book beside the plinth brings it there, and pressing the one on it opens it. Under the shelf, what that story is
- * about, then how far in the reader is for a story begun or its level and length for a new one, and one button that
- * goes on with it or starts it, between the arrows that move the row.
+ * about, then how far in the reader is for a story begun, a mark for one finished, or its level and length for a new
+ * one, and one button that goes on with it, reads it again or starts it, between the arrows that move the row.
  *
  * The row is drawn by writing each book's transform once a frame, never through React state, so a move costs no renders
  * until another book reaches the plinth. The stage holds the one perspective all books are seen from. Only the books
@@ -241,9 +253,10 @@ export function DisplayShelf({ shelf, title, stories, seeAll }: DisplayShelfProp
   } as React.CSSProperties;
   const { lang, dir } = storyTextDirection(current.dialect);
   const headingId = `story-display-${shelf}`;
-  // A story begun goes on where the reader stopped; any other starts at its beginning.
-  const goesOn = shelf === 'reading' || isBegun(current);
-  const action = t(goesOn ? 'stories.continue' : 'stories.overview.read');
+  // A story begun goes on where the reader stopped; one finished is read again; any other starts at its beginning.
+  const done = isFinished(current);
+  const goesOn = !done && (shelf === 'reading' || isBegun(current));
+  const action = t(done ? 'stories.overview.readAgain' : goesOn ? 'stories.continue' : 'stories.overview.read');
 
   return (
     <section ref={box} className="story-display-section" aria-labelledby={headingId}>
@@ -324,7 +337,14 @@ export function DisplayShelf({ shelf, title, stories, seeAll }: DisplayShelfProp
       {goesOn ? (
         <Progress story={current} />
       ) : (
-        <p className="story-display-facts">
+        <p className={done ? 'story-display-facts is-done' : 'story-display-facts'}>
+          {done && (
+            <span className="story-display-done">
+              <CheckIcon size={15} />
+              {t('stories.library.finished')}
+            </span>
+          )}
+          {done && ' · '}
           {levelName(current.level, t)} · {t('stories.minutes', { count: current.readingMinutes })}
         </p>
       )}

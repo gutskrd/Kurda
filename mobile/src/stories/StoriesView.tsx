@@ -6,6 +6,7 @@ import { Pressable, ReachGroup } from '../theme/Pressable';
 import Svg, { Circle } from 'react-native-svg';
 import {
   STORY_DIALECTS,
+  levelShelves,
   libraryShelves,
   roadVariety,
   type LibraryShelfKey,
@@ -43,7 +44,18 @@ import { activeGames, getLibrary, listStories, searchStories, setBookmark } from
 import { StoryCover } from './covers';
 import { DisplayShelf, DisplayShelfSkeleton, type DisplayShelfProps } from './DisplayShelf';
 import { MODE_KEY, categoryLabel, categoryTitle, levelName } from './labels';
-import { LibraryFilterChips, LibraryFilterSheet, NO_FILTER, activeParts, filterButtonLabel, isFiltering, isPlainFilter, libraryQuery, type LibraryFilter } from './LibraryFilter';
+import {
+  LibraryFilterChips,
+  LibraryFilterSheet,
+  NO_FILTER,
+  activeParts,
+  filterButtonLabel,
+  isCategoryOnly,
+  isFiltering,
+  isPlainFilter,
+  libraryQuery,
+  type LibraryFilter,
+} from './LibraryFilter';
 import { shownDialect, useStoryPrefs } from './prefs';
 import { SetupSheet } from './SetupSheet';
 import { storyRowStyle, storyTextProps, storyTextStyle } from './storyText';
@@ -69,7 +81,11 @@ const SHELF_TITLE: Record<Exclude<LibraryShelfKey, 'legends'>, TranslationKey> =
   featured: 'stories.library.featured',
   recent: 'stories.library.recent',
   bookmarks: 'stories.library.bookmarks',
+  finished: 'stories.library.finishedShelf',
 };
+
+/** A category's stories are fetched 50 at a time, the server's most, so its shelves by level fill from one request. */
+const SHELF_PAGE = 50;
 
 /** How long typing settles before the list is requested. */
 const SEARCH_DEBOUNCE_MS = 300;
@@ -86,7 +102,8 @@ const VARIETY_SWITCH_HEIGHT = 46;
  * Every shelf is a display shelf of covers (stories/DisplayShelf.tsx). Signed in, the page starts with the stories
  * begun, then reading progress and the story games to go on with. The stories not begun follow on their own shelves:
  * the editors' picks, the legends (on their own shelf so newer stories cannot push them off) and the newest, each story
- * on the first it belongs to (shared story-shelves.ts), then the bookmarks; then the categories. Typing or filtering
+ * on the first it belongs to (shared story-shelves.ts), then the bookmarks and the stories finished; then the categories.
+ * A category chosen alone opens on its own shelves, one per level, easiest first; any other search or filter
  * (stories/LibraryFilter) turns the shelves into one paged list of cards. Guests see the same shelves without the
  * personal ones.
  *
@@ -123,14 +140,30 @@ export function StoriesView({ scrollRef, inTab = false }: { scrollRef?: Ref<Scro
   const [setupOpen, setSetupOpen] = useState<{ dialect: StoryDialect; stories: StoryListItem[] } | null>(null);
   const [setupBusy, setSetupBusy] = useState(false);
   const [joinOpen, setJoinOpen] = useState(false);
+  // The page's scroller, shared with whoever passed `scrollRef` (the tab, to scroll up on a second tap).
+  const scroller = useRef<ScrollView | null>(null);
+  const holdScroller = useCallback(
+    (node: ScrollView | null) => {
+      scroller.current = node;
+      if (typeof scrollRef === 'function') scrollRef(node);
+      else if (scrollRef) scrollRef.current = node;
+    },
+    [scrollRef],
+  );
 
   const library = libraries[dialect] ?? null;
   const libraryError = libraryFailed?.dialect === dialect ? libraryFailed.error : null;
   const results = found?.dialect === dialect ? found : null;
   const filtering = isFiltering(q, filter);
+  // A category on its own is shown on shelves by level, from larger pages than a list of cards.
+  const shelved = isCategoryOnly(q, filter);
+  const page = shelved ? SHELF_PAGE : undefined;
   const personal = !isGuest;
-  // Begun stories to their own shelf, the rest to theirs; a guest has neither the stories begun nor bookmarks.
-  const shelving = useMemo(() => (library ? libraryShelves(personal ? library : { ...library, continue: [], bookmarks: [] }) : null), [library, personal]);
+  // Begun stories to their own shelf, the rest to theirs; a guest has no personal shelves.
+  const shelving = useMemo(
+    () => (library ? libraryShelves(personal ? library : { ...library, continue: [], bookmarks: [], finished: [] }) : null),
+    [library, personal],
+  );
   // Story games are played with others, and a child's account plays none: it reads.
   const together = personal && !isChild;
 
@@ -173,7 +206,7 @@ export function StoriesView({ scrollRef, inTab = false }: { scrollRef?: Ref<Scro
     setSearching(true);
     setResultsError(null);
     const timer = setTimeout(() => {
-      void searchStories(client, libraryQuery(q, filter, dialect)).then((res) => {
+      void searchStories(client, libraryQuery(q, filter, dialect, 0, page)).then((res) => {
         if (run !== search.current) return;
         setSearching(false);
         if (res.ok) setFound({ dialect, ...res.data });
@@ -181,13 +214,13 @@ export function StoriesView({ scrollRef, inTab = false }: { scrollRef?: Ref<Scro
       });
     }, SEARCH_DEBOUNCE_MS);
     return () => clearTimeout(timer);
-  }, [client, q, filter, filtering, dialect, ready]);
+  }, [client, q, filter, filtering, dialect, ready, page]);
 
   const more = async (): Promise<void> => {
     if (!results || moreBusy) return;
     const run = search.current;
     setMoreBusy(true);
-    const res = await searchStories(client, libraryQuery(q, filter, dialect, results.stories.length));
+    const res = await searchStories(client, libraryQuery(q, filter, dialect, results.stories.length, page));
     setMoreBusy(false);
     // The next page: dropped if another list was requested (new words, a filter, the switch) while it was in flight.
     if (run !== search.current) return;
@@ -238,6 +271,7 @@ export function StoriesView({ scrollRef, inTab = false }: { scrollRef?: Ref<Scro
           legends: lib.legends ? withMe(lib.legends, story.id, patch) : lib.legends,
           recent: withMe(lib.recent, story.id, patch),
           continue: withMe(lib.continue, story.id, patch),
+          finished: lib.finished ? withMe(lib.finished, story.id, patch) : lib.finished,
           bookmarks,
         };
       }
@@ -266,6 +300,12 @@ export function StoriesView({ scrollRef, inTab = false }: { scrollRef?: Ref<Scro
   };
 
   const open = (story: StoryListItem): void => navigation.navigate('StoryReader', { slug: story.slug });
+
+  /** From a shelf further down, the list or category it opens starts at the top of the page rather than at its end. */
+  const openFromShelf = (next: LibraryFilter): void => {
+    setFilter(next);
+    scroller.current?.scrollTo({ y: 0, animated: false });
+  };
 
   /**
    * A game with friends uses the variety on show. The setup sheet needs that variety's stories, fetched as it opens so
@@ -309,7 +349,22 @@ export function StoriesView({ scrollRef, inTab = false }: { scrollRef?: Ref<Scro
   };
 
   let body: ReactNode;
-  if (filtering) {
+  if (filtering && shelved && filter.category) {
+    body = (
+      <CategoryShelves
+        title={categoryLabel(filter.category, categories, locale, t) ?? filter.category}
+        category={filter.category}
+        results={results}
+        searching={searching}
+        error={resultsError}
+        moreBusy={moreBusy}
+        onRetry={() => setFilter({ ...filter })}
+        onClear={startOver}
+        onMore={() => void more()}
+        onOpen={open}
+      />
+    );
+  } else if (filtering) {
     const count = results?.total ?? 0;
     body = (
       <View style={styles.section}>
@@ -353,10 +408,13 @@ export function StoriesView({ scrollRef, inTab = false }: { scrollRef?: Ref<Scro
       stories: shelf.stories,
       seeAll:
         shelf.key === 'legends'
-          ? () => setFilter({ ...NO_FILTER, category: LEGEND_CATEGORY })
+          ? () => openFromShelf({ ...NO_FILTER, category: LEGEND_CATEGORY })
           : shelf.key === 'recent'
-            ? () => setFilter({ ...NO_FILTER, sort: 'newest' })
-            : undefined,
+            ? () => openFromShelf({ ...NO_FILTER, sort: 'newest' })
+            : // The finished shelf holds the latest few; the rest are a list narrowed to them.
+              shelf.key === 'finished' && (library.me?.finished ?? 0) > shelf.stories.length
+              ? () => openFromShelf({ ...NO_FILTER, finished: true })
+              : undefined,
     }));
     body = (
       <>
@@ -383,7 +441,7 @@ export function StoriesView({ scrollRef, inTab = false }: { scrollRef?: Ref<Scro
         {shelving?.allBegun ? (
           <View style={[styles.allBegun, { flexDirection: dir.row }]}>
             <Text style={[styles.allBegunText, dir.text, { color: colors.textSecondary }]}>{t('stories.library.allBegun')}</Text>
-            <ClayButton label={t('stories.library.all')} variant="outline" size="compact" onPress={() => setFilter({ ...NO_FILTER, sort: 'newest' })} />
+            <ClayButton label={t('stories.library.all')} variant="outline" size="compact" onPress={() => openFromShelf({ ...NO_FILTER, sort: 'newest' })} />
           </View>
         ) : null}
         {library.total > 0 && library.categories.length > 0 ? (
@@ -394,11 +452,11 @@ export function StoriesView({ scrollRef, inTab = false }: { scrollRef?: Ref<Scro
             <View style={[styles.categories, { flexDirection: dir.row }]}>
               {/* Chips wrap with the same gap between rows as between chips; each reaches half the gap every way. */}
               <ReachGroup gap={CHIP_GAP} rowGap={CHIP_GAP}>
-                <ShelfChip label={t('stories.library.all')} onPress={() => setFilter({ ...NO_FILTER, all: true })} count={library.total} />
+                <ShelfChip label={t('stories.library.all')} onPress={() => openFromShelf({ ...NO_FILTER, all: true })} count={library.total} />
                 {library.categories
                   .filter((c) => c.count > 0)
                   .map((c) => (
-                    <ShelfChip key={c.slug} label={categoryTitle(c, locale, t)} count={c.count} onPress={() => setFilter({ ...NO_FILTER, category: c.slug })} />
+                    <ShelfChip key={c.slug} label={categoryTitle(c, locale, t)} count={c.count} onPress={() => openFromShelf({ ...NO_FILTER, category: c.slug })} />
                   ))}
               </ReachGroup>
             </View>
@@ -422,7 +480,7 @@ export function StoriesView({ scrollRef, inTab = false }: { scrollRef?: Ref<Scro
   return (
     <>
       <ScrollView
-        ref={scrollRef}
+        ref={holdScroller}
         onScroll={inTab ? tabScroll : undefined}
         scrollEventThrottle={64}
         contentContainerStyle={[styles.content, { paddingBottom: inTab ? tabBarInset : spacing.xxl }]}
@@ -520,6 +578,73 @@ function ShelfChip({ label, onPress, count }: { label: string; onPress: () => vo
       </Text>
       <Text style={[styles.chipCount, { color: colors.textSecondary }]}>{formatCompact(count, locale)}</Text>
     </Pressable>
+  );
+}
+
+/**
+ * One category on display shelves, a shelf per level and easiest first, under the category's name and how many stories
+ * it holds. Each shelf is keyed by its level, so it keeps its place as "More" brings the next page onto it.
+ */
+function CategoryShelves({
+  title,
+  category,
+  results,
+  searching,
+  error,
+  moreBusy,
+  onRetry,
+  onClear,
+  onMore,
+  onOpen,
+}: {
+  title: string;
+  category: string;
+  results: { stories: StoryListItem[]; total: number } | null;
+  searching: boolean;
+  error: ApiError | null;
+  moreBusy: boolean;
+  onRetry: () => void;
+  onClear: () => void;
+  onMore: () => void;
+  onOpen: (story: StoryListItem) => void;
+}): React.JSX.Element {
+  const { colors } = useTheme();
+  const { t, locale } = useI18n();
+  const dir = useDirection();
+  const known = results !== null && !searching;
+  return (
+    <View style={styles.sections}>
+      <View style={[styles.resultsHead, { flexDirection: dir.row }]}>
+        <View style={styles.categoryHead}>
+          <Text style={[styles.categoryTitle, dir.text, { color: colors.textPrimary }]} accessibilityRole="header" numberOfLines={2}>
+            {title}
+          </Text>
+          <Text style={[styles.categoryCount, dir.text, { color: colors.textSecondary }]} accessibilityLiveRegion="polite">
+            {known ? t('stories.library.categoryCount', { count: formatNumber(results.total, locale) }) : t('common.loading')}
+          </Text>
+        </View>
+        <Pressable onPress={onClear} accessibilityRole="button" reach="open" style={({ pressed }) => [styles.clear, pressed && heldDim]}>
+          <Text style={[styles.clearText, { color: colors.primary }]}>{t('stories.library.clearFilters')}</Text>
+        </Pressable>
+      </View>
+      {searching && !results ? (
+        <>
+          <DisplayShelfSkeleton />
+          <DisplayShelfSkeleton wide />
+        </>
+      ) : error ? (
+        <ErrorRetry message={describeError(error, t)} onRetry={onRetry} />
+      ) : results && results.stories.length === 0 ? (
+        <Note icon="story">{t('stories.library.noMatch')}</Note>
+      ) : results ? (
+        <>
+          {levelShelves(results.stories).map(({ level, stories }) => (
+            <DisplayShelf key={`${category}:${level}`} shelf={`level-${level}`} title={levelName(level, t)} stories={stories} onOpen={onOpen} />
+          ))}
+          {results.stories.length < results.total ? <ClayButton label={t('stories.library.more')} variant="outline" busy={moreBusy} onPress={onMore} /> : null}
+        </>
+      ) : null}
+    </View>
   );
 }
 
@@ -798,6 +923,9 @@ const styles = StyleSheet.create({
   chipCount: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
   categories: { flexWrap: 'wrap', gap: CHIP_GAP },
   resultsHead: { alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm },
+  categoryHead: { flexShrink: 1, gap: spacing.xs },
+  categoryTitle: { ...display(typography.sizes.title) },
+  categoryCount: { fontSize: typography.sizes.text, fontVariant: ['tabular-nums'] },
   clear: { minHeight: MIN_TOUCH_TARGET, justifyContent: 'center' },
   clearText: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
   grid: { flexWrap: 'wrap', gap: layout.rowGap },

@@ -4,6 +4,7 @@ import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-do
 import {
   compactCount,
   isStoryDialect,
+  levelShelves,
   libraryShelves,
   storyQueryString,
   storySpelling,
@@ -31,8 +32,8 @@ import { LearnHeader } from '../learn/LearnHeader';
 import { useDebouncedValue } from '../dictionary/useDebouncedValue';
 import { STORIES_LIBRARY, gamePath, storyError } from './api';
 import { useStoryList } from './catalogue';
-import { GAME_SPELLING, categoryLabel, categoryNames, categoryTitle } from './labels';
-import { LibraryFilterBar, NO_FILTERS, isPlain, queryOf, readFilters, writeFilters, type LibraryFilters } from './LibraryFilter';
+import { GAME_SPELLING, categoryLabel, categoryNames, categoryTitle, levelName } from './labels';
+import { LibraryFilterBar, NO_FILTERS, isCategoryOnly, isPlain, queryOf, readFilters, writeFilters, type LibraryFilters } from './LibraryFilter';
 import { rememberVariety, rememberedExtraTime, shownVariety } from './prefs';
 import { MODE_KEY, SetupSheet } from './SetupSheet';
 import { StoryCard } from './StoryCard';
@@ -44,6 +45,8 @@ import '../styles/stories.css';
 
 /** How many stories a filtered page brings, and how many more each "More" adds. */
 export const PAGE = 24;
+/** A category's shelves ask for the most the server sends at once, so most categories stand whole on one request. */
+export const SHELF_PAGE = 50;
 
 /** The category the server sends as its own shelf (`legends`), which also names that shelf. */
 const LEGEND_CATEGORY = 'legend';
@@ -53,6 +56,7 @@ const SHELF_TITLE: Record<Exclude<LibraryShelfKey, 'legends'>, MessageKey> = {
   featured: 'stories.library.featured',
   recent: 'stories.library.recent',
   bookmarks: 'stories.library.bookmarks',
+  finished: 'stories.library.finishedShelf',
 };
 
 /**
@@ -162,8 +166,14 @@ function useLibrary(
   };
 }
 
-/** `GET /stories?…` for a search or filter: the first page when the query changes, more on `more`; a stale page is dropped. */
-function useStoryResults(query: StoryQuery | null): {
+/**
+ * `GET /stories?…` for a search or filter: the first `page` stories when the query changes, as many more on `more`; a
+ * stale page is dropped.
+ */
+function useStoryResults(
+  query: StoryQuery | null,
+  page = PAGE,
+): {
   items: StoryListItem[] | null;
   total: number;
   error: string | null;
@@ -183,7 +193,7 @@ function useStoryResults(query: StoryQuery | null): {
   const [nonce, setNonce] = useState(0);
   const key = query ? storyQueryString(query) : '';
   // The first page is followed through its address, since the query itself is made anew with each render.
-  const firstPage = query ? storyQueryString({ ...query, limit: PAGE }) : null;
+  const firstPage = query ? storyQueryString({ ...query, limit: page }) : null;
 
   useEffect(() => {
     if (firstPage === null) return;
@@ -203,7 +213,7 @@ function useStoryResults(query: StoryQuery | null): {
     if (!query || !state.items || loadingMore) return;
     const have = state.items.length;
     setLoadingMore(true);
-    void client.get<{ stories: StoryListItem[]; total: number }>(`/stories${storyQueryString({ ...query, limit: PAGE, offset: have })}`).then((res) => {
+    void client.get<{ stories: StoryListItem[]; total: number }>(`/stories${storyQueryString({ ...query, limit: page, offset: have })}`).then((res) => {
       setLoadingMore(false);
       if (!res.ok) return;
       setState((s) => {
@@ -212,7 +222,7 @@ function useStoryResults(query: StoryQuery | null): {
         return { ...s, items: [...s.items, ...(res.data.stories ?? []).filter((i) => !seen.has(i.id))], total: res.data.total ?? s.total };
       });
     });
-  }, [client, key, query, state.items, loadingMore]);
+  }, [client, key, query, page, state.items, loadingMore]);
 
   return { items: state.key === key ? state.items : null, total: state.total, error: state.error, loadingMore, more, reload: useCallback(() => setNonce((n) => n + 1), []) };
 }
@@ -269,7 +279,9 @@ function Library(): React.JSX.Element {
   // The stories begun for the display shelf, and the unread ones shelved (shared/story-shelves.ts).
   const layout = useMemo(() => (library ? libraryShelves(library) : null), [library]);
   const active = q.trim() !== '' || !isPlain(filters);
-  const results = useStoryResults(active ? queryOf(q, filters, dialect) : null);
+  // A category alone stands on shelves by level, so it asks for as many stories as a request brings.
+  const shelved = isCategoryOnly(q, filters);
+  const results = useStoryResults(active ? queryOf(q, filters, dialect) : null, shelved ? SHELF_PAGE : PAGE);
   const names = useMemo(() => categoryNames(library?.categories, locale, t), [library?.categories, locale, t]);
   const [games, setGames] = useState<StoryGameSummary[]>([]);
 
@@ -285,6 +297,11 @@ function Library(): React.JSX.Element {
   }, [client, signedIn]);
 
   const choose = (next: LibraryFilters): void => setParams(writeFilters(typed, next), { replace: true });
+  /** From a shelf further down, the list or category it opens starts at the top of the page rather than at its end. */
+  const openFromShelf = (next: LibraryFilters): void => {
+    choose(next);
+    if (window.scrollY > 0) window.scrollTo({ top: 0, behavior: 'instant' });
+  };
   const clear = (): void => {
     setTyped('');
     setParams(new URLSearchParams(), { replace: true });
@@ -308,6 +325,7 @@ function Library(): React.JSX.Element {
         recent: follow(l.recent),
         continue: follow(l.continue),
         bookmarks,
+        finished: l.finished ? follow(l.finished) : l.finished,
       };
     });
 
@@ -361,20 +379,31 @@ function Library(): React.JSX.Element {
         : t(SHELF_TITLE[shelf.key]),
     seeAll:
       shelf.key === 'legends'
-        ? () => choose({ ...NO_FILTERS, category: LEGEND_CATEGORY })
+        ? () => openFromShelf({ ...NO_FILTERS, category: LEGEND_CATEGORY })
         : shelf.key === 'recent'
-          ? () => choose({ ...NO_FILTERS, sort: 'newest' })
-          : undefined,
+          ? () => openFromShelf({ ...NO_FILTERS, sort: 'newest' })
+          : // the shelf holds the latest few finished of this variety; all of them are a list away
+            shelf.key === 'finished' && (library?.me?.finished ?? 0) > shelf.stories.length
+            ? () => openFromShelf({ ...NO_FILTERS, finished: true })
+            : undefined,
   }));
 
   return (
     <>
       {filterBar}
       {variety}
-      {!shelves && progress}
+      {/* A category on its own shelves is a page of its own, led by its name, as on the phone. */}
+      {!shelves && !(active && shelved) && progress}
       {!signedIn && status !== 'restoring' && <GuestLine />}
 
-      {active ? (
+      {active && shelved && filters.category ? (
+        <CategoryShelves
+          results={results}
+          title={categoryLabel(filters.category, library?.categories, locale, t) ?? filters.category}
+          slug={filters.category}
+          onClear={clear}
+        />
+      ) : active ? (
         <Results results={results} names={names} onClear={clear} onBookmarked={bookmarked} />
       ) : error ? (
         <ErrorState title={t('stories.loadFailed')} message={error} onRetry={reload} />
@@ -393,8 +422,8 @@ function Library(): React.JSX.Element {
           {displays.map((d) => (
             <DisplayShelf key={`${d.shelf}:${d.stories.map((s) => s.id).join()}`} {...d} />
           ))}
-          {layout?.allBegun && <AllBegun onAll={() => choose({ ...NO_FILTERS, sort: 'newest' })} />}
-          <Categories categories={library.categories} onPick={(slug) => choose({ ...NO_FILTERS, category: slug })} />
+          {layout?.allBegun && <AllBegun onAll={() => openFromShelf({ ...NO_FILTERS, sort: 'newest' })} />}
+          <Categories categories={library.categories} onPick={(slug) => openFromShelf({ ...NO_FILTERS, category: slug })} />
         </div>
       )}
 
@@ -512,6 +541,63 @@ function Results({
   );
 }
 
+/**
+ * One category's stories on display shelves, a shelf per level and easiest first, under the category's name and count.
+ * More brings the next stories onto the same shelves, each keeping the book it shows.
+ */
+function CategoryShelves({
+  results,
+  title,
+  slug,
+  onClear,
+}: {
+  results: ReturnType<typeof useStoryResults>;
+  title: string;
+  slug: string;
+  onClear: () => void;
+}): React.JSX.Element {
+  const t = useT();
+  const locale = useLocale();
+  const shelves = useMemo(() => (results.items ? levelShelves(results.items) : []), [results.items]);
+  const arriving = useArrival(shelves.length > 0, 'stories-category');
+  if (results.error) return <ErrorState title={t('stories.loadFailed')} message={results.error} onRetry={results.reload} />;
+  if (!results.items) return <StoryLibrarySkeleton label="stories.loading" />;
+  if (results.items.length === 0) {
+    return (
+      <EmptyState
+        title={t('stories.library.noMatch')}
+        action={
+          <Button variant="secondary" onClick={onClear}>
+            {t('stories.library.clearFilters')}
+          </Button>
+        }
+      />
+    );
+  }
+  const more = results.items.length < results.total;
+  return (
+    <section className={arriving ? 'story-category rise-in' : 'story-category'} aria-labelledby="story-category-title">
+      <header className="story-category-head">
+        <h2 id="story-category-title" className="story-category-title">
+          {title}
+        </h2>
+        <p className="story-category-count">{t('stories.library.categoryCount', { count: results.total.toLocaleString(locale) })}</p>
+      </header>
+      {/* Keyed by category and level, so a shelf that gains books from More keeps its place. */}
+      {shelves.map((shelf) => (
+        <DisplayShelf key={`${slug}:${shelf.level}`} shelf={`level-${shelf.level}`} title={levelName(shelf.level, t)} stories={shelf.stories} />
+      ))}
+      {more && (
+        <p className="story-more">
+          <Button variant="secondary" disabled={results.loadingMore} onClick={results.more}>
+            {t('stories.library.more')}
+          </Button>
+        </p>
+      )}
+    </section>
+  );
+}
+
 /** Every story on the shelves begun: a word to say so, and the way to all of them. */
 function AllBegun({ onAll }: { onAll: () => void }): React.JSX.Element {
   const t = useT();
@@ -525,7 +611,7 @@ function AllBegun({ onAll }: { onAll: () => void }): React.JSX.Element {
   );
 }
 
-/** The categories as chips with their counts; one opens that shelf as a filtered list. */
+/** The categories as chips with their counts; one opens that category on its own shelves. */
 function Categories({ categories, onPick }: { categories: Array<StoryCategory & { count: number }>; onPick: (slug: string) => void }): React.JSX.Element | null {
   const t = useT();
   const locale = useLocale();

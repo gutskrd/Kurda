@@ -1,9 +1,9 @@
 /**
  * The library's search, sort and filter, built on the community wall's panel (components/FilterSheet.tsx). The search
- * field searches as you type; the shelf (stories, riddles or proverbs), order, level, length, narration and category
- * sit behind the funnel as a draft until "Show N stories", whose count the server answers as choices change, or until
- * another shelf is shown. Active parts show as chips. The variety is not a filter: the library's switch chooses it.
- * Everything lives in the address, so a filtered shelf can be linked to.
+ * field searches as you type; the shelf (stories, riddles or proverbs), order, level, length, narration, the stories
+ * finished (for a reader) and category sit behind the funnel as a draft until "Show N stories", whose count the server
+ * answers as choices change, or until another shelf is shown. Active parts show as chips. The variety is not a filter:
+ * the library's switch chooses it. Everything lives in the address, so a filtered shelf can be linked to.
  */
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
@@ -27,7 +27,7 @@ import {
 } from '@kurda/shared';
 import { useAuth } from '../auth/AuthProvider';
 import { FilterChip, FilterOption, FilterPill, FilterRadios, FilterSection, FilterSheet, FilterToggle, useFilterSheet } from '../components/FilterSheet';
-import { HeadphonesIcon, SortIcon, TagIcon } from '../components/icons';
+import { CheckIcon, HeadphonesIcon, SortIcon, TagIcon } from '../components/icons';
 import { SearchField } from '../components/SearchField';
 import { useLocale, useT } from '../i18n/I18nProvider';
 import type { MessageKey } from '../i18n/en';
@@ -41,12 +41,14 @@ export interface LibraryFilters {
   level: StoryLevel | null;
   length: StoryLength | null;
   narrated: boolean;
+  /** only the stories the reader finished */
+  finished: boolean;
   category: string | null;
   sort: StorySort;
 }
 
 /** The library as it opens: nothing narrowed. */
-export const NO_FILTERS: LibraryFilters = { level: null, length: null, narrated: false, category: null, sort: DEFAULT_STORY_SORT };
+export const NO_FILTERS: LibraryFilters = { level: null, length: null, narrated: false, finished: false, category: null, sort: DEFAULT_STORY_SORT };
 
 export const SORT_KEY: Record<StorySort, MessageKey> = {
   level: 'stories.sort.easiest',
@@ -55,7 +57,12 @@ export const SORT_KEY: Record<StorySort, MessageKey> = {
 };
 
 export function isPlain(f: LibraryFilters): boolean {
-  return f.level === null && f.length === null && !f.narrated && f.category === null && f.sort === DEFAULT_STORY_SORT;
+  return f.level === null && f.length === null && !f.narrated && !f.finished && f.category === null && f.sort === DEFAULT_STORY_SORT;
+}
+
+/** One category and nothing else, which the library shows on shelves by level rather than as a list. */
+export function isCategoryOnly(q: string, f: LibraryFilters): boolean {
+  return q.trim() === '' && f.category !== null && isPlain({ ...f, category: null });
 }
 
 /**
@@ -72,6 +79,7 @@ export function readFilters(params: URLSearchParams): LibraryFilters & { q: stri
     level,
     length: isStoryLength(length) ? length : null,
     narrated: params.get('audio') === '1',
+    finished: params.get('read') === 'finished',
     category: params.get('category'),
     sort: isStorySort(sort) ? sort : DEFAULT_STORY_SORT,
   };
@@ -84,6 +92,7 @@ export function writeFilters(q: string, f: LibraryFilters): URLSearchParams {
   if (f.level) p.set('level', cefrOf(f.level));
   if (f.length) p.set('length', f.length);
   if (f.narrated) p.set('audio', '1');
+  if (f.finished) p.set('read', 'finished');
   if (f.category) p.set('category', f.category);
   if (f.sort !== DEFAULT_STORY_SORT) p.set('sort', f.sort);
   return p;
@@ -97,6 +106,7 @@ export function queryOf(q: string, f: LibraryFilters, dialect: StoryDialect): St
     dialect,
     length: f.length ?? undefined,
     audio: f.narrated || undefined,
+    read: f.finished ? 'finished' : undefined,
     category: f.category ?? undefined,
     sort: f.sort === DEFAULT_STORY_SORT ? undefined : f.sort,
   };
@@ -179,6 +189,8 @@ export function LibraryFilterBar({
   const t = useT();
   const locale = useLocale();
   const openShelf = useOpenShelf();
+  // Only a reader has finished anything; a visitor is not offered the choice.
+  const reader = useAuth().status === 'signedIn';
   // The panel also offers the other two shelves; choosing one shows it instead of narrowing the stories.
   const current: Drafted = { ...value, shelf: 'stories' };
   const sheet = useFilterSheet<Drafted>({
@@ -228,6 +240,7 @@ export function LibraryFilterBar({
   if (value.level) chip('level', levelName(value.level, t), { level: null });
   if (value.length) chip('length', t(LENGTH_KEY[value.length]), { length: null });
   if (value.narrated) chip('narrated', t('stories.narrated'), { narrated: false }, <HeadphonesIcon size={15} />);
+  if (value.finished) chip('finished', t('stories.library.finishedShelf'), { finished: false }, <CheckIcon size={15} />);
   if (value.category) chip('category', categoryOf(value.category), { category: null }, <TagIcon size={15} />);
   const filled = chips.length > 0;
   const buttonLabel = filled ? t('feed.sortFilter.buttonOn', { what: chips.map((c) => c.label).join(', ') }) : t('feed.sortFilter.button');
@@ -287,6 +300,14 @@ export function LibraryFilterBar({
 
               <FilterSection>
                 <FilterToggle on={draft.narrated} label={t('stories.narrated')} hint={t('stories.filter.readAloudHint')} onChange={(narrated) => set({ narrated })} />
+                {(reader || draft.finished) && (
+                  <FilterToggle
+                    on={draft.finished}
+                    label={t('stories.library.finishedShelf')}
+                    hint={t('stories.filter.finishedHint')}
+                    onChange={(finished) => set({ finished })}
+                  />
+                )}
               </FilterSection>
 
               {categories.length > 0 && (

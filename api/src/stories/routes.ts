@@ -4,8 +4,9 @@
  *   GET /stories/library?dialect          the library's front page: featured, the legends, recent, categories, and the caller's
  *                                         own rows; with a dialect, that variety's page alone (kurmanci or sorani), its legends on
  *                                         their shelf and not among the newest; without one, all of it, as older apps know it
- *   GET /stories?q&category&level&dialect&length&language&audio&sort&limit&offset
- *                                         published stories, filtered and paged (length: short, medium, long or saga)
+ *   GET /stories?q&category&level&dialect&length&language&audio&read&sort&limit&offset
+ *                                         published stories, filtered and paged (length: short, medium, long or saga;
+ *                                         read=finished: the caller's finished ones)
  *   GET /stories/categories               every category
  *   GET /stories/:idOrSlug                one published story to read, with its recordings and translations, its
  *                                         sections, title and summary per language, reflections, notes and sources
@@ -27,7 +28,7 @@ import type { FastifyInstance } from 'fastify';
 import { zodRoutes } from '../plugins/zod-provider.js';
 import { z } from 'zod';
 import { lowerUuid } from '../http/ids.js';
-import { STORY_DIALECTS, STORY_LANGUAGES, STORY_LENGTHS, STORY_LEVELS, type StoryLevel } from '@kurda/shared';
+import { STORY_DIALECTS, STORY_LANGUAGES, STORY_LENGTHS, STORY_LEVELS, STORY_READ_FILTERS, type StoryLevel } from '@kurda/shared';
 import { pageQuery } from '../http/query.js';
 import { requireAuth } from '../plugins/auth.js';
 import { AppError } from '../plugins/errors.js';
@@ -45,6 +46,8 @@ const listQuery = z.object({
   language: z.preprocess(absentIfEmpty, z.enum(STORY_LANGUAGES).optional()),
   /** `audio=1` (or true): only fully narrated stories */
   audio: z.preprocess(absentIfEmpty, z.enum(['1', '0', 'true', 'false']).optional()),
+  /** `read=finished`: only the caller's finished stories, none for a visitor */
+  read: z.preprocess(absentIfEmpty, z.enum(STORY_READ_FILTERS).optional()),
   sort: z.preprocess(absentIfEmpty, z.enum(['newest', 'level', 'title']).optional()),
   ...pageQuery,
 });
@@ -83,6 +86,7 @@ export function registerStoryRoutes(server: FastifyInstance, stories: StoriesSer
         level: q.level as StoryLevel | undefined,
         language: q.language,
         audio: q.audio === '1' || q.audio === 'true',
+        read: q.read,
         sort: q.sort,
         // the service applies the default and caps a larger ask at LIST_MAX_LIMIT rather than refusing it
         limit: q.limit,

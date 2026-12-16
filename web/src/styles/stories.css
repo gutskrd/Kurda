@@ -391,6 +391,29 @@
   text-align: center;
 }
 
+/* one category on its own page: its name and count, then a display shelf per level */
+.story-category {
+  margin-bottom: 26px;
+}
+.story-category-head {
+  margin: var(--space-2) 0 var(--space-5);
+}
+.story-category-title {
+  margin: 0;
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: var(--text-title);
+  font-weight: 700;
+  line-height: 1.2;
+  text-wrap: balance;
+}
+.story-category-count {
+  margin: var(--space-1) 0 0;
+  color: var(--ink-3);
+  font-size: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+
 /* a card: the cover, the words under it, the facts, and the bookmark on the cover's corner */
 .story-card {
   position: relative;
@@ -2930,6 +2953,16 @@ button.sg-option:focus-visible {
   color: var(--ink-3);
   font-size: var(--text);
   line-height: 1.3;
+  text-align: center;
+}
+/* a finished story leads its facts with a check in the accent, read before the level */
+.story-display-done {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--accent-text);
+  font-weight: 650;
+  vertical-align: bottom;
 }
 /* how far into the plinth's story the reader is: a short line that fills, and the same in words */
 .story-display-progress {

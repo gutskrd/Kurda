@@ -15,6 +15,7 @@
 import { randomBytes } from 'node:crypto';
 import type pg from 'pg';
 import {
+  SHELF_MOST,
   STORY_LENGTHS,
   cefrOf,
   countStoryWords,
@@ -46,6 +47,7 @@ import {
   type StoryNarrationSentence,
   type StoryNote,
   type StoryQuestionTranslation,
+  type StoryReadFilter,
   type StoryReflection,
   type StorySourceEntry,
   type StoryTradition,
@@ -150,6 +152,8 @@ export interface StoryListFilter {
   language?: string;
   /** only fully narrated stories */
   audio?: boolean;
+  /** only the viewer's finished stories; none without a viewer */
+  read?: StoryReadFilter;
   /** hub order (easiest and shortest first) when left out */
   sort?: StorySort;
   limit?: number;
@@ -492,11 +496,16 @@ export class StoriesService {
     return null;
   }
 
-  /** Published stories for the hub and the library's search, filtered and paged; with `me` for a signed-in viewer. */
+  /**
+   * Published stories for the hub and the library's search, filtered and paged; with `me` for a signed-in viewer. A list
+   * of the viewer's finished stories is theirs alone, so it is never cached.
+   */
   async list(filter: StoryListFilter = {}, viewer: string | null = null): Promise<StoryPage> {
     const limit = Math.min(LIST_MAX_LIMIT, Math.max(1, filter.limit ?? LIST_DEFAULT_LIMIT));
     const offset = Math.max(0, filter.offset ?? 0);
     const q = filter.q?.trim() || null;
+    const finishedBy = filter.read === 'finished' ? viewer : null;
+    if (filter.read === 'finished' && !finishedBy) return { stories: [], total: 0 };
     const load = async (): Promise<StoryPage> => {
       const order =
         filter.sort === 'newest' ? 's.published_at DESC NULLS LAST, s.title' : filter.sort === 'title' ? 's.title, s.level' : STORY_ORDER_SQL;
@@ -511,6 +520,8 @@ export class StoriesService {
            AND ($5::text IS NULL OR s.language = $5)
            AND ($6::text IS NULL OR s.title ILIKE $6 OR s.summary ILIKE $6)
            AND (NOT $7::boolean OR ${FULLY_NARRATED_SQL})
+           AND ($10::uuid IS NULL OR EXISTS (
+                 SELECT 1 FROM story_reading r WHERE r.user_id = $10 AND r.story_id = s.id AND r.finished_at IS NOT NULL))
          ORDER BY ${order}
          LIMIT $8 OFFSET $9`,
         [
@@ -523,12 +534,13 @@ export class StoriesService {
           filter.audio === true,
           limit,
           offset,
+          finishedBy,
         ],
       );
       return { stories: res.rows.map(listItem), total: res.rows[0]?.total ?? 0 };
     };
     let page: StoryPage;
-    const generation = q ? null : await this.generation();
+    const generation = q || finishedBy ? null : await this.generation();
     if (!generation || !this.cache) {
       page = await load();
     } else {
@@ -543,7 +555,8 @@ export class StoriesService {
    * every story on the page.
    *
    * With a `dialect` the page is that variety's alone (featured, recent, counts by category and level, total, and the
-   * reader's tally and average), since apps show one variety at a time. The reader's shelves hold every variety.
+   * reader's finished stories, tally and average), since apps show one variety at a time. The stories begun and the
+   * bookmarks hold every variety.
    * Without one it is the whole library, as older apps request it.
    *
    * The legends have their own shelf (`legends`, easiest first), and a variety's page leaves them out of the newest row
@@ -600,9 +613,9 @@ export class StoriesService {
       generation && this.cache
         ? await this.cache.withCache(LIST_CACHE_DOMAIN, `library:${generation}:${dialect ?? '*'}`, LIST_CACHE_TTL_SECONDS, load)
         : await load();
-    if (!viewer) return { ...shared, continue: [], bookmarks: [] };
+    if (!viewer) return { ...shared, continue: [], bookmarks: [], finished: [] };
 
-    const [reading, bookmarks, tally, score] = await Promise.all([
+    const [reading, bookmarks, finished, tally, score] = await Promise.all([
       this.pool.query<ListRow>(
         `SELECT ${LIST_COLUMNS} FROM story_reading r JOIN stories s ON s.id = r.story_id
           WHERE r.user_id = $1 AND r.finished_at IS NULL AND ${PUBLISHED_SQL}
@@ -614,6 +627,13 @@ export class StoriesService {
           WHERE b.user_id = $1 AND ${PUBLISHED_SQL}
           ORDER BY b.created_at DESC LIMIT ${LIBRARY_ROW}`,
         [viewer],
+      ),
+      // the stories they finished of the variety asked for, the latest first, as many as a shelf holds
+      this.pool.query<ListRow>(
+        `SELECT ${LIST_COLUMNS} FROM story_reading r JOIN stories s ON s.id = r.story_id
+          WHERE r.user_id = $1 AND r.finished_at IS NOT NULL AND ${PUBLISHED_SQL} AND ($2::text IS NULL OR s.dialect = $2)
+          ORDER BY r.finished_at DESC LIMIT ${SHELF_MOST}`,
+        [viewer, dialect],
       ),
       // the stories they finished, of the variety asked for: counted beside that variety's total
       this.pool.query<{ n: number }>(
@@ -633,7 +653,14 @@ export class StoriesService {
         [viewer, dialect],
       ),
     ]);
-    const rows = [...shared.featured, ...shared.legends, ...shared.recent, ...reading.rows.map(listItem), ...bookmarks.rows.map(listItem)];
+    const rows = [
+      ...shared.featured,
+      ...shared.legends,
+      ...shared.recent,
+      ...reading.rows.map(listItem),
+      ...bookmarks.rows.map(listItem),
+      ...finished.rows.map(listItem),
+    ];
     const me = await this.meFor(viewer, rows.map((s) => s.id));
     const attach = (items: StoryListItem[]): StoryListItem[] => items.map((s) => ({ ...s, me: me.get(s.id) ?? emptyMe() }));
     return {
@@ -642,6 +669,7 @@ export class StoriesService {
       recent: attach(shared.recent),
       continue: attach(reading.rows.map(listItem)),
       bookmarks: attach(bookmarks.rows.map(listItem)),
+      finished: attach(finished.rows.map(listItem)),
       categories: shared.categories,
       levels: shared.levels,
       total: shared.total,
