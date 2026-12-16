@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { RING_PLACES, ringFront, ringLoops, ringOffset, ringPlace, ringRadius, ringSettle, ringStep, ringTowards, ringWrap } from './stamp-ring.js';
+import { RING_PLACES, ringCatches, ringFront, ringLoops, ringOffset, ringPlace, ringRadius, ringSettle, ringStep, ringTowards, ringWrap } from './stamp-ring.js';
 
 describe('stamp ring', () => {
   it('spaces a short list as an arc and a long one round the whole drum', () => {
@@ -53,6 +53,14 @@ describe('stamp ring', () => {
     expect(ringSettle(3.3, 0.2, 9)).toBe(3);
     expect(ringSettle(3.3, 5, 9)).toBe(4);
     expect(ringSettle(3.3, -40, 9)).toBe(1);
+  });
+
+  it('catches a ring seen turning and leaves one still to the eye to its stamp', () => {
+    expect(ringCatches(2.5, 3)).toBe(true);
+    expect(ringCatches(2.98, 3)).toBe(true);
+    expect(ringCatches(2.995, 3)).toBe(false);
+    expect(ringCatches(-0.004, 0)).toBe(false);
+    expect(ringCatches(1.5, null)).toBe(false);
   });
 
   it('jumps to a stamp the short way round', () => {

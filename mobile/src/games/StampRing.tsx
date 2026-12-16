@@ -3,6 +3,7 @@ import { Animated, PanResponder, StyleSheet, View, type AccessibilityActionEvent
 import { SvgXml } from 'react-native-svg';
 import {
   PAGE,
+  ringCatches,
   ringFront,
   ringLoops,
   ringOffset,
@@ -46,6 +47,11 @@ const DRAG_STAMP = 0.9;
 const FADE = { dark: 0.62, light: 0.4 } as const;
 /** The spring that settles the ring on a stamp: quick, and damped so it never swings back. */
 const SPRING = { stiffness: 170, damping: 26, mass: 1 } as const;
+/**
+ * The spring a stamp turns over on (the website's `FLIP_SPRING`): it moves the moment it is pressed, passes edge on in
+ * about a seventh of a second and lands without swinging back, which would show the other side again.
+ */
+const FLIP_SPRING = { stiffness: 120, damping: 22, mass: 1 } as const;
 /** Points sampled across one turn for the drum's curves; enough that no step between them shows. */
 const SAMPLES = 48;
 /** Keeps the turned position positive before it is wrapped, which every platform wraps alike. */
@@ -127,8 +133,8 @@ export function StampRing<T extends RingItem>({
   // Where the ring stands and which stamp was last in front, read by the gestures between frames.
   const at = useRef(front);
   const shown = useRef(front);
-  // Which spring is running, if any: a touch on a turning ring catches it.
-  const spin = useRef({ id: 0, running: false });
+  // Which spring is running and where it is taking the ring: a touch on a ring still seen turning catches it.
+  const spin = useRef({ id: 0, running: false, target: front });
   const latest = useRef({ count, onFront, turning });
   latest.current = { count, onFront, turning };
 
@@ -181,6 +187,7 @@ export function StampRing<T extends RingItem>({
     }
     const id = ++spin.current.id;
     spin.current.running = true;
+    spin.current.target = target;
     Animated.spring(position, {
       toValue: target,
       velocity,
@@ -204,7 +211,7 @@ export function StampRing<T extends RingItem>({
   // The stamp turns over on its own hinge, and back when another comes round.
   useEffect(() => {
     if (reduceMotion) flip.setValue(flipped ? 1 : 0);
-    else Animated.spring(flip, { toValue: flipped ? 1 : 0, stiffness: 140, damping: 16, mass: 1, useNativeDriver: true }).start();
+    else Animated.spring(flip, { toValue: flipped ? 1 : 0, ...FLIP_SPRING, useNativeDriver: true }).start();
   }, [flipped, flip, reduceMotion]);
 
   const bring = (index: number): void => {
@@ -222,8 +229,9 @@ export function StampRing<T extends RingItem>({
   const drag = useMemo(
     () =>
       PanResponder.create({
-        // A touch on a ring still turning catches it, before the stamp under the finger takes it as a press.
-        onStartShouldSetPanResponderCapture: () => spin.current.running,
+        // A touch on a ring still seen turning catches it, before the stamp under the finger takes it as a press; once
+        // the ring is still to the eye, the touch is the stamp's, while the spring finishes its last hair unseen.
+        onStartShouldSetPanResponderCapture: () => spin.current.running && ringCatches(at.current, spin.current.target),
         onMoveShouldSetPanResponder: (_, g) => count > 1 && Math.abs(g.dx) > 8 && Math.abs(g.dx) > Math.abs(g.dy) * 1.2,
         onPanResponderGrant: () => {
           spin.current.running = false;
@@ -316,14 +324,19 @@ export function StampRing<T extends RingItem>({
 
   // One handler for every card, so a stamp that has not changed is not drawn again: the front one turns over, any
   // other is brought round.
+  // Turning the front stamp over is felt as a light knock, as the website's press is.
+  const turnOver = (): void => {
+    haptic('tap');
+    setFlipped((was) => !was);
+  };
   const press = useRef((_index: number): void => undefined);
-  press.current = (index) => (index === front ? setFlipped((was) => !was) : bring(index));
+  press.current = (index) => (index === front ? turnOver() : bring(index));
   const pressCard = useCallback((index: number) => press.current(index), []);
 
   const onAction = (e: AccessibilityActionEvent): void => {
     if (e.nativeEvent.actionName === 'increment') turn(1);
     else if (e.nativeEvent.actionName === 'decrement') turn(-1);
-    else if (e.nativeEvent.actionName === 'activate') setFlipped((was) => !was);
+    else if (e.nativeEvent.actionName === 'activate') turnOver();
   };
 
   return (
