@@ -6,8 +6,9 @@
  * pen pals, or sends it on. Every letter lands at the window once, however its arrival was first seen (`LetterLanding`).
  *
  * Letters pass only within one age band (13 to 15, 16 and 17, adults), worked out from the birth month at every letter, so
- * a pair whose bands part can no longer write. A letter may not carry a phone number, an email address, a link or a handle
- * elsewhere (`letterProblem`), so nobody is drawn off to a place nobody looks after; the server also filters bad words.
+ * a pair whose bands part can no longer write. From 13 to 15, new pen pals are met only with a linked parent's yes. A
+ * letter may not carry a phone number, an email address, a link or a handle elsewhere (`letterProblem`), so nobody is
+ * drawn off to a place nobody looks after; the server also filters bad words.
  */
 import { ageInYears, type BirthMonth } from './age.js';
 import type { LetterDecor, LetterPaper } from './letter-paper.js';
@@ -229,8 +230,11 @@ export interface LetterVisitor {
   leavesAt: string;
 }
 
-/** Why somebody cannot write letters (yet). */
-export type LettersRefusal = 'birth_month' | 'restricted';
+/**
+ * Why somebody cannot write letters (yet). 'parent' is someone from 13 to 15 without a linked parent who allows letters:
+ * they meet no new pen pals, but still write to the ones they have.
+ */
+export type LettersRefusal = 'birth_month' | 'restricted' | 'parent';
 
 /**
  * A letter at your window not yet landed, or landed and not yet read. A letter first opened elsewhere still lands once;

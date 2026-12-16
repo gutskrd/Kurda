@@ -271,6 +271,19 @@ export function switchedOffSql(userExpr: string, control: GuardedSwitch): string
        AND EXISTS (SELECT 1 FROM parental_links sl WHERE sl.teen_id = so.teen_id AND sl.ended_at IS NULL))`;
 }
 
+/**
+ * SQL: the user behind `userExpr` has a live parent link, not one whose leave has run its days, and that parent left
+ * `control` on; false for anyone not supervised. For what needs a parent's yes rather than the absence of a no. Both
+ * are literals from this codebase.
+ */
+export function switchedOnSql(userExpr: string, control: GuardedSwitch): string {
+  return `EXISTS (
+    SELECT 1 FROM parental_controls yo
+     WHERE yo.teen_id = ${userExpr} AND yo.${control}
+       AND EXISTS (SELECT 1 FROM parental_links yl
+                    WHERE yl.teen_id = yo.teen_id AND yl.ended_at IS NULL AND (yl.leave_requested_at IS NULL OR NOT ${leaveDueSql('yl', 'now()')})))`;
+}
+
 /** The switch that keeps a notification's push from a teen, by what it is about; none for anything else, parental news included. */
 export function noticeSwitch(notification: Pick<Notification, 'category' | 'data'>): GuardedSwitch | null {
   const kind = notification.data?.kind ?? '';
