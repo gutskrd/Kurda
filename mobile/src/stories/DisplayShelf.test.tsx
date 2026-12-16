@@ -8,11 +8,11 @@ vi.mock('expo-linear-gradient', () => import('../reports/testing/stubs'));
 vi.mock('react-native-safe-area-context', () => import('../reports/testing/stubs'));
 vi.mock('../auth/AuthContext', () => import('../reports/testing/auth'));
 vi.mock('@react-navigation/native', () => import('../play/testing/navigation'));
-import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import type { StoryListItem } from '@kurda/shared';
 import { renderWithProviders } from '../reports/testing/harness';
 import { patchReactNativeWeb } from '../reports/testing/rnWebPatches';
-import { ReadingShelf } from './ReadingShelf';
+import { DisplayShelf } from './DisplayShelf';
 
 patchReactNativeWeb({ reduceMotion: true });
 
@@ -69,7 +69,7 @@ const go = (): HTMLElement => screen.getByTestId('story-display-read');
 describe('the display shelf of stories begun', () => {
   it('stands the latest read on the plinth, says how far in the reader is, and goes on with it', () => {
     const onOpen = vi.fn();
-    renderWithProviders(<ReadingShelf stories={begun} onOpen={onOpen} />);
+    renderWithProviders(<DisplayShelf shelf="reading" title="Continue reading" stories={begun} onOpen={onOpen} />);
     expect(screen.getByText('Continue reading')).toBeTruthy();
     expect(onPlinth().textContent).toContain('Nanê Germ');
     expect(screen.getByTestId('story-display').getAttribute('aria-valuetext')).toBe('1 of 3: Nanê Germ');
@@ -82,7 +82,7 @@ describe('the display shelf of stories begun', () => {
   });
 
   it('moves with the arrows, with the button and the progress following the plinth’s book, and stops at either end', async () => {
-    renderWithProviders(<ReadingShelf stories={begun} onOpen={() => undefined} />);
+    renderWithProviders(<DisplayShelf shelf="reading" title="Continue reading" stories={begun} onOpen={() => undefined} />);
     fireEvent.click(screen.getByTestId('story-display-on'));
     await waitFor(() => expect(onPlinth().textContent).toContain('Bajar'));
     expect(go().getAttribute('aria-label')).toBe('Bajar, Continue');
@@ -99,15 +99,59 @@ describe('the display shelf of stories begun', () => {
 
   it('draws only the books near the plinth, however long the row', () => {
     const many = Array.from({ length: 30 }, (_, i) => story({ id: `s${i}`, slug: `s-${i}`, title: `Çîrok ${i}`, me: reading({ paragraph: 1, share: 0.2 }) }));
-    renderWithProviders(<ReadingShelf stories={many} onOpen={() => undefined} />);
+    renderWithProviders(<DisplayShelf shelf="reading" title="Continue reading" stories={many} onOpen={() => undefined} />);
     const drawn = screen.getByTestId('story-display').textContent ?? '';
     // The plinth's book and the three after it; none before the first.
     expect(many.filter((s) => drawn.includes(s.title)).map((s) => s.title)).toEqual(['Çîrok 0', 'Çîrok 1', 'Çîrok 2', 'Çîrok 3']);
   });
 
   it('shows nothing when nothing is begun', () => {
-    renderWithProviders(<ReadingShelf stories={[]} onOpen={() => undefined} />);
+    renderWithProviders(<DisplayShelf shelf="reading" title="Continue reading" stories={[]} onOpen={() => undefined} />);
     expect(screen.queryByText('Continue reading')).toBeNull();
     expect(screen.queryByTestId('story-display')).toBeNull();
+  });
+});
+
+/** Stories not begun, as the editors' picks hold them. */
+const fresh = [story({ id: 'd', slug: 'roj', title: 'Roj', summary: 'Roj hiltê.' }), story({ id: 'e', slug: 'baran', title: 'Baran', level: 2, cefr: 'A2', readingMinutes: 4 })];
+
+describe('a display shelf of stories not begun', () => {
+  it('shows a new story’s level and length under the shelf and starts it from Read', async () => {
+    const onOpen = vi.fn();
+    renderWithProviders(<DisplayShelf shelf="featured" title="Featured" stories={fresh} onOpen={onOpen} />);
+    const featured = screen.getByTestId('story-shelf-featured');
+    expect(within(featured).getByText('Featured')).toBeTruthy();
+    expect(within(featured).getByText('Roj hiltê.')).toBeTruthy();
+    expect(within(featured).getByTestId('story-display-facts').textContent).toBe('Starter · 2 min');
+    expect(within(featured).queryByTestId('story-display-progress')).toBeNull();
+    fireEvent.click(within(featured).getByTestId('story-display-on'));
+    await waitFor(() => expect(onPlinth().textContent).toContain('Baran'));
+    // Readers see a level's plain name, never the CEFR letter.
+    expect(within(featured).getByTestId('story-display-facts').textContent).toBe('Beginner · 4 min');
+    expect(go().getAttribute('aria-label')).toBe('Baran, Read');
+    fireEvent.click(go());
+    expect(onOpen).toHaveBeenCalledWith(fresh[1]);
+  });
+
+  it('goes on with a bookmarked story the reader has begun, and starts one read to its end', async () => {
+    const marked = [
+      story({ id: 'f', slug: 'kew', title: 'Kew', readingMinutes: 6, me: reading({ bookmarked: true, paragraph: 4, share: 0.5 }) }),
+      story({ id: 'g', slug: 'gul', title: 'Gul', me: reading({ bookmarked: true, finishedAt: '2026-12-01T10:00:00Z', share: 1 }) }),
+    ];
+    renderWithProviders(<DisplayShelf shelf="bookmarks" title="Bookmarks" stories={marked} onOpen={() => undefined} />);
+    expect(go().getAttribute('aria-label')).toBe('Kew, Continue');
+    expect(screen.getByTestId('story-display-progress').textContent).toBe('50% read · 3 min left');
+    fireEvent.click(screen.getByTestId('story-display-on'));
+    await waitFor(() => expect(go().getAttribute('aria-label')).toBe('Gul, Read'));
+  });
+
+  it('offers the whole list behind a shelf that has one', () => {
+    const seeAll = vi.fn();
+    renderWithProviders(<DisplayShelf shelf="recent" title="Recently added" stories={fresh} seeAll={seeAll} onOpen={() => undefined} />);
+    fireEvent.click(screen.getByTestId('story-shelf-recent-all'));
+    expect(seeAll).toHaveBeenCalledTimes(1);
+    cleanup();
+    renderWithProviders(<DisplayShelf shelf="featured" title="Featured" stories={fresh} onOpen={() => undefined} />);
+    expect(screen.queryByTestId('story-shelf-featured-all')).toBeNull();
   });
 });

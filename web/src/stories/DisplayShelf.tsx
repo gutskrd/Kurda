@@ -9,7 +9,7 @@ import { playsMotion } from '../lib/motion';
 import { useGrowsFrom } from '../lib/viewTransition';
 import { readerPath } from './api';
 import { StoryCover } from './Cover';
-import { minutesLeft } from './labels';
+import { levelName, minutesLeft } from './labels';
 import '../styles/stories.css';
 
 /** A press that moves less than this is a tap, not a drag. */
@@ -21,20 +21,30 @@ const END_GIVE = 0.3;
 /** Books further than this from the plinth are faded out, so they are not drawn at all. */
 const DRAWN = 3;
 
+export interface DisplayShelfProps {
+  /** The shelf's key in the library's layout (shared story-shelves.ts), or `reading` for the stories begun. */
+  shelf: string;
+  /** In the reader's language. */
+  title: string;
+  stories: readonly StoryListItem[];
+  /** Opens the whole list this shelf is drawn from, when there is one. */
+  seeAll?: () => void;
+}
+
 /**
- * The stories the reader has begun, standing on a display shelf with their covers out (shared art/book.ts), as on the
- * phone: the latest read stands on a plinth in the middle and the next ones beside it, cut off by the column's edges in
- * reading order. A swipe or a flick moves the row and it settles with a book on the plinth, with a light tick as each
- * arrives; pressing a book beside the plinth brings it there, and pressing the one on it opens it where the reader
- * stopped. Under the shelf, what that story is about, how far in the reader is, and one button that goes on with it,
- * between the arrows that move the row.
+ * One shelf of the library: its stories standing with their covers out (shared art/book.ts), as on the phone. The
+ * first stands on a plinth in the middle and the next ones beside it, cut off by the column's edges in reading order. A
+ * swipe or a flick moves the row and it settles with a book on the plinth, with a light tick as each arrives; pressing a
+ * book beside the plinth brings it there, and pressing the one on it opens it. Under the shelf, what that story is
+ * about, then how far in the reader is for a story begun or its level and length for a new one, and one button that
+ * goes on with it or starts it, between the arrows that move the row.
  *
  * The row is drawn by writing each book's transform once a frame, never through React state, so a move costs no renders
  * until another book reaches the plinth. The stage holds the one perspective all books are seen from. Only the books
  * near the plinth are drawn, so a long row costs no more than a short one. For assistive technology it is a carousel
  * showing one story at a time, and under Reduce Motion every move is a jump.
  */
-export function ReadingShelf({ stories }: { stories: readonly StoryListItem[] }): React.JSX.Element | null {
+export function DisplayShelf({ shelf, title, stories, seeAll }: DisplayShelfProps): React.JSX.Element | null {
   const t = useT();
   const way = localeDir(useLocale()) === 'rtl' ? -1 : 1;
   const [box, room] = useRingRoom();
@@ -230,18 +240,30 @@ export function ReadingShelf({ stories }: { stories: readonly StoryListItem[] })
     perspective: `${size.perspective}px`,
   } as React.CSSProperties;
   const { lang, dir } = storyTextDirection(current.dialect);
+  const headingId = `story-display-${shelf}`;
+  // A story begun goes on where the reader stopped; any other starts at its beginning.
+  const goesOn = shelf === 'reading' || isBegun(current);
+  const action = t(goesOn ? 'stories.continue' : 'stories.overview.read');
 
   return (
-    <section ref={box} className="story-display-section" aria-labelledby="story-display-label">
-      <h2 id="story-display-label" className="story-display-label">
-        {t('stories.library.continue')}
-      </h2>
+    <section ref={box} className="story-display-section" aria-labelledby={headingId}>
+      <div className="story-display-head">
+        <h2 id={headingId} className="story-display-label">
+          {title}
+        </h2>
+        {seeAll && (
+          <button type="button" className="story-display-all" onClick={seeAll}>
+            {t('feed.seeAllSaved')}
+            <ChevronIcon size={14} className="story-chevron" />
+          </button>
+        )}
+      </div>
       <div
         className="story-display"
         role="group"
         tabIndex={0}
         aria-roledescription={t('games.ring.carousel')}
-        aria-label={t('stories.library.continue')}
+        aria-label={title}
         onKeyDown={onKeyDown}
       >
         <div
@@ -295,11 +317,17 @@ export function ReadingShelf({ stories }: { stories: readonly StoryListItem[] })
         </div>
       </div>
 
-      {/* What the plinth's story is about, how far in the reader is, and the one thing to do, between the arrows. */}
+      {/* What the plinth's story is about, how far in the reader is or how long it is, and the one thing to do, between the arrows. */}
       <p className="story-display-about" lang={lang} dir={dir}>
         {current.summary ?? ''}
       </p>
-      <Progress story={current} />
+      {goesOn ? (
+        <Progress story={current} />
+      ) : (
+        <p className="story-display-facts">
+          {levelName(current.level, t)} · {t('stories.minutes', { count: current.readingMinutes })}
+        </p>
+      )}
       <div className="story-display-go">
         {count > 1 && (
           <button
@@ -312,9 +340,9 @@ export function ReadingShelf({ stories }: { stories: readonly StoryListItem[] })
             <ChevronIcon size={20} />
           </button>
         )}
-        {/* Named with the story, since "Continue" alone names none. */}
-        <Link ref={read} to={readerPath(current.slug)} className="btn btn-primary btn-lg story-display-read" aria-label={`${current.title}, ${t('stories.continue')}`}>
-          {t('stories.continue')}
+        {/* Named with the story, since "Continue" or "Read" alone names none. */}
+        <Link ref={read} to={readerPath(current.slug)} className="btn btn-primary btn-lg story-display-read" aria-label={`${current.title}, ${action}`}>
+          {action}
         </Link>
         {count > 1 && (
           <button
@@ -335,6 +363,11 @@ export function ReadingShelf({ stories }: { stories: readonly StoryListItem[] })
       </p>
     </section>
   );
+}
+
+/** Whether the reader has begun a story and not finished it, as the bookmarks' shelf may hold. */
+function isBegun(story: StoryListItem): boolean {
+  return (story.me?.share ?? 0) > 0 && !story.me?.finishedAt;
 }
 
 /** The cloth, its ink and the back board for the stylesheet, from the hue of the story's painting. */

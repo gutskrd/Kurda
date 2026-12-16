@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DISPLAY_ASPECT, DISPLAY_PLINTH, bookCloth, displayAt, displayFront, displayPlace, displaySettle, displaySize, shelfSize } from './book.js';
+import { DISPLAY_ASPECT, DISPLAY_PLINTH, bookCloth, displayAt, displayFront, displayPlace, displaySettle, displaySize } from './book.js';
 import { HUE_NAMES } from '../hues.js';
 import { contrastRatio } from '../letter-paper.js';
 
@@ -82,16 +82,5 @@ describe('the display shelf of story books', () => {
       const { face, side } = DISPLAY_PLINTH[scheme];
       expect(contrastRatio(face, '#000000')).toBeGreaterThan(contrastRatio(side, '#000000'));
     }
-  });
-});
-
-describe('shelfSize', () => {
-  it('gives the open cover half the column, with spines a fifth of it, and stops growing on a wide screen', () => {
-    const phone = shelfSize(358);
-    expect(phone.cover).toBe(179);
-    expect(phone.height).toBe(Math.round((179 * 4) / 3));
-    expect(phone.spine).toBeGreaterThanOrEqual(30);
-    expect(shelfSize(2000).cover).toBe(196);
-    expect(shelfSize(100).cover).toBe(96);
   });
 });

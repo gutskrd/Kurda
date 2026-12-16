@@ -1273,7 +1273,7 @@ export { PLUS_HERO_VIEW, plusHeroFigure, plusHeroSky, plusHeroSparkles } from '.
 export { HAND_PHONE_SCREEN, HAND_PHONE_VIEW, handPhoneSvg, type HandPhoneOptions } from './art/hand-phone.js';
 /** A hand holding up a game's stamp and turning it over, for the front page's games moment: its layers and the turn's frames. */
 export { HAND_STAMP_CARD, HAND_STAMP_FLIP, HAND_STAMP_VIEW, handStampCardAt, handStampFlip, handStampBonesAt, handStampPointsAt, handStampShapesAt, handStampSvg, type HandStampOptions } from './art/hand-stamp.js';
-/** Stories as books: the display shelf of those being read, the shelves of those not read yet, and the colour of their cloth. */
+/** Stories as books: the display shelves of the library and the colour of their cloth. */
 export {
   DISPLAY_ASPECT,
   DISPLAY_PLINTH,
@@ -1283,10 +1283,8 @@ export {
   displayPlace,
   displaySettle,
   displaySize,
-  shelfSize,
   type DisplayPlace,
   type DisplaySize,
-  type ShelfSize,
 } from './art/book.js';
 export { SHELF_MOST, isUnread, libraryShelves, type LibraryLayout, type LibraryShelf, type LibraryShelfKey } from './story-shelves.js';
 /** The nine hues drawings are coloured in, each in the same four steps, light and dark. */

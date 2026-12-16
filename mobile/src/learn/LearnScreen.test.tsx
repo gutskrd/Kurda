@@ -17,7 +17,7 @@ vi.mock('react-native-safe-area-context', () => import('../reports/testing/stubs
 vi.mock('@react-native-community/netinfo', () => import('../reports/testing/netinfo'));
 vi.mock('../auth/AuthContext', () => import('../reports/testing/auth'));
 vi.mock('@react-navigation/native', () => import('../play/testing/navigation'));
-import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { AccessibilityInfo } from 'react-native';
 import { renderWithProviders } from '../reports/testing/harness';
 import { patchReactNativeWeb } from '../reports/testing/rnWebPatches';
@@ -270,8 +270,8 @@ describe('Learn', () => {
     fireEvent.click(storiesTab());
     expect(storiesTab().getAttribute('aria-selected')).toBe('true');
     expect(await screen.findByRole('heading', { name: 'Featured' })).toBeTruthy();
-    // Not yet begun, it stands once on the Featured shelf, turned out to show its cover; a tap on it opens the story.
-    fireEvent.click(screen.getByTestId('story-book-open'));
+    // Not yet begun, it stands once on the Featured shelf, on its plinth; its Read button opens the story.
+    fireEvent.click(within(screen.getByTestId('story-shelf-featured')).getByRole('button', { name: 'Nanê Germ, Read' }));
     expect(navigation.navigate).toHaveBeenCalledWith('StoryReader', { slug: 'nane-germ' });
     await waitFor(() => expect(localStorage.getItem(LEARN_VIEW_KEY)).toBe('stories'));
 

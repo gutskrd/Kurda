@@ -40,9 +40,8 @@ import { Skeleton, SkeletonText, lineOf } from '../theme/Skeleton';
 import { useTheme } from '../theme/ThemeProvider';
 import { layout, radii, spacing, typography } from '../theme/tokens';
 import { activeGames, getLibrary, listStories, searchStories, setBookmark } from './api';
-import { Bookcase, BookcaseSkeleton, type BookcaseShelf } from './Bookcase';
 import { StoryCover } from './covers';
-import { ReadingShelf } from './ReadingShelf';
+import { DisplayShelf, DisplayShelfSkeleton, type DisplayShelfProps } from './DisplayShelf';
 import { MODE_KEY, categoryLabel, categoryTitle, levelName } from './labels';
 import { LibraryFilterChips, LibraryFilterSheet, NO_FILTER, activeParts, filterButtonLabel, isFiltering, isPlainFilter, libraryQuery, type LibraryFilter } from './LibraryFilter';
 import { shownDialect, useStoryPrefs } from './prefs';
@@ -84,10 +83,10 @@ const VARIETY_SWITCH_HEIGHT = 46;
  * this phone. A legend told in both varieties is one story with two tellings. Only the reader's own shelves hold
  * stories of either variety. A variety's page is kept once shown and refreshed behind it.
  *
- * Signed in, the page starts with the stories begun on a display shelf (stories/ReadingShelf.tsx), then reading
- * progress and the story games to go on with. The stories not begun stand on shelves (stories/Bookcase.tsx): the
- * editors' picks, the legends (on their own shelf so newer stories cannot push them off) and the newest, each story on
- * the first it belongs to (shared story-shelves.ts), then the bookmarks; then the categories. Typing or filtering
+ * Every shelf is a display shelf of covers (stories/DisplayShelf.tsx). Signed in, the page starts with the stories
+ * begun, then reading progress and the story games to go on with. The stories not begun follow on their own shelves:
+ * the editors' picks, the legends (on their own shelf so newer stories cannot push them off) and the newest, each story
+ * on the first it belongs to (shared story-shelves.ts), then the bookmarks; then the categories. Typing or filtering
  * (stories/LibraryFilter) turns the shelves into one paged list of cards. Guests see the same shelves without the
  * personal ones.
  *
@@ -130,7 +129,7 @@ export function StoriesView({ scrollRef, inTab = false }: { scrollRef?: Ref<Scro
   const results = found?.dialect === dialect ? found : null;
   const filtering = isFiltering(q, filter);
   const personal = !isGuest;
-  // Begun stories to the display shelf, the rest to the bookcase; a guest has neither the display nor bookmarks.
+  // Begun stories to their own shelf, the rest to theirs; a guest has neither the stories begun nor bookmarks.
   const shelving = useMemo(() => (library ? libraryShelves(personal ? library : { ...library, continue: [], bookmarks: [] }) : null), [library, personal]);
   // Story games are played with others, and a child's account plays none: it reads.
   const together = personal && !isChild;
@@ -347,8 +346,8 @@ export function StoriesView({ scrollRef, inTab = false }: { scrollRef?: Ref<Scro
   } else if (libraryError && !library) {
     body = <ErrorRetry message={describeError(libraryError, t)} onRetry={load} />;
   } else if (library) {
-    const bookcase: BookcaseShelf[] = (shelving?.shelves ?? []).map((shelf) => ({
-      key: shelf.key,
+    const displays: Array<Omit<DisplayShelfProps, 'onOpen'>> = (shelving?.shelves ?? []).map((shelf) => ({
+      shelf: shelf.key,
       // The legends under their category's name.
       title: shelf.key === 'legends' ? (categoryLabel(LEGEND_CATEGORY, library.categories, locale, t) ?? '') : t(SHELF_TITLE[shelf.key]),
       stories: shelf.stories,
@@ -361,8 +360,10 @@ export function StoriesView({ scrollRef, inTab = false }: { scrollRef?: Ref<Scro
     }));
     body = (
       <>
-        {/* The stories begun first, on a display shelf, the latest read on the plinth; a new set starts again there. */}
-        {shelving && shelving.reading.length > 0 ? <ReadingShelf key={shelving.reading.map((s) => s.id).join()} stories={shelving.reading} onOpen={open} /> : null}
+        {/* The stories begun first, the latest read on the plinth; a new set of books on a shelf starts again at its first. */}
+        {shelving && shelving.reading.length > 0 ? (
+          <DisplayShelf key={shelving.reading.map((s) => s.id).join()} shelf="reading" title={t('stories.library.continue')} stories={shelving.reading} onOpen={open} />
+        ) : null}
         {personal && library.me ? <ProgressCard me={library.me} /> : null}
         {personal && active.length > 0 ? (
           <View style={styles.section}>
@@ -375,7 +376,9 @@ export function StoriesView({ scrollRef, inTab = false }: { scrollRef?: Ref<Scro
           </View>
         ) : null}
         {library.total === 0 ? <Note icon="story">{t('stories.library.empty')}</Note> : null}
-        <Bookcase shelves={bookcase} onOpen={open} />
+        {displays.map((d) => (
+          <DisplayShelf key={`${d.shelf}:${d.stories.map((s) => s.id).join()}`} {...d} onOpen={open} />
+        ))}
         {/* Every story on the shelves begun: said once, with the way to all of them. */}
         {shelving?.allBegun ? (
           <View style={[styles.allBegun, { flexDirection: dir.row }]}>
@@ -752,7 +755,7 @@ function GridSkeleton({ cardWidth, count }: { cardWidth: number; count: number }
   );
 }
 
-/** The shelves while loading: the progress card's shape, then two rows of cards. */
+/** The shelves while loading: the progress card's shape, then two shelves. */
 function LibrarySkeleton({ personal }: { personal: boolean }): React.JSX.Element {
   const { colors } = useTheme();
   const { t } = useI18n();
@@ -768,7 +771,8 @@ function LibrarySkeleton({ personal }: { personal: boolean }): React.JSX.Element
           </View>
         </View>
       ) : null}
-      <BookcaseSkeleton />
+      <DisplayShelfSkeleton />
+      <DisplayShelfSkeleton wide />
     </View>
   );
 }
