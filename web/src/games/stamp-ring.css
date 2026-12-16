@@ -56,7 +56,6 @@
   position: relative;
   height: calc(var(--gp-ring-height) + 32px);
   overflow: hidden;
-  opacity: 0;
   perspective: var(--gp-ring-depth);
   cursor: grab;
   touch-action: pan-y;
@@ -72,12 +71,6 @@
 }
 .gp-ring-stage:active {
   cursor: grabbing;
-}
-/* The stamps come in once the list is whole, so none is seen moving to make room. The fade is on the stage, since
-   opacity on the drum would flatten it. */
-.gp-ring-stage.is-ready {
-  opacity: 1;
-  transition: opacity var(--dur-slow) var(--ease-out);
 }
 .gp-ring-drum {
   position: absolute;
@@ -313,9 +306,51 @@
   pointer-events: none;
 }
 
+/*
+ * The ring while the games are on their way (games/RingSkeleton.tsx): blank stamps of perforated paper in the
+ * placeholder grey, with no side arrows and a plain row of covers, since none of it can be pressed yet.
+ */
+.gp-blank-paper {
+  position: absolute;
+  inset: 0;
+  display: block;
+  line-height: 0;
+  color: var(--surface-2);
+}
+.gp-blank-paper svg {
+  display: block;
+}
+.gp-ring-skeleton .gp-ring-stage {
+  cursor: default;
+}
+.gp-ring-skeleton .gp-ring-arrow {
+  visibility: hidden;
+}
+.gp-ring-skeleton .gp-ring-dot {
+  opacity: 1;
+  cursor: default;
+}
+.gp-ring-skeleton .gp-ring-dot.is-front {
+  box-shadow: none;
+  transform: none;
+}
+
+/* The games coming in after the skeleton fade up in its place; the fade is on the whole ring, never the drum, which it
+   would flatten. */
+.gp-ring-arrives {
+  animation: gp-ring-in var(--dur-slow) var(--ease-out) both;
+}
+@keyframes gp-ring-in {
+  from {
+    opacity: 0;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .gp-ring-dot,
-  .gp-ring-stage.is-ready {
+  .gp-ring-dot {
     transition: none;
+  }
+  .gp-ring-arrives {
+    animation: none;
   }
 }

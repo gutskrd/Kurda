@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { toDialect, type GameDialect, type GamesAvailability, type LearnGameId } from '@kurda/shared';
 import { useAuth } from '../auth/AuthProvider';
 import { useI18n } from '../i18n/I18nProvider';
@@ -16,20 +16,37 @@ export function useGameDialect(): GameDialect {
   return toDialect(defaultVariety(locale)) ?? 'kmr';
 }
 
-/** What can be played in a variety, asked once per visit; null until it answers (or when it cannot). */
-export function useAvailability(dialect: GameDialect): GamesAvailability | null {
+/** What can be played in a variety: null until it answers, whether the last ask went unanswered, and a way to ask again. */
+export interface AvailabilityRead {
+  availability: GamesAvailability | null;
+  failed: boolean;
+  reload: () => void;
+}
+
+/** What can be played in a variety, asked as the page opens and again on `reload`. */
+export function useAvailabilityRead(dialect: GameDialect): AvailabilityRead {
   const { client } = useAuth();
   const [availability, setAvailability] = useState<GamesAvailability | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [asked, setAsked] = useState(0);
   useEffect(() => {
     let live = true;
     void client.get<GamesAvailability>(`/games/availability?dialect=${dialect}`).then((res) => {
-      if (live && res.ok) setAvailability(res.data);
+      if (!live) return;
+      if (res.ok) setAvailability(res.data);
+      setFailed(!res.ok);
     });
     return () => {
       live = false;
     };
-  }, [client, dialect]);
-  return availability;
+  }, [client, dialect, asked]);
+  const reload = useCallback(() => setAsked((n) => n + 1), []);
+  return { availability, failed, reload };
+}
+
+/** What can be played in a variety, asked once per visit; null until it answers (or when it cannot). */
+export function useAvailability(dialect: GameDialect): GamesAvailability | null {
+  return useAvailabilityRead(dialect).availability;
 }
 
 /** The learner's unfinished round of a game in a variety, offered first; null when none or not yet known. */

@@ -1,11 +1,12 @@
-import { useCallback, useMemo, useRef, useState, type Ref } from 'react';
+import { useCallback, useLayoutEffect, useMemo, useRef, useState, type Ref } from 'react';
 import { useFocusEffect, useIsFocused, useNavigation } from '@react-navigation/native';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { Animated, Easing, ScrollView, StyleSheet, View } from 'react-native';
 import { Text } from '../theme/Text';
 import { PressableScale } from '../theme/MotionParts';
 import { gameEmblemHue, gameOfTheDay, stampLook, type GameEmblem, type IncomingInvite } from '@kurda/shared';
 import { useAuth } from '../auth/AuthContext';
 import { MIN_TOUCH_TARGET } from '../a11y/a11y';
+import { useReducedMotion } from '../a11y/useReducedMotion';
 import type { RootNavigation } from '../navigation/rootStack';
 import { useTabBarInset } from '../navigation/tabBarLayout';
 import { useTabBarScroll } from '../navigation/tabBarScroll';
@@ -32,6 +33,8 @@ import { GAME_CARDS, GAME_MEANING, learnGameCard, type GameCard, type GameMode, 
 import { GameArt } from '../games/GameArt';
 import { GameStamp } from '../games/GameStamp';
 import { StampRing } from '../games/StampRing';
+import { RingSkeleton } from '../games/RingSkeleton';
+import { Skeleton, SkeletonText } from '../theme/Skeleton';
 import { ringRoom } from '../games/ringRoom';
 import { usePageWidth } from '../theme/pageWidth';
 
@@ -69,7 +72,8 @@ export function featuredCard(cards: readonly GameCard[], now: number): GameCard 
  * First any game a friend invited you to (invites expire), then every playable game as a stamp on a turning ring
  * (games/StampRing.tsx): it starts on today's game, the front game's ways in stand under it in one row that keeps its
  * height whichever game is in front, and turning the front stamp over says what the game is. Then joining by code and
- * the rankings, as a pair. Games still short of approved content are only named, at the foot.
+ * the rankings, as a pair. Games still short of approved content are only named, at the foot. Until the list of games
+ * is known, a skeleton of the ring holds its place.
  */
 export function GamesView({
   scrollRef,
@@ -95,10 +99,21 @@ export function GamesView({
   const [chosen, setChosen] = useState<string | null>(null);
   const [invites, setInvites] = useState<IncomingInvite[]>([]);
   // The learning games (games/learnGames.ts): all of them, those without enough approved content as coming soon.
-  const { games: learnGames, failed: gamesFailed, reload: reloadGames } = useLearnGamesListing();
+  const { games: learnGames, known: gamesKnown, failed: gamesFailed, unanswered, reload: reloadGames } = useLearnGamesListing();
   // Read by the focus callback, so a failure does not itself count as coming back to the tab.
-  const gamesUnread = useRef(gamesFailed);
-  gamesUnread.current = gamesFailed;
+  const gamesUnread = useRef(unanswered);
+  gamesUnread.current = unanswered;
+  // The ring fades in where its skeleton was seen, and simply stands there where the list was known at once.
+  const reduceMotion = useReducedMotion();
+  const skeletonSeen = useRef(false);
+  const arrive = useRef(new Animated.Value(1)).current;
+  useLayoutEffect(() => {
+    if (!gamesKnown || !skeletonSeen.current) return;
+    skeletonSeen.current = false;
+    if (reduceMotion) return;
+    arrive.setValue(0);
+    Animated.timing(arrive, { toValue: 1, duration: ARRIVE_MS, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start();
+  }, [gamesKnown, arrive, reduceMotion]);
   // The emblems act while this screen is the one being looked at, and rest while another is.
   const watching = useIsFocused();
   const cards: GameCard[] = [
@@ -232,8 +247,20 @@ export function GamesView({
         </View>
       ) : null}
 
-      {front ? (
+      {!gamesKnown ? (
+        // Until the learning games are known the ring's skeleton holds its place, so the page neither starts empty nor moves.
         <View style={styles.hero}>
+          <SkeletonText size={typography.sizes.text} width={96} align="center" />
+          <View style={{ marginHorizontal: -(windowWidth - column) / 2 }}>
+            <RingSkeleton width={ringWidth} stageWidth={windowWidth} rtl={dir.row === 'row-reverse'} onShown={() => (skeletonSeen.current = true)}>
+              <View style={[styles.heroWays, { width: Math.min(column, WAYS_WIDTH) }]}>
+                <Skeleton width="100%" height={WAY_HEIGHT} radius={radii.lg} />
+              </View>
+            </RingSkeleton>
+          </View>
+        </View>
+      ) : front ? (
+        <Animated.View style={[styles.hero, { opacity: arrive }]}>
           {/* Today's game says so while it is in front; the line keeps its room so nothing moves when it goes. */}
           <Text style={[styles.heading, { color: colors.textSecondary, opacity: front === featured ? 1 : 0 }]} accessibilityElementsHidden={front !== featured}>
             {t('games.featured')}
@@ -283,7 +310,7 @@ export function GamesView({
               </View>
             </StampRing>
           </View>
-        </View>
+        </Animated.View>
       ) : null}
 
       {/* Without the learning games' list only the games with friends are shown, so the gap is said and can be filled. */}
@@ -345,6 +372,10 @@ export function GamesView({
 const JOIN_HEIGHT = 36;
 /** The widest the row of ways in gets: two buttons a thumb's reach apart, not a bar across a wide screen. */
 const WAYS_WIDTH = 360;
+/** A large button's height (theme/glass.tsx), which the ways' placeholder takes while the games load. */
+const WAY_HEIGHT = 50;
+/** How long the ring takes to fade in over where its skeleton stood. */
+const ARRIVE_MS = 240;
 
 const styles = StyleSheet.create({
   content: { paddingHorizontal: layout.gutter, paddingTop: spacing.md, gap: spacing.lg },

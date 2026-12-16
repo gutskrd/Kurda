@@ -37,6 +37,21 @@
 .gp-today.is-away {
   opacity: 0;
 }
+/* The list of games could not be read: said under the ring in a quiet line, with the way to ask again beside it. */
+.gp-load-failed {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2) var(--space-3);
+  margin-top: var(--space-4);
+  color: var(--ink-2);
+  text-align: center;
+}
+.gp-load-failed p {
+  margin: 0;
+  max-width: 36ch;
+}
 
 /* ---- a game's ways in --------------------------------------------------------------- */
 /* Side by side where their labels fit, stacked otherwise, and never too wide to read well. */
