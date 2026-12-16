@@ -7,7 +7,9 @@
 # root-level `npx tsx` can't find it (exit 127). TS runs via tsx for now;
 # a compiled/bundled build is a later optimization.
 
-FROM node:22-alpine
+# The workflows pass the same official image from a public mirror, because Docker Hub can refuse shared runners.
+ARG NODE_IMAGE=node:22-alpine
+FROM ${NODE_IMAGE}
 
 WORKDIR /app
 ENV NODE_ENV=production

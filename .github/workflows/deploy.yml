@@ -48,6 +48,7 @@ jobs:
           push: true
           build-args: |
             GIT_SHA=${{ github.sha }}
+            NODE_IMAGE=public.ecr.aws/docker/library/node:22-alpine
           tags: |
             ${{ env.IMAGE }}:sha-${{ github.sha }}
             ${{ env.IMAGE }}:latest
