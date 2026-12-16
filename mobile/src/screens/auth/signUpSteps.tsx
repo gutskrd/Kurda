@@ -19,6 +19,7 @@ import { LinkText } from './AuthForm';
 import { useI18n } from '../../i18n/I18nContext';
 import { AgreeLine } from '../../legal/links';
 import { useDirection } from '../../reports/direction';
+import { useChallenge } from '../../auth/challenge/useChallenge';
 
 /**
  * Signing up in six steps of the first-run flow: name, age on the ruler, month, email, password with its strength, and
@@ -29,7 +30,8 @@ import { useDirection } from '../../reports/direction';
  * (username/UsernameStepField.tsx); it is sent normalised (shared/src/username.ts). The request also carries the
  * intro's language and the birth month and year (guide/age.ts). Under 13 no account is made and AgeStopScreen takes
  * over; an address that may have an account gets a neutral notice (`notice`) with ways to sign in. On success the
- * verify-email gate takes over; `creating` is told just before the account is asked for, and whether it was made.
+ * verify-email gate takes over; `creating` is told just before the account is asked for, and whether it was made. The
+ * human check (auth/challenge) runs out of sight on the review step and rides along with Create.
  */
 export function useSignUpSteps({
   onSignIn,
@@ -44,6 +46,7 @@ export function useSignUpSteps({
   const { colors } = useTheme();
   const dir = useDirection();
   const { t, locale } = useI18n();
+  const challenge = useChallenge('signup');
   const [username, setUsername] = useState('');
   const [age, setAge] = useState<number | null>(null);
   const [month, setMonth] = useState<number | null>(null);
@@ -149,12 +152,15 @@ export function useSignUpSteps({
       says: t('guide.register.terms.says'),
       action: t('auth.register.submit'),
       render: () => (
-        <AnswerSummary
-          rows={[
-            { label: t('auth.username'), value: chosenName },
-            { label: t('auth.email'), value: cleanEmail(email) },
-          ]}
-        />
+        <View>
+          <AnswerSummary
+            rows={[
+              { label: t('auth.username'), value: chosenName },
+              { label: t('auth.email'), value: cleanEmail(email) },
+            ]}
+          />
+          {challenge.view}
+        </View>
       ),
       // Terms and privacy links, before the account exists.
       footer: <AgreeLine style={styles.terms} />,
@@ -164,6 +170,7 @@ export function useSignUpSteps({
         if (month === null) return { ok: false, error: t('guide.register.month.required'), at: 'month' };
         setMayHaveAccount(false);
         creating?.(null);
+        const captchaToken = await challenge.token();
         const error = await register({
           email: cleanEmail(email),
           username: chosenName,
@@ -172,9 +179,13 @@ export function useSignUpSteps({
           locale,
           birthYear: birthYearFrom(age, month),
           birthMonth: month,
+          ...(captchaToken ? { captchaToken } : {}),
         });
         creating?.(!error);
         if (!error) return { ok: true };
+        challenge.spend();
+        // Refused without a pass from the check: the check is what to fix, not the answers.
+        if (error.code === 'SIGNUP_REJECTED' && challenge.present && !captchaToken) return { ok: false, error: t('auth.challenge.failed') };
         // Under 13 no account was made; the app root shows the explanation for as long as the app is open.
         if (error.code === 'UNDER_MINIMUM_AGE') {
           void stopForAge('refused');

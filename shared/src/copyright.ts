@@ -116,6 +116,8 @@ export interface CopyrightNoticeRequest {
   signature: string;
   /** the language the receipt and the outcome are written in */
   locale?: string;
+  /** the human check's one-use token, which the server asks for once it holds the check's secret */
+  captchaToken?: string | null;
 }
 
 /** What `POST /copyright/notices` answers (201); nothing about the post, since the form never confirms it exists. */

@@ -3623,6 +3623,8 @@ export const de: Catalog = {
   'error.code.noPassword': 'Dein Konto hat noch kein Passwort.',
   'error.code.passwordBreached': 'Dieses Passwort ist in einem Datenleck aufgetaucht und daher nicht sicher. Wähle ein anderes.',
   'error.code.captchaRequired': 'Es gab mehrere fehlgeschlagene Anmeldeversuche. Warte zur Sicherheit ein paar Minuten und versuche es dann erneut, oder setze dein Passwort zurück.',
+  'auth.challenge.login': 'Zu deiner Sicherheit prüfen wir kurz, ob du ein Mensch bist. Melde dich danach noch einmal an.',
+  'auth.challenge.failed': 'Die Sicherheitsprüfung hat nicht geklappt. Prüfe deine Verbindung und versuche es dann noch einmal.',
   'error.code.age16Required': 'Nur Personen ab 16 Jahren können diesen Tag hinzufügen.',
   'error.code.lockedMinute': 'Es gab mehrere fehlgeschlagene Anmeldeversuche. Warte zur Sicherheit etwa eine Minute und versuche es dann erneut, oder setze dein Passwort zurück.',
   'error.code.lockedMinutes': 'Es gab mehrere fehlgeschlagene Anmeldeversuche. Warte zur Sicherheit etwa {count} Minuten und versuche es dann erneut, oder setze dein Passwort zurück.',

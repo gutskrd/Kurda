@@ -1,6 +1,7 @@
 import { afterEach, vi } from 'vitest';
 import { configure } from '@testing-library/dom';
 import { resetSheetTurns } from '../theme/sheetTurns';
+import { resetWebViews } from '../auth/challenge/testing/webview';
 
 /* Tests never reach the network: any fetch a test has not stubbed fails here as a network error. */
 globalThis.fetch = (() => Promise.reject(new TypeError('tests do not reach the network'))) as typeof fetch;
@@ -23,8 +24,17 @@ vi.mock('../welcome/Glass', () => import('../welcome/testing/glass'));
 /* The phone requires each language's strings by name, which only the bundler resolves; tests import all nine instead. */
 vi.mock('../i18n/catalogueFiles', () => import('../i18n/testing/catalogueFiles'));
 
+/* Web views are native; every test gets a stand-in whose page a test can play (auth/challenge/testing/webview). */
+vi.mock('react-native-webview', () => import('../auth/challenge/testing/webview'));
+
+/* Tests run without the human check, as the web build does; the check's own tests put the phone's view back. */
+vi.mock('../auth/challenge/ChallengeView', () => import('../auth/challenge/ChallengeView.web'));
+
 /* Every test has agreed to pictures being checked (legal/pictureCheck.ts); that question's own tests use the real one. */
 vi.mock('../legal/pictureCheck', () => ({ allowsPictureCheck: () => Promise.resolve(true), pictureCheckAllowed: () => true }));
 
 /* Each test starts with no sheet up or just gone: sheets that open by themselves take turns (theme/sheetTurns). */
-afterEach(() => resetSheetTurns());
+afterEach(() => {
+  resetSheetTurns();
+  resetWebViews();
+});

@@ -16,6 +16,7 @@ import { useAuth } from '../auth/AuthProvider';
 import { describeError } from '../lib/api';
 import { Button } from '../components/Button';
 import { useI18n, useT } from '../i18n/I18nProvider';
+import { useChallenge } from '../auth/useChallenge';
 import { Confirm, TextField, useFormProblems, useProblemText } from './fields';
 
 interface Draft {
@@ -67,6 +68,8 @@ export function NoticeForm(): React.JSX.Element {
   const [error, setError] = useState<string | null>(null);
   const [receipt, setReceipt] = useState<(CopyrightNoticeReceipt & { email: string }) | null>(null);
   const receiptRef = useRef<HTMLDivElement>(null);
+  // Fetched once a notice is begun, not for everyone who only reads the page.
+  const challenge = useChallenge('notice', d !== EMPTY);
 
   const request = useMemo<Partial<CopyrightNoticeRequest> & { role?: unknown }>(
     () => ({
@@ -101,21 +104,31 @@ export function NoticeForm(): React.JSX.Element {
     if (busy || !check()) return;
     setBusy(true);
     setError(null);
+    const captchaToken = await challenge.token();
     const body: CopyrightNoticeRequest = {
       ...(request as CopyrightNoticeRequest),
       phone: cleanCopyrightText(d.phone) || null,
       workUrl: cleanCopyrightText(d.workUrl) || null,
       locale,
+      ...(captchaToken ? { captchaToken } : {}),
     };
     const res = await client.post<CopyrightNoticeReceipt>('/copyright/notices', body);
+    challenge.spend();
     setBusy(false);
     if (res.ok) {
       setReceipt({ ...res.data, email: cleanCopyrightText(d.email) });
       setD(EMPTY);
       reset();
     } else {
-      // The form ran the API's own check, so a 422 here means they disagree; show something useful.
-      setError(res.error.code === 'INVALID_NOTICE' ? t('copyright.notice.invalid') : describeError(res.error, t));
+      // The form ran the API's own check, so a 422 here means they disagree; show something useful. A refused human check
+      // is not the sign-in's, whose words the code would otherwise bring.
+      setError(
+        res.error.code === 'INVALID_NOTICE'
+          ? t('copyright.notice.invalid')
+          : res.error.code === 'CAPTCHA_REQUIRED'
+            ? t('auth.challenge.failed')
+            : describeError(res.error, t),
+      );
     }
   }
 
@@ -192,6 +205,7 @@ export function NoticeForm(): React.JSX.Element {
           {error}
         </div>
       )}
+      {challenge.box}
       <Button type="submit" disabled={busy}>
         {busy ? t('copyright.notice.sending') : t('copyright.notice.send')}
       </Button>

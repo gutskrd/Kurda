@@ -3616,6 +3616,8 @@ export const fr: Catalog = {
   'error.code.noPassword': 'Ton compte n’a pas encore de mot de passe.',
   'error.code.passwordBreached': 'Ce mot de passe est apparu dans une fuite de données, il n’est donc pas sûr. Choisis-en un autre.',
   'error.code.captchaRequired': 'Il y a eu plusieurs tentatives de connexion échouées. Par sécurité, attends quelques minutes puis réessaie, ou réinitialise ton mot de passe.',
+  'auth.challenge.login': 'Pour ta sécurité, on vérifie d’abord rapidement que tu es bien une personne. Reconnecte-toi ensuite.',
+  'auth.challenge.failed': 'La vérification de sécurité n’a pas abouti. Vérifie ta connexion, puis réessaie.',
   'error.code.age16Required': 'Seules les personnes de 16 ans ou plus peuvent ajouter cette étiquette.',
   'error.code.lockedMinute': 'Il y a eu plusieurs tentatives de connexion échouées. Par sécurité, attends environ une minute puis réessaie, ou réinitialise ton mot de passe.',
   'error.code.lockedMinutes': 'Il y a eu plusieurs tentatives de connexion échouées. Par sécurité, attends environ {count} minutes puis réessaie, ou réinitialise ton mot de passe.',

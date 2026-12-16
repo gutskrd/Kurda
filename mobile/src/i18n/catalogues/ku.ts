@@ -3620,6 +3620,8 @@ export const ku: Catalog = {
   'error.code.noPassword': 'Tomara te hîn bê şîfre ye.',
   'error.code.passwordBreached': 'Ev şîfre di daneyên dizîn de hatiye dîtin, loma ne ewle ye. Şîfreyeke din hilbijêre.',
   'error.code.captchaRequired': 'Gelek hewldanên têketinê yên çewt çêbûn. Ji bo ewlehiya te, çend xulekan bisekine û dîsa biceribîne, an şîfreya xwe ji nû ve saz bike.',
+  'auth.challenge.login': 'Ji bo ewlehiya te, pêşî em bi lez kontrol dikin ku tu mirov î. Paşê dîsa têkeve.',
+  'auth.challenge.failed': 'Kontrola ewlehiyê pêk nehat. Girêdana xwe kontrol bike, paşê dîsa biceribîne.',
   'error.code.age16Required': 'Tenê kesên 16 salî an mezintir dikarin vê etîketê zêde bikin.',
   'error.code.lockedMinute': 'Gelek hewldanên têketinê yên çewt çêbûn. Ji bo ewlehiya te, nêzîkî xulekekê bisekine û dîsa biceribîne, an şîfreya xwe ji nû ve saz bike.',
   'error.code.lockedMinutes': 'Gelek hewldanên têketinê yên çewt çêbûn. Ji bo ewlehiya te, nêzîkî {count} xulek bisekine û dîsa biceribîne, an şîfreya xwe ji nû ve saz bike.',

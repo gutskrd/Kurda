@@ -54,7 +54,7 @@ describe('signing in', () => {
     expect(screen.getByText(en['guide.email.question'])).toBeTruthy();
     expect(screen.getByTestId('speech-bubble').textContent).toBe(en['guide.login.email.says']);
     await signIn('rojda@example.com');
-    await waitFor(() => expect(auth.login).toHaveBeenCalledWith('rojda@example.com', 'not-the-one-1'));
+    await waitFor(() => expect(auth.login).toHaveBeenCalledWith('rojda@example.com', 'not-the-one-1', undefined));
   });
 
   it('starts at the password when a screen sent the address along', async () => {

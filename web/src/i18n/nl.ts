@@ -4059,6 +4059,8 @@ export const nl: Catalogue = {
     'Je leervoortgang: lessen, antwoorden, XP, reeksen, badges, spelresultaten en je tuin, en wanneer je voor het laatst actief was; je vrienden zien dat als ‘online’.',
   'privacy.collect.security':
     'Om accounts veilig te houden: een willekeurige id voor elke browser of telefoon waarop je inlogt, een naam ervoor die uit de browser of telefoon komt (zoals ‘Chrome op Windows’), het meldingstoken ervan als je meldingen toestaat, en het tijdstip, het internetadres en het land van elke inlog. Zolang je bent ingelogd, noteren we ook één keer per dag een onherkenbaar gemaakte (gehashte) vorm van het netwerk dat je gebruikt, om accounts op te sporen die zijn overgenomen of worden gedeeld om vals te spelen.',
+  'privacy.collect.challenge':
+    'Als je een account aanmaakt, een nieuw wachtwoord aanvraagt of een auteursrechtmelding stuurt, en na een paar mislukte inlogpogingen, bevestigt een korte automatische controle dat er een mens is en geen programma. Ons netwerkbedrijf voert die uit: het kijkt naar technische kenmerken van de browser of telefoon, zoals de instellingen en het internetadres, en laat ons weten of de controle is geslaagd.',
   'privacy.collect.other':
     'Als je ons schrijft: je e-mailadres en wat je schreef. Als je een auteursrechtmelding stuurt of erop reageert: wat er in de melding staat, waaronder je naam, adres, telefoonnummer en e-mailadres, en een onherkenbaar gemaakte vorm van het internetadres waarvandaan ze kwam. Als de app crasht: de versie van de app en van het systeem en wat er misging, zonder wie je bent.',
   'privacy.collect.guest':
@@ -4120,7 +4122,8 @@ export const nl: Catalogue = {
     'Een ouder kan op elk moment in de app de leervoortgang van het kind zien, alle gegevens van het kind downloaden en het profiel verwijderen; verwijderen wist meteen alles over het kind, en daarna wordt er niets meer verzameld. Een kinderprofiel dat 12 maanden niet gebruikt is, wordt verwijderd, nadat we de ouder een maand van tevoren hebben gemaild, en een ouder die het eigen account verwijdert, verwijdert daarmee ook de profielen van de kinderen. Na het verwijderen van een kinderprofiel wordt niets bewaard van wat het kind deed, behalve een registratie dat de ouder toestemming gaf of introk, zonder naam of geboortedatum van het kind, gedurende drie jaar. Met vragen of verzoeken over de gegevens van een kind kun je terecht bij het e-mailadres of telefoonnummer bovenaan deze pagina.',
   'privacy.processors.lead': 'Een paar bedrijven werken voor Hevalo en mogen persoonsgegevens alleen volgens onze instructies gebruiken:',
   'privacy.processors.hosting': 'ons hostingbedrijf, dat onze servers en database beheert, in de Verenigde Staten;',
-  'privacy.processors.network': 'een netwerkbedrijf dat de website levert en afbeeldingen en opnames opslaat, op servers over de hele wereld;',
+  'privacy.processors.network':
+    'een netwerkbedrijf dat de website levert, afbeeldingen en opnames opslaat en de controle uitvoert die geautomatiseerde aanmeldingen tegenhoudt, op servers over de hele wereld;',
   'privacy.processors.email': 'een e-mailbedrijf in de Verenigde Staten dat onze e-mails verstuurt en de e-mail ontvangt die naar ons wordt gestuurd;',
   'privacy.processors.push': 'de diensten in de Verenigde Staten die meldingen op telefoons bezorgen; een melding over een chatbericht bevat wie het schreef en de eerste woorden ervan;',
   'privacy.processors.ai': 'het AI-bedrijf in de Verenigde Staten waarvan de dienst afbeeldingen controleert, en dat alleen de afbeelding krijgt.',
@@ -4458,6 +4461,9 @@ export const nl: Catalogue = {
   'error.code.passwordBreached': 'Dit wachtwoord is opgedoken in een datalek en is daarom niet veilig. Kies een ander.',
   'error.code.captchaRequired':
     'Er zijn meerdere mislukte inlogpogingen geweest. Wacht voor je veiligheid een paar minuten en probeer het opnieuw, of stel je wachtwoord opnieuw in.',
+  'auth.challenge.login': 'Voor je veiligheid controleren we eerst even of je een mens bent. Log daarna opnieuw in.',
+  'auth.challenge.failed':
+    'De veiligheidscontrole is niet gelukt. Controleer je verbinding of sta hevalo.app toe in je contentblocker, en probeer het dan opnieuw.',
   'error.code.age16Required': 'Alleen mensen van 16 jaar of ouder kunnen deze tag toevoegen.',
   'error.code.lockedFor':
     'Er zijn meerdere mislukte inlogpogingen geweest. Wacht voor je veiligheid ongeveer {duration} en probeer het opnieuw, of stel je wachtwoord opnieuw in.',

@@ -18,6 +18,7 @@ import { cleanEmail, emailFault, newPasswordFault } from '../auth/validators';
 import { usernameRefusalText } from '../lib/usernameText';
 import { peekRoadDraft } from '../road/draft';
 import { RoadCard } from '../road/RoadCard';
+import { useChallenge } from '../auth/useChallenge';
 
 /** The fields this form can mark: the three the server refuses over, and the birth month and year. */
 type Field = AuthField | 'birth';
@@ -55,6 +56,8 @@ export function Register(): React.JSX.Element {
   const [inside, setInside] = useState(false);
   const held = useRef<(() => void) | null>(null);
   useEffect(() => () => held.current?.(), []);
+  // Solved while the form is filled in, so the account is asked for without a wait.
+  const challenge = useChallenge(claiming ? 'claim' : 'signup');
 
   async function submit(e: React.FormEvent): Promise<void> {
     e.preventDefault();
@@ -76,11 +79,13 @@ export function Register(): React.JSX.Element {
       return;
     }
     setBusy(true);
+    const captchaToken = await challenge.token();
     // Once made, the page stays a moment for Hevalo, then leaves by itself.
     const release = holdArrival();
     held.current = release;
     // The chosen language is the account's from the start, so the confirmation email uses it.
-    const err = await register({ email: cleanEmail(email), username: name.value, password, locale, ...chosen });
+    const err = await register({ email: cleanEmail(email), username: name.value, password, locale, ...chosen, ...(captchaToken ? { captchaToken } : {}) });
+    challenge.spend();
     if (err) release?.();
     setBusy(false);
     if (err?.code === 'UNDER_MINIMUM_AGE') {
@@ -90,7 +95,8 @@ export function Register(): React.JSX.Element {
     } else if (err?.field) {
       problems.show(err.field, err.message);
     } else if (err) {
-      setError(err.message);
+      // Refused with no token to show: the check is the likelier cause, and the reader can do something about it.
+      setError(err.code === 'SIGNUP_REJECTED' && challenge.present && !captchaToken ? t('auth.challenge.failed') : err.message);
       setErrorCode(err.code ?? null);
     } else {
       // A friend's invite or a story quiz that sent them here opens once the email is confirmed (pages/VerifyEmail).
@@ -230,6 +236,8 @@ export function Register(): React.JSX.Element {
           <div className="field">
             <LanguagePicker value={locale} onChange={setLocale} help={t('language.chooseHelp')} disabled={busy} />
           </div>
+
+          {challenge.box}
 
           <Button type="submit" block busy={busy} aria-label={busy ? t('auth.register.submitting') : undefined}>
             {claiming ? t('try.offer.save') : t('auth.register.submit')}

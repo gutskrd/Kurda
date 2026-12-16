@@ -4058,6 +4058,8 @@ export const tr: Catalogue = {
     'Öğrenmen: dersler, cevaplar, XP, seriler, rozetler, oyun sonuçları ve bahçen, bir de en son ne zaman etkin olduğun; arkadaşların bunu “çevrimiçi” olarak görür.',
   'privacy.collect.security':
     'Hesapları güvende tutmak için: giriş yaptığın her tarayıcı ya da telefon için rastgele bir kimlik, tarayıcıdan ya da telefondan alınan bir ad (örneğin “Chrome on Windows”), bildirimlere izin verirsen onun bildirim jetonu ve her girişin saati, internet adresi ve ülkesi. Giriş yapmış olduğun sürece, ele geçirilen ya da hile için paylaşılan hesapları fark edebilmek amacıyla kullandığın ağın karıştırılmış (hash’lenmiş) bir biçimini de günde bir kez not ederiz.',
+  'privacy.collect.challenge':
+    'Hesap oluştururken, yeni parola isterken ya da telif hakkı bildirimi gönderirken ve birkaç başarısız girişten sonra kısa bir otomatik kontrol, karşıda bir programın değil bir insanın olduğunu doğrular. Bu kontrolü ağ şirketimiz yapar: tarayıcının ya da telefonun ayarları ve internet adresi gibi teknik özelliklerine bakar ve bize kontrolün geçilip geçilmediğini bildirir.',
   'privacy.collect.other':
     'Bize yazdığında: e-posta adresin ve yazdıkların. Bir telif hakkı bildirimi gönderdiğinde ya da yanıtladığında: adın, adresin, telefon numaran ve e-posta adresin dâhil bildirimde yer alan her şey ve bildirimin geldiği internet adresinin karıştırılmış bir biçimi. Uygulama çöktüğünde: uygulamanın ve sistemin sürümü ve neyin ters gittiği; seni tanımlayan hiçbir bilgi olmadan.',
   'privacy.collect.guest':
@@ -4120,7 +4122,7 @@ export const tr: Catalogue = {
   'privacy.processors.lead': 'Birkaç şirket Hevalo için çalışır ve kişisel verileri yalnızca bizim talimatlarımızla kullanabilir:',
   'privacy.processors.hosting': 'sunucularımızı ve veritabanımızı Amerika Birleşik Devletleri’nde işleten barındırma şirketimiz;',
   'privacy.processors.network':
-    'web sitesini dünyanın dört bir yanındaki sunucular üzerinden ulaştıran ve resimlerle kayıtları bu sunucularda saklayan bir ağ şirketi;',
+    'web sitesini dünyanın dört bir yanındaki sunucular üzerinden ulaştıran, resimlerle kayıtları bu sunucularda saklayan ve otomatik kayıtları engelleyen kontrolü yürüten bir ağ şirketi;',
   'privacy.processors.email': 'e-postalarımızı gönderen ve bize gönderilen e-postaları alan, Amerika Birleşik Devletleri’ndeki bir e-posta şirketi;',
   'privacy.processors.push': 'bildirimleri telefonlara ileten, Amerika Birleşik Devletleri’ndeki hizmetler; bir mesaj bildirimi, mesajı kimin yazdığını ve ilk sözcüklerini içerir;',
   'privacy.processors.ai':
@@ -4459,6 +4461,8 @@ export const tr: Catalogue = {
   'error.code.learnFirst': 'Önce bir dersi ya da alıştırmayı bitir, sonra bugünün ödülünü al.',
   'error.code.passwordBreached': 'Bu parola bir veri sızıntısında ortaya çıktı, bu yüzden güvenli değil. Başka bir parola seç.',
   'error.code.captchaRequired': 'Birkaç başarısız giriş denemesi oldu. Güvenliğin için birkaç dakika bekleyip tekrar dene ya da parolanı sıfırla.',
+  'auth.challenge.login': 'Güvenliğin için önce insan olduğunu kısaca doğruluyoruz. Ardından yeniden giriş yap.',
+  'auth.challenge.failed': 'Güvenlik kontrolü tamamlanamadı. Bağlantını kontrol et ya da içerik engelleyicinde hevalo.app’e izin ver, sonra yeniden dene.',
   'error.code.age16Required': 'Bu etiketi yalnızca 16 yaşında veya daha büyük kişiler ekleyebilir.',
   'error.code.lockedFor': 'Birkaç başarısız giriş denemesi oldu. Güvenliğin için yaklaşık {duration} bekleyip tekrar dene ya da parolanı sıfırla.',
   'error.code.wrongPassword': 'Mevcut parolan doğru değil.',

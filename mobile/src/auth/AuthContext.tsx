@@ -117,6 +117,8 @@ export interface ClaimInput {
   locale?: Locale;
   birthYear: number;
   birthMonth: number;
+  /** The human check's pass (auth/challenge), when the check ran. */
+  captchaToken?: string;
 }
 
 interface AuthContextValue {
@@ -141,9 +143,9 @@ interface AuthContextValue {
   baseUrl: string;
   /**
    * Resolves to the failure, or null on success. The code rides along so the form can offer the matching way on (Reset
-   * password after CAPTCHA_REQUIRED or LOCKED).
+   * password after CAPTCHA_REQUIRED or LOCKED). `captchaToken` is the human check's pass, sent once the server asked.
    */
-  login(email: string, password: string): Promise<AuthFailure | null>;
+  login(email: string, password: string, captchaToken?: string): Promise<AuthFailure | null>;
   /**
    * Resolves to the failure, or null on success. The code rides along because UNDER_MINIMUM_AGE replaces the form with
    * an explanation.
@@ -160,6 +162,8 @@ interface AuthContextValue {
     /** Asked on the form with no default; the server refuses under 13. */
     birthYear: number;
     birthMonth: number;
+    /** The human check's pass (auth/challenge), when the check ran. */
+    captchaToken?: string;
   }): Promise<AuthFailure | null>;
   /**
    * Start as a guest (POST /auth/guest): a session for an account with a generated name, so somebody can try the
@@ -212,9 +216,10 @@ interface AuthContextValue {
   changePendingEmail(email: string): Promise<string | null>;
   /**
    * Ask for a reset link. The server answers the same whether or not the address has an account, so the only failures
-   * are no answer at all (offline, a fault, too many requests). Resolves to that failure in words, or null.
+   * are no answer at all (offline, a fault, too many requests). Resolves to that failure in words, or null. Without the
+   * human check's pass, once the server asks for one, no email is sent although the answer looks the same.
    */
-  requestPasswordReset(email: string): Promise<string | null>;
+  requestPasswordReset(email: string, captchaToken?: string): Promise<string | null>;
   logout(): Promise<void>;
   /**
    * A child's own phone, with the eight digits their parent showed (POST /auth/child/pair): a session for the child, bound
@@ -456,8 +461,8 @@ export function AuthProvider({
     isChild: user?.kind === 'child',
     client,
     baseUrl,
-    login: async (email, password) => {
-      const res = await client.post<AuthPayload>('/auth/login', { email, password, ...device });
+    login: async (email, password, captchaToken) => {
+      const res = await client.post<AuthPayload>('/auth/login', { email, password, ...device, ...(captchaToken ? { captchaToken } : {}) });
       if (!res.ok) {
         // A suspended account is shown why, not a sign-in error (Root renders the screen).
         const suspended = res.error.code === 'ACCOUNT_SUSPENDED' ? suspendedDetails(res.error.details) : null;
@@ -569,8 +574,8 @@ export function AuthProvider({
       // Changed, but the day's limit of emails is reached: say so rather than promise a code.
       return res.data.sent ? null : t('error.code.verificationEmailLimit');
     },
-    requestPasswordReset: async (email) => {
-      const res = await client.post('/auth/request-password-reset', { email });
+    requestPasswordReset: async (email, captchaToken) => {
+      const res = await client.post('/auth/request-password-reset', { email, ...(captchaToken ? { captchaToken } : {}) });
       return res.ok ? null : describeError(res.error, t);
     },
     logout: async () => {

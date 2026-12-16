@@ -4168,6 +4168,8 @@ export const en = {
     'Your learning: lessons, answers, XP, streaks, badges, game results and your garden, and when you were last active, which your friends see as “online”.',
   'privacy.collect.security':
     'To keep accounts safe: a random id for each browser or phone you sign in on, a name for it taken from the browser or phone (such as “Chrome on Windows”), its notification token if you allow notifications, and the time, internet address and country of each sign-in. While you are signed in, we also note once a day a scrambled (hashed) form of the network you use, to spot accounts that are taken over or shared to cheat.',
+  'privacy.collect.challenge':
+    'When you make an account, ask for a new password or send a copyright notice, and after several failed sign-ins, a short automatic check confirms that a person is there and not a program. Our network company runs it: it looks at technical details of the browser or phone, such as its settings and internet address, and tells us whether the check passed.',
   'privacy.collect.other':
     'When you write to us: your email address and what you wrote. When you send or answer a copyright notice: what the notice holds, including your name, address, phone number and email address, and a scrambled form of the internet address it came from. When the app crashes: the app and system version and what went wrong, without who you are.',
   'privacy.collect.guest':
@@ -4228,7 +4230,8 @@ export const en = {
     'A parent can see their child’s learning, download all of the child’s data and delete the profile at any time in the app; deleting it removes everything about the child at once and stops anything more being collected. A child profile unused for 12 months is deleted, after we email the parent a month before, and a parent who deletes their own account deletes their children’s profiles with it. Nothing a child did is kept after their profile is deleted, except a record that the parent gave or withdrew consent, without the child’s name or birth date, for three years. Questions or requests about a child’s data can be sent to the email address or phone number at the top of this page.',
   'privacy.processors.lead': 'A few companies work for Hevalo and may use personal data only on our instructions:',
   'privacy.processors.hosting': 'our hosting company, which runs our servers and database in the United States;',
-  'privacy.processors.network': 'a network company that delivers the website and stores pictures and recordings, on servers around the world;',
+  'privacy.processors.network':
+    'a network company that delivers the website, stores pictures and recordings, and runs the check that keeps automated sign-ups out, on servers around the world;',
   'privacy.processors.email': 'an email company that sends our emails and receives the mail sent to us, in the United States;',
   'privacy.processors.push': 'the services that deliver notifications to phones, in the United States; a notification about a message carries who wrote it and its first words;',
   'privacy.processors.ai': 'the AI company whose service checks pictures, in the United States, which is sent only the picture.',
@@ -4556,6 +4559,8 @@ export const en = {
   'error.code.learnFirst': 'Finish a lesson or a practice session first, then claim today’s reward.',
   'error.code.passwordBreached': 'This password has shown up in a data leak, so it isn’t safe. Choose a different one.',
   'error.code.captchaRequired': 'There have been several failed sign-in attempts. For your safety, wait a few minutes and try again, or reset your password.',
+  'auth.challenge.login': 'For your safety, a quick check that you’re a person first. Then sign in again.',
+  'auth.challenge.failed': 'The safety check didn’t go through. Check your connection, or allow hevalo.app in any content blocker, then try again.',
   'error.code.age16Required': 'Only people aged 16 or over can add this tag.',
   'error.code.lockedFor': 'There have been several failed sign-in attempts. For your safety, wait about {duration} and try again, or reset your password.',
   'error.code.wrongPassword': 'Your current password isn’t right.',

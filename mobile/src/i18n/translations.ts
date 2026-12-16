@@ -3554,6 +3554,8 @@ export type TranslationKey =
   | 'error.code.noPassword'
   | 'error.code.passwordBreached'
   | 'error.code.captchaRequired'
+  | 'auth.challenge.login'
+  | 'auth.challenge.failed'
   | 'error.code.age16Required'
   | 'error.code.lockedMinute'
   | 'error.code.lockedMinutes'
