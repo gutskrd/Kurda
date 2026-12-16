@@ -1,8 +1,9 @@
+import { useEffect, useMemo } from 'react';
 import { listedLearnGames, type LearnGameId, type ListedLearnGame } from '@kurda/shared';
 import { useAuth } from '../auth/AuthProvider';
 import type { MessageKey } from '../i18n/en';
 import { LAST_LETTER_CARD, offeredDialects, useLastLetterAvailability } from '../lastletter/learnCard';
-import { useAvailability, useGameDialect } from './soloRounds';
+import { useAvailabilityRead, useGameDialect } from './soloRounds';
 
 /**
  * The learning games the website has pages for, from the shared registry, and what Learn's Games page (pages/Games.tsx)
@@ -35,20 +36,72 @@ export const WEB_LEARN_GAMES: Partial<Record<LearnGameId, WebGame>> = {
 
 const PLAYABLE = Object.keys(WEB_LEARN_GAMES) as LearnGameId[];
 
+/** Whether each learning game can be played, as Learn's Games page lists them (the answers merged, below). */
+type Openings = Array<{ id: string; available: boolean }>;
+
+/**
+ * Where this browser keeps the last list it was given, per variety and per signed in or not, so Games opens on it at
+ * once while the list is asked again. It holds only which games are open, the same for everybody.
+ */
+const KEPT = 'hevalo_games_listing_v1';
+
+function readKept(key: string): Openings | null {
+  try {
+    const all = JSON.parse(localStorage.getItem(KEPT) ?? 'null') as Record<string, unknown> | null;
+    const list = all && typeof all === 'object' ? all[key] : null;
+    if (!Array.isArray(list)) return null;
+    return list.filter((g): g is Openings[number] => !!g && typeof g.id === 'string' && typeof g.available === 'boolean');
+  } catch {
+    return null;
+  }
+}
+
+function keep(key: string, games: Openings): void {
+  try {
+    const all = (JSON.parse(localStorage.getItem(KEPT) ?? 'null') as Record<string, Openings> | null) ?? {};
+    localStorage.setItem(KEPT, JSON.stringify({ ...all, [key]: games.map(({ id, available }) => ({ id, available })) }));
+  } catch {
+    // A browser that keeps nothing asks each visit, as before.
+  }
+}
+
+/** The learning games for Learn's Games page, with whether the list is known yet and what to do when it could not be read. */
+export interface LearnGamesListing {
+  /** Each game with whether it can be played yet; empty until the list is known. */
+  games: ListedLearnGame[];
+  /** The list is known, from this visit's answer or the one kept from the last, or it is known not to be coming. */
+  known: boolean;
+  /** Nothing came back and nothing was kept, so the page says so and offers to ask again. */
+  failed: boolean;
+  reload: () => void;
+}
+
 /** The learning games to list for this learner now, each with whether it can be played yet. */
-export function useListedLearnGames(): ListedLearnGame[] {
+export function useLearnGamesListing(): LearnGamesListing {
   const dialect = useGameDialect();
   const { status } = useAuth();
-  const availability = useAvailability(dialect);
+  const { availability, failed, reload } = useAvailabilityRead(dialect);
   // The Last Letter is offered where its dictionary can check words, from its own multiplayer availability.
   const chain = useLastLetterAvailability();
   const offered = [...offeredDialects(chain, 'group'), ...offeredDialects(chain, 'solo')].includes(dialect);
   // Wait for both answers before listing, so its card does not start as coming soon and move; visitors skip that
   // request and see it as not open yet.
   const chainKnown = chain !== null || status === 'signedOut';
-  const merged =
-    availability && chainKnown
-      ? { ...availability, games: [...(availability.games ?? []).filter((g) => g.id !== 'last-letter'), { id: 'last-letter', available: offered }] }
-      : null;
-  return listedLearnGames(merged, PLAYABLE);
+  const fresh: Openings | null =
+    availability && chainKnown ? [...(availability.games ?? []).filter((g) => g.id !== 'last-letter'), { id: 'last-letter', available: offered }] : null;
+  // A visitor's list differs from a member's by the Last Letter; a sign-in still being restored is most likely a member's.
+  const key = `${dialect}:${status === 'signedOut' ? 'visitor' : 'member'}`;
+  const kept = useMemo(() => readKept(key), [key]);
+  const freshKey = fresh ? JSON.stringify(fresh.map(({ id, available }) => [id, available])) : null;
+  useEffect(() => {
+    if (fresh) keep(key, fresh);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- kept again only when the answer itself changes
+  }, [key, freshKey]);
+  const shown = fresh ?? kept;
+  return {
+    games: listedLearnGames(shown ? { games: shown } : null, PLAYABLE),
+    known: shown !== null || failed,
+    failed: failed && !shown,
+    reload,
+  };
 }

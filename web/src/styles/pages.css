@@ -89,6 +89,14 @@
   margin-bottom: 20px;
 }
 
+/* The human check's place in a form (auth/useChallenge.tsx): it keeps itself out of sight, and gets room when it asks for a tick. */
+.challenge {
+  max-width: 100%;
+}
+.challenge--asking {
+  margin-bottom: 16px;
+}
+
 /* boxes filled in the page's soft fill, with no outline until one is being typed in */
 .auth-card .field {
   gap: 6px;

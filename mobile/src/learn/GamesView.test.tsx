@@ -379,3 +379,55 @@ describe('the games list', () => {
     expect(screen.queryByTestId('game-hear-it')).toBeNull();
   });
 });
+
+/* The first open waits for the learning games’ list: a skeleton holds the ring’s place, and later opens start on the list kept on the phone. */
+describe('the Games screen while its list is on its way', () => {
+  const KEPT = 'hevalo_games_listing_v1';
+
+  it('holds the ring’s place with blank stamps, then shows the games where they stood', async () => {
+    let answer: (r: unknown) => void = () => undefined;
+    const client = fakeClient({ ...base, 'GET /games/availability?dialect=kmr': () => new Promise((resolve) => (answer = resolve)) } as never);
+    testAuth.client = client;
+    renderWithProviders(<GamesView />);
+    const loading = await screen.findByTestId('game-ring-loading');
+    expect(loading.getAttribute('aria-label')).toBe('Loading…');
+    expect(screen.queryByTestId('ring-wordle')).toBeNull();
+    await waitFor(() => expect(client.calls.some((c) => c.path.startsWith('/games/availability'))).toBe(true));
+    answer(availability([game('memory-thief')]));
+    expect(await screen.findByTestId('ring-memory-thief')).toBeTruthy();
+    expect(screen.getByTestId('ring-wordle')).toBeTruthy();
+    expect(screen.queryByTestId('game-ring-loading')).toBeNull();
+  });
+
+  it('opens on the list kept from the last answer at once, while it asks again', async () => {
+    localStorage.setItem(KEPT, JSON.stringify({ 'kmr:member': [{ id: 'memory-thief', available: true }, { id: 'last-letter', available: false }] }));
+    testAuth.client = fakeClient({ ...base, 'GET /games/availability?dialect=kmr': () => new Promise(() => undefined) } as never);
+    renderWithProviders(<GamesView />);
+    expect(await screen.findByTestId('ring-memory-thief')).toBeTruthy();
+    expect(screen.queryByTestId('game-ring-loading')).toBeNull();
+  });
+
+  it('keeps each answer for next time, for this Kurdish and this kind of account', async () => {
+    const client = fakeClient({ ...base, 'GET /games/availability?dialect=kmr': availability([game('memory-thief'), game('impostor', false)]) });
+    testAuth.client = client;
+    renderWithProviders(<GamesView />);
+    await settled(client);
+    await waitFor(() =>
+      expect(JSON.parse(localStorage.getItem(KEPT) ?? '{}')['kmr:member']).toEqual([
+        { id: 'memory-thief', available: true },
+        { id: 'impostor', available: false },
+        { id: 'last-letter', available: false },
+      ]),
+    );
+  });
+
+  it('ignores a kept list it cannot read and waits for the answer instead', async () => {
+    localStorage.setItem(KEPT, '{"kmr:member":[{"id":7}]}');
+    let answer: (r: unknown) => void = () => undefined;
+    testAuth.client = fakeClient({ ...base, 'GET /games/availability?dialect=kmr': () => new Promise((resolve) => (answer = resolve)) } as never);
+    renderWithProviders(<GamesView />);
+    expect(await screen.findByTestId('game-ring-loading')).toBeTruthy();
+    answer(availability([]));
+    expect(await screen.findByTestId('ring-wordle')).toBeTruthy();
+  });
+});

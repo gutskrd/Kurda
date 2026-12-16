@@ -4081,6 +4081,8 @@ export const ku: Catalogue = {
     'Fêrbûna te: wane, bersiv, XP, rêze, nîşan, encamên lîstikan û baxçeyê te, û cara dawî tu kengê çalak bûyî, ya ku hevalên te wek “serhêl” dibînin.',
   'privacy.collect.security':
     'Ji bo ku tomar ewle bimînin: ji bo her gerok an telefoneke ku tu pê têdikevî nasnameyeke bêserûber, navek ji bo wê ku ji gerok an telefonê tê (wek “Chrome li ser Windows”), heke tu destûrê bidî agahdariyan nîşana wê ya agahdariyan, û dem, navnîşana înternetê û welatê her têketinê. Heta ku tu têketî yî, em rojê carekê şêweyekî heşkirî (hash) yê wê tora ku tu bi kar tînî jî tomar dikin, da ku tomarên ku ketine destê kesekî din an ji bo hîlekirinê tên parvekirin bibînin.',
+  'privacy.collect.challenge':
+    'Dema ku tu tomarekê çêdikî, şîfreyeke nû dixwazî an agahdariyeke mafê telîfê dişînî, û piştî çend têketinên çewt, kontroleke otomatîk a kurt piştrast dike ku li wir mirovek heye, ne bernameyek. Pargîdaniya me ya torê wê dike: li hûrguliyên teknîkî yên gerok an telefonê dinêre, wek mîheng û navnîşana înternetê, û ji me re dibêje ka kontrol derbas bû an na.',
   'privacy.collect.other':
     'Dema tu ji me re dinivîsî: navnîşana e-nameyê ya te û tiştê ku te nivîsiye. Dema tu agahdariyeke mafê nivîskariyê dişînî an bersiva yekê didî: tiştên di agahdariyê de, tevî nav, navnîşan, hejmara telefonê û navnîşana e-nameyê ya te, û şêweyekî heşkirî yê navnîşana înternetê ya ku jê hatiye. Dema sepan têk diçe: guhertoya sepanê û ya pergalê û çi xelet çû, bêyî ku tu kî yî.',
   'privacy.collect.guest':
@@ -4143,7 +4145,8 @@ export const ku: Catalogue = {
     'Dêûbavek dikare her dem di sepanê de fêrbûna zarokê xwe bibîne, hemû daneyên zarokê daxe û profîlê jê bibe; jêbirin her tiştê derbarê zarokê de di cih de radike û nahêle ku tiştekî din were berhevkirin. Profîla zarokê ya ku 12 mehan nehatibe bikaranîn tê jêbirin, piştî ku em mehekê berê e-nameyekê ji dêûbav re bişînin; û dêûbavê ku tomara xwe jê dibe, profîlên zarokên xwe jî pê re jê dibe. Piştî ku profîla zarokekî hat jêbirin, tu tiştê ku zarok kiriye nayê hilanîn, ji bilî belgeyekê ku dêûbav razîbûn daye an paşve kişandiye, bêyî nav û dîroka jidayikbûna zarokê, ji bo sê salan. Ji bo pirs an daxwazên li ser daneyên zarokekî, tu dikarî bi navnîşana e-nameyê an hejmara telefonê ya li serê vê rûpelê xwe bigihînî me.',
   'privacy.processors.lead': 'Çend pargîdanî ji bo Hevalo kar dikin û dikarin daneyên kesane tenê li gorî rêwerzên me bi kar bînin:',
   'privacy.processors.hosting': 'pargîdaniya me ya mêvandariyê, ku rajekar û danegeha me li Dewletên Yekbûyî yên Amerîkayê dimeşîne;',
-  'privacy.processors.network': 'pargîdaniyeke torê, ku malperê digihîne û wêne û tomarkirinan li ser rajekarên li seranserê cîhanê hiltîne;',
+  'privacy.processors.network':
+    'pargîdaniyeke torê, ku malperê digihîne, wêne û tomarkirinan hiltîne û kontrola ku tomarbûnên otomatîk dûr dixe dimeşîne, li ser rajekarên li seranserê cîhanê;',
   'privacy.processors.email': 'pargîdaniyeke e-nameyê, ku e-nameyên me dişîne û yên ku ji me re tên distîne, li Dewletên Yekbûyî;',
   'privacy.processors.push': 'xizmetên ku agahdariyan digihînin telefonan, li Dewletên Yekbûyî; agahdariya peyamekê dibêje kê ew nivîsiye û peyvên wê yên pêşîn nîşan dide;',
   'privacy.processors.ai': 'pargîdaniya zekaya çêkirî ya ku xizmeta wê wêneyan kontrol dike, li Dewletên Yekbûyî, û tenê wêne jê re tê şandin.',
@@ -4482,6 +4485,9 @@ export const ku: Catalogue = {
   'error.code.learnFirst': 'Pêşî waneyekê an rahênanekê biqedîne, paşê xelata îro bistîne.',
   'error.code.passwordBreached': 'Ev şîfre di daneyên dizîn de hatiye dîtin, loma ne ewle ye. Şîfreyeke din hilbijêre.',
   'error.code.captchaRequired': 'Gelek hewldanên têketinê yên çewt çêbûn. Ji bo ewlehiya te, çend xulekan bisekine û dîsa biceribîne, an şîfreya xwe ji nû ve saz bike.',
+  'auth.challenge.login': 'Ji bo ewlehiya te, pêşî em bi lez kontrol dikin ku tu mirov î. Paşê dîsa têkeve.',
+  'auth.challenge.failed':
+    'Kontrola ewlehiyê pêk nehat. Girêdana xwe kontrol bike, an di astengkera naverokê de destûrê bide hevalo.app, paşê dîsa biceribîne.',
   'error.code.age16Required': 'Tenê kesên 16 salî an mezintir dikarin vê etîketê zêde bikin.',
   'error.code.lockedFor': 'Gelek hewldanên têketinê yên çewt çêbûn. Ji bo ewlehiya te, nêzîkî {duration} bisekine û dîsa biceribîne, an şîfreya xwe ji nû ve saz bike.',
   'error.code.wrongPassword': 'Şîfreya te ya niha ne rast e.',

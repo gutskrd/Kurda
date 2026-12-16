@@ -44,7 +44,7 @@ describe('asking for a reset link', () => {
   it('says it is on its way once the server has the request, and shows the address back', async () => {
     auth.requestPasswordReset.mockResolvedValue(null);
     await ask(' r@example.com ');
-    expect(auth.requestPasswordReset).toHaveBeenCalledWith('r@example.com');
+    expect(auth.requestPasswordReset).toHaveBeenCalledWith('r@example.com', undefined);
     expect(await screen.findByRole('heading', { name: 'Check your email' })).toBeTruthy();
     // Never reveals whether an account exists.
     expect(screen.getByText('If this email has a Hevalo account, a link to reset your password is on its way.')).toBeTruthy();

@@ -207,7 +207,7 @@ describe('Login', () => {
     expect(JSON.parse(String(init!.body)).remember).toBe(false);
   });
 
-  // Production has no challenge to show yet, so a sign-in asking for one says to wait or set a new password.
+  // A build with no check to show (development, tests) answers a sign-in that asks for one with a wait or a new password.
   it('answers a sign-in that asks for a challenge with a wait, or a new password', async () => {
     vi.stubGlobal(
       'fetch',

@@ -80,8 +80,8 @@ describe('Learn’s games list', () => {
     server({ 'memory-thief': true }, false);
     renderApp(<Games />, ['/app/games']);
     await bringRound('Dizê Bîrê');
-    // still named, as coming soon, after the games that can be played
-    const soon = screen.getByRole('region', { name: 'Coming soon' });
+    // still named, as coming soon, after the games that can be played, once this visit's answer replaces the last one's
+    const soon = await screen.findByRole('region', { name: 'Coming soon' });
     expect(within(soon).getByRole('heading', { name: 'Tîpa Dawî' })).toBeInTheDocument();
     expect(within(soon).queryByRole('link')).toBeNull();
   });
@@ -121,5 +121,90 @@ describe('Learn’s games list', () => {
     const names = [...document.querySelectorAll('.gp-ring-card h3')].map((h) => h.textContent ?? '');
     for (const gone of [/Don’t Say/, /Bluff/, /Village/, /Would You Say/]) expect(names.some((n) => gone.test(n))).toBe(false);
     expect(document.querySelector('a[href="/app/games/what-would-you-say"]')).toBeNull();
+  });
+});
+
+describe('Learn’s games list on its way', () => {
+  /** A signed-in learner whose list of games answers only when `answer` is called, with Dizê Bîrê open; then at once. */
+  function slowServer(): { answer: () => void; asked: () => boolean } {
+    let release: (() => void) | null = null;
+    localStorage.setItem('hevalo_tokens', JSON.stringify({ accessToken: 'a', refreshToken: 'r' }));
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) => {
+        if (url.includes('/me')) return jsonResponse(200, { user: { id: 'me', username: 'ada', displayName: 'Ada', email: 'ada@example.com', emailVerified: true } });
+        if (url.includes('/games/availability')) {
+          if (!release) await new Promise<void>((resolve) => (release = resolve));
+          return jsonResponse(200, { dialect: 'kmr', games: [{ id: 'memory-thief', available: true, difficulties: ['beginner'], levels: {}, levelled: true, minimum: 6 }] });
+        }
+        if (url.includes('/mp/last-letter/availability')) return jsonResponse(200, { dialects: [] });
+        return jsonResponse(200, {});
+      }),
+    );
+    return { answer: () => release?.(), asked: () => release !== null };
+  }
+
+  it('holds the ring’s place with blank stamps until the games arrive, then shows them in its place', async () => {
+    forgetLastLetterAvailability();
+    const server = slowServer();
+    renderApp(<Games />, ['/app/games']);
+    await waitFor(() => expect(server.asked()).toBe(true));
+    const skeleton = document.querySelector<HTMLElement>('.gp-ring-skeleton')!;
+    expect(skeleton).toHaveAttribute('aria-busy', 'true');
+    expect(within(skeleton).getByText('Loading…')).toBeInTheDocument();
+    // Blank stamps on the real ring, which nothing can press, focus or read.
+    expect(skeleton.querySelectorAll('.gp-ring-card .gp-blank-stamp').length).toBeGreaterThan(1);
+    expect(skeleton.querySelector('[inert]')).toHaveAttribute('aria-hidden', 'true');
+    expect(screen.queryByRole('group', { name: 'Games' })).toBeNull();
+    expect(onRing('Peyvok')).toBe(false);
+
+    server.answer();
+    await bringRound('Dizê Bîrê');
+    expect(document.querySelector('.gp-ring-skeleton')).toBeNull();
+    expect(onRing('Peyvok')).toBe(true);
+    // having been waited for, the ring fades up where the skeleton stood
+    expect(screen.getByRole('group', { name: 'Games' }).parentElement).toHaveClass('gp-ring-arrives');
+  });
+
+  it('opens on the list kept from the last visit while it asks again, with no skeleton', async () => {
+    forgetLastLetterAvailability();
+    server({ 'memory-thief': true });
+    renderApp(<Games />, ['/app/games']);
+    await bringRound('Dizê Bîrê');
+    cleanup();
+
+    forgetLastLetterAvailability();
+    slowServer();
+    renderApp(<Games />, ['/app/games']);
+    expect(document.querySelector('.gp-ring-skeleton')).toBeNull();
+    expect(onRing('Dizê Bîrê')).toBe(true);
+    expect(screen.getByRole('group', { name: 'Games' }).parentElement).not.toHaveClass('gp-ring-arrives');
+  });
+
+  it('keeps its own three games when the list cannot be read, says so, and asks again on request', async () => {
+    forgetLastLetterAvailability();
+    let fails = true;
+    localStorage.setItem('hevalo_tokens', JSON.stringify({ accessToken: 'a', refreshToken: 'r' }));
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) => {
+        if (url.includes('/me')) return jsonResponse(200, { user: { id: 'me', username: 'ada', displayName: 'Ada', email: 'ada@example.com', emailVerified: true } });
+        if (url.includes('/games/availability'))
+          return fails
+            ? jsonResponse(500, { code: 'INTERNAL', message: 'down' })
+            : jsonResponse(200, { dialect: 'kmr', games: [{ id: 'memory-thief', available: true, difficulties: ['beginner'], levels: {}, levelled: true, minimum: 6 }] });
+        if (url.includes('/mp/last-letter/availability')) return jsonResponse(200, { dialects: [] });
+        return jsonResponse(200, {});
+      }),
+    );
+    renderApp(<Games />, ['/app/games']);
+    expect(await screen.findByText('Can’t reach Hevalo right now. Check your connection and try again.')).toBeInTheDocument();
+    expect(document.querySelector('.gp-ring-skeleton')).toBeNull();
+    expect(document.querySelectorAll('.gp-ring-card')).toHaveLength(3);
+
+    fails = false;
+    await userEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    await bringRound('Dizê Bîrê');
+    expect(screen.queryByText('Can’t reach Hevalo right now. Check your connection and try again.')).toBeNull();
   });
 });

@@ -3612,6 +3612,8 @@ export const en: Catalog = {
   'error.code.noPassword': 'Your account doesn’t have a password yet.',
   'error.code.passwordBreached': 'This password has shown up in a data leak, so it isn’t safe. Choose a different one.',
   'error.code.captchaRequired': 'There have been several failed sign-in attempts. For your safety, wait a few minutes and try again, or reset your password.',
+  'auth.challenge.login': 'For your safety, a quick check that you’re a person first. Then sign in again.',
+  'auth.challenge.failed': 'The safety check didn’t go through. Check your connection, then try again.',
   'error.code.age16Required': 'Only people aged 16 or over can add this tag.',
   'error.code.lockedMinute': 'There have been several failed sign-in attempts. For your safety, wait about a minute and try again, or reset your password.',
   'error.code.lockedMinutes': 'There have been several failed sign-in attempts. For your safety, wait about {count} minutes and try again, or reset your password.',

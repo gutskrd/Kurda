@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { listedLearnGames, type GameDialect, type GamesAvailability, type LearnGameId, type ListedLearnGame } from '@kurda/shared';
 import { useAuth } from '../auth/AuthContext';
 import type { TranslationKey } from '../i18n/translations';
+import { deviceStore } from '../keyboard/deviceStore';
 import { useCourseDialect } from '../learn/courseDialect';
 import { LAST_LETTER_CARD, offeredDialects, useLastLetterAvailability } from '../lastletter/learnCard';
 
@@ -116,18 +117,78 @@ export function useListedLearnGames(): ListedLearnGame[] {
   return useLearnGamesListing().games;
 }
 
-/** The learning games to list, with whether their list is missing for want of an answer and a way to ask again. */
-export function useLearnGamesListing(): { games: ListedLearnGame[]; failed: boolean; reload: () => void } {
+/** Whether each learning game can be played, as the two answers merge below. */
+type Openings = Array<{ id: string; available: boolean }>;
+
+/**
+ * Where this phone keeps the last list it was given, per Kurdish and per guest or member, so Games opens on it at once
+ * while the list is asked again. It holds only which games are open, the same for everybody.
+ */
+const KEPT = 'hevalo_games_listing_v1';
+
+function openings(value: unknown): Openings | null {
+  if (!Array.isArray(value)) return null;
+  return value.every((g) => typeof g?.id === 'string' && typeof g?.available === 'boolean') ? (value as Openings) : null;
+}
+
+async function readKept(): Promise<Record<string, unknown>> {
+  try {
+    const all: unknown = JSON.parse((await deviceStore.get(KEPT)) ?? '{}');
+    return all && typeof all === 'object' ? (all as Record<string, unknown>) : {};
+  } catch {
+    return {};
+  }
+}
+
+async function keep(key: string, games: Openings): Promise<void> {
+  await deviceStore.set(KEPT, JSON.stringify({ ...(await readKept()), [key]: games.map(({ id, available }) => ({ id, available })) }));
+}
+
+export interface LearnGamesListing {
+  games: ListedLearnGame[];
+  /** Whether the list is known: answered, kept from an earlier answer, or failed. Until then a screen holds its place. */
+  known: boolean;
+  /** No list to show for want of an answer, so a screen can say so rather than show a list that is merely short. */
+  failed: boolean;
+  /** The last ask went unanswered, even where a kept list stands in for it. */
+  unanswered: boolean;
+  reload: () => void;
+}
+
+/** The learning games to list, whether their list is known yet, and a way to ask again. */
+export function useLearnGamesListing(): LearnGamesListing {
   const dialect = useCourseDialect();
+  const { isGuest } = useAuth();
   const { availability, failed, reload } = useAvailability(dialect);
   // The Last Letter is offered where its dictionary can check words (from the multiplayer games' API).
   const chain = useLastLetterAvailability();
   const offered = [...offeredDialects(chain, 'group'), ...offeredDialects(chain, 'solo')].includes(dialect);
   // Both answers before anything is listed, so its card does not start as coming soon and then move.
-  const merged =
-    availability && chain !== null
-      ? { ...availability, games: [...(availability.games ?? []).filter((g) => g.id !== 'last-letter'), { id: 'last-letter', available: offered }] }
-      : null;
-  const listed = listedLearnGames(merged, PLAYABLE);
-  return { games: listsUpcoming ? listed : listed.filter((g) => g.ready), failed: failed && !availability, reload };
+  const fresh: Openings | null =
+    availability && chain !== null ? [...(availability.games ?? []).filter((g) => g.id !== 'last-letter'), { id: 'last-letter', available: offered }] : null;
+  const key = `${dialect}:${isGuest ? 'guest' : 'member'}`;
+  const [kept, setKept] = useState<{ key: string; games: Openings | null } | null>(null);
+  useEffect(() => {
+    let live = true;
+    void readKept().then((all) => {
+      if (live) setKept({ key, games: openings(all[key]) });
+    });
+    return () => {
+      live = false;
+    };
+  }, [key]);
+  const freshKey = fresh ? JSON.stringify(fresh.map(({ id, available }) => [id, available])) : null;
+  useEffect(() => {
+    if (fresh) void keep(key, fresh);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- kept again only when the answer itself changes
+  }, [key, freshKey]);
+  const shown = fresh ?? (kept?.key === key ? kept.games : null);
+  const listed = listedLearnGames(shown ? { games: shown } : null, PLAYABLE);
+  return {
+    games: listsUpcoming ? listed : listed.filter((g) => g.ready),
+    known: shown !== null || failed,
+    failed: failed && !shown,
+    unanswered: failed,
+    reload,
+  };
 }

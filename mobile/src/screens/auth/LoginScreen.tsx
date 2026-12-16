@@ -13,6 +13,8 @@ import { GuideField } from '../../auth/guide/GuideField';
 import type { AuthStackParamList } from '../../navigation/authStack';
 import { LinkText } from './AuthForm';
 import { useI18n } from '../../i18n/I18nContext';
+import { useChallenge } from '../../auth/challenge/useChallenge';
+import { CHALLENGE_RUNS } from '../../auth/challenge/ChallengeView';
 
 /** `presented`: the first screen of the sign-in a guest opens over the app, whose way out is ✕. */
 type Props = NativeStackScreenProps<AuthStackParamList, 'Login'> & { presented?: boolean };
@@ -22,8 +24,9 @@ const HELD_BACK = new Set(['CAPTCHA_REQUIRED', 'LOCKED']);
 
 /**
  * Signing in, in two steps (auth/guide): email, then password with a reset link. A wrong password shows the
- * server's message under the field; a held-back sign-in shows the notice with Reset password. An address passed in
- * is prefilled.
+ * server's message under the field; a held-back sign-in shows the notice with Reset password. When the server asks
+ * for the human check (auth/challenge), the notice says so and the check starts, out of sight unless it wants a tap;
+ * the next Sign in carries its pass. An address passed in is prefilled.
  */
 export function LoginScreen({ navigation, route, presented = false }: Props) {
   const { login } = useAuth();
@@ -32,6 +35,9 @@ export function LoginScreen({ navigation, route, presented = false }: Props) {
   const [email, setEmail] = useState(route.params?.email ?? '');
   const [password, setPassword] = useState('');
   const [heldBack, setHeldBack] = useState<string | null>(null);
+  // The server asked for the check, so it runs from now on.
+  const [checking, setChecking] = useState(false);
+  const challenge = useChallenge('login', { active: checking });
   // Returned to with another address (sign-up's "you have an account", the reset's "back to sign in"), the field takes it.
   const sentEmail = route.params?.email;
   useEffect(() => {
@@ -74,10 +80,14 @@ export function LoginScreen({ navigation, route, presented = false }: Props) {
       footer: <LinkText label={t('auth.login.forgot')} onPress={() => navigation.navigate('ForgotPassword', { email: cleanEmail(email) })} />,
       commit: async () => {
         setHeldBack(null);
-        const error = await login(cleanEmail(email), password);
+        const captchaToken = await challenge.token();
+        const error = await login(cleanEmail(email), password, captchaToken ?? undefined);
         if (!error) return { ok: true };
+        challenge.spend();
         if (error.code && HELD_BACK.has(error.code)) {
-          setHeldBack(error.message);
+          const asked = error.code === 'CAPTCHA_REQUIRED' && CHALLENGE_RUNS;
+          setHeldBack(asked ? t(checking ? 'auth.challenge.failed' : 'auth.challenge.login') : error.message);
+          if (asked) setChecking(true);
           return { ok: false, error: null };
         }
         return { ok: false, error: error.message, says: t('guide.login.wrong.says') };
@@ -85,12 +95,20 @@ export function LoginScreen({ navigation, route, presented = false }: Props) {
     },
   ];
 
-  const notice = heldBack ? (
+  const panel = heldBack ? (
     <View style={[styles.notice, { backgroundColor: colors.controlTrack }]} accessibilityLiveRegion="polite" testID="login-held-back">
       <Text style={[styles.noticeText, { color: colors.textPrimary }]}>{heldBack}</Text>
       <ClayButton label={t('auth.reset.title')} variant="outline" tone="primary" onPress={() => navigation.navigate('ForgotPassword', { email: cleanEmail(email) })} />
     </View>
   ) : null;
+  // The check stays in place while the notice comes and goes with each try, so a pass being made is not lost.
+  const notice =
+    panel || challenge.view ? (
+      <>
+        {panel}
+        {challenge.view}
+      </>
+    ) : null;
 
   // On success the app root shows the signed-in screens.
   return <SkyFlow steps={steps} onFinish={() => undefined} onExit={navigation.canGoBack() ? () => navigation.goBack() : undefined} presented={presented} notice={notice} testID="login-flow" />;

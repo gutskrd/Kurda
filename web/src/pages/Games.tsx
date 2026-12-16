@@ -3,16 +3,17 @@ import { Link } from 'react-router-dom';
 import { gameEmblemHue, gameOfTheDay, localeDir, type GameEmblem, type HueName } from '@kurda/shared';
 import { useLocale, useT, type Translate } from '../i18n/I18nProvider';
 import type { MessageKey } from '../i18n/en';
-import { LinkButton } from '../components/Button';
+import { Button, LinkButton } from '../components/Button';
 import { useAuth } from '../auth/AuthProvider';
 import { LearnHeader } from '../learn/LearnHeader';
 import { ChevronIcon } from '../components/icons';
 import { JoinCodeEntry } from '../play/JoinCode';
 import { ParentalNote, useParentalOff } from '../parental/ParentalNote';
-import { WEB_LEARN_GAMES, useListedLearnGames } from '../games/learnGames';
+import { WEB_LEARN_GAMES, useLearnGamesListing } from '../games/learnGames';
 import { GameArt } from '../games/GameArt';
 import { GameStamp } from '../games/GameStamp';
 import { StampRing, type RingWords } from '../games/StampRing';
+import { RingSkeleton } from '../games/RingSkeleton';
 import { ringStampWidth, useRingRoom } from '../games/ringRoom';
 import { PodiumArt } from '../games/PodiumArt';
 import { useGrowsFrom } from '../lib/viewTransition';
@@ -153,7 +154,7 @@ function Ways({ game, signedIn }: { game: GameEntry; signedIn: boolean }): React
  *
  * Every game needs an account, since the server scores against the player; visitors see every game, and its button
  * leads to signing in. Games still short of content are named in a row at the foot, so the ring holds only what opens.
- * Stories have their own group.
+ * Until the list of games is known the ring's skeleton holds its place. Stories have their own group.
  */
 export function Games(): React.JSX.Element {
   const { status } = useAuth();
@@ -163,8 +164,11 @@ export function Games(): React.JSX.Element {
   const gamesOff = useParentalOff('games');
   const [ringBox, room] = useRingRoom();
   const width = ringStampWidth(room);
-  // The learning games (games/learnGames.tsx), each with whether it can be played yet.
-  const learnGames = useListedLearnGames();
+  // The learning games (games/learnGames.tsx), each with whether it can be played yet: none are listed until all have
+  // been counted, or the last count is remembered, so the ring never rearranges in view.
+  const { games: learnGames, known: settled, failed, reload } = useLearnGamesListing();
+  // A ring that had to be waited for fades up where its skeleton stood; one known at once is simply there.
+  const [arrives] = useState(!settled);
 
   const games = useMemo<GameEntry[]>(
     () => [
@@ -189,8 +193,6 @@ export function Games(): React.JSX.Element {
   );
   const open = games.filter((g) => g.ready);
   const soon = games.filter((g) => !g.ready);
-  // No learning game is listed until all have been counted, then all are, ready or not.
-  const settled = learnGames.length > 0;
   const today = featuredGame(games, Date.now());
   // The ring starts on today's game and stays wherever the reader turns it.
   const [chosen, setChosen] = useState<GameEmblem | null>(null);
@@ -223,8 +225,10 @@ export function Games(): React.JSX.Element {
         <h2 id="gp-games-label" className="sr-only">
           {t('games.title')}
         </h2>
-        {front && (
-          <>
+        {!settled ? (
+          <RingSkeleton width={width} dir={dir} />
+        ) : front ? (
+          <div className={arrives ? 'gp-ring-arrives' : undefined}>
             {/* Today's game says so while it is in front; the line keeps its room so nothing moves when it goes. */}
             <p className={`gp-today${front === today ? '' : ' is-away'}`} aria-hidden={front === today ? undefined : true}>
               {t('games.featured')}
@@ -235,7 +239,6 @@ export function Games(): React.JSX.Element {
               onFront={(i) => setChosen(open[i]?.id ?? null)}
               width={width}
               dir={dir}
-              ready={settled}
               words={words}
               // Only the stamp in front moves; the rest rest. Its cover grows into the game's page.
               face={(g, isFront) => (
@@ -254,7 +257,16 @@ export function Games(): React.JSX.Element {
             >
               <Ways key={front.id} game={front} signedIn={signedIn} />
             </StampRing>
-          </>
+          </div>
+        ) : null}
+        {/* With no list and none remembered, the three games of its own stand on the ring and the gap is said. */}
+        {failed && (
+          <div className="gp-load-failed" role="status">
+            <p>{t('error.offline')}</p>
+            <Button variant="secondary" size="sm" onClick={reload}>
+              {t('common.retry')}
+            </Button>
+          </div>
         )}
       </section>
 

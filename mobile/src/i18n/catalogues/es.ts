@@ -3616,6 +3616,8 @@ export const es: Catalog = {
   'error.code.noPassword': 'Tu cuenta todavía no tiene contraseña.',
   'error.code.passwordBreached': 'Esta contraseña ha aparecido en una filtración de datos, así que no es segura. Elige otra.',
   'error.code.captchaRequired': 'Ha habido varios intentos fallidos de inicio de sesión. Por seguridad, espera unos minutos y vuelve a intentarlo, o restablece tu contraseña.',
+  'auth.challenge.login': 'Por tu seguridad, primero comprobamos rápidamente que eres una persona. Después, vuelve a iniciar sesión.',
+  'auth.challenge.failed': 'La comprobación de seguridad no ha salido bien. Revisa tu conexión y vuelve a intentarlo.',
   'error.code.age16Required': 'Solo las personas de 16 años o más pueden añadir esta etiqueta.',
   'error.code.lockedMinute': 'Ha habido varios intentos fallidos de inicio de sesión. Por seguridad, espera alrededor de un minuto y vuelve a intentarlo, o restablece tu contraseña.',
   'error.code.lockedMinutes': 'Ha habido varios intentos fallidos de inicio de sesión. Por seguridad, espera alrededor de {count} minutos y vuelve a intentarlo, o restablece tu contraseña.',

@@ -4065,6 +4065,8 @@ export const es: Catalogue = {
     'Tu aprendizaje: lecciones, respuestas, XP, rachas, insignias, resultados de partidas y tu jardín, y cuándo tuviste actividad por última vez, lo que permite a tus amigos ver si estás «en línea».',
   'privacy.collect.security':
     'Para mantener seguras las cuentas: un identificador aleatorio por cada navegador o teléfono en el que inicias sesión, un nombre para él tomado del navegador o del teléfono (como «Chrome en Windows»), su token de notificaciones si permites las notificaciones, y la fecha y hora, la dirección de internet y el país de cada inicio de sesión. Mientras tienes la sesión iniciada, también anotamos una vez al día una versión codificada (con hash) de la red que usas, para detectar cuentas robadas o compartidas para hacer trampas.',
+  'privacy.collect.challenge':
+    'Cuando creas una cuenta, pides una contraseña nueva o envías un aviso de derechos de autor, y tras varios inicios de sesión fallidos, una breve comprobación automática confirma que hay una persona y no un programa. La realiza nuestra empresa de red: examina datos técnicos del navegador o del teléfono, como su configuración y su dirección de internet, y nos dice si se ha superado.',
   'privacy.collect.other':
     'Cuando nos escribes: tu correo electrónico y lo que escribiste. Cuando envías o respondes un aviso de derechos de autor: lo que contiene el aviso, incluidos tu nombre, tu dirección, tu número de teléfono y tu correo electrónico, y una versión codificada de la dirección de internet desde la que se envió. Cuando la app falla: la versión de la app y del sistema y qué salió mal, sin datos que te identifiquen.',
   'privacy.collect.guest':
@@ -4126,7 +4128,8 @@ export const es: Catalogue = {
     'Un padre o una madre puede ver el aprendizaje de su hijo, descargar todos sus datos y eliminar el perfil en cualquier momento desde la app; al eliminarlo se borra a la vez todo lo relativo al niño y se deja de recoger cualquier dato. Un perfil infantil que no se usa durante 12 meses se elimina, después de avisar por correo al padre o la madre un mes antes, y un padre o una madre que elimina su propia cuenta elimina también los perfiles de sus hijos. Después de eliminar un perfil infantil no se guarda nada de lo que hizo el niño, salvo un registro de que el padre o la madre dio o retiró su consentimiento, sin el nombre ni la fecha de nacimiento del niño, durante tres años. Las preguntas o solicitudes sobre los datos de un niño pueden enviarse a la dirección de correo o al número de teléfono que aparecen al principio de esta página.',
   'privacy.processors.lead': 'Unas pocas empresas trabajan para Hevalo y solo pueden usar datos personales siguiendo nuestras instrucciones:',
   'privacy.processors.hosting': 'nuestra empresa de alojamiento, que gestiona nuestros servidores y nuestra base de datos en Estados Unidos;',
-  'privacy.processors.network': 'una empresa de red que sirve la web y almacena las imágenes y las grabaciones, en servidores de todo el mundo;',
+  'privacy.processors.network':
+    'una empresa de red que sirve la web, almacena las imágenes y las grabaciones y hace la comprobación que frena los registros automáticos, en servidores de todo el mundo;',
   'privacy.processors.email': 'una empresa de correo que envía nuestros correos y recibe los que nos envían, en Estados Unidos;',
   'privacy.processors.push': 'los servicios que entregan las notificaciones a los teléfonos, en Estados Unidos; una notificación de un mensaje lleva quién lo escribió y sus primeras palabras;',
   'privacy.processors.ai': 'la empresa de IA cuyo servicio revisa las imágenes, en Estados Unidos, a la que solo se envía la imagen.',
@@ -4466,6 +4469,9 @@ export const es: Catalogue = {
   'error.code.learnFirst': 'Termina primero una lección o una práctica y luego recoge la recompensa de hoy.',
   'error.code.passwordBreached': 'Esta contraseña ha aparecido en una filtración de datos, así que no es segura. Elige otra.',
   'error.code.captchaRequired': 'Ha habido varios intentos fallidos de inicio de sesión. Por seguridad, espera unos minutos y vuelve a intentarlo, o restablece tu contraseña.',
+  'auth.challenge.login': 'Por tu seguridad, primero comprobamos rápidamente que eres una persona. Después, vuelve a iniciar sesión.',
+  'auth.challenge.failed':
+    'La comprobación de seguridad no ha salido bien. Revisa tu conexión o permite hevalo.app en tu bloqueador de contenido y vuelve a intentarlo.',
   'error.code.age16Required': 'Solo las personas de 16 años o más pueden añadir esta etiqueta.',
   'error.code.lockedFor': 'Ha habido varios intentos fallidos de inicio de sesión. Por seguridad, espera alrededor de {duration} y vuelve a intentarlo, o restablece tu contraseña.',
   'error.code.wrongPassword': 'Tu contraseña actual no es correcta.',

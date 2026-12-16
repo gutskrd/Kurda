@@ -76,7 +76,6 @@ export function StampRing<T extends RingItem>({
   onFront,
   width,
   dir,
-  ready,
   words,
   face,
   back,
@@ -89,8 +88,6 @@ export function StampRing<T extends RingItem>({
   onFront: (index: number) => void;
   width: number;
   dir: 'ltr' | 'rtl';
-  /** False while the list may still grow, so the stamps wait unseen rather than rearrange in view. */
-  ready: boolean;
   words: RingWords;
   /** A stamp's face, at the ring's width; `front` says it is the one facing the reader. */
   face: (item: T, front: boolean) => React.ReactNode;
@@ -406,7 +403,7 @@ export function StampRing<T extends RingItem>({
       <div className="gp-ring-view">
         <div
           ref={stage}
-          className={`gp-ring-stage${ready ? ' is-ready' : ''}`}
+          className="gp-ring-stage"
           style={stageStyle}
           onPointerDown={onPointerDown}
           onPointerMove={onPointerMove}

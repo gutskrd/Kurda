@@ -3615,6 +3615,8 @@ export const tr: Catalog = {
   'error.code.noPassword': 'Hesabının henüz bir parolası yok.',
   'error.code.passwordBreached': 'Bu parola bir veri sızıntısında ortaya çıktı, bu yüzden güvenli değil. Başka bir parola seç.',
   'error.code.captchaRequired': 'Birkaç başarısız giriş denemesi oldu. Güvenliğin için birkaç dakika bekleyip tekrar dene ya da parolanı sıfırla.',
+  'auth.challenge.login': 'Güvenliğin için önce insan olduğunu kısaca doğruluyoruz. Ardından yeniden giriş yap.',
+  'auth.challenge.failed': 'Güvenlik kontrolü tamamlanamadı. Bağlantını kontrol et, sonra yeniden dene.',
   'error.code.age16Required': 'Bu etiketi yalnızca 16 yaşında veya daha büyük kişiler ekleyebilir.',
   'error.code.lockedMinute': 'Birkaç başarısız giriş denemesi oldu. Güvenliğin için yaklaşık bir dakika bekleyip tekrar dene ya da parolanı sıfırla.',
   'error.code.lockedMinutes': 'Birkaç başarısız giriş denemesi oldu. Güvenliğin için yaklaşık {count} dakika bekleyip tekrar dene ya da parolanı sıfırla.',

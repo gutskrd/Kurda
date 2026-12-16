@@ -8,6 +8,8 @@ import { StepFlow, type FlowStep } from '../../auth/guide/StepFlow';
 import { SkyFlow } from '../../welcome/SkySheet';
 import { FIELD_ERROR_COPY, FIELD_ERROR_VARS, cleanEmail, validateEmail } from '../../auth/validators';
 import { useI18n } from '../../i18n/I18nContext';
+import { useTheme } from '../../theme/ThemeProvider';
+import { useChallenge } from '../../auth/challenge/useChallenge';
 import type { AuthStackParamList } from '../../navigation/authStack';
 import { spacing } from '../../theme/tokens';
 import { LinkText } from './AuthForm';
@@ -31,7 +33,8 @@ export function ForgotPasswordScreen({ navigation, route }: Props) {
  *
  * The confirmation step shows the address as typed so a typo can be caught, with the chevron going back to fix it.
  * It says "if an account exists" so it never reveals whether one does. A request that never reached the server
- * stays on the question and says why.
+ * stays on the question and says why, and so does one the human check (auth/challenge) could not vouch for, as the
+ * server then sends nothing.
  */
 export function ForgotPasswordForm({
   email: initialEmail,
@@ -47,6 +50,8 @@ export function ForgotPasswordForm({
 }) {
   const { requestPasswordReset } = useAuth();
   const { t } = useI18n();
+  const { scheme } = useTheme();
+  const challenge = useChallenge('reset', { dark: sky || scheme === 'dark' });
   const [email, setEmail] = useState(initialEmail ?? '');
 
   const steps: FlowStep[] = [
@@ -60,21 +65,27 @@ export function ForgotPasswordForm({
         return why ? t(FIELD_ERROR_COPY[why], FIELD_ERROR_VARS) : null;
       },
       commit: async () => {
-        const failure = await requestPasswordReset(cleanEmail(email));
-        return failure ? { ok: false, error: failure } : { ok: true };
+        const captchaToken = await challenge.token();
+        const failure = await requestPasswordReset(cleanEmail(email), captchaToken ?? undefined);
+        challenge.spend();
+        if (failure) return { ok: false, error: failure };
+        return challenge.present && !captchaToken ? { ok: false, error: t('auth.challenge.failed') } : { ok: true };
       },
       render: (tools) => (
-        <GuideField
-          tools={tools}
-          value={email}
-          onChangeText={setEmail}
-          label={t('auth.email')}
-          keyboardType="email-address"
-          complete="email"
-          placeholder="you@example.com"
-          last
-          testID="email"
-        />
+        <View>
+          <GuideField
+            tools={tools}
+            value={email}
+            onChangeText={setEmail}
+            label={t('auth.email')}
+            keyboardType="email-address"
+            complete="email"
+            placeholder="you@example.com"
+            last
+            testID="email"
+          />
+          {challenge.view}
+        </View>
       ),
       footer: onBackToLogin ? <LinkText label={t('auth.reset.backToLogin')} onPress={() => onBackToLogin(cleanEmail(email))} /> : undefined,
     },

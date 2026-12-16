@@ -4075,6 +4075,8 @@ export const de: Catalogue = {
     'Dein Lernen: Lektionen, Antworten, XP, Serien, Abzeichen, Spielergebnisse und dein Garten, und wann du zuletzt aktiv warst – das sehen deine Freunde als „online“.',
   'privacy.collect.security':
     'Damit Konten sicher bleiben: eine zufällige Kennung für jeden Browser und jedes Handy, auf dem du dich anmeldest, einen Namen dafür, den wir vom Browser oder Handy übernehmen (etwa „Chrome unter Windows“), sein Mitteilungs-Token, wenn du Mitteilungen erlaubst, sowie Zeitpunkt, Internetadresse und Land jeder Anmeldung. Solange du angemeldet bist, notieren wir außerdem einmal am Tag eine unkenntlich gemachte Form (einen Hash) des Netzwerks, das du nutzt, um Konten zu erkennen, die übernommen oder zum Schummeln geteilt werden.',
+  'privacy.collect.challenge':
+    'Wenn du ein Konto erstellst, ein neues Passwort anforderst oder eine Urheberrechtsmeldung sendest, und nach mehreren fehlgeschlagenen Anmeldungen bestätigt eine kurze automatische Prüfung, dass ein Mensch da ist und kein Programm. Sie wird von unserem Netzwerkunternehmen durchgeführt: Es prüft technische Merkmale des Browsers oder Handys, etwa Einstellungen und Internetadresse, und teilt uns mit, ob die Prüfung bestanden wurde.',
   'privacy.collect.other':
     'Wenn du uns schreibst: deine E-Mail-Adresse und was du geschrieben hast. Wenn du eine Urheberrechtsmeldung schickst oder darauf antwortest: den Inhalt der Meldung, darunter deinen Namen, deine Anschrift, Telefonnummer und E-Mail-Adresse, und eine unkenntlich gemachte Form der Internetadresse, von der sie kam. Wenn die App abstürzt: die Version von App und System und was schiefgelaufen ist – ohne Angaben dazu, wer du bist.',
   'privacy.collect.guest':
@@ -4136,7 +4138,8 @@ export const de: Catalogue = {
     'Ein Elternteil kann in der App jederzeit den Lernfortschritt seines Kindes sehen, alle Daten des Kindes herunterladen und das Profil löschen; das Löschen entfernt alles über das Kind auf einmal, und danach wird nichts mehr erhoben. Ein Kinderprofil, das 12 Monate nicht genutzt wurde, wird gelöscht, nachdem wir dem Elternteil einen Monat vorher eine E-Mail geschickt haben, und wer als Elternteil das eigene Konto löscht, löscht damit auch die Profile seiner Kinder. Nach dem Löschen eines Kinderprofils bleibt nichts von dem erhalten, was das Kind getan hat, außer einem Nachweis, dass das Elternteil eingewilligt oder die Einwilligung widerrufen hat, ohne Namen oder Geburtsdatum des Kindes, für drei Jahre. Fragen oder Anliegen zu den Daten eines Kindes kannst du an die E-Mail-Adresse oder Telefonnummer oben auf dieser Seite richten.',
   'privacy.processors.lead': 'Einige wenige Unternehmen arbeiten für Hevalo und dürfen personenbezogene Daten nur nach unseren Weisungen verwenden:',
   'privacy.processors.hosting': 'unser Hosting-Anbieter, der unsere Server und unsere Datenbank betreibt, in den Vereinigten Staaten;',
-  'privacy.processors.network': 'ein Netzwerkunternehmen, das die Website ausliefert und Bilder und Aufnahmen speichert, auf Servern in aller Welt;',
+  'privacy.processors.network':
+    'ein Netzwerkunternehmen, das die Website ausliefert, Bilder und Aufnahmen speichert und die Prüfung gegen automatische Anmeldungen durchführt, auf Servern in aller Welt;',
   'privacy.processors.email': 'ein E-Mail-Unternehmen, das unsere E-Mails verschickt und die an uns gesendeten E-Mails empfängt, in den Vereinigten Staaten;',
   'privacy.processors.push': 'die Dienste, die Mitteilungen auf Handys zustellen, in den Vereinigten Staaten; eine Mitteilung zu einer Nachricht enthält, wer sie geschrieben hat, und ihre ersten Worte;',
   'privacy.processors.ai': 'das KI-Unternehmen in den Vereinigten Staaten, dessen Dienst Bilder prüft und das nur das Bild bekommt.',
@@ -4472,6 +4475,9 @@ export const de: Catalogue = {
   'error.code.learnFirst': 'Schließ zuerst eine Lektion oder eine Übung ab, dann hol dir die Belohnung von heute.',
   'error.code.passwordBreached': 'Dieses Passwort ist in einem Datenleck aufgetaucht und daher nicht sicher. Wähle ein anderes.',
   'error.code.captchaRequired': 'Es gab mehrere fehlgeschlagene Anmeldeversuche. Warte zur Sicherheit ein paar Minuten und versuche es dann erneut, oder setze dein Passwort zurück.',
+  'auth.challenge.login': 'Zu deiner Sicherheit prüfen wir kurz, ob du ein Mensch bist. Melde dich danach noch einmal an.',
+  'auth.challenge.failed':
+    'Die Sicherheitsprüfung hat nicht geklappt. Prüfe deine Verbindung oder erlaube hevalo.app in deinem Inhaltsblocker und versuche es dann noch einmal.',
   'error.code.age16Required': 'Nur Personen ab 16 Jahren können diesen Tag hinzufügen.',
   'error.code.lockedFor': 'Es gab mehrere fehlgeschlagene Anmeldeversuche. Warte zur Sicherheit etwa {duration} und versuche es dann erneut, oder setze dein Passwort zurück.',
   'error.code.wrongPassword': 'Dein aktuelles Passwort stimmt nicht.',

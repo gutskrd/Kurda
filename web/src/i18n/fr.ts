@@ -4057,6 +4057,8 @@ export const fr: Catalogue = {
     'Ton apprentissage : leçons, réponses, XP, séries, badges, résultats de parties et ton jardin, ainsi que le moment de ta dernière activité, qui permet à tes amis de voir si tu es « en ligne ».',
   'privacy.collect.security':
     'Pour protéger les comptes : un identifiant aléatoire pour chaque navigateur ou téléphone sur lequel tu te connectes, un nom pour cet appareil tiré du navigateur ou du téléphone (comme « Chrome sur Windows »), son jeton de notifications si tu autorises les notifications, ainsi que la date et l’heure, l’adresse internet et le pays de chaque connexion. Tant que tu es connecté, nous notons aussi une fois par jour une forme brouillée (hachée) du réseau que tu utilises, pour repérer les comptes piratés ou partagés pour tricher.',
+  'privacy.collect.challenge':
+    'Quand tu crées un compte, demandes un nouveau mot de passe ou envoies une notification de droit d’auteur, et après plusieurs connexions échouées, une courte vérification automatique confirme qu’une personne est bien là, et non un programme. Notre prestataire réseau s’en charge : il examine des caractéristiques techniques du navigateur ou du téléphone, comme ses réglages et son adresse internet, et nous indique si la vérification a réussi.',
   'privacy.collect.other':
     'Quand tu nous écris : ton adresse e-mail et ce que tu as écrit. Quand tu envoies une notification de droit d’auteur ou que tu y réponds : le contenu de la notification, y compris ton nom, ton adresse, ton numéro de téléphone et ton adresse e-mail, ainsi qu’une forme brouillée de l’adresse internet d’où elle provient. Quand l’app plante : la version de l’app et du système et ce qui s’est mal passé, sans ton identité.',
   'privacy.collect.guest':
@@ -4120,7 +4122,7 @@ export const fr: Catalogue = {
   'privacy.processors.lead': 'Quelques entreprises travaillent pour Hevalo et ne peuvent utiliser des données personnelles que sur nos instructions :',
   'privacy.processors.hosting': 'notre hébergeur, qui fait tourner nos serveurs et notre base de données aux États-Unis ;',
   'privacy.processors.network':
-    'un prestataire réseau qui diffuse le site et stocke les images et les enregistrements, sur des serveurs répartis dans le monde entier ;',
+    'un prestataire réseau qui diffuse le site, stocke les images et les enregistrements, et assure la vérification qui écarte les inscriptions automatiques, sur des serveurs répartis dans le monde entier ;',
   'privacy.processors.email': 'un prestataire d’e-mail qui envoie nos e-mails et reçoit ceux qu’on nous envoie, aux États-Unis ;',
   'privacy.processors.push': 'les services qui acheminent les notifications vers les téléphones, aux États-Unis ; une notification de message indique qui l’a écrit et ses premiers mots ;',
   'privacy.processors.ai': 'l’entreprise d’IA dont le service vérifie les images, aux États-Unis, et qui ne reçoit que l’image.',
@@ -4459,6 +4461,9 @@ export const fr: Catalogue = {
   'error.code.learnFirst': 'Termine d’abord une leçon ou un entraînement, puis récupère la récompense du jour.',
   'error.code.passwordBreached': 'Ce mot de passe est apparu dans une fuite de données, il n’est donc pas sûr. Choisis-en un autre.',
   'error.code.captchaRequired': 'Il y a eu plusieurs tentatives de connexion échouées. Par sécurité, attends quelques minutes puis réessaie, ou réinitialise ton mot de passe.',
+  'auth.challenge.login': 'Pour ta sécurité, on vérifie d’abord rapidement que tu es bien une personne. Reconnecte-toi ensuite.',
+  'auth.challenge.failed':
+    'La vérification de sécurité n’a pas abouti. Vérifie ta connexion ou autorise hevalo.app dans ton bloqueur de contenu, puis réessaie.',
   'error.code.age16Required': 'Seules les personnes de 16 ans ou plus peuvent ajouter cette étiquette.',
   'error.code.lockedFor': 'Il y a eu plusieurs tentatives de connexion échouées. Par sécurité, attends environ {duration} puis réessaie, ou réinitialise ton mot de passe.',
   'error.code.wrongPassword': 'Ton mot de passe actuel n’est pas le bon.',

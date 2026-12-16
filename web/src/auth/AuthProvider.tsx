@@ -28,6 +28,8 @@ interface RegisterInput {
   /** Asked on the form with no default; the server refuses under 13. */
   birthYear: number;
   birthMonth: number;
+  /** The human check's one-use token (auth/useChallenge.tsx), when the site shows one. */
+  captchaToken?: string;
 }
 
 /** Why a sign-in or sign-up was refused: the message, the server's code, and the field it concerns, if any. */
@@ -45,10 +47,11 @@ interface AuthContextValue {
    * Resolves to the refusal, or null on success. The code lets a paused sign-in offer a new password; the field lets
    * the form show the problem there (auth/fieldProblem.ts).
    */
-  login(email: string, password: string, remember: boolean): Promise<AuthRefusal | null>;
+  login(email: string, password: string, remember: boolean, captchaToken?: string): Promise<AuthRefusal | null>;
   /** Resolves to the refusal, or null on success. The code matters because UNDER_MINIMUM_AGE replaces the form. */
   register(input: RegisterInput): Promise<AuthRefusal | null>;
-  requestPasswordReset(email: string): Promise<void>;
+  /** Resolves once Hevalo has the request; it answers alike whether or not the address has an account. */
+  requestPasswordReset(email: string, captchaToken?: string): Promise<void>;
   logout(): Promise<void>;
   /** Re-fetches the profile, such as after editing it elsewhere. */
   refreshUser(): Promise<void>;
@@ -182,10 +185,16 @@ export function AuthProvider({ children }: { children: ReactNode }): React.JSX.E
     status,
     user,
     client,
-    login: async (email, password, remember) => {
+    login: async (email, password, remember, captchaToken) => {
       // The device name is what Settings lists this session under. Without "remember", the server keeps the session
       // for a day rather than a month, as this browser forgets it when the window closes.
-      const res = await client.post<AuthPayload>('/auth/login', { email, password, deviceName: thisDeviceName(), remember });
+      const res = await client.post<AuthPayload>('/auth/login', {
+        email,
+        password,
+        deviceName: thisDeviceName(),
+        remember,
+        ...(captchaToken ? { captchaToken } : {}),
+      });
       if (!res.ok) {
         // A suspended account gets the suspension screen, not a message under the form.
         const suspended = suspensionOf(res.error);
@@ -202,8 +211,8 @@ export function AuthProvider({ children }: { children: ReactNode }): React.JSX.E
       applyAuth(res.data, true);
       return null;
     },
-    requestPasswordReset: async (email) => {
-      await client.post('/auth/request-password-reset', { email });
+    requestPasswordReset: async (email, captchaToken) => {
+      await client.post('/auth/request-password-reset', { email, ...(captchaToken ? { captchaToken } : {}) });
     },
     logout: async () => {
       // End the session on the server too. Not awaited: the token is read before this returns, and signing out must

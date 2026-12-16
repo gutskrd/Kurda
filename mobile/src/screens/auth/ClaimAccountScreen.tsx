@@ -22,6 +22,7 @@ import { AppleButton, GoogleButton, ProviderNote, useSocialSignIn } from './Soci
 import { useI18n } from '../../i18n/I18nContext';
 import { AgreeLine } from '../../legal/links';
 import { useDirection } from '../../reports/direction';
+import { useChallenge } from '../../auth/challenge/useChallenge';
 
 /**
  * A guest claiming their account: the sign-up steps (signUpSteps) over the app, posting `claimAccount`, so the
@@ -33,7 +34,7 @@ import { useDirection } from '../../reports/direction';
  * choice (SocialSignIn), which also claims the guest account (api/src/auth/oauth.ts).
  *
  * Refusals match sign-up's. Under 13 the account cannot be claimed and the guest cannot keep using it either, so
- * the session ends and the explanation takes over.
+ * the session ends and the explanation takes over. The human check runs on the review step, as at sign-up.
  */
 export function ClaimAccountScreen({
   onExit,
@@ -52,6 +53,7 @@ export function ClaimAccountScreen({
   const { colors } = useTheme();
   const dir = useDirection();
   const { t, locale } = useI18n();
+  const challenge = useChallenge('claim');
   const [username, setUsername] = useState(user?.username ?? '');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -191,12 +193,15 @@ export function ClaimAccountScreen({
       says: t('guide.claim.terms.says'),
       action: t('guest.createAccount'),
       render: () => (
-        <AnswerSummary
-          rows={[
-            { label: t('auth.username'), value: chosenName },
-            { label: t('auth.email'), value: cleanEmail(email) },
-          ]}
-        />
+        <View>
+          <AnswerSummary
+            rows={[
+              { label: t('auth.username'), value: chosenName },
+              { label: t('auth.email'), value: cleanEmail(email) },
+            ]}
+          />
+          {challenge.view}
+        </View>
       ),
       // Terms and privacy links: agreed as a guest, and again as the account's owner.
       footer: <AgreeLine style={styles.terms} />,
@@ -204,6 +209,7 @@ export function ClaimAccountScreen({
         if (age === null) return { ok: false, error: t('guide.register.age.required'), at: 'age' };
         if (month === null) return { ok: false, error: t('guide.register.month.required'), at: 'month' };
         setMayHaveAccount(false);
+        const captchaToken = await challenge.token();
         const error = await claimAccount({
           email: cleanEmail(email),
           // Keeping the generated name is not a change to send.
@@ -212,8 +218,11 @@ export function ClaimAccountScreen({
           locale,
           birthYear: birthYearFrom(age, month),
           birthMonth: month,
+          ...(captchaToken ? { captchaToken } : {}),
         });
         if (!error) return { ok: true };
+        challenge.spend();
+        if (error.code === 'SIGNUP_REJECTED' && challenge.present && !captchaToken) return { ok: false, error: t('auth.challenge.failed') };
         if (error.code === 'UNDER_MINIMUM_AGE') {
           await logout();
           void stopForAge('refused');

@@ -27,6 +27,7 @@ const SECTIONS: ReadonlyArray<DocSection> = [
           'privacy.collect.content',
           'privacy.collect.learning',
           'privacy.collect.security',
+          'privacy.collect.challenge',
           'privacy.collect.other',
           'privacy.collect.guest',
           'privacy.collect.sources',
