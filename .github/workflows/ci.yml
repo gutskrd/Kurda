@@ -107,6 +107,8 @@ jobs:
         with:
           context: .
           push: false
+          build-args: |
+            NODE_IMAGE=public.ecr.aws/docker/library/node:22-alpine
       - run: docker compose config -q
 
   # Runs migrations against a throwaway Postgres and enforces migration
@@ -115,9 +117,11 @@ jobs:
     needs: changes
     if: contains(needs.changes.outputs.packages, 'api')
     runs-on: ubuntu-latest
+    # The official images come from their public mirror: Docker Hub refused
+    # shared runners on 2026-12-16 ("too many failed login attempts").
     services:
       postgres:
-        image: postgres:16
+        image: public.ecr.aws/docker/library/postgres:16
         env:
           POSTGRES_PASSWORD: postgres
           POSTGRES_DB: kurda_test
@@ -129,7 +133,7 @@ jobs:
           --health-timeout 5s
           --health-retries 10
       redis:
-        image: redis:7
+        image: public.ecr.aws/docker/library/redis:7
         ports:
           - 6379:6379
         options: >-
@@ -168,9 +172,14 @@ jobs:
           # initialize its backend under it even with /data world-writable
           # ("FATAL Unable to initialize backend: file access denied"). On a
           # throwaway service container that costs nothing.
+          #
+          # From Chainguard's own registry first, since Docker Hub can refuse
+          # shared runners; Docker Hub's copy stays as the fallback.
+          image=cgr.dev/chainguard/minio
+          docker pull -q "$image" || { image=chainguard/minio; docker pull -q "$image"; }
           docker run -d --name minio --user 0 -p 9000:9000 \
             -e MINIO_ROOT_USER=minioadmin -e MINIO_ROOT_PASSWORD=minioadmin \
-            chainguard/minio server /data
+            "$image" server /data
           for i in $(seq 1 20); do
             curl -sf http://localhost:9000/minio/health/live && break
             sleep 1

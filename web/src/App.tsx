@@ -21,6 +21,7 @@ import { FriendCodeLink } from './profile/FriendCodeLink';
 import { SuspensionGate } from './reports/SuspensionGate';
 // The screen shown in place of the app while Hevalo is taken offline from the admin console.
 import { MaintenanceGate } from './maintenance/MaintenanceGate';
+import { RegionGate } from './region/RegionGate';
 // Parental controls: the usage beat for a supervised teen, and the pause screen while Hevalo rests.
 import { PauseGate, SupervisionProvider } from './parental/Supervision';
 import { ProfileModalProvider } from './profile/ProfileModal';
@@ -451,6 +452,8 @@ export function AppTree({ Router }: { Router: (props: { children: React.ReactNod
       <RoadDraftApplier />
       <RealtimeProvider>
       <Router>
+        {/* Outside everything: where Hevalo is not offered, only the legal pages open (region/). */}
+        <RegionGate>
         <ProfileModalProvider>
         {/* Inside the router: it reads the URL to know which chat is open. */}
         <MessagesProvider>
@@ -482,6 +485,7 @@ export function AppTree({ Router }: { Router: (props: { children: React.ReactNod
         </MaintenanceGate>
         </MessagesProvider>
         </ProfileModalProvider>
+        </RegionGate>
       </Router>
       </RealtimeProvider>
     </AuthProvider>

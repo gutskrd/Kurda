@@ -17,6 +17,7 @@ import { GAME_NAMES } from '@kurda/shared/src/games/names';
 import { parseWinLink, winCardPath, winLinkLocale, winLinkUrl, type WinLink } from '@kurda/shared/src/win-link';
 import { winWords } from '@kurda/shared/src/win-words';
 import type { AppLocale } from '@kurda/shared/src/locales';
+import { CLOSED_REGION_META, isClosedRegion } from '@kurda/shared/src/regions';
 
 /*
  * The two Workers runtime types this file uses, declared here because @cloudflare/workers-types replaces the DOM lib
@@ -593,8 +594,12 @@ async function respond(request: Request, env: Env): Promise<Response> {
     return sitemap(env.API_ORIGIN ?? DEFAULT_API, url.origin);
   }
 
-  // The asset binding answers everything else; this only rewrites what comes back.
-  const assets = await env.ASSETS.fetch(request);
+  const closed = isClosedRegion(visitorCountry(request));
+  /*
+   * The asset binding answers everything else; this only rewrites what comes back. A visitor from a closed country is
+   * never told a page they kept from before is still good, since that copy is the page and not the notice.
+   */
+  const assets = await env.ASSETS.fetch(closed ? unconditional(request) : request);
 
   if (request.method !== 'GET') return assets;
 
@@ -604,7 +609,41 @@ async function respond(request: Request, env: Env): Promise<Response> {
   // The dictionary's pages are files of their own, answered as they are.
   const dictionary = dictionaryOf(url.pathname);
   if (dictionary) return ferheng(assets, url, env, dictionary);
+  if (closed) return forClosedRegion(assets);
   return pageFor(url, env, url.pathname === '/' ? assets : await withoutFront(assets));
+}
+
+/** The visitor's country as the edge read it, or null; a local run has none. */
+function visitorCountry(request: Request): string | null {
+  const country = (request as Request & { cf?: { country?: unknown } }).cf?.country;
+  return typeof country === 'string' ? country : null;
+}
+
+/** `request` without the questions that let the asset binding answer "unchanged". */
+function unconditional(request: Request): Request {
+  const headers = new Headers(request.headers);
+  headers.delete('if-none-match');
+  headers.delete('if-modified-since');
+  return new Request(request, { headers });
+}
+
+/** What tells the app to show its closed-country notice in place of itself (web/src/region/closed.ts). */
+const CLOSED_MARK = `<meta name="${CLOSED_REGION_META}" content="closed" />`;
+
+/**
+ * The shell for a visitor from a country Hevalo is not offered in (shared/src/regions.ts): marked, so the app shows its
+ * notice, without the front page drawn into it, out of search, and kept by no shared cache, since the same address
+ * answers everyone else with the page itself.
+ */
+async function forClosedRegion(shell: Response): Promise<Response> {
+  const html = await (await withoutFront(shell)).text();
+  const marked = html.includes('</head>') ? html.replace('</head>', `${CLOSED_MARK}</head>`) : `${CLOSED_MARK}${html}`;
+  const out = new Response(marked, shell);
+  out.headers.delete('content-length');
+  out.headers.delete('etag');
+  out.headers.set('cache-control', 'private, no-store');
+  out.headers.set('x-robots-tag', 'noindex');
+  return out;
 }
 
 /** How scripts/prerender.ts marks the front page it draws into the shell, so it can be found and taken out again. */
@@ -691,4 +730,5 @@ export const __test = {
   notFound,
   SITE_HEADERS,
   withoutFront,
+  forClosedRegion,
 };

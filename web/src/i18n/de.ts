@@ -466,11 +466,9 @@ export const de: Catalogue = {
   'terms.notices.body':
     'Jeder kann uns auf etwas bei Hevalo hinweisen, das er für illegal hält, auch ohne Konto. Lernende können es in der App melden. Alle anderen können an die Adresse für Lernende unter „So erreichst du uns“ schreiben und dabei angeben, wo es zu finden ist und warum es illegal ist, ihren Namen und ihre E-Mail-Adresse sowie, dass sie in gutem Glauben davon ausgehen, dass ihre Angaben richtig und vollständig sind; wer Darstellungen sexuellen Kindesmissbrauchs meldet, muss weder Namen noch E-Mail-Adresse angeben. Für Urheberrechtsverletzungen nutze die Seite Urheberrecht. Wir bestätigen den Eingang einer Meldung, entscheiden sorgfältig und ohne Verzögerung, teilen der meldenden Person mit, wie wir entschieden haben und ob das automatisch geschah, und sagen der Person, die es gepostet hat, warum. Erfahren wir von einer Gefahr für das Leben oder die Sicherheit eines Menschen, informieren wir die Polizei.',
   'terms.notices.link': 'Zur Seite Urheberrecht',
-  'terms.uk.title': 'Wenn du im Vereinigten Königreich lebst',
-  'terms.uk.protect':
-    'Hevalo hält sich an den britischen Online Safety Act. Jedes Jahr bewerten wir, welche Risiken durch illegale Inhalte und welche Gefahren für Kinder es auf Hevalo gibt, und wir schützen alle durch die Regeln oben, die Prüfungen unter „Wie wir Hevalo sicher halten“ und Menschen, die Gemeldetes prüfen. Für alle unter 18 gelten strengere Einstellungen: Ihr Profil ist nie öffentlich, Fremde können sie nicht finden und ihnen keine Freundschaftsanfragen schicken, nur Freunde können ihnen schreiben, Kontaktdaten in ihren Chats werden zurückgehalten, und Briefe und Lernkreise mit Menschen, die keine Freunde sind, bleiben in ihrer Altersgruppe. Ein Kind unter 13 mit einem Kinderprofil kann niemandem schreiben.',
-  'terms.uk.report':
-    'Alle können Inhalte melden, die sie für illegal oder für Kinder schädlich halten, in der App oder per E-Mail an die Adresse für Lernende unter „So erreichst du uns“. Auf demselben Weg oder unter Kontostatus kannst du dich bei uns beschweren: über Inhalte, darüber, wie wir mit einer Meldung umgegangen sind, über Maßnahmen gegen deine Inhalte oder dein Konto, über unsere automatischen Prüfungen oder wenn du meinst, dass wir unsere Pflichten nach diesem Gesetz nicht erfüllen. Jede Beschwerde liest ein Mensch, und wir sagen dir, was wir entschieden haben und wie es weitergeht. Dein Recht, vor Gericht zu gehen, bleibt davon unberührt.',
+  'terms.regions.title': 'Wo es Hevalo gibt',
+  'terms.regions.body':
+    'Im Vereinigten Königreich gibt es Hevalo vorerst nicht. Von dort aus kannst du kein Konto anlegen, und die Website zeigt statt der App einen Hinweis; diese Nutzungsbedingungen und unsere Datenschutzerklärung kannst du weiterhin lesen. Hast du schon früher ein Konto angelegt, schreib an die Adresse für Lernende unter „So erreichst du uns“, wenn du eine Kopie deiner Daten möchtest oder dein Konto löschen willst.',
   'terms.moderationHow':
     'Wir sagen dir, was wir getan haben, um welche Regel es ging, warum, und ob automatisch entschieden wurde. Innerhalb von sechs Monaten kannst du unter Kontostatus eine Überprüfung beantragen: Ein Mensch, der die erste Entscheidung nicht getroffen hat, schaut noch einmal hin, und wir teilen dir das Ergebnis mit. Auf demselben Weg oder indem du uns schreibst, kannst du dich beschweren – über eine Entscheidung, darüber, wie wir mit deiner Meldung umgegangen sind, oder über unsere automatischen Prüfungen; ein Mensch liest jede Beschwerde und antwortet. Du kannst eine Entscheidung auch vor Gericht bringen.',
   'terms.repeat.title': 'Wiederholtes Kopieren',
@@ -1278,6 +1276,10 @@ export const de: Catalogue = {
   'maintenance.message': 'Wir arbeiten an Hevalo und sind bald wieder da. Dein Fortschritt, deine Serie und dein Zêr sind sicher.',
   'maintenance.backBy': 'Bis {time} wieder da',
   'maintenance.polling': 'Wir prüfen alle {count} Sekunden erneut.',
+  'region.title': 'Hevalo ist dort, wo du gerade bist, noch nicht verfügbar',
+  'region.message': 'Wir hoffen, später auch dort zu starten. Unsere Datenschutzerklärung und unsere Nutzungsbedingungen kannst du trotzdem lesen.',
+  'region.account': 'Du hast schon ein Konto? Schreib uns, wenn du eine Kopie deiner Daten möchtest oder dein Konto löschen willst.',
+  'region.legal': 'Rechtliches',
   'notify.reportOutcome.title': 'Zu deiner Meldung',
   'notify.sanction.title': 'Eine Entscheidung über dein Konto',
   'notify.sanction.until': '{what} bis {time}',
@@ -3841,7 +3843,7 @@ export const de: Catalogue = {
   'legal.contents': 'Auf dieser Seite',
   'reconsent.title': 'Wir haben unsere Nutzungsbedingungen und unsere Datenschutzerklärung aktualisiert',
   'reconsent.body':
-    'Sie sagen jetzt, wie Jugendliche in Chats, Briefen, Ligen und Mitteilungen geschützt werden, was unsere Sicherheitsprüfungen tun, wie lange wir Beweise und die Protokolle unseres Teams aufbewahren und wie man im Vereinigten Königreich Inhalte meldet und sich beschwert. Bitte lies sie und stimme zu, um Hevalo weiter zu nutzen.',
+    'Sie sagen jetzt, wie Jugendliche in Chats, Briefen, Ligen und Mitteilungen geschützt werden, was unsere Sicherheitsprüfungen tun, wie lange wir Beweise und die Protokolle unseres Teams aufbewahren und wie man Inhalte meldet und sich beschwert. Bitte lies sie und stimme zu, um Hevalo weiter zu nutzen.',
   'reconsent.agree': 'Zustimmen und weiter',
   'reconsent.leave': 'Ich stimme nicht zu: Konto löschen',
   'reconsent.failed': 'Das hat nicht geklappt. Bitte versuche es erneut.',
@@ -4199,7 +4201,7 @@ export const de: Catalogue = {
   'privacy.control.body':
     'In den Einstellungen kannst du eine Kopie deiner Daten herunterladen, dein Profil und deine Einstellungen ändern und dein Konto löschen; um deine E-Mail-Adresse oder deinen Geburtsmonat zu ändern, schreib uns. Einen Geburtsmonat kann nur unsere Leitung korrigieren, mit einer Begründung, die festgehalten wird; eine Korrektur auf unter 13 schließt das Konto. Außerdem hast du das Recht, Auskunft darüber zu verlangen, was wir über dich gespeichert haben und an wen wir es weitergeben, es berichtigen oder löschen zu lassen, die Verarbeitung einschränken zu lassen, zu widersprechen, deine Daten mitzunehmen und jede Einwilligung zu widerrufen, die du gegeben hast. Schreib an die E-Mail-Adresse oben auf dieser Seite: Wir antworten innerhalb eines Monats.',
   'privacy.control.complain':
-    'Wenn du meinst, dass wir mit deinen Daten falsch umgehen, sag es uns zuerst, dann gehen wir der Sache nach; innerhalb weniger Tage bestätigen wir, dass deine Beschwerde angekommen ist. Du kannst dich auch bei der niederländischen Datenschutzbehörde (Autoriteit Persoonsgegevens) beschweren oder bei der Behörde dort, wo du lebst, etwa beim Information Commissioner’s Office im Vereinigten Königreich.',
+    'Wenn du meinst, dass wir mit deinen Daten falsch umgehen, sag es uns zuerst, dann gehen wir der Sache nach; innerhalb weniger Tage bestätigen wir, dass deine Beschwerde angekommen ist. Du kannst dich auch bei der niederländischen Datenschutzbehörde (Autoriteit Persoonsgegevens) beschweren oder bei der Datenschutzbehörde dort, wo du lebst.',
   'privacy.protect.title': 'Wie wir deine Daten schützen',
   'privacy.protect.body':
     'Verbindungen zu Hevalo sind verschlüsselt, Passwörter werden nur als starke Hashes gespeichert, und nur die wenigen Menschen, die Hevalo betreiben, haben Zugriff auf personenbezogene Daten, jeweils für ihre eigene Aufgabe; das Öffnen einer privaten Nachricht wird immer festgehalten. Gefährdet eine Datenpanne deine Daten, informieren wir dich und die Behörde, wie es das Gesetz verlangt.',

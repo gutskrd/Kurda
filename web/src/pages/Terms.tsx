@@ -87,8 +87,8 @@ export function Terms(): React.JSX.Element {
         </>
       ),
     },
-    // What the UK Online Safety Act asks a service to tell its users: how they and children are kept safe, and how to report and complain.
-    { id: 'uk', title: 'terms.uk.title', body: <DocParagraphs keys={['terms.uk.protect', 'terms.uk.report']} /> },
+    // The countries Hevalo is not offered in (shared/src/regions.ts), and what someone there can still do.
+    { id: 'regions', title: 'terms.regions.title', body: 'terms.regions.body' },
     { id: 'repeat-infringers', title: 'terms.repeat.title', body: 'terms.repeat.body' },
     { title: 'terms.currency.title', body: 'terms.currency.body' },
     // The plans, the free week, the family plan and Hevalo+ as a gift (shared plus.ts, api/src/plus/gift-time.ts).

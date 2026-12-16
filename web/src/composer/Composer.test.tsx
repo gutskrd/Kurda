@@ -788,6 +788,8 @@ describe('a poll, who may reply, and a quote', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Remove poll' }));
     expect(screen.queryByRole('group', { name: 'Poll' })).toBeNull();
     await addPictures(aPicture());
+    // The tools change in the same render as the picture's tile, which can land after the upload has started.
+    await screen.findByRole('button', { name: 'Describe picture 1' });
     expect(uploads).toEqual(['/images/upload']);
     const pollTool = screen.getByRole('button', { name: 'Add a poll' });
     expect(pollTool).toHaveAttribute('aria-disabled', 'true');

@@ -462,11 +462,9 @@ export const tr: Catalogue = {
   'terms.notices.body':
     'Hesabı olmasa bile herkes, Hevalo’da yasa dışı olduğunu düşündüğü bir şeyi bize bildirebilir. Öğrenciler bunu uygulamadan bildirebilir. Diğer herkes, içeriğin nerede olduğunu, neden yasa dışı olduğunu, kendi adını ve e-posta adresini ve söylediklerinin doğru ve eksiksiz olduğuna iyi niyetle inandığını belirterek “Bize nasıl ulaşırsın” bölümünde öğrenciler için verilen adrese yazabilir; çocukların cinsel istismarını içeren materyali bildirmek için ad ve e-posta adresi gerekmez. Telif hakkı için Telif hakkı sayfasını kullan. Bir bildirimi aldığımızı onaylarız, özenle ve gecikmeden karar veririz, gönderene ne karar verdiğimizi ve kararın otomatik olup olmadığını, içeriği paylaşan kişiye de nedenini söyleriz. Birinin hayatına ya da güvenliğine yönelik bir tehditten haberdar olursak polise bildiririz.',
   'terms.notices.link': 'Telif hakkı sayfasına git',
-  'terms.uk.title': 'Birleşik Krallık’ta yaşıyorsan',
-  'terms.uk.protect':
-    'Hevalo, Birleşik Krallık’ın Çevrim İçi Güvenlik Yasası’na (Online Safety Act) uyar. Hevalo’daki yasa dışı içerik risklerini ve çocuklar için zarar risklerini her yıl değerlendiririz; herkesi yukarıdaki kurallarla, “Hevalo’yu nasıl güvende tutuyoruz” bölümündeki kontrollerle ve bildirilenleri inceleyen insanlarla koruruz. 18 yaşından küçük herkesin ayarları daha sıkıdır: profilleri asla herkese açık değildir, yabancılar onları bulamaz ve onlara arkadaşlık isteği gönderemez, onlara yalnızca arkadaşları yazabilir, sohbetlerindeki iletişim bilgileri bekletilir ve arkadaş olmayan kişilerle mektuplar ve öğrenme çemberleri kendi yaş gruplarında kalır. Çocuk profili olan 13 yaşından küçük bir çocuk ise hiç kimseye yazamaz.',
-  'terms.uk.report':
-    'Herkes, yasa dışı ya da çocuklara zararlı bulduğu içeriği uygulamadan ya da “Bize nasıl ulaşırsın” bölümündeki öğrenci adresine yazarak bildirebilir. Aynı yollarla ya da Hesap durumu’ndan bize şikâyette de bulunabilirsin: bir içerik hakkında, bir bildirimi nasıl ele aldığımız hakkında, içeriğine ya da hesabına karşı aldığımız bir önlem hakkında, otomatik kontrollerimiz hakkında ya da bu yasa kapsamındaki görevlerimizi yerine getirmediğimizi düşünüyorsan. Her şikâyeti bir insan okur; sana ne karar verdiğimizi ve bundan sonra ne olacağını söyleriz. Bu, mahkemeye gitme hakkını ortadan kaldırmaz.',
+  'terms.regions.title': 'Hevalo’nun sunulduğu yerler',
+  'terms.regions.body':
+    'Hevalo şimdilik Birleşik Krallık’ta sunulmuyor. Oradan hesap oluşturamazsın ve web sitesi uygulama yerine bir bildirim gösterir; bu koşullar ve Gizlilik Politikamız okunabilir kalır. Daha önce bir hesap oluşturduysan, verilerinin bir kopyası için ya da hesabını silmek için “Bize nasıl ulaşırsın” bölümünde öğrenciler için verilen adrese yaz.',
   'terms.moderationHow':
     'Ne yaptığımızı, bunun hangi kuralla ilgili olduğunu, nedenini ve kararın otomatik olarak verilip verilmediğini sana söyleriz. Altı ay içinde Hesap durumu sayfasından inceleme isteyebilirsin: ilk kararı vermemiş biri yeniden bakar ve sonucu sana bildiririz. Bir karar, şikâyetini nasıl ele aldığımız ya da otomatik kontrollerimiz hakkında da aynı yoldan ya da bize yazarak şikâyette bulunabilirsin; her şikâyeti bir insan okur ve yanıtlar. Bir kararı mahkemeye de taşıyabilirsin.',
   'terms.repeat.title': 'Tekrarlanan kopyalama',
@@ -1272,6 +1270,10 @@ export const tr: Catalogue = {
   'maintenance.message': 'Hevalo üzerinde çalışıyoruz ve yakında geri döneceğiz. İlerlemen, serin ve Zêr’in güvende.',
   'maintenance.backBy': 'Tahmini dönüş: {time}',
   'maintenance.polling': 'Her {count} saniyede bir yeniden kontrol ediyoruz.',
+  'region.title': 'Hevalo bulunduğun yerde henüz kullanılamıyor',
+  'region.message': 'İleride orada da açılmayı umuyoruz. Gizlilik Politikamızı ve Koşullarımızı yine de okuyabilirsin.',
+  'region.account': 'Zaten bir hesabın var mı? Verilerinin bir kopyası için ya da hesabını silmek için bize yaz.',
+  'region.legal': 'Yasal sayfalar',
   'notify.reportOutcome.title': 'Şikâyetin hakkında',
   'notify.sanction.title': 'Hesabınla ilgili bir karar',
   'notify.sanction.until': '{what}: {time} tarihine kadar',
@@ -3824,7 +3826,7 @@ export const tr: Catalogue = {
   'legal.contents': 'Bu sayfada',
   'reconsent.title': 'Kullanım koşullarımızı ve gizlilik politikamızı güncelledik',
   'reconsent.body':
-    'Artık gençlerin sohbetlerde, mektuplarda, liglerde ve bildirimlerde nasıl korunduğunu, güvenlik kontrollerimizin ne yaptığını, kanıtları ve ekip kayıtlarını ne kadar sakladığımızı ve Birleşik Krallık’ta nasıl bildirimde bulunup şikâyet edileceğini anlatıyorlar. Hevalo’yu kullanmaya devam etmek için lütfen oku ve kabul et.',
+    'Artık gençlerin sohbetlerde, mektuplarda, liglerde ve bildirimlerde nasıl korunduğunu, güvenlik kontrollerimizin ne yaptığını, kanıtları ve ekip kayıtlarını ne kadar sakladığımızı ve nasıl bildirimde bulunup şikâyet edileceğini anlatıyorlar. Hevalo’yu kullanmaya devam etmek için lütfen oku ve kabul et.',
   'reconsent.agree': 'Kabul et ve devam et',
   'reconsent.leave': 'Kabul etmiyorum: hesabımı sil',
   'reconsent.failed': 'Bu işlem tamamlanamadı. Lütfen tekrar dene.',
@@ -4184,7 +4186,7 @@ export const tr: Catalogue = {
   'privacy.control.body':
     'Ayarlar’dan verilerinin bir kopyasını indirebilir, profilini ve ayarlarını değiştirebilir ve hesabını silebilirsin; e-posta adresini ya da doğum ayını değiştirmek için bize yaz. Doğum ayını yalnızca en kıdemli yöneticimiz, kayda geçen bir gerekçeyle düzeltebilir; 13 yaşın altına yapılan bir düzeltme hesabı kapatır. Ayrıca hakkında ne tuttuğumuzu ve bunları kimlerle paylaştığımızı sorma, bunları düzelttirme ya da sildirme, nasıl kullandığımızı kısıtlama, itiraz etme, verilerini yanında götürme ve verdiğin her rızayı geri çekme hakkın da var. Bu sayfanın en üstündeki e-posta adresine yaz: bir ay içinde yanıt veririz.',
   'privacy.control.complain':
-    'Verilerini yanlış işlediğimizi düşünüyorsan önce bize söyle, konuyu inceleyelim; bir şikâyeti aldığımızı birkaç gün içinde onaylarız. Hollanda veri koruma kurumuna (Autoriteit Persoonsgegevens) ya da yaşadığın yerdeki yetkili kuruma (örneğin Birleşik Krallık’ta Information Commissioner’s Office) de şikâyette bulunabilirsin.',
+    'Verilerini yanlış işlediğimizi düşünüyorsan önce bize söyle, konuyu inceleyelim; bir şikâyeti aldığımızı birkaç gün içinde onaylarız. Hollanda veri koruma kurumuna (Autoriteit Persoonsgegevens) ya da yaşadığın yerdeki yetkili kuruma da şikâyette bulunabilirsin.',
   'privacy.protect.title': 'Verilerini nasıl koruyoruz',
   'privacy.protect.body':
     'Hevalo’ya yapılan bağlantılar şifrelenir, parolalar yalnızca güçlü özetler (hash) olarak saklanır ve kişisel verilere yalnızca Hevalo’yu yürüten birkaç kişi, her biri kendi görevi için erişebilir; özel bir mesajın açılması her zaman kayda geçirilir. Bir ihlal verilerini riske atarsa, yasanın gerektirdiği gibi sana ve yetkili kuruma haber veririz.',

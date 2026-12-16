@@ -3888,6 +3888,8 @@ export type TranslationKey =
   | 'maintenance.body'
   | 'maintenance.backBy'
   | 'maintenance.checkEvery'
+  // --- Hevalo not offered in the country a sign-up comes from (shared/src/regions.ts) ---
+  | 'region.unavailable'
   | 'update.required.title'
   | 'update.required.body'
   | 'update.versions'

@@ -7,7 +7,7 @@ import { Writable } from 'node:stream';
 import { afterAll, describe, expect, it } from 'vitest';
 import Fastify, { type FastifyInstance } from 'fastify';
 import { loadConfig, trustProxyOption } from '../config/env.js';
-import { setupClientIp } from './client-ip.js';
+import { edgeCountry, setupClientIp, trustedCountry } from './client-ip.js';
 
 const EDGE = '172.71.146.118';
 const CLIENT = '203.0.113.7';
@@ -119,10 +119,21 @@ describe('the proxy-chain log line', () => {
       socket: '10.1.2.3',
       forwardedFor: `${CLIENT}, ${EDGE}`,
       cfConnectingIp: true,
+      cfIpCountry: false,
       edge: EDGE,
       rule: 'cf-connecting-ip',
       resolvedIsSocket: false,
     });
+    await app.close();
+  });
+
+  it('says whether the edge stamps a visitor’s country, never which one', async () => {
+    const lines: string[] = [];
+    const app = appWith({}, lines);
+    await app.inject({ url: '/who', remoteAddress: '10.1.2.3', headers: { 'x-forwarded-for': `${CLIENT}, ${EDGE}`, 'cf-ipcountry': 'NL' } });
+    const line = lines.find((l) => l.includes('client address on the first proxied request'))!;
+    expect(line).not.toContain('NL');
+    expect(JSON.parse(line)).toMatchObject({ cfIpCountry: true });
     await app.close();
   });
 
@@ -146,5 +157,30 @@ describe('the proxy-chain log line', () => {
     expect(line).not.toContain('93.184.216.34');
     expect(JSON.parse(line)).toMatchObject({ socket: '10.1.2.3', rule: 'edge', resolvedIsSocket: true });
     await app.close();
+  });
+});
+
+describe('the visitor’s country', () => {
+  function countries(remoteAddress: string, headers: Record<string, string>): Promise<{ trusted: string | null; edge: string | null }> {
+    const app = appWith();
+    app.get('/country', async (req) => ({ trusted: trustedCountry(req), edge: edgeCountry(req) }));
+    return app.inject({ url: '/country', remoteAddress, headers }).then(async (res) => {
+      await app.close();
+      return res.json<{ trusted: string | null; edge: string | null }>();
+    });
+  }
+
+  it('is trusted for the security log only past a Cloudflare edge', async () => {
+    expect(await countries('10.1.2.3', { 'x-forwarded-for': `${CLIENT}, ${EDGE}`, 'cf-connecting-ip': CLIENT, 'cf-ipcountry': 'GB' })).toEqual({
+      trusted: 'GB',
+      edge: 'GB',
+    });
+    // the platform's own edge, as production sees it: the country is read for where Hevalo is offered, not for the log
+    expect(await countries('10.1.2.3', { 'x-forwarded-for': CLIENT, 'cf-connecting-ip': CLIENT, 'cf-ipcountry': 'GB' })).toEqual({ trusted: null, edge: 'GB' });
+  });
+
+  it('is null when missing or malformed', async () => {
+    expect(await countries('10.1.2.3', { 'x-forwarded-for': CLIENT })).toEqual({ trusted: null, edge: null });
+    expect(await countries('10.1.2.3', { 'x-forwarded-for': CLIENT, 'cf-ipcountry': 'gb<script>' })).toEqual({ trusted: null, edge: null });
   });
 });

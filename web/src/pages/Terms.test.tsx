@@ -81,10 +81,9 @@ describe('Terms', () => {
     expect(review.getByText(/whether it was decided automatically.*within six months.*a person who did not make the first decision.*to court/)).toBeInTheDocument();
     // Anyone may report illegal content, not only members.
     expect(within(section('Reporting illegal content')).getByText(/also without an account/)).toBeInTheDocument();
-    // UK users are told how they and children are kept safe, and how to report and complain.
-    const uk = within(section('If you live in the United Kingdom'));
-    expect(uk.getByText(/follows the UK Online Safety Act/)).toBeInTheDocument();
-    expect(uk.getByText(/A person reads every complaint/)).toBeInTheDocument();
+    // Where Hevalo is not offered, and how someone with an account there still reaches their data.
+    const regions = within(section('Where Hevalo is offered'));
+    expect(regions.getByText(/isn’t offered in the United Kingdom.*for a copy of your data or to delete your account/)).toBeInTheDocument();
   });
 
   it('keeps the consumer’s rights: notice before changes, refunds on closing, and the date it last changed', () => {

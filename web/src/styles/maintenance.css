@@ -1,4 +1,7 @@
-/* Hevalo offline (maintenance/MaintenanceGate.tsx): one calm column on the page colour, fading in except under Reduce Motion. */
+/*
+ * Hevalo offline (maintenance/MaintenanceGate.tsx), and Hevalo not offered where the visitor is (region/RegionGate.tsx): one
+ * calm column on the page colour, fading in except under Reduce Motion.
+ */
 .maintenance {
   display: flex;
   flex-direction: column;
@@ -90,6 +93,33 @@
   margin-top: calc(-1 * var(--space-2));
   color: var(--ink-3);
   font-size: var(--text);
+}
+
+/* the legal pages a closed country's visitor can still read, and the address to write to */
+.region-links {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0 var(--space-5);
+  font-size: var(--text);
+  font-weight: 600;
+}
+.region-links a,
+.region-mail {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+}
+.region-account {
+  max-width: 46ch;
+  margin-top: calc(-1 * var(--space-2));
+  color: var(--ink-3);
+  font-size: var(--text);
+  overflow-wrap: anywhere;
+}
+.region-mail {
+  font-weight: 600;
 }
 
 @media (prefers-reduced-motion: reduce) {

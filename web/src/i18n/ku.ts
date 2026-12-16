@@ -469,11 +469,9 @@ export const ku: Catalogue = {
   'terms.notices.body':
     'Her kes, bêyî tomar jî, dikare tiştekî li ser Hevalo yê ku dihizire neqanûnî ye ji me re bibêje. Fêrxwaz dikarin wî di sepanê de ragihînin. Kesên din dikarin ji navnîşana “Ji bo fêrxwazan” a di bin “Çawa xwe bigihînî me” de re binivîsin, û bibêjin ew li ku ye, çima neqanûnî ye, nav û navnîşana e-nameyê ya xwe, û ku ew bi niyeta baş bawer dikin ku gotinên wan rast û temam in; ji bo ragihandina materyalên îstismara zayendî ya zarokan nav û navnîşana e-nameyê ne pêwîst in. Ji bo mafê nivîskariyê, rûpela Mafê nivîskariyê bi kar bîne. Em piştrast dikin ku agahdarî gihîştiye me, bi baldarî û bê derengî biryar didin, ji şandêr re dibêjin me çi biryar da û gelo ew xweber bû, û ji yê ku weşandiye re dibêjin çima. Heke em pê bihesin ku jiyan an ewlehiya kesekî di xeterê de ye, em ji polîsan re dibêjin.',
   'terms.notices.link': 'Biçe rûpela Mafê nivîskariyê',
-  'terms.uk.title': 'Heke tu li Keyaniya Yekbûyî dijî',
-  'terms.uk.protect':
-    'Hevalo Qanûna Ewlehiya Serhêl a Keyaniya Yekbûyî dişopîne. Em her sal rîskên naveroka neqanûnî û yên zirara li zarokan li ser Hevalo dinirxînin, û her kesî bi rêzikên li jor, bi kontrolên di bin “Em Hevalo çawa ewle dihêlin” de û bi mirovên ku li tiştên hatine ragihandin dinêrin diparêzin. Ji bo her kesê di bin 18 saliyê de mîheng hişktir in: profîla wan qet ne giştî ye, kesên biyanî nikarin wan bibînin an daxwaza hevaltiyê ji wan re bişînin, tenê heval dikarin ji wan re binivîsin, agahiyên têkiliyê di sohbetên wan de tên rawestandin, û name û xelekên fêrbûnê yên bi kesên ku ne heval in re di nav koma wan a temenî de dimînin. Zarokekî di bin 13 saliyê de yê bi profîla zarokan nikare ji tu kesî re tiştekî binivîse.',
-  'terms.uk.report':
-    'Her kes dikare naveroka ku ew difikire neqanûnî ye an zirarê dide zarokan ragihîne, di sepanê de an bi nivîsandina ji navnîşana fêrxwazan re ya di bin “Çawa xwe bigihînî me” de. Tu dikarî bi heman awayî, an ji “Rewşa tomarê”, gilî li me bikî: li ser naverokê, li ser ka me çawa bi ragihandinekê re kir, li ser gaveke ku me li dijî naverok an tomara te avêtiye, li ser kontrolên me yên xweber, an heke tu difikirî em erkên xwe yên li gorî vê qanûnê bi cih naynin. Mirovek her gilî dixwîne, û em ji te re dibêjin me çi biryar da û paşê çi dibe. Ev mafê te yê çûna dadgehê ji te nastîne.',
+  'terms.regions.title': 'Hevalo li ku derê berdest e',
+  'terms.regions.body':
+    'Hevalo niha li Keyaniya Yekbûyî ne berdest e. Ji wir tu nikarî tomarekê çêkî, û malper li şûna sepanê agahiyekê nîşan dide; ev merc û Polîtîkaya nihêniyê dîsa jî tên xwendin. Heke te berê tomarek çêkiribe, ji navnîşana “Ji bo fêrxwazan” a di bin “Çawa xwe bigihînî me” de re binivîse da ku kopiyeke daneyên xwe bistînî an tomara xwe jê bibî.',
   'terms.moderationHow':
     'Em ji te re dibêjin me çi kir, ew li ser kîjan rêzikê bû, çima, û gelo biryar bi awayekî xweber hat dayîn an na. Tu dikarî di nav şeş mehan de ji Rewşa tomarê nirxandinê bixwazî: kesekî ku biryara yekem nedaye dîsa lê dinêre, û em encamê ji te re dibêjin. Tu dikarî bi heman awayî, an bi nivîsandina ji me re, gilî bikî: li ser biryarekê, li ser ka me çawa bi rapora te re tevgeriya, an li ser kontrolên me yên xweber; mirovek her gilîyî dixwîne û bersiv dide. Tu dikarî biryarekê bibî dadgehê jî.',
   'terms.repeat.title': 'Kopîkirina dubare',
@@ -1281,6 +1279,10 @@ export const ku: Catalogue = {
   'maintenance.message': 'Em li ser Hevalo dixebitin û em ê zû vegerin. Pêşketina te, rêzeya te û Zêrê te ewle ne.',
   'maintenance.backBy': 'Heta {time} vedigere',
   'maintenance.polling': 'Em her {count} çirkeyan carekê dîsa kontrol dikin.',
+  'region.title': 'Hevalo li cihê ku tu lê yî hêj ne berdest e',
+  'region.message': 'Em hêvî dikin ku paşê li wir jî vebin. Tu dîsa jî dikarî Polîtîkaya nihêniyê û Mercên bikaranînê bixwînî.',
+  'region.account': 'Tomareke te heye? Ji me re binivîse da ku kopiyeke daneyên xwe bistînî an tomara xwe jê bibî.',
+  'region.legal': 'Rûpelên qanûnî',
   'notify.reportOutcome.title': 'Derbarê rapora te de',
   'notify.sanction.title': 'Biryarek li ser tomara te',
   'notify.sanction.until': '{what} heta {time}',
@@ -3838,7 +3840,7 @@ export const ku: Catalogue = {
   'legal.contents': 'Di vê rûpelê de',
   'reconsent.title': 'Me mercên bikaranînê û polîtîkaya nihêniyê nû kirin',
   'reconsent.body':
-    'Niha ew dibêjin ciwan di sohbet, name, lîg û agahdariyan de çawa tên parastin, kontrolên me yên ewlehiyê çi dikin, em delîl û qeydên karmendên xwe çiqas hildigirin, û meriv li Keyaniya Yekbûyî çawa radigihîne û gilî dike. Ji kerema xwe wan bixwîne û qebûl bike da ku tu Hevalo bi kar bînî.',
+    'Niha ew dibêjin ciwan di sohbet, name, lîg û agahdariyan de çawa tên parastin, kontrolên me yên ewlehiyê çi dikin, em delîl û qeydên karmendên xwe çiqas hildigirin, û meriv çawa radigihîne û gilî dike. Ji kerema xwe wan bixwîne û qebûl bike da ku tu Hevalo bi kar bînî.',
   'reconsent.agree': 'Qebûl bike û bidomîne',
   'reconsent.leave': 'Ez qebûl nakim: tomara min jê bibe',
   'reconsent.failed': 'Ev nebû. Ji kerema xwe dîsa biceribîne.',
@@ -4208,7 +4210,7 @@ export const ku: Catalogue = {
   'privacy.control.body':
     'Di Mîhengan de tu dikarî kopiyeke daneyên xwe daxî, profîl û mîhengên xwe biguherînî û tomara xwe jê bibî; ji bo guhertina navnîşana e-nameyê an meha jidayikbûna xwe, ji me re binivîse. Tenê rêveberê me yê herî payebilind dikare meha jidayikbûnê rast bike, bi sedemekê ku tê qeydkirin, û rastkirineke ku temen dike di bin 13 saliyê de tomarê digire. Her wiha mafê te heye ku bipirsî em çi derbarê te de hildigirin û bi kê re parve dikin, ku ew werin rastkirin an jêbirin, ku bikaranîna wan sînordar bikî, ku îtiraz bikî, ku wan bi xwe re bibî, û ku her razîbûna ku te daye paşve bikişînî. Ji navnîşana e-nameyê ya li serê vê rûpelê re binivîse: em di nav mehekê de bersiv didin.',
   'privacy.control.complain':
-    'Heke tu difikirî ku em bi daneyên te bi awayekî xelet tevdigerin, pêşî ji me re bibêje û em ê lê binêrin; em di nav çend rojan de piştrast dikin ku gilîyê te gihîştiye me. Tu dikarî her wiha ji dezgeha parastina daneyan a Holendayê (Autoriteit Persoonsgegevens), an ji dezgeha cihê ku tu lê dijî, wek Information Commissioner’s Office li Keyaniya Yekbûyî, gilî bikî.',
+    'Heke tu difikirî ku em bi daneyên te bi awayekî xelet tevdigerin, pêşî ji me re bibêje û em ê lê binêrin; em di nav çend rojan de piştrast dikin ku gilîyê te gihîştiye me. Tu dikarî her wiha ji dezgeha parastina daneyan a Holendayê (Autoriteit Persoonsgegevens), an ji dezgeha cihê ku tu lê dijî gilî bikî.',
   'privacy.protect.title': 'Em daneyan çawa diparêzin',
   'privacy.protect.body':
     'Girêdanên bi Hevalo re şîfrekirî ne, şîfreyên tomaran tenê bi şêweyekî heşkirî (hash) yê bihêz tên tomarkirin, û tenê çend kesên ku Hevalo dimeşînin, her yek ji bo karê xwe, dikarin bigihîjin daneyên kesane; vekirina peyameke taybet her car tê tomarkirin. Heke ewlehî were şikandin û daneyên te bikevin xeterê, em, wek ku qanûn dixwaze, ji te û ji dezgeha parastina daneyan re dibêjin.',

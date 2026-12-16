@@ -507,11 +507,9 @@ export const en = {
   'terms.notices.body':
     'Anyone can tell us about something on Hevalo they think is illegal, also without an account. Learners can report it in the app. Anyone else can write to the learners’ address under “How to reach us”, saying where it is, why it is illegal, their name and email address, and that they believe in good faith that what they say is accurate and complete; a name and email address are not needed to report child sexual abuse material. For copyright, use the Copyright page. We confirm that we received a notice, decide carefully and without delay, tell the sender what we decided and whether it was automatic, and tell the poster why. If we learn of a threat to someone’s life or safety, we tell the police.',
   'terms.notices.link': 'Go to the Copyright page',
-  'terms.uk.title': 'If you live in the United Kingdom',
-  'terms.uk.protect':
-    'Hevalo follows the UK Online Safety Act. Every year we assess the risks of illegal content and of harm to children on Hevalo, and we protect everyone with the rules above, the checks under “How we keep Hevalo safe” and people who review what is reported. Everyone under 18 has stricter settings: their profile is never public, strangers can’t find them or send them friend requests, only friends can message them, contact details in their chats are held back, and letters and learning circles with people who aren’t friends stay within their age group. A child under 13 with a child profile can’t write to anyone at all.',
-  'terms.uk.report':
-    'Anyone can report content they think is illegal or harmful to children, in the app or by writing to the learners’ address under “How to reach us”. You can complain to us the same way, or from Account standing: about content, about how we handled a report, about action we took against your content or account, about our automatic checks, or if you think we are not meeting our duties under the Act. A person reads every complaint, and we tell you what we decided and what happens next. This doesn’t take away your right to go to court.',
+  'terms.regions.title': 'Where Hevalo is offered',
+  'terms.regions.body':
+    'Hevalo isn’t offered in the United Kingdom for now. From there you can’t make an account, and the website shows a notice instead of the app; these terms and our Privacy policy stay open to read. If you made an account before, write to the learners’ address under “How to reach us” for a copy of your data or to delete your account.',
   'terms.moderationHow':
     'We tell you what we did, which rule it was about, why, and whether it was decided automatically. You can ask for a review from Account standing within six months: a person who did not make the first decision looks again, and we tell you the outcome. You can complain the same way, or by writing to us, about a decision, about how we handled your report, or about our automatic checks; a person reads every complaint and answers. You can also take a decision to court.',
   'terms.repeat.title': 'Repeated copying',
@@ -1343,6 +1341,11 @@ export const en = {
   'maintenance.message': 'We’re working on Hevalo and will be back soon. Your progress, streak and Zêr are safe.',
   'maintenance.backBy': 'Back by {time}',
   'maintenance.polling': 'We check again every {count} seconds.',
+  // Hevalo not offered in the visitor’s country (region/)
+  'region.title': 'Hevalo isn’t available where you are yet',
+  'region.message': 'We hope to open there later. You can still read our Privacy Policy and Terms.',
+  'region.account': 'Already have an account? Write to us for a copy of your data or to delete your account.',
+  'region.legal': 'Legal pages',
   'notify.reportOutcome.title': 'About your report',
   'notify.sanction.title': 'A decision about your account',
   'notify.sanction.until': '{what} until {time}',
@@ -3933,7 +3936,7 @@ export const en = {
   'legal.contents': 'On this page',
   'reconsent.title': 'We’ve updated our Terms and Privacy policy',
   'reconsent.body':
-    'They now say how teens are protected in chats, letters, leagues and notifications, what our safety checks do, how long we keep evidence and staff records, and how to report and complain in the UK. Please read them and agree to keep using Hevalo.',
+    'They now say how teens are protected in chats, letters, leagues and notifications, what our safety checks do, how long we keep evidence and staff records, and how to report and complain. Please read them and agree to keep using Hevalo.',
   'reconsent.agree': 'Agree and continue',
   'reconsent.leave': 'I don’t agree: delete my account',
   'reconsent.failed': 'That didn’t go through. Please try again.',
@@ -4290,7 +4293,7 @@ export const en = {
   'privacy.control.body':
     'In Settings you can download a copy of your data, change your profile and settings, and delete your account; to change your email address or birth month, write to us. Only our most senior administrator can correct a birth month, with a reason that is recorded, and a correction to under 13 closes the account. You also have the right to ask what we hold about you and who we share it with, to have it corrected or erased, to restrict how we use it, to object, to take it with you, and to withdraw any consent you gave. Write to the email address at the top of this page: we answer within a month.',
   'privacy.control.complain':
-    'If you think we handle your data wrongly, tell us first and we will look into it; we confirm that we received a complaint within a few days. You can also complain to the Dutch data protection authority (Autoriteit Persoonsgegevens), or to the authority where you live, such as the Information Commissioner’s Office in the United Kingdom.',
+    'If you think we handle your data wrongly, tell us first and we will look into it; we confirm that we received a complaint within a few days. You can also complain to the Dutch data protection authority (Autoriteit Persoonsgegevens), or to the data protection authority where you live.',
   'privacy.protect.title': 'How we protect it',
   'privacy.protect.body':
     'Connections to Hevalo are encrypted, passwords are stored only as strong hashes, and only the few people who run Hevalo can reach personal data, each for their own task; opening a private message is always recorded. If a breach puts your data at risk, we tell you and the authority, as the law requires.',

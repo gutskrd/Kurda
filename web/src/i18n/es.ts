@@ -464,11 +464,9 @@ export const es: Catalogue = {
   'terms.notices.body':
     'Cualquiera puede avisarnos de algo en Hevalo que crea que es ilegal, también sin cuenta. Los estudiantes pueden denunciarlo en la app. Cualquier otra persona puede escribir a la dirección «Para estudiantes» de «Cómo contactarnos», indicando dónde está, por qué es ilegal, su nombre y su correo electrónico, y que cree de buena fe que lo que dice es exacto y completo; para denunciar material de abuso sexual infantil no hace falta dar el nombre ni el correo electrónico. Para los derechos de autor, usa la página de Derechos de autor. Confirmamos que hemos recibido el aviso, decidimos con cuidado y sin demora, comunicamos a quien lo envió qué hemos decidido y si fue de forma automática, y explicamos a quien lo publicó por qué. Si sabemos de una amenaza para la vida o la seguridad de alguien, avisamos a la policía.',
   'terms.notices.link': 'Ir a la página de Derechos de autor',
-  'terms.uk.title': 'Si vives en el Reino Unido',
-  'terms.uk.protect':
-    'Hevalo cumple la Ley de Seguridad en Línea del Reino Unido. Cada año evaluamos los riesgos de contenido ilegal y de daño a menores en Hevalo, y protegemos a todo el mundo con las normas de arriba, las comprobaciones descritas en «Cómo mantenemos Hevalo seguro» y personas que revisan lo que se denuncia. Para los menores de 18 años los ajustes son más estrictos: su perfil nunca es público, los desconocidos no pueden encontrarlos ni enviarles solicitudes de amistad, solo sus amigos pueden escribirles, los datos de contacto de sus chats se retienen, y las cartas y los círculos de aprendizaje con personas que no son sus amigos se quedan dentro de su franja de edad. Un niño menor de 13 años con un perfil infantil no puede escribir a nadie.',
-  'terms.uk.report':
-    'Cualquiera puede denunciar un contenido que crea ilegal o dañino para los menores, en la app o escribiendo a la dirección para estudiantes de «Cómo contactarnos». También puedes presentarnos una queja por la misma vía, o desde Estado de la cuenta: sobre un contenido, sobre cómo tratamos una denuncia, sobre una medida que tomamos contra tu contenido o tu cuenta, sobre nuestras comprobaciones automáticas, o si crees que no cumplimos nuestras obligaciones según esa ley. Una persona lee cada queja, y te decimos qué hemos decidido y qué pasa después. Esto no te quita el derecho a acudir a los tribunales.',
+  'terms.regions.title': 'Dónde se ofrece Hevalo',
+  'terms.regions.body':
+    'Por ahora, Hevalo no se ofrece en el Reino Unido. Desde allí no puedes crear una cuenta y la web muestra un aviso en lugar de la app; estos términos y nuestra Política de privacidad siguen disponibles para leer. Si creaste una cuenta antes, escribe a la dirección «Para estudiantes» de «Cómo contactarnos» para recibir una copia de tus datos o para eliminar tu cuenta.',
   'terms.moderationHow':
     'Te decimos qué hicimos, a qué norma se refería, por qué y si se decidió de forma automática. Puedes pedir una revisión desde Estado de la cuenta en un plazo de seis meses: una persona que no tomó la primera decisión lo revisa de nuevo, y te comunicamos el resultado. Puedes presentar una reclamación de la misma forma, o escribiéndonos, sobre una decisión, sobre cómo gestionamos tu denuncia o sobre nuestras comprobaciones automáticas; una persona lee cada reclamación y la responde. También puedes llevar una decisión a los tribunales.',
   'terms.repeat.title': 'Copias repetidas',
@@ -1274,6 +1272,10 @@ export const es: Catalogue = {
   'maintenance.message': 'Estamos trabajando en Hevalo y volveremos pronto. Tu progreso, tu racha y tus Zêr están a salvo.',
   'maintenance.backBy': 'Vuelta prevista: {time}',
   'maintenance.polling': 'Volvemos a comprobarlo cada {count} segundos.',
+  'region.title': 'Hevalo aún no está disponible donde te encuentras',
+  'region.message': 'Esperamos abrir allí más adelante. Aun así, puedes leer nuestra Política de privacidad y nuestras Condiciones.',
+  'region.account': '¿Ya tienes una cuenta? Escríbenos para recibir una copia de tus datos o para eliminar tu cuenta.',
+  'region.legal': 'Información legal',
   'notify.reportOutcome.title': 'Sobre tu denuncia',
   'notify.sanction.title': 'Una decisión sobre tu cuenta',
   'notify.sanction.until': '{what} hasta el {time}',
@@ -3829,7 +3831,7 @@ export const es: Catalogue = {
   'legal.contents': 'En esta página',
   'reconsent.title': 'Hemos actualizado nuestros Términos de uso y nuestra Política de privacidad',
   'reconsent.body':
-    'Ahora explican cómo se protege a los adolescentes en los chats, las cartas, las ligas y las notificaciones, qué hacen nuestras revisiones de seguridad, cuánto tiempo guardamos las pruebas y los registros de nuestro equipo, y cómo denunciar y reclamar en el Reino Unido. Léelos y acéptalos para seguir usando Hevalo.',
+    'Ahora explican cómo se protege a los adolescentes en los chats, las cartas, las ligas y las notificaciones, qué hacen nuestras revisiones de seguridad, cuánto tiempo guardamos las pruebas y los registros de nuestro equipo, y cómo denunciar y reclamar. Léelos y acéptalos para seguir usando Hevalo.',
   'reconsent.agree': 'Aceptar y continuar',
   'reconsent.leave': 'No acepto: eliminar mi cuenta',
   'reconsent.failed': 'No se ha podido completar. Inténtalo de nuevo.',
@@ -4190,7 +4192,7 @@ export const es: Catalogue = {
   'privacy.control.body':
     'Desde Ajustes puedes descargar una copia de tus datos, cambiar tu perfil y tus ajustes, y eliminar tu cuenta; para cambiar tu correo electrónico o tu mes de nacimiento, escríbenos. Solo nuestro administrador principal puede corregir un mes de nacimiento, con un motivo que queda registrado, y una corrección a menos de 13 años cierra la cuenta. También tienes derecho a saber qué datos tenemos sobre ti y con quién los compartimos, a que se corrijan o se supriman, a limitar cómo los usamos, a oponerte, a llevártelos contigo y a retirar cualquier consentimiento que hayas dado. Escribe a la dirección de correo que aparece al principio de esta página: respondemos en el plazo de un mes.',
   'privacy.control.complain':
-    'Si crees que tratamos tus datos de forma incorrecta, dínoslo primero y lo investigaremos; confirmamos que hemos recibido una reclamación en pocos días. También puedes presentar una reclamación ante la autoridad neerlandesa de protección de datos (Autoriteit Persoonsgegevens) o ante la del lugar donde vives, como la Information Commissioner’s Office en el Reino Unido.',
+    'Si crees que tratamos tus datos de forma incorrecta, dínoslo primero y lo investigaremos; confirmamos que hemos recibido una reclamación en pocos días. También puedes presentar una reclamación ante la autoridad neerlandesa de protección de datos (Autoriteit Persoonsgegevens) o ante la del lugar donde vives.',
   'privacy.protect.title': 'Cómo los protegemos',
   'privacy.protect.body':
     'Las conexiones con Hevalo están cifradas, las contraseñas solo se guardan como hashes robustos y solo las pocas personas que gestionan Hevalo pueden acceder a los datos personales, cada una para su propia tarea; abrir un mensaje privado siempre queda registrado. Si una brecha de seguridad pone en riesgo tus datos, te lo comunicamos a ti y a la autoridad, como exige la ley.',

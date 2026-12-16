@@ -1400,6 +1400,8 @@ export * from './art-slot-names.js';
 export * from './scanner-paths.js';
 // Taking Hevalo offline for a while from the admin, and what people see meanwhile.
 export * from './maintenance.js';
+// The countries Hevalo is not offered in, and how the edge and the server say so.
+export * from './regions.js';
 // Asking people on an old phone app to update it, or offering the newer one.
 export * from './app-update.js';
 /** The multiplayer learning games: the word games' letter rules, the engine's contract, the game room and The Last Letter. */

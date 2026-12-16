@@ -106,6 +106,14 @@ describe('Hevalo offline for a while', () => {
   });
 });
 
+describe('a sign-up from a country Hevalo is not offered in', () => {
+  it('says so in the reader’s language, never as a server failure', () => {
+    const closed = err({ kind: 'server', status: 451, code: 'REGION_UNAVAILABLE', message: 'Hevalo is not offered in this country' });
+    expect(describeError(closed, t)).toBe(TRANSLATIONS.en['region.unavailable']);
+    expect(describeError(closed, translator('ku'))).toBe(TRANSLATIONS.ku['region.unavailable']);
+  });
+});
+
 describe('an app too old to be used', () => {
   const tooOld = err({ kind: 'client', status: 426, code: 'UPDATE_REQUIRED', message: 'This version of Hevalo is too old; update it from the store' });
 

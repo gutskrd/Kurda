@@ -11,6 +11,24 @@ export function cameThroughCloudflare(req: object): boolean {
   return viaCloudflare.has(req);
 }
 
+/** A country as Cloudflare names it, or null; `XX` and `T1` (unknown, Tor) are kept, since they say something too. */
+function countryOf(header: unknown): string | null {
+  return typeof header === 'string' && /^[A-Z0-9]{2}$/.test(header) ? header : null;
+}
+
+/** The visitor's country past a trusted Cloudflare edge, or null: what the security log may record as theirs. */
+export function trustedCountry(req: { headers: Record<string, unknown> }): string | null {
+  return cameThroughCloudflare(req) ? countryOf(req.headers['cf-ipcountry']) : null;
+}
+
+/**
+ * The visitor's country as the platform's edge stamped it, or null. Only for where Hevalo is offered (shared/src/regions.ts):
+ * a forged value can only shut its sender out, or let them in as a VPN would, so it needs no trusted edge.
+ */
+export function edgeCountry(req: { headers: Record<string, unknown> }): string | null {
+  return countryOf(req.headers['cf-ipcountry']);
+}
+
 /**
  * Resolves the client's address once and makes `req.ip` say it, so the rate limiter, login lockout, captcha check,
  * risk scoring, copyright form limit and network sightings all agree. Must be the first `onRequest` hook, ahead of the

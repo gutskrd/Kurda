@@ -740,7 +740,7 @@ export const nl: Catalog = {
   'auth.legal.privacy': 'Privacybeleid',
   'reconsent.title': 'We hebben onze voorwaarden en ons privacybeleid bijgewerkt',
   'reconsent.body':
-    'Ze zeggen nu hoe tieners worden beschermd in chats, brieven, competities en meldingen, wat onze veiligheidscontroles doen, hoe lang we bewijs en de logboeken van ons team bewaren, en hoe je in het Verenigd Koninkrijk iets meldt of een klacht indient. Lees ze en ga akkoord om Hevalo te blijven gebruiken.',
+    'Ze zeggen nu hoe tieners worden beschermd in chats, brieven, competities en meldingen, wat onze veiligheidscontroles doen, hoe lang we bewijs en de logboeken van ons team bewaren, en hoe je iets meldt of een klacht indient. Lees ze en ga akkoord om Hevalo te blijven gebruiken.',
   'reconsent.agree': 'Akkoord en doorgaan',
   'reconsent.leave': 'Ik ga niet akkoord: verwijder mijn account',
   'reconsent.failed': 'Dat is niet gelukt. Probeer het opnieuw.',
@@ -3811,6 +3811,7 @@ export const nl: Catalog = {
   'maintenance.body': 'We werken aan Hevalo en zijn snel weer terug. Je voortgang, je reeks en je Zêr zijn veilig.',
   'maintenance.backBy': 'Uiterlijk {time} terug',
   'maintenance.checkEvery': 'We kijken elke {seconds} seconden opnieuw.',
+  'region.unavailable': 'Hevalo is nog niet beschikbaar waar je nu bent.',
   'update.required.title': 'Tijd om Hevalo bij te werken',
   'update.required.body': 'Deze versie van Hevalo is te oud en werkt niet meer. Werk de app bij via je appwinkel om verder te gaan. Je voortgang, je reeks en je Zêr zijn veilig.',
   'update.versions': 'Jouw versie {current} · Nieuwste {latest}',

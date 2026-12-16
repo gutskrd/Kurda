@@ -742,7 +742,7 @@ export const es: Catalog = {
   'auth.legal.privacy': 'Política de privacidad',
   'reconsent.title': 'Hemos actualizado nuestros Términos de uso y nuestra Política de privacidad',
   'reconsent.body':
-    'Ahora explican cómo se protege a los adolescentes en los chats, las cartas, las ligas y las notificaciones, qué hacen nuestras revisiones de seguridad, cuánto tiempo guardamos las pruebas y los registros de nuestro equipo, y cómo denunciar y reclamar en el Reino Unido. Léelos y acéptalos para seguir usando Hevalo.',
+    'Ahora explican cómo se protege a los adolescentes en los chats, las cartas, las ligas y las notificaciones, qué hacen nuestras revisiones de seguridad, cuánto tiempo guardamos las pruebas y los registros de nuestro equipo, y cómo denunciar y reclamar. Léelos y acéptalos para seguir usando Hevalo.',
   'reconsent.agree': 'Aceptar y continuar',
   'reconsent.leave': 'No acepto: eliminar mi cuenta',
   'reconsent.failed': 'No se ha podido completar. Inténtalo de nuevo.',
@@ -3809,6 +3809,7 @@ export const es: Catalog = {
   'maintenance.body': 'Estamos trabajando en Hevalo y volveremos pronto. Tu progreso, tu racha y tus Zêr están a salvo.',
   'maintenance.backBy': 'Vuelta prevista: {time}',
   'maintenance.checkEvery': 'Lo volvemos a comprobar cada {seconds} segundos.',
+  'region.unavailable': 'Hevalo aún no está disponible donde te encuentras.',
   'update.required.title': 'Es hora de actualizar Hevalo',
   'update.required.body': 'Esta versión de Hevalo es demasiado antigua y ya no funciona. Actualízala desde tu tienda de aplicaciones para seguir. Tu progreso, tu racha y tus Zêr están a salvo.',
   'update.versions': 'Tu versión {current} · La más reciente {latest}',

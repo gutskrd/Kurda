@@ -1,4 +1,4 @@
-import type { FastifyInstance } from 'fastify';
+import type { FastifyInstance, FastifyRequest } from 'fastify';
 import { zodRoutes } from '../plugins/zod-provider.js';
 import { z } from 'zod';
 import type { AppConfig } from '../config/env.js';
@@ -19,8 +19,9 @@ import { RiskService } from '../risk/service.js';
 import { invalidUsername, validateUsername } from '../users/username.js';
 import { validatePassword, PASSWORD_ERROR_MESSAGE, PASSWORD_MIN, PASSWORD_MAX } from './password-policy.js';
 import { requireAuth } from '../plugins/auth.js';
+import { edgeCountry } from '../plugins/client-ip.js';
 import { sessionName } from './session-name.js';
-import { APP_LOCALE_CODES } from '@kurda/shared';
+import { APP_LOCALE_CODES, isClosedRegion, REGION_UNAVAILABLE } from '@kurda/shared';
 import { safeTimeZone } from '../streaks/streak-logic.js';
 import { storableTimeZone } from '../streaks/time-zones.js';
 import { assertOldEnough, birthMonthSchema, birthYearSchema } from '../users/birth-month.js';
@@ -178,6 +179,16 @@ export function registerAuthRoutes(server: FastifyInstance, config: AppConfig, a
     await app.securityLog.record('signup.rejected', { details: { why } });
     return signupRejected();
   };
+  /**
+   * No account is made from a country Hevalo is not offered in (shared/src/regions.ts), checked before anything about the
+   * person is read. Unlike the other refusals this one says why, since there is nothing to try again.
+   */
+  const assertOpenRegion = async (req: FastifyRequest): Promise<void> => {
+    const country = edgeCountry(req);
+    if (!isClosedRegion(country)) return;
+    await app.securityLog.record('signup.rejected', { details: { why: 'country not offered', country } });
+    throw new AppError(REGION_UNAVAILABLE, 451, 'Hevalo is not offered in this country');
+  };
   // Risk scoring: assesses signup/login, enforces per-device/IP caps,
   // logs decisions for tuning + audit. IP reputation defaults to neutral until a
   // provider is configured (graceful degradation).
@@ -220,6 +231,7 @@ export function registerAuthRoutes(server: FastifyInstance, config: AppConfig, a
       },
     },
     async (req, reply) => {
+      await assertOpenRegion(req);
       const body = req.body;
       // first, so nothing about a child is checked, scored or stored: under 13,
       // no account is made at all (COPPA)
@@ -276,6 +288,7 @@ export function registerAuthRoutes(server: FastifyInstance, config: AppConfig, a
       config: { rateLimit: strict(5, 60_000, 'ip', true) },
     },
     async (req, reply) => {
+      await assertOpenRegion(req);
       const body = req.body;
       const deviceId = deviceIdOf(req.headers);
       const deviceName = sessionName(body.deviceName, req.headers['user-agent']);
@@ -310,6 +323,7 @@ export function registerAuthRoutes(server: FastifyInstance, config: AppConfig, a
     },
     async (req) => {
       if (req.user!.guest !== true) throw notAGuest();
+      await assertOpenRegion(req);
       const body = req.body;
       // first, so nothing about a child is checked, scored or stored (COPPA);
       // the guest row stays as it was, with no birth month on it
@@ -620,6 +634,7 @@ export function registerAuthRoutes(server: FastifyInstance, config: AppConfig, a
         {
           // a new account through a provider is a sign-up: the same caps and the same registry, answered alike
           beforeNewAccount: async (identity) => {
+            await assertOpenRegion(req);
             const scored = await risk.assessSignup({ email: identity.email ?? undefined, ip: req.ip, deviceId });
             decisionId = scored.decisionId;
             if (scored.assessment.hardBlock) throw await rejected('too many accounts from this device or network');

@@ -103,9 +103,10 @@ by the account holder.
   | Dating and relationships | No | |
 
 - [ ] **Availability**: every country and region except the **United States**
-      and **Brazil** (section 0), and **China mainland**: the country list
-      names Taiwan, Palestine and Kurdistan as countries, which that
-      storefront refuses.
+      and **Brazil** (section 0), the **United Kingdom** (Hevalo is not offered
+      there for now: [`../privacy/regions.md`](../privacy/regions.md)), and
+      **China mainland**: the country list names Taiwan, Palestine and
+      Kurdistan as countries, which that storefront refuses.
 - [ ] Export compliance: the build already declares
       `ITSAppUsesNonExemptEncryption = false` (only the system's HTTPS).
 - [ ] Accessibility Nutrition Labels (optional): fill in only what was tried
@@ -347,6 +348,8 @@ much of what the App Store does, in its own words.
       as in [`children-and-selling.md`](children-and-selling.md); child
       profiles make Hevalo an app for children as well as older people.
 - [ ] The privacy policy address, the same as on iOS.
+- [ ] **Countries / regions** (Production → Countries / regions): every one
+      but the **United Kingdom** ([`../privacy/regions.md`](../privacy/regions.md)).
 - [ ] A closed test first: Play asks new personal accounts for twelve testers
       over fourteen days before production; an organisation account can go to
       production straight away, but one internal test round on real Android
