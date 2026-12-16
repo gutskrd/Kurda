@@ -390,6 +390,14 @@ describe('letters by bird', () => {
     expect(screen.queryByRole('button', { name: 'Write a letter' })).toBeNull();
   });
 
+  it('tells someone from 13 to 15 that new pen pals wait for a parent, and where to connect one', async () => {
+    signIn({ 'GET /letters': home({ refusal: 'parent' }) });
+    renderApp(<LettersPage />, ['/app/letters']);
+    expect(await screen.findByText(/Letters to new pen pals open once you connect a parent/)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Connect a parent' })).toHaveAttribute('href', '/app/settings/parental/connect');
+    expect(screen.queryByRole('button', { name: 'Write a letter' })).toBeNull();
+  });
+
   describe('every letter lands at the window once', () => {
     it('lands the bird a notification names, says so to the server once, and then offers the letter', async () => {
       const calls = signIn({ 'GET /letters': home({ landings: [landing()], penPals: [pal()] }) });

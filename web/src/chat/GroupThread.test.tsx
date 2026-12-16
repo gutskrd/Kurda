@@ -10,6 +10,7 @@ import { RealtimeProvider } from '../realtime/RealtimeProvider';
 import type { RealtimeClient } from '../realtime/RealtimeClient';
 import type { RealtimeEventEnvelope, RealtimeState } from '../realtime/events';
 import { jsonResponse } from '../test/utils';
+import { en } from '../i18n/en';
 import { GroupThread } from './GroupThread';
 
 afterEach(() => {
@@ -243,6 +244,29 @@ describe('an empty group chat', () => {
 
     await userEvent.click(sheet.getByRole('button', { name: 'Add azad' }));
     expect(await sheet.findByText('azad is banned from this group. Unban them first.')).toBeInTheDocument();
+  });
+
+  it('says kindly why a friend cannot join while someone under 18 there is not their friend', async () => {
+    stubApi([
+      history([]),
+      group({ myRole: 'owner', memberCount: 1, members: [member('me', 'baran', 'owner')] }),
+      friendsList,
+      ['POST', /\/groups\/g1\/invite$/, () => jsonResponse(409, { code: 'GROUP_FRIENDS_ONLY', message: 'friends only' })],
+    ]);
+    mount();
+    await userEvent.click(await screen.findByRole('button', { name: 'Add friends' }));
+    const sheet = within(await screen.findByRole('dialog', { name: 'Add friends' }));
+    await userEvent.click(await sheet.findByRole('button', { name: 'Add Rojda' }));
+    expect(await sheet.findByText(en['error.code.groupFriendsOnly'])).toBeInTheDocument();
+  });
+
+  it('says once to someone under 18 how to stay safe in a group, and keeps it put away', async () => {
+    stubApi([['GET', /\/me$/, () => jsonResponse(200, { user: { id: 'me', username: 'baran', minor: true } })], history([]), group()]);
+    mount();
+    expect(await screen.findByRole('heading', { name: en['chat.safety.title'] })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: en['chat.safety.ok'] }));
+    expect(screen.queryByRole('heading', { name: en['chat.safety.title'] })).not.toBeInTheDocument();
+    expect(localStorage.getItem('hevalo.chatSafety.group.seen')).toBe('me');
   });
 
   it('does not offer a plain member to add friends', async () => {

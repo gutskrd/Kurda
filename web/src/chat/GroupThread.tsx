@@ -41,6 +41,7 @@ import { GroupAsk } from '../groups/GroupAsk';
 import { GroupMissing, GroupOutside } from '../groups/GroupOutside';
 import { ClearedLine, GroupWelcome, clearedWords } from '../groups/GroupWelcome';
 import { AddFriendsSheet } from '../groups/AddFriendsSheet';
+import { SafetyNote } from './SafetyNote';
 import { OptionsMenu } from '../groups/OptionsMenu';
 import { MuteChoices } from '../groups/MuteChoices';
 import { announceGroupsChanged } from '../groups/groupsChanged';
@@ -547,6 +548,7 @@ function Group({ groupId, className, onClose, openInfo = false, addFriends = fal
         )}
       </Modal>
 
+      {!outside && <SafetyNote kind="group" />}
       <div className="chat-scroll">
         <div className="chat-messages" ref={scrollRef}>
           {messages === null || !detailTried ? (

@@ -1940,6 +1940,24 @@ button.chat-run-avatar:hover {
 .chat-senderr {
   margin: 0 16px;
 }
+/* the word on staying safe someone under 18 is shown once for each kind of chat (chat/SafetyNote.tsx) */
+.chat-safety {
+  margin: 12px 16px 0;
+  padding: 12px 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-lg);
+  background: var(--surface);
+}
+.chat-safety-title {
+  margin: 0 0 4px;
+  font-size: var(--text);
+  font-weight: 700;
+}
+.chat-safety-body {
+  margin: 0 0 10px;
+  font-size: var(--text);
+  color: var(--ink-2);
+}
 /* The composer (chat/Composer.tsx): tools, then a rounded field with a round Send, both kept by its last line as it grows. */
 .chat-compose {
   display: flex;

@@ -50,6 +50,8 @@ export interface SessionUser {
   birthDateRequired?: boolean;
   /** Aged 13–17 today, as the server works it out (/me only). */
   minor?: boolean;
+  /** Known to be under 16 today (/me only): a profile is for friends only, and consent choices need a parent. */
+  restrictedMode?: boolean;
   /** Takes part in the weekly leagues (/me only). */
   leaguesEnabled?: boolean;
   /** Home shows the day's row over the wall; false once hidden, when only the fire by the title stays (/me only). */
