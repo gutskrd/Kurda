@@ -25,6 +25,7 @@ import { openFirstLessonNext } from '../learn/firstLesson';
 import { noteParentalRefusal } from '../parental/refusals';
 import { keptAccount } from '../offline/account';
 import { setLastWayIn } from './lastWayIn';
+import { ageStopRemembered, rememberAgeStop } from './ageStop';
 import { accountChanged } from './accountReset';
 
 export interface SessionUser {
@@ -181,8 +182,9 @@ interface AuthContextValue {
   /** The road the server has just sealed (PUT /me/road), kept on the session so Learn and Home show it at once. */
   keepRoad(road: RoadView): void;
   /**
-   * Set when an answer stopped at age, for as long as the app is open, so the explanation stays rather than inviting a
-   * different year. 'closed' also signs out, since the server has just closed the account.
+   * Set when an answer stopped at age, and again on opening the app while this phone remembers it (auth/ageStop.ts), so
+   * the explanation stays rather than inviting a different year. 'closed' also signs out, since the server has just
+   * closed the account.
    */
   ageStop: AgeStopKind | null;
   stopForAge(kind: AgeStopKind): Promise<void>;
@@ -382,7 +384,9 @@ export function AuthProvider({
     let cancelled = false;
     let stopWaiting: (() => void) | null = null;
     (async () => {
-      const tokens = await storage.get();
+      // A stop on age remembered on this phone comes back in place of the way in (auth/ageStop.ts).
+      const [tokens, stopped] = await Promise.all([storage.get(), ageStopRemembered()]);
+      if (stopped && !cancelled) setAgeStop(stopped);
       if (!tokens) {
         if (!cancelled) setStatus('signedOut');
         return;
@@ -515,6 +519,7 @@ export function AuthProvider({
     clearSuspension: () => setSuspension(null),
     stopForAge: async (kind) => {
       setAgeStop(kind);
+      await rememberAgeStop(kind);
       if (kind === 'closed') {
         // The account is gone and its tokens with it.
         await storage.clear();

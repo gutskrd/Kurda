@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Text } from '../theme/Text';
 import { useAuth } from '../auth/AuthContext';
@@ -16,6 +17,7 @@ import { useDirection } from '../reports/direction';
 import { CREDIT_LINES, splitCredit } from '../screens/credits';
 import { VISIBILITIES, VISIBILITY_HINT, VISIBILITY_LABEL, visibilityOffered, type Visibility } from '../social/format';
 import { PREFERENCE_LABEL, THEME_PREFERENCES, type ThemePreference } from '../theme/appearance';
+import { BottomSheet } from '../theme/BottomSheet';
 import { ClayButton } from '../theme/glass';
 import { useEventTheme } from '../theme/EventThemeContext';
 import type { IconName } from '../theme/Icon';
@@ -282,11 +284,23 @@ function HomeTodayList(): React.JSX.Element {
 
 /**
  * Profile visibility: each of the four options with its meaning, so the difference is clear before choosing.
- * Under 18, the open web is not offered.
+ * Under 18, the open web is not offered, and below 16 the profile is for friends. At 16 or 17, showing it to all
+ * learners is said once more in a sheet whose two answers weigh the same.
  */
 function VisibilityList(): React.JSX.Element {
   const { t } = useI18n();
-  const { visibility, minor, failed, retry, changeVisibility } = useMyAccount();
+  const { colors } = useTheme();
+  const dir = useDirection();
+  const { visibility, minor, under16, failed, retry, changeVisibility } = useMyAccount();
+  const [asking, setAsking] = useState(false);
+  const change = (next: Visibility): void => {
+    if (next === 'members' && minor && !under16 && visibility !== 'members') setAsking(true);
+    else changeVisibility(next);
+  };
+  const confirm = (): void => {
+    setAsking(false);
+    changeVisibility('members');
+  };
   return (
     <SettingsSection first>
       <SettingsChoice<Visibility>
@@ -295,12 +309,19 @@ function VisibilityList(): React.JSX.Element {
         value={visibility}
         labelOf={(v) => t(VISIBILITY_LABEL[v])}
         hintOf={(v) => t(VISIBILITY_HINT[v])}
-        isDisabled={(v) => !visibilityOffered(v, minor)}
-        onChange={changeVisibility}
+        isDisabled={(v) => !visibilityOffered(v, minor, under16)}
+        onChange={change}
       />
       {/* None of the four ticked is a page that has not been told which one it is. */}
       {visibility === null && failed ? <NotRead failed={failed} retry={retry} /> : null}
-      {minor ? <SettingsNote>{t('settings.visibility.minorHint')}</SettingsNote> : null}
+      {minor ? <SettingsNote>{t(under16 ? 'settings.visibility.under16Hint' : 'settings.visibility.minorHint')}</SettingsNote> : null}
+      <BottomSheet visible={asking} onClose={() => setAsking(false)} title={t('settings.visibility.membersSheet.title')} testID="visibility-members-sheet">
+        <Text style={[styles.sheetLine, dir.text, { color: colors.textSecondary }]}>{t('settings.visibility.membersSheet.body')}</Text>
+        <View style={styles.sheetActions}>
+          <ClayButton label={t('settings.visibility.membersSheet.cancel')} variant="outline" onPress={() => setAsking(false)} testID="visibility-members-keep" />
+          <ClayButton label={t('settings.visibility.membersSheet.confirm')} variant="outline" onPress={confirm} testID="visibility-members-show" />
+        </View>
+      </BottomSheet>
     </SettingsSection>
   );
 }
@@ -327,4 +348,6 @@ const CREDIT_ICONS: readonly IconName[] = ['text', 'text', 'star', 'image'];
 const styles = StyleSheet.create({
   birth: { paddingHorizontal: layout.gutter, paddingVertical: spacing.sm, fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
   birthAdd: { paddingHorizontal: layout.gutter, paddingVertical: spacing.sm },
+  sheetLine: { fontSize: typography.sizes.text, lineHeight: 23 },
+  sheetActions: { gap: spacing.sm, marginTop: spacing.sm },
 });

@@ -162,6 +162,7 @@ export const en = {
   'feed.sort.discussed': 'Most discussed',
   'feed.sort.discussedHint': 'Most comments',
   'feed.sort.clear': 'Back to For you',
+  'feed.sort.clearNewest': 'Back to Newest',
   'feed.caughtUp.title': 'You’re all caught up',
   'feed.caughtUp.body': 'You’ve seen the latest posts. Older ones follow below.',
   'feed.caughtUp.lesson': 'Older posts follow below. Today’s lesson is still waiting.',
@@ -491,7 +492,7 @@ export const en = {
   'terms.summary.rules': 'If you break the rules, we may remove posts or limit your account. We tell you why, and a person looks again if you ask.',
   'terms.who.title': 'Who can use Hevalo',
   'terms.who.body':
-    'You can make an account if you are 13 or over. For a child of 6 to 12, a parent can make a child profile in the Hevalo app. An account is for one person, and the month and year of birth you give must be true: they decide what Hevalo shows you and who can reach you. You may not use Hevalo if sanctions law forbids us to provide it to you.',
+    'You can make an account if you are 13 or over. For a child of 6 to 12, a parent can make a child profile in the Hevalo app. An account is for one person, and the month and year of birth you give must be true: they decide what Hevalo shows you and who can reach you. You may not use Hevalo if sanctions law forbids us to provide it to you. An account made through Apple or Google is deleted if the month and year of birth are not given within 7 days. If a birth month turns out to be wrong, our most senior administrator can correct it, and an account that turns out to belong to someone under 13 is closed.',
   'terms.summary.zer': 'Zêr is only for use in Hevalo: it can’t be cashed out or moved outside Hevalo.',
   'terms.summary.leave': 'You can delete your account at any time in Settings.',
   'terms.provider.title': 'Who provides Hevalo',
@@ -506,6 +507,11 @@ export const en = {
   'terms.notices.body':
     'Anyone can tell us about something on Hevalo they think is illegal, also without an account. Learners can report it in the app. Anyone else can write to the learners’ address under “How to reach us”, saying where it is, why it is illegal, their name and email address, and that they believe in good faith that what they say is accurate and complete; a name and email address are not needed to report child sexual abuse material. For copyright, use the Copyright page. We confirm that we received a notice, decide carefully and without delay, tell the sender what we decided and whether it was automatic, and tell the poster why. If we learn of a threat to someone’s life or safety, we tell the police.',
   'terms.notices.link': 'Go to the Copyright page',
+  'terms.uk.title': 'If you live in the United Kingdom',
+  'terms.uk.protect':
+    'Hevalo follows the UK Online Safety Act. Every year we assess the risks of illegal content and of harm to children on Hevalo, and we protect everyone with the rules above, the checks under “How we keep Hevalo safe” and people who review what is reported. Everyone under 18 has stricter settings: their profile is never public, strangers can’t find them or send them friend requests, only friends can message them, contact details in their chats are held back, and letters and learning circles with people who aren’t friends stay within their age group. A child under 13 with a child profile can’t write to anyone at all.',
+  'terms.uk.report':
+    'Anyone can report content they think is illegal or harmful to children, in the app or by writing to the learners’ address under “How to reach us”. You can complain to us the same way, or from Account standing: about content, about how we handled a report, about action we took against your content or account, about our automatic checks, or if you think we are not meeting our duties under the Act. A person reads every complaint, and we tell you what we decided and what happens next. This doesn’t take away your right to go to court.',
   'terms.moderationHow':
     'We tell you what we did, which rule it was about, why, and whether it was decided automatically. You can ask for a review from Account standing within six months: a person who did not make the first decision looks again, and we tell you the outcome. You can complain the same way, or by writing to us, about a decision, about how we handled your report, or about our automatic checks; a person reads every complaint and answers. You can also take a decision to court.',
   'terms.repeat.title': 'Repeated copying',
@@ -515,7 +521,8 @@ export const en = {
   'terms.shopArt.body':
     'Backgrounds and icons from the shop are pictures for your profile, made by Hevalo. We may redraw an item or take it out of the shop. Items you own stay yours, with the new art, and when we change items you bought, we tell you.',
   'terms.contact.title': 'How to reach us',
-  'terms.contact.lead': 'Write to us in any of the languages listed. A person answers.',
+  'terms.contact.lead':
+    'The first two are our single points of contact under the EU Digital Services Act, for learners and for authorities. Write to us in any of the languages listed. A person answers.',
   'terms.law.title': 'Which law applies, and where to go',
   'terms.law.body':
     'These terms are under Dutch law. If you live in another country, you also keep the protection your own country’s law gives you that can’t be taken away. If we disagree, write to us first and we will try to solve it together. You can also go to the court where you live, or to a Dutch court.',
@@ -937,6 +944,8 @@ export const en = {
   'account.unavailable': 'This account isn’t available.',
   'account.unavailableByline': 'Account unavailable',
   'error.code.cannotJoinYet': 'This person can’t join groups right now.',
+  'error.code.chatContact': 'That message wasn’t sent: phone numbers, email addresses, links and usernames from other apps can’t be shared in chats with under-18s.',
+  'error.code.groupFriendsOnly': 'They can’t join this group yet. When someone in a group is under 18, everyone else in it has to be their friend.',
   'error.code.exportNotAvailable': 'We can’t make a copy of your data right now. Please try again later.',
   'suspension.delete.keep': 'Keep my account',
   'suspension.delete.kept': 'Your account will stay. Nothing has been deleted.',
@@ -1035,6 +1044,7 @@ export const en = {
   'letters.refusal.birthMonth': 'Add your birth month to write letters: they only go between people of a similar age.',
   'letters.refusal.birthMonthAction': 'Add your birth month',
   'letters.refusal.restricted': 'You can’t write letters at the moment.',
+  'letters.refusal.parent': 'Letters to new pen pals open once you connect a parent who allows them. You can still write to the pen pals you already have.',
   'letters.flying': 'Your bird is on its way…',
   'letters.out.title': 'Your bird is out',
   'letters.out.body': 'It’s waiting out there with your letter until someone calls it to their window. If nobody does in {days} days, it flies home.',
@@ -1620,6 +1630,9 @@ export const en = {
   'chat.error.restricted': 'You can’t send messages for now, because your recent messages looked like spam.',
   'chat.error.blocked': 'That message wasn’t sent, because it looks like it breaks our rules.',
   'chat.error.notFriends': 'You can only message people you’re friends with.',
+  'chat.safety.title': 'Staying safe in chats',
+  'chat.safety.body': 'Never share your phone number, email, home address or usernames from other apps. If anyone makes you feel uneasy, open their message’s options (hold it or right-click it) to report it; you can block them there too.',
+  'chat.safety.ok': 'Got it',
   'chat.thatDidNotWork': 'That didn’t work. Please try again.',
   'chat.reactions.pick': 'React',
   'chat.reactions.label': 'Reactions',
@@ -1870,6 +1883,10 @@ export const en = {
   'settings.visibility.membersHint': 'Anyone signed in to Hevalo. Signed-out visitors see only your name.',
   'settings.visibility.friendsHint': 'Only people you have added as friends.',
   'settings.visibility.nobodyHint': 'Nobody but you. You stay out of search and off the rankings.',
+  'settings.visibility.membersSheet.title': 'Show your profile to all Hevalo learners?',
+  'settings.visibility.membersSheet.body': 'Anyone signed in to Hevalo will be able to see your profile: your name, picture and learning. People who aren’t your friends still can’t message you.',
+  'settings.visibility.membersSheet.confirm': 'Show it to learners',
+  'settings.visibility.membersSheet.cancel': 'Keep it as it is',
   'settings.loading': 'Loading settings…',
   'settings.unavailable': 'Unavailable.',
   'settings.data.help': 'A copy of your account, progress, posts, letters and settings, in one file. Once it’s ready, each download link works for 15 minutes.',
@@ -3875,6 +3892,7 @@ export const en = {
   'notifications.quietHours': 'Quiet hours',
   'notifications.enableQuietHours': 'Turn on quiet hours',
   'notifications.quietHoursHelp': 'We won’t send notifications during these hours.',
+  'notifications.night': 'Notifications always stay silent at night, from {from} to {to}.',
   'notifications.quietFrom': 'From',
   'notifications.quietTo': 'To',
 
@@ -3915,7 +3933,7 @@ export const en = {
   'legal.contents': 'On this page',
   'reconsent.title': 'We’ve updated our Terms and Privacy policy',
   'reconsent.body':
-    'They now say who sees your name in games opened with a code, which open games are for one age group, and that a parent can let their child join games that have no chat. Please read them and agree to keep using Hevalo.',
+    'They now say how teens are protected in chats, letters, leagues and notifications, what our safety checks do, how long we keep evidence and staff records, and how to report and complain in the UK. Please read them and agree to keep using Hevalo.',
   'reconsent.agree': 'Agree and continue',
   'reconsent.leave': 'I don’t agree: delete my account',
   'reconsent.failed': 'That didn’t go through. Please try again.',
@@ -4172,7 +4190,7 @@ export const en = {
   'privacy.collect.security':
     'To keep accounts safe: a random id for each browser or phone you sign in on, a name for it taken from the browser or phone (such as “Chrome on Windows”), its notification token if you allow notifications, and the time, internet address and country of each sign-in. While you are signed in, we also note once a day a scrambled (hashed) form of the network you use, to spot accounts that are taken over or shared to cheat.',
   'privacy.collect.challenge':
-    'When you make an account, ask for a new password or send a copyright notice, and after several failed sign-ins, a short automatic check confirms that a person is there and not a program. Our network company runs it: it looks at technical details of the browser or phone, such as its settings and internet address, and tells us whether the check passed.',
+    'When you make an account, ask for a new password or send a copyright notice, and after several failed sign-ins, a short automatic check confirms that a person is there and not a program. Our network company runs it: it looks at technical details of the browser or phone, such as its settings and internet address, and tells us whether the check passed. On the website, when you make an account, it starts only after you have given the month and year you were born.',
   'privacy.collect.other':
     'When you write to us: your email address and what you wrote. When you send or answer a copyright notice: what the notice holds, including your name, address, phone number and email address, and a scrambled form of the internet address it came from. When the app crashes: the app and system version and what went wrong, without who you are.',
   'privacy.collect.guest':
@@ -4199,36 +4217,38 @@ export const en = {
   'privacy.auto.title': 'Decisions made automatically',
   'privacy.auto.pictures':
     'Every picture is checked by an AI service before anyone else sees it; the service is sent only the picture, never who you are. A picture it finds likely or certainly against the rules is refused without a person looking; when it is unsure, a person decides. You are told when a refusal was automatic, and you can ask for a person to look at it again.',
+  'privacy.auto.words':
+    'Private messages, group chats, letters, group names and words typed in games pass through a word filter that hides swear words and a short list of sexual words in Kurdish, English, Turkish and Arabic. Someone who keeps using them is muted, first for an hour, then for a day, and in the end for good. A letter or message with a sexual word, or one the filter catches that goes to someone under 18, is also shown to a moderator. A letter can’t carry a phone number, email address, link or social media name; in a private chat or group with someone under 18 in it, a message with one is held back for a moderator instead of being delivered. Posts, comments and messages are also checked for spam.',
   'privacy.auto.limits':
     'Some limits apply by themselves: posting too fast mutes an account for an hour, and repeated spam suspends it for a day. A picture reported by three learners within a day is hidden until a person checks it. A Zêr purchase that looks like misuse, such as many purchases within an hour, is held until a person checks it.',
   'privacy.auto.accounts':
-    'To find automated and cheating accounts, we look at signs such as answers given faster than a person could, the hours an account is active and how many accounts share a device. These signs only flag an account for a person to check. A new account or sign-in that clearly matches someone who was banned is refused automatically; when the match is unclear, a person decides.',
+    'To find automated and cheating accounts, we look at signs such as answers given faster than a person could, the hours an account is active and how many accounts share a device. These signs only flag an account for a person to check. A new account or sign-in that clearly matches someone who was banned is refused automatically; when the match is unclear, a person decides. In the same way, an adult who gives gifts to several learners under 18 outside their family, or often to the same one, is flagged for a moderator to look at.',
   'privacy.auto.review': 'You can always ask for a person to review an automatic decision, as the Terms describe.',
   'privacy.visibility.title': 'Who sees what',
   'privacy.visibility.profile':
-    'You choose who sees your profile: anyone on the web, Hevalo learners, only friends, or nobody. Hevalo learners is the default. Your friends see when you are online. Your friend code holds a link to your profile: whoever scans it sees your profile as your setting allows and can send you a friend request.',
+    'You choose who sees your profile: anyone on the web, Hevalo learners, only friends, or nobody. For adults, Hevalo learners is the default. A learner under 18 starts with only friends and can never choose anyone on the web: under 16 the choice is only friends or nobody, and from 16 a teen can choose Hevalo learners after we explain what that means. Your friends see when you are online. Your friend code holds a link to your profile: whoever scans it sees your profile as your setting allows and can send you a friend request.',
   'privacy.visibility.posts':
     'Community posts by learners of 18 or over can be read by anyone, also without an account, and can appear in search engines. What learners under 18 write is shown only to them and their friends. Messages and letters go only to the people you send them to.',
   'privacy.visibility.rankings':
-    'The rankings show a username, a picture and a score: XP this week, all the XP ever earned, or the Zêr someone holds now. The rankings of everyone and of a country can be seen also without an account, and list only adults whose profile is visible to anyone or to Hevalo learners; friends see each other on their friends’ rankings, and the others in your weekly league see your username and XP. Everyone, the Hevalo team included, is ranked by the same rules. Turning off Weekly leagues in Settings takes you off every ranking; with your profile visible only to friends you are on your friends’ rankings alone, and with it visible to nobody, on none.',
+    'The rankings show a username, a picture and a score: XP this week, all the XP ever earned, or the Zêr someone holds now. The rankings of everyone and of a country can be seen also without an account, and list only adults whose profile is visible to anyone or to Hevalo learners; friends see each other on their friends’ rankings, and the others in your weekly league see your username and XP. Learners under 18 are in a weekly league only if they turn it on, and there anyone who is not their friend sees them without their username. Everyone, the Hevalo team included, is ranked by the same rules. Turning off Weekly leagues in Settings takes you off every ranking; with your profile visible only to friends you are on your friends’ rankings alone, and with it visible to nobody, on none.',
   'privacy.visibility.games':
     'In a game opened to anyone with its code, other players see your name and picture only if they are your friends or everyone playing is an adult; otherwise you show as “Player” and a number. Open games where players write to each other are kept to one age group, adults or 13 to 17; the others have no chat and are open to every age.',
   'privacy.visibility.block': 'You can block anyone. Somebody you block can no longer find or contact you.',
   'privacy.safety.title': 'Keeping it safe',
   'privacy.safety.body':
-    'Moderators check what learners report. A refused picture is kept privately for up to six months, so you can ask for it to be looked at again, and is then deleted. Anything that may show a child being harmed is kept as evidence and reported to the authorities, as the law requires.',
+    'Moderators check what learners report and what the automatic checks flag. A refused picture is kept privately for up to six months, so you can ask for it to be looked at again, and is then deleted. A picture that may show a child being sexually abused is never shown to anyone: it is kept privately as evidence, and once a moderator confirms it, the account is closed for good and our most senior administrator reports it to the authorities, as the law requires.',
   'privacy.safety.messages':
-    'Our safety team may read a letter or private message only when someone in the conversation reports it, when an automatic safety check flags it, or for a specific safety or legal reason, such as a child at risk or a request from the authorities. Each time our staff open one, it is recorded. Letters and messages are never read for anything else, and never for advertising.',
+    'Our safety team may read a letter or private message only when someone in the conversation reports it, when an automatic safety check flags it, or for a specific safety or legal reason, such as a child at risk or a request from the authorities. Each time our staff open one, it is recorded, and only our most senior administrators can read that record. Letters and messages are never read for anything else, and never for advertising.',
   'privacy.safety.returns':
     'To stop people who were banned from simply coming back, Hevalo keeps scrambled (hashed) details of a banned or suspended person’s account, sign-in and devices, and compares new accounts and sign-ins with them. An internet address alone is never enough, since many people can share one, and whenever a match is unclear, a person decides. These details are kept only while the ban or suspension lasts, even if the account is deleted; the sign-in and device records they come from are kept for the times given under “How long we keep it”. While your account is suspended or banned, you can still download a copy of your data or delete your account from the screen you see when you sign in.',
   'privacy.children.title':
     'Children',
   'privacy.children.teens':
-    'Teens of 13 to 17 have their own accounts, with stricter settings for who can find and message them, who their letters go to and who can read what they write. Teens under 16 can’t add sensitive tags. A teen can link a parent, who then sees their learning time, lessons, XP and streak and can set a daily limit and a bedtime, but never sees their messages, letters, posts, friends or who they talk to. A teen always sees which parents are linked.',
+    'Teens of 13 to 17 have their own accounts, with stricter settings. Every friendship a teen has is one they started: nobody finds them in search or suggestions, and friend requests to them never reach them. Only friends can message them, and a group with a teen in it can hold only that teen’s friends. In their private chats and groups, phone numbers, email addresses, links and social media names are held back for a moderator, and their first chat and first group show them a short safety note. Letters and learning circles with people who aren’t friends stay within one age group: 13 to 15, 16 to 17, or adults; a teen of 13 to 15 gets new pen pals only if a linked parent allows letters. Their Home feed opens on “Newest”; “For you” is theirs to choose. Hevalo sends teens no notifications between 21:00 and 07:00 under 16, or between 22:00 and 07:00 from 16, by their own clock, none during a bedtime or once a daily limit a parent set is reached, and never news or offers. Teens under 16 can’t add sensitive tags. A teen can link a parent, who then sees their learning time, lessons, XP and streak, can set a daily limit and a bedtime, and can switch off messages, letters, posting, online games, adding friends and spending Zêr, but never sees their messages, letters, posts, friends or who they talk to. A teen always sees which parents are linked.',
   'privacy.children.profiles':
-    'Children under 13 cannot make an account. A parent can make a child profile for a child of 6 to 12 in the Hevalo app, and the parent’s consent is recorded when they do; we then email the parent to confirm it, with a link to delete the profile. A child profile holds only: a first name or nickname, the month and year of birth, a picture chosen from Hevalo’s own avatars, the child’s learning (lessons, answers, XP, streaks, badges and their garden), how long they use the app each day for the parent’s limits, the phones the child is signed in on, and, if the parent allows reminders, a notification token. Hevalo never asks a child for an email address, phone number, photo, voice recording or location, and keeps no record of the internet address a child uses.',
+    'Children under 13 cannot make an account. A parent can make a child profile for a child of 6 to 12 in the Hevalo app, and the parent’s consent is recorded when they do; we then email the parent to confirm it, with a link to delete the profile. A child profile holds only: a first name or nickname, the month and year of birth, a picture chosen from Hevalo’s own avatars, the child’s learning (lessons, answers, XP, streaks, badges and their garden), how long they use the app each day for the parent’s limits, the time zone and language of the child’s phone (so the limits follow their clock and the app speaks their language), the phones the child is signed in on, and, if the parent allows reminders, a notification token. Hevalo never asks a child for an email address, phone number, photo, voice recording or location, and keeps no record of the internet address a child uses.',
   'privacy.children.use':
-    'We use this only to run the child’s learning and the parent’s controls. A child cannot chat, post, add friends, write letters or appear in rankings, and plays online only in games without chat: games someone in their family hosts, which the host’s friends may also join, and, if a parent allows it, games open to anyone with the code. Anyone outside the family sees only the child’s moves, never their name or picture, and nobody can write to them. Nothing else about a child is shown outside their family. Nothing can be bought on a child profile: a child can only ask, and a parent decides. Children’s data is never used for advertising, never sold and never shared, except with the companies that host Hevalo, send its emails to the parent and deliver its notifications, which may use it only to do that for us.',
+    'We use this only to run the child’s learning and the parent’s controls. A child cannot chat, post, add friends, write letters or appear in rankings, and plays online only in games without chat: games someone in their family hosts, which the host’s friends may also join, and, if a parent allows it, games open to anyone with the code. Anyone outside the family sees only the child’s moves, never their name or picture, and nobody can write to them. Nothing else about a child is shown outside their family, except the certificate a child earns at the end of a road: anyone with its number can check it, and it shows only the child’s first name and the first letter of their last name. Nothing can be bought on a child profile: a child can only ask, and a parent decides. Children’s data is never used for advertising, never sold and never shared, except with the companies that host Hevalo, send its emails to the parent and deliver its notifications, which may use it only to do that for us.',
   'privacy.children.parents':
     'A parent can see their child’s learning, download all of the child’s data and delete the profile at any time in the app; deleting it removes everything about the child at once and stops anything more being collected. A child profile unused for 12 months is deleted, after we email the parent a month before, and a parent who deletes their own account deletes their children’s profiles with it. Nothing a child did is kept after their profile is deleted, except a record that the parent gave or withdrew consent, without the child’s name or birth date, for three years. Questions or requests about a child’s data can be sent to the email address or phone number at the top of this page.',
   'privacy.processors.lead': 'A few companies work for Hevalo and may use personal data only on our instructions:',
@@ -4246,7 +4266,7 @@ export const en = {
     'We give personal data to authorities only when Dutch or EU law requires it. A request from anywhere else is checked against that law first, and refused when it doesn’t meet it. We never sell personal data and never give it to advertisers or data brokers.',
   'privacy.storage.title': 'What Hevalo keeps on your device',
   'privacy.storage.body':
-    'Hevalo sets no cookies and uses no advertising or tracking tools. Your browser or phone keeps only what Hevalo needs to work for you: your sign-in; once you sign in, a random device id, to recognise your device and warn you about sign-ins from new ones; your settings, such as language, theme and sound; drafts you haven’t sent; your recent searches; and notes such as which tips you have already seen. On a phone, your sign-in and device id are kept in the phone’s secure storage, and lessons you download stay on the phone so they work offline. If you add the letter widget to your phone’s home screen, it keeps its own key, which can read only the letter it shows. None of it is shared, and you can clear it in your browser’s or phone’s settings.',
+    'Hevalo sets no cookies and uses no advertising or tracking tools. Your browser or phone keeps only what Hevalo needs to work for you: your sign-in; once you sign in, a random device id, to recognise your device and warn you about sign-ins from new ones; your settings, such as language, theme and sound; drafts you haven’t sent; your recent searches; and notes such as which tips you have already seen. On a phone, your sign-in and device id are kept in the phone’s secure storage, and lessons you download stay on the phone so they work offline. If you add the letter widget to your phone’s home screen, it keeps its own key, which can read only the letter it shows. None of it is shared, and you can clear it in your browser’s or phone’s settings. If someone says while signing up that they are under 13, the browser or phone remembers that for 30 days, so sign-up stays closed to them; this note stays on the device.',
   'privacy.processors.title':
     'Who handles it for us',
   'privacy.permissions.title': 'Permissions',
@@ -4261,14 +4281,14 @@ export const en = {
   'privacy.retention.security':
     'Sign-in records: 90 days, or a year for anything suspicious, and the internet address in them 30 days. A device: 180 days after its last sign-in. The daily network notes: 90 days. These security records keep their times after an account is deleted, to protect other learners.',
   'privacy.retention.safety':
-    'A refused picture: up to six months. A letter or message flagged by an automatic safety check: until a year after its case is decided, or until your account is deleted, if that is sooner. Details that keep a banned person from coming back: while the ban or suspension lasts.',
+    'A refused picture: up to six months. A letter or message flagged by an automatic safety check: until a year after its case is decided, or until your account is deleted, if that is sooner. Details that keep a banned person from coming back: while the ban or suspension lasts. A picture that may show a child being sexually abused: a year after its case is decided, and longer only while the law or an investigation requires it, which we record. Records of what our staff do, and of each time they open a letter or message: two years.',
   'privacy.retention.mail':
     'Mail you send us: two years. Copyright notices and counter-notices: three years after they are settled. An email address that bounced or asked for no more mail: kept, so we never write to it again.',
   'privacy.retention.records':
-    'Your data download: 7 days after it is made. Purchase records: seven years, as Dutch tax law requires. Our servers’ technical logs, without your internet address: up to 30 days. Copies in our hosting company’s backups: overwritten within 7 days. Guests: 60 days unused. Children’s profiles: as described under “Children”.',
+    'Your data download: 7 days after it is made. Purchase records: seven years, as Dutch tax law requires. Our servers’ technical logs, without your internet address: up to 30 days. Copies in our hosting company’s backups: overwritten within 7 days. Guests: 60 days unused. Children’s profiles: as described under “Children”. An account made through Apple or Google that never gives the month and year of birth: deleted after 7 days.',
   'privacy.control.title': 'Your rights and choices',
   'privacy.control.body':
-    'In Settings you can download a copy of your data, change your profile and settings, and delete your account; to change your email address or birth month, write to us. You also have the right to ask what we hold about you and who we share it with, to have it corrected or erased, to restrict how we use it, to object, to take it with you, and to withdraw any consent you gave. Write to the email address at the top of this page: we answer within a month.',
+    'In Settings you can download a copy of your data, change your profile and settings, and delete your account; to change your email address or birth month, write to us. Only our most senior administrator can correct a birth month, with a reason that is recorded, and a correction to under 13 closes the account. You also have the right to ask what we hold about you and who we share it with, to have it corrected or erased, to restrict how we use it, to object, to take it with you, and to withdraw any consent you gave. Write to the email address at the top of this page: we answer within a month.',
   'privacy.control.complain':
     'If you think we handle your data wrongly, tell us first and we will look into it; we confirm that we received a complaint within a few days. You can also complain to the Dutch data protection authority (Autoriteit Persoonsgegevens), or to the authority where you live, such as the Information Commissioner’s Office in the United Kingdom.',
   'privacy.protect.title': 'How we protect it',
@@ -4280,6 +4300,8 @@ export const en = {
   'privacy.controller.title': 'Who is responsible',
   'privacy.controller.body':
     'Zagrosian, a business registered in the Netherlands, is responsible for the personal data Hevalo processes: it is the “controller” under the GDPR. Hevalo is one of its trade names. To ask about your data or to use your rights, write to the email address below.',
+  'privacy.controller.contacts':
+    'Under the EU Digital Services Act, our single point of contact for learners and anyone else who uses Hevalo is {members}, and for authorities, the European Commission and the Digital Services Coordinators it is {authorities}. The Terms list the languages we answer in.',
   'terms.kicker': 'Terms',
   'terms.title': 'The rules, in plain words.',
   'terms.lead':
@@ -4296,7 +4318,8 @@ export const en = {
   'terms.people.terror': 'praise or support terrorism or violent extremism (talking peacefully about Kurdish history, culture and politics is welcome);',
   'terms.people.illegal': 'post violence, scams or spam, or anything illegal or that you have no right to share;',
   'terms.people.cheat': 'cheat, use bots, or try to get around a ban or Hevalo’s security.',
-  'terms.people.abuse': 'Anything that shows a child being sexually abused is removed at once and reported to the authorities.',
+  'terms.people.abuse':
+    'Anything that shows a child being sexually abused is removed at once and reported to the authorities by our staff; the account is closed for good, and the material is kept privately as evidence.',
   'terms.people.title': 'Be a good heval',
   'terms.content.title': 'What you post',
   'terms.content.body':
@@ -4305,13 +4328,13 @@ export const en = {
   'terms.moderation.body':
     'Learners can report posts, comments, messages, letters and profiles in the app, and moderators check what is reported. Our safety team may read a reported message or letter; each time, it is recorded.',
   'terms.moderation.automatic':
-    'Some checks are automatic. Every picture is checked by an AI service before anyone else sees it: a picture it finds likely or certainly against these terms is refused without a person looking, and a person decides when it is unsure. Posting too fast mutes an account for an hour, and repeated spam suspends it for a day. A picture reported by three learners within a day is hidden until a person checks it. A new account that clearly matches someone who was banned is refused. Signs of cheating or of automated accounts only flag an account for a person to check.',
+    'Some checks are automatic. Every picture is checked by an AI service before anyone else sees it: a picture it finds likely or certainly against these terms is refused without a person looking, and a person decides when it is unsure. Posting too fast mutes an account for an hour, and repeated spam suspends it for a day. A picture reported by three learners within a day is hidden until a person checks it. A new account that clearly matches someone who was banned is refused. Signs of cheating or of automated accounts only flag an account for a person to check. A word filter hides swear words and a short list of sexual words in messages, letters, group names and words typed in games, and someone who keeps using them is muted. A letter can’t carry a phone number, email address, link or social media name; in a chat or group with someone under 18 in it, a message with one is held until a moderator looks at it. Posts, comments and messages are checked for spam, and gifts from an adult to several learners under 18 outside their family, or often to one, are flagged for a moderator.',
   'terms.moderation.actions':
     'When something breaks these terms, we can remove or hide it, and warn, mute, suspend or close the account, choosing what fits how serious it is and whether it happened before.',
   'terms.reasons.title': 'If we act on your post or account',
   'terms.currency.title': 'Zêr',
   'terms.currency.body':
-    'Zêr is Hevalo’s own currency. Hevalo+ members earn it as they learn, and adult Hevalo+ members can sell gifts they were given back to Hevalo for Zêr. People of 18 or over can also buy it in packs in the Hevalo app; the bigger packs come with bonus Zêr. Zêr can only be used inside Hevalo: it can’t be cashed out, exchanged for money or moved outside Hevalo.',
+    'Zêr is Hevalo’s own currency. Hevalo+ members earn it as they learn, and adult Hevalo+ members can sell gifts they were given back to Hevalo for Zêr. People of 18 or over can also buy it in packs in the Hevalo app; the bigger packs come with bonus Zêr. Zêr can only be used inside Hevalo: it can’t be cashed out, exchanged for money or moved outside Hevalo. A parent linked to a teen’s account can switch off purchases, which also stops the teen spending Zêr.',
   'terms.plus.title': 'Hevalo+',
   'terms.plus.body':
     'Hevalo+ is a membership sold for a month, six months or a year at a time. A first plan can start with a free week where your app store offers one: unless you cancel before the week ends, the plan then begins and you pay for it. The family plan makes its buyer and up to five others in their family members, child profiles included, and only the buyer can change or cancel it. You can also buy a month or a year of Hevalo+ as a gift. It waits in your gift bag until you give it to a friend, and starts for them at once or when their current plan ends. It can’t be given to a child profile, can be given to someone under 18 only by their parent, and can’t be sold back for Zêr. If a gift of Hevalo+ is refunded, it leaves your gift bag, or what your friend hasn’t used yet is taken back.',
@@ -4676,6 +4699,7 @@ export const en = {
   'settings.leagues.toggle': 'Take part in weekly leagues',
   'settings.leagues.minorHint': 'Off unless you turn it on, because you are under 18.',
   'settings.visibility.minorHint': 'Under 18, your profile can’t be open to everyone on the web.',
+  'settings.visibility.under16Hint': 'Under 16, your profile is shown to your friends only.',
   'leagues.optedOut.body': 'Leagues are optional. Your XP, streak and progress count the same either way.',
   'leagues.optedOut.join': 'Join the leagues',
   'leagues.unnamed': 'A learner',
@@ -5351,7 +5375,7 @@ export const en = {
   'parental.switch.friends': 'Friend requests',
   'parental.switch.friendsHint': 'Off: no sending or accepting friend requests.',
   'parental.switch.purchases': 'Purchases',
-  'parental.switch.purchasesHint': 'Off hides buying in the app. Hevalo never sells anything to anyone under 18 in any case.',
+  'parental.switch.purchasesHint': 'Off hides buying in the app and stops spending Zêr. Hevalo never sells anything to anyone under 18 in any case.',
   'parental.privacy.teen': 'Your parents see your learning time, lessons, XP and streak. They never see your messages, letters, posts, friends or who you talk to.',
   'parental.privacy.parent': 'You see each teen’s learning time and progress, never their messages, letters, posts, friends or who they talk to.',
   'parental.privacy.parentOf': 'You see {name}’s learning time and progress, never their messages, letters, posts, friends or who they talk to.',

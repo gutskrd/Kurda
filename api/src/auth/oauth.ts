@@ -300,10 +300,11 @@ export class OAuthService {
    */
   private async claimGuest(guestId: string, email: string, name: string | null): Promise<UserRow | null> {
     try {
+      // The claim's moment is kept, as for an email claim: the week to answer the birth month counts from it (gdpr/service.ts).
       const claimed = await this.pool.query<UserRow>(
         `UPDATE users SET email = $2, email_verified_at = now(),
                 display_name = COALESCE(display_name, $3),
-                guest = false, guest_device_hash = NULL
+                guest = false, guest_device_hash = NULL, claimed_from_guest_at = now()
           WHERE id = $1 AND guest AND deleted_at IS NULL
           RETURNING *`,
         [guestId, email, name],

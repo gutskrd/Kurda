@@ -189,7 +189,7 @@ describe.skipIf(!DATABASE_URL)('the gift rules at their edges (integration)', ()
       expect(await zer(adult)).toBe(1_000 - 25);
     });
 
-    it('still hold a sender under 18 to 500 Zêr a gift', async () => {
+    it('still hold a sender under 18 to 1,000 Zêr a gift', async () => {
       const teen = await person('casesender', 15);
       const pal = await person('casesenderpal');
       await befriend(teen, pal);

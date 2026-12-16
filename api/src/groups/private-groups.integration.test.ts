@@ -132,10 +132,15 @@ describe.skipIf(!DATABASE_URL)('private groups (integration)', () => {
       expect((await call('friend', 'GET', `/groups/${gid}`)).json()).toMatchObject({ myRole: 'member', memberCount: 3 });
     });
 
-    it('lets a minor be added by a friend like anyone, and shows them and the other members to one another', async () => {
+    it('lets a minor be added by a friend once everyone there is their friend, and shows them and the members to one another', async () => {
       await befriend(pool, id.teen!, id.owner!);
+      // the member and the owner's friend are no friends of the teenager's yet
+      const refused = await call('owner', 'POST', `/groups/${gid}/invite`, { userId: id.teen });
+      expect([refused.statusCode, refused.json().code]).toEqual([409, 'GROUP_FRIENDS_ONLY']);
+      await befriend(pool, id.teen!, id.member!);
+      await befriend(pool, id.teen!, id.friend!);
       expect((await call('owner', 'POST', `/groups/${gid}/invite`, { userId: id.teen })).statusCode).toBe(200);
-      // the member is no friend of the teenager's: inside a group members see one another whole
+      // everyone the teenager meets here is a friend they chose, so members see one another whole
       const forMember = (await call('member', 'GET', `/groups/${gid}`)).json();
       expect(forMember.members.map((m: { userId: string }) => m.userId)).toContain(id.teen);
       const forTeen = (await call('teen', 'GET', `/groups/${gid}`)).json();

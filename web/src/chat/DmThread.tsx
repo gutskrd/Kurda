@@ -32,6 +32,7 @@ import { useChatGifts } from '../gifts/useChatGifts';
 import { ParentalOffPlace, useParentalOff } from '../parental/ParentalNote';
 import { byTime, THREAD_POLL_FALLBACK } from './threadShared';
 import { useMessageActions } from './useMessageActions';
+import { SafetyNote } from './SafetyNote';
 import { restrictionOf } from '../reports/restriction';
 import { isMessageReaction, type MessageReaction } from '@kurda/shared';
 
@@ -343,6 +344,7 @@ function Thread({ otherId, otherName, onSent, onClose, className = '' }: DmThrea
         {onClose && <CloseButton className="chat-dock-close is-inline" label={t('chat.closeWith', { name: otherName ?? t('chat.thisPerson') })} onClick={onClose} />}
       </header>
 
+      <SafetyNote kind="dm" />
       <div className="chat-scroll">
         <div className="chat-messages" ref={scrollRef}>
           {messages === null && shown.length === 0 ? (

@@ -122,6 +122,15 @@ describe('the letters screen', () => {
     expect(screen.queryByTestId('letters-write')).toBeNull();
   });
 
+  it('from 13 to 15 without a parent, says calmly why no new pen pal comes and opens connecting one', async () => {
+    testAuth.client = fakeClient({ 'GET /letters?landings=1': ok(home({ refusal: 'parent' })) });
+    renderWithProviders(<LettersScreen onExit={() => undefined} />);
+    expect(await screen.findByText(/Letters to new pen pals open once you connect a parent/)).toBeTruthy();
+    fireEvent.click(screen.getByTestId('letters-connect-parent'));
+    expect(navigation.navigate).toHaveBeenCalledWith('SettingsPage', { page: 'parentalConnect' });
+    expect(screen.queryByTestId('letters-write')).toBeNull();
+  });
+
   it('says in plain words that nobody else has a bird out when yours flies off to wait, and how to call it back', async () => {
     let out: LettersHome['out'] = null;
     const client = fakeClient({

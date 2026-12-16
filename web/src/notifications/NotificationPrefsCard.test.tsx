@@ -46,10 +46,21 @@ function server(initial: NotificationPrefs, opts: { rejectPut?: boolean } = {}) 
   return { fetch, puts, current: () => state };
 }
 
+/** Signs a reader in, known to be an adult or not, with `s` answering everything else. */
+function signedIn(s: ReturnType<typeof server>, knownAdult: boolean): void {
+  localStorage.setItem('hevalo_tokens', JSON.stringify({ accessToken: 'a', refreshToken: 'b' }));
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async (url: string, init?: RequestInit) =>
+      /\/me$/.test(url) ? jsonResponse(200, { user: { id: 'me', username: 'me', knownAdult } }) : s.fetch(url, init),
+    ),
+  );
+}
+
 describe('NotificationPrefsCard', () => {
   it('shows every category the server knows, set the way it has them', async () => {
     const s = server(stored({ games: false }));
-    vi.stubGlobal('fetch', s.fetch);
+    signedIn(s, true);
     renderApp(<NotificationPrefsCard />);
 
     expect(await screen.findByRole('checkbox', { name: 'Learning reminders' })).toBeChecked();
@@ -63,14 +74,8 @@ describe('NotificationPrefsCard', () => {
   });
 
   it('names the streak switch for the day count as well to anyone not known to be an adult', async () => {
-    localStorage.setItem('hevalo_tokens', JSON.stringify({ accessToken: 'a', refreshToken: 'b' }));
     const s = server(stored({ streak: false }));
-    vi.stubGlobal(
-      'fetch',
-      vi.fn(async (url: string, init?: RequestInit) =>
-        /\/me$/.test(url) ? jsonResponse(200, { user: { id: 'me', username: 'me', knownAdult: false } }) : s.fetch(url, init),
-      ),
-    );
+    signedIn(s, false);
     renderApp(<NotificationPrefsCard />);
 
     const daily = await screen.findByRole('checkbox', { name: /^Daily streak/ });
@@ -117,7 +122,7 @@ describe('NotificationPrefsCard', () => {
   /** Consent for news and offers must be withdrawable here. */
   it('can turn news and offers on and off again', async () => {
     const s = server(stored());
-    vi.stubGlobal('fetch', s.fetch);
+    signedIn(s, true);
     renderApp(<NotificationPrefsCard />);
 
     const news = await screen.findByRole('checkbox', { name: 'News and offers' });
@@ -125,6 +130,24 @@ describe('NotificationPrefsCard', () => {
     await waitFor(() => expect(s.current().marketing).toBe(true));
     await userEvent.click(news);
     await waitFor(() => expect(s.current().marketing).toBe(false));
+  });
+
+  it('offers no news and offers to anyone not known to be an adult, and says when their nights stay silent', async () => {
+    const s = server(stored({ night: { startMin: 21 * 60, endMin: 7 * 60 } }));
+    signedIn(s, false);
+    renderApp(<NotificationPrefsCard />);
+
+    expect(await screen.findByText('Notifications always stay silent at night, from 21:00 to 07:00.')).toBeInTheDocument();
+    expect(screen.getByRole('checkbox', { name: 'Letters' })).toBeChecked();
+    expect(screen.queryByRole('checkbox', { name: 'News and offers' })).toBeNull();
+  });
+
+  it('says nothing of a night to an adult', async () => {
+    signedIn(server(stored({ night: null })), true);
+    renderApp(<NotificationPrefsCard />);
+
+    expect(await screen.findByRole('checkbox', { name: 'News and offers' })).not.toBeChecked();
+    expect(screen.queryByText(/silent at night/)).toBeNull();
   });
 
   describe('quiet hours', () => {

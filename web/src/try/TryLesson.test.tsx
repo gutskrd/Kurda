@@ -6,6 +6,7 @@ import { Route, Routes, useLocation } from 'react-router-dom';
 import { jsonResponse, renderApp } from '../test/utils';
 import { en } from '../i18n/en';
 import { keepRoadDraft, peekRoadDraft } from '../road/draft';
+import { rememberAgeStop } from '../auth/ageStopMemory';
 import { TryLesson } from './TryLesson';
 
 interface Call {
@@ -219,8 +220,8 @@ describe('a first lesson before an account', () => {
     expect(calls.some((c) => c.path === '/auth/guest')).toBe(false);
   });
 
-  it('keeps the age explanation this browser session, with no guest started', async () => {
-    sessionStorage.setItem('hevalo.ageStop', 'refused');
+  it('keeps the age explanation on this device for the stop’s days, with no guest started', async () => {
+    rememberAgeStop('refused');
     serve({});
     open();
     expect(await screen.findByRole('heading', { name: en['age.parent.title'] })).toBeInTheDocument();

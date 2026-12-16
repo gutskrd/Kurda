@@ -25,7 +25,10 @@ import {
   type NoticePerson,
 } from './notices.js';
 
-/** The switches a write is refused for; purchases are told to the shop list instead (`parentalAllows`). */
+/**
+ * The switches a route guard names. Purchases guard no route of their own: each spend of Zêr checks it where it is
+ * made (`assertParentalAllowed`), and the shop list is told (`parentalAllows`).
+ */
 export type GuardedSwitch = Exclude<ParentalSwitch, 'purchases'>;
 
 /** A beat counts one minute at most this often, whichever device or tab sends it. */
@@ -212,7 +215,7 @@ function guardRead(db: Executor, userId: string): Promise<SupervisionState | nul
 }
 
 /** 403 PARENTAL_BLOCKED: a parent switched this part of Hevalo off. */
-export function parentalBlocked(control: GuardedSwitch): AppError {
+export function parentalBlocked(control: ParentalSwitch): AppError {
   return new AppError('PARENTAL_BLOCKED', 403, 'your parent turned this off', { control });
 }
 
@@ -226,7 +229,7 @@ export function parentalPaused(state: SupervisionState): AppError {
  * PARENTAL_PAUSED during bedtime or once the day's limit is used. A switch that is off is said first, since the pause
  * passes and the switch does not.
  */
-export async function assertParentalAllowed(db: Executor, userId: string, control: GuardedSwitch): Promise<void> {
+export async function assertParentalAllowed(db: Executor, userId: string, control: ParentalSwitch): Promise<void> {
   const state = await guardRead(db, userId);
   if (!state) return;
   if (!state.controls[control]) throw parentalBlocked(control);
@@ -271,6 +274,19 @@ export function switchedOffSql(userExpr: string, control: GuardedSwitch): string
        AND EXISTS (SELECT 1 FROM parental_links sl WHERE sl.teen_id = so.teen_id AND sl.ended_at IS NULL))`;
 }
 
+/**
+ * SQL: the user behind `userExpr` has a live parent link, not one whose leave has run its days, and that parent left
+ * `control` on; false for anyone not supervised. For what needs a parent's yes rather than the absence of a no. Both
+ * are literals from this codebase.
+ */
+export function switchedOnSql(userExpr: string, control: GuardedSwitch): string {
+  return `EXISTS (
+    SELECT 1 FROM parental_controls yo
+     WHERE yo.teen_id = ${userExpr} AND yo.${control}
+       AND EXISTS (SELECT 1 FROM parental_links yl
+                    WHERE yl.teen_id = yo.teen_id AND yl.ended_at IS NULL AND (yl.leave_requested_at IS NULL OR NOT ${leaveDueSql('yl', 'now()')})))`;
+}
+
 /** The switch that keeps a notification's push from a teen, by what it is about; none for anything else, parental news included. */
 export function noticeSwitch(notification: Pick<Notification, 'category' | 'data'>): GuardedSwitch | null {
   const kind = notification.data?.kind ?? '';
@@ -282,14 +298,18 @@ export function noticeSwitch(notification: Pick<Notification, 'category' | 'data
 }
 
 /**
- * Whether a parent's switch keeps this push from `userId`; the inbox keeps it either way. Asked at delivery, so it
- * costs a lookup only for the kinds a switch covers.
+ * Whether a parent keeps this push from `userId`: true when their switch covers it, and the end of the rest during a
+ * bedtime or once the day's limit is used, whatever the push is about. The inbox keeps it either way. Asked at
+ * delivery, with the one lookup that finds nothing for anyone not supervised.
  */
-export async function pushMutedByParent(db: Executor, userId: string, notification: Pick<Notification, 'category' | 'data'>): Promise<boolean> {
+export async function pushMutedByParent(db: Executor, userId: string, notification: Pick<Notification, 'category' | 'data'>): Promise<boolean | Date> {
   // a child's phone hears only the learning reminders their parent allows (family/reminders.ts)
   if (await childPushMuted(db, userId, notification)) return true;
+  const state = await guardRead(db, userId);
+  if (!state) return false;
   const control = noticeSwitch(notification);
-  return control !== null && !(await parentalAllows(db, userId, control));
+  if (control !== null && !state.controls[control]) return true;
+  return state.paused && state.resumesAt ? new Date(state.resumesAt) : false;
 }
 
 /**

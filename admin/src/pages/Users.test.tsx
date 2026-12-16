@@ -652,3 +652,56 @@ describe('the team that writes and records lessons', () => {
     expect(await within(section).findByRole('button', { name: 'Take recording away' })).toBeInTheDocument();
   });
 });
+
+describe('correcting a birth month', () => {
+  const at = `#/users/${SUBJECT_ID}`;
+  const puts = (calls: Call[]): Call[] => calls.filter((c) => c.method === 'PUT' && c.path === `/admin/users/${SUBJECT_ID}/birth-month`);
+  const year = new Date().getUTCFullYear();
+
+  it('says what a new month does to the account, and sends it with the reason', async () => {
+    const user = userEvent.setup();
+    const { calls } = show(at, OWNER, detailRoute(person()), on('PUT', `/admin/users/${SUBJECT_ID}/birth-month`, json({ birthMonth: { year: year - 15, month: 3 }, accountClosed: false })));
+    const section = await screen.findByRole('region', { name: 'Birth month' });
+    await user.click(within(section).getByRole('button', { name: 'Correct the birth month' }));
+    expect(within(section).getByText('Enter the year and the month.')).toBeInTheDocument();
+    expect(within(section).getByText('Say why, for the audit log.')).toBeInTheDocument();
+    await user.type(within(section).getByLabelText(/^Year/), String(year - 15));
+    await user.selectOptions(within(section).getByLabelText(/^Month/), '3');
+    await user.type(within(section).getByLabelText(/^Reason/), 'Their school wrote to us');
+    await user.click(within(section).getByRole('button', { name: 'Correct the birth month' }));
+    const ask = await screen.findByRole('alertdialog', { name: `Set @baran’s birth month to March ${year - 15}?` });
+    expect(ask).toHaveTextContent('the protections for minors apply');
+    await user.click(within(ask).getByRole('button', { name: 'Correct it' }));
+    await waitFor(() => expect(puts(calls)).toHaveLength(1));
+    expect(puts(calls)[0]!.body).toEqual({ birthYear: year - 15, birthMonth: 3, reason: 'Their school wrote to us' });
+  });
+
+  it('closes the account for a month under 13 only after the username is typed', async () => {
+    const user = userEvent.setup();
+    const { calls } = show(at, OWNER, detailRoute(person()), on('PUT', `/admin/users/${SUBJECT_ID}/birth-month`, json({ birthMonth: null, accountClosed: true })));
+    const section = await screen.findByRole('region', { name: 'Birth month' });
+    await user.type(within(section).getByLabelText(/^Year/), String(year - 10));
+    await user.selectOptions(within(section).getByLabelText(/^Month/), '1');
+    await user.type(within(section).getByLabelText(/^Reason/), 'A parent showed us the child is 10');
+    await user.click(within(section).getByRole('button', { name: 'Correct the birth month' }));
+    const ask = await screen.findByRole('alertdialog', { name: 'Close @baran’s account?' });
+    const go = within(ask).getByRole('button', { name: 'Close the account' });
+    expect(go).toBeDisabled();
+    await user.type(within(ask).getByLabelText('Type baran to confirm'), 'baran');
+    await user.click(go);
+    await waitFor(() => expect(puts(calls)).toHaveLength(1));
+    expect(await screen.findByText('The account is closed and its data erased.')).toBeInTheDocument();
+  });
+
+  it('is not offered to a moderator', async () => {
+    show(at, MODERATOR, detailRoute(person()));
+    expect(await screen.findByRole('heading', { name: /baran/ })).toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: 'Birth month' })).not.toBeInTheDocument();
+  });
+
+  it('is not offered for a child’s profile', async () => {
+    show(at, OWNER, detailRoute(person({ kind: 'child' })));
+    expect(await screen.findByRole('heading', { name: /baran/ })).toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: 'Birth month' })).not.toBeInTheDocument();
+  });
+});

@@ -239,6 +239,7 @@ describe.skipIf(!DATABASE_URL)('age and minors (integration)', () => {
         ['PATCH', `/images/${NOBODY}`, { caption: 'Silav' }],
         ['PATCH', `/library/comments/${NOBODY}`, { body: 'Silav' }],
         ['PUT', '/me/privacy', { visibility: 'everyone' }],
+        ['PUT', '/me/privacy', { visibility: 'members' }],
         ['POST', '/me/consent', { analytics: true }],
       ];
       for (const [method, url, payload] of writes) {
@@ -257,8 +258,8 @@ describe.skipIf(!DATABASE_URL)('age and minors (integration)', () => {
 
       await pool.query(`UPDATE users SET profile_visibility = 'everyone' WHERE id = $1`, [waiting.id]);
       expect((await call(null, 'GET', `/users/${waiting.id}`)).json().private).toBe(true);
-      // members see what 'members' allows
-      expect((await call(adult, 'GET', `/users/${waiting.id}`)).json().private).toBe(false);
+      // with no age on record it could be under 16, so it is for friends only
+      expect((await call(adult, 'GET', `/users/${waiting.id}`)).json().private).toBe(true);
     });
 
     it('gets an adult’s defaults once it answers as an adult', async () => {

@@ -14,7 +14,7 @@ import { guestAccountError, requireAccount, requireAuth, requireRoles } from '..
 import { USERNAME_CHANGE_COOLDOWN_DAYS, UsernameChangeService } from './username-change.js';
 import { cleanDisplayName, DISPLAY_NAME_MAX } from './display-name.js';
 import { StreakService } from '../streaks/service.js';
-import { SocialService } from '../social/service.js';
+import { SocialService, visibilityNow, type Visibility } from '../social/service.js';
 import { FriendService } from '../friends/service.js';
 import { toPublicProfileDto } from '../social/profile-dto.js';
 import type { AppConfig } from '../config/env.js';
@@ -26,6 +26,7 @@ import { requireAccountCaller } from '../moderation/appeal-token.js';
 import { accountHoldOf } from '../moderation/returns.js';
 import { birthDateRequired, isBelowConsentAgeRow, isKnownAdultRow, isMinorRow } from './age.js';
 import { BirthMonthService, birthDateBodySchema } from './birth-month.js';
+import { normalizeReason } from '../admin/moderation.js';
 import { leaveThisWeek, returnThisWeek } from '../leagues/service.js';
 import { TIME_ZONE_MESSAGE, storableTimeZone } from '../streaks/time-zones.js';
 import { RequestValidationError } from '../plugins/validation.js';
@@ -128,7 +129,7 @@ interface MeRow {
   home_today: boolean;
   xp: number;
   skip_speaking: boolean;
-  profile_visibility: string;
+  profile_visibility: Visibility;
   profile_photo_key: string | null;
   pending_profile_photo_key: string | null;
   selected_avatar_key: string | null;
@@ -199,7 +200,8 @@ function toMe(row: MeRow) {
     homeToday: row.home_today ?? true,
     xp: row.xp,
     skipSpeaking: row.skip_speaking,
-    profileVisibility: row.profile_visibility,
+    /** as others see it now: below 16 or with no age on record, friends only, whatever was stored (social/service.ts) */
+    profileVisibility: visibilityNow(row),
     createdAt: new Date(row.created_at).toISOString(),
     /** null for nearly everyone; set while the account may not post, message, upload, write letters or join groups */
     accountHold: accountHoldOf(row),
@@ -499,6 +501,25 @@ export function registerUserRoutes(server: FastifyInstance, config: AppConfig): 
       await birthMonths.set(req.user!.id, { year: birthYear, month: birthMonth });
       const row = await app.db.query<MeRow>(`SELECT * FROM users WHERE id = $1`, [req.user!.id]);
       return { user: toMe(row.rows[0] as MeRow) };
+    },
+  );
+
+  /**
+   * A superadmin corrects someone's birth month from the console, with a reason (BirthMonthService `correct`). Under 13
+   * closes the account at once and answers 200 with `accountClosed`, since the correction itself succeeded.
+   */
+  app.put(
+    '/admin/users/:id/birth-month',
+    {
+      schema: { params: z.object({ id: lowerUuid() }), body: birthDateBodySchema.extend({ reason: z.string() }) },
+      config: { rateLimit: { max: 20, windowMs: 60_000, per: 'user-or-ip' as const } },
+      preHandler: [requireAuth, requireRoles('superadmin')],
+    },
+    async (req) => {
+      const { birthYear, birthMonth } = req.body;
+      const reason = normalizeReason(req.body.reason);
+      if (!reason) throw new AppError('REASON_REQUIRED', 400, 'a reason is required');
+      return birthMonths.correct({ adminId: req.user!.id, reason, requestId: String(req.id) }, req.params.id, { year: birthYear, month: birthMonth });
     },
   );
 

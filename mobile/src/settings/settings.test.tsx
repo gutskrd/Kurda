@@ -317,6 +317,33 @@ describe('Settings pages', () => {
     expect(screen.getByRole('radio', { name: 'Anyone on the web' }).getAttribute('aria-disabled')).toBe('true');
   });
 
+  it('keeps a profile below 16 to friends, and asks once more at 16 or 17 before showing it to all learners', async () => {
+    testAuth.client = fakeClient({ 'GET /me': ME({ minor: true, restrictedMode: true, profileVisibility: 'friends' }) });
+    renderWithProviders(<SettingsPageScreen page="visibility" onExit={() => undefined} />);
+    expect(await screen.findByText('Under 16, your profile is shown to your friends only.')).toBeTruthy();
+    expect(screen.getByRole('radio', { name: 'Hevalo learners' }).getAttribute('aria-disabled')).toBe('true');
+    cleanup();
+
+    const client = fakeClient({ 'GET /me': ME({ minor: true, profileVisibility: 'friends' }), 'PUT /me/privacy': ok({}) });
+    testAuth.client = client;
+    renderWithProviders(<SettingsPageScreen page="visibility" onExit={() => undefined} />);
+    const group = await screen.findByRole('radiogroup', { name: 'Profile visibility' });
+    await waitFor(() => expect(within(group).getByRole('radio', { name: 'Friends only' }).getAttribute('aria-checked')).toBe('true'));
+    fireEvent.click(within(group).getByRole('radio', { name: 'Hevalo learners' }));
+    const sheet = await screen.findByTestId('visibility-members-sheet');
+    expect(within(sheet).getByText('Show your profile to all Hevalo learners?')).toBeTruthy();
+    expect(client.calls.some((c) => c.method === 'PUT')).toBe(false);
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Keep it as it is' }));
+    expect(client.calls.some((c) => c.method === 'PUT')).toBe(false);
+    expect(within(group).getByRole('radio', { name: 'Friends only' }).getAttribute('aria-checked')).toBe('true');
+
+    fireEvent.click(within(group).getByRole('radio', { name: 'Hevalo learners' }));
+    await act(async () => {
+      fireEvent.click(within(await screen.findByTestId('visibility-members-sheet')).getByRole('button', { name: 'Show it to learners' }));
+    });
+    expect(client.calls.find((c) => c.method === 'PUT')).toEqual({ method: 'PUT', path: '/me/privacy', body: { visibility: 'members' } });
+  });
+
   it('takes you out of the weekly leagues in one tap, and says what a league is', async () => {
     const client = fakeClient({ 'GET /me': ME(), 'PATCH /me': ok({}) });
     testAuth.client = client;

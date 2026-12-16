@@ -73,6 +73,25 @@ describe('notification settings', () => {
     }
   });
 
+  it('offers news and offers to an adult only, and tells anyone else when their nights stay silent', async () => {
+    const night = { startMin: 21 * 60, endMin: 7 * 60 };
+    testAuth.client = fakeClient({ 'GET /me/notification-prefs': ok({ ...PREFS, quietStartMin: null, quietEndMin: null, night }) });
+    renderWithProviders(<NotificationsScreen onExit={() => undefined} />);
+    expect(await screen.findByText('Notifications always stay silent at night, from 9:00 PM to 7:00 AM.')).toBeTruthy();
+    expect(screen.queryByRole('switch', { name: 'News and offers' })).toBeNull();
+    cleanup();
+    const before = testAuth.user;
+    testAuth.user = { ...before, knownAdult: true };
+    try {
+      testAuth.client = fakeClient({ 'GET /me/notification-prefs': ok({ ...PREFS, night: null }) });
+      renderWithProviders(<NotificationsScreen onExit={() => undefined} />);
+      expect(await screen.findByRole('switch', { name: 'News and offers' })).toBeTruthy();
+      expect(screen.queryByText(/silent at night/)).toBeNull();
+    } finally {
+      testAuth.user = before;
+    }
+  });
+
   it('gives letters a switch of their own, beside friends', async () => {
     const client = fakeClient({ 'GET /me/notification-prefs': ok({ ...PREFS, letters: false }), 'PUT /me/notification-prefs': (body) => ok({ ...PREFS, ...(body as object) }) });
     testAuth.client = client;

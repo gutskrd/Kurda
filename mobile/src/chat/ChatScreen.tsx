@@ -43,6 +43,7 @@ import { GiftSendAnimation, sendCaption } from '../gifts/GiftSendAnimation';
 import { GiftUnwrap, type UnwrapTarget } from '../gifts/GiftUnwrap';
 import { ReportSheet } from '../reports/ReportSheet';
 import { SendErrorNotice } from '../reports/SendError';
+import { SafetyNote } from './SafetyNote';
 import { HeldNotice, useAccountHeld } from '../reports/HeldNotice';
 import { restrictionOf } from '../reports/sendErrors';
 import { useMessageActions } from './reactions';
@@ -445,6 +446,7 @@ export function ChatScreen({
           hairline
           right={<HeaderMenu label={t('chat.moreAbout', { name })} title={name} actions={personActions} cancel={t('common.cancel')} />}
         />
+        <SafetyNote kind="dm" />
 
         {loading ? (
           <ThreadSkeleton mirrored={mirrored} />

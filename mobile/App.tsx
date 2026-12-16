@@ -971,8 +971,8 @@ function Root() {
     );
   }
 
-  // Stopped at age (no account made, or one just closed): only the explanation, for as long as the app is open, with
-  // no sign-up form to try a different year on.
+  // Stopped at age (no account made, or one just closed): only the explanation, for as long as this phone remembers it
+  // (auth/ageStop.ts), with no sign-up form to try a different year on.
   if (status === 'signedOut' && ageStop) {
     return (
       <Entrance>

@@ -51,7 +51,8 @@ function feedFetch(items: unknown[], onToggle?: () => unknown) {
       posts.push(`${init?.method ?? 'GET'} ${url.slice(url.indexOf('/posts'))}`);
       return jsonResponse(200, onToggle ? onToggle() : { on: true, engagement: engagement({ likes: 1, liked: true }) });
     }
-    if (url.includes('/me')) return jsonResponse(200, { user: { id: 'me', username: 'me' } });
+    // an adult, whose wall opens on For you whether or not the session has been read yet
+    if (url.includes('/me')) return jsonResponse(200, { user: { id: 'me', username: 'me', knownAdult: true } });
     return jsonResponse(200, {});
   });
   vi.stubGlobal('fetch', fetch);
@@ -1223,6 +1224,37 @@ describe('Civak', () => {
       expect(screen.queryByText('That’s everything new. Time for a break.')).toBeNull();
       expect(screen.getByText('You’ve seen the latest posts. Older ones follow below.')).toBeInTheDocument();
       expect(screen.getByRole('button', { name: 'Show more' })).toBeInTheDocument();
+    });
+
+    it('opens newest first for anyone not known to be an adult, with For you theirs to choose', async () => {
+      signIn();
+      const queries: string[] = [];
+      vi.stubGlobal(
+        'fetch',
+        vi.fn(async (url: string) => {
+          if (url.includes('/feed')) {
+            queries.push(url);
+            return jsonResponse(200, { items: titled(['a', 'b', 'c']), next: null, olderFrom: 2 });
+          }
+          if (url.includes('/me/today')) return jsonResponse(200, { ...fourDayView(), dailyStreak: false });
+          if (/\/me\/./.test(url)) return jsonResponse(404, { code: 'NOT_FOUND', message: 'not found' });
+          if (url.includes('/me')) return jsonResponse(200, { user: { id: 'me', username: 'me', knownAdult: false } });
+          return jsonResponse(200, {});
+        }),
+      );
+      renderApp(<Civak />, ['/app/civak']);
+      // the newest posts end before Post c, so the wall stops there for a rest
+      expect(await screen.findByText('That’s everything new. Time for a break.')).toBeInTheDocument();
+      expect(queries.at(-1)).toContain('sort=newest');
+      expect(screen.getByRole('button', { name: 'Sort and filter' })).toBeInTheDocument();
+
+      await userEvent.click(screen.getByRole('button', { name: 'Sort and filter' }));
+      await userEvent.click(within(screen.getByRole('dialog', { name: 'Sort and filter' })).getByRole('radio', { name: /^For you/ }));
+      await userEvent.click(screen.getByRole('button', { name: 'Show posts' }));
+      await waitFor(() => expect(queries.at(-1)).toContain('sort=foryou'));
+      await userEvent.click(await screen.findByRole('button', { name: 'Back to Newest' }));
+      await waitFor(() => expect(queries.at(-1)).toContain('sort=newest'));
+      expect(screen.queryByRole('button', { name: 'Back to Newest' })).toBeNull();
     });
 
     it('draws no line on a wall in another order, or one with only older posts', async () => {

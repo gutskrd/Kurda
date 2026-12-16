@@ -355,6 +355,40 @@ describe('Settings: the pages', () => {
     expect(screen.getByText(en['settings.leagues.minorHint'])).toBeInTheDocument();
   });
 
+  // Under 16 a profile is for friends; at 16 and 17 who would see it is said first, with yes and no side by side.
+  it('keeps an under-16’s profile to friends, and asks a 16- or 17-year-old before opening it to learners', async () => {
+    vi.stubGlobal('fetch', vi.fn(routedFetch({ '/me': me({ minor: true, restrictedMode: true, profileVisibility: 'friends' }) })));
+    const { unmount } = renderApp(<Settings />, ['/app/settings/visibility']);
+    expect(await screen.findByRole('radio', { name: 'Hevalo learners' })).toBeDisabled();
+    expect(screen.getByRole('radio', { name: 'Anyone on the web' })).toBeDisabled();
+    expect(screen.getByText(en['settings.visibility.under16Hint'])).toBeInTheDocument();
+    expect(screen.queryByText(en['settings.visibility.minorHint'])).not.toBeInTheDocument();
+    unmount();
+
+    const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
+      if (init?.method === 'PUT') return jsonResponse(200, { visibility: 'members' });
+      return jsonResponse(200, url.endsWith('/me') ? me({ minor: true, restrictedMode: false, profileVisibility: 'friends' }) : {});
+    });
+    vi.stubGlobal('fetch', fetchMock);
+    renderApp(<Settings />, ['/app/settings/visibility']);
+    const puts = () => fetchMock.mock.calls.filter(([, i]) => (i as RequestInit | undefined)?.method === 'PUT');
+    await userEvent.click(await screen.findByRole('radio', { name: 'Hevalo learners' }));
+    const sheet = await screen.findByRole('dialog', { name: en['settings.visibility.membersSheet.title'] });
+    expect(within(sheet).getByText(en['settings.visibility.membersSheet.body'])).toBeInTheDocument();
+    await userEvent.click(within(sheet).getByRole('button', { name: en['settings.visibility.membersSheet.cancel'] }));
+    expect(puts()).toEqual([]);
+    expect(screen.getByRole('radio', { name: 'Friends only' })).toBeChecked();
+
+    await userEvent.click(screen.getByRole('radio', { name: 'Hevalo learners' }));
+    await userEvent.click(
+      within(await screen.findByRole('dialog', { name: en['settings.visibility.membersSheet.title'] })).getByRole('button', {
+        name: en['settings.visibility.membersSheet.confirm'],
+      }),
+    );
+    expect(await screen.findByText(en['common.saved'])).toBeInTheDocument();
+    expect(JSON.parse(String((puts()[0]![1] as RequestInit).body))).toEqual({ visibility: 'members' });
+  });
+
   it('chooses light or dark here, on this device, at once', async () => {
     vi.stubGlobal('fetch', vi.fn(routedFetch({ '/me': me() })));
     renderApp(<Settings />, ['/app/settings/theme']);

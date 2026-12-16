@@ -1144,6 +1144,45 @@ export class PictureReviewService {
   }
 
   /**
+   * Private copies a published picture kept only as evidence (picture-release.ts `runPicturePublishing`), once that
+   * evidence's retention has ended (queue-service.ts `pruneEvidence`): the copy is deleted and the picture stays where
+   * it is used. Each row is locked while its copy goes, so a removal that would hold the picture again waits.
+   */
+  async expireKeptCopies(limit = 200): Promise<number> {
+    const storage = this.storage;
+    if (!storage) return 0;
+    const due = await this.pool.query<{ key: string }>(
+      `SELECT key FROM media_uploads
+        WHERE private_key IS NOT NULL AND NOT preserve_evidence AND scan_status = 'cleared' AND publish_state IS NULL AND quarantine_state IS NULL
+        LIMIT $1`,
+      [limit],
+    );
+    let n = 0;
+    for (const row of due.rows) {
+      try {
+        const gone = await inTransaction(this.pool, async (client) => {
+          const kept = await client.query<{ private_key: string }>(
+            `SELECT private_key FROM media_uploads
+              WHERE key = $1 AND private_key IS NOT NULL AND NOT preserve_evidence AND scan_status = 'cleared'
+                AND publish_state IS NULL AND quarantine_state IS NULL
+              FOR UPDATE`,
+            [row.key],
+          );
+          const copy = kept.rows[0]?.private_key;
+          if (!copy) return false;
+          await storage.deleteEvidence(copy);
+          await client.query(`UPDATE media_uploads SET private_key = NULL WHERE key = $1`, [row.key]);
+          return true;
+        });
+        if (gone) n++;
+      } catch (err) {
+        this.opts.log?.warn({ err, key: row.key }, 'could not delete a kept copy of a published picture yet');
+      }
+    }
+    return n;
+  }
+
+  /**
    * The five-minute sweep's picture work: approved pictures published, hidden and withdrawn ones moved private, and any
    * released letter whose reader was not told yet.
    */

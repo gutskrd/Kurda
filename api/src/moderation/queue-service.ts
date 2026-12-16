@@ -22,7 +22,7 @@ import { minorSql } from '../users/age.js';
 import { CASE_PERSON_JOIN, CASE_PERSON_SELECT, CasesService, DEFAULT_STATEMENTS, toQueueItem, type CasePersonColumns, type CaseRow } from './cases-service.js';
 import { resolveTarget, type ResolvedTarget } from './evidence.js';
 import { OPEN_CASE_PREDICATE } from './reports-service.js';
-import { flagTarget, WORDLIST_MODEL } from './sources.js';
+import { CONTACT_MODEL, flagTarget, WORDLIST_MODEL } from './sources.js';
 import { decodeCursor, encodeCursor } from './rules.js';
 import { SanctionsService } from './sanctions-service.js';
 import type { Executor } from './tx.js';
@@ -87,6 +87,8 @@ const TEXT_CATEGORY: Readonly<Record<string, ReportCategory>> = {
   harassment: 'harassment',
   toxicity: 'harassment',
   spam: 'spam',
+  // contact details held back from a private chat with a minor in it
+  private_info: 'private_info',
 };
 
 const PRIORITY_OF: Readonly<Record<ReportCategory, ReportPriority>> = {
@@ -226,13 +228,18 @@ export class ModerationQueueService {
         if (res && !('refused' in res)) snapshot = PRIVATE_TARGETS.has(target) ? { ...res.evidence, context: [] } : res.evidence;
       }
       const words = f.model_version === WORDLIST_MODEL;
+      const what = FLAGGED_WHAT[target ?? ''] ?? 'a message';
       out.push({
         ref: f.id,
         subject: f.author_id,
         severity: f.action === 'auto_block' ? 85 : f.action === 'auto_hide' ? 70 : 50,
         priority: PRIORITY_OF[category],
         category,
-        summary: words ? `Word filter: ${FLAGGED_WHAT[target ?? ''] ?? 'a message'}` : `Automatic text flag: ${f.top_category ?? 'spam'} (${f.surface})`,
+        summary: words
+          ? `Word filter: ${what}`
+          : f.model_version === CONTACT_MODEL
+            ? `Contact details held back: ${what}`
+            : `Automatic text flag: ${f.top_category ?? 'spam'} (${f.surface})`,
         evidence: {
           action: f.action, score: Number(f.top_score), model: f.model_version, surface: f.surface,
           contentType: f.content_type, contentRef: f.content_ref, ...(f.matched ? { words: f.matched.join(', ') } : {}), snapshot,
@@ -692,18 +699,20 @@ export class ModerationQueueService {
   // ---- retention -------------------------------------------------------------------
 
   /**
-   * Evidence is kept while a case is open and for a year after its decision (CSAM evidence too, per the US REPORT Act).
-   * After that the snapshot becomes a stub that still says what was reported, and its media (report snapshots, the
-   * case's own, files a CSAM action took down) lose cleanup protection unless another live snapshot holds them. A
-   * released file that was quarantined (public copy gone) or is unused becomes an orphan, which the orphan sweep
-   * deletes with its private copy; one still in use stays. Decided text flags go after the same year.
+   * Evidence is kept while a case is open and for a year after its decision (CSAM evidence too, per the US REPORT Act,
+   * a year from the filing that closes its case), and longer only while a legal hold is recorded on the case. After
+   * that the snapshot becomes a stub that still says what was reported, and its media (report snapshots, the case's
+   * own, files a CSAM action took down) lose cleanup protection unless another live snapshot holds them. A released
+   * file that was quarantined (public copy gone) or is unused becomes an orphan, which the orphan sweep deletes with its
+   * private copy; one still in use stays, and the private copy it kept goes (pictures-service.ts `expireKeptCopies`).
+   * Decided text flags go after the same year.
    */
   async pruneEvidence(): Promise<number> {
     const pruned = await this.pool.query<{ k: string }>(
       `WITH due AS (
          SELECT r.id, r.evidence -> 'mediaKeys' AS keys
            FROM reports r JOIN moderation_cases c ON c.id = r.case_id
-          WHERE r.evidence_pruned_at IS NULL AND c.status IN ('actioned','no_violation')
+          WHERE r.evidence_pruned_at IS NULL AND c.status IN ('actioned','no_violation') AND NOT c.legal_hold
             AND c.resolved_at < now() - make_interval(days => $1::int)
           LIMIT 1000
        ), upd AS (
@@ -722,7 +731,7 @@ export class ModerationQueueService {
       `WITH due AS (
          SELECT c.id, c.evidence FROM moderation_cases c
           WHERE c.status IN ('actioned','no_violation') AND c.resolved_at < now() - make_interval(days => $1::int)
-            AND NOT (c.evidence ? 'pruned')
+            AND NOT c.legal_hold AND NOT (c.evidence ? 'pruned')
           LIMIT 1000
        ), upd AS (
          UPDATE moderation_cases c SET evidence = jsonb_build_object('pruned', true), removed_content = NULL, updated_at = now()
@@ -743,7 +752,9 @@ export class ModerationQueueService {
     // and the text flags behind decided cases, kept as long as the evidence they led to
     const flags = await this.pool.query(
       `DELETE FROM moderation_flags WHERE id IN (
-         SELECT id FROM moderation_flags WHERE status <> 'pending' AND resolved_at < now() - make_interval(days => $1::int) LIMIT 5000)`,
+         SELECT f.id FROM moderation_flags f WHERE f.status <> 'pending' AND f.resolved_at < now() - make_interval(days => $1::int)
+            AND NOT EXISTS (SELECT 1 FROM moderation_cases c WHERE c.source = 'text_flag' AND c.source_ref = f.id::text AND c.legal_hold)
+          LIMIT 5000)`,
       [EVIDENCE_RETENTION_DAYS],
     );
     return reportKeys.length + cases.rows.length + (flags.rowCount ?? 0);
@@ -752,20 +763,28 @@ export class ModerationQueueService {
 
 /**
  * Release evidence files no live snapshot holds (a report's, an unpruned case's, a CSAM filing task's), then orphan the
- * released files that were quarantined or unused, for the orphan sweep.
+ * released files that were quarantined or unused, for the orphan sweep. The picture check's own mark on such a file
+ * goes too, or closing its uploader's account later would keep it as evidence again (gdpr/service.ts).
  */
 async function releaseEvidenceMedia(db: Executor, keys: string[]): Promise<void> {
-  const released = await db.query<{ key: string }>(
-    `UPDATE media_uploads m SET preserve_evidence = false
-      WHERE m.key = ANY($1::text[]) AND m.preserve_evidence
-        AND NOT EXISTS (SELECT 1 FROM reports r WHERE r.evidence_pruned_at IS NULL AND r.evidence -> 'mediaKeys' ? m.key)
+  const free = await db.query<{ key: string }>(
+    `SELECT k.key FROM unnest($1::text[]) AS k(key)
+      WHERE NOT EXISTS (SELECT 1 FROM reports r WHERE r.evidence_pruned_at IS NULL AND r.evidence -> 'mediaKeys' ? k.key)
         AND NOT EXISTS (SELECT 1 FROM moderation_cases c
                          WHERE NOT (c.evidence ? 'pruned')
-                           AND (c.evidence->>'mediaKey' = m.key OR c.evidence->>'audio' = m.key OR c.evidence -> 'mediaKeys' ? m.key))
+                           AND (c.evidence->>'mediaKey' = k.key OR c.evidence->>'audio' = k.key OR c.evidence -> 'mediaKeys' ? k.key))
         AND NOT EXISTS (SELECT 1 FROM moderation_escalations e JOIN moderation_cases c ON c.id = e.case_id
-                         WHERE m.key = ANY(e.media_keys) AND NOT (c.evidence ? 'pruned'))
-      RETURNING m.key`,
+                         WHERE k.key = ANY(e.media_keys) AND NOT (c.evidence ? 'pruned'))`,
     [keys],
+  );
+  const freed = free.rows.map((r) => r.key);
+  if (freed.length === 0) return;
+  await db.query(`UPDATE image_scans SET preserve_evidence = false WHERE media_key = ANY($1::text[]) AND preserve_evidence AND status <> 'pending'`, [
+    freed,
+  ]);
+  const released = await db.query<{ key: string }>(
+    `UPDATE media_uploads m SET preserve_evidence = false WHERE m.key = ANY($1::text[]) AND m.preserve_evidence RETURNING m.key`,
+    [freed],
   );
   if (released.rows.length === 0) return;
   await db.query(

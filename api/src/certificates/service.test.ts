@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { AppError } from '../plugins/errors.js';
-import { acceptName, earnedTier, improves, type RoadSize } from './service.js';
+import { acceptName, childPublicName, earnedTier, improves, type RoadSize } from './service.js';
 
 const road = (over: Partial<RoadSize> = {}): RoadSize => ({ chapters: 12, chaptersOut: 12, lessons: 180, whole: true, ...over });
 const done = (once: number, twice = 0, thrice = 0) => ({ once, twice, thrice });
@@ -58,5 +58,18 @@ describe('acceptName', () => {
         expect((err as AppError).statusCode, input).toBe(400);
       }
     }
+  });
+});
+
+describe('childPublicName', () => {
+  it('keeps the first name and the initial of the last', () => {
+    expect(childPublicName('Rojda Kaya')).toBe('Rojda K.');
+    expect(childPublicName('Mîrza Ali Şêx')).toBe('Mîrza Ş.');
+    expect(childPublicName('rojda çelik')).toBe('rojda Ç.');
+    expect(childPublicName('ژیلا ئەحمەد')).toBe('ژیلا ئ.');
+  });
+
+  it('shows a single name as it is', () => {
+    expect(childPublicName('Zîn')).toBe('Zîn');
   });
 });

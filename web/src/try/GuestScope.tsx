@@ -32,7 +32,7 @@ let starting: Promise<ApiResult<AuthPayload>> | null = null;
  * claims this one (POST /auth/claim), so the progress comes with it; the claimed session is then handed to the
  * browser's own and the account confirms its address like any sign-up.
  *
- * Someone already signed in goes to their own next lesson. A refusal on age this browser session keeps the
+ * Someone already signed in goes to their own next lesson. A refusal on age remembered in this browser keeps the
  * explanation, and a claim refused on age ends the guest too, as on the phone: the child is not kept learning on an
  * account nobody may have. `start` says whether this page may begin a guest, which only the lesson does.
  */

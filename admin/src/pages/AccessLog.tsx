@@ -8,7 +8,7 @@ import { Button, EmptyState, ErrorState, Loading, PageHeader, Section, Table, Ti
 const PAGE = 50;
 
 /**
- * The Access log (#/access-log), for every admin: each time staff opened someone's letters or private messages, who
+ * The Access log (#/access-log), for superadmins: each time staff opened someone's letters or private messages, who
  * did, whose they were, when and why, and the safety reviews open now. What was read is never kept here, nor with whom
  * the person was writing; superadmins find which conversation in the audit log.
  */
@@ -98,8 +98,8 @@ export function AccessLog(): React.JSX.Element {
         title="Access log"
         subtitle={
           'Every time staff opened someone’s letters or private messages: who, whose, when and why. ' +
-          'Every admin can read it, and nothing here can be changed. What was read is never kept in it; the note behind each review ' +
-          'and the case it names are for superadmins.'
+          'Only superadmins can read it, nothing here can be changed, and each entry is kept for two years. What was read is never ' +
+          'kept in it.'
         }
       />
       {first.error != null && !first.data ? (

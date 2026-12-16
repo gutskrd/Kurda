@@ -1,8 +1,8 @@
 /**
  * Learning together (shared `together.ts`): small circles of friends or family who share a weekly goal, and cheers for
  * friends' and family's milestones. Who may sit in a circle together is decided pair by pair: family always, otherwise
- * two people who are not children and are friends or meet in the same age band, and never two with a block between
- * them; so a circle with a child in it stays inside that child's family. Goals are counted from `learning_weeks`
+ * two people who are not children and are friends or in the same age band as letters keep (13 to 15, 16 and 17,
+ * adults), and never two with a block between them; so a circle with a child in it stays inside that child's family. Goals are counted from `learning_weeks`
  * (together/goal.ts), and a met goal pays each person who learned that week the same gems once.
  */
 import type pg from 'pg';
@@ -33,7 +33,8 @@ import type { ProgressNotices } from '../notifications/progress-notices.js';
 import { parentalAllows } from '../parental/supervision.js';
 import { AppError } from '../plugins/errors.js';
 import { localDate } from '../streaks/streak-logic.js';
-import { areFriendsSql, playBandSql } from '../users/age.js';
+import { areFriendsSql } from '../users/age.js';
+import { letterBandSql } from '../letters/service.js';
 import type { WalletService } from '../wallet/service.js';
 import { goalFor, helped, type PersonWeeks, type WeekCounts } from './goal.js';
 
@@ -48,10 +49,18 @@ function sameFamilySql(a: string, b: string): string {
   return `EXISTS (SELECT 1 FROM family_members fa JOIN family_members fb ON fb.family_id = fa.family_id WHERE fa.user_id = ${a} AND fb.user_id = ${b})`;
 }
 
-/** SQL: the people behind `a` and `b` (users aliases) may share a circle. */
+/** SQL: the band in which the person behind `alias` meets strangers in a circle; NULL for a guest or an unknown age. */
+function circleBandSql(alias: string): string {
+  return `(CASE WHEN ${alias}.guest THEN NULL ELSE ${letterBandSql(alias)} END)`;
+}
+
+/**
+ * SQL: the people behind `a` and `b` (users aliases) may share a circle. Never NULL, since a missing band must count
+ * as "no" where the checks below ask `NOT` of it.
+ */
 function mayShareSql(a: string, b: string): string {
-  return `(${notBlockedSql(`${a}.id`, `${b}.id`)} AND (${sameFamilySql(`${a}.id`, `${b}.id`)}
-    OR (${a}.kind <> 'child' AND ${b}.kind <> 'child' AND (${areFriendsSql(`${a}.id`, `${b}.id`)} OR ${playBandSql(a)} = ${playBandSql(b)}))))`;
+  return `COALESCE(${notBlockedSql(`${a}.id`, `${b}.id`)} AND (${sameFamilySql(`${a}.id`, `${b}.id`)}
+    OR (${a}.kind <> 'child' AND ${b}.kind <> 'child' AND (${areFriendsSql(`${a}.id`, `${b}.id`)} OR ${circleBandSql(a)} = ${circleBandSql(b)}))), false)`;
 }
 
 /** What the lesson and practice services tell learning together after a learner's session is recorded. */

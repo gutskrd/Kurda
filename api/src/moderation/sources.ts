@@ -25,6 +25,9 @@ export interface CaseSourceRow {
 /** What the word filter writes as a flag's model, so its cases say "word filter" rather than a classifier's name. */
 export const WORDLIST_MODEL = 'wordlist';
 
+/** The model of a flag on a private message held back for contact details (moderation/service.ts `flagContactDetails`). */
+export const CONTACT_MODEL = 'contact-check';
+
 /** The `content_type` a text flag on a private message or letter is stored under (surface 'chat'). */
 export const CHAT_FLAG_CONTENT: Readonly<Record<'dm_message' | 'group_message' | 'letter', string>> = {
   dm_message: 'dm',

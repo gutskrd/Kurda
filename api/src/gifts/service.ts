@@ -27,6 +27,7 @@ import {
 import { AppError } from '../plugins/errors.js';
 import { assertUnrestricted } from '../moderation/restrictions.js';
 import { assertParentalAllowed, parentalAllows } from '../parental/supervision.js';
+import { watchGiftsToMinors } from './watch.js';
 import { assertEconomyNotHeld } from '../economy/standing.js';
 import { canonicalPair } from '../friends/pair.js';
 import type { FriendService } from '../friends/service.js';
@@ -165,10 +166,14 @@ interface GiftViews {
  * - Never free of cost, or it would be an unlimited free way to put a notification in front of someone; a member's free
  *   gifts from their monthly box are counted out, three a month.
  * - Not while muted from chat, with the same answers as a message (403 MUTED, then CHAT_MUTED).
- * - Within the safeguards (safety.ts): at most 500 Zêr a gift from or to anyone under 18, 2,000 Zêr a month spent by
- *   them (gifts from their bag counted at their price), an adult's own limit, and a second confirmation for a send of 2,000 Zêr or more, all decided under the
- *   sender's lock with their Zêr row locked, so two quick sends cannot both pass.
+ * - Within the safeguards (safety.ts): at most 1,000 Zêr a gift from or to anyone under 18, 5,000 Zêr a month spent
+ *   by them (gifts from their bag counted at their price), an adult's own limit, and a second confirmation for a send
+ *   of 2,000 Zêr or more, all decided under the sender's lock with their Zêr row locked, so two quick sends cannot both
+ *   pass.
  * - From the gift bag as from Zêr, under every rule above; the bag is the only thing a bag's gifts can leave by.
+ * - Neither from Zêr nor from the bag while a parent has switched a teen's purchases off (403 PARENTAL_BLOCKED).
+ * - An adult's gifts to minors outside their family are watched after the commit (watch.ts): a pattern opens a case
+ *   for staff, and the gift goes all the same.
  * - Hevalo+ bought as a gift (plus/plus-gifts.ts) only from the bag, one at a time to one person in a chat, and under its
  *   own rules besides: never to a child's profile, to someone under 18 only from their parent, five a day, and no more
  *   gifted time waiting for anyone than two years. Its time lands on their membership in the send's transaction.
@@ -176,6 +181,15 @@ interface GiftViews {
  * A friend a rule turns away is skipped and the answer says why; the rest still get it. The debits, items, gift
  * rows and chat message are one transaction. Notifying happens after the commit, and its failure never undoes a gift.
  */
+/**
+ * A parent who switched purchases off stops a teen spending Zêr, and a gift from the bag was bought with Zêr too, so
+ * both are refused; a member's free gift from their monthly box costs nothing and still goes. Asked after the chat and
+ * post switches, so a teen with everything off hears about the part they tried to use.
+ */
+async function assertPurchasesOn(pool: pg.Pool, input: SendGiftInput): Promise<void> {
+  if (!input.useFreeGift) await assertParentalAllowed(pool, input.fromId, 'purchases');
+}
+
 export class GiftService {
   private readonly confirmSecret: Buffer;
 
@@ -238,6 +252,7 @@ export class GiftService {
         if (!readers[i]) outsideGroup.add(to);
       });
     }
+    await assertPurchasesOn(this.pool, input);
 
     return this.finish(input, await this.settle(input, toIds, outsideGroup, now));
   }
@@ -254,6 +269,7 @@ export class GiftService {
     await assertUnrestricted(this.pool, fromId, 'post');
     await assertParentalAllowed(this.pool, fromId, 'posts');
     await assertEconomyNotHeld(this.pool, fromId, 'gifts');
+    await assertPurchasesOn(this.pool, input);
     const sending = { ...input, toIds: [author], chat: null };
     return this.finish(sending, await this.settle(sending, [author], new Set(), now));
   }
@@ -271,6 +287,10 @@ export class GiftService {
         .catch((err) => this.deps.log?.warn({ err, batchId: settled.batchId }, 'a gift was given but telling people failed'));
       // the giving badge counts it from the gifts table; best-effort
       await this.deps.badges?.onGiftSent(fromId).catch(() => undefined);
+      // an adult's gifts to minors outside their family alert staff; the gift has gone whatever this finds
+      await watchGiftsToMinors(this.pool, fromId, settled.batchId).catch((err) =>
+        this.deps.log?.warn({ err, batchId: settled.batchId }, 'a gift was given but the watch on gifts to minors failed'),
+      );
     }
 
     const [balance, freeGifts, bag] = await Promise.all([

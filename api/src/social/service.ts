@@ -19,7 +19,17 @@ import { isOnline } from './presence.js';
 import { escapeLike } from '../db/like.js';
 import { inLeaguesSql } from '../leagues/service.js';
 import { profileBadges } from '../badges/service.js';
-import { birthDateRequired, isKnownAdultRow, isMinorRow, notKnownAdultSql, shownToSql, writtenForSql } from '../users/age.js';
+import {
+  birthDateRequired,
+  birthMonthOf,
+  isBelowConsentAgeRow,
+  isKnownAdultRow,
+  isMinorRow,
+  notKnownAdultSql,
+  shownToSql,
+  writtenForSql,
+  type BirthColumns,
+} from '../users/age.js';
 import { notBlockedSql } from '../friends/blocked.js';
 import { unseenByOthersSql } from '../users/kind.js';
 import { availableSql, accountUnavailable } from '../moderation/availability.js';
@@ -40,6 +50,18 @@ export interface FavoriteRef {
 export const VISIBILITIES = ['everyone', 'members', 'friends', 'nobody'] as const;
 
 export type Visibility = (typeof VISIBILITIES)[number];
+
+/**
+ * The visibility a profile has now, whatever was stored before its owner's age was known: the public web only for a
+ * known adult, and other members only from 16 (known), so below it, or with no age on record, it reads as friends only.
+ */
+export function visibilityNow(row: BirthColumns & { profile_visibility: Visibility }, now: Date = new Date()): Visibility {
+  const v = row.profile_visibility;
+  if ((v === 'everyone' || v === 'members') && (birthMonthOf(row) === null || isBelowConsentAgeRow(row, now))) return 'friends';
+  if (v === 'everyone' && !isKnownAdultRow(row, now)) return 'members';
+  return v;
+}
+
 export type FriendStatus = 'none' | 'pending_out' | 'pending_in' | 'friends' | 'blocked' | 'self';
 
 export interface SearchHit {
@@ -114,7 +136,7 @@ const FOLDED_NAME = `translate(lower(u.display_name), 'êîûçş', 'eiucs')`;
  * blocked either way or hidden from search. Profile detail follows its owner's visibility, while identity and the
  * friend relationship always suffice to send a request. Minors, and accounts with no age on record (users/age.ts),
  * are never found by search or shown on the public web: 'everyone' is refused for them and read as 'members' if set
- * earlier.
+ * earlier. Below 16, or with no age on record, a profile is for friends only (`visibilityNow`).
  */
 export class SocialService {
   constructor(
@@ -209,18 +231,21 @@ export class SocialService {
     }));
   }
 
-  /** Updates the caller's profile visibility; a minor's, or one with no age on record, cannot be put on the public web. */
+  /**
+   * Updates the caller's profile visibility. A minor's, or one with no age on record, cannot be put on the public web,
+   * and below 16 it cannot be opened to other members either.
+   */
   async setVisibility(userId: string, visibility: Visibility): Promise<void> {
-    if (visibility === 'everyone') {
-      const age = await this.pool.query<{ birth_year: number | null; birth_month: number | null }>(
-        `SELECT birth_year, birth_month FROM users WHERE id = $1`,
-        [userId],
-      );
+    if (visibility === 'everyone' || visibility === 'members') {
+      const age = await this.pool.query<BirthColumns>(`SELECT birth_year, birth_month FROM users WHERE id = $1`, [userId]);
       const row = age.rows[0];
-      if (row && isMinorRow(row)) {
+      if (row && isBelowConsentAgeRow(row)) {
+        throw new AppError('VISIBILITY_UNDER_16', 403, 'a profile under 16 is seen only by friends');
+      }
+      if (row && visibility === 'everyone' && isMinorRow(row)) {
         throw new AppError('VISIBILITY_NOT_ALLOWED', 403, 'a profile under 18 cannot be public to everyone');
       }
-      if (row && !isKnownAdultRow(row)) throw birthDateRequired();
+      if (row && (visibility === 'everyone' ? !isKnownAdultRow(row) : birthMonthOf(row) === null)) throw birthDateRequired();
     }
     await this.pool.query(`UPDATE users SET profile_visibility = $2 WHERE id = $1`, [userId, visibility]);
   }
@@ -471,8 +496,7 @@ function standing<Row extends GateRow>(
   if (u.unavailable && !isSelf) throw accountUnavailable(404);
   const friendStatus: FriendStatus = isSelf ? 'self' : (status ?? 'none');
   if (friendStatus === 'blocked') throw new AppError('USER_NOT_FOUND', 404, 'no such user');
-  // An 'everyone' stored before their age was known reads as 'members' for a minor or unknown age.
-  const visibility: Visibility = u.profile_visibility === 'everyone' && !isKnownAdultRow(u) ? 'members' : u.profile_visibility;
+  const visibility = visibilityNow(u);
   const canSeeDetail =
     isSelf ||
     visibility === 'everyone' ||

@@ -3,7 +3,7 @@
  * capability or a list of roles) and `GET /admin/session` says what this account holds, so the nav offers only what
  * the API allows. Hiding a link is not access control: the API checks every request again.
  */
-import { ADMIN_ROLES, LEGACY_ADMIN_ROLE, PROGRESS_TOOL_ROLES, type Capability } from '@kurda/shared';
+import { LEGACY_ADMIN_ROLE, PROGRESS_TOOL_ROLES, type Capability } from '@kurda/shared';
 import type { IconName } from './ui/icons';
 
 /** What this session holds, from GET /admin/session. */
@@ -37,8 +37,7 @@ const MODERATORS = { capability: 'moderation.act' } as const;
 const SHOP_EDITORS = { roles: ['admin', 'superadmin'] } as const; // /admin/shop/items, /shop/items, /admin/art
 const APPROVERS = { roles: ['admin', 'superadmin'] } as const; // /admin/config/changes
 const TAG_EDITORS = { roles: ['admin', 'superadmin', 'founder'] } as const; // /admin/tags
-const SUPERADMINS = { roles: ['superadmin'] } as const; // /admin/audit, /admin/security, /admin/maintenance
-const ADMINS = { roles: [...ADMIN_ROLES, LEGACY_ADMIN_ROLE] } as const; // /admin/message-access/log
+const SUPERADMINS = { roles: ['superadmin'] } as const; // /admin/audit, /admin/security, /admin/maintenance, /admin/message-access/log
 const FEEDBACK_READERS = { roles: ['moderator', 'superadmin', 'admin', 'support'] } as const; // feedback/routes.ts FEEDBACK_READERS
 const SUPPORT_READERS = { roles: ['superadmin', 'admin', 'support'] } as const; // email/admin-routes.ts SUPPORT_READERS (the settings half: EMAIL_ADMINS)
 const PROGRESS_TOOLS = { roles: PROGRESS_TOOL_ROLES } as const; // leagues/routes.ts, badges/routes.ts
@@ -128,7 +127,7 @@ export const NAV: readonly NavEntry[] = [
   { id: 'app-updates', label: 'App updates', group: 'settings', icon: 'download', page: 'app-updates', access: SUPERADMINS, keywords: 'phone version force update minimum latest store outdated old app' },
   { id: 'security-log', label: 'Security log', group: 'settings', icon: 'shield', page: 'security-log', access: SUPERADMINS, keywords: 'hacks attacks sign-ins failed logins lockouts alerts intruders suspicious' },
   { id: 'audit', label: 'Audit log', group: 'settings', icon: 'list', page: 'audit', access: SUPERADMINS, keywords: 'history trail admin changes' },
-  { id: 'access-log', label: 'Access log', group: 'settings', icon: 'eye', page: 'access-log', access: ADMINS, keywords: 'who read letters private messages chats safety reviews transparency' },
+  { id: 'access-log', label: 'Access log', group: 'settings', icon: 'eye', page: 'access-log', access: SUPERADMINS, keywords: 'who read letters private messages chats safety reviews transparency' },
   { id: 'trusted-networks', label: 'Trusted networks', group: 'settings', icon: 'server', page: 'trusted-networks', access: SUPERADMINS, keywords: 'school class shared address sign-up limit allow list' },
   { id: 'security', label: 'My security', group: 'settings', icon: 'lock', page: 'security', access: { anyone: true }, keywords: '2fa two-factor authenticator' },
   { id: 'system', label: 'System', group: 'settings', icon: 'server', page: 'system', access: LEGACY_ADMIN, keywords: 'jobs leaderboards push media storage' },

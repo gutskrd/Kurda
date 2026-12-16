@@ -10,6 +10,7 @@ import { ErrorState } from '../components/states';
 import { Skeleton, SkeletonRegion } from '../components/Skeleton';
 import { Button } from '../components/Button';
 import { HoldButton } from '../components/HoldButton';
+import { Sheet } from '../components/Sheet';
 import {
   AtIcon,
   BlockIcon,
@@ -282,7 +283,12 @@ function SettingsPageView({
       break;
     case 'visibility':
       body = needsAccount((user) => (
-        <Privacy current={user.profileVisibility} minor={user.minor === true} onChanged={(v) => me.onChanged({ profileVisibility: v })} />
+        <Privacy
+          current={user.profileVisibility}
+          minor={user.minor === true}
+          under16={user.restrictedMode === true}
+          onChanged={(v) => me.onChanged({ profileVisibility: v })}
+        />
       ));
       break;
     case 'blocked':
@@ -660,11 +666,26 @@ function HomeToday({ shown, onChanged }: { shown: boolean; onChanged: (on: boole
   );
 }
 
-/** Profile visibility as four rows, each with what it means, so "everyone here" and "everyone at all" are read before choosing. */
-function Privacy({ current, minor, onChanged }: { current: Visibility; minor: boolean; onChanged: (v: Visibility) => void }): React.JSX.Element {
+/**
+ * Profile visibility as four rows, each with what it means, so "everyone here" and "everyone at all" are read before
+ * choosing. Under 16 a profile is for friends or nobody; at 16 and 17, who would see it is said before it opens to
+ * every learner, with yes and no side by side.
+ */
+function Privacy({
+  current,
+  minor,
+  under16,
+  onChanged,
+}: {
+  current: Visibility;
+  minor: boolean;
+  under16: boolean;
+  onChanged: (v: Visibility) => void;
+}): React.JSX.Element {
   const { client } = useAuth();
   const t = useT();
   const [msg, setMsg] = useState<string | null>(null);
+  const [asking, setAsking] = useState(false);
   const [vis, want] = useOptimistic<Visibility>(current, (next) => client.request('PUT', '/me/privacy', { body: { visibility: next } }), {
     onSaved: (_, sent) => {
       setMsg(t('common.saved'));
@@ -675,7 +696,8 @@ function Privacy({ current, minor, onChanged }: { current: Visibility; minor: bo
 
   function change(next: Visibility): void {
     setMsg(null);
-    want(next);
+    if (next === 'members' && minor && !under16 && vis !== 'members') setAsking(true);
+    else want(next);
   }
 
   return (
@@ -689,12 +711,31 @@ function Privacy({ current, minor, onChanged }: { current: Visibility; minor: bo
           value: v,
           title: t(VIS_LABEL_KEY[v]),
           subtitle: t(VIS_HINT_KEY[v]),
-          // Under 18 a profile is never public; the server refuses it too.
-          disabled: minor && v === 'everyone',
+          // Under 18 a profile is never public, and under 16 it is for friends; the server refuses both too.
+          disabled: (minor && v === 'everyone') || (under16 && v === 'members'),
         }))}
         onChange={change}
       />
-      {minor && <p className="settings-page-note">{t('settings.visibility.minorHint')}</p>}
+      {minor && <p className="settings-page-note">{t(under16 ? 'settings.visibility.under16Hint' : 'settings.visibility.minorHint')}</p>}
+      <Sheet open={asking} onClose={() => setAsking(false)} label={t('settings.visibility.membersSheet.title')}>
+        <h2 className="report-heading">{t('settings.visibility.membersSheet.title')}</h2>
+        <p className="report-intro">{t('settings.visibility.membersSheet.body')}</p>
+        <div className="report-actions">
+          <button type="button" className="btn btn-secondary" onClick={() => setAsking(false)}>
+            {t('settings.visibility.membersSheet.cancel')}
+          </button>
+          <button
+            type="button"
+            className="btn btn-secondary"
+            onClick={() => {
+              setAsking(false);
+              want('members');
+            }}
+          >
+            {t('settings.visibility.membersSheet.confirm')}
+          </button>
+        </div>
+      </Sheet>
       {msg && (
         <p className="settings-page-note" role="status">
           {msg}

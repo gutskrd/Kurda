@@ -19,8 +19,9 @@ const STEPS: readonly TranslationKey[] = ['age.parent.step.signIn', 'age.parent.
 /**
  * What someone under 13 sees instead of an account, on the welcome's evening sky: why there is no account, and how a
  * parent makes them a child profile, with a message to send that parent and the way in with the code they get back. There is
- * deliberately no way back to the age question, which would only invite a different year; the screen lasts while the
- * app is open. Nothing is asked of the child, and the message is sent by the child's own choice of app and person.
+ * deliberately no way back to the age question, which would only invite a different year; the screen comes back each
+ * time the app opens while the phone remembers the stop (auth/ageStop.ts). Nothing is asked of the child, and the
+ * message is sent by the child's own choice of app and person.
  */
 export function AgeStopScreen({ kind }: { kind: AgeStopKind }): React.JSX.Element {
   const [pairing, setPairing] = useState(false);

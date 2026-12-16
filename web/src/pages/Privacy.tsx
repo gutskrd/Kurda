@@ -1,4 +1,4 @@
-import { POLICY_VERSION } from '@kurda/shared';
+import { POLICY_VERSION, PROVIDER } from '@kurda/shared';
 import { DocList as List, DocPage, DocParagraphs as Paragraphs, MadeBy, type DocSection } from '../components/DocPage';
 import { ProviderIdentityBlock } from '../copyright/ProviderDetails';
 import { useT } from '../i18n/I18nProvider';
@@ -9,7 +9,7 @@ import { useT } from '../i18n/I18nProvider';
  * DSA Art. 17), recipients and transfers, retention per kind, rights and the authority. Each sentence matches something
  * the product does and must change with it: data and permissions (docs/app-store/privacy.md), what the age decides
  * (api/src/users/age.ts), visibility (api/src/social) and the rankings (api/src/leaderboards), pictures and their mark
- * (api/src/media), the picture check and its limits (api/src/moderation), payment holds (api/src/fraud), spam limits
+ * (api/src/media), the picture check, the word filter and their limits (api/src/moderation), payment holds (api/src/fraud), spam limits
  * (api/src/trust), bot and ban checks (api/src/antibot, moderation/ban-registry.ts), staff reading of messages (shared
  * message-access.ts), unsent messages (api/src/chat), message notifications (chat/message-push.ts), the security log
  * and sightings (api/src/security, api/src/net), export and deletion (api/src/gdpr), the retention sweeps
@@ -46,7 +46,7 @@ const SECTIONS: ReadonlyArray<DocSection> = [
   {
     id: 'automated',
     title: 'privacy.auto.title',
-    body: <Paragraphs keys={['privacy.auto.pictures', 'privacy.auto.limits', 'privacy.auto.accounts', 'privacy.auto.review']} />,
+    body: <Paragraphs keys={['privacy.auto.pictures', 'privacy.auto.words', 'privacy.auto.limits', 'privacy.auto.accounts', 'privacy.auto.review']} />,
   },
   {
     title: 'privacy.visibility.title',
@@ -101,6 +101,7 @@ function Controller(): React.JSX.Element {
     <>
       <p>{t('privacy.controller.body')}</p>
       <ProviderIdentityBlock />
+      <p>{t('privacy.controller.contacts', { members: PROVIDER.userContact.email, authorities: PROVIDER.authorityContact.email })}</p>
     </>
   );
 }

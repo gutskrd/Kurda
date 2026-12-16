@@ -81,6 +81,8 @@ export const CODE_COPY: Record<string, TranslationKey> = {
   INVALID_BIRTH_MONTH: 'error.code.invalidBirthMonth',
   BIRTH_DATE_ALREADY_SET: 'error.code.birthDateAlreadySet',
   VISIBILITY_NOT_ALLOWED: 'error.code.visibilityNotAllowed',
+  // Below 16 a profile is for friends; the settings screen says the same sentence.
+  VISIBILITY_UNDER_16: 'settings.visibility.under16Hint',
   LEARN_FIRST: 'error.code.learnFirst',
   // A guest at something only an account may do; the gate's sheet says it first, and this is the text under it.
   [GUEST_ACCOUNT_CODE]: 'error.code.guestAccount',
@@ -90,6 +92,10 @@ export const CODE_COPY: Record<string, TranslationKey> = {
   ACCOUNT_UNAVAILABLE: 'account.unavailable',
   // Adding a held account to a group, which waits until a person has checked it.
   CANNOT_JOIN_YET: 'error.code.cannotJoinYet',
+  // A group with someone under 18 in it holds only their friends.
+  GROUP_FRIENDS_ONLY: 'error.code.groupFriendsOnly',
+  // A phone number, address, link or handle in a private chat with someone under 18 in it.
+  CHAT_CONTACT: 'error.code.chatContact',
   // A copy of one's data, while there is nowhere private to keep it.
   EXPORT_NOT_AVAILABLE: 'error.code.exportNotAvailable',
   // Hevalo offline for a while: the screen over the app says the rest (maintenance/).

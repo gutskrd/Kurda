@@ -84,7 +84,7 @@ export function registerOperations(
   registerAuditLog(app, audit, adminTotp);
   // the security log: sign-ins, lockouts, attacks and staff access, for superadmins
   registerSecurityLogRoutes(app, new SecurityLogReader(app.db, config.JWT_SECRET, app.securityLog), adminTotp);
-  // safety reviews of one account's letters and chats, and the Access log every admin can read
+  // safety reviews of one account's letters and chats, and the Access log, which only superadmins read
   registerMessageAccessRoutes(app, moderationKit.access, adminTotp);
   // Behavioural event tracking: schema-validated, deduplicated, day-partitioned.
   const droppedEvents = new Counter({

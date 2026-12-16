@@ -453,6 +453,8 @@ export const CODE_COPY: Record<string, MessageKey> = {
   INVALID_BIRTH_MONTH: 'error.code.invalidBirthMonth',
   BIRTH_DATE_ALREADY_SET: 'error.code.birthDateAlreadySet',
   VISIBILITY_NOT_ALLOWED: 'error.code.visibilityNotAllowed',
+  // Below 16 a profile is for friends; the settings page says the same sentence.
+  VISIBILITY_UNDER_16: 'settings.visibility.under16Hint',
   // A sensitive tag (age, gender, ethnicity) for someone not known to be 16 or over.
   AGE_16_REQUIRED: 'error.code.age16Required',
   LEARN_FIRST: 'error.code.learnFirst',
@@ -470,6 +472,10 @@ export const CODE_COPY: Record<string, MessageKey> = {
   ACCOUNT_UNAVAILABLE: 'account.unavailable',
   // Adding a held account to a group, which waits until a person has checked it.
   CANNOT_JOIN_YET: 'error.code.cannotJoinYet',
+  // A group with someone under 18 in it holds only their friends.
+  GROUP_FRIENDS_ONLY: 'error.code.groupFriendsOnly',
+  // A phone number, address, link or handle in a private chat with someone under 18 in it.
+  CHAT_CONTACT: 'error.code.chatContact',
   // A copy of one's data, while there is nowhere private to keep it.
   EXPORT_NOT_AVAILABLE: 'error.code.exportNotAvailable',
   // Parental controls: a part of Hevalo a teen's parent switched off, the rest it is taking, and connecting a parent.

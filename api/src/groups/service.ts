@@ -36,7 +36,7 @@ import type { Notification } from '../push/service.js';
 import { notBlockedSql } from '../friends/blocked.js';
 import { previewText } from '../chat/kinds.js';
 import { CLEARED_BEFORE } from './chat-service.js';
-import { isNotKnownAdultUser } from '../users/age.js';
+import { areFriendsSql, isNotKnownAdultUser, notKnownAdultSql } from '../users/age.js';
 import { accountUnavailable, availableSql } from '../moderation/availability.js';
 import { approvedNotice, bannedNotice, declinedNotice, ownerChangedNotice, removedNotice, requestNotice, type NoticeGroup, type PushNotice } from './notices.js';
 
@@ -196,12 +196,13 @@ export interface GroupDetail extends Group {
  * anyone else, and nothing lists or suggests groups. A banned person is still told its name, picture and their
  * standing, so they can ask to come back.
  *
- * The only way in is the owner or a moderator adding one of their friends (`invite`). The rule is the same for every
- * account, so an add reveals nothing about age, and since a minor starts all their own friendships, every group a
- * minor is in was chosen for them by someone they chose. That is why members see each other whole, whatever their
- * ages. Groups that were open before (`groups.privacy` = 'open', migration 1751000420000) are the exception: their
- * members walked in, so they stay rooms for known adults (`staysAdultsOnly`), and a game shared there admits nobody
- * on that account (play/access.ts).
+ * The only way in is the owner or a moderator adding one of their friends (`invite`). A group with someone in it who is
+ * not known to be an adult holds only that person's own friends (`friendsApart`): nobody is added who is not a friend of
+ * every such member, and such a person joins only where everyone is their friend. Since a minor starts all their own
+ * friendships, everyone a minor meets in a group is someone they chose, so members see each other whole. Memberships
+ * from before this rule stay as they were. Groups that were open before (`groups.privacy` = 'open', migration
+ * 1751000420000) are the exception: their members walked in, so they stay rooms for known adults (`staysAdultsOnly`),
+ * and a game shared there admits nobody on that account (play/access.ts).
  *
  * A person owns at most MAX_GROUPS_OWNED groups and is in at most MAX_GROUP_MEMBERSHIPS (`assertGroupRoom`), except
  * for a group the server hands on (`handOnGroups`). Someone removed may be added again; someone banned may not until
@@ -283,8 +284,27 @@ export class GroupService {
   }
 
   /**
+   * Whether `userId`, not yet in the group, would sit with someone they are not friends with where either of the two is
+   * not known to be an adult: then they may not join. Asked under the group's lock, so two adds cannot pass each other.
+   */
+  private async friendsApart(client: Pick<pg.Pool, 'query'>, groupId: string, userId: string): Promise<boolean> {
+    const r = await client.query<{ apart: boolean }>(
+      `SELECT EXISTS (
+         SELECT 1 FROM group_members m JOIN users o ON o.id = m.user_id, users n
+          WHERE m.group_id = $1 AND n.id = $2 AND m.user_id <> $2
+            AND NOT EXISTS (SELECT 1 FROM group_members x WHERE x.group_id = $1 AND x.user_id = $2)
+            AND (${notKnownAdultSql('n')} OR ${notKnownAdultSql('o')})
+            AND NOT ${areFriendsSql('n.id', 'o.id')}) AS apart`,
+      [groupId, userId],
+    );
+    return r.rows[0]?.apart === true;
+  }
+
+  /**
    * Every way into a group comes here, so a teen whose parent switched group chats off is kept out whichever way it is
-   * (added by an admin, or let back after asking while it was on), told as a held account is so nobody learns why.
+   * (added by an admin, or let back after asking while it was on), told as a held account is so nobody learns why. So
+   * is the rule that a group with a minor in it holds only their friends (`friendsApart`); its refusal says the rule,
+   * not which member it is about.
    */
   private async addMember(client: Pick<pg.Pool, 'query'>, groupId: string, userId: string): Promise<void> {
     if (!(await parentalAllows(client, userId, 'chat'))) throw new AppError('CANNOT_JOIN_YET', 409, 'they can’t join groups right now');
@@ -298,6 +318,9 @@ export class GroupService {
     if (!grp || grp.archived_at) throw new AppError('GROUP_NOT_FOUND', 404, 'no such group');
     if (grp.n >= MAX_GROUP_MEMBERS) {
       throw new AppError('GROUP_FULL', 409, `group is full (max ${MAX_GROUP_MEMBERS})`, limitDetails('group_members'));
+    }
+    if (await this.friendsApart(client, groupId, userId)) {
+      throw new AppError('GROUP_FRIENDS_ONLY', 409, 'in a group with someone under 18, everyone must be friends with them');
     }
     await client.query(
       `INSERT INTO group_members (group_id, user_id, role) VALUES ($1, $2, 'member') ON CONFLICT DO NOTHING`,
@@ -327,9 +350,9 @@ export class GroupService {
   }
 
   /**
-   * An owner or moderator adds one of their friends, the only way into a group. It never looks at the added person's
-   * age, so no answer can tell a minor's account from an adult's. Refused while they are banned; the person's lock is
-   * taken first, as a ban takes it, so a ban and an add cannot pass each other.
+   * An owner or moderator adds one of their friends, the only way into a group. Refused while they are banned; the
+   * person's lock is taken first, as a ban takes it, so a ban and an add cannot pass each other. Where a minor would sit
+   * with someone who is not their friend, it is refused with GROUP_FRIENDS_ONLY (`addMember`).
    */
   async invite(inviterId: string, groupId: string, targetId: string): Promise<void> {
     const client = await this.pool.connect();
@@ -356,7 +379,7 @@ export class GroupService {
         if (await this.banInForce(client, groupId, targetId)) {
           throw new AppError('MEMBER_BANNED', 409, 'they are banned from this group; lift the ban first');
         }
-        // their limit, not the inviter's; like the rule above it is the same for every account
+        // their limit, not the inviter's
         await assertGroupRoom(client, targetId, { joining: true, theirs: true });
       }
       await this.addMember(client, groupId, targetId);
@@ -742,8 +765,8 @@ export class GroupService {
 
   /**
    * Lets someone back, as owner or admin: in one transaction the ban is lifted and they rejoin, if every rule for
-   * adding allows it (room in the group, their own limit, and the admin being their friend). Otherwise the ban is
-   * still lifted and `rejoined` is false, so they can be added like anyone.
+   * adding allows it (room in the group, their own limit, the admin being their friend, and friends only around a
+   * minor). Otherwise the ban is still lifted and `rejoined` is false, so they can be added like anyone.
    */
   async approve(actorId: string, groupId: string, targetId: string): Promise<{ rejoined: boolean }> {
     const { rejoined, told } = await this.inTransaction(async (client) => {

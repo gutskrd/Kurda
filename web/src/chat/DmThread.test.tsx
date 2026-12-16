@@ -1,11 +1,12 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { act, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useLocation } from 'react-router-dom';
 import { renderApp, jsonResponse } from '../test/utils';
 import { RealtimeProvider } from '../realtime/RealtimeProvider';
 import type { RealtimeClient } from '../realtime/RealtimeClient';
 import type { RealtimeEventEnvelope, RealtimeState } from '../realtime/events';
+import { en } from '../i18n/en';
 import { DmThread } from './DmThread';
 
 afterEach(() => {
@@ -75,14 +76,14 @@ describe('DmThread, after blocking from a report', () => {
   });
 });
 
-/** The thread with Rojda, where a sent message is answered by whatever `onSend` returns. */
-function threadWhere(onSend: () => Promise<Response> | Response): { sent: string[] } {
+/** The thread with Rojda, where a sent message is answered by whatever `onSend` returns; `me` is the reader's account. */
+function threadWhere(onSend: () => Promise<Response> | Response, me: Record<string, unknown> = { id: 'me', username: 'baran' }): { sent: string[] } {
   const sent: string[] = [];
   localStorage.setItem('hevalo_tokens', JSON.stringify({ accessToken: 'a', refreshToken: 'r' }));
   vi.stubGlobal(
     'fetch',
     vi.fn(async (url: string, init?: RequestInit) => {
-      if (url.endsWith('/me')) return jsonResponse(200, { user: { id: 'me', username: 'baran' } });
+      if (url.endsWith('/me')) return jsonResponse(200, { user: me });
       if (url.includes('/chat/u-rojda/messages') && init?.method === 'POST') {
         sent.push(String((JSON.parse(String(init.body)) as { body: string }).body));
         return onSend();
@@ -172,6 +173,39 @@ describe('DmThread, sending', () => {
     expect(box).toHaveAttribute('enterkeyhint', 'send');
     await userEvent.type(box, 'Rojbaş{Enter}');
     await vi.waitFor(() => expect(sent).toEqual(['Rojbaş']));
+  });
+});
+
+describe('DmThread, with someone under 18', () => {
+  const teen = { id: 'me', username: 'baran', minor: true };
+
+  it('says once how to stay safe in chats, and keeps it put away for that account', async () => {
+    threadWhere(() => delivered('Silav'), teen);
+    expect(await screen.findByRole('heading', { name: en['chat.safety.title'] })).toBeInTheDocument();
+    expect(screen.getByText(en['chat.safety.body'])).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: en['chat.safety.ok'] }));
+    expect(screen.queryByRole('heading', { name: en['chat.safety.title'] })).not.toBeInTheDocument();
+    expect(localStorage.getItem('hevalo.chatSafety.dm.seen')).toBe('me');
+    cleanup();
+
+    threadWhere(() => delivered('Silav'), teen);
+    await screen.findByRole('textbox', { name: 'Message' });
+    expect(screen.queryByRole('heading', { name: en['chat.safety.title'] })).not.toBeInTheDocument();
+  });
+
+  it('shows an adult no such note', async () => {
+    threadWhere(() => delivered('Silav'));
+    await screen.findByRole('textbox', { name: 'Message' });
+    expect(screen.queryByRole('heading', { name: en['chat.safety.title'] })).not.toBeInTheDocument();
+  });
+
+  it('says plainly why contact details were held back', async () => {
+    threadWhere(() => jsonResponse(422, { code: 'CHAT_CONTACT', message: 'held' }), teen);
+    const box = await screen.findByRole('textbox', { name: 'Message' });
+    await userEvent.type(box, 'hejmara min 0612345678 e');
+    await userEvent.click(screen.getByRole('button', { name: 'Send' }));
+    expect(await screen.findByText(en['error.code.chatContact'])).toBeInTheDocument();
+    expect(document.querySelector('.bubble')).toBeNull();
   });
 });
 

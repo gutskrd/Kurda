@@ -24,6 +24,7 @@ import { resolveAvatarUrl, type PublicUrl } from '../cosmetics/access.js';
 import { notBlockedSql } from '../friends/blocked.js';
 import type { MessagePushes } from '../chat/message-push.js';
 import { reactableSql, reactionsFor, reactionsOf, setReaction } from '../chat/reactions.js';
+import { refuseContactDetails, type ContactFlags } from '../chat/contact.js';
 
 export const MAX_GROUP_MESSAGE_LEN = 2000;
 
@@ -37,8 +38,8 @@ export interface RoomHub {
   invite(room: string, userId: string, ttlSeconds?: number): Promise<void>;
 }
 
-/** Moderation hook: mask, track offences, enforce escalation mutes. */
-export interface ChatModeration {
+/** Moderation hook: mask, track offences, enforce escalation mutes, flag held contact details. */
+export interface ChatModeration extends ContactFlags {
   isChatMuted(userId: string): Promise<boolean>;
   filter(text: string): { masked: string; flagged: boolean; hits?: string[] };
   recordOffense(userId: string, flagged?: FlaggedMessage): Promise<unknown>;
@@ -81,7 +82,8 @@ const ROOM_TTL = 7 * 24 * 60 * 60; // a week
  * checked on every fetch, not just on send, so a removed member loses history at once. Moderators can delete
  * messages and mute members for 1h, 24h or permanently; unread counts come from a per-member read marker. Two
  * members with a block between them both stay in the group, but neither sees the other's messages in history,
- * unread counts or live (`hiddenFrom`).
+ * unread counts or live (`hiddenFrom`). In a group with someone under 18, a message carries no contact details
+ * (chat/contact.ts).
  */
 export class GroupChatService {
   constructor(
@@ -209,6 +211,10 @@ export class GroupChatService {
     const trimmed = thanksFor ? THANKS_FALLBACK_BODY : stripControlChars(rawBody).trim();
     if (!trimmed || trimmed.length > MAX_GROUP_MESSAGE_LEN) {
       throw new AppError('BAD_MESSAGE', 400, `message must be 1–${MAX_GROUP_MESSAGE_LEN} characters`);
+    }
+    if (!thanksFor) {
+      const readersSql = 'SELECT m.user_id FROM group_members m WHERE m.group_id = $2 AND m.user_id <> $1';
+      await refuseContactDetails(this.pool, this.moderation, { writerId: userId, text: trimmed, targetType: 'group_message', readersSql, params: [groupId] });
     }
     // mask profanity on delivery; flagged messages escalate repeat offenders (a thanks has no words of its own)
     const filtered = this.moderation && !thanksFor ? this.moderation.filter(trimmed) : { masked: trimmed, flagged: false };

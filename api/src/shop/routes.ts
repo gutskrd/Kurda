@@ -153,8 +153,8 @@ export function registerShopRoutes(
       assetUrl: cosmeticAssetUrl(i.category, i.assetKey, publicUrl, i.sku),
       gewherPrice: null,
     })),
-    // false for a supervised teen whose parent switched buying with real money off, so the apps never start a purchase;
-    // a receipt already paid is still credited (iap/routes.ts)
+    // false for a supervised teen whose parent switched purchases off, so the apps never start a purchase; the server
+    // also refuses their spending Zêr, while a receipt already paid is still credited (iap/routes.ts)
     purchasesAllowed: await parentalAllows(app.db, req.user!.id, 'purchases'),
   }));
 

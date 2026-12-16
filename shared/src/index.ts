@@ -673,6 +673,7 @@ export * from './reactions.js';
 /** Age from a birth month and year: the API decides who is a minor, and both sign-up forms ask and refuse alike. */
 export {
   ADULT_AGE,
+  AGE_STOP_DAYS,
   DIGITAL_CONSENT_AGE,
   EARLIEST_BIRTH_YEAR,
   MIN_CHILD_PROFILE_AGE,
@@ -708,6 +709,7 @@ export {
   PEN_PALS_MAX,
   SKY_BIRDS_SHOWN,
   VISIT_HOURS,
+  contactDetails,
   freshLetters,
   isLetterBird,
   isMembersBird,
@@ -720,6 +722,7 @@ export {
   letterThreadPath,
   withEarlierLetters,
   type BirdOutResult,
+  type ContactDetail,
   type LetterAgeBand,
   type LetterBirdChoice,
   type LetterFlight,

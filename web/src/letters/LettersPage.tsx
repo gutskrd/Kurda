@@ -41,6 +41,7 @@ import { ChevronIcon, HelpIcon, PaletteIcon } from '../components/icons';
 import { ReportSheet } from '../reports/ReportSheet';
 import { HeldNotice, useAccountHeld } from '../reports/HeldNotice';
 import { ParentalOffPlace, useParentalOff } from '../parental/ParentalNote';
+import { settingsPath } from '../settings/catalogue';
 import { LetterWindow, type WindowScene } from './LetterWindow';
 import { PictureRefusal } from '../pictures/PictureCheck';
 import { BirdBadge, LetterSheet, drawingHeld } from './LetterParts';
@@ -526,6 +527,15 @@ function Window(): React.JSX.Element {
       </>
     );
   else if (data.refusal === 'restricted') status = <p className="letters-status">{t('letters.refusal.restricted')}</p>;
+  else if (data.refusal === 'parent')
+    status = (
+      <>
+        <p className="letters-status">{t('letters.refusal.parent')}</p>
+        <Link to={settingsPath('parental', 'connect')} className="btn btn-primary">
+          {t('parental.connect')}
+        </Link>
+      </>
+    );
   else if (moment.kind === 'answered')
     status =
       scene.visitor.kind === 'leaving' ? (

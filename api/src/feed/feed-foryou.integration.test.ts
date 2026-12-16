@@ -54,7 +54,8 @@ describe.skipIf(!DATABASE_URL)('community feed, For you (integration)', () => {
     client = await pool.connect();
     await client.query('BEGIN ISOLATION LEVEL REPEATABLE READ');
     feed = new FeedService({ query: (sql: string, params?: unknown[]) => client.query(sql, params) } as unknown as pg.Pool);
-    for (const tag of ['reader', 'friend', 'sara', 'dilan', 'h1', 'h2', 'h3']) await person(tag);
+    for (const tag of ['reader', 'friend', 'sara', 'dilan', 'h1', 'h2', 'h3', 'grown']) await person(tag);
+    await client.query(`UPDATE users SET birth_year = 1960, birth_month = 1 WHERE id = $1`, [people.grown!]);
     const [lo, hi] = [people.reader!, people.friend!].sort();
     await client.query(`INSERT INTO friendships (user_lo, user_hi, status) VALUES ($1, $2, 'accepted')`, [lo, hi]);
 
@@ -123,6 +124,36 @@ describe.skipIf(!DATABASE_URL)('community feed, For you (integration)', () => {
     expect(new Set(paged).size).toBe(paged.length);
     expect([...paged].sort()).toEqual([...whole].sort());
     expect(paged.slice(-2)).toEqual(['old1', 'old2']);
+  });
+
+  it('tells a reader not known to be an adult where the last days end on the newest-first wall, and nobody else', async () => {
+    /** The post the line goes above, reading the whole wall from its newest post on. */
+    const lineOver = async (reader: string | null): Promise<string | null> => {
+      let next: string | null = null;
+      for (let turn = 0; turn < 500; turn++) {
+        const page: FeedPage = (await feed.page(reader, { sort: 'newest', limit: 50, now: NOW, cursor: next ? decodeCursor(next, 'newest') : null }))!;
+        if (page.olderFrom !== null) return made.get(page.items[page.olderFrom]!.id) ?? null;
+        next = page.next;
+        if (!next) break;
+      }
+      return null;
+    };
+    expect(await lineOver(people.reader!)).toBe('old1');
+    expect(await lineOver(people.grown!)).toBeNull();
+    expect(await lineOver(null)).toBeNull();
+
+    /** The page of one post after the post called `name`, made `age` hours before the wall was read. */
+    const pageAfter = async (name: string, age: number): Promise<FeedPage> => {
+      const id = [...made].find(([, n]) => n === name)![0];
+      const cursor = { k: 't' as const, at: hoursAgo(age).toISOString().replace('Z', '000Z'), id };
+      return (await feed.page(people.reader!, { sort: 'newest', limit: 1, now: NOW, cursor }))!;
+    };
+    // a page that starts just past the last days has the line over its first post
+    const past = await pageAfter('warm', 12);
+    expect([names(past.items), past.olderFrom]).toEqual([['old1'], 0]);
+    // and one that starts further back has nothing to be caught up on
+    const further = await pageAfter('old1', 240);
+    expect([names(further.items), further.olderFrom]).toEqual([['old2'], null]);
   });
 
   it('opens on the older posts without a caught-up line when nothing is from the last days', async () => {

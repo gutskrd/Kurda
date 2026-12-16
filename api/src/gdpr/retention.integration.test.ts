@@ -6,10 +6,13 @@ import { storeTransactionClosed } from '../iap/locks.js';
 import { EXPORT_KEPT_DAYS, GdprService } from './service.js';
 import {
   COPYRIGHT_KEPT_YEARS,
+  STAFF_RECORDS_KEPT_YEARS,
   STORE_RECORDS_KEPT_YEARS,
   SUPPORT_MAIL_KEPT_YEARS,
   forgetClosedCopyrightNotices,
   forgetEndedSubscriptions,
+  forgetOldAccessLog,
+  forgetOldAuditTrail,
   forgetOldSupportMail,
   retireOldReceipts,
 } from './retention.js';
@@ -41,6 +44,41 @@ describe.skipIf(!DATABASE_URL)('retention sweeps (integration)', () => {
     await pool.query(`DELETE FROM moderation_cases WHERE id = ANY($1::uuid[])`, [caseIds]);
     await pool.query(`DELETE FROM users WHERE id = $1`, [userId]);
     await pool.end();
+  });
+
+  it('deletes the staff audit trail and the Access log two years on, while both still refuse any younger change', async () => {
+    const audit = async (at: string) =>
+      (
+        await pool.query<{ id: string }>(
+          `INSERT INTO admin_audit_log (admin_id, action, target_id, created_at) VALUES ($1, 'test.retention', $2, ${at}) RETURNING id`,
+          [userId, `keep-${suffix}`],
+        )
+      ).rows[0]!.id;
+    const access = async (at: string) =>
+      (
+        await pool.query<{ id: string }>(`INSERT INTO message_access_log (at, kind, staff_id, basis) VALUES (${at}, 'listed', $1, 'report') RETURNING id`, [
+          userId,
+        ])
+      ).rows[0]!.id;
+    const oldAudit = await audit(ago(STAFF_RECORDS_KEPT_YEARS, 1));
+    const youngAudit = await audit(ago(STAFF_RECORDS_KEPT_YEARS, -1));
+    const oldAccess = await access(ago(STAFF_RECORDS_KEPT_YEARS, 1));
+    const youngAccess = await access(ago(STAFF_RECORDS_KEPT_YEARS, -1));
+
+    expect(await forgetOldAuditTrail(pool)).toBeGreaterThanOrEqual(1);
+    expect(await forgetOldAccessLog(pool)).toBeGreaterThanOrEqual(1);
+    const audits = await pool.query<{ id: string }>(`SELECT id FROM admin_audit_log WHERE id = ANY($1::uuid[])`, [[oldAudit, youngAudit]]);
+    expect(audits.rows.map((r) => r.id)).toEqual([youngAudit]);
+    const reads = await pool.query<{ id: string }>(`SELECT id FROM message_access_log WHERE id = ANY($1::uuid[])`, [[oldAccess, youngAccess]]);
+    expect(reads.rows.map((r) => r.id)).toEqual([youngAccess]);
+
+    await expect(pool.query(`DELETE FROM admin_audit_log WHERE id = $1`, [youngAudit])).rejects.toThrow(/append-only/);
+    await expect(pool.query(`UPDATE admin_audit_log SET reason = 'changed' WHERE id = $1`, [youngAudit])).rejects.toThrow(/append-only/);
+    await expect(pool.query(`DELETE FROM message_access_log WHERE id = $1`, [youngAccess])).rejects.toThrow(/append-only/);
+    await expect(pool.query(`UPDATE message_access_log SET messages = 1 WHERE id = $1`, [youngAccess])).rejects.toThrow(/append-only/);
+    // an old row may go, but never be changed
+    const older = await audit(ago(STAFF_RECORDS_KEPT_YEARS, 5));
+    await expect(pool.query(`UPDATE admin_audit_log SET reason = 'changed' WHERE id = $1`, [older])).rejects.toThrow(/append-only/);
   });
 
   it('deletes support mail two years after it arrived, with its replies, and keeps younger mail', async () => {

@@ -4,10 +4,12 @@ import type { FastifyInstance } from 'fastify';
 import pg from 'pg';
 import { buildApp } from '../app.js';
 import { loadConfig } from '../config/env.js';
-import { SocialService } from './service.js';
+import { SocialService, visibilityNow } from './service.js';
 import { FriendService } from '../friends/service.js';
 import { ModerationQueueService } from '../moderation/queue-service.js';
 import { activate } from '../test/activate.js';
+import { bornYearsAgo } from '../test/age.js';
+import { befriend } from '../test/social.js';
 
 const DATABASE_URL = process.env.DATABASE_URL;
 
@@ -342,5 +344,46 @@ describe.skipIf(!DATABASE_URL)('user search + profiles (integration)', () => {
       }
     }
     expect([...seen].sort()).toEqual(['no such user', 'private', 'shown']);
+  });
+
+  describe('members-only profiles by age', () => {
+    const person = async (tag: string, birth: { birthYear: number; birthMonth: number } | null, visibility = 'members'): Promise<string> =>
+      (
+        await pool.query<{ id: string }>(
+          `INSERT INTO users (email, username, email_verified_at, birth_year, birth_month, profile_visibility)
+           VALUES ($1, $2, now(), $3, $4, $5) RETURNING id`,
+          [`soc_${tag}_${suffix}@it.kurda.app`, `${tag}${suffix}`, birth?.birthYear ?? null, birth?.birthMonth ?? null, visibility],
+        )
+      ).rows[0]!.id;
+    const shownTo = async (viewer: string | null, target: string) => !(await social.profile(viewer, target)).private;
+
+    it('refuses members-only below 16 and without an age, and lets 16 and 17 choose it', async () => {
+      const young = await person('vis14', bornYearsAgo(14), 'friends');
+      const unknown = await person('visnone', null, 'friends');
+      const older = await person('vis17', bornYearsAgo(17), 'friends');
+      await expect(social.setVisibility(young, 'members')).rejects.toMatchObject({ code: 'VISIBILITY_UNDER_16', statusCode: 403 });
+      await expect(social.setVisibility(young, 'everyone')).rejects.toMatchObject({ code: 'VISIBILITY_UNDER_16' });
+      await expect(social.setVisibility(unknown, 'members')).rejects.toMatchObject({ code: 'BIRTH_DATE_REQUIRED' });
+      await expect(social.setVisibility(older, 'everyone')).rejects.toMatchObject({ code: 'VISIBILITY_NOT_ALLOWED' });
+      await social.setVisibility(older, 'members');
+      await social.setVisibility(young, 'nobody');
+      expect(await shownTo(id.viewer!, older)).toBe(true);
+    });
+
+    it('reads a members-only profile stored below 16, or without an age, as friends only', async () => {
+      const young = await person('visold14', bornYearsAgo(14));
+      const unknown = await person('visoldnone', null, 'everyone');
+      const older = await person('visold16', bornYearsAgo(16));
+      expect(await shownTo(id.viewer!, young)).toBe(false);
+      expect(await shownTo(id.viewer!, unknown)).toBe(false);
+      expect(await shownTo(id.viewer!, older)).toBe(true);
+      expect(await shownTo(null, older)).toBe(false);
+      expect(visibilityNow({ birth_year: bornYearsAgo(14).birthYear, birth_month: bornYearsAgo(14).birthMonth, profile_visibility: 'members' })).toBe('friends');
+      expect(visibilityNow({ birth_year: bornYearsAgo(17).birthYear, birth_month: bornYearsAgo(17).birthMonth, profile_visibility: 'everyone' })).toBe('members');
+      expect(visibilityNow({ birth_year: 1990, birth_month: 6, profile_visibility: 'everyone' })).toBe('everyone');
+      // a friend still sees it
+      await befriend(pool, id.viewer!, young);
+      expect(await shownTo(id.viewer!, young)).toBe(true);
+    });
   });
 });

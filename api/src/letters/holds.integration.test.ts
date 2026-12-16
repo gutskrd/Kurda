@@ -12,6 +12,7 @@ import { buildApp } from '../app.js';
 import { loadConfig } from '../config/env.js';
 import { bornYearsAgo } from '../test/age.js';
 import { moderationKit, type Person } from '../test/moderation-kit.js';
+import { linkParent } from '../test/parental.js';
 import { canonicalPair } from '../friends/pair.js';
 import { LetterService } from './service.js';
 
@@ -314,6 +315,8 @@ describe.skipIf(!DATABASE_URL)('letters held and raced (integration)', () => {
 
   it('brings a bird home when its writer turns sixteen, and frees a sill when its reader does', async () => {
     const [writer, reader, other] = [await person('bdw', 15), await person('bdr', 15), await person('bdo', 15)];
+    const guardian = await person('bdg');
+    for (const teen of [writer, reader, other]) await linkParent(pool, guardian.id, teen.id);
     await out(writer);
     // The writer's birthday: nobody in the old band can be written back to.
     await pool.query(`UPDATE users SET birth_year = birth_year - 1 WHERE id = $1`, [writer.id]);

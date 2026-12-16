@@ -29,6 +29,7 @@ import type { FlaggedMessage } from '../moderation/service.js';
 import type { MessagePushes } from './message-push.js';
 import { bestEffort, type WarnLog } from '../observability/best-effort.js';
 import { reactableSql, reactionsFor, reactionsOf, setReaction } from './reactions.js';
+import { refuseContactDetails, type ContactFlags } from './contact.js';
 
 export const MAX_MESSAGE_LEN = 2000;
 
@@ -37,8 +38,8 @@ export interface Notifier {
   notifyUser(userId: string, event: Record<string, unknown>): Promise<void>;
 }
 
-/** Moderation hook: masks profanity, tracks offences and enforces escalation mutes. */
-export interface ChatModeration {
+/** Moderation hook: masks profanity, tracks offences, enforces escalation mutes and flags held contact details. */
+export interface ChatModeration extends ContactFlags {
   isChatMuted(userId: string): Promise<boolean>;
   filter(text: string): { masked: string; flagged: boolean; hits?: string[] };
   recordOffense(userId: string, flagged?: FlaggedMessage): Promise<unknown>;
@@ -90,7 +91,8 @@ export interface Conversation {
 /**
  * Direct messages between friends, up to 2000 characters of plain text. Live delivery, typing and receipts go over
  * the WebSocket gateway; the rows are the history and offline store. Blocks are silent: a message to someone who
- * blocked the sender is dropped, but the sender sees it as sent.
+ * blocked the sender is dropped, but the sender sees it as sent. With someone under 18 on either side, a message
+ * carries no contact details (chat/contact.ts).
  */
 export class ChatService {
   constructor(
@@ -143,6 +145,9 @@ export class ChatService {
     }
     if (status !== 'friends') {
       throw new AppError('NOT_FRIENDS', 403, 'you can only message friends');
+    }
+    if (!thanksFor) {
+      await refuseContactDetails(this.pool, this.moderation, { writerId: from, text: trimmed, targetType: 'dm_message', readersSql: '$2', params: [to] }, this.log);
     }
 
     // mask profanity on delivery; flagged messages feed repeat-offender escalation (a thanks has no words of its own)

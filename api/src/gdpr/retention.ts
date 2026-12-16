@@ -5,8 +5,8 @@ import { OPEN_CASE_PREDICATE } from '../moderation/reports-service.js';
 
 /**
  * Ends for the records nothing else deletes while the account lives: support mail, store receipts and ended
- * subscriptions, copyright notices once their case is closed, and deleted accounts' usernames once their hold is
- * over, each kept only as long as the privacy policy says.
+ * subscriptions, copyright notices once their case is closed, deleted accounts' usernames once their hold is over, and
+ * the staff audit trail and Access log, each kept only as long as the privacy policy says.
  * Run daily by jobs/retention-jobs.ts, beside data exports' own end (gdpr/service.ts `expireExports`). The wallet's
  * ledger is not among them: it is the account's balance, and goes only with the account.
  */
@@ -17,6 +17,11 @@ export const SUPPORT_MAIL_KEPT_YEARS = 2;
 export const STORE_RECORDS_KEPT_YEARS = 7;
 /** Copyright notices and counter-notices are kept three years after their last decision. */
 export const COPYRIGHT_KEPT_YEARS = 3;
+/**
+ * The staff audit trail and the Access log of who read members' messages are kept two years, long enough to answer a
+ * complaint or an inquiry about what staff did; the tables refuse any younger delete themselves.
+ */
+export const STAFF_RECORDS_KEPT_YEARS = 2;
 
 export interface RetentionCounts {
   supportMail: number;
@@ -24,6 +29,8 @@ export interface RetentionCounts {
   subscriptions: number;
   copyrightNotices: number;
   releasedUsernames: number;
+  auditTrail: number;
+  accessLog: number;
 }
 
 /** Support mail received more than SUPPORT_MAIL_KEPT_YEARS ago, with the replies to it (by foreign key). */
@@ -102,6 +109,16 @@ export function forgetReleasedUsernames(db: Pick<pg.Pool, 'query'>): Promise<num
   return deleteInBatches(db, 'username_history', `user_id IS NULL AND held_until <= now()`);
 }
 
+/** Staff audit trail rows (admin/audit-service.ts) older than STAFF_RECORDS_KEPT_YEARS. */
+export function forgetOldAuditTrail(db: Pick<pg.Pool, 'query'>): Promise<number> {
+  return deleteInBatches(db, 'admin_audit_log', `created_at < now() - make_interval(years => $1::int)`, [STAFF_RECORDS_KEPT_YEARS]);
+}
+
+/** Access log rows (message-access/service.ts) older than STAFF_RECORDS_KEPT_YEARS. */
+export function forgetOldAccessLog(db: Pick<pg.Pool, 'query'>): Promise<number> {
+  return deleteInBatches(db, 'message_access_log', `at < now() - make_interval(years => $1::int)`, [STAFF_RECORDS_KEPT_YEARS]);
+}
+
 /** Every sweep above, one after the other. */
 export async function endKeptRecords(db: Pick<pg.Pool, 'query'>): Promise<RetentionCounts> {
   return {
@@ -110,5 +127,7 @@ export async function endKeptRecords(db: Pick<pg.Pool, 'query'>): Promise<Retent
     subscriptions: await forgetEndedSubscriptions(db),
     copyrightNotices: await forgetClosedCopyrightNotices(db),
     releasedUsernames: await forgetReleasedUsernames(db),
+    auditTrail: await forgetOldAuditTrail(db),
+    accessLog: await forgetOldAccessLog(db),
   };
 }

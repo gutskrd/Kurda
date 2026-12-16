@@ -1,7 +1,7 @@
-import { useCallback, useEffect, useEffectEvent, useRef, useState } from 'react';
+import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
 import { useFocusEffect, useNavigation, useScrollToTop } from '@react-navigation/native';
 import { FlatList, Image, Platform, RefreshControl, StyleSheet, View, type NativeScrollEvent, type NativeSyntheticEvent, type ViewToken } from 'react-native';
-import { FEED_FIRST_PAGE } from '@kurda/shared';
+import { DEFAULT_FEED_PERIOD, FEED_FIRST_PAGE, plainFeedSort } from '@kurda/shared';
 import { Text } from '../theme/Text';
 import { Pressable } from '../theme/Pressable';
 import { MIN_TOUCH_TARGET } from '../a11y/a11y';
@@ -31,11 +31,11 @@ import { FeedCard, FeedSkeleton } from './FeedCard';
 import { FriendsRow } from './FriendsRow';
 import { asSection, feedImages, type FeedItem } from './types';
 import {
-  DEFAULT_FILTER,
   FeedFilterSheet,
   filterLabel,
   isDefaultFilter,
   normalise,
+  plainFilter,
   sortLabel,
   type FeedFilterValue,
 } from './FeedFilter';
@@ -90,8 +90,13 @@ export function CivakScreen({
   // Tapping Home while on Home goes back to the newest post.
   useScrollToTop(listRef);
   const tabBarInset = useTabBarInset();
-  // In what order the wall is read, from how far back, and which posts.
-  const [filter, setFilter] = useState<FeedFilterValue>(DEFAULT_FILTER);
+  /*
+   * In what order the wall is read, from how far back, and which posts: until the reader chooses, everything, newest
+   * first for anyone not known to be an adult and For you for an adult (`plainFeedSort`).
+   */
+  const plainSort = plainFeedSort(user?.knownAdult === true);
+  const [chosen, setChosen] = useState<FeedFilterValue | null>(null);
+  const filter = useMemo(() => chosen ?? plainFilter(plainSort), [chosen, plainSort]);
   const [items, setItems] = useState<FeedItem[] | null>(null);
   const [error, setError] = useState<ApiError | null>(null);
   const [refreshing, setRefreshing] = useState(false);
@@ -100,14 +105,14 @@ export function CivakScreen({
   const [next, setNext] = useState<string | null>(null);
   const end = next === null;
   const [moreFailed, setMoreFailed] = useState(false);
-  // The first post past For you's last days, where the "all caught up" line goes.
+  // The first post past the last days, on For you or a newest-first wall told to rest, where the "all caught up" line goes.
   const [olderKey, setOlderKey] = useState<string | null>(null);
 
   const [filtering, setFiltering] = useState(false);
 
   /** A new way of reading the wall: from its top, the posts asked for again. */
   const choose = useCallback((next: FeedFilterValue) => {
-    setFilter(normalise(next));
+    setChosen(normalise(next));
     listRef.current?.scrollToOffset({ offset: 0, animated: false });
   }, []);
 
@@ -115,9 +120,9 @@ export function CivakScreen({
   // Once per request: the caller clears the params it came with.
   useEffect(() => {
     if (!section) return;
-    choose({ ...DEFAULT_FILTER, section: asSection(section), kind: kind ?? null });
+    choose({ ...plainFilter(plainSort), section: asSection(section), kind: kind ?? null });
     filterShown();
-  }, [section, kind, choose]);
+  }, [section, kind, choose, plainSort]);
 
   const fetchPage = useCallback(
     (cursor: string | null) => getWallPage(client, { section: filter.section, kind: filter.kind, sort: filter.sort, period: filter.period, cursor }),
@@ -264,7 +269,7 @@ export function CivakScreen({
   const renderItem = useCallback(
     ({ item, index }: { item: FeedItem; index: number }) => (
       <Rise delay={entering(index)}>
-        {/* For you's last days end here; older posts follow, newest first. */}
+        {/* The last days end here; older posts follow, newest first. */}
         {item.key === caughtUpAbove ? <CaughtUp offer={offer === 'rest' ? null : offer} onLesson={toLesson} /> : null}
         <FeedCard item={item} onChanged={replace} onWall />
       </Rise>
@@ -293,9 +298,9 @@ export function CivakScreen({
     }
   }, []);
 
-  const plain = isDefaultFilter(filter);
+  const plain = isDefaultFilter(filter, plainSort);
   const narrowed = filterLabel(t, filter);
-  const ordered = sortLabel(t, filter);
+  const ordered = sortLabel(t, filter, plainSort);
 
   return (
     <GradientBackground>
@@ -366,9 +371,9 @@ export function CivakScreen({
                       <FilterChip
                         icon="sort"
                         label={ordered}
-                        clearLabel={t('feed.sort.clear')}
+                        clearLabel={t(plainSort === 'newest' ? 'feed.sort.clearNewest' : 'feed.sort.clear')}
                         onOpen={() => setFiltering(true)}
-                        onClear={() => choose({ ...filter, sort: DEFAULT_FILTER.sort, period: DEFAULT_FILTER.period })}
+                        onClear={() => choose({ ...filter, sort: plainSort, period: DEFAULT_FEED_PERIOD })}
                       />
                     ) : null}
                     {narrowed ? (
@@ -408,7 +413,7 @@ export function CivakScreen({
                 <EmptyState
                   title={t('civak.empty')}
                   body={t('civak.empty.body')}
-                  action={{ label: t('civak.filter.clear'), onPress: () => choose(DEFAULT_FILTER) }}
+                  action={{ label: t('civak.filter.clear'), onPress: () => choose(plainFilter(plainSort)) }}
                   secondary={{ label: t('post.open'), onPress: compose }}
                 />
               )
@@ -427,7 +432,7 @@ export function CivakScreen({
           />
           <NewPostsPill count={waiting} onPress={toNew} />
         </View>
-        <FeedFilterSheet visible={filtering} value={filter} onApply={choose} onClose={() => setFiltering(false)} />
+        <FeedFilterSheet visible={filtering} value={filter} plain={plainSort} onApply={choose} onClose={() => setFiltering(false)} />
         {day ? <TodayDaySheet day={day} /> : null}
         {chooser}
       </View>

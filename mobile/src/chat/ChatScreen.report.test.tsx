@@ -99,4 +99,19 @@ describe('reporting from the top of a conversation', () => {
     expect(client.calls.some((c) => c.method === 'POST' && c.path.endsWith('/block'))).toBe(true);
     expect(onExit).toHaveBeenCalled();
   });
+
+  it('tells someone under 18, at the top of their first conversation, to keep contact details out and where to report', async () => {
+    const before = testAuth.user;
+    testAuth.user = { ...before, minor: true };
+    try {
+      testAuth.client = fakeClient({ 'GET /chat/u2/messages': ok({ messages: [] }) });
+      renderWithProviders(<ChatScreen userId="u2" username="rojda" onExit={() => undefined} />);
+      expect(await screen.findByTestId('chat-safety-dm')).toBeTruthy();
+      fireEvent.click(screen.getByTestId('chat-safety-ok'));
+      expect(screen.queryByTestId('chat-safety-dm')).toBeNull();
+    } finally {
+      testAuth.user = before;
+      localStorage.clear();
+    }
+  });
 });

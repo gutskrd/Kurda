@@ -25,6 +25,12 @@ export const DIGITAL_CONSENT_AGE = 16;
 /** The oldest birth year a form offers or the API accepts. */
 export const EARLIEST_BIRTH_YEAR = 1900;
 
+/**
+ * How long a browser or phone remembers that sign-up stopped on age, so trying again with another year is not the next
+ * thing it offers; the stop's page keeps showing the way a parent can help.
+ */
+export const AGE_STOP_DAYS = 30;
+
 /** A birth month: `month` is 1 (January) to 12. */
 export interface BirthMonth {
   year: number;

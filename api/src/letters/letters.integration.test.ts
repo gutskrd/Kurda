@@ -23,6 +23,7 @@ import { buildApp } from '../app.js';
 import { loadConfig } from '../config/env.js';
 import { bornYearsAgo } from '../test/age.js';
 import { moderationKit, type Person } from '../test/moderation-kit.js';
+import { linkParent } from '../test/parental.js';
 import { eraseAccountData } from '../gdpr/service.js';
 import { WalletService } from '../wallet/service.js';
 import { takeOffGoldenBird } from '../cosmetics/royal-take-off.js';
@@ -42,9 +43,15 @@ describe.skipIf(!DATABASE_URL)('letters by bird (integration)', () => {
     people.push(p);
     return p;
   };
-  const teen = async (tag: string, years: number): Promise<Person> => {
+  let guardian: Person | null = null;
+  /** Someone `years` old; from 13 to 15 with a linked parent who allows letters, as meeting new pen pals takes, unless `parent` is false. */
+  const teen = async (tag: string, years: number, opts: { parent?: boolean } = {}): Promise<Person> => {
     const p = await kit.person(tag, bornYearsAgo(years));
     people.push(p);
+    if (years < 16 && opts.parent !== false) {
+      guardian ??= await adult('guardian');
+      await linkParent(pool, guardian.id, p.id);
+    }
     return p;
   };
   const letter = 'Silav! Navê min Rojda ye. Tu çawa yî? Ez Kurdî hîn dibim.';
@@ -271,6 +278,41 @@ describe.skipIf(!DATABASE_URL)('letters by bird (integration)', () => {
     expect((await callBird(grown)).json()).toMatchObject({ code: 'NO_BIRDS_OUT' });
     // another fourteen-year-old does
     expect(((await callBird(peer)).json() as { visitor: LetterVisitor }).visitor.person.id).toBe(young.id);
+  });
+
+  it('lets someone from 13 to 15 meet new pen pals only with a linked parent who allows letters', async () => {
+    const [alone, watched, pal, other] = [await teen('alone', 14, { parent: false }), await teen('watched', 14), await teen('pal', 15), await teen('other', 13)];
+    // without a parent: told why, no birds to call, and neither sending nor calling one
+    expect(await home(alone)).toMatchObject({ refusal: 'parent', birdsOut: 0, sky: [] });
+    expect((await call('POST', '/letters/out', alone.token, { body: letter })).json()).toMatchObject({ code: 'LETTERS_NEED_PARENT' });
+    await out(watched);
+    expect((await home(alone)).birdsOut).toBe(0);
+    expect((await callBird(alone)).json()).toMatchObject({ code: 'LETTERS_NEED_PARENT' });
+
+    // with one, as before
+    expect((await home(watched)).refusal).toBeNull();
+    expect((await callBird(pal)).statusCode).toBe(200);
+    const met = await answer(pal);
+    expect(met.statusCode, met.body).toBe(200);
+    const { threadId } = met.json() as VisitorAnswer;
+
+    // once a link ends they meet nobody new, but write on to the pen pals they have
+    await pool.query(`UPDATE parental_links SET ended_at = now(), ended_by = 'parent' WHERE teen_id = $1`, [watched.id]);
+    expect((await home(watched)).refusal).toBe('parent');
+    const reply = await call('POST', `/letters/threads/${threadId}`, watched.token, { body: 'Spas ji bo nameya te, ez kêfxweş im.' });
+    expect(reply.statusCode, reply.body).toBe(200);
+    // and a bird they sent out while linked is no longer called
+    await linkParent(pool, guardian!.id, alone.id);
+    await out(alone);
+    await pool.query(`UPDATE parental_links SET ended_at = now(), ended_by = 'teen' WHERE teen_id = $1`, [alone.id]);
+    expect((await callBird(other)).json()).toMatchObject({ code: 'NO_BIRDS_OUT' });
+  });
+
+  it('lets 16 and 17 meet new pen pals without a parent, as before', async () => {
+    const [sixteen, seventeen] = [await teen('sixteen', 16), await teen('seventeen', 17)];
+    expect((await home(sixteen)).refusal).toBeNull();
+    const met = await meet(sixteen, seventeen);
+    expect(met.person.id).toBe(sixteen.id);
   });
 
   it('never brings a bird across a block, whoever placed it, and takes it off the sill when one comes', async () => {
