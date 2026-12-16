@@ -166,8 +166,10 @@ describe('a display shelf of stories not begun', () => {
     expect(within(bookmarks).getByRole('link', { name: 'Kew, Continue' })).toBeInTheDocument();
     expect(within(bookmarks).getByText('50% read · 3 min left')).toBeInTheDocument();
     await userEvent.click(within(bookmarks).getByRole('button', { name: 'Next story' }));
-    // A story read to its end is begun no longer: it starts again from Read.
-    expect(within(bookmarks).getByRole('link', { name: 'Gul, Read' })).toBeInTheDocument();
+    // A story read to its end is begun no longer: it is marked finished and read again from its start.
+    expect(within(bookmarks).getByRole('link', { name: 'Gul, Read again' })).toBeInTheDocument();
+    expect(bookmarks.querySelector('.story-display-done')).toHaveTextContent('Finished');
+    expect(within(bookmarks).queryByText(/% read/)).toBeNull();
   });
 
   it('offers the whole list behind a shelf, and each shelf keeps its own book on the plinth', async () => {

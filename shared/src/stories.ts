@@ -95,6 +95,10 @@ export type StorySort = (typeof STORY_SORTS)[number];
 /** The order a list is in when none is asked for. */
 export const DEFAULT_STORY_SORT: StorySort = 'level';
 
+/** How far the caller has read, as GET /stories can narrow by it: so far only the stories they finished. */
+export const STORY_READ_FILTERS = ['finished'] as const;
+export type StoryReadFilter = (typeof STORY_READ_FILTERS)[number];
+
 export function isStorySort(v: unknown): v is StorySort {
   return (STORY_SORTS as readonly unknown[]).includes(v);
 }
@@ -812,6 +816,8 @@ export interface StoryLibrary {
   /** started and not finished, latest read first */
   continue: StoryListItem[];
   bookmarks: StoryListItem[];
+  /** finished, of the variety asked for, latest finished first; absent from older servers and empty for a visitor */
+  finished?: StoryListItem[];
   /** every category, with how many published stories are filed under it */
   categories: Array<StoryCategory & { count: number }>;
   /** published stories per level, for levels that have one; absent from older servers */
@@ -829,7 +835,10 @@ export interface StoryLibrary {
   };
 }
 
-/** The filters GET /stories takes. `audio` keeps only fully narrated stories. */
+/**
+ * The filters GET /stories takes. `audio` keeps only fully narrated stories; `read: 'finished'` keeps the stories the
+ * caller finished, of which a visitor has none.
+ */
 export interface StoryQuery {
   q?: string;
   category?: string;
@@ -838,6 +847,7 @@ export interface StoryQuery {
   length?: StoryLength;
   language?: string;
   audio?: boolean;
+  read?: StoryReadFilter;
   sort?: StorySort;
   limit?: number;
   offset?: number;
@@ -860,6 +870,7 @@ export function storyQueryString(query: StoryQuery): string {
   put('length', query.length);
   put('language', query.language);
   if (query.audio) params.set('audio', '1');
+  put('read', query.read);
   put('sort', query.sort);
   put('limit', query.limit);
   put('offset', query.offset);

@@ -401,6 +401,7 @@ describe('the library query string', () => {
       '?category=fable&dialect=sorani&language=ku&sort=title&limit=12',
     );
     expect(storyQueryString({ length: 'medium', dialect: 'kurmanci', sort: 'newest', limit: 1 })).toBe('?dialect=kurmanci&length=medium&sort=newest&limit=1');
+    expect(storyQueryString({ sort: 'title', read: 'finished', audio: true })).toBe('?audio=1&read=finished&sort=title');
   });
 
   it('knows the orders the list offers, and nothing else', () => {

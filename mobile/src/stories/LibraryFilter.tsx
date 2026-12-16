@@ -30,8 +30,8 @@ import { heldDim } from '../theme/MotionParts';
 
 /**
  * The stories library's sort and filter (Learn → Stories), built on the wall's sheet (theme/FilterSheet.tsx). The
- * search stays in view and searches as you type; a funnel opens one sheet with order, level, length, narration and
- * category. Sheet choices are a draft until "Show N stories", whose count is fetched as they change. While anything
+ * search stays in view and searches as you type; a funnel opens one sheet with order, level, length, narration, the
+ * reader's finished stories and category. Sheet choices are a draft until "Show N stories", whose count is fetched as they change. While anything
  * is on, the funnel is filled and named, and a removable chip per part sits under the search, with "Clear all"
  * from two. The variety is not in the sheet: the library shows one at a time via its switch (StoriesView).
  */
@@ -41,20 +41,27 @@ export interface LibraryFilter {
   level: StoryLevel | null;
   length: StoryLength | null;
   narrated: boolean;
+  /** Only the stories the reader has finished, a personal shelf that a guest does not have. */
+  finished: boolean;
   category: string | null;
   sort: StorySort;
   /** "All stories" from the Categories shelf: the paged list with nothing narrowing it. */
   all: boolean;
 }
 
-export const NO_FILTER: LibraryFilter = { level: null, length: null, narrated: false, category: null, sort: DEFAULT_STORY_SORT, all: false };
+export const NO_FILTER: LibraryFilter = { level: null, length: null, narrated: false, finished: false, category: null, sort: DEFAULT_STORY_SORT, all: false };
 
 /** A page of 24, the server's default: eight or more rows at two or three to a row. */
 const PAGE = 24;
 
 /** Whether nothing in the sheet differs from the library's opening state. */
 export function isPlainFilter(f: LibraryFilter): boolean {
-  return f.level === null && f.length === null && !f.narrated && f.category === null && f.sort === DEFAULT_STORY_SORT;
+  return f.level === null && f.length === null && !f.narrated && !f.finished && f.category === null && f.sort === DEFAULT_STORY_SORT;
+}
+
+/** Whether a category is the one thing chosen, so the list shows on a shelf per level rather than as a grid. */
+export function isCategoryOnly(q: string, f: LibraryFilter): boolean {
+  return q.trim() === '' && f.category !== null && !f.all && isPlainFilter({ ...f, category: null });
 }
 
 /** Whether anything typed or chosen turns the shelves into one paged list. */
@@ -63,7 +70,7 @@ export function isFiltering(q: string, filter: LibraryFilter): boolean {
 }
 
 /** The GET /stories query for the search and choices in the shown variety, from `offset`; the default order is omitted. */
-export function libraryQuery(q: string, filter: LibraryFilter, dialect: StoryDialect, offset = 0): StoryQuery {
+export function libraryQuery(q: string, filter: LibraryFilter, dialect: StoryDialect, offset = 0, limit = PAGE): StoryQuery {
   return {
     q: q.trim() || undefined,
     category: filter.category ?? undefined,
@@ -71,8 +78,9 @@ export function libraryQuery(q: string, filter: LibraryFilter, dialect: StoryDia
     dialect,
     length: filter.length ?? undefined,
     audio: filter.narrated || undefined,
+    read: filter.finished ? 'finished' : undefined,
     sort: filter.sort === DEFAULT_STORY_SORT ? undefined : filter.sort,
-    limit: PAGE,
+    limit,
     offset: offset || undefined,
   };
 }
@@ -109,6 +117,7 @@ export function activeParts(f: LibraryFilter, t: (key: TranslationKey, vars?: Re
   if (f.level) add('level', levelName(f.level, t), { level: null });
   if (f.length) add('length', t(LENGTH_KEY[f.length]), { length: null });
   if (f.narrated) add('narrated', t('stories.filter.readAloud'), { narrated: false }, 'headphones');
+  if (f.finished) add('finished', t('stories.library.finishedShelf'), { finished: false }, 'check');
   if (f.category) add('category', categoryLabel(f.category, library?.categories, locale, t) ?? f.category, { category: null }, 'tag');
   return parts;
 }
@@ -178,7 +187,9 @@ export function LibraryFilterSheet({
   onClose: () => void;
 }): React.JSX.Element {
   const { t, locale } = useI18n();
-  const { client } = useAuth();
+  const { client, status, isGuest } = useAuth();
+  // Finished stories are a personal shelf, which a guest does not have; the switch stays while on, so it can go off.
+  const reader = status === 'signedIn' && !isGuest;
   const [draft, setDraft] = useState<LibraryFilter>(value);
   useEffect(() => {
     if (visible) setDraft(value);
@@ -270,6 +281,9 @@ export function LibraryFilterSheet({
       </FilterOptions>
 
       <FilterToggle label={t('stories.filter.readAloud')} hint={t('stories.filter.readAloudHint')} on={draft.narrated} onChange={(narrated) => set({ narrated })} />
+      {reader || draft.finished ? (
+        <FilterToggle label={t('stories.library.finishedShelf')} hint={t('stories.filter.finishedHint')} on={draft.finished} onChange={(finished) => set({ finished })} />
+      ) : null}
 
       {categories.length > 0 ? (
         <>

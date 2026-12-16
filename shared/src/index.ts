@@ -1286,7 +1286,17 @@ export {
   type DisplayPlace,
   type DisplaySize,
 } from './art/book.js';
-export { SHELF_MOST, isUnread, libraryShelves, type LibraryLayout, type LibraryShelf, type LibraryShelfKey } from './story-shelves.js';
+export {
+  SHELF_MOST,
+  isFinished,
+  isUnread,
+  levelShelves,
+  libraryShelves,
+  type LevelShelf,
+  type LibraryLayout,
+  type LibraryShelf,
+  type LibraryShelfKey,
+} from './story-shelves.js';
 /** The nine hues drawings are coloured in, each in the same four steps, light and dark. */
 export { HUES, HUE_NAMES, hueSteps, isHueName, type HueName, type HueScheme, type HueSteps } from './hues.js';
 /** The streak's fire: its flames, sparks and logs, their colours and how each part moves, drawn the same by both apps. */

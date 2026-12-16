@@ -9,6 +9,7 @@ import {
   displayPlace,
   displaySettle,
   displaySize,
+  isFinished,
   storyCoverFor,
   type DisplaySize,
   type StoryListItem,
@@ -69,7 +70,8 @@ export interface DisplayShelfProps {
  * column's edges in reading order. A swipe or a flick moves the row and it settles with a book on the plinth, with a
  * light tick as each arrives; a tap on a book beside the plinth brings it there, and a tap on the one on it opens it.
  * Under the shelf, what that story is about, then how far in the reader is for a story begun or its level and length
- * for a new one, and one button that goes on with it or starts it, between the arrows.
+ * otherwise (marked as finished for one read to the end), and one button that goes on with it, starts it or reads it
+ * again, between the arrows.
  *
  * Every book follows one animated position through curves sampled from the shared maths, so a move runs on the native
  * thread. The shelf takes a sideways swipe and gives an upright one back to the page, so the page still scrolls over
@@ -231,9 +233,10 @@ export function DisplayShelf({ shelf, title, stories, seeAll, onOpen }: DisplayS
 
   if (!current) return null;
   const place = (i: number): string => t('games.ring.place', { n: i + 1, total: count });
-  // A story begun goes on where the reader stopped; any other starts at its beginning.
-  const goesOn = shelf === 'reading' || isBegun(current);
-  const label = t(goesOn ? 'stories.continue' : 'stories.overview.read');
+  // A story begun goes on where the reader stopped; any other starts at its beginning, a finished one read again.
+  const done = isFinished(current);
+  const goesOn = !done && (shelf === 'reading' || isBegun(current));
+  const label = t(done ? 'stories.overview.readAgain' : goesOn ? 'stories.continue' : 'stories.overview.read');
   const plinth = DISPLAY_PLINTH[colors.scheme];
 
   const onAction = (e: AccessibilityActionEvent): void => {
@@ -296,9 +299,18 @@ export function DisplayShelf({ shelf, title, stories, seeAll, onOpen }: DisplayS
       {goesOn ? (
         <Progress story={current} />
       ) : (
-        <Text style={[styles.facts, { color: colors.textSecondary }]} testID="story-display-facts">
-          {levelName(current.level, t)} · {t('stories.minutes', { count: current.readingMinutes })}
-        </Text>
+        <View style={[styles.facts, { flexDirection: dir.row }]} testID="story-display-facts">
+          {done ? <Icon name="check" size={15} color={colors.primary} /> : null}
+          <Text style={[styles.factsText, { color: colors.textSecondary }]}>
+            {done ? (
+              <>
+                <Text style={[styles.done, { color: colors.primary }]}>{t('stories.library.finished')}</Text>
+                {' · '}
+              </>
+            ) : null}
+            {levelName(current.level, t)} · {t('stories.minutes', { count: current.readingMinutes })}
+          </Text>
+        </View>
       )}
       <View style={[styles.go, { flexDirection: dir.row }]}>
         {count > 1 ? <Arrow way="back" label={t('stories.stack.previous')} disabled={at === 0} onPress={() => turn(-1)} /> : null}
@@ -484,7 +496,9 @@ const styles = StyleSheet.create({
   title: { fontSize: typography.sizes.text, lineHeight: 19, fontWeight: typography.weights.semibold },
   centred: { textAlign: 'center' },
   about: { fontSize: typography.sizes.text, lineHeight: 24, minHeight: 48 },
-  facts: { fontSize: typography.sizes.text, marginTop: -spacing.xs },
+  facts: { alignItems: 'center', justifyContent: 'center', gap: spacing.xs, marginTop: -spacing.xs },
+  factsText: { fontSize: typography.sizes.text, textAlign: 'center' },
+  done: { fontWeight: typography.weights.semibold },
   progress: { alignItems: 'center', justifyContent: 'center', gap: spacing.sm, marginTop: -spacing.xs },
   bar: { width: BAR_WIDTH, height: BAR_HEIGHT, borderRadius: radii.pill, overflow: 'hidden' },
   barFill: { height: BAR_HEIGHT, borderRadius: radii.pill },

@@ -167,6 +167,7 @@ describe.skipIf(!DATABASE_URL)('story library (integration)', () => {
       // nothing personal for nobody
       expect(lib.continue).toEqual([]);
       expect(lib.bookmarks).toEqual([]);
+      expect(lib.finished).toEqual([]);
       expect(lib).not.toHaveProperty('me');
       expect(lib.recent.some((st) => 'me' in st)).toBe(false);
     });
@@ -176,6 +177,7 @@ describe.skipIf(!DATABASE_URL)('story library (integration)', () => {
       expect(lib.me).toEqual({ finished: 0, total: lib.total, averageScore: null });
       expect(lib.continue).toEqual([]);
       expect(lib.bookmarks).toEqual([]);
+      expect(lib.finished).toEqual([]);
       for (const st of [...lib.featured, ...lib.recent]) {
         expect(st.me).toEqual({ bookmarked: false, paragraph: 0, share: 0, finishedAt: null, bestCorrect: null, total: null, attemptsToday: 0 });
       }
@@ -242,6 +244,23 @@ describe.skipIf(!DATABASE_URL)('story library (integration)', () => {
       expect(mine.json().finished.map((st: StoryListItem) => st.slug)).toEqual([slug('b'), slug('a')]);
       expect(mine.json().finished[0].me).toMatchObject({ bookmarked: true, finishedAt: expect.any(String) });
       expect((await call('GET', '/me/stories')).statusCode).toBe(401);
+
+      // the library's own shelf of them, latest finished first, each with the reader's record
+      lib = await library(learner);
+      expect(lib.finished!.map((st) => st.slug)).toEqual([slug('b'), slug('a')]);
+      expect(lib.finished![0]!.me).toMatchObject({ bookmarked: true, finishedAt: expect.any(String) });
+
+      // and the list narrowed to them, paged like any other; a visitor has finished nothing
+      const first = await call('GET', '/stories?read=finished&limit=1', learner);
+      expect(first.statusCode, first.body).toBe(200);
+      expect(first.json().total).toBe(2);
+      expect(first.json().stories).toHaveLength(1);
+      expect(first.json().stories[0].me).toMatchObject({ finishedAt: expect.any(String) });
+      const both = await call('GET', '/stories?read=finished', learner);
+      expect(both.json().stories.map((st: StoryListItem) => st.slug).sort()).toEqual([slug('a'), slug('b')].sort());
+      expect((await call('GET', '/stories?read=finished')).json()).toEqual({ stories: [], total: 0 });
+      expect((await call('GET', '/stories?read=finished&dialect=sorani', learner)).json().total).toBe(0);
+      expect((await call('GET', '/stories?read=begun', learner)).statusCode).toBe(400);
 
       // what cannot be a position, and a story nobody may read
       for (const bad of [{ paragraph: -1, share: 0.5 }, { paragraph: 1, share: 2 }, { paragraph: 'two', share: 0.5 }, {}]) {
@@ -331,6 +350,9 @@ describe.skipIf(!DATABASE_URL)('story library (integration)', () => {
         expect([...page.featured, ...page.recent, ...page.continue, ...page.bookmarks].every((st) => st.me !== undefined)).toBe(true);
       }
       expect(kurmanci.recent.find((st) => st.slug === slug('a'))!.me!.finishedAt).toEqual(expect.any(String));
+      // the stories finished are that variety's, as the tally beside them is
+      expect(kurmanci.finished!.map((st) => st.slug)).toEqual([slug('b'), slug('a')]);
+      expect(sorani.finished).toEqual([]);
 
       // a finished check on a story of each variety: 4 of 5 in Kurmancî, 1 of 5 in Soranî
       const check = async (storyId: string, dialect: string, correct: number): Promise<void> => {
