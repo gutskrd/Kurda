@@ -22,7 +22,7 @@ import { minorSql } from '../users/age.js';
 import { CASE_PERSON_JOIN, CASE_PERSON_SELECT, CasesService, DEFAULT_STATEMENTS, toQueueItem, type CasePersonColumns, type CaseRow } from './cases-service.js';
 import { resolveTarget, type ResolvedTarget } from './evidence.js';
 import { OPEN_CASE_PREDICATE } from './reports-service.js';
-import { flagTarget, WORDLIST_MODEL } from './sources.js';
+import { CONTACT_MODEL, flagTarget, WORDLIST_MODEL } from './sources.js';
 import { decodeCursor, encodeCursor } from './rules.js';
 import { SanctionsService } from './sanctions-service.js';
 import type { Executor } from './tx.js';
@@ -87,6 +87,8 @@ const TEXT_CATEGORY: Readonly<Record<string, ReportCategory>> = {
   harassment: 'harassment',
   toxicity: 'harassment',
   spam: 'spam',
+  // contact details held back from a private chat with a minor in it
+  private_info: 'private_info',
 };
 
 const PRIORITY_OF: Readonly<Record<ReportCategory, ReportPriority>> = {
@@ -226,13 +228,18 @@ export class ModerationQueueService {
         if (res && !('refused' in res)) snapshot = PRIVATE_TARGETS.has(target) ? { ...res.evidence, context: [] } : res.evidence;
       }
       const words = f.model_version === WORDLIST_MODEL;
+      const what = FLAGGED_WHAT[target ?? ''] ?? 'a message';
       out.push({
         ref: f.id,
         subject: f.author_id,
         severity: f.action === 'auto_block' ? 85 : f.action === 'auto_hide' ? 70 : 50,
         priority: PRIORITY_OF[category],
         category,
-        summary: words ? `Word filter: ${FLAGGED_WHAT[target ?? ''] ?? 'a message'}` : `Automatic text flag: ${f.top_category ?? 'spam'} (${f.surface})`,
+        summary: words
+          ? `Word filter: ${what}`
+          : f.model_version === CONTACT_MODEL
+            ? `Contact details held back: ${what}`
+            : `Automatic text flag: ${f.top_category ?? 'spam'} (${f.surface})`,
         evidence: {
           action: f.action, score: Number(f.top_score), model: f.model_version, surface: f.surface,
           contentType: f.content_type, contentRef: f.content_ref, ...(f.matched ? { words: f.matched.join(', ') } : {}), snapshot,

@@ -85,15 +85,33 @@ export function letterText(raw: string): string {
     .trim();
 }
 
+/** A way to be reached somewhere else that a letter, or a private chat with an under-18 in it, may not carry. */
+export type ContactDetail = 'email' | 'handle' | 'phone' | 'link';
+
+/**
+ * The kinds of contact detail in `text`: an email address, a handle elsewhere, a phone number, a link. Letters refuse
+ * every one (`letterProblem`), and so do private chats where someone under 18 takes part.
+ */
+export function contactDetails(text: string): ContactDetail[] {
+  const body = text.trim();
+  const found: ContactDetail[] = [];
+  if (EMAIL.test(body)) found.push('email');
+  if (HANDLE.test(body)) found.push('handle');
+  if (PHONE.test(body)) found.push('phone');
+  // An email address contains what looks like a web address, so a link is looked for in what is left without it.
+  if (LINK.test(found.includes('email') ? body.replace(new RegExp(EMAIL.source, 'gi'), ' ') : body)) found.push('link');
+  return found;
+}
+
 /**
  * What stops a letter from being sent, or null. Length is counted on the trimmed text, and contact details and links are
  * reported first, so the writer is told what to take out.
  */
 export function letterProblem(text: string): LetterProblem | null {
   const body = text.trim();
-  // An email address contains what looks like a web address, so it is checked first.
-  if (EMAIL.test(body) || HANDLE.test(body) || PHONE.test(body)) return 'contact';
-  if (LINK.test(body)) return 'link';
+  const found = contactDetails(body);
+  if (found.some((kind) => kind !== 'link')) return 'contact';
+  if (found.length > 0) return 'link';
   const length = [...body].length;
   // Only invisible marks (a zero-width space, a joiner, a direction mark) would arrive as a blank page, so it is too short.
   if (length < LETTER_MIN || !VISIBLE.test(body)) return 'short';

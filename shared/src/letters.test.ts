@@ -7,6 +7,7 @@ import {
   LETTER_BIRD_PRICE,
   LETTER_MAX,
   LETTER_MIN,
+  contactDetails,
   freshLetters,
   letterAgeBand,
   isLetterBird,
@@ -83,6 +84,14 @@ describe('what a letter may hold', () => {
   it('lets numbers through that are not a number to call: a year, an age, two years', () => {
     expect(letterProblem('Ez di sala 2009an de hatim dinyayê û 17 salî me.')).toBeNull();
     expect(letterProblem('Ji 1995 heta 2020 em li wir man, paşê em çûn.')).toBeNull();
+  });
+
+  it('names each kind of contact detail, and an email address is not also a link', () => {
+    expect(contactDetails('Silav, tu çawa yî?')).toEqual([]);
+    expect(contactDetails('rojda@example.org')).toEqual(['email']);
+    expect(contactDetails('@rojda_99 û 0612 345 678')).toEqual(['handle', 'phone']);
+    expect(contactDetails('binêre example.com')).toEqual(['link']);
+    expect(contactDetails('rojda@example.org û www.example.net')).toEqual(['email', 'link']);
   });
 });
 
