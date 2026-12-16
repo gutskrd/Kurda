@@ -741,7 +741,7 @@ export const fr: Catalog = {
   'auth.legal.privacy': 'Politique de confidentialité',
   'reconsent.title': 'Nous avons mis à jour nos conditions d’utilisation et notre politique de confidentialité',
   'reconsent.body':
-    'Elles expliquent désormais comment les adolescents sont protégés dans les discussions, les lettres, les ligues et les notifications, ce que font nos vérifications de sécurité, combien de temps nous gardons les preuves et le registre de notre équipe, et comment signaler et se plaindre au Royaume-Uni. Lis-les et accepte-les pour continuer à utiliser Hevalo.',
+    'Elles expliquent désormais comment les adolescents sont protégés dans les discussions, les lettres, les ligues et les notifications, ce que font nos vérifications de sécurité, combien de temps nous gardons les preuves et le registre de notre équipe, et comment signaler et se plaindre. Lis-les et accepte-les pour continuer à utiliser Hevalo.',
   'reconsent.agree': 'Accepter et continuer',
   'reconsent.leave': 'Je refuse : supprimer mon compte',
   'reconsent.failed': 'Ça n’a pas fonctionné. Réessaie.',
@@ -3809,6 +3809,7 @@ export const fr: Catalog = {
   'maintenance.body': 'Nous travaillons sur Hevalo et serons bientôt de retour. Ta progression, ta série et tes Zêr sont en sécurité.',
   'maintenance.backBy': 'De retour d’ici {time}',
   'maintenance.checkEvery': 'Nous vérifions à nouveau toutes les {seconds} secondes.',
+  'region.unavailable': 'Hevalo n’est pas encore disponible là où tu te trouves.',
   'update.required.title': 'Il est temps de mettre Hevalo à jour',
   'update.required.body': 'Cette version de Hevalo est trop ancienne et ne fonctionne plus. Mets-la à jour depuis ta boutique d’applications pour continuer. Ta progression, ta série et tes Zêr sont en sécurité.',
   'update.versions': 'Ta version {current} · La plus récente {latest}',

@@ -743,7 +743,7 @@ export const ku: Catalog = {
   'auth.legal.privacy': 'Polîtîkaya nihêniyê',
   'reconsent.title': 'Me mercên bikaranînê û polîtîkaya nihêniyê nû kirin',
   'reconsent.body':
-    'Niha ew dibêjin ciwan di sohbet, name, lîg û agahdariyan de çawa tên parastin, kontrolên me yên ewlehiyê çi dikin, em delîl û qeydên karmendên xwe çiqas hildigirin, û meriv li Keyaniya Yekbûyî çawa radigihîne û gilî dike. Ji kerema xwe wan bixwîne û qebûl bike da ku tu Hevalo bi kar bînî.',
+    'Niha ew dibêjin ciwan di sohbet, name, lîg û agahdariyan de çawa tên parastin, kontrolên me yên ewlehiyê çi dikin, em delîl û qeydên karmendên xwe çiqas hildigirin, û meriv çawa radigihîne û gilî dike. Ji kerema xwe wan bixwîne û qebûl bike da ku tu Hevalo bi kar bînî.',
   'reconsent.agree': 'Qebûl bike û bidomîne',
   'reconsent.leave': 'Ez qebûl nakim: tomara min jê bibe',
   'reconsent.failed': 'Ev nebû. Ji kerema xwe dîsa biceribîne.',
@@ -3813,6 +3813,7 @@ export const ku: Catalog = {
   'maintenance.body': 'Em li ser Hevalo dixebitin û em ê zû vegerin. Pêşketina te, rêzeya te û Zêrê te ewle ne.',
   'maintenance.backBy': 'Heta {time} vedigere',
   'maintenance.checkEvery': 'Em her {seconds} çirkeyan carekê dîsa kontrol dikin.',
+  'region.unavailable': 'Hevalo li cihê ku tu lê yî hêj ne berdest e.',
   'update.required.title': 'Wext e ku tu Hevalo nû bikî',
   'update.required.body': 'Ev guhertoya Hevalo êdî pir kevn e û naxebite. Ji firoşgeha sepanan nû bike û berdewam bike. Pêşketina te, rêzeya te û Zêrê te ewle ne.',
   'update.versions': 'Guhertoya te {current} · Ya herî nû {latest}',

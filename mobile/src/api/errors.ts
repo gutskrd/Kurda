@@ -7,7 +7,7 @@
  * The translator is a parameter because this module has no React, and it matches the web app's `describeError`,
  * so both apps give the same sentence for the same failure.
  */
-import { ACCOUNT_HELD, isMissingRoute, MAINTENANCE_CODE, UPDATE_REQUIRED_CODE } from '@kurda/shared';
+import { ACCOUNT_HELD, isMissingRoute, MAINTENANCE_CODE, REGION_UNAVAILABLE, UPDATE_REQUIRED_CODE } from '@kurda/shared';
 import type { TranslationKey } from '../i18n/translations';
 import type { ApiError } from './types';
 import { FIELD_ERROR_VARS, PASSWORD_RULES_KEY } from '../auth/validators';
@@ -100,6 +100,8 @@ export const CODE_COPY: Record<string, TranslationKey> = {
   EXPORT_NOT_AVAILABLE: 'error.code.exportNotAvailable',
   // Hevalo offline for a while: the screen over the app says the rest (maintenance/).
   MAINTENANCE: 'maintenance.title',
+  // A sign-up from a country Hevalo is not offered in (shared/src/regions.ts).
+  [REGION_UNAVAILABLE]: 'region.unavailable',
   // This app too old to be used: the update screen over the app says the rest (update/).
   [UPDATE_REQUIRED_CODE]: 'update.required.title',
   // A supervised teen at something a parent switched off, or while Hevalo rests for them (parental/): calm, never blaming.

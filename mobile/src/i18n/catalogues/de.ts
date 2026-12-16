@@ -741,7 +741,7 @@ export const de: Catalog = {
   'auth.legal.privacy': 'Datenschutzerklärung',
   'reconsent.title': 'Wir haben unsere Nutzungsbedingungen und unsere Datenschutzerklärung aktualisiert',
   'reconsent.body':
-    'Sie sagen jetzt, wie Jugendliche in Chats, Briefen, Ligen und Mitteilungen geschützt werden, was unsere Sicherheitsprüfungen tun, wie lange wir Beweise und die Protokolle unseres Teams aufbewahren und wie man im Vereinigten Königreich Inhalte meldet und sich beschwert. Bitte lies sie und stimme zu, um Hevalo weiter zu nutzen.',
+    'Sie sagen jetzt, wie Jugendliche in Chats, Briefen, Ligen und Mitteilungen geschützt werden, was unsere Sicherheitsprüfungen tun, wie lange wir Beweise und die Protokolle unseres Teams aufbewahren und wie man Inhalte meldet und sich beschwert. Bitte lies sie und stimme zu, um Hevalo weiter zu nutzen.',
   'reconsent.agree': 'Zustimmen und weiter',
   'reconsent.leave': 'Ich stimme nicht zu: Konto löschen',
   'reconsent.failed': 'Das hat nicht geklappt. Bitte versuche es erneut.',
@@ -3816,6 +3816,7 @@ export const de: Catalog = {
   'maintenance.body': 'Wir arbeiten an Hevalo und sind bald wieder da. Dein Fortschritt, deine Serie und dein Zêr sind sicher.',
   'maintenance.backBy': 'Bis {time} wieder da',
   'maintenance.checkEvery': 'Wir sehen alle {seconds} Sekunden wieder nach.',
+  'region.unavailable': 'Hevalo ist dort, wo du gerade bist, noch nicht verfügbar.',
   'update.required.title': 'Zeit für ein Update',
   'update.required.body': 'Diese Version von Hevalo ist zu alt und funktioniert nicht mehr. Aktualisiere sie im App-Store, um weiterzumachen. Dein Fortschritt, deine Serie und dein Zêr sind sicher.',
   'update.versions': 'Deine Version {current} · Neueste {latest}',

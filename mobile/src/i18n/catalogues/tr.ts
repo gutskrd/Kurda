@@ -741,7 +741,7 @@ export const tr: Catalog = {
   'auth.legal.privacy': 'Gizlilik politikası',
   'reconsent.title': 'Kullanım koşullarımızı ve gizlilik politikamızı güncelledik',
   'reconsent.body':
-    'Artık gençlerin sohbetlerde, mektuplarda, liglerde ve bildirimlerde nasıl korunduğunu, güvenlik kontrollerimizin ne yaptığını, kanıtları ve ekip kayıtlarını ne kadar sakladığımızı ve Birleşik Krallık’ta nasıl bildirimde bulunup şikâyet edileceğini anlatıyorlar. Hevalo’yu kullanmaya devam etmek için lütfen oku ve kabul et.',
+    'Artık gençlerin sohbetlerde, mektuplarda, liglerde ve bildirimlerde nasıl korunduğunu, güvenlik kontrollerimizin ne yaptığını, kanıtları ve ekip kayıtlarını ne kadar sakladığımızı ve nasıl bildirimde bulunup şikâyet edileceğini anlatıyorlar. Hevalo’yu kullanmaya devam etmek için lütfen oku ve kabul et.',
   'reconsent.agree': 'Kabul et ve devam et',
   'reconsent.leave': 'Kabul etmiyorum: hesabımı sil',
   'reconsent.failed': 'Bu işlem tamamlanamadı. Lütfen tekrar dene.',
@@ -3808,6 +3808,7 @@ export const tr: Catalog = {
   'maintenance.body': 'Hevalo üzerinde çalışıyoruz, yakında geri döneceğiz. İlerlemen, serin ve Zêr’in güvende.',
   'maintenance.backBy': 'Dönüş: en geç {time}',
   'maintenance.checkEvery': 'Her {seconds} saniyede bir yeniden kontrol ediyoruz.',
+  'region.unavailable': 'Hevalo bulunduğun yerde henüz kullanılamıyor.',
   'update.required.title': 'Hevalo’yu güncelleme zamanı',
   'update.required.body': 'Hevalo’nun bu sürümü çok eski ve artık çalışmıyor. Devam etmek için uygulama mağazasından güncelle. İlerlemen, serin ve Zêr’in güvende.',
   'update.versions': 'Senin sürümün {current} · En yeni {latest}',

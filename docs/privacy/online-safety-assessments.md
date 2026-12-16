@@ -1,5 +1,9 @@
 # Online safety assessments (United Kingdom)
 
+**Not in force while Hevalo is closed to the UK.** Since 16 December 2026 Hevalo is not offered in the United Kingdom
+([`regions.md`](regions.md)), so the Act's duties do not apply to it. These assessments stay as the starting point for
+reopening: review and sign them, with the other steps in `regions.md`, before the UK leaves the closed list.
+
 The three written assessments the UK Online Safety Act asks of every user-to-user service with users in the UK,
 however small: the illegal content risk assessment (s. 9), the children’s access assessment (s. 35) and, because
 children can and do use Hevalo, the children’s risk assessment (s. 11). Each follows Ofcom’s guidance: what about the
@@ -115,8 +119,8 @@ are shown, which is why the levels above are low without age checks.
 - **Reporting**: the Report action on every post, comment, message, letter, group and profile, and email to the
   learners’ address for anyone, without an account (`terms.notices.body`).
 - **Complaints**: from Account standing or by email, about content, a decision, a report’s handling or these duties; a
-  person reads each, the receipt is confirmed within a few days and the answer says what was decided and why (the
-  terms’ UK section).
+  person reads each, the receipt is confirmed within a few days and the answer says what was decided and why
+  (`terms.moderationHow`; the terms' own UK section returns with the UK).
 - **Records**: this page, kept for the life of the service with each year’s version in the repository history.
 
 ## 6. Sign-off

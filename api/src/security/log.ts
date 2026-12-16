@@ -12,7 +12,7 @@ import {
 import { isPrivileged } from '../admin/roles.js';
 import { sessionNameFromAgent } from '../auth/session-name.js';
 import { networkHashOf } from '../net/network-key.js';
-import { cameThroughCloudflare } from '../plugins/client-ip.js';
+import { trustedCountry } from '../plugins/client-ip.js';
 import { seal } from './at-rest.js';
 import { currentRequest } from './context.js';
 
@@ -44,11 +44,6 @@ export const NO_SECURITY_LOG: SecurityRecorder = { record: async () => undefined
 
 interface Logger {
   error: (obj: unknown, msg: string) => void;
-}
-
-/** A country as Cloudflare names it, or null; `XX` and `T1` (unknown, Tor) are kept, since they say something too. */
-function countryOf(header: unknown): string | null {
-  return typeof header === 'string' && /^[A-Z0-9]{2}$/.test(header) ? header : null;
 }
 
 /**
@@ -113,7 +108,7 @@ export class SecurityLog implements SecurityRecorder {
         req?.user?.id ?? null,
         network,
         ip && network ? seal(this.options.secret, ADDRESS_PURPOSE, ip) : null,
-        req && !child && cameThroughCloudflare(req) ? countryOf(req.headers['cf-ipcountry']) : null,
+        req && !child ? trustedCountry(req) : null,
         req && !child ? (sessionNameFromAgent(req.headers['user-agent']) ?? null) : null,
         req ? String(req.id) : null,
         JSON.stringify(details),

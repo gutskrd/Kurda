@@ -49,6 +49,8 @@ export function proxyChainLogger(config: AppConfig): (req: FastifyRequest, resol
         // the right-hand end is what the proxies wrote
         forwardedFor: chain.length > MAX_LOGGED_HEADER ? `…${chain.slice(-MAX_LOGGED_HEADER)}` : chain,
         cfConnectingIp: req.headers['cf-connecting-ip'] !== undefined,
+        // whether the platform's edge says which country a visitor is in, which closing a country relies on (shared/src/regions.ts)
+        cfIpCountry: req.headers['cf-ipcountry'] !== undefined,
         edge: shownAddress(resolved.edge),
         rule: resolved.rule,
         resolvedIsSocket: parseIp(socket)?.text === resolved.ip,

@@ -808,3 +808,55 @@ describe('a shared win', () => {
     });
   });
 });
+
+/** A visitor from a country Hevalo is not offered in (shared/src/regions.ts) gets the app's notice, marked into the shell. */
+describe('a visitor from a closed country', () => {
+  const drawn =
+    '<!doctype html><html><head><title>Hevalo · Learn Kurdish</title></head><body>' +
+    '<div id="root" data-prerendered="/"><!--front--><main><h1>Learn Kurdish with a friend.</h1></main><!--/front--></div></body></html>';
+  const assets = vi.fn(async (request: Request) =>
+    request.url.endsWith('.js')
+      ? new Response('export {}', { status: 200, headers: { 'content-type': 'text/javascript', etag: '"js"' } })
+      : new Response(drawn, { status: 200, headers: { 'content-type': 'text/html', etag: '"shell"', 'cache-control': 'public, max-age=0, must-revalidate' } }),
+  );
+  const env = { ASSETS: { fetch: assets } } as unknown as Parameters<typeof worker.fetch>[1];
+  const from = (country: string | undefined, path: string, headers: Record<string, string> = {}) =>
+    worker.fetch(Object.assign(new Request(`https://hevalo.app${path}`, { headers }), { cf: country ? { country } : {} }), env);
+
+  afterEach(() => assets.mockClear());
+
+  it('gets every page marked, without the front page, kept by no cache and out of search', async () => {
+    for (const path of ['/', '/app', '/login', '/privacy']) {
+      const res = await from('GB', path);
+      const html = await res.text();
+      expect(html, path).toContain('<meta name="hevalo-region" content="closed" /></head>');
+      expect(html, path).not.toContain('Learn Kurdish with a friend.');
+      expect(res.headers.get('cache-control'), path).toBe('private, no-store');
+      expect(res.headers.get('x-robots-tag'), path).toBe('noindex');
+      expect(res.headers.get('etag'), path).toBeNull();
+    }
+  });
+
+  it('is never told a page kept from before is still good', async () => {
+    await from('GB', '/app', { 'if-none-match': '"shell"', 'if-modified-since': 'Wed, 16 Dec 2026 10:00:00 GMT' });
+    const asked = assets.mock.calls.at(-1)![0];
+    expect(asked.headers.get('if-none-match')).toBeNull();
+    expect(asked.headers.get('if-modified-since')).toBeNull();
+  });
+
+  it('still gets the app’s files as they are', async () => {
+    const res = await from('GB', '/assets/index.js');
+    expect(await res.text()).toBe('export {}');
+    expect(res.headers.get('etag')).toBe('"js"');
+  });
+
+  it('leaves everyone else’s pages unmarked', async () => {
+    for (const country of ['NL', 'DE', 'IE', undefined]) {
+      const res = await from(country, '/app/civak');
+      expect(await res.text(), String(country)).not.toContain('hevalo-region');
+      expect(res.headers.get('cache-control'), String(country)).toBe('public, max-age=0, must-revalidate');
+    }
+    await from('NL', '/app/civak', { 'if-none-match': '"shell"' });
+    expect(assets.mock.calls.at(-1)![0].headers.get('if-none-match')).toBe('"shell"');
+  });
+});

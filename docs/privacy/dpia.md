@@ -3,7 +3,8 @@
 The impact assessment for everything Hevalo processes, children’s and teens’ data included: GDPR art. 35, the Dutch
 authority’s list of processing that always needs one (it names profiling such as following pupils’ performance, and
 communication data), and standard 2 of the UK Age Appropriate Design Code (the Children’s code), whose 15 standards
-are mapped in section 6. Child profiles have their own, more detailed record in [`children.md`](children.md);
+are mapped in section 6. Hevalo is not offered in the UK for now ([`regions.md`](regions.md)); the Children’s code
+stays as the design standard it is measured against. Child profiles have their own, more detailed record in [`children.md`](children.md);
 security measures are in [`security-program.md`](security-program.md); every processing activity with its retention
 is in [`records-of-processing.md`](records-of-processing.md). Facts here come from the code and cite where it lives;
 when the code changes what is collected, who sees it or how long it is kept, this page changes the same day.

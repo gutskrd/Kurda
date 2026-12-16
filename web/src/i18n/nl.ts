@@ -464,11 +464,9 @@ export const nl: Catalogue = {
   'terms.notices.body':
     'Iedereen die denkt dat iets op Hevalo illegaal is, kan het ons laten weten, ook zonder account. Leerlingen kunnen het in de app melden. Anderen kunnen schrijven naar het adres voor leerlingen onder ‘Zo bereik je ons’, met waar het staat, waarom het illegaal is, hun naam en e-mailadres, en dat ze te goeder trouw menen dat wat ze zeggen juist en volledig is; voor een melding van seksueel kindermisbruikmateriaal zijn naam en e-mailadres niet nodig. Gebruik voor auteursrecht de pagina Auteursrecht. We bevestigen dat we een melding hebben ontvangen, beslissen zorgvuldig en zonder vertraging, laten de melder weten wat we hebben besloten en of dat automatisch gebeurde, en vertellen degene die het plaatste waarom. Horen we van een bedreiging voor iemands leven of veiligheid, dan waarschuwen we de politie.',
   'terms.notices.link': 'Naar de pagina Auteursrecht',
-  'terms.uk.title': 'Als je in het Verenigd Koninkrijk woont',
-  'terms.uk.protect':
-    'Hevalo houdt zich aan de Britse Online Safety Act. Elk jaar beoordelen we de risico’s van illegale inhoud en van schade voor kinderen op Hevalo, en we beschermen iedereen met de regels hierboven, de controles onder ‘Hoe we Hevalo veilig houden’ en mensen die bekijken wat er gemeld wordt. Voor iedereen onder de 18 gelden strengere instellingen: hun profiel is nooit openbaar, vreemden kunnen hen niet vinden en geen vriendschapsverzoek sturen, alleen vrienden kunnen hun schrijven, contactgegevens in hun chats worden tegengehouden, en brieven en leerkringen met mensen die geen vrienden zijn, blijven binnen hun leeftijdsgroep. Een kind onder de 13 met een kinderprofiel kan niemand iets schrijven.',
-  'terms.uk.report':
-    'Iedereen kan inhoud melden die hij of zij illegaal of schadelijk voor kinderen vindt, in de app of door te schrijven naar het adres voor leerlingen onder ‘Zo bereik je ons’. Op dezelfde manier, of via Accountstatus, kun je bij ons klagen: over inhoud, over hoe we een melding hebben afgehandeld, over een maatregel tegen je inhoud of account, over onze automatische controles, of als je vindt dat we onze plichten onder die wet niet nakomen. Een mens leest elke klacht, en we laten je weten wat we hebben besloten en wat er daarna gebeurt. Je recht om naar de rechter te stappen blijft bestaan.',
+  'terms.regions.title': 'Waar Hevalo beschikbaar is',
+  'terms.regions.body':
+    'Hevalo is voorlopig niet beschikbaar in het Verenigd Koninkrijk. Van daaruit kun je geen account aanmaken en toont de website een melding in plaats van de app; deze voorwaarden en ons privacybeleid blijven te lezen. Heb je eerder een account aangemaakt, schrijf dan naar het adres voor leerlingen onder ‘Zo bereik je ons’ voor een kopie van je gegevens of om je account te verwijderen.',
   'terms.moderationHow':
     'We vertellen je wat we hebben gedaan, om welke regel het ging, waarom, en of het automatisch is besloten. Binnen zes maanden kun je via Accountstatus een herbeoordeling vragen: iemand die het eerste besluit niet nam, kijkt opnieuw, en we laten je de uitkomst weten. Op dezelfde manier, of door ons te schrijven, kun je een klacht indienen over een besluit, over hoe we met je melding zijn omgegaan of over onze automatische controles; een mens leest elke klacht en antwoordt. Je kunt een besluit ook aan de rechter voorleggen.',
   'terms.repeat.title': 'Herhaald kopiëren',
@@ -1276,6 +1274,10 @@ export const nl: Catalogue = {
   'maintenance.message': 'We werken aan Hevalo en zijn snel weer terug. Je voortgang, je reeks en je Zêr zijn veilig.',
   'maintenance.backBy': 'Uiterlijk {time} terug',
   'maintenance.polling': 'We kijken elke {count} seconden opnieuw.',
+  'region.title': 'Hevalo is nog niet beschikbaar waar je nu bent',
+  'region.message': 'We hopen er later te openen. Ons privacybeleid en onze voorwaarden kun je wel lezen.',
+  'region.account': 'Heb je al een account? Schrijf ons voor een kopie van je gegevens of om je account te verwijderen.',
+  'region.legal': 'Juridische pagina’s',
   'notify.reportOutcome.title': 'Over je melding',
   'notify.sanction.title': 'Een besluit over je account',
   'notify.sanction.until': '{what} tot {time}',
@@ -3829,7 +3831,7 @@ export const nl: Catalogue = {
   'legal.contents': 'Op deze pagina',
   'reconsent.title': 'We hebben onze voorwaarden en ons privacybeleid bijgewerkt',
   'reconsent.body':
-    'Ze zeggen nu hoe tieners worden beschermd in chats, brieven, competities en meldingen, wat onze veiligheidscontroles doen, hoe lang we bewijs en de logboeken van ons team bewaren, en hoe je in het Verenigd Koninkrijk iets meldt of een klacht indient. Lees ze en ga akkoord om Hevalo te blijven gebruiken.',
+    'Ze zeggen nu hoe tieners worden beschermd in chats, brieven, competities en meldingen, wat onze veiligheidscontroles doen, hoe lang we bewijs en de logboeken van ons team bewaren, en hoe je iets meldt of een klacht indient. Lees ze en ga akkoord om Hevalo te blijven gebruiken.',
   'reconsent.agree': 'Akkoord en doorgaan',
   'reconsent.leave': 'Ik ga niet akkoord: verwijder mijn account',
   'reconsent.failed': 'Dat is niet gelukt. Probeer het opnieuw.',
@@ -4184,7 +4186,7 @@ export const nl: Catalogue = {
   'privacy.control.body':
     'Via Instellingen kun je een kopie van je gegevens downloaden, je profiel en instellingen wijzigen en je account verwijderen; wil je je e-mailadres of geboortemaand wijzigen, schrijf ons dan. Alleen onze hoofdbeheerder kan een geboortemaand corrigeren, met een reden die wordt vastgelegd, en een correctie naar jonger dan 13 sluit het account. Je hebt ook het recht om te vragen wat we over je bewaren en met wie we het delen, om het te laten corrigeren of wissen, om ons gebruik ervan te laten beperken, om bezwaar te maken, om het mee te nemen en om elke toestemming die je gaf in te trekken. Schrijf naar het e-mailadres bovenaan deze pagina: we antwoorden binnen een maand.',
   'privacy.control.complain':
-    'Denk je dat we verkeerd met je gegevens omgaan, zeg het ons dan eerst, dan zoeken we het uit; binnen een paar dagen bevestigen we dat we je klacht hebben ontvangen. Je kunt ook een klacht indienen bij de Nederlandse privacytoezichthouder, de Autoriteit Persoonsgegevens, of bij de toezichthouder waar je woont, zoals het Information Commissioner’s Office in het Verenigd Koninkrijk.',
+    'Denk je dat we verkeerd met je gegevens omgaan, zeg het ons dan eerst, dan zoeken we het uit; binnen een paar dagen bevestigen we dat we je klacht hebben ontvangen. Je kunt ook een klacht indienen bij de Nederlandse privacytoezichthouder, de Autoriteit Persoonsgegevens, of bij de toezichthouder in het land waar je woont.',
   'privacy.protect.title': 'Hoe we het beschermen',
   'privacy.protect.body':
     'Verbindingen met Hevalo zijn versleuteld, wachtwoorden worden alleen als sterke hashes opgeslagen, en alleen de paar mensen die Hevalo beheren, kunnen bij persoonsgegevens, ieder voor de eigen taak; het openen van een privébericht wordt altijd vastgelegd. Brengt een datalek je gegevens in gevaar, dan laten we dat jou en de toezichthouder weten, zoals de wet vereist.',

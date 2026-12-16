@@ -9,6 +9,7 @@ import {
   isPlainPath,
   MAINTENANCE_CODE,
   maintenanceNoticeOf,
+  REGION_UNAVAILABLE,
   type MaintenanceNotice,
   type SuspendedErrorDetails,
 } from '@kurda/shared';
@@ -20,6 +21,7 @@ import { durationInWords } from './timeWords';
 import { usernameRefusalText } from './usernameText';
 import { rejectionText } from '../pictures/words';
 import { SUPPORT_EMAIL } from '../settings/catalogue';
+import { markRegionClosed } from '../region/closed';
 import type { Translate } from '../i18n/I18nProvider';
 
 /**
@@ -375,6 +377,7 @@ export class ApiClient {
       if (notice) this.onMaintenance(notice);
     }
     if (res.status === 403 && envelope.code === ACCOUNT_HELD) this.onHeld();
+    if (res.status === 451 && envelope.code === REGION_UNAVAILABLE) markRegionClosed();
     if (res.status === 403 && (envelope.code === 'PARENTAL_PAUSED' || envelope.code === 'PARENTAL_BLOCKED')) {
       for (const listener of parentalListeners) listener(envelope.code, envelope.details);
     }
@@ -468,6 +471,8 @@ export const CODE_COPY: Record<string, MessageKey> = {
   SESSION_NOT_FOUND: 'error.code.sessionNotFound',
   // The maintenance screen says the rest, so no generic server error is shown beside it.
   [MAINTENANCE_CODE]: 'maintenance.title',
+  // A sign-up from a country Hevalo is not offered in; the notice that replaces the app says the rest (region/).
+  [REGION_UNAVAILABLE]: 'region.title',
   // Messaging, inviting or opening the profile of an account that is suspended or banned: the same calm words everywhere.
   ACCOUNT_UNAVAILABLE: 'account.unavailable',
   // Adding a held account to a group, which waits until a person has checked it.

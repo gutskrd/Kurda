@@ -13,6 +13,7 @@ import { warmLinksOnIntent, warmPlaces, warmRoute } from './lib/routeWarmup';
 import { firstPageAt } from './pages/firstPages';
 import { createTokenStorage } from './lib/tokenStorage';
 import { startEarlyAnswers } from './lib/earlyAnswers';
+import { isRegionClosed } from './region/closed';
 /*
  * The sheets every page and the shared chrome draw with. A page's own sheet comes with its code: the letters and words
  * (words/sheets.ts), the stories and games together, the keyboard and the picture editor.
@@ -46,7 +47,7 @@ import './styles/shell.css';
 import './styles/glass.css';
 // Each control's touch reach, after every control's own rules (lib/reach.ts).
 import './styles/reach.css';
-// The screen in place of the app while Hevalo is offline.
+// The screens in place of the app: Hevalo offline, or not offered where the visitor is.
 import './styles/maintenance.css';
 
 const root = document.getElementById('root');
@@ -91,12 +92,16 @@ const session = (() => {
     return null;
   }
 })();
+// Where Hevalo is not offered the notice is all that is drawn, so nothing is fetched ahead for the page (region/).
+const closed = isRegionClosed();
 // A signed-in page's first questions are asked now, with the session check, instead of after it (lib/earlyAnswers.ts).
-startEarlyAnswers(window.location.pathname, session?.accessToken);
-warmRoute(window.location.pathname);
+if (!closed) {
+  startEarlyAnswers(window.location.pathname, session?.accessToken);
+  warmRoute(window.location.pathname);
+}
 warmLinksOnIntent();
 // The composer, chats and the like are for an account, so a visitor fetches one only on opening it.
-if (session) {
+if (session && !closed) {
   whenPageSettles(() => {
     preloadParts();
     warmPlaces();
@@ -109,8 +114,8 @@ if (session) {
  * `preloadCatalogue` falls back to English rather than rejecting. The front page and the wall are waited for too, so
  * they never flash a placeholder over the page drawn ahead; one that fails to arrive is left for the router to meet.
  */
-const firstPage = firstPageAt(window.location.pathname)?.load().catch(() => undefined);
-void Promise.all([preloadCatalogue({ front: window.location.pathname === '/' && !session }), firstPage]).then(() => {
+const firstPage = closed ? undefined : firstPageAt(window.location.pathname)?.load().catch(() => undefined);
+void Promise.all([preloadCatalogue({ front: window.location.pathname === '/' && !session && !closed }), firstPage]).then(() => {
   createRoot(root).render(
     <StrictMode>
       <App />

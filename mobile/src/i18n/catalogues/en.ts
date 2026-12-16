@@ -741,7 +741,7 @@ export const en: Catalog = {
   'auth.legal.privacy': 'Privacy policy',
   'reconsent.title': 'We’ve updated our Terms and Privacy policy',
   'reconsent.body':
-    'They now say how teens are protected in chats, letters, leagues and notifications, what our safety checks do, how long we keep evidence and staff records, and how to report and complain in the UK. Please read them and agree to keep using Hevalo.',
+    'They now say how teens are protected in chats, letters, leagues and notifications, what our safety checks do, how long we keep evidence and staff records, and how to report and complain. Please read them and agree to keep using Hevalo.',
   'reconsent.agree': 'Agree and continue',
   'reconsent.leave': 'I don’t agree: delete my account',
   'reconsent.failed': 'That didn’t go through. Please try again.',
@@ -3805,6 +3805,8 @@ export const en: Catalog = {
   'maintenance.body': 'We’re working on Hevalo and will be back soon. Your progress, streak and Zêr are safe.',
   'maintenance.backBy': 'Back by {time}',
   'maintenance.checkEvery': 'We check again every {seconds} seconds.',
+  // Hevalo not offered in the country a sign-up comes from (shared/src/regions.ts)
+  'region.unavailable': 'Hevalo isn’t available where you are yet.',
   'update.required.title': 'Time to update Hevalo',
   'update.required.body': 'This version of Hevalo is too old to keep working. Update it from your app store to carry on. Your progress, streak and Zêr are safe.',
   'update.versions': 'Your version {current} · Newest {latest}',

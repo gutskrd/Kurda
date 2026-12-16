@@ -99,7 +99,8 @@ export const SECURITY_EVENTS = {
     severity: 'notice',
     category: 'abuse',
     title: 'Sign-up refused',
-    meaning: 'A new account was refused: a throwaway email address, a failed challenge, too many accounts from one device or network, or a banned address.',
+    meaning:
+      'A new account was refused: a throwaway email address, a failed challenge, too many accounts from one device or network, a banned address, or a country Hevalo is not offered in.',
   },
   'request.rate_limited': {
     severity: 'notice',
