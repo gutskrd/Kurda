@@ -47,16 +47,16 @@ export function RegionScreen(): React.JSX.Element {
         <p className="maintenance-message">{t('region.message')}</p>
       </div>
       <nav className="region-links" aria-label={t('region.legal')}>
-        <Link className="doc-link" to="/privacy">
+        <Link className="doc-link reach-line" to="/privacy">
           {t('footer.privacy')}
         </Link>
-        <Link className="doc-link" to="/terms">
+        <Link className="doc-link reach-line" to="/terms">
           {t('footer.terms')}
         </Link>
       </nav>
       <p className="region-account">
         {t('region.account')}{' '}
-        <a className="doc-link region-mail" href={`mailto:${email}`} dir="ltr">
+        <a className="doc-link reach-line region-mail" href={`mailto:${email}`} dir="ltr">
           <MailIcon size={16} />
           {email}
         </a>
