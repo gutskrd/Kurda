@@ -603,6 +603,19 @@ export function LettersScreen({ onExit, bird, onBirdUsed }: { onExit: () => void
         </>
       );
     else if (data.refusal === 'restricted') status = <Text style={quiet}>{t('letters.refusal.restricted')}</Text>;
+    else if (data.refusal === 'parent')
+      status = (
+        <>
+          <Text style={quiet}>{t('letters.refusal.parent')}</Text>
+          <ClayButton
+            label={t('parental.teen.connect')}
+            onPress={() => navigation.navigate('SettingsPage', { page: 'parentalConnect' })}
+            tone="primary"
+            style={styles.wide}
+            testID="letters-connect-parent"
+          />
+        </>
+      );
     else if (moment.kind === 'answered') {
       const { person, threadId } = moment;
       status =

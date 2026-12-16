@@ -144,6 +144,13 @@ describe('visibilityOffered', () => {
     expect(visibilityOffered('friends', true)).toBe(true);
     expect(visibilityOffered('nobody', true)).toBe(true);
   });
+
+  it('keeps a profile below 16 to friends, or nobody', () => {
+    expect(visibilityOffered('everyone', true, true)).toBe(false);
+    expect(visibilityOffered('members', true, true)).toBe(false);
+    expect(visibilityOffered('friends', true, true)).toBe(true);
+    expect(visibilityOffered('nobody', true, true)).toBe(true);
+  });
 });
 
 describe('mutualText', () => {

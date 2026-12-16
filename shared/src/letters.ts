@@ -6,8 +6,9 @@
  * pen pals, or sends it on. Every letter lands at the window once, however its arrival was first seen (`LetterLanding`).
  *
  * Letters pass only within one age band (13 to 15, 16 and 17, adults), worked out from the birth month at every letter, so
- * a pair whose bands part can no longer write. A letter may not carry a phone number, an email address, a link or a handle
- * elsewhere (`letterProblem`), so nobody is drawn off to a place nobody looks after; the server also filters bad words.
+ * a pair whose bands part can no longer write. From 13 to 15, new pen pals are met only with a linked parent's yes. A
+ * letter may not carry a phone number, an email address, a link or a handle elsewhere (`letterProblem`), so nobody is
+ * drawn off to a place nobody looks after; the server also filters bad words.
  */
 import { ageInYears, type BirthMonth } from './age.js';
 import type { LetterDecor, LetterPaper } from './letter-paper.js';
@@ -85,15 +86,33 @@ export function letterText(raw: string): string {
     .trim();
 }
 
+/** A way to be reached somewhere else that a letter, or a private chat with an under-18 in it, may not carry. */
+export type ContactDetail = 'email' | 'handle' | 'phone' | 'link';
+
+/**
+ * The kinds of contact detail in `text`: an email address, a handle elsewhere, a phone number, a link. Letters refuse
+ * every one (`letterProblem`), and so do private chats where someone under 18 takes part.
+ */
+export function contactDetails(text: string): ContactDetail[] {
+  const body = text.trim();
+  const found: ContactDetail[] = [];
+  if (EMAIL.test(body)) found.push('email');
+  if (HANDLE.test(body)) found.push('handle');
+  if (PHONE.test(body)) found.push('phone');
+  // An email address contains what looks like a web address, so a link is looked for in what is left without it.
+  if (LINK.test(found.includes('email') ? body.replace(new RegExp(EMAIL.source, 'gi'), ' ') : body)) found.push('link');
+  return found;
+}
+
 /**
  * What stops a letter from being sent, or null. Length is counted on the trimmed text, and contact details and links are
  * reported first, so the writer is told what to take out.
  */
 export function letterProblem(text: string): LetterProblem | null {
   const body = text.trim();
-  // An email address contains what looks like a web address, so it is checked first.
-  if (EMAIL.test(body) || HANDLE.test(body) || PHONE.test(body)) return 'contact';
-  if (LINK.test(body)) return 'link';
+  const found = contactDetails(body);
+  if (found.some((kind) => kind !== 'link')) return 'contact';
+  if (found.length > 0) return 'link';
   const length = [...body].length;
   // Only invisible marks (a zero-width space, a joiner, a direction mark) would arrive as a blank page, so it is too short.
   if (length < LETTER_MIN || !VISIBLE.test(body)) return 'short';
@@ -211,8 +230,11 @@ export interface LetterVisitor {
   leavesAt: string;
 }
 
-/** Why somebody cannot write letters (yet). */
-export type LettersRefusal = 'birth_month' | 'restricted';
+/**
+ * Why somebody cannot write letters (yet). 'parent' is someone from 13 to 15 without a linked parent who allows letters:
+ * they meet no new pen pals, but still write to the ones they have.
+ */
+export type LettersRefusal = 'birth_month' | 'restricted' | 'parent';
 
 /**
  * A letter at your window not yet landed, or landed and not yet read. A letter first opened elsewhere still lands once;

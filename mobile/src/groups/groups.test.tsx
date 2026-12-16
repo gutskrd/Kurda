@@ -144,6 +144,21 @@ describe('adding friends to a group', () => {
     expect(onFindPeople).toHaveBeenCalled();
   });
 
+  it('says plainly why a friend can’t join a group that has someone under 18 in it', async () => {
+    testAuth.client = fakeClient({
+      'GET /friends?limit=500': ok({ friends }),
+      'POST /groups/g1/invite': fail({ status: 409, code: 'GROUP_FRIENDS_ONLY', message: 'friends only' }),
+    });
+    sheet();
+    const add = await screen.findByRole('button', { name: 'Add roj' });
+    await act(async () => {
+      fireEvent.click(add);
+    });
+    expect((await screen.findByRole('alert')).textContent).toBe(
+      'They can’t join this group yet. When someone in a group is under 18, everyone else in it has to be their friend.',
+    );
+  });
+
   it('says so when every friend is in the group already', async () => {
     testAuth.client = fakeClient({ 'GET /friends?limit=500': ok({ friends: [friends[1]] }) });
     sheet();

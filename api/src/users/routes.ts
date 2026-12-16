@@ -14,7 +14,7 @@ import { guestAccountError, requireAccount, requireAuth, requireRoles } from '..
 import { USERNAME_CHANGE_COOLDOWN_DAYS, UsernameChangeService } from './username-change.js';
 import { cleanDisplayName, DISPLAY_NAME_MAX } from './display-name.js';
 import { StreakService } from '../streaks/service.js';
-import { SocialService } from '../social/service.js';
+import { SocialService, visibilityNow, type Visibility } from '../social/service.js';
 import { FriendService } from '../friends/service.js';
 import { toPublicProfileDto } from '../social/profile-dto.js';
 import type { AppConfig } from '../config/env.js';
@@ -129,7 +129,7 @@ interface MeRow {
   home_today: boolean;
   xp: number;
   skip_speaking: boolean;
-  profile_visibility: string;
+  profile_visibility: Visibility;
   profile_photo_key: string | null;
   pending_profile_photo_key: string | null;
   selected_avatar_key: string | null;
@@ -200,7 +200,8 @@ function toMe(row: MeRow) {
     homeToday: row.home_today ?? true,
     xp: row.xp,
     skipSpeaking: row.skip_speaking,
-    profileVisibility: row.profile_visibility,
+    /** as others see it now: below 16 or with no age on record, friends only, whatever was stored (social/service.ts) */
+    profileVisibility: visibilityNow(row),
     createdAt: new Date(row.created_at).toISOString(),
     /** null for nearly everyone; set while the account may not post, message, upload, write letters or join groups */
     accountHold: accountHoldOf(row),

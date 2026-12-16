@@ -1,6 +1,6 @@
 /**
  * Learning together through the real routes against real Postgres: circles started, asked, joined and left; who may
- * share a circle (friends, family, the same age band, never a child outside its family or two people with a block
+ * share a circle (friends, family, the same letters' age band, never a child outside its family or two people with a block
  * between them), and what a removed friendship takes back; a goal met and its gems collected once; and friends' milestones cheered, with the owner told once a
  * day. Also the weeks a finished session counts and an erased account's rows.
  */
@@ -159,6 +159,35 @@ describe.skipIf(!DATABASE_URL)('learning together (integration)', () => {
     expect((await call(ed, 'POST', `/me/together/circles/${circle.id}/ask`, { friend: fa.id })).json().code).toBe('TOGETHER_ALREADY_IN');
     // and only someone in the circle may ask
     expect((await call(stranger, 'POST', `/me/together/circles/${circle.id}/ask`, { friend: ed.id })).statusCode).toBe(404);
+  });
+
+  it('lets strangers share a circle only within the letters’ age bands, and friends whatever their ages', async () => {
+    const aged = (who: Learner, years: number | null) => {
+      const birth = years === null ? null : bornYearsAgo(years);
+      return pool.query(`UPDATE users SET birth_year = $2, birth_month = $3 WHERE id = $1`, [who.id, birth?.birthYear ?? null, birth?.birthMonth ?? null]);
+    };
+    const ask = (circle: { id: string }, who: Learner) => call(ed, 'POST', `/me/together/circles/${circle.id}/ask`, { friend: who.id });
+    // Ed knows them all; none of the others know each other
+    const ed = await learner('bed');
+    const fa = await learner('bfa');
+    const gu = await learner('bgu');
+    const hu = await learner('bhu');
+    const nb = await learner('bnb');
+    await aged(ed, 14);
+    await aged(fa, 14);
+    await aged(gu, 17);
+    await aged(hu, 15);
+    await aged(nb, null);
+    for (const other of [fa, gu, hu, nb]) await befriend(pool, ed.id, other.id);
+    const circle = (await start(ed, [fa])).json().circles[0];
+    // 14 and 17 are both under 18 but in different bands; an unknown age is in none
+    expect((await ask(circle, gu)).json()).toMatchObject({ code: 'TOGETHER_CANT_ASK', details: { reason: 'not_with_everyone' } });
+    expect((await ask(circle, nb)).json()).toMatchObject({ code: 'TOGETHER_CANT_ASK', details: { reason: 'not_with_everyone' } });
+    expect((await ask(circle, hu)).statusCode).toBe(200);
+    // friends across the bands may
+    await befriend(pool, gu.id, fa.id);
+    await befriend(pool, gu.id, hu.id);
+    expect((await ask(circle, gu)).statusCode).toBe(200);
   });
 
   it('keeps each person to a few circles, and each circle to a few people', async () => {

@@ -46,6 +46,7 @@ import { canonicalPair } from '../friends/pair.js';
 import type { Notification } from '../push/service.js';
 import { activeRestriction, IN_FORCE_SQL } from '../moderation/sanctions-service.js';
 import { availableSql } from '../moderation/availability.js';
+import { switchedOnSql } from '../parental/supervision.js';
 import { bestEffort } from '../observability/best-effort.js';
 import { inTransaction } from '../moderation/tx.js';
 import type { FlaggedMessage } from '../moderation/service.js';
@@ -140,12 +141,22 @@ const CAN_WRITE_SQL = (alias: string): string =>
   `(${alias}.deleted_at IS NULL AND ${alias}.deletion_requested_at IS NULL AND ${availableSql(alias)} AND NOT ${unseenByOthersSql(alias)} AND NOT ${CHAT_MUTED_SQL(alias)})`;
 
 /**
- * SQL: a visit of letter `l` that can go on: its writer `w` and reader `r` can both write, and both are still in the
- * band it was written in. `flyOn` closes every open visit where this fails.
+ * SQL: the person behind `alias` may meet new pen pals. From 13 to 15 that takes a linked parent who left letters on,
+ * so someone looks over who a young teen meets; pen pals they have already go on either way.
+ */
+const MEETS_NEW_SQL = (alias: string): string => `(${letterBandSql(alias)} IS DISTINCT FROM '13-15' OR ${switchedOnSql(`${alias}.id`, 'letters')})`;
+
+/** 403 LETTERS_NEED_PARENT: someone from 13 to 15 without a linked parent who allows letters meets no new pen pals. */
+const needsParent = (): AppError => new AppError('LETTERS_NEED_PARENT', 403, 'from 13 to 15, new pen pals need a linked parent who allows letters');
+
+/**
+ * SQL: a visit of letter `l` that can go on: its writer `w` and reader `r` can both write, both are still in the
+ * band it was written in, and both may still meet new pen pals. `flyOn` closes every open visit where this fails.
  */
 const VISIT_GOES_ON_SQL = (w: string, r: string, l: string): string =>
   `(${CAN_WRITE_SQL(w)} AND ${CAN_WRITE_SQL(r)}
-    AND ${letterBandSql(w)} IS NOT DISTINCT FROM ${l}.age_band AND ${letterBandSql(r)} IS NOT DISTINCT FROM ${l}.age_band)`;
+    AND ${letterBandSql(w)} IS NOT DISTINCT FROM ${l}.age_band AND ${letterBandSql(r)} IS NOT DISTINCT FROM ${l}.age_band
+    AND ${MEETS_NEW_SQL(w)} AND ${MEETS_NEW_SQL(r)})`;
 
 /** 404 NO_VISITOR, as an answer and its precheck both refuse it. */
 const noVisitor = (): AppError => new AppError('NO_VISITOR', 404, 'no bird is waiting at your window');
@@ -228,14 +239,14 @@ function birdAsSeen(row: { bird: number; before: number | null } | undefined, me
 
 /**
  * SQL: the birds person `$1` in band `$2` could call: out under `BIRD_OUT_DAYS`, from a writer in the band now and
- * when sent, who can be written back to, no block either way, no earlier correspondence between them, room for a pen
- * pal, at nobody's window and never at this one before. `l` is the letter and `u` its writer.
+ * when sent, who can be written back to and may meet new pen pals, no block either way, no earlier correspondence
+ * between them, room for a pen pal, at nobody's window and never at this one before. `l` is the letter and `u` its writer.
  */
 const CALLABLE_SQL = `FROM letters l JOIN users u ON u.id = l.sender_id
    WHERE l.status = 'flying' AND l.age_band = $2 AND l.sender_id <> $1::uuid
      AND l.created_at > now() - make_interval(days => ${BIRD_OUT_DAYS})
      AND ${CAN_WRITE_SQL('u')}
-     AND ${letterBandSql('u')} = $2
+     AND ${letterBandSql('u')} = $2 AND ${MEETS_NEW_SQL('u')}
      AND ${notBlockedSql('l.sender_id', '$1::uuid')}
      AND NOT EXISTS (SELECT 1 FROM letter_threads t WHERE t.user_lo = least(l.sender_id, $1::uuid) AND t.user_hi = greatest(l.sender_id, $1::uuid))
      AND (SELECT count(*) FROM letter_threads t WHERE t.ended_at IS NULL AND (t.user_lo = l.sender_id OR t.user_hi = l.sender_id)) < ${PEN_PALS_MAX}
@@ -288,6 +299,13 @@ export class LetterService {
     const band = me.birth_year !== null && me.birth_month !== null ? letterAgeBand({ year: me.birth_year, month: me.birth_month }) : null;
     if (!band) throw new AppError('BIRTH_MONTH_REQUIRED', 403, 'letters need your birth month');
     return band;
+  }
+
+  /** Whether this person in `band` may meet new pen pals now (`MEETS_NEW_SQL`); asked only from 13 to 15. */
+  private async meetsNew(db: Pick<pg.Pool, 'query'>, userId: string, band: LetterAgeBand): Promise<boolean> {
+    if (band !== '13-15') return true;
+    const r = await db.query<{ yes: boolean }>(`SELECT ${switchedOnSql('$1::uuid', 'letters')} AS yes`, [userId]);
+    return r.rows[0]?.yes === true;
   }
 
   /** Takes these people's letters locks in a fixed order so two-person transactions never deadlock; solo actions lock only their own. */
@@ -574,6 +592,8 @@ export class LetterService {
     ]);
     const band = me.birth_year !== null && me.birth_month !== null ? letterAgeBand({ year: me.birth_year, month: me.birth_month }) : null;
     const restricted = restriction !== null || muted === true;
+    // their own pen pals stay, but no bird out there is theirs to call
+    const meetsNew = band !== null && (await this.meetsNew(this.pool, userId, band));
     await this.flyOn(this.pool);
     await this.settleVisits(this.pool, userId);
     await this.endBlocked(this.pool, userId);
@@ -626,7 +646,7 @@ export class LetterService {
         [userId],
       );
       // the birds out there this person could call, the next to come first
-      const sky = band
+      const sky = band && meetsNew
         ? await db.query<{ sender_id: string; bird: number | null; total: number }>(
             `SELECT l.sender_id, ${BIRD_SQL('u')} AS bird, count(*) OVER ()::int AS total
                ${CALLABLE_SQL}
@@ -734,7 +754,7 @@ export class LetterService {
     }
 
     return {
-      refusal: !band ? 'birth_month' : restricted ? 'restricted' : null,
+      refusal: !band ? 'birth_month' : restricted ? 'restricted' : !meetsNew ? 'parent' : null,
       bird: personOf(userId, me.name, seen.chosen).bird,
       birdChosen: seen.birdChosen,
       birdBefore: seen.birdBefore,
@@ -831,8 +851,9 @@ export class LetterService {
 
   /**
    * Sends your bird out with a letter to somebody new; anyone in your band can call it until someone does or it returns
-   * after `BIRD_OUT_DAYS`. Refused while your bird is out or another is at your window. A resend under the same key, or
-   * with the same words while the bird is out, returns the bird already out.
+   * after `BIRD_OUT_DAYS`. Refused while your bird is out or another is at your window, and from 13 to 15 without a
+   * parent's yes (`MEETS_NEW_SQL`). A resend under the same key, or with the same words while the bird is out, returns
+   * the bird already out.
    */
   async sendOut(userId: string, raw: string, rawDecor?: unknown, opts: { key?: string | null } = {}): Promise<BirdOutResult> {
     // A first letter to a stranger may choose paper and carry notes but no drawing; drawings are for pen pals.
@@ -848,6 +869,7 @@ export class LetterService {
       }
       const me = await this.me(client, userId);
       const band = this.bandOf(me);
+      if (!(await this.meetsNew(client, userId, band))) throw needsParent();
       await this.flyOn(client);
       await this.settleVisits(client, userId);
       await this.comeHome(client, userId);
@@ -885,7 +907,8 @@ export class LetterService {
   /**
    * Calls the longest-waiting bird to your window: from someone in your band you have never written to and have no block
    * with, with room for a pen pal, never at your window before. It brings its letter and waits for an answer. Refused
-   * while another bird visits, once the day's calls or letters are used, or with no room for a pen pal; 404
+   * from 13 to 15 without a parent's yes, while another bird visits, once the day's calls or letters are used, or with
+   * no room for a pen pal; 404
    * NO_BIRDS_OUT when none is out for you. The bird is claimed in one step, so if another window took it at the same
    * moment the call moves on to the next bird.
    */
@@ -894,6 +917,7 @@ export class LetterService {
       await client.query(`SELECT pg_advisory_xact_lock(hashtext('letters:' || $1::text))`, [userId]);
       const me = await this.me(client, userId);
       const band = this.bandOf(me);
+      if (!(await this.meetsNew(client, userId, band))) throw needsParent();
       await this.flyOn(client);
       await this.settleVisits(client, userId);
       if (await this.visitorOf(client, userId)) throw new AppError('VISITOR_HERE', 409, 'a bird is at your window already');
@@ -982,7 +1006,7 @@ export class LetterService {
 
   /**
    * The refusals an answer meets before its drawing would be checked, in the order `answer` meets them: your account,
-   * a bird at your window, the day's letters. Read-only and unlocked, so it only refuses; a resend, or a bird only
+   * meeting new pen pals, a bird at your window, the day's letters. Read-only and unlocked, so it only refuses; a resend, or a bird only
    * `answer` can turn away (a band since parted, no room for the correspondence), is left to `answer`, which decides
    * under the locks.
    */
@@ -990,6 +1014,7 @@ export class LetterService {
     const writer = await this.windowWriter(this.pool, userId);
     const band = this.bandOf(await this.me(this.pool, userId));
     if (await this.answeredWithKey(this.pool, userId, key)) return;
+    if (!(await this.meetsNew(this.pool, userId, band))) throw needsParent();
     const visit = await this.waitingVisit(this.pool, userId, writer, false);
     if (!visit) {
       if (await this.answeredAgain(this.pool, userId, text)) return;
@@ -1028,6 +1053,7 @@ export class LetterService {
       if (before) {
         answered = await this.answerOf(client, userId, before);
       } else {
+        if (!(await this.meetsNew(client, userId, band))) throw needsParent();
         await this.flyOn(client);
         await this.settleVisits(client, userId);
         const visit = await this.waitingVisit(client, userId, writer, true);

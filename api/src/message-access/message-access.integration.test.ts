@@ -20,6 +20,7 @@ import { ModerationQueueService } from '../moderation/queue-service.js';
 import { NO_SECURITY_LOG } from '../security/log.js';
 import { bornYearsAgo } from '../test/age.js';
 import { moderationKit, type Person } from '../test/moderation-kit.js';
+import { linkParent } from '../test/parental.js';
 import { MessageAccessService } from './service.js';
 
 const DATABASE_URL = process.env.DATABASE_URL;
@@ -548,6 +549,8 @@ describe.skipIf(!DATABASE_URL)('reading letters and private chats (integration)'
 
     it('puts any flagged letter of the teens’ bands before a moderator, as about a minor', async () => {
       teen = await person('teen', 14);
+      // a fourteen-year-old meets new pen pals with a linked parent's yes
+      await linkParent(pool, (await person('teenparent')).id, teen.id);
       const bird = await call('POST', '/letters/out', teen.token, { body: 'Silav, ez Zara me. Fuuuck, kurdî zehmet e!' });
       expect(bird.statusCode, bird.body).toBe(200);
       const letterId = (await pool.query<{ id: string }>(`SELECT id FROM letters WHERE sender_id = $1 AND status = 'flying'`, [teen.id])).rows[0]!.id;

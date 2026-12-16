@@ -231,6 +231,17 @@ describe('a message that did not go', () => {
     expect(screen.queryByText('Not sent')).toBeNull();
     expect(field().value).toBe('Tu li ku yî?');
   });
+
+  it('says plainly that contact details can’t go to someone under 18, and keeps the words to change', async () => {
+    open({
+      'GET /chat/u2/messages': ok({ messages: [from('m1', 'u2', 'Silav', 2)] }),
+      'POST /chat/u2/messages': fail({ status: 422, code: 'CHAT_CONTACT', message: 'contact details' }),
+    });
+    await screen.findByText('Silav');
+    write('min.example');
+    expect((await screen.findByRole('alert')).textContent).toContain('That message wasn’t sent: phone numbers, email addresses, links and usernames');
+    expect(field().value).toBe('min.example');
+  });
 });
 
 describe('a conversation that could not be read', () => {

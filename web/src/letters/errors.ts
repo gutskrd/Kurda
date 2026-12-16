@@ -15,6 +15,8 @@ const TEXT: Readonly<Record<string, MessageKey>> = {
   LETTERS_TODAY: 'letters.error.today',
   LETTERS_ENDED: 'letters.thread.closed',
   LETTERS_BANDS: 'letters.error.bands',
+  // from 13 to 15 without a parent's yes: the same sentence as the page's own
+  LETTERS_NEED_PARENT: 'letters.refusal.parent',
   LETTER_SHORT: 'letters.problem.short',
   LETTER_LONG: 'letters.problem.long',
   LETTER_LINK: 'letters.problem.link',

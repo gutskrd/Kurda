@@ -9,7 +9,7 @@ import { visibilityOffered, type Visibility } from '../social/format';
 
 /**
  * The account fields Settings shows and changes, from GET /me: username, birth month, profile visibility, league
- * participation, whether the day's row shows on Home, and whether the user is 13–17 (which decides what is offered). Refetched whenever a settings
+ * participation, whether the day's row shows on Home, and whether the user is 13–17 or below 16 (which decide what is offered). Refetched whenever a settings
  * screen comes into view, so rows reflect changes made on a page behind them. Each is null until loaded, so a row
  * shows no value rather than a guess.
  */
@@ -21,6 +21,8 @@ export interface MyAccount {
   leagues: boolean | null;
   homeToday: boolean | null;
   minor: boolean;
+  /** Known to be below 16: the profile is for friends only. */
+  under16: boolean;
   /** The error from loading the account, until the next attempt; a page that needs it shows the error and a retry. */
   failed: string | null;
   retry: () => void;
@@ -34,6 +36,7 @@ interface Me {
     profileVisibility: Visibility;
     username: string;
     minor?: boolean;
+    restrictedMode?: boolean;
     leaguesEnabled?: boolean;
     homeToday?: boolean;
     birthYear?: number | null;
@@ -50,6 +53,7 @@ export function useMyAccount(): MyAccount {
   const [leagues, setLeagues] = useState<boolean | null>(null);
   const [homeToday, setHomeToday] = useState<boolean | null>(null);
   const [minor, setMinor] = useState(false);
+  const [under16, setUnder16] = useState(false);
   const [failed, setFailed] = useState<string | null>(null);
 
   const retry = useFocusRead(
@@ -67,6 +71,7 @@ export function useMyAccount(): MyAccount {
           setBirth({ year: res.data.user.birthYear ?? null, month: res.data.user.birthMonth ?? null });
           setVisibility(res.data.user.profileVisibility);
           setMinor(res.data.user.minor === true);
+          setUnder16(res.data.user.restrictedMode === true);
           setLeagues(res.data.user.leaguesEnabled !== false);
           setHomeToday(res.data.user.homeToday !== false);
         });
@@ -90,7 +95,7 @@ export function useMyAccount(): MyAccount {
   );
   const shownVisibility = visibility === null ? null : privacy.shown('visibility', visibility);
   const changeVisibility = (next: Visibility): void => {
-    if (visibility === null || !visibilityOffered(next, minor)) return;
+    if (visibility === null || !visibilityOffered(next, minor, under16)) return;
     privacy.want('visibility', next, visibility);
   };
 
@@ -143,6 +148,7 @@ export function useMyAccount(): MyAccount {
     leagues: shownLeagues,
     homeToday: shownHomeToday,
     minor,
+    under16,
     failed,
     retry,
     changeVisibility,

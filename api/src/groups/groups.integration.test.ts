@@ -7,7 +7,8 @@ import { loadConfig } from '../config/env.js';
 import { GroupService } from './service.js';
 import { FriendService } from '../friends/service.js';
 import { bornYearsAgo } from '../test/age.js';
-import { addFriendsToGroup } from '../test/groups.js';
+import { addFriendsToGroup, seatInGroup } from '../test/groups.js';
+import { befriend } from '../test/social.js';
 
 const DATABASE_URL = process.env.DATABASE_URL;
 
@@ -45,6 +46,8 @@ describe.skipIf(!DATABASE_URL)('groups (integration)', () => {
     id.c = await register('c', '10.84.3.1');
     id.d = await register('d', '10.84.4.1');
     id.teen = await register('teen', '10.84.5.1', bornYearsAgo(15));
+    id.teen2 = await register('teen2', '10.84.6.1', bornYearsAgo(16));
+    id.e = await register('e', '10.84.7.1');
   });
 
   afterAll(async () => {
@@ -145,7 +148,9 @@ describe.skipIf(!DATABASE_URL)('groups (integration)', () => {
 
     beforeAll(async () => {
       gid = (await groups.create(id.a!, { name: `Hidden ${suffix}`, description: 'Em bi hev re dixwînin.' })).id;
-      // b and the teenager are the owner's friends; c is nobody's here
+      // b and the teenager are the owner's friends and each other's, as a group with a minor in it needs; c is nobody's here
+      await befriend(pool, id.b!, id.teen!);
+      await befriend(pool, id.d!, id.teen!);
       await addFriendsToGroup(pool, gid, id.a!, id.b!, id.teen!);
     });
 
@@ -164,7 +169,7 @@ describe.skipIf(!DATABASE_URL)('groups (integration)', () => {
     });
 
     it('shows a member what the members of a group always saw: all of it, every member whatever their age', async () => {
-      // b is not the teenager's friend: members see one another because somebody each of them chose put them there.
+      // everyone the teenager meets here is a friend they chose, so members see one another whole
       const seen = await groups.get(gid, id.b!);
       expect(seen).toMatchObject({
         id: gid,
@@ -218,6 +223,75 @@ describe.skipIf(!DATABASE_URL)('groups (integration)', () => {
       expect((await groups.get(old, id.b!)).standing.kind).toBe('banned');
       await pool.query(`UPDATE groups SET archived_at = now() WHERE id = $1`, [old]);
       await expect(groups.get(old, id.b!)).rejects.toMatchObject({ code: 'GROUP_NOT_FOUND' });
+    });
+  });
+
+  describe('a group with a minor in it holds only their friends', () => {
+    // e is the owner's friend and nobody else's here
+    beforeAll(async () => {
+      await befriend(pool, id.e!, id.c!);
+    });
+
+    it('adds a minor only where every member is their friend', async () => {
+      const { id: gid } = await groups.create(id.c!, { name: `Minor in ${suffix}` });
+      await addFriendsToGroup(pool, gid, id.c!, id.e!);
+      await befriend(pool, id.c!, id.teen2!);
+      const refused = await groups.invite(id.c!, gid, id.teen2!).catch((err: unknown) => err);
+      expect(refused).toMatchObject({ code: 'GROUP_FRIENDS_ONLY', statusCode: 409 });
+      expect((await groups.get(gid, id.c!)).memberCount).toBe(2);
+      // once everyone there is their friend, they may be added
+      await befriend(pool, id.e!, id.teen2!);
+      await groups.invite(id.c!, gid, id.teen2!);
+      expect((await groups.get(gid, id.teen2!)).myRole).toBe('member');
+    });
+
+    it('adds nobody to a group with a minor in it who is not that minor’s friend, adult or minor', async () => {
+      const { id: gid } = await groups.create(id.c!, { name: `Minor first ${suffix}` });
+      await befriend(pool, id.c!, id.teen2!);
+      await groups.invite(id.c!, gid, id.teen2!);
+      // the owner's friend, but not the teenager's
+      await befriend(pool, id.c!, id.d!);
+      await expect(groups.invite(id.c!, gid, id.d!)).rejects.toMatchObject({ code: 'GROUP_FRIENDS_ONLY' });
+      await befriend(pool, id.d!, id.teen2!);
+      await groups.invite(id.c!, gid, id.d!);
+      // nor another minor who is not every minor's friend
+      await befriend(pool, id.c!, id.teen!);
+      await befriend(pool, id.d!, id.teen!);
+      await expect(groups.invite(id.c!, gid, id.teen!)).rejects.toMatchObject({ code: 'GROUP_FRIENDS_ONLY' });
+      // and an add of someone already in it is still nothing new
+      await groups.invite(id.c!, gid, id.d!);
+      expect((await groups.get(gid, id.c!)).memberCount).toBe(3);
+    });
+
+    it('counts an account with no birth month on record as a minor', async () => {
+      const { id: gid } = await groups.create(id.c!, { name: `Unknown age ${suffix}` });
+      await addFriendsToGroup(pool, gid, id.c!, id.e!);
+      const unknown = await register('unknown', '10.84.8.1');
+      await pool.query(`UPDATE users SET birth_year = NULL, birth_month = NULL WHERE id = $1`, [unknown]);
+      await befriend(pool, id.c!, unknown);
+      await expect(groups.invite(id.c!, gid, unknown)).rejects.toMatchObject({ code: 'GROUP_FRIENDS_ONLY' });
+    });
+
+    it('keeps everyone in a group from before the rule, and lets nobody back past it', async () => {
+      const { id: gid } = await groups.create(id.c!, { name: `Before ${suffix}` });
+      await befriend(pool, id.c!, id.teen2!);
+      await groups.invite(id.c!, gid, id.teen2!);
+      // e sat down with the teenager before the rule, though they are not friends
+      await pool.query(`DELETE FROM friendships WHERE (user_lo, user_hi) IN (($1::uuid, $2::uuid), ($2::uuid, $1::uuid))`, [id.e!, id.teen2!]);
+      await seatInGroup(pool, gid, id.e!);
+      expect((await groups.get(gid, id.e!)).memberCount).toBe(3);
+      // banned and let back, e is unbanned but not seated again
+      await groups.ban(id.c!, gid, { userId: id.e!, duration: '1d' });
+      await groups.requestToRejoin(id.e!, gid, null);
+      expect(await groups.approve(id.c!, gid, id.e!)).toEqual({ rejoined: false });
+      expect((await groups.get(gid, id.c!)).memberCount).toBe(2);
+    });
+
+    it('asks nothing of a group of known adults', async () => {
+      const { id: gid } = await groups.create(id.c!, { name: `Adults ${suffix}` });
+      await befriend(pool, id.c!, id.d!);
+      await addFriendsToGroup(pool, gid, id.c!, id.e!, id.d!);
+      expect((await groups.get(gid, id.c!)).memberCount).toBe(3);
     });
   });
 });
