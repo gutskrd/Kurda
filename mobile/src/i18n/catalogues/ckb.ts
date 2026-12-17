@@ -3818,7 +3818,7 @@ export const ckb: Catalog = {
   'maintenance.body': 'خەریکی کارکردنین لەسەر Hevalo و بەم زووانە دەگەڕێینەوە. پێشکەوتنت، زنجیرەکەت و Zêrەکەت پارێزراون.',
   'maintenance.backBy': 'تا {time} دەگەڕێتەوە',
   'maintenance.checkEvery': 'هەر {seconds} چرکە جارێک دووبارە دەپشکنین.',
-  'region.unavailable': 'Hevalo هێشتا لەو شوێنەی تێیدایت بەردەست نییە.',
+  'region.unavailable': 'Hevalo هێشتا لەو شوێنەی تێیدایت بەردەست نییە. بەهۆی ئەو ڕێسایانەی لێرە کاریان پێدەکرێت، بۆ ئێستا هەژماری نوێ دروست ناکرێت.',
   'update.required.title': 'کاتی نوێکردنەوەی Hevaloیە',
   'update.required.body': 'ئەم وەشانەی Hevalo زۆر کۆنە و ئیتر کار ناکات. لە فرۆشگای ئەپەکانەوە نوێی بکەرەوە بۆ ئەوەی بەردەوام بیت. پێشکەوتنت، زنجیرەکەت و Zêrەکەت پارێزراون.',
   'update.versions': 'وەشانەکەت {current} · نوێترین {latest}',

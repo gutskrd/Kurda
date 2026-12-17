@@ -509,7 +509,7 @@ export const en = {
   'terms.notices.link': 'Go to the Copyright page',
   'terms.regions.title': 'Where Hevalo is offered',
   'terms.regions.body':
-    'Hevalo isn’t offered in the United Kingdom for now. From there you can’t make an account, and the website shows a notice instead of the app; these terms and our Privacy policy stay open to read. If you made an account before, write to the learners’ address under “How to reach us” for a copy of your data or to delete your account.',
+    'Hevalo isn’t offered in the United Kingdom, Brazil, Indonesia, Vietnam or North Korea for now. From these countries you can’t make an account, and the website shows a notice instead of the app; these terms and our Privacy policy stay open to read. If you made an account before, write to the learners’ address under “How to reach us” for a copy of your data or to delete your account.',
   'terms.moderationHow':
     'We tell you what we did, which rule it was about, why, and whether it was decided automatically. You can ask for a review from Account standing within six months: a person who did not make the first decision looks again, and we tell you the outcome. You can complain the same way, or by writing to us, about a decision, about how we handled your report, or about our automatic checks; a person reads every complaint and answers. You can also take a decision to court.',
   'terms.repeat.title': 'Repeated copying',
@@ -1343,8 +1343,8 @@ export const en = {
   'maintenance.polling': 'We check again every {count} seconds.',
   // Hevalo not offered in the visitor’s country (region/)
   'region.title': 'Hevalo isn’t available where you are yet',
-  'region.message': 'We hope to open there later. You can still read our Privacy Policy and Terms.',
-  'region.account': 'Already have an account? Write to us for a copy of your data or to delete your account.',
+  'region.message': 'Because of the rules that apply here, we can’t offer Hevalo or open new accounts for now. We’re sorry, and we hope to welcome you in the future. You can still read our Privacy Policy and Terms.',
+  'region.account': 'Already have an account? Write to us and we’ll send you a copy of your data or delete your account.',
   'region.legal': 'Legal pages',
   'notify.reportOutcome.title': 'About your report',
   'notify.sanction.title': 'A decision about your account',

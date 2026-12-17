@@ -471,7 +471,7 @@ export const ku: Catalogue = {
   'terms.notices.link': 'Biçe rûpela Mafê nivîskariyê',
   'terms.regions.title': 'Hevalo li ku derê berdest e',
   'terms.regions.body':
-    'Hevalo niha li Keyaniya Yekbûyî ne berdest e. Ji wir tu nikarî tomarekê çêkî, û malper li şûna sepanê agahiyekê nîşan dide; ev merc û Polîtîkaya nihêniyê dîsa jî tên xwendin. Heke te berê tomarek çêkiribe, ji navnîşana “Ji bo fêrxwazan” a di bin “Çawa xwe bigihînî me” de re binivîse da ku kopiyeke daneyên xwe bistînî an tomara xwe jê bibî.',
+    'Hevalo niha li Keyaniya Yekbûyî, Brazîlê, Îndonezyayê, Viyetnamê û Koreya Bakur ne berdest e. Ji van welatan tu nikarî tomarekê çêkî, û malper li şûna sepanê agahiyekê nîşan dide; ev merc û Polîtîkaya nihêniyê dîsa jî tên xwendin. Heke te berê tomarek çêkiribe, ji navnîşana “Ji bo fêrxwazan” a di bin “Çawa xwe bigihînî me” de re binivîse da ku kopiyeke daneyên xwe bistînî an tomara xwe jê bibî.',
   'terms.moderationHow':
     'Em ji te re dibêjin me çi kir, ew li ser kîjan rêzikê bû, çima, û gelo biryar bi awayekî xweber hat dayîn an na. Tu dikarî di nav şeş mehan de ji Rewşa tomarê nirxandinê bixwazî: kesekî ku biryara yekem nedaye dîsa lê dinêre, û em encamê ji te re dibêjin. Tu dikarî bi heman awayî, an bi nivîsandina ji me re, gilî bikî: li ser biryarekê, li ser ka me çawa bi rapora te re tevgeriya, an li ser kontrolên me yên xweber; mirovek her gilîyî dixwîne û bersiv dide. Tu dikarî biryarekê bibî dadgehê jî.',
   'terms.repeat.title': 'Kopîkirina dubare',
@@ -1280,8 +1280,8 @@ export const ku: Catalogue = {
   'maintenance.backBy': 'Heta {time} vedigere',
   'maintenance.polling': 'Em her {count} çirkeyan carekê dîsa kontrol dikin.',
   'region.title': 'Hevalo li cihê ku tu lê yî hêj ne berdest e',
-  'region.message': 'Em hêvî dikin ku paşê li wir jî vebin. Tu dîsa jî dikarî Polîtîkaya nihêniyê û Mercên bikaranînê bixwînî.',
-  'region.account': 'Tomareke te heye? Ji me re binivîse da ku kopiyeke daneyên xwe bistînî an tomara xwe jê bibî.',
+  'region.message': 'Ji ber rêzikên ku li vir derbasdar in, em niha nikarin li vir Hevalo pêşkêş bikin, û tomarên nû nayên çêkirin. Em lêborînê dixwazin û hêvî dikin ku di pêşerojê de li vir jî vebin. Tu dîsa jî dikarî Polîtîkaya nihêniyê û Mercên bikaranînê bixwînî.',
+  'region.account': 'Tomareke te heye? Ji me re binivîse; em ê kopiyeke daneyên te ji te re bişînin an tomara te jê bibin.',
   'region.legal': 'Rûpelên qanûnî',
   'notify.reportOutcome.title': 'Derbarê rapora te de',
   'notify.sanction.title': 'Biryarek li ser tomara te',

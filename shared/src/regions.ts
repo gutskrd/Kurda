@@ -6,8 +6,14 @@
  * rules (docs/privacy/regions.md).
  */
 
-/** ISO 3166-1 codes, as the network edge stamps a request with its visitor's country. */
-export const CLOSED_REGIONS: readonly string[] = ['GB'];
+/** ISO 3166-1 codes, as the network edge stamps a request with its visitor's country; docs/privacy/regions.md says why each is closed. */
+export const CLOSED_REGIONS: readonly string[] = [
+  'GB', // United Kingdom
+  'BR', // Brazil
+  'ID', // Indonesia
+  'VN', // Vietnam
+  'KP', // North Korea
+];
 
 /** The 451 code of a sign-up the server refuses because it comes from a closed country. */
 export const REGION_UNAVAILABLE = 'REGION_UNAVAILABLE';

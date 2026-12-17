@@ -826,14 +826,15 @@ describe('a visitor from a closed country', () => {
   afterEach(() => assets.mockClear());
 
   it('gets every page marked, without the front page, kept by no cache and out of search', async () => {
-    for (const path of ['/', '/app', '/login', '/privacy']) {
-      const res = await from('GB', path);
+    for (const [country, path] of [['GB', '/'], ['BR', '/app'], ['ID', '/login'], ['VN', '/privacy'], ['KP', '/']] as const) {
+      const res = await from(country, path);
       const html = await res.text();
-      expect(html, path).toContain('<meta name="hevalo-region" content="closed" /></head>');
-      expect(html, path).not.toContain('Learn Kurdish with a friend.');
-      expect(res.headers.get('cache-control'), path).toBe('private, no-store');
-      expect(res.headers.get('x-robots-tag'), path).toBe('noindex');
-      expect(res.headers.get('etag'), path).toBeNull();
+      const at = `${country} ${path}`;
+      expect(html, at).toContain('<meta name="hevalo-region" content="closed" /></head>');
+      expect(html, at).not.toContain('Learn Kurdish with a friend.');
+      expect(res.headers.get('cache-control'), at).toBe('private, no-store');
+      expect(res.headers.get('x-robots-tag'), at).toBe('noindex');
+      expect(res.headers.get('etag'), at).toBeNull();
     }
   });
 
@@ -851,7 +852,7 @@ describe('a visitor from a closed country', () => {
   });
 
   it('leaves everyone else’s pages unmarked', async () => {
-    for (const country of ['NL', 'DE', 'IE', undefined]) {
+    for (const country of ['NL', 'DE', 'IE', 'TR', 'RU', undefined]) {
       const res = await from(country, '/app/civak');
       expect(await res.text(), String(country)).not.toContain('hevalo-region');
       expect(res.headers.get('cache-control'), String(country)).toBe('public, max-age=0, must-revalidate');

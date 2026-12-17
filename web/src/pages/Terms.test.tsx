@@ -83,7 +83,7 @@ describe('Terms', () => {
     expect(within(section('Reporting illegal content')).getByText(/also without an account/)).toBeInTheDocument();
     // Where Hevalo is not offered, and how someone with an account there still reaches their data.
     const regions = within(section('Where Hevalo is offered'));
-    expect(regions.getByText(/isn’t offered in the United Kingdom.*for a copy of your data or to delete your account/)).toBeInTheDocument();
+    expect(regions.getByText(/isn’t offered in the United Kingdom, Brazil, Indonesia, Vietnam or North Korea for now.*for a copy of your data or to delete your account/)).toBeInTheDocument();
   });
 
   it('keeps the consumer’s rights: notice before changes, refunds on closing, and the date it last changed', () => {

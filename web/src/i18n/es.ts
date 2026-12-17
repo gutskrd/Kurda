@@ -466,7 +466,7 @@ export const es: Catalogue = {
   'terms.notices.link': 'Ir a la página de Derechos de autor',
   'terms.regions.title': 'Dónde se ofrece Hevalo',
   'terms.regions.body':
-    'Por ahora, Hevalo no se ofrece en el Reino Unido. Desde allí no puedes crear una cuenta y la web muestra un aviso en lugar de la app; estos términos y nuestra Política de privacidad siguen disponibles para leer. Si creaste una cuenta antes, escribe a la dirección «Para estudiantes» de «Cómo contactarnos» para recibir una copia de tus datos o para eliminar tu cuenta.',
+    'Por ahora, Hevalo no se ofrece en el Reino Unido, Brasil, Indonesia, Vietnam ni Corea del Norte. Desde estos países no puedes crear una cuenta y la web muestra un aviso en lugar de la app; estos términos y nuestra Política de privacidad siguen disponibles para leer. Si creaste una cuenta antes, escribe a la dirección «Para estudiantes» de «Cómo contactarnos» para recibir una copia de tus datos o para eliminar tu cuenta.',
   'terms.moderationHow':
     'Te decimos qué hicimos, a qué norma se refería, por qué y si se decidió de forma automática. Puedes pedir una revisión desde Estado de la cuenta en un plazo de seis meses: una persona que no tomó la primera decisión lo revisa de nuevo, y te comunicamos el resultado. Puedes presentar una reclamación de la misma forma, o escribiéndonos, sobre una decisión, sobre cómo gestionamos tu denuncia o sobre nuestras comprobaciones automáticas; una persona lee cada reclamación y la responde. También puedes llevar una decisión a los tribunales.',
   'terms.repeat.title': 'Copias repetidas',
@@ -1273,8 +1273,8 @@ export const es: Catalogue = {
   'maintenance.backBy': 'Vuelta prevista: {time}',
   'maintenance.polling': 'Volvemos a comprobarlo cada {count} segundos.',
   'region.title': 'Hevalo aún no está disponible donde te encuentras',
-  'region.message': 'Esperamos abrir allí más adelante. Aun así, puedes leer nuestra Política de privacidad y nuestras Condiciones.',
-  'region.account': '¿Ya tienes una cuenta? Escríbenos para recibir una copia de tus datos o para eliminar tu cuenta.',
+  'region.message': 'Por las normas que se aplican aquí, por ahora no podemos ofrecer Hevalo ni abrir cuentas nuevas. Lo sentimos y esperamos darte la bienvenida en el futuro. Aun así, puedes leer nuestra Política de privacidad y nuestras Condiciones.',
+  'region.account': '¿Ya tienes una cuenta? Escríbenos y te enviaremos una copia de tus datos o eliminaremos tu cuenta.',
   'region.legal': 'Información legal',
   'notify.reportOutcome.title': 'Sobre tu denuncia',
   'notify.sanction.title': 'Una decisión sobre tu cuenta',

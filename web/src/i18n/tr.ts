@@ -464,7 +464,7 @@ export const tr: Catalogue = {
   'terms.notices.link': 'Telif hakkı sayfasına git',
   'terms.regions.title': 'Hevalo’nun sunulduğu yerler',
   'terms.regions.body':
-    'Hevalo şimdilik Birleşik Krallık’ta sunulmuyor. Oradan hesap oluşturamazsın ve web sitesi uygulama yerine bir bildirim gösterir; bu koşullar ve Gizlilik Politikamız okunabilir kalır. Daha önce bir hesap oluşturduysan, verilerinin bir kopyası için ya da hesabını silmek için “Bize nasıl ulaşırsın” bölümünde öğrenciler için verilen adrese yaz.',
+    'Hevalo şimdilik Birleşik Krallık, Brezilya, Endonezya, Vietnam ve Kuzey Kore’de sunulmuyor. Bu ülkelerden hesap oluşturamazsın ve web sitesi uygulama yerine bir bildirim gösterir; bu koşullar ve Gizlilik Politikamız okunabilir kalır. Daha önce bir hesap oluşturduysan, verilerinin bir kopyası için ya da hesabını silmek için “Bize nasıl ulaşırsın” bölümünde öğrenciler için verilen adrese yaz.',
   'terms.moderationHow':
     'Ne yaptığımızı, bunun hangi kuralla ilgili olduğunu, nedenini ve kararın otomatik olarak verilip verilmediğini sana söyleriz. Altı ay içinde Hesap durumu sayfasından inceleme isteyebilirsin: ilk kararı vermemiş biri yeniden bakar ve sonucu sana bildiririz. Bir karar, şikâyetini nasıl ele aldığımız ya da otomatik kontrollerimiz hakkında da aynı yoldan ya da bize yazarak şikâyette bulunabilirsin; her şikâyeti bir insan okur ve yanıtlar. Bir kararı mahkemeye de taşıyabilirsin.',
   'terms.repeat.title': 'Tekrarlanan kopyalama',
@@ -1271,8 +1271,8 @@ export const tr: Catalogue = {
   'maintenance.backBy': 'Tahmini dönüş: {time}',
   'maintenance.polling': 'Her {count} saniyede bir yeniden kontrol ediyoruz.',
   'region.title': 'Hevalo bulunduğun yerde henüz kullanılamıyor',
-  'region.message': 'İleride orada da açılmayı umuyoruz. Gizlilik Politikamızı ve Koşullarımızı yine de okuyabilirsin.',
-  'region.account': 'Zaten bir hesabın var mı? Verilerinin bir kopyası için ya da hesabını silmek için bize yaz.',
+  'region.message': 'Burada geçerli olan kurallar nedeniyle Hevalo’yu şimdilik sunamıyoruz; yeni hesap da açılamıyor. Bunun için üzgünüz ve ileride seni burada da ağırlamayı umuyoruz. Gizlilik Politikamızı ve Koşullarımızı yine de okuyabilirsin.',
+  'region.account': 'Zaten bir hesabın var mı? Bize yaz; verilerinin bir kopyasını gönderelim ya da hesabını silelim.',
   'region.legal': 'Yasal sayfalar',
   'notify.reportOutcome.title': 'Şikâyetin hakkında',
   'notify.sanction.title': 'Hesabınla ilgili bir karar',

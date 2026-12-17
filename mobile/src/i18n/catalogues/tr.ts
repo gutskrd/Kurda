@@ -3810,7 +3810,7 @@ export const tr: Catalog = {
   'maintenance.body': 'Hevalo üzerinde çalışıyoruz, yakında geri döneceğiz. İlerlemen, serin ve Zêr’in güvende.',
   'maintenance.backBy': 'Dönüş: en geç {time}',
   'maintenance.checkEvery': 'Her {seconds} saniyede bir yeniden kontrol ediyoruz.',
-  'region.unavailable': 'Hevalo bulunduğun yerde henüz kullanılamıyor.',
+  'region.unavailable': 'Hevalo bulunduğun yerde henüz kullanılamıyor. Burada geçerli olan kurallar nedeniyle şimdilik yeni hesap açılamıyor.',
   'update.required.title': 'Hevalo’yu güncelleme zamanı',
   'update.required.body': 'Hevalo’nun bu sürümü çok eski ve artık çalışmıyor. Devam etmek için uygulama mağazasından güncelle. İlerlemen, serin ve Zêr’in güvende.',
   'update.versions': 'Senin sürümün {current} · En yeni {latest}',

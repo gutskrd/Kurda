@@ -468,7 +468,7 @@ export const de: Catalogue = {
   'terms.notices.link': 'Zur Seite Urheberrecht',
   'terms.regions.title': 'Wo es Hevalo gibt',
   'terms.regions.body':
-    'Im Vereinigten Königreich gibt es Hevalo vorerst nicht. Von dort aus kannst du kein Konto anlegen, und die Website zeigt statt der App einen Hinweis; diese Nutzungsbedingungen und unsere Datenschutzerklärung kannst du weiterhin lesen. Hast du schon früher ein Konto angelegt, schreib an die Adresse für Lernende unter „So erreichst du uns“, wenn du eine Kopie deiner Daten möchtest oder dein Konto löschen willst.',
+    'Im Vereinigten Königreich, in Brasilien, Indonesien, Vietnam und Nordkorea gibt es Hevalo vorerst nicht. Von dort aus kannst du kein Konto anlegen, und die Website zeigt statt der App einen Hinweis; diese Nutzungsbedingungen und unsere Datenschutzerklärung kannst du weiterhin lesen. Hast du schon früher ein Konto angelegt, schreib an die Adresse für Lernende unter „So erreichst du uns“, wenn du eine Kopie deiner Daten möchtest oder dein Konto löschen willst.',
   'terms.moderationHow':
     'Wir sagen dir, was wir getan haben, um welche Regel es ging, warum, und ob automatisch entschieden wurde. Innerhalb von sechs Monaten kannst du unter Kontostatus eine Überprüfung beantragen: Ein Mensch, der die erste Entscheidung nicht getroffen hat, schaut noch einmal hin, und wir teilen dir das Ergebnis mit. Auf demselben Weg oder indem du uns schreibst, kannst du dich beschweren – über eine Entscheidung, darüber, wie wir mit deiner Meldung umgegangen sind, oder über unsere automatischen Prüfungen; ein Mensch liest jede Beschwerde und antwortet. Du kannst eine Entscheidung auch vor Gericht bringen.',
   'terms.repeat.title': 'Wiederholtes Kopieren',
@@ -1277,8 +1277,8 @@ export const de: Catalogue = {
   'maintenance.backBy': 'Bis {time} wieder da',
   'maintenance.polling': 'Wir prüfen alle {count} Sekunden erneut.',
   'region.title': 'Hevalo ist dort, wo du gerade bist, noch nicht verfügbar',
-  'region.message': 'Wir hoffen, später auch dort zu starten. Unsere Datenschutzerklärung und unsere Nutzungsbedingungen kannst du trotzdem lesen.',
-  'region.account': 'Du hast schon ein Konto? Schreib uns, wenn du eine Kopie deiner Daten möchtest oder dein Konto löschen willst.',
+  'region.message': 'Wegen der Regeln, die hier gelten, können wir Hevalo vorerst nicht anbieten und keine neuen Konten eröffnen. Das tut uns leid, und wir hoffen, dich in Zukunft willkommen zu heißen. Unsere Datenschutzerklärung und unsere Nutzungsbedingungen kannst du trotzdem lesen.',
+  'region.account': 'Du hast schon ein Konto? Schreib uns, dann schicken wir dir eine Kopie deiner Daten oder löschen dein Konto.',
   'region.legal': 'Rechtliches',
   'notify.reportOutcome.title': 'Zu deiner Meldung',
   'notify.sanction.title': 'Eine Entscheidung über dein Konto',

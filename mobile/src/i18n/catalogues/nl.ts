@@ -3813,7 +3813,7 @@ export const nl: Catalog = {
   'maintenance.body': 'We werken aan Hevalo en zijn snel weer terug. Je voortgang, je reeks en je Zêr zijn veilig.',
   'maintenance.backBy': 'Uiterlijk {time} terug',
   'maintenance.checkEvery': 'We kijken elke {seconds} seconden opnieuw.',
-  'region.unavailable': 'Hevalo is nog niet beschikbaar waar je nu bent.',
+  'region.unavailable': 'Hevalo is nog niet beschikbaar waar je nu bent. Door de regels die hier gelden, kunnen we voorlopig geen nieuwe accounts openen.',
   'update.required.title': 'Tijd om Hevalo bij te werken',
   'update.required.body': 'Deze versie van Hevalo is te oud en werkt niet meer. Werk de app bij via je appwinkel om verder te gaan. Je voortgang, je reeks en je Zêr zijn veilig.',
   'update.versions': 'Jouw versie {current} · Nieuwste {latest}',

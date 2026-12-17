@@ -466,7 +466,7 @@ export const nl: Catalogue = {
   'terms.notices.link': 'Naar de pagina Auteursrecht',
   'terms.regions.title': 'Waar Hevalo beschikbaar is',
   'terms.regions.body':
-    'Hevalo is voorlopig niet beschikbaar in het Verenigd Koninkrijk. Van daaruit kun je geen account aanmaken en toont de website een melding in plaats van de app; deze voorwaarden en ons privacybeleid blijven te lezen. Heb je eerder een account aangemaakt, schrijf dan naar het adres voor leerlingen onder ‘Zo bereik je ons’ voor een kopie van je gegevens of om je account te verwijderen.',
+    'Hevalo is voorlopig niet beschikbaar in het Verenigd Koninkrijk, Brazilië, Indonesië, Vietnam en Noord-Korea. Vanuit deze landen kun je geen account aanmaken en toont de website een melding in plaats van de app; deze voorwaarden en ons privacybeleid blijven te lezen. Heb je eerder een account aangemaakt, schrijf dan naar het adres voor leerlingen onder ‘Zo bereik je ons’ voor een kopie van je gegevens of om je account te verwijderen.',
   'terms.moderationHow':
     'We vertellen je wat we hebben gedaan, om welke regel het ging, waarom, en of het automatisch is besloten. Binnen zes maanden kun je via Accountstatus een herbeoordeling vragen: iemand die het eerste besluit niet nam, kijkt opnieuw, en we laten je de uitkomst weten. Op dezelfde manier, of door ons te schrijven, kun je een klacht indienen over een besluit, over hoe we met je melding zijn omgegaan of over onze automatische controles; een mens leest elke klacht en antwoordt. Je kunt een besluit ook aan de rechter voorleggen.',
   'terms.repeat.title': 'Herhaald kopiëren',
@@ -1275,8 +1275,8 @@ export const nl: Catalogue = {
   'maintenance.backBy': 'Uiterlijk {time} terug',
   'maintenance.polling': 'We kijken elke {count} seconden opnieuw.',
   'region.title': 'Hevalo is nog niet beschikbaar waar je nu bent',
-  'region.message': 'We hopen er later te openen. Ons privacybeleid en onze voorwaarden kun je wel lezen.',
-  'region.account': 'Heb je al een account? Schrijf ons voor een kopie van je gegevens of om je account te verwijderen.',
+  'region.message': 'Door de regels die hier gelden, kunnen we Hevalo voorlopig niet aanbieden en geen nieuwe accounts openen. Dat spijt ons, en we hopen je in de toekomst welkom te heten. Ons privacybeleid en onze voorwaarden kun je wel lezen.',
+  'region.account': 'Heb je al een account? Schrijf ons, dan sturen we je een kopie van je gegevens of verwijderen we je account.',
   'region.legal': 'Juridische pagina’s',
   'notify.reportOutcome.title': 'Over je melding',
   'notify.sanction.title': 'Een besluit over je account',

@@ -3808,7 +3808,7 @@ export const en: Catalog = {
   'maintenance.backBy': 'Back by {time}',
   'maintenance.checkEvery': 'We check again every {seconds} seconds.',
   // Hevalo not offered in the country a sign-up comes from (shared/src/regions.ts)
-  'region.unavailable': 'Hevalo isn’t available where you are yet.',
+  'region.unavailable': 'Hevalo isn’t available where you are yet. Because of the rules that apply here, we can’t open new accounts for now.',
   'update.required.title': 'Time to update Hevalo',
   'update.required.body': 'This version of Hevalo is too old to keep working. Update it from your app store to carry on. Your progress, streak and Zêr are safe.',
   'update.versions': 'Your version {current} · Newest {latest}',
