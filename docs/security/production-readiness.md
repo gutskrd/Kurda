@@ -20,9 +20,18 @@ secrets. Limit resources. Log important security events. Fail safely.
   latency never reveals whether an account exists.
 - **Refresh-token rotation** with reuse/theft detection: presenting a rotated
   token revokes the whole family.
+- **Sessions bound to their device**: a session keeps the keyed hash of the
+  `X-Device-Id` it was opened with. Its refresh token presented from any other
+  device ends the session, logs `session.moved` and emails the owner
+  (`session-ended`, once a day at most); presented with no device id it is
+  refused and the session is kept. A copied refresh token is useless without
+  the install it was issued to.
 - **Progressive lockout** (per account + per IP) before any password work.
 - **Risk scoring** on signup/login (per-device/IP caps, graceful degradation).
-- **Captcha** (Turnstile) + disposable-email blocking on signup.
+- **Captcha** (Turnstile) + disposable-email blocking on signup. A pass counts
+  only when Turnstile says it was solved on Hevalo's own site (`APP_BASE_URL`
+  and its subdomains, or a `CORS_ORIGINS` host), so a look-alike site relaying
+  sign-ins cannot pass it.
 - **Email ownership** proven by a 6-digit code (hashed, user-bound, TTL + attempt
   cap); a hard gate blocks the app until verified. Legacy link flow retained.
 - **OAuth** (Google + Apple) verified against provider JWKS with an audience
@@ -41,6 +50,9 @@ applied per route:
 - `requireAuth` — logged-in, active (non-deleted/banned) user.
 - `requireRoles(...roles)` — function-level authorization.
 - `requireAdmin(totp, ...roles)` — admin role **plus a confirmed TOTP (MFA)**.
+  A session's code holds for 12 hours and only in the neighbourhood it was
+  entered in (the IPv4 /24 or IPv6 /56): a console session key used from
+  anywhere else must pass the code again.
 
 Object-level authorization (BOLA/IDOR) is enforced in each handler by scoping
 queries to `req.user.id` (e.g. PATCH/DELETE `/me` act only on the caller; resource

@@ -82,7 +82,7 @@ describe.skipIf(!DATABASE_URL || !REDIS_URL)('Ez kî me? and cards from picked w
     userIds.push(id);
     if (roles !== '{}') {
       await pool.query(`UPDATE users SET roles = $2 WHERE id = $1`, [id, roles]);
-      await pass2fa(app, res.json().tokens.accessToken, '10.98.250.2');
+      await pass2fa(app, res.json().tokens.accessToken, '10.98.251.3');
     }
     return { token: res.json().tokens.accessToken as string, id };
   }

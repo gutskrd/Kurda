@@ -40,8 +40,8 @@ describe.skipIf(!DATABASE_URL)('admin config approval (integration)', () => {
     adminTok = await admin('a1', '10.80.0.1');
     admin2Tok = await admin('a2', '10.80.0.2');
     // /admin is gated on 2FA, so a role alone no longer reaches it
-    await pass2fa(app, adminTok);
-    await pass2fa(app, admin2Tok);
+    await pass2fa(app, adminTok, '10.80.0.9');
+    await pass2fa(app, admin2Tok, '10.80.0.9');
   });
   afterAll(async () => {
     if (skus.length) await pool.query(`DELETE FROM shop_items WHERE sku = ANY($1)`, [skus]);

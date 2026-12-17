@@ -46,6 +46,8 @@ export const EMAIL_TEMPLATES = [
    */
   'new-sign-in',
   'sign-in-attempts',
+  /** A session ended because its key turned up on another device. */
+  'session-ended',
   /**
    * To superadmins when the security log records something critical. Names the kinds of event and counts, never an
    * address or account; those stay in the log behind the console's sign-in.
@@ -160,6 +162,7 @@ const PICTURE: Record<EmailTemplate, EmailPicture> = {
   'copyright-counter-notice': 'document',
   'new-sign-in': 'device',
   'sign-in-attempts': 'shield',
+  'session-ended': 'device',
   'security-alert': 'bell',
   // a decision about the account is something weighed, like a copyright decision
   'account-suspended': 'scales',

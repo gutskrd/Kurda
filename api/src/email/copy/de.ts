@@ -63,6 +63,10 @@ export const de: EmailLanguage = {
       subject: 'Neue Anmeldung bei deinem Hevalo-Konto',
       text: 'Hallo {username},\n\nwir haben eine neue Anmeldung bei deinem Hevalo-Konto bemerkt, auf einem Gerät, auf dem es noch nie verwendet wurde ({time}).\n\nWenn du das warst, musst du nichts tun.\n\nWenn nicht, setze dein Passwort sofort zurück (wähle auf dem Anmeldebildschirm „Passwort vergessen?“). Damit wirst du auf allen Geräten abgemeldet.\n\nDein Hevalo-Team',
     },
+    'session-ended': {
+      subject: 'Zum Schutz deines Kontos haben wir eines deiner Geräte abgemeldet',
+      text: 'Hallo {username},\n\ndeine Hevalo-Anmeldung auf einem deiner Geräte wurde auf einem anderen Gerät benutzt ({time}). Das kann bedeuten, dass jemand sie kopiert hat. Deshalb haben wir dieses Gerät abgemeldet, damit dein Konto sicher bleibt.\n\nWenn du das warst, melde dich einfach wieder an.\n\nWenn nicht, setze dein Passwort sofort zurück (wähle auf dem Anmeldebildschirm „Passwort vergessen?“). Damit wirst du auf allen Geräten abgemeldet.\n\nDein Hevalo-Team',
+    },
     'sign-in-attempts': {
       subject: 'Viele fehlgeschlagene Anmeldeversuche bei deinem Hevalo-Konto',
       text: 'Hallo {username},\n\njemand hat mehrmals ein falsches Passwort für dein Hevalo-Konto eingegeben. Deshalb haben wir Anmeldungen von neuen Geräten vorübergehend gesperrt ({time}). Geräte, die du bereits nutzt, sind davon nicht betroffen.\n\nWenn du das warst, warte ein wenig oder setze dein Passwort zurück (wähle auf dem Anmeldebildschirm „Passwort vergessen?“).\n\nWenn nicht, wurde dein Passwort nicht geändert. Es ist aber eine gute Idee, ein neues zu wählen, das du nirgendwo sonst verwendest.\n\nDein Hevalo-Team',

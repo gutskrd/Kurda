@@ -67,24 +67,26 @@ export class AdminTotpService {
    * Confirm enrollment with a live code, making the secret usable. It also marks this session verified, so the same
    * code cannot be entered again.
    */
-  async confirm(userId: string, code: string, familyId?: string): Promise<CodeCheck> {
+  async confirm(userId: string, code: string, familyId?: string, network: string | null = null): Promise<CodeCheck> {
     const res = await this.checkCode(userId, code, { confirming: true });
-    if (res.ok) await this.markVerified(userId, familyId);
+    if (res.ok) await this.markVerified(userId, familyId, network);
     return res;
   }
 
   /**
    * Enrollment and this session's verification in one round trip. A session without a family id can never be recorded
-   * as verified, so it reports unverified and fails closed.
+   * as verified, so it reports unverified and fails closed. The code holds only in the neighbourhood it was entered in
+   * (`network`, from consoleNetworkHashOf), so a copied session key used from anywhere else must pass the code again.
    */
-  async state(userId: string, familyId: string | undefined): Promise<TotpState> {
+  async state(userId: string, familyId: string | undefined, network: string | null = null): Promise<TotpState> {
     const res = await this.pool.query<{ enrolled: boolean; verified: boolean }>(
       `SELECT
          EXISTS (SELECT 1 FROM admin_totp WHERE user_id = $1 AND confirmed_at IS NOT NULL) AS enrolled,
          EXISTS (SELECT 1 FROM admin_totp_verifications
-                  WHERE user_id = $1 AND family_id = $2::uuid AND verified_at > now() - ($3 || ' milliseconds')::interval)
+                  WHERE user_id = $1 AND family_id = $2::uuid AND verified_at > now() - ($3 || ' milliseconds')::interval
+                    AND network_hash IS NOT DISTINCT FROM $4)
            AS verified`,
-      [userId, familyId ?? null, String(VERIFICATION_TTL_MS)],
+      [userId, familyId ?? null, String(VERIFICATION_TTL_MS), network],
     );
     const row = res.rows[0];
     return { enrolled: row?.enrolled ?? false, verified: (row?.verified ?? false) && Boolean(familyId) };
@@ -111,9 +113,9 @@ export class AdminTotpService {
    * Verify a login code against the confirmed secret and on success mark this session verified. `invalid` for a wrong
    * or reused code or an unenrolled admin; `locked` after too many wrong ones.
    */
-  async verify(userId: string, code: string, familyId?: string): Promise<CodeCheck> {
+  async verify(userId: string, code: string, familyId?: string, network: string | null = null): Promise<CodeCheck> {
     const res = await this.checkCode(userId, code, { confirming: false });
-    if (res.ok) await this.markVerified(userId, familyId);
+    if (res.ok) await this.markVerified(userId, familyId, network);
     return res;
   }
 
@@ -188,14 +190,14 @@ export class AdminTotpService {
     }
   }
 
-  /** Record that this login session passed a code check. */
-  private async markVerified(userId: string, familyId: string | undefined): Promise<void> {
+  /** Record that this login session passed a code check, and on which network. */
+  private async markVerified(userId: string, familyId: string | undefined, network: string | null): Promise<void> {
     if (familyId) {
       await this.pool.query(
-        `INSERT INTO admin_totp_verifications (user_id, family_id, verified_at)
-         VALUES ($1, $2::uuid, now())
-         ON CONFLICT (user_id, family_id) DO UPDATE SET verified_at = now()`,
-        [userId, familyId],
+        `INSERT INTO admin_totp_verifications (user_id, family_id, verified_at, network_hash)
+         VALUES ($1, $2::uuid, now(), $3)
+         ON CONFLICT (user_id, family_id) DO UPDATE SET verified_at = now(), network_hash = EXCLUDED.network_hash`,
+        [userId, familyId, network],
       );
       // opportunistic sweep: expired rows are dead weight and nothing else
       // would ever remove them

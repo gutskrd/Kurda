@@ -5,6 +5,7 @@ import { requireAuth, requireRoles, markPrivileged } from '../plugins/auth.js';
 import { AppError } from '../plugins/errors.js';
 import { capabilitiesFor, hasCapability, isAdmin, isAdminRole, PRIVILEGED_ROLES, type AdminRole, type Capability } from './roles.js';
 import type { AdminTotpService } from './totp-service.js';
+import { consoleNetworkHashOf } from '../net/network-key.js';
 import { voicesOf } from '../recording/links.js';
 
 const codeBody = z.object({ code: z.string().regex(/^\d{6}$/) });
@@ -78,7 +79,7 @@ export function registerAdminRoutes(server: FastifyInstance, totp: AdminTotpServ
    * deliberately out of band (another admin, or clearing the row).
    */
   app.post('/admin/2fa/enroll', { config: { skipValidation: true }, preHandler: adminOnly }, async (req, reply) => {
-    const state = await totp.state(req.user!.id, req.user!.familyId);
+    const state = await totp.state(req.user!.id, req.user!.familyId, consoleNetworkHashOf(req.ip));
     if (state.enrolled && !state.verified) {
       await app.securityLog.record('console.2fa_reset_refused', { userId: req.user!.id, staff: true });
       return reply.code(403).send({
@@ -98,7 +99,7 @@ export function registerAdminRoutes(server: FastifyInstance, totp: AdminTotpServ
    * from the gate, since it decides which screen to show.
    */
   app.get('/admin/session', { config: { skipValidation: true }, preHandler: adminOnly }, async (req) => {
-    const state = await totp.state(req.user!.id, req.user!.familyId);
+    const state = await totp.state(req.user!.id, req.user!.familyId, consoleNetworkHashOf(req.ip));
     const cleared = state.enrolled && state.verified;
     return {
       roles: req.user!.roles.filter(isAdminRole),
@@ -133,7 +134,7 @@ export function registerAdminRoutes(server: FastifyInstance, totp: AdminTotpServ
     async (req, reply) => {
       // confirming proves possession right now, so it also clears the gate for
       // this session — otherwise enrollment would end by asking for a second code
-      const res = await totp.confirm(req.user!.id, req.body.code, req.user!.familyId);
+      const res = await totp.confirm(req.user!.id, req.body.code, req.user!.familyId, consoleNetworkHashOf(req.ip));
       if (!res.ok) {
         await recordWrongCode(req.user!.id, res, 'setup');
         if (res.reason === 'locked') throw codeLocked(res.retryAfterSec);
@@ -154,7 +155,7 @@ export function registerAdminRoutes(server: FastifyInstance, totp: AdminTotpServ
       if (!req.user!.familyId) {
         return reply.code(400).send({ code: 'SESSION_UNVERIFIABLE', message: 'sign in again, then enter your code' });
       }
-      const res = await totp.verify(req.user!.id, req.body.code, req.user!.familyId);
+      const res = await totp.verify(req.user!.id, req.body.code, req.user!.familyId, consoleNetworkHashOf(req.ip));
       if (!res.ok) {
         await recordWrongCode(req.user!.id, res, 'sign-in');
         if (res.reason === 'locked') throw codeLocked(res.retryAfterSec);

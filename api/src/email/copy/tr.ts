@@ -63,6 +63,10 @@ export const tr: EmailLanguage = {
       subject: 'Hevalo hesabında yeni oturum açıldı',
       text: 'Merhaba {username},\n\nHevalo hesabında, daha önce hiç kullanılmadığı bir cihazdan yeni bir oturum açıldığını fark ettik ({time}).\n\nBu sendiysen bir şey yapmana gerek yok.\n\nSen değilsen parolanı hemen sıfırla (giriş ekranında “Parolanı mı unuttun?” seçeneğini kullan). Böylece tüm cihazlarda oturumun kapanır.\n\nHevalo Ekibi',
     },
+    'session-ended': {
+      subject: 'Hesabını korumak için cihazlarından birinde oturumu kapattık',
+      text: 'Merhaba {username},\n\nCihazlarından birindeki Hevalo oturumun başka bir cihazda kullanıldı ({time}). Bu, birinin onu kopyaladığı anlamına gelebilir; bu yüzden hesabını korumak için o cihazdaki oturumu kapattık.\n\nBu sendiysen yeniden giriş yapman yeterli.\n\nSen değilsen parolanı hemen sıfırla (giriş ekranında “Parolanı mı unuttun?” seçeneğini kullan). Böylece tüm cihazlarda oturumun kapanır.\n\nHevalo Ekibi',
+    },
     'sign-in-attempts': {
       subject: 'Hevalo hesabında çok sayıda başarısız giriş denemesi',
       text: 'Merhaba {username},\n\nBiri Hevalo hesabın için birkaç kez yanlış parola denedi. Bu yüzden yeni cihazlardan girişi bir süreliğine durdurduk ({time}). Zaten kullandığın cihazlar bundan etkilenmez.\n\nBu sendiysen biraz bekle ya da parolanı sıfırla (giriş ekranında “Parolanı mı unuttun?” seçeneğini kullan).\n\nSen değilsen parolan değiştirilmedi, ama başka hiçbir yerde kullanmadığın yeni bir parola seçmen iyi olur.\n\nHevalo Ekibi',

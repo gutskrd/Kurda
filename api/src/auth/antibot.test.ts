@@ -38,7 +38,7 @@ describe('verifyCaptcha', () => {
 
   it('verifies the token with Turnstile (secret + response + ip)', async () => {
     const fetchFn = vi.fn().mockResolvedValue(
-      new Response(JSON.stringify({ success: true }), { status: 200 }),
+      new Response(JSON.stringify({ success: true, hostname: 'hevalo.app' }), { status: 200 }),
     );
     expect(await verifyCaptcha(withSecret, 'tok-123', '1.2.3.4', fetchFn)).toBe(true);
     const [url, init] = fetchFn.mock.calls[0]!;
@@ -53,6 +53,18 @@ describe('verifyCaptcha', () => {
       new Response(JSON.stringify({ success: false }), { status: 200 }),
     );
     expect(await verifyCaptcha(withSecret, 'bad-token', undefined, fetchFn)).toBe(false);
+  });
+
+  it('refuses a pass solved on a site that is not Hevalo’s own', async () => {
+    const ours = loadConfig({ NODE_ENV: 'test', TURNSTILE_SECRET: 'ts-secret', APP_BASE_URL: 'https://hevalo.app', CORS_ORIGINS: 'https://preview.example' });
+    const solvedOn = (hostname?: string) =>
+      vi.fn().mockResolvedValue(new Response(JSON.stringify({ success: true, ...(hostname ? { hostname } : {}) }), { status: 200 }));
+    expect(await verifyCaptcha(ours, 'tok', undefined, solvedOn('hevalo.app'))).toBe(true);
+    expect(await verifyCaptcha(ours, 'tok', undefined, solvedOn('admin.hevalo.app'))).toBe(true);
+    expect(await verifyCaptcha(ours, 'tok', undefined, solvedOn('preview.example'))).toBe(true);
+    expect(await verifyCaptcha(ours, 'tok', undefined, solvedOn('hevalo.app.example'))).toBe(false);
+    expect(await verifyCaptcha(ours, 'tok', undefined, solvedOn('hevalo-app.example'))).toBe(false);
+    expect(await verifyCaptcha(ours, 'tok', undefined, solvedOn())).toBe(false);
   });
 
   it('provider outage: fail-closed by default, fail-open when configured', async () => {

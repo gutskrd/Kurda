@@ -41,6 +41,8 @@ describe.skipIf(!ready)('alphabet recordings (integration)', () => {
   let pool: pg.Pool;
   const suffix = Date.now().toString(36);
   const userIds: string[] = [];
+  // The console's code holds for the network it was entered from, so the editors work from where they entered it.
+  const CONSOLE_IP = '10.98.0.9';
   let editor = '';
   let reader = '';
 
@@ -63,7 +65,7 @@ describe.skipIf(!ready)('alphabet recordings (integration)', () => {
     userIds.push(id);
     await pool.query(`UPDATE users SET roles = $2 WHERE id = $1`, [id, roles]);
     const token = res.json().tokens.accessToken as string;
-    if (roles !== '{}') await pass2fa(app, token);
+    if (roles !== '{}') await pass2fa(app, token, CONSOLE_IP);
     return token;
   }
 
@@ -73,7 +75,7 @@ describe.skipIf(!ready)('alphabet recordings (integration)', () => {
       url: `/admin/alphabet/audio?key=${encodeURIComponent(key)}`,
       headers: { authorization: `Bearer ${token}`, 'content-type': type },
       payload: body,
-      remoteAddress: '10.98.0.9',
+      remoteAddress: CONSOLE_IP,
     });
 
   beforeAll(async () => {
@@ -122,6 +124,7 @@ describe.skipIf(!ready)('alphabet recordings (integration)', () => {
       method: 'DELETE',
       url: `/admin/alphabet/audio?key=${encodeURIComponent('kmr:sound:ç')}`,
       headers: { authorization: `Bearer ${editor}` },
+      remoteAddress: CONSOLE_IP,
     });
     expect(del.statusCode).toBe(200);
     const gone = await app.inject({ method: 'GET', url: '/alphabet/audio' });

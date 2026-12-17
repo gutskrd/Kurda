@@ -63,6 +63,10 @@ export const en: EmailLanguage = {
       subject: 'New sign-in to your Hevalo account',
       text: 'Hello {username},\n\nWe noticed a new sign-in to your Hevalo account, on a device it hasn’t been used on before ({time}).\n\nIf this was you, there is nothing to do.\n\nIf it wasn’t, reset your password now (choose “Forgotten your password?” on the sign-in screen). That signs you out on every device.\n\nThe Hevalo team',
     },
+    'session-ended': {
+      subject: 'We signed out one of your devices to keep your Hevalo account safe',
+      text: 'Hello {username},\n\nThe Hevalo sign-in on one of your devices was used from another device ({time}). That can mean someone copied it, so we signed that device out to keep your account safe.\n\nIf that was you, just sign in again.\n\nIf it wasn’t, reset your password now (choose “Forgotten your password?” on the sign-in screen). That signs you out on every device.\n\nThe Hevalo team',
+    },
     'sign-in-attempts': {
       subject: 'Many failed sign-ins to your Hevalo account',
       text: 'Hello {username},\n\nSomeone has tried several wrong passwords for your Hevalo account, so we have paused sign-ins from new devices for a while ({time}). Devices you already use are not affected.\n\nIf this was you, wait a little or reset your password (choose “Forgotten your password?” on the sign-in screen).\n\nIf it wasn’t you, your password hasn’t been changed, but it’s a good idea to choose a new one that you don’t use anywhere else.\n\nThe Hevalo team',

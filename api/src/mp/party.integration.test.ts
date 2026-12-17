@@ -67,7 +67,7 @@ describe.skipIf(!DATABASE_URL || !REDIS_URL)('the party games (integration)', ()
     const user = { id: res.json().user.id as string, token: res.json().tokens.accessToken as string };
     if (roles !== '{}') {
       await pool.query(`UPDATE users SET roles = $2 WHERE id = $1`, [user.id, roles]);
-      await pass2fa(app, user.token, '10.152.250.2');
+      await pass2fa(app, user.token, '10.152.251.1');
     }
     return user;
   };

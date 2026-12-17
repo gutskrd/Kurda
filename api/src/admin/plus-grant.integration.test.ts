@@ -38,7 +38,8 @@ describe.skipIf(!DATABASE_URL)('giving Hevalo+ from the console (integration)', 
     userIds.push(id);
     await pool.query(`UPDATE users SET roles = $2 WHERE id = $1`, [id, roles]);
     const token = res.json().tokens.accessToken as string;
-    if (roles !== '{}') await pass2fa(app, token);
+    // the console is used from the address these calls come from, the test default
+    if (roles !== '{}') await pass2fa(app, token, '127.0.0.1');
     return { token, id };
   }
 

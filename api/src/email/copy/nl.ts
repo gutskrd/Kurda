@@ -63,6 +63,10 @@ export const nl: EmailLanguage = {
       subject: 'Nieuwe aanmelding op je Hevalo-account',
       text: 'Hallo {username},\n\nWe zagen een nieuwe aanmelding op je Hevalo-account, op een apparaat waarop het nog niet eerder is gebruikt ({time}).\n\nWas jij dat? Dan hoef je niets te doen.\n\nWas jij het niet? Stel dan meteen een nieuw wachtwoord in (kies ‘Wachtwoord vergeten?’ op het inlogscherm). Daarmee word je op alle apparaten afgemeld.\n\nHet Hevalo-team',
     },
+    'session-ended': {
+      subject: 'We hebben een van je apparaten afgemeld om je account te beschermen',
+      text: 'Hallo {username},\n\nDe Hevalo-aanmelding van een van je apparaten werd gebruikt op een ander apparaat ({time}). Dat kan betekenen dat iemand die heeft gekopieerd, dus hebben we dat apparaat afgemeld om je account veilig te houden.\n\nWas jij dat? Meld je dan gewoon opnieuw aan.\n\nWas jij het niet? Stel dan meteen een nieuw wachtwoord in (kies ‘Wachtwoord vergeten?’ op het inlogscherm). Daarmee word je op alle apparaten afgemeld.\n\nHet Hevalo-team',
+    },
     'sign-in-attempts': {
       subject: 'Veel mislukte inlogpogingen op je Hevalo-account',
       text: 'Hallo {username},\n\nIemand heeft meerdere keren een verkeerd wachtwoord ingevoerd voor je Hevalo-account. Daarom hebben we inloggen vanaf nieuwe apparaten een tijdje gepauzeerd ({time}). Apparaten die je al gebruikt, merken daar niets van.\n\nWas jij dat? Wacht dan even of stel een nieuw wachtwoord in (kies ‘Wachtwoord vergeten?’ op het inlogscherm).\n\nWas jij het niet? Je wachtwoord is niet gewijzigd, maar het is verstandig een nieuw wachtwoord te kiezen dat je nergens anders gebruikt.\n\nHet Hevalo-team',

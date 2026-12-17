@@ -70,7 +70,7 @@ describe.skipIf(!DATABASE_URL)('typing race (integration)', () => {
     playerId = player.id;
     await pool.query(`UPDATE users SET roles = '{admin,superadmin}' WHERE id = $1`, [admin.id]);
     // every /admin route is behind 2FA now
-    await pass2fa(app, adminToken);
+    await pass2fa(app, adminToken, '10.77.5.5');
   });
 
   afterAll(async () => {

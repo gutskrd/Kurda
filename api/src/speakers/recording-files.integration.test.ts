@@ -126,7 +126,7 @@ describe.skipIf(!DATABASE_URL)('recording files and the Characters lists (integr
     userIds.push(id);
     await pool.query(`UPDATE users SET roles = $2 WHERE id = $1`, [id, roles]);
     const token = res.json().tokens.accessToken as string;
-    if (roles !== '{}') await pass2fa(app, token);
+    if (roles !== '{}') await pass2fa(app, token, '10.95.0.9');
     return token;
   }
 

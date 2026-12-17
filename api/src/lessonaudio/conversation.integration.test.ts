@@ -106,7 +106,7 @@ describe.skipIf(!DATABASE_URL)('conversations (integration)', () => {
     userIds.push(userId);
     await pool.query(`UPDATE users SET roles = $2 WHERE id = $1`, [userId, roles]);
     const token = res.json().tokens.accessToken as string;
-    if (roles !== '{}') await pass2fa(app, token);
+    if (roles !== '{}') await pass2fa(app, token, '10.96.0.9');
     return token;
   }
 
@@ -119,7 +119,7 @@ describe.skipIf(!DATABASE_URL)('conversations (integration)', () => {
       remoteAddress: '10.96.0.9',
     });
   const page = (token: string, query = '') =>
-    app.inject({ method: 'GET', url: `/admin/lesson-audio/conversations/${id}${query}`, headers: { authorization: `Bearer ${token}` } });
+    app.inject({ method: 'GET', url: `/admin/lesson-audio/conversations/${id}${query}`, headers: { authorization: `Bearer ${token}` }, remoteAddress: '10.96.0.9' });
   const authed = (method: 'GET' | 'POST', url: string, payload?: unknown) =>
     app.inject({ method, url, payload: payload as never, headers: { authorization: `Bearer ${learner}` }, remoteAddress: '10.96.0.20' });
 
@@ -177,7 +177,7 @@ describe.skipIf(!DATABASE_URL)('conversations (integration)', () => {
   });
 
   it('asks for every line in the studio, filed under who says it', async () => {
-    const res = await app.inject({ method: 'GET', url: '/admin/lesson-audio', headers: { authorization: `Bearer ${xezoVoice}` } });
+    const res = await app.inject({ method: 'GET', url: '/admin/lesson-audio', headers: { authorization: `Bearer ${xezoVoice}` }, remoteAddress: '10.96.0.9' });
     expect(res.statusCode, res.body).toBe(200);
     const items = (res.json().items as Array<{ key: string; text: string; recorded: boolean; line?: unknown; usedIn: Array<{ lessonId: string }> }>).filter(
       (i) => i.line && i.usedIn.some((u) => u.lessonId === lesson),
@@ -237,7 +237,7 @@ describe.skipIf(!DATABASE_URL)('conversations (integration)', () => {
   it('is only for people who record, and says nothing of a conversation no lesson has', async () => {
     expect((await page(learner)).statusCode).toBe(404);
     expect((await app.inject({ method: 'GET', url: `/admin/lesson-audio/conversations/${id}` })).statusCode).toBe(401);
-    expect((await app.inject({ method: 'GET', url: '/admin/lesson-audio/conversations/nosuch99', headers: { authorization: `Bearer ${xezoVoice}` } })).statusCode).toBe(404);
+    expect((await app.inject({ method: 'GET', url: '/admin/lesson-audio/conversations/nosuch99', headers: { authorization: `Bearer ${xezoVoice}` }, remoteAddress: '10.96.0.9' })).statusCode).toBe(404);
   });
 
   it('gives a learner the conversation with each line’s recording, and grades the question', async () => {

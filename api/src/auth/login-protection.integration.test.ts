@@ -112,7 +112,7 @@ describe.skipIf(!DATABASE_URL)('sign-in protection (integration)', () => {
       const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
       if (url === TURNSTILE_URL) {
         const sent = new URLSearchParams(String(init?.body));
-        return new Response(JSON.stringify({ success: sent.get('response') === GOOD_CAPTCHA }), { status: 200 });
+        return new Response(JSON.stringify({ success: sent.get('response') === GOOD_CAPTCHA, hostname: 'hevalo.app' }), { status: 200 });
       }
       if (url.startsWith(BREACH_RANGE_URL)) {
         if (corpusDown) throw new Error('corpus unreachable');

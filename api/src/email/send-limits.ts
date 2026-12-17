@@ -16,7 +16,7 @@ import { DAILY_KEY_TTL_SEC, utcDay } from '../limits/counters.js';
 export const ESSENTIAL_TEMPLATES: ReadonlySet<string> = new Set(['verify-email', 'verify-email-code', 'password-reset', 'oauth-no-password']);
 
 /** Mail to an account's own address about its security, counted together per address. */
-export const SECURITY_TEMPLATES: ReadonlySet<string> = new Set(['new-sign-in', 'sign-in-attempts', 'password-changed', 'deletion-notice']);
+export const SECURITY_TEMPLATES: ReadonlySet<string> = new Set(['new-sign-in', 'sign-in-attempts', 'session-ended', 'password-changed', 'deletion-notice']);
 
 /** Security mails one address is sent in a day (UTC). */
 export const SECURITY_MAILS_PER_DAY = 5;

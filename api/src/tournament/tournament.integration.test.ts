@@ -54,7 +54,7 @@ describe.skipIf(!DATABASE_URL)('tournament (integration)', () => {
     // a Zêr prize mints Zêr, which is a superadmin's to do, as a balance change is
     await pool.query(`UPDATE users SET roles = '{admin,superadmin}' WHERE id = $1`, [admin.id]);
     // Scheduling a tournament and declaring a winner are staff surface and need the second factor.
-    await pass2fa(app, adminToken);
+    await pass2fa(app, adminToken, '10.60.0.9');
     const staff = await register('staff', '10.60.0.8');
     staffToken = staff.token;
     await pool.query(`UPDATE users SET roles = '{admin}' WHERE id = $1`, [staff.id]);

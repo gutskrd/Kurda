@@ -4,7 +4,7 @@ import { DEV_JWT_SECRET } from '../config/env.js';
 import { setModerationKey } from '../moderation/pseudonym.js';
 import { isCloudflareAddress } from './cloudflare.js';
 import { parseIp } from './ip.js';
-import { networkHashOf, networkKey, siteKey } from './network-key.js';
+import { consoleNetworkHashOf, networkHashOf, networkKey, siteKey } from './network-key.js';
 
 describe('networkKey', () => {
   it('is the address itself for IPv4', () => {
@@ -122,5 +122,23 @@ describe('networkHashOf', () => {
     const before = networkHashOf('203.0.113.7');
     setModerationKey('another-server-secret-that-is-long-enough');
     expect(networkHashOf('203.0.113.7')).not.toBe(before);
+  });
+});
+
+describe('consoleNetworkHashOf', () => {
+  it('holds an IPv4 /24 and an IPv6 /56 together, and nothing wider', () => {
+    expect(consoleNetworkHashOf('203.0.113.7')).toBe(consoleNetworkHashOf('203.0.113.250'));
+    expect(consoleNetworkHashOf('::ffff:203.0.113.9')).toBe(consoleNetworkHashOf('203.0.113.7'));
+    expect(consoleNetworkHashOf('203.0.114.7')).not.toBe(consoleNetworkHashOf('203.0.113.7'));
+    expect(consoleNetworkHashOf('2001:db8:aa:bb01::1')).toBe(consoleNetworkHashOf('2001:db8:aa:bbff::9'));
+    expect(consoleNetworkHashOf('2001:db8:aa:cc00::1')).not.toBe(consoleNetworkHashOf('2001:db8:aa:bb00::1'));
+  });
+
+  it('is a keyed hash that never equals the plain network hash, and null for a non-address', () => {
+    const hash = consoleNetworkHashOf('203.0.113.7')!;
+    expect(hash).not.toContain('203.0.113');
+    expect(hash).not.toBe(networkHashOf('203.0.113.7'));
+    expect(consoleNetworkHashOf('not an address')).toBeNull();
+    expect(consoleNetworkHashOf(undefined)).toBeNull();
   });
 });
