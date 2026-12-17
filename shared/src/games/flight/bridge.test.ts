@@ -60,7 +60,8 @@ describe('readFlightToPage', () => {
   });
 
   it('drops a config with a text missing, a bird no one has, or a direction it does not know', () => {
-    const { help: _help, ...texts } = CONFIG.texts;
+    const texts: Partial<typeof CONFIG.texts> = { ...CONFIG.texts };
+    delete texts.help;
     expect(readFlightToPage(send({ type: 'config', config: { ...CONFIG, texts } }))).toBeNull();
     expect(readFlightToPage(send({ type: 'config', config: { ...CONFIG, bird: 99 } }))).toBeNull();
     expect(readFlightToPage(send({ type: 'config', config: { ...CONFIG, dir: 'up' } }))).toBeNull();
