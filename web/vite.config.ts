@@ -33,8 +33,9 @@ function iconWeights(): Plugin {
   };
 }
 
+const WEB = dirname(fileURLToPath(import.meta.url));
 /** Where the catalogues live, for their front-page slices. */
-const I18N = join(dirname(fileURLToPath(import.meta.url)), 'src', 'i18n');
+const I18N = join(WEB, 'src', 'i18n');
 const FRONT_SLICE = 'virtual:front-catalogue/';
 
 /** Each language's slice of the words the front page draws, `virtual:front-catalogue/<locale>` (src/i18n/slice.ts). */
@@ -67,11 +68,12 @@ function earlyFiles(): Plugin {
     apply: 'build',
     transformIndexHtml: {
       order: 'post',
-      handler(_html, { bundle }) {
-        if (!bundle) return [];
+      handler(_html, { bundle, path }) {
+        // Only the app's shell: Kevok's page for the phone (flight.html) needs none of this.
+        if (!bundle || path !== '/index.html') return [];
         const chunks = Object.values(bundle).filter((c) => c.type === 'chunk');
         const named = (end: string) => chunks.find((c) => c.facadeModuleId?.endsWith(end));
-        const entry = chunks.find((c) => c.isEntry);
+        const entry = chunks.find((c) => c.isEntry && c.facadeModuleId?.endsWith('/index.html'));
         // What the shell already asks for: the entry and the chunks it imports.
         const shell = new Set([entry?.fileName, ...(entry?.imports ?? [])]);
         const filesOf = (chunk: (typeof chunks)[number]): string[] => {
@@ -130,6 +132,8 @@ export default defineConfig(({ command }) => ({
     outDir: 'dist',
     sourcemap: false,
     rollupOptions: {
+      // The app, and Kevok's page that the phone app shows in a web view (src/games/flight/embed.ts).
+      input: { index: join(WEB, 'index.html'), flight: join(WEB, 'flight.html') },
       output: {
         manualChunks: (id: string) => (VENDOR.test(id) ? 'vendor' : undefined),
         // A language's front-page slice is named apart from its whole catalogue, which shares the locale's name.

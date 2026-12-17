@@ -1,0 +1,962 @@
+/*
+ * Kevok's page: the painted flight fills the stage, light frosted controls float over it like thin cloud, and the
+ * panels that open and end a flight rise from below as a bank of cloud. The panels and controls are white in either
+ * theme, so they keep the light scheme's ink and greens (tokens.css) for their words and rings; the one thing to press
+ * wears the app's accent. Only transform, opacity and colour animate, and `.kv-still` (reduce motion) fades instead.
+ */
+.kv {
+  /* the light scheme's ink, lines and greens, for words and rings on white */
+  --kv-ink: #17242b;
+  --kv-ink-2: #2f3e46;
+  --kv-ink-3: #4f616a;
+  --kv-line: #dbe6ed;
+  --kv-line-strong: #c9d8e2;
+  --kv-accent-text: #007433;
+  --kv-focus: #007433;
+  --kv-right: #13843f;
+  --kv-miss: #c0442c;
+  /* the bank of cloud the panels are made of, and the thin cloud of the controls */
+  --kv-cloud-top: #fbfdff;
+  --kv-cloud-low: #eef4f8;
+  --kv-glass-fill: rgba(250, 252, 255, 0.76);
+  --kv-glass-edge: rgba(255, 255, 255, 0.8);
+  /* the land's own colour, under everything while it is painted */
+  --kv-land: #8fa46e;
+  --kv-ease-emphasis: var(--ease-emphasis);
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: var(--app-bg);
+  color: var(--kv-ink);
+  font-family: var(--font-sans);
+  font-size: var(--text);
+  line-height: 1.4;
+  -webkit-font-smoothing: antialiased;
+}
+.kv *,
+.kv *::before,
+.kv *::after {
+  box-sizing: border-box;
+}
+.kv button {
+  font: inherit;
+  color: inherit;
+}
+/* clipped rather than scrolled, so a focused control off the bottom never moves the flight */
+.kv .kv-stage {
+  position: relative;
+  width: min(100%, 440px);
+  height: 100%;
+  margin-inline: auto;
+  overflow: hidden;
+  overflow: clip;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  background: var(--kv-land);
+  isolation: isolate;
+}
+.kv canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.kv .kv-fx {
+  pointer-events: none;
+}
+.kv .kv-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* light from the upper left: a warm sun, slow shafts of light through the haze, and a soft edge to the view */
+.kv .kv-sun {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(80% 50% at 4% 0%, rgba(255, 232, 206, 0.7), rgba(255, 232, 206, 0) 70%);
+  mix-blend-mode: soft-light;
+  transition: opacity 2s ease;
+}
+.kv[dir='rtl'] .kv-sun {
+  background: radial-gradient(80% 50% at 4% 0%, rgba(255, 232, 206, 0.7), rgba(255, 232, 206, 0) 70%);
+}
+.kv .kv-rays {
+  position: absolute;
+  inset: -20%;
+  pointer-events: none;
+  opacity: 0.55;
+  mix-blend-mode: soft-light;
+  background: repeating-linear-gradient(
+    118deg,
+    rgba(255, 248, 236, 0) 0 70px,
+    rgba(255, 248, 236, 0.5) 70px 100px,
+    rgba(255, 248, 236, 0) 100px 190px,
+    rgba(255, 248, 236, 0.32) 190px 205px,
+    rgba(255, 248, 236, 0) 205px 300px
+  );
+  -webkit-mask-image: radial-gradient(90% 70% at 10% 0%, #000, transparent 75%);
+  mask-image: radial-gradient(90% 70% at 10% 0%, #000, transparent 75%);
+  animation: kv-rays 26s linear infinite;
+}
+@keyframes kv-rays {
+  from {
+    background-position: 0 0;
+  }
+  to {
+    background-position: 300px 0;
+  }
+}
+.kv .kv-vignette {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(130% 95% at 50% 42%, rgba(16, 26, 40, 0) 60%, rgba(16, 26, 40, 0.3) 100%);
+}
+
+/* the clouds as buttons: each laid over its painted cloud, clear but for the ring round the one the keyboard is on */
+.kv .kv-choices {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.kv .kv-choice {
+  position: absolute;
+  left: 0;
+  top: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--r-pill);
+  background: transparent;
+  cursor: pointer;
+  pointer-events: auto;
+  -webkit-tap-highlight-color: transparent;
+}
+.kv .kv-choice:disabled {
+  cursor: default;
+  pointer-events: none;
+}
+
+/* the flight's controls: light frosted pills, like thin cloud over the land */
+.kv .kv-glass {
+  background: var(--kv-glass-fill);
+  -webkit-backdrop-filter: blur(16px) saturate(1.4);
+  backdrop-filter: blur(16px) saturate(1.4);
+  border: 1px solid var(--kv-glass-edge);
+  box-shadow: 0 6px 20px rgba(20, 50, 70, 0.12);
+}
+.kv .kv-hud {
+  position: absolute;
+  inset-inline: 0;
+  top: 0;
+  padding: calc(12px + max(var(--kv-top), env(safe-area-inset-top, 0px))) 12px 0;
+  display: grid;
+  gap: 10px;
+  pointer-events: none;
+  transition:
+    opacity 0.5s var(--ease-out),
+    transform 0.5s var(--ease-out);
+}
+.kv .kv-hud.is-away {
+  opacity: 0;
+  transform: translateY(-14px);
+  visibility: hidden;
+  transition:
+    opacity 0.5s var(--ease-out),
+    transform 0.5s var(--ease-out),
+    visibility 0s 0.5s;
+}
+.kv .kv-top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.kv .kv-icon {
+  pointer-events: auto;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  flex: none;
+  border-radius: 50%;
+  color: var(--kv-ink);
+  cursor: pointer;
+  padding: 0;
+}
+.kv .kv-icon svg {
+  width: 20px;
+  height: 20px;
+  fill: currentColor;
+}
+.kv[dir='rtl'] .kv-back svg {
+  transform: scaleX(-1);
+}
+.kv .kv-stones {
+  flex: 1;
+  display: flex;
+  gap: 5px;
+  margin: 0;
+  padding: 0 14px;
+  height: 44px;
+  align-items: center;
+  list-style: none;
+  border-radius: var(--r-pill);
+}
+.kv .kv-stones li {
+  flex: 1;
+  height: 8px;
+  border-radius: var(--r-pill);
+  background: rgba(18, 48, 63, 0.13);
+  transition:
+    background 0.3s var(--ease-out),
+    box-shadow 0.3s;
+}
+.kv .kv-stones li.is-here {
+  background: var(--kv-ink);
+  box-shadow: 0 0 0 3px rgba(18, 48, 63, 0.14);
+}
+.kv .kv-stones li.is-first {
+  background: var(--accent);
+}
+.kv .kv-stones li.is-right {
+  background: color-mix(in srgb, var(--accent) 50%, transparent);
+}
+.kv .kv-stones li.is-missed {
+  background: transparent;
+  box-shadow: inset 0 0 0 2px rgba(18, 48, 63, 0.2);
+}
+.kv .kv-stones li.is-again {
+  background: transparent;
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--accent) 70%, transparent);
+}
+.kv .kv-ask {
+  border-radius: 20px;
+  padding: 12px 18px;
+  display: grid;
+  gap: 2px;
+}
+.kv .kv-word {
+  font-size: var(--text-title);
+  font-weight: 750;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+  transition:
+    opacity 0.25s ease,
+    transform 0.35s var(--ease-emphasis);
+}
+.kv .kv-word.is-out {
+  opacity: 0;
+  transform: translateY(6px);
+}
+.kv .kv-hint {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--kv-ink-2);
+  line-height: 1.4;
+  min-height: 22px;
+  transition: color 0.3s ease;
+}
+.kv .kv-hint svg {
+  width: 16px;
+  height: 16px;
+  fill: currentColor;
+  flex: none;
+}
+.kv .kv-hint {
+  flex-wrap: wrap;
+  column-gap: 6px;
+  row-gap: 0;
+}
+.kv .kv-hint b {
+  font-weight: 750;
+}
+.kv .kv-hint.is-golden {
+  color: var(--kv-accent-text);
+  font-weight: 700;
+}
+/* on a golden cloud the sun and its name lead, and the question's own line follows in the usual ink */
+.kv .kv-hint.is-golden b::after {
+  content: '·';
+  margin-inline-start: 6px;
+}
+.kv .kv-hint.is-golden span {
+  color: var(--kv-ink-2);
+  font-weight: 400;
+}
+.kv .kv-hint.is-right {
+  color: var(--kv-right);
+  font-weight: 700;
+}
+.kv .kv-hint.is-miss {
+  color: var(--kv-miss);
+  font-weight: 700;
+}
+.kv .kv-combo {
+  justify-self: end;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px 6px 9px;
+  border-radius: var(--r-pill);
+  font-weight: 700;
+  opacity: 0;
+  transform: translateY(-6px) scale(0.96);
+  transition:
+    opacity 0.3s var(--ease-out),
+    transform 0.35s var(--ease-spring);
+}
+.kv .kv-combo svg {
+  width: 16px;
+  height: 16px;
+  fill: var(--accent-lip);
+}
+.kv .kv-combo.is-on {
+  opacity: 1;
+  transform: none;
+}
+.kv .kv-help {
+  position: absolute;
+  left: 50%;
+  bottom: calc(26px + max(var(--kv-bottom), env(safe-area-inset-bottom, 0px)));
+  transform: translateX(-50%);
+  max-width: calc(100% - 120px);
+  padding: 10px 16px;
+  border-radius: var(--r-pill);
+  font-weight: 650;
+  text-align: center;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.5s ease;
+}
+.kv .kv-help.is-on {
+  opacity: 1;
+}
+.kv .kv-sound {
+  position: absolute;
+  inset-inline-end: 12px;
+  bottom: calc(24px + max(var(--kv-bottom), env(safe-area-inset-bottom, 0px)));
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity 0.4s ease,
+    visibility 0s 0.4s;
+}
+.kv .kv-sound.is-on {
+  opacity: 1;
+  visibility: visible;
+  transition:
+    opacity 0.4s ease,
+    visibility 0s;
+}
+
+/* today's three goals: a ring waiting to be filled, then the accent check */
+.kv .kv-today {
+  position: absolute;
+  inset-inline: 12px;
+  top: calc(12px + max(var(--kv-top), env(safe-area-inset-top, 0px)));
+  padding: 10px;
+  border-radius: 20px;
+  opacity: 0;
+  transform: translateY(-12px);
+  visibility: hidden;
+  transition:
+    opacity 0.5s var(--ease-out),
+    transform 0.5s var(--ease-out),
+    visibility 0s 0.5s;
+}
+.kv .kv-today.is-on {
+  opacity: 1;
+  transform: none;
+  visibility: visible;
+  transition:
+    opacity 0.5s var(--ease-out) 0.2s,
+    transform 0.5s var(--ease-out) 0.2s,
+    visibility 0s;
+}
+.kv .kv-label {
+  margin: 0 4px 8px;
+  color: var(--kv-ink-3);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.kv .kv-goals {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+.kv .kv-goals li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 34px;
+  padding: 5px 10px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.78);
+  box-shadow: inset 0 0 0 1px var(--kv-line);
+  line-height: 1.25;
+  color: var(--kv-ink-2);
+  font-weight: 650;
+}
+.kv .kv-goals i {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 2px var(--kv-line-strong);
+  display: grid;
+  place-items: center;
+}
+.kv .kv-goals i svg {
+  width: 12px;
+  height: 12px;
+  fill: var(--accent-ink);
+  opacity: 0;
+}
+.kv .kv-goals li.is-done {
+  color: var(--kv-ink);
+  background: color-mix(in srgb, var(--accent) 12%, #ffffff);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 55%, transparent);
+}
+.kv .kv-goals li.is-done i {
+  background: var(--accent);
+  box-shadow: none;
+}
+.kv .kv-goals li.is-done i svg {
+  opacity: 1;
+}
+.kv .kv-goals li.is-new i {
+  animation: kv-pop 0.55s var(--ease-spring) 1.4s both;
+}
+.kv .kv-bird-name {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  padding: 6px 14px;
+  border-radius: var(--r-pill);
+  font-weight: 700;
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  visibility: hidden;
+  transform: translate(-50%, -50%);
+  transition:
+    opacity 0.4s var(--ease-out),
+    visibility 0s 0.4s;
+}
+.kv .kv-bird-name.is-on {
+  opacity: 1;
+  visibility: visible;
+  transition:
+    opacity 0.4s var(--ease-out) 0.3s,
+    visibility 0s;
+}
+.kv .kv-toast {
+  position: absolute;
+  left: 50%;
+  bottom: calc(22px + max(var(--kv-bottom), env(safe-area-inset-bottom, 0px)));
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: calc(100% - 32px);
+  padding: 10px 16px 10px 12px;
+  border-radius: var(--r-pill);
+  font-weight: 700;
+  pointer-events: none;
+  opacity: 0;
+  transform: translate(-50%, 16px) scale(0.96);
+  transition:
+    opacity 0.3s var(--ease-out),
+    transform 0.4s var(--ease-spring);
+}
+.kv .kv-toast.is-on {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+.kv .kv-toast svg {
+  width: 22px;
+  height: 22px;
+  padding: 4px;
+  border-radius: 50%;
+  background: var(--accent);
+  fill: var(--accent-ink);
+  flex: none;
+}
+
+/* the panels that open and end a flight: a bank of cloud rising from below, with the accent on its one main button */
+.kv .kv-sheet {
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0;
+  max-height: calc(100% - max(var(--kv-top), env(safe-area-inset-top, 0px)) - 56px);
+  display: flex;
+  flex-direction: column;
+  color: var(--kv-ink);
+  background: linear-gradient(180deg, var(--kv-cloud-top) 0%, var(--kv-cloud-low) 100%);
+  filter: drop-shadow(0 -6px 16px rgba(24, 56, 80, 0.12));
+  transform: translateY(calc(100% + 64px));
+  visibility: hidden;
+  transition:
+    transform 0.6s var(--ease-emphasis),
+    visibility 0s 0.6s;
+}
+.kv .kv-sheet.is-on {
+  transform: none;
+  visibility: visible;
+  transition:
+    transform 0.6s var(--ease-emphasis),
+    visibility 0s;
+}
+/* its top edge is a row of round cloud tops, in the panel's own white */
+.kv .kv-tops {
+  position: absolute;
+  inset-inline: -12px;
+  top: -34px;
+  height: 52px;
+  pointer-events: none;
+  background:
+    radial-gradient(circle at 4% 100%, var(--kv-cloud-top) 30px, transparent 30.5px),
+    radial-gradient(circle at 18% 100%, var(--kv-cloud-top) 44px, transparent 44.5px),
+    radial-gradient(circle at 34% 100%, var(--kv-cloud-top) 36px, transparent 36.5px),
+    radial-gradient(circle at 50% 100%, var(--kv-cloud-top) 50px, transparent 50.5px),
+    radial-gradient(circle at 66% 100%, var(--kv-cloud-top) 38px, transparent 38.5px),
+    radial-gradient(circle at 82% 100%, var(--kv-cloud-top) 46px, transparent 46.5px),
+    radial-gradient(circle at 97% 100%, var(--kv-cloud-top) 32px, transparent 32.5px);
+}
+.kv .kv-sheet-body {
+  position: relative;
+  display: grid;
+  gap: 16px;
+  padding: 18px 16px calc(18px + max(var(--kv-bottom), env(safe-area-inset-bottom, 0px)));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.kv .kv-head {
+  position: relative;
+  text-align: center;
+}
+.kv .kv-meta {
+  margin: 0;
+  color: var(--kv-accent-text);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.kv .kv-title,
+.kv .kv-score {
+  margin: 4px 0 0;
+  color: var(--kv-ink);
+  font-size: var(--text-title);
+  font-weight: 750;
+  line-height: 1.12;
+  letter-spacing: 0;
+}
+/* the back button sits beside the title, so the meta line above it has the panel's whole width and stays on one line */
+.kv .kv-intro .kv-meta {
+  text-wrap: balance;
+}
+.kv .kv-intro .kv-title {
+  padding-inline: 44px;
+}
+.kv .kv-meaning {
+  margin: 2px 0 0;
+  color: var(--kv-ink-3);
+  font-weight: 650;
+}
+.kv .kv-line {
+  margin: 6px auto 0;
+  max-width: 34ch;
+  color: var(--kv-ink-2);
+  line-height: 1.45;
+}
+.kv .kv-back {
+  position: absolute;
+  inset-inline-start: -4px;
+  /* centred on the title's line: below the meta line (1.4 high) and the title's 4px margin */
+  top: calc(1.4em + 4px + (var(--text-title) * 1.12 - 44px) / 2);
+  background: rgba(18, 48, 63, 0.06);
+  border: 0;
+}
+.kv .kv-levels {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+}
+.kv .kv-levels legend {
+  padding: 0;
+  margin-bottom: 8px;
+  color: var(--kv-ink-3);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.kv .kv-chips {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+.kv .kv-chip {
+  min-height: 52px;
+  padding: 6px 8px;
+  border-radius: var(--r-lg);
+  border: 1px solid var(--kv-line);
+  background: #ffffff;
+  box-shadow: 0 2px 0 var(--kv-line);
+  font-weight: 650;
+  line-height: 1.2;
+  cursor: pointer;
+  transition:
+    transform 0.12s var(--ease-out),
+    box-shadow 0.12s var(--ease-out),
+    border-color 0.12s,
+    background 0.12s;
+}
+.kv .kv-chip:active:not(:disabled) {
+  transform: translateY(2px);
+  box-shadow: 0 0 0 var(--kv-line);
+}
+.kv .kv-chip[aria-pressed='true'] {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 12%, #ffffff);
+  box-shadow: 0 2px 0 var(--accent);
+  font-weight: 750;
+}
+/* a difficulty without enough words yet: shown, quiet, and not to be chosen */
+.kv .kv-chip:disabled {
+  cursor: not-allowed;
+  color: var(--kv-ink-3);
+  background: rgba(255, 255, 255, 0.5);
+  border-style: dashed;
+  box-shadow: none;
+}
+.kv .kv-go {
+  min-height: 58px;
+  padding: 0 20px;
+  border: 0;
+  border-radius: var(--r-pill);
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-weight: 750;
+  cursor: pointer;
+  box-shadow: 0 5px 0 var(--accent-lip);
+  transition:
+    transform 0.12s var(--ease-out),
+    box-shadow 0.12s var(--ease-out),
+    background 0.12s;
+}
+.kv .kv-go:hover:not(:disabled) {
+  background: var(--accent-hover);
+}
+.kv .kv-go:active:not(:disabled) {
+  transform: translateY(3px);
+  box-shadow: 0 2px 0 var(--accent-lip);
+}
+.kv .kv-go:disabled {
+  cursor: progress;
+  opacity: 0.7;
+}
+.kv .kv-ghost {
+  min-height: 52px;
+  padding: 0 16px;
+  border-radius: var(--r-pill);
+  border: 1px solid var(--kv-line-strong);
+  background: #ffffff;
+  color: var(--kv-ink);
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 2px 0 var(--kv-line-strong);
+}
+.kv .kv-ghost:active {
+  transform: translateY(2px);
+  box-shadow: none;
+}
+.kv .kv-trouble-line,
+.kv .kv-trouble-text {
+  margin: 0;
+  color: var(--kv-ink);
+  font-weight: 650;
+  line-height: 1.45;
+  text-align: center;
+}
+.kv .kv-trouble-line[hidden] {
+  display: none;
+}
+.kv .kv-trouble-text {
+  padding-top: 8px;
+}
+/* a ring the keyboard can always find: deep green with a white halo, so it shows on white and on the land alike */
+.kv :focus-visible {
+  outline: 3px solid var(--kv-focus);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 7px rgba(255, 255, 255, 0.92);
+}
+.kv .kv-choice:focus-visible {
+  outline-offset: -3px;
+  box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.92);
+}
+
+/* stars rise one by one; an unearned one stays a quiet outline */
+.kv .kv-stars {
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+  margin: 10px 0 2px;
+}
+.kv .kv-stars svg {
+  width: 46px;
+  height: 46px;
+  fill: #e2ebf1;
+  stroke: #cdd9e2;
+  stroke-width: 6;
+  transition:
+    fill 0.25s ease,
+    stroke 0.25s ease;
+}
+.kv .kv-stars svg:nth-child(2) {
+  width: 58px;
+  height: 58px;
+  margin-top: -10px;
+}
+/* a star is earned, so it wears the app's gold for what is earned */
+.kv .kv-stars svg.is-on {
+  fill: var(--gold);
+  stroke: var(--gold);
+  animation: kv-pop 0.55s var(--ease-spring);
+}
+@keyframes kv-pop {
+  0% {
+    transform: scale(0.4) rotate(-25deg);
+  }
+  60% {
+    transform: scale(1.18) rotate(6deg);
+  }
+  100% {
+    transform: none;
+  }
+}
+.kv .kv-best {
+  margin: 8px auto 0;
+}
+.kv .kv-best:empty,
+.kv .kv-counted:empty {
+  display: none;
+}
+.kv .kv-best svg {
+  width: 16px;
+  height: 16px;
+  fill: currentColor;
+  flex: none;
+}
+.kv .kv-best > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 12px;
+  border-radius: var(--r-pill);
+  background: color-mix(in srgb, var(--accent) 12%, #ffffff);
+  color: var(--kv-accent-text);
+  font-weight: 750;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 55%, transparent);
+}
+.kv .kv-counted {
+  margin: 8px auto 0;
+  max-width: 36ch;
+  color: var(--kv-ink-2);
+  line-height: 1.45;
+}
+.kv .kv-tiles {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+.kv .kv-tiles li {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 2px;
+  padding: 10px 6px;
+  border-radius: var(--r-lg);
+  border: 1px solid var(--kv-line);
+  background: #ffffff;
+  box-shadow: 0 2px 0 var(--kv-line);
+  text-align: center;
+}
+.kv .kv-tiles b {
+  font-size: var(--text-title);
+  font-weight: 800;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+.kv .kv-tiles span {
+  color: var(--kv-ink-3);
+  font-weight: 650;
+  line-height: 1.2;
+}
+.kv .kv-result .kv-goals li {
+  background: #ffffff;
+}
+.kv .kv-result .kv-goals li.is-done {
+  background: color-mix(in srgb, var(--accent) 12%, #ffffff);
+}
+/* the words to practise: each one as it was asked, with its answer */
+.kv .kv-review {
+  border-radius: var(--r-lg);
+  border: 1px solid var(--kv-line);
+  background: #ffffff;
+  overflow: hidden;
+}
+.kv .kv-review p {
+  margin: 0;
+  padding: 10px 16px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--kv-ink-2);
+  font-weight: 650;
+}
+.kv .kv-review p svg {
+  width: 18px;
+  height: 18px;
+  fill: var(--kv-right);
+  flex: none;
+}
+.kv .kv-review ul {
+  list-style: none;
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 0 12px 12px;
+}
+.kv .kv-review li {
+  display: inline-flex;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: var(--r-pill);
+  background: #f3f7fa;
+  box-shadow: inset 0 0 0 1px var(--kv-line);
+  color: var(--kv-ink-2);
+}
+.kv .kv-review li b {
+  color: var(--kv-ink);
+}
+.kv .kv-actions {
+  display: grid;
+  grid-template-columns: 1.4fr 1fr;
+  gap: 10px;
+  align-items: center;
+}
+
+/* the opening scene covers everything while it plays; a tap anywhere, or Skip, jumps to the cloud */
+.kv .kv-film {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+.kv .kv-film.is-on {
+  visibility: visible;
+  pointer-events: auto;
+  cursor: pointer;
+}
+/* Once the scene clears, the first clouds are already under it, so a tap belongs to them. */
+.kv .kv-film.is-on.is-clearing {
+  pointer-events: none;
+  cursor: auto;
+}
+.kv .kv-skip {
+  position: absolute;
+  top: calc(16px + max(var(--kv-top), env(safe-area-inset-top, 0px)));
+  inset-inline-end: 16px;
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: var(--r-pill);
+  font-weight: 700;
+  cursor: pointer;
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity 0.3s var(--ease-out),
+    visibility 0s 0.3s;
+}
+.kv .kv-film.is-on + .kv-skip {
+  opacity: 1;
+  visibility: visible;
+  transition:
+    opacity 0.3s var(--ease-out) 0.5s,
+    visibility 0s;
+}
+.kv .kv-film.is-on.is-clearing + .kv-skip {
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity 0.2s var(--ease-out),
+    visibility 0s 0.2s;
+}
+.kv .kv-loading {
+  position: absolute;
+  inset: 0;
+  background: var(--kv-land);
+  transition: opacity 0.8s ease;
+  pointer-events: none;
+}
+.kv .kv-loading.is-gone {
+  opacity: 0;
+}
+
+/* reduce motion: nothing slides or springs; panels and controls fade in place, and the light holds still */
+.kv.kv-still *,
+.kv.kv-still *::before,
+.kv.kv-still *::after {
+  animation: none !important;
+}
+.kv.kv-still .kv-rays {
+  animation: none;
+}
+.kv.kv-still .kv-sheet {
+  transform: none;
+  opacity: 0;
+  transition:
+    opacity 0.3s ease,
+    visibility 0s 0.3s;
+}
+.kv.kv-still .kv-sheet.is-on {
+  opacity: 1;
+  transition:
+    opacity 0.3s ease,
+    visibility 0s;
+}
+.kv.kv-still .kv-hud.is-away,
+.kv.kv-still .kv-today,
+.kv.kv-still .kv-word.is-out,
+.kv.kv-still .kv-combo {
+  transform: none;
+}
+.kv.kv-still .kv-toast {
+  transform: translate(-50%, 0);
+}
+.kv.kv-still .kv-chip:active:not(:disabled),
+.kv.kv-still .kv-go:active:not(:disabled),
+.kv.kv-still .kv-ghost:active {
+  transform: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .kv .kv-rays {
+    animation: none;
+  }
+}

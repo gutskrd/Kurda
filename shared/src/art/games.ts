@@ -35,6 +35,7 @@ const TONES: Readonly<Record<GameEmblem, string>> = {
   impostor: '#b07a4c',
   'who-am-i': '#2fa7a0',
   quiz: '#e0604f',
+  'cloud-flight': '#4f96d8',
 };
 
 function coverOf(game: GameEmblem): Cover {

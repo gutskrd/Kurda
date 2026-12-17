@@ -58,6 +58,7 @@ const MemoryThief = lazy(() => import('./games/MemoryThief').then((m) => ({ defa
 const HearIt = lazy(() => import('./games/HearIt').then((m) => ({ default: m.HearIt })));
 const PracticeHub = lazy(() => import('./practice/PracticeHub').then((m) => ({ default: m.PracticeHub })));
 const Detective = lazy(() => import('./games/Detective').then((m) => ({ default: m.Detective })));
+const FlightPage = lazy(() => import('./games/flight/FlightPage').then((m) => ({ default: m.FlightPage })));
 const WhoAmI = lazy(() => import('./whoami/WhoAmI').then((m) => ({ default: m.WhoAmI })));
 const Quiz = lazy(() => import('./quiz/Quiz').then((m) => ({ default: m.Quiz })));
 const StoriesLibrary = lazy(() => import('./stories/StoriesLibrary').then((m) => ({ default: m.StoriesLibrary })));
@@ -292,6 +293,20 @@ export function AppRoutes({ location }: { location?: Location } = {}): React.JSX
         <Route path="learn/review/:sessionId" element={<RequireAccount what="gate.what.course"><Review /></RequireAccount>} />
         {/* A test that jumps ahead to a later chapter, from the offer on the path (learn/JumpTest.tsx). */}
         <Route path="learn/jump/:courseId/:unitId" element={<RequireAccount what="gate.what.course"><JumpTest /></RequireAccount>} />
+        {/*
+          * Kevok, a game that fills the screen and draws its own way out (games/flight/FlightPage.tsx). Its small page
+          * loads on a blank screen rather than the lesson's outline, then shows the loader it keeps until the flight is drawn.
+          */}
+        <Route
+          path="games/flight"
+          element={
+            <RequireAccount what="gate.what.play">
+              <Suspense fallback={null}>
+                <FlightPage />
+              </Suspense>
+            </RequireAccount>
+          }
+        />
         {/* Hevalo+, alone on the screen with its own ✕; only while it is on sale, or to look at in development (plus/PlusPage.tsx). */}
         {PLUS_PAGE_OPEN ? <Route path="plus" element={<PlusPage />} /> : null}
       </Route>

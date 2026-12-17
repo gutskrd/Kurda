@@ -1,0 +1,25 @@
+/* Kevok's page (FlightPage.tsx): the whole screen for the flight, which draws everything inside its stage itself. */
+.flight-page {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  background: var(--app-bg);
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+/* the stage stays a phone's width on a wide screen, so the flight reads the same on every device */
+.flight-page__stage {
+  position: relative;
+  width: min(100%, 480px);
+  height: 100%;
+  margin-inline: auto;
+}
+/* the deer loader until the flight is drawn, or the way back when it cannot be fetched */
+.flight-page__over {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  padding: var(--space-6);
+  background: var(--app-bg);
+}

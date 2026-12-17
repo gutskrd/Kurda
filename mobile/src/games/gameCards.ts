@@ -23,6 +23,7 @@ export const GAME_MEANING: Partial<Record<GameEmblem, TranslationKey>> = {
   impostor: 'games.impostor.meaning',
   'who-am-i': 'games.whoAmI.meaning',
   quiz: 'games.quiz.meaning',
+  'cloud-flight': 'games.flight.meaning',
 };
 
 /** One way into a game: the screen it opens, and what its button says. */

@@ -106,6 +106,7 @@ const MEANING: Partial<Record<GameEmblem, MessageKey>> = {
   impostor: 'games.impostor.meaning',
   'who-am-i': 'games.whoAmI.meaning',
   quiz: 'games.quiz.meaning',
+  'cloud-flight': 'games.flight.meaning',
 };
 
 /** What a game's name means in the reader's language, or null when there is nothing to add. */

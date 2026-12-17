@@ -35,7 +35,7 @@ export const PIGEON_POSES: readonly PigeonPose[] = ['perched', 'blink', 'happy',
 /** What the dark parts are taken toward: a night violet, never black; wing tips and tail use a quieter near-charcoal. */
 const DUSK = '#1d1838';
 const CHARCOAL = '#221e2c';
-const PUPIL = '#1d1238';
+const PUPIL = '#141a2c';
 /** The inside of an open beak: soft pink, never a dark hole. */
 const MOUTH = '#e8868e';
 const RING = '#ee8a5f';
@@ -725,12 +725,13 @@ export function pigeonShadow(dr: Drawing, pose: PigeonPose = 'perched', letter =
 }
 
 /**
- * A pigeon about its feet at 0,0, facing right (the caller mirrors it to face left). `letter` puts a letter in its beak,
+ * A pigeon about its feet at 0,0, facing right (the caller mirrors it to face left), of a kind by name, a colour to dye
+ * the grey's markings in, or plumage of its own. `letter` puts a letter in its beak,
  * except in poses that hold none. Standing or asleep it casts its shadow (`pigeonShadow`) unless `shadow` is false, for
  * an app that lays the shadow on the sill itself.
  */
-export function pigeon(dr: Drawing, kind: string, pose: PigeonPose = 'perched', letter = false, shadow = true): void {
-  const p = plumage(kind);
+export function pigeon(dr: Drawing, kind: string | Plumage, pose: PigeonPose = 'perched', letter = false, shadow = true): void {
+  const p = typeof kind === 'string' ? plumage(kind) : kind;
   const flying = pose === 'wings-up' || pose === 'wings-down';
   if (!flying && shadow) pigeonShadow(dr, pose, letter);
   const holding = pigeonHolds(pose, letter);

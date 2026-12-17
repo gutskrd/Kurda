@@ -6,13 +6,14 @@ import type { HueName } from '../hues.js';
 import type { PlayGame } from '../play.js';
 
 /** The games that have a cover, by their Games page names. */
-export const GAME_EMBLEMS = ['peyvok', 'rhyme', 'race', 'memory-thief', 'detective', 'last-letter', 'impostor', 'who-am-i', 'quiz'] as const;
+export const GAME_EMBLEMS = ['peyvok', 'rhyme', 'race', 'memory-thief', 'detective', 'last-letter', 'impostor', 'who-am-i', 'quiz', 'cloud-flight'] as const;
 export type GameEmblem = (typeof GAME_EMBLEMS)[number];
 
 /**
  * Each game's stamp hue (shared `hues.ts`): the one nearest its page tint, so a game has one colour on its stamp and its
- * page, and no two games share one. The cover must also stand out on the deep night paper, which rules out some pairs
- * (the thief's night sky is lost on indigo).
+ * page. The cover must also stand out on the deep night paper, which rules out some pairs (the thief's night sky is lost
+ * on indigo). There are nine hues for ten games: Kevok, played only alone and so never on an invite, shares the
+ * detective's blue; every game played with friends keeps a hue of its own for its invites.
  */
 export const HUE_OF: Readonly<Record<GameEmblem, HueName>> = {
   peyvok: 'green',
@@ -24,6 +25,7 @@ export const HUE_OF: Readonly<Record<GameEmblem, HueName>> = {
   impostor: 'violet',
   'who-am-i': 'teal',
   quiz: 'red',
+  'cloud-flight': 'blue',
 };
 
 export function isGameEmblem(v: unknown): v is GameEmblem {

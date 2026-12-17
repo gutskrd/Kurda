@@ -1021,7 +1021,7 @@ describe('the word sets’ pictures', () => {
 
 describe('the games’ emblems', () => {
   // every game Learn's Games page can list: the three with pages of their own, and the registry's games
-  const LISTED = ['peyvok', 'rhyme', 'race', 'memory-thief', 'detective', 'last-letter', 'impostor', 'who-am-i', 'quiz'];
+  const LISTED = ['peyvok', 'rhyme', 'race', 'memory-thief', 'detective', 'last-letter', 'impostor', 'who-am-i', 'quiz', 'cloud-flight'];
 
   it('draws a valid, self-contained emblem for every game, small and large', () => {
     for (const size of [40, 84, 148]) for (const game of GAME_EMBLEMS) checkSvg(gameEmblemSvg({ game, size }), size);
@@ -1156,10 +1156,13 @@ describe('the games’ emblems', () => {
     expect(new Set(tones).size).toBe(GAME_EMBLEMS.length);
   });
 
-  it('prints every game’s stamp in a hue of its own', () => {
+  it('prints every game’s stamp in a hue, each but Kevok in one of its own', () => {
     const hues = GAME_EMBLEMS.map((game) => gameEmblemHue(game));
     for (const hue of hues) expect(isHueName(hue)).toBe(true);
-    expect(new Set(hues).size).toBe(GAME_EMBLEMS.length);
+    // Kevok is only ever played alone, so it is never on an invite and may share a hue; every other game keeps its own
+    expect(Object.values(PLAY_GAME_EMBLEM)).not.toContain('cloud-flight');
+    const own = GAME_EMBLEMS.filter((game) => game !== 'cloud-flight').map((game) => gameEmblemHue(game));
+    expect(new Set(own).size).toBe(own.length);
     expect(() => gameEmblemHue('toString' as never)).toThrow(RangeError);
   });
 

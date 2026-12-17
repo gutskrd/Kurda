@@ -11,6 +11,7 @@ import { GAME_NAMES } from '../games/names.js';
 import { dab, dot, fill, form, line, ring, rr, tones, turned, type Tones } from './cutout.js';
 import type { Cover, Key, Part } from './game-acting.js';
 import { CARD_RIM, DEER_CARD, headOnCard, type CardFace } from './impostor.js';
+import { PIGEON_KINDS, pigeon, type Plumage } from './pigeon.js';
 import { songbird } from './songbird.js';
 import { letter, letterWidth, oval } from './ink.js';
 import { Drawing, n, tint } from './svg.js';
@@ -589,6 +590,82 @@ const quiz: Cover = {
   ],
 };
 
+// ───────────────────────────────────────────────────────────── Kevok
+
+const FLIGHT_SKY = '#5fa4e0';
+/** A cloud the pigeon passes, pale with the sky behind it. */
+const CLOUD: Tones = { light: '#ffffff', base: tint(FLIGHT_SKY, 0.78), shade: tint(FLIGHT_SKY, 0.42) };
+/** The cloud with the right answer once the pigeon reaches it: warm cream in the sun, never yellow. */
+const SUNLIT: Tones = { light: '#fffdf8', base: '#fff3e2', shade: '#e9bf96' };
+/** The grey pen pal pigeon with slate darks and a teal and blue sheen, as the game's own bird is drawn. */
+const SLATE_DARK = '#1e2328';
+const FLIER: Plumage = { ...PIGEON_KINDS.grey, tips: SLATE_DARK, jaw: SLATE_DARK, stripes: [SLATE_DARK, 0.62], flecks: ['#70b8a0', '#4f9fc8', SLATE_DARK], band: SLATE_DARK };
+/** Where the pigeon's feet are when it rests, and its size. */
+const FLIER_AT = [42, 106] as const;
+const FLIER_SCALE = 1.5;
+
+/** A flat-bottomed cloud of three puffs, `w` wide with its base at (x, y). */
+function cloud(x: number, y: number, w: number): string {
+  const k = w / 48;
+  const p = (dx: number, dy: number): string => `${n(x + dx * k)} ${n(y + dy * k)}`;
+  return `M${p(6, 0)}C${p(-2, 0)} ${p(-2, -14)} ${p(8, -14)}C${p(8, -24)} ${p(20, -28)} ${p(26, -22)}C${p(30, -32)} ${p(46, -30)} ${p(46, -18)}C${p(54, -18)} ${p(56, 0)} ${p(46, 0)}Z`;
+}
+
+/** The cloud ahead, with the word the pigeon flies to: roj (sun, day). */
+function wordCloud(dr: Drawing, face: Tones): void {
+  form(dr, cloud(64, 50, 52), face, 2.8, 1.6);
+  const h = 11;
+  const gap = 2;
+  const left = 92 - (3 * letterWidth(h) + 2 * gap) / 2;
+  for (const [i, ch] of [...'ROJ'].entries()) write(dr, ch, left + i * (letterWidth(h) + gap), 31, h, INK, 2.3);
+}
+
+/**
+ * Kevok: the grey pigeon in a blue sky. It dips, beats up to the cloud with the word on it, roj, and the cloud lights
+ * warm in the sun as it arrives; then it glides back down to rest while a far cloud drifts by.
+ */
+const flight: Cover = {
+  title: GAME_NAMES['cloud-flight'],
+  loopMs: 5400,
+  parts: [
+    {
+      draw: (dr) => {
+        ground(dr, FLIGHT_SKY, [56, 62, 52]);
+        form(dr, cloud(72, 114, 44), CLOUD, 2.2, 1.4);
+      },
+    },
+    {
+      draw: (dr) => form(dr, cloud(6, 32, 32), CLOUD, 2, 1.2),
+      pivot: [22, 26],
+      keys: [[0, {}], [0.12, {}, 'hold'], [0.5, { x: 6 }, 'inOut'], [0.88, { x: 0 }, 'inOut'], [1, {}, 'hold']],
+    },
+    { draw: (dr) => wordCloud(dr, CLOUD) },
+    {
+      draw: (dr) => wordCloud(dr, SUNLIT),
+      pivot: [92, 38],
+      keys: popsIn(0.45),
+    },
+    {
+      draw: (dr) => placed(dr, FLIER_AT[0], FLIER_AT[1], 0, FLIER_SCALE, () => pigeon(dr, FLIER, 'wings-up', false, false)),
+      pivot: [FLIER_AT[0], FLIER_AT[1] - 24],
+      keys: [
+        [0, {}],
+        [0.12, {}, 'hold'],
+        [0.2, { y: 3, r: 4 }, 'out'],
+        // two beats on the way up: the body gives a little with each
+        [0.27, { x: 3, y: -2, r: -2, sy: 0.94 }, 'inOut'],
+        [0.33, { x: 6, y: -6, r: -4, sy: 1 }, 'inOut'],
+        [0.38, { x: 9, y: -10, r: -5, sy: 0.95 }, 'inOut'],
+        [0.43, { x: 10, y: -12, r: -5, sy: 1 }, 'out'],
+        [0.48, { s: 1.05 }, 'back'],
+        [0.54, { s: 1 }, 'inOut'],
+        [0.84, { x: 0, y: 0, r: 0 }, 'inOut'],
+        [1, {}, 'hold'],
+      ],
+    },
+  ],
+};
+
 /** Every game's cover, by its Games page name. */
 export const COVERS = {
   peyvok,
@@ -600,4 +677,5 @@ export const COVERS = {
   impostor,
   'who-am-i': whoAmI,
   quiz,
+  'cloud-flight': flight,
 } as const satisfies Record<string, Cover>;
