@@ -16,7 +16,7 @@ one-person business can carry yet, Hevalo is closed there instead of half-follow
 
 Jersey, Guernsey and the Isle of Man are not part of the United Kingdom and stay open.
 
-Russia and Turkey stay open on purpose. EU sanctions on Russia reach its government and companies, not private learners; sell nothing to Russian organisations. Turkey's under-15 rule needs the e-Devlet age token, which a provider can check only once the Presidency of Cybersecurity shares its technical guide; Hevalo is asking for it and builds the check when it arrives.
+Russia and Turkey stay open on purpose. EU sanctions on Russia reach its government and companies, not private learners; sell nothing to Russian organisations. Turkey's under-15 rule needs the e-Devlet age token, which a provider can check only once the Presidency of Cybersecurity shares its technical guide; Hevalo will ask for the guide later and builds the check once it has it.
 
 ## What closed means
 
