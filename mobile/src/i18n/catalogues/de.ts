@@ -829,6 +829,7 @@ export const de: Catalog = {
   'guide.register.age.question': 'Wie alt bist du?',
   'guide.register.age.says': 'Dein Alter bestimmt, wer dich finden und dir schreiben kann und an wen deine Briefe gehen.',
   'guide.register.age.required': 'Wähle dein Alter auf dem Lineal, um weiterzumachen.',
+  'guide.register.age.store': 'Laut dem App-Store-Konto deines Handys bist du jünger als {limit}. Wähle dein echtes Alter, um weiterzumachen.',
   'guide.register.month.question': 'Und in welchem Monat?',
   'guide.register.month.says': 'Der Monat, in dem du geboren bist, damit dein Alter immer stimmt. Gespeichert werden nur Monat und Jahr.',
   'guide.register.month.required': 'Wähle einen Monat, um weiterzumachen.',

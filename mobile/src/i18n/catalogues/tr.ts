@@ -829,6 +829,7 @@ export const tr: Catalog = {
   'guide.register.age.question': 'Kaç yaşındasın?',
   'guide.register.age.says': 'Yaşın, seni kimlerin bulup sana yazabileceğini ve mektuplarının kime gideceğini belirler.',
   'guide.register.age.required': 'Devam etmek için cetvelde yaşını seç.',
+  'guide.register.age.store': 'Telefonunun uygulama mağazası hesabına göre {limit} yaşından küçüksün. Devam etmek için gerçek yaşını seç.',
   'guide.register.month.question': 'Peki hangi ay?',
   'guide.register.month.says': 'Doğduğun ay, yaşın hep doğru olsun diye. Yalnızca ay ve yıl saklanır.',
   'guide.register.month.required': 'Devam etmek için bir ay seç.',

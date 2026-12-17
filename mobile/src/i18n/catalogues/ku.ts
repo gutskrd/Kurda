@@ -831,6 +831,7 @@ export const ku: Catalog = {
   'guide.register.age.question': 'Tu çend salî yî?',
   'guide.register.age.says': 'Temenê te diyar dike ka kî dikare te bibîne û ji te re binivîse, û nameyên te diçin ba kê.',
   'guide.register.age.required': 'Temenê xwe hilbijêre da ku em berdewam bikin.',
+  'guide.register.age.store': 'Li gorî tomara firoşgeha sepanan a telefona te, tu ji {limit} salî biçûktir î. Temenê xwe yê rast hilbijêre da ku em berdewam bikin.',
   'guide.register.month.question': 'Û kîjan meh?',
   'guide.register.month.says': 'Meha ku tu tê de ji dayik bûyî, da ku temenê te her dem rast be. Tenê meh û sal tên tomarkirin.',
   'guide.register.month.required': 'Mehekê hilbijêre da ku em berdewam bikin.',

@@ -828,6 +828,7 @@ export const ar: Catalog = {
   'guide.register.age.question': 'كم عمرك؟',
   'guide.register.age.says': 'يحدّد عمرك من يمكنه العثور عليك ومراسلتك، وإلى من تذهب رسائلك.',
   'guide.register.age.required': 'حدّد عمرك على المسطرة للمتابعة.',
+  'guide.register.age.store': 'يشير حساب متجر التطبيقات في هاتفك إلى أن عمرك أقل من {limit} عامًا. حدّد عمرك الحقيقي للمتابعة.',
   'guide.register.month.question': 'وفي أي شهر؟',
   'guide.register.month.says': 'الشهر الذي وُلدت فيه، ليبقى عمرك صحيحًا دائمًا. لا نحفظ إلا الشهر والسنة.',
   'guide.register.month.required': 'اختر شهرًا للمتابعة.',

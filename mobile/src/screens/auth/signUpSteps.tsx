@@ -14,6 +14,7 @@ import { MonthChips } from '../../auth/guide/MonthChips';
 import { PasswordStrengthMeter } from '../../auth/guide/PasswordStrength';
 import { AnswerSummary } from '../../auth/guide/AnswerSummary';
 import { birthYearFrom } from '../../auth/guide/age';
+import { checkAgeWithStore } from '../../auth/storeAge';
 import { checkUsername } from '../../username/validate';
 import { UsernameStepField } from '../../username/UsernameStepField';
 import { LinkText } from './AuthForm';
@@ -86,6 +87,8 @@ export function useSignUpSteps({
       question: t('guide.register.age.question'),
       says: t('guide.register.age.says'),
       check: () => (age === null ? t('guide.register.age.required') : null),
+      // Never older than the phone's app store account says.
+      commit: () => checkAgeWithStore(age, (limit) => t('guide.register.age.store', { limit })),
       render: (tools) => (
         <AgeRuler
           value={age}

@@ -11,6 +11,7 @@ import type { FlowStep } from '../../auth/guide/StepFlow';
 import { SkyFlow } from '../../welcome/SkySheet';
 import { WaysOut } from '../../auth/guide/WaysOut';
 import { birthYearFrom } from '../../auth/guide/age';
+import { checkAgeWithStore } from '../../auth/storeAge';
 import { useConfirmDelete } from '../../auth/useConfirmDelete';
 import { useI18n } from '../../i18n/I18nContext';
 import { heldJourney, releaseJourney } from '../../onboarding/journey';
@@ -55,6 +56,8 @@ export function BirthDatePromptScreen() {
       question: t('guide.register.age.question'),
       says: t('guide.register.age.says'),
       check: () => (age === null ? t('guide.register.age.required') : null),
+      // Never older than the phone's app store account says.
+      commit: () => checkAgeWithStore(age, (limit) => t('guide.register.age.store', { limit })),
       render: (tools) => (
         <AgeRuler
           value={age}

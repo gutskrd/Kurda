@@ -28,11 +28,25 @@ by the account holder.
   a new Apple Account's age category is given to apps through Apple's age-range
   framework, and the law there puts duties on the app as well as on the store:
   read the age category, and ask a parent through the store before a
-  significant change for a minor. Hevalo 1.1.0 does not read it. Until it does,
-  leave the United States out of the countries the app is offered in (section
-  2, Availability), and Brazil too, where Apple applies new age rules of its
-  own (its notice of 24 February 2026). Reading it is one native module this app's SDK already offers
-  (`expo-age-range`) and an entitlement on the App ID, for a later version.
+  significant change for a minor. The app reads it (`expo-age-range`,
+  `mobile/src/auth/storeAge.ts`): where the store shares it, the age step of
+  sign-up, of a guest's account and of the birth month prompt asks for the
+  account's range once and takes no age above it. Android does this as built.
+  On iPhone it also needs the entitlement, which the build service cannot
+  switch on by itself, so it goes in only once the App ID has it:
+  1. **owner**: Apple Developer → Certificates, Identifiers & Profiles →
+     Identifiers → `app.hevalo.mobile` → tick **Declared Age Range** → Save.
+  2. Add `"com.apple.developer.declared-age-range": true` to
+     `ios.entitlements` in `mobile/app.json`. If the next build says the
+     provisioning profile lacks it, remove the App Store profile with
+     `npx eas-cli credentials` and build again, which makes a new one.
+
+  Asking a parent before a significant change for a minor is not built yet
+  (Apple's significant update and parental consent, Play's significant change
+  status). Until it is, and the entitlement is on, leave the United States out
+  of the countries the app is offered in on both stores (section 2,
+  Availability, and section 8), and Brazil too, where Apple applies new age
+  rules of its own (its notice of 24 February 2026).
 
 ## 1. Accounts and agreements (owner)
 
@@ -349,7 +363,8 @@ much of what the App Store does, in its own words.
       profiles make Hevalo an app for children as well as older people.
 - [ ] The privacy policy address, the same as on iOS.
 - [ ] **Countries / regions** (Production → Countries / regions): every one
-      but the **United Kingdom** ([`../privacy/regions.md`](../privacy/regions.md)).
+      but the **United Kingdom** ([`../privacy/regions.md`](../privacy/regions.md)),
+      and for now the **United States** and **Brazil** (section 0).
 - [ ] A closed test first: Play asks new personal accounts for twelve testers
       over fourteen days before production; an organisation account can go to
       production straight away, but one internal test round on real Android
