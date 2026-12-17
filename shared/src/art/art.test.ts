@@ -180,7 +180,7 @@ import {
 import { LETTER_BIRDS } from '../letters.js';
 import { letterPaperSvg } from './letter-paper.js';
 import { WORD_PICTURES, WORD_PICTURE_IDS, wordPictureSvg, type WordPictureId } from './word-pictures.js';
-import { detectiveSuspectSvg } from './suspects.js';
+import { detectiveStrangerSvg, detectiveSuspectSvg } from './suspects.js';
 import { DETECTIVE_SUSPECT_ICONS, type DetectiveSuspectIcon } from '../games/detective/rules.js';
 import { VALLEY, warm } from './valley.js';
 import { WORD_PICTURES as SHARED_WORD_PICTURES, wordPictureSvg as sharedWordPictureSvg } from '../index.js';
@@ -3190,6 +3190,27 @@ describe('the suspect pictures', () => {
     expect(() => detectiveSuspectSvg({ icon: 'dragon' as DetectiveSuspectIcon })).toThrow(RangeError);
     expect(() => detectiveSuspectSvg({ icon: 'toString' as DetectiveSuspectIcon })).toThrow(RangeError);
     for (const size of [0, -4, Number.NaN]) expect(() => detectiveSuspectSvg({ icon: 'bees', size })).toThrow(RangeError);
+  });
+
+  it('draws a stranger in a coat of their own, flat, the same every time, holding a blank name card', () => {
+    const seeds = ['ferhad', 'dapir', 'kawa', 'bisar', 'ajovan', 'baran', 'zelal', 'roj'];
+    for (const seed of seeds) {
+      checkSvg(detectiveStrangerSvg({ seed, size: 72, title: seed }), 72);
+      const svg = detectiveStrangerSvg({ seed });
+      expect(svg, seed).toBe(detectiveStrangerSvg({ seed }));
+      expect(parse(svg).attrs['aria-hidden'], seed).toBe('true');
+      expect(svg, seed).not.toMatch(/Gradient|filter|mask|clip-path|clipPath|url\(/);
+      expect(svg.length, seed).toBeLessThan(2 * 1024);
+      walk(parse(svg), (e) => {
+        for (const k of ['fill', 'stroke'] as const) {
+          const v = e.attrs[k];
+          if (v !== undefined) expect(v, `${seed} ${k}`).toMatch(/^(#[0-9a-f]{6}|none)$/);
+        }
+      });
+    }
+    // strangers on one board are told apart by more than their initial
+    expect(new Set(seeds.map((seed) => detectiveStrangerSvg({ seed }))).size).toBeGreaterThan(4);
+    for (const size of [0, -4, Number.NaN]) expect(() => detectiveStrangerSvg({ seed: 'x', size })).toThrow(RangeError);
   });
 });
 

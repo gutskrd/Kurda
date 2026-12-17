@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   characterSvg,
+  detectiveStrangerSvg,
   detectiveSuspectSvg,
   dialectDirection,
   isDetectiveSuspectIcon,
@@ -15,7 +16,7 @@ import {
 } from '@kurda/shared';
 import { useAuth } from '../auth/AuthProvider';
 import { Button } from '../components/Button';
-import { AccuseIcon, HintIcon, MailIcon, NoteIcon, NotebookIcon, OverheardIcon, PinIcon, StatementIcon, UserIcon } from '../components/icons';
+import { AccuseIcon, CheckIcon, EyeIcon, HelpIcon, HintIcon, MailIcon, NoteIcon, NotebookIcon, OverheardIcon, StatementIcon } from '../components/icons';
 import { useI18n, useT } from '../i18n/I18nProvider';
 import type { MessageKey } from '../i18n/en';
 import { describeError } from '../lib/api';
@@ -25,9 +26,10 @@ import { useAvailability, useGameDialect } from './soloRounds';
 import './detective.css';
 
 /**
- * Detective (/app/games/detective). A case board holds the case file, the suspects' portraits (app characters or a
- * silhouette) and pinned evidence in Kurdish only, its meaning hidden until found. Beside it are the current question
- * and a notebook of deductions with their proof; on a phone the question comes first.
+ * Detective (/app/games/detective), staged as a detective's room: the case file in a folder, a cork board with the
+ * suspects' mugshots (app characters, the animal or thing they are, or a stranger's silhouette) and pinned evidence in
+ * Kurdish only, its meaning hidden until found. Beside it are the question on an index card and a notebook of
+ * deductions with their proof; on a phone the question comes first.
  *
  * A card's meaning is revealed by the deduction it proves or by spending one of the case's few hints, which the board
  * counts. A wrong first try marks cards to reread. The verdict sits under the question (`feedbackInRound`). The last
@@ -56,32 +58,33 @@ const KIND_ICON: Record<EvidenceKind, (p: { size?: number }) => React.JSX.Elemen
 };
 
 /**
- * A suspect's portrait: the character who plays them, the animal or thing they are (drawn for light and dusk, the
- * stylesheet showing the page's one), or a plain silhouette with their initial. An icon this build cannot draw is a person.
+ * A suspect's mugshot against the lineup wall: the character who plays them, the animal or thing they are (drawn for
+ * light and dusk, the stylesheet showing the page's one), or a stranger in their own coat holding a card with their
+ * initial. An icon this build cannot draw is a stranger. A fluid one fills the photo it sits in.
  */
-function Portrait({ suspect, size = 64 }: { suspect: Pick<Suspect, 'id' | 'name' | 'portrait' | 'icon'>; size?: number }): React.JSX.Element {
+function Portrait({ suspect, size = 64, fluid = false }: { suspect: Pick<Suspect, 'id' | 'name' | 'portrait' | 'icon'>; size?: number; fluid?: boolean }): React.JSX.Element {
   const { id, name, portrait, icon } = suspect;
   const art = useMemo(() => {
     if (portrait) return { face: { __html: characterSvg(portrait, { crop: 'head', width: size, idPrefix: `dt-${id}`, title: name }) } };
-    if (!isDetectiveSuspectIcon(icon)) return null;
+    if (!isDetectiveSuspectIcon(icon)) return { stranger: { __html: detectiveStrangerSvg({ seed: id, size, idPrefix: `dt-${id}-s` }) } };
     return {
       light: { __html: detectiveSuspectSvg({ icon, size, idPrefix: `dt-${id}-l` }) },
       dark: { __html: detectiveSuspectSvg({ icon, dark: true, size, idPrefix: `dt-${id}-d` }) },
     };
   }, [portrait, icon, id, name, size]);
-  const box = { width: size, height: size };
-  if (art && 'face' in art) return <span className="dt-portrait" style={box} aria-hidden dangerouslySetInnerHTML={art.face} />;
-  if (art)
+  const box = fluid ? undefined : { width: size, height: size };
+  if ('face' in art) return <span className="dt-portrait dt-portrait--face" style={box} aria-hidden dangerouslySetInnerHTML={art.face} />;
+  if ('stranger' in art)
     return (
-      <span className="dt-portrait dt-portrait--icon" style={box} aria-hidden data-icon={icon}>
-        <span className="dt-icon is-light" dangerouslySetInnerHTML={art.light} />
-        <span className="dt-icon is-dark" dangerouslySetInnerHTML={art.dark} />
+      <span className="dt-portrait dt-portrait--plain" style={box} aria-hidden>
+        <span className="dt-stranger" dangerouslySetInnerHTML={art.stranger} />
+        <span className="dt-initial">{[...name][0] ?? ''}</span>
       </span>
     );
   return (
-    <span className="dt-portrait dt-portrait--plain" style={box} aria-hidden>
-      <UserIcon size={Math.round(size * 0.55)} />
-      <span className="dt-initial">{[...name][0] ?? ''}</span>
+    <span className="dt-portrait dt-portrait--icon" style={box} aria-hidden data-icon={icon}>
+      <span className="dt-icon is-light" dangerouslySetInnerHTML={art.light} />
+      <span className="dt-icon is-dark" dangerouslySetInnerHTML={art.dark} />
     </span>
   );
 }
@@ -123,11 +126,12 @@ function useBoard(round: Round): { board: Board | null; spend: (evidence?: strin
 
 /** A player's private note on a suspect while reading, kept for the round. */
 type SuspectNote = 'innocent' | 'suspicious' | 'unsure';
-const SUSPECT_NOTES: ReadonlyArray<{ id: SuspectNote; key: MessageKey }> = [
-  { id: 'innocent', key: 'games.detective.notes.innocent' },
-  { id: 'suspicious', key: 'games.detective.notes.suspicious' },
-  { id: 'unsure', key: 'games.detective.notes.unsure' },
+const SUSPECT_NOTES: ReadonlyArray<{ id: SuspectNote; key: MessageKey; Glyph: (p: { size?: number }) => React.JSX.Element }> = [
+  { id: 'innocent', key: 'games.detective.notes.innocent', Glyph: CheckIcon },
+  { id: 'suspicious', key: 'games.detective.notes.suspicious', Glyph: EyeIcon },
+  { id: 'unsure', key: 'games.detective.notes.unsure', Glyph: HelpIcon },
 ];
+const NOTE_KEY = Object.fromEntries(SUSPECT_NOTES.map((n) => [n.id, n.key])) as Record<SuspectNote, MessageKey>;
 
 /** The player's marks on the suspects, kept in this tab only, since they are notes and never sent. */
 function useSuspectNotes(caseKey: string): [Record<string, SuspectNote>, (suspect: string, note: SuspectNote) => void] {
@@ -177,42 +181,62 @@ function CaseFile({
   return (
     <section className="dt-board" aria-labelledby="dt-board-title">
       <h2 id="dt-board-title" className="dt-board-title">
-        {t('games.detective.board')}
+        <span className="dt-plate">{t('games.detective.board')}</span>
       </h2>
-      <h3 className="dt-section">{t('games.detective.suspects')}</h3>
-      <p className="dt-muted dt-notes-hint">{t('games.detective.notes.hint')}</p>
+      <h3 className="dt-section">
+        <span className="dt-label">{t('games.detective.suspects')}</span>
+      </h3>
+      <p className="dt-notes-hint">{t('games.detective.notes.hint')}</p>
       <ul className="dt-suspects">
-        {board.suspects.map((s) => (
-          <li key={s.id} className={`dt-suspect${notes[s.id] ? ` is-${notes[s.id]}` : ''}`}>
-            <Portrait suspect={s} />
-            <span className="dt-suspect-name">{s.name}</span>
-            <span className="dt-suspect-about">{meaningIn(s.about, locale) ?? s.about.en}</span>
-            <span className="dt-notes" role="group" aria-label={t('games.detective.notes.label', { name: s.name })}>
-              {SUSPECT_NOTES.map((n) => (
-                <button
-                  key={n.id}
-                  type="button"
-                  className={`dt-note is-${n.id}${notes[s.id] === n.id ? ' is-on' : ''}`}
-                  aria-pressed={notes[s.id] === n.id}
-                  onClick={() => note(s.id, n.id)}
-                >
-                  {t(n.key)}
-                </button>
-              ))}
-            </span>
-          </li>
-        ))}
+        {board.suspects.map((s, i) => {
+          const mine = notes[s.id];
+          return (
+            <li key={s.id} className={`dt-suspect dt-paper${mine ? ` is-${mine}` : ''}`} style={{ ['--tilt' as string]: `${((i % 3) - 1) * 1.2}deg` }}>
+              <span className="dt-tack" aria-hidden />
+              <span className="dt-photo">
+                <Portrait suspect={s} fluid />
+                {mine && (
+                  <span className="dt-stamp" aria-hidden>
+                    {t(NOTE_KEY[mine])}
+                  </span>
+                )}
+              </span>
+              <span className="dt-suspect-name">{s.name}</span>
+              <span className="dt-suspect-about">{meaningIn(s.about, locale) ?? s.about.en}</span>
+              <span className="dt-marks" role="group" aria-label={t('games.detective.notes.label', { name: s.name })}>
+                {SUSPECT_NOTES.map(({ id, key, Glyph }) => (
+                  <button
+                    key={id}
+                    type="button"
+                    className={`dt-mark is-${id}${mine === id ? ' is-on' : ''}`}
+                    aria-pressed={mine === id}
+                    aria-label={t(key)}
+                    title={t(key)}
+                    onClick={() => note(s.id, id)}
+                  >
+                    <Glyph size={20} />
+                  </button>
+                ))}
+              </span>
+            </li>
+          );
+        })}
       </ul>
-      <h3 className="dt-section">{t('games.detective.evidence')}</h3>
+      <h3 className="dt-section">
+        <span className="dt-label">{t('games.detective.evidence')}</span>
+      </h3>
       <ul className="dt-cards">
         {board.evidence.map((e, i) => {
           const Kind = KIND_ICON[e.kind];
           const from = name(e.from);
           return (
-            <li key={e.id} className={`dt-card dt-card--${e.kind}${look.includes(e.id) ? ' is-look' : ''}`} style={{ ['--tilt' as string]: `${((i % 3) - 1) * 0.8}deg` }}>
-              <span className="dt-pin" aria-hidden>
-                <PinIcon size={18} />
-              </span>
+            <li
+              key={e.id}
+              className={`dt-card dt-paper dt-card--${e.kind}${look.includes(e.id) ? ' is-look' : ''}`}
+              style={{ ['--tilt' as string]: `${((i % 3) - 1) * 0.8}deg` }}
+            >
+              {/* a note is taped up; everything else is pinned */}
+              <span className={e.kind === 'note' ? 'dt-tape' : 'dt-tack'} aria-hidden />
               <span className="dt-card-kind">
                 <Kind size={16} /> {t(KIND_KEY[e.kind])}
                 {from && <span className="dt-card-from"> · {t('games.detective.from', { name: from })}</span>}
@@ -245,18 +269,18 @@ function Notebook({ board }: { board: Board }): React.JSX.Element {
   const t = useT();
   const { locale } = useI18n();
   return (
-    <section className="dt-notebook" aria-labelledby="dt-notebook-title">
+    <section className="dt-notebook dt-paper" aria-labelledby="dt-notebook-title">
       <h2 id="dt-notebook-title" className="dt-notebook-title">
         <NotebookIcon size={20} /> {t('games.detective.notebook')}
       </h2>
       {board.notebook.length === 0 ? (
         <p className="dt-muted">{t('games.detective.notebookEmpty')}</p>
       ) : (
-        <ol className="dt-notes">
+        <ol className="dt-entries">
           {board.notebook.map((n) => (
-            <li key={n.step} className="dt-note">
-              <span className="dt-note-q">{meaningIn(n.prompt, locale) ?? n.prompt.en}</span>
-              <span className="dt-note-a">{meaningIn(n.answer, locale) ?? n.answer.en}</span>
+            <li key={n.step} className="dt-entry">
+              <span className="dt-entry-q">{meaningIn(n.prompt, locale) ?? n.prompt.en}</span>
+              <span className="dt-entry-a">{meaningIn(n.answer, locale) ?? n.answer.en}</span>
             </li>
           ))}
         </ol>
@@ -284,7 +308,7 @@ function Question({ round, board }: { round: Round; board: Board }): React.JSX.E
     const correction = done ? result?.correction : null;
     const culprit = board.suspects.find((s) => s.id === correction?.culprit);
     return (
-      <section className="dt-question dt-question--accuse" aria-labelledby="dt-question-title">
+      <section className="dt-question dt-question--accuse dt-paper" aria-labelledby="dt-question-title">
         <h2 id="dt-question-title" className="dt-question-title">
           <AccuseIcon size={22} /> {t('games.detective.accuse')}
         </h2>
@@ -295,8 +319,10 @@ function Question({ round, board }: { round: Round; board: Board }): React.JSX.E
             if (!s) return null;
             return (
               <button key={id} type="button" className={`dt-accuse${mark(i)}`} aria-pressed={!done ? picked === i : undefined} disabled={locked} onClick={() => setPicked(i)}>
-                <Portrait suspect={s} size={56} />
-                <span>{s.name}</span>
+                <span className="dt-photo">
+                  <Portrait suspect={s} fluid />
+                </span>
+                <span className="dt-accuse-name">{s.name}</span>
               </button>
             );
           })}
@@ -312,7 +338,10 @@ function Question({ round, board }: { round: Round; board: Board }): React.JSX.E
             <h3 className="dt-solution-title">{t('games.detective.solution')}</h3>
             {culprit && (
               <p className="dt-culprit">
-                <Portrait suspect={culprit} size={48} /> {t('games.detective.culprit', { name: culprit.name })}
+                <span className="dt-photo dt-photo--small">
+                  <Portrait suspect={culprit} size={64} />
+                </span>
+                <span>{t('games.detective.culprit', { name: culprit.name })}</span>
               </p>
             )}
             {correction.solution && <p className="dt-solution-text">{meaningIn(correction.solution, locale) ?? correction.solution.en}</p>}
@@ -320,8 +349,8 @@ function Question({ round, board }: { round: Round; board: Board }): React.JSX.E
               <ol className="dt-walk">
                 {correction.walk.map((w) => (
                   <li key={w.step}>
-                    <span className="dt-note-q">{meaningIn(w.prompt, locale) ?? w.prompt.en}</span>
-                    <span className="dt-note-a">{meaningIn(w.answer, locale) ?? w.answer.en}</span>
+                    <span className="dt-entry-q">{meaningIn(w.prompt, locale) ?? w.prompt.en}</span>
+                    <span className="dt-entry-a">{meaningIn(w.answer, locale) ?? w.answer.en}</span>
                   </li>
                 ))}
               </ol>
@@ -333,7 +362,7 @@ function Question({ round, board }: { round: Round; board: Board }): React.JSX.E
   }
 
   return (
-    <section className="dt-question" aria-labelledby="dt-question-title">
+    <section className="dt-question dt-paper" aria-labelledby="dt-question-title">
       <p className="dt-step-count">{t('games.detective.step', { n: item.index + 1, total: steps })}</p>
       <h2 id="dt-question-title" className="dt-question-title">
         {meaningIn(item.prompt, locale) ?? item.prompt.en}
@@ -365,7 +394,7 @@ function CaseRound({ round, dialect }: { round: Round; dialect: GameDialect }): 
   const look = round.result && !round.result.done ? (round.result.hint?.look ?? []) : [];
   return (
     <div className={`dt-case lp-tone-${TONE}`}>
-      <header className="dt-file">
+      <header className="dt-file dt-paper">
         <h2 className="dt-title">{meaningIn(board.title, locale) ?? board.title.en}</h2>
         <p className="dt-intro">{meaningIn(board.intro, locale) ?? board.intro.en}</p>
       </header>
@@ -374,7 +403,7 @@ function CaseRound({ round, dialect }: { round: Round; dialect: GameDialect }): 
         on a wide screen the board takes the left column with the question beside it.
       */}
       <div className="dt-layout">
-        <p className="dt-ask">
+        <p className="dt-ask dt-paper">
           <span className="dt-step-count">
             {round.item.kind === 'accuse' ? t('games.detective.accuse') : t('games.detective.step', { n: round.item.index + 1, total: board.steps })}
           </span>
@@ -383,7 +412,7 @@ function CaseRound({ round, dialect }: { round: Round; dialect: GameDialect }): 
         </p>
         <CaseFile board={board} dialect={dialect} look={look} spend={(e) => void spend(e)} spending={spending} />
         <Question round={round} board={board} />
-        <section className="dt-hints" aria-labelledby="dt-hints-title">
+        <section className="dt-hints dt-paper" aria-labelledby="dt-hints-title">
           <h2 id="dt-hints-title" className="dt-hints-title">
             <HintIcon size={20} /> {t('games.detective.hintsLeft', { n: board.hintsLeft })}
           </h2>

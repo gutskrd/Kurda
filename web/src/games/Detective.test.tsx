@@ -121,7 +121,7 @@ describe('Detektîf', () => {
   it('draws an animal suspect as the animal, by day and by dusk, and an icon it cannot draw as a person', async () => {
     const suspects: DetectiveBoardView['suspects'] = [
       ...board().suspects,
-      { id: 'mes', name: 'Mêş', about: en('The bees.'), portrait: null, icon: 'bees' },
+      { id: 'mes', name: 'Mêşên hingiv', about: en('The bees.'), portrait: null, icon: 'bees' },
       { id: 'ejder', name: 'Ejder', about: en('Something new.'), portrait: null, icon: 'dragon' as never },
     ];
     server({}, true, board({ suspects }));
