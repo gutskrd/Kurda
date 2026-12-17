@@ -5150,7 +5150,7 @@ export const ku: Catalog = {
   'road.dialect.ckbReply':
     'Waneyên soranî hê têne amadekirin. Heta ku amade bibin, rêya te bi kurmancî ye, bi tîp, çîrok û lîstikên soranî re. Gava waneyên soranî bên, em ê ji te re bibêjin.',
   'road.dialect.unsureReply':
-    'Kurmancî li Tirkiyê, Sûriyê û li dora Duhokê tê axaftin; soranî li dora Hewlêr, Silêmanî û Sineyê. Bi kurmancî dest pê bike, û kengê bixwazî biguherîne.',
+    'Kurmancî li Bakur, li Rojava û li dora Duhokê tê axaftin; soranî li dora Hewlêr, Silêmanî, Mehabad û Sineyê. Bi kurmancî dest pê bike, û kengê bixwazî biguherîne.',
   'road.goal.one': 'Rojê dersek',
   'road.goal.oneNote': 'Destpêkeke nerm',
   'road.goal.two': 'Rojê du ders',

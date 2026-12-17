@@ -3934,13 +3934,12 @@ export const tr: Catalogue = {
   'landing.garden.lead':
     'Dersler mücevher kazandırır, kuyun da su verir. Mücevherlerle bulutların üstündeki kendi tepene çiçekler, sebzeler ve meyve ağaçları dikersin; su da onları büyütür. Orada hiçbir şey ölmez.',
   'landing.garden.label': 'Tepesindeki bir bahçe: {stage}',
-  'landing.garden.stages': 'Büyüdükçe bahçen',
+  'landing.garden.stages': 'Bahçen büyüdükçe',
   'landing.garden.stage.1': 'Bir fidan ve ilk ürün',
   'landing.garden.stage.2': 'Daha çok toprak, yetiştirecek daha çok şey',
   'landing.garden.stage.3': 'Bütün tepe',
   'landing.garden.firstDay': 'İlk günün',
   'landing.garden.from': '{count} kova döktükten sonra yeni toprak',
-  'landing.garden.drops': 'Dökülen kova',
   'landing.eyebrow.legends': 'Kürt efsaneleri',
   'landing.eyebrow.phone': 'Uygulamalar',
   'landing.eyebrow.faq': 'Sorular',
@@ -5542,7 +5541,7 @@ export const tr: Catalogue = {
   'road.dialect.ckbReply':
     'Soranî dersleri hâlâ hazırlanıyor. Hazır olana kadar yolun Kurmancî; Soranî harfler, hikâyeler ve oyunlar da burada. Soranî dersleri gelince sana haber vereceğiz.',
   'road.dialect.unsureReply':
-    'Kurmancî Türkiye’de, Suriye’de ve Duhok çevresinde; Soranî ise Erbil, Süleymaniye ve Sine çevresinde konuşulur. Kurmancî ile başla, istediğin zaman değiştir.',
+    'Kurmancî Kuzey ve Batı Kürdistan’da ve Duhok çevresinde; Soranî ise Hewlêr, Silêmanî, Mehabad ve Sine çevresinde konuşulur. Kurmancî ile başla, istediğin zaman değiştir.',
   'road.goal.one': 'Günde bir ders',
   'road.goal.oneNote': 'Yumuşak bir başlangıç',
   'road.goal.two': 'Günde iki ders',

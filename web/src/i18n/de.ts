@@ -3956,8 +3956,7 @@ export const de: Catalogue = {
   'landing.garden.stage.2': 'Mehr Land, mehr Platz zum Pflanzen',
   'landing.garden.stage.3': 'Der ganze Hügel',
   'landing.garden.firstDay': 'Dein erster Tag',
-  'landing.garden.from': 'Neues Land ab {count} gegossenen Eimern',
-  'landing.garden.drops': 'Gegossene Eimer',
+  'landing.garden.from': 'Neues Land nach {count} Eimern Wasser',
   'landing.eyebrow.legends': 'Kurdische Legenden',
   'landing.eyebrow.phone': 'Die Apps',
   'landing.eyebrow.faq': 'Fragen',
@@ -5561,7 +5560,7 @@ export const de: Catalogue = {
   'road.dialect.ckbReply':
     'Soranî-Lektionen entstehen gerade noch. Bis sie fertig sind, ist dein Weg auf Kurmancî, mit Soranî-Buchstaben, -Geschichten und -Spielen. Wir sagen dir Bescheid, sobald die Soranî-Lektionen da sind.',
   'road.dialect.unsureReply':
-    'Kurmancî spricht man in der Türkei, in Syrien und rund um Duhok, Soranî rund um Erbil, Sulaimaniyya und Sanandadsch. Fang mit Kurmancî an und wechsle jederzeit.',
+    'Kurmancî spricht man in Nord- und Westkurdistan und rund um Duhok, Soranî rund um Hewlêr, Silêmanî, Mehabad und Sine. Fang mit Kurmancî an und wechsle jederzeit.',
   'road.goal.one': 'Eine Lektion am Tag',
   'road.goal.oneNote': 'Ein sanfter Start',
   'road.goal.two': 'Zwei Lektionen am Tag',

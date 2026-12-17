@@ -263,7 +263,7 @@ export const NEWROZ: DayOfYear = { month: 3, day: 21 };
 
 const seasonOf = (month: number): Season => SEASON_ORDER[Math.floor(((month + 9) % 12) / 3)]!;
 
-/** The months on the wall calendar by their Kurdish names: Soranî's as Iraq and Syria say them, and Kurmancî's older second names. */
+/** The months on the wall calendar by their Kurdish names: Soranî's as Başûr and Rojava say them, and Kurmancî's older second names. */
 export const CALENDAR_MONTHS: readonly CalendarMonth[] = (
   [
     ['jan', 'Kanûna Paşîn', 'کانوونی دووەم', 'kanûnî duwem', 'Rêbendan', { en: 'January', de: 'Januar', nl: 'januari', fr: 'janvier', es: 'enero', tr: 'Ocak', ar: 'كانون الثاني/يناير' }],

@@ -3945,7 +3945,6 @@ export const es: Catalogue = {
   'landing.garden.stage.3': 'La colina entera',
   'landing.garden.firstDay': 'Tu primer día',
   'landing.garden.from': 'Tierra nueva tras {count} cubos vertidos',
-  'landing.garden.drops': 'Cubos vertidos',
   'landing.eyebrow.legends': 'Leyendas kurdas',
   'landing.eyebrow.phone': 'Las apps',
   'landing.eyebrow.faq': 'Preguntas',
@@ -5552,7 +5551,7 @@ export const es: Catalogue = {
   'road.dialect.ckbReply':
     'Las lecciones de soranî aún se están preparando. Mientras tanto, tu camino es en kurmancî, con las letras, las historias y los juegos en soranî. Te avisaremos cuando lleguen las lecciones de soranî.',
   'road.dialect.unsureReply':
-    'El kurmancî se habla en Turquía, Siria y alrededor de Duhok; el soranî, alrededor de Erbil, Solimania y Sanandaj. Empieza con kurmancî y cámbialo cuando quieras.',
+    'El kurmancî se habla en el Kurdistán del Norte y del Oeste y alrededor de Duhok; el soranî, alrededor de Hewlêr, Silêmanî, Mehabad y Sine. Empieza con kurmancî y cámbialo cuando quieras.',
   'road.goal.one': 'Una lección al día',
   'road.goal.oneNote': 'Un comienzo tranquilo',
   'road.goal.two': 'Dos lecciones al día',

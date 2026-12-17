@@ -70,12 +70,11 @@ export const REACH_CONTROLS = [
   '.fcard-gifts',
   // The Hevalo+ page's fine-print links, restore and the terms, side by side under its button (plus/plus.css).
   '.plus-link',
-  // The front page's news pill (38px tall), its answer chips and Hamo's phrases (40 to 44px), the scenes' pause (40px),
-  // the garden's stage dots (28px) and the games' stamps' steps (40px), each row setting its own room (landing/landing.css).
+  // The front page's news pill (38px tall), its answer chips and Hamo's phrases (40 to 44px), the scenes' pause (40px)
+  // and the games' stamps' steps (40px), each row setting its own room (landing/landing.css).
   '.fp-pill',
   '.fp-chip-button',
   '.fp-player-hold',
-  '.fp-garden-dot',
   '.fp-flip-step',
   // the apps-coming-soon card's iOS | Android switch (landing/soon.css)
   '.soon-which-btn',

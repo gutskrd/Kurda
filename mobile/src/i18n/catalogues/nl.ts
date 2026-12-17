@@ -5151,7 +5151,7 @@ export const nl: Catalog = {
   'road.dialect.ckbReply':
     'Lessen in het Soranî worden nog gemaakt. Tot ze klaar zijn, is je weg in het Kurmancî, met Soranî-letters, -verhalen en -spellen. We laten het je weten zodra de Soranî-lessen er zijn.',
   'road.dialect.unsureReply':
-    'Kurmancî wordt gesproken in Turkije, Syrië en rond Duhok; Soranî rond Erbil, Sulaymaniyah en Sanandaj. Begin met Kurmancî en wissel wanneer je wilt.',
+    'Kurmancî wordt gesproken in Noord- en West-Koerdistan en rond Duhok; Soranî rond Hewlêr, Silêmanî, Mehabad en Sine. Begin met Kurmancî en wissel wanneer je wilt.',
   'road.goal.one': 'Eén les per dag',
   'road.goal.oneNote': 'Rustig beginnen',
   'road.goal.two': 'Twee lessen per dag',
