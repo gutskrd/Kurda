@@ -81,8 +81,9 @@ const KIND_ICON: Record<EvidenceKind, IconName> = { message: 'mail', statement: 
 const NOTE_INK: Record<SuspectNote, string> = { innocent: INK.green, suspicious: INK.red, unsure: INK.grey };
 const NOTE_ICON: Record<SuspectNote, IconName> = { innocent: 'check', suspicious: 'eye', unsure: 'question' };
 
-/** A suspect's card is at least this wide before the board takes another column, as on the website: two fit on the smallest phone. */
-const MIN_CARD = 108;
+/** A third column and more come only while every card stays this wide; two always share a board this narrow card allows. */
+const MIN_CARD = 132;
+const NARROW_CARD = 108;
 /** A suspect alone in a row keeps a photo of this size rather than one as wide as the board. */
 const MAX_PHOTO = 180;
 const COL_GAP = 14;
@@ -463,7 +464,8 @@ function CaseRound({ round, dialect }: { round: Round; dialect: GameDialect }): 
   const start = mirror ? 'flex-end' : 'flex-start';
 
   // As many columns of suspects as fit at their least width, every card in a row as tall as the tallest.
-  const cols = wall ? Math.max(1, Math.floor((wall + COL_GAP) / (MIN_CARD + COL_GAP))) : 2;
+  const roomy = wall ? Math.floor((wall + COL_GAP) / (MIN_CARD + COL_GAP)) : 2;
+  const cols = wall && roomy < 2 ? (wall >= 2 * NARROW_CARD + COL_GAP ? 2 : 1) : roomy;
   const cardWidth = wall ? (wall - COL_GAP * (cols - 1)) / cols : 150;
   const photo = Math.min(MAX_PHOTO, Math.max(48, Math.floor(cardWidth - 16)));
   const rows: Suspect[][] = [];

@@ -327,9 +327,18 @@ export function Portrait({
   );
 }
 
-/** The player's own mark, stamped across a mugshot in its ink; a small photo takes a smaller stamp. */
+/** How wide a bold capital is, as a share of its size, taken wide so a word never outgrows the stamp. */
+const CAPITAL_WIDTH = 0.86;
+
+/**
+ * The player's own mark, stamped across a mugshot in its ink. A small photo takes a smaller stamp, and its longest word
+ * always fits the frame: not every phone shrinks text to fit by itself.
+ */
 export function Stamp({ label, ink, photo }: { label: string; ink: string; photo: number }): React.JSX.Element {
-  const fit = photo < 100 ? 0.62 : photo < 124 ? 0.72 : photo < 150 ? 0.85 : 1;
+  const step = photo < 100 ? 0.62 : photo < 124 ? 0.72 : photo < 150 ? 0.85 : 1;
+  const inside = photo * 0.92 - 2 * (3 + 3);
+  const longest = Math.max(1, ...label.split(/\s+/).map((word) => [...word].length));
+  const fit = Math.min(step, inside / (longest * CAPITAL_WIDTH * typography.sizes.text));
   return (
     <View style={[styles.stamp, { borderColor: ink }]} aria-hidden pointerEvents="none">
       <Text style={[styles.stampText, { color: ink, fontSize: fitted(typography.sizes.text, fit) }]} numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.7}>

@@ -302,11 +302,17 @@
 /* ---- the suspects: mugshots pinned up, each in its own slant ---------------------- */
 .dt-suspects {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 108px), 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 132px), 1fr));
   gap: var(--space-6) var(--space-4);
   margin: var(--space-2) 0 0;
   padding: 0;
   list-style: none;
+}
+/* a phone keeps two suspects side by side, as narrow as their cards allow; a third comes only while all stay roomy */
+@media (max-width: 400px) {
+  .dt-suspects {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 .dt-suspect {
   position: relative;
