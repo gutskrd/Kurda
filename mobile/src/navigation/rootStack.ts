@@ -131,6 +131,8 @@ export type RootStackParamList = {
   HearIt: undefined;
   /** Detective (games/DetectiveScreen). */
   Detective: undefined;
+  /** Kevok, the website's flight page in a web view (games/flight/FlightScreen). */
+  Flight: undefined;
   /** An id when a join code, an invite or an old invite link opened it; nothing when you came to make one. */
   RhymeMatch: { id?: string } | undefined;
   /** The Last Letter: an id for a room (a code, an invite, a card); nothing for the start, with friends or against Hevalo. */

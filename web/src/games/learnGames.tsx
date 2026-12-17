@@ -26,6 +26,7 @@ interface WebGame {
 export const WEB_LEARN_GAMES: Partial<Record<LearnGameId, WebGame>> = {
   'memory-thief': { href: '/app/games/memory-thief', nameKey: 'games.memory.name', lineKey: 'games.card.memory', bodyKey: 'games.memory.body', modes: ['solo'] },
   detective: { href: '/app/games/detective', nameKey: 'games.detective.name', lineKey: 'games.card.detective', bodyKey: 'games.detective.body', modes: ['solo'] },
+  'cloud-flight': { href: '/app/games/flight', nameKey: 'games.flight.name', lineKey: 'games.card.flight', bodyKey: 'games.flight.body', modes: ['solo'] },
   'last-letter': { href: LAST_LETTER_CARD.href, nameKey: LAST_LETTER_CARD.nameKey, lineKey: LAST_LETTER_CARD.blurbKey, bodyKey: LAST_LETTER_CARD.blurbKey, modes: ['solo', 'online'] },
   // Games with friends are listed where /games/availability finds enough approved cards in the learner's variety.
   impostor: { href: '/app/games/impostor', nameKey: 'games.impostor.name', lineKey: 'games.invite.blurb.impostor', bodyKey: 'games.invite.blurb.impostor', modes: ['online'] },

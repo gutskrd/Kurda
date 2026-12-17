@@ -77,6 +77,7 @@ import { BuildSentenceGame } from './build-sentence.js';
 import { MemoryThiefGame } from './memory-thief.js';
 import { HearItGame } from './hear-it.js';
 import { DetectiveGame } from './detective.js';
+import { FlightGame } from './flight.js';
 import { registerGameClipRoute } from './clips.js';
 import { GameAvailabilityService } from './availability.js';
 import { lastLetterCounts } from '../mp/games/last-letter.js';
@@ -190,6 +191,7 @@ export function learnGameServices(app: FastifyInstance, deps: LearnGameDeps) {
   solo.register(memory);
   solo.register(hearing);
   solo.register(new DetectiveGame(sources));
+  solo.register(new FlightGame(sources));
   // the Stories' proverbs, a round of each way to play them
   for (const mode of PROVERB_ROUND_MODES) solo.register(new ProverbRound(mode));
   const translations = new GameContentTranslations(app.db);

@@ -30,6 +30,7 @@ export const WEB_PATH_LINKS = {
   Race: 'app/games/race',
   MemoryThief: 'app/games/memory-thief',
   Detective: 'app/games/detective',
+  Flight: 'app/games/flight',
   // A story game by its id, as the website shares it.
   StoryGame: 'app/games/stories/play/:id',
 };

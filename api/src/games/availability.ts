@@ -41,6 +41,7 @@ const MAIN_KIND: Partial<Record<LearnGameId, GameContentKind>> = {
   'memory-thief': 'passage',
   detective: 'case_file',
   impostor: 'word_card',
+  'cloud-flight': 'word_card',
   'who-am-i': 'identity',
 };
 

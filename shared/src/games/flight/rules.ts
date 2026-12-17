@@ -2,9 +2,10 @@
  * Kevok, the cloud flight: a pigeon seen from above flies into the cloud that holds the answer. A round is
  * FLIGHT_QUESTIONS words of one difficulty from the hand-checked word cards, each asked one of two ways: a Kurdish word
  * and its meaning among others, or a meaning and its Kurdish word among others, with two, three or four clouds. The
- * fifth and the last clouds are golden. The server deals and grades (api/src/games/flight.ts) with the solo kit, so a
- * missed word comes back once, its wrong cloud left out; the apps draw the flight from one page and are its host
- * (flight/protocol.ts).
+ * fifth and the last clouds are golden. The server deals and grades (api/src/games/flight.ts) with the solo kit. A missed
+ * word shows its right cloud at once and comes back once later in the round, its clouds in a new order, since Kevok pays
+ * no XP and a word found again soon after a miss is the one that stays. The apps draw the flight from one page and are
+ * its host (flight/protocol.ts).
  */
 import { meaningIn, type Meanings } from '../content.js';
 import { seededUnit } from '../last-letter/rules.js';
@@ -75,9 +76,9 @@ export interface FlightAnswer {
   choice: number;
 }
 
-/** After a wrong first try: the cloud it flew into, which the word's second try leaves out. */
+/** After a wrong first try: where the right cloud was, shown at once; the word comes back later to be found again. */
 export interface FlightHint {
-  without: number;
+  answer: number;
 }
 
 /** Once a question is done: where the right cloud was. */
@@ -101,11 +102,158 @@ function senses(text: string): string[] {
 }
 
 /**
- * Two words a reader could take for each other: the same Kurdish, or a sense in common in a language both give. A
- * question never offers two such clouds, so exactly one is right in every language it may be read in.
+ * English senses a learner reading quickly could take for one another: a thing and a kind of it (sheep and ewe, flower
+ * and rose), near twins (door and gate, road and street), and a word beside its own adjective (hope and hopeful). No
+ * question offers two words from one group, so its wrong clouds are plainly wrong. Senses are written as `senses`
+ * reads them: lowercase, without brackets, without a leading "to", "a" or "the".
+ */
+const FLIGHT_CLOSE: ReadonlyArray<readonly string[]> = [
+  ['sheep', 'ewe', 'ram', 'lamb', 'flock'],
+  ['goat', 'kid'],
+  ['deer', 'gazelle'],
+  ['child', 'son', 'daughter', 'boy', 'grandchild', 'childhood'],
+  ['young person', 'young man', 'youth', 'young'],
+  ['trousers', 'wide traditional trousers'],
+  ['shoe', 'klash'],
+  ['jacket', 'cloak', 'kewa'],
+  ['belt', 'sash'],
+  ['door', 'gate'],
+  ['carpet', 'rug', 'felt rug'],
+  ['quilt', 'blanket', 'bed', 'bedding', 'pillow'],
+  ['floor', 'ground', 'soil', 'mud'],
+  ['stairs', 'ladder'],
+  ['stove', 'clay oven for bread', 'saj'],
+  ['cup', 'drinking glass'],
+  ['tray', 'cloth a meal is laid on'],
+  ['seller', 'shopkeeper'],
+  ['market', 'shop', 'bakery', 'pharmacy'],
+  ['singer', 'dengbêj', 'storyteller'],
+  ['craftsman', 'builder', 'worker', 'labour', 'effort'],
+  ['judge', 'lawyer'],
+  ['doctor', 'nurse'],
+  ['writer', 'journalist'],
+  ['flower', 'rose'],
+  ['tree', 'sapling', 'forest'],
+  ['stone', 'cliff', 'big rock', 'precipice'],
+  ['mountain', 'hill', 'mountainside', 'foothills'],
+  ['sea', 'ocean', 'lake'],
+  ['meadow', 'field', 'plain', 'summer pasture', 'grass'],
+  ['fog', 'mist', 'cloud'],
+  ['ice', 'hail', 'snow'],
+  ['storm', 'wind'],
+  ['sunshine', 'warmth', 'heat', 'hot', 'warm'],
+  ['road', 'way', 'street'],
+  ['square', 'centre'],
+  ['garden', 'orchard', 'park', 'vineyard', 'yard', 'courtyard'],
+  ['car', 'taxi'],
+  ['bus', 'minibus'],
+  ['ship', 'boat'],
+  ['aeroplane', 'helicopter'],
+  ['bicycle', 'motorbike'],
+  ['yellow', 'golden', 'gold', 'treasure'],
+  ['dark', 'black'],
+  ['student', 'classmate'],
+  ['lesson', 'class', 'learning', 'subject', 'topic'],
+  ['book', 'notebook'],
+  ['information', 'news', 'message', 'rumour'],
+  ['morning', 'dawn', 'breakfast'],
+  ['noon', 'lunch'],
+  ['evening', 'dinner'],
+  ['yesterday', 'day before yesterday'],
+  ['tomorrow', 'day after tomorrow'],
+  ['year', 'last year'],
+  ['wheat', 'ear of wheat', 'barley'],
+  ['sheepfold', 'stable'],
+  ['fire', 'firewood'],
+  ['newroz', 'new year'],
+  ['sweet', 'sweets', 'kulîçe'],
+  ['salt', 'salty'],
+  ['spicy', 'hot pepper'],
+  ['yoghurt', 'ayran'],
+  ['cheese', 'dried curd'],
+  ['butter', 'ghee', 'cooking oil'],
+  ['melon', 'watermelon'],
+  ['tea', 'tea house', 'café'],
+  ['dance', 'govend', 'kurdish circle dance'],
+  ['song', 'kilam', 'lawik', 'lullaby', 'tune', 'melody', 'verse', 'stanza'],
+  ['frame drum', 'big drum'],
+  ['zurna', 'shepherd’s flute'],
+  ['football', 'ball'],
+  ['player', 'goalkeeper', 'actor'],
+  ['bag', 'schoolbag', 'sack', 'suitcase', 'backpack'],
+  ['nail', 'fingernail'],
+  ['promise', 'oath', 'contract', 'agreement'],
+  ['silence', 'quiet', 'calm'],
+  ['happiness', 'joy', 'festivity', 'good mood', 'cheerfulness', 'glad', 'pleased', 'happy', 'content', 'agreeing'],
+  ['sad', 'heavy-hearted', 'upset', 'hurt', 'heartbroken', 'regretful', 'pain', 'wound', 'sulk'],
+  ['tired', 'bored', 'fed up'],
+  ['anger', 'angry'],
+  ['hope', 'hopeful'],
+  ['courage', 'brave', 'gallant', 'hero'],
+  ['thanks', 'grateful', 'thankful'],
+  ['truth', 'true'],
+  ['lie', 'liar'],
+  ['joke', 'joker', 'funny', 'riddle'],
+  ['secret', 'hidden', 'hide'],
+  ['beautiful', 'pretty', 'nice', 'pleasant', 'good'],
+  ['long', 'high', 'tall'],
+  ['short', 'low'],
+  ['thin', 'frail', 'weak'],
+  ['clean', 'clear'],
+  ['dirty', 'nasty', 'awful'],
+  ['fresh', 'new'],
+  ['distance', 'far'],
+  ['clever', 'wise', 'skilful', 'learned'],
+  ['kind', 'gentle', 'soft', 'dear', 'lovely', 'hospitable', 'hospitality'],
+  ['loyal', 'honest'],
+  ['medicine', 'pill'],
+  ['ill', 'illness', 'sick'],
+  ['trip', 'journey', 'visit', 'outing in the open', 'picnic', 'outing in the countryside', 'tourist', 'passenger', 'traveller'],
+  ['result', 'success', 'progress', 'step'],
+  ['solution', 'answer'],
+  ['preparations', 'programme', 'plan', 'goal', 'aim'],
+  ['problem', 'fault', 'blame'],
+  ['brotherhood', 'fellowship', 'friendship', 'friend'],
+  ['tradition', 'traditional', 'custom', 'heritage'],
+  ['respect', 'honour', 'dignity'],
+  ['bill', 'debt', 'price', 'rent'],
+  ['event', 'adventure', 'what happened to someone'],
+  ['country', 'homeland', 'nation', 'continent'],
+];
+
+/** For each sense, the groups of FLIGHT_CLOSE it is in. */
+const CLOSE_GROUPS: ReadonlyMap<string, readonly number[]> = (() => {
+  const out = new Map<string, number[]>();
+  FLIGHT_CLOSE.forEach((group, i) => {
+    for (const sense of group) out.set(sense, [...(out.get(sense) ?? []), i]);
+  });
+  return out;
+})();
+
+/** The FLIGHT_CLOSE groups an English meaning falls in. */
+function closeGroups(english: string | undefined): Set<number> {
+  const out = new Set<number>();
+  for (const sense of senses(english ?? '')) for (const g of CLOSE_GROUPS.get(sense) ?? []) out.add(g);
+  return out;
+}
+
+/** The same Kurdish word give or take an ending of up to three letters (bizin and bizinek), which a learner cannot tell apart at a glance. */
+function sameStem(a: string, b: string): boolean {
+  const [x, y] = [a.trim().toLowerCase().normalize('NFC'), b.trim().toLowerCase().normalize('NFC')];
+  if (x === y) return true;
+  const [short, long] = x.length <= y.length ? [x, y] : [y, x];
+  return short.length >= 3 && long.startsWith(short) && long.length - short.length <= 3;
+}
+
+/**
+ * Two words a reader could take for each other: the same Kurdish or one with an ending, a sense in common in a
+ * language both give, or senses FLIGHT_CLOSE groups together. A question never offers two such clouds, so exactly one
+ * is right in every language it may be read in.
  */
 export function flightClash(a: FlightOption, b: FlightOption): boolean {
-  if (a.ku.trim().toLowerCase() === b.ku.trim().toLowerCase()) return true;
+  if (sameStem(a.ku, b.ku)) return true;
+  const mine = closeGroups(a.meanings.en);
+  if (mine.size > 0 && [...closeGroups(b.meanings.en)].some((g) => mine.has(g))) return true;
   for (const [locale, text] of Object.entries(a.meanings)) {
     const other = (b.meanings as Record<string, string | undefined>)[locale];
     if (typeof text !== 'string' || typeof other !== 'string') continue;

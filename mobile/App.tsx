@@ -145,6 +145,7 @@ import { QuizScreen } from './src/quiz/QuizScreen';
 import { MemoryThiefScreen } from './src/games/MemoryThiefScreen';
 import { HearItScreen } from './src/games/HearItScreen';
 import { DetectiveScreen } from './src/games/DetectiveScreen';
+import { FlightScreen } from './src/games/flight/FlightScreen';
 import { MemeDetailScreen } from './src/memes/MemeDetailScreen';
 import { TagsScreen } from './src/tags/TagsScreen';
 import { ChangeUsernameScreen } from './src/username/ChangeUsernameScreen';
@@ -753,6 +754,10 @@ function SignedInRoot() {
       </RootStack.Screen>
       <RootStack.Screen name="Detective" options={card}>
         {({ navigation }) => <DetectiveScreen onExit={backFrom(navigation)} />}
+      </RootStack.Screen>
+      {/* Held: a swipe while flying is part of the game, and the page has its own way out. */}
+      <RootStack.Screen name="Flight" options={heldCard}>
+        {({ navigation }) => <FlightScreen onExit={backFrom(navigation)} />}
       </RootStack.Screen>
       {/* The library is reading, which guests may do; the games behind it keep their own wall. */}
       <RootStack.Screen name="Stories" options={card}>

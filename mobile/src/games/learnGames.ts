@@ -14,7 +14,7 @@ import { LAST_LETTER_CARD, offeredDialects, useLastLetterAvailability } from '..
  */
 
 /** The screens the learning games open on (root stack routes). */
-export type LearnGameRoute = 'MemoryThief' | 'Detective' | 'LastLetter' | 'Impostor' | 'WhoAmI' | 'Quiz';
+export type LearnGameRoute = 'MemoryThief' | 'Detective' | 'Flight' | 'LastLetter' | 'Impostor' | 'WhoAmI' | 'Quiz';
 
 /** One way to play a game whose one screen holds several: what its button says, and the way the screen opens on. */
 export interface PhoneGameWay {
@@ -36,6 +36,7 @@ export interface PhoneGame {
 export const PHONE_LEARN_GAMES: Partial<Record<LearnGameId, PhoneGame>> = {
   'memory-thief': { route: 'MemoryThief', name: 'games.memory.name', line: 'games.card.memory' },
   detective: { route: 'Detective', name: 'games.detective.name', line: 'games.card.detective' },
+  'cloud-flight': { route: 'Flight', name: 'games.flight.name', line: 'games.card.flight' },
   'last-letter': { route: LAST_LETTER_CARD.route, name: LAST_LETTER_CARD.nameKey, line: LAST_LETTER_CARD.lineKey },
   // Listed where /games/availability finds enough approved cards for the learner's Kurdish.
   impostor: { route: 'Impostor', name: 'games.impostor.name', line: 'games.invite.blurb.impostor' },

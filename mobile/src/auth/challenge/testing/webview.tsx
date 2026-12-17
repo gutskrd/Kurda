@@ -3,13 +3,22 @@
  * one on screen, so a test can play the check's page saying something (`pageSays`). It imports no React Native, as the
  * test setup loads it for every file.
  */
+import { useImperativeHandle, type Ref } from 'react';
 import type { WebViewProps } from 'react-native-webview';
 
 const open = new Set<WebViewProps>();
+/** What the app sent each page through the view's `postMessage`, newest last. */
+const sent: unknown[] = [];
 
-export function WebView(props: WebViewProps): null {
+export function WebView({ ref, ...props }: WebViewProps & { ref?: Ref<{ postMessage(data: string): void }> }): null {
+  useImperativeHandle(ref, () => ({ postMessage: (data: string) => void sent.push(JSON.parse(data)) }), []);
   open.add(props);
   return null;
+}
+
+/** Every message the app has sent a page since the last reset. */
+export function pageHeard(): unknown[] {
+  return [...sent];
 }
 
 /** The address of the page the newest view shows, or null with none open. */
@@ -41,6 +50,7 @@ export function mayLoad(url: string, isTopFrame = true): boolean {
 /** Forget the views of the last test. */
 export function resetWebViews(): void {
   open.clear();
+  sent.length = 0;
 }
 
 export default WebView;

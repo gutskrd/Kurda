@@ -1,0 +1,15 @@
+/* Kevok's own page for the phone app (flight.html): the stage fills the web view, which never scrolls or bounces. */
+html,
+body.flight-embed {
+  height: 100%;
+  margin: 0;
+  overflow: hidden;
+  overscroll-behavior: none;
+  background: var(--app-bg);
+  -webkit-tap-highlight-color: transparent;
+  -webkit-text-size-adjust: 100%;
+}
+.flight-embed__stage {
+  position: fixed;
+  inset: 0;
+}

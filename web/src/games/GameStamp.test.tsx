@@ -30,15 +30,15 @@ describe('a game’s stamp', () => {
     expect(container.querySelector('.game-stamp-meaning')).toBeNull();
   });
 
-  it('wears its game’s hue, and no two games the same', () => {
+  it('wears its game’s hue, and no two games the same but Kevok, which is only played alone', () => {
     const worn = GAME_EMBLEMS.map((game) => {
       const { container, unmount } = render(<GameStamp game={game} name={game} width={169} />);
       const hue = [...drawn(container).stamp.classList].filter((name) => name.startsWith('hue-'));
       unmount();
       expect(hue).toEqual([`hue-${gameEmblemHue(game)}`]);
-      return hue[0];
-    });
-    expect(new Set(worn).size).toBe(GAME_EMBLEMS.length);
+      return game === 'cloud-flight' ? null : hue[0];
+    }).filter((hue) => hue !== null);
+    expect(new Set(worn).size).toBe(worn.length);
   });
 
   /* The paper and light use the stylesheet's variables, so a scheme change repaints a drawn stamp. */

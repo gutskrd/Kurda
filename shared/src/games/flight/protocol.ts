@@ -7,94 +7,86 @@
 import type { GameDifficulty } from '../solo.js';
 
 /**
- * Every text the page shows, by key; each app's catalogues hold them as `flight.<key>`. `{n}`, `{total}`, `{meaning}`,
- * `{word}` and `{goal}` are filled in by the page.
+ * Every text the page shows, by key; `FLIGHT_TEXT_SOURCES` says which catalogue key each app reads it from. `{n}`,
+ * `{total}`, `{meaning}`, `{word}`, `{goal}`, `{dialect}`, `{needed}` and `{correct}` are filled in by the page.
  */
-export const FLIGHT_TEXT_KEYS = [
-  'title',
-  'meaning',
-  'meta',
-  'line',
-  'difficulty',
-  'beginner',
-  'intermediate',
-  'advanced',
-  'start',
-  'loading',
-  'help',
-  'askMeaning',
-  'askWord',
-  'againMeaning',
-  'againWord',
-  'golden',
-  'itMeans',
-  'itIs',
-  'inARow',
-  'praise2',
-  'praise3',
-  'praise5',
-  'praise8',
-  'praise12',
-  'praiseGolden',
-  'praiseFinish',
-  'perfect',
-  'todayGoals',
-  'goalMet',
-  'goalGolden',
-  'goalLoop',
-  'goalFive',
-  'goalFlock',
-  'goalTidy',
-  'goalEight',
-  'goalClean',
-  'complete',
-  'every',
-  'firstTryOf',
-  'starsLabel',
-  'newBest',
-  'score',
-  'scoreLabel',
-  'bestStreak',
-  'flock',
-  'practise',
-  'clearSky',
-  'counted',
-  'notCounted',
-  'again',
-  'done',
-  'leave',
-  'progress',
-  'soundOn',
-  'soundOff',
-  'prevBird',
-  'nextBird',
-  'birdGrey',
-  'birdBlue',
-  'birdPink',
-  'birdGreen',
-  'birdBrown',
-  'birdTeal',
-  'birdWhite',
-  'birdViolet',
-  'skip',
-  'offline',
-  'unavailable',
-  'expired',
-  'retry',
-] as const;
-export type FlightTextKey = (typeof FLIGHT_TEXT_KEYS)[number];
+export const FLIGHT_TEXT_SOURCES = {
+  title: 'games.flight.name',
+  meaning: 'games.flight.meaning',
+  meta: 'flight.meta',
+  line: 'flight.line',
+  difficulty: 'games.solo.difficulty',
+  beginner: 'games.solo.difficulty.beginner',
+  intermediate: 'games.solo.difficulty.intermediate',
+  advanced: 'games.solo.difficulty.advanced',
+  start: 'flight.start',
+  loading: 'common.loading',
+  help: 'flight.help',
+  yourBird: 'flight.yourBird',
+  askMeaning: 'flight.askMeaning',
+  askWord: 'flight.askWord',
+  againMeaning: 'flight.againMeaning',
+  againWord: 'flight.againWord',
+  golden: 'flight.golden',
+  itMeans: 'flight.itMeans',
+  itIs: 'flight.itIs',
+  inARow: 'flight.inARow',
+  praise2: 'flight.praise2',
+  praise3: 'flight.praise3',
+  praise5: 'flight.praise5',
+  praise8: 'flight.praise8',
+  praise12: 'flight.praise12',
+  praiseGolden: 'flight.praiseGolden',
+  praiseFinish: 'flight.praiseFinish',
+  perfect: 'flight.perfect',
+  todayGoals: 'flight.todayGoals',
+  goalMet: 'flight.goalMet',
+  goalGolden: 'flight.goalGolden',
+  goalLoop: 'flight.goalLoop',
+  goalFive: 'flight.goalFive',
+  goalFlock: 'flight.goalFlock',
+  goalTidy: 'flight.goalTidy',
+  goalEight: 'flight.goalEight',
+  goalClean: 'flight.goalClean',
+  complete: 'flight.complete',
+  every: 'flight.every',
+  firstTryOf: 'flight.firstTryOf',
+  starsLabel: 'flight.starsLabel',
+  newBest: 'flight.newBest',
+  points: 'flight.points',
+  bestStreak: 'flight.bestStreak',
+  flock: 'flight.flock',
+  practise: 'flight.practise',
+  clearSky: 'flight.clearSky',
+  counted: 'games.solo.results.streak',
+  notCounted: 'games.solo.results.notCounted',
+  again: 'flight.again',
+  done: 'common.done',
+  leaveRound: 'games.solo.exit',
+  leaveGame: 'games.solo.backToGames',
+  progress: 'games.solo.progress',
+  soundOn: 'flight.soundOn',
+  soundOff: 'flight.soundOff',
+  skip: 'flight.skip',
+  offline: 'error.offline',
+  unavailable: 'games.solo.notEnough',
+  notOffered: 'flight.notOffered',
+  expired: 'games.solo.expired',
+  retry: 'common.retry',
+} as const;
+export type FlightTextKey = keyof typeof FLIGHT_TEXT_SOURCES;
+export const FLIGHT_TEXT_KEYS = Object.keys(FLIGHT_TEXT_SOURCES) as FlightTextKey[];
 export type FlightTexts = Record<FlightTextKey, string>;
 
-/** What the page keeps on the device between flights: bests, today's goals met, the pigeon chosen and the sound. */
+/** What the page keeps on the device between flights: bests, today's goals met, and the sound. */
 export interface FlightSaved {
   best: { streak: number; stars: number; score: number };
   /** the local day (YYYYMMDD) the goals are for, and the ones met that day */
   goals: { day: number; done: string[] };
-  bird: number;
   muted: boolean;
 }
 
-export const FLIGHT_SAVED_DEFAULT: FlightSaved = { best: { streak: 0, stars: 0, score: 0 }, goals: { day: 0, done: [] }, bird: 0, muted: false };
+export const FLIGHT_SAVED_DEFAULT: FlightSaved = { best: { streak: 0, stars: 0, score: 0 }, goals: { day: 0, done: [] }, muted: false };
 
 /** Reads what a device kept, whatever it holds: anything missing or malformed is the default. */
 export function readFlightSaved(raw: unknown): FlightSaved {
@@ -105,7 +97,6 @@ export function readFlightSaved(raw: unknown): FlightSaved {
   return {
     best: { streak: num(best.streak, 999), stars: num(best.stars, 3), score: num(best.score, 999_999) },
     goals: { day: num(goals.day, 99_991_231), done: Array.isArray(goals.done) ? goals.done.filter((d): d is string => typeof d === 'string').slice(0, 8) : [] },
-    bird: num(v.bird, 7),
     muted: v.muted === true,
   };
 }
@@ -121,6 +112,8 @@ export interface FlightConfig {
   kurdishDir: 'ltr' | 'rtl';
   /** the difficulties with enough words; the others are shown but cannot be chosen */
   difficulties: GameDifficulty[];
+  /** the learner's own pigeon, an index into LETTER_BIRDS (the one they send letters with), so a bird they bought flies here too */
+  bird: number;
   saved: FlightSaved;
   reduceMotion: boolean;
   /** room to leave at the top and bottom for the phone's own bars, in CSS pixels */
@@ -147,13 +140,12 @@ export interface FlightRoundShown {
   questions: FlightQuestionShown[];
 }
 
-/** A try's outcome: right or not, the cloud to leave out of its second try, and the right cloud once it is done. */
+/** A try's outcome: right or not, whether the word has had its tries, and where the right cloud is. */
 export interface FlightOutcome {
   correct: boolean;
   firstTry: boolean;
   done: boolean;
-  without: number | null;
-  answer: number | null;
+  answer: number;
 }
 
 /** A finished round as the server counted it. */
@@ -161,6 +153,9 @@ export interface FlightFinish {
   /** it counted for the streak and the daily goal */
   counted: boolean;
   streak: number | null;
+  /** right on the first try, and how many it needed to count */
+  firstTry: number;
+  needed: number;
 }
 
 /** Haptic moments the page asks the phone for. */
