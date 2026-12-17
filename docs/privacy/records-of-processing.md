@@ -23,11 +23,11 @@ the European Commission’s standard contractual clauses with a short transfer a
 
 | Role | Where | Receives | Safeguard |
 |---|---|---|---|
-| Hosting: servers, database, queue and cache | United States | everything the server holds | to be recorded by the owner |
-| Network company: website delivery, file storage, the human check | worldwide | the website’s requests, stored pictures and recordings, the human check’s browser details and internet address | to be recorded by the owner |
-| Email | United States | addresses and the emails sent and received | to be recorded by the owner |
-| Notification delivery | United States | push tokens and the notification text (for a message: who wrote it and its first words) | to be recorded by the owner |
-| AI picture check | United States | the picture alone, made smaller; nothing about the person | to be recorded by the owner |
+| Hosting: servers, database, queue and cache | United States | everything the server holds | Data Privacy Framework (the provider’s certification is renewed each December: confirm it on the official list), with the 2021 standard contractual clauses as fallback; the agreement is part of the terms of service |
+| Network company: website delivery, file storage, the human check | worldwide | the website’s requests, stored pictures and recordings, the human check’s browser details and internet address | Data Privacy Framework, with the standard contractual clauses taking over if it lapses; the agreement is part of the subscription terms. For the human check the company is also a controller of the signals it uses to improve bot detection, under its own privacy notice |
+| Email | United States | addresses and the emails sent and received | standard contractual clauses (controller to processor, processor to processor) plus the Data Privacy Framework; the provider signs the agreement at sign-up and a copy is in its dashboard. Choosing its EU sending region does not move stored data |
+| Notification delivery | United States | push tokens and the notification text (for a message: who wrote it and its first words) | standard contractual clauses in the provider’s terms of service, which also state Data Privacy Framework compliance; the text then goes through Apple’s and Google’s own push services |
+| AI picture check | United States | the picture alone, made smaller; nothing about the person | standard contractual clauses in the provider’s data processing addendum accepted with its commercial terms; it is not on the Data Privacy Framework list, so a short transfer assessment is kept |
 
 Apple and Google decide for themselves what they do when someone signs in with them, buys in their stores or gets
 their notifications, and are not processors. No error-tracking, analytics or advertising service is used.
