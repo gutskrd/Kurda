@@ -3,9 +3,9 @@ import { Link } from 'react-router-dom';
 import {
   HAND_STAMP_CARD,
   HAND_STAMP_FLIP,
-  HUES,
   gameEmblemHue,
   gameEmblemSvg,
+  gameEmblemTone,
   handStampCardAt,
   handStampFlip,
   handStampShapesAt,
@@ -117,17 +117,16 @@ function drawHand(shapes: readonly SVGPathElement[], ms: number | null): void {
 
 /**
  * A game's stamp as a printed postage stamp: perforated paper (one for each scheme, the stylesheet showing one), a panel
- * in the game's deepest colour with a fine line in its own colour round it, the game's name across the top and its
- * cover. Its glow is drawn apart, behind the hand (`StampGlow`). The colours are the drawing's own (`HUES`), as the
- * cover's are.
+ * in the game's colour deepened towards the slate night with a fine line in the colour itself round it, the game's name
+ * across the top and its cover. Its glow is drawn apart, behind the hand (`StampGlow`). The colour is the cover's own tint.
  */
 function StampFace({ game, name }: { game: GameEmblem; name: string }): React.JSX.Element {
   const art = useMemo(() => {
     const paper = (fill: string): { __html: string } => ({ __html: stampSvg({ width: C.w, height: C.h, paper: fill, glow: fill, strength: 0, ...stampShapeFor(C.w) }) });
     return { day: paper(STAMP_PAPER.day), night: paper(STAMP_PAPER.night), cover: { __html: gameEmblemSvg({ game, size: PRINT.cover.size, idPrefix: `fpFlip${game.replace(/-/g, '')}` }) } };
   }, [game]);
-  const ink = HUES.light[gameEmblemHue(game)];
-  const print = { inset: PRINT.inset, '--fp-stamp-ground': ink.deep, '--fp-stamp-line': ink.base } as React.CSSProperties;
+  const tone = gameEmblemTone(game);
+  const print = { inset: PRINT.inset, '--fp-stamp-ground': `color-mix(in srgb, ${tone} 46%, #13232a)`, '--fp-stamp-line': tone } as React.CSSProperties;
   const { top, left, size } = PRINT.cover;
   return (
     <>
