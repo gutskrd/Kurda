@@ -59,7 +59,10 @@ function wordsSay(s: { id: string; name: string }, dialect: GameDialect): Set<De
   if (fromId) said.add(fromId);
   const table = dialect === 'ckb' ? SORANI_WORDS : DETECTIVE_ICON_BY_WORD;
   const endings = dialect === 'ckb' ? SORANI_ENDINGS : KURMANJI_ENDINGS;
-  for (const word of foldForDialect(s.name, dialect, dialect === 'kmr').split(' ')) {
+  // Kurmancî writes a bee as two words too (mêşên hingiv, honey flies); mêş alone is a fly, which says no picture.
+  const folded = foldForDialect(s.name, dialect, dialect === 'kmr');
+  const named = dialect === 'kmr' ? folded.replace(/\bmes(?:en|a|e)? hingiv\b/g, 'meshingiv') : folded;
+  for (const word of named.split(' ')) {
     const stems = [word, ...endings.filter((e) => word.length > e.length + 1 && word.endsWith(e)).map((e) => word.slice(0, -e.length))];
     for (const stem of stems) if (Object.prototype.hasOwnProperty.call(table, stem)) said.add(table[stem]!);
   }
@@ -99,7 +102,9 @@ describe('the suspect word check', () => {
   it('reads a word through its endings in both dialects, and leaves people and given names alone', () => {
     const says = (id: string, name: string, dialect: GameDialect): string[] => [...wordsSay({ id, name }, dialect)];
     expect(says('x', 'Kûçikê reş', 'kmr')).toEqual(['dog']);
-    expect(says('x', 'Mêşên kûvî', 'kmr')).toEqual(['bees']);
+    expect(says('x', 'Mêşên hingiv', 'kmr')).toEqual(['bees']);
+    expect(says('x', 'Mêşhingivên kûvî', 'kmr')).toEqual(['bees']);
+    expect(says('x', 'Mêşên reş', 'kmr')).toEqual([]);
     expect(says('x', 'Bayê sar', 'kmr')).toEqual(['wind']);
     expect(says('x', 'Kevoka nameyan', 'kmr')).toEqual(['pigeon']);
     expect(says('x', 'مارەکانی ژێر زەوی', 'ckb')).toEqual(['snake']);

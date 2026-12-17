@@ -57,7 +57,9 @@ describe('the items of a case', () => {
     expect(suspectIcon({ id: 'sero', icon: 'dog' })).toBe('dog');
     expect(suspectIcon({ id: 'kucik' })).toBe('dog');
     expect(suspectIcon({ id: 'reya-ciye' })).toBe('road');
-    expect(suspectIcon({ id: 'mes' })).toBe('bees');
+    expect(suspectIcon({ id: 'meshingiv' })).toBe('bees');
+    // mêş alone is a fly, which the board has no picture for: a bee is mêşhingiv
+    expect(suspectIcon({ id: 'mes' })).toBeNull();
     // a word that is also a name, such as Baran or Agir, waits for the case to say what it is
     expect(suspectIcon({ id: 'baran' })).toBeNull();
     expect(suspectIcon({ id: 'baran', icon: 'rain' })).toBe('rain');
