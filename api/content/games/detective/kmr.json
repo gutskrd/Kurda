@@ -1196,7 +1196,7 @@
         {
           "prompt": {
             "en": "Hamo says Hevalo never eats apples. What is on Hevalo’s nose?",
-            "ku": "Hamo dibêje ku Hevalo hîç sêvan naxwe. Li ser pozê Hevalo çi heye?",
+            "ku": "Hamo dibêje ku Hevalo qet sêvan naxwe. Li ser pozê Hevalo çi heye?",
             "ckb": "حەمۆ دەڵێت هەڤاڵۆ هەرگیز سێو ناخوات. چی لەسەر لووتی هەڤاڵۆیە؟",
             "de": "Hamo sagt, Hevalo isst nie Äpfel. Was ist auf Hevalos Nase?",
             "es": "Hamo dice que Hevalo nunca come manzanas. ¿Qué tiene Hevalo en la nariz?",
@@ -1230,7 +1230,7 @@
             },
             {
               "en": "Nothing at all",
-              "ku": "Hîç tiştek",
+              "ku": "Tiştek tune",
               "ckb": "هیچ شتێک",
               "de": "Gar nichts",
               "es": "Nada",
@@ -1250,7 +1250,7 @@
       "culprit": "hevalo",
       "solution": {
         "en": "Mîrza’s basket is empty, and Hamo was only buying a tea. Hevalo’s belly is full, and though Hamo says Hevalo never eats apples, there is a bit of apple on his nose. Hevalo ate the apples.",
-        "ku": "Selika Mîrza vala ye, û Hamo tenê çayek dikirî. Zikê Hevalo tije ye, û her çiqas Hamo dibêje ku Hevalo hîç sêvan naxwe, li ser pozê wî hinek sêv heye. Hevalo sêv xwarin.",
+        "ku": "Selika Mîrza vala ye, û Hamo tenê çayek dikirî. Zikê Hevalo tije ye, û her çiqas Hamo dibêje ku Hevalo qet sêvan naxwe, li ser pozê wî hinek sêv heye. Hevalo sêv xwarin.",
         "ckb": "سەبەتەکەی میرزا بەتاڵە، و حەمۆ تەنیا چایەکی دەکڕی. سکی هەڤاڵۆ پڕە، و هەرچەندە حەمۆ دەڵێت هەڤاڵۆ هەرگیز سێو ناخوات، پارچەیەک سێو لەسەر لووتیەتی. هەڤاڵۆ سێوەکانی خوارد.",
         "de": "Mîrzas Korb ist leer, und Hamo hat nur einen Tee gekauft. Hevalos Bauch ist voll, und obwohl Hamo sagt, dass Hevalo nie Äpfel isst, hat er ein Stück Apfel auf der Nase. Hevalo hat die Äpfel gegessen.",
         "es": "La cesta de Mîrza está vacía, y Hamo solo compraba un té. Hevalo tiene la barriga llena y, aunque Hamo dice que nunca come manzanas, tiene un trozo de manzana en la nariz. Hevalo se comió las manzanas.",

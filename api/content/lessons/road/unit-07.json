@@ -3613,9 +3613,9 @@
                   "type": "multiple_choice",
                   "payload": {
                     "ask": "meaning",
-                    "say": "Ez hîç natirsim, ez ji ser agir baz didim!",
+                    "say": "Ez qet natirsim, ez ji ser agir baz didim!",
                     "voice": "hamo",
-                    "prompt": "Ez hîç natirsim, ez ji ser agir baz didim!",
+                    "prompt": "Ez qet natirsim, ez ji ser agir baz didim!",
                     "options": [
                       "I’m not afraid at all; I jump over the fire!",
                       "I’m giving twenty, for the tea.",
@@ -3680,9 +3680,9 @@
                   "type": "multiple_choice",
                   "payload": {
                     "ask": "missing",
-                    "say": "Ez hîç natirsim, ez ji ser agir baz didim!",
+                    "say": "Ez qet natirsim, ez ji ser agir baz didim!",
                     "voice": "hamo",
-                    "prompt": "Ez hîç natirsim, ez ji ser agir ___ didim!",
+                    "prompt": "Ez qet natirsim, ez ji ser agir ___ didim!",
                     "options": [
                       "baz",
                       "vêxistin",
@@ -3702,7 +3702,7 @@
                     "options": [
                       "Ez ji te re tenduristiyê dixwazim!",
                       "Pîrozbahî li ser gir e, û germahiya agir xweş e.",
-                      "Ez hîç natirsim, ez ji ser agir baz didim!"
+                      "Ez qet natirsim, ez ji ser agir baz didim!"
                     ],
                     "correctIndex": 0
                   }
@@ -3735,8 +3735,8 @@
                   "payload": {
                     "ask": "repeat",
                     "voice": "hamo",
-                    "prompt": "Ez hîç natirsim, ez ji ser agir baz didim!",
-                    "reference": "Ez hîç natirsim, ez ji ser agir baz didim!"
+                    "prompt": "Ez qet natirsim, ez ji ser agir baz didim!",
+                    "reference": "Ez qet natirsim, ez ji ser agir baz didim!"
                   }
                 },
                 {
@@ -4382,8 +4382,8 @@
                     "voice": "hamo",
                     "prompt": "I’m not afraid at all; I jump over the fire!",
                     "options": [
-                      "Ez hîç natirsim, ez ji ser agir baz didim!",
-                      "Ez hîç natirse, ez ji ser agir baz didim!",
+                      "Ez qet natirsim, ez ji ser agir baz didim!",
+                      "Ez qet natirse, ez ji ser agir baz didim!",
                       "Hewa sar e, lê ez ji sermayê natirsim."
                     ],
                     "correctIndex": 0
