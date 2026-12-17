@@ -5158,7 +5158,7 @@ export const de: Catalog = {
   'road.dialect.ckbReply':
     'Soranî-Lektionen entstehen gerade noch. Bis sie fertig sind, ist dein Weg auf Kurmancî, mit Soranî-Buchstaben, -Geschichten und -Spielen. Wir sagen dir Bescheid, sobald die Soranî-Lektionen da sind.',
   'road.dialect.unsureReply':
-    'Kurmancî spricht man in der Türkei, in Syrien und rund um Duhok, Soranî rund um Erbil, Sulaimaniyya und Sanandadsch. Fang mit Kurmancî an und wechsle jederzeit.',
+    'Kurmancî spricht man in Nord- und Westkurdistan und rund um Duhok, Soranî rund um Hewlêr, Silêmanî, Mehabad und Sine. Fang mit Kurmancî an und wechsle jederzeit.',
   'road.goal.one': 'Eine Lektion am Tag',
   'road.goal.oneNote': 'Ein sanfter Start',
   'road.goal.two': 'Zwei Lektionen am Tag',

@@ -5150,7 +5150,7 @@ export const fr: Catalog = {
   'road.dialect.ckbReply':
     'Les leçons de soranî sont encore en préparation. En attendant, ton chemin est en kurmancî, avec les lettres, les histoires et les jeux en soranî. Nous te préviendrons quand les leçons de soranî arriveront.',
   'road.dialect.unsureReply':
-    'Le kurmancî se parle en Turquie, en Syrie et autour de Duhok ; le soranî autour d’Erbil, de Souleimaniye et de Sanandaj. Commence par le kurmancî et change quand tu veux.',
+    'Le kurmancî se parle au Kurdistan du Nord et de l’Ouest et autour de Duhok ; le soranî autour de Hewlêr, Silêmanî, Mehabad et Sine. Commence par le kurmancî et change quand tu veux.',
   'road.goal.one': 'Une leçon par jour',
   'road.goal.oneNote': 'Un départ en douceur',
   'road.goal.two': 'Deux leçons par jour',

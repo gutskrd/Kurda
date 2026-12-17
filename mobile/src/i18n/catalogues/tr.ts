@@ -5145,7 +5145,7 @@ export const tr: Catalog = {
   'road.dialect.ckbReply':
     'Soranî dersleri hâlâ hazırlanıyor. Hazır olana kadar yolun Kurmancî; Soranî harfler, hikâyeler ve oyunlar da burada. Soranî dersleri gelince sana haber vereceğiz.',
   'road.dialect.unsureReply':
-    'Kurmancî Türkiye’de, Suriye’de ve Duhok çevresinde; Soranî ise Erbil, Süleymaniye ve Sine çevresinde konuşulur. Kurmancî ile başla, istediğin zaman değiştir.',
+    'Kurmancî Kuzey ve Batı Kürdistan’da ve Duhok çevresinde; Soranî ise Hewlêr, Silêmanî, Mehabad ve Sine çevresinde konuşulur. Kurmancî ile başla, istediğin zaman değiştir.',
   'road.goal.one': 'Günde bir ders',
   'road.goal.oneNote': 'Yumuşak bir başlangıç',
   'road.goal.two': 'Günde iki ders',

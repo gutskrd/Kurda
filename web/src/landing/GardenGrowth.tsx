@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { GARDEN_LEVELS, type GardenLevel } from '@kurda/shared';
 import { GardenScene, type SceneThing } from '../garden/GardenScene';
+import { CheckIcon } from '../components/icons';
 import { useT } from '../i18n/I18nProvider';
 import type { MessageKey } from '../i18n/en';
 import { prefersReducedMotion } from '../lib/motion';
@@ -10,9 +11,9 @@ import '../garden/garden.css';
 /**
  * The garden section's card: one garden shown at its three sizes of land, a first day's sapling and tomato patch, the
  * second ring planted, and the whole hill, with the drops poured each ring of land opens after by the shared garden rules.
- * The first time the card comes into view it moves on by itself and the view draws back as the land grows; its marks
- * jump to any of the three. The page never holds the scroll for it. Under Reduce Motion the whole hill shows and the
- * marks choose.
+ * The first time the card comes into view it moves on by itself and the view draws back as the land grows; its steps,
+ * under the garden or beside it, name each size and jump to it. The page never holds the scroll for it. Under Reduce
+ * Motion the whole hill shows and the steps choose.
  */
 const LEVELS: readonly GardenLevel[] = [1, 2, 3];
 
@@ -73,6 +74,7 @@ export function GardenGrowth(): React.JSX.Element {
   // It grows once, the first time it is well in view; a chosen size stops it where it is.
   const seen = useOnScreen(box, 0.45);
   const [growing, setGrowing] = useState(!still);
+  const wait = level === 1 ? START_MS + STAGE_MS : STAGE_MS;
 
   useEffect(() => {
     if (!growing || !seen) return;
@@ -80,9 +82,9 @@ export function GardenGrowth(): React.JSX.Element {
       setGrowing(false);
       return;
     }
-    const timer = window.setTimeout(() => setLevel((l) => Math.min(3, l + 1) as GardenLevel), level === 1 ? START_MS + STAGE_MS : STAGE_MS);
+    const timer = window.setTimeout(() => setLevel((l) => Math.min(3, l + 1) as GardenLevel), wait);
     return () => window.clearTimeout(timer);
-  }, [growing, seen, level]);
+  }, [growing, seen, level, wait]);
 
   const show = (l: GardenLevel): void => {
     setGrowing(false);
@@ -91,54 +93,26 @@ export function GardenGrowth(): React.JSX.Element {
 
   const stageName = (l: GardenLevel): string => t(STAGE_NAME[l]);
   const dropText = (l: GardenLevel): string => (dropsFor(l) === 0 ? t('landing.garden.firstDay') : t('landing.garden.from', { count: dropsFor(l) }));
-  // The track reaches each mark as its size begins and the last at the whole hill.
-  const track = (level - 1) / 2;
+  // While it grows by itself, the line under the size shown fills toward the next in the time that size stands.
+  const filling = growing && seen && level < 3;
   return (
     <div className="fp-garden-card" ref={box}>
-      <ol className="fp-garden-steps">
+      <div className="fp-garden-art">
+        <GardenScene level={level} things={SHOWN[level]} label={t('landing.garden.label', { stage: stageName(level) })} className="is-glimpse" />
+      </div>
+      <ol className="fp-garden-steps" aria-label={t('landing.garden.stages')} style={{ '--garden-step-ms': `${wait}ms` } as React.CSSProperties}>
         {LEVELS.map((l) => (
-          <li key={l} className={`fp-garden-step${l === level ? ' is-on' : l < level ? ' is-past' : ''}`} aria-current={l === level ? 'step' : undefined}>
-            <span className="fp-garden-step-mark" aria-hidden="true" />
-            <strong>{stageName(l)}</strong>
-            <span>{dropText(l)}</span>
+          <li key={l} className={`fp-garden-step${l === level ? ' is-on' : l < level ? ' is-past' : ''}${l === level && filling ? ' is-filling' : ''}`}>
+            <button type="button" className="fp-garden-step-button" aria-current={l === level ? 'step' : undefined} onClick={() => show(l)}>
+              <span className="fp-garden-step-mark" aria-hidden="true">
+                {l < level && <CheckIcon size={11} weight="bold" />}
+              </span>
+              <strong>{stageName(l)}</strong>
+              <span>{dropText(l)}</span>
+            </button>
           </li>
         ))}
       </ol>
-      <div className="fp-garden-main">
-        <div className="fp-garden-top">
-          {/* Every size's words in one place, only the one shown visible, so a longer one moves nothing as it grows. */}
-          <div className="fp-garden-captions">
-            {LEVELS.map((l) => (
-              <p key={l} className={`fp-garden-caption${l === level ? ' is-on' : ''}`} aria-hidden={l === level ? undefined : true}>
-                <strong>{stageName(l)}</strong>
-                <span>{dropText(l)}</span>
-              </p>
-            ))}
-          </div>
-          <p className="fp-garden-count" aria-hidden="true">
-            <span>{t('landing.garden.drops')}</span>
-            <strong>{dropsFor(level)}</strong>
-          </p>
-        </div>
-        <div className="fp-garden-art">
-          <GardenScene level={level} things={SHOWN[level]} label={t('landing.garden.label', { stage: stageName(level) })} className="is-glimpse" />
-        </div>
-        <div className="fp-garden-track" style={{ '--garden-track': track.toFixed(4) } as React.CSSProperties}>
-          <span className="fp-garden-fill" aria-hidden="true" />
-          <div className="fp-garden-dots" role="group" aria-label={t('landing.garden.stages')}>
-            {LEVELS.map((l) => (
-              <button
-                key={l}
-                type="button"
-                className={`fp-garden-dot${l === level ? ' is-on' : l < level ? ' is-past' : ''}`}
-                aria-pressed={l === level}
-                aria-label={stageName(l)}
-                onClick={() => show(l)}
-              />
-            ))}
-          </div>
-        </div>
-      </div>
     </div>
   );
 }

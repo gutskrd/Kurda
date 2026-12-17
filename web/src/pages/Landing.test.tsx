@@ -146,15 +146,18 @@ describe('the front page', () => {
   it('shows the garden at its three sizes of land, each with the water it opens after, and a way to each', async () => {
     show();
     const garden = document.getElementById('garden')!;
-    const dots = await within(garden).findAllByRole('button');
-    expect(dots).toHaveLength(3);
-    expect(within(garden).getByRole('group', { name: /^A garden on its hill: / })).toBeInTheDocument();
-    // Every size in order, each with the buckets poured before its land opens, the one reached marked as the current step.
-    const steps = within(garden).getAllByRole('listitem');
+    const steps = await within(garden).findAllByRole('button');
     expect(steps).toHaveLength(3);
+    expect(within(garden).getByRole('group', { name: /^A garden on its hill: / })).toBeInTheDocument();
+    // Every size in order, each with the buckets poured before its land opens, the one shown marked as the current step.
+    expect(within(garden).getByRole('list', { name: 'Your garden as it grows' })).toBeInTheDocument();
     expect(steps.filter((s) => s.getAttribute('aria-current') === 'step')).toHaveLength(1);
     expect(steps[0]).toHaveTextContent('Your first day');
     expect(steps[2]).toHaveTextContent('New land after 200 buckets poured');
+    // A step pressed shows that size.
+    fireEvent.click(steps[2]!);
+    expect(steps[2]).toHaveAttribute('aria-current', 'step');
+    expect(within(garden).getByRole('group', { name: /^A garden on its hill: / })).toHaveAccessibleName(new RegExp(`: ${steps[2]!.querySelector('strong')!.textContent}$`));
   });
 
   it('lets Hevalo lean in from the page’s edge to eat an apple after the garden, as on the road, out of the reading order', async () => {

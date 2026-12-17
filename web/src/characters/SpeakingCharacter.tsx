@@ -740,6 +740,8 @@ export function SpeakingCharacter({
   const name = characterName(speaker, locale);
   const style = {
     aspectRatio: `${frame.w} / ${frame.h}`,
+    // The same shape as a number, so a place can set the width outright where a browser would not derive it.
+    '--sc-ratio': (frame.w / frame.h).toFixed(4),
     // The breath and drift timings from the shared numbers, for the stylesheet's animations.
     '--sc-breath-ms': `${resting ? RESTING.breathMs : BREATH.ms}ms`,
     '--sc-breath': `${1 + (resting ? RESTING.depth : BREATH.depth)}`,

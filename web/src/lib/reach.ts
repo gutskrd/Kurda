@@ -70,12 +70,11 @@ export const REACH_CONTROLS = [
   '.fcard-gifts',
   // The Hevalo+ page's fine-print links, restore and the terms, side by side under its button (plus/plus.css).
   '.plus-link',
-  // The front page's news pill (38px tall), its answer chips and Hamo's phrases (40 to 44px), the scenes' pause (40px),
-  // the garden's stage dots (28px) and the games' stamps' steps (40px), each row setting its own room (landing/landing.css).
+  // The front page's news pill (38px tall), its answer chips and Hamo's phrases (40 to 44px), the scenes' pause (40px)
+  // and the games' stamps' steps (40px), each row setting its own room (landing/landing.css).
   '.fp-pill',
   '.fp-chip-button',
   '.fp-player-hold',
-  '.fp-garden-dot',
   '.fp-flip-step',
   // the apps-coming-soon card's iOS | Android switch (landing/soon.css)
   '.soon-which-btn',
@@ -261,13 +260,14 @@ export const LARGE_ENOUGH = [
   '.gwall-tile',
   // A full profile's icon tabs and its grid's tiles, and the line of who they know (styles/profile.css): each at least
   // 48px tall and wider still.
-  // The front page's Hevalo (a figure 180px tall or more), its quiz answers, scene tabs and store buttons (each 48px
-  // tall or more and wider still), the games' stamp in its hand (172px wide or more), and the dim behind the
+  // The front page's Hevalo (a figure 180px tall or more), its quiz answers, scene tabs, store buttons and garden steps
+  // (each 48px tall or more and wider still), the games' stamp in its hand (172px wide or more), and the dim behind the
   // apps-coming-soon card, the whole screen (landing/*.css).
   '.fp-flip-hit',
   '.fp-answer',
   '.fp-seg',
   '.fp-store',
+  '.fp-garden-step-button',
   '.soon-overlay',
   '.pg-tab',
   '.pg-tile',

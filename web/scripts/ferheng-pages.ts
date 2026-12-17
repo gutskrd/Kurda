@@ -206,7 +206,7 @@ ${/* plain text until there is a listing, as in the app's Footer.tsx */ ''}
 <div class="footer-bottom">
 <span class="footer-bottom-left"><span>© ${new Date().getFullYear()} Hevalo</span><span class="muted">${licence}</span><a class="footer-imprint" href="/about#provider">${escape(`${PROVIDER.legalName} · KvK ${PROVIDER.kvk}`)}</a></span>
 ${/* the imprint, drawn exactly as the app draws it — see ZagrosianCredit.tsx */ ''}
-<a class="by-zagrosian" href="${ZAGROSIAN_URL}" target="_blank" rel="noreferrer noopener">${labelled('footer.byZagrosian', c.footer.byZagrosian)}<svg class="by-zagrosian-mark" viewBox="${ZAGROSIAN_VIEWBOX}" fill="currentColor" focusable="false" aria-hidden="true"><path fill-rule="evenodd" d="${ZAGROSIAN_MARK}"></path></svg></a>
+<a class="by-zagrosian" href="${ZAGROSIAN_URL}" target="_blank" rel="noreferrer noopener">${labelled('footer.byZagrosian', c.footer.byZagrosian)}<span class="by-zagrosian-mark" aria-hidden="true"><svg viewBox="${ZAGROSIAN_VIEWBOX}" focusable="false"><path d="${ZAGROSIAN_MARK}"></path></svg></span></a>
 </div>
 </div>
 </footer>`;
@@ -943,7 +943,8 @@ img { max-width: 100%; display: block; }
 /* The maker's imprint at the copyright line's weight, lifting on hover; the mark uses currentColor. */
 .by-zagrosian { display: inline-flex; align-items: center; gap: 8px; color: var(--ink-3); white-space: nowrap; transition: color 0.18s ease; }
 .by-zagrosian:hover { color: var(--ink); }
-.by-zagrosian-mark { height: 17px; width: auto; flex: none; filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.45)); }
+.by-zagrosian-mark { display: inline-grid; flex: none; place-items: center; width: 20px; height: 20px; border-radius: 23%; background: linear-gradient(160deg, #232323, #000); box-shadow: 0 2px 5px rgb(0 0 0 / 0.22), inset 0 0 0 1px rgb(255 255 255 / 0.14), inset 0 1px 0 rgb(255 255 255 / 0.1); color: #fff; print-color-adjust: exact; }
+.by-zagrosian-mark svg { display: block; width: auto; height: 74%; fill: currentColor; }
 
 /* ======================================================================== *
  * The dictionary's own rules, below here.
