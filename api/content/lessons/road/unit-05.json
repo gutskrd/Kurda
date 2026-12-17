@@ -261,7 +261,7 @@
                     "options": [
                       "duh",
                       "hinek",
-                      "hîç"
+                      "qet"
                     ],
                     "correctIndex": 0,
                     "cue": "Hevalo has been hungry since yesterday!"
@@ -1826,7 +1826,7 @@
                     "options": [
                       "dîsa",
                       "îsal",
-                      "hîç"
+                      "qet"
                     ],
                     "correctIndex": 0,
                     "cue": "Hevalo is hungry again!"

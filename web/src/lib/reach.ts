@@ -60,8 +60,6 @@ export const REACH_CONTROLS = [
   '.story-player-btn',
   '.story-player-rate',
   '.letters-change',
-  // A suspect's notes in Detective (games/detective.css).
-  '.dt-note',
   // Today's goal on Learn, a 40px pill that opens the goal picker.
   '.learn-strip-goal',
   // Learn's letters and dictionary, the two halves of one 44px pill under the bell's (styles/shell.css).
@@ -156,6 +154,8 @@ export const HAND_TUNED = [
   // would take presses meant for a neighbour (garden/garden.css).
   '.garden-thing',
   '.garden-square',
+  // A suspect's three marks in Detective, one row the photo wide and 44px tall, each meeting the next (games/detective.css).
+  '.dt-mark',
 ] as const;
 
 /** Reviewed, and at least 48px each way already. */

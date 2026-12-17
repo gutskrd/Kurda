@@ -3451,7 +3451,7 @@
           "position": 4,
           "titleKu": "Na, naxwazim",
           "titleEn": "No, I don’t want any",
-          "grammarMd": "**Hevalo:** For “don’t”, swap *di-* for *na-*. Here’s a true story about me:\n\n- **Na! Hevalo hîç sêvan ==na==xwe. Ew ji sêvan hez ==na==ke!** No! Hevalo never eats apples. He doesn’t like apples!\n- **Mîrza jî bawer ==na==ke, cîran jî bawer ==na==kin.** Mîrza doesn’t believe it, and nor do the neighbours.\n\n**Xezo:** *Zanîn*, to know, and *karîn*, can, take *ni-* instead: *nizanim*, *nikarim*. And *têm* turns into *nayêm*.\n\n- **Ez ==ni==zanim! Ez hîç nizanim!** I don’t know! I have no idea at all!\n\n**Hamo:** “Nobody” is *kes*, and the verb still says no. Ask who ate the apples, and you’ll hear this:\n\n- **Kes ==ni==zane!** Nobody knows!\n- **Kes ji bo selikeke vala pere ==na==de!** Nobody pays for an empty basket!",
+          "grammarMd": "**Hevalo:** For “don’t”, swap *di-* for *na-*. Here’s a true story about me:\n\n- **Na! Hevalo qet sêvan ==na==xwe. Ew ji sêvan hez ==na==ke!** No! Hevalo never eats apples. He doesn’t like apples!\n- **Mîrza jî bawer ==na==ke, cîran jî bawer ==na==kin.** Mîrza doesn’t believe it, and nor do the neighbours.\n\n**Xezo:** *Zanîn*, to know, and *karîn*, can, take *ni-* instead: *nizanim*, *nikarim*. And *têm* turns into *nayêm*.\n\n- **Ez ==ni==zanim! Ez qet nizanim!** I don’t know! I have no idea at all!\n\n**Hamo:** “Nobody” is *kes*, and the verb still says no. Ask who ate the apples, and you’ll hear this:\n\n- **Kes ==ni==zane!** Nobody knows!\n- **Kes ji bo selikeke vala pere ==na==de!** Nobody pays for an empty basket!",
           "lessons": [
             {
               "key": "u04s4l1",
@@ -3511,9 +3511,9 @@
                   "type": "multiple_choice",
                   "payload": {
                     "ask": "meaning",
-                    "say": "Ez nizanim! Ez hîç nizanim!",
+                    "say": "Ez nizanim! Ez qet nizanim!",
                     "voice": "hevalo",
-                    "prompt": "Ez nizanim! Ez hîç nizanim!",
+                    "prompt": "Ez nizanim! Ez qet nizanim!",
                     "options": [
                       "I don’t know! I have no idea at all!",
                       "I know! I know it all!",
@@ -3522,7 +3522,7 @@
                     "correctIndex": 0,
                     "new": [
                       {
-                        "ku": "hîç",
+                        "ku": "qet",
                         "en": "at all; ever"
                       },
                       {
@@ -3553,11 +3553,11 @@
                   "type": "multiple_choice",
                   "payload": {
                     "ask": "missing",
-                    "say": "Ez nizanim! Ez hîç nizanim!",
+                    "say": "Ez nizanim! Ez qet nizanim!",
                     "voice": "hevalo",
                     "prompt": "Ez nizanim! Ez ___ nizanim!",
                     "options": [
-                      "hîç",
+                      "qet",
                       "hinek",
                       "bes"
                     ],
@@ -3624,8 +3624,8 @@
                   "payload": {
                     "ask": "repeat",
                     "voice": "hevalo",
-                    "prompt": "Ez nizanim! Ez hîç nizanim!",
-                    "reference": "Ez nizanim! Ez hîç nizanim!"
+                    "prompt": "Ez nizanim! Ez qet nizanim!",
+                    "reference": "Ez nizanim! Ez qet nizanim!"
                   }
                 },
                 {
@@ -3731,9 +3731,9 @@
                   "type": "translate",
                   "payload": {
                     "ask": "to-english",
-                    "say": "Ez nizanim! Ez hîç nizanim!",
+                    "say": "Ez nizanim! Ez qet nizanim!",
                     "voice": "hevalo",
-                    "prompt": "Ez nizanim! Ez hîç nizanim!",
+                    "prompt": "Ez nizanim! Ez qet nizanim!",
                     "accepted": [
                       "I don’t know! I have no idea at all!",
                       "I do not know! I have no idea at all!",
@@ -3927,7 +3927,7 @@
                     "ask": "hear",
                     "voice": "hevalo",
                     "accepted": [
-                      "Ez nizanim! Ez hîç nizanim!"
+                      "Ez nizanim! Ez qet nizanim!"
                     ]
                   }
                 },
@@ -4083,9 +4083,9 @@
                   "type": "multiple_choice",
                   "payload": {
                     "ask": "meaning",
-                    "say": "Na! Hevalo hîç sêvan naxwe. Ew ji sêvan hez nake!",
+                    "say": "Na! Hevalo qet sêvan naxwe. Ew ji sêvan hez nake!",
                     "voice": "hamo",
-                    "prompt": "Na! Hevalo hîç sêvan naxwe. Ew ji sêvan hez nake!",
+                    "prompt": "Na! Hevalo qet sêvan naxwe. Ew ji sêvan hez nake!",
                     "options": [
                       "No! Hevalo never eats apples. He doesn’t like apples!",
                       "No! Hevalo always eats apples. He loves apples!",
@@ -4220,7 +4220,7 @@
                       },
                       {
                         "speaker": 0,
-                        "text": "Na! Hevalo hîç sêvan naxwe. Ew ji sêvan hez nake!",
+                        "text": "Na! Hevalo qet sêvan naxwe. Ew ji sêvan hez nake!",
                         "en": "No! Hevalo never eats apples. He doesn’t like apples!"
                       },
                       {
@@ -4309,9 +4309,9 @@
                     "voice": "hamo",
                     "prompt": "No! Hevalo never eats apples. He doesn’t like apples!",
                     "options": [
-                      "Na! Hevalo hîç sêvan naxwe. Ew ji sêvan hez nake!",
-                      "Na! Hevalo hîç sêvan naxivim. Ew ji sêvan hez nake!",
-                      "Na! Hamo hîç sêvan naxwe. Ew ji sêvan hez nake!"
+                      "Na! Hevalo qet sêvan naxwe. Ew ji sêvan hez nake!",
+                      "Na! Hevalo qet sêvan naxivim. Ew ji sêvan hez nake!",
+                      "Na! Hamo qet sêvan naxwe. Ew ji sêvan hez nake!"
                     ],
                     "correctIndex": 0
                   }
@@ -4354,9 +4354,9 @@
                   "type": "multiple_choice",
                   "payload": {
                     "ask": "meaning",
-                    "say": "Na! Hevalo hîç sêvan naxwe. Ew ji sêvan hez nake!",
+                    "say": "Na! Hevalo qet sêvan naxwe. Ew ji sêvan hez nake!",
                     "voice": "hamo",
-                    "prompt": "Na! Hevalo hîç sêvan naxwe. Ew ji sêvan hez nake!",
+                    "prompt": "Na! Hevalo qet sêvan naxwe. Ew ji sêvan hez nake!",
                     "options": [
                       "No! Hevalo never eats apples. He doesn’t like apples!",
                       "Hevalo loves apples.",
@@ -4445,11 +4445,11 @@
                   "type": "multiple_choice",
                   "payload": {
                     "ask": "missing",
-                    "say": "Ez nizanim! Ez hîç nizanim!",
+                    "say": "Ez nizanim! Ez qet nizanim!",
                     "voice": "hevalo",
                     "prompt": "Ez nizanim! Ez ___ nizanim!",
                     "options": [
-                      "hîç",
+                      "qet",
                       "hinek",
                       "bes"
                     ],

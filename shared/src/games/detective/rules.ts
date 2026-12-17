@@ -121,7 +121,7 @@ export const DETECTIVE_ICON_BY_WORD: Readonly<Record<string, DetectiveSuspectIco
   rewi: 'fox',
   ask: 'deer',
   mar: 'snake',
-  mes: 'bees',
+  meshingiv: 'bees',
   cay: 'tea',
   telefon: 'phone',
   taksi: 'taxi',

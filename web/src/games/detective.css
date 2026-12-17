@@ -1,48 +1,194 @@
 /*
- * Detective (games/Detective.tsx): the case board, question, hints, notebook, accusation and solution. On a wide
- * screen the board takes the larger column; on a phone the question comes first. Cards sit at a slight slant but
- * never move; a card to reread is marked by border and ring. Logical properties throughout, so right-to-left mirrors.
+ * Detective (games/Detective.tsx), staged as a detective's room: the case in a manila folder, a cork board in a wooden
+ * frame with mugshots and evidence pinned or taped to it, the question on an index card and a lined notebook. Paper
+ * keeps its daylight colours in both themes, as if lit by a desk lamp at night, so whatever sits on it takes the day's
+ * ink; the cork and the frame darken with the room. On a wide screen the board takes the larger column; on a phone the
+ * question comes first. Nothing on the board moves, and logical properties let right-to-left mirror it.
  */
 
-/* ---- the page ------------------------------------------------------------------- */
+/* ---- the room's materials: by night, the app's default, then by day ---------------- */
 .solo-page.dt-page {
   max-width: 1120px;
 }
 .dt-case {
+  --dt-cork: #7b5638;
+  --dt-cork-fleck: rgba(30, 16, 6, 0.5);
+  --dt-cork-light: rgba(255, 220, 170, 0.14);
+  --dt-lamp: rgba(255, 214, 150, 0.16);
+  --dt-on-cork: #f3ead8;
+  --dt-wood: #3d2717;
+  --dt-wood-light: #573823;
+  --dt-wood-dark: #24160b;
+  --dt-paper: #ece3cf;
+  --dt-paper-white: #f6f0e2;
+  --dt-manila: #cdb17a;
+  --dt-kraft: #d9c39a;
+  --dt-tape: rgba(240, 230, 200, 0.8);
+  --dt-wall: #cfd4d3;
+  --dt-hole: rgba(10, 14, 16, 0.75);
+  --dt-shadow: 0 1px 1px rgba(0, 0, 0, 0.4), 0 6px 14px rgba(0, 0, 0, 0.38);
+  /* the same in both: ink, red pins and stamps, ruled lines */
+  --dt-ink: #2a241e;
+  --dt-ink-2: #4a3f35;
+  --dt-ink-3: #66584b;
+  --dt-red: #b3302a;
+  --dt-green-ink: #2f6b3d;
+  --dt-grey-ink: #515d68;
+  --dt-rule: rgba(70, 110, 160, 0.3);
+  --dt-margin: rgba(190, 60, 52, 0.55);
+  --dt-wall-line: rgba(40, 52, 60, 0.3);
+  --dt-wall-line-soft: rgba(40, 52, 60, 0.12);
   display: grid;
-  gap: var(--space-4);
+  gap: var(--space-5);
 }
+:root[data-theme='light'] .dt-case {
+  --dt-cork: #c4966a;
+  --dt-cork-fleck: rgba(96, 58, 26, 0.4);
+  --dt-cork-light: rgba(255, 240, 210, 0.35);
+  --dt-lamp: rgba(255, 250, 235, 0.22);
+  --dt-on-cork: #2a1d12;
+  --dt-wood: #6e4527;
+  --dt-wood-light: #8d5c36;
+  --dt-wood-dark: #4c2e18;
+  --dt-paper: #fffbf2;
+  --dt-paper-white: #ffffff;
+  --dt-manila: #e8cf98;
+  --dt-kraft: #e7d3ab;
+  --dt-wall: #dde2e1;
+  --dt-hole: rgba(23, 36, 43, 0.45);
+  --dt-shadow: 0 1px 1px rgba(60, 36, 14, 0.2), 0 5px 12px rgba(60, 36, 14, 0.18);
+}
+
+/*
+ * Paper is light in both themes, so the controls and the verdict on it take the day's ink and green rather than the
+ * night's, which would vanish on it.
+ */
+.dt-paper {
+  --ink: var(--dt-ink);
+  --ink-2: var(--dt-ink-2);
+  --ink-3: var(--dt-ink-3);
+  --ink-4: var(--dt-ink-3);
+  --bg: var(--dt-paper-white);
+  --surface: var(--dt-paper-white);
+  --surface-2: rgba(42, 36, 30, 0.06);
+  --surface-3: rgba(42, 36, 30, 0.1);
+  --border: rgba(42, 36, 30, 0.16);
+  --border-strong: rgba(42, 36, 30, 0.34);
+  --separator: rgba(42, 36, 30, 0.12);
+  --btn-edge: rgba(42, 36, 30, 0.22);
+  --locked: #e3ddd0;
+  --accent: #00863b;
+  --accent-hover: #007a36;
+  --accent-lip: #006129;
+  --accent-ink: #ffffff;
+  --accent-text: #007433;
+  --accent-soft: rgba(0, 134, 59, 0.1);
+  --gs-go: #00863b;
+  --gs-go-hover: #007a36;
+  --gs-go-lip: #006129;
+  --gs-go-ink: #ffffff;
+  --danger: #b42318;
+  --danger-soft: rgba(180, 35, 24, 0.09);
+  --success: #3e731d;
+  --success-soft: rgba(62, 115, 29, 0.1);
+  --focus: #007433;
+  color: var(--ink);
+  color-scheme: light;
+}
+
+/* a red pushpin, and a strip of tape for what is stuck up rather than pinned */
+.dt-tack {
+  position: absolute;
+  z-index: 1;
+  top: -8px;
+  left: calc(50% - 8px);
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 36% 32%, #f39a8e 0 2.5px, var(--dt-red) 3.5px);
+  box-shadow:
+    inset 0 -2px 0 rgba(0, 0, 0, 0.22),
+    1px 3px 3px rgba(0, 0, 0, 0.35);
+}
+.dt-tape {
+  position: absolute;
+  z-index: 1;
+  top: -11px;
+  left: calc(50% - 34px);
+  width: 68px;
+  height: 22px;
+  background: var(--dt-tape);
+  box-shadow: 0 1px 1px rgba(0, 0, 0, 0.12);
+  transform: rotate(-3deg);
+}
+
+/* ---- the case file: a manila folder with its tab, the case typed on a label ---------- */
 .dt-file {
+  position: relative;
   display: grid;
-  gap: var(--space-2);
-  padding: var(--space-4) var(--space-5);
-  border: 1px solid var(--border);
-  border-inline-start: 4px solid var(--u-fill);
-  border-radius: var(--r-lg);
-  background: var(--surface);
+  gap: var(--space-3);
+  margin-block-start: 20px;
+  padding: var(--space-5);
+  border-radius: 0 var(--r-sm) var(--r-sm) var(--r-sm);
+  background: var(--dt-manila);
+  box-shadow: var(--dt-shadow);
+}
+[dir='rtl'] .dt-file {
+  border-radius: var(--r-sm) 0 var(--r-sm) var(--r-sm);
+}
+.dt-file::before {
+  content: '';
+  position: absolute;
+  inset-block-end: calc(100% - 1px);
+  inset-inline-start: 0;
+  width: min(40%, 180px);
+  height: 20px;
+  border-radius: var(--r-sm) var(--r-sm) 0 0;
+  background: var(--dt-manila);
+  clip-path: polygon(0 100%, 0 0, 88% 0, 100% 100%);
+}
+[dir='rtl'] .dt-file::before {
+  clip-path: polygon(0 100%, 12% 0, 100% 0, 100% 100%);
 }
 .dt-title {
+  justify-self: start;
+  max-width: 100%;
+  padding: 4px 12px;
+  border: 1px solid rgba(42, 36, 30, 0.14);
+  background: var(--dt-paper-white);
   font-family: var(--font-sans);
   font-size: var(--text);
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  overflow-wrap: anywhere;
 }
 .dt-intro {
   color: var(--ink-2);
+  line-height: 1.5;
 }
+
+/* ---- the layout ------------------------------------------------------------------- */
 .dt-layout {
   display: grid;
-  gap: var(--space-4);
+  gap: var(--space-5);
   align-items: start;
 }
+/* the question in hand on a phone: an index card with its red head rule */
 .dt-ask {
+  position: relative;
   display: grid;
   gap: var(--space-1);
   margin: 0;
-  padding: var(--space-3) var(--space-4);
-  border-radius: var(--r-lg);
-  background: var(--surface-2);
+  padding: var(--space-5) var(--space-4) var(--space-4);
+  border-radius: 3px;
+  background: linear-gradient(var(--dt-margin), var(--dt-margin)) 0 12px / 100% 2px no-repeat, var(--dt-paper);
+  box-shadow: var(--dt-shadow);
 }
 .dt-ask .dt-step-count {
   margin: 0;
+}
+.dt-ask-q {
+  overflow-wrap: anywhere;
 }
 /* On a wide screen the board takes the left column, with the question, hints and notebook beside it. */
 @media (min-width: 960px) {
@@ -77,73 +223,264 @@
   font-size: var(--text);
 }
 
-/* the board: a cork-coloured field the suspects and the cards are pinned to */
+/* ---- the board: cork in a wooden frame, lit from above --------------------------- */
 .dt-board {
   display: grid;
-  gap: var(--space-3);
-  padding: var(--space-4);
-  border-radius: var(--r-lg);
-  background: color-mix(in srgb, var(--u-fill) 12%, var(--surface-2));
+  gap: var(--space-4);
+  min-width: 0;
+  padding: var(--space-4) var(--space-4) var(--space-6);
+  border: 10px solid transparent;
+  border-radius: var(--r-md);
+  background:
+    radial-gradient(ellipse 90% 50% at 50% 0%, var(--dt-lamp), transparent 75%) padding-box,
+    radial-gradient(circle at 30% 40%, var(--dt-cork-fleck) 0 0.8px, transparent 1.4px) 0 0 / 7px 7px padding-box,
+    radial-gradient(circle at 70% 70%, var(--dt-cork-light) 0 0.8px, transparent 1.4px) 0 0 / 9px 9px padding-box,
+    radial-gradient(circle at 50% 30%, var(--dt-cork-fleck) 0 1.1px, transparent 1.8px) 3px 5px / 13px 11px padding-box,
+    linear-gradient(var(--dt-cork), var(--dt-cork)) padding-box,
+    linear-gradient(180deg, var(--dt-wood-light), var(--dt-wood) 45%, var(--dt-wood-dark)) border-box;
+  box-shadow:
+    inset 0 2px 6px rgba(0, 0, 0, 0.35),
+    var(--dt-shadow);
 }
+/* the board's name on a small black plate */
 .dt-board-title {
+  display: flex;
+  justify-content: center;
+  margin: 0;
   font-family: var(--font-sans);
   font-size: var(--text);
-  font-weight: 650;
 }
+.dt-plate {
+  position: relative;
+  padding: 5px 22px;
+  border-radius: 3px;
+  background: #2b2622;
+  color: #f1e8d4;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.12),
+    0 2px 3px rgba(0, 0, 0, 0.35);
+}
+.dt-plate::before,
+.dt-plate::after {
+  content: '';
+  position: absolute;
+  top: calc(50% - 2.5px);
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: #9c958a;
+}
+.dt-plate::before {
+  inset-inline-start: 7px;
+}
+.dt-plate::after {
+  inset-inline-end: 7px;
+}
+/* each part of the board is labelled on a strip of masking tape */
 .dt-section {
-  color: var(--u-text, var(--ink-3));
+  margin: var(--space-2) 0 0;
   font-size: var(--text);
-  font-weight: 650;
-  letter-spacing: 0.02em;
 }
+.dt-label {
+  display: inline-block;
+  padding: 3px 14px;
+  background: var(--dt-tape);
+  color: var(--dt-ink);
+  font-weight: 700;
+  box-shadow: 0 1px 1px rgba(0, 0, 0, 0.14);
+  transform: rotate(-1.5deg);
+}
+.dt-notes-hint {
+  margin: calc(var(--space-2) * -1) 0 0;
+  color: var(--dt-on-cork);
+  font-size: var(--text);
+  line-height: 1.45;
+}
+
+/* ---- the suspects: mugshots pinned up, each in its own slant ---------------------- */
 .dt-suspects {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
-  gap: var(--space-3);
-  margin: 0;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 132px), 1fr));
+  gap: var(--space-6) var(--space-4);
+  margin: var(--space-2) 0 0;
   padding: 0;
   list-style: none;
 }
+/* a phone keeps two suspects side by side, as narrow as their cards allow; a third comes only while all stay roomy */
+@media (max-width: 400px) {
+  .dt-suspects {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
 .dt-suspect {
+  position: relative;
   display: grid;
+  /* photo, name, a line about them, then the marks: the marks sit at the foot so a row of cards lines them up */
+  grid-template-rows: auto auto 1fr auto;
   justify-items: center;
-  gap: 4px;
-  padding: var(--space-3);
-  border-radius: var(--r-md);
-  background: var(--bg);
+  gap: 6px;
+  min-width: 0;
+  padding: 8px 8px 10px;
+  border-radius: 2px;
+  background: var(--dt-paper);
+  box-shadow: var(--dt-shadow);
   text-align: center;
+  transform: rotate(var(--tilt, 0deg));
+}
+/* the photo: a lineup wall's height lines behind whoever stands there */
+.dt-photo {
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  overflow: hidden;
+  border-radius: 1px;
+  container-type: inline-size;
+  background:
+    repeating-linear-gradient(to bottom, transparent 0 calc(25% - 2px), var(--dt-wall-line) calc(25% - 2px) 25%),
+    repeating-linear-gradient(to bottom, transparent 0 calc(12.5% - 1px), var(--dt-wall-line-soft) calc(12.5% - 1px) 12.5%),
+    var(--dt-wall);
+  box-shadow: inset 0 0 0 1px rgba(42, 36, 30, 0.12);
+}
+.dt-photo > .dt-portrait {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.dt-photo--small {
+  flex: none;
+  width: 64px;
 }
 .dt-suspect-name {
-  font-weight: 650;
+  max-width: 100%;
+  font-weight: 700;
+  overflow-wrap: anywhere;
 }
 .dt-suspect-about {
+  align-self: start;
+  max-width: 100%;
   color: var(--ink-3);
   font-size: var(--text);
+  line-height: 1.35;
+  /* whole words only: a narrow card broke them with hyphens mid-word */
+  overflow-wrap: break-word;
 }
+/* the player's own mark, stamped across the photo in its ink; it breaks only between words, and a small photo takes
+   a smaller stamp so the longest single word still fits */
+.dt-stamp {
+  position: absolute;
+  inset-inline: 4%;
+  top: 36%;
+  padding: 2px 3px;
+  border: 3px solid currentColor;
+  border-radius: 6px;
+  color: var(--dt-red);
+  font-size: calc(var(--text) * var(--dt-stamp-fit, 1));
+  font-weight: 800;
+  line-height: 1.15;
+  letter-spacing: 0.02em;
+  text-align: center;
+  text-transform: uppercase;
+  overflow-wrap: normal;
+  hyphens: none;
+  opacity: 0.88;
+  mix-blend-mode: multiply;
+  transform: rotate(-13deg);
+}
+@container (max-width: 150px) {
+  .dt-stamp {
+    --dt-stamp-fit: 0.85;
+  }
+}
+@container (max-width: 124px) {
+  .dt-stamp {
+    --dt-stamp-fit: 0.72;
+  }
+}
+@container (max-width: 100px) {
+  .dt-stamp {
+    --dt-stamp-fit: 0.62;
+  }
+}
+.dt-suspect.is-innocent .dt-stamp {
+  color: var(--dt-green-ink);
+}
+.dt-suspect.is-unsure .dt-stamp {
+  color: var(--dt-grey-ink);
+}
+/* three marks in one row the card wide, each meeting the next */
+.dt-marks {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-self: end;
+  width: 100%;
+  margin-block-start: 2px;
+  overflow: hidden;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--r-sm);
+}
+.dt-mark {
+  display: grid;
+  place-items: center;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  border-inline-start: 1px solid var(--border);
+  background: transparent;
+  color: var(--ink-3);
+  font: inherit;
+  cursor: pointer;
+  transition:
+    background var(--dur-fast) ease,
+    color var(--dur-fast) ease;
+}
+.dt-mark:first-child {
+  border-inline-start: 0;
+}
+.dt-mark:hover:not(.is-on) {
+  background: var(--surface-2);
+  color: var(--ink);
+}
+.dt-mark:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: -3px;
+}
+.dt-mark.is-on {
+  color: #ffffff;
+}
+.dt-mark.is-on.is-innocent {
+  background: var(--dt-green-ink);
+}
+.dt-mark.is-on.is-suspicious {
+  background: var(--dt-red);
+}
+.dt-mark.is-on.is-unsure {
+  background: var(--dt-grey-ink);
+}
+
+/* ---- the portraits ----------------------------------------------------------------- */
 .dt-portrait {
   position: relative;
   display: inline-grid;
   flex: none;
   place-items: center;
   overflow: hidden;
-  border-radius: 50%;
-  background: color-mix(in srgb, var(--u-fill) 30%, var(--surface));
+  container-type: inline-size;
 }
 .dt-portrait svg {
+  display: block;
   width: 100%;
   height: 100%;
 }
-.dt-portrait--plain {
-  color: var(--ink-3);
-}
-/* an animal or thing suspect, drawn for the page's own scheme: dusk unless the page is light */
+/* an animal or thing, drawn for the page's own scheme: dusk unless the page is light */
 .dt-icon {
   display: block;
-  width: 88%;
-  height: 88%;
-}
-.dt-icon > svg {
-  display: block;
+  width: 84%;
+  height: 84%;
 }
 .dt-icon.is-light,
 :root[data-theme='light'] .dt-icon.is-dark {
@@ -152,20 +489,33 @@
 :root[data-theme='light'] .dt-icon.is-light {
   display: block;
 }
+.dt-stranger {
+  position: absolute;
+  inset: 0;
+}
+/* the stranger's initial, on the card they hold; a small photo writes it smaller so the card is never blank */
 .dt-initial {
   position: absolute;
-  inset-block-end: 6%;
-  font-size: var(--text);
-  font-weight: 700;
-  color: var(--ink-2);
+  inset-inline: 0;
+  bottom: 3.5%;
+  color: var(--dt-ink);
+  font-size: calc(var(--text) * var(--dt-initial-fit, 1));
+  font-weight: 800;
+  line-height: 1.2;
+  text-align: center;
+}
+@container (max-width: 96px) {
+  .dt-initial {
+    --dt-initial-fit: 0.72;
+  }
 }
 
-/* the evidence: paper cards with a pin, each at its own slight slant */
+/* ---- the evidence: paper pinned or taped to the cork, each at its own slight slant -- */
 .dt-cards {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
-  gap: var(--space-4);
-  margin: 0;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr));
+  gap: var(--space-6) var(--space-4);
+  margin: var(--space-2) 0 0;
   padding: 0;
   list-style: none;
 }
@@ -174,27 +524,48 @@
   display: grid;
   align-content: start;
   gap: var(--space-2);
+  min-width: 0;
   padding: var(--space-5) var(--space-4) var(--space-4);
-  border: 2px solid var(--border);
-  border-radius: 8px;
-  background: var(--bg);
+  border-radius: 2px;
+  background: var(--dt-paper);
+  box-shadow: var(--dt-shadow);
   transform: rotate(var(--tilt, 0deg));
 }
-.dt-card--note {
-  background: color-mix(in srgb, var(--gold-ink) 10%, var(--bg));
+/* a message is a letter with an airmail edge */
+.dt-card--message {
+  background:
+    repeating-linear-gradient(-45deg, var(--dt-red) 0 7px, transparent 7px 11px, #345f8c 11px 18px, transparent 18px 22px) 0 0 / 100% 6px no-repeat,
+    var(--dt-paper);
 }
+/* a statement is a typed form, its heading ruled off twice */
+.dt-card--statement .dt-card-kind {
+  padding-block-end: 6px;
+  border-block-end: 3px double var(--border-strong);
+}
+/* talk overheard is a page torn from a spiral notebook, with its margin */
 .dt-card--overheard {
-  border-style: dashed;
+  padding-inline-start: calc(var(--space-4) + 10px);
+  background:
+    radial-gradient(circle, var(--dt-hole) 0 3.5px, transparent 4px) 0 4px / 18px 12px space no-repeat,
+    linear-gradient(var(--dt-margin), var(--dt-margin)) calc(var(--space-4) - 2px) 0 / 1.5px 100% no-repeat,
+    var(--dt-paper);
 }
+[dir='rtl'] .dt-card--overheard {
+  background:
+    radial-gradient(circle, var(--dt-hole) 0 3.5px, transparent 4px) 0 4px / 18px 12px space no-repeat,
+    linear-gradient(var(--dt-margin), var(--dt-margin)) calc(100% - var(--space-4) + 2px) 0 / 1.5px 100% no-repeat,
+    var(--dt-paper);
+}
+/* a note is a scrap of brown paper, taped up */
+.dt-card--note {
+  background: var(--dt-kraft);
+}
+/* a card to read again is ringed in red marker */
 .dt-card.is-look {
-  border-color: var(--u-fill);
-  box-shadow: 0 0 0 4px color-mix(in srgb, var(--u-fill) 35%, transparent);
-}
-.dt-pin {
-  position: absolute;
-  top: -10px;
-  inset-inline-start: calc(50% - 9px);
-  color: var(--danger);
+  box-shadow:
+    0 0 0 3px var(--dt-red),
+    0 0 0 7px color-mix(in srgb, var(--dt-red) 28%, transparent),
+    var(--dt-shadow);
 }
 .dt-card-kind {
   display: inline-flex;
@@ -203,14 +574,15 @@
   gap: 4px;
   color: var(--ink-3);
   font-size: var(--text);
-  font-weight: 650;
+  font-weight: 700;
 }
 .dt-card-from {
   font-weight: 500;
 }
 .dt-card-ku {
   font-size: var(--text);
-  line-height: 1.4;
+  font-weight: 600;
+  line-height: 1.45;
   overflow-wrap: anywhere;
 }
 .dt-card .lesson-play {
@@ -218,7 +590,7 @@
 }
 .dt-card-meaning {
   padding-top: var(--space-2);
-  border-top: 1px dashed var(--border);
+  border-top: 1px dashed var(--border-strong);
   color: var(--ink-2);
 }
 .dt-card-unknown {
@@ -228,7 +600,7 @@
   justify-content: space-between;
   gap: var(--space-2);
   padding-top: var(--space-2);
-  border-top: 1px dashed var(--border);
+  border-top: 1px dashed var(--border-strong);
   color: var(--ink-3);
   font-size: var(--text);
 }
@@ -238,7 +610,7 @@
   gap: 4px;
   min-height: 44px;
   padding: 0 var(--space-3);
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-strong);
   border-radius: var(--r-pill);
   background: transparent;
   color: var(--ink-2);
@@ -257,38 +629,42 @@
   outline-offset: 2px;
 }
 
-/* the question in hand, the accusation and the solution */
+/* ---- the question on an index card, the accusation and the solution -------------- */
 .dt-question,
 .dt-hints,
 .dt-notebook {
+  position: relative;
   display: grid;
   gap: var(--space-3);
-  padding: var(--space-4);
-  border: 1px solid var(--border);
-  border-radius: var(--r-lg);
-  background: var(--surface);
+  min-width: 0;
+  padding: var(--space-5) var(--space-4) var(--space-4);
+  border-radius: 3px;
+  background: var(--dt-paper);
+  box-shadow: var(--dt-shadow);
+}
+.dt-question {
+  background: linear-gradient(var(--dt-margin), var(--dt-margin)) 0 12px / 100% 2px no-repeat, var(--dt-paper);
 }
 .dt-question .btn,
 .dt-hints .btn {
   justify-self: start;
 }
 .dt-step-count {
-  color: var(--u-text, var(--ink-3));
+  color: var(--dt-red);
   font-size: var(--text);
-  font-weight: 650;
+  font-weight: 700;
+  letter-spacing: 0.02em;
 }
 .dt-question-title,
 .dt-hints-title,
 .dt-notebook-title {
-  font-family: var(--font-sans);
   display: flex;
   align-items: center;
   gap: var(--space-2);
+  font-family: var(--font-sans);
   font-size: var(--text);
-  font-weight: 650;
-}
-.dt-question-title {
-  font-size: var(--text);
+  font-weight: 700;
+  overflow-wrap: anywhere;
 }
 .dt-options {
   display: grid;
@@ -296,19 +672,31 @@
 }
 .dt-option,
 .dt-accuse {
-  min-height: 48px;
+  min-height: 50px;
   padding: 10px 16px;
-  border: 2px solid var(--border-strong);
+  border: 1.5px solid var(--border-strong);
   border-radius: var(--r-md);
-  background: var(--bg);
+  background: var(--dt-paper-white);
   color: var(--ink);
   font: inherit;
+  font-weight: 600;
   text-align: start;
+  box-shadow: 0 3px 0 var(--border-strong);
   cursor: pointer;
+  transition:
+    transform var(--dur-fast) var(--ease-out),
+    box-shadow var(--dur-fast) var(--ease-out),
+    border-color var(--dur-fast) ease,
+    background var(--dur-fast) ease;
 }
 .dt-option:hover:not(:disabled),
 .dt-accuse:hover:not(:disabled) {
-  background: var(--surface-2);
+  background: #fbf6ea;
+}
+.dt-option:active:not(:disabled),
+.dt-accuse:active:not(:disabled) {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 var(--border-strong);
 }
 .dt-option:focus-visible,
 .dt-accuse:focus-visible {
@@ -317,34 +705,44 @@
 }
 .dt-option.is-picked,
 .dt-accuse.is-picked {
-  border-color: var(--u-fill);
-  background: color-mix(in srgb, var(--u-fill) 18%, var(--bg));
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 10%, var(--dt-paper-white));
+  box-shadow: 0 3px 0 var(--accent-lip);
 }
 .dt-option.is-right,
 .dt-accuse.is-right {
   border-color: var(--success);
   background: var(--success-soft);
+  box-shadow: 0 3px 0 color-mix(in srgb, var(--success) 55%, transparent);
 }
 .dt-option.is-wrong,
 .dt-accuse.is-wrong {
   border-color: var(--danger);
   background: var(--danger-soft);
+  box-shadow: none;
 }
 .dt-option.is-dim,
 .dt-accuse.is-dim {
   opacity: 0.6;
+  box-shadow: none;
 }
+/* the lineup: each suspect's mugshot is the button to accuse them */
 .dt-accused {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
-  gap: var(--space-2);
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 112px), 1fr));
+  gap: var(--space-3);
 }
 .dt-accuse {
   display: grid;
-  justify-items: center;
+  align-content: start;
   gap: 6px;
+  min-width: 0;
+  padding: 6px 6px 8px;
+  font-weight: 700;
   text-align: center;
-  font-weight: 650;
+}
+.dt-accuse-name {
+  overflow-wrap: anywhere;
 }
 .dt-look,
 .dt-noted {
@@ -355,92 +753,68 @@
   display: grid;
   gap: var(--space-2);
   padding-top: var(--space-3);
-  border-top: 1px solid var(--border);
+  border-top: 1px dashed var(--border-strong);
 }
 .dt-solution-title {
-  font-weight: 650;
+  font-weight: 700;
 }
 .dt-culprit {
   display: flex;
   align-items: center;
   gap: var(--space-3);
-  font-weight: 650;
+  font-weight: 700;
 }
 
-/* hints and the notebook */
+/* ---- hints on slips of paper, and the notebook's ruled page ----------------------- */
 .dt-hint {
   padding: var(--space-2) var(--space-3);
-  border-inline-start: 3px solid var(--gold-ink);
-  background: var(--surface-2);
-  border-radius: var(--r-sm);
+  border-inline-start: 3px solid var(--dt-red);
+  border-radius: 2px;
+  background: var(--dt-kraft);
+  color: var(--dt-ink);
 }
-.dt-notes,
+/* the notebook: ruled lines its writing sits on, a red margin, and the spiral's holes along the top */
+.dt-notebook {
+  --dt-line: 1.75rem;
+  gap: 0;
+  padding: var(--space-6) var(--space-4) var(--space-4) calc(var(--space-4) + 14px);
+  line-height: var(--dt-line);
+  background:
+    radial-gradient(circle, var(--dt-hole) 0 3.5px, transparent 4px) 0 6px / 20px 12px space no-repeat,
+    linear-gradient(var(--dt-margin), var(--dt-margin)) calc(var(--space-4) + 2px) 0 / 1.5px 100% no-repeat,
+    repeating-linear-gradient(to bottom, transparent 0 calc(var(--dt-line) - 1px), var(--dt-rule) calc(var(--dt-line) - 1px) var(--dt-line)) 0 var(--space-6) / 100% calc(100% - var(--space-6) - var(--space-4)) no-repeat,
+    var(--dt-paper);
+}
+[dir='rtl'] .dt-notebook {
+  padding: var(--space-6) calc(var(--space-4) + 14px) var(--space-4) var(--space-4);
+  background:
+    radial-gradient(circle, var(--dt-hole) 0 3.5px, transparent 4px) 0 6px / 20px 12px space no-repeat,
+    linear-gradient(var(--dt-margin), var(--dt-margin)) calc(100% - var(--space-4) - 2px) 0 / 1.5px 100% no-repeat,
+    repeating-linear-gradient(to bottom, transparent 0 calc(var(--dt-line) - 1px), var(--dt-rule) calc(var(--dt-line) - 1px) var(--dt-line)) 0 var(--space-6) / 100% calc(100% - var(--space-6) - var(--space-4)) no-repeat,
+    var(--dt-paper);
+}
+.dt-notebook .dt-muted,
+.dt-notebook-title {
+  margin: 0;
+  line-height: var(--dt-line);
+}
+.dt-entries,
 .dt-walk {
   display: grid;
-  gap: var(--space-2);
   margin: 0;
   padding-inline-start: 1.25rem;
 }
-.dt-note,
+.dt-walk {
+  gap: var(--space-2);
+}
+.dt-entry,
 .dt-walk li {
   display: grid;
-  gap: 2px;
 }
-.dt-note-q {
+.dt-entry-q {
   color: var(--ink-3);
   font-size: var(--text);
 }
-.dt-note-a {
-  font-weight: 600;
-}
-@media (max-width: 480px) {
-  .dt-cards {
-    grid-template-columns: 1fr;
-  }
-  .dt-suspects {
-    grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
-  }
-}
-
-/* the player's own marks on a suspect while reading: three small chips, one lit at a time */
-.dt-notes-hint {
-  margin: -0.25rem 0 0.5rem;
-}
-
-.dt-notes {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.3rem;
-  /* the notes wrap, so each reaches half the gap toward the next one either way */
-  --reach-room-x: 0.3rem;
-  --reach-room-y: 0.3rem;
-  margin-top: 0.35rem;
-  grid-column: 1 / -1;
-}
-
-.dt-note {
-  min-height: 32px;
-  padding: 0.2rem 0.6rem;
-  border-radius: 999px;
-  border: 1px solid var(--border, rgba(0, 0, 0, 0.15));
-  background: transparent;
-  color: inherit;
-  font: inherit;
-  font-size: var(--text);
-  cursor: pointer;
-}
-
-.dt-note.is-on.is-innocent {
-  background: var(--success-soft, #e3f4e8);
-  border-color: var(--success, #2e8b57);
-}
-
-.dt-note.is-on.is-suspicious {
-  background: var(--warning-soft, #fdecd8);
-  border-color: var(--warning, #c46a12);
-}
-
-.dt-note.is-on.is-unsure {
-  background: var(--surface-2, #eef0f3);
-  border-color: var(--muted, #7a808a);
+.dt-entry-a {
+  font-weight: 650;
 }

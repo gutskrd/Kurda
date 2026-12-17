@@ -1090,7 +1090,7 @@
           "titleKu": "Na, naxwazim",
           "titleEn": "No, I don’t want any",
           "grammar": "the negative present: na- in place of di- (naçim, naxwazim, nayêm), and ni- with zanîn and karîn (nizanim, nikarim)",
-          "grammarMd": "**Hevalo:** For “don’t”, swap *di-* for *na-*. Here’s a true story about me:\n\n- **Na! Hevalo hîç sêvan ==na==xwe. Ew ji sêvan hez ==na==ke!** No! Hevalo never eats apples. He doesn’t like apples!\n- **Mîrza jî bawer ==na==ke, cîran jî bawer ==na==kin.** Mîrza doesn’t believe it, and nor do the neighbours.\n\n**Xezo:** *Zanîn*, to know, and *karîn*, can, take *ni-* instead: *nizanim*, *nikarim*. And *têm* turns into *nayêm*.\n\n- **Ez ==ni==zanim! Ez hîç nizanim!** I don’t know! I have no idea at all!\n\n**Hamo:** “Nobody” is *kes*, and the verb still says no. Ask who ate the apples, and you’ll hear this:\n\n- **Kes ==ni==zane!** Nobody knows!\n- **Kes ji bo selikeke vala pere ==na==de!** Nobody pays for an empty basket!",
+          "grammarMd": "**Hevalo:** For “don’t”, swap *di-* for *na-*. Here’s a true story about me:\n\n- **Na! Hevalo qet sêvan ==na==xwe. Ew ji sêvan hez ==na==ke!** No! Hevalo never eats apples. He doesn’t like apples!\n- **Mîrza jî bawer ==na==ke, cîran jî bawer ==na==kin.** Mîrza doesn’t believe it, and nor do the neighbours.\n\n**Xezo:** *Zanîn*, to know, and *karîn*, can, take *ni-* instead: *nizanim*, *nikarim*. And *têm* turns into *nayêm*.\n\n- **Ez ==ni==zanim! Ez qet nizanim!** I don’t know! I have no idea at all!\n\n**Hamo:** “Nobody” is *kes*, and the verb still says no. Ask who ate the apples, and you’ll hear this:\n\n- **Kes ==ni==zane!** Nobody knows!\n- **Kes ji bo selikeke vala pere ==na==de!** Nobody pays for an empty basket!",
           "lessons": [
             {
               "key": "u04s4l1",
@@ -1098,12 +1098,12 @@
               "titleKu": "Kes nizane!",
               "titleEn": "Nobody knows!",
               "focus": "meet",
-              "beat": "An apple basket at the market is empty. Who ate the apples? Nobody knows. Bozo looks away. Hevalo shakes his head very, very fast: “Ez nizanim! Ez hîç nizanim!” “Çima?” asks Mîrza. Nobody knows that either.",
+              "beat": "An apple basket at the market is empty. Who ate the apples? Nobody knows. Bozo looks away. Hevalo shakes his head very, very fast: “Ez nizanim! Ez qet nizanim!” “Çima?” asks Mîrza. Nobody knows that either.",
               "voice": "hamo",
               "new": [
                 {"ku": "na-", "en": "not, don’t (on the front of a doing word: naçim, nakim)", "pos": "particle", "forms": ["naçim", "naçî", "naçe", "naçin", "nayêm", "nayî", "nayê", "nayên", "nakim", "nakî", "nake", "nakin", "nabînim", "nabînî", "nabîne", "nabînin", "nabêjim", "nabêjî", "nabêje", "nabêjin", "nanêrim", "nanêrî", "nanêre", "nanêrin", "naxivim", "naxivî", "naxive", "naxivin", "nakirim", "nakirî", "nakire", "nakirin", "nafiroşim", "nafiroşî", "nafiroşe", "nafiroşin", "nadim", "nadî", "nade", "nadin", "nagerim", "nagerî", "nagere", "nagerin", "naxebitim", "naxebitî", "naxebite", "naxebitin", "naxwazim", "naxwazî", "naxwaze", "naxwazin", "naxwim", "naxwî", "naxwe", "naxwin", "venaxwim", "venaxwî", "venaxwe", "venaxwin"]},
                 {"ku": "ni-", "en": "not (with zanîn and karîn: nizanim, nikarim)", "pos": "particle", "forms": ["nizanim", "nizanî", "nizane", "nizanin", "nikarim", "nikarî", "nikare", "nikarin"]},
-                {"ku": "hîç", "en": "(not) at all; (in a question) ever", "pos": "adv", "forms": ["hîç"]},
+                {"ku": "qet", "en": "(not) at all; (in a question) ever", "pos": "adv", "forms": ["qet"]},
                 {"ku": "kes", "en": "person; anyone (with a negative verb: nobody)", "pos": "noun", "gender": "m", "forms": ["kes", "kesên", "kesan", "kesek", "kesê", "kesekî", "kesî"]},
                 {"ku": "çima", "en": "why", "pos": "question", "forms": ["çima"]},
                 {"ku": "vala", "en": "empty", "pos": "adj", "forms": ["vala"]}

@@ -10,7 +10,7 @@ vi.mock('@react-native-community/netinfo', () => import('../reports/testing/neti
 vi.mock('../auth/AuthContext', () => import('../reports/testing/auth'));
 vi.mock('@react-navigation/native', () => import('../play/testing/navigation'));
 import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
-import { detectiveSuspectSvg, type DetectiveBoardView, type DetectiveItemView, type SoloSessionView } from '@kurda/shared';
+import { detectiveStrangerSvg, detectiveSuspectSvg, type DetectiveBoardView, type DetectiveItemView, type SoloSessionView } from '@kurda/shared';
 import { renderWithProviders } from '../reports/testing/harness';
 import { patchReactNativeWeb } from '../reports/testing/rnWebPatches';
 import { fakeClient, ok, testAuth } from '../reports/testing/auth';
@@ -18,7 +18,8 @@ import { navigation } from '../play/testing/navigation';
 import { resetCourseDialect } from '../learn/courseDialect';
 import { GamesView } from '../learn/GamesView';
 import { forgetLastLetterAvailability } from '../lastletter/availability';
-import { DetectiveScreen, Portrait } from './DetectiveScreen';
+import { DetectiveScreen } from './DetectiveScreen';
+import { Portrait } from './detectiveRoom';
 
 patchReactNativeWeb({ reduceMotion: true });
 
@@ -162,19 +163,21 @@ describe('DetectiveScreen', () => {
     expect(screen.getByText('Hints left: 2')).toBeTruthy();
   }, 20000);
 
-  it('draws an animal suspect as the animal, and an icon it cannot draw as a person with an initial', () => {
+  it('draws an animal suspect as the animal against the daylit wall, and an icon it cannot draw as a stranger holding their initial', () => {
     renderWithProviders(
       <>
-        <Portrait suspect={{ id: 'mes', name: 'Mêş', portrait: null, icon: 'bees' }} size={50} />
+        <Portrait suspect={{ id: 'mes', name: 'Mêşên hingiv', portrait: null, icon: 'bees' }} size={50} />
         <Portrait suspect={{ id: 'ejder', name: 'Ejder', portrait: null, icon: 'dragon' as never }} size={50} />
       </>,
     );
-    // the test screen is in its evening scheme
+    // the lineup wall is light in both schemes, so the evening test screen still draws the animal for daylight
     const bees = screen.getByTestId('dt-icon-bees');
-    expect(bees.querySelector('svg')!.getAttribute('data-markup')).toBe(detectiveSuspectSvg({ icon: 'bees', dark: true, size: 44, idPrefix: 'dt-mes-dark' }));
+    expect(bees.querySelector('svg')!.getAttribute('data-markup')).toBe(detectiveSuspectSvg({ icon: 'bees', dark: false, size: 44, idPrefix: 'dt-mes' }));
     expect(within(bees).queryByText('M')).toBeNull();
     expect(screen.queryByTestId('dt-icon-dragon')).toBeNull();
-    expect(screen.getByText('E')).toBeTruthy();
+    const stranger = screen.getByTestId('dt-stranger-ejder');
+    expect(stranger.querySelector('svg')!.getAttribute('data-markup')).toBe(detectiveStrangerSvg({ seed: 'ejder', size: 50, idPrefix: 'dt-ejder-s' }));
+    expect(within(stranger).getByText('E')).toBeTruthy();
   });
 
   it('lets the player mark each suspect while reading, a mark tapped again taken off, and sends none of it', async () => {
