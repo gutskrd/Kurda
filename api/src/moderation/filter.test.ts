@@ -7,6 +7,23 @@ describe('normalize', () => {
     expect(normalize('sh1t')).toBe('shit');
     expect(normalize('ŞİT')).toBe('sit');
   });
+
+  it('folds accents, dotless i, full-width letters and look-alikes from other alphabets', () => {
+    expect(normalize('maricón')).toBe('maricon');
+    expect(normalize('kıro')).toBe('kiro');
+    expect(normalize('ｆｕｃｋ')).toBe('fuck');
+    // Cyrillic а and с standing in for Latin letters
+    expect(normalize('f\u0430\u0441e')).toBe('face');
+  });
+
+  it('folds the Arabic, Persian and Sorani keyboards’ letters and drops vowel marks and the stretch', () => {
+    const plain = normalize('قحبة');
+    expect(normalize('قَحْبَة')).toBe(plain);
+    expect(normalize('قحـــبة')).toBe(plain);
+    expect(normalize('قحبه')).toBe(plain);
+    expect(normalize('قەحبە')).toBe(normalize('قهحبه'));
+    expect(normalize('كس')).toBe(normalize('کس'));
+  });
 });
 
 describe('filterText', () => {
@@ -42,6 +59,40 @@ describe('filterText', () => {
 
   it('flags spaced-out evasion even if it cannot cleanly mask it', () => {
     expect(filterText('f u c k').flagged).toBe(true);
+  });
+
+  it('masks Arabic-script words, also with “the” or “and” joined to the front', () => {
+    const r = filterText('يا شرموطة والشرموطة');
+    expect(r.masked).not.toContain('شرموطة');
+    expect(r.hits).toEqual([normalize('شرموطة')]);
+    expect(seriousCategory(r.hits)).toBe('sexual');
+    expect(filterText('قەحبە').flagged).toBe(true);
+  });
+
+  it('marks slurs as hate, with plurals of the long stems and a slur spelled a letter at a time', () => {
+    expect(seriousCategory(filterText('those n1ggers').hits)).toBe('hate');
+    expect(seriousCategory(filterText('you k i k e').hits)).toBe('hate');
+    expect(seriousCategory(filterText('du Kanaken!').hits)).toBe('hate');
+    expect(seriousCategory(filterText('Sieg Heil!').hits)).toBe('hate');
+    expect(filterText('du Kanaken!').masked).toBe('du ********');
+    // hate outranks sexual words in the same message
+    expect(seriousCategory(filterText('gook, dick').hits)).toBe('hate');
+  });
+
+  it('never takes ordinary words for slurs, inside a word or across words', () => {
+    for (const text of [
+      'Niger and Nigeria are neighbours',
+      'we negeren hem en spelen met knikkers',
+      'o ki kendini bilir',
+      'a chink of light through the door',
+      'go okay, then wet back home',
+      'je suis en retard, pédagogue',
+      'Ibn Sina and Abdullah',
+      'ez û tu, dê û bav',
+      'the year 1488 and 14.88 euros',
+    ]) {
+      expect(filterText(text), text).toMatchObject({ flagged: false, hits: [] });
+    }
   });
 
   it('does not false-positive on innocent words', () => {

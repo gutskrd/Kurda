@@ -1379,6 +1379,7 @@ export type TranslationKey =
   | 'guide.register.age.question'
   | 'guide.register.age.says'
   | 'guide.register.age.required'
+  | 'guide.register.age.store'
   | 'guide.register.month.question'
   | 'guide.register.month.says'
   | 'guide.register.month.required'

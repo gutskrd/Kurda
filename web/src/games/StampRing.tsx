@@ -249,11 +249,12 @@ export function StampRing<T extends RingItem>({
   });
   useLayoutEffect(() => layOut(), [count, width, radius, step, sign]);
 
-  // A front the page chose itself turns the ring to it; one the ring reported is where it already is.
+  // A front the page chose itself turns the ring to it; one the ring reported is where it already is. It is checked in the
+  // same commit as the layout, so a press that lands before the browser's next frame is not undone by a front already met.
   const follow = useEffectEvent((): void => {
     if (front !== shown.current) settle(ringTowards(position.current, front, count));
   });
-  useEffect(() => follow(), [front]);
+  useLayoutEffect(() => follow(), [front]);
 
   useEffect(
     () => () => {

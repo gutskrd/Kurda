@@ -828,6 +828,7 @@ export const nl: Catalog = {
   'guide.register.age.question': 'Hoe oud ben je?',
   'guide.register.age.says': 'Je leeftijd bepaalt wie je kan vinden en je kan schrijven, en bij wie je brieven terechtkomen.',
   'guide.register.age.required': 'Kies je leeftijd op de liniaal om verder te gaan.',
+  'guide.register.age.store': 'Volgens het appwinkel-account van je telefoon ben je jonger dan {limit}. Kies je echte leeftijd om verder te gaan.',
   'guide.register.month.question': 'En welke maand?',
   'guide.register.month.says': 'De maand waarin je geboren bent, zodat je leeftijd altijd klopt. Alleen de maand en het jaar worden bewaard.',
   'guide.register.month.required': 'Kies een maand om verder te gaan.',

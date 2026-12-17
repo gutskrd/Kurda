@@ -828,6 +828,7 @@ export const ckb: Catalog = {
   'guide.register.age.question': 'تەمەنت چەندە؟',
   'guide.register.age.says': 'تەمەنت دیاری دەکات کێ دەتوانێت بتدۆزێتەوە و پەیامت بۆ بنێرێت، و نامەکانت بۆ کێ دەچن.',
   'guide.register.age.required': 'تەمەنی خۆت هەڵبژێرە بۆ ئەوەی بەردەوام بین.',
+  'guide.register.age.store': 'بەپێی هەژماری فرۆشگای ئەپەکانی مۆبایلەکەت، تەمەنت لە {limit} ساڵ کەمترە. تەمەنی ڕاستەقینەی خۆت هەڵبژێرە بۆ ئەوەی بەردەوام بین.',
   'guide.register.month.question': 'و کام مانگ؟',
   'guide.register.month.says': 'ئەو مانگەی تێیدا لەدایک بوویت، بۆ ئەوەی تەمەنت هەمیشە دروست بێت. تەنها مانگ و ساڵ هەڵدەگیرێن.',
   'guide.register.month.required': 'مانگێک هەڵبژێرە بۆ ئەوەی بەردەوام بین.',

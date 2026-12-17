@@ -11,6 +11,12 @@ const auth = vi.hoisted(() => ({
   stopForAge: vi.fn(),
 }));
 vi.mock('../../auth/AuthContext', () => ({ useAuth: () => auth }));
+// The app store's range for this phone, as the test sets it; null is a store that shares nothing.
+const store = vi.hoisted(() => ({ range: null as { lower: number | null; upper: number | null } | null }));
+vi.mock('../../auth/storeAge', async (original) => {
+  const real = await original<typeof import('../../auth/storeAge')>();
+  return { ...real, checkAgeWithStore: (age: number | null, refuse: (limit: number) => string) => real.checkAgeWithStore(age, refuse, async () => store.range) };
+});
 import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
 import { TRANSLATIONS } from '../../i18n/translations';
 import { renderWithProviders } from '../../reports/testing/harness';
@@ -31,6 +37,7 @@ afterEach(() => {
   cleanup();
   auth.register.mockReset();
   auth.stopForAge.mockReset();
+  store.range = null;
 });
 
 /** The sign-up steps as the first-run flow shows them, its links to signing in and a reset going to `navigation`. */
@@ -190,6 +197,22 @@ describe('signing up', () => {
     await press(en['common.continue']);
     expect(await screen.findByRole('radio', { name: 'March' })).toBeTruthy();
     expect(auth.register).not.toHaveBeenCalled();
+  });
+
+  it('does not go on from an age above the one the phone’s app store gives, and says the store’s limit', async () => {
+    store.range = { lower: 13, upper: 15 };
+    renderRegister();
+    fireEvent.change(screen.getByTestId('username'), { target: { value: 'rojda_k' } });
+    await press(en['common.continue']);
+    await screen.findByRole('slider');
+    chooseAge(34);
+    await press(en['common.continue']);
+    expect((await screen.findByTestId('step-error')).textContent).toBe(en['guide.register.age.store'].replace('{limit}', '16'));
+    expect(screen.getByText(en['guide.register.age.question'])).toBeTruthy();
+    // An age inside the range goes on.
+    chooseAge(15);
+    await press(en['common.continue']);
+    expect(await screen.findByRole('radio', { name: 'March' })).toBeTruthy();
   });
 
   it('does not go on from the month until one is picked', async () => {

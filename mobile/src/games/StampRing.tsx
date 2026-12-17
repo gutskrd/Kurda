@@ -202,8 +202,9 @@ export function StampRing<T extends RingItem>({
     });
   };
 
-  // A front the page chose itself turns the ring to it; one the ring reported is where it already is.
-  useEffect(() => {
+  // A front the page chose itself turns the ring to it; one the ring reported is where it already is. It is checked in the
+  // same commit as the layout, so a press that lands before the next frame is not undone by a front already met.
+  useLayoutEffect(() => {
     if (front !== shown.current) settle(ringTowards(at.current, front, count));
     // eslint-disable-next-line react-hooks/exhaustive-deps -- a turn follows the front alone
   }, [front]);

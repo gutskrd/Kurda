@@ -829,6 +829,7 @@ export const fr: Catalog = {
   'guide.register.age.question': 'Quel âge as-tu ?',
   'guide.register.age.says': 'Ton âge détermine qui peut te trouver et t’écrire, et à qui vont tes lettres.',
   'guide.register.age.required': 'Choisis ton âge sur la règle pour continuer.',
+  'guide.register.age.store': 'D’après le compte de la boutique d’applications de ton téléphone, tu as moins de {limit} ans. Choisis ton vrai âge pour continuer.',
   'guide.register.month.question': 'Et quel mois ?',
   'guide.register.month.says': 'Le mois où tu es né, pour que ton âge soit toujours juste. Seuls le mois et l’année sont gardés.',
   'guide.register.month.required': 'Choisis un mois pour continuer.',

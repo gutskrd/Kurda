@@ -829,6 +829,7 @@ export const en: Catalog = {
   'guide.register.age.question': 'How old are you?',
   'guide.register.age.says': 'Your age decides who can find and message you, and who your letters go to.',
   'guide.register.age.required': 'Pick your age on the ruler to go on.',
+  'guide.register.age.store': 'Your phone’s app store account says you’re under {limit}. Pick your real age to go on.',
   'guide.register.month.question': 'And which month?',
   'guide.register.month.says': 'The month you were born in, so your age is always right. Only the month and year are kept.',
   'guide.register.month.required': 'Pick a month to go on.',

@@ -86,6 +86,23 @@ describe('Learn’s games list', () => {
     expect(within(soon).queryByRole('link')).toBeNull();
   });
 
+  // On this day the featured game moves from Tîpa Dawî to Peyvok as Tîpa Dawî leaves the ring, so the ring is laid out on a
+  // new front just before the press; the press must still win.
+  it('brings a stamp round when the ring has just lost a game and today’s game has moved with it', async () => {
+    vi.spyOn(Date, 'now').mockReturnValue(Date.UTC(2026, 11, 17, 12));
+    forgetLastLetterAvailability();
+    server({ 'memory-thief': true }, true);
+    renderApp(<Games />, ['/app/games']);
+    await bringRound('Tîpa Dawî');
+    cleanup();
+    forgetLastLetterAvailability();
+    server({ 'memory-thief': true }, false);
+    renderApp(<Games />, ['/app/games']);
+    const stamp = await bringRound('Dizê Bîrê');
+    expect(within(stamp).getByText('On your own')).toBeInTheDocument();
+    expect(document.querySelector('.gp-ring-dot.is-front')).toHaveAccessibleName(/: Dizê Bîrê$/);
+  });
+
   /* Build a Sentence and Hear It, Find It are lesson practice exercises, so the games list ignores their availability. */
   it('never lists the lessons’ two exercises among the games, even when they can be done', async () => {
     server({ 'memory-thief': true, 'build-sentence': true, 'hear-it': true });
