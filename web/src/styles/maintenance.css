@@ -118,7 +118,11 @@
   font-size: var(--text);
   overflow-wrap: anywhere;
 }
+/* The address gets its own centred line, so it never trails the sentence's last word at some widths and not others. */
 .region-mail {
+  display: flex;
+  width: fit-content;
+  margin-inline: auto;
   font-weight: 600;
 }
 

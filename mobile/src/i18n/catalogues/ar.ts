@@ -3805,7 +3805,7 @@ export const ar: Catalog = {
   'maintenance.body': 'نعمل على Hevalo وسنعود قريبًا. تقدّمك وسلسلتك ورصيدك من Zêr في أمان.',
   'maintenance.backBy': 'العودة بحلول {time}',
   'maintenance.checkEvery': 'نتحقق مجددًا كل {seconds} ثانية.',
-  'region.unavailable': 'Hevalo غير متاح بعد في المكان الذي توجد فيه.',
+  'region.unavailable': 'Hevalo غير متاح بعد في المكان الذي توجد فيه. بسبب القواعد المعمول بها هنا، لا يمكننا فتح حسابات جديدة في الوقت الحالي.',
   'update.required.title': 'حان وقت تحديث Hevalo',
   'update.required.body': 'هذا الإصدار من Hevalo قديم جدًا ولم يعد يعمل. حدّثه من متجر التطبيقات لتتابع. تقدّمك وسلسلتك ورصيدك من Zêr في أمان.',
   'update.versions': 'إصدارك {current} · الأحدث {latest}',

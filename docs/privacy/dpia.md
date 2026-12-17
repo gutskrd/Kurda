@@ -48,8 +48,8 @@ simply try another date. On the website the human check loads only after the age
 or Google sign-in exists before the month is asked (`api/src/auth/oauth.ts`); one that never gives it is deleted after
 7 days, and one that gives a month under 13 is erased at once (`api/src/users/birth-month.ts`). A superadmin can
 correct a birth month, with a reason that is recorded; a correction to under 13 closes the account. No age is
-checked against a document or a store signal; Hevalo is not offered in the United States or Brazil until a store age
-check is read (`docs/app-store/launch.md`, section 0).
+checked against a document or a store signal; the phone app is not offered in the United States until a store age
+check is read (`docs/app-store/launch.md`, section 0), and Brazil is closed outright (`docs/privacy/regions.md`).
 
 **Age assurance per feature.**
 
@@ -173,7 +173,7 @@ superadmins; birth-month corrections by a superadmin.
 
 | Residual risk | Level | Decision |
 |---|---|---|
-| Ages are declared, not checked; an adult can claim to be a teen and a child can claim to be 13 | medium | Accepted for now, with the bands and parent gates above. Where a store shares its age range, the phone app takes no age above it (Android now, iPhone once its entitlement is on); asking a parent before a significant change comes before the US or Brazil open. Revisit if the UK under-16 rules or the EU proposal reach Hevalo |
+| Ages are declared, not checked; an adult can claim to be a teen and a child can claim to be 13 | medium | Accepted for now, with the bands and parent gates above. Where a store shares its age range, the phone app takes no age above it (Android now, iPhone once its entitlement is on); asking a parent before a significant change comes before the US store launch or Brazil reopens. Revisit if the UK under-16 rules or the EU proposal reach Hevalo |
 | Teens still meet same-band strangers in letters and open written games (13–15 or 16–17) | medium | Accepted: both are moderated, reported and filtered, and contact details are refused in both |
 | Leagues are not split by age; a minor’s name is hidden from non-friends there | low | Accepted |
 | The word filter has no slur list yet; no text check for sexual, hateful or self-harm meaning; grooming is caught only through contact details, the word list and reports | medium | Fill the slur list in every supported language; add a text check only when one works in Kurdish |

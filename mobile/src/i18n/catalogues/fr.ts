@@ -3811,7 +3811,7 @@ export const fr: Catalog = {
   'maintenance.body': 'Nous travaillons sur Hevalo et serons bientôt de retour. Ta progression, ta série et tes Zêr sont en sécurité.',
   'maintenance.backBy': 'De retour d’ici {time}',
   'maintenance.checkEvery': 'Nous vérifions à nouveau toutes les {seconds} secondes.',
-  'region.unavailable': 'Hevalo n’est pas encore disponible là où tu te trouves.',
+  'region.unavailable': 'Hevalo n’est pas encore disponible là où tu te trouves. En raison des règles qui s’appliquent ici, nous ne pouvons pas ouvrir de nouveaux comptes pour le moment.',
   'update.required.title': 'Il est temps de mettre Hevalo à jour',
   'update.required.body': 'Cette version de Hevalo est trop ancienne et ne fonctionne plus. Mets-la à jour depuis ta boutique d’applications pour continuer. Ta progression, ta série et tes Zêr sont en sécurité.',
   'update.versions': 'Ta version {current} · La plus récente {latest}',

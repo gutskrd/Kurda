@@ -100,9 +100,9 @@ it do that (the owner sets these up; nothing here is in the repository):
 
 ### Availability
 
-Unchanged: still without the United States and Brazil until the age-range check is built (`launch.md`, section 0), and
-without the United Kingdom while Hevalo is not offered there ([`../privacy/regions.md`](../privacy/regions.md)), on
-Google Play too.
+Unchanged: still without the United States until the age-range check is built (`launch.md`, section 0), and without
+the countries Hevalo is not offered in (the United Kingdom, Brazil, Indonesia, Vietnam and North Korea:
+[`../privacy/regions.md`](../privacy/regions.md)), on Google Play too.
 
 ## Google Play Console (Policy → App content)
 

@@ -3815,7 +3815,7 @@ export const ku: Catalog = {
   'maintenance.body': 'Em li ser Hevalo dixebitin û em ê zû vegerin. Pêşketina te, rêzeya te û Zêrê te ewle ne.',
   'maintenance.backBy': 'Heta {time} vedigere',
   'maintenance.checkEvery': 'Em her {seconds} çirkeyan carekê dîsa kontrol dikin.',
-  'region.unavailable': 'Hevalo li cihê ku tu lê yî hêj ne berdest e.',
+  'region.unavailable': 'Hevalo li cihê ku tu lê yî hêj ne berdest e. Ji ber rêzikên ku li vir derbasdar in, niha tomarên nû nayên çêkirin.',
   'update.required.title': 'Wext e ku tu Hevalo nû bikî',
   'update.required.body': 'Ev guhertoya Hevalo êdî pir kevn e û naxebite. Ji firoşgeha sepanan nû bike û berdewam bike. Pêşketina te, rêzeya te û Zêrê te ewle ne.',
   'update.versions': 'Guhertoya te {current} · Ya herî nû {latest}',

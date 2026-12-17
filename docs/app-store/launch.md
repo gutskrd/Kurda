@@ -45,8 +45,8 @@ by the account holder.
   (Apple's significant update and parental consent, Play's significant change
   status). Until it is, and the entitlement is on, leave the United States out
   of the countries the app is offered in on both stores (section 2,
-  Availability, and section 8), and Brazil too, where Apple applies new age
-  rules of its own (its notice of 24 February 2026).
+  Availability, and section 8). Brazil stays out as a closed country
+  ([`../privacy/regions.md`](../privacy/regions.md)).
 
 ## 1. Accounts and agreements (owner)
 
@@ -117,10 +117,11 @@ by the account holder.
   | Dating and relationships | No | |
 
 - [ ] **Availability**: every country and region except the **United States**
-      and **Brazil** (section 0), the **United Kingdom** (Hevalo is not offered
-      there for now: [`../privacy/regions.md`](../privacy/regions.md)), and
-      **China mainland**: the country list names Taiwan, Palestine and
-      Kurdistan as countries, which that storefront refuses.
+      (section 0), the closed countries (the **United Kingdom**, **Brazil**,
+      **Indonesia**, **Vietnam** and **North Korea**:
+      [`../privacy/regions.md`](../privacy/regions.md)), and **China
+      mainland**: the country list names Taiwan, Palestine and Kurdistan as
+      countries, which that storefront refuses.
 - [ ] Export compliance: the build already declares
       `ITSAppUsesNonExemptEncryption = false` (only the system's HTTPS).
 - [ ] Accessibility Nutrition Labels (optional): fill in only what was tried
@@ -363,8 +364,10 @@ much of what the App Store does, in its own words.
       profiles make Hevalo an app for children as well as older people.
 - [ ] The privacy policy address, the same as on iOS.
 - [ ] **Countries / regions** (Production → Countries / regions): every one
-      but the **United Kingdom** ([`../privacy/regions.md`](../privacy/regions.md)),
-      and for now the **United States** and **Brazil** (section 0).
+      but the closed countries (the **United Kingdom**, **Brazil**,
+      **Indonesia**, **Vietnam** and **North Korea**:
+      [`../privacy/regions.md`](../privacy/regions.md)), and for now the
+      **United States** (section 0).
 - [ ] A closed test first: Play asks new personal accounts for twelve testers
       over fourteen days before production; an organisation account can go to
       production straight away, but one internal test round on real Android
