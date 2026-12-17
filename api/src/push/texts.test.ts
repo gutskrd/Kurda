@@ -40,7 +40,16 @@ async function pushedNotices(): Promise<Array<{ name: string; to: string; notice
     ['family ended', someone, family.removedNotice({ id: parent.id, name: 'Nesrîn' }, true)],
     ['taken out of a family', someone, family.removedNotice({ id: parent.id, name: 'Nesrîn' }, false)],
     ['left a family', parent.id, family.leftNotice({ id: someone, name: 'Azad' })],
-    ['a child asked', parent.id, family.askedNotice({ id: someone, name: 'Dilan' })],
+    [
+      'a child asked, before children stopped asking',
+      parent.id,
+      {
+        category: 'friends',
+        title: 'Dilan asked you for something',
+        body: 'Dilan would like something that is bought. You can answer in Settings, then Family.',
+        data: { kind: 'family_asked', childId: someone, childName: 'Dilan' },
+      },
+    ],
     ['a child turned 13', parent.id, family.thirteenNotice({ id: someone, name: 'Dilan' })],
     ['PIN locked for an hour', parent.id, family.pinLockedNotice(60, day)],
     ['PIN locked for a day', parent.id, family.pinLockedNotice(24 * 60, day)],

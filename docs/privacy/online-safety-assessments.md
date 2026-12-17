@@ -36,7 +36,7 @@ a parent makes. It is small: one owner, a few staff, a moderation console read e
 | Direct messages | between friends only (`api/src/chat/service.ts`) |
 | Group messages | private groups filled with members’ own friends; a group with a minor in it holds only that minor’s friends (`api/src/groups`) |
 | Messages to strangers | pen-pal letters to someone chosen at random in the same age band (13–15, 16–17, adults); 13–15 only with a linked parent who allows letters; no contact details or links (`api/src/letters/service.ts`, `shared/src/letters.ts`) |
-| Games with others | games opened with a code; where players write to each other (stories, impostor) only within the host’s band, 13–17 or adults; elsewhere no writing, and strangers stay nameless unless all are adults (`api/src/play/access.ts`) |
+| Games with others | games opened with a code; where players write to each other (stories, impostor) only within the host’s band, 13–15, 16–17 or adults, and no contact details or links in what anyone writes; elsewhere no writing, and strangers stay nameless unless all are adults (`api/src/play/access.ts`, `api/src/mp/free-text.ts`) |
 | Learning circles | family, friends, or non-friends in the same letter band (`api/src/together/service.ts`) |
 | Recommender | the Home wall’s For you order, by freshness, hearts and comments, and friends, never by what someone looked at (`api/src/feed/forYou.ts`); minors start on Newest |
 | Virtual currency and gifts | Zêr, bought by adults only; gifts to a minor only from a friend and at most 1,000 Zêr (`shared/src/gift-safety.ts`) |
@@ -47,7 +47,7 @@ a parent makes. It is small: one owner, a few staff, a moderation console read e
 sexual words (no slurs yet) that masks them in messages, letters, group names and game words; the spam check; the AI
 picture check before any picture is shown, with a category for sexualised pictures of minors
 (`docs/security/image-scanning.md`); the contact-detail check, refusing phone numbers, emails, links and handles in
-letters and holding them in chats with a minor; reports on every post, comment, message, letter, group and profile,
+letters and game text and holding them in chats with a minor; reports on every post, comment, message, letter, group and profile,
 with reports involving a minor raised in priority (`api/src/moderation/rules.ts`); and people, who decide every case.
 There is no text classifier for meaning and no matching against lists of known abuse images.
 

@@ -11,7 +11,7 @@ import { describeError } from '../api/errors';
 import { fail, fakeClient, ok, testAuth } from '../reports/testing/auth';
 import { renderWithProviders } from '../reports/testing/harness';
 import { patchReactNativeWeb } from '../reports/testing/rnWebPatches';
-import { navigation, refocus } from '../play/testing/navigation';
+import { navigation } from '../play/testing/navigation';
 import { TRANSLATIONS } from '../i18n/translations';
 import { interpolate } from '../i18n/format';
 import { GlobalActions } from '../navigation/TopBar';
@@ -241,13 +241,9 @@ describe('making a child’s profile', () => {
 describe('child mode', () => {
   const kid = (returnable: boolean) => ({ ...ME, displayName: 'Rojîn', kind: 'child' as const, child: { parentName: 'Rojda', returnable, remindersAllowed: false } });
 
-  it('greets the child, offers only learning, and asks a parent instead of selling anything', async () => {
+  it('greets the child, offers only learning, and neither sells nor asks for anything', async () => {
     testAuth.user = kid(false);
-    const client = fakeClient({
-      'GET /me': ok({ user: { xp: 230, streak: { current: 4 } } }),
-      'GET /me/family/purchase-requests': ok({ requests: [], selling: true }),
-      'POST /me/family/purchase-requests': ok({ request: { id: 'r1' } }),
-    });
+    const client = fakeClient({ 'GET /me': ok({ user: { xp: 230, streak: { current: 4 } } }) });
     testAuth.client = client;
     renderWithProviders(<ChildHome />);
     expect(screen.getByText(t('child.hello', { name: 'Rojîn' }))).toBeTruthy();
@@ -255,53 +251,10 @@ describe('child mode', () => {
     for (const social of ['Friends', 'Letters', 'Shop', 'Rankings', 'Search']) expect(screen.queryByTestId(`child-tile-${social}`)).toBeNull();
     // on the child's own phone there is no parent to give it back to
     expect(screen.queryByTestId('child-back')).toBeNull();
-    fireEvent.click(await screen.findByTestId('child-ask-go'));
-    expect(await screen.findByText(t('child.ask.done', { name: 'Rojda' }))).toBeTruthy();
-    expect(client.calls.find((c) => c.method === 'POST')?.body).toEqual({ kind: 'plus', product: 'app.hevalo.family.monthly' });
-  });
-
-  it('shows a waiting ask as asked when the child comes back, and lets a declined one be asked again', async () => {
-    testAuth.user = kid(false);
-    let requests: Array<{ kind: string; status: string }> = [];
-    testAuth.client = fakeClient({
-      'GET /me': ok({ user: { xp: 0, streak: null } }),
-      'GET /me/family/purchase-requests': () => Promise.resolve(ok({ requests, selling: true })),
-    });
-    renderWithProviders(<ChildHome />);
-    expect(await screen.findByTestId('child-ask-go')).toBeTruthy();
-    requests = [{ kind: 'plus', status: 'pending' }];
-    await act(async () => refocus());
-    expect(await screen.findByText(t('child.ask.done', { name: 'Rojda' }))).toBeTruthy();
-    expect(screen.queryByTestId('child-ask-go')).toBeNull();
-    requests = [{ kind: 'plus', status: 'declined' }];
-    await act(async () => refocus());
-    expect(await screen.findByTestId('child-ask-go')).toBeTruthy();
-  });
-
-  it('offers no ask while Hevalo+ is not sold, nor when the server does not say', async () => {
-    testAuth.user = kid(false);
-    for (const answer of [{ requests: [], selling: false }, { requests: [] }]) {
-      const client = fakeClient({ 'GET /me': ok({ user: { xp: 0, streak: null } }), 'GET /me/family/purchase-requests': ok(answer) });
-      testAuth.client = client;
-      renderWithProviders(<ChildHome />);
-      await waitFor(() => expect(client.calls.some((c) => c.method === 'GET' && c.path === '/me/family/purchase-requests')).toBe(true));
-      await act(async () => undefined);
-      expect(screen.queryByTestId('child-ask')).toBeNull();
-      cleanup();
-    }
-  });
-
-  it('asks nothing of a child who is already a Hevalo+ member', () => {
-    testAuth.user = kid(false);
-    testAuth.client = fakeClient({ 'GET /me': ok({ user: { xp: 0, streak: null } }) });
-    const offline = { supported: true, online: true, member: true, units: [], waiting: 0 } as unknown as OfflineValue;
-    renderWithProviders(
-      <OfflineContext.Provider value={offline}>
-        <ChildHome />
-      </OfflineContext.Provider>,
-    );
-    expect(screen.getByTestId('child-tile-Badges')).toBeTruthy();
-    expect(screen.queryByTestId('child-ask')).toBeNull();
+    await waitFor(() => expect(client.calls.some((c) => c.path === '/me')).toBe(true));
+    // Hevalo+ is a parent's to buy on their own phone: the child's home never reads or makes an ask
+    expect(client.calls.filter((c) => c.path.startsWith('/me/family'))).toEqual([]);
+    expect(screen.queryByText(/Hevalo\+/)).toBeNull();
   });
 
   it('offers a child on a family’s Hevalo+ their downloads, and nobody else', () => {

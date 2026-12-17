@@ -8,8 +8,8 @@ import { befriend, block } from '../test/social.js';
 
 const DATABASE_URL = process.env.DATABASE_URL;
 
-/** 'minor' is 15; 'young-teen' (13) and 'older-teen' (17) are the two ends of the teen band. */
-type Age = 'adult' | 'minor' | 'young-teen' | 'older-teen' | 'unknown' | 'guest' | 'child';
+/** 'minor' is 15; 'young-teen' (13) and 'minor' close the younger teen band, 'mid-teen' (16) and 'older-teen' (17) the older. */
+type Age = 'adult' | 'minor' | 'young-teen' | 'mid-teen' | 'older-teen' | 'unknown' | 'guest' | 'child';
 
 describe.skipIf(!DATABASE_URL)('play join rule (integration)', () => {
   let pool: pg.Pool;
@@ -19,7 +19,7 @@ describe.skipIf(!DATABASE_URL)('play join rule (integration)', () => {
 
   const makeUser = async (age: Age = 'adult'): Promise<string> => {
     const n = users.length;
-    const years = { adult: 30, guest: 30, minor: 15, 'young-teen': 13, 'older-teen': 17, child: 9, unknown: null }[age];
+    const years = { adult: 30, guest: 30, minor: 15, 'young-teen': 13, 'mid-teen': 16, 'older-teen': 17, child: 9, unknown: null }[age];
     const birth = years === null ? null : bornYearsAgo(years);
     const res = await pool.query<{ id: string }>(
       `INSERT INTO users (email, username, display_name, birth_year, birth_month, guest, kind)
@@ -239,7 +239,7 @@ describe.skipIf(!DATABASE_URL)('play join rule (integration)', () => {
       expect(await canJoin(pool, check({ joinerId: unknownFriend, hostId: host, access: 'open' }))).toBe(false);
     });
 
-    it('a teen’s takes any known teen, and never an adult — even a friend — nor a guest or a child’s profile', async () => {
+    it('a teen’s takes any known teen of their band, and never an adult — even a friend — nor a guest or a child’s profile', async () => {
       const host = await makeUser('minor');
       const teenStranger = await makeUser('minor');
       const adultFriend = await makeUser();
@@ -253,13 +253,23 @@ describe.skipIf(!DATABASE_URL)('play join rule (integration)', () => {
       expect(await canJoin(pool, check({ joinerId: host, hostId: host, access: 'open' }))).toBe(true);
     });
 
-    it('puts every teen in one band: a 13-year-old and a 17-year-old meet either way round', async () => {
-      const younger = await makeUser('young-teen');
-      const older = await makeUser('older-teen');
-      expect(await canJoin(pool, check({ joinerId: younger, hostId: older, access: 'open' }))).toBe(true);
-      expect(await canJoin(pool, check({ joinerId: older, hostId: younger, access: 'open' }))).toBe(true);
-      expect([...(await textApart(pool, younger, [older]))]).toEqual([]);
-      expect(await maySitTogether(pool, younger, [older])).toBe(true);
+    it('splits teens at 16: 13 meets 15 and 16 meets 17, either way round, and never across the line', async () => {
+      const thirteen = await makeUser('young-teen');
+      const fifteen = await makeUser('minor');
+      const sixteen = await makeUser('mid-teen');
+      const seventeen = await makeUser('older-teen');
+      for (const [a, b] of [[thirteen, fifteen], [sixteen, seventeen]] as const) {
+        expect(await canJoin(pool, check({ joinerId: a, hostId: b, access: 'open' }))).toBe(true);
+        expect(await canJoin(pool, check({ joinerId: b, hostId: a, access: 'open' }))).toBe(true);
+        expect([...(await textApart(pool, a, [b]))]).toEqual([]);
+        expect(await maySitTogether(pool, a, [b])).toBe(true);
+      }
+      for (const [a, b] of [[thirteen, seventeen], [fifteen, sixteen]] as const) {
+        expect(await canJoin(pool, check({ joinerId: a, hostId: b, access: 'open' }))).toBe(false);
+        expect(await canJoin(pool, check({ joinerId: b, hostId: a, access: 'open' }))).toBe(false);
+        expect([...(await textApart(pool, a, [b]))]).toEqual([b]);
+        expect(await maySitTogether(pool, a, [b])).toBe(false);
+      }
     });
 
     it('can be hosted by a known adult or a known teen, never by a guest, a child’s profile or an unknown age', async () => {

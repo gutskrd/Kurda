@@ -216,6 +216,11 @@ describe.skipIf(!DATABASE_URL || !REDIS_URL)('the party games (integration)', ()
       const profane = await move(speaker, 'qûn');
       expect(profane.status).toBe(422);
       expect(profane.body.code).toBe('TEXT_NOT_ALLOWED');
+      // contact details are refused for everyone; among adults nobody is flagged for it
+      const contact = await move(speaker, 'zeng bike 0612345678');
+      expect({ status: contact.status, code: contact.body.code }).toEqual({ status: 422, code: 'GAME_CONTACT' });
+      const flagged = await pool.query(`SELECT 1 FROM moderation_flags WHERE author_id = $1 AND model_version = 'contact-check'`, [speaker.id]);
+      expect(flagged.rowCount).toBe(0);
       expect((await move(speaker, 'a'.repeat(41))).body.code).toBe('TEXT_TOO_LONG');
       const says = await move(speaker, `${s.card.word}a`);
       expect(says.status).toBe(409);
@@ -238,6 +243,28 @@ describe.skipIf(!DATABASE_URL || !REDIS_URL)('the party games (integration)', ()
       const kept = await pool.query<{ text: string }>(`SELECT text FROM game_moves WHERE lobby_id = $1 ORDER BY seq DESC LIMIT 1`, [id]);
       expect(kept.rows[0]!.text).toBe('heywanekî biçûk');
       expect((await pool.query(`SELECT count(*)::int AS n FROM game_moves WHERE lobby_id = $1`, [id])).rows[0].n).toBe(before.rows[0].n + 1);
+    });
+
+    it('shows a moderator a clue with contact details at a table of teens, and still refuses it', async () => {
+      const people: User[] = [];
+      for (let i = 0; i < 4; i++) people.push(await register(`imcteen${i}`, '{}', 14));
+      const [host, ...guests] = people;
+      for (const g of guests) await befriend(pool, host!.id, g.id);
+      const made = await call(host!, 'POST', '/play/lobbies', { game: 'impostor', settings: { dialect: 'kmr', difficulty: 'beginner' } });
+      expect(made.status, made.raw).toBe(201);
+      const id = made.body.lobbyId as string;
+      for (const g of guests) expect((await call(g, 'POST', `/mp/impostor/${id}/join`)).status).toBe(200);
+      expect((await call(host!, 'POST', `/mp/impostor/${id}/start`)).status).toBe(200);
+      const bySeat = await seats(id, people);
+      const speaker = bySeat.get((await state<ImpostorState>(id)).turn!.seat)!;
+      const res = await call(speaker, 'POST', `/mp/impostor/${id}/moves`, { clue: 'li ser @kurd_im' });
+      expect({ status: res.status, code: res.body.code }).toEqual({ status: 422, code: 'GAME_CONTACT' });
+      const flag = await pool.query(
+        `SELECT content_type, content_ref, matched, minor_target FROM moderation_flags WHERE author_id = $1 AND model_version = 'contact-check'`,
+        [speaker.id],
+      );
+      expect(flag.rows).toEqual([{ content_type: 'game', content_ref: `impostor:${id}`, matched: ['handle'], minor_target: true }]);
+      expect((await pool.query(`SELECT 1 FROM game_moves WHERE lobby_id = $1`, [id])).rowCount).toBe(0);
     });
 
     it('plays two rounds of clues, the vote and the caught impostor’s guess to the reveal, and pays placement', async () => {
@@ -326,12 +353,14 @@ describe.skipIf(!DATABASE_URL || !REDIS_URL)('the party games (integration)', ()
       // a teen stays out of an adult's open table, even as the host's friend
       expect((await call(minor, 'POST', '/play/join', { code })).status).toBe(404);
       expect((await call(stranger, 'POST', '/play/join', { code })).status).toBe(200);
-      // a teen opens one for teens: a teen stranger sits down, an adult with the code finds nothing
+      // a teen opens one for their band: a teen stranger of 13 to 15 sits down; one of 16 and an adult find nothing
       const teens = await call(minor, 'POST', '/play/lobbies', { game: 'impostor', settings: { dialect: 'kmr', difficulty: 'beginner', access: 'open' } });
       expect(teens.status, teens.raw).toBe(201);
       const teenCode = (await call(minor, 'GET', `/mp/impostor/${teens.body.lobbyId}`)).body.code as string;
-      const teen2 = await register('openteen2', '{}', 16);
+      const teen2 = await register('openteen2', '{}', 15);
+      const older = await register('openteen3', '{}', 16);
       expect((await call(teen2, 'POST', '/play/join', { code: teenCode })).status).toBe(200);
+      expect((await call(older, 'POST', '/play/join', { code: teenCode })).status).toBe(404);
       expect((await call(stranger, 'POST', '/play/join', { code: teenCode })).status).toBe(404);
 
     });
@@ -435,12 +464,15 @@ describe.skipIf(!DATABASE_URL || !REDIS_URL)('the party games (integration)', ()
       await befriend(pool, third.id, child.id);
       expect((await call(thirdsFriend, 'POST', `/mp/impostor/${lobby2}/join`)).status).toBe(200);
       expect((await call(child, 'POST', `/mp/impostor/${lobby2}/join`)).status).toBe(404);
-      // two teens who are each the host's friend but not each other's may sit together
+      // two teens of one band who are each the host's friend but not each other's may sit together; across the bands, not
       const lobby3 = (await call(host, 'POST', '/play/lobbies', { game: 'impostor', settings: { dialect: 'kmr', difficulty: 'beginner' } })).body.lobbyId as string;
-      const teen2 = await register('imkid2', '{}', 16);
+      const teen2 = await register('imkid2', '{}', 13);
+      const older = await register('imkid3', '{}', 16);
       await befriend(pool, host.id, teen2.id);
+      await befriend(pool, host.id, older.id);
       expect((await call(child, 'POST', `/mp/impostor/${lobby3}/join`)).status).toBe(200);
       expect((await call(teen2, 'POST', `/mp/impostor/${lobby3}/join`)).status).toBe(200);
+      expect((await call(older, 'POST', `/mp/impostor/${lobby3}/join`)).status).toBe(404);
     });
 
     it('takes a blocked player out of a game of free text, and hides their clues from the one who blocked them', async () => {

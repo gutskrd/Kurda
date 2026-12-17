@@ -26,7 +26,7 @@ export interface JoinFacts {
  *
  * Never anyone the host removed, nor anyone with a block either way against anyone in the game (checked against the
  * whole roster, so a block keeps someone out of every lobby you are in). Then:
- * - an 'open' game takes only the host's age band (13–17 or 18+), even as the host's friend, and a guest, a
+ * - an 'open' game takes only the host's age band (13–15, 16–17 or 18+), even as the host's friend, and a guest, a
  *   child's profile or an account of unknown age joins none, so no adult stranger is ever in a teen's game;
  * - a 'friends' game takes the host's accepted friends and the members of a group chat it was shared into. Groups are
  *   private (owners and admins add only their own friends), so that brings nobody new to a child.

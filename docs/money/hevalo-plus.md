@@ -249,8 +249,8 @@ on, if that is still the member's own. A member who returns puts the set on agai
   tree, streaks, XP, badges, earned looks and one-phone games, and games with a code where nobody writes to anyone:
   their family's, or anyone's open one once the parent allows it. A child cannot chat, add friends, post, write
   letters, appear on rankings or be found by others. Nothing about a child is shown outside the family.
-- **Purchases are off on child profiles.** A child can ask; the parent approves on their own phone and pays there,
-  and the Zêr or plan lands on the child. Teens follow the existing parental purchases switch.
+- **Purchases are off on child profiles.** A child sees no prices, offers or prompts to ask for anything; a parent buys
+  the family plan on their own phone, and it covers the child. Teens follow the existing parental purchases switch.
 - The parent sets the daily time and bedtime as for teens, sees each week's learning, downloads the child's data,
   and deletes the profile at once. At 13 the parent is told and can turn the profile into a teen account linked to
   them.

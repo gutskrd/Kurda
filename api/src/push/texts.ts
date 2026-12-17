@@ -215,6 +215,7 @@ function sayWhat(data: Readonly<Record<string, string>>, reader: PushReader, dat
       return say('familyRemoved', { owner: named(data.ownerName) });
     case 'family_left':
       return say('familyLeft', { name: named(data.name) });
+    // children no longer ask, but a notice of an ask made before still reads in the parent's language
     case 'family_asked':
       return say('familyAsked', { child: named(data.childName) });
     case 'family_thirteen':

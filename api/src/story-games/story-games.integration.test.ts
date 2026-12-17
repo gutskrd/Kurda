@@ -442,10 +442,11 @@ describe.skipIf(!DATABASE_URL)('story games (integration)', () => {
       expect((await call(c, 'POST', '/story-games/join', { id: view.id })).statusCode).toBe(404);
     });
 
-    it('keeps an open game to the host’s age band, adults with adults and teens with teens', async () => {
+    it('keeps an open game to the host’s age band, adults with adults and teens with teens of their own band', async () => {
       const host = await signUp('oh');
       const teen = await signUp('ot', 15);
-      const teen2 = await signUp('ot2', 16);
+      const teen2 = await signUp('ot2', 14);
+      const older = await signUp('ot3', 16);
       const adult = await signUp('oa');
       await befriend(host, teen);
       expect((await call(teen, 'GET', '/story-games/options')).json()).toEqual({ canHostOpen: true });
@@ -464,6 +465,8 @@ describe.skipIf(!DATABASE_URL)('story games (integration)', () => {
       expect((await call(teen2, 'POST', '/story-games/join', { code })).statusCode).toBe(200);
       expect((await call(adult, 'POST', '/story-games/join', { code })).statusCode).toBe(404);
       expect((await call(host, 'POST', '/story-games/join', { code })).statusCode).toBe(404);
+      // nor a teen of the older band: a 15-year-old's open game is for 13 to 15
+      expect((await call(older, 'POST', '/story-games/join', { code })).statusCode).toBe(404);
       const tv = await getView(teen2, teens.json().id as string);
       expect(tv.players.find((p) => p.seat === 1)!.name).toBeNull();
 

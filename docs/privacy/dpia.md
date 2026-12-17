@@ -59,7 +59,7 @@ check is read (`docs/app-store/launch.md`, section 0).
 | Child profile | children of 6 to 12 | the parent states the month; the profile lives under a confirmed adult account (`api/src/family/children.ts`) |
 | Account with posts, friends, messages, groups | 13 and over | self-declared month |
 | Letters to new pen pals | 16 and over by band; 13–15 only with a linked parent who allows letters | self-declared month; for 13–15 also a linked parent account |
-| Open games where players write | the host’s band, 13–17 or adults | self-declared month |
+| Open games where players write | the host’s band: 13–15, 16–17 or adults | self-declared month |
 | Learning circles with non-friends | the letter bands: 13–15, 16–17, adults | self-declared month |
 | Buying Zêr or Hevalo+ | known adults only (`api/src/iap/service.ts`) | self-declared month, and the app store’s own account |
 | Sensitive tags, analytics consent | 16 and over | self-declared month |
@@ -174,7 +174,7 @@ superadmins; birth-month corrections by a superadmin.
 | Residual risk | Level | Decision |
 |---|---|---|
 | Ages are declared, not checked; an adult can claim to be a teen and a child can claim to be 13 | medium | Accepted for now, with the bands and parent gates above. Where a store shares its age range, the phone app takes no age above it (Android now, iPhone once its entitlement is on); asking a parent before a significant change comes before the US or Brazil open. Revisit if the UK under-16 rules or the EU proposal reach Hevalo |
-| 16–17s still meet same-band strangers in letters, and 13–17s in open written games, which use one 13–17 band | medium | Accepted: both are moderated, reported and filtered; review the game band at the next review |
+| Teens still meet same-band strangers in letters and open written games (13–15 or 16–17) | medium | Accepted: both are moderated, reported and filtered, and contact details are refused in both |
 | Leagues are not split by age; a minor’s name is hidden from non-friends there | low | Accepted |
 | The word filter has no slur list yet; no text check for sexual, hateful or self-harm meaning; grooming is caught only through contact details, the word list and reports | medium | Fill the slur list in every supported language; add a text check only when one works in Kurdish |
 | No matching of pictures against lists of known abuse images | medium | Accepted at Hevalo’s size; plan for it if Ofcom’s measures come to apply |

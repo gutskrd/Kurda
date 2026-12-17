@@ -235,6 +235,17 @@ describe('Xapînok, the room', () => {
     expect(await screen.findByText('That can’t be said here. Try other words.')).toBeInTheDocument();
   });
 
+  it('says why a clue with contact details was refused', async () => {
+    serve({
+      '/mp/impostor/g1': active(),
+      'POST /mp/impostor/g1/moves': { status: 422, body: { code: 'GAME_CONTACT', message: 'no contact details in games' } },
+    });
+    renderPlay(<Impostor />, { route: '/app/games/impostor?id=g1' });
+    await userEvent.type(await screen.findByLabelText('Your clue'), 'gelek germ');
+    await userEvent.click(screen.getByRole('button', { name: 'Give the clue' }));
+    expect(await screen.findByText('Phone numbers, email addresses, links and usernames from other apps can’t be used in games.')).toBeInTheDocument();
+  });
+
   it('tells the impostor what they are, with the category and never the word', async () => {
     serve({ '/mp/impostor/g1': active({ hand: { role: 'impostor' }, yourTurn: false, turn: { seat: 3, round: 1, n: 2, startedAt: iso(0), endsAt: iso(30_000) } }) });
     renderPlay(<Impostor />, { route: '/app/games/impostor?id=g1' });

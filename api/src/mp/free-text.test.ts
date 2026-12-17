@@ -2,12 +2,21 @@ import { describe, expect, it, vi } from 'vitest';
 import { filterText } from '../moderation/filter.js';
 import { gateFreeText, type FreeTextDeps } from './free-text.js';
 
-/** The chat pipeline with every check passing, each one replaceable; `restrictions` is the rows the mute check reads. */
-function deps(over: Partial<FreeTextDeps> = {}, restrictions: unknown[] = []): FreeTextDeps & { offenses: string[] } {
+/**
+ * The chat pipeline with every check passing, each one replaceable; `restrictions` is the rows the mute check reads, and
+ * `ages` whether the writer and anyone reading are not known to be adults.
+ */
+function deps(
+  over: Partial<FreeTextDeps> = {},
+  restrictions: unknown[] = [],
+  ages = { writer: false, reader: false },
+): FreeTextDeps & { offenses: string[] } {
   const offenses: string[] = [];
+  const query = vi.fn(async (sql: string) => (sql.includes('AS writer') ? { rows: [ages], rowCount: 1 } : { rows: restrictions, rowCount: restrictions.length }));
   return {
-    db: { query: vi.fn(async () => ({ rows: restrictions, rowCount: restrictions.length })) } as unknown as FreeTextDeps['db'],
+    db: { query } as unknown as FreeTextDeps['db'],
     moderation: {
+      flagContactDetails: vi.fn(async () => undefined),
       isChatMuted: async () => false,
       filter: (text: string) => filterText(text),
       recordOffense: async (id: string) => {
@@ -26,7 +35,7 @@ function deps(over: Partial<FreeTextDeps> = {}, restrictions: unknown[] = []): F
   };
 }
 
-const opts = { maxLength: 40, contentRef: 'last-letter:abc' };
+const opts = { maxLength: 40, contentRef: 'last-letter:abc', readersSql: 'SELECT $2::uuid', params: ['u2'] };
 
 describe('the free-text gate', () => {
   it('passes a clean text, tidied, and counts it against the sender’s velocity', async () => {
@@ -64,5 +73,38 @@ describe('the free-text gate', () => {
     const moderate = vi.fn(async () => ({ blocked: true }) as never);
     await expect(gateFreeText(deps({ aiMod: { moderate } }), 'u1', 'silav', opts)).rejects.toMatchObject({ code: 'CONTENT_BLOCKED' });
     expect(moderate).toHaveBeenCalledWith(expect.objectContaining({ surface: 'chat', contentType: 'game', contentRef: 'last-letter:abc', authorId: 'u1' }));
+  });
+
+  it('refuses contact details from anyone, adults among adults too, without an offense or a flag', async () => {
+    for (const text of ['mail me at ro@mail.de', 'zeng bike 06 12 34 56 78', 'li ser @kurd_boy im', 'were kurd.com']) {
+      const d = deps();
+      await expect(gateFreeText(d, 'u1', text, opts)).rejects.toMatchObject({ code: 'GAME_CONTACT', statusCode: 422 });
+      expect(d.moderation.flagContactDetails).not.toHaveBeenCalled();
+      expect(d.offenses).toEqual([]);
+      expect(d.trust!.recordAction).not.toHaveBeenCalled();
+    }
+  });
+
+  it('shows a moderator the try when someone at the table is not known to be an adult', async () => {
+    const reading = deps({}, [], { writer: false, reader: true });
+    await expect(gateFreeText(reading, 'u1', 'zeng bike 06 12 34 56 78', opts)).rejects.toMatchObject({ code: 'GAME_CONTACT' });
+    expect(reading.db.query).toHaveBeenCalledWith(expect.stringContaining('SELECT $2::uuid'), ['u1', 'u2']);
+    expect(reading.moderation.flagContactDetails).toHaveBeenCalledWith('u1', {
+      targetType: 'game_text',
+      kinds: ['phone'],
+      minorTarget: true,
+      contentRef: 'last-letter:abc',
+    });
+    const writing = deps({}, [], { writer: true, reader: false });
+    await expect(gateFreeText(writing, 'u1', 'li ser @kurd_boy im', opts)).rejects.toMatchObject({ code: 'GAME_CONTACT' });
+    expect(writing.moderation.flagContactDetails).toHaveBeenCalledWith('u1', expect.objectContaining({ kinds: ['handle'], minorTarget: false }));
+  });
+
+  it('still refuses when the flag cannot be written', async () => {
+    const d = deps({}, [], { writer: true, reader: true });
+    d.moderation.flagContactDetails = vi.fn(async () => {
+      throw new Error('down');
+    });
+    await expect(gateFreeText(d, 'u1', 'ro@mail.de', opts)).rejects.toMatchObject({ code: 'GAME_CONTACT' });
   });
 });

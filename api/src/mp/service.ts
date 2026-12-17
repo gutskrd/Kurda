@@ -497,6 +497,9 @@ export class MultiplayerService {
         ? await gateFreeText({ db: this.pool, ...this.deps.freeText }, userId, typed, {
             maxLength: m.freeText.maxLength,
             contentRef: `${m.game}:${lobbyId}`,
+            readersSql: `SELECT p.user_id FROM game_lobby_players p
+                          WHERE p.lobby_id = $2 AND p.user_id IS NOT NULL AND p.user_id <> $1 AND p.left_at IS NULL AND NOT p.removed`,
+            params: [lobbyId],
           })
         : null;
     let outcome: unknown = null;

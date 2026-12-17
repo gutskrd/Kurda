@@ -28,6 +28,8 @@ export function partyTextError(error: ApiError, t: Translate, saysWordKey: Trans
   const restriction = restrictionOf(error);
   if (restriction) return restrictionText(restriction, t, locale);
   switch (error.code) {
+    case 'GAME_CONTACT':
+      return t('games.party.contact');
     case 'TEXT_NOT_ALLOWED':
     case 'CONTENT_BLOCKED':
       return t('games.party.notAllowed');

@@ -22,7 +22,7 @@ import { minorSql } from '../users/age.js';
 import { CASE_PERSON_JOIN, CASE_PERSON_SELECT, CasesService, DEFAULT_STATEMENTS, toQueueItem, type CasePersonColumns, type CaseRow } from './cases-service.js';
 import { resolveTarget, type ResolvedTarget } from './evidence.js';
 import { OPEN_CASE_PREDICATE } from './reports-service.js';
-import { CONTACT_MODEL, flagTarget, WORDLIST_MODEL } from './sources.js';
+import { CONTACT_MODEL, flagTarget, GAME_FLAG_CONTENT, WORDLIST_MODEL } from './sources.js';
 import { decodeCursor, encodeCursor } from './rules.js';
 import { SanctionsService } from './sanctions-service.js';
 import type { Executor } from './tx.js';
@@ -228,7 +228,7 @@ export class ModerationQueueService {
         if (res && !('refused' in res)) snapshot = PRIVATE_TARGETS.has(target) ? { ...res.evidence, context: [] } : res.evidence;
       }
       const words = f.model_version === WORDLIST_MODEL;
-      const what = FLAGGED_WHAT[target ?? ''] ?? 'a message';
+      const what = FLAGGED_WHAT[target ?? ''] ?? (f.content_type === GAME_FLAG_CONTENT ? 'a game move' : 'a message');
       out.push({
         ref: f.id,
         subject: f.author_id,

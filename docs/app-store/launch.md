@@ -219,9 +219,9 @@ TestFlight build (section 6).
       build has `EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID` and
       `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID`. Without them the Google button is
       hidden, which is allowed, but it should be a choice.
-- [ ] `IAP_PURCHASES_OFF` stays `true` for 1.1.0: the app shows no checkout,
-      and a child profile is not offered to ask a parent for Hevalo+. The store
-      keys, and turning it off, belong to the version that sells
+- [ ] `IAP_PURCHASES_OFF` stays `true` for 1.1.0: the app shows no checkout.
+      A child profile never shows prices, offers or a way to ask for them. The
+      store keys, and turning it off, belong to the version that sells
       ([`children-and-selling.md`](children-and-selling.md)).
 - [x] The evidence bucket (`S3_EVIDENCE_BUCKET`) is writable, so data exports
       and report evidence are kept off the public bucket. Done: the server's

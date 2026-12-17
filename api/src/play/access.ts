@@ -33,9 +33,9 @@ export interface JoinCheck {
  *
  * - an 'open' chat-free game takes anyone with its code, of any age, a child's profile once its parent says yes: nobody
  *   can write to anyone there, and strangers stay nameless unless everyone at the table is an adult (`identities`);
- * - an 'open' game whose players write to each other takes only people in the host's age band (`playBandSql`: 13–17
- *   or 18+), friends of the host included. Child profiles and accounts of unknown age have no band, so they never open
- *   one or walk into one, and no adult is ever in a teen's;
+ * - an 'open' game whose players write to each other takes only people in the host's age band (`playBandSql`: 13–15,
+ *   16–17 or 18+), friends of the host included. Child profiles and accounts of unknown age have no band, so they
+ *   never open one or walk into one, no adult is ever in a teen's, and a 13-year-old never meets a stranger of 17;
  * - a 'friends' game takes the host's friends and the members of a group chat it was shared into, while the host is
  *   still a member. Every group is private and filled by members' own friends, so this brings no stranger to a child.
  *   A chat-free one also takes the host's family, and their own children's profiles, as a family at one table: the
