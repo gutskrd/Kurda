@@ -1,14 +1,14 @@
 /**
  * The parent's purchases switch at every spend of Zêr, against real Postgres and Redis: a teen whose parent switched
- * purchases off is refused buying from the shop, a bundle, a gift from Zêr or from the bag, and a garden decoration,
- * tiles or look for Zêr, while gems still pay and a member's free gift still goes. A teen left free, or not supervised,
+ * purchases off is refused buying from the shop, a bundle, a gift from Zêr or from the bag, a garden decoration,
+ * tiles or look, and another letter bird for Zêr, while gems still pay and a member's free gift still goes. A teen left free, or not supervised,
  * spends as before.
  */
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { FastifyInstance } from 'fastify';
 import pg from 'pg';
-import { FREE_GIFT_SKU, GEWHER_PER_ZER, giftSku, themeZerPrice, zerPriceOf } from '@kurda/shared';
+import { FREE_GIFT_SKU, GEWHER_PER_ZER, LETTER_BIRD_PRICE, giftSku, letterBirdOf, themeZerPrice, zerPriceOf } from '@kurda/shared';
 import { buildApp } from '../app.js';
 import { loadConfig } from '../config/env.js';
 import { issueAccessToken } from '../auth/tokens.js';
@@ -192,5 +192,26 @@ describe.skipIf(!DATABASE_URL || !REDIS_URL)('the purchases switch at every spen
     const themed = await call(plain, '/me/garden/theme/buy', { theme: 'candy', requestId: randomUUID(), pay: 'zer' });
     expect(themed.statusCode, themed.body).toBe(200);
     expect(await zer(plain)).toBe(5_000 - 100 - themeZerPrice('candy')!);
+  });
+
+  it('refuses another letter bird for Zêr while purchases are off, and lets gems pay for it', async () => {
+    const choose = (who: Person, bird: number, currency?: string) => call(who, '/letters/bird', currency ? { bird, currency } : { bird });
+    const firstOf = (who: Person) => (letterBirdOf(who.id) + 1) % 8;
+
+    // the first choice is free, so no switch is asked
+    expect((await choose(off, firstOf(off))).statusCode).toBe(200);
+    const before = await zer(off);
+    const next = (firstOf(off) + 1) % 8;
+    expect(refusedFor(await choose(off, next))).toEqual(BLOCKED);
+    expect(await zer(off)).toBe(before);
+    const gems = await choose(off, next, 'gewher');
+    expect(gems.statusCode, gems.body).toBe(200);
+    expect(gems.json()).toMatchObject({ bird: next });
+
+    expect((await choose(on, firstOf(on))).statusCode).toBe(200);
+    const had = await zer(on);
+    const paid = await choose(on, (firstOf(on) + 1) % 8);
+    expect(paid.statusCode, paid.body).toBe(200);
+    expect(await zer(on)).toBe(had - LETTER_BIRD_PRICE);
   });
 });
