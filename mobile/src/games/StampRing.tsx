@@ -16,6 +16,7 @@ import {
   stampSvg,
 } from '@kurda/shared';
 import { haptic } from '../feedback/haptics';
+import { MIN_TOUCH_TARGET, reachRoom } from '../a11y/a11y';
 import { useReducedMotion } from '../a11y/useReducedMotion';
 import { useI18n } from '../i18n/I18nContext';
 import { useTheme } from '../theme/ThemeProvider';
@@ -63,6 +64,8 @@ const DOT = 40;
 const DOT_MIN = 32;
 /** Room around the row for the front cover's lift, which a scrolling row would otherwise cut. */
 const INDEX_PAD = 4;
+/** A scrolling row keeps room above and below for its smallest covers' reach, so it does not cut it off. */
+const INDEX_ROOM = reachRoom((MIN_TOUCH_TARGET - DOT_MIN) / 2);
 /** Room above and below the stamp for its light; a stamp turning over grows past it for a moment, uncut. */
 const STAGE_PAD = 16;
 
@@ -411,8 +414,8 @@ export function StampRing<T extends RingItem>({
               ref={indexScroll}
               horizontal
               showsHorizontalScrollIndicator={false}
-              style={{ width: stageWidth }}
-              contentContainerStyle={[styles.index, styles.indexScrolling, { flexDirection: rtl ? 'row-reverse' : 'row' }]}
+              style={[{ width: stageWidth }, INDEX_ROOM.scroller]}
+              contentContainerStyle={[styles.index, styles.indexScrolling, INDEX_ROOM.content, { flexDirection: rtl ? 'row-reverse' : 'row' }]}
               // A right-to-left row starts at its far end, where its first cover is.
               onContentSizeChange={() => (rtl ? indexScroll.current?.scrollToEnd({ animated: false }) : undefined)}
             >
