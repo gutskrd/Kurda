@@ -1,45 +1,82 @@
 import { foldDiacritics } from '@kurda/shared';
 
 /**
- * Profanity and slur filter, pure and evasion-resistant: text is normalized (diacritics folded, leetspeak mapped back,
- * separators and repeated letters collapsed) before matching, so "f.u.c.k", "shıt" and "fuuuck" all match. Matches are
- * masked on delivery and flagged messages feed repeat-offender escalation. The wordlists are a small extensible seed
- * across Kurdish, English, Turkish and Arabic transliteration.
+ * Profanity and slur filter, pure and evasion-resistant: text is folded (accents, look-alike letters from other alphabets,
+ * Arabic letter variants and vowel marks, leetspeak, separators, repeated letters) before matching, so "f.u.c.k", "shıt",
+ * "fuuuck" and a vowelled or Persian-keyboard spelling of an Arabic-script word all match. Matches are masked on delivery
+ * and flagged messages feed repeat-offender escalation. The lists are a small seed in Latin and Arabic script.
  */
 
-// Seed lists — deliberately small; extend/replace with curated wordlists.
-const WORDLISTS: Record<string, string[]> = {
-  en: ['fuck', 'shit', 'bitch', 'asshole', 'bastard', 'dick', 'cunt'],
-  ku: ['qûn', 'kerî', 'gû'],
-  tr: ['orospu', 'piç', 'sik', 'amk'],
-  ar: ['sharmuta', 'kalb', 'ayr'],
+/** Plain swearing: masked, and only counted against its writer. */
+const SWEARING: Record<string, string[]> = {
+  en: ['fuck', 'shit', 'bitch', 'asshole', 'bastard'],
+  ku: ['qûn', 'gû'],
+  ckb: ['قوون', 'گوو'],
+  tr: ['piç', 'amk'],
+  ar: ['kalb', 'عرص'],
+};
+
+/** Sexual words: in a private message or letter these, or a flag on something sent to a minor, go before a moderator. */
+const SEXUAL: Record<string, string[]> = {
+  en: ['cunt', 'dick'],
+  ku: ['kerî'],
+  ckb: ['قەحبە'],
+  tr: ['sik', 'orospu'],
+  ar: ['sharmuta', 'ayr', 'شرموطة', 'قحبة', 'منيوك', 'كس', 'زب'],
 };
 
 /**
- * Listed words that are more than swearing: sexual words, and slurs once the lists hold any. In a private message or
- * letter only these, or a flag on something sent to a minor, are put before a moderator; plain swearing is only
- * counted against its writer.
+ * Slurs against a people, a faith or who someone loves. Since a slur puts its writer before a moderator, these match
+ * whole words only (never across words or inside an ordinary word), except the long stems below, which no ordinary
+ * word contains, so their plurals and endings match too.
  */
-const SERIOUS: Record<'sexual' | 'hate', string[]> = {
-  sexual: ['cunt', 'dick', 'kerî', 'sik', 'orospu', 'sharmuta', 'ayr'],
-  hate: [],
-};
+const HATE_WORDS = [
+  ...['kike', 'kikes', 'gook', 'gooks', 'tranny', 'trannies'],
+  ...['neger', 'nikker', 'nikkers', 'pédé', 'pédés', 'bicot', 'bicots'],
+  ...['ibne', 'ibneler', 'kıro', 'kırolar'],
+];
+const HATE_STEMS = [
+  'nigger',
+  'nigga',
+  'faggot',
+  'wetback',
+  'raghead',
+  'towelhead',
+  'kanake',
+  'schwuchtel',
+  'judensau',
+  'untermensch',
+  'kümmeltürke',
+  'kankerjood',
+  'bougnoule',
+  'youpin',
+  'tarlouze',
+  'sudaca',
+  'maricón',
+];
+/** Slurs written as more than one word, matched as that run of whole words. */
+const HATE_PHRASES = ['sieg heil', 'heil hitler', 'gas the jews', 'ermeni dölü', 'pis kürt'];
 
 const LEET: Record<string, string> = { '0': 'o', '1': 'i', '3': 'e', '4': 'a', '5': 's', '7': 't', '@': 'a', $: 's' };
 
-const BADWORDS = new Set(Object.values(WORDLISTS).flatMap((l) => l.map((w) => normalize(w))));
-const SERIOUS_OF = new Map<string, 'sexual' | 'hate'>(
-  (Object.entries(SERIOUS) as Array<['sexual' | 'hate', string[]]>).flatMap(([category, words]) => words.map((w) => [normalize(w), category] as const)),
-);
-/** Longer words are also matched as substrings (spaced-out evasion detection). */
-const SUBSTRING_MIN = 4;
+/**
+ * Letters that pass for others: Cyrillic and Greek look-alikes, Latin letters with no decomposition, and the Arabic,
+ * Persian and Sorani keyboards' different codes for one letter (ي ى ی, ك ک, ة ه ە ھ, ٱ ا).
+ */
+const LOOKALIKE: Record<string, string> = {
+  а: 'a', е: 'e', о: 'o', р: 'p', с: 'c', у: 'y', х: 'x', і: 'i', ј: 'j', ѕ: 's', һ: 'h', ԁ: 'd', ԛ: 'q', ԝ: 'w',
+  α: 'a', ε: 'e', ι: 'i', κ: 'k', ν: 'v', ο: 'o', ρ: 'p', τ: 't', υ: 'u', χ: 'x',
+  ı: 'i', ß: 'ss', ø: 'o', æ: 'ae', œ: 'oe', đ: 'd', ł: 'l', ħ: 'h',
+  ي: 'ی', ى: 'ی', ك: 'ک', ة: 'ه', ە: 'ه', ھ: 'ه', ٱ: 'ا',
+};
 
-/** Fold to a comparable form: diacritics, case, leetspeak, separators removed. */
+/** Fold to a comparable form: accents and vowel marks, case, look-alikes and leetspeak; anything not a letter or digit goes. */
 export function normalize(input: string): string {
-  const folded = foldDiacritics(input).toLowerCase();
+  const folded = foldDiacritics(input).normalize('NFKD').replace(/\p{Mn}/gu, '').toLowerCase();
   let out = '';
-  for (const ch of folded) out += LEET[ch] ?? ch;
-  return out.replace(/[^a-z0-9]/g, '');
+  for (const ch of folded) out += LEET[ch] ?? LOOKALIKE[ch] ?? ch;
+  // Latin letters, digits and Arabic-script letters; the tatweel stretch and Arabic punctuation are separators too.
+  return out.replace(/[^a-z0-9\u0621-\u063a\u0641-\u064a\u066e\u066f\u0671-\u06d3\u06d5\u06ee\u06ef\u06fa-\u06fc\u06ff]/g, '');
 }
 
 /** Collapse any run of a repeated char to one ("fuuuck" → "fuck"). */
@@ -47,13 +84,43 @@ function collapse(s: string): string {
   return s.replace(/(.)\1+/g, '$1');
 }
 
-/** The listed word a token is, as the list folds it, or null. */
-function listedWord(token: string): string | null {
-  const n = normalize(token);
+const folded = (words: readonly string[]) => words.map(normalize).filter((w) => w.length > 0);
+const SWEAR_WORDS = folded(Object.values(SWEARING).flat());
+const SEXUAL_WORDS = folded(Object.values(SEXUAL).flat());
+const HATE_EXACT = folded(HATE_WORDS);
+const HATE_INSIDE = folded(HATE_STEMS);
+const HATE_RUNS = HATE_PHRASES.map((p) => folded(p.split(' ')));
+
+/** Every listed word or stem, as the list folds it. */
+const LISTED = new Set([...SWEAR_WORDS, ...SEXUAL_WORDS, ...HATE_EXACT, ...HATE_INSIDE]);
+const SERIOUS_OF = new Map<string, 'sexual' | 'hate'>([
+  ...SEXUAL_WORDS.map((w) => [w, 'sexual'] as const),
+  ...[...HATE_EXACT, ...HATE_INSIDE, ...HATE_RUNS.map((r) => r.join(' '))].map((w) => [w, 'hate'] as const),
+]);
+/** Longer Latin-script swearing is also found inside run-together text, for flagging; Arabic script and slurs are not. */
+const SUBSTRING_MIN = 4;
+const SUBSTRING_WORDS = [...SWEAR_WORDS, ...SEXUAL_WORDS].filter((w) => w.length >= SUBSTRING_MIN && /^[a-z0-9]+$/.test(w));
+
+/** A folded Arabic-script word with "و" (and) and "ال" (the) taken off its front, as those join the word they go with. */
+function withoutPrefixes(n: string): string[] {
+  if (!/^[\u0621-\u06ff]/.test(n)) return [n];
+  const forms = [n];
+  for (const prefix of ['وال', 'ال', 'و']) {
+    if (n.startsWith(prefix) && n.length - prefix.length >= 2) forms.push(n.slice(prefix.length));
+  }
+  return forms;
+}
+
+/** The listed word a folded token is, as the list folds it, or null. */
+function listedFolded(n: string): string | null {
   if (!n) return null;
-  if (BADWORDS.has(n)) return n;
-  const c = collapse(n);
-  return BADWORDS.has(c) ? c : null;
+  for (const form of withoutPrefixes(n)) {
+    if (LISTED.has(form)) return form;
+    const c = collapse(form);
+    if (LISTED.has(c)) return c;
+  }
+  for (const stem of HATE_INSIDE) if (n.includes(stem) || collapse(n).includes(stem)) return stem;
+  return null;
 }
 
 export interface FilterResult {
@@ -66,28 +133,40 @@ export interface FilterResult {
 /** Mask profanity in `text`; report whether anything was flagged and which words. */
 export function filterText(text: string): FilterResult {
   const hits: string[] = [];
+  const hit = (word: string) => {
+    if (!hits.includes(word)) hits.push(word);
+  };
   const masked = text.replace(/\S+/g, (token) => {
-    const word = listedWord(token);
-    if (word) {
-      if (!hits.includes(word)) hits.push(word);
-      return '*'.repeat(Math.max(3, token.length));
-    }
-    return token;
+    const word = listedFolded(normalize(token));
+    if (!word) return token;
+    hit(word);
+    return '*'.repeat(Math.max(3, token.length));
   });
 
-  // catch spaced-out evasion ("s h i t") for flagging even if not per-token masked
-  let flagged = hits.length > 0;
-  if (!flagged) {
-    const whole = collapse(normalize(text));
-    for (const w of BADWORDS) {
-      if (w.length >= SUBSTRING_MIN && whole.includes(w)) {
-        flagged = true;
-        hits.push(w);
-        break;
-      }
+  const words = text.split(/\s+/).map(normalize).filter((w) => w.length > 0);
+  // a slur spread over words, and any listed word spelled out a letter at a time ("k i k e")
+  for (const run of HATE_RUNS) {
+    for (let i = 0; i + run.length <= words.length; i++) {
+      if (run.every((w, j) => words[i + j] === w)) hit(run.join(' '));
     }
   }
-  return { masked, flagged, hits };
+  for (let i = 0; i < words.length; ) {
+    let j = i;
+    while (j < words.length && Array.from(words[j]!).length === 1) j++;
+    if (j - i >= 3) {
+      const word = listedFolded(words.slice(i, j).join(''));
+      if (word) hit(word);
+    }
+    i = Math.max(j, i + 1);
+  }
+
+  // swearing run together with other words, for flagging even when it cannot be cleanly masked
+  if (hits.length === 0) {
+    const whole = collapse(normalize(text));
+    const found = SUBSTRING_WORDS.find((w) => whole.includes(w));
+    if (found) hit(found);
+  }
+  return { masked, flagged: hits.length > 0, hits };
 }
 
 /** The most serious category among matched listed words (`hits`): hate before sexual, and null for plain swearing. */
