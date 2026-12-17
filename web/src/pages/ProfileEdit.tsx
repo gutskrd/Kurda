@@ -14,6 +14,7 @@ import { ProfilePhotoPicker } from '../profile/ProfilePhotoPicker';
 import { SectionToggles } from '../profile/SectionToggles';
 import { TagsCard } from '../tags/TagsCard';
 import { ErrorState } from '../components/states';
+import { Skeleton } from '../components/Skeleton';
 import { ProfileEditSkeleton } from '../components/skeletons';
 import { Button } from '../components/Button';
 import { ArrowIcon, EyeIcon, LockIcon, PersonGlyph } from '../components/icons';
@@ -273,28 +274,36 @@ function AvatarPicker({ me, onChanged }: { me: MeProfile; onChanged: () => void 
         >
           <PersonGlyph size={30} />
         </button>
-        {avatars.map((a) => {
-          const locked = a.requiresPremium && !isPremium;
-          return (
-            <button
-              key={a.key}
-              type="button"
-              className={`avatar-tile${selected === a.key ? ' is-selected' : ''}${locked ? ' is-locked' : ''}`}
-              role="radio"
-              aria-checked={selected === a.key}
-              aria-disabled={locked}
-              aria-label={t('edit.avatarNamed', { name: a.key }) + (locked ? t('edit.premiumLocked') : '')}
-              onClick={() => onTile(a, locked)}
-            >
-              <img src={avatarAssetUrl(a.key, overrides)} alt="" loading="lazy" decoding="async" />
-              {locked && (
-                <span className="avatar-lock" aria-hidden="true">
-                  <LockIcon size={12} weight="fill" />
-                </span>
-              )}
-            </button>
-          );
-        })}
+        {/* Until the list comes, the tiles wait as placeholders: a tile shown free could gain its lock under a tap. */}
+        {registry.loading
+          ? DEFAULT_AVATAR_KEYS.map((key) => (
+              <span key={key} className="avatar-tile avatar-tile-wait" aria-hidden="true">
+                <Skeleton fill />
+              </span>
+            ))
+          : avatars.map((a, i) => {
+              const locked = a.requiresPremium && !isPremium;
+              return (
+                <button
+                  key={a.key}
+                  type="button"
+                  className={`avatar-tile${selected === a.key ? ' is-selected' : ''}${locked ? ' is-locked' : ''}`}
+                  role="radio"
+                  aria-checked={selected === a.key}
+                  aria-disabled={locked}
+                  // Counted like the phone app does; the picture's file key means nothing to a listener.
+                  aria-label={t('edit.avatarNamed', { name: i + 1 }) + (locked ? t('edit.premiumLocked') : '')}
+                  onClick={() => onTile(a, locked)}
+                >
+                  <img src={avatarAssetUrl(a.key, overrides)} alt="" loading="lazy" decoding="async" />
+                  {locked && (
+                    <span className="avatar-lock" aria-hidden="true">
+                      <LockIcon size={12} weight="fill" />
+                    </span>
+                  )}
+                </button>
+              );
+            })}
       </div>
     </section>
   );

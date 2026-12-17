@@ -156,6 +156,8 @@ describe('a first lesson before an account', () => {
     // No guest was started twice, and nothing asked to be bought.
     expect(calls.filter((c) => c.path === '/auth/guest')).toHaveLength(0);
     expect(screen.queryByText(/Hevalo\+/)).toBeNull();
+    // A guest has no league, so the lesson never asks for one.
+    expect(calls.some((c) => c.path === '/me/league')).toBe(false);
 
     await userEvent.click(screen.getByRole('button', { name: en['try.offer.save'] }));
     expect(screen.getByTestId('where')).toHaveTextContent('/try/save');

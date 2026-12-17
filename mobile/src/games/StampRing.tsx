@@ -1,5 +1,5 @@
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { Animated, PanResponder, StyleSheet, View, type AccessibilityActionEvent, type ViewStyle } from 'react-native';
+import { Animated, PanResponder, ScrollView, StyleSheet, View, type AccessibilityActionEvent, type ViewStyle } from 'react-native';
 import { SvgXml } from 'react-native-svg';
 import {
   PAGE,
@@ -20,7 +20,7 @@ import { useReducedMotion } from '../a11y/useReducedMotion';
 import { useI18n } from '../i18n/I18nContext';
 import { useTheme } from '../theme/ThemeProvider';
 import { Pressable, ReachGroup } from '../theme/Pressable';
-import { radii } from '../theme/tokens';
+import { layout, radii } from '../theme/tokens';
 import { useStampSize } from './GameStamp';
 
 /** One card on the ring, its words already in the reader's language. */
@@ -58,6 +58,11 @@ const SAMPLES = 48;
 const WINDINGS = 1000;
 /** Space between the covers in the row under the ring; each one reaches half of it. */
 const INDEX_GAP = 4;
+/** A cover's size in the row, and the smallest it gives way to before the row scrolls instead of breaking in two. */
+const DOT = 40;
+const DOT_MIN = 32;
+/** Room around the row for the front cover's lift, which a scrolling row would otherwise cut. */
+const INDEX_PAD = 4;
 /** Room above and below the stamp for its light; a stamp turning over grows past it for a moment, uncut. */
 const STAGE_PAD = 16;
 
@@ -123,6 +128,11 @@ export function StampRing<T extends RingItem>({
   const depth = Math.round(width * RING_DEPTH);
   const sign = rtl ? -1 : 1;
   const loops = ringLoops(count);
+  // The covers keep to one line between the gutters: smaller first, and scrolling only past their smallest.
+  const indexRoom = stageWidth - (layout.gutter + INDEX_PAD) * 2;
+  const dot = Math.max(DOT_MIN, Math.min(DOT, Math.floor((indexRoom - INDEX_GAP * (count - 1)) / count)));
+  const indexScrolls = dot * count + INDEX_GAP * (count - 1) > indexRoom;
+  const indexScroll = useRef<ScrollView>(null);
   const fade = FADE[scheme];
   const [flipped, setFlipped] = useState(false);
 
@@ -340,6 +350,20 @@ export function StampRing<T extends RingItem>({
     else if (e.nativeEvent.actionName === 'activate') turnOver();
   };
 
+  const covers = items.map((item, i) => (
+    <Pressable
+      key={item.key}
+      onPress={() => bring(i)}
+      accessibilityRole="button"
+      accessibilityLabel={`${place(i)}: ${item.name}`}
+      accessibilityState={{ selected: i === front }}
+      testID={`pick-${item.key}`}
+      style={[styles.dot, { width: dot, height: dot }, i === front ? [styles.dotFront, { borderColor: tint(item) }] : null]}
+    >
+      {thumb(item)}
+    </Pressable>
+  ));
+
   return (
     <View style={styles.ring}>
       <View
@@ -382,21 +406,21 @@ export function StampRing<T extends RingItem>({
       {/* Every card's cover in a row: where the ring stands, and a way straight to any card. */}
       {count > 1 ? (
         <ReachGroup gap={INDEX_GAP}>
-          <View style={[styles.index, { flexDirection: rtl ? 'row-reverse' : 'row' }]}>
-            {items.map((item, i) => (
-              <Pressable
-                key={item.key}
-                onPress={() => bring(i)}
-                accessibilityRole="button"
-                accessibilityLabel={`${place(i)}: ${item.name}`}
-                accessibilityState={{ selected: i === front }}
-                testID={`pick-${item.key}`}
-                style={[styles.dot, i === front ? [styles.dotFront, { borderColor: tint(item) }] : null]}
-              >
-                {thumb(item)}
-              </Pressable>
-            ))}
-          </View>
+          {indexScrolls ? (
+            <ScrollView
+              ref={indexScroll}
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              style={{ width: stageWidth }}
+              contentContainerStyle={[styles.index, styles.indexScrolling, { flexDirection: rtl ? 'row-reverse' : 'row' }]}
+              // A right-to-left row starts at its far end, where its first cover is.
+              onContentSizeChange={() => (rtl ? indexScroll.current?.scrollToEnd({ animated: false }) : undefined)}
+            >
+              {covers}
+            </ScrollView>
+          ) : (
+            <View style={[styles.index, { flexDirection: rtl ? 'row-reverse' : 'row' }]}>{covers}</View>
+          )}
         </ReachGroup>
       ) : null}
     </View>
@@ -475,8 +499,9 @@ const styles = StyleSheet.create({
   // Reaches past the stamp's edge to take its light down with it.
   veil: { position: 'absolute', top: -12, left: -12, right: -12, bottom: -12 },
   backWords: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 10 },
-  index: { flexWrap: 'wrap', justifyContent: 'center', gap: INDEX_GAP },
-  dot: { width: 40, height: 40, borderRadius: radii.pill, borderWidth: 2, borderColor: 'transparent', alignItems: 'center', justifyContent: 'center', opacity: 0.55 },
+  index: { justifyContent: 'center', gap: INDEX_GAP, padding: INDEX_PAD },
+  indexScrolling: { paddingHorizontal: layout.gutter },
+  dot: { width: DOT, height: DOT, borderRadius: radii.pill, borderWidth: 2, borderColor: 'transparent', alignItems: 'center', justifyContent: 'center', opacity: 0.55 },
   // The game in front: full strength, a little larger, ringed in its own hue.
   dotFront: { opacity: 1, transform: [{ scale: 1.08 }] },
 });
