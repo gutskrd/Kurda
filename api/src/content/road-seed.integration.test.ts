@@ -1,8 +1,8 @@
 /**
  * Seeding the road's lessons against real Postgres: each once, as a draft at its own unit, skill and place, creating
  * the course, units and skills when missing; never again after an editor deletes it; never over a lesson an editor put
- * there; never stopped by a broken file; and an untouched draft updated to its rewritten file while one an editor
- * saved, submitted or published is left alone.
+ * there; never stopped by a broken file; an untouched draft updated to its rewritten file while one an editor saved,
+ * submitted or published is left alone; and a published lesson whose file changed since named in the log.
  *
  * Each run seeds its own course, with markers filed under its slug (`roadSeedName`), so the road is never touched.
  */
@@ -90,7 +90,7 @@ describe.skipIf(!DATABASE_URL)('road lessons (integration)', () => {
     it('makes the course, its units and skills, and puts every lesson in as a draft at its place', async () => {
       const log = recorder();
       const summary = await seedRoadLessons(pool, log, { dir, course: fresh });
-      expect(summary).toEqual({ files: 2, seeded: ['u01s1l1', 'u01s1l2', 'u02s1l1'], occupied: [], invalid: [], failed: [], already: 0, refreshed: [] });
+      expect(summary).toEqual({ files: 2, seeded: ['u01s1l1', 'u01s1l2', 'u02s1l1'], occupied: [], invalid: [], failed: [], already: 0, refreshed: [], behind: [] });
       expect(log.lines.filter((l) => l.level === 'warn')).toEqual([]);
       expect(log.lines.at(-1)!.msg).toMatch(/^road lessons: 3 seeded as drafts/);
 
@@ -309,8 +309,46 @@ describe.skipIf(!DATABASE_URL)('road lessons (integration)', () => {
     it('starts quietly when no unit has been written yet', async () => {
       const empty = await folder({ 'plan.json': {} });
       const log = recorder();
-      expect(await seedRoadLessons(pool, log, { dir: empty, course: edited })).toEqual({ files: 0, seeded: [], occupied: [], invalid: [], failed: [], already: 0, refreshed: [] });
+      expect(await seedRoadLessons(pool, log, { dir: empty, course: edited })).toEqual({ files: 0, seeded: [], occupied: [], invalid: [], failed: [], already: 0, refreshed: [], behind: [] });
       expect(log.lines).toEqual([]);
+    });
+  });
+
+  describe('a published lesson whose file changed since', () => {
+    const published = `road-e-${s}`;
+    beforeAll(() => {
+      courses.push(published);
+    });
+
+    const lessons = (second: string, third = 'At the door') => [
+      { key: 'u01s1l1', position: 1, titleEn: 'Arriving' },
+      { key: 'u01s1l2', position: 2, titleEn: second },
+      { key: 'u01s1l3', position: 3, titleEn: third },
+    ];
+
+    it('names it in the log until a migration brings it up, and leaves out lessons editors made their own', async () => {
+      await seedRoadLessons(pool, recorder(), { dir: await folder({ 'unit-01.json': roadUnitFile(published, 1, lessons('Meeting Hamo')) }), course: published });
+      const [one, two, three] = await lessonsOf(published);
+      // the third an editor saved before it went out, so it is theirs
+      await pool.query(`UPDATE lessons SET lock_version = 1 WHERE id = $1`, [three!.id]);
+      await pool.query(`UPDATE lessons SET status = 'published' WHERE id = ANY($1::uuid[])`, [[one!.id, two!.id, three!.id]]);
+
+      const same = recorder();
+      expect(await seedRoadLessons(pool, same, { dir: await folder({ 'unit-01.json': roadUnitFile(published, 1, lessons('Meeting Hamo')) }), course: published })).toMatchObject({ behind: [] });
+      expect(same.lines.map((l) => l.level)).toEqual(['info']);
+
+      const changed = { 'unit-01.json': roadUnitFile(published, 1, lessons('Meeting Xezo', 'At the gate')) };
+      const log = recorder();
+      expect(await seedRoadLessons(pool, log, { dir: await folder(changed), course: published })).toMatchObject({ refreshed: [], behind: ['u01s1l2'] });
+      expect(log.lines.find((l) => l.level === 'warn')).toMatchObject({ obj: { count: 1, keys: ['u01s1l2'] }, msg: /learners see the old text until a migration/ });
+
+      // once a migration has brought it up, the log is quiet again
+      await pool.query('ALTER TABLE lessons DISABLE TRIGGER lessons_no_published_rewrite');
+      await pool.query(`UPDATE lessons SET title_en = 'Meeting Xezo' WHERE id = $1`, [two!.id]);
+      await pool.query('ALTER TABLE lessons ENABLE TRIGGER lessons_no_published_rewrite');
+      expect(await seedRoadLessons(pool, recorder(), { dir: await folder(changed), course: published })).toMatchObject({ behind: [] });
+      // retired, so the course can be cleaned up after
+      await pool.query(`UPDATE lessons SET status = 'archived' WHERE id = ANY($1::uuid[])`, [[one!.id, two!.id, three!.id]]);
     });
   });
 

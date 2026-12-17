@@ -19,6 +19,9 @@
  *
  * Each unit's level (A1, A2, B1: the plan's `cefr`) is read from the plan, the only place it is written, and applied on
  * every start (`setRoadLevels`), since no editor screen sets it.
+ *
+ * A published lesson no editor touched that no longer matches its file is logged on every start (`roadLessonsBehind`):
+ * learners keep the old text until a migration brings it up, so a file change that needs one cannot go unnoticed.
  */
 import { readFile, readdir } from 'node:fs/promises';
 import type pg from 'pg';
@@ -250,7 +253,12 @@ export interface RoadSeedSummary {
   already: number;
   /** untouched drafts that took their rewritten file's titles and exercises on this start, by key */
   refreshed: string[];
+  /** published lessons no editor touched whose file has changed since, by key (`roadLessonsBehind`) */
+  behind: string[];
 }
+
+/** The most keys of lessons behind their files named in one start's log; the count says how many there are. */
+const BEHIND_LISTED = 12;
 
 /** The id `find` gives, else the one `create` makes — or, when another instance made it first, the one it made. */
 async function findOrCreate(find: () => Promise<string | null>, create: () => Promise<string>): Promise<{ id: string; created: boolean }> {
@@ -277,7 +285,7 @@ export async function seedRoadLessons(
   options: { dir?: URL; course?: string } = {},
 ): Promise<RoadSeedSummary> {
   const course = options.course ?? ROAD_COURSE;
-  const summary: RoadSeedSummary = { files: 0, seeded: [], occupied: [], invalid: [], failed: [], already: 0, refreshed: [] };
+  const summary: RoadSeedSummary = { files: 0, seeded: [], occupied: [], invalid: [], failed: [], already: 0, refreshed: [], behind: [] };
   try {
     const found = await readRoadFiles(options.dir ?? ROAD_DIR, course);
     summary.files = found.files.length;
@@ -346,6 +354,17 @@ export async function seedRoadLessons(
     }
     const seededBefore = found.lessons.filter((l) => marked.has(roadSeedName(l.key, course)));
     summary.refreshed = await refreshRoadDrafts(pool, seededBefore, course, log);
+    try {
+      summary.behind = await roadLessonsBehind(pool, seededBefore, course);
+    } catch (err) {
+      log.warn({ err }, 'road lessons could not be compared with their files; tried again on the next start');
+    }
+    if (summary.behind.length > 0) {
+      log.warn(
+        { count: summary.behind.length, keys: summary.behind.slice(0, BEHIND_LISTED) },
+        'published road lessons differ from their files; learners see the old text until a migration brings them up',
+      );
+    }
     // the units' levels, for the path's sections: on their own, so a failure here leaves the lessons seeded and is tried again next start
     let levelled: number[] = [];
     try {
@@ -495,6 +514,40 @@ export async function refreshRoadDrafts(
     }
   }
   return refreshed;
+}
+
+/**
+ * The keys of the road's published lessons that differ from their files though no editor touched them: the newest
+ * published version at the place is the seeded one (version 1, never saved), yet its titles or exercises are not what
+ * the file holds. Their file changed after publishing, and a published lesson never follows its file, so only a
+ * migration brings it up. Compared in the database in one statement, as `refreshOne` compares a draft.
+ */
+export async function roadLessonsBehind(pool: pg.Pool, lessons: readonly RoadLesson[], course: string): Promise<string[]> {
+  const files: Array<{ key: string; unit: number; skill: number; position: number; title_ku: string; title_en: string; exercises: unknown }> = [];
+  for (const lesson of lessons) {
+    const check = validateRoadLesson(lesson);
+    if (!check.ok) continue;
+    const { key, unit, skill, position, titleKu, titleEn } = lesson;
+    files.push({ key, unit: unit.position, skill: skill.position, position, title_ku: titleKu, title_en: titleEn, exercises: check.exercises });
+  }
+  if (files.length === 0) return [];
+  const { rows } = await pool.query<{ key: string }>(
+    `SELECT f.key
+       FROM jsonb_to_recordset($2::jsonb) AS f(key text, unit int, skill int, position int, title_ku text, title_en text, exercises jsonb)
+       JOIN courses c ON c.slug = $1
+       JOIN units u ON u.course_id = c.id AND u.position = f.unit
+       JOIN skills s ON s.unit_id = u.id AND s.position = f.skill
+       JOIN LATERAL (SELECT l.id, l.version, l.lock_version, l.title_ku, l.title_en FROM lessons l
+                      WHERE l.skill_id = s.id AND l.position = f.position AND l.status = 'published'
+                      ORDER BY l.version DESC LIMIT 1) l ON true
+      WHERE l.version = 1 AND l.lock_version = 0
+        AND ((l.title_ku, l.title_en) IS DISTINCT FROM (f.title_ku, f.title_en) OR f.exercises <>
+             COALESCE((SELECT jsonb_agg(jsonb_build_object('position', e.position, 'type', e.type, 'payload', e.payload) ORDER BY e.position)
+                         FROM exercises e WHERE e.lesson_id = l.id), '[]'::jsonb))
+      ORDER BY f.unit, f.skill, f.position`,
+    [course, JSON.stringify(files)],
+  );
+  return rows.map((r) => r.key);
 }
 
 /** One untouched draft takes its file's titles and exercises, when they differ; whether it changed. */
