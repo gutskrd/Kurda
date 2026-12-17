@@ -31,10 +31,8 @@ export const CHILD_ROUTES: ReadonlySet<string> = new Set([
   'GET /reactions',
   // the season's look the app wears, which says nothing about anyone
   'GET /events/active',
-  // the child's side of the family: who is in it, asking a parent, and the way back to the parent on their phone
+  // the child's side of the family: who is in it, and the way back to the parent on their phone; nothing for sale, nor asks for it
   'GET /me/family',
-  'GET /me/family/purchase-requests',
-  'POST /me/family/purchase-requests',
   'POST /auth/child/return',
   // lessons, the course map and the placement and jump tests
   'GET /courses',

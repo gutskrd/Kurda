@@ -35,6 +35,9 @@ export const CHAT_FLAG_CONTENT: Readonly<Record<'dm_message' | 'group_message' |
   letter: 'letter',
 };
 
+/** The `content_type` of a text flag on what a player typed in a game (surface 'chat'); nothing stored to show or remove. */
+export const GAME_FLAG_CONTENT = 'game';
+
 /** What a text flag is about, from its surface and content type; null when nothing stored can be shown or removed. */
 export function flagTarget(surface: string, contentType: string): ReportTargetType | null {
   if (surface === 'library' && contentType === 'post') return 'library_post';

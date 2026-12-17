@@ -48,7 +48,7 @@ import {
   type NotAdultReason,
   type PersonColumns,
 } from './common.js';
-import { askedNotice, joinedNotice, leftNotice, removedNotice, teenAddedNotice, type Named } from './notices.js';
+import { joinedNotice, leftNotice, removedNotice, teenAddedNotice, type Named } from './notices.js';
 import type { ChildService, ChildSummary } from './children.js';
 
 /** A member as their family sees them, with who made a child's profile. */
@@ -376,36 +376,10 @@ export class FamilyService {
   }
 
   /**
-   * A child asks their parent for Hevalo+, which only the family plan gives a child. Asking again while the first ask
-   * waits is the same ask, told once. Nothing is bought here: the ask waits until the family plan lands, which approves
-   * it (iap/subscriptions.ts), or until the parent says not now.
+   * A parent's children's asks, the waiting ones first, then the last month's answers. Children no longer ask, so these
+   * are the ones made before; the family plan landing still approves a waiting one (iap/subscriptions.ts).
    */
-  async ask(childId: string, kind: PurchaseRequestKind, product: string, now: Date = new Date()): Promise<PurchaseRequest> {
-    const made = await inTransaction(this.pool, async (client) => {
-      const profile = await client.query<{ parent_id: string; name: string }>(
-        `SELECT cp.parent_id, u.display_name AS name FROM child_profiles cp JOIN users u ON u.id = cp.user_id WHERE cp.user_id = $1`,
-        [childId],
-      );
-      const row = profile.rows[0];
-      if (!row) throw notFound();
-      const inserted = await client.query<{ id: string }>(
-        `INSERT INTO child_purchase_requests (child_id, parent_id, kind, product, created_at) VALUES ($1, $2, $3, $4, $5)
-         ON CONFLICT (child_id, kind, product) WHERE status = 'pending' DO NOTHING RETURNING id`,
-        [childId, row.parent_id, kind, product, now],
-      );
-      if (inserted.rowCount) await tellParental(client, [{ userId: row.parent_id, notification: askedNotice({ id: childId, name: row.name }) }]);
-      const found = await client.query<{ id: string }>(
-        `SELECT id FROM child_purchase_requests WHERE child_id = $1 AND kind = $2 AND product = $3 AND status = 'pending'`,
-        [childId, kind, product],
-      );
-      return found.rows[0]!.id;
-    });
-    const [request] = await this.requests('child', childId, made);
-    return request!;
-  }
-
-  /** A child's own asks, or a parent's children's, the waiting ones first, then the last month's answers. */
-  async requests(side: 'child' | 'parent', userId: string, only?: string): Promise<PurchaseRequest[]> {
+  async requests(parentId: string, only?: string): Promise<PurchaseRequest[]> {
     const r = await this.pool.query<{
       id: string;
       child_id: string;
@@ -418,12 +392,12 @@ export class FamilyService {
     }>(
       `SELECT r.id, r.child_id, u.display_name AS name, r.kind, r.product, r.status, r.created_at, r.decided_at
          FROM child_purchase_requests r JOIN users u ON u.id = r.child_id
-        WHERE r.${side === 'child' ? 'child_id' : 'parent_id'} = $1
+        WHERE r.parent_id = $1
           AND ($2::uuid IS NULL OR r.id = $2::uuid)
           AND (r.status = 'pending' OR r.decided_at > now() - interval '30 days')
         ORDER BY r.status = 'pending' DESC, r.created_at DESC
         LIMIT 50`,
-      [userId, only ?? null],
+      [parentId, only ?? null],
     );
     return r.rows.map((row) => ({
       id: row.id,
@@ -447,7 +421,7 @@ export class FamilyService {
       `UPDATE child_purchase_requests SET status = $3, decided_at = $4 WHERE id = $1 AND parent_id = $2 AND status = 'pending'`,
       [requestId, parentId, status, now],
     );
-    const [request] = await this.requests('parent', parentId, requestId);
+    const [request] = await this.requests(parentId, requestId);
     if (!request) throw notFound();
     return request;
   }

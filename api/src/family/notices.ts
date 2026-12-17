@@ -54,16 +54,6 @@ export function leftNotice(member: Named): Notification {
   };
 }
 
-/** To a parent, when their child asks for something that is bought. */
-export function askedNotice(child: Named): Notification {
-  return {
-    category: 'friends',
-    title: `${child.name} asked you for something`,
-    body: `${child.name} would like something that is bought. You can answer in Settings, then Family.`,
-    data: { kind: 'family_asked', childId: child.id, childName: child.name },
-  };
-}
-
 /** To a parent, once, when their child turns 13 and the profile can become the teen's own account. */
 export function thirteenNotice(child: Named): Notification {
   return {

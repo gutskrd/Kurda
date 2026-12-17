@@ -3,7 +3,7 @@ import { AppError } from '../plugins/errors.js';
 import { minorSql } from '../users/age.js';
 import { filterText, seriousCategory, type FilterResult } from './filter.js';
 import { ReportsService } from './reports-service.js';
-import { CHAT_FLAG_CONTENT, CONTACT_MODEL, WORDLIST_MODEL } from './sources.js';
+import { CHAT_FLAG_CONTENT, CONTACT_MODEL, GAME_FLAG_CONTENT, WORDLIST_MODEL } from './sources.js';
 import type { ContactDetail } from '@kurda/shared';
 
 export type MessageType = 'dm' | 'group';
@@ -29,11 +29,13 @@ export interface FlaggedMessage {
 
 /** A private message held back for contact details where someone under 18 takes part: what the flag on it keeps. */
 export interface HeldContact {
-  targetType: 'dm_message' | 'group_message';
+  targetType: 'dm_message' | 'group_message' | 'game_text';
   /** what it carried (shared `contactDetails`), never the words themselves */
   kinds: readonly ContactDetail[];
   /** someone not known to be an adult would have read it */
   minorTarget: boolean;
+  /** where it was written, for game text (`<game>:<lobbyId>`); nothing of a refused message is stored to point at */
+  contentRef?: string;
 }
 
 /**
@@ -41,7 +43,8 @@ export interface HeldContact {
  * auto-mute escalation. The mute is global (enforced by the DM and group send paths). A flagged letter or private
  * message becomes a text flag, which the queue opens a case for (queue-service.ts), only when a moderator must see it:
  * sexual words or slurs, or anything sent to a minor. Plain swearing between adults only counts against its writer.
- * A private message held back for contact details where a minor takes part is a text flag too (`flagContactDetails`).
+ * A private message or game text held back for contact details where a minor takes part is a text flag too
+ * (`flagContactDetails`).
  */
 export class ModerationService {
   private readonly reports: ReportsService;
@@ -120,18 +123,25 @@ export class ModerationService {
   }
 
   /**
-   * A text flag on a private message held back for contact details where someone under 18 takes part (chat/contact.ts).
-   * Nothing of the message is kept, since it was never sent, so the flag says only what kinds it carried. One waiting
+   * A text flag on a private message or game text held back for contact details where someone under 18 takes part
+   * (chat/contact.ts). Nothing of the text is kept, since it was never sent, so the flag says only what kinds it carried. One waiting
    * flag a day per writer is enough to put them before a moderator, and the writer is not counted an offence, since
    * nothing reached anyone.
    */
   async flagContactDetails(userId: string, held: HeldContact): Promise<void> {
     await this.pool.query(
-      `INSERT INTO moderation_flags (surface, content_type, author_id, action, top_category, top_score, scores, model_version, matched, minor_target)
-       SELECT 'chat', $1, $2, 'auto_block', 'private_info', 1, jsonb_build_object('private_info', 1), $3, $4, $5
+      `INSERT INTO moderation_flags (surface, content_type, content_ref, author_id, action, top_category, top_score, scores, model_version, matched, minor_target)
+       SELECT 'chat', $1, $6, $2, 'auto_block', 'private_info', 1, jsonb_build_object('private_info', 1), $3, $4, $5
         WHERE NOT EXISTS (SELECT 1 FROM moderation_flags f
                            WHERE f.author_id = $2 AND f.model_version = $3 AND f.status = 'pending' AND f.created_at > now() - interval '1 day')`,
-      [CHAT_FLAG_CONTENT[held.targetType], userId, CONTACT_MODEL, [...held.kinds], held.minorTarget],
+      [
+        held.targetType === 'game_text' ? GAME_FLAG_CONTENT : CHAT_FLAG_CONTENT[held.targetType],
+        userId,
+        CONTACT_MODEL,
+        [...held.kinds],
+        held.minorTarget,
+        held.contentRef ?? null,
+      ],
     );
   }
 

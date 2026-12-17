@@ -75,15 +75,17 @@ export function notKnownAdultSql(alias: string): string {
 export const ADULT_PLAY_BAND = '18+';
 
 /**
- * SQL: the band the user behind `alias` meets strangers' games in: '18+' or '13-17', known to the month; NULL for a
- * guest, a child's profile or an account of unknown age, who meet only friends and family. A game open to anyone with
- * its code holds one band, so every teen may play with every teen, and adults with adults.
+ * SQL: the band the user behind `alias` meets strangers' games in: '18+', '16-17' or '13-15', known to the month, the
+ * same lines letters and circles draw; NULL for a guest, a child's profile or an account of unknown age, who meet only
+ * friends and family. A game open to anyone with its code holds one band, so a 13-year-old never writes to a stranger
+ * of 17, and no teen to an adult.
  */
 export function playBandSql(alias: string): string {
   return `(CASE WHEN ${alias}.guest OR ${alias}.kind = 'child' OR ${alias}.birth_year IS NULL THEN NULL
                 WHEN NOT ${minorSql(alias)} THEN '${ADULT_PLAY_BAND}'
                 WHEN ${knownBelowSql(alias, MIN_SIGNUP_AGE)} THEN NULL
-                ELSE '13-17' END)`;
+                WHEN ${knownBelowSql(alias, DIGITAL_CONSENT_AGE)} THEN '13-15'
+                ELSE '16-17' END)`;
 }
 
 /**

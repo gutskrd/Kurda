@@ -21,27 +21,46 @@ export function chatContactRefused(): AppError {
 }
 
 /**
- * Refuses `text` from `writerId` with CHAT_CONTACT when it carries contact details and the chat holds someone not known
- * to be an adult; `readersSql` selects the ids of everyone else who would read it, with `$1` the writer. The flag is
- * written before the refusal, and a failed flag never lets the message through.
+ * Who of the people around `text` is not known to be an adult: its writer, and anyone `readersSql` selects (the ids of
+ * everyone else who would read it, with `$1` the writer and `params` from `$2`).
  */
-export async function refuseContactDetails(
+export async function contactAges(
   db: Pick<pg.Pool, 'query'>,
-  flags: ContactFlags | undefined,
-  input: { writerId: string; text: string; targetType: HeldContact['targetType']; readersSql: string; params: readonly unknown[] },
-  log?: { warn(obj: unknown, msg: string): void },
-): Promise<void> {
-  const kinds = contactDetails(input.text);
-  if (kinds.length === 0) return;
+  input: { writerId: string; readersSql: string; params: readonly unknown[] },
+): Promise<{ writer: boolean; reader: boolean }> {
   const ages = await db.query<{ writer: boolean | null; reader: boolean | null }>(
     `SELECT (SELECT ${notKnownAdultSql('w')} FROM users w WHERE w.id = $1) AS writer,
             (SELECT bool_or(${notKnownAdultSql('r')}) FROM users r WHERE r.id IN (${input.readersSql})) AS reader`,
     [input.writerId, ...input.params],
   );
-  const { writer, reader } = ages.rows[0] ?? { writer: null, reader: null };
+  const row = ages.rows[0];
+  return { writer: row?.writer === true, reader: row?.reader === true };
+}
+
+/** Shows a moderator that contact details were tried; a failed flag is logged and never lets the text through. */
+export async function flagHeldContact(
+  flags: ContactFlags | undefined,
+  writerId: string,
+  held: HeldContact,
+  log?: { warn(obj: unknown, msg: string): void },
+): Promise<void> {
+  await flags?.flagContactDetails?.(writerId, held).catch((err: unknown) => log?.warn({ err, userId: writerId }, 'held contact details not flagged'));
+}
+
+/**
+ * Refuses `text` from `writerId` with CHAT_CONTACT when it carries contact details and the chat holds someone not known
+ * to be an adult (`contactAges`). The flag is written before the refusal.
+ */
+export async function refuseContactDetails(
+  db: Pick<pg.Pool, 'query'>,
+  flags: ContactFlags | undefined,
+  input: { writerId: string; text: string; targetType: 'dm_message' | 'group_message'; readersSql: string; params: readonly unknown[] },
+  log?: { warn(obj: unknown, msg: string): void },
+): Promise<void> {
+  const kinds = contactDetails(input.text);
+  if (kinds.length === 0) return;
+  const { writer, reader } = await contactAges(db, input);
   if (!writer && !reader) return;
-  await flags
-    ?.flagContactDetails?.(input.writerId, { targetType: input.targetType, kinds, minorTarget: reader === true })
-    .catch((err: unknown) => log?.warn({ err, userId: input.writerId }, 'held contact details not flagged'));
+  await flagHeldContact(flags, input.writerId, { targetType: input.targetType, kinds, minorTarget: reader }, log);
   throw chatContactRefused();
 }

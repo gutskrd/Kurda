@@ -181,6 +181,14 @@ describe('ImpostorScreen', () => {
     expect(await screen.findByText('That can’t be said here. Try other words.')).toBeTruthy();
   });
 
+  it('says why a clue with contact details was refused', async () => {
+    testAuth.client = fakeClient({ ...quiet, 'GET /mp/impostor/g1': ok(active()), 'POST /mp/impostor/g1/moves': fail({ status: 422, code: 'GAME_CONTACT' }) });
+    renderWithProviders(<ImpostorScreen id="g1" onExit={() => undefined} />);
+    fireEvent.change(await screen.findByLabelText('Your clue'), { target: { value: 'gelek germ' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Give the clue' }));
+    expect(await screen.findByText('Phone numbers, email addresses, links and usernames from other apps can’t be used in games.')).toBeTruthy();
+  });
+
   it('tells the impostor what they are, with the category and never the word', async () => {
     testAuth.client = fakeClient({
       ...quiet,

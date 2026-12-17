@@ -25,6 +25,8 @@ export function slipText(slip: string, t: Translate, dialect: GameDialect): stri
 
 export function partyTextError(error: ApiError, t: Translate, saysWordKey: MessageKey, dialect: GameDialect): string {
   switch (error.code) {
+    case 'GAME_CONTACT':
+      return t('games.party.contact');
     case 'TEXT_NOT_ALLOWED':
       return t('games.party.notAllowed');
     case 'CONTENT_BLOCKED':
