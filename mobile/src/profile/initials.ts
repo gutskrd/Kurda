@@ -17,7 +17,7 @@ const tone = TONES.light;
 export const AVATAR_COLORS = [
   tone.meadow.fill,
   tone.river.fill,
-  tone.dusk.fill,
+  tone.olive.fill,
   tone.clay.fill,
   tone.saffron.lip,
   tone.river.lip,

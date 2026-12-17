@@ -27,7 +27,7 @@ import { useReducedMotion } from '../a11y/useReducedMotion';
 import { ClayButton, GlassCard, GlassRow, GradientBackground, Segmented } from '../theme/glass';
 import { Icon } from '../theme/Icon';
 import { GameArt } from '../games/GameArt';
-import { Cloth, GoldButton } from '../impostor/parts';
+import { Cloth, GoButton } from '../impostor/parts';
 import { TABLE } from '../impostor/table';
 import { radii, spacing, typography } from '../theme/tokens';
 import { useTheme } from '../theme/ThemeProvider';
@@ -319,7 +319,7 @@ export function RaceScreen({ onExit }: { onExit: () => void }): React.JSX.Elemen
                     labelOf={(v) => t(LENGTH_KEY[Number(v) as RaceLength])}
                   />
                 </View>
-                <GoldButton label={t('games.race.start')} icon="play" busy={starting} onPress={() => void start()} style={styles.stretch} />
+                <GoButton label={t('games.race.start')} icon="play" busy={starting} onPress={() => void start()} style={styles.stretch} />
                 {error ? (
                   <Text style={[styles.error, { color: colors.danger }]} accessibilityLiveRegion="polite">
                     {error}
@@ -529,7 +529,7 @@ function Result({
             </Text>
           ) : null}
           <Text style={[styles.accents, { color: colors.textSecondary }]}>{t('games.noXpAlone')}</Text>
-          <GoldButton label={t('games.race.again')} busy={starting} onPress={onAgain} style={styles.stretch} />
+          <GoButton label={t('games.race.again')} busy={starting} onPress={onAgain} style={styles.stretch} />
         </View>
       </GlassCard>
 

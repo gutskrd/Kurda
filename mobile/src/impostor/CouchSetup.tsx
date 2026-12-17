@@ -45,7 +45,7 @@ import { readKept } from './couchEvening';
 import { couchStyles } from './couchStyles';
 import { kurdishStyle } from './ImpostorBoard';
 import type { CouchAsk } from './ImpostorStart';
-import { Card, GoldButton, PictureCards, PictureTiles, StepTitle } from './parts';
+import { Card, GoButton, PictureCards, PictureTiles, StepTitle } from './parts';
 import { WAY_KEY, WAY_NOTE } from './ways';
 
 /**
@@ -292,7 +292,7 @@ export function CouchSetup({
       <View style={[styles.go, { paddingBottom: insets.bottom + spacing.sm, borderTopColor: colors.separator, backgroundColor: colors.background }]}>
         {failed ? <DealRefused refusal={failed} /> : null}
         {/* The game starting is felt once it has (`begin`). */}
-        <GoldButton label={t('games.couch.start')} busy={busy} felt={false} onPress={start} />
+        <GoButton label={t('games.couch.start')} busy={busy} felt={false} onPress={start} />
         <Text style={[styles.goNote, { color: colors.textSecondary }]}>{t('games.couch.noPay')}</Text>
       </View>
     </View>

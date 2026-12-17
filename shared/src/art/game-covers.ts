@@ -17,14 +17,14 @@ import { Drawing, n, tint } from './svg.js';
 
 // ───────────────────────────────────────────────────────────── the colours
 
-/** The deep tone for letters, eyes and legs, as in Impostor's pictures, never black. */
-const INK = '#3a2b4d';
+/** The deep tone for letters, eyes and legs, as in Impostor's pictures: a deep slate, never black. */
+const INK = '#263540';
 const WHITE = '#ffffff';
 const RED = '#d8493b';
 const GOLD = '#f2b632';
 const GREEN = '#3fa45b';
 const STEEL = '#9aa5b4';
-const NIGHT = '#3b2f63';
+const NIGHT = '#2b4250';
 const BROWN = '#a8683a';
 /** Rhyme's two songbirds, sky blue and gold, distinct from the pen pal pigeons. */
 const RHYME_BIRDS = ['#6fa8e2', '#e5bf55'] as const;
@@ -275,8 +275,8 @@ const race: Cover = {
 
 // ───────────────────────────────────────────────────────────── the memory thief
 
-const DARK = '#2e3168';
-const MOON = '#f6d36b';
+const DARK = '#1d3a4a';
+const MOON = '#efe8d6';
 const SACK: Tones = { light: '#e8c896', base: '#c99a62', shade: '#8f6638' };
 
 /** An open book on the ground, its pages lined with writing; one word on the right page is missing, leaving a gap. */
@@ -301,7 +301,7 @@ function sack(dr: Drawing): void {
   // The cloth above the cord: the dark mouth, the letter in it, and the near side of the cloth over its foot.
   form(dr, 'M86 70C82 66 78 60 79.6 55.6C84 57.4 88 56.8 92 55.4C96 56.8 100 57.4 104.4 55.6C106 60 102 66 98 70Z', SACK, 0, 1.6);
   fill(dr, oval(92, 56.4, 11.4, 2.6), tint(SACK.shade, -0.4));
-  placed(dr, 91, 49, -12, 1, () => tile(dr, -7.5, -7.5, 15, tones(GOLD), 'Û', INK, 1.8));
+  placed(dr, 91, 49, -12, 1, () => tile(dr, -7.5, -7.5, 15, CREAM, 'Û', INK, 1.8));
   fill(dr, 'M80.4 56.6C84.4 59.6 88.2 60.2 92 59C95.8 60.2 99.6 59.6 103.6 56.6C102 62 97 64 92 63C87 64 82 62 80.4 56.6Z', SACK.light);
   line(dr, 'M85.4 70.2C89 71.6 95 71.6 98.6 70.2', tint(SACK.shade, -0.2), 2.8);
 }
@@ -399,7 +399,8 @@ const detective: Cover = {
 
 // ───────────────────────────────────────────────────────────── the last letter
 
-const PERIWINKLE = '#9ba8ee';
+/** Olive leaves, for the olive groves of Afrîn. */
+const OLIVE = '#b3c48a';
 const CHAIN_TILE = 20;
 const CHAIN_STEP = 22.4;
 /**
@@ -425,7 +426,7 @@ const lastLetter: Cover = {
   title: GAME_NAMES['last-letter'],
   loopMs: 6000,
   parts: [
-    { draw: (dr) => ground(dr, PERIWINKLE, [60, 58, 50]) },
+    { draw: (dr) => ground(dr, OLIVE, [60, 58, 50]) },
     ...CHAIN.map(({ ch, c, r, meets, laid }): Part => {
       const [x, y] = chainAt(c, r);
       const draw = (dr: Drawing): void => tile(dr, x, y, CHAIN_TILE, meets ? tones(GOLD) : CREAM, ch, INK);
@@ -440,7 +441,8 @@ const lastLetter: Cover = {
 
 // ───────────────────────────────────────────────────────────── the impostor
 
-const MUSTARD = '#f5c451';
+/** A walnut table the cards are played on. */
+const WALNUT = '#c08a5c';
 /** The foot of the fan the cards are held in. */
 const FAN = [60, 118] as const;
 
@@ -463,7 +465,7 @@ const impostor: Cover = {
   title: GAME_NAMES.impostor,
   loopMs: 5400,
   parts: [
-    { draw: (dr) => ground(dr, MUSTARD, [60, 58, 50], [60, 104, 42, 5]) },
+    { draw: (dr) => ground(dr, WALNUT, [60, 58, 50], [60, 104, 42, 5]) },
     { draw: (dr) => deerCard(dr, -24), pivot: FAN, keys: [[0, {}], [0.14, {}, 'hold'], [0.22, { r: -5 }, 'out'], [0.62, {}, 'hold'], [0.7, { r: 0 }, 'inOut'], [1, {}, 'hold']] },
     { draw: (dr) => deerCard(dr, 24), pivot: FAN, keys: [[0, {}], [0.14, {}, 'hold'], [0.22, { r: 5 }, 'out'], [0.62, {}, 'hold'], [0.7, { r: 0 }, 'inOut'], [1, {}, 'hold']] },
     {

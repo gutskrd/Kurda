@@ -166,15 +166,15 @@ export interface PlacedStop<S extends PathSkill> {
 }
 
 /** The unit colours the apps know; the values are art/path-land.ts's `PATH_STOP_TONES`. */
-export const UNIT_TONES = ['meadow', 'river', 'clay', 'dusk', 'pine', 'rose', 'saffron', 'pomegranate'] as const;
+export const UNIT_TONES = ['meadow', 'river', 'clay', 'olive', 'pine', 'rose', 'saffron', 'pomegranate'] as const;
 export type UnitTone = (typeof UNIT_TONES)[number];
 
 /**
- * The order units take their colours in, so each chapter the road enters turns a new colour: meadow green, iris, teal,
- * sky, rose, Newroz orange and pomegranate. Saffron is never dealt to a unit, since a yellow stop would be taken for a
- * finished one's gold.
+ * The order units take their colours in, so each chapter the road enters turns a new colour and no two neighbours look
+ * alike: meadow green, sky, Newroz orange, teal, rose, olive and pomegranate. Saffron is never dealt to a unit, since a
+ * yellow stop would be taken for a finished one's gold.
  */
-export const UNIT_TONE_ORDER: readonly UnitTone[] = ['meadow', 'dusk', 'pine', 'river', 'rose', 'clay', 'pomegranate'];
+export const UNIT_TONE_ORDER: readonly UnitTone[] = ['meadow', 'river', 'clay', 'pine', 'rose', 'olive', 'pomegranate'];
 
 /** The colour of a course's unit, by its place in the course from 0. */
 export function unitTone(index: number): UnitTone {

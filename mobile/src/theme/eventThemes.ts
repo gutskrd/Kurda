@@ -15,7 +15,7 @@ export interface EventThemePack {
   bannerColors: [string, string];
   /**
    * The text and glyph colour on the banner's fill. Each pack names its own, since no single ink suits them all (a
-   * button label's white is 1.8:1 on Newroz's gold, its evening near-black 2.1:1 on Yalda's violet). Held to 4.5:1 by
+   * button label's white is 1.8:1 on Newroz's gold, its evening near-black too dark on Yalda's pomegranate). Held to 4.5:1 by
    * `eventThemes.test.ts`.
    */
   ink: string;
@@ -38,9 +38,9 @@ export const EVENT_THEME_PACKS: Record<string, EventThemePack> = {
   yalda: {
     key: 'yalda',
     label: 'Yalda',
-    accent: '#8E2DE2', // Long-night violet.
-    bannerColors: ['#4A00E0', '#8E2DE2'],
-    ink: '#FFFFFF', // 8.9:1.
+    accent: '#A82634', // Pomegranate, the long night's fruit.
+    bannerColors: ['#5E1220', '#A82634'],
+    ink: '#FFFFFF', // 7:1.
     flame: '🕯️',
     icon: 'moon',
   },

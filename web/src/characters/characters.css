@@ -380,8 +380,8 @@
 }
 /* The scraps of page it throws, torn into uneven shapes, in the paper's own colour. */
 .hevalo-peek-scraps {
-  --scrap-paper: #4a4160;
-  --scrap-under: #332c44;
+  --scrap-paper: #3a4a52;
+  --scrap-under: #26343a;
   position: absolute;
   width: 0;
   height: 0;

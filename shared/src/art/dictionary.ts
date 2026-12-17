@@ -69,8 +69,8 @@ function scene(dr: Drawing, dark: boolean): void {
   const path = (p: string, fill: string, extra = ''): void => dr.add(`<path d="${p}" fill="${fill}"${extra}/>`);
 
   // The disc the scene sits on, a step off the page, and the floor's soft shade.
-  dr.add(`<circle cx="60" cy="58" r="50" fill="${dark ? '#262040' : '#ece6fa'}"/>`);
-  path(ellipsePath(60, 101, 50, 7), dark ? '#1d1833' : '#ded6f3');
+  dr.add(`<circle cx="60" cy="58" r="50" fill="${dark ? '#24343b' : '#e4eaed'}"/>`);
+  path(ellipsePath(60, 101, 50, 7), dark ? '#1a272d' : '#d5dee2');
 
   // The kilim runner the book lies on: red ground, indigo edges, a row of gold diamonds with cream eyes.
   const runner = 'M14 89L106 89L111 103L9 103Z';

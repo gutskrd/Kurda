@@ -47,7 +47,7 @@ import { useI18n } from '../i18n/I18nContext';
 import { leftResults, reportGameFinished } from '../feedback/gameFinished';
 import { Loading } from '../theme/Loading';
 import { GameArt } from '../games/GameArt';
-import { Cloth, GoldButton } from '../impostor/parts';
+import { Cloth, GoButton } from '../impostor/parts';
 import { TABLE } from '../impostor/table';
 import { useDirection } from '../reports/direction';
 import { useCourseDialect } from '../learn/courseDialect';
@@ -341,7 +341,7 @@ export function WordleScreen({ onExit }: { onExit: () => void }): React.JSX.Elem
             ) : (
               // A game begins only here: the day's word in gold, a practice word beside it.
               <View style={styles.startActions}>
-                <GoldButton label={dailyLabel} icon="star" onPress={() => start('daily')} />
+                <GoButton label={dailyLabel} icon="star" onPress={() => start('daily')} />
                 <ClayButton label={practiceLabel} icon="bolt" tone="neutral" onPress={() => start('practice')} style={{ alignSelf: 'stretch' }} />
               </View>
             )}
@@ -478,7 +478,7 @@ function ResultPanel({
           </View>
 
           {/* Another word is the main action, in the table's gold. The day's word and Share are the two quieter options, side by side at one height. */}
-          <GoldButton label={practiceLabel} icon="bolt" onPress={onPractice} style={styles.again} />
+          <GoButton label={practiceLabel} icon="bolt" onPress={onPractice} style={styles.again} />
           <View style={[styles.resultActions, { flexDirection: dir.row }]}>
             <ClayButton label={dailyLabel} icon="star" tone="neutral" onPress={onDaily} style={styles.half} />
             <ClayButton label={t('share.title')} icon="share" tone="neutral" onPress={onShare} style={styles.half} />

@@ -13,8 +13,8 @@
   --bg-1: #0d0d10;
   --bg-2: #030208;
   /* Light enough that the ribbons show between the panels, dark enough that a page's own headings read over them. */
-  --scrim-top: rgba(6, 4, 12, 0.5);
-  --scrim-bottom: rgba(6, 4, 12, 0.66);
+  --scrim-top: rgba(4, 10, 12, 0.5);
+  --scrim-bottom: rgba(4, 10, 12, 0.66);
 
   /* Frosted surfaces, from faint to near-solid. */
   --glass: rgba(30, 30, 35, 0.55);
@@ -421,7 +421,7 @@ td strong, td .name { color: var(--text); font-weight: 600; }
   padding: 40px 44px 44px;
   color: #fff;
   border-radius: 30px;
-  background: rgba(10, 6, 22, 0.42);
+  background: rgba(6, 14, 18, 0.42);
   -webkit-backdrop-filter: blur(18px) saturate(1.25);
   backdrop-filter: blur(18px) saturate(1.25);
   border: 1px solid rgba(255, 255, 255, 0.26);
@@ -565,7 +565,7 @@ td strong, td .name { color: var(--text); font-weight: 600; }
   /* A phone shows the ribbons small, right behind the card: less frost, so they still show through it. */
   .login-card {
     width: 100%; padding: 30px 24px 32px; border-radius: 24px;
-    background: rgba(10, 6, 22, 0.3);
+    background: rgba(6, 14, 18, 0.3);
     -webkit-backdrop-filter: blur(5px) saturate(1.25);
     backdrop-filter: blur(5px) saturate(1.25);
   }

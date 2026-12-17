@@ -17,7 +17,7 @@ import { radii, spacing, typography } from '../theme/tokens';
 import { UNDO_MS } from './couchEvening';
 import { couchStyles } from './couchStyles';
 import { kurdishStyle } from './ImpostorBoard';
-import { Cloth, GoldButton } from './parts';
+import { Cloth, GoButton } from './parts';
 import { TABLE } from './table';
 
 /**
@@ -59,7 +59,7 @@ export function UndoBar({ onUndo, onCloth = false }: { onUndo: () => void; onClo
       <View style={[styles.undoTrack, { backgroundColor: onCloth ? TABLE.veil : colors.controlTrack }]} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
         {/* It runs out towards where the reader started reading. */}
         <Animated.View
-          style={[styles.undoTime, { backgroundColor: onCloth ? TABLE.gold : colors.textSecondary, transformOrigin: dir.rtl ? 'right' : 'left', transform: [{ scaleX: left }] }]}
+          style={[styles.undoTime, { backgroundColor: onCloth ? TABLE.go : colors.textSecondary, transformOrigin: dir.rtl ? 'right' : 'left', transform: [{ scaleX: left }] }]}
         />
       </View>
     </View>
@@ -91,7 +91,7 @@ export function PassTo({ name, title, onMine }: { name: string; title?: string; 
       <Text accessibilityRole="header" style={styles.passTitle}>
         {title ?? t('games.couch.passTo', { name })}
       </Text>
-      <GoldButton label={t('games.couch.iAm', { name })} onPress={onMine} style={styles.stretch} />
+      <GoButton label={t('games.couch.iAm', { name })} onPress={onMine} style={styles.stretch} />
     </Cloth>
   );
 }
@@ -135,7 +135,7 @@ function Countdown({ seconds, onEnd, small = false }: { seconds: number; onEnd: 
       <Text style={[styles.clockLeft, small ? styles.clockSmall : null, { color: low ? TABLE.low : TABLE.ink }]} accessibilityElementsHidden importantForAccessibility="no">
         {Math.floor(left / 60)}:{String(left % 60).padStart(2, '0')}
       </Text>
-      <PartyTimer share={Math.max(0, endsAt - now) / (seconds * 1000)} low={low} color={TABLE.gold} label={t('games.party.timeLeft', { count: left })} />
+      <PartyTimer share={Math.max(0, endsAt - now) / (seconds * 1000)} low={low} color={TABLE.go} label={t('games.party.timeLeft', { count: left })} />
     </View>
   );
 }
@@ -160,9 +160,9 @@ export function Clues({ game, onNext, onVote }: { game: CouchState; onNext: () =
               accessible
               accessibilityLabel={game.players[seat]}
               accessibilityState={{ selected: i === at }}
-              style={[styles.orderChip, { backgroundColor: i === at ? TABLE.gold : TABLE.veil, opacity: i < at ? 0.5 : 1 }]}
+              style={[styles.orderChip, { backgroundColor: i === at ? TABLE.go : TABLE.veil, opacity: i < at ? 0.5 : 1 }]}
             >
-              <Text style={[styles.orderText, { color: i === at ? TABLE.goldInk : TABLE.ink }]} numberOfLines={1}>
+              <Text style={[styles.orderText, { color: i === at ? TABLE.goInk : TABLE.ink }]} numberOfLines={1}>
                 {game.players[seat]}
               </Text>
             </View>
@@ -337,7 +337,7 @@ export function Guess({ game, onGuess }: { game: CouchState; onGuess: (option: n
       <>
         <Text accessibilityRole="header" style={[styles.speaker, { color: colors.textPrimary }]}>
           {before}
-          <Text style={[styles.confirmWord, { color: colors.goldText, writingDirection: kurdishStyle(game.dialect).writingDirection }]}>{game.options[chosen]}</Text>
+          <Text style={[styles.confirmWord, { color: colors.accentText, writingDirection: kurdishStyle(game.dialect).writingDirection }]}>{game.options[chosen]}</Text>
           {after}
         </Text>
         <ClayButton label={t('games.couch.guessConfirm.yes')} tone="primary" size="large" onPress={() => onGuess(chosen)} />
@@ -362,9 +362,9 @@ export function Guess({ game, onGuess }: { game: CouchState; onGuess: (option: n
 const styles = StyleSheet.create({
   stretch: { alignSelf: 'stretch' },
   pass: { alignItems: 'center', gap: spacing.lg, paddingVertical: spacing.xl, paddingHorizontal: spacing.lg },
-  passHalo: { width: 140, height: 140, borderRadius: radii.pill, alignItems: 'center', justifyContent: 'center', backgroundColor: `${TABLE.gold}26` },
-  passDisc: { width: 108, height: 108, borderRadius: radii.pill, alignItems: 'center', justifyContent: 'center', backgroundColor: TABLE.gold },
-  passDiscText: { fontSize: typography.sizes.title, fontWeight: typography.weights.bold, color: TABLE.goldInk },
+  passHalo: { width: 140, height: 140, borderRadius: radii.pill, alignItems: 'center', justifyContent: 'center', backgroundColor: `${TABLE.go}26` },
+  passDisc: { width: 108, height: 108, borderRadius: radii.pill, alignItems: 'center', justifyContent: 'center', backgroundColor: TABLE.go },
+  passDiscText: { fontSize: typography.sizes.title, fontWeight: typography.weights.bold, color: TABLE.goInk },
   passTitle: { fontSize: typography.sizes.title, lineHeight: 34, fontWeight: typography.weights.bold, textAlign: 'center', color: TABLE.ink },
   dots: { flexDirection: 'row', justifyContent: 'center', gap: 6 },
   dot: { width: 22, height: 6, borderRadius: radii.pill },

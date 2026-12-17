@@ -23,7 +23,7 @@ import { feelVerdict } from '../feedback/verdict';
 import { MIN_TOUCH_TARGET } from '../a11y/a11y';
 import { useI18n } from '../i18n/I18nContext';
 import { formatNumber } from '../i18n/format';
-import { Cloth, GoldButton } from '../impostor/parts';
+import { Cloth, GoButton } from '../impostor/parts';
 import { TABLE } from '../impostor/table';
 import { ScreenHeader } from '../navigation/ScreenHeader';
 import { useDirection } from '../reports/direction';
@@ -109,7 +109,7 @@ export function nextOpen(states: readonly SoloItemState[]): number {
 export function Stones({ states, here, tone, night = false }: { states: readonly SoloItemState[]; here: number | null; tone: string; night?: boolean }): React.JSX.Element {
   const { colors } = useTheme();
   const dir = useDirection();
-  // On the night the stones are told apart by gold and the cloth's veil, whatever the theme.
+  // On the night the stones are told apart by the green and the cloth's veil, whatever the theme.
   const track = night ? TABLE.veil : colors.controlTrack;
   return (
     <View style={[styles.stones, night && styles.stonesNight, { flexDirection: dir.row }]} aria-hidden>
@@ -292,7 +292,7 @@ export function SoloGameShell<Item, H, C, B = unknown>({
               {t('games.solo.results.title')}
             </Text>
             <Text style={styles.heroScore}>{t('games.solo.results.score', { correct: num(results.correct), total: num(results.total) })}</Text>
-            <Stones states={session.states} here={null} tone={TABLE.gold} night />
+            <Stones states={session.states} here={null} tone={TABLE.go} night />
           </Cloth>
         )}
         <Text style={muted}>{t('games.solo.results.firstTry', { n: num(results.firstTry) })}</Text>
@@ -315,7 +315,7 @@ export function SoloGameShell<Item, H, C, B = unknown>({
           {exercise ? (
             <TileButton label={t('practice.exercise.again')} onPress={() => void start()} busy={busy} disabled={!chosen} />
           ) : (
-            <GoldButton label={t('games.solo.playAgain')} onPress={() => void start()} busy={busy} disabled={!chosen} />
+            <GoButton label={t('games.solo.playAgain')} onPress={() => void start()} busy={busy} disabled={!chosen} />
           )}
           {/* The quieter way out: green is for a right answer, and this is no answer. */}
           <ClayButton label={t(exercise ? 'common.done' : 'games.solo.backToGames')} onPress={onExit} tone="neutral" size="large" />
@@ -433,7 +433,7 @@ export function SoloGameShell<Item, H, C, B = unknown>({
             ) : exercise ? (
               <TileButton label={t('games.solo.start')} onPress={() => void start()} busy={busy} disabled={!chosen} />
             ) : (
-              <GoldButton label={t('games.solo.start')} onPress={() => void start()} busy={busy} disabled={!chosen} />
+              <GoButton label={t('games.solo.start')} onPress={() => void start()} busy={busy} disabled={!chosen} />
             )}
           </>
         )}
@@ -473,7 +473,7 @@ const styles = StyleSheet.create({
   stone: { flex: 1, maxWidth: 44, height: 8, borderRadius: radii.pill },
   stoneNight: { height: 10 },
   hero: { alignItems: 'center', gap: spacing.xs, paddingHorizontal: spacing.lg, paddingVertical: spacing.lg },
-  heroKicker: { marginTop: spacing.sm, color: TABLE.goldSoft, fontSize: typography.sizes.text, fontWeight: typography.weights.bold, letterSpacing: 1, textTransform: 'uppercase' },
+  heroKicker: { marginTop: spacing.sm, color: TABLE.meta, fontSize: typography.sizes.text, fontWeight: typography.weights.bold, letterSpacing: 1, textTransform: 'uppercase' },
   heroName: { color: TABLE.ink, fontSize: typography.sizes.title, fontWeight: typography.displayWeight, textAlign: 'center' },
   heroLine: { color: TABLE.inkSoft, fontSize: typography.sizes.text, lineHeight: 23, textAlign: 'center' },
   heroScore: { color: TABLE.ink, fontSize: typography.sizes.title, fontWeight: typography.displayWeight, textAlign: 'center' },

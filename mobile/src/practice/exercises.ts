@@ -28,7 +28,7 @@ export interface PhoneExercise {
 const PHONE_EXERCISES: Partial<Record<LearnGameId, PhoneExercise>> = {
   'build-sentence': { key: 'sentence', route: 'BuildSentence', icon: 'tiles', title: 'games.sentence.name', detail: 'learn.tools.sentenceHint', tone: 'river' },
   // An ear, not headphones: those are the hub's own Listen, which stands beside it.
-  'hear-it': { key: 'hear', route: 'HearIt', icon: 'ear', title: 'games.hear.name', detail: 'learn.tools.hearHint', tone: 'dusk' },
+  'hear-it': { key: 'hear', route: 'HearIt', icon: 'ear', title: 'games.hear.name', detail: 'learn.tools.hearHint', tone: 'olive' },
 };
 
 const PLAYABLE = Object.keys(PHONE_EXERCISES) as LearnGameId[];

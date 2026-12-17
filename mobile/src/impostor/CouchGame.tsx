@@ -389,10 +389,10 @@ function Deal({ game, seat, onSeen }: { game: CouchState; seat: number; onSeen: 
         accessibilityRole="button"
         accessibilityLabel={t('games.couch.hold')}
         accessibilityState={{ selected: shown }}
-        style={[styles.hold, { backgroundColor: shown ? TABLE.gold : `${TABLE.gold}29`, borderColor: TABLE.gold }]}
+        style={[styles.hold, { backgroundColor: shown ? TABLE.go : `${TABLE.go}29`, borderColor: TABLE.go }]}
       >
-        <Icon name="eye" size={22} color={shown ? TABLE.goldInk : colors.goldText} />
-        <Text style={[styles.holdText, { color: shown ? TABLE.goldInk : colors.goldText }]}>{t('games.couch.hold')}</Text>
+        <Icon name="eye" size={22} color={shown ? TABLE.goInk : colors.accentText} />
+        <Text style={[styles.holdText, { color: shown ? TABLE.goInk : colors.accentText }]}>{t('games.couch.hold')}</Text>
       </Pressable>
       <Text style={[couchStyles.note, couchStyles.center, { color: colors.textSecondary }]}>{t('games.couch.holdNote')}</Text>
       <ClayButton label={t('games.couch.seen')} variant="outline" size="large" disabled={!seen || shown} onPress={onSeen} />
@@ -406,12 +406,12 @@ const styles = StyleSheet.create({
   countPill: { alignSelf: 'center', paddingHorizontal: 12, paddingVertical: 4, borderRadius: radii.pill },
   count: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold, letterSpacing: 0.8, textTransform: 'uppercase', textAlign: 'center' },
   card: { minHeight: 360, padding: spacing.md, borderRadius: radii.xl, overflow: 'hidden' },
-  cardBack: { flex: 1, margin: 6, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: `${TABLE.gold}8c`, borderRadius: radii.lg },
+  cardBack: { flex: 1, margin: 6, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: `${TABLE.go}8c`, borderRadius: radii.lg },
   cardTop: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   cardTopText: { flex: 1, gap: 2 },
   cardMain: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 6 },
   cardHint: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
-  impostorText: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold, textAlign: 'center', color: TABLE.goldSoft },
+  impostorText: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold, textAlign: 'center', color: TABLE.impostor },
   hold: {
     minHeight: 64,
     flexDirection: 'row',

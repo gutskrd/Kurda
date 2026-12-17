@@ -29,10 +29,10 @@ const TONES: Readonly<Record<GameEmblem, string>> = {
   peyvok: '#3fa45b',
   rhyme: '#e96a9c',
   race: '#f08a34',
-  'memory-thief': '#f2b632',
+  'memory-thief': '#5b8fb8',
   detective: '#74bdea',
-  'last-letter': '#5468d4',
-  impostor: '#8a5bd6',
+  'last-letter': '#7f9a45',
+  impostor: '#b07a4c',
   'who-am-i': '#2fa7a0',
   quiz: '#e0604f',
 };
