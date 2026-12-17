@@ -89,7 +89,7 @@ describe('Edit Profile page', () => {
     vi.stubGlobal('fetch', editFetch(calls));
     renderApp(<ProfileEdit />, ['/app/profile/edit']);
 
-    const tile = await screen.findByRole('radio', { name: 'Avatar default-01' });
+    const tile = await screen.findByRole('radio', { name: 'Avatar 1' });
     await userEvent.click(tile);
     expect(await screen.findByText('Profile picture updated.')).toBeInTheDocument();
     expect(calls.find((c) => c.url.includes('/me/cosmetics/avatar'))?.body).toEqual({ key: 'default-01' });
@@ -100,11 +100,28 @@ describe('Edit Profile page', () => {
     vi.stubGlobal('fetch', editFetch(calls, { ...meUser, premium: false }));
     renderApp(<ProfileEdit />, ['/app/profile/edit']);
 
-    const locked = await screen.findByRole('radio', { name: /Avatar default-02 \(Hevalo\+, locked\)/ });
+    const locked = await screen.findByRole('radio', { name: /Avatar 2 \(Hevalo\+, locked\)/ });
     expect(locked).toHaveAttribute('aria-disabled', 'true');
     await userEvent.click(locked);
     expect(await screen.findByText(/only for Hevalo\+ members/i)).toBeInTheDocument();
     expect(calls.some((c) => c.url.includes('/me/cosmetics/avatar'))).toBe(false);
+  });
+
+  it('offers no avatar to tap until the list says which are locked', async () => {
+    let release: () => void = () => undefined;
+    const held = new Promise<void>((resolve) => (release = resolve));
+    const base = editFetch([], { ...meUser, premium: false });
+    vi.stubGlobal('fetch', vi.fn(async (url: string, init?: RequestInit) => {
+      if (url.includes('/cosmetics/avatars')) await held;
+      return base(url, init);
+    }));
+    renderApp(<ProfileEdit />, ['/app/profile/edit']);
+
+    const group = await screen.findByRole('radiogroup', { name: /avatar/i });
+    // Only the no-avatar choice can be pressed while the list is on its way.
+    expect(within(group).getAllByRole('radio')).toHaveLength(1);
+    release();
+    expect(await within(group).findByRole('radio', { name: /Avatar 2 \(Hevalo\+, locked\)/ })).toBeInTheDocument();
   });
 
   it('removes the uploaded photo when selecting a default avatar (so the change takes effect)', async () => {
@@ -112,7 +129,7 @@ describe('Edit Profile page', () => {
     vi.stubGlobal('fetch', editFetch(calls, { ...meUser, profilePhotoUrl: 'https://cdn.test/p.webp' }));
     renderApp(<ProfileEdit />, ['/app/profile/edit']);
 
-    const tile = await screen.findByRole('radio', { name: 'Avatar default-01' });
+    const tile = await screen.findByRole('radio', { name: 'Avatar 1' });
     await userEvent.click(tile);
     expect(await screen.findByText('Profile picture updated.')).toBeInTheDocument();
     // It deletes the uploaded photo first, then sets the avatar.

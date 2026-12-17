@@ -265,20 +265,39 @@
 
 /* ---- every game's cover in a row ----------------------------------------------------- */
 /* A step further from the buttons than they are from the stamp, so the buttons read as the stamp's own. */
+/*
+ * One line at every width: the covers give up a little size first, and only past their smallest does the row scroll.
+ * The padding is room for the front cover's ring and focus outline, which the scrolling box would otherwise cut.
+ */
 .gp-ring-index {
   display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
+  flex-wrap: nowrap;
+  align-items: center;
   gap: var(--space-1);
-  margin-top: var(--space-2);
+  min-width: 0;
+  margin-top: var(--space-1);
+  padding: var(--space-1);
+  overflow-x: auto;
+  scrollbar-width: none;
   --reach-room-x: 4px;
   --reach-room-y: 4px;
+}
+.gp-ring-index::-webkit-scrollbar {
+  display: none;
+}
+/* Centred while the row fits, and still scrollable to its first cover when it does not. */
+.gp-ring-dot:first-child {
+  margin-inline-start: auto;
+}
+.gp-ring-dot:last-child {
+  margin-inline-end: auto;
 }
 .gp-ring-dot {
   display: grid;
   place-items: center;
-  width: 40px;
-  height: 40px;
+  flex: 0 1 40px;
+  min-width: 32px;
+  aspect-ratio: 1;
   padding: 0;
   border: 0;
   border-radius: var(--r-pill);

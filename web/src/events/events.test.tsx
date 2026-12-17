@@ -8,7 +8,15 @@ import { EventsPage } from './EventsPage';
 
 afterEach(() => {
   vi.unstubAllGlobals();
+  localStorage.clear();
 });
+
+const ME = { user: { id: 'me', username: 'ada', emailVerified: true } };
+
+/** A session in the browser, restored through GET /me as the page opens. */
+function signIn(): void {
+  localStorage.setItem('hevalo_tokens', JSON.stringify({ accessToken: 'a', refreshToken: 'r' }));
+}
 
 const quest = (over: Partial<EventQuest>): EventQuest => ({
   id: 'q',
@@ -143,7 +151,8 @@ describe('the events page', () => {
 
 describe('the event card on Learn', () => {
   it('names the event running now and opens its quests', async () => {
-    serve({ 'GET /events/active': { events: [{ key: 'newroz', name: 'Newroz', endsAt: newroz.endsAt, theme: null }] } });
+    signIn();
+    serve({ 'GET /me': ME, 'GET /events/active': { events: [{ key: 'newroz', name: 'Newroz', endsAt: newroz.endsAt, theme: null }] } });
     renderApp(<EventCard />, ['/app/learn']);
     const card = await screen.findByRole('link', { name: /Newroz/ });
     expect(card).toHaveAttribute('href', '/app/events');
@@ -151,9 +160,18 @@ describe('the event card on Learn', () => {
   });
 
   it('takes no room between events', async () => {
-    const calls = serve({ 'GET /events/active': { events: [] } });
+    signIn();
+    const calls = serve({ 'GET /me': ME, 'GET /events/active': { events: [] } });
     const { container } = renderApp(<EventCard />, ['/app/learn']);
     await waitFor(() => expect(calls.some((c) => c.path === '/events/active')).toBe(true));
+    expect(container).toBeEmptyDOMElement();
+  });
+
+  it('asks nothing for a visitor, who has no events', async () => {
+    const calls = serve({ 'GET /events/active': { events: [] } });
+    const { container } = renderApp(<EventCard />, ['/app']);
+    await new Promise((done) => setTimeout(done, 50));
+    expect(calls.some((c) => c.path === '/events/active')).toBe(false);
     expect(container).toBeEmptyDOMElement();
   });
 });

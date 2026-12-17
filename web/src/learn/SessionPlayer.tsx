@@ -216,19 +216,19 @@ function feelAnswer(type: ExerciseType | undefined, accepted: boolean, step: num
 
 /**
  * `/me`, `/me/daily-goal` and `/me/league` together, for `lessonMoments`. The league counts only while the learner races
- * in one: not in personal mode, before joining or after opting out.
+ * in one: not in personal mode, before joining or after opting out. A guest has no league, so it is not asked.
  */
-async function readStanding(client: ApiClient): Promise<LessonStanding | null> {
+async function readStanding(client: ApiClient, guest: boolean): Promise<LessonStanding | null> {
   const [me, goal, league] = await Promise.all([
     client.get<{ user: { level?: { level?: number; progress?: number }; streak?: { current: number; lastActiveOn?: string | null } } }>('/me'),
     client.get<{ completed?: boolean; earnedXp?: number; goal?: number; effectiveGoal?: number }>('/me/daily-goal'),
-    client.get<Partial<LeagueView>>('/me/league'),
+    guest ? null : client.get<Partial<LeagueView>>('/me/league'),
   ]);
   if (!me.ok) return null;
   const user = me.data.user;
   const g = goal.ok ? goal.data : null;
   const target = g?.effectiveGoal || g?.goal;
-  const l = league.ok ? league.data : null;
+  const l = league?.ok ? league.data : null;
   const racing = l?.mode === 'league' && l.joined === true && l.optedOut !== true && typeof l.rank === 'number' && !!l.tier;
   return {
     level: typeof user.level?.level === 'number' ? user.level.level : null,
@@ -316,7 +316,8 @@ export function SessionPlayer({
 }): React.JSX.Element {
   const t = useT();
   const navigate = useNavigate();
-  const { client } = useAuth();
+  const { client, user } = useAuth();
+  const guest = user?.guest === true;
   const sessionId = session.sessionId;
   const formId = `lesson-answer-${useId().replace(/[^A-Za-z0-9]/g, '')}`;
   const [state, dispatch] = useReducer(reduce, session, (s) => initPlayer(s, { reasked: readReasked(s.sessionId) }));
@@ -391,13 +392,13 @@ export function SessionPlayer({
   const [nextLesson, setNextLesson] = useState<NextLesson | null>(null);
   useEffect(() => {
     let live = true;
-    void readStanding(client).then((standing) => {
+    void readStanding(client, guest).then((standing) => {
       if (live) before.current = standing;
     });
     return () => {
       live = false;
     };
-  }, [client]);
+  }, [client, guest]);
 
   const ex: DeliveredExercise | null = currentExercise(state);
   const reask = isReask(state);
@@ -601,7 +602,7 @@ export function SessionPlayer({
         writeReasked(sessionId, null);
         // What else it did: a goal met, the streak kept, a new level, the league.
         const streakNow = { current: res.data.streak.current, lastActiveOn: res.data.streak.lastActiveOn ?? null };
-        void readStanding(client).then((after) => setMoments(lessonMoments(before.current, after, streakNow, outcome)));
+        void readStanding(client, guest).then((after) => setMoments(lessonMoments(before.current, after, streakNow, outcome)));
         // What comes next: the course map as it is now, this lesson counted.
         if (kind === 'lesson' && courseId) {
           void client.get<CourseMap>(`/courses/${encodeURIComponent(courseId)}/map`).then((map) => {
@@ -614,7 +615,7 @@ export function SessionPlayer({
         setProblem({ message: describeError(res.error, t), retry: () => setCompleteTry((n) => n + 1) });
       }
     });
-  }, [state.status, state.skipped.length, state.hearts, outOfHearts, results, client, paths, sessionId, t, completeTry, kind, courseId, lessonId, startedAt]);
+  }, [state.status, state.skipped.length, state.hearts, outOfHearts, results, client, paths, sessionId, t, completeTry, kind, courseId, lessonId, startedAt, guest]);
 
   const feedback: Feedback | null = state.status === 'feedback' ? state.feedback : null;
   // The answer just given cost the lesson's last heart: the verdict says so, calmly.
