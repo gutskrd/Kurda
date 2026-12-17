@@ -17,7 +17,7 @@ import type { TranslationKey } from '../i18n/translations';
 import { leftResults, reportGameFinished } from '../feedback/gameFinished';
 import { Loading } from '../theme/Loading';
 import { GameArt } from '../games/GameArt';
-import { Cloth, GoldButton } from '../impostor/parts';
+import { Cloth, GoButton } from '../impostor/parts';
 import { TABLE } from '../impostor/table';
 import { useDirection } from '../reports/direction';
 import { useCourseDialect } from '../learn/courseDialect';
@@ -238,7 +238,7 @@ export function RhymeTrainingScreen({ onExit }: { onExit: () => void }): React.J
             ) : starting ? (
               <Loading style={{ marginTop: spacing.md }} />
             ) : (
-              <GoldButton label={t('games.rhyme.start')} icon="bolt" onPress={start} />
+              <GoButton label={t('games.rhyme.start')} icon="bolt" onPress={start} />
             )}
             {note ? <Text style={[styles.note, { color: colors.danger }]}>{note}</Text> : null}
           </>
@@ -253,7 +253,7 @@ export function RhymeTrainingScreen({ onExit }: { onExit: () => void }): React.J
               <Text style={styles.stageScore}>{t('games.rhyme.scoreLine', { score: game.score, count: game.accepted })}</Text>
               <Text style={styles.stageNote}>{t('games.noXpAlone')}</Text>
             </Cloth>
-            <GoldButton label={t('games.playAgain')} icon="bolt" onPress={start} />
+            <GoButton label={t('games.playAgain')} icon="bolt" onPress={start} />
             <ClayButton label={t('common.done')} tone="neutral" onPress={onExit} style={{ alignSelf: 'stretch' }} />
             {/* What was found stays readable once the clock has stopped. */}
             {found.length > 0 ? <FoundList found={found} title={t('games.rhyme.foundList')} dialect={game.dialect} /> : null}
@@ -358,7 +358,7 @@ const styles = StyleSheet.create({
   stage: { alignItems: 'center', gap: spacing.xs, paddingHorizontal: spacing.lg, paddingVertical: spacing.lg },
   stageName: { ...display(typography.sizes.title), color: TABLE.ink, textAlign: 'center', marginTop: spacing.sm },
   stageLine: { color: TABLE.inkSoft, fontSize: typography.sizes.text, lineHeight: 23, textAlign: 'center' },
-  stageKicker: { marginTop: spacing.sm, color: TABLE.goldSoft, fontSize: typography.sizes.text, fontWeight: typography.weights.bold, letterSpacing: 1, textTransform: 'uppercase' },
+  stageKicker: { marginTop: spacing.sm, color: TABLE.meta, fontSize: typography.sizes.text, fontWeight: typography.weights.bold, letterSpacing: 1, textTransform: 'uppercase' },
   stageScore: { ...display(typography.sizes.title), color: TABLE.ink, textAlign: 'center' },
   // A quiet note in the cloth's smaller writing colour.
   stageNote: { marginTop: spacing.xs, color: TABLE.inkSoft, fontSize: typography.sizes.text, lineHeight: 21, textAlign: 'center' },
@@ -366,14 +366,14 @@ const styles = StyleSheet.create({
   unoffered: { fontSize: typography.sizes.text, lineHeight: 23, textAlign: 'center', marginTop: spacing.sm },
   promptRow: { alignItems: 'center', justifyContent: 'space-between', gap: spacing.md, padding: spacing.lg },
   promptCol: { flex: 1 },
-  promptLabel: { color: TABLE.goldSoft, fontSize: typography.sizes.text, fontWeight: typography.weights.bold, textTransform: 'uppercase', letterSpacing: 1 },
+  promptLabel: { color: TABLE.meta, fontSize: typography.sizes.text, fontWeight: typography.weights.bold, textTransform: 'uppercase', letterSpacing: 1 },
   prompt: { ...display(typography.sizes.title), color: TABLE.ink },
   metaCol: { gap: spacing.xs },
   timerChip: { borderRadius: radii.md, backgroundColor: TABLE.veil, paddingHorizontal: spacing.md, paddingVertical: spacing.xs },
   // The last ten seconds: the clock turns to a warm card, told by its ground as well as its colour.
-  timerLow: { backgroundColor: TABLE.goldSoft },
+  timerLow: { backgroundColor: TABLE.low },
   timer: { color: TABLE.ink, fontSize: typography.sizes.title, fontWeight: typography.weights.bold, fontVariant: ['tabular-nums'] },
-  timerLowText: { color: TABLE.goldInk },
+  timerLowText: { color: TABLE.goInk },
   score: { color: TABLE.inkSoft, fontSize: typography.sizes.text, fontWeight: typography.weights.bold },
   inputRow: { gap: spacing.sm, alignItems: 'center' },
   // minWidth: a text field will not shrink below its own idea of a width, and pushed Add off the screen.

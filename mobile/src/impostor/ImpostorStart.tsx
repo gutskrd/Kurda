@@ -17,7 +17,7 @@ import { layout, radii, spacing, typography } from '../theme/tokens';
 import { CategoryArt, EmblemArt, WayArt } from './art';
 import { useImpostorCategories } from './categories';
 import { kurdishStyle } from './ImpostorBoard';
-import { Cloth, GoldButton } from './parts';
+import { Cloth, GoButton } from './parts';
 import { TABLE } from './table';
 import { WAY_KEY, WAY_NOTE } from './ways';
 import { pressedDim } from '../theme/motion';
@@ -67,7 +67,7 @@ export function ImpostorStart({ onCouch }: { onCouch: (ask?: CouchAsk) => void }
         <Text accessibilityRole="header" style={styles.tagline}>
           {t('games.impostor.hero.tagline')}
         </Text>
-        <GoldButton label={t('games.couch.open')} icon="audio-play" onPress={() => onCouch()} style={styles.play} />
+        <GoButton label={t('games.couch.open')} icon="audio-play" onPress={() => onCouch()} style={styles.play} />
         <Pressable
           onPress={() => setInviting(true)}
           accessibilityRole="button"

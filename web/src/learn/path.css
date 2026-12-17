@@ -12,11 +12,11 @@
   --u-ink: #0b290e;
   --u-text: #72d577;
 }
-.lp-tone-dusk {
-  --u-fill: #caa3ff;
-  --u-lip: #9470cd;
-  --u-ink: #261a3a;
-  --u-text: #caa3ff;
+.lp-tone-olive {
+  --u-fill: #b9d65a;
+  --u-lip: #86a032;
+  --u-ink: #1f2a05;
+  --u-text: #b9d65a;
 }
 .lp-tone-pine {
   --u-fill: #00dac8;
@@ -31,10 +31,10 @@
   --u-text: #3fc6ff;
 }
 .lp-tone-rose {
-  --u-fill: #ff8cc9;
-  --u-lip: #c35f92;
-  --u-ink: #361426;
-  --u-text: #ff8cc9;
+  --u-fill: #ff8fbd;
+  --u-lip: #c75f8a;
+  --u-ink: #3a1422;
+  --u-text: #ff8fbd;
 }
 .lp-tone-clay {
   --u-fill: #ff9c49;
@@ -60,11 +60,11 @@
   --u-ink: #ffffff;
   --u-text: #1e7729;
 }
-:root[data-theme='light'] .lp-tone-dusk {
-  --u-fill: #864ad2;
-  --u-lip: #623e96;
+:root[data-theme='light'] .lp-tone-olive {
+  --u-fill: #5f7d14;
+  --u-lip: #47600a;
   --u-ink: #ffffff;
-  --u-text: #714ca6;
+  --u-text: #56710f;
 }
 :root[data-theme='light'] .lp-tone-pine {
   --u-fill: #007e6f;
@@ -79,10 +79,10 @@
   --u-text: #006aaa;
 }
 :root[data-theme='light'] .lp-tone-rose {
-  --u-fill: #b2417f;
-  --u-lip: #8a2b60;
+  --u-fill: #b83a6c;
+  --u-lip: #8f2850;
   --u-ink: #ffffff;
-  --u-text: #9b3b6e;
+  --u-text: #a03460;
 }
 :root[data-theme='light'] .lp-tone-clay {
   --u-fill: #b55000;

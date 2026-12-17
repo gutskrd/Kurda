@@ -31,15 +31,18 @@ const GOLD = '#f2b632';
 const GREEN = '#3fa45b';
 const BLUE = '#3d8bd9';
 const SKY = '#74bdea';
-const PURPLE = '#8a5bd6';
+/** Fired clay, for brick and drum. */
+const CLAY = '#c4704f';
 const PINK = '#e96a9c';
 const ORANGE = '#f08a34';
 const TEAL = '#2fa7a0';
 const BROWN = '#a8683a';
 const STEEL = '#9aa5b4';
-const NIGHT = '#3b2f63';
-/** The deep tone for lines and pupils, never black. */
-const INK = '#3a2b4d';
+const NIGHT = '#2b4250';
+/** Moonlight on the night, a warm white. */
+const MOON = '#efe8d6';
+/** The deep tone for lines and pupils: a deep slate, never black. */
+const INK = '#263540';
 const CREAM: Tones = { light: '#fffaf1', base: '#f6ead6', shade: '#cdb898' };
 const WHITE: Tones = { light: '#ffffff', base: '#eef2f7', shade: '#bcc6d4' };
 const WOOD: Tones = { light: '#f3cf9c', base: '#dba869', shade: '#a2733c' };
@@ -173,7 +176,7 @@ const nature: Draw = (dr) => {
 const town: Draw = (dr) => {
   const lit = '#ffe9a8';
   form(dr, rr(16, 50, 28, 52, 4), tones(BLUE), 4, 2.4);
-  form(dr, rr(46, 24, 30, 78, 4), tones(PURPLE), 4, 2.4);
+  form(dr, rr(46, 24, 30, 78, 4), tones(CLAY), 4, 2.4);
   form(dr, rr(78, 58, 26, 44, 4), tones(ORANGE), 4, 2.4);
   for (const [x, y] of [[22, 58], [33, 58], [22, 72], [33, 72], [53, 32], [64, 32], [53, 46], [64, 46], [53, 60], [64, 60], [84, 66], [93, 66], [84, 80], [93, 80]] as const) {
     fill(dr, rr(x, y, 6, 8, 1.5), lit);
@@ -500,7 +503,7 @@ const CATEGORIES: Readonly<Record<string, { draw: Draw; tone: string; title: str
   home: { draw: home, tone: RED, title: 'Home' },
   jobs: { draw: jobs, tone: GOLD, title: 'Jobs' },
   nature: { draw: nature, tone: GREEN, title: 'Nature' },
-  town: { draw: town, tone: PURPLE, title: 'Town' },
+  town: { draw: town, tone: CLAY, title: 'Town' },
   kurdistan: { draw: kurdistan, tone: RED, title: 'Kurdistan' },
   transport: { draw: transport, tone: RED, title: 'Transport' },
   colours: { draw: colours, tone: PINK, title: 'Colours' },
@@ -509,7 +512,7 @@ const CATEGORIES: Readonly<Record<string, { draw: Draw; tone: string; title: str
   kitchen: { draw: kitchen, tone: TEAL, title: 'Kitchen' },
   feelings: { draw: feelings, tone: PINK, title: 'Feelings' },
   play: { draw: play, tone: GOLD, title: 'Play' },
-  music: { draw: music, tone: PURPLE, title: 'Music' },
+  music: { draw: music, tone: CLAY, title: 'Music' },
   celebrations: { draw: celebrations, tone: RED, title: 'Celebrations' },
   tools: { draw: tools, tone: STEEL, title: 'Tools' },
   village: { draw: village, tone: GOLD, title: 'The village' },
@@ -699,10 +702,10 @@ const classic: Draw = (dr) => {
 /** In the dark: the impostor is told nothing. A night with a moon. */
 const blind: Draw = (dr) => {
   form(dr, ring(60, 60, 46), tones(NIGHT), 5, 2.8);
-  form(dr, 'M70 26C52 30 42 46 46 64C50 80 66 90 84 86C76 96 62 100 48 96C30 90 20 72 26 52C30 36 48 24 70 26Z', tones(GOLD), 0, 2.4);
-  fill(dr, sparkle(78, 50, 9), '#fff1b8');
-  fill(dr, sparkle(92, 70, 5.5), '#fff1b8');
-  dot(dr, 64, 40, 2, '#fff1b8');
+  form(dr, 'M70 26C52 30 42 46 46 64C50 80 66 90 84 86C76 96 62 100 48 96C30 90 20 72 26 52C30 36 48 24 70 26Z', tones(MOON), 0, 2.4);
+  fill(dr, sparkle(78, 50, 9), MOON);
+  fill(dr, sparkle(92, 70, 5.5), MOON);
+  dot(dr, 64, 40, 2, MOON);
 };
 
 /** Odd word out: three deer in a row, and the last one's card a different colour, tipped out of line. */
@@ -710,11 +713,11 @@ const odd: Draw = (dr) => {
   const deer = (on: CardFace): void => headOnCard(dr, 'deer', on, 0.4);
   card(dr, 10, 36, 34, 50, DEER_CARD, -8, deer, [27, 86]);
   card(dr, 43, 34, 34, 50, DEER_CARD, 0, deer);
-  card(dr, 76, 26, 34, 50, tones(GOLD), 14, deer, [93, 76]);
+  card(dr, 76, 26, 34, 50, tones(CLAY), 14, deer, [93, 76]);
 };
 
 const WAYS: Readonly<Record<ImpostorWay, { draw: Draw; tone: string; title: string }>> = {
-  classic: { draw: classic, tone: PURPLE, title: 'Classic' },
+  classic: { draw: classic, tone: CLAY, title: 'Classic' },
   blind: { draw: blind, tone: NIGHT, title: 'In the dark' },
   odd: { draw: odd, tone: TEAL, title: 'Odd word out' },
 };
@@ -741,11 +744,11 @@ const cards: Draw = (dr) => {
   card(dr, 41, 20, 38, 56, tones(NIGHT), 0, (on) => headOnCard(dr, 'wolf', on, 0.5));
 };
 
-/** A card's back: a gold question on the night, the same for everyone, so it gives nothing away. */
+/** A card's back: a pale question on the night, the same for everyone, so it gives nothing away. */
 const back: Draw = (dr) => {
   form(dr, ring(60, 60, 44), tones(NIGHT), 4, 2.6);
-  line(dr, ring(60, 60, 36), tint(GOLD, -0.1), 2);
-  dr.add(letter('?', 60 - letterWidth(44) / 2, 38, 44, GOLD, 8.4));
+  line(dr, ring(60, 60, 36), tint(NIGHT, 0.34), 2);
+  dr.add(letter('?', 60 - letterWidth(44) / 2, 38, 44, MOON, 8.4));
 };
 
 /** The impostor's own card: the wolf on the night, ringed in its own lighter night. */

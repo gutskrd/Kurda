@@ -6,8 +6,8 @@
 .letters-page {
   --paper: #fbf3e4;
   --paper-line: #e9dcc3;
-  --paper-ink: #2b2238;
-  --paper-soft: #6f6476;
+  --paper-ink: #1d3340;
+  --paper-soft: #5b6e76;
   max-width: 640px;
   padding-bottom: var(--space-8);
 }

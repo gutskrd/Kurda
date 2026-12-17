@@ -41,7 +41,7 @@ import { radii, spacing, typography } from '../theme/tokens';
 import { groupDialects, useMpAvailability } from '../games/mpAvailability';
 import { DIFFICULTY_KEY } from '../games/partyChoices';
 import { useServerNow } from '../impostor/ImpostorBoard';
-import { Card, Cloth, GoldButton, listed } from '../impostor/parts';
+import { Card, Cloth, GoButton, listed } from '../impostor/parts';
 import { TABLE } from '../impostor/table';
 import { WhoAmICouch, useCouchOffer } from './WhoAmICouch';
 import {
@@ -182,7 +182,7 @@ function Start({
           <Text style={[styles.blurb, { color: colors.textSecondary }]}>
             {t('games.whoAmI.onePhoneBlurb', { min: WHO_AM_I_COUCH_MIN_PLAYERS, max: WHO_AM_I_COUCH_MAX_PLAYERS })}
           </Text>
-          <GoldButton label={t('games.couch.open')} icon="device-phone" onPress={onPhone} style={styles.stretch} />
+          <GoButton label={t('games.couch.open')} icon="device-phone" onPress={onPhone} style={styles.stretch} />
         </Card>
       ) : null}
       {together ? (
@@ -198,7 +198,7 @@ function Start({
           {phone ? (
             <ClayButton label={t('stories.lobby.invite')} icon="people" variant="outline" onPress={askFriends} style={styles.quietButton} />
           ) : (
-            <GoldButton label={t('stories.lobby.invite')} icon="people" onPress={askFriends} style={styles.stretch} />
+            <GoButton label={t('stories.lobby.invite')} icon="people" onPress={askFriends} style={styles.stretch} />
           )}
         </Card>
       ) : null}
@@ -423,7 +423,7 @@ function TableBoard({ view, skew, move }: { view: TableView; skew: number; move:
     <View style={styles.board}>
       <Cloth style={styles.banner}>
         <View accessibilityLiveRegion="polite" style={styles.bannerText}>
-          <Text accessibilityRole="header" style={[styles.bannerTitle, { color: myTurn ? TABLE.gold : TABLE.ink }]}>
+          <Text accessibilityRole="header" style={[styles.bannerTitle, { color: myTurn ? TABLE.go : TABLE.ink }]}>
             {myTurn ? t('games.whoAmI.turn.yours') : t('games.whoAmI.turn.theirs', { name: asker })}
           </Text>
           <Text style={styles.bannerLine}>{waitingFor}</Text>
@@ -436,7 +436,7 @@ function TableBoard({ view, skew, move }: { view: TableView; skew: number; move:
             <PartyTimer
               share={Math.max(0, Date.parse(board.phaseEndsAt) - now) / (WAIT_SECONDS[phase] * 1000)}
               low={left <= 5 && (acting || toAnswer)}
-              color={TABLE.gold}
+              color={TABLE.go}
               label={t('games.whoAmI.timeLeft', { count: left })}
             />
           </View>

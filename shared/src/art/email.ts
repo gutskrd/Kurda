@@ -29,12 +29,13 @@ const GOLD = '#f2b632';
 const GREEN = '#3fa45b';
 const BLUE = '#3d8bd9';
 const SKY = '#74bdea';
-const PURPLE = '#8a5bd6';
+/** Deep sea blue-green, for the code and the lock. */
+const PETROL = '#2f7d8c';
 const ORANGE = '#f08a34';
 const STEEL = '#9aa5b4';
-const NIGHT = '#3b2f63';
-/** The deep tone lines are drawn in, never black. */
-const INK = '#3a2b4d';
+const NIGHT = '#2b4250';
+/** The deep tone lines are drawn in: a deep slate, never black. */
+const INK = '#263540';
 const CREAM: Tones = { light: '#fffaf1', base: '#f6ead6', shade: '#cdb898' };
 const WHITE: Tones = { light: '#ffffff', base: '#eef2f7', shade: '#bcc6d4' };
 const WOOD: Tones = { light: '#f3cf9c', base: '#dba869', shade: '#a2733c' };
@@ -153,7 +154,7 @@ const code: Draw = (dr, t, tone) => {
       faded(dr, away, () => dot(dr, x + 5.7, 74, 3.9 * (0.5 + 0.5 * Math.min(1, here * 2.2)), INK));
     } else if (typed > i - 1 && typed < 6 && away === 1 && Math.floor(typed * 2.4) % 2 === 0) {
       // A caret marks the place being typed into.
-      dr.add(`<path d="${rr(x + 4.6, 66.5, 2.2, 15, 1.1)}" fill="${PURPLE}"/>`);
+      dr.add(`<path d="${rr(x + 4.6, 66.5, 2.2, 15, 1.1)}" fill="${PETROL}"/>`);
     }
   }
   if (done > 0) {
@@ -194,7 +195,7 @@ const lock: Draw = (dr, t, tone) => {
     line(dr, 'M40.5 52V46A19.5 19.5 0 0 1 60 26.5', tint(STEEL, 0.45), 2.6);
   });
   within(dr, grow(1 + 0.035 * click, 1 - 0.045 * click, 60, 106), () => {
-    form(dr, rr(27, 54, 66, 50, 13), tones(PURPLE), 5, 2.6);
+    form(dr, rr(27, 54, 66, 50, 13), tones(PETROL), 5, 2.6);
     dot(dr, 60, 75, 7.5, INK);
     dr.add(`<path d="${rr(56.5, 75, 7, 16, 3)}" fill="${INK}"/>`);
   });
@@ -234,10 +235,10 @@ const badge: Draw = (dr, t, tone) => {
     form(dr, rr(16, 26, 88, 76, 13), WHITE, 5, 2.6);
     form(dr, 'M16 39A13 13 0 0 1 29 26H91A13 13 0 0 1 104 39V47H16Z', tones(ORANGE), 0, 2.4);
     dot(dr, 60, 36.5, 3.6, tint(ORANGE, -0.36));
-    bead(dr, 40, 72, 12, PURPLE, 2.6);
+    bead(dr, 40, 72, 12, PETROL, 2.6);
     if (written > 0.02) faded(dr, away, () => line(dr, `M62 66H${n(62 + 30 * written)}`, INK, 5.4));
     // The pen's caret while the name is being written.
-    if (written > 0.02 && written < 0.98) dr.add(`<path d="${rr(63.5 + 30 * written, 59.5, 2.4, 13, 1.2)}" fill="${PURPLE}"/>`);
+    if (written > 0.02 && written < 0.98) dr.add(`<path d="${rr(63.5 + 30 * written, 59.5, 2.4, 13, 1.2)}" fill="${PETROL}"/>`);
     line(dr, 'M62 80H82', tint(INK, 0.6), 5.4);
   });
 };
@@ -386,9 +387,9 @@ const bell: Draw = (dr, t, tone) => {
 /** Each picture: its drawing, tile colour, loop length, resting moment and title. */
 const PICTURES: Readonly<Record<EmailPicture, { draw: Draw; tone: string; loopMs: number; still: number; title: string }>> = {
   letter: { draw: letter, tone: '#e3f3e6', loopMs: 3600, still: 0, title: 'An envelope open on a letter with a tick' },
-  code: { draw: code, tone: '#ebe5fa', loopMs: 3600, still: 0.78, title: 'A code typed into its six places' },
+  code: { draw: code, tone: '#e0eff1', loopMs: 3600, still: 0.78, title: 'A code typed into its six places' },
   key: { draw: key, tone: '#fdf0cd', loopMs: 2600, still: 0.04, title: 'A key hanging on a nail' },
-  lock: { draw: lock, tone: '#ebe3fa', loopMs: 3400, still: 0.6, title: 'A closed padlock' },
+  lock: { draw: lock, tone: '#e2edf1', loopMs: 3400, still: 0.6, title: 'A closed padlock' },
   shield: { draw: shield, tone: '#dde9f8', loopMs: 2800, still: 0.3, title: 'A shield with a tick' },
   badge: { draw: badge, tone: '#fde6d2', loopMs: 3600, still: 0.68, title: 'A name badge' },
   device: { draw: device, tone: '#dfeefa', loopMs: 2600, still: 0.3, title: 'A phone with a tick on its screen' },

@@ -60,7 +60,7 @@ export function SuggestedQuestions({
                   <Text style={[styles.suggestMeaning, dir.text]}>{meaning}</Text>
                 </View>
                 <View style={dir.flip}>
-                  <Icon name="chevron-right" size={20} color={TABLE.gold} />
+                  <Icon name="chevron-right" size={20} color={TABLE.go} />
                 </View>
               </View>
             )}
@@ -216,7 +216,7 @@ export function GuessTiles({
               style={[styles.tileEdge, { opacity: out ? 0.45 : 1 }]}
             >
               {({ pressed }) => (
-                <View style={[styles.tile, { borderColor: on ? TABLE.gold : 'transparent' }, pressed || on ? styles.down : null]}>
+                <View style={[styles.tile, { borderColor: on ? TABLE.go : 'transparent' }, pressed || on ? styles.down : null]}>
                   <Text style={[styles.tileWord, kurdish(dialect), { textDecorationLine: out ? 'line-through' : 'none' }]}>{tile.word}</Text>
                   {tile.meanings ? <Text style={styles.tileMeaning}>{meaningIn(tile.meanings, locale) ?? tile.meanings.en}</Text> : null}
                 </View>

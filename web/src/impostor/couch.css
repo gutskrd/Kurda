@@ -1,7 +1,7 @@
 /*
  * Impostor on one phone (impostor/Couch.tsx): three numbered setup steps with Deal the cards fixed at the foot, then
- * one large thing at a time. Rounds use the game's night-blue table (start.css); cards show a gold question face down and
- * paper face up in both themes, the impostor's in the wolf's night colour. Nothing moves under Reduce Motion.
+ * one large thing at a time. Rounds use the game's slate night table (start.css); cards show a slate back face down and
+ * paper face up in both themes, the impostor's in the wolf's charcoal. Nothing moves under Reduce Motion.
  */
 .couch,
 .couch-setup,
@@ -74,8 +74,8 @@
   width: 28px;
   height: 28px;
   border-radius: 50%;
-  background: #f2b632;
-  color: #2a1d05;
+  background: var(--accent);
+  color: var(--accent-ink);
   font-family: var(--font-sans);
   font-size: var(--text);
   font-weight: 800;
@@ -111,8 +111,8 @@
   width: 36px;
   height: 36px;
   border-radius: 50%;
-  background: var(--gold-soft);
-  color: var(--gold-ink);
+  background: var(--accent-soft);
+  color: var(--accent-text);
   font-weight: 800;
 }
 .couch-name-remove {
@@ -217,17 +217,17 @@
 /* ---- the table: what the room looks at between and during turns ---- */
 .couch-pass,
 .couch-stage {
-  --night: #2a2150;
-  --night-deep: #171231;
-  --night-ink: #f4efff;
-  --night-soft: rgba(244, 239, 255, 0.7);
+  --night: #1f3840;
+  --night-deep: #0e191d;
+  --night-ink: #eef5f7;
+  --night-soft: rgba(238, 245, 247, 0.7);
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   justify-items: center;
   gap: var(--space-4);
   padding: var(--space-6) var(--space-5);
   border-radius: var(--r-xl);
-  background: radial-gradient(120% 90% at 50% 0%, #46378a 0%, var(--night) 55%, var(--night-deep) 100%);
+  background: radial-gradient(120% 90% at 50% 0%, #2a4b55 0%, var(--night) 55%, var(--night-deep) 100%);
   color: var(--night-ink);
   text-align: center;
 }
@@ -257,7 +257,7 @@
   transition: background var(--dur) ease;
 }
 .couch-dots li.is-done {
-  background: #f2b632;
+  background: var(--accent);
 }
 .couch-dots li.is-now {
   background: var(--ink);
@@ -284,40 +284,40 @@
   width: 112px;
   height: 112px;
   border-radius: 50%;
-  background: #f2b632;
-  color: #2a1d05;
+  background: var(--accent);
+  color: var(--accent-ink);
   font-family: var(--font-sans);
   font-size: var(--text-title);
   font-weight: 700;
   box-shadow:
-    0 0 0 8px rgba(242, 182, 50, 0.18),
-    0 0 0 18px rgba(242, 182, 50, 0.08);
+    0 0 0 8px color-mix(in srgb, var(--accent) 18%, transparent),
+    0 0 0 18px color-mix(in srgb, var(--accent) 8%, transparent);
   animation: couch-ring 2.4s ease-in-out infinite;
 }
 .couch-pass .btn-primary,
 .couch-pass .btn-primary:hover:not(:disabled),
 .couch-stage .btn-primary,
 .couch-stage .btn-primary:hover:not(:disabled) {
-  background: #f2b632;
-  border-color: #f2b632;
-  color: #2a1d05;
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-ink);
 }
 .couch-pass .btn-primary:hover:not(:disabled),
 .couch-stage .btn-primary:hover:not(:disabled) {
-  background: #f7c651;
+  background: var(--accent-hover);
 }
 
 /* the card: face down until its holder presses, and only while they press */
 .couch-card {
   --paper: #fbf5e9;
-  --paper-ink: #2c2137;
-  --paper-soft: #6c5f79;
+  --paper-ink: #1d3340;
+  --paper-soft: #5b6e76;
   justify-self: center;
   display: grid;
   width: min(100%, 320px);
   aspect-ratio: 5 / 6;
   border-radius: var(--r-xl);
-  box-shadow: 0 14px 34px rgba(18, 12, 40, 0.34);
+  box-shadow: 0 14px 34px rgba(8, 20, 24, 0.34);
   overflow: hidden;
 }
 .couch-card-back,
@@ -329,10 +329,10 @@
 .couch-card-back {
   place-items: center;
   background:
-    radial-gradient(closest-side at 50% 50%, rgba(242, 182, 50, 0.16), rgba(242, 182, 50, 0) 70%),
-    linear-gradient(160deg, #3a2f72 0%, #241b4d 100%);
+    radial-gradient(closest-side at 50% 50%, rgba(238, 245, 247, 0.1), rgba(238, 245, 247, 0) 70%),
+    linear-gradient(160deg, #2a4b55 0%, #16292f 100%);
   /* the line a card's back has inside its edge */
-  box-shadow: inset 0 0 0 10px #241b4d, inset 0 0 0 12px rgba(242, 182, 50, 0.55);
+  box-shadow: inset 0 0 0 10px #16292f, inset 0 0 0 12px rgba(238, 245, 247, 0.38);
   animation: couch-turn 180ms var(--ease-out);
 }
 .couch-card-face {
@@ -379,21 +379,21 @@
 .couch-card-main .imp-card-meaning {
   font-size: var(--text);
 }
-/* the impostor's card is the wolf's night */
+/* the impostor's card is the wolf's charcoal */
 .couch-card.is-impostor .couch-card-face {
-  background: linear-gradient(160deg, #3a2f72 0%, #1d1640 100%);
-  color: #f4efff;
+  background: linear-gradient(160deg, #34444c 0%, #151e22 100%);
+  color: #eef5f7;
 }
 .couch-card.is-impostor .imp-card-label,
 .couch-card.is-impostor .imp-card-meaning {
-  color: rgba(244, 239, 255, 0.72);
+  color: rgba(238, 245, 247, 0.72);
 }
 .couch-card.is-impostor .imp-card-hint {
-  color: #f4efff;
+  color: #eef5f7;
 }
 .couch-card.is-impostor .imp-card-word.is-impostor {
   font-size: var(--text-title);
-  color: #f2c95a;
+  color: #ff9c90;
 }
 .couch-hold {
   display: flex;
@@ -402,10 +402,10 @@
   gap: var(--space-2);
   min-height: 68px;
   padding: var(--space-4);
-  border: 2px solid #f2b632;
+  border: 2px solid var(--accent);
   border-radius: var(--r-pill);
-  background: var(--gold-soft);
-  color: var(--gold-ink);
+  background: var(--accent-soft);
+  color: var(--accent-text);
   font: inherit;
   font-size: var(--text);
   font-weight: 800;
@@ -420,8 +420,8 @@
     background var(--dur-fast) var(--ease-out);
 }
 .couch-hold.is-held {
-  background: #f2b632;
-  color: #2a1d05;
+  background: var(--accent);
+  color: var(--accent-ink);
   transform: scale(0.98);
 }
 
@@ -460,7 +460,7 @@
   background: rgba(255, 255, 255, 0.16);
 }
 .couch-stage .party-timer-fill {
-  background: #f2b632;
+  background: var(--accent);
 }
 .couch-stage .party-timer.is-low .party-timer-fill {
   background: #ff9c90;
@@ -487,8 +487,8 @@
   text-decoration: line-through;
 }
 .couch-order li.is-now {
-  background: #f2b632;
-  color: #2a1d05;
+  background: var(--accent);
+  color: var(--accent-ink);
 }
 
 /* a vote: one row for each name, a thumb wide */
@@ -510,7 +510,7 @@
   text-align: center;
 }
 .couch .imp-guess-option {
-  border-color: #f2b632;
+  border-color: var(--accent);
   font-family: var(--font-sans);
   font-size: var(--text) !important;
   font-weight: 700;
@@ -523,16 +523,16 @@
   padding: var(--space-5) var(--space-4);
   border-radius: var(--r-xl);
   background: #fbf5e9;
-  box-shadow: 0 14px 34px rgba(18, 12, 40, 0.3);
+  box-shadow: 0 14px 34px rgba(8, 20, 24, 0.3);
 }
 .couch-reveal .imp-reveal-word .imp-card-label,
 .couch-reveal .imp-reveal-word .imp-card-meaning {
-  color: #6c5f79;
+  color: #5b6e76;
 }
 .couch-reveal .imp-reveal-word .imp-card-word {
   font-family: var(--font-sans);
   font-size: var(--text-title);
-  color: #2c2137;
+  color: #1d3340;
 }
 .couch-reveal .imp-reveal-who {
   font-family: var(--font-sans);
@@ -599,8 +599,8 @@
   max-width: 34ch;
   padding: var(--space-2) var(--space-3);
   border-radius: var(--r-lg);
-  background: var(--gold-soft);
-  color: var(--gold-ink);
+  background: var(--accent-soft);
+  color: var(--accent-text);
   font-size: var(--text);
   font-weight: 600;
   text-align: center;
@@ -636,10 +636,10 @@
   padding-block: var(--space-8);
 }
 .couch-held .couch-undo-time {
-  background: #f2b632;
+  background: var(--accent);
 }
 .couch-held .couch-undo-btn {
-  border-color: rgba(244, 239, 255, 0.4);
+  border-color: rgba(238, 245, 247, 0.4);
   background: transparent;
   color: var(--night-ink);
 }
@@ -660,7 +660,7 @@
 .couch-confirm-word {
   /* the word keeps its own direction inside a sentence that may run the other way */
   unicode-bidi: isolate;
-  color: #b8860b;
+  color: var(--accent-text);
   font-family: var(--font-sans);
 }
 
@@ -686,13 +686,13 @@
   0%,
   100% {
     box-shadow:
-      0 0 0 8px rgba(242, 182, 50, 0.18),
-      0 0 0 18px rgba(242, 182, 50, 0.08);
+      0 0 0 8px color-mix(in srgb, var(--accent) 18%, transparent),
+      0 0 0 18px color-mix(in srgb, var(--accent) 8%, transparent);
   }
   50% {
     box-shadow:
-      0 0 0 12px rgba(242, 182, 50, 0.2),
-      0 0 0 26px rgba(242, 182, 50, 0.05);
+      0 0 0 12px color-mix(in srgb, var(--accent) 20%, transparent),
+      0 0 0 26px color-mix(in srgb, var(--accent) 5%, transparent);
   }
 }
 

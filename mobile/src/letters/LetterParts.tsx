@@ -21,7 +21,7 @@ import { HIDDEN, LetterOnPaper } from './PaperSheet';
 /** The plain paper a removed letter is shown on, in light and dark. */
 function useRemovedPaper(): { paper: string; line: string; soft: string } {
   const { scheme } = useTheme();
-  return scheme === 'dark' ? { paper: '#e9dfcd', line: '#d6c8ad', soft: '#6f6476' } : { paper: '#fbf3e4', line: '#e9dcc3', soft: '#6f6476' };
+  return scheme === 'dark' ? { paper: '#e9dfcd', line: '#d6c8ad', soft: '#5b6e76' } : { paper: '#fbf3e4', line: '#e9dcc3', soft: '#5b6e76' };
 }
 
 let drawings = 0;
@@ -82,7 +82,7 @@ export function LetterSheet({
     return (
       <View style={[styles.removedCard, { backgroundColor: plain.paper, borderColor: plain.line }]} testID={`letter-${letter.id}`}>
         <View style={[styles.removedHead, { flexDirection: dir.row }]}>
-          <Text style={[styles.from, { color: '#2b2238' }]} numberOfLines={1}>
+          <Text style={[styles.from, { color: '#1d3340' }]} numberOfLines={1}>
             {from}
           </Text>
           <Text style={[styles.when, { color: plain.soft }]}>{when}</Text>

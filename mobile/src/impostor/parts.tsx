@@ -15,7 +15,7 @@ import { FadeEdges } from '../theme/FadeEdges';
 
 /**
  * The parts Impostor's screens are built from, also used by Who Am I? and the invite sheet: the table's cloth, a glass
- * card, the one gold button, a numbered step's title, and choices drawn as pictures. A choice among pictures is a radio
+ * card, the one green button, a numbered step's title, and choices drawn as pictures. A choice among pictures is a radio
  * group, as the segmented control is, and the chosen one is marked by a tick as well as by colour.
  */
 
@@ -51,10 +51,10 @@ export function listed(names: readonly string[], locale: string): string {
 }
 
 /**
- * The one thing to press: gold, standing off the screen on its own edge and pressing down under the thumb. Nothing else
+ * The one thing to press: the app's green, standing off the screen on its own edge and pressing down under the thumb. Nothing else
  * on a screen has this colour and weight.
  */
-export function GoldButton({
+export function GoButton({
   label,
   icon,
   onPress,
@@ -88,12 +88,12 @@ export function GoldButton({
       accessibilityState={{ disabled: off, busy }}
       aria-disabled={off}
       testID={testID}
-      style={[styles.goldEdge, { opacity: off ? 0.6 : 1 }, style]}
+      style={[styles.goEdge, { opacity: off ? 0.6 : 1 }, style]}
     >
       {({ pressed }) => (
-        <View style={[styles.goldFace, pressed ? styles.goldDown : null]}>
-          {icon ? <Icon name={icon} size={20} color={TABLE.goldInk} weight="bold" /> : null}
-          <Text style={styles.goldText}>{label}</Text>
+        <View style={[styles.goFace, pressed ? styles.goDown : null]}>
+          {icon ? <Icon name={icon} size={20} color={TABLE.goInk} weight="bold" /> : null}
+          <Text style={styles.goText}>{label}</Text>
         </View>
       )}
     </Pressable>
@@ -276,8 +276,8 @@ const LONG = 9;
 
 const styles = StyleSheet.create({
   cloth: { borderRadius: radii.xl, overflow: 'hidden' },
-  goldEdge: { borderRadius: radii.pill, backgroundColor: TABLE.goldEdge, paddingBottom: 5 },
-  goldFace: {
+  goEdge: { borderRadius: radii.pill, backgroundColor: TABLE.goEdge, paddingBottom: 5 },
+  goFace: {
     minHeight: 56,
     flexDirection: 'row',
     alignItems: 'center',
@@ -285,10 +285,10 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
     paddingHorizontal: spacing.lg,
     borderRadius: radii.pill,
-    backgroundColor: TABLE.gold,
+    backgroundColor: TABLE.go,
   },
-  goldDown: { transform: [{ translateY: 3 }] },
-  goldText: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold, color: TABLE.goldInk },
+  goDown: { transform: [{ translateY: 3 }] },
+  goText: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold, color: TABLE.goInk },
   step: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   stepN: { width: 28, height: 28, borderRadius: radii.pill, alignItems: 'center', justifyContent: 'center' },
   stepNText: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold },

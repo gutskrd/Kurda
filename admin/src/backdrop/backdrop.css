@@ -12,6 +12,6 @@
   overflow: hidden;
   z-index: -2;
   pointer-events: none;
-  background: radial-gradient(ellipse 70% 22% at 50% 50%, rgba(98, 60, 230, 0.32), transparent 70%), #030208;
+  background: radial-gradient(ellipse 70% 22% at 50% 50%, rgba(40, 150, 110, 0.28), transparent 70%), #02080a;
 }
 .ribbons canvas { display: block; width: 100%; height: 100%; }

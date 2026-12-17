@@ -32,7 +32,7 @@ import { DealRefused, type DealRefusal } from '../games/DealRefused';
 import { DIFFICULTY_KEY } from '../games/partyChoices';
 import { useI18n } from '../i18n/I18nContext';
 import type { TranslationKey } from '../i18n/translations';
-import { Card, Cloth, GoldButton } from '../impostor/parts';
+import { Card, Cloth, GoButton } from '../impostor/parts';
 import { TABLE } from '../impostor/table';
 import { useHardwareBack } from '../navigation/hardwareBack';
 import { ScreenHeader } from '../navigation/ScreenHeader';
@@ -206,7 +206,7 @@ export function WhoAmICouch({
               {t('games.whoAmI.endConfirm.title')}
             </Text>
             <Text style={[styles.blurb, { color: colors.textSecondary }]}>{t('games.whoAmI.endConfirm.body')}</Text>
-            <GoldButton label={t('games.leave.stay')} onPress={() => setLeaving(false)} style={styles.stretch} />
+            <GoButton label={t('games.leave.stay')} onPress={() => setLeaving(false)} style={styles.stretch} />
             <ClayButton
               label={t('games.whoAmI.endGame')}
               tone="danger"
@@ -368,7 +368,7 @@ function Setup({
       <View style={[styles.go, { paddingBottom: insets.bottom + spacing.sm, borderTopColor: colors.separator, backgroundColor: colors.background }]}>
         {failed ? <DealRefused refusal={failed} /> : null}
         {/* The game starting is felt once the cards are dealt (`deal`). */}
-        <GoldButton label={t('games.couch.start')} busy={busy} felt={false} onPress={start} />
+        <GoButton label={t('games.couch.start')} busy={busy} felt={false} onPress={start} />
         <Text style={[styles.goNote, { color: colors.textSecondary }]}>{t('games.couch.noPay')}</Text>
       </View>
     </View>
@@ -448,7 +448,7 @@ function PassTo({ name, onMine }: { name: string; onMine: () => void }): React.J
       <Text accessibilityRole="header" accessibilityLiveRegion="polite" style={styles.stageTitle}>
         {t('games.whoAmI.handTo', { name })}
       </Text>
-      <GoldButton label={t('games.couch.iAm', { name })} onPress={onMine} style={styles.stretch} />
+      <GoButton label={t('games.couch.iAm', { name })} onPress={onMine} style={styles.stretch} />
     </Cloth>
   );
 }
@@ -536,7 +536,7 @@ function Turn({ game, seat, play }: { game: Game; seat: number; play: Play }): R
         <Text style={[styles.stat, { color: colors.textSecondary }]}>{worth}</Text>
         {own}
         {/* With an answer in hand this is the one thing to press; passing the phone on is the quiet way beside it. */}
-        <GoldButton label={t('games.whoAmI.iKnow')} onPress={() => choose({ kind: 'guess' })} />
+        <GoButton label={t('games.whoAmI.iKnow')} onPress={() => choose({ kind: 'guess' })} />
         <ClayButton label={t('games.whoAmI.nextPlayer')} variant="outline" onPress={pass} />
         {notes}
         {known}
@@ -567,7 +567,7 @@ function Turn({ game, seat, play }: { game: Game; seat: number; play: Play }): R
         </View>
         {advice ? <Text style={styles.bannerAdvice}>{advice}</Text> : null}
       </Cloth>
-      {/* For whoever knows already: easy to find, and not gold, since asking is still the first thing to do. */}
+      {/* For whoever knows already: easy to find, and not green, since asking is still the first thing to do. */}
       <ClayButton label={t('games.whoAmI.iKnow')} tone="primary" size="large" onPress={() => choose({ kind: 'guess' })} />
       {notes}
       <View style={styles.asking}>
@@ -636,7 +636,7 @@ function SayIt({
           </>
         )}
       </Cloth>
-      <GoldButton
+      <GoButton
         label={t('games.whoAmI.friendsTap')}
         icon="people"
         onPress={() => {
@@ -724,7 +724,7 @@ function Friends({ game, seat, put, question, play }: { game: Game; seat: number
           <AnswerButtons dialect={dialect} answers={table.answers} onAnswer={answer} />
         </>
       ) : (
-        <GoldButton label={t('games.whoAmI.friends.done')} icon="eye-off" onPress={heard} />
+        <GoButton label={t('games.whoAmI.friends.done')} icon="eye-off" onPress={heard} />
       )}
     </>
   );
@@ -762,7 +762,7 @@ function Guessed({ game, seat, judged, onNext }: { game: Game; seat: number; jud
           </>
         )}
       </Cloth>
-      <GoldButton label={t('games.couch.next')} onPress={onNext} />
+      <GoButton label={t('games.couch.next')} onPress={onNext} />
     </>
   );
 }
@@ -770,7 +770,7 @@ function Guessed({ game, seat, judged, onNext }: { game: Game; seat: number; jud
 const SOLVED = 200;
 
 /**
- * A card found, played as the app's one celebration (theme/CelebrationParts.tsx): the card turns face up as a gold ring
+ * A card found, played as the app's one celebration (theme/CelebrationParts.tsx): the card turns face up as a green ring
  * widens and flecks fly, with a buzz and chime, then the words. Under Reduce Motion the card and words are simply
  * there.
  */
@@ -794,13 +794,13 @@ function Solved({
     <>
       <Cloth style={styles.stage}>
         <View style={styles.solved}>
-          {moment.plan.travel ? <GlowRing progress={moment.ring} colour={TABLE.gold} size={SOLVED * 0.8} /> : null}
+          {moment.plan.travel ? <GlowRing progress={moment.ring} colour={TABLE.go} size={SOLVED * 0.8} /> : null}
           {moment.plan.travel ? (
             <ConfettiBurst
               progress={moment.burst}
               count={BURST.badge}
               seed={points * 13 + identity.word.length}
-              colours={[TABLE.gold, TABLE.goldSoft, TABLE.ink]}
+              colours={[TABLE.go, TABLE.meta, TABLE.ink]}
               reach={150}
               testID="who-am-i-found-burst"
             />
@@ -814,7 +814,7 @@ function Solved({
           <Text style={styles.solvedPoints}>{t('games.whoAmI.score', { count: points })}</Text>
         </Animated.View>
       </Cloth>
-      <GoldButton label={t('games.couch.next')} onPress={onNext} />
+      <GoButton label={t('games.couch.next')} onPress={onNext} />
     </>
   );
 }
@@ -846,7 +846,7 @@ function End({
   return (
     <>
       <Cloth style={styles.stage}>
-        <Icon name="trophy" size={36} color={TABLE.gold} />
+        <Icon name="trophy" size={36} color={TABLE.go} />
         <Text accessibilityRole="header" accessibilityLiveRegion="polite" style={styles.stageTitle}>
           {firsts.length === 1 ? t('games.party.winner', { name: game.players[firsts[0]!.seat]! }) : t('games.party.sharedWin')}
         </Text>
@@ -870,7 +870,7 @@ function End({
         ))}
       </Card>
       {failed ? <DealRefused refusal={failed} /> : null}
-      <GoldButton label={t('games.playAgain')} busy={busy} felt={false} onPress={onAgain} />
+      <GoButton label={t('games.playAgain')} busy={busy} felt={false} onPress={onAgain} />
       <ClayButton label={t('games.couch.change')} variant="outline" onPress={onChange} />
       <ClayButton label={t('games.couch.finish')} onPress={onLeave} />
       <Text style={[styles.goNote, { color: colors.textSecondary }]}>{t('games.couch.noPay')}</Text>
@@ -894,17 +894,17 @@ const styles = StyleSheet.create({
   // The three steps on the table's cloth: small gold numbers, a line each.
   how: { gap: spacing.sm, paddingVertical: spacing.md, paddingHorizontal: spacing.md },
   howRow: { alignItems: 'center', gap: spacing.sm },
-  howN: { width: 24, height: 24, borderRadius: radii.pill, alignItems: 'center', justifyContent: 'center', backgroundColor: TABLE.gold },
-  howNText: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold, color: TABLE.goldInk },
+  howN: { width: 24, height: 24, borderRadius: radii.pill, alignItems: 'center', justifyContent: 'center', backgroundColor: TABLE.go },
+  howNText: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold, color: TABLE.goInk },
   howText: { flex: 1, fontSize: typography.sizes.text, lineHeight: 21, color: TABLE.ink },
   formTitle: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold },
   // A turn's banner is kept low, the deer beside its words, so the questions start on the first screen.
   banner: { gap: spacing.sm, paddingVertical: spacing.md, paddingHorizontal: spacing.md },
   bannerRow: { alignItems: 'center', gap: spacing.md },
   bannerText: { flex: 1, gap: 2 },
-  bannerKind: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold, letterSpacing: 1, textTransform: 'uppercase', color: TABLE.goldSoft },
+  bannerKind: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold, letterSpacing: 1, textTransform: 'uppercase', color: TABLE.meta },
   bannerTitle: { fontSize: typography.sizes.text, lineHeight: 30, fontWeight: typography.weights.bold, color: TABLE.ink },
-  bannerStat: { fontSize: typography.sizes.text, lineHeight: 21, fontWeight: typography.weights.semibold, color: TABLE.goldSoft },
+  bannerStat: { fontSize: typography.sizes.text, lineHeight: 21, fontWeight: typography.weights.semibold, color: TABLE.meta },
   bannerAdvice: { fontSize: typography.sizes.text, lineHeight: 21, textAlign: 'center', color: TABLE.ink },
   asking: { gap: spacing.sm },
   stat: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold, textAlign: 'center' },
@@ -915,7 +915,7 @@ const styles = StyleSheet.create({
     letterSpacing: 1,
     textTransform: 'uppercase',
     textAlign: 'center',
-    color: TABLE.goldSoft,
+    color: TABLE.meta,
   },
   stageTitle: { fontSize: typography.sizes.title, lineHeight: 34, fontWeight: typography.weights.bold, textAlign: 'center', color: TABLE.ink },
   stageNote: { fontSize: typography.sizes.text, textAlign: 'center', color: TABLE.ink, opacity: 0.85 },
@@ -924,11 +924,11 @@ const styles = StyleSheet.create({
   stageLine: { fontSize: typography.sizes.text, lineHeight: 23, textAlign: 'center', color: TABLE.inkSoft },
   solved: { alignItems: 'center', justifyContent: 'center' },
   solvedWords: { alignSelf: 'stretch', alignItems: 'center', gap: spacing.xs },
-  solvedPoints: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold, textAlign: 'center', color: TABLE.goldSoft },
+  solvedPoints: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold, textAlign: 'center', color: TABLE.meta },
   pass: { alignItems: 'center', gap: spacing.lg, paddingVertical: spacing.xl, paddingHorizontal: spacing.lg },
-  passHalo: { width: 140, height: 140, borderRadius: radii.pill, alignItems: 'center', justifyContent: 'center', backgroundColor: `${TABLE.gold}26` },
-  passDisc: { width: 108, height: 108, borderRadius: radii.pill, alignItems: 'center', justifyContent: 'center', backgroundColor: TABLE.gold },
-  passDiscText: { fontSize: typography.sizes.title, fontWeight: typography.weights.bold, color: TABLE.goldInk },
+  passHalo: { width: 140, height: 140, borderRadius: radii.pill, alignItems: 'center', justifyContent: 'center', backgroundColor: `${TABLE.go}26` },
+  passDisc: { width: 108, height: 108, borderRadius: radii.pill, alignItems: 'center', justifyContent: 'center', backgroundColor: TABLE.go },
+  passDiscText: { fontSize: typography.sizes.title, fontWeight: typography.weights.bold, color: TABLE.goInk },
   // The score's rows sit against each other with a rule between, so the table reads as one thing.
   score: { gap: 0 },
   scoreRow: { alignItems: 'center', gap: spacing.sm, minHeight: 40 },

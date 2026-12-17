@@ -154,7 +154,7 @@
 .celebrate.tone-ziv { --t-hi: #e4edf8; --t-mid: #b3c4dc; }
 .celebrate.tone-zer { --t-hi: #ffe16a; --t-mid: #ffbd1f; }
 .celebrate.tone-firuze { --t-hi: #72f6e6; --t-mid: #19d2c4; }
-.celebrate.tone-secret { --t-hi: #c9b5ff; --t-mid: #8f70f0; }
+.celebrate.tone-secret { --t-hi: #cfe0e8; --t-mid: #6f8d9c; }
 /* the stage, the ring, the flecks and the art's arrival: styles/motion.css */
 .celebrate-kicker {
   margin: 12px 0 0;
@@ -378,8 +378,8 @@
   outline-offset: 2px;
 }
 .badge-tile.is-secret {
-  --t-mid: #8f70f0;
-  --t-hi: #c9b5ff;
+  --t-mid: #6f8d9c;
+  --t-hi: #cfe0e8;
 }
 .badge-tile-art {
   margin-bottom: 6px;

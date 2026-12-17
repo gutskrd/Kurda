@@ -1,23 +1,27 @@
 /*
  * The stage every game is played on (the solo shell and the games with their own pages):
  *
- *   the start   — the emblem playing on the stage's night, the name, choice cards and one gold button
+ *   the start   — the emblem playing on the stage's night, the name, choice cards and one green button
  *   the round   — a progress bar of stones, and each answer's verdict as a coloured card
- *   the result  — the score, the round's stones, what was earned, and the way on in gold
+ *   the result  — the score, the round's stones, what was earned, and the way on in green
  *
  * The night looks the same in both themes, as the party games' table does; everything around it follows the theme.
- * Gold is only for the one thing to press. Only transform, opacity and colour animate, stilled by base.css under
+ * The accent green is only for the one thing to press. Only transform, opacity and colour animate, stilled by base.css under
  * Reduce Motion.
  */
 .gs {
-  --gs-tone: #8a5bd6;
-  --gs-night: #2a2150;
-  --gs-night-deep: #171231;
-  --gs-night-ink: #f4efff;
-  /* the stage's own gold, kept once in tokens.css */
-  --gs-gold: var(--stage-gold);
-  --gs-gold-lip: var(--stage-gold-lip);
-  --gs-gold-ink: var(--stage-gold-ink);
+  /* the app's slate deepened for night, lit from above in the game's own tone (GameHead sets it per game) */
+  --gs-tone: #2f8f6f;
+  --gs-night-top: #23414b;
+  --gs-night: #172a30;
+  --gs-night-deep: #0e191d;
+  --gs-night-ink: #eef5f7;
+  --gs-night-meta: #7ee2a4;
+  /* the one thing to press is the app's own green, as on every other page */
+  --gs-go: var(--accent);
+  --gs-go-hover: var(--accent-hover);
+  --gs-go-lip: var(--accent-lip);
+  --gs-go-ink: var(--accent-ink);
   /* A letter in place and a letter not in the word, each with its edge, defined once for the stage's answers. */
   --gs-right: #3fa45b;
   --gs-right-lip: #2b703e;
@@ -44,14 +48,14 @@
   padding: var(--space-6) var(--space-5) var(--space-6);
   border-radius: var(--r-xl);
   background:
-    radial-gradient(90% 70% at 50% 0%, color-mix(in srgb, var(--gs-tone) 44%, transparent) 0%, transparent 70%),
-    radial-gradient(120% 90% at 50% 0%, #3c2f78 0%, var(--gs-night) 55%, var(--gs-night-deep) 100%);
+    radial-gradient(90% 70% at 50% 0%, color-mix(in srgb, var(--gs-tone) 28%, transparent) 0%, transparent 70%),
+    radial-gradient(120% 90% at 50% 0%, var(--gs-night-top) 0%, var(--gs-night) 55%, var(--gs-night-deep) 100%);
   color: var(--gs-night-ink);
   text-align: center;
   overflow: hidden;
   isolation: isolate;
 }
-/* a lamp over the table: soft gold from above, behind the emblem */
+/* soft light from above, behind the emblem */
 .gs-hero::before {
   content: '';
   position: absolute;
@@ -59,11 +63,11 @@
   inset: -30% 12% auto;
   height: 240px;
   border-radius: 50%;
-  background: radial-gradient(closest-side, rgba(242, 182, 50, 0.22), rgba(242, 182, 50, 0));
+  background: radial-gradient(closest-side, rgba(214, 240, 232, 0.12), rgba(214, 240, 232, 0));
 }
 .gs-hero-meta {
   margin: var(--space-2) 0 0;
-  color: #f2c95a;
+  color: var(--gs-night-meta);
   font-size: var(--text);
   font-weight: 700;
   letter-spacing: 0.08em;
@@ -85,7 +89,7 @@
 .gs-hero-line {
   max-width: 36ch;
   margin: 0;
-  color: rgba(244, 239, 255, 0.82);
+  color: rgba(238, 245, 247, 0.82);
   font-size: var(--text);
   line-height: 1.45;
   text-wrap: balance;
@@ -132,9 +136,9 @@
   box-shadow: 0 1px 0 var(--border-strong);
 }
 .gs .solo-chip.is-on {
-  border-color: var(--gs-gold);
-  background: color-mix(in srgb, var(--gs-gold) 16%, var(--surface));
-  box-shadow: 0 3px 0 var(--gs-gold-lip);
+  border-color: var(--gs-go);
+  background: color-mix(in srgb, var(--gs-go) 16%, var(--surface));
+  box-shadow: 0 3px 0 var(--gs-go-lip);
   font-weight: 700;
 }
 .gs .solo-chip.is-off {
@@ -149,12 +153,12 @@
 }
 
 /* ---- the one thing to press --------------------------------------------------------- */
-/* a primary button anywhere on the stage is the gold one: Start, Check, Next, Play again */
+/* a primary button anywhere on the stage is the green one: Start, Check, Next, Play again */
 .gs .btn-primary {
-  --lip: var(--gs-gold-lip);
+  --lip: var(--gs-go-lip);
   border: 0;
-  background: var(--gs-gold);
-  color: var(--gs-gold-ink);
+  background: var(--gs-go);
+  color: var(--gs-go-ink);
   font-weight: 800;
   box-shadow: 0 4px 0 var(--lip);
   transition:
@@ -163,8 +167,8 @@
     background var(--dur-fast) ease;
 }
 .gs .btn-primary:hover:not(:disabled) {
-  background: #f7c651;
-  color: var(--gs-gold-ink);
+  background: var(--gs-go-hover);
+  color: var(--gs-go-ink);
 }
 .gs .btn-primary:active:not(:disabled) {
   transform: translateY(3px);
@@ -206,8 +210,8 @@
 }
 .gs .solo-stone.is-here {
   transform: none;
-  background: var(--gs-gold);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--gs-gold) 28%, transparent);
+  background: var(--gs-go);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--gs-go) 28%, transparent);
 }
 .gs .solo-count {
   padding-inline: var(--space-2);
@@ -275,16 +279,16 @@
   max-width: none;
   margin-top: var(--space-1);
 }
-/* the round's stones on the night: gold for first try, pale gold for right, an empty ring for missed */
+/* the round's stones on the night: green for first try, pale green for right, an empty ring for missed */
 .gs-hero--result .solo-stone {
   height: 12px;
   background: rgba(255, 255, 255, 0.16);
 }
 .gs-hero--result .solo-stone.is-first {
-  background: var(--gs-gold);
+  background: var(--gs-go);
 }
 .gs-hero--result .solo-stone.is-right {
-  background: rgba(242, 182, 50, 0.5);
+  background: color-mix(in srgb, var(--gs-go) 50%, transparent);
 }
 .gs-hero--result .solo-stone.is-missed {
   background: transparent;
@@ -305,7 +309,7 @@
   border-top: 1px solid var(--border);
 }
 .gs.solo--results .solo-xp {
-  background: color-mix(in srgb, var(--gs-gold) 14%, transparent);
+  background: color-mix(in srgb, var(--gs-go) 14%, transparent);
 }
 .gs.solo--results .solo-actions {
   justify-content: center;
@@ -379,7 +383,7 @@ button.gs-back,
   line-height: 1;
 }
 .gs-help[aria-expanded='true'] {
-  border-color: var(--gs-gold);
+  border-color: var(--gs-go);
   color: var(--ink);
 }
 /* the arrow is drawn pointing on; back is the other way, and on a right-to-left page back is to the right */
@@ -430,8 +434,8 @@ button.gs-back,
   padding: var(--space-4) var(--space-3);
   border-radius: var(--r-xl);
   background:
-    radial-gradient(90% 60% at 50% 0%, color-mix(in srgb, var(--gs-tone) 34%, transparent) 0%, transparent 70%),
-    radial-gradient(120% 90% at 50% 0%, #3c2f78 0%, var(--gs-night) 55%, var(--gs-night-deep) 100%);
+    radial-gradient(90% 60% at 50% 0%, color-mix(in srgb, var(--gs-tone) 22%, transparent) 0%, transparent 70%),
+    radial-gradient(120% 90% at 50% 0%, var(--gs-night-top) 0%, var(--gs-night) 55%, var(--gs-night-deep) 100%);
 }
 .gs .wordle-cell {
   border: 2px solid rgba(255, 255, 255, 0.16);
@@ -500,7 +504,7 @@ button.gs-back,
   color: var(--ink-4);
   box-shadow: inset 0 0 0 1px var(--border);
 }
-/* how a game ended: a card of its own, with the way on in gold */
+/* how a game ended: a card of its own, with the way on in green */
 .gs .wordle-result {
   display: grid;
   justify-items: center;
@@ -517,7 +521,7 @@ button.gs-back,
   font-size: var(--text);
   text-wrap: balance;
 }
-/* the start: how it is played, then one gold button and what it costs a free player */
+/* the start: how it is played, then one green button and what it costs a free player */
 .gs .peyvok-start {
   display: grid;
   justify-items: center;
@@ -536,8 +540,8 @@ button.gs-back,
   padding: var(--space-5) var(--space-4);
   border-radius: var(--r-xl);
   background:
-    radial-gradient(90% 60% at 50% 0%, color-mix(in srgb, var(--gs-tone) 34%, transparent) 0%, transparent 70%),
-    radial-gradient(120% 90% at 50% 0%, #3c2f78 0%, var(--gs-night) 55%, var(--gs-night-deep) 100%);
+    radial-gradient(90% 60% at 50% 0%, color-mix(in srgb, var(--gs-tone) 22%, transparent) 0%, transparent 70%),
+    radial-gradient(120% 90% at 50% 0%, var(--gs-night-top) 0%, var(--gs-night) 55%, var(--gs-night-deep) 100%);
   color: var(--gs-night-ink);
   text-align: center;
 }
@@ -565,12 +569,12 @@ button.gs-back,
   padding: var(--space-5);
   border-radius: var(--r-xl);
   background:
-    radial-gradient(90% 70% at 20% 0%, color-mix(in srgb, var(--gs-tone) 40%, transparent) 0%, transparent 70%),
-    radial-gradient(120% 90% at 50% 0%, #3c2f78 0%, var(--gs-night) 55%, var(--gs-night-deep) 100%);
+    radial-gradient(90% 70% at 20% 0%, color-mix(in srgb, var(--gs-tone) 18%, transparent) 0%, transparent 70%),
+    radial-gradient(120% 90% at 50% 0%, var(--gs-night-top) 0%, var(--gs-night) 55%, var(--gs-night-deep) 100%);
   color: var(--gs-night-ink);
 }
 .gs .rhyme-label {
-  color: #f2c95a;
+  color: var(--gs-night-meta);
   font-weight: 700;
   letter-spacing: 0.08em;
 }
@@ -589,20 +593,20 @@ button.gs-back,
   line-height: 1.1;
 }
 .gs .rhyme-ending-mark {
-  color: #f2c95a;
+  color: var(--gs-night-meta);
   text-decoration: underline;
-  text-decoration-color: #f2c95a;
+  text-decoration-color: var(--gs-night-meta);
   text-decoration-thickness: 3px;
   text-underline-offset: 6px;
 }
 .gs .rhyme-stage .wg-meaning-line {
   margin: 0;
-  color: rgba(244, 239, 255, 0.86);
+  color: rgba(238, 245, 247, 0.86);
   text-align: start;
   text-wrap: pretty;
 }
 .gs .rhyme-ending-line {
-  color: rgba(244, 239, 255, 0.72);
+  color: rgba(238, 245, 247, 0.72);
   font-size: var(--text);
 }
 .gs .rhyme-timer {
@@ -619,7 +623,7 @@ button.gs-back,
   color: #3a0d08;
 }
 .gs .rhyme-score {
-  color: rgba(244, 239, 255, 0.8);
+  color: rgba(238, 245, 247, 0.8);
   font-weight: 600;
 }
 /* The letter keys take their own row under the field and its button. */
@@ -681,7 +685,7 @@ button.gs-back,
 }
 .gs .race-progress-fill {
   border-radius: var(--r-pill);
-  background: var(--gs-gold);
+  background: var(--gs-go);
 }
 .gs .race-result {
   border: 1px solid var(--border);
@@ -717,10 +721,10 @@ button.gs-back,
 .gs .chat-tabs .chip.active,
 .gs .chat-tabs .chip[aria-selected='true'],
 .gs .chat-tabs .chip[aria-pressed='true'] {
-  border-color: var(--gs-gold);
-  background: color-mix(in srgb, var(--gs-gold) 16%, var(--surface));
+  border-color: var(--gs-go);
+  background: color-mix(in srgb, var(--gs-go) 16%, var(--surface));
   color: var(--ink);
-  box-shadow: 0 3px 0 var(--gs-gold-lip);
+  box-shadow: 0 3px 0 var(--gs-go-lip);
   font-weight: 700;
 }
 
@@ -751,9 +755,9 @@ button.gs-back,
   box-shadow: 0 1px 0 var(--border-strong);
 }
 .gs .wa-tile.is-picked {
-  border-color: var(--gs-gold);
-  background: color-mix(in srgb, var(--gs-gold) 16%, var(--surface));
-  box-shadow: 0 3px 0 var(--gs-gold-lip);
+  border-color: var(--gs-go);
+  background: color-mix(in srgb, var(--gs-go) 16%, var(--surface));
+  box-shadow: 0 3px 0 var(--gs-go-lip);
 }
 /* a tile that cannot be pressed now lies flat: the player's notes, not a choice */
 .gs .wa-tile:disabled {
@@ -764,12 +768,12 @@ button.gs-back,
 }
 /* The card's wearer stands in the game's light, small beside the turn's headline. */
 .gs .wa-turn .wa-stage {
-  background: radial-gradient(closest-side, color-mix(in srgb, var(--gs-tone) 26%, transparent) 0%, transparent 100%);
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--gs-tone) 18%, transparent) 0%, transparent 100%);
 }
 .gs .wa-worth {
   padding: 6px var(--space-4);
   border-radius: var(--r-pill);
-  background: color-mix(in srgb, var(--gs-gold) 16%, transparent);
+  background: color-mix(in srgb, var(--gs-go) 16%, transparent);
 }
 /* On the stage's night the silhouette is the green of the game's picture, in either theme. */
 .gs .gs-hero .wa-stage,
@@ -784,15 +788,15 @@ button.gs-back,
   border: 0;
   border-radius: var(--r-xl);
   background:
-    radial-gradient(90% 70% at 0% 0%, color-mix(in srgb, var(--gs-tone) 40%, transparent) 0%, transparent 70%),
-    radial-gradient(120% 90% at 50% 0%, #3c2f78 0%, var(--gs-night) 55%, var(--gs-night-deep) 100%);
+    radial-gradient(90% 70% at 0% 0%, color-mix(in srgb, var(--gs-tone) 18%, transparent) 0%, transparent 70%),
+    radial-gradient(120% 90% at 50% 0%, var(--gs-night-top) 0%, var(--gs-night) 55%, var(--gs-night-deep) 100%);
   color: var(--gs-night-ink);
 }
 .gs .dt-title {
   color: var(--gs-night-ink);
 }
 .gs .dt-intro {
-  color: rgba(244, 239, 255, 0.82);
+  color: rgba(238, 245, 247, 0.82);
 }
 .gs .dt-question,
 .gs .dt-hints,
@@ -820,9 +824,9 @@ button.gs-back,
 }
 .gs .dt-option.is-picked,
 .gs .dt-accuse.is-picked {
-  border-color: var(--gs-gold);
-  background: color-mix(in srgb, var(--gs-gold) 16%, var(--surface));
-  box-shadow: 0 3px 0 var(--gs-gold-lip);
+  border-color: var(--gs-go);
+  background: color-mix(in srgb, var(--gs-go) 16%, var(--surface));
+  box-shadow: 0 3px 0 var(--gs-go-lip);
 }
 .gs .dt-option.is-right,
 .gs .dt-accuse.is-right {
