@@ -111,9 +111,9 @@ describe.skipIf(!DATABASE_URL)('support inbox (integration)', () => {
     support = await register('inbox_support');
     player = await register('inbox_player');
     await pool.query(`UPDATE users SET roles = '{admin}' WHERE id = $1`, [admin.id]);
-    await pass2fa(app, admin.token, '10.181.210.1');
+    await pass2fa(app, admin.token, '10.181.200.1');
     await pool.query(`UPDATE users SET roles = '{support}' WHERE id = $1`, [support.id]);
-    await pass2fa(app, support.token, '10.181.210.2');
+    await pass2fa(app, support.token, '10.181.200.1');
   });
 
   afterEach(() => bodies.clear());

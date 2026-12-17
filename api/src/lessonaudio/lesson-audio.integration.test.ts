@@ -127,7 +127,7 @@ describe.skipIf(!DATABASE_URL)('lesson audio (integration)', () => {
     userIds.push(id);
     await pool.query(`UPDATE users SET roles = $2 WHERE id = $1`, [id, roles]);
     const token = res.json().tokens.accessToken as string;
-    if (roles !== '{}') await pass2fa(app, token);
+    if (roles !== '{}') await pass2fa(app, token, '10.97.0.9');
     return token;
   }
 
@@ -144,9 +144,10 @@ describe.skipIf(!DATABASE_URL)('lesson audio (integration)', () => {
       method: 'DELETE',
       url: `/admin/lesson-audio?key=${encodeURIComponent(key)}${query}`,
       headers: { authorization: `Bearer ${token}` },
+      remoteAddress: '10.97.0.9',
     });
   const list = async (token = editor): Promise<{ items: Item[]; summary: { needed: number; recorded: number; missing: number; unused: number } }> => {
-    const res = await app.inject({ method: 'GET', url: '/admin/lesson-audio', headers: { authorization: `Bearer ${token}` } });
+    const res = await app.inject({ method: 'GET', url: '/admin/lesson-audio', headers: { authorization: `Bearer ${token}` }, remoteAddress: '10.97.0.9' });
     expect(res.statusCode, res.body).toBe(200);
     return res.json();
   };
@@ -240,7 +241,7 @@ describe.skipIf(!DATABASE_URL)('lesson audio (integration)', () => {
 
   it('is only for content editors', async () => {
     expect((await app.inject({ method: 'GET', url: '/admin/lesson-audio' })).statusCode).toBe(401);
-    const asReader = await app.inject({ method: 'GET', url: '/admin/lesson-audio', headers: { authorization: `Bearer ${reader}` } });
+    const asReader = await app.inject({ method: 'GET', url: '/admin/lesson-audio', headers: { authorization: `Bearer ${reader}` }, remoteAddress: '10.97.0.9' });
     expect(asReader.statusCode).toBe(404);
     expect((await put(T.translate, wav(1), reader)).statusCode).toBe(404);
     expect((await del(lessonAudioKey(T.translate), reader)).statusCode).toBe(404);
@@ -376,6 +377,7 @@ describe.skipIf(!DATABASE_URL)('lesson audio (integration)', () => {
       url: '/admin/lesson-audio',
       headers: { authorization: `Bearer ${editor}`, 'content-type': 'audio/wav' },
       payload: wav(1),
+      remoteAddress: '10.97.0.9',
     });
     expect(missingText.json().code).toBe('EMPTY_TEXT');
     // none of those stored anything
@@ -525,7 +527,7 @@ describe.skipIf(!DATABASE_URL)('lesson audio (integration)', () => {
   describe('a listening item with no clip of its own', () => {
     let lessonId = '';
     const lessonRoute = (verb: string) =>
-      app.inject({ method: 'POST', url: `/admin/content/lessons/${lessonId}/${verb}`, headers: { authorization: `Bearer ${editor}` } });
+      app.inject({ method: 'POST', url: `/admin/content/lessons/${lessonId}/${verb}`, headers: { authorization: `Bearer ${editor}` }, remoteAddress: '10.97.0.9' });
 
     beforeAll(async () => {
       lessonId = await repo.createLesson(skillId, 3, 'Silav 3', 'Greetings 3');

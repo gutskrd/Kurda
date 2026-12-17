@@ -36,3 +36,15 @@ export function networkHashOf(ip: string | null | undefined): string | null {
   const key = networkKey(ip);
   return key ? networkKeyHash(key) : null;
 }
+
+/**
+ * The neighbourhood an admin console's code is held to (admin/totp-service.ts): the IPv4 /24 and the IPv6 /56, so a phone
+ * whose carrier hands it a new address now and then is not asked again, while a session relayed from a server elsewhere
+ * is. Its keyed hash, as stored; null for a non-address.
+ */
+export function consoleNetworkHashOf(ip: string | null | undefined): string | null {
+  const parsed = parseIp(ip);
+  if (!parsed) return null;
+  const key = parsed.family === 4 ? `${parsed.text.split('.').slice(0, 3).join('.')}.0/24` : siteKey(ip);
+  return key ? networkKeyHash(`console:${key}`) : null;
+}

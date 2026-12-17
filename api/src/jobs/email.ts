@@ -33,6 +33,7 @@ const payloadSchema = z.object({
     'copyright-counter-notice',
     'new-sign-in',
     'sign-in-attempts',
+    'session-ended',
     'security-alert',
     'account-suspended',
     'account-closed',

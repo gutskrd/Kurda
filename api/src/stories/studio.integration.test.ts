@@ -238,6 +238,7 @@ describe.skipIf(!DATABASE_URL)('story sentences in the audio studio (integration
       method: 'DELETE',
       url: `/admin/lesson-audio?key=${encodeURIComponent(lessonAudioKey(T.two))}`,
       headers: { authorization: `Bearer ${editor}` },
+      remoteAddress: '10.94.0.3',
     });
     expect(gone.statusCode).toBe(200);
     expect((await listed()).fullyNarrated).toBe(false);

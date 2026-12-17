@@ -63,6 +63,10 @@ export const ku: EmailLanguage = {
       subject: 'Têketineke nû li tomara te ya Hevalo',
       text: 'Silav {username},\n\nTomara te ya Hevalo niha li ser amûreke nû hate bikaranîn ({time}).\n\nHeke ev tu bûyî, ne hewce ye tu tiştekî bikî.\n\nHeke ne tu bûyî, niha şîfreya xwe ji nû ve saz bike (li ser rûpela têketinê “Şîfreya xwe ji bîr kir?” hilbijêre). Bi vî awayî tu li ser hemû amûran ji tomarê derdikevî.\n\nTîma Hevalo',
     },
+    'session-ended': {
+      subject: 'Ji bo parastina tomara te, me amûreke te ji Hevalo derxist',
+      text: 'Silav {username},\n\nTêketina Hevalo ya li ser yek ji amûrên te ji amûreke din hate bikaranîn ({time}). Dibe ku yekî ew kopî kiribe, loma me ew amûr ji tomarê derxist da ku tomara te ewle bimîne.\n\nHeke ev tu bûyî, tenê dîsa têkeve.\n\nHeke ne tu bûyî, niha şîfreya xwe ji nû ve saz bike (li ser rûpela têketinê “Şîfreya xwe ji bîr kir?” hilbijêre). Bi vî awayî tu li ser hemû amûran ji tomarê derdikevî.\n\nTîma Hevalo',
+    },
     'sign-in-attempts': {
       subject: 'Gelek hewldanên têketinê yên têkçûyî li tomara te ya Hevalo',
       text: 'Silav {username},\n\nKesekî ji bo tomara te ya Hevalo çend şîfreyên şaş ceribandine, ji ber vê yekê me ji bo demekê têketinên ji amûrên nû rawestandin ({time}). Amûrên ku tu jixwe bi kar tînî bandor nabin.\n\nHeke ev tu bûyî, hinekî bisekine an şîfreya xwe ji nû ve saz bike (li ser rûpela têketinê “Şîfreya xwe ji bîr kir?” hilbijêre).\n\nHeke ne tu bûyî, şîfreya te nehatiye guhertin, lê baş e ku tu şîfreyeke nû hilbijêrî ku li cihekî din bi kar naynî.\n\nTîma Hevalo',

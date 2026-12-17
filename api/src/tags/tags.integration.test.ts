@@ -41,8 +41,8 @@ describe.skipIf(!DATABASE_URL)('tags (integration)', () => {
     await pool.query(`UPDATE users SET roles = '{admin}' WHERE id = $1`, [adminId]);
     await pool.query(`UPDATE users SET roles = '{founder}' WHERE id = $1`, [founderId]);
     // /admin/tags is under /admin, so both curators must clear 2FA
-    await pass2fa(app, adminTok);
-    await pass2fa(app, founderTok);
+    await pass2fa(app, adminTok, '10.70.0.9');
+    await pass2fa(app, founderTok, '10.70.0.9');
   });
 
   afterAll(async () => {

@@ -40,7 +40,7 @@ describe.skipIf(!DATABASE_URL)('admin dictionary import (integration)', () => {
     userIds.push(id);
     await pool.query(`UPDATE users SET roles = $2 WHERE id = $1`, [id, roles]);
     const token = res.json().tokens.accessToken as string;
-    await pass2fa(app, token);
+    await pass2fa(app, token, '10.99.1.1');
     return token;
   }
 

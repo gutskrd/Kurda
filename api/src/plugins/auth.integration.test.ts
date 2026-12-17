@@ -109,7 +109,7 @@ describe.skipIf(!DATABASE_URL)('auth middleware (integration)', () => {
     expect(beforeCode.statusCode).toBe(403);
     expect(beforeCode.json().code).toBe('TOTP_ENROLLMENT_REQUIRED');
 
-    await pass2fa(app, accessToken);
+    await pass2fa(app, accessToken, '127.0.0.1');
     const allowed = await call('/admin-only', accessToken);
     expect(allowed.statusCode).toBe(200);
     expect(allowed.json().secret).toBe(true);

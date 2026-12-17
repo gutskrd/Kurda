@@ -63,6 +63,10 @@ export const es: EmailLanguage = {
       subject: 'Nuevo inicio de sesión en tu cuenta de Hevalo',
       text: 'Hola, {username}:\n\nHemos detectado un nuevo inicio de sesión en tu cuenta de Hevalo, desde un dispositivo en el que nunca se había usado ({time}).\n\nSi has sido tú, no tienes que hacer nada.\n\nSi no, restablece tu contraseña ahora mismo (elige «¿Has olvidado la contraseña?» en la pantalla de inicio de sesión). Así se cerrará la sesión en todos tus dispositivos.\n\nEl equipo de Hevalo',
     },
+    'session-ended': {
+      subject: 'Hemos cerrado la sesión en uno de tus dispositivos para proteger tu cuenta',
+      text: 'Hola, {username}:\n\nEl inicio de sesión de Hevalo de uno de tus dispositivos se ha usado desde otro dispositivo ({time}). Eso puede significar que alguien lo ha copiado, así que hemos cerrado la sesión en ese dispositivo para proteger tu cuenta.\n\nSi has sido tú, solo tienes que volver a iniciar sesión.\n\nSi no, restablece tu contraseña ahora mismo (elige «¿Has olvidado la contraseña?» en la pantalla de inicio de sesión). Así se cerrará la sesión en todos tus dispositivos.\n\nEl equipo de Hevalo',
+    },
     'sign-in-attempts': {
       subject: 'Muchos intentos fallidos de iniciar sesión en tu cuenta de Hevalo',
       text: 'Hola, {username}:\n\nAlguien ha probado varias contraseñas incorrectas en tu cuenta de Hevalo, así que hemos pausado durante un tiempo los inicios de sesión desde dispositivos nuevos ({time}). Los dispositivos que ya usas no se ven afectados.\n\nSi has sido tú, espera un poco o restablece tu contraseña (elige «¿Has olvidado la contraseña?» en la pantalla de inicio de sesión).\n\nSi no, tu contraseña no ha cambiado, pero conviene que elijas una nueva que no uses en ningún otro sitio.\n\nEl equipo de Hevalo',

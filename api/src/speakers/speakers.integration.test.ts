@@ -135,7 +135,7 @@ describe.skipIf(!DATABASE_URL)('speaking characters (integration)', () => {
     userIds.push(id);
     await pool.query(`UPDATE users SET roles = $2 WHERE id = $1`, [id, roles]);
     const token = res.json().tokens.accessToken as string;
-    if (roles !== '{}') await pass2fa(app, token);
+    if (roles !== '{}') await pass2fa(app, token, '10.96.0.9');
     return token;
   }
 
@@ -261,7 +261,7 @@ describe.skipIf(!DATABASE_URL)('speaking characters (integration)', () => {
       expect(decodeLipsync(res.json().lipsync).durationMs).toBe(durationOf(pcm));
 
       // the studio's list says so, without the timeline itself
-      const list = await app.inject({ method: 'GET', url: '/admin/lesson-audio', headers: { authorization: `Bearer ${editor}` } });
+      const list = await app.inject({ method: 'GET', url: '/admin/lesson-audio', headers: { authorization: `Bearer ${editor}` }, remoteAddress: '10.96.0.9' });
       const item = (list.json().items as Array<Record<string, unknown>>).find((i) => i.key === lessonAudioKey(T.listening));
       expect(item).toMatchObject({ recorded: true, speaker: 'xezo', hasLipsync: true });
       expect(item).not.toHaveProperty('lipsync');
@@ -321,7 +321,7 @@ describe.skipIf(!DATABASE_URL)('speaking characters (integration)', () => {
       // a second sound, recorded with no character
       expect((await putLetter(LETTERS[1]!, wav(speech([300], 0.2)))).json()).toMatchObject({ speaker: null, lipsync: null });
 
-      const list = await app.inject({ method: 'GET', url: '/admin/alphabet/audio', headers: { authorization: `Bearer ${editor}` } });
+      const list = await app.inject({ method: 'GET', url: '/admin/alphabet/audio', headers: { authorization: `Bearer ${editor}` }, remoteAddress: '10.96.0.9' });
       const recordings = list.json().recordings as Array<Record<string, unknown>>;
       expect(recordings.find((r) => r.key === LETTERS[0])).toMatchObject({ speaker: 'hevalo', hasLipsync: true });
       expect(recordings.find((r) => r.key === LETTERS[1])).toMatchObject({ speaker: null, hasLipsync: false });
@@ -618,7 +618,7 @@ describe.skipIf(!DATABASE_URL)('speaking characters (integration)', () => {
 
         // never stored: the studio still sees a recording whose timeline is to be made
         expect((await row(key)).lipsync).toBeNull();
-        const studio = await app.inject({ method: 'GET', url: '/admin/lesson-audio', headers: { authorization: `Bearer ${editor}` } });
+        const studio = await app.inject({ method: 'GET', url: '/admin/lesson-audio', headers: { authorization: `Bearer ${editor}` }, remoteAddress: '10.96.0.9' });
         expect((studio.json().items as Array<Record<string, unknown>>).find((i) => i.key === key)).toMatchObject({ hasLipsync: false });
       } finally {
         expect((await patch('lesson', key, { lipsync: stored })).statusCode).toBe(200);

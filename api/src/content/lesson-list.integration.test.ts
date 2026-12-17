@@ -103,8 +103,8 @@ describe.skipIf(!DATABASE_URL)('admin lesson list (integration)', () => {
 
     editorTok = await account('ed', '{content_editor}', '10.81.0.1');
     supportTok = await account('sp', '{support}', '10.81.0.2');
-    await pass2fa(app, editorTok);
-    await pass2fa(app, supportTok);
+    await pass2fa(app, editorTok, '10.81.0.9');
+    await pass2fa(app, supportTok, '10.81.0.9');
   });
 
   afterAll(async () => {

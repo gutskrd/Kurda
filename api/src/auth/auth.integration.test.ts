@@ -198,23 +198,23 @@ describe.skipIf(!DATABASE_URL)('POST /auth/register (integration)', () => {
       expect(afterRevoke.statusCode).toBe(401);
     });
 
+    const onDevice = (refreshToken: string, device: string, ip: string) =>
+      app.inject({ method: 'POST', url: '/auth/refresh', payload: { refreshToken }, headers: { 'x-device-id': device }, remoteAddress: ip });
+
+    async function deviceTokens(name: string, device: string, ip: string) {
+      const res = await app.inject({
+        method: 'POST',
+        url: '/auth/register',
+        payload: { acceptTerms: true, birthYear: 1990, birthMonth: 6, email: email(name), username: uname(name), password: 'a-strong-password1' },
+        headers: { 'x-device-id': device },
+        remoteAddress: ip,
+      });
+      expect(res.statusCode).toBe(201);
+      return res.json().tokens as { accessToken: string; refreshToken: string };
+    }
+
     // One browser's tabs share a session and can refresh it together; the loser must not sign everyone out.
     describe('a refresh racing another from the same device', () => {
-      const onDevice = (refreshToken: string, device: string, ip: string) =>
-        app.inject({ method: 'POST', url: '/auth/refresh', payload: { refreshToken }, headers: { 'x-device-id': device }, remoteAddress: ip });
-
-      async function deviceTokens(name: string, device: string, ip: string) {
-        const res = await app.inject({
-          method: 'POST',
-          url: '/auth/register',
-          payload: { acceptTerms: true, birthYear: 1990, birthMonth: 6, email: email(name), username: uname(name), password: 'a-strong-password1' },
-          headers: { 'x-device-id': device },
-          remoteAddress: ip,
-        });
-        expect(res.statusCode).toBe(201);
-        return res.json().tokens as { accessToken: string; refreshToken: string };
-      }
-
       it('is refused without ending the session', async () => {
         const device = `race-${suffix}-a`;
         const t0 = await deviceTokens('racea', device, '10.3.1.1');
@@ -263,6 +263,47 @@ describe.skipIf(!DATABASE_URL)('POST /auth/register (integration)', () => {
         const late = await onDevice(t0.refreshToken, device, '10.3.1.5');
         expect(late.json().code).toBe('REFRESH_REUSED');
         expect((await onDevice(won.json().refreshToken, device, '10.3.1.5')).statusCode).toBe(401);
+      });
+    });
+
+    // A copied session key is worth nothing off the device it was made on.
+    describe('a session bound to its device', () => {
+      const movedFor = async (refreshToken: string) =>
+        (
+          await pool.query(
+            `SELECT count(*)::int AS n FROM security_events WHERE kind = 'session.moved'
+               AND user_id = (SELECT user_id FROM refresh_tokens WHERE token_hash = encode(digest($1, 'sha256'), 'hex'))`,
+            [refreshToken],
+          )
+        ).rows[0].n as number;
+
+      it('ends the session when its key turns up on another device', async () => {
+        const device = `bound-${suffix}-a`;
+        const t0 = await deviceTokens('bounda', device, '10.3.2.1');
+        const thief = await onDevice(t0.refreshToken, `copied-${suffix}`, '10.3.2.2');
+        expect(thief.statusCode).toBe(401);
+        expect(thief.json().code).toBe('INVALID_REFRESH');
+        expect(await movedFor(t0.refreshToken)).toBe(1);
+        // the owner's own device is signed out too, since nobody can tell which copy is the real one
+        expect((await onDevice(t0.refreshToken, device, '10.3.2.1')).statusCode).toBe(401);
+      });
+
+      it('refuses a refresh that names no device, and keeps the session', async () => {
+        const device = `bound-${suffix}-b`;
+        const t0 = await deviceTokens('boundb', device, '10.3.2.3');
+        const bare = await refresh(t0.refreshToken, '10.3.2.4');
+        expect(bare.statusCode).toBe(401);
+        expect(bare.json().code).toBe('INVALID_REFRESH');
+        expect(await movedFor(t0.refreshToken)).toBe(0);
+        expect((await onDevice(t0.refreshToken, device, '10.3.2.3')).statusCode).toBe(200);
+      });
+
+      it('gives a session opened without a device the first one that refreshes it', async () => {
+        const t0 = await freshTokens('boundc', '10.3.2.5');
+        const first = await onDevice(t0.refreshToken, `bound-${suffix}-c`, '10.3.2.5');
+        expect(first.statusCode).toBe(200);
+        const elsewhere = await onDevice(first.json().refreshToken, `copied-${suffix}-c`, '10.3.2.6');
+        expect(elsewhere.json().code).toBe('INVALID_REFRESH');
       });
     });
 

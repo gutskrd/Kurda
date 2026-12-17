@@ -79,15 +79,18 @@ describe.skipIf(!DATABASE_URL)('hostile input (integration)', () => {
     await activate(app, pool, res);
     return { id: res.json().user.id, token: res.json().tokens.accessToken };
   }
+  /** The console's code holds only in the neighbourhood it was entered in, so the admin stays in one. */
+  const ADMIN_IP = '10.113.250.1';
+  const from = (as: string | null) => (as && as === adminToken ? ADMIN_IP : nextIp());
   const get = (url: string, as = token) =>
-    app.inject({ method: 'GET', url, headers: { authorization: `Bearer ${as}` }, remoteAddress: nextIp() });
+    app.inject({ method: 'GET', url, headers: { authorization: `Bearer ${as}` }, remoteAddress: from(as) });
   const post = (url: string, payload: unknown, as: string | null = token) =>
     app.inject({
       method: 'POST',
       url,
       headers: as ? { authorization: `Bearer ${as}` } : {},
       payload: payload as object,
-      remoteAddress: nextIp(),
+      remoteAddress: from(as),
     });
 
   /** No 500, nothing from the database, and nothing of the other account's, outside staff tools, whose user list shows addresses by design. */
@@ -108,7 +111,7 @@ describe.skipIf(!DATABASE_URL)('hostile input (integration)', () => {
     await makeUser('lkxu');
     const admin = await makeUser('injadm');
     await pool.query(`UPDATE users SET roles = '{admin,superadmin}' WHERE id = $1`, [admin.id]);
-    await pass2fa(app, admin.token, nextIp());
+    await pass2fa(app, admin.token, ADMIN_IP);
     adminToken = admin.token;
 
     // two words whose English differs only where a wildcard would stand

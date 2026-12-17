@@ -38,7 +38,7 @@ describe.skipIf(!DATABASE_URL)('recordings with no character (integration)', () 
     await activate(app, pool, res);
     await pool.query(`UPDATE users SET roles = $2 WHERE id = $1`, [res.json().user.id, roles]);
     const token = res.json().tokens.accessToken as string;
-    if (roles !== '{}') await pass2fa(app, token);
+    if (roles !== '{}') await pass2fa(app, token, '10.97.0.2');
     return token;
   }
 

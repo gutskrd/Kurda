@@ -131,7 +131,7 @@ describe.skipIf(!DATABASE_URL)('staff powers over the content of others (integra
   });
 
   it('lets the same staff account act once its session has entered the console code', async () => {
-    await pass2fa(app, staff.token, '10.186.0.3');
+    await pass2fa(app, staff.token, '10.186.0.9');
     const c = await memberContent();
     expect((await call(staff.token, 'PATCH', `/library/posts/${c.post}`, { language: 'ckb' })).statusCode).toBe(200);
     expect((await call(staff.token, 'DELETE', `/library/comments/${c.comment}`)).statusCode).toBe(200);
@@ -144,7 +144,7 @@ describe.skipIf(!DATABASE_URL)('staff powers over the content of others (integra
   it('puts every staff action on a member’s content in the audit log, and none on its own', async () => {
     const auditor = await register('spaudit', '10.186.0.5');
     await pool.query(`UPDATE users SET roles = '{admin}' WHERE id = $1`, [auditor.id]);
-    await pass2fa(app, auditor.token, '10.186.0.6');
+    await pass2fa(app, auditor.token, '10.186.0.9');
     const own = (
       await pool.query<{ id: string }>(
         `INSERT INTO library_posts (author_id, author_role, type, title, body, status, published_at)

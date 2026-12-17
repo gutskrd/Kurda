@@ -513,10 +513,10 @@ describe.skipIf(!DATABASE_URL)('app feedback (integration)', () => {
     beforeAll(async () => {
       admin = await register('fbAdmin');
       await pool.query(`UPDATE users SET roles = '{moderator}' WHERE id = $1`, [admin.id]);
-      await pass2fa(app, admin.token, '10.156.210.1');
+      await pass2fa(app, admin.token, '10.156.200.1');
       support = await register('fbSupport');
       await pool.query(`UPDATE users SET roles = '{support}' WHERE id = $1`, [support.id]);
-      await pass2fa(app, support.token, '10.156.210.2');
+      await pass2fa(app, support.token, '10.156.200.1');
 
       player = await register('fbPlayer');
       const answers = [
@@ -650,7 +650,7 @@ describe.skipIf(!DATABASE_URL)('app feedback (integration)', () => {
 
       const editor = await register('fbEditor');
       await pool.query(`UPDATE users SET roles = '{content_editor}' WHERE id = $1`, [editor.id]);
-      await pass2fa(app, editor.token, '10.156.210.3');
+      await pass2fa(app, editor.token, '10.156.200.1');
       expect((await call('GET', '/admin/feedback', editor)).statusCode).toBe(403);
       expect((await call('GET', '/admin/feedback', player)).statusCode).toBe(404);
       expect((await call('PATCH', `/admin/feedback/${ids[1]}`, player, { status: 'read' })).statusCode).toBe(404);

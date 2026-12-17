@@ -36,7 +36,8 @@ describe.skipIf(!DATABASE_URL)('the content editor role (integration)', () => {
     userIds.push(id);
     await pool.query(`UPDATE users SET roles = $2 WHERE id = $1`, [id, roles]);
     const token = res.json().tokens.accessToken as string;
-    if (roles !== '{}') await pass2fa(app, token);
+    // the console is used from the address these calls come from, the test default
+    if (roles !== '{}') await pass2fa(app, token, '127.0.0.1');
     return { token, id };
   }
 
@@ -81,7 +82,7 @@ describe.skipIf(!DATABASE_URL)('the content editor role (integration)', () => {
     );
     expect(history.rows).toEqual([{ action: 'role_grant', reason: 'Records Hamo’s part', meta: expect.objectContaining({ role: 'content_editor' }) }]);
     // staff now: their own sign-in code first, then the studio
-    await pass2fa(app, voice);
+    await pass2fa(app, voice, '127.0.0.1');
     expect((await studio(voice)).statusCode).toBe(200);
     // asked again, nothing changes and nothing more is written
     expect((await set(voiceId, true)).statusCode).toBe(200);

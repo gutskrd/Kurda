@@ -5,7 +5,8 @@ import { pass2fa } from './admin-2fa.js';
 
 /**
  * People for the moderation suites: confirmed accounts with tokens, and admins through the real 2FA flow. Each request
- * gets its own address from the suite's range, so per-address limits never decide an outcome.
+ * gets its own address from the suite's range, so per-address limits never decide an outcome; staff stay in one /24 of
+ * it, since the console's code holds only in the neighbourhood it was entered in.
  */
 export interface Person {
   id: string;
@@ -21,6 +22,10 @@ export function moderationKit(app: () => FastifyInstance, pool: () => pg.Pool, p
     seq++;
     return `10.${net}.${Math.floor(seq / 250) % 250}.${(seq % 250) + 1}`;
   };
+  // the rotating addresses above never reach a third octet of 250, which is the staff's own
+  const staff = new Set<string>();
+  let staffSeq = 0;
+  const staffIp = (): string => `10.${net}.250.${(staffSeq++ % 250) + 1}`;
   const suffix = Date.now().toString(36).slice(-6) + Math.random().toString(36).slice(2, 5);
 
   async function person(tag: string, birth: { birthYear: number; birthMonth: number } = { birthYear: 1990, birthMonth: 6 }): Promise<Person> {
@@ -41,7 +46,8 @@ export function moderationKit(app: () => FastifyInstance, pool: () => pg.Pool, p
   async function admin(tag: string, roles: string[]): Promise<Person> {
     const p = await person(tag);
     await pool().query(`UPDATE users SET roles = $2 WHERE id = $1`, [p.id, roles]);
-    await pass2fa(app(), p.token, ip());
+    await pass2fa(app(), p.token, staffIp());
+    staff.add(p.token);
     return p;
   }
 
@@ -56,7 +62,7 @@ export function moderationKit(app: () => FastifyInstance, pool: () => pg.Pool, p
       url,
       payload: payload as object | undefined,
       headers: token ? { authorization: `Bearer ${token}` } : {},
-      remoteAddress: ip(),
+      remoteAddress: token && staff.has(token) ? staffIp() : ip(),
     });
   }
 

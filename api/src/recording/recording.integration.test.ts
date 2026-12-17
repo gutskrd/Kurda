@@ -118,12 +118,12 @@ describe.skipIf(!DATABASE_URL)('recording by person (integration)', () => {
     userIds.push(userId);
     await pool.query(`UPDATE users SET roles = $2 WHERE id = $1`, [userId, roles]);
     const token = res.json().tokens.accessToken as string;
-    if (roles !== '{}') await pass2fa(app, token);
+    if (roles !== '{}') await pass2fa(app, token, '10.97.0.9');
     return { token, userId };
   }
 
-  const get = (token: string, url: string) => app.inject({ method: 'GET', url, headers: { authorization: `Bearer ${token}` } });
-  const put = (token: string, url: string, payload: unknown) => app.inject({ method: 'PUT', url, payload: payload as never, headers: { authorization: `Bearer ${token}` } });
+  const get = (token: string, url: string) => app.inject({ method: 'GET', url, headers: { authorization: `Bearer ${token}` }, remoteAddress: '10.97.0.9' });
+  const put = (token: string, url: string, payload: unknown) => app.inject({ method: 'PUT', url, payload: payload as never, headers: { authorization: `Bearer ${token}` }, remoteAddress: '10.97.0.9' });
   const record = (token: string, text: string, query = '', seed = 1) =>
     app.inject({
       method: 'PUT',
@@ -172,7 +172,7 @@ describe.skipIf(!DATABASE_URL)('recording by person (integration)', () => {
     expect((await put(owner, `/admin/users/${actorId}/voice-actor`, { on: true, reason: 'Records Xezo' })).statusCode).toBe(200);
     expect((await put(owner, `/admin/users/${actorId}/voices`, { voices: ['xezo'], reason: 'Records Xezo' })).statusCode).toBe(200);
     actor = voice.token;
-    await pass2fa(app, actor);
+    await pass2fa(app, actor, '10.97.0.9');
   });
 
   afterAll(async () => {
@@ -255,7 +255,7 @@ describe.skipIf(!DATABASE_URL)('recording by person (integration)', () => {
     expect((await get(actor, '/admin/recording/people/hamo')).json().code).toBe('NOT_YOUR_VOICE');
     // the studio's list, a removal and every other page stay closed
     expect((await get(actor, '/admin/lesson-audio')).statusCode).toBe(403);
-    expect((await app.inject({ method: 'DELETE', url: `/admin/lesson-audio?key=${encodeURIComponent(hamoLine)}`, headers: { authorization: `Bearer ${actor}` } })).statusCode).toBe(403);
+    expect((await app.inject({ method: 'DELETE', url: `/admin/lesson-audio?key=${encodeURIComponent(hamoLine)}`, headers: { authorization: `Bearer ${actor}` }, remoteAddress: '10.97.0.9' })).statusCode).toBe(403);
     expect((await get(actor, '/admin/users')).statusCode).toBe(403);
     expect((await get(actor, '/admin/content/lessons')).statusCode).toBe(403);
     expect((await put(actor, `/admin/users/${actorId}/voices`, { voices: ['hamo'], reason: 'x' })).statusCode).toBe(403);
@@ -284,6 +284,7 @@ describe.skipIf(!DATABASE_URL)('recording by person (integration)', () => {
       url: `/admin/alphabet/audio?key=${encodeURIComponent('kmr:sound:a')}`,
       headers: { authorization: `Bearer ${actor}`, 'content-type': 'audio/wav' },
       payload: wav(1, 5),
+      remoteAddress: '10.97.0.9',
     });
     expect(letter.json().code).toBe('NOT_YOUR_LINE');
     const done = await allLines(actor, 'xezo', '&status=done');
@@ -322,7 +323,7 @@ describe.skipIf(!DATABASE_URL)('recording by person (integration)', () => {
     const studio = (await get(editor, '/admin/lesson-audio')).json().items as Array<{ key: string }>;
     expect(studio.some((i) => i.key === reactionKey(cheer))).toBe(false);
     // and a removal is heard at once too
-    const gone = await app.inject({ method: 'DELETE', url: `/admin/lesson-audio?key=${encodeURIComponent(reactionKey(cheer))}`, headers: { authorization: `Bearer ${editor}` } });
+    const gone = await app.inject({ method: 'DELETE', url: `/admin/lesson-audio?key=${encodeURIComponent(reactionKey(cheer))}`, headers: { authorization: `Bearer ${editor}` }, remoteAddress: '10.97.0.9' });
     expect(gone.statusCode, gone.body).toBe(200);
     expect((await heard()).some((t) => t.character === 'hevalo' && t.id === 'run-3-1')).toBe(false);
   });

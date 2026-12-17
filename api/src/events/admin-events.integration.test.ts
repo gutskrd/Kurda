@@ -50,7 +50,7 @@ describe.skipIf(!DATABASE_URL)('admin events (integration)', () => {
     userId = r.json().user.id;
     token = r.json().tokens.accessToken;
     await pool.query(`UPDATE users SET roles = '{admin}' WHERE id = $1`, [userId]);
-    await pass2fa(app, token);
+    await pass2fa(app, token, '10.82.0.9');
   });
 
   afterAll(async () => {

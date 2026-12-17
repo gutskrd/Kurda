@@ -133,6 +133,13 @@ export const SECURITY_EVENTS = {
     meaning: `A session key that had already been replaced came back, which can mean it was copied. Every session it belonged to was ended. ${IF_NOT_YOU}`,
     staffEscalates: true,
   },
+  'session.moved': {
+    severity: 'warning',
+    category: 'account',
+    title: 'A session key was used on another device',
+    meaning: `A session key came back from a device other than the one it was made on, which can mean it was copied. The session was ended and the owner was emailed. ${IF_NOT_YOU}`,
+    staffEscalates: true,
+  },
   'password.changed': {
     severity: 'notice',
     category: 'account',

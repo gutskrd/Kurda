@@ -207,7 +207,7 @@ export class AuthService {
    */
   private async securityNotice(
     user: { id: string; email: string | null; username: string; locale?: string },
-    template: 'new-sign-in' | 'sign-in-attempts' | 'password-changed',
+    template: 'new-sign-in' | 'sign-in-attempts' | 'session-ended' | 'password-changed',
     daily: boolean,
   ): Promise<void> {
     // a guest has no address to send it to (and nothing of these can happen to one)
@@ -910,6 +910,10 @@ export class AuthService {
       // later one is refused without ending the session and the app carries on with the tokens the first one got. From
       // any other device, or later, it is reuse.
       const sameDevice = !!from.deviceId && !!row.device_hash && sessionDeviceHash(this.config, row.user_id, from.deviceId) === row.device_hash;
+      // A session opened by an app that sent no id has no device yet; it takes the first one that refreshes it. A session
+      // that has one is refused to a refresh naming no device, and ended by one naming another.
+      const unnamed = !!row.device_hash && !from.deviceId;
+      const otherDevice = !!row.device_hash && !!from.deviceId && !sameDevice;
       if (sameDevice && row.replaced_by && row.revoked_at && Date.now() - new Date(row.revoked_at).getTime() < REFRESH_RACE_MS) {
         await client.query('ROLLBACK');
         throw new AppError('REFRESH_RACED', 401, 'refresh token was just rotated');
@@ -925,6 +929,8 @@ export class AuthService {
         await client.query('COMMIT');
         letGo();
         await this.deps.security?.record('session.reused', { userId: row.user_id, details: { sessionEnded: true } });
+        // From its own device this is usually an answer the app never received; from anywhere else it was copied.
+        if (owner && otherDevice && owner.kind !== 'child') await this.securityNotice(owner, 'session-ended', true);
         throw new AppError('REFRESH_REUSED', 401, 'refresh token reuse detected; session revoked');
       }
 
@@ -941,11 +947,21 @@ export class AuthService {
         await client.query('ROLLBACK');
         throw new AppError('INVALID_REFRESH', 401, 'invalid refresh token');
       }
-      // A child's session is bound to the phone it was opened on (family/sessions.ts): from anywhere else it ends.
+      // A session is bound to the device it was opened on: its key turning up anywhere else was copied, so the session
+      // ends and the owner is told. A child's session must have its phone from the start (family/sessions.ts).
       const child = user.kind === 'child';
-      if (child && (!from.deviceId || !row.device_hash || sessionDeviceHash(this.config, user.id, from.deviceId) !== row.device_hash)) {
+      if (unnamed) {
+        await client.query('ROLLBACK');
+        throw new AppError('INVALID_REFRESH', 401, 'invalid refresh token');
+      }
+      if (otherDevice || (child && !row.device_hash)) {
         await client.query(`UPDATE refresh_tokens SET revoked_at = now() WHERE family_id = $1 AND revoked_at IS NULL`, [row.family_id]);
         await client.query('COMMIT');
+        letGo();
+        if (!child) {
+          await this.deps.security?.record('session.moved', { userId: user.id, details: { sessionEnded: true } });
+          await this.securityNotice(user, 'session-ended', true);
+        }
         throw new AppError('INVALID_REFRESH', 401, 'invalid refresh token');
       }
 

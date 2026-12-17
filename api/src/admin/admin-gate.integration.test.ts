@@ -39,13 +39,13 @@ describe.skipIf(!DATABASE_URL)('admin 2FA gate (integration)', () => {
     return { id: res.json().user.id, token: res.json().tokens.accessToken };
   }
 
-  const call = (method: 'GET' | 'POST', url: string, token: string, payload?: unknown) =>
+  const call = (method: 'GET' | 'POST', url: string, token: string, payload?: unknown, ip = '10.99.7.7') =>
     app.inject({
       method,
       url,
       headers: { authorization: `Bearer ${token}` },
       payload: payload as object,
-      remoteAddress: '10.99.7.7',
+      remoteAddress: ip,
     });
 
   /** Enroll and confirm, returning the secret so later codes can be generated. */
@@ -155,6 +155,23 @@ describe.skipIf(!DATABASE_URL)('admin 2FA gate (integration)', () => {
     const verified = await call('POST', '/admin/auth/verify', adminToken, { code: totpCode(secret, Date.now() + 30_000) });
     expect(verified.statusCode).toBe(200);
     expect((await call('GET', '/admin/economy/supply?currency=zer', adminToken)).statusCode).toBe(200);
+
+    // the code holds only in the neighbourhood it was entered in, so the same session relayed from elsewhere is asked again
+    const elsewhere = '10.98.7.7';
+    // a new address on the same /24, as a phone's carrier hands out, keeps it
+    expect((await call('GET', '/admin/economy/supply?currency=zer', adminToken, undefined, '10.99.7.200')).statusCode).toBe(200);
+    const moved = await call('GET', '/admin/economy/supply?currency=zer', adminToken, undefined, elsewhere);
+    expect(moved.statusCode).toBe(403);
+    expect(moved.json().code).toBe('TOTP_REQUIRED');
+    expect((await call('GET', '/admin/session', adminToken, undefined, elsewhere)).json()).toMatchObject({ needsVerification: true });
+    expect((await call('GET', '/admin/economy/supply?currency=zer', adminToken)).statusCode).toBe(200);
+
+    // a code entered there moves it: the network it left is asked next (the used step is cleared so one code can serve)
+    await pool.query(`UPDATE admin_totp SET last_used_step = NULL WHERE user_id = $1`, [adminId]);
+    const there = await call('POST', '/admin/auth/verify', adminToken, { code: totpCode(secret, Date.now() + 30_000) }, elsewhere);
+    expect(there.statusCode).toBe(200);
+    expect((await call('GET', '/admin/economy/supply?currency=zer', adminToken, undefined, elsewhere)).statusCode).toBe(200);
+    expect((await call('GET', '/admin/economy/supply?currency=zer', adminToken)).json().code).toBe('TOTP_REQUIRED');
   });
 
   it('verification is per login session, not per account', async () => {

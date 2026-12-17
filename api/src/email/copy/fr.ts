@@ -66,6 +66,10 @@ export const fr: EmailLanguage = {
       subject: 'Nouvelle connexion à ton compte Hevalo',
       text: 'Bonjour {username},\n\nNous avons remarqué une nouvelle connexion à ton compte Hevalo, depuis un appareil sur lequel il n’avait encore jamais été utilisé ({time}).\n\nSi c’était toi, tu n’as rien à faire.\n\nSinon, réinitialise ton mot de passe tout de suite (choisis « Mot de passe oublié ? » sur l’écran de connexion). Cela te déconnecte de tous tes appareils.\n\nL’équipe Hevalo',
     },
+    'session-ended': {
+      subject: 'Pour protéger ton compte, nous avons déconnecté un de tes appareils',
+      text: 'Bonjour {username},\n\nLa connexion Hevalo d’un de tes appareils a été utilisée depuis un autre appareil ({time}). Cela peut vouloir dire que quelqu’un l’a copiée : nous avons donc déconnecté cet appareil pour protéger ton compte.\n\nSi c’était toi, reconnecte-toi simplement.\n\nSinon, réinitialise ton mot de passe tout de suite (choisis « Mot de passe oublié ? » sur l’écran de connexion). Cela te déconnecte de tous tes appareils.\n\nL’équipe Hevalo',
+    },
     'sign-in-attempts': {
       subject: 'Nombreuses tentatives de connexion échouées sur ton compte Hevalo',
       text: 'Bonjour {username},\n\nQuelqu’un a essayé plusieurs mots de passe erronés sur ton compte Hevalo. Nous avons donc suspendu pour un moment les connexions depuis de nouveaux appareils ({time}). Les appareils que tu utilises déjà ne sont pas concernés.\n\nSi c’était toi, patiente un peu ou réinitialise ton mot de passe (choisis « Mot de passe oublié ? » sur l’écran de connexion).\n\nSinon, ton mot de passe n’a pas été modifié, mais il est conseillé d’en choisir un nouveau, que tu n’utilises nulle part ailleurs.\n\nL’équipe Hevalo',

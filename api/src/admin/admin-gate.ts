@@ -5,6 +5,7 @@ import { markStaffAction, type StaffContentTarget } from './audit-action.js';
 import type { AdminAccess } from './owner-access.js';
 import { isPrivileged } from './roles.js';
 import type { AdminTotpService } from './totp-service.js';
+import { consoleNetworkHashOf } from '../net/network-key.js';
 
 /**
  * Mandatory 2FA on every staff-only route, as one hook rather than per-route guards, because a per-route guard fails
@@ -62,7 +63,7 @@ async function staffCleared(app: FastifyInstance, req: FastifyRequest): Promise<
   const gate = clearance.get(app);
   if (!gate || !req.user || !isPrivileged(req.user.roles)) return false;
   if (!(await gate.access.allows(req.user.id))) return false;
-  const state = await gate.totp.state(req.user.id, req.user.familyId);
+  const state = await gate.totp.state(req.user.id, req.user.familyId, consoleNetworkHashOf(req.ip));
   return state.enrolled && state.verified;
 }
 
@@ -128,7 +129,7 @@ export function installAdminGate(app: FastifyInstance, totp: AdminTotpService, a
     // at what a non-admin would need to reach it.
     if (!req.user || !isPrivileged(req.user.roles)) return;
 
-    const state = await totp.state(req.user.id, req.user.familyId);
+    const state = await totp.state(req.user.id, req.user.familyId, consoleNetworkHashOf(req.ip));
     if (!state.enrolled) {
       await refuse(reply, req, 'TOTP_ENROLLMENT_REQUIRED', 'set up admin 2FA to continue');
       return;

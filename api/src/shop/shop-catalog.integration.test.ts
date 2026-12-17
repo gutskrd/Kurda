@@ -65,7 +65,7 @@ describe.skipIf(!DATABASE_URL)('shop catalog (integration)', () => {
     adminToken = admin.token;
     await pool.query(`UPDATE users SET roles = '{admin}' WHERE id = $1`, [admin.id]);
     // pricing the catalogue is staff surface; it needs a second factor
-    await pass2fa(app, adminToken);
+    await pass2fa(app, adminToken, '10.69.0.3');
 
     for (const body of [
       { sku: uniqueSku, name: 'Gold Frame', category: 'cosmetic', currency: 'zer', price: 100, isUnique: true },
