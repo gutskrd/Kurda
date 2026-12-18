@@ -48,7 +48,7 @@ PLAY
 
 KEEP GOING
 • A daily streak, weekly leagues and badges
-• A tree you plant and water with what your lessons earn
+• A garden you plant and grow with what your lessons earn
 • Daily quests and rewards to spend on your profile
 
 TOGETHER
@@ -333,11 +333,11 @@ serve every language until each has its own). They are in
 
 | # | Headline | What it shows | App Store, 1320 × 2868 | Google Play, 1080 × 1920 |
 |---|---|---|---|---|
-| 1 | Speak Kurdish with your family | a lesson's question answered ("Tu baş î?", "Are you well?"); Hevalo comes in from the edge under the apple bough and bites the apple, as on the lesson road; the badge "Free · No ads" | `ios-01-lesson.jpg` | `play-01-lesson.jpg` |
+| 1 | Speak Kurdish with your family | a lesson's question answered ("Tu çawa yî?", "How are you?"); Hevalo comes in from the edge under the apple bough and bites the apple, as on the lesson road; the badge "Free · No ads" | `ios-01-lesson.jpg` | `play-01-lesson.jpg` |
 | 2 | Chat with friends, in Kurdish | a chat with a friend in Kurdish, one message lifted out with the friend's ❤️; the road's pigeon comes down on its twig with a letter in its beak | `ios-02-chat.jpg` | `play-02-chat.jpg` |
-| 3 | A few minutes a day | Learn at chapter 3, with the streak, today's XP and the Zêr lifted out; Hamo comes in with his tea tray, one sugar cube too many in the air over the glass | `ios-03-road.jpg` | `play-03-road.jpg` |
-| 4 | Word games with friends | Games, with the Peyvok stamp lifted out, perforated edges and all | `ios-04-games.jpg` | `play-04-games.jpg` |
-| 5 | Grow a tree as you learn | My tree: a grown pomegranate in summer, painted as the app now paints its trees | `ios-05-tree.jpg` | `play-05-tree.jpg` |
+| 3 | A few minutes a day | Learn at chapter 3, with the streak, today's goal, the gems and the Zêr lifted out; Hamo comes in with his tea tray, one sugar cube too many in the air over the glass | `ios-03-road.jpg` | `play-03-road.jpg` |
+| 4 | Word games with friends | Games: the ring of game stamps turned to Peyvok, with Solo and With friends under it; the Peyvok stamp lifted out, perforated edges and all | `ios-04-games.jpg` | `play-04-games.jpg` |
+| 5 | Grow a garden as you learn | the garden on its hill above the clouds: the pomegranate, almond and apple trees, the well, beehive and flower beds, the tea rug with a tortoise come to visit, and gems and water ready to pick up | `ios-05-garden.jpg` | `play-05-garden.jpg` |
 | 6 | Kurmancî and Soranî alphabets | both alphabets, two phones crossed; Xezo peeks up from the corner with a wink and her slate of ê, ç and ş | `ios-06-alphabet.jpg` | `play-06-alphabet.jpg` |
 
 Google Play also takes the feature graphic, `play-feature-graphic.jpg`

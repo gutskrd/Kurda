@@ -9,7 +9,7 @@ export const COPY = {
       chat: 'Chat with friends, in Kurdish',
       road: 'A few minutes a day',
       games: 'Word games with friends',
-      tree: 'Grow a tree as you learn',
+      garden: 'Grow a garden as you learn',
       alphabet: 'Kurmancî and Soranî alphabets',
     },
     badge: 'Free · No ads',

@@ -136,7 +136,7 @@ already through it.
 
 - [ ] **Demo account 1**: an adult account (a birth month that makes it
       18 or over), email confirmed, with at least one friend, one group, a few
-      posts in its feed, a letter on its window, a tree planted, and some Zêr
+      posts in its feed, a letter on its window, a garden with something growing, and some Zêr
       to spend in the shop. Sign in with it on a phone once before submitting.
 - [ ] **Demo account 2**: the friend, so that chat, gifts and a game against a
       person can be tried. Put both sign-ins in the notes, never in this

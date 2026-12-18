@@ -249,7 +249,9 @@ describe.skipIf(!DATABASE_URL)('badges (integration)', () => {
       expect(await tierOf(p.id, 'bekemasi')).toBe(1);
       // told, and waiting to be celebrated (with Rêwî: this one-lesson course is a whole unit)
       expect(recorded.length).toBeGreaterThan(before);
-      expect((await badges.unseen(p.id)).map((u) => u.key).sort()).toEqual(['bekemasi', 'rewi']);
+      // Dated event badges follow the calendar (Yalda Night is earned by learning on 18–24 December), so they stay out of it.
+      const unseen = (await badges.unseen(p.id)).map((u) => u.key).filter((k) => badgeDef(k)?.family !== 'events');
+      expect(unseen.sort()).toEqual(['bekemasi', 'rewi']);
     });
   });
 
