@@ -68,3 +68,25 @@ describe('asking a parent', () => {
     expect(screen.getByTestId('ask-parent-code')).toBeTruthy();
   });
 });
+
+describe('a country that sets the age higher', () => {
+  const fill = (text: string, age: number) => text.replace('{age}', String(age));
+
+  it('names the age, and keeps the parent’s way in where a child profile covers the years between', () => {
+    renderWithProviders(<AgeStopScreen kind="refused" line={{ minimumAge: 14, parentMakes: true }} />);
+    expect(screen.getByText(en['age.parent.title'])).toBeTruthy();
+    expect(screen.getByText(fill(en['age.here.refusedParent'], 14))).toBeTruthy();
+    expect(screen.getByText(en['age.parent.step.signIn'])).toBeTruthy();
+    expect(screen.getByTestId('ask-parent-share')).toBeTruthy();
+  });
+
+  it('says only the age where no child profile covers it, with no steps, share or code', () => {
+    renderWithProviders(<AgeStopScreen kind="refused" line={{ minimumAge: 18, parentMakes: false }} />);
+    expect(screen.getByText(en['age.here.title'])).toBeTruthy();
+    expect(screen.getByText(fill(en['age.here.refused'], 18))).toBeTruthy();
+    expect(screen.queryByText(en['age.parent.step.signIn'])).toBeNull();
+    expect(screen.queryByTestId('ask-parent-share')).toBeNull();
+    expect(screen.queryByTestId('ask-parent-code')).toBeNull();
+    expect(screen.getByText(en['age.parent.nothingKept'])).toBeTruthy();
+  });
+});

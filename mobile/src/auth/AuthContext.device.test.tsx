@@ -116,7 +116,7 @@ describe('signing in from this device', () => {
     expect(Object.keys(sent[1]!)).not.toContain('fullName');
   });
 
-  it('hands the form the refusal’s code with its sentence', async () => {
+  it('hands the form the refusal’s code with its sentence and its details', async () => {
     stubFetch(() => json(403, { code: 'CAPTCHA_REQUIRED', message: 'complete the challenge to sign in', details: { captchaRequired: true, reason: 'attempts' } }));
     const { result } = renderHook(() => useAuth(), { wrapper: wrapperWith(new MemoryTokenStorage()) });
     await waitFor(() => expect(result.current.status).toBe('signedOut'));
@@ -127,6 +127,7 @@ describe('signing in from this device', () => {
     expect(failure).toEqual({
       code: 'CAPTCHA_REQUIRED',
       message: 'There have been several failed sign-in attempts. For your safety, wait a few minutes and try again, or reset your password.',
+      details: { captchaRequired: true, reason: 'attempts' },
     });
   });
 });

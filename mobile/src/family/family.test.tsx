@@ -6,7 +6,7 @@
  */
 import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { FamilyRole } from '@kurda/shared';
+import { childBirthYearChoices, type FamilyRole } from '@kurda/shared';
 import { describeError } from '../api/errors';
 import { fail, fakeClient, ok, testAuth } from '../reports/testing/auth';
 import { renderWithProviders } from '../reports/testing/harness';
@@ -227,6 +227,17 @@ describe('making a child’s profile', () => {
     fireEvent.click(screen.getByTestId('child-consent'));
     fireEvent.click(create);
     await waitFor(() => expect(client.calls.find((c) => c.method === 'POST')?.body).toMatchObject({ name: 'Rojîn', birthMonth: 3, avatar: 'default-03', consent: true }));
+  });
+
+  it('offers a year more where the country keeps the child profile to 13', () => {
+    testAuth.client = fakeClient({ 'GET /cosmetics/avatars': ok({ avatars: [] }) });
+    const lastYear = () => screen.getByTestId('child-years').lastElementChild!.textContent;
+    page('familyAddChild');
+    expect(lastYear()).toBe(String(childBirthYearChoices(new Date()).at(-1)));
+    cleanup();
+    testAuth.user = { ...ME, here: { country: 'KR', signupAge: 14, childProfileUntil: 14, social: null } };
+    page('familyAddChild');
+    expect(lastYear()).toBe(String(childBirthYearChoices(new Date(), 14).at(-1)));
   });
 
   it('turns the server’s refusals into the parent’s words', () => {

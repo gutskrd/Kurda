@@ -6,6 +6,7 @@ import { zodRoutes } from '../plugins/zod-provider.js';
 import { requireAuth } from '../plugins/auth.js';
 import type { GardenService } from './service.js';
 import type { GardenVisits } from './visits.js';
+import { requireOpenHere } from '../parental/supervision.js';
 
 const square = z.number().int().min(0).max(GARDEN_SIDE - 1);
 const thingId = z.string().uuid();
@@ -118,15 +119,15 @@ export function registerGardenRoutes(server: FastifyInstance, gardens: GardenSer
   });
 
   /** A friend's garden as the visitor sees it today (FriendGardenAnswer). 404 GARDEN_NOT_FOUND. */
-  app.get('/gardens/:id', { schema: { params: friendParams }, preHandler: requireAuth }, async (req) => visits.see(req.user!.id, req.params.id));
+  app.get('/gardens/:id', { schema: { params: friendParams }, preHandler: [requireAuth, requireOpenHere('friends')] }, async (req) => visits.see(req.user!.id, req.params.id));
 
   /** Leaves a warm word in a friend's garden. 400 GARDEN_REACTION_UNKNOWN, 404 GARDEN_NOT_FOUND. */
-  app.post('/gardens/:id/react', { schema: { params: friendParams, body: reactBody }, config: HAND, preHandler: requireAuth }, async (req) =>
+  app.post('/gardens/:id/react', { schema: { params: friendParams, body: reactBody }, config: HAND, preHandler: [requireAuth, requireOpenHere('friends')] }, async (req) =>
     visits.react(req.user!.id, req.params.id, req.body.reaction),
   );
 
   /** Waters a thirsty thing in a friend's garden. 404 GARDEN_NOT_FOUND, 409 GARDEN_NOT_THIRSTY, GARDEN_HELPED, GARDEN_HELPS_USED or GARDEN_HELPS_FULL. */
-  app.post('/gardens/:id/water', { schema: { params: friendParams, body: helpBody }, config: HAND, preHandler: requireAuth }, async (req) =>
+  app.post('/gardens/:id/water', { schema: { params: friendParams, body: helpBody }, config: HAND, preHandler: [requireAuth, requireOpenHere('friends')] }, async (req) =>
     visits.water(req.user!.id, req.params.id, req.body.u, req.body.v),
   );
 }

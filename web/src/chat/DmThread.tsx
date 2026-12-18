@@ -73,7 +73,7 @@ interface DmThreadProps {
 
 export function DmThread(props: DmThreadProps): React.JSX.Element {
   // A teen whose parent switched chats off cannot read them either, so the thread gives way to the calm line unread.
-  if (useParentalOff('chat')) return <ParentalOffPlace className={props.className} />;
+  if (useParentalOff('chat')) return <ParentalOffPlace control="chat" className={props.className} />;
   return <Thread {...props} />;
 }
 

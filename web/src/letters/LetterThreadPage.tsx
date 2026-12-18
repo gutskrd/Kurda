@@ -90,7 +90,7 @@ export function LetterThreadPage(): React.JSX.Element {
           <ChevronIcon size={16} className="letters-back-icon flip-rtl" />
           {t('letters.title')}
         </Link>
-        <ParentalOffPlace />
+        <ParentalOffPlace control="letters" />
       </div>
     );
   }

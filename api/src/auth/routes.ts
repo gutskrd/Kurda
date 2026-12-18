@@ -21,7 +21,7 @@ import { validatePassword, PASSWORD_ERROR_MESSAGE, PASSWORD_MIN, PASSWORD_MAX } 
 import { requireAuth } from '../plugins/auth.js';
 import { edgeCountry } from '../plugins/client-ip.js';
 import { sessionName } from './session-name.js';
-import { APP_LOCALE_CODES, isClosedRegion, REGION_UNAVAILABLE } from '@kurda/shared';
+import { APP_LOCALE_CODES, isClosedRegion, REGION_UNAVAILABLE, ruleCountry } from '@kurda/shared';
 import { safeTimeZone } from '../streaks/streak-logic.js';
 import { storableTimeZone } from '../streaks/time-zones.js';
 import { assertOldEnough, birthMonthSchema, birthYearSchema } from '../users/birth-month.js';
@@ -233,9 +233,9 @@ export function registerAuthRoutes(server: FastifyInstance, config: AppConfig, a
     async (req, reply) => {
       await assertOpenRegion(req);
       const body = req.body;
-      // first, so nothing about a child is checked, scored or stored: under 13,
-      // no account is made at all (COPPA)
-      assertOldEnough({ year: body.birthYear, month: body.birthMonth });
+      // first, so nothing about a child is checked, scored or stored: under 13, or
+      // under the age the country asks, no account is made at all (COPPA)
+      assertOldEnough({ year: body.birthYear, month: body.birthMonth }, ruleCountry(edgeCountry(req)));
       // full username policy (reserved names, structure, length) with a specific
       // reason; the DB citext unique index remains the case-insensitive authority.
       const uname = validateUsername(body.username);
@@ -327,7 +327,7 @@ export function registerAuthRoutes(server: FastifyInstance, config: AppConfig, a
       const body = req.body;
       // first, so nothing about a child is checked, scored or stored (COPPA);
       // the guest row stays as it was, with no birth month on it
-      assertOldEnough({ year: body.birthYear, month: body.birthMonth });
+      assertOldEnough({ year: body.birthYear, month: body.birthMonth }, ruleCountry(edgeCountry(req)));
       let username: string | undefined;
       if (body.username !== undefined) {
         const uname = validateUsername(body.username);

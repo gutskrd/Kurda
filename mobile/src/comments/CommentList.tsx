@@ -338,7 +338,7 @@ export function CommentComposer({
   if (held || postsOff) {
     return (
       <View onLayout={footBar} style={[styles.composerWrap, { paddingBottom: bottom }]}>
-        {held ? <HeldNotice style={styles.held} /> : <ParentalNote style={styles.held} />}
+        {held ? <HeldNotice style={styles.held} /> : <ParentalNote part="posts" style={styles.held} />}
       </View>
     );
   }

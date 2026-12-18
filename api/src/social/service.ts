@@ -1,6 +1,7 @@
 import type pg from 'pg';
 import {
   KURDISH_TAG_SKU,
+  closedHere,
   foldDiacritics,
   handleName,
   normalizeKurdish,
@@ -12,6 +13,7 @@ import {
   type ShowcaseBadge,
 } from '@kurda/shared';
 import { AppError } from '../plugins/errors.js';
+import { currentRequest } from '../security/context.js';
 import type { FriendService } from '../friends/service.js';
 import { premiumUntilSql, resolveAvatarUrl, wornSql } from '../cosmetics/access.js';
 import type { EquippedItem, PublicUrl } from '../cosmetics/access.js';
@@ -22,6 +24,7 @@ import { profileBadges } from '../badges/service.js';
 import {
   birthDateRequired,
   birthMonthOf,
+  closedHereSql,
   isBelowConsentAgeRow,
   isKnownAdultRow,
   isMinorRow,
@@ -270,6 +273,7 @@ export class SocialService {
       birth_month: number | null;
       guest: boolean;
       unavailable: boolean;
+      closed_here: boolean;
       streak: number;
       tier: string | null;
       frame_sku: string | null;
@@ -310,6 +314,7 @@ export class SocialService {
               u.last_seen_at, pl.plus_until AS premium_until, u.xp, u.profile_visibility, u.country,
               -- a child's profile is answered as a guest's is: nobody's but its own
               u.birth_year, u.birth_month, ${unseenByOthersSql('u')} AS guest, NOT ${availableSql('u')} AS unavailable,
+              ${closedHereSql('u', 'friends')} AS closed_here,
               u.equipped_background_sku, u.equipped_icon_sku, u.premium_icon_enabled,
               u.favorite_poem_id, u.favorite_story_id,
               COALESCE(s.current_streak, 0) AS streak,
@@ -452,7 +457,8 @@ export class SocialService {
    */
   async access(viewerId: string | null, targetId: string): Promise<{ private: boolean; sections: SectionVisibility }> {
     const row = await this.pool.query<GateRow & { profile_sections: unknown }>(
-      `SELECT profile_visibility, birth_year, birth_month, ${unseenByOthersSql('users')} AS guest, NOT ${availableSql('users')} AS unavailable, profile_sections
+      `SELECT profile_visibility, birth_year, birth_month, ${unseenByOthersSql('users')} AS guest, NOT ${availableSql('users')} AS unavailable,
+              ${closedHereSql('users', 'friends')} AS closed_here, profile_sections
          FROM users WHERE id = $1 AND deleted_at IS NULL`,
       [targetId],
     );
@@ -476,6 +482,8 @@ interface GateRow {
   guest: boolean;
   /** suspended or banned now (moderation/availability.ts) */
   unavailable: boolean;
+  /** the owner's country keeps friends from their age now (users/age.ts `closedHereSql`) */
+  closed_here: boolean;
 }
 
 /**
@@ -497,10 +505,13 @@ function standing<Row extends GateRow>(
   const friendStatus: FriendStatus = isSelf ? 'self' : (status ?? 'none');
   if (friendStatus === 'blocked') throw new AppError('USER_NOT_FOUND', 404, 'no such user');
   const visibility = visibilityNow(u);
+  // where a country keeps friends from someone's age, their profile is theirs alone, and others' are closed to them
+  const viewer = currentRequest()?.user;
+  const closedToViewer = viewer !== undefined && viewer.id === viewerId && closedHere(viewer.here, 'friends');
   const canSeeDetail =
     isSelf ||
-    visibility === 'everyone' ||
-    (visibility === 'members' && viewerId !== null) ||
-    (visibility === 'friends' && friendStatus === 'friends');
+    (!u.closed_here &&
+      !closedToViewer &&
+      (visibility === 'everyone' || (visibility === 'members' && viewerId !== null) || (visibility === 'friends' && friendStatus === 'friends')));
   return { u, friendStatus, canSeeDetail };
 }

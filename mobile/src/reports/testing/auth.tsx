@@ -4,7 +4,7 @@
  */
 import type { ReactNode } from 'react';
 import { vi } from 'vitest';
-import type { AccountHold, LessonLang, RoadView, SupervisionState } from '@kurda/shared';
+import type { AccountHold, HereView, LessonLang, RoadView, SupervisionState } from '@kurda/shared';
 import type { ApiClient } from '../../api/client';
 import type { ApiError, ApiResult } from '../../api/types';
 
@@ -90,6 +90,8 @@ export const testAuth: {
     needsReconsent?: boolean;
     /** Set for a test of the day's row kept off Home (home/TodayRow). */
     homeToday?: boolean;
+    /** Set for a test of a country's rule (shared/src/country-rules.ts, parental/supervision.tsx useClosedHere). */
+    here?: HereView;
   };
   baseUrl: string;
   /** Reading the account again after something changed; a test can ask whether it was. */

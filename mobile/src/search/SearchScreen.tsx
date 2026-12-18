@@ -39,6 +39,7 @@ import type { ApiError } from '../api/types';
 import { DiscoverGrid } from './DiscoverGrid';
 import { heldDim } from '../theme/MotionParts';
 import { usePageWidth } from '../theme/pageWidth';
+import { useClosedHere } from '../parental/supervision';
 
 interface UserRow {
   userId: string;
@@ -82,7 +83,10 @@ export function SearchScreen({ onExit }: { onExit: () => void }): React.JSX.Elem
    * which needs an account, and the route refuses guests.
    */
   const { isGuest } = useAccountGate();
-  const scopes = useMemo(() => (isGuest ? SCOPES.filter((s) => s !== 'people') : SCOPES), [isGuest]);
+  // A guest has no people to find, nor does a teen where the country keeps friends from their age (shared/src/country-rules.ts).
+  const peopleClosed = useClosedHere('friends') !== null;
+  const noPeople = isGuest || peopleClosed;
+  const scopes = useMemo(() => (noPeople ? SCOPES.filter((s) => s !== 'people') : SCOPES), [noPeople]);
   const navigation = useNavigation<RootNavigation>();
   const { colors } = useTheme();
   const { t, locale } = useI18n();
@@ -127,8 +131,8 @@ export function SearchScreen({ onExit }: { onExit: () => void }): React.JSX.Elem
         // A list that will not parse is a list that is not there.
       }
     });
-    if (isGuest) {
-      // Guests get no suggestions and the route refuses them, so settle at once.
+    if (noPeople) {
+      // Guests, and teens kept from friends where they are, get no suggestions, so settle at once.
       setSuggestionsSettled(true);
     } else {
       void client.get<{ suggestions: Suggestion[] }>('/friends/suggestions').then((r) => {
@@ -140,7 +144,7 @@ export function SearchScreen({ onExit }: { onExit: () => void }): React.JSX.Elem
     return () => {
       live = false;
     };
-  }, [client, isGuest]);
+  }, [client, noPeople]);
 
   /** Remember a search once it led somewhere or was submitted with the return key. */
   const remember = useCallback((term: string) => {
@@ -182,7 +186,7 @@ export function SearchScreen({ onExit }: { onExit: () => void }): React.JSX.Elem
   }, [client]);
 
   // "all" is every scope a guest has, which is every scope but the people.
-  const wanted = useMemo(() => scopesToRun(scope).filter((s) => s !== 'people' || !isGuest), [scope, isGuest]);
+  const wanted = useMemo(() => scopesToRun(scope).filter((s) => s !== 'people' || !noPeople), [scope, noPeople]);
   const term = query.trim();
   // Who is looked for, without the "@" the app writes before a handle.
   const person = peopleQuery(query);

@@ -284,8 +284,15 @@ describe('signing up', () => {
     await signUp('name@example.com', { age: 9 });
     // The age slid to is sent, for the server to refuse.
     await waitFor(() => expect(auth.register).toHaveBeenCalledWith(expect.objectContaining({ birthYear: birthYearFrom(9, 3), birthMonth: 3 })));
-    await waitFor(() => expect(auth.stopForAge).toHaveBeenCalledWith('refused'));
+    await waitFor(() => expect(auth.stopForAge).toHaveBeenCalledWith('refused', { minimumAge: 13, parentMakes: true }));
     expect(screen.queryByText('accounts are for people aged 13 and over')).toBeNull();
+  });
+
+  it('carries a country’s higher age to the explanation, and whether a parent’s child profile covers it', async () => {
+    auth.register.mockResolvedValue({ message: 'too young here', code: 'UNDER_MINIMUM_AGE', details: { minimumAge: 14, country: 'KR' } });
+    renderRegister();
+    await signUp('name@example.com', { age: 13 });
+    await waitFor(() => expect(auth.stopForAge).toHaveBeenCalledWith('refused', { minimumAge: 14, parentMakes: true }));
   });
 
   it('takes an Apple private relay address without a word from the phone', async () => {

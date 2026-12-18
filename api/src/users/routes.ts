@@ -2,7 +2,7 @@ import type { FastifyInstance } from 'fastify';
 import { zodRoutes } from '../plugins/zod-provider.js';
 import { z } from 'zod';
 import { lowerUuid } from '../http/ids.js';
-import { APP_LOCALE_CODES, LESSON_LANGS, isPlusOnly, normalizeKurdish, resolveLessonLang } from '@kurda/shared';
+import { APP_LOCALE_CODES, LESSON_LANGS, childProfileUntil, isPlusOnly, normalizeKurdish, resolveLessonLang, signupAgeIn } from '@kurda/shared';
 import { CURRENT_POLICY_VERSION } from '../gdpr/consent.js';
 import { DELETION_GRACE_DAYS, GdprService, exportJobId } from '../gdpr/service.js';
 import { appleTokens } from '../auth/apple-tokens.js';
@@ -10,7 +10,7 @@ import { makeExportJob } from '../jobs/gdpr-jobs.js';
 import { AppError } from '../plugins/errors.js';
 import { endAllSessions } from '../auth/tokens.js';
 import { inTransaction } from '../moderation/tx.js';
-import { guestAccountError, requireAccount, requireAuth, requireRoles } from '../plugins/auth.js';
+import { guestAccountError, requireAccount, requireAuth, requireRoles, sessionRule } from '../plugins/auth.js';
 import { USERNAME_CHANGE_COOLDOWN_DAYS, UsernameChangeService } from './username-change.js';
 import { cleanDisplayName, DISPLAY_NAME_MAX } from './display-name.js';
 import { StreakService } from '../streaks/service.js';
@@ -139,6 +139,8 @@ interface MeRow {
   premium_icon_enabled: boolean;
   premium_until: Date | null;
   country: string | null;
+  /** the country the account was last used from, which the country rules read (shared/src/country-rules.ts) */
+  seen_country: string | null;
   /** a guest account (auth/guest.ts): learning only, until claimed */
   guest: boolean;
   created_at: Date;
@@ -270,6 +272,14 @@ export function createMeReader(app: FastifyInstance): (userId: string) => Promis
       tag: publicDto.tag ?? null,
       premiumUntil: row.plus_until ?? null,
       supervision,
+      // what the country the account is used from asks of it: the age an account of one's own starts at there, the age
+      // a parent may keep a child's profile until, and the parts it keeps from a younger teen (null when none)
+      here: {
+        country: row.seen_country,
+        signupAge: signupAgeIn(row.seen_country),
+        childProfileUntil: childProfileUntil(row.seen_country),
+        social: sessionRule({ ...row, supervised: supervision !== null }),
+      },
       // a child's parent, and whether this session is the one opened on the parent's phone, which the PIN gives back
       ...(row.kind === 'child' ? { child: await childSessionOf(app.db, userId, currentRequest()?.user?.familyId ?? null) } : {}),
     };
@@ -486,8 +496,8 @@ export function registerUserRoutes(server: FastifyInstance, config: AppConfig): 
 
   /**
    * The one-time birth month answer for an account with none (provider sign-ups, and accounts from before it was asked),
-   * accepted once (BirthMonthService). Under 13 closes the account, so the client must drop its tokens on
-   * UNDER_MINIMUM_AGE.
+   * accepted once (BirthMonthService). Under 13, or under the age the country it is used from asks, closes the account,
+   * so the client must drop its tokens on UNDER_MINIMUM_AGE.
    */
   app.post(
     '/me/birth-date',
@@ -498,7 +508,7 @@ export function registerUserRoutes(server: FastifyInstance, config: AppConfig): 
     },
     async (req) => {
       const { birthYear, birthMonth } = req.body;
-      await birthMonths.set(req.user!.id, { year: birthYear, month: birthMonth });
+      await birthMonths.set(req.user!.id, { year: birthYear, month: birthMonth }, req.user!.country ?? null);
       const row = await app.db.query<MeRow>(`SELECT * FROM users WHERE id = $1`, [req.user!.id]);
       return { user: toMe(row.rows[0] as MeRow) };
     },

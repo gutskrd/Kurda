@@ -486,7 +486,7 @@ function CommentForm({
   }
 
   if (held) return <HeldNotice className="comment-form" />;
-  if (off) return <ParentalNote className="comment-form" />;
+  if (off) return <ParentalNote control="posts" className="comment-form" />;
 
   return (
     <form className={dock ? 'comment-form comment-dock' : 'comment-form'} onSubmit={submit}>

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { MIN_SIGNUP_AGE } from '@kurda/shared';
+import { MIN_SIGNUP_AGE, signupRefusalOf } from '@kurda/shared';
 import { Text } from '../../theme/Text';
 import { radii, spacing, typography } from '../../theme/tokens';
 import { ClayButton } from '../../theme/glass';
@@ -191,7 +191,7 @@ export function useSignUpSteps({
         if (error.code === 'SIGNUP_REJECTED' && challenge.present && !captchaToken) return { ok: false, error: t('auth.challenge.failed') };
         // Under 13 no account was made; the app root shows the explanation for as long as the phone remembers it.
         if (error.code === 'UNDER_MINIMUM_AGE') {
-          void stopForAge('refused');
+          void stopForAge('refused', signupRefusalOf(error.details));
           return { ok: false, error: null };
         }
         if (error.code === 'REGISTRATION_FAILED') {

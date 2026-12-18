@@ -157,7 +157,7 @@ two agree). The name in the first column is the one App Store Connect shows.
 |---|---|---|---|---|---|
 | Contact Info → Name | `Name` | yes | no | App Functionality | username and display name on profiles; the name Apple or Google shares on a first sign-in |
 | Contact Info → Email Address | `EmailAddress` | yes | no | App Functionality | sign-up and sign-in, the emailed code, password reset |
-| Location → Coarse Location | `CoarseLocation` | yes | no | App Functionality | the country a sign-in came from, kept in the security log; the country a member may put on their profile. No precise location is ever read |
+| Location → Coarse Location | `CoarseLocation` | yes | no | App Functionality | the country a sign-in came from, kept in the security log; the last country an account was used from, kept to follow that country’s rules for its age (`docs/privacy/regions.md`); the country a member may put on their profile. No precise location is ever read |
 | Sensitive Info → Sensitive Info | `SensitiveInfo` | yes | no | App Functionality | the ethnicity, gender or age tag a member chooses to show on their profile; optional, consented, and removable |
 | User Content → Emails or Text Messages | `EmailsOrTextMessages` | yes | no | App Functionality | direct and group messages, letters |
 | User Content → Photos or Videos | `PhotosorVideos` | yes | no | App Functionality | profile picture, a group's picture, image and meme posts |

@@ -159,7 +159,13 @@ export function registerFamilyRoutes(server: FastifyInstance, config: AppConfig,
     { schema: { body: newChildBody }, config: { rateLimit: { max: 10, windowMs: 24 * HOUR, per: 'user-or-ip' as const } }, preHandler: requireAccount },
     async (req, reply) => {
       const body = req.body;
-      const child = await children.create(me(req), { name: body.name, birthYear: body.birthYear, birthMonth: body.birthMonth, avatar: body.avatar });
+      const child = await children.create(me(req), {
+        name: body.name,
+        birthYear: body.birthYear,
+        birthMonth: body.birthMonth,
+        avatar: body.avatar,
+        country: req.user?.country ?? null,
+      });
       return reply.code(201).send({ child });
     },
   );

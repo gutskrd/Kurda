@@ -86,7 +86,7 @@ describe('the check when signing up', () => {
     await toReview(12);
     expect(pageShown()).toBeNull();
     await press(en['auth.register.submit']);
-    await waitFor(() => expect(auth.stopForAge).toHaveBeenCalledWith('refused'));
+    await waitFor(() => expect(auth.stopForAge).toHaveBeenCalledWith('refused', { minimumAge: 13, parentMakes: true }));
     expect(auth.register.mock.calls[0]![0]).not.toHaveProperty('captchaToken');
   });
 

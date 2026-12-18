@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { checkUsername, isBelowMinimumAge, type CompanionStatus } from '@kurda/shared';
+import { checkUsername, isBelowMinimumAge, signupRefusalOf, type CompanionStatus } from '@kurda/shared';
 import { useAuth } from '../auth/AuthProvider';
 import { AuthCard } from '../auth/AuthCard';
 import { arrivalPause, holdArrival } from '../auth/arrival';
@@ -95,7 +95,7 @@ export function Register(): React.JSX.Element {
     setBusy(false);
     if (err?.code === 'UNDER_MINIMUM_AGE') {
       // No account was made; the explanation replaces the form and stays.
-      rememberAgeStop('refused');
+      rememberAgeStop('refused', Date.now(), signupRefusalOf(err.details));
       setStopped('refused');
     } else if (err?.field) {
       problems.show(err.field, err.message);

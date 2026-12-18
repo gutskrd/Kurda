@@ -16,7 +16,54 @@ one-person business can carry yet, Hevalo is closed there instead of half-follow
 
 Jersey, Guernsey and the Isle of Man are not part of the United Kingdom and stay open.
 
-Russia and Turkey stay open on purpose. EU sanctions on Russia reach its government and companies, not private learners; sell nothing to Russian organisations. Turkey's under-15 rule needs the e-Devlet age token, which a provider can check only once the Presidency of Cybersecurity shares its technical guide; Hevalo will ask for the guide later and builds the check once it has it.
+Russia and Turkey stay open on purpose. EU sanctions on Russia reach its government and companies, not private learners; sell nothing to Russian organisations. Turkey keeps everything social closed to under-15s (next section). Its law also asks for the age to be checked with the e-Devlet age token, which a provider can read only once the Presidency of Cybersecurity shares its technical guide; Hevalo will ask for the guide and build that check once it has it. Until then the age is the month the member gave, as everywhere else.
+
+## Open, with rules by age
+
+In some countries Hevalo is offered, but the law sets a later age for the parts where people reach each other, or a
+higher age for an account of one’s own. These rules live in `shared/src/country-rules.ts` (`SOCIAL_RULES`,
+`SIGNUP_AGES`); the server enforces them and both apps read them from there. Learning (lessons, solo games, stories,
+the dictionary and the garden) never closes. “Social” below means messages and groups, letters, posts and comments,
+online games, and finding and adding friends: the same parts a linked parent can switch off.
+
+| Country | Who | What is closed | Since | Why |
+|---|---|---|---|---|
+| Turkey (`TR`) | under 15 | everything social | in force | Law 5651 as amended by Law 7578 (2026): social network providers may not serve under-15s. New accounts since 1 November 2026, existing ones by 31 March 2027; applied to every account now. |
+| Greece (`GR`) | under 15 | everything social | 1 January 2027 | The minimum age of 15 for online social networking: profiles, posts, comments, likes and followers, with existing under-15 accounts locked. |
+| United Arab Emirates (`AE`) | under 18 | everything social | in force | The Child Digital Safety Law and its resolution: no social accounts under 15 and restricted ones to 18, parental consent or not. Learning stays. |
+| Azerbaijan (`AZ`) | under 18 | everything social | in force | The under-16 ban, with a guardian’s consent required to 18. Applied before it starts. |
+| Australia (`AU`) | 13 to 15 | letters to new pen pals; the Home wall reads newest first and ends after the last few days | in force | The social media minimum age excludes services whose sole or primary purpose is education, but not ones with an endless feed. Hevalo keeps to the education side: teens already message only friends and their profiles stay friends-only. The owner signs the primary-purpose self-assessment. |
+| South Korea (`KR`) | under 14 | everything social, unless a parent is linked | in force | PIPA art. 22-2: a legal representative’s consent below 14. A linked parent is that consent. |
+| Canada (`CA`) | under 14 | everything social, unless a parent is linked | in force | Quebec’s Law 25 asks for a parent’s consent below 14; the province cannot be told from the network, so it applies across Canada. |
+| India (`IN`) | under 18 | everything social, unless a parent is linked | 13 May 2027 | The Digital Personal Data Protection Act treats everyone under 18 as a child and asks for a parent’s verifiable consent. |
+
+And the youngest age for an account of one’s own:
+
+| Country | Own account from | Below that | Since |
+|---|---|---|---|
+| South Korea, Canada | 14 | a parent can make a child profile for a 13-year-old, and turn it into the teen’s own account with the parent linked | in force |
+| India | 18 | no account; a parent’s child profile stays for 6 to 12, and its conversion at 13 keeps the parent linked | 13 May 2027 |
+
+Iran stays open with nothing changed: sell nothing to Iranian organisations, as the sanctions ask. Italy (a parent-
+managed account below 14 or 15, reportedly approved on 16 December 2026) and the US states with age-check laws
+(Mississippi, Tennessee and Georgia) are still to be decided by the owner.
+
+**How it works.**
+- **Where:** the country the network company’s edge names on each request (`cf-ipcountry`), never the flag a member
+  picks for their profile. The account keeps the last one it was used from (`users.seen_country`, set in
+  `api/src/plugins/auth.ts`), so a rule still holds on a request that arrives without a country. A VPN gets around it,
+  as it does for every service.
+- **Age:** the birth month the member gave, recomputed on every request, so a part opens on the birthday by itself.
+- **Server:** a closed part answers `403 CLOSED_HERE` with the age it opens at (`api/src/parental/supervision.ts`);
+  people under a closed rule are left out of search, suggestions, rankings and other people’s walls, and their posts
+  and comments are hidden from others (`closedHereSql`). A sign-up below a country’s age answers
+  `403 UNDER_MINIMUM_AGE` with that age, and the device keeps the answer for 30 days as it does at 13.
+- **Apps:** in place of what is closed, one calm sentence that names the age it opens at, and a way to connect a
+  parent where a parent opens it (`HereNote` on the website, `ParentalNote` on the phone). `/me` tells both apps the
+  rule through `here`.
+
+**Changing a rule.** Change the row in `shared/src/country-rules.ts` and its test, then this page. A rule with a start
+date (`from`) begins on that day by itself; nothing needs to ship on the day.
 
 ## What closed means
 

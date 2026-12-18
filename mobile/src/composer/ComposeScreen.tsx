@@ -591,7 +591,7 @@ export function ComposeScreen({
             </View>
           ) : held || postsOff ? (
             <View style={[styles.body, styles.column]}>
-              {held ? <HeldNotice /> : <ParentalNote />}
+              {held ? <HeldNotice /> : <ParentalNote part="posts" />}
             </View>
           ) : (
             <ScrollView

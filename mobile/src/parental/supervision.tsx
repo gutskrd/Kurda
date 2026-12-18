@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { AppState } from 'react-native';
-import { localDay, parentalPause, type ParentalPause, type ParentalSwitch, type SupervisionState } from '@kurda/shared';
+import { closedHere, localDay, parentalPause, type ParentalPause, type ParentalSwitch, type SocialRuleState, type SupervisionState } from '@kurda/shared';
 import { useAuth } from '../auth/AuthContext';
 import { deviceTimeZone } from '../auth/timeZone';
 import { usageBeat } from './api';
@@ -59,12 +59,13 @@ export function SupervisionProvider({ children }: { children: ReactNode }): Reac
   useEffect(() => forgetTeens, [userId]);
 
   const supervised = held !== null;
-  // The beat to send at once when a write meets a parent's switch; unsupervised, the account itself is read again.
+  // The beat to send at once when a write meets a parent's switch; unsupervised, the account itself is read again. A
+  // country's rule lives on the account, not in the teen's limits, so that refusal always reads the account again.
   const beatNow = useRef<(() => void) | null>(null);
   useEffect(
     () =>
-      onParentalRefusal(() => {
-        if (beatNow.current) beatNow.current();
+      onParentalRefusal((code) => {
+        if (code !== 'CLOSED_HERE' && beatNow.current) beatNow.current();
         else if (signedIn) void refreshUser();
       }),
     [refreshUser, signedIn],
@@ -137,8 +138,19 @@ export function useSupervision(): SupervisionValue {
   return useContext(SupervisionContext);
 }
 
-/** Whether a parent has switched this part of Hevalo off for this account; false for anyone not supervised. */
+/** The rule of the country the account is used from that keeps this part closed at its age, or null. */
+export function useClosedHere(part: ParentalSwitch): SocialRuleState | null {
+  const { user } = useAuth();
+  const rule = user?.here?.social ?? null;
+  return closedHere(rule, part) ? rule : null;
+}
+
+/**
+ * Whether this part of Hevalo is closed to the account: switched off by a supervised teen's parent, or kept from its
+ * age by the country it is used from. False for everyone else.
+ */
 export function useParentalOff(part: ParentalSwitch): boolean {
   const { state } = useSupervision();
-  return state?.controls[part] === false;
+  const here = useClosedHere(part);
+  return here !== null || state?.controls[part] === false;
 }

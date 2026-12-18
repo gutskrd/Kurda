@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
+import { closedHere } from '@kurda/shared';
 import { useAuth } from '../auth/AuthProvider';
 import { describeError } from '../lib/api';
 import { useT } from '../i18n/I18nProvider';
-import type { UserSummary } from '../lib/types';
+import type { ApiResult, UserSummary } from '../lib/types';
 import type { SearchHit, SearchResult } from '../dictionary/types';
 
 /** The people search takes at most thirty characters; the server refuses more. */
@@ -37,8 +38,9 @@ interface QuickSearch {
  * visitors, since both searches need an account.
  */
 export function useQuickSearch(query: string): QuickSearch {
-  const { client } = useAuth();
+  const { client, user } = useAuth();
   const t = useT();
+  const peopleClosed = closedHere(user?.here?.social, 'friends');
   const cache = useRef(new Map<string, QuickResults>());
   const [results, setResults] = useState<QuickResults | null>(null);
   const [loading, setLoading] = useState(false);
@@ -61,7 +63,10 @@ export function useQuickSearch(query: string): QuickSearch {
     let live = true;
     setLoading(true);
     const q = encodeURIComponent(query);
-    const people = client.get<{ results: UserSummary[] }>(`/users/search?q=${encodeURIComponent(query.slice(0, PEOPLE_MAX))}`);
+    // People are not asked for where the law keeps finding them from a teen's age; the server would refuse.
+    const people: Promise<ApiResult<{ results: UserSummary[] }>> = peopleClosed
+      ? Promise.resolve({ ok: true, data: { results: [] } })
+      : client.get<{ results: UserSummary[] }>(`/users/search?q=${encodeURIComponent(query.slice(0, PEOPLE_MAX))}`);
     const words = client.get<SearchResult>(`/dictionary/search?q=${q}&limit=${QUICK_PER_KIND}`);
     void Promise.all([people, words]).then(([p, w]) => {
       if (!live) return;
@@ -87,7 +92,7 @@ export function useQuickSearch(query: string): QuickSearch {
     return () => {
       live = false;
     };
-  }, [client, query, t]);
+  }, [client, query, t, peopleClosed]);
 
   return { results, loading, error };
 }

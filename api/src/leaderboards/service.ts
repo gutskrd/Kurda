@@ -2,7 +2,7 @@ import type pg from 'pg';
 import type { Redis } from 'ioredis';
 import { resolveAvatarUrl, type PublicUrl } from '../cosmetics/access.js';
 import { weekStart } from '../leagues/league-logic.js';
-import { notKnownAdultSql } from '../users/age.js';
+import { closedHereSql, notKnownAdultSql } from '../users/age.js';
 import { countedXpSql } from '../xp/rules.js';
 import {
   BALANCE_BOARDS,
@@ -117,7 +117,8 @@ function listedSql(alias: string, scope: 'public' | 'friends'): string {
     scope === 'public'
       ? `${alias}.profile_visibility IN ('everyone', 'members')`
       : `${alias}.profile_visibility <> 'nobody'`;
-  return `(${shown} AND ${alias}.leagues_enabled IS DISTINCT FROM false AND NOT ${alias}.guest)`;
+  // where a country keeps friends from someone's age, nobody else's board names them (users/age.ts `closedHereSql`)
+  return `(${shown} AND ${alias}.leagues_enabled IS DISTINCT FROM false AND NOT ${alias}.guest AND NOT ${closedHereSql(alias, 'friends')})`;
 }
 
 /** What a face on a board is drawn from. */

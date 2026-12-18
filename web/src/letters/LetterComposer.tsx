@@ -147,7 +147,7 @@ export function LetterComposer(props: LetterComposerProps): React.JSX.Element {
   const off = useParentalOff('letters');
   // A held account reads its letters as usual; the paper waits until a person has checked the account, or for good
   // while a teen's parent has letters switched off.
-  return held ? <HeldNotice /> : off ? <ParentalNote /> : <LetterPaperComposer {...props} />;
+  return held ? <HeldNotice /> : off ? <ParentalNote control="letters" /> : <LetterPaperComposer {...props} />;
 }
 
 function LetterPaperComposer({

@@ -3,7 +3,7 @@ import { zodRoutes } from '../plugins/zod-provider.js';
 import { z } from 'zod';
 import { lowerUuid } from '../http/ids.js';
 import { requireAccount } from '../plugins/auth.js';
-import { assertParentalAllowed } from '../parental/supervision.js';
+import { assertParentalAllowed, requireOpenHere } from '../parental/supervision.js';
 import { VISIBILITIES, type SocialService } from './service.js';
 import { toPublicProfileDto } from './profile-dto.js';
 import { AppError } from '../plugins/errors.js';
@@ -47,7 +47,7 @@ export function registerSocialRoutes(
     {
       schema: { querystring: z.object({ q: z.string().min(1).max(30) }) },
       config: { rateLimit: { max: 30, windowMs: 60_000, per: 'user-or-ip' as const } },
-      preHandler: requireAccount,
+      preHandler: [requireAccount, requireOpenHere('friends')],
     },
     async (req) => ({
       results: await social.search(req.user!.id, req.query.q, (k) => (app.storage ? app.storage.publicUrl(k) : null)),

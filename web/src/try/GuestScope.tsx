@@ -152,7 +152,7 @@ export function GuestScope({ start, waiting, children }: { start: boolean; waiti
             void client.endSession();
             guestStorage.clear();
           }
-          return { message: describeError(res.error, now.current.t), code: res.error.code, field: authErrorField(res.error) };
+          return { message: describeError(res.error, now.current.t), code: res.error.code, field: authErrorField(res.error), details: res.error.details };
         }
         // The same session, now an account's: the browser keeps it as its own from here.
         const tokens = guestStorage.get();

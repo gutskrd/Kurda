@@ -22,7 +22,7 @@ patchReactNativeWeb({ reduceMotion: true });
 /** What the screen asks of the session, as the test session answers it. */
 type Session = typeof testAuth & {
   refreshUser: () => Promise<void>;
-  stopForAge: (kind: 'refused' | 'closed') => Promise<void>;
+  stopForAge: (kind: 'refused' | 'closed', line?: { minimumAge: number; parentMakes: boolean }) => Promise<void>;
   logout: () => Promise<void>;
   deleteAccount: () => Promise<{ ok: true; graceDays: number } | { ok: false; message: string }>;
 };
@@ -121,7 +121,7 @@ describe('the birth month an account came in without', () => {
     renderWithProviders(<BirthDatePromptScreen />);
     await answer(9);
     await press('Save');
-    await waitFor(() => expect(session.stopForAge).toHaveBeenCalledWith('closed'));
+    await waitFor(() => expect(session.stopForAge).toHaveBeenCalledWith('closed', { minimumAge: 13, parentMakes: true }));
     expect(screen.queryByTestId('step-error')).toBeNull();
   });
 

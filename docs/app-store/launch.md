@@ -50,6 +50,17 @@ by the account holder.
   states whose own laws reach further. Brazil stays out as a closed country
   ([`../privacy/regions.md`](../privacy/regions.md)).
 
+  Turkey, Greece, the United Arab Emirates, Azerbaijan, Australia, South
+  Korea, Canada and, from 13 May 2027, India stay in both stores' availability:
+  there Hevalo closes its social parts by age on its own (`regions.md`, “Open,
+  with rules by age”), and nothing in the listings changes for them.
+
+- [ ] Australia: the owner signs and dates a short self-assessment that
+      Hevalo's sole or primary purpose is education (the lessons, the road and
+      the games teach Kurdish; the wall, letters and chats exist to practise
+      it, a Home wall that ends, no letters to strangers for 13 to 15), and
+      keeps it with the business records for eSafety's questions.
+
 ## 1. Accounts and agreements (owner)
 
 - [x] Apple Developer Program membership is active (it renews each August).

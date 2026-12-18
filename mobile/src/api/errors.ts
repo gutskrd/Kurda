@@ -7,7 +7,7 @@
  * The translator is a parameter because this module has no React, and it matches the web app's `describeError`,
  * so both apps give the same sentence for the same failure.
  */
-import { ACCOUNT_HELD, isMissingRoute, MAINTENANCE_CODE, REGION_UNAVAILABLE, UPDATE_REQUIRED_CODE } from '@kurda/shared';
+import { ACCOUNT_HELD, isMissingRoute, MAINTENANCE_CODE, MIN_SIGNUP_AGE, REGION_UNAVAILABLE, signupRefusalOf, UPDATE_REQUIRED_CODE } from '@kurda/shared';
 import type { TranslationKey } from '../i18n/translations';
 import type { ApiError } from './types';
 import { FIELD_ERROR_VARS, PASSWORD_RULES_KEY } from '../auth/validators';
@@ -107,6 +107,8 @@ export const CODE_COPY: Record<string, TranslationKey> = {
   // A supervised teen at something a parent switched off, or while Hevalo rests for them (parental/): calm, never blaming.
   PARENTAL_BLOCKED: 'parental.off',
   PARENTAL_PAUSED: 'parental.resting',
+  // A part the country the account is used from keeps closed at its age, when the refusal names no age to open at.
+  CLOSED_HERE: 'here.closedSoon',
   // Connecting a parent. A wrong, used, expired or replaced code all read the same, as the server answers them.
   PARENT_CODE_INVALID: 'parental.error.code',
   PARENTAL_NOT_TEEN: 'parental.error.notTeen',
@@ -211,6 +213,24 @@ export function lockedFor(seconds: number, t: Translate): string {
   return hours <= 1 ? t('error.code.lockedHour') : t('error.code.lockedHours', { count: hours });
 }
 
+/**
+ * The sentence for a country's rule (shared/src/country-rules.ts), as the web app says it: the age a closed part opens
+ * at, or the age an account of one's own starts at where it is more than 13. Null for everything else.
+ */
+function countryCopy(error: ApiError, t: Translate): string | null {
+  if (error.code === 'CLOSED_HERE') {
+    const d = (error.details ?? {}) as { opensAt?: unknown; parentOpens?: unknown };
+    if (typeof d.opensAt !== 'number') return null;
+    return t(d.parentOpens === true ? 'here.closedParent' : 'here.closed', { age: d.opensAt });
+  }
+  if (error.code === 'UNDER_MINIMUM_AGE') {
+    const line = signupRefusalOf(error.details);
+    if (line.minimumAge === MIN_SIGNUP_AGE) return null;
+    return t(line.parentMakes ? 'age.here.refusedParent' : 'age.here.refused', { age: line.minimumAge });
+  }
+  return null;
+}
+
 export function describeError(error: ApiError, t: Translate): string {
   // A count limit (limits/limitCopy.ts): which limit, its number and what makes room, before any countdown, since
   // a full list of drafts does not empty by waiting.
@@ -231,6 +251,10 @@ export function describeError(error: ApiError, t: Translate): string {
       ? t('error.tooManyRetryInMin', { minutes: Math.ceil(wait / 60) })
       : t('error.tooManyRetryIn', { seconds: wait });
   }
+
+  // A country's rule names the age it holds to, which the code alone cannot say.
+  const country = countryCopy(error, t);
+  if (country) return country;
 
   // Otherwise a precise code beats the kind ("that code has expired" rather than "something went wrong").
   const byCode = error.code ? CODE_COPY[error.code] : undefined;

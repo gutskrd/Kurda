@@ -370,6 +370,10 @@ declare module 'fastify' {
       supervised?: boolean;
       /** a child's profile (family/), held to what a child may use by the child gate */
       child?: boolean;
+      /** the country the account is used from, as the edge stamped it (users.seen_country) */
+      country?: string | null;
+      /** the country rule for younger teens that holds for this account now (shared/src/country-rules.ts), or null */
+      here?: import('@kurda/shared').SocialRuleState | null;
     };
     /** Why authentication failed, when a credential was presented. */
     authFailure?: import('./plugins/auth.js').AuthFailure;

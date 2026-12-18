@@ -85,7 +85,7 @@ export function Messages(): React.JSX.Element {
           <h1 className="page-title">{t('chat.title')}</h1>
         </div>
         <LettersRow />
-        <ParentalOffPlace />
+        <ParentalOffPlace control="chat" />
       </div>
     );
   }
@@ -766,7 +766,7 @@ function CreateGroupForm({ onCreated }: { onCreated: (id: string) => void }): Re
       {held ? (
         <HeldNotice />
       ) : chatOff ? (
-        <ParentalNote />
+        <ParentalNote control="chat" />
       ) : (
         limit && (
           <div className="msg" role="status" id="g-limit">

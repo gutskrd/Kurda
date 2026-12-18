@@ -39,6 +39,12 @@ describe('child profile ages', () => {
     expect(years[0]).toBe(2020);
     expect(years.at(-1)).toBe(2013);
   });
+
+  it('offers a year more where a country keeps the child profile to 13', () => {
+    const years = childBirthYearChoices(NOW, 14);
+    expect(years[0]).toBe(2020);
+    expect(years.at(-1)).toBe(2012);
+  });
 });
 
 describe('family and pairing codes', () => {

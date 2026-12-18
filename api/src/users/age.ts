@@ -1,6 +1,6 @@
 import type { FastifyReply, FastifyRequest } from 'fastify';
 import type pg from 'pg';
-import { ADULT_AGE, DIGITAL_CONSENT_AGE, MIN_SIGNUP_AGE, isBelowConsentAge, isMinor, type BirthMonth } from '@kurda/shared';
+import { ADULT_AGE, DIGITAL_CONSENT_AGE, MIN_SIGNUP_AGE, SOCIAL_RULES, isBelowConsentAge, isMinor, type BirthMonth, type SocialPart } from '@kurda/shared';
 import { AppError } from '../plugins/errors.js';
 import { requireAuth } from '../plugins/auth.js';
 
@@ -100,25 +100,46 @@ export function areFriendsSql(a: string, b: string): string {
 }
 
 /**
+ * SQL twin of the shared `socialRuleFor` for one part: the user behind `alias` is kept from `part` by the rule of the
+ * country they last used Hevalo from (`seen_country`) at their age, where that rule is in force and, for a rule a
+ * parent's consent lifts, no parent is linked. Never a child's profile, which the child gate holds already. Built
+ * from the shared table's codes and dates, which its test holds to two capital letters and real days.
+ */
+export function closedHereSql(alias: string, part: SocialPart): string {
+  const rules = SOCIAL_RULES.filter((r) => r.closes.includes(part)).map((r) => {
+    const from = r.from ? ` AND now() >= '${r.from}T00:00:00Z'::timestamptz` : '';
+    const parent = r.parentOpens ? ` AND NOT EXISTS (SELECT 1 FROM parental_links hl WHERE hl.teen_id = ${alias}.id AND hl.ended_at IS NULL)` : '';
+    return `(${alias}.seen_country = '${r.country}'${from} AND ${knownBelowSql(alias, r.opensAt)}${parent})`;
+  });
+  // false, never null, for an account with no country or birth month on record, so `NOT` of it keeps them in view
+  return rules.length ? `COALESCE(${alias}.kind <> 'child' AND (${rules.join(' OR ')}), false)` : 'false';
+}
+
+/**
  * SQL: the user behind `alias` may be shown to `viewer` (a uuid placeholder or column, NULL when signed out) in a list
  * of people: a known adult, the viewer, or a friend of the viewer. Every list a stranger can read goes through this,
- * so minors and accounts of unknown age are never names a stranger can collect.
+ * so minors and accounts of unknown age are never names a stranger can collect. Someone whose country keeps friends
+ * from their age is in nobody's list but their own.
  */
 export function shownToSql(alias: string, viewer: string): string {
-  return `(NOT ${notKnownAdultSql(alias)} OR ${alias}.id = ${viewer} OR ${areFriendsSql(`${alias}.id`, viewer)})`;
+  return `(${alias}.id = ${viewer} OR ((NOT ${notKnownAdultSql(alias)} OR ${areFriendsSql(`${alias}.id`, viewer)}) AND NOT ${closedHereSql(alias, 'friends')}))`;
 }
 
 /**
  * SQL: what `authorIdExpr` wrote may be shown to `viewer`: anyone's, unless the author is a minor, whose writing is for
  * them and their friends. Unlike `shownToSql` this asks "is a minor", or everything written before anyone was asked
- * would vanish; an account that has not answered cannot post anything new anyway.
+ * would vanish; an account that has not answered cannot post anything new anyway. Where a country keeps posts from
+ * someone's age (`closedHereSql`), what they wrote is shown to nobody else, and nobody else's writing to them but
+ * Hevalo's own (the library's stories), while the rule holds; it comes back as it was once it no longer does.
  */
 export function writtenForSql(authorIdExpr: string, viewer: string): string {
-  return `NOT EXISTS (
+  return `(NOT EXISTS (
     SELECT 1 FROM users wa
-     WHERE wa.id = ${authorIdExpr} AND ${minorSql('wa')}
-       AND wa.id IS DISTINCT FROM ${viewer}
-       AND NOT ${areFriendsSql('wa.id', viewer)})`;
+     WHERE wa.id = ${authorIdExpr} AND wa.id IS DISTINCT FROM ${viewer}
+       AND ((${minorSql('wa')} AND NOT ${areFriendsSql('wa.id', viewer)}) OR ${closedHereSql('wa', 'posts')}))
+    AND (${authorIdExpr} IS NOT DISTINCT FROM ${viewer}
+         OR NOT EXISTS (SELECT 1 FROM users wv WHERE wv.id = ${viewer} AND ${closedHereSql('wv', 'posts')})
+         OR EXISTS (SELECT 1 FROM users ws WHERE ws.id = ${authorIdExpr} AND 'admin' = ANY (ws.roles))))`;
 }
 
 /** Not known to be an adult now (a minor, or no birth month), by id; true for an unknown id too, the safe direction. */

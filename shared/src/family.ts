@@ -71,11 +71,14 @@ export function hasOutgrownChildProfile(birth: BirthMonth, now: Date = new Date(
   return ageInYears(birth, now) >= MIN_SIGNUP_AGE;
 }
 
-/** The birth years the add-a-child form offers, newest first: every year a child of 6 to 12 can be born in. */
-export function childBirthYearChoices(now: Date = new Date()): number[] {
+/**
+ * The birth years the add-a-child form offers, newest first: every year a child of 6 up to `until` can be born in, which
+ * is 13 in most places and later where a country starts an account of one's own later (country-rules.ts).
+ */
+export function childBirthYearChoices(now: Date = new Date(), until: number = MIN_SIGNUP_AGE): number[] {
   const year = now.getUTCFullYear();
   const years: number[] = [];
-  for (let y = year - MIN_CHILD_PROFILE_AGE; y >= year - MIN_SIGNUP_AGE; y--) years.push(y);
+  for (let y = year - MIN_CHILD_PROFILE_AGE; y >= year - until; y--) years.push(y);
   return years;
 }
 

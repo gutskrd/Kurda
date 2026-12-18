@@ -18,8 +18,9 @@ import {
   MIN_CHILD_PROFILE_AGE,
   MIN_SIGNUP_AGE,
   ageInYears,
+  childProfileUntil,
   hasOutgrownChildProfile,
-  isChildAge,
+  isChildAgeUntil,
   isPlausibleBirthMonth,
   localDay,
   safeTimeZone,
@@ -107,6 +108,8 @@ export interface NewChild {
   birthYear: number;
   birthMonth: number;
   avatar: string;
+  /** where the parent uses Hevalo from, which may keep a child's profile until a later age (shared/src/country-rules.ts) */
+  country?: string | null;
 }
 
 export interface ChildDeps {
@@ -118,11 +121,11 @@ export interface ChildDeps {
 }
 
 const nameInvalid = (): AppError => new AppError('CHILD_NAME_INVALID', 422, 'a first name or nickname, in letters, without numbers or links');
-const ageRefused = (birth: BirthMonth, now: Date): AppError =>
-  new AppError('CHILD_AGE', 422, `a child profile is for children aged ${MIN_CHILD_PROFILE_AGE} to ${MIN_SIGNUP_AGE - 1}`, {
-    reason: isPlausibleBirthMonth(birth, now) && ageInYears(birth, now) >= MIN_SIGNUP_AGE ? 'old' : 'young',
+const ageRefused = (birth: BirthMonth, until: number, now: Date): AppError =>
+  new AppError('CHILD_AGE', 422, `a child profile is for children aged ${MIN_CHILD_PROFILE_AGE} to ${until - 1}`, {
+    reason: isPlausibleBirthMonth(birth, now) && ageInYears(birth, now) >= until ? 'old' : 'young',
     min: MIN_CHILD_PROFILE_AGE,
-    max: MIN_SIGNUP_AGE - 1,
+    max: until - 1,
   });
 const avatarInvalid = (): AppError => new AppError('CHILD_AVATAR_INVALID', 422, 'choose one of the avatars Hevalo offers');
 const linkInvalid = (): AppError => new AppError('FAMILY_LINK_INVALID', 404, 'this link doesn’t work any more: open Hevalo on your phone, then Settings, then Family');
@@ -222,7 +225,9 @@ export class ChildService {
     const name = childName(input.name);
     if (!name) throw nameInvalid();
     const birth = { year: input.birthYear, month: input.birthMonth };
-    if (!isChildAge(birth, now)) throw ageRefused(birth, now);
+    // to 12, or to 13 where the country starts an account of one's own at 14 and a parent may make the profile between
+    const until = childProfileUntil(input.country ?? null, now);
+    if (!isChildAgeUntil(birth, until, now)) throw ageRefused(birth, until, now);
     if (!isValidAvatarKey(input.avatar) || avatarRequiresPremium(input.avatar)) throw avatarInvalid();
     const jobs = this.deps.jobs;
     if (!jobs) throw emailUnavailable();

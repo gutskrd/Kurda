@@ -51,6 +51,14 @@ correct a birth month, with a reason that is recorded; a correction to under 13 
 checked against a document or a store signal; the phone app is not offered in the United States until a store age
 check is read (`docs/app-store/launch.md`, section 0), and Brazil is closed outright (`docs/privacy/regions.md`).
 
+**Country rules.** Where a country’s law sets a later age for social features or a higher age for an account, the
+rule follows the country the account is used from, as the network company’s edge names it on each request; the
+account keeps the last one (`users.seen_country`), so a rule still holds when a request arrives without a country.
+The rules live in one table (`shared/src/country-rules.ts`, explained in [`regions.md`](regions.md)); the server
+refuses closed parts with `403 CLOSED_HERE` and hides people under a closed rule from search, suggestions, rankings
+and walls, and the apps put a calm sentence naming the age in place of what is closed. A VPN gets around it, as it does
+for every service; age itself is still the self-declared month.
+
 **Age assurance per feature.**
 
 | Feature | Who may use it | How their age is known |
@@ -151,7 +159,7 @@ Likelihood and severity are judged for the people affected, before and after the
 | 7 | Default settings | Minors: profile friends-only, leagues off, streak reminders off, analytics off, no sensitive tags, Home on Newest; children: visibility nobody, hidden username, leagues off | 16–17 can open their profile to members after an explanation |
 | 8 | Data minimisation | Month and year only; children give no contact details; no location; recordings of speaking exercises never leave the phone | — |
 | 9 | Data sharing | Processors only, by role; nothing to advertisers; children’s data only to hosting, email to the parent and notification delivery | Transfers to the United States (section 8) |
-| 10 | Geolocation | No location permission; only the country of a sign-in, from the network, in the security log | — |
+| 10 | Geolocation | No location permission; the country of a sign-in, from the network, in the security log, and the last country an account was used from, kept only to follow that country’s rules for its age | — |
 | 11 | Parental controls | A teen always sees which parents are linked and can ask to leave (it ends after 7 days); the parent sees learning only; the child mode says a grown-up can see their learning | — |
 | 12 | Profiling | No profiling for ads; the For you order uses only open signals and is a minor’s own choice; analytics need consent from 16 | The order still exists for adults; reminder wording is picked from counts of what helped, without people |
 | 13 | Nudge techniques | The notifications screen has one “Continue” and the system asks; no reward for saying yes; changing a minor’s profile to members comes with an explanation first; sensitive tags need a ticked box | — |

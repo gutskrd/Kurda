@@ -14,7 +14,7 @@ import { createDeviceIdStore, createTokenStorage } from './storage';
 import { loadDeviceId } from './deviceId';
 import { deviceName } from './deviceName';
 import type { AgeStopKind } from './birthMonth';
-import type { AccountHold, LessonLang, RoadView, SupervisionState, SuspendedErrorDetails } from '@kurda/shared';
+import type { AccountHold, HereView, LessonLang, RoadView, SignupRefusal, SupervisionState, SuspendedErrorDetails } from '@kurda/shared';
 import { suspendedDetails } from '../reports/suspension';
 import { onMaintenanceOver, showMaintenance } from '../maintenance/maintenance';
 import { appVersionTag } from '../feedback/appInfo';
@@ -25,7 +25,7 @@ import { openFirstLessonNext } from '../learn/firstLesson';
 import { noteParentalRefusal } from '../parental/refusals';
 import { keptAccount } from '../offline/account';
 import { setLastWayIn } from './lastWayIn';
-import { ageStopRemembered, rememberAgeStop } from './ageStop';
+import { ageStopLineRemembered, ageStopRemembered, PLAIN_AGE_LINE, rememberAgeStop } from './ageStop';
 import { accountChanged } from './accountReset';
 
 export interface SessionUser {
@@ -86,12 +86,16 @@ export interface SessionUser {
   road?: RoadView | null;
   /** The Terms or the Privacy Policy changed since the member last agreed (/me only; legal/ReconsentPrompt). */
   needsReconsent?: boolean;
+  /** Where the account is used from and what that country asks of it (/me only; parental/supervision.tsx useClosedHere). */
+  here?: HereView;
 }
 
 /** A failed request, with the server's code when it sent one. */
 export interface AuthFailure {
   message: string;
   code?: string;
+  /** The refusal's details, for the few that carry what to say (an age line from UNDER_MINIMUM_AGE). */
+  details?: unknown;
 }
 
 export type AuthStatus = 'restoring' | 'signedOut' | 'signedIn';
@@ -187,7 +191,9 @@ interface AuthContextValue {
    * closed the account.
    */
   ageStop: AgeStopKind | null;
-  stopForAge(kind: AgeStopKind): Promise<void>;
+  /** The age the stop was at: 13 in most places, more where a country asks it (shared/src/country-rules.ts). */
+  ageStopLine: SignupRefusal;
+  stopForAge(kind: AgeStopKind, line?: SignupRefusal): Promise<void>;
   /**
    * Set when a sign-in or refresh was refused because the account is suspended or banned (403 ACCOUNT_SUSPENDED): the
    * reasons and the appeal token, for the suspension screen. Signed out meanwhile.
@@ -340,6 +346,7 @@ export function AuthProvider({
   }, []);
   const [fromPhone, setFromPhone] = useState(false);
   const [ageStop, setAgeStop] = useState<AgeStopKind | null>(null);
+  const [ageStopLine, setAgeStopLine] = useState<SignupRefusal>(PLAIN_AGE_LINE);
   const [suspension, setSuspension] = useState<SuspendedErrorDetails | null>(null);
   // A restore asked again once Hevalo or the network is back.
   const [restoreRound, setRestoreRound] = useState(0);
@@ -385,8 +392,11 @@ export function AuthProvider({
     let stopWaiting: (() => void) | null = null;
     (async () => {
       // A stop on age remembered on this phone comes back in place of the way in (auth/ageStop.ts).
-      const [tokens, stopped] = await Promise.all([storage.get(), ageStopRemembered()]);
-      if (stopped && !cancelled) setAgeStop(stopped);
+      const [tokens, stopped, line] = await Promise.all([storage.get(), ageStopRemembered(), ageStopLineRemembered()]);
+      if (stopped && !cancelled) {
+        setAgeStop(stopped);
+        setAgeStopLine(line);
+      }
       if (!tokens) {
         if (!cancelled) setStatus('signedOut');
         return;
@@ -471,7 +481,7 @@ export function AuthProvider({
         // A suspended account is shown why, not a sign-in error (Root renders the screen).
         const suspended = res.error.code === 'ACCOUNT_SUSPENDED' ? suspendedDetails(res.error.details) : null;
         if (suspended) setSuspension(suspended);
-        return { message: describeError(res.error, t), code: res.error.code };
+        return { message: describeError(res.error, t), code: res.error.code, details: res.error.details };
       }
       void setLastWayIn('email');
       await applyAuth(res.data);
@@ -486,7 +496,7 @@ export function AuthProvider({
         ...zone(),
         acceptTerms: true,
       });
-      if (!res.ok) return { message: describeError(res.error, t), code: res.error.code };
+      if (!res.ok) return { message: describeError(res.error, t), code: res.error.code, details: res.error.details };
       void setLastWayIn('email');
       await applyAuth(res.data);
       return null;
@@ -494,7 +504,7 @@ export function AuthProvider({
     continueAsGuest: async () => {
       // The language chosen in the intro is the account's, as for a sign-up; a later claim keeps it.
       const res = await client.post<AuthPayload>('/auth/guest', { ...device, ...zone(), locale });
-      if (!res.ok) return { message: describeError(res.error, t), code: res.error.code };
+      if (!res.ok) return { message: describeError(res.error, t), code: res.error.code, details: res.error.details };
       // Start learning means a lesson, as a new account's first screen is.
       openFirstLessonNext();
       await applyAuth(res.data);
@@ -503,7 +513,7 @@ export function AuthProvider({
     claimAccount: async (input) => {
       // Consent is versioned server-side, as at sign-up; the claim form shows the same notice.
       const res = await client.post<{ user: SessionUser }>('/auth/claim', { ...input, acceptTerms: true });
-      if (!res.ok) return { message: describeError(res.error, t), code: res.error.code };
+      if (!res.ok) return { message: describeError(res.error, t), code: res.error.code, details: res.error.details };
       // The same session: only who it belongs to has changed.
       void setLastWayIn('email');
       showUser(res.data.user);
@@ -515,11 +525,13 @@ export function AuthProvider({
     },
     keepRoad: (road) => setUser((u) => (u ? { ...u, road } : u)),
     ageStop,
+    ageStopLine,
     suspension,
     clearSuspension: () => setSuspension(null),
-    stopForAge: async (kind) => {
+    stopForAge: async (kind, line = PLAIN_AGE_LINE) => {
       setAgeStop(kind);
-      await rememberAgeStop(kind);
+      setAgeStopLine(line);
+      await rememberAgeStop(kind, Date.now(), line);
       if (kind === 'closed') {
         // The account is gone and its tokens with it.
         await storage.clear();
@@ -595,7 +607,7 @@ export function AuthProvider({
     },
     childSignIn: async (code) => {
       const res = await client.post<AuthPayload>('/auth/child/pair', { code });
-      if (!res.ok) return { message: describeError(res.error, t), code: res.error.code };
+      if (!res.ok) return { message: describeError(res.error, t), code: res.error.code, details: res.error.details };
       await applyAuth(res.data);
       return null;
     },
@@ -603,13 +615,13 @@ export function AuthProvider({
       // The parent's phone off their notifications first, while their session can still say whose phone it is.
       await unregisterThisDevice(client);
       const res = await client.post<AuthPayload>(`/me/family/children/${encodeURIComponent(childId)}/switch`, {});
-      if (!res.ok) return { message: describeError(res.error, t), code: res.error.code };
+      if (!res.ok) return { message: describeError(res.error, t), code: res.error.code, details: res.error.details };
       await applyAuth(res.data);
       return null;
     },
     returnToParent: async (pin) => {
       const res = await client.post<AuthPayload>('/auth/child/return', { pin });
-      if (!res.ok) return { message: describeError(res.error, t), code: res.error.code };
+      if (!res.ok) return { message: describeError(res.error, t), code: res.error.code, details: res.error.details };
       await applyAuth(res.data);
       return null;
     },

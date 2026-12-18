@@ -273,7 +273,7 @@ export function Games(): React.JSX.Element {
 
       <div className="gp-quick">
         {/* A friend's code into their game: one way in for every online game, unless a teen's parent switched those off. */}
-        {gamesOff ? <ParentalNote compact /> : <JoinCodeEntry />}
+        {gamesOff ? <ParentalNote control="games" compact /> : <JoinCodeEntry />}
         {/* XP, the weekly league and Zêr. */}
         <Link to="/app/rankings" className="games-rankings">
           <PodiumArt className="games-rankings-art" />

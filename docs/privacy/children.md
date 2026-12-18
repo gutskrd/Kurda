@@ -1,7 +1,9 @@
 # Children’s data in Hevalo: assessment and rules
 
 Hevalo is not a children’s app, but a parent can make a profile for a child of 6 to 12, and teens of 13 to 17 have
-their own accounts. This page is the record of how children’s data is handled: the part of the data protection impact
+their own accounts. Where a country’s law sets the account age at 14 (South Korea and Canada, `childProfileUntil` in
+`shared/src/country-rules.ts`), a parent there can make a profile for a child of 13 as well, and everything on this page
+applies to it the same way. This page is the record of how children’s data is handled: the part of the data protection impact
 assessment (GDPR art. 35, and the UK Age Appropriate Design Code) about child profiles, whose whole is
 [`dpia.md`](dpia.md), the retention policy and consent method the US children’s privacy rule asks for (COPPA, 16 CFR
 312, as amended in 2025), and what to do with a parent’s request. The public version is the “Children” part of

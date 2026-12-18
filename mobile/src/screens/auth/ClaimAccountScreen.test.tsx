@@ -160,7 +160,7 @@ describe('claiming the guest account', () => {
     renderClaim();
     await claim('rojda@example.com', { age: 11 });
     await waitFor(() => expect(auth.claimAccount).toHaveBeenCalledWith(expect.objectContaining({ birthYear: birthYearFrom(11, 3), birthMonth: 3 })));
-    await waitFor(() => expect(auth.stopForAge).toHaveBeenCalledWith('refused'));
+    await waitFor(() => expect(auth.stopForAge).toHaveBeenCalledWith('refused', { minimumAge: 13, parentMakes: true }));
     expect(auth.logout).toHaveBeenCalledTimes(1);
   });
 

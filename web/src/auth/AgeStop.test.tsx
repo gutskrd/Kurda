@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { en } from '../i18n/en';
 import { AgeStop } from './AgeStop';
+import { rememberAgeStop } from './ageStopMemory';
 
 function renderStop(accountClosed = false) {
   return render(
@@ -16,6 +17,9 @@ function renderStop(accountClosed = false) {
 afterEach(() => {
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
+  // Back to the plain line, which the page keeps in memory as well as in storage.
+  rememberAgeStop('refused');
+  localStorage.clear();
 });
 
 describe('asking a parent, under 13', () => {
@@ -70,5 +74,25 @@ describe('asking a parent, under 13', () => {
     expect(screen.getByText(en['age.stop.closed'])).toBeInTheDocument();
     expect(screen.queryByText(en['age.parent.nothingKept'])).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: en['age.parent.share'] })).toBeInTheDocument();
+  });
+});
+
+describe('a country that sets the age higher', () => {
+  it('names the age and keeps the parent’s child profile where it covers the years between', () => {
+    rememberAgeStop('refused', Date.now(), { minimumAge: 14, parentMakes: true });
+    renderStop();
+    expect(screen.getByRole('heading', { name: en['age.parent.title'] })).toBeInTheDocument();
+    expect(screen.getByText(en['age.here.refusedParent'].replace('{age}', '14'))).toBeInTheDocument();
+    expect(screen.getAllByRole('listitem')).toHaveLength(3);
+  });
+
+  it('leaves the parent’s steps out where no child profile covers the years between', () => {
+    rememberAgeStop('refused', Date.now(), { minimumAge: 18, parentMakes: false });
+    renderStop();
+    expect(screen.getByRole('heading', { name: en['age.here.title'] })).toBeInTheDocument();
+    expect(screen.getByText(en['age.here.refused'].replace('{age}', '18'))).toBeInTheDocument();
+    expect(screen.queryByRole('listitem')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: en['age.parent.share'] })).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: en['age.stop.alphabet'] })).toHaveAttribute('href', '/app/alphabet');
   });
 });

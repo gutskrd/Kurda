@@ -33,7 +33,7 @@ import type { ProgressNotices } from '../notifications/progress-notices.js';
 import { parentalAllows } from '../parental/supervision.js';
 import { AppError } from '../plugins/errors.js';
 import { localDate } from '../streaks/streak-logic.js';
-import { areFriendsSql } from '../users/age.js';
+import { areFriendsSql, closedHereSql } from '../users/age.js';
 import { letterBandSql } from '../letters/service.js';
 import type { WalletService } from '../wallet/service.js';
 import { goalFor, helped, type PersonWeeks, type WeekCounts } from './goal.js';
@@ -222,7 +222,7 @@ export class TogetherService implements LearningTogether {
          FROM friend_milestones fm JOIN people p ON p.id = fm.user_id JOIN users u ON u.id = fm.user_id
          LEFT JOIN milestone_cheers mc ON mc.milestone_id = fm.id AND mc.from_id = $1
         WHERE fm.at > now() - interval '${MILESTONE_DAYS} days' AND u.deleted_at IS NULL
-          AND (p.family OR u.profile_visibility <> 'nobody') AND ${notBlockedSql('$1::uuid', 'u.id')}
+          AND (p.family OR (u.profile_visibility <> 'nobody' AND NOT ${closedHereSql('u', 'friends')})) AND ${notBlockedSql('$1::uuid', 'u.id')}
         ORDER BY fm.at DESC LIMIT 30`,
       [userId],
     );
