@@ -48,6 +48,7 @@ import { haptic } from '../lib/haptics';
 import { autoplayOn, playLessonSound } from '../lib/sounds';
 import type { ApiClient } from '../lib/api';
 import { useT } from '../i18n/I18nProvider';
+import { useCelebrationHold } from '../ranks/Celebration';
 import { ActionBar, BarRow } from './ActionBar';
 import { Conversation } from './Conversation';
 import { MatchPairs, MultipleChoice, Listening, TypedExercise, type ExerciseProps } from './Exercises';
@@ -326,6 +327,8 @@ export function SessionPlayer({
   const [problem, setProblem] = useState<Problem | null>(null);
   const [closed, setClosed] = useState(false);
   const [results, setResults] = useState<SessionResults | null>(null);
+  // A badge waits for the results rather than covering a question; the results' own moments then hold it as they play.
+  useCelebrationHold(results === null && !closed);
   // How long this sitting took, for the results.
   const [startedAt] = useState(Date.now);
   const [elapsedMs, setElapsedMs] = useState(0);

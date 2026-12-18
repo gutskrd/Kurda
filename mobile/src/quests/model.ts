@@ -52,11 +52,15 @@ export const QUESTS_PER_DAY = 3;
 /**
  * The month's progress for its card: quests done this month against the most possible by today (three a day,
  * counting today), as a share. The day is the learner's own (`QuestDay.date`), not the phone's clock, which may
- * pass midnight before the server's. A larger tally is just full.
+ * pass midnight before the server's. The days count from the learner's first day of quests this month
+ * (`QuestDay.monthFrom`), so someone who joined today is not measured against the days before they came. A larger
+ * tally is just full.
  */
-export function monthProgress(day: Pick<QuestDay, 'date' | 'monthDone'>): { done: number; possible: number; share: number } {
+export function monthProgress(day: Pick<QuestDay, 'date' | 'monthDone' | 'monthFrom'>): { done: number; possible: number; share: number } {
   const dayOfMonth = Number(day.date.slice(8, 10)) || 1;
+  const sameMonth = day.monthFrom !== undefined && day.monthFrom.slice(0, 7) === day.date.slice(0, 7);
+  const firstDay = sameMonth ? Math.min(Number(day.monthFrom?.slice(8, 10)) || 1, dayOfMonth) : 1;
   const done = Math.max(0, day.monthDone);
-  const possible = Math.max(dayOfMonth * QUESTS_PER_DAY, done);
+  const possible = Math.max((dayOfMonth - firstDay + 1) * QUESTS_PER_DAY, done);
   return { done, possible, share: possible > 0 ? done / possible : 0 };
 }

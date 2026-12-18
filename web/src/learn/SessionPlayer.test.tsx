@@ -8,6 +8,20 @@ import { LESSON_PATHS, PRACTICE_PATHS, SessionPlayer, type SessionPaths } from '
 import { PATTERNS, resetHaptics } from '../lib/haptics';
 import { soundPlayer } from '../lib/sound';
 
+// What the lesson player asks of the site's one celebration: a badge waits while the questions are up.
+// Results' own moments hold too, so only the player's calls are kept.
+const celebration = vi.hoisted(() => ({ holds: [] as boolean[] }));
+vi.mock('../ranks/Celebration', async (actual) => {
+  const real = await actual<typeof import('../ranks/Celebration')>();
+  return {
+    ...real,
+    useCelebrationHold: (active: boolean) => {
+      if (/SessionPlayer\.tsx/.test(new Error().stack ?? '')) celebration.holds.push(active);
+      real.useCelebrationHold(active);
+    },
+  };
+});
+
 /*
  * The lesson player against a fake API scripted per exercise: each exercise type, feedback, retries through /retry, a
  * resumed lesson and the results; what is checked is what the player sends and shows.
@@ -988,6 +1002,17 @@ describe('the results', () => {
     };
   }
   const perfect = results({ correct: 1, total: 1, accuracy: 1, mistakes: [], xpAwarded: 15 });
+
+  it('keeps a badge back while the questions are up and lets it through once the results show', async () => {
+    serve({ 'POST /sessions/s1/answers': right, 'POST /sessions/s1/complete': perfect }, standing({ xp: 0, rank: 6, weekly: 120 }, { xp: 15, rank: 4, weekly: 135 }));
+    celebration.holds.length = 0;
+    play({ sessionId: 's1', exercises: [typed('t', 'apple')], answered: {} }, { courseId: 'c1', lessonId: 'l1' });
+    await waitFor(() => expect(celebration.holds.at(-1)).toBe(true));
+    await answerTyped('sêv');
+    await next();
+    expect(await screen.findByRole('heading', { name: 'Perfect lesson!' })).toBeInTheDocument();
+    expect(celebration.holds.at(-1)).toBe(false);
+  });
 
   it('calls a perfect lesson so, moves the goal and the league on, and leads with the next lesson while the goal is still to meet', async () => {
     serve(

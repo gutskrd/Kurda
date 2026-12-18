@@ -4,11 +4,10 @@ import { MIN_SIGNUP_AGE } from '@kurda/shared';
 import { Text } from '../../theme/Text';
 import { radii, spacing, typography } from '../../theme/tokens';
 import { ClayButton } from '../../theme/glass';
-import { useTheme } from '../../theme/ThemeProvider';
 import { useAuth } from '../../auth/AuthContext';
 import { isGoogleConfigured } from '../../auth/google';
 import { FIELD_ERROR_COPY, FIELD_ERROR_VARS, cleanEmail, validateEmail, validatePassword } from '../../auth/validators';
-import type { FlowStep } from '../../auth/guide/StepFlow';
+import { FlowColors, type FlowStep } from '../../auth/guide/StepFlow';
 import { SkyFlow } from '../../welcome/SkySheet';
 import { GuideField } from '../../auth/guide/GuideField';
 import { AgeRuler } from '../../auth/guide/AgeRuler';
@@ -52,7 +51,6 @@ export function ClaimAccountScreen({
   onForgotPassword: (email: string) => void;
 }): React.JSX.Element {
   const { user, claimAccount, stopForAge, logout } = useAuth();
-  const { colors } = useTheme();
   const dir = useDirection();
   const { t, locale } = useI18n();
   const [username, setUsername] = useState(user?.username ?? '');
@@ -247,14 +245,18 @@ export function ClaimAccountScreen({
   ];
 
   const notice = mayHaveAccount ? (
-    <View style={[styles.notice, { backgroundColor: colors.controlTrack }]} accessibilityLiveRegion="polite" testID="claim-may-have-account">
-      <Text style={[styles.noticeText, dir.text, { color: colors.textPrimary }]}>{t('error.code.registrationFailed')}</Text>
-      {/* The two ways on, the first on the side the language starts from. */}
-      <View style={[styles.noticeActions, { flexDirection: dir.row }]}>
-        <ClayButton label={t('auth.login.submit')} tone="primary" onPress={() => onSignIn(cleanEmail(email))} style={styles.noticeAction} />
-        <ClayButton label={t('auth.reset.title')} variant="outline" tone="primary" onPress={() => onForgotPassword(cleanEmail(email))} style={styles.noticeAction} />
-      </View>
-    </View>
+    <FlowColors>
+      {(colors) => (
+        <View style={[styles.notice, { backgroundColor: colors.controlTrack }]} accessibilityLiveRegion="polite" testID="claim-may-have-account">
+          <Text style={[styles.noticeText, dir.text, { color: colors.textPrimary }]}>{t('error.code.registrationFailed')}</Text>
+          {/* The two ways on, the first on the side the language starts from. */}
+          <View style={[styles.noticeActions, { flexDirection: dir.row }]}>
+            <ClayButton label={t('auth.login.submit')} tone="primary" onPress={() => onSignIn(cleanEmail(email))} style={styles.noticeAction} />
+            <ClayButton label={t('auth.reset.title')} variant="outline" tone="primary" onPress={() => onForgotPassword(cleanEmail(email))} style={styles.noticeAction} />
+          </View>
+        </View>
+      )}
+    </FlowColors>
   ) : null;
 
   return <SkyFlow steps={steps} onFinish={() => undefined} onExit={onExit} presented={presented} notice={notice} testID="claim-flow" />;

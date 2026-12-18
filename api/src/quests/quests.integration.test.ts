@@ -176,6 +176,7 @@ describe.skipIf(!DATABASE_URL)('daily quests (integration)', () => {
           holds: chestHolds(q.chest, { member: false, fixed: false }),
         })),
         monthDone: 0,
+        monthFrom: day,
         waiting: [],
       });
       expect(first.json().quests[0].kind).toBe('streak');
@@ -196,6 +197,7 @@ describe.skipIf(!DATABASE_URL)('daily quests (integration)', () => {
       const late = await quests.today(kai.id, new Date('2026-10-31T14:00:00Z'));
       expect(late.date).toBe('2026-10-31');
       expect(late.monthDone).toBe(3);
+      expect(late.monthFrom).toBe('2026-10-15');
       expect(late.quests.map((q) => [q.kind, q.progress, q.claimable, q.claimed])).toEqual([
         ['streak', 1, true, false],
         ['lessons', 0, false, false],
@@ -206,6 +208,7 @@ describe.skipIf(!DATABASE_URL)('daily quests (integration)', () => {
       const next = await quests.today(kai.id, new Date('2026-10-31T16:30:00Z'));
       expect(next.date).toBe('2026-11-01');
       expect(next.monthDone).toBe(0);
+      expect(next.monthFrom).toBe('2026-11-01');
       expect(next.quests.map((q) => q.kind)).toEqual(pickQuests(kai.id, '2026-11-01').map((q) => q.kind));
       // and the chest finished on the 31st and not opened waits from the day before
       expect(next.waiting.map((q) => q.id)).toEqual(['2026-10-31:streak']);

@@ -50,6 +50,11 @@ export interface QuestDay {
   /** quests finished this calendar month */
   monthDone: number;
   /**
+   * The first day this month the learner had quests (YYYY-MM-DD), so a month joined part-way is measured from that day,
+   * not the 1st; absent from a server that does not say.
+   */
+  monthFrom?: string;
+  /**
    * Done quests of earlier days whose chests still wait to be opened, within the days a chest waits, newest first. A chest
    * finished just before midnight is still there after it.
    */

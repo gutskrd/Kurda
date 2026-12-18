@@ -15,6 +15,18 @@ vi.mock('expo-file-system/legacy', () => import('../recording/testing/fakeMic'))
 vi.mock('./useRecorder', () => import('./useRecorder.native'));
 // Android's back, pressed by the test (navigation/testing/hardwareBack).
 vi.mock('../navigation/hardwareBack', () => import('../navigation/testing/hardwareBack'));
+// What the lesson asks of the app's one celebration: a badge waits while the questions are up.
+const celebration = vi.hoisted(() => ({ holds: [] as boolean[] }));
+vi.mock('../badges/BadgeCelebrationHost', async (actual) => {
+  const real = await actual<typeof import('../badges/BadgeCelebrationHost')>();
+  return {
+    ...real,
+    useCelebrationHold: (active: boolean) => {
+      celebration.holds.push(active);
+      real.useCelebrationHold(active);
+    },
+  };
+});
 vi.mock('@react-navigation/native', () => ({
   useNavigation: () => ({ navigate: vi.fn(), goBack: vi.fn(), addListener: () => () => undefined, isFocused: () => true }),
   useFocusEffect: (run: () => void | (() => void)) => {
@@ -807,12 +819,27 @@ describe('the results', () => {
     renderWithProviders(<SessionPlayer view={missed} paths={paths} onExit={onExit} courseId="c1" onNext={onNext} onPractise={() => undefined} onPath={() => undefined} />);
     await finish(2);
     expect(await screen.findByText('Perfect lesson!')).toBeTruthy();
-    expect(await screen.findByText('Today’s goal is done. A good place to stop, or keep going.')).toBeTruthy();
-    expect(screen.getByText('Today’s goal is done')).toBeTruthy();
+    // The goal row already says the goal is done, so the line under it does not say it again.
+    expect(await screen.findByText('A good place to stop, or keep going.')).toBeTruthy();
+    expect(screen.getAllByText(/Today’s goal is done/)).toHaveLength(1);
     expect(screen.queryByRole('button', { name: 'Practise these now' })).toBeNull();
     fireEvent.click(await screen.findByRole('button', { name: 'Next lesson' }));
     expect(onNext).toHaveBeenCalledWith('l2');
     expect(onExit).not.toHaveBeenCalled();
+  });
+
+  it('keeps a badge back while the questions are up and lets it through once the results show', async () => {
+    testAuth.client = fakeClient({
+      ...standing,
+      'POST /sessions/s1/answers': ok({ verdict: 'correct', accepted: true, duplicate: false }),
+      'POST /sessions/s1/complete': ok({ ...finished, correct: 2, accuracy: 1, mistakes: [] }),
+    });
+    celebration.holds.length = 0;
+    renderWithProviders(<SessionPlayer view={missed} paths={paths} onExit={() => undefined} />);
+    expect(celebration.holds.at(-1)).toBe(true);
+    await finish(2);
+    expect(await screen.findByText('Perfect lesson!')).toBeTruthy();
+    expect(celebration.holds.at(-1)).toBe(false);
   });
 
   it('ends a guest’s lesson on the offer to save their progress, which opens the account form', async () => {

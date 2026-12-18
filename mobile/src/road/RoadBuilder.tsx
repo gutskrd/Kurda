@@ -73,7 +73,6 @@ export function useRoadSteps({
 }): { steps: FlowStep[]; unseal: () => void } {
   const { client, user, keepRoad } = useAuth();
   const { t, locale } = useI18n();
-  const { colors } = useTheme();
   const dir = useDirection();
   const { draft } = useRoadDraft();
   const road: RoadView | null = mode === 'account' ? (user?.road ?? null) : null;
@@ -134,12 +133,6 @@ export function useRoadSteps({
     return { ok: true, hold: SEAL_MS };
   };
 
-  const link = (label: string, onPress: () => void, testID: string): React.JSX.Element => (
-    <Pressable onPress={onPress} accessibilityRole="button" style={({ pressed }) => [styles.link, pressed && heldDim]} testID={testID}>
-      <Text style={[styles.linkText, { color: colors.primary }]}>{label}</Text>
-    </Pressable>
-  );
-
   const sky = look === 'sky';
   const steps: FlowStep[] = [
     {
@@ -156,7 +149,7 @@ export function useRoadSteps({
           <RoadChoices legend={t('start.dialect.title')} value={dialect} options={options} onChange={setDialect} testID="road-dialect" />
         );
       },
-      footer: onHaveAccount ? link(t('start.haveAccount'), onHaveAccount, 'road-have-account') : undefined,
+      footer: onHaveAccount ? <StepLink label={t('start.haveAccount')} onPress={onHaveAccount} testID="road-have-account" /> : undefined,
     },
     {
       key: 'for',
@@ -273,7 +266,7 @@ export function useRoadSteps({
               />
             )}
             <View style={styles.field}>
-              <Text style={[styles.label, dir.text, { color: colors.textPrimary }]}>{t('start.name.label')}</Text>
+              <Text style={[styles.label, dir.text, { color: tools.colors.textPrimary }]}>{t('start.name.label')}</Text>
               <GuideField
                 tools={sealed ? { ...tools, busy: true } : tools}
                 value={name}
@@ -285,11 +278,11 @@ export function useRoadSteps({
                 last={!naming}
                 testID="road-name"
               />
-              <Text style={[styles.hint, dir.text, { color: colors.textSecondary }]}>{t('road.private')}</Text>
+              <Text style={[styles.hint, dir.text, { color: tools.colors.textSecondary }]}>{t('road.private')}</Text>
             </View>
             {naming ? (
               <View style={styles.field}>
-                <Text style={[styles.label, dir.text, { color: colors.textPrimary }]}>{t('start.title.label')}</Text>
+                <Text style={[styles.label, dir.text, { color: tools.colors.textPrimary }]}>{t('start.title.label')}</Text>
                 <GuideField
                   tools={sealed ? { ...tools, busy: true } : tools}
                   value={title}
@@ -304,7 +297,7 @@ export function useRoadSteps({
                 />
               </View>
             ) : (
-              !sealed && link(t('start.title.change'), () => setNaming(true), 'road-rename')
+              !sealed && <StepLink label={t('start.title.change')} onPress={() => setNaming(true)} testID="road-rename" />
             )}
           </View>
         ),
@@ -312,6 +305,16 @@ export function useRoadSteps({
   ];
 
   return { steps, unseal: () => setSealed(false) };
+}
+
+/** A quiet link under a step, in the colours of wherever the step is drawn: white on the evening sky, ink in the app. */
+function StepLink({ label, onPress, testID }: { label: string; onPress: () => void; testID: string }): React.JSX.Element {
+  const { colors } = useTheme();
+  return (
+    <Pressable onPress={onPress} accessibilityRole="button" style={({ pressed }) => [styles.link, pressed && heldDim]} testID={testID}>
+      <Text style={[styles.linkText, { color: colors.primary }]}>{label}</Text>
+    </Pressable>
+  );
 }
 
 /** The road builder on its own, opened over the app to change the road an account has. */
