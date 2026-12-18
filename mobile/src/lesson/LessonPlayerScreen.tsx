@@ -25,6 +25,7 @@ import {
   type TypedHint,
 } from '@kurda/shared';
 import { useAuth } from '../auth/AuthContext';
+import { useCelebrationHold } from '../badges/BadgeCelebrationHost';
 import { describeError } from '../api/errors';
 import { GrammarTips } from '../grammar/GrammarTips';
 import { layout, radii, spacing, typography } from '../theme/tokens';
@@ -433,6 +434,8 @@ function SessionPlayerBody({
   // The server closed the session (`isClosed`): it says so with a restart, rather than retrying an answer it will refuse.
   const [closed, setClosed] = useState(false);
   const [results, setResults] = useState<SessionResults | null>(null);
+  // A badge waits for the results rather than covering a question; the results' own moments then hold it as they play.
+  useCelebrationHold(results === null && !closed);
   const [skipSpeaking, setSkipSpeaking] = useState(false);
   const [showTips, setShowTips] = useState(false);
   const tipsSlide = useModalSlide();

@@ -3817,6 +3817,7 @@ export type TranslationKey =
   | 'lesson.results.next'
   | 'lesson.results.backToPath'
   | 'lesson.results.goalDoneStop'
+  | 'lesson.results.stopOrGo'
   | 'lesson.results.goal'
   | 'lesson.results.league'
   | 'lesson.results.leagueUp'

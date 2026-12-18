@@ -133,6 +133,7 @@ export class DailyQuestService {
       chest: ChestTier;
       claimed: boolean;
       month_done: number;
+      month_from: string | null;
     }>(
       `WITH want (kind, target, chest) AS (
          SELECT * FROM unnest($3::text[], $4::int[], $5::text[])
@@ -153,7 +154,8 @@ export class DailyQuestService {
        )
        SELECT day::text, kind, target, progress, chest, claimed_at IS NOT NULL AS claimed,
               (SELECT count(*)::int FROM user_quests
-                WHERE user_id = $1 AND day >= $6::date AND day <= $2::date AND done_at IS NOT NULL) AS month_done
+                WHERE user_id = $1 AND day >= $6::date AND day <= $2::date AND done_at IS NOT NULL) AS month_done,
+              (SELECT min(day)::text FROM user_quests WHERE user_id = $1 AND day >= $6::date AND day <= $2::date) AS month_from
          FROM shown`,
       [userId, day, kinds, targets, chests, `${day.slice(0, 8)}01`, shiftDate(day, 1 - CLAIM_DAYS)],
     );
@@ -172,7 +174,9 @@ export class DailyQuestService {
     });
     // newest day first, each day's in the order its quests are shown
     const waiting = inKindOrder(res.rows.filter((row) => row.day !== day)).sort((a, b) => b.day.localeCompare(a.day));
-    return { date: day, quests: inKindOrder(todays).map(toQuest), monthDone: res.rows[0]?.month_done ?? 0, waiting: waiting.map(toQuest) };
+    // The statement cannot see the rows it made itself, so a month's first day reads no earlier day: it starts today.
+    const monthFrom = res.rows[0]?.month_from ?? day;
+    return { date: day, quests: inKindOrder(todays).map(toQuest), monthDone: res.rows[0]?.month_done ?? 0, monthFrom, waiting: waiting.map(toQuest) };
   }
 
   /**

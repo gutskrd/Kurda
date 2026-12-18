@@ -16,6 +16,7 @@ import { heldDim } from '../../theme/MotionParts';
 import { Pressable } from '../../theme/Pressable';
 import { SlideSwap, type SlideDirection } from '../../theme/SlideSwap';
 import { useTheme } from '../../theme/ThemeProvider';
+import type { Palette } from '../../theme/palette';
 import { spacing, typography } from '../../theme/tokens';
 import { GAZE_AT_FIELD, HevaloGuide } from './HevaloGuide';
 import { PageDots } from './PageDots';
@@ -45,6 +46,8 @@ export interface StepTools {
   arriving: SlideDirection | null;
   /** Back a step, as the foot's Back does, for a step that draws its own page; null where there is no way back. */
   back: (() => void) | null;
+  /** The colours where the flow is drawn, such as the evening sky's: a step built by a screen outside it reads these. */
+  colors: Palette;
 }
 
 /** One question of a guided flow. */
@@ -124,6 +127,15 @@ export interface Journey {
   count: number;
   /** The dots arrive one step back and move on, as if the flow had simply turned. */
   carriedOn?: boolean;
+}
+
+/**
+ * Hands its child the colours where it is drawn, for a footer or notice a screen builds outside the flow: a screen's own
+ * colours are the app's, which sink into the evening sky's dark sheet.
+ */
+export function FlowColors({ children }: { children: (colors: Palette) => ReactNode }): React.JSX.Element {
+  const { colors } = useTheme();
+  return <>{children(colors)}</>;
 }
 
 /**
@@ -295,6 +307,7 @@ export function StepFlow({
     goTo: jump,
     arriving: turned ? direction : null,
     back: canBack ? back : null,
+    colors,
   };
 
   // A step standing alone is not one of the questions, so the dots count the others.

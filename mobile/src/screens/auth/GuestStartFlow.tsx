@@ -12,7 +12,6 @@ import type { TranslationKey } from '../../i18n/translations';
 import { currentMaintenance } from '../../maintenance/maintenance';
 import { useDirection } from '../../reports/direction';
 import { useRoadDraft } from '../../road/useRoadDraft';
-import { useTheme } from '../../theme/ThemeProvider';
 import { LinkText } from './AuthForm';
 import { ToyStamp } from './ToyStamp';
 import { spacing, typography } from '../../theme/tokens';
@@ -52,7 +51,6 @@ export function GuestStartFlow({
   refused?: boolean;
 }): React.JSX.Element {
   const { continueAsGuest, client } = useAuth();
-  const { colors } = useTheme();
   const { t } = useI18n();
   const dir = useDirection();
   const screen = useWindowDimensions();
@@ -98,7 +96,7 @@ export function GuestStartFlow({
     render: (tools) => (
       <View>
         <GoalPicker value={goalChoice} onChange={setGoal} disabled={tools.busy} />
-        <Text style={[styles.hint, dir.text, { color: colors.textSecondary }]}>{t('guide.guest.goal.hint')}</Text>
+        <Text style={[styles.hint, dir.text, { color: tools.colors.textSecondary }]}>{t('guide.guest.goal.hint')}</Text>
       </View>
     ),
   };

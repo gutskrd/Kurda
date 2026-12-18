@@ -189,7 +189,7 @@ export function LearnBar({
       stat('goal', goalWords, () => show('goal'), (
         <>
           <View importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
-            <GoalRing xp={goal.earnedXp} goal={goal.effectiveGoal} size={ART} tint={[colors.gold, colors.goldText]} track={colors.locked} showNumbers={false} />
+            <GoalRing xp={goal.earnedXp} goal={goal.effectiveGoal} size={ART} tint={[colors.gold, colors.goldText]} track={colors.locked} showNumbers={false} period="day" />
           </View>
           {/* The ring says it is the day's XP, so the numbers go without the word; a passed goal shows what was earned. */}
           {ringOnly ? null : (
@@ -247,7 +247,7 @@ export function LearnBar({
         {goal ? (
           <View style={styles.sheetBody}>
             <View style={[styles.goalHead, { flexDirection: dir.row }]}>
-              <GoalRing xp={goal.earnedXp} goal={goal.effectiveGoal} size={56} tint={[colors.gold, colors.goldText]} showNumbers={false} />
+              <GoalRing xp={goal.earnedXp} goal={goal.effectiveGoal} size={56} tint={[colors.gold, colors.goldText]} showNumbers={false} period="day" />
               <Text style={[styles.goalWords, dir.text, { color: colors.textPrimary }]}>{goalWords}</Text>
             </View>
             <Text style={[styles.caption, dir.text, { color: colors.textSecondary }]}>

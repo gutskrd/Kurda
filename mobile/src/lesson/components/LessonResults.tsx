@@ -247,6 +247,8 @@ export function LessonResults({
 
   const canPractise = practise.length > 0 && !!onPractise;
   const actions = resultsActions({ next: next !== null && !!onNext, practise: canPractise, goalDone });
+  // The goal row above already says the day's goal is done, so the note under it need not say it again.
+  const goalRowSaysDone = moments.goal ? moments.goal.to >= moments.goal.target : moments.goalMet;
   // "Back to your path", where the results offer it and there is a path.
   const backLink = actions.backLink && onPath ? onPath : null;
   const run = (action: ResultsAction): (() => void) =>
@@ -352,7 +354,9 @@ export function LessonResults({
 
           <Rows moments={moments} travel={plan.travel} garden={results.garden ?? null} hearts={results.hearts ?? null} keptAll={keptAll} lost={lost} />
 
-          {actions.stopHere ? <Text style={[styles.note, { color: colors.textPrimary }]}>{t('lesson.results.goalDoneStop')}</Text> : null}
+          {actions.stopHere ? (
+            <Text style={[styles.note, { color: colors.textPrimary }]}>{t(goalRowSaysDone ? 'lesson.results.stopOrGo' : 'lesson.results.goalDoneStop')}</Text>
+          ) : null}
 
           {skipped > 0 ? <Text style={[styles.note, { color: colors.textSecondary }]}>{skipped === 1 ? t('lesson.skipped.one') : t('lesson.skipped', { count: formatNumber(skipped, locale) })}</Text> : null}
 
@@ -708,7 +712,7 @@ function Rows({
       {goalWords ? (
         <View style={[styles.row, { flexDirection: dir.row, backgroundColor: met ? gold.wash : colors.controlTrack }]} accessible accessibilityLabel={goalWords}>
           {goal && goalXp !== null ? (
-            <GoalRing xp={goalXp} goal={goal.target} size={36} tint={[colors.gold, colors.goldText]} showNumbers={false} />
+            <GoalRing xp={goalXp} goal={goal.target} size={36} tint={[colors.gold, colors.goldText]} showNumbers={false} period="day" />
           ) : (
             <Icon name="seal-check" size={18} color={gold.deep} />
           )}

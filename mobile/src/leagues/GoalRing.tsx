@@ -18,7 +18,8 @@ const AnimatedCircle = Animated.createAnimatedComponent(Circle);
 
 /**
  * The weekly goal as a ring: XP this week against the goal, in the league's water colour, with a check once met
- * (when demotion stops being possible). The same ring in league and personal mode.
+ * (when demotion stops being possible). The same ring in league and personal mode, and for the day's goal, which
+ * says so with `period="day"` so a screen reader does not hear "weekly".
  *
  * It fills to each new value on the out-curve in `duration.progress`. A stroke along a circle cannot run on the
  * native driver, so this short animation runs on the JS thread; under Reduce Motion the ring is static.
@@ -30,6 +31,7 @@ export function GoalRing({
   tint,
   track,
   showNumbers = true,
+  period = 'week',
 }: {
   xp: number;
   goal: number;
@@ -39,6 +41,8 @@ export function GoalRing({
   track?: string;
   /** The XP in the middle; a small ring shows only the check or nothing. */
   showNumbers?: boolean;
+  /** Which goal the ring measures, for its spoken label. */
+  period?: 'week' | 'day';
 }): React.JSX.Element {
   const { colors } = useTheme();
   const { t, locale } = useI18n();
@@ -71,7 +75,7 @@ export function GoalRing({
       style={{ width: size, height: size }}
       accessible
       accessibilityRole="progressbar"
-      accessibilityLabel={t('leagues.goalA11y', { xp: formatNumber(xp, locale), goal: formatNumber(goal, locale) })}
+      accessibilityLabel={t(period === 'day' ? 'learn.today.goal' : 'leagues.goalA11y', { xp: formatNumber(xp, locale), goal: formatNumber(goal, locale) })}
       accessibilityValue={{ min: 0, max: goal, now: Math.min(xp, goal) }}
     >
       <Svg width={size} height={size}>

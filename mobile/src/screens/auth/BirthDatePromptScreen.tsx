@@ -16,7 +16,6 @@ import { useConfirmDelete } from '../../auth/useConfirmDelete';
 import { useI18n } from '../../i18n/I18nContext';
 import { heldJourney, releaseJourney } from '../../onboarding/journey';
 import { useDirection } from '../../reports/direction';
-import { useTheme } from '../../theme/ThemeProvider';
 import { spacing, typography } from '../../theme/tokens';
 
 /**
@@ -31,7 +30,6 @@ import { spacing, typography } from '../../theme/tokens';
 export function BirthDatePromptScreen() {
   const { client, refreshUser, stopForAge, logout } = useAuth();
   const deleting = useConfirmDelete();
-  const { colors } = useTheme();
   const { t } = useI18n();
   const dir = useDirection();
   // Straight after Apple or Google made the account, these are the last dots of the same journey.
@@ -89,7 +87,7 @@ export function BirthDatePromptScreen() {
           {age !== null && month !== null ? (
             <View style={styles.month}>
               <AnswerSummary rows={[{ label: t('age.label'), value: `${t(MONTH_KEYS[month - 1]!)} ${birthYearFrom(age, month)}` }]} testID="birth-summary" />
-              <Text style={[styles.once, dir.text, { color: colors.textSecondary }]}>{t('age.prompt.once')}</Text>
+              <Text style={[styles.once, dir.text, { color: tools.colors.textSecondary }]}>{t('age.prompt.once')}</Text>
             </View>
           ) : null}
         </View>
