@@ -55,10 +55,11 @@ export interface ApiClientOptions {
    */
   onHeld?: () => void;
   /**
-   * Called when a refusal says a parent switched this off or Hevalo is resting for a supervised teen (403
-   * PARENTAL_BLOCKED or PARENTAL_PAUSED), so the app reads the teen's limits again. The call still returns the refusal.
+   * Called when a refusal says a parent switched this off, Hevalo is resting for a supervised teen (403
+   * PARENTAL_BLOCKED or PARENTAL_PAUSED) or the country keeps this part closed at the account's age (403 CLOSED_HERE),
+   * so the app reads the limits again. The call still returns the refusal.
    */
-  onParental?: () => void;
+  onParental?: (code: 'PARENTAL_BLOCKED' | 'PARENTAL_PAUSED' | 'CLOSED_HERE') => void;
   fetchFn?: FetchLike;
   /** Injectable for tests. */
   idGenerator?: () => string;
@@ -383,7 +384,9 @@ export class ApiClient {
     // A guest at a door only an account opens: the offer to make one goes up (auth/AccountGate).
     if (res.status === 403 && envelope.code === GUEST_ACCOUNT_CODE) this.opts.onGuestRefused?.();
     if (res.status === 403 && envelope.code === ACCOUNT_HELD) this.opts.onHeld?.();
-    if (res.status === 403 && (envelope.code === 'PARENTAL_BLOCKED' || envelope.code === 'PARENTAL_PAUSED')) this.opts.onParental?.();
+    if (res.status === 403 && (envelope.code === 'PARENTAL_BLOCKED' || envelope.code === 'PARENTAL_PAUSED' || envelope.code === 'CLOSED_HERE')) {
+      this.opts.onParental?.(envelope.code);
+    }
 
     if (res.status === 429) {
       const retryAfter = Number(res.headers.get('retry-after'));

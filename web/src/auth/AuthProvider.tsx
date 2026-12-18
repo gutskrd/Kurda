@@ -37,6 +37,8 @@ interface AuthRefusal {
   message: string;
   code?: string;
   field: AuthField | null;
+  /** The refusal's details, such as the age a country sets for an account of one's own. */
+  details?: unknown;
 }
 
 interface AuthContextValue {
@@ -208,7 +210,7 @@ export function AuthProvider({ children }: { children: ReactNode }): React.JSX.E
     },
     register: async (input) => {
       const res = await client.post<AuthPayload>('/auth/register', { ...input, deviceName: thisDeviceName(), acceptTerms: true });
-      if (!res.ok) return { message: describeError(res.error, t), code: res.error.code, field: authErrorField(res.error) };
+      if (!res.ok) return { message: describeError(res.error, t), code: res.error.code, field: authErrorField(res.error), details: res.error.details };
       applyAuth(res.data, true);
       return null;
     },

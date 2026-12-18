@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
 import { useFocusEffect, useNavigation, useScrollToTop } from '@react-navigation/native';
 import { FlatList, Image, Platform, RefreshControl, StyleSheet, View, type NativeScrollEvent, type NativeSyntheticEvent, type ViewToken } from 'react-native';
-import { DEFAULT_FEED_PERIOD, FEED_FIRST_PAGE, plainFeedSort } from '@kurda/shared';
+import { DEFAULT_FEED_PERIOD, FEED_FIRST_PAGE, plainFeedSort, type FeedSort } from '@kurda/shared';
 import { Text } from '../theme/Text';
 import { Pressable } from '../theme/Pressable';
 import { MIN_TOUCH_TARGET } from '../a11y/a11y';
@@ -15,7 +15,7 @@ import { GradientBackground } from '../theme/glass';
 import type { TabNavigation } from '../navigation/rootStack';
 import { useTabBarInset } from '../navigation/tabBarLayout';
 import { useTabBarScroll } from '../navigation/tabBarScroll';
-import type { ApiError } from '../api/types';
+import type { ApiError, ApiResult } from '../api/types';
 import { AsyncBoundary } from '../net/AsyncBoundary';
 import { useTheme } from '../theme/ThemeProvider';
 import { useI18n } from '../i18n/I18nContext';
@@ -23,7 +23,7 @@ import { TabHeader } from '../navigation/TopBar';
 import { useUnread } from '../messages/unread';
 import { useDirection } from '../reports/direction';
 import { useReducedMotion } from '../a11y/useReducedMotion';
-import { getWallPage, lineAt, olderOn } from './api';
+import { getWallPage, lineAt, olderOn, type FeedPage } from './api';
 import { CaughtUp, type CaughtUpOffer } from './CaughtUp';
 import { useQuietRefocus } from './keep';
 import { NewPostsPill } from './NewPostsPill';
@@ -50,6 +50,8 @@ import { learnedToday } from '../daily/today';
 import { HeldBanner } from '../reports/HeldNotice';
 import { usePostChooser } from '../composer/PostChooser';
 import { WhatsNewRow } from './WhatsNewRow';
+import { useClosedHere } from '../parental/supervision';
+import { ParentalWallBody } from '../parental/ParentalNote';
 
 /** How many posts below the last one in view have their pictures fetched ahead, so a picture is there as its post scrolls in. */
 const PICTURES_AHEAD = 4;
@@ -91,12 +93,21 @@ export function CivakScreen({
   useScrollToTop(listRef);
   const tabBarInset = useTabBarInset();
   /*
+   * Where the law keeps the wall from a teen's age, the wall is not read at all; where it asks for a wall with an end,
+   * it reads newest first only and stops at the last few days (shared/src/country-rules.ts).
+   */
+  const wallClosed = useClosedHere('posts') !== null;
+  const wallEnds = user?.here?.social?.feedEnds === true;
+  /*
    * In what order the wall is read, from how far back, and which posts: until the reader chooses, everything, newest
    * first for anyone not known to be an adult and For you for an adult (`plainFeedSort`).
    */
-  const plainSort = plainFeedSort(user?.knownAdult === true);
+  const plainSort: FeedSort = wallEnds ? 'newest' : plainFeedSort(user?.knownAdult === true);
   const [chosen, setChosen] = useState<FeedFilterValue | null>(null);
-  const filter = useMemo(() => chosen ?? plainFilter(plainSort), [chosen, plainSort]);
+  const filter = useMemo<FeedFilterValue>(() => {
+    const value = chosen ?? plainFilter(plainSort);
+    return wallEnds ? { ...value, sort: 'newest', period: DEFAULT_FEED_PERIOD } : value;
+  }, [chosen, plainSort, wallEnds]);
   const [items, setItems] = useState<FeedItem[] | null>(null);
   const [error, setError] = useState<ApiError | null>(null);
   const [refreshing, setRefreshing] = useState(false);
@@ -124,9 +135,13 @@ export function CivakScreen({
     filterShown();
   }, [section, kind, choose, plainSort]);
 
+  // A closed wall answers itself, empty, so nothing is asked of the server only to be refused.
   const fetchPage = useCallback(
-    (cursor: string | null) => getWallPage(client, { section: filter.section, kind: filter.kind, sort: filter.sort, period: filter.period, cursor }),
-    [client, filter],
+    (cursor: string | null): Promise<ApiResult<FeedPage>> =>
+      wallClosed
+        ? Promise.resolve({ ok: true, data: { items: [], next: null } })
+        : getWallPage(client, { section: filter.section, kind: filter.kind, sort: filter.sort, period: filter.period, cursor }),
+    [client, filter, wallClosed],
   );
 
   /*
@@ -397,6 +412,10 @@ export function CivakScreen({
                     {null}
                   </AsyncBoundary>
                 </View>
+              ) : wallClosed ? (
+                <View style={styles.closed}>
+                  <ParentalWallBody part="posts" />
+                </View>
               ) : plain ? (
                 /*
                  * A new reader's wall is empty because they follow nobody and have written nothing, so it offers
@@ -421,6 +440,9 @@ export function CivakScreen({
             ListFooterComponent={
               cutAt >= 0 ? (
                 <CaughtUp offer="rest" onOlder={() => setOlderFor(wallKey)} />
+              ) : wallEnds && end && items && items.length > 0 ? (
+                // A wall with an end says so where it ends, with nothing older behind it.
+                <CaughtUp offer="rest" />
               ) : items && items.length > 0 ? (
                 <PageFoot
                   state={loadingMore ? 'loading' : moreFailed ? 'failed' : end ? 'end' : 'more'}
@@ -432,7 +454,7 @@ export function CivakScreen({
           />
           <NewPostsPill count={waiting} onPress={toNew} />
         </View>
-        <FeedFilterSheet visible={filtering} value={filter} plain={plainSort} onApply={choose} onClose={() => setFiltering(false)} />
+        <FeedFilterSheet visible={filtering} value={filter} plain={plainSort} ends={wallEnds} onApply={choose} onClose={() => setFiltering(false)} />
         {day ? <TodayDaySheet day={day} /> : null}
         {chooser}
       </View>
@@ -455,6 +477,8 @@ const styles = StyleSheet.create({
   sortChip: { alignItems: 'center', gap: spacing.xs + 2, minHeight: CHIP, paddingHorizontal: spacing.ms, borderRadius: radii.pill },
   sortChipText: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
   waiting: { paddingHorizontal: layout.gutter },
+  // A closed wall's calm page, a little under the faces.
+  closed: { paddingTop: spacing.xl },
   // The page's line, today's reward and the week, inside the gutter above the faces.
   top: { paddingHorizontal: layout.gutter, gap: spacing.sm, paddingBottom: spacing.md },
   subtitle: { fontSize: typography.sizes.text, lineHeight: 23, paddingHorizontal: layout.gutter, paddingBottom: spacing.sm },

@@ -22,7 +22,7 @@ export function PlayWithButton({ friendId, name, compact = false }: { friendId: 
   const [open, setOpen] = useState(false);
   // A parent turned online games off: the icon in a list goes, and the profile's button says so instead.
   const gamesOff = useParentalOff('games');
-  if (gamesOff) return compact ? null : <ParentalNote />;
+  if (gamesOff) return compact ? null : <ParentalNote part="games" />;
   return (
     <>
       {compact ? (

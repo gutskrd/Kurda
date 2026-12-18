@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { signupRefusalOf } from '@kurda/shared';
 import { useAuth } from './AuthProvider';
 import { describeError } from '../lib/api';
 import { Button } from '../components/Button';
@@ -36,7 +37,7 @@ export function BirthDatePrompt(): React.JSX.Element {
     }
     setBusy(false);
     if (res.error.code === 'UNDER_MINIMUM_AGE') {
-      rememberAgeStop('closed');
+      rememberAgeStop('closed', Date.now(), signupRefusalOf(res.error.details));
       await logout();
       navigate('/register', { replace: true });
       return;

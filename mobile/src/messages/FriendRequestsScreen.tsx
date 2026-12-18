@@ -215,7 +215,7 @@ function RequestSwitchedOff({ person, onOpen }: { person: RequestRow; onOpen: ()
           </Text>
         </View>
       </Pressable>
-      <ParentalNote />
+      <ParentalNote part="friends" />
     </View>
   );
 }

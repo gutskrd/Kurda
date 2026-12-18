@@ -350,7 +350,7 @@ export function PublicProfileScreen({ userId, onExit }: { userId: string; onExit
                               {labelKey && friendsOff && (shown === 'none' || shown === 'pending_in') ? (
                                 // A parent turned friend requests off: a calm line where the request would be made or taken.
                                 <View style={styles.action}>
-                                  <ParentalNote />
+                                  <ParentalNote part="friends" />
                                 </View>
                               ) : labelKey ? (
                                 // A request is a ticket handed over: it slips away from the button, and home again when taken back.

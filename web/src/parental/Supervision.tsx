@@ -104,9 +104,14 @@ export function SupervisionProvider({ children }: { children: React.ReactNode })
   }, [resumesAt, refreshUser]);
 
   // A write refused for a pause or a switched-off part says so at once; the next beat or read of the account confirms it.
+  // A part closed where the teen now is (they travelled since the account was read) is learnt from the account itself.
   useEffect(
     () =>
       onParentalRefusal((code, details) => {
+        if (code === 'CLOSED_HERE') {
+          void refreshUser();
+          return;
+        }
         const d = (details && typeof details === 'object' ? details : {}) as { paused?: unknown; resumesAt?: unknown; control?: unknown };
         setState((s) => {
           if (!s) return s;
@@ -119,7 +124,7 @@ export function SupervisionProvider({ children }: { children: React.ReactNode })
           return s;
         });
       }),
-    [],
+    [refreshUser],
   );
 
   const adopt = useCallback((next: SupervisionState | null) => setState(next), []);

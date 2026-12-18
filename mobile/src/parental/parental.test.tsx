@@ -263,7 +263,7 @@ describe('a supervised teen', () => {
 
   it('sees a calm note, with the parental icon, in place of what a parent switched off', () => {
     function Composer(): React.JSX.Element {
-      return useParentalOff('chat') ? <ParentalNote /> : <Text>composer</Text>;
+      return useParentalOff('chat') ? <ParentalNote part="chat" /> : <Text>composer</Text>;
     }
     testAuth.client = fakeClient({ 'POST /me/usage': ok(SUPERVISED) });
     testAuth.user = { ...ME, supervision: SUPERVISED };
@@ -332,7 +332,7 @@ describe('the pause', () => {
       </SupervisionProvider>,
     );
     await waitFor(() => expect(client.calls.filter((c) => c.path === '/me/usage')).toHaveLength(1));
-    await act(async () => noteParentalRefusal());
+    await act(async () => noteParentalRefusal('PARENTAL_BLOCKED'));
     expect(client.calls.filter((c) => c.path === '/me/usage')).toHaveLength(2);
     // An account the app did not know was supervised is read again instead.
     cleanup();
@@ -343,8 +343,24 @@ describe('the pause', () => {
         <Text>app</Text>
       </SupervisionProvider>,
     );
-    await act(async () => noteParentalRefusal());
+    await act(async () => noteParentalRefusal('PARENTAL_BLOCKED'));
     expect(testAuth.refreshUser).toHaveBeenCalledTimes(1);
+  });
+
+  it('reads the account again, not the limits, when a country’s rule refuses a supervised teen', async () => {
+    const client = fakeClient({ 'POST /me/usage': ok(BEDTIME) });
+    testAuth.client = client;
+    testAuth.user = { ...ME, supervision: BEDTIME };
+    vi.mocked(testAuth.refreshUser).mockClear();
+    renderWithProviders(
+      <SupervisionProvider>
+        <Text>app</Text>
+      </SupervisionProvider>,
+    );
+    await waitFor(() => expect(client.calls.filter((c) => c.path === '/me/usage')).toHaveLength(1));
+    await act(async () => noteParentalRefusal('CLOSED_HERE'));
+    expect(testAuth.refreshUser).toHaveBeenCalledTimes(1);
+    expect(client.calls.filter((c) => c.path === '/me/usage')).toHaveLength(1);
   });
 
   it('lifts as soon as a beat says supervision has ended, and beats no more', async () => {
@@ -378,7 +394,7 @@ describe('the pause', () => {
     await waitFor(() => expect(beats).toBe(1));
     expect(screen.queryByTestId('parental-pause')).toBeNull();
     // what the API client does on 403 PARENTAL_PAUSED from a lesson, a game or a story (api/client.ts `onParental`)
-    await act(async () => noteParentalRefusal());
+    await act(async () => noteParentalRefusal('PARENTAL_PAUSED'));
     const pause = await screen.findByTestId('parental-pause');
     expect(within(pause).getByText('Time for a break')).toBeTruthy();
   });

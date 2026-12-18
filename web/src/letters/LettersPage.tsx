@@ -92,7 +92,7 @@ export function LettersPage(): React.JSX.Element {
         <header className="letters-head">
           <h1 className="page-title">{t('letters.title')}</h1>
         </header>
-        <ParentalOffPlace />
+        <ParentalOffPlace control="letters" />
       </div>
     );
   }

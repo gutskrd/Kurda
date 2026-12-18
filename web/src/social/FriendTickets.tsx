@@ -78,7 +78,7 @@ export function AddFriendButton({
     setSaid(next === 'pending_out' ? t('profile.requestSent') : '');
   }
 
-  if (off && state === 'none') return <ParentalNote compact className="friend-ask" />;
+  if (off && state === 'none') return <ParentalNote control="friends" compact className="friend-ask" />;
 
   return (
     <span className={`friend-ask${block ? ' is-block' : ''}`}>

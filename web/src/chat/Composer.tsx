@@ -37,7 +37,7 @@ export function Composer(props: ComposerProps): React.JSX.Element {
   // A held account can read the thread but not write in it, so the box gives way to what is happening; so does a teen
   // whose parent switched messages off.
   if (held || off) {
-    return <div ref={footRoom} className="chat-compose">{held ? <HeldNotice className="is-inline" /> : <ParentalNote className="is-inline" />}</div>;
+    return <div ref={footRoom} className="chat-compose">{held ? <HeldNotice className="is-inline" /> : <ParentalNote control="chat" className="is-inline" />}</div>;
   }
   return <MessageBox {...props} />;
 }

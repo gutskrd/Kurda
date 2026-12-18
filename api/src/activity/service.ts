@@ -1,6 +1,7 @@
 import type pg from 'pg';
 import type { FriendService } from '../friends/service.js';
 import { notBlockedSql } from '../friends/blocked.js';
+import { closedHereSql } from '../users/age.js';
 
 export type ActivityType = 'streak_milestone' | 'league_promotion' | 'achievement';
 
@@ -44,7 +45,7 @@ export class ActivityService {
     const shown = await this.pool.query(
       `SELECT 1 FROM activity_events e JOIN users u ON u.id = e.actor_id
         WHERE e.id = $1 AND e.actor_id = ANY($3::uuid[]) AND u.profile_visibility <> 'nobody'
-          AND ${notBlockedSql('e.actor_id', '$2::uuid')}`,
+          AND NOT ${closedHereSql('u', 'friends')} AND ${notBlockedSql('e.actor_id', '$2::uuid')}`,
       [eventId, userId, friends],
     );
     if ((shown.rowCount ?? 0) === 0) return null;

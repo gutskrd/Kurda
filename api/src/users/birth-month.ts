@@ -1,12 +1,15 @@
 import type pg from 'pg';
 import { z } from 'zod';
 import {
+  ageInYears,
   EARLIEST_BIRTH_YEAR,
   isBelowConsentAge,
   isBelowMinimumAge,
   isMinor,
   isPlausibleBirthMonth,
   MIN_SIGNUP_AGE,
+  ruleCountry,
+  signupAgeIn,
   type BirthMonth,
 } from '@kurda/shared';
 import { AppError } from '../plugins/errors.js';
@@ -30,19 +33,41 @@ export function invalidBirthMonth(): AppError {
   return new AppError('INVALID_BIRTH_MONTH', 400, 'that birth month is not possible');
 }
 
-function underMinimumAge(details?: Record<string, unknown>): AppError {
-  return new AppError(
-    'UNDER_MINIMUM_AGE',
-    403,
-    `accounts are for people aged ${MIN_SIGNUP_AGE} and over`,
-    details,
-  );
+/** What a person is short of to have an account of their own: the age, and the country that asks more than 13. */
+interface Shortfall {
+  minimumAge: number;
+  /** null for Hevalo's own 13 */
+  country: string | null;
 }
 
-/** The gate every sign-up passes: a plausible month and an age of at least 13. Throws rather than returning a verdict. */
-export function assertOldEnough(birth: BirthMonth, now: Date = new Date()): void {
+/**
+ * Where this person is below the age an account of one's own starts at: Hevalo's 13 everywhere, or more where the
+ * country they sign up from asks it (shared/src/country-rules.ts `SIGNUP_AGES`); null when they are old enough.
+ */
+export function signupShortfall(birth: BirthMonth, country: string | null | undefined, now: Date = new Date()): Shortfall | null {
+  if (isBelowMinimumAge(birth, now)) return { minimumAge: MIN_SIGNUP_AGE, country: null };
+  const minimumAge = signupAgeIn(country, now);
+  return ageInYears(birth, now) < minimumAge ? { minimumAge, country: ruleCountry(country) } : null;
+}
+
+/** 403 UNDER_MINIMUM_AGE, saying the age that applies and, where a country asks more than 13, which country. */
+function underMinimumAge(short: Shortfall | null, details?: Record<string, unknown>): AppError {
+  const minimumAge = short?.minimumAge ?? MIN_SIGNUP_AGE;
+  return new AppError('UNDER_MINIMUM_AGE', 403, `accounts are for people aged ${minimumAge} and over`, {
+    minimumAge,
+    country: short?.country ?? null,
+    ...details,
+  });
+}
+
+/**
+ * The gate every sign-up passes: a plausible month and an age of at least 13, or the age the country it comes from
+ * asks. Throws rather than returning a verdict.
+ */
+export function assertOldEnough(birth: BirthMonth, country: string | null = null, now: Date = new Date()): void {
   if (!isPlausibleBirthMonth(birth, now)) throw invalidBirthMonth();
-  if (isBelowMinimumAge(birth, now)) throw underMinimumAge();
+  const short = signupShortfall(birth, country, now);
+  if (short) throw underMinimumAge(short);
 }
 
 /**
@@ -59,10 +84,15 @@ export class BirthMonthService {
     private readonly audit: Pick<AuditService, 'record'> = new AuditService(pool),
   ) {}
 
-  async set(userId: string, birth: BirthMonth, now: Date = new Date()): Promise<void> {
+  /**
+   * `country` is where the account is used from (users.seen_country): an answer below the age an account starts at
+   * there closes it as one under 13 does.
+   */
+  async set(userId: string, birth: BirthMonth, country: string | null = null, now: Date = new Date()): Promise<void> {
     if (!isPlausibleBirthMonth(birth, now)) throw invalidBirthMonth();
 
     const client = await this.pool.connect();
+    const short = signupShortfall(birth, country, now);
     let closeAccount = false;
     try {
       await client.query('BEGIN');
@@ -77,7 +107,7 @@ export class BirthMonthService {
         throw new AppError('BIRTH_DATE_ALREADY_SET', 409, 'your birth month is already on record');
       }
 
-      if (isBelowMinimumAge(birth, now)) {
+      if (short) {
         closeAccount = true;
       } else {
         await client.query(`UPDATE users SET birth_year = $2, birth_month = $3 WHERE id = $1`, [
@@ -103,7 +133,7 @@ export class BirthMonthService {
 
     if (closeAccount) {
       await this.gdpr.closeNow(userId, 'under_minimum_age');
-      throw underMinimumAge({ accountClosed: true });
+      throw underMinimumAge(short, { accountClosed: true });
     }
   }
 

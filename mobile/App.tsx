@@ -943,7 +943,7 @@ function SignedInRoot() {
 }
 
 function Root() {
-  const { status, user, ageStop, suspension, clearSuspension, baseUrl, reaching } = useAuth();
+  const { status, user, ageStop, ageStopLine, suspension, clearSuspension, baseUrl, reaching } = useAuth();
   const onboarding = useOnboarding();
   const { locale } = useI18n();
   // Past the intro, a later launch opens on the sign-in choice; the language is kept with it.
@@ -981,7 +981,7 @@ function Root() {
   if (status === 'signedOut' && ageStop) {
     return (
       <Entrance>
-        <AgeStopScreen kind={ageStop} />
+        <AgeStopScreen kind={ageStop} line={ageStopLine} />
       </Entrance>
     );
   }

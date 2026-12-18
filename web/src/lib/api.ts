@@ -9,7 +9,9 @@ import {
   isPlainPath,
   MAINTENANCE_CODE,
   maintenanceNoticeOf,
+  MIN_SIGNUP_AGE,
   REGION_UNAVAILABLE,
+  signupRefusalOf,
   type MaintenanceNotice,
   type SuspendedErrorDetails,
 } from '@kurda/shared';
@@ -41,12 +43,13 @@ export function forAccount(path: string, signedIn: boolean): boolean {
   return signedIn || /^\/(auth|family)\//.test(path);
 }
 
-type ParentalRefusal = (code: 'PARENTAL_PAUSED' | 'PARENTAL_BLOCKED', details: unknown) => void;
+type ParentalRefusal = (code: 'PARENTAL_PAUSED' | 'PARENTAL_BLOCKED' | 'CLOSED_HERE', details: unknown) => void;
 const parentalListeners = new Set<ParentalRefusal>();
 
 /**
- * Hears every refusal from a supervised teen's limits, so the app learns of a pause or a switched-off part the moment a
- * write meets it rather than at the next usage beat (parental/Supervision.tsx). Returns the way to stop hearing.
+ * Hears every refusal from a supervised teen's limits or from the rule of the country a teen is using Hevalo from, so
+ * the app learns of a pause or a closed part the moment a write meets it rather than at the next usage beat or read of
+ * the account (parental/Supervision.tsx). Returns the way to stop hearing.
  */
 export function onParentalRefusal(listener: ParentalRefusal): () => void {
   parentalListeners.add(listener);
@@ -378,7 +381,7 @@ export class ApiClient {
     }
     if (res.status === 403 && envelope.code === ACCOUNT_HELD) this.onHeld();
     if (res.status === 451 && envelope.code === REGION_UNAVAILABLE) markRegionClosed();
-    if (res.status === 403 && (envelope.code === 'PARENTAL_PAUSED' || envelope.code === 'PARENTAL_BLOCKED')) {
+    if (res.status === 403 && (envelope.code === 'PARENTAL_PAUSED' || envelope.code === 'PARENTAL_BLOCKED' || envelope.code === 'CLOSED_HERE')) {
       for (const listener of parentalListeners) listener(envelope.code, envelope.details);
     }
     if (res.status === 429) {
@@ -485,6 +488,8 @@ export const CODE_COPY: Record<string, MessageKey> = {
   EXPORT_NOT_AVAILABLE: 'error.code.exportNotAvailable',
   // Parental controls: a part of Hevalo a teen's parent switched off, the rest it is taking, and connecting a parent.
   PARENTAL_BLOCKED: 'parental.off',
+  // A part the law of the country a teen is using Hevalo from keeps from their age; detailedCopy names the age.
+  CLOSED_HERE: 'here.closedSoon',
   PARENTAL_PAUSED: 'error.code.parentalPaused',
   // Unknown, used, run out or replaced: one answer for all, since a code is a short secret.
   PARENT_CODE_INVALID: 'error.code.parentCodeInvalid',
@@ -511,6 +516,22 @@ function reasonOf(details: unknown): string | null {
   return details && typeof details === 'object' && typeof (details as { reason?: unknown }).reason === 'string'
     ? (details as { reason: string }).reason
     : null;
+}
+
+/** A country's own line, naming its age; ahead of the code's plain sentence, which it narrows. Null for any other refusal. */
+function countryCopy(error: ApiError, t: Translate): string | null {
+  if (error.code === 'CLOSED_HERE') {
+    const d = (error.details ?? {}) as { opensAt?: unknown; parentOpens?: unknown };
+    if (typeof d.opensAt !== 'number') return null;
+    return t(d.parentOpens === true ? 'here.closedParent' : 'here.closed', { age: d.opensAt });
+  }
+  // A country that asks more than 13 for an account of one's own names its age.
+  if (error.code === 'UNDER_MINIMUM_AGE') {
+    const line = signupRefusalOf(error.details);
+    if (line.minimumAge === MIN_SIGNUP_AGE) return null;
+    return t(line.parentMakes ? 'age.here.refusedParent' : 'age.here.refused', { age: line.minimumAge });
+  }
+  return null;
 }
 
 /** The sentence for a refusal whose code alone is not enough (password and username rules, form fields), or null. */
@@ -570,6 +591,9 @@ export function describeError(error: ApiError, t: Translate, locale?: string): s
       ? t('error.tooManyRetryInMin', { minutes: Math.ceil(wait / 60) })
       : t('error.tooManyRetryIn', { seconds: wait });
   }
+
+  const country = countryCopy(error, t);
+  if (country) return country;
 
   // Otherwise a precise code beats the generic sentence for the kind.
   const byCode = error.code ? CODE_COPY[error.code] : undefined;

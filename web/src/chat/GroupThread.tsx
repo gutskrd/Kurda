@@ -73,7 +73,7 @@ interface GroupThreadProps {
 
 export function GroupThread(props: GroupThreadProps): React.JSX.Element {
   // A teen whose parent switched chats off cannot read group chats either, so the thread gives way to the calm line.
-  if (useParentalOff('chat')) return <ParentalOffPlace className={props.className} />;
+  if (useParentalOff('chat')) return <ParentalOffPlace control="chat" className={props.className} />;
   return <Group {...props} />;
 }
 

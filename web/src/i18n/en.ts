@@ -4234,7 +4234,7 @@ export const en = {
   'privacy.why.law':
     'Because the law requires it: keeping purchase records for tax, answering valid orders from Dutch or EU authorities, and reporting content that shows a child being abused or a threat to someone’s life.',
   'privacy.why.age':
-    'Your age decides who can find and message you, who your letters go to and who can read your posts. Nobody under 13 can make an account; a parent can make a profile for a child instead (see “Children”).',
+    'Your age decides who can find and message you, who your letters go to and who can read your posts. Nobody under 13 can make an account; a parent can make a profile for a child instead (see “Children”). Where you use Hevalo matters too: we keep with your account the country you last used it from, as your internet connection shows it, and where that country’s law asks for it, some parts of Hevalo open only at a later age and making an account may need a higher age.',
   'privacy.why.never': 'We never use your data for advertising, never sell it and never build a profile of you for anyone else.',
   'privacy.object.title': 'Your right to object',
   'privacy.object.body':
@@ -4271,7 +4271,7 @@ export const en = {
   'privacy.children.teens':
     'Teens of 13 to 17 have their own accounts, with stricter settings. Every friendship a teen has is one they started: nobody finds them in search or suggestions, and friend requests to them never reach them. Only friends can message them, and a group with a teen in it can hold only that teen’s friends. In their private chats and groups, phone numbers, email addresses, links and social media names are held back for a moderator, and their first chat and first group show them a short safety note. Letters and learning circles with people who aren’t friends, and open games where players write, stay within one age group: 13 to 15, 16 to 17, or adults; a teen of 13 to 15 gets new pen pals only if a linked parent allows letters. Their Home feed opens on “Newest”; “For you” is theirs to choose. Hevalo sends teens no notifications between 21:00 and 07:00 under 16, or between 22:00 and 07:00 from 16, by their own clock, none during a bedtime or once a daily limit a parent set is reached, and never news or offers. Teens under 16 can’t add sensitive tags. A teen can link a parent, who then sees their learning time, lessons, XP and streak, can set a daily limit and a bedtime, and can switch off messages, letters, posting, online games, adding friends and spending Zêr, but never sees their messages, letters, posts, friends or who they talk to. A teen always sees which parents are linked.',
   'privacy.children.profiles':
-    'Children under 13 cannot make an account. A parent can make a child profile for a child of 6 to 12 in the Hevalo app, and the parent’s consent is recorded when they do; we then email the parent to confirm it, with a link to delete the profile. A child profile holds only: a first name or nickname, the month and year of birth, a picture chosen from Hevalo’s own avatars, the child’s learning (lessons, answers, XP, streaks, badges and their garden), how long they use the app each day for the parent’s limits, the time zone and language of the child’s phone (so the limits follow their clock and the app speaks their language), the phones the child is signed in on, and, if the parent allows reminders, a notification token. Hevalo never asks a child for an email address, phone number, photo, voice recording or location, and keeps no record of the internet address a child uses.',
+    'Children under 13 cannot make an account. A parent can make a child profile for a child of 6 to 12 in the Hevalo app, and the parent’s consent is recorded when they do; we then email the parent to confirm it, with a link to delete the profile. Where a country’s law sets the age for an account at 14, as South Korea and Canada do, a parent there can make a child profile for a 13-year-old too. A child profile holds only: a first name or nickname, the month and year of birth, a picture chosen from Hevalo’s own avatars, the child’s learning (lessons, answers, XP, streaks, badges and their garden), how long they use the app each day for the parent’s limits, the time zone and language of the child’s phone (so the limits follow their clock and the app speaks their language), the phones the child is signed in on, and, if the parent allows reminders, a notification token. Hevalo never asks a child for an email address, phone number, photo, voice recording or location, and keeps no record of the internet address a child uses.',
   'privacy.children.use':
     'We use this only to run the child’s learning and the parent’s controls. A child cannot chat, post, add friends, write letters or appear in rankings, and plays online only in games without chat: games someone in their family hosts, which the host’s friends may also join, and, if a parent allows it, games open to anyone with the code. Anyone outside the family sees only the child’s moves, never their name or picture, and nobody can write to them. Nothing else about a child is shown outside their family, except the certificate a child earns at the end of a road: anyone with its number can check it, and it shows only the child’s first name and the first letter of their last name. Nothing can be bought on a child profile: a child can only ask, and a parent decides. Children’s data is never used for advertising, never sold and never shared, except with the companies that host Hevalo, send its emails to the parent and deliver its notifications, which may use it only to do that for us.',
   'privacy.children.parents':
@@ -4603,6 +4603,9 @@ export const en = {
   'age.parent.meanwhile': 'While you wait, the Kurdish alphabet page is open to everyone, no account needed.',
   'age.parent.nothingKept': 'Nothing you typed has been kept.',
   'age.stop.alphabet': 'See the alphabet',
+  'age.here.title': 'Not quite yet',
+  'age.here.refused': 'Where you are, Hevalo accounts are for people aged {age} and over.',
+  'age.here.refusedParent': 'Where you are, Hevalo accounts are for people aged {age} and over. Until then, a parent can make you a child profile from their own Hevalo account.',
   'error.code.underMinimumAge': 'Hevalo is for people aged 13 and over. For a child of 6 to 12, a parent can make a child profile in the Hevalo app.',
   'error.code.invalidBirthMonth': 'That month and year aren’t possible. Check them and try again.',
   'error.code.birthDateAlreadySet': 'Your month and year of birth are already saved.',
@@ -5438,6 +5441,10 @@ export const en = {
   'parental.pause.limitBody': 'You’ve used today’s {count} minutes. Hevalo opens again at midnight.',
   'parental.off': 'Your parent turned this off.',
   'parental.seeControls': 'See parental controls',
+  'here.closed': 'Where you are, this part of Hevalo opens at {age}.',
+  'here.closedParent': 'Where you are, this part of Hevalo opens at {age}, or sooner once you connect a parent.',
+  'here.connectParent': 'Connect a parent',
+  'here.closedSoon': 'Where you are, this part of Hevalo isn’t open at your age yet.',
   'error.code.parentalPaused': 'Hevalo is resting right now.',
   'error.code.parentCodeInvalid': 'That code doesn’t work. Check it with your parent, or ask them for a new one.',
   'error.code.parentalNotTeen': 'Only an account of someone aged 13 to 17 can connect a parent.',

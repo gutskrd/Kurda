@@ -44,6 +44,11 @@ export function usePlainSort(): FeedSort {
   return status === 'signedIn' ? plainFeedSort(user?.knownAdult === true) : DEFAULT_FEED_SORT;
 }
 
+/** Whether the law where the reader is asks for a wall with an end: newest first only, stopping at the last few days. */
+export function useWallEnds(): boolean {
+  return useAuth().user?.here?.social?.feedEnds === true;
+}
+
 /** "All writing" or "All pictures": a whole section chosen. */
 const ALL_OF: Partial<Record<FeedSection, MessageKey>> = { gotin: 'civak.filter.allWriting', dimen: 'civak.filter.allPictures' };
 
@@ -159,6 +164,8 @@ export function FeedFilterChips({ control, value }: { control: FeedFilterControl
 export function FeedFilter({ control: sheet, value }: { control: FeedFilterControl; value: FeedFilterValue }): React.JSX.Element {
   const t = useT();
   const plain = usePlainSort();
+  // Where the wall has an end it has one order, so only what to show is offered.
+  const wallEnds = useWallEnds();
   const { id, draft, setDraft } = sheet;
 
   const parts = activeParts(t, value, plain);
@@ -181,21 +188,23 @@ export function FeedFilter({ control: sheet, value }: { control: FeedFilterContr
         onReset={() => setDraft(plainFilter(plain))}
         applyLabel={t('feed.sortFilter.apply')}
       >
-        <FilterSection title={t('feed.sort.title')} id={`${id}-sort`}>
-          <FilterRadios label={`${id}-sort`} axis="vertical">
-            {FEED_SORTS.map((s) => (
-              <FilterOption
-                key={s}
-                on={draft.sort === s}
-                label={t(SORT_LABEL[s])}
-                hint={SORT_HINT[s] ? t(SORT_HINT[s]!) : undefined}
-                onChoose={() => setDraft((d) => ({ ...d, sort: s }))}
-              />
-            ))}
-          </FilterRadios>
-        </FilterSection>
+        {!wallEnds && (
+          <FilterSection title={t('feed.sort.title')} id={`${id}-sort`}>
+            <FilterRadios label={`${id}-sort`} axis="vertical">
+              {FEED_SORTS.map((s) => (
+                <FilterOption
+                  key={s}
+                  on={draft.sort === s}
+                  label={t(SORT_LABEL[s])}
+                  hint={SORT_HINT[s] ? t(SORT_HINT[s]!) : undefined}
+                  onChoose={() => setDraft((d) => ({ ...d, sort: s }))}
+                />
+              ))}
+            </FilterRadios>
+          </FilterSection>
+        )}
 
-        {ranks && (
+        {ranks && !wallEnds && (
           <FilterSection title={t('feed.period.title')} id={`${id}-period`}>
             <FilterRadios label={`${id}-period`} axis="horizontal" className="ffilter-periods">
               {FEED_PERIODS.map((p) => (

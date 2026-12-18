@@ -1,5 +1,5 @@
 /** API contract types for the web client, matching the phone's (mobile/src/api/types.ts). */
-import type { AccountHold, FeedImage, LessonLang, LetterDecor, SupervisionState, LeagueTier, PendingPicture, PictureRejection, PictureReviewState, PostPollView, PostQuoteView, ProfileBadge, ProfileLeague, ProfileWordTag, RoadView, ShowcaseBadge, StreakRepairOffer, GardenGlimpse, ReplyRule } from '@kurda/shared';
+import type { AccountHold, FeedImage, HereView, LessonLang, LetterDecor, SupervisionState, LeagueTier, PendingPicture, PictureRejection, PictureReviewState, PostPollView, PostQuoteView, ProfileBadge, ProfileLeague, ProfileWordTag, RoadView, ShowcaseBadge, StreakRepairOffer, GardenGlimpse, ReplyRule } from '@kurda/shared';
 
 import type { ChatGameRef, ChatMessageKind, ChatThanksRef, GiftCard, GroupNotifications, GroupStanding, MessageReactionExtras, PostGifts } from '@kurda/shared';
 
@@ -60,6 +60,8 @@ export interface SessionUser {
   accountHold?: AccountHold | null;
   /** A supervised teen's limits and where they stand today (/me only); null or absent for everyone else. */
   supervision?: SupervisionState | null;
+  /** Where the account is used from and what that country asks of it (/me only; absent right after signing in). */
+  here?: HereView;
   /** A guest's session, learning before an account (try/GuestScope.tsx); absent or false for an account. */
   guest?: boolean;
   /** 'child' for a child's profile made by a parent, which the website never opens; absent or 'person' for everyone else. */

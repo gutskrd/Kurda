@@ -78,6 +78,7 @@ export function FeedFilterSheet({
   visible,
   value,
   plain,
+  ends = false,
   onApply,
   onClose,
 }: {
@@ -85,6 +86,8 @@ export function FeedFilterSheet({
   value: FeedFilterValue;
   /** the order the reader's wall opens in */
   plain: FeedSort;
+  /** the wall has one order and an end where the reader is (shared/src/country-rules.ts), so only what to show is offered */
+  ends?: boolean;
   onApply: (next: FeedFilterValue) => void;
   onClose: () => void;
 }): React.JSX.Element {
@@ -110,21 +113,25 @@ export function FeedFilterSheet({
       onApply={() => onApply(normalise(draft))}
       testID="feed-filter-sheet"
     >
-      <FilterHeading>{t('feed.sort.title')}</FilterHeading>
-      <FilterOptions label={t('feed.sort.title')}>
-        {FEED_SORTS.map((s) => (
-          <FilterOption
-            key={s}
-            label={t(SORT_WORD[s])}
-            hint={SORT_HINT[s] ? t(SORT_HINT[s]!) : undefined}
-            icon={SORT_ICON[s]}
-            on={draft.sort === s}
-            onPress={() => set({ sort: s })}
-          />
-        ))}
-      </FilterOptions>
+      {ends ? null : (
+        <>
+          <FilterHeading>{t('feed.sort.title')}</FilterHeading>
+          <FilterOptions label={t('feed.sort.title')}>
+            {FEED_SORTS.map((s) => (
+              <FilterOption
+                key={s}
+                label={t(SORT_WORD[s])}
+                hint={SORT_HINT[s] ? t(SORT_HINT[s]!) : undefined}
+                icon={SORT_ICON[s]}
+                on={draft.sort === s}
+                onPress={() => set({ sort: s })}
+              />
+            ))}
+          </FilterOptions>
+        </>
+      )}
 
-      {sortRanks(draft.sort) ? (
+      {sortRanks(draft.sort) && !ends ? (
         <>
           <FilterHeading>{t('feed.period.title')}</FilterHeading>
           <FilterPills label={t('feed.period.title')}>

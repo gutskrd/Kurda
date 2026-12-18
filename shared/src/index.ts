@@ -1402,6 +1402,8 @@ export * from './scanner-paths.js';
 export * from './maintenance.js';
 // The countries Hevalo is not offered in, and how the edge and the server say so.
 export * from './regions.js';
+// What some countries keep from younger teens, and the age an account of one's own starts at there.
+export * from './country-rules.js';
 // Asking people on an old phone app to update it, or offering the newer one.
 export * from './app-update.js';
 /** The multiplayer learning games: the word games' letter rules, the engine's contract, the game room and The Last Letter. */

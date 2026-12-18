@@ -36,6 +36,8 @@ import { usePullRefresh } from '../net/usePullRefresh';
 import { useUnread } from '../messages/unread';
 import { useHiddenByBlock } from './blocks';
 import { TogetherLink } from '../together/TogetherCard';
+import { ParentalNote } from '../parental/ParentalNote';
+import { useClosedHere } from '../parental/supervision';
 
 interface UserRow {
   userId: string;
@@ -74,6 +76,8 @@ export function SocialScreen({ onExit }: { onExit: () => void }) {
   const dir = useDirection();
   const tabBarInset = useTabBarInset();
   const [query, setQuery] = useState('');
+  // Where the country keeps friends from this age, the friends already made stay listed, and finding new ones waits.
+  const friendsClosed = useClosedHere('friends') !== null;
   const [results, setResults] = useState<UserRow[] | null>(null);
   const [friends, setFriends] = useState<UserRow[]>([]);
   const [requests, setRequests] = useState<UserRow[]>([]);
@@ -134,10 +138,11 @@ export function SocialScreen({ onExit }: { onExit: () => void }) {
    * answered anywhere.
    */
   useEffect(() => {
+    if (friendsClosed) return;
     void client
       .get<{ suggestions: Suggestion[] }>('/friends/suggestions')
       .then((r) => r.ok && setSuggestions(r.data.suggestions));
-  }, [client]);
+  }, [client, friendsClosed]);
 
   const runSearch = useCallback(
     async (term: string) => {
@@ -324,7 +329,11 @@ export function SocialScreen({ onExit }: { onExit: () => void }) {
       />
       <View style={styles.screen}>
         <Text style={[styles.intro, dir.text, { color: colors.textSecondary }]}>{t('friends.subtitle')}</Text>
-        <SearchField value={query} onChangeText={search} label={t('friends.searchPlaceholder')} returnKeyType="done" />
+        {friendsClosed ? (
+          <ParentalNote part="friends" />
+        ) : (
+          <SearchField value={query} onChangeText={search} label={t('friends.searchPlaceholder')} returnKeyType="done" />
+        )}
 
         {showingSearch ? (
           <FlatList

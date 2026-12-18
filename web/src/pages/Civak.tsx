@@ -8,7 +8,7 @@ import { EmptyState, ErrorState } from '../components/states';
 import { Button, LinkButton } from '../components/Button';
 import { FeedSkeleton } from '../components/skeletons';
 import { FeedCard } from '../feed/FeedCard';
-import { FeedFilter, FeedFilterChips, isDefaultFilter, plainFilter, useFeedFilter, usePlainSort, type FeedFilterValue } from '../feed/FeedFilter';
+import { FeedFilter, FeedFilterChips, isDefaultFilter, plainFilter, useFeedFilter, usePlainSort, useWallEnds, type FeedFilterValue } from '../feed/FeedFilter';
 import { PostButton } from '../feed/PostButton';
 import { WhatsNew } from '../feed/WhatsNew';
 import { usePosted } from '../feed/posted';
@@ -25,6 +25,7 @@ import { useArrival } from '../lib/motion';
 import { lastAnswer, remember } from '../lib/apiMemory';
 import { useMemoryOwner } from '../lib/useApi';
 import { HeldBanner } from '../reports/HeldNotice';
+import { ParentalOffPlace, useClosedHere } from '../parental/ParentalNote';
 import { quietKey, useQuieted } from '../feed/quiet';
 
 /** One page as the server sends it: its posts, where the next starts, and where For you's last days end on it. */
@@ -89,8 +90,12 @@ export function Civak(): React.JSX.Element {
   const kind = kindWithin(section, params.get('kind'));
   // An order or range the address does not mean falls back to the plain wall's, which is newest first for anyone not known to be an adult.
   const plain = usePlainSort();
+  // Where the law keeps the wall from a teen's age, the wall is not read; where it asks for a wall with an end, the wall
+  // reads newest first only and stops at the last few days (shared/src/country-rules.ts).
+  const wallClosed = useClosedHere('posts') !== null;
+  const wallEnds = useWallEnds();
   const rawSort = params.get('sort');
-  const sort = isFeedSort(rawSort) ? rawSort : plain;
+  const sort = wallEnds ? 'newest' : isFeedSort(rawSort) ? rawSort : plain;
   const rawPeriod = params.get('period');
   const period = sortRanks(sort) && isFeedPeriod(rawPeriod) ? rawPeriod : DEFAULT_FEED_PERIOD;
   const value: FeedFilterValue = { section, kind, sort, period };
@@ -176,10 +181,11 @@ export function Civak(): React.JSX.Element {
   const recallNow = useRef(recall);
   recallNow.current = recall;
   useEffect(() => {
+    if (wallClosed) return;
     setError(null);
     setWall(recallNow.current(wallKey));
     void load(null);
-  }, [load, wallKey]);
+  }, [load, wallKey, wallClosed]);
 
   // A post made from the bar's "+" while the wall is on screen shows at once.
   const reloadFirst = useCallback(() => void load(null), [load]);
@@ -240,8 +246,8 @@ export function Civak(): React.JSX.Element {
           <div className="civak-tools">
             {/* The day done: its lit fire waits here once the row over the wall folds away (home/TodayRow.tsx). */}
             <span className="civak-day" ref={setDaySlot} />
-            <FeedFilter control={filter} value={value} />
-            {!phone && <PostButton />}
+            {!wallClosed && <FeedFilter control={filter} value={value} />}
+            {!phone && !wallClosed && <PostButton />}
           </div>
         </div>
         <p className="page-sub">{t('civak.subtitle')}</p>
@@ -261,11 +267,13 @@ export function Civak(): React.JSX.Element {
 
       {/* What the wall is narrowed to, as chips over it; also where a new order or filter scrolls back to. */}
       <div className="feed-filters" ref={row}>
-        <FeedFilterChips control={filter} value={value} />
+        {!wallClosed && <FeedFilterChips control={filter} value={value} />}
       </div>
 
       {/* A wall that could not be read says so alone, not also that it is empty. */}
-      {error && !items?.length ? (
+      {wallClosed ? (
+        <ParentalOffPlace control="posts" />
+      ) : error && !items?.length ? (
         <ErrorState message={describeError(error, t)} onRetry={() => void load(null)} />
       ) : items === null ? (
         <FeedSkeleton label="civak.loading" />
@@ -303,6 +311,8 @@ export function Civak(): React.JSX.Element {
               </Fragment>
             ))}
             {cutAt >= 0 && <CaughtUp offer="rest" onOlder={() => setOlderFor(wallKey)} />}
+            {/* A wall with an end says so where it ends, with nothing older behind it. */}
+            {wallEnds && !more && <CaughtUp offer="rest" />}
           </div>
           {moreShown && (
             <>

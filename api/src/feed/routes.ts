@@ -38,7 +38,10 @@ export function registerFeedRoutes(server: FastifyInstance): void {
       },
     },
     async (req) => {
-      const { section = 'all', kind = 'all', sort = 'newest', period, limit, offset, cursor } = req.query;
+      const { section = 'all', kind = 'all', period, limit, offset, cursor } = req.query;
+      // where a country asks it of a younger teen, the wall is the last days, newest first, and ends there
+      const endsRecent = req.user?.here?.feedEnds === true;
+      const sort = endsRecent ? 'newest' : (req.query.sort ?? 'newest');
       if (!isFeedSection(section)) throw new AppError('BAD_SECTION', 400, 'unknown feed section');
       if (!isFeedKind(kind)) throw new AppError('BAD_KIND', 400, 'unknown feed filter');
       // a cursor from another order, or none at all, cannot say where this one goes on
@@ -54,6 +57,7 @@ export function registerFeedRoutes(server: FastifyInstance): void {
         offset,
         cursor: from,
         publicUrl: (k) => (app.storage ? app.storage.publicUrl(k) : null),
+        endsRecent,
       });
       // a helbest inside Dîmen is a contradiction, not an empty wall
       if (page === null) throw new AppError('BAD_KIND', 400, `${kind} is not part of ${section}`);

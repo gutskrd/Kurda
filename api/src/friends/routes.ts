@@ -1,6 +1,7 @@
 import type { FastifyInstance } from 'fastify';
 import { zodRoutes } from '../plugins/zod-provider.js';
 import { z } from 'zod';
+import { closedHere } from '@kurda/shared';
 import { lowerUuid } from '../http/ids.js';
 import { requireAccount } from '../plugins/auth.js';
 import { requireBirthMonth } from '../users/age.js';
@@ -59,7 +60,8 @@ export function registerFriendRoutes(server: FastifyInstance, friends: FriendSer
   app.get(
     '/friends/suggestions',
     { config: { rateLimit: SUGGESTIONS_LIMIT }, preHandler: requireAccount },
-    async (req) => ({ suggestions: await friends.suggestions(req.user!.id, publicUrl) }),
+    // none where the country keeps friends from this age: the apps ask quietly, and an empty list says enough
+    async (req) => ({ suggestions: closedHere(req.user!.here, 'friends') ? [] : await friends.suggestions(req.user!.id, publicUrl) }),
   );
 
   /** Send a friend request (auto-accepts a mutual pending request). */

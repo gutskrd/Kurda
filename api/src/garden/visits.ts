@@ -14,7 +14,7 @@ import {
 import { AppError } from '../plugins/errors.js';
 import { earnGewherWithin, lockPurse } from '../earn/gewher.js';
 import { notBlockedSql } from '../friends/blocked.js';
-import { areFriendsSql } from '../users/age.js';
+import { areFriendsSql, closedHereSql } from '../users/age.js';
 import type { ProgressNotices } from '../notifications/progress-notices.js';
 import { localDate } from '../streaks/streak-logic.js';
 import type { WalletService } from '../wallet/service.js';
@@ -43,6 +43,9 @@ async function reach(db: Executor, visitorId: string, ownerId: string, now: Date
        FROM gardens g JOIN users o ON o.id = g.user_id
       WHERE g.user_id = $2 AND o.deleted_at IS NULL AND o.kind <> 'child'
         AND ${areFriendsSql('$1::uuid', '$2::uuid')} AND ${notBlockedSql('$1::uuid', '$2::uuid')}
+        -- nor where either one's country keeps friends from their age
+        AND NOT ${closedHereSql('o', 'friends')}
+        AND NOT EXISTS (SELECT 1 FROM users v WHERE v.id = $1 AND ${closedHereSql('v', 'friends')})
       ${lock ? 'FOR UPDATE OF g' : ''}`,
     [visitorId, ownerId],
   );

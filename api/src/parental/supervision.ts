@@ -5,14 +5,25 @@
  * on the day without a sweep.
  */
 import type { FastifyReply, FastifyRequest } from 'fastify';
-import { localDay, PARENTAL_LEAVE_DAYS, parentalPause, type ParentalControls, type ParentalSwitch, type SupervisionState } from '@kurda/shared';
+import {
+  closedHere,
+  localDay,
+  PARENTAL_LEAVE_DAYS,
+  parentalPause,
+  type ParentalControls,
+  type ParentalSwitch,
+  type SocialPart,
+  type SocialRuleState,
+  type SupervisionState,
+} from '@kurda/shared';
+import { sessionRule } from '../plugins/auth.js';
 import { AppError } from '../plugins/errors.js';
 import type { Executor } from '../moderation/tx.js';
 import type { Notification } from '../push/service.js';
 import { currentRequest } from '../security/context.js';
 import { storableTimeZone } from '../streaks/time-zones.js';
 import { childPushMuted } from '../family/reminders.js';
-import { minorSql } from '../users/age.js';
+import { closedHereSql, minorSql } from '../users/age.js';
 import {
   barredNotice,
   disconnectedNotice,
@@ -214,6 +225,54 @@ function guardRead(db: Executor, userId: string): Promise<SupervisionState | nul
   return read;
 }
 
+/**
+ * The country rule for younger teens that holds for `userId` now (shared/src/country-rules.ts): the session read's for
+ * the request's own account, otherwise one lookup per person per request.
+ */
+const ruleReads = new WeakMap<object, Map<string, Promise<SocialRuleState | null>>>();
+
+async function readRule(db: Executor, userId: string): Promise<SocialRuleState | null> {
+  const r = await db.query<{ birth_year: number | null; birth_month: number | null; seen_country: string | null; kind: string; guest: boolean; supervised: boolean }>(
+    `SELECT birth_year, birth_month, seen_country, kind, guest,
+            EXISTS (SELECT 1 FROM parental_links pl WHERE pl.teen_id = users.id AND pl.ended_at IS NULL) AS supervised
+       FROM users WHERE id = $1`,
+    [userId],
+  );
+  const row = r.rows[0];
+  return row ? sessionRule(row) : null;
+}
+
+function ruleFor(db: Executor, userId: string): Promise<SocialRuleState | null> {
+  const req = currentRequest();
+  if (req?.user?.id === userId && req.user.here !== undefined) return Promise.resolve(req.user.here);
+  if (!req) return readRule(db, userId);
+  let byUser = ruleReads.get(req);
+  if (!byUser) ruleReads.set(req, (byUser = new Map()));
+  let read = byUser.get(userId);
+  if (!read) byUser.set(userId, (read = readRule(db, userId)));
+  return read;
+}
+
+/** The rule that keeps `control` from `userId` where they are, or null when none does; never purchases. */
+export async function closedHereFor(db: Executor, userId: string, control: ParentalSwitch): Promise<SocialRuleState | null> {
+  if (control === 'purchases') return null;
+  const rule = await ruleFor(db, userId);
+  return closedHere(rule, control) ? rule : null;
+}
+
+/**
+ * 403 CLOSED_HERE: the law where this person uses Hevalo keeps this part from their age. Says which part, the age it
+ * opens at, and whether a parent's consent opens it sooner, so the apps can say so plainly.
+ */
+export function closedHereError(control: ParentalSwitch, rule: SocialRuleState): AppError {
+  return new AppError('CLOSED_HERE', 403, 'this part of Hevalo opens later at your age where you are', {
+    control,
+    country: rule.country,
+    opensAt: rule.opensAt,
+    parentOpens: rule.parentOpens,
+  });
+}
+
 /** 403 PARENTAL_BLOCKED: a parent switched this part of Hevalo off. */
 export function parentalBlocked(control: ParentalSwitch): AppError {
   return new AppError('PARENTAL_BLOCKED', 403, 'your parent turned this off', { control });
@@ -230,6 +289,9 @@ export function parentalPaused(state: SupervisionState): AppError {
  * passes and the switch does not.
  */
 export async function assertParentalAllowed(db: Executor, userId: string, control: ParentalSwitch): Promise<void> {
+  // a country's rule is said first: no parent can open it
+  const rule = await closedHereFor(db, userId, control);
+  if (rule) throw closedHereError(control, rule);
   const state = await guardRead(db, userId);
   if (!state) return;
   if (!state.controls[control]) throw parentalBlocked(control);
@@ -250,6 +312,7 @@ export async function assertNotPaused(db: Executor, userId: string): Promise<voi
  * (adding them to a group, accepting their old request), what reaches them live, and the shop list.
  */
 export async function parentalAllows(db: Executor, userId: string, control: ParentalSwitch): Promise<boolean> {
+  if (await closedHereFor(db, userId, control)) return false;
   const state = await guardRead(db, userId);
   return !state || state.controls[control];
 }
@@ -260,31 +323,36 @@ export async function parentalAllows(db: Executor, userId: string, control: Pare
  * and shows again once the switch is back on.
  */
 export async function assertSwitchOn(db: Executor, userId: string, control: GuardedSwitch): Promise<void> {
+  const rule = await closedHereFor(db, userId, control);
+  if (rule) throw closedHereError(control, rule);
   if (!(await parentalAllows(db, userId, control))) throw parentalBlocked(control);
 }
 
 /**
- * SQL: the user behind `userExpr` is a supervised teen whose parent switched `control` off, for queries that decide
- * many people at once (who in a group room a message goes to live). Both are literals from this codebase.
+ * SQL: the user behind `userExpr` is a supervised teen whose parent switched `control` off, or someone their
+ * country's rule keeps it from, for queries that decide many people at once (who in a group room a message goes to
+ * live). Both are literals from this codebase.
  */
 export function switchedOffSql(userExpr: string, control: GuardedSwitch): string {
-  return `EXISTS (
+  return `(EXISTS (
     SELECT 1 FROM parental_controls so JOIN users su ON su.id = so.teen_id
      WHERE so.teen_id = ${userExpr} AND NOT so.${control} AND ${minorSql('su')}
-       AND EXISTS (SELECT 1 FROM parental_links sl WHERE sl.teen_id = so.teen_id AND sl.ended_at IS NULL))`;
+       AND EXISTS (SELECT 1 FROM parental_links sl WHERE sl.teen_id = so.teen_id AND sl.ended_at IS NULL))
+    OR EXISTS (SELECT 1 FROM users sc WHERE sc.id = ${userExpr} AND ${closedHereSql('sc', control)}))`;
 }
 
 /**
  * SQL: the user behind `userExpr` has a live parent link, not one whose leave has run its days, and that parent left
- * `control` on; false for anyone not supervised. For what needs a parent's yes rather than the absence of a no. Both
- * are literals from this codebase.
+ * `control` on, and no country rule keeps it from them; false for anyone not supervised. For what needs a parent's
+ * yes rather than the absence of a no. Both are literals from this codebase.
  */
 export function switchedOnSql(userExpr: string, control: GuardedSwitch): string {
-  return `EXISTS (
+  return `(EXISTS (
     SELECT 1 FROM parental_controls yo
      WHERE yo.teen_id = ${userExpr} AND yo.${control}
        AND EXISTS (SELECT 1 FROM parental_links yl
-                    WHERE yl.teen_id = yo.teen_id AND yl.ended_at IS NULL AND (yl.leave_requested_at IS NULL OR NOT ${leaveDueSql('yl', 'now()')})))`;
+                    WHERE yl.teen_id = yo.teen_id AND yl.ended_at IS NULL AND (yl.leave_requested_at IS NULL OR NOT ${leaveDueSql('yl', 'now()')})))
+    AND NOT EXISTS (SELECT 1 FROM users yc WHERE yc.id = ${userExpr} AND ${closedHereSql('yc', control)}))`;
 }
 
 /** The switch that keeps a notification's push from a teen, by what it is about; none for anything else, parental news included. */
@@ -305,9 +373,11 @@ export function noticeSwitch(notification: Pick<Notification, 'category' | 'data
 export async function pushMutedByParent(db: Executor, userId: string, notification: Pick<Notification, 'category' | 'data'>): Promise<boolean | Date> {
   // a child's phone hears only the learning reminders their parent allows (family/reminders.ts)
   if (await childPushMuted(db, userId, notification)) return true;
+  const control = noticeSwitch(notification);
+  // nothing from a part their country keeps from them, which the inbox keeps for when it opens
+  if (control !== null && (await closedHereFor(db, userId, control))) return true;
   const state = await guardRead(db, userId);
   if (!state) return false;
-  const control = noticeSwitch(notification);
   if (control !== null && !state.controls[control]) return true;
   return state.paused && state.resumesAt ? new Date(state.resumesAt) : false;
 }
@@ -351,6 +421,17 @@ export function requireSwitchOn(control: GuardedSwitch): Guard {
   return async (req) => {
     if (!req.user || req.user.guest) return;
     await assertSwitchOn(req.server.db, req.user.id, control);
+  };
+}
+
+/**
+ * PreHandler: refuses with CLOSED_HERE what the country rule keeps from this account's age, for reads no parent's
+ * switch covers (finding people, suggestions). Read from the session, so it costs nothing.
+ */
+export function requireOpenHere(part: SocialPart): Guard {
+  return async (req) => {
+    const rule = req.user?.here;
+    if (rule && closedHere(rule, part)) throw closedHereError(part, rule);
   };
 }
 

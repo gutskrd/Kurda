@@ -19,6 +19,7 @@ import { useLocale, useT } from '../i18n/I18nProvider';
 import { publishedDictionary } from '../layouts/navLinks';
 import { addRecentSearch, clearRecentSearches, readRecentSearches } from '../search/recentSearches';
 import { Highlighted } from '../search/Highlighted';
+import { ParentalOffPlace, useClosedHere } from '../parental/ParentalNote';
 
 /** What a search covers: people and words (GET /users/search, GET /dictionary/search); posts have no search yet. */
 type Scope = 'people' | 'words';
@@ -250,6 +251,11 @@ function PersonRow({
  * first search shows a skeleton.
  */
 function PeopleResults({ query, onOpen }: { query: string; onOpen: () => void }): React.JSX.Element {
+  // Where the law keeps finding people from a teen's age, the search is not asked, only explained.
+  return useClosedHere('friends') ? <ParentalOffPlace control="friends" /> : <PeopleFound query={query} onOpen={onOpen} />;
+}
+
+function PeopleFound({ query, onOpen }: { query: string; onOpen: () => void }): React.JSX.Element {
   const { client } = useAuth();
   const t = useT();
   const [shown, setShown] = useState<{ query: string; results: UserSummary[] } | null>(null);

@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useNavigation } from '@react-navigation/native';
 import { StyleSheet, View } from 'react-native';
 import { Text, TextInput } from '../theme/Text';
-import { CHILD_NAME_MAX, MIN_CHILD_PROFILE_AGE, MIN_SIGNUP_AGE, childBirthYearChoices, isChildAge } from '@kurda/shared';
+import { CHILD_NAME_MAX, MIN_CHILD_PROFILE_AGE, MIN_SIGNUP_AGE, childBirthYearChoices, isChildAgeUntil } from '@kurda/shared';
 import { MIN_TOUCH_TARGET } from '../a11y/a11y';
 import { describeError } from '../api/errors';
 import { useAuth } from '../auth/AuthContext';
@@ -43,7 +43,9 @@ const NOTICE: ReadonlyArray<{ key: TranslationKey; icon: IconName }> = [
  */
 export function AddChildPage({ onExit }: { onExit: () => void }): React.JSX.Element {
   const navigation = useNavigation<RootNavigation>();
-  const { client } = useAuth();
+  const { client, user } = useAuth();
+  // A child profile is for 6 to 12, or to 13 where the country starts an account of one's own at 14 (shared/src/country-rules.ts).
+  const until = user?.here?.childProfileUntil ?? MIN_SIGNUP_AGE;
   const { colors } = useTheme();
   const { t, locale } = useI18n();
   const openLegal = useOpenLegal();
@@ -57,7 +59,7 @@ export function AddChildPage({ onExit }: { onExit: () => void }): React.JSX.Elem
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [made, setMade] = useState<ChildSummary | null>(null);
-  const years = useMemo(() => childBirthYearChoices(), []);
+  const years = useMemo(() => childBirthYearChoices(new Date(), until), [until]);
 
   useEffect(() => {
     let live = true;
@@ -69,9 +71,9 @@ export function AddChildPage({ onExit }: { onExit: () => void }): React.JSX.Elem
     };
   }, [client]);
 
-  const birthOk = month !== null && year !== null && isChildAge({ year, month });
+  const birthOk = month !== null && year !== null && isChildAgeUntil({ year, month }, until);
   // Said as soon as both are chosen, so a parent is not sent to the end of the form to learn it.
-  const ageProblem = month !== null && year !== null && !birthOk ? t('family.add.ageInvalid', { min: MIN_CHILD_PROFILE_AGE, max: MIN_SIGNUP_AGE - 1 }) : null;
+  const ageProblem = month !== null && year !== null && !birthOk ? t('family.add.ageInvalid', { min: MIN_CHILD_PROFILE_AGE, max: until - 1 }) : null;
   const ready = name.trim().length > 0 && birthOk && avatar !== null && consent;
 
   const create = async (): Promise<void> => {
@@ -82,7 +84,10 @@ export function AddChildPage({ onExit }: { onExit: () => void }): React.JSX.Elem
     setBusy(false);
     if (!res.ok) {
       haptic('error');
-      setError(res.error.code === 'CHILD_AGE' ? t('family.add.ageInvalid', { min: MIN_CHILD_PROFILE_AGE, max: MIN_SIGNUP_AGE - 1 }) : describeError(res.error, t));
+      // The server names the oldest age it takes, which is the one to say if this phone's rule was behind.
+      const max = (res.error.details as { max?: unknown } | undefined)?.max;
+      const oldest = typeof max === 'number' ? max : until - 1;
+      setError(res.error.code === 'CHILD_AGE' ? t('family.add.ageInvalid', { min: MIN_CHILD_PROFILE_AGE, max: oldest }) : describeError(res.error, t));
       return;
     }
     haptic('celebrate');

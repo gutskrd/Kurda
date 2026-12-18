@@ -1,8 +1,10 @@
 import { useState } from 'react';
+import { MIN_SIGNUP_AGE } from '@kurda/shared';
 import { Link } from 'react-router-dom';
 import { useT } from '../i18n/I18nProvider';
 import type { MessageKey } from '../i18n/en';
 import { shareOrCopy } from '../lib/shareOrCopy';
+import { ageStopLine } from './ageStopMemory';
 import { AuthCard } from './AuthCard';
 
 /** The three things a parent does in the phone app, in order. */
@@ -15,14 +17,24 @@ function childProfilesPage(): string {
 }
 
 /**
- * What somebody under 13 sees instead of an account: Hevalo over the card as on the sign-up page it replaces, why there
- * is no account, how a parent makes them a child profile in the phone app, a message to send that parent, and the part
- * of the site that needs no account. It gives no way to try the age question again. Nothing is asked of the child, and
- * the message goes only where the child chooses to send it.
+ * What somebody too young for an account sees instead: Hevalo over the card as on the sign-up page it replaces, why
+ * there is no account, how a parent makes them a child profile in the phone app, a message to send that parent, and the
+ * part of the site that needs no account. Where a country sets the age above 13 the page names it, and where no child
+ * profile covers the years between, it leaves the parent's steps out. It gives no way to try the age question again.
+ * Nothing is asked of the child, and the message goes only where the child chooses to send it.
  */
 export function AgeStop({ accountClosed = false }: { accountClosed?: boolean }): React.JSX.Element {
   const t = useT();
   const [copied, setCopied] = useState(false);
+  const [line] = useState(ageStopLine);
+  const here = line.minimumAge > MIN_SIGNUP_AGE;
+  const lead = accountClosed
+    ? t('age.stop.closed')
+    : !here
+      ? t('age.parent.lead')
+      : line.parentMakes
+        ? t('age.here.refusedParent', { age: line.minimumAge })
+        : t('age.here.refused', { age: line.minimumAge });
 
   async function share(): Promise<void> {
     const text = t('age.parent.shareMessage', { link: childProfilesPage() });
@@ -36,22 +48,26 @@ export function AgeStop({ accountClosed = false }: { accountClosed?: boolean }):
     <div className="auth-wrap">
       <AuthCard>
         <div className="age-stop">
-          <h1>{t('age.parent.title')}</h1>
+          <h1>{line.parentMakes ? t('age.parent.title') : t('age.here.title')}</h1>
           <p className="age-stop-lead" role="status">
-            {accountClosed ? t('age.stop.closed') : t('age.parent.lead')}
+            {lead}
           </p>
-          <h2 className="age-stop-how">{t('age.parent.how')}</h2>
-          <ol className="age-stop-steps">
-            {STEPS.map((step) => (
-              <li key={step}>{t(step)}</li>
-            ))}
-          </ol>
-          <button type="button" className="btn btn-primary btn-block" onClick={() => void share()}>
-            {t('age.parent.share')}
-          </button>
-          <p className="age-stop-copied" role="status">
-            {copied ? t('age.parent.copied') : ''}
-          </p>
+          {line.parentMakes && (
+            <>
+              <h2 className="age-stop-how">{t('age.parent.how')}</h2>
+              <ol className="age-stop-steps">
+                {STEPS.map((step) => (
+                  <li key={step}>{t(step)}</li>
+                ))}
+              </ol>
+              <button type="button" className="btn btn-primary btn-block" onClick={() => void share()}>
+                {t('age.parent.share')}
+              </button>
+              <p className="age-stop-copied" role="status">
+                {copied ? t('age.parent.copied') : ''}
+              </p>
+            </>
+          )}
           <p className="age-stop-meanwhile">{t('age.parent.meanwhile')}</p>
           <Link to="/app/alphabet" className="btn btn-secondary btn-block">
             {t('age.stop.alphabet')}

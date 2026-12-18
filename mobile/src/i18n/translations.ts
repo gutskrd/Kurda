@@ -657,6 +657,9 @@ export type TranslationKey =
   | 'age.prompt.once'
   | 'age.prompt.save'
   | 'age.stop.closed'
+  | 'age.here.title'
+  | 'age.here.refused'
+  | 'age.here.refusedParent'
   | 'age.parent.title'
   | 'age.parent.lead'
   | 'age.parent.how'
@@ -4711,6 +4714,10 @@ export type TranslationKey =
   // --- Parental controls (parental/) ---
   | 'parental.title'
   | 'parental.off'
+  | 'here.closed'
+  | 'here.closedParent'
+  | 'here.connectParent'
+  | 'here.closedSoon'
 
   // --- A parent's OK for a significant change, through the store (storeConsent/) ---
   | 'storeConsent.ask.title'

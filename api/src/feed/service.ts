@@ -220,6 +220,11 @@ export interface FeedPageOptions {
   publicUrl?: PublicUrl;
   /** for tests: the moment a range is counted back from, and For you scores as of */
   now?: Date;
+  /**
+   * The wall ends with For you's last days, newest first, where a country asks that of a younger teen's wall
+   * (shared/src/country-rules.ts `feedEnds`); the route passes newest with it.
+   */
+  endsRecent?: boolean;
 }
 
 export interface FeedPage {
@@ -281,7 +286,11 @@ export class FeedService {
       const after = cursor?.k === 't' ? cursor : null;
       rows = await this.inTime(sort, wall, limit, after, cursor ? 0 : offset);
       next = rows.length === limit ? pastLast(rows) : null;
-      if (sort === 'newest' && viewerId) olderFrom = await this.recentEnd(rows, after, viewerId, opts.now ?? new Date());
+      if (opts.endsRecent) {
+        const since = new Date((opts.now ?? new Date()).getTime() - WINDOW_DAYS * 86_400_000).toISOString().replace('Z', '000Z');
+        const end = rows.findIndex((r) => r.at_key <= since);
+        if (end >= 0) [rows, next] = [rows.slice(0, end), null];
+      } else if (sort === 'newest' && viewerId) olderFrom = await this.recentEnd(rows, after, viewerId, opts.now ?? new Date());
     }
     return { items: await this.hydrate(rows, viewerId, publicUrl), next: next && encodeCursor(next), olderFrom };
   }

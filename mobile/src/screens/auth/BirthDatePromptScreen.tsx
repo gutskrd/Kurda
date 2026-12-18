@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
+import { signupRefusalOf } from '@kurda/shared';
 import { Text } from '../../theme/Text';
 import { describeError } from '../../api/errors';
 import { useAuth } from '../../auth/AuthContext';
@@ -104,7 +105,7 @@ export function BirthDatePromptScreen() {
           return { ok: true };
         }
         if (res.error.code === 'UNDER_MINIMUM_AGE') {
-          await stopForAge('closed');
+          await stopForAge('closed', signupRefusalOf(res.error.details));
           return { ok: false, error: null };
         }
         // Already answered from another device.

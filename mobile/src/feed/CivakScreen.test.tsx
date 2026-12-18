@@ -384,3 +384,30 @@ describe('For you', () => {
   });
 });
 
+
+describe('a country’s rule on the wall', () => {
+  const ALL = ['chat', 'letters', 'posts', 'games', 'friends'] as const;
+
+  it('shows no posts where the wall is closed at this age, and asks for none', async () => {
+    testAuth.user = { ...signedIn, knownAdult: false, here: { country: 'TR', signupAge: 13, childProfileUntil: 13, social: { country: 'TR', opensAt: 15, closes: [...ALL], parentOpens: false, feedEnds: false } } };
+    const client = open({ first: NEWEST, items: [post('a')] });
+    const wall = await screen.findByTestId('here-wall-posts');
+    expect(within(wall).getByText('Where you are, this part of Hevalo opens at 15.')).toBeTruthy();
+    expect(screen.queryByText('Post a')).toBeNull();
+    expect(client.calls.some((c) => c.path.startsWith('/feed'))).toBe(false);
+  });
+
+  it('keeps the wall newest first with an end where the law asks for one, and offers no other order', async () => {
+    testAuth.user = { ...signedIn, knownAdult: false, here: { country: 'AU', signupAge: 13, childProfileUntil: 13, social: { country: 'AU', opensAt: 16, closes: ['letters'], parentOpens: false, feedEnds: true } } };
+    const client = open({ first: NEWEST, items: [post('a'), post('b')] });
+    expect(await screen.findByText('Post b')).toBeTruthy();
+    expect(client.calls.some((c) => c.path === FIRST)).toBe(false);
+    // The wall ends where its days do, with nothing older behind a press.
+    const line = screen.getByTestId('feed-caught-up');
+    expect(within(line).queryByRole('button')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Sort and filter' }));
+    expect(screen.queryByRole('radiogroup', { name: 'Sort by' })).toBeNull();
+    expect(screen.queryByRole('radiogroup', { name: 'From' })).toBeNull();
+    expect(screen.getByRole('radiogroup', { name: 'Show' })).toBeTruthy();
+  });
+});

@@ -567,7 +567,7 @@ export function Composer({ onClose, onPosted, editing = null, startFiles, prompt
           onStay={() => setConfirmClose(false)}
         />
       ) : held || postsOff ? (
-        <div className="cmp-scroll">{held ? <HeldNotice /> : <ParentalNote />}</div>
+        <div className="cmp-scroll">{held ? <HeldNotice /> : <ParentalNote control="posts" />}</div>
       ) : view === 'drafts' ? (
         <div className="cmp-scroll">
           <OldDrafts drafts={oldDrafts} onChoose={finishOldDraft} onBack={() => setView('write')} />
