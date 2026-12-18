@@ -3,6 +3,7 @@ import { Animated, Easing, KeyboardAvoidingView, ScrollView, StyleSheet, View, u
 import { LinearGradient } from 'expo-linear-gradient';
 import { SvgXml } from 'react-native-svg';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { kurdistanFlagSvg } from '@kurda/shared/src/kurdistan-flag';
 import { useReducedMotion } from '../a11y/useReducedMotion';
 import { StepFlow, type FlowFrame } from '../auth/guide/StepFlow';
 import { useI18n } from '../i18n/I18nContext';
@@ -20,12 +21,13 @@ import { Pill } from './Pill';
 import { Sky } from './Sky';
 import { SHEET_FOOT, SHEET_MIDDLE, SHEET_TOP, WelcomeWorld, guideBee, useMaybeWorld, useWorld } from './world';
 
-/** The round sign over each question: its colours and its glyph, by the step's key. */
-interface Look {
-  colors: readonly [string, string];
-  icon: IconName;
-}
+/**
+ * The round sign over each question, by the step's key: its colours and its glyph, or a picture that fills it. Which
+ * Kurdish to learn is asked under Kurdistan's flag.
+ */
+type Look = { colors: readonly [string, string]; icon: IconName } | { picture: string };
 const LOOKS: Record<string, Look> = {
+  dialect: { picture: kurdistanFlagSvg(true) },
   language: { colors: ['#5aa7ff', '#2f6fd6'], icon: 'globe' },
   for: { colors: ['#ff8aa5', '#e0466b'], icon: 'heart' },
   level: { colors: ['#7fe08f', '#2c9e57'], icon: 'mountains' },
@@ -50,6 +52,8 @@ const PLAIN: Look = { colors: ['#7fe08f', '#2c9e57'], icon: 'star' };
 
 /** The sheet's own top edge sits just under the status bar, leaving a line of sky above it. */
 const SHEET_GAP = 11;
+/** The round sign's width and height. */
+const CHIP = 40;
 /** Where the round sign's middle stands, down from the sheet's top. */
 const CHIP_MIDDLE = 102;
 
@@ -280,6 +284,14 @@ function ChipFace({ look, fresh, leaving }: { look: Look; fresh: boolean; leavin
   useEffect(() => {
     if (leaving && !reduce) run(glyph, 2, 240, Easing.in(Easing.quad)).start();
   }, [leaving, reduce, glyph]);
+  if ('picture' in look) {
+    // A picture is the whole face: it washes in like the colours, with no glyph to turn in over it.
+    return (
+      <Animated.View style={[StyleSheet.absoluteFill, { opacity: wash }]} testID="sign-picture">
+        <SvgXml xml={look.picture} width={CHIP} height={CHIP} />
+      </Animated.View>
+    );
+  }
   return (
     <Animated.View style={[StyleSheet.absoluteFill, { opacity: wash }]}>
       <LinearGradient colors={look.colors} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
@@ -398,8 +410,8 @@ const styles = StyleSheet.create({
   corner: { minWidth: 36, minHeight: 36, alignItems: 'flex-end', justifyContent: 'center' },
   cornerText: { fontSize: 14, fontWeight: '500', color: 'rgba(255,255,255,0.6)' },
   chip: {
-    width: 40,
-    height: 40,
+    width: CHIP,
+    height: CHIP,
     borderRadius: radii.pill,
     overflow: 'hidden',
     alignSelf: 'center',

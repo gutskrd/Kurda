@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { COUNTRIES } from './countries.js';
 import { flagDataUrl, flagSvg } from './flags.js';
+import { kurdistanFlagSvg } from './kurdistan-flag.js';
 
 describe('flags', () => {
   it('has a flag for every country a profile can name', () => {
@@ -29,6 +30,13 @@ describe('flags', () => {
     const points = [...rays.matchAll(/(-?[\d.]+) (-?[\d.]+)/g)].map((m) => Math.hypot(Number(m[1]) - 513 / 2, Number(m[2]) - 342 / 2));
     expect(Math.max(...points)).toBeCloseTo(342 / 4, 0);
     expect(Math.min(...points)).toBeCloseTo(342 * 0.124, 0);
+  });
+
+  it('crops Kurdistan’s flag to its middle square for a round sign, the sun whole in the middle', () => {
+    expect(flagSvg('KU')).toBe(kurdistanFlagSvg());
+    const square = kurdistanFlagSvg(true);
+    expect(square).toMatch(/^<svg [^>]*viewBox="85.5 0 342 342"/);
+    expect(square.replace(/viewBox="[^"]+"/, '')).toBe(kurdistanFlagSvg().replace(/viewBox="[^"]+"/, ''));
   });
 
   it('has nothing for a code that is not a country’s', () => {
