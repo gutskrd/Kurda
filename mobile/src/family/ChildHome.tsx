@@ -48,7 +48,7 @@ const PLAY: ReadonlyArray<{ route: Place; icon: IconName; label: TranslationKey 
   { route: 'ChildCodeGames', icon: 'ticket', label: 'child.codeGames.title' },
 ];
 const MINE: ReadonlyArray<{ route: Place; icon: IconName; label: TranslationKey }> = [
-  { route: 'Garden', icon: 'sparkle', label: 'garden.eyebrow' },
+  { route: 'Garden', icon: 'plant', label: 'garden.eyebrow' },
   { route: 'Badges', icon: 'medal', label: 'badges.title' },
 ];
 /** Lessons kept for offline use, which a family's Hevalo+ lets a child download as it lets anyone in it. */

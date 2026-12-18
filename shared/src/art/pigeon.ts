@@ -77,8 +77,8 @@ export interface Plumage {
   /** Facing you: the wings at its sides, and the dark edge along their tops if they have one. */
   sides: string;
   band: string | null;
-  /** A metal bird's shine: light along the top of head and wing, shade under the belly, a glint on each light, and sparks in the air. */
-  shine: { light: string; shade: string; glint: string; spark: string } | null;
+  /** A metal bird's shine: light along the top of head and wing, and shade under the belly. */
+  shine: { light: string; shade: string } | null;
 }
 
 /** The reference's darkest dark, kept a little warm: the pupils and the grey pigeon's wing tips. */
@@ -102,7 +102,7 @@ export const PIGEON_KINDS = {
   gold: {
     head: '#d8931a', body: '#f4bb33', wing: '#fcc23c', tips: '#7a4a08', tail: '#a8690c', beak: '#7a4a08', jaw: '#5f3a07', cere: '#fff6d4', legs: '#e6a526',
     ring: '#1f9e6e', lid: '#c9861a', stripes: ['#b8740f', 0.62], flecks: ['#fff1bf', '#2fbf8a', '#a8690c'], outline: null, sides: '#fcc23c', band: '#a8690c',
-    shine: { light: '#fff1bf', shade: '#d8931a', glint: '#fffdf4', spark: '#e6a526' },
+    shine: { light: '#fff1bf', shade: '#d8931a' },
   },
 } as const satisfies Record<string, Plumage>;
 
@@ -214,40 +214,9 @@ function crescent(dr: Drawing, e: Round, inset: number, dx: number, dy: number, 
   dr.add('</g>');
 }
 
-/** A four-pointed glint of light at `x`, `y`, `s` from its middle to each point. */
-function glint(dr: Drawing, x: number, y: number, s: number, hex: string): void {
-  const k = s * 0.16;
-  fill(
-    dr,
-    `M${n(x)} ${n(y - s)}Q${n(x + k)} ${n(y - k)} ${n(x + s)} ${n(y)}Q${n(x + k)} ${n(y + k)} ${n(x)} ${n(y + s)}` +
-      `Q${n(x - k)} ${n(y + k)} ${n(x - s)} ${n(y)}Q${n(x - k)} ${n(y - k)} ${n(x)} ${n(y - s)}Z`,
-    hex,
-  );
-}
-
-/** Where sparks hang in the air about a metal bird, behind its back, in each view: [x, y, size]. */
-const SPARKS = {
-  side: [[-14.6, -32.4, 2.3], [-19.6, -25, 1.4]],
-  front: [[-14.2, -31, 2.2], [13.6, -35.4, 1.4]],
-} as const satisfies Record<string, ReadonlyArray<readonly [number, number, number]>>;
-
-/** The sparks about a metal bird: each a four-pointed gold glint, lit in its middle, with a smaller one turned between its points. */
-function sparks(dr: Drawing, p: Plumage, view: keyof typeof SPARKS): void {
-  if (!p.shine) return;
-  for (const [x, y, s] of SPARKS[view]) {
-    dr.add(`<g transform="rotate(45 ${n(x)} ${n(y)})">`);
-    glint(dr, x, y, s * 0.55, p.shine.spark);
-    dr.add('</g>');
-    glint(dr, x, y, s, p.shine.spark);
-    glint(dr, x, y, s * 0.55, p.shine.glint);
-  }
-}
-
-/** A metal bird's head catching the light from above behind it, with a glint on the light. */
+/** A metal bird's head catching the light from above behind it. */
 function headShine(dr: Drawing, p: Plumage, h: { x: number; y: number; r: number }): void {
-  if (!p.shine) return;
-  crescent(dr, { x: h.x, y: h.y, rx: h.r, ry: h.r }, 0.85, 1.6, 1.4, 0.7, p.shine.light);
-  glint(dr, h.x - 6.3, h.y - 5.4, 1.6, p.shine.glint);
+  if (p.shine) crescent(dr, { x: h.x, y: h.y, rx: h.r, ry: h.r }, 0.85, 1.6, 1.4, 0.7, p.shine.light);
 }
 
 /** A metal bird's body, shaded under the belly. */
@@ -255,11 +224,9 @@ function bellyShade(dr: Drawing, p: Plumage, belly: Round): void {
   if (p.shine) crescent(dr, belly, 0, -0.9, -2.8, 0.2, p.shine.shade);
 }
 
-/** A metal bird's wing, lit along its top, with a glint at the front of the light. */
+/** A metal bird's wing, lit along its top. */
 function wingShine(dr: Drawing, p: Plumage, w: Round): void {
-  if (!p.shine) return;
-  crescent(dr, w, 0.6, 0.6, 1.9, 0.45, p.shine.light);
-  glint(dr, w.x - w.rx * 0.25, w.y - w.ry * 0.8, 1.25, p.shine.glint);
+  if (p.shine) crescent(dr, w, 0.6, 0.6, 1.9, 0.45, p.shine.light);
 }
 
 /** How an eye looks: open, shut, or screwed up for joy. */
@@ -735,7 +702,6 @@ export function pigeon(dr: Drawing, kind: string | Plumage, pose: PigeonPose = '
   const flying = pose === 'wings-up' || pose === 'wings-down';
   if (!flying && shadow) pigeonShadow(dr, pose, letter);
   const holding = pigeonHolds(pose, letter);
-  sparks(dr, p, pose === 'front' || pose === 'hello' ? 'front' : 'side');
   if (pose === 'turn') return turnedToYou(dr, p, holding);
   if (pose === 'front' || pose === 'hello') return facingYou(dr, p, holding, pose === 'hello');
   sideOn(dr, p, {

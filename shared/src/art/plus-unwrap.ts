@@ -2,7 +2,7 @@
  * Receiving Hevalo+ as a gift: the gold version of the gift's moment (gift-moment.ts, gift-box-motion.ts). In place of a
  * wrapped box there is a card bound in deep teal with gold foil, its two leaves held shut by the member's rosette
  * (plus-medal.ts) pressed on as a seal. The seal is pressed, the leaves swing open on a warm light, the rosette lifts
- * and turns in it (for a year, ringed by twelve stars, one for each month), then flies down to settle beside the
+ * and turns in it (for a year, ringed by twelve gold beads, one for each month), then flies down to settle beside the
  * person's name, at the size the name's seal is worn. Built as layers over one 120-unit stage, back to front, each with
  * the point it turns about, and played as tracks of keys like the gift box's, so both apps move them by transform and
  * opacity alone. Where the name stands is the app's to say (`PlusUnwrapSettle`). Under Reduce Motion nothing here plays:
@@ -89,12 +89,9 @@ function door(dr: Drawing, rnd: Rnd, toward: -1 | 1, grand: boolean): void {
     for (const y of [CARD.y0 + 20, CARD.y1 - 20]) hooks += lozenge([corner, y], 2.4, 3.2) + lozenge([corner, y], 1, 1.4);
     paint(dr, hooks, FOIL.light);
     if (grand) {
-      // a year's cover carries a column of small stars down its outer side, one for each month on that leaf
+      // a year's cover carries a column of small gold studs down its outer side, one for each month on that leaf
       let d = '';
-      for (let i = 0; i < 6; i++) {
-        const y = CARD.y0 + 28 + i * 8.8;
-        d += touch(corner, y, 3.2, 0.6, 0) + touch(corner, y, 3.2, 0.6, 90);
-      }
+      for (let i = 0; i < 6; i++) d += ellipse(corner, CARD.y0 + 28 + i * 8.8, 1.3, 1.3);
       paint(dr, d, FOIL.light, 0.9);
     }
     paint(dr, brush([[Math.min(x0, x1) + 2, CARD.y0 + 2.4], [Math.max(x0, x1) - 2, CARD.y0 + 2.2]], 0.9, rnd, { start: 0.5, end: 0.5, peak: 0.5 }), FOIL.light, 0.6);
@@ -140,23 +137,23 @@ function sparks(dr: Drawing, rnd: Rnd): void {
 }
 
 /**
- * Twelve stars round the risen seal, one for each month of a year: each cut in deep gold with a bright one laid on it,
- * so it shows over the lit paper and over the night beyond the card alike.
+ * Twelve gold beads round the risen seal, one for each month of a year: each a deep gold rim, a bright body and a lit
+ * crown, so it shows over the lit paper and over the night beyond the card alike.
  */
 function wreath(dr: Drawing): void {
   let edge = '';
   let d = '';
-  let eyes = '';
+  let lit = '';
   for (let i = 0; i < 12; i++) {
     const a = (i / 12) * Math.PI * 2 - Math.PI / 2;
     const [x, y] = [SEAL.cx + Math.cos(a) * 34, SEAL.cy + RISE.y + Math.sin(a) * 34];
-    edge += touch(x, y, 8, 2.2, 0) + touch(x, y, 8, 2.2, 90);
-    d += touch(x, y, 6.4, 1.2, 0) + touch(x, y, 6.4, 1.2, 90);
-    eyes += ellipse(x, y, 0.8, 0.8);
+    edge += ellipse(x, y, 3.4, 3.4);
+    d += ellipse(x, y, 2.5, 2.5);
+    lit += ellipse(x - 0.8, y - 0.9, 1.1, 0.8);
   }
   paint(dr, edge, FOIL.shade);
   paint(dr, d, '#ffd766');
-  paint(dr, eyes, '#ffffff');
+  paint(dr, lit, '#fff4d0', 0.9);
 }
 
 /** Each layer's box, wide enough for its paint and a margin. */
@@ -182,7 +179,7 @@ export const PLUS_UNWRAP_PIVOTS: Readonly<Record<PlusUnwrapPart, Pt>> = {
   seal: [SEAL.cx, SEAL.cy],
 };
 
-/** The unwrap's layers for a month or a year; a year's cover carries stars, and its seal rises ringed by twelve more. */
+/** The unwrap's layers for a month or a year; a year's cover carries gold studs, and its seal rises ringed by twelve beads. */
 export function plusUnwrapDrawing(term: PlusGiftTerm, opts: { idPrefix?: string } = {}): PlusUnwrapDrawing {
   const prefix = prefixFor(opts.idPrefix, 'plus-unwrap', term);
   const grand = term === 'year';
@@ -241,8 +238,8 @@ export const PLUS_UNWRAP_MS: Readonly<Record<PlusGiftTerm, number>> = { month: T
 /** Under Reduce Motion: no move, the open card and the settled seal, and this fade. */
 export const PLUS_UNWRAP_REDUCED_MS = GIFT_REDUCED_MOTION_MS;
 
-/** The stage's light for a Hevalo+ gift: the grand gift's rays and sparkles, in the seal's gold rather than the gift's colour. */
-export const PLUS_UNWRAP_LOOK: GiftMomentLook = { glow: 0.85, halo: 2.4, rays: 24, reach: 1, rayStrength: 0.55, sparkles: 14, turnMs: 80_000, burst: BURST.tier, sky: false };
+/** The stage's light for a Hevalo+ gift: the grand gift's glow and rays, in the seal's gold rather than the gift's colour. */
+export const PLUS_UNWRAP_LOOK: GiftMomentLook = { glow: 0.85, halo: 2.4, rays: 24, reach: 1, rayStrength: 0.55, turnMs: 80_000, burst: BURST.tier, sky: false };
 export const PLUS_UNWRAP_GLOW = '#f6bd2f';
 /** Once the seal has landed the rays sink to this strength, so the name and the words over them read calmly. */
 export const PLUS_UNWRAP_RAYS_REST = 0.35;

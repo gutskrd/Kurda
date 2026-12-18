@@ -1,0 +1,225 @@
+/*
+ * Hamo's seed shop in sections (garden/SeedShop.tsx): a wider sheet on a wide screen, then grids of picture-led cards
+ * of one height in a row, three across on a phone, with the price on each picture's edge (shop/sections.css), and the
+ * kinds that open after the first week under a header of their own.
+ */
+
+/* The chosen tab joins the ground under it, so the sheet's ground is the panel's own colour rather than glass. */
+.sheet-panel.garden-shop-sheet {
+  background: var(--panel-bg);
+}
+
+/* Room for four or five cards across on a wide screen; a phone's sheet is the screen's width already. */
+@media (min-width: 641px) {
+  .sheet-panel.garden-shop-sheet {
+    max-width: 720px;
+  }
+}
+
+.garden-shop-section {
+  display: grid;
+  gap: 12px;
+}
+
+.garden-shop-section > .shop-section-head {
+  margin: 0;
+}
+
+/* Cards with room between them, so each reads as a tile of its own; the cards in a row are one height. */
+.garden-shop-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(136px, 1fr));
+  gap: 20px 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* A card: the picture in a tinted well, the price across the well's edge, then the words, then any second price. */
+.garden-shop-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  background: var(--surface-solid);
+}
+
+.garden-shop-pic {
+  display: grid;
+  min-width: 0;
+}
+
+/*
+ * The grown picture, whole, in its well; the row's one box is the well's height, so the picture's share is of it. The
+ * well keeps clear what the pill across its lower edge covers, so no price or lock sits on the art.
+ */
+.garden-shop-tile {
+  display: grid;
+  grid-template-rows: 100%;
+  place-items: center;
+  aspect-ratio: 1;
+  padding-bottom: calc(var(--pill-half) + 4px);
+  border-radius: 8px;
+  background: var(--bg);
+}
+
+.garden-shop-art {
+  width: 78%;
+  height: 78%;
+  object-fit: contain;
+}
+
+/* The name and its meaning close together, the short line a little apart. */
+.garden-shop-words {
+  display: grid;
+  align-content: start;
+  gap: 0;
+  min-width: 0;
+}
+
+/* The name over two lines at most, the meaning on one, so a row's cards read alike. */
+.garden-shop-name {
+  display: -webkit-box;
+  min-width: 0;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow-wrap: anywhere;
+  color: var(--ink);
+  font-size: var(--text);
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.garden-shop-meaning {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--ink-3);
+  font-size: var(--text);
+  line-height: 1.35;
+}
+
+/* One short line of figures, each an icon and a number, on one line however narrow the card. */
+.garden-shop-line {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 10px;
+  margin: 6px 0 0;
+  color: var(--ink-3);
+  font-size: var(--text);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.35;
+  white-space: nowrap;
+}
+
+.garden-shop-stat-face {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.garden-shop-stat.is-enough {
+  color: var(--accent-text);
+  font-weight: 700;
+}
+
+/* A keepsake's way to be earned or a decoration's purpose, two lines at most, the whole of it in its title and to a screen reader. */
+.garden-shop-fact {
+  display: -webkit-box;
+  margin-top: 6px;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  color: var(--ink-3);
+  font-size: var(--text);
+  line-height: 1.35;
+}
+
+/* The title's chips keep clear of the sheet's close button in the corner. */
+.garden-shop > .title-with-balance {
+  padding-inline-end: 48px;
+}
+
+/* A keepsake already in the garden says so in the theme's colour. */
+.garden-shop-card .edge-note.is-held {
+  color: var(--accent-text);
+}
+
+/* ---- What opens after the first week: a header across the row, the week's progress, then the kinds, locked -------- */
+.garden-shop-later {
+  display: grid;
+  gap: 10px;
+  margin-top: 8px;
+}
+
+.garden-shop-later-title {
+  margin: 0;
+  padding: 6px 16px;
+  border-radius: var(--r-pill);
+  background: var(--surface-2);
+  box-shadow: inset 0 0 0 1px var(--border);
+  color: var(--ink-2);
+  font-size: var(--text);
+  font-weight: 800;
+  text-align: center;
+}
+
+.garden-shop-progress {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+}
+
+.garden-shop-progress-words {
+  margin: 0;
+  color: var(--ink-3);
+  font-size: var(--text);
+}
+
+.garden-shop-progress-line {
+  display: block;
+  width: min(100%, 240px);
+  height: 6px;
+  overflow: hidden;
+  border-radius: var(--r-pill);
+  background: var(--surface-2);
+  box-shadow: inset 0 0 0 1px var(--border);
+}
+
+.garden-shop-progress-line > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--accent);
+}
+
+.garden-shop-card.is-locked .garden-shop-art {
+  opacity: 0.45;
+  filter: grayscale(0.6);
+}
+
+.garden-shop-card.is-locked .garden-shop-name {
+  color: var(--ink-2);
+}
+
+.garden-shop-lock {
+  color: var(--ink-3);
+}
+
+@media (max-width: 640px) {
+  .garden-shop-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  /* Three across, a taller well keeps the picture its size above the pill. */
+  .garden-shop-tile {
+    aspect-ratio: 4 / 5;
+  }
+}

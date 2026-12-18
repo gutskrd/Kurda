@@ -62,10 +62,10 @@ const ART: Readonly<Record<GiftTier, number>> = { common: 140, rare: 156, legend
  * wrapped box unwraps in the gift's own light for its tier's unwrap time (shared gift-box-motion.ts: it shakes, the lid
  * and bow pop off and the light bursts out, bringing the rays up), a tap skipping it; then the gift springs out of the
  * open box
- * large on its glow as the rays come up behind it and light sparkles drift, under "Gift from Rojda", with its Kurmancî
+ * large on its glow as the rays come up behind it, under "Gift from Rojda", with its Kurmancî
  * name and meaning and Say thanks, Send one back (a known adult's only, the parent decides) or Close; a gift on a post,
  * with no chat to thank in, has Close alone (`PostGiftOpen`). The tier sets the
- * strength: a gentle glow and short rays for a common gift, brighter rays and sparkles for a rare one, and a grand one
+ * strength: a gentle glow and short rays for a common gift, brighter and longer rays for a rare one, and a grand one
  * keeps its night sky. The gift says how many came under it ("3 × Gul", "1 × Çay"), and several say so on it ("×3").
  * Everything moves on the native driver; under Reduce Motion the light is there and still.
  *

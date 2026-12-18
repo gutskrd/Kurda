@@ -15,7 +15,7 @@ import type { CharacterPoint, EyeState, MouthShape } from './types.js';
  * Everything here is platform-independent: the drawing (`companionSvg`), his behaviour (`CompanionMotion`, fed what the
  * person does and stepped once per drawn frame) and a frame's transforms (`companionTransforms`). Each app keeps a thin
  * player that reads the pointer and caret, draws, and sleeps while he is still. `playful` (the website) adds words, a
- * heart and dozing; `calm` (the admin console) is smaller and has neither words nor dozing.
+ * heart for a tap and dozing; `calm` (the admin console) is smaller and has neither words nor dozing.
  */
 
 export type CompanionTone = 'playful' | 'calm';
@@ -38,8 +38,8 @@ export interface CompanionInput {
 /** Something that happened once: a tap, a box filled in rightly, a key. */
 export type CompanionEvent = 'greet' | 'approve' | 'keystroke';
 
-/** A small wordless sign over his head: thinking, a question, sparkles, a heart, sleep. */
-export type CompanionEmote = 'think' | 'question' | 'spark' | 'heart' | 'sleep';
+/** A small wordless sign over his head: thinking, a question, a heart, sleep. */
+export type CompanionEmote = 'think' | 'question' | 'heart' | 'sleep';
 
 /** The Kurdish words he says on the website, in Kurmancî, the variety Hevalo teaches first. */
 export const COMPANION_WORDS = {
@@ -173,8 +173,6 @@ const C = {
   cardShade: '#120a05',
   ink: '#4a2a24',
   heart: '#ef5b7a',
-  spark: '#f5b942',
-  sparkEdge: '#d18f1c',
 } as const;
 
 const plus = (a: CharacterPoint, b: CharacterPoint, s = 1): CharacterPoint => ({ x: a.x + b.x * s, y: a.y + b.y * s });
@@ -330,16 +328,10 @@ function earRoot(p: string, side: 'left' | 'right'): string {
 }
 
 /** The signs over his head, each hidden until shown (the platform's stylesheet brings it in). */
-function emotes(id: string): string {
+function emotes(): string {
   const { x, y } = EMOTE_AT;
   const outlined = `fill="#ffffff" stroke="${C.ink}" stroke-width="6" paint-order="stroke" stroke-linejoin="round"`;
-  const star = (cx: number, cy: number, r: number, cls: string): string =>
-    `<path class="${cls}" d="M${n(cx)},${n(cy - r)}C${n(cx + r * 0.16)},${n(cy - r * 0.16)} ${n(cx + r * 0.16)},${n(cy - r * 0.16)} ${n(cx + r)},${n(cy)}` +
-    `C${n(cx + r * 0.16)},${n(cy + r * 0.16)} ${n(cx + r * 0.16)},${n(cy + r * 0.16)} ${n(cx)},${n(cy + r)}` +
-    `C${n(cx - r * 0.16)},${n(cy + r * 0.16)} ${n(cx - r * 0.16)},${n(cy + r * 0.16)} ${n(cx - r)},${n(cy)}` +
-    `C${n(cx - r * 0.16)},${n(cy - r * 0.16)} ${n(cx - r * 0.16)},${n(cy - r * 0.16)} ${n(cx)},${n(cy - r)}Z" fill="url(#${id}spark)" stroke="${C.sparkEdge}" stroke-width="3"/>`;
   return (
-    `<defs><linearGradient id="${id}spark" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe08a"/><stop offset="1" stop-color="${C.spark}"/></linearGradient></defs>` +
     // Thinking: a little cloud trailing from his head, three dots in it.
     `<g data-emote="think" visibility="hidden">` +
     `<circle cx="${x - 70}" cy="${y + 66}" r="9" fill="#ffffff" stroke="${C.ink}" stroke-opacity="0.25" stroke-width="3"/>` +
@@ -349,9 +341,7 @@ function emotes(id: string): string {
     `</g>` +
     // A question, curious rather than sorry.
     `<g data-emote="question" visibility="hidden"><text x="${x - 6}" y="${y + 24}" font-size="92" font-weight="800" font-family="system-ui, sans-serif" text-anchor="middle" ${outlined}>?</text></g>` +
-    // Let in: sparkles.
-    `<g data-emote="spark" visibility="hidden">${star(x - 20, y - 6, 30, 'cp-spark cp-spark-0')}${star(x + 34, y + 44, 20, 'cp-spark cp-spark-1')}${star(x + 30, y - 52, 15, 'cp-spark cp-spark-2')}</g>` +
-    // A greeting: a heart.
+    // A greeting, or getting in: a heart.
     `<g data-emote="heart" visibility="hidden"><path d="M${x},${y + 30}C${x - 70},${y - 12} ${x - 40},${y - 62} ${x},${y - 28}C${x + 40},${y - 62} ${x + 70},${y - 12} ${x},${y + 30}Z" fill="${C.heart}" stroke="#ffffff" stroke-width="6"/></g>` +
     // Asleep: three z's drifting up.
     `<g data-emote="sleep" visibility="hidden">` +
@@ -489,7 +479,7 @@ export function companionSvg({ prefix }: { prefix: string }): string {
     leg('left') +
     leg('right') +
     `</g></g>` +
-    `<g data-cp="emotes">${emotes(id('emote'))}</g>` +
+    `<g data-cp="emotes">${emotes()}</g>` +
     `</svg>`
   );
 }
@@ -504,8 +494,8 @@ export const COMPANION_EYES: CharacterPoint = eyesMiddle(RIG);
 
 // ─────────────────────────────────────────────────────────────── what he does
 
-/** How long a mistake's question and a success's sparkles stay over his head (ms). */
-const SIGN_MS = { question: 1900, spark: 1700, heart: 1300 } as const;
+/** How long a mistake's question, a success's heart and a greeting's heart stay over his head (ms). */
+const SIGN_MS = { question: 1900, success: 1700, heart: 1300 } as const;
 
 /** How long a word stays in its bubble, and how long after arriving he says hello (ms). */
 const WORD_MS = 2300;
@@ -828,7 +818,7 @@ export class CompanionMotion {
         this.sign = { emote: 'question', until: now + SIGN_MS.question };
       } else if (this.input.status === 'success') {
         this.play(ACTS.cheer, now);
-        this.sign = { emote: 'spark', until: now + SIGN_MS.spark };
+        this.sign = { emote: 'heart', until: now + SIGN_MS.success };
         if (this.tone === 'playful' && word) this.word = { word, at: now, until: now + WORD_MS };
       } else if (this.sign && this.sign.emote !== 'heart') {
         this.sign = null;

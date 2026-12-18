@@ -7,7 +7,7 @@
  * the heaped gold glows, a column of light rises out of the mouth, and it lights the lid's underside and the rim.
  *
  * It is built as layers with stable ids, back to front, because the renderers animate them (the lid, the light at its
- * seam, the light inside and the column out of it, the hasp's glint, the thrown gold, and the glints and motes round
+ * seam, the light inside and the column out of it, the hasp's glint, the thrown gold, and the motes rising out of
  * an open chest); each layer is self-contained markup on the one 120 × 120 canvas, and `chestSvg` is the whole picture.
  */
 import type { ChestTier } from '../quests.js';
@@ -17,10 +17,10 @@ import { CANVAS, escapeXml, linearAt, mix, n, n2, prefixFor, radialAt, seeded, t
 export type { ChestTier } from '../quests.js';
 
 /** The layers, back to front. */
-export const CHEST_LAYERS = ['shadow', 'bloom', 'lidOpen', 'rays', 'body', 'light', 'lock', 'glint', 'lid', 'seam', 'sparkle'] as const;
+export const CHEST_LAYERS = ['shadow', 'bloom', 'lidOpen', 'rays', 'body', 'light', 'lock', 'glint', 'lid', 'seam', 'coins'] as const;
 export type ChestPartId = (typeof CHEST_LAYERS)[number];
-/** A layer's id: one of the drawing's parts, or one of the glints and motes drawn on their own (`chestTwinkle`, `chestMote`). */
-export type ChestLayerId = ChestPartId | 'twinkle' | 'mote';
+/** A layer's id: one of the drawing's parts, or one of the motes drawn on their own (`chestMote`). */
+export type ChestLayerId = ChestPartId | 'mote';
 
 /** A box in the drawing's units. */
 export interface ChestBox {
@@ -1506,7 +1506,7 @@ function seamLayer(l: Layer, b: Brush): ChestBox {
 }
 
 /** The gold thrown up as the chest opens, coins turning as they fly, all within the column over the mouth. */
-function sparkleLayer(l: Layer): ChestBox {
+function coinsLayer(l: Layer): ChestBox {
   const [mx, my] = MOUTH;
   for (const [dx, dy, r, tilt, lean] of THROWN) {
     const [x, y] = [mx + dx, my + dy];
@@ -1525,18 +1525,6 @@ const THROWN: readonly (readonly [number, number, number, number, number])[] = [
   [-3, -55, 2.8, -10, 0.7],
   [-27, -16, 3, 15, 0.8],
 ];
-
-/** One glint where the light catches metal or gold: a hard spark with a short cross of light, and no halo. */
-function twinkleLayer(l: Layer, t: ChestTwinkle): ChestBox {
-  const [x, y] = t.at;
-  const r = t.r;
-  const arm = (dx: number, dy: number, w: number): string =>
-    `M${n(x - dx)} ${n(y - dy)}Q${n(x + dy * w)} ${n(y - dx * w)} ${n(x + dx)} ${n(y + dy)}Q${n(x - dy * w)} ${n(y + dx * w)} ${n(x - dx)} ${n(y - dy)}Z`;
-  l.add(fill(arm(r, 0, 0.09) + arm(0, r * 0.8, 0.09), LIGHT.core));
-  l.add(fill(arm(r * 0.42, r * 0.42, 0.12) + arm(r * 0.42, -r * 0.42, 0.12), LIGHT.core, alpha(0.6)));
-  l.add(`<circle cx="${n(x)}" cy="${n(y)}" r="${n(r * 0.16)}" fill="#ffffff"/>`);
-  return { x: x - r, y: y - r, w: r * 2, h: r * 2 };
-}
 
 /** One mote of light rising up the column: a soft round speck, brightest in its middle. */
 function moteLayer(l: Layer, m: ChestMote): ChestBox {
@@ -1593,7 +1581,7 @@ export function chestDrawing(tier: ChestTier, opts: ChestOptions = {}): ChestDra
       glint: layer('glint', prefix, (l) => glintLayer(l, 0.5)),
       lid: layer('lid', prefix, (l) => lidLayer(l, b), rich),
       seam: layer('seam', prefix, (l) => seamLayer(l, b)),
-      sparkle: layer('sparkle', prefix, sparkleLayer),
+      coins: layer('coins', prefix, coinsLayer),
     },
   };
 }
@@ -1604,28 +1592,6 @@ export function chestGlint(phase: number, opts: { idPrefix?: string } = {}): Che
   const prefix = prefixFor(opts.idPrefix, 'chestglint', n2(phase));
   return layer('glint', prefix, (l) => glintLayer(l, phase));
 }
-
-/** A glint that flares round an open chest: where it is, how big, and how far into the loop it starts (a share). */
-export interface ChestTwinkle {
-  at: Pt;
-  r: number;
-  delay: number;
-}
-/**
- * The glints round an open chest, in the drawing's units, each where the light from inside catches something: the
- * lid's lip and its end's frame, the near post's top and the gold. Each flares and fades once a loop
- * (`CHEST_TWINKLE_MS`), at its own moment.
- */
-export const CHEST_TWINKLES: readonly ChestTwinkle[] = [
-  { at: roundPt(at(swing(front(LX0 + 1.5, H, BAND), OPEN_DEG))), r: 4.5, delay: 0 },
-  { at: roundPt(at(swing(front(LX1, H, BAND), OPEN_DEG))), r: 3.5, delay: 0.37 },
-  { at: roundPt(at(front(X1 + POST, H, POST))), r: 5, delay: 0.66 },
-  { at: roundPt(at([-14, heap(-14, -3) + 0.8, -3])), r: 3, delay: 0.2 },
-  { at: roundPt(at([17, heap(17, 4) + 0.8, 4])), r: 2.6, delay: 0.83 },
-  { at: roundPt(at(swing([LX1 + 0.3, H + LIP + RISE * 0.6, -LR * 0.8], OPEN_DEG))), r: 3.8, delay: 0.52 },
-];
-/** One glint's loop: a quick flare, a slower fade, and a rest. */
-export const CHEST_TWINKLE_MS = 2400;
 
 /** A mote of light rising out of an open chest: where it starts, how big it is, how far it rises, and when in the loop it starts (a share). */
 export interface ChestMote {
@@ -1645,13 +1611,6 @@ export const CHEST_MOTES: readonly ChestMote[] = [
   { x: round1(MOUTH[0] + 14), y: round1(MOUTH[1] - 12), r: 1.2, rise: 48, delay: 0.3 },
 ];
 export const CHEST_MOTE_MS = 3000;
-
-/** The `i`th glint as its own layer, its box round it so renderers can flare it about its middle. */
-export function chestTwinkle(i: number, opts: { idPrefix?: string } = {}): ChestLayer {
-  const t = CHEST_TWINKLES[i];
-  if (!t) throw new RangeError(`art: no chest twinkle ${String(i)}`);
-  return layer('twinkle', prefixFor(opts.idPrefix, 'chesttwinkle', i), (l) => twinkleLayer(l, t));
-}
 
 /** The `i`th rising mote as its own layer, drawn where it starts. */
 export function chestMote(i: number, opts: { idPrefix?: string } = {}): ChestLayer {
@@ -1898,7 +1857,7 @@ export const CHEST_HOP_SHADOW: ChestHopCurve = [
   [1, 1],
 ];
 /** The thrown gold, 0 to 1 through its flight, from the landing to the end of the hop. */
-export const CHEST_HOP_SPARKLE: ChestHopCurve = [
+export const CHEST_HOP_COINS: ChestHopCurve = [
   [0, 0],
   [CHEST_HOP_LAND - 0.02, 0],
   [1, 1],

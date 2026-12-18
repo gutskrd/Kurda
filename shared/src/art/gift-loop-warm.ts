@@ -44,7 +44,7 @@ const SEV_STALK = [57.7, 31.5] as const;
 const SEV_GLINT = [39, 56.4] as const;
 const rock = (t: number): number => 2.4 * Math.sin(TAU * t);
 
-/** The apple rocks gently where it stands, its leaf fluttering on as it does, and a glint comes and goes on its skin. */
+/** The apple rocks gently where it stands, its leaf fluttering on as it does, and a shine comes and goes on its skin. */
 const sev = giftLoop(4000, {
   apple: { box: [19, 26, 76, 76], origin: SEV_FOOT, motion: (t) => ({ rot: rock(t) }) },
   leaves: { box: [48, 9, 42, 27], origin: SEV_STALK, motion: (t) => ({ ...carried(SEV_FOOT, SEV_STALK, rock(t)), rot: rock(t) + 3 * Math.sin(TAU * 2 * t + 0.6) }) },
@@ -54,13 +54,13 @@ const sev = giftLoop(4000, {
     samples: 60,
     motion: (t) => {
       const flare = Math.exp(-Math.pow((t - 0.32) / 0.07, 2));
-      return { ...carried(SEV_FOOT, SEV_GLINT, rock(t)), rot: rock(t) + 30 * Math.sin(TAU * (t - 0.32)), sx: 0.4 + 0.7 * flare, sy: 0.4 + 0.7 * flare, o: flare };
+      return { ...carried(SEV_FOOT, SEV_GLINT, rock(t)), rot: rock(t), sx: 0.4 + 0.7 * flare, sy: 0.4 + 0.7 * flare, o: flare };
     },
   },
 });
 
 const SEV_MEXEK_GLINT = [45.8, 57] as const;
-/** A glint's flare about its peak `at`, `width` of the round wide. */
+/** A shine's swell about its peak `at`, `width` of the round wide. */
 const peakAt = (t: number, at: number, width: number): number => Math.exp(-Math.pow((t - at) / width, 2));
 
 /** The shine on the clove apple's heart beats twice, as a heart does, then rests. */
@@ -71,7 +71,7 @@ const sevMexek = giftLoop(3200, {
     samples: 60,
     motion: (t) => {
       const beat = peakAt(t, 0.34, 0.045) + 0.75 * peakAt(t, 0.5, 0.045);
-      return { rot: 25 * Math.sin(TAU * (t - 0.42)), sx: 0.4 + 0.7 * beat, sy: 0.4 + 0.7 * beat, o: Math.min(1, beat) };
+      return { sx: 0.4 + 0.7 * beat, sy: 0.4 + 0.7 * beat, o: Math.min(1, beat) };
     },
   },
 });

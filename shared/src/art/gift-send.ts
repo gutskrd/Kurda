@@ -10,7 +10,7 @@ import { GIFT_REDUCED_MOTION_MS } from '../gifts.js';
 import type { HapticEvent } from '../haptics.js';
 import type { GiftBoxKey, GiftBoxPlay, GiftBoxTrack } from './gift-box-motion.js';
 import { giftLoop, type GiftLoopBeat, type GiftLoopPose } from './gift-loop.js';
-import { ellipse, paint, touch } from './gift-paint.js';
+import { ellipse, paint } from './gift-paint.js';
 import { Drawing, prefixFor, type Pt } from './svg.js';
 
 /** The whole play, from the gift showing to the box gone. */
@@ -193,9 +193,10 @@ export function giftSendTrail(opts: { idPrefix?: string } = {}): GiftSendFleck[]
   const prefix = prefixFor(opts.idPrefix, 'gift-send-trail');
   return TRAIL.map(([x, y, s], i) => {
     const dr = new Drawing(`${prefix}${i}`);
-    paint(dr, touch(x, y, s * 2.2, s * 0.32, 0) + touch(x, y, s * 2.2, s * 0.32, 90), '#ffd766');
-    paint(dr, touch(x, y, s * 1.2, s * 0.24, 45) + touch(x, y, s * 1.2, s * 0.24, -45), '#fff1c2', 0.7);
-    paint(dr, ellipse(x, y, s * 0.26, s * 0.26), '#ffffff');
+    // a round fleck of gold in its own soft glow
+    paint(dr, ellipse(x, y, s * 1.1, s * 1.1), '#ffd766', 0.3);
+    paint(dr, ellipse(x, y, s * 0.55, s * 0.55), '#ffd766');
+    paint(dr, ellipse(x - s * 0.12, y - s * 0.14, s * 0.24, s * 0.22), '#ffffff');
     const at = LEAVE + 20 + i * 30;
     const fleck = giftLoop(GIFT_SEND_MS, {
       f: {

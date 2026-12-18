@@ -43,15 +43,6 @@ export function RailToasts({
   );
 }
 
-/** A four-point sparkle, drawn round a reward's medal. */
-function Sparkle({ at }: { at: 'a' | 'b' | 'c' }): React.JSX.Element {
-  return (
-    <svg className={`rail-toast-spark rail-toast-spark--${at}`} viewBox="0 0 10 10" aria-hidden>
-      <path d="M5 0C5.4 3.2 6.8 4.6 10 5C6.8 5.4 5.4 6.8 5 10C4.6 6.8 3.2 5.4 0 5C3.2 4.6 4.6 3.2 5 0Z" />
-    </svg>
-  );
-}
-
 function Toast({
   arrival,
   onDismiss,
@@ -91,14 +82,7 @@ function Toast({
       >
         <span className={`rail-toast-icon${picture ? ' has-picture' : ''}`}>
           {arrival.who ? <Avatar url={arrival.who.avatarUrl} glyphSize={16} /> : picture ? <NotePicture picture={picture} /> : <BellIcon size={18} />}
-          {reward && (
-            <>
-              <span className="rail-toast-shine" aria-hidden />
-              <Sparkle at="a" />
-              <Sparkle at="b" />
-              <Sparkle at="c" />
-            </>
-          )}
+          {reward && <span className="rail-toast-shine" aria-hidden />}
           {/* A friend request is a ticket in the heart colour, as everywhere (ui/Ticket.tsx). */}
           {mark && (
             <span className={`rail-toast-kind${arrival.kind === 'request' ? ' ticket--friend is-ticket' : ''}`} aria-hidden>

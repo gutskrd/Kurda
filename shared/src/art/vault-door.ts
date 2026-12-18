@@ -12,13 +12,13 @@
  */
 import { GIFT_REDUCED_MOTION_MS } from '../gifts.js';
 import type { HapticEvent } from '../haptics.js';
-import { giftLoop, giftLoopPoseAt, giftLoopPulse, type GiftLoopBeat, type GiftLoopKey, type GiftLoopPose } from './gift-loop.js';
+import { giftLoop, giftLoopPoseAt, type GiftLoopBeat, type GiftLoopKey, type GiftLoopPose } from './gift-loop.js';
 import { brush, ellipse, outline, paint, polygon, roundish, runs, side, streaks, touch, tremble, within, type Rnd } from './gift-paint.js';
 import { paintMedal } from './plus-medal.js';
 import { CANVAS, Drawing, checkSize, prefixFor, seeded, type Pt } from './svg.js';
 
 /** The layers, back to front. */
-export const VAULT_DOOR_PARTS = ['shadow', 'inside', 'leafLeft', 'leafRight', 'frame', 'spill', 'latch', 'lock', 'sparkle'] as const;
+export const VAULT_DOOR_PARTS = ['shadow', 'inside', 'leafLeft', 'leafRight', 'frame', 'spill', 'latch', 'lock'] as const;
 export type VaultDoorPart = (typeof VAULT_DOOR_PARTS)[number];
 
 /** How the door is seen: hung on the padlock for someone who could join, held by the latch, or standing open. */
@@ -349,21 +349,6 @@ function lock(dr: Drawing, rnd: Rnd): void {
   paintMedal(dr, rnd, { cx: 60, cy: 89, r: 5.2 }, { fine: false });
 }
 
-/** Glints over the hoard and the shelves once the light is in. */
-function sparkle(dr: Drawing): void {
-  let gold = '';
-  let pale = '';
-  const at: readonly Pt[] = [[44, 97], [75, 98], [60, 92], [36, 52], [84, 74], [52, 40], [70, 46]];
-  at.forEach(([x, y], i) => {
-    const s = i % 2 === 0 ? 4.4 : 3.2;
-    const d = touch(x, y, s, s * 0.22, 0) + touch(x, y, s, s * 0.22, 90);
-    if (i % 3 === 0) pale += d;
-    else gold += d;
-  });
-  paint(dr, gold, '#ffd766');
-  paint(dr, pale, '#fff6d8');
-}
-
 /** Each layer's box, wide enough for its paint and a margin. */
 const BOXES: Readonly<Record<VaultDoorPart, VaultDoorBox>> = {
   shadow: { x: 4, y: 108, w: 112, h: 12 },
@@ -374,7 +359,6 @@ const BOXES: Readonly<Record<VaultDoorPart, VaultDoorBox>> = {
   spill: { x: 14, y: 106, w: 92, h: 13 },
   latch: { x: 45, y: 69, w: 30, h: 11 },
   lock: { x: 49, y: 68, w: 22, h: 30 },
-  sparkle: { x: 30, y: 36, w: 60, h: 66 },
 };
 
 export const VAULT_DOOR_PIVOTS: Readonly<Record<VaultDoorPart, Pt>> = {
@@ -386,7 +370,6 @@ export const VAULT_DOOR_PIVOTS: Readonly<Record<VaultDoorPart, Pt>> = {
   spill: [60, ARCH.sill],
   latch: LATCH_PIN,
   lock: [60, 76],
-  sparkle: [60, 70],
 };
 
 const PAINTS: Readonly<Record<VaultDoorPart, (dr: Drawing, rnd: Rnd) => void>> = {
@@ -398,7 +381,6 @@ const PAINTS: Readonly<Record<VaultDoorPart, (dr: Drawing, rnd: Rnd) => void>> =
   spill: (dr) => spill(dr),
   latch,
   lock,
-  sparkle: (dr) => sparkle(dr),
 };
 
 /** The door's layers, every one of them, for a page that shows and moves them itself. */
@@ -418,7 +400,7 @@ export function vaultDoorDrawing(opts: { idPrefix?: string } = {}): VaultDoorDra
 export const VAULT_DOOR_SHOWN: Readonly<Record<VaultDoorState, readonly VaultDoorPart[]>> = {
   locked: ['shadow', 'leafLeft', 'leafRight', 'frame', 'lock'],
   shut: ['shadow', 'leafLeft', 'leafRight', 'frame', 'latch'],
-  open: ['shadow', 'inside', 'leafLeft', 'leafRight', 'frame', 'spill', 'sparkle'],
+  open: ['shadow', 'inside', 'leafLeft', 'leafRight', 'frame', 'spill'],
 };
 
 export interface VaultDoorSvgOptions {
@@ -478,14 +460,13 @@ const OPEN_PLAN = giftLoop(VAULT_OPEN_MS, {
     ] as GiftLoopBeat[],
   },
   lock: { box: [0, 0, 1, 1], from: { o: 0 } },
-  sparkle: { box: [0, 0, 1, 1], from: { o: 0 }, beats: giftLoopPulse(OPEN - 160, 180, 160, 220) },
 });
 
 const OPEN_TRACKS = Object.fromEntries(OPEN_PLAN.layers.map((l) => [l.name, l.keys])) as Record<VaultDoorPart, readonly GiftLoopKey[]>;
 
 /**
  * The member's door opening as the vault is entered: the latch lifts on its pin, the leaves swing in on their hinges,
- * the left a beat ahead, and the lamp's light spills over the step as the hoard glints once. It ends open, as
+ * the left a beat ahead, and the lamp's light spills over the step. It ends open, as
  * `vaultDoorSvg({ state: 'open' })` draws it.
  */
 export function vaultOpenPlay(): VaultOpenPlay {

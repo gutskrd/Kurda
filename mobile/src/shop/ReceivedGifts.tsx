@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { giftQuantity } from '@kurda/shared';
 import { Image, StyleSheet, View } from 'react-native';
 import { Text } from '../theme/Text';
@@ -15,23 +15,30 @@ import { giftsSeen, giftsWereOpened } from './useUnseenGifts';
 import { useDirection } from '../reports/direction';
 
 /**
- * What people have sent you, at the top of the shop, each with how many of it came ("6 × Çay"). Reading the list is
- * opening them, so it marks them seen (otherwise the badge would never clear). Renders nothing when nobody has sent
- * anything, rather than an empty heading.
+ * What people have sent you, at the top of the Shop's Yours side, each with how many of it came ("6 × Çay"). Reading
+ * the list is opening them, so it marks them seen (otherwise the badge would never clear). Renders nothing when nobody
+ * has sent anything, rather than an empty heading; `onRead` hears how many there are, none when they could not be read.
  */
-export function ReceivedGifts(): React.JSX.Element | null {
+export function ReceivedGifts({ onRead }: { onRead?: (count: number) => void } = {}): React.JSX.Element | null {
   const { client } = useAuth();
   const { colors } = useTheme();
   const { t, locale } = useI18n();
   // The picture on the side the language starts from; an item's name read in its own direction.
   const dir = useDirection();
   const [gifts, setGifts] = useState<ReceivedGift[] | null>(null);
+  // Told once per read, without the read waiting on whoever listens.
+  const told = useRef(onRead);
+  useEffect(() => {
+    told.current = onRead;
+  });
 
   useEffect(() => {
     let cancelled = false;
     void (async () => {
       const res = await receivedGifts(client);
-      if (cancelled || !res.ok) return;
+      if (cancelled) return;
+      told.current?.(res.ok ? res.data.gifts.length : 0);
+      if (!res.ok) return;
       setGifts(res.data.gifts);
       if (res.data.unseen > 0) {
         // The badge clears as the list shows; the count read after the mark is the truth, whether it took or not.

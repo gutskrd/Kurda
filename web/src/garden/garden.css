@@ -1227,32 +1227,6 @@
   font-weight: 600;
 }
 
-.garden-shop-purse {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  margin: 0;
-  font-weight: 700;
-}
-
-/* The coin after the gem count, which is text between the two icons. */
-.garden-shop-purse svg + svg {
-  margin-inline-start: 10px;
-}
-
-.garden-shop-group {
-  display: grid;
-  gap: 8px;
-  margin-top: 16px;
-}
-
-.garden-shop-group-title {
-  margin: 0;
-  font-size: var(--text);
-  font-weight: 800;
-}
-
-.garden-shop-group-sub,
 .garden-shop-said {
   margin: 0;
   font-size: var(--text);
@@ -1261,36 +1235,6 @@
 
 .garden-shop-said:empty {
   display: none;
-}
-
-.garden-shop-section {
-  display: grid;
-  gap: 8px;
-  margin-top: 4px;
-}
-
-.garden-shop-family {
-  margin: 0;
-  font-size: var(--text);
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  opacity: 0.7;
-}
-
-.garden-shop-list {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  border: 1px solid var(--border);
-  border-radius: var(--r-lg);
-  overflow: hidden;
-}
-
-.garden-shop-item {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 10px 12px;
 }
 
 /* A decoration an adult may pay for either way shows both prices, gems above Zêr, one width. */
@@ -1302,10 +1246,6 @@
   gap: 6px;
 }
 
-.garden-shop-item + .garden-shop-item {
-  border-top: 1px solid var(--border);
-}
-
 .garden-shop-picture {
   flex: none;
   width: 56px;
@@ -1313,23 +1253,6 @@
   object-fit: contain;
 }
 
-.garden-shop-words {
-  flex: 1;
-  display: grid;
-  min-width: 0;
-}
-
-.garden-shop-name {
-  font-weight: 700;
-}
-
-.garden-shop-meaning,
-.garden-shop-about {
-  font-size: var(--text);
-  opacity: 0.75;
-}
-
-.garden-shop-yield,
 .garden-use--harvest {
   display: inline-flex;
   align-items: center;
@@ -1344,11 +1267,6 @@
   font-weight: 700;
 }
 
-.garden-shop-potion {
-  display: grid;
-  place-items: center;
-}
-
 .garden-detail .garden-use {
   justify-self: center;
 }
@@ -1361,18 +1279,6 @@
 
 .garden-use--decoration {
   opacity: 0.7;
-}
-
-.garden-shop-earned {
-  flex: none;
-  font-size: var(--text);
-  font-weight: 600;
-  opacity: 0.7;
-}
-
-.garden-shop-earned.is-held {
-  color: var(--accent-text);
-  opacity: 1;
 }
 
 .garden-shop-note {
@@ -1807,17 +1713,6 @@
     opacity: 1;
     transform: translateY(-3px);
   }
-}
-
-/* How many of a kind the garden has, of the most it may hold. */
-.garden-shop-owned {
-  font-size: var(--text);
-  color: var(--ink-3);
-}
-
-.garden-shop-owned.is-enough {
-  color: var(--ink-2);
-  font-weight: 600;
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -16,7 +16,6 @@ import { Pressable, type Reach, type ReachSize } from './Pressable';
 import { MIN_TOUCH_TARGET } from '../a11y/a11y';
 import { useReducedMotion } from '../a11y/useReducedMotion';
 import { springTo, timing } from './animate';
-import { Icon } from './Icon';
 import { useTheme } from './ThemeProvider';
 import { LIP, TILE_EDGE, tileButtonTone, tileTone, type TileButtonTone, type TileState, type TileTone } from './tileTones';
 import { radii, spacing, typography } from './tokens';
@@ -103,7 +102,7 @@ interface TileProps {
   onPress?: () => void;
   /** Not pressable for now but keeping its colours: an answer already graded. */
   disabled?: boolean;
-  /** A light crosses it and a spark shines at its corner as it turns right: a pair just made. */
+  /** A light crosses it as it turns right: a pair just made. */
   sweep?: boolean;
   accessibilityRole?: AccessibilityRole;
   accessibilityLabel?: string;
@@ -213,17 +212,6 @@ export function Tile({
                 },
               ]}
             />
-            <Animated.View
-              style={[
-                styles.spark,
-                {
-                  opacity: light.interpolate({ inputRange: [0, 0.35, 0.6, 1], outputRange: [0, 0, 1, 0] }),
-                  transform: [{ scale: light.interpolate({ inputRange: [0.35, 0.6, 1], outputRange: [0.3, 1.15, 0.8], extrapolate: 'clamp' }) }],
-                },
-              ]}
-            >
-              <Icon name="sparkle" size={14} color={tone.edge} />
-            </Animated.View>
           </View>
         ) : null}
       </Chunk>
@@ -302,7 +290,6 @@ const styles = StyleSheet.create({
   faded: { opacity: 0.5 },
   label: { fontSize: typography.sizes.text, fontWeight: typography.weights.medium, textAlign: 'center' },
   band: { position: 'absolute', top: -8, bottom: -8, left: 0, backgroundColor: SHINE },
-  spark: { position: 'absolute', right: spacing.sm, bottom: spacing.xs },
   // 50, which iOS gives a screen's full-width main button.
   buttonFace: { minHeight: 50, alignSelf: 'stretch' },
   buttonLabel: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold, letterSpacing: 0.3 },

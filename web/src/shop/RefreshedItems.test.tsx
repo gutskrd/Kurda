@@ -38,7 +38,7 @@ function serve({ refreshedItems = ['bg-old', 'ic-old'] }: { refreshedItems?: str
 describe('refreshed items in the Shop', () => {
   it('tells the owner once that the items are still theirs, and only dismissing it tells the server', async () => {
     const { posts } = serve();
-    renderApp(<Shop />, ['/app/shop']);
+    renderApp(<Shop />, ['/app/shop?view=yours']);
 
     const notice = await screen.findByRole('region', { name: 'Your backgrounds and icons have new art' });
     expect(within(notice).getByText(/They’re still yours/)).toBeInTheDocument();
@@ -51,14 +51,15 @@ describe('refreshed items in the Shop', () => {
 
   it('shows no notice when there is nothing new to tell', async () => {
     serve({ refreshedItems: [] });
-    renderApp(<Shop />, ['/app/shop']);
-    await screen.findByText('Nothing here yet. Check back soon.');
+    renderApp(<Shop />, ['/app/shop?view=yours']);
+    // Nothing is on sale, so what is yours opens on the first kind owned.
+    await screen.findByText('Red kilim');
     expect(screen.queryByRole('region', { name: 'Your backgrounds and icons have new art' })).toBeNull();
   });
 
   it('offers no way to return a refreshed item: it is information, and the item stays', async () => {
     const { posts } = serve();
-    renderApp(<Shop />, ['/app/shop']);
+    renderApp(<Shop />, ['/app/shop?view=yours']);
     const notice = await screen.findByRole('region', { name: 'Your backgrounds and icons have new art' });
 
     // The notice has one button, which only closes it.

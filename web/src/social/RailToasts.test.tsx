@@ -22,12 +22,12 @@ const shown = async (a: Arrival) => {
 };
 
 describe('RailToasts', () => {
-  it('draws a badge’s own medal, lit and sparkling, instead of a bell', async () => {
+  it('draws a badge’s own medal, lit, instead of a bell', async () => {
     const toast = await shown(arrival({ picture: { kind: 'badge', key: 'agir', tier: 2 } }));
     expect(toast.querySelector('.rail-toast.is-reward')).not.toBeNull();
     expect(toast.querySelector('.rail-toast-icon .note-picture--badge svg')).not.toBeNull();
     expect(toast.querySelector('.rail-toast-glow .note-picture--badge')).not.toBeNull();
-    expect(toast.querySelectorAll('.rail-toast-spark')).toHaveLength(3);
+    expect(toast.querySelector('.rail-toast-spark')).toBeNull();
   });
 
   it('lights a league’s emblem the same way', async () => {

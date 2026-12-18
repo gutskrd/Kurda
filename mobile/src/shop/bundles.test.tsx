@@ -27,6 +27,7 @@ beforeEach(() => vi.spyOn(Alert, 'alert').mockImplementation(() => undefined));
 afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
+  for (const key of ['hevalo_shop_seen_v1', 'hevalo_shop_section_v1']) localStorage.removeItem(key);
 });
 
 /** The tea house as `GET /shop/bundles` sends it to someone who owns none of it. */
@@ -83,7 +84,8 @@ describe('bundles in the phone’s shop', () => {
     expect(within(row).getByRole('heading', { name: 'Bundles' })).toBeTruthy();
     const tea = within(row).getByTestId('bundle-cayxane');
     expect(within(tea).getByText('The tea house')).toBeTruthy();
-    expect(within(tea).getByText('962 Zêr')).toBeTruthy();
+    // Said plainly, never as a price struck through.
+    expect(within(tea).getByText('Bought one by one: 962 Zêr')).toBeTruthy();
     expect(within(tea).getByText(/You save 462 Zêr/)).toBeTruthy();
     expect(within(tea).getByText('Best value')).toBeTruthy();
     expect(within(within(row).getByTestId('bundle-gund')).queryByText('Best value')).toBeNull();
@@ -93,7 +95,7 @@ describe('bundles in the phone’s shop', () => {
     open({ bundles: [teaHouse(), village], nudges: false });
     const tea = await screen.findByTestId('bundle-cayxane');
     expect(within(tea).getByText('500 Zêr')).toBeTruthy();
-    expect(within(tea).queryByText('962 Zêr')).toBeNull();
+    expect(within(tea).queryByText(/one by one/)).toBeNull();
     expect(within(tea).queryByText(/You save/)).toBeNull();
     expect(screen.queryByText('Best value')).toBeNull();
   });
@@ -145,16 +147,29 @@ describe('bundles in the phone’s shop', () => {
 });
 
 describe('a word tag in the phone’s shop', () => {
+  /** The whole card a card's label is on, with its picture beside the press that carries the label. */
+  const cardOf = (button: HTMLElement): HTMLElement => button.closest('[data-testid="shop-card"]') as HTMLElement;
+
   it('is shown as the pill it is worn as, marked only when dear, and can be tried on', async () => {
     open({ bundles: [], nudges: true });
-    const card = await screen.findByRole('button', { name: /^Heval, Friend/ });
-    // A classic tag carries no mark; a masterwork does, on its picture.
-    expect(within(card).queryByText('Classic')).toBeNull();
-    expect(within(card).getByLabelText('Heval')).toBeTruthy();
-    const eclipse = screen.getByRole('button', { name: /^Rojgirtin, Eclipse/ });
+    // With no offers the Shop opens on its first kind, the frames; a masterwork is marked on its picture.
+    const eclipse = cardOf(await screen.findByRole('button', { name: /^Rojgirtin, Eclipse/ }));
     expect(within(eclipse).getByText('Masterwork')).toBeTruthy();
+    fireEvent.click(screen.getByRole('tab', { name: 'Tags' }));
+    const card = await screen.findByRole('button', { name: /^Heval, Friend/ });
+    // A classic tag carries no mark.
+    expect(within(cardOf(card)).queryByText('Classic')).toBeNull();
+    expect(within(cardOf(card)).getByLabelText('Heval')).toBeTruthy();
     fireEvent.click(card);
     fireEvent.click(await screen.findByRole('button', { name: 'Try it on your profile' }));
+    expect(await screen.findByTestId('profile-preview')).toBeTruthy();
+  });
+
+  it('can be tried on straight from the eye on its card', async () => {
+    open({ bundles: [], nudges: true });
+    fireEvent.click(await screen.findByRole('tab', { name: 'Tags' }));
+    const card = cardOf(await screen.findByRole('button', { name: /^Heval, Friend/ }));
+    fireEvent.click(within(card).getByRole('button', { name: 'Try Heval on your profile' }));
     expect(await screen.findByTestId('profile-preview')).toBeTruthy();
   });
 });

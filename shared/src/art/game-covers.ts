@@ -59,19 +59,6 @@ function inside(dr: Drawing, d: string, draw: () => void): void {
   dr.add('</g>');
 }
 
-/** A four-pointed glint about a point, its arms `r` long. */
-function glint(dr: Drawing, cx: number, cy: number, r: number, hex: string): void {
-  const k = r * 0.16;
-  fill(
-    dr,
-    `M${n(cx)} ${n(cy - r)}C${n(cx + k)} ${n(cy - k * 2.6)} ${n(cx + k * 2.6)} ${n(cy - k)} ${n(cx + r)} ${n(cy)}` +
-      `C${n(cx + k * 2.6)} ${n(cy + k)} ${n(cx + k)} ${n(cy + k * 2.6)} ${n(cx)} ${n(cy + r)}` +
-      `C${n(cx - k)} ${n(cy + k * 2.6)} ${n(cx - k * 2.6)} ${n(cy + k)} ${n(cx - r)} ${n(cy)}` +
-      `C${n(cx - k * 2.6)} ${n(cy - k)} ${n(cx - k)} ${n(cy - k * 2.6)} ${n(cx)} ${n(cy - r)}Z`,
-    hex,
-  );
-}
-
 /** Letters with a hat sit a little low on a tile and those with a tail a little high, so each looks centred. */
 const HATTED = 'ÊÎÛ';
 const TAILED = 'ÇŞ';
@@ -319,8 +306,8 @@ const thief: Cover = {
       draw: (dr) => {
         ground(dr, DARK, [60, 64, 52]);
         form(dr, 'M30 12C20 14 14 23 16 33C18 42 27 48 37 46C33 51 26 53 19 51C10 48 4 39 6 29C8 19 18 11 30 12Z', tones(MOON), 0, 1.6);
-        glint(dr, 58, 18, 4.6, MOON);
-        glint(dr, 108, 30, 3.4, MOON);
+        dot(dr, 58, 18, 1.7, MOON);
+        dot(dr, 108, 30, 1.4, MOON);
         dot(dr, 80, 14, 1.3, MOON);
         dot(dr, 44, 32, 1, MOON);
         openBook(dr);
@@ -365,7 +352,7 @@ function evidence(dr: Drawing): void {
   });
 }
 
-/** The magnifying glass: a brass ring and glass with a glint, and a wooden handle running down to the right. */
+/** The magnifying glass: a brass ring and glass with light along its edge, and a wooden handle running down to the right. */
 function magnifier(dr: Drawing): void {
   const [cx, cy] = LENS;
   placed(dr, cx, cy, 45, 1, () => {
@@ -378,7 +365,7 @@ function magnifier(dr: Drawing): void {
   form(dr, `${ring(cx, cy, LENS_R + 4.6)}${ring(cx, cy, LENS_R)}`, tones(GOLD), 2.4, 1.6, true);
 }
 
-/** The detective: the glass passes along the writing, returns to the paw print, and a glint says found. */
+/** The detective: the glass passes along the writing, returns to the paw print, and swells a little to say found. */
 const detective: Cover = {
   title: GAME_NAMES.detective,
   loopMs: 5600,
@@ -394,7 +381,6 @@ const detective: Cover = {
       pivot: LENS,
       keys: [[0, {}], [0.08, {}, 'hold'], [0.24, { x: -30, y: -10, r: -6 }, 'inOut'], [0.36, {}, 'hold'], [0.5, { x: 0, y: 0, r: 0 }, 'back'], [0.58, { s: 1.06 }, 'out'], [0.66, { s: 1 }, 'inOut'], [1, {}, 'hold']],
     },
-    { draw: (dr) => glint(dr, 92, 30, 7, WHITE), pivot: [92, 30], keys: [[0, {}], [0.04, { s: 0, o: 0 }, 'in'], [0.56, {}, 'hold'], [0.62, { s: 1.25, o: 1, r: 45 }, 'out'], [0.7, { s: 1, r: 0 }, 'inOut'], [1, {}, 'hold']] },
   ],
 };
 

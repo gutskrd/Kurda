@@ -118,6 +118,8 @@ export const REACH_CONTROLS = [
   // A display shelf's arrows, 44px discs, and its See all, 44px tall (styles/stories.css).
   '.story-display-arrow',
   '.story-display-all',
+  // The Shop's Shop and Yours, two halves of a 44px track that meet with no gap (shop/sections.css).
+  '.shop-switch-tab',
 ] as const;
 
 /** Links on a line of their own, enlarged only under a coarse pointer. */
@@ -156,6 +158,9 @@ export const HAND_TUNED = [
   '.garden-square',
   // A suspect's three marks in Detective, one row the photo wide and 44px tall, each meeting the next (games/detective.css).
   '.dt-mark',
+  // The Shop's section tabs, 52px tall and an equal share of the row each, meeting their neighbours; the folder is
+  // drawn inside with their own ::before (shop/sections.css).
+  '.shop-section-tab',
 ] as const;
 
 /** Reviewed, and at least 48px each way already. */

@@ -2,61 +2,58 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   applyItemFilter,
-  categoriesIn,
-  compactCount,
-  countByCategory,
-  giftQuantity,
-  groupByCategory,
   isWordTag,
   itemCategory,
-  itemRarity,
+  pickShopSection,
   shopItemDescription,
+  shopSections,
   ZER_ON_SALE,
   type BundlePurchaseResult,
   type BundleView,
   type BundlesView,
+  type ItemCategory,
+  type ShopSection,
+  type ShopView,
 } from '@kurda/shared';
 import { useAuth } from '../auth/AuthProvider';
 import { useApiGet } from '../lib/useApi';
 import { describeError, requestId } from '../lib/api';
 import type { ApiError, ApiResult, PublicProfile, PurchaseResult, ShopItem } from '../lib/types';
 import { ErrorState } from '../components/states';
-import { PickFriendSkeleton, ShopSkeleton } from '../components/skeletons';
-import { Button } from '../components/Button';
+import { LinkButton } from '../components/Button';
+import { PickFriendSkeleton } from '../components/skeletons';
 import { Modal } from '../components/Modal';
 import { Avatar } from '../components/Avatar';
-import { CoinIcon, EyeIcon, GemIcon, GiftIcon } from '../components/icons';
-import { giftsWereOpened } from '../shop/useUnseenGifts';
-import { RefreshedNotice, type InventoryWithNotice } from '../shop/RefreshedItems';
+import { GiftIcon } from '../components/icons';
+import type { InventoryWithNotice } from '../shop/RefreshedItems';
 import { BuyConfirm } from '../shop/BuyConfirm';
 import { YourBird, useLettersHome } from '../shop/YourBird';
 import { YourGarden } from '../shop/YourGarden';
 import { ZerValue } from '../shop/ZerValue';
-import { GiftName } from '../gifts/GiftArt';
-import {
-  FilterToggle,
-  ItemSearch,
-  ItemSort,
-  ItemToolbar,
-  KindHeading,
-  KindPanel,
-  KindTabs,
-  NoMatches,
-  ResultsLine,
-  useIdPrefix,
-  type KindTab,
-} from '../shop/ItemBrowser';
-import { ItemGlyph } from '../shop/ItemGlyph';
-import { ItemPicture } from '../shop/ItemPicture';
+import { BalanceChip, TitleWithBalance } from '../shop/BalanceChips';
+import { FilterToggle, ItemSearch, ItemSort, ItemToolbar, NoMatches, ResultsLine, useIdPrefix } from '../shop/ItemBrowser';
 import { BundleRow, partOf } from '../shop/Bundles';
 import { BundleSheet } from '../shop/BundleSheet';
 import { BundleMoment } from '../shop/BundleMoment';
-import { ProfilePreview, canPreview, lookOf, type PreviewLook } from '../shop/ProfilePreview';
-import { RarityLabel } from '../shop/Rarity';
-import { TagPill } from '../profile/TagPill';
-import { PictureFrame } from '../ranks/art';
-import { useAvatarSrc } from '../art/overrides';
-import { DEFAULT_SHOP_VIEW, shopViewFiltered, useShopView } from '../shop/useShopView';
+import { ProfilePreview, lookOf, type PreviewLook } from '../shop/ProfilePreview';
+import { ShopGrid, type Tile } from '../shop/ShopGrid';
+import { ShopSwitch, ShopSwitchPanel } from '../shop/ShopSwitch';
+import {
+  OffersSkeleton,
+  SECTION_SEARCH,
+  SectionBar,
+  SectionBarSkeleton,
+  SectionPanel,
+  SectionSkeleton,
+  ShopSectionHead,
+  hasYoursSide,
+  keepBarInPlace,
+  withGifts,
+} from '../shop/SectionBar';
+import { YoursView } from '../shop/YoursView';
+import { useShopSeen } from '../shop/useShopSeen';
+import { useUnseenGifts } from '../shop/useUnseenGifts';
+import { shopPlaceFiltered, useShopView } from '../shop/useShopView';
 import { useLocale, useT } from '../i18n/I18nProvider';
 import type { MessageKey } from '../i18n/en';
 import { SendError } from '../reports/SendError';
@@ -65,8 +62,6 @@ import { PLUS_PAGE_OPEN } from '../plus/open';
 import { failureText, useOptimistic } from '../lib/optimistic';
 import { showNotice } from '../lib/notice';
 import { PlusPackCard, PlusPackSheet, royalSet, wearsAll, type RoyalState } from '../shop/PlusPack';
-import { VaultEntry } from '../vault/VaultEntry';
-import { CountWords } from '../components/Count';
 
 /**
  * Why `POST /shop/gift` refused, in the chat gift picker's words; the generic copy would read the daily limit as "too
@@ -92,19 +87,6 @@ function shopGiftRefusal(error: ApiError, name: string, t: (key: MessageKey, var
   }
 }
 
-/** A catalogue tile: the item plus whether the viewer already owns it. */
-interface Tile {
-  sku: string;
-  name: string;
-  description: string | null;
-  category: string;
-  price: number;
-  /** the price in gems, for the cheaper items gems can buy; null where only Zêr does */
-  gewherPrice: number | null;
-  assetUrl: string | null;
-  owned: boolean;
-}
-
 /** What is being bought: an item, and whether with Zêr or with gems. */
 interface Asking {
   tile: Tile;
@@ -116,20 +98,6 @@ interface Friend {
   userId: string;
   username: string;
   avatarUrl: string | null;
-}
-
-interface ReceivedGift {
-  id: string;
-  sku: string;
-  name: string;
-  category: string;
-  assetUrl: string | null;
-  /** how many of it came in the one gift; absent from an API older than several at once, which means one */
-  quantity?: number;
-  /** Null when the sender's account is gone or a block stands between you, so they are not named. */
-  from: { id: string; username: string; displayName?: string | null } | null;
-  createdAt: string;
-  seenAt: string | null;
 }
 
 /** What a purchase says once it is yours: where a thing of its kind is used. A word tag is worn like a frame. */
@@ -147,14 +115,16 @@ function boughtMessage(sku: string, category: string): MessageKey {
 }
 
 /**
- * The Shop: browse, buy and gift by kind (backgrounds, icons, tags, and "More"), with counts on the tabs and a section
- * per kind under All. Search (with or without Kurdish letters), sort and filters (affordable, free) live in the address,
- * so they survive a reload and Back. Anything priced asks first and says purchases are final, and anything worn can be
- * tried on your own profile first. The bundles lead the page (shop/Bundles.tsx); above the catalogue are your bird and
- * garden (shop/YourBird.tsx, shop/YourGarden.tsx), the garden's seeds bought with gems in the garden itself. Buying grants ownership; equipping is in Edit
- * Profile. The server owns prices, ownership and payment (POST /shop/purchase, /shop/bundles/purchase, /shop/gift).
- * The website sells no Zêr: a known adult is told it can be bought in the phone app, and nobody else is. The cheaper
- * items can be bought with gems as well, which only learning earns, so a shortfall of gems points back to lessons.
+ * The Shop, in sections under folder tabs that stay in view (shared shop-sections.ts): the offers (Hevalo+'s royal set
+ * and the bundles), one per kind on sale with its own search, order and filters, the gifts, then your bird and garden.
+ * Each kind's section has two sides, what is for sale and what of it is yours (shop/YoursView.tsx); the gifts' side for
+ * what is yours also holds the gifts received and the vault. The section, its side and its search live in the address,
+ * so they survive a reload and Back; the section last chosen is remembered on this device, and a dot marks a section
+ * with something new to it (shop/useShopSeen.ts) or, on the gifts, gifts waiting to be opened. Anything
+ * priced asks first and says purchases are final, and anything worn can be tried on your own profile first; equipping
+ * is in Edit Profile. The server owns prices, ownership and payment (POST /shop/purchase, /shop/bundles/purchase,
+ * /shop/gift). The website sells no Zêr: a known adult is told it can be bought in the phone app, and nobody else is.
+ * The cheaper items can be bought with gems as well, which only learning earns, so a shortfall points back to lessons.
  */
 export function Shop(): React.JSX.Element {
   const { client, user } = useAuth();
@@ -166,10 +136,15 @@ export function Shop(): React.JSX.Element {
   const wallet = useApiGet<{ balances: { zer: number; gewher?: number } }>('/me/wallet', { fresh: true });
   // Bundles are priced for you (less what you own of them), so they are read fresh too.
   const bundles = useApiGet<BundlesView>('/shop/bundles', { fresh: true });
-  const [view, setView] = useShopView();
+  const { place, remembered, go, openSection } = useShopView();
   const ids = useIdPrefix('shop');
   // Your bird is fetched with the catalogue, so they arrive together.
   const letters = useLettersHome();
+  const waiting = useUnseenGifts();
+  const bar = useRef<HTMLDivElement>(null);
+  const panel = useRef<HTMLDivElement>(null);
+  /** Set by a press on the bar, so only a switch made there brings the new section up under it. */
+  const switched = useRef(false);
 
   /** The Zêr learned since the wallet was read: a purchase or gift answers with the new balance. */
   const [known, setKnown] = useState<number | null>(null);
@@ -252,6 +227,34 @@ export function Shop(): React.JSX.Element {
       })),
     [shop.data, ownedSkus, locale],
   );
+
+  // While the bundles are still on their way the offers count as there, so the section first shown does not jump.
+  const hasOffers = royal !== null || (bundles.data?.bundles?.length ?? 0) > 0 || (bundles.loading && !bundles.data);
+  // A kind with nothing on sale is still a section while something of it is yours, so its side for that is in reach.
+  const owned = useMemo(() => (inventory.data?.items ?? []).filter((item) => item.quantity > 0), [inventory.data]);
+  const sections = useMemo(() => withGifts(shopSections([...tiles, ...owned], hasOffers)), [tiles, owned, hasOffers]);
+  const wanted = place.section ?? remembered;
+  const picked = pickShopSection(wanted, sections);
+  // Until the catalogue arrives only the bird and garden can be shown, which stand in their place meanwhile. What is
+  // yours asked for where a section has no such side lands on the gifts, the side a link to what is yours means most.
+  const active: ShopSection | null = shop.loading ? (wanted === 'birdGarden' ? 'birdGarden' : null) : place.view === 'yours' && !hasYoursSide(picked) ? 'sticker' : picked;
+  const side = active !== null && hasYoursSide(active) ? place.view : 'shop';
+  const shownKind = side === 'shop' && active !== null && hasYoursSide(active) ? active : null;
+  const seen = useShopSeen(shop.data?.items ?? null, shownKind);
+  // Gifts waiting to be opened mark the gifts' tab as something new does a kind's.
+  const fresh = useMemo(() => (waiting > 0 ? new Set([...seen.freshKinds, 'sticker']) : seen.freshKinds), [seen.freshKinds, waiting]);
+
+  // A link to what is yours that names no section opens the gifts when some are waiting, there to stay once they are opened.
+  useEffect(() => {
+    if (place.view === 'yours' && place.section === null && waiting > 0) go({ ...place, section: 'sticker' }, { replace: true });
+  }, [place, waiting, go]);
+
+  // A switch made on the bar keeps the bar where it is, with the new section's top just under it.
+  useEffect(() => {
+    if (!switched.current) return;
+    switched.current = false;
+    keepBarInPlace(bar.current, panel.current);
+  }, [active]);
 
   // A bundle open while the list is read again (after a price changed) shows its fresh price.
   useEffect(() => {
@@ -387,78 +390,166 @@ export function Shop(): React.JSX.Element {
     }
   }
 
-  // The heading shows from the first frame; only the catalogue waits.
+  function chooseSection(next: ShopSection): void {
+    if (active === null || next === active) return;
+    switched.current = true;
+    // A section with a side for what is yours opens on the side the last one showed.
+    openSection(active, next, hasYoursSide(next) ? side : 'shop');
+  }
+
+  function chooseView(view: ShopView): void {
+    // What was bought on the Shop side is on the list of what is yours.
+    if (view === 'yours') inventory.reload();
+    go({ ...place, section: active, view });
+  }
+
+  // The heading shows from the first frame; only the catalogue waits. Each section says what it sells, so the page
+  // itself has only its name and what you hold, and the sections start near the top.
   const header = (
-    <div className="page-header">
+    <div className="page-header shop-header">
       <span className="eyebrow">{t('nav.profile')}</span>
-      <h1 className="page-title">{t('nav.shop')}</h1>
-      <p className="page-sub">
-        {t('shop.subtitle')}{' '}
-        {zer !== null && <strong>{zer.toLocaleString(locale)} Zêr</strong>}
-        {gems !== null && (
-          <>
-            {' '}
-            <strong className="shop-gems">
-              <GemIcon size={15} />
-              {t('shop.gems', { count: gems.toLocaleString(locale) })}
-            </strong>
-          </>
-        )}
-      </p>
-      {ZER_ON_SALE && isKnownAdult(user) ? <p className="page-sub">{t('shop.zerInApp')}</p> : null}
+      <TitleWithBalance title={<h1 className="page-title">{t('nav.shop')}</h1>}>
+        {zer !== null && <BalanceChip coin="zer" className="shop-zer" count={zer} words={t('shop.balance', { zer: zer.toLocaleString(locale) })} />}
+        {gems !== null && <BalanceChip coin="gems" className="shop-gems" count={gems} words={t('shop.gemBalance', { count: gems.toLocaleString(locale) })} />}
+      </TitleWithBalance>
     </div>
   );
 
-  if (shop.loading)
-    return (
-      <div className="container">
-        {header}
-        {/*
-          The bird and the garden load on their own, so they stand in their places while the catalogue arrives. Keyed as
-          below, so the same two carry over when it does, with a pick or a question in progress kept.
-        */}
-        <YourBird key="bird" home={letters} zer={zer} onZer={learnZer} gems={gems} onGems={learnGems} />
-        <YourGarden key="garden" />
-        <ShopSkeleton label="shop.loading" />
-      </div>
-    );
-  // A failure keeps the page's frame and heading, so the reader still knows where they are.
-  if (shop.error)
-    return (
-      <div className="container">
-        {header}
-        <ErrorState title={t('shop.loadFailed')} message={shop.error} onRetry={shop.reload} />
-      </div>
-    );
-
-  // ---- What is shown: the kinds on sale, and the items the view lets through ----
-  const kinds = categoriesIn(tiles);
   const keep = (tile: Tile): boolean =>
     // An owned item stays, so nobody is told they cannot afford what they have.
-    (!view.afford || tile.owned || canAfford(tile)) && (!view.free || tile.price === 0);
-  // Every kind at once, searched, filtered and sorted: what the tabs count.
-  const matching = applyItemFilter(tiles, { ...view, category: 'all' }, keep, locale);
-  const counts = countByCategory(matching);
-  // A kind the Shop has none of (an old link) shows everything instead of nothing.
-  const active: KindTab = view.category !== 'all' && kinds.includes(view.category) ? view.category : 'all';
-  const shown = active === 'all' ? matching : matching.filter((tile) => itemCategory(tile.category) === active);
-  const filtered = shopViewFiltered(view);
-  const anyFree = tiles.some((tile) => tile.price === 0);
-  const clear = (): void => setView(DEFAULT_SHOP_VIEW);
+    (!place.afford || tile.owned || canAfford(tile)) && (!place.free || tile.price === 0);
+  const filtered = shopPlaceFiltered(place);
 
-  const grid = (list: Tile[]): React.JSX.Element => (
-    <ShopGrid
-      tiles={list}
-      canAfford={canAfford}
-      zer={zer}
-      gems={gems}
-      busy={busy}
-      celebrating={celebrating}
-      onBuy={askToBuy}
-      onBuyGems={(tile) => askToBuy(tile, 'gewher')}
-      onGift={setGifting}
-      onPreview={(tile) => setPreview({ look: lookOf(tile) })}
-    />
+  /**
+   * One kind on sale: what it is, its own search, order and filters, how many there are, and the grid. Whatever is
+   * changed here names the section in the address too, so a reload lands on the search where it was typed.
+   */
+  function kindSection(kind: ItemCategory): React.JSX.Element {
+    const here = { ...place, section: kind };
+    const clear = (): void => go({ ...here, query: '', sort: 'featured', afford: false, free: false });
+    const shown = applyItemFilter(tiles, { category: kind, query: place.query, sort: place.sort }, keep, locale);
+    const anyFree = tiles.some((tile) => tile.price === 0 && itemCategory(tile.category) === kind);
+    if (!tiles.some((tile) => itemCategory(tile.category) === kind)) {
+      // Gifts are chosen in a chat with the friend they are for, so with none on sale here the gifts' side says where.
+      return kind === 'sticker' ? (
+        <div className="shop-gifts-elsewhere">
+          <LinkButton to="/app/messages" variant="secondary">
+            {t('gift.button')}
+          </LinkButton>
+        </div>
+      ) : (
+        <p className="muted">{t('shop.nothingYet')}</p>
+      );
+    }
+    return (
+      <>
+        <ItemToolbar>
+          <ItemSearch
+            value={place.query}
+            label={t(SECTION_SEARCH[kind])}
+            placeholder={t('shop.searchPlaceholder')}
+            onChange={(query) => go({ ...here, query }, { replace: true })}
+          />
+          <ItemSort value={place.sort} onChange={(sort) => go({ ...here, sort })} />
+          <div className="item-toggles">
+            <FilterToggle checked={place.afford} onChange={(afford) => go({ ...here, afford })}>
+              {t('items.withinBalance')}
+            </FilterToggle>
+            {(anyFree || place.free) && (
+              <FilterToggle checked={place.free} onChange={(free) => go({ ...here, free })}>
+                {t('items.free')}
+              </FilterToggle>
+            )}
+          </div>
+        </ItemToolbar>
+        <ResultsLine count={shown.length} filtered={filtered && shown.length > 0} onClear={clear} />
+        {shown.length === 0 ? (
+          <NoMatches onClear={clear} />
+        ) : (
+          <ShopGrid
+            tiles={shown}
+            canAfford={canAfford}
+            zer={zer}
+            gems={gems}
+            busy={busy}
+            celebrating={celebrating}
+            fresh={seen.freshSkus}
+            onBuy={askToBuy}
+            onBuyGems={(tile) => askToBuy(tile, 'gewher')}
+            onGift={setGifting}
+            onPreview={(tile) => setPreview({ look: lookOf(tile) })}
+          />
+        )}
+      </>
+    );
+  }
+
+  /*
+   * The bird and the garden load on their own, so they stand in their place while the catalogue arrives. Keyed, so the
+   * same two carry over when it does, with a pick or a question in progress kept.
+   */
+  const birdGarden = (
+    <>
+      <YourBird key="bird" home={letters} zer={zer} onZer={learnZer} gems={gems} onGems={learnGems} />
+      <YourGarden key="garden" />
+    </>
+  );
+
+  // Hevalo+'s royal set leads the bundles: sets that belong together, priced for you.
+  const offers =
+    bundles.loading && !bundles.data ? (
+      <OffersSkeleton />
+    ) : (
+      <BundleRow
+        view={bundles.data}
+        lead={royal && <PlusPackCard set={royal} state={royalState} onOpen={() => setRoyalOpen(true)} />}
+        onOpen={(b) => {
+          setBundleError(null);
+          setOpenBundle(b);
+        }}
+      />
+    );
+
+  const content =
+    active === null ? (
+      <SectionSkeleton />
+    ) : (
+      <>
+        <ShopSectionHead section={active} />
+        {hasYoursSide(active) ? (
+          <>
+            {/* Shop | Yours under the section's name; the gifts waiting are counted on Yours where they are opened. */}
+            <ShopSwitch value={side} waiting={active === 'sticker' ? waiting : 0} onChange={chooseView} idPrefix={ids} />
+            <ShopSwitchPanel idPrefix={ids} view={side}>
+              {side === 'yours' ? (
+                <YoursView kind={active} inventory={inventory} onBrowse={() => chooseView('shop')} />
+              ) : (
+                kindSection(active)
+              )}
+            </ShopSwitchPanel>
+          </>
+        ) : active === 'offers' ? (
+          offers
+        ) : (
+          birdGarden
+        )}
+      </>
+    );
+
+  // A failure keeps the page's frame and heading, so the reader still knows where they are.
+  const body = shop.error ? (
+    <ErrorState title={t('shop.loadFailed')} message={shop.error} onRetry={shop.reload} />
+  ) : (
+    <>
+      {active === null || shop.loading ? (
+        <SectionBarSkeleton />
+      ) : (
+        <SectionBar sections={sections} value={active} fresh={fresh} onChange={chooseSection} idPrefix={ids} barRef={bar} />
+      )}
+      <SectionPanel idPrefix={ids} section={active ?? 'offers'} loading={shop.loading} panelRef={panel}>
+        {content}
+      </SectionPanel>
+    </>
   );
 
   return (
@@ -484,74 +575,10 @@ export function Shop(): React.JSX.Element {
         </div>
       )}
 
-      {/* The one-time notice about refreshed items. */}
-      <RefreshedNotice inventory={inventory.data} />
+      {body}
 
-      <GiftsReceived onEquipHint={() => setMsg(null)} />
-      {/* Beside what was given to you: the way to sell some of it back, for a member or an adult who could join. */}
-      <VaultEntry className="vault-entry-shop" />
-
-      {/* Bundles lead the shop: a set that belongs together, priced for you. */}
-      <BundleRow
-        view={bundles.data}
-        lead={royal && <PlusPackCard set={royal} state={royalState} onOpen={() => setRoyalOpen(true)} />}
-        onOpen={(b) => {
-          setBundleError(null);
-          setOpenBundle(b);
-        }}
-      />
-
-      <YourBird key="bird" home={letters} zer={zer} onZer={learnZer} gems={gems} onGems={learnGems} />
-      <YourGarden key="garden" />
-
-      {tiles.length === 0 ? (
-        <p className="muted">{t('shop.nothingYet')}</p>
-      ) : (
-        <>
-          <KindTabs
-            kinds={['all', ...kinds]}
-            value={active}
-            counts={counts}
-            idPrefix={ids}
-            onChange={(category) => setView({ ...view, category })}
-          />
-          <ItemToolbar>
-            <ItemSearch
-              value={view.query}
-              label={t('shop.searchLabel')}
-              placeholder={t('shop.searchPlaceholder')}
-              onChange={(query) => setView({ ...view, query }, { replace: true })}
-            />
-            <ItemSort value={view.sort} onChange={(sort) => setView({ ...view, sort })} />
-            <div className="item-toggles">
-              <FilterToggle checked={view.afford} onChange={(afford) => setView({ ...view, afford })}>
-                {t('items.withinBalance')}
-              </FilterToggle>
-              {(anyFree || view.free) && (
-                <FilterToggle checked={view.free} onChange={(free) => setView({ ...view, free })}>
-                  {t('items.free')}
-                </FilterToggle>
-              )}
-            </div>
-          </ItemToolbar>
-          <ResultsLine count={shown.length} filtered={filtered && shown.length > 0} onClear={clear} />
-
-          <KindPanel idPrefix={ids} kind={active} className="shop-catalogue">
-            {shown.length === 0 ? (
-              <NoMatches onClear={clear} />
-            ) : active === 'all' ? (
-              groupByCategory(shown).map((group) => (
-                <section key={group.category} className="item-section" aria-labelledby={`${ids}-${group.category}`}>
-                  <KindHeading kind={group.category} count={group.items.length} id={`${ids}-${group.category}`} />
-                  {grid(group.items)}
-                </section>
-              ))
-            ) : (
-              grid(shown)
-            )}
-          </KindPanel>
-        </>
-      )}
+      {/* Where Zêr can be had, after everything it buys rather than above it. */}
+      {ZER_ON_SALE && isKnownAdult(user) ? <p className="muted shop-foot-note">{t('shop.zerInApp')}</p> : null}
 
       <BuyConfirm
         item={asking && (asking.currency === 'gewher' ? { name: asking.tile.name, price: asking.tile.gewherPrice ?? 0, currency: 'gewher' } : { ...asking.tile, currency: 'zer' })}
@@ -593,91 +620,6 @@ export function Shop(): React.JSX.Element {
         {gifting && <GiftPicker tile={gifting} busy={busy !== null} onPick={(f) => void gift(gifting, f)} />}
       </Modal>
     </div>
-  );
-}
-
-/** An item's picture, or its kind's glyph without one. A frame is shown round the shopper's own face. */
-function TileArt({ assetUrl, category, tag }: { assetUrl: string | null; category: string; tag?: { label: string; meaning: string | null } }): React.JSX.Element {
-  const { user } = useAuth();
-  const face = useAvatarSrc(user?.avatarUrl);
-  if (tag) {
-    return (
-      <span className="shop-tag-art" aria-hidden="true">
-        <TagPill tag={tag} />
-      </span>
-    );
-  }
-  if (assetUrl && itemCategory(category) === 'frame') {
-    return (
-      <span className="cosmetic-frame" aria-hidden="true">
-        <PictureFrame src={assetUrl} size={104}>
-          {face ? <img src={face} alt="" /> : <span className="art-frame-blank" />}
-        </PictureFrame>
-      </span>
-    );
-  }
-  return assetUrl ? (
-    <ItemPicture src={assetUrl} />
-  ) : (
-    <span className="item-glyph" aria-hidden="true">
-      <ItemGlyph category={category} size={34} />
-    </span>
-  );
-}
-
-/**
- * Gifts you have been sent, above the catalogue only when there are some, so a gift notification lands somewhere that
- * shows it. Opening the page marks them seen, clearing the badge.
- */
-function GiftsReceived({ onEquipHint }: { onEquipHint: () => void }): React.JSX.Element | null {
-  const { client } = useAuth();
-  const t = useT();
-  const [gifts, setGifts] = useState<ReceivedGift[] | null>(null);
-
-  useEffect(() => {
-    let cancelled = false;
-    void (async () => {
-      const res = await client.get<{ gifts: ReceivedGift[]; unseen: number }>('/me/gifts');
-      if (cancelled || !res.ok) return;
-      setGifts(res.data.gifts);
-      // Reading the list is what opens them; otherwise the badge never clears.
-      if (res.data.unseen > 0) {
-        await client.post('/me/gifts/seen');
-        // Tell the badge on the other screen now rather than at its next poll.
-        giftsWereOpened();
-      }
-    })();
-    return () => {
-      cancelled = true;
-    };
-  }, [client]);
-
-  if (!gifts || gifts.length === 0) return null;
-
-  return (
-    <section className="friend-section">
-      <h2 className="friend-heading">{t('shop.yourGifts')}</h2>
-      <div className="shop-grid">
-        {gifts.map((g) => {
-          const kind = itemCategory(g.category);
-          return (
-            <figure className={`shop-tile shop-tile-${kind} gift-tile${g.seenAt ? '' : ' gift-new'}`} key={g.id}>
-              <div className={`shop-thumb shop-thumb-${kind}`}>
-                <TileArt assetUrl={g.assetUrl} category={g.category} />
-              </div>
-              <figcaption className="shop-caption">
-                <span className="shop-name" title={g.name}>
-                  <GiftName name={g.name} count={giftQuantity(g)} />
-                </span>
-              </figcaption>
-              <span className="gift-from" onClick={onEquipHint}>
-                {g.from ? t('gift.from', { name: g.from.displayName || g.from.username }) : t('gift.fromMember')}
-              </span>
-            </figure>
-          );
-        })}
-      </div>
-    </section>
   );
 }
 
@@ -743,155 +685,6 @@ function GiftPicker({
           </ul>
         </>
       )}
-    </div>
-  );
-}
-
-/** Whether an item sits on a dear step of the price ladder, the only ones a tile marks. */
-function notable(tile: Tile): boolean {
-  const rarity = itemRarity(tile);
-  return rarity === 'rare' || rarity === 'masterwork';
-}
-
-/** One kind's items (or the chosen kind), as priced tiles. */
-function ShopGrid({
-  tiles,
-  canAfford,
-  zer,
-  gems,
-  busy,
-  celebrating,
-  onBuy,
-  onBuyGems,
-  onGift,
-  onPreview,
-}: {
-  tiles: Tile[];
-  canAfford: (tile: Tile) => boolean;
-  zer: number | null;
-  /** the gems held, for the items gems can buy too */
-  gems: number | null;
-  busy: string | null;
-  celebrating: string | null;
-  onBuy: (tile: Tile) => void;
-  onBuyGems: (tile: Tile) => void;
-  onGift: (tile: Tile) => void;
-  /** tries a worn item on your own profile */
-  onPreview: (tile: Tile) => void;
-}): React.JSX.Element {
-  const t = useT();
-  const locale = useLocale();
-  return (
-    <div className="shop-grid">
-      {tiles.map((tile) => {
-        const kind = itemCategory(tile.category);
-        const affordable = canAfford(tile);
-        // Short on the tile's small button and price (12.3K), whole to screen readers and in the buy confirmation.
-        const missing = !affordable && zer !== null ? tile.price - zer : null;
-        const short = missing === null ? null : compactCount(missing, locale, 'up');
-        const gemsShort = tile.gewherPrice !== null && gems !== null ? Math.max(0, tile.gewherPrice - gems) : 0;
-        const art = (
-          <>
-            <TileArt
-              assetUrl={tile.assetUrl}
-              category={tile.category}
-              tag={isWordTag(tile) ? { label: tile.name, meaning: tile.description } : undefined}
-            />
-            {celebrating === tile.sku && <span className="shop-shine" aria-hidden />}
-          </>
-        );
-        return (
-          <figure className={`shop-tile shop-tile-${kind}${celebrating === tile.sku ? ' shop-tile-won' : ''}`} key={tile.sku}>
-            {/* Anything worn is tried on your own profile by tapping its picture, which leaves the tile one row of buttons. */}
-            {canPreview(tile) ? (
-              <button
-                type="button"
-                className={`shop-thumb shop-thumb-${kind} shop-thumb-try`}
-                onClick={() => onPreview(tile)}
-                title={t('shop.previewNamed', { name: tile.name })}
-                aria-label={t('shop.previewNamed', { name: tile.name })}
-              >
-                {art}
-                <span className="shop-try-mark" aria-hidden="true">
-                  <EyeIcon size={15} />
-                </span>
-              </button>
-            ) : (
-              <div className={`shop-thumb shop-thumb-${kind}`}>{art}</div>
-            )}
-            {/* Only the dear steps of the price ladder are marked, on the picture's corner, so the words below stay one line each. */}
-            {notable(tile) && <RarityLabel item={tile} />}
-            {/* Every tile has the same lines: the Kurdish name, then what it is, then the price and the buttons. */}
-            <figcaption className="shop-caption">
-              <span className="shop-name" title={tile.name}>
-                {tile.name}
-              </span>
-              <span className="shop-desc" title={tile.description ?? undefined}>
-                {tile.description}
-              </span>
-            </figcaption>
-            {tile.owned ? (
-              <span className="shop-owned">{t('shop.owned')}</span>
-            ) : (
-              <div className="shop-foot">
-                {/* The price stays on the tile when it cannot be paid, so it still says what to save for. */}
-                <span className={`shop-price${affordable ? '' : ' is-short'}`}>
-                  {/* What the Free filter calls it, rather than "0 Zêr", with no coin. */}
-                  {tile.price === 0 ? (
-                    t('items.free')
-                  ) : (
-                    <>
-                      <CoinIcon size={14} />
-                      <CountWords shown={`${compactCount(tile.price, locale)} Zêr`} said={`${tile.price.toLocaleString(locale)} Zêr`} />
-                      <ZerValue zer={tile.price} />
-                    </>
-                  )}
-                </span>
-                <div className="shop-actions">
-                  {/* Short of it, the button says how far there is to go instead of a Buy that cannot be pressed. */}
-                  <Button
-                    size="sm"
-                    disabled={busy !== null || !affordable}
-                    onClick={() => onBuy(tile)}
-                    aria-label={missing === null ? undefined : t('shop.amountMore', { amount: missing.toLocaleString(locale) })}
-                  >
-                    {short !== null ? t('shop.amountMore', { amount: short }) : tile.price === 0 ? t('edit.getFree') : t('shop.buy')}
-                  </Button>
-                  {/* Free items cannot be gifted (the API refuses: a notification at no cost), nor can what you cannot pay for. */}
-                  {tile.price > 0 && affordable && (
-                    <button
-                      type="button"
-                      className="shop-gift-btn"
-                      disabled={busy !== null}
-                      onClick={() => onGift(tile)}
-                      title={t('shop.giftTo', { name: tile.name })}
-                      aria-label={t('shop.giftTo', { name: tile.name })}
-                    >
-                      <GiftIcon size={17} />
-                    </button>
-                  )}
-                </div>
-                {/* The cheaper items take gems too: their price on a button of its own, under the Zêr one. */}
-                {tile.gewherPrice !== null && tile.price > 0 && (
-                  <div className="shop-actions shop-gem-actions">
-                    <Button
-                      size="sm"
-                      variant="secondary"
-                      disabled={busy !== null || gems === null || gemsShort > 0}
-                      whyDisabled={gemsShort > 0 && busy === null ? t('garden.shop.short', { count: gemsShort.toLocaleString(locale) }) : null}
-                      aria-label={t('shop.buyWithGems', { name: tile.name, count: tile.gewherPrice.toLocaleString(locale) })}
-                      onClick={() => onBuyGems(tile)}
-                    >
-                      <GemIcon size={14} />
-                      {compactCount(tile.gewherPrice, locale)}
-                    </Button>
-                  </div>
-                )}
-              </div>
-            )}
-          </figure>
-        );
-      })}
     </div>
   );
 }

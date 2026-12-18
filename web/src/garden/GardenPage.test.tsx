@@ -301,12 +301,13 @@ describe('the garden page', () => {
     renderApp(<GardenPage />, ['/app/garden?seeds=1']);
     // Asked for from the Shop or a chest, the seed shop is open at once.
     const shop = await screen.findByRole('dialog', { name: 'Seeds and more' });
+    // It opens on what gathers gems, each kind saying how many a day.
+    expect(within(shop).getByRole('tab', { name: 'Harvest', selected: true })).toBeInTheDocument();
     expect(within(shop).getByRole('heading', { name: 'Harvest' })).toBeInTheDocument();
-    expect(within(shop).getByRole('heading', { name: 'Decoration' })).toBeInTheDocument();
-    expect(within(shop).getByRole('heading', { name: 'Flowers' })).toBeInTheDocument();
     expect(within(shop).getAllByText(`+${GARDEN_KINDS.pumpkin.yields} a day`).length).toBeGreaterThan(0);
     const apple = within(shop).getByRole('button', { name: /^Buy Dara sêvê/ });
     expect(apple).toHaveAttribute('aria-disabled', 'true');
+    await userEvent.click(within(shop).getByRole('tab', { name: 'Flowers' }));
     await userEvent.click(within(shop).getByRole('button', { name: /^Buy Lale/ }));
     expect(await screen.findByText('Lale is in your garden.')).toBeInTheDocument();
     const buy = sent.find((s) => s.key === 'POST /me/garden/buy')?.body as { kind: string; requestId: string };
@@ -323,6 +324,8 @@ describe('the garden page', () => {
     });
     renderApp(<GardenPage />, ['/app/garden?seeds=1']);
     const shop = await screen.findByRole('dialog', { name: 'Seeds and more' });
+    await userEvent.click(within(shop).getByRole('tab', { name: 'Potions' }));
+    expect(within(shop).getByRole('heading', { name: 'Potions' })).toBeInTheDocument();
     expect(await within(shop).findByText('You have 1 of 3')).toBeInTheDocument();
     await userEvent.click(within(shop).getByRole('button', { name: `Buy a potion for ${POTION_GEWHER} gems` }));
     expect(await within(shop).findByText('Bought. It waits for your next lesson.')).toBeInTheDocument();
@@ -813,12 +816,162 @@ describe('the seed shop’s limits', () => {
     });
     renderApp(<GardenPage />, ['/app/garden?seeds=1']);
     const shop = await screen.findByRole('dialog', { name: 'Seeds and more' });
+    await userEvent.click(within(shop).getByRole('tab', { name: 'Flowers' }));
     const lale = within(shop).getByRole('button', { name: /^Buy Lale/ });
     expect(lale).toHaveAttribute('aria-disabled', 'true');
     expect(lale).toHaveAccessibleDescription('Your garden has as many of these as it can hold.');
     expect(within(shop).getAllByText(`In your garden: 0 of ${GARDEN_MOST.daisies}`).length).toBeGreaterThan(0);
     await userEvent.click(within(shop).getByRole('button', { name: /^Buy Beybûn/ }));
     expect(await within(shop).findByRole('alert')).toHaveTextContent('Your garden has as many of these as it can hold.');
+  });
+});
+
+describe('the seed shop’s sections', () => {
+  const SECTIONS = ['Harvest', 'Flowers', 'Trees', 'For the garden', 'Keepsakes', 'Potions'];
+
+  it('shows its sections as tabs named in words, opening on the first with its name and what it holds', async () => {
+    serve({ 'GET /me/garden': answer(first(), { gewher: 500 }) });
+    renderApp(<GardenPage />, ['/app/garden?seeds=1']);
+    const shop = await screen.findByRole('dialog', { name: 'Seeds and more' });
+    const tabs = within(within(shop).getByRole('tablist', { name: 'Seed shop sections' })).getAllByRole('tab');
+    expect(tabs.map((tab) => tab.getAttribute('aria-label'))).toEqual(SECTIONS);
+    expect(tabs[0]).toHaveAttribute('aria-selected', 'true');
+    // Only the chosen tab is in the tab order; the arrow keys reach the rest.
+    expect(tabs.map((tab) => tab.tabIndex)).toEqual([0, -1, -1, -1, -1, -1]);
+    const panel = within(shop).getByRole('tabpanel', { name: 'Harvest' });
+    expect(within(panel).getByRole('heading', { name: 'Harvest' })).toBeInTheDocument();
+    expect(within(panel).getByText(/^Once grown, these gather gems/)).toBeInTheDocument();
+    expect(within(panel).getByRole('button', { name: /^Buy Bacanê sor/ })).toBeInTheDocument();
+    expect(within(panel).queryByText('Lale')).toBeNull();
+  });
+
+  it('switches section on a press or with the arrow keys, Home and End', async () => {
+    serve({ 'GET /me/garden': answer(first(), { gewher: 500 }) });
+    renderApp(<GardenPage />, ['/app/garden?seeds=1']);
+    const shop = await screen.findByRole('dialog', { name: 'Seeds and more' });
+    await userEvent.click(within(shop).getByRole('tab', { name: 'Trees' }));
+    expect(within(shop).getByRole('tabpanel', { name: 'Trees' })).toBeInTheDocument();
+    expect(within(shop).getByRole('button', { name: /^Buy Berû/ })).toBeInTheDocument();
+    await userEvent.keyboard('{ArrowRight}');
+    expect(within(shop).getByRole('tab', { name: 'For the garden' })).toHaveFocus();
+    expect(within(shop).getByRole('tab', { name: 'For the garden' })).toHaveAttribute('aria-selected', 'true');
+    expect(within(shop).getByRole('heading', { name: 'For the garden' })).toBeInTheDocument();
+    await userEvent.keyboard('{ArrowLeft}{ArrowLeft}');
+    expect(within(shop).getByRole('tab', { name: 'Flowers', selected: true })).toHaveFocus();
+    await userEvent.keyboard('{End}');
+    expect(within(shop).getByRole('tab', { name: 'Potions', selected: true })).toHaveFocus();
+    await userEvent.keyboard('{Home}');
+    expect(within(shop).getByRole('tab', { name: 'Harvest', selected: true })).toHaveFocus();
+  });
+
+  it('shows in the first week what opens after it, locked, with how many learning days are done', async () => {
+    serve({ 'GET /me/garden': answer(first(), { gewher: 500 }, {}, { days: 3 }) });
+    renderApp(<GardenPage />, ['/app/garden?seeds=1']);
+    const shop = await screen.findByRole('dialog', { name: 'Seeds and more' });
+    await userEvent.click(within(shop).getByRole('tab', { name: 'Flowers' }));
+    expect(within(shop).getByRole('button', { name: /^Buy Lale/ })).toBeInTheDocument();
+    const later = within(shop).getByRole('region', { name: 'After your first week' });
+    expect(within(later).getByText('3 of 8 learning days')).toBeInTheDocument();
+    for (const name of ['Gul', 'Nêrgiz']) expect(within(later).getByText(name)).toBeInTheDocument();
+    expect(within(later).getAllByText('Opens after your first week')).toHaveLength(7);
+    // Locked means nothing to press, not a price that cannot be paid.
+    expect(within(later).queryAllByRole('button')).toHaveLength(0);
+    // A section with nothing open yet shows only what is coming.
+    await userEvent.click(within(shop).getByRole('tab', { name: 'Trees' }));
+    expect(within(shop).queryAllByRole('button', { name: /^Buy / })).toHaveLength(0);
+    expect(within(within(shop).getByRole('region', { name: 'After your first week' })).getByText('Berû')).toBeInTheDocument();
+  });
+
+  it('never locks a keepsake, even in the first week, and sells none', async () => {
+    serve({ 'GET /me/garden': answer(first(), { gewher: 500 }, {}, { days: 2 }) });
+    renderApp(<GardenPage />, ['/app/garden?seeds=1']);
+    const shop = await screen.findByRole('dialog', { name: 'Seeds and more' });
+    await userEvent.click(within(shop).getByRole('tab', { name: 'Keepsakes' }));
+    expect(within(shop).getByText('Earned by finishing a lesson during Newroz.')).toBeInTheDocument();
+    expect(within(shop).getAllByText('Earned')).toHaveLength(6);
+    expect(within(shop).queryByRole('region', { name: 'After your first week' })).toBeNull();
+    expect(within(shop).queryAllByRole('button', { name: /^Buy / })).toHaveLength(0);
+  });
+
+  it('offers the rare trees only to an adult who can pay in Zêr, for Zêr alone', async () => {
+    serve({ 'GET /me/garden': answer(first(), { gewher: 500 }) });
+    const child = renderApp(<GardenPage />, ['/app/garden?seeds=1']);
+    let shop = await screen.findByRole('dialog', { name: 'Seeds and more' });
+    await userEvent.click(within(shop).getByRole('tab', { name: 'Trees' }));
+    expect(within(shop).getByText('Berû')).toBeInTheDocument();
+    expect(within(shop).queryByText('Dara Payîzê')).toBeNull();
+    child.unmount();
+    serve({ 'GET /me/garden': answer(first(), { gewher: 500, zer: 5000, zerBuys: true }) });
+    renderApp(<GardenPage />, ['/app/garden?seeds=1']);
+    shop = await screen.findByRole('dialog', { name: 'Seeds and more' });
+    expect(within(shop).getByRole('tab', { name: 'Trees', selected: true })).toBeInTheDocument();
+    for (const name of ['Dara Payîzê', 'Dara Mirazan', 'Dara Şevê']) {
+      expect(within(shop).getByRole('button', { name: new RegExp(`^Buy ${name} for .* Zêr$`) })).toBeInTheDocument();
+      expect(within(shop).queryByRole('button', { name: new RegExp(`^Buy ${name} for .* gems$`) })).toBeNull();
+    }
+  });
+
+  it('heads the stall with Hamo’s one line and what you hold by the title', async () => {
+    serve({ 'GET /me/garden': answer(first(), { gewher: 500, zer: 5000, zerBuys: true }) });
+    renderApp(<GardenPage />, ['/app/garden?seeds=1']);
+    const shop = await screen.findByRole('dialog', { name: 'Seeds and more' });
+    expect(within(shop).getByText('Bought with gems from quest chests, the daily reward, leagues and your harvests.')).toBeInTheDocument();
+    expect(within(shop).queryByText(/A new thing lands on a free square/)).toBeNull();
+    const row = within(shop).getByRole('heading', { name: 'Seeds and more' }).parentElement!;
+    expect(within(row).getByText('Gems: 500')).toBeInTheDocument();
+    expect(within(row).getByText('Zêr: 5,000')).toBeInTheDocument();
+    expect(within(row).getByText('5K')).toHaveAttribute('aria-hidden', 'true');
+  });
+
+  it('gives a kind one short line of figures, each said in full, locked or not', async () => {
+    serve({ 'GET /me/garden': answer(first(), { gewher: 500 }, {}, { days: 3 }) });
+    renderApp(<GardenPage />, ['/app/garden?seeds=1']);
+    const shop = await screen.findByRole('dialog', { name: 'Seeds and more' });
+    await userEvent.click(within(shop).getByRole('tab', { name: 'Flowers' }));
+    const faces = (card: HTMLElement): string[] => [...card.querySelectorAll('.garden-shop-stat-face')].map((el) => el.textContent ?? '');
+    const daisies = within(shop).getByText('Beybûn').closest('li')!;
+    expect(faces(daisies)).toEqual([`${GARDEN_KINDS.daisies.drops}`, `0/${GARDEN_MOST.daisies}`]);
+    expect(within(daisies).getByText(`Needs ${GARDEN_KINDS.daisies.drops} buckets to grow`)).toBeInTheDocument();
+    expect(within(daisies).getByText(`In your garden: 0 of ${GARDEN_MOST.daisies}`)).toBeInTheDocument();
+    // A locked kind says what it will need, and nothing of a garden it cannot be in yet.
+    const roses = within(within(shop).getByRole('region', { name: 'After your first week' })).getByText('Gul').closest('li')!;
+    expect(faces(roses)).toEqual([`${GARDEN_KINDS.roses.drops}`]);
+    expect(within(roses).getByText(`Needs ${GARDEN_KINDS.roses.drops} buckets to grow`)).toBeInTheDocument();
+  });
+
+  it('never stacks two prices: an adult sees the Zêr price on the picture and the gem price at the card’s foot', async () => {
+    serve({ 'GET /me/garden': answer(first(), { gewher: 500, zer: 5000, zerBuys: true }) });
+    renderApp(<GardenPage />, ['/app/garden?seeds=1']);
+    const shop = await screen.findByRole('dialog', { name: 'Seeds and more' });
+    await userEvent.click(within(shop).getByRole('tab', { name: 'Flowers' }));
+    const daisies = within(shop).getByText('Beybûn').closest('li')!;
+    const edge = daisies.querySelector<HTMLElement>('.price-edge')!;
+    expect(within(edge).getAllByRole('button').map((b) => b.getAttribute('aria-label'))).toEqual([`Buy Beybûn for ${zerPriceOf('daisies')} Zêr`]);
+    const foot = daisies.querySelector<HTMLElement>('.card-foot')!;
+    expect(within(foot).getAllByRole('button').map((b) => b.getAttribute('aria-label'))).toEqual([`Buy Beybûn for ${GARDEN_KINDS.daisies.price} gems`]);
+  });
+
+  it('gives a child’s card its one gem price on the picture and no foot', async () => {
+    serve({ 'GET /me/garden': answer(first(), { gewher: 500 }) });
+    renderApp(<GardenPage />, ['/app/garden?seeds=1']);
+    const shop = await screen.findByRole('dialog', { name: 'Seeds and more' });
+    await userEvent.click(within(shop).getByRole('tab', { name: 'Flowers' }));
+    const daisies = within(shop).getByText('Beybûn').closest('li')!;
+    expect(within(daisies.querySelector<HTMLElement>('.price-edge')!).getByRole('button', { name: `Buy Beybûn for ${GARDEN_KINDS.daisies.price} gems` })).toBeInTheDocument();
+    expect(daisies.querySelector('.card-foot')).toBeNull();
+  });
+
+  it('opens next time on the section last chosen on this device', async () => {
+    serve({ 'GET /me/garden': answer(first(), { gewher: 500 }) });
+    const page = renderApp(<GardenPage />, ['/app/garden?seeds=1']);
+    const shop = await screen.findByRole('dialog', { name: 'Seeds and more' });
+    await userEvent.click(within(shop).getByRole('tab', { name: 'Keepsakes' }));
+    expect(localStorage.getItem('hevalo_seed_section')).toBe('keepsakes');
+    page.unmount();
+    renderApp(<GardenPage />, ['/app/garden?seeds=1']);
+    const again = await screen.findByRole('dialog', { name: 'Seeds and more' });
+    expect(within(again).getByRole('tab', { name: 'Keepsakes', selected: true })).toBeInTheDocument();
+    expect(within(again).getByRole('heading', { name: 'Keepsakes' })).toBeInTheDocument();
   });
 });
 
@@ -965,6 +1118,7 @@ describe('Newroz', () => {
     // The new pieces are at the stall, one tap away.
     await userEvent.click(within(sheet).getByRole('button', { name: 'Go to the stall' }));
     const shop = await screen.findByRole('dialog', { name: 'Seeds and more' });
+    expect(within(shop).getByRole('tab', { name: 'For the garden', selected: true })).toBeInTheDocument();
     expect(within(shop).getByText('Kawa the blacksmith’s anvil on its stump, from the story of Newroz.')).toBeInTheDocument();
   });
 
@@ -987,9 +1141,12 @@ describe('Newroz', () => {
     expect(container.querySelectorAll('.garden-place')).toHaveLength(3);
     expect(screen.queryByRole('button', { name: 'The Newroz fire: the spring festival' })).toBeNull();
     const shop = await screen.findByRole('dialog', { name: 'Seeds and more' });
+    await userEvent.click(within(shop).getByRole('tab', { name: 'For the garden' }));
+    expect(within(shop).getByText('Deviyê gulan')).toBeInTheDocument();
     expect(within(shop).queryByText('Anvil')).toBeNull();
     expect(within(shop).queryByText('Big drum')).toBeNull();
     // The bowl is shown with what earns it, all year.
+    await userEvent.click(within(shop).getByRole('tab', { name: 'Keepsakes' }));
     expect(within(shop).getByText('Earned by finishing a lesson during Newroz.')).toBeInTheDocument();
   });
 });
@@ -1005,9 +1162,13 @@ describe('paying in Zêr', () => {
     });
     renderApp(<GardenPage />, ['/app/garden?seeds=1']);
     const shop = await screen.findByRole('dialog', { name: 'Seeds and more' });
+    // What gathers gems is sold for gems alone, and its section does not say otherwise.
+    expect(within(shop).getByRole('button', { name: /^Buy Bacanê sor.* gems$/ })).toBeInTheDocument();
+    expect(within(shop).queryByRole('button', { name: /^Buy Bacanê sor.* Zêr$/ })).toBeNull();
+    expect(within(shop).queryByText('You can pay for these in gems or in Zêr.')).toBeNull();
+    await userEvent.click(within(shop).getByRole('tab', { name: 'Flowers' }));
     expect(within(shop).getByText('You can pay for these in gems or in Zêr.')).toBeInTheDocument();
     expect(within(shop).getByRole('button', { name: `Buy Lale for ${GARDEN_KINDS.tulips.price} gems` })).toHaveAttribute('aria-disabled', 'true');
-    expect(within(shop).queryByRole('button', { name: /^Buy Bacanê sor.* Zêr$/ })).toBeNull();
     await userEvent.click(within(shop).getByRole('button', { name: `Buy Lale for ${zer} Zêr` }));
     expect(await screen.findByText('Lale is in your garden.')).toBeInTheDocument();
     expect(sent.find((s) => s.key === 'POST /me/garden/buy')?.body).toEqual({ kind: 'tulips', requestId: expect.any(String), pay: 'zer' });
@@ -1017,8 +1178,11 @@ describe('paying in Zêr', () => {
     serve({ 'GET /me/garden': answer(first(), { gewher: 500 }) });
     renderApp(<GardenPage />, ['/app/garden?seeds=1']);
     const shop = await screen.findByRole('dialog', { name: 'Seeds and more' });
-    expect(within(shop).queryByRole('button', { name: / Zêr$/ })).toBeNull();
-    expect(within(shop).queryByText('You can pay for these in gems or in Zêr.')).toBeNull();
+    for (const name of ['Harvest', 'Flowers', 'Trees', 'For the garden']) {
+      await userEvent.click(within(shop).getByRole('tab', { name }));
+      expect(within(shop).queryByRole('button', { name: / Zêr$/ })).toBeNull();
+      expect(within(shop).queryByText('You can pay for these in gems or in Zêr.')).toBeNull();
+    }
   });
 
   it('says calmly when a kind is sold for gems only', async () => {
@@ -1028,6 +1192,7 @@ describe('paying in Zêr', () => {
     });
     renderApp(<GardenPage />, ['/app/garden?seeds=1']);
     const shop = await screen.findByRole('dialog', { name: 'Seeds and more' });
+    await userEvent.click(within(shop).getByRole('tab', { name: 'Flowers' }));
     await userEvent.click(within(shop).getByRole('button', { name: `Buy Lale for ${zerPriceOf('tulips')} Zêr` }));
     expect(await within(shop).findByRole('alert')).toHaveTextContent('This one is sold for gems only.');
   });
@@ -1143,9 +1308,14 @@ describe('the first week', () => {
     await userEvent.keyboard('{Escape}');
     await userEvent.click(screen.getByRole('button', { name: 'Seeds' }));
     const shop = await screen.findByRole('dialog', { name: 'Seeds and more' });
-    expect(within(shop).getByText('More seeds come to Hamo’s stall after your first week of learning.')).toBeInTheDocument();
-    expect(within(shop).getByText('Beybûn')).toBeInTheDocument();
-    expect(within(shop).queryByText('Gul')).toBeNull();
+    // The week is said once, by the header over what it opens, not again in Hamo’s words.
+    expect(within(shop).queryByText(/after your first week of learning/)).toBeNull();
+    await userEvent.click(within(shop).getByRole('tab', { name: 'Flowers' }));
+    expect(within(shop).getByRole('button', { name: /^Buy Beybûn/ })).toBeInTheDocument();
+    // The roses come after the week: shown, locked, with nothing to buy them by.
+    const later = within(shop).getByRole('region', { name: 'After your first week' });
+    expect(within(later).getByText('Gul')).toBeInTheDocument();
+    expect(within(shop).queryByRole('button', { name: /^Buy Gul for/ })).toBeNull();
   });
 
   it('tells once what a learning day brings, here the paths', async () => {
@@ -1168,8 +1338,9 @@ describe('the first week', () => {
     expect(screen.queryByText('Hamo’s stall now has every seed.')).toBeNull();
     await userEvent.click(screen.getByRole('button', { name: 'Seeds' }));
     const shop = await screen.findByRole('dialog', { name: 'Seeds and more' });
-    expect(within(shop).getByText('Gul')).toBeInTheDocument();
-    expect(within(shop).queryByText('More seeds come to Hamo’s stall after your first week of learning.')).toBeNull();
+    await userEvent.click(within(shop).getByRole('tab', { name: 'Flowers' }));
+    expect(within(shop).getByRole('button', { name: /^Buy Gul for .* gems$/ })).toBeInTheDocument();
+    expect(within(shop).queryByRole('heading', { name: 'After your first week' })).toBeNull();
   });
 });
 

@@ -72,7 +72,7 @@ function stillPose(play: PlusUnwrapPlay, part: PlusUnwrapPart): GiftLoopPose {
 /**
  * Hevalo+ given as a gift, opening (shared art/plus-unwrap.ts): a card bound in teal and gold, held shut by the member's
  * rosette as its seal. The seal is pressed, the leaves swing open on a warm light, the rosette rises and turns in it (a
- * year's ringed by twelve stars), then flies down to settle beside the person's own name, at the size their seal is
+ * year's ringed by twelve gold beads), then flies down to settle beside the person's own name, at the size their seal is
  * worn there. The phone is felt as the seal is pressed, as the light breaks out and as it lands, with the reward chime;
  * the rays then sink, so the name and the words over them read calmly. `skipped` (a tap) goes straight to the seal
  * beside the name. Under Reduce Motion the open card and the settled seal show at once, still felt and heard. Each part is its own small picture over one stage,

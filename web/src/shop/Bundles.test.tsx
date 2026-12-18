@@ -120,15 +120,22 @@ describe('bundles in the shop', () => {
     const row = (await screen.findByRole('heading', { name: 'Bundles' })).closest('section')!;
     const tea = within(row).getByRole('article', { name: 'Çayxane' });
     expect(within(tea).getByText('The tea house')).toBeInTheDocument();
-    expect(within(tea).getByText('962 Zêr')).toBeInTheDocument();
+    // what the parts cost one by one is said in plain words, never as a crossed-out price
+    expect(within(tea).getByText('Bought one by one: 962 Zêr')).toBeInTheDocument();
+    expect(tea.querySelector('s, del')).toBeNull();
     expect(within(tea).getByText(/500 Zêr/)).toBeInTheDocument();
     expect(within(tea).getByText(/You save 462 Zêr/)).toBeInTheDocument();
     // the larger share saved, worked out: the tea house's 48 against the village's 47
     expect(within(tea).getByText('Best value')).toBeInTheDocument();
     expect(within(row).getByRole('article', { name: 'Gund' })).not.toHaveTextContent('Best value');
-    // the row comes before the catalogue
-    const catalogue = await screen.findByText('Sunset');
-    expect(row.compareDocumentPosition(catalogue) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    // the offers are the first section and the one the Shop opens on; the catalogue is a tab away
+    const sections = within(screen.getByRole('tablist', { name: 'Shop sections' })).getAllByRole('tab');
+    expect(sections[0]).toHaveAccessibleName('Offers');
+    expect(sections[0]).toHaveAttribute('aria-selected', 'true');
+    expect(screen.queryByText('Sunset')).toBeNull();
+    await userEvent.click(screen.getByRole('tab', { name: 'Backgrounds' }));
+    expect(screen.getByText('Sunset')).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Bundles' })).toBeNull();
   });
 
   it('shows someone under eighteen the same bundles and prices, with no saving and no best value', async () => {
@@ -136,7 +143,7 @@ describe('bundles in the shop', () => {
     renderApp(<Shop />, ['/app/shop']);
     const tea = await screen.findByRole('article', { name: 'Çayxane' });
     expect(within(tea).getByText(/500 Zêr/)).toBeInTheDocument();
-    expect(within(tea).queryByText('962 Zêr')).toBeNull();
+    expect(within(tea).queryByText(/Bought one by one/)).toBeNull();
     expect(within(tea).queryByText(/You save/)).toBeNull();
     expect(screen.queryByText('Best value')).toBeNull();
   });
@@ -205,7 +212,7 @@ describe('bundles in the shop', () => {
 describe('trying a look on', () => {
   it('lays an item over your own profile card, which only you see', async () => {
     vi.stubGlobal('fetch', shopFetch([], { bundles: [], nudges: true }));
-    renderApp(<Shop />, ['/app/shop']);
+    renderApp(<Shop />, ['/app/shop?section=tag']);
     await userEvent.click(await screen.findByRole('button', { name: 'Try Heval on your profile' }));
     const preview = await screen.findByRole('dialog', { name: 'On your profile' });
     expect(within(preview).getByText('Heval')).toBeInTheDocument();
@@ -214,12 +221,13 @@ describe('trying a look on', () => {
 
   it('shows a word tag as the pill it is worn as, marking only the dear steps of the price ladder', async () => {
     vi.stubGlobal('fetch', shopFetch([], { bundles: [], nudges: true }));
-    renderApp(<Shop />, ['/app/shop']);
+    renderApp(<Shop />, ['/app/shop?section=tag']);
     const tile = (await screen.findAllByText('Heval')).map((el) => el.closest('figure')).find(Boolean)!;
     expect(tile.querySelector('.tag-pill')).not.toBeNull();
     // a classic tag carries no mark, so the tile’s words stay one line each
     expect(within(tile).queryByText('Classic')).toBeNull();
     // the showpiece frame is a masterwork
+    await userEvent.click(screen.getByRole('tab', { name: 'Frames' }));
     const eclipse = (await screen.findByText('Rojgirtin')).closest('figure')!;
     expect(within(eclipse).getByText('Masterwork')).toBeInTheDocument();
   });

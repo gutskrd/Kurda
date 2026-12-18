@@ -1,7 +1,6 @@
 import { useCallback, useContext, useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
 import { AccessibilityInfo, Animated, Platform, StyleSheet, View } from 'react-native';
 import { Text } from '../theme/Text';
-import Svg, { Path } from 'react-native-svg';
 import { NavigationContainerRefContext } from '@react-navigation/native';
 import { noticePicture } from '@kurda/shared';
 import { useReducedMotion } from '../a11y/useReducedMotion';
@@ -11,10 +10,9 @@ import type { RootNavigation } from '../navigation/rootStack';
 import { Avatar } from '../profile/Avatar';
 import { openPushTarget, pushTarget } from '../push/routing';
 import { useDirection } from '../reports/direction';
-import { springTo, timing } from '../theme/animate';
+import { springTo } from '../theme/animate';
 import { Banner } from '../theme/Banner';
 import { Icon } from '../theme/Icon';
-import { duration } from '../theme/motion';
 import { heldDim } from '../theme/MotionParts';
 import { Pressable } from '../theme/Pressable';
 import { useTheme } from '../theme/ThemeProvider';
@@ -31,7 +29,7 @@ const MAX_ARRIVALS = 3;
 /**
  * Pushes that arrive while the app is open (arrivals.ts), each as a banner like the phone's own (theme/Banner): who it
  * is from, or the notification's picture or its kind's glyph, its words in the reader's language, and when. A badge or
- * league result is a reward: its medal pops in and three sparkles light round it. A tap opens what it is about; a flick
+ * league result is a reward: its medal pops in. A tap opens what it is about; a flick
  * down sends it away sooner. At most three at once, the newest last, and one push is never shown twice at once.
  * `onShow` hears each one as it comes.
  */
@@ -107,7 +105,6 @@ export function ArrivalBanner({ arrival, onGone }: { arrival: Arrival; onGone: (
                 </View>
               )}
             </Pop>
-            {reward ? <Sparkles color={colors.gold} reduce={reduce} /> : null}
           </View>
           <View style={styles.words}>
             <View style={[styles.head, { flexDirection: dir.row }]}>
@@ -143,44 +140,12 @@ function Pop({ on, children }: { on: boolean; children: React.ReactNode }): Reac
   return <Animated.View style={{ transform: [{ scale }] }}>{children}</Animated.View>;
 }
 
-/** Where the three sparkles sit round the medal, and when each lights. */
-const SPARKS = [
-  { top: -4, right: -3, size: 10, delay: 120 },
-  { bottom: 0, left: -5, size: 8, delay: 260 },
-  { top: 6, left: -7, size: 6, delay: 400 },
-] as const;
-
-/** Three four-point sparkles round a reward's medal, each lighting in turn and settling a little dimmer. */
-function Sparkles({ color, reduce }: { color: string; reduce: boolean }): React.JSX.Element {
-  const lights = useRef(SPARKS.map(() => new Animated.Value(reduce ? 0.8 : 0))).current;
-  useEffect(() => {
-    if (reduce) return;
-    const runs = lights.map((v, i) =>
-      Animated.sequence([Animated.delay(SPARKS[i]!.delay), timing(v, 1, duration.base), timing(v, 0.7, duration.slow)]),
-    );
-    Animated.parallel(runs).start();
-    return () => runs.forEach((r) => r.stop());
-  }, [lights, reduce]);
-  return (
-    <>
-      {SPARKS.map(({ delay: _delay, size, ...at }, i) => (
-        <Animated.View key={i} pointerEvents="none" style={[styles.spark, at, { width: size, height: size, opacity: lights[i] }]}>
-          <Svg width={size} height={size} viewBox="0 0 10 10">
-            <Path d="M5 0C5.4 3.2 6.8 4.6 10 5C6.8 5.4 5.4 6.8 5 10C4.6 6.8 3.2 5.4 0 5C3.2 4.6 4.6 3.2 5 0Z" fill={color} />
-          </Svg>
-        </Animated.View>
-      ))}
-    </>
-  );
-}
-
 const ART = 44;
 
 const styles = StyleSheet.create({
   main: { alignItems: 'center', gap: spacing.ms, paddingVertical: spacing.sm + 2, paddingHorizontal: spacing.ms, borderRadius: radii.xl },
   art: { width: ART, height: ART, alignItems: 'center', justifyContent: 'center' },
   glyph: { width: ART, height: ART, borderRadius: radii.pill, alignItems: 'center', justifyContent: 'center' },
-  spark: { position: 'absolute' },
   words: { flex: 1, gap: 2 },
   head: { alignItems: 'baseline', gap: spacing.sm },
   title: { flex: 1, fontSize: typography.sizes.text, fontWeight: typography.weights.semibold, lineHeight: 21 },

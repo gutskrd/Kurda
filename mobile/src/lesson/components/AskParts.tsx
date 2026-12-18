@@ -210,7 +210,7 @@ function GapSlot({ word, state, style }: { word: string | null; state: GapState;
   );
 }
 
-/** "New word" in a small gold pill with a red sparkle, in place of the lesson's name over a question introducing one. Screen readers hear which words. */
+/** "New word" in a small gold pill with a red book, in place of the lesson's name over a question introducing one. Screen readers hear which words. */
 export function NewWordBadge({ words }: { words: NewWord[] }): React.JSX.Element {
   const { colors } = useTheme();
   const { t } = useI18n();
@@ -224,7 +224,7 @@ export function NewWordBadge({ words }: { words: NewWord[] }): React.JSX.Element
       accessibilityLabel={`${label}: ${words.map((w) => w.ku).join(', ')}`}
       testID="lesson-new-word"
     >
-      <Icon name="sparkle" size={12} color={valley.red} />
+      <Icon name="book" size={12} color={valley.red} />
       <Text style={[styles.badgeText, { color: colors.textOnGold }]} maxFontSizeMultiplier={fontScaleCap.fixedBox}>
         {label}
       </Text>

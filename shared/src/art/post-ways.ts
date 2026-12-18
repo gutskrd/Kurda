@@ -6,7 +6,6 @@
  */
 import { CANVAS, escapeXml, n2, prefixFor } from './svg.js';
 import { VALLEY, dusk, ellipsePath } from './valley.js';
-import { softStar } from './paint.js';
 import { box, night, oval, poly } from './word-pictures.js';
 
 /** The ways in, in the order the chooser shows them. */
@@ -91,11 +90,6 @@ class Painter {
     this.out += '</g>';
   }
 
-  /** A small soft star of fun beside the thing, in the reward's light gold. */
-  glint(cx: number, cy: number, r: number): void {
-    this.fill(softStar(cx, cy, r, 0.42), VALLEY.goldLight);
-  }
-
   toString(): string {
     return (this.defs ? `<defs>${this.defs}</defs>` : '') + this.out;
   }
@@ -121,8 +115,6 @@ const PICTURES: Record<PostWay, (p: Painter) => void> = {
       p.light(oval(53, 65, 6, 3.4, -38), 0.78);
       p.light(circle(67, 79, 2.2), 0.45);
     });
-    p.glint(102, 22, 7);
-    p.glint(18, 26, 4.4);
   },
 
   // Three prints fanned from one hand: a dusk over the hills, a tree in blossom, and a bright mountain day in front.
@@ -151,8 +143,6 @@ const PICTURES: Record<PostWay, (p: Painter) => void> = {
       // A caption still to be written on the print's foot.
       p.fill(box(42, 78, 22, 3.2, 1.6), PRINT[2]);
     });
-    p.glint(100, 24, 6.4);
-    p.glint(17, 30, 4.2);
   },
 
   // An olive typewriter with a page rolled in: three lines typed, the red caret waiting, two small lights awake.
@@ -180,8 +170,6 @@ const PICTURES: Record<PostWay, (p: Painter) => void> = {
     p.lip(rims + box(39, 87.6, 42, 6.4, 3.2), SILVER, 1.2);
     p.run(caps + box(40.2, 88.6, 39.6, 4.4, 2.2), KEYCAP[0], KEYCAP[1]);
     p.run(circle(91.5, 71.6, 3.2), '#ff7a6a', '#d63b3b');
-    p.glint(101, 18, 6.4);
-    p.glint(23, 22, 4.2);
   },
 };
 

@@ -1,6 +1,6 @@
 /**
  * A bundle opened from its card: the set worn together, its story, every part with what it costs alone and its rarity,
- * the gifts for the bag, and the sum — to a known adult with the parts' worth struck through and the saving, worked
+ * the gifts for the bag, and the sum — to a known adult with what the parts cost one by one and the saving, worked
  * out by the server. Buy is here, beside the note that purchases are final, so this is the one question asked.
  */
 import { PLUS_TAG_SKU, bundleWords, giftMeaning, shopItemDescription, type BundleView } from '@kurda/shared';

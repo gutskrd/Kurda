@@ -15,7 +15,7 @@ vi.mock('@react-navigation/native', () => ({
 }));
 import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
 import { AccessibilityInfo, Animated } from 'react-native';
-import { GIFT_MOMENT_LOOK, GIFT_REDUCED_MOTION_MS, type GiftCard } from '@kurda/shared';
+import { GIFT_REDUCED_MOTION_MS, type GiftCard } from '@kurda/shared';
 import { renderWithProviders } from '../reports/testing/harness';
 import { patchReactNativeWeb } from '../reports/testing/rnWebPatches';
 import { fakeClient, ok, testAuth } from '../reports/testing/auth';
@@ -56,13 +56,13 @@ describe('a grand gift on the phone', () => {
   });
   afterEach(() => vi.restoreAllMocks());
 
-  it('opens in its own light on the night sky, the rays behind it and sparkles round it', async () => {
+  it('opens in its own light on the night sky, the rays behind it', async () => {
     testAuth.client = fakeClient({ 'POST /gifts/g1/open': ok({ card: moon({ myOpened: true }), equippable: null }) });
     renderWithProviders(<GiftUnwrap target={{ giftId: 'g1', card: moon(), fromName: 'Azad' }} onClose={() => undefined} onOpened={() => undefined} onThanks={async () => null} />);
     expect(screen.getByTestId('gift-moment-grand')).toBeTruthy();
     expect(screen.getByTestId('night-sky')).toBeTruthy();
     expect(screen.getByTestId('gift-rays')).toBeTruthy();
-    expect(screen.getAllByTestId('gift-sparkle')).toHaveLength(GIFT_MOMENT_LOOK.grand.sparkles);
+    expect(screen.queryAllByTestId('gift-sparkle')).toHaveLength(0);
     expect(screen.getByRole('heading', { name: 'Gift from Azad' })).toBeTruthy();
     const client = testAuth.client as unknown as { calls: Array<{ method: string; path: string }> };
     await waitFor(() => expect(client.calls.some((c) => c.method === 'POST' && c.path === '/gifts/g1/open')).toBe(true));
@@ -73,8 +73,10 @@ describe('a grand gift on the phone', () => {
     testAuth.client = fakeClient({ 'POST /gifts/g1/open': ok({ card: moon({ myOpened: true }), equippable: null }) });
     const loop = vi.spyOn(Animated, 'loop');
     renderWithProviders(<GiftUnwrap target={{ giftId: 'g1', card: moon(), fromName: 'Azad' }} onClose={() => undefined} onOpened={() => undefined} onThanks={async () => null} />);
-    // the sparkles stand where they are, lit, once the setting is known
-    await waitFor(() => expect(screen.getAllByTestId('gift-sparkle')[0]!.style.opacity).toBe('0.8'));
+    // let the device's setting arrive before counting what moves
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 0));
+    });
     loop.mockClear();
     await act(async () => {
       await new Promise((r) => setTimeout(r, GIFT_REDUCED_MOTION_MS + 50));
@@ -83,7 +85,7 @@ describe('a grand gift on the phone', () => {
     expect(loop).not.toHaveBeenCalled();
   });
 
-  it('gives a common gift a gentle light, without the sky or sparkles', () => {
+  it('gives a common gift a gentle light, without the sky', () => {
     testAuth.client = fakeClient({ 'POST /gifts/g1/open': ok({ card: moon({ tier: 'common', myOpened: true }), equippable: null }) });
     renderWithProviders(<GiftUnwrap target={{ giftId: 'g1', card: moon({ tier: 'common' }), fromName: 'Azad' }} onClose={() => undefined} onOpened={() => undefined} onThanks={async () => null} />);
     expect(screen.getByTestId('gift-moment-common')).toBeTruthy();

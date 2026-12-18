@@ -16,7 +16,7 @@ import { Button, LinkButton } from '../components/Button';
 import { Modal } from '../components/Modal';
 import { LeagueCardSkeleton } from '../components/skeletons';
 import { ErrorState } from '../components/states';
-import { BookIcon, DownIcon, PersonGlyph, ShieldIcon, SparkleIcon, TimerIcon, UpIcon } from '../components/icons';
+import { BookIcon, DownIcon, PersonGlyph, ShieldIcon, TimerIcon, TrophyIcon, UpIcon } from '../components/icons';
 import { HevaloPeek } from '../characters/HevaloPeek';
 import { useLocale, useT } from '../i18n/I18nProvider';
 import { LeagueEmblem } from '../ranks/art';
@@ -330,7 +330,7 @@ function ZoneTag({ row, top, goal, t }: { row: LeagueStandingRow; top: boolean; 
   if (top && row.rank <= TROPHY_PLACES && row.weeklyXp >= goal) {
     return (
       <span className="zone-tag is-trophy">
-        <SparkleIcon size={12} />
+        <TrophyIcon size={12} />
         {t('leagues.zone.trophy')}
       </span>
     );

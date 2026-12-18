@@ -1,0 +1,435 @@
+/*
+ * The Shop in sections, and the seed shop's too: the folder tabs that stay under the top bar (shop/SectionTabs.tsx), a
+ * section's name and line, the switch between what is for sale and what is yours (shop/ShopSwitch.tsx), the price on a
+ * card's picture, the "New" on a card, and your own items (shop/YoursView.tsx). Every target is at least 44px.
+ */
+
+/* ---- A shop's name with what you hold at the end of its row (shop/BalanceChips.tsx) ------------------------------------ */
+.title-with-balance {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  min-width: 0;
+}
+.title-with-balance > :first-child {
+  min-width: 0;
+  margin: 0;
+}
+.balance-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+}
+.balance-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-pill);
+  background: var(--surface-2);
+  color: var(--ink);
+  font-size: var(--text);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.25;
+  white-space: nowrap;
+}
+.balance-chip > .currency-icon {
+  flex: none;
+}
+/* The Shop's heading is its name and the chips, so the sections start near the top of a phone's screen. */
+.shop-header {
+  margin-bottom: 12px;
+}
+.shop-header .eyebrow {
+  margin-bottom: 6px;
+}
+/* Where Zêr can be had, quiet under everything it buys. */
+.shop-foot-note {
+  margin: 24px 0 0;
+  font-size: var(--text);
+  text-align: center;
+}
+
+/* ---- Shop | Yours: a compact pill under the section's line, two equal halves on a sunken track, the chosen one raised */
+.shop-switch {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  width: min(100%, 288px);
+  margin: 0 auto 16px;
+  padding: 3px;
+  border-radius: var(--r-pill);
+  background: var(--surface-2);
+}
+.shop-switch-thumb {
+  position: absolute;
+  inset-block: 3px;
+  inset-inline-start: 3px;
+  width: calc(50% - 3px);
+  border: 1px solid color-mix(in srgb, var(--ink) 8%, transparent);
+  border-radius: var(--r-pill);
+  background: var(--panel-bg);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
+  transition: transform 380ms var(--ease-emphasis);
+}
+.shop-switch[data-at='yours'] .shop-switch-thumb {
+  transform: translateX(100%);
+}
+[dir='rtl'] .shop-switch[data-at='yours'] .shop-switch-thumb {
+  transform: translateX(-100%);
+}
+.shop-switch-tab {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0 var(--space-3);
+  border: 0;
+  border-radius: var(--r-pill);
+  background: transparent;
+  color: var(--ink-3);
+  font: inherit;
+  font-size: var(--text);
+  font-weight: 600;
+  cursor: pointer;
+  transition: color var(--dur) var(--ease-out);
+}
+.shop-switch-tab:hover,
+.shop-switch-tab.is-on {
+  color: var(--ink);
+}
+.shop-switch-tab:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: -2px;
+}
+.shop-switch-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* the gifts waiting, in the count pill a conversation's unread wears (.chat-unread) */
+.shop-switch-count {
+  flex: none;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  display: inline-grid;
+  place-items: center;
+  border-radius: var(--r-pill);
+  background: var(--primary);
+  color: var(--primary-ink);
+  font-size: var(--text);
+  font-weight: 800;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---- The sections: folder tabs sharing the row, held under the top bar ---------------------------------------------- */
+.shop-sections {
+  /* the ground the chosen tab joins, which the section's content sits on */
+  --tabs-ground: var(--app-bg);
+  position: sticky;
+  top: var(--nav-bottom);
+  z-index: 5;
+  /* The ground reaches the container's edges, so the grid scrolling under it never shows at the sides. */
+  margin: 0 -24px;
+  padding: 8px 24px 0;
+  background: var(--tabs-ground);
+}
+/*
+ * In a sheet: on the sheet's ground, reaching its edges past its padding, and held at its very top; a sheet holds a
+ * sticky row its padding's depth below its edge, so the row is held that far above.
+ */
+.shop-sections.is-in-sheet {
+  --tabs-ground: var(--panel-bg);
+  top: -30px;
+  margin: 4px -26px 0;
+  padding-inline: 26px;
+}
+.shop-section-tabs {
+  display: flex;
+  /* the track's floor, which the chosen tab covers to join what is under it */
+  box-shadow: inset 0 -1px 0 var(--border-strong);
+}
+/* Every tab takes an equal share and the whole of it answers a press; the folder is drawn a little inside, so tabs keep a gap. */
+.shop-section-tab {
+  position: relative;
+  flex: 1 1 0;
+  display: grid;
+  place-items: center;
+  min-width: 44px;
+  min-height: 52px;
+  padding: 6px 0 2px;
+  border: 0;
+  background: none;
+  color: var(--ink-3);
+  font: inherit;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.shop-section-tab::before {
+  content: '';
+  position: absolute;
+  inset: 6px 2px 0;
+  border: 1px solid transparent;
+  border-bottom: 0;
+  border-radius: 12px 12px 0 0;
+  background: var(--surface-2);
+  transition:
+    background var(--dur-fast) var(--ease-out),
+    border-color var(--dur-fast) var(--ease-out),
+    inset var(--dur-fast) var(--ease-out);
+}
+.shop-section-tab:hover {
+  color: var(--ink);
+}
+/* the chosen one stands a little taller, on the ground under it with no floor between, its glyph filled as the tab bar's is */
+.shop-section-tab.is-active {
+  color: var(--tab-chosen);
+}
+.shop-section-tab.is-active::before {
+  inset-block-start: 0;
+  border-color: var(--border-strong);
+  background: var(--tabs-ground);
+}
+.shop-section-tab:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: -2px;
+  border-radius: 12px 12px 0 0;
+}
+.shop-section-glyph {
+  position: relative;
+}
+/* something new since this device last looked: the app's dot for it, on the tab's top corner, ringed in the bar's ground */
+.shop-section-dot {
+  position: absolute;
+  top: 1px;
+  inset-inline-end: 1px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--notice);
+  box-shadow: 0 0 0 2px var(--tabs-ground);
+}
+
+/* ---- A section: its name and line, then what it holds -------------------------------------------------------------- */
+.shop-section-panel {
+  padding-top: 16px;
+}
+.shop-section-head {
+  display: grid;
+  gap: 2px;
+  margin: 0 0 12px;
+}
+.shop-section-title {
+  margin: 0;
+  color: var(--ink);
+  font-size: var(--text-title);
+  font-weight: 700;
+  line-height: 1.25;
+}
+.shop-section-about {
+  margin: 0;
+  color: var(--ink-3);
+  font-size: var(--text);
+  line-height: 1.5;
+}
+/* With no gifts on sale here, the way to the chats where they are chosen, under the line that says so. */
+.shop-gifts-elsewhere {
+  display: flex;
+  justify-content: center;
+  padding: 8px 0 16px;
+}
+/* The bundles' own heading opens the offers, straight under the section's line. */
+.shop-section-panel > .bundle-row {
+  margin-top: 0;
+}
+
+/* ---- A card's price: a pill sitting on its picture's lower edge, which buys it ------------------------------------- */
+/* half a small button's height, so the pills sit across the edge and the picture keeps that much clear above it */
+.shop-pic,
+.garden-shop-pic {
+  --pill-half: 18px;
+}
+.price-edge {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px;
+  min-width: 0;
+  margin-top: calc(-1 * var(--pill-half));
+  padding-inline: 4px;
+}
+.btn.price-pill {
+  min-width: 0;
+  gap: 4px;
+  padding-inline: 12px;
+  border-radius: var(--r-pill);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+/* Over a picture a pill needs a ground of its own, including while it says why it cannot be pressed. */
+.btn-secondary.price-pill,
+.btn-secondary.price-pill.is-why:hover {
+  background: var(--surface-solid);
+}
+/* What sits on the edge where a price would: owned, earned, or locked. */
+.edge-note {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-width: 36px;
+  min-height: 36px;
+  padding: 0 12px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--r-pill);
+  background: var(--surface-solid);
+  color: var(--ink-2);
+  font-size: var(--text);
+  font-weight: 700;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+@media (pointer: coarse) {
+  .shop-pic,
+  .garden-shop-pic {
+    --pill-half: 22px;
+  }
+  .edge-note {
+    min-height: 44px;
+  }
+}
+/*
+ * A card's other way to pay, at its foot under the words, so two prices never stack on the picture: smaller and quieter
+ * than the pill on the edge; as a .btn it reaches the full press area (styles/reach.css).
+ */
+.card-foot {
+  display: flex;
+  align-items: center;
+  margin-top: auto;
+  padding-top: 2px;
+}
+.btn.alt-pill {
+  position: relative;
+  height: 32px;
+  min-height: 32px;
+  padding: 0 10px;
+  border-width: 1px;
+  border-color: var(--border-strong);
+  background: transparent;
+  color: var(--ink-2);
+  box-shadow: none;
+}
+.btn.alt-pill:hover:not(:disabled) {
+  background: var(--surface-solid);
+}
+
+/* ---- "New" on a card's picture, where the rarity would be; placed with it (styles/pages.css) ------------------------- */
+.shop-pic > .shop-new {
+  background: var(--primary);
+  color: var(--primary-ink);
+  font-size: var(--text);
+  font-weight: 700;
+}
+
+/* ---- Your things of a section's kind: compact cards ------------------------------------------------------------------------------ */
+.yours-items {
+  margin-top: 8px;
+}
+.yours-items-head {
+  display: flex;
+  margin-bottom: 12px;
+}
+.yours-item-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.yours-item {
+  position: relative;
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  padding: 8px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  background: var(--surface-2);
+}
+.yours-item-art {
+  border-radius: 4px;
+}
+/* The box's one row is the box's own height, so a square picture's share of it is a share of something and it shows whole. */
+.shop-grid .shop-thumb,
+.yours-item-art {
+  grid-template-rows: 100%;
+}
+.yours-item-name {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--ink);
+  font-size: var(--text);
+  font-weight: 600;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+/* how many, on the picture's corner, as a card's other marks are */
+.yours-item-count {
+  position: absolute;
+  inset-block-start: 14px;
+  inset-inline-end: 14px;
+  padding: 1px 8px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--r-pill);
+  background: var(--surface-solid);
+  color: var(--ink);
+  font-size: var(--text);
+  font-weight: 650;
+  line-height: 1.5;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 640px) {
+  /* The tabs reach nearly to the screen's edges, so eight of them still fit at 360px wide with 44px each. */
+  .shop-sections,
+  .shop-sections.is-in-sheet {
+    margin-inline: -16px;
+    padding-inline: 4px;
+  }
+  .shop-sections.is-in-sheet {
+    top: -22px;
+  }
+  .yours-item-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .yours-item {
+    padding: 6px;
+  }
+  .yours-item-count {
+    inset-block-start: 10px;
+    inset-inline-end: 10px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .shop-switch-thumb,
+  .shop-section-tab::before,
+  .shop-switch-tab {
+    transition: none;
+  }
+}

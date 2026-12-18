@@ -288,11 +288,13 @@ export function letterSpriteSvg(opts: LetterSpriteOptions): string {
       dr.add(`<circle cx="60" cy="60" r="56" fill="url(#${id})"/>`);
       break;
     }
-    case 'star':
-      // A sparkle: four long points and four short.
-      dr.add(`<path d="M60 8L66 54L112 60L66 66L60 112L54 66L8 60L54 54Z" fill="#ffffff"/>`);
-      dr.add(`<path d="M60 36L64 56L84 60L64 64L60 84L56 64L36 60L56 56Z" fill="#fff8d6" transform="rotate(45 60 60)"/>`);
+    case 'star': {
+      // A star: a point of light in a soft round glow.
+      const id = dr.id('s');
+      dr.def(radialBox(id, [[0, '#ffffff'], [0.2, '#ffffff'], [0.42, '#fff8d6', 0.55], [1, '#fff8d6', 0]]));
+      dr.add(`<circle cx="60" cy="60" r="56" fill="url(#${id})"/>`);
       break;
+    }
     case 'note':
       // A note of birdsong, as the pigeon's chirp draws it: a round head, its stem and a flag.
       dr.add(`<ellipse cx="44" cy="88" rx="22" ry="16" fill="#8f8ac6" transform="rotate(-20 44 88)"/>`);

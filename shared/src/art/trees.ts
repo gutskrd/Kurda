@@ -1340,12 +1340,6 @@ function drawMound(x: number, w: number, h: number, soil: readonly [string, stri
   return out;
 }
 
-/** A four-pointed spark of light. */
-function sparkle(cx: number, cy: number, r: number): string {
-  const k = r * 0.24;
-  return `M${n(cx)} ${n(cy - r)}Q${n(cx + k)} ${n(cy - k)} ${n(cx + r)} ${n(cy)}Q${n(cx + k)} ${n(cy + k)} ${n(cx)} ${n(cy + r)}Q${n(cx - k)} ${n(cy + k)} ${n(cx - r)} ${n(cy)}Q${n(cx - k)} ${n(cy - k)} ${n(cx)} ${n(cy - r)}Z`;
-}
-
 /**
  * A plump leaf from `base` along `deg`, its tip curled to one side by `bend` (a share of its length) like a young
  * leaf: the whole leaf, its half toward the light, the bright rim on its lit edge, and its midrib line.
@@ -2406,14 +2400,13 @@ function drawBears(dr: Drawing, kind: Kind, stage: Grown, puffs: readonly Puff[]
       out += ellipse(x + 0.2, y, 1.4, 1.1, tint(c, -0.34));
     }
   } else if (kind.bears === 'lights') {
-    // Small lights in the dark of it, each in its own glow, and a star or two.
+    // Small lights in the dark of it, each in its own glow.
     const glow = dr.id('l');
     dr.def(radialBox(glow, [[0, kind.fruit[0], 0.85], [0.4, kind.fruit[1], 0.3], [1, kind.fruit[1], 0]]));
     for (const [x, y] of spots(more ? 16 : 8, false)) {
       const r = 0.9 + rand() * 0.6;
       out += ellipse(x, y, r * 3.6, r * 3.6, `url(#${glow})`) + ellipse(x, y, r, r, kind.fruit[2]);
     }
-    for (const [x, y] of spots(more ? 5 : 3, false)) out += path(sparkle(x + 3, y - 3, 2.2), kind.fruit[0]);
   }
   return { on: out, down };
 }

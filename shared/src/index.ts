@@ -163,6 +163,7 @@ export * from './garden-themes.js';
 export * from './garden-week.js';
 export * from './garden-visits.js';
 export * from './garden-festival.js';
+export * from './garden-shop.js';
 export * from './garden-light.js';
 export * from './garden-critters.js';
 export * from './garden-wind.js';
@@ -784,7 +785,7 @@ export * from './play.js';
 export * from './gifts.js';
 /** The gifts themselves, their meanings, and the gift bag; the safeguards on spending Zêr on them. */
 export * from './gift-catalogue.js';
-/** The moment a gift is opened (and the sender's, as it goes): its glow, rays, sparkles and timing. */
+/** The moment a gift is opened (and the sender's, as it goes): its glow, rays and timing. */
 export * from './gift-moment.js';
 export * from './gift-safety.js';
 /** The gift vault: who may sell gifts back to Hevalo, for what, how much a month, and the shapes of its answers. */
@@ -795,6 +796,7 @@ export * from './games/index.js';
 
 /** Shop items by kind: the categories, search, filters and orders the shop, the inventory and the gift picker share. */
 export * from './shop-items.js';
+export * from './shop-sections.js';
 export * from './shop-descriptions.js';
 /** The price ladder and the rarity each step is shown as, word tags worn by the name, and bundles sold for less than their parts. */
 export * from './shop-prices.js';
@@ -975,7 +977,7 @@ export {
   CHEST_HOP_RAYS_REACH,
   CHEST_HOP_SHADOW,
   CHEST_HOP_SEAM,
-  CHEST_HOP_SPARKLE,
+  CHEST_HOP_COINS,
   CHEST_KNOCK,
   CHEST_KNOCK_LIFT,
   CHEST_KNOCK_MS,
@@ -989,8 +991,6 @@ export {
   CHEST_SMALL,
   CHEST_TINTS,
   CHEST_TINY,
-  CHEST_TWINKLES,
-  CHEST_TWINKLE_MS,
   CHEST_VIEW,
   chestDrawing,
   chestGlint,
@@ -1001,7 +1001,6 @@ export {
   chestLidRise,
   chestLayerSvg,
   chestMote,
-  chestTwinkle,
   chestSvg,
   type ChestBox,
   type ChestDrawing,
@@ -1012,7 +1011,6 @@ export {
   type ChestLayerId,
   type ChestMote,
   type ChestPartId,
-  type ChestTwinkle,
   type ChestOptions,
   type ChestPose,
   type ChestSvgOptions,
@@ -1272,8 +1270,8 @@ export * from './themes.js';
 export { wallLightInk, wallLightPatch, wallLightSvg, wallLightWall, type WallLightInk, type WallLightOptions } from './art/wall-light.js';
 /** The lesson's tips mark: a lit glass bulb in three layers, its glow, the glass and the light, beside the hearts. */
 export * from './art/tips-bulb.js';
-/** The Hevalo+ page's picture: the sky, the deer with his crown, and gold sparkles, as three layers. */
-export { PLUS_HERO_VIEW, plusHeroFigure, plusHeroSky, plusHeroSparkles } from './art/plus-hero.js';
+/** The Hevalo+ page's picture: the sky, and the deer with his crown, as two layers. */
+export { PLUS_HERO_VIEW, plusHeroFigure, plusHeroSky } from './art/plus-hero.js';
 /** A hand holding a phone, for the front page's word about the phone apps: the hand, sleeve and phone, and the finger pads over its edge. */
 export { HAND_PHONE_SCREEN, HAND_PHONE_VIEW, handPhoneSvg, type HandPhoneOptions } from './art/hand-phone.js';
 /** A hand holding up a game's stamp and turning it over, for the front page's games moment: its layers and the turn's frames. */

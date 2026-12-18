@@ -188,7 +188,7 @@ describe('the Hevalo+ unwrap', () => {
         expect(x >= 0 && y >= 0 && x + w <= 120 && y + h <= 120, layer.id).toBe(true);
       }
     }
-    // only a year rises ringed by its twelve stars
+    // only a year rises ringed by its twelve beads
     expect(plusUnwrapDrawing('month').layers.wreath.markup).toBe('');
     expect(plusUnwrapDrawing('year').layers.wreath.markup.split('<path').length - 1).toBeGreaterThan(0);
   });
@@ -226,7 +226,7 @@ describe('the Hevalo+ unwrap', () => {
     }
   });
 
-  it('gives a year longer in its light than a month, with its stars seen only then', () => {
+  it('gives a year longer in its light than a month, with its beads seen only then', () => {
     expect(PLUS_UNWRAP_MS.year).toBeGreaterThan(PLUS_UNWRAP_MS.month);
     const month = plusUnwrapPlay('month');
     const year = plusUnwrapPlay('year');

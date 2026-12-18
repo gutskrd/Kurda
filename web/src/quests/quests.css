@@ -19,13 +19,13 @@
 }
 .chest [data-part='rays'],
 .chest [data-part='bloom'],
-.chest [data-part='sparkle'],
+.chest [data-part='coins'],
 .chest .chest-rays-grow {
   transform-origin: 57px 66.4px;
 }
 /* The open chest's parts, the glint and the light at the seam show only when called for. */
-.chest :is([data-part='bloom'], [data-part='lidOpen'], [data-part='light'], [data-part='rays'], [data-part='sparkle'], [data-part='glint'], [data-part='seam']),
-.chest :is(.chest-twinkle, .chest-mote) {
+.chest :is([data-part='bloom'], [data-part='lidOpen'], [data-part='light'], [data-part='rays'], [data-part='coins'], [data-part='glint'], [data-part='seam']),
+.chest .chest-mote {
   opacity: 0;
 }
 /* Open: the lid thrown back and the gold lit inside. */
@@ -48,7 +48,7 @@
  * chest's foot (57 95), lands and settles while the shadow shrinks. The light at the seam builds through the crouch;
  * as it springs the lid lifts ajar and light pours out of the gap, then it is thrown open at the top with a flash of
  * light over the rim while the column shoots up out of the mouth; the gold is thrown on landing, and then the column
- * breathes, glints flare on the metal and the gold, and motes rise through the light.
+ * breathes and motes rise through the light.
  */
 .chest.is-popping .chest-hop {
   transform-origin: 57px 95px;
@@ -80,31 +80,9 @@
 .chest.is-popping .chest-rays-grow {
   animation: chest-rays-reach 1000ms linear both;
 }
-/* The glints flare and fade in turn, and the motes drift up the column, from the landing on (shared CHEST_TWINKLES and CHEST_MOTES). */
-.chest.is-popping .chest-twinkle {
-  animation: chest-twinkle 2400ms ease-out calc(600ms + var(--delay, 0ms)) infinite both;
-}
+/* The motes drift up the column, each in its turn, from the landing on (shared CHEST_MOTES). */
 .chest.is-popping .chest-mote {
   animation: chest-mote 3000ms linear calc(600ms + var(--delay, 0ms)) infinite both;
-}
-@keyframes chest-twinkle {
-  0% {
-    opacity: 0;
-    transform: scale(0.2) rotate(0deg);
-  }
-  12% {
-    opacity: 1;
-    transform: scale(1.1) rotate(20deg);
-  }
-  30% {
-    opacity: 0.9;
-    transform: scale(0.85) rotate(34deg);
-  }
-  52%,
-  100% {
-    opacity: 0;
-    transform: scale(0.25) rotate(45deg);
-  }
 }
 @keyframes chest-mote {
   0% {
@@ -133,8 +111,8 @@
 .chest.is-popping [data-part='seam'] {
   animation: chest-hop-seam 1000ms linear both;
 }
-.chest.is-popping [data-part='sparkle'] {
-  animation: chest-sparkle 1000ms linear both;
+.chest.is-popping [data-part='coins'] {
+  animation: chest-coins 1000ms linear both;
 }
 @keyframes chest-hop {
   0% {
@@ -402,7 +380,7 @@
     opacity: 0;
   }
 }
-@keyframes chest-sparkle {
+@keyframes chest-coins {
   0%,
   58% {
     opacity: 0;
@@ -1174,8 +1152,8 @@
   .chest-opened :is(.celebrate-ring, .celebrate-burst) {
     display: none;
   }
-  /* Opened, it stands open and the gold fades in, with no lid swing, breathing column, seam light or glints; the glint stays put. */
-  .chest.is-popping :is([data-part='lid'], [data-part='lidOpen'], [data-part='rays'], [data-part='sparkle'], [data-part='seam']),
+  /* Opened, it stands open and the gold fades in, with no lid swing, breathing column, seam light or thrown gold; the glint stays put. */
+  .chest.is-popping :is([data-part='lid'], [data-part='lidOpen'], [data-part='rays'], [data-part='coins'], [data-part='seam']),
   .chest.is-shining [data-part='glint'] g[clip-path] > g,
   .quest-row.is-claimable .chest [data-part='glint'] g[clip-path] > g {
     animation: none;

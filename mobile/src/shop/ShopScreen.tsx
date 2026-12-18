@@ -6,23 +6,22 @@ import { Pop, PressableScale, heldDim } from '../theme/MotionParts';
 import { Pressable } from '../theme/Pressable';
 import { useCountUp } from '../theme/animate';
 import {
-  DEFAULT_ITEM_FILTER,
+  SHOP_VIEWS,
   ZER_PACKS,
-  applyItemFilter,
-  categoriesIn,
-  countByCategory,
   giftTierFor,
-  groupByCategory,
-  isFiltered,
   isWordTag,
   itemCategory,
-  itemRarity,
+  pickShopSection,
   shopItemDescription,
+  shopSections,
+  unseenByKind,
   type BundlePurchaseResult,
   type BundleView,
   type BundlesView,
   type ItemCategory,
-  type ItemFilter,
+  type ItemSort,
+  type ShopSection,
+  type ShopView,
 } from '@kurda/shared';
 import { useAuth } from '../auth/AuthContext';
 import { haptic } from '../feedback/haptics';
@@ -36,42 +35,29 @@ import { usePullRefresh } from '../net/usePullRefresh';
 import { layout, radii, spacing, typography } from '../theme/tokens';
 import { BottomSheet } from '../theme/BottomSheet';
 import { display } from '../theme/fonts';
-import { ClayButton, GradientBackground } from '../theme/glass';
+import { ClayButton, GradientBackground, Segmented } from '../theme/glass';
 import { HoldButton } from '../theme/HoldButton';
 import { Icon } from '../theme/Icon';
-import { SearchField } from '../theme/SearchField';
-import { Skeleton, SkeletonText } from '../theme/Skeleton';
+import { SkeletonText } from '../theme/Skeleton';
 import { useTheme } from '../theme/ThemeProvider';
 import { ScreenHeader } from '../navigation/ScreenHeader';
 import { MIN_TOUCH_TARGET } from '../a11y/a11y';
 import { useDirection } from '../reports/direction';
 import { SHEET_MAX_WIDTH } from '../reports/sheet';
-import {
-  KIND_LABEL,
-  canAfford,
-  canGift,
-  ZER,
-  kindWithCount,
-  needsConfirmation,
-  type Balances,
-  type ShopItem,
-} from './format';
+import { canAfford, canGift, ZER, needsConfirmation, type Balances, type ShopItem } from './format';
 import { useI18n } from '../i18n/I18nContext';
 import { formatCompact, formatNumber } from '../i18n/format';
-import type { Locale } from '../i18n/translations';
 import { GiftSheet } from './GiftSheet';
-import { ReceivedGifts } from './ReceivedGifts';
-import { VaultEntry } from '../vault/VaultEntry';
 import { EmptyState } from '../theme/EmptyState';
 import type { RootNavigation } from '../navigation/rootStack';
 import { GiftSendAnimation, sendCaption } from '../gifts/GiftSendAnimation';
 import { GiftSentNote } from '../gifts/GiftSentNote';
 import { FrameArt } from './FrameArt';
-import { ItemArt, KindChips, KindHeading, OptionRow, ResultsLine, SEARCH_MAX, SortChip, ToggleChip } from './ItemFilters';
+import { ItemArt } from './ItemFilters';
 import { YourBird, useLettersHome } from './YourBird';
 import { YourGarden } from './YourGarden';
 import { MembersBox } from './MembersBox';
-import { ZerValue, useZerValue } from './value';
+import { useZerValue } from './value';
 import { BundleDetail, BundleRow, RarityText, partOf } from './Bundles';
 import { PlusPackCard, PlusPackDetail, royalSet, wearsAll, type RoyalState, type Worn } from './PlusPack';
 import { BundleMoment } from './BundleMoment';
@@ -83,6 +69,13 @@ import { ZerPacks } from '../checkout/ZerPacks';
 import { PlusRow } from '../checkout/PlusRow';
 import { NotEnoughZer } from '../checkout/NotEnoughZer';
 import { useCanBuy, useCheckout } from '../checkout/CheckoutProvider';
+import { KindSection, SectionSkeleton } from './KindSection';
+import { SECTION_ABOUT, SECTION_GLYPH, SECTION_LABEL, SectionBar, SectionBarSkeleton, SectionHead } from './SectionBar';
+import { gemPriceOf, priceWords } from './ShopCard';
+import { useShopMemory } from './shopMemory';
+import { useOwned } from './useOwned';
+import { useUnseenGifts } from './useUnseenGifts';
+import { YoursSection } from './YoursSection';
 
 /** What a purchase is paid in: Zêr, or gems for an everyday item also sold for them. */
 type Pay = 'zer' | 'gewher';
@@ -95,30 +88,36 @@ function attemptKey(sku: string): string {
 /** Whether a purchase's answer was lost on the way, so trying the same purchase again must not pay twice. */
 const unanswered = (error: ApiError): boolean => error.kind === 'network' || error.kind === 'server';
 
-/**
- * The screen's side margin, which the edge-to-edge chip rows inset their first chip by: the app's gutter, so the list
- * lines up with the way back and the purse above it.
- */
+/** The screen's side margin, which the edge-to-edge rows inset their first tile by, in line with the way back above. */
 const GUTTER = layout.gutter;
 
 /**
- * The shop, sorted by kind: every item under its kind (Backgrounds, Icons, Frames, Tags, and "More" for an admin's own
- * categories) in the browser's order, each with a count and picture. Above the list, a search over names and meanings
- * ("cay" and "tea" both find Çay), one kind at a time, an order and "Within my Zêr"; received gifts sit above the
- * catalogue, and the search and kinds stick at the top once scrolled past. The bundles lead (Bundles.tsx), Hevalo+'s
- * royal set first among them (PlusPack.tsx), never sold and worn by a member from its own sheet; and over the
- * search are rows for your pen pal bird and your garden (YourBird, YourGarden), read with the catalogue. Anything worn, and
- * any bundle, can be tried on your own profile from its sheet.
+ * The Shop's sections, with the Gifts tab among them whenever anything is on sale: the gifts sent to you and the vault
+ * are on its Yours side, whether or not any gift is.
+ */
+function withGifts(sections: ShopSection[]): ShopSection[] {
+  if (sections.includes('sticker')) return sections;
+  const at = sections.findIndex((s) => s === 'other' || s === 'birdGarden');
+  return [...sections.slice(0, at), 'sticker', ...sections.slice(at)];
+}
+
+/**
+ * The shop in sections, as folder tabs under the purse (SectionBar): the offers (the bundles with Hevalo+'s royal set
+ * first, the members' box, Hevalo+ and the Zêr packs), one tab per kind of item (KindSection, its own search and
+ * cards), then your pen pal bird and your garden. Under the tabs the section's name and what it holds, then, on a
+ * kind's tab, a switch between the Shop and what is yours of that kind (YoursSection); the Gifts tab's Yours side also
+ * holds the gifts sent to you and the vault. The section last chosen on this phone opens first, and a tab holding items
+ * new since this phone last looked wears a dot (shopMemory.ts), as the Gifts tab does while gifts wait to be opened.
+ * Anything worn, and any bundle, can be tried on your own profile from its card or its sheet.
  *
  * Every purchase is final and the item's sheet says so beside Buy; dear items ask once more. Every price has its money
- * value beside it (`ZerValue`), and a Hevalo+ member finds the month's box above the catalogue. A known adult whose
- * checkout is open also finds Hevalo+ and the Zêr packs there; `getZer` opens on the packs.
+ * value beside it (`ZerValue`). A known adult whose checkout is open finds Hevalo+ and the Zêr packs among the offers;
+ * `getZer` opens on the offers with the packs' sheet up.
  */
 export function ShopScreen({ onExit, onEarnMore, getZer = false }: { onExit: () => void; onEarnMore: () => void; getZer?: boolean }) {
   const { client, user } = useAuth();
   const { colors } = useTheme();
   const { t, locale } = useI18n();
-  const dir = useDirection();
   // A folded phone's cover screen leaves the title little room beside the purse.
   const narrow = useNarrowPage();
   const [items, setItems] = useState<ShopItem[]>([]);
@@ -148,7 +147,6 @@ export function ShopScreen({ onExit, onEarnMore, getZer = false }: { onExit: () 
   const [gifting, setGifting] = useState<ShopItem | null>(null);
   // A gift from the shop goes into your chat with that friend: fly it there, then say where it is.
   const [sentGift, setSentGift] = useState<{ item: ShopItem; to: { userId: string; username: string; name: string }; flying: boolean } | null>(null);
-  const [filter, setFilter] = useState<ItemFilter>(DEFAULT_ITEM_FILTER);
   // Bundles, priced for you; the one open in its sheet, why its purchase did not go through, and the one just bought.
   const [bundles, setBundles] = useState<BundlesView | null>(null);
   const [openBundle, setOpenBundle] = useState<BundleView | null>(null);
@@ -156,18 +154,25 @@ export function ShopScreen({ onExit, onEarnMore, getZer = false }: { onExit: () 
   const [unwrapped, setUnwrapped] = useState<BundleView | null>(null);
   // A look being tried on, in the sheet it was opened from.
   const [trying, setTrying] = useState<PreviewLook | null>(null);
+
+  // The Shop or what is yours on a kind's tab, the section chosen here, if any, and each kind's own search.
+  const [view, setView] = useState<ShopView>('shop');
+  const [chosen, setChosen] = useState<ShopSection | null>(getZer ? 'offers' : null);
+  const [queries, setQueries] = useState<Partial<Record<ItemCategory, string>>>({});
+  const [sort, setSort] = useState<ItemSort>('featured');
   const [affordableOnly, setAffordableOnly] = useState(false);
-  // The search and the kinds are pinned once the received gifts have scrolled away; pinned, they (and the bar above)
-  // take a fill and a hairline, as a navigation bar does over scrolled content.
-  const [inboxHeight, setInboxHeight] = useState(0);
-  const [stuck, setStuck] = useState(false);
+  const memory = useShopMemory();
+  const unseenGifts = useUnseenGifts();
+  // Read again with every load, so a pull on the Yours side reads the items again too.
+  const [round, setRound] = useState(0);
+
   const scroller = useRef<ScrollView>(null);
-  const scrollY = useRef(0);
   const navigation = useNavigation<RootNavigation>();
   // The Zêr packs in a sheet of their own, from "Get Zêr" here or elsewhere; a pack that lands sets the purse.
   const [packsOpen, setPacksOpen] = useState(getZer);
   const { state: checkout } = useCheckout();
   const canBuyZer = useCanBuy('zer') && ZER_PACKS.some((pack) => checkout.products[pack.productId]);
+  const canBuyPlus = useCanBuy('plus');
   useEffect(() => {
     const zer = checkout.balance;
     if (zer !== null) setBalances((b) => ({ ...b, zer }));
@@ -175,14 +180,16 @@ export function ShopScreen({ onExit, onEarnMore, getZer = false }: { onExit: () 
   // Hevalo+'s royal set, never sold: first in the bundles, worn by a member from its own sheet (PlusPack.tsx).
   const [members, setMembers] = useState<ShopItem[]>([]);
   const royal = useMemo(() => royalSet(members), [members]);
+  const royalSkus = useMemo(() => new Set(members.map((i) => i.sku)), [members]);
   const member = isPlusMember(user);
   const [royalOpen, setRoyalOpen] = useState(false);
   const [royalWorn, setRoyalWorn] = useState(false);
   // The way to Hevalo+ only for a known adult who is not a member, while their checkout is open.
-  const offerPlus = useCanBuy('plus') && PLUS_PAGE_OPEN && isKnownAdult(user) && !member;
+  const offerPlus = canBuyPlus && PLUS_PAGE_OPEN && isKnownAdult(user) && !member;
 
   const { reload: reloadLetters } = letters;
   const load = useCallback(() => {
+    setRound((n) => n + 1);
     return Promise.all([
       client.get<{ items: ShopItem[]; members?: ShopItem[] }>('/shop'),
       client.get<{ balances: Balances }>('/me/wallet'),
@@ -194,6 +201,9 @@ export function ShopScreen({ onExit, onEarnMore, getZer = false }: { onExit: () 
         setBundles({ bundles: fresh, nudges: bundled.data.nudges === true });
         // An open bundle shows its fresh price, after one changed.
         setOpenBundle((open) => (open ? (fresh.find((b) => b.id === open.id) ?? open) : open));
+      } else {
+        // A server without bundles has none to show; bundles already shown stay through a failed read.
+        setBundles((had) => had ?? { bundles: [], nudges: false });
       }
       // Each description in the reader's language, so what is searched is what is read.
       if (cat.ok) {
@@ -358,48 +368,130 @@ export function ShopScreen({ onExit, onEarnMore, getZer = false }: { onExit: () 
   // A dear item is held to buy in its sheet (ItemDetail), which is its second asking; the rest buy on a press.
   const confirmBuy = useCallback((item: ShopItem, currency?: Pay) => void buy(item, currency), [buy]);
 
-  // The kinds on offer come from the catalogue, not the search, so a chip never vanishes from under a finger; a kind
-  // with no matches says 0.
-  const kinds = useMemo(() => categoriesIn(items), [items]);
-  // A kind that has gone (the one tag, bought) falls back to all of them.
-  const category: ItemCategory | 'all' = filter.category === 'all' || kinds.includes(filter.category) ? filter.category : 'all';
-  const keep = useCallback((item: ShopItem) => !affordableOnly || canAfford(item, balances), [affordableOnly, balances]);
-  const counts = useMemo(() => countByCategory(applyItemFilter(items, { ...filter, category: 'all' }, keep)), [items, filter, keep]);
-  const shown = useMemo(() => applyItemFilter(items, { ...filter, category }, keep, locale), [items, filter, category, keep, locale]);
-  const groups = useMemo(() => groupByCategory(shown), [shown]);
-  const filtered = isFiltered({ ...filter, category }) || affordableOnly;
-  const clear = useCallback(() => {
-    setFilter(DEFAULT_ITEM_FILTER);
-    setAffordableOnly(false);
-  }, []);
-  // A new filter shows its results from the top, under the pinned search, not at the old list's scroll position.
-  const filterKey = JSON.stringify([filter, affordableOnly]);
-  const lastFilterKey = useRef(filterKey);
+  // The sections this catalogue has. Offers count as there while the bundles are on their way, so the section first
+  // opened does not jump, and wherever the members' box, Hevalo+ or the Zêr packs may show.
+  const hasOffers = bundles === null || bundles.bundles.length > 0 || royal !== null || member || canBuyZer || (canBuyPlus && checkout.membership !== null);
+  const sections = useMemo(() => (items.length > 0 ? withGifts(shopSections(items, hasOffers)) : shopSections(items, hasOffers)), [items, hasOffers]);
+  // Settled once the catalogue and this phone's memory have both answered, so the first section shown is the one kept.
+  const settled = !loading && memory.ready;
+  const section = pickShopSection(chosen ?? memory.section, sections);
+  // A kind's tab has a Yours side; one with nothing on sale (the gifts, while none are) shows only that side.
+  const kind: ItemCategory | null = section === 'offers' || section === 'birdGarden' ? null : section;
+  const onSale = kind !== null && items.some((item) => itemCategory(item.category) === kind);
+  const yours = settled && kind !== null && (view === 'yours' || !onSale);
+  const owned = useOwned(round, yours);
+
+  // What is new to this phone on this visit, by kind, worked out once: nothing on a first visit, which remembers
+  // everything on sale so the next visit shows only what came after.
+  const [fresh, setFresh] = useState<Partial<Record<ItemCategory, string[]>> | null>(null);
+  const { seen, markSeen } = memory;
   useEffect(() => {
-    if (lastFilterKey.current === filterKey) return;
-    lastFilterKey.current = filterKey;
-    if (scrollY.current > inboxHeight) scroller.current?.scrollTo({ y: inboxHeight, animated: false });
-  }, [filterKey, inboxHeight]);
+    if (fresh !== null || !settled || error) return;
+    setFresh(unseenByKind(items, seen === null ? null : new Set(seen)));
+    if (seen === null) markSeen(items.map((item) => item.sku));
+  }, [fresh, settled, error, items, seen, markSeen]);
+  const freshSkus = useMemo(() => new Set(Object.values(fresh ?? {}).flat()), [fresh]);
+  // A section's dot goes once it is open, and stays gone after it is left; its cards keep their word for this visit.
+  const [looked, setLooked] = useState<ReadonlySet<ShopSection>>(() => new Set());
+  const freshSections = useMemo(() => {
+    const dotted = new Set(
+      Object.entries(fresh ?? {}).flatMap(([held, skus]) => (skus.length > 0 && held !== section && !looked.has(held as ShopSection) ? [held as ShopSection] : [])),
+    );
+    // Gifts waiting to be opened are on the Gifts tab's Yours side; on that tab, its switch counts them instead.
+    if (unseenGifts > 0 && section !== 'sticker') dotted.add('sticker');
+    return dotted;
+  }, [fresh, section, looked, unseenGifts]);
+  // A section shown is seen, so the next visit counts only what came after.
+  useEffect(() => {
+    if (fresh === null || view !== 'shop' || section === 'offers' || section === 'birdGarden') return;
+    markSeen(items.filter((item) => itemCategory(item.category) === section).map((item) => item.sku));
+  }, [fresh, view, section, items, markSeen]);
 
-  const withinLabel = t('shop.filter.withinZer');
-
-  const kindOptions = useMemo(
-    () =>
-      (['all', ...kinds] as const).map((k) => ({
-        key: k,
-        label: t(KIND_LABEL[k]),
-        count: counts[k],
-        a11y: kindWithCount(t, k, counts[k]),
-      })),
-    [kinds, counts, t],
+  const { rememberSection } = memory;
+  const choose = useCallback(
+    (next: ShopSection) => {
+      setLooked((had) => (had.has(section) ? had : new Set(had).add(section)));
+      setChosen(next);
+      rememberSection(next);
+      // The section starts at its top.
+      scroller.current?.scrollTo({ y: 0, animated: false });
+    },
+    [rememberSection, section],
   );
+  const flip = useCallback((next: ShopView) => {
+    setView(next);
+    scroller.current?.scrollTo({ y: 0, animated: false });
+  }, []);
+  const openBundleSheet = useCallback((b: BundleView) => {
+    setBundleError(null);
+    setTrying(null);
+    setOpenBundle(b);
+  }, []);
+
+  /** The chosen section's own part of the page. */
+  const sectionBody = (): React.ReactNode => {
+    if (section === 'offers') {
+      return (
+        <View style={styles.inset}>
+          {/* Bundles lead: a set that belongs together, priced for you. */}
+          <BundleRow
+            view={bundles}
+            lead={royal ? (width) => <PlusPackCard set={royal} state={royalState} width={width} onOpen={() => setRoyalOpen(true)} /> : undefined}
+            onOpen={openBundleSheet}
+          />
+          <MembersBox />
+          <PlusRow />
+          <ZerPacks />
+        </View>
+      );
+    }
+    if (section === 'birdGarden') {
+      return (
+        <View style={styles.inset}>
+          <View style={styles.ownRows}>
+            <YourBird home={letters} zer={purse} onZer={learnZer} onGems={learnGems} onSeePlus={offerPlus ? () => navigation.navigate('Plus', { from: 'shop' }) : undefined} />
+            <YourGarden />
+          </View>
+          {items.length === 0 ? <EmptyState title={t('shop.empty')} /> : null}
+        </View>
+      );
+    }
+    return (
+      <KindSection
+        kind={section}
+        items={items}
+        balances={balances}
+        query={queries[section] ?? ''}
+        sort={sort}
+        affordableOnly={affordableOnly}
+        fresh={freshSkus}
+        onQuery={(query) => setQueries((all) => ({ ...all, [section]: query }))}
+        onSort={setSort}
+        onAffordable={setAffordableOnly}
+        onClear={() => {
+          setQueries((all) => ({ ...all, [section]: '' }));
+          setSort('featured');
+          setAffordableOnly(false);
+        }}
+        onOpen={setSelected}
+        onTryOn={(item) =>
+          canTryOn(item)
+            ? () => {
+                setSelected(item);
+                setTrying(lookOf(item));
+              }
+            : undefined
+        }
+      />
+    );
+  };
+
   return (
     <GradientBackground>
       <View style={styles.screen}>
         <ScreenHeader
           title={t('profile.shop')}
           onBack={onExit}
-          style={stuck ? { backgroundColor: colors.background } : null}
           right={
             // The purse names its currency; on the narrowest phones the coin alone names it, leaving the title room.
             <View style={styles.balances}>
@@ -420,7 +512,11 @@ export function ShopScreen({ onExit, onEarnMore, getZer = false }: { onExit: () 
                 ) : (
                   <Counted value={balances.zer} style={[styles.balance, { color: colors.textPrimary }]} />
                 )}
-                {narrow ? null : <Text style={[styles.balanceUnit, { color: colors.textSecondary }]}>Zêr</Text>}
+                {narrow ? null : (
+                  <Text style={[styles.balanceUnit, { color: colors.textSecondary }]} numberOfLines={1}>
+                    Zêr
+                  </Text>
+                )}
               </Pressable>
               {/* The gems beside the Zêr, for the everyday items sold for either; read only, as gems are earned by learning. */}
               {typeof balances.gewher === 'number' ? (
@@ -433,111 +529,63 @@ export function ShopScreen({ onExit, onEarnMore, getZer = false }: { onExit: () 
           }
         />
 
-        {/*
-          One scroll in three parts, the second sticky: received gifts with your bird and garden, then the search and kinds,
-          then the catalogue. The first two are always rendered, empty or not, since the sticky index counts children, and
-          the scroll stays while the catalogue loads, so the rows above it keep what they hold (an open sheet) when it lands.
-        */}
-        <ScrollView
-          ref={scroller}
-          stickyHeaderIndices={[1]}
-          keyboardShouldPersistTaps="handled"
-          keyboardDismissMode="on-drag"
-          contentContainerStyle={styles.content}
-          refreshControl={pull}
-          scrollEventThrottle={16}
-          onScroll={(e) => {
-            scrollY.current = e.nativeEvent.contentOffset.y;
-            setStuck(scrollY.current > inboxHeight + 0.5);
-          }}
-        >
-          <View style={[styles.inbox, styles.column]} onLayout={(e) => setInboxHeight(e.nativeEvent.layout.height)}>
-            <ReceivedGifts />
-            {/* Beside what was given to you: the way to sell some of it back, for a member or an adult who could join. */}
-            <VaultEntry />
-            {/* Bundles lead the shop: a set that belongs together, priced for you. */}
-            <BundleRow
-              view={bundles}
-              lead={royal ? (width) => <PlusPackCard set={royal} state={royalState} width={width} onOpen={() => setRoyalOpen(true)} /> : undefined}
-              onOpen={(b) => {
-                setBundleError(null);
-                setTrying(null);
-                setOpenBundle(b);
-              }}
+        {/* The tabs stay put; under them the panel they open onto scrolls on its own. */}
+        <View style={styles.column}>
+          {settled ? (
+            <SectionBar
+              name={t('shop.sections')}
+              sections={sections}
+              value={section}
+              fresh={freshSections}
+              surface={colors.panel}
+              labelOf={(s) => t(SECTION_LABEL[s])}
+              glyphOf={(s) => SECTION_GLYPH[s]}
+              onChange={choose}
+              testID="shop-sections"
             />
-            <MembersBox />
-            <PlusRow />
-            <ZerPacks />
-            <View style={styles.ownRows}>
-              <YourBird home={letters} zer={purse} onZer={learnZer} onGems={learnGems} onSeePlus={offerPlus ? () => navigation.navigate('Plus', { from: 'shop' }) : undefined} />
-              <YourGarden />
-            </View>
-          </View>
-
-          <View
-            style={[
-              styles.toolbar,
-              stuck ? { backgroundColor: colors.background, borderBottomColor: colors.separator } : null,
-            ]}
-          >
-            {loading ? (
-              <ToolbarSkeleton />
-            ) : items.length > 0 ? (
-              <View style={[styles.column, styles.toolbarInner]}>
-                <SearchField
-                  value={filter.query}
-                  onChangeText={(query) => setFilter((f) => ({ ...f, query }))}
-                  label={t('shop.search.label')}
-                  maxLength={SEARCH_MAX}
-                  style={styles.gutter}
-                />
-                <KindChips
-                  options={kindOptions}
-                  value={category}
-                  onChange={(next) => setFilter((f) => ({ ...f, category: next }))}
-                  label={t('shop.kind.label')}
-                  inset={GUTTER}
-                />
-              </View>
-            ) : null}
-          </View>
-
-          <AsyncBoundary loading={loading} error={items.length === 0 ? error : null} onRetry={load} skeleton={<CatalogueSkeleton />}>
-            {items.length === 0 ? (
-              <EmptyState title={t('shop.empty')} />
-            ) : (
-              <View style={[styles.catalogue, styles.column]}>
-                <OptionRow inset={GUTTER}>
-                  <SortChip value={filter.sort} onChange={(sort) => setFilter((f) => ({ ...f, sort }))} />
-                  <ToggleChip label={withinLabel} value={affordableOnly} onChange={setAffordableOnly} />
-                </OptionRow>
-                <View style={styles.gutter}>
-                  {/* With nothing to show, the empty state below carries the one Clear filters. */}
-                  <ResultsLine count={shown.length} onClear={filtered && shown.length > 0 ? clear : undefined} />
-                </View>
-
-                {groups.length === 0 ? (
-                  <EmptyState
-                    title={t('shop.noMatches.title')}
-                    body={t('shop.noMatches.body')}
-                    action={{ label: t('shop.filter.clear'), onPress: clear }}
-                  />
-                ) : (
-                  groups.map((group) => (
-                    <View key={group.category} style={[styles.section, styles.gutter]}>
-                      <KindHeading kind={group.category} count={group.items.length} />
-                      <View style={[styles.grid, { flexDirection: dir.row }]}>
-                        {group.items.map((item) => (
-                          <ShopCard key={item.sku} item={item} balances={balances} onPress={() => setSelected(item)} />
-                        ))}
-                      </View>
+          ) : (
+            <SectionBarSkeleton />
+          )}
+        </View>
+        <View style={[styles.panel, { backgroundColor: colors.panel }]}>
+          <ScrollView ref={scroller} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" contentContainerStyle={styles.content} refreshControl={pull}>
+            <View style={styles.column}>
+              {settled ? (
+                <View style={styles.head}>
+                  <SectionHead title={t(SECTION_LABEL[section])} about={t(SECTION_ABOUT[section])} testID="shop-section-head" />
+                  {kind !== null && onSale ? (
+                    // On the Gifts tab, Yours counts the gifts waiting to be opened, which opening that side does.
+                    <View style={styles.views}>
+                      <Segmented<ShopView>
+                        options={SHOP_VIEWS}
+                        value={view}
+                        onChange={flip}
+                        labelOf={(v) => t(v === 'shop' ? 'profile.shop' : 'nav.menu.yours')}
+                        countOf={(v) => (v === 'yours' && kind === 'sticker' && unseenGifts > 0 ? unseenGifts : null)}
+                        size="large"
+                        wrap
+                      />
                     </View>
-                  ))
-                )}
-              </View>
-            )}
-          </AsyncBoundary>
-        </ScrollView>
+                  ) : null}
+                </View>
+              ) : null}
+              {yours && kind !== null ? (
+                <YoursSection
+                  kind={kind}
+                  items={owned.items}
+                  error={owned.error}
+                  royal={royalSkus}
+                  onRetry={owned.retry}
+                  onBrowse={onSale ? () => flip('shop') : undefined}
+                />
+              ) : (
+                <AsyncBoundary loading={!settled} error={items.length === 0 ? error : null} onRetry={load} skeleton={<SectionSkeleton />}>
+                  {sectionBody}
+                </AsyncBoundary>
+              )}
+            </View>
+          </ScrollView>
+        </View>
 
         {/* No title in the header: the item's own name heads the sheet, under its picture. */}
         <BottomSheet visible={selected !== null} onClose={closeItem} onBack={trying ? () => setTrying(null) : undefined}>
@@ -655,70 +703,6 @@ export function ShopScreen({ onExit, onEarnMore, getZer = false }: { onExit: () 
   );
 }
 
-/** A row of chip placeholders at a chip's height, cut off at the screen's edge as the real row scrolls on past it. */
-function ChipRowSkeleton({ widths }: { widths: readonly number[] }): React.JSX.Element {
-  const dir = useDirection();
-  return (
-    <View style={[styles.skeletonChips, { flexDirection: dir.row }]}>
-      {widths.map((w, i) => (
-        <Skeleton key={i} width={w} height={MIN_TOUCH_TARGET} radius={radii.pill} />
-      ))}
-    </View>
-  );
-}
-
-/** The search and the kinds while the catalogue loads, in the toolbar's own styles. */
-function ToolbarSkeleton(): React.JSX.Element {
-  return (
-    <View style={[styles.column, styles.toolbarInner]}>
-      <View style={styles.gutter}>
-        <Skeleton height={MIN_TOUCH_TARGET} radius={radii.md} />
-      </View>
-      <ChipRowSkeleton widths={[72, 136, 84, 80]} />
-    </View>
-  );
-}
-
-/** The catalogue while it loads: sort and filter, the count, then a section of cards to the foot of the screen. */
-function CatalogueSkeleton(): React.JSX.Element {
-  const { colors } = useTheme();
-  const { t } = useI18n();
-  const dir = useDirection();
-  const { height } = useWindowDimensions();
-  // Cards enough to reach the foot of the screen, two to a row.
-  const cards = Math.max(4, Math.ceil((height - 300) / CARD_HEIGHT) * 2);
-  return (
-    <View style={[styles.catalogue, styles.column]} accessibilityLabel={t('common.loading')}>
-      <ChipRowSkeleton widths={[136, 180]} />
-      <View style={[styles.gutter, styles.skeletonResults]}>
-        <SkeletonText size={typography.sizes.text} width={64} />
-      </View>
-      <View style={[styles.section, styles.gutter]}>
-        <SkeletonText size={typography.sizes.text} width={96} />
-        <View style={[styles.grid, { flexDirection: dir.row }]}>
-          {Array.from({ length: cards }, (_, i) => (
-            <View key={i} style={[styles.card, { backgroundColor: colors.glassFill }]}>
-              <Skeleton height={ART_HEIGHT} radius={radii.md - spacing.sm} />
-              <SkeletonText size={typography.sizes.text} width={i % 2 ? '54%' : '68%'} />
-              <SkeletonText size={typography.sizes.text} width="80%" />
-              <SkeletonText size={typography.sizes.text} width={48} />
-            </View>
-          ))}
-        </View>
-      </View>
-    </View>
-  );
-}
-
-/** The price as it is read: "Free", or the number, Zêr (a name, never translated) and what it is worth. */
-function priceWords(item: ShopItem, t: (key: 'shop.free') => string, locale: Locale, value: (zer: number) => string): string {
-  if (item.price === 0) return t('shop.free');
-  return `${formatNumber(item.price, locale)} ${ZER} · ${value(item.price)}`;
-}
-
-/** An item's price in gems where it is sold for them too, or null. */
-const gemPriceOf = (item: ShopItem): number | null => (typeof item.gewherPrice === 'number' && item.gewherPrice > 0 ? item.gewherPrice : null);
-
 /**
  * A number in the purse, moving to its new value when it changes (straight there under Reduce Motion), in the reader's
  * own digits: short once it is large (12.3K) so the header never crowds its title, whole to a screen reader.
@@ -729,81 +713,9 @@ function Counted({ value, style }: { value: number; style: StyleProp<TextStyle> 
   if (span.to !== value) setSpan({ from: span.to, to: value });
   const shown = useCountUp(span.to, { from: span.from });
   return (
-    <Text style={style} accessibilityLabel={formatNumber(value, locale)}>
+    <Text style={style} accessibilityLabel={formatNumber(value, locale)} numberOfLines={1}>
       {formatCompact(shown, locale)}
     </Text>
-  );
-}
-
-/** Whether an item sits on a dear step of the price ladder, the only ones a card marks. */
-function notable(item: ShopItem): boolean {
-  const rarity = itemRarity(item);
-  return rarity === 'rare' || rarity === 'masterwork';
-}
-
-/** One item as a card in the grid: its picture, name, meaning and price, as the website's shop shows it. */
-function ShopCard({ item, balances, onPress }: { item: ShopItem; balances: Balances; onPress: () => void }): React.JSX.Element {
-  const { colors } = useTheme();
-  const { t, locale } = useI18n();
-  const dir = useDirection();
-  const kind = itemCategory(item.category);
-  const affordable = canAfford(item, balances);
-  const value = useZerValue();
-  const gemPrice = gemPriceOf(item);
-  return (
-    <PressableScale
-      onPress={onPress}
-      accessibilityRole="button"
-      accessibilityLabel={[item.name, item.description, priceWords(item, t, locale, value), gemPrice ? t('gems.or', { price: formatNumber(gemPrice, locale) }) : null]
-        .filter(Boolean)
-        .join(', ')}
-      style={[styles.card, { backgroundColor: colors.glassFill }]}
-    >
-      {/* Every card's picture takes the same height, so names and prices line up across a row. */}
-      <View style={styles.cardArt}>
-        {/* Only the dear steps of the price ladder are marked, on the picture's corner, as on the website. */}
-        {notable(item) ? (
-          <View style={[styles.rarityMark, { backgroundColor: colors.background, borderColor: colors.separator }]}>
-            <RarityText item={item} />
-          </View>
-        ) : null}
-        {kind === 'frame' && item.assetUrl ? (
-          <FrameArt path={item.assetUrl} width={FRAME_ART} />
-        ) : isWordTag(item) ? (
-          <TagPill tag={{ label: item.name, meaning: null }} style={styles.tagArt} />
-        ) : kind === 'background' ? (
-          <ItemArt category={item.category} path={item.assetUrl} style={styles.cardWide} />
-        ) : (
-          <ItemArt category={item.category} path={item.assetUrl} width={ICON_ART} />
-        )}
-      </View>
-      {/* The names are Kurmancî and the meanings English whatever the app language, so they read in their own
-         direction (`free`). One line each, so every card is built alike; the item's sheet says it in full. */}
-      <Text style={[styles.itemName, dir.free, { color: colors.textPrimary }]} numberOfLines={1}>
-        {item.name}
-      </Text>
-      <Text style={[styles.itemDesc, dir.free, { color: colors.textSecondary }]} numberOfLines={1}>
-        {item.description ?? ''}
-      </Text>
-      <View style={[styles.priceRow, { flexDirection: dir.row }]}>
-        {item.price === 0 ? (
-          // A price like any other: green is for a right answer.
-          <Text style={[styles.price, { color: colors.textPrimary }]}>{t('shop.free')}</Text>
-        ) : (
-          <>
-            <Icon name="coin" size={16} color={colors.gold} />
-            <Text style={[styles.price, { color: affordable ? colors.textPrimary : colors.textSecondary }]}>{formatCompact(item.price, locale)}</Text>
-            {gemPrice ? (
-              <>
-                <Icon name="gem" size={16} />
-                <Text style={[styles.price, { color: (balances.gewher ?? 0) >= gemPrice ? colors.textPrimary : colors.textSecondary }]}>{formatCompact(gemPrice, locale)}</Text>
-              </>
-            ) : null}
-          </>
-        )}
-      </View>
-      {item.price > 0 ? <ZerValue zer={item.price} style={dir.text} /> : null}
-    </PressableScale>
   );
 }
 
@@ -953,13 +865,6 @@ function ItemDetail({
   );
 }
 
-/** A card's picture: a background fills it at 16:9; an icon sits square in it, and a frame round your face. */
-const ART_HEIGHT = 92;
-const ICON_ART = 64;
-const FRAME_ART = 84;
-/** A card's height with two lines of meaning, for the placeholder's count. */
-const CARD_HEIGHT = ART_HEIGHT + 96;
-
 const styles = StyleSheet.create({
   screen: { flex: 1 },
   // Bought: the words, and what is left in the purse under them.
@@ -967,47 +872,23 @@ const styles = StyleSheet.create({
   yoursText: { flexShrink: 1, fontSize: typography.sizes.text, fontWeight: typography.weights.semibold, textAlign: 'center' },
   left: { alignItems: 'center', justifyContent: 'center', gap: spacing.xs, marginBottom: spacing.sm },
   leftText: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold, fontVariant: ['tabular-nums'] },
-  balances: { flexDirection: 'row', gap: spacing.md },
+  // Short counts on one line that never gives way: the title beside them wraps or shortens first.
+  balances: { flexDirection: 'row', alignItems: 'center', flexShrink: 0, gap: spacing.md },
   balanceChip: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
   balance: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold },
   balanceUnit: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
   content: { paddingBottom: spacing.xxl },
-  // On a tablet the list is a centred column, as the Season screen's is.
+  // On a tablet the page is a centred column, as the Season screen's is.
   column: { width: '100%', maxWidth: 680, alignSelf: 'center' },
-  gutter: { marginHorizontal: GUTTER },
-  inbox: { paddingHorizontal: GUTTER },
-  // Your bird and your garden, under the received gifts and over the search.
-  ownRows: { gap: spacing.sm, paddingTop: spacing.sm, paddingBottom: spacing.xs },
-  toolbar: { paddingVertical: spacing.sm, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: 'transparent' },
-  toolbarInner: { gap: spacing.sm },
-  catalogue: { paddingTop: spacing.xs },
-  section: { gap: spacing.sm, marginTop: spacing.sm, marginBottom: spacing.sm },
-  skeletonChips: { gap: spacing.sm, paddingHorizontal: GUTTER, overflow: 'hidden' },
-  skeletonResults: { minHeight: MIN_TOUCH_TARGET, justifyContent: 'center' },
-  skeletonPrice: { paddingHorizontal: spacing.xs },
-  // Two cards to a row, the gap between them what the two leave.
-  grid: { flexWrap: 'wrap', justifyContent: 'space-between', rowGap: spacing.sm },
-  card: { width: '48.5%', gap: 4, borderRadius: radii.md, padding: spacing.sm },
-  cardArt: { height: ART_HEIGHT, alignItems: 'center', justifyContent: 'center', marginBottom: spacing.xs },
-  itemName: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold },
-  // The line keeps its height when an item has no meaning.
-  itemDesc: { fontSize: typography.sizes.text, lineHeight: 23, minHeight: 22 },
-  rarityMark: {
-    position: 'absolute',
-    top: 4,
-    start: 4,
-    zIndex: 1,
-    paddingHorizontal: spacing.sm,
-    borderRadius: radii.pill,
-    borderWidth: StyleSheet.hairlineWidth,
-  },
+  // The panel the chosen tab opens onto, in its fill to the screen's foot.
+  panel: { flex: 1 },
+  head: { paddingHorizontal: GUTTER, paddingTop: spacing.md, paddingBottom: spacing.xs, gap: spacing.md },
+  // The switch hugs its two words in the middle, a pill under the tabs rather than a bar across the page.
+  views: { alignSelf: 'center', width: 260, maxWidth: '100%' },
+  // The offers and your bird and garden sit inside the screen's margins; the bundles' row runs on past them itself.
+  inset: { paddingHorizontal: GUTTER, paddingTop: spacing.xs },
+  ownRows: { gap: spacing.sm, paddingTop: spacing.md, paddingBottom: spacing.xs },
   stretch: { alignSelf: 'stretch' },
-  // A background spans the card's top corners, so it takes their round less the card's padding.
-  cardWide: { alignSelf: 'stretch', borderRadius: radii.md - spacing.sm },
-  tagArt: { alignSelf: 'center' },
-  // At the card's foot, so the prices of a row line up whatever their meanings' length.
-  priceRow: { alignItems: 'center', gap: spacing.xs, marginTop: 'auto', paddingTop: spacing.xs },
-  price: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold, fontVariant: ['tabular-nums'] },
   detail: { alignItems: 'center', gap: spacing.sm, paddingBottom: spacing.sm },
   preview: { marginBottom: spacing.sm },
   detailName: { ...display(typography.sizes.title), textAlign: 'center' },

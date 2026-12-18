@@ -1,7 +1,7 @@
 /*
  * The Hevalo+ page (plus/PlusPage.tsx): a painted hero that fades into the page, a gold wordmark, the plans in one
  * list with the chosen one lifted onto paper, the gold button with its fine print, then the perks. Warm cream by day and a warm black by night, with a soft gold glow behind
- * the hero. The deer floats a little and the sparkles twinkle; under Reduce Motion nothing moves.
+ * the hero. The deer floats a little; under Reduce Motion nothing moves.
  */
 .plus-page {
   position: relative;
@@ -37,17 +37,9 @@
 .plus-hero-figure {
   animation: plus-float 5.2s ease-in-out infinite;
 }
-.plus-hero-sparkles {
-  animation: plus-twinkle 3.4s ease-in-out infinite;
-}
 @keyframes plus-float {
   50% {
     transform: translateY(-3px);
-  }
-}
-@keyframes plus-twinkle {
-  50% {
-    opacity: 0.45;
   }
 }
 
@@ -394,8 +386,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .plus-hero-figure,
-  .plus-hero-sparkles {
+  .plus-hero-figure {
     animation: none;
   }
   .plus-plan,

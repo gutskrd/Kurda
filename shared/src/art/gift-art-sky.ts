@@ -13,7 +13,7 @@ const NIGHT: Tone = { base: '#1d2456', light: '#2b3473', shade: '#141a43' };
 const MOON: Tone = { base: '#f3ead2', light: '#fffaec', shade: '#d8caa6' };
 /** The moon's middle and size, which its halo, the drifting cloud and its loop (gift-loop-sky.ts) are drawn about. */
 export const HEYV_MOON = { x: 60, y: 45, r: 22.5 };
-/** The stars that twinkle, each with its sparkle's reach. */
+/** The stars that twinkle, each with the reach of its light. */
 export const HEYV_STARS: ReadonlyArray<readonly [x: number, y: number, reach: number]> = [[22, 26, 3.6], [96, 18, 3.2], [102, 50, 2.8], [17, 56, 2.6]];
 /** Where the moonlight runs along the far ridge's crest, from its left to its right. */
 const CREST: readonly Pt[] = [[30, 79.6], [36, 76.4], [41.6, 74.2], [46, 76.8], [52, 79.4], [58, 78.4], [65, 75.2], [72, 72.4], [77, 74.6], [84, 78]];
@@ -138,13 +138,12 @@ export function heyv(dr: Drawing, rnd: Rnd): void {
     layer(dr, `shine${i + 1}`, () => {
       const p = lerp(CREST[1 + i * 2]!, CREST[2 + i * 2]!, 0.5);
       paint(dr, brush([[p[0] - 4, p[1] + 0.6], [p[0], p[1] - 0.2], [p[0] + 4, p[1] + 0.8]], 1.2, rnd, { start: 0.2, end: 0.2, peak: 0.5, count: 8 }), '#e4e7fa', 0.9);
-      paint(dr, touch(p[0], p[1] - 0.3, 3.2, 0.5, 0) + touch(p[0], p[1] - 0.3, 2, 0.4, 90), '#ffffff');
+      paint(dr, touch(p[0], p[1] - 0.3, 3.2, 0.5, 0), '#ffffff');
     });
   }
   HEYV_STARS.forEach(([x, y, reach], i) => {
     layer(dr, `star${i + 1}`, () => {
-      paint(dr, touch(x, y, reach * 2, reach * 0.22, 0) + touch(x, y, reach * 2, reach * 0.22, 90), '#fff6dc');
-      paint(dr, touch(x, y, reach * 1.1, reach * 0.16, 45) + touch(x, y, reach * 1.1, reach * 0.16, -45), '#fff6dc', 0.6);
+      paint(dr, ellipse(x, y, reach * 0.7, reach * 0.7), '#fff6dc', 0.35);
       paint(dr, ellipse(x, y, reach * 0.3, reach * 0.3), '#ffffff');
     });
   });
@@ -270,10 +269,10 @@ export function kadiz(dr: Drawing, rnd: Rnd): void {
     paint(dr, brush(front, 2.4, rnd, { start: 0.1, end: 0.1, peak: 0.5, count: 14 }), '#2a1830', 0.55);
     paint(dr, brush(front.map(([x, y]): Pt => [x + 0.3, y + 1.3]), 1.2, rnd, { start: 0.1, end: 0.1, peak: 0.5, count: 12 }), '#140e2a', 0.45);
   });
-  // the brightest near stars, each with a small four-pointed glint, each twinkling in its own time
+  // the brightest near stars, each a point of light in a soft round glow, each brightening in its own time
   KADIZ_STARS.forEach(([x, y, s], i) => {
     layer(dr, `star${i + 1}`, () => {
-      paint(dr, touch(x, y, 6 * s, 0.7 * s, 0) + touch(x, y, 6 * s, 0.7 * s, 90) + touch(x, y, 3 * s, 0.5 * s, 45) + touch(x, y, 3 * s, 0.5 * s, -45), '#e8e6ff', 0.85);
+      paint(dr, ellipse(x, y, 2 * s, 2 * s), '#e8e6ff', 0.35);
       paint(dr, ellipse(x, y, 0.8 * s, 0.8 * s), '#ffffff');
     });
   });
@@ -349,15 +348,9 @@ export function sterk(dr: Drawing, rnd: Rnd): void {
     paint(dr, outline(roundish(head[0], head[1], 6.6, 6.2, rnd, { count: 12, wobble: 0.1 })), '#f5cd6e', 0.9);
     paint(dr, outline(roundish(head[0], head[1], 3.6, 3.4, rnd, { count: 10, wobble: 0.08 })), '#fff8e6');
   });
-  // its head's cross of light, which flares as it passes
-  layer(dr, 'glint', () => {
-    paint(dr, brush([[head[0] - 10, head[1] + 0.6], head, [head[0] + 10, head[1] - 0.6]], 1.2, rnd, { start: 0.1, end: 0.1, peak: 0.5 }) +
-      brush([[head[0] + 0.4, head[1] - 9], head, [head[0] - 0.4, head[1] + 9]], 1.2, rnd, { start: 0.1, end: 0.1, peak: 0.5 }), '#fff6dc');
-    paint(dr, touch(head[0], head[1], 7, 0.5, 45) + touch(head[0], head[1], 7, 0.5, -45), '#fff6dc', 0.7);
-  });
   STERK_TWINKLES.forEach(([x, y], i) => {
     layer(dr, `star${i + 1}`, () => {
-      paint(dr, touch(x, y, 5, 0.5, 0) + touch(x, y, 5, 0.5, 90), '#f3ecff');
+      paint(dr, ellipse(x, y, 1.8, 1.8), '#f3ecff', 0.35);
       paint(dr, ellipse(x, y, 0.7, 0.7), '#ffffff');
     });
   });

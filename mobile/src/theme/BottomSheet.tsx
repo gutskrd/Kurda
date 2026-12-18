@@ -113,6 +113,7 @@ export function BottomSheet({
   title,
   titleLanguage,
   icon,
+  titleEnd,
   onBack,
   dismissible = true,
   detents,
@@ -128,6 +129,8 @@ export function BottomSheet({
   titleLanguage?: { accessibilityLanguage: string; style?: StyleProp<TextStyle> };
   /** A glyph before the title saying what kind of sheet this is (a flag for a report). */
   icon?: React.ComponentProps<typeof Icon>['name'];
+  /** Something small at the title's end, before the ✕ (a shop's balances). */
+  titleEnd?: ReactNode;
   /** For a sheet in steps: a ‹ in the icon's place, back to the previous step. */
   onBack?: () => void;
   /** False while something the sheet started is in flight (a delete); nothing closes it until that answers. */
@@ -410,6 +413,7 @@ export function BottomSheet({
                   // No title: the content has its own heading, and the ✕ stays on the closing side.
                   <View style={styles.spacer} />
                 )}
+                {titleEnd}
                 <Pressable
                   onPress={() => dismiss()}
                   disabled={!dismissible}

@@ -438,12 +438,12 @@ function ResultPanel({
     <View style={styles.result}>
       <GlassCard>
         <View style={styles.resultCard}>
-          {/* The app's own spark, in the right-answer colour. */}
+          {/* A tick in the right-answer colour. */}
           {won ? (
             celebrateAfterMs !== null ? (
               <WinMoment delayMs={celebrateAfterMs} seed={game.guesses.length} />
             ) : (
-              <Icon name="sparkle" size={28} color={colors.success} style={styles.resultMark} />
+              <Icon name="check" size={28} color={colors.success} style={styles.resultMark} />
             )
           ) : null}
           <Text style={[styles.resultTitle, { color: won ? colors.success : colors.danger }]}>
@@ -525,7 +525,7 @@ function WinMoment({ delayMs, seed }: { delayMs: number; seed: number }): React.
       {plan.travel ? <GlowRing progress={moment.ring} colour={colors.success} size={WIN_STAGE * 0.5} /> : null}
       {plan.travel ? <ConfettiBurst progress={moment.burst} count={BURST.lesson} seed={seed} colours={[colors.success, colors.gold]} reach={WIN_STAGE} /> : null}
       <Animated.View style={{ opacity, transform: [{ scale }] }}>
-        <Icon name="sparkle" size={28} color={colors.success} />
+        <Icon name="check" size={28} color={colors.success} />
       </Animated.View>
     </View>
   );

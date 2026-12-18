@@ -53,6 +53,38 @@ function useCountFormat(): (n: number) => string {
 }
 
 /**
+ * Where an arrow key, Home or End moves along a row of tabs, mirrored right to left, wrapping at either end; null for
+ * any other key. Every row of tabs here answers the keyboard this way.
+ */
+export function tabStep(e: React.KeyboardEvent<HTMLElement>, index: number, count: number): number | null {
+  // The page's direction is its `dir`, which I18nProvider sets on <html>.
+  const rtl = e.currentTarget.closest('[dir]')?.getAttribute('dir') === 'rtl';
+  let next: number;
+  if (e.key === 'ArrowRight') next = rtl ? index - 1 : index + 1;
+  else if (e.key === 'ArrowLeft') next = rtl ? index + 1 : index - 1;
+  else if (e.key === 'Home') next = 0;
+  else if (e.key === 'End') next = count - 1;
+  else return null;
+  e.preventDefault();
+  return (next + count) % count;
+}
+
+/** Keeps a sideways row's chosen tab in full view, clear of the end fade, scrolling only sideways so the page never moves. */
+export function useChosenInView<K>(strip: React.RefObject<HTMLElement | null>, tabs: React.RefObject<Map<K, HTMLElement>>, chosen: K): void {
+  useEffect(() => {
+    const row = strip.current;
+    const tab = tabs.current.get(chosen);
+    if (!row || !tab || row.scrollWidth <= row.clientWidth) return;
+    const rtl = row.closest('[dir]')?.getAttribute('dir') === 'rtl';
+    const box = row.getBoundingClientRect();
+    const at = tab.getBoundingClientRect();
+    const [fadeLeft, fadeRight] = rtl ? [FADE, EDGE] : [EDGE, FADE];
+    if (at.left < box.left + fadeLeft) row.scrollBy({ left: at.left - (box.left + fadeLeft) });
+    else if (at.right > box.right - fadeRight) row.scrollBy({ left: at.right - (box.right - fadeRight) });
+  }, [strip, tabs, chosen]);
+}
+
+/**
  * The kinds as tabs with their counts. Real ARIA tabs: one Tab stop, arrow keys move and select (mirrored right to
  * left), Home and End jump to either end. On a phone the row scrolls sideways, keeping the chosen tab in full view.
  */
@@ -75,31 +107,12 @@ export function KindTabs({
   const refs = useRef(new Map<KindTab, HTMLButtonElement>());
   const strip = useRef<HTMLDivElement>(null);
   const fade = useEdgeFade(strip);
-
-  // Keep the chosen tab in full view, clear of the end fade, scrolling only sideways so the page never moves.
-  useEffect(() => {
-    const row = strip.current;
-    const tab = refs.current.get(value);
-    if (!row || !tab || row.scrollWidth <= row.clientWidth) return;
-    const rtl = row.closest('[dir]')?.getAttribute('dir') === 'rtl';
-    const box = row.getBoundingClientRect();
-    const at = tab.getBoundingClientRect();
-    const [fadeLeft, fadeRight] = rtl ? [FADE, EDGE] : [EDGE, FADE];
-    if (at.left < box.left + fadeLeft) row.scrollBy({ left: at.left - (box.left + fadeLeft) });
-    else if (at.right > box.right - fadeRight) row.scrollBy({ left: at.right - (box.right - fadeRight) });
-  }, [value]);
+  useChosenInView(strip, refs, value);
 
   function onKeyDown(e: React.KeyboardEvent<HTMLButtonElement>, index: number): void {
-    // The page's direction is its `dir`, which I18nProvider sets on <html>.
-    const rtl = e.currentTarget.closest('[dir]')?.getAttribute('dir') === 'rtl';
-    let next: number;
-    if (e.key === 'ArrowRight') next = rtl ? index - 1 : index + 1;
-    else if (e.key === 'ArrowLeft') next = rtl ? index + 1 : index - 1;
-    else if (e.key === 'Home') next = 0;
-    else if (e.key === 'End') next = kinds.length - 1;
-    else return;
-    e.preventDefault();
-    const kind = kinds[(next + kinds.length) % kinds.length]!;
+    const next = tabStep(e, index, kinds.length);
+    if (next === null) return;
+    const kind = kinds[next]!;
     refs.current.get(kind)?.focus();
     onChange(kind);
   }

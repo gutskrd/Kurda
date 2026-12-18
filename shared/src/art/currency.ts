@@ -1,7 +1,7 @@
 /**
  * The two currencies, drawn in colour wherever they are shown: Zêr, a gold coin with a raised deer's head, and Gewher,
  * the garden's gem, a faceted green stone. Both get bolder as they shrink (`detail`): outlines thicken and the fine
- * facet lines, lips and sparkle are dropped, so a 15-pixel coin still reads as a coin.
+ * facet lines and lips are dropped, so a 15-pixel coin still reads as a coin.
  */
 import { curve, symmetric, type Knot } from '../characters/pen.js';
 import { CANVAS, Drawing, checkSize, linearAt, n, prefixFor, type Detail, type Pt } from './svg.js';
@@ -31,12 +31,6 @@ function arc(cx: number, cy: number, r: number, a0: number, a1: number): string 
   const [x0, y0] = on(cx, cy, r, a0);
   const [x1, y1] = on(cx, cy, r, a1);
   return `M${n(x0)} ${n(y0)}A${n(r)} ${n(r)} 0 ${a1 - a0 > 180 ? 1 : 0} 1 ${n(x1)} ${n(y1)}`;
-}
-
-/** A small four-pointed sparkle at (x, y), `r` from its middle to a point. */
-function sparkle(x: number, y: number, r: number): string {
-  const w = r * 0.22;
-  return `M${n(x)} ${n(y - r)}Q${n(x + w)} ${n(y - w)} ${n(x + r)} ${n(y)}Q${n(x + w)} ${n(y + w)} ${n(x)} ${n(y + r)}Q${n(x - w)} ${n(y + w)} ${n(x - r)} ${n(y)}Q${n(x - w)} ${n(y - w)} ${n(x)} ${n(y - r)}Z`;
 }
 
 // ─────────────────────────────────────────────────────────── the coin
@@ -213,9 +207,8 @@ export function gemSvg(opts: CurrencyOptions = {}): string {
     }
     dr.add(`<path d="${poly(GEM_TABLE)}" fill="none" stroke="#ffffff" stroke-opacity="0.38" stroke-width="1.6" stroke-linejoin="round"/>`);
   }
-  // A glint along the upper-left bevel, and a sparkle when there is room.
+  // A glint along the upper-left bevel, where the light falls.
   dr.add(`<path d="M27 29.5L54 14.5" stroke="#ffffff" stroke-opacity="0.7" stroke-width="${detail === 0 ? 5 : 3.6}" stroke-linecap="round"/>`);
-  if (detail === 2) dr.add(`<path d="${sparkle(99, 14, 10)}" fill="#ffffff"/>`);
   return dr.svg(size, opts.title ?? 'Gem');
 }
 

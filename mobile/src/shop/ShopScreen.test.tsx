@@ -18,7 +18,7 @@ import { patchReactNativeWeb } from '../reports/testing/rnWebPatches';
 import { fakeClient, fail, ok, testAuth } from '../reports/testing/auth';
 import { DEFAULT_PAPER, ZER_PACKS, newGarden, noTileStock, thingView, type GardenAnswer, type LettersHome } from '@kurda/shared';
 import { TRANSLATIONS } from '../i18n/translations';
-import type { ShopItem } from './format';
+import { KIND_LABEL, type ShopItem } from './format';
 import { ShopScreen } from './ShopScreen';
 import { CheckoutContextProvider, type CheckoutApi } from '../checkout/CheckoutProvider';
 import { CLOSED, type CheckoutState } from '../checkout/checkout';
@@ -32,7 +32,7 @@ beforeEach(() => vi.spyOn(Alert, 'alert').mockImplementation(() => undefined));
 afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
-  localStorage.removeItem('kurda_locale_v1');
+  for (const key of ['kurda_locale_v1', 'hevalo_shop_seen_v1', 'hevalo_shop_section_v1']) localStorage.removeItem(key);
 });
 
 const item = (over: Partial<ShopItem> & Pick<ShopItem, 'sku' | 'name' | 'category'>): ShopItem => ({
@@ -88,76 +88,142 @@ const rowNames = (): string[] =>
     .filter((label) => CATALOGUE.some((i) => label.startsWith(`${i.name},`) || label === i.name))
     .map((label) => label.split(',')[0]!);
 
-const search = (text: string) => fireEvent.change(screen.getByLabelText('Search the shop'), { target: { value: text } });
+/** The whole card a card's label is on: its picture, price and eye sit beside the press that carries the label. */
+const cardOf = (button: HTMLElement): HTMLElement => button.closest('[data-testid="shop-card"]') as HTMLElement;
 
-describe('the Shop, by kind', () => {
+/** Types into the open section's search, which says what it searches. */
+const search = (label: string, text: string) => fireEvent.change(screen.getByLabelText(label), { target: { value: text } });
+/** Opens one of the Shop's sections by its tab. */
+const tab = (name: string) => fireEvent.click(screen.getByRole('tab', { name }));
+const chosen = (name: string): boolean => screen.getByRole('tab', { name }).getAttribute('aria-selected') === 'true';
+/** The Shop, settled on its first section: the backgrounds, with no offers in these tests unless they add some. */
+const settled = () => screen.findByTestId('shop-kind-background');
+
+describe('the Shop, in sections', () => {
   it('reads the catalogue and the purse again when pulled down', async () => {
     const client = open();
-    await screen.findByRole('heading', { name: 'Backgrounds, 4 items' });
+    await settled();
     const count = (path: string) => client.calls.filter((c) => c.method === 'GET' && c.path === path).length;
     const before = [count('/shop'), count('/me/wallet')];
     fireEvent.click(screen.getByTestId('pull-to-refresh'));
     await waitFor(() => expect([count('/shop'), count('/me/wallet')]).toEqual([before[0]! + 1, before[1]! + 1]));
   });
 
-  it('files every item under its kind, in the shared order, with a translated title and a count', async () => {
+  it('has a tab for each kind on sale in the shared order, the gifts always, then the bird and garden, and opens on the first', async () => {
     open();
-    await screen.findByRole('heading', { name: 'Backgrounds, 4 items' });
-    // The screen's own title first, then a heading for each kind.
-    const headings = screen.getAllByRole('heading').map((h) => h.getAttribute('aria-label') ?? h.textContent);
-    expect(headings).toEqual(['Shop', 'Backgrounds, 4 items', 'Icons, 3 items', 'Tags, 1 item', 'More, 1 item']);
+    await settled();
+    const bar = screen.getByRole('tablist', { name: 'Shop sections' });
+    expect(within(bar).getAllByRole('tab').map((t) => t.getAttribute('aria-label'))).toEqual(['Backgrounds', 'Icons', 'Tags', 'Gifts', 'More', 'Bird & garden']);
+    expect(chosen('Backgrounds')).toBe(true);
+    expect(chosen('Icons')).toBe(false);
+    // Under the tabs, the section's name and a line on what it is, then its own search, its count and its cards.
+    expect(screen.getAllByRole('heading').map((h) => h.textContent)).toEqual(['Shop', 'Backgrounds']);
+    expect(screen.getByText('Fills the banner at the top of your profile, behind your picture.')).toBeTruthy();
+    expect(screen.getByLabelText('Search backgrounds')).toBeTruthy();
+    expect(screen.getByText('4 items')).toBeTruthy();
+    expect(rowNames()).toEqual(['Hevalo', 'Şeva Zozanan', 'Gola Şîn', 'Berbang']);
     // The server's own words never reach the screen.
     for (const raw of ['BACKGROUND', 'background', 'ICON', 'TAG', 'freeze', 'SHOP.CATEGORY.MISC']) {
       expect(screen.queryByText(raw)).toBeNull();
     }
-    expect(screen.getByText('9 items')).toBeTruthy();
+  });
+
+  it('switches sections with the tabs, one chosen at a time, ticking once for a new one', async () => {
+    const felt: HapticEvent[] = [];
+    resetHaptics();
+    const stop = onHaptic((e) => felt.push(e));
+    open();
+    await settled();
+    tab('Icons');
+    expect(chosen('Icons')).toBe(true);
+    expect(chosen('Backgrounds')).toBe(false);
+    expect(rowNames()).toEqual(['Roj', 'Îstîkan', 'Mohra Rojê']);
+    expect(screen.getByText('A small picture on the corner of your profile picture.')).toBeTruthy();
+    expect(screen.getByText('3 items')).toBeTruthy();
+    expect(felt.filter((e) => e === 'select')).toHaveLength(1);
+    // The tab already open changes nothing, and is not felt.
+    tab('Icons');
+    expect(felt.filter((e) => e === 'select')).toHaveLength(1);
+    tab('More');
+    expect(rowNames()).toEqual(['Streak freeze']);
+    expect(screen.getByText('Everything else the shop sells.')).toBeTruthy();
+    stop();
+  });
+
+  it('opens on the section chosen last on this phone, and on the first where that one has gone', async () => {
+    open();
+    await settled();
+    tab('Tags');
+    await waitFor(() => expect(localStorage.getItem('hevalo_shop_section_v1')).toBe('tag'));
+    cleanup();
+    open();
+    expect(await screen.findByTestId('shop-kind-tag')).toBeTruthy();
+    expect(chosen('Tags')).toBe(true);
+    cleanup();
+    localStorage.setItem('hevalo_shop_section_v1', 'frame');
+    open();
+    expect(await settled()).toBeTruthy();
   });
 
   it('shows each item’s picture, shaped by its kind, and a glyph for the tag that has none', async () => {
     open();
-    const glass = await screen.findByRole('button', { name: /^Îstîkan, Tea glass, 900 Zêr · ≈ €9$/ });
+    const lake = cardOf(await screen.findByRole('button', { name: /^Gola Şîn/ }));
     // The picture is drawn once it starts loading, an effect after the row.
-    await waitFor(() => expect(glass.querySelector('img')?.getAttribute('src')).toBe('https://hevalo.app/cosmetics/icons/made-08-caydan.png'));
-    const lake = screen.getByRole('button', { name: /^Gola Şîn/ });
     await waitFor(() => expect(lake.querySelector('img')?.getAttribute('src')).toBe('https://hevalo.app/cosmetics/backgrounds/made-06-gola-sin.webp'));
-    const tag = screen.getByRole('button', { name: /^Kurdish Tag/ });
-    expect(tag.querySelector('img')).toBeNull();
-    expect(tag.querySelector('svg')).not.toBeNull();
     // A free item says so, in words.
     expect(screen.getByRole('button', { name: 'Hevalo, Hevalo violet, Free' })).toBeTruthy();
+    tab('Icons');
+    const glass = cardOf(screen.getByRole('button', { name: /^Îstîkan, Tea glass, 900 Zêr · ≈ €9$/ }));
+    await waitFor(() => expect(glass.querySelector('img')?.getAttribute('src')).toBe('https://hevalo.app/cosmetics/icons/made-08-caydan.png'));
+    tab('Tags');
+    const tag = within(cardOf(screen.getByRole('button', { name: /^Kurdish Tag/ }))).getByTestId('shop-card-picture');
+    expect(tag.querySelector('img')).toBeNull();
+    expect(tag.querySelector('svg')).not.toBeNull();
   });
 
-  /*
-   * Green is for a right answer, so "Free" is a price like any other, and a card's name and meaning may take a second
-   * line.
-   */
-  it('shows the one currency in the purse, and lays the items out as cards two to a row', async () => {
+  it('shows the one currency in the purse, and lays the items out as cards three to a row', async () => {
     open();
     expect(await screen.findByLabelText('550 Zêr')).toBeTruthy();
     expect(screen.queryByLabelText(/gems/i)).toBeNull();
-    const card = await screen.findByRole('button', { name: 'Hevalo, Hevalo violet, Free' });
+    const card = cardOf(await screen.findByRole('button', { name: 'Hevalo, Hevalo violet, Free' }));
     expect(getComputedStyle(card.parentElement!).flexWrap).toBe('wrap');
-    expect(card.style.width || getComputedStyle(card).width).toBe('48.5%');
+    expect(card.style.width || getComputedStyle(card).width).toBe('31%');
   });
 
-  it('prints Free as a price, not in green, and keeps a name and its meaning to one line each', async () => {
+  /*
+   * "Free" is a price like any other, on the pill a price the purse covers wears; a card's meaning keeps to one line,
+   * and the item's sheet says it in full.
+   */
+  it('prints Free on the price pill as any price the purse covers, and keeps the meaning to one line', async () => {
     open();
-    // The card's label still reads them in full, as its sheet shows them.
-    const free = await screen.findByRole('button', { name: 'Hevalo, Hevalo violet, Free' });
-    const price = within(free).getByText('Free');
-    const name = within(free).getByText('Hevalo');
-    // In the ink the name is in, as an affordable price is.
-    expect(getComputedStyle(price).color).toBe(getComputedStyle(name).color);
-    expect(getComputedStyle(name).whiteSpace).toBe('nowrap');
+    const free = cardOf(await screen.findByRole('button', { name: 'Hevalo, Hevalo violet, Free' }));
+    const pill = within(free).getByRole('button', { name: 'Get Hevalo free' });
+    const covered = within(cardOf(screen.getByRole('button', { name: /^Berbang,/ }))).getByRole('button', { name: 'Buy Berbang for 50 Zêr' });
+    expect(getComputedStyle(within(pill).getByText('Free')).color).toBe(getComputedStyle(within(covered).getByText('50')).color);
     expect(getComputedStyle(within(free).getByText('Hevalo violet')).whiteSpace).toBe('nowrap');
+  });
+
+  it('buys from the price on a card’s picture through the item’s sheet, and says what is missing when the purse is short', async () => {
+    open(CATALOGUE, { zer: 300 });
+    const lake = cardOf(await screen.findByRole('button', { name: /^Gola Şîn,/ }));
+    // Short: the pill is quieter and a press says how many more are needed, without opening anything.
+    fireEvent.click(within(lake).getByRole('button', { name: 'Buy Gola Şîn for 400 Zêr' }));
+    expect(await within(lake).findByText('You need 100 more Zêr.')).toBeTruthy();
+    expect(screen.queryByText(/Every purchase is final/)).toBeNull();
+    // Covered: the pill opens the sheet, where the purchase is final and said so.
+    fireEvent.click(within(cardOf(screen.getByRole('button', { name: /^Berbang,/ }))).getByRole('button', { name: 'Buy Berbang for 50 Zêr' }));
+    expect(await screen.findByText(/Every purchase is final/)).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Buy' })).toBeTruthy();
   });
 
   it('shows a frame the way it will be worn: round your own picture, in its row and in its sheet', async () => {
     open([...CATALOGUE, item({ sku: 'frame-made-lale', name: 'Xeleka Laleyan', description: 'Tulip wreath', category: 'frame', price: 1400, premiumOnly: false, assetUrl: '/cosmetics/frames/made-01-lale.png' })], { zer: 2000 });
+    await settled();
+    tab('Frames');
     const row = await screen.findByRole('button', { name: /^Xeleka Laleyan, Tulip wreath, 1.?400 Zêr · ≈ €14$/ });
-    await waitFor(() => expect([...row.querySelectorAll('img')].map((img) => img.getAttribute('src'))).toContain('https://hevalo.app/cosmetics/frames/made-01-lale.png'));
+    await waitFor(() => expect([...cardOf(row).querySelectorAll('img')].map((img) => img.getAttribute('src'))).toContain('https://hevalo.app/cosmetics/frames/made-01-lale.png'));
     // Your own picture inside it (here with no photo, the default avatar).
-    expect(row.querySelector('[role="img"][aria-label*="rojda"]')).not.toBeNull();
+    expect(cardOf(row).querySelector('[role="img"][aria-label*="rojda"]')).not.toBeNull();
     // And again, larger, in the sheet the row opens: the frame and your picture are each on screen twice.
     fireEvent.click(row);
     expect(await screen.findByRole('button', { name: 'Hold to buy' })).toBeTruthy();
@@ -165,32 +231,35 @@ describe('the Shop, by kind', () => {
     expect(document.querySelectorAll('[role="img"][aria-label*="rojda"]')).toHaveLength(2);
   });
 
-  it('narrows to one kind with the kind control, which says how many of each there are', async () => {
+  it('finds an item of the open kind by its name with the Kurdish letters left out, and by what it means', async () => {
     open();
-    const kinds = await screen.findByRole('radiogroup', { name: 'Kinds of item' });
-    const options = within(kinds).getAllByRole('radio').map((r) => r.getAttribute('aria-label'));
-    expect(options).toEqual(['All, 9 items', 'Backgrounds, 4 items', 'Icons, 3 items', 'Tags, 1 item', 'More, 1 item']);
-
-    fireEvent.click(within(kinds).getByRole('radio', { name: 'Icons, 3 items' }));
-    expect(within(kinds).getByRole('radio', { name: 'Icons, 3 items' }).getAttribute('aria-checked')).toBe('true');
-    expect(rowNames()).toEqual(['Roj', 'Îstîkan', 'Mohra Rojê']);
-    expect(screen.getByText('3 items')).toBeTruthy();
-  });
-
-  it('finds an item by its name with the Kurdish letters left out, and by what it means', async () => {
-    open();
-    await screen.findByRole('heading', { name: 'Backgrounds, 4 items' });
-    search('istikan');
+    await settled();
+    tab('Icons');
+    search('Search icons', 'istikan');
     expect(rowNames()).toEqual(['Îstîkan']);
     expect(screen.getByText('1 item')).toBeTruthy();
-    // The counts on the kinds follow the search.
-    expect(screen.getByRole('radio', { name: 'Backgrounds, 0 items' })).toBeTruthy();
-
-    search('tea');
+    search('Search icons', 'tea');
     expect(rowNames()).toEqual(['Îstîkan']);
-    search('BLUE');
+    // A search looks in its own kind only.
+    search('Search icons', 'BLUE');
+    expect(rowNames()).toEqual([]);
+
+    tab('Backgrounds');
+    search('Search backgrounds', 'BLUE');
     expect(rowNames()).toEqual(['Gola Şîn']);
-    search('sin');
+    search('Search backgrounds', 'sin');
+    expect(rowNames()).toEqual(['Gola Şîn']);
+  });
+
+  it('keeps each section’s own search while another is open', async () => {
+    open();
+    await settled();
+    search('Search backgrounds', 'lake');
+    tab('Icons');
+    expect((screen.getByLabelText('Search icons') as HTMLInputElement).value).toBe('');
+    expect(rowNames()).toEqual(['Roj', 'Îstîkan', 'Mohra Rojê']);
+    tab('Backgrounds');
+    expect((screen.getByLabelText('Search backgrounds') as HTMLInputElement).value).toBe('lake');
     expect(rowNames()).toEqual(['Gola Şîn']);
   });
 
@@ -199,36 +268,44 @@ describe('the Shop, by kind', () => {
     open();
     expect(await screen.findByText('شەو لە کوێستان')).toBeTruthy();
     expect(screen.queryByText('Night on the high pastures')).toBeNull();
-    fireEvent.change(screen.getByLabelText(TRANSLATIONS.ckb['shop.search.label']), { target: { value: 'خۆر' } });
+    tab(TRANSLATIONS.ckb[KIND_LABEL.icon]);
+    fireEvent.change(screen.getByLabelText(TRANSLATIONS.ckb['shop.search.icon']), { target: { value: 'خۆر' } });
     // the sun, and the sun seal
     expect(rowNames()).toEqual(['Roj', 'Mohra Rojê']);
   });
 
-  it('puts each kind in price order, either way, or by name', async () => {
+  it('puts a kind in price order, either way, or by name, and keeps the order in the next section', async () => {
     const dialogs = watchDialogs();
     open();
-    await screen.findByRole('heading', { name: 'Backgrounds, 4 items' });
+    await settled();
     fireEvent.click(screen.getByRole('button', { name: 'Sort: Featured' }));
     dialogs.press(0, 'Price: low to high');
     expect(screen.getByRole('button', { name: 'Sort: Price: low to high' })).toBeTruthy();
-    expect(rowNames()).toEqual(['Hevalo', 'Berbang', 'Gola Şîn', 'Şeva Zozanan', 'Mohra Rojê', 'Roj', 'Îstîkan', 'Kurdish Tag', 'Streak freeze']);
+    expect(rowNames()).toEqual(['Hevalo', 'Berbang', 'Gola Şîn', 'Şeva Zozanan']);
 
     fireEvent.click(screen.getByRole('button', { name: 'Sort: Price: low to high' }));
     dialogs.press(1, 'Price: high to low');
-    expect(rowNames().slice(0, 4)).toEqual(['Şeva Zozanan', 'Gola Şîn', 'Berbang', 'Hevalo']);
+    expect(rowNames()).toEqual(['Şeva Zozanan', 'Gola Şîn', 'Berbang', 'Hevalo']);
 
     fireEvent.click(screen.getByRole('button', { name: 'Sort: Price: high to low' }));
     dialogs.press(2, 'Name A–Z');
-    expect(rowNames().slice(0, 4)).toEqual(['Berbang', 'Gola Şîn', 'Hevalo', 'Şeva Zozanan']);
+    expect(rowNames()).toEqual(['Berbang', 'Gola Şîn', 'Hevalo', 'Şeva Zozanan']);
+
+    tab('Icons');
+    expect(screen.getByRole('button', { name: 'Sort: Name A–Z' })).toBeTruthy();
   });
 
   it('keeps what the Zêr covers', async () => {
     open(CATALOGUE, { zer: 550 });
-    await screen.findByRole('heading', { name: 'Backgrounds, 4 items' });
-    fireEvent.click(screen.getByRole('checkbox', { name: 'What I can afford' }));
+    await settled();
+    tab('Icons');
+    // The order and the switch wrap rather than scroll, so the switch is never cut off at the screen's edge.
+    const afford = screen.getByRole('checkbox', { name: 'What I can afford' });
+    expect(getComputedStyle(afford.parentElement!).flexWrap).toBe('wrap');
+    fireEvent.click(afford);
     expect(screen.getByRole('checkbox', { name: 'What I can afford' }).getAttribute('aria-checked')).toBe('true');
     // Roj at 600 and Îstîkan at 900 are beyond 550.
-    expect(rowNames()).toEqual(['Hevalo', 'Şeva Zozanan', 'Gola Şîn', 'Berbang', 'Mohra Rojê', 'Kurdish Tag', 'Streak freeze']);
+    expect(rowNames()).toEqual(['Mohra Rojê']);
   });
 
   it('says what each price is worth in money, on the card and in its sheet', async () => {
@@ -305,6 +382,8 @@ describe('the Shop, by kind', () => {
 
   it('still asks first before a dear purchase: it is held to buy, and a tap only says so', async () => {
     const client = open(CATALOGUE, { zer: 2000 });
+    await settled();
+    tab('Icons');
     fireEvent.click(await screen.findByRole('button', { name: /^Îstîkan,/ }));
     expect(screen.queryByRole('button', { name: 'Buy' })).toBeNull();
     expect(screen.getByText('Every purchase is final: once it’s yours, it stays yours and can’t be returned. Take your time if you’re not sure.')).toBeTruthy();
@@ -316,6 +395,8 @@ describe('the Shop, by kind', () => {
   it('buys a dear item at once for a screen reader, whose double tap cannot hold', async () => {
     const reader = vi.spyOn(AccessibilityInfo, 'isScreenReaderEnabled').mockResolvedValue(true);
     const client = open(CATALOGUE, { zer: 2000 });
+    await settled();
+    tab('Icons');
     fireEvent.click(await screen.findByRole('button', { name: /^Îstîkan,/ }));
     await act(async () => undefined);
     fireEvent.click(screen.getByRole('button', { name: 'Hold to buy' }));
@@ -342,7 +423,9 @@ describe('the Shop, by kind', () => {
     });
     testAuth.client = client;
     renderWithProviders(<ShopScreen onExit={() => undefined} onEarnMore={() => undefined} />);
-    await screen.findByRole('heading', { name: 'Backgrounds, 4 items' });
+    await settled();
+    fireEvent.click(screen.getByRole('button', { name: 'Yours' }));
+    expect((await screen.findAllByTestId('shop-owned')).map((c) => c.getAttribute('aria-label'))).toEqual(['Şev']);
     expect(screen.queryByRole('button', { name: /^Return/ })).toBeNull();
     expect(screen.queryByText('Return')).toBeNull();
     expect(screen.queryByText(/return them/)).toBeNull();
@@ -351,31 +434,173 @@ describe('the Shop, by kind', () => {
 
   it('clears every filter at once, and offers it when nothing matches', async () => {
     open();
-    await screen.findByRole('heading', { name: 'Backgrounds, 4 items' });
+    await settled();
+    tab('Icons');
     expect(screen.queryByRole('button', { name: 'Clear filters' })).toBeNull();
-
-    fireEvent.click(screen.getByRole('radio', { name: 'Icons, 3 items' }));
-    search('glass');
+    search('Search icons', 'glass');
     expect(rowNames()).toEqual(['Îstîkan']);
     fireEvent.click(screen.getByRole('button', { name: 'Clear filters' }));
-    expect(rowNames()).toHaveLength(CATALOGUE.length);
-    expect((screen.getByLabelText('Search the shop') as HTMLInputElement).value).toBe('');
-    expect(screen.getByRole('radio', { name: 'All, 9 items' }).getAttribute('aria-checked')).toBe('true');
+    expect(rowNames()).toEqual(['Roj', 'Îstîkan', 'Mohra Rojê']);
+    expect((screen.getByLabelText('Search icons') as HTMLInputElement).value).toBe('');
+    // Still in the same section.
+    expect(chosen('Icons')).toBe(true);
 
-    search('xyzzy');
+    search('Search icons', 'xyzzy');
     expect(screen.getByText('Nothing matches that')).toBeTruthy();
     expect(rowNames()).toEqual([]);
     // One way back, in the empty state.
     const clears = screen.getAllByRole('button', { name: 'Clear filters' });
     expect(clears).toHaveLength(1);
     fireEvent.click(clears[0]!);
-    expect(rowNames()).toHaveLength(CATALOGUE.length);
+    expect(rowNames()).toEqual(['Roj', 'Îstîkan', 'Mohra Rojê']);
   });
 
   it('says the shop is empty when there is nothing on sale, with no filters for nothing', async () => {
     open([]);
     expect(await screen.findByText('The shop is empty right now. Check back soon.')).toBeTruthy();
-    expect(screen.queryByLabelText('Search the shop')).toBeNull();
+    expect(screen.getAllByRole('tab').map((t) => t.getAttribute('aria-label'))).toEqual(['Bird & garden']);
+    expect(screen.queryByLabelText(/^Search/)).toBeNull();
+  });
+});
+
+/**
+ * Items new to this phone since its last visit: a dot on their section's tab and a word on their cards. A first visit
+ * has nothing new, and every section shown is remembered as seen.
+ */
+describe('what is new in the Shop', () => {
+  const seen = (): string[] => JSON.parse(localStorage.getItem('hevalo_shop_seen_v1') ?? 'null') as string[];
+
+  it('marks nothing new on a first visit, and remembers everything on sale for the next', async () => {
+    open();
+    await settled();
+    expect(screen.queryAllByTestId(/^shop-sections-.*-dot$/)).toHaveLength(0);
+    expect(screen.queryAllByTestId('shop-card-new')).toHaveLength(0);
+    await waitFor(() => expect(seen()).toEqual(expect.arrayContaining(CATALOGUE.map((i) => i.sku))));
+  });
+
+  it('puts a dot on a section with something new since the last visit, said in words, and marks its cards New', async () => {
+    // Seen before: everything but the icons.
+    localStorage.setItem('hevalo_shop_seen_v1', JSON.stringify(CATALOGUE.filter((i) => i.category !== 'icon').map((i) => i.sku)));
+    open();
+    await settled();
+    expect(screen.getByRole('tab', { name: 'Icons, new items' })).toBeTruthy();
+    expect(screen.getByTestId('shop-sections-icon-dot')).toBeTruthy();
+    expect(screen.queryAllByTestId(/^shop-sections-.*-dot$/)).toHaveLength(1);
+    expect(screen.queryAllByTestId('shop-card-new')).toHaveLength(0);
+
+    tab('Icons, new items');
+    // Open, its dot goes; its cards keep their word for this visit, and are remembered as seen.
+    expect(chosen('Icons')).toBe(true);
+    expect(screen.queryByTestId('shop-sections-icon-dot')).toBeNull();
+    expect(screen.getAllByTestId('shop-card-new')).toHaveLength(3);
+    expect(screen.getByRole('button', { name: /^Roj, Sun, .*, New$/ })).toBeTruthy();
+    await waitFor(() => expect(seen()).toEqual(expect.arrayContaining(['icon-made-roj', 'icon-made-caydan', 'icon-gem-sterk'])));
+    // Left for another section, it has no dot to come back to.
+    tab('Tags');
+    expect(screen.getByRole('tab', { name: 'Icons' })).toBeTruthy();
+    expect(screen.queryAllByTestId(/^shop-sections-.*-dot$/)).toHaveLength(0);
+  });
+
+  it('puts New where the Rare word goes on a card that is both', async () => {
+    localStorage.setItem('hevalo_shop_seen_v1', JSON.stringify(CATALOGUE.filter((i) => i.sku !== 'bg-made-gola-sin').map((i) => i.sku)));
+    open();
+    // Both rare at their price; only the lake is new.
+    const lake = cardOf(await screen.findByRole('button', { name: /^Gola Şîn,/ }));
+    expect(within(lake).getByTestId('shop-card-new')).toBeTruthy();
+    expect(within(lake).queryByText('Rare')).toBeNull();
+    const night = cardOf(screen.getByRole('button', { name: /^Şeva Zozanan,/ }));
+    expect(within(night).getByText('Rare')).toBeTruthy();
+    expect(within(night).queryByTestId('shop-card-new')).toBeNull();
+  });
+});
+
+describe('what is yours, beside the Shop', () => {
+  const owned = (sku: string, name: string, category: string, quantity = 1) => ({ sku, name, category, quantity, premiumOnly: false, assetUrl: null });
+
+  it('shows what is yours of the open kind beside it, with the way to wear it, and keeps the tabs', async () => {
+    testAuth.client = fakeClient({
+      'GET /shop': ok({ items: CATALOGUE }),
+      'GET /me/wallet': ok({ balances: { zer: 550 } }),
+      'GET /me/inventory': ok({
+        items: [owned('bg-made-gola-sin', 'Gola Şîn', 'background'), owned('icon-made-roj', 'Roj', 'icon'), owned('tag_kurdish', 'Kurdish Tag', 'tag')],
+        refreshedItems: [],
+      }),
+      'GET /me/gifts': ok({ gifts: [], unseen: 0 }),
+    });
+    renderWithProviders(<ShopScreen onExit={() => undefined} onEarnMore={() => undefined} />);
+    await settled();
+    fireEvent.click(screen.getByRole('button', { name: 'Yours' }));
+    expect(await screen.findByTestId('shop-yours-background')).toBeTruthy();
+    expect(screen.getByRole('tablist', { name: 'Shop sections' })).toBeTruthy();
+    expect(screen.getAllByTestId('shop-owned').map((c) => c.getAttribute('aria-label'))).toEqual(['Gola Şîn']);
+    // Another kind's tab shows what is yours of that kind.
+    tab('Icons');
+    expect(screen.getAllByTestId('shop-owned').map((c) => c.getAttribute('aria-label'))).toEqual(['Roj']);
+    tab('Tags');
+    expect(screen.getAllByTestId('shop-owned').map((c) => c.getAttribute('aria-label'))).toEqual(['Kurdish Tag']);
+    fireEvent.click(screen.getByRole('button', { name: 'Wear on your profile' }));
+    expect(navigation.navigate).toHaveBeenCalledWith('EditProfile');
+    // The offers have no Yours side, so no switch.
+    expect(screen.getByRole('button', { name: 'Shop' })).toBeTruthy();
+    tab('Bird & garden');
+    expect(screen.queryByRole('button', { name: 'Yours' })).toBeNull();
+  });
+
+  it('keeps the gifts sent to you on the Gifts tab’s Yours side, above your gift items, with the waiting ones counted', async () => {
+    const SEEN = '2026-11-30T10:00:00Z';
+    testAuth.client = fakeClient({
+      'GET /shop': ok({ items: [...CATALOGUE, item({ sku: 'gift-gul', name: 'Gul', description: 'Rose', category: 'gift', price: 30, premiumOnly: false })] }),
+      'GET /me/wallet': ok({ balances: { zer: 550 } }),
+      'GET /me/inventory': ok({ items: [owned('bg-made-gola-sin', 'Gola Şîn', 'background'), owned('gift-gul', 'Gul', 'gift', 3)], refreshedItems: [] }),
+      'GET /me/gifts': ok({
+        gifts: [{ id: 'g1', sku: 'gift-cay', name: 'Çay', category: 'gift', assetUrl: null, quantity: 6, from: { id: 'u2', username: 'hamo' }, seenAt: SEEN, createdAt: SEEN }],
+        unseen: 0,
+      }),
+      'GET /me/gifts/unseen': ok({ unseen: 2 }),
+    });
+    renderWithProviders(<ShopScreen onExit={() => undefined} onEarnMore={() => undefined} />);
+    await settled();
+    // Gifts waiting to be opened are a dot on the Gifts tab, said in words.
+    tab('Gifts, new items');
+    expect(chosen('Gifts')).toBe(true);
+    expect(screen.queryByTestId('shop-sections-sticker-dot')).toBeNull();
+    // On that tab the switch counts them.
+    fireEvent.click(await screen.findByRole('button', { name: 'Yours, 2' }));
+    const yours = await screen.findByTestId('shop-yours-sticker');
+    expect(await within(yours).findByText('6 × Çay')).toBeTruthy();
+    expect(within(yours).getAllByTestId('shop-owned').map((c) => c.getAttribute('aria-label'))).toEqual(['3 × Gul']);
+    // Gifts are not worn.
+    expect(within(yours).queryByRole('button', { name: 'Wear on your profile' })).toBeNull();
+    // What was sent comes before what you own.
+    const sent = within(yours).getByText('6 × Çay');
+    expect(sent.compareDocumentPosition(within(yours).getByTestId('shop-owned')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it('shows the Gifts tab as its Yours side alone while no gift is on sale', async () => {
+    testAuth.client = fakeClient({
+      'GET /shop': ok({ items: CATALOGUE }),
+      'GET /me/wallet': ok({ balances: { zer: 550 } }),
+      'GET /me/inventory': ok({ items: [owned('gift-gul', 'Gul', 'gift', 3)], refreshedItems: [] }),
+      'GET /me/gifts': ok({ gifts: [], unseen: 0 }),
+    });
+    renderWithProviders(<ShopScreen onExit={() => undefined} onEarnMore={() => undefined} />);
+    await settled();
+    tab('Gifts');
+    expect(await screen.findByTestId('shop-yours-sticker')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Yours' })).toBeNull();
+    expect(screen.queryByLabelText('Search gifts')).toBeNull();
+    expect((await screen.findAllByTestId('shop-owned')).map((c) => c.getAttribute('aria-label'))).toEqual(['3 × Gul']);
+  });
+
+  it('says there is nothing yet, and leads back to the Shop', async () => {
+    open();
+    await settled();
+    fireEvent.click(screen.getByRole('button', { name: 'Yours' }));
+    expect(await screen.findByText('Nothing here yet.')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Wear on your profile' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Browse the shop' }));
+    expect(await settled()).toBeTruthy();
+    expect(chosen('Backgrounds')).toBe(true);
   });
 });
 
@@ -453,10 +678,13 @@ describe('your bird and your garden, in the Shop', () => {
     return client;
   }
   const disabled = (testID: string): boolean => screen.getByTestId(testID).getAttribute('aria-disabled') === 'true';
+  /** The bird and garden's section, once the Shop has settled. */
+  const birdGarden = async () => fireEvent.click(await screen.findByRole('tab', { name: 'Bird & garden' }));
 
   describe('the bird', () => {
     it('shows yours in a row, and in its sheet the birds as one group, yours ticked and said to be yours', async () => {
       openOwn({ 'GET /letters?landings=1': ok(letters()) });
+      await birdGarden();
       fireEvent.click(await screen.findByRole('button', { name: 'Your pen pal bird, Pink bird' }));
       const group = await screen.findByRole('radiogroup', { name: 'Choose a new bird' });
       const radios = within(group).getAllByRole('radio');
@@ -472,6 +700,7 @@ describe('your bird and your garden, in the Shop', () => {
 
     it('locks the golden bird for anyone but a member, with nothing to buy it with', async () => {
       const client = openOwn({ 'GET /letters?landings=1': ok(letters({ birdMember: false })) });
+      await birdGarden();
       fireEvent.click(await screen.findByRole('button', { name: 'Your pen pal bird, Pink bird' }));
       fireEvent.click(screen.getByRole('radio', { name: 'Golden pigeon' }));
       expect(screen.getByText('Only for Hevalo+ members')).toBeTruthy();
@@ -485,6 +714,7 @@ describe('your bird and your garden, in the Shop', () => {
         'GET /letters?landings=1': ok(letters({ birdMember: true, birdBefore: null })),
         'POST /letters/bird': ok(letters({ bird: 8, birdBefore: 2, birdMember: true })),
       });
+      await birdGarden();
       fireEvent.click(await screen.findByRole('button', { name: 'Your pen pal bird, Pink bird' }));
       fireEvent.click(screen.getByRole('radio', { name: 'Golden pigeon' }));
       expect(screen.getByText('Free for Hevalo+ members')).toBeTruthy();
@@ -496,6 +726,7 @@ describe('your bird and your garden, in the Shop', () => {
 
     it('takes the first bird for free, with no question, and posts the bird picked', async () => {
       const client = openOwn({ 'GET /letters?landings=1': ok(letters({ birdChosen: false, bird: 1 })), 'POST /letters/bird': ok(letters({ bird: 4 })) });
+      await birdGarden();
       fireEvent.click(await screen.findByRole('button', { name: 'Your pen pal bird, Choose your bird' }));
       expect(screen.getByText('Your bird carries your letters. Your first one is free; a new one later costs 250 Zêr.')).toBeTruthy();
       fireEvent.click(screen.getByRole('radio', { name: 'Brown bird' }));
@@ -510,6 +741,7 @@ describe('your bird and your garden, in the Shop', () => {
 
     it('asks first before a new bird, as the Shop asks before a purchase, with its price and the balance', async () => {
       const client = openOwn({ 'GET /letters?landings=1': ok(letters()), 'POST /letters/bird': ok(letters({ bird: 4, zer: 50 })) });
+      await birdGarden();
       fireEvent.click(await screen.findByRole('button', { name: 'Your pen pal bird, Pink bird' }));
       fireEvent.click(screen.getByRole('radio', { name: 'Brown bird' }));
       expect(disabled('shop-bird-get')).toBe(false);
@@ -531,6 +763,7 @@ describe('your bird and your garden, in the Shop', () => {
 
     it('says how many Zêr are missing when the balance is short, and does not offer the buy', async () => {
       const client = openOwn({ 'GET /letters?landings=1': ok(letters({ zer: 100 })) }, { zer: 100 });
+      await birdGarden();
       fireEvent.click(await screen.findByRole('button', { name: 'Your pen pal bird, Pink bird' }));
       fireEvent.click(screen.getByRole('radio', { name: 'Brown bird' }));
       expect(screen.getByText('You need 150 more Zêr.')).toBeTruthy();
@@ -550,6 +783,7 @@ describe('your bird and your garden, in the Shop', () => {
           return fail({ kind: 'client', status: 402, code: 'INSUFFICIENT_FUNDS', message: 'not enough' });
         },
       });
+      await birdGarden();
       fireEvent.click(await screen.findByRole('button', { name: 'Your pen pal bird, Pink bird' }));
       fireEvent.click(screen.getByRole('radio', { name: 'Brown bird' }));
       fireEvent.click(screen.getByRole('button', { name: 'Get this bird · 250 Zêr' }));
@@ -563,6 +797,7 @@ describe('your bird and your garden, in the Shop', () => {
         { 'GET /letters?landings=1': ok(letters({ zer: 100, gewher: 3000 })), 'POST /letters/bird': ok(letters({ bird: 4, zer: 100, gewher: 500 })) },
         { zer: 100, gewher: 3000 },
       );
+      await birdGarden();
       fireEvent.click(await screen.findByRole('button', { name: 'Your pen pal bird, Pink bird' }));
       expect(screen.getByTestId('shop-bird-gems-lead').textContent).toBe('Or pay 2,500 gems. You have 3,000 gems.');
       fireEvent.click(screen.getByRole('radio', { name: 'Brown bird' }));
@@ -580,6 +815,7 @@ describe('your bird and your garden, in the Shop', () => {
 
     it('says how many more gems a bird needs and that learning earns them, and asks nothing', async () => {
       const client = openOwn({ 'GET /letters?landings=1': ok(letters({ zer: 100, gewher: 1000 })) }, { zer: 100 });
+      await birdGarden();
       fireEvent.click(await screen.findByRole('button', { name: 'Your pen pal bird, Pink bird' }));
       fireEvent.click(screen.getByRole('radio', { name: 'Brown bird' }));
       fireEvent.click(screen.getByTestId('shop-bird-gems'));
@@ -592,20 +828,24 @@ describe('your bird and your garden, in the Shop', () => {
   describe('the garden', () => {
     it('shows the garden’s gems in a row that opens its seed shop', async () => {
       openOwn({ 'GET /me/garden': ok(garden(40)) });
+      await birdGarden();
       fireEvent.click(await screen.findByRole('button', { name: 'Your garden, Seeds and more · Gems: 40' }));
       expect(navigation.navigate).toHaveBeenCalledWith('Garden', { seeds: true });
     });
   });
 
   it('shows neither row on a server that has no letters or gardens', async () => {
-    openOwn({});
-    await screen.findByRole('heading', { name: 'Backgrounds, 4 items' });
+    const client = openOwn({});
+    await birdGarden();
+    expect(screen.getByText('Choose the bird that carries your letters, or get seeds and more for your garden.')).toBeTruthy();
+    await waitFor(() => expect(client.calls.map((c) => c.path)).toEqual(expect.arrayContaining(['/letters?landings=1', '/me/garden'])));
     expect(screen.queryByRole('button', { name: /^Your pen pal bird/ })).toBeNull();
     expect(screen.queryByRole('button', { name: /^Your garden/ })).toBeNull();
   });
 
   it('offers to read the bird again, calmly, when it could not be read', async () => {
     const client = openOwn({ 'GET /letters?landings=1': inTurn(fail({ kind: 'server', status: 500, message: 'down' }), ok(letters())) });
+    await birdGarden();
     fireEvent.click(await screen.findByRole('button', { name: 'Your pen pal bird, Try again' }));
     expect(await screen.findByRole('button', { name: 'Your pen pal bird, Pink bird' })).toBeTruthy();
     expect(client.calls.filter((c) => c.path === '/letters?landings=1')).toHaveLength(2);
@@ -613,6 +853,10 @@ describe('your bird and your garden, in the Shop', () => {
 });
 
 describe('a member’s box in the Shop', () => {
+  const before = testAuth.user;
+  afterEach(() => {
+    testAuth.user = before;
+  });
   const shop = (box: unknown) => {
     const client = fakeClient({
       'GET /shop': ok({ items: CATALOGUE }),
@@ -629,8 +873,11 @@ describe('a member’s box in the Shop', () => {
 
   it('shows this month’s box with what its Zêr are worth, its bouquets of roses and its item, and marks it seen', async () => {
     const item = { sku: 'icon-made-lale', name: 'Lale', category: 'icon', assetUrl: '/cosmetics/icons/made-05-lale.png' };
+    testAuth.user = { ...before, premiumUntil: '2099-01-01T00:00:00Z' };
     const client = shop({ box: { month: '2026-11', zer: 1000, freeGifts: 3, item, grantedAt: '2026-11-01T08:00:00Z', seen: false }, freeGifts: 3 });
+    // A member's Shop opens on its offers, where the box is.
     expect(await screen.findByText('Your members’ box')).toBeTruthy();
+    expect(chosen('Offers')).toBe(true);
     const box = within(screen.getByTestId('members-box'));
     expect(box.getByText('1,000 Zêr')).toBeTruthy();
     expect(box.getByText('≈ €10')).toBeTruthy();
@@ -640,7 +887,8 @@ describe('a member’s box in the Shop', () => {
 
   it('shows nothing about a box to anyone who is not a member', async () => {
     shop({ box: null, freeGifts: 0 });
-    await screen.findByRole('heading', { name: 'Backgrounds, 4 items' });
+    await settled();
+    expect(screen.queryByRole('tab', { name: 'Offers' })).toBeNull();
     expect(screen.queryByTestId('members-box')).toBeNull();
     expect(screen.queryByText(/Hevalo\+/)).toBeNull();
   });
@@ -674,6 +922,13 @@ describe('gems in the Shop', () => {
     expect((await screen.findByTestId('shop-gems')).getAttribute('aria-label')).toBe('Gems: 800');
     const card = await screen.findByRole('button', { name: /^Berbang,/ });
     expect(card.getAttribute('aria-label')).toMatch(/, or 500 gems$/);
+    // One pill fits a card: the Zêr on the picture's edge, above the name; the gems a line at the card's foot, under it.
+    const tile = cardOf(card);
+    const name = within(tile).getByText('Berbang');
+    const zer = within(tile).getByRole('button', { name: 'Buy Berbang for 50 Zêr' });
+    const gems = within(tile).getByRole('button', { name: 'Buy Berbang for 500 gems' });
+    expect(zer.compareDocumentPosition(name) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(name.compareDocumentPosition(gems) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     fireEvent.click(card);
     expect(screen.getByTestId('shop-gem-price').textContent).toBe('or 500 gems');
     fireEvent.click(screen.getByRole('button', { name: 'Buy for 500 gems' }));
@@ -686,6 +941,8 @@ describe('gems in the Shop', () => {
 
   it('says how many more gems an item needs and that learning earns them, and buys nothing', async () => {
     const client = openWithGems();
+    await settled();
+    tab('Icons');
     fireEvent.click(await screen.findByRole('button', { name: /^Mohra Rojê,/ }));
     fireEvent.click(screen.getByTestId('shop-buy-gems'));
     expect(await screen.findByText('You need 200 more gems. Learning earns them.')).toBeTruthy();
@@ -709,7 +966,7 @@ describe('the purse in the Shop', () => {
     refreshMembership: vi.fn(),
     giftsTold: vi.fn(),
   });
-  function shopWith(api: CheckoutApi): void {
+  function shopWith(api: CheckoutApi, getZer = false): void {
     testAuth.client = fakeClient({
       'GET /shop': ok({ items: CATALOGUE }),
       'GET /me/wallet': ok({ balances: { zer: 550 } }),
@@ -718,14 +975,16 @@ describe('the purse in the Shop', () => {
     });
     renderWithProviders(
       <CheckoutContextProvider value={api}>
-        <ShopScreen onExit={() => undefined} onEarnMore={() => undefined} />
+        <ShopScreen onExit={() => undefined} onEarnMore={() => undefined} getZer={getZer} />
       </CheckoutContextProvider>,
     );
   }
 
   it('opens the Zêr packs where they can be bought here', async () => {
     shopWith(checkout({}));
-    await screen.findByRole('heading', { name: 'Backgrounds, 4 items' });
+    await screen.findByTestId('shop-sections');
+    // Where packs are sold the Shop has offers, and opens on them.
+    expect(chosen('Offers')).toBe(true);
     expect(screen.queryByTestId('zer-packs-sheet')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: '550 Zêr' }));
     expect(await screen.findByTestId('zer-packs-sheet')).toBeTruthy();
@@ -733,8 +992,16 @@ describe('the purse in the Shop', () => {
 
   it('is only a balance where no pack is offered', async () => {
     shopWith(checkout({ availability: 'off' }));
-    await screen.findByRole('heading', { name: 'Backgrounds, 4 items' });
+    await settled();
     expect(screen.queryByRole('button', { name: '550 Zêr' })).toBeNull();
     expect(screen.getByTestId('shop-purse')).toBeTruthy();
+  });
+
+  it('opens on the offers with the packs up when sent to get Zêr', async () => {
+    localStorage.setItem('hevalo_shop_section_v1', 'icon');
+    shopWith(checkout({}), true);
+    expect(await screen.findByTestId('zer-packs-sheet')).toBeTruthy();
+    await screen.findByTestId('shop-sections');
+    expect(chosen('Offers')).toBe(true);
   });
 });

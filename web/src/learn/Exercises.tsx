@@ -12,7 +12,7 @@ import {
   type LiveMatchState,
   type MatchPair,
 } from '@kurda/shared';
-import { CheckIcon, CloseIcon, SparkleIcon } from '../components/icons';
+import { CheckIcon, CloseIcon } from '../components/icons';
 import { Sound } from '../alphabet/Sound';
 import { STAGE } from '../characters/CharacterStage';
 import { haptic } from '../lib/haptics';
@@ -629,7 +629,7 @@ function FreeMatch({ exercise, dialect, locked, busy, feedback, formId, onReady,
   );
 }
 
-/** How long a tried pair keeps its colour: green with a sweep and sparkle when right, red with a shake when wrong. */
+/** How long a tried pair keeps its colour: green with a sweep and a tick when right, red with a shake when wrong. */
 const PAIR_FLASH_MS = { right: 650, wrong: 550 } as const;
 
 const cardId = (side: 'left' | 'right', text: string): string => `${side}:${text}`;
@@ -716,10 +716,10 @@ function LiveMatch({
         onClick={() => tap(side, text)}
       >
         <CardText side={side} text={text} dialect={dialect} meaningLang={exercise.meaningLang} />
-        {/* A mark as well as a colour: a sparkle for a pair found, a cross for one that is not. */}
+        {/* A mark as well as a colour: a tick for a pair found, a cross for one that is not. */}
         {lit && (
           <span className={`tile-mark is-${lit}`} aria-hidden="true">
-            {lit === 'right' ? <SparkleIcon size={14} /> : <CloseIcon size={14} weight="bold" />}
+            {lit === 'right' ? <CheckIcon size={14} weight="bold" /> : <CloseIcon size={14} weight="bold" />}
           </span>
         )}
         {other !== null && <span className="sr-only">{t('lesson.match.pairedWith', { other })}</span>}

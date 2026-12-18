@@ -1,16 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import { GIFTS, giftGlow, giftSku } from './gift-catalogue.js';
-import { GIFT_MOMENT_LOOK, GIFT_SENT_LOOK, giftRaysPath, giftSeed, giftSparkles } from './gift-moment.js';
+import { GIFT_MOMENT_LOOK, GIFT_SENT_LOOK, giftRaysPath, giftSeed } from './gift-moment.js';
 import { GIFT_TIERS } from './gifts.js';
 
 describe('the moment a gift is opened', () => {
-  it('grows with the tier: a gentle glow and short rays, then brighter rays and sparkles, then the night sky', () => {
+  it('grows with the tier: a gentle glow and short rays, then brighter rays, then the night sky', () => {
     const { common, rare, grand } = GIFT_MOMENT_LOOK;
-    expect(common.sparkles).toBe(0);
     expect(common.sky).toBe(false);
     expect(rare.rayStrength).toBeGreaterThan(common.rayStrength);
     expect(rare.reach).toBeGreaterThan(common.reach);
-    expect(rare.sparkles).toBeGreaterThan(0);
+    expect(Object.keys(rare)).not.toContain('sparkles');
     expect(grand.sky).toBe(true);
     expect(grand.rays).toBeGreaterThanOrEqual(rare.rays);
     for (const tier of GIFT_TIERS) {
@@ -23,7 +22,6 @@ describe('the moment a gift is opened', () => {
   });
 
   it('keeps the sender’s own small and quiet', () => {
-    expect(GIFT_SENT_LOOK.sparkles).toBe(0);
     expect(GIFT_SENT_LOOK.burst).toBe(0);
   });
 
@@ -38,18 +36,9 @@ describe('the moment a gift is opened', () => {
     expect(giftRaysPath(16, 1)).toBe(giftRaysPath(16, 1));
   });
 
-  it('places the sparkles round the gift, the same for a gift each time', () => {
-    const sparkles = giftSparkles(10, giftSeed('gift-heyv'));
-    expect(sparkles).toHaveLength(10);
-    for (const s of sparkles) {
-      const r = Math.hypot(s.x, s.y);
-      expect(r).toBeGreaterThanOrEqual(0.49);
-      expect(r).toBeLessThanOrEqual(0.91);
-      expect(s.offset).toBeGreaterThanOrEqual(0);
-      expect(s.offset).toBeLessThanOrEqual(1);
-    }
-    expect(giftSparkles(10, giftSeed('gift-heyv'))).toEqual(sparkles);
-    expect(giftSparkles(10, giftSeed('gift-roj'))).not.toEqual(sparkles);
+  it('seeds each gift’s flecks the same way every time', () => {
+    expect(giftSeed('gift-heyv')).toBe(giftSeed('gift-heyv'));
+    expect(giftSeed('gift-roj')).not.toBe(giftSeed('gift-heyv'));
   });
 
   it('gives every gift a colour of its own to glow in, and anything else a warm one', () => {
