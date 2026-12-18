@@ -294,7 +294,7 @@ describe.skipIf(!DATABASE_URL)('closing a child’s account (integration)', () =
       remoteAddress: ip(),
     });
     expect(res.statusCode).toBe(403);
-    expect(res.json().details).toEqual({ accountClosed: true });
+    expect(res.json().details).toEqual({ minimumAge: 13, country: null, accountClosed: true });
     expect(leaveAll).toHaveBeenCalledWith(s.child.id);
     leaveAll.mockRestore();
 
