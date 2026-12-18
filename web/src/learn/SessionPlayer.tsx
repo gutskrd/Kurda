@@ -37,7 +37,7 @@ import { useAuth } from '../auth/AuthProvider';
 import type { CharacterReaction } from '../characters/SpeakingCharacter';
 import { hushReactions, sayReactionLater } from '../characters/reactions';
 import { Button } from '../components/Button';
-import { CloseIcon, SparkleIcon } from '../components/icons';
+import { BookIcon, CloseIcon } from '../components/icons';
 import { Modal } from '../components/Modal';
 import { ErrorState, Loading } from '../components/states';
 import { describeError } from '../lib/api';
@@ -155,14 +155,14 @@ function ExerciseView(props: ExerciseProps): React.JSX.Element | null {
 }
 
 /**
- * In the kicker's place over an item that introduces words: a small sparkle pill saying the bubble's words are new.
+ * In the kicker's place over an item that introduces words: a small pill with a book saying the bubble's words are new.
  * Read out, unlike the kicker, since it says something the page does not.
  */
 function NewWordBadge({ count }: { count: number }): React.JSX.Element {
   const t = useT();
   return (
     <p className="lesson-new">
-      <SparkleIcon size={14} />
+      <BookIcon size={14} />
       {count > 1 ? t('lesson.newWords') : t('lesson.newWord')}
     </p>
   );

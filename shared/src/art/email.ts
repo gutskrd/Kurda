@@ -49,15 +49,6 @@ const tick = (dr: Drawing, cx: number, cy: number, k: number, hex = '#ffffff', w
 };
 /** A closed shape through points. */
 const poly = (points: ReadonlyArray<readonly [number, number]>): string => `${points.map(([x, y], i) => `${i === 0 ? 'M' : 'L'}${n(x)} ${n(y)}`).join('')}Z`;
-/** A small four-pointed glint. */
-const glint = (dr: Drawing, x: number, y: number, s: number, hex = GOLD): void => {
-  if (s < 0.6) return;
-  const c = s * 0.2;
-  dr.add(
-    `<path d="M${n(x)} ${n(y - s)}Q${n(x + c)} ${n(y - c)} ${n(x + s)} ${n(y)}Q${n(x + c)} ${n(y + c)} ${n(x)} ${n(y + s)}` +
-      `Q${n(x - c)} ${n(y + c)} ${n(x - s)} ${n(y)}Q${n(x - c)} ${n(y - c)} ${n(x)} ${n(y - s)}Z" fill="${hex}"/>`,
-  );
-};
 /** What a thing stands on: a flat patch a little deeper than the tile, smaller when the thing is lifted. */
 const ground = (dr: Drawing, tone: string, cx: number, rx: number, k = 1): void => {
   dr.add(`<ellipse cx="${n(cx)}" cy="109" rx="${n(rx * k)}" ry="${n(4.4 * k)}" fill="${tint(tone, -0.09)}"/>`);
@@ -132,8 +123,6 @@ const letter: Draw = (dr, t, tone) => {
     line(dr, 'M22 98L47 75M98 98L73 75', tint(CREAM.shade, 0.2), 2.2);
     if (hinge >= 0) drawFlap();
   });
-  glint(dr, 96, 30, 6.5 * swell(t, 0.5) * rise);
-  glint(dr, 25, 38, 4.5 * swell(t, 0.35) * rise);
 };
 
 /** A message with six places typed into one after another, then a green tick when the code is complete. */
@@ -165,10 +154,9 @@ const code: Draw = (dr, t, tone) => {
       });
     });
   }
-  glint(dr, 20, 14, 5 * swell(t, 0.25) * clamp(done) * away);
 };
 
-/** A gold key swinging a little on a nail, with an occasional glint. */
+/** A gold key swinging a little on a nail. */
 const key: Draw = (dr, t, tone) => {
   const swing = 9 * sway(t);
   ground(dr, tone, 60 - swing * 0.9, 22);
@@ -178,8 +166,6 @@ const key: Draw = (dr, t, tone) => {
     form(dr, `${ring(60, 47, 20)}${ring(60, 47, 8.5)}`, tones(GOLD), 4, 2.6, true);
   });
   bead(dr, 60, 15, 4.6, STEEL, 1.6);
-  glint(dr, 91, 40, 7 * swell(t, 0.1));
-  glint(dr, 27, 70, 4.5 * swell(t, 0.6));
 };
 
 /** A padlock: the shackle comes down, the body takes the click, and it stays shut. */
@@ -205,7 +191,6 @@ const lock: Draw = (dr, t, tone) => {
       tick(dr, 91, 54, 0.82, '#ffffff', 4.2);
     });
   }
-  glint(dr, 24, 44, 5.5 * click);
 };
 
 /** A shield with a tick, a guard ring spreading out round it and fading, repeatedly. */
@@ -221,7 +206,6 @@ const shield: Draw = (dr, t, tone) => {
   form(dr, outline, tones(BLUE), 5, 2.8);
   line(dr, 'M60 26L86 34.5V56C86 74 75 87 60 94.5', tint(BLUE, -0.16), 2.4);
   tick(dr, 60, 59, 1.8, '#ffffff', 8);
-  glint(dr, 99, 26, 6 * swell(t, 0.2));
 };
 
 /** A name badge swaying on its clip, with a new name being written on its line. */
@@ -308,7 +292,7 @@ const flag: Draw = (dr, t, tone) => {
   bead(dr, 36.5, 13, 6.5, GOLD, 2);
 };
 
-/** A written page with a folded corner, a gold seal landing on it, ribbons settling and catching the light. */
+/** A written page with a folded corner, a gold seal landing on it and its ribbons settling. */
 const document: Draw = (dr, t, tone) => {
   const set = land(t, 0.14, 0.2);
   const away = 1 - through(t, 0.9, 1);
@@ -336,9 +320,6 @@ const document: Draw = (dr, t, tone) => {
       });
     });
   }
-  glint(dr, 98, 68, 6 * press);
-  glint(dr, 97, 72, 5.5 * swell(t, 0.42) * clamp(set) * away * (t > 0.4 ? 1 : 0));
-  glint(dr, 22, 30, 4 * swell(t, 0.2) * clamp(set) * away * (t > 0.4 ? 1 : 0));
 };
 
 /** A pair of scales, the beam tipping one way and then the other. */

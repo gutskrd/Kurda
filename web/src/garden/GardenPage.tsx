@@ -39,6 +39,7 @@ import {
   type GardenVisitorKey,
   type GiftFlower,
   type MyGarden,
+  type SeedShopSection,
 } from '@kurda/shared';
 import { useAuth } from '../auth/AuthProvider';
 import { Button } from '../components/Button';
@@ -220,6 +221,8 @@ export function GardenPage(): React.JSX.Element {
   // The Shop's garden card opens the seed shop straight away (?seeds=1).
   const [params] = useSearchParams();
   const [shop, setShop] = useState(() => params.has('seeds'));
+  // The stall opened for something in particular (the festival's pieces) opens on its section.
+  const [shopAt, setShopAt] = useState<SeedShopSection | null>(null);
   const [shed, setShed] = useState(false);
   const [album, setAlbum] = useState(false);
   const [orchard, setOrchard] = useState(false);
@@ -1042,8 +1045,16 @@ export function GardenPage(): React.JSX.Element {
         </div>
       </Sheet>
 
-      <Sheet open={shop} onClose={() => setShop(false)} label={t('garden.shop.title')}>
-        <SeedShop garden={garden} busy={busy} failed={failed} number={number} onBuy={(kind, pay) => void buy(kind, pay)} onGems={setGems} />
+      <Sheet
+        open={shop}
+        onClose={() => {
+          setShop(false);
+          setShopAt(null);
+        }}
+        label={t('garden.shop.title')}
+        className="garden-shop-sheet"
+      >
+        <SeedShop garden={garden} busy={busy} failed={failed} number={number} opening={shopAt} onBuy={(kind, pay) => void buy(kind, pay)} onGems={setGems} />
       </Sheet>
 
       <Sheet open={orchard} onClose={() => setOrchard(false)} label={t('garden.orchard.title')}>
@@ -1065,6 +1076,7 @@ export function GardenPage(): React.JSX.Element {
             number={number}
             onStall={() => {
               setNewroz(false);
+              setShopAt('decor');
               setShop(true);
             }}
           />

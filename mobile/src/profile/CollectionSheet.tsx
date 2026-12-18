@@ -528,7 +528,7 @@ function BadgeStep({ badge, view }: { badge: ProfileBadge | null; view: BadgeVie
   const facts: Array<{ icon: React.ComponentProps<typeof Icon>['name']; text: string }> = [
     ...(shown.tier > 0 && shown.tierKey && tierCount > 1 ? [{ icon: 'medal' as const, text: tierLabel(t, shown.tierKey) }] : []),
     ...(at ? [{ icon: 'check' as const, text: t('badges.earnedOn', { date: dateOf(at, locale) }) }] : []),
-    ...(rarity != null ? [{ icon: 'sparkle' as const, text: rarityText(t, rarity, num) }] : []),
+    ...(rarity != null ? [{ icon: 'people' as const, text: rarityText(t, rarity, num) }] : []),
   ];
   return (
     <View style={styles.detail}>
@@ -636,7 +636,7 @@ function IconsTab({
           return (
             <View key={icon.sku} style={[styles.cell, { width: size }]}>
               <Tile size={size} label={on ? `${icon.name}, ${t('collection.wearing')}` : icon.name} on={on} onPress={own ? () => wearing.want('icon', on ? null : icon.sku, heard) : undefined}>
-                {art ? <Image source={{ uri: art }} style={{ width: size * 0.66, height: size * 0.66 }} resizeMode="contain" accessibilityIgnoresInvertColors /> : <Icon name="sparkle" size={28} tone="secondary" />}
+                {art ? <Image source={{ uri: art }} style={{ width: size * 0.66, height: size * 0.66 }} resizeMode="contain" accessibilityIgnoresInvertColors /> : <Icon name="star" size={28} tone="secondary" />}
               </Tile>
               {on ? (
                 <Text style={[styles.worn, { color: colors.textSecondary }]} numberOfLines={1} maxFontSizeMultiplier={fontScaleCap.fixedBox}>

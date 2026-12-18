@@ -20,7 +20,7 @@ import { Button } from '../components/Button';
 import { PlusButton } from '../components/PlusButton';
 import { ErrorState } from '../components/states';
 import { Skeleton } from '../components/Skeleton';
-import { CalendarIcon, CoinIcon, GiftIcon, SparkleIcon } from '../components/icons';
+import { CalendarIcon, CoinIcon, CoinsIcon, GiftIcon } from '../components/icons';
 import { VaultDoor } from './VaultDoor';
 import { SellSheet, VaultGiftArt } from './SellSheet';
 import { KEEP_WORDS, counted, nameLang, percent, resetDay, shortDay, useVaultEntry } from './words';
@@ -358,7 +358,7 @@ function Locked(): React.JSX.Element {
   const n = (v: number): string => v.toLocaleString(locale);
   const points: { icon: React.JSX.Element; text: string }[] = [
     { icon: <CoinIcon size={22} />, text: t('vault.locked.cap', { cap: n(VAULT_MONTHLY_ZER) }) },
-    { icon: <SparkleIcon size={22} />, text: t('vault.locked.rate', { percent: percent(VAULT_SELL_RATE, locale) }) },
+    { icon: <CoinsIcon size={22} />, text: t('vault.locked.rate', { percent: percent(VAULT_SELL_RATE, locale) }) },
     { icon: <CalendarIcon size={22} />, text: t('vault.locked.hold', { days: n(VAULT_HOLD_DAYS) }) },
   ];
   return (

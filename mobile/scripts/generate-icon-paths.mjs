@@ -95,7 +95,7 @@ const MAP = {
 
   // --- Distinct glyphs so the games do not look alike ---
   grid: { glyph: 'GridFour', note: 'Peyvok — a board of letter squares, which is what the game is' },
-  lightbulb: { glyph: 'Lightbulb', note: 'a grammar tip; a sparkle said something nice was coming and not what' },
+  lightbulb: { glyph: 'Lightbulb', note: 'a grammar tip, which says what is coming rather than that something nice is' },
 
   // --- Typing, rating Hevalo and writing a post ---
   keyboard: { glyph: 'Keyboard', note: 'keyboard settings and the guide to adding a Kurdish keyboard' },
@@ -154,7 +154,6 @@ const MAP = {
   'seal-check': { glyph: 'SealCheck', weight: 'fill', note: 'safe this week: the weekly goal is met' },
   lock: { glyph: 'LockSimple', note: 'a badge tier not reached yet' },
   question: { glyph: 'Question', note: 'a rank still settling (the "?" beside the points)' },
-  sparkle: { glyph: 'Sparkle', weight: 'fill', note: 'a celebration: a new division, tier or badge' },
   calendar: { glyph: 'CalendarBlank', note: 'when a week or a season ends, in local time' },
   'shield-fill': { glyph: 'ShieldCheck', weight: 'fill', note: 'a rank shield still covering a game' },
 
@@ -177,6 +176,28 @@ const MAP = {
 
   // --- The garden ---
   plant: { glyph: 'Plant', note: 'web PlantIcon — Settings → Calm garden' },
+
+  // --- The shops' section tabs: one glyph per section, the same as the website's, filled on the chosen tab ---
+  'plant-fill': { glyph: 'Plant', weight: 'fill', note: 'the Shop’s bird and garden, chosen' },
+  package: { glyph: 'Package', note: 'web PackageIcon — the Shop’s offers' },
+  'package-fill': { glyph: 'Package', weight: 'fill', note: 'the Shop’s offers, chosen' },
+  'image-fill': { glyph: 'Image', weight: 'fill', note: 'the Shop’s backgrounds, chosen' },
+  'frame-corners': { glyph: 'FrameCorners', note: 'web FrameCornersIcon — the Shop’s frames' },
+  'frame-corners-fill': { glyph: 'FrameCorners', weight: 'fill', note: 'the Shop’s frames, chosen' },
+  'tag-fill': { glyph: 'Tag', weight: 'fill', note: 'the Shop’s tags, chosen' },
+  'gift-fill': { glyph: 'Gift', weight: 'fill', note: 'the Shop’s gifts, chosen' },
+  'tiles-fill': { glyph: 'SquaresFour', weight: 'fill', note: 'the Shop’s other items, chosen' },
+  basket: { glyph: 'Basket', note: 'web BasketIcon — the seed shop’s harvest' },
+  'basket-fill': { glyph: 'Basket', weight: 'fill', note: 'the seed shop’s harvest, chosen' },
+  flower: { glyph: 'Flower', note: 'web FlowerIcon — the seed shop’s flowers' },
+  'flower-fill': { glyph: 'Flower', weight: 'fill', note: 'the seed shop’s flowers, chosen' },
+  tree: { glyph: 'Tree', note: 'web TreeIcon — the seed shop’s trees' },
+  'tree-fill': { glyph: 'Tree', weight: 'fill', note: 'the seed shop’s trees, chosen' },
+  park: { glyph: 'Park', note: 'web ParkIcon — the seed shop’s things for the garden: a bench beside a tree' },
+  'park-fill': { glyph: 'Park', weight: 'fill', note: 'the seed shop’s things for the garden, chosen' },
+  'medal-fill': { glyph: 'Medal', weight: 'fill', note: 'the seed shop’s keepsakes, chosen' },
+  flask: { glyph: 'Flask', note: 'web FlaskIcon — the seed shop’s potions for lessons' },
+  'flask-fill': { glyph: 'Flask', weight: 'fill', note: 'the seed shop’s potions, chosen' },
 
   // --- Signed-in devices ---
   devices: { glyph: 'Devices', note: 'Settings → Signed-in devices, and a device that never said what it is' },

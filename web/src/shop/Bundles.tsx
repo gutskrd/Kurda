@@ -70,27 +70,29 @@ export function BundleShowcase({ bundle, size = 'card' }: { bundle: Pick<BundleV
   );
 }
 
-/** What a bundle costs you: its price with what it is worth in money, and to an adult the parts' worth struck through. */
+/**
+ * What a bundle costs you: its price with what it is worth in money, and to an adult what the same parts cost one by one
+ * and the difference. That sum is plain words, never a crossed-out price, which would read as a price that was cut.
+ */
 export function BundlePrice({ bundle, nudges }: { bundle: BundleView; nudges: boolean }): React.JSX.Element {
   const t = useT();
   const locale = useLocale();
   const value = useZerValue();
   const { price, worth, saving } = bundle.quote;
-  const struck = nudges && saving > 0;
+  const compared = nudges && saving > 0;
   return (
     <div className="bundle-price">
       <span className="shop-price">
-        {struck && (
-          <>
-            <s className="bundle-worth" aria-hidden="true">{`${worth.toLocaleString(locale)} Zêr`}</s>
-            <span className="sr-only">{t('bundle.worthSpoken', { zer: worth.toLocaleString(locale) })}</span>
-          </>
-        )}
         <CoinIcon size={14} />
         {`${price.toLocaleString(locale)} Zêr`}
         <ZerValue zer={price} />
       </span>
-      {struck && <span className="bundle-save">{t('bundle.save', { zer: saving.toLocaleString(locale), value: value(saving) })}</span>}
+      {compared && (
+        <>
+          <span className="bundle-worth">{t('bundle.oneByOne', { zer: worth.toLocaleString(locale) })}</span>
+          <span className="bundle-save">{t('bundle.save', { zer: saving.toLocaleString(locale), value: value(saving) })}</span>
+        </>
+      )}
     </div>
   );
 }

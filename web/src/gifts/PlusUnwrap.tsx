@@ -29,7 +29,7 @@ type Light = 'shut' | 'lit' | 'rest';
 /**
  * Hevalo+ unwrapped (shared plus-unwrap.ts): a card bound in teal and gold, its leaves held by the member's seal. The
  * seal is pressed, the leaves swing open on a gold light, the seal rises and turns in it (a year ringed by twelve
- * stars), then flies down to settle beside the person's own name, where their seal is worn, over how long it is for and
+ * gold beads), then flies down to settle beside the person's own name, where their seal is worn, over how long it is for and
  * when it starts. Each layer moves by transform and opacity alone. When `revealed` comes before the seal has landed (a
  * tap on Skip) it lands at once; under Reduce Motion only the landed seal, the name and the light are shown.
  */

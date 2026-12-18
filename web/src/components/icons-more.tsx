@@ -17,6 +17,7 @@ import { PenNib } from '@phosphor-icons/react/dist/icons/PenNib';
 import { Minus } from '@phosphor-icons/react/dist/icons/Minus';
 import { TextAa } from '@phosphor-icons/react/dist/icons/TextAa';
 import { Trophy } from '@phosphor-icons/react/dist/icons/Trophy';
+import { Coins } from '@phosphor-icons/react/dist/icons/Coins';
 import { QrCode } from '@phosphor-icons/react/dist/icons/QrCode';
 import { Play } from '@phosphor-icons/react/dist/icons/Play';
 import { Microphone } from '@phosphor-icons/react/dist/icons/Microphone';
@@ -76,6 +77,8 @@ import { ICON_WEIGHT, currency, drawn, named, type P } from './icon-kit';
 
 export const FeatherIcon = /*#__PURE__*/ named(PenNib, 22);
 export const TrophyIcon = /*#__PURE__*/ named(Trophy, 22);
+/** Zêr earned or paid back, in the outline every list row uses. */
+export const CoinsIcon = /*#__PURE__*/ named(Coins, 22);
 /** Two people with a plus: starting a group. */
 export const GroupAddIcon = /*#__PURE__*/ drawn('people-add', 22);
 /** A drop of the water lessons bring, poured over the garden. */

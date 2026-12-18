@@ -609,7 +609,7 @@ export function pathCoinSvg(opts: { dark?: boolean; size?: number; idPrefix?: st
   const size = opts.size ?? 24;
   if (!(size > 0) || !Number.isFinite(size)) throw new RangeError(`art: size must be a positive number, got ${String(size)}`);
   const g = PATH_GOLD[dark ? 'dark' : 'light'];
-  const body = fill(ellipsePath(12.8, 12.8, 9, 9), g.side) + fill(ellipsePath(12, 12, 9, 9), g.face) + stroke(ellipsePath(12, 12, 5.6, 5.6), g.side, 1.4) + fill(sparkle(8.4, 8, 2.6), g.light);
+  const body = fill(ellipsePath(12.8, 12.8, 9, 9), g.side) + fill(ellipsePath(12, 12, 9, 9), g.face) + stroke(ellipsePath(12, 12, 5.6, 5.6), g.side, 1.4) + fill(ellipsePath(8.6, 8.2, 2.2, 1.5), g.light);
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${n2(size)}" height="${n2(size)}" viewBox="0 0 24 24" aria-hidden="true" focusable="false" id="${prefixFor(opts.idPrefix, 'coin', dark)}">${body}</svg>`;
 }
 
@@ -711,7 +711,6 @@ function sanduq(x: number, y: number, open: boolean, dark: boolean, part: PathCh
     out += fill(`M${n(l)} ${n(seam)}L${n(l + d.x)} ${n(seam + d.y)}H${n(r + d.x)}L${n(r)} ${n(seam)}Z`, wood.inside);
     out += fill(ellipsePath(x - 12, seam - 4, 10, 4.4) + ellipsePath(x + 4, seam - 6, 12, 5.4) + ellipsePath(x + 19, seam - 3.6, 8, 3.6), g.face);
     out += fill(ellipsePath(x + 2, seam - 8.6, 4.6, 1.9) + ellipsePath(x - 14, seam - 6.2, 3.4, 1.5) + ellipsePath(x + 18, seam - 5.4, 2.6, 1.1), g.light);
-    out += fill(sparkle(x - 19, seam - 22, 4.2) + sparkle(x + 25, seam - 30, 3.2) + sparkle(x + 6, seam - 34, 2.6), warm('#fff6dc', dark));
   }
 
   if (draws.body) {
@@ -753,12 +752,6 @@ function strap(x: number, top: number, foot: number, madder: string, cream: stri
     stroke(`M${n(x - 4.6)} ${n(top + 1)}V${n(foot - 1)}M${n(x + 4.6)} ${n(top + 1)}V${n(foot - 1)}`, cream, 1) +
     kilimAlong(marks.map((my) => ({ p: [x, my] as Pt, angle: 0 })), 6.4, cream, indigo)
   );
-}
-
-/** A four-pointed glint. */
-function sparkle(x: number, y: number, r: number): string {
-  const k = r * 0.28;
-  return `M${n(x)} ${n(y - r)}Q${n(x + k)} ${n(y - k)} ${n(x + r)} ${n(y)}Q${n(x + k)} ${n(y + k)} ${n(x)} ${n(y + r)}Q${n(x - k)} ${n(y + k)} ${n(x - r)} ${n(y)}Q${n(x - k)} ${n(y - k)} ${n(x)} ${n(y - r)}Z`;
 }
 
 // ───────────────────────────────────────────────────────────── the kilim trim

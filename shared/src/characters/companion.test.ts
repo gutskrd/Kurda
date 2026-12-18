@@ -183,7 +183,7 @@ describe('companionSvg', () => {
     }
     for (const side of ['left', 'right']) expect(playful).toContain(`data-eye="${side}"`);
     for (const lid of ['half', 'closed', 'happy']) expect(playful.split(`data-lid="${lid}" visibility="hidden"`)).toHaveLength(3);
-    for (const sign of ['think', 'question', 'spark', 'heart', 'sleep']) expect(playful).toContain(`data-emote="${sign}" visibility="hidden"`);
+    for (const sign of ['think', 'question', 'heart', 'sleep']) expect(playful).toContain(`data-emote="${sign}" visibility="hidden"`);
     expect(playful).toMatch(/data-mouth="rest">/);
   });
 
@@ -457,12 +457,12 @@ describe('CompanionMotion', () => {
     expect(last(run(m, NOW + 2200, 400)).emote).toBeNull();
   });
 
-  it('is pleased at getting in: happy eyes, sparkles, a hop and, on the website, a word', () => {
+  it('is pleased at getting in: happy eyes, a heart, a hop and, on the website, a word', () => {
     const m = settled();
     m.set({ status: 'success' }, NOW, 'welcome');
     const frames = run(m, NOW, 1000);
     expect(last(frames).eyes).toEqual(['happy', 'happy']);
-    expect(frames[2]!.emote).toBe('spark');
+    expect(frames[2]!.emote).toBe('heart');
     expect(frames[2]!.say).toBe('welcome');
     expect(Math.max(...frames.map((f) => f.rise))).toBeGreaterThan(0.02);
 
@@ -730,12 +730,12 @@ describe('CompanionMotion', () => {
     const pleased = m.step(48, NONE, true);
     expect(pleased.eyes).toEqual(['happy', 'happy']);
     expect(pleased.rise).toBe(0);
-    expect(pleased.emote).toBe('spark');
+    expect(pleased.emote).toBe('heart');
     expect(pleased.say).toBe('welcome');
     m.set({ status: 'idle' }, 64);
     const later = run(m, 80, COMPANION_DOZE_MS + 2000, NONE, true);
     expect(later.every((x) => !x.asleep && !x.moving && x.eyes[0] === 'open')).toBe(true);
-    // with the word and the sparkles gone by themselves, nothing is left to wake for
+    // with the word and the heart gone by themselves, nothing is left to wake for
     expect(last(later).say).toBeNull();
     expect(last(later).wakeAt).toBeNull();
   });

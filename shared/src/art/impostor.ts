@@ -49,16 +49,6 @@ const WOOD: Tones = { light: '#f3cf9c', base: '#dba869', shade: '#a2733c' };
 const SKIN: Tones = { light: '#fbe3c8', base: '#f0c9a0', shade: '#c79a6c' };
 
 
-/** A four-pointed sparkle about a point, its arms `r` long. */
-const sparkle = (cx: number, cy: number, r: number): string => {
-  const k = r * 0.16;
-  return (
-    `M${n(cx)} ${n(cy - r)}C${n(cx + k)} ${n(cy - k * 2.6)} ${n(cx + k * 2.6)} ${n(cy - k)} ${n(cx + r)} ${n(cy)}` +
-    `C${n(cx + k * 2.6)} ${n(cy + k)} ${n(cx + k)} ${n(cy + k * 2.6)} ${n(cx)} ${n(cy + r)}` +
-    `C${n(cx - k)} ${n(cy + k * 2.6)} ${n(cx - k * 2.6)} ${n(cy + k)} ${n(cx - r)} ${n(cy)}` +
-    `C${n(cx - k * 2.6)} ${n(cy - k)} ${n(cx - k)} ${n(cy - k * 2.6)} ${n(cx)} ${n(cy - r)}Z`
-  );
-};
 /** A five-pointed star about a point. */
 const star = (cx: number, cy: number, r: number): string => {
   const pts: string[] = [];
@@ -364,10 +354,10 @@ const money: Draw = (dr) => {
   coin(46, 46, 32);
 };
 
-/** A sparkle and a smaller one: what a thing is like. */
+/** A big ball and a small one: what a thing is like. */
 const qualities: Draw = (dr) => {
-  form(dr, sparkle(54, 62, 42), tones(GOLD), 4, 2.6);
-  form(dr, sparkle(94, 26, 15), tones(SKY), 2, 1.6);
+  form(dr, ring(54, 62, 36), tones(GOLD), 4, 2.6);
+  form(dr, ring(94, 26, 13), tones(SKY), 2, 1.6);
 };
 
 /** A face with a smile on it. */
@@ -477,12 +467,12 @@ const legends: Draw = (dr) => {
   form(dr, 'M73 15L75 3L80 9L85 0L90 9L95 3L97 15Z', tones(GOLD), 2, 1.6);
 };
 
-/** Three fanned cards with a sparkle on the front one: whatever comes. */
+/** Three fanned cards with a gold diamond on the front one: whatever comes. */
 const any: Draw = (dr) => {
   turned(dr, -20, 60, 104, () => form(dr, rr(38, 24, 44, 62, 8), tones(RED), 4, 2.4));
   turned(dr, 20, 60, 104, () => form(dr, rr(38, 24, 44, 62, 8), tones(BLUE), 4, 2.4));
   form(dr, rr(38, 20, 44, 62, 8), CREAM, 5, 2.4);
-  fill(dr, sparkle(60, 51, 17), GOLD);
+  fill(dr, 'M60 37L71 51L60 65L49 51Z', GOLD);
 };
 
 /** A tag on a string, for a category with no picture of its own yet. */
@@ -703,8 +693,8 @@ const classic: Draw = (dr) => {
 const blind: Draw = (dr) => {
   form(dr, ring(60, 60, 46), tones(NIGHT), 5, 2.8);
   form(dr, 'M70 26C52 30 42 46 46 64C50 80 66 90 84 86C76 96 62 100 48 96C30 90 20 72 26 52C30 36 48 24 70 26Z', tones(MOON), 0, 2.4);
-  fill(dr, sparkle(78, 50, 9), MOON);
-  fill(dr, sparkle(92, 70, 5.5), MOON);
+  dot(dr, 78, 50, 2.8, MOON);
+  dot(dr, 92, 70, 2, MOON);
   dot(dr, 64, 40, 2, MOON);
 };
 

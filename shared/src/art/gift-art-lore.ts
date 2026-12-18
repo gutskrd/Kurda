@@ -184,12 +184,12 @@ export function kawa(dr: Drawing, rnd: Rnd): void {
     paint(dr, polygon([P(-HX, HY - 6, 0), P(HX, HY - 6, 0), P(HX, HY, 0), P(-HX, HY, 0)]), FIRELIGHT, 0.12);
   });
   within(dr, polygon(topFace), () => paint(dr, polygon([topFace[0], topFace[1], lerp(topFace[1], topFace[2], 0.35), lerp(topFace[0], topFace[3], 0.35)]), BLUED.edge, 0.14));
-  // the edge that catches the light: the upper chamfer burnished bright, a hard white line along it and a spark where it turns
+  // the edge that catches the light: the upper chamfer burnished bright, a hard white line along it and a bright dab where it turns
   paint(dr, polygon(upper), '#a9b2c0');
   damascus(dr, rnd, steel, COUNT, [upper[0], upper[1], upper[2], upper[3]], 0.3, 0.22, { bright: '#f4f7fa', dim: '#7d8798', opacity: 0.8, samples: 14 });
   paint(dr, brush([P(-HX + 0.4, -HY + C * 0.55, cf * 0.45), P(0, -HY + C * 0.5, cf * 0.5), P(HX - 0.4, -HY +
     C * 0.45, cf * 0.55)], 0.9, rnd, { start: 0.3, end: 0.9, peak: 0.62, count: 12 }), BLUED.edge);
-  paint(dr, touch(...P(HX - 7, -HY + C * 0.5, cf * 0.5), 9, 1.5, 0) + touch(...P(HX - 7, -HY + C * 0.5, cf * 0.5), 2.6, 1.1, 90), '#ffffff');
+  paint(dr, touch(...P(HX - 7, -HY + C * 0.5, cf * 0.5), 9, 1.5, 0), '#ffffff');
   paint(dr, brush([P(HX, -HY + C, 0), P(HX, 0, 0), P(HX, HY - C, 0)], 0.55, rnd, { start: 0.7, end: 0.2, count: 8 }), BLUED.edge, 0.85);
   paint(dr, brush([P(-HX, -HY + C, 0), P(-HX, 0, 0), P(-HX, HY - C, 0)], 0.45, rnd, { start: 0.8, end: 0.3, count: 8 }), BLUED.edge, 0.5);
   dr.add('</g>');
@@ -229,7 +229,7 @@ export function kawa(dr: Drawing, rnd: Rnd): void {
   layer(dr, 'glint', () => inHammer(() => {
     const at = P(-HX + 3.6, -HY + C * 0.55, cf * 0.45);
     paint(dr, ellipse(...at, 2.2, 1.6), '#ffffff', 0.4);
-    paint(dr, touch(...at, 11, 1.1, 0) + touch(...at, 4.6, 0.9, 90), '#ffffff');
+    paint(dr, touch(...at, 11, 1.1, 0), '#ffffff');
   }));
 }
 

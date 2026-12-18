@@ -1,7 +1,7 @@
 /**
  * The picture at the top of the Hevalo+ page: Hevalo the deer on a hill under a warm night sky (an amber morning by day),
- * standing in a soft gold glow with a small gold crown above his antlers. Three layers, so the apps can move them apart
- * gently: the sky, the deer with his crown, and a few gold sparkles. Every layer is drawn on the same frame.
+ * standing in a soft gold glow with a small gold crown above his antlers. Two layers, so the apps can move them apart
+ * gently: the sky, and the deer with his crown. Both are drawn on the same frame.
  */
 import { characterArt, cropBody, headGroup } from '../characters/index.js';
 import { Drawing, linearAt, n, prefixFor, radialAt, seeded } from './svg.js';
@@ -30,7 +30,7 @@ const SCENES: Record<'light' | 'dark', Scene> = {
   light: { air: ['#f3e3c8', '#f8d9a8', '#ffeccb'], glow: ['#f5c04a', 0.5], stars: null, ridges: ['#e2c9a5', '#d3b58c'], hill: '#c9a477', hillLight: '#d6b588' },
 };
 
-/** The gold the crown and sparkles are painted in: a face, one shade step and one highlight. */
+/** The gold the crown is painted in: a face, one shade step and one highlight. */
 const GOLD = { face: '#f2b632', shade: '#c98a12', light: '#ffe08a', edge: '#8a5d0a' } as const;
 
 const frame = (inner: string, title: string, id: string): string =>
@@ -102,21 +102,4 @@ export function plusHeroFigure(opts: { idPrefix?: string } = {}): string {
     `<g transform="translate(${n(left)} ${n(top)}) scale(${Math.round(scale * 100000) / 100000})">` +
     `<g transform="translate(${n(-box.x)} ${n(-box.y)})">${cropBody(art, 'full')}${headGroup(art)}</g></g>`;
   return frame(deer + crown(CROWN.cx, CROWN.cy, CROWN.w), '', `${prefixFor(opts.idPrefix, 'plus-figure')}`);
-}
-
-/** A few four-pointed gold sparkles round the deer, which the apps may let twinkle. */
-export function plusHeroSparkles(opts: { dark?: boolean } = {}): string {
-  const spots: readonly (readonly [number, number, number])[] = [
-    [118, 46, 7],
-    [244, 58, 6],
-    [96, 104, 4.5],
-    [266, 112, 5],
-    [146, 24, 3.5],
-    [222, 26, 4],
-  ];
-  const fill = opts.dark ? '#ffd56a' : GOLD.face;
-  const star = ([x, y, r]: readonly [number, number, number]): string =>
-    `<path d="M${n(x)} ${n(y - r)}Q${n(x + r * 0.18)} ${n(y - r * 0.18)} ${n(x + r)} ${n(y)}Q${n(x + r * 0.18)} ${n(y + r * 0.18)} ${n(x)} ${n(y + r)}` +
-    `Q${n(x - r * 0.18)} ${n(y + r * 0.18)} ${n(x - r)} ${n(y)}Q${n(x - r * 0.18)} ${n(y - r * 0.18)} ${n(x)} ${n(y - r)}Z" fill="${fill}"/>`;
-  return frame(spots.map(star).join(''), '', 'plus-sparkles');
 }

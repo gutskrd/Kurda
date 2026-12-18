@@ -409,7 +409,7 @@ html:has(.lesson-bar) {
   font-size: var(--text);
   font-weight: 650;
 }
-/* The new-words pill in the kicker's place: a soft wash of the ink with its words and a sparkle. */
+/* The new-words pill in the kicker's place: a soft wash of the ink with its words and a book. */
 .lesson-new {
   justify-self: start;
   display: inline-flex;

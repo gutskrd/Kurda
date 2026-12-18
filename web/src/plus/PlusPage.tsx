@@ -17,7 +17,6 @@ import {
   plusPitch,
   plusHeroFigure,
   plusHeroSky,
-  plusHeroSparkles,
   type MembersBoxView,
   type PlusGiftReceived,
   type PlusMembershipView,
@@ -31,7 +30,7 @@ import { useLocale, useT } from '../i18n/I18nProvider';
 import { useDarkPage } from '../theme/useDarkPage';
 import { CloseButton } from '../components/CloseButton';
 import { PlusButton } from '../components/PlusButton';
-import { CheckIcon, ChevronIcon, DownloadIcon, GiftIcon, HostIcon, IceIcon, MembersIcon, PaletteIcon, SparkleIcon, UsersIcon } from '../components/icons';
+import { CheckIcon, ChevronIcon, DownloadIcon, GiftIcon, HostIcon, IceIcon, MembersIcon, PaletteIcon, UsersIcon, CoinsIcon } from '../components/icons';
 import { GiftItemArt, plusGiftArtUrl } from '../gifts/GiftArt';
 import type { MessageKey } from '../i18n/en';
 import './plus.css';
@@ -99,7 +98,6 @@ export function PlusPage(): React.JSX.Element {
     () => ({
       sky: { __html: plusHeroSky({ dark, idPrefix: 'plus-page-sky' }) },
       figure: { __html: plusHeroFigure({ idPrefix: 'plus-page-deer' }) },
-      sparkles: { __html: plusHeroSparkles({ dark }) },
     }),
     [dark],
   );
@@ -120,7 +118,7 @@ export function PlusPage(): React.JSX.Element {
       text: t('plus.perk.boxValue', { gifts: count(MEMBERS_BOX_FREE_GIFTS), zer: count(MEMBERS_BOX_ZER), value: price(MEMBERS_BOX_ZER_CENTS) }),
     },
     royal: { icon: <PaletteIcon size={22} />, text: t('plus.perk.royal') },
-    earn: { icon: <SparkleIcon size={22} weight="regular" />, text: t('plus.perk.earnLessons') },
+    earn: { icon: <CoinsIcon size={22} />, text: t('plus.perk.earnLessons') },
     streak: { icon: <IceIcon size={22} />, text: t('plus.perk.busyWeek') },
   };
   // a member's perks lead to where the website lets them be used; the rest stay as they are said to someone deciding
@@ -140,7 +138,6 @@ export function PlusPage(): React.JSX.Element {
       <div className="plus-hero" aria-hidden="true">
         <span className="plus-hero-layer" dangerouslySetInnerHTML={art.sky} />
         <span className="plus-hero-layer plus-hero-figure" dangerouslySetInnerHTML={art.figure} />
-        <span className="plus-hero-layer plus-hero-sparkles" dangerouslySetInnerHTML={art.sparkles} />
       </div>
       <CloseButton className="plus-close" label={t('common.close')} onClick={() => navigate(-1)} />
       <div className="plus-body">

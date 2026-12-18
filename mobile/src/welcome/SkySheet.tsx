@@ -42,11 +42,11 @@ const LOOKS: Record<string, Look> = {
   password: { colors: ['#9fb4c0', '#4b6878'], icon: 'lock' },
   terms: { colors: ['#7fd6b0', '#2b8f6c'], icon: 'shield' },
   code: { colors: ['#ffd36b', '#e0a01c'], icon: 'seal-check' },
-  hello: { colors: ['#7fe08f', '#2c9e57'], icon: 'sparkle' },
+  hello: { colors: ['#7fe08f', '#2c9e57'], icon: 'handshake' },
   child: { colors: ['#ffd36b', '#e0a01c'], icon: 'link' },
   parent: { colors: ['#ff8aa5', '#e0466b'], icon: 'people' },
 };
-const PLAIN: Look = { colors: ['#7fe08f', '#2c9e57'], icon: 'sparkle' };
+const PLAIN: Look = { colors: ['#7fe08f', '#2c9e57'], icon: 'star' };
 
 /** The sheet's own top edge sits just under the status bar, leaving a line of sky above it. */
 const SHEET_GAP = 11;

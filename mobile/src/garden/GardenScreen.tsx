@@ -65,7 +65,7 @@ import { Keeper } from './Keeper';
 import { useMoment } from './moment';
 import { gardenName, kindLabel, kindNamed, newOnDay, stageWords, tileName, visitorCame, visitorLabel } from './names';
 import { PathsTray } from './PathsTray';
-import { SeedShop } from './SeedShop';
+import { SeedShopSheet } from './SeedShop';
 import { ThingDetail } from './ThingDetail';
 import { arrivingVisitor, localDay, useGardenSeen, visitorSquare } from './visits';
 import { WellCard } from './WellCard';
@@ -1025,9 +1025,15 @@ export function GardenScreen({ onExit, seeds = false }: { onExit: () => void; se
       ) : null}
 
       {shop && garden ? (
-        <Sheet title={t('garden.shop.title')} onClose={() => setShop(false)}>
-          <SeedShop garden={garden} busy={busy} number={number} failed={failed} onBuy={(kind, pay) => void buy(kind, pay)} onGems={setGems} />
-        </Sheet>
+        <SeedShopSheet
+          garden={garden}
+          busy={busy}
+          number={number}
+          failed={failed}
+          onBuy={(kind, pay) => void buy(kind, pay)}
+          onGems={setGems}
+          onClose={() => setShop(false)}
+        />
       ) : null}
 
       {newroz && garden?.festival ? (

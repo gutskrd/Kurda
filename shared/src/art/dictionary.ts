@@ -7,7 +7,6 @@
 import { CANVAS, Drawing, checkSize, mix, n, prefixFor, type Pt } from './svg.js';
 import { VALLEY, dusk, ellipsePath, warm } from './valley.js';
 import { letter, letterWidth } from './ink.js';
-import { softStar } from './paint.js';
 
 export interface DictionaryArtOptions {
   size?: number;
@@ -114,11 +113,6 @@ function scene(dr: Drawing, dark: boolean): void {
   path('M94 71.5L95 66.5L97.2 69.4L98 65.4L99.2 69.4L101.4 66.5L102 71.6C100.6 70.8 99.3 70.5 98 70.5C96.6 70.5 95.3 70.8 94 71.5Z', d(VALLEY.redDark));
   path(ellipsePath(91.5, 78.5, 2.6, 4), mix(red, '#ffffff', 0.35));
   dr.add(`</g>`);
-
-  // A breath of light where the letters leave the pages.
-  for (const [x, y, r] of [[24, 34, 3.2], [62, 14, 2.4], [104, 46, 2.6], [44, 18, 1.8]] as const) {
-    path(softStar(x, y, r), warm(VALLEY.goldLight, dark));
-  }
 }
 
 /** The whole picture, tiles and all. */

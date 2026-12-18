@@ -5,7 +5,7 @@
  * shared code and shown only to a known adult (`nudges`); anyone else sees the same bundles and prices plainly.
  */
 import { useRef } from 'react';
-import { Image, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { Image, ScrollView, StyleSheet, View, useWindowDimensions, type StyleProp, type TextStyle } from 'react-native';
 import { Text } from '../theme/Text';
 import { bestValueBundle, bundleWords, giftMeaning, itemRarity, shopItemDescription, type BundleView, type BundlesView, type Rarity } from '@kurda/shared';
 import { reachRoom } from '../a11y/a11y';
@@ -43,13 +43,17 @@ const RARITY_LABEL: Readonly<Record<Rarity, TranslationKey>> = {
 };
 
 /** An item's step on the price ladder as a small word in the ink, a masterwork's in gold; nothing for what it does not price. */
-export function RarityText({ item }: { item: { sku?: string; category: string; price: number } }): React.JSX.Element | null {
+export function RarityText({ item, style }: { item: { sku?: string; category: string; price: number }; style?: StyleProp<TextStyle> }): React.JSX.Element | null {
   const { colors } = useTheme();
   const { t } = useI18n();
   const rarity = itemRarity(item);
   if (!rarity) return null;
   const tone = rarity === 'masterwork' ? colors.gold : rarity === 'rare' ? colors.textPrimary : colors.textSecondary;
-  return <Text style={[styles.rarity, { color: tone }]}>{t(RARITY_LABEL[rarity])}</Text>;
+  return (
+    <Text style={[styles.rarity, { color: tone }, style]} numberOfLines={1}>
+      {t(RARITY_LABEL[rarity])}
+    </Text>
+  );
 }
 
 /** Your own face in a frame, with an icon on its shoulder, as a profile wears them. */
@@ -99,33 +103,31 @@ export function BundleShowcase({ bundle, width }: { bundle: Pick<BundleView, 'pa
   );
 }
 
-/** What a bundle costs you, with its money value; to an adult also the parts' worth struck through and the saving. */
+/**
+ * What a bundle costs you, with its money value; to an adult also what the parts cost one by one and the saving, said
+ * plainly rather than struck through.
+ */
 export function BundlePrice({ bundle, nudges }: { bundle: BundleView; nudges: boolean }): React.JSX.Element {
   const { colors } = useTheme();
   const { t, locale } = useI18n();
   const dir = useDirection();
   const value = useZerValue();
   const { price, worth, saving } = bundle.quote;
-  const struck = nudges && saving > 0;
+  const compared = nudges && saving > 0;
   return (
     <View style={styles.priceBlock}>
       <View style={[styles.priceRow, { flexDirection: dir.row }]}>
-        {struck ? (
-          <Text
-            style={[styles.worth, { color: colors.textSecondary }]}
-            accessibilityLabel={t('bundle.worthSpoken', { zer: formatNumber(worth, locale) })}
-          >
-            {`${formatCompact(worth, locale)} ${ZER}`}
-          </Text>
-        ) : null}
         <Icon name="coin" size={16} color={colors.gold} />
         <Text style={[styles.price, { color: colors.textPrimary }]} accessibilityLabel={`${formatNumber(price, locale)} ${ZER}`}>
           {`${formatCompact(price, locale)} ${ZER}`}
         </Text>
         <ZerValue zer={price} />
       </View>
-      {struck ? (
-        <Text style={[styles.save, dir.text, { color: colors.textPrimary }]}>{t('bundle.save', { zer: formatNumber(saving, locale), value: value(saving) })}</Text>
+      {compared ? (
+        <>
+          <Text style={[styles.worth, dir.text, { color: colors.textSecondary }]}>{t('bundle.oneByOne', { zer: formatNumber(worth, locale) })}</Text>
+          <Text style={[styles.save, dir.text, { color: colors.textPrimary }]}>{t('bundle.save', { zer: formatNumber(saving, locale), value: value(saving) })}</Text>
+        </>
       ) : null}
     </View>
   );
@@ -375,7 +377,7 @@ const styles = StyleSheet.create({
   complete: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold, marginTop: spacing.xs },
   priceBlock: { gap: 2, marginTop: spacing.xs },
   priceRow: { alignItems: 'center', flexWrap: 'wrap', gap: spacing.xs },
-  worth: { fontSize: typography.sizes.text, textDecorationLine: 'line-through', fontVariant: ['tabular-nums'] },
+  worth: { fontSize: typography.sizes.text },
   price: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold, fontVariant: ['tabular-nums'] },
   save: { fontSize: typography.sizes.text, fontWeight: typography.weights.medium },
   note: { fontSize: typography.sizes.text, lineHeight: 23 },

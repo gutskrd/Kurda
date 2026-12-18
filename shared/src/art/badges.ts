@@ -163,9 +163,8 @@ const DRAWN: Readonly<Record<string, readonly string[]>> = {
     'M96,84L88,28L112,52L128,20L144,52L168,28L160,84Z',
   ],
   mirari: [
-    // The pearl, with its highlight left open, and the glint it throws.
-    'M116,64A76,76,0,1,1,116,216A76,76,0,1,1,116,64ZM88,98A17,17,0,1,0,88,132A17,17,0,1,0,88,98Z',
-    'M198,22C202,44,212,54,234,58C212,62,202,72,198,94C194,72,184,62,162,58C184,54,194,44,198,22Z',
+    // The pearl, with its highlight left open.
+    'M128,52A76,76,0,1,1,128,204A76,76,0,1,1,128,52ZM100,86A17,17,0,1,0,100,120A17,17,0,1,0,100,86Z',
   ],
 };
 

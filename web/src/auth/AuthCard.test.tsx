@@ -62,7 +62,7 @@ describe('AuthCard', () => {
     rerender(<Form status="error" />);
     await waitFor(() => expect(companion.dataset.emote).toBe('question'));
     rerender(<Form status="success" word="welcome" />);
-    await waitFor(() => expect(companion.dataset.emote).toBe('spark'));
+    await waitFor(() => expect(companion.dataset.emote).toBe('heart'));
     await waitFor(() => expect(companion.querySelector('.cp-say')).toHaveTextContent('Bi xêr hatî!'));
     expect(companion.querySelector('.cp-say')).toBeVisible();
   });

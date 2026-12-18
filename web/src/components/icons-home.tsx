@@ -10,7 +10,6 @@ import { Plus } from '@phosphor-icons/react/dist/icons/Plus';
 import { Trash } from '@phosphor-icons/react/dist/icons/Trash';
 import { Copy } from '@phosphor-icons/react/dist/icons/Copy';
 import { ShieldCheck } from '@phosphor-icons/react/dist/icons/ShieldCheck';
-import { Sparkle } from '@phosphor-icons/react/dist/icons/Sparkle';
 import { Lightning } from '@phosphor-icons/react/dist/icons/Lightning';
 import { Snowflake } from '@phosphor-icons/react/dist/icons/Snowflake';
 import { Tag } from '@phosphor-icons/react/dist/icons/Tag';
@@ -62,7 +61,6 @@ export const CopyIcon = /*#__PURE__*/ named(Copy, 20);
 /** A small solid shield with a tick, as on a league's safe week. */
 export const ShieldIcon = /*#__PURE__*/ named(ShieldCheck, 14, 'fill');
 
-export const SparkleIcon = /*#__PURE__*/ named(Sparkle, 16, 'fill');
 export const XpIcon = /*#__PURE__*/ named(Lightning, 22, 'fill');
 
 /* Shop items by kind (shop/ItemBrowser), standing in for one without a picture. */

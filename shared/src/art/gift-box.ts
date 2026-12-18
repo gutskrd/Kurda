@@ -268,12 +268,6 @@ const stroke = (d: string, colour: string, width: number, more = ''): string =>
 const op = (o: number): string => ` fill-opacity="${n2(o)}"`;
 const sop = (o: number): string => ` stroke-opacity="${n2(o)}"`;
 
-/** A four-pointed star, `r` from its middle to a point. */
-function sparkle([x, y]: Pt, r: number): string {
-  const w = r * 0.26;
-  return `M${n(x)} ${n(y - r)}Q${n(x + w)} ${n(y - w)} ${n(x + r)} ${n(y)}Q${n(x + w)} ${n(y + w)} ${n(x)} ${n(y + r)}Q${n(x - w)} ${n(y + w)} ${n(x - r)} ${n(y)}Q${n(x - w)} ${n(y - w)} ${n(x)} ${n(y - r)}Z`;
-}
-
 /** A point `r` from (cx, cy), `deg` degrees clockwise from straight up. */
 const spoke = ([cx, cy]: Pt, r: number, deg: number): Pt => [cx + r * Math.sin((deg * Math.PI) / 180), cy - r * Math.cos((deg * Math.PI) / 180)];
 
@@ -1419,13 +1413,12 @@ function glintLayer(l: Layer, phase: number): GiftBoxBox {
   return SILHOUETTE_BOX;
 }
 
-/** Spark dashes over the bow, popping as it hops: short strokes fanned upward, and a few gold stars. */
+/** Spark dashes over the bow, popping as it hops: short strokes fanned upward. */
 function sparksLayer(l: Layer, knot: Pt): GiftBoxBox {
   const c = add(knot, 0, -10);
   const dashes: string[] = [];
   for (const deg of [-50, -18, 18, 50]) dashes.push(line([spoke(c, 18, deg), spoke(c, 25, deg)]));
   l.add(stroke(dashes.join(''), C.gold.face, 2.4));
-  l.add(fill([sparkle(spoke(c, 30, -34), 3), sparkle(spoke(c, 31, 34), 2.4), sparkle(spoke(c, 27, 0), 2)].join(''), C.gold.light));
   return { x: c[0] - 34, y: c[1] - 36, w: 68, h: 24 };
 }
 

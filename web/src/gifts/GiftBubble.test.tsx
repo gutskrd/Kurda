@@ -81,7 +81,7 @@ describe('GiftBubble, to its recipient', () => {
     expect(screen.getByRole('button', { name: 'See 1 × Sunset over Amed again' })).toHaveFocus();
   });
 
-  it('gives a common gift a gentle light and a rare one brighter rays and sparkles', async () => {
+  it('gives a common gift a gentle light and a rare one brighter, longer rays', async () => {
     const { unmount } = renderApp(<GiftBubble card={card()} mine={false} senderName="rojda" actions={actions()} />);
     await userEvent.click(screen.getByRole('button', { name: 'Open the gift from rojda' }));
     let moment = screen.getByRole('dialog', { name: 'A gift from rojda' });
@@ -94,7 +94,8 @@ describe('GiftBubble, to its recipient', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Open the gift from rojda' }));
     moment = screen.getByRole('dialog', { name: 'A gift from rojda' });
     expect(moment).toHaveClass('gift-moment-rare');
-    expect(moment.querySelectorAll('.gift-light-sparkle')).toHaveLength(GIFT_MOMENT_LOOK.rare.sparkles);
+    expect(moment.querySelectorAll('.gift-light-sparkle')).toHaveLength(0);
+    expect(moment.querySelector('.gift-light-rays path')!.getAttribute('d')!.match(/M/g)).toHaveLength(GIFT_MOMENT_LOOK.rare.rays);
     await userEvent.click(within(moment).getByRole('button', { name: 'Skip' }));
     expect(await within(moment).findByText('Sunset over Amed')).toBeInTheDocument();
     // the light comes up to full as the gift is out, in the gift's own colour

@@ -315,7 +315,7 @@ export function noticeKind(item: Pick<InboxItem, 'category' | 'data'>): NoticeKi
     case 'Profile':
       return { icon: 'person', reward: false };
     case 'EventQuests':
-      return { icon: 'sparkle', reward: true };
+      return { icon: 'target', reward: true };
   }
   switch (item.category) {
     case 'streak':

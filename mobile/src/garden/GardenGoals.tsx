@@ -12,20 +12,47 @@ import { radii, spacing, typography } from '../theme/tokens';
 import { hasPicture, pictureOf } from './GardenScene';
 import { kindNamed, visitorLabel, visitorNamed } from './names';
 
+/** The centred bar's width, short enough to read as a measure rather than a divider. */
+const SHORT_BAR = 200;
+
 /** A tick's round, a fingertip's worth smaller than the row it marks. */
 const TICK = 24;
 
-/** A slim bar of progress with its words under it, read to a screen reader once, as the bar. */
-function Bar({ done, of, label, testID }: { done: number; of: number; label: string; testID?: string }): React.JSX.Element {
+/**
+ * A slim bar of progress with its words, read to a screen reader once, as the bar. `centred` puts the words above a
+ * short bar in the middle, as the seed shop's first week sits under its own header.
+ */
+export function ProgressBar({
+  done,
+  of,
+  label,
+  centred = false,
+  testID,
+}: {
+  done: number;
+  of: number;
+  label: string;
+  centred?: boolean;
+  testID?: string;
+}): React.JSX.Element {
   const { colors } = useTheme();
   const dir = useDirection();
   const share = of > 0 ? Math.min(1, done / of) : 0;
+  const words = <Text style={[styles.line, centred ? styles.centred : dir.text, { color: colors.textSecondary }]}>{label}</Text>;
   return (
-    <View style={styles.measure} accessible accessibilityRole="progressbar" accessibilityLabel={label} accessibilityValue={{ min: 0, max: of, now: Math.min(done, of) }} testID={testID}>
-      <View style={[styles.bar, { backgroundColor: colors.controlTrack }]}>
+    <View
+      style={[styles.measure, centred && styles.middle]}
+      accessible
+      accessibilityRole="progressbar"
+      accessibilityLabel={label}
+      accessibilityValue={{ min: 0, max: of, now: Math.min(done, of) }}
+      testID={testID}
+    >
+      {centred ? words : null}
+      <View style={[styles.bar, centred && styles.short, { backgroundColor: colors.controlTrack }]}>
         <View style={[styles.barFill, { width: `${share * 100}%`, backgroundColor: colors.success }]} />
       </View>
-      <Text style={[styles.line, dir.text, { color: colors.textSecondary }]}>{label}</Text>
+      {centred ? null : words}
     </View>
   );
 }
@@ -98,7 +125,7 @@ export function GoalsCard({
               <Text style={[styles.line, dir.text, { color: colors.textPrimary }]} testID="garden-goal-visitor">
                 {t('garden.goals.visitor', { name: visitorLabel(t, goals.visitor.kind) })}
               </Text>
-              <Bar
+              <ProgressBar
                 done={goals.visitor.beauty.done}
                 of={goals.visitor.beauty.of}
                 label={t('garden.goals.beauty', { done: number(goals.visitor.beauty.done), of: number(goals.visitor.beauty.of) })}
@@ -120,12 +147,20 @@ export function GoalsCard({
           {season.goal === 'land' ? (
             <>
               <Text style={[styles.line, dir.text, { color: colors.textPrimary }]}>{t('garden.goals.land')}</Text>
-              <Bar done={season.drops.done} of={season.drops.of} label={t('garden.goals.drops', { done: number(season.drops.done), of: number(season.drops.of) })} />
+              <ProgressBar
+                done={season.drops.done}
+                of={season.drops.of}
+                label={t('garden.goals.drops', { done: number(season.drops.done), of: number(season.drops.of) })}
+              />
             </>
           ) : (
             <Text style={[styles.line, dir.text, { color: colors.textPrimary }]}>{t('garden.goals.look', { name: kindNamed(t, season.kind).name, level: number(season.at) })}</Text>
           )}
-          <Bar done={season.gewher.done} of={season.gewher.of} label={t('garden.goals.gems', { done: number(season.gewher.done), of: number(season.gewher.of) })} />
+          <ProgressBar
+            done={season.gewher.done}
+            of={season.gewher.of}
+            label={t('garden.goals.gems', { done: number(season.gewher.done), of: number(season.gewher.of) })}
+          />
         </View>
       ) : null}
       <Text style={[styles.line, dir.text, { color: colors.textSecondary }]}>{t('garden.goals.note')}</Text>
@@ -145,7 +180,7 @@ export function VisitorAlbum({ beauty, number }: { beauty: number; number: (n: n
   return (
     <View style={styles.album} testID="garden-album">
       <View style={[styles.beauty, { flexDirection: dir.row }]}>
-        <Icon name="sparkle" size={18} color={colors.gold} />
+        <Icon name="flower" size={18} color={colors.gold} />
         <Text style={[styles.title, { color: colors.textPrimary }]} testID="garden-album-beauty">
           {t('garden.album.beauty', { count: number(beauty) })}
         </Text>
@@ -207,6 +242,9 @@ const styles = StyleSheet.create({
   tick: { width: TICK, height: TICK, borderRadius: TICK / 2, alignItems: 'center', justifyContent: 'center' },
   measure: { gap: spacing.xs },
   bar: { height: 8, borderRadius: radii.pill, overflow: 'hidden' },
+  middle: { alignItems: 'center' },
+  centred: { textAlign: 'center' },
+  short: { width: SHORT_BAR, maxWidth: '100%' },
   barFill: { height: '100%', borderRadius: radii.pill },
   album: { gap: spacing.md },
   beauty: { alignItems: 'center', justifyContent: 'center', gap: spacing.xs },

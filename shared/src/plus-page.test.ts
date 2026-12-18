@@ -15,7 +15,7 @@ import {
   plusPitch,
   plusTrialReminderDay,
 } from './plus.js';
-import { PLUS_HERO_VIEW, plusHeroFigure, plusHeroSky, plusHeroSparkles } from './art/plus-hero.js';
+import { PLUS_HERO_VIEW, plusHeroFigure, plusHeroSky } from './art/plus-hero.js';
 
 const plan = (id: string) => PLUS_PLANS.find((p) => p.id === id)!;
 
@@ -94,7 +94,7 @@ describe('the Hevalo+ plans', () => {
 });
 
 describe('the Hevalo+ picture', () => {
-  const layers = [plusHeroSky(), plusHeroSky({ dark: true }), plusHeroFigure(), plusHeroSparkles(), plusHeroSparkles({ dark: true })];
+  const layers = [plusHeroSky(), plusHeroSky({ dark: true }), plusHeroFigure()];
 
   it('draws every layer on the one frame, so the apps can stack them', () => {
     for (const svg of layers) expect(svg).toContain(`viewBox="0 0 ${PLUS_HERO_VIEW.w} ${PLUS_HERO_VIEW.h}"`);

@@ -13,6 +13,8 @@
  *   ui.css's `.btn-plus` rules and `.btn-plus` only in components/PlusButton.tsx, `PLUS_STYLE` only in
  *   theme/PlusButton.tsx) and on the royal set its members wear (`.is-plus` and `.is-royal` rules; the phone's tag and
  *   picker). The reward gold (`--gold`, `colors.gold`) stays free for whatever is earned.
+ * - No sparkles: no four-pointed sparkle glyph anywhere in the interface; a row or a moment takes the icon that says
+ *   what it is (a sticker people send each other keeps its name).
  *
  * Drawings keep their own type and colour: a letter's paper scales its writing with the sheet, the road's units wear
  * their own colours, and the phone's welcome sets its own type over the evening sky. Those files are listed below with why. Runs inside `npm run lint` for the website (`web`)
@@ -57,6 +59,13 @@ function huedColours(src) {
   }
   return out;
 }
+/** A sparkle glyph, by its component or its icon name; reads as decoration rather than meaning. */
+const SPARKLE = /\bSparkle(?:Icon|s)?\b|(['"])sparkle\1/g;
+/** The stickers people send each other: one of them is called the sparkle, and what was sent keeps its name. */
+const STICKER_FILES = new Set(['letters/Stickers.tsx', 'letters/StickerArt.tsx']);
+/** Words, not glyphs: the language catalogues name that sticker too. */
+const WORDS = (name) => name.startsWith('i18n/');
+
 /** A second colour beside the accent, or a colour theme to switch, in either app. */
 const SECOND = /--secondary\b|--secondary-[a-z]+|data-palette|dataset\.palette|\bsecondaryText\b|\btextOnSecondary\b|\bcolors\.secondary\b/g;
 
@@ -181,8 +190,15 @@ if (app === 'web') {
   }
 }
 
+for (const f of files(SRC, (n) => /\.tsx?$/.test(n) && !/\.test\.tsx?$/.test(n))) {
+  const name = rel(f);
+  if (STICKER_FILES.has(name) || WORDS(name)) continue;
+  const src = code(readFileSync(f, 'utf8'));
+  for (const m of src.matchAll(SPARKLE)) wrong.push(`${name}:${lineOf(src, m.index)} a sparkle glyph: ${m[0]}`);
+}
+
 if (wrong.length) {
-  console.error(`design rules: ${wrong.length} place(s) break one face, two sizes, or the base, one accent, gold for rewards and Hevalo+:\n  ${wrong.join('\n  ')}`);
+  console.error(`design rules: ${wrong.length} place(s) break one face, two sizes, the base, one accent, gold for rewards and Hevalo+, or no sparkles:\n  ${wrong.join('\n  ')}`);
   process.exit(1);
 }
-console.log('design rules: one face, two sizes, and the base, one accent, gold for rewards and Hevalo+.');
+console.log('design rules: one face, two sizes, the base, one accent, gold for rewards and Hevalo+, and no sparkles.');

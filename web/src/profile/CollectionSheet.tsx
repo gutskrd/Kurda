@@ -30,7 +30,7 @@ import { Avatar } from '../components/Avatar';
 import { ErrorState } from '../components/states';
 import { Skeleton } from '../components/Skeleton';
 import { CountWords, useCountFit, useCountForms } from '../components/Count';
-import { CheckIcon, ChevronIcon, GiftIcon, SparkleIcon } from '../components/icons';
+import { CheckIcon, ChevronIcon, GiftIcon, UsersIcon } from '../components/icons';
 import { SegmentedChoice } from '../shop/ItemBrowser';
 import { ItemPicture } from '../shop/ItemPicture';
 import { GiftLoopArt } from '../gifts/GiftLoop';
@@ -444,7 +444,7 @@ function BadgeStep({ badge, view }: { badge: ProfileBadge | null; view: BadgeVie
         )}
         {rarity != null && (
           <li>
-            <SparkleIcon size={15} />
+            <UsersIcon size={15} />
             {t('badges.rarity', { percent: formatRarity(rarity) })}
           </li>
         )}

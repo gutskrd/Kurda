@@ -1,6 +1,6 @@
 /**
- * The royal velvet's living round (Hevalo+'s background, `plus-qedife.webp`): light runs over the gold stags, the
- * stars glint in turn and a little gold dust rises. Each part is a small picture laid over the still on the picture's
+ * The royal velvet's living round (Hevalo+'s background, `plus-qedife.webp`): light runs over the gold stags and a
+ * little gold dust rises. Each part is a small picture laid over the still on the picture's
  * own 1280 × 720 grid and played on transform and opacity alone, as a gift's round is (gift-loop.ts), so nothing is
  * drawn again. Every part starts and ends the round unseen, so the still is its first frame and an app can swap one
  * for the other unseen; Reduce Motion keeps the still. The parts are drawn by scripts/generate-royal-loop.mjs.
@@ -20,13 +20,6 @@ export const ROYAL_SHEEN_BOX: GiftLoopBox = [512, 252, 256, 200];
 /** How many steps the light takes across the stags; each is a picture of the stags lit where the light then is. */
 export const ROYAL_SHEEN_STEPS = 9;
 
-/** The stars' middles and sizes on the still: the great star between the heads, and one over each back. */
-export const ROYAL_STARS = {
-  great: { at: [640, 286.5], r: 19.5 },
-  left: { at: [621.7, 268.1], r: 6.1 },
-  right: { at: [658.3, 268.1], r: 6.1 },
-} as const;
-
 /** Where each mote of gold dust is born, near the stags, and how far it drifts aside as it rises. */
 export const ROYAL_MOTES: ReadonlyArray<{ at: readonly [number, number]; size: number; drift: number; born: number }> = [
   { at: [556, 418], size: 10, drift: 6, born: 400 },
@@ -45,17 +38,6 @@ function around([x, y]: readonly [number, number], size: number): GiftLoopBox {
   return [Math.round(x - size / 2), Math.round(y - size / 2), size, size];
 }
 
-/** A star's flare: it opens and turns a little as it comes up, holds, and closes as it goes. */
-function glint(at: readonly [number, number], size: number, when: number, peak: number): GiftLoopPlan {
-  const beats: GiftLoopBeat[] = [
-    [when, { o: 0, sx: 0.4, sy: 0.4, rot: -14 }, 'linear'],
-    [when + 280, { o: peak, sx: 1, sy: 1, rot: 0 }, 'out'],
-    [when + 420, {}, 'linear'],
-    [when + 1250, { o: 0, sx: 0.7, sy: 0.7, rot: 12 }, 'inOut'],
-  ];
-  return { box: around(at, size), origin: [at[0], at[1]], from: { o: 0, sx: 0.4, sy: 0.4, rot: -14 }, beats };
-}
-
 /** A mote of gold dust: it brightens as it leaves the cloth, rises, swaying, and fades before it is gone. */
 function mote({ at, size, drift, born }: (typeof ROYAL_MOTES)[number]): GiftLoopPlan {
   const beats: GiftLoopBeat[] = [
@@ -70,15 +52,9 @@ function mote({ at, size, drift, born }: (typeof ROYAL_MOTES)[number]): GiftLoop
 /** Each step of the light's pass, by name. */
 export const ROYAL_SHEEN_NAMES: readonly string[] = Array.from({ length: ROYAL_SHEEN_STEPS }, (_, i) => `sheen${i}`);
 
-/**
- * The round: the light crosses the stags from left to right early on, the great star flares as it passes, the small
- * stars answer later in turn, and the dust rises all the while.
- */
+/** The round: the light crosses the stags from left to right early on, and the dust rises all the while. */
 export const ROYAL_LOOP: GiftLoop = giftLoop(ROUND, () => ({
   ...giftLoopSweepLayers(ROYAL_SHEEN_NAMES, ROYAL_SHEEN_NAMES.map(() => ROYAL_SHEEN_BOX), 500, 2200),
-  glint: glint(ROYAL_STARS.great.at, 96, 1450, 1),
-  glintLeft: glint(ROYAL_STARS.left.at, 40, 4300, 0.85),
-  glintRight: glint(ROYAL_STARS.right.at, 40, 7400, 0.85),
   ...Object.fromEntries(ROYAL_MOTES.map((m, i) => [`mote${i}`, mote(m)])),
 }));
 

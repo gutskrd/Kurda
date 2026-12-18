@@ -397,7 +397,7 @@ function Locked(): React.JSX.Element {
   const n = (v: number): string => formatNumber(v, locale);
   const points: { icon: IconName; text: string }[] = [
     { icon: 'coin', text: t('vault.locked.cap', { cap: n(VAULT_MONTHLY_ZER) }) },
-    { icon: 'sparkle', text: t('vault.locked.rate', { percent: percent(VAULT_SELL_RATE, locale) }) },
+    { icon: 'coin', text: t('vault.locked.rate', { percent: percent(VAULT_SELL_RATE, locale) }) },
     { icon: 'calendar', text: t('vault.locked.hold', { days: n(VAULT_HOLD_DAYS) }) },
   ];
   return (

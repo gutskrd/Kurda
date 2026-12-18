@@ -3,11 +3,11 @@
  * (plus-medal.ts). A month is the medallion standing on its edge, tied at the top with a teal satin bow; a year is the
  * same medallion larger, set round with twelve beads of turquoise and coral, one for each month, resting upright on a
  * red velvet cushion with gold piping and tassels. Each lives as the gifts do (gift-loop.ts): light runs across the
- * gold, a sparkle comes and goes, the ribbon or the tassels sway, and the round's first frame is the still picture.
+ * gold, the ribbon or the tassels sway, and the round's first frame is the still picture.
  */
 import { layer } from './gift-canvas.js';
 import { GiftCanvas } from './gift-canvas.js';
-import { GIFT_LOOP_SCALE, giftLoop, giftLoopSweepLayers, type GiftLoop, type GiftLoopBeat, type GiftLoopBox, type GiftLoopPlan } from './gift-loop.js';
+import { GIFT_LOOP_SCALE, giftLoop, giftLoopSweepLayers, type GiftLoop, type GiftLoopBox, type GiftLoopPlan } from './gift-loop.js';
 import { PLUS_GOLD, lobeTip, paintMedal, type MedalPlace } from './plus-medal.js';
 import { checkSize, prefixFor, seeded, type Pt } from './svg.js';
 import {
@@ -62,18 +62,6 @@ const KNOT: Pt = [57, 22];
 
 // ─────────────────────────────────────────────────────────────── the rounds
 
-/** A sparkle coming out at `at`, turning a little as it brightens, and gone again well before the round ends. */
-function twinkle(box: GiftLoopBox, origin: Pt, at: number, ms: number, peak = 1): GiftLoopPlan {
-  const beats: GiftLoopBeat[] = [
-    [at, { o: 0, sx: 0.4, sy: 0.4, rot: -14 }, 'linear'],
-    [at + 380, { o: peak, sx: 1, sy: 1, rot: 0 }, 'out'],
-    [at + 560, { o: peak }, 'linear'],
-    [at + 1200, { o: 0, sx: 0.5, sy: 0.5, rot: 16 }, 'inOut'],
-    [ms, { sx: 0.4, sy: 0.4, rot: -14 }, 'linear'],
-  ];
-  return { box, origin, from: { o: 0, sx: 0.4, sy: 0.4, rot: -14 }, beats };
-}
-
 /** A gentle swing to either side about `origin` and back, once a round, starting at rest. */
 function sway(box: GiftLoopBox, origin: Pt, deg: number, phase = 0): GiftLoopPlan {
   return { box, origin, samples: 48, motion: (t) => ({ rot: deg * (Math.sin(Math.PI * 2 * (t + phase)) - Math.sin(Math.PI * 2 * phase)) }) };
@@ -96,45 +84,30 @@ const SHINES = ['shine1', 'shine2', 'shine3', 'shine4', 'shine5'] as const;
 const MONTH_MS = 4800;
 const YEAR_MS = 5400;
 
-/** The month: light runs over the gold, the bow's tails stir, and a sparkle comes out over its shoulder. */
+/** The month: light runs over the gold, and the bow's tails stir. */
 const MONTH_LOOP = giftLoop(MONTH_MS, {
   ...giftLoopSweepLayers(SHINES, SHINES.map(() => faceBox(MONTH_MEDAL)), 500, 1500),
   tails: sway([30, 17, 56, 36], KNOT, 2.4),
   bow: { box: [30, 7, 54, 25] },
-  spark: twinkle([80, 22, 14, 14], [87, 29], 2500, MONTH_MS),
 });
 
 /** Where the year's tassels hang from: the cushion's two near corners. */
 const TASSELS: readonly Pt[] = [[14.6, 96], [105.4, 96]];
 const TASSEL_BOX: Readonly<Record<'left' | 'right', GiftLoopBox>> = { left: [7, 93, 14, 19], right: [99, 93, 14, 19] };
 
-/** Where the year's sparkles come out: over three of its beads. */
-const YEAR_GLINTS: readonly Pt[] = [lobeTip(YEAR_MEDAL, 10, 0.9), lobeTip(YEAR_MEDAL, 2, 0.9), lobeTip(YEAR_MEDAL, 0, 0.9)];
-const glintBox = ([x, y]: Pt): GiftLoopBox => [Math.round(x) - 7, Math.round(y) - 7, 14, 14];
-
-/** The year: light runs over the gold, the tassels swing, and sparkles come out over its beads in turn. */
+/** The year: light runs over the gold, and the tassels swing. */
 const YEAR_LOOP = giftLoop(YEAR_MS, {
   cushion: { box: [10, 72, 100, 42] },
   medal: { box: [28, 14, 66, 74] },
   ...giftLoopSweepLayers(SHINES, SHINES.map(() => faceBox(YEAR_MEDAL)), 700, 1600),
   tasselLeft: sway(TASSEL_BOX.left, TASSELS[0]!, 4, 0),
   tasselRight: sway(TASSEL_BOX.right, TASSELS[1]!, 4, 0.3),
-  glint1: twinkle(glintBox(YEAR_GLINTS[0]!), YEAR_GLINTS[0]!, 2700, YEAR_MS),
-  glint2: twinkle(glintBox(YEAR_GLINTS[1]!), YEAR_GLINTS[1]!, 3300, YEAR_MS, 0.9),
-  glint3: twinkle(glintBox(YEAR_GLINTS[2]!), YEAR_GLINTS[2]!, 4000, YEAR_MS, 0.85),
 });
 
 /** Each Hevalo+ gift's round, as the gifts' rounds are written. */
 export const PLUS_GIFT_LOOPS: Readonly<Record<PlusGiftTerm, GiftLoop>> = { month: MONTH_LOOP, year: YEAR_LOOP };
 
 // ─────────────────────────────────────────────────────────────── painting
-
-/** A four-pointed sparkle of light: two long strokes crossed and two short ones between, and a bright eye. */
-function sparkle(dr: GiftCanvas, [x, y]: Pt, reach: number, colour = '#fff4cf'): void {
-  paint(dr, touch(x, y, reach * 2, reach * 0.24, 0) + touch(x, y, reach * 2, reach * 0.24, 90), colour);
-  paint(dr, touch(x, y, reach * 1.1, reach * 0.16, 45) + touch(x, y, reach * 1.1, reach * 0.16, -45), colour, 0.65);
-  paint(dr, ellipse(x, y, reach * 0.28, reach * 0.28), '#ffffff');
-}
 
 /** A shine: a soft diagonal band of light laid on the medallion's face, kept to it. */
 function shine(dr: GiftCanvas, face: readonly Pt[], [x, y]: Pt, r: number): void {
@@ -224,7 +197,6 @@ function paintMonth(dr: GiftCanvas, rnd: Rnd): void {
     side(dr, knot, 0.7, 0.6, SATIN.light);
     paint(dr, brush([[KNOT[0] - 1.6, KNOT[1] - 2.2], [KNOT[0] - 0.4, KNOT[1]], [KNOT[0] - 1.2, KNOT[1] + 2.4]], 0.7, rnd), SATIN_DEEP, 0.6);
   });
-  layer(dr, 'spark', () => sparkle(dr, [87, 29], 5));
 }
 
 /** The year: a cushion of red velvet piped in gold, and on it the medallion set with twelve beads. */
@@ -314,7 +286,6 @@ function paintYear(dr: GiftCanvas, rnd: Rnd): void {
       paint(dr, brush([[x + dir * 0.3 - 1, y + 7.4], [x + dir * 0.3 - 1.1, y + 11]], 0.7, rnd), PLUS_GOLD.light, 0.8);
     });
   });
-  YEAR_GLINTS.forEach((p, i) => layer(dr, `glint${i + 1}`, () => sparkle(dr, p, 4.6)));
 }
 
 const PAINTERS: Readonly<Record<PlusGiftTerm, (dr: GiftCanvas, rnd: Rnd) => void>> = { month: paintMonth, year: paintYear };

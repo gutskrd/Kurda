@@ -106,7 +106,7 @@ import {
   CHEST_HOP_RAYS_REACH,
   CHEST_HOP_SEAM,
   CHEST_HOP_SHADOW,
-  CHEST_HOP_SPARKLE,
+  CHEST_HOP_COINS,
   CHEST_KNOCK,
   CHEST_KNOCK_LIFT,
   CHEST_KNOCK_MS,
@@ -118,8 +118,6 @@ import {
   CHEST_MOTE_MS,
   CHEST_OPEN_TOP,
   CHEST_TINTS,
-  CHEST_TWINKLES,
-  CHEST_TWINKLE_MS,
   chestDrawing,
   chestGlint,
   chestHopAt,
@@ -130,7 +128,6 @@ import {
   chestLidRise,
   chestMote,
   chestSvg,
-  chestTwinkle,
   type ChestHopCurve,
   type ChestLayerId,
   type ChestPose,
@@ -972,7 +969,7 @@ describe('the currency', () => {
     expect(coinSvg({ size: 64 })).toContain('<title');
   });
 
-  it('keeps the fine lines and the sparkle for the sizes with room for them', () => {
+  it('keeps the fine lines for the sizes with room for them', () => {
     const paths = (svg: string): number => (svg.match(/<path/g) ?? []).length;
     expect(paths(coinSvg({ size: 15 }))).toBeLessThan(paths(coinSvg({ size: 26 })));
     expect(paths(coinSvg({ size: 26 }))).toBeLessThan(paths(coinSvg({ size: 64 })));
@@ -1403,7 +1400,7 @@ describe('the chest', () => {
   });
 
   it('is drawn as the layers the apps move, back to front, each standing alone in its own box', () => {
-    expect(CHEST_LAYERS).toEqual(['shadow', 'bloom', 'lidOpen', 'rays', 'body', 'light', 'lock', 'glint', 'lid', 'seam', 'sparkle']);
+    expect(CHEST_LAYERS).toEqual(['shadow', 'bloom', 'lidOpen', 'rays', 'body', 'light', 'lock', 'glint', 'lid', 'seam', 'coins']);
     const drawing = chestDrawing('rare');
     expect(Object.keys(drawing.layers)).toEqual([...CHEST_LAYERS]);
     const holder = new Map<string, ChestLayerId>();
@@ -1444,27 +1441,13 @@ describe('the chest', () => {
     expect(drawing.box).toEqual(CHEST_BOX);
   });
 
-  it('draws each twinkling star and rising mote on its own, centred in its box so it flares about its middle', () => {
+  it('draws each rising mote on its own, centred in its box so it grows about its middle', () => {
     // a layer carries its own defs: every reference in it points inside it
     const refsResolve = (svg: string): boolean => {
       const ids = new Set([...svg.matchAll(/id="([^"]+)"/g)].map((m) => m[1]));
       return [...svg.matchAll(/url\(#([^)]*)\)/g)].every((m) => ids.has(m[1]));
     };
-    expect(CHEST_TWINKLES.length).toBeGreaterThanOrEqual(5);
     expect(CHEST_MOTES.length).toBeGreaterThanOrEqual(4);
-    const holder = new Set<string>();
-    CHEST_TWINKLES.forEach((t, i) => {
-      const layer = chestTwinkle(i);
-      expect(layer.id).toBe('twinkle');
-      expect([layer.box.x + layer.box.w / 2, layer.box.y + layer.box.h / 2]).toEqual([...t.at]);
-      expect(t.delay).toBeGreaterThanOrEqual(0);
-      expect(t.delay).toBeLessThan(1);
-      expect(refsResolve(chestLayerSvg(layer))).toBe(true);
-      for (const [, id] of chestLayerSvg(layer).matchAll(/id="([^"]+)"/g)) {
-        expect(holder.has(id ?? ''), `${id}`).toBe(false);
-        holder.add(id ?? '');
-      }
-    });
     CHEST_MOTES.forEach((m, i) => {
       const layer = chestMote(i);
       expect(layer.id).toBe('mote');
@@ -1474,13 +1457,10 @@ describe('the chest', () => {
       expect(m.rise).toBeGreaterThan(0);
       expect(refsResolve(chestLayerSvg(layer))).toBe(true);
     });
-    // two chests on one page keep their glints and motes apart
-    for (const make of [chestTwinkle, chestMote]) {
-      const ids = (prefix: string): string[] => [...chestLayerSvg(make(0, { idPrefix: prefix })).matchAll(/id="([^"]+)"/g)].map((m) => m[1] ?? '');
-      const a = ids('a');
-      for (const id of ids('b')) expect(a).not.toContain(id);
-    }
-    expect(() => chestTwinkle(CHEST_TWINKLES.length)).toThrow(RangeError);
+    // two chests on one page keep their motes apart
+    const ids = (prefix: string): string[] => [...chestLayerSvg(chestMote(0, { idPrefix: prefix })).matchAll(/id="([^"]+)"/g)].map((m) => m[1] ?? '');
+    const a = ids('a');
+    for (const id of ids('b')) expect(a).not.toContain(id);
     expect(() => chestMote(-1)).toThrow(RangeError);
   });
 
@@ -1584,7 +1564,7 @@ describe('the chest’s hop', () => {
     expect(ordered(CHEST_HOP.map((f) => f.at))).toBe(true);
     expect(CHEST_HOP[0]).toEqual({ at: 0, rise: 0, wide: 1, tall: 1, tilt: 0 });
     expect(CHEST_HOP[CHEST_HOP.length - 1]).toEqual({ at: 1, rise: 0, wide: 1, tall: 1, tilt: 0 });
-    for (const curve of [CHEST_HOP_LID, CHEST_HOP_LIGHT, CHEST_HOP_SHADOW, CHEST_HOP_SPARKLE, CHEST_HOP_RAYS, CHEST_HOP_RAYS_REACH, CHEST_HOP_BLOOM, CHEST_HOP_BLOOM_SIZE]) {
+    for (const curve of [CHEST_HOP_LID, CHEST_HOP_LIGHT, CHEST_HOP_SHADOW, CHEST_HOP_COINS, CHEST_HOP_RAYS, CHEST_HOP_RAYS_REACH, CHEST_HOP_BLOOM, CHEST_HOP_BLOOM_SIZE]) {
       expect(ordered(shares(curve))).toBe(true);
       expect(curve[0]?.[0]).toBe(0);
       expect(curve[curve.length - 1]?.[0]).toBe(1);
@@ -1618,12 +1598,12 @@ describe('the chest’s hop', () => {
     expect(chestHopAt(CHEST_HOP_LID, CHEST_HOP_LAND)).toBeGreaterThanOrEqual(1);
     expect(Math.max(...CHEST_HOP_LID.map(([, v]) => v))).toBeGreaterThan(1);
     expect(chestHopAt(CHEST_HOP_LID, 1)).toBe(1);
-    // the light comes with the lid, the stars with the landing
+    // the light comes with the lid, the thrown gold with the landing
     expect(chestHopAt(CHEST_HOP_LIGHT, crouchEnd.at)).toBe(0);
     expect(chestHopAt(CHEST_HOP_LIGHT, 1)).toBe(1);
-    expect(chestHopAt(CHEST_HOP_SPARKLE, top.at)).toBe(0);
-    expect(chestHopAt(CHEST_HOP_SPARKLE, CHEST_HOP_LAND)).toBeGreaterThan(0);
-    expect(chestHopAt(CHEST_HOP_SPARKLE, 1)).toBe(1);
+    expect(chestHopAt(CHEST_HOP_COINS, top.at)).toBe(0);
+    expect(chestHopAt(CHEST_HOP_COINS, CHEST_HOP_LAND)).toBeGreaterThan(0);
+    expect(chestHopAt(CHEST_HOP_COINS, 1)).toBe(1);
     // the shadow is smallest under the chest in the air and pressed wide as it lands
     expect(chestHopAt(CHEST_HOP_SHADOW, top.at)).toBeLessThan(1);
     expect(chestHopAt(CHEST_HOP_SHADOW, CHEST_HOP_LAND)).toBeGreaterThan(1);
@@ -1651,7 +1631,6 @@ describe('the chest’s hop', () => {
     expect(chestHopAt(CHEST_HOP_RAYS, 1)).toBe(1);
     expect(chestHopAt(CHEST_HOP_BLOOM, 1)).toBeGreaterThan(0.5);
     expect(chestHopAt(CHEST_HOP_BLOOM, 1)).toBeLessThan(1);
-    expect(CHEST_TWINKLE_MS).toBeGreaterThan(CHEST_HOP_MS);
     expect(CHEST_MOTE_MS).toBeGreaterThan(CHEST_HOP_MS);
   });
 

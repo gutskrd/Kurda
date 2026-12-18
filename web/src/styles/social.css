@@ -1345,7 +1345,7 @@ button.gift-bubble:active {
   display: none;
 }
 
-/* The light behind a gift: its glow, the rays and the sparkles, in the gift's colour (`--glow`). The rays turn by a
+/* The light behind a gift: its glow and the rays, in the gift's colour (`--glow`). The rays turn by a
    transform, and come up to full as the gift is out (`is-lit`). */
 .gift-light {
   /* as wide as the gift's halo, never wider than the screen it is on */
@@ -1395,30 +1395,6 @@ button.gift-bubble:active {
     rotate: 360deg;
   }
 }
-.gift-light-sparkle {
-  position: absolute;
-  z-index: 1;
-  translate: -50% -50%;
-  background: color-mix(in srgb, var(--glow) 35%, #fff);
-  clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%);
-  opacity: 0;
-  pointer-events: none;
-  animation: gift-sparkle var(--sparkle-ms) ease-in-out infinite;
-}
-@keyframes gift-sparkle {
-  0% {
-    opacity: 0;
-    transform: translateY(0) scale(0.5);
-  }
-  30% {
-    opacity: 1;
-    transform: translateY(calc(var(--rise) * 0.3)) scale(1);
-  }
-  100% {
-    opacity: 0;
-    transform: translateY(var(--rise)) scale(0.6);
-  }
-}
 .gift-light-art {
   position: relative;
   z-index: 2;
@@ -1428,13 +1404,9 @@ button.gift-bubble:active {
 }
 /* still: the light is there, and nothing moves */
 .gift-light.is-still .gift-light-rays,
-.gift-light.is-still .gift-light-glow,
-.gift-light.is-still .gift-light-sparkle {
+.gift-light.is-still .gift-light-glow {
   animation: none;
   transition: none;
-}
-.gift-light.is-still .gift-light-sparkle {
-  opacity: 0.8;
 }
 .gift-skip {
   min-width: 48px;
@@ -1953,10 +1925,6 @@ button.gift-bubble:active {
   .gift-sent-art {
     animation: none !important;
     transition: none !important;
-  }
-  .gift-light-sparkle {
-    animation: none !important;
-    opacity: 0.8;
   }
   .gift-moment-words {
     animation: gift-fade var(--dur) var(--ease-out) !important;

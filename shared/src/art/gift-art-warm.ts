@@ -418,7 +418,7 @@ const APPLE_HOLLOW: Pt = [58.2, 42.6];
 /** Where the apple rests on the table, which it rocks about (gift-loop-warm.ts), and where its stalk leaves it. */
 export const SEV_FOOT: Pt = [60, 98.6];
 export const SEV_STALK: Pt = [57.7, 31.5];
-/** The glint on its skin, where the window shines on it. */
+/** The shine on its skin, where the window is brightest on it. */
 export const SEV_GLINT: Pt = [39, 56.4];
 
 export function sev(dr: Drawing, rnd: Rnd): void {
@@ -430,21 +430,20 @@ export function sev(dr: Drawing, rnd: Rnd): void {
     appleStalk(dr, rnd, 'stalk');
     dr.add('</g>');
   });
-  // the leaf, which flutters a little as it rocks, and the glint that comes and goes on its skin
+  // the leaf, which flutters a little as it rocks, and the shine that comes and goes on its skin
   layer(dr, 'leaves', () => {
     dr.add('<g transform="rotate(-4 58 70)">');
     leaf(dr, rnd, [60.4, 31.8], [87.6, 21.4], 13, APPLE_LEAF, { bend: -0.12, teeth: 0.02, rib: '#c4dea0' });
     paint(dr, brush([[66.4, 27.4], [75, 23.6], [83.4, 21.6]], 1.3, rnd, { start: 0.2, end: 0.1, peak: 0.45 }), '#ffffff', 0.4);
     dr.add('</g>');
   });
-  layer(dr, 'glint', () => sparkle(dr, SEV_GLINT));
+  layer(dr, 'glint', () => shineSpot(dr, SEV_GLINT));
 }
 
-/** A star of light where the shine on a skin is brightest. */
-function sparkle(dr: Drawing, [x, y]: Pt): void {
-  paint(dr, touch(x, y, 8.4, 0.85, 0) + touch(x, y, 8.4, 0.85, 90), '#fff7ec');
-  paint(dr, touch(x, y, 4, 0.55, 45) + touch(x, y, 4, 0.55, -45), '#fff7ec', 0.75);
-  paint(dr, ellipse(x, y, 1.1, 1.1), '#ffffff');
+/** The shine on a skin where it is brightest: a soft round bloom of light with a bright middle. */
+function shineSpot(dr: Drawing, [x, y]: Pt): void {
+  paint(dr, ellipse(x, y, 3.4, 2.8), '#fff7ec', 0.45);
+  paint(dr, ellipse(x, y, 1.5, 1.2), '#ffffff', 0.9);
 }
 
 /**
@@ -690,7 +689,7 @@ export function sevMexek(dr: Drawing, rnd: Rnd): void {
   }
   appleStalk(dr, rnd, 'clove');
   dr.add('</g>');
-  layer(dr, 'glint', () => sparkle(dr, SEV_MEXEK_GLINT));
+  layer(dr, 'glint', () => shineSpot(dr, SEV_MEXEK_GLINT));
 }
 
 /** A clove lying on the table, seen from the side: its stem, the sepals cupped round its head, and its shadow. */

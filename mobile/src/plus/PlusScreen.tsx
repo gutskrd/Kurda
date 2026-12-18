@@ -18,7 +18,6 @@ import {
   plusFirstPlan,
   plusHeroFigure,
   plusHeroSky,
-  plusHeroSparkles,
   plusPerkOrder,
   plusPitch,
   type PlusFrom,
@@ -274,7 +273,7 @@ function PlusPage({
     offline: { icon: 'download', text: t('plus.perk.offline', { count: count(OFFLINE_MAX_UNITS) }) },
     box: { icon: 'gift', text: t('plus.perk.boxValue', { gifts: count(MEMBERS_BOX_FREE_GIFTS), zer: count(MEMBERS_BOX_ZER), value: zerValue(MEMBERS_BOX_ZER) }) },
     royal: { icon: 'palette', text: t('plus.perk.royal') },
-    earn: { icon: 'sparkle', text: t('plus.perk.earnLessons') },
+    earn: { icon: 'coin', text: t('plus.perk.earnLessons') },
     streak: { icon: 'ice', text: t('plus.perk.busyWeek') },
   };
   // a member is shown the same perks as ways in: each one used somewhere in the app leads there
@@ -549,19 +548,17 @@ function GiftedTime({ time }: { time: PlusGiftTime }): React.JSX.Element {
   );
 }
 
-/** The deer under the sky, floating a little, with sparkles that twinkle; all still under Reduce Motion. */
+/** The deer under the sky, floating a little; still under Reduce Motion. */
 function Hero(): React.JSX.Element {
   const { colors, scheme } = useTheme();
   const dark = scheme === 'dark';
   const reduce = useReducedMotion();
   const alive = useMotionAlive();
   const float = useRef(new Animated.Value(0)).current;
-  const twinkle = useRef(new Animated.Value(0)).current;
-  const art = useMemo(() => ({ sky: plusHeroSky({ dark, idPrefix: 'plus-screen-sky' }), figure: plusHeroFigure({ idPrefix: 'plus-screen-deer' }), sparkles: plusHeroSparkles({ dark }) }), [dark]);
+  const art = useMemo(() => ({ sky: plusHeroSky({ dark, idPrefix: 'plus-screen-sky' }), figure: plusHeroFigure({ idPrefix: 'plus-screen-deer' }) }), [dark]);
   useEffect(() => {
     if (reduce || !alive) {
       float.setValue(0);
-      twinkle.setValue(0);
       return;
     }
     const wave = (value: Animated.Value, ms: number) =>
@@ -571,10 +568,10 @@ function Hero(): React.JSX.Element {
           Animated.timing(value, { toValue: 0, duration: ms, easing: Easing.inOut(Easing.sin), useNativeDriver: true, isInteraction: false }),
         ]),
       );
-    const loops = Animated.parallel([wave(float, 2600), wave(twinkle, 1700)]);
-    loops.start();
-    return () => loops.stop();
-  }, [reduce, alive, float, twinkle]);
+    const loop = wave(float, 2600);
+    loop.start();
+    return () => loop.stop();
+  }, [reduce, alive, float]);
   const layer = (xml: string) => <SvgXml xml={xml} width="100%" height="100%" />;
   return (
     <View style={styles.hero} accessible={false} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
@@ -582,7 +579,6 @@ function Hero(): React.JSX.Element {
       <Animated.View style={[StyleSheet.absoluteFill, { transform: [{ translateY: float.interpolate({ inputRange: [0, 1], outputRange: [0, -3] }) }] }]}>
         {layer(art.figure)}
       </Animated.View>
-      <Animated.View style={[StyleSheet.absoluteFill, { opacity: twinkle.interpolate({ inputRange: [0, 1], outputRange: [1, 0.45] }) }]}>{layer(art.sparkles)}</Animated.View>
       {/* The picture melts into the page instead of ending at an edge. */}
       <LinearGradient colors={[`${colors.background}00`, colors.background]} style={styles.heroFade} pointerEvents="none" />
     </View>

@@ -149,9 +149,11 @@ export function KindChips<K extends string>({
   );
 }
 
-/** The options beside the kinds — the order and the switches — in one row that scrolls if it must. */
-export function OptionRow({ children, inset }: { children: ReactNode; inset?: number }): React.JSX.Element {
-  return <ChipRow inset={inset}>{children}</ChipRow>;
+/** The options beside the kinds — the order and the switches — in a row that wraps if it must. */
+export function OptionRow({ children, inset = 0 }: { children: ReactNode; inset?: number }): React.JSX.Element {
+  const dir = useDirection();
+  // A few options wrap onto a second line rather than scroll, so none is ever cut off at the screen's edge.
+  return <View style={[styles.options, { flexDirection: dir.row, paddingHorizontal: inset }]}>{children}</View>;
 }
 
 /** A switch that narrows the list ("Within my Zêr"), drawn as a chip with a box that fills with a tick. */
@@ -273,14 +275,14 @@ export function KindHeading({ kind, count, style }: { kind: ItemCategory; count:
   );
 }
 
-/** The glyph an item without a picture of its own is drawn with. */
-const KIND_GLYPH: Record<ItemCategory, IconName> = {
+/** The glyph an item without a picture of its own is drawn with: its kind's glyph, as on the Shop's tabs. */
+export const KIND_GLYPH: Record<ItemCategory, IconName> = {
   background: 'image',
   icon: 'star',
-  frame: 'crown',
+  frame: 'frame-corners',
   tag: 'tag',
   sticker: 'gift',
-  other: 'star',
+  other: 'tiles',
 };
 
 /**
@@ -341,6 +343,7 @@ export function ItemArt({
 
 const styles = StyleSheet.create({
   chipRow: { gap: spacing.sm, flexGrow: 1 },
+  options: { flexWrap: 'wrap', gap: spacing.sm },
   chip: {
     minHeight: MIN_TOUCH_TARGET,
     borderRadius: radii.pill,

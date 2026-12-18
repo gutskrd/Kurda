@@ -9,21 +9,21 @@ const TAU = Math.PI * 2;
 const breath = (t: number): number => 0.5 - 0.5 * Math.cos(TAU * t);
 
 /**
- * A star's sparkle coming out at `at` and going: it grows and turns a little as it brightens, and is gone again well
- * before the round ends, where it is set back unseen.
+ * A star brightening at `at` and fading: its glow grows as it comes, and is gone again well before the round ends,
+ * where it is set back unseen.
  */
 function twinkle(box: GiftLoopPlan['box'], origin: readonly [number, number], at: number, ms: number, peak = 1): GiftLoopPlan {
   const beats: GiftLoopBeat[] = [
-    [at, { o: 0, sx: 0.4, sy: 0.4, rot: -12 }, 'linear'],
-    [at + 420, { o: peak, sx: 1, sy: 1, rot: 0 }, 'out'],
+    [at, { o: 0, sx: 0.4, sy: 0.4 }, 'linear'],
+    [at + 420, { o: peak, sx: 1, sy: 1 }, 'out'],
     [at + 620, { o: peak }, 'linear'],
-    [at + 1400, { o: 0, sx: 0.55, sy: 0.55, rot: 14 }, 'inOut'],
-    [ms, { sx: 0.4, sy: 0.4, rot: -12 }, 'linear'],
+    [at + 1400, { o: 0, sx: 0.55, sy: 0.55 }, 'inOut'],
+    [ms, { sx: 0.4, sy: 0.4 }, 'linear'],
   ];
-  return { box, origin, from: { o: 0, sx: 0.4, sy: 0.4, rot: -12 }, beats };
+  return { box, origin, from: { o: 0, sx: 0.4, sy: 0.4 }, beats };
 }
 
-/** A star's glint flaring now and then, mostly low: bright for a moment at `phase` of the round, turning as it does. */
+/** A star brightening now and then, mostly low: bright for a moment at `phase` of the round. */
 function flare(box: GiftLoopPlan['box'], origin: readonly [number, number], phase: number): GiftLoopPlan {
   return {
     box,
@@ -31,7 +31,7 @@ function flare(box: GiftLoopPlan['box'], origin: readonly [number, number], phas
     samples: 60,
     motion: (t) => {
       const c = Math.pow(0.5 + 0.5 * Math.cos(TAU * (t - phase)), 4);
-      return { o: 0.5 + 0.5 * c, sx: 0.7 + 0.35 * c, sy: 0.7 + 0.35 * c, rot: 12 * Math.sin(TAU * (t - phase)) };
+      return { o: 0.5 + 0.5 * c, sx: 0.7 + 0.35 * c, sy: 0.7 + 0.35 * c };
     },
   };
 }
@@ -41,7 +41,7 @@ export const KADIZ_PLANE = { tilt: -26, squash: 0.42 };
 
 /**
  * The galaxy: its disc turns in its own plane, once in a minute and a bit, arms trailing as a spiral's do, the dust
- * lane staying on the near side of its heart, and its four near stars flare each in turn.
+ * lane staying on the near side of its heart, and its four near stars brighten each in turn.
  */
 const kadiz = giftLoop(6000, {
   disc: { box: [12, 30, 93, 60], origin: [60, 60], plane: KADIZ_PLANE, ms: 72000, beats: [[72000, { rot: -360 }, 'linear']] },
@@ -65,10 +65,7 @@ function streak(t: number): { along: number; seen: number; size: number } {
   return { along: -30 + 30 * ((t - 0.42) / 0.58), seen: giftLoopSmooth((t - 0.42) / 0.05), size: 0.25 + 0.75 * giftLoopSmooth((t - 0.42) / 0.14) };
 }
 
-/**
- * The shooting star: it crosses the night head first, its tail behind it, the cross of light at its head flaring as it
- * goes by the place the still shows it, while three far stars twinkle.
- */
+/** The shooting star: it crosses the night head first, its tail behind it, while three far stars twinkle. */
 const sterk = giftLoop(4200, {
   star: {
     box: [33, 31, 49, 43],
@@ -77,17 +74,6 @@ const sterk = giftLoop(4200, {
     motion: (t) => {
       const { along, seen, size } = streak(t);
       return { x: STERK_WAY[0] * along, y: STERK_WAY[1] * along, sx: size, sy: size, o: seen };
-    },
-  },
-  glint: {
-    box: [30, 55, 24, 22],
-    origin: [42, 66],
-    samples: 60,
-    motion: (t) => {
-      const { along } = streak(t);
-      const near = t < 0.5 ? t : t - 1;
-      const flare = Math.exp(-Math.pow(near / 0.07, 2));
-      return { x: STERK_WAY[0] * along, y: STERK_WAY[1] * along, o: flare, sx: 0.6 + 0.5 * flare, sy: 0.6 + 0.5 * flare, rot: 160 * near };
     },
   },
   star1: twinkle([22, 26, 8, 8], [26, 30], 700, 4200, 0.9),

@@ -628,22 +628,6 @@ export function royalSheen(phase) {
   );
 }
 
-/**
- * A star's flare round `at`, reaching `r` from its middle: a long fine cross of light, longer up and down as the star
- * is, a fainter cross between its arms, and a warm glow at its heart.
- */
-export function royalFlare([x, y], r) {
-  const arm = (dx, dy, w) =>
-    `M${n(x - dx)} ${n(y - dy)} Q${n(x + dy * w)} ${n(y - dx * w)} ${n(x + dx)} ${n(y + dy)} Q${n(x - dy * w)} ${n(y + dx * w)} ${n(x - dx)} ${n(y - dy)} Z`;
-  return (
-    `<defs><radialGradient id="heart" gradientUnits="userSpaceOnUse" cx="${n(x)}" cy="${n(y)}" r="${n(r * 0.5)}"><stop offset="0" stop-color="${SHINE.core}" stop-opacity="0.95"/><stop offset="0.35" stop-color="${SHINE.warm}" stop-opacity="0.6"/><stop offset="1" stop-color="${SHINE.glow}" stop-opacity="0"/></radialGradient></defs>` +
-    `<circle cx="${n(x)}" cy="${n(y)}" r="${n(r * 0.5)}" fill="url(#heart)"/>` +
-    `<path d="${arm(0, r, 0.06)} ${arm(r * 0.74, 0, 0.07)}" fill="${SHINE.core}"/>` +
-    `<path d="${arm(r * 0.36, r * 0.36, 0.1)} ${arm(r * 0.36, -r * 0.36, 0.1)}" fill="${SHINE.warm}" fill-opacity="0.55"/>` +
-    `<circle cx="${n(x)}" cy="${n(y)}" r="${n(Math.max(1, r * 0.09))}" fill="#ffffff"/>`
-  );
-}
-
 /** A mote of gold dust round `at`, `r` across its glow: bright at its middle and soft at its edge. */
 export function royalMote([x, y], r) {
   return (

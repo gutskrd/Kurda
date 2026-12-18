@@ -1,6 +1,6 @@
 /**
  * The moment a gift is opened (shared gift-moment.ts): the screen dims, the gift springs in large in the middle on a
- * round glow of its own colour, a ring of light rays turns slowly behind it and light sparkles drift, under "Gift from
+ * round glow of its own colour and a ring of light rays turns slowly behind it, under "Gift from
  * Rojda", with its Kurmancî name and meaning below and Say thanks, Send one back (a known adult's only) and Close (a
  * gift on a post, with no chat to thank in, has Close alone). Its
  * tier sets how strong the light is, and a grand gift keeps its night sky. While the server opens it the wrapped box
@@ -36,7 +36,6 @@ import {
   giftRaysPath,
   giftSeed,
   giftSendTrail,
-  giftSparkles,
   type GiftCard,
   type GiftMomentLook,
   type GiftSendFleck,
@@ -77,7 +76,7 @@ export interface GiftActions {
 const ART: Readonly<Record<GiftTier, number>> = { common: 140, rare: 156, legendary: 156, grand: 172 };
 
 /**
- * The light behind a gift: its glow, the rays turning slowly and the sparkles drifting, all in the gift's colour. `lit`
+ * The light behind a gift: its glow and the rays turning slowly, all in the gift's colour. `lit`
  * brings the rays up to their full strength (the gift is out); `still` keeps everything where it is.
  */
 export function GiftLight({
@@ -101,7 +100,6 @@ export function GiftLight({
 }): React.JSX.Element {
   const gradient = useSvgId('rays');
   const rays = useMemo(() => giftRaysPath(look.rays, look.reach), [look.rays, look.reach]);
-  const sparkles = useMemo(() => giftSparkles(look.sparkles, giftSeed(sku)), [look.sparkles, sku]);
   const glow = colour ?? giftGlow(sku);
   const style = {
     '--glow': glow,
@@ -112,7 +110,6 @@ export function GiftLight({
     '--glow-strength': `${Math.round(look.glow * 100)}%`,
     '--turn': `${look.turnMs}ms`,
     '--rays-in': `${GIFT_MOMENT_MS.raysIn}ms`,
-    '--sparkle-ms': `${GIFT_MOMENT_MS.sparkle}ms`,
   } as CSSProperties;
   return (
     <div className={`gift-light${lit ? ' is-lit' : ''}${still ? ' is-still' : ''}`} style={style}>
@@ -126,23 +123,6 @@ export function GiftLight({
         </defs>
         <path d={rays} fill={`url(#${gradient})`} />
       </svg>
-      {sparkles.map((s, i) => (
-        <span
-          key={i}
-          className="gift-light-sparkle"
-          aria-hidden="true"
-          style={
-            {
-              left: `${50 + s.x * 50}%`,
-              top: `${50 + s.y * 50}%`,
-              width: s.size,
-              height: s.size,
-              '--rise': `${Math.round(s.rise * art * look.halo * -0.5)}px`,
-              animationDelay: `${Math.round(-s.offset * GIFT_MOMENT_MS.sparkle)}ms`,
-            } as CSSProperties
-          }
-        />
-      ))}
       <div className="gift-light-art">{children}</div>
     </div>
   );

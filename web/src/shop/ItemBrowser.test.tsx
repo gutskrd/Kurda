@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { KindPanel, KindTabs, ResultsLine, type KindTab } from './ItemBrowser';
-import { DEFAULT_SHOP_VIEW, readShopView, shopViewFiltered, shopViewSearch } from './useShopView';
+import { DEFAULT_SHOP_PLACE, readShopPlace, shopPlaceFiltered, shopPlaceSearch } from './useShopView';
 
 function Tabs({ start = 'all' as KindTab }): React.JSX.Element {
   const [kind, setKind] = useState<KindTab>(start);
@@ -67,18 +67,30 @@ describe('the results line', () => {
   });
 });
 
-describe('the Shop’s view in the address', () => {
+describe('the Shop’s place in the address', () => {
   it('reads back what it writes, and leaves a plain Shop a plain address', () => {
-    const view = { category: 'icon' as const, query: 'çay', sort: 'price-desc' as const, afford: true, free: false };
-    const search = shopViewSearch(view);
-    expect(search).toBe('kind=icon&q=%C3%A7ay&sort=price-desc&afford=1');
-    expect(readShopView(new URLSearchParams(search))).toEqual(view);
-    expect(shopViewSearch(DEFAULT_SHOP_VIEW)).toBe('');
-    expect(shopViewFiltered(DEFAULT_SHOP_VIEW)).toBe(false);
-    expect(shopViewFiltered({ ...DEFAULT_SHOP_VIEW, free: true })).toBe(true);
+    const place = { view: 'shop' as const, section: 'icon', query: 'çay', sort: 'price-desc' as const, afford: true, free: false };
+    const search = shopPlaceSearch(place);
+    expect(search).toBe('section=icon&q=%C3%A7ay&sort=price-desc&afford=1');
+    expect(readShopPlace(new URLSearchParams(search))).toEqual(place);
+    expect(shopPlaceSearch(DEFAULT_SHOP_PLACE)).toBe('');
+    expect(shopPlaceFiltered(DEFAULT_SHOP_PLACE)).toBe(false);
+    expect(shopPlaceFiltered({ ...DEFAULT_SHOP_PLACE, free: true })).toBe(true);
+  });
+
+  it('keeps only the section and its side for what is yours, and reads an old link’s kind as its section', () => {
+    expect(shopPlaceSearch({ ...DEFAULT_SHOP_PLACE, view: 'yours', section: 'tag', query: 'heval' })).toBe('section=tag&view=yours');
+    expect(shopPlaceSearch({ ...DEFAULT_SHOP_PLACE, view: 'yours' })).toBe('view=yours');
+    expect(readShopPlace(new URLSearchParams('section=tag&view=yours'))).toEqual({ ...DEFAULT_SHOP_PLACE, view: 'yours', section: 'tag' });
+    // A link naming no section leaves the Shop to choose one.
+    expect(readShopPlace(new URLSearchParams('view=yours'))).toEqual({ ...DEFAULT_SHOP_PLACE, view: 'yours' });
+    expect(readShopPlace(new URLSearchParams('kind=tag&q=heval'))).toEqual({ ...DEFAULT_SHOP_PLACE, section: 'tag', query: 'heval' });
+    // A section named outright wins over an old kind beside it.
+    expect(readShopPlace(new URLSearchParams('section=offers&kind=tag')).section).toBe('offers');
   });
 
   it('ignores what it does not know', () => {
-    expect(readShopView(new URLSearchParams('kind=hats&sort=random&afford=yes'))).toEqual(DEFAULT_SHOP_VIEW);
+    expect(readShopPlace(new URLSearchParams('kind=hats&view=mine&sort=random&afford=yes'))).toEqual(DEFAULT_SHOP_PLACE);
+    expect(readShopPlace(new URLSearchParams('kind=all')).section).toBeNull();
   });
 });

@@ -338,12 +338,6 @@ export function placeCrest(c: Crest, detail: Detail, box: CrestBox): Place {
 
 // ──────────────────────────────────────────────────────────────── painting it
 
-/** A four-pointed glint. */
-function sparkle(x: number, y: number, r: number): string {
-  const w = r * 0.22;
-  return `M${n(x)},${n(y - r)}Q${n(x + w)},${n(y - w)} ${n(x + r)},${n(y)}Q${n(x + w)},${n(y + w)} ${n(x)},${n(y + r)}Q${n(x - w)},${n(y + w)} ${n(x - r)},${n(y)}Q${n(x - w)},${n(y - w)} ${n(x)},${n(y - r)}Z`;
-}
-
 /** A circle as path data, so many can share one element. */
 function dot(x: number, y: number, r: number): string {
   const d = n(r * 2);
@@ -629,16 +623,6 @@ export function crestMarkup(dr: Drawing, c: Crest, o: CrestOptions): { markup: s
   out.push(bezel(dr, pl, c, o.detail));
   out.push(stone(dr, pl, c.cut, c.gem, o.detail, o.table));
   if (c.glyph && o.detail < 2) out.push(glyphOn(dr, pl, c.glyph, c.gem, o.detail));
-
-  // Glints in symmetric pairs, from wing step 3 on.
-  if (o.detail === 0 && c.wings >= 3) {
-    const at: Pt[] = c.wings >= 5 ? [[1.42, -1.1]] : [[1.3, -0.98]];
-    const marks = at.flatMap((p) => [p, mirror(p)]).map((p) => {
-      const [x, y] = P(pl, p);
-      return sparkle(x, y, pl.s * 0.15);
-    });
-    out.push(`<path d="${marks.join('')}" fill="#ffffff" fill-opacity="0.9"/>`);
-  }
   return { markup: out.join(''), place: pl };
 }
 

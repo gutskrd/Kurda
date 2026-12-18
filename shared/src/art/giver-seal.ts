@@ -187,10 +187,10 @@ function wheat(dr: Drawing, rnd: Rnd, toward: 1 | -1, r: number): void {
   paint(dr, lit, GOLD.light, 0.9);
 }
 
-/** A few four-pointed stars on the night's enamel. */
+/** A few stars on the night's enamel, each a small round point of light. */
 function stars(dr: Drawing, at: (x: number, y: number) => Pt, k: number, spots: ReadonlyArray<readonly [number, number, number]>): void {
   let d = '';
-  for (const [x, y, s] of spots) d += touch(...at(x, y), s * 2.4 * k, s * 0.42 * k, 0) + touch(...at(x, y), s * 2.4 * k, s * 0.42 * k, 90);
+  for (const [x, y, s] of spots) d += ellipse(...at(x, y), s * 0.6 * k, s * 0.6 * k);
   paint(dr, d, '#fff1c8', 0.9);
 }
 

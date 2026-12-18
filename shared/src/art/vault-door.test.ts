@@ -146,7 +146,7 @@ describe('the door opening for a member', () => {
     expect(end('latch').o).toBe(0);
     expect(end('lock').o).toBe(0);
     expect(end('spill').o).toBe(1);
-    for (const part of VAULT_DOOR_SHOWN.open) expect(end(part).o > 0 || part === 'sparkle', part).toBe(true);
+    for (const part of VAULT_DOOR_SHOWN.open) expect(end(part).o > 0, part).toBe(true);
   });
 
   it('lifts the latch before the leaves swing, and swings the left a beat ahead of the right', () => {

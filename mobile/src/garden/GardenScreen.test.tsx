@@ -11,6 +11,7 @@ vi.mock('@react-navigation/native', () => import('../play/testing/navigation'));
 import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import {
   GARDEN_KINDS,
+  GARDEN_MOST,
   GARDEN_PLACES_LAID,
   GARDEN_THEME_KINDS,
   GARDEN_TILE_PRICES,
@@ -47,6 +48,7 @@ import type { HapticEvent } from '../feedback/hapticPacing';
 import { onSound, resetSounds } from '../feedback/sounds';
 import { GardenScreen } from './GardenScreen';
 import { ProfileGarden } from './ProfileGarden';
+import { SEED_SECTION_KEY } from './seedSection';
 
 /*
  * The phone's garden against a stand-in server built from the shared garden rules: the purse, the next step, the well
@@ -268,14 +270,19 @@ describe('the garden’s screen', () => {
     testAuth.client = client;
     renderWithProviders(<GardenScreen seeds onExit={() => undefined} />);
     const shop = await screen.findByTestId('garden-seed-shop');
-    expect(within(shop).getByRole('heading', { name: 'Harvest' })).toBeTruthy();
-    expect(within(shop).getByRole('heading', { name: 'Decoration' })).toBeTruthy();
-    expect(within(shop).getByRole('heading', { name: 'Flowers' })).toBeTruthy();
-    expect(within(within(shop).getByTestId('garden-shop-pumpkin')).getByText(`+${GARDEN_KINDS.pumpkin.yields} a day`)).toBeTruthy();
+    // It opens on what gathers gems.
+    expect(await within(shop).findByRole('heading', { name: 'Harvest' })).toBeTruthy();
+    // One short line of what matters: the gems a crop brings and how many the garden has, said in full to a screen reader.
+    const pumpkin = within(within(shop).getByTestId('garden-shop-pumpkin')).getByTestId('garden-meta-pumpkin');
+    expect(within(pumpkin).getByText(`+${GARDEN_KINDS.pumpkin.yields}`)).toBeTruthy();
+    expect(pumpkin.getAttribute('aria-label')).toMatch(new RegExp(`^\\+${GARDEN_KINDS.pumpkin.yields} a day, \\d+ of ${GARDEN_MOST.pumpkin} in your garden$`));
     // Too dear for now: a press says why rather than buying.
     fireEvent.click(within(shop).getByTestId('garden-buy-apple'));
     expect(client.calls.some((c) => c.path === '/me/garden/buy')).toBe(false);
-    fireEvent.click(within(shop).getByRole('button', { name: /^Buy Lale/ }));
+    expect(await within(shop).findByText(`You need ${GARDEN_KINDS.apple.price - 40} more gems. Learning earns them.`)).toBeTruthy();
+    const flowers = await shelf(shop, 'flowers');
+    expect(within(flowers).getByRole('heading', { name: 'Flowers' })).toBeTruthy();
+    fireEvent.click(within(flowers).getByRole('button', { name: /^Buy Lale/ }));
     expect(await screen.findByText('Lale is in your garden.')).toBeTruthy();
     const buy = client.calls.find((c) => c.path === '/me/garden/buy')?.body as { kind: string; requestId: string };
     expect(buy.kind).toBe('tulips');
@@ -291,11 +298,18 @@ describe('the garden’s screen', () => {
     testAuth.client = client;
     renderWithProviders(<GardenScreen seeds onExit={() => undefined} />);
     const shop = await screen.findByTestId('garden-seed-shop');
-    expect(await within(shop).findByText(`You have 1 of ${POTION_CAP}`)).toBeTruthy();
+    const potions = await shelf(shop, 'potions');
+    expect(within(potions).getByRole('heading', { name: 'Potions' })).toBeTruthy();
+    // The card has no room to say what a potion does, so the section says it first.
+    expect(within(potions).getByText('Fills your hearts again. Found in brass and gold quest chests, and bought with gems.')).toBeTruthy();
+    expect((await within(shop).findByTestId('garden-potion-held')).getAttribute('aria-label')).toBe(`You have 1 of ${POTION_CAP}`);
     fireEvent.click(within(shop).getByRole('button', { name: `Buy a potion for ${POTION_GEWHER} gems` }));
     expect(await within(shop).findByText('Bought. It waits for your next lesson.')).toBeTruthy();
-    expect(within(shop).getByText(`You have 2 of ${POTION_CAP}`)).toBeTruthy();
-    expect(within(shop).getByText(`Gems: ${100 - POTION_GEWHER}`)).toBeTruthy();
+    expect(within(shop).getByTestId('garden-potion-held').getAttribute('aria-label')).toBe(`You have 2 of ${POTION_CAP}`);
+    expect(within(shop).getByTestId('garden-potion-held').textContent).toBe(`2/${POTION_CAP}`);
+    // The gems left, by the sheet's title: short to see, whole to hear.
+    const left = within(screen.getByTestId('garden-shop-purse')).getByLabelText(`Gems: ${100 - POTION_GEWHER}`);
+    expect(left.textContent).toBe(String(100 - POTION_GEWHER));
     expect(client.calls.find((c) => c.path === '/me/potions/buy')?.body).toEqual({ requestId: expect.any(String) });
   });
 
@@ -465,6 +479,12 @@ describe('the garden’s screen', () => {
 });
 
 /** Listens for what is heard and felt while `run` runs. */
+/** Opens a section of the seed shop by its tab, once the shop has read which one it showed last, and returns it. */
+async function shelf(shop: HTMLElement, section: string): Promise<HTMLElement> {
+  fireEvent.click(await within(shop).findByTestId(`garden-seed-sections-${section}`));
+  return within(shop).getByTestId(`garden-seed-${section}`);
+}
+
 async function sensed(run: (heard: string[], felt: HapticEvent[]) => Promise<void>): Promise<void> {
   resetSounds();
   resetHaptics();
@@ -869,17 +889,131 @@ describe('the seed shop’s limits', () => {
     testAuth.client = client;
     renderWithProviders(<GardenScreen seeds onExit={() => undefined} />);
     const shop = await screen.findByTestId('garden-seed-shop');
-    expect(within(shop).getByTestId('garden-owned-tomatoes').textContent).toBe('1 of 2 in your garden');
-    expect(within(shop).getByTestId('garden-owned-beru').textContent).toBe('Your garden has as many of these as it can hold.');
+    expect((await within(shop).findByTestId('garden-owned-tomatoes')).textContent).toBe('1/2');
+    expect(within(shop).getByTestId('garden-meta-tomatoes').getAttribute('aria-label')).toMatch(/, 1 of 2 in your garden$/);
+    await shelf(shop, 'trees');
+    expect(within(shop).getByTestId('garden-owned-beru').textContent).toBe(`${GARDEN_MOST.beru}/${GARDEN_MOST.beru}`);
+    expect(within(shop).getByTestId('garden-meta-beru').getAttribute('aria-label')).toBe(
+      `Needs ${GARDEN_KINDS.beru.drops} buckets to grow, ${GARDEN_MOST.beru} of ${GARDEN_MOST.beru} in your garden`,
+    );
     fireEvent.click(within(shop).getByTestId('garden-buy-beru'));
     expect(client.calls.some((c) => c.path === '/me/garden/buy')).toBe(false);
+    expect(await within(shop).findByText('Your garden has as many of these as it can hold.')).toBeTruthy();
     // Where the server counts more than the phone knew, its refusal is said in the same calm words.
+    await shelf(shop, 'flowers');
     await sensed(async (heard, felt) => {
       fireEvent.click(within(shop).getByTestId('garden-buy-tulips'));
       expect((await within(shop).findByTestId('garden-shop-failed')).textContent).toBe('Your garden has as many of these as it can hold.');
       expect(heard).toContain('tree-refuse');
       expect(felt).not.toContain('error');
     });
+  });
+});
+
+describe('the seed shop’s sections', () => {
+  /** The tabs' names, as a screen reader hears them. */
+  const tabs = async (shop: HTMLElement): Promise<string[]> =>
+    within(await within(shop).findByRole('tablist', { name: 'Seed shop sections' }))
+      .getAllByRole('tab')
+      .map((tab) => tab.getAttribute('aria-label') ?? '');
+  const KEEPSAKES = ['flag', 'sunStone', 'awardCup', 'kilim', 'appleCup', 'fireBowl'];
+
+  it('shows its sections as tabs, the first open with its name and what it holds', async () => {
+    testAuth.client = fakeClient({ 'GET /me/garden': ok(answer(first())) });
+    renderWithProviders(<GardenScreen seeds onExit={() => undefined} />);
+    const shop = await screen.findByTestId('garden-seed-shop');
+    expect(await tabs(shop)).toEqual(['Harvest', 'Flowers', 'Trees', 'For the garden', 'Keepsakes', 'Potions']);
+    expect(within(shop).getByTestId('garden-seed-sections-crops').getAttribute('aria-selected')).toBe('true');
+    const crops = within(shop).getByTestId('garden-seed-crops');
+    expect(within(crops).getByRole('heading', { name: 'Harvest' })).toBeTruthy();
+    expect(within(crops).getByText('Once grown, these gather gems on each day you finish a lesson. Only the days you learn count.')).toBeTruthy();
+    for (const key of ['tomatoes', 'cabbage', 'pumpkin', 'apple', 'beehive']) expect(within(crops).getByTestId(`garden-shop-${key}`)).toBeTruthy();
+    expect(within(crops).queryByTestId('garden-shop-daisies')).toBeNull();
+  });
+
+  it('changes section on a tab, felt as a choice, under the same keeper and purse', async () => {
+    testAuth.client = fakeClient({ 'GET /me/garden': ok(answer(first())) });
+    renderWithProviders(<GardenScreen seeds onExit={() => undefined} />);
+    const shop = await screen.findByTestId('garden-seed-shop');
+    const trees = await within(shop).findByTestId('garden-seed-sections-trees');
+    await sensed(async (_heard, felt) => {
+      fireEvent.click(trees);
+      expect(felt).toContain('select');
+    });
+    expect(trees.getAttribute('aria-selected')).toBe('true');
+    expect(within(shop).getByTestId('garden-seed-sections-crops').getAttribute('aria-selected')).toBe('false');
+    expect(within(within(shop).getByTestId('garden-seed-trees')).getByTestId('garden-shop-beru')).toBeTruthy();
+    expect(within(shop).queryByTestId('garden-seed-crops')).toBeNull();
+    expect(within(shop).getByTestId('garden-keeper-hamo')).toBeTruthy();
+    // The tab already open is not felt as a choice again.
+    await sensed(async (_heard, felt) => {
+      fireEvent.click(trees);
+      expect(felt).not.toContain('select');
+    });
+  });
+
+  it('shows what opens after the first week under a header of its own, with the learning days so far', async () => {
+    testAuth.client = fakeClient({ 'GET /me/garden': ok(answer(first(), { days: 3, woke: true })) });
+    renderWithProviders(<GardenScreen seeds onExit={() => undefined} />);
+    const shop = await screen.findByTestId('garden-seed-shop');
+    const crops = await within(shop).findByTestId('garden-seed-crops');
+    expect(within(crops).getByTestId('garden-buy-tomatoes')).toBeTruthy();
+    const locked = within(crops).getByTestId('garden-shop-locked');
+    expect(within(locked).getByRole('heading', { name: 'After your first week' })).toBeTruthy();
+    expect(within(locked).getByRole('progressbar').getAttribute('aria-label')).toBe('3 of 8 learning days');
+    // A closed kind is one thing to a screen reader, and has nothing to press.
+    expect(within(locked).getByTestId('garden-locked-pumpkin').getAttribute('aria-label')).toMatch(/, Opens after your first week$/);
+    expect(within(locked).queryByTestId('garden-buy-pumpkin')).toBeNull();
+    // A section with nothing open yet shows only what waits.
+    const trees = await shelf(shop, 'trees');
+    expect(within(trees).getByTestId('garden-locked-beru')).toBeTruthy();
+    expect(within(trees).queryAllByRole('button')).toHaveLength(0);
+  });
+
+  it('never closes the keepsakes, which are earned rather than bought', async () => {
+    testAuth.client = fakeClient({ 'GET /me/garden': ok(answer(first(), { days: 3, woke: true })) });
+    renderWithProviders(<GardenScreen seeds onExit={() => undefined} />);
+    const keepsakes = await shelf(await screen.findByTestId('garden-seed-shop'), 'keepsakes');
+    expect(within(keepsakes).getByText('Earned, never bought. Each one marks something you did.')).toBeTruthy();
+    expect(within(keepsakes).queryByTestId('garden-shop-locked')).toBeNull();
+    for (const key of KEEPSAKES) expect(within(keepsakes).getByTestId(`garden-shop-${key}`)).toBeTruthy();
+    // Nothing is sold there: each medal only says what earns it.
+    expect(within(keepsakes).queryAllByTestId(/^garden-buy-/)).toHaveLength(0);
+    const medals = within(keepsakes)
+      .queryAllByRole('button')
+      .map((b) => b.getAttribute('data-testid'))
+      .sort();
+    expect(medals).toEqual(KEEPSAKES.map((key) => `garden-keepsake-${key}`).sort());
+  });
+
+  it('offers the rare trees only to somebody who may pay in Zêr', async () => {
+    testAuth.client = fakeClient({ 'GET /me/garden': ok(answer(first(), { zer: 2000, zerBuys: true })) });
+    renderWithProviders(<GardenScreen seeds onExit={() => undefined} />);
+    const trees = await shelf(await screen.findByTestId('garden-seed-shop'), 'trees');
+    for (const key of ['payiz', 'miraz', 'sev']) expect(within(trees).getByTestId(`garden-buy-${key}`).getAttribute('aria-label')).toMatch(/ Zêr$/);
+    cleanup();
+    localStorage.clear();
+    testAuth.client = fakeClient({ 'GET /me/garden': ok(answer(first(), { zer: 2000, zerBuys: false })) });
+    renderWithProviders(<GardenScreen seeds onExit={() => undefined} />);
+    const theirs = await shelf(await screen.findByTestId('garden-seed-shop'), 'trees');
+    expect(within(theirs).getByTestId('garden-shop-beru')).toBeTruthy();
+    for (const key of ['payiz', 'miraz', 'sev']) expect(within(theirs).queryByTestId(`garden-shop-${key}`)).toBeNull();
+  });
+
+  it('opens on the section chosen last on this phone, or on the first when that one is not there', async () => {
+    testAuth.client = fakeClient({ 'GET /me/garden': ok(answer(first())) });
+    renderWithProviders(<GardenScreen seeds onExit={() => undefined} />);
+    await shelf(await screen.findByTestId('garden-seed-shop'), 'keepsakes');
+    await waitFor(() => expect(localStorage.getItem(SEED_SECTION_KEY)).toBe('keepsakes'));
+    cleanup();
+    renderWithProviders(<GardenScreen seeds onExit={() => undefined} />);
+    const shop = await screen.findByTestId('garden-seed-shop');
+    expect(await within(shop).findByTestId('garden-seed-keepsakes')).toBeTruthy();
+    expect(within(shop).getByTestId('garden-seed-sections-keepsakes').getAttribute('aria-selected')).toBe('true');
+    cleanup();
+    localStorage.setItem(SEED_SECTION_KEY, 'lessons');
+    renderWithProviders(<GardenScreen seeds onExit={() => undefined} />);
+    expect(await within(await screen.findByTestId('garden-seed-shop')).findByTestId('garden-seed-crops')).toBeTruthy();
   });
 });
 
@@ -1069,9 +1203,9 @@ describe('Newroz', () => {
     expect(within(sheet).getByText('Gardens at the fire this year: 1,204')).toBeTruthy();
     // The new pieces are at the stall, one tap away.
     fireEvent.click(within(sheet).getByTestId('garden-newroz-stall'));
-    const shop = await screen.findByTestId('garden-seed-shop');
-    expect(within(shop).getByTestId('garden-shop-anvil')).toBeTruthy();
-    expect(within(shop).getByTestId('garden-shop-dahol')).toBeTruthy();
+    const decor = await shelf(await screen.findByTestId('garden-seed-shop'), 'decor');
+    expect(within(decor).getByTestId('garden-shop-anvil')).toBeTruthy();
+    expect(within(decor).getByTestId('garden-shop-dahol')).toBeTruthy();
     expect(screen.queryByTestId('garden-newroz')).toBeNull();
   });
 
@@ -1093,10 +1227,15 @@ describe('Newroz', () => {
     fireEvent.click(await screen.findByTestId('garden-open-market'));
     expect(screen.queryByTestId('garden-open-fire')).toBeNull();
     const shop = await screen.findByTestId('garden-seed-shop');
-    expect(within(shop).queryByTestId('garden-shop-anvil')).toBeNull();
-    expect(within(shop).queryByTestId('garden-shop-dahol')).toBeNull();
+    const decor = await shelf(shop, 'decor');
+    expect(within(decor).queryByTestId('garden-shop-anvil')).toBeNull();
+    expect(within(decor).queryByTestId('garden-shop-dahol')).toBeNull();
     // The bowl is shown with what earns it, all year.
-    expect(within(shop).getByText('Earned by finishing a lesson during Newroz.')).toBeTruthy();
+    const keepsakes = await shelf(shop, 'keepsakes');
+    const bowl = within(keepsakes).getByTestId('garden-keepsake-fireBowl');
+    expect(bowl.getAttribute('aria-label')).toBe('Earned');
+    fireEvent.click(bowl);
+    expect(await within(keepsakes).findByText('Earned by finishing a lesson during Newroz.')).toBeTruthy();
   });
 });
 
@@ -1113,11 +1252,17 @@ describe('paying in Zêr', () => {
     testAuth.client = client;
     renderWithProviders(<GardenScreen seeds onExit={() => undefined} />);
     const shop = await screen.findByTestId('garden-seed-shop');
-    expect(within(shop).getByText('You can pay for these in gems or in Zêr.')).toBeTruthy();
     // Gems only for what gathers gems.
+    expect(await within(shop).findByTestId('garden-buy-pumpkin')).toBeTruthy();
     expect(within(shop).queryByTestId('garden-buy-pumpkin-zer')).toBeNull();
-    const inZer = within(shop).getByTestId('garden-buy-tulips-zer');
+    const flowers = await shelf(shop, 'flowers');
+    expect(within(flowers).getByText(/You can pay for these in gems or in Zêr\./)).toBeTruthy();
+    const inZer = within(flowers).getByTestId('garden-buy-tulips-zer');
     expect(inZer.getAttribute('aria-label')).toBe(`Buy Lale for ${price} Zêr`);
+    // One pill fits a card: the Zêr is on the picture's edge, the gems a line at the card's foot, said in full.
+    const card = within(flowers).getByTestId('garden-shop-tulips');
+    expect(within(card).getAllByRole('button').map((b) => b.getAttribute('data-testid'))).toEqual(['garden-buy-tulips-zer', 'garden-buy-tulips']);
+    expect(within(card).getByTestId('garden-buy-tulips').getAttribute('aria-label')).toBe(`Buy Lale for ${GARDEN_KINDS.tulips.price} gems`);
     fireEvent.click(inZer);
     expect(await screen.findByText('Lale is in your garden.')).toBeTruthy();
     expect(client.calls.find((c) => c.path === '/me/garden/buy')?.body).toEqual({ kind: 'tulips', requestId: expect.any(String), pay: 'zer' });
@@ -1126,9 +1271,9 @@ describe('paying in Zêr', () => {
   it('shows no Zêr prices to somebody who may not spend Zêr', async () => {
     testAuth.client = fakeClient({ 'GET /me/garden': ok(answer(first(), { zer: 50, zerBuys: false })) });
     renderWithProviders(<GardenScreen seeds onExit={() => undefined} />);
-    const shop = await screen.findByTestId('garden-seed-shop');
+    const shop = await shelf(await screen.findByTestId('garden-seed-shop'), 'flowers');
     expect(within(shop).queryByTestId('garden-buy-tulips-zer')).toBeNull();
-    expect(within(shop).queryByText('You can pay for these in gems or in Zêr.')).toBeNull();
+    expect(within(shop).queryByText(/You can pay for these in gems or in Zêr/)).toBeNull();
     expect(within(shop).getByTestId('garden-buy-tulips').getAttribute('aria-label')).toBe(`Buy Lale for ${GARDEN_KINDS.tulips.price} gems`);
   });
 
@@ -1140,6 +1285,7 @@ describe('paying in Zêr', () => {
     testAuth.client = client;
     renderWithProviders(<GardenScreen seeds onExit={() => undefined} />);
     const shop = await screen.findByTestId('garden-seed-shop');
+    await shelf(shop, 'flowers');
     await sensed(async (heard, felt) => {
       fireEvent.click(within(shop).getByTestId('garden-buy-tulips-zer'));
       expect((await within(shop).findByTestId('garden-shop-failed')).textContent).toBe('This one is sold for gems only.');
@@ -1270,10 +1416,15 @@ describe('the first week', () => {
     expect(within(screen.getByTestId('garden-purse')).queryByLabelText(/Zêr/)).toBeNull();
     fireEvent.click(screen.getByTestId('garden-open-shop'));
     const shop = await screen.findByTestId('garden-seed-shop');
-    expect(within(shop).getByTestId('garden-shop-starter').textContent).toBe('More seeds come to Hamo’s stall after your first week of learning.');
-    expect(within(shop).getByTestId('garden-buy-daisies')).toBeTruthy();
-    expect(within(shop).queryByTestId('garden-buy-roses')).toBeNull();
-    expect(within(shop).queryByTestId('garden-buy-daisies-zer')).toBeNull();
+    // Hamo says how things are paid for; what opens after the week is said over those kinds. No Zêr by the title yet.
+    expect(within(shop).getByText('Bought with gems from quest chests, the daily reward, leagues and your harvests.')).toBeTruthy();
+    expect(within(screen.getByTestId('garden-shop-purse')).queryByLabelText(/Zêr/)).toBeNull();
+    const flowers = await shelf(shop, 'flowers');
+    expect(within(flowers).getByTestId('garden-buy-daisies')).toBeTruthy();
+    // Roses wait for the week to end, shown but not sold.
+    expect(within(flowers).queryByTestId('garden-buy-roses')).toBeNull();
+    expect(within(flowers).getByTestId('garden-locked-roses')).toBeTruthy();
+    expect(within(flowers).queryByTestId('garden-buy-daisies-zer')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: /^Berû \(Oak\)/ }));
     await screen.findByTestId('garden-water-this');
     expect(screen.queryByTestId('garden-move')).toBeNull();
@@ -1302,8 +1453,9 @@ describe('the first week', () => {
     expect(screen.queryByTestId('garden-note')).toBeNull();
     fireEvent.click(screen.getByTestId('garden-open-shop'));
     const shop = await screen.findByTestId('garden-seed-shop');
-    expect(within(shop).getByTestId('garden-buy-roses')).toBeTruthy();
-    expect(within(shop).queryByTestId('garden-shop-starter')).toBeNull();
+    expect(within(await shelf(shop, 'flowers')).getByTestId('garden-buy-roses')).toBeTruthy();
+    expect(within(screen.getByTestId('garden-shop-purse')).getByLabelText('Zêr: 50')).toBeTruthy();
+    expect(within(shop).queryByTestId('garden-shop-locked')).toBeNull();
   });
 });
 

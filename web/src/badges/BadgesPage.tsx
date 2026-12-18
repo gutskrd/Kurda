@@ -16,7 +16,7 @@ import { Button } from '../components/Button';
 import { Sheet } from '../components/Sheet';
 import { ErrorState } from '../components/states';
 import { BadgesSkeleton } from '../components/skeletons';
-import { CheckIcon, LockIcon, SparkleIcon } from '../components/icons';
+import { CheckIcon, LockIcon, UsersIcon } from '../components/icons';
 import { useLocale, useT } from '../i18n/I18nProvider';
 import { FAMILY_KEY, badgeDesc, badgeHint, badgeNamed, badgeTierNamed, unitWord } from '../ranks/names';
 import { Medal, TierPips, badgeWash, formatRarity, progressFraction, progressText, tierClass } from './parts';
@@ -312,7 +312,7 @@ function BadgeDetail({ view, onClose }: { view: BadgeView; onClose: () => void }
           )}
           {view.rarity && view.tier > 0 && view.rarity[view.tier - 1] != null && (
             <p className="badge-detail-rarity">
-              <SparkleIcon size={14} />
+              <UsersIcon size={14} />
               {t('badges.rarity', { percent: formatRarity(view.rarity[view.tier - 1]!) })}
             </p>
           )}

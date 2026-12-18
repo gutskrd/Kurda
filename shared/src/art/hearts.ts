@@ -243,13 +243,6 @@ function boxOf(pts: readonly Pt[], pad: number): HeartArtBox {
   return { x, y, w: Math.ceil((Math.max(...xs) + pad - x) * 10) / 10, h: Math.ceil((Math.max(...ys) + pad - y) * 10) / 10 };
 }
 
-/** A four-pointed star, `r` from its middle to a point. */
-function sparkle([x, y]: Pt, r: number): string {
-  const w = r * 0.24;
-  const q = (cx: number, cy: number, ex: number, ey: number): string => `Q${n(x + cx)} ${n(y + cy)} ${n(x + ex)} ${n(y + ey)}`;
-  return `M${n(x)} ${n(y - r)}${q(w, -w, r, 0)}${q(w, w, 0, r)}${q(-w, w, -r, 0)}${q(-w, -w, 0, -r)}Z`;
-}
-
 /** A row of half-waves at height `y` from `x0` to `x1`, closed below past the canvas: what lies under a liquid's surface. */
 function underWave(x0: number, x1: number, y: number, amp: number, phase = 0): string {
   return `${waveLine(x0, x1, y, amp, phase)}L${n(x1)} ${CANVAS + 4}L${n(x0)} ${CANVAS + 4}Z`;
@@ -453,7 +446,7 @@ function shardsLayer(l: Layer, detail: Detail): HeartArtBox {
   return boxOf(pts, 1);
 }
 
-/** The heart filled again: a warm bloom, a few soft rays of light fading out, and sparkles; no edge, so it reads on any ground. */
+/** The heart filled again: a warm bloom and a few soft rays of light fading out; no edge, so it reads on any ground. */
 function shineLayer(l: Layer, detail: Detail): HeartArtBox {
   const reach = 57;
   l.add(circle(MID, reach, l.radial([[0, S.warm, 0.85], [0.35, J.high, 0.5], [0.72, J.glow, 0.12], [1, J.glow, 0]], MID, reach)));
@@ -467,15 +460,6 @@ function shineLayer(l: Layer, detail: Detail): HeartArtBox {
     }
     l.add(fill(rays.join(''), l.radial([[0, S.white, 0.95], [0.55, S.warm, 0.55], [1, S.warm, 0]], MID, 56)));
   }
-  const stars: readonly (readonly [Pt, number])[] = [
-    [[22, 24], 6],
-    [[100, 30], 4.6],
-    [[98, 96], 5.4],
-    [[18, 90], 3.8],
-  ];
-  const shown = detail === 0 ? stars.slice(0, 2) : stars;
-  if (detail === 2) for (const [[x, y], r] of shown) l.add(`<circle cx="${x}" cy="${y}" r="${n(r * 0.7)}" fill="${S.warm}" fill-opacity="0.5"/>`);
-  l.add(fill(shown.map(([c, r]) => sparkle(c, r * (detail === 0 ? 1.3 : 1))).join(''), S.white));
   return { x: MID[0] - reach, y: MID[1] - reach, w: reach * 2, h: reach * 2 };
 }
 

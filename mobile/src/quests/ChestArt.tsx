@@ -13,9 +13,9 @@ import {
   CHEST_HOP_MS,
   CHEST_HOP_RAYS,
   CHEST_HOP_RAYS_REACH,
+  CHEST_HOP_COINS,
   CHEST_HOP_SEAM,
   CHEST_HOP_SHADOW,
-  CHEST_HOP_SPARKLE,
   CHEST_KNOCK,
   CHEST_KNOCK_MS,
   CHEST_LID_AJAR,
@@ -24,8 +24,6 @@ import {
   CHEST_MOTES,
   CHEST_MOTE_MS,
   CHEST_SMALL,
-  CHEST_TWINKLES,
-  CHEST_TWINKLE_MS,
   chestDrawing,
   chestGlint,
   chestKnockPose,
@@ -33,7 +31,6 @@ import {
   chestLidAway,
   chestLidRise,
   chestMote,
-  chestTwinkle,
   type ChestBox,
   type ChestDrawing,
   type ChestHopCurve,
@@ -54,8 +51,8 @@ import { useMotionAlive } from '../a11y/useMotionAlive';
  * the seam and springs about the chest's foot; the shut lid lifts ajar on its hinge with light pouring out of the
  * gap, then gives way to the open lid, which stands up off the hinge (shared `CHEST_LID_RISE`) as light floods over
  * the rim and the column of it shoots up out of the mouth, rocking back as the chest lands and the gold is thrown.
- * `lid`, `light` and `sparkle` can also be driven separately. With `rays: 'breathing'` the column then breathes, and
- * glints flare and motes rise in the light; and `shine` makes a chest waiting to be opened knock now and then (shared
+ * `lid`, `light` and `coins` can also be driven separately. With `rays: 'breathing'` the column then breathes, and
+ * motes rise in the light; and `shine` makes a chest waiting to be opened knock now and then (shared
  * `CHEST_KNOCK`: the lid jumps on its hinge, the seam's light flares, the box squats as it lands) with a glint over
  * its lock; both are native-driver loops that run only while the screen is focused and motion is allowed, and
  * under Reduce Motion a waiting chest just glows softly at its seam. `open` draws it standing open. Decorative: its
@@ -64,14 +61,14 @@ import { useMotionAlive } from '../a11y/useMotionAlive';
 
 /** How the chest's moving parts stand, each 0 → 1; an omitted part stands as drawn, or follows the hop when there is one. */
 export interface ChestMotion {
-  /** 0 → 1 through the opening hop (shared `CHEST_HOP`); the lid, light and stars follow it unless given. */
+  /** 0 → 1 through the opening hop (shared `CHEST_HOP`); the lid, light and thrown gold follow it unless given. */
   hop?: AnimatedNumber;
   /** 0 shut → 1 open. */
   lid?: AnimatedNumber;
   /** 0 → 1: the light inside, and the rays with it. */
   light?: AnimatedNumber;
-  /** 0 → 1: the stars round it bursting out and fading. */
-  sparkle?: AnimatedNumber;
+  /** 0 → 1: the gold thrown up out of it, flying and fading. */
+  coins?: AnimatedNumber;
 }
 
 type AnimatedNumber = Animated.Value | Animated.AnimatedInterpolation<number>;
@@ -147,9 +144,9 @@ export function ChestArt({
   const { layers } = drawing;
   const alive = useMotionAlive();
   const hop = motion?.hop;
-  // The lid, the light and the stars take their cue from the hop unless they are driven on their own.
+  // The lid, the light and the thrown gold take their cue from the hop unless they are driven on their own.
   const lid = motion?.lid ?? (hop ? along(hop, CHEST_HOP_LID) : undefined);
-  const sparkle = motion?.sparkle ?? (hop ? along(hop, CHEST_HOP_SPARKLE) : undefined);
+  const coins = motion?.coins ?? (hop ? along(hop, CHEST_HOP_COINS) : undefined);
   const opening = lid !== undefined;
   const showOpen = open || opening;
   const light = motion?.light ?? (hop ? along(hop, CHEST_HOP_LIGHT) : open ? 1 : 0);
@@ -217,10 +214,10 @@ export function ChestArt({
         ],
       }
     : null;
-  const sparkleStyle: Animated.WithAnimatedObject<ViewStyle> | null = sparkle
+  const coinsStyle: Animated.WithAnimatedObject<ViewStyle> | null = coins
     ? {
-        opacity: sparkle.interpolate({ inputRange: [0, 0.12, 0.7, 1], outputRange: [0, 1, 1, 0], extrapolate: 'clamp' }),
-        transform: [{ scale: sparkle.interpolate({ inputRange: [0, 1], outputRange: [0.6, 1.2], extrapolate: 'clamp' }) }],
+        opacity: coins.interpolate({ inputRange: [0, 0.12, 0.7, 1], outputRange: [0, 1, 1, 0], extrapolate: 'clamp' }),
+        transform: [{ scale: coins.interpolate({ inputRange: [0, 1], outputRange: [0.6, 1.2], extrapolate: 'clamp' }) }],
       }
     : null;
   // The hop: the body crouches, springs and lands about its foot; the shadow stays on the ground and shrinks under it.
@@ -275,29 +272,24 @@ export function ChestArt({
         {shine && !showOpen ? <Glint drawing={drawing} unit={unit} /> : null}
         {!open ? <Part drawing={drawing} layer={layers.lid} unit={unit} style={[lidStyle ?? knockLid, { transformOrigin: hingeOf(layers.lid) }]} testID={testID ? `${testID}-lid` : undefined} /> : null}
         {seam ? <Part drawing={drawing} layer={layers.seam} unit={unit} style={seam} /> : null}
-        {sparkleStyle ? <Part drawing={drawing} layer={layers.sparkle} unit={unit} style={sparkleStyle} /> : null}
+        {coinsStyle ? <Part drawing={drawing} layer={layers.coins} unit={unit} style={coinsStyle} /> : null}
       </Animated.View>
-      {breathing && showOpen ? <Lights drawing={drawing} unit={unit} startMs={hop ? CHEST_HOP_MS * CHEST_HOP_LAND : 0} /> : null}
+      {breathing && showOpen ? <Motes drawing={drawing} unit={unit} startMs={hop ? CHEST_HOP_MS * CHEST_HOP_LAND : 0} /> : null}
     </View>
   );
 }
 
 /**
- * The glints and motes of an open chest (shared `CHEST_TWINKLES` and `CHEST_MOTES`), from `startMs` on: each glint
- * flares and fades in turn and each mote drifts up the column, every one its own picture on a native-driver loop, as
- * the web plays them.
+ * The motes of an open chest (shared `CHEST_MOTES`), from `startMs` on: each drifts up the column in its turn, every
+ * one its own picture on a native-driver loop, as the web plays them.
  */
-function Lights({ drawing, unit, startMs }: { drawing: ChestDrawing; unit: number; startMs: number }): React.JSX.Element {
-  const twinkles = useMemo(() => CHEST_TWINKLES.map((_, i) => chestTwinkle(i)), []);
+function Motes({ drawing, unit, startMs }: { drawing: ChestDrawing; unit: number; startMs: number }): React.JSX.Element {
   const motes = useMemo(() => CHEST_MOTES.map((_, i) => chestMote(i)), []);
-  const values = useRef([...CHEST_TWINKLES, ...CHEST_MOTES].map(() => new Animated.Value(0))).current;
+  const values = useRef(CHEST_MOTES.map(() => new Animated.Value(0))).current;
   useEffect(() => {
     const runs = values.map((value, i) => {
-      const star = CHEST_TWINKLES[i];
-      const mote = CHEST_MOTES[i - CHEST_TWINKLES.length];
-      const ms = star ? CHEST_TWINKLE_MS : CHEST_MOTE_MS;
-      const delay = (star?.delay ?? mote?.delay ?? 0) * ms;
-      const once = Animated.timing(value, { toValue: 1, duration: ms, easing: star ? Easing.out(Easing.quad) : Easing.linear, useNativeDriver: true, isInteraction: false });
+      const delay = (CHEST_MOTES[i]?.delay ?? 0) * CHEST_MOTE_MS;
+      const once = Animated.timing(value, { toValue: 1, duration: CHEST_MOTE_MS, easing: Easing.linear, useNativeDriver: true, isInteraction: false });
       return Animated.sequence([Animated.delay(startMs + delay), Animated.loop(once)]);
     });
     runs.forEach((run) => run.start());
@@ -308,19 +300,8 @@ function Lights({ drawing, unit, startMs }: { drawing: ChestDrawing; unit: numbe
   }, [values, startMs]);
   return (
     <>
-      {twinkles.map((layer, i) => {
-        const v = values[i]!;
-        const style: Animated.WithAnimatedObject<ViewStyle> = {
-          opacity: v.interpolate({ inputRange: [0, 0.12, 0.3, 0.52, 1], outputRange: [0, 1, 0.9, 0, 0] }),
-          transform: [
-            { scale: v.interpolate({ inputRange: [0, 0.12, 0.3, 0.52, 1], outputRange: [0.2, 1.1, 0.85, 0.25, 0.25] }) },
-            { rotate: v.interpolate({ inputRange: [0, 0.12, 0.3, 0.52, 1], outputRange: ['0deg', '20deg', '34deg', '45deg', '45deg'] }) },
-          ],
-        };
-        return <Part key={`t${i}`} drawing={drawing} layer={layer} unit={unit} style={style} />;
-      })}
       {motes.map((layer, i) => {
-        const v = values[CHEST_TWINKLES.length + i]!;
+        const v = values[i]!;
         const style: Animated.WithAnimatedObject<ViewStyle> = {
           opacity: v.interpolate({ inputRange: [0, 0.18, 0.7, 1], outputRange: [0, 1, 0.8, 0] }),
           transform: [{ translateY: v.interpolate({ inputRange: [0, 1], outputRange: [0, -CHEST_MOTES[i]!.rise * unit] }) }],
