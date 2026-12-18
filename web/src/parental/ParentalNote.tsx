@@ -27,11 +27,11 @@ function useHereSentence(rule: SocialRuleState): string {
   return t(rule.parentOpens ? 'here.closedParent' : 'here.closed', { age: rule.opensAt });
 }
 
-/** The way to a parent link, offered only where a parent's consent opens the part. */
-function ConnectParentLink({ className }: { className: string }): React.JSX.Element {
+/** The way to a parent link, offered only where a parent's consent opens the part: a line in a note, a button in a place. */
+function ConnectParentLink({ asButton = false }: { asButton?: boolean }): React.JSX.Element {
   const t = useT();
   return (
-    <Link to="/app/settings/parental" className={className}>
+    <Link to="/app/settings/parental" className={asButton ? 'btn btn-secondary' : 'parental-note-link reach-line'}>
       {t('here.connectParent')}
     </Link>
   );
@@ -75,7 +75,7 @@ function HereNote({ rule, classes, compact }: { rule: SocialRuleState; classes: 
         {!compact && rule.parentOpens && (
           <>
             {' '}
-            <ConnectParentLink className="parental-note-link reach-line" />
+            <ConnectParentLink />
           </>
         )}
       </p>
@@ -112,7 +112,7 @@ function HerePlace({ rule, className }: { rule: SocialRuleState; className?: str
         <GlobeIcon size={32} />
       </span>
       <p className="parental-off-text">{sentence}</p>
-      {rule.parentOpens && <ConnectParentLink className="btn btn-secondary" />}
+      {rule.parentOpens && <ConnectParentLink asButton />}
     </div>
   );
 }
