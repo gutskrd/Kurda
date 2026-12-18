@@ -164,6 +164,30 @@ describe('AppGate without a connection', () => {
     expect(await screen.findByText('the app')).toBeInTheDocument();
   });
 
+  it('reconnects when the connection returns the moment the notice shows', async () => {
+    localStorage.setItem('hevalo_tokens', JSON.stringify({ accessToken: 'a', refreshToken: 'r' }));
+    let online = false;
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) => {
+        if (!online) throw new TypeError('Failed to fetch');
+        if (url.includes('/me')) return jsonResponse(200, { user: account({ birthDateRequired: false }) });
+        return jsonResponse(200, {});
+      }),
+    );
+    // The browser says it is back as soon as the notice reaches the page, before any later work could start listening.
+    const watch = new MutationObserver(() => {
+      if (online || !document.body.textContent?.includes(en['error.offline'])) return;
+      online = true;
+      window.dispatchEvent(new Event('online'));
+    });
+    watch.observe(document.body, { childList: true, subtree: true, characterData: true });
+    renderGate();
+    // Shorter than the first timed retry, so only the online event can open the app in time.
+    expect(await screen.findByText('the app', undefined, { timeout: 2000 })).toBeInTheDocument();
+    watch.disconnect();
+  });
+
   it('still signs out a session the server refuses', async () => {
     localStorage.setItem('hevalo_tokens', JSON.stringify({ accessToken: 'a', refreshToken: 'r' }));
     vi.stubGlobal('fetch', vi.fn(async () => jsonResponse(401, { code: 'UNAUTHORIZED', message: 'no' })));

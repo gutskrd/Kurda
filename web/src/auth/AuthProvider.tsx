@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { ApiClient, createApiClient, describeError } from '../lib/api';
 import { persistTokens } from '../lib/tokenStorage';
 import { forgetAnswers, remember } from '../lib/apiMemory';
@@ -151,7 +151,8 @@ export function AuthProvider({ children }: { children: ReactNode }): React.JSX.E
   }, [client, storage, status, maintenance, attempt]);
 
   // An unanswered check is tried again: soon, then less often, and at once when the browser says it is back online.
-  useEffect(() => {
+  // It listens from the same commit that shows the notice, so a connection that returns at that moment is not missed.
+  useLayoutEffect(() => {
     if (!unreachable || status !== 'restoring') return;
     const again = (): void => setAttempt((n) => n + 1);
     const timer = window.setTimeout(again, Math.min(RETRY_MAX_MS, RETRY_FIRST_MS * 2 ** Math.min(attempt, 4)));
