@@ -412,16 +412,16 @@ const PICTURES = [
     key: 'road',
     phones: [{ src: 'road', x: 70, y: 760, w: 760, turn: -5 }],
     scene: { scene: 'tea', scale: 7, bottom: true, flip: true, z: 5, cube: 0.5, splash: true, face: { eyes: 'happy', mouth: 'a', brows: 'raised' } },
-    callouts: [{ src: 'road', crop: { x: 10, y: 56, w: 258, h: 40 }, x: 560, y: 640, scale: 2.7, turn: 3 }],
+    callouts: [{ src: 'road', crop: { x: 6, y: 56, w: 328, h: 40 }, x: 540, y: 640, scale: 2.2, turn: 3 }],
   },
   {
     key: 'games',
-    phones: [{ src: 'games', x: 390, y: 720, w: 840, turn: 6 }],
-    callouts: [{ src: 'games', crop: { x: 21, y: 156, w: 184, h: 238 }, x: 50, y: 740, scale: 1.75, turn: -8, stamp: true }],
+    phones: [{ src: 'games', x: 420, y: 720, w: 840, turn: 6 }],
+    callouts: [{ src: 'games', crop: { x: 114, y: 219, w: 212, h: 279 }, x: 80, y: 790, scale: 1.9, turn: -8, stamp: true }],
   },
   {
-    key: 'tree',
-    phones: [{ src: 'tree', x: 170, y: 740, w: 980, turn: 0 }],
+    key: 'garden',
+    phones: [{ src: 'garden', x: 170, y: 740, w: 980, turn: 0 }],
   },
   {
     key: 'alphabet',
