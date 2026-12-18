@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from 'react';
-import { ActivityIndicator, Platform, StyleSheet, View } from 'react-native';
+import { Platform, StyleSheet, View } from 'react-native';
 import { haptic } from '../feedback/haptics';
 import { useI18n } from '../i18n/I18nContext';
 import type { TranslationKey } from '../i18n/translations';
 import { ScreenHeader } from '../navigation/ScreenHeader';
 import { ClayButton, GradientBackground } from '../theme/glass';
 import { Icon } from '../theme/Icon';
+import { Loading } from '../theme/Loading';
 import { Text } from '../theme/Text';
 import { useTheme } from '../theme/ThemeProvider';
 import { layout, radii, spacing, typography } from '../theme/tokens';
@@ -104,7 +105,7 @@ export function StoreConsentBody({ consent, os = Platform.OS }: { consent: Store
   if (consent.state === 'checking' || consent.state === 'open') {
     return (
       <View style={styles.wall} testID="store-consent-checking">
-        <ActivityIndicator color={colors.textSecondary} />
+        <Loading />
       </View>
     );
   }
