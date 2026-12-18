@@ -42,6 +42,9 @@ export function Pill({
   const reduce = useReducedMotion();
   const press = useRef(new Animated.Value(1)).current;
   const still = disabled || busy;
+  // A white way on that cannot be taken yet turns to clear glass with dimmed words, so it never reads as half lit.
+  const quiet = disabled && tone === 'white';
+  const ink = quiet ? QUIET_INK : tone === 'white' ? PILL_INK : '#FFFFFF';
   return (
     <Pressable
       onPress={() => {
@@ -62,13 +65,15 @@ export function Pill({
       style={style}
       testID={testID}
     >
-      <Animated.View style={[styles.pill, TONES[tone], { height, borderRadius: height / 2, opacity: disabled ? 0.45 : 1, transform: [{ scale: press }] }]}>
+      <Animated.View
+        style={[styles.pill, quiet ? TONES.glass : TONES[tone], { height, borderRadius: height / 2, opacity: disabled && !quiet ? 0.45 : 1, transform: [{ scale: press }] }]}
+      >
         {busy ? (
-          <ActivityIndicator color={tone === 'white' ? PILL_INK : '#FFFFFF'} />
+          <ActivityIndicator color={ink} />
         ) : (
           <View style={styles.row}>
             {mark}
-            <Text style={[styles.label, { color: tone === 'white' ? PILL_INK : '#FFFFFF' }]} numberOfLines={1}>
+            <Text style={[styles.label, { color: ink }]} numberOfLines={1}>
               {label}
             </Text>
           </View>
@@ -77,6 +82,9 @@ export function Pill({
     </Pressable>
   );
 }
+
+/** A waiting way on's words, white dimmed on the sky's dark ground. */
+const QUIET_INK = 'rgba(255,255,255,0.55)';
 
 /** Every pill is as tall as iOS's full-width main buttons. */
 export const PILL_HEIGHT = 50;
