@@ -4711,6 +4711,18 @@ export type TranslationKey =
   // --- Parental controls (parental/) ---
   | 'parental.title'
   | 'parental.off'
+
+  // --- A parent's OK for a significant change, through the store (storeConsent/) ---
+  | 'storeConsent.ask.title'
+  | 'storeConsent.ask.body'
+  | 'storeConsent.ask.button'
+  | 'storeConsent.waiting.title'
+  | 'storeConsent.waiting.body'
+  | 'storeConsent.declined.title'
+  | 'storeConsent.declined.body'
+  | 'storeConsent.askAgain'
+  | 'storeConsent.check'
+  | 'storeConsent.failed'
   | 'parental.resting'
   | 'parental.none.guest'
   | 'parental.none.birthMonth'
