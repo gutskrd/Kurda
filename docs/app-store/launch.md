@@ -41,11 +41,13 @@ by the account holder.
      provisioning profile lacks it, remove the App Store profile with
      `npx eas-cli credentials` and build again, which makes a new one.
 
-  Asking a parent before a significant change for a minor is not built yet
-  (Apple's significant update and parental consent, Play's significant change
-  status). Until it is, and the entitlement is on, leave the United States out
-  of the countries the app is offered in on both stores (section 2,
-  Availability, and section 8). Brazil stays out as a closed country
+  Asking a parent before a significant change for a minor is built
+  ([`significant-changes.md`](significant-changes.md)); 1.1.0 has no such
+  change, so nothing is asked yet. Leave the United States out of the
+  countries the app is offered in on both stores (section 2, Availability,
+  and section 8) until the entitlement is on, a TestFlight walk with a
+  sandbox child account has passed, and the owner has decided on the US
+  states whose own laws reach further. Brazil stays out as a closed country
   ([`../privacy/regions.md`](../privacy/regions.md)).
 
 ## 1. Accounts and agreements (owner)

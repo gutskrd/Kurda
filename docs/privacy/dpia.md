@@ -173,7 +173,7 @@ superadmins; birth-month corrections by a superadmin.
 
 | Residual risk | Level | Decision |
 |---|---|---|
-| Ages are declared, not checked; an adult can claim to be a teen and a child can claim to be 13 | medium | Accepted for now, with the bands and parent gates above. Where a store shares its age range, the phone app takes no age above it (Android now, iPhone once its entitlement is on); asking a parent before a significant change comes before the US store launch or Brazil reopens. Revisit if the UK under-16 rules or the EU proposal reach Hevalo |
+| Ages are declared, not checked; an adult can claim to be a teen and a child can claim to be 13 | medium | Accepted for now, with the bands and parent gates above. Where a store shares its age range, the phone app takes no age above it (Android now, iPhone once its entitlement is on), and asks a parent through the store before a significant change for a supervised minor ([`../app-store/significant-changes.md`](../app-store/significant-changes.md)); the US store launch waits for the iPhone entitlement and a test with a child account. Revisit if the UK under-16 rules or the EU proposal reach Hevalo |
 | Teens still meet same-band strangers in letters and open written games (13–15 or 16–17) | medium | Accepted: both are moderated, reported and filtered, and contact details are refused in both |
 | Leagues are not split by age; a minor’s name is hidden from non-friends there | low | Accepted |
 | The word filter has no slur list yet; no text check for sexual, hateful or self-harm meaning; grooming is caught only through contact details, the word list and reports | medium | Fill the slur list in every supported language; add a text check only when one works in Kurdish |

@@ -3,6 +3,8 @@
  * store account says. Several US states have the stores share it and expect apps to honour it; asking is quiet and
  * optional, so an unknown range never stops anyone and the age they choose stays the only age Hevalo stores.
  *
+ * On Android the same answer says how far a parent has approved the app's significant changes (storeConsent reads it).
+ *
  * It is a native module, so it exists only in builds made after it was added: it is required lazily inside a try,
  * and a phone without it, or a store that shares nothing, gives null. The answer is kept for the run, so the
  * system's own question is asked at most once.
@@ -14,24 +16,38 @@ import type { StepOutcome } from './guide/StepFlow';
 /** The ages the store sorts its range by: the signup age, then the bands with their own rules. */
 export const STORE_AGE_THRESHOLDS = [MIN_SIGNUP_AGE, 16, 18] as const;
 
-/** The store's range: the youngest and oldest the account may be, either end open. */
+/** What Android's store says of a supervised account's significant changes: approved, waiting or refused, and the effective date approved through. */
+export interface PlayApproval {
+  status: 'APPROVED' | 'PENDING' | 'DECLINED';
+  through: number | null;
+}
+
+/** The store's range: the youngest and oldest the account may be, either end open; on Android, a parent's approval too. */
 export interface StoreAgeRange {
   lower: number | null;
   upper: number | null;
+  play?: PlayApproval;
 }
 
-interface AgeRangeModule {
+export interface AgeRangeModule {
   isEligibleForAgeFeaturesAsync(): Promise<boolean | null>;
   requestAgeSignalsAccessAsync(): Promise<'SHARED' | 'NOT_SHARED' | 'VERIFICATION_REQUIRED' | null>;
   requestAgeRangeAsync(options: { threshold1: number; threshold2?: number; threshold3?: number }): Promise<{
     lowerBound: number | null;
     upperBound: number | null;
+    significantChangeStatus?: string | null;
+    significantChangeApprovalDate?: number | null;
   }>;
+  /** iOS 26.4 and later: the rules the system says apply to this account; null before. */
+  getRequiredRegulatoryFeaturesAsync?(): Promise<string[] | null>;
+  /** iOS 26.4 and later: the system's own sheet telling an adult about a significant change. */
+  showSignificantUpdateAcknowledgmentAsync?(description: string): Promise<void>;
 }
 
 let cachedModule: AgeRangeModule | null | undefined;
 
-function ageRangeModule(): AgeRangeModule | null {
+/** The store's age module, or null in a build without it. */
+export function ageRangeModule(): AgeRangeModule | null {
   if (cachedModule === undefined) {
     try {
       // eslint-disable-next-line @typescript-eslint/no-require-imports
@@ -64,11 +80,17 @@ export async function askStoreAgeRange(module: AgeRangeModule | null = ageRangeM
     }
     const [threshold1, threshold2, threshold3] = STORE_AGE_THRESHOLDS;
     const answer = await module.requestAgeRangeAsync({ threshold1, threshold2, threshold3 });
-    const range = { lower: asAge(answer?.lowerBound), upper: asAge(answer?.upperBound) };
-    return range.lower === null && range.upper === null ? null : range;
+    const play = playApproval(answer?.significantChangeStatus, answer?.significantChangeApprovalDate);
+    const range: StoreAgeRange = { lower: asAge(answer?.lowerBound), upper: asAge(answer?.upperBound), ...(play ? { play } : {}) };
+    return range.lower === null && range.upper === null && !play ? null : range;
   } catch {
     return null;
   }
+}
+
+function playApproval(status: unknown, date: unknown): PlayApproval | undefined {
+  if (status !== 'APPROVED' && status !== 'PENDING' && status !== 'DECLINED') return undefined;
+  return { status, through: typeof date === 'number' && Number.isFinite(date) ? date : null };
 }
 
 let asked: Promise<StoreAgeRange | null> | null = null;
@@ -77,6 +99,12 @@ let asked: Promise<StoreAgeRange | null> | null = null;
 export function storeAgeRange(): Promise<StoreAgeRange | null> {
   asked ??= askStoreAgeRange();
   return asked;
+}
+
+/** Asks the store again, for when a parent may have answered since. */
+export function refreshStoreAgeRange(): Promise<StoreAgeRange | null> {
+  asked = null;
+  return storeAgeRange();
 }
 
 /**

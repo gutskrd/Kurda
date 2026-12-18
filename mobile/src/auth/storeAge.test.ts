@@ -3,7 +3,9 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 vi.mock('react-native', () => ({ Platform: { OS: 'ios' } }));
 import { askStoreAgeRange, checkAgeWithStore, resetStoreAge, storeAgeLimit, storeAgeRange, STORE_AGE_THRESHOLDS } from './storeAge';
 
-function fakeModule(over: Partial<Record<'eligible' | 'access', unknown>> & { range?: { lowerBound: number | null; upperBound: number | null } | Error } = {}) {
+type FakeRange = { lowerBound: number | null; upperBound: number | null; significantChangeStatus?: string | null; significantChangeApprovalDate?: number | null };
+
+function fakeModule(over: Partial<Record<'eligible' | 'access', unknown>> & { range?: FakeRange | Error } = {}) {
   return {
     isEligibleForAgeFeaturesAsync: vi.fn(async () => ('eligible' in over ? over.eligible : true) as boolean | null),
     requestAgeSignalsAccessAsync: vi.fn(async () => ('access' in over ? over.access : 'SHARED') as 'SHARED'),
@@ -29,6 +31,15 @@ describe('askStoreAgeRange', () => {
       expect(await askStoreAgeRange(module, 'ios')).toBeNull();
       expect(module.requestAgeRangeAsync).not.toHaveBeenCalled();
     }
+  });
+
+  it('keeps Android’s word on how far a parent has approved the significant changes', async () => {
+    const range = { lowerBound: 13, upperBound: 15, significantChangeStatus: 'PENDING', significantChangeApprovalDate: 1_780_000_000_000 };
+    expect(await askStoreAgeRange(fakeModule({ range }), 'android')).toEqual({ lower: 13, upper: 15, play: { status: 'PENDING', through: 1_780_000_000_000 } });
+    const unknown = { lowerBound: 13, upperBound: 15, significantChangeStatus: 'SOMETHING_NEW', significantChangeApprovalDate: null };
+    expect(await askStoreAgeRange(fakeModule({ range: unknown }), 'android')).toEqual({ lower: 13, upper: 15 });
+    const dateless = { lowerBound: null, upperBound: null, significantChangeStatus: 'DECLINED', significantChangeApprovalDate: null };
+    expect(await askStoreAgeRange(fakeModule({ range: dateless }), 'android')).toEqual({ lower: null, upper: null, play: { status: 'DECLINED', through: null } });
   });
 
   it('reads Android’s range only once the store says it shares it', async () => {
