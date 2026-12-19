@@ -5,6 +5,11 @@ account's trust level (#295)** and lowers its risk (#296). It is **optional** â€
 never required at signup or for normal use â€” but offered as a strong anti-bot
 lever.
 
+No text provider is wired yet, so production does not serve these routes (`app/community.ts`);
+development and tests use a stub sender. Wiring a provider also needs a day's
+ceiling on texts, like email's (`email/send-limits.ts`), since every code is a paid
+text and number-pumping fraud aims at exactly this route.
+
 ## Flow
 
 ```
@@ -51,7 +56,7 @@ volume is bounded by the rate limit rather than a separate per-number cap.
 
 ## Follow-ups
 
-- Concrete SMS provider adapter (config-only).
+- Concrete SMS provider adapter, with the day's ceiling above, then the routes in production.
 - Full libphonenumber region validation behind `normalizeE164`.
 - Encrypted-at-rest full number if a display/recovery use-case needs it (today
   we deliberately store none).

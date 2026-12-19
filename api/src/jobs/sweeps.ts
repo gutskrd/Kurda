@@ -1,8 +1,8 @@
 /**
  * The periodic sweeps the API process runs on its own timers: the daily upkeep of tables that only grow, ownerless
- * groups and stale friend requests, subscriptions at their end and Hevalo+ billing reminders, families' daily upkeep and
- * the hourly streak reminders; and, without a job queue, the league week, badge rarity and the economy and dashboard
- * rollups the queue otherwise runs. Every run is idempotent, so several replicas are harmless; a failed run is logged
+ * groups and stale friend requests, subscriptions at their end and Hevalo+ billing reminders, families' daily upkeep,
+ * the hourly streak reminders and an hourly look at how full picture storage is; and, without a job queue, the league
+ * week, badge rarity and the economy and dashboard rollups the queue otherwise runs. Every run is idempotent, so several replicas are harmless; a failed run is logged
  * and the next one tries again.
  * All of them stop when the app closes.
  */
@@ -20,6 +20,8 @@ import type { GroupService } from '../groups/service.js';
 import type { PlusReminders } from '../iap/reminders.js';
 import type { IapService } from '../iap/service.js';
 import type { LeagueService } from '../leagues/service.js';
+import { mediaLimits } from '../media/mediaLimits.js';
+import { MediaUsageService, warnIfStorageNearlyFull } from '../media/mediaUsage.js';
 import { pruneReminderLog, type StreakReminderService } from '../notifications/streak-reminder-service.js';
 import { pruneParental } from '../parental/gdpr.js';
 import { scheduleBadgeJobs } from './badge-jobs.js';
@@ -111,6 +113,10 @@ export function startSweeps(app: FastifyInstance, config: AppConfig, s: SweepSer
     familyUpkeep();
     every(DAY_MS, familyUpkeep);
   }
+
+  // Admins hear when picture storage is nearly full, before uploads would pause for everyone.
+  const storage = new MediaUsageService(app.db, null);
+  every(HOUR_MS, () => void warnIfStorageNearlyFull(app.db, storage, mediaLimits(config).storageLimitBytes).catch(warn('storage check failed')));
 
   // Personalized streak reminders, hourly, by local time.
   every(HOUR_MS, () => void s.streakReminders.runHourly().catch(warn('streak reminder run failed')));

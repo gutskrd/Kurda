@@ -74,7 +74,7 @@ describe.skipIf(!DATABASE_URL)('moderation sweeps (integration)', () => {
     const caseId = (await pool.query<{ case_id: string }>(`SELECT case_id FROM reports WHERE id = $1`, [receipt.report.id])).rows[0]!.case_id;
 
     const sent: string[] = [];
-    const alerts = new ModerationAlerts(pool, { send: async (to) => void sent.push(to) }, undefined);
+    const alerts = new ModerationAlerts(pool, { send: async (to) => void sent.push(to) }, undefined, { gapMinutes: 0 });
     await alerts.sendMissed();
     expect(sent).toContain(`sw_adm1_${suffix}@it.kurda.app`);
     const n = sent.length;
@@ -86,7 +86,7 @@ describe.skipIf(!DATABASE_URL)('moderation sweeps (integration)', () => {
     const other = await user('sub1b');
     const second = await reports.file(reporter, { targetType: 'user', targetId: other, category: 'child_safety' });
     const otherCase = (await pool.query<{ case_id: string }>(`SELECT case_id FROM reports WHERE id = $1`, [second.receipt.report.id])).rows[0]!.case_id;
-    const failing = new ModerationAlerts(pool, { send: async () => { throw new Error('provider down'); } }, undefined);
+    const failing = new ModerationAlerts(pool, { send: async () => { throw new Error('provider down'); } }, undefined, { gapMinutes: 0 });
     await expect(failing.caseUrgent(otherCase)).rejects.toThrow('provider down');
     const row = await pool.query<{ alert_sent_at: Date | null }>(`SELECT alert_sent_at FROM moderation_cases WHERE id = $1`, [otherCase]);
     expect(row.rows[0]!.alert_sent_at).toBeNull();
@@ -104,6 +104,7 @@ describe.skipIf(!DATABASE_URL)('moderation sweeps (integration)', () => {
         },
       },
       undefined,
+      { gapMinutes: 0 },
     );
     expect(await flaky.caseUrgent(otherCase)).toBeGreaterThanOrEqual(1);
     expect(partial).toContain(`sw_adm1b_${suffix}@it.kurda.app`);
@@ -112,6 +113,37 @@ describe.skipIf(!DATABASE_URL)('moderation sweeps (integration)', () => {
     const before = partial.length;
     await flaky.sendMissed();
     expect(partial.length).toBe(before);
+  });
+
+  it('folds urgent cases that come in soon after an alert into one later email', async () => {
+    const reporter = await user('repgap');
+    const admin = await user('admgap', '{moderator}');
+    await pool.query(`UPDATE users SET email_verified_at = now() WHERE id = $1`, [admin]);
+    const p0 = async (tag: string): Promise<string> => {
+      const filed = await reports.file(reporter, { targetType: 'user', targetId: await user(tag), category: 'child_safety' });
+      return (await pool.query<{ case_id: string }>(`SELECT case_id FROM reports WHERE id = $1`, [filed.receipt.report.id])).rows[0]!.case_id;
+    };
+    const mine: string[] = [];
+    const mailer = { send: async (to: string, vars: { link: string }) => void (to === `sw_admgap_${suffix}@it.kurda.app` && mine.push(vars.link)) };
+    const first = await p0('subgapa');
+    await new ModerationAlerts(pool, mailer, 'https://admin.example.test', { gapMinutes: 0 }).caseUrgent(first);
+    expect(mine).toEqual([`https://admin.example.test/#/moderation/${first}`]);
+
+    // within the gap the next case waits, unclaimed, for the sweep
+    const alerts = new ModerationAlerts(pool, mailer, 'https://admin.example.test');
+    const second = await p0('subgapb');
+    const third = await p0('subgapc');
+    expect(await alerts.caseUrgent(second)).toBe(0);
+    expect(await alerts.sendMissed()).toBe(0);
+    const waiting = await pool.query(`SELECT 1 FROM moderation_cases WHERE id = ANY($1) AND alert_sent_at IS NULL`, [[second, third]]);
+    expect(waiting.rowCount).toBe(2);
+
+    // once the gap has passed, one email covers both and opens the queue
+    await pool.query(`UPDATE moderation_cases SET alert_sent_at = alert_sent_at - interval '11 minutes' WHERE alert_sent_at > now() - interval '11 minutes'`);
+    expect(await alerts.sendMissed()).toBeGreaterThanOrEqual(1);
+    expect(mine).toEqual([`https://admin.example.test/#/moderation/${first}`, 'https://admin.example.test/#/moderation']);
+    const told = await pool.query(`SELECT 1 FROM moderation_cases WHERE id = ANY($1) AND alert_sent_at IS NOT NULL`, [[second, third]]);
+    expect(told.rowCount).toBe(2);
   });
 
   it('lets a permanent ban lapse when no second admin confirms it in 72 hours', async () => {

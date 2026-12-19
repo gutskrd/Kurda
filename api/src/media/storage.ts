@@ -376,16 +376,25 @@ export class MediaStorage {
     return { moved, failed };
   }
 
-  /** Ask the CDN to drop these keys' public URLs. Null when no purge is configured. */
+  /**
+   * Ask the CDN to drop these keys' public URLs, `PURGE_BATCH` at a time since it refuses longer lists; true only when
+   * every batch went. Null when no purge is configured.
+   */
   async purgePublic(keys: string[]): Promise<boolean | null> {
-    if (!this.options.purge || keys.length === 0) return null;
-    try {
-      return await this.options.purge(keys.map((k) => this.publicUrl(k)));
-    } catch {
-      return false;
+    const purge = this.options.purge;
+    if (!purge || keys.length === 0) return null;
+    const urls = keys.map((k) => this.publicUrl(k));
+    let ok = true;
+    for (let i = 0; i < urls.length; i += PURGE_BATCH) {
+      // one refused batch never keeps the others from going
+      ok = (await purge(urls.slice(i, i + PURGE_BATCH)).catch(() => false)) && ok;
     }
+    return ok;
   }
 }
+
+/** The most URLs one purge request may name. */
+export const PURGE_BATCH = 30;
 
 /** Purge by URL for a bucket served through a Cloudflare zone; the token needs only the zone's Cache Purge permission. */
 export function cloudflarePurge(zoneId: string, apiToken: string, fetchFn: typeof fetch = fetch): CdnPurge {

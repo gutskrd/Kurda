@@ -96,9 +96,10 @@ export function registerAccounts(
   deps: { adminAccess: AdminAccess | undefined; earn: EarnService; activity: ActivityService },
 ): { achievements: AchievementsService } {
   registerAuthRoutes(app, config, deps.adminAccess);
-  // Optional phone verification with a stub sender until a provider is configured; it raises trust and is exported and
-  // deleted with the account.
-  registerPhoneVerificationRoutes(app, new PhoneVerificationService(app.db, { sms: new StubSmsSender() }));
+  // Optional phone verification raises trust and is exported and deleted with the account. No text provider is wired, so
+  // production leaves the routes out rather than answer "sent" for texts that never go; a real provider, when one comes,
+  // needs a day's ceiling like email's (email/send-limits.ts), since each code is a paid text.
+  if (config.NODE_ENV !== 'production') registerPhoneVerificationRoutes(app, new PhoneVerificationService(app.db, { sms: new StubSmsSender() }));
   // The shared raw-image body parser for every through-server upload.
   registerImageUploadParser(app, mediaLimits(config).maxUploadBytes);
   registerUserRoutes(app, config);

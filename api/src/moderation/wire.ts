@@ -33,6 +33,8 @@ import { MessageAccessService } from '../message-access/service.js';
 export interface ModerationOptions {
   moderatorCount?: () => Promise<number>;
   mailer?: ModerationMailer;
+  /** minutes an urgent alert waits after the last one (alerts.ts); tests set 0 */
+  alertGapMinutes?: number;
   imageScanner?: ImageScanner | null;
   /** where the picture checks' call and token counters are kept (observability/metrics.ts) */
   registry?: Registry;
@@ -89,7 +91,7 @@ export function registerModeration(app: FastifyInstance, config: AppConfig, opti
       }
     },
   };
-  const alerts = new ModerationAlerts(app.db, mailer, config.ADMIN_BASE_URL);
+  const alerts = new ModerationAlerts(app.db, mailer, config.ADMIN_BASE_URL, { gapMinutes: options.alertGapMinutes });
   // the bucket is looked up when needed, since a test gives the app its bucket after it is built
   const storage = () => (app.hasDecorator('storage') ? app.storage : undefined);
   const sanctions = new SanctionsService(app.db, {
@@ -195,7 +197,11 @@ export function registerModeration(app: FastifyInstance, config: AppConfig, opti
   };
 
   let sweeps = 0;
+  let sweeping = false;
   const sweep = setInterval(() => {
+    // A slow round still running is left to finish: two at once could pay twice for the same picture check.
+    if (sweeping) return;
+    sweeping = true;
     void (async () => {
       await queue.sync().catch((err) => app.log.warn({ err }, 'moderation sync failed'));
       await cases.expireApprovals().catch((err) => app.log.warn({ err }, 'expiring unconfirmed bans failed'));
@@ -203,11 +209,13 @@ export function registerModeration(app: FastifyInstance, config: AppConfig, opti
       // statements of reasons whose first send failed, and content an ended suspension gives back
       await sanctions.sendNoticeEmails().catch((err) => app.log.warn({ err }, 'emailing statements of reasons failed'));
       await settleEnded().catch((err) => app.log.warn({ err }, 'putting back content of ended bans failed'));
-      await runQuarantine(app.db, storage(), { log: app.log });
+      await runQuarantine(app.db, storage(), { log: app.log }).catch((err) => app.log.warn({ err }, 'quarantine moves failed'));
       await pictures.sweep().catch((err) => app.log.warn({ err }, 'picture publishing sweep failed'));
       // every other sweep (ten minutes): pictures held only because the checker was down are checked again
       if (sweeps++ % 2 === 1) await pictures.recheckUnavailable().catch((err) => app.log.warn({ err }, 'checking held pictures again failed'));
-    })();
+    })().finally(() => {
+      sweeping = false;
+    });
   }, MODERATION_SWEEP_MS);
   // The retention sweep runs a few minutes after start as well as daily: a
   // process that restarts or sleeps more often than once a day (a free-tier

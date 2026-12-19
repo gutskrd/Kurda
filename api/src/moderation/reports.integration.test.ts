@@ -60,6 +60,7 @@ describe.skipIf(!DATABASE_URL)('reports (integration)', () => {
       moderation: {
         moderatorCount: async () => 2,
         mailer: { send: async (to, vars) => void sent.push({ to, link: vars.link }) },
+        alertGapMinutes: 0,
       },
     });
     await app.ready();

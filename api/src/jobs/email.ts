@@ -1,7 +1,9 @@
+import { UnrecoverableError } from 'bullmq';
 import { z } from 'zod';
 import { APP_LOCALE_CODES } from '@kurda/shared';
 import { defineJob, type JobDefinition } from './registry.js';
 import type { EmailService } from '../email/service.js';
+import { EmailRefused } from '../email/provider.js';
 import { maskEmail } from '../observability/redact.js';
 import { EMAIL_PATTERN } from '../auth/email-address.js';
 import type { EmailTemplate, EmailLocale } from '../email/templates.js';
@@ -72,7 +74,8 @@ export const sendEmailJob = defineJob({
 
 /**
  * The real send job: renders the localized template and sends it through the provider, honouring the suppression
- * list. A provider failure throws so the queue retries with backoff; the enqueuing auth flow has already returned.
+ * list. A provider failure throws so the queue retries with backoff, unless the provider refused the email for good; the
+ * enqueuing auth flow has already returned.
  */
 export function makeSendEmailJob(email: EmailService): JobDefinition<SendEmailPayload> {
   return defineJob({
@@ -82,13 +85,18 @@ export function makeSendEmailJob(email: EmailService): JobDefinition<SendEmailPa
     handler: async (payload, ctx) => {
       // With the job's key, a retry after a send whose answer was lost is answered as the first by the provider instead of
       // sending a second email.
-      const result = await email.send(
-        payload.to,
-        payload.template as EmailTemplate,
-        payload.vars,
-        (payload.locale ?? 'en') as EmailLocale,
-        ctx.key ? { idempotencyKey: `${SEND_EMAIL_JOB_NAME}/${ctx.key}` } : {},
-      );
+      const result = await email
+        .send(
+          payload.to,
+          payload.template as EmailTemplate,
+          payload.vars,
+          (payload.locale ?? 'en') as EmailLocale,
+          ctx.key ? { idempotencyKey: `${SEND_EMAIL_JOB_NAME}/${ctx.key}` } : {},
+        )
+        .catch((err: unknown) => {
+          // a refusal for good ends the job now rather than asking seven more times
+          throw err instanceof EmailRefused ? new UnrecoverableError(err.message) : err;
+        });
       ctx.log.info(
         { to: maskEmail(payload.to), template: payload.template, ...result },
         result.suppressed ? 'email suppressed' : 'email sent',

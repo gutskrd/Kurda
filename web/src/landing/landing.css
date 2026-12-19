@@ -242,7 +242,8 @@
   padding: 4px 10px;
   border-radius: var(--r-pill);
   background: var(--accent-soft);
-  color: var(--accent-text);
+  /* The soft tint over the pill's own surface leaves the plain accent a shade short of 4.5:1, so it leans toward the ink. */
+  color: color-mix(in srgb, var(--accent-text) 85%, var(--ink));
   font-weight: 700;
   line-height: 1.2;
 }

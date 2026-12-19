@@ -472,6 +472,9 @@
   background: var(--surface-2);
   outline: none;
 }
+.invite-notnow-menu button:focus-visible {
+  box-shadow: inset 0 0 0 2px var(--focus);
+}
 
 /* ---- a lobby: who is in, who was asked ---------------------------------------- */
 .match-room {
