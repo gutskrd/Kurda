@@ -7,7 +7,7 @@
  */
 import { PROVIDER, foldLetter, letterKey } from '@kurda/shared';
 import { escapeHtml as escape } from './escape.js';
-import { ZAGROSIAN_URL, ZAGROSIAN_WORDMARK, ZAGROSIAN_WORDMARK_VIEWBOX } from '@kurda/shared/src/brand/zagrosian';
+import { ZAGROSIAN_URL, ZAGROSIAN_WORDMARK, ZAGROSIAN_WORDMARK_VIEWBOX, zagrosianRobin } from '@kurda/shared/src/brand/zagrosian';
 import { alphabetOf, compareKeys } from './ferheng-alphabet.js';
 import { COPY, type Copy } from './ferheng-copy.js';
 import { CHROME_FILE, copyHook, type ChromeKey, type PageKey } from './ferheng-chrome.js';
@@ -206,7 +206,7 @@ ${/* plain text until there is a listing, as in the app's Footer.tsx */ ''}
 <div class="footer-bottom">
 <span class="footer-bottom-left"><span>© ${new Date().getFullYear()} Hevalo</span><span class="muted">${licence}</span><a class="footer-imprint" href="/about#provider">${escape(`${PROVIDER.legalName} · KvK ${PROVIDER.kvk}`)}</a></span>
 ${/* the imprint, drawn exactly as the app draws it — see ZagrosianCredit.tsx */ ''}
-<a class="by-zagrosian" href="${ZAGROSIAN_URL}" target="_blank" rel="noreferrer noopener"><span class="by-zagrosian-line"${copyHook('footer.byZagrosian')} data-copy-slots>${escape(c.footer.byZagrosian).replace('{zagrosian}', `<svg class="by-zagrosian-name" data-slot="zagrosian" viewBox="${ZAGROSIAN_WORDMARK_VIEWBOX}" role="img" aria-label="Zagrosian" focusable="false"><path d="${ZAGROSIAN_WORDMARK}"></path></svg>`)}</span></a>
+<a class="by-zagrosian" href="${ZAGROSIAN_URL}" target="_blank" rel="noreferrer noopener"><span class="by-zagrosian-line"${copyHook('footer.byZagrosian')} data-copy-slots>${escape(c.footer.byZagrosian).replace('{zagrosian}', `<svg class="by-zagrosian-name" data-slot="zagrosian" viewBox="${ZAGROSIAN_WORDMARK_VIEWBOX}" role="img" aria-label="Zagrosian" focusable="false"><path d="${ZAGROSIAN_WORDMARK}"></path>${zagrosianRobin('dark')}</svg>`)}</span></a>
 </div>
 </div>
 </footer>`;
@@ -943,8 +943,9 @@ img { max-width: 100%; display: block; }
 /* The maker's imprint at the copyright line's weight, lifting on hover; the mark uses currentColor. */
 .by-zagrosian { display: inline-flex; align-items: center; gap: 8px; color: var(--ink-3); white-space: nowrap; transition: color 0.18s ease; }
 .by-zagrosian:hover { color: var(--ink); }
-.by-zagrosian-line { --zagrosian-cap: 16px; display: inline-flex; align-items: baseline; gap: calc(var(--zagrosian-cap) / 2); }
-.by-zagrosian-name { flex: none; width: calc(var(--zagrosian-cap) * 10.087); height: calc(var(--zagrosian-cap) * 1.026); fill: var(--ink); }
+.by-zagrosian-line { --zagrosian-cap: 13px; display: inline-flex; align-items: baseline; gap: calc(var(--zagrosian-cap) / 2); }
+.by-zagrosian-name { flex: none; width: calc(var(--zagrosian-cap) * 10.087); height: calc(var(--zagrosian-cap) * 1.833);
+  margin-top: calc(var(--zagrosian-cap) * -0.82); overflow: visible; fill: var(--ink); print-color-adjust: exact; }
 
 /* ======================================================================== *
  * The dictionary's own rules, below here.

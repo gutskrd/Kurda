@@ -604,8 +604,7 @@ button.nav-link {
 
 /*
  * The maker's imprint, at the weight of the copyright line beside it, the words brightening on hover. The company's
- * wordmark stands in the sentence in the strongest ink, its capitals 16px high (the company's smallest), on the words'
- * baseline, with half a capital of clear space.
+ * wordmark stands in the sentence in the strongest ink, on the words' baseline, with half a capital of clear space.
  */
 .by-zagrosian {
   display: inline-flex;
@@ -627,18 +626,31 @@ button.nav-link {
     min-height: 44px;
   }
 }
-/* The words around the name are flex items of their own, so the gap is the clear space whatever the word order. */
+/*
+ * The words around the name are flex items of their own, so the gap is the clear space whatever the word order. The
+ * name's capitals stand a little taller than the words' own, so it reads as a mark and not as shouting.
+ */
 .by-zagrosian-line {
-  --zagrosian-cap: 16px;
+  --zagrosian-cap: 13px;
   display: inline-flex;
   align-items: baseline;
   gap: calc(var(--zagrosian-cap) / 2);
 }
+/*
+ * The drawing holds the robin above the letters (0.82 of a capital); the negative margin keeps that room out of the
+ * line, so the bird stands in the space above it and the name sits on the words' baseline.
+ */
 .by-zagrosian-name {
   flex: none;
   width: calc(var(--zagrosian-cap) * 10.087);
-  height: calc(var(--zagrosian-cap) * 1.026);
+  height: calc(var(--zagrosian-cap) * 1.833);
+  margin-top: calc(var(--zagrosian-cap) * -0.82);
+  overflow: visible;
   fill: var(--ink);
+  print-color-adjust: exact;
+}
+:root[data-theme='light'] .by-zagrosian-robin-edge {
+  display: none;
 }
 
 /* Unread count on the Messages link — so a message is visible from any page

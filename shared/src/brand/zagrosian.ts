@@ -1,15 +1,18 @@
 /**
- * The Zagrosian wordmark for the maker's credit: the Z with two hands, then AGROSIAN in capitals, each A a bare peak, as
- * the company draws it. Without the robin, which stands on the name only at the top of the company's own pages. It is
- * inline SVG data so it costs no request and needs no `img-src` exception in the published dictionary. The website's
- * footer, the dictionary's generated one and the emails' header picture (api/scripts/generate-email-art.ts) read it
- * from here; it stays out of the package's index so the phone app does not carry it.
+ * The Zagrosian wordmark for the maker's credit, as the company draws it: the Z with two hands, then AGROSIAN in
+ * capitals, each A a bare peak, and a robin standing on the I. It is inline SVG data so it costs no request and needs no
+ * `img-src` exception in the published dictionary. The website's footer, the dictionary's generated one and the emails'
+ * header picture (api/scripts/generate-email-art.ts) read it from here; it stays out of the package's index so the
+ * phone app does not carry it.
  */
 
 export const ZAGROSIAN_URL = 'https://zagrosian.com';
 
-/** The letters' box: a capital is 1000 high and the name 10087 wide, with the round letters' overshoot kept. */
-export const ZAGROSIAN_WORDMARK_VIEWBOX = '0 -13 10087 1026';
+/**
+ * The wordmark's box: a capital is 1000 high and the name 10087 wide, with the round letters' overshoot kept below and
+ * 0.82 of a capital above the letters, where the robin stands.
+ */
+export const ZAGROSIAN_WORDMARK_VIEWBOX = '0 -820 10087 1833';
 
 /** The company's outline of its name, Z first, in one path. */
 export const ZAGROSIAN_WORDMARK =
@@ -61,3 +64,75 @@ export const ZAGROSIAN_WORDMARK =
   'L7327.6 1000L7564.6 1000ZM7879.9 1000L8213.5 0L8531 0L8874.6 1000L8608.8 1000L8371.2 254.3L8143 1000ZM9190.2 1000L9433.2 1000L9433.2 586' +
   'C9433.2 523 9426.2 414 9418.2 295C9474.2 415 9511.2 490 9570.2 586L9825.2 1000L10086.2 1000L10086.2 0L9844.2 0L9844.2 426' +
   'C9844.2 495 9851.2 610 9858.2 710C9815.2 601 9774.2 526 9729.2 452L9450.2 0L9190.2 0Z';
+
+/*
+ * The robin in the company's drawing for small sizes, its own grid placed on the middle of the I, facing right, as long
+ * as a capital is high. It keeps its colours on every ground; on a dark one a pale edge keeps its beak and legs seen.
+ */
+const TAIL =
+  'M132 184C118.7 184 105.3 183.8 92 184C80 184.2 68 183.9 56 185C50.2 185.5 44.1 186.2 39 189C36.8 190.2 35.6 193.5 36 196' +
+  'C36.4 198.6 38.5 201.2 41 202C46.4 203.7 52.3 202.6 58 203C71.3 203.9 85 203.1 98 206C110.6 208.8 122 215.3 134 220' +
+  'C133.3 208 132.7 196 132 184Z';
+const BODY =
+  'M122 190C131.3 181.3 140.6 172.6 150 164C159.9 154.9 170 146 180 137C188.6 129.3 196.9 121.2 206 114C214.3 107.5 222.7 101 232 96' +
+  'C240.2 91.6 248.9 87.9 258 86C265.2 84.5 272.9 84.4 280 86C286.2 87.4 292.2 90.7 297 95C301.5 99 304.5 104.5 307 110' +
+  'C309.6 115.7 310.2 122 312 128C313.8 134 315.4 140.2 318 146C321.1 152.9 325.9 159.1 329 166C332.2 173.1 335.3 180.4 337 188' +
+  'C338.7 195.8 340.2 204.1 339 212C337.5 221.8 333.9 231.4 329 240C323.5 249.7 316.6 258.9 308 266C298 274.2 286.2 280.7 274 285' +
+  'C261.2 289.5 247.5 291.8 234 292C220.5 292.2 206.9 289.8 194 286C182 282.4 170.1 277.3 160 270C150.4 263.1 142.5 253.8 136 244' +
+  'C130.4 235.6 126.5 225.8 124 216C121.8 207.6 122.7 198.7 122 190Z';
+const WING =
+  'M174 251C165.7 256.2 157.6 261.9 149 266.5C146.7 267.7 143.9 269.5 141.5 268.5C139.2 267.6 137.3 264.3 138 262' +
+  'C139.7 256.5 144.7 252.7 148 248C156.7 249 165.3 250 174 251Z';
+const BEAK =
+  'M298 100C301 99 304 98 307 97C310.3 95.9 313.6 94.5 317 93.5C319.3 92.8 321.6 92 324 92C325.6 92 327.5 92.3 328.5 93.5' +
+  'C329.3 94.5 329.2 96.4 328.5 97.5C327.5 99.1 325.6 99.9 324 101C321.4 102.8 318.6 104.3 316 106C313 108 310 110 307 112' +
+  'C304 108 301 104 298 100Z';
+
+/** Inline, the clip's id is the page's too, so it is named for the bird. */
+const CLIP = 'zagrosian-robin-body';
+
+/** The pale edge's shapes: the bird's outline drawn thick behind it, legs included. */
+const EDGE =
+  `<path d="${TAIL}"/><path d="${BODY}"/><path d="${WING}"/><path d="${BEAK}"/>` + '<path d="M213 289L219 317M245 289L247 317" fill="none" stroke-width="14"/>';
+
+/** The bird over its edge: tail, body and wing, the breast clipped to the body, the wing's bars, cheek, eye and beak, legs and feet. */
+const BIRD =
+  `<path d="${TAIL}" fill="#d6957f"/><path d="${BODY}" fill="#e2a089"/><path d="${WING}" fill="#e2a089"/><g clip-path="url(#${CLIP})">` +
+  '<path fill="#f8d9cc" d="' +
+  'M252 170C253 175.3 255.2 180.6 255 186C254.8 191.8 253.5 197.8 251 203C248.4 208.3 244.4 213.1 240 217C235.3 221.2 229.6 224.2 224 227' +
+  'C218.6 229.7 212.6 231.1 207 233.5C203.9 234.8 200.9 236.3 198 238C181.6 247.3 165.2 256.8 149 266.5C138.5 272.8 128.3 279.5 118 286' +
+  'C118 294.7 118 303.3 118 312C196 312 274 312 352 312C352 264.7 352 217.3 352 170C318.7 170 285.3 170 252 170Z' +
+  '"/><path fill="#fea45c" d="' +
+  'M352 88C334.7 90.7 317.3 93.3 300 96C297 97 293.9 97.9 291 99C287.9 100.2 285.2 102.5 282 103C279 103.5 276 101.6 273 102' +
+  'C270.3 102.3 267.4 103.1 265.5 105C263.4 107.1 262.5 110.1 262 113C261.3 116.6 261.8 120.3 262 124C262.2 128 263.5 132 263 136' +
+  'C262.5 140.2 260.2 144 259 148C257.8 152 256.8 156 256 160C255.2 164 254.2 167.9 254 172C253.8 176.7 255.3 181.3 255 186' +
+  'C254.7 190.4 253 194.7 252 199C255.3 204 256.1 212.8 262 214C266.9 215 268.7 206.7 272 203C276.3 208.3 278.2 218.2 285 219' +
+  'C290.9 219.7 293 210.3 297 206C301.3 209.7 304.4 217.7 310 217C315.9 216.3 317.3 207.7 321 203C324 205.7 326.2 212.2 330 211' +
+  'C334.7 209.5 334.7 202.3 337 198C342 198 347 198 352 198C352 161.3 352 124.7 352 88Z' +
+  '"/></g><g fill="none" stroke="#96301a" stroke-width="5.6" stroke-linecap="round" stroke-linejoin="round">' +
+  '<path d="M164 214C165.9 212.8 173.6 208.2 175.5 207"/><path d="M158 228C161.4 226 175.1 218 178.5 216"/>' +
+  '<path d="M152 243.5C157 240.6 177 228.9 182 226"/><path d="M144 261.5C150.7 257.7 177.3 242.3 184 238.5"/></g>' +
+  '<circle cx="270" cy="131.5" r="9.4" fill="#ff7c48"/><circle cx="285" cy="118" r="6.6" fill="#141414"/>' +
+  `<path d="${BEAK}" fill="#141414" stroke="#141414" stroke-width="1.6" stroke-linejoin="round"/><path fill="#141414" d="` +
+  'M301.2 108.1L301.4 108.5L301.7 109.1L301.9 109.7L302.2 110.4L302.6 111.2L302.9 112.0L303.3 112.8L303.7 113.7L304.1 114.5L304.4 115.3' +
+  'L304.8 116.1L305.1 116.8L305.5 117.5L305.8 118.3L306.2 119.1L306.6 119.9L307.0 120.7L307.4 121.5L307.7 122.3L308.1 123.0L308.4 123.7' +
+  'L308.7 124.3L308.9 124.8L309.1 125.2L310.9 124.8L310.8 124.3L310.8 123.7L310.7 123.1L310.7 122.3L310.6 121.5L310.6 120.6L310.5 119.7' +
+  'L310.4 118.8L310.3 117.9L310.2 117.0L310.0 116.1L309.9 115.2L309.7 114.4L309.4 113.5L309.2 112.6L308.9 111.7L308.5 110.8L308.2 109.9' +
+  'L307.9 109.0L307.6 108.2L307.4 107.5L307.1 106.9L306.9 106.3L306.8 105.9Z' +
+  '"/><circle cx="304" cy="107" r="3" fill="#141414"/><circle cx="310" cy="125" r="0.9" fill="#141414"/>' +
+  '<g fill="none" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"><g stroke="#141414">' +
+  '<path d="M213 289C213.7 291.3 216 298.5 217 303C218 307.5 218.7 313.8 219 316"/>' +
+  '<path d="M245 289C245.3 291.3 246.2 298.5 246.5 303C246.8 307.5 246.9 313.8 247 316"/></g><g stroke="#96402c">' +
+  '<path d="M214 317.4C215 317.3 217.8 316.6 220 316.6C222.2 316.6 225.8 317.3 227 317.4"/>' +
+  '<path d="M242 317.4C243 317.3 245.8 316.6 248 316.6C250.2 316.6 253.8 317.3 255 317.4"/></g></g>';
+
+/** Where a page draws the robin: on a dark ground, on a light one, or on either, the edge carrying a class the page shows by night. */
+export type ZagrosianRobinGround = 'dark' | 'light' | { darkClass: string };
+
+/** The robin as SVG markup on the wordmark's grid, to sit beside the letters' path in one drawing. */
+export function zagrosianRobin(ground: ZagrosianRobinGround): string {
+  const edgeClass = typeof ground === 'object' ? ` class="${ground.darkClass}"` : '';
+  const edge =
+    ground === 'light' ? '' : `<g${edgeClass} fill="#f2f2f2" stroke="#f2f2f2" stroke-width="20" stroke-linejoin="round" stroke-linecap="round">${EDGE}</g>`;
+  return `<g transform="translate(6672 -1051.5) scale(3.3003)"><defs><clipPath id="${CLIP}"><path d="${BODY}"/></clipPath></defs>${edge}${BIRD}</g>`;
+}

@@ -53,6 +53,9 @@ describe('the maker’s credit in the dictionary footer', () => {
     const credit = published.querySelector('[data-copy="footer.byZagrosian"]')!;
     expect(credit.textContent).toBe('Berhemeke ');
     expect(credit.querySelector('svg[data-slot="zagrosian"]')?.getAttribute('aria-label')).toBe('Zagrosian');
+    // The robin stands on the I in its pale edge, since the dictionary is dark.
+    expect(credit.querySelector('svg[data-slot="zagrosian"] clipPath#zagrosian-robin-body')).not.toBeNull();
+    expect(credit.querySelector('svg[data-slot="zagrosian"] g[fill="#f2f2f2"]')).not.toBeNull();
 
     const turkish = open(pages.index('ku'), 'tr').querySelector('[data-copy="footer.byZagrosian"]')!;
     expect([...turkish.childNodes].map((n) => (n.nodeType === 3 ? n.textContent : (n as Element).tagName.toLowerCase()))).toEqual(['Bir ', 'svg', ' ürünü']);
