@@ -20,6 +20,7 @@ const account = (over: Partial<SessionRow> = {}): SessionRow => ({
   birth_year: 1990,
   birth_month: 5,
   seen_country: null,
+  seen_subdivision: null,
   guest: false,
   held: false,
   supervised: false,

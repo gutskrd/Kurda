@@ -13,8 +13,9 @@ import { useTheme } from '../theme/ThemeProvider';
 import { layout, radii, spacing, typography } from '../theme/tokens';
 import { useClosedHere, useParentalOff } from './supervision';
 
-/** Why a part is closed where the account is used, in one sentence that names the age it opens at. */
+/** Why a part is closed where the account is used, in one sentence that names the age it opens at, or says no age does. */
 function hereSentence(rule: SocialRuleState, t: ReturnType<typeof useI18n>['t']): string {
+  if (rule.opensAt === null) return t('here.learningOnly');
   return t(rule.parentOpens ? 'here.closedParent' : 'here.closed', { age: rule.opensAt });
 }
 

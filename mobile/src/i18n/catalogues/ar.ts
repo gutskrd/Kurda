@@ -4721,6 +4721,7 @@ export const ar: Catalog = {
   'parental.off': 'أوقف أحد والديك هذه الميزة.',
   'here.closed': 'حيث أنت، يُفتح هذا الجزء من Hevalo في سن {age}.',
   'here.closedParent': 'حيث أنت، يُفتح هذا الجزء من Hevalo في سن {age}، أو قبل ذلك عندما تربط أحد والديك.',
+  'here.learningOnly': 'حيث أنت، يقتصر Hevalo على التعلّم، لذا هذا الجزء مغلق.',
   'here.connectParent': 'اربط أحد والديك',
   'here.closedSoon': 'حيث أنت، هذا الجزء من Hevalo غير متاح لعمرك بعد.',
   'storeConsent.ask.title': 'اسأل أحد والديك أولًا',

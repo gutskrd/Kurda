@@ -2,7 +2,8 @@
  * The edge Worker in front of the SPA. Link previews (chat apps, social networks) do not run JavaScript, so shared
  * posts, invitations, wins and listed pages get their own title, description, picture and canonical written into the
  * shell's head here. It also builds the sitemap, answers dead dictionary addresses and scanner probes with real 404s,
- * and passes everything else through from the asset binding.
+ * tells the apps which state a visit comes from where a country rule names states, and passes everything else through
+ * from the asset binding.
  *
  * Rules: only fixed URL shapes are looked up, and only after an id parses as a UUID; everything from the API is
  * escaped into the markup, since post text in an attribute is where a mistake becomes stored XSS; and a slow or broken
@@ -18,6 +19,7 @@ import { parseWinLink, winCardPath, winLinkLocale, winLinkUrl, type WinLink } fr
 import { winWords } from '@kurda/shared/src/win-words';
 import type { AppLocale } from '@kurda/shared/src/locales';
 import { CLOSED_REGION_META, isClosedRegion } from '@kurda/shared/src/regions';
+import { PLACE_PATH, ruleSubdivision } from '@kurda/shared/src/country-rules';
 
 /*
  * The two Workers runtime types this file uses, declared here because @cloudflare/workers-types replaces the DOM lib
@@ -594,6 +596,8 @@ async function respond(request: Request, env: Env): Promise<Response> {
     return sitemap(env.API_ORIGIN ?? DEFAULT_API, url.origin);
   }
 
+  if (request.method === 'GET' && url.pathname === PLACE_PATH) return place(request);
+
   const closed = isClosedRegion(visitorCountry(request));
   /*
    * The asset binding answers everything else; this only rewrites what comes back. A visitor from a closed country is
@@ -617,6 +621,20 @@ async function respond(request: Request, env: Env): Promise<Response> {
 function visitorCountry(request: Request): string | null {
   const country = (request as Request & { cf?: { country?: unknown } }).cf?.country;
   return typeof country === 'string' ? country : null;
+}
+
+/**
+ * Which state the visit comes from, for the apps to pass on to the server (users/routes.ts, PUT /me/place): only a
+ * state a country rule names, and otherwise null, so nothing more about where someone is leaves the edge. The answer
+ * is this visitor's own, so no cache keeps it.
+ */
+function place(request: Request): Response {
+  const cf = (request as Request & { cf?: { regionCode?: unknown } }).cf;
+  const region = typeof cf?.regionCode === 'string' ? cf.regionCode : null;
+  const subdivision = ruleSubdivision(visitorCountry(request), region);
+  return new Response(JSON.stringify({ subdivision }), {
+    headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'private, no-store', 'x-robots-tag': 'noindex' },
+  });
 }
 
 /** `request` without the questions that let the asset binding answer "unchanged". */

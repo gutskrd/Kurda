@@ -3,11 +3,13 @@ import {
   SIGNUP_AGES,
   SOCIAL_PARTS,
   SOCIAL_RULES,
+  asksSubdivision,
   childProfileUntil,
   closedHere,
   inForce,
   isChildAgeUntil,
   ruleCountry,
+  ruleSubdivision,
   signupAgeIn,
   signupRefusalOf,
   socialRuleFor,
@@ -24,14 +26,51 @@ describe('country rules', () => {
     expect(SOCIAL_PARTS).not.toContain('purchases');
   });
 
-  it('keeps one rule per country, with real dates and ages above 13', () => {
-    const countries = SOCIAL_RULES.map((r) => r.country);
-    expect(new Set(countries).size).toBe(countries.length);
+  it('keeps one rule per country or state, with real dates and ages above 13', () => {
+    const places = SOCIAL_RULES.map((r) => r.subdivision ?? r.country);
+    expect(new Set(places).size).toBe(places.length);
     for (const rule of [...SOCIAL_RULES, ...SIGNUP_AGES]) {
       expect(rule.country).toMatch(/^[A-Z]{2}$/);
       if (rule.from) expect(Number.isNaN(Date.parse(`${rule.from}T00:00:00Z`))).toBe(false);
     }
-    for (const rule of SOCIAL_RULES) expect(rule.opensAt).toBeGreaterThan(13);
+    for (const rule of SOCIAL_RULES) {
+      // the SQL twin writes these into its query, so they are held to the codes' own shapes
+      if (rule.subdivision !== undefined) expect(rule.subdivision).toMatch(new RegExp(`^${rule.country}-[A-Z0-9]{1,3}$`));
+      if (rule.opensAt !== null) expect(rule.opensAt).toBeGreaterThan(13);
+    }
+  });
+
+  it('makes Mississippi, Tennessee and Georgia learning only, at every age and without a birth month', () => {
+    for (const state of ['US-MS', 'US-TN', 'US-GA']) {
+      for (const birth of [aged(13), aged(17), aged(40), null]) {
+        const rule = socialRuleFor('US', birth, false, NOW, state);
+        expect(rule?.closes).toEqual([...SOCIAL_PARTS]);
+        expect(rule?.opensAt).toBeNull();
+        expect(rule?.subdivision).toBe(state);
+      }
+      // a parent’s link opens nothing there
+      expect(socialRuleFor('US', aged(15), true, NOW, state)).not.toBeNull();
+    }
+  });
+
+  it('leaves the rest of the United States as it is, and a state only counts inside its own country', () => {
+    expect(socialRuleFor('US', aged(15), false, NOW, 'US-CA')).toBeNull();
+    expect(socialRuleFor('US', aged(15), false, NOW)).toBeNull();
+    expect(socialRuleFor('CA', aged(13), false, NOW, 'US-TN')?.country).toBe('CA');
+    expect(socialRuleFor('CA', aged(15), false, NOW, 'US-TN')).toBeNull();
+  });
+
+  it('keeps a state only where a rule names it, from either way the edge writes it', () => {
+    expect(ruleSubdivision('US', 'TN')).toBe('US-TN');
+    expect(ruleSubdivision('us', ' us-ga ')).toBe('US-GA');
+    expect(ruleSubdivision('US', 'CA')).toBeNull();
+    expect(ruleSubdivision('CA', 'TN')).toBeNull();
+    expect(ruleSubdivision('CA', 'US-TN')).toBeNull();
+    expect(ruleSubdivision(null, 'TN')).toBeNull();
+    expect(ruleSubdivision('US', null)).toBeNull();
+    expect(asksSubdivision('US')).toBe(true);
+    expect(asksSubdivision('TR')).toBe(false);
+    expect(asksSubdivision(null)).toBe(false);
   });
 
   it('closes every social part in Turkey under 15, and opens them at 15', () => {

@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-/** A country’s rule on the phone: the note and the wall that name the age a part opens at, and the sentences for its refusals. */
+/** A country’s rule on the phone: the note and the wall that name the age a part opens at or say none does, and the sentences for its refusals. */
 import { afterEach, describe, expect, it, vi } from 'vitest';
 vi.mock('react-native', () => import('../play/testing/native'));
 vi.mock('react-native-svg', () => import('../reports/testing/svg'));
@@ -31,11 +31,12 @@ afterEach(() => {
 
 const t = (key: keyof typeof TRANSLATIONS.en, vars?: Record<string, string | number>) => interpolate(TRANSLATIONS.en[key], vars);
 const ALL: SocialRuleState['closes'] = ['chat', 'letters', 'posts', 'games', 'friends'];
-const TR: SocialRuleState = { country: 'TR', opensAt: 15, closes: ALL, parentOpens: false, feedEnds: false };
-const KR: SocialRuleState = { country: 'KR', opensAt: 14, closes: ALL, parentOpens: true, feedEnds: false };
-const AU: SocialRuleState = { country: 'AU', opensAt: 16, closes: ['letters'], parentOpens: false, feedEnds: true };
+const TR: SocialRuleState = { country: 'TR', subdivision: null, opensAt: 15, closes: ALL, parentOpens: false, feedEnds: false };
+const KR: SocialRuleState = { country: 'KR', subdivision: null, opensAt: 14, closes: ALL, parentOpens: true, feedEnds: false };
+const AU: SocialRuleState = { country: 'AU', subdivision: null, opensAt: 16, closes: ['letters'], parentOpens: false, feedEnds: true };
+const TN: SocialRuleState = { country: 'US', subdivision: 'US-TN', opensAt: null, closes: ALL, parentOpens: false, feedEnds: false };
 const under = (social: SocialRuleState) => {
-  testAuth.user = { ...signedIn, here: { country: social.country, signupAge: 13, childProfileUntil: 13, social } };
+  testAuth.user = { ...signedIn, here: { country: social.country, subdivision: social.subdivision, signupAge: 13, childProfileUntil: 13, social } };
   testAuth.client = fakeClient({});
 };
 
@@ -84,6 +85,20 @@ describe('a part closed where the account is used', () => {
     expect(screen.getByText(t('here.closed', { age: 15 }))).toBeTruthy();
     expect(screen.queryByRole('button')).toBeNull();
   });
+
+  it('says a learning-only state closes the part for everyone, with no age and no parent to offer', () => {
+    under(TN);
+    renderWithProviders(
+      <SupervisionProvider>
+        <Composer part="chat" />
+      </SupervisionProvider>,
+    );
+    expect(screen.getByTestId('parental-note').textContent).toBe(t('here.learningOnly'));
+    cleanup();
+    renderWithProviders(<ParentalWallBody part="letters" />);
+    expect(screen.getByText(t('here.learningOnly'))).toBeTruthy();
+    expect(screen.queryByRole('button')).toBeNull();
+  });
 });
 
 describe('the sentences for a country’s refusals', () => {
@@ -93,6 +108,7 @@ describe('the sentences for a country’s refusals', () => {
     expect(said('CLOSED_HERE', { control: 'chat', country: 'TR', opensAt: 15, parentOpens: false })).toBe(t('here.closed', { age: 15 }));
     expect(said('CLOSED_HERE', { control: 'chat', country: 'KR', opensAt: 14, parentOpens: true })).toBe(t('here.closedParent', { age: 14 }));
     expect(said('CLOSED_HERE')).toBe(t('here.closedSoon'));
+    expect(said('CLOSED_HERE', { control: 'chat', country: 'US', subdivision: 'US-MS', opensAt: null, parentOpens: false })).toBe(t('here.learningOnly'));
   });
 
   it('names a country’s higher sign-up age, and the child profile where it covers the years between', () => {

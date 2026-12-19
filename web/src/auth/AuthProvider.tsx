@@ -4,13 +4,14 @@ import { persistTokens } from '../lib/tokenStorage';
 import { forgetAnswers, remember } from '../lib/apiMemory';
 import { forgetDrafts } from '../letters/forgetDrafts';
 import { thisDeviceName } from '../lib/deviceName';
-import { pollWhileVisible } from '../lib/pollWhileVisible';
+import { onReturn, pollWhileVisible } from '../lib/pollWhileVisible';
 import type { ApiError, AuthPayload, SessionUser } from '../lib/types';
 import { useT } from '../i18n/I18nProvider';
 import type { MaintenanceNotice, SuspendedErrorDetails } from '@kurda/shared';
 import { suspensionOf } from '../reports/restriction';
 import { sameNotice } from '../maintenance/notice';
 import { authErrorField, type AuthField } from './fieldProblem';
+import { reportPlace } from './place';
 
 type AuthStatus = 'restoring' | 'signedOut' | 'signedIn';
 
@@ -175,6 +176,29 @@ export function AuthProvider({ children }: { children: ReactNode }): React.JSX.E
     ping();
     return pollWhileVisible(ping, 120_000);
   }, [status, client]);
+
+  // Where a country rule names states, the account's state comes from the website's edge: asked on signing in, and
+  // again when the tab comes back after an hour away, since a trip can cross a state line (auth/place.ts).
+  const placeUser = useRef(user);
+  placeUser.current = user;
+  const placeCountry = user?.here?.country ?? null;
+  useEffect(() => {
+    if (status !== 'signedIn' || !placeCountry) return;
+    let live = true;
+    const check = (): void => {
+      const current = placeUser.current;
+      if (!current) return;
+      void reportPlace(client, current).then((next) => {
+        if (live && next) setUser(next);
+      });
+    };
+    check();
+    const stop = onReturn(check, 3_600_000);
+    return () => {
+      live = false;
+      stop();
+    };
+  }, [status, placeCountry, client]);
 
   const applyAuth = (payload: AuthPayload, remember: boolean): void => {
     // Whoever signs in, nothing remembered from before is theirs to see.

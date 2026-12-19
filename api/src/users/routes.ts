@@ -2,7 +2,7 @@ import type { FastifyInstance } from 'fastify';
 import { zodRoutes } from '../plugins/zod-provider.js';
 import { z } from 'zod';
 import { lowerUuid } from '../http/ids.js';
-import { APP_LOCALE_CODES, LESSON_LANGS, childProfileUntil, isPlusOnly, normalizeKurdish, resolveLessonLang, signupAgeIn } from '@kurda/shared';
+import { APP_LOCALE_CODES, LESSON_LANGS, childProfileUntil, isPlusOnly, normalizeKurdish, resolveLessonLang, ruleSubdivision, signupAgeIn } from '@kurda/shared';
 import { CURRENT_POLICY_VERSION } from '../gdpr/consent.js';
 import { DELETION_GRACE_DAYS, GdprService, exportJobId } from '../gdpr/service.js';
 import { appleTokens } from '../auth/apple-tokens.js';
@@ -23,6 +23,7 @@ import { MediaUsageService } from '../media/mediaUsage.js';
 import { setProfilePhoto } from '../media/profilePhoto.js';
 import { assertUnrestricted, requireNotHeld, requireUnrestricted } from '../moderation/restrictions.js';
 import { requireAccountCaller } from '../moderation/appeal-token.js';
+import { edgeRegion } from '../plugins/client-ip.js';
 import { accountHoldOf } from '../moderation/returns.js';
 import { birthDateRequired, isBelowConsentAgeRow, isKnownAdultRow, isMinorRow } from './age.js';
 import { BirthMonthService, birthDateBodySchema } from './birth-month.js';
@@ -141,6 +142,8 @@ interface MeRow {
   country: string | null;
   /** the country the account was last used from, which the country rules read (shared/src/country-rules.ts) */
   seen_country: string | null;
+  /** the state within it, kept only where a country rule names one */
+  seen_subdivision: string | null;
   /** a guest account (auth/guest.ts): learning only, until claimed */
   guest: boolean;
   created_at: Date;
@@ -273,9 +276,10 @@ export function createMeReader(app: FastifyInstance): (userId: string) => Promis
       premiumUntil: row.plus_until ?? null,
       supervision,
       // what the country the account is used from asks of it: the age an account of one's own starts at there, the age
-      // a parent may keep a child's profile until, and the parts it keeps from a younger teen (null when none)
+      // a parent may keep a child's profile until, and the parts it keeps from this person (null when none)
       here: {
         country: row.seen_country,
+        subdivision: row.seen_subdivision,
         signupAge: signupAgeIn(row.seen_country),
         childProfileUntil: childProfileUntil(row.seen_country),
         social: sessionRule({ ...row, supervised: supervision !== null }),
@@ -294,6 +298,24 @@ export function registerUserRoutes(server: FastifyInstance, config: AppConfig): 
   const me = createMeReader(server);
 
   app.get('/me', { preHandler: requireAuth }, async (req) => ({ user: await me(req.user!.id) }));
+
+  /**
+   * The state the apps were told this visit comes from by the website's edge (shared PLACE_PATH), for a country where
+   * a rule names states; kept only when a rule names it, and only where this request's own edge says nothing of the
+   * state. Answers the account as /me does, so the apps can close what the state's rule closes at once.
+   */
+  app.put(
+    '/me/place',
+    { schema: { body: z.object({ subdivision: z.string().max(6).nullable() }) }, preHandler: requireAuth },
+    async (req) => {
+      const userId = req.user!.id;
+      if (edgeRegion(req) === null) {
+        const state = ruleSubdivision(req.user!.country, req.body.subdivision);
+        await app.db.query(`UPDATE users SET seen_subdivision = $2 WHERE id = $1 AND seen_subdivision IS DISTINCT FROM $2`, [userId, state]);
+      }
+      return { user: await me(userId) };
+    },
+  );
 
   /** Presence heartbeat, pinged while the app is open; "online" is derived from it at read time. Under the global rate limit. */
   app.post('/me/heartbeat', { config: { skipValidation: true }, preHandler: requireAuth }, async (req) => {

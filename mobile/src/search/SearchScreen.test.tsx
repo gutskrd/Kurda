@@ -220,7 +220,13 @@ describe('Search where finding people is closed at this age', () => {
   it('offers no people, and asks for none to suggest', async () => {
     testAuth.user = {
       ...signedIn,
-      here: { country: 'TR', signupAge: 13, childProfileUntil: 13, social: { country: 'TR', opensAt: 15, closes: ['chat', 'letters', 'posts', 'games', 'friends'], parentOpens: false, feedEnds: false } },
+      here: {
+        country: 'TR',
+        subdivision: null,
+        signupAge: 13,
+        childProfileUntil: 13,
+        social: { country: 'TR', subdivision: null, opensAt: 15, closes: ['chat', 'letters', 'posts', 'games', 'friends'], parentOpens: false, feedEnds: false },
+      },
     };
     const client = fakeClient({ 'GET /friends/suggestions': ok({ suggestions: [{ userId: 'u7', username: 'jiyan', displayName: 'Jiyan', mutualCount: 3 }] }) });
     testAuth.client = client;

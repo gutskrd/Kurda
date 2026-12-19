@@ -4141,7 +4141,7 @@ export const de: Catalogue = {
   'privacy.why.law':
     'Weil das Gesetz es verlangt: Kaufbelege für die Steuer aufbewahren, auf gültige Anordnungen niederländischer oder EU-Behörden antworten und Inhalte melden, die den Missbrauch eines Kindes zeigen, sowie Bedrohungen für das Leben eines Menschen.',
   'privacy.why.age':
-    'Dein Alter bestimmt, wer dich finden und dir schreiben kann, an wen deine Briefe gehen und wer deine Beiträge lesen kann. Unter 13 kann niemand ein Konto anlegen; stattdessen kann ein Elternteil ein Profil für ein Kind anlegen (siehe „Kinder“). Auch wo du Hevalo nutzt, spielt eine Rolle: Wir speichern bei deinem Konto das Land, aus dem du Hevalo zuletzt genutzt hast, so wie deine Internetverbindung es zeigt. Wo das Recht dieses Landes es verlangt, öffnen sich manche Teile von Hevalo erst in einem höheren Alter, und für ein Konto kann ein höheres Mindestalter gelten.',
+    'Dein Alter bestimmt, wer dich finden und dir schreiben kann, an wen deine Briefe gehen und wer deine Beiträge lesen kann. Unter 13 kann niemand ein Konto anlegen; stattdessen kann ein Elternteil ein Profil für ein Kind anlegen (siehe „Kinder“). Auch wo du Hevalo nutzt, spielt eine Rolle: Wir speichern bei deinem Konto das Land, aus dem du Hevalo zuletzt genutzt hast, so wie deine Internetverbindung es zeigt. Wo das Recht dieses Landes es verlangt, öffnen sich manche Teile von Hevalo erst in einem höheren Alter, und für ein Konto kann ein höheres Mindestalter gelten. In einigen US-Bundesstaaten, deren Recht es verlangt, speichern wir auch den Bundesstaat; dort ist Hevalo nur zum Lernen da.',
   'privacy.why.never': 'Wir nutzen deine Daten nie für Werbung, verkaufen sie nie und erstellen nie ein Profil von dir für andere.',
   'privacy.object.title': 'Dein Widerspruchsrecht',
   'privacy.object.body':
@@ -5365,6 +5365,7 @@ export const de: Catalogue = {
   'parental.seeControls': 'Elternkontrolle ansehen',
   'here.closed': 'Dort, wo du bist, öffnet sich dieser Teil von Hevalo ab {age}.',
   'here.closedParent': 'Dort, wo du bist, öffnet sich dieser Teil von Hevalo ab {age} – oder früher, sobald du ein Elternteil verbindest.',
+  'here.learningOnly': 'Dort, wo du bist, ist Hevalo nur zum Lernen da, deshalb ist dieser Teil geschlossen.',
   'here.connectParent': 'Elternteil verbinden',
   'here.closedSoon': 'Dort, wo du bist, ist dieser Teil von Hevalo für dein Alter noch nicht offen.',
   'error.code.parentalPaused': 'Hevalo macht gerade Pause.',

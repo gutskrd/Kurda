@@ -54,6 +54,9 @@ check is read (`docs/app-store/launch.md`, section 0), and Brazil is closed outr
 **Country rules.** Where a country’s law sets a later age for social features or a higher age for an account, the
 rule follows the country the account is used from, as the network company’s edge names it on each request; the
 account keeps the last one (`users.seen_country`), so a rule still holds when a request arrives without a country.
+In three US states (Mississippi, Tennessee, Georgia) whose laws ask for a checked age for every account holder, the
+social parts are closed for everyone and Hevalo is for learning only; the state is kept only there
+(`users.seen_subdivision`), and no other state is ever stored.
 The rules live in one table (`shared/src/country-rules.ts`, explained in [`regions.md`](regions.md)); the server
 refuses closed parts with `403 CLOSED_HERE` and hides people under a closed rule from search, suggestions, rankings
 and walls, and the apps put a calm sentence naming the age in place of what is closed. A VPN gets around it, as it does

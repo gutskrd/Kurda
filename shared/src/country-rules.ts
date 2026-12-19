@@ -1,9 +1,10 @@
 /**
  * Rules some countries set on what children and teens may use online, applied by where an account is used from (the
  * country the network edge stamps on its requests, never the flag a member picks for their profile) and the birth
- * month they gave. Two kinds: the parts of Hevalo where people reach each other close below an age (`SOCIAL_RULES`),
- * and an account of one's own starts later than at 13 (`SIGNUP_AGES`). Learning never closes. Shared so the server
- * enforces, and both apps explain, the same lines from the same day; docs/privacy/regions.md says why each is here.
+ * month they gave. Two kinds: the parts of Hevalo where people reach each other close below an age, or for everyone in
+ * a few US states (`SOCIAL_RULES`), and an account of one's own starts later than at 13 (`SIGNUP_AGES`). Learning never
+ * closes. Shared so the server enforces, and both apps explain, the same lines from the same day;
+ * docs/privacy/regions.md says why each is here.
  */
 import { ageInYears, isPlausibleBirthMonth, MIN_CHILD_PROFILE_AGE, MIN_SIGNUP_AGE, type BirthMonth } from './age.js';
 import type { ParentalSwitch } from './parental.js';
@@ -15,8 +16,10 @@ export type SocialPart = (typeof SOCIAL_PARTS)[number];
 export interface SocialRule {
   /** ISO 3166-1 alpha-2, as the network edge names the country */
   country: string;
-  /** the parts stay closed for anyone younger than this */
-  opensAt: number;
+  /** ISO 3166-2, for a rule that holds in one state of `country` only; it comes before a rule for the whole country */
+  subdivision?: string;
+  /** the parts stay closed for anyone younger than this; null closes them at every age */
+  opensAt: number | null;
   closes: readonly SocialPart[];
   /** the first day (UTC) the rule applies, as YYYY-MM-DD; null once in force */
   from: string | null;
@@ -47,6 +50,12 @@ export const SOCIAL_RULES: readonly SocialRule[] = [
   { country: 'CA', opensAt: 14, closes: ALL, from: null, parentOpens: true, feedEnds: false },
   // verifiable parental consent for everyone under 18 (digital personal data protection)
   { country: 'IN', opensAt: 18, closes: ALL, from: '2027-05-13', parentOpens: true, feedEnds: false },
+  // a checked age for every account holder and a parent's consent below 18 (HB 1126): learning only, for everyone
+  { country: 'US', subdivision: 'US-MS', opensAt: null, closes: ALL, from: null, parentOpens: false, feedEnds: false },
+  // a checked age for every account holder and a parent's consent below 18 (HB 1891): learning only, for everyone
+  { country: 'US', subdivision: 'US-TN', opensAt: null, closes: ALL, from: null, parentOpens: false, feedEnds: false },
+  // a checked age for every account holder and a parent's consent below 16 (SB 351): learning only, for everyone
+  { country: 'US', subdivision: 'US-GA', opensAt: null, closes: ALL, from: null, parentOpens: false, feedEnds: false },
 ];
 
 export interface SignupAge {
@@ -68,7 +77,10 @@ export const SIGNUP_AGES: readonly SignupAge[] = [
 /** What the apps are told about the rule that applies to the person signed in, so they can say why a part is closed. */
 export interface SocialRuleState {
   country: string;
-  opensAt: number;
+  /** the state the rule holds in, for a rule of one state only */
+  subdivision: string | null;
+  /** null: closed at every age, so no birthday opens the parts */
+  opensAt: number | null;
   closes: SocialPart[];
   parentOpens: boolean;
   feedEnds: boolean;
@@ -77,6 +89,8 @@ export interface SocialRuleState {
 /** Where the person signed in is using Hevalo from, as /me tells the apps: the country and what it asks of them. */
 export interface HereView {
   country: string | null;
+  /** the state within the country, kept only where a rule names it */
+  subdivision: string | null;
   /** the youngest age for an account of one's own there */
   signupAge: number;
   /** a parent's child profile is for ages up to but not including this */
@@ -107,28 +121,63 @@ export function ruleCountry(country: string | null | undefined): string | null {
   return /^[A-Z]{2}$/.test(code) && code !== 'XX' && code !== 'T1' ? code : null;
 }
 
+/** Whether any rule for `country` holds in one of its states only, so the apps ask the website's edge which state they are in. */
+export function asksSubdivision(country: string | null | undefined): boolean {
+  const code = ruleCountry(country);
+  return !!code && SOCIAL_RULES.some((r) => r.country === code && r.subdivision !== undefined);
+}
+
+/**
+ * The state a rule names, as ISO 3166-2, for a visitor in `country` whose edge read the state `region` (either 'TN' or
+ * 'US-TN'); null for any other state, so a state no rule names is never kept.
+ */
+export function ruleSubdivision(country: string | null | undefined, region: string | null | undefined): string | null {
+  const code = ruleCountry(country);
+  if (!code || typeof region !== 'string') return null;
+  const part = region.trim().toUpperCase();
+  const full = part.includes('-') ? part : `${code}-${part}`;
+  return SOCIAL_RULES.some((r) => r.country === code && r.subdivision === full) ? full : null;
+}
+
+/** Where the website's edge answers which state a visit comes from, as `{ subdivision }` (web/src/worker.ts). */
+export const PLACE_PATH = '/place';
+
 /** Whether a rule starting on `from` (YYYY-MM-DD, UTC) is in force at `now`. */
 export function inForce(from: string | null, now: Date = new Date()): boolean {
   return from === null || now.getTime() >= Date.parse(`${from}T00:00:00Z`);
 }
 
 /**
- * The social rule that applies to someone of `birth` using Hevalo from `country` at `now`, or null. Nothing for an
- * unknown birth month: such an account is asked for it before it may write anything, and it is treated as a minor's
- * meanwhile. `supervised` is a live parent link, which opens what a parent's consent opens.
+ * The social rule that applies to someone of `birth` using Hevalo from `country` (and, where a rule names one, the
+ * state `subdivision`) at `now`, or null. A state's rule comes before the country's. A rule for every age holds
+ * whatever the birth month; an age rule holds nothing for an unknown one, since such an account is asked for it before
+ * it may write anything and is treated as a minor's meanwhile. `supervised` is a live parent link, which opens what a
+ * parent's consent opens.
  */
 export function socialRuleFor(
   country: string | null | undefined,
   birth: BirthMonth | null,
   supervised: boolean,
   now: Date = new Date(),
+  subdivision: string | null = null,
 ): SocialRuleState | null {
   const code = ruleCountry(country);
-  if (!code || !birth) return null;
-  const rule = SOCIAL_RULES.find((r) => r.country === code);
-  if (!rule || !inForce(rule.from, now) || ageInYears(birth, now) >= rule.opensAt) return null;
+  if (!code) return null;
+  const state = ruleSubdivision(code, subdivision);
+  const rule =
+    (state ? SOCIAL_RULES.find((r) => r.subdivision === state && inForce(r.from, now)) : undefined) ??
+    SOCIAL_RULES.find((r) => r.country === code && r.subdivision === undefined);
+  if (!rule || !inForce(rule.from, now)) return null;
+  if (rule.opensAt !== null && (!birth || ageInYears(birth, now) >= rule.opensAt)) return null;
   if (rule.parentOpens && supervised) return null;
-  return { country: rule.country, opensAt: rule.opensAt, closes: [...rule.closes], parentOpens: rule.parentOpens, feedEnds: rule.feedEnds };
+  return {
+    country: rule.country,
+    subdivision: rule.subdivision ?? null,
+    opensAt: rule.opensAt,
+    closes: [...rule.closes],
+    parentOpens: rule.parentOpens,
+    feedEnds: rule.feedEnds,
+  };
 }
 
 /** Whether `part` is closed by `rule`. */

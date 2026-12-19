@@ -4,6 +4,7 @@ import NetInfo from '@react-native-community/netinfo';
 import { ApiClient } from '../api/client';
 import { FIRST_QUESTIONS, lastsAMinute } from '../api/firstQuestions';
 import { useHeartbeat } from './useHeartbeat';
+import { usePlaceReport } from './place';
 import { deviceTimeZone, useTimeZoneSync } from './timeZone';
 import { defaultApiBaseUrl } from '../api/env';
 import type { ApiError, TokenStorage } from '../api/types';
@@ -386,6 +387,8 @@ export function AuthProvider({
   // The account's days are the learner's own: its time zone follows the device's (auth/timeZone.ts).
   const zoneTaken = useCallback((timezone: string) => setUser((u) => (u ? { ...u, timezone } : u)), []);
   useTimeZoneSync(client, user?.timezone, status === 'signedIn', zoneTaken);
+  // Where a country rule names states, which one the phone is in (auth/place.ts).
+  usePlaceReport(client, status === 'signedIn', user, showUser);
 
   useEffect(() => {
     let cancelled = false;

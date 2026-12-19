@@ -389,7 +389,8 @@ describe('a country’s rule on the wall', () => {
   const ALL = ['chat', 'letters', 'posts', 'games', 'friends'] as const;
 
   it('shows no posts where the wall is closed at this age, and asks for none', async () => {
-    testAuth.user = { ...signedIn, knownAdult: false, here: { country: 'TR', signupAge: 13, childProfileUntil: 13, social: { country: 'TR', opensAt: 15, closes: [...ALL], parentOpens: false, feedEnds: false } } };
+    const social = { country: 'TR', subdivision: null, opensAt: 15, closes: [...ALL], parentOpens: false, feedEnds: false };
+    testAuth.user = { ...signedIn, knownAdult: false, here: { country: 'TR', subdivision: null, signupAge: 13, childProfileUntil: 13, social } };
     const client = open({ first: NEWEST, items: [post('a')] });
     const wall = await screen.findByTestId('here-wall-posts');
     expect(within(wall).getByText('Where you are, this part of Hevalo opens at 15.')).toBeTruthy();
@@ -398,7 +399,8 @@ describe('a country’s rule on the wall', () => {
   });
 
   it('keeps the wall newest first with an end where the law asks for one, and offers no other order', async () => {
-    testAuth.user = { ...signedIn, knownAdult: false, here: { country: 'AU', signupAge: 13, childProfileUntil: 13, social: { country: 'AU', opensAt: 16, closes: ['letters'], parentOpens: false, feedEnds: true } } };
+    const social = { country: 'AU', subdivision: null, opensAt: 16, closes: ['letters' as const], parentOpens: false, feedEnds: true };
+    testAuth.user = { ...signedIn, knownAdult: false, here: { country: 'AU', subdivision: null, signupAge: 13, childProfileUntil: 13, social } };
     const client = open({ first: NEWEST, items: [post('a'), post('b')] });
     expect(await screen.findByText('Post b')).toBeTruthy();
     expect(client.calls.some((c) => c.path === FIRST)).toBe(false);

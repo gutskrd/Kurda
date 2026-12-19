@@ -4125,7 +4125,7 @@ export const nl: Catalogue = {
   'privacy.why.law':
     'Omdat de wet het vereist: het bewaren van aankoopgegevens voor de belasting, het beantwoorden van geldige bevelen van Nederlandse of EU-autoriteiten, en het melden van inhoud waarop te zien is dat een kind wordt misbruikt, of van een bedreiging voor iemands leven.',
   'privacy.why.age':
-    'Je leeftijd bepaalt wie je kan vinden en je kan schrijven, bij wie je brieven terechtkomen en wie je berichten kan lezen. Niemand onder de 13 kan een account aanmaken; in plaats daarvan kan een ouder een profiel voor een kind maken (zie ‘Kinderen’). Ook waar je Hevalo gebruikt telt mee: we bewaren bij je account het land waaruit je Hevalo het laatst gebruikte, zoals je internetverbinding dat laat zien. Waar de wet van dat land het vraagt, gaan sommige delen van Hevalo pas op een hogere leeftijd open en kan voor een account een hogere leeftijd gelden.',
+    'Je leeftijd bepaalt wie je kan vinden en je kan schrijven, bij wie je brieven terechtkomen en wie je berichten kan lezen. Niemand onder de 13 kan een account aanmaken; in plaats daarvan kan een ouder een profiel voor een kind maken (zie ‘Kinderen’). Ook waar je Hevalo gebruikt telt mee: we bewaren bij je account het land waaruit je Hevalo het laatst gebruikte, zoals je internetverbinding dat laat zien. Waar de wet van dat land het vraagt, gaan sommige delen van Hevalo pas op een hogere leeftijd open en kan voor een account een hogere leeftijd gelden. In een paar Amerikaanse staten waarvan de wet het vraagt, bewaren we ook de staat, en daar is Hevalo alleen om te leren.',
   'privacy.why.never': 'We gebruiken je gegevens nooit voor advertenties, verkopen ze nooit en maken nooit een profiel van je voor iemand anders.',
   'privacy.object.title': 'Je recht om bezwaar te maken',
   'privacy.object.body':
@@ -5354,6 +5354,7 @@ export const nl: Catalogue = {
   'parental.seeControls': 'Ouderlijk toezicht bekijken',
   'here.closed': 'Waar jij bent, gaat dit deel van Hevalo open vanaf {age} jaar.',
   'here.closedParent': 'Waar jij bent, gaat dit deel van Hevalo open vanaf {age} jaar, of eerder zodra je een ouder koppelt.',
+  'here.learningOnly': 'Waar jij bent, is Hevalo alleen om te leren, dus dit deel is gesloten.',
   'here.connectParent': 'Ouder koppelen',
   'here.closedSoon': 'Waar jij bent, is dit deel van Hevalo nog niet open voor jouw leeftijd.',
   'error.code.parentalPaused': 'Hevalo rust op dit moment.',

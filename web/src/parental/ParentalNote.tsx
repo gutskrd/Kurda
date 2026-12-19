@@ -13,7 +13,7 @@ export function useClosedHere(control: ParentalSwitch): SocialRuleState | null {
 
 /**
  * Whether this part of Hevalo is closed to the person signed in: switched off by a supervised teen's parent, or kept
- * from their age by the country they are using it from. False for everyone else.
+ * from them by the country or state they are using it from. False for everyone else.
  */
 export function useParentalOff(control: ParentalSwitch): boolean {
   const here = useClosedHere(control);
@@ -21,9 +21,10 @@ export function useParentalOff(control: ParentalSwitch): boolean {
   return here !== null || byParent;
 }
 
-/** Why a part is closed where the person is, in one sentence that names the age it opens at. */
+/** Why a part is closed where the person is, in one sentence that names the age it opens at, or says no age does. */
 function useHereSentence(rule: SocialRuleState): string {
   const t = useT();
+  if (rule.opensAt === null) return t('here.learningOnly');
   return t(rule.parentOpens ? 'here.closedParent' : 'here.closed', { age: rule.opensAt });
 }
 

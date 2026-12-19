@@ -1,9 +1,9 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import type pg from 'pg';
-import { ruleCountry, socialRuleFor, type SocialRuleState } from '@kurda/shared';
+import { ruleCountry, ruleSubdivision, socialRuleFor, type SocialRuleState } from '@kurda/shared';
 import { verifyAccessToken } from '../auth/tokens.js';
 import type { AppConfig } from '../config/env.js';
-import { edgeCountry } from './client-ip.js';
+import { edgeCountry, edgeRegion } from './client-ip.js';
 import { AppError } from './errors.js';
 
 export type AuthFailure = 'invalid_token' | 'account_disabled';
@@ -24,6 +24,8 @@ export interface SessionRow {
   birth_month: number | null;
   /** the country the account was last used from (users.seen_country), which the country rules are read against */
   seen_country: string | null;
+  /** the state within it, kept only where a country rule names one (users.seen_subdivision) */
+  seen_subdivision: string | null;
   guest: boolean;
   held: boolean;
   supervised: boolean;
@@ -41,13 +43,14 @@ export interface SessionRow {
  * `birth_month_known`, `guest` and `held` ride along for `requireBirthMonth`, `requireAccount` and the hold
  * (moderation/restrictions.ts), saving each a second read; `supervised` lets the parental guards skip their read for
  * everyone without a live parent link (parental/supervision.ts); `kind` marks a child's profile, which the child gate
- * (family/child-gate.ts) holds to the parts of Hevalo a child may use; the birth month and `seen_country` decide the
- * country rule for younger teens (shared/src/country-rules.ts).
+ * (family/child-gate.ts) holds to the parts of Hevalo a child may use; the birth month, `seen_country` and
+ * `seen_subdivision` decide the country rule (shared/src/country-rules.ts).
  */
 export async function readSession(db: Pick<pg.Pool, 'query'>, userId: string, familyId: string | null): Promise<SessionRow | null> {
   const result = await db.query<SessionRow>(
     `SELECT id, roles, token_version, deleted_at, banned_at, banned_until, email_verified_at, guest, kind,
-            birth_year IS NOT NULL AS birth_month_known, birth_year, birth_month, seen_country, held_at IS NOT NULL AS held,
+            birth_year IS NOT NULL AS birth_month_known, birth_year, birth_month, seen_country, seen_subdivision,
+            held_at IS NOT NULL AS held,
             EXISTS (SELECT 1 FROM parental_links pl WHERE pl.teen_id = users.id AND pl.ended_at IS NULL) AS supervised,
             ($2::uuid IS NULL OR EXISTS (
               SELECT 1 FROM refresh_tokens rt
@@ -59,24 +62,37 @@ export async function readSession(db: Pick<pg.Pool, 'query'>, userId: string, fa
 }
 
 /**
- * The country rule for younger teens that holds for this account now, or null: none for a child's profile, which the
- * child gate already holds to learning, nor for a guest, who has nothing social to close.
+ * The country rule that holds for this account now, or null: none for a child's profile, which the child gate already
+ * holds to learning, nor for a guest, who has nothing social to close.
  */
-export function sessionRule(row: Pick<SessionRow, 'birth_year' | 'birth_month' | 'seen_country' | 'supervised' | 'kind' | 'guest'>, now: Date = new Date()): SocialRuleState | null {
-  if (row.kind === 'child' || row.guest || row.birth_year === null || row.birth_month === null) return null;
-  return socialRuleFor(row.seen_country, { year: row.birth_year, month: row.birth_month }, row.supervised, now);
+export function sessionRule(
+  row: Pick<SessionRow, 'birth_year' | 'birth_month' | 'seen_country' | 'seen_subdivision' | 'supervised' | 'kind' | 'guest'>,
+  now: Date = new Date(),
+): SocialRuleState | null {
+  if (row.kind === 'child' || row.guest) return null;
+  const birth = row.birth_year !== null && row.birth_month !== null ? { year: row.birth_year, month: row.birth_month } : null;
+  return socialRuleFor(row.seen_country, birth, row.supervised, now, row.seen_subdivision);
 }
 
 /**
  * Keeps `users.seen_country` the country this request came from, as the edge stamped it, when that has changed; the
  * write is rare, and done before the request goes on so every query in it reads the same country. A request with no
- * stamp (a developer's machine, a direct call) leaves the last one in place.
+ * stamp (a developer's machine, a direct call) leaves the last one in place. The state goes with it: the one the edge
+ * names where it names one, else the one kept for the same country (the apps report it, users/place.ts), else none.
  */
-async function noteCountry(db: Pick<pg.Pool, 'query'>, req: FastifyRequest, row: SessionRow): Promise<void> {
+async function notePlace(db: Pick<pg.Pool, 'query'>, req: FastifyRequest, row: SessionRow): Promise<void> {
   const here = ruleCountry(edgeCountry(req));
-  if (!here || here === row.seen_country) return;
-  await db.query(`UPDATE users SET seen_country = $2 WHERE id = $1 AND seen_country IS DISTINCT FROM $2`, [row.id, here]);
+  if (!here) return;
+  const region = edgeRegion(req);
+  const state = region !== null ? ruleSubdivision(here, region) : here === row.seen_country ? row.seen_subdivision : null;
+  if (here === row.seen_country && state === row.seen_subdivision) return;
+  await db.query(
+    `UPDATE users SET seen_country = $2, seen_subdivision = $3
+      WHERE id = $1 AND (seen_country IS DISTINCT FROM $2 OR seen_subdivision IS DISTINCT FROM $3)`,
+    [row.id, here, state],
+  );
   row.seen_country = here;
+  row.seen_subdivision = state;
 }
 
 /** A session id from a token or ticket, kept only when it is a uuid. */
@@ -127,7 +143,7 @@ export function setupAuth(
       req.authFailure = refusal ?? 'invalid_token';
       return;
     }
-    await noteCountry(app.db, req, user);
+    await notePlace(app.db, req, user);
     req.user = {
       id: user.id,
       roles: user.roles,

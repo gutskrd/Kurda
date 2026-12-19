@@ -504,7 +504,7 @@ export class GdprService {
       `SELECT id, kind, email, username, display_name, bio, locale, lesson_locale, timezone, roles,
               email_verified_at, phone_verified_at, phone_masked,
               selected_avatar_key, profile_photo_key, country, profile_visibility, birth_year, birth_month, daily_goal,
-              road_name, road_title, road_dialect, road_for, road_level, road_when, road_sealed_at,
+              road_name, road_title, road_dialect, road_for, road_level, road_when, road_sealed_at, seen_country, seen_subdivision,
               consent_version, consented_at, analytics_consent,
               created_at, updated_at, deletion_requested_at
        FROM users WHERE id = $1`,

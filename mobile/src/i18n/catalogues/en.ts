@@ -4726,6 +4726,7 @@ export const en: Catalog = {
   'parental.off': 'Your parent turned this off.',
   'here.closed': 'Where you are, this part of Hevalo opens at {age}.',
   'here.closedParent': 'Where you are, this part of Hevalo opens at {age}, or sooner once you connect a parent.',
+  'here.learningOnly': 'Where you are, Hevalo is for learning only, so this part is closed.',
   'here.connectParent': 'Connect a parent',
   'here.closedSoon': 'Where you are, this part of Hevalo isn’t open at your age yet.',
   'storeConsent.ask.title': 'Ask your parent first',

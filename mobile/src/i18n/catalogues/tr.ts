@@ -4727,6 +4727,7 @@ export const tr: Catalog = {
   'parental.off': 'Ebeveynin bunu kapattı.',
   'here.closed': 'Bulunduğun yerde Hevalo’nun bu bölümü {age} yaşında açılıyor.',
   'here.closedParent': 'Bulunduğun yerde Hevalo’nun bu bölümü {age} yaşında açılıyor; bir ebeveyn bağlarsan daha erken açılır.',
+  'here.learningOnly': 'Bulunduğun yerde Hevalo yalnızca öğrenmek için, bu yüzden bu bölüm kapalı.',
   'here.connectParent': 'Ebeveyn bağla',
   'here.closedSoon': 'Bulunduğun yerde Hevalo’nun bu bölümü henüz senin yaşına açık değil.',
   'storeConsent.ask.title': 'Önce ebeveynine sor',
