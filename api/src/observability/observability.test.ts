@@ -28,6 +28,18 @@ describe('GET /metrics', () => {
     expect(res.body).toContain('http_request_duration_seconds_bucket');
   });
 
+  it('tells crawlers to stay out and answers the platform’s check of the root plainly', async () => {
+    const a = testApp();
+    const robots = await a.inject({ method: 'GET', url: '/robots.txt' });
+    expect(robots.statusCode).toBe(200);
+    expect(robots.headers['content-type']).toContain('text/plain');
+    expect(robots.body).toBe('User-agent: *\nDisallow: /\n');
+    const root = await a.inject({ method: 'GET', url: '/' });
+    expect(root.statusCode).toBe(200);
+    expect(root.headers['x-robots-tag']).toBe('noindex');
+    expect((await a.inject({ method: 'HEAD', url: '/' })).statusCode).toBe(200);
+  });
+
   it('groups by route pattern, not raw URL (label cardinality)', async () => {
     const a = testApp();
     a.get(

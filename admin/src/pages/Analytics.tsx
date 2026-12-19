@@ -37,6 +37,7 @@ export interface LearningCohort {
 interface LearningDay {
   day: string;
   learners?: number;
+  posters?: number;
   reminders_sent?: number;
   reminders_followed?: number;
   repairs?: number;
@@ -377,6 +378,8 @@ function Learning({ days, cohorts }: { days: readonly LearningDay[]; cohorts: re
   const followed = sumOf(days, 'reminders_followed');
   const repairs = sumOf(days, 'repairs');
   const freezes = sumOf(days, 'freezes_used');
+  const learnerDays = sumOf(days, 'learners');
+  const posterDays = sumOf(days, 'posters');
   return (
     <>
       <Section title="Week one" description="Of the people who started on a day in this range, the share who reached each step of a first learning week. Children’s profiles are not counted.">
@@ -390,6 +393,22 @@ function Learning({ days, cohorts }: { days: readonly LearningDay[]; cohorts: re
 
       <Section title="Learners per day" description="People who finished a lesson, a practice or a story that day.">
         <Bars points={days.filter((p) => p.learners !== undefined).map((p) => ({ day: p.day, value: p.learners ?? 0 }))} unit="learners" />
+      </Section>
+
+      {/* The evidence the Australian self-assessment rests on: Hevalo is used to learn, and posting stays a small part of it. */}
+      <Section
+        title="Learning beside posting"
+        description="Each day’s learners and the people who posted or commented, added up over the range, a person counted once a day. Children’s profiles are not counted."
+      >
+        <div className="stats is-flat">
+          <Stat label="Learner days" value={learnerDays === null ? '—' : learnerDays.toLocaleString()} />
+          <Stat
+            label="Posting days"
+            value={posterDays === null ? '—' : posterDays.toLocaleString()}
+            hint={learnerDays && posterDays !== null ? `${Math.round((posterDays / learnerDays) * 100)}% of the learner days` : undefined}
+          />
+        </div>
+        <Bars points={days.filter((p) => p.learners !== undefined).map((p) => ({ day: p.day, value: p.posters ?? 0 }))} unit="people posting" />
       </Section>
 
       <Retention

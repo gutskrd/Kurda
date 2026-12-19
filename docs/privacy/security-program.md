@@ -132,10 +132,11 @@ collected.
 
 ## 6. Yearly review
 
-Every year, and after any incident: re-read this page, `docs/privacy/children.md`, the impact assessment
-(`dpia.md`), the online safety assessments (`online-safety-assessments.md`) and the record of processing
-(`records-of-processing.md`); check that each safeguard still holds, read the Access log and check that every safety
-review had a reason that holds, check the providers’ terms, and write the date and anything changed here.
+Every year, and after any incident: re-read this page, `docs/privacy/children.md`, the impact assessment (`dpia.md`),
+the online safety assessments (`online-safety-assessments.md`), the Australian minimum-age self-assessment
+(`australia-minimum-age.md`) and the record of processing (`records-of-processing.md`); check that each safeguard
+still holds, read the Access log and check that every safety review had a reason that holds, check the providers’
+terms, and write the date and anything changed here.
 
 | Date | By | Changes |
 |---|---|---|

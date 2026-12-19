@@ -27,8 +27,8 @@ export const LEARNING_MEASURES = [
 ] as const;
 export type LearningMeasure = (typeof LEARNING_MEASURES)[number]['measure'];
 
-/** The day's learning totals kept beside the active counts. */
-export const LEARNING_DAILY = ['learners', 'reminders_sent', 'reminders_followed', 'repairs', 'freezes_used'] as const;
+/** The day's learning totals kept beside the active counts, with the people who posted, so learning can be weighed against it. */
+export const LEARNING_DAILY = ['learners', 'posters', 'reminders_sent', 'reminders_followed', 'repairs', 'freezes_used'] as const;
 export type LearningDaily = (typeof LEARNING_DAILY)[number];
 
 /** Retained fraction of a cohort in [0,1]; 0 for an empty cohort. */
