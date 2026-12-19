@@ -10,6 +10,7 @@ import { definitionsOf, isInflected, toEntries } from './ferheng-entries';
 import {
   STYLE,
   WORDS_PER_PAGE,
+  ZAGROSIAN_SVG,
   alphabetName,
   featured,
   indexPage,
@@ -182,6 +183,26 @@ describe('splitting the dictionary into pages', () => {
   });
 });
 
+describe('the maker’s wordmark', () => {
+  /** One file for every page, so it has to stand alone as an image and keep the robin on the I. */
+  it('is a standalone picture with the robin in its pale edge, drawn for the dark pages', () => {
+    const svg = new DOMParser().parseFromString(ZAGROSIAN_SVG, 'image/svg+xml').documentElement;
+    expect(svg.namespaceURI).toBe('http://www.w3.org/2000/svg');
+    expect(svg.querySelector('parsererror')).toBeNull();
+    expect(svg.getAttribute('viewBox')).toBe('0 -820 10087 1833');
+    expect(svg.querySelector('clipPath#zagrosian-robin-body')).not.toBeNull();
+    expect(svg.querySelector('g[fill="#f2f2f2"]')).not.toBeNull();
+    // The letters in the dictionary’s own ink, as an image cannot read the page’s colours.
+    expect(svg.querySelector(':scope > path')?.getAttribute('fill')).toBe(STYLE.match(/--ink: (#[0-9a-f]{6});/)![1]);
+  });
+
+  it('is not drawn into the pages themselves', () => {
+    const html = indexPage([{ letter: 'a', words: 1 }], 1, 1, [], new Map());
+    expect(html).toContain('<img class="by-zagrosian-name" data-slot="zagrosian" src="/ferheng/zagrosian.svg" alt="Zagrosian">');
+    expect(html).not.toContain('zagrosian-robin-body');
+  });
+});
+
 describe('what a page tells a search engine', () => {
   it('points at its own address', () => {
     const html = wordsPage({ prefix: 'ab', words: [word('abc')] }, null, null);
@@ -205,8 +226,8 @@ describe('what a page tells a search engine', () => {
     expect(html).toContain('href="/ferheng/a/"');
     expect(html).toContain('href="/ferheng/b/"');
     expect(html).toContain('<link rel="canonical" href="https://hevalo.app/ferheng/">');
-    // This guards the index, not the chrome: listing every range once made this page 145 KB, while the nav, footer (with
-    // the company's wordmark) and search box are a fixed few KB.
+    // This guards the index, not the chrome: listing every range once made this page 145 KB, while the nav, footer and
+    // search box are a fixed few KB (the company's wordmark is a shared file; see ZAGROSIAN_SVG).
     expect(html.length, 'the landing page should not list every range').toBeLessThan(20_000);
   });
 
