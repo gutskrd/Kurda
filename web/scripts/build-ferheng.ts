@@ -23,6 +23,8 @@ import { SEARCH_DIR, SEARCH_FILE, fileName, searchScript, shard, shardFile } fro
 import {
   ORIGIN,
   STYLE,
+  ZAGROSIAN_FILE,
+  ZAGROSIAN_SVG,
   featured,
   indexPage,
   letterOf,
@@ -131,6 +133,7 @@ async function main(): Promise<void> {
     }
     write('index.html', indexPage(letters, words.length, pages.length, samples, pageOf, copy));
     write('ferheng.css', STYLE);
+    write(ZAGROSIAN_FILE, ZAGROSIAN_SVG);
     // The bar and footer in the reader's language; see ferheng-chrome.ts.
     write(CHROME_FILE, chromeScript());
     // What the Worker serves for an address with no page; see notFoundPage() for why the app's 404 cannot.

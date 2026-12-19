@@ -62,7 +62,7 @@ export interface EmailDesign {
 }
 
 /** Zagrosian's wordmark on its tile, as api/scripts/generate-email-art.ts draws it: shown size, and capital height. */
-export const ZAGROSIAN_EMAIL_WORDMARK = { file: 'zagrosian.png', width: 190, height: 40, cap: 16 } as const;
+export const ZAGROSIAN_EMAIL_WORDMARK = { file: 'zagrosian.png', width: 190, height: 48, cap: 16 } as const;
 
 interface Brand {
   name: string;

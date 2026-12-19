@@ -52,10 +52,12 @@ describe('the maker’s credit in the dictionary footer', () => {
     const published = open(pages.index('ku'), null, 'ku');
     const credit = published.querySelector('[data-copy="footer.byZagrosian"]')!;
     expect(credit.textContent).toBe('Berhemeke ');
-    expect(credit.querySelector('svg[data-slot="zagrosian"]')?.getAttribute('aria-label')).toBe('Zagrosian');
+    const mark = credit.querySelector('img[data-slot="zagrosian"]');
+    expect(mark?.getAttribute('alt')).toBe('Zagrosian');
+    expect(mark?.getAttribute('src')).toBe('/ferheng/zagrosian.svg');
 
     const turkish = open(pages.index('ku'), 'tr').querySelector('[data-copy="footer.byZagrosian"]')!;
-    expect([...turkish.childNodes].map((n) => (n.nodeType === 3 ? n.textContent : (n as Element).tagName.toLowerCase()))).toEqual(['Bir ', 'svg', ' ürünü']);
+    expect([...turkish.childNodes].map((n) => (n.nodeType === 3 ? n.textContent : (n as Element).tagName.toLowerCase()))).toEqual(['Bir ', 'img', ' ürünü']);
     expect(turkish.textContent).not.toContain('{zagrosian}');
   });
 });

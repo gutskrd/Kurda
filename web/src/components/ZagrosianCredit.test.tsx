@@ -21,6 +21,18 @@ describe('ZagrosianCredit', () => {
     expect(screen.getByRole('img', { name: 'Zagrosian' }).tagName.toLowerCase()).toBe('svg');
   });
 
+  it('keeps the company’s robin on the I, its pale edge marked for the dark theme only', () => {
+    render(
+      <I18nProvider>
+        <ZagrosianCredit />
+      </I18nProvider>,
+    );
+    const name = screen.getByRole('img', { name: 'Zagrosian' });
+    expect(name.getAttribute('viewBox')).toBe('0 -820 10087 1833');
+    expect(name.querySelector('clipPath#zagrosian-robin-body')).not.toBeNull();
+    expect(name.querySelector('.by-zagrosian-robin-edge')?.getAttribute('fill')).toBe('#f2f2f2');
+  });
+
   it('sets the wordmark where each language names the company', async () => {
     localStorage.setItem('hevalo_locale', 'tr');
     await preloadCatalogue();

@@ -39,7 +39,7 @@ describe('the email layout', () => {
     // Zagrosian's mark and name are one picture, its wordmark, never the name set in a typeface
     const zagrosian = renderEmailHtml(design({ brand: 'zagrosian' }));
     expect(zagrosian).toContain('<a href="https://zagrosian.com"');
-    expect(zagrosian).toContain('<img src="https://hevalo.app/email/zagrosian.png" width="190" height="40" alt="Zagrosian"');
+    expect(zagrosian).toContain('<img src="https://hevalo.app/email/zagrosian.png" width="190" height="48" alt="Zagrosian"');
     expect(zagrosian).not.toMatch(/>Zagrosian<\/span>/);
     expect(zagrosian).not.toMatch(/>Hevalo<\/span>/);
     // who the sender is, in both: the registered name, address and number

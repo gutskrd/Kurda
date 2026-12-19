@@ -14,7 +14,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
 import { EMAIL_PICTURES, emailPictureLoopMs, emailPictureStill, emailPictureSvg, emailPictureTone, type EmailPicture } from '@kurda/shared';
-import { ZAGROSIAN_WORDMARK, ZAGROSIAN_WORDMARK_VIEWBOX } from '@kurda/shared/src/brand/zagrosian.js';
+import { ZAGROSIAN_WORDMARK, ZAGROSIAN_WORDMARK_VIEWBOX, zagrosianRobin } from '@kurda/shared/src/brand/zagrosian.js';
 import { ZAGROSIAN_EMAIL_WORDMARK } from '../src/email/layout.js';
 
 const SIZE = 336;
@@ -53,8 +53,9 @@ for (const picture of EMAIL_PICTURES) {
 
 /**
  * The wordmark in white on the company's black tile, as its icons are: a mail program that darkens the page leaves a
- * picture alone, so letters in one colour on nothing would vanish on one of the two grounds. Capitals 16 high, with
- * more than half a capital clear all round, at twice the shown size.
+ * picture alone, so letters in one colour on nothing would vanish on one of the two grounds. Capitals 16 high with the
+ * robin on the I, in its pale edge for the dark ground, and more than half a capital clear all round, at twice the
+ * shown size.
  */
 {
   const { file, width, height, cap } = ZAGROSIAN_EMAIL_WORDMARK;
@@ -65,7 +66,7 @@ for (const picture of EMAIL_PICTURES) {
   const svg =
     `<svg xmlns="http://www.w3.org/2000/svg" width="${width * 2}" height="${height * 2}" viewBox="0 0 ${width} ${height}">` +
     `<rect width="${width}" height="${height}" rx="11" fill="#0a0a0a"/>` +
-    `<path transform="translate(${x} ${y}) scale(${scale})" fill="#ffffff" d="${ZAGROSIAN_WORDMARK}"/></svg>`;
+    `<g transform="translate(${x} ${y}) scale(${scale})"><path fill="#ffffff" d="${ZAGROSIAN_WORDMARK}"/>${zagrosianRobin('dark')}</g></svg>`;
   const png = await sharp(Buffer.from(svg)).png({ compressionLevel: 9, palette: true, quality: 92 }).toFile(join(out, file));
   console.log(`${file.padEnd(14)} ${(png.size / 1024).toFixed(1)} kB`);
 }

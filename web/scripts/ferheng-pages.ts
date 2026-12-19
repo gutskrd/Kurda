@@ -7,13 +7,21 @@
  */
 import { PROVIDER, foldLetter, letterKey } from '@kurda/shared';
 import { escapeHtml as escape } from './escape.js';
-import { ZAGROSIAN_URL, ZAGROSIAN_WORDMARK, ZAGROSIAN_WORDMARK_VIEWBOX } from '@kurda/shared/src/brand/zagrosian';
+import { ZAGROSIAN_URL, ZAGROSIAN_WORDMARK, ZAGROSIAN_WORDMARK_VIEWBOX, zagrosianRobin } from '@kurda/shared/src/brand/zagrosian';
 import { alphabetOf, compareKeys } from './ferheng-alphabet.js';
 import { COPY, type Copy } from './ferheng-copy.js';
 import { CHROME_FILE, copyHook, type ChromeKey, type PageKey } from './ferheng-chrome.js';
 import { formOf, isInflected, type Entry } from './ferheng-entries.js';
 
 export const ORIGIN = 'https://hevalo.app';
+
+/**
+ * The company's wordmark with its robin, as one file every page points to: drawn inline it put 11 KB on each of some
+ * 6,000 pages. The dictionary is dark-only, so its ink (`--ink` in `STYLE`) and the robin's pale edge are drawn in.
+ */
+export const ZAGROSIAN_FILE = 'zagrosian.svg';
+export const ZAGROSIAN_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${ZAGROSIAN_WORDMARK_VIEWBOX}"><path fill="#eef3f5" d="${ZAGROSIAN_WORDMARK}"/>${zagrosianRobin('dark')}</svg>
+`;
 
 /**
  * How many words a page holds before it splits on another letter: about 35 KB, light enough on a slow phone, and the
@@ -205,8 +213,8 @@ ${/* plain text until there is a listing, as in the app's Footer.tsx */ ''}
 </div>
 <div class="footer-bottom">
 <span class="footer-bottom-left"><span>© ${new Date().getFullYear()} Hevalo</span><span class="muted">${licence}</span><a class="footer-imprint" href="/about#provider">${escape(`${PROVIDER.legalName} · KvK ${PROVIDER.kvk}`)}</a></span>
-${/* the imprint, drawn exactly as the app draws it — see ZagrosianCredit.tsx */ ''}
-<a class="by-zagrosian" href="${ZAGROSIAN_URL}" target="_blank" rel="noreferrer noopener"><span class="by-zagrosian-line"${copyHook('footer.byZagrosian')} data-copy-slots>${escape(c.footer.byZagrosian).replace('{zagrosian}', `<svg class="by-zagrosian-name" data-slot="zagrosian" viewBox="${ZAGROSIAN_WORDMARK_VIEWBOX}" role="img" aria-label="Zagrosian" focusable="false"><path d="${ZAGROSIAN_WORDMARK}"></path></svg>`)}</span></a>
+${/* the imprint as the app draws it (ZagrosianCredit.tsx), its wordmark from the one shared file */ ''}
+<a class="by-zagrosian" href="${ZAGROSIAN_URL}" target="_blank" rel="noreferrer noopener"><span class="by-zagrosian-line"${copyHook('footer.byZagrosian')} data-copy-slots>${escape(c.footer.byZagrosian).replace('{zagrosian}', `<img class="by-zagrosian-name" data-slot="zagrosian" src="/${c.base}/${ZAGROSIAN_FILE}" alt="Zagrosian">`)}</span></a>
 </div>
 </div>
 </footer>`;
@@ -940,11 +948,13 @@ img { max-width: 100%; display: block; }
 .footer-imprint { color: var(--ink-3); }
 .footer-imprint:hover { color: var(--ink); }
 @media (pointer: coarse) { .footer-imprint { display: inline-flex; align-items: center; min-height: 44px; } }
-/* The maker's imprint at the copyright line's weight, lifting on hover; the mark uses currentColor. */
+/* The maker's imprint at the copyright line's weight, lifting on hover. */
 .by-zagrosian { display: inline-flex; align-items: center; gap: 8px; color: var(--ink-3); white-space: nowrap; transition: color 0.18s ease; }
 .by-zagrosian:hover { color: var(--ink); }
-.by-zagrosian-line { --zagrosian-cap: 16px; display: inline-flex; align-items: baseline; gap: calc(var(--zagrosian-cap) / 2); }
-.by-zagrosian-name { flex: none; width: calc(var(--zagrosian-cap) * 10.087); height: calc(var(--zagrosian-cap) * 1.026); fill: var(--ink); }
+.by-zagrosian-line { --zagrosian-cap: 13px; display: inline-flex; align-items: baseline; gap: calc(var(--zagrosian-cap) / 2); }
+/* The capitals a little taller than the words; the negative margin keeps the robin's room above them out of the line. */
+.by-zagrosian-name { flex: none; width: calc(var(--zagrosian-cap) * 10.087); height: calc(var(--zagrosian-cap) * 1.833);
+  margin-top: calc(var(--zagrosian-cap) * -0.82); }
 
 /* ======================================================================== *
  * The dictionary's own rules, below here.
