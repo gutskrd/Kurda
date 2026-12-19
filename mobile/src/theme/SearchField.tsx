@@ -103,7 +103,8 @@ const styles = StyleSheet.create({
     borderRadius: radii.md,
   },
   lifted: { borderRadius: radii.pill },
-  // Free to narrow below a browser field's own width, so it never runs past the pill on a narrow phone.
-  input: { flex: 1, minWidth: 0, fontSize: typography.sizes.text, minHeight: MIN_TOUCH_TARGET, paddingVertical: 0 },
+  // Free to narrow below a browser field's own width, so it never runs past the pill on a narrow phone. Positioned, so
+  // a browser paints the text above the glass behind it as a phone does, rather than under it.
+  input: { flex: 1, minWidth: 0, position: 'relative', fontSize: typography.sizes.text, minHeight: MIN_TOUCH_TARGET, paddingVertical: 0 },
   clear: { width: MIN_TOUCH_TARGET, height: MIN_TOUCH_TARGET, alignItems: 'center', justifyContent: 'center' },
 });
