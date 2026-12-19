@@ -139,6 +139,9 @@ const TILT_MOST = 7;
 const GLIDE_MS = 240;
 const SETTLE_MS = 300;
 const ARRIVE_MS = 520;
+/** How a planted thing rises out of the ground: from this share of its size, over this long. */
+const SPROUT_FROM = 0.15;
+const SPROUT_MS = 640;
 /** How long a refused thing takes to go home, quicker than a move so the no reads at once. */
 const RETURN_MS = 200;
 /** A refused square's red: in quickly, held a moment, then gone (as garden.css `garden-refused`). */
@@ -190,7 +193,8 @@ interface Spot {
 interface Mover {
   /** from `dx`, `dy` points away, `r` times its size, risen and turned when it was let go in the air */
   glide: (m: { dx: number; dy: number; r: number; rise: number; tilt: number; settle: boolean; quick?: boolean }) => void;
-  arrive: () => void;
+  /** come in new: dropped in from above, or with `up` risen out of the ground */
+  arrive: (up?: boolean) => void;
 }
 
 /** A thing picked up: what it shows, the square it came from, and where on it the finger holds it. */
@@ -258,6 +262,7 @@ export function GardenScene({
   pointAt,
   critters = false,
   quiet = false,
+  sprout,
 }: {
   level: GardenLevel;
   /** the look the hill, its sky and its clouds are painted in, with whatever drifts over it */
@@ -311,6 +316,8 @@ export function GardenScene({
   critters?: boolean;
   /** the learner is busy elsewhere on the screen, so no critter comes and one here leaves */
   quiet?: boolean;
+  /** ids that rise out of the ground when they first appear, as something planted does, rather than drop in */
+  sprout?: ReadonlySet<string>;
 }): React.JSX.Element {
   const reduce = useReducedMotion();
   const still = useGardenStill();
@@ -395,7 +402,8 @@ export function GardenScene({
   };
 
   // Each time the things are drawn, whatever stands somewhere new glides there from where it was, and lands softly
-  // unless it is only stepping aside for something still carried; whatever was not there before drops in.
+  // unless it is only stepping aside for something still carried; whatever was not there before drops in, or rises if
+  // it was planted.
   useLayoutEffect(() => {
     const known = spots.current;
     const now = new Map<string, Spot>();
@@ -411,7 +419,7 @@ export function GardenScene({
       const to = now.get(id)!;
       const from = known.get(id);
       if (!from) {
-        for (const part of ['thing', 'shadow', 'ground']) movers.get(`${part}:${id}`)?.arrive();
+        for (const part of ['thing', 'shadow', 'ground']) movers.get(`${part}:${id}`)?.arrive(sprout?.has(id));
         continue;
       }
       const air = from.tilt !== undefined;
@@ -423,7 +431,7 @@ export function GardenScene({
       // The ground keeps its size, filling its square, and comes down from the air with its thing.
       movers.get(`ground:${id}`)?.glide({ ...move, ...lifted, r: air ? LIFT_SCALE : 1 });
     }
-  }, [laid, carry, k, reduce, movers]);
+  }, [laid, carry, k, reduce, movers, sprout]);
 
   // The carried thing, drawn above everything where the finger holds it, over its shadow on the grass.
   const ghost = useRef({
@@ -848,7 +856,7 @@ export function GardenScene({
             {carriedGround && tint ? (
               <Animated.Image source={pictureOf(carriedGround)} style={[{ position: 'absolute', ...ghost.ground }, lightOn('multiply', tint.alpha)]} tintColor={tint.color} />
             ) : null}
-            <Lit source={pictureOf(carry.picture)} style={StyleSheet.absoluteFill} light={tint} />
+            <Lit source={pictureOf(carry.picture)} style={[StyleSheet.absoluteFill, styles.fill]} light={tint} />
           </Animated.View>
           {blocked ? (
             <View style={styles.noSign} testID="garden-blocked">
@@ -1340,7 +1348,7 @@ function Glider({ register, source, box, hidden, origin }: { register: (m: Mover
       g.seen.setValue(0);
       Animated.timing(g.seen, { toValue: 1, duration: 200, delay, useNativeDriver: true }).start();
     };
-    register({ glide: (m) => glideBack(g, m), arrive: () => fade(ARRIVE_MS * 0.4) });
+    register({ glide: (m) => glideBack(g, m), arrive: (up) => fade(up ? 0 : ARRIVE_MS * 0.4) });
     return () => register(null);
   }, [register, g]);
   return (
@@ -1450,8 +1458,17 @@ function Thing({
   useLayoutEffect(() => {
     register({
       glide: (m) => glideBack(g, m, m.settle ? () => squash(1.07, 0.9) : undefined),
-      arrive: () => {
+      arrive: (up) => {
         g.seen.setValue(0);
+        if (up) {
+          // Planted: it comes up from its foot, a little past its size, and settles.
+          g.r.setValue(SPROUT_FROM);
+          Animated.parallel([
+            Animated.timing(g.seen, { toValue: 1, duration: ARRIVE_MS * 0.2, useNativeDriver: true }),
+            Animated.timing(g.r, { toValue: 1, duration: SPROUT_MS, easing: Easing.out(Easing.back(1.8)), useNativeDriver: true }),
+          ]).start();
+          return;
+        }
         g.ty.setValue(-box.height * 0.36);
         Animated.parallel([
           Animated.timing(g.seen, { toValue: 1, duration: ARRIVE_MS * 0.12, useNativeDriver: true }),
@@ -1619,8 +1636,10 @@ export function PickBurst({ kind, width }: { kind: 'gem' | 'gift'; width: number
 
 const styles = StyleSheet.create({
   scene: { overflow: 'hidden', alignSelf: 'center' },
-  picture: { transformOrigin: '50% 92%' },
-  rim: { opacity: 0.9, transform: [{ scale: 1.05 }], transformOrigin: '50% 92%' },
+  // Sized to the box outright: a picture's own size would otherwise win over filling it, on phones and on the web alike.
+  picture: { width: '100%', height: '100%', transformOrigin: '50% 92%' },
+  rim: { width: '100%', height: '100%', opacity: 0.9, transform: [{ scale: 1.05 }], transformOrigin: '50% 92%' },
+  fill: { width: '100%', height: '100%' },
   carriedShadow: { opacity: 0.65, transform: [{ scale: 0.88 }] },
   noSign: {
     position: 'absolute',
