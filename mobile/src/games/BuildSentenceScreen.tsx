@@ -262,7 +262,8 @@ export function SentenceLadder({ ladder }: { ladder: SentenceLadderView }): Reac
           const here = i + 1 === ladder.step;
           const meta = here ? t('games.sentence.ladder.here') : r.open ? t('games.sentence.ladder.count', { n: r.sentences }) : t('games.sentence.ladder.locked');
           // Only the next rung to open says how; the ones above it keep their lock and say it to screen readers alone.
-          const later = !r.open && i > 0 && !ladder.rungs[i - 1].open;
+          const below = ladder.rungs[i - 1];
+          const later = !r.open && below !== undefined && !below.open;
           return (
             <View key={r.rung} style={[styles.rung, { flexDirection: dir.row }]} accessibilityLabel={`${i + 1}. ${t(RUNG_KEY[r.rung])}, ${meta}`}>
               <View

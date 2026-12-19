@@ -71,6 +71,8 @@ const debt = existsSync(DEBT_FILE)
  */
 const NOT_COPY = new Set([
   'Hevalo',
+  // The maker's name, read out where its wordmark stands: a company is called the same in every language.
+  'Zagrosian',
   'Zêr',
   'XP',
   'iOS',
