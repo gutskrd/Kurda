@@ -14,7 +14,7 @@ export const CHALLENGE_SCRIPT = 'https://challenges.cloudflare.com/turnstile/v0/
 const LOAD_MS = 12_000;
 
 /** What a form tells the server the token was for, shown beside it in the check's own reports. */
-export type ChallengeAction = 'signup' | 'claim' | 'reset' | 'login' | 'notice';
+export type ChallengeAction = 'signup' | 'claim' | 'reset' | 'login' | 'notice' | 'lesson';
 
 /** The part of the widget's interface this site uses. */
 export interface ChallengeWidget {

@@ -3658,6 +3658,10 @@ export const nl: Catalog = {
     'Er zijn meerdere mislukte inlogpogingen geweest. Wacht voor je veiligheid een paar minuten en probeer het opnieuw, of stel je wachtwoord opnieuw in.',
   'auth.challenge.login': 'Voor je veiligheid controleren we eerst even of je een mens bent. Log daarna opnieuw in.',
   'auth.challenge.failed': 'De veiligheidscontrole is niet gelukt. Controleer je verbinding en probeer het dan opnieuw.',
+  'humanCheck.title': 'Korte veiligheidscontrole',
+  'humanCheck.body': 'Een korte automatische controle of hier een echt mens leert. Het duurt maar even, daarna ga je verder waar je was.',
+  'humanCheck.checking': 'Controleren…',
+  'humanCheck.needed': 'Rond eerst de veiligheidscontrole af en probeer het dan opnieuw.',
   'error.code.age16Required': 'Alleen mensen van 16 jaar of ouder kunnen deze tag toevoegen.',
   'error.code.lockedMinute':
     'Er zijn meerdere mislukte inlogpogingen geweest. Wacht voor je veiligheid ongeveer een minuut en probeer het opnieuw, of stel je wachtwoord opnieuw in.',

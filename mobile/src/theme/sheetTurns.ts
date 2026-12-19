@@ -7,7 +7,7 @@ import { useEffect, useId, useSyncExternalStore } from 'react';
  */
 
 /** Which goes first when several want the screen at once; a lower rank goes sooner. */
-export const SHEET_RANK = { reconsent: 0, warning: 1, update: 2, refreshed: 3, keptStreak: 4 } as const;
+export const SHEET_RANK = { reconsent: 0, humanCheck: 1, warning: 2, update: 3, refreshed: 4, keptStreak: 5 } as const;
 
 /** The pause between one sheet leaving and the next rising: its slide out and the window's fade. */
 export const SHEET_GAP_MS = 600;

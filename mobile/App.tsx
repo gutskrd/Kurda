@@ -112,6 +112,7 @@ import { GroupRequestsScreen } from './src/groups/GroupRequestsScreen';
 import { GroupBansScreen } from './src/groups/GroupBansScreen';
 import { PushRegistration } from './src/push/PushRegistration';
 import { ReconsentPrompt } from './src/legal/ReconsentPrompt';
+import { HumanCheck } from './src/auth/HumanCheck';
 import { PushHost } from './src/push/PushHost';
 import { EventQuestsScreen } from './src/events/EventQuestsScreen';
 import { EventThemeProvider, useEventTheme } from './src/theme/EventThemeContext';
@@ -1048,6 +1049,8 @@ function Root() {
       <RefreshedNotice />
       {/* The Terms or the Privacy Policy changed: agree again, or delete the account. */}
       <ReconsentPrompt />
+      {/* The short check the bot scoring can ask for before the next lesson, review or download. */}
+      <HumanCheck />
     </Entrance>
   );
 }

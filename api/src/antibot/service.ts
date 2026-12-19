@@ -77,8 +77,8 @@ function inputOf(row: GatheredRow): SignalInput {
 
 /**
  * Bot detection. The daily scoring job (jobs/antibot-jobs.ts) gathers each account's signals, scores them with the pure
- * core and stores the verdict. `challenge` accounts are told so at GET /antibot/challenge; `flagged` ones wait for a
- * person who can confirm and reverse their XP through the ledger, or clear a false positive.
+ * core and stores the verdict. `challenge` accounts pass a human check before their next lesson; `flagged` ones wait for
+ * a person who can confirm and reverse their XP through the ledger, or clear a false positive.
  */
 export class BotDetectionService {
   constructor(private readonly pool: pg.Pool) {}
@@ -131,13 +131,22 @@ export class BotDetectionService {
     return scored.map((x) => x.result);
   }
 
-  /** Does this account owe an invisible CAPTCHA on its next session? */
+  /** Whether this account owes the human check before its next lesson, review or download (antibot/human-check.ts). */
   async requiresChallenge(userId: string): Promise<boolean> {
     const res = await this.pool.query<{ challenge: boolean }>(
       `SELECT challenge FROM bot_scores WHERE user_id = $1 AND status = 'active'`,
       [userId],
     );
     return res.rows[0]?.challenge ?? false;
+  }
+
+  /**
+   * A person passed the check the verdict asked for: the account goes on until the next daily scoring, which asks again
+   * only if its answers still look automated. Says whether a check was owed.
+   */
+  async passChallenge(userId: string): Promise<boolean> {
+    const res = await this.pool.query(`UPDATE bot_scores SET challenge = false WHERE user_id = $1 AND status = 'active' AND challenge`, [userId]);
+    return (res.rowCount ?? 0) > 0;
   }
 
   /** Flagged accounts awaiting review, most suspicious first. */

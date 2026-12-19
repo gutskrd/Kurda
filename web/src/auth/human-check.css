@@ -1,0 +1,29 @@
+/* The short check before a lesson (auth/HumanCheck.tsx): the sheet's own words, then a quiet line while it runs. */
+.human-check .report-heading {
+  padding-inline-end: 48px;
+}
+.human-check .challenge--asking {
+  margin: 16px 0 0;
+}
+.human-check-wait {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 16px 0 0;
+  color: var(--ink-3);
+  font-size: var(--text);
+}
+.human-check-spinner {
+  width: 16px;
+  height: 16px;
+  border-width: 2px;
+  flex: none;
+}
+.human-check .msg {
+  margin-top: 16px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .human-check-spinner {
+    animation-duration: 2s;
+  }
+}

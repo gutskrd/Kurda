@@ -5,6 +5,8 @@ import { lowerUuid } from '../http/ids.js';
 import { PRACTICE_MODES } from '@kurda/shared';
 import { requireAuth } from '../plugins/auth.js';
 import { PracticeService, PRACTICE_TARGET } from './service.js';
+import { BotDetectionService } from '../antibot/service.js';
+import { humanCheckGate } from '../antibot/human-check.js';
 import type { XpService } from '../xp/service.js';
 import type { MilestoneRecorder } from '../achievements/service.js';
 import type { LearningTogether } from '../together/service.js';
@@ -31,11 +33,13 @@ const startBody = z
 export function registerPracticeRoutes(server: FastifyInstance, xp?: XpService, milestones?: MilestoneRecorder, together?: LearningTogether): void {
   const app = zodRoutes(server);
   const practice = new PracticeService(app.db, { xp, milestones, together });
+  // a new review waits for an account the bot scoring asks to show a person is there
+  const checked = humanCheckGate(new BotDetectionService(app.db));
 
   /** One-tap: generate a practice session of the kind asked (or an empty-state suggestion). */
   app.post(
     '/practice/session',
-    { schema: { body: startBody }, preHandler: requireAuth },
+    { schema: { body: startBody }, preHandler: [requireAuth, checked] },
     async (req) => {
       const body = req.body;
       return practice.start(req.user!.id, body ?? {});

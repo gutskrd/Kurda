@@ -12,6 +12,8 @@ import type { XpService } from '../xp/service.js';
 import type { MilestoneRecorder } from '../achievements/service.js';
 import type { LearningTogether } from '../together/service.js';
 import { registerOfflineRoutes } from '../offline/routes.js';
+import { BotDetectionService } from '../antibot/service.js';
+import { humanCheckGate } from '../antibot/human-check.js';
 
 const answerBodySchema = z.object({
   exerciseId: lowerUuid(),
@@ -30,8 +32,10 @@ export function registerLessonRoutes(
   // perfect first completions ask for their Zêr inside `complete`; the rule is switched off, so none is paid unless an admin switches it on
   const sessions = new LessonSessionService(app.db, { xp, earn, milestones, together, log: app.log });
   const content = new ContentRepository(app.db);
+  // a new lesson waits for an account the bot scoring asks to show a person is there
+  const checked = humanCheckGate(new BotDetectionService(app.db));
   // lessons played offline are completed by the same service, so they earn exactly what an online lesson earns
-  registerOfflineRoutes(server, sessions);
+  registerOfflineRoutes(server, sessions, checked);
 
   /** A skill's markdown grammar note for the "Tips" tab, and the words its lessons bring in, for its guide, in the learner's lesson language. */
   app.get(
@@ -48,14 +52,14 @@ export function registerLessonRoutes(
   /** Start (or resume) a session for a published lesson; `hearts=1` from an app that shows hearts gives a new one hearts. */
   app.get(
     '/lessons/:id/session',
-    { schema: { params: z.object({ id: lowerUuid() }), querystring: z.object({ hearts: z.literal('1').optional() }) }, preHandler: requireAuth },
+    { schema: { params: z.object({ id: lowerUuid() }), querystring: z.object({ hearts: z.literal('1').optional() }) }, preHandler: [requireAuth, checked] },
     async (req) => sessions.startOrResume(req.user!.id, req.params.id, { hearts: req.query.hearts === '1' }),
   );
 
   /** Start the lesson again, fresh and with all its hearts: always free, so running out never locks a lesson. */
   app.post(
     '/sessions/:id/restart',
-    { schema: { params: z.object({ id: lowerUuid() }) }, config: { skipValidation: true }, preHandler: requireAuth },
+    { schema: { params: z.object({ id: lowerUuid() }) }, config: { skipValidation: true }, preHandler: [requireAuth, checked] },
     async (req) => sessions.restart(req.params.id, req.user!.id),
   );
 

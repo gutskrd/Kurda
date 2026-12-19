@@ -5,7 +5,7 @@
  *   GET  /offline/units/:id   a unit's lessons, their answer checks and recordings; 403 OFFLINE_MEMBERS_ONLY for non-members
  *   POST /offline/attempts    one lesson played offline, graded again and counted once
  */
-import type { FastifyInstance } from 'fastify';
+import type { FastifyInstance, FastifyRequest } from 'fastify';
 import { zodRoutes } from '../plugins/zod-provider.js';
 import { z } from 'zod';
 import { lowerUuid } from '../http/ids.js';
@@ -34,13 +34,14 @@ const DOWNLOAD_RATE = { max: 12, windowMs: 60 * 60_000, per: 'user-or-ip' as con
 /** A phone back online sends what it kept in a row, so sending allows a busy minute; each attempt is counted once anyway. */
 const SEND_RATE = { max: 60, windowMs: 60_000, per: 'user-or-ip' as const };
 
-export function registerOfflineRoutes(server: FastifyInstance, sessions: LessonSessionService): void {
+/** `checked` holds a download back from an account owing the human check (antibot/human-check.ts); sending what was played never waits. */
+export function registerOfflineRoutes(server: FastifyInstance, sessions: LessonSessionService, checked?: (req: FastifyRequest) => Promise<void>): void {
   const app = zodRoutes(server);
   const offline = new OfflineService(app.db, sessions);
 
   app.get(
     '/offline/units/:id',
-    { schema: { params: z.object({ id: lowerUuid() }) }, preHandler: requireAuth, config: { rateLimit: DOWNLOAD_RATE } },
+    { schema: { params: z.object({ id: lowerUuid() }) }, preHandler: checked ? [requireAuth, checked] : requireAuth, config: { rateLimit: DOWNLOAD_RATE } },
     async (req) => offline.download(req.user!.id, req.params.id),
   );
 

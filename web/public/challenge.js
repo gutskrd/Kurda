@@ -5,7 +5,7 @@
  */
 (function () {
   var SITE_KEY = '0x4AAAAAAGySnWPUvmes97Ur';
-  var ACTIONS = ['signup', 'claim', 'reset', 'login'];
+  var ACTIONS = ['signup', 'claim', 'reset', 'login', 'lesson'];
   var LANGUAGES = ['en', 'ar', 'tr', 'de', 'fr', 'es', 'nl'];
   var query = new URLSearchParams(location.search);
   var action = ACTIONS.indexOf(query.get('action')) >= 0 ? query.get('action') : 'signup';

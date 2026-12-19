@@ -8,6 +8,7 @@ import { BagNews } from '../gifts/BagNews';
 import { BadgeCelebrations } from '../badges/BadgeCelebrations';
 import { AccountWatch } from '../reports/AccountWatch';
 import { ReconsentPrompt } from '../legal/ReconsentPrompt';
+import { HumanCheck } from '../auth/HumanCheck';
 
 /** Shown wherever the member is, above the app's gates. */
 export function MemberNotices(): React.JSX.Element {
@@ -31,6 +32,8 @@ export function MemberChecks(): React.JSX.Element {
       <AccountWatch />
       {/* After the Terms or the Privacy Policy changed, a member is asked to agree again. */}
       <ReconsentPrompt />
+      {/* The short check the bot scoring can ask for before the next lesson, review or download. */}
+      <HumanCheck />
     </>
   );
 }
