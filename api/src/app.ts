@@ -335,6 +335,12 @@ export function buildApp(config: AppConfig, options: BuildAppOptions = {}): Fast
     env: config.NODE_ENV,
   }));
 
+  // This address serves the apps, not search: crawlers are told to stay out, and the platform's start-up check of "/" gets a plain answer.
+  app.get('/robots.txt', { logLevel: 'warn' }, async (_req, reply) =>
+    reply.type('text/plain; charset=utf-8').header('cache-control', 'public, max-age=86400').send('User-agent: *\nDisallow: /\n'),
+  );
+  app.get('/', { logLevel: 'warn' }, async (_req, reply) => reply.header('x-robots-tag', 'noindex').send({ service: 'hevalo-api' }));
+
   return app;
 }
 

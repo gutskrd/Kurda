@@ -7,10 +7,10 @@ import { isPrivileged } from '../admin/roles.js';
 import type { MaintenanceService } from './service.js';
 
 /**
- * What stays open while Hevalo is offline: host and app health checks, the admin console with its sign-in, and
+ * What stays open while Hevalo is offline: host and app health checks, the crawler file, the admin console with its sign-in, and
  * session upkeep, so nobody is signed out and staff can check the app before reopening.
  */
-const OPEN = new Set(['/health', '/metrics', '/version', '/status', '/auth/login', '/auth/refresh', '/auth/logout']);
+const OPEN = new Set(['/', '/robots.txt', '/health', '/metrics', '/version', '/status', '/auth/login', '/auth/refresh', '/auth/logout']);
 
 function isOpen(path: string): boolean {
   return OPEN.has(path) || path.startsWith('/admin/');
