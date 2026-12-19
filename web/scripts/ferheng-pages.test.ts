@@ -205,9 +205,9 @@ describe('what a page tells a search engine', () => {
     expect(html).toContain('href="/ferheng/a/"');
     expect(html).toContain('href="/ferheng/b/"');
     expect(html).toContain('<link rel="canonical" href="https://hevalo.app/ferheng/">');
-    // This guards the index, not the chrome: listing every range once made this page 145 KB, while the nav, footer and
-    // search box are a fixed few KB.
-    expect(html.length, 'the landing page should not list every range').toBeLessThan(14_000);
+    // This guards the index, not the chrome: listing every range once made this page 145 KB, while the nav, footer (with
+    // the company's wordmark) and search box are a fixed few KB.
+    expect(html.length, 'the landing page should not list every range').toBeLessThan(20_000);
   });
 
   it('opens the dictionary with words, not only with letters', () => {

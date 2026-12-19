@@ -98,6 +98,9 @@ describe('BuildSentenceScreen', () => {
     expect(screen.getByRole('heading', { name: 'Build a Sentence' })).toBeTruthy();
     expect(screen.getByLabelText('1. Short sentences, You are here')).toBeTruthy();
     expect(screen.getByLabelText('2. Questions, Opens after a good round on the rung before')).toBeTruthy();
+    // The line shows once, on the next rung; the locked ones above it still say it to screen readers.
+    expect(screen.getAllByText('Opens after a good round on the rung before')).toHaveLength(1);
+    expect(screen.getByLabelText('3. Saying “not”, Opens after a good round on the rung before')).toBeTruthy();
     expect(await screen.findByText('Up to 16 XP')).toBeTruthy();
     expect(screen.getByRole('radio', { name: 'Advanced' }).getAttribute('aria-disabled')).toBe('true');
   });

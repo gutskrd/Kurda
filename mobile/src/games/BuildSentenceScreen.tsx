@@ -261,6 +261,9 @@ export function SentenceLadder({ ladder }: { ladder: SentenceLadderView }): Reac
         {ladder.rungs.map((r, i) => {
           const here = i + 1 === ladder.step;
           const meta = here ? t('games.sentence.ladder.here') : r.open ? t('games.sentence.ladder.count', { n: r.sentences }) : t('games.sentence.ladder.locked');
+          // Only the next rung to open says how; the ones above it keep their lock and say it to screen readers alone.
+          const below = ladder.rungs[i - 1];
+          const later = !r.open && below !== undefined && !below.open;
           return (
             <View key={r.rung} style={[styles.rung, { flexDirection: dir.row }]} accessibilityLabel={`${i + 1}. ${t(RUNG_KEY[r.rung])}, ${meta}`}>
               <View
@@ -274,7 +277,7 @@ export function SentenceLadder({ ladder }: { ladder: SentenceLadderView }): Reac
               </View>
               <View style={styles.rungText}>
                 <Text style={[styles.rungName, dir.text, { color: r.open ? colors.textPrimary : colors.textSecondary }]}>{t(RUNG_KEY[r.rung])}</Text>
-                <Text style={[styles.rungMeta, dir.text, { color: here ? tone.text : colors.textSecondary }]}>{meta}</Text>
+                {later ? null : <Text style={[styles.rungMeta, dir.text, { color: here ? tone.text : colors.textSecondary }]}>{meta}</Text>}
               </View>
             </View>
           );

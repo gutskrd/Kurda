@@ -46,6 +46,20 @@ afterEach(() => {
   document.documentElement.innerHTML = '';
 });
 
+describe('the maker’s credit in the dictionary footer', () => {
+  /** The wordmark is an element, so relabelling must move it between the new words rather than drop it. */
+  it('keeps Zagrosian’s wordmark where each language names the company', () => {
+    const published = open(pages.index('ku'), null, 'ku');
+    const credit = published.querySelector('[data-copy="footer.byZagrosian"]')!;
+    expect(credit.textContent).toBe('Berhemeke ');
+    expect(credit.querySelector('svg[data-slot="zagrosian"]')?.getAttribute('aria-label')).toBe('Zagrosian');
+
+    const turkish = open(pages.index('ku'), 'tr').querySelector('[data-copy="footer.byZagrosian"]')!;
+    expect([...turkish.childNodes].map((n) => (n.nodeType === 3 ? n.textContent : (n as Element).tagName.toLowerCase()))).toEqual(['Bir ', 'svg', ' ürünü']);
+    expect(turkish.textContent).not.toContain('{zagrosian}');
+  });
+});
+
 describe('the dictionary bar, in the reader’s language', () => {
   /** German in the app should mean German in the bar on opening the dictionary. */
   it('keeps the bar in the language the app was set to', () => {

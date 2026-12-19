@@ -283,6 +283,9 @@ function SentenceLadder({ ladder }: { ladder: SentenceLadderView }): React.JSX.E
       <ol className="bs-rungs">
         {ladder.rungs.map((r, i) => {
           const here = i + 1 === ladder.step;
+          // Only the next rung to open says how; the ones above it keep their lock and say it to screen readers alone.
+          const below = ladder.rungs[i - 1];
+          const later = !r.open && below !== undefined && !below.open;
           return (
             <li key={r.rung} className={`bs-rung${r.open ? ' is-open' : ' is-locked'}${here ? ' is-here' : ''}`} aria-current={here ? 'step' : undefined}>
               <span className="bs-rung-step" aria-hidden>
@@ -290,7 +293,7 @@ function SentenceLadder({ ladder }: { ladder: SentenceLadderView }): React.JSX.E
               </span>
               <span className="bs-rung-text">
                 <span className="bs-rung-name">{t(RUNG_KEY[r.rung])}</span>
-                <span className="bs-rung-meta">
+                <span className={later ? 'sr-only' : 'bs-rung-meta'}>
                   {here ? t('games.sentence.ladder.here') : r.open ? t('games.sentence.ladder.count', { n: r.sentences }) : t('games.sentence.ladder.locked')}
                 </span>
               </span>

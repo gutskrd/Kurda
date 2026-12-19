@@ -39,7 +39,7 @@ export interface Copy {
     android: string;
     /** The CC BY-SA sentence, with {wiki} and {licence} as the two link slots. */
     licence: string;
-    /** The imprint beside the copyright line. */
+    /** The imprint beside the copyright line, with {zagrosian} where the company's wordmark stands. */
     byZagrosian: string;
   };
   /** The three alphabets, in listing order. */
@@ -108,7 +108,7 @@ const KU: Copy = {
     ios: 'iOS (di rê de)',
     android: 'Android (di rê de)',
     licence: 'Peyv ji {wiki}, bi lîsansa {licence}.',
-    byZagrosian: 'Berhemeke Zagrosian',
+    byZagrosian: 'Berhemeke {zagrosian}',
   },
   alphabets: { hawar: 'Alfabeya Hawarê', sorani: 'Alfabeya Soranî', other: 'Tîpên din' },
   index: {
@@ -178,7 +178,7 @@ const EN: Copy = {
     ios: 'iOS (coming soon)',
     android: 'Android (coming soon)',
     licence: 'Words from {wiki}, licensed {licence}.',
-    byZagrosian: 'A Zagrosian product',
+    byZagrosian: 'A product of {zagrosian}',
   },
   alphabets: { hawar: 'Hawar alphabet', sorani: 'Sorani alphabet', other: 'Other letters' },
   index: {

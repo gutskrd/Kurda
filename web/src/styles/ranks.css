@@ -213,18 +213,6 @@
   .badges-top {
     grid-template-columns: 1fr;
   }
-  .badges-stats {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 10px;
-    padding: 14px;
-  }
-  .badges-stat dt {
-    font-size: var(--text);
-    letter-spacing: 0.06em;
-  }
-  .badges-stat dd {
-    font-size: var(--text);
-  }
 }
 .badges-showcase,
 .badges-stats {
@@ -329,6 +317,35 @@
   height: 100%;
   border-radius: inherit;
   background: linear-gradient(90deg, var(--t-mid, var(--gold)), var(--t-hi, var(--gold-ink)));
+}
+@media (max-width: 760px) {
+  /* On a phone the three counts are rows, label then value, so long labels in any language never push a value down. */
+  .badges-stats {
+    gap: 0;
+    padding: 4px 18px;
+  }
+  .badges-stat {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: baseline;
+    column-gap: 12px;
+    padding: 13px 0;
+  }
+  .badges-stat + .badges-stat {
+    border-top: 1px solid var(--border);
+  }
+  .badges-stat dt {
+    letter-spacing: 0.06em;
+  }
+  .badges-stat dd {
+    color: var(--ink);
+    font-weight: 650;
+    text-align: end;
+    font-variant-numeric: tabular-nums;
+  }
+  .badges-stat-bar {
+    grid-column: 1 / -1;
+    margin-top: 8px;
+  }
 }
 .badges-family {
   margin-bottom: 30px;

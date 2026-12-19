@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { useLocale, usePageMeta, useT } from '../i18n/I18nProvider';
 import type { MessageKey } from '../i18n/en';
-import { ZAGROSIAN_URL } from '../brand/zagrosian';
+import { ZAGROSIAN_URL } from '@kurda/shared/src/brand/zagrosian';
 
 /** A page of plain words (About, the FAQ, How Hevalo teaches, Privacy, Terms): a claim, then short sections. */
 export interface DocSection {

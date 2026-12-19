@@ -1876,7 +1876,7 @@ export const en = {
   'footer.iosSoon': 'iOS (coming soon)',
   'footer.androidSoon': 'Android (coming soon)',
   'footer.imprint': '{name} · KvK {kvk}',
-  'footer.byZagrosian': 'A Zagrosian product',
+  'footer.byZagrosian': 'A product of {zagrosian}',
   'nav.yourPurse': 'Your Zêr',
   'settings.visibility.everyone': 'Anyone on the web',
   'settings.visibility.members': 'Hevalo learners',

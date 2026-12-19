@@ -1797,7 +1797,7 @@ export const es: Catalogue = {
   'footer.iosSoon': 'iOS (próximamente)',
   'footer.androidSoon': 'Android (próximamente)',
   'footer.imprint': '{name} · KvK {kvk}',
-  'footer.byZagrosian': 'Un producto de Zagrosian',
+  'footer.byZagrosian': 'Un producto de {zagrosian}',
   'nav.yourPurse': 'Tus Zêr',
   'settings.visibility.everyone': 'Cualquiera en la web',
   'settings.visibility.members': 'Estudiantes de Hevalo',

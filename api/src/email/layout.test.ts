@@ -36,9 +36,11 @@ describe('the email layout', () => {
     expect(hevalo).toContain('<a href="https://hevalo.app"');
     expect(hevalo).toContain('src="https://hevalo.app/logo.png"');
     expect(hevalo).toMatch(/>Hevalo<\/span>/);
+    // Zagrosian's mark and name are one picture, its wordmark, never the name set in a typeface
     const zagrosian = renderEmailHtml(design({ brand: 'zagrosian' }));
     expect(zagrosian).toContain('<a href="https://zagrosian.com"');
-    expect(zagrosian).toMatch(/>Zagrosian<\/span>/);
+    expect(zagrosian).toContain('<img src="https://hevalo.app/email/zagrosian.png" width="190" height="40" alt="Zagrosian"');
+    expect(zagrosian).not.toMatch(/>Zagrosian<\/span>/);
     expect(zagrosian).not.toMatch(/>Hevalo<\/span>/);
     // who the sender is, in both: the registered name, address and number
     for (const html of [hevalo, zagrosian]) expect(html).toMatch(/Zagrosian, .+ · KvK \d+/);
@@ -149,7 +151,7 @@ describe('an answer from the support inbox, designed', () => {
   });
 
   it('wears Zagrosian’s mark when it answers for the business', () => {
-    expect(answerHtml({ brand: 'zagrosian', subject: 'Re: Hello', body: 'Thank you.' })).toMatch(/>Zagrosian<\/span>/);
+    expect(answerHtml({ brand: 'zagrosian', subject: 'Re: Hello', body: 'Thank you.' })).toContain('src="https://hevalo.app/email/zagrosian.png"');
   });
 
   it('quotes a very long mail only in part, so the answer stays the answer', () => {

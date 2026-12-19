@@ -1806,7 +1806,7 @@ export const ku: Catalogue = {
   'footer.iosSoon': 'iOS (di rê de)',
   'footer.androidSoon': 'Android (di rê de)',
   'footer.imprint': '{name} · KvK {kvk}',
-  'footer.byZagrosian': 'Berhemeke Zagrosian',
+  'footer.byZagrosian': 'Berhemeke {zagrosian}',
   'nav.yourPurse': 'Zêrê te',
   'settings.visibility.everyone': 'Her kes li ser înternetê',
   'settings.visibility.members': 'Fêrxwazên Hevalo',

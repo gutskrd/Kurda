@@ -1809,7 +1809,7 @@ export const ckb: Catalogue = {
   'footer.iosSoon': 'iOS (بەم زووانە)',
   'footer.androidSoon': 'Android (بەم زووانە)',
   'footer.imprint': '{name} · KvK {kvk}',
-  'footer.byZagrosian': 'بەرهەمێکی Zagrosian',
+  'footer.byZagrosian': 'بەرهەمێکی {zagrosian}',
   'nav.yourPurse': 'Zêrەکەت',
   'settings.visibility.everyone': 'هەرکەسێک لە ئینتەرنێتدا',
   'settings.visibility.members': 'فێرخوازانی Hevalo',
