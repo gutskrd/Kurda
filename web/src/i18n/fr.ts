@@ -1797,7 +1797,7 @@ export const fr: Catalogue = {
   'footer.iosSoon': 'iOS (bientôt)',
   'footer.androidSoon': 'Android (bientôt)',
   'footer.imprint': '{name} · KvK {kvk}',
-  'footer.byZagrosian': 'Un produit Zagrosian',
+  'footer.byZagrosian': 'Un produit {zagrosian}',
   'nav.yourPurse': 'Tes Zêr',
   'settings.visibility.everyone': 'N’importe qui sur le web',
   'settings.visibility.members': 'Apprenants de Hevalo',

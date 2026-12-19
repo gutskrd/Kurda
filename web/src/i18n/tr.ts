@@ -1795,7 +1795,7 @@ export const tr: Catalogue = {
   'footer.iosSoon': 'iOS (yakında)',
   'footer.androidSoon': 'Android (yakında)',
   'footer.imprint': '{name} · KvK {kvk}',
-  'footer.byZagrosian': 'Bir Zagrosian ürünü',
+  'footer.byZagrosian': 'Bir {zagrosian} ürünü',
   'nav.yourPurse': 'Zêr’in',
   'settings.visibility.everyone': 'İnternetteki herkes',
   'settings.visibility.members': 'Hevalo öğrencileri',

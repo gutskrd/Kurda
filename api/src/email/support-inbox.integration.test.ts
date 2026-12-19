@@ -234,7 +234,7 @@ describe.skipIf(!DATABASE_URL)('support inbox (integration)', () => {
     // what the desk typed is words in the designed email, never markup
     expect(sent.sent[0]!.html).toContain('&lt;b&gt;Hevalo&lt;/b&gt;');
     expect(sent.sent[1]).toMatchObject({ from: 'Zagrosian <contact@zagrosian.com>', replyTo: 'Zagrosian <contact@zagrosian.com>' });
-    expect(sent.sent[1]!.html).toMatch(/>Zagrosian<\/span>/);
+    expect(sent.sent[1]!.html).toContain('alt="Zagrosian"');
 
     // With no address set for the business, its mail is answered as support.
     const plain = new StubEmailProvider();

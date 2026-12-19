@@ -1798,7 +1798,7 @@ export const nl: Catalogue = {
   'footer.iosSoon': 'iOS (binnenkort)',
   'footer.androidSoon': 'Android (binnenkort)',
   'footer.imprint': '{name} · KvK {kvk}',
-  'footer.byZagrosian': 'Een product van Zagrosian',
+  'footer.byZagrosian': 'Een product van {zagrosian}',
   'nav.yourPurse': 'Je Zêr',
   'settings.visibility.everyone': 'Iedereen op het web',
   'settings.visibility.members': 'Hevalo-leerlingen',

@@ -61,11 +61,14 @@ export interface EmailDesign {
   fallback?: string;
 }
 
+/** Zagrosian's wordmark on its tile, as api/scripts/generate-email-art.ts draws it: shown size, and capital height. */
+export const ZAGROSIAN_EMAIL_WORDMARK = { file: 'zagrosian.png', width: 190, height: 40, cap: 16 } as const;
+
 interface Brand {
   name: string;
   home: string;
-  /** the mark, on its own tile */
-  logo: string;
+  /** the mark on its own tile, set beside the name; or a wordmark, the mark and the name in one picture, set alone */
+  mark: { tile: string } | { wordmark: string; width: number; height: number };
   /** the faces the name and the headings are set in */
   display: string;
   /** letter-spacing of the name beside the mark */
@@ -76,8 +79,14 @@ const SANS = "system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helv
 const SERIF = "'Iowan Old Style','Palatino Linotype',Palatino,Georgia,'Times New Roman',serif";
 
 const BRANDS: Readonly<Record<EmailBrand, Brand>> = {
-  hevalo: { name: 'Hevalo', home: 'https://hevalo.app', logo: `${EMAIL_ASSET_ORIGIN}/logo.png`, display: SERIF, tracking: '0' },
-  zagrosian: { name: 'Zagrosian', home: 'https://zagrosian.com', logo: 'https://zagrosian.com/icon-192.png', display: SANS, tracking: '-0.03em' },
+  hevalo: { name: 'Hevalo', home: 'https://hevalo.app', mark: { tile: `${EMAIL_ASSET_ORIGIN}/logo.png` }, display: SERIF, tracking: '0' },
+  zagrosian: {
+    name: 'Zagrosian',
+    home: 'https://zagrosian.com',
+    mark: { wordmark: `${EMAIL_ASSET_ORIGIN}/email/${ZAGROSIAN_EMAIL_WORDMARK.file}`, width: ZAGROSIAN_EMAIL_WORDMARK.width, height: ZAGROSIAN_EMAIL_WORDMARK.height },
+    display: SANS,
+    tracking: '-0.03em',
+  },
 };
 
 /** Day colours; the stylesheet below gives the night ones to programs that ask. */
@@ -191,17 +200,13 @@ export function renderEmailHtml(design: EmailDesign): string {
   const align = design.align === 'center' ? 'center' : start;
   const rows: string[] = [];
 
-  // the sender's mark and name
-  rows.push(
-    row(
-      // the mark beside the name reads the same way in every language
-      `<a href="${brand.home}" dir="ltr" style="text-decoration:none;">` +
-        `<img src="${brand.logo}" width="40" height="40" alt="" style="display:inline-block;vertical-align:middle;border:0;border-radius:11px;">` +
-        `<span class="ink" style="display:inline-block;vertical-align:middle;padding-left:10px;font:700 23px/1 ${brand.display};letter-spacing:${brand.tracking};color:${INK};">${brand.name}</span></a>`,
-      'center',
-      '0 0 30px',
-    ),
-  );
+  // the sender's mark and name, which read the same way in every language
+  const mark =
+    'wordmark' in brand.mark
+      ? `<img src="${brand.mark.wordmark}" width="${brand.mark.width}" height="${brand.mark.height}" alt="${brand.name}" style="display:inline-block;vertical-align:middle;border:0;">`
+      : `<img src="${brand.mark.tile}" width="40" height="40" alt="" style="display:inline-block;vertical-align:middle;border:0;border-radius:11px;">` +
+        `<span class="ink" style="display:inline-block;vertical-align:middle;padding-left:10px;font:700 23px/1 ${brand.display};letter-spacing:${brand.tracking};color:${INK};">${brand.name}</span>`;
+  rows.push(row(`<a href="${brand.home}" dir="ltr" style="text-decoration:none;">${mark}</a>`, 'center', '0 0 30px'));
   if (design.picture) {
     const tile = `border:0;border-radius:40px;background:${emailPictureTone(design.picture)};`;
     const at = `${EMAIL_ASSET_ORIGIN}/email/${design.picture}`;

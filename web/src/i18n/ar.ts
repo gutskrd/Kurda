@@ -1791,7 +1791,7 @@ export const ar: Catalogue = {
   'footer.iosSoon': 'iOS (قريبًا)',
   'footer.androidSoon': 'Android (قريبًا)',
   'footer.imprint': '{name} · KvK {kvk}',
-  'footer.byZagrosian': 'منتج من Zagrosian',
+  'footer.byZagrosian': 'منتج من {zagrosian}',
   'nav.yourPurse': 'رصيدك من Zêr',
   'settings.visibility.everyone': 'أي شخص على الويب',
   'settings.visibility.members': 'متعلّمو Hevalo',
