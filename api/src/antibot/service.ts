@@ -1,7 +1,7 @@
 import type pg from 'pg';
 import { confirmBot } from '../moderation/sources.js';
 import { scoreAccount, type BotScore } from './scoring.js';
-import { deriveSignals, MIN_SAMPLE, type SignalInput } from './signals.js';
+import { deriveSignals, FAST_GAP_MS, IMPOSSIBLE_GAP_MS, MIN_SAMPLE, WINDOW_DAYS, type SignalInput } from './signals.js';
 
 export interface BotFlag {
   userId: string;
@@ -11,7 +11,7 @@ export interface BotFlag {
   computedAt: Date;
 }
 
-/** One account's raw signal inputs as `gatherColumns` reads them. */
+/** One account’s raw signal inputs as `gatherSql` reads them. */
 interface GatheredRow {
   user_id: string;
   questions_answered: number | null;
@@ -23,21 +23,45 @@ interface GatheredRow {
 }
 
 /**
- * SQL for the raw signal inputs of the account in column `user`: its game answer stats (`c`, joined by the
- * caller), the distinct hours it earned XP in over the last week, and the most accounts any of its devices was
- * seen with. `user` is always a literal from this file.
+ * SQL for the raw signal inputs over the last week. Each lesson and review answer is timed against the one before it
+ * in the same session, as the server received them, and counted per account; then come the distinct hours the account
+ * earned XP in and the most accounts any of its devices was seen with. Lessons done offline are left out, since their
+ * answers all arrive in one sending. `one` reads the account in `$1`, even with no answers; `active` reads every
+ * account with at least `$1` answers.
  */
-function gatherColumns(user: string): string {
-  return `${user} AS user_id, c.questions_answered, c.impossible_count, c.fast_count, c.rtt_anomaly_count,
-    (SELECT COUNT(DISTINCT EXTRACT(HOUR FROM x.created_at))::int FROM xp_ledger x
-      WHERE x.user_id = ${user} AND x.created_at > now() - interval '7 days') AS hours,
-    (SELECT COALESCE(MAX(cnt), 0) FROM (
-       SELECT COUNT(DISTINCT rd2.user_id) AS cnt
-         FROM risk_decisions rd
-         JOIN risk_decisions rd2 ON rd2.device_hash = rd.device_hash
-        WHERE rd.user_id = ${user} AND rd.device_hash IS NOT NULL
-        GROUP BY rd.device_hash
-     ) t) AS devices`;
+function gatherSql(scope: 'one' | 'active'): string {
+  const since = `now() - interval '${WINDOW_DAYS} days'`;
+  const user = scope === 'one' ? 'a.user_id' : 'c.user_id';
+  return `WITH answers AS (
+      SELECT s.user_id, s.id AS session_id, a.answered_at
+        FROM lesson_sessions s JOIN session_answers a ON a.session_id = s.id
+       WHERE s.started_at > ${since} ${scope === 'one' ? 'AND s.user_id = $1' : ''}
+         AND NOT EXISTS (SELECT 1 FROM offline_attempts o WHERE o.session_id = s.id)
+      UNION ALL
+      SELECT p.user_id, p.id, a.answered_at
+        FROM practice_sessions p JOIN practice_answers a ON a.session_id = p.id
+       WHERE p.created_at > ${since} ${scope === 'one' ? 'AND p.user_id = $1' : ''}
+    ), gaps AS (
+      SELECT user_id, EXTRACT(EPOCH FROM answered_at - lag(answered_at) OVER (PARTITION BY session_id ORDER BY answered_at)) * 1000 AS gap_ms
+        FROM answers
+    ), paced AS (
+      SELECT user_id, COUNT(*)::int AS answered,
+             COUNT(*) FILTER (WHERE gap_ms < ${IMPOSSIBLE_GAP_MS})::int AS impossible,
+             COUNT(*) FILTER (WHERE gap_ms < ${FAST_GAP_MS})::int AS fast
+        FROM gaps GROUP BY user_id
+    )
+    SELECT ${user} AS user_id, c.answered AS questions_answered, c.impossible AS impossible_count, c.fast AS fast_count,
+      0 AS rtt_anomaly_count,
+      (SELECT COUNT(DISTINCT EXTRACT(HOUR FROM x.created_at))::int FROM xp_ledger x
+        WHERE x.user_id = ${user} AND x.created_at > ${since}) AS hours,
+      (SELECT COALESCE(MAX(cnt), 0) FROM (
+         SELECT COUNT(DISTINCT rd2.user_id) AS cnt
+           FROM risk_decisions rd
+           JOIN risk_decisions rd2 ON rd2.device_hash = rd.device_hash
+          WHERE rd.user_id = ${user} AND rd.device_hash IS NOT NULL
+          GROUP BY rd.device_hash
+       ) t) AS devices
+    FROM ${scope === 'one' ? '(SELECT $1::uuid AS user_id) a LEFT JOIN paced c ON c.user_id = a.user_id' : 'paced c WHERE c.answered >= $1'}`;
 }
 
 function inputOf(row: GatheredRow): SignalInput {
@@ -52,29 +76,23 @@ function inputOf(row: GatheredRow): SignalInput {
 }
 
 /**
- * Bot detection. The scoring job gathers each account's signals, scores them with the pure core and stores the
- * verdict. `challenge` accounts get an invisible CAPTCHA next session; `flagged` ones wait for a human who can
- * confirm and reverse their XP through the ledger, or clear a false positive.
+ * Bot detection. The daily scoring job (jobs/antibot-jobs.ts) gathers each account's signals, scores them with the pure
+ * core and stores the verdict. `challenge` accounts are told so at GET /antibot/challenge; `flagged` ones wait for a
+ * person who can confirm and reverse their XP through the ledger, or clear a false positive.
  */
 export class BotDetectionService {
   constructor(private readonly pool: pg.Pool) {}
 
   /** Score one account and persist the verdict. */
   async scoreUser(userId: string): Promise<BotScore> {
-    const rows = await this.pool.query<GatheredRow>(
-      `SELECT ${gatherColumns('a.id')} FROM (SELECT $1::uuid AS id) a LEFT JOIN cheat_stats c ON c.user_id = a.id`,
-      [userId],
-    );
+    const rows = await this.pool.query<GatheredRow>(gatherSql('one'), [userId]);
     const [scored] = await this.persist(rows.rows);
     return scored!;
   }
 
-  /** Scores every account with enough game activity, in one read and one write, and returns how many. */
+  /** Scores every account with enough answers in the last week, in one read and one write, and returns how many. */
   async scoreActive(): Promise<number> {
-    const rows = await this.pool.query<GatheredRow>(
-      `SELECT ${gatherColumns('c.user_id')} FROM cheat_stats c WHERE c.questions_answered >= $1`,
-      [MIN_SAMPLE],
-    );
+    const rows = await this.pool.query<GatheredRow>(gatherSql('active'), [MIN_SAMPLE]);
     await this.persist(rows.rows);
     return rows.rows.length;
   }

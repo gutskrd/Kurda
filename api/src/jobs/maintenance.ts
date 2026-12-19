@@ -13,13 +13,15 @@ import { WalletReconciler } from '../wallet/reconcile.js';
 import { DashboardService } from '../analytics/dashboard-service.js';
 import { EconomyService } from '../economy/service.js';
 import { ROLLUP_INTERVAL_MS, ROLLUP_WINDOW_DAYS, makeAnalyticsRollupJob, makeEconomyRollupJob } from './rollup-jobs.js';
+import { BOT_SCORING_INTERVAL_MS, makeBotScoringJob } from './antibot-jobs.js';
+import { BotDetectionService } from '../antibot/service.js';
 import type { JobQueue } from './queue.js';
 
 /**
  * The recurring housekeeping every deployment needs: closing accounts whose deletion grace period is over, closing
  * idle guest accounts and accounts that never gave a birth month, releasing uploads nothing claimed, a daily check that
  * every balance equals its ledger, gifted Hevalo+ laid out again once a day, the royal set taken off former members each
- * hour, records past their retention deleted daily, and the dashboards' rollups.
+ * hour, records past their retention deleted daily, the daily bot scoring, and the dashboards' rollups.
  * Only names and payloads are scheduled here; whichever process consumes the queue runs them (jobs/worker.ts). Both the
  * API and the worker call this, and stable schedule ids keep one schedule each.
  */
@@ -41,7 +43,9 @@ export async function scheduleMaintenance(queue: JobQueue, pool: pg.Pool, storag
   await queue.scheduleEvery(analytics, ROLLUP_INTERVAL_MS, { days: ROLLUP_WINDOW_DAYS });
   const economy = makeEconomyRollupJob(new EconomyService(pool));
   await queue.scheduleEvery(economy, ROLLUP_INTERVAL_MS, { days: ROLLUP_WINDOW_DAYS });
-  const scheduled = [anonymize.name, purgeGuests.name, reconcile.name, plusGifts.name, royal.name, retention.name, analytics.name, economy.name];
+  const bots = makeBotScoringJob(new BotDetectionService(pool));
+  await queue.scheduleEvery(bots, BOT_SCORING_INTERVAL_MS, {});
+  const scheduled = [anonymize.name, purgeGuests.name, reconcile.name, plusGifts.name, royal.name, retention.name, analytics.name, economy.name, bots.name];
   if (storage) {
     const cleanup = makeCleanupOrphansJob(new MediaService(pool, storage));
     await queue.scheduleEvery(cleanup, CLEANUP_INTERVAL_MS, {});

@@ -16,6 +16,8 @@ import { makeWalletReconcileJob } from './wallet-jobs.js';
 import { makePlusGiftSettleJob } from './plus-gift-jobs.js';
 import { makeRoyalTakeOffJob } from './royal-jobs.js';
 import { makeRecordsRetentionJob } from './retention-jobs.js';
+import { makeBotScoringJob } from './antibot-jobs.js';
+import { BotDetectionService } from '../antibot/service.js';
 import { WalletReconciler } from '../wallet/reconcile.js';
 import { makePushSendJob, pushRecorded } from './push-jobs.js';
 import { letterPushStillNews } from '../letters/notice.js';
@@ -73,6 +75,8 @@ export function buildRegistry(config?: AppConfig, log?: pino.Logger): JobRegistr
     registry.register(makeRoyalTakeOffJob(pool));
     // and, once a day, the records whose time to keep has passed
     registry.register(makeRecordsRetentionJob(gdpr, pool));
+    // and the day's bot scoring, whose flagged accounts wait for a person
+    registry.register(makeBotScoringJob(new BotDetectionService(pool)));
     if (storage) {
       registry.register(makeExportJob(gdpr));
     }
