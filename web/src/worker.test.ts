@@ -480,6 +480,33 @@ describe('a scanner’s probe', () => {
   });
 });
 
+describe('which state a visit comes from', () => {
+  const assets = vi.fn(async () => new Response('<!doctype html><div id="root"></div>', { status: 200, headers: { 'content-type': 'text/html' } }));
+  const env = { ASSETS: { fetch: assets } } as unknown as Parameters<typeof worker.fetch>[1];
+  const from = async (cf: Record<string, string> | undefined) => {
+    const request = new Request('https://hevalo.app/place');
+    if (cf) Object.defineProperty(request, 'cf', { value: cf });
+    const res = await worker.fetch(request, env);
+    return { res, body: (await res.json()) as { subdivision: string | null } };
+  };
+
+  afterEach(() => assets.mockClear());
+
+  it('names a state a rule names, kept by no cache', async () => {
+    const { res, body } = await from({ country: 'US', regionCode: 'TN' });
+    expect(body).toEqual({ subdivision: 'US-TN' });
+    expect(res.headers.get('cache-control')).toBe('private, no-store');
+    expect(res.headers.get('content-type')).toContain('application/json');
+    expect(assets).not.toHaveBeenCalled();
+  });
+
+  it('names no other state, and nothing for a visit the edge did not place', async () => {
+    expect((await from({ country: 'US', regionCode: 'NY' })).body).toEqual({ subdivision: null });
+    expect((await from({ country: 'CA', regionCode: 'QC' })).body).toEqual({ subdivision: null });
+    expect((await from(undefined)).body).toEqual({ subdivision: null });
+  });
+});
+
 /** The built shell carries the front page drawn into it (scripts/prerender.ts), and only `/` may be read with it. */
 describe('the front page drawn into the shell', () => {
   const { withoutFront } = __test;

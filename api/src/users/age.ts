@@ -101,15 +101,24 @@ export function areFriendsSql(a: string, b: string): string {
 
 /**
  * SQL twin of the shared `socialRuleFor` for one part: the user behind `alias` is kept from `part` by the rule of the
- * country they last used Hevalo from (`seen_country`) at their age, where that rule is in force and, for a rule a
- * parent's consent lifts, no parent is linked. Never a child's profile, which the child gate holds already. Built
- * from the shared table's codes and dates, which its test holds to two capital letters and real days.
+ * country they last used Hevalo from (`seen_country`), or of its state (`seen_subdivision`), at their age or at any
+ * age, where that rule is in force and, for a rule a parent's consent lifts, no parent is linked. A state's rule comes
+ * before its country's, as in the shared function. Never a child's profile, which the child gate holds already. Built
+ * from the shared table's codes and dates, which its test holds to the codes' shapes and real days.
  */
 export function closedHereSql(alias: string, part: SocialPart): string {
+  const states = SOCIAL_RULES.filter((r) => r.subdivision !== undefined);
   const rules = SOCIAL_RULES.filter((r) => r.closes.includes(part)).map((r) => {
     const from = r.from ? ` AND now() >= '${r.from}T00:00:00Z'::timestamptz` : '';
     const parent = r.parentOpens ? ` AND NOT EXISTS (SELECT 1 FROM parental_links hl WHERE hl.teen_id = ${alias}.id AND hl.ended_at IS NULL)` : '';
-    return `(${alias}.seen_country = '${r.country}'${from} AND ${knownBelowSql(alias, r.opensAt)}${parent})`;
+    const age = r.opensAt === null ? '' : ` AND ${knownBelowSql(alias, r.opensAt)}`;
+    if (r.subdivision !== undefined) return `(${alias}.seen_country = '${r.country}' AND ${alias}.seen_subdivision = '${r.subdivision}'${from}${age}${parent})`;
+    // a country's rule holds where no state rule of it is in force
+    const stateRules = states
+      .filter((s) => s.country === r.country)
+      .map((s) => `(${alias}.seen_subdivision = '${s.subdivision}'${s.from ? ` AND now() >= '${s.from}T00:00:00Z'::timestamptz` : ''})`);
+    const notState = stateRules.length ? ` AND NOT COALESCE(${stateRules.join(' OR ')}, false)` : '';
+    return `(${alias}.seen_country = '${r.country}'${from}${age}${parent}${notState})`;
   });
   // false, never null, for an account with no country or birth month on record, so `NOT` of it keeps them in view
   return rules.length ? `COALESCE(${alias}.kind <> 'child' AND (${rules.join(' OR ')}), false)` : 'false';

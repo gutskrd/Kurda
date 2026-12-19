@@ -27,7 +27,7 @@ export function defaultApiBaseUrl(): string {
  * website, so the API returns site-relative paths like `/cosmetics/avatars/default-01.png` that a phone cannot
  * resolve on its own.
  */
-const SITE_URL = 'https://hevalo.app';
+export const SITE_URL = 'https://hevalo.app';
 
 /**
  * Make a URL the phone can load. Absolute URLs (an uploaded photo) are returned as they are; a site-relative path

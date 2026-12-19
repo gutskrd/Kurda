@@ -4716,6 +4716,7 @@ export type TranslationKey =
   | 'parental.off'
   | 'here.closed'
   | 'here.closedParent'
+  | 'here.learningOnly'
   | 'here.connectParent'
   | 'here.closedSoon'
 

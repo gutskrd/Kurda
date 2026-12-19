@@ -4234,7 +4234,7 @@ export const en = {
   'privacy.why.law':
     'Because the law requires it: keeping purchase records for tax, answering valid orders from Dutch or EU authorities, and reporting content that shows a child being abused or a threat to someone’s life.',
   'privacy.why.age':
-    'Your age decides who can find and message you, who your letters go to and who can read your posts. Nobody under 13 can make an account; a parent can make a profile for a child instead (see “Children”). Where you use Hevalo matters too: we keep with your account the country you last used it from, as your internet connection shows it, and where that country’s law asks for it, some parts of Hevalo open only at a later age and making an account may need a higher age.',
+    'Your age decides who can find and message you, who your letters go to and who can read your posts. Nobody under 13 can make an account; a parent can make a profile for a child instead (see “Children”). Where you use Hevalo matters too: we keep with your account the country you last used it from, as your internet connection shows it, and where that country’s law asks for it, some parts of Hevalo open only at a later age and making an account may need a higher age. In a few US states whose law asks it, we also keep the state, and there Hevalo is for learning only.',
   'privacy.why.never': 'We never use your data for advertising, never sell it and never build a profile of you for anyone else.',
   'privacy.object.title': 'Your right to object',
   'privacy.object.body':
@@ -5443,6 +5443,7 @@ export const en = {
   'parental.seeControls': 'See parental controls',
   'here.closed': 'Where you are, this part of Hevalo opens at {age}.',
   'here.closedParent': 'Where you are, this part of Hevalo opens at {age}, or sooner once you connect a parent.',
+  'here.learningOnly': 'Where you are, Hevalo is for learning only, so this part is closed.',
   'here.connectParent': 'Connect a parent',
   'here.closedSoon': 'Where you are, this part of Hevalo isn’t open at your age yet.',
   'error.code.parentalPaused': 'Hevalo is resting right now.',

@@ -1,8 +1,8 @@
 /**
- * The country rules for younger teens (shared/src/country-rules.ts) against real Postgres: the account takes the
- * country its requests come from, the parts a country keeps from its age answer CLOSED_HERE and its writing and name
- * leave everyone else's view, a parent's link lifts a rule that allows it, and a country's later sign-up age refuses
- * an account below it.
+ * The country rules (shared/src/country-rules.ts) against real Postgres: the account takes the country its requests
+ * come from, the parts a country keeps from its age answer CLOSED_HERE and its writing and name leave everyone else's
+ * view, a parent's link lifts a rule that allows it, a country's later sign-up age refuses an account below it, and
+ * the US states that make Hevalo learning only close the same parts for everyone there.
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { FastifyInstance } from 'fastify';
@@ -59,6 +59,17 @@ describe.skipIf(!DATABASE_URL)('country rules for younger teens (integration)', 
     app.inject({ method, url, payload, headers: { authorization: `Bearer ${who.token}`, ...from(country) }, remoteAddress: ip() });
 
   const hereOf = async (who: Account, country: string | null) => (await call(who, 'GET', '/me', country)).json().user.here;
+
+  /** A call as the edge stamps it with a country and, where it names one, a state. */
+  const callFrom = (who: Account, method: 'GET' | 'POST' | 'PUT', url: string, edge: Record<string, string>, payload?: Record<string, unknown>) =>
+    app.inject({ method, url, payload, headers: { authorization: `Bearer ${who.token}`, ...edge }, remoteAddress: ip() });
+  const stateOf = async (id: string) => {
+    const r = await pool.query<{ seen_country: string | null; seen_subdivision: string | null }>(
+      `SELECT seen_country, seen_subdivision FROM users WHERE id = $1`,
+      [id],
+    );
+    return r.rows[0];
+  };
 
   beforeAll(async () => {
     app = buildApp(config);
@@ -131,8 +142,8 @@ describe.skipIf(!DATABASE_URL)('country rules for younger teens (integration)', 
     await pool.query(`UPDATE users SET seen_country = NULL WHERE id = $1`, [teen.id]);
     const r = await pool.query<{ closed: boolean | null; unaged: boolean | null }>(
       `SELECT ${closedHereSql('u', 'friends')} AS closed,
-              (SELECT ${closedHereSql('x', 'friends')} FROM (SELECT u.id, u.kind, 'TR'::text AS seen_country, NULL::int AS birth_year,
-                                                                      NULL::int AS birth_month) x) AS unaged
+              (SELECT ${closedHereSql('x', 'friends')} FROM (SELECT u.id, u.kind, 'TR'::text AS seen_country, NULL::text AS seen_subdivision,
+                                                                      NULL::int AS birth_year, NULL::int AS birth_month) x) AS unaged
          FROM users u WHERE u.id = $1`,
       [teen.id],
     );
@@ -166,6 +177,66 @@ describe.skipIf(!DATABASE_URL)('country rules for younger teens (integration)', 
     expect((await register('nlsign13', 13, 'NL')).statusCode).toBe(201);
     const under = await register('nlsign12', 12, 'NL');
     expect(under.json()).toMatchObject({ code: 'UNDER_MINIMUM_AGE', details: { minimumAge: 13, country: null } });
+  });
+
+  it('makes Hevalo learning only for an adult in Tennessee, from the state the edge names', async () => {
+    const adult = await signUp('tnadult', 35);
+    const friend = await signUp('tnfriend', 35);
+    const tn = { 'cf-ipcountry': 'US', 'cf-region-code': 'TN' };
+    const here = (await callFrom(adult, 'GET', '/me', tn)).json().user.here;
+    expect(here).toMatchObject({ country: 'US', subdivision: 'US-TN' });
+    expect(here.social).toMatchObject({ country: 'US', subdivision: 'US-TN', opensAt: null, parentOpens: false });
+    expect(here.social.closes).toEqual(expect.arrayContaining(['chat', 'letters', 'posts', 'games', 'friends']));
+
+    const ask = await callFrom(adult, 'POST', '/friends/requests', tn, { userId: friend.id });
+    expect(ask.statusCode).toBe(403);
+    expect(ask.json()).toMatchObject({ code: 'CLOSED_HERE', details: { control: 'friends', country: 'US', subdivision: 'US-TN', opensAt: null } });
+
+    // a state no rule names is not kept, and leaves everything open
+    const ca = (await callFrom(adult, 'GET', '/me', { 'cf-ipcountry': 'US', 'cf-region-code': 'CA' })).json().user.here;
+    expect(ca).toMatchObject({ country: 'US', subdivision: null, social: null });
+    expect(await stateOf(adult.id)).toEqual({ seen_country: 'US', seen_subdivision: null });
+  });
+
+  it('takes the state the apps report where the edge names none, keeps it in the same country and forgets it abroad', async () => {
+    const adult = await signUp('gaadult', 28);
+    const us = { 'cf-ipcountry': 'US' };
+    const reported = await callFrom(adult, 'PUT', '/me/place', us, { subdivision: 'US-GA' });
+    expect(reported.statusCode).toBe(200);
+    expect(reported.json().user.here).toMatchObject({ subdivision: 'US-GA', social: { subdivision: 'US-GA', opensAt: null } });
+    expect((await callFrom(adult, 'GET', '/users/search?q=crga', us)).json().code).toBe('CLOSED_HERE');
+    // a request that says nothing of the state keeps the one reported
+    expect((await callFrom(adult, 'GET', '/me', us)).json().user.here.subdivision).toBe('US-GA');
+
+    // a state no rule names, or one outside the country the edge stamped, is kept as none
+    expect((await callFrom(adult, 'PUT', '/me/place', us, { subdivision: 'US-NY' })).json().user.here).toMatchObject({ subdivision: null, social: null });
+    await callFrom(adult, 'PUT', '/me/place', us, { subdivision: 'MS' });
+    expect(await stateOf(adult.id)).toEqual({ seen_country: 'US', seen_subdivision: 'US-MS' });
+    expect((await callFrom(adult, 'GET', '/me', { 'cf-ipcountry': 'NL' })).json().user.here).toMatchObject({ country: 'NL', subdivision: null, social: null });
+    expect((await callFrom(adult, 'PUT', '/me/place', { 'cf-ipcountry': 'NL' }, { subdivision: 'US-TN' })).json().user.here.subdivision).toBeNull();
+    expect(await stateOf(adult.id)).toEqual({ seen_country: 'NL', seen_subdivision: null });
+
+    // where the edge names the state itself, that is the one kept
+    await callFrom(adult, 'PUT', '/me/place', { 'cf-ipcountry': 'US', 'cf-region-code': 'TX' }, { subdivision: 'US-GA' });
+    expect(await stateOf(adult.id)).toEqual({ seen_country: 'US', seen_subdivision: null });
+  });
+
+  it('keeps the writing and name of anyone in a learning-only state from others, with or without a birth month', async () => {
+    const adult = await signUp('msadult', 40);
+    const other = await signUp('msother', 40);
+    await callFrom(adult, 'GET', '/me', { 'cf-ipcountry': 'US', 'cf-region-code': 'MS' });
+    await hereOf(other, 'US');
+    const q = await pool.query<{ named: boolean; writing: boolean; closed: boolean; elsewhere: boolean; unaged: boolean }>(
+      `SELECT ${shownToSql('t', '$2::uuid')} AS named,
+              ${writtenForSql('$1::uuid', '$2::uuid')} AS writing,
+              ${closedHereSql('t', 'chat')} AS closed,
+              (SELECT ${closedHereSql('o', 'chat')} FROM users o WHERE o.id = $2) AS elsewhere,
+              (SELECT ${closedHereSql('x', 'chat')} FROM (SELECT t.id, t.kind, t.seen_country, t.seen_subdivision,
+                                                                 NULL::int AS birth_year, NULL::int AS birth_month) x) AS unaged
+         FROM users t WHERE t.id = $1`,
+      [adult.id, other.id],
+    );
+    expect(q.rows[0]).toEqual({ named: false, writing: false, closed: true, elsewhere: false, unaged: true });
   });
 
   it('tells parents in Korea and Canada they may make a child’s profile until 14', async () => {

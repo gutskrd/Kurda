@@ -4731,6 +4731,7 @@ export const nl: Catalog = {
   'parental.off': 'Je ouder heeft dit uitgezet.',
   'here.closed': 'Waar jij bent, gaat dit deel van Hevalo open vanaf {age} jaar.',
   'here.closedParent': 'Waar jij bent, gaat dit deel van Hevalo open vanaf {age} jaar, of eerder zodra je een ouder koppelt.',
+  'here.learningOnly': 'Waar jij bent, is Hevalo alleen om te leren, dus dit deel is gesloten.',
   'here.connectParent': 'Ouder koppelen',
   'here.closedSoon': 'Waar jij bent, is dit deel van Hevalo nog niet open voor jouw leeftijd.',
   'storeConsent.ask.title': 'Vraag het eerst aan je ouder',

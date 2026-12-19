@@ -235,7 +235,7 @@ describe('making a child’s profile', () => {
     page('familyAddChild');
     expect(lastYear()).toBe(String(childBirthYearChoices(new Date()).at(-1)));
     cleanup();
-    testAuth.user = { ...ME, here: { country: 'KR', signupAge: 14, childProfileUntil: 14, social: null } };
+    testAuth.user = { ...ME, here: { country: 'KR', subdivision: null, signupAge: 14, childProfileUntil: 14, social: null } };
     page('familyAddChild');
     expect(lastYear()).toBe(String(childBirthYearChoices(new Date(), 14).at(-1)));
   });

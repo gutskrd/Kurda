@@ -4729,6 +4729,7 @@ export const fr: Catalog = {
   'parental.off': 'Ton parent a désactivé ceci.',
   'here.closed': 'Là où tu te trouves, cette partie de Hevalo ouvre à {age} ans.',
   'here.closedParent': 'Là où tu te trouves, cette partie de Hevalo ouvre à {age} ans, ou plus tôt dès que tu lies un parent.',
+  'here.learningOnly': 'Là où tu te trouves, Hevalo sert uniquement à apprendre : cette partie est donc fermée.',
   'here.connectParent': 'Lier un parent',
   'here.closedSoon': 'Là où tu te trouves, cette partie de Hevalo n’est pas encore ouverte à ton âge.',
   'storeConsent.ask.title': 'Demande d’abord à ton parent',

@@ -4147,7 +4147,7 @@ export const ku: Catalogue = {
   'privacy.why.law':
     'Ji ber ku qanûn dixwaze: parastina belgeyên kirînê ji bo bacê, bersivdana fermanên derbasdar ên rayedarên Holendayê an Yekîtiya Ewropayê, û ragihandina naveroka ku destdirêjiya li ser zarokekî an gefeke li ser jiyana kesekî nîşan dide.',
   'privacy.why.age':
-    'Temenê te diyar dike ka kî dikare te bibîne û ji te re binivîse, nameyên te diçin ba kê û kî dikare şandiyên te bixwîne. Kesên di bin 13 saliyê de nikarin tomarekê çêkin; li şûna wê, dêûbavek dikare ji bo zarokekî profîlekê çêke (binêre “Zarok”). Cihê ku tu Hevalo lê bi kar tînî jî girîng e: em welatê ku te herî dawî Hevalo jê bi kar aniye, wekî ku girêdana te ya înternetê nîşan dide, digel tomara te diparêzin. Li cihê ku qanûna wî welatî dixwaze, hin beşên Hevalo tenê di temenekî mezintir de vedibin û dibe ku ji bo çêkirina tomarekê temenekî mezintir pêwîst be.',
+    'Temenê te diyar dike ka kî dikare te bibîne û ji te re binivîse, nameyên te diçin ba kê û kî dikare şandiyên te bixwîne. Kesên di bin 13 saliyê de nikarin tomarekê çêkin; li şûna wê, dêûbavek dikare ji bo zarokekî profîlekê çêke (binêre “Zarok”). Cihê ku tu Hevalo lê bi kar tînî jî girîng e: em welatê ku te herî dawî Hevalo jê bi kar aniye, wekî ku girêdana te ya înternetê nîşan dide, digel tomara te diparêzin. Li cihê ku qanûna wî welatî dixwaze, hin beşên Hevalo tenê di temenekî mezintir de vedibin û dibe ku ji bo çêkirina tomarekê temenekî mezintir pêwîst be. Li çend eyaletên Amerîkayê yên ku qanûna wan vê dixwaze, em eyaletê jî diparêzin, û li wir Hevalo tenê ji bo fêrbûnê ye.',
   'privacy.why.never':
     'Em daneyên te tu caran ji bo reklamê bi kar naynin, tu caran wan nafiroşin û tu caran ji bo kesekî din dosyayekê li ser te amade nakin.',
   'privacy.object.title': 'Mafê te yê îtirazê',
@@ -5371,6 +5371,7 @@ export const ku: Catalogue = {
   'parental.seeControls': 'Çavdêriya dêûbavan bibîne',
   'here.closed': 'Li cihê tu lê yî, ev beşa Hevalo di {age} saliyê de vedibe.',
   'here.closedParent': 'Li cihê tu lê yî, ev beşa Hevalo di {age} saliyê de vedibe, an jî zûtir gava tu dêûbavekî girê bidî.',
+  'here.learningOnly': 'Li cihê tu lê yî, Hevalo tenê ji bo fêrbûnê ye, ji ber vê yekê ev beş girtî ye.',
   'here.connectParent': 'Dêûbavekî girê bide',
   'here.closedSoon': 'Li cihê tu lê yî, ev beşa Hevalo hêj ji temenê te re ne vekirî ye.',
   'error.code.parentalPaused': 'Hevalo niha bêhna xwe vedide.',

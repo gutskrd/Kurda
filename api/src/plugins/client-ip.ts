@@ -30,6 +30,15 @@ export function edgeCountry(req: { headers: Record<string, unknown> }): string |
 }
 
 /**
+ * The visitor's state within their country (the ISO 3166-2 part after the country, as in 'TN'), where the platform's
+ * edge adds it, or null. Trusted no more than `edgeCountry`, and for the same reason.
+ */
+export function edgeRegion(req: { headers: Record<string, unknown> }): string | null {
+  const header = req.headers['cf-region-code'];
+  return typeof header === 'string' && /^[A-Z0-9]{1,3}$/.test(header) ? header : null;
+}
+
+/**
  * Resolves the client's address once and makes `req.ip` say it, so the rate limiter, login lockout, captcha check,
  * risk scoring, copyright form limit and network sightings all agree. Must be the first `onRequest` hook, ahead of the
  * rate limiter. The trusted hops are exactly fastify's `TRUST_PROXY` walk (`req.ips`); this only adds reading past a

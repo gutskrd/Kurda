@@ -4124,7 +4124,7 @@ export const tr: Catalogue = {
   'privacy.why.law':
     'Yasa gerektirdiği için: vergi için satın alma kayıtlarını saklamak, Hollanda ya da AB makamlarından gelen geçerli emirlere yanıt vermek ve bir çocuğun istismar edildiğini ya da birinin hayatının tehdit altında olduğunu gösteren içeriği bildirmek.',
   'privacy.why.age':
-    'Yaşın, seni kimlerin bulup sana yazabileceğini, mektuplarının kime gideceğini ve gönderilerini kimlerin okuyabileceğini belirler. 13 yaşından küçük kimse hesap açamaz; bunun yerine bir ebeveyn çocuğu için profil oluşturabilir (bkz. “Çocuklar”). Hevalo’yu nereden kullandığın da önemlidir: Hevalo’yu en son kullandığın ülkeyi, internet bağlantının gösterdiği şekliyle hesabınla birlikte saklarız; o ülkenin yasası bunu istediğinde Hevalo’nun bazı bölümleri ancak daha ileri bir yaşta açılır ve hesap açmak için daha büyük bir yaş gerekebilir.',
+    'Yaşın, seni kimlerin bulup sana yazabileceğini, mektuplarının kime gideceğini ve gönderilerini kimlerin okuyabileceğini belirler. 13 yaşından küçük kimse hesap açamaz; bunun yerine bir ebeveyn çocuğu için profil oluşturabilir (bkz. “Çocuklar”). Hevalo’yu nereden kullandığın da önemlidir: Hevalo’yu en son kullandığın ülkeyi, internet bağlantının gösterdiği şekliyle hesabınla birlikte saklarız; o ülkenin yasası bunu istediğinde Hevalo’nun bazı bölümleri ancak daha ileri bir yaşta açılır ve hesap açmak için daha büyük bir yaş gerekebilir. Yasası bunu isteyen birkaç ABD eyaletinde eyaleti de saklarız; oralarda Hevalo yalnızca öğrenmek içindir.',
   'privacy.why.never': 'Verilerini asla reklam için kullanmayız, asla satmayız ve başka biri için senin hakkında asla profil çıkarmayız.',
   'privacy.object.title': 'İtiraz hakkın',
   'privacy.object.body':
@@ -5346,6 +5346,7 @@ export const tr: Catalogue = {
   'parental.seeControls': 'Ebeveyn denetimini gör',
   'here.closed': 'Bulunduğun yerde Hevalo’nun bu bölümü {age} yaşında açılıyor.',
   'here.closedParent': 'Bulunduğun yerde Hevalo’nun bu bölümü {age} yaşında açılıyor; bir ebeveyn bağlarsan daha erken açılır.',
+  'here.learningOnly': 'Bulunduğun yerde Hevalo yalnızca öğrenmek için, bu yüzden bu bölüm kapalı.',
   'here.connectParent': 'Ebeveyn bağla',
   'here.closedSoon': 'Bulunduğun yerde Hevalo’nun bu bölümü henüz senin yaşına açık değil.',
   'error.code.parentalPaused': 'Hevalo şu an dinleniyor.',

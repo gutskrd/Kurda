@@ -226,14 +226,22 @@ function guardRead(db: Executor, userId: string): Promise<SupervisionState | nul
 }
 
 /**
- * The country rule for younger teens that holds for `userId` now (shared/src/country-rules.ts): the session read's for
+ * The country rule that holds for `userId` now (shared/src/country-rules.ts): the session read's for
  * the request's own account, otherwise one lookup per person per request.
  */
 const ruleReads = new WeakMap<object, Map<string, Promise<SocialRuleState | null>>>();
 
 async function readRule(db: Executor, userId: string): Promise<SocialRuleState | null> {
-  const r = await db.query<{ birth_year: number | null; birth_month: number | null; seen_country: string | null; kind: string; guest: boolean; supervised: boolean }>(
-    `SELECT birth_year, birth_month, seen_country, kind, guest,
+  const r = await db.query<{
+    birth_year: number | null;
+    birth_month: number | null;
+    seen_country: string | null;
+    seen_subdivision: string | null;
+    kind: string;
+    guest: boolean;
+    supervised: boolean;
+  }>(
+    `SELECT birth_year, birth_month, seen_country, seen_subdivision, kind, guest,
             EXISTS (SELECT 1 FROM parental_links pl WHERE pl.teen_id = users.id AND pl.ended_at IS NULL) AS supervised
        FROM users WHERE id = $1`,
     [userId],
@@ -261,13 +269,15 @@ export async function closedHereFor(db: Executor, userId: string, control: Paren
 }
 
 /**
- * 403 CLOSED_HERE: the law where this person uses Hevalo keeps this part from their age. Says which part, the age it
- * opens at, and whether a parent's consent opens it sooner, so the apps can say so plainly.
+ * 403 CLOSED_HERE: the law where this person uses Hevalo keeps this part from their age, or from everyone there. Says
+ * which part, the age it opens at (null when no age does), and whether a parent's consent opens it sooner, so the apps
+ * can say so plainly.
  */
 export function closedHereError(control: ParentalSwitch, rule: SocialRuleState): AppError {
-  return new AppError('CLOSED_HERE', 403, 'this part of Hevalo opens later at your age where you are', {
+  return new AppError('CLOSED_HERE', 403, 'this part of Hevalo is closed where you are', {
     control,
     country: rule.country,
+    subdivision: rule.subdivision,
     opensAt: rule.opensAt,
     parentOpens: rule.parentOpens,
   });

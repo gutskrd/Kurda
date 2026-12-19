@@ -522,6 +522,8 @@ function reasonOf(details: unknown): string | null {
 function countryCopy(error: ApiError, t: Translate): string | null {
   if (error.code === 'CLOSED_HERE') {
     const d = (error.details ?? {}) as { opensAt?: unknown; parentOpens?: unknown };
+    // no age opens it: the state makes Hevalo learning only for everyone
+    if (d.opensAt === null) return t('here.learningOnly');
     if (typeof d.opensAt !== 'number') return null;
     return t(d.parentOpens === true ? 'here.closedParent' : 'here.closed', { age: d.opensAt });
   }

@@ -51,6 +51,8 @@ export function proxyChainLogger(config: AppConfig): (req: FastifyRequest, resol
         cfConnectingIp: req.headers['cf-connecting-ip'] !== undefined,
         // whether the platform's edge says which country a visitor is in, which closing a country relies on (shared/src/regions.ts)
         cfIpCountry: req.headers['cf-ipcountry'] !== undefined,
+        // whether it also says which state, which spares the apps asking the website's edge (shared/src/country-rules.ts)
+        cfRegionCode: req.headers['cf-region-code'] !== undefined,
         edge: shownAddress(resolved.edge),
         rule: resolved.rule,
         resolvedIsSocket: parseIp(socket)?.text === resolved.ip,

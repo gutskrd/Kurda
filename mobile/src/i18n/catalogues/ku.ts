@@ -4732,6 +4732,7 @@ export const ku: Catalog = {
   'parental.off': 'Dêûbavê te ev girtiye.',
   'here.closed': 'Li cihê tu lê yî, ev beşa Hevalo di {age} saliyê de vedibe.',
   'here.closedParent': 'Li cihê tu lê yî, ev beşa Hevalo di {age} saliyê de vedibe, an jî zûtir gava tu dêûbavekî girê bidî.',
+  'here.learningOnly': 'Li cihê tu lê yî, Hevalo tenê ji bo fêrbûnê ye, ji ber vê yekê ev beş girtî ye.',
   'here.connectParent': 'Dêûbavekî girê bide',
   'here.closedSoon': 'Li cihê tu lê yî, ev beşa Hevalo hêj ji temenê te re ne vekirî ye.',
   'storeConsent.ask.title': 'Pêşî ji dêûbavê xwe bipirse',

@@ -36,6 +36,9 @@ online games, and finding and adding friends: the same parts a linked parent can
 | South Korea (`KR`) | under 14 | everything social, unless a parent is linked | in force | PIPA art. 22-2: a legal representative’s consent below 14. A linked parent is that consent. |
 | Canada (`CA`) | under 14 | everything social, unless a parent is linked | in force | Quebec’s Law 25 asks for a parent’s consent below 14; the province cannot be told from the network, so it applies across Canada. |
 | India (`IN`) | under 18 | everything social, unless a parent is linked | 13 May 2027 | The Digital Personal Data Protection Act treats everyone under 18 as a child and asks for a parent’s verifiable consent. |
+| Mississippi (`US-MS`) | everyone | everything social | in force | HB 1126 asks a social service to check the age of every account holder and to have a parent consent below 18. Hevalo has no checked age, so it is for learning only there. |
+| Tennessee (`US-TN`) | everyone | everything social | in force | HB 1891 asks for a checked age for every account holder and a parent’s verified consent below 18. Learning only, as in Mississippi. |
+| Georgia (`US-GA`) | everyone | everything social | in force | SB 351 asks for a checked age for every account holder and a parent’s consent below 16. Learning only, as in Mississippi. |
 
 And the youngest age for an account of one’s own:
 
@@ -44,23 +47,32 @@ And the youngest age for an account of one’s own:
 | South Korea, Canada | 14 | a parent can make a child profile for a 13-year-old, and turn it into the teen’s own account with the parent linked | in force |
 | India | 18 | no account; a parent’s child profile stays for 6 to 12, and its conversion at 13 keeps the parent linked | 13 May 2027 |
 
+The three US states close the social parts for everyone, at every age and without a known birth month, because the
+duty there is a checked age for every account holder and Hevalo checks none. A child profile was never social, and
+lessons, stories, games and the garden stay open. The rest of the United States is unaffected.
+
 Iran stays open with nothing changed: sell nothing to Iranian organisations, as the sanctions ask. Italy (a parent-
-managed account below 14 or 15, reportedly approved on 16 December 2026) and the US states with age-check laws
-(Mississippi, Tennessee and Georgia) are still to be decided by the owner.
+managed account below 14 or 15, reportedly approved on 16 December 2026) is still to be decided by the owner.
 
 **How it works.**
 - **Where:** the country the network company’s edge names on each request (`cf-ipcountry`), never the flag a member
   picks for their profile. The account keeps the last one it was used from (`users.seen_country`, set in
   `api/src/plugins/auth.ts`), so a rule still holds on a request that arrives without a country. A VPN gets around it,
   as it does for every service.
+- **State:** only in a country with state rules. The server takes the region the hosting platform’s edge passes on
+  (`cf-region-code`) when there is one; the proxy-chain line it logs after it starts (`cfRegionCode`) says whether it
+  does. Otherwise the website’s own edge answers `GET /place` with the state of the visit (`web/src/worker.ts`), and
+  both apps pass it on with `PUT /me/place` at sign-in and when they come back after an hour. Only a state a rule
+  names is kept (`users.seen_subdivision`); any other state is stored as nothing.
 - **Age:** the birth month the member gave, recomputed on every request, so a part opens on the birthday by itself.
-- **Server:** a closed part answers `403 CLOSED_HERE` with the age it opens at (`api/src/parental/supervision.ts`);
+- **Server:** a closed part answers `403 CLOSED_HERE` with the age it opens at, or no age where it is closed for
+  everyone (`api/src/parental/supervision.ts`);
   people under a closed rule are left out of search, suggestions, rankings and other people’s walls, and their posts
   and comments are hidden from others (`closedHereSql`). A sign-up below a country’s age answers
   `403 UNDER_MINIMUM_AGE` with that age, and the device keeps the answer for 30 days as it does at 13.
-- **Apps:** in place of what is closed, one calm sentence that names the age it opens at, and a way to connect a
-  parent where a parent opens it (`HereNote` on the website, `ParentalNote` on the phone). `/me` tells both apps the
-  rule through `here`.
+- **Apps:** in place of what is closed, one calm sentence that names the age it opens at, or says Hevalo is for
+  learning only there, and a way to connect a parent where a parent opens it (`HereNote` on the website,
+  `ParentalNote` on the phone). `/me` tells both apps the rule through `here`.
 
 **Changing a rule.** Change the row in `shared/src/country-rules.ts` and its test, then this page. A rule with a start
 date (`from`) begins on that day by itself; nothing needs to ship on the day.
