@@ -5,6 +5,7 @@ import type { JobQueue } from './queue.js';
 import { PLUS_GIFT_SETTLE_JOB_NAME } from './plus-gift-jobs.js';
 import { ROYAL_TAKE_OFF_JOB_NAME } from './royal-jobs.js';
 import { RECORDS_RETENTION_JOB_NAME } from './retention-jobs.js';
+import { BOT_SCORING_JOB_NAME } from './antibot-jobs.js';
 import { ANALYTICS_ROLLUP_JOB, ECONOMY_ROLLUP_JOB, ROLLUP_INTERVAL_MS, ROLLUP_WINDOW_DAYS } from './rollup-jobs.js';
 
 /** A queue that records the schedules asked of it. */
@@ -40,6 +41,12 @@ describe('scheduleMaintenance', () => {
     const { queue, schedules } = recordingQueue();
     expect(await scheduleMaintenance(queue, {} as pg.Pool, null)).toContain(RECORDS_RETENTION_JOB_NAME);
     expect(schedules).toContainEqual({ name: RECORDS_RETENTION_JOB_NAME, everyMs: 24 * 3_600_000, payload: {} });
+  });
+
+  it('scores accounts for bot-likeness once a day', async () => {
+    const { queue, schedules } = recordingQueue();
+    expect(await scheduleMaintenance(queue, {} as pg.Pool, null)).toContain(BOT_SCORING_JOB_NAME);
+    expect(schedules).toContainEqual({ name: BOT_SCORING_JOB_NAME, everyMs: 24 * 3_600_000, payload: {} });
   });
 
   it('takes the royal set off former members every hour', async () => {

@@ -25,6 +25,15 @@ describe('deriveSignals', () => {
     expect(scoreAccount(s).tier).toBe('flagged');
   });
 
+  it('challenges a script answering at machine speed on its pace alone, in waking hours on its own device', () => {
+    // 100 answers, each but the first a tenth of a second after the one before
+    const s = deriveSignals({
+      questionsAnswered: 100, impossibleCount: 99, fastCount: 99, rttAnomalyCount: 0,
+      distinctActiveHours: 8, deviceAccountCount: 1,
+    });
+    expect(scoreAccount(s).tier).toBe('challenge');
+  });
+
   it('ignores behavioral signals below the minimum sample (device still counts)', () => {
     const s = deriveSignals({
       questionsAnswered: 5, impossibleCount: 5, fastCount: 5, rttAnomalyCount: 5,
