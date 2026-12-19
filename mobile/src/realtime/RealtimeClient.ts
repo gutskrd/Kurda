@@ -24,6 +24,12 @@ const ROOM_JOIN_RETRY_MS = 1_500;
 
 export type RealtimeState = 'idle' | 'connecting' | 'open' | 'waiting' | 'paused' | 'stopped';
 
+/**
+ * What `fetchTicket` answers when the server said this session may not connect (an account not yet confirmed, a child's
+ * profile, a disabled account): another try cannot change that, so the client stops rather than retrying.
+ */
+export const TICKET_REFUSED = 'refused' as const;
+
 /** One event off the wire: `type` names it, the rest is its payload. */
 export interface RealtimeEvent {
   type: string;
@@ -50,8 +56,8 @@ export type WebSocketCtor = new (url: string) => WebSocketLike;
 export interface RealtimeClientOptions {
   /** The API's http(s) origin; turned into ws(s). */
   baseUrl: string;
-  /** A fresh single-use ticket, or null when it could not be had (offline, signed out). */
-  fetchTicket: () => Promise<string | null>;
+  /** A fresh single-use ticket, null when it could not be had for now (offline), or `TICKET_REFUSED`. */
+  fetchTicket: () => Promise<string | null | typeof TICKET_REFUSED>;
   WebSocketImpl?: WebSocketCtor;
   /** First reconnect delay; doubles each failed attempt. */
   initialBackoffMs?: number;
@@ -96,7 +102,7 @@ export function backoffDelay(attempt: number, initialMs: number, maxMs: number, 
 
 export class RealtimeClient {
   private readonly baseUrl: string;
-  private readonly fetchTicket: () => Promise<string | null>;
+  private readonly fetchTicket: () => Promise<string | null | typeof TICKET_REFUSED>;
   private readonly WebSocketImpl: WebSocketCtor | undefined;
   private readonly initialBackoffMs: number;
   private readonly maxBackoffMs: number;
@@ -309,6 +315,10 @@ export class RealtimeClient {
       ticket = null;
     }
     if (generation !== this.generation || !this.wanted || this.paused) return;
+    if (ticket === TICKET_REFUSED) {
+      this.stop();
+      return;
+    }
     if (!ticket) {
       this.scheduleReconnect();
       return;

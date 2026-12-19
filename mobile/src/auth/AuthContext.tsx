@@ -2,7 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { AppState, Platform } from 'react-native';
 import NetInfo from '@react-native-community/netinfo';
 import { ApiClient } from '../api/client';
-import { FIRST_QUESTIONS, lastsAMinute } from '../api/firstQuestions';
+import { firstQuestionsFor, lastsAMinute, rememberSessionKind, rememberedSessionKind, sessionKindOf } from '../api/firstQuestions';
 import { useHeartbeat } from './useHeartbeat';
 import { usePlaceReport } from './place';
 import { deviceTimeZone, useTimeZoneSync } from './timeZone';
@@ -384,6 +384,13 @@ export function AuthProvider({
   // A guest has no friends to be seen online by, and a child is seen by nobody, so no presence beat is sent for either.
   useHeartbeat(client, status === 'signedIn' && user?.guest !== true && user?.kind !== 'child');
 
+  // The next launch asks only what this kind of session may read (api/firstQuestions.ts).
+  const userId = user?.id;
+  const sessionKind = user && status === 'signedIn' && !fromPhone ? sessionKindOf(user) : null;
+  useEffect(() => {
+    if (userId && sessionKind) void rememberSessionKind(userId, sessionKind);
+  }, [userId, sessionKind]);
+
   // The account's days are the learner's own: its time zone follows the device's (auth/timeZone.ts).
   const zoneTaken = useCallback((timezone: string) => setUser((u) => (u ? { ...u, timezone } : u)), []);
   useTimeZoneSync(client, user?.timezone, status === 'signedIn', zoneTaken);
@@ -395,7 +402,7 @@ export function AuthProvider({
     let stopWaiting: (() => void) | null = null;
     (async () => {
       // A stop on age remembered on this phone comes back in place of the way in (auth/ageStop.ts).
-      const [tokens, stopped, line] = await Promise.all([storage.get(), ageStopRemembered(), ageStopLineRemembered()]);
+      const [tokens, stopped, line, kind] = await Promise.all([storage.get(), ageStopRemembered(), ageStopLineRemembered(), rememberedSessionKind()]);
       if (stopped && !cancelled) {
         setAgeStop(stopped);
         setAgeStopLine(line);
@@ -405,7 +412,7 @@ export function AuthProvider({
         return;
       }
       // The first screen's questions go out with the session check rather than after it (api/firstQuestions.ts).
-      if (lastsAMinute(tokens.accessToken)) client.prefetch(FIRST_QUESTIONS, tokens.accessToken);
+      if (lastsAMinute(tokens.accessToken)) client.prefetch(firstQuestionsFor(tokens.accessToken, kind), tokens.accessToken);
       const me = await client.get<{ user: SessionUser }>('/me');
       if (cancelled) return;
       setReaching(!me.ok && unreachable(me.error));

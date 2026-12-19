@@ -1,6 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
+vi.mock('react-native', () => import('react-native-web'));
 import { ApiClient } from './client';
-import { FIRST_QUESTIONS, lastsAMinute } from './firstQuestions';
+import { FIRST_QUESTIONS, firstQuestionsFor, lastsAMinute, rememberSessionKind, rememberedSessionKind, sessionKindOf } from './firstQuestions';
+import { memoryStore as memory } from '../keyboard/deviceStore';
 import { MemoryTokenStorage } from './types';
 
 const ok = (body: unknown): Response => new Response(JSON.stringify(body), { status: 200, headers: { 'content-type': 'application/json' } });
@@ -53,5 +55,36 @@ describe('the first questions, asked beside the session check', () => {
     expect(lastsAMinute(token(900))).toBe(true);
     expect(lastsAMinute(token(30))).toBe(false);
     expect(lastsAMinute('not-a-token')).toBe(false);
+  });
+});
+
+describe('the first questions by who signed in last', () => {
+  const tokenFor = (sub: string): string => `x.${btoa(JSON.stringify({ sub, exp: Math.floor(Date.now() / 1000) + 900 })).replace(/=+$/, '')}.y`;
+  it('asks a child’s profile only what it may read, and a guest nothing meant for an account', async () => {
+    const store = memory();
+    await rememberSessionKind('kid-1', sessionKindOf({ kind: 'child' }), store);
+    expect(firstQuestionsFor(tokenFor('kid-1'), await rememberedSessionKind(store))).toEqual(['/me/badges/unseen', '/me/inventory', '/events/active']);
+    await rememberSessionKind('guest-1', sessionKindOf({ guest: true }), store);
+    const guest = firstQuestionsFor(tokenFor('guest-1'), await rememberedSessionKind(store));
+    expect(guest).toContain('/me/quests');
+    expect(guest).not.toContain('/me/social');
+    expect(guest).not.toContain('/me/league');
+  });
+
+  it('asks the full set for an account, for another account than the one remembered, and with nothing remembered', async () => {
+    const store = memory();
+    expect(firstQuestionsFor(tokenFor('a'), await rememberedSessionKind(store))).toBe(FIRST_QUESTIONS);
+    await rememberSessionKind('kid-1', 'child', store);
+    expect(firstQuestionsFor(tokenFor('parent-1'), await rememberedSessionKind(store))).toBe(FIRST_QUESTIONS);
+    await rememberSessionKind('p', sessionKindOf({ kind: 'person', guest: false }), store);
+    expect(firstQuestionsFor(tokenFor('p'), await rememberedSessionKind(store))).toBe(FIRST_QUESTIONS);
+  });
+
+  it('ignores a remembered value it cannot read', async () => {
+    const store = memory();
+    await store.set('hevalo:first-questions:kind', '{not json');
+    expect(await rememberedSessionKind(store)).toBeNull();
+    await store.set('hevalo:first-questions:kind', JSON.stringify({ id: 'x', kind: 'admin' }));
+    expect(await rememberedSessionKind(store)).toBeNull();
   });
 });

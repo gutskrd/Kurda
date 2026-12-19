@@ -3,6 +3,7 @@ import {
   CLOSE_BAD_TICKET,
   CLOSE_CONNECTED_ELSEWHERE,
   RealtimeClient,
+  TICKET_REFUSED,
   backoffDelay,
   realtimeUrl,
   type RealtimeEvent,
@@ -43,7 +44,7 @@ class FakeSocket implements WebSocketLike {
   }
 }
 
-function setup(opts: { tickets?: Array<string | null> } = {}) {
+function setup(opts: { tickets?: Array<string | null | typeof TICKET_REFUSED> } = {}) {
   FakeSocket.all = [];
   const timers: Array<{ fn: () => void; ms: number; done: boolean }> = [];
   let clock = 0;
@@ -173,6 +174,21 @@ describe('RealtimeClient', () => {
     expect(pending()).toHaveLength(1);
     await fire();
     expect(FakeSocket.all).toHaveLength(1);
+  });
+
+  it('stops for good when the server refuses the ticket, even back in front', async () => {
+    const { client, pending } = setup({ tickets: [TICKET_REFUSED, 'ok'] });
+    const states: string[] = [];
+    client.onState((s) => states.push(s));
+    client.start();
+    await flush();
+    expect(FakeSocket.all).toHaveLength(0);
+    expect(pending()).toHaveLength(0);
+    expect(states.at(-1)).toBe('stopped');
+    client.pause();
+    client.resume();
+    await flush();
+    expect(FakeSocket.all).toHaveLength(0);
   });
 
   it('joins watched rooms on open, counts watchers, and rejoins what a resume did not bring back', async () => {
