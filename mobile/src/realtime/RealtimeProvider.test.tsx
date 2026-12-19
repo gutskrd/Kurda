@@ -101,6 +101,28 @@ describe('RealtimeProvider', () => {
     expect(FakeSocket.all[0]!.closed).toBe(true);
   });
 
+  it('never asks for a ticket for a child’s profile or an account still confirming its address', async () => {
+    const signedIn = testAuth.user;
+    try {
+      for (const user of [{ ...signedIn, kind: 'child' as const }, { ...signedIn, emailVerified: false }]) {
+        testAuth.user = user;
+        const client = fakeClient({ 'POST /realtime/ticket': ok({ ticket: 'tk' }) });
+        testAuth.client = client;
+        const { unmount } = render(
+          <RealtimeProvider>
+            <Listeners onUser={() => undefined} onChat={() => undefined} onRoom={() => undefined} />
+          </RealtimeProvider>,
+        );
+        await flush();
+        expect(client.calls).toEqual([]);
+        expect(FakeSocket.all).toHaveLength(0);
+        unmount();
+      }
+    } finally {
+      testAuth.user = signedIn;
+    }
+  });
+
   it('lets the hooks run outside the provider without doing anything', () => {
     expect(() =>
       render(<Listeners onUser={() => undefined} onChat={() => undefined} onRoom={() => undefined} />),

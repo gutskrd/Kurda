@@ -24,8 +24,11 @@ const WS_OPEN = 1;
  * carry safe metadata only.
  */
 
-/** Result of fetching a realtime ticket. */
-type TicketResult = { ok: true; ticket: string } | { ok: false };
+/**
+ * Result of fetching a realtime ticket. `refused` means the server said this session may not connect (an account not yet
+ * confirmed, or disabled), which another try cannot change, so the client stops instead of retrying.
+ */
+export type TicketResult = { ok: true; ticket: string } | { ok: false; refused?: boolean };
 
 /** A credential-free diagnostic signal, for dev logging and tests. */
 export type RealtimeDiagnostic =
@@ -33,6 +36,7 @@ export type RealtimeDiagnostic =
   | { category: 'reconnect-scheduled'; attempt: number; delayMs: number }
   | { category: 'reconnect-suppressed'; reason: 'offline' | 'destroyed' | 'intentional' }
   | { category: 'ticket-failed' }
+  | { category: 'ticket-refused' }
   | { category: 'takeover' }
   | { category: 'bad-message' }
   | { category: 'socket-error' }
@@ -266,6 +270,11 @@ export class RealtimeClient {
     }
     // Abandoned (disconnected or destroyed) or superseded while awaiting.
     if (this.destroyed || !this.shouldReconnect || gen !== this.generation || this.socket) return;
+    if (!ticket.ok && ticket.refused) {
+      this.diag({ category: 'ticket-refused' });
+      this.disconnect();
+      return;
+    }
     if (!ticket.ok) {
       this.diag({ category: 'ticket-failed' });
       this.scheduleReconnect();

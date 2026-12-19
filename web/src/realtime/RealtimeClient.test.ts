@@ -431,6 +431,29 @@ describe('RealtimeClient — teardown', () => {
   });
 });
 
+describe('RealtimeClient — refused ticket', () => {
+  it('stops for good when the server refuses the ticket, even when the tab is shown or back online', async () => {
+    let calls = 0;
+    const h = makeClient({
+      fetchTicket: async () => {
+        calls++;
+        return { ok: false, refused: true };
+      },
+    });
+    h.client.connect();
+    await flush();
+    expect(h.client.state).toBe('closed');
+    expect(h.diags.some((d) => d.category === 'ticket-refused')).toBe(true);
+    await vi.advanceTimersByTimeAsync(120_000);
+    window.dispatchEvent(new Event('online'));
+    document.dispatchEvent(new Event('visibilitychange'));
+    await flush();
+    expect(calls).toBe(1);
+    expect(MockWebSocket.instances).toHaveLength(0);
+    h.client.destroy();
+  });
+});
+
 describe('RealtimeClient — network & visibility', () => {
   it('does not reconnect while offline, then reconnects when back online', async () => {
     const h = makeClient();

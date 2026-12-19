@@ -1,4 +1,5 @@
 import { FIRST_WALL } from '../feed/api';
+import { deviceStore, type DeviceStore } from '../keyboard/deviceStore';
 
 /**
  * The questions a signed-in phone asks as soon as its first screen opens: the frame's (the social panel, unread
@@ -22,16 +23,74 @@ export const FIRST_QUESTIONS: readonly string[] = [
   '/me/league',
 ];
 
+/** Asked by an account only: a guest or a child's profile would be refused each one. */
+const ACCOUNT_ONLY: ReadonlySet<string> = new Set([
+  '/me/social',
+  '/chat/unread',
+  '/friends/requests',
+  '/play/invites',
+  '/gifts/bag',
+  '/me/gifts/unseen',
+  '/me/league',
+]);
+
+/** A child's profile reads only its own learning (api/src/family/child-gate.ts), so it asks only these. */
+const CHILD_QUESTIONS: readonly string[] = ['/me/badges/unseen', '/me/inventory', '/events/active'];
+
+const GUEST_QUESTIONS: readonly string[] = FIRST_QUESTIONS.filter((path) => !ACCOUNT_ONLY.has(path));
+
+/** Who signed in on this phone last, as far as the first questions care. */
+export type SessionKind = 'person' | 'guest' | 'child';
+
+/** The kind of the session last shown, with its account id, so a new sign-in is never taken for the last one. */
+const KIND_KEY = 'hevalo:first-questions:kind';
+
 /** A token this close to running out is left to the client, which renews it before asking. */
 const MARGIN_S = 60;
 
-/** Whether an access token has more than a minute left, read without checking it (the server checks). */
-export function lastsAMinute(accessToken: string, now = Date.now()): boolean {
+/** A token's payload, read without checking it (the server checks). */
+function payloadOf(accessToken: string): { exp?: unknown; sub?: unknown } | null {
   try {
     const part = accessToken.split('.')[1] ?? '';
-    const payload = JSON.parse(atob(part.replace(/-/g, '+').replace(/_/g, '/'))) as { exp?: unknown };
-    return typeof payload.exp === 'number' && payload.exp - now / 1000 > MARGIN_S;
+    return JSON.parse(atob(part.replace(/-/g, '+').replace(/_/g, '/'))) as { exp?: unknown; sub?: unknown };
   } catch {
-    return false;
+    return null;
   }
+}
+
+/** Whether an access token has more than a minute left. */
+export function lastsAMinute(accessToken: string, now = Date.now()): boolean {
+  const payload = payloadOf(accessToken);
+  return typeof payload?.exp === 'number' && payload.exp - now / 1000 > MARGIN_S;
+}
+
+export function sessionKindOf(user: { kind?: string; guest?: boolean }): SessionKind {
+  if (user.kind === 'child') return 'child';
+  return user.guest === true ? 'guest' : 'person';
+}
+
+/** Remembers which kind of session this account is, for the next launch's first questions. */
+export async function rememberSessionKind(id: string, kind: SessionKind, store: DeviceStore = deviceStore): Promise<void> {
+  await store.set(KIND_KEY, JSON.stringify({ id, kind }));
+}
+
+/** The session kind remembered on this phone, with the account it belongs to, or null. */
+export async function rememberedSessionKind(store: DeviceStore = deviceStore): Promise<{ id: string; kind: SessionKind } | null> {
+  try {
+    const value = JSON.parse((await store.get(KIND_KEY)) ?? 'null') as { id?: unknown; kind?: unknown } | null;
+    if (typeof value?.id !== 'string') return null;
+    return value.kind === 'child' || value.kind === 'guest' || value.kind === 'person' ? { id: value.id, kind: value.kind } : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * The first questions for this token: an account's full set unless the phone remembers this very account as a guest or
+ * a child's profile, which ask only what they may read, so a launch sends nothing the server will refuse.
+ */
+export function firstQuestionsFor(accessToken: string, remembered: { id: string; kind: SessionKind } | null): readonly string[] {
+  if (!remembered || remembered.id !== payloadOf(accessToken)?.sub) return FIRST_QUESTIONS;
+  if (remembered.kind === 'child') return CHILD_QUESTIONS;
+  return remembered.kind === 'guest' ? GUEST_QUESTIONS : FIRST_QUESTIONS;
 }

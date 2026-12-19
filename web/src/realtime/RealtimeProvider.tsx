@@ -51,7 +51,9 @@ export function RealtimeProvider({
   /** Injectable for tests. */
   client?: RealtimeClient;
 }): React.JSX.Element {
-  const { client: api, status } = useAuth();
+  const { client: api, status, user } = useAuth();
+  // An account still confirming its address may not open the connection (api/src/plugins/activation.ts), so it waits.
+  const live = status === 'signedIn' && user?.emailVerified !== false;
   const [state, setState] = useState<RealtimeState>('idle');
 
   // Event subscribers, stable across renders.
@@ -103,7 +105,7 @@ export function RealtimeProvider({
 
 
   useEffect(() => {
-    if (status !== 'signedIn') return;
+    if (!live) return;
 
     const rc =
       injectedClient ??
@@ -111,7 +113,8 @@ export function RealtimeProvider({
         url: API_URL,
         fetchTicket: async () => {
           const r = await api.post<{ ticket: string }>('/realtime/ticket');
-          return r.ok ? { ok: true as const, ticket: r.data.ticket } : { ok: false as const };
+          if (r.ok) return { ok: true as const, ticket: r.data.ticket };
+          return { ok: false as const, refused: r.error.status === 401 || r.error.status === 403 };
         },
         onDiagnostic: import.meta.env.DEV ? (d) => console.debug('[realtime]', d.category) : undefined,
       });
@@ -195,7 +198,7 @@ export function RealtimeProvider({
       leaderJoined.current = new Set();
       setState('idle');
     };
-  }, [status, api, injectedClient, deliver, reconcile, announce, tabId]);
+  }, [live, api, injectedClient, deliver, reconcile, announce, tabId]);
 
   const value = useMemo<RealtimeContextValue>(
     () => ({

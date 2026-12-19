@@ -1,7 +1,7 @@
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { AppState } from 'react-native';
 import { useAuth } from '../auth/AuthContext';
-import { RealtimeClient, type RealtimeListener, type RealtimeState } from './RealtimeClient';
+import { RealtimeClient, TICKET_REFUSED, type RealtimeListener, type RealtimeState } from './RealtimeClient';
 
 const RealtimeContext = createContext<RealtimeClient | null>(null);
 
@@ -12,19 +12,22 @@ const RealtimeContext = createContext<RealtimeClient | null>(null);
  * foreground.
  *
  * The hooks below do nothing without it, so a screen renders alone in a test or before sign-in. Guests get no
- * connection: nobody can message, invite or gift them, and the ticket route refuses guests.
+ * connection, since nobody can message, invite or gift them; nor does a child's profile, which the server keeps from
+ * live updates, nor an account still confirming its address, until it has.
  */
 export function RealtimeProvider({ children }: { children: ReactNode }): React.JSX.Element {
-  const { client, baseUrl, status, isGuest } = useAuth();
+  const { client, baseUrl, status, isGuest, user } = useAuth();
   const [realtime, setRealtime] = useState<RealtimeClient | null>(null);
+  const live = status === 'signedIn' && !isGuest && user?.kind !== 'child' && user?.emailVerified !== false;
 
   useEffect(() => {
-    if (status !== 'signedIn' || isGuest) return;
+    if (!live) return;
     const rt = new RealtimeClient({
       baseUrl,
       fetchTicket: async () => {
         const res = await client.post<{ ticket: string }>('/realtime/ticket');
-        return res.ok ? res.data.ticket : null;
+        if (res.ok) return res.data.ticket;
+        return res.error.status === 401 || res.error.status === 403 ? TICKET_REFUSED : null;
       },
     });
     rt.start();
@@ -38,7 +41,7 @@ export function RealtimeProvider({ children }: { children: ReactNode }): React.J
       rt.stop();
       setRealtime(null);
     };
-  }, [client, baseUrl, status, isGuest]);
+  }, [client, baseUrl, live]);
 
   return <RealtimeContext.Provider value={realtime}>{children}</RealtimeContext.Provider>;
 }
