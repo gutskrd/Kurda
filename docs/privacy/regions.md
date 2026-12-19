@@ -47,12 +47,16 @@ And the youngest age for an account of one’s own:
 | South Korea, Canada | 14 | a parent can make a child profile for a 13-year-old, and turn it into the teen’s own account with the parent linked | in force |
 | India | 18 | no account; a parent’s child profile stays for 6 to 12, and its conversion at 13 keeps the parent linked | 13 May 2027 |
 
+India takes the simpler of the two ways the law allows: no account of one’s own under 18, rather than a verified
+parent’s consent with the For you ranking switched off for those teens.
+
 The three US states close the social parts for everyone, at every age and without a known birth month, because the
 duty there is a checked age for every account holder and Hevalo checks none. A child profile was never social, and
 lessons, stories, games and the garden stay open. The rest of the United States is unaffected.
 
 Iran stays open with nothing changed: sell nothing to Iranian organisations, as the sanctions ask. Italy (a parent-
-managed account below 14 or 15, reportedly approved on 16 December 2026) is still to be decided by the owner.
+managed account below 14 or 15, reportedly approved on 16 December 2026) is watched: nothing changes there until the
+law is published and its start date is known.
 
 **How it works.**
 - **Where:** the country the network company’s edge names on each request (`cf-ipcountry`), never the flag a member

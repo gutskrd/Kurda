@@ -45,9 +45,10 @@ by the account holder.
   ([`significant-changes.md`](significant-changes.md)); 1.1.0 has no such
   change, so nothing is asked yet. Leave the United States out of the
   countries the app is offered in on both stores (section 2, Availability,
-  and section 8) until the entitlement is on, a TestFlight walk with a
-  sandbox child account has passed, and the owner has decided on the US
-  states whose own laws reach further. Brazil stays out as a closed country
+  and section 8) until the entitlement is on and a TestFlight walk with a
+  sandbox child account has passed. Mississippi, Tennessee and Georgia need
+  nothing in the stores: Hevalo is for learning only there on its own
+  (`regions.md`). Brazil stays out as a closed country
   ([`../privacy/regions.md`](../privacy/regions.md)).
 
   Turkey, Greece, the United Arab Emirates, Azerbaijan, Australia, South
