@@ -99,6 +99,10 @@ describe('Build a Sentence', () => {
     const here = rungs.find((r) => r.getAttribute('aria-current') === 'step')!;
     expect(within(here).getByText('Questions')).toBeInTheDocument();
     expect(within(here).getByText('You are here')).toBeInTheDocument();
+    // The next rung says how it opens; the locked ones above it keep that line for screen readers only.
+    const how = rungs.map((r) => within(r).queryByText('Opens after a good round on the rung before'));
+    expect(how[2]).toHaveClass('bs-rung-meta');
+    expect(how.slice(3).every((line) => line?.classList.contains('sr-only'))).toBe(true);
     expect(await screen.findByRole('radio', { name: 'Beginner' })).toBeChecked();
     expect(screen.getByRole('radio', { name: 'Advanced' })).toBeDisabled();
     expect(screen.getByText('Up to 16 XP')).toBeInTheDocument();

@@ -12,6 +12,8 @@ import { AuthLayout } from './layouts/AuthLayout';
 import { ProtectedRoute } from './components/ProtectedRoute';
 import { AppGate } from './components/AppGate';
 import { RequireAccount } from './components/RequireAccount';
+import { PublishedForGuests } from './components/PublishedForGuests';
+import { publishedDictionary } from './layouts/navLinks';
 import { Civak, Landing } from './pages/firstPages';
 // The front page's sheets ship with the app's own, since its copy drawn ahead (scripts/prerender.ts) shows before any code runs.
 import './landing/soon.css';
@@ -29,7 +31,7 @@ import { RealtimeProvider } from './realtime/RealtimeProvider';
 import { MessagesProvider } from './chat/MessagesProvider';
 import { RailProvider } from './social/RailProvider';
 import { PlayProvider } from './play/PlayProvider';
-import { I18nProvider } from './i18n/I18nProvider';
+import { I18nProvider, useLocale } from './i18n/I18nProvider';
 import { useHeldLocation } from './i18n/heldLocation';
 import { AccountLocale } from './i18n/AccountLocale';
 import { RoadDraftApplier } from './road/RoadDraftApplier';
@@ -190,6 +192,16 @@ function PhoneAddress({ to }: { to: string }): React.JSX.Element {
   return <Navigate to={{ pathname, search }} replace />;
 }
 
+/** The dictionary: members get the app's, with saved words; a visitor goes to the published one every visitor's link opens. */
+function GuestDictionary(): React.JSX.Element {
+  const locale = useLocale();
+  return (
+    <PublishedForGuests href={publishedDictionary(locale)} what="gate.what.course">
+      <Dictionary />
+    </PublishedForGuests>
+  );
+}
+
 /** Paths of retired games under /app (lobbies were the page plus `?id=`), including the bare addresses some had. */
 const RETIRED_GAME_PATHS = ['games/dont-say', 'games/bluff', 'games/village', 'games/kingdom', 'village', 'kingdom', 'games/what-would-you-say'] as const;
 
@@ -335,7 +347,7 @@ export function AppRoutes({ location }: { location?: Location } = {}): React.JSX
         <Route path="learn/proverbs/:slug" element={<ProverbPage />} />
         {/* A course's map; the lesson, review and first lesson are above, on a screen of their own. */}
         <Route path="learn/course/:courseId" element={<RequireAccount what="gate.what.course"><CourseMap /></RequireAccount>} />
-        <Route path="dictionary" element={<RequireAccount what="gate.what.course"><Dictionary /></RequireAccount>} />
+        <Route path="dictionary" element={<GuestDictionary />} />
         {/* The first thing a beginner needs, open to everyone; see pages/Alphabet.tsx. */}
         <Route path="alphabet" element={<Alphabet />} />
         {/* Every kind of practice, each a session of the review player (practice/PracticeHub.tsx). */}
