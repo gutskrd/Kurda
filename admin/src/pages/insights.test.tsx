@@ -72,8 +72,8 @@ describe('Analytics', () => {
   ];
 
   const learningDays = [
-    { day: '2026-10-11', learners: 30, repairs: 1 },
-    { day: '2026-10-12', learners: 36, repairs: 2, reminders_sent: 40, reminders_followed: 10, freezes_used: 3 },
+    { day: '2026-10-11', learners: 30, posters: 3, repairs: 1 },
+    { day: '2026-10-12', learners: 36, posters: 6, repairs: 2, reminders_sent: 40, reminders_followed: 10, freezes_used: 3 },
   ];
   const learningCohorts = [
     { cohortDay: '2026-10-01', measure: 'first_lesson', cohortSize: 100, reached: 70 },
@@ -203,6 +203,16 @@ describe('Analytics', () => {
     expect(help.textContent).toContain('25%');
     expect(help.textContent).toContain('of 40 sent, within two hours');
     expect(within(help).getByText('Streaks repaired').closest('.stat')!.textContent).toContain('3');
+  });
+
+  it('sets the people who posted beside the learners, as a share of the learner days', async () => {
+    answers();
+    renderUi(<Analytics />);
+    const beside = await screen.findByRole('region', { name: 'Learning beside posting' });
+    expect(within(beside).getByText('Learner days').closest('.stat')!.textContent).toContain('66');
+    const posting = within(beside).getByText('Posting days').closest('.stat') as HTMLElement;
+    expect(posting.textContent).toContain('9');
+    expect(posting.textContent).toContain('14% of the learner days');
   });
 
   it('says a failure is one, rather than drawing zeros', async () => {
