@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { MIN_TOUCH_TARGET } from '../a11y/a11y';
 import { onHumanCheck } from '../api/client';
 import { useI18n } from '../i18n/I18nContext';
 import { useDirection } from '../reports/direction';
 import { BottomSheet } from '../theme/BottomSheet';
 import { ClayButton } from '../theme/glass';
+import { Loading } from '../theme/Loading';
 import { pressedDim } from '../theme/motion';
 import { Pressable } from '../theme/Pressable';
 import { SHEET_RANK, useSheetTurn } from '../theme/sheetTurns';
@@ -75,8 +76,11 @@ export function HumanCheck(): React.JSX.Element {
           </>
         ) : (
           <View style={[styles.wait, { flexDirection: dir.row }]} accessibilityLiveRegion="polite">
-            <ActivityIndicator color={colors.textSecondary} />
-            <Text style={[styles.line, { color: colors.textSecondary }]}>{t('humanCheck.checking')}</Text>
+            <Loading label={t('humanCheck.checking')} />
+            {/* Said once, by the spinner's label. */}
+            <Text style={[styles.line, { color: colors.textSecondary }]} accessibilityElementsHidden importantForAccessibility="no">
+              {t('humanCheck.checking')}
+            </Text>
           </View>
         )}
         <Pressable onPress={() => finish(false)} accessibilityRole="button" style={({ pressed }) => [styles.cancel, pressed && styles.pressed]} testID="human-check-cancel">
