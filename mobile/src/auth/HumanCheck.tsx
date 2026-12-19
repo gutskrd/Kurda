@@ -96,24 +96,25 @@ function CheckRound({ onPassed, onFailed }: { onPassed: () => void; onFailed: ()
   const { client } = useAuth();
   const { scheme } = useTheme();
   const { view, token, spend } = useChallenge('lesson', { dark: scheme === 'dark' });
-  const said = useRef({ onPassed, onFailed });
-  said.current = { onPassed, onFailed };
+  const said = useRef({ onPassed, onFailed, client, token, spend });
+  said.current = { onPassed, onFailed, client, token, spend };
 
+  // Once per try: a new round is a new mount (its key), so nothing that re-renders the sheet sends the check again.
   useEffect(() => {
     let gone = false;
     void (async () => {
-      const captchaToken = await token();
+      const captchaToken = await said.current.token();
       if (gone) return;
-      const res = await client.post<{ required: boolean }>('/antibot/challenge', captchaToken ? { captchaToken } : {});
+      const res = await said.current.client.post<{ required: boolean }>('/antibot/challenge', captchaToken ? { captchaToken } : {});
+      said.current.spend();
       if (gone) return;
-      spend();
       if (res.ok && !res.data.required) said.current.onPassed();
       else said.current.onFailed();
     })();
     return () => {
       gone = true;
     };
-  }, [client, token, spend]);
+  }, []);
 
   return view;
 }

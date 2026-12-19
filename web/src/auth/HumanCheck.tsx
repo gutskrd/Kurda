@@ -82,16 +82,17 @@ export function HumanCheck(): React.JSX.Element {
 function CheckRound({ onPassed, onFailed }: { onPassed: () => void; onFailed: () => void }): React.JSX.Element | null {
   const { client } = useAuth();
   const { box, token, spend } = useChallenge('lesson');
-  const said = useRef({ onPassed, onFailed });
-  said.current = { onPassed, onFailed };
+  const said = useRef({ onPassed, onFailed, client, token, spend });
+  said.current = { onPassed, onFailed, client, token, spend };
 
+  // Once per try: a new round is a new mount (its key), so nothing that re-renders the sheet sends the check again.
   useEffect(() => {
     let gone = false;
     void (async () => {
-      const captchaToken = await token();
+      const captchaToken = await said.current.token();
       if (gone) return;
-      const res = await client.post<{ required: boolean }>('/antibot/challenge', captchaToken ? { captchaToken } : {});
-      spend();
+      const res = await said.current.client.post<{ required: boolean }>('/antibot/challenge', captchaToken ? { captchaToken } : {});
+      said.current.spend();
       if (gone) return;
       if (res.ok && !res.data.required) said.current.onPassed();
       else said.current.onFailed();
@@ -99,7 +100,7 @@ function CheckRound({ onPassed, onFailed }: { onPassed: () => void; onFailed: ()
     return () => {
       gone = true;
     };
-  }, [client, token, spend]);
+  }, []);
 
   return box;
 }

@@ -25,7 +25,9 @@ vi.mock('../lib/api', async (actual) => {
 });
 
 const post = vi.fn();
-vi.mock('./AuthProvider', () => ({ useAuth: () => ({ client: { post } }) }));
+// One client for the whole visit, as the provider keeps it.
+const client = { post };
+vi.mock('./AuthProvider', () => ({ useAuth: () => ({ client }) }));
 
 afterEach(() => {
   post.mockReset();
