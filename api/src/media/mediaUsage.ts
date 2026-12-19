@@ -122,3 +122,30 @@ export class MediaUsageService {
     };
   }
 }
+
+/** How full the bucket may get before admins are told, while there is still time to tidy up or raise the ceiling. */
+export const STORAGE_WARN_SHARE = 0.8;
+
+/**
+ * Tells every admin once a (UTC) day, in their notifications, when stored media pass `STORAGE_WARN_SHARE` of the
+ * ceiling: past the ceiling every new upload pauses for everyone. Staff words, in English like the console. Returns
+ * whether the bucket is that full.
+ */
+export async function warnIfStorageNearlyFull(pool: pg.Pool, usage: Pick<MediaUsageService, 'totalStoredBytes'>, limitBytes: number): Promise<boolean> {
+  const stored = await usage.totalStoredBytes();
+  if (stored === null || stored < limitBytes * STORAGE_WARN_SHARE) return false;
+  const percent = Math.min(100, Math.floor((stored / limitBytes) * 100));
+  await pool.query(
+    `INSERT INTO notifications (user_id, category, title, body, data)
+     SELECT u.id, 'safety', $1, $2, '{"kind":"storage_nearly_full"}'::jsonb FROM users u
+      WHERE u.deleted_at IS NULL AND u.roles && ARRAY['superadmin','admin']::text[]
+        AND NOT EXISTS (SELECT 1 FROM notifications n
+                         WHERE n.user_id = u.id AND n.data->>'kind' = 'storage_nearly_full'
+                           AND n.created_at >= date_trunc('day', now(), 'UTC'))`,
+    [
+      'Picture storage is nearly full',
+      `Stored pictures and recordings use ${percent}% of the storage limit. At the limit, new uploads pause for everyone; remove what is no longer needed or raise MEDIA_STORAGE_LIMIT_GB.`,
+    ],
+  );
+  return true;
+}

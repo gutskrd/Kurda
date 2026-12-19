@@ -187,6 +187,8 @@ export function StoryText({
                   return (
                     <Text
                       key={si}
+                      // As a link, a screen reader can reach the word inside its sentence and open its meaning.
+                      accessibilityRole="link"
                       onPress={() => onGloss(entry)}
                       // A tappable word's dotted underline is the ink of what can be pressed.
                       style={[styles.gloss, { textDecorationColor: colors.primary, color: colors.textPrimary }, bg]}

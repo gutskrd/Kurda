@@ -189,8 +189,11 @@ describe.skipIf(!DATABASE_URL)('copyright notices (integration)', () => {
     // someone acting for the holder must say who the holder is
     const agent = await send(notice(`https://hevalo.app/app/library/${await post(author, 'x y')}`, { role: 'authorised' }));
     expect((agent.json() as { details: { problems: unknown[] } }).details.problems).toEqual([{ field: 'rightsHolder', code: 'REQUIRED' }]);
+    // an address the form lets through but no mail can reach is refused too, before anything is stored
+    const unmailable = await send(notice(`https://hevalo.app/app/library/${await post(author, 'x y z')}`, { email: 'a@b.c' }));
+    expect((unmailable.json() as { details: { problems: unknown[] } }).details.problems).toEqual([{ field: 'email', code: 'INVALID_EMAIL' }]);
     // nothing was stored for any of them
-    expect((await pool.query(`SELECT 1 FROM copyright_notices WHERE notifier_email = 'nope'`)).rowCount).toBe(0);
+    expect((await pool.query(`SELECT 1 FROM copyright_notices WHERE notifier_email IN ('nope', 'a@b.c')`)).rowCount).toBe(0);
   });
 
   it('limits notices per network address', async () => {
@@ -243,6 +246,29 @@ describe.skipIf(!DATABASE_URL)('copyright notices (integration)', () => {
     await sweep();
     expect(mails.find((m) => m.to === n.email && m.template === 'copyright-kept')).toBeTruthy();
     expect((await call('GET', '/me/copyright/notices', other.token)).json()).toEqual({ notices: [] });
+  });
+
+  it('gives up on a decision no mail can reach, and keeps trying one that failed for now', async () => {
+    const decided = async (email: string): Promise<string> => {
+      const id = await post(other, `Decided for ${email}.`);
+      const n = notice(`/app/library/${id}`, { email });
+      expect((await send(n)).statusCode).toBe(201);
+      expect((await decide(await caseOfNotice(email), { outcome: 'no_violation' })).statusCode).toBe(200);
+      return (await pool.query<{ id: string }>(`SELECT id FROM copyright_notices WHERE notifier_email = $1`, [email])).rows[0]!.id;
+    };
+    const old = await decided('older.notice@example.com');
+    // as a notice filed before the address was checked
+    await pool.query(`UPDATE copyright_notices SET notifier_email = 'x@y.z' WHERE id = $1`, [old]);
+    const later = await decided('later.notice@example.com');
+    const failing = new CopyrightService(pool, { mailer: { send: async () => { throw new Error('not queued'); } } });
+    await failing.sendOutcomes();
+    const rows = await pool.query<{ id: string; claimed: boolean }>(
+      `SELECT id, outcome_sent_at IS NOT NULL AS claimed FROM copyright_notices WHERE id = ANY($1)`,
+      [[old, later]],
+    );
+    expect(Object.fromEntries(rows.rows.map((r) => [r.id, r.claimed]))).toEqual({ [old]: true, [later]: false });
+    await sweep();
+    expect(mails.find((m) => m.to === 'later.notice@example.com' && m.template === 'copyright-kept')).toBeTruthy();
   });
 
   it('upholds a notice about a post only by taking the post down', async () => {

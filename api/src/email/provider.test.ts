@@ -2,6 +2,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { loadConfig } from '../config/env.js';
 import {
   createEmailProvider,
+  EmailRefused,
+  isFinalRefusal,
   RESEND_SENDS_PER_SECOND,
   ResendEmailProvider,
   SmtpEmailProvider,
@@ -122,12 +124,21 @@ describe('ResendEmailProvider', () => {
     expect(fetchMock.mock.calls[1]![1]!.headers as Record<string, string>).not.toHaveProperty('Idempotency-Key');
   });
 
-  it('throws on a non-2xx response so the job retries', async () => {
-    vi.spyOn(globalThis, 'fetch').mockResolvedValue(
-      new Response('domain not verified', { status: 422 }),
-    );
+  it('throws on a server error so the job retries', async () => {
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async () => new Response('upstream down', { status: 503 }));
     const provider = new ResendEmailProvider('re_secret', 'no-reply@hevalo.app');
-    await expect(provider.send({ to: 'u@e.com', subject: 's', text: 't' })).rejects.toThrow(/422/);
+    const err = await provider.send({ to: 'u@e.com', subject: 's', text: 't' }).catch((e: unknown) => e);
+    expect(err).toBeInstanceOf(Error);
+    expect(err).not.toBeInstanceOf(EmailRefused);
+    expect((err as Error).message).toMatch(/503/);
+  });
+
+  it('marks a refused request as final, so the job stops asking', async () => {
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async () => new Response('domain not verified', { status: 422 }));
+    const provider = new ResendEmailProvider('re_secret', 'no-reply@hevalo.app');
+    await expect(provider.send({ to: 'u@e.com', subject: 's', text: 't' })).rejects.toThrow(EmailRefused);
+    expect([400, 401, 403, 404, 422].every(isFinalRefusal)).toBe(true);
+    expect([408, 409, 429, 500, 503].some(isFinalRefusal)).toBe(false);
   });
 });
 

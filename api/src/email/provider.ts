@@ -30,6 +30,17 @@ export interface EmailProvider {
   send(payload: EmailPayload): Promise<{ messageId: string }>;
 }
 
+/** The provider refused this email for good (a bad address, a rejected sender): trying again gets the same answer. */
+export class EmailRefused extends Error {}
+
+/**
+ * Whether an answer of `status` is final. A 408, 409 (another try with the same key still running) or 429 can pass;
+ * any other 4xx says the request itself is wrong.
+ */
+export function isFinalRefusal(status: number): boolean {
+  return status >= 400 && status < 500 && status !== 408 && status !== 409 && status !== 429;
+}
+
 /** In-memory provider that records what it was asked to send. */
 export class StubEmailProvider implements EmailProvider {
   readonly sent: EmailPayload[] = [];
@@ -106,6 +117,7 @@ export class ResendEmailProvider implements EmailProvider {
       const detail = await res.text().catch(() => '');
       // "Too fast" passes in a second; a used-up quota (also a 429) does not, and waiting would only hold a worker.
       const tooFast = res.status === 429 && !/quota/i.test(detail);
+      if (isFinalRefusal(res.status)) throw new EmailRefused(`Resend refused the email (${res.status}): ${detail}`.trim());
       if (!tooFast || attempt >= TOO_FAST_TRIES) throw new Error(`Resend send failed (${res.status}): ${detail}`.trim());
       const asked = Number(res.headers.get('retry-after'));
       const pause = Math.min(TOO_FAST_WAIT_MAX_MS, Number.isFinite(asked) && asked > 0 ? asked * 1000 : 1000);
@@ -140,16 +152,23 @@ export class SmtpEmailProvider implements EmailProvider {
 
   async send({ to, subject, text, html, from, replyTo, headers }: EmailPayload): Promise<{ messageId: string }> {
     const answerTo = replyTo ?? this.replyTo;
-    const info = await this.transport.sendMail({
-      from: from ?? this.from,
-      to,
-      subject,
-      text,
-      ...(html ? { html } : {}),
-      ...(answerTo ? { replyTo: answerTo } : {}),
-      ...(headers ? { headers } : {}),
-    });
-    return { messageId: info.messageId };
+    try {
+      const info = await this.transport.sendMail({
+        from: from ?? this.from,
+        to,
+        subject,
+        text,
+        ...(html ? { html } : {}),
+        ...(answerTo ? { replyTo: answerTo } : {}),
+        ...(headers ? { headers } : {}),
+      });
+      return { messageId: info.messageId };
+    } catch (err) {
+      // a 5xx reply from the mail server is a permanent refusal; anything else may pass
+      const code = (err as { responseCode?: number }).responseCode;
+      if (typeof code === 'number' && code >= 500 && code < 600) throw new EmailRefused(`SMTP refused the email (${code})`, { cause: err });
+      throw err;
+    }
   }
 }
 

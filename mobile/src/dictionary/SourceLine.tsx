@@ -22,7 +22,8 @@ export function SourceLine() {
   const parts = t('dictionary.source').split(/(\{source\}|\{licence\})/);
 
   const link = (url: string, label: string, key: number) => (
-    <Text key={key} style={{ color: colors.primary }} onPress={() => void Linking.openURL(url)}>
+    // The role lets a screen reader reach a link inside a sentence; without it only the whole line is read.
+    <Text key={key} accessibilityRole="link" style={{ color: colors.primary }} onPress={() => void Linking.openURL(url)}>
       {label}
     </Text>
   );

@@ -112,7 +112,10 @@ collected.
 ## 4. Testing and monitoring
 
 - Server errors and suspicious sign-ins are logged; an urgent report (a child at risk, possible self-harm, a threat)
-  emails every moderation admin at once (`api/src/moderation/alerts.ts`).
+  emails every moderation admin at once, and urgent reports that follow within ten minutes go out together in one
+  email (`api/src/moderation/alerts.ts`).
+- Admins are told once a day when stored pictures and recordings pass four fifths of the storage limit, before new
+  uploads would pause for everyone (`api/src/media/mediaUsage.ts`).
 - The owner tries restoring the database from a backup at least once a year.
 - A security review of the code is run before each release that changes accounts, uploads, payments or children’s
   features.

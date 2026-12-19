@@ -5,6 +5,7 @@ import {
   IMMUTABLE_CACHE_CONTROL,
   MediaStorage,
   PRIVATE_CACHE_CONTROL,
+  PURGE_BATCH,
   PrivateStorageUnavailable,
   attachmentDisposition,
   cloudflarePurge,
@@ -148,6 +149,21 @@ describe('evidence storage', () => {
       },
     });
     expect(await failing.purgePublic(['k'])).toBe(false);
+  });
+
+  it('purges a long list in batches the CDN accepts, and reports one refused batch without dropping the rest', async () => {
+    const { s3 } = recording();
+    const asked: string[][] = [];
+    const storage = new MediaStorage(s3, 'b', 'https://m', {
+      purge: async (urls) => {
+        asked.push(urls);
+        return asked.length !== 2;
+      },
+    });
+    const keys = Array.from({ length: PURGE_BATCH * 2 + 5 }, (_, i) => `image-post/${i}.webp`);
+    expect(await storage.purgePublic(keys)).toBe(false);
+    expect(asked.map((batch) => batch.length)).toEqual([PURGE_BATCH, PURGE_BATCH, 5]);
+    expect(asked.flat()).toEqual(keys.map((k) => `https://m/${k}`));
   });
 
   it('purges through Cloudflare by URL with the zone token', async () => {

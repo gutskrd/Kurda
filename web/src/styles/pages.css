@@ -2053,7 +2053,7 @@ button.chat-run-avatar:hover {
 }
 .chat-compose-field:focus-within {
   border-color: var(--input-border);
-  box-shadow: 0 0 0 3px var(--focus-ring, var(--surface-2));
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--focus) 32%, transparent);
 }
 /* the composer grows with its content instead of scrolling one line */
 .chat-compose-input {

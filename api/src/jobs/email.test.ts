@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import pino from 'pino';
 import type pg from 'pg';
 import { EmailService } from '../email/service.js';
-import { StubEmailProvider } from '../email/provider.js';
+import { UnrecoverableError } from 'bullmq';
+import { EmailRefused, StubEmailProvider } from '../email/provider.js';
 import { makeSendEmailJob, SEND_EMAIL_JOB_NAME } from './email.js';
 
 /** A database with nobody on the suppression list. */
@@ -29,5 +30,13 @@ describe('the send-email job', () => {
     await makeSendEmailJob(new EmailService(nobodySuppressed, provider)).handler(payload, { log, attempt: 1 });
     expect(provider.sent).toHaveLength(1);
     expect(provider.sent[0]).not.toHaveProperty('idempotencyKey');
+  });
+
+  it('ends the job at once when the provider refuses the email for good, and leaves other failures to retry', async () => {
+    const refusing = { send: async () => { throw new EmailRefused('refused (422)'); } };
+    await expect(makeSendEmailJob(new EmailService(nobodySuppressed, refusing)).handler(payload, { log, attempt: 1 })).rejects.toBeInstanceOf(UnrecoverableError);
+    const down = { send: async () => { throw new Error('send failed (503)'); } };
+    const err = await makeSendEmailJob(new EmailService(nobodySuppressed, down)).handler(payload, { log, attempt: 1 }).catch((e: unknown) => e);
+    expect(err).not.toBeInstanceOf(UnrecoverableError);
   });
 });

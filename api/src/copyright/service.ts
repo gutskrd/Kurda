@@ -26,6 +26,7 @@ import {
   type CounterNoticeRequest,
   type MyCopyrightNotice,
 } from '@kurda/shared';
+import { emailAddress } from '../auth/email-address.js';
 import { emailLocaleFor, type EmailLocale } from '../email/templates.js';
 import { AppError } from '../plugins/errors.js';
 import { isNotKnownAdultUser, minorSql } from '../users/age.js';
@@ -246,6 +247,10 @@ export class CopyrightService {
    */
   async fileNotice(input: Partial<Record<keyof CopyrightNoticeRequest, unknown>>, ip: string): Promise<CopyrightNoticeReceipt> {
     const problems = copyrightNoticeProblems(input);
+    // the form's check is loose; the receipt and the decision must be mailable, so the mail queue's own rule decides
+    if (!problems.some((p) => p.field === 'email') && !emailAddress.safeParse(cleanCopyrightText(input.email)).success) {
+      problems.push({ field: 'email', code: 'INVALID_EMAIL' });
+    }
     if (problems.length > 0) {
       throw new AppError('INVALID_NOTICE', 422, 'some of the notice is missing or not valid', { problems });
     }
@@ -531,7 +536,7 @@ export class CopyrightService {
 
   /**
    * Emails notifiers the decision on their notice (DSA Art. 16(5)). Each notice is claimed before sending, so it goes
-   * once; a failed send is released for the next round. Returns how many went.
+   * once; a failed send is released for the next round, unless the address can take no mail. Returns how many went.
    */
   async sendOutcomes(limit = 50): Promise<number> {
     const due = await this.pool.query<NoticeRow>(
@@ -554,6 +559,12 @@ export class CopyrightService {
         );
         sent++;
       } catch (err) {
+        // An address no mail can reach (an older notice, from before filing checked it) would fail every round and,
+        // being oldest, hold back every later decision; it keeps its claim and waits for a person instead.
+        if (!emailAddress.safeParse(n.notifier_email).success) {
+          this.opts.log?.warn({ err, noticeId: n.id }, 'a copyright outcome cannot be emailed: the notifier’s address takes no mail');
+          continue;
+        }
         this.opts.log?.warn({ err, noticeId: n.id }, 'sending a copyright outcome failed; the next sweep retries');
         await this.pool.query(`UPDATE copyright_notices SET outcome_sent_at = NULL WHERE id = $1`, [n.id]).catch(() => undefined);
       }

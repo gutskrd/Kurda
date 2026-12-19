@@ -22,8 +22,10 @@ console (`admin/src/pages/Playbook.tsx`), which gives moderators the same steps.
   (`shared/src/reports.ts`, `api/src/moderation/rules.ts`).
 - **A moderator's own finding** in any case.
 
-Every priority 0 case emails every moderation admin once, without the content (`api/src/moderation/alerts.ts`). Its
-target is a decision within an hour (`PRIORITY_SLA_HOURS`).
+Every priority 0 case emails every moderation admin once, without the content (`api/src/moderation/alerts.ts`). Cases
+that come in within ten minutes of an alert go out together in the next email, which opens the queue, so a burst of
+reports cannot flood the moderators or use up the day's email. Its target is a decision within an hour
+(`PRIORITY_SLA_HOURS`).
 
 ## Steps
 

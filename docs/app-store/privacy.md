@@ -88,7 +88,7 @@ asking; the last column is where each app says it.
 | Friend search | Friends | finding people | — | nobody; not stored | not kept | — |
 | Crash reports | release builds, on their own | fixing crashes | automatic | the team | in server logs, with no account or device id | — |
 | The under-13 stop | kept on the device when sign-up is refused for an age under 13 | the same device is not offered sign-up again with another date | automatic | nobody; never sent | 30 days, on the device only | the stop screen itself |
-| Phone number | neither app asks; the API keeps an optional, unused route (`api/src/auth/phone-routes.ts`) | — | — | — | — | — |
+| Phone number | neither app asks; the optional route (`api/src/auth/phone-routes.ts`) is not served in production | — | — | — | — | — |
 
 ### Pictures are checked before others see them
 
