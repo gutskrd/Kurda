@@ -1025,7 +1025,7 @@ export const ku: Catalogue = {
   'letters.writeBack': 'Bersivê bide {name}',
   'letters.sky.one': 'Balindeyek li derve ye, nameyeke kesekî hemtemenê te pê re ye.',
   'letters.sky.many': '{count} balinde li derve ne, bi her yekî re nameyeke kesekî hemtemenê te heye.',
-  'letters.sky.none': 'Niha tu balinde li derve nîne. Yê xwe bişîne, belkî kesek gazî wî bike ber pencereya xwe.',
+  'letters.sky.none': 'Niha tu balinde li derve nîne. Yê xwe bişîne, dibe ku kesek gazî wî bike ber pencereya xwe.',
   'letters.call': 'Gazî balindeyekî bike',
   'letters.calling': 'Tê gazîkirin…',
   'letters.callsDone': 'Îro te gazî hemû balindeyên ku dikarî kir. Sibê dîsa gazî bike.',
