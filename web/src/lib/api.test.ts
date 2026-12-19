@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { ApiClient, CODE_COPY, describeError, onHumanCheck } from './api';
+import { ApiClient, CODE_COPY, describeError, HUMAN_CHECK_WAIT_MS, onHumanCheck } from './api';
 import { createTokenStorage, persistTokens } from './tokenStorage';
 import { englishOnly as t, translator } from '../i18n/I18nProvider';
 import { fr } from '../i18n/fr';
@@ -656,10 +656,33 @@ describe('the short check before a lesson', () => {
     const stop = onHumanCheck(async () => false);
     const closed = await client.get('/lessons/l1/session');
     stop();
-    const unseen = await client.get('/lessons/l1/session');
-    for (const res of [closed, unseen]) {
-      expect(res.ok).toBe(false);
-      if (!res.ok) expect(describeError(res.error, t)).toBe(en['humanCheck.needed']);
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    try {
+      const waiting = client.get('/lessons/l1/session');
+      await vi.advanceTimersByTimeAsync(HUMAN_CHECK_WAIT_MS);
+      const unseen = await waiting;
+      for (const res of [closed, unseen]) {
+        expect(res.ok).toBe(false);
+        if (!res.ok) expect(describeError(res.error, t)).toBe(en['humanCheck.needed']);
+      }
+    } finally {
+      vi.useRealTimers();
     }
+  });
+
+  it('waits for the sheet when a start is refused before the members’ part of the site has loaded', async () => {
+    persistTokens({ accessToken: 'a', refreshToken: 'r' }, true);
+    let passed = false;
+    vi.stubGlobal('fetch', vi.fn(async (url: string) => owed(url, () => passed)));
+    const client = new ApiClient('https://api.test', createTokenStorage(), () => {});
+    const waiting = client.get('/lessons/l1/session');
+    await new Promise((resolve) => setTimeout(resolve, 10));
+    const stop = onHumanCheck(async () => {
+      passed = true;
+      return true;
+    });
+    const res = await waiting;
+    stop();
+    expect(res.ok).toBe(true);
   });
 });

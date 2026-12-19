@@ -62,6 +62,9 @@ export function onParentalRefusal(listener: ParentalRefusal): () => void {
 type HumanCheck = () => Promise<boolean>;
 let humanCheck: HumanCheck | null = null;
 let humanCheckShown: Promise<boolean> | null = null;
+let humanCheckArrived: (() => void) | null = null;
+/** How long a refused start waits for the sheet, which comes with the members' bundle and can still be loading on a fresh visit. */
+export const HUMAN_CHECK_WAIT_MS = 4_000;
 
 /**
  * Lets the app show the check when a lesson, review or download start meets HUMAN_CHECK_REQUIRED, after which that
@@ -69,16 +72,29 @@ let humanCheckShown: Promise<boolean> | null = null;
  */
 export function onHumanCheck(handler: HumanCheck): () => void {
   humanCheck = handler;
+  humanCheckArrived?.();
   return () => {
     if (humanCheck === handler) humanCheck = null;
   };
 }
 
+function sheetReady(): Promise<HumanCheck | null> {
+  if (humanCheck) return Promise.resolve(humanCheck);
+  return new Promise((resolve) => {
+    const done = (): void => {
+      clearTimeout(timer);
+      humanCheckArrived = null;
+      resolve(humanCheck);
+    };
+    const timer = setTimeout(done, HUMAN_CHECK_WAIT_MS);
+    humanCheckArrived = done;
+  });
+}
+
 /** One sheet for every request that met the check at once; each goes again once it is passed. */
 function passHumanCheck(): Promise<boolean> {
-  const handler = humanCheck;
-  if (!handler) return Promise.resolve(false);
-  humanCheckShown ??= handler()
+  humanCheckShown ??= sheetReady()
+    .then((handler) => (handler ? handler() : false))
     .catch(() => false)
     .finally(() => {
       humanCheckShown = null;
