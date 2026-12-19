@@ -149,8 +149,8 @@ export function registerCommunity(
   registerAiModerationRoutes(app, aiMod);
   // The older "Automated flags" image routes, decided through the same picture checks as the Picture checks page.
   registerImageModerationRoutes(app, moderationKit.pictures.checks, moderationKit.pictures);
-  // Behavioural bot detection: scoring, CAPTCHA gating and ledger reversal.
-  registerAntibotRoutes(app, new BotDetectionService(app.db));
+  // Behavioural bot detection: scoring, the human check and ledger reversal.
+  registerAntibotRoutes(app, new BotDetectionService(app.db), config);
   // The community library: stories and poems, with text screened by automated moderation, and staff takedowns decided as
   // cases. A drawing on a post's paper is checked as any picture is before readers see it.
   registerLibraryRoutes(app, new LibraryService(app.db, { pictures: moderationKit.pictures }), aiMod, trust, moderationKit.cases);

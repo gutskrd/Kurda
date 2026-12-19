@@ -367,9 +367,9 @@ describe.skipIf(!DATABASE_URL)('query budgets (integration)', { timeout: 60_000 
       const long = await play('lb', await lesson(3, 6));
       const shown = (x: { statements: readonly string[] }) => x.statements.join('\n');
       expect(long.start.count, shown(long.start)).toBe(short.start.count);
-      // Session read, lesson, new session, exercises with answers, and one dictionary statement for the prompts' words
-      // (a recorded lesson adds one for its recordings).
-      expect(long.start.count, shown(long.start)).toBeLessThanOrEqual(5);
+      // Session read, whether the account owes the human check (antibot/human-check.ts), lesson, new session, exercises
+      // with answers, and one dictionary statement for the prompts' words (a recorded lesson adds one for its recordings).
+      expect(long.start.count, shown(long.start)).toBeLessThanOrEqual(6);
       // Session read, and in one transaction the answer, its review's read and write, and the difficulty model's two (both
       // rows made or locked, then both moved).
       for (const answer of [...short.answers, ...long.answers]) {

@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { ApiClient, CODE_COPY, describeError } from './api';
+import { ApiClient, CODE_COPY, describeError, HUMAN_CHECK_WAIT_MS, onHumanCheck } from './api';
 import { createTokenStorage, persistTokens } from './tokenStorage';
 import { englishOnly as t, translator } from '../i18n/I18nProvider';
 import { fr } from '../i18n/fr';
@@ -623,5 +623,66 @@ describe('refreshing from several tabs', () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+});
+
+// The bot scoring can ask an account for the short check before a new lesson: it is shown once, then the start goes again.
+describe('the short check before a lesson', () => {
+  const owed = (url: string, passed: () => boolean) =>
+    url.endsWith('/lessons/l1/session') && !passed() ? jsonResponse(403, { code: 'HUMAN_CHECK_REQUIRED', message: 'check' }) : jsonResponse(200, { ok: true });
+
+  it('shows one check for every start that met it, then sends each again', async () => {
+    persistTokens({ accessToken: 'a', refreshToken: 'r' }, true);
+    let passed = false;
+    const fetchMock = vi.fn(async (url: string) => owed(url, () => passed));
+    vi.stubGlobal('fetch', fetchMock);
+    const shown = vi.fn(async () => {
+      passed = true;
+      return true;
+    });
+    const stop = onHumanCheck(shown);
+    const client = new ApiClient('https://api.test', createTokenStorage(), () => {});
+    const [one, two] = await Promise.all([client.get('/lessons/l1/session'), client.get('/lessons/l1/session')]);
+    stop();
+    expect(one.ok && two.ok).toBe(true);
+    expect(shown).toHaveBeenCalledTimes(1);
+    expect(fetchMock).toHaveBeenCalledTimes(4);
+  });
+
+  it('keeps the refusal, in the reader’s words, when the check is closed or nothing can show it', async () => {
+    persistTokens({ accessToken: 'a', refreshToken: 'r' }, true);
+    vi.stubGlobal('fetch', vi.fn(async (url: string) => owed(url, () => false)));
+    const client = new ApiClient('https://api.test', createTokenStorage(), () => {});
+    const stop = onHumanCheck(async () => false);
+    const closed = await client.get('/lessons/l1/session');
+    stop();
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    try {
+      const waiting = client.get('/lessons/l1/session');
+      await vi.advanceTimersByTimeAsync(HUMAN_CHECK_WAIT_MS);
+      const unseen = await waiting;
+      for (const res of [closed, unseen]) {
+        expect(res.ok).toBe(false);
+        if (!res.ok) expect(describeError(res.error, t)).toBe(en['humanCheck.needed']);
+      }
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('waits for the sheet when a start is refused before the members’ part of the site has loaded', async () => {
+    persistTokens({ accessToken: 'a', refreshToken: 'r' }, true);
+    let passed = false;
+    vi.stubGlobal('fetch', vi.fn(async (url: string) => owed(url, () => passed)));
+    const client = new ApiClient('https://api.test', createTokenStorage(), () => {});
+    const waiting = client.get('/lessons/l1/session');
+    await new Promise((resolve) => setTimeout(resolve, 10));
+    const stop = onHumanCheck(async () => {
+      passed = true;
+      return true;
+    });
+    const res = await waiting;
+    stop();
+    expect(res.ok).toBe(true);
   });
 });

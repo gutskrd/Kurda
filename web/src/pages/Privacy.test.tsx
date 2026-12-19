@@ -133,7 +133,8 @@ describe('the privacy policy on what the law asks to be stated', () => {
 
   it('says which decisions are automatic and that a person can always look again', () => {
     expect(en['privacy.auto.pictures']).toMatch(/refused without a person looking; when it is unsure, a person decides/);
-    expect(en['privacy.auto.accounts']).toMatch(/only flag an account for a person to check/);
+    expect(en['privacy.auto.accounts']).toMatch(/flag an account for a person to check/);
+    expect(en['privacy.auto.accounts']).toMatch(/on their own they never block or punish an account/);
     expect(en['privacy.auto.review']).toMatch(/ask for a person to review/);
   });
 

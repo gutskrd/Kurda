@@ -57,6 +57,50 @@ export function onParentalRefusal(listener: ParentalRefusal): () => void {
     parentalListeners.delete(listener);
   };
 }
+
+/** Shows the short check the bot scoring can ask for (auth/HumanCheck.tsx) and answers whether it was passed. */
+type HumanCheck = () => Promise<boolean>;
+let humanCheck: HumanCheck | null = null;
+let humanCheckShown: Promise<boolean> | null = null;
+let humanCheckArrived: (() => void) | null = null;
+/** How long a refused start waits for the sheet, which comes with the members' bundle and can still be loading on a fresh visit. */
+export const HUMAN_CHECK_WAIT_MS = 4_000;
+
+/**
+ * Lets the app show the check when a lesson, review or download start meets HUMAN_CHECK_REQUIRED, after which that
+ * request goes again. Returns the way to stop.
+ */
+export function onHumanCheck(handler: HumanCheck): () => void {
+  humanCheck = handler;
+  humanCheckArrived?.();
+  return () => {
+    if (humanCheck === handler) humanCheck = null;
+  };
+}
+
+function sheetReady(): Promise<HumanCheck | null> {
+  if (humanCheck) return Promise.resolve(humanCheck);
+  return new Promise((resolve) => {
+    const done = (): void => {
+      clearTimeout(timer);
+      humanCheckArrived = null;
+      resolve(humanCheck);
+    };
+    const timer = setTimeout(done, HUMAN_CHECK_WAIT_MS);
+    humanCheckArrived = done;
+  });
+}
+
+/** One sheet for every request that met the check at once; each goes again once it is passed. */
+function passHumanCheck(): Promise<boolean> {
+  humanCheckShown ??= sheetReady()
+    .then((handler) => (handler ? handler() : false))
+    .catch(() => false)
+    .finally(() => {
+      humanCheckShown = null;
+    });
+  return humanCheckShown;
+}
 const TIMEOUT_MS = 30_000; // Render's free tier can take 20–40 s to cold-start.
 /** How long a tab that lost a refresh race waits for the winner's tokens, and how often it looks. */
 const RACE_WAIT_MS = 2_000;
@@ -250,6 +294,9 @@ export class ApiClient {
       // when the suspension has just ended.
       if ((await this.refreshOnce()) === 'renewed') return attempt();
       return first;
+    }
+    if (!first.ok && first.error.code === 'HUMAN_CHECK_REQUIRED' && this.storage.get() && !options.signal?.aborted) {
+      return (await passHumanCheck()) ? attempt() : first;
     }
     if (first.ok || first.error.status !== 401 || options.signal?.aborted) return first;
 
@@ -468,6 +515,8 @@ export const CODE_COPY: Record<string, MessageKey> = {
   PASSWORD_BREACHED: 'error.code.passwordBreached',
   // The same for every reason, and whether or not the address has an account.
   CAPTCHA_REQUIRED: 'error.code.captchaRequired',
+  // A lesson, review or download start, when the short check was closed before it passed.
+  HUMAN_CHECK_REQUIRED: 'humanCheck.needed',
   // Changing the password while signed in.
   WRONG_PASSWORD: 'error.code.wrongPassword',
   NO_PASSWORD: 'error.code.noPassword',

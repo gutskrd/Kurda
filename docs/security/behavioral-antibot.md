@@ -2,9 +2,9 @@
 
 XP farms and scripted play distort leaderboards and the economy. This scores
 each account's *behavior* for bot-likeness once a day and responds in two
-graduated steps: a challenge verdict, and — at high confidence — a flag for a
-person, who may reverse the ill-gotten XP through the ledger. Nothing happens to
-an account without that person.
+graduated steps: a short human check before the account's next lesson, and — at
+high confidence — a flag for a person, who may reverse the ill-gotten XP through
+the ledger. Beyond that check, nothing happens to an account without that person.
 
 ## Signals → score
 
@@ -37,7 +37,9 @@ anyone on its own; it only tips borderline cases.
 
 ```
 bot-scoring job → scoreActive() → bot_scores (per user: score, tier, signals, status='active')
-challenge tier  → GET /antibot/challenge answers required: true
+challenge tier  → lesson, practice, restart and offline-download starts answer 403 HUMAN_CHECK_REQUIRED
+                 GET  /antibot/challenge answers required: true
+                 POST /antibot/challenge {captchaToken} → passed: the check is lifted
 flagged  tier   → GET /admin/antibot/flagged  (the console's Bot flags page)
                  POST /admin/antibot/:id/reverse → confirm + reverse XP
                  POST /admin/antibot/:id/clear   → false positive
@@ -48,8 +50,16 @@ flagged  tier   → GET /admin/antibot/flagged  (the console's Bot flags page)
   staff can also run it from the console (`POST /admin/antibot/score`). Two
   indexes on when sessions began keep the read to the last week.
 - **Challenge:** `requiresChallenge(userId)` reads the latest active verdict.
-  No client asks for it yet, so a challenge verdict changes nothing a learner
-  sees until the apps present the human check.
+  `humanCheckGate` (`antibot/human-check.ts`) refuses new lesson, practice,
+  restart and offline-download starts with `HUMAN_CHECK_REQUIRED` while it holds;
+  answers already given, and offline answers being sent in, are never held up.
+  Child profiles are exempt. The web and phone clients meet the refusal with a
+  sheet that runs the same human check as sign-up (action `lesson`), posts the
+  token to `POST /antibot/challenge` and sends the refused request again; closing
+  the sheet leaves the refusal in place with its own message. A passed check
+  clears `challenge` until the next daily scoring decides again, so an account
+  sees it at most once a day. Without a check secret (development and tests) the
+  pass route accepts an empty body.
 - **Reversal (reversible):** confirming a flagged account writes a **compensating
   negative `xp_ledger` entry** (`source = 'bot_reversal'`) and zeroes the balance
   — `users.xp` stays exactly the ledger sum (the append-only invariant holds; the
@@ -60,9 +70,6 @@ flagged  tier   → GET /admin/antibot/flagged  (the console's Bot flags page)
 
 ## Follow-ups
 
-- Present the human check in the apps when `/antibot/challenge` says so.
 - Richer signals from the analytics event stream (#105): per-answer timing
   distributions, session-length patterns.
-- Wire `requiresChallenge` into the lesson/practice session-start response so the
-  client always knows without a separate call.
 - Currency (Zêr) reversal alongside XP for confirmed bots (wallet ledger).

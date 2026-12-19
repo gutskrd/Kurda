@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { ApiClient, generateRequestId } from './client';
+import { ApiClient, generateRequestId, onHumanCheck } from './client';
 import { apiBaseUrl } from './env';
 import { MemoryTokenStorage } from './types';
 
@@ -603,5 +603,42 @@ describe('apiBaseUrl', () => {
     expect(apiBaseUrl('staging')).toContain('staging');
     expect(apiBaseUrl('production')).toBe('https://kurda-api.onrender.com');
     expect(apiBaseUrl('development', 'http://10.0.2.2:3000')).toBe('http://10.0.2.2:3000');
+  });
+});
+
+// The bot scoring can ask an account for the short check before a new lesson: it is shown once, then the start goes again.
+describe('the short check before a lesson', () => {
+  const refused = () => jsonResponse(403, { code: 'HUMAN_CHECK_REQUIRED', message: 'check' });
+
+  it('shows one check for every start that met it, then sends each again', async () => {
+    let passed = false;
+    const fetchFn = vi.fn(async () => (passed ? jsonResponse(200, { ok: true }) : refused()));
+    const { client, ready } = makeClient(fetchFn);
+    await ready;
+    const shown = vi.fn(async () => {
+      passed = true;
+      return true;
+    });
+    const stop = onHumanCheck(shown);
+    const [one, two] = await Promise.all([client.get('/lessons/l1/session'), client.post('/practice/session', {})]);
+    stop();
+    expect(one.ok && two.ok).toBe(true);
+    expect(shown).toHaveBeenCalledTimes(1);
+    expect(fetchFn).toHaveBeenCalledTimes(4);
+  });
+
+  it('keeps the refusal when the check is closed or nothing can show it', async () => {
+    const fetchFn = vi.fn(async () => refused());
+    const { client, ready } = makeClient(fetchFn);
+    await ready;
+    const stop = onHumanCheck(async () => false);
+    const closed = await client.get('/lessons/l1/session');
+    stop();
+    const unseen = await client.get('/lessons/l1/session');
+    for (const res of [closed, unseen]) {
+      expect(res.ok).toBe(false);
+      if (!res.ok) expect(res.error.code).toBe('HUMAN_CHECK_REQUIRED');
+    }
+    expect(fetchFn).toHaveBeenCalledTimes(2);
   });
 });

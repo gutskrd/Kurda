@@ -3656,6 +3656,11 @@ export const en: Catalog = {
   'error.code.captchaRequired': 'There have been several failed sign-in attempts. For your safety, wait a few minutes and try again, or reset your password.',
   'auth.challenge.login': 'For your safety, a quick check that you’re a person first. Then sign in again.',
   'auth.challenge.failed': 'The safety check didn’t go through. Check your connection, then try again.',
+  // the short check the bot scoring can ask for before a lesson, review or download (auth/HumanCheck.tsx)
+  'humanCheck.title': 'A quick safety check',
+  'humanCheck.body': 'A short automatic check that a real person is learning here. It takes a moment, then you carry on where you were.',
+  'humanCheck.checking': 'Checking…',
+  'humanCheck.needed': 'Finish the quick safety check first, then try again.',
   'error.code.age16Required': 'Only people aged 16 or over can add this tag.',
   'error.code.lockedMinute': 'There have been several failed sign-in attempts. For your safety, wait about a minute and try again, or reset your password.',
   'error.code.lockedMinutes': 'There have been several failed sign-in attempts. For your safety, wait about {count} minutes and try again, or reset your password.',

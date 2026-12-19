@@ -106,6 +106,34 @@ interface RequestOptions {
 
 const MUTATING = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
 
+/** Shows the short check the bot scoring can ask for (auth/HumanCheck.tsx) and answers whether it was passed. */
+type HumanCheck = () => Promise<boolean>;
+let humanCheck: HumanCheck | null = null;
+let humanCheckShown: Promise<boolean> | null = null;
+
+/**
+ * Lets the app show the check when a lesson, review or download start meets HUMAN_CHECK_REQUIRED, after which that
+ * request goes again. Returns the way to stop.
+ */
+export function onHumanCheck(handler: HumanCheck): () => void {
+  humanCheck = handler;
+  return () => {
+    if (humanCheck === handler) humanCheck = null;
+  };
+}
+
+/** One sheet for every request that met the check at once; each goes again once it is passed. */
+function passHumanCheck(): Promise<boolean> {
+  const handler = humanCheck;
+  if (!handler) return Promise.resolve(false);
+  humanCheckShown ??= handler()
+    .catch(() => false)
+    .finally(() => {
+      humanCheckShown = null;
+    });
+  return humanCheckShown;
+}
+
 /** The result of asking for a new access token: a token, the session refused, or Hevalo unreachable. */
 type Refresh = 'fresh' | 'refused' | 'unreachable';
 
@@ -233,6 +261,12 @@ export class ApiClient {
   }
 
   async request<T>(method: string, path: string, options: RequestOptions = {}): Promise<ApiResult<T>> {
+    const result = await this.send<T>(method, path, options);
+    if (result.ok || result.error.code !== 'HUMAN_CHECK_REQUIRED' || !(await passHumanCheck())) return result;
+    return this.send<T>(method, path, options);
+  }
+
+  private async send<T>(method: string, path: string, options: RequestOptions): Promise<ApiResult<T>> {
     // A link's parameter can turn a path into another endpoint's (shared `isPlainPath`); then nothing is sent.
     if (!isPlainPath(path)) return { ok: false, error: { kind: 'client', status: 404, code: 'NOT_FOUND', message: 'not found' } };
     const headers: Record<string, string> = { ...options.headers };

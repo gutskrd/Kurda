@@ -7,7 +7,7 @@
 export const CHALLENGE_PAGE = 'https://hevalo.app/challenge';
 
 /** What the check is guarding; the server reads it back from the token. */
-export type ChallengeAction = 'signup' | 'claim' | 'reset' | 'login';
+export type ChallengeAction = 'signup' | 'claim' | 'reset' | 'login' | 'lesson';
 
 /** A token for one request, the token running out, the check failing, or it wanting a tap and then having had it. */
 export type ChallengeMessage = { kind: 'token'; token: string } | { kind: 'expired' } | { kind: 'error' } | { kind: 'ask' } | { kind: 'asked' };
