@@ -56,11 +56,12 @@ by the account holder.
   there Hevalo closes its social parts by age on its own (`regions.md`, “Open,
   with rules by age”), and nothing in the listings changes for them.
 
-- [ ] Australia: the owner signs and dates a short self-assessment that
-      Hevalo's sole or primary purpose is education (the lessons, the road and
-      the games teach Kurdish; the wall, letters and chats exist to practise
-      it, a Home wall that ends, no letters to strangers for 13 to 15), and
-      keeps it with the business records for eSafety's questions.
+- [ ] Australia: the owner reads, completes and signs the self-assessment that
+      Hevalo's sole or primary purpose is education
+      ([`../privacy/australia-minimum-age.md`](../privacy/australia-minimum-age.md)):
+      fill in section 5 from the admin console's Analytics, Learning beside
+      posting, then sign and date section 8 and keep a copy with the business
+      records for eSafety's questions.
 
 ## 1. Accounts and agreements (owner)
 

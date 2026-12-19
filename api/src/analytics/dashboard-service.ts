@@ -44,6 +44,13 @@ export interface LearningCohort {
   reached: number;
 }
 
+/** Who wrote on the wall between $2 and $3: published or since-removed posts and comments, never drafts. */
+const WROTE_SQL = `
+  SELECT author_id FROM library_posts WHERE status <> 'draft' AND created_at >= $2 AND created_at < $3
+  UNION ALL SELECT author_id FROM image_posts WHERE created_at >= $2 AND created_at < $3
+  UNION ALL SELECT author_id FROM library_comments WHERE created_at >= $2 AND created_at < $3
+  UNION ALL SELECT author_id FROM image_comments WHERE created_at >= $2 AND created_at < $3`;
+
 /** UTC midnight starting `day` and the next, as instants. */
 function dayBounds(day: string): [string, string] {
   const start = new Date(`${day}T00:00:00.000Z`);
@@ -132,9 +139,9 @@ export class DashboardService {
 
   /**
    * Learning, in totals, from what the server keeps to run lessons: a learning day is a UTC day with a finished lesson,
-   * practice or story. The day's learners, reminders sent and how many were followed by learning, streaks repaired and
-   * freezes used; and for everyone who started on a day, how many reached each early mark that matures today.
-   * Children's profiles are never counted.
+   * practice or story. The day's learners and, beside them, the people who posted or commented; reminders sent and how
+   * many were followed by learning, streaks repaired and freezes used; and for everyone who started on a day, how many
+   * reached each early mark that matures today. Children's profiles are never counted.
    */
   private async refreshLearning(client: pg.PoolClient, day: string): Promise<void> {
     const [start, end] = dayBounds(day);
@@ -144,6 +151,9 @@ export class DashboardService {
        SELECT $1::date, m.metric, m.value FROM (
          SELECT 'learners' AS metric, (SELECT COUNT(DISTINCT x.user_id)::int FROM xp_ledger x JOIN users u ON u.id = x.user_id
                                         WHERE x.amount > 0 AND x.created_at >= $2 AND x.created_at < $3 AND x.source = ANY($4) AND u.kind <> 'child') AS value
+         UNION ALL
+         SELECT 'posters', (SELECT COUNT(DISTINCT w.author_id)::int FROM (${WROTE_SQL}) w JOIN users u ON u.id = w.author_id
+                             WHERE u.kind <> 'child')
          UNION ALL
          SELECT 'repairs', (SELECT COUNT(*)::int FROM streak_repairs p JOIN users u ON u.id = p.user_id
                              WHERE p.created_at >= $2 AND p.created_at < $3 AND u.kind <> 'child')

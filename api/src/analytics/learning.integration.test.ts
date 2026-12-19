@@ -1,4 +1,4 @@
-/** Learning totals against real Postgres: each start day’s early marks and the day’s learners, children left out. */
+/** Learning totals against real Postgres: each start day’s early marks, the day’s learners and posters, children left out. */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import pg from 'pg';
 import { DashboardService } from './dashboard-service.js';
@@ -38,6 +38,20 @@ describe.skipIf(!DATABASE_URL)('learning totals (integration)', () => {
     // A child’s lesson is never counted.
     await addXp(pool, child.id, 20, at(C), { source: 'lesson_complete' });
 
+    // On the first day the keen learner posts and comments, the later one comments, and the player only keeps a draft.
+    const post = async (author: string, status: string): Promise<string> =>
+      (
+        await pool.query<{ id: string }>(
+          `INSERT INTO library_posts (author_id, author_role, type, title, body, status, created_at) VALUES ($1, 'user', 'poem', 'Şev', 'Stêrk', $2, $3) RETURNING id`,
+          [author, status, at(C)],
+        )
+      ).rows[0]!.id;
+    const poem = await post(keen.id, 'published');
+    await post(player.id, 'draft');
+    for (const author of [keen.id, later.id]) {
+      await pool.query(`INSERT INTO library_comments (post_id, author_id, author_role, body, created_at) VALUES ($1, $2, 'user', 'Xweş e', $3)`, [poem, author, at(C, 11)]);
+    }
+
     for (const day of refreshed) await dashboards.refreshDay(day);
   });
 
@@ -68,6 +82,14 @@ describe.skipIf(!DATABASE_URL)('learning totals (integration)', () => {
       [C, 1],
       [after(C, 1), 1],
       [after(C, 2), 1],
+    ]);
+  });
+
+  it('counts the people who posted or commented once a day, without drafts', async () => {
+    const { days } = await dashboards.learning(C, after(C, 1));
+    expect(days.map((d) => [d.day, d.posters])).toEqual([
+      [C, 2],
+      [after(C, 1), 0],
     ]);
   });
 
