@@ -156,6 +156,11 @@ describe('the shop', () => {
     await user.click(await screen.findByRole('button', { name: 'Take off sale' }));
     await waitFor(() => expect(calls.filter((c) => c.method === 'PATCH')[0]?.body).toEqual({ inStock: false }));
     expect(await screen.findByText(/off sale\. Anyone who owns it keeps it\./)).toBeInTheDocument();
+    // A wrong tap is put right from the toast; the undo offers no undo of its own.
+    await user.click(screen.getByRole('button', { name: 'Undo' }));
+    await waitFor(() => expect(calls.filter((c) => c.method === 'PATCH')[1]?.body).toEqual({ inStock: true }));
+    expect(await screen.findByText('“Newroz” is on sale again.')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Undo' })).not.toBeInTheDocument();
   });
 
   it('finds items by name or SKU and by status, and says when nothing matches', async () => {

@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
 import { describe, expect, it, vi } from 'vitest';
 import { renderUi } from '../test/render';
-import { Backdrop, startRibbons } from './Backdrop';
+import { act } from '@testing-library/react';
+import { Backdrop, showRibbons, startRibbons } from './Backdrop';
 import { RIBBONS, SCENE, fitScene, fragmentShader } from './ribbons';
 
 describe('the ribbons', () => {
@@ -79,6 +80,15 @@ describe('the ribbons', () => {
     expect(backdrop).toHaveAttribute('aria-hidden', 'true');
     expect(backdrop?.querySelector('canvas')).not.toBeNull();
   });
+
+  it('are put away while the console is open and come back for the sign-in', () => {
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null);
+    const { container } = renderUi(<Backdrop />, { kit: false });
+    act(() => showRibbons(false));
+    expect(container.querySelector('.ribbons')).toBeNull();
+    act(() => showRibbons(true));
+    expect(container.querySelector('.ribbons canvas')).not.toBeNull();
+  });
 });
 
 describe('the page over the ribbons', () => {
@@ -91,6 +101,6 @@ describe('the page over the ribbons', () => {
     const css = fs.readFileSync(`${cwd}/src/styles.css`, 'utf8');
     const body = /\nbody \{([^}]*)\}/.exec(css)?.[1] ?? '';
     expect(body).toMatch(/background:\s*transparent/);
-    expect(css).toMatch(/\nhtml \{[^}]*background:\s*var\(--bg-2\)/);
+    expect(css).toMatch(/\nhtml \{[^}]*background:\s*#030208/);
   });
 });

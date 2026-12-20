@@ -5,15 +5,15 @@ import {
   type AlphabetClip,
   type ModerationSummary,
 } from '@kurda/shared';
+import { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import { api } from '../api';
-import { useAuth } from '../auth';
 import { canOpen, NAV, type SessionAccess } from '../navigation';
 import { useSession } from '../session';
 import { describeAction } from './Audit';
 import { isStoryUsage, type Listing } from '../lessonAudio';
 import { PRIORITY_NAME, slaTarget } from '../moderation';
 import type { AdminStorySummary } from '../stories';
-import { Badge, Button, ErrorState, Icon, Loading, PageHeader, Section, Stat, Time, UserLink, duration, relativeTime, useLoad } from '../ui';
+import { Badge, Button, ErrorState, Icon, Loading, PageHeader, Section, Stat, Time, UserLink, duration, relativeTime, useLoad, type Loaded, type IconName } from '../ui';
 import { runState, type LeagueOverview } from '../progress';
 import { YourRecording } from './RecordByPerson';
 
@@ -24,33 +24,56 @@ function allowed(page: string, session: SessionAccess): boolean {
 }
 
 
+/** Which refresh the page is on: every panel loads again when it changes, keeping what it showed until the answer is in. */
+const Round = createContext(0);
+
+/** Back on the page after this long away, it refreshes by itself. */
+const STALE_MS = 2 * 60_000;
+
 /**
- * The start page: what is waiting for this person's role, each number linking to the page that acts on it. Each part
- * loads by itself, so one slow or refused request never blanks the rest.
+ * The start page: what needs this person now first, then what is waiting for their role, each line opening the page
+ * that acts on it. Each part loads by itself, so one slow or refused request never blanks the rest.
  */
 export function Dashboard(): React.JSX.Element {
   const session = useSession();
-  const { me } = useAuth();
   const can = (page: string): boolean => allowed(page, session);
   const moderator = session.capabilities.includes('moderation.act');
+  const [round, setRound] = useState(0);
+  const [updated, setUpdated] = useState(() => new Date());
+  const summary = useLoad(() => (moderator ? api<ModerationSummary>('/admin/moderation/summary') : Promise.resolve(null)), [moderator, round]);
+
+  const refresh = useCallback((): void => {
+    setRound((r) => r + 1);
+    setUpdated(new Date());
+  }, []);
+
+  useEffect(() => {
+    const onShow = (): void => {
+      if (!document.hidden && Date.now() - updated.getTime() > STALE_MS) refresh();
+    };
+    document.addEventListener('visibilitychange', onShow);
+    return () => document.removeEventListener('visibilitychange', onShow);
+  }, [updated, refresh]);
 
   return (
-    <div>
+    <Round.Provider value={round}>
       <PageHeader
         title="Dashboard"
-        subtitle={me ? `Signed in as @${me.username}. What is waiting, for the pages your role opens.` : 'What is waiting, for the pages your role opens.'}
+        subtitle="What needs you first, then what is waiting for the pages your role opens."
         actions={
-          <Button icon="refresh" onClick={() => location.reload()}>
-            Refresh
-          </Button>
+          <>
+            <span className="dash-updated subtle" aria-live="polite">
+              Updated {updated.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+            </span>
+            <Button icon="refresh" busy={summary.loading && round > 0} onClick={refresh}>
+              Refresh
+            </Button>
+          </>
         }
       />
 
       {can('security-log') && <SecurityStatus />}
-      {can('audio') && <Recordings />}
-      {/* Someone who only records: their own voices, since the studio's counts are not theirs to open. */}
-      {can('record') && !can('audio') && <YourRecording />}
-      {moderator && <ModerationPanel />}
+      {moderator && <NeedsYou summary={summary} />}
       <Waiting
         stories={can('stories')}
         lessons={can('lessons')}
@@ -59,9 +82,71 @@ export function Dashboard(): React.JSX.Element {
         bots={can('antibot')}
         approvals={can('approvals')}
       />
+      {moderator && <ModerationPanel summary={summary} />}
+      {can('audio') && <Recordings />}
+      {/* Someone who only records: their own voices, since the studio's counts are not theirs to open. */}
+      {can('record') && !can('audio') && <YourRecording key={round} />}
       {can('leagues') && <LeaguesPanel />}
       {can('audit') && <RecentAudit />}
-    </div>
+    </Round.Provider>
+  );
+}
+
+interface Need {
+  key: string;
+  icon: IconName;
+  count: number;
+  one: string;
+  many: string;
+  href: string;
+  urgent?: boolean;
+}
+
+/** The moderation work that has a clock on it, as one list in order of what to do first; only what is waiting. */
+function needsFrom(s: ModerationSummary): Need[] {
+  const heldUrgent = s.picturesUrgent ?? 0;
+  const needs: Need[] = [
+    { key: 'urgent', icon: 'flag', count: s.byPriority[0], one: 'urgent case', many: 'urgent cases', href: '#/moderation?priority=0', urgent: true },
+    { key: 'pictures-urgent', icon: 'image', count: heldUrgent, one: 'picture held as a child-safety hit', many: 'pictures held as child-safety hits', href: '#/picture-checks', urgent: true },
+    { key: 'overdue', icon: 'alert', count: s.slaBreaches, one: 'case past its time', many: 'cases past their time', href: '#/moderation', urgent: true },
+    { key: 'escalations', icon: 'shield', count: s.openEscalations, one: 'escalation to file', many: 'escalations to file', href: '#/moderation', urgent: true },
+    { key: 'pictures', icon: 'image', count: (s.picturesWaiting ?? 0) - heldUrgent, one: 'picture waiting for a person', many: 'pictures waiting for a person', href: '#/picture-checks' },
+    { key: 'bans', icon: 'approve', count: s.pendingApprovals, one: 'ban waiting for a second admin', many: 'bans waiting for a second admin', href: '#/ban-approvals' },
+    { key: 'appeals', icon: 'scale', count: s.appealsWaiting, one: 'appeal waiting', many: 'appeals waiting', href: '#/appeals' },
+  ];
+  return needs.filter((n) => n.count > 0);
+}
+
+/** First on the page for a moderator: only what is waiting on a person, or a plain line that nothing is. */
+function NeedsYou({ summary }: { summary: Loaded<ModerationSummary | null> }): React.JSX.Element | null {
+  const s = summary.data;
+  if (summary.error && !s) return null;
+  const needs = s ? needsFrom(s) : [];
+  return (
+    <Section title="Needs you" className="needs">
+      {!s ? (
+        <Loading rows={2} />
+      ) : needs.length === 0 ? (
+        <p className="needs-clear">
+          <Icon name="check" />
+          Nothing is waiting on a person. The queue is clear.
+        </p>
+      ) : (
+        <ul className="needs-list">
+          {needs.map((n) => (
+            <li key={n.key}>
+              <a className={`needs-row${n.urgent ? ' is-urgent' : ''}`} href={n.href}>
+                <Icon name={n.icon} className="needs-icon" />
+                <span className="needs-text">
+                  <strong>{n.count.toLocaleString()}</strong> {n.count === 1 ? n.one : n.many}
+                </span>
+                <Icon name="chevronRight" size={16} className="needs-go" />
+              </a>
+            </li>
+          ))}
+        </ul>
+      )}
+    </Section>
   );
 }
 
@@ -70,9 +155,10 @@ export function Dashboard(): React.JSX.Element {
  * Shows nothing while loading or on failure, never a reassuring zero.
  */
 function SecurityStatus(): React.JSX.Element | null {
+  const round = useContext(Round);
   const status = useLoad(
     () => api<{ open: { warning: number; critical: number }; failedSignIns: { now: number; before: number } }>('/admin/security/summary'),
-    [],
+    [round],
   );
   const s = status.data;
   if (!s) return null;
@@ -96,8 +182,9 @@ function SecurityStatus(): React.JSX.Element | null {
 
 /** What still needs a recording, each line opening the studio on what is missing. */
 function Recordings(): React.JSX.Element {
-  const lessons = useLoad(() => api<Listing>('/admin/lesson-audio'), []);
-  const letters = useLoad(() => api<{ recordings: Array<{ key: string }>; borrowed?: Array<{ key: string }> }>('/admin/alphabet/audio'), []);
+  const round = useContext(Round);
+  const lessons = useLoad(() => api<Listing>('/admin/lesson-audio'), [round]);
+  const letters = useLoad(() => api<{ recordings: Array<{ key: string }>; borrowed?: Array<{ key: string }> }>('/admin/alphabet/audio'), [round]);
 
   // a word playing another take of the same word is as good as recorded (alphabet/routes.ts on the API)
   const lettersDone = letters.data ? new Set([...letters.data.recordings, ...(letters.data.borrowed ?? [])].map((r) => r.key)) : null;
@@ -176,10 +263,10 @@ function Recordings(): React.JSX.Element {
   );
 }
 
-function ModerationPanel(): React.JSX.Element {
-  const summary = useLoad(() => api<ModerationSummary>('/admin/moderation/summary'), []);
+function ModerationPanel({ summary }: { summary: Loaded<ModerationSummary | null> }): React.JSX.Element {
+  const round = useContext(Round);
   // How long a case takes to decide, typically; a quiet extra, left out when it can't be read.
-  const sla = useLoad(() => api<{ medianSeconds: number | null; resolved: number }>('/admin/moderation/sla'), []);
+  const sla = useLoad(() => api<{ medianSeconds: number | null; resolved: number }>('/admin/moderation/sla'), [round]);
   const s = summary.data;
   return (
     <Section
@@ -264,12 +351,13 @@ function Waiting({
   bots: boolean;
   approvals: boolean;
 }): React.JSX.Element | null {
-  const storyList = useLoad(() => (stories ? api<{ stories: AdminStorySummary[] }>('/admin/stories') : Promise.resolve(null)), [stories]);
-  const lessonList = useLoad(() => (lessons ? api<{ total: number }>('/admin/content/lessons?status=in_review&limit=1') : Promise.resolve(null)), [lessons]);
-  const feedbackSummary = useLoad(() => (feedback ? api<AdminFeedbackSummary>('/admin/feedback/summary') : Promise.resolve(null)), [feedback]);
-  const fraudList = useLoad(() => (fraud ? api<{ reviews: unknown[] }>('/admin/fraud/reviews') : Promise.resolve(null)), [fraud]);
-  const botList = useLoad(() => (bots ? api<{ flagged: unknown[] }>('/admin/antibot/flagged') : Promise.resolve(null)), [bots]);
-  const changes = useLoad(() => (approvals ? api<{ pending: unknown[] }>('/admin/config/changes') : Promise.resolve(null)), [approvals]);
+  const round = useContext(Round);
+  const storyList = useLoad(() => (stories ? api<{ stories: AdminStorySummary[] }>('/admin/stories') : Promise.resolve(null)), [stories, round]);
+  const lessonList = useLoad(() => (lessons ? api<{ total: number }>('/admin/content/lessons?status=in_review&limit=1') : Promise.resolve(null)), [lessons, round]);
+  const feedbackSummary = useLoad(() => (feedback ? api<AdminFeedbackSummary>('/admin/feedback/summary') : Promise.resolve(null)), [feedback, round]);
+  const fraudList = useLoad(() => (fraud ? api<{ reviews: unknown[] }>('/admin/fraud/reviews') : Promise.resolve(null)), [fraud, round]);
+  const botList = useLoad(() => (bots ? api<{ flagged: unknown[] }>('/admin/antibot/flagged') : Promise.resolve(null)), [bots, round]);
+  const changes = useLoad(() => (approvals ? api<{ pending: unknown[] }>('/admin/config/changes') : Promise.resolve(null)), [approvals, round]);
 
   if (!stories && !lessons && !feedback && !fraud && !bots && !approvals) return null;
   const fb = feedbackSummary.data;
@@ -334,7 +422,8 @@ function Waiting({
 const groupsThisWeek = (n: number): string => `${n.toLocaleString()} ${n === 1 ? 'group' : 'groups'} this week`;
 
 function LeaguesPanel(): React.JSX.Element {
-  const week = useLoad(() => api<LeagueOverview>('/admin/leagues'), []);
+  const round = useContext(Round);
+  const week = useLoad(() => api<LeagueOverview>('/admin/leagues'), [round]);
   const settle = week.data ? runState(week.data.settle) : null;
   const merge = week.data ? runState(week.data.merge) : null;
   return (
@@ -375,9 +464,10 @@ interface AuditEntry {
 const SIGN_IN = /^POST \/admin\/(auth|2fa|session)\//;
 
 function RecentAudit(): React.JSX.Element {
+  const round = useContext(Round);
   const audit = useLoad(
     () => api<{ entries: AuditEntry[] }>('/admin/audit?limit=60').then((r) => ({ entries: r.entries.filter((e) => !SIGN_IN.test(e.action)).slice(0, 8) })),
-    [],
+    [round],
   );
   return (
     <Section

@@ -12,5 +12,5 @@ export { EmptyState, ErrorState, Loading } from './states';
 export { Pagination, Table, type Column, type Paging, type SortState, type TableLayout } from './Table';
 export { TabPanel, Tabs, type TabItem } from './Tabs';
 export { Time, absoluteTime, clockTime, duration, fromLocalInput, relativeTime, shortDate, toLocalInput, waitText } from './Time';
-export { ToastProvider, useToast, TOAST_MS, type ToastTone } from './Toast';
+export { ToastProvider, useToast, TOAST_ACTION_MS, TOAST_MS, type ToastAction, type ToastTone } from './Toast';
 export { UserLink, userHref, type UserRef } from './UserLink';

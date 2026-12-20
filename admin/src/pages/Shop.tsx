@@ -238,11 +238,13 @@ function OtherItems({
   const at = Math.min(page, pageCount - 1);
   const rows = shown ? shown.slice(at * PAGE, (at + 1) * PAGE) : null;
 
-  async function toggleSale(item: ShopItem): Promise<void> {
+  async function setSale(item: ShopItem, inStock: boolean, offerUndo: boolean): Promise<void> {
     setBusy(item.sku);
     try {
-      await api(`/shop/items/${encodeURIComponent(item.sku)}/stock`, { method: 'PATCH', body: { inStock: !item.inStock } });
-      toast.success(item.inStock ? `“${item.name}” is off sale. Anyone who owns it keeps it.` : `“${item.name}” is on sale again.`);
+      await api(`/shop/items/${encodeURIComponent(item.sku)}/stock`, { method: 'PATCH', body: { inStock } });
+      const said = inStock ? `“${item.name}” is on sale again.` : `“${item.name}” is off sale. Anyone who owns it keeps it.`;
+      // The switch has no confirmation, so a tap on the wrong row is put right from the toast.
+      toast.success(said, offerUndo ? { label: 'Undo', onClick: () => void setSale(item, !inStock, false) } : undefined);
       await onReload();
     } catch (err) {
       toast.error(errorLine(err, 'the shop'));
@@ -357,7 +359,7 @@ function OtherItems({
           // Edit last, so it sits in the same place on every row.
           <>
             {i.active && !i.retiredAt && (
-              <Button onClick={() => void toggleSale(i)} busy={busy === i.sku}>
+              <Button onClick={() => void setSale(i, !i.inStock, true)} busy={busy === i.sku}>
                 {i.inStock ? 'Take off sale' : 'Put on sale'}
               </Button>
             )}

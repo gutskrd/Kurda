@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from 'vitest';
+import userEvent from '@testing-library/user-event';
 import { screen, waitFor, within } from '@testing-library/dom';
-import { LETTER_CLIPS, WORD_SET_CLIPS } from '@kurda/shared';
+import { LETTER_CLIPS, WORD_SET_CLIPS, type ModerationSummary } from '@kurda/shared';
 import type { Listing } from '../lessonAudio';
 import { AuthProvider } from '../auth';
 import { SessionProvider, type AdminSession } from '../session';
@@ -144,5 +145,70 @@ describe('the dashboard’s security line', () => {
     show(EDITOR);
     await screen.findByRole('heading', { name: 'What still needs a recording' });
     expect(screen.queryByRole('heading', { name: 'Security' })).not.toBeInTheDocument();
+  });
+});
+
+const MODERATOR: AdminSession = {
+  roles: ['moderator'],
+  staffRoles: ['moderator'],
+  capabilities: ['users.view', 'moderation.act'],
+  needsEnrollment: false,
+  needsVerification: false,
+};
+
+const QUIET: ModerationSummary = {
+  open: 3,
+  byPriority: { 0: 0, 1: 0, 2: 2, 3: 1 },
+  byStatus: { open: 3 },
+  oldestOpenAgeSeconds: 600,
+  slaBreaches: 0,
+  slaBreachesByPriority: { 0: 0, 1: 0, 2: 0, 3: 0 },
+  appealsWaiting: 0,
+  pendingApprovals: 0,
+  openEscalations: 0,
+  picturesWaiting: 0,
+  picturesUrgent: 0,
+};
+
+describe('what needs a moderator first', () => {
+  it('lists only the work waiting on a person, the urgent first, each opening its page', async () => {
+    fakeApi(
+      on('GET', '/admin/moderation/summary', json({ ...QUIET, byPriority: { ...QUIET.byPriority, 0: 2 }, slaBreaches: 1, appealsWaiting: 1, picturesWaiting: 3, picturesUrgent: 1 })),
+      on('GET', '/admin/moderation/sla', json({ medianSeconds: null, resolved: 0 })),
+    );
+    show(MODERATOR);
+    const rows = await screen.findAllByRole('link', { name: /urgent cases|child-safety|past its time|picture waiting|pictures waiting|appeal waiting/ });
+    expect(rows.map((r) => r.textContent)).toEqual([
+      '2 urgent cases',
+      '1 picture held as a child-safety hit',
+      '1 case past its time',
+      '2 pictures waiting for a person',
+      '1 appeal waiting',
+    ]);
+    expect(rows[0]).toHaveAttribute('href', '#/moderation?priority=0');
+    expect(rows[0]).toHaveClass('is-urgent');
+    expect(rows[3]).not.toHaveClass('is-urgent');
+  });
+
+  it('says so plainly when nothing is waiting', async () => {
+    fakeApi(on('GET', '/admin/moderation/summary', json(QUIET)), on('GET', '/admin/moderation/sla', json({ medianSeconds: null, resolved: 0 })));
+    show(MODERATOR);
+    expect(await screen.findByText('Nothing is waiting on a person. The queue is clear.')).toBeInTheDocument();
+  });
+
+  it('refreshes every part in place, keeping what it showed until the answers are in', async () => {
+    const user = userEvent.setup();
+    const api = fakeApi(on('GET', '/admin/moderation/summary', json(QUIET)), on('GET', '/admin/moderation/sla', json({ medianSeconds: null, resolved: 0 })));
+    show(MODERATOR);
+    await screen.findByText('Nothing is waiting on a person. The queue is clear.');
+    const asked = (): number => api.calls.filter((c) => c.path === '/admin/moderation/summary').length;
+    expect(asked()).toBe(1);
+    api.use(on('GET', '/admin/moderation/summary', json({ ...QUIET, appealsWaiting: 4 })));
+    await user.click(screen.getByRole('button', { name: 'Refresh' }));
+    // The page stays as it was while the new answer comes in: no blank, no reload.
+    expect(screen.getByRole('heading', { name: 'Dashboard' })).toBeInTheDocument();
+    expect(await screen.findByRole('link', { name: '4 appeals waiting' })).toHaveAttribute('href', '#/appeals');
+    expect(asked()).toBe(2);
+    expect(screen.getByText(/^Updated \d/)).toBeInTheDocument();
   });
 });

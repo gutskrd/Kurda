@@ -1,32 +1,53 @@
-import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
-import type { ModerationSummary } from '@kurda/shared';
-import { api } from '../api';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useAuth } from '../auth';
-import { NAV_GROUPS, ROLE_NAME, activeEntry, href, searchNav, visibleNav, type NavEntry, type Route } from '../navigation';
+import { GO_KEYS, ROLE_NAME, TAB_LABEL, activeEntry, entryHref, isDetailRoute, phoneTabs, visibleNav, type NavEntry, type Route } from '../navigation';
+import { go } from '../nav';
 import { useSession } from '../session';
-import { Drawer, Icon } from '../ui';
+import { setThemeChoice, useConsoleTheme } from '../theme';
+import { Icon, shortcutBlocked } from '../ui';
 import { HevaloMark } from '../brand/HevaloMark';
+import { useNavCounts, type NavCount, type NavCounts } from '../shell/counts';
+import { CountBadge, NavList } from '../shell/NavList';
+import { Palette, type PaletteAction } from '../shell/Palette';
+import { rememberPage } from '../shell/recent';
+import { AccountSheet, Avatar, MoreSheet, ShortcutSheet } from '../shell/sheets';
 
 /**
- * The console's frame: the nav and the page. The nav is a sidebar on a wide screen and a drawer behind a top bar's
- * menu button on a phone or tablet; either way it is grouped, shows only what this login can open, and has a box to
- * find a page by name.
+ * The console's frame. On a phone or tablet: a top bar with the page's name and Back on a record, and a tab bar with
+ * Home, this person's two main pages, Search and More. On a computer: a sidebar with every page this login can open.
+ * Search (⌘K, Ctrl+K or /) reaches every page, person and action from either.
  */
+type Layer = 'none' | 'search' | 'more' | 'account' | 'keys';
+
+/** How long after g the next key still counts as a go-to (g then q: the queue). */
+const CHORD_MS = 1200;
+
+const MAC = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
+
 export function Shell({ route, children, onSignOut }: { route: Route; children: ReactNode; onSignOut: () => void }): React.JSX.Element {
+  useConsoleTheme();
   const session = useSession();
+  const { me, logout } = useAuth();
   const entries = useMemo(() => visibleNav(session), [session]);
   const active = activeEntry(route);
   const title = active ? (active.title ?? active.label) : 'Hevalo Admin';
-  const [menuOpen, setMenuOpen] = useState(false);
+  const detail = isDetailRoute(route);
+  const tabs = useMemo(() => phoneTabs(entries), [entries]);
+  const [layer, setLayer] = useState<Layer>('none');
+  const close = useCallback(() => setLayer('none'), []);
   const counts = useNavCounts(session.capabilities.includes('moderation.act'));
   const routeKey = `${route.page}/${route.rest.join('/')}`;
+  const trail = useTrail(routeKey);
+  const titleInBar = useTitleInBar(routeKey);
+  useTyping();
 
-  // A new page: the menu closes, the tab says where you are, and a screen
-  // reader starts at the new page's heading rather than where the click was.
+  // A new page: any layer closes, the tab says where you are, search remembers it, and a screen reader starts at the
+  // new page's heading rather than where the click was.
   const first = useRef(true);
   useEffect(() => {
-    setMenuOpen(false);
+    setLayer('none');
     document.title = active ? `${title} · Hevalo Admin` : 'Hevalo Admin';
+    if (active) rememberPage(active.id);
     if (first.current) {
       first.current = false;
       return;
@@ -39,7 +60,48 @@ export function Shell({ route, children, onSignOut }: { route: Route; children: 
     return () => cancelAnimationFrame(frame);
   }, [routeKey, active, title]);
 
-  const account = <Account onSignOut={onSignOut} />;
+  // The tab bar's room at the foot of the screen, and Back in place of a page's own back link, for the page's styles.
+  useEffect(() => {
+    const root = document.documentElement.classList;
+    root.toggle('has-tabbar', !detail);
+    root.toggle('is-detail', detail);
+    return () => root.remove('has-tabbar', 'is-detail');
+  }, [detail]);
+
+  const signOut = useCallback(() => {
+    logout();
+    onSignOut();
+  }, [logout, onSignOut]);
+
+  const actions = useMemo<PaletteAction[]>(
+    () => [
+      { id: 'light', label: 'Switch to light', icon: 'sun', keywords: 'theme appearance look day', run: () => setThemeChoice('light') },
+      { id: 'dark', label: 'Switch to dark', icon: 'moon', keywords: 'theme appearance look night', run: () => setThemeChoice('dark') },
+      { id: 'system', label: 'Match this device’s light or dark', icon: 'monitor', keywords: 'theme appearance look system auto', run: () => setThemeChoice('system') },
+      { id: 'keys', label: 'Keyboard shortcuts', icon: 'keyboard', keys: '?', keywords: 'keys help', run: () => setLayer('keys') },
+      { id: 'sign-out', label: 'Sign out', icon: 'logout', keywords: 'log out leave', run: signOut },
+    ],
+    [signOut],
+  );
+
+  useShortcuts(entries, layer, setLayer);
+
+  const back = (): void => {
+    if (trail.current.length > 1) {
+      history.back();
+      return;
+    }
+    // Opened straight from a link: the page's own way back (a list with its filters), else its nav page.
+    const own = document.querySelector<HTMLAnchorElement>('#main .page-back');
+    if (own) location.href = own.href;
+    else if (active) go(entryHref(active));
+  };
+
+  const name = me ? `@${me.username}` : 'Signed in';
+  const roles = (session.staffRoles.length ? session.staffRoles : session.roles).map((r) => ROLE_NAME[r] ?? r).join(' · ') || 'Staff';
+  const tabIds = new Set(tabs.map((t) => t.id));
+  const moreCurrent = !!active && !tabIds.has(active.id);
+  const moreCount = elsewhere(counts, tabIds);
 
   return (
     <div className="app">
@@ -57,35 +119,90 @@ export function Shell({ route, children, onSignOut }: { route: Route; children: 
 
       <aside className="sidebar">
         <Brand />
-        <NavPanel entries={entries} active={active} counts={counts} shortcut />
-        {account}
+        <button type="button" className="sidebar-search" aria-haspopup="dialog" onClick={() => setLayer('search')}>
+          <Icon name="search" size={16} />
+          <span>Search</span>
+          <kbd>{MAC ? '⌘K' : 'Ctrl K'}</kbd>
+        </button>
+        <nav className="nav" aria-label="Admin pages">
+          <NavList entries={entries} active={active} counts={counts} />
+        </nav>
+        <button type="button" className="sidebar-account" aria-haspopup="dialog" onClick={() => setLayer('account')}>
+          <Avatar name={me?.username} size={30} />
+          <span className="account-who">
+            <span className="account-name">{name}</span>
+            <span className="account-role">{roles}</span>
+          </span>
+          <Icon name="more" />
+        </button>
       </aside>
 
       <header className="topbar">
-        <button
-          type="button"
-          className="icon-button ghost"
-          aria-label="Open the menu"
-          title="Open the menu"
-          aria-haspopup="dialog"
-          aria-expanded={menuOpen}
-          aria-controls={menuOpen ? 'nav-drawer' : undefined}
-          onClick={() => setMenuOpen(true)}
-        >
-          <Icon name="menu" size={22} />
-        </button>
-        <HevaloMark size={30} className="brand-mark" />
-        <span className="topbar-title">{title}</span>
+        <div className="topbar-lead">
+          {detail ? (
+            <button type="button" className="topbar-back" onClick={back}>
+              <Icon name="chevronLeft" size={22} />
+              Back
+            </button>
+          ) : (
+            <HevaloMark size={28} className="brand-mark" />
+          )}
+        </div>
+        <span className={`topbar-title${titleInBar ? '' : ' is-quiet'}`}>{title}</span>
+        <div className="topbar-tools">
+          {detail && (
+            <button type="button" className="icon-button ghost" aria-label="Search" aria-haspopup="dialog" onClick={() => setLayer('search')}>
+              <Icon name="search" size={22} />
+            </button>
+          )}
+          <button
+            type="button"
+            className="avatar-button"
+            aria-label="Account"
+            aria-haspopup="dialog"
+            aria-expanded={layer === 'account'}
+            aria-controls={layer === 'account' ? 'account-sheet' : undefined}
+            onClick={() => setLayer('account')}
+          >
+            <Avatar name={me?.username} size={32} />
+          </button>
+        </div>
       </header>
 
       <main id="main" className="main" tabIndex={-1}>
         {children}
       </main>
 
-      <Drawer id="nav-drawer" open={menuOpen} onClose={() => setMenuOpen(false)} side="start" title={<Brand />} className="nav-drawer">
-        <NavPanel entries={entries} active={active} counts={counts} onPick={() => setMenuOpen(false)} />
-        {account}
-      </Drawer>
+      {!detail && (
+        <nav className="tabbar" aria-label="Main">
+          {tabs.map((tab) => (
+            <a key={tab.id} className="tabbar-item" href={entryHref(tab)} aria-current={tab.id === active?.id ? 'page' : undefined}>
+              <span className="tabbar-label">{TAB_LABEL[tab.id] ?? tab.label}</span>
+              <TabIcon icon={tab.icon} count={counts[tab.id as keyof NavCounts]} />
+            </a>
+          ))}
+          <button type="button" className="tabbar-item" aria-haspopup="dialog" onClick={() => setLayer('search')}>
+            <span className="tabbar-label">Search</span>
+            <TabIcon icon="search" />
+          </button>
+          <button
+            type="button"
+            className={`tabbar-item${moreCurrent ? ' is-current' : ''}`}
+            aria-haspopup="dialog"
+            aria-expanded={layer === 'more'}
+            aria-controls={layer === 'more' ? 'more-sheet' : undefined}
+            onClick={() => setLayer('more')}
+          >
+            <span className="tabbar-label">More</span>
+            <TabIcon icon="menu" count={moreCount} />
+          </button>
+        </nav>
+      )}
+
+      <Palette open={layer === 'search'} onClose={close} entries={entries} actions={actions} />
+      <MoreSheet open={layer === 'more'} onClose={close} entries={entries} active={active} counts={counts} />
+      <AccountSheet open={layer === 'account'} onClose={close} onSignOut={onSignOut} onShortcuts={() => setLayer('keys')} />
+      <ShortcutSheet open={layer === 'keys'} onClose={close} canOpen={(id) => entries.some((n) => n.id === id)} />
     </div>
   );
 }
@@ -102,179 +219,133 @@ function Brand(): React.JSX.Element {
   );
 }
 
-interface NavCount {
-  count: number;
-  urgent: boolean;
-  /** What the number counts, for a screen reader: "open", "waiting". */
-  what: string;
-}
-
-/** The numbers beside nav links, by the link's id: open cases, pictures waiting for a person. */
-type NavCounts = Partial<Record<'moderation' | 'picture-checks', NavCount>>;
-
-/**
- * The queue's size beside its link, and the pictures waiting beside theirs, so a waiting report or a held picture is
- * seen from every page. Asked again every two minutes; a failure only means no number.
- */
-function useNavCounts(moderator: boolean): NavCounts {
-  const [counts, setCounts] = useState<NavCounts>({});
-  useEffect(() => {
-    if (!moderator) return;
-    let alive = true;
-    const load = (): void => {
-      void api<ModerationSummary>('/admin/moderation/summary')
-        .then((s) => {
-          if (!alive) return;
-          setCounts({
-            moderation: { count: s.open, urgent: s.slaBreaches > 0 || s.byPriority[0] > 0, what: 'open' },
-            // A child-safety hit among them makes the number urgent, as an urgent case does the queue's. An API from
-            // before pictures were counted sends neither.
-            'picture-checks': { count: s.picturesWaiting ?? 0, urgent: (s.picturesUrgent ?? 0) > 0, what: 'waiting' },
-          });
-        })
-        .catch(() => undefined);
-    };
-    load();
-    const timer = window.setInterval(load, 120_000);
-    return () => {
-      alive = false;
-      window.clearInterval(timer);
-    };
-  }, [moderator]);
-  return counts;
-}
-
-function NavPanel({
-  entries,
-  active,
-  counts,
-  onPick,
-  shortcut = false,
-}: {
-  entries: NavEntry[];
-  active: NavEntry | undefined;
-  counts: NavCounts;
-  onPick?: () => void;
-  /** "/" jumps to the search box — only for the sidebar, which is always on screen. */
-  shortcut?: boolean;
-}): React.JSX.Element {
-  const [query, setQuery] = useState('');
-  const search = useRef<HTMLInputElement>(null);
-  const id = useId();
-  const shown = searchNav(entries, query);
-
-  useEffect(() => {
-    if (!shortcut) return;
-    const onKey = (e: KeyboardEvent): void => {
-      if (e.key !== '/' || e.metaKey || e.ctrlKey || e.altKey) return;
-      const t = e.target as HTMLElement | null;
-      if (t?.closest('input, textarea, select, [contenteditable]')) return;
-      e.preventDefault();
-      search.current?.focus();
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [shortcut]);
-
-  const open = (entry: NavEntry): void => {
-    location.hash = linkTo(entry).slice(1);
-    setQuery('');
-    onPick?.();
-  };
-
+function TabIcon({ icon, count }: { icon: NavEntry['icon']; count?: NavCount }): React.JSX.Element {
   return (
-    <nav className="nav" aria-label="Admin pages">
-      <div className="nav-search" role="search">
-        <Icon name="search" size={16} />
-        <label htmlFor={`${id}-q`} className="sr-only">
-          Find a page
-        </label>
-        <input
-          ref={search}
-          id={`${id}-q`}
-          type="search"
-          value={query}
-          placeholder={shortcut ? 'Find a page  /' : 'Find a page'}
-          autoComplete="off"
-          onChange={(e) => setQuery(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter' && shown[0]) {
-              e.preventDefault();
-              open(shown[0]);
-            } else if (e.key === 'Escape' && query) {
-              e.stopPropagation();
-              setQuery('');
-            }
-          }}
-        />
-      </div>
-      <div className="nav-groups">
-        {shown.length === 0 && <p className="nav-empty">No page is called that.</p>}
-        {NAV_GROUPS.map((group) => {
-          const items = shown.filter((n) => n.group === group.key);
-          if (items.length === 0) return null;
-          return (
-            <div key={group.key} className="nav-group">
-              <h2 className="nav-group-label" id={`${id}-${group.key}`}>
-                {group.label}
-              </h2>
-              <ul aria-labelledby={`${id}-${group.key}`}>
-                {items.map((n) => (
-                  <li key={n.id}>
-                    <a className="navlink" href={linkTo(n)} aria-current={n.id === active?.id ? 'page' : undefined} onClick={() => onPick?.()}>
-                      <Icon name={n.icon} />
-                      <span className="navlink-label">{n.label}</span>
-                      <NavCountBadge count={counts[n.id as keyof NavCounts]} />
-                    </a>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          );
-        })}
-      </div>
-    </nav>
-  );
-}
-
-function NavCountBadge({ count }: { count: NavCount | undefined }): React.JSX.Element | null {
-  if (!count || count.count <= 0) return null;
-  return (
-    <span className={`nav-count${count.urgent ? ' is-urgent' : ''}`}>
-      <span aria-hidden="true">{count.count}</span>
-      <span className="sr-only">
-        , {count.count} {count.what}
-        {count.urgent ? ', urgent' : ''}
-      </span>
+    <span className="tabbar-icon">
+      <Icon name={icon} size={24} />
+      <CountBadge count={count} className="tabbar-count" />
     </span>
   );
 }
 
-function linkTo(entry: NavEntry): string {
-  return entry.sub ? href(entry.page, entry.sub) : href(entry.page);
+/** What waits on pages behind More, so a held picture is seen even when its page is not a tab. */
+function elsewhere(counts: NavCounts, tabIds: ReadonlySet<string>): NavCount | undefined {
+  const rest = Object.entries(counts).filter(([id, c]) => !tabIds.has(id) && c.count > 0);
+  if (rest.length === 0) return undefined;
+  return { count: rest.reduce((sum, [, c]) => sum + c.count, 0), urgent: rest.some(([, c]) => c.urgent), what: 'waiting on other pages' };
 }
 
-function Account({ onSignOut }: { onSignOut: () => void }): React.JSX.Element {
-  const { me, logout } = useAuth();
-  const session = useSession();
-  const roles = (session.staffRoles.length ? session.staffRoles : session.roles).map((r) => ROLE_NAME[r] ?? r);
-  return (
-    <div className="account">
-      <div className="account-who">
-        <div className="account-name">{me ? `@${me.username}` : 'Signed in'}</div>
-        <div className="account-role">{roles.join(' · ') || 'Staff'}</div>
-      </div>
-      <button
-        type="button"
-        className="ghost"
-        onClick={() => {
-          logout();
-          onSignOut();
-        }}
-      >
-        <Icon name="logout" />
-        Sign out
-      </button>
-    </div>
-  );
+/**
+ * The pages opened in this visit, as a stack: a page opened again from the one after it was a step back. Back in the
+ * top bar steps back through it while there is somewhere in the console to go.
+ */
+function useTrail(routeKey: string): React.RefObject<string[]> {
+  const trail = useRef<string[]>([]);
+  useEffect(() => {
+    const t = trail.current;
+    if (t[t.length - 2] === routeKey) t.pop();
+    else if (t[t.length - 1] !== routeKey) t.push(routeKey);
+  }, [routeKey]);
+  return trail;
+}
+
+/** Whether the top bar should name the page: once the page's own heading has scrolled under it, or when there is none. */
+function useTitleInBar(routeKey: string): boolean {
+  const [inBar, setInBar] = useState(false);
+  useEffect(() => {
+    let frame = 0;
+    const check = (): void => {
+      frame = 0;
+      const heading = document.getElementById('page-title');
+      const bar = document.querySelector('.topbar');
+      if (!heading || !bar) {
+        setInBar(true);
+        return;
+      }
+      setInBar(heading.getBoundingClientRect().bottom <= bar.getBoundingClientRect().bottom);
+    };
+    const later = (): void => {
+      if (!frame) frame = requestAnimationFrame(check);
+    };
+    check();
+    window.addEventListener('scroll', later, { passive: true });
+    // A page names itself once its data is in: look again when what is on screen changes.
+    const main = document.getElementById('main');
+    const watch = typeof MutationObserver === 'function' && main ? new MutationObserver(later) : null;
+    if (watch && main) watch.observe(main, { childList: true, subtree: true });
+    return () => {
+      window.removeEventListener('scroll', later);
+      watch?.disconnect();
+      if (frame) cancelAnimationFrame(frame);
+    };
+  }, [routeKey]);
+  return inBar;
+}
+
+const TEXT_ENTRY = 'textarea, select, [contenteditable="true"], input:not([type="checkbox"], [type="radio"], [type="button"], [type="submit"], [type="range"], [type="file"], [type="color"])';
+
+/** Marks the page while a finger types in a field, so the tab bar steps away from the keyboard. */
+function useTyping(): void {
+  useEffect(() => {
+    const root = document.documentElement.classList;
+    const touch = (): boolean => !!window.matchMedia?.('(pointer: coarse)').matches;
+    const onIn = (e: FocusEvent): void => {
+      if (touch() && e.target instanceof Element && e.target.matches(TEXT_ENTRY)) root.add('is-typing');
+    };
+    const onOut = (e: FocusEvent): void => {
+      if (!(e.relatedTarget instanceof Element && e.relatedTarget.matches(TEXT_ENTRY))) root.remove('is-typing');
+    };
+    document.addEventListener('focusin', onIn);
+    document.addEventListener('focusout', onOut);
+    return () => {
+      document.removeEventListener('focusin', onIn);
+      document.removeEventListener('focusout', onOut);
+      root.remove('is-typing');
+    };
+  }, []);
+}
+
+/**
+ * The console's keys: ⌘K or Ctrl+K opens search from anywhere; / opens it and ? lists the keys where no field or
+ * layer has the key; g then a letter opens a page. They listen first, so the letter after g never reaches a page's own
+ * keys (a in picture checks approves).
+ */
+function useShortcuts(entries: readonly NavEntry[], layer: Layer, setLayer: (l: Layer) => void): void {
+  const chord = useRef(0);
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent): void => {
+      if ((e.metaKey || e.ctrlKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === 'k') {
+        if (layer !== 'search' && document.body.classList.contains('has-layer')) return;
+        e.preventDefault();
+        setLayer(layer === 'search' ? 'none' : 'search');
+        return;
+      }
+      if (shortcutBlocked(e)) {
+        chord.current = 0;
+        return;
+      }
+      if (chord.current && e.timeStamp - chord.current < CHORD_MS) {
+        chord.current = 0;
+        const target = GO_KEYS.find((k) => k.key === e.key.toLowerCase());
+        const entry = target && entries.find((n) => n.id === target.id);
+        if (!entry) return;
+        e.preventDefault();
+        e.stopPropagation();
+        go(entryHref(entry));
+        return;
+      }
+      if (e.key === 'g' && !e.shiftKey) {
+        chord.current = e.timeStamp;
+        e.stopPropagation();
+      } else if (e.key === '/') {
+        e.preventDefault();
+        setLayer('search');
+      } else if (e.key === '?') {
+        e.preventDefault();
+        setLayer('keys');
+      }
+    };
+    window.addEventListener('keydown', onKey, true);
+    return () => window.removeEventListener('keydown', onKey, true);
+  }, [entries, layer, setLayer]);
 }

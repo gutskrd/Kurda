@@ -1,5 +1,19 @@
 import { describe, expect, it } from 'vitest';
-import { activeEntry, canOpen, landingRoute, mayOpenPage, NAV, parseRoute, searchNav, visibleNav, type SessionAccess } from './navigation';
+import {
+  activeEntry,
+  canOpen,
+  GO_KEYS,
+  isDetailRoute,
+  landingRoute,
+  mayOpenPage,
+  NAV,
+  parseRoute,
+  phoneTabs,
+  RECORD_ID,
+  searchNav,
+  visibleNav,
+  type SessionAccess,
+} from './navigation';
 
 const MODERATOR: SessionAccess = { staffRoles: ['moderator'], capabilities: ['users.view', 'users.moderate', 'moderation.act'] };
 const EDITOR: SessionAccess = { staffRoles: ['content_editor'], capabilities: ['content.edit', 'content.publish', 'events.manage'] };
@@ -157,5 +171,36 @@ describe('finding a page', () => {
     expect(searchNav(all, 'ban').map((n) => n.id)).toEqual(['users', 'ban-approvals']);
     expect(searchNav(all, 'audit log').map((n) => n.id)).toEqual(['audit']);
     expect(searchNav(all, '')).toHaveLength(all.length);
+  });
+});
+
+describe('the phone’s frame', () => {
+  const tabs = (s: SessionAccess): string[] => phoneTabs(visibleNav(s)).map((n) => n.id);
+
+  it('gives each role Home and the two pages it works in most', () => {
+    expect(tabs(MODERATOR)).toEqual(['dashboard', 'moderation', 'users']);
+    expect(tabs(EDITOR)).toEqual(['dashboard', 'record-people', 'lessons']);
+    expect(tabs(VOICE_ACTOR)).toEqual(['dashboard', 'record-people']);
+  });
+
+  it('treats a record below a page as a detail, but not a page’s own tab or a list’s own part', () => {
+    const detail = (hash: string): boolean => isDetailRoute(parseRoute(hash));
+    expect(detail('#/moderation')).toBe(false);
+    expect(detail('#/moderation/3f2b7c1e-0a4d-4c55-9d2e-1b9a7e6f0c11')).toBe(true);
+    expect(detail('#/users/3f2b7c1e-0a4d-4c55-9d2e-1b9a7e6f0c11')).toBe(true);
+    expect(detail('#/game-content/readiness')).toBe(false);
+    expect(detail('#/audio/lessons')).toBe(false);
+    expect(detail('#/nowhere/at-all')).toBe(false);
+  });
+
+  it('has one go-to key per page, each for a page that exists', () => {
+    const keys = GO_KEYS.map((g) => g.key);
+    expect(new Set(keys).size).toBe(keys.length);
+    expect(GO_KEYS.filter((g) => !NAV.some((n) => n.id === g.id))).toEqual([]);
+  });
+
+  it('knows a pasted id from a word', () => {
+    expect(RECORD_ID.test('3F2B7C1E-0A4D-4C55-9D2E-1B9A7E6F0C11')).toBe(true);
+    expect(RECORD_ID.test('moderation')).toBe(false);
   });
 });

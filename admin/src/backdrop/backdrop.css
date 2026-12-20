@@ -1,5 +1,5 @@
 /*
- * The ribbons behind every page (backdrop/Backdrop.tsx), with a violet glow standing in until or where they cannot be
+ * The ribbons behind the sign-in (backdrop/Backdrop.tsx), with a soft glow standing in until or where they cannot be
  * drawn. As tall as the screen at its largest (lvh), so a phone's keyboard or browser bar does not move them.
  */
 .ribbons {

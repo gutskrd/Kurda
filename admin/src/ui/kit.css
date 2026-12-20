@@ -15,11 +15,11 @@
   display: inline-flex; align-items: center; gap: 6px; margin-bottom: 8px;
   color: var(--text-dim); font-weight: 500; min-height: 32px;
 }
-.page-back:hover { color: var(--text); }
+@media (hover: hover) { .page-back:hover { color: var(--text); } }
+/* A phone: the page's buttons in a row of their own under the title, each its own size, not stretched into slabs. */
 @media (max-width: 560px) {
-  .page-head { align-items: stretch; }
+  .page-head { align-items: stretch; margin-bottom: 16px; }
   .page-actions { width: 100%; }
-  .page-actions > * { flex: 1 1 auto; }
 }
 
 /* ---- Sections (a card with a heading) ------------------------------------ */
@@ -33,8 +33,8 @@
 /* A row of tabs straight in a flush card lines up with its heading, rather than with the card's edge. */
 .section.is-flush > .tabs { padding-inline: 18px; scroll-padding-inline: 18px; }
 .section-head-text { min-width: 0; flex: 1 1 260px; }
-.section-heading { font-size: 15px; font-weight: 650; }
-.section-description { margin: 4px 0 0; color: var(--text-dim); font-size: 13.5px; max-width: 75ch; }
+.section-heading { font-size: var(--fs-lg); font-weight: 650; }
+.section-description { margin: 4px 0 0; color: var(--text-dim); font-size: var(--fs-sm); max-width: 75ch; }
 .section-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .section-actions select, .section-actions input { width: auto; min-width: 160px; }
 @media (max-width: 560px) {
@@ -50,12 +50,12 @@
 .stats { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 210px), 1fr)); margin-bottom: 18px; }
 .stat { position: relative; display: grid; gap: 4px; align-content: start; padding: 16px 18px; color: var(--text); min-height: 104px; }
 .stat.is-link { transition: border-color 0.14s ease, transform 0.08s ease; }
-.stat.is-link:hover { border-color: var(--hairline); background: var(--surface-strong); color: var(--text); }
+@media (hover: hover) { .stat.is-link:hover { border-color: var(--hairline); background: var(--surface-strong); color: var(--text); } }
 .stat-top { display: flex; align-items: center; gap: 8px; padding-right: 20px; }
 .stat-icon { color: var(--text-dim); }
-.stat-label { font-size: 13px; font-weight: 550; color: var(--text-2); }
-.stat-value { font-size: 28px; font-weight: 650; line-height: 1.15; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
-.stat-hint { font-size: 12.5px; color: var(--text-dim); }
+.stat-label { font-size: var(--fs-sm); font-weight: 550; color: var(--text-2); }
+.stat-value { font-size: var(--fs-2xl); font-weight: 650; line-height: 1.15; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+.stat-hint { font-size: var(--fs-sm); color: var(--text-dim); }
 .stat-go { position: absolute; top: 16px; right: 14px; color: var(--text-dim); }
 .stat.tone-bad .stat-value { color: var(--bad); }
 .stat.tone-warn .stat-value { color: var(--warn); }
@@ -63,11 +63,11 @@
 @media (max-width: 420px) {
   .stats { grid-template-columns: 1fr 1fr; gap: 10px; }
   .stat { padding: 12px 14px; min-height: 92px; }
-  .stat-value { font-size: 24px; }
+  .stat-value { font-size: var(--fs-2xl); }
 }
 
 /* ---- Notes, banners, busy -------------------------------------------------- */
-.note { margin: 8px 0 0; font-size: 13px; color: var(--text-dim); max-width: 80ch; }
+.note { margin: 8px 0 0; font-size: var(--fs-sm); color: var(--text-dim); max-width: 80ch; }
 .note.tone-warn { color: var(--warn); }
 .note.tone-bad { color: var(--bad); }
 .banner {
@@ -96,11 +96,11 @@
 .state { display: grid; justify-items: center; gap: 6px; padding: 40px 20px; text-align: center; color: var(--text-dim); }
 .state.is-compact { padding: 24px 16px; }
 .state-icon { color: var(--text-dim); margin-bottom: 2px; }
-.state-title { font-weight: 600; color: var(--text); font-size: 15px; }
+.state-title { font-weight: 600; color: var(--text); font-size: var(--fs-lg); }
 .state-text { max-width: 56ch; }
 .state-action { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-top: 6px; }
 .state-action:empty { display: none; }
-.state-ref { font-size: 12px; margin-top: 4px; }
+.state-ref { font-size: var(--fs-xs); margin-top: 4px; }
 .state-error .state-icon { color: var(--bad); }
 .state-error.kind-forbidden .state-icon, .state-error.kind-two_factor .state-icon, .state-error.kind-two_factor_setup .state-icon { color: var(--text-dim); }
 .state-loading { justify-items: stretch; gap: 10px; padding: 18px; }
@@ -122,14 +122,14 @@
 .kit-table { width: 100%; border-collapse: collapse; }
 .kit-table th, .kit-table td { text-align: start; padding: 11px 14px; vertical-align: middle; }
 .kit-table thead th {
-  color: var(--text-dim); font-weight: 600; font-size: 11.5px;
+  color: var(--text-dim); font-weight: 600; font-size: var(--fs-xs);
   text-transform: uppercase; letter-spacing: 0.04em; border-bottom: 1px solid var(--separator);
   white-space: nowrap;
 }
 .kit-table tbody td { border-bottom: 1px solid var(--separator); color: var(--text-2); }
 .kit-table tbody tr:last-child td { border-bottom: none; }
-.kit-table tbody tr:hover td { background: var(--control); }
-.kit-table tbody tr.table-state:hover td, .kit-table tbody tr.table-loading:hover td { background: none; }
+@media (hover: hover) { .kit-table tbody tr:hover td { background: var(--control); } }
+@media (hover: hover) { .kit-table tbody tr.table-state:hover td, .kit-table tbody tr.table-loading:hover td { background: none; } }
 .kit-table .is-end { text-align: end; }
 .kit-table td strong { color: var(--text); font-weight: 600; }
 .kit-table .is-actions { width: 1%; white-space: nowrap; text-align: end; }
@@ -138,10 +138,10 @@
   border: none; background: none; box-shadow: none; padding: 0; min-height: 0;
   font: inherit; color: inherit; text-transform: inherit; letter-spacing: inherit; gap: 4px;
 }
-.th-sort:hover { background: none; color: var(--text); }
+@media (hover: hover) { .th-sort:hover { background: none; color: var(--text); } }
 .row-actions { display: inline-flex; flex-wrap: nowrap; gap: 6px; justify-content: flex-end; align-items: center; }
 .row-actions button { padding: 5px 12px; }
-.cell-sub { display: block; font-size: 12.5px; color: var(--text-dim); margin-top: 2px; overflow-wrap: anywhere; }
+.cell-sub { display: block; font-size: var(--fs-sm); color: var(--text-dim); margin-top: 2px; overflow-wrap: anywhere; }
 .table-loading td { padding: 14px; }
 .table-refresh-error { border-bottom: 1px solid var(--separator); }
 
@@ -153,14 +153,14 @@
   border: 1px solid var(--hairline); background: var(--surface-strong);
 }
 .table-wrap.is-cards > .kit-table tbody tr.table-state, .table-wrap.is-cards > .kit-table tbody tr.table-loading { margin: 0; padding: 0; border: none; background: none; }
-.table-wrap.is-cards > .kit-table tbody tr:hover td { background: none; }
+@media (hover: hover) { .table-wrap.is-cards > .kit-table tbody tr:hover td { background: none; } }
 .table-wrap.is-cards > .kit-table td { padding: 3px 0; border: none !important; text-align: start; }
 .table-wrap.is-cards > .kit-table td[data-label] { display: grid; grid-template-columns: minmax(84px, min(34%, 200px)) minmax(0, 1fr); gap: 10px; align-items: baseline; }
-.table-wrap.is-cards > .kit-table td[data-label]::before { content: attr(data-label); color: var(--text-dim); font-size: 12.5px; }
+.table-wrap.is-cards > .kit-table td[data-label]::before { content: attr(data-label); color: var(--text-dim); font-size: var(--fs-sm); }
 /* A card is as wide as the screen: a long name, key or address wraps rather than running off its edge. */
 .table-wrap.is-cards > .kit-table .cell { min-width: 0; overflow-wrap: anywhere; }
 .table-wrap.is-cards > .kit-table .badge { white-space: normal; }
-.table-wrap.is-cards > .kit-table td.is-card-title { font-size: 15px; padding-bottom: 6px; }
+.table-wrap.is-cards > .kit-table td.is-card-title { font-size: var(--fs-lg); padding-bottom: 6px; }
 .table-wrap.is-cards > .kit-table td.is-card-hidden { display: none; }
 .table-wrap.is-cards > .kit-table td.is-actions { width: auto; margin-top: 8px; padding-top: 10px !important; border-top: 1px solid var(--separator) !important; white-space: normal; }
 .table-wrap.is-cards > .kit-table td.is-end { text-align: start; }
@@ -174,7 +174,7 @@
   position: sticky; inset-inline-start: 0; z-index: 1;
   background: var(--surface-solid); box-shadow: inset -1px 0 0 var(--separator);
 }
-.table-wrap.is-scrolling > .kit-table tbody tr:hover td:first-child { background: linear-gradient(var(--control), var(--control)), var(--surface-solid); }
+@media (hover: hover) { .table-wrap.is-scrolling > .kit-table tbody tr:hover td:first-child { background: linear-gradient(var(--control), var(--control)), var(--surface-solid); } }
 @media (max-width: 560px) {
   .table-wrap.is-scroll > .kit-table th, .table-wrap.is-scroll > .kit-table td { padding: 9px 10px; }
 }
@@ -187,15 +187,15 @@
   display: inline-flex; align-items: center; gap: 8px;
   min-height: 36px; padding: 6px 14px; border-radius: 999px;
   border: 1px solid var(--hairline); background: var(--surface);
-  color: var(--text-2); font-weight: 550; font-size: 13.5px; cursor: pointer; box-shadow: none;
+  color: var(--text-2); font-weight: 550; font-size: var(--fs-sm); cursor: pointer; box-shadow: none;
 }
-.tab:hover { color: var(--text); background: var(--surface-strong); }
-.tab.active, .tab[aria-selected='true'] { background: var(--primary); color: var(--primary-ink); border-color: transparent; }
+@media (hover: hover) { .tab:hover { color: var(--text); background: var(--surface-strong); } }
+.tab.active, .tab[aria-selected='true'] { background: var(--selected-bg); color: var(--selected-ink); border-color: transparent; }
 .tab-count {
-  min-width: 20px; padding: 0 6px; border-radius: 999px; font-size: 11.5px; line-height: 18px; text-align: center;
+  min-width: 20px; padding: 0 6px; border-radius: 999px; font-size: var(--fs-xs); line-height: 18px; text-align: center;
   background: var(--control-hover); color: inherit; font-variant-numeric: tabular-nums;
 }
-.tab.active .tab-count, .tab[aria-selected='true'] .tab-count { background: color-mix(in srgb, var(--primary-ink) 22%, transparent); }
+.tab.active .tab-count, .tab[aria-selected='true'] .tab-count { background: color-mix(in srgb, var(--selected-ink) 18%, transparent); }
 @media (pointer: coarse), (max-width: 760px) {
   .tab { min-height: var(--target); }
 }
@@ -209,10 +209,10 @@
 
 /* ---- Fields ---------------------------------------------------------------- */
 .field { display: grid; gap: 6px; min-width: 0; align-content: start; }
-.field > label { font-size: 13px; font-weight: 600; color: var(--text-2); }
+.field > label { font-size: var(--fs-sm); font-weight: 600; color: var(--text-2); }
 .field-required { color: var(--bad); }
-.field-hint { font-size: 12.5px; color: var(--text-dim); }
-.field-error { font-size: 12.5px; color: var(--bad); font-weight: 500; }
+.field-hint { font-size: var(--fs-sm); color: var(--text-dim); }
+.field-error { font-size: var(--fs-sm); color: var(--bad); font-weight: 500; }
 .field.is-inline { grid-template-columns: auto minmax(0, 1fr); align-items: center; }
 /* A phone: the label goes above, so the field gets the whole width. */
 @media (max-width: 560px) { .field.is-inline { grid-template-columns: minmax(0, 1fr); } }
@@ -259,13 +259,29 @@
 @media (pointer: coarse), (max-width: 760px) {
   .menu-item { min-height: var(--target); }
 }
+/* On a phone the menu is an action sheet: its choices in one block, Cancel apart below, both under the thumb. */
+.menu-sheet {
+  position: fixed; z-index: 81; left: var(--gutter-start); right: var(--gutter-end);
+  bottom: max(12px, env(safe-area-inset-bottom)); display: grid; gap: 8px;
+  animation: sheet-in 0.22s cubic-bezier(0.23, 1, 0.32, 1);
+}
+.menu-sheet-title { margin: 0; padding: 12px 16px 4px; font-size: var(--fs-sm); color: var(--text-dim); text-align: center; }
+.menu-sheet > :is(.menu-sheet-title, .menu) { background: var(--surface-solid); }
+.menu-sheet-title { border-radius: 14px 14px 0 0; border: 1px solid var(--hairline); border-bottom: none; }
+.menu-sheet .menu {
+  position: static; min-width: 0; max-width: none; margin-top: -8px; padding: 4px 6px 6px;
+  border-radius: 0 0 14px 14px; border-top: none; box-shadow: none;
+}
+.menu-sheet .menu-item { justify-content: center; min-height: 50px; font-size: var(--fs-lg); font-weight: 500; }
+.menu-cancel {
+  min-height: 54px; width: 100%; border-radius: 14px; font-size: var(--fs-lg); font-weight: 650;
+  background: var(--surface-solid); border: 1px solid var(--hairline);
+}
 
 /* ---- Layers: dialogs, drawers, their scrim ------------------------------ */
 .layer-scrim {
   position: fixed; inset: 0; z-index: 80;
-  background: rgba(10, 10, 12, 0.42);
-  -webkit-backdrop-filter: blur(3px);
-  backdrop-filter: blur(3px);
+  background: var(--scrim);
   animation: fade-in 0.16s ease;
 }
 .dialog {
@@ -279,7 +295,7 @@
 .dialog.dialog-large { width: min(96vw, 860px); }
 .dialog:focus { outline: none; }
 .dialog-head, .drawer-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; padding: 18px 18px 6px 20px; }
-.dialog-title, .drawer-title { font-size: 17px; font-weight: 650; padding-top: 6px; overflow-wrap: anywhere; }
+.dialog-title, .drawer-title { font-size: var(--fs-lg); font-weight: 650; padding-top: 6px; overflow-wrap: anywhere; }
 .dialog-body { padding: 6px 20px 8px; overflow-y: auto; overscroll-behavior: contain; display: grid; gap: 14px; }
 .dialog-text { margin: 0; color: var(--text-2); white-space: pre-line; }
 .dialog-foot, .drawer-foot { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; padding: 14px 20px 18px; }
@@ -321,8 +337,43 @@
 }
 .drawer-foot { padding-bottom: calc(18px + env(safe-area-inset-bottom)); }
 .drawer-body:last-child { padding-bottom: calc(16px + env(safe-area-inset-bottom)); }
-.drawer.nav-drawer { width: min(340px, 88vw); }
-.nav-drawer .drawer-body { display: flex; flex-direction: column; gap: 10px; padding: 0 12px 12px; padding-bottom: calc(12px + env(safe-area-inset-bottom)); }
+
+/* A sheet from the bottom: the console's own More and account sheets. Under a thumb on a phone or tablet, a panel in
+   the middle on a computer. */
+.drawer-bottom {
+  top: auto; left: 0; right: 0; width: 100%; max-height: 88vh; max-height: 88dvh;
+  border: none; border-top: 1px solid var(--hairline); border-radius: 16px 16px 0 0;
+  padding-inline: env(safe-area-inset-left) env(safe-area-inset-right);
+  animation: sheet-in 0.24s cubic-bezier(0.23, 1, 0.32, 1);
+}
+@media (min-width: 761px) {
+  .drawer-bottom {
+    top: 50%; bottom: auto; left: 50%; right: auto; transform: translate(-50%, -50%);
+    width: min(92vw, 480px); max-height: min(80vh, 680px); border: 1px solid var(--hairline); border-radius: 16px;
+    animation: rise-in 0.18s ease;
+  }
+}
+
+/* The grip a sheet is pulled down by (Drawer.tsx). Shown only where it works: on a phone. */
+.drawer-head { position: relative; }
+.sheet-handle { display: none; }
+@media (max-width: 760px) {
+  .drawer-bottom .sheet-handle {
+    display: block; position: absolute; top: 6px; left: 50%; transform: translateX(-50%);
+    width: 36px; height: 5px; border-radius: 3px; background: var(--hairline);
+  }
+  .drawer-bottom .drawer-head { padding-top: 22px; touch-action: none; }
+}
+/* A detail or form on a phone: a sheet with the page's top edge still showing above it, so it reads as on top of the
+   page and can be pulled away. */
+@media (max-width: 560px) {
+  .drawer-end { top: calc(env(safe-area-inset-top) + 10px); border-radius: 16px 16px 0 0; padding-top: 0; }
+  .drawer-end .sheet-handle {
+    display: block; position: absolute; top: 6px; left: 50%; transform: translateX(-50%);
+    width: 36px; height: 5px; border-radius: 3px; background: var(--hairline);
+  }
+  .drawer-end .drawer-head { padding-top: 22px; touch-action: none; }
+}
 
 @keyframes fade-in { from { opacity: 0; } }
 @keyframes rise-in { from { opacity: 0; transform: translate(-50%, calc(-50% + 8px)); } }
@@ -331,8 +382,10 @@
 @keyframes slide-from-end { from { transform: translateX(24px); opacity: 0; } }
 
 /* ---- Toasts ------------------------------------------------------------------ */
+/* Above the phone's tab bar when it shows (--chrome-bottom), and clear of the home indicator. */
 .toasts {
-  position: fixed; z-index: 90; right: max(16px, env(safe-area-inset-right)); bottom: max(16px, env(safe-area-inset-bottom)); left: auto;
+  position: fixed; z-index: 90; right: max(16px, env(safe-area-inset-right)); left: auto;
+  bottom: max(16px, calc(env(safe-area-inset-bottom) + 12px), calc(var(--chrome-bottom) + 12px));
   display: grid; gap: 8px; width: min(420px, calc(100vw - 32px)); pointer-events: none;
 }
 .toast-region { display: grid; gap: 8px; }
@@ -352,6 +405,11 @@
 .toast-error { border-color: color-mix(in srgb, var(--bad) 40%, var(--hairline)); }
 .toast-error > .icon { color: var(--bad); }
 .toast-info > .icon { color: var(--info); }
+.toast-action {
+  align-self: center; flex: 0 0 auto; min-height: 32px; padding: 4px 10px; margin-block: -4px;
+  border: none; background: transparent; box-shadow: none; color: var(--accent-text); font-weight: 650;
+}
+@media (hover: hover) { .toast-action:hover { background: var(--control-hover); } }
 @media (max-width: 560px) {
   .toasts { left: var(--gutter-start); right: var(--gutter-end); width: auto; }
 }
@@ -360,8 +418,13 @@
 /* A long username wraps rather than being cut at a card's edge: the full name is what a moderator acts on. */
 .user-link { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; min-width: 0; max-width: 100%; }
 .user-link a { min-width: 0; overflow-wrap: anywhere; font-weight: 600; text-decoration: underline; text-decoration-color: var(--hairline); text-underline-offset: 3px; }
-.user-link a:hover { text-decoration-color: currentColor; }
+@media (hover: hover) { .user-link a:hover { text-decoration-color: currentColor; } }
 .time { white-space: nowrap; font-variant-numeric: tabular-nums; }
+/* Without hover, a faint dotted line says a tap shows the exact time (Time.tsx); inside a link the tap is the link's. */
+@media (hover: none) {
+  .time[title] { text-decoration: underline dotted var(--hairline); text-underline-offset: 3px; cursor: pointer; }
+  :is(a, button) .time[title] { text-decoration: none; cursor: inherit; }
+}
 
 /* ---- Touch: a target a finger can hit -------------------------------------------- */
 @media (pointer: coarse) {
@@ -379,6 +442,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .layer-scrim, .dialog, .drawer, .toast { animation: none !important; }
+  .layer-scrim, .dialog, .drawer, .toast, .menu-sheet { animation: none !important; }
   .skeleton, .spinner { animation-duration: 0s !important; }
 }
