@@ -3414,7 +3414,7 @@ export const ku: Catalogue = {
   'play.join.sheetBody': 'Şeş tîp û hejmarên ku hevalê te dane te binivîse.',
   'play.join.go': 'Beşdar bibe',
   'play.join.invalid': 'Ev ne wek kodekê xuya dike. Kodek ji şeş tîp û hejmaran pêk tê.',
-  'play.join.notFound': 'Ev kod lîstikeke ku tu dikarî tevlê bibî venake. Kodê kontrol bike, an ji yê ku lîstik vekiriye kodeke nû bixwaze.',
+  'play.join.notFound': 'Ev kod lîstikeke ku tu dikarî tevlê bibî venake. Hin lîstik tenê ji bo hevalên kesê ku ew vekiriye ne, loma ji wî kesî bipirse.',
   'play.join.tooMany': 'Pir hewldan. Xulekekê bisekine û dîsa biceribîne.',
   'play.join.joined': 'Tu tê de yî! Lîstik vedibe…',
   'play.rematch.ask': 'Dîsa bilîzin',

@@ -496,6 +496,7 @@ export function InviteSheet({ target, onClose }: { target: InviteTarget; onClose
                 value={clueSeconds}
                 onChange={setClueSeconds}
                 labelOf={(sec) => t('games.party.seconds', { count: Number(sec) })}
+                wrap
               />
             </View>
           ) : null}
@@ -508,6 +509,7 @@ export function InviteSheet({ target, onClose }: { target: InviteTarget; onClose
                 value={quizQuestions}
                 onChange={setQuizQuestions}
                 labelOf={(n) => t('stories.questionsCount', { count: Number(n) })}
+                wrap
               />
             </View>
           ) : null}

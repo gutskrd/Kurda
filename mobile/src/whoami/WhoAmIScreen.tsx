@@ -28,6 +28,7 @@ import { useI18n } from '../i18n/I18nContext';
 import type { TranslationKey } from '../i18n/translations';
 import { useCourseDialect } from '../learn/courseDialect';
 import { ScreenHeader } from '../navigation/ScreenHeader';
+import { HeaderBackScope, useHeaderBack } from '../navigation/headerBack';
 import { PartyTimer } from '../party/Composer';
 import { GameRoom, multiSeatName } from '../play/GameRoom';
 import { InviteSheet } from '../play/InviteSheet';
@@ -101,14 +102,17 @@ export function WhoAmIScreen({ id: initialId, way, onExit }: { id?: string; way?
   useEffect(() => () => leftResults(), [id]);
   // Where the game can be played on one phone in the learner's Kurdish; a room has no use for the answer.
   const offer = useCouchOffer(dialect, !id);
+  const { back, hold } = useHeaderBack(onExit);
 
   if (id) {
     return (
       <GuestWall reason="play" onBack={() => setId(null)}>
         <GradientBackground>
-          <ScreenHeader title={t('games.whoAmI.name')} onBack={onExit} />
+          <ScreenHeader title={t('games.whoAmI.name')} onBack={back} />
           <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
-            <WhoAmITableRoom key={id} id={id} onNew={() => setId(null)} onOpen={setId} />
+            <HeaderBackScope value={hold}>
+              <WhoAmITableRoom key={id} id={id} onNew={() => setId(null)} onOpen={setId} />
+            </HeaderBackScope>
           </ScrollView>
         </GradientBackground>
       </GuestWall>
@@ -231,7 +235,7 @@ export function WhoAmITableRoom({ id, onNew, onOpen, child = false }: { id: stri
       onNew={onNew}
       onOpen={onOpen}
       child={child}
-      newLabel={child ? t('child.codeGames.another') : t('games.whoAmI.name')}
+      newLabel={child ? t('child.codeGames.another') : t('games.newGame')}
       lobbyNote={(v) => {
         const s = v.settings as { difficulty?: GameDifficulty; minutes?: number };
         return (

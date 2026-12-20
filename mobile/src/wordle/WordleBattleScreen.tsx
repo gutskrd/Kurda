@@ -14,6 +14,7 @@ import { useI18n } from '../i18n/I18nContext';
 import type { TranslationKey } from '../i18n/translations';
 import { ScreenHeader } from '../navigation/ScreenHeader';
 import { useGameBack } from '../navigation/hardwareBack';
+import { HeaderBackScope, useHeaderBack } from '../navigation/headerBack';
 import { CHILD_POLL_MS, LobbyPeople, useLobbyRefresh } from '../play/lobby';
 import { FriendPicker, togglePick, useFriendsToAsk } from '../play/FriendPicker';
 import { inviteFriends } from '../play/api';
@@ -446,14 +447,17 @@ export function BattleRoom({
                 {results.ranking.map((r) => (
                   <View key={r.userId} style={[styles.scoreLine, { flexDirection: dir.row }]}>
                     <Text style={[styles.rank, { color: colors.textSecondary }]}>{r.rank}</Text>
-                    <Text style={[styles.scoreName, dir.free, { color: colors.textPrimary }]} numberOfLines={1}>
-                      {r.isMe ?? r.userId === user?.id ? t('games.you') : (r.name ?? t('games.opponent'))}
-                    </Text>
-                    <Text style={[styles.scoreValue, { color: colors.textSecondary }]}>
-                      {r.solved
-                        ? t('games.battle.solvedIn', { count: r.guessCount })
-                        : t('games.battle.lettersProgress', { done: r.progress, total: results.target.length })}
-                    </Text>
+                    {/* The name has the row's width; how they did sits under it, so neither is cut short on a small phone. */}
+                    <View style={styles.scoreWho}>
+                      <Text style={[styles.scoreName, dir.free, { color: colors.textPrimary }]} numberOfLines={1}>
+                        {r.isMe ?? r.userId === user?.id ? t('games.you') : (r.name ?? t('games.opponent'))}
+                      </Text>
+                      <Text style={[styles.scoreValue, dir.text, { color: colors.textSecondary }]}>
+                        {r.solved
+                          ? t('games.battle.solvedIn', { count: r.guessCount })
+                          : t('games.battle.lettersProgress', { done: r.progress, total: results.target.length })}
+                      </Text>
+                    </View>
                     {r.xpAwarded ? <Text style={[styles.xp, { color: colors.goldText }]}>+{r.xpAwarded} XP</Text> : null}
                     {/* Anyone else in the game can be reported, by seat. */}
                     {r.userId !== user?.id && r.seat !== undefined && !child ? (
@@ -588,11 +592,12 @@ export function Shell({
   onExit: () => void;
   children: React.ReactNode;
 }): React.JSX.Element {
+  const { back, hold } = useHeaderBack(onExit);
   return (
     <GradientBackground>
-      <ScreenHeader title={title} onBack={onExit} />
+      <ScreenHeader title={title} onBack={back} />
       <KeyboardScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-        {children}
+        <HeaderBackScope value={hold}>{children}</HeaderBackScope>
       </KeyboardScrollView>
     </GradientBackground>
   );
@@ -613,9 +618,10 @@ const styles = StyleSheet.create({
   loading: { marginTop: spacing.xxl },
   scoreLine: { alignItems: 'center', gap: spacing.sm, paddingVertical: spacing.sm },
   rank: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold, width: 20 },
-  scoreName: { flex: 1, fontSize: typography.sizes.text },
+  scoreWho: { flex: 1, minWidth: 0 },
+  scoreName: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
   scoreValue: { fontSize: typography.sizes.text },
-  xp: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold },
+  xp: { flexShrink: 0, fontSize: typography.sizes.text, fontWeight: typography.weights.bold },
   clock: { alignSelf: 'center', paddingHorizontal: spacing.md, paddingVertical: spacing.xs, borderRadius: radii.pill },
   clockText: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold, fontVariant: ['tabular-nums'] },
   opponents: { gap: spacing.sm },

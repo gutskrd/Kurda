@@ -6,6 +6,7 @@ import { IMPOSTOR_VERDICT_WON, impostorVerdict, type ImpostorVerdict } from '@ku
 import { leftResults } from '../feedback/gameFinished';
 import { useI18n } from '../i18n/I18nContext';
 import { ScreenHeader } from '../navigation/ScreenHeader';
+import { HeaderBackScope, useHeaderBack } from '../navigation/headerBack';
 import { GameRoom } from '../play/GameRoom';
 import { useGameView } from '../play/useGameView';
 import { PARTY_LEVEL_KEY } from '../party/PartyStart';
@@ -33,15 +34,18 @@ export function ImpostorScreen({ id: initialId, onExit }: { id?: string; onExit:
   }, [initialId]);
   const onOnePhone = couch !== null && !id;
   useEffect(() => () => leftResults(), [id]);
+  const { back, hold } = useHeaderBack(onExit);
   return (
     <GradientBackground>
-      <ScreenHeader title={t(onOnePhone ? 'games.couch.title' : 'games.impostor.name')} onBack={onOnePhone ? () => setCouch(null) : onExit} />
+      <ScreenHeader title={t(onOnePhone ? 'games.couch.title' : 'games.impostor.name')} onBack={onOnePhone ? () => setCouch(null) : back} />
       {onOnePhone ? (
         // The game on one phone scrolls itself, so its button can stay under the list.
         <CouchGame ask={couch} onLeave={() => setCouch(null)} />
       ) : (
         <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
-          {id ? <Room key={id} id={id} onNew={() => setId(null)} onOpen={setId} /> : <ImpostorStart onCouch={(ask) => setCouch(ask ?? {})} />}
+          <HeaderBackScope value={hold}>
+            {id ? <Room key={id} id={id} onNew={() => setId(null)} onOpen={setId} /> : <ImpostorStart onCouch={(ask) => setCouch(ask ?? {})} />}
+          </HeaderBackScope>
         </ScrollView>
       )}
     </GradientBackground>
@@ -90,7 +94,7 @@ function Room({ id, onNew, onOpen }: { id: string; onNew: () => void; onOpen: (i
       room={room}
       onNew={onNew}
       onOpen={onOpen}
-      newLabel={t('games.impostor.name')}
+      newLabel={t('games.newGame')}
       lobbyNote={(v) => <LobbyNote dialect={v.dialect} settings={v.settings as LobbySettings} />}
       playing={(v) => <ImpostorBoardView view={v} skew={room.skew} move={room.move} />}
       ending={(v) => <ImpostorReveal view={v} />}

@@ -128,7 +128,7 @@ describe('the code boxes', () => {
 
 describe('a code that does not get you in', () => {
   const cases: Array<[string, () => Response | Promise<never>, string]> = [
-    ['nobody is using', () => refused(404, 'GAME_NOT_FOUND'), 'This code doesn’t open a game you can join. Check it, or ask the host for a new one.'],
+    ['nobody is using', () => refused(404, 'GAME_NOT_FOUND'), 'This code doesn’t open a game you can join. Some games are just for the host’s friends, so check with the host.'],
     ['is for a full game', () => refused(409, 'GAME_FULL'), 'This game is full.'],
     ['is for a game that has started', () => refused(409, 'GAME_STARTED'), 'This game has already started.'],
     ['was tried too often', () => refused(429, 'RATE_LIMITED'), 'Too many tries. Wait a minute and try again.'],

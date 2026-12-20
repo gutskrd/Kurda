@@ -3,6 +3,8 @@
  * and false when back would have left the screen. Wired with `vi.mock('…/navigation/hardwareBack', () =>
  * import('…/navigation/testing/hardwareBack'))`.
  */
+import { useHoldHeaderBack } from '../headerBack';
+
 let current: (() => void) | null = null;
 let swipeOff = false;
 
@@ -14,6 +16,7 @@ export function useHardwareBack(onBack: (() => void) | null): void {
 export function useGameBack(onBack: (() => void) | null): void {
   current = onBack;
   swipeOff = onBack !== null;
+  useHoldHeaderBack(onBack);
 }
 
 /** Whether the screen has the iOS swipe from the edge turned off. */

@@ -600,7 +600,7 @@ const styles = StyleSheet.create({
   // Two across, not three: labels like PEYV/XULEK or Wörter/Minute collide three to a phone's width.
   figure: { width: '50%', alignItems: 'center' },
   figureValue: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold },
-  figureLabel: { fontSize: typography.sizes.text, textTransform: 'uppercase', letterSpacing: 0.5, marginTop: 2 },
+  figureLabel: { fontSize: typography.sizes.text, textTransform: 'uppercase', letterSpacing: 0.5, marginTop: 2, textAlign: 'center' },
   accents: { fontSize: typography.sizes.text, textAlign: 'center', marginTop: spacing.sm },
   nudge: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, borderRadius: radii.lg, padding: spacing.md },
   nudgeText: { flex: 1, gap: spacing.xs },

@@ -227,7 +227,6 @@ describe('WordleBattleScreen', () => {
       expect(navigation.goBack).toHaveBeenCalledTimes(1);
     });
 
-    // Android's back mid-race asks; the header's back still just goes, as it always has.
     it('asks before Android’s back leaves a race under way', async () => {
       testAuth.client = fakeClient({ 'GET /wordle/battles/b1': ok(lobby({ status: 'active', code: null })) });
       const alert = answerAlerts('destructive');
@@ -240,6 +239,20 @@ describe('WordleBattleScreen', () => {
       expect(onExit).toHaveBeenCalledTimes(1);
       // And the iOS edge swipe cannot leave it without asking either.
       expect(swipeHeld()).toBe(true);
+    });
+
+    it('asks before the header’s Back leaves a race under way, and keeps the player in it when they stay', async () => {
+      testAuth.client = fakeClient({ 'GET /wordle/battles/b1': ok(lobby({ status: 'active', code: null })) });
+      const alert = answerAlerts('cancel');
+      const onExit = vi.fn();
+      renderWithProviders(<WordleBattleScreen id="b1" onExit={onExit} />);
+      await waitFor(() => expect(swipeHeld()).toBe(true));
+      fireEvent.click(screen.getByRole('button', { name: 'Back' }));
+      expect(alert.mock.calls[0]?.[0]).toBe('Leave this game?');
+      expect(onExit).not.toHaveBeenCalled();
+      alert.mockImplementation((_title, _body, buttons) => buttons?.find((b) => b.style === 'destructive')?.onPress?.());
+      fireEvent.click(screen.getByRole('button', { name: 'Back' }));
+      expect(onExit).toHaveBeenCalledTimes(1);
     });
   });
 

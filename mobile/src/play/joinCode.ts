@@ -20,7 +20,7 @@ export function spelledCode(code: string): string {
 
 /**
  * A join refusal in words that say what to do next. The server says only "no open game has this code" for every
- * game the person may not join, so this does too.
+ * game the person may not join, so this does too, naming the likeliest reason: a game for the host's friends.
  */
 export function joinCodeError(error: ApiError, t: Translate): string {
   // Ten tries a minute; a seconds countdown would only invite counting down.

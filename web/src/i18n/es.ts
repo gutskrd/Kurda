@@ -3404,7 +3404,7 @@ export const es: Catalogue = {
   'play.join.sheetBody': 'Escribe las seis letras y números que te dio tu amigo.',
   'play.join.go': 'Unirse',
   'play.join.invalid': 'Eso no parece un código. Un código tiene seis letras y números.',
-  'play.join.notFound': 'Este código no abre ninguna partida a la que puedas unirte. Revísalo o pide uno nuevo a quien la organiza.',
+  'play.join.notFound': 'Este código no abre ninguna partida a la que puedas unirte. Algunas partidas son solo para amigos de quien la organiza, así que pregúntale.',
   'play.join.tooMany': 'Demasiados intentos. Espera un minuto y vuelve a intentarlo.',
   'play.join.joined': '¡Ya estás dentro! Abriendo la partida…',
   'play.rematch.ask': 'Revancha',

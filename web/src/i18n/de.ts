@@ -3418,7 +3418,7 @@ export const de: Catalogue = {
   'play.join.sheetBody': 'Gib die sechs Buchstaben und Ziffern ein, die du von deinem Freund bekommen hast.',
   'play.join.go': 'Beitreten',
   'play.join.invalid': 'Das sieht nicht wie ein Code aus. Ein Code hat sechs Buchstaben und Ziffern.',
-  'play.join.notFound': 'Dieser Code öffnet kein Spiel, dem du beitreten kannst. Prüf ihn oder bitte den Gastgeber um einen neuen.',
+  'play.join.notFound': 'Dieser Code öffnet kein Spiel, dem du beitreten kannst. Manche Spiele sind nur für Freunde des Gastgebers, also frag beim Gastgeber nach.',
   'play.join.tooMany': 'Zu viele Versuche. Warte eine Minute und versuch es noch einmal.',
   'play.join.joined': 'Du bist dabei! Das Spiel öffnet sich…',
   'play.rematch.ask': 'Revanche',

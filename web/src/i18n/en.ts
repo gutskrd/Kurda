@@ -3510,7 +3510,7 @@ export const en = {
   'play.join.sheetBody': 'Type the six letters and numbers your friend gave you.',
   'play.join.go': 'Join',
   'play.join.invalid': 'That doesn’t look like a code. A code has six letters and numbers.',
-  'play.join.notFound': 'This code doesn’t open a game you can join. Check it, or ask the host for a new one.',
+  'play.join.notFound': 'This code doesn’t open a game you can join. Some games are just for the host’s friends, so check with the host.',
   'play.join.tooMany': 'Too many tries. Wait a minute and try again.',
   'play.join.joined': 'You’re in! Opening the game…',
   'play.rematch.ask': 'Rematch',

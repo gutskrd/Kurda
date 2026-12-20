@@ -287,7 +287,12 @@ export function WordleScreen({ onExit }: { onExit: () => void }): React.JSX.Elem
   const saving = useIntents<string, boolean>(
     async (id) => {
       const res = await client.post<{ saved: boolean }>(`/wordle/games/${id}/save`);
-      if (res.ok) setGame((g) => (g && g.id === id && g.word ? { ...g, word: { ...g.word, saved: true } } : g));
+      if (res.ok) {
+        const mark = (g: WordleGameView): WordleGameView => (g.id === id && g.word ? { ...g, word: { ...g.word, saved: true } } : g);
+        setGame((g) => (g ? mark(g) : g));
+        // Today's copy of the board too, so opening it again from the start still shows the word saved.
+        setToday((d) => ({ ...d, daily: d.daily.map(mark), practice: d.practice ? mark(d.practice) : null }));
+      }
       return res;
     },
     // A full vocabulary (limits/limitCopy.ts) or a network failure is shown under the button, which comes back to retry.
@@ -376,7 +381,8 @@ export function WordleScreen({ onExit }: { onExit: () => void }): React.JSX.Elem
                 difficulty={difficulty}
                 onDifficulty={setDifficulty}
                 onShare={shareResult}
-                dailyLabel={dailyLabel}
+                // On the day's own results the day's word is this board, so there is nothing to open.
+                dailyLabel={dailyHere?.id === game.id ? null : dailyLabel}
                 onDaily={() => start('daily')}
                 practiceLabel={practiceLabel}
                 onPractice={() => start('practice')}
@@ -422,8 +428,8 @@ function ResultPanel({
   difficulty: Difficulty;
   onDifficulty: (d: Difficulty) => void;
   onShare: () => void;
-  /** The day's word at the chosen difficulty: played, going on or not begun. */
-  dailyLabel: string;
+  /** The day's word at the chosen difficulty: played, going on or not begun; null when it is the board shown. */
+  dailyLabel: string | null;
   onDaily: () => void;
   /** Another word: a new practice word, or the one still being played. */
   practiceLabel: string;
@@ -480,7 +486,7 @@ function ResultPanel({
           {/* Another word is the main action, in the table's gold. The day's word and Share are the two quieter options, side by side at one height. */}
           <GoButton label={practiceLabel} icon="bolt" onPress={onPractice} style={styles.again} />
           <View style={[styles.resultActions, { flexDirection: dir.row }]}>
-            <ClayButton label={dailyLabel} icon="star" tone="neutral" onPress={onDaily} style={styles.half} />
+            {dailyLabel ? <ClayButton label={dailyLabel} icon="star" tone="neutral" onPress={onDaily} style={styles.half} /> : null}
             <ClayButton label={t('share.title')} icon="share" tone="neutral" onPress={onShare} style={styles.half} />
           </View>
         </View>

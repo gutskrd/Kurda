@@ -20,6 +20,8 @@ import { GamesView } from '../learn/GamesView';
 import { forgetLastLetterAvailability } from '../lastletter/availability';
 import { DetectiveScreen } from './DetectiveScreen';
 import { Portrait } from './detectiveRoom';
+import { PaletteScope } from '../theme/ThemeProvider';
+import { DARK } from '../theme/palette';
 
 patchReactNativeWeb({ reduceMotion: true });
 
@@ -229,6 +231,22 @@ describe('DetectiveScreen', () => {
     // No XP earned, none taken for hints, and no figure at all.
     expect(screen.queryByText(/\d+ XP/)).toBeNull();
     expect(screen.queryByText(/cost/)).toBeNull();
+  }, 20000);
+
+  it('writes the verdict in the paper’s ink when the app is dark, so it reads on the cream card', async () => {
+    testAuth.client = routes([stepDone]);
+    renderWithProviders(
+      <PaletteScope palettes={{ light: DARK, dark: DARK }} scheme="dark">
+        <DetectiveScreen onExit={() => undefined} />
+      </PaletteScope>,
+    );
+    await ready();
+    fireEvent.click(screen.getByRole('button', { name: 'Start' }));
+    const options = await screen.findByTestId('detective-options', {}, { timeout: 15000 });
+    fireEvent.click(within(options).getByRole('button', { name: 'Honey at night' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Check' }));
+    const verdict = await screen.findByText('Right on the first try!', {}, SLOW);
+    expect(getComputedStyle(verdict).color).toBe('rgb(42, 36, 30)');
   }, 20000);
 });
 

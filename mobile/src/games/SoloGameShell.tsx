@@ -133,6 +133,37 @@ export function Stones({ states, here, tone, night = false }: { states: readonly
   );
 }
 
+/** The verdict panel; it reads the theme where it is drawn, so a round that sets its own palette (the detective's paper) colours it. */
+function SoloFeedback({ verdict, why, correct, done, next, onNext, busy }: {
+  verdict: string;
+  why: string | null;
+  correct: boolean;
+  done: boolean;
+  next: string | null;
+  onNext: () => void;
+  busy: boolean;
+}): React.JSX.Element {
+  const { colors } = useTheme();
+  const { t } = useI18n();
+  const dir = useDirection();
+  const text = [dir.text, { color: colors.textPrimary }];
+  return (
+    <View accessibilityLiveRegion="polite" style={[styles.feedback, { backgroundColor: correct ? colors.successFill : done ? colors.dangerFill : colors.controlTrack }]}>
+      <View style={[styles.verdictRow, { flexDirection: dir.row }]}>
+        {correct ? <Icon name="check" size={18} color={colors.success} /> : null}
+        <Text style={[styles.verdict, ...text]}>{verdict}</Text>
+      </View>
+      {why ? (
+        <Text style={[...text, styles.why]}>
+          <Text style={styles.whyLabel}>{t('games.solo.why')} </Text>
+          {why}
+        </Text>
+      ) : null}
+      {next ? <TileButton label={next} onPress={onNext} busy={busy} /> : null}
+    </View>
+  );
+}
+
 export function SoloGameShell<Item, H, C, B = unknown>({
   game,
   dialect,
@@ -335,22 +366,15 @@ export function SoloGameShell<Item, H, C, B = unknown>({
           : t('games.solo.notYet')
       : null;
     const feedback = verdict ? (
-      <View
-        accessibilityLiveRegion="polite"
-        style={[styles.feedback, { backgroundColor: result?.correct ? colors.successFill : result?.done ? colors.dangerFill : colors.controlTrack }]}
-      >
-        <View style={[styles.verdictRow, { flexDirection: dir.row }]}>
-          {result?.correct ? <Icon name="check" size={18} color={colors.success} /> : null}
-          <Text style={[styles.verdict, ...text]}>{verdict}</Text>
-        </View>
-        {why ? (
-          <Text style={[...text, styles.why]}>
-            <Text style={styles.whyLabel}>{t('games.solo.why')} </Text>
-            {why}
-          </Text>
-        ) : null}
-        {result?.done ? <TileButton label={last ? t('games.solo.seeResults') : t('games.solo.next')} onPress={next} busy={busy} /> : null}
-      </View>
+      <SoloFeedback
+        verdict={verdict}
+        why={why}
+        correct={result?.correct ?? false}
+        done={result?.done ?? false}
+        next={result?.done ? (last ? t('games.solo.seeResults') : t('games.solo.next')) : null}
+        onNext={next}
+        busy={busy}
+      />
     ) : null;
     const round = { sessionId: session.id, board: session.board ?? null, item, index, total: session.items.length, state, result, busy, submit, begin: beginItem };
     const progress = t('games.solo.progress', { n: num(index + 1), total: num(session.items.length) });

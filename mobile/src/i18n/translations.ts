@@ -1706,6 +1706,7 @@ export type TranslationKey =
   | 'games.rhyme.reject.other'
   | 'games.rhyme.placeholder'
   | 'games.playAgain'
+  | 'games.newGame'
   | 'common.cancel'
   | 'common.delete'
   | 'common.cantUndo'

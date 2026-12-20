@@ -14,6 +14,7 @@ import { describeError } from '../api/errors';
 import { leftResults } from '../feedback/gameFinished';
 import { useI18n } from '../i18n/I18nContext';
 import { ScreenHeader } from '../navigation/ScreenHeader';
+import { HeaderBackScope, useHeaderBack } from '../navigation/headerBack';
 import { GameRoom, multiSeatName } from '../play/GameRoom';
 import { InviteSheet } from '../play/InviteSheet';
 import { JoinCodeCard } from '../play/JoinByCode';
@@ -44,9 +45,10 @@ export function LastLetterScreen({ id: initialId, onExit }: { id?: string; onExi
     if (initialId) setId(initialId);
   }, [initialId]);
   useEffect(() => () => leftResults(), [id]);
+  const { back, hold } = useHeaderBack(onExit);
   return (
     <GradientBackground>
-      <ScreenHeader title={t('games.lastLetter.name')} onBack={onExit} />
+      <ScreenHeader title={t('games.lastLetter.name')} onBack={back} />
       {/* The word field sits under the chain: iOS insets the scroller for the keyboard, Android gives up its height. */}
       <KeyboardAvoidingView style={styles.flex} behavior={KEYBOARD_ROOM} enabled={Platform.OS === 'android'}>
         <ScrollView
@@ -55,7 +57,9 @@ export function LastLetterScreen({ id: initialId, onExit }: { id?: string; onExi
           keyboardShouldPersistTaps="handled"
           automaticallyAdjustKeyboardInsets={Platform.OS === 'ios'}
         >
-          {id ? <LastLetterRoom key={id} id={id} onNew={() => setId(null)} onOpen={setId} /> : <Start onEnter={setId} onExit={onExit} />}
+          <HeaderBackScope value={hold}>
+            {id ? <LastLetterRoom key={id} id={id} onNew={() => setId(null)} onOpen={setId} /> : <Start onEnter={setId} onExit={onExit} />}
+          </HeaderBackScope>
         </ScrollView>
       </KeyboardAvoidingView>
     </GradientBackground>
@@ -172,7 +176,7 @@ export function LastLetterRoom({ id, onNew, onOpen, child = false }: { id: strin
       onNew={onNew}
       onOpen={onOpen}
       child={child}
-      newLabel={child ? t('child.codeGames.another') : t('games.lastLetter.name')}
+      newLabel={child ? t('child.codeGames.another') : t('games.newGame')}
       lobbyNote={(v) => {
         const s = v.settings as { turnSeconds?: number };
         return (

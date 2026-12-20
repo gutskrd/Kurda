@@ -2,6 +2,9 @@ import type pg from 'pg';
 import { type GameAccess, type InviteSummary, type LobbyCard } from '@kurda/shared';
 import { pickRhymePrompt, recentRhymePrompts } from './rhyme-prompt.js';
 import { XpService } from '../xp/service.js';
+import { StreakService } from '../streaks/service.js';
+import { DailyGoalService } from '../goals/service.js';
+import { countGameDay, type GameDayDeps } from '../streaks/game-day.js';
 import { WalletService } from '../wallet/service.js';
 import { payOnlineWinSafely } from '../earn/wins.js';
 import type { PublicUrl } from '../cosmetics/access.js';
@@ -141,6 +144,8 @@ interface PlayerRow extends SeatRow {
 
 export interface RhymeMatchDeps {
   xp?: XpService;
+  /** where a played match counts each player's day */
+  gameDay?: GameDayDeps;
   now?: () => Date;
   /**
    * Called after every committed change (the play module's `play_changed`); `also` is someone just removed, and `card:
@@ -161,12 +166,14 @@ export interface RhymeMatchDeps {
  */
 export class RhymeMatchService {
   private readonly xp: XpService;
+  private readonly gameDay: GameDayDeps;
   private readonly now: () => Date;
   private readonly onChange: (matchId: string, opts?: LobbyChange) => void;
   private readonly publicUrl: PublicUrl;
 
   constructor(private readonly pool: pg.Pool, deps: RhymeMatchDeps = {}) {
     this.xp = deps.xp ?? new XpService(pool);
+    this.gameDay = deps.gameDay ?? { streaks: new StreakService(pool), goals: new DailyGoalService(pool) };
     this.now = deps.now ?? (() => new Date());
     this.onChange = deps.onChange ?? (() => undefined);
     this.publicUrl = deps.publicUrl ?? (() => null);
@@ -706,9 +713,10 @@ export class RhymeMatchService {
         WHERE p.match_id = $1 AND p.user_id = v.user_id`,
       [matchId, placed.map((x) => x.userId), placed.map((x) => x.xp)],
     );
-    // a match two people played pays its winner Zêr too (earn/wins.ts)
+    // a match two people played pays its winner Zêr too (earn/wins.ts), and counts the day for everyone who played it
     if (played) {
       const players = ranked.filter((r) => rhymed.has(r.userId)).map((r) => ({ userId: r.userId, place: r.rank }));
+      await countGameDay(this.gameDay, client, players.map((p) => p.userId), now);
       await payOnlineWinSafely(client, new WalletService(this.pool), { ref: `rhyme-match:${matchId}`, players }, undefined, now);
     }
     await client.query(`UPDATE rhyme_matches SET status = 'finished', finished_at = $2, updated_at = $2 WHERE id = $1`, [matchId, now]);

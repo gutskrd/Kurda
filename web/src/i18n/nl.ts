@@ -3406,7 +3406,7 @@ export const nl: Catalogue = {
   'play.join.sheetBody': 'Typ de zes letters en cijfers die je van je vriend kreeg.',
   'play.join.go': 'Meedoen',
   'play.join.invalid': 'Dat lijkt geen code. Een code heeft zes letters en cijfers.',
-  'play.join.notFound': 'Deze code opent geen spel waar je aan mee kunt doen. Controleer hem, of vraag de host om een nieuwe.',
+  'play.join.notFound': 'Deze code opent geen spel waar je aan mee kunt doen. Sommige spellen zijn alleen voor vrienden van de host, dus vraag het de host.',
   'play.join.tooMany': 'Te veel pogingen. Wacht een minuut en probeer het opnieuw.',
   'play.join.joined': 'Je doet mee! Het spel wordt geopend…',
   'play.rematch.ask': 'Revanche',
