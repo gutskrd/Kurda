@@ -26,7 +26,9 @@ import { dialectNameKey } from '../../i18n/dialectName';
 import type { TranslationKey } from '../../i18n/translations';
 import { deviceStore } from '../../keyboard/deviceStore';
 import { useCourseDialect } from '../../learn/courseDialect';
+import { useHardwareBack } from '../../navigation/hardwareBack';
 import { ScreenHeader } from '../../navigation/ScreenHeader';
+import { askLeaveGame } from '../../play/backOut';
 import { ErrorRetry } from '../../theme/glass';
 import { Loading } from '../../theme/Loading';
 import { useTheme } from '../../theme/ThemeProvider';
@@ -60,6 +62,8 @@ export function FlightScreen({ onExit }: { onExit: () => void }): React.JSX.Elem
   // The page has its config and draws the flight; until then the screen's own loading covers it.
   const [flying, setFlying] = useState(false);
   const [broken, setBroken] = useState(false);
+  // Between the page's start and finish of a run: Android's back then asks first, as every other game's does.
+  const [inRun, setInRun] = useState(false);
   // Bumped to load the page afresh after it failed.
   const [loads, setLoads] = useState(0);
   const pageReady = useRef(false);
@@ -133,12 +137,14 @@ export function FlightScreen({ onExit }: { onExit: () => void }): React.JSX.Elem
   const retry = (): void => {
     pageReady.current = false;
     setFlying(false);
+    setInRun(false);
     setBroken(false);
     setLoads((n) => n + 1);
     if (!availability) reload();
   };
 
   const unreachable = broken || (failed && !availability);
+  useHardwareBack(flying && inRun && !unreachable ? () => askLeaveGame(t, onExit) : null);
 
   return (
     <View style={[styles.screen, { backgroundColor: colors.background }]} testID="flight">
@@ -166,6 +172,7 @@ export function FlightScreen({ onExit }: { onExit: () => void }): React.JSX.Elem
             const message = readFlightToHost(event.nativeEvent.data);
             if (!message) return;
             if (message.type === 'ready') pageReady.current = true;
+            if (message.type === 'start' || message.type === 'finish') setInRun(message.type === 'start');
             void answerPage(message, host.current).then((reply) => {
               if (reply) send(reply);
             });

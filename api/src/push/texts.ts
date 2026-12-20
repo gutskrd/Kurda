@@ -62,6 +62,8 @@ export const PUSH_LINES = [
   'messageGroupGame',
   'messageDirectGift',
   'messageDirectGame',
+  'messageGroupHidden',
+  'messageDirectHidden',
   'gardenWatered',
   'gardenWord',
   'togetherAsked',
@@ -96,6 +98,8 @@ export interface PushReader {
   userId: string;
   locale?: string | null;
   timeZone?: string | null;
+  /** Under 18 or of unknown age: a message push names its writer and keeps the words for the chat. */
+  minor?: boolean;
 }
 
 /** The language of a reader's pushes: their app language, a browser tag's language, or else English. */
@@ -274,13 +278,16 @@ function sayWhat(data: Readonly<Record<string, string>>, reader: PushReader, dat
       return say('badgeOne', { badge: dating.lang.badges?.[def.key] ?? def.nameKu });
     }
 
-    // A message's own words are never translated, so only a gift or a game card, which has none, is worded here.
+    // A message's own words are never translated, so only a gift or a game card, which has none, is worded here. A
+    // young reader's lock screen shows who wrote, not what: anyone holding the phone could read it.
     case 'group_message':
       if (data.what === 'gift') return say('messageGroupGift', { group, name: named(data.fromName) });
-      return data.what === 'game' ? say('messageGroupGame', { group, name: named(data.fromName) }) : null;
+      if (data.what === 'game') return say('messageGroupGame', { group, name: named(data.fromName) });
+      return reader.minor ? say('messageGroupHidden', { group, name: named(data.fromName) }) : null;
     case 'dm':
       if (data.what === 'gift') return say('messageDirectGift', { name: named(data.fromName) });
-      return data.what === 'game' ? say('messageDirectGame', { name: named(data.fromName) }) : null;
+      if (data.what === 'game') return say('messageDirectGame', { name: named(data.fromName) });
+      return reader.minor ? say('messageDirectHidden', { name: named(data.fromName) }) : null;
 
     case 'garden_visit':
       if (data.what === 'watered') return say('gardenWatered', { name: named(data.fromName) });

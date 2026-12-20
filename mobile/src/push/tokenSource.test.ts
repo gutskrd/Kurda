@@ -21,6 +21,7 @@ vi.mock('expo-notifications', () => ({
   getExpoPushTokenAsync: phone.token,
   setNotificationChannelAsync: phone.channel,
   AndroidImportance: { DEFAULT: 3 },
+  AndroidNotificationVisibility: { PRIVATE: 2 },
 }));
 vi.mock('expo-constants', () => ({
   default: {
@@ -56,10 +57,12 @@ describe('getPushToken', () => {
     expect(phone.token).not.toHaveBeenCalled();
   });
 
-  it('names the Android channel on the way, for a phone allowed in its own settings', async () => {
+  it('names the Android channels on the way, for a phone allowed in its own settings', async () => {
     phone.os = 'android';
-    expect(await getPushToken('Notifications')).toEqual({ token: 'ExponentPushToken[abc123]', platform: 'android' });
+    expect(await getPushToken({ all: 'Notifications', messages: 'Messages' })).toEqual({ token: 'ExponentPushToken[abc123]', platform: 'android' });
     expect(phone.channel).toHaveBeenCalledWith('default', { name: 'Notifications', importance: 3 });
+    // messages keep their words off a locked screen
+    expect(phone.channel).toHaveBeenCalledWith('messages', { name: 'Messages', importance: 3, lockscreenVisibility: 2 });
   });
 
   it('is null where there is no token to be had: the web, no project id, or a token that will not come', async () => {

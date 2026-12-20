@@ -57,8 +57,10 @@ const RETRY_DELAY_MS = 1_000;
 /** A request that has not answered by now is treated like a dropped connection. */
 const REQUEST_TIMEOUT_MS = 15_000;
 
-/** The Android channel the app creates before it asks for permission (mobile/src/push/device.ts). */
+/** The Android channels the app creates before it asks for permission (mobile/src/push/device.ts). */
 const ANDROID_CHANNEL_ID = 'default';
+/** Messages land apart, in a channel hidden on a locked screen. */
+const ANDROID_MESSAGES_CHANNEL_ID = 'messages';
 
 interface ExpoMessage {
   to: string;
@@ -208,7 +210,7 @@ function toExpoMessage(m: PushMessage): ExpoMessage {
     ...(m.data ? { data: m.data } : {}),
     // the phone's own sound, never one of ours
     sound: 'default',
-    ...(m.platform === 'android' ? { channelId: ANDROID_CHANNEL_ID } : {}),
+    ...(m.platform === 'android' ? { channelId: m.data?.category === 'messages' ? ANDROID_MESSAGES_CHANNEL_ID : ANDROID_CHANNEL_ID } : {}),
     ...(m.ttlSeconds !== undefined ? { ttl: m.ttlSeconds } : {}),
   };
 }

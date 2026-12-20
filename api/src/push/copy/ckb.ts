@@ -90,6 +90,8 @@ export const ckb: PushLanguage = {
     messageGroupGame: { title: '{group}', body: '{name} هەمووتانی بۆ یاری بانگهێشت کرد 🎮' },
     messageDirectGift: { title: '{name}', body: 'دیارییەکی بۆ ناردیت 🎁' },
     messageDirectGame: { title: '{name}', body: 'بانگهێشتی کردیت بۆ یاری 🎮' },
+    messageGroupHidden: { title: '{group}', body: '{name} نامەیەکی نارد' },
+    messageDirectHidden: { title: '{name}', body: 'نامەیەکی بۆ ناردیت' },
     gardenWatered: { title: 'یارمەتی لە باخچەکەتدا', body: '{name} هات و باخچەکەتی ئاو دا.' },
     gardenWord: { title: 'سەردانێک بۆ باخچەکەت', body: '{name} سەردانی باخچەکەتی کرد و قسەیەکی خۆشی بۆت جێهێشت.' },
     togetherAsked: { title: 'پێکەوە فێربن', body: '{name} داوای لێکردیت ئەم هەفتەیە پێکەوە فێربن.' },

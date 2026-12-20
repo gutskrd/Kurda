@@ -1,4 +1,5 @@
 import { Linking, StyleSheet } from 'react-native';
+import { useAuth } from '../auth/AuthContext';
 import { Text } from '../theme/Text';
 import { spacing, typography } from '../theme/tokens';
 import { useTheme } from '../theme/ThemeProvider';
@@ -19,14 +20,19 @@ const LICENCE_NAME = 'CC BY-SA 4.0';
 export function SourceLine() {
   const { colors } = useTheme();
   const { t } = useI18n();
+  const { isChild } = useAuth();
   const parts = t('dictionary.source').split(/(\{source\}|\{licence\})/);
 
-  const link = (url: string, label: string, key: number) => (
-    // The role lets a screen reader reach a link inside a sentence; without it only the whole line is read.
-    <Text key={key} accessibilityRole="link" style={{ color: colors.primary }} onPress={() => void Linking.openURL(url)}>
-      {label}
-    </Text>
-  );
+  const link = (url: string, label: string, key: number) =>
+    // A child in child mode is never sent out of the app, so the names stand as plain words.
+    isChild ? (
+      <Text key={key}>{label}</Text>
+    ) : (
+      // The role lets a screen reader reach a link inside a sentence; without it only the whole line is read.
+      <Text key={key} accessibilityRole="link" style={{ color: colors.primary }} onPress={() => void Linking.openURL(url)}>
+        {label}
+      </Text>
+    );
 
   return (
     <Text style={[styles.line, { color: colors.textSecondary }]}>

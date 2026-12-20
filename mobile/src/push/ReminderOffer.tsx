@@ -82,8 +82,9 @@ export function ReminderOffer({ onDone, store = deviceStore }: { onDone: () => v
   const top = useScreenTopInset();
   const bottom = useScreenBottomInset(spacing.lg);
   const title = t('lesson.reminder.title');
-  // The Android channel is named in the reader's language before the phone asks (device.ts).
-  const channel = t('notifications.title');
+  // The Android channels are named in the reader's language before the phone asks (device.ts).
+  const allName = t('notifications.title');
+  const messagesName = t('notifications.pref.messages');
   const onward = useRef(onDone);
   onward.current = onDone;
   const noted = useRef(false);
@@ -118,8 +119,8 @@ export function ReminderOffer({ onDone, store = deviceStore }: { onDone: () => v
     }
     askedAt.current = Date.now();
     // Either way the answer is the phone's to keep; here it only ends the wait.
-    void requestPermission(channel).then(leave, leave);
-  }, [channel, leave]);
+    void requestPermission({ all: allName, messages: messagesName }).then(leave, leave);
+  }, [allName, messagesName, leave]);
 
   const reading = { writingDirection: dir.rtl ? 'rtl' : 'ltr' } as const;
   return (

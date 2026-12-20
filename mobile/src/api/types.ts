@@ -48,3 +48,45 @@ export class MemoryTokenStorage implements TokenStorage {
     this.tokens = null;
   }
 }
+
+/**
+ * Sign-outs the server has not yet heard, kept beside the tokens until it does (ApiClient `endSession`). A session
+ * signed out offline would otherwise stay open on the server, with its pushes still reaching this phone.
+ */
+export interface PendingLogouts {
+  list(): Promise<string[]>;
+  add(refreshToken: string): Promise<void>;
+  remove(refreshToken: string): Promise<void>;
+}
+
+/** The most sign-outs kept waiting; older ones end with their tokens' own lifetime. */
+export const PENDING_LOGOUTS_MAX = 5;
+
+/** Sign-outs waiting for the server, kept in a string the platform stores (keystore or localStorage). */
+export function pendingLogoutsIn(store: { get(): Promise<string | null>; set(value: string | null): Promise<void> }): PendingLogouts {
+  const read = async (): Promise<string[]> => {
+    try {
+      const list: unknown = JSON.parse((await store.get()) ?? '[]');
+      return Array.isArray(list) ? list.filter((t): t is string => typeof t === 'string') : [];
+    } catch {
+      return [];
+    }
+  };
+  return {
+    list: read,
+    add: async (token) => {
+      const next = [...(await read()).filter((t) => t !== token), token].slice(-PENDING_LOGOUTS_MAX);
+      await store.set(JSON.stringify(next));
+    },
+    remove: async (token) => {
+      const next = (await read()).filter((t) => t !== token);
+      await store.set(next.length > 0 ? JSON.stringify(next) : null);
+    },
+  };
+}
+
+/** In memory, for tests and development. */
+export function memoryPendingLogouts(): PendingLogouts {
+  let value: string | null = null;
+  return pendingLogoutsIn({ get: async () => value, set: async (next) => void (value = next) });
+}

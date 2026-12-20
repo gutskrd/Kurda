@@ -3,7 +3,8 @@ import { DARK, LIGHT } from '../../theme/palette';
 
 /**
  * What the native splash shows, so the launch screen can open on exactly the same picture and the hand-off does not
- * jump. app.json names the splash's colour and picture and a test keeps them in step with these. The splash-screen
+ * jump. app.json names the splash's colour and picture and a test keeps them in step with these; the native splash is
+ * dark in both modes, as the app opens dark until someone chooses otherwise. The splash-screen
  * config plugin draws the picture `imageWidth` points wide, centred, which is what `SPLASH_IMAGE_WIDTH` is.
  */
 

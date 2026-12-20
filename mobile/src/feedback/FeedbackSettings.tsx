@@ -1,10 +1,11 @@
 import { useState } from 'react';
-import { KeyboardAvoidingView, Linking, Modal, Platform, ScrollView, StyleSheet, View } from 'react-native';
+import { Linking, Modal, Platform, ScrollView, StyleSheet, View } from 'react-native';
 import { Pressable, ReachReset } from '../theme/Pressable';
 import { MIN_TOUCH_TARGET } from '../a11y/a11y';
 import { useModalSlide } from '../a11y/useReducedMotion';
 import { SettingsRow } from '../settings/list';
 import { Icon } from '../theme/Icon';
+import { SheetKeyboardRoom } from '../theme/SheetKeyboardRoom';
 import { spacing } from '../theme/tokens';
 import { useTheme } from '../theme/ThemeProvider';
 import { useI18n } from '../i18n/I18nContext';
@@ -45,10 +46,7 @@ export function FeedbackSettingsRows({
       <Modal visible={open} animationType={slide} presentationStyle="pageSheet" onRequestClose={() => setOpen(false)}>
         {/* A sheet of its own, not beside the settings' controls: their groups' caps stop here. */}
         <ReachReset>
-          <KeyboardAvoidingView
-            style={[styles.sheet, { backgroundColor: colors.background }]}
-            behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-          >
+          <SheetKeyboardRoom style={[styles.sheet, { backgroundColor: colors.background }]}>
             <View style={[styles.top, { flexDirection: dir.row, paddingTop: Platform.OS === 'ios' ? spacing.sm : topInset }]}>
               <Pressable
                 onPress={() => setOpen(false)}
@@ -65,7 +63,7 @@ export function FeedbackSettingsRows({
               {/* A fresh form every time it opens. */}
               {open ? <RatingBox source="settings" onClose={() => setOpen(false)} /> : null}
             </ScrollView>
-          </KeyboardAvoidingView>
+          </SheetKeyboardRoom>
         </ReachReset>
       </Modal>
     </>

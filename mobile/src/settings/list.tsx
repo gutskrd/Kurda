@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { Animated, ScrollView, StyleSheet, View, type AccessibilityRole } from 'react-native';
+import { Animated, StyleSheet, View, type AccessibilityRole } from 'react-native';
 import { Text, AnimatedText } from '../theme/Text';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Pressable } from '../theme/Pressable';
@@ -15,6 +15,7 @@ import { ScreenHeader } from '../navigation/ScreenHeader';
 import { useDirection } from '../reports/direction';
 import { GradientBackground } from '../theme/glass';
 import { Icon, type IconName } from '../theme/Icon';
+import { KeyboardScrollView } from '../theme/KeyboardScrollView';
 import { useTheme } from '../theme/ThemeProvider';
 import { ToggleRow } from '../theme/Toggle';
 import { layout, radii, spacing, typography } from '../theme/tokens';
@@ -409,9 +410,9 @@ export function SettingsPage({
     <GradientBackground>
       {/* Never the corner's search: Settings has its own, and a second would lead away mid-change. */}
       <ScreenHeader title={title} onBack={onExit} right={right} browse={false} />
-      <ScrollView contentContainerStyle={{ paddingBottom: bottom }} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
+      <KeyboardScrollView contentContainerStyle={{ paddingBottom: bottom }} showsVerticalScrollIndicator={false}>
         {children}
-      </ScrollView>
+      </KeyboardScrollView>
       {overlay}
     </GradientBackground>
   );

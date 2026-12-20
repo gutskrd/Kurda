@@ -21,14 +21,14 @@ export function PushRegistration(): null {
   const childQuiet = user?.kind === 'child' && user.child?.remindersAllowed !== true;
   const { t } = useI18n();
   // Read when a token is fetched, so a language change renames the Android channel next time without re-registering.
-  const channelName = useRef(t('notifications.title'));
-  channelName.current = t('notifications.title');
+  const channelNames = useRef({ all: t('notifications.title'), messages: t('notifications.pref.messages') });
+  channelNames.current = { all: t('notifications.title'), messages: t('notifications.pref.messages') };
 
   useEffect(() => {
     if (status !== 'signedIn' || isGuest || childQuiet) return;
     let active = true;
     const sync = () => {
-      void getPushToken(channelName.current).then((device) => {
+      void getPushToken(channelNames.current).then((device) => {
         // The same token again needs no second registration this session.
         if (!active || !device || device.token === registeredPushToken()) return;
         rememberPushToken(device.token);

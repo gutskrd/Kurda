@@ -283,10 +283,10 @@ describe('the native splash', () => {
     expect(SPLASH_BACKGROUND).toEqual({ light: LIGHT.gradient[0], dark: DARK.gradient[0] });
   });
 
-  it('is set to the launch screen’s colours in app.json, on both platforms, with the same picture', () => {
+  it('is set to the launch screen’s dark colour in app.json, on both platforms and in both modes, with the same picture', () => {
     const { splash, ios, android } = config.expo;
-    for (const light of [splash, ios.splash, android.splash]) expect(light.backgroundColor).toBe(SPLASH_BACKGROUND.light);
-    for (const dark of [ios.splash.dark, android.splash.dark]) expect(dark.backgroundColor).toBe(SPLASH_BACKGROUND.dark);
+    // The app opens dark unless asked otherwise, so a phone in light mode must not flash a light splash before it.
+    for (const each of [splash, ios.splash, android.splash, ios.splash.dark, android.splash.dark]) expect(each.backgroundColor).toBe(SPLASH_BACKGROUND.dark);
     for (const each of [splash, ios.splash, android.splash, ios.splash.dark, android.splash.dark]) expect(each.image).toBe(splash.image);
   });
 

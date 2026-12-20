@@ -45,6 +45,17 @@ describe('the players’ names', () => {
     expect(box(1).value).toBe('Azad');
   });
 
+  it('moves to the box below on the keyboard’s Next, and the last box’s key is Done', () => {
+    renderWithProviders(<Room start={['', '', '']} />);
+    box(1).focus();
+    fireEvent.keyDown(box(1), { key: 'Enter', nativeEvent: { key: 'Enter' } });
+    expect(document.activeElement).toBe(box(2));
+    fireEvent.keyDown(box(2), { key: 'Enter', nativeEvent: { key: 'Enter' } });
+    expect(document.activeElement).toBe(box(3));
+    expect(box(3).getAttribute('enterkeyhint')).toBe('done');
+    expect(box(1).getAttribute('enterkeyhint')).toBe('next');
+  });
+
   it('adds up to the most players and removes down to the fewest', () => {
     const seen = vi.fn();
     renderWithProviders(<Room start={['', '', '']} onNames={seen} />);

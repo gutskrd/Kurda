@@ -14,7 +14,7 @@ import { Pressable } from '../theme/Pressable';
 import { useTheme } from '../theme/ThemeProvider';
 import { radii, spacing, typography } from '../theme/tokens';
 import { collectionName, textIn } from './labels';
-import { openableSourceUrl } from './sourceLink';
+import { useOpenableSourceUrl } from './sourceLink';
 import { dialectNameKey } from '../i18n/dialectName';
 
 /**
@@ -118,6 +118,7 @@ export function SourcesList({ sources }: { sources: readonly LoreSource[] }): Re
   const { t } = useI18n();
   const { colors } = useTheme();
   const dir = useDirection();
+  const openableSourceUrl = useOpenableSourceUrl();
   if (sources.length === 0) return null;
   return (
     <Section label={t('lore.sources')}>

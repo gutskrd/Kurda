@@ -64,6 +64,16 @@ describe('ExpoPushProvider', () => {
     ]);
   });
 
+  it('puts a message in the Android channel kept off a locked screen', async () => {
+    const fetch = okFetch();
+    await new ExpoPushProvider({ fetch, sleep: noWait }).send([
+      msg(1, 'android', { data: { kind: 'dm', category: 'messages' } }),
+      msg(2, 'ios', { data: { kind: 'dm', category: 'messages' } }),
+    ]);
+    const sent = JSON.parse(String(fetch.mock.calls[0]![1]?.body)) as { channelId?: string }[];
+    expect(sent.map((m) => m.channelId)).toEqual(['messages', undefined]);
+  });
+
   it('sends the access token as a bearer token when one is configured', async () => {
     const fetch = okFetch();
     await new ExpoPushProvider({ fetch, accessToken: 'expo-secret' }).send([msg(1)]);

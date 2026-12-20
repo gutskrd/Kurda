@@ -2,7 +2,7 @@ import Constants from 'expo-constants';
 import * as Notifications from 'expo-notifications';
 import { Platform } from 'react-native';
 import type { DevicePush, PushPlatform } from './pushClient';
-import { ensureChannel, readPermission } from './device';
+import { ensureChannel, readPermission, type ChannelNames } from './device';
 
 /** This device's platform, or null on web (no push tokens there). */
 export function devicePlatform(): PushPlatform | null {
@@ -23,7 +23,7 @@ export function easProjectId(): string | null {
  * notifications are not allowed, and wherever no token can be had (a simulator, no connection, an Android build
  * without its push configuration). Never asks for permission (see permission.ts).
  */
-export async function getPushToken(channelName?: string): Promise<DevicePush | null> {
+export async function getPushToken(channels?: ChannelNames): Promise<DevicePush | null> {
   const platform = devicePlatform();
   if (!platform) return null;
   const permission = await readPermission();
@@ -32,7 +32,7 @@ export async function getPushToken(channelName?: string): Promise<DevicePush | n
   if (!projectId) return null;
   // Allowed in the phone's settings rather than through the app: the channel may not exist yet, and its name is
   // what the phone's settings show.
-  if (channelName) await ensureChannel(channelName);
+  if (channels) await ensureChannel(channels);
   try {
     const { data } = await Notifications.getExpoPushTokenAsync({ projectId });
     return data ? { token: data, platform } : null;

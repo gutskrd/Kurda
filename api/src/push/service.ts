@@ -112,7 +112,7 @@ export class PushService {
     }
     if (muted) return { sent: 0, pruned: 0, suppressed: true };
 
-    const { devices, locale, timeZone } = await this.tokens.recipient(userId);
+    const { devices, locale, timeZone, minor } = await this.tokens.recipient(userId);
     if (devices.length === 0) return { sent: 0, pruned: 0 };
     // counted only once it would reach a phone, so a push nobody could receive takes no place in the day's few
     if (this.cap && NUDGE_CATEGORIES.has(notification.category) && !(await this.cap.take(userId, localDay(new Date(), timeZone ?? 'UTC')))) {
@@ -120,7 +120,7 @@ export class PushService {
     }
 
     // Worded at sending in the reader's current language (texts.ts); the notice keeps its English for the list, which the apps word themselves.
-    const { title, body } = pushText(notification, { userId, locale, timeZone }) ?? notification;
+    const { title, body } = pushText(notification, { userId, locale, timeZone, minor }) ?? notification;
     // The category rides along so the app can open something sensible for data naming no screen (a streak reminder opens lessons).
     const data = { ...notification.data, category: notification.category };
     const ttlSeconds = FRESH_FOR[notification.category];

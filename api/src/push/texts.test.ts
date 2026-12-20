@@ -274,4 +274,15 @@ describe('pushText for messages', () => {
       expect(pushText(direct('text'), { userId: someone, locale }), locale).toBeNull();
     }
   });
+
+  it('keeps a message’s words off a young reader’s lock screen and names only who wrote', () => {
+    expect(pushText(direct('text'), { userId: someone, locale: 'en', minor: true })).toEqual({ title: 'Rojda', body: 'Sent you a message' });
+    expect(pushText(inGroup('thanks'), { userId: someone, locale: 'ku', minor: true })).toEqual({ title: 'Koma Newrozê', body: 'Rojda peyamek şand' });
+    for (const locale of APP_LOCALE_CODES) {
+      const said = pushText(direct('text'), { userId: someone, locale, minor: true });
+      expect(said?.body, locale).not.toContain('Silav');
+    }
+    // a gift or a game reads the same at every age
+    expect(pushText(direct('gift'), { userId: someone, locale: 'en', minor: true })?.body).toBe('Sent you a gift 🎁');
+  });
 });

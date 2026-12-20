@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
-import { useColorScheme } from 'react-native';
+import { Appearance, Platform, useColorScheme } from 'react-native';
 import { DEFAULT_PREFERENCE, normalizePreference, resolveScheme, type ColorScheme, type ThemePreference } from './appearance';
 import { useIncreasedContrast } from '../a11y/useIncreasedContrast';
 import { heightened } from './heightened';
@@ -42,6 +42,17 @@ export function ThemeProvider({ children }: { children: ReactNode }): React.JSX.
       active = false;
     };
   }, []);
+
+  // The phone's own pieces drawn over the app (keyboard, alerts, action sheets, Android's bars) follow the app's choice
+  // rather than the phone's, so a dark app never opens a white keyboard.
+  useEffect(() => {
+    if (Platform.OS === 'web') return;
+    try {
+      Appearance.setColorScheme?.(preference === 'system' ? 'unspecified' : preference);
+    } catch {
+      // An older system without the setting keeps its own look.
+    }
+  }, [preference]);
 
   const setPreference = useCallback((p: ThemePreference) => {
     setPref(p);

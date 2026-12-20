@@ -12,13 +12,15 @@ import {
 } from '@kurda/shared';
 import { suspendedDetails } from '../reports/suspension';
 import { GUEST_ACCOUNT_CODE } from './errors';
-import type { ApiError, ApiResult, TokenPair, TokenStorage } from './types';
+import type { ApiError, ApiResult, PendingLogouts, TokenPair, TokenStorage } from './types';
 
 type FetchLike = (url: string, init: RequestInit) => Promise<Response>;
 
 export interface ApiClientOptions {
   baseUrl: string;
   storage: TokenStorage;
+  /** Where a sign-out the server has not heard waits to be sent again (`sendPendingLogouts`). */
+  pendingLogouts?: PendingLogouts;
   /** Called when the session is unrecoverable (refresh failed). */
   onLogout: () => void;
   /**
@@ -171,6 +173,7 @@ export class ApiClient {
   private readonly idGenerator: () => string;
   private readonly timeoutMs: number;
   private refreshInFlight: Promise<Refresh> | null = null;
+  private pendingSend: Promise<void> | null = null;
   private readonly early = new Map<string, Early>();
 
   constructor(private readonly opts: ApiClientOptions) {
@@ -330,17 +333,41 @@ export class ApiClient {
 
   /**
    * Sign out on the server, revoking the stored refresh token's session so copies stop working. Resolves once the
-   * token is read, without waiting on the network, and never throws: signing out locally must not depend on the
-   * API.
+   * token is put aside, without waiting on the network, and never throws: signing out locally must not depend on the
+   * API. Until the server has answered, the token waits in `pendingLogouts` to be sent again.
    */
   async endSession(): Promise<void> {
     const tokens = await this.opts.storage.get();
     if (!tokens) return;
-    void this.timedFetch(`${this.opts.baseUrl}/auth/logout`, {
-      method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ refreshToken: tokens.refreshToken }),
-    }).catch(() => undefined);
+    await this.opts.pendingLogouts?.add(tokens.refreshToken).catch(() => undefined);
+    void this.sendLogout(tokens.refreshToken);
+  }
+
+  /** Send again every sign-out the server has not heard: as the app starts, and when the phone is back online. */
+  sendPendingLogouts(): Promise<void> {
+    this.pendingSend ??= (async () => {
+      const waiting = (await this.opts.pendingLogouts?.list().catch(() => [])) ?? [];
+      for (const token of waiting) await this.sendLogout(token);
+    })().finally(() => {
+      this.pendingSend = null;
+    });
+    return this.pendingSend;
+  }
+
+  /** One sign-out; once the server has answered it, it stops waiting. */
+  private async sendLogout(refreshToken: string): Promise<void> {
+    try {
+      const res = await this.timedFetch(`${this.opts.baseUrl}/auth/logout`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ refreshToken }),
+      });
+      // Down, busy or asking for an update has not heard it; any other answer has, as it is the same whatever was sent.
+      if (res.status >= 500 || res.status === 429 || res.status === 426) return;
+    } catch {
+      return;
+    }
+    await this.opts.pendingLogouts?.remove(refreshToken).catch(() => undefined);
   }
 
   /** Single-flight: concurrent 401s wait on one refresh call. */

@@ -44,6 +44,7 @@ import { BURST } from '../theme/celebration';
 import { ConfettiBurst, GlowRing, useCelebration } from '../theme/CelebrationParts';
 import { ClayButton } from '../theme/glass';
 import { Icon } from '../theme/Icon';
+import { KeyboardScrollView } from '../theme/KeyboardScrollView';
 import { useTheme } from '../theme/ThemeProvider';
 import { radii, spacing, typography } from '../theme/tokens';
 import {
@@ -200,7 +201,7 @@ export function WhoAmICouch({
     return (
       <>
         {header}
-        <ScrollView style={styles.screen} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
+        <KeyboardScrollView style={styles.screen} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
           <Card style={styles.centered}>
             <Text accessibilityRole="header" style={[styles.heading, { color: colors.textPrimary }]}>
               {t('games.whoAmI.endConfirm.title')}
@@ -219,7 +220,7 @@ export function WhoAmICouch({
               style={styles.stretch}
             />
           </Card>
-        </ScrollView>
+        </KeyboardScrollView>
       </>
     );
   }

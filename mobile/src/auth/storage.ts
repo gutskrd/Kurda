@@ -1,11 +1,12 @@
 import { Platform } from 'react-native';
 import * as SecureStore from 'expo-secure-store';
-import type { TokenPair, TokenStorage } from '../api/types';
+import { pendingLogoutsIn, type PendingLogouts, type TokenPair, type TokenStorage } from '../api/types';
 import { newDeviceId, type DeviceIdStore } from './deviceId';
 import { checkInstall, type InstallKeychain, type InstallLocalStore } from './install';
 
 const KEY = 'kurda_tokens_v1';
 const DEVICE_KEY = 'kurda_device_id_v1';
+const PENDING_LOGOUT_KEY = 'kurda_pending_logout_v1';
 
 // Loaded lazily, as onboarding/storage.ts does: the web bundle must never evaluate the native module, whose web entry
 // throws on import.
@@ -89,6 +90,20 @@ export class WebTokenStorage implements TokenStorage {
 
 export function createTokenStorage(): TokenStorage {
   return Platform.OS === 'web' ? new WebTokenStorage() : new SecureTokenStorage();
+}
+
+/** Where sign-outs the server has not heard wait (api/types.ts): beside the tokens, in the keystore on a phone. */
+export function createPendingLogouts(): PendingLogouts {
+  if (Platform.OS === 'web') {
+    return pendingLogoutsIn({
+      get: async () => globalThis.localStorage?.getItem(PENDING_LOGOUT_KEY) ?? null,
+      set: async (value) => (value === null ? globalThis.localStorage?.removeItem(PENDING_LOGOUT_KEY) : globalThis.localStorage?.setItem(PENDING_LOGOUT_KEY, value)),
+    });
+  }
+  return pendingLogoutsIn({
+    get: () => SecureStore.getItemAsync(PENDING_LOGOUT_KEY),
+    set: (value) => (value === null ? SecureStore.deleteItemAsync(PENDING_LOGOUT_KEY) : SecureStore.setItemAsync(PENDING_LOGOUT_KEY, value)),
+  });
 }
 
 /**
