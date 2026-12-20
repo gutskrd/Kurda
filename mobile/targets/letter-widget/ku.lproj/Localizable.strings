@@ -2,7 +2,7 @@
 "name" = "Name";
 "description" = "Nameya herî nû ji hevalekî nameyan, an ya ku tu li vir dihêlî.";
 "sealed" = "Nameyek ji {name}";
-"empty" = "Hê name tune";
+"empty" = "Hîn name tune";
 "emptyMore" = "Gava hevalekî nameyan binivîse, name dê li vir xuya bibe.";
 "signedOut" = "Hevalo veke da ku nameyên xwe bibînî";
 "waiting" = "Nameyên te dê li vir xuya bibin";

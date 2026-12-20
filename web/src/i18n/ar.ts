@@ -2291,6 +2291,7 @@ export const ar: Catalogue = {
   'lesson.results.time': 'الوقت',
   'lesson.results.timeSpoken': 'الدقائق: {min}، الثواني: {sec}',
   'lesson.results.summary': '+{xp} XP. {accuracy} صحيحة من المحاولة الأولى ({correct} من {total}): {grade}. الوقت: {time}.',
+  'lesson.results.summaryUnscored': '+{xp} XP. تخطّيت كل التمارين، لذلك لا توجد نتيجة هذه المرة. الوقت: {time}.',
   'lesson.streak.freeze': '{done} من {per} جلسات حتى تجميدك التالي',
   'lesson.streak.freezeReadyOne': 'لديك تجميد محفوظ',
   'lesson.streak.freezeReady': 'التجميدات المحفوظة لديك: {count}',

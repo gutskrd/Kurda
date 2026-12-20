@@ -5,6 +5,7 @@ import {
   PATH_MASCOT,
   PATH_RETURN,
   UNIT_TONE_ORDER,
+  continues,
   jumpMistakesAllowed,
   jumpPassed,
   jumpPlan,
@@ -73,6 +74,18 @@ describe('lessonStates', () => {
   it('opens nothing in a skill that is not open yet, but keeps what was finished', () => {
     expect(lessonStates(skill('a', 'locked', 1, 2))).toEqual(['done', 'locked']);
     expect(lessonStates({ state: 'unlocked' })).toEqual([]);
+  });
+});
+
+describe('continues', () => {
+  it('continues a topic with a lesson finished, or whose next lesson was left part way', () => {
+    const fresh = skill('a', 'unlocked', 0, 2);
+    expect(continues({ lessonsDone: 0, launch: 'a-1', skill: fresh })).toBe(false);
+    expect(continues({ lessonsDone: 1, launch: 'a-2', skill: fresh })).toBe(true);
+    const left = { ...fresh, lessons: [{ ...lesson('a-1'), open: true }, lesson('a-2')] };
+    expect(continues({ lessonsDone: 0, launch: 'a-1', skill: left })).toBe(true);
+    // a lesson left part way elsewhere in the topic does not make this one a continue
+    expect(continues({ lessonsDone: 0, launch: 'a-2', skill: left })).toBe(false);
   });
 });
 

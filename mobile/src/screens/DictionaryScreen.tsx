@@ -212,7 +212,7 @@ export function DictionaryScreen({ onBack }: { onBack: () => void }) {
           placeholder={t('dictionary.searchPlaceholder')}
         />
 
-        {result?.fuzzy ? <Text style={[styles.banner, dir.text, { color: colors.textSecondary }]}>{t('dictionary.noExactMatch')}</Text> : null}
+        {result?.fuzzy && results.length > 0 ? <Text style={[styles.banner, dir.text, { color: colors.textSecondary }]}>{t('dictionary.noExactMatch')}</Text> : null}
 
         {!isEmpty && !settled && results.length === 0 ? <HitsSkeleton /> : null}
 

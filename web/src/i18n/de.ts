@@ -2308,6 +2308,7 @@ export const de: Catalogue = {
   'lesson.results.time': 'Zeit',
   'lesson.results.timeSpoken': '{min} Min. {sec} Sek.',
   'lesson.results.summary': '+{xp} XP. {accuracy} beim ersten Mal richtig ({correct} von {total}): {grade}. Zeit: {time}.',
+  'lesson.results.summaryUnscored': '+{xp} XP. Du hast jede Übung übersprungen, deshalb gibt es diesmal keine Wertung. Zeit: {time}.',
   'lesson.streak.freeze': '{done} von {per} Lerneinheiten bis zum nächsten Serienschutz',
   'lesson.streak.freezeReadyOne': 'Du hast einen Serienschutz in Reserve',
   'lesson.streak.freezeReady': 'Serienschutz in Reserve: {count}',

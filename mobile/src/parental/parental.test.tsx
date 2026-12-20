@@ -120,7 +120,7 @@ describe('a teen with no parent yet', () => {
     const field = screen.getByTestId('parent-code-input') as HTMLInputElement;
     const go = screen.getByTestId('parent-code-continue');
     // Faded until the code is whole, though a press still says why.
-    expect(getComputedStyle(go).opacity).toBe('0.5');
+    expect(getComputedStyle(go.firstElementChild!).opacity).toBe('0.5');
 
     fireEvent.change(field, { target: { value: 'abcd ' } });
     fireEvent.change(field, { target: { value: 'ABCD-HJKM' } });

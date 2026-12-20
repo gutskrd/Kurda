@@ -84,7 +84,8 @@ const pastSaveDelay = () => new Promise((resolve) => setTimeout(resolve, 600));
 
 const postButton = () => screen.getByRole('button', { name: 'Post' });
 // An empty Post stays pressable to say why it is gray, so it is known by its fade as well as by being switched off.
-const disabled = (el: HTMLElement) => el.getAttribute('aria-disabled') === 'true' || getComputedStyle(el).opacity === '0.5';
+// An off button fades its face, the button's first child.
+const disabled = (el: HTMLElement) => el.getAttribute('aria-disabled') === 'true' || getComputedStyle(el.firstElementChild ?? el).opacity === '0.5';
 
 beforeEach(() => {
   // no Hevalo+ and no known age unless a test says so

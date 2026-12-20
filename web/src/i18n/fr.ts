@@ -2298,6 +2298,7 @@ export const fr: Catalogue = {
   'lesson.results.time': 'Temps',
   'lesson.results.timeSpoken': '{min} min {sec} s',
   'lesson.results.summary': '+{xp} XP. {accuracy} de bonnes réponses du premier coup ({correct} sur {total}) : {grade}. Temps : {time}.',
+  'lesson.results.summaryUnscored': '+{xp} XP. Tous les exercices ont été passés, il n’y a donc pas de score cette fois. Temps : {time}.',
   'lesson.streak.freeze': '{done} séances sur {per} avant ton prochain gel',
   'lesson.streak.freezeReadyOne': 'Tu as un gel de côté',
   'lesson.streak.freezeReady': 'Tu as {count} gels de côté',

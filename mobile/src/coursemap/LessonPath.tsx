@@ -12,6 +12,7 @@ import {
   hevaloEats,
   isSoraniDialect,
   lessonPath,
+  continues,
   mascotSpot,
   openingStops,
   pathChanges,
@@ -907,8 +908,9 @@ function PathStopView({
     ? t('coursemap.jump.label', { n: formatNumber(unit.number, locale) })
     : t(words.key, { ...words.params, ...(state ? { state: t(state) } : {}) });
   const current = stop.kind === 'skill' && stop.state === 'current' && stop.launch ? stop : null;
-  const word = current ? (current.lessonsDone > 0 ? startWords.going : startWords.start) : '';
-  const said = current ? (current.lessonsDone > 0 ? t('learn.continue.button') : t('coursemap.path.start')) : '';
+  const going = current ? continues(current) : false;
+  const word = current ? (going ? startWords.going : startWords.start) : '';
+  const said = current ? (going ? t('learn.continue.button') : t('coursemap.path.start')) : '';
   return (
     <SkillNodeView
       stop={stop}

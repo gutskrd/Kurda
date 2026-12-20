@@ -4,6 +4,7 @@ import {
   PATH_GEOMETRY,
   PATH_START_WORDS,
   TOPIC_STARS,
+  continues,
   hevaloEats,
   isSoraniDialect,
   lessonPath,
@@ -476,10 +477,10 @@ export function CoursePath({
                                     className={`lp-callout${playing ? ' is-arriving' : ''}`}
                                     to={lessonHref(stop.launch, data.course.id)}
                                     state={{ title: stop.skill.title, from: home }}
-                                    aria-label={`${stop.lessonsDone > 0 ? t('learn.continue') : t('learn.start')}: ${stop.skill.title}`}
+                                    aria-label={`${continues(stop) ? t('learn.continue') : t('learn.start')}: ${stop.skill.title}`}
                                   >
                                     <span lang={startWords === PATH_START_WORDS.sorani ? 'ckb' : 'ku'} dir="auto">
-                                      {stop.lessonsDone > 0 ? startWords.going : startWords.start}
+                                      {continues(stop) ? startWords.going : startWords.start}
                                     </span>
                                   </Link>
                                 )}

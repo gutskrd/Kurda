@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { ScrollView, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Text } from '../../theme/Text';
 import { Pressable } from '../../theme/Pressable';
 import type { StoryDetail, StoryGameView } from '@kurda/shared';
@@ -21,7 +22,7 @@ import { continueAfter } from '../api';
 import { useStoryPrefs } from '../prefs';
 import { evidenceText } from '../segments';
 import { storyRowDirection, storyTextProps, storyTextStyle } from '../storyText';
-import { Note } from '../ui';
+import { COLUMN, Note } from '../ui';
 import { OPTION_MIN_HEIGHT, QuestionSteps, showEnglish } from './Question';
 import { questionIn } from '../legend';
 import { translatedText, translationToggle } from './translated';
@@ -36,23 +37,27 @@ function revealAnnouncement(myCorrect: boolean | null, right: string, t: Transla
  * The answer (contract §A1 "Reveal"): the right option with a tick and the words "Right answer" (never colour
  * alone), your choice marked, the explanation, and the story sentence that answers it in the story's direction. In
  * a duo or group, how many got it (not who) and a Continue that waits for everyone or the time limit; alone, Next.
+ * The answer scrolls in `contentStyle` and the way on stays pinned below it, so it is never pushed off the screen.
  */
 export function Reveal({
   view,
   story,
   apply,
   announce,
+  contentStyle,
 }: {
   view: StoryGameView;
   story: StoryDetail | null;
   apply: (res: ApiResult<StoryGameView>) => ApiError | null;
   announce: (message: string) => void;
+  contentStyle?: StyleProp<ViewStyle>;
 }): React.JSX.Element | null {
   const { client } = useAuth();
   const { colors } = useTheme();
   const { t, locale } = useI18n();
   const ui = useDirection();
   const { prefs, update } = useStoryPrefs();
+  const insets = useSafeAreaInsets();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const r = view.reveal;
@@ -101,121 +106,125 @@ export function Reveal({
 
   return (
     <>
-      <Text style={[styles.index, ui.text, { color: colors.textSecondary }]}>
-        {t('stories.questionOf', { index: r.index + 1, total: q?.total ?? view.settings.questionCount })}
-      </Text>
-      <QuestionSteps index={r.index} total={q?.total ?? view.settings.questionCount} />
-      <AnswerMotion
-        key={r.index}
-        onMount
-        verdict={r.myCorrect === true ? 'right' : r.myCorrect === false ? 'wrong' : null}
-        style={[styles.verdict, { flexDirection: ui.row, backgroundColor: verdictFill }]}
-      >
-        {r.myCorrect === true ? <DrawnCheck size={24} color={verdictColor} /> : <Icon name={verdictIcon} size={24} color={verdictColor} />}
-        <Text style={[styles.verdictText, ui.text, { color: verdictColor }]} accessibilityRole="header">
-          {r.myCorrect === true ? t('stories.reveal.right') : r.myCorrect === false ? t('stories.reveal.wrong') : t('stories.reveal.noAnswer')}
+      <ScrollView contentContainerStyle={contentStyle} showsVerticalScrollIndicator={false}>
+        <Text style={[styles.index, ui.text, { color: colors.textSecondary }]}>
+          {t('stories.questionOf', { index: r.index + 1, total: q?.total ?? view.settings.questionCount })}
         </Text>
-      </AnswerMotion>
-
-      <Text {...props} style={[styles.prompt, { color: colors.textPrimary }, dir]}>
-        {prompt}
-      </Text>
-
-      <View style={styles.options}>
-        {options.map((option, i) => {
-          const correct = i === r.correctIndex;
-          const mine = i === r.myChoice;
-          const tag = correct ? t('stories.reveal.rightAnswer') : mine ? t('stories.reveal.yourAnswer') : null;
-          return (
-            // No single label for the row: the option is read in the story's language and its tag ("Right answer") in the
-            // app's, each in its own voice.
-            <View
-              key={i}
-              style={[
-                styles.option,
-                {
-                  flexDirection: storyRowDirection(dialect),
-                  backgroundColor: correct ? colors.successFill : mine ? colors.dangerFill : colors.glassFill,
-                },
-              ]}
-            >
-              {correct || mine ? (
-                <Icon name={correct ? 'check' : 'close'} size={18} color={correct ? colors.success : colors.danger} />
-              ) : (
-                <View style={styles.iconSpace} />
-              )}
-              <View style={styles.optionMain}>
-                <Text {...props} style={[styles.optionText, { color: colors.textPrimary }, dir]}>
-                  {option}
-                </Text>
-                {tag ? (
-                  <Text style={[styles.tag, { color: correct ? colors.success : colors.danger }, { textAlign: dir.textAlign }]}>
-                    {correct && mine ? `${tag} · ${t('stories.reveal.yourAnswer')}` : tag}
-                  </Text>
-                ) : null}
-              </View>
-            </View>
-          );
-        })}
-      </View>
-
-      {r.explanation ? (
-        <View style={styles.explain}>
-          <Text {...props} style={[styles.explanation, { color: colors.textPrimary }, dir]}>
-            {r.explanation}
+        <QuestionSteps index={r.index} total={q?.total ?? view.settings.questionCount} />
+        <AnswerMotion
+          key={r.index}
+          onMount
+          verdict={r.myCorrect === true ? 'right' : r.myCorrect === false ? 'wrong' : null}
+          style={[styles.verdict, { flexDirection: ui.row, backgroundColor: verdictFill }]}
+        >
+          {r.myCorrect === true ? <DrawnCheck size={24} color={verdictColor} /> : <Icon name={verdictIcon} size={24} color={verdictColor} />}
+          <Text style={[styles.verdictText, ui.text, { color: verdictColor }]} accessibilityRole="header">
+            {r.myCorrect === true ? t('stories.reveal.right') : r.myCorrect === false ? t('stories.reveal.wrong') : t('stories.reveal.noAnswer')}
           </Text>
-          {tr?.explanation && trSet && english ? (
-            <Text {...trSet.props} style={[styles.english, { color: colors.textSecondary }, trSet.style]}>
-              {tr.explanation}
-            </Text>
-          ) : null}
-          {tr?.explanation ? (
-            <Pressable
-              onPress={() => update({ englishUnder: !english })}
-              accessibilityRole="button"
-              style={({ pressed }) => [styles.toggle, ui.rtl && styles.toggleEnd, pressed && heldDim]}
-              hitSlop={8}
-            >
-              <Text style={[styles.toggleText, ui.text, { color: colors.primary }]}>{translationToggle(tr.lang, english, t)}</Text>
-            </Pressable>
-          ) : null}
-        </View>
-      ) : null}
+        </AnswerMotion>
 
-      {quote ? (
-        // The bar marks the quoted sentence, so it stands where the story's text starts, and the label lines up with it.
-        <View style={[styles.quote, { flexDirection: storyRowDirection(dialect), backgroundColor: colors.controlTrack }]}>
-          <View style={[styles.quoteBar, { backgroundColor: colors.primary }]} />
-          <View style={styles.quoteMain}>
-            <Text style={[styles.quoteLabel, { color: colors.textSecondary, textAlign: dir.textAlign }]}>{t('stories.reveal.fromStory')}</Text>
-            <Text {...props} style={[styles.quoteText, { color: colors.textPrimary }, dir]}>
-              {quote}
+        <Text {...props} style={[styles.prompt, { color: colors.textPrimary }, dir]}>
+          {prompt}
+        </Text>
+
+        <View style={styles.options}>
+          {options.map((option, i) => {
+            const correct = i === r.correctIndex;
+            const mine = i === r.myChoice;
+            const tag = correct ? t('stories.reveal.rightAnswer') : mine ? t('stories.reveal.yourAnswer') : null;
+            return (
+              // No single label for the row: the option is read in the story's language and its tag ("Right answer") in the
+              // app's, each in its own voice.
+              <View
+                key={i}
+                style={[
+                  styles.option,
+                  {
+                    flexDirection: storyRowDirection(dialect),
+                    backgroundColor: correct ? colors.successFill : mine ? colors.dangerFill : colors.glassFill,
+                  },
+                ]}
+              >
+                {correct || mine ? (
+                  <Icon name={correct ? 'check' : 'close'} size={18} color={correct ? colors.success : colors.danger} />
+                ) : (
+                  <View style={styles.iconSpace} />
+                )}
+                <View style={styles.optionMain}>
+                  <Text {...props} style={[styles.optionText, { color: colors.textPrimary }, dir]}>
+                    {option}
+                  </Text>
+                  {tag ? (
+                    <Text style={[styles.tag, { color: correct ? colors.success : colors.danger }, { textAlign: dir.textAlign }]}>
+                      {correct && mine ? `${tag} · ${t('stories.reveal.yourAnswer')}` : tag}
+                    </Text>
+                  ) : null}
+                </View>
+              </View>
+            );
+          })}
+        </View>
+
+        {r.explanation ? (
+          <View style={styles.explain}>
+            <Text {...props} style={[styles.explanation, { color: colors.textPrimary }, dir]}>
+              {r.explanation}
             </Text>
+            {tr?.explanation && trSet && english ? (
+              <Text {...trSet.props} style={[styles.english, { color: colors.textSecondary }, trSet.style]}>
+                {tr.explanation}
+              </Text>
+            ) : null}
+            {tr?.explanation ? (
+              <Pressable
+                onPress={() => update({ englishUnder: !english })}
+                accessibilityRole="button"
+                style={({ pressed }) => [styles.toggle, ui.rtl && styles.toggleEnd, pressed && heldDim]}
+                hitSlop={8}
+              >
+                <Text style={[styles.toggleText, ui.text, { color: colors.primary }]}>{translationToggle(tr.lang, english, t)}</Text>
+              </Pressable>
+            ) : null}
           </View>
-        </View>
-      ) : null}
+        ) : null}
 
-      {!solo ? (
-        <Text style={[styles.count, { color: colors.textSecondary }]}>
-          {t('stories.reveal.gotIt', { correct: r.correctCount, answered: r.answeredCount })}
-        </Text>
-      ) : null}
-      {!last ? <Text style={[styles.count, { color: colors.textSecondary }]}>{t('stories.reveal.seeAgain')}</Text> : null}
+        {quote ? (
+          // The bar marks the quoted sentence, so it stands where the story's text starts, and the label lines up with it.
+          <View style={[styles.quote, { flexDirection: storyRowDirection(dialect), backgroundColor: colors.controlTrack }]}>
+            <View style={[styles.quoteBar, { backgroundColor: colors.primary }]} />
+            <View style={styles.quoteMain}>
+              <Text style={[styles.quoteLabel, { color: colors.textSecondary, textAlign: dir.textAlign }]}>{t('stories.reveal.fromStory')}</Text>
+              <Text {...props} style={[styles.quoteText, { color: colors.textPrimary }, dir]}>
+                {quote}
+              </Text>
+            </View>
+          </View>
+        ) : null}
 
-      {error ? <Note tone="danger" icon="alert">{error}</Note> : null}
-      {!solo && view.meContinued ? (
-        <Text style={[styles.waiting, { color: colors.textPrimary }]} accessibilityLiveRegion="polite">
-          {t('stories.reveal.waiting', { done: view.continuedCount, total: view.activeCount })}
-        </Text>
-      ) : (
-        <ClayButton
-          label={last ? t('stories.reveal.results') : solo ? t('stories.reveal.next') : t('common.continue')}
-          tone="primary"
-          size="large"
-          busy={busy}
-          onPress={() => void next()}
-        />
-      )}
+        {!solo ? (
+          <Text style={[styles.count, { color: colors.textSecondary }]}>
+            {t('stories.reveal.gotIt', { correct: r.correctCount, answered: r.answeredCount })}
+          </Text>
+        ) : null}
+        {!last ? <Text style={[styles.count, { color: colors.textSecondary }]}>{t('stories.reveal.seeAgain')}</Text> : null}
+      </ScrollView>
+
+      <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, spacing.md) }]}>
+        {error ? <Note tone="danger" icon="alert">{error}</Note> : null}
+        {!solo && view.meContinued ? (
+          <Text style={[styles.waiting, { color: colors.textPrimary }]} accessibilityLiveRegion="polite">
+            {t('stories.reveal.waiting', { done: view.continuedCount, total: view.activeCount })}
+          </Text>
+        ) : (
+          <ClayButton
+            label={last ? t('stories.reveal.results') : solo ? t('stories.reveal.next') : t('common.continue')}
+            tone="primary"
+            size="large"
+            busy={busy}
+            onPress={() => void next()}
+          />
+        )}
+      </View>
     </>
   );
 }
@@ -252,4 +261,5 @@ const styles = StyleSheet.create({
   quoteText: { fontSize: typography.sizes.text, lineHeight: 26, fontStyle: 'italic' },
   count: { fontSize: typography.sizes.text, textAlign: 'center' },
   waiting: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold, textAlign: 'center' },
+  footer: { ...COLUMN, width: '100%', paddingHorizontal: spacing.lg, paddingTop: spacing.md, gap: spacing.sm },
 });

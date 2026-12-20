@@ -2299,6 +2299,7 @@ export const es: Catalogue = {
   'lesson.results.time': 'Tiempo',
   'lesson.results.timeSpoken': '{min} min {sec} s',
   'lesson.results.summary': '+{xp} XP. {accuracy} bien a la primera ({correct} de {total}): {grade}. Tiempo: {time}.',
+  'lesson.results.summaryUnscored': '+{xp} XP. Saltaste todos los ejercicios, así que esta vez no hay puntuación. Tiempo: {time}.',
   'lesson.streak.freeze': '{done} de {per} sesiones para tu próximo protector',
   'lesson.streak.freezeReadyOne': 'Tienes un protector guardado',
   'lesson.streak.freezeReady': 'Tienes {count} protectores guardados',

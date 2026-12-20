@@ -74,7 +74,7 @@ export const REMINDER_COPY: Record<AppLocale, ReminderCopy> = {
       m('Peyvên te yên pêşîn ên kurdî', 'Dersek kurt çend peyvan hînî te dike ku tu dikarî yekser bi kar bînî.'),
       m('Hevalo ji bo te amade ye', 'Dersên kurt, her yek çend xulek, kengî îro ji te re guncav be.'),
     ],
-    lastChance: [m('Îro hê dem heye', 'Temrîneke kurt berî nîvê şevê ji bo îro tê hesibandin.')],
+    lastChance: [m('Îro hîn dem heye', 'Temrîneke kurt berî nîvê şevê ji bo îro tê hesibandin.')],
     stop: [m('Em êdî bîranînan naşînin', 'Cihê te û baxçeyê te parastî ne. Kengî bixwazî vegere.')],
     saved: [m('Cihê te parastî ye', 'Baxçeyê te û her peyva ku te hîn kiriye li benda te ne, kengî tu vegerî.')],
   },

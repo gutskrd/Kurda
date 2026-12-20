@@ -27,7 +27,7 @@ export const ku: EmailLanguage = {
     },
     'oauth-no-password': {
       subject: 'Ji bo tomara xwe şîfreyekê saz bike',
-      text: 'Silav {username},\n\nKesekî xwest şîfreya tomara te ya Hevalo ji nû ve saz bike. Tomara te hê bê şîfre ye, ji ber ku tu bi xizmeteke din têdikevî.\n\nHeke tu dixwazî bi navnîşana e-nameya xwe û şîfreyekê jî têkevî, li vir yekê saz bike: {link}\n\nEv girêdan ji bo demjimêrekê derbasdar e. Heke te ev daxwaz nekiriye, tu dikarî vê e-nameyê paşguh bikî: tiştek nayê guhertin.\n\nTîma Hevalo',
+      text: 'Silav {username},\n\nKesekî xwest şîfreya tomara te ya Hevalo ji nû ve saz bike. Tomara te hîn bê şîfre ye, ji ber ku tu bi xizmeteke din têdikevî.\n\nHeke tu dixwazî bi navnîşana e-nameya xwe û şîfreyekê jî têkevî, li vir yekê saz bike: {link}\n\nEv girêdan ji bo demjimêrekê derbasdar e. Heke te ev daxwaz nekiriye, tu dikarî vê e-nameyê paşguh bikî: tiştek nayê guhertin.\n\nTîma Hevalo',
       button: 'Şîfreyekê saz bike',
     },
     'deletion-notice': {

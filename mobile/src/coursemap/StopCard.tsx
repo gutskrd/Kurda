@@ -3,7 +3,7 @@ import { AccessibilityInfo, Animated, Easing, Platform, StyleSheet, View, findNo
 import { Text } from '../theme/Text';
 import { Pressable } from '../theme/Pressable';
 import { SvgXml } from 'react-native-svg';
-import { TOPIC_STARS, lessonStates, lessonXpRange, pathWaxSvg, type PathStop, type PathUnit } from '@kurda/shared';
+import { TOPIC_STARS, continues, lessonStates, lessonXpRange, pathWaxSvg, type PathStop, type PathUnit } from '@kurda/shared';
 import { MIN_TOUCH_TARGET } from '../a11y/a11y';
 import { useMotionAlive } from '../a11y/useMotionAlive';
 import { useReducedMotion } from '../a11y/useReducedMotion';
@@ -134,7 +134,7 @@ function actionOf(stop: Extract<Stop, { kind: 'skill' }>, t: ReturnType<typeof u
   if (stop.state === 'locked' || !launch) return null;
   if (stop.finish === 'refresh') return { label: t('coursemap.path.refreshGo'), go: actions.onReview };
   return {
-    label: stop.state === 'done' ? t('coursemap.path.again') : stop.lessonsDone > 0 ? t('learn.continue.button') : t('coursemap.path.start'),
+    label: stop.state === 'done' ? t('coursemap.path.again') : continues(stop) ? t('learn.continue.button') : t('coursemap.path.start'),
     go: () => actions.onLesson(launch),
   };
 }

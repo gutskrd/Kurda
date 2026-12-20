@@ -45,6 +45,7 @@ import { WordPractice } from './WordPractice';
 import { WordSheet } from './WordSheet';
 import { dialectNameKey } from '../i18n/dialectName';
 import { usePageWidth } from '../theme/pageWidth';
+import { useScrollReveal } from '../theme/scrollReveal';
 
 const DIALECTS: readonly AlphabetScript[] = ['kmr', 'ckb'];
 
@@ -118,6 +119,7 @@ export function WordSetScreen({ set, script: asked, onExit }: { set: WordSetId; 
   };
 
   const scroller = useRef<ScrollView>(null);
+  const shown = useScrollReveal(scroller, bottom, reduceMotion);
   const practiceY = useRef(0);
   const explored = order.filter((id) => seen.has(id)).length;
 
@@ -130,7 +132,15 @@ export function WordSetScreen({ set, script: asked, onExit }: { set: WordSetId; 
     <GradientBackground>
       <View style={styles.screen}>
         <ScreenHeader title={t(SET_TITLE[set])} onBack={onExit} browse />
-        <ScrollView ref={scroller} style={styles.screen} contentContainerStyle={[styles.column, { paddingBottom: bottom }]} showsVerticalScrollIndicator={false}>
+        <ScrollView
+          ref={scroller}
+          style={styles.screen}
+          contentContainerStyle={[styles.column, { paddingBottom: bottom }]}
+          showsVerticalScrollIndicator={false}
+          onLayout={shown.onLayout}
+          onScroll={shown.onScroll}
+          scrollEventThrottle={64}
+        >
           <Segmented
             options={DIALECTS}
             value={dialect}
@@ -191,6 +201,7 @@ export function WordSetScreen({ set, script: asked, onExit }: { set: WordSetId; 
               player={player}
               onOpen={open}
               onBegin={() => scroller.current?.scrollTo({ y: Math.max(0, practiceY.current - spacing.md), animated: !reduceMotion })}
+              onVerdict={(end) => shown.reveal(practiceY.current + end)}
             />
           </View>
         </ScrollView>

@@ -318,7 +318,7 @@ function WordResults({ query, onOpen }: { query: string; onOpen: (entryId: strin
   if (hits.length === 0) return <EmptyState title={t('dictionary.noResults', { query: shown.query })} message={t('search.noWordsBody')} />;
   return (
     <section aria-label={t('search.scope.words')} aria-busy={shown.query !== query}>
-      {result.fuzzy && <p className="muted search-note">{t('dictionary.noExactMatch')}</p>}
+      {result.fuzzy && hits.length > 0 && <p className="muted search-note">{t('dictionary.noExactMatch')}</p>}
       <ul className="list">
         {hits.map((hit) => (
           <li key={hit.entryId} className="list-row">

@@ -2311,6 +2311,7 @@ export const ckb: Catalogue = {
   'lesson.results.time': 'کات',
   'lesson.results.timeSpoken': '{min} خولەک {sec} چرکە',
   'lesson.results.summary': '+{xp} XP. {accuracy} لە یەکەم جاردا ڕاست ({correct} لە {total}): {grade}. کات: {time}.',
+  'lesson.results.summaryUnscored': '+{xp} XP. هەموو ڕاهێنانەکانت تێپەڕاند، بۆیە ئەمجارە ئەنجام نییە. کات: {time}.',
   'lesson.streak.freeze': '{done} لە {per} دانیشتن بۆ بەستنی داهاتووت',
   'lesson.streak.freezeReadyOne': 'بەستنێکت هەڵگرتووە',
   'lesson.streak.freezeReady': '{count} بەستنت هەڵگرتووە',

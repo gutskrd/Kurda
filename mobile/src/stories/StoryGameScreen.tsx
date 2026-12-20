@@ -85,7 +85,7 @@ export function StoryGameScreen({ id, onExit }: { id: string; onExit: () => void
       />
     );
   } else if (view.status === 'reveal') {
-    body = <Reveal view={view} story={story} apply={game.apply} announce={announce} />;
+    body = <Reveal view={view} story={story} apply={game.apply} announce={announce} contentStyle={styles.content} />;
   } else {
     body = (
       <Results
@@ -108,9 +108,14 @@ export function StoryGameScreen({ id, onExit }: { id: string; onExit: () => void
           {t('stories.game.reconnecting')}
         </Text>
       ) : null}
-      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
-        {body}
-      </ScrollView>
+      {/* The reveal scrolls its answer itself and pins its way on below it. */}
+      {view?.status === 'reveal' ? (
+        body
+      ) : (
+        <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+          {body}
+        </ScrollView>
+      )}
       {region}
       {gloss && view ? <GlossMeaning entry={gloss} dialect={view.settings.dialect} onClose={() => setGloss(null)} /> : null}
     </GradientBackground>

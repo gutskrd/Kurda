@@ -319,24 +319,27 @@ export function LessonResults({
               show={(n) => formatNumber(n, locale)}
               a11yValue={`+${formatNumber(results.xpAwarded, locale)}`}
             />
-            <StatCard
-              index={1}
-              band={band}
-              onBand={fitBand}
-              labelFit={labelFit}
-              onLabelFit={fitLabel}
-              travel={plan.travel}
-              tone={ink}
-              icon="target"
-              label={gradeWord}
-              to={pct}
-              show={(n) => `${formatNumber(n, locale)}%`}
-              a11yLabel={t('lesson.results.accuracy')}
-              a11yValue={`${pct}%, ${gradeWord}, ${t('lesson.results.firstTries', { correct: formatNumber(results.correct, locale), total: formatNumber(results.total, locale) })}`}
-            />
+            {/* With every exercise skipped nothing was scored, so there is no accuracy to show, not a 0%. */}
+            {results.total > 0 ? (
+              <StatCard
+                index={1}
+                band={band}
+                onBand={fitBand}
+                labelFit={labelFit}
+                onLabelFit={fitLabel}
+                travel={plan.travel}
+                tone={ink}
+                icon="target"
+                label={gradeWord}
+                to={pct}
+                show={(n) => `${formatNumber(n, locale)}%`}
+                a11yLabel={t('lesson.results.accuracy')}
+                a11yValue={`${pct}%, ${gradeWord}, ${t('lesson.results.firstTries', { correct: formatNumber(results.correct, locale), total: formatNumber(results.total, locale) })}`}
+              />
+            ) : null}
             {sitting && clock ? (
               <StatCard
-                index={2}
+                index={results.total > 0 ? 2 : 1}
                 band={band}
                 onBand={fitBand}
                 labelFit={labelFit}

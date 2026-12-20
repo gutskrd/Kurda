@@ -81,7 +81,7 @@ describe('the week', () => {
       'Sêşem: bi cemidandinê hat parastin',
       'Çarşem: wane tune bû',
       'Pêncşem: îro fêr bûyî',
-      'În: hê nehatiye',
+      'În: hîn nehatiye',
     ]);
     expect(screen.getByText('Ş')).toBeInTheDocument();
   });

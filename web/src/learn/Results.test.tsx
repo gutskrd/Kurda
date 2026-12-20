@@ -108,6 +108,14 @@ describe('the three cards', () => {
     expect(screen.getByText('Total XP').closest('[aria-hidden="true"]')).not.toBeNull();
   });
 
+  it('leaves the right-first-time card out when every exercise was skipped, rather than show 0%', () => {
+    reduceMotion();
+    show({ correct: 0, total: 0, accuracy: 0 });
+    expect(screen.queryByText('0%')).toBeNull();
+    expect(screen.queryByText('Good practice')).toBeNull();
+    expect(screen.getByText('+18 XP. Every exercise was skipped, so there is no score this time. Time: 1 min 52 s.')).toBeInTheDocument();
+  });
+
   it('shows every number where it ends at once under Reduce Motion', () => {
     reduceMotion();
     show();

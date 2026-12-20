@@ -82,6 +82,14 @@ describe('the results cards', () => {
     expect(await screen.findByText('0:07')).toBeTruthy();
   });
 
+  it('leave the right-first-time card out when every exercise was skipped, rather than show 0%', async () => {
+    show({ results: { ...results, correct: 0, total: 0, accuracy: 0 }, skipped: 4 });
+    expect(await screen.findByLabelText('XP earned: +33')).toBeTruthy();
+    expect(screen.queryByText('0%')).toBeNull();
+    expect(screen.queryByText('Good practice')).toBeNull();
+    expect(screen.getByText('You skipped 4 exercises this time. They don’t count towards your score.')).toBeTruthy();
+  });
+
   it('leave the time out when the sitting was not measured', async () => {
     show({ sitting: null });
     expect(await screen.findByLabelText('XP earned: +33')).toBeTruthy();

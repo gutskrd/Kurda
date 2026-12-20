@@ -247,9 +247,16 @@ export function ClayButton({
       testID={testID}
       reach={reach}
       reachSize={CLAY_SIZE[size]}
-      style={({ pressed }) => [{ opacity: faded ? 0.5 : pressed && reduce ? pressedDim : 1 }, size === 'large' && styles.clayLarge, style]}
+      // Only the face fades when the button is off, and the button rises over its neighbours once it has explained itself,
+      // so the reason bubble is drawn whole and on top.
+      style={({ pressed }) => [
+        { opacity: pressed && reduce && !faded ? pressedDim : 1 },
+        asked > 0 && styles.clayRaised,
+        size === 'large' && styles.clayLarge,
+        style,
+      ]}
     >
-      <View style={styles.clayStand}>
+      <View style={[styles.clayStand, faded && styles.clayFaded]}>
         <View style={[styles.clayLip, { backgroundColor: lip, borderRadius: radius }]} />
         <Animated.View
           style={[
@@ -521,6 +528,8 @@ const styles = StyleSheet.create({
   rowValue: { fontSize: typography.sizes.text },
   // The button stands on its lip: room under the face for it, and the lip the face's shape, set that far down.
   clayStand: { paddingBottom: CLAY_LIP },
+  clayFaded: { opacity: 0.5 },
+  clayRaised: { zIndex: 20 },
   clayLip: { position: 'absolute', left: 0, right: 0, top: CLAY_LIP, bottom: 0 },
   // A flat, round-cornered face in one colour, so a button reads as one on any screen.
   clay: {
