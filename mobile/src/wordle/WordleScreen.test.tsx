@@ -244,18 +244,22 @@ describe('Peyvok’s word, once the game is over', () => {
     expect(client.calls.some((c) => c.path.startsWith('/dictionary/'))).toBe(false);
   });
 
-  it('still shows the word saved when the day’s word is opened again from its own results', async () => {
+  it('still shows the word saved when the day’s word is opened again after a practice word', async () => {
     const client = fakeClient({
       'GET /wordle/stats': ok(STATS),
       'POST /wordle/daily': ok(withWord(over('won'), card)),
       'POST /wordle/games/w1/save': ok({ saved: true, scheduled: true, wordsLearned: 10 }),
+      'POST /wordle/practice': ok(withWord({ ...over('lost', 'practice'), id: 'w2' }, card)),
     });
     testAuth.client = client;
     renderWithProviders(<WordleScreen onExit={() => undefined} />);
     fireEvent.click(await screen.findByRole('button', { name: 'Play today’s word' }));
     fireEvent.click(await screen.findByRole('button', { name: 'Save to vocabulary' }));
     expect(await screen.findByRole('button', { name: 'Saved to vocabulary' })).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: 'See today’s word' }));
+    // The day’s own results offer no way back to the board already shown.
+    expect(screen.queryByRole('button', { name: 'See today’s word' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Play a practice word' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'See today’s word' }));
     expect(await screen.findByRole('button', { name: 'Saved to vocabulary' })).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Save to vocabulary' })).toBeNull();
     expect(client.calls.filter((c) => c.path === '/wordle/games/w1/save')).toHaveLength(1);
