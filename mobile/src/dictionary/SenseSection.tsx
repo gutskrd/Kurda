@@ -35,15 +35,15 @@ export function SenseSection({ sense, startCollapsed }: { sense: Sense; startCol
         accessibilityState={hasExamples ? { expanded: open } : undefined}
       >
         {posName(t, sense.pos) ? <Text style={[styles.pos, { color: colors.primary }]}>{posName(t, sense.pos)}</Text> : null}
-        {/* English first when there is one, then the Kurdish; a word defined only in Kurdish (most of Wîkîferheng) shows that here. */}
-        <Text style={[styles.def, dir.text, { color: colors.textPrimary }]}>
+        {/* English first when there is one, then the Kurdish, each in its own script's direction so the number leads in a right-to-left app. */}
+        <Text style={[styles.def, dir.free, { color: colors.textPrimary }]}>
           {sense.position}. {sense.definitionEn ?? sense.definitionKu}
         </Text>
         {/* The set's own chevrons, as every expandable row uses. */}
         {hasExamples ? <Icon name={open ? 'chevron-down' : 'chevron-right'} size={16} color={colors.textSecondary} style={open ? undefined : (flip ?? undefined)} /> : null}
       </Pressable>
       {sense.definitionEn && sense.definitionKu ? (
-        <Text style={[styles.defKu, indent, dir.text, { color: colors.textSecondary }]} accessibilityLanguage={kurdishWord(sense.definitionKu).lang}>
+        <Text style={[styles.defKu, indent, dir.free, { color: colors.textSecondary }]} accessibilityLanguage={kurdishWord(sense.definitionKu).lang}>
           {sense.definitionKu}
         </Text>
       ) : null}

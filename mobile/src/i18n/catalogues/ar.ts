@@ -4041,7 +4041,7 @@ export const ar: Catalog = {
   'stories.filter.finishedHint': 'فقط القصص التي أكملت قراءتها',
   'stories.overview.readAgain': 'اقرأ مرة أخرى',
   'stories.library.categoryCount': 'القصص: {count}',
-  'stories.library.together': 'العب مع الأصدقاء',
+  'stories.library.together': 'العبوا معًا',
   'level.name.1': 'تمهيدي',
   'level.name.2': 'مبتدئ',
   'level.name.3': 'متوسط',

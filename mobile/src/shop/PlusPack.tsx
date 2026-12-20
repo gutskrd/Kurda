@@ -11,6 +11,7 @@ import { BirdBadge } from '../letters/LetterParts';
 import { useDirection } from '../reports/direction';
 import { PressableScale } from '../theme/MotionParts';
 import { ClayButton } from '../theme/glass';
+import { SheetScrollView } from '../theme/BottomSheet';
 import { Icon } from '../theme/Icon';
 import { Text } from '../theme/Text';
 import { useTheme } from '../theme/ThemeProvider';
@@ -133,7 +134,7 @@ export function PlusPackDetail({
   const { width } = useWindowDimensions();
   const show = Math.min(width, 520) - layout.gutter * 2;
   return (
-    <View style={s.detail}>
+    <SheetScrollView contentContainerStyle={s.detail}>
       <BundleShowcase bundle={set} width={show} />
       <Text style={[s.detailName, dir.free, { color: colors.textPrimary }]} accessibilityRole="header">
         {t('bundle.plus.name')}
@@ -179,7 +180,7 @@ export function PlusPackDetail({
         )}
         {state === 'locked' && offerPlus ? <ClayButton label={t('shop.plus.see')} icon="crown" onPress={onSeePlus} style={s.stretch} testID="bundle-plus-see" /> : null}
       </View>
-    </View>
+    </SheetScrollView>
   );
 }
 

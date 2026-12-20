@@ -43,6 +43,17 @@ describe.skipIf(!DATABASE_URL)('dictionary search (integration)', () => {
     ids.push(id);
   }
 
+  /** A word in either Kurdish, with an English meaning or, like a game guess nobody has written one for, none. */
+  async function word(headword: string, dialect: 'kurmanji' | 'sorani', def: string | null): Promise<void> {
+    const res = await pool.query<{ id: string }>(
+      `INSERT INTO dict_entries (headword, headword_normalized, headword_folded, dialect) VALUES ($1, $2, $3, $4) RETURNING id`,
+      [headword, letterKey(headword), dictionaryKey(headword), dialect],
+    );
+    const id = res.rows[0]!.id;
+    if (def !== null) await repo.addSense(id, 1, 'noun', def);
+    ids.push(id);
+  }
+
   /** A word defined in Kurdish and nothing else, which is most of an imported lexicon. */
   async function kurdishOnly(headword: string, def: string): Promise<string> {
     const id = await repo.createEntry(headword);
@@ -147,6 +158,28 @@ describe.skipIf(!DATABASE_URL)('dictionary search (integration)', () => {
    * Seeds the way real curated words are stored, with the games' key keeping diacritics; the search must read the
    * folded key meant for finding.
    */
+  it('leaves out a word nobody has written a meaning for yet', async () => {
+    await word(`bêwate${letters}`, 'kurmanji', null);
+    await word(`bêwate${letters}tir`, 'kurmanji', 'a word with a meaning');
+    const res = await authed(`/dictionary/search?q=${encodeURIComponent(`bêwate${letters}`)}`);
+    const words = res.json().results.map((r: { headword: string }) => r.headword);
+    expect(words).toEqual([`bêwate${letters}tir`]);
+  });
+
+  it('puts the learner’s own Kurdish first among equally good answers', async () => {
+    await word(`ava${letters}`, 'kurmanji', `river ${letters}`);
+    await word(`ڕووبار${letters}`, 'sorani', `river ${letters}`);
+    const order = async (): Promise<string[]> =>
+      (await authed(`/dictionary/search?q=${encodeURIComponent(`river ${letters}`)}`)).json().results.map((r: { dialect: string }) => r.dialect);
+    // A road is sealed whole, so the dialect comes with the rest of it.
+    await pool.query(`UPDATE users SET road_name = 'Rê', road_for = 'curious', road_level = 'new', road_sealed_at = now(), road_dialect = 'ckb' WHERE email = $1`, [
+      `dict_${suffix}@it.kurda.app`,
+    ]);
+    expect(await order()).toEqual(['sorani', 'kurmanji']);
+    await pool.query(`UPDATE users SET road_dialect = 'kmr' WHERE email = $1`, [`dict_${suffix}@it.kurda.app`]);
+    expect(await order()).toEqual(['kurmanji', 'sorani']);
+  });
+
   it('finds a curated word, typed with its diacritics or without', async () => {
     for (const q of ['pirtûkî', 'pirtuki', 'pirtû', 'pirtu']) {
       const res = await authed(`/dictionary/search?q=${encodeURIComponent(q)}`);

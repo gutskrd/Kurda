@@ -45,8 +45,10 @@ export function useParagraphScroll(reduceMotion: boolean, followed: number | und
     scrollTarget.current = null;
     scroll.current?.scrollTo({ y: Math.max(0, textTop.current + y - 72), animated: !reduceMotion });
   };
+  // Paragraphs can report their place before the text does, so a jump still waiting is tried again here.
   const onTextLayout = (y: number): void => {
     textTop.current = y;
+    if (scrollTarget.current !== null) scrollToParagraph(scrollTarget.current);
   };
   const onParagraphLayout = (p: number, y: number): void => {
     paragraphTops.current.set(p, y);

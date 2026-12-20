@@ -5,7 +5,7 @@ import { lowerUuid } from '../http/ids.js';
 import { requireAuth } from '../plugins/auth.js';
 import { AppError } from '../plugins/errors.js';
 import { DictionaryRepository } from './repository.js';
-import { DictionarySearchService } from './search-service.js';
+import { DictionarySearchService, type PreferredDialect } from './search-service.js';
 import { WordOfDayService } from './word-of-day-service.js';
 import { SavedWordsService, type SavedWordsBadges } from './saved-words-service.js';
 
@@ -20,6 +20,13 @@ export function registerDictionaryRoutes(server: FastifyInstance, badges?: Saved
   const repo = new DictionaryRepository(app.db);
   const wotd = new WordOfDayService(app.db);
   const saved = new SavedWordsService(app.db, undefined, badges);
+
+  /** The Kurdish the learner's road is in, whose words lead a search; none while they are not sure yet. */
+  async function dialectOf(userId: string): Promise<PreferredDialect | null> {
+    const row = await app.db.query<{ road_dialect: string | null }>(`SELECT road_dialect FROM users WHERE id = $1`, [userId]);
+    const road = row.rows[0]?.road_dialect;
+    return road === 'ckb' ? 'sorani' : road === 'kmr' ? 'kurmanji' : null;
+  }
 
   async function timezoneOf(userId: string): Promise<string> {
     const tz = await app.db.query<{ timezone: string }>(`SELECT timezone FROM users WHERE id = $1`, [userId]);
@@ -43,7 +50,7 @@ export function registerDictionaryRoutes(server: FastifyInstance, badges?: Saved
     { schema: { querystring: searchQuery }, preHandler: requireAuth },
     async (req) => {
       const { q, limit } = req.query;
-      return search.search(q, limit);
+      return search.search(q, limit, await dialectOf(req.user!.id));
     },
   );
 
