@@ -30,12 +30,41 @@ interface Experiment {
   variants: Variant[];
 }
 
+/** One variant's week one, as GET /admin/experiments/:key/results reads it (api/src/experiments/readout.ts). */
+export interface VariantResult {
+  variant: string;
+  exposed: number;
+  settled: number;
+  reached: number;
+  rate: number | null;
+  vsControl: { difference: number; z: number; verdict: 'better' | 'worse' | 'unclear' | 'too_few' } | null;
+}
+
 const KEY = /^[a-z0-9][a-z0-9_]*$/;
+/** How many people each side needs a week in before the server calls a difference (MIN_SETTLED in readout.ts). */
+const ENOUGH = 200;
 
 /** Each variant's share, as a person reads it: "control 50% · new 50%". */
 export function shares(variants: readonly Variant[]): string {
   const total = variants.reduce((n, v) => n + v.weight, 0);
   return variants.map((v) => `${v.key} ${total > 0 ? Math.round((v.weight / total) * 100) : 0}%`).join(' · ');
+}
+
+/** A variant's week one against control, as a person reads it: "+4.2 points: clearly better". */
+export function standing(v: VariantResult): string {
+  if (!v.vsControl) return v.variant === 'control' ? 'The baseline' : 'No control to compare with';
+  const points = Math.abs(v.vsControl.difference * 100).toFixed(1);
+  const signed = v.vsControl.difference > 0 ? `+${points}` : v.vsControl.difference < 0 ? `−${points}` : points;
+  switch (v.vsControl.verdict) {
+    case 'better':
+      return `${signed} points: clearly better`;
+    case 'worse':
+      return `${signed} points: clearly worse`;
+    case 'unclear':
+      return `${signed} points: not clear yet`;
+    case 'too_few':
+      return `${signed} points so far: too few to tell (${ENOUGH} a week in on each side)`;
+  }
 }
 
 /** Feature flags, on or off for everyone, and A/B tests, which split people between variants by weight; no deploy needed. */
@@ -44,6 +73,7 @@ export function Experiments(): React.JSX.Element {
   const dialogs = useDialogs();
   const list = useLoad(() => api<{ experiments: Experiment[] }>('/admin/experiments').then((r) => r.experiments), []);
   const [editing, setEditing] = useState<Experiment | 'new' | null>(null);
+  const [reading, setReading] = useState<Experiment | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
 
   async function toggle(e: Experiment): Promise<void> {
@@ -109,6 +139,7 @@ export function Experiments(): React.JSX.Element {
           empty="No flags yet."
           actions={(e) => (
             <>
+              {e.variants.length > 1 && <Button onClick={() => setReading(e)}>Results</Button>}
               <Button onClick={() => setEditing(e)}>Edit</Button>
               <Button variant={e.enabled ? 'danger' : 'primary'} onClick={() => void toggle(e)} disabled={busy === e.key}>
                 {e.enabled ? 'Turn off' : 'Turn on'}
@@ -117,6 +148,7 @@ export function Experiments(): React.JSX.Element {
           )}
         />
       </Section>
+      {reading && <Results key={reading.key} flag={reading} onClose={() => setReading(null)} />}
       {editing && (
         <FlagForm
           key={editing === 'new' ? 'new' : editing.key}
@@ -130,6 +162,45 @@ export function Experiments(): React.JSX.Element {
         />
       )}
     </div>
+  );
+}
+
+/** Each variant's week one, Hevalo's number, and whether it beats control yet (docs/analytics/dashboards.md). */
+function Results({ flag, onClose }: { flag: Experiment; onClose: () => void }): React.JSX.Element {
+  const results = useLoad(
+    () => api<{ variants: VariantResult[] }>(`/admin/experiments/${encodeURIComponent(flag.key)}/results`).then((r) => r.variants),
+    [flag.key],
+  );
+  const columns: Column<VariantResult>[] = [
+    { key: 'variant', header: 'Variant', card: 'title', cell: (v) => <code className="strong-code">{v.variant}</code> },
+    { key: 'exposed', header: 'Saw it', align: 'end', cell: (v) => v.exposed.toLocaleString('en') },
+    { key: 'settled', header: 'A week in', align: 'end', cell: (v) => v.settled.toLocaleString('en') },
+    {
+      key: 'rate',
+      header: 'Week one',
+      align: 'end',
+      cell: (v) => (v.rate === null ? '—' : `${Math.round(v.rate * 100)}% (${v.reached.toLocaleString('en')} of ${v.settled.toLocaleString('en')})`),
+    },
+    { key: 'standing', header: 'Against control', cell: (v) => standing(v) },
+  ];
+  return (
+    <Drawer open onClose={onClose} title={`How “${flag.key}” is doing`}>
+      <p className="subtle">
+        Week one is the share of people who learned on 3 of the 7 days from the day they first saw their variant, counted once
+        that week is over. Only accounts that agreed to analytics are counted, and children never are.
+      </p>
+      <Table
+        caption={`Week one by variant for ${flag.key}`}
+        columns={columns}
+        rows={results.data ?? null}
+        rowKey={(v) => v.variant}
+        loading={results.loading}
+        error={results.error}
+        onRetry={() => void results.reload()}
+        what="results"
+        empty="Nobody has seen this flag yet."
+      />
+    </Drawer>
   );
 }
 

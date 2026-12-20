@@ -33,7 +33,16 @@ describe.skipIf(!DATABASE_URL)('experiments (integration)', () => {
   });
 
   afterAll(async () => {
-    await pool.query(`DELETE FROM users WHERE email LIKE '%_${suffix}@it.kurda.app'`); // cascades analytics_events
+    // the learning days written below are ledger rows, which a deletion may remove only under the ledger flag
+    const client = await pool.connect();
+    try {
+      await client.query('BEGIN');
+      await client.query(`SET LOCAL kurda.ledger_admin = 'on'`);
+      await client.query(`DELETE FROM users WHERE email LIKE '%_${suffix}@it.kurda.app'`); // cascades analytics_events
+      await client.query('COMMIT');
+    } finally {
+      client.release();
+    }
     await pool.query(`DELETE FROM experiments WHERE key = $1`, [testKey]);
     await pool.end();
     await app.close();
@@ -90,5 +99,27 @@ describe.skipIf(!DATABASE_URL)('experiments (integration)', () => {
     const all = await experiments.assignmentsFor(userId);
     expect(Object.keys(all)).toContain(testKey);
     expect(['a', 'b']).toContain(all[testKey]);
+  });
+
+  it('reads week one per variant from the first exposure, once that week is over', async () => {
+    const assigned = (await experiments.assignmentsFor(userId))[testKey]!;
+    const other = assigned === 'a' ? 'b' : 'a';
+    // nothing has settled while the exposure is fresh
+    let read = await experiments.results(testKey);
+    expect(read!.find((v) => v.variant === assigned)).toMatchObject({ exposed: 1, settled: 0, reached: 0, rate: null });
+    expect(read!.find((v) => v.variant === other)).toMatchObject({ exposed: 0, settled: 0 });
+
+    // first seen ten days ago, then lessons on three of the seven days from that day and one after them
+    await pool.query(`UPDATE analytics_events SET received_at = now() - interval '10 days' WHERE user_id = $1 AND payload->>'experiment' = $2`, [userId, testKey]);
+    for (const [i, daysAgo] of [10, 8, 6, 1].entries()) {
+      await pool.query(`INSERT INTO xp_ledger (user_id, source, amount, ref_id, created_at) VALUES ($1, 'lesson_complete', 10, $2, now() - make_interval(days => $3))`, [
+        userId,
+        `it-exp-${suffix}-${i}`,
+        daysAgo,
+      ]);
+    }
+    read = await experiments.results(testKey);
+    expect(read!.find((v) => v.variant === assigned)).toMatchObject({ exposed: 1, settled: 1, reached: 1, rate: 1 });
+    expect(await experiments.results('no_such_experiment')).toBeNull();
   });
 });
