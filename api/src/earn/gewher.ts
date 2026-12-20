@@ -10,7 +10,7 @@ import { isGewherBlocked } from '../economy/standing.js';
  */
 
 /** Where earned gems come from; each lands in the ledger as `gewher:<source>`. */
-export type GewherSource = 'chest' | 'first_chest' | 'daily' | 'league' | 'harvest' | 'honey' | 'help' | 'together';
+export type GewherSource = 'chest' | 'first_chest' | 'daily' | 'league' | 'harvest' | 'crop' | 'honey' | 'help' | 'together';
 
 export const gewherReason = (source: GewherSource): string => `gewher:${source}`;
 
@@ -29,6 +29,9 @@ export const POTION_BUY_REASON = 'potion_buy';
 /** The key of the first-chest gems, which a learner is given once, whichever way first reaches them. */
 export const firstGewherKey = (userId: string): string => `gewher-first:${userId}`;
 
+/** The UTC day's start, in SQL, as the earned cap counts days. */
+const UTC_DAY = `(date_trunc('day', now() AT TIME ZONE 'UTC') AT TIME ZONE 'UTC')`;
+
 export interface GewherInput {
   userId: string;
   amount: number;
@@ -36,15 +39,23 @@ export interface GewherInput {
   refId?: string;
   /** ledger keys are unique across everyone, so a key names the person as well as the event */
   idempotencyKey: string;
+  /** at most this many payments from `source` in the UTC day, such as the tree crops that pay */
+  perDay?: number;
 }
 
 export interface GewherGrant {
   granted: number;
-  cappedBy: 'none' | 'duplicate' | 'daily_cap' | 'restricted';
+  cappedBy: 'none' | 'duplicate' | 'daily_cap' | 'daily_count' | 'restricted';
 }
 
-/** The UTC day's start, in SQL, as the earned cap counts days. */
-const UTC_DAY = `(date_trunc('day', now() AT TIME ZONE 'UTC') AT TIME ZONE 'UTC')`;
+/** How many payments from `source` the learner has had today; the caller holds the purse lock when it matters. */
+export async function gewherPaidToday(client: Pick<pg.PoolClient, 'query'>, userId: string, source: GewherSource): Promise<number> {
+  const res = await client.query<{ n: number }>(
+    `SELECT COUNT(*)::int AS n FROM wallet_ledger WHERE user_id = $1 AND currency = 'gewher' AND reason = $2 AND amount > 0 AND created_at >= ${UTC_DAY}`,
+    [userId, gewherReason(source)],
+  );
+  return res.rows[0]!.n;
+}
 
 /**
  * Locks the learner's purse in the one order every transaction takes it, Zêr before gems, creating the rows when
@@ -72,6 +83,7 @@ export async function earnGewherWithin(
   if (!(input.amount > 0)) return { granted: 0, cappedBy: 'none' };
   await lockPurse(client, userId);
   if (await isGewherBlocked(client, userId)) return { granted: 0, cappedBy: 'restricted' };
+  if (input.perDay != null && (await gewherPaidToday(client, userId, input.source)) >= input.perDay) return { granted: 0, cappedBy: 'daily_count' };
   const today = await client.query<{ earned: string }>(
     `SELECT COALESCE(SUM(amount), 0) AS earned FROM wallet_ledger
       WHERE user_id = $1 AND currency = 'gewher' AND amount > 0 AND ${EARNED_GEWHER_SQL} AND created_at >= ${UTC_DAY}`,

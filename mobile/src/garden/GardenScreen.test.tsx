@@ -18,6 +18,7 @@ import {
   POTION_CAP,
   POTION_GEWHER,
   WELL_LEVELS,
+  cropGewherOf,
   fetchWater,
   gardenCamera,
   hurryPrice,
@@ -204,23 +205,34 @@ describe('the garden’s screen', () => {
     expect(client.calls.filter((c) => c.path === '/me/garden/harvest')).toHaveLength(1);
   });
 
-  it('picks a decoration tree’s crop with one tap, which brings no gems', async () => {
+  it('picks a decoration tree’s crop with one tap, for its gems and a member’s Zêr, said on the garden', async () => {
     const ready: GardenState = { ...first(), water: 0, things: [{ id: 'oak', kind: 'beru', u: 3, v: 3, growth: 999, harvests: 0, held: 0, level: 1 }] };
     const picked: GardenState = { ...ready, things: [{ ...ready.things[0]!, harvests: 999 }] };
+    const crop = cropGewherOf('beru');
     const view = thingView(ready, ready.things[0]!, Date.now());
     expect(view.ready).toBe(true);
-    expect(view.pays).toBe(0);
+    expect(view.pays).toBe(crop);
     expect(thingView(picked, picked.things[0]!, Date.now()).ready).toBe(false);
-    testAuth.client = fakeClient({ 'GET /me/garden': ok(answer(ready)), 'POST /me/garden/harvest': ok(answer(picked, {}, { zer: 15 })) });
+    testAuth.client = fakeClient({ 'GET /me/garden': ok(answer(ready)), 'POST /me/garden/harvest': ok(answer(picked, {}, { gewher: crop, zer: 15 })) });
     renderWithProviders(<GardenScreen onExit={() => undefined} />);
     fireEvent.click(await screen.findByRole('button', { name: /^Berû \(Oak\)/ }));
-    expect((await screen.findByTestId('garden-note')).textContent).toMatch(/\+15 Zêr/);
-    expect(screen.queryByText(/gems\./)).toBeNull();
+    const note = (await screen.findByTestId('garden-note')).textContent;
+    expect(note).toMatch(new RegExp(`\\+${crop} gems`));
+    expect(note).toMatch(/\+15 Zêr/);
     expect(screen.queryByTestId('garden-detail')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: /^Berû \(Oak\)/ }));
     const detail = await screen.findByTestId('garden-detail');
     expect(within(detail).getByText('Decoration')).toBeTruthy();
-    expect(within(detail).getByText(/The oak of the Zagros/)).toBeTruthy();
+    expect(within(detail).getByText(`Each crop brings ${crop} gems.`)).toBeTruthy();
+  });
+
+  it('says a crop picked past the day’s few pays its gems again tomorrow', async () => {
+    const ready: GardenState = { ...first(), water: 0, things: [{ id: 'oak', kind: 'beru', u: 3, v: 3, growth: 999, harvests: 0, held: 0, level: 1 }] };
+    const picked: GardenState = { ...ready, things: [{ ...ready.things[0]!, harvests: 999 }] };
+    testAuth.client = fakeClient({ 'GET /me/garden': ok(answer(ready)), 'POST /me/garden/harvest': ok(answer(picked, {}, { cropLater: true })) });
+    renderWithProviders(<GardenScreen onExit={() => undefined} />);
+    fireEvent.click(await screen.findByRole('button', { name: /^Berû \(Oak\)/ }));
+    expect((await screen.findByTestId('garden-note')).textContent).toMatch(/Crops pay gems again tomorrow\./);
   });
 
   it('opens a growing thing’s card with one tap, asking the server nothing', async () => {
@@ -877,6 +889,41 @@ describe('laying paths', () => {
     fireEvent.click(within(tray).getByTestId('garden-paths-done'));
     expect(screen.queryByTestId('garden-paths')).toBeNull();
     expect(screen.getByTestId('garden-pour')).toBeTruthy();
+  });
+  it('says why a press on land not yet open lays nothing while paths are laid, and clears it when a square changes', async () => {
+    const start = first();
+    const client = fakeClient({ 'GET /me/garden': ok(answer(start)) });
+    testAuth.client = client;
+    Object.defineProperty(document.documentElement, 'clientWidth', { value: 390, configurable: true });
+    Object.defineProperty(document.documentElement, 'clientHeight', { value: 844, configurable: true });
+    window.dispatchEvent(new Event('resize'));
+    try {
+      renderWithProviders(<GardenScreen onExit={() => undefined} />);
+      fireEvent.click(await screen.findByTestId('garden-open-paths'));
+      const tray = await screen.findByTestId('garden-paths');
+      fireEvent.click(within(tray).getByTestId('garden-tool-bricks'));
+      const layer = screen.getByTestId('garden-touch');
+      const width = parseFloat(screen.getByTestId('garden-scene').style.width);
+      const view = gardenCamera(start.level);
+      const k = width / view.width;
+      vi.spyOn(layer, 'getBoundingClientRect').mockReturnValue({ left: 0, top: 0, right: width, bottom: view.height * k, width, height: view.height * k, x: 0, y: 0, toJSON: () => ({}) });
+      expect(isOpen(0, 0, start.level)).toBe(false);
+      const [x, y] = squareMiddle(0, 0);
+      const point = { clientX: (x - view.left) * k, clientY: (y - view.top) * k };
+      await sensed(async (_heard, felt) => {
+        fireEvent.mouseDown(layer, { ...point, button: 0 });
+        fireEvent.mouseUp(layer, point);
+        expect(felt).toContain('wrong');
+      });
+      expect((await screen.findByTestId('garden-failed')).textContent).toBe('Tiles go only on your open land, the lit squares. Open more land to lay paths further out.');
+      expect(within(tray).queryByTestId('garden-paths-changed')).toBeNull();
+      fireEvent.click(screen.getByTestId('garden-paint-2-3'));
+      expect(screen.queryByTestId('garden-failed')).toBeNull();
+      expect(client.calls.some((c) => c.path === '/me/garden/tiles')).toBe(false);
+    } finally {
+      for (const side of ['clientWidth', 'clientHeight']) Reflect.deleteProperty(document.documentElement, side);
+      window.dispatchEvent(new Event('resize'));
+    }
   });
 });
 

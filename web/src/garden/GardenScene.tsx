@@ -228,8 +228,9 @@ function visitorAt(visitor: SceneVisitor): { picture: GardenPictureName; box: Ga
  * and refuses it: the square flashes and the thing goes straight home. Whatever moves glides to its new place and lands
  * softly; something new drops in. The floor's tiles lie on the open land under the grounds and shadows. Given `onPaint`,
  * the open squares are drawn out to be laid with tiles, tapped one by one or swept over in one stroke, and each is a
- * button for the keyboard. Today's visitor stands among the things, and a welcome-back shower can fall over it all.
- * Given `critters`, a bee or a sparrow comes by now and then, never while anything is being done.
+ * button for the keyboard; a press on the land not yet open calls `onPaintClosed`, so the page can say why. Today's
+ * visitor stands among the things, and a welcome-back shower can fall over it all. Given `critters`, a bee or a
+ * sparrow comes by now and then, never while anything is being done.
  * The places beside the garden stand on the grass below it, in front of everything in it; given `onPlace`, each is
  * tapped where it is painted, before anything behind it, and is a button for the keyboard. The hill, its sky and its
  * clouds wear the garden's look, which may set something drifting over it all. Given `pointAt`, the thing the next step
@@ -255,6 +256,7 @@ export function GardenScene({
   squareLabel,
   tiles,
   onPaint,
+  onPaintClosed,
   paintLabel,
   visitor,
   onVisitor,
@@ -297,6 +299,8 @@ export function GardenScene({
   tiles?: readonly GardenTile[];
   /** a square tapped, swept over or chosen with the keyboard while laying tiles; `again` for a tap, which may undo */
   onPaint?: (u: number, v: number, again: boolean) => void;
+  /** a press while laying tiles on a square of the hill that is not open yet */
+  onPaintClosed?: () => void;
   paintLabel?: (u: number, v: number) => string;
   visitor?: SceneVisitor | null;
   onVisitor?: () => void;
@@ -580,18 +584,26 @@ export function GardenScene({
     setPressing(null);
   };
 
-  /** The open square under a pointer, for laying tiles. */
-  const paintSquare = (e: React.PointerEvent): [number, number] | null => {
+  /** The square of the hill under a pointer, and whether it is open for laying tiles. */
+  const hillSquare = (e: React.PointerEvent): { square: [number, number]; open: boolean } | null => {
     const at = toScene(e.clientX, e.clientY);
     const square = at && squareAt(at[0], at[1]);
-    return square && isOpen(square[0], square[1], level) ? square : null;
+    return square ? { square, open: isOpen(square[0], square[1], level) } : null;
+  };
+
+  /** The open square under a pointer, for laying tiles. */
+  const paintSquare = (e: React.PointerEvent): [number, number] | null => {
+    const under = hillSquare(e);
+    return under?.open ? under.square : null;
   };
 
   const paintHandlers = painting
     ? {
         onPointerDown: (e: React.PointerEvent<HTMLDivElement>) => {
           if (!e.isPrimary || (e.pointerType === 'mouse' && e.button !== 0)) return;
-          const square = paintSquare(e);
+          const under = hillSquare(e);
+          if (under && !under.open) onPaintClosed?.();
+          const square = under?.open ? under.square : null;
           if (!square) return;
           stroke.current = { pointer: e.pointerId, last: `${square[0]},${square[1]}` };
           try {

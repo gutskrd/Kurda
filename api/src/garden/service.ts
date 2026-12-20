@@ -19,6 +19,7 @@ import {
   GARDEN_WATER_MOST,
   TREE_HARVEST_ZER,
   TREE_ZER_CROPS_A_DAY,
+  TREE_GEM_CROPS_A_DAY,
   changeFloor,
   fetchWater,
   gardenGlimpse,
@@ -76,6 +77,7 @@ import {
   GARDEN_TILES_REASON,
   earnGewherWithin,
   firstGewherKey,
+  gewherPaidToday,
   lockPurse,
 } from '../earn/gewher.js';
 import { grantBagGiftWithin } from '../gifts/bag.js';
@@ -137,7 +139,7 @@ type TileChangeAsked = { lay: Array<{ u: number; v: number; kind: string }>; lif
 /** What a change answers: the garden after it and what it did. */
 export type GardenChange = GardenAnswer;
 
-const NOTHING: Omit<GardenChange, 'garden'> = { grew: [], ready: [], poured: 0, gewher: 0, water: 0, zer: 0, placed: null, arrived: [], bagGift: null };
+const NOTHING: Omit<GardenChange, 'garden'> = { grew: [], ready: [], poured: 0, gewher: 0, water: 0, zer: 0, placed: null, arrived: [], bagGift: null, cropLater: false };
 
 const levelOf = (n: number): GardenLevel => (n >= 3 ? 3 : n <= 1 ? 1 : 2);
 const thingLevelOf = (n: number): GardenThingLevel => Math.min(WELL_TOP_LEVEL, Math.max(1, Math.trunc(n)));
@@ -515,11 +517,12 @@ export class GardenService {
     const held = (c: string): number => purse.rows.find((r) => r.currency === c)?.balance ?? 0;
     const well = wellOf(s);
     const readyIn = wellReadyIn(s, at.now);
+    const cropsPay = (await gewherPaidToday(db, userId, 'crop')) < TREE_GEM_CROPS_A_DAY;
     return {
       level: s.level,
       water: s.water,
       poured: s.poured,
-      things: s.things.map((t) => thingView(s, t, at.now)),
+      things: s.things.map((t) => thingView(s, t, at.now, cropsPay)),
       well: well ? { id: well.id, drops: WELL_LEVELS[well.level - 1]!.drops, rest: WELL_LEVELS[well.level - 1]!.rest, readyIn, hurry: hurryPrice(readyIn) } : null,
       next: nextLevel(s),
       gewher: held('gewher'),
@@ -595,11 +598,11 @@ export class GardenService {
   }
 
   /**
-   * Picks what stands ready: the gems a harvest kind has gathered, paid to everyone, and a tree's crop, which pays a
-   * member Zêr, on `TREE_ZER_CROPS_A_DAY` crops a day, and may put a gift in the bag, as the tree did. Picking empties the
-   * thing in the same transaction as the payment, so a retried request finds nothing to pick; the gems' key is new for
-   * every pick, since a fruit tree counts only its crops, and the crop's is keyed by thing and crop. 404
-   * GARDEN_NOT_FOUND, 409 GARDEN_NOT_READY.
+   * Picks what stands ready: the gems a harvest kind has gathered, paid to everyone, and a tree's crop, which pays
+   * everyone its gems on `TREE_GEM_CROPS_A_DAY` crops a day, a member Zêr on `TREE_ZER_CROPS_A_DAY`, and may put a gift
+   * in the bag. Picking empties the thing in the same transaction as the payment, so a retried request finds nothing to
+   * pick; the gathered gems' key is new for every pick, since a fruit tree counts only its crops, and the crop's keys
+   * are by thing and crop. 404 GARDEN_NOT_FOUND, 409 GARDEN_NOT_READY.
    */
   async harvest(userId: string, id: string, now: Date = new Date()): Promise<GardenChange> {
     return this.change(userId, true, now, async (db, s, at) => {
@@ -636,7 +639,20 @@ export class GardenService {
         });
         gewher = gems.granted;
       }
-      return { ...NOTHING, gewher, zer, bagGift, garden: await this.view(db, userId, picked.state, at) };
+      let cropLater = false;
+      if (picked.crop > 0) {
+        const crop = await earnGewherWithin(db, this.wallet, {
+          userId,
+          amount: picked.crop,
+          source: 'crop',
+          refId: id,
+          idempotencyKey: `garden-crop:${id}:${round}`,
+          perDay: TREE_GEM_CROPS_A_DAY,
+        });
+        gewher += crop.granted;
+        cropLater = crop.cappedBy === 'daily_count';
+      }
+      return { ...NOTHING, gewher, zer, bagGift, cropLater, garden: await this.view(db, userId, picked.state, at) };
     });
   }
 

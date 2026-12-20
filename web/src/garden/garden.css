@@ -715,8 +715,51 @@
   text-align: center;
 }
 
+/* What was just done, said on the garden's picture near its foot; taps go through it to the garden. */
+.garden-stage > .garden-note,
+.garden-stage > .garden-failed {
+  position: absolute;
+  z-index: 3;
+  inset-inline: 12px;
+  bottom: 12px;
+  width: fit-content;
+  max-width: calc(100% - 24px);
+  margin: 0 auto;
+  padding: 8px 14px;
+  border-radius: var(--r-lg);
+  border: 1px solid var(--border);
+  background: var(--chrome-bg);
+  box-shadow: var(--shadow-sm);
+  color: var(--ink);
+  font-weight: 600;
+  text-align: center;
+  pointer-events: none;
+  animation: garden-note-in 220ms var(--ease-out);
+}
+
 .garden-failed {
   color: var(--danger, #b42318);
+}
+
+@keyframes garden-note-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .garden-stage > .garden-note,
+  .garden-stage > .garden-failed {
+    animation: none;
+  }
+}
+
+/* While paths are laid the tray may cover the foot of the picture on a phone, so what is said sits under the purse. */
+.garden-page.is-paths .garden-stage > .garden-note,
+.garden-page.is-paths .garden-stage > .garden-failed {
+  top: 60px;
+  bottom: auto;
 }
 
 /* The next thing worth doing: a quiet line, never a banner. */
@@ -1304,9 +1347,10 @@
   cursor: crosshair;
 }
 
+/* The open land, drawn out while laying paths, so it is plain where tiles can go. */
 .garden-square.is-paint {
-  fill: rgba(255, 255, 255, 0.06);
-  stroke: rgba(255, 255, 255, 0.55);
+  fill: rgba(255, 255, 255, 0.14);
+  stroke: rgba(255, 255, 255, 0.8);
 }
 
 .garden-square.is-paint:focus-visible {
@@ -1567,6 +1611,50 @@
 
 .garden-paths-actions > * {
   flex: 1 1 140px;
+}
+
+/* On a phone the paths tray docks at the foot of the window under the picture, its tiles one row that scrolls sideways. */
+@media (max-width: 640px) {
+  .garden-paths {
+    position: sticky;
+    z-index: 4;
+    bottom: calc(env(safe-area-inset-bottom, 0px) + 8px);
+    gap: 8px;
+    padding: 12px;
+    border: 1px solid var(--border);
+    border-radius: var(--r-xl);
+    background: var(--surface-solid);
+    box-shadow: var(--shadow-raised);
+  }
+  .garden-paths-title {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .garden-tools {
+    grid-template-columns: none;
+    grid-auto-flow: column;
+    grid-auto-columns: 92px;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x proximity;
+    scrollbar-width: none;
+    padding-bottom: 2px;
+  }
+  .garden-tools::-webkit-scrollbar {
+    display: none;
+  }
+  .garden-tool {
+    scroll-snap-align: start;
+  }
+  .garden-paths-bar {
+    padding: 0;
+    border: 0;
+    background: none;
+  }
 }
 
 /* The goals: today's steps ticked, the next visitor, and the season's long goal. A guide, never a race. */

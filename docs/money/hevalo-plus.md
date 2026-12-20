@@ -8,10 +8,10 @@ phone stores. The website shows what people own and what things are worth, and s
 
 Zêr is the only currency that is sold: earned by Hevalo+ members through learning, bought in packs by known adults
 only (never by anyone under 18, of unknown age, a guest or a child's profile), spent on looks, gifts and the garden's
-three rare trees. Gewher (gems) is the garden's own and is never sold: everyone, members
-and children alike, earns it from quest chests, the daily claim, league promotion and the garden's harvest kinds, and
-spends it on seeds, saplings, garden things, levels, tiles, land and potions, and on the everyday looks below; it is
-never bought, given, traded or turned into Zêr or money (`docs/garden.md`).
+three rare trees. Gewher (gems) is the garden's own and is never sold: everyone, members and children alike, earns it
+from quest chests, the daily claim, league promotion, the garden's harvest kinds and its trees' crops, and spends it on
+seeds, saplings, garden things, levels, tiles, land and potions, and on the everyday looks below; it is never bought,
+given, traded or turned into Zêr or money (`docs/garden.md`).
 
 - **What a Zêr is worth.** 100 Zêr is one unit of the store's currency: €1, or $1 in the US store, as the big games
   price their coins. Every price in Zêr is shown with its real-money value next to it ("300 Zêr · ≈ €3", "250 Zêr ·

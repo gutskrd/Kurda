@@ -29,6 +29,8 @@ import {
   TREE_GROWN_DROPS,
   TREE_HARVEST_ZER,
   TREE_ZER_CROPS_A_DAY,
+  TREE_GEM_CROPS_A_DAY,
+  cropGewherOf,
   WELL_HURRY,
   WELL_LEVELS,
 } from '@kurda/shared';
@@ -425,21 +427,40 @@ describe.skipIf(!DATABASE_URL)('the learner’s garden (integration)', () => {
     expect((await garden(ivo)).poured).toBe(0);
   });
 
-  it('picks a grown tree’s crop for a member’s Zêr and no gems, on a few crops a day', async () => {
+  it('picks a grown tree’s crop for gems on a few crops a day, and a member’s Zêr on fewer', async () => {
     const gil = await learner('tree');
     await pool.query(`UPDATE users SET premium_until = '2030-01-01T00:00:00Z' WHERE id = $1`, [gil.id]);
     const oak = (await garden(gil)).things[0]!;
+    const grow = (n: number) => pool.query(`UPDATE garden_things SET growth = $2 WHERE id = $1`, [oak.id, (TREE_GROWN_DROPS + 20 * n) * 2]);
     const crop = async (n: number) => {
-      await pool.query(`UPDATE garden_things SET growth = $2 WHERE id = $1`, [oak.id, (TREE_GROWN_DROPS + 20 * n) * 2]);
+      await grow(n);
       const picked = await call(gil, 'POST', '/me/garden/harvest', { id: oak.id });
       expect(picked.statusCode, picked.body).toBe(200);
       return picked.json();
     };
-    expect(await crop(1)).toMatchObject({ gewher: 0, zer: TREE_HARVEST_ZER });
+    const gem = cropGewherOf('beru');
+    expect(await crop(1)).toMatchObject({ gewher: gem, zer: TREE_HARVEST_ZER, cropLater: false });
     expect((await call(gil, 'POST', '/me/garden/harvest', { id: oak.id })).json().code).toBe('GARDEN_NOT_READY');
-    for (let n = 2; n <= TREE_ZER_CROPS_A_DAY; n++) expect((await crop(n)).zer).toBe(TREE_HARVEST_ZER);
-    // however fast its water is fetched, a crop past the day's few pays no Zêr
-    expect((await crop(TREE_ZER_CROPS_A_DAY + 1)).zer).toBe(0);
+    for (let n = 2; n <= TREE_GEM_CROPS_A_DAY; n++) {
+      expect(await crop(n)).toMatchObject({ gewher: gem, zer: n <= TREE_ZER_CROPS_A_DAY ? TREE_HARVEST_ZER : 0, cropLater: false });
+    }
+    // however fast its water is fetched, a crop past the day's few pays no gems, and says they come again tomorrow
+    expect(await crop(TREE_GEM_CROPS_A_DAY + 1)).toMatchObject({ gewher: 0, zer: 0, cropLater: true });
+    expect(await gems(gil)).toBe(gem * TREE_GEM_CROPS_A_DAY);
+    // nor does the next crop promise gems it will not pay today
+    await grow(TREE_GEM_CROPS_A_DAY + 2);
+    expect((await garden(gil)).things.find((t) => t.id === oak.id)).toMatchObject({ ready: true, pays: 0 });
+  });
+
+  it('pays a learner who is not a member a tree crop’s gems, and no Zêr', async () => {
+    const ned = await learner('crop');
+    const oak = (await garden(ned)).things[0]!;
+    await pool.query(`UPDATE garden_things SET growth = $2 WHERE id = $1`, [oak.id, (TREE_GROWN_DROPS + 20) * 2]);
+    expect((await garden(ned)).things.find((t) => t.id === oak.id)).toMatchObject({ ready: true, pays: cropGewherOf('beru') });
+    const picked = await call(ned, 'POST', '/me/garden/harvest', { id: oak.id });
+    expect(picked.json()).toMatchObject({ gewher: cropGewherOf('beru'), zer: 0, cropLater: false });
+    expect(await gems(ned)).toBe(cropGewherOf('beru'));
+    expect(await wallet.verifyConsistency(ned.id, 'gewher')).toBe(true);
   });
 
   it('pays a fruit tree’s gems on every day they are picked, though its crop count stays the same', async () => {

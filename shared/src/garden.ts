@@ -148,10 +148,24 @@ export function zerPriceOf(key: GardenKey): number | null {
 }
 
 /**
- * A grown tree bears again every this many drops, ten lessons' worth: a gift for the bag, and a member's Zêr, as the
- * tree always paid. A fruit tree gathers its gems each day besides.
+ * A grown tree bears again every this many drops, ten lessons' worth: gems for everyone, a gift for the bag, and a
+ * member's Zêr, as the tree always paid. A fruit tree gathers its gems each day besides.
  */
 export const TREE_CROP_DROPS = 20;
+/**
+ * The most tree crops a day that pay gems. Gems can hurry the well, so the day's count keeps crops from turning gems
+ * into more gems; past it a crop still brings a member's Zêr and its gift.
+ */
+export const TREE_GEM_CROPS_A_DAY = 3;
+
+/**
+ * The gems a tree's crop pays: a fortieth of what the tree cost, so a dearer tree is worth its price. A rare tree pays
+ * none, as Zêr never turns into gems.
+ */
+export function cropGewherOf(key: GardenKey): number {
+  const k = GARDEN_KINDS[key];
+  return isTree(key) && k.currency === 'gewher' ? Math.max(1, Math.round(k.price / 40)) : 0;
+}
 /**
  * The most tree crops a day that pay a member Zêr. Water comes from the well, which gems can hurry, so however fast it is
  * fetched the Zêr trees pay stays near what a keen day of lessons brought before; past it a crop still brings its gift.
@@ -674,12 +688,15 @@ export function gardenNewDay(s: GardenState): { state: GardenState; ready: strin
 /** What a harvest thing has gathered and holds for picking, once full a week of its days. */
 export const isFull = (s: GardenState, t: GardenThing): boolean => t.held > 0 && t.held >= holdMost(s, t);
 
-/** What picking did: the garden after, the gems it pays, and whether a tree's crop was in it. */
+/** What picking did: the garden after, the gems it gathered, and the crop's gems when a tree bore. */
 export interface GardenHarvest {
   state: GardenState;
+  /** the gems it had gathered day by day */
   gewher: number;
   /** a tree bore: a member's tree harvest also pays Zêr, and it may add a gift to the bag */
   tree: boolean;
+  /** the gems the tree's crop pays, within the day's `TREE_GEM_CROPS_A_DAY`; 0 when no crop was in it */
+  crop: number;
 }
 
 /** Picks a thing that stands ready in the garden, everything it holds at once; null when there is nothing to pick. */
@@ -688,7 +705,7 @@ export function harvestThing(s: GardenState, id: string): GardenHarvest | null {
   if (!t || !placed(t) || !isReady(t)) return null;
   const tree = bore(t);
   const after: GardenThing = { ...t, held: 0, harvests: tree ? cropsIn(t.growth) : isTree(t.kind) ? t.harvests : t.harvests + 1 };
-  return { state: { ...s, things: s.things.map((x) => (x.id === id ? after : x)) }, gewher: t.held, tree };
+  return { state: { ...s, things: s.things.map((x) => (x.id === id ? after : x)) }, gewher: t.held, tree, crop: tree ? cropGewherOf(t.kind) : 0 };
 }
 
 /** Why a move cannot be made; the well is the garden's spring and never goes to the shed. */
@@ -753,7 +770,7 @@ export interface GardenThingView {
   stage: GardenStage;
   /** it has something to pick; for the well, it is full and can be fetched */
   ready: boolean;
-  /** gems picking it would pay now: what it has gathered */
+  /** gems picking it would pay now: what it has gathered, and its tree's crop while the day's crops still pay */
   pays: number;
   /** a well's fetch at its level: the drops it brings and the minutes it then rests; null for anything else */
   fetch: { drops: number; rest: number } | null;
@@ -772,8 +789,11 @@ export interface GardenThingView {
   raise: GardenRaise | null;
 }
 
-/** One thing as the apps show it, at `now` in milliseconds, which says whether the well is full again. */
-export function thingView(s: GardenState, t: GardenThing, now: number): GardenThingView {
+/**
+ * One thing as the apps show it, at `now` in milliseconds, which says whether the well is full again; `cropsPay` says
+ * whether a crop picked now would still pay its gems today.
+ */
+export function thingView(s: GardenState, t: GardenThing, now: number, cropsPay = true): GardenThingView {
   const well = t.kind === 'well' ? WELL_LEVELS[t.level - 1]! : null;
   return {
     id: t.id,
@@ -782,7 +802,7 @@ export function thingView(s: GardenState, t: GardenThing, now: number): GardenTh
     v: t.v,
     stage: stageOf(t),
     ready: well ? wellReadyIn(s, now) === 0 : isReady(t) && placed(t),
-    pays: placed(t) ? t.held : 0,
+    pays: placed(t) ? t.held + (cropsPay && bore(t) ? cropGewherOf(t.kind) : 0) : 0,
     fetch: well ? { drops: well.drops, rest: well.rest } : null,
     perDay: perDay(s, t),
     full: placed(t) && isFull(s, t),
@@ -949,6 +969,8 @@ export interface GardenAnswer {
   arrived: string[];
   /** a gift a tree's harvest added to the bag */
   bagGift: { sku: string; name: string } | null;
+  /** a tree's crop was picked after the day's crops that pay gems: crops pay their gems again tomorrow */
+  cropLater?: boolean;
   /** the drops a fetch brought into the garden's water; 0 unless the well was fetched */
   water: number;
 }

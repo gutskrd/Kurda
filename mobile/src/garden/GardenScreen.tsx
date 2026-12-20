@@ -427,9 +427,13 @@ export function GardenScreen({ onExit, seeds = false }: { onExit: () => void; se
     burst(new Map([[id, got.gewher > 0 ? 'gem' : 'gift']]));
     if (got.gewher > 0) fly('gem', id, Math.min(GEMS_FLYING.most, Math.max(GEMS_FLYING.least, got.gewher)));
     else release('gem');
-    const paid = got.gewher > 0 ? [t('garden.harvested', { count: number(got.gewher) })] : [];
-    if (got.zer > 0) paid.push(t('garden.harvested.zer', { count: number(got.zer) }));
+    // What was paid reads as one short sentence, so a gift or a word about tomorrow follows it cleanly.
+    const amounts: string[] = [];
+    if (got.gewher > 0) amounts.push(t('garden.harvested', { count: number(got.gewher) }));
+    if (got.zer > 0) amounts.push(t('garden.harvested.zer', { count: number(got.zer) }));
+    const paid = amounts.length > 0 ? [`${amounts.join(' · ')}.`] : [];
     if (got.bagGift) paid.push(t('garden.harvested.gift', { name: got.bagGift.name }));
+    if (got.cropLater) paid.push(t('garden.cropLater'));
     const lines = tell(got, paid.length > 0 ? paid : [t('garden.picked')]);
     setSaid({ id, text: lines.join(' ') });
     if (!got.garden.things.some((x) => x.id === id)) setSelected(null);
@@ -590,6 +594,7 @@ export function GardenScreen({ onExit, seeds = false }: { onExit: () => void; se
     if (!garden) return;
     const next = stageSquare(stagedNow.current, garden.tiles, u, v, tool, tap);
     if (!next) return;
+    setFailed(null);
     stagedNow.current = next;
     setStaged(next);
     const key = squareKey(u, v);
@@ -817,6 +822,10 @@ export function GardenScreen({ onExit, seeds = false }: { onExit: () => void; se
                       return there ? t('garden.move.taken', { name: kindNamed(t, there.kind).name }) : t('garden.move.here', { row: number(v + 1), column: number(u + 1) });
                     }}
                     onPaint={paths ? paint : undefined}
+                    onPaintClosed={() => {
+                      haptic('wrong');
+                      setFailed(t('garden.paths.closed'));
+                    }}
                     paintLabel={(u, v) => {
                       const kind = tileAt(floor, u, v)?.kind;
                       return t('garden.paths.square', { row: number(v + 1), column: number(u + 1), tile: kind ? tileName(t, kind) : t('garden.paths.grass') });

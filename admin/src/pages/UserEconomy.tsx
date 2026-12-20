@@ -60,6 +60,7 @@ const LEDGER_REASON: Readonly<Record<string, string>> = {
   'gewher:league': 'Gems for a league promotion',
   'gewher:tournament': 'Gems for a tournament win',
   'gewher:harvest': 'Gems from a garden harvest',
+  'gewher:crop': 'Gems from a garden tree’s crop',
   'gewher:honey': 'Gems from the garden’s honey',
   'gewher:help': 'Gems for watering a friend’s garden',
   'gewher:together': 'Gems for a goal met with friends or family',

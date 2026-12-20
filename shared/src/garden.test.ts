@@ -18,6 +18,7 @@ import {
   WELL_RESTS,
   WELL_TOP_LEVEL,
   TREE_CROP_DROPS,
+  cropGewherOf,
   TREE_GROWN_DROPS,
   clockOf,
   fetchWater,
@@ -262,7 +263,7 @@ describe('harvests', () => {
     expect(first.ready).toEqual(['o']);
     expect(towardOf(first.state.things[0]!)).toBeNull();
     const picked = harvestThing(first.state, 'o')!;
-    expect([picked.gewher, picked.tree]).toEqual([0, true]);
+    expect([picked.gewher, picked.tree, picked.crop]).toEqual([0, true, 3]);
     expect(isReady(picked.state.things[0]!)).toBe(false);
     expect(pourGarden(picked.state, 20).poured).toBe(TREE_CROP_DROPS);
   });
@@ -270,15 +271,26 @@ describe('harvests', () => {
   it('picks a fruit tree’s gems and its crop together', () => {
     const tree = thing('a', 'hinar', 3, 3, (TREE_GROWN_DROPS + TREE_CROP_DROPS) * 2, { held: 8 });
     const picked = harvestThing(garden([tree]), 'a')!;
-    expect([picked.gewher, picked.tree]).toEqual([8, true]);
+    expect([picked.gewher, picked.tree, picked.crop]).toEqual([8, true, 10]);
     expect(picked.state.things[0]).toMatchObject({ held: 0, harvests: 1 });
+  });
+
+  it('pays every gem-bought tree’s crop in gems by its price, and a rare tree’s in none', () => {
+    expect(['beru', 'spindar', 'kaj', 'behiv', 'apple', 'hinar'].map((k) => cropGewherOf(k as GardenKey))).toEqual([3, 5, 6, 8, 9, 10]);
+    expect(['payiz', 'miraz', 'sev', 'tomatoes', 'bench'].map((k) => cropGewherOf(k as GardenKey))).toEqual([0, 0, 0, 0, 0]);
+  });
+
+  it('shows a crop’s gems on the tree while the day’s crops still pay', () => {
+    const s = garden([thing('o', 'beru', 3, 3, (TREE_GROWN_DROPS + TREE_CROP_DROPS) * 2)]);
+    expect(thingView(s, s.things[0]!, NOW).pays).toBe(3);
+    expect(thingView(s, s.things[0]!, NOW, false).pays).toBe(0);
   });
 
   it('gives a tree that moved in with years of water one crop, not one for every crop it passed', () => {
     const old = thing('o', 'behiv', 3, 3, 400, { harvests: 3 });
     expect(isReady(old)).toBe(true);
     const out = harvestThing(garden([old]), 'o')!;
-    expect([out.gewher, out.tree]).toEqual([0, true]);
+    expect([out.gewher, out.tree, out.crop]).toEqual([0, true, 8]);
     expect(isReady(out.state.things[0]!)).toBe(false);
   });
 
