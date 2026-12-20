@@ -165,6 +165,8 @@ export const HAND_TUNED = [
 
 /** Reviewed, and at least 48px each way already. */
 export const LARGE_ENOUGH = [
+  // A post sent in a chat, one link at least 200px wide and 48px tall round its words and Open post (styles/pages.css).
+  '.post-link-card',
   // The garden's hill, the scene's whole width, which a click finds a thing or a square in (garden/garden.css).
   '.garden-camera',
   // Paths' tiles to pick, each a card at least 96px wide and 48px tall round its picture and price (garden/garden.css).
