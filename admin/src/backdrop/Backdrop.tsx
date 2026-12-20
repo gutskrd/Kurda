@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useSyncExternalStore } from 'react';
 import { VERTEX_SHADER, fitScene, fragmentShader } from './ribbons';
 
 /** How often the ribbons are drawn: a little over thirty times a second, as smooth as the loop they were made from. */
@@ -112,8 +112,28 @@ export function startRibbons(canvas: HTMLCanvasElement): () => void {
   };
 }
 
-/** The console's backdrop (ribbons.ts): violet ribbons on black, fixed behind every page and hidden from assistive technology. */
-export function Backdrop(): React.JSX.Element {
+/** Whether the ribbons play: the sign-in's scene, put away while the console is open over its still canvas (theme.ts). */
+let shown = true;
+const listeners = new Set<() => void>();
+
+export function showRibbons(on: boolean): void {
+  if (shown === on) return;
+  shown = on;
+  for (const listener of listeners) listener();
+}
+
+function subscribe(listener: () => void): () => void {
+  listeners.add(listener);
+  return () => listeners.delete(listener);
+}
+
+/** The sign-in's backdrop (ribbons.ts): ribbons of light on black, fixed behind the page and hidden from assistive technology. */
+export function Backdrop(): React.JSX.Element | null {
+  const on = useSyncExternalStore(subscribe, () => shown);
+  return on ? <Ribbons /> : null;
+}
+
+function Ribbons(): React.JSX.Element {
   const canvas = useRef<HTMLCanvasElement>(null);
   useEffect(() => (canvas.current ? startRibbons(canvas.current) : undefined), []);
   return (

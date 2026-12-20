@@ -1,0 +1,24 @@
+{
+  "id": "/",
+  "name": "Hevalo Admin",
+  "short_name": "Admin",
+  "description": "Run Hevalo: the moderation queue, people, content and settings.",
+  "lang": "en",
+  "dir": "ltr",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#0e1211",
+  "theme_color": "#0e1211",
+  "icons": [
+    { "src": "/brand/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/brand/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/brand/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Moderation queue", "short_name": "Queue", "url": "/#/moderation" },
+    { "name": "Picture checks", "short_name": "Pictures", "url": "/#/picture-checks" },
+    { "name": "Users", "url": "/#/users" },
+    { "name": "Record by person", "short_name": "Record", "url": "/#/record" }
+  ]
+}

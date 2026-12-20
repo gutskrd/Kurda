@@ -66,3 +66,8 @@
 # year: a new one reaches everyone by the next morning.
 /brand/*
   Cache-Control: public, max-age=86400, stale-while-revalidate=604800
+
+# The install details are read again on each visit, so a changed name, colour or
+# shortcut reaches a console already on a phone's Home Screen.
+/manifest.webmanifest
+  Cache-Control: no-cache

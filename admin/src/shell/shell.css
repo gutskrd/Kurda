@@ -1,0 +1,266 @@
+/**
+ * The console's frame (Shell.tsx): on a phone or tablet a top bar and a tab bar under the thumb, on a computer a
+ * sidebar; and the frame's own layers: search, the More and account sheets, the shortcut list.
+ */
+
+.skip-link {
+  position: absolute; left: 12px; top: -60px; z-index: 100;
+  padding: 10px 14px; border-radius: var(--radius-sm);
+  background: var(--primary); color: var(--primary-ink); font-weight: 600;
+}
+.skip-link:focus { top: 12px; color: var(--primary-ink); }
+
+.app { min-height: 100vh; min-height: 100dvh; }
+.main {
+  width: 100%; max-width: 1200px; min-width: 0; margin: 0 auto;
+  padding: 18px var(--gutter-end) 48px var(--gutter-start);
+  padding-bottom: calc(48px + var(--chrome-bottom) + var(--bottom-inset));
+}
+.main:focus { outline: none; }
+
+/* ---- Phone and tablet: top bar and tab bar ---------------------------------------- */
+.sidebar { display: none; }
+.topbar {
+  position: sticky; top: 0; z-index: 40;
+  display: flex; align-items: center; gap: 6px;
+  min-height: var(--topbar-bottom);
+  padding: env(safe-area-inset-top) max(8px, env(safe-area-inset-right)) 0 max(8px, env(safe-area-inset-left));
+  background: var(--chrome);
+  border-bottom: 1px solid var(--separator);
+}
+/* The two bars are the only see-through surfaces: the page passes faintly under them, as under a phone's own bars. */
+@supports ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
+  .topbar, .tabbar { -webkit-backdrop-filter: saturate(1.4) blur(16px); backdrop-filter: saturate(1.4) blur(16px); }
+}
+.topbar-lead { display: flex; align-items: center; min-width: var(--target); flex: 0 0 auto; }
+.topbar-lead .brand-mark { margin-inline: 8px 2px; }
+.topbar-back {
+  gap: 2px; min-height: var(--target); padding: 0 10px 0 4px;
+  border: none; background: transparent; box-shadow: none; color: var(--accent-text); font-weight: 550;
+}
+.topbar-title {
+  flex: 1 1 auto; min-width: 0; padding-inline: 4px;
+  font-weight: 650; font-size: var(--fs-md); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  transition: opacity 0.18s ease;
+}
+/* While the page's own heading is in view the bar leaves the name to it, and takes it over once it scrolls away. */
+.topbar-title.is-quiet { opacity: 0; }
+.topbar-tools { display: flex; align-items: center; gap: 2px; flex: 0 0 auto; }
+.topbar-tools .icon-button { width: var(--target); height: var(--target); }
+.avatar-button {
+  width: var(--target); height: var(--target); min-height: 0; padding: 0; flex: 0 0 auto;
+  border: none; background: transparent; box-shadow: none; border-radius: 50%;
+}
+
+.tabbar {
+  position: fixed; z-index: 40; left: 0; right: 0; bottom: 0;
+  display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr);
+  height: calc(var(--tabbar-h) + env(safe-area-inset-bottom));
+  padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  background: var(--chrome);
+  border-top: 1px solid var(--separator);
+}
+.tabbar-item {
+  position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+  min-width: 0; min-height: 0; height: var(--tabbar-h); padding: 0 2px;
+  border: none; border-radius: 0; background: transparent; box-shadow: none;
+  color: var(--text-dim); font-size: var(--fs-xs); font-weight: 550; line-height: 1.1;
+}
+.tabbar-item:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: -4px; border-radius: 10px; }
+.tabbar-item .icon { transition: transform 0.14s cubic-bezier(0.23, 1, 0.32, 1); }
+.tabbar-item:active .icon { transform: scale(0.88); }
+.tabbar-item[aria-current='page'], .tabbar-item.is-current { color: var(--accent-text); font-weight: 650; }
+.tabbar-label { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* The label comes first in the markup so a screen reader says "Queue, 7 open", and the icon is drawn above it. */
+.tabbar-icon { position: relative; display: inline-flex; order: -1; }
+.tabbar-count {
+  position: absolute; top: -6px; left: calc(100% - 7px);
+  min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px;
+  font-size: var(--fs-xs); font-weight: 700; line-height: 18px; text-align: center;
+  background: var(--selected-bg); color: var(--selected-ink);
+  box-shadow: 0 0 0 2px var(--canvas);
+}
+.tabbar-count.is-urgent { background: var(--danger); color: var(--danger-ink); }
+
+/* Where the tab bar shows, what sits at the foot of a page (a toast, a page's own bar) sits on it instead. */
+@media (max-width: 1023px) {
+  :root.has-tabbar { --chrome-bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom)); --bottom-inset: 0px; }
+  /* Typing on a phone: the keyboard has the foot of the screen, so the bar steps away rather than ride on top of it. */
+  :root.has-tabbar.is-typing { --chrome-bottom: 0px; --bottom-inset: env(safe-area-inset-bottom); }
+  :root.is-typing .tabbar { display: none; }
+  /* A record's Back is in the top bar, where a phone's own apps keep it; the page's own back link would repeat it. */
+  :root.is-detail #main .page-back { display: none; }
+  /* A field or heading moved to by the keyboard or a link is not hidden under either bar. */
+  html { scroll-padding-top: calc(var(--topbar-bottom) + 8px); scroll-padding-bottom: calc(var(--chrome-bottom) + 8px); }
+}
+
+/* ---- Computer: the sidebar -------------------------------------------------------- */
+@media (min-width: 1024px) {
+  .app { display: grid; grid-template-columns: 268px minmax(0, 1fr); }
+  .topbar, .tabbar { display: none; }
+  .sidebar {
+    display: flex; flex-direction: column; gap: 8px;
+    position: sticky; top: 0; height: 100vh; height: 100dvh; overflow: hidden;
+    padding: 16px 12px 12px;
+    background: var(--surface); border-right: 1px solid var(--hairline);
+  }
+  .main { padding: 30px 36px 64px; }
+}
+.brand { display: flex; align-items: center; gap: 10px; padding: 2px 8px 8px; font-weight: 700; font-size: var(--fs-md); letter-spacing: -0.01em; color: var(--text); }
+/* Hevalo's icon beside the name (brand/HevaloMark.tsx), its eyes on the pointer. */
+.brand-mark { flex: 0 0 auto; }
+.brand-sub { display: block; font-weight: 500; font-size: var(--fs-xs); color: var(--text-dim); letter-spacing: 0; }
+
+.sidebar-search {
+  justify-content: flex-start; gap: 8px; width: 100%; min-height: var(--control-h); padding: 0 8px 0 10px;
+  background: var(--control); border: 1px solid transparent; box-shadow: none; color: var(--text-dim); font-weight: 500;
+}
+.sidebar-search > span { flex: 1 1 auto; text-align: start; }
+@media (hover: hover) { .sidebar-search:hover { background: var(--control-hover); color: var(--text-2); } }
+
+.sidebar-account {
+  justify-content: flex-start; gap: 10px; width: 100%; min-height: 48px; padding: 6px 8px; margin-top: 2px;
+  border: none; border-top: 1px solid var(--separator); border-radius: 0; background: transparent; box-shadow: none;
+  text-align: start; font-weight: 500;
+}
+.sidebar-account > .icon { color: var(--text-dim); }
+@media (hover: hover) { .sidebar-account:hover { background: var(--control); border-radius: var(--radius-sm); } }
+
+/* ---- The nav: groups and their pages (sidebar and More sheet) --------------------- */
+.nav { display: flex; flex-direction: column; gap: 8px; min-height: 0; flex: 1 1 auto; }
+.nav-search { position: relative; }
+.nav-search .icon { position: absolute; left: 11px; top: 50%; transform: translateY(-50%); color: var(--text-dim); pointer-events: none; }
+.nav-search input { padding-left: 34px; background: var(--control); border-color: transparent; }
+.nav-search input:focus { background: var(--surface-strong); }
+.nav-groups { overflow-y: auto; min-height: 0; flex: 1 1 auto; padding: 2px 2px 8px; scrollbar-width: thin; }
+.nav-group + .nav-group { margin-top: 14px; }
+.nav-group-label { margin: 0 0 4px; padding: 0 10px; font-size: var(--fs-xs); font-weight: 600; color: var(--text-dim); }
+/* A one-column track that may shrink, so a long page name ends in an ellipsis instead of running under the edge. */
+.nav-group ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 1px; }
+.navlink {
+  display: flex; align-items: center; gap: 10px;
+  min-height: 34px; padding: 6px 10px; border-radius: var(--radius-sm);
+  color: var(--text-2); font-weight: 500;
+  transition: background 0.12s ease, color 0.12s ease;
+}
+.navlink .icon { color: var(--text-dim); }
+@media (hover: hover) { .navlink:hover { background: var(--control-hover); color: var(--text); } }
+.navlink[aria-current='page'] { background: var(--surface-hover); color: var(--text); font-weight: 600; }
+.navlink[aria-current='page'] .icon { color: var(--accent-text); }
+.navlink-label { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.nav-count {
+  flex: 0 0 auto; min-width: 22px; padding: 0 7px; border-radius: 999px;
+  font-size: var(--fs-xs); font-weight: 650; line-height: 20px; text-align: center;
+  background: var(--control-hover); color: var(--text-2);
+}
+.nav-count.is-urgent { background: var(--danger); color: var(--danger-ink); }
+.nav-empty { padding: 10px; color: var(--text-dim); }
+@media (pointer: coarse), (max-width: 1023px) {
+  .navlink { min-height: var(--target); }
+}
+
+/* ---- The More and account sheets -------------------------------------------------- */
+.more-sheet .drawer-body { display: flex; flex-direction: column; padding: 0 12px 12px; padding-bottom: calc(12px + env(safe-area-inset-bottom)); }
+.more-sheet .nav-search { position: sticky; top: 0; z-index: 1; padding: 2px 0 8px; background: var(--surface-solid); }
+.more-sheet .nav-search .icon { top: calc(50% - 3px); }
+.more-sheet .nav-groups { overflow: visible; }
+
+.avatar {
+  display: inline-grid; place-items: center; flex: 0 0 auto; border-radius: 50%;
+  background: var(--accent-soft); color: var(--accent-text); font-size: var(--fs-sm); font-weight: 700;
+}
+.account-card { display: flex; align-items: center; gap: 12px; padding: 2px 0 18px; }
+.account-card .avatar { font-size: var(--fs-lg); }
+.account-who { flex: 1 1 auto; min-width: 0; }
+.account-name { display: block; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.account-role { display: block; font-size: var(--fs-sm); color: var(--text-dim); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.sheet-label { padding: 0; margin: 0 0 8px; font-size: var(--fs-sm); font-weight: 600; color: var(--text-dim); }
+.sheet-hint { margin: 8px 0 0; font-size: var(--fs-sm); color: var(--text-dim); }
+.segmented { border: none; margin: 0 0 18px; padding: 0; min-width: 0; }
+.segmented-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2px; padding: 2px; border-radius: 10px; background: var(--control); }
+.segment {
+  position: relative; display: flex; align-items: center; justify-content: center;
+  min-height: var(--control-h); border-radius: 8px; color: var(--text-2); font-weight: 550; cursor: pointer;
+  transition: background 0.14s ease, color 0.14s ease;
+}
+.segment input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; }
+.segment.is-on { background: var(--surface-solid); color: var(--text); box-shadow: var(--shadow-sm), 0 0 0 1px var(--hairline); }
+.segment:has(input:focus-visible) { outline: 2px solid var(--focus-ring); outline-offset: 1px; }
+@media (pointer: coarse) { .segment { min-height: var(--target); } }
+
+.sheet-rows { list-style: none; margin: 0 0 18px; padding: 0; border: 1px solid var(--hairline); border-radius: 12px; overflow: hidden; }
+.sheet-rows li + li { border-top: 1px solid var(--separator); }
+.sheet-row {
+  display: flex; align-items: center; justify-content: flex-start; gap: 12px; width: 100%;
+  min-height: 48px; padding: 0 14px; border: none; border-radius: 0; background: transparent; box-shadow: none;
+  color: var(--text); font-weight: 500; text-align: start;
+}
+.sheet-row > .icon:first-child { color: var(--text-dim); }
+.sheet-row-go { margin-inline-start: auto; color: var(--text-dim); }
+@media (hover: hover) { .sheet-row:hover { background: var(--control); color: var(--text); } }
+.install-hint { margin: 0 0 18px; }
+.sign-out { width: 100%; min-height: var(--target); }
+
+/* ---- Search -------------------------------------------------------------------------- */
+.palette {
+  position: fixed; z-index: 81; top: 12vh; left: 50%; transform: translateX(-50%);
+  width: min(640px, calc(100vw - 32px)); max-height: min(560px, 76vh);
+  display: flex; flex-direction: column;
+  background: var(--surface-solid); color: var(--text);
+  border: 1px solid var(--hairline); border-radius: 14px; box-shadow: var(--shadow-lg);
+  animation: palette-in 0.16s cubic-bezier(0.23, 1, 0.32, 1);
+}
+.palette:focus { outline: none; }
+@keyframes palette-in { from { opacity: 0; transform: translateX(-50%) scale(0.98); } }
+.palette-head { position: relative; display: flex; align-items: center; gap: 10px; padding: 0 8px 0 16px; min-height: 56px; border-bottom: 1px solid var(--separator); }
+.palette-glass { color: var(--text-dim); flex: 0 0 auto; }
+.palette-input {
+  flex: 1 1 auto; min-width: 0; height: 54px; padding: 0; border: none; background: transparent; box-shadow: none;
+  font-size: var(--fs-lg); color: var(--text);
+}
+.palette-input:focus { outline: none; box-shadow: none; background: transparent; }
+.palette-input::-webkit-search-cancel-button { display: none; }
+.palette-cancel { display: none; }
+.palette-list { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 6px; scrollbar-width: thin; }
+.palette-group + .palette-group { margin-top: 4px; }
+.palette-group-title { padding: 10px 10px 4px; font-size: var(--fs-xs); font-weight: 600; color: var(--text-dim); }
+.palette-item {
+  display: flex; align-items: center; gap: 12px; min-height: 42px; padding: 8px 10px; border-radius: var(--radius-sm);
+  color: var(--text-2); cursor: pointer;
+}
+.palette-item.is-active { background: var(--control-hover); color: var(--text); }
+.palette-item-icon { color: var(--text-dim); flex: 0 0 auto; }
+.palette-item.is-active .palette-item-icon { color: var(--accent-text); }
+.palette-item-label { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; }
+.palette-item-meta { flex: 0 0 auto; font-size: var(--fs-sm); color: var(--text-dim); }
+.palette-empty { margin: 0; padding: 22px 12px; color: var(--text-dim); text-align: center; }
+.palette-foot { display: flex; gap: 18px; padding: 9px 16px; border-top: 1px solid var(--separator); font-size: var(--fs-xs); color: var(--text-dim); }
+@media (pointer: coarse) { .palette-foot, .palette-keys { display: none; } }
+/* A phone: search takes the whole screen, its field at the top with Cancel beside it, the results under the thumb. */
+@media (max-width: 760px) {
+  .palette {
+    inset: 0; transform: none; width: 100%; max-height: none; border: none; border-radius: 0; box-shadow: none;
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left);
+    animation: fade-in 0.14s ease;
+  }
+  .palette-head { gap: 6px; padding: 8px 4px 8px 12px; min-height: 0; }
+  .palette-glass { position: absolute; left: 24px; top: 50%; transform: translateY(-50%); pointer-events: none; }
+  .palette-input { height: 40px; padding: 0 12px 0 36px; border-radius: 10px; background: var(--control); font-size: var(--fs-field); }
+  .palette-input:focus { background: var(--control); }
+  .palette-cancel { display: inline-flex; min-height: var(--target); padding: 0 10px; border: none; background: transparent; box-shadow: none; color: var(--accent-text); font-weight: 550; }
+  .palette-list { padding: 4px 8px calc(16px + env(safe-area-inset-bottom)); }
+  .palette-item { min-height: 50px; }
+  .palette-foot { display: none; }
+}
+
+/* ---- The shortcut list ----------------------------------------------------------------- */
+.keys { display: grid; margin: 0; }
+.keys-row { display: grid; grid-template-columns: minmax(150px, 2fr) 3fr; gap: 16px; align-items: center; padding: 10px 0; }
+.keys-row + .keys-row { border-top: 1px solid var(--separator); }
+.keys-row dt { color: var(--text-dim); font-size: var(--fs-sm); }
+.keys-row dd { margin: 0; color: var(--text-2); }
+
+@media (prefers-reduced-motion: reduce) {
+  .palette, .topbar-title, .tabbar-item .icon { animation: none !important; transition: none !important; }
+}

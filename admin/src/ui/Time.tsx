@@ -1,4 +1,9 @@
-/** A moment as a person scans a list for it ("3 h ago", "yesterday"), with the exact time on hover and in the markup. */
+/**
+ * A moment as a person scans a list for it ("3 h ago", "yesterday"), with the exact time on hover, on a tap where there
+ * is no hover, and in the markup.
+ */
+import { useState } from 'react';
+
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
 const DAY = 24 * HOUR;
@@ -80,14 +85,21 @@ export function Time({
   /** Relative: "3 h ago"; date: "12 Oct"; absolute: date and time in full. */
   mode?: 'relative' | 'date' | 'absolute';
 }): React.JSX.Element {
+  const [exact, setExact] = useState(false);
   if (!value) return <span className="subtle">—</span>;
   const date = value instanceof Date ? value : new Date(value);
   if (Number.isNaN(date.getTime())) return <span className="subtle">—</span>;
   const full = absoluteTime(date);
   const text = mode === 'relative' ? relativeTime(date) : mode === 'date' ? shortDate(date) : full;
+  // A tap shows the exact time where no pointer can hover for the title; inside a link the tap is the link's.
+  const onClick = (e: React.MouseEvent<HTMLElement>): void => {
+    if (mode === 'absolute' || e.currentTarget.closest('a, button')) return;
+    if (!window.matchMedia?.('(hover: none)').matches) return;
+    setExact((v) => !v);
+  };
   return (
-    <time dateTime={date.toISOString()} title={full} className="time">
-      {text}
+    <time dateTime={date.toISOString()} title={full} className="time" onClick={onClick}>
+      {exact ? full : text}
     </time>
   );
 }

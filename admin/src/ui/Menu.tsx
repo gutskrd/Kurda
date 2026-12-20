@@ -1,9 +1,12 @@
 /**
  * A "More" menu for a row's actions beyond its main one. A real menu for the keyboard: arrows move, Escape closes and
- * returns to the button, a click outside closes.
+ * returns to the button, a click outside closes. On a phone it is an action sheet at the bottom, under the thumb, with
+ * a Cancel below it.
  */
 import { useEffect, useId, useRef, useState } from 'react';
+import { useMediaQuery } from './hooks';
 import { Icon } from './icons';
+import { Layer } from './modal';
 
 export interface MenuItem {
   label: string;
@@ -24,8 +27,10 @@ export function ActionMenu({
   buttonText?: string;
 }): React.JSX.Element | null {
   const [open, setOpen] = useState(false);
+  const sheet = useMediaQuery('(max-width: 760px)', false);
   const button = useRef<HTMLButtonElement>(null);
   const menu = useRef<HTMLDivElement>(null);
+  const sheetBox = useRef<HTMLDivElement>(null);
   const id = useId();
 
   useEffect(() => {
@@ -33,7 +38,7 @@ export function ActionMenu({
     menu.current?.querySelector<HTMLElement>('[role="menuitem"]:not([disabled])')?.focus();
     const onDown = (e: PointerEvent): void => {
       const t = e.target as Node;
-      if (!menu.current?.contains(t) && !button.current?.contains(t)) setOpen(false);
+      if (!menu.current?.contains(t) && !sheetBox.current?.contains(t) && !button.current?.contains(t)) setOpen(false);
     };
     document.addEventListener('pointerdown', onDown);
     return () => document.removeEventListener('pointerdown', onDown);
@@ -70,6 +75,27 @@ export function ActionMenu({
     }
   };
 
+  const list = (
+    <div ref={menu} id={id} className="menu" role="menu" aria-label={label} onKeyDown={onKey}>
+      {items.map((item) => (
+        <button
+          key={item.label}
+          type="button"
+          role="menuitem"
+          tabIndex={-1}
+          className={`menu-item${item.tone === 'danger' ? ' is-danger' : ''}`}
+          disabled={item.disabled}
+          onClick={() => {
+            close();
+            item.onSelect();
+          }}
+        >
+          {item.label}
+        </button>
+      ))}
+    </div>
+  );
+
   return (
     <div className="menu-wrap">
       <button
@@ -92,25 +118,20 @@ export function ActionMenu({
         {buttonText}
         <Icon name={buttonText ? 'chevronDown' : 'more'} />
       </button>
-      {open && (
-        <div ref={menu} id={id} className="menu" role="menu" aria-label={label} onKeyDown={onKey}>
-          {items.map((item) => (
-            <button
-              key={item.label}
-              type="button"
-              role="menuitem"
-              tabIndex={-1}
-              className={`menu-item${item.tone === 'danger' ? ' is-danger' : ''}`}
-              disabled={item.disabled}
-              onClick={() => {
-                close();
-                item.onSelect();
-              }}
-            >
-              {item.label}
+      {open && !sheet && list}
+      {open && sheet && (
+        <Layer>
+          <div className="layer-scrim" aria-hidden="true" />
+          <div ref={sheetBox} className="menu-sheet">
+            <p className="menu-sheet-title" aria-hidden="true">
+              {label}
+            </p>
+            {list}
+            <button type="button" className="menu-cancel" onClick={() => close()}>
+              Cancel
             </button>
-          ))}
-        </div>
+          </div>
+        </Layer>
       )}
     </div>
   );

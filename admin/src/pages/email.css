@@ -10,7 +10,7 @@
   min-width: 0;
 }
 .mail-settings dt {
-  font-size: 0.8rem;
+  font-size: var(--fs-sm);
   color: var(--text-dim);
 }
 .mail-settings dd {
@@ -77,7 +77,7 @@
 }
 .mail-when {
   flex: none;
-  font-size: 0.8rem;
+  font-size: var(--fs-sm);
   color: var(--text-dim);
 }
 .mail-subject,
@@ -88,7 +88,7 @@
   white-space: nowrap;
 }
 .mail-preview {
-  font-size: 0.875rem;
+  font-size: var(--fs-md);
   color: var(--text-dim);
 }
 .mail-meta {
@@ -121,7 +121,7 @@
 .mail-files h3,
 .mail-answers h3 {
   margin: 0 0 8px;
-  font-size: 0.9rem;
+  font-size: var(--fs-md);
 }
 .mail-files ul {
   list-style: none;
@@ -165,6 +165,6 @@
     width: 100%;
   }
   .mail-reply textarea {
-    font-size: 16px;
+    font-size: var(--fs-field);
   }
 }

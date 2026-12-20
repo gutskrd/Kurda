@@ -19,6 +19,7 @@ import {
   Table,
   Tabs,
   Time,
+  TOAST_ACTION_MS,
   TOAST_MS,
   UserLink,
   clockTime,
@@ -742,5 +743,134 @@ describe('useLoad', () => {
     // The same reload throughout, so a page may list it in its own effects without loading again.
     expect(new Set(reloads).size).toBe(1);
     expect(document.querySelector('output')).toHaveTextContent('b');
+  });
+});
+
+/** A phone in the test window: media queries asking for a narrow screen or no hover answer yes. */
+function asPhone(): () => void {
+  const before = window.matchMedia;
+  window.matchMedia = ((query: string) => ({
+    matches: /max-width|hover: none|pointer: coarse/.test(query),
+    media: query,
+    addEventListener: () => {},
+    removeEventListener: () => {},
+  })) as unknown as typeof window.matchMedia;
+  return () => {
+    window.matchMedia = before;
+  };
+}
+
+describe('on a phone', () => {
+  let restore: () => void = () => {};
+  afterEach(() => restore());
+
+  it('a row’s menu is an action sheet under the thumb, with a Cancel', async () => {
+    restore = asPhone();
+    const user = userEvent.setup();
+    const remove = vi.fn();
+    renderUi(<ActionMenu label="More actions for heval" items={[{ label: 'Delete', onSelect: remove, tone: 'danger' }]} />);
+    await user.click(screen.getByRole('button', { name: 'More actions for heval' }));
+    const sheet = document.querySelector('.menu-sheet') as HTMLElement;
+    expect(within(sheet).getByRole('menuitem', { name: 'Delete' })).toHaveFocus();
+    await user.click(within(sheet).getByRole('button', { name: 'Cancel' }));
+    expect(document.querySelector('.menu-sheet')).toBeNull();
+    expect(remove).not.toHaveBeenCalled();
+
+    await user.click(screen.getByRole('button', { name: 'More actions for heval' }));
+    await user.click(screen.getByRole('menuitem', { name: 'Delete' }));
+    expect(remove).toHaveBeenCalledOnce();
+    expect(document.querySelector('.menu-sheet')).toBeNull();
+  });
+
+  it('a time shows its exact moment on a tap, except inside a link where the tap is the link’s', async () => {
+    restore = asPhone();
+    const user = userEvent.setup();
+    renderUi(
+      <>
+        <Time value="2026-10-13T09:00:00Z" />
+        <a href="#/x">
+          <Time value="2026-10-13T09:00:00Z" />
+        </a>
+      </>,
+    );
+    const [plain, linked] = [...document.querySelectorAll('time')] as unknown as [HTMLElement, HTMLElement];
+    const scanned = plain.textContent;
+    await user.click(plain);
+    expect(plain.textContent).toBe(plain.getAttribute('title'));
+    await user.click(plain);
+    expect(plain.textContent).toBe(scanned);
+    await user.click(linked);
+    expect(linked.textContent).toBe(scanned);
+  });
+
+  it('a sheet follows a finger pulling it down, settles back from a short pull and closes from a long one', () => {
+    restore = asPhone();
+    // jsdom has neither pointer events nor layout: a pointer event is a mouse event with a pointer type, and the handle
+    // counts as shown.
+    class TouchPointer extends MouseEvent {
+      pointerType: string;
+      pointerId = 1;
+      constructor(type: string, init: MouseEventInit & { pointerType?: string } = {}) {
+        super(type, init);
+        this.pointerType = init.pointerType ?? 'touch';
+      }
+    }
+    vi.stubGlobal('PointerEvent', TouchPointer);
+    const offsetParent = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'offsetParent')!;
+    Object.defineProperty(HTMLElement.prototype, 'offsetParent', { configurable: true, get() { return this.parentElement; } });
+    try {
+      const close = vi.fn();
+      renderUi(
+        <Drawer open onClose={close} title="Edit item">
+          <p>Body</p>
+        </Drawer>,
+      );
+      const sheet = screen.getByRole('dialog', { name: 'Edit item' });
+      const head = sheet.querySelector('.drawer-head') as HTMLElement;
+
+      fireEvent.pointerDown(head, { pointerType: 'touch', clientY: 100 });
+      fireEvent.pointerMove(head, { pointerType: 'touch', clientY: 118 });
+      expect(sheet.style.transform).toBe('translateY(18px)');
+      fireEvent.pointerUp(head, { pointerType: 'touch', clientY: 118 });
+      expect(sheet.style.transform).toBe('');
+      expect(close).not.toHaveBeenCalled();
+
+      // A mouse uses the close button; dragging the head does nothing.
+      fireEvent.pointerDown(head, { pointerType: 'mouse', clientY: 100 });
+      fireEvent.pointerMove(head, { pointerType: 'mouse', clientY: 300 });
+      expect(sheet.style.transform).toBe('');
+
+      fireEvent.pointerDown(head, { pointerType: 'touch', clientY: 100 });
+      fireEvent.pointerMove(head, { pointerType: 'touch', clientY: 260 });
+      fireEvent.pointerUp(head, { pointerType: 'touch', clientY: 260 });
+      expect(close).toHaveBeenCalledOnce();
+    } finally {
+      Object.defineProperty(HTMLElement.prototype, 'offsetParent', offsetParent);
+      vi.unstubAllGlobals();
+    }
+  });
+});
+
+describe('a toast with an action', () => {
+  beforeEach(() => vi.useFakeTimers({ shouldAdvanceTime: true }));
+  afterEach(() => vi.useRealTimers());
+
+  it('stays long enough to reach Undo, runs it once and goes', () => {
+    const undo = vi.fn();
+    function Page(): React.JSX.Element {
+      const toast = useToast();
+      return <button onClick={() => toast.success('Off sale.', { label: 'Undo', onClick: undo })}>Take off sale</button>;
+    }
+    renderUi(<Page />);
+    fireEvent.click(screen.getByRole('button', { name: 'Take off sale' }));
+    act(() => vi.advanceTimersByTime(TOAST_MS.success + 10));
+    expect(screen.getByText('Off sale.')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Undo' }));
+    expect(undo).toHaveBeenCalledOnce();
+    expect(screen.queryByText('Off sale.')).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Take off sale' }));
+    act(() => vi.advanceTimersByTime(TOAST_ACTION_MS + 10));
+    expect(screen.queryByText('Off sale.')).not.toBeInTheDocument();
   });
 });

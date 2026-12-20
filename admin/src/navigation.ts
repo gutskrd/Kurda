@@ -228,3 +228,57 @@ export const ROLE_NAME: Readonly<Record<string, string>> = {
   founder: 'Founder',
   voice_actor: 'Voice actor',
 };
+
+/** A nav entry's own address: #/audio/lessons for the lessons side of the audio page. */
+export function entryHref(entry: NavEntry): string {
+  return entry.sub ? href(entry.page, entry.sub) : href(entry.page);
+}
+
+/** Parts below a page that are its tabs, not a record of their own (#/game-content/readiness). */
+const TAB_PARTS: Readonly<Record<string, readonly string[]>> = { 'game-content': ['readiness', 'words'] };
+
+/**
+ * A record below a nav page (a case, a user, a lesson, a group): the phone's top bar offers Back to the page's list and
+ * the tab bar steps aside for the record's own buttons.
+ */
+export function isDetailRoute(route: Route): boolean {
+  const entry = activeEntry(route);
+  if (!entry) return false;
+  const below = route.rest.slice(entry.sub ? 1 : 0);
+  if (below.length === 0) return false;
+  return !(below.length === 1 && TAB_PARTS[route.page]?.includes(below[0]!));
+}
+
+/** The phone's bottom tabs past Home, in order of how often each role works there; the first two a session can open. */
+const TAB_CANDIDATES = ['moderation', 'users', 'record-people', 'lessons', 'stories', 'analytics', 'flags'] as const;
+
+/** The tab's own short name, where the nav's label is too long for a tab. */
+export const TAB_LABEL: Readonly<Record<string, string>> = {
+  dashboard: 'Home',
+  moderation: 'Queue',
+  'record-people': 'Record',
+  flags: 'Flags',
+};
+
+/** Home and up to two pages for this session's work; Search and More follow them in the bar. */
+export function phoneTabs(entries: readonly NavEntry[]): NavEntry[] {
+  const home = entries.find((n) => n.id === 'dashboard');
+  const work = TAB_CANDIDATES.map((id) => entries.find((n) => n.id === id)).filter((n): n is NavEntry => n !== undefined).slice(0, 2);
+  return home ? [home, ...work] : work;
+}
+
+/** Go-to keys: g, then a letter, opens a page from anywhere, as long as this session may open it. */
+export const GO_KEYS: readonly { key: string; id: string }[] = [
+  { key: 'h', id: 'dashboard' },
+  { key: 'q', id: 'moderation' },
+  { key: 'p', id: 'picture-checks' },
+  { key: 'u', id: 'users' },
+  { key: 'r', id: 'record-people' },
+  { key: 'l', id: 'lessons' },
+  { key: 's', id: 'stories' },
+  { key: 'a', id: 'analytics' },
+  { key: 'f', id: 'feedback' },
+];
+
+/** A UUID, the shape of every user's and case's id: pasted into search, it opens the record. */
+export const RECORD_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
