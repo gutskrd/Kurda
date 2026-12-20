@@ -99,6 +99,10 @@ export const ku: PushLanguage = {
     togetherAsked: { title: 'Bi hev re hîn bibin', body: '{name} ji te xwest ku hûn vê hefteyê bi hev re hîn bibin.' },
     togetherReached: { title: 'Armanc bi hev re hat cih', body: 'Xeleka we armanca vê hefteyê bi cih anî. Gewherên te li benda te ne.' },
     togetherCheered: { title: 'Pîrozbahiyek ji bo te', body: '{name} pêşketina te pîroz kir.' },
+    plusTrialEnds: {
+      title: 'Hefteya te ya bêpere di {date} de diqede',
+      body: 'Tu bi Hevalo+ re dimînî? Ne hewce ye tu tiştekî bikî. Heke namînî, berî wê di firoşgeha sepanan a telefona xwe de betal bike û tu tiştekî nadî.',
+    },
   },
   banReason: 'Sedem: “{reason}”',
   askBack: 'Tu dikarî bixwazî ku vegerî.',

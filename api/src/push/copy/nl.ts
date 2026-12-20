@@ -93,6 +93,10 @@ export const nl: PushLanguage = {
     togetherAsked: { title: 'Samen leren', body: '{name} vraagt of je deze week samen wilt leren.' },
     togetherReached: { title: 'Samen het doel gehaald', body: 'Jullie kring heeft het weekdoel gehaald. Je edelstenen liggen klaar.' },
     togetherCheered: { title: 'Een felicitatie voor jou', body: '{name} juicht je vooruitgang toe.' },
+    plusTrialEnds: {
+      title: 'Je gratis week eindigt op {date}',
+      body: 'Blijf je bij Hevalo+? Dan hoef je niets te doen. Zo niet, zeg dan vóór die tijd op in de appwinkel van je telefoon en je betaalt niets.',
+    },
   },
   banReason: 'Reden: ‘{reason}’',
   askBack: 'Je kunt vragen om terug te komen.',

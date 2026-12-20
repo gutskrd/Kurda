@@ -21,6 +21,7 @@ describe.skipIf(!DATABASE_URL)('Hevalo+ billing reminders (integration)', () => 
   let reminders: PlusReminders;
   const sent: SendEmailPayload[] = [];
   const keys: string[] = [];
+  const pushed: Array<{ userId: string; kind: string | undefined; key: string }> = [];
   const suffix = Date.now().toString(36);
   let n = 0;
 
@@ -100,6 +101,9 @@ describe.skipIf(!DATABASE_URL)('Hevalo+ billing reminders (integration)', () => 
         sent.push(email);
         keys.push(key);
       },
+      push: async (userId, notification, _delayMs, key) => {
+        pushed.push({ userId, kind: notification.data?.kind, key });
+      },
     });
   });
 
@@ -124,15 +128,15 @@ describe.skipIf(!DATABASE_URL)('Hevalo+ billing reminders (integration)', () => 
     expect(told).toHaveLength(1);
     expect(told[0]).toMatchObject({
       category: 'events',
-      title: 'Your free week ends soon',
       data: { kind: 'plus_trial_ends', at: ends.toISOString(), plan: 'monthly', platform: 'ios' },
     });
-    expect(told[0]!.body).toMatch(/^Your free week of Hevalo\+ ends on \d{1,2} \w+ \d{4}\. If you keep it, your plan starts then\./);
-    expect(told[0]!.body).toContain('Every lesson stays free either way.');
+    expect(told[0]!.title).toMatch(/^Your free week ends on \d{1,2} \w+ \d{4}$/);
+    expect(told[0]!.body).toBe('Staying with Hevalo+? There’s nothing to do. Not staying? Cancel in your phone’s app store before then and you won’t pay.');
     expect(mailTo(who)).toEqual([
       { to: who.email, template: 'plus-trial-ends', vars: { username: expect.any(String), date: expect.any(String), link: STORE_SUBSCRIPTIONS_URL.apple }, locale: 'en' },
     ]);
     expect(keys).toContain(`plus-reminder-${id}-${ends.getTime()}`);
+    expect(pushed.filter((p) => p.userId === who.id)).toEqual([{ userId: who.id, kind: 'plus_trial_ends', key: `plus-reminder-${id}-${ends.getTime()}-push` }]);
     expect((await remindedOf(id))?.getTime()).toBe(ends.getTime());
     expect(await notices(later)).toEqual([]);
     expect(mailTo(later)).toEqual([]);
@@ -284,7 +288,7 @@ describe.skipIf(!DATABASE_URL)('Hevalo+ billing reminders (integration)', () => 
     await reminders.runDue(now);
     expect(mailTo(de)).toEqual([expect.objectContaining({ locale: 'de', vars: expect.objectContaining({ date: '16. Januar 2031' }) })]);
     expect(mailTo(ku)).toEqual([expect.objectContaining({ locale: 'ku', vars: expect.objectContaining({ date: '16.01.2031' }) })]);
-    expect((await notices(de))[0]!.body).toContain('ends on 16 January 2031.');
+    expect((await notices(de))[0]!.title).toBe('Your free week ends on 16 January 2031');
   });
 
   it('gives a reminder that reached nobody back to the next run', async () => {

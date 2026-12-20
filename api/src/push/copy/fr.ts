@@ -98,6 +98,10 @@ export const fr: PushLanguage = {
     togetherAsked: { title: 'Apprendre ensemble', body: '{name} te propose d’apprendre ensemble cette semaine.' },
     togetherReached: { title: 'Objectif atteint ensemble', body: 'Votre cercle a atteint l’objectif de la semaine. Tes gemmes t’attendent.' },
     togetherCheered: { title: 'Bravo à toi', body: '{name} salue tes progrès.' },
+    plusTrialEnds: {
+      title: 'Ta semaine gratuite se termine le {date}',
+      body: 'Tu restes avec Hevalo+ ? Tu n’as rien à faire. Sinon, résilie avant dans la boutique d’applications de ton téléphone et tu ne paieras rien.',
+    },
   },
   banReason: 'Raison : « {reason} »',
   askBack: 'Tu peux demander à revenir.',

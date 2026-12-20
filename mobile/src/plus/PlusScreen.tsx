@@ -55,6 +55,7 @@ import type { StoreIntro, StoreProduct, StorePeriod, StorePlatform } from '../ch
 import { ClayButton } from '../theme/glass';
 import { Skeleton } from '../theme/Skeleton';
 import { PlusGiftArt } from '../gifts/plusGift';
+import { FreeWeekTimeline } from './FreeWeekTimeline';
 import { useZerValue } from '../shop/value';
 
 const MONTHLY = PLUS_PLANS.find((p) => p.id === 'monthly')!;
@@ -95,6 +96,8 @@ export interface PlanPrices {
   save: number | null;
   /** the store gives this account a free first week on it */
   freeWeek: boolean;
+  /** for a free week, the days its reminder comes and its plan starts, as the page writes a day; null otherwise */
+  week: { remind: string; starts: string } | null;
   /** how it renews, said above the button that buys it */
   terms: string;
 }
@@ -147,12 +150,14 @@ export function pricesOf(plan: PlusPlan, products: Readonly<Record<string, Store
   const date = ends ? isolate(shortDay(ends, locale), locale) : '';
   // the server reminds a free week's member two days before it ends, so the terms can name that day
   const remind = ends ? isolate(shortDay(new Date(ends.getTime() - PLUS_TRIAL_REMIND_DAYS * 86_400_000), locale), locale) : '';
+  const freeWeek = intro !== null && intro.price === null && isWeek(intro.lasts);
   return {
     price,
     billed,
     perMonth: month ? { short: t('plus.perMonth', { price: month }), said: t('plus.price.month', { price: month }) } : null,
     save: save > 0 ? save : null,
-    freeWeek: intro !== null && intro.price === null && isWeek(intro.lasts),
+    freeWeek,
+    week: freeWeek ? { remind, starts: date } : null,
     terms: !intro
       ? t('plus.terms', { price: billed })
       : intro.price === null
@@ -261,10 +266,14 @@ function PlusPage({
   const busy = state.status.phase === 'buying' || state.status.phase === 'confirming' || state.status.phase === 'restoring';
   const onHold = membership && !membership.member && membership.subscription?.state === 'on_hold';
   const welcome = state.status.phase === 'done' && state.status.answer.kind === 'plus';
+  const bought = state.status.phase === 'done' ? state.status.productId : null;
   const closed = closedWords(state.availability, t);
   // a plan is offered only where it could be bought now, or soon once the store or Hevalo can be reached again
   const offer = !membership?.member && !onHold && (open || loading || closed?.retry === true);
   const prices = Object.fromEntries(PLUS_PLANS.map((p) => [p.id, pricesOf(p, state.products, locale, t)])) as Record<PlusPlanId, PlanPrices | null>;
+  // the plan just bought began with a free week when its store listing offered one
+  const boughtPlan = bought ? PLUS_PLANS.find((p) => p.storeId === bought) : undefined;
+  const boughtFreeWeek = boughtPlan ? prices[boughtPlan.id]?.freeWeek === true : false;
   const count = (n: number) => formatNumber(n, locale);
   const each = familyEach(state.products, locale);
   const perk: Record<PlusPerk, { icon: IconName; text: string }> = {
@@ -323,7 +332,7 @@ function PlusPage({
             </Text>
           </View>
 
-          {welcome ? <PlusWelcome onDone={dismiss} /> : null}
+          {welcome ? <PlusWelcome onDone={dismiss} freeWeek={boughtFreeWeek} /> : null}
 
           {membership && (membership.member || onHold) ? <Membership view={membership} phone={state.platform} onManage={checkout.manage} /> : null}
           {membership?.gifts && membership.gifts.gifts.length > 0 ? <GiftedTime time={membership.gifts} /> : null}
@@ -335,6 +344,7 @@ function PlusPage({
               {open ? <Text style={[styles.centre, { color: colors.textSecondary }]}>{t('plus.cancelShort')}</Text> : null}
             </View>
           ) : null}
+          {offer && open && chosenPrices?.week ? <FreeWeekTimeline {...chosenPrices.week} billed={chosenPrices.billed} /> : null}
           {closed && !membership?.member && !onHold ? (
             <View style={[styles.told, { backgroundColor: colors.controlTrack }]} testID="plus-closed">
               <Text style={[styles.toldText, { color: colors.textPrimary }]}>{closed.text}</Text>

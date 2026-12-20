@@ -141,6 +141,31 @@ describe('the Hevalo+ page on the phone', () => {
     expect(screen.getByRole('button', { name: 'Get Hevalo+' })).toBeTruthy();
   });
 
+  it('dates a free week step by step, today, the reminder and the first charge, and shows no such steps without one', () => {
+    renderWithProviders(
+      <CheckoutContextProvider value={euroCheckout()}>
+        <PlusScreen onClose={() => undefined} />
+      </CheckoutContextProvider>,
+    );
+    const timeline = within(screen.getByTestId('plus-timeline'));
+    expect(timeline.getByText('How your free week works')).toBeTruthy();
+    expect(timeline.getByText('Today')).toBeTruthy();
+    expect(timeline.getByText('We remind you that your free week is ending.')).toBeTruthy();
+    expect(timeline.getByText('Your plan starts at €77.99 a year. Cancel before then and you pay nothing.')).toBeTruthy();
+    // the reminder day and the first paid day are the ones the terms under the plans name
+    const terms = screen.getByTestId('plus-terms').textContent ?? '';
+    const [, starts, remind] = /^Free until (.+), then .+ We’ll remind you on (.+)\.$/.exec(terms) ?? [];
+    expect(timeline.getByText(remind!)).toBeTruthy();
+    expect(timeline.getByText(starts!)).toBeTruthy();
+    cleanup();
+    renderWithProviders(
+      <CheckoutContextProvider value={euroCheckout(null)}>
+        <PlusScreen onClose={() => undefined} />
+      </CheckoutContextProvider>,
+    );
+    expect(screen.queryByTestId('plus-timeline')).toBeNull();
+  });
+
   it('keeps the renewal terms over the button and the legal links on the page', () => {
     renderWithProviders(
       <CheckoutContextProvider value={euroCheckout(null)}>

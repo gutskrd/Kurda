@@ -10,6 +10,12 @@ stops being true (a Soranî course arrives, something is sold) changes here in
 the same change that makes it so. `node scripts/check-listing.mjs` checks every
 field against the store's limits.
 
+The store already searches every word of the name and the subtitle, so the
+keywords never repeat one: their 100 bytes go to other things people type,
+one form of each word (the store matches "phrase" to "phrases"), with no space
+after a comma. Accents do not count either: "kurmanci" is the subtitle's
+Kurmancî. The check refuses a keyword that breaks any of these.
+
 The screenshots are made from the app's own screens (see Screenshots at the
 end): 1320 × 2868 for the App Store, the 6.9-inch iPhone size the store scales
 down for every smaller iPhone, and 1080 × 1920 for Google Play's phones. They
@@ -25,7 +31,7 @@ from apps built for iPad.
 
 **Promotional text** (170): Learn Kurdish a few minutes a day: short Kurmancî lessons, word games with friends, stories and a free dictionary. Free, with no ads.
 
-**Keywords** (100): kurdish,kurmanji,kurmanci,sorani,kurdi,kurd,language,learn,lessons,dictionary,vocabulary,alphabet
+**Keywords** (100): kurmanji,sorani,kurdi,language,speak,beginner,phrase,vocabulary,dictionary,alphabet,grammar,story
 
 **What’s new**: The first version of Hevalo on the App Store.
 
@@ -69,7 +75,7 @@ Hevalo is free and shows no ads. You can try it without an account. An account i
 
 **Promotional text**: Leer Koerdisch in een paar minuten per dag: korte Kurmancî-lessen, woordspellen met vrienden, verhalen en een gratis woordenboek. Gratis en zonder advertenties.
 
-**Keywords**: koerdisch,kurmanji,kurmanci,sorani,kurdi,koerden,taal,leren,lessen,woordenboek,woorden,alfabet
+**Keywords**: kurmanji,sorani,kurdi,koerden,taal,leren,spreken,beginner,woordenboek,woordenschat,alfabet,zinnen
 
 **What’s new**: De eerste versie van Hevalo in de App Store.
 
@@ -113,7 +119,7 @@ Hevalo is gratis en toont geen advertenties. Je kunt het zonder account proberen
 
 **Promotional text**: Kurdisch in wenigen Minuten am Tag: kurze Lektionen auf Kurmancî, Wortspiele mit Freunden, Geschichten und ein kostenloses Wörterbuch. Kostenlos und ohne Werbung.
 
-**Keywords**: kurdisch,kurmanji,kurmanci,sorani,kurdi,sprache,lernen,lektionen,wörterbuch,vokabeln,alphabet
+**Keywords**: kurmanji,sorani,kurdi,sprache,sprechen,anfänger,wörterbuch,vokabeln,alphabet,grammatik,sätze
 
 **What’s new**: Die erste Version von Hevalo im App Store.
 
@@ -157,7 +163,7 @@ Hevalo ist kostenlos und zeigt keine Werbung. Du kannst es ohne Konto ausprobier
 
 **Promotional text**: Apprends le kurde quelques minutes par jour : de courtes leçons de kurmancî, des jeux de mots entre amis, des histoires et un dictionnaire gratuit. Sans publicité.
 
-**Keywords**: kurde,kurmanji,kurmanci,sorani,kurdi,langue,apprendre,leçons,dictionnaire,vocabulaire,mots,alphabet
+**Keywords**: kurmanji,sorani,kurdi,langue,parler,débutant,dictionnaire,vocabulaire,alphabet,grammaire,phrase
 
 **What’s new**: La première version de Hevalo sur l’App Store.
 
@@ -201,7 +207,7 @@ Hevalo est gratuit et sans publicité. Tu peux l’essayer sans compte. Un compt
 
 **Promotional text**: Aprende kurdo unos minutos al día: lecciones cortas de kurmancî, juegos de palabras con amigos, historias y un diccionario gratis. Gratis y sin anuncios.
 
-**Keywords**: kurdo,kurmanji,kurmanci,sorani,kurdi,idioma,aprender,lecciones,diccionario,vocabulario,alfabeto
+**Keywords**: kurmanji,sorani,kurdi,idioma,hablar,principiante,diccionario,vocabulario,alfabeto,frase,gramática
 
 **What’s new**: La primera versión de Hevalo en el App Store.
 
@@ -245,7 +251,7 @@ Hevalo es gratis y no muestra anuncios. Puedes probarlo sin cuenta. La cuenta es
 
 **Promotional text**: Günde birkaç dakikada Kürtçe öğren: kısa Kurmancî dersleri, arkadaşlarınla kelime oyunları, hikâyeler ve ücretsiz bir sözlük. Ücretsiz ve reklamsız.
 
-**Keywords**: kürtçe,kurmanci,kurmanji,sorani,kurdi,kürt,dil,öğren,ders,sözlük,kelime,alfabe
+**Keywords**: kurmanji,sorani,kurdi,kürt,dil,konuşma,başlangıç,sözlük,kelime,alfabe,dilbilgisi,cümle
 
 **What’s new**: Hevalo’nun App Store’daki ilk sürümü.
 
@@ -289,7 +295,7 @@ Hevalo ücretsizdir ve reklam göstermez. Hesap açmadan deneyebilirsin. Hesap 1
 
 **Promotional text**: تعلّم الكردية في بضع دقائق يوميًا: دروس قصيرة بالكرمانجية، وألعاب كلمات مع الأصدقاء، وقصص، وقاموس مجاني. مجاني وبلا إعلانات.
 
-**Keywords**: الكردية,كرمانجي,سوراني,لغة,تعلم,دروس,قاموس,كلمات
+**Keywords**: كرمانجي,سوراني,كردي,لغة,قاموس,الأبجدية,مفردات,kurmanji
 
 **What’s new**: أول إصدار من Hevalo على App Store.
 

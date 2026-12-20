@@ -93,6 +93,10 @@ export const tr: PushLanguage = {
     togetherAsked: { title: 'Birlikte öğrenin', body: '{name} bu hafta birlikte öğrenmeyi önerdi.' },
     togetherReached: { title: 'Hedefe birlikte ulaştınız', body: 'Çemberiniz bu haftanın hedefine ulaştı. Mücevherlerin seni bekliyor.' },
     togetherCheered: { title: 'Sana bir tebrik', body: '{name} ilerlemeni kutladı.' },
+    plusTrialEnds: {
+      title: 'Ücretsiz haftan {date} tarihinde bitiyor',
+      body: 'Hevalo+ ile devam mı? Hiçbir şey yapmana gerek yok. Devam etmeyeceksen o tarihten önce telefonunun uygulama mağazasından iptal et, ödeme yapmazsın.',
+    },
   },
   banReason: 'Sebep: “{reason}”',
   askBack: 'Geri dönmeyi isteyebilirsin.',

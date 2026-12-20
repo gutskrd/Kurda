@@ -8,6 +8,9 @@
  * characters, the promotional text 170, the description and what's new
  * 4,000, and the keywords 100 bytes with no space after a comma. Bytes, not
  * letters: an Arabic letter, or a Turkish ö, takes two of the keywords' 100.
+ * The store already searches the name and the subtitle and matches a word to
+ * its plural, so a keyword that repeats one of those, or the other form of
+ * another keyword, spends bytes that find nobody new.
  *
  * Run it after changing the listing: `node scripts/check-listing.mjs`.
  */
@@ -19,6 +22,15 @@ const FILE = join(dirname(fileURLToPath(import.meta.url)), '..', 'docs', 'app-st
 
 /** What the store allows in each field, in characters. */
 const LIMITS = { Name: 30, Subtitle: 30, 'Promotional text': 170, Keywords: 100, 'What’s new': 4000, Description: 4000 };
+
+/** A word as the store compares it: lower case, accents and marks gone, so Kurmancî is kurmanci and تعلّم is تعلم. */
+const fold = (word) => word.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '');
+
+/** The words of a field, folded, split wherever a letter stops. */
+const wordsOf = (value) => fold(value ?? '').split(/[^\p{L}]+/u).filter(Boolean);
+
+/** Whether two words are one search: the same, or one is the other with an s or es on the end. */
+const oneSearch = (a, b) => a === b || a === `${b}s` || a === `${b}es` || b === `${a}s` || b === `${a}es`;
 
 const text = readFileSync(FILE, 'utf8');
 // a language is a second-level heading; everything up to the next one is its listing
@@ -49,12 +61,18 @@ for (const section of sections) {
   const bytes = Buffer.byteLength(keywords, 'utf8');
   if (bytes > 100) problems.push(`${language}: Keywords are ${bytes} bytes, the store allows 100`);
   if (/,\s/.test(keywords)) problems.push(`${language}: a space after a comma in the keywords is a character spent on nothing`);
-  const words = keywords.split(',');
-  if (new Set(words).size !== words.length) problems.push(`${language}: a keyword is listed twice`);
+  const words = keywords.split(',').map(fold);
+  const titled = new Set([...wordsOf(fields.Name), ...wordsOf(fields.Subtitle)]);
+  words.forEach((word, i) => {
+    const named = [...titled].find((t) => oneSearch(word, t));
+    if (named) problems.push(`${language}: the keyword “${word}” is already searched as “${named}” in the name or subtitle`);
+    const twin = words.slice(i + 1).find((other) => oneSearch(word, other));
+    if (twin) problems.push(`${language}: the keywords “${word}” and “${twin}” are one search`);
+  });
 }
 
 if (problems.length > 0) {
-  console.error(`listing: ${problems.length} field(s) the store would refuse:\n  ${problems.join('\n  ')}`);
+  console.error(`listing: ${problems.length} thing(s) to fix before pasting it into the store:\n  ${problems.join('\n  ')}`);
   process.exit(1);
 }
-console.log(`listing: ${languages} languages, every field within the store's limits.`);
+console.log(`listing: ${languages} languages, every field within the store’s limits and no keyword wasted.`);
