@@ -324,6 +324,37 @@ describe('the pause', () => {
     expect(screen.getByTestId('parental-pause')).toBeTruthy();
   });
 
+  it('gives a child past the day’s limit the phone back to the parent with the PIN, never Parental controls or Sign out', async () => {
+    const LIMIT: SupervisionState = { controls: { ...OPEN_CONTROLS, dailyLimitMinutes: 15 }, minutesToday: 15, timeZone: 'UTC', paused: 'limit', resumesAt: null };
+    testAuth.client = fakeClient({ 'POST /me/usage': ok(LIMIT) });
+    const giveBack = vi.fn(async () => null);
+    testAuth.returnToParent = giveBack;
+    testAuth.user = { ...ME, kind: 'child', supervision: LIMIT, child: { parentName: 'Rojîn', returnable: true, remindersAllowed: false } };
+    renderWithProviders(
+      <SupervisionProvider>
+        <PauseHost onOpenControls={() => undefined} />
+      </SupervisionProvider>,
+    );
+    const pause = await screen.findByTestId('parental-pause');
+    expect(within(pause).queryByTestId('pause-controls')).toBeNull();
+    expect(within(pause).queryByTestId('pause-sign-out')).toBeNull();
+    fireEvent.click(within(pause).getByText(t('child.back.link', { name: 'Rojîn' })));
+    const prompt = await screen.findByTestId('child-pin-prompt');
+    expect(within(prompt).getByText(t('child.back.title', { name: 'Rojîn' }))).toBeTruthy();
+
+    // A child signed in on a phone of its own has nobody to give it back to, so the break simply waits.
+    cleanup();
+    testAuth.user = { ...ME, kind: 'child', supervision: LIMIT, child: { parentName: 'Rojîn', returnable: false, remindersAllowed: false } };
+    renderWithProviders(
+      <SupervisionProvider>
+        <PauseHost onOpenControls={() => undefined} />
+      </SupervisionProvider>,
+    );
+    const waiting = await screen.findByTestId('parental-pause');
+    expect(within(waiting).queryByRole('button')).toBeNull();
+    testAuth.returnToParent = undefined;
+  });
+
   it('reads the limits again at once when a write meets a parent’s switch', async () => {
     const client = fakeClient({ 'POST /me/usage': ok(BEDTIME) });
     testAuth.client = client;

@@ -351,6 +351,13 @@ describe('the day’s sheet', () => {
     expect(await screen.findByTestId('today-sheet')).toBeTruthy();
     expect(screen.queryByTestId('today-row-todo')).toBeNull();
   });
+
+  it('keeps the fire by the title for someone new who took the row off Home, as the switch promises', async () => {
+    adult({ homeToday: false });
+    open({ today: todayView({ daily: { member: false } }), day: quests({ done: 0 }) });
+    expect(await screen.findByTestId('today-title-fire')).toBeTruthy();
+    expect(screen.queryByTestId('first-lesson')).toBeNull();
+  });
 });
 
 describe('welcome back on Home', () => {

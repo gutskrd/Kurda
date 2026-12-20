@@ -16,7 +16,7 @@ import { addXp, removeLearners } from '../test/progress.js';
 import { WalletService } from '../wallet/service.js';
 import { localDate, shiftDate } from '../streaks/streak-logic.js';
 import { CHEST_ZER_FIXED, chestAmount, chestGems, chestHolds, chestTier, pickQuests, questId } from './daily.js';
-import { DailyQuestService, QUEST_LEDGER_REASON } from './service.js';
+import { DailyQuestService, QUEST_LEDGER_REASON, moveQuests } from './service.js';
 
 const DATABASE_URL = process.env.DATABASE_URL;
 
@@ -342,6 +342,16 @@ describe.skipIf(!DATABASE_URL)('daily quests (integration)', () => {
       const read = (await call(fay, 'GET', '/me/quests')).json();
       expect(read.quests.map((q: { kind: string }) => q.kind)).toEqual(picked.map((q) => q.kind));
       expect(read.quests[0]).toMatchObject({ progress: 1, claimable: true });
+    });
+  });
+
+  describe('a child’s profile', () => {
+    it('is given no quests by its lessons, so no chest is shown that could never open', async () => {
+      const kid = await learner('kid');
+      await pool.query(`UPDATE users SET kind = 'child' WHERE id = $1`, [kid.id]);
+      const moved = await moveQuests(pool, kid.id, 'UTC', { lesson: true, accuracy: 1, perfect: true, listeningRight: 2, xpToday: 30 });
+      expect(moved).toEqual([]);
+      expect(await rows(kid)).toEqual([]);
     });
   });
 

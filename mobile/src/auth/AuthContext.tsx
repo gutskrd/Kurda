@@ -418,9 +418,10 @@ export function AuthProvider({
   // The account's days are the learner's own: its time zone follows the device's (auth/timeZone.ts).
   const zoneTaken = useCallback((timezone: string) => setUser((u) => (u ? { ...u, timezone } : u)), []);
   useTimeZoneSync(client, user?.timezone, status === 'signedIn', zoneTaken);
-  // And its language follows the one chosen on the phone (i18n/accountLocale.ts).
+  // And its language follows the one chosen on the phone, while a profile switch brings the incoming one's
+  // (i18n/accountLocale.ts).
   const localeTaken = useCallback((next: string) => setUser((u) => (u ? { ...u, locale: next } : u)), []);
-  useAccountLocale(client, user?.locale, status === 'signedIn', localeTaken);
+  useAccountLocale(client, user?.id, user?.locale, status === 'signedIn', localeTaken);
   // Where a country rule names states, which one the phone is in (auth/place.ts).
   usePlaceReport(client, status === 'signedIn', user, showUser);
 

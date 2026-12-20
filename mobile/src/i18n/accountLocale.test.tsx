@@ -13,6 +13,7 @@ vi.mock('./localePref', () => ({
 }));
 
 import { act, cleanup, render } from '@testing-library/react';
+import { useState } from 'react';
 import type { ApiClient } from '../api/client';
 import { useAccountLocale } from './accountLocale';
 import { I18nProvider, useI18n } from './I18nContext';
@@ -28,7 +29,7 @@ function setUp(accountLocale: string) {
     const i18n = useI18n();
     shown.locale = i18n.locale;
     shown.setLocale = i18n.setLocale;
-    useAccountLocale(client, accountLocale, true, onSaved);
+    useAccountLocale(client, 'u1', accountLocale, true, onSaved);
     return null;
   }
   render(
@@ -69,5 +70,39 @@ describe('the account’s language', () => {
     await act(async () => at.saved('tr'));
     expect(shown.locale).toBe('tr');
     expect(patch).toHaveBeenCalledWith('/me', { locale: 'tr' });
+  });
+
+  it('comes with the profile the phone passes to, and a choice made there is kept for that profile alone', async () => {
+    const patch = vi.fn(async (_path: string, body: { locale: string }) => ({ ok: true as const, data: { user: { locale: body.locale } } }));
+    const client = { patch } as unknown as ApiClient;
+    const shown = { locale: '' as Locale, setLocale: (_: Locale) => undefined as void };
+    const to = { account: (_: { id: string; locale: string }) => undefined as void };
+    function Sync(): null {
+      const i18n = useI18n();
+      const [account, setAccount] = useState({ id: 'parent', locale: 'en' });
+      to.account = setAccount;
+      shown.locale = i18n.locale;
+      shown.setLocale = i18n.setLocale;
+      useAccountLocale(client, account.id, account.locale, true, () => undefined);
+      return null;
+    }
+    render(
+      <I18nProvider>
+        <Sync />
+      </I18nProvider>,
+    );
+    await act(async () => at.saved('en'));
+    // Handed to a child whose account reads Kurmancî: the phone turns to it and the parent’s account is left alone.
+    await act(async () => to.account({ id: 'child', locale: 'ku' }));
+    expect(shown.locale).toBe('ku');
+    expect(patch).not.toHaveBeenCalled();
+    // The child picks German: it is the child’s account that learns it.
+    await act(async () => shown.setLocale('de'));
+    expect(patch).toHaveBeenCalledTimes(1);
+    expect(patch).toHaveBeenCalledWith('/me', { locale: 'de' });
+    // Given back, the phone speaks the parent’s English again and sends nothing.
+    await act(async () => to.account({ id: 'parent', locale: 'en' }));
+    expect(shown.locale).toBe('en');
+    expect(patch).toHaveBeenCalledTimes(1);
   });
 });

@@ -506,7 +506,8 @@ function StepButton({ step, onChest, onZer, onLesson }: { step: HomeStep; onChes
  */
 export function TodayTitleFire({ day }: { day: HomeDay }): React.JSX.Element | null {
   const view = day.today.view;
-  const show = !!view && !!day.row && day.row.mood !== 'first' && (!day.onHome || day.folded || day.fold === 'folding');
+  // Taken off Home, the fire stays even before the first lesson, as the switch promises; on Home that first card stands in for it.
+  const show = !!view && !!day.row && (!day.onHome || (day.row.mood !== 'first' && (day.folded || day.fold === 'folding')));
   if (!show || !view) return null;
   return <TitleFire view={view} lit={learnedToday(view)} weekly={day.weekly} appear={day.fold === 'folding'} onOpen={() => day.openSheet('top')} />;
 }

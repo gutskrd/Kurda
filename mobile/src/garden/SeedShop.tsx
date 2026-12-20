@@ -99,7 +99,8 @@ export function SeedShopSheet({
   const dir = useDirection();
   const memory = useSeedSection();
   const [chosen, setChosen] = useState<SeedShopSection | null>(null);
-  const who = { days: garden.days, today: garden.today, zerBuys: garden.zerBuys };
+  const { isChild } = useAuth();
+  const who = { days: garden.days, today: garden.today, zerBuys: garden.zerBuys, child: isChild };
   const sections = seedShopSections(who);
   const section = pickSeedSection(chosen ?? memory.remembered, sections);
   const shelf = seedShelf(section, who);
@@ -146,7 +147,7 @@ export function SeedShopSheet({
         {/* What opens after the first week is said by the header over those kinds, so Hamo says only how things are paid for. */}
         <View style={styles.head} onLayout={(e) => setHeadHeight(e.nativeEvent.layout.height)}>
           <Keeper who="hamo">
-            <Text style={[styles.text, dir.text, { color: colors.textSecondary }]}>{t('garden.shop.paidWith')}</Text>
+            <Text style={[styles.text, dir.text, { color: colors.textSecondary }]}>{t(isChild ? 'garden.shop.paidWithChild' : 'garden.shop.paidWith')}</Text>
           </Keeper>
           {failed ? (
             <Text style={[styles.text, dir.text, { color: colors.danger }]} accessibilityRole="alert" testID="garden-shop-failed">

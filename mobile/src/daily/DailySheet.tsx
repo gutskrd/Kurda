@@ -154,16 +154,17 @@ export function DailyBody({
   }
   const weeks = splitWeeks(view);
   const insights = weekInsights(weeks, view.streak.daysLearned ?? 0);
+  // Each step has its own key, so it opens at its top rather than at the scroll of the step before it.
   if (step === 'insights') {
     return (
-      <SheetScrollView contentContainerStyle={styles.body} showsVerticalScrollIndicator={false}>
+      <SheetScrollView key="insights" contentContainerStyle={styles.body} showsVerticalScrollIndicator={false}>
         <Insights weeks={weeks} insights={insights} />
       </SheetScrollView>
     );
   }
   if (step === 'rest' && view.holds) {
     return (
-      <SheetScrollView contentContainerStyle={styles.body} showsVerticalScrollIndicator={false}>
+      <SheetScrollView key="rest" contentContainerStyle={styles.body} showsVerticalScrollIndicator={false}>
         <RestStep holds={view.holds} today={view.today} weekStart={view.weekStart} onChange={(holds) => today.change({ holds })} />
       </SheetScrollView>
     );
@@ -172,7 +173,7 @@ export function DailyBody({
   const offer = restored || weekly ? null : (view.streak.repair ?? null);
   const week = thisWeek(view.days, view.today, view.weekStart, view.holds);
   return (
-    <SheetScrollView ref={scrollRef} contentContainerStyle={styles.body} showsVerticalScrollIndicator={false} testID="daily-scroll">
+    <SheetScrollView key="day" ref={scrollRef} contentContainerStyle={styles.body} showsVerticalScrollIndicator={false} testID="daily-scroll">
       {top}
       {weekly ? (
         <WeekHead learned={week.filter((d) => d.state === 'learned').length} />

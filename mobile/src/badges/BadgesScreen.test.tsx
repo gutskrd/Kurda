@@ -69,4 +69,19 @@ describe('the badges on show', () => {
     expect(screen.getByRole('button', { name: 'Show on my profile' })).toBeTruthy();
     expect(said).toHaveBeenCalledWith('Can’t reach Hevalo right now. Check your connection and try again.');
   });
+
+  it('offers a child no showcase, since a child’s profile is never shown to anyone', async () => {
+    const who = testAuth.user;
+    testAuth.user = { ...who, kind: 'child' };
+    try {
+      testAuth.client = fakeClient({ 'GET /me/badges': ok(BADGES) });
+      renderWithProviders(<BadgesScreen onExit={() => undefined} />);
+      const tiles = await screen.findAllByRole('button', { name: /^Wane/ });
+      expect(screen.queryByRole('button', { name: 'Choose' })).toBeNull();
+      fireEvent.click(tiles.at(-1)!);
+      expect(screen.queryByRole('button', { name: 'Show on my profile' })).toBeNull();
+    } finally {
+      testAuth.user = who;
+    }
+  });
 });

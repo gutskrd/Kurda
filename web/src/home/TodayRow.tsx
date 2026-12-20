@@ -157,7 +157,8 @@ function Day({ titleSlot, today }: { titleSlot: HTMLElement | null; today: Today
   }
 
   // The title's fire: the day's state while the row is hidden, its lit fire once folding; none while the column holds it.
-  const titleFire = !!view && !!row && row.mood !== 'first' && !inRail && (!onHome || folded || fold === 'folding');
+  // Taken off Home, the fire stays even before the first lesson, as the switch promises; on Home that first card stands in for it.
+  const titleFire = !!view && !!row && !inRail && (!onHome || (row.mood !== 'first' && (folded || fold === 'folding')));
 
   return (
     <>

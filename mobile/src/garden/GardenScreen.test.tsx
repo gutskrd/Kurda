@@ -978,6 +978,22 @@ describe('the seed shop’s sections', () => {
     expect(within(crops).queryByTestId('garden-shop-daisies')).toBeNull();
   });
 
+  it('keeps potions off a child’s stall, whose lessons have no hearts, and says where a child’s gems come from', async () => {
+    const who = testAuth.user;
+    testAuth.user = { ...who, kind: 'child' };
+    try {
+      const client = fakeClient({ 'GET /me/garden': ok(answer(first())) });
+      testAuth.client = client;
+      renderWithProviders(<GardenScreen seeds onExit={() => undefined} />);
+      const shop = await screen.findByTestId('garden-seed-shop');
+      expect(await tabs(shop)).toEqual(['Harvest', 'Flowers', 'Trees', 'For the garden', 'Keepsakes']);
+      expect(within(shop).getByText('Bought with gems from your garden’s welcome gift and your harvests.')).toBeTruthy();
+      expect(client.calls.some((c) => c.path === '/me/potions')).toBe(false);
+    } finally {
+      testAuth.user = who;
+    }
+  });
+
   it('changes section on a tab, felt as a choice, under the same keeper and purse', async () => {
     testAuth.client = fakeClient({ 'GET /me/garden': ok(answer(first())) });
     renderWithProviders(<GardenScreen seeds onExit={() => undefined} />);

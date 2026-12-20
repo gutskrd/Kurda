@@ -5774,6 +5774,7 @@ export const de: Catalogue = {
   'garden.shop.title': 'Samen und mehr',
   'garden.shop.sub': 'Bezahlt mit Edelsteinen aus Aufgabentruhen, der täglichen Belohnung, Ligen und deiner Ernte. Neues landet auf einem freien Feld, und du kannst es verschieben.',
   'garden.shop.paidWith': 'Bezahlt mit Edelsteinen aus Aufgabentruhen, der täglichen Belohnung, Ligen und deiner Ernte.',
+  'garden.shop.paidWithChild': 'Bezahlt mit Edelsteinen aus dem Willkommensgeschenk deines Gartens und deiner Ernte.',
   'garden.shop.drops': 'Wächst mit {count} Eimern',
   'garden.shop.short': 'Dir fehlen noch {count} Edelsteine. Lektionen bringen sie dir.',
   'garden.shop.shortZer': 'Dir fehlen noch {count} Zêr',

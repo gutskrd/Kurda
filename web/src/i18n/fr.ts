@@ -5757,6 +5757,7 @@ export const fr: Catalogue = {
   'garden.shop.title': 'Graines et plus',
   'garden.shop.sub': 'Achetés avec les gemmes des coffres de quête, de la récompense du jour, des ligues et de tes récoltes. Chaque nouveauté arrive sur une case libre, et tu peux la déplacer.',
   'garden.shop.paidWith': 'Achetés avec les gemmes des coffres de quête, de la récompense du jour, des ligues et de tes récoltes.',
+  'garden.shop.paidWithChild': 'Achetés avec les gemmes du cadeau de bienvenue de ton jardin et de tes récoltes.',
   'garden.shop.drops': 'Pousse avec {count} seaux',
   'garden.shop.short': 'Il te manque {count} gemmes. Les leçons t’en font gagner.',
   'garden.shop.shortZer': 'Il te manque {count} Zêr',

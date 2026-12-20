@@ -4214,6 +4214,7 @@ export type TranslationKey =
   | 'garden.shop'
   | 'garden.shop.title'
   | 'garden.shop.paidWith'
+  | 'garden.shop.paidWithChild'
   | 'garden.shop.drops'
   | 'garden.shop.short'
   | 'garden.shop.shortZer'

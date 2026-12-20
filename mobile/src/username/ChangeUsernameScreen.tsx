@@ -69,6 +69,8 @@ export function ChangeUsernameScreen({ onExit }: { onExit: () => void }): React.
   const [input, setInput] = useState('');
   // The field was left, or Save pressed, since the last edit: report every rule the name breaks.
   const [settled, setSettled] = useState(false);
+  // Save was pressed on an empty field, which is answered with the rule rather than with nothing.
+  const [emptyTried, setEmptyTried] = useState(false);
   const [password, setPassword] = useState('');
   const [verdict, setVerdict] = useState<Verdict>(null);
   const [saving, setSaving] = useState(false);
@@ -76,6 +78,7 @@ export function ChangeUsernameScreen({ onExit }: { onExit: () => void }): React.
   const typing = useUsernameTyping(input, (next) => {
     setInput(next);
     setSettled(false);
+    setEmptyTried(false);
     setServerError(null);
   });
   const [passwordError, setPasswordError] = useState<string | null>(null);
@@ -124,7 +127,10 @@ export function ChangeUsernameScreen({ onExit }: { onExit: () => void }): React.
 
   const submit = useCallback(async () => {
     // A name the rule refuses is said in full under the field, rather than Save doing nothing.
-    if (!check.ok) setSettled(true);
+    if (!check.ok) {
+      setSettled(true);
+      setEmptyTried(!touched);
+    }
     if (candidate === null || !canSubmit || !status) return;
     setSaving(true);
     setServerError(null);
@@ -153,13 +159,13 @@ export function ChangeUsernameScreen({ onExit }: { onExit: () => void }): React.
       return;
     }
     setServerError(refusalText(res.error, t, locale));
-  }, [check.ok, candidate, canSubmit, status, client, password, refreshUser, onExit, t, locale]);
+  }, [check.ok, touched, candidate, canSubmit, status, client, password, refreshUser, onExit, t, locale]);
 
   // Inline hint under the field: a client rule, a server error, or an all-clear.
   const ruled = settled ? check : usernameIssueWhileTyping(input);
   const hint: { text: string; tone: 'error' | 'ok' } | null = serverError
     ? { text: serverError, tone: 'error' }
-    : !touched
+    : !touched && !emptyTried
       ? null
       : ruled && !ruled.ok
         ? { text: t(ruled.message, ruled.vars), tone: 'error' }

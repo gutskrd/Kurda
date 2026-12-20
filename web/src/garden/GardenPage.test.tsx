@@ -120,7 +120,7 @@ function serve(routes: Record<string, unknown>): Array<{ key: string; body: unkn
       const key = `${init?.method ?? 'GET'} ${pathname}`;
       const body = init?.body ? JSON.parse(String(init.body)) : undefined;
       sent.push({ key, body });
-      if (key === 'GET /me') return jsonResponse(200, { user: { id: 'u1', username: 'rojda', displayName: 'Rojda', locale: 'en' } });
+      if (key === 'GET /me' && !(key in routes)) return jsonResponse(200, { user: { id: 'u1', username: 'rojda', displayName: 'Rojda', locale: 'en' } });
       if (!(key in routes)) return jsonResponse(404, { code: 'NOT_FOUND', message: 'not found' });
       const route = routes[key];
       const out = typeof route === 'function' ? (route as (b: unknown) => unknown)(body) : route;
@@ -853,6 +853,19 @@ describe('the seed shop’s sections', () => {
     expect(within(panel).getByText(/^Once grown, these gather gems/)).toBeInTheDocument();
     expect(within(panel).getByRole('button', { name: /^Buy Bacanê sor/ })).toBeInTheDocument();
     expect(within(panel).queryByText('Lale')).toBeNull();
+  });
+
+  it('keeps potions off a child’s stall, whose lessons have no hearts, and says where a child’s gems come from', async () => {
+    const sent = serve({
+      'GET /me': { user: { id: 'u1', username: 'rojda', displayName: 'Rojda', locale: 'en', kind: 'child' } },
+      'GET /me/garden': answer(first(), { gewher: 500 }),
+    });
+    renderApp(<GardenPage />, ['/app/garden?seeds=1']);
+    const shop = await screen.findByRole('dialog', { name: 'Seeds and more' });
+    const tabs = within(within(shop).getByRole('tablist', { name: 'Seed shop sections' })).getAllByRole('tab');
+    expect(tabs.map((tab) => tab.getAttribute('aria-label'))).toEqual(SECTIONS.filter((name) => name !== 'Potions'));
+    expect(within(shop).getByText('Bought with gems from your garden’s welcome gift and your harvests.')).toBeInTheDocument();
+    expect(sent.some((s) => s.key === 'GET /me/potions')).toBe(false);
   });
 
   it('switches section on a press or with the arrow keys, Home and End', async () => {
