@@ -52,7 +52,7 @@ export function DevicePushControl({ store = deviceStore }: { store?: DeviceStore
     }
     setAsking(true);
     try {
-      setState(await requestPermission(t('notifications.title')));
+      setState(await requestPermission({ all: t('notifications.title'), messages: t('notifications.pref.messages') }));
       // The phone has asked, which counts as raising reminders whatever the answer.
       void saveOfferShown(store, Date.now()).catch(() => undefined);
     } catch {

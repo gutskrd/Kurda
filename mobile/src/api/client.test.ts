@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { ApiClient, generateRequestId, onHumanCheck } from './client';
 import { apiBaseUrl } from './env';
-import { MemoryTokenStorage } from './types';
+import { MemoryTokenStorage, memoryPendingLogouts, PENDING_LOGOUTS_MAX } from './types';
 
 function jsonResponse(status: number, body: unknown, headers: Record<string, string> = {}): Response {
   return new Response(JSON.stringify(body), {
@@ -406,6 +406,43 @@ describe('ApiClient', () => {
     const { client, ready } = makeClient(fetchFn);
     await ready;
     await expect(client.endSession()).resolves.toBeUndefined();
+  });
+
+  it('keeps a sign-out the server did not hear and sends it again later', async () => {
+    const pendingLogouts = memoryPendingLogouts();
+    const fetchFn = vi.fn().mockRejectedValueOnce(new Error('offline')).mockResolvedValueOnce(jsonResponse(503, {})).mockResolvedValue(jsonResponse(200, { ok: true }));
+    const storage = new MemoryTokenStorage();
+    await storage.set({ accessToken: 'acc-1', refreshToken: 'ref-1' });
+    const client = new ApiClient({ baseUrl: 'https://api.test', storage, pendingLogouts, onLogout: vi.fn(), fetchFn: fetchFn as never });
+
+    await client.endSession();
+    await storage.clear();
+    await vi.waitFor(() => expect(fetchFn).toHaveBeenCalledTimes(1));
+    expect(await pendingLogouts.list()).toEqual(['ref-1']);
+
+    // a server that is down has not heard it either
+    await client.sendPendingLogouts();
+    expect(await pendingLogouts.list()).toEqual(['ref-1']);
+
+    await client.sendPendingLogouts();
+    expect(await pendingLogouts.list()).toEqual([]);
+    expect(fetchFn.mock.calls.map(([url, init]) => [url, JSON.parse(init.body as string)])).toEqual(
+      Array.from({ length: 3 }, () => ['https://api.test/auth/logout', { refreshToken: 'ref-1' }]),
+    );
+  });
+
+  it('lets a heard sign-out go at once, and keeps only the last few waiting', async () => {
+    const pendingLogouts = memoryPendingLogouts();
+    const storage = new MemoryTokenStorage();
+    const fetchFn = vi.fn().mockResolvedValue(jsonResponse(200, { ok: true }));
+    const client = new ApiClient({ baseUrl: 'https://api.test', storage, pendingLogouts, onLogout: vi.fn(), fetchFn: fetchFn as never });
+    await storage.set({ accessToken: 'acc-1', refreshToken: 'ref-1' });
+    await client.endSession();
+    await vi.waitFor(async () => expect(await pendingLogouts.list()).toEqual([]));
+
+    for (let i = 0; i < PENDING_LOGOUTS_MAX + 2; i += 1) await pendingLogouts.add(`old-${i}`);
+    expect(await pendingLogouts.list()).toHaveLength(PENDING_LOGOUTS_MAX);
+    expect((await pendingLogouts.list()).at(-1)).toBe(`old-${PENDING_LOGOUTS_MAX + 1}`);
   });
 
   it('has nothing to end when signed out', async () => {

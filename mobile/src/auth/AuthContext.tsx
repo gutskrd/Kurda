@@ -11,7 +11,7 @@ import type { ApiError, TokenStorage } from '../api/types';
 import { describeError, describeErrorOr, isMaintenance, isUpdateRequired } from '../api/errors';
 import { useI18n } from '../i18n/I18nContext';
 import type { Locale } from '../i18n/translations';
-import { createDeviceIdStore, createTokenStorage } from './storage';
+import { createDeviceIdStore, createPendingLogouts, createTokenStorage } from './storage';
 import { loadDeviceId } from './deviceId';
 import { deviceName } from './deviceName';
 import type { AgeStopKind } from './birthMonth';
@@ -310,6 +310,8 @@ export function AuthProvider({
   // Storage and baseUrl are fixed for the provider's lifetime: a default parameter would make a new storage each
   // render, recreating the client and re-running the restore effect in a loop.
   const [storage] = useState<TokenStorage>(() => storageProp ?? createTokenStorage());
+  // Sign-outs made offline wait here and go once Hevalo can hear them; tests that bring their own storage keep none.
+  const [pendingLogouts] = useState(() => (storageProp ? undefined : createPendingLogouts()));
   // Trailing slashes are stripped because every consumer joins `${baseUrl}${path}` with absolute paths; a doubled slash
   // would 404 every request.
   const [baseUrl] = useState<string>(
@@ -360,6 +362,7 @@ export function AuthProvider({
       new ApiClient({
         baseUrl,
         storage,
+        pendingLogouts,
         onLogout: () => {
           showUser(null);
           setStatus('signedOut');
@@ -378,8 +381,22 @@ export function AuthProvider({
         onParental: noteParentalRefusal,
         deviceId: () => loadDeviceId(deviceStore),
       }),
-    [baseUrl, storage, deviceStore, showUser],
+    [baseUrl, storage, pendingLogouts, deviceStore, showUser],
   );
+
+  // A sign-out made offline is sent as the app starts and whenever the phone comes back online, so its session and
+  // pushes end on the server too.
+  useEffect(() => {
+    void client.sendPendingLogouts();
+    let offline = false;
+    return NetInfo.addEventListener((state) => {
+      if (state.isConnected === false) offline = true;
+      else if (state.isConnected === true && offline) {
+        offline = false;
+        void client.sendPendingLogouts();
+      }
+    });
+  }, [client]);
 
   // A guest has no friends to be seen online by, and a child is seen by nobody, so no presence beat is sent for either.
   useHeartbeat(client, status === 'signedIn' && user?.guest !== true && user?.kind !== 'child');

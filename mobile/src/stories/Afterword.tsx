@@ -5,7 +5,7 @@ import { MIN_TOUCH_TARGET } from '../a11y/a11y';
 import { useI18n } from '../i18n/I18nContext';
 import type { TranslationKey } from '../i18n/translations';
 import { textIn } from '../lore/labels';
-import { openableSourceUrl } from '../lore/sourceLink';
+import { useOpenableSourceUrl } from '../lore/sourceLink';
 import { useDirection } from '../reports/direction';
 import { Icon } from '../theme/Icon';
 import { heldDim } from '../theme/MotionParts';
@@ -122,6 +122,7 @@ export function StorySources({ story }: { story: Story }): React.JSX.Element | n
   const { colors } = useTheme();
   const { t } = useI18n();
   const dir = useDirection();
+  const openableSourceUrl = useOpenableSourceUrl();
   if (story.sources.length === 0) return null;
   return (
     <View style={styles.part} testID="story-sources">

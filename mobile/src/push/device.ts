@@ -7,8 +7,16 @@ import { PUSH_UNAVAILABLE, toPermissionState, type PushPermissionState } from '.
  * to ask is decided in permission.ts.
  */
 
-/** The Android channel every push lands in; the API names it on each message (push/provider.ts). */
+/** The Android channel every push but a message lands in; the API names it on each push (push/provider.ts). */
 export const ANDROID_CHANNEL_ID = 'default';
+/** Messages have a channel of their own: hidden on a locked screen, and silenced apart from the rest in the phone's settings. */
+export const ANDROID_MESSAGES_CHANNEL_ID = 'messages';
+
+/** What the phone's settings call this app's two Android channels, in the reader's language. */
+export interface ChannelNames {
+  all: string;
+  messages: string;
+}
 
 /** Push exists on the phone builds only; the web build has no token to give. */
 export function pushSupported(): boolean {
@@ -25,16 +33,21 @@ export async function readPermission(): Promise<PushPermissionState> {
 }
 
 /**
- * The Android notification channel, named in the reader's language (the phone's settings list it). Android 13
- * shows no permission prompt until an app has a channel, so it is created before asking. Default importance: a
+ * The Android notification channels, named in the reader's language (the phone's settings list them). Android 13
+ * shows no permission prompt until an app has a channel, so they are created before asking. Default importance: a
  * sound and a place in the shade, never a heads-up banner.
  */
-export async function ensureChannel(name: string): Promise<void> {
+export async function ensureChannel(names: ChannelNames): Promise<void> {
   if (Platform.OS !== 'android') return;
   try {
     await Notifications.setNotificationChannelAsync(ANDROID_CHANNEL_ID, {
-      name,
+      name: names.all,
       importance: Notifications.AndroidImportance.DEFAULT,
+    });
+    await Notifications.setNotificationChannelAsync(ANDROID_MESSAGES_CHANNEL_ID, {
+      name: names.messages,
+      importance: Notifications.AndroidImportance.DEFAULT,
+      lockscreenVisibility: Notifications.AndroidNotificationVisibility.PRIVATE,
     });
   } catch {
     // Without it the system's own fallback channel is used; nothing to tell anyone.
@@ -52,9 +65,9 @@ export function onPermissionGranted(listener: () => void): () => void {
 }
 
 /** Show the system prompt, and say what came of it. Only ever called from a tap. */
-export async function requestPermission(channelName: string): Promise<PushPermissionState> {
+export async function requestPermission(channels: ChannelNames): Promise<PushPermissionState> {
   if (!pushSupported()) return PUSH_UNAVAILABLE;
-  await ensureChannel(channelName);
+  await ensureChannel(channels);
   let state: PushPermissionState;
   try {
     state = toPermissionState(await Notifications.requestPermissionsAsync());

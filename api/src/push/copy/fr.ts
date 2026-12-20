@@ -91,6 +91,8 @@ export const fr: PushLanguage = {
     messageGroupGame: { title: '{group}', body: '{name} invite tout le monde à jouer 🎮' },
     messageDirectGift: { title: '{name}', body: 'T’a envoyé un cadeau 🎁' },
     messageDirectGame: { title: '{name}', body: 'T’invite à jouer 🎮' },
+    messageGroupHidden: { title: '{group}', body: '{name} a envoyé un message' },
+    messageDirectHidden: { title: '{name}', body: 'T’a envoyé un message' },
     gardenWatered: { title: 'Un coup de main au jardin', body: '{name} a arrosé ton jardin.' },
     gardenWord: { title: 'Une visite dans ton jardin', body: '{name} a laissé un petit mot gentil dans ton jardin.' },
     togetherAsked: { title: 'Apprendre ensemble', body: '{name} te propose d’apprendre ensemble cette semaine.' },

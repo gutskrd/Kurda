@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
   AccessibilityInfo,
-  KeyboardAvoidingView,
   Modal,
   Platform,
   ScrollView,
@@ -17,6 +16,7 @@ import { useModalSlide } from '../a11y/useReducedMotion';
 import { display } from '../theme/fonts';
 import { ClayButton } from '../theme/glass';
 import { Icon } from '../theme/Icon';
+import { SheetKeyboardRoom } from '../theme/SheetKeyboardRoom';
 import { radii, spacing, typography } from '../theme/tokens';
 import { useTheme } from '../theme/ThemeProvider';
 import { useI18n } from '../i18n/I18nContext';
@@ -89,10 +89,7 @@ export function KeyboardGuide({
     <Modal visible={visible} animationType={slide} presentationStyle="pageSheet" onRequestClose={onClose}>
       {/* A card of its own over the settings it opened from, so their reach groups do not cap it. */}
       <ReachReset>
-        <KeyboardAvoidingView
-          style={[styles.sheet, { backgroundColor: colors.background }]}
-          behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-        >
+        <SheetKeyboardRoom style={[styles.sheet, { backgroundColor: colors.background }]}>
           <View style={[styles.top, { paddingTop: Platform.OS === 'ios' ? spacing.sm : topInset }]}>
             <Pressable
               onPress={onClose}
@@ -236,7 +233,7 @@ export function KeyboardGuide({
             </View>
             <ClayButton label={t('common.done')} tone="primary" size="large" onPress={onClose} />
           </ScrollView>
-        </KeyboardAvoidingView>
+        </SheetKeyboardRoom>
       </ReachReset>
     </Modal>
   );

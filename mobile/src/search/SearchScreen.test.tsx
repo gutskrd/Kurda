@@ -48,13 +48,24 @@ describe('Search with nothing typed', () => {
 
   /* Clear sits 4 above the first recent search, and searches are 44 tall and 2 apart: each reaches half the gap toward its neighbour. */
   it('lets Clear and the recent searches share the gaps between them', async () => {
-    localStorage.setItem('hevalo_search_recents_v1', JSON.stringify(['dar', 'av']));
+    localStorage.setItem('hevalo_search_recents_v1', JSON.stringify({ who: testAuth.user.id, terms: ['dar', 'av'] }));
     testAuth.client = fakeClient({ 'GET /friends/suggestions': ok({ suggestions: [] }) });
     renderWithProviders(<SearchScreen onExit={() => {}} />);
     await screen.findByRole('button', { name: 'Clear' });
     expect(reachOf('Clear')).toEqual({ top: 15, bottom: 2, left: 8, right: 8 });
     expect(reachOf('dar')).toEqual({ top: 1, bottom: 1, left: 0, right: 0 });
     expect(reachOf('av')).toEqual({ top: 1, bottom: 1, left: 0, right: 0 });
+  });
+});
+
+describe('Recent searches on a shared phone', () => {
+  it('shows only what this account searched, never what another left behind', async () => {
+    localStorage.setItem('hevalo_search_recents_v1', JSON.stringify({ who: 'someone-else', terms: ['secret'] }));
+    testAuth.client = fakeClient({ 'GET /friends/suggestions': ok({ suggestions: [] }) });
+    renderWithProviders(<SearchScreen onExit={() => {}} />);
+    expect(await screen.findByText('Type to search across the app.')).toBeTruthy();
+    expect(screen.queryByText('secret')).toBeNull();
+    localStorage.removeItem('hevalo_search_recents_v1');
   });
 });
 

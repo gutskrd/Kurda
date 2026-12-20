@@ -1,5 +1,5 @@
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
   COUCH_CLUE_SECONDS,
@@ -35,6 +35,7 @@ import { useDirection } from '../reports/direction';
 import { ChoiceChips, SectionLabel } from '../stories/ui';
 import { Segmented } from '../theme/glass';
 import { Icon } from '../theme/Icon';
+import { KeyboardScrollView } from '../theme/KeyboardScrollView';
 import { heldDim } from '../theme/MotionParts';
 import { Pressable } from '../theme/Pressable';
 import { Text } from '../theme/Text';
@@ -131,7 +132,7 @@ export function CouchSetup({
 
   return (
     <View style={couchStyles.screen}>
-      <ScrollView style={couchStyles.screen} contentContainerStyle={couchStyles.content} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
+      <KeyboardScrollView style={couchStyles.screen} contentContainerStyle={couchStyles.content} showsVerticalScrollIndicator={false}>
         <Text style={[couchStyles.blurb, { color: colors.textSecondary }]}>{t('games.couch.blurb')}</Text>
 
         <Card style={couchStyles.form}>
@@ -286,7 +287,7 @@ export function CouchSetup({
             </>
           ) : null}
         </Card>
-      </ScrollView>
+      </KeyboardScrollView>
 
       {/* Deal the cards stays under the list, where a thumb is, however the list is scrolled. */}
       <View style={[styles.go, { paddingBottom: insets.bottom + spacing.sm, borderTopColor: colors.separator, backgroundColor: colors.background }]}>

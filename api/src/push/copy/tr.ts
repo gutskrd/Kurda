@@ -86,6 +86,8 @@ export const tr: PushLanguage = {
     messageGroupGame: { title: '{group}', body: '{name} herkesi oyuna davet ediyor 🎮' },
     messageDirectGift: { title: '{name}', body: 'Sana bir hediye gönderdi 🎁' },
     messageDirectGame: { title: '{name}', body: 'Seni oyuna davet ediyor 🎮' },
+    messageGroupHidden: { title: '{group}', body: '{name} bir mesaj gönderdi' },
+    messageDirectHidden: { title: '{name}', body: 'Sana bir mesaj gönderdi' },
     gardenWatered: { title: 'Bahçende yardım', body: '{name} uğradı ve bahçeni suladı.' },
     gardenWord: { title: 'Bahçene bir ziyaret', body: '{name} bahçene uğradı ve sana güzel bir söz bıraktı.' },
     togetherAsked: { title: 'Birlikte öğrenin', body: '{name} bu hafta birlikte öğrenmeyi önerdi.' },

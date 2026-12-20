@@ -11,13 +11,13 @@
     "splash": {
       "image": "./assets/splash-icon.png",
       "resizeMode": "contain",
-      "backgroundColor": "#F9FBFB"
+      "backgroundColor": "#152024"
     },
     "ios": {
       "splash": {
         "image": "./assets/splash-icon.png",
         "resizeMode": "contain",
-        "backgroundColor": "#F9FBFB",
+        "backgroundColor": "#152024",
         "dark": {
           "image": "./assets/splash-icon.png",
           "backgroundColor": "#152024"
@@ -204,7 +204,7 @@
       "splash": {
         "image": "./assets/splash-icon.png",
         "resizeMode": "contain",
-        "backgroundColor": "#F9FBFB",
+        "backgroundColor": "#152024",
         "dark": {
           "image": "./assets/splash-icon.png",
           "backgroundColor": "#152024"
@@ -301,7 +301,7 @@
           "image": "./assets/splash-icon.png",
           "imageWidth": 280,
           "resizeMode": "contain",
-          "backgroundColor": "#F9FBFB",
+          "backgroundColor": "#152024",
           "dark": {
             "image": "./assets/splash-icon.png",
             "backgroundColor": "#152024"

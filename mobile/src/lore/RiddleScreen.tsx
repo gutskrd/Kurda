@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useNavigation } from '@react-navigation/native';
-import { Platform, ScrollView, Share, StyleSheet, View } from 'react-native';
+import { Share, StyleSheet, View } from 'react-native';
 import { Text } from '../theme/Text';
 import { RIDDLE_MATCHING, riddleXp, type RiddleAnswer, type RiddleDetail, type RiddleGuessResult, type RiddleHint, type RiddleNear } from '@kurda/shared';
 import { useReducedMotion } from '../a11y/useReducedMotion';
@@ -20,6 +20,7 @@ import { COLUMN, Note, Pill, Sheet, useAnnouncer } from '../stories/ui';
 import { display } from '../theme/fonts';
 import { ClayButton, ErrorRetry, GradientBackground } from '../theme/glass';
 import { Icon } from '../theme/Icon';
+import { KeyboardScrollView } from '../theme/KeyboardScrollView';
 import { DrawnCheck, MenuIn, Rise, heldDim } from '../theme/MotionParts';
 import { Pressable } from '../theme/Pressable';
 import { SkeletonText } from '../theme/Skeleton';
@@ -195,12 +196,7 @@ export function RiddleScreen({ slug, onExit }: { slug: string; onExit: () => voi
   return (
     <GradientBackground>
       <ScreenHeader title={t('lore.riddles.name')} onBack={onExit} />
-      <ScrollView
-        contentContainerStyle={[styles.content, { paddingBottom: bottom + spacing.lg }]}
-        keyboardShouldPersistTaps="handled"
-        automaticallyAdjustKeyboardInsets={Platform.OS === 'ios'}
-        showsVerticalScrollIndicator={false}
-      >
+      <KeyboardScrollView contentContainerStyle={[styles.content, { paddingBottom: bottom + spacing.lg }]} showsVerticalScrollIndicator={false}>
         <View style={[styles.facts, { flexDirection: dir.row }]}>
           {/* How hard it is is information, not a prize: the quiet pill, as its neighbours are. */}
           <Pill label={t(DIFFICULTY_KEY[riddle.difficulty])} />
@@ -299,7 +295,7 @@ export function RiddleScreen({ slug, onExit }: { slug: string; onExit: () => voi
 
         <ClayButton label={t('lore.riddle.challenge')} icon="share" onPress={challenge} />
         {region}
-      </ScrollView>
+      </KeyboardScrollView>
 
       {confirm ? (
         <Sheet

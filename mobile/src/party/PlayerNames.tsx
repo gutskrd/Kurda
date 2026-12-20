@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { MIN_TOUCH_TARGET } from '../a11y/a11y';
 import { useI18n } from '../i18n/I18nContext';
@@ -37,6 +37,8 @@ export function PlayerNames({
   const { t } = useI18n();
   const dir = useDirection();
   const [ids, setIds] = useState<string[]>(() => names.map(seatId));
+  // Each box by its row's id, so Next on the keyboard moves to the box below and the last one closes the keyboard.
+  const boxes = useRef(new Map<string, TextInput>());
   // Names put in from elsewhere (those kept from last time) are a fresh set of rows.
   let rows = ids;
   if (ids.length !== names.length) {
@@ -60,13 +62,19 @@ export function PlayerNames({
         {names.map((name, i) => {
           // An empty box takes the name on its placeholder: "Player 3".
           const placeholder = t('games.couch.playerName', { n: i + 1 });
+          const row = rows[i] ?? `row-${i}`;
+          const below = rows[i + 1];
           return (
-            <View key={rows[i]} style={[styles.nameRow, { flexDirection: dir.row }]}>
+            <View key={row} style={[styles.nameRow, { flexDirection: dir.row }]}>
               {/* The player's initial on a quiet disc, for contrast off the table. */}
               <View style={[styles.nameN, { backgroundColor: colors.controlTrack }]}>
                 <Text style={[styles.nameNText, { color: colors.textPrimary }]}>{name.trim() === '' ? i + 1 : name.trim().slice(0, 1).toUpperCase()}</Text>
               </View>
               <TextInput
+                ref={(box) => {
+                  if (box) boxes.current.set(row, box);
+                  else boxes.current.delete(row);
+                }}
                 value={name}
                 onChangeText={(v) => onNames(names.map((n, j) => (j === i ? v : n)))}
                 maxLength={maxLength}
@@ -75,7 +83,9 @@ export function PlayerNames({
                 accessibilityLabel={placeholder}
                 autoCorrect={false}
                 autoComplete="off"
-                returnKeyType="next"
+                returnKeyType={below ? 'next' : 'done'}
+                submitBehavior={below ? 'submit' : 'blurAndSubmit'}
+                onSubmitEditing={() => (below ? boxes.current.get(below)?.focus() : undefined)}
                 style={[styles.nameInput, dir.text, { color: colors.textPrimary, backgroundColor: colors.controlTrack }]}
               />
               {canRemove ? (

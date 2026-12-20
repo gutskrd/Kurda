@@ -24,7 +24,7 @@ import { BackButton } from '../navigation/BackButton';
 import { useDirection } from '../reports/direction';
 import { Avatar } from '../profile/Avatar';
 import { deviceStore } from '../keyboard/deviceStore';
-import { pushRecent } from '../dictionary/recents';
+import { SEARCH_RECENTS_KEY, pushRecent, recentsFor, storedRecents } from '../dictionary/recents';
 import { mutualText } from '../social/format';
 import type { SearchHit, SearchResult } from '../dictionary/types';
 import { EntryDetail } from '../dictionary/EntryDetail';
@@ -57,7 +57,6 @@ interface Suggestion extends UserRow {
 }
 
 /** Where the searches you made are kept, on this device only. */
-const RECENTS_KEY = 'hevalo_search_recents_v1';
 const SHOWN_RECENTS = 6;
 /** Between two rows of a list on this page. */
 const ROWS_GAP = 2;
@@ -77,7 +76,8 @@ interface LessonRow {
  * in grey. With nothing typed it offers recent searches (this device only) and people you may know.
  */
 export function SearchScreen({ onExit }: { onExit: () => void }): React.JSX.Element {
-  const { client } = useAuth();
+  const { client, user } = useAuth();
+  const searcher = user?.id ?? null;
   /*
    * Guests search words, lessons and games but not people: finding someone leads to befriending or messaging,
    * which needs an account, and the route refuses guests.
@@ -122,14 +122,8 @@ export function SearchScreen({ onExit }: { onExit: () => void }): React.JSX.Elem
    */
   useEffect(() => {
     let live = true;
-    void deviceStore.get(RECENTS_KEY).then((raw) => {
-      if (!live || !raw) return;
-      try {
-        const list: unknown = JSON.parse(raw);
-        if (Array.isArray(list)) setRecents(list.filter((x): x is string => typeof x === 'string'));
-      } catch {
-        // A list that will not parse is a list that is not there.
-      }
+    void deviceStore.get(SEARCH_RECENTS_KEY).then((raw) => {
+      if (live) setRecents(recentsFor(raw, searcher));
     });
     if (noPeople) {
       // Guests, and teens kept from friends where they are, get no suggestions, so settle at once.
@@ -144,20 +138,23 @@ export function SearchScreen({ onExit }: { onExit: () => void }): React.JSX.Elem
     return () => {
       live = false;
     };
-  }, [client, noPeople]);
+  }, [client, noPeople, searcher]);
 
-  /** Remember a search once it led somewhere or was submitted with the return key. */
-  const remember = useCallback((term: string) => {
-    setRecents((list) => {
-      const next = pushRecent(list, term);
-      void deviceStore.set(RECENTS_KEY, JSON.stringify(next));
-      return next;
-    });
-  }, []);
+  /** Remember a search once it led somewhere or was submitted with the return key, for this account only. */
+  const remember = useCallback(
+    (term: string) => {
+      setRecents((list) => {
+        const next = pushRecent(list, term);
+        if (searcher) void deviceStore.set(SEARCH_RECENTS_KEY, storedRecents(searcher, next));
+        return next;
+      });
+    },
+    [searcher],
+  );
 
   const forgetRecents = useCallback(() => {
     setRecents([]);
-    void deviceStore.remove(RECENTS_KEY);
+    void deviceStore.remove(SEARCH_RECENTS_KEY);
   }, []);
 
   /* The course map is fetched once and filtered here: it does not change while typing. */

@@ -1,5 +1,6 @@
 import type pg from 'pg';
 import { MAX_PUSH_DEVICES } from '@kurda/shared';
+import { notKnownAdultSql } from '../users/age.js';
 import type { PushPlatform } from './provider.js';
 
 export interface DeviceToken {
@@ -12,6 +13,8 @@ export interface PushRecipient {
   devices: DeviceToken[];
   locale: string | null;
   timeZone: string | null;
+  /** Under 18 or of unknown age, so message pushes leave the words out (texts.ts). */
+  minor: boolean;
 }
 
 /**
@@ -86,8 +89,8 @@ export class DeviceTokenService {
 
   /** `forUser` with the account's language and time zone, in the same query, so delivery reads nothing more per push. */
   async recipient(userId: string): Promise<PushRecipient> {
-    const res = await this.pool.query<{ locale: string; timezone: string; token: string | null; platform: PushPlatform | null }>(
-      `SELECT u.locale, u.timezone, d.token, d.platform FROM users u
+    const res = await this.pool.query<{ locale: string; timezone: string; minor: boolean; token: string | null; platform: PushPlatform | null }>(
+      `SELECT u.locale, u.timezone, ${notKnownAdultSql('u')} AS minor, d.token, d.platform FROM users u
          LEFT JOIN device_tokens d ON d.user_id = u.id
           AND EXISTS (SELECT 1 FROM refresh_tokens rt
                        WHERE rt.family_id = d.family_id AND rt.user_id = d.user_id AND rt.revoked_at IS NULL AND rt.expires_at > now())
@@ -96,7 +99,7 @@ export class DeviceTokenService {
       [userId],
     );
     const devices = res.rows.flatMap((r) => (r.token !== null && r.platform !== null ? [{ token: r.token, platform: r.platform }] : []));
-    return { devices, locale: res.rows[0]?.locale ?? null, timeZone: res.rows[0]?.timezone ?? null };
+    return { devices, locale: res.rows[0]?.locale ?? null, timeZone: res.rows[0]?.timezone ?? null, minor: res.rows[0]?.minor !== false };
   }
 
   /** Delete rejected tokens (invalid-token pruning). Returns rows removed. */

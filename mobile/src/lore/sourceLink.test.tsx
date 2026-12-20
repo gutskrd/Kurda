@@ -7,7 +7,9 @@ import { cleanup, fireEvent, screen, within } from '@testing-library/react';
 import { Linking } from 'react-native';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { StoryDetail } from '@kurda/shared';
+import { testAuth } from '../reports/testing/auth';
 import { renderWithProviders } from '../reports/testing/harness';
+import { SourceLine } from '../dictionary/SourceLine';
 import { StorySources } from '../stories/Afterword';
 import { SourcesList } from './parts';
 import { openableSourceUrl } from './sourceLink';
@@ -76,5 +78,25 @@ describe('sources as the reader sees them', () => {
     fireEvent.click(links[0]!);
     expect(open).toHaveBeenCalledWith('https://example.org/dimdim');
     expect(open).toHaveBeenCalledTimes(1);
+  });
+
+  it('opens no other site for a child in child mode: sources and the dictionary’s credit read as plain words', () => {
+    const before = testAuth.user;
+    testAuth.user = { ...before, kind: 'child' };
+    try {
+      const story = { sources: sources.map((s) => ({ ...s, type: 'literary' })) } as unknown as StoryDetail;
+      renderWithProviders(
+        <>
+          <SourcesList sources={sources} />
+          <StorySources story={story} />
+          <SourceLine />
+        </>,
+      );
+      expect(screen.queryAllByRole('link')).toHaveLength(0);
+      expect(screen.getAllByText('Dimdim')).toHaveLength(2);
+      expect(screen.getByText('Wîkîferheng')).toBeTruthy();
+    } finally {
+      testAuth.user = before;
+    }
   });
 });

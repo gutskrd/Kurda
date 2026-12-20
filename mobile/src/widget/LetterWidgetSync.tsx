@@ -9,6 +9,8 @@ import { reloadLetterWidget } from './reload';
 import { ensureWidgetToken, forgetWidgetToken } from './tokens';
 import { forgetLetterDrafts } from '../letters/drafts';
 import { forgetChatDrafts } from '../chat/drafts';
+import { SEARCH_RECENTS_KEY } from '../dictionary/recents';
+import { deviceStore } from '../keyboard/deviceStore';
 
 /**
  * Keeps the home-screen letter widget in step with the account. Renders nothing; mounted once under the account
@@ -42,6 +44,7 @@ export function LetterWidgetSync(): null {
     if (status !== 'signedOut') return;
     void forgetLetterDrafts();
     void forgetChatDrafts();
+    void deviceStore.remove(SEARCH_RECENTS_KEY).catch(() => undefined);
   }, [status]);
 
   useEffect(() => {

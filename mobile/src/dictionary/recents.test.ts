@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { pushRecent } from './recents';
+import { pushRecent, recentsFor, storedRecents } from './recents';
 
 describe('pushRecent', () => {
   it('adds a term to the front', () => {
@@ -20,5 +20,16 @@ describe('pushRecent', () => {
     expect(out).toHaveLength(10);
     expect(out[0]).toBe('new');
     expect(out).not.toContain('w9'); // oldest dropped
+  });
+});
+
+describe('recentsFor', () => {
+  it('reads back only the account’s own list, and nothing from an older bare list or bad text', () => {
+    const raw = storedRecents('me', ['dar', 'av']);
+    expect(recentsFor(raw, 'me')).toEqual(['dar', 'av']);
+    expect(recentsFor(raw, 'someone-else')).toEqual([]);
+    expect(recentsFor(raw, null)).toEqual([]);
+    expect(recentsFor(JSON.stringify(['dar']), 'me')).toEqual([]);
+    expect(recentsFor('{', 'me')).toEqual([]);
   });
 });

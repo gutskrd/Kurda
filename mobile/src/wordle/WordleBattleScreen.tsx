@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { Text } from '../theme/Text';
 import { useAuth } from '../auth/AuthContext';
 import { haptic } from '../feedback/haptics';
@@ -7,6 +7,7 @@ import { feelVerdict } from '../feedback/verdict';
 import { describeError } from '../api/errors';
 import type { ApiError } from '../api/types';
 import { ClayButton, ErrorRetry, GlassCard, GradientBackground, Segmented } from '../theme/glass';
+import { KeyboardScrollView } from '../theme/KeyboardScrollView';
 import { radii, spacing, typography } from '../theme/tokens';
 import { useTheme } from '../theme/ThemeProvider';
 import { useI18n } from '../i18n/I18nContext';
@@ -590,13 +591,9 @@ export function Shell({
   return (
     <GradientBackground>
       <ScreenHeader title={title} onBack={onExit} />
-      <ScrollView
-        contentContainerStyle={styles.content}
-        showsVerticalScrollIndicator={false}
-        keyboardShouldPersistTaps="handled"
-      >
+      <KeyboardScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         {children}
-      </ScrollView>
+      </KeyboardScrollView>
     </GradientBackground>
   );
 }
