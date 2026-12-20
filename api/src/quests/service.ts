@@ -120,41 +120,14 @@ export class DailyQuestService {
    */
   async today(userId: string, now: Date = new Date()): Promise<QuestDay> {
     const { tz, plus, fixed } = await this.account(userId, now);
-    const day = localDate(now, tz);
-    const earned = await this.catchUpXp(userId, day, tz);
-    const read = await this.read(userId, day, { member: plus, fixed }, true);
-    // The day's first look makes its quests after the catch-up ran, so a quest made behind the XP already earned moves now.
-    const xp = read.quests.find((q) => q.kind === 'xp');
-    if (xp && xp.progress < Math.min(xp.target, earned)) {
-      await this.catchUpXp(userId, day, tz);
-      xp.progress = Math.min(xp.target, earned);
-      xp.claimable = xp.progress >= xp.target && !xp.claimed;
-    }
-    return read;
+    return this.read(userId, localDate(now, tz), tz, { member: plus, fixed }, true);
   }
 
   /**
-   * Lifts today's XP quest to the XP earned on the learner's day, wherever it was paid (stories, games, riddles as well
-   * as lessons), so the quest never trails the daily goal; returns that XP. Never moves a quest down.
+   * The read itself. It also lifts today's XP quest to the XP earned on the learner's day, wherever it was paid (stories,
+   * games, riddles as well as lessons), so the quest never trails the daily goal; it never moves a quest down.
    */
-  private async catchUpXp(userId: string, day: string, tz: string): Promise<number> {
-    const res = await this.pool.query<{ xp: number }>(
-      `WITH earned AS (
-         SELECT COALESCE(SUM(amount), 0)::int AS xp FROM xp_ledger
-          WHERE user_id = $1 AND created_at >= ($2::date::timestamp AT TIME ZONE $3::text)
-            AND created_at < (($2::date + 1)::timestamp AT TIME ZONE $3::text)
-       ), lifted AS (
-         UPDATE user_quests q SET progress = LEAST(q.target, e.xp), done_at = CASE WHEN e.xp >= q.target THEN now() END
-           FROM earned e
-          WHERE q.user_id = $1 AND q.day = $2::date AND q.kind = 'xp' AND LEAST(q.target, e.xp) > q.progress
-       )
-       SELECT xp FROM earned`,
-      [userId, day, tz],
-    );
-    return res.rows[0]?.xp ?? 0;
-  }
-
-  private async read(userId: string, day: string, who: { member: boolean; fixed: boolean }, firstTry: boolean): Promise<QuestDay> {
+  private async read(userId: string, day: string, tz: string, who: { member: boolean; fixed: boolean }, firstTry: boolean): Promise<QuestDay> {
     const [kinds, targets, chests] = pickedColumns(userId, day);
     const res = await this.pool.query<{
       day: string;
@@ -166,18 +139,34 @@ export class DailyQuestService {
       month_done: number;
       month_from: string | null;
     }>(
-      `WITH want (kind, target, chest) AS (
+      `WITH earned AS (
+         SELECT COALESCE(SUM(amount), 0)::int AS xp FROM xp_ledger
+          WHERE user_id = $1 AND created_at >= ($2::date::timestamp AT TIME ZONE $8::text)
+            AND created_at < (($2::date + 1)::timestamp AT TIME ZONE $8::text)
+       ), want (kind, target, chest) AS (
          SELECT * FROM unnest($3::text[], $4::int[], $5::text[])
        ), made AS (
-         INSERT INTO user_quests (user_id, day, kind, target, chest)
-         SELECT $1::uuid, $2::date, kind, target, chest FROM want
+         -- a quest made behind XP already earned today starts where that XP has it
+         INSERT INTO user_quests (user_id, day, kind, target, chest, progress, done_at)
+         SELECT $1::uuid, $2::date, w.kind, w.target, w.chest,
+                CASE WHEN w.kind = 'xp' THEN LEAST(w.target, e.xp) ELSE 0 END,
+                CASE WHEN w.kind = 'xp' AND e.xp >= w.target THEN now() END
+           FROM want w CROSS JOIN earned e
           WHERE NOT EXISTS (SELECT 1 FROM user_quests WHERE user_id = $1 AND day = $2::date)
          ON CONFLICT (user_id, day, kind) DO NOTHING
-         RETURNING kind, target, progress, chest, claimed_at
+         RETURNING kind, target, progress, chest, claimed_at, done_at IS NOT NULL AS done
+       ), lifted AS (
+         UPDATE user_quests q SET progress = LEAST(q.target, e.xp), done_at = CASE WHEN e.xp >= q.target THEN now() END
+           FROM earned e
+          WHERE q.user_id = $1 AND q.day = $2::date AND q.kind = 'xp' AND LEAST(q.target, e.xp) > q.progress
+         RETURNING q.kind, q.progress, q.done_at IS NOT NULL AS done
        ), shown AS (
          SELECT $2::date AS day, kind, target, progress, chest, claimed_at FROM made
          UNION ALL
-         SELECT day, kind, target, progress, chest, claimed_at FROM user_quests WHERE user_id = $1 AND day = $2::date
+         -- the statement reads rows as they were before it, so a lifted quest is read from what the lift wrote
+         SELECT q.day, q.kind, q.target, COALESCE(l.progress, q.progress), q.chest, q.claimed_at
+           FROM user_quests q LEFT JOIN lifted l ON l.kind = q.kind
+          WHERE q.user_id = $1 AND q.day = $2::date
          UNION ALL
          -- earlier days' chests still waiting: done, not opened, within the days a chest waits
          SELECT day, kind, target, progress, chest, claimed_at FROM user_quests
@@ -185,14 +174,15 @@ export class DailyQuestService {
        )
        SELECT day::text, kind, target, progress, chest, claimed_at IS NOT NULL AS claimed,
               (SELECT count(*)::int FROM user_quests
-                WHERE user_id = $1 AND day >= $6::date AND day <= $2::date AND done_at IS NOT NULL) AS month_done,
+                WHERE user_id = $1 AND day >= $6::date AND day <= $2::date AND done_at IS NOT NULL)
+                + (SELECT count(*)::int FROM made WHERE done) + (SELECT count(*)::int FROM lifted WHERE done) AS month_done,
               (SELECT min(day)::text FROM user_quests WHERE user_id = $1 AND day >= $6::date AND day <= $2::date) AS month_from
          FROM shown`,
-      [userId, day, kinds, targets, chests, `${day.slice(0, 8)}01`, shiftDate(day, 1 - CLAIM_DAYS)],
+      [userId, day, kinds, targets, chests, `${day.slice(0, 8)}01`, shiftDate(day, 1 - CLAIM_DAYS), tz],
     );
     const todays = res.rows.filter((row) => row.day === day);
     // Made at the same moment by another request: this statement's snapshot predates those rows, the next one's does not.
-    if (todays.length === 0 && firstTry) return this.read(userId, day, who, false);
+    if (todays.length === 0 && firstTry) return this.read(userId, day, tz, who, false);
     const toQuest = (row: (typeof res.rows)[number]): Quest => ({
       id: questId(row.day, row.kind),
       kind: row.kind,
