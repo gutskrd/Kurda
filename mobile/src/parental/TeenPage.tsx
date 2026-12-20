@@ -42,6 +42,7 @@ import { layout, radii, spacing, typography } from '../theme/tokens';
 import { correctBirthMonth, nameOf, stopSupervising, type TeenDay, type TeenDetail } from './api';
 import { bedtimeLabel, formatDate, lessonsLabel, limitLabel, minutesLabel, weekdayOf, weekSummary } from './format';
 import { forgetParentalOverview } from './overview';
+import { useKeptFamily } from '../family/overview';
 import { SWITCH_ICON } from './ParentalPage';
 import { loosens, useTeen } from './teen';
 import { atHandle } from '../profile/handle';
@@ -463,13 +464,15 @@ const bedtimeKey = (b: Bedtime | null): string => (b ? `${b.from}-${b.to}` : 'no
 export function BedtimePage({ teenId }: { teenId: string }): React.JSX.Element {
   const { t, locale } = useI18n();
   const { detail, controls, failed, reload, change } = useTeen(teenId);
+  // A child's profile, opened from the family page, is spoken of as a child rather than a teen.
+  const child = useKeptFamily()?.children.some((c) => c.userId === teenId) === true;
   if (!detail || !controls) return failed ? <SettingsNotRead failed={failed} retry={reload} /> : <Loading style={styles.loading} />;
   const options = ['none', ...PARENTAL_BEDTIMES.map(bedtimeKey)];
   const of = (key: string): Bedtime | null => PARENTAL_BEDTIMES.find((b) => bedtimeKey(b) === key) ?? null;
   const firstOnly = firstOnlyLine(detail, t);
   return (
     <>
-      <SettingsSection first footer={t('parental.bedtime.help')}>
+      <SettingsSection first footer={t(child ? 'parental.bedtime.childHelp' : 'parental.bedtime.help')}>
         <SettingsChoice
           label={t('parental.bedtime')}
           options={options}

@@ -4532,6 +4532,7 @@ export const de: Catalogue = {
   'error.code.passwordBreached': 'Dieses Passwort ist in einem Datenleck aufgetaucht und daher nicht sicher. Wähle ein anderes.',
   'error.code.captchaRequired': 'Es gab mehrere fehlgeschlagene Anmeldeversuche. Warte zur Sicherheit ein paar Minuten und versuche es dann erneut, oder setze dein Passwort zurück.',
   'auth.challenge.login': 'Zu deiner Sicherheit prüfen wir kurz, ob du ein Mensch bist. Melde dich danach noch einmal an.',
+  'auth.restored': 'Willkommen zurück! Dein Konto wird nicht gelöscht – alles bleibt, wie es war.',
   'auth.challenge.failed':
     'Die Sicherheitsprüfung hat nicht geklappt. Prüfe deine Verbindung oder erlaube hevalo.app in deinem Inhaltsblocker und versuche es dann noch einmal.',
   'humanCheck.title': 'Kurze Sicherheitsprüfung',

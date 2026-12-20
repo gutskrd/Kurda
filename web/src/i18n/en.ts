@@ -4617,6 +4617,7 @@ export const en = {
   'error.code.passwordBreached': 'This password has shown up in a data leak, so it isn’t safe. Choose a different one.',
   'error.code.captchaRequired': 'There have been several failed sign-in attempts. For your safety, wait a few minutes and try again, or reset your password.',
   'auth.challenge.login': 'For your safety, a quick check that you’re a person first. Then sign in again.',
+  'auth.restored': 'Welcome back! Your account won’t be deleted, and everything stays as it was.',
   'auth.challenge.failed': 'The safety check didn’t go through. Check your connection, or allow hevalo.app in any content blocker, then try again.',
   // the short check the bot scoring can ask for before a lesson, review or download (auth/HumanCheck.tsx)
   'humanCheck.title': 'A quick safety check',

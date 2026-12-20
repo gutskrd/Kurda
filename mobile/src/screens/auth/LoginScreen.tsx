@@ -63,8 +63,13 @@ export function LoginScreen({ navigation, route, presented = false }: Props) {
           testID="email"
         />
       ),
-      // One sentence with the action in it, as on the website.
-      footer: <LinkText label={`${t('auth.login.noAccount')} ${t('auth.login.createAccount')}`} onPress={() => navigation.navigate('Register')} />,
+      // One sentence with the action in it, as on the website; and a child's own phone signs in with a parent's code.
+      footer: (
+        <>
+          <LinkText label={`${t('auth.login.noAccount')} ${t('auth.login.createAccount')}`} onPress={() => navigation.navigate('Register')} />
+          <LinkText label={t('child.code.entry')} onPress={() => navigation.navigate('ChildCode')} />
+        </>
+      ),
     },
     {
       key: 'password',

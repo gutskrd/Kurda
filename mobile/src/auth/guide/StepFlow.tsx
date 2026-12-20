@@ -83,8 +83,8 @@ export interface FlowStep {
   choices?: boolean;
   /** Skip at the top, going straight to this step. */
   skipTo?: string;
-  /** Under the field: a Forgot link, the terms line. */
-  footer?: ReactNode;
+  /** Under the field: a Forgot link, the terms line; given the step's tools where it acts on the field (a new code sent). */
+  footer?: ReactNode | ((tools: StepTools) => ReactNode);
 }
 
 /**
@@ -204,9 +204,18 @@ export function StepFlow({
 
   const step = steps[Math.min(index, steps.length - 1)]!;
   const stuck = busy || holding;
+  // A screen that swaps in another step (Change the address) starts it without the last one's refusal; the flow's own
+  // turns note where they land, so a refusal it carries back to an earlier step stays.
+  const [shownKey, setShownKey] = useState(step.key);
+  if (step.key !== shownKey) {
+    setShownKey(step.key);
+    setError(null);
+    setSaid(null);
+  }
 
   const turnTo = (next: number, way: SlideDirection): void => {
     setIndex(next);
+    setShownKey(steps[Math.min(next, steps.length - 1)]!.key);
     setDirection(way);
     setTurned(true);
     setError(null);
@@ -406,7 +415,7 @@ export function StepFlow({
                       {error}
                     </Text>
                   ) : null}
-                  {step.footer}
+                  {typeof step.footer === 'function' ? step.footer(tools) : step.footer}
                 </Animated.View>
               )}
             </SlideSwap>

@@ -360,11 +360,17 @@ export function QuickTile({
       return;
     }
     const out = timing(fade, 0, duration.quick);
-    out.start(() => {
+    let over = false;
+    out.start(({ finished }) => {
+      over = true;
+      if (!finished) return;
       setShown(value);
       timing(fade, 1, duration.base).start();
     });
-    return () => out.stop();
+    // Stopping the value stops whatever runs on it, so only a fade-out still under way is stopped, never the fade-in.
+    return () => {
+      if (!over) out.stop();
+    };
   }, [value, shown, reduce, fade]);
   return (
     <PressableScale
@@ -466,7 +472,8 @@ const styles = StyleSheet.create({
   words: { flex: 1, gap: 2 },
   title: { fontSize: typography.sizes.text },
   subtitle: { fontSize: typography.sizes.text, lineHeight: 21 },
-  value: { fontSize: typography.sizes.text, maxWidth: '45%', flexShrink: 1 },
+  // The value takes whatever the name leaves, since the name already keeps its longest word (`titleRoom`).
+  value: { fontSize: typography.sizes.text, flexShrink: 1 },
   check: { width: 22, alignItems: 'center' },
   badge: { minWidth: 22, height: 22, paddingHorizontal: 6, borderRadius: radii.pill, alignItems: 'center', justifyContent: 'center' },
   badgeText: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold },

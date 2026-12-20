@@ -172,6 +172,24 @@ describe('saving', () => {
     fireEvent.change(screen.getByDisplayValue('Rojda Amed'), { target: { value: 'Rojda A.' } });
     expect(screen.queryByText('Profile updated.')).toBeNull();
   });
+
+  it('counts nothing as changed after a save, even with a country set, and refreshes the name everywhere', async () => {
+    const refreshUser = vi.spyOn(testAuth, 'refreshUser');
+    testAuth.client = fakeClient({
+      'GET /me': ok({ user: ME }),
+      'GET /cosmetics/avatars': ok({ avatars: [] }),
+      // A reply without the country, as an older server sent, must not make the saved page look edited.
+      'PATCH /me': ok({ user: { username: 'rojda', displayName: 'Rojda Amed', bio: null } }),
+    });
+    await openEdit();
+    fireEvent.change(screen.getByDisplayValue('Rojda'), { target: { value: 'Rojda Amed' } });
+    fireEvent.click(await screen.findByRole('button', { name: 'Save changes' }));
+    await screen.findByText('Profile updated.');
+    expect(refreshUser).toHaveBeenCalled();
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Save changes' })).toBeNull(), { timeout: 3000 });
+    act(() => nav.navigation.goBack());
+    expect(nav.left).toHaveBeenCalled();
+  });
 });
 
 /** Hevalo+ cannot be had in the app, so a members-only avatar is not offered to anybody else. */

@@ -4518,6 +4518,7 @@ export const fr: Catalogue = {
   'error.code.passwordBreached': 'Ce mot de passe est apparu dans une fuite de données, il n’est donc pas sûr. Choisis-en un autre.',
   'error.code.captchaRequired': 'Il y a eu plusieurs tentatives de connexion échouées. Par sécurité, attends quelques minutes puis réessaie, ou réinitialise ton mot de passe.',
   'auth.challenge.login': 'Pour ta sécurité, on vérifie d’abord rapidement que tu es bien une personne. Reconnecte-toi ensuite.',
+  'auth.restored': 'Bon retour ! Ton compte ne sera pas supprimé, et tout reste comme avant.',
   'auth.challenge.failed':
     'La vérification de sécurité n’a pas abouti. Vérifie ta connexion ou autorise hevalo.app dans ton bloqueur de contenu, puis réessaie.',
   'humanCheck.title': 'Petite vérification de sécurité',

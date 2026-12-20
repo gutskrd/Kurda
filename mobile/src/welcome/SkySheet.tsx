@@ -359,7 +359,11 @@ function Question({ frame, leaving, delay, onGone }: { frame: FlowFrame; leaving
             ) : null}
           </Animated.View>
         </Animated.View>
-        {step.footer ? <Animated.View style={[styles.footer, partStyle(parts[3]!)]}>{step.footer}</Animated.View> : null}
+        {step.footer ? (
+          <Animated.View style={[styles.footer, partStyle(parts[3]!)]}>
+            {typeof step.footer === 'function' ? step.footer(frame.tools) : step.footer}
+          </Animated.View>
+        ) : null}
       </ScrollView>
     </View>
   );

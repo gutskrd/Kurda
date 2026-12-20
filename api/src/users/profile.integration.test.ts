@@ -94,6 +94,17 @@ describe.skipIf(!DATABASE_URL)('profile endpoints (integration)', () => {
     expect(user.timezone).toBe('Europe/Berlin');
   });
 
+  it('PATCH answers the whole account as GET /me does, so a saved country and the membership stay in the apps', async () => {
+    const res = await me('PATCH', { country: 'nl' });
+    expect(res.statusCode).toBe(200);
+    const saved = res.json().user;
+    const read = (await me('GET')).json().user;
+    expect(saved.country).toBe('NL');
+    expect(Object.keys(saved).sort()).toEqual(Object.keys(read).sort());
+    expect(saved).toHaveProperty('premium');
+    expect(saved).toHaveProperty('selectedAvatarKey');
+  });
+
   it('ignores unknown/privileged fields on PATCH /me (no mass assignment)', async () => {
     const before = await pool.query<{ email_verified_at: Date | null }>(
       `SELECT email_verified_at FROM users WHERE id = $1`,

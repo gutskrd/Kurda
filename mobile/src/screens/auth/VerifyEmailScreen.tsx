@@ -4,9 +4,10 @@ import { Text } from '../../theme/Text';
 import { UNCONFIRMED_SIGNUP_DAYS } from '@kurda/shared';
 import { MIN_TOUCH_TARGET } from '../../a11y/a11y';
 import { useAuth } from '../../auth/AuthContext';
+import { codeOnItsWay } from '../../auth/codeSent';
 import { CodeBoxes } from '../../auth/guide/CodeBoxes';
 import { GuideField } from '../../auth/guide/GuideField';
-import { FlowColors, type FlowStep } from '../../auth/guide/StepFlow';
+import type { FlowStep } from '../../auth/guide/StepFlow';
 import { SkyFlow } from '../../welcome/SkySheet';
 import { WaysOut } from '../../auth/guide/WaysOut';
 import { useConfirmDelete } from '../../auth/useConfirmDelete';
@@ -40,6 +41,8 @@ export function VerifyEmailScreen(): React.JSX.Element {
   const dir = useDirection();
   // Straight after signing up, the code is the last dot of the same journey rather than a screen of its own.
   const [journey] = useState(() => heldJourney('code'));
+  // "I sent a code" only when this phone just had one sent; someone signing in later is told how to get a new one.
+  const [fresh] = useState(() => codeOnItsWay());
   useEffect(releaseJourney, []);
   const [code, setCode] = useState('');
   // The code as it stands right now: the last digit sends it before state has re-rendered.
@@ -61,10 +64,12 @@ export function VerifyEmailScreen(): React.JSX.Element {
     setCode(next);
   };
 
-  const onResend = async (): Promise<void> => {
+  // `clear` takes away the refusal of the last code typed, which a new code makes old news.
+  const onResend = async (clear: () => void): Promise<void> => {
     if (cooldown > 0) return;
     setNotice(null);
     setResendError(null);
+    clear();
     const err = await resendVerificationCode();
     if (err) {
       setResendError(err);
@@ -79,7 +84,7 @@ export function VerifyEmailScreen(): React.JSX.Element {
     key: 'code',
     question: t('auth.verify.title'),
     subtitle: t('auth.verify.enterCode', { digits: CODE_LENGTH }),
-    says: t('guide.verify.says'),
+    says: fresh ? t('guide.verify.says') : t('guide.verify.backSays'),
     action: t('auth.verify.submit'),
     check: () => (typed.current.length === CODE_LENGTH ? null : t('auth.verify.enterCode6')),
     commit: async () => {
@@ -126,56 +131,52 @@ export function VerifyEmailScreen(): React.JSX.Element {
         />
       </View>
     ),
-    footer: (
-      <FlowColors>
-        {(colors) => (
-          <View style={styles.footer}>
-            {notice ? (
-              <Text style={[styles.notice, dir.text, { color: colors.success }]} accessibilityLiveRegion="polite">
-                {notice}
-              </Text>
-            ) : null}
-            {resendError ? (
-              <Text style={[styles.notice, dir.text, { color: colors.danger }]} accessibilityLiveRegion="polite">
-                {resendError}
-              </Text>
-            ) : null}
-            {/*
-              The whole sentence is the resend button, at least a fingertip tall; the bold words alone were a 22-point target.
-              It stays pressed while waiting and is only disabled, since a lost press would take its reach with it and a reach
-              returning later is cut off at the footer's edge.
-            */}
-            <Pressable
-              onPress={() => void onResend()}
-              disabled={cooldown > 0}
-              accessibilityRole="button"
-              accessibilityLabel={cooldown > 0 ? t('auth.verify.sendNewIn', { seconds: cooldown }) : t('auth.verify.sendNew')}
-              accessibilityState={{ disabled: cooldown > 0 }}
-              style={({ pressed }) => [styles.resendTarget, pressed && heldDim]}
-              testID="resend"
-            >
-              <Text style={[styles.resend, dir.text, { color: colors.textSecondary }]}>
-                {t('auth.verify.didntGetIt')}{' '}
-                <Text style={[styles.resendLink, { color: cooldown > 0 ? colors.textSecondary : colors.textPrimary }]}>
-                  {cooldown > 0 ? t('auth.verify.sendNewIn', { seconds: cooldown }) : t('auth.verify.sendNew')}
-                </Text>
-                .
-              </Text>
-            </Pressable>
-            {/* How long each thing lasts, once and small. */}
-            <Text style={[styles.small, dir.text, { color: colors.textSecondary }]}>
-              {t('auth.verify.expiresIn15')} {t('auth.verify.keptFor', { days: UNCONFIRMED_SIGNUP_DAYS })}
+    footer: ({ colors, edited }) => (
+      <View style={styles.footer}>
+        {notice ? (
+          <Text style={[styles.notice, dir.text, { color: colors.success }]} accessibilityLiveRegion="polite">
+            {notice}
+          </Text>
+        ) : null}
+        {resendError ? (
+          <Text style={[styles.notice, dir.text, { color: colors.danger }]} accessibilityLiveRegion="polite">
+            {resendError}
+          </Text>
+        ) : null}
+        {/*
+          The whole sentence is the resend button, at least a fingertip tall; the bold words alone were a 22-point target.
+          It stays pressed while waiting and is only disabled, since a lost press would take its reach with it and a reach
+          returning later is cut off at the footer's edge.
+        */}
+        <Pressable
+          onPress={() => void onResend(edited)}
+          disabled={cooldown > 0}
+          accessibilityRole="button"
+          accessibilityLabel={cooldown > 0 ? t('auth.verify.sendNewIn', { seconds: cooldown }) : t('auth.verify.sendNew')}
+          accessibilityState={{ disabled: cooldown > 0 }}
+          style={({ pressed }) => [styles.resendTarget, pressed && heldDim]}
+          testID="resend"
+        >
+          <Text style={[styles.resend, dir.text, { color: colors.textSecondary }]}>
+            {t('auth.verify.didntGetIt')}{' '}
+            <Text style={[styles.resendLink, { color: cooldown > 0 ? colors.textSecondary : colors.textPrimary }]}>
+              {cooldown > 0 ? t('auth.verify.sendNewIn', { seconds: cooldown }) : t('auth.verify.sendNew')}
             </Text>
-            {/* The two ways out, side by side and quiet. */}
-            <WaysOut
-              ways={[
-                { label: t('auth.verify.startOver'), onPress: () => void logout() },
-                { label: t('settings.delete.title'), onPress: deleting.ask, danger: true, testID: 'delete-account' },
-              ]}
-            />
-          </View>
-        )}
-      </FlowColors>
+            .
+          </Text>
+        </Pressable>
+        {/* How long each thing lasts, once and small. */}
+        <Text style={[styles.small, dir.text, { color: colors.textSecondary }]}>
+          {t('auth.verify.expiresIn15')} {t('auth.verify.keptFor', { days: UNCONFIRMED_SIGNUP_DAYS })}
+        </Text>
+        {/* The two ways out, side by side and quiet. */}
+        <WaysOut
+          ways={[
+            { label: t('auth.verify.startOver'), onPress: () => void logout() },
+            { label: t('settings.delete.title'), onPress: deleting.ask, danger: true, testID: 'delete-account' },
+          ]}
+        />
+      </View>
     ),
   };
 

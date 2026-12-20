@@ -756,6 +756,7 @@ export const fr: Catalog = {
   'auth.verify.startOver': 'Se déconnecter et recommencer',
   'auth.verify.didntGetIt': 'Tu ne l’as pas reçu ? Regarde dans les spams, puis',
   'guide.verify.says': 'Je t’ai envoyé un code par e-mail. Saisis-le et c’est parti !',
+  'guide.verify.backSays': 'Content de te revoir ! Saisis le code reçu par e-mail. S’il a expiré, demande-en un nouveau ci-dessous.',
   'guide.verify.changeSays': 'Pas de souci. Où dois-je l’envoyer ?',
   'guide.reset.says': 'Ça nous arrive à tous. Où dois-je envoyer le lien ?',
   'guide.reset.sent.question': 'Regarde tes e-mails',
@@ -3665,6 +3666,7 @@ export const fr: Catalog = {
   'error.code.passwordBreached': 'Ce mot de passe est apparu dans une fuite de données, il n’est donc pas sûr. Choisis-en un autre.',
   'error.code.captchaRequired': 'Il y a eu plusieurs tentatives de connexion échouées. Par sécurité, attends quelques minutes puis réessaie, ou réinitialise ton mot de passe.',
   'auth.challenge.login': 'Pour ta sécurité, on vérifie d’abord rapidement que tu es bien une personne. Reconnecte-toi ensuite.',
+  'auth.restored': 'Bon retour ! Ton compte ne sera pas supprimé, et tout reste comme avant.',
   'auth.challenge.failed': 'La vérification de sécurité n’a pas abouti. Vérifie ta connexion, puis réessaie.',
   'humanCheck.title': 'Petite vérification de sécurité',
   'humanCheck.body':
@@ -4829,6 +4831,7 @@ export const fr: Catalog = {
   'parental.stop.title': 'Arrêter le suivi de {name} ?',
   'parental.limit.help': 'Compté tant que Hevalo est ouvert sur son écran. Une leçon déjà commencée peut toujours être terminée.',
   'parental.bedtime.help': 'Hevalo se repose pendant ces heures, dans le fuseau horaire de ton ado.',
+  'parental.bedtime.childHelp': 'Hevalo se repose pendant ces heures, dans le fuseau horaire de ton enfant.',
   'parental.pause.bedtime.title': 'Bonne nuit',
   'parental.pause.bedtime.body': 'Ton parent a mis Hevalo au repos jusqu’à {time}.',
   'parental.pause.limit.title': 'C’est l’heure de la pause',

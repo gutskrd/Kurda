@@ -121,4 +121,10 @@ describe('signing in', () => {
     fireEvent.click(await screen.findByRole('button', { name: en['auth.login.forgot'] }));
     expect(navigation.navigate).toHaveBeenLastCalledWith('ForgotPassword', { email: 'rojda@example.com' });
   });
+
+  it('offers a child the way in with a parent’s code, where a child on a new phone looks first', () => {
+    const navigation = renderLogin();
+    fireEvent.click(screen.getByRole('button', { name: en['child.code.entry'] }));
+    expect(navigation.navigate).toHaveBeenLastCalledWith('ChildCode');
+  });
 });

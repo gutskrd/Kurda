@@ -4542,6 +4542,7 @@ export const ku: Catalogue = {
   'error.code.passwordBreached': 'Ev şîfre di daneyên dizîn de hatiye dîtin, loma ne ewle ye. Şîfreyeke din hilbijêre.',
   'error.code.captchaRequired': 'Gelek hewldanên têketinê yên çewt çêbûn. Ji bo ewlehiya te, çend xulekan bisekine û dîsa biceribîne, an şîfreya xwe ji nû ve saz bike.',
   'auth.challenge.login': 'Ji bo ewlehiya te, pêşî em bi lez kontrol dikin ku tu mirov î. Paşê dîsa têkeve.',
+  'auth.restored': 'Dîsa bi xêr hatî! Tomara te nayê jêbirin û her tişt wekî berê dimîne.',
   'auth.challenge.failed':
     'Kontrola ewlehiyê pêk nehat. Girêdana xwe kontrol bike, an di astengkera naverokê de destûrê bide hevalo.app, paşê dîsa biceribîne.',
   'humanCheck.title': 'Kontroleke ewlehiyê ya bilez',

@@ -705,7 +705,7 @@ export class AuthService {
      * account gets the wrong-password answer, counts as a failure, and gets nothing.
      */
     only?: (userId: string) => Promise<boolean>;
-  }): Promise<{ user: PublicUser; tokens: IssuedTokens }> {
+  }): Promise<{ user: PublicUser; tokens: IssuedTokens; restored?: true }> {
     const invalid = () => new AppError('INVALID_CREDENTIALS', 401, 'invalid email or password');
     const locked = (seconds: number) =>
       new AppError('LOCKED', 429, 'too many failed attempts. Try again later', {
@@ -801,11 +801,10 @@ export class AuthService {
       throw suspended;
     }
 
-    // a returning user keeps their account: logging in during the
-    // deletion grace period cancels the deletion
-    if (await cancelPendingDeletion(this.pool, user.id)) {
-      this.deps.log?.warn({ userId: user.id }, 'account deletion cancelled by login');
-    }
+    // A returning user keeps their account: signing in during the deletion grace period cancels the deletion, and the
+    // answer says so, so the apps can tell them.
+    const restored = await cancelPendingDeletion(this.pool, user.id);
+    if (restored) this.deps.log?.warn({ userId: user.id }, 'account deletion cancelled by login');
 
     const tokens = await issueTokenPair(this.config, this.pool, user, {
       deviceName: input.deviceName,
@@ -826,7 +825,7 @@ export class AuthService {
     // the console: anywhere it has not been signed in from before is worth an alert to its owner
     if (forConsole) await record(known ? 'console.signin' : 'console.signin_new_device', { remember });
     else await record(newDevice ? 'signin.new_device' : 'signin.succeeded', { method: 'password', remember });
-    return { user: toPublicUser(user), tokens };
+    return { user: toPublicUser(user), tokens, ...(restored ? { restored: true as const } : {}) };
   }
 
   /** Turnstile, as at sign-up; its own method so the rule lives in one place. */

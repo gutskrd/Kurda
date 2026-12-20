@@ -16,6 +16,7 @@ import { patchReactNativeWeb } from '../../reports/testing/rnWebPatches';
 import { fakeClient, testAuth } from '../../reports/testing/auth';
 import { forgetReach, reachOf } from '../../testing/reach';
 import { heldJourney, holdJourney } from '../../onboarding/journey';
+import { forgetCodeSent, noteCodeSent } from '../../auth/codeSent';
 import { VerifyEmailScreen } from './VerifyEmailScreen';
 
 patchReactNativeWeb({ reduceMotion: true });
@@ -52,12 +53,14 @@ const type = (code: string): void => {
 afterEach(() => {
   cleanup();
   forgetReach();
+  forgetCodeSent();
   vi.restoreAllMocks();
 });
 
 describe('confirming an address', () => {
   it('is asked the way the rest of signing up is: Hevalo says what happened, over one question', () => {
     unconfirmed();
+    noteCodeSent();
     renderWithProviders(<VerifyEmailScreen />);
     expect(screen.getByText('I sent a code to your email. Type it in and we’re off!')).toBeTruthy();
     expect(screen.getByRole('heading', { name: 'Confirm your email' })).toBeTruthy();
@@ -66,6 +69,35 @@ describe('confirming an address', () => {
     expect(screen.getByText(/The code expires 15 minutes after it was sent\. A sign-up that isn’t confirmed within 7 days is removed\./)).toBeTruthy();
     // One question, so no step count.
     expect(screen.queryByTestId('step-progress')).toBeNull();
+  });
+
+  it('greets someone signing in later without claiming a code was just sent, and points to a new one', () => {
+    unconfirmed();
+    noteCodeSent(Date.now() - 16 * 60_000);
+    renderWithProviders(<VerifyEmailScreen />);
+    expect(screen.getByText('Welcome back! Type the code from your email. If it has expired, send yourself a new one below.')).toBeTruthy();
+    expect(screen.queryByText('I sent a code to your email. Type it in and we’re off!')).toBeNull();
+  });
+
+  it('takes a wrong code’s line away once a new code is on its way', async () => {
+    const session = unconfirmed({ verifyEmailCode: vi.fn(async () => 'That code isn’t right.') });
+    renderWithProviders(<VerifyEmailScreen />);
+    type('111111');
+    expect(await screen.findByText('That code isn’t right.')).toBeTruthy();
+    fireEvent.click(screen.getByTestId('resend'));
+    await waitFor(() => expect(session.resendVerificationCode).toHaveBeenCalledTimes(1));
+    expect(await screen.findByText('We sent a new code. It can take a minute to arrive.')).toBeTruthy();
+    expect(screen.queryByText('That code isn’t right.')).toBeNull();
+  });
+
+  it('opens the address question without the code’s refusal', async () => {
+    unconfirmed({ verifyEmailCode: vi.fn(async () => 'That code has expired.') });
+    renderWithProviders(<VerifyEmailScreen />);
+    type('111111');
+    expect(await screen.findByText('That code has expired.')).toBeTruthy();
+    fireEvent.click(screen.getByTestId('change-address'));
+    expect(await screen.findByRole('heading', { name: 'What’s your email?' })).toBeTruthy();
+    expect(screen.queryByText('That code has expired.')).toBeNull();
   });
 
   it('carries the sign-up’s dots on as their last one straight after signing up, and only that once', () => {

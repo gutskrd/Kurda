@@ -79,6 +79,8 @@ export interface SessionUser {
 export interface AuthPayload {
   user: SessionUser;
   tokens: TokenPair;
+  /** Signing in cancelled a deletion still in its grace period. */
+  restored?: true;
 }
 
 /** The streak summary from GET /me. An object, not a number: rendering it directly throws React error #31. */

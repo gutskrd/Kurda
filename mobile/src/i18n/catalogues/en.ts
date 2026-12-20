@@ -756,6 +756,7 @@ export const en: Catalog = {
   'auth.verify.startOver': 'Sign out and start over',
   'auth.verify.didntGetIt': 'Didn’t get it? Check your spam folder, then',
   'guide.verify.says': 'I sent a code to your email. Type it in and we’re off!',
+  'guide.verify.backSays': 'Welcome back! Type the code from your email. If it has expired, send yourself a new one below.',
   'guide.verify.changeSays': 'No problem. Where should I send it?',
   'guide.reset.says': 'It happens to all of us. Where shall I send the link?',
   'guide.reset.sent.question': 'Check your email',
@@ -3661,6 +3662,7 @@ export const en: Catalog = {
   'error.code.passwordBreached': 'This password has shown up in a data leak, so it isn’t safe. Choose a different one.',
   'error.code.captchaRequired': 'There have been several failed sign-in attempts. For your safety, wait a few minutes and try again, or reset your password.',
   'auth.challenge.login': 'For your safety, a quick check that you’re a person first. Then sign in again.',
+  'auth.restored': 'Welcome back! Your account won’t be deleted, and everything stays as it was.',
   'auth.challenge.failed': 'The safety check didn’t go through. Check your connection, then try again.',
   // the short check the bot scoring can ask for before a lesson, review or download (auth/HumanCheck.tsx)
   'humanCheck.title': 'A quick safety check',
@@ -4822,6 +4824,7 @@ export const en: Catalog = {
   'parental.stop.title': 'Stop supervising {name}?',
   'parental.limit.help': 'Counted while Hevalo is open on their screen. A lesson already started can always be finished.',
   'parental.bedtime.help': 'Hevalo rests during these hours, in your teen’s own time zone.',
+  'parental.bedtime.childHelp': 'Hevalo rests during these hours, in your child’s own time zone.',
   'parental.pause.bedtime.title': 'Good night',
   'parental.pause.bedtime.body': 'Your parent set Hevalo to rest until {time}.',
   'parental.pause.limit.title': 'Time for a break',

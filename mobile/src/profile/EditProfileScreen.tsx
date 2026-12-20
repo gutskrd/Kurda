@@ -174,7 +174,9 @@ export function EditProfileScreen({ onExit }: { onExit: () => void }): React.JSX
     });
     setBusy(false);
     if (res.ok) {
-      setMe(res.data.user);
+      // Laid over what this page read, and the signed-in user refreshed, so the menu and profile show the new name.
+      setMe((prev) => (prev ? { ...prev, ...res.data.user } : res.data.user));
+      void refreshUser();
       flashSaved();
       setNotice({ ok: true, text: t('edit.profileUpdated'), at: 'details' });
     } else if (restrictionOf(res.error)) {
@@ -182,7 +184,7 @@ export function EditProfileScreen({ onExit }: { onExit: () => void }): React.JSX
     } else {
       setNotice({ ok: false, text: describeError(res.error, t), at: 'details' });
     }
-  }, [me, busy, dirty, client, displayName, bio, country, t, flashSaved]);
+  }, [me, busy, dirty, client, displayName, bio, country, t, flashSaved, refreshUser]);
 
   /**
    * Choose a built-in avatar. An uploaded photo always wins over an avatar, so the photo is removed first; if that
