@@ -19,7 +19,7 @@ import {
 } from '@kurda/shared';
 import { assetUrl } from '../api/env';
 import { useI18n } from '../i18n/I18nContext';
-import { formatCompact, formatNumber } from '../i18n/format';
+import { formatCompact, formatNumber, dateTag } from '../i18n/format';
 import type { TranslationKey } from '../i18n/translations';
 import { useDirection } from '../reports/direction';
 import { Icon } from '../theme/Icon';
@@ -316,7 +316,7 @@ function SealCard({ giving, givenTo }: { giving: GiftWallGiving; givenTo: string
 
 function dateOf(iso: string, locale: string): string {
   const d = new Date(iso);
-  return Number.isNaN(d.getTime()) ? '' : d.toLocaleDateString(locale, { day: 'numeric', month: 'short', year: 'numeric' });
+  return Number.isNaN(d.getTime()) ? '' : d.toLocaleDateString(dateTag(locale), { day: 'numeric', month: 'short', year: 'numeric' });
 }
 
 const styles = StyleSheet.create({

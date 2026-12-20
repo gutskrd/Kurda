@@ -18,10 +18,10 @@ describe('SectionToggles', () => {
   it('reflects what the profile actually shows, read from the public profile', async () => {
     const fetch = vi.fn(async (_url: string) => jsonResponse(200, {}));
     vi.stubGlobal('fetch', fetch);
-    renderApp(<SectionToggles own={own({ ...ALL, saved: false })} />);
+    renderApp(<SectionToggles own={own({ ...ALL, games: false })} />);
 
     expect(await screen.findByRole('checkbox', { name: /^Posts/ })).toBeChecked();
-    expect(screen.getByRole('checkbox', { name: /^Saved/ })).not.toBeChecked();
+    expect(screen.getByRole('checkbox', { name: /^Games/ })).not.toBeChecked();
     // the page has read the profile already: nothing is asked again here
     expect(fetch.mock.calls.filter(([url]) => String(url).includes('/users/'))).toEqual([]);
   });
@@ -32,12 +32,12 @@ describe('SectionToggles', () => {
     expect(screen.queryByRole('checkbox')).toBeNull();
   });
 
-  it('offers a switch for what you have liked and saved', async () => {
+  it('offers a switch for what you have liked, and none for Saved, which only you ever see', async () => {
     renderApp(<SectionToggles own={own({ ...ALL, likes: false })} />);
 
     // Liking in public and listing likes on the profile are separate choices with separate switches.
     expect(await screen.findByRole('checkbox', { name: /^Likes/ })).not.toBeChecked();
-    expect(screen.getByRole('checkbox', { name: /^Saved/ })).toBeChecked();
+    expect(screen.queryByRole('checkbox', { name: /^Saved/ })).toBeNull();
   });
 
   it('saves one section at a time and takes the server’s answer', async () => {

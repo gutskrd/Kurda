@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { compactCount, gameEmblemNamed } from '@kurda/shared';
+import { compactCount, gameEmblemNamed, dateTag } from '@kurda/shared';
 import { useAuth } from '../auth/AuthProvider';
 import { describeError } from '../lib/api';
 import type { ActivityEntry, FeedItem, ProfileSection, ProfileSections } from '../lib/types';
-import { PROFILE_SECTIONS } from '../lib/types';
+import { PROFILE_SECTIONS, isShareable } from '../lib/types';
 import { BookIcon, BookmarkIcon, EyeIcon, FeatherIcon, GameIcon, HeartIcon, LockIcon, RepostIcon, StatementIcon, TilesIcon, WallIcon } from '../components/icons';
 import { useLocale, useT } from '../i18n/I18nProvider';
 import type { MessageKey } from '../i18n/en';
@@ -44,7 +44,7 @@ function when(iso: string, locale: string): string {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return '';
   const sameYear = d.getFullYear() === new Date().getFullYear();
-  return d.toLocaleDateString(locale, { day: 'numeric', month: 'short', ...(sameYear ? {} : { year: 'numeric' }) });
+  return d.toLocaleDateString(dateTag(locale), { day: 'numeric', month: 'short', ...(sameYear ? {} : { year: 'numeric' }) });
 }
 
 /**
@@ -64,7 +64,7 @@ export function ProfileActivity({
   own?: boolean;
 }): React.JSX.Element | null {
   const t = useT();
-  const shown = PROFILE_SECTIONS.filter((s) => own || sections?.[s] !== false);
+  const shown = PROFILE_SECTIONS.filter((s) => own || (isShareable(s) && sections?.[s] !== false));
   const [tab, setTab] = useState<ProfileSection | null>(null);
 
   // The first visible section is open, recomputed if the owner hides the current tab.

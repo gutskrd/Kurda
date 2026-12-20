@@ -5,6 +5,7 @@
  */
 import { foldDiacritics, type ChatMessageKind } from '@kurda/shared';
 import type { TranslationKey } from '../i18n/translations';
+import { dateTag } from '../i18n/format';
 
 export interface DirectConversation {
   userId: string;
@@ -141,9 +142,9 @@ export function listTime(iso: string | null | undefined, locale: string, now: nu
   const sameDay = at.toDateString() === today.toDateString();
   const days = (now - at.getTime()) / 86_400_000;
   try {
-    if (sameDay) return at.toLocaleTimeString(locale, { hour: 'numeric', minute: '2-digit' });
-    if (days < 6) return at.toLocaleDateString(locale, { weekday: 'short' });
-    return at.toLocaleDateString(locale, { day: 'numeric', month: 'short' });
+    if (sameDay) return at.toLocaleTimeString(dateTag(locale), { hour: 'numeric', minute: '2-digit' });
+    if (days < 6) return at.toLocaleDateString(dateTag(locale), { weekday: 'short' });
+    return at.toLocaleDateString(dateTag(locale), { day: 'numeric', month: 'short' });
   } catch {
     // A locale the runtime does not know falls back to the device's own.
     return sameDay ? at.toLocaleTimeString() : at.toLocaleDateString();

@@ -9,7 +9,7 @@ vi.mock('../auth/AuthContext', () => import('./testing/auth'));
 const navigate = vi.fn();
 vi.mock('@react-navigation/native', () => ({ useNavigation: () => ({ navigate, goBack: vi.fn() }) }));
 import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
-import { Linking } from 'react-native';
+import { Alert, Linking } from 'react-native';
 import { HELPLINE_URL, type ReportReceipt } from '@kurda/shared';
 import { renderWithProviders } from './testing/harness';
 import { patchReactNativeWeb } from './testing/rnWebPatches';
@@ -105,7 +105,7 @@ describe('ReportSheet', () => {
     open.mockRestore();
   });
 
-  it('offers Block and Leave group on the done screen, one tap each', async () => {
+  it('offers Block and Leave group on the done screen, and asks before it blocks', async () => {
     const client = fakeClient({
       'POST /reports': ok(receipt()),
       'POST /friends/u3/block': ok({ blocked: true }),
@@ -129,9 +129,18 @@ describe('ReportSheet', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Send report' }));
     await waitFor(() => expect(screen.getByRole('button', { name: 'Block Azad' })).toBeTruthy());
 
+    // Cancelled: nothing happens.
+    const alert = vi.spyOn(Alert, 'alert').mockImplementation((_title, _message, buttons) => buttons?.find((b) => b.style === 'cancel')?.onPress?.());
+    fireEvent.click(screen.getByRole('button', { name: 'Block Azad' }));
+    expect(alert).toHaveBeenCalledWith('Block Azad?', expect.any(String), expect.any(Array));
+    expect(onBlocked).not.toHaveBeenCalled();
+    expect(client.calls.some((c) => c.path === '/friends/u3/block')).toBe(false);
+
+    alert.mockImplementation((_title, _message, buttons) => buttons?.find((b) => b.style === 'destructive')?.onPress?.());
     fireEvent.click(screen.getByRole('button', { name: 'Block Azad' }));
     await waitFor(() => expect(screen.getByRole('button', { name: 'Blocked' })).toBeTruthy());
     expect(onBlocked).toHaveBeenCalledWith('u3');
+    alert.mockRestore();
 
     fireEvent.click(screen.getByRole('button', { name: 'Leave Newroz club' }));
     await waitFor(() => expect(screen.getByRole('button', { name: 'You left the group' })).toBeTruthy());
@@ -161,7 +170,9 @@ describe('ReportSheet', () => {
     );
     fireEvent.click(screen.getByRole('button', { name: 'Scam or spam' }));
     fireEvent.click(screen.getByRole('button', { name: 'Send report' }));
+    const alert = vi.spyOn(Alert, 'alert').mockImplementation((_title, _message, buttons) => buttons?.find((b) => b.style === 'destructive')?.onPress?.());
     fireEvent.click(await screen.findByRole('button', { name: 'Block Azad' }));
+    alert.mockRestore();
     // Before the server has answered.
     expect(screen.getByRole('button', { name: 'Blocked' })).toBeTruthy();
     expect(onBlocked).toHaveBeenCalledWith('u3');

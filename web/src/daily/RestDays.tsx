@@ -12,6 +12,7 @@ import {
   type BreakPick,
   type BreakRefusal,
   type StreakHolds,
+  dateTag,
 } from '@kurda/shared';
 import { useAuth } from '../auth/AuthProvider';
 import { MONTH_KEY } from '../auth/BirthMonthFields';
@@ -37,7 +38,7 @@ function dayWords(t: Translate, date: string, locale: string, short = false): st
   const at = new Date(`${date}T00:00:00Z`);
   if (namesDates(locale)) {
     const options: Intl.DateTimeFormatOptions = short ? { day: 'numeric', month: 'short', timeZone: 'UTC' } : { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' };
-    return new Intl.DateTimeFormat(locale, options).format(at);
+    return new Intl.DateTimeFormat(dateTag(locale), options).format(at);
   }
   const day = `${at.getUTCDate()} ${t(MONTH_KEY[at.getUTCMonth()]!)}`;
   return short ? day : `${weekdayName(at.getUTCDay(), locale)}${locale === 'ckb' ? '،' : ','} ${day}`;
@@ -45,7 +46,7 @@ function dayWords(t: Translate, date: string, locale: string, short = false): st
 
 /** A calendar month ('YYYY-MM') with its year, as the calendar heads it. */
 function monthWords(t: Translate, month: string, locale: string): string {
-  if (namesDates(locale)) return new Intl.DateTimeFormat(locale, { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${month}-01T00:00:00Z`));
+  if (namesDates(locale)) return new Intl.DateTimeFormat(dateTag(locale), { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${month}-01T00:00:00Z`));
   return `${t(MONTH_KEY[Number(month.slice(5)) - 1]!)} ${month.slice(0, 4)}`;
 }
 

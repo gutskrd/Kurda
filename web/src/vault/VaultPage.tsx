@@ -12,6 +12,7 @@ import {
   type VaultSalesPage,
   type VaultSellResult,
   type VaultView,
+  dateTag,
 } from '@kurda/shared';
 import { useAuth } from '../auth/AuthProvider';
 import { describeError } from '../lib/api';
@@ -334,7 +335,7 @@ function History({ sales, onSales }: { sales: VaultSalesPage | null; onSales: (p
                 <span className="vault-sale-what" dir="auto">
                   {t('vault.history.row', { count: n(s.units), name: s.name })}
                 </span>
-                <span className="vault-sale-when">{new Date(s.at).toLocaleDateString(locale, { dateStyle: 'medium' })}</span>
+                <span className="vault-sale-when">{new Date(s.at).toLocaleDateString(dateTag(locale), { dateStyle: 'medium' })}</span>
                 <b className="vault-sale-zer">{t('vault.sold.zer', { zer: n(s.zer) })}</b>
               </li>
             ))}

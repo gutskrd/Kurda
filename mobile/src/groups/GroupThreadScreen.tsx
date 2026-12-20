@@ -210,7 +210,7 @@ export function GroupThreadScreen({
   const [giftNote, setGiftNote] = useState<string | null>(null);
   const [unwrapping, setUnwrapping] = useState<UnwrapTarget | null>(null);
   const [reporting, setReporting] = useState<{ target: ReportTarget; senderId?: string; sender?: string } | null>(null);
-  const { typing, note } = useTypingWatch();
+  const { typing, note, clear: clearTyping } = useTypingWatch();
   // A recipient's own card can arrive before the room's message does.
   const pendingCards = useRef(new Map<string, GiftCard>());
   // By id, as in the DM thread, so a second gift here from a banner unwraps too.
@@ -381,6 +381,7 @@ export function GroupThreadScreen({
           // place.
           if (message.senderId === me && message.body && !held.current.some((m) => m.id === message.id)) echoed(message.body, message.id);
           setMessages((prev) => (prev.some((m) => m.id === shown.id) ? prev : [...prev, shown]));
+          clearTyping(message.username);
           // Someone else's words, heard while this room is in front; our own echo is not.
           if (message.senderId !== me && inFront.current) playSound('message-received');
           // It is on screen, so it counts as read.
@@ -426,7 +427,7 @@ export function GroupThreadScreen({
           note(ev.username);
         }
       },
-      [groupId, client, me, note, echoed, inFront, actions, setExhausted],
+      [groupId, client, me, note, clearTyping, echoed, inFront, actions, setExhausted],
     ),
   );
 
@@ -714,22 +715,25 @@ export function GroupThreadScreen({
                 }
                 renderItem={({ item }) => (
                   <GiftLoopRow id={keyOf(item.id)}>
-                    {item.id === unreadFrom ? <UnreadLine /> : null}
-                    <MessageRow
-                      message={item}
-                      mine={item.senderId === me}
-                      place={places.get(item.id) ?? LONE}
-                      named
-                      senderName={item.displayName?.trim() || item.username}
-                      onOpenGift={startUnwrap}
-                      onReport={reportMessage}
-                      // Reacting is posting in a small way; unsending your own stays open to any member.
-                      onReact={canPost && !outside && !missing && !accountHeld ? actions.react : undefined}
-                      onUnsend={item.senderId === me && !outside && !missing ? actions.unsend : undefined}
-                      onRetry={retryOne}
-                      onDiscard={cancel}
-                      arriving={isArriving(keyOf(item.id))}
-                    />
+                    {/* One view, so the line stays above its message: an inverted list lays a cell’s children out bottom first. */}
+                    <View>
+                      {item.id === unreadFrom ? <UnreadLine /> : null}
+                      <MessageRow
+                        message={item}
+                        mine={item.senderId === me}
+                        place={places.get(item.id) ?? LONE}
+                        named
+                        senderName={item.displayName?.trim() || item.username}
+                        onOpenGift={startUnwrap}
+                        onReport={reportMessage}
+                        // Reacting is posting in a small way; unsending your own stays open to any member.
+                        onReact={canPost && !outside && !missing && !accountHeld ? actions.react : undefined}
+                        onUnsend={item.senderId === me && !outside && !missing ? actions.unsend : undefined}
+                        onRetry={retryOne}
+                        onDiscard={cancel}
+                        arriving={isArriving(keyOf(item.id))}
+                      />
+                    </View>
                   </GiftLoopRow>
                 )}
               />

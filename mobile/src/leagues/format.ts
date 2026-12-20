@@ -5,6 +5,7 @@
  */
 import { isLeagueTier, weekDaysLeft, type LeagueStandingRow, type LeagueTier, type LeagueWeekResult, type LeagueZone } from '@kurda/shared';
 import type { TranslationKey } from '../i18n/translations';
+import { dateTag } from '../i18n/format';
 
 type Translate = (key: TranslationKey, vars?: Record<string, string | number>) => string;
 
@@ -57,7 +58,7 @@ export function weekEndText(endsAt: string, locale: string, timeZone?: string): 
   const at = new Date(endsAt);
   if (Number.isNaN(at.getTime())) return '';
   try {
-    return new Intl.DateTimeFormat(locale, { weekday: 'short', hour: '2-digit', minute: '2-digit', ...(timeZone ? { timeZone } : {}) }).format(at);
+    return new Intl.DateTimeFormat(dateTag(locale), { weekday: 'short', hour: '2-digit', minute: '2-digit', ...(timeZone ? { timeZone } : {}) }).format(at);
   } catch {
     return at.toISOString().slice(0, 16).replace('T', ' ');
   }

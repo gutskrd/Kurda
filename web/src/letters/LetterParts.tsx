@@ -1,5 +1,5 @@
 import { useId, useMemo } from 'react';
-import { letterBirdSvg, type LetterItem, type PictureReviewState } from '@kurda/shared';
+import { letterBirdSvg, type LetterItem, type PictureReviewState, dateTag } from '@kurda/shared';
 import { useLocale, useT } from '../i18n/I18nProvider';
 import { FlagIcon } from '../components/icons';
 import { HeldChip } from '../pictures/PictureCheck';
@@ -30,7 +30,7 @@ export function drawingHeld(letter: LetterItem & { review?: PictureReviewState }
 export function LetterSheet({ letter, from, onReport }: { letter: LetterItem; from: string; onReport?: () => void }): React.JSX.Element {
   const t = useT();
   const locale = useLocale();
-  const when = new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }).format(new Date(letter.sentAt));
+  const when = new Intl.DateTimeFormat(dateTag(locale), { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }).format(new Date(letter.sentAt));
   return (
     <article className={`letter-sheet${letter.mine ? ' is-mine' : ''}${letter.removed ? ' is-removed' : ''}`} aria-label={t('letters.fromWhom', { name: from })}>
       <header className="letter-sheet-head">

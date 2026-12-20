@@ -15,6 +15,7 @@ import { isGroupNotice, isParentalNotice, isPlusReminder, type DeepLink, type In
 import { pictureReviewOf, pictureReviewText } from '../pictures/review';
 import { isHoldNotice } from '../reports/hold';
 import { noticeGiftCount } from '../gifts/quantity';
+import { dateTag } from '../i18n/format';
 
 /**
  * Where a tapped notification goes, for both the inbox and the notification centre. An invite is accepted on the way
@@ -219,7 +220,7 @@ function plusText(data: Record<string, unknown>, t: Translate, locale: string): 
   if (!isPlusReminder(data)) return null;
   const at = typeof data.at === 'string' ? new Date(data.at) : null;
   if (!at || Number.isNaN(at.getTime())) return null;
-  const date = at.toLocaleDateString(locale, { day: 'numeric', month: 'long', year: 'numeric' });
+  const date = at.toLocaleDateString(dateTag(locale), { day: 'numeric', month: 'long', year: 'numeric' });
   if (data.kind === 'plus_trial_ends') return { title: t('notifications.plusTrialEnds.title', { date }), body: t('notifications.plusTrialEnds.body') };
   if (data.kind === 'plus_anniversary') return { title: t('notifications.plusAnniversary.title', { date }), body: t('notifications.plusAnniversary.body') };
   const title = data.plan === 'halfyear' ? t('notifications.plusRenewsHalf.title', { date }) : t('notifications.plusRenews.title', { date });

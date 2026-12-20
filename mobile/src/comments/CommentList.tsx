@@ -311,6 +311,7 @@ export function CommentComposer({
   const { isGuest, require } = useAccountGate();
   const held = useAccountHeld();
   const postsOff = useParentalOff('posts');
+  const { user } = useAuth();
   const target = thread.replyingTo;
   /* A guest sees where a comment would go, and tapping it offers an account rather than a field that would be refused. */
   if (isGuest) {
@@ -361,6 +362,10 @@ export function CommentComposer({
         </View>
       ) : null}
       {children}
+      {/* A minor's comments are read only by them and their friends, so they are told before they write one. */}
+      {user?.minor === true ? (
+        <Text style={[styles.note, dir.text, { color: colors.textSecondary }]}>{t('comments.friendsOnly')}</Text>
+      ) : null}
       <View style={[styles.composer, dir.row === 'row-reverse' ? styles.composerRtl : null, { flexDirection: dir.row, backgroundColor: colors.glassFill }]}>
         <TextInput
           ref={thread.inputRef}
@@ -445,6 +450,7 @@ const styles = StyleSheet.create({
   held: { marginHorizontal: spacing.md },
   replying: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingHorizontal: spacing.md },
   replyingText: { flex: 1, fontSize: typography.sizes.text },
+  note: { paddingHorizontal: spacing.md, fontSize: typography.sizes.text },
   cancel: { width: 24, height: 24, alignItems: 'center', justifyContent: 'center' },
   composer: { flexDirection: 'row', alignItems: 'flex-end', gap: spacing.sm, borderRadius: radii.lg, paddingLeft: spacing.md, paddingRight: spacing.xs, paddingVertical: 2 },
   // The words' room on the right, Send's on the left.

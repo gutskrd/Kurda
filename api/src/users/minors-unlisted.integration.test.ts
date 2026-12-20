@@ -328,6 +328,16 @@ describe.skipIf(!DATABASE_URL)('minors are on no list a stranger can read (integ
       expect((await call(pal, 'GET', `/library/comments/${minorComment}/replies`)).json().comments).toHaveLength(1);
     });
 
+    it('the post’s comment count is what each reader can open, not what is stored', async () => {
+      // The comment service raises the stored count as each one is written; here they went in directly.
+      await pool.query(`UPDATE library_posts SET comment_count = 2 WHERE id = $1`, [adultPost]);
+      const counted = async (viewer: Account | null): Promise<number> => (await call(viewer, 'GET', `/library/posts/${adultPost}`)).json().commentCount;
+      expect(await counted(null)).toBe(0);
+      expect(await counted(stranger)).toBe(0);
+      expect(await counted(minor)).toBe(2);
+      expect(await counted(pal)).toBe(2);
+    });
+
     it('the wall, another person’s likes and your saved posts follow the same rule', async () => {
       const wall = (await call(null, 'GET', '/feed?limit=50')).json();
       expect(mentions(wall, minor.id)).toBe(false);

@@ -188,7 +188,7 @@ const detail = (myRole: string) =>
 /** The labels of the sheet a member's ⋯ opens, in order. */
 async function actionsFor(name: string, alert: ReturnType<typeof vi.spyOn>): Promise<string[]> {
   alert.mockClear();
-  fireEvent.click(screen.getAllByRole('button', { name: 'Post options' })[['azad', 'rojhat', 'berfin'].indexOf(name)]!);
+  fireEvent.click(screen.getByRole('button', { name: `Options for ${name}` }));
   const [title, , buttons] = alert.mock.calls[0] as [string, string | undefined, Button[]];
   expect(title).toBe(name);
   return buttons.filter((b) => b.style !== 'cancel').map((b) => b.text);
@@ -233,7 +233,7 @@ describe('a group’s own page', () => {
     renderWithProviders(<GroupMembersScreen groupId="g1" onExit={() => undefined} onLeft={() => undefined} onEdit={() => undefined} />);
     await screen.findByText('berfin');
     // Drawn 44pt and centred in a row at least 60pt tall, so 8pt past each edge stays inside it.
-    expect(reachOf('Post options')).toEqual(OPEN);
+    expect(reachOf('Options for berfin')).toEqual(OPEN);
   });
 
   it('offers each person only what you may do about them', async () => {

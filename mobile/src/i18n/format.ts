@@ -3,7 +3,7 @@
  * separators and date order follow the user's language. Event windows are stored in UTC and shown in the device's
  * time zone.
  */
-import { compactCount, type CompactCut } from '@kurda/shared';
+import { compactCount, dateTag, type CompactCut } from '@kurda/shared';
 import { RTL_LOCALES, type Locale } from './translations.js';
 
 export function isRTL(locale: Locale): boolean {
@@ -60,6 +60,8 @@ export function formatCompact(value: number, locale: Locale, cut?: CompactCut): 
   return compactCount(value, locale, cut);
 }
 
+export { dateTag, englishFor } from '@kurda/shared';
+
 /**
  * A day named in full in the reader's language ("Thursday, 12 November"), in the device's time zone or an
  * explicit one, for saying which day something lasts through without a clock time or countdown.
@@ -67,7 +69,7 @@ export function formatCompact(value: number, locale: Locale, cut?: CompactCut): 
 export function formatDay(date: Date, locale: Locale, timeZone?: string): string {
   const options: Intl.DateTimeFormatOptions = { weekday: 'long', day: 'numeric', month: 'long', ...(timeZone ? { timeZone } : {}) };
   try {
-    return new Intl.DateTimeFormat(locale, options).format(date);
+    return new Intl.DateTimeFormat(dateTag(locale), options).format(date);
   } catch {
     // A locale the device has no data for falls back to its own.
     return new Intl.DateTimeFormat(undefined, options).format(date);
@@ -92,7 +94,7 @@ export function formatExpectedAt(iso: string, locale: Locale, now: Date = new Da
         ? { weekday: 'long', ...time }
         : { weekday: 'short', day: 'numeric', month: 'short', ...time };
   try {
-    return new Intl.DateTimeFormat(locale, { ...options, ...zone }).format(at);
+    return new Intl.DateTimeFormat(dateTag(locale), { ...options, ...zone }).format(at);
   } catch {
     // A locale the device has no data for falls back to its own.
     return new Intl.DateTimeFormat(undefined, { ...options, ...zone }).format(at);

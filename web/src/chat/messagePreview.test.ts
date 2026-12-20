@@ -117,3 +117,11 @@ describe('messagePreview for every kind of message', () => {
     expect(messagePreview({ body: 'Silav' }, t)).toBe('Silav');
   });
 });
+
+describe('messagePreview of a shared post', () => {
+  it('reads as the words sent with it and Post, never the address', () => {
+    const id = '0b6f6b1e-3a7c-4c55-9a51-6f1f3f2a9d10';
+    expect(messagePreview(`Which word?\nhttps://hevalo.app/app/library/${id}`, t)).toBe('Which word? · Post');
+    expect(messagePreview(`https://hevalo.app/app/dimen/${id}`, t)).toBe('Post');
+  });
+});

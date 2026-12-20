@@ -20,6 +20,7 @@ import { SearchField } from '../theme/SearchField';
 import { Skeleton } from '../theme/Skeleton';
 import { useTheme } from '../theme/ThemeProvider';
 import { radii, spacing, typography } from '../theme/tokens';
+import { linkShare } from '../share/linkShare';
 import { postUrl } from './api';
 import type { FeedItem } from './types';
 
@@ -71,7 +72,7 @@ export function SharePostSheet({ item, onClose }: { item: FeedItem; onClose: () 
 
   const shareOut = async (): Promise<void> => {
     try {
-      const result = await Share.share({ message: line ? `${line}\n${url}` : url, url });
+      const result = await Share.share(linkShare(url, line));
       if (result.action === Share.sharedAction) onClose();
     } catch {
       // The sheet was dismissed or the platform refused it; nothing was shared.

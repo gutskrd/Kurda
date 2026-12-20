@@ -35,6 +35,7 @@ import { ACCEPTED_HOLD_MS, DECLINE_FOLD_MS, FriendRequestTicket, TicketSlip, typ
 import { usePullRefresh } from '../net/usePullRefresh';
 import { useUnread } from '../messages/unread';
 import { useHiddenByBlock } from './blocks';
+import { useRealtimeListener } from '../realtime/RealtimeProvider';
 import { TogetherLink } from '../together/TogetherCard';
 import { ParentalNote } from '../parental/ParentalNote';
 import { useClosedHere } from '../parental/supervision';
@@ -129,6 +130,10 @@ export function SocialScreen({ onExit }: { onExit: () => void }) {
       void loadLists();
     }, [loadLists]),
   );
+  // A request sent, accepted or withdrawn by the other person shows here at once, not on the next visit.
+  useRealtimeListener((event) => {
+    if (event.type === 'friends_changed') void loadLists();
+  });
   // Pulled down, the three lists are read again (the suggestions stay: they change far more slowly).
   const pull = usePullRefresh(loadLists);
 
@@ -234,10 +239,10 @@ export function SocialScreen({ onExit }: { onExit: () => void }) {
   const withdraw = useCallback(
     (u: UserRow) => {
       const undo = undoAction('pending_out')!;
-      Alert.alert(t(undo.label), t(undo.prompt, { name: u.displayName ?? u.username }), [
+      Alert.alert(t(undo.ask, { name: u.displayName ?? u.username }), undefined, [
         { text: t('common.cancel'), style: 'cancel' },
         {
-          text: t(undo.label),
+          text: t(undo.confirm),
           style: 'destructive',
           onPress: () => {
             setSent((list) => list.filter((r) => r.userId !== u.userId));

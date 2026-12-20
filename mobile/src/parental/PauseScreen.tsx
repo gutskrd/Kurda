@@ -17,6 +17,7 @@ import { duration } from '../theme/motion';
 import { useTheme } from '../theme/ThemeProvider';
 import { layout, radii, spacing, typography } from '../theme/tokens';
 import { useSupervision, type PauseNow } from './supervision';
+import { dateTag } from '../i18n/format';
 
 /** Where a pause waits: a lesson already started is finished first, as the server lets it be. */
 const LESSON_ROUTES: ReadonlySet<string> = new Set(['Lesson', 'Practice', 'JumpTest', 'NextLesson']);
@@ -43,7 +44,7 @@ function endsAt(iso: string | null, timeZone: string, locale: Locale): string {
   if (!iso) return '';
   const options: Intl.DateTimeFormatOptions = { hour: 'numeric', minute: '2-digit', timeZone };
   try {
-    return new Intl.DateTimeFormat(locale, options).format(new Date(iso));
+    return new Intl.DateTimeFormat(dateTag(locale), options).format(new Date(iso));
   } catch {
     return new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit' }).format(new Date(iso));
   }

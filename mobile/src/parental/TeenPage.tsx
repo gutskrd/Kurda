@@ -23,7 +23,7 @@ import { birthMonthLabel } from '../auth/birthMonth';
 import { MonthChips } from '../auth/guide/MonthChips';
 import { haptic } from '../feedback/haptics';
 import { useI18n } from '../i18n/I18nContext';
-import { formatNumber } from '../i18n/format';
+import { formatNumber, dateTag } from '../i18n/format';
 import type { Locale } from '../i18n/translations';
 import type { RootNavigation } from '../navigation/rootStack';
 import { Avatar } from '../profile/Avatar';
@@ -498,7 +498,7 @@ function firstOnlyLine(detail: TeenDetail, t: Translate): string | undefined {
 function zoneLabel(zone: string, locale: Locale): string {
   const place = (zone.split('/').pop() ?? zone).replace(/_/g, ' ');
   try {
-    return `${place} · ${new Intl.DateTimeFormat(locale, { hour: 'numeric', minute: '2-digit', timeZone: zone }).format(new Date())}`;
+    return `${place} · ${new Intl.DateTimeFormat(dateTag(locale), { hour: 'numeric', minute: '2-digit', timeZone: zone }).format(new Date())}`;
   } catch {
     return place;
   }

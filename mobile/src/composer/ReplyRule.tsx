@@ -17,9 +17,9 @@ import { radii, spacing, typography } from '../theme/tokens';
 /** Who may reply to and quote a post: its chip in the composer's foot, the sheet that chooses, and the writer's last choice. */
 
 const GLYPH: Record<ReplyRule, IconName> = { anyone: 'globe', friends: 'people', author: 'person' };
-/** The chip's words, as the composer's foot says the rule. */
+/** The rule in full, as a screen reader says the chip. */
 const CHIP: Record<ReplyRule, TranslationKey> = { anyone: 'replyRule.chip.anyone', friends: 'replyRule.chip.friends', author: 'replyRule.chip.author' };
-/** Each row of the sheet. */
+/** Each row of the sheet, and the chip's own words: the full sentence would not fit beside the count and Post on a phone. */
 const ROW: Record<ReplyRule, TranslationKey> = { anyone: 'replyRule.anyone', friends: 'replyRule.friends', author: 'replyRule.author' };
 
 /** What a reader who may not quote a post is told under Quote, by the post's rule. */
@@ -48,8 +48,9 @@ export function ReplyRuleChip({ rule, onPress }: { rule: ReplyRule; onPress: () 
     >
       <Icon name={GLYPH[rule]} size={16} color={colors.primary} />
       <Text style={[styles.chipText, { color: colors.primary }]} numberOfLines={1}>
-        {t(CHIP[rule])}
+        {t(ROW[rule])}
       </Text>
+      <Icon name="chevron-down" size={12} color={colors.primary} />
     </Pressable>
   );
 }

@@ -100,7 +100,9 @@ describe('who may reply to a new post', () => {
     const onExit = vi.fn();
     const { client } = await openComposer({ onExit }, { 'POST /library/posts': ok(created()) });
     const chip = screen.getByTestId('composer-reply-rule');
-    expect(chip.textContent).toBe('Anyone can reply');
+    // Who, in a word, beside the count; the whole rule is what a screen reader says.
+    expect(chip.textContent).toBe('Anyone');
+    expect(chip.getAttribute('aria-label')).toBe('Anyone can reply');
     // It starts the foot, before the count and Post.
     expect(chip.parentElement).toBe(postButton().parentElement);
 
@@ -117,7 +119,7 @@ describe('who may reply to a new post', () => {
     expect(felt).toContain('select');
     expect(sheet.getByRole('radio', { name: 'Your friends' }).getAttribute('aria-checked')).toBe('true');
     fireEvent.click(sheet.getByRole('button', { name: 'Done' }));
-    expect(screen.getByTestId('composer-reply-rule').textContent).toBe('Friends can reply');
+    expect(screen.getByTestId('composer-reply-rule').getAttribute('aria-label')).toBe('Friends can reply');
 
     write(screen.getByLabelText('Your post'), 'Tenê ji bo hevalan');
     fireEvent.click(postButton());
@@ -139,7 +141,7 @@ describe('who may reply to a new post', () => {
     cleanup();
 
     await openComposer({ store: memoryStore({ [RULE_KEY]: 'author' }) });
-    expect(screen.getByTestId('composer-reply-rule').textContent).toBe('Only you can reply');
+    expect(screen.getByTestId('composer-reply-rule').getAttribute('aria-label')).toBe('Only you can reply');
   });
 
   it('is also in the “⋯”, with the title, the source and starting over', async () => {

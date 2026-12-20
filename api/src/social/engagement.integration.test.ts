@@ -188,8 +188,11 @@ describe.skipIf(!DATABASE_URL)('post engagement (integration)', () => {
     // and each carries what a card needs
     expect(likes.json().items.every((i: { author?: unknown; engagement?: unknown }) => i.author && i.engagement)).toBe(true);
 
+    // What someone saved is theirs alone: another reader finds the tab empty, its owner finds the post.
     const saved = await call('GET', `/users/${ids.me}/activity?kind=saved`, tokens.mate!);
-    expect(saved.json().items).toHaveLength(1);
+    expect(saved.json().items).toEqual([]);
+    const own = await call('GET', `/users/${ids.me}/activity?kind=saved`, tokens.me!);
+    expect(own.json().items).toHaveLength(1);
   });
 
   it('shows a stranger MY likes, with THEIR heart on them', async () => {

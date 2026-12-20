@@ -8,7 +8,7 @@ import { VISIBILITIES, type SocialService } from './service.js';
 import { toPublicProfileDto } from './profile-dto.js';
 import { AppError } from '../plugins/errors.js';
 import {
-  PROFILE_SECTIONS,
+  SHAREABLE_SECTIONS,
   isProfileSection,
   ProfileActivityService,
   type ActivityEntry,
@@ -179,10 +179,10 @@ export function registerSocialRoutes(
     '/me/profile/sections',
     {
       schema: {
-        /* Built from PROFILE_SECTIONS, so a new section's toggle is never accepted and silently dropped. */
+        /* Built from the shareable sections, so a new one's toggle is never dropped; an older app's Saved toggle is. */
         body: z.object(
-          Object.fromEntries(PROFILE_SECTIONS.map((s) => [s, z.boolean().optional()])) as Record<
-            (typeof PROFILE_SECTIONS)[number],
+          Object.fromEntries(SHAREABLE_SECTIONS.map((s) => [s, z.boolean().optional()])) as Record<
+            (typeof SHAREABLE_SECTIONS)[number],
             z.ZodOptional<z.ZodBoolean>
           >,
         ),

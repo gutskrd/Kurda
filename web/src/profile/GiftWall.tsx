@@ -14,6 +14,7 @@ import {
   type GiftWallItem,
   type GiftWallPlus,
   type GiverSealLevel,
+  dateTag,
 } from '@kurda/shared';
 import { useLocale, useT, type Translate } from '../i18n/I18nProvider';
 import type { MessageKey } from '../i18n/en';
@@ -211,7 +212,7 @@ function GiversOf({ gift, onPerson }: { gift: GiftWallItem; onPerson?: (person: 
               <span className="gwall-person-name" dir="auto">
                 {fromLine(t, p.person)}
               </span>
-              <span className="gwall-muted">{new Date(p.at).toLocaleDateString(locale, { dateStyle: 'medium' })}</span>
+              <span className="gwall-muted">{new Date(p.at).toLocaleDateString(dateTag(locale), { dateStyle: 'medium' })}</span>
             </>
           );
           const person = p.person;

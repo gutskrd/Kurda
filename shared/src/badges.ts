@@ -180,8 +180,9 @@ export const BADGES: readonly BadgeDef[] = [
   badge('diyari', 'friends', 'Diyarî', 'Gift', [1, 10, 50, 150], 'gift_days', 'gifts'), // [review]
   // Stands in for "helpful answers", which nothing marks: a game you hosted that others joined and finished.
   badge('mevandar', 'friends', 'Mêvandar', 'Host', [1, 15, 60, 200], 'games_hosted', 'games'), // [review]
-  // A message to a friend counts once a day per friend: it rewards writing to people, not message counts.
-  badge('name', 'friends', 'Name', 'Letter', [1, 15, 60, 200], 'friend_letter_days', 'letters'), // [review]
+  // A message to a friend counts once a day per friend: it rewards writing to people, not message counts. Its key stays
+  // `name` (letter), but its title is Gotûbêj, since "Name" reads as an empty slot in English and German.
+  badge('name', 'friends', 'Gotûbêj', 'Conversation', [1, 15, 60, 200], 'friend_letter_days', 'letters'), // [review]
   // A rematch with a friend in it, played to the end.
   badge('dilgerm', 'friends', 'Dilgerm', 'Warm-hearted', [1, 15, 60, 200], 'friend_rematches', 'games'), // [review]
 

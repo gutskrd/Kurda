@@ -3,6 +3,7 @@ import type { ApiError } from '../api/types';
 import { describeError, type Translate } from '../api/errors';
 import type { TranslationKey } from '../i18n/translations';
 import { mutedDetails } from './suspension';
+import { dateTag } from '../i18n/format';
 
 /**
  * Why the server would not take something you sent when the reason is a limit on your account: what is limited and
@@ -55,7 +56,7 @@ export function formatUntil(iso: string, locale: string | undefined, now: Date =
     ...(when.getFullYear() === now.getFullYear() ? {} : { year: 'numeric' }),
   };
   try {
-    return when.toLocaleString(locale, options);
+    return when.toLocaleString(dateTag(locale), options);
   } catch {
     // A locale the device has no data for (Kurdish, on some) falls back to its own.
     return when.toLocaleString(undefined, options);
@@ -72,7 +73,7 @@ export function formatDay(iso: string, locale: string, now: Date = new Date()): 
     ...(when.getFullYear() === now.getFullYear() ? {} : { year: 'numeric' }),
   };
   try {
-    return when.toLocaleDateString(locale, options);
+    return when.toLocaleDateString(dateTag(locale), options);
   } catch {
     return when.toLocaleDateString(undefined, options);
   }

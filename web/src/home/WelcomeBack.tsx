@@ -1,5 +1,5 @@
 import { useEffect, useId, useState } from 'react';
-import { WELCOME_BACK_CARD_FROM, daysMissed, showWelcomeBack, welcomeBackTier, type WelcomeBackView } from '@kurda/shared';
+import { WELCOME_BACK_CARD_FROM, daysMissed, showWelcomeBack, welcomeBackTier, type WelcomeBackView, dateTag } from '@kurda/shared';
 import { useAuth } from '../auth/AuthProvider';
 import { HevaloWindow } from '../characters/HevaloWindow';
 import { LinkButton } from '../components/Button';
@@ -100,7 +100,7 @@ function dayInWords(date: string, locale: string): string {
   const options: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'long', timeZone: 'UTC' };
   if (at.getUTCFullYear() !== new Date().getFullYear()) options.year = 'numeric';
   try {
-    return new Intl.DateTimeFormat(locale, options).format(at);
+    return new Intl.DateTimeFormat(dateTag(locale), options).format(at);
   } catch {
     return new Intl.DateTimeFormat(undefined, options).format(at);
   }

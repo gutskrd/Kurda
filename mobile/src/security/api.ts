@@ -4,6 +4,7 @@ import type { Translate } from '../api/errors';
 import type { ApiResult } from '../api/types';
 import type { IconName } from '../theme/icon-paths';
 import { MONTH_KEYS } from '../auth/birthMonth';
+import { dateTag } from '../i18n/format';
 
 /** One signed-in device: a live session, as GET /me/sessions lists it. */
 export interface DeviceSession {
@@ -84,7 +85,7 @@ export function lastActive(iso: string, t: Translate, locale: string, now: numbe
     date = `${when.getDate()} ${t(MONTH_KEYS[when.getMonth()]!)} ${when.getFullYear()}`;
   } else {
     try {
-      date = when.toLocaleDateString(locale, { day: 'numeric', month: 'long', year: 'numeric' });
+      date = when.toLocaleDateString(dateTag(locale), { day: 'numeric', month: 'long', year: 'numeric' });
     } catch {
       // A locale the runtime does not know falls back to the device's own.
       date = when.toLocaleDateString();

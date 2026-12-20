@@ -13,6 +13,8 @@ import { Avatar } from '../profile/Avatar';
 import { useDirection } from '../reports/direction';
 import { springTo, useListEntrance } from '../theme/animate';
 import { bucket, type RailFriend, type SocialRailData } from '../social/rail';
+import { useHiddenByBlock } from '../social/blocks';
+import { useRealtimeListener } from '../realtime/RealtimeProvider';
 import { useTheme } from '../theme/ThemeProvider';
 import { layout, spacing, typography } from '../theme/tokens';
 import { pressedDim } from '../theme/motion';
@@ -59,6 +61,10 @@ export function FriendsRow({ refreshKey = 0 }: { refreshKey?: number }): React.J
       [client, isGuest],
     ),
   );
+  // A friend request accepted elsewhere adds them here without waiting for the next visit.
+  useRealtimeListener((event) => {
+    if (event.type === 'friends_changed') readAgain();
+  });
   // A pull on the wall asks again.
   const pulled = useRef(refreshKey);
   useEffect(() => {
@@ -67,7 +73,9 @@ export function FriendsRow({ refreshKey = 0 }: { refreshKey?: number }): React.J
     readAgain();
   }, [refreshKey, readAgain]);
 
-  const { playing, online, offline } = bucket(friends ?? []);
+  // Someone just blocked leaves the row at once, before the next read.
+  const blocked = useHiddenByBlock();
+  const { playing, online, offline } = bucket((friends ?? []).filter((f) => !blocked.has(f.userId)));
   const ordered = [...playing, ...online, ...offline].slice(0, MOST);
   // The first faces spring in once, as the friends arrive.
   const entering = useListEntrance(friends !== null);

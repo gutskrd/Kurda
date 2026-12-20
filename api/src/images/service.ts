@@ -7,6 +7,7 @@ import { claimPostPictures, type PictureClaimFailure } from '../media/postMedia.
 import { attachPostContext } from '../moderation/pictures-service.js';
 import { assertPostsToday } from '../limits/posts.js';
 import { stripControlChars } from '@kurda/shared';
+import { readableCommentCounts } from '../social/comment-counts.js';
 
 export type AuthorRole = 'user' | 'admin' | 'founder';
 export type Category = 'meme' | 'image';
@@ -131,7 +132,7 @@ export class ImagePostService {
       `SELECT * FROM image_posts WHERE ${conds.join(' AND ')} ORDER BY ${order} LIMIT $${params.length - 1} OFFSET $${params.length}`,
       params,
     );
-    return res.rows.map(toPost);
+    return this.forReader(res.rows, filters.viewerId ?? null);
   }
 
   /** Attach authors in one extra query, however many posts came back. */
@@ -149,7 +150,13 @@ export class ImagePostService {
         RETURNING *`,
       [id, viewerId],
     );
-    return res.rows[0] ? toPost(res.rows[0]) : null;
+    return (await this.forReader(res.rows, viewerId))[0] ?? null;
+  }
+
+  /** Rows to posts for one reader, counting only the comments they can open. */
+  private async forReader(rows: Row[], viewerId: string | null): Promise<ImagePost[]> {
+    const counts = await readableCommentCounts(this.pool, 'image', rows.map((r) => ({ id: r.id, stored: r.comment_count })), viewerId);
+    return rows.map((r) => toPost({ ...r, comment_count: counts.get(r.id) ?? r.comment_count }));
   }
 
   /** A post as it stands, for deciding what an edit needs: no view counted and no reader rules, since the edit checks access. */

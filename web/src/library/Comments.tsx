@@ -470,6 +470,7 @@ function CommentForm({
   dock?: boolean;
 }): React.JSX.Element {
   const t = useT();
+  const { user } = useAuth();
   const held = useAccountHeld();
   const off = useParentalOff('posts');
   const reply = Boolean(onSent);
@@ -501,6 +502,8 @@ function CommentForm({
         aria-label={placeholder}
       />
       <SendError error={box.error} />
+      {/* A minor's comments are read only by them and their friends, so they are told before they write one. */}
+      {dock && user?.minor === true ? <p className="comment-note">{t('comments.friendsOnly')}</p> : null}
       <div className="comment-form-actions">
         <Button
           type="submit"

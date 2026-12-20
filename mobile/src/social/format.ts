@@ -47,10 +47,12 @@ export function isActionable(status: FriendStatus): boolean {
 
 /** What confirming an undo says: the word to confirm with, and the question. */
 export interface UndoAction {
-  /** The destructive button in the confirmation ("Cancel", "Remove"). */
+  /** The button on the screen ("Cancel", "Remove"). */
   readonly label: TranslationKey;
-  /** The question it answers, which names the person ("Remove {name}…"). */
-  readonly prompt: TranslationKey;
+  /** The question the confirmation asks, which names the person ("Remove {name} as a friend?"). */
+  readonly ask: TranslationKey;
+  /** Its yes: never the same word as the way out, so the two buttons cannot both read "Cancel". */
+  readonly confirm: TranslationKey;
 }
 
 /**
@@ -62,9 +64,9 @@ export interface UndoAction {
 export function undoAction(status: FriendStatus): UndoAction | null {
   switch (status) {
     case 'pending_out':
-      return { label: 'friends.cancel', prompt: 'friends.cancelRequest' };
+      return { label: 'friends.cancel', ask: 'friends.cancelAsk', confirm: 'groups.standing.withdraw' };
     case 'friends':
-      return { label: 'friends.remove', prompt: 'friends.removeWho' };
+      return { label: 'friends.remove', ask: 'friends.removeAsk', confirm: 'friends.remove' };
     default:
       return null;
   }

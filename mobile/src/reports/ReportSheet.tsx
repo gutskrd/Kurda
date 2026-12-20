@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { AccessibilityInfo, Linking, StyleSheet, View } from 'react-native';
+import { AccessibilityInfo, Alert, Linking, StyleSheet, View } from 'react-native';
 import { Text, TextInput } from '../theme/Text';
 import { Pressable } from '../theme/Pressable';
 import { PressableScale, heldDim } from '../theme/MotionParts';
@@ -322,12 +322,23 @@ function DoneStep({
   const blockNow = useBlock(saidHere(() => setBlocked(false)));
   const leaveNow = useLeaveGroup(saidHere(() => setLeft(false)));
 
+  // Asked first, as everywhere else: a block hides them from you at once, so it is never one stray tap.
   const block = (): void => {
     if (!blockable || blocked) return;
-    setError(null);
-    setBlocked(true);
-    blockNow(blockable.userId);
-    onBlocked?.(blockable.userId);
+    const title = blockable.name ? t('moderation.blockWhoTitle', { name: blockable.name }) : t('moderation.blockThemTitle');
+    Alert.alert(title, t('moderation.blockNote'), [
+      { text: t('common.cancel'), style: 'cancel' },
+      {
+        text: t('moderation.block'),
+        style: 'destructive',
+        onPress: () => {
+          setError(null);
+          setBlocked(true);
+          blockNow(blockable.userId);
+          onBlocked?.(blockable.userId);
+        },
+      },
+    ]);
   };
 
   const leave = (): void => {

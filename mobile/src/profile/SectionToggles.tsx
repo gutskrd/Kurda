@@ -10,16 +10,15 @@ import { sectionLabel } from '../theme/fonts';
 import { useTheme } from '../theme/ThemeProvider';
 import { useI18n } from '../i18n/I18nContext';
 import type { TranslationKey } from '../i18n/translations';
-import { PROFILE_SECTIONS, type ProfileSection, type ProfileSections } from './sections';
+import { SHAREABLE_SECTIONS, type ProfileSection, type ProfileSections, type ShareableSection } from './sections';
 import { Loading } from '../theme/Loading';
 import { useDirection } from '../reports/direction';
 
-const COPY: Record<ProfileSection, { label: TranslationKey; hint: TranslationKey }> = {
+const COPY: Record<ShareableSection, { label: TranslationKey; hint: TranslationKey }> = {
   posts: { label: 'profile.tab.posts', hint: 'edit.sections.posts' },
   games: { label: 'nav.games', hint: 'edit.sections.games' },
   likes: { label: 'profile.tab.likes', hint: 'edit.sections.likes' },
   reposts: { label: 'repost.tab', hint: 'repost.sectionHint' },
-  saved: { label: 'saved.title', hint: 'edit.sections.saved' },
 };
 
 /**
@@ -86,7 +85,7 @@ export function SectionToggles({ userId }: { userId: string }): React.JSX.Elemen
       {heading}
       <Text style={[styles.help, dir.text, { color: colors.textSecondary }]}>{t('edit.sections.help')}</Text>
 
-      {PROFILE_SECTIONS.map((key) => (
+      {SHAREABLE_SECTIONS.map((key) => (
         <ToggleRow
           key={key}
           label={t(COPY[key].label)}

@@ -79,7 +79,16 @@ describe('ReportSheet', () => {
     // There is no personal mute in Hevalo, so none is offered.
     expect(screen.queryByRole('button', { name: /mute/i })).not.toBeInTheDocument();
 
+    // Asked first; Cancel keeps them, and nothing is sent.
     await userEvent.click(screen.getByRole('button', { name: 'Block Rojda' }));
+    expect(screen.getByRole('group', { name: 'Block Rojda?' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Cancel' })).toHaveFocus();
+    await userEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(calls.some((c) => c.url.endsWith('/friends/u-rojda/block'))).toBe(false);
+    expect(onBlocked).not.toHaveBeenCalled();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Block Rojda' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Block' }));
     expect(await screen.findByText('Rojda is blocked.')).toBeInTheDocument();
     expect(calls.some((c) => c.url.endsWith('/friends/u-rojda/block') && c.method === 'POST')).toBe(true);
     expect(onBlocked).toHaveBeenCalled();

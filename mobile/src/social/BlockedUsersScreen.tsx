@@ -19,6 +19,7 @@ import { usePullRefresh } from '../net/usePullRefresh';
 import { Loading } from '../theme/Loading';
 import { heldDim } from '../theme/MotionParts';
 import { atHandle } from '../profile/handle';
+import { dateTag } from '../i18n/format';
 
 /** "3 Sep" or "3 Sep 2024" (the year only when it is not this one), in the app's language, not the phone's. */
 function when(iso: string, locale: string): string {
@@ -27,7 +28,7 @@ function when(iso: string, locale: string): string {
   const sameYear = d.getFullYear() === new Date().getFullYear();
   const options: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'short', ...(sameYear ? {} : { year: 'numeric' }) };
   try {
-    return d.toLocaleDateString(locale, options);
+    return d.toLocaleDateString(dateTag(locale), options);
   } catch {
     return d.toLocaleDateString(undefined, options);
   }

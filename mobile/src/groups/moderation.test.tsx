@@ -68,8 +68,8 @@ function alerts(): Array<{ title: string; message?: string; buttons: AlertButton
   return shown;
 }
 const press = (buttons: AlertButton[], text: string) => act(async () => buttons.find((b) => b.text === text)!.onPress?.());
-/** Berfin's ⋯, the second row an admin may act on after the owner's. */
-const berfinMenu = () => fireEvent.click(screen.getAllByRole('button', { name: 'Post options' })[1]!);
+/** Berfin's ⋯, named for her so a screen reader knows whose it is. */
+const berfinMenu = () => fireEvent.click(screen.getByRole('button', { name: 'Options for berfin' }));
 
 describe('removing or banning a member', () => {
   it('says a removed member can be added again, before removing them', async () => {

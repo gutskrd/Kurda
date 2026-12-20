@@ -44,7 +44,7 @@ import { HeaderButton } from '../navigation/HeaderButton';
 import { display } from '../theme/fonts';
 import { radii, spacing, typography } from '../theme/tokens';
 import { useOpenLegal } from '../legal/links';
-import { formatDay, formatNumber, isRTL } from '../i18n/format';
+import { formatDay, formatNumber, isRTL, dateTag } from '../i18n/format';
 import { isKnownAdult } from '../gifts/nudges';
 import { readFamily } from '../family/api';
 import { useCheckout } from '../checkout/CheckoutProvider';
@@ -116,7 +116,7 @@ function isolate(text: string, locale: Locale): string {
 /** The day and month a cheaper start ends ("2 January"). */
 function shortDay(date: Date, locale: Locale): string {
   try {
-    return new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'long' }).format(date);
+    return new Intl.DateTimeFormat(dateTag(locale), { day: 'numeric', month: 'long' }).format(date);
   } catch {
     return formatDay(date, locale);
   }
