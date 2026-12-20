@@ -52,8 +52,8 @@ const WORDS: Record<AppLocale, CardWords> = {
   },
   ku: {
     lesson: 'Min nû waneyeke kurdî qedand! Were bi min re hîn bibe',
-    streak: '{days} roj li pey hev bi kurdî, û hê jî didome!',
-    streakPlain: 'Rêzeya kurdî hê jî dişewite!',
+    streak: '{days} roj li pey hev bi kurdî, û hîn jî didome!',
+    streakPlain: 'Rêzeya kurdî hîn jî dişewite!',
     badge: 'Min li ser Hevalo nîşaneke nû bi dest xist!',
     league: 'Hefteyeke mezin di Lîga {tier} de!',
     leaguePlain: 'Hefteyeke mezin di lîgê de!',

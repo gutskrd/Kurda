@@ -168,9 +168,9 @@ const REVIEW: Record<AppLocale, Record<SanctionOrigin, readonly [string, string]
     moderator: ['This came from a Hevalo moderator, and a person reviewed it.', 'This came from a Hevalo moderator. No person has reviewed it yet.'],
   },
   ku: {
-    report: ['Ev ji raporeke endamekî din hat, û kesekî lê nêrî.', 'Ev ji raporeke endamekî din hat. Hê tu kesî lê nenêriye.'],
-    automatic: ['Ev ji kontrolên me yên otomatîk hat, û kesekî lê nêrî.', 'Ev ji kontrolên me yên otomatîk hat. Hê tu kesî lê nenêriye.'],
-    moderator: ['Ev ji moderatorekî Hevalo hat, û kesekî lê nêrî.', 'Ev ji moderatorekî Hevalo hat. Hê tu kesî lê nenêriye.'],
+    report: ['Ev ji raporeke endamekî din hat, û kesekî lê nêrî.', 'Ev ji raporeke endamekî din hat. Hîn tu kesî lê nenêriye.'],
+    automatic: ['Ev ji kontrolên me yên otomatîk hat, û kesekî lê nêrî.', 'Ev ji kontrolên me yên otomatîk hat. Hîn tu kesî lê nenêriye.'],
+    moderator: ['Ev ji moderatorekî Hevalo hat, û kesekî lê nêrî.', 'Ev ji moderatorekî Hevalo hat. Hîn tu kesî lê nenêriye.'],
   },
   ckb: {
     report: ['ئەمە لە ڕاپۆرتی ئەندامێکی ترەوە هات، و کەسێک لە تیمەکەمان پێیدا چووەوە.', 'ئەمە لە ڕاپۆرتی ئەندامێکی ترەوە هات. هێشتا هیچ کەسێک پێیدا نەچووەتەوە.'],
