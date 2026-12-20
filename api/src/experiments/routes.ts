@@ -31,6 +31,13 @@ export function registerExperimentRoutes(server: FastifyInstance, experiments: E
     experiments: await experiments.list(),
   }));
 
+  /** Admin: how each variant does on week one, Hevalo's number, and whether it beats control yet. */
+  app.get('/admin/experiments/:key/results', { schema: { params: keyParam }, preHandler: requireRoles('admin') }, async (req, reply) => {
+    const variants = await experiments.results(req.params.key);
+    if (!variants) return reply.code(404).send({ code: 'NOT_FOUND', message: 'no such experiment' });
+    return { variants };
+  });
+
   /** Admin: create/replace an experiment. */
   app.post('/admin/experiments', { schema: { body: upsertBody }, preHandler: requireRoles('admin') }, async (req, reply) => {
     const experiment = await experiments.upsert(req.body);

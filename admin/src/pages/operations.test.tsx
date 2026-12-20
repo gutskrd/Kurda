@@ -16,7 +16,7 @@ import { Antibot } from './Antibot';
 import { Approvals } from './Approvals';
 import { Audit, describeAction } from './Audit';
 import { Events, lifecycle } from './Events';
-import { Experiments, shares } from './Experiments';
+import { Experiments, shares, standing, type VariantResult } from './Experiments';
 import { Fraud } from './Fraud';
 import { System } from './System';
 import { Tags } from './Tags';
@@ -412,6 +412,42 @@ describe('Feature flags', () => {
     renderUi(<Experiments />);
     await user.click(await screen.findByRole('button', { name: 'Turn off' }));
     expect(screen.getByRole('alertdialog')).toHaveTextContent('Everyone gets “control” straight away.');
+  });
+
+  it('reads each variant’s week one against control in plain words', () => {
+    const variant = (vsControl: VariantResult['vsControl']): VariantResult => ({ variant: 'new', exposed: 500, settled: 400, reached: 160, rate: 0.4, vsControl });
+    expect(standing(variant({ difference: 0.042, z: 3, verdict: 'better' }))).toBe('+4.2 points: clearly better');
+    expect(standing(variant({ difference: -0.05, z: -2.5, verdict: 'worse' }))).toBe('−5.0 points: clearly worse');
+    expect(standing(variant({ difference: 0.01, z: 0.4, verdict: 'unclear' }))).toBe('+1.0 points: not clear yet');
+    expect(standing(variant({ difference: 0.1, z: 1, verdict: 'too_few' }))).toBe('+10.0 points so far: too few to tell (200 a week in on each side)');
+    expect(standing({ ...variant(null), variant: 'control' })).toBe('The baseline');
+    expect(standing(variant(null))).toBe('No control to compare with');
+  });
+
+  it('opens a flag’s results, with week one per variant once that week is over', async () => {
+    const user = userEvent.setup();
+    fakeApi(
+      on('GET', '/admin/experiments', json({ experiments: [{ key: 'new_home', description: null, enabled: true, variants: [{ key: 'control', weight: 1 }, { key: 'new', weight: 1 }] }] })),
+      on(
+        'GET',
+        '/admin/experiments/new_home/results',
+        json({
+          variants: [
+            { variant: 'control', exposed: 260, settled: 200, reached: 68, rate: 0.34, vsControl: null },
+            { variant: 'new', exposed: 255, settled: 0, reached: 0, rate: null, vsControl: { difference: 0, z: 0, verdict: 'too_few' } },
+          ],
+        }),
+      ),
+    );
+    renderUi(<Experiments />);
+    await user.click(await screen.findByRole('button', { name: 'Results' }));
+    const table = await screen.findByRole('table', { name: 'Week one by variant for new_home' });
+    const control = (await within(table).findByText('control')).closest('tr')!;
+    expect(control).toHaveTextContent('34% (68 of 200)');
+    expect(control).toHaveTextContent('The baseline');
+    const fresh = within(table).getByText('new').closest('tr')!;
+    expect(fresh).toHaveTextContent('—');
+    expect(fresh).toHaveTextContent('too few to tell');
   });
 });
 

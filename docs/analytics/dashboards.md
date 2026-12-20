@@ -8,6 +8,22 @@ they stay correct after a user is deleted or anonymized (raw events cascade
 away; history remains). All endpoints are admin-only and accept `?from=&to=`
 (YYYY-MM-DD; default: last 30 days).
 
+## Hevalo's number
+
+The one number every change is judged by is **week one**: the share of people who started on a day and learned on at
+least 3 of their first 7 days (`three_days_week1` over the cohort, under *Learning* below). It counts real learning
+rather than opens or downloads, games do not lift it, and it settles a week after someone starts, so a change can be
+read within a fortnight. Everything else on these dashboards explains why it moved.
+
+To test a change against it, make an experiment in the console (`/admin/experiments`, two variants at 50/50) and have
+the app read the learner's variant from `GET /experiments/:key`. The flag's **Results** button
+(`GET /admin/experiments/:key/results`) shows week one per variant, counted from the day each person first saw their
+variant and only once that week is over, and says whether the difference to control is clear (a two-sided test at 95%).
+It calls nothing until both sides have 200 people a week in. Keep the winner, switch the experiment off, and test the
+next idea. Assignment is fixed per account, exposure is logged only for accounts that agreed to analytics, and children
+are never counted. Exposures are kept 90 days like every analytics event, so read a test within three months of starting
+it.
+
 ## Definitions
 
 ### Activity — `GET /admin/analytics/activity`
