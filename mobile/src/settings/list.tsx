@@ -105,6 +105,18 @@ export function titleRoom(title: string, fontScale: number, rowWidth: number): n
 /** A row's inset inside its card, and the room between its icon, words and end: a little under the page's gutter, so names keep their line. */
 const ROW_INSET = spacing.ms;
 
+/** What else shares a row with its name and value: the icon, the chevron and the gaps between them. */
+const ROW_REST = 24 + 18 + ROW_INSET * 3;
+
+/**
+ * Whether a row's value fits whole on one line beside its name. When it does not (long names and values in Soranî or
+ * German on a small phone), the value goes under the name, whole, rather than being cut short.
+ */
+export function valueBeside(title: string, value: string, fontScale: number, rowWidth: number): boolean {
+  const room = rowWidth - titleRoom(title, fontScale, rowWidth) - ROW_REST;
+  return Math.ceil([...value].length * typography.sizes.text * LETTER * fontScale) <= room;
+}
+
 /** The inside of a row: icon, name and what is under it, then whatever ends the row. */
 function RowBody({ icon, title, subtitle, value, destructive, attention, end }: RowLook & { end?: ReactNode }): React.JSX.Element {
   const { colors } = useTheme();
@@ -113,14 +125,17 @@ function RowBody({ icon, title, subtitle, value, destructive, attention, end }: 
   const width = usePageWidth();
   const ink = destructive ? colors.destructive : colors.textPrimary;
   const note = attention ? colors.primary : colors.textSecondary;
+  const rowWidth = Math.min(width, layout.column) - layout.gutter * 2 - ROW_INSET * 2;
+  const beside = value ? valueBeside(title, value, fontScale, rowWidth) : false;
   return (
     <View style={[styles.row, { flexDirection: dir.row }]}>
       {icon ? <Icon name={icon} size={24} color={attention ? colors.primary : ink} /> : null}
-      <View style={[styles.words, value ? { minWidth: titleRoom(title, fontScale, Math.min(width, layout.column) - layout.gutter * 2 - ROW_INSET * 2) } : null]}>
+      <View style={[styles.words, beside ? { minWidth: titleRoom(title, fontScale, rowWidth) } : null]}>
         <Text style={[styles.title, dir.text, { color: ink }]}>{title}</Text>
+        {value && !beside ? <Text style={[styles.subtitle, dir.text, { color: note }]}>{value}</Text> : null}
         {subtitle ? <Text style={[styles.subtitle, dir.text, { color: note }]}>{subtitle}</Text> : null}
       </View>
-      {value ? (
+      {value && beside ? (
         <Text style={[styles.value, { color: note }]} numberOfLines={1}>
           {value}
         </Text>

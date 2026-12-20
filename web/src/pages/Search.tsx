@@ -16,6 +16,7 @@ import { ListRowsSkeleton } from '../components/skeletons';
 import { ChevronIcon, CloseIcon, DictionaryIcon, SearchIcon, TrophyIcon, UsersIcon } from '../components/icons';
 import { useProfileModal } from '../profile/ProfileModal';
 import { useLocale, useT } from '../i18n/I18nProvider';
+import { posLead } from '../dictionary/pos';
 import { publishedDictionary } from '../layouts/navLinks';
 import { addRecentSearch, clearRecentSearches, readRecentSearches } from '../search/recentSearches';
 import { Highlighted } from '../search/Highlighted';
@@ -328,7 +329,7 @@ function WordResults({ query, onOpen }: { query: string; onOpen: (entryId: strin
                   <Highlighted text={hit.headword} query={shown.query} />
                 </span>
                 <span className="list-row-sub">
-                  {hit.pos ? `${hit.pos} · ` : ''}
+                  {posLead(t, hit.pos)}
                   {hit.definitionEn ?? hit.definitionKu ?? ''}
                 </span>
               </span>

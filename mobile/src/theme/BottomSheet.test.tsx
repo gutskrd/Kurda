@@ -120,6 +120,32 @@ describe('the bottom sheet', () => {
     expect(screen.queryByText('Name')).toBeNull();
   });
 
+  it('keeps open through a tap on the page behind while it still rises, as that is the press that opened it', async () => {
+    const onClose = vi.fn();
+    patchReactNativeWeb({ reduceMotion: false });
+    try {
+      renderWithProviders(
+        <BottomSheet visible onClose={onClose} title="The stall">
+          <Text>Seeds</Text>
+        </BottomSheet>,
+      );
+      // The device's motion setting is read once the sheet is drawn; the tap comes while it is on its way up.
+      await act(() => new Promise((done) => setTimeout(done, 20)));
+      const scrim = screen.getAllByRole('button', { name: 'Close' })[0]!;
+      fireEvent.click(scrim);
+      await act(() => new Promise((done) => setTimeout(done, 40)));
+      expect(onClose).not.toHaveBeenCalled();
+      expect(screen.getByText('Seeds')).toBeTruthy();
+      // Once it has come to rest, the same tap closes it.
+      await act(() => new Promise((done) => setTimeout(done, 700)));
+      fireEvent.click(scrim);
+      await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
+    } finally {
+      cleanup();
+      patchReactNativeWeb({ reduceMotion: true });
+    }
+  });
+
   it('slides out before it goes when its caller closes it, as it does from its ✕, and goes where it stands under Reduce Motion', async () => {
     const sheet = (visible: boolean) => (
       <BottomSheet visible={visible} onClose={() => undefined} title="New club" testID="sheet">

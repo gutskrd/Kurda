@@ -4,6 +4,7 @@ import { AccessibilityInfo, Image, Platform, ScrollView, StyleSheet, View } from
 import {
   GARDEN_THEME_KINDS,
   GARDEN_WEEK_DAYS,
+  LANDING_ORDER,
   gardenGoals,
   gardenNextStep,
   gardenPictureOf,
@@ -11,6 +12,7 @@ import {
   gardenTap,
   hasUnlocked,
   hurryPrice,
+  isOpen,
   lookOf,
   themeZerPrice,
   tileAt,
@@ -227,6 +229,12 @@ export function GardenScreen({ onExit, seeds = false }: { onExit: () => void; se
   const things = useMemo(() => (garden?.things ?? []).map((x) => (well && x.id === well.id && x.ready !== filled ? { ...x, ready: filled } : x)), [garden, well, filled]);
   const standing = useMemo(() => things.filter((x): x is Standing => x.u !== null && x.v !== null), [things]);
   const stored = useMemo(() => things.filter((x) => x.u === null), [things]);
+  // With every open square taken there is nowhere to set a thing down, so the shed and the move say so instead of waiting.
+  const roomless = useMemo(
+    () => garden !== null && !LANDING_ORDER.some(([u, v]) => isOpen(u, v, garden.level) && !standing.some((x) => x.u === u && x.v === v)),
+    [garden, standing],
+  );
+  const noRoom = garden?.next ? t('garden.move.full') : t('garden.move.fullAll');
   const thing = selected ? (things.find((x) => x.id === selected) ?? null) : null;
   const drinks = standing.some((x) => x.toward !== null);
   const goals = useMemo(() => (garden ? gardenGoals(garden) : null), [garden]);
@@ -429,7 +437,7 @@ export function GardenScreen({ onExit, seeds = false }: { onExit: () => void; se
     else release('gem');
     // What was paid reads as one short sentence, so a gift or a word about tomorrow follows it cleanly.
     const amounts: string[] = [];
-    if (got.gewher > 0) amounts.push(t('garden.harvested', { count: number(got.gewher) }));
+    if (got.gewher > 0) amounts.push(t(got.gewher === 1 ? 'garden.harvested.one' : 'garden.harvested', { count: number(got.gewher) }));
     if (got.zer > 0) amounts.push(t('garden.harvested.zer', { count: number(got.zer) }));
     const paid = amounts.length > 0 ? [`${amounts.join(' · ')}.`] : [];
     if (got.bagGift) paid.push(t('garden.harvested.gift', { name: got.bagGift.name }));
@@ -805,6 +813,12 @@ export function GardenScreen({ onExit, seeds = false }: { onExit: () => void; se
                     }}
                     onDrop={paths || !opened('move') ? undefined : (id, u, v) => void dropTo(id, u, v)}
                     onRefuse={refuse}
+                    onDropClosed={() => {
+                      playSound('tree-refuse');
+                      const why = t('garden.move.closed');
+                      setNote(why);
+                      announce(why);
+                    }}
                     onSquare={moving && !paths ? (u, v) => void moveTo(u, v) : undefined}
                     moving={moving}
                     onMove={
@@ -844,7 +858,7 @@ export function GardenScreen({ onExit, seeds = false }: { onExit: () => void; se
                   <View style={styles.below}>
                     {moving && movingThing ? (
                       <View style={[styles.moving, { flexDirection: dir.row, backgroundColor: colors.controlTrack }]} accessibilityLiveRegion="polite">
-                        <Text style={[styles.line, styles.grow, dir.text, { color: colors.textPrimary }]}>{t('garden.move.hint', { name: kindNamed(t, movingThing.kind).name })}</Text>
+                        <Text style={[styles.line, styles.grow, dir.text, { color: colors.textPrimary }]}>{roomless ? noRoom : t('garden.move.hint', { name: kindNamed(t, movingThing.kind).name })}</Text>
                         <ClayButton label={t('common.cancel')} size="compact" variant="outline" onPress={() => setMoving(null)} testID="garden-move-cancel" />
                       </View>
                     ) : null}
@@ -1012,7 +1026,7 @@ export function GardenScreen({ onExit, seeds = false }: { onExit: () => void; se
         <Sheet title={t('garden.shed.title')} onClose={() => setShed(false)}>
           <Keeper who="xezo">
             <Text style={[styles.line, dir.text, { color: colors.textSecondary }]} testID="garden-shed-says">
-              {stored.length === 0 ? t('garden.shed.empty') : t('garden.shed.sub')}
+              {stored.length === 0 ? t('garden.shed.empty') : roomless ? noRoom : t('garden.shed.sub')}
             </Text>
           </Keeper>
           {stored.map((x) => (
@@ -1023,6 +1037,8 @@ export function GardenScreen({ onExit, seeds = false }: { onExit: () => void; se
                 label={t('garden.place')}
                 size="compact"
                 variant="outline"
+                disabled={roomless}
+                whyDisabled={roomless ? noRoom : null}
                 onPress={() => {
                   setShed(false);
                   setMoving(x.id);

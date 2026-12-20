@@ -113,7 +113,7 @@ function Row<T>({ option, on, last, height, onPress, k, testID }: { option: SkyO
       accessibilityRole="radio"
       accessibilityState={{ checked: on }}
       accessibilityLabel={option.note ? `${option.label}, ${option.note}` : option.label}
-      style={[styles.row, { height, flexDirection: dir.row }, !last && styles.rowLine]}
+      style={[styles.row, { minHeight: height, flexDirection: dir.row }, !last && styles.rowLine]}
       testID={testID}
     >
       {option.lead ? (
@@ -477,7 +477,8 @@ export function NameSeal({
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  row: { alignItems: 'center', gap: 14 },
+  // The height is a floor: a note that wraps (longer in Soranî) makes its row taller rather than running into the next.
+  row: { alignItems: 'center', gap: 14, paddingVertical: 6 },
   rowLine: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: 'rgba(255,255,255,0.1)' },
   rowWords: { flex: 1 },
   rowName: { fontSize: 16, fontWeight: '500', color: '#FFFFFF' },

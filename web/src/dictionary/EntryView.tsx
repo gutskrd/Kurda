@@ -7,6 +7,7 @@ import { useOptimistic } from '../lib/optimistic';
 import { saveWord, saveWordError, unsaveWord } from './save';
 import { play } from '../lib/sound';
 import { useT } from '../i18n/I18nProvider';
+import { posName } from './pos';
 import { ErrorState } from '../components/states';
 import { BookmarkIcon, WaveformIcon } from '../components/icons';
 import type { Entry } from './types';
@@ -109,7 +110,7 @@ export function EntryView({
       <ol className="dict-senses">
         {entry.senses.map((s) => (
           <li key={s.id} className="dict-sense">
-            <span className="dict-pos">{s.pos}</span>
+            {posName(t, s.pos) && <span className="dict-pos">{posName(t, s.pos)}</span>}
             {/* English first when there is one; a word defined only in Kurdish shows that definition here instead. */}
             <p className="dict-def" dir="auto">{s.definitionEn ?? s.definitionKu}</p>
             {s.definitionEn && s.definitionKu ? <p className="dict-def-ku" dir="auto">{s.definitionKu}</p> : null}

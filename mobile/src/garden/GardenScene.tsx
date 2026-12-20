@@ -98,6 +98,8 @@ const SIGN_REACH = 44;
 /** How far a sign bobs, and how long it takes to rise or settle. */
 const BOB = 3;
 const BOB_MS = 1400;
+/** How long a sign takes to pop up, as on the website (garden.css `garden-sign`). */
+const SIGN_POP_MS = 280;
 /**
  * The pin over the thing the next step is done on, as on the website: a drop on a cream rim with a cream hole, bobbing
  * once a second. It keeps the day's deep green in both schemes, since the painted garden under it does not change.
@@ -242,6 +244,7 @@ export function GardenScene({
   onCarry,
   onDrop,
   onRefuse,
+  onDropClosed,
   moving,
   onMove,
   moveLabel,
@@ -285,6 +288,8 @@ export function GardenScene({
   onDrop?: (id: string, u: number, v: number) => void;
   /** a thing carried or chosen for a square something else stands on, which stays where it was */
   onRefuse?: (id: string, u: number, v: number) => void;
+  /** a carried thing let go over land not yet open, which goes back where it was */
+  onDropClosed?: (id: string) => void;
   /** the thing being moved by choosing a square, whose own square is free to it */
   moving?: string | null;
   /** a screen reader's own action on a thing, `moveLabel` by name, to move it by choosing a square */
@@ -459,24 +464,28 @@ export function GardenScene({
     painting: false,
     toldClosed: false,
   });
-  const latest = useRef({ laid, level, view, k, reduce, picking, placing, fire, onThing, onSquare, onCarry, onDrop, onRefuse, moving, taken, guest, onVisitor, onPaint, onPainting, onPaintClosed, onPlace, thirsty });
+  const latest = useRef({ laid, level, view, k, reduce, picking, placing, fire, onThing, onSquare, onCarry, onDrop, onDropClosed, onRefuse, moving, taken, guest, onVisitor, onPaint, onPainting, onPaintClosed, onPlace, thirsty, pointAt });
   useLayoutEffect(() => {
-    latest.current = { laid, level, view, k, reduce, picking, placing, fire, onThing, onSquare, onCarry, onDrop, onRefuse, moving, taken, guest, onVisitor, onPaint, onPainting, onPaintClosed, onPlace, thirsty };
+    latest.current = { laid, level, view, k, reduce, picking, placing, fire, onThing, onSquare, onCarry, onDrop, onDropClosed, onRefuse, moving, taken, guest, onVisitor, onPaint, onPainting, onPaintClosed, onPlace, thirsty, pointAt };
   });
 
   /**
-   * What a finger at a point of the scene picks: a place below the garden where it is painted, in front of everything;
-   * else a thing's sign, unless something painted in front of it is under the finger; else the visitor where it is
+   * What a finger at a point of the scene picks: a thing's sign or the pin over the next step, which are drawn over
+   * everything; else a place below the garden where it is painted, in front of the garden; else the visitor where it is
    * painted in front, else the thing there.
    */
   const pickAt = (x: number, y: number): { id: string } | { place: GardenMeadowSpot } | 'visitor' | null => {
-    const { laid: now, guest: g, onVisitor: greets, placing: places, fire: lit, k: scale, thirsty: dry } = latest.current;
+    const { laid: now, guest: g, onVisitor: greets, picking: picks, placing: places, fire: lit, k: scale, thirsty: dry, pointAt: next } = latest.current;
+    if (picks) {
+      const sign = signAt(now, dry, scale, x, y);
+      if (sign) return { id: sign };
+      const pinned = next ? now.find((p) => p.thing.id === next) : undefined;
+      if (pinned && pinAt(pinned, dry, scale, x, y)) return { id: next! };
+    }
     const place = places ? placeAt(x, y, lit) : null;
     if (place) return { place };
     if (placeAt(x, y, lit)) return null;
     const hit = thingAt(now, x, y);
-    const sign = signAt(now, dry, scale, x, y);
-    if (sign && sign.at >= (hit ? now.findIndex((p) => p.thing === hit) : -1)) return { id: sign.id };
     if (g && greets && guestUnder(g, x, y) && (!hit || hit.u + hit.v <= g.u + g.v)) return 'visitor';
     return hit?.id ? { id: hit.id } : null;
   };
@@ -557,7 +566,7 @@ export function GardenScene({
 
   /**
    * Sets a carried thing down: on the square under it when `drop` and that is open and free, else back where it came
-   * from. Let go over something else, that square flashes red as the thing goes home.
+   * from. Let go over something else, or over land not yet open, that square flashes red as the thing goes home.
    */
   const letGo = (drop: boolean): void => {
     const f = finger.current;
@@ -568,14 +577,18 @@ export function GardenScene({
     const gx = f.x - c.grab[0];
     const gy = f.y - c.grab[1];
     const to = drop ? dropSquare(gx, gy, latest.current.level) : null;
+    const closedAt = drop && !to ? squareAt(gx, gy) : null;
     const elsewhere = to !== null && (to[0] !== c.from[0] || to[1] !== c.from[1]);
     const no = elsewhere && latest.current.taken(to[0], to[1], c.id);
-    spots.current?.set(c.id, { x: gx, y: gy, tilt: f.tilt, back: no });
+    spots.current?.set(c.id, { x: gx, y: gy, tilt: f.tilt, back: no || closedAt !== null });
     setCarry(null);
     setOver(null);
     latest.current.onCarry?.(null);
     if (no) refuse(c.id, to[0], to[1]);
-    else if (elsewhere) latest.current.onDrop?.(c.id, to[0], to[1]);
+    else if (closedAt) {
+      refuse(null, closedAt[0], closedAt[1]);
+      latest.current.onDropClosed?.(c.id);
+    } else if (elsewhere) latest.current.onDrop?.(c.id, to[0], to[1]);
   };
 
   /** Where a finger is, in scene units, from where it came down and how far it has moved. */
@@ -793,8 +806,6 @@ export function GardenScene({
             pressed={id !== undefined && pressing === id}
             nudge={refused !== null && refused.u === p.thing.u && refused.v === p.thing.v ? refused.n : 0}
             hidden={id !== undefined && carry?.id === id}
-            sign={signOf(p.thing, thirsty)}
-            bob={alive ? bob : null}
             sway={alive && !still && id !== undefined && carry?.id !== id ? gardenSway({ id, kind: p.thing.kind, stage: p.thing.stage }, p.picture) : null}
             light={tint}
           />
@@ -839,6 +850,14 @@ export function GardenScene({
       ) : null}
       {GARDEN_THEME_KINDS[theme].drift && !still ? <GardenDrift kind={GARDEN_THEME_KINDS[theme].drift!} width={width} height={height} /> : null}
       {shower && !still ? <Shower width={width} height={height} /> : null}
+      {/* Every sign over everything painted, so a crop behind a tree still shows it can be picked; keyed by its square, it pops up afresh where its thing is set down. */}
+      {laid.map((p) => {
+        const id = p.thing.id;
+        const sign = id && carry?.id !== id ? signOf(p.thing, thirsty) : null;
+        if (!sign) return null;
+        const at = placed(p.box);
+        return <ThingSign key={`sign-${id}-${p.thing.u},${p.thing.v}`} sign={sign} x={at.left + at.width / 2} top={at.top - SIGN * SIGN_UP} bob={alive ? bob : null} />;
+      })}
       {pointed ? (
         <PointerMarker
           key={`marker-${pointAt}`}
@@ -1023,25 +1042,70 @@ function signOf(thing: SceneThing, thirsty: ReadonlySet<string> | undefined): Si
   return thing.id !== undefined && thirsty?.has(thing.id) === true ? 'water' : null;
 }
 
-/** The thing whose sign a point of the scene is on, the frontmost first, and where it comes in the drawing order. */
-function signAt(laid: ReadonlyArray<GardenPlaced<SceneThing>>, thirsty: ReadonlySet<string> | undefined, k: number, x: number, y: number): { id: string; at: number } | null {
+/**
+ * The thing whose sign a point of the scene is on: the frontmost whose drawn disc is under it, else the one whose middle
+ * is nearest within a fingertip's reach, so a reach never takes a tap from a neighbour's sign that shows there.
+ */
+function signAt(laid: ReadonlyArray<GardenPlaced<SceneThing>>, thirsty: ReadonlySet<string> | undefined, k: number, x: number, y: number): string | null {
   const reach = SIGN_REACH / 2 / k;
+  let near: { id: string; d: number } | null = null;
   for (let i = laid.length - 1; i >= 0; i--) {
     const { thing, box } = laid[i]!;
     if (!thing.id || !signOf(thing, thirsty)) continue;
     // The sign's middle, a little above the top of its thing's picture.
     const middle = box.top - (SIGN * SIGN_UP - SIGN / 2) / k;
-    if (Math.hypot(x - (box.left + box.width / 2), y - middle) <= reach) return { id: thing.id, at: i };
+    const d = Math.hypot(x - (box.left + box.width / 2), y - middle);
+    if (d <= SIGN / 2 / k) return thing.id;
+    if (d <= reach && (!near || d < near.d)) near = { id: thing.id, d };
   }
-  return null;
+  return near?.id ?? null;
+}
+
+/** Whether a point of the scene is on the pin over a thing, as `PointerMarker` draws it, within a fingertip's reach. */
+function pinAt(p: GardenPlaced<SceneThing>, thirsty: ReadonlySet<string> | undefined, k: number, x: number, y: number): boolean {
+  const up = signOf(p.thing, thirsty) ? SIGN * SIGN_UP : 0;
+  const middle = p.box.top - (up + MARKER_GAP + MARKER / Math.SQRT2) / k;
+  return Math.hypot(x - (p.box.left + p.box.width / 2), y - middle) <= SIGN_REACH / 2 / k;
+}
+
+/** A thing's sign, its middle at `x` and its top at `top` in the view: popping up when it comes, then bobbing to the scene's beat. */
+function ThingSign({ sign, x, top, bob }: { sign: Sign; x: number; top: number; bob: Animated.Value | null }): React.JSX.Element {
+  const reduce = useReducedMotion();
+  const pop = useRef(new Animated.Value(reduce ? 1 : 0)).current;
+  useEffect(() => {
+    if (reduce) return;
+    Animated.timing(pop, { toValue: 1, duration: SIGN_POP_MS, easing: Easing.out(Easing.back(2)), useNativeDriver: true }).start();
+  }, [reduce, pop]);
+  return (
+    <Animated.View
+      {...UNSEEN}
+      style={[
+        styles.sign,
+        {
+          left: x - SIGN / 2,
+          top,
+          opacity: pop.interpolate({ inputRange: [0, 0.5, 1], outputRange: [0, 1, 1], extrapolate: 'clamp' }),
+          transform: [
+            ...(bob ? [{ translateY: bob.interpolate({ inputRange: [0, 1], outputRange: [0, -BOB] }) }] : []),
+            { scale: pop.interpolate({ inputRange: [0, 1], outputRange: [0.6, 1] }) },
+          ],
+        },
+      ]}
+      testID="garden-ready-sign"
+    >
+      <Icon name={sign} size={SIGN_ICON} color={SIGN_INK} />
+    </Animated.View>
+  );
 }
 
 /**
  * The ring on the ground under the thing the next step is done on: a cream rim with a green line outside it, so it shows
- * on the light grass and the dark alike, breathing softly; still under Reduce Motion.
+ * on the light grass and the dark alike, breathing softly; still under Reduce Motion and in a calm garden.
  */
 function PointerRing({ id, u, v, view, k }: { id: string; u: number; v: number; view: GardenBox; k: number }): React.JSX.Element {
-  const alive = useMotionAlive();
+  // A calm garden keeps it still, as it keeps the wind and the critters.
+  const still = useGardenStill();
+  const alive = useMotionAlive() && !still;
   const pulse = useRef(new Animated.Value(0)).current;
   useEffect(() => {
     if (!alive) return;
@@ -1087,9 +1151,10 @@ function PointerRing({ id, u, v, view, k }: { id: string; u: number; v: number; 
   );
 }
 
-/** The pin pointing down at the thing the next step is done on, its tip at `x`, `tip`, bobbing gently. */
+/** The pin pointing down at the thing the next step is done on, its tip at `x`, `tip`, bobbing gently unless the garden is calm. */
 function PointerMarker({ id, x, tip }: { id: string; x: number; tip: number }): React.JSX.Element {
-  const alive = useMotionAlive();
+  const still = useGardenStill();
+  const alive = useMotionAlive() && !still;
   const bounce = useRef(new Animated.Value(0)).current;
   useEffect(() => {
     if (!alive) return;
@@ -1379,7 +1444,7 @@ function Glider({ register, source, box, hidden, origin }: { register: (m: Mover
 /**
  * One thing standing: springing up once when it has just grown, pressed into the ground while a finger holds it,
  * gliding to a new place and landing softly, dropping in when new, drinking when watered; with a soft light rim when
- * chosen and a sign when ready (`signOf`), bobbing gently.
+ * chosen. Its sign, when it has one, is drawn over the whole scene (`ThingSign`).
  */
 function Thing({
   register,
@@ -1392,8 +1457,6 @@ function Thing({
   pressed,
   nudge,
   hidden,
-  sign,
-  bob,
   sway,
   light,
 }: {
@@ -1408,12 +1471,9 @@ function Thing({
   /** counts up each time something is refused its square, when it gives a small hop */
   nudge: number;
   hidden: boolean;
-  sign: Sign | null;
-  /** the scene's slow beat its sign bobs to, or none where nothing moves */
-  bob: Animated.Value | null;
   /** how it leans in the wind, or none where it stands firm or nothing moves */
   sway: GardenSway | null;
-  /** the hour's light, laid over the picture and not its sign */
+  /** the hour's light, laid over the picture */
   light: GardenLight | null;
 }): React.JSX.Element {
   const reduce = useReducedMotion();
@@ -1552,14 +1612,6 @@ function Thing({
       <Animated.Image source={pictureOf(picture)} style={[StyleSheet.absoluteFill, styles.picture, foot, shape]} />
       {light ? (
         <Animated.Image source={pictureOf(picture)} style={[StyleSheet.absoluteFill, styles.picture, foot, shape, lightOn('multiply', light.alpha)]} tintColor={light.color} />
-      ) : null}
-      {sign ? (
-        <Animated.View
-          style={[styles.sign, { left: box.width / 2 - SIGN / 2, top: -SIGN * SIGN_UP }, bob ? { transform: [{ translateY: bob.interpolate({ inputRange: [0, 1], outputRange: [0, -BOB] }) }] } : null]}
-          testID="garden-ready-sign"
-        >
-          <Icon name={sign} size={SIGN_ICON} color={SIGN_INK} />
-        </Animated.View>
       ) : null}
       {drinks && !reduce ? <Rain width={box.width} height={box.height} /> : null}
     </Animated.View>

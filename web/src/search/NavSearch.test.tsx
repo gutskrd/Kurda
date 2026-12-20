@@ -86,8 +86,8 @@ describe('NavSearch', () => {
     const options = within(list).getAllByRole('option');
     expect(options.map((o) => o.textContent)).toEqual([
       'Rojda@rojda',
-      'rojn · sun; day',
-      'rojnamen · newspaper',
+      'rojnoun · sun; day',
+      'rojnamenoun · newspaper',
       'See all results for “roj”',
     ]);
   });

@@ -2,9 +2,11 @@
  * The dock under the garden's picture: one centred row of round buttons, each with its word beneath, for what the
  * garden does besides a tap on the hill. A count rides on a button as a badge, a button that cannot be pressed yet
  * says why when pressed, and whatever the next step is done with glows gently (`NextGlow`), still under Reduce Motion.
+ * When every button is out, a narrow phone cannot give each word its room, so the row then scrolls sideways.
  */
 import { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Animated, Easing, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
+import { ActivityIndicator, Animated, Easing, ScrollView, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
+import { reachRoom } from '../a11y/a11y';
 import { useMotionAlive } from '../a11y/useMotionAlive';
 import { useDirection } from '../reports/direction';
 import { Icon, type IconName } from '../theme/Icon';
@@ -15,11 +17,14 @@ import { useTheme } from '../theme/ThemeProvider';
 import { WhyBubble } from '../theme/WhyBubble';
 import { fitted, fontScaleCap, radii, spacing, typography } from '../theme/tokens';
 
-/** A button's round face and its glyph, the widest a button's column grows, and the gap between columns. */
+/** A button's round face and its glyph, the narrowest and widest a button's column is, and the gap between columns. */
 const FACE = 52;
 const GLYPH = 26;
+const COLUMN_LEAST = 64;
 const COLUMN_MOST = 84;
 const GAP = spacing.xs;
+/** Room round the row, so a button's reach past its face is not clipped by the scroller. */
+const ROOM = reachRoom(spacing.sm);
 /** The word under a button and the count on its badge: the reading size, shrunk to fit a column that cannot grow. */
 const LABEL_FIT = 0.76;
 const BADGE_FIT = 0.7;
@@ -47,13 +52,27 @@ export interface DockButton {
 
 export function GardenDock({ buttons }: { buttons: readonly DockButton[] }): React.JSX.Element {
   const dir = useDirection();
+  const mirrored = dir.row === 'row-reverse';
+  const scroller = useRef<ScrollView>(null);
   return (
     <ReachGroup gap={GAP}>
-      <View style={[styles.dock, { flexDirection: dir.row }]} testID="garden-dock">
+      <ScrollView
+        ref={scroller}
+        horizontal
+        alwaysBounceHorizontal={false}
+        showsHorizontalScrollIndicator={false}
+        // Right to left the first button is on the right, so a row too long for the screen starts there.
+        onContentSizeChange={() => {
+          if (mirrored) scroller.current?.scrollToEnd({ animated: false });
+        }}
+        style={[styles.scroller, ROOM.scroller]}
+        contentContainerStyle={[styles.dock, ROOM.content, { flexDirection: dir.row }]}
+        testID="garden-dock"
+      >
         {buttons.map(({ key, ...button }) => (
           <Item key={key} {...button} />
         ))}
-      </View>
+      </ScrollView>
     </ReachGroup>
   );
 }
@@ -148,8 +167,11 @@ export function NextGlow({ style }: { style: StyleProp<ViewStyle> }): React.JSX.
 }
 
 const styles = StyleSheet.create({
-  dock: { justifyContent: 'center', gap: GAP },
-  item: { flex: 1, maxWidth: COLUMN_MOST, alignItems: 'center', gap: spacing.xs },
+  // Room above and at the sides for the glow and the badge, which reach past a button's face, taken back outside so the
+  // dock sits where it did.
+  scroller: { flexGrow: 0, marginHorizontal: -spacing.sm },
+  dock: { flexGrow: 1, justifyContent: 'center', gap: GAP, paddingHorizontal: spacing.sm },
+  item: { flex: 1, minWidth: COLUMN_LEAST, maxWidth: COLUMN_MOST, alignItems: 'center', gap: spacing.xs },
   face: { width: FACE, height: FACE },
   round: { width: FACE, height: FACE, borderRadius: radii.pill, alignItems: 'center', justifyContent: 'center' },
   halo: { position: 'absolute', top: -spacing.sm, bottom: -spacing.sm, left: -spacing.sm, right: -spacing.sm, borderRadius: radii.pill },

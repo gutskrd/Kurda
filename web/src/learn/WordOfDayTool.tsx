@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import { Skeleton } from '../components/Skeleton';
 import { useT } from '../i18n/I18nProvider';
+import { posLead } from '../dictionary/pos';
 import { useApiGet } from '../lib/useApi';
 
 /** GET /dictionary/word-of-day: the same word for everyone on the learner's local day, or none. */
@@ -39,7 +40,7 @@ export function WordOfDayTool(): React.JSX.Element | null {
       <span className="learn-tool-title">{t('dictionary.wordOfDay')}</span>
       {meaning && (
         <span className="learn-tool-body">
-          {word.pos ? `${word.pos} · ` : ''}
+          {posLead(t, word.pos)}
           {meaning}
         </span>
       )}

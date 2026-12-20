@@ -16,6 +16,7 @@ import {
   resultsOutcome,
   sittingClock,
   sittingPace,
+  wordPictureName,
   type AfterResults,
   type GardenLesson,
   type Hearts,
@@ -172,11 +173,13 @@ export function LessonResults({
   const pct = Math.round(results.accuracy * 100);
   const mistakes = results.mistakes ?? [];
   const promptFor = (id: string, prompt?: string) => prompt ?? exercises.find((e) => e.id === id)?.prompt ?? '';
-  // A picture answer is named by its catalogue id, so say what it shows instead.
-  const answerFor = (id: string, correction: string): string =>
-    exercises.find((e) => e.id === id)?.ask === 'picture' && Object.prototype.hasOwnProperty.call(WORD_PICTURES, correction)
-      ? WORD_PICTURES[correction as WordPictureId].en
+  // A picture answer is named by its catalogue id, so say what it shows instead, in the lesson's language.
+  const answerFor = (id: string, correction: string): string => {
+    const exercise = exercises.find((e) => e.id === id);
+    return exercise?.ask === 'picture' && Object.prototype.hasOwnProperty.call(WORD_PICTURES, correction)
+      ? wordPictureName(correction as WordPictureId, exercise.meaningLang)
       : correction;
+  };
   const [folded, setFolded] = useState(mistakes.length > MISTAKES_OPEN);
   // By card: every band as tall as the tallest, so the numbers stay level when one band's label wraps, and every label
   // as small as the one whose longest word needs it most, so the three match and none splits a word.
@@ -574,6 +577,10 @@ function StatCard({
         <Text
           style={[styles.cardLabel, { color: tone.ink, fontSize: fitted(typography.sizes.text, labelFit), letterSpacing: LABEL_SPACING * labelFit }]}
           numberOfLines={2}
+          // The measured fit can fall short where a script's letters join wider than the word measured alone (a Soranî
+          // label on a narrow phone); the phone then shrinks the label rather than cut a word.
+          adjustsFontSizeToFit
+          minimumFontScale={0.7}
           maxFontSizeMultiplier={1.2}
           onLayout={(e) => onBand(index, e.nativeEvent.layout.height + BAND_PAD * 2)}
         >

@@ -6,11 +6,11 @@ vi.mock('expo-secure-store', () => import('../reports/testing/stubs'));
 vi.mock('expo-linear-gradient', () => import('../reports/testing/stubs'));
 vi.mock('react-native-safe-area-context', () => import('../reports/testing/stubs'));
 import { useState } from 'react';
-import { cleanup, fireEvent, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
 import { Text } from 'react-native';
 import { renderWithProviders } from '../reports/testing/harness';
 import { patchReactNativeWeb } from '../reports/testing/rnWebPatches';
-import { ToggleRow } from './Toggle';
+import { Toggle, ToggleRow } from './Toggle';
 
 // The whole row is the switch, for a finger and for a screen reader alike.
 
@@ -89,5 +89,20 @@ describe('a switch row', () => {
     expect(row.getAttribute('aria-checked')).toBe('true');
     expect(row.textContent).toContain('Seasons and holidays');
     expect(screen.queryByText('Event themes')).toBeNull();
+  });
+
+  it('switches on toward the reading side: turned over in Arabic, as drawn in English', async () => {
+    try {
+      localStorage.setItem('kurda_locale_v1', 'ar');
+      renderWithProviders(<Toggle value={false} testID="sound-switch" />);
+      await waitFor(() => expect(getComputedStyle(screen.getByTestId('sound-switch')).transform).toContain('scaleX(-1)'));
+      cleanup();
+      localStorage.setItem('kurda_locale_v1', 'en');
+      renderWithProviders(<Toggle value={false} testID="sound-switch" />);
+      await act(async () => undefined);
+      expect(getComputedStyle(screen.getByTestId('sound-switch')).transform).not.toContain('scaleX(-1)');
+    } finally {
+      localStorage.setItem('kurda_locale_v1', 'en');
+    }
   });
 });

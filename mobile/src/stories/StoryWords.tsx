@@ -4,6 +4,7 @@ import { glossFor, type StoryDetail, type StoryGlossEntry } from '@kurda/shared'
 import { MIN_TOUCH_TARGET } from '../a11y/a11y';
 import type { useClipPlayer } from '../alphabet/useClipPlayer';
 import { useI18n } from '../i18n/I18nContext';
+import { posName } from '../dictionary/pos';
 import { ClayButton } from '../theme/glass';
 import { Icon } from '../theme/Icon';
 import { heldRow } from '../theme/MotionParts';
@@ -176,7 +177,7 @@ export function GlossSheet({
       <Text {...storyTextProps(story.dialect)} style={[styles.glossTerm, { color: colors.textPrimary }, storyTextStyle(story.dialect)]}>
         {entry.term}
       </Text>
-      {entry.pos ? <Text style={[styles.glossPos, { color: colors.textSecondary }]}>{entry.pos}</Text> : null}
+      {posName(t, entry.pos) ? <Text style={[styles.glossPos, { color: colors.textSecondary }]}>{posName(t, entry.pos)}</Text> : null}
       <Text {...(english ? ENGLISH_TEXT_PROPS : {})} style={[styles.glossMeaning, { color: colors.textPrimary }, english ? ENGLISH_TEXT_STYLE : null]}>
         {meaning.text}
       </Text>

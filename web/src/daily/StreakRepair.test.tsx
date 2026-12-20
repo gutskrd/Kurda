@@ -189,7 +189,8 @@ describe('a streak that can be won back', () => {
     api({ streak: ended(offer({ free: true })) });
     await open();
     expect(document.documentElement.dir).toBe('rtl');
-    expect(await screen.findByRole('button', { name: 'بیگەڕێنەرەوە، لەگەڵ Hevalo+ بەخۆڕاییە' })).toBeInTheDocument();
+    // The Latin name is isolated, so it keeps its own order inside the right-to-left sentence.
+    expect(await screen.findByRole('button', { name: 'بیگەڕێنەرەوە، لەگەڵ \u2068Hevalo+\u2069 بەخۆڕاییە' })).toBeInTheDocument();
     expect(screen.getByText(/^جاری وا هەیە\. .+ ڕۆژەکەت هێشتا دەژمێردرێن/)).toBeInTheDocument();
   });
 });

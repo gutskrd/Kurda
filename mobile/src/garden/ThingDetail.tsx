@@ -309,7 +309,7 @@ export function ThingDetail({
         ) : null}
         <Folding open={thing.ready && !well} gap={spacing.sm}>
           <ClayButton
-            label={thing.pays > 0 ? t('garden.harvest', { count: number(thing.pays) }) : t('garden.pickCrop')}
+            label={thing.pays > 0 ? t(thing.pays === 1 ? 'garden.harvest.one' : 'garden.harvest', { count: number(thing.pays) }) : t('garden.pickCrop')}
             icon={thing.pays > 0 ? 'gem' : 'gift'}
             tone="primary"
             size="large"

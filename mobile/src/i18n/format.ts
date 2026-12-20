@@ -10,6 +10,28 @@ export function isRTL(locale: Locale): boolean {
   return RTL_LOCALES.includes(locale);
 }
 
+/** Arabic-script letters; Latin ones are those of Kurmancî and the other Latin-script languages here. */
+const ARABIC_LETTER = /[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF]/;
+const LATIN_LETTER = /[A-Za-z\u00C0-\u024F]/;
+
+/**
+ * A line in a right-to-left language that opens on a Latin word ("Hevalo تەنها…") with a right-to-left mark before it.
+ * Phones lay a line out in the direction of its first letter, so without the mark the whole line would run from the
+ * left. Text inside an isolate (a name between U+2068 and U+2069) does not count, as it does not for the phone either.
+ */
+export function fromRight(text: string): string {
+  if (!ARABIC_LETTER.test(text)) return text;
+  let isolated = 0;
+  for (const ch of text) {
+    if (ch === '\u2066' || ch === '\u2067' || ch === '\u2068') isolated += 1;
+    else if (ch === '\u2069') isolated = Math.max(0, isolated - 1);
+    else if (isolated > 0) continue;
+    else if (ch === '\u200F' || ARABIC_LETTER.test(ch)) return text;
+    else if (ch === '\u200E' || LATIN_LETTER.test(ch)) return `\u200F${text}`;
+  }
+  return text;
+}
+
 /** Interpolate `{name}` placeholders from a vars map. */
 /** Fills a catalogue string's `{name}` placeholders; a number is written by `digits` where given. */
 export function interpolate(template: string, vars?: Record<string, string | number>, digits?: (n: number) => string): string {

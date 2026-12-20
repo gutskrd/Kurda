@@ -201,7 +201,7 @@ describe('a streak that can be won back', () => {
     localStorage.setItem('kurda_locale_v1', 'ckb');
     testAuth.client = routes(ended(offer({ free: true })));
     await open();
-    expect(await screen.findByRole('button', { name: 'بیگەڕێنەرەوە، لەگەڵ Hevalo+ بەخۆڕاییە' })).toBeTruthy();
+    expect(await screen.findByRole('button', { name: 'بیگەڕێنەرەوە، لەگەڵ \u2068Hevalo+\u2069 بەخۆڕاییە' })).toBeTruthy();
     const sentence = screen.getByText(/^جاری وا هەیە\. .+ ڕۆژەکەت هێشتا دەژمێردرێن/);
     expect(getComputedStyle(sentence).textAlign).toBe('right');
   });

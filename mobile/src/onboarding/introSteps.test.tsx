@@ -150,6 +150,17 @@ describe('the intro steps', () => {
     expect(screen.getByRole('radio', { name: 'Deutsch' }).getAttribute('aria-checked')).toBe('true');
   });
 
+  it('keeps the language shown as chosen when Continue is pressed without tapping one, so a sign-in does not swap it', async () => {
+    renderWithProviders(<Intro initialStep="language" />);
+    await settle();
+    expect(screen.getByRole('radio', { name: 'English' }).getAttribute('aria-checked')).toBe('true');
+    // Nothing was saved yet: the language only followed the device.
+    expect(localStorage.getItem('kurda_locale_v1')).toBeNull();
+    await press(en['common.continue']);
+    await waitFor(() => expect(screen.getByRole('heading', { name: 'The road' })).toBeTruthy());
+    expect(localStorage.getItem('kurda_locale_v1')).toBe('en');
+  });
+
   it('skips from the language straight on to the road', async () => {
     renderWithProviders(<Intro initialStep="language" />);
     await settle();

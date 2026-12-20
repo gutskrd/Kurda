@@ -32,6 +32,13 @@ describe('translation catalogs', () => {
     }
   });
 
+  it('isolates Hevalo+ in the right-to-left languages, so its plus stays after the name', () => {
+    for (const locale of ['ar', 'ckb'] as const) {
+      const loose = Object.entries(TRANSLATIONS[locale]).filter(([, value]) => /(?<!\u2068)Hevalo\+/.test(value));
+      expect(loose.map(([key]) => key), locale).toEqual([]);
+    }
+  });
+
   it('has a display label for every locale', () => {
     for (const locale of LOCALES) expect(LOCALE_LABEL[locale]).toBeTruthy();
   });

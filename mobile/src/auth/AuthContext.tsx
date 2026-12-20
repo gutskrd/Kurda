@@ -9,7 +9,7 @@ import { deviceTimeZone, useTimeZoneSync } from './timeZone';
 import { defaultApiBaseUrl } from '../api/env';
 import type { ApiError, TokenStorage } from '../api/types';
 import { describeError, describeErrorOr, isMaintenance, isUpdateRequired } from '../api/errors';
-import { useAccountLocale } from '../i18n/accountLocale';
+import { useAccountLocale, type SavedAccountLocale } from '../i18n/accountLocale';
 import { useI18n } from '../i18n/I18nContext';
 import type { Locale } from '../i18n/translations';
 import { createDeviceIdStore, createPendingLogouts, createTokenStorage } from './storage';
@@ -420,7 +420,8 @@ export function AuthProvider({
   useTimeZoneSync(client, user?.timezone, status === 'signedIn', zoneTaken);
   // And its language follows the one chosen on the phone, while a profile switch brings the incoming one's
   // (i18n/accountLocale.ts).
-  const localeTaken = useCallback((next: string) => setUser((u) => (u ? { ...u, locale: next } : u)), []);
+  // The server's answer brings the explanation language along, since it follows the account's language unless chosen.
+  const localeTaken = useCallback((saved: SavedAccountLocale) => setUser((u) => (u ? { ...u, ...saved } : u)), []);
   useAccountLocale(client, user?.id, user?.locale, status === 'signedIn', localeTaken);
   // Where a country rule names states, which one the phone is in (auth/place.ts).
   usePlaceReport(client, status === 'signedIn', user, showUser);

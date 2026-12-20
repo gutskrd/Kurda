@@ -35,6 +35,8 @@ describe('the words of a prompt', () => {
     const run = word.parentElement!;
     expect(run.textContent).toBe('yî?');
     expect(getComputedStyle(run).flexWrap).toBe('nowrap');
+    // On the baseline, so a mark set smaller than an Arabic-script word sits on the line rather than above it.
+    expect(getComputedStyle(run).alignItems).toBe('baseline');
     expect(screen.getByRole('button', { name: 'Hevalo' }).parentElement!.textContent).toBe('Hevalo, ');
   });
 
