@@ -101,6 +101,6 @@ describe('the page over the ribbons', () => {
     const css = fs.readFileSync(`${cwd}/src/styles.css`, 'utf8');
     const body = /\nbody \{([^}]*)\}/.exec(css)?.[1] ?? '';
     expect(body).toMatch(/background:\s*transparent/);
-    expect(css).toMatch(/\nhtml \{[^}]*background:\s*#030208/);
+    expect(css).toMatch(/\nhtml \{[^}]*background:\s*#02080a/);
   });
 });

@@ -1,5 +1,5 @@
 /**
- * The console's backdrop: violet ribbons on black, drawn per pixel by a fragment shader so they stay sharp at any
+ * The console's backdrop: green ribbons on black, in the console's accent, drawn per pixel by a fragment shader so they stay sharp at any
  * size. Each ribbon is a band of fine lines between two waving, twisting edges; where it turns edge-on the lines crowd
  * into a bright fold. The scene is 658 by 494, fitted to the window's width and centred vertically.
  */
@@ -88,7 +88,7 @@ function ribbonGlsl(r: Ribbon): string {
   }`;
 }
 
-/** The fragment shader: every ribbon's light and glow at each pixel, coloured violet and brightening to lavender. */
+/** The fragment shader: every ribbon's light and glow at each pixel, coloured green and brightening to mint. */
 export function fragmentShader(): string {
   return `precision highp float;
 uniform vec2 size;
@@ -109,11 +109,11 @@ void main() {
   float light = 0.0;
   float glow = 0.0;
   ${RIBBONS.map(ribbonGlsl).join('\n')}
-  vec3 violet = vec3(0.46, 0.27, 1.0);
-  vec3 lavender = vec3(0.95, 0.82, 1.0);
-  vec3 colour = violet * (light * 1.15 + glow * 0.45) + lavender * pow(max(light - 0.35, 0.0), 1.5) * 0.9;
+  vec3 green = vec3(0.2, 0.8, 0.46);
+  vec3 mint = vec3(0.84, 1.0, 0.9);
+  vec3 colour = green * (light * 1.15 + glow * 0.45) + mint * pow(max(light - 0.35, 0.0), 1.5) * 0.9;
   colour = 1.0 - exp(-colour * 1.3);
-  gl_FragColor = vec4(colour + vec3(0.012, 0.008, 0.03), 1.0);
+  gl_FragColor = vec4(colour + vec3(0.008, 0.03, 0.04), 1.0);
 }`;
 }
 

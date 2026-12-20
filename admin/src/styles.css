@@ -136,7 +136,7 @@
   :root { --fs-sm: 14px; --fs-md: 16px; --fs-lg: 17px; --fs-xl: 22px; }
 }
 * { box-sizing: border-box; }
-html { -webkit-text-size-adjust: 100%; background: #030208; }
+html { -webkit-text-size-adjust: 100%; background: #02080a; }
 /* Signed in: a still canvas in the chosen theme, no ribbons behind it (theme.ts). */
 :root[data-theme] { background: var(--canvas); }
 :root[data-theme] body::before { display: none; }
@@ -377,8 +377,8 @@ td strong, td .name { color: var(--text); font-weight: 600; }
 /* Only the card is read on the sign-in, so it has next to no scrim; focus rings follow the white type. */
 .login :focus-visible { outline-color: #fff; }
 :root:has(.login) {
-  --scrim-top: rgba(4, 2, 9, 0);
-  --scrim-bottom: rgba(4, 2, 9, 0.2);
+  --scrim-top: rgba(2, 8, 10, 0);
+  --scrim-bottom: rgba(2, 8, 10, 0.2);
 }
 
 /* Dark frosted glass, so the white type reads over the brightest fold of the ribbons. */
@@ -528,7 +528,7 @@ td strong, td .name { color: var(--text); font-weight: 600; }
 .login-or::before, .login-or::after { content: ''; flex: 1; height: 1px; background: rgba(255, 255, 255, 0.2); }
 .login-alt {
   display: flex; align-items: center; justify-content: center; gap: 8px;
-  width: 64%; min-width: 210px; height: 48px; margin: 0 auto;
+  width: 64%; min-width: 210px; height: 48px; margin: 0 auto; white-space: nowrap;
   font-size: var(--fs-md); font-weight: 500; color: #fff;
   border-radius: 999px; border: 1px solid rgba(255, 255, 255, 0.28);
   background: transparent; box-shadow: none; cursor: pointer;
@@ -556,7 +556,7 @@ td strong, td .name { color: var(--text); font-weight: 600; }
     backdrop-filter: blur(5px) saturate(1.25);
   }
   .login-title { font-size: var(--fs-display-sm); }
-  .login-submit { width: 100%; }
+  .login-submit, .login-alt { width: 100%; }
 }
 
 /* ---- States ------------------------------------------------------------ */
