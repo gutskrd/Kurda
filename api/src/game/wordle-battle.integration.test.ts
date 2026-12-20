@@ -36,6 +36,8 @@ describe.skipIf(!DATABASE_URL)('wordle battle (integration)', () => {
   };
   const targetOf = async (battleId: string): Promise<string> =>
     (await pool.query<{ target: string }>(`SELECT target FROM wordle_battles WHERE id = $1`, [battleId])).rows[0]!.target;
+  const streakOf = async (userId: string): Promise<number> =>
+    (await pool.query<{ current_streak: number }>(`SELECT current_streak FROM user_streaks WHERE user_id = $1`, [userId])).rows[0]?.current_streak ?? 0;
   const ledgerXp = async (userId: string): Promise<number> =>
     Number((await pool.query<{ sum: string }>(`SELECT COALESCE(SUM(amount),0) sum FROM xp_ledger WHERE user_id = $1 AND source = 'wordle_battle'`, [userId])).rows[0]!.sum);
 
@@ -141,6 +143,9 @@ describe.skipIf(!DATABASE_URL)('wordle battle (integration)', () => {
     // XP actually landed in the ledger, and is idempotent (no double-award)
     expect(await ledgerXp(host)).toBe(hostRow.xpAwarded);
     expect(await ledgerXp(p2)).toBe(p2Row.xpAwarded);
+    // a battle two people raced counts the day for both, as a solo round does
+    expect(await streakOf(host)).toBe(1);
+    expect(await streakOf(p2)).toBe(1);
   });
 
   it('pays nobody for a battle that was started and walked away from', async () => {
@@ -160,6 +165,9 @@ describe.skipIf(!DATABASE_URL)('wordle battle (integration)', () => {
     for (const row of results!.ranking) expect(row.xpAwarded ?? 0).toBe(0);
     expect(await ledgerXp(host)).toBe(0);
     expect(await ledgerXp(p2)).toBe(0);
+    // nor does a battle nobody raced count anyone’s day
+    expect(await streakOf(host)).toBe(0);
+    expect(await streakOf(p2)).toBe(0);
   });
 
   it('pays only the one who raced when the other never made a guess', async () => {

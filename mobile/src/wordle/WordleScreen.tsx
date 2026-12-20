@@ -287,7 +287,12 @@ export function WordleScreen({ onExit }: { onExit: () => void }): React.JSX.Elem
   const saving = useIntents<string, boolean>(
     async (id) => {
       const res = await client.post<{ saved: boolean }>(`/wordle/games/${id}/save`);
-      if (res.ok) setGame((g) => (g && g.id === id && g.word ? { ...g, word: { ...g.word, saved: true } } : g));
+      if (res.ok) {
+        const mark = (g: WordleGameView): WordleGameView => (g.id === id && g.word ? { ...g, word: { ...g.word, saved: true } } : g);
+        setGame((g) => (g ? mark(g) : g));
+        // Today's copy of the board too, so opening it again from the start still shows the word saved.
+        setToday((d) => ({ ...d, daily: d.daily.map(mark), practice: d.practice ? mark(d.practice) : null }));
+      }
       return res;
     },
     // A full vocabulary (limits/limitCopy.ts) or a network failure is shown under the button, which comes back to retry.

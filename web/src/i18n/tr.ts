@@ -3399,7 +3399,7 @@ export const tr: Catalogue = {
   'play.join.sheetBody': 'Arkadaşının verdiği altı harf ve rakamı yaz.',
   'play.join.go': 'Katıl',
   'play.join.invalid': 'Bu bir koda benzemiyor. Bir kod altı harf ve rakamdan oluşur.',
-  'play.join.notFound': 'Bu kod katılabileceğin bir oyunu açmıyor. Kodu kontrol et ya da oyunu kurandan yeni bir kod iste.',
+  'play.join.notFound': 'Bu kod katılabileceğin bir oyunu açmıyor. Bazı oyunlar yalnızca oyunu kuranın arkadaşlarına açık, o yüzden ona sor.',
   'play.join.tooMany': 'Çok fazla deneme. Bir dakika bekleyip tekrar dene.',
   'play.join.joined': 'Oyundasın! Oyun açılıyor…',
   'play.rematch.ask': 'Rövanş',

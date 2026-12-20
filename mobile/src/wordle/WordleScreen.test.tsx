@@ -244,6 +244,23 @@ describe('Peyvok’s word, once the game is over', () => {
     expect(client.calls.some((c) => c.path.startsWith('/dictionary/'))).toBe(false);
   });
 
+  it('still shows the word saved when the day’s word is opened again from its own results', async () => {
+    const client = fakeClient({
+      'GET /wordle/stats': ok(STATS),
+      'POST /wordle/daily': ok(withWord(over('won'), card)),
+      'POST /wordle/games/w1/save': ok({ saved: true, scheduled: true, wordsLearned: 10 }),
+    });
+    testAuth.client = client;
+    renderWithProviders(<WordleScreen onExit={() => undefined} />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Play today’s word' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Save to vocabulary' }));
+    expect(await screen.findByRole('button', { name: 'Saved to vocabulary' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'See today’s word' }));
+    expect(await screen.findByRole('button', { name: 'Saved to vocabulary' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Save to vocabulary' })).toBeNull();
+    expect(client.calls.filter((c) => c.path === '/wordle/games/w1/save')).toHaveLength(1);
+  });
+
   it('opens a word saved before as saved, and falls back to English where the reader’s language has no meaning', async () => {
     localStorage.setItem('kurda_locale_v1', 'nl');
     testAuth.client = fakeClient({ 'GET /wordle/stats': ok(STATS), 'POST /wordle/daily': ok(withWord(over('won'), { ...card, saved: true })) });

@@ -14,6 +14,7 @@ import { useI18n } from '../i18n/I18nContext';
 import { dialectNameKey } from '../i18n/dialectName';
 import type { RootNavigation } from '../navigation/rootStack';
 import { ScreenHeader } from '../navigation/ScreenHeader';
+import { HeaderBackScope, useHeaderBack } from '../navigation/headerBack';
 import { GameRoom } from '../play/GameRoom';
 import { InviteSheet } from '../play/InviteSheet';
 import { JoinCodeCard } from '../play/JoinByCode';
@@ -42,11 +43,12 @@ export function QuizScreen({ id: initialId, onExit }: { id?: string; onExit: () 
     if (initialId) setId(initialId);
   }, [initialId]);
   useEffect(() => () => leftResults(), [id]);
+  const { back, hold } = useHeaderBack(onExit);
   return (
     <GradientBackground>
-      <ScreenHeader title={t('games.quiz.name')} onBack={onExit} />
+      <ScreenHeader title={t('games.quiz.name')} onBack={back} />
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
-        {id ? <QuizRoom key={id} id={id} onNew={() => setId(null)} onOpen={setId} /> : <Start />}
+        <HeaderBackScope value={hold}>{id ? <QuizRoom key={id} id={id} onNew={() => setId(null)} onOpen={setId} /> : <Start />}</HeaderBackScope>
       </ScrollView>
     </GradientBackground>
   );
@@ -156,7 +158,7 @@ export function QuizRoom({ id, onNew, onOpen, child = false }: { id: string; onN
       onNew={onNew}
       onOpen={onOpen}
       child={child}
-      newLabel={child ? t('child.codeGames.another') : t('games.quiz.name')}
+      newLabel={child ? t('child.codeGames.another') : t('games.newGame')}
       lobbyNote={(v) => <LobbyNote view={v} />}
       hostNote={false}
       playing={(v) => <QuizBoardView view={v} skew={room.skew} move={room.move} />}

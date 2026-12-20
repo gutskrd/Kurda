@@ -23,6 +23,9 @@ import { gameNotFound, openGameNotAllowed, parseSettings } from '../play/errors.
 import { seatId, tallySeries } from '../play/lobby.js';
 import type { JoinOutcome, LobbyChange, LobbyFacts, LobbyPhase, Series } from '../play/types.js';
 import { XpService } from '../xp/service.js';
+import { StreakService } from '../streaks/service.js';
+import { DailyGoalService } from '../goals/service.js';
+import { countGameDay, type GameDayDeps } from '../streaks/game-day.js';
 import { WalletService } from '../wallet/service.js';
 import { payOnlineWinSafely, payQuizPodiumSafely } from '../earn/wins.js';
 import { TableEngine, bumpRow, isTableId, makeRoomToHost, type PollHead, type TableLog, type TableTx } from '../table-games/engine.js';
@@ -112,6 +115,8 @@ interface Tx extends TableTx {
 
 export interface MultiplayerDeps {
   xp?: XpService;
+  /** where a game played out with others counts each player's day */
+  gameDay?: GameDayDeps;
   /** long-poll waiters and the cross-instance wake-ups; none in a worker */
   notifier?: TableNotifier | null;
   presence?: Presence;
@@ -153,6 +158,7 @@ export class MultiplayerService {
   readonly presence: Presence;
   private readonly engine: TableEngine<Tx>;
   private readonly xp: XpService;
+  private readonly gameDay: GameDayDeps;
   private readonly onChange: NonNullable<MultiplayerDeps['onChange']>;
   private readonly publicUrl: PublicUrl;
   private readonly log: TableLog;
@@ -162,6 +168,7 @@ export class MultiplayerService {
     private readonly deps: MultiplayerDeps = {},
   ) {
     this.xp = deps.xp ?? new XpService(pool);
+    this.gameDay = deps.gameDay ?? { streaks: new StreakService(pool), goals: new DailyGoalService(pool) };
     this.onChange = deps.onChange ?? (() => undefined);
     this.publicUrl = deps.publicUrl ?? (() => null);
     this.log = deps.log ?? { warn: () => undefined };
@@ -1051,6 +1058,8 @@ export class MultiplayerService {
           return placeOf ? [{ userId: p.user_id!, place: placeOf.place }] : [];
         });
         await payOnlineWinSafely(t.client, new WalletService(this.pool), { ref: `mp:${t.lobby.id}`, players }, this.log, t.now);
+        // and it counts the day for everyone who played it out, as a solo round does
+        await countGameDay(this.gameDay, t.client, active.map((p) => p.user_id!), t.now, this.log);
         // a quiz night's podium pays besides the win, counting the accounts that played it out
         if (m.podium) {
           await payQuizPodiumSafely(t.client, new WalletService(this.pool), { ref: `mp:${t.lobby.id}`, placings: players, accounts: active.length }, this.log, t.now);

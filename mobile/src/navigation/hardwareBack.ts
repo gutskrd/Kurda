@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef } from 'react';
+import { useHoldHeaderBack } from './headerBack';
 import { BackHandler, Platform } from 'react-native';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 
@@ -27,12 +28,14 @@ export function useHardwareBack(onBack: (() => void) | null): void {
 }
 
 /**
- * A game under way: Android's back asks through `onBack`, and the iOS edge swipe is off meanwhile. Null restores both.
+ * A game under way: Android's back and the screen header's Back (navigation/headerBack) ask through `onBack`, and the
+ * iOS edge swipe is off meanwhile. Null restores all three.
  */
 export function useGameBack(onBack: (() => void) | null): void {
   useHardwareBack(onBack);
   const navigation = useNavigation();
   const held = onBack !== null;
+  useHoldHeaderBack(onBack);
   useEffect(() => {
     if (!held) return undefined;
     navigation.setOptions({ gestureEnabled: false });

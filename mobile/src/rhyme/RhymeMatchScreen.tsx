@@ -470,14 +470,17 @@ export function MatchRoom({
                 {results.ranking.map((r) => (
                   <View key={r.userId} style={styles.scoreLine}>
                     <Text style={[styles.rank, { color: colors.textSecondary }]}>{r.rank}</Text>
-                    <Text style={[styles.scoreName, { color: colors.textPrimary }]}>
-                      {r.isMe ?? r.userId === user?.id ? t('games.you') : (r.name ?? t('games.opponent'))}
-                    </Text>
-                    <Text style={[styles.scoreValue, { color: colors.textSecondary }]}>
-                      {r.accepted === 1
-                        ? t('games.rhymeMatch.playerScore.one', { score: r.score })
-                        : t('games.rhymeMatch.playerScore', { score: r.score, count: r.accepted })}
-                    </Text>
+                    {/* The name has the row's width; the score sits under it, so neither is cut short on a small phone. */}
+                    <View style={styles.scoreWho}>
+                      <Text style={[styles.scoreName, { color: colors.textPrimary }]} numberOfLines={1}>
+                        {r.isMe ?? r.userId === user?.id ? t('games.you') : (r.name ?? t('games.opponent'))}
+                      </Text>
+                      <Text style={[styles.scoreValue, { color: colors.textSecondary }]}>
+                        {r.accepted === 1
+                          ? t('games.rhymeMatch.playerScore.one', { score: r.score })
+                          : t('games.rhymeMatch.playerScore', { score: r.score, count: r.accepted })}
+                      </Text>
+                    </View>
                     {r.xpAwarded ? <Text style={[styles.xp, { color: colors.goldText }]}>+{r.xpAwarded} XP</Text> : null}
                     {/* Anyone else in the game can be reported, by seat. */}
                     {r.userId !== user?.id && r.seat !== undefined && !child ? (
@@ -641,9 +644,10 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.sm,
   },
   rank: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold, width: 20 },
-  scoreName: { flex: 1, fontSize: typography.sizes.text },
+  scoreWho: { flex: 1, minWidth: 0 },
+  scoreName: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
   scoreValue: { fontSize: typography.sizes.text },
-  xp: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold },
+  xp: { flexShrink: 0, fontSize: typography.sizes.text, fontWeight: typography.weights.bold },
   stage: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   prompt: { fontSize: typography.sizes.title, fontWeight: typography.weights.bold },
   timer: { fontSize: typography.sizes.title, fontWeight: typography.weights.bold, fontVariant: ['tabular-nums'] },

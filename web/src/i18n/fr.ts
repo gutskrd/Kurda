@@ -3402,7 +3402,7 @@ export const fr: Catalogue = {
   'play.join.sheetBody': 'Tape les six lettres et chiffres que ton ami t’a donnés.',
   'play.join.go': 'Rejoindre',
   'play.join.invalid': 'Ça ne ressemble pas à un code. Un code compte six caractères, lettres et chiffres.',
-  'play.join.notFound': 'Ce code n’ouvre aucune partie que tu peux rejoindre. Vérifie-le, ou demande un nouveau code à l’hôte.',
+  'play.join.notFound': 'Ce code n’ouvre aucune partie que tu peux rejoindre. Certaines parties sont réservées aux amis de l’hôte, alors demande-lui.',
   'play.join.tooMany': 'Trop de tentatives. Attends une minute et réessaie.',
   'play.join.joined': 'C’est bon, tu es dedans ! Ouverture de la partie…',
   'play.rematch.ask': 'Revanche',

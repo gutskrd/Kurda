@@ -309,6 +309,9 @@ describe.skipIf(!DATABASE_URL || !REDIS_URL)('multiplayer learning games (integr
     expect(done.results![0]!.xpAwarded).toBe(PLACEMENT_WIN_XP);
     const xp = await pool.query(`SELECT user_id, amount FROM xp_ledger WHERE source = 'game_last_letter' AND ref_id LIKE $1`, [`mp:${id}:%`]);
     expect(xp.rowCount).toBe(2);
+    // and the game counts the day for both, as a solo round does
+    const days = await pool.query(`SELECT 1 FROM user_streaks WHERE user_id = ANY($1) AND current_streak >= 1`, [[host.id, guest.id]]);
+    expect(days.rowCount).toBe(2);
     expect((await pool.query(`SELECT 1 FROM rated_games WHERE game_ref = $1`, [id])).rowCount).toBe(0);
     expect((await pool.query(`SELECT 1 FROM rating_events WHERE game_ref = $1`, [id])).rowCount).toBe(0);
   });
@@ -427,6 +430,7 @@ describe.skipIf(!DATABASE_URL || !REDIS_URL)('multiplayer learning games (integr
     expect((done.results ?? []).every((r) => (r.xpAwarded ?? 0) === 0)).toBe(true);
     const paid = await pool.query(`SELECT count(*)::int AS n FROM xp_ledger WHERE user_id = $1`, [me.id]);
     expect(paid.rows[0]!.n).toBe(0);
+    expect((await pool.query(`SELECT 1 FROM user_streaks WHERE user_id = $1 AND current_streak >= 1`, [me.id])).rowCount).toBe(0);
   });
 
   it('says where the game is offered', async () => {

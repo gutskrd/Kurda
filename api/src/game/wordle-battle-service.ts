@@ -1,6 +1,9 @@
 import type pg from 'pg';
 import { type GameAccess, type InviteSummary, type LobbyCard } from '@kurda/shared';
 import { XpService } from '../xp/service.js';
+import { StreakService } from '../streaks/service.js';
+import { DailyGoalService } from '../goals/service.js';
+import { countGameDay, type GameDayDeps } from '../streaks/game-day.js';
 import { WalletService } from '../wallet/service.js';
 import { payOnlineWinSafely } from '../earn/wins.js';
 import type { PublicUrl } from '../cosmetics/access.js';
@@ -176,6 +179,8 @@ interface PlayerRow extends SeatRow {
 
 export interface WordleBattleDeps {
   xp?: XpService;
+  /** where a raced battle counts each racer's day */
+  gameDay?: GameDayDeps;
   now?: () => Date;
   /**
    * Called after every committed change (the play module's `play_changed`). `also` names someone no longer in the
@@ -211,12 +216,14 @@ const minutesAfter = (at: Date, minutes: number): Date => new Date(at.getTime() 
  */
 export class WordleBattleService {
   private readonly xp: XpService;
+  private readonly gameDay: GameDayDeps;
   private readonly now: () => Date;
   private readonly onChange: (battleId: string, opts?: LobbyChange) => void;
   private readonly publicUrl: PublicUrl;
 
   constructor(private readonly pool: pg.Pool, deps: WordleBattleDeps = {}) {
     this.xp = deps.xp ?? new XpService(pool);
+    this.gameDay = deps.gameDay ?? { streaks: new StreakService(pool), goals: new DailyGoalService(pool) };
     this.now = deps.now ?? (() => new Date());
     this.onChange = deps.onChange ?? (() => undefined);
     this.publicUrl = deps.publicUrl ?? (() => null);
@@ -807,9 +814,10 @@ export class WordleBattleService {
         WHERE p.battle_id = $1 AND p.user_id = v.user_id`,
       [battleId, placed.map((x) => x.userId), placed.map((x) => x.xp)],
     );
-    // a battle two people raced pays its winner Zêr too (earn/wins.ts)
+    // a battle two people raced pays its winner Zêr too (earn/wins.ts), and counts the day for everyone who raced it
     if (raced) {
       const players = ranked.filter((r) => guessed.has(r.userId)).map((r) => ({ userId: r.userId, place: r.rank }));
+      await countGameDay(this.gameDay, client, players.map((p) => p.userId), now);
       await payOnlineWinSafely(client, new WalletService(this.pool), { ref: `wordle-battle:${battleId}`, players }, undefined, now);
     }
     await client.query(`UPDATE wordle_battles SET status = 'finished', finished_at = $2, updated_at = $2 WHERE id = $1`, [battleId, now]);
