@@ -3,6 +3,7 @@ import { useAuth } from '../auth/AuthProvider';
 import { describeError } from '../lib/api';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useT } from '../i18n/I18nProvider';
+import { posLead } from '../dictionary/pos';
 import { useGrowsInto } from '../lib/viewTransition';
 import { EmptyState, ErrorState } from '../components/states';
 import { DictRowsSkeleton } from '../components/skeletons';
@@ -201,7 +202,7 @@ export function Dictionary(): React.JSX.Element {
               <button type="button" className="dict-row-main" onClick={() => open(hit.entryId, hit.headword)}>
                 <span className="dict-row-word">{hit.headword}</span>
                 <span className="dict-row-def">
-                  {hit.pos ? `${hit.pos} · ` : ''}
+                  {posLead(t, hit.pos)}
                   {hit.definitionEn ?? hit.definitionKu ?? ''}
                 </span>
               </button>

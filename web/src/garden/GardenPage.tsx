@@ -7,6 +7,7 @@ import {
   GARDEN_TILE_KEYS,
   GARDEN_WEEK_DAYS,
   HONEY_PER_FLOWER,
+  LANDING_ORDER,
   TREE_CROP_DROPS,
   cropGewherOf,
   changeFloor,
@@ -299,6 +300,12 @@ export function GardenPage(): React.JSX.Element {
   const things = useMemo(() => garden?.things ?? [], [garden]);
   const standing = useMemo(() => things.filter((x): x is GardenThingView & { u: number; v: number } => x.u !== null && x.v !== null), [things]);
   const stored = useMemo(() => things.filter((x) => x.u === null), [things]);
+  // With every open square taken there is nowhere to set a thing down, so the shed and the move say so instead of waiting.
+  const roomless = useMemo(
+    () => garden !== null && !LANDING_ORDER.some(([u, v]) => isOpen(u, v, garden.level) && !standing.some((x) => x.u === u && x.v === v)),
+    [garden, standing],
+  );
+  const noRoom = garden?.next ? t('garden.move.full') : t('garden.move.fullAll');
   const thing = selected ? (things.find((x) => x.id === selected) ?? null) : null;
   const drinks = standing.some((x) => x.toward !== null);
   const floor = useMemo(() => garden?.tiles ?? [], [garden]);
@@ -479,7 +486,7 @@ export function GardenPage(): React.JSX.Element {
     if (done.gewher > 0) fly('gem', id, done.garden.gewher - done.gewher, Math.min(5, Math.max(3, done.gewher)));
     // What was paid reads as one short sentence, so a gift or a word about tomorrow follows it cleanly.
     const amounts: string[] = [];
-    if (done.gewher > 0) amounts.push(t('garden.harvested', { count: number(done.gewher) }));
+    if (done.gewher > 0) amounts.push(t(done.gewher === 1 ? 'garden.harvested.one' : 'garden.harvested', { count: number(done.gewher) }));
     if (done.zer > 0) amounts.push(t('garden.harvested.zer', { count: number(done.zer) }));
     const paid = amounts.length > 0 ? [`${amounts.join(' · ')}.`] : [];
     if (done.bagGift) paid.push(t('garden.harvested.gift', { name: done.bagGift.name }));
@@ -656,9 +663,10 @@ export function GardenPage(): React.JSX.Element {
     setTool((stock[kept] ?? 0) > 0 ? kept : 'gravel');
     setPaths(true);
   };
-  // On a phone the tray docks under the picture, so once it is drawn the picture is brought up to sit whole above it.
+  // The Paths button sits under the picture, so once the tray is drawn the picture is brought up whole: above the docked
+  // tray on a narrow window, beside it on a wide one.
   useEffect(() => {
-    if (!paths || !window.matchMedia?.('(max-width: 640px)').matches) return;
+    if (!paths) return;
     stage.current?.scrollIntoView?.({ block: 'start', behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
   }, [paths]);
 
@@ -824,12 +832,19 @@ export function GardenPage(): React.JSX.Element {
               playLessonSound('tree-touch');
               setSelected(id);
               setRevealed(null);
+              // What was said about something else stays out of this thing's card.
+              setNote(null);
             }
           }}
           onLift={() => playLessonSound('tree-touch')}
           onOver={() => playLessonSound('tree-step')}
           onDrop={opened('move') ? (id, u, v) => void dropTo(id, u, v) : undefined}
           onRefuse={refuse}
+          onDropClosed={() => {
+            playLessonSound('tree-refuse');
+            haptic('wrong');
+            setNote(t('garden.move.closed'));
+          }}
           onSquare={moving ? (u, v) => void moveTo(u, v) : undefined}
           moving={moving}
           thingLabel={label}
@@ -907,7 +922,7 @@ export function GardenPage(): React.JSX.Element {
 
       {moving && movingThing && (
         <div className="garden-moving" role="status">
-          <span>{t('garden.move.hint', { name: kindNamed(t, movingThing.kind).name })}</span>
+          <span>{roomless ? noRoom : t('garden.move.hint', { name: kindNamed(t, movingThing.kind).name })}</span>
           <Button variant="ghost" size="sm" onClick={() => setMoving(null)}>
             {t('common.cancel')}
           </Button>
@@ -980,6 +995,7 @@ export function GardenPage(): React.JSX.Element {
             playLessonSound('tree-touch');
             setSelected(well.id);
             setRevealed(null);
+            setNote(null);
           }}
         />
       )}
@@ -1051,7 +1067,7 @@ export function GardenPage(): React.JSX.Element {
         <div className="garden-sheet">
           <h2 className="garden-sheet-title">{t('garden.shed.title')}</h2>
           <Keeper who="xezo">
-            <p className="garden-sheet-sub">{stored.length === 0 ? t('garden.shed.empty') : t('garden.shed.sub')}</p>
+            <p className="garden-sheet-sub">{stored.length === 0 ? t('garden.shed.empty') : roomless ? noRoom : t('garden.shed.sub')}</p>
           </Keeper>
           <ul className="garden-shed">
             {stored.map((x) => (
@@ -1061,6 +1077,8 @@ export function GardenPage(): React.JSX.Element {
                 <Button
                   size="sm"
                   variant="secondary"
+                  disabled={roomless}
+                  whyDisabled={roomless ? noRoom : null}
                   onClick={() => {
                     setShed(false);
                     setMoving(x.id);
@@ -1334,7 +1352,7 @@ function ThingDetail({
         <Folding open={thing.ready && thing.kind !== 'well'}>
           <Button block busy={busy === `harvest:${thing.id}`} onClick={onPick}>
             {thing.pays > 0 && <GemIcon size={18} />}
-            {thing.pays > 0 ? t('garden.harvest', { count: number(thing.pays) }) : t('garden.pickCrop')}
+            {thing.pays > 0 ? t(thing.pays === 1 ? 'garden.harvest.one' : 'garden.harvest', { count: number(thing.pays) }) : t('garden.pickCrop')}
           </Button>
         </Folding>
         {canWater && (

@@ -12,6 +12,7 @@ import { useAuth } from '../auth/AuthProvider';
 import { useOptimistic } from '../lib/optimistic';
 import { saveWord, saveWordError, unsaveWord } from '../dictionary/save';
 import { useLocale, useT } from '../i18n/I18nProvider';
+import { posName } from '../dictionary/pos';
 import { BookmarkIcon, PlayIcon, SpeakerIcon, StopIcon, WaveformIcon } from '../components/icons';
 import { play } from '../lib/sound';
 import { useMediaQuery } from '../lib/useMediaQuery';
@@ -423,7 +424,7 @@ function GlossPopover({
         <span className="story-gloss-term" id={id} lang={lang} dir={dir}>
           {entry.term}
         </span>
-        {entry.pos && <span className="story-gloss-pos">{entry.pos}</span>}
+        {posName(t, entry.pos) && <span className="story-gloss-pos">{posName(t, entry.pos)}</span>}
         {entry.audioUrl && <PlayWordButton url={entry.audioUrl} />}
       </span>
       <span className="story-gloss-meaning" lang={meaning.lang} dir={meaning.lang === 'en' ? 'ltr' : undefined}>

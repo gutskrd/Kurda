@@ -170,7 +170,7 @@ function NewWordBadge({ count }: { count: number }): React.JSX.Element {
 
 /** The verdict as the sheet says it: a picture item's answer is a picture id, named by what the picture shows. */
 function verdictShown(exercise: DeliveredExercise, feedback: Feedback): Feedback {
-  return exercise.ask === 'picture' && feedback.correction ? { ...feedback, correction: pictureName(feedback.correction) } : feedback;
+  return exercise.ask === 'picture' && feedback.correction ? { ...feedback, correction: pictureName(feedback.correction, exercise.meaningLang) } : feedback;
 }
 
 /** Items whose right answer is Kurdish whatever their type, so the verdict marks it so. */

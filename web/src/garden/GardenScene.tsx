@@ -251,6 +251,7 @@ export function GardenScene({
   onDrop,
   onOver,
   onRefuse,
+  onDropClosed,
   moving,
   thingLabel,
   squareLabel,
@@ -291,6 +292,8 @@ export function GardenScene({
   onOver?: (u: number, v: number) => void;
   /** a thing carried or chosen for a square something else stands on, which stays where it was */
   onRefuse?: (id: string, u: number, v: number) => void;
+  /** a carried thing let go over land not yet open, which goes back where it was */
+  onDropClosed?: (id: string) => void;
   /** the thing being moved by choosing a square, whose own square is free to it */
   moving?: string | null;
   thingLabel?: (thing: SceneThing) => string;
@@ -381,7 +384,7 @@ export function GardenScene({
   /** A stroke laying tiles: the pointer making it and the last square it set. */
   const stroke = useRef<{ pointer: number; last: string } | null>(null);
   // What the pointer's handlers and the carry's frames need of this drawing, read when they run.
-  const latest = useRef({ laid, level, onDrop, onLift, onOver, taken, letGo: (_drop: boolean): void => undefined });
+  const latest = useRef({ laid, level, onDrop, onDropClosed, onLift, onOver, taken, letGo: (_drop: boolean): void => undefined });
   useImperativeHandle(handle, () => ({ thingRect: (id) => els.current.thing.get(id)?.getBoundingClientRect() ?? null }), []);
 
   /** Keeps each thing's element, its shadow's and its ground's, to move them as one. */
@@ -401,6 +404,21 @@ export function GardenScene({
   const placeUnder = (e: React.MouseEvent): GardenMeadowSpot | null => {
     const at = toScene(e.clientX, e.clientY);
     return at ? placeAt(at[0], at[1], fire) : null;
+  };
+  /**
+   * The thing whose sign a pointer's click is on: the frontmost whose drawn disc is under it, else the nearest, so a
+   * sign's wider reach never takes the click from a neighbour's sign that shows there. A key press keeps its own thing.
+   */
+  const signUnder = (e: React.MouseEvent): string | null => {
+    if (e.detail === 0 || !(e.target as Element).closest('.garden-ready')) return null;
+    let near: { id: string; d: number } | null = null;
+    for (const sign of [...(camera.current?.querySelectorAll<HTMLElement>('.garden-ready[data-thing]') ?? [])].reverse()) {
+      const r = sign.getBoundingClientRect();
+      const d = Math.hypot(e.clientX - (r.left + r.width / 2), e.clientY - (r.top + r.height / 2));
+      if (d <= r.width / 2) return sign.dataset.thing ?? null;
+      if (!near || d < near.d) near = { id: sign.dataset.thing ?? '', d };
+    }
+    return near?.id || null;
   };
   /** The thing under a pointer, from where it is on the painting, unless a place stands in front of it there. */
   const under = (e: React.MouseEvent): string | null => {
@@ -554,7 +572,7 @@ export function GardenScene({
 
   /**
    * Sets a carried thing down: on the square under it when `drop` and that is open and free, else back where it came
-   * from. Let go over something else, that square flashes red as the thing goes home.
+   * from. Let go over something else, or over land not yet open, that square flashes red as the thing goes home.
    */
   const letGo = (drop: boolean): void => {
     const c = carried.current;
@@ -563,20 +581,24 @@ export function GardenScene({
     const gx = p.x - c.grab[0];
     const gy = p.y - c.grab[1];
     const to = drop ? dropSquare(gx, gy, latest.current.level) : null;
+    const closedAt = drop && !to ? squareAt(gx, gy) : null;
     carried.current = null;
     overRef.current = null;
     const refusedAt = to && (to[0] !== c.from[0] || to[1] !== c.from[1]) && latest.current.taken(to[0], to[1], c.id) ? to : null;
     // It lands from where it was let go, still in the air.
-    spots.current?.set(c.id, { x: gx, y: gy, tilt: p.tilt, back: refusedAt !== null });
+    spots.current?.set(c.id, { x: gx, y: gy, tilt: p.tilt, back: refusedAt !== null || closedAt !== null });
     setCarry(null);
     setOver(null);
     if (refusedAt) {
       refuse(refusedAt[0], refusedAt[1]);
       onRefuse?.(c.id, refusedAt[0], refusedAt[1]);
+    } else if (closedAt) {
+      refuse(closedAt[0], closedAt[1]);
+      latest.current.onDropClosed?.(c.id);
     } else if (to && (to[0] !== c.from[0] || to[1] !== c.from[1])) latest.current.onDrop?.(c.id, to[0], to[1]);
   };
 
-  latest.current = { laid, level, onDrop, onLift, onOver, taken, letGo };
+  latest.current = { laid, level, onDrop, onDropClosed, onLift, onOver, taken, letGo };
 
   const endPress = (): void => {
     if (press.current) window.clearTimeout(press.current.timer);
@@ -898,13 +920,13 @@ export function GardenScene({
           // Gems to pick show a gem, a tree's crop with none the gift it may bring, a full well a drop to fetch, and a
           // thirsty thing in a friend's garden a drop to give it.
           const sign = p.thing.ready ? (
-            <span className="garden-ready" aria-hidden="true">
+            <span className="garden-ready" data-thing={id} aria-hidden="true">
               {p.thing.kind === 'well' ? <WaterIcon size={glyph} /> : (p.thing.pays ?? 0) > 0 ? <GemIcon size={glyph} /> : <GiftIcon size={glyph} />}
             </span>
           ) : (
             id !== undefined &&
             thirsty?.has(id) === true && (
-              <span className="garden-ready is-thirsty" aria-hidden="true">
+              <span className="garden-ready is-thirsty" data-thing={id} aria-hidden="true">
                 <WaterIcon size={glyph} />
               </span>
             )
@@ -945,7 +967,7 @@ export function GardenScene({
                 style={placed(p.box)}
                 aria-label={thingLabel?.(p.thing)}
                 aria-pressed={selected === id}
-                onClick={() => onThing(id)}
+                onClick={(e) => onThing(signUnder(e) ?? id)}
               >
                 {picture}
                 {sign}

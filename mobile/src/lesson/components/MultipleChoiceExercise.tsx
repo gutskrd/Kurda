@@ -102,7 +102,7 @@ export function MultipleChoiceExercise({ exercise, choice, onSelect, disabled, f
         <Text style={[styles.prompt, dir.free, { color: colors.textPrimary }]}>{exercise.prompt}</Text>
       ) : null}
       {ask === 'picture' ? (
-        <PictureChoices {...choices} />
+        <PictureChoices {...choices} meaningLang={exercise.meaningLang} />
       ) : ask === 'missing' ? (
         <WordChoices {...choices} />
       ) : (

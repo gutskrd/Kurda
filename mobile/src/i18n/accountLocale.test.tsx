@@ -21,7 +21,7 @@ import { I18nProvider, useI18n } from './I18nContext';
 afterEach(cleanup);
 
 function setUp(accountLocale: string) {
-  const patch = vi.fn(async (_path: string, body: { locale: string }) => ({ ok: true as const, data: { user: { locale: body.locale } } }));
+  const patch = vi.fn(async (_path: string, body: { locale: string }) => ({ ok: true as const, data: { user: { locale: body.locale, lessonLang: body.locale === 'de' ? 'de' : null } } }));
   const client = { patch } as unknown as ApiClient;
   const onSaved = vi.fn();
   const shown = { locale: '' as Locale, setLocale: (_: Locale) => undefined as void };
@@ -47,7 +47,8 @@ describe('the account’s language', () => {
     expect(patch).not.toHaveBeenCalled();
     await act(async () => shown.setLocale('de'));
     expect(patch).toHaveBeenCalledWith('/me', { locale: 'de' });
-    expect(onSaved).toHaveBeenCalledWith('de');
+    // The explanations follow the new language, so the account's answer is kept whole.
+    expect(onSaved).toHaveBeenCalledWith({ locale: 'de', lessonLang: 'de' });
   });
 
   it('waits for the saved choice, never sending the opening default', async () => {
@@ -73,7 +74,7 @@ describe('the account’s language', () => {
   });
 
   it('comes with the profile the phone passes to, and a choice made there is kept for that profile alone', async () => {
-    const patch = vi.fn(async (_path: string, body: { locale: string }) => ({ ok: true as const, data: { user: { locale: body.locale } } }));
+    const patch = vi.fn(async (_path: string, body: { locale: string }) => ({ ok: true as const, data: { user: { locale: body.locale, lessonLang: body.locale === 'de' ? 'de' : null } } }));
     const client = { patch } as unknown as ApiClient;
     const shown = { locale: '' as Locale, setLocale: (_: Locale) => undefined as void };
     const to = { account: (_: { id: string; locale: string }) => undefined as void };

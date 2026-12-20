@@ -64,6 +64,11 @@ export function useIntroSteps({ skipTo, onHaveAccount }: { skipTo: string; onHav
       question: t('welcome.ask.language'),
       says: t('guide.intro.language.says'),
       skipTo,
+      // Continue on the language already shown keeps it as a choice, so signing in later does not swap it for the account's.
+      commit: async () => {
+        setLocale(locale);
+        return { ok: true };
+      },
       render: () => (
         <SkyRows<Locale>
           legend={t('onboarding.language.title')}

@@ -1,9 +1,9 @@
 /**
  * The pictures of a "which picture is it?" item (shared art/word-pictures.ts): options are picture ids drawn on cards,
- * named for screen readers by their English name (`pictureName`).
+ * named for screen readers in the lesson's explanation language (`pictureName`).
  */
 import { useId, useMemo } from 'react';
-import { WORD_PICTURES, wordPictureSvg, type WordPictureId } from '@kurda/shared';
+import { WORD_PICTURES, wordPictureName, wordPictureSvg, type LessonLang, type WordPictureId } from '@kurda/shared';
 
 /** The size the picture is drawn at; the card scales it to its own width. */
 const DRAWN = 112;
@@ -12,9 +12,9 @@ export function isWordPicture(id: string): id is WordPictureId {
   return Object.prototype.hasOwnProperty.call(WORD_PICTURES, id);
 }
 
-/** What a picture shows, in English, for screen readers and the verdict; an unknown id (a newer server) is named by itself. */
-export function pictureName(id: string): string {
-  return isWordPicture(id) ? WORD_PICTURES[id].en : id;
+/** What a picture shows, in the lesson's language, for screen readers and the verdict; an unknown id (a newer server) is named by itself. */
+export function pictureName(id: string, lang?: LessonLang | null): string {
+  return isWordPicture(id) ? wordPictureName(id, lang) : id;
 }
 
 /**

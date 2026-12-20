@@ -203,6 +203,14 @@ describe('the Shop, in sections', () => {
     expect(getComputedStyle(within(free).getByText('Hevalo violet')).whiteSpace).toBe('nowrap');
   });
 
+  it('keeps a one-word name whole on one line, and lets a longer name take two', async () => {
+    open();
+    const word = cardOf(await screen.findByRole('button', { name: /^Berbang,/ }));
+    expect(getComputedStyle(within(word).getByText('Berbang')).whiteSpace).toBe('nowrap');
+    const words = cardOf(screen.getByRole('button', { name: /^Gola Şîn,/ }));
+    expect(getComputedStyle(within(words).getByText('Gola Şîn')).whiteSpace).not.toBe('nowrap');
+  });
+
   it('buys from the price on a card’s picture through the item’s sheet, and says what is missing when the purse is short', async () => {
     open(CATALOGUE, { zer: 300 });
     const lake = cardOf(await screen.findByRole('button', { name: /^Gola Şîn,/ }));

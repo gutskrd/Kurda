@@ -63,6 +63,9 @@ const ROUND = 30;
  */
 const SCRIM_GUARD = 12;
 
+/** How long the sheet takes to rise into place: the interface spring's time. */
+const RISE_MS = 300;
+
 /**
  * A ScrollView for content that may outgrow its sheet. The sheet reads its scroll offset: a downward drag with the
  * content at its top moves the sheet, any other drag scrolls the content, as in a system sheet. It does not bounce
@@ -171,6 +174,9 @@ export function BottomSheet({
    * opened it, since a second buzz in the same moment would be a double one.
    */
   const felt = useRef(false);
+  // While it rises, a tap on the dimmed page is the tail of the press that opened it (a quick second tap, or the click a
+  // browser sends after a touch), not a wish to close it again.
+  const risingSince = useRef(0);
   useEffect(() => {
     if (!visible) {
       felt.current = false;
@@ -189,6 +195,7 @@ export function BottomSheet({
       return;
     }
     y.setValue(screen);
+    risingSince.current = Date.now();
     const run = releaseSpring(y, lowest, 0, { kind: 'chrome', clamp: true });
     run.start(({ finished }) => finished && settled());
     return () => run.stop();
@@ -330,6 +337,7 @@ export function BottomSheet({
    * beside a narrower tablet sheet still closes it, as does one with no known position (screen reader, keyboard).
    */
   const onScrim = (e: GestureResponderEvent): void => {
+    if (Date.now() - risingSince.current < RISE_MS) return;
     const { pageX, pageY } = e.nativeEvent;
     const box = laidOut.current;
     const placed = box !== null && typeof pageX === 'number' && typeof pageY === 'number';

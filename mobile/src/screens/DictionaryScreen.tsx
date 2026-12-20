@@ -26,6 +26,7 @@ import { useTheme } from '../theme/ThemeProvider';
 import { Skeleton, SkeletonText } from '../theme/Skeleton';
 import { useTabBarInset } from '../navigation/tabBarLayout';
 import { useI18n } from '../i18n/I18nContext';
+import { posLead } from '../dictionary/pos';
 import { EmptyState } from '../theme/EmptyState';
 import { SearchField } from '../theme/SearchField';
 
@@ -237,7 +238,7 @@ export function DictionaryScreen({ onBack }: { onBack: () => void }) {
                 {item.headword}
               </Text>
               <Text style={[styles.hitDef, dir.free, { color: colors.textSecondary }]} numberOfLines={1}>
-                {item.pos ? `${item.pos} · ` : ''}
+                {posLead(t, item.pos)}
                 {item.definitionEn ?? item.definitionKu ?? ''}
               </Text>
             </Pressable>

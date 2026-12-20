@@ -5,8 +5,9 @@ vi.mock('react-native-svg', () => import('../../reports/testing/svg'));
 vi.mock('expo-secure-store', () => import('../../reports/testing/stubs'));
 vi.mock('expo-linear-gradient', () => import('../../reports/testing/stubs'));
 import { useState } from 'react';
-import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { onHaptic, resetHaptics } from '../../feedback/haptics';
+import { formatNumber } from '../../i18n/format';
 import type { HapticEvent } from '../../feedback/hapticPacing';
 import { renderWithProviders } from '../../reports/testing/harness';
 import { patchReactNativeWeb } from '../../reports/testing/rnWebPatches';
@@ -59,6 +60,23 @@ function scrollTo(x: number): void {
 }
 
 describe('AgeRuler', () => {
+  it('runs the way the reading goes: mirrored in Arabic, with its numbers turned back to read', async () => {
+    localStorage.setItem('kurda_locale_v1', 'ar');
+    try {
+      renderWithProviders(<Ruler />);
+      await act(async () => undefined);
+      const scroll = screen.getByTestId('age-ruler-scroll');
+      expect(getComputedStyle(scroll).transform).toContain('scaleX(-1)');
+      expect(getComputedStyle(within(scroll).getAllByText(formatNumber(20, 'ar'))[0]!).transform).toContain('scaleX(-1)');
+      cleanup();
+    } finally {
+      localStorage.setItem('kurda_locale_v1', 'en');
+    }
+    renderWithProviders(<Ruler />);
+    await act(async () => undefined);
+    expect(getComputedStyle(screen.getByTestId('age-ruler-scroll')).transform).not.toContain('scaleX(-1)');
+  });
+
   it('shows the age large, with the unit under it, and a numbered tick every ten years', () => {
     renderWithProviders(<Ruler />);
     expect(screen.getByTestId('age-ruler-number').textContent).toBe('20');

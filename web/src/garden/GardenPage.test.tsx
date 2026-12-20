@@ -8,6 +8,7 @@ import {
   GARDEN_THEME_KINDS,
   GARDEN_TILE_PRICES,
   GARDEN_VISITORS,
+  LANDING_ORDER,
   POTION_GEWHER,
   TREE_CROP_DROPS,
   VISITOR_BEAUTY,
@@ -455,6 +456,30 @@ describe('the garden page', () => {
       expect(button).not.toHaveClass('is-carried');
       expect(button.style.left).toBe(from);
     }
+    expect(sent.some((s) => s.key === 'POST /me/garden/move')).toBe(false);
+  });
+
+  it('sends a thing let go over land not yet open back home, flashing that square and saying why', async () => {
+    const start = first();
+    const oak = start.things.find((x) => x.id === 'oak')!;
+    const sent = serve({ 'GET /me/garden': answer(start) });
+    const { container } = renderApp(<GardenPage />, ['/app/garden']);
+    const button = await screen.findByRole('button', { name: /Berû \(Oak\)/ });
+    const camera = container.querySelector<HTMLElement>('.garden-camera')!;
+    vi.spyOn(camera, 'getBoundingClientRect').mockReturnValue({ left: 0, top: 0, right: 360, bottom: 460, width: 360, height: 460, x: 0, y: 0, toJSON: () => ({}) });
+    expect(isOpen(0, 0, start.level)).toBe(false);
+    const [x, y] = squareMiddle(oak.u!, oak.v!);
+    const [cx, cy] = squareMiddle(0, 0);
+    const from = button.style.left;
+    fireEvent.pointerDown(camera, { clientX: x, clientY: y, pointerId: 1, pointerType: 'mouse', button: 0 });
+    fireEvent.pointerMove(camera, { clientX: x + 8, clientY: y, pointerId: 1, pointerType: 'mouse' });
+    fireEvent.pointerMove(camera, { clientX: cx, clientY: cy, pointerId: 1, pointerType: 'mouse' });
+    fireEvent.pointerUp(camera, { clientX: cx, clientY: cy, pointerId: 1, pointerType: 'mouse' });
+    expect(button.style.left).toBe(from);
+    expect(container.querySelector('.garden-refusal')).not.toBeNull();
+    expect(container.querySelector('.garden-stage > .garden-note')?.textContent).toBe(
+      'Things stand only on your open land, the lit squares. Open more land to set them further out.',
+    );
     expect(sent.some((s) => s.key === 'POST /me/garden/move')).toBe(false);
   });
 
@@ -911,7 +936,7 @@ describe('the seed shop’s sections', () => {
     const shop = await screen.findByRole('dialog', { name: 'Seeds and more' });
     await userEvent.click(within(shop).getByRole('tab', { name: 'Keepsakes' }));
     expect(within(shop).getByText('Earned by finishing a lesson during Newroz.')).toBeInTheDocument();
-    expect(within(shop).getAllByText('Earned')).toHaveLength(6);
+    expect(within(shop).getAllByText('To earn')).toHaveLength(6);
     expect(within(shop).queryByRole('region', { name: 'After your first week' })).toBeNull();
     expect(within(shop).queryAllByRole('button', { name: /^Buy / })).toHaveLength(0);
   });
@@ -1084,6 +1109,31 @@ describe('the places below the garden', () => {
     expect(within(shed).queryAllByRole('listitem')).toHaveLength(0);
   });
 
+  it('says the garden is full in the shed, and keeps Set it down in reach with the reason, when no open square is free', async () => {
+    const start = fetched();
+    const filler = LANDING_ORDER.filter(([u, v]) => isOpen(u, v, start.level) && !start.things.some((x) => x.u === u && x.v === v));
+    const full: GardenState = {
+      ...start,
+      things: [
+        ...start.things,
+        ...filler.map(([u, v]) => ({ id: `f${u}${v}`, kind: 'flag' as const, u, v, growth: 0, harvests: 0, held: 0, level: 1 })),
+        { id: 'k1', kind: 'flag', u: null, v: null, growth: 0, harvests: 0, held: 0, level: 1 },
+      ],
+    };
+    serve({ 'GET /me/garden': answer(full) });
+    renderApp(<GardenPage />, ['/app/garden']);
+    await userEvent.click(await screen.findByRole('button', { name: 'Shed: 1' }));
+    const shed = await screen.findByRole('dialog', { name: 'The shed' });
+    const why = 'Every open square is taken. Open more land, or put something in the shed, to make room.';
+    expect(within(shed).getByText(why, { selector: '.garden-sheet-sub' })).toBeInTheDocument();
+    const place = within(shed).getByRole('button', { name: 'Set it down' });
+    expect(place).toHaveAttribute('aria-disabled', 'true');
+    expect(place).toHaveAccessibleDescription(why);
+    await userEvent.click(place);
+    expect(screen.getByRole('dialog', { name: 'The shed' })).toBeInTheDocument();
+    expect(screen.queryByText(/^Tap a square for/)).toBeNull();
+  });
+
   it('opens the seed shop from Hamo’s stall', async () => {
     serve({ 'GET /me/garden': answer(first()) });
     renderApp(<GardenPage />, ['/app/garden']);
@@ -1123,6 +1173,18 @@ describe('the places below the garden', () => {
     fireEvent.pointerDown(camera, { clientX: x, clientY: y, pointerId: 1, pointerType: 'mouse', button: 0 });
     expect(container.querySelector('.garden-stage > .garden-failed')?.textContent).toBe('Tiles go only on your open land, the lit squares. Open more land to lay paths further out.');
     expect(sent.some((s) => s.key === 'POST /me/garden/tiles')).toBe(false);
+  });
+
+  it('brings the picture up whole when paths open at any window width, so the land and the tray are seen together', async () => {
+    serve({ 'GET /me/garden': answer(first()) });
+    const { container } = renderApp(<GardenPage />, ['/app/garden']);
+    await screen.findByRole('button', { name: 'Paths' });
+    const stage = container.querySelector<HTMLElement>('.garden-stage')!;
+    const brought = vi.fn();
+    stage.scrollIntoView = brought;
+    await userEvent.click(screen.getByRole('button', { name: 'Paths' }));
+    expect(brought).toHaveBeenCalledWith(expect.objectContaining({ block: 'start' }));
+    expect(container.querySelector('.garden-page.is-paths > .garden-paths')).not.toBeNull();
   });
 
   it('keeps the places drawn while paths are laid, where they only stand there', async () => {

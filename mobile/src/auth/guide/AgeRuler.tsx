@@ -1,9 +1,19 @@
 import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { Animated, ScrollView, StyleSheet, View, type AccessibilityActionEvent, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
+import {
+  Animated,
+  ScrollView,
+  StyleSheet,
+  View,
+  type AccessibilityActionEvent,
+  type NativeScrollEvent,
+  type NativeSyntheticEvent,
+  type ViewStyle,
+} from 'react-native';
 import { Text } from '../../theme/Text';
 import { haptic } from '../../feedback/haptics';
 import { formatNumber } from '../../i18n/format';
 import { useI18n } from '../../i18n/I18nContext';
+import { useDirection } from '../../reports/direction';
 import type { Locale } from '../../i18n/translations';
 import { display } from '../../theme/fonts';
 import { useTheme } from '../../theme/ThemeProvider';
@@ -54,6 +64,8 @@ export function AgeRuler({
 }): React.JSX.Element {
   const { colors } = useTheme();
   const { t, locale } = useI18n();
+  // Right to left the ruler is mirrored whole, so the ages grow the way the reading goes; its numbers turn back to read.
+  const { flip } = useDirection();
   const range = useMemo(() => ageRange(now), [now]);
   const [width, setWidth] = useState(0);
   const scroller = useRef<ScrollView>(null);
@@ -144,6 +156,7 @@ export function AgeRuler({
             scrollEventThrottle={16}
             onScroll={scrollEvent}
             contentContainerStyle={{ paddingHorizontal: side }}
+            style={flip}
             testID="age-ruler-scroll"
           >
             <Ticks
@@ -155,6 +168,7 @@ export function AgeRuler({
               scrolled={scrolled}
               width={width}
               side={side}
+              flip={flip}
             />
           </Animated.ScrollView>
         </View>
@@ -175,6 +189,7 @@ const Ticks = memo(function Ticks({
   scrolled,
   width,
   side,
+  flip,
 }: {
   min: number;
   max: number;
@@ -186,6 +201,8 @@ const Ticks = memo(function Ticks({
   width: number;
   /** The room before the first tick, so it can sit under the pointer. */
   side: number;
+  /** Turns a number back to read on a mirrored ruler. */
+  flip: ViewStyle | null;
 }): React.JSX.Element {
   const ages = Array.from({ length: max - min + 1 }, (_, i) => min + i);
   return (
@@ -195,7 +212,7 @@ const Ticks = memo(function Ticks({
         return (
           <Animated.View key={age} style={[styles.slot, { opacity: fadeAt(side + (i + 0.5) * RULER.tick, width, scrolled) }]}>
             <View style={[styles.tick, { height: tall ? RULER.tall : RULER.short, backgroundColor: tall ? numberColour : colour }]} />
-            {tall ? <Text style={[styles.tickLabel, { color: numberColour }]}>{formatNumber(age, locale)}</Text> : null}
+            {tall ? <Text style={[styles.tickLabel, { color: numberColour }, flip]}>{formatNumber(age, locale)}</Text> : null}
           </Animated.View>
         );
       })}

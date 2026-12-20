@@ -7,7 +7,7 @@ import { renderWithProviders } from '../reports/testing/harness';
 import { navigation } from '../play/testing/navigation';
 import { SettingsScreen } from '../screens/SettingsScreen';
 import { SettingsPageScreen } from './SettingsPageScreen';
-import { titleRoom } from './list';
+import { titleRoom, valueBeside } from './list';
 import { DARK, LIGHT } from '../theme/palette';
 import { autoplayOn, loadAutoplayPref, resetAutoplayPref } from '../feedback/autoplayPref';
 import { CheckoutContextProvider, type CheckoutApi } from '../checkout/CheckoutProvider';
@@ -183,6 +183,15 @@ describe('Settings', () => {
     // Larger text needs more room, and the name never takes more than three fifths of the row.
     expect(titleRoom('Benutzername', 1.3, 288)).toBeGreaterThan(titleRoom('Benutzername', 1, 288));
     expect(titleRoom('Benachrichtigungseinstellungen', 1.6, 288)).toBe(172);
+  });
+
+  it('puts a value under its name, whole, when it cannot fit beside it on a small phone', () => {
+    expect(valueBeside('Theme', 'System', 1, 304)).toBe(true);
+    // The Soranî lesson language and profile visibility were cut short at 360 points; now they go under the name.
+    expect(valueBeside('زمانی ڕوونکردنەوەی وانەکان', 'کوردی (سۆرانی)', 1, 304)).toBe(false);
+    expect(valueBeside('بینراوی پرۆفایل', 'فێرخوازانی Hevalo', 1, 304)).toBe(false);
+    // Larger text gives up the side sooner.
+    expect(valueBeside('Language', 'Nederlands', 1.6, 304)).toBe(false);
   });
 
   it('keeps signing out everywhere and deleting the account apart, at the end of Account, and asks before deleting', async () => {

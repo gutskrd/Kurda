@@ -18,6 +18,7 @@ import { spacing, typography } from './tokens';
  */
 export function Toggle({ onValueChange, ...rest }: SwitchProps): React.JSX.Element {
   const { colors } = useTheme();
+  const { flip } = useDirection();
   const onThumb = onKnob(colors.switchOnThumb, colors.scheme);
   if (Platform.OS === 'android') {
     return (
@@ -40,6 +41,9 @@ export function Toggle({ onValueChange, ...rest }: SwitchProps): React.JSX.Eleme
       // react-native-web takes an on switch's knob colour from its own prop (teal when omitted).
       {...({ activeThumbColor: onThumb } as object)}
       {...rest}
+      // The platform switch never mirrors by itself (the app keeps platform right to left off), so in a right-to-left
+      // language it is turned over to switch on toward the reading side.
+      style={flip ? [flip, rest.style] : rest.style}
       onValueChange={(next) => {
         // iOS's switch already ticks as it flips; a second haptic would double the moment.
         if (Platform.OS !== 'ios') haptic('select');

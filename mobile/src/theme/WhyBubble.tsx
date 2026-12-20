@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { AccessibilityInfo, Animated, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
+import { AccessibilityInfo, Animated, StyleSheet, View, useWindowDimensions, type ViewProps } from 'react-native';
 import { useReducedMotion } from '../a11y/useReducedMotion';
 import { springTo, timing } from './animate';
 import { duration } from './motion';
@@ -17,6 +17,25 @@ export const BUBBLE_MS = 2600;
 const EDGE = 8;
 const GAP = 8;
 
+/** Tells the card a bubble stands in that one has opened or closed. */
+const Lift = createContext<((open: boolean) => void) | null>(null);
+
+/**
+ * A card's outer view that rises over the cards beside it while a bubble inside it shows: a bubble's own order only
+ * ranks it among what is in its card, so a neighbour drawn later would cover it.
+ */
+export function RisesForBubble({ style, children, ...rest }: ViewProps): React.JSX.Element {
+  const [open, setOpen] = useState(0);
+  const lift = useCallback((up: boolean) => setOpen((n) => Math.max(0, n + (up ? 1 : -1))), []);
+  return (
+    <Lift.Provider value={lift}>
+      <View {...rest} style={[style, open > 0 ? styles.risen : null]}>
+        {children}
+      </View>
+    </Lift.Provider>
+  );
+}
+
 /**
  * A word about a button in a small bubble pointing at it, such as why it cannot be pressed yet. `shown` counts the
  * presses that asked, so each one shows it again; it leaves by itself. Screen readers hear it as it appears. It sits
@@ -30,6 +49,13 @@ export function WhyBubble({ text, shown, place = 'above' }: { text: string; show
   const [shift, setShift] = useState(0);
   const p = useRef(new Animated.Value(0)).current;
   const anchor = useRef<View>(null);
+  const lift = useContext(Lift);
+
+  useEffect(() => {
+    if (!open || !lift) return;
+    lift(true);
+    return () => lift(false);
+  }, [open, lift]);
 
   useEffect(() => {
     if (shown <= 0) return;
@@ -98,6 +124,7 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 4 },
   },
   text: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold, textAlign: 'center' },
+  risen: { zIndex: 30 },
 });
 
 /** A moment of done: `flash()` sets it for `ms`, as a button’s check after its work succeeds. */

@@ -4,11 +4,12 @@ vi.mock('react-native', () => import('react-native-web'));
 vi.mock('react-native-svg', () => import('../reports/testing/svg'));
 vi.mock('expo-linear-gradient', () => import('../reports/testing/stubs'));
 vi.mock('expo-secure-store', () => import('../reports/testing/stubs'));
-import { act, cleanup, render } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { GARDEN_FIRST_WELL, GARDEN_MIDDLE } from '@kurda/shared';
 import { Animated } from 'react-native';
 import { patchReactNativeWeb } from '../reports/testing/rnWebPatches';
-import { GardenScene, type SceneThing } from './GardenScene';
+import { ThemeProvider } from '../theme/ThemeProvider';
+import { GardenScene, thingPoint, type SceneThing } from './GardenScene';
 
 /* How the phone's garden scene draws its things: each fills its own square's box, and a planted one rises out of the ground. */
 
@@ -17,6 +18,8 @@ patchReactNativeWeb();
 const OAK: SceneThing = { id: 'oak', kind: 'beru', u: GARDEN_MIDDLE, v: GARDEN_MIDDLE, stage: 2, ready: false, level: 1 };
 const WELL: SceneThing = { id: 'well', kind: 'well', ...GARDEN_FIRST_WELL, stage: 0, ready: false, level: 1 };
 const PLANTED: ReadonlySet<string> = new Set(['oak']);
+/** Ripe tomatoes just behind the oak, whose crown hides them from the front. */
+const TOMATOES: SceneThing = { id: 'tom', kind: 'tomatoes', u: GARDEN_MIDDLE - 1, v: GARDEN_MIDDLE - 1, stage: 2, ready: true, level: 1, pays: 3 };
 
 /** The picture drawn for a thing, found by its file, leaving out its shadow. */
 const picture = (root: HTMLElement, name: string) => {
@@ -53,5 +56,26 @@ describe('garden scene on the phone', () => {
     // The oak starts small at its foot; the well starts a little above its square (the wind's lean stays within ±1).
     expect(starts.filter((value) => value === 0.15)).toHaveLength(1);
     expect(starts.filter((value) => value < -1)).toHaveLength(1);
+  });
+
+  it('draws a ready crop’s sign over the tree in front of it, and a tap on the sign picks the crop', () => {
+    const onThing = vi.fn();
+    const { container } = render(
+      <ThemeProvider>
+        <GardenScene level={1} things={[TOMATOES, OAK]} width={360} label="garden" onThing={onThing} />
+      </ThemeProvider>,
+    );
+    const oak = picture(container, 'beru-2').thing;
+    const sign = screen.getByTestId('garden-ready-sign');
+    expect(oak.contains(sign)).toBe(false);
+    expect(oak.compareDocumentPosition(sign) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    // The sign's middle, just above the top of the tomatoes' picture, where the oak's crown is painted too.
+    const left = parseFloat(sign.style.left) + 15;
+    const top = parseFloat(sign.style.top) + 15;
+    expect(thingPoint(1, 360, [TOMATOES, OAK], 'tom')).not.toBeNull();
+    const touch = screen.getByTestId('garden-touch');
+    fireEvent.mouseDown(touch, { clientX: left, clientY: top, pageX: left, pageY: top, button: 0 });
+    fireEvent.mouseUp(touch, { clientX: left, clientY: top, pageX: left, pageY: top, button: 0 });
+    expect(onThing).toHaveBeenCalledWith('tom');
   });
 });

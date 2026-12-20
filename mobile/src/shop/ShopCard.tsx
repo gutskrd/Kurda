@@ -16,6 +16,7 @@ import { FrameArt } from './FrameArt';
 import { ItemArt } from './ItemFilters';
 import { RarityText } from './Bundles';
 import { PricePill } from './PricePill';
+import { RisesForBubble } from '../theme/WhyBubble';
 import { CardWell, TagArt, artBox, frame, useCardFrame, wellOf } from './CardFrame';
 import { ZerValue, useZerValue } from './value';
 import { ZER, type Balances, type ShopItem } from './format';
@@ -36,6 +37,9 @@ export function priceWords(item: ShopItem, t: (key: 'shop.free') => string, loca
 
 /** An item's price in gems where it is sold for them too, or null. */
 export const gemPriceOf = (item: ShopItem): number | null => (typeof item.gewherPrice === 'number' && item.gewherPrice > 0 ? item.gewherPrice : null);
+
+/** How far a one-word name may shrink to fit the card's width. */
+const NAME_SHRINK = 0.75;
 
 /** Whether an item sits on a dear step of the price ladder, the only ones a card marks. */
 function notable(item: ShopItem): boolean {
@@ -68,6 +72,7 @@ export function ShopCard({
   const gemPrice = gemPriceOf(item);
   const gems = balances.gewher ?? 0;
   const [pressed, setPressed] = useState(false);
+  const oneWord = !/\s/.test(item.name.trim());
   // The label on the card's edge sits on the reading side, the eye in the picture's other corner.
   const mirrored = dir.row === 'row-reverse';
   // The words on the card are one label on the card itself; its prices and eye are their own buttons beside it.
@@ -92,7 +97,7 @@ export function ShopCard({
     </Pressable>
   ) : null;
   return (
-    <View style={[card, { opacity: pressed ? pressedDim : 1 }]} testID="shop-card">
+    <RisesForBubble style={[card, { opacity: pressed ? pressedDim : 1 }]} testID="shop-card">
       <Pressable
         onPress={onOpen}
         onPressIn={() => setPressed(true)}
@@ -125,7 +130,13 @@ export function ShopCard({
          direction (`free`). The item's sheet says them in full. */}
       <View style={frame.words} pointerEvents="box-none">
         <View style={styles.said} pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-          <Text style={[styles.name, dir.free, { color: colors.textPrimary }]} numberOfLines={2}>
+          {/* A one-word name may shrink a little to stay whole: broken mid-word, it no longer reads as the word. */}
+          <Text
+            style={[styles.name, dir.free, { color: colors.textPrimary }]}
+            numberOfLines={oneWord ? 1 : 2}
+            adjustsFontSizeToFit={oneWord}
+            minimumFontScale={NAME_SHRINK}
+          >
             {item.name}
           </Text>
           {item.description ? (
@@ -174,7 +185,7 @@ export function ShopCard({
           )}
         </View>
       ) : null}
-    </View>
+    </RisesForBubble>
   );
 }
 

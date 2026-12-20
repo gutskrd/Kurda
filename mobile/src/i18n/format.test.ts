@@ -6,6 +6,7 @@ import {
   formatDay,
   formatExpectedAt,
   formatNumber,
+  fromRight,
   interpolate,
   isRTL,
   plainDigits,
@@ -19,6 +20,24 @@ describe('isRTL', () => {
     expect(isRTL('ku')).toBe(false); // Kurmancî — Latin script.
     expect(isRTL('en')).toBe(false);
     expect(isRTL('fr')).toBe(false);
+  });
+});
+
+describe('fromRight', () => {
+  it('marks a right-to-left line that opens on a Latin word, so the phone lays it out from the right', () => {
+    expect(fromRight('*Hevalo*، الكردية لمن *تحبّ*')).toBe('\u200F*Hevalo*، الكردية لمن *تحبّ*');
+    expect(fromRight('XPی بەدەستهاتوو')).toBe('\u200FXPی بەدەستهاتوو');
+  });
+
+  it('leaves alone a line that opens in Arabic script, one in Latin letters only, and one already marked', () => {
+    expect(fromRight('لأعضاء Hevalo فقط')).toBe('لأعضاء Hevalo فقط');
+    expect(fromRight('Tîpa Dawî')).toBe('Tîpa Dawî');
+    expect(fromRight('\u200FHevalo تەنها')).toBe('\u200FHevalo تەنها');
+  });
+
+  it('reads past an isolated name to the first letter outside it, as the phone does', () => {
+    expect(fromRight('\u2068Hevalo+\u2069 للعائلة')).toBe('\u2068Hevalo+\u2069 للعائلة');
+    expect(fromRight('\u2068١٢\u2069 Zêr للهدايا')).toBe('\u200F\u2068١٢\u2069 Zêr للهدايا');
   });
 });
 

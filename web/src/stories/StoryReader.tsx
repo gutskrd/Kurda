@@ -24,6 +24,7 @@ import { describeError } from '../lib/api';
 import { prefersReducedMotion } from '../lib/motion';
 import { useGrowsInto } from '../lib/viewTransition';
 import { useLocale, useT } from '../i18n/I18nProvider';
+import { posName } from '../dictionary/pos';
 import type { MessageKey } from '../i18n/en';
 import { dialectName } from '../learn/map';
 import { STORIES_LIBRARY, createGame, gamePath, readerPath, setBookmark, storyError } from './api';
@@ -395,7 +396,7 @@ function KeyVocabulary({ glossary, dialect }: { glossary: readonly StoryGlossEnt
                 <span className="story-word-term" lang={lang} dir={dir}>
                   {g.term}
                 </span>
-                {g.pos && <span className="story-word-pos">{g.pos}</span>}
+                {posName(t, g.pos) && <span className="story-word-pos">{posName(t, g.pos)}</span>}
                 {g.audioUrl && <PlayWordButton url={g.audioUrl} />}
               </span>
               <span className="story-word-meaning" lang={meaning.lang} dir={meaning.lang === 'en' ? 'ltr' : undefined}>

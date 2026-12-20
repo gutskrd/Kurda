@@ -132,8 +132,8 @@ export function Cue({ text, picture, lang }: { text: string | undefined; picture
     return (
       <figure className="lesson-cue-picture">
         <PictureArt id={picture} />
-        <figcaption className="sr-only" lang={text ? mark.lang : undefined}>
-          {text ?? pictureName(picture)}
+        <figcaption className="sr-only" lang={mark.lang}>
+          {text ?? pictureName(picture, lang)}
         </figcaption>
       </figure>
     );
@@ -307,7 +307,9 @@ export function Choices({
               {mark(i, 'lesson-option-mark', 18)}
             </span>
             <PictureArt id={id} />
-            <span className="sr-only">{pictureName(id)}</span>
+            <span className="sr-only" lang={meaningText(exercise.meaningLang).lang}>
+              {pictureName(id, exercise.meaningLang)}
+            </span>
           </Tile>
         ))}
       </div>

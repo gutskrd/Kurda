@@ -251,4 +251,10 @@ describe('the pictures to choose among', () => {
     expect(await screen.findByRole('radio', { name: 'apple, Correct' })).toBeTruthy();
     expect(within(screen.getByTestId('lesson-verdict')).queryByText('apple')).toBeNull();
   });
+
+  it('are named in the language the lesson explains itself in', async () => {
+    play([{ ...picture, meaningLang: 'de' }]);
+    await screen.findByTestId('picture-choices');
+    for (const name of ['Tee', 'Apfel', 'Haus', 'Hund']) expect(screen.getByRole('radio', { name })).toBeTruthy();
+  });
 });

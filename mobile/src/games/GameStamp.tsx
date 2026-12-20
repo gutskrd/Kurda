@@ -1,6 +1,6 @@
-import { useMemo } from 'react';
+import { useContext, useMemo } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { Text } from '../theme/Text';
+import { ARABIC, ArabicScript, Text } from '../theme/Text';
 import { SvgXml } from 'react-native-svg';
 import { gameEmblemHue, stampBox, stampLook, stampShapeFor, stampSize, stampSvg, type GameEmblem } from '@kurda/shared';
 import { useFontScale } from '../a11y/useFontScale';
@@ -17,9 +17,13 @@ import { GameArt } from './GameArt';
  *
  * It is a picture, not a control: whoever shows it wraps it in the pressable and names it for screen readers.
  */
-/** A stamp's height, margin and cover size at `width`, grown for the reader's text size as the stamp itself grows. */
+/**
+ * A stamp's height, margin and cover size at `width`, grown for the reader's text size as the stamp itself grows, and
+ * for Arabic script, whose meaning lines are set larger (theme/Text).
+ */
 export function useStampSize(width: number, large = false): { height: number; pad: number; art: number } {
-  return stampSize(width, large, useFontScale({ max: TEXT_MAX }));
+  const script = useContext(ArabicScript) ? ARABIC.size : 1;
+  return stampSize(width, large, useFontScale({ max: TEXT_MAX }) * script);
 }
 
 export function GameStamp({

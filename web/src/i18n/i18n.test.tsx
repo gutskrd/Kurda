@@ -97,6 +97,14 @@ describe('the catalogues', () => {
     }
   });
 
+  /** A plus between a Latin name and Arabic script would fall before the name, so Hevalo+ is set apart. */
+  it('isolate Hevalo+ in the right-to-left languages', () => {
+    for (const code of ['ar', 'ckb'] as const) {
+      const loose = Object.entries(CATALOGUES[code]).filter(([, value]) => /(?<!\u2068)Hevalo\+/.test(String(value)));
+      expect(loose.map(([key]) => key), code).toEqual([]);
+    }
+  });
+
   /** Placeholders must match the English string, or a literal `{language}` shows up in the sentence. */
   it('keep the placeholders the English string uses', () => {
     const holes = (s: string): string[] => [...s.matchAll(/\{(\w+)\}/g)].map((m) => m[1]!).sort();

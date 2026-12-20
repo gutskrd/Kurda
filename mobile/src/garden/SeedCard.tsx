@@ -5,6 +5,7 @@ import type { TranslationKey } from '../i18n/translations';
 import { useDirection } from '../reports/direction';
 import { CardWell, artBox, frame, useCardFrame, wellOf } from '../shop/CardFrame';
 import { PricePill } from '../shop/PricePill';
+import { RisesForBubble } from '../theme/WhyBubble';
 import { Icon, type IconName } from '../theme/Icon';
 import { Text } from '../theme/Text';
 import { useTheme } from '../theme/ThemeProvider';
@@ -131,7 +132,7 @@ export function SeedCard({
     .join(', ');
 
   return (
-    <View
+    <RisesForBubble
       style={card}
       testID={locked ? `garden-locked-${key}` : `garden-shop-${key}`}
       // A closed card is one thing to a screen reader: what it is and when it opens.
@@ -168,7 +169,7 @@ export function SeedCard({
           {!locked && !keepsake && inGems && inZer !== null ? gemPrice('line') : null}
         </View>
       </View>
-    </View>
+    </RisesForBubble>
   );
 }
 
@@ -194,7 +195,8 @@ const styles = StyleSheet.create({
   closed: { opacity: 0.45 },
   name: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
   line: { fontSize: typography.sizes.text },
-  meta: { alignItems: 'center', columnGap: spacing.sm, overflow: 'hidden' },
-  fact: { alignItems: 'center', gap: 2, flexShrink: 1 },
-  factText: { flexShrink: 1, fontSize: fitted(typography.sizes.text, META_FIT), fontWeight: typography.weights.semibold, fontVariant: ['tabular-nums'] },
+  // A number cut short says nothing, so on a narrow card the second part moves under the first instead of shrinking.
+  meta: { alignItems: 'center', flexWrap: 'wrap', columnGap: spacing.sm, rowGap: 2 },
+  fact: { alignItems: 'center', gap: 2 },
+  factText: { fontSize: fitted(typography.sizes.text, META_FIT), fontWeight: typography.weights.semibold, fontVariant: ['tabular-nums'] },
 });

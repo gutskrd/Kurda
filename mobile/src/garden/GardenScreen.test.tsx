@@ -13,8 +13,10 @@ import {
   GARDEN_KINDS,
   GARDEN_MOST,
   GARDEN_PLACES_LAID,
+  GARDEN_SIDE,
   GARDEN_THEME_KINDS,
   GARDEN_TILE_PRICES,
+  LANDING_ORDER,
   POTION_CAP,
   POTION_GEWHER,
   WELL_LEVELS,
@@ -365,6 +367,55 @@ describe('the garden’s screen', () => {
       expect(client.calls.some((c) => c.path === '/me/garden/move')).toBe(false);
     } finally {
       stop();
+    }
+  });
+
+  it('sends a held thing let go over land not yet open back home, flashing that square and saying why', async () => {
+    const start = first();
+    const oak = start.things.find((x) => x.id === 'oak')!;
+    const client = fakeClient({ 'GET /me/garden': ok(answer(start)) });
+    testAuth.client = client;
+    resetSounds();
+    const heard: string[] = [];
+    const stop = onSound((f) => heard.push(f));
+    Object.defineProperty(document.documentElement, 'clientWidth', { value: 390, configurable: true });
+    Object.defineProperty(document.documentElement, 'clientHeight', { value: 844, configurable: true });
+    window.dispatchEvent(new Event('resize'));
+    try {
+      renderWithProviders(<GardenScreen onExit={() => undefined} />);
+      await screen.findByRole('button', { name: /^Berû \(Oak\)/ });
+      const layer = screen.getByTestId('garden-touch');
+      const width = parseFloat(screen.getByTestId('garden-scene').style.width);
+      const view = gardenCamera(start.level);
+      const k = width / view.width;
+      vi.spyOn(layer, 'getBoundingClientRect').mockReturnValue({ left: 0, top: 0, right: width, bottom: view.height * k, width, height: view.height * k, x: 0, y: 0, toJSON: () => ({}) });
+      const at = (u: number, v: number): { clientX: number; clientY: number } => {
+        const [x, y] = squareMiddle(u, v);
+        return { clientX: (x - view.left) * k, clientY: (y - view.top) * k };
+      };
+      // A square not yet open that the picture still shows, beside the open land.
+      const shown = (u: number, v: number): boolean => {
+        const [x, y] = squareMiddle(u, v);
+        return x > view.left && x < view.left + view.width && y > view.top && y < view.top + view.height;
+      };
+      const squares = Array.from({ length: GARDEN_SIDE * GARDEN_SIDE }, (_, i) => [i % GARDEN_SIDE, Math.floor(i / GARDEN_SIDE)] as const);
+      const closed = squares.find(([u, v]) => !isOpen(u, v, start.level) && shown(u, v))!;
+      const from = at(oak.u!, oak.v!);
+      const to = at(closed[0], closed[1]);
+      const was = screen.getByTestId('garden-thing-oak').style.left;
+      fireEvent.mouseDown(layer, { ...from, button: 0 });
+      expect(await screen.findByTestId('garden-carried', {}, { timeout: 1000 })).toBeTruthy();
+      fireEvent.mouseMove(layer, to);
+      fireEvent.mouseUp(layer, to);
+      expect(await screen.findByTestId('garden-refused')).toBeTruthy();
+      expect(screen.getByTestId('garden-note').textContent).toBe('Things stand only on your open land, the lit squares. Open more land to set them further out.');
+      expect(heard).toContain('tree-refuse');
+      await waitFor(() => expect(screen.getByTestId('garden-thing-oak').style.left).toBe(was));
+      expect(client.calls.some((c) => c.path === '/me/garden/move')).toBe(false);
+    } finally {
+      stop();
+      for (const side of ['clientWidth', 'clientHeight']) Reflect.deleteProperty(document.documentElement, side);
+      window.dispatchEvent(new Event('resize'));
     }
   });
 
@@ -938,6 +989,9 @@ describe('the seed shop’s limits', () => {
     const shop = await screen.findByTestId('garden-seed-shop');
     expect((await within(shop).findByTestId('garden-owned-tomatoes')).textContent).toBe('1/2');
     expect(within(shop).getByTestId('garden-meta-tomatoes').getAttribute('aria-label')).toMatch(/, 1 of 2 in your garden$/);
+    // On a narrow card the numbers stay whole: the line wraps rather than cutting "1/2" to "1…".
+    expect(getComputedStyle(within(shop).getByTestId('garden-owned-tomatoes')).flexShrink).not.toBe('1');
+    expect(getComputedStyle(within(shop).getByTestId('garden-meta-tomatoes')).flexWrap).toBe('wrap');
     await shelf(shop, 'trees');
     expect(within(shop).getByTestId('garden-owned-beru').textContent).toBe(`${GARDEN_MOST.beru}/${GARDEN_MOST.beru}`);
     expect(within(shop).getByTestId('garden-meta-beru').getAttribute('aria-label')).toBe(
@@ -1179,6 +1233,28 @@ describe('the places below the garden', () => {
     );
   });
 
+  it('says the garden is full in the shed, and keeps Set it down in reach with the reason, when no open square is free', async () => {
+    const start = first();
+    const filler = LANDING_ORDER.filter(([u, v]) => isOpen(u, v, start.level) && !start.things.some((x) => x.u === u && x.v === v));
+    const full: GardenState = {
+      ...start,
+      things: [
+        ...start.things,
+        ...filler.map(([u, v]) => ({ id: `f${u}${v}`, kind: 'flag' as const, u, v, growth: 0, harvests: 0, held: 0, level: 1 })),
+        { id: 'k1', kind: 'flag', u: null, v: null, growth: 0, harvests: 0, held: 0, level: 1 },
+      ],
+    };
+    testAuth.client = fakeClient({ 'GET /me/garden': ok(answer(full)) });
+    renderWithProviders(<GardenScreen onExit={() => undefined} />);
+    fireEvent.click(await screen.findByTestId('garden-open-shed'));
+    const why = 'Every open square is taken. Open more land, or put something in the shed, to make room.';
+    expect((await screen.findByTestId('garden-shed-says')).textContent).toBe(why);
+    const place = within(screen.getByTestId('garden-shed-k1')).getByRole('button', { name: 'Set it down' });
+    fireEvent.click(place);
+    expect(await within(screen.getByTestId('garden-shed-k1')).findByText(why)).toBeTruthy();
+    expect(screen.queryByText(/^Tap a square for/)).toBeNull();
+  });
+
   it('opens the seed shop from Hamo’s stall', async () => {
     testAuth.client = fakeClient({ 'GET /me/garden': ok(answer(first())) });
     renderWithProviders(<GardenScreen onExit={() => undefined} />);
@@ -1296,7 +1372,7 @@ describe('Newroz', () => {
     // The bowl is shown with what earns it, all year.
     const keepsakes = await shelf(shop, 'keepsakes');
     const bowl = within(keepsakes).getByTestId('garden-keepsake-fireBowl');
-    expect(bowl.getAttribute('aria-label')).toBe('Earned');
+    expect(bowl.getAttribute('aria-label')).toBe('To earn');
     fireEvent.click(bowl);
     expect(await within(keepsakes).findByText('Earned by finishing a lesson during Newroz.')).toBeTruthy();
   });

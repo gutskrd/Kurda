@@ -231,7 +231,8 @@ export function PromptWords({
 
 const styles = StyleSheet.create({
   words: { flexWrap: 'wrap', alignItems: 'flex-start' },
-  run: { flexWrap: 'nowrap', alignItems: 'flex-start' },
+  // On the baseline, so a full stop set smaller than the Arabic-script word before it sits on the line, not above it.
+  run: { flexWrap: 'nowrap', alignItems: 'baseline' },
   dots: { height: DOTS, marginTop: DOTS_GAP },
   ltr: { writingDirection: 'ltr' },
   rtl: { writingDirection: 'rtl', textAlign: 'right' },

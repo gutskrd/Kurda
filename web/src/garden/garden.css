@@ -50,12 +50,12 @@
   font-size: calc(var(--text) * var(--count-fit, 1));
 }
 
-/* A count that has just gone up gives a small bounce. */
+/* A count that has just gone up gives a small bounce; its name is its own, as the embers' rise below fades from nothing. */
 .garden-chip.is-rising {
-  animation: garden-rise 380ms var(--ease-bounce);
+  animation: garden-chip-bounce 380ms var(--ease-bounce);
 }
 
-@keyframes garden-rise {
+@keyframes garden-chip-bounce {
   40% {
     transform: scale(1.1);
   }
@@ -1613,8 +1613,35 @@
   flex: 1 1 140px;
 }
 
-/* On a phone the paths tray docks at the foot of the window under the picture, its tiles one row that scrolls sideways. */
-@media (max-width: 640px) {
+/*
+ * Where the window has room the paths tray stands beside the picture and stays in view, so the land and the tray's buttons
+ * are seen together; the widths leave room for the open side panel, and the picture may narrow a little to make way.
+ */
+@media (min-width: 832px) {
+  .garden-page.is-paths {
+    max-width: 920px;
+    grid-template-columns: minmax(0, 1fr) 312px;
+    align-items: start;
+    column-gap: 24px;
+  }
+  .garden-page.is-paths > * {
+    grid-column: 1 / -1;
+  }
+  .garden-page.is-paths > .garden-stage {
+    grid-column: 1;
+  }
+  .garden-page.is-paths > .garden-paths {
+    position: sticky;
+    top: calc(var(--nav-bottom) + 16px);
+    grid-column: 2;
+  }
+  .garden-page.is-paths .garden-tools {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+/* Narrower, the paths tray docks at the foot of the window under the picture, its tiles one row that scrolls sideways. */
+@media (max-width: 831px) {
   .garden-paths {
     position: sticky;
     z-index: 4;
@@ -1654,6 +1681,17 @@
     padding: 0;
     border: 0;
     background: none;
+  }
+}
+
+/* With a mouse the sideways row keeps a thin scrollbar, as a wheel alone does not move it. */
+@media (max-width: 831px) and (pointer: fine) {
+  .garden-tools {
+    scrollbar-width: thin;
+  }
+  .garden-tools::-webkit-scrollbar {
+    display: block;
+    height: 6px;
   }
 }
 

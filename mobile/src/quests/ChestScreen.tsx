@@ -261,11 +261,19 @@ function Opened({ opening, tier, size, stageWidth, ink }: { opening: ChestOpenin
           ) : null}
         </Pressable>
         <Animated.View style={[styles.words, { opacity: moment.details }]}>
-          {/* One part large; the gems and the Zêr together a size down, so both fit on one line. */}
+          {/* One part large; the gems and the Zêr together a size down, so both fit on one line. A long word for gems
+              (Edelsteine, الجواهر) shrinks the line rather than wrapping it onto the note hung beneath. */}
           <View style={[styles.reward, { flexDirection: dir.row }]} accessible accessibilityRole="header" accessibilityLabel={reward}>
             {parts.length > 0 ? (
               parts.map((part) => (
-                <Text key={part} style={[parts.length > 1 ? styles.amountPair : styles.amount, { color: ink }]} maxFontSizeMultiplier={1.3}>
+                <Text
+                  key={part}
+                  style={[parts.length > 1 ? styles.amountPair : styles.amount, { color: ink }]}
+                  maxFontSizeMultiplier={1.3}
+                  numberOfLines={1}
+                  adjustsFontSizeToFit
+                  minimumFontScale={0.6}
+                >
                   {part}
                 </Text>
               ))
@@ -380,8 +388,8 @@ const styles = StyleSheet.create({
   balance: { alignItems: 'center', gap: spacing.xs, borderRadius: radii.pill, paddingHorizontal: spacing.ms, paddingVertical: spacing.xs + 2 },
   balanceText: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold, fontVariant: ['tabular-nums'] },
   reward: { alignItems: 'center', justifyContent: 'center', flexWrap: 'wrap', columnGap: spacing.md },
-  amount: { ...display(44), textAlign: 'center', fontVariant: ['tabular-nums'] },
-  amountPair: { ...display(typography.sizes.title), textAlign: 'center', fontVariant: ['tabular-nums'] },
+  amount: { ...display(44), flexShrink: 1, textAlign: 'center', fontVariant: ['tabular-nums'] },
+  amountPair: { ...display(typography.sizes.title), flexShrink: 1, textAlign: 'center', fontVariant: ['tabular-nums'] },
   members: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold, textAlign: 'center', maxWidth: 320 },
   hung: { position: 'absolute', top: '100%', left: 0, right: 0, alignItems: 'center', gap: spacing.xs, marginTop: spacing.xs },
   potion: { alignItems: 'center', gap: spacing.sm },

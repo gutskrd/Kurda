@@ -2,7 +2,7 @@ import { useMemo, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Text } from '../../theme/Text';
 import { SvgXml } from 'react-native-svg';
-import { WORD_PICTURES, wordPictureSvg, type WordPictureId } from '@kurda/shared';
+import { WORD_PICTURES, wordPictureName, wordPictureSvg, type LessonLang, type WordPictureId } from '@kurda/shared';
 import { haptic } from '../../feedback/haptics';
 import { useI18n } from '../../i18n/I18nContext';
 import { formatNumber } from '../../i18n/format';
@@ -32,6 +32,11 @@ interface ChoiceProps {
   /** Once graded, whether an option is the right one; false for all while choosing. */
   isRight: (index: number) => boolean;
   graded: boolean;
+}
+
+interface PictureChoiceProps extends ChoiceProps {
+  /** The language the lesson explains itself in, which a screen reader names each picture in. */
+  meaningLang?: LessonLang | null;
 }
 
 /** A choice's tile state by its index, as the option cards are told. */
@@ -67,10 +72,10 @@ let grids = 0;
 
 /**
  * Pictures to choose what the bubble's word is: square cards with a number but no word, since reading the answer
- * off the card would be no question. Screen readers hear each picture's English name; a picture the app cannot draw
- * (from a newer server) shows its name instead.
+ * off the card would be no question. Screen readers hear each picture's name in the lesson's explanation language; a
+ * picture the app cannot draw (from a newer server) shows its name instead.
  */
-export function PictureChoices({ options, choice, onSelect, disabled, isRight, graded }: ChoiceProps): React.JSX.Element {
+export function PictureChoices({ options, choice, onSelect, disabled, isRight, graded, meaningLang }: PictureChoiceProps): React.JSX.Element {
   const { t, locale } = useI18n();
   const dir = useDirection();
   const pageWide = usePageWidth();
@@ -88,7 +93,7 @@ export function PictureChoices({ options, choice, onSelect, disabled, isRight, g
     <View style={[styles.grid, { flexDirection: dir.row }]} onLayout={(e) => setWidth(e.nativeEvent.layout.width)} testID="picture-choices">
       {options.map((option, i) => {
         const state = stateOf(i, { choice, isRight, graded });
-        const named = Object.prototype.hasOwnProperty.call(WORD_PICTURES, option) ? WORD_PICTURES[option as WordPictureId].en : option;
+        const named = Object.prototype.hasOwnProperty.call(WORD_PICTURES, option) ? wordPictureName(option as WordPictureId, meaningLang) : option;
         const verdict = !graded || choice !== i ? null : state === 'right' ? 'right' : 'wrong';
         return (
           <AnswerMotion key={i} verdict={verdict}>

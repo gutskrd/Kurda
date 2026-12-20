@@ -284,6 +284,8 @@ export * from './win-share.js';
 export * from './win-link.js';
 /** What a win's card says, in the sender's language. */
 export * from './win-words.js';
+/** Parts of speech, read from the short or long labels the word lists and the dictionary use. */
+export * from './parts-of-speech.js';
 export * from './tab-bar-scroll.js';
 export * from './selector-lens.js';
 /** The lesson path a course map is drawn as: the current skill, milestones, unit colours and stop places. */
@@ -1235,6 +1237,7 @@ export {
   type SongbirdPose,
   WORD_PICTURES,
   WORD_PICTURE_IDS,
+  wordPictureName,
   wordPictureSvg,
   detectiveStrangerSvg,
   detectiveSuspectSvg,

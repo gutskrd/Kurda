@@ -12,6 +12,7 @@ import { useTheme } from '../theme/ThemeProvider';
 import { EntryDetail } from './EntryDetail';
 import { kurdishWord } from './kurdishWord';
 import { useI18n } from '../i18n/I18nContext';
+import { posLead } from './pos';
 
 interface WordOfDay {
   entryId: string;
@@ -60,7 +61,7 @@ export function WordOfDayCard() {
           {word.headword}
         </Text>
         <Text style={[styles.def, { color: colors.textSecondary }]} numberOfLines={1}>
-          {word.pos ? `${word.pos} · ` : ''}
+          {posLead(t, word.pos)}
           {word.definitionEn ?? word.definitionKu ?? ''}
         </Text>
       </PressableScale>

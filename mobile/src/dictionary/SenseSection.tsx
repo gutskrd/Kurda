@@ -10,10 +10,13 @@ import { radii, spacing, typography } from '../theme/tokens';
 import { useTheme } from '../theme/ThemeProvider';
 import type { Sense } from './types';
 import { kurdishWord } from './kurdishWord';
+import { posName } from './pos';
+import { useI18n } from '../i18n/I18nContext';
 
 /** One collapsible sense. Long entries (20+ senses) start collapsed; tapping the header shows the examples. */
 export function SenseSection({ sense, startCollapsed }: { sense: Sense; startCollapsed: boolean }) {
   const { colors } = useTheme();
+  const { t } = useI18n();
   // Collapsed, the chevron points in the reading direction; the row and its indent start on the reading side too.
   const dir = useDirection();
   const flip = dir.flip;
@@ -31,7 +34,7 @@ export function SenseSection({ sense, startCollapsed }: { sense: Sense; startCol
         accessibilityRole={hasExamples ? 'button' : undefined}
         accessibilityState={hasExamples ? { expanded: open } : undefined}
       >
-        <Text style={[styles.pos, { color: colors.primary }]}>{sense.pos}</Text>
+        {posName(t, sense.pos) ? <Text style={[styles.pos, { color: colors.primary }]}>{posName(t, sense.pos)}</Text> : null}
         {/* English first when there is one, then the Kurdish; a word defined only in Kurdish (most of Wîkîferheng) shows that here. */}
         <Text style={[styles.def, dir.text, { color: colors.textPrimary }]}>
           {sense.position}. {sense.definitionEn ?? sense.definitionKu}

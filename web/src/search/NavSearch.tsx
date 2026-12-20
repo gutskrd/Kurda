@@ -3,6 +3,7 @@ import { flushSync } from 'react-dom';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../auth/AuthProvider';
 import { useLocale, useT } from '../i18n/I18nProvider';
+import { posLead } from '../dictionary/pos';
 import { useProfileModal } from '../profile/ProfileModal';
 import { useDebouncedValue } from '../dictionary/useDebouncedValue';
 import { publishedDictionary } from '../layouts/navLinks';
@@ -487,7 +488,7 @@ function OptionBody({ option, term }: { option: Option; term: string }): React.J
               <Highlighted text={choice.hit.headword} query={term} />
             </span>
             <span className="nav-search-sub">
-              {choice.hit.pos ? `${choice.hit.pos} · ` : ''}
+              {posLead(t, choice.hit.pos)}
               {choice.hit.definitionEn ?? choice.hit.definitionKu ?? ''}
             </span>
           </span>

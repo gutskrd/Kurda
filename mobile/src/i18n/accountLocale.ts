@@ -5,17 +5,23 @@
  * the incoming account brings its own language, so one person's choice never rewrites another's.
  */
 import { useEffect, useRef } from 'react';
-import { isAppLocale } from '@kurda/shared';
+import { isAppLocale, type LessonLang } from '@kurda/shared';
 import type { ApiClient } from '../api/client';
 import { useI18n } from './I18nContext';
 import type { Locale } from './translations';
+
+/** What the account says once it has taken the language: the explanations follow it unless the learner chose theirs. */
+export interface SavedAccountLocale {
+  locale: Locale;
+  lessonLang?: LessonLang | null;
+}
 
 export function useAccountLocale(
   client: ApiClient,
   accountId: string | null | undefined,
   accountLocale: string | null | undefined,
   active: boolean,
-  onSaved: (locale: Locale) => void,
+  onSaved: (saved: SavedAccountLocale) => void,
 ): void {
   const { locale, setLocale, ready, chosen } = useI18n();
   // The language last sent, so a refusal (offline, say) is not sent again until the choice changes or the app restarts.
@@ -45,8 +51,9 @@ export function useAccountLocale(
     }
     if (sent.current === locale) return;
     sent.current = locale;
-    void client.patch<{ user?: { locale?: string } }>('/me', { locale }).then((res) => {
-      if (res.ok && res.data.user?.locale === locale) onSaved(locale);
+    void client.patch<{ user?: { locale?: string; lessonLang?: LessonLang | null } }>('/me', { locale }).then((res) => {
+      const saved = res.ok ? res.data.user : undefined;
+      if (saved?.locale === locale) onSaved(saved.lessonLang === undefined ? { locale } : { locale, lessonLang: saved.lessonLang });
     });
   }, [client, accountId, accountLocale, active, ready, chosen, locale, setLocale, onSaved]);
 }
