@@ -104,7 +104,9 @@ function MessageRowView<M extends RowMessage>({
   const hold = (): void =>
     openMessageOptions(t, options, () => drawnRef.current?.measureInWindow((x, y, width, height) => setHeld({ x, y, width, height })));
   const time = place.timed && !message.pending ? timeLabel(message.createdAt, locale) : '';
-  const content = <MessageContent message={message} mine={mine} senderName={senderName} onOpenGift={onOpenGift} onReport={report} />;
+  const content = (
+    <MessageContent message={message} mine={mine} senderName={senderName} onOpenGift={onOpenGift} onReport={report} onHold={hold} a11y={messageA11y(t, options)} />
+  );
   // Rises 8 points and grows from its sender's corner, once, as it first appears; under Reduce Motion it is simply there.
   const reduce = useReducedMotion();
   const enter = useEnter(arriving && !reduce, 0, duration.base);

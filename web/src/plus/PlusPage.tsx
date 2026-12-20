@@ -23,6 +23,7 @@ import {
   type PlusPerk,
   type PlusPlan,
   type PlusPlanId,
+  dateTag,
 } from '@kurda/shared';
 import { useAuth } from '../auth/AuthProvider';
 import { isKnownAdult } from '../gifts/nudges';
@@ -131,7 +132,7 @@ export function PlusPage(): React.JSX.Element {
     : {};
   if (member && !box) perk.box = { ...perk.box, text: t('plus.use.boxNext') };
   const perks = plusPerkOrder(pitch, from).map((key) => ({ key, ...perk[key], use: use[key] }));
-  const until = membership?.until ? new Date(membership.until).toLocaleDateString(locale, { dateStyle: 'medium' }) : null;
+  const until = membership?.until ? new Date(membership.until).toLocaleDateString(dateTag(locale), { dateStyle: 'medium' }) : null;
 
   return (
     <main className="plus-page">
@@ -228,7 +229,7 @@ export function PlusPage(): React.JSX.Element {
 function GiftedTime({ gifts }: { gifts: readonly PlusGiftReceived[] }): React.JSX.Element {
   const t = useT();
   const locale = useLocale();
-  const day = (iso: string | null): string => (iso ? new Date(iso).toLocaleDateString(locale, { dateStyle: 'medium' }) : '');
+  const day = (iso: string | null): string => (iso ? new Date(iso).toLocaleDateString(dateTag(locale), { dateStyle: 'medium' }) : '');
   return (
     <section className="plus-gifted" aria-labelledby="plus-gifted-title">
       <h2 id="plus-gifted-title" className="plus-gifted-title">

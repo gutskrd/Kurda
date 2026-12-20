@@ -7,6 +7,11 @@ export const PROFILE_SECTIONS = ['posts', 'games', 'likes', 'reposts', 'saved'] 
 
 export type ProfileSection = (typeof PROFILE_SECTIONS)[number];
 
+/** The ones an owner may show to others; Saved is only ever their own, and the server holds to that as well. */
+export type ShareableSection = Exclude<ProfileSection, 'saved'>;
+export const isShareable = (s: ProfileSection): s is ShareableSection => s !== 'saved';
+export const SHAREABLE_SECTIONS = PROFILE_SECTIONS.filter(isShareable);
+
 /**
  * Which of them a profile shows. Partial: the server sends only what has been set, and an absent key means shown, so
  * read it as `!== false`.

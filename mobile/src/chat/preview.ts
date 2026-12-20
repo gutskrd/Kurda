@@ -1,11 +1,12 @@
-import type { ChatMessageKind } from '@kurda/shared';
+import { postLinkOf, type ChatMessageKind } from '@kurda/shared';
 import type { Translate } from '../api/errors';
 import type { IconName } from '../theme/Icon';
 
 /**
  * The line a conversation list shows for its last message. A gift, a game card or a one-tap thanks has no words of its
  * own; the API sends a stand-in in `lastMessage` for older builds and the kind in `lastKind`, so the phone writes its
- * own line in the reader's language. Text is shown as is.
+ * own line in the reader's language. A shared post reads as the words sent with it and "Post", never its bare
+ * address; other text is shown as is.
  */
 export function messagePreview(convo: { lastMessage: string; lastKind?: ChatMessageKind }, t: Translate): string {
   switch (convo.lastKind) {
@@ -16,8 +17,12 @@ export function messagePreview(convo: { lastMessage: string; lastKind?: ChatMess
     // a one-tap thanks says what it was, never its stored stand-in text
     case 'thanks':
       return t('chat.preview.thanks');
-    default:
-      return convo.lastMessage;
+    default: {
+      const post = postLinkOf(convo.lastMessage);
+      if (!post) return convo.lastMessage;
+      const rest = post.rest.replace(/\s+/g, ' ');
+      return rest ? `${rest} · ${t('chat.preview.post')}` : t('chat.preview.post');
+    }
   }
 }
 

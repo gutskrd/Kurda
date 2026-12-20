@@ -32,12 +32,18 @@ export function useTypingSignal(send: () => void): () => void {
 }
 
 /** Names currently typing, each dropped once its ping goes stale. One timer sweeps the map rather than a timeout per person. */
-export function useTypingWatch(): { typing: string[]; note: (name: string) => void } {
+export function useTypingWatch(): { typing: string[]; note: (name: string) => void; clear: (name: string) => void } {
   const seen = useRef<Map<string, number>>(new Map());
   const [typing, setTyping] = useState<string[]>([]);
 
   const note = useCallback((name: string) => {
     seen.current.set(name, Date.now());
+    setTyping([...seen.current.keys()]);
+  }, []);
+
+  // Their message has landed, so the dots go at once rather than when the ping runs out.
+  const clear = useCallback((name: string) => {
+    if (!seen.current.delete(name)) return;
     setTyping([...seen.current.keys()]);
   }, []);
 
@@ -56,7 +62,7 @@ export function useTypingWatch(): { typing: string[]; note: (name: string) => vo
     return () => clearInterval(t);
   }, []);
 
-  return { typing, note };
+  return { typing, note, clear };
 }
 
 /**

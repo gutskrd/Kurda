@@ -10,6 +10,7 @@ import {
   type GiftSpendLimitView,
   type SpendLimit,
   type SpendLimitPeriod,
+  dateTag,
 } from '@kurda/shared';
 import { useAuth } from '../auth/AuthProvider';
 import { Button } from '../components/Button';
@@ -55,7 +56,7 @@ export function GiftLimitSetting(): React.JSX.Element {
   const [error, setError] = useState<ApiError | string | null>(null);
   const [saved, setSaved] = useState<string | null>(null);
   const fmt = (n: number): string => n.toLocaleString(locale);
-  const when = (iso: string): string => new Date(iso).toLocaleString(locale, { dateStyle: 'medium', timeStyle: 'short' });
+  const when = (iso: string): string => new Date(iso).toLocaleString(dateTag(locale), { dateStyle: 'medium', timeStyle: 'short' });
 
   // the form shows the limit asked for: one waiting its day if there is one, else the one in force
   const take = (next: GiftSpendLimitView): void => {

@@ -7,6 +7,7 @@ import type { Translate } from '../api/errors';
 import { MONTH_KEYS } from '../auth/birthMonth';
 import type { Locale } from '../i18n/translations';
 import type { TeenDay } from './api';
+import { dateTag } from '../i18n/format';
 
 /** A wall-clock 'HH:MM' as the reader's language writes a time ("21:00", "9:00 PM"). */
 export function formatClock(time: string, locale: Locale): string {
@@ -14,7 +15,7 @@ export function formatClock(time: string, locale: Locale): string {
   const at = new Date(Date.UTC(2000, 0, 1, h, m));
   const options: Intl.DateTimeFormatOptions = { hour: 'numeric', minute: '2-digit', timeZone: 'UTC' };
   try {
-    return new Intl.DateTimeFormat(locale, options).format(at);
+    return new Intl.DateTimeFormat(dateTag(locale), options).format(at);
   } catch {
     return new Intl.DateTimeFormat(undefined, options).format(at);
   }
@@ -41,7 +42,7 @@ export function namesDates(locale: Locale): boolean {
 export function formatDate(iso: string, locale: Locale, t: Translate): string {
   const at = new Date(iso);
   if (Number.isNaN(at.getTime())) return iso.slice(0, 10);
-  if (namesDates(locale)) return new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'long', year: 'numeric' }).format(at);
+  if (namesDates(locale)) return new Intl.DateTimeFormat(dateTag(locale), { day: 'numeric', month: 'long', year: 'numeric' }).format(at);
   return `${at.getDate()} ${t(MONTH_KEYS[at.getMonth()]!)} ${at.getFullYear()}`;
 }
 
@@ -81,7 +82,7 @@ export function weekdayOf(day: string, locale: Locale, width: 'narrow' | 'short'
   const at = new Date(Date.UTC(y, m - 1, d, 12));
   const options: Intl.DateTimeFormatOptions = { weekday: width, timeZone: 'UTC' };
   try {
-    return new Intl.DateTimeFormat(locale, options).format(at);
+    return new Intl.DateTimeFormat(dateTag(locale), options).format(at);
   } catch {
     return new Intl.DateTimeFormat(undefined, options).format(at);
   }

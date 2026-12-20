@@ -12,6 +12,7 @@ import {
   type CounterNoticeRequest,
   type MyCopyrightNotice,
   type MyCopyrightNoticesPage,
+  dateTag,
 } from '@kurda/shared';
 import { useAuth } from '../auth/AuthProvider';
 import { useApiGet } from '../lib/useApi';
@@ -81,7 +82,7 @@ function MyNotices(): React.JSX.Element {
   const notices = data?.notices ?? [];
   if (notices.length === 0) return <p className="muted">{t('copyright.counter.none')}</p>;
 
-  const day = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString(locale, { dateStyle: 'medium' }) : '');
+  const day = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString(dateTag(locale), { dateStyle: 'medium' }) : '');
 
   return (
     <>
@@ -256,7 +257,7 @@ function CounterForm({
         <p className="cr-receipt-title">{t('copyright.counter.sentTitle')}</p>
         <p className="muted">
           {t('copyright.counter.sentBody', {
-            date: new Date(receipt.restoreNotBefore).toLocaleDateString(locale, { dateStyle: 'long' }),
+            date: new Date(receipt.restoreNotBefore).toLocaleDateString(dateTag(locale), { dateStyle: 'long' }),
           })}
         </p>
         <Button variant="secondary" onClick={() => onSent(receipt)}>

@@ -27,6 +27,7 @@ import { showNotice } from '../theme/notice';
 import { keepReplyRule, useReplyRule } from '../feed/postAnswers';
 import { updateWrittenPost } from './api';
 import { ReplyRuleSheet } from './ReplyRule';
+import { linkShare } from '../share/linkShare';
 
 /**
  * The pieces of a written post's own page: its pictures as the grid takes them, the "Source / credit" line, and the
@@ -166,7 +167,7 @@ export function usePostMenu(
     if (!user) return link.length > 0 ? link : undefined;
     if (!mine) {
       const shareOut: SheetAction[] = href
-        ? [{ label: t('share.shareOut'), symbol: 'square.and.arrow.up', onPress: () => void Share.share({ message: postUrl({ href }), url: postUrl({ href }) }).catch(() => undefined) }]
+        ? [{ label: t('share.shareOut'), symbol: 'square.and.arrow.up', onPress: () => void Share.share(linkShare(postUrl({ href }))).catch(() => undefined) }]
         : [];
       if (isGuest) return link.length + shareOut.length > 0 ? [...link, ...shareOut] : undefined;
       const name = post.authorName;

@@ -37,6 +37,7 @@ import type { LevelInfo } from '../profile/types';
 import type { ProfileSections } from '../profile/sections';
 import { ReportSheet } from '../reports/ReportSheet';
 import { useBlock } from './blocks';
+import { useRealtimeListener } from '../realtime/RealtimeProvider';
 import { useI18n } from '../i18n/I18nContext';
 import { formatCompact, formatNumber } from '../i18n/format';
 import { PlayWithButton } from '../play/PlayWithButton';
@@ -142,6 +143,10 @@ export function PublicProfileScreen({ userId, onExit }: { userId: string; onExit
   }, [client, userId]);
 
   useFocusEffect(useCallback(() => load(), [load]));
+  // They accepted, declined or withdrew while this page was open: the server pings, and the button follows at once.
+  useRealtimeListener((event) => {
+    if (event.type === 'friends_changed') load();
+  });
 
   /*
    * Asking, accepting, withdrawing and, once confirmed, unfriending show at once and are sent after, the last tap
@@ -210,9 +215,9 @@ export function PublicProfileScreen({ userId, onExit }: { userId: string; onExit
         return;
       }
       const name = profile?.displayName ?? profile?.username ?? '';
-      Alert.alert(t(undo.label), t(undo.prompt, { name }), [
+      Alert.alert(t(undo.ask, { name }), undefined, [
         { text: t('common.cancel'), style: 'cancel' },
-        { text: t(undo.label), style: 'destructive', onPress: () => perform(status) },
+        { text: t(undo.confirm), style: 'destructive', onPress: () => perform(status) },
       ]);
     },
     [perform, profile, t],

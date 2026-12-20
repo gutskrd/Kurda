@@ -72,8 +72,8 @@ describe('isUndo', () => {
 
 describe('undoAction', () => {
   it('asks about the thing being undone, and only for those', () => {
-    expect(undoAction('pending_out')).toEqual({ label: 'friends.cancel', prompt: 'friends.cancelRequest' });
-    expect(undoAction('friends')).toEqual({ label: 'friends.remove', prompt: 'friends.removeWho' });
+    expect(undoAction('pending_out')).toEqual({ label: 'friends.cancel', ask: 'friends.cancelAsk', confirm: 'groups.standing.withdraw' });
+    expect(undoAction('friends')).toEqual({ label: 'friends.remove', ask: 'friends.removeAsk', confirm: 'friends.remove' });
     expect(undoAction('none')).toBeNull();
     expect(undoAction('pending_in')).toBeNull();
     expect(undoAction('blocked')).toBeNull();
@@ -84,7 +84,7 @@ describe('undoAction', () => {
     for (const status of ['pending_out', 'friends'] as const) {
       const undo = undoAction(status)!;
       for (const loc of LOCALES) {
-        for (const key of [undo.label, undo.prompt]) {
+        for (const key of [undo.label, undo.ask, undo.confirm]) {
           expect(TRANSLATIONS[loc][key], `${loc} ${key}`).toBeTruthy();
         }
       }
@@ -92,14 +92,15 @@ describe('undoAction', () => {
   });
 
   /*
-   * The prompt has to say who: a translation that dropped `{name}` would turn "Remove Dilan as a friend" into a bare
-   * "Remove", the same word as the button.
+   * The question has to say who, and its yes must not read like the way out: a request's own button is "Cancel", which
+   * beside the alert's Cancel would leave two buttons with the same word.
    */
-  it('asks about a named person in every language', () => {
+  it('asks about a named person in every language, with a yes that differs from Cancel', () => {
     for (const status of ['pending_out', 'friends'] as const) {
-      const { prompt } = undoAction(status)!;
+      const { ask, confirm } = undoAction(status)!;
       for (const loc of LOCALES) {
-        expect(TRANSLATIONS[loc][prompt], `${loc} ${prompt}`).toContain('{name}');
+        expect(TRANSLATIONS[loc][ask], `${loc} ${ask}`).toContain('{name}');
+        expect(TRANSLATIONS[loc][confirm], `${loc} ${confirm}`).not.toBe(TRANSLATIONS[loc]['common.cancel']);
       }
     }
   });

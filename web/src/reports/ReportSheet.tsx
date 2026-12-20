@@ -107,8 +107,14 @@ function ReportFlow({ onClose, target, name, block, leaveGroup, onBlocked, onBlo
   const [error, setError] = useState<string | null>(null);
   const [receipt, setReceipt] = useState<ReportReceipt | null>(null);
   const [blocked, setBlocked] = useState(false);
+  // Block asks first, as the profile menu does: it hides them from you at once, so it is never one stray click.
+  const [askBlock, setAskBlock] = useState(false);
   const [left, setLeft] = useState(false);
   const headingRef = useRef<HTMLHeadingElement>(null);
+  const keepRef = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (askBlock) keepRef.current?.focus();
+  }, [askBlock]);
 
   // Each later step moves focus to its heading; on the first, the dialog itself has focus.
   const first = useRef(true);
@@ -154,6 +160,7 @@ function ReportFlow({ onClose, target, name, block, leaveGroup, onBlocked, onBlo
   function doBlock(): void {
     if (!block || blocked) return;
     setError(null);
+    setAskBlock(false);
     setBlocked(true);
     onBlocked?.();
     void sendBlock(
@@ -310,9 +317,22 @@ function ReportFlow({ onClose, target, name, block, leaveGroup, onBlocked, onBlo
                   <p className="msg msg-success" role="status">
                     {t('report.done.blocked', { name: block.name })}
                   </p>
+                ) : askBlock ? (
+                  <div className="report-also-row" role="group" aria-labelledby="report-block-ask">
+                    <strong id="report-block-ask">{t('moderation.blockWhoTitle', { name: block.name })}</strong>
+                    <span className="report-also-note">{t('moderation.blockNote')}</span>
+                    <div className="report-also-actions">
+                      <button ref={keepRef} type="button" className="btn btn-secondary report-also-btn" onClick={() => setAskBlock(false)}>
+                        {t('common.cancel')}
+                      </button>
+                      <button type="button" className="btn user-menu-danger report-also-btn" onClick={doBlock}>
+                        {t('friends.block')}
+                      </button>
+                    </div>
+                  </div>
                 ) : (
                   <div className="report-also-row">
-                    <button type="button" className="btn btn-secondary report-also-btn" onClick={doBlock}>
+                    <button type="button" className="btn btn-secondary report-also-btn" onClick={() => setAskBlock(true)}>
                       {t('report.done.block', { name: block.name })}
                     </button>
                     <span className="report-also-note">{t('report.done.blockNote')}</span>

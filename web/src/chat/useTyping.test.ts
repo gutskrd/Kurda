@@ -73,6 +73,16 @@ describe('useTypingWatch', () => {
     expect(result.current.typing).toEqual(['zana']);
   });
 
+  it('drops a name at once when their message lands, and leaves the others', () => {
+    const { result } = renderHook(() => useTypingWatch());
+    act(() => {
+      result.current.note('zana');
+      result.current.note('rojîn');
+    });
+    act(() => result.current.clear('zana'));
+    expect(result.current.typing).toEqual(['rojîn']);
+  });
+
   it('tracks several people at once and expires them independently', () => {
     const { result } = renderHook(() => useTypingWatch());
     act(() => result.current.note('zana'));

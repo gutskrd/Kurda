@@ -40,6 +40,7 @@ import { loadAuthors, unknownAuthor, type Author } from '../social/authors.js';
 import { writtenForSql } from '../users/age.js';
 import { notBlockedSql } from '../friends/blocked.js';
 import { quoteProblem, writePoll, type QuoteProblem } from './answers.js';
+import { readableCommentCounts } from '../social/comment-counts.js';
 
 // Re-exported so callers importing from here get the one shared loader.
 export { loadAuthors, unknownAuthor, type Author };
@@ -446,7 +447,7 @@ export class LibraryService {
        ORDER BY ${order} LIMIT $${params.length - 1} OFFSET $${params.length}`,
       params,
     );
-    return this.hydrate(res.rows);
+    return this.hydrate(res.rows, { viewerId: filters.viewerId ?? null });
   }
 
   /** Your own unpublished server drafts, most recently touched first, so older apps' drafts can be finished. */
@@ -481,7 +482,7 @@ export class LibraryService {
        RETURNING *`,
       [id, viewerId],
     );
-    return (await this.hydrate(res.rows))[0] ?? null;
+    return (await this.hydrate(res.rows, { viewerId }))[0] ?? null;
   }
 
   /** A post as it stands, draft or published, for deciding what an edit needs: no view counted and no reader rules. */
@@ -612,12 +613,16 @@ export class LibraryService {
     });
   }
 
-  /** Rows to posts, with their pictures in one extra query. */
-  private async hydrate(rows: Row[]): Promise<LibraryPost[]> {
+  /** Rows to posts, with their pictures in one extra query; for a `reader`, the comments counted are those they can open. */
+  private async hydrate(rows: Row[], reader?: { viewerId: string | null }): Promise<LibraryPost[]> {
     if (rows.length === 0) return [];
     const ids = rows.map((r) => r.id);
-    const [media, polls] = await Promise.all([this.mediaFor(this.pool, ids), pollChoicesFor(this.pool, ids)]);
-    return rows.map((r) => toPost(r, media, polls));
+    const [media, polls, comments] = await Promise.all([
+      this.mediaFor(this.pool, ids),
+      pollChoicesFor(this.pool, ids),
+      reader ? readableCommentCounts(this.pool, 'library', rows.map((r) => ({ id: r.id, stored: r.comment_count })), reader.viewerId) : null,
+    ]);
+    return rows.map((r) => toPost({ ...r, comment_count: comments?.get(r.id) ?? r.comment_count }, media, polls));
   }
 
   /** The pictures of these posts, by post, in order, each with where it stands. */

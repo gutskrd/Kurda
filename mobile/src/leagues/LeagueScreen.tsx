@@ -22,7 +22,7 @@ import { useTheme } from '../theme/ThemeProvider';
 import { ScreenHeader } from '../navigation/ScreenHeader';
 import { Avatar } from '../profile/Avatar';
 import { useI18n } from '../i18n/I18nContext';
-import { formatCompact, formatNumber } from '../i18n/format';
+import { formatCompact, formatNumber, dateTag } from '../i18n/format';
 import { LeagueEmblem } from '../ranks/art';
 import { getLeague } from '../ranks/api';
 import { leagueTint } from '../ranks/tint';
@@ -630,7 +630,7 @@ function WeekBars({ weeks, goal, tint }: { weeks: LeagueWeekXp[]; goal: number; 
       <View style={styles.barLabels}>
         {weeks.map((w, i) => (
           <Text key={w.weekKey} style={[styles.barLabel, { color: colors.textSecondary }]} numberOfLines={1}>
-            {i === weeks.length - 1 ? t('leagues.personal.now') : new Date(`${w.weekKey}T00:00:00Z`).toLocaleDateString(locale, { day: 'numeric', month: 'short' })}
+            {i === weeks.length - 1 ? t('leagues.personal.now') : new Date(`${w.weekKey}T00:00:00Z`).toLocaleDateString(dateTag(locale), { day: 'numeric', month: 'short' })}
           </Text>
         ))}
       </View>

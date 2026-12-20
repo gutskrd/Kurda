@@ -8,6 +8,7 @@ import { useAuth } from '../auth/AuthContext';
 import { useCanBuy } from '../checkout/CheckoutProvider';
 import type { Locale, TranslationKey } from '../i18n/translations';
 import { PLUS_PAGE_OPEN } from '../plus/open';
+import { dateTag } from '../i18n/format';
 
 type Translate = (key: TranslationKey, vars?: Record<string, string | number>) => string;
 
@@ -69,7 +70,7 @@ export function refusalWords(code: string | undefined): TranslationKey {
 /** A date in the reader's language, or the device's own where it has no data for theirs. */
 function dated(iso: string, locale: Locale, options: Intl.DateTimeFormatOptions): string {
   try {
-    return new Intl.DateTimeFormat(locale, options).format(new Date(iso));
+    return new Intl.DateTimeFormat(dateTag(locale), options).format(new Date(iso));
   } catch {
     return new Intl.DateTimeFormat(undefined, options).format(new Date(iso));
   }

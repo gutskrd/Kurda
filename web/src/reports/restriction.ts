@@ -1,4 +1,4 @@
-import { ACCOUNT_HELD, type MutedErrorDetails, type SuspendedErrorDetails } from '@kurda/shared';
+import { ACCOUNT_HELD, type MutedErrorDetails, type SuspendedErrorDetails, dateTag } from '@kurda/shared';
 import type { ApiError } from '../lib/types';
 import type { Translate } from '../i18n/I18nProvider';
 
@@ -79,7 +79,7 @@ export function formatUntil(iso: string, locale: string, now: Date = new Date())
     ...(when.getFullYear() === now.getFullYear() ? {} : { year: 'numeric' }),
   };
   try {
-    return when.toLocaleString(locale, options);
+    return when.toLocaleString(dateTag(locale), options);
   } catch {
     // A locale the browser has no data for (Kurdish in some) falls back to the browser's own.
     return when.toLocaleString(undefined, options);
@@ -95,7 +95,7 @@ export function formatDay(iso: string, locale: string, now: Date = new Date()): 
     ...(when.getFullYear() === now.getFullYear() ? {} : { year: 'numeric' }),
   };
   try {
-    return when.toLocaleDateString(locale, options);
+    return when.toLocaleDateString(dateTag(locale), options);
   } catch {
     return when.toLocaleDateString(undefined, options);
   }

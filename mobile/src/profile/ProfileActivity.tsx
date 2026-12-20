@@ -14,7 +14,7 @@ import { PictureStickerLayer, aspectOf } from '../letters/StickerArt';
 import { stickersOn } from '../letters/stickerKit';
 import { GameArt } from '../games/GameArt';
 import { useI18n } from '../i18n/I18nContext';
-import { formatCompact } from '../i18n/format';
+import { formatCompact, dateTag } from '../i18n/format';
 import type { RootNavigation } from '../navigation/rootStack';
 import { useDirection } from '../reports/direction';
 import { timing } from '../theme/animate';
@@ -26,7 +26,7 @@ import { Pressable } from '../theme/Pressable';
 import { Skeleton, SkeletonText } from '../theme/Skeleton';
 import { useTheme } from '../theme/ThemeProvider';
 import { radii, spacing, typography } from '../theme/tokens';
-import { PROFILE_SECTIONS, type ProfileSection, type ProfileSections } from './sections';
+import { PROFILE_SECTIONS, isShareable, type ProfileSection, type ProfileSections } from './sections';
 
 /** How many tiles a page brings. */
 const PAGE = 12;
@@ -111,7 +111,7 @@ export function useProfileActivity({
   reload?: number;
 }): ProfileActivityState {
   const { client } = useAuth();
-  const shown = userId && (own || sections) ? PROFILE_SECTIONS.filter((key) => own || sections?.[key] !== false) : [];
+  const shown = userId && (own || sections) ? PROFILE_SECTIONS.filter((key) => own || (isShareable(key) && sections?.[key] !== false)) : [];
   const [section, setSection] = useState<ProfileSection | null>(null);
   // Recomputed rather than stored, so a tab that disappears is replaced instead of leaving an empty grid.
   const active = section && shown.includes(section) ? section : (shown[0] ?? null);
@@ -441,7 +441,7 @@ function when(iso: string, locale: string): string {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return '';
   const sameYear = d.getFullYear() === new Date().getFullYear();
-  return d.toLocaleDateString(locale, { day: 'numeric', month: 'short', ...(sameYear ? {} : { year: 'numeric' }) });
+  return d.toLocaleDateString(dateTag(locale), { day: 'numeric', month: 'short', ...(sameYear ? {} : { year: 'numeric' }) });
 }
 
 const styles = StyleSheet.create({

@@ -4,6 +4,7 @@ import type { Translate } from '../api/errors';
 import type { IconName } from '../theme/Icon';
 import { socialDeepLink, str, type SocialDeepLink } from '../reports/deepLinks';
 import { pictureReviewLink, pictureReviewOf, type PictureReviewLink } from '../pictures/review';
+import { dateTag } from '../i18n/format';
 
 export interface InboxItem {
   id: string;
@@ -212,7 +213,7 @@ export function noticeTime(iso: string, t: Translate, locale: string, now: numbe
   const days = Math.floor(hours / 24);
   if (days < 7) return t('time.daysAgo', { count: days });
   try {
-    return new Date(at).toLocaleDateString(locale, { day: 'numeric', month: 'short' });
+    return new Date(at).toLocaleDateString(dateTag(locale), { day: 'numeric', month: 'short' });
   } catch {
     // A locale the runtime does not know falls back to the device's own.
     return new Date(at).toLocaleDateString();
@@ -228,7 +229,7 @@ export function noticeWhen(iso: string, group: NoticeGroup, t: Translate, locale
   if (Number.isNaN(at)) return t('time.aWhileAgo');
   if (group === 'earlier') {
     try {
-      return new Date(at).toLocaleDateString(locale, { day: 'numeric', month: 'short' });
+      return new Date(at).toLocaleDateString(dateTag(locale), { day: 'numeric', month: 'short' });
     } catch {
       // A locale the runtime does not know falls back to the device's own.
       return new Date(at).toLocaleDateString();

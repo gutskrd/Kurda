@@ -10,6 +10,7 @@ import {
   type LeagueTier,
   type LeagueView,
   type LeagueWeekResult,
+  dateTag,
 } from '@kurda/shared';
 import { useAuth } from '../auth/AuthProvider';
 import { Button, LinkButton } from '../components/Button';
@@ -115,7 +116,7 @@ export function weekLeft(t: Translate, endsAt: string, locale: string, now: numb
 export function weekEnds(endsAt: string, locale: string): string {
   const d = new Date(endsAt);
   if (Number.isNaN(d.getTime())) return '';
-  return d.toLocaleString(locale, { weekday: 'short', hour: '2-digit', minute: '2-digit' });
+  return d.toLocaleString(dateTag(locale), { weekday: 'short', hour: '2-digit', minute: '2-digit' });
 }
 
 /** The league's name, what it means, and how many days the week has left. */

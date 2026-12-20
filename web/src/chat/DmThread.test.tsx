@@ -38,13 +38,14 @@ function stub(): void {
   );
 }
 
-/** Report Rojda's message from its ⋯, block her on the done screen, and close the sheet. */
+/** Report Rojda's message from its ⋯, block her on the done screen (and say yes), and close the sheet. */
 async function reportAndBlock(): Promise<void> {
   await userEvent.click(await screen.findByRole('button', { name: 'More about Rojda’s message' }));
   await userEvent.click(screen.getByRole('menuitem', { name: 'Report' }));
   await userEvent.click(screen.getByRole('button', { name: /Bullying or harassment/ }));
   await userEvent.click(screen.getByRole('button', { name: 'Send report' }));
   await userEvent.click(await screen.findByRole('button', { name: 'Block Rojda' }));
+  await userEvent.click(screen.getByRole('button', { name: 'Block' }));
   expect(await screen.findByText('Rojda is blocked.')).toBeInTheDocument();
 }
 

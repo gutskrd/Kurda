@@ -69,7 +69,8 @@ describe('the sections your profile shows', () => {
   it('is one switch to a screen reader for each section, in the state the server keeps', async () => {
     open();
     await screen.findByRole('switch', { name: 'Posts' });
-    expect(screen.getAllByRole('switch')).toHaveLength(5);
+    // Saved is never shown to others, so it has no switch.
+    expect(screen.getAllByRole('switch').map((s) => s.getAttribute('aria-label'))).toEqual(['Posts', 'Games', 'Likes', 'Reposts']);
     expect(screen.getByRole('switch', { name: 'Likes' }).getAttribute('aria-checked')).toBe('false');
   });
 });

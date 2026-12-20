@@ -1,10 +1,10 @@
-import { giftQuantity, isPlayGame, type ChatGameRef, type ChatMessageKind, type ChatThanksRef, type GiftCard } from '@kurda/shared';
+import { giftQuantity, isPlayGame, postLinkOf, type ChatGameRef, type ChatMessageKind, type ChatThanksRef, type GiftCard } from '@kurda/shared';
 import { INVITE_NAME_KEY, hasRetiredInvite, inviteLinkPattern, parseInvite, withoutRetiredInvites } from '../lib/gameInvites';
 import type { Translate } from '../i18n/I18nProvider';
 
 /**
  * A message in one line, for the conversation list and arrival banners alike. Game invite links become the game's
- * name, keeping the sender's words. Gifts read "Gift", or the item with its count once unwrapped ("3 × Gul"), and game
+ * name, keeping the sender's words, and a shared post's link becomes "Post". Gifts read "Gift", or the item with its count once unwrapped ("3 × Gul"), and game
  * cards read the game's name (shared `ChatMessageKind`). Pass the message or its text. The text has no emoji, since
  * rows draw the icon (chat/PreviewIcon.tsx).
  */
@@ -39,7 +39,12 @@ export function messagePreview(message: Previewable | string, t: Translate): str
     const rest = collapse(withoutRetiredInvites(body));
     return rest ? `${rest} · ${t('chat.preview.game')}` : t('chat.preview.game');
   }
-  if (!invite) return collapse(body);
+  if (!invite) {
+    const post = postLinkOf(body);
+    if (!post) return collapse(body);
+    const words = collapse(post.rest);
+    return words ? `${words} · ${t('chat.preview.post')}` : t('chat.preview.post');
+  }
 
   // a row of text, so it says what the thing is rather than drawing a picture
   const label = t('games.invite.preview', { game: t(INVITE_NAME_KEY[invite.type]) });

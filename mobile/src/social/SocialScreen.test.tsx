@@ -102,6 +102,9 @@ describe('Friends', () => {
       'DELETE /friends/requests/u9': () => new Promise((resolve) => (answer = resolve)),
     });
     fireEvent.click(await screen.findByRole('button', { name: 'Cancel your request to baran' }));
+    // A question with a yes that is not a second Cancel.
+    expect(confirm.mock.calls[0]?.[0]).toBe('Withdraw your request to baran?');
+    expect((confirm.mock.calls[0]?.[2] ?? []).map((b) => b.text)).toEqual(['Cancel', 'Withdraw request']);
     expect(screen.queryByRole('button', { name: 'Cancel your request to baran' })).toBeNull();
     // Still there on the server, and read again after the refusal.
     outgoing = [{ userId: 'u9', username: 'baran', displayName: null }];

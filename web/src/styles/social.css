@@ -306,6 +306,12 @@
 .report-also-btn {
   min-height: 44px;
 }
+.report-also-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 4px;
+}
 .report-also-note {
   font-size: var(--text);
   color: var(--ink-3);

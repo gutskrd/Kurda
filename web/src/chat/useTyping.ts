@@ -26,12 +26,18 @@ export function useTypingSignal(send: () => void): () => void {
 }
 
 /** Names currently typing, dropped when their ping goes stale; `note(name)` records a ping, and one timer sweeps all. */
-export function useTypingWatch(): { typing: string[]; note: (name: string) => void } {
+export function useTypingWatch(): { typing: string[]; note: (name: string) => void; clear: (name: string) => void } {
   const seen = useRef<Map<string, number>>(new Map());
   const [typing, setTyping] = useState<string[]>([]);
 
   const note = useCallback((name: string) => {
     seen.current.set(name, Date.now());
+    setTyping([...seen.current.keys()]);
+  }, []);
+
+  // Their message has landed, so the dots go at once rather than when the ping runs out.
+  const clear = useCallback((name: string) => {
+    if (!seen.current.delete(name)) return;
     setTyping([...seen.current.keys()]);
   }, []);
 
@@ -50,7 +56,7 @@ export function useTypingWatch(): { typing: string[]; note: (name: string) => vo
     return () => clearInterval(t);
   }, []);
 
-  return { typing, note };
+  return { typing, note, clear };
 }
 
 /** The typing line for one, two or more people, each a whole catalogue sentence so it translates naturally. */

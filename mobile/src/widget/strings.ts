@@ -1,4 +1,4 @@
-import { interpolate } from '../i18n/format';
+import { interpolate, dateTag } from '../i18n/format';
 import WIDGET_STRINGS from './widget-strings.json';
 
 /**
@@ -29,7 +29,7 @@ export function widgetDate(iso: string, locale: string, now: Date = new Date()):
   if (Number.isNaN(at.getTime())) return '';
   const options: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'short', ...(at.getFullYear() === now.getFullYear() ? {} : { year: 'numeric' }) };
   try {
-    return new Intl.DateTimeFormat(locale, options).format(at);
+    return new Intl.DateTimeFormat(dateTag(locale), options).format(at);
   } catch {
     // A language the phone has no dates for falls back to the phone's own.
     return new Intl.DateTimeFormat(undefined, options).format(at);

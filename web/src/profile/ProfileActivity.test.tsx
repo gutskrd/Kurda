@@ -149,15 +149,24 @@ describe('ProfileActivity', () => {
     expect(screen.getByRole('tab', { name: 'Posts' }).querySelector('.pg-tab-lock')).toBeNull();
   });
 
-  it('offers exactly five sections as icons named for a screen reader: posts, games, likes, reposts, saved', async () => {
+  it('offers exactly five sections on your own profile as icons named for a screen reader: posts, games, likes, reposts, saved', async () => {
     const { fetch } = activityFetch({ posts: [] });
     vi.stubGlobal('fetch', fetch);
-    renderApp(<ProfileActivity userId="u1" sections={ALL} />);
+    renderApp(<ProfileActivity userId="u1" sections={ALL} own />);
 
     // Stories, poems and Dîmen share the Posts tab, as on the community wall.
     const tabs = await screen.findAllByRole('tab');
     expect(tabs.map((t) => t.getAttribute('aria-label'))).toEqual(['Posts', 'Games', 'Likes', 'Reposts', 'Saved']);
     expect(tabs.every((t) => t.textContent === '')).toBe(true);
+  });
+
+  it('never shows someone else’s Saved, even when an older answer says it is shown', async () => {
+    const { fetch } = activityFetch({ posts: [] });
+    vi.stubGlobal('fetch', fetch);
+    renderApp(<ProfileActivity userId="u1" sections={ALL} />);
+
+    const tabs = await screen.findAllByRole('tab');
+    expect(tabs.map((t) => t.getAttribute('aria-label'))).toEqual(['Posts', 'Games', 'Likes', 'Reposts']);
   });
 
   it('draws a post with a picture as the picture, filling its tile, with how often it was seen, shortened', async () => {

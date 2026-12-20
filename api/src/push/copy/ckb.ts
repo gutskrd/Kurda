@@ -134,7 +134,7 @@ export const ckb: PushLanguage = {
     heval: 'هاوڕێ',
     diyari: 'دیاری',
     mevandar: 'میواندار',
-    name: 'نامە',
+    name: 'وتووێژ',
     dilgerm: 'دڵگەرم',
     newroz: 'ئاگری نەورۆز',
     'roja-ziman': 'ڕۆژی زمانی کوردی',

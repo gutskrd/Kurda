@@ -11,6 +11,7 @@ import { Icon } from '../theme/Icon';
 import { radii, spacing, typography } from '../theme/tokens';
 import { MIN_TOUCH_TARGET } from '../a11y/a11y';
 import { HIDDEN, LetterOnPaper } from './PaperSheet';
+import { dateTag } from '../i18n/format';
 
 /**
  * Pieces the letters screens share, matching web/src/letters/LetterParts.tsx: a pen pal's bird as their picture,
@@ -74,7 +75,7 @@ export function LetterSheet({
   let when = '';
   try {
     // The hour as a chat shows it, without a leading zero where the language uses none.
-    when = new Date(letter.sentAt).toLocaleString(locale, { day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit' });
+    when = new Date(letter.sentAt).toLocaleString(dateTag(locale), { day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit' });
   } catch {
     when = new Date(letter.sentAt).toLocaleString();
   }

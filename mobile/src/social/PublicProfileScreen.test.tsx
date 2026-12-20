@@ -175,6 +175,8 @@ describe('the menu about somebody', () => {
     remove?.onPress?.();
     // Asked first, by name, before anything is sent.
     expect(client.calls.some((c) => c.method === 'DELETE')).toBe(false);
+    expect(alert.mock.calls[1]?.[0]).toBe('Remove Baran Şêx as a friend?');
+    expect(choices(alert, 1)).toEqual(['Cancel', 'Remove']);
     const confirm = (alert.mock.calls[1]?.[2] as { style?: string; onPress?: () => void }[]).find((button) => button.style === 'destructive');
     confirm?.onPress?.();
     await waitFor(() => expect(client.calls.some((c) => c.method === 'DELETE' && c.path === '/friends/u2')).toBe(true));

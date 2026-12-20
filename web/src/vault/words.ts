@@ -2,7 +2,7 @@
  * The vault's words that depend on numbers and dates (shared vault.ts): a count's own wording for one, the month's reset
  * day as the server counts it, a share as a percentage, why a gift stays, and each refusal in plain words.
  */
-import { PLUS_ON_SALE, vaultEntry, type VaultEntry, type VaultKeep } from '@kurda/shared';
+import { PLUS_ON_SALE, vaultEntry, type VaultEntry, type VaultKeep, dateTag } from '@kurda/shared';
 import { useAuth } from '../auth/AuthProvider';
 import type { MessageKey } from '../i18n/en';
 import type { Translate } from '../i18n/I18nProvider';
@@ -63,10 +63,10 @@ export function refusalWords(code: string | undefined): MessageKey {
 }
 
 /** The day the allowance starts again, "1 January": the server's month is UTC, so the day is read in UTC too. */
-export const resetDay = (iso: string, locale: string): string => new Date(iso).toLocaleDateString(locale, { day: 'numeric', month: 'long', timeZone: 'UTC' });
+export const resetDay = (iso: string, locale: string): string => new Date(iso).toLocaleDateString(dateTag(locale), { day: 'numeric', month: 'long', timeZone: 'UTC' });
 
 /** A day a gift becomes sellable, "9 Dec", on the reader's own calendar. */
-export const shortDay = (iso: string, locale: string): string => new Date(iso).toLocaleDateString(locale, { day: 'numeric', month: 'short' });
+export const shortDay = (iso: string, locale: string): string => new Date(iso).toLocaleDateString(dateTag(locale), { day: 'numeric', month: 'short' });
 
 /** A share as a percentage in the reader's language: "70%", "%70", "70 %". */
 export const percent = (share: number, locale: string): string => new Intl.NumberFormat(locale, { style: 'percent', maximumFractionDigits: 0 }).format(share);

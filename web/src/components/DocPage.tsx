@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { useLocale, usePageMeta, useT } from '../i18n/I18nProvider';
 import type { MessageKey } from '../i18n/en';
 import { ZAGROSIAN_URL } from '@kurda/shared/src/brand/zagrosian';
+import { dateTag } from '@kurda/shared';
 
 /** A page of plain words (About, the FAQ, How Hevalo teaches, Privacy, Terms): a claim, then short sections. */
 export interface DocSection {
@@ -48,7 +49,7 @@ export function DocPage({
   const t = useT();
   const locale = useLocale();
   usePageMeta(t(metaTitle), t(metaDescription));
-  const date = updated ? new Date(`${updated}T12:00:00Z`).toLocaleDateString(locale, { dateStyle: 'long', timeZone: 'UTC' }) : null;
+  const date = updated ? new Date(`${updated}T12:00:00Z`).toLocaleDateString(dateTag(locale), { dateStyle: 'long', timeZone: 'UTC' }) : null;
   return (
     <article className="container doc">
       <header className="doc-head">

@@ -3168,6 +3168,40 @@ button.mkp-fact {
 .invite-lead {
   margin: 0 0 8px;
 }
+/* a shared post in a bubble: its words, a faint rule, then Open post, all one link in the bubble's own ink */
+.post-link-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: min(200px, 100%);
+  color: inherit;
+  text-decoration: none;
+  white-space: normal;
+}
+.post-link-words {
+  display: -webkit-box;
+  -webkit-line-clamp: 4;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  white-space: pre-wrap;
+}
+.post-link-open {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+}
+.post-link-words + .post-link-open {
+  padding-top: 8px;
+  border-top: 1px solid color-mix(in srgb, currentColor 25%, transparent);
+}
+.post-link-open > span {
+  flex: 1;
+}
+.post-link-card:hover .post-link-open > span,
+.post-link-card:focus-visible .post-link-open > span {
+  text-decoration: underline;
+}
 /* where an invite to a game that is no longer part of Hevalo was: a line, not a ticket */
 .invite-retired {
   display: block;
@@ -3632,6 +3666,10 @@ button.mkp-fact {
   display: flex;
   justify-content: flex-end;
   margin-top: 8px;
+}
+.comment-note {
+  margin: 6px 0 0;
+  color: var(--ink-2);
 }
 .comments-empty {
   margin-top: 16px;

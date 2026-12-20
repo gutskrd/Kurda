@@ -157,7 +157,7 @@ function Group({ groupId, className, onClose, openInfo = false, addFriends = fal
     ],
     [messages, outbox.unsent, user?.id, user?.username],
   );
-  const { typing, note } = useTypingWatch();
+  const { typing, note, clear: clearTyping } = useTypingWatch();
   // the thread follows what is new at its foot: a message, or the bubble of somebody writing one
   const isTyping = typing.length > 0;
   const following = useMemo(() => ({ thread, isTyping }), [thread, isTyping]);
@@ -307,11 +307,12 @@ function Group({ groupId, className, onClose, openInfo = false, addFriends = fal
         if (list.some((x) => x.id === message.id)) return list;
         return [...list, message];
       });
+      clearTyping(message.username);
       // someone else's words, heard while the tab is in front; the room's echo of our own is not
       if (message.senderId !== user?.id) playMessageSound('message-received');
       void markRead(); // it is on screen, so it counts as read
     },
-    [adopt, groupId, markRead, user?.id],
+    [adopt, groupId, markRead, user?.id, clearTyping],
   );
   useRealtimeEvent('group_msg', onGroupMsg);
 

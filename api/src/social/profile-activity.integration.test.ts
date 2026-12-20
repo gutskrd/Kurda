@@ -10,10 +10,14 @@ import { activate } from '../test/activate.js';
 const DATABASE_URL = process.env.DATABASE_URL;
 
 describe('resolveSections', () => {
-  it('shows every section when nothing has been chosen', () => {
+  it('shows every shareable section when nothing has been chosen', () => {
     // an existing account should not need a backfill to look normal
-    expect(resolveSections({})).toEqual({ posts: true, games: true, likes: true, reposts: true, saved: true });
-    expect(resolveSections(null)).toEqual({ posts: true, games: true, likes: true, reposts: true, saved: true });
+    expect(resolveSections({})).toEqual({ posts: true, games: true, likes: true, reposts: true, saved: false });
+    expect(resolveSections(null)).toEqual({ posts: true, games: true, likes: true, reposts: true, saved: false });
+  });
+
+  it('never shows Saved to others, even when an older choice stored it as shown', () => {
+    expect(resolveSections({ saved: true })).toMatchObject({ saved: false });
   });
 
   it('honours an explicit false and nothing else', () => {
@@ -52,7 +56,7 @@ describe.skipIf(!DATABASE_URL)('profile activity (integration)', () => {
     tokens[tag] = res.json().tokens.accessToken;
   }
 
-  const call = (method: 'GET' | 'PATCH' | 'PUT', url: string, token: string, payload?: unknown) =>
+  const call = (method: 'GET' | 'POST' | 'PATCH' | 'PUT', url: string, token: string, payload?: unknown) =>
     app.inject({
       method,
       url,
@@ -137,7 +141,20 @@ describe.skipIf(!DATABASE_URL)('profile activity (integration)', () => {
 
   it('the profile says which sections it shows', async () => {
     const res = await call('GET', `/users/${ids.owner}`, tokens.viewer!);
-    expect(res.json().sections).toEqual({ posts: true, games: true, likes: true, reposts: true, saved: true });
+    expect(res.json().sections).toEqual({ posts: true, games: true, likes: true, reposts: true, saved: false });
+  });
+
+  it('keeps what someone saved to themselves: others get an empty Saved tab, the owner their own', async () => {
+    const [post] = (await call('GET', `/users/${ids.owner}/activity?kind=posts`, tokens.owner!)).json().items as Array<{ id: string }>;
+    await pool.query(`UPDATE users SET profile_sections = '{"saved": true}'::jsonb WHERE id = $1`, [ids.viewer!]);
+    expect((await call('POST', `/posts/library/${post!.id}/bookmark`, tokens.viewer!, { on: true })).statusCode).toBe(200);
+
+    const seen = await call('GET', `/users/${ids.viewer}/activity?kind=saved`, tokens.owner!);
+    expect(seen.statusCode).toBe(200);
+    expect(seen.json().items).toEqual([]);
+    expect((await call('GET', `/users/${ids.viewer}/activity?kind=saved`, tokens.viewer!)).json().items.length).toBe(1);
+    // An older app's toggle for it is dropped rather than refused.
+    expect((await call('PATCH', '/me/profile/sections', tokens.viewer!, { saved: true })).json().sections.saved).toBe(false);
   });
 
   it('a hidden section returns nothing, and says nothing about being hidden', async () => {
@@ -161,10 +178,10 @@ describe.skipIf(!DATABASE_URL)('profile activity (integration)', () => {
   });
 
   it('one toggle does not reset the others', async () => {
-    await call('PATCH', '/me/profile/sections', tokens.owner!, { saved: false });
+    await call('PATCH', '/me/profile/sections', tokens.owner!, { likes: false });
     const res = await call('PATCH', '/me/profile/sections', tokens.owner!, { games: false });
-    expect(res.json().sections).toMatchObject({ saved: false, games: false, posts: true });
-    await call('PATCH', '/me/profile/sections', tokens.owner!, { saved: true, games: true });
+    expect(res.json().sections).toMatchObject({ likes: false, games: false, posts: true });
+    await call('PATCH', '/me/profile/sections', tokens.owner!, { likes: true, games: true });
   });
 
   it('a private profile has no public activity either', async () => {

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { BURST, STREAK_WIN_BACK_SESSIONS, fireLevel, fireSizeToFit, type StreakRepairOffer } from '@kurda/shared';
+import { BURST, STREAK_WIN_BACK_SESSIONS, fireLevel, fireSizeToFit, type StreakRepairOffer, dateTag } from '@kurda/shared';
 import { useAuth } from '../auth/AuthProvider';
 import { plusOfferAllowed } from '../gifts/nudges';
 import { Button } from '../components/Button';
@@ -17,7 +17,7 @@ function lastDay(until: string, locale: string): string {
   if (Number.isNaN(ends)) return '';
   const options: Intl.DateTimeFormatOptions = { weekday: 'long', day: 'numeric', month: 'long' };
   try {
-    return new Intl.DateTimeFormat(locale, options).format(new Date(ends - 60_000));
+    return new Intl.DateTimeFormat(dateTag(locale), options).format(new Date(ends - 60_000));
   } catch {
     return new Intl.DateTimeFormat(undefined, options).format(new Date(ends - 60_000));
   }

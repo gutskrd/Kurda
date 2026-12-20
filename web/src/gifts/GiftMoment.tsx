@@ -42,6 +42,7 @@ import {
   type GiftTier,
   type PlusGiftId,
   type PlusMembershipView,
+  dateTag,
 } from '@kurda/shared';
 import { useAuth } from '../auth/AuthProvider';
 import { Button } from '../components/Button';
@@ -353,7 +354,7 @@ function usePlusWhen(giftId: string | null, client: ReturnType<typeof useAuth>['
     void client.get<PlusMembershipView>('/me/plus').then((res) => {
       const gift = res.ok ? res.data.gifts?.gifts.find((g) => g.giftId === giftId) : undefined;
       if (!live || !gift) return;
-      const day = (iso: string | null): string => (iso ? new Date(iso).toLocaleDateString(locale, { dateStyle: 'medium' }) : '');
+      const day = (iso: string | null): string => (iso ? new Date(iso).toLocaleDateString(dateTag(locale), { dateStyle: 'medium' }) : '');
       setWhen(
         gift.state === 'running'
           ? t('gift.plus.running', { date: day(gift.endsAt) })

@@ -15,6 +15,7 @@ import { loadAuthors, unknownAuthor, type Author } from '../social/authors.js';
 import { isNotKnownAdultUser, writtenForSql } from '../users/age.js';
 import { notBlockedSql } from '../friends/blocked.js';
 import { postGiftsFor } from '../gifts/posts.js';
+import { readableCommentCounts } from '../social/comment-counts.js';
 import { pictureStateSql } from '../media/postMedia.js';
 import { OPEN_ANSWERS, answerRuleColumnsSql, answersFrom, type AnswerRuleRow, type PostAnswers } from '../library/answers.js';
 import { encodeCursor, type FeedCursor } from './cursor.js';
@@ -421,13 +422,17 @@ export class FeedService {
     const libraryIds = rows.filter((r) => r.source === 'library').map((r) => r.id);
 
     // a few lookups for the whole page, not a few per card
-    const [authors, libraryEngagement, imageEngagement, pictures, { decors, answers }, gifts] = await Promise.all([
+    const counted = (type: 'library' | 'image') =>
+      readableCommentCounts(this.pool, type, rows.filter((r) => r.source === type).map((r) => ({ id: r.id, stored: r.comment_count })), viewerId);
+    const [authors, libraryEngagement, imageEngagement, pictures, { decors, answers }, gifts, libraryComments, imageComments] = await Promise.all([
       loadAuthors(this.pool, rows.map((r) => r.author_id), publicUrl),
       this.engagement.forPosts(viewerId, 'library', libraryIds),
       this.engagement.forPosts(viewerId, 'image', rows.filter((r) => r.source === 'image').map((r) => r.id)),
       this.pictures(libraryIds, publicUrl),
       this.written(libraryIds, viewerId, publicUrl),
       postGiftsFor(this.pool, rows.map((r) => ({ type: r.source, id: r.id })), viewerId, publicUrl),
+      counted('library'),
+      counted('image'),
     ]);
 
     return rows.map((r) => {
@@ -453,7 +458,7 @@ export class FeedService {
         decor: isImage ? null : shownDecor(decors.get(r.id) ?? null, shown),
         href: isImage ? `/app/dimen/${r.id}` : `/app/library/${r.id}`,
         viewCount: r.view_count,
-        commentCount: r.comment_count,
+        commentCount: (isImage ? imageComments : libraryComments).get(r.id) ?? r.comment_count,
         engagement,
         gifts: gifts.get(`${r.source}:${r.id}`) ?? { count: 0, items: [], senders: 0, from: null },
         at: r.at,

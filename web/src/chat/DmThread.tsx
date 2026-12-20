@@ -129,7 +129,7 @@ function Thread({ otherId, otherName, onSent, onClose, className = '' }: DmThrea
     ],
     [messages, outbox.unsent, user?.id, user?.username],
   );
-  const { typing, note } = useTypingWatch();
+  const { typing, note, clear: clearTyping } = useTypingWatch();
   // the thread follows what is new at its foot: a message, or the bubble of somebody writing one
   const isTyping = typing.length > 0;
   const following = useMemo(() => ({ shown, isTyping }), [shown, isTyping]);
@@ -235,12 +235,13 @@ function Thread({ otherId, otherName, onSent, onClose, className = '' }: DmThrea
         if (list.some((x) => x.id === ev.message!.id)) return list; // dedupe vs. a catch-up read
         return [...list, ev.message!];
       });
+      clearTyping(otherName ?? t('chat.they'));
       // heard while the tab is in front (lib/sounds.ts keeps a hidden tab quiet)
       playMessageSound('message-received');
       // it is on screen, so it is read — clear the badge instead of raising one
       void markRead();
     },
-    [otherId, markRead],
+    [otherId, otherName, markRead, clearTyping, t],
   );
   useRealtimeEvent('dm', onDm);
 

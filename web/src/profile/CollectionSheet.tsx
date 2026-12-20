@@ -18,6 +18,7 @@ import {
   type ProfileBadge,
   type ProfileLeague,
   type ShowcaseBadge,
+  dateTag,
 } from '@kurda/shared';
 import { useAuth } from '../auth/AuthProvider';
 import { describeError } from '../lib/api';
@@ -439,7 +440,7 @@ function BadgeStep({ badge, view }: { badge: ProfileBadge | null; view: BadgeVie
         {at && (
           <li>
             <CheckIcon size={15} />
-            {t('badges.earnedOn', { date: new Date(at).toLocaleDateString(locale, { dateStyle: 'medium' }) })}
+            {t('badges.earnedOn', { date: new Date(at).toLocaleDateString(dateTag(locale), { dateStyle: 'medium' }) })}
           </li>
         )}
         {rarity != null && (
@@ -656,7 +657,7 @@ function GiftStep({ gift, side, onPerson }: { gift: CollectionGift; side: 'recei
               <span className="coll-person-name" dir="auto">
                 {line}
               </span>
-              <span className="coll-person-when">{new Date(p.at).toLocaleDateString(locale, { dateStyle: 'medium' })}</span>
+              <span className="coll-person-when">{new Date(p.at).toLocaleDateString(dateTag(locale), { dateStyle: 'medium' })}</span>
             </>
           );
           return (

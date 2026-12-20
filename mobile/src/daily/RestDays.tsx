@@ -19,7 +19,7 @@ import { describeError, type Translate } from '../api/errors';
 import { useAuth } from '../auth/AuthContext';
 import { MONTH_KEYS } from '../auth/birthMonth';
 import { haptic } from '../feedback/haptics';
-import { formatNumber, plainDigits } from '../i18n/format';
+import { formatNumber, plainDigits, dateTag } from '../i18n/format';
 import { useI18n } from '../i18n/I18nContext';
 import type { Locale, TranslationKey } from '../i18n/translations';
 import { namesDates } from '../parental/format';
@@ -45,7 +45,7 @@ export function dayWords(t: Translate, date: string, locale: Locale, short = fal
   const at = new Date(`${date}T00:00:00Z`);
   if (namesDates(locale)) {
     const options: Intl.DateTimeFormatOptions = short ? { day: 'numeric', month: 'short', timeZone: 'UTC' } : { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' };
-    return new Intl.DateTimeFormat(locale, options).format(at);
+    return new Intl.DateTimeFormat(dateTag(locale), options).format(at);
   }
   const day = `${at.getUTCDate()} ${t(MONTH_KEYS[at.getUTCMonth()]!)}`;
   return short ? day : `${weekdayName(at.getUTCDay(), locale)}${locale === 'ckb' ? '،' : ','} ${day}`;
@@ -53,7 +53,7 @@ export function dayWords(t: Translate, date: string, locale: Locale, short = fal
 
 /** A calendar month ('YYYY-MM') with its year, as the calendar heads it. */
 function monthWords(t: Translate, month: string, locale: Locale): string {
-  if (namesDates(locale)) return new Intl.DateTimeFormat(locale, { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${month}-01T00:00:00Z`));
+  if (namesDates(locale)) return new Intl.DateTimeFormat(dateTag(locale), { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${month}-01T00:00:00Z`));
   return `${t(MONTH_KEYS[Number(month.slice(5)) - 1]!)} ${month.slice(0, 4)}`;
 }
 

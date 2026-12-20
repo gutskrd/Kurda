@@ -8,6 +8,7 @@ import type { LessonLang } from '@kurda/shared';
 import { MarkdownView } from '../grammar/MarkdownView';
 import { useI18n } from '../i18n/I18nContext';
 import { ScreenHeader } from '../navigation/ScreenHeader';
+import { useScreenBottomInset } from '../navigation/tabBarLayout';
 import { useDirection } from '../reports/direction';
 import { sectionLabel } from '../theme/fonts';
 import { GradientBackground } from '../theme/glass';
@@ -27,6 +28,8 @@ export function UnitGuide({ guide, onClose }: { guide: { title: string; skills: 
   const { t } = useI18n();
   const dir = useDirection();
   const slide = useModalSlide();
+  // A screen of its own with no tab bar under it, so the last note clears the home indicator.
+  const bottom = useScreenBottomInset(spacing.lg);
   const [notes, setNotes] = useState<Record<string, { md: string; lang?: LessonLang } | { error: string }>>({});
 
   // The skills whose notes are not here yet; read, not watched, so only a new guide fetches again.
@@ -57,7 +60,7 @@ export function UnitGuide({ guide, onClose }: { guide: { title: string; skills: 
         <GradientBackground>
           <View style={styles.screen}>
             <ScreenHeader title={guide?.title} onBack={onClose} leading="close" hairline />
-            <ScrollView contentContainerStyle={styles.body}>
+            <ScrollView contentContainerStyle={[styles.body, { paddingBottom: bottom + spacing.lg }]}>
               {guide?.skills.map((skill) => {
                 const note = notes[skill.skillId];
                 return (

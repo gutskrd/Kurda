@@ -38,4 +38,21 @@ describe('MessageBody', () => {
     show(<MessageBody body="Sibê em Peyvok bilîzin?" />);
     expect(screen.getByText('Sibê em Peyvok bilîzin?')).toHaveAttribute('dir', 'auto');
   });
+
+  it('turns a shared post into a card that opens it in the app, with the words sent beside it', () => {
+    const id = '0b6f6b1e-3a7c-4c55-9a51-6f1f3f2a9d10';
+    const shown = show(<MessageBody body={`Which word do you like most?\nhttps://hevalo.app/app/library/${id}`} />);
+    const card = screen.getByRole('link', { name: 'Which word do you like most?, Open post' });
+    expect(card).toHaveAttribute('href', `/app/library/${id}`);
+    expect(screen.queryByText(/hevalo\.app/)).toBeNull();
+    shown.unmount();
+    show(<MessageBody body={`https://hevalo.app/app/dimen/${id}`} />);
+    expect(screen.getByRole('link', { name: 'Open post' })).toHaveAttribute('href', `/app/dimen/${id}`);
+  });
+
+  it('leaves a look-alike post link on another site as words', () => {
+    const id = '0b6f6b1e-3a7c-4c55-9a51-6f1f3f2a9d10';
+    show(<MessageBody body={`https://elsewhere.example/app/library/${id}`} />);
+    expect(screen.queryByRole('link')).toBeNull();
+  });
 });

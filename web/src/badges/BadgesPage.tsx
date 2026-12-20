@@ -8,6 +8,7 @@ import {
   type BadgeFamily,
   type BadgeView,
   type BadgesResponse,
+  dateTag,
 } from '@kurda/shared';
 import { useAuth } from '../auth/AuthProvider';
 import { describeError } from '../lib/api';
@@ -256,7 +257,7 @@ function BadgeDetail({ view, onClose }: { view: BadgeView; onClose: () => void }
   const title = named ? named.name : t('badges.secretName');
   const def = badgeDef(view.key);
   const hint = view.hidden ? badgeHint(t, view.hintKey) : null;
-  const date = (iso: string | undefined | null) => (iso ? new Date(iso).toLocaleDateString(locale, { dateStyle: 'medium' }) : null);
+  const date = (iso: string | undefined | null) => (iso ? new Date(iso).toLocaleDateString(dateTag(locale), { dateStyle: 'medium' }) : null);
   const progress = progressText(t, view);
   // When the shown tier was earned; an unearned badge shows its progress instead.
   const earned = view.tier > 0 ? date(view.tierEarnedAt[view.tier - 1] ?? view.earnedAt) : null;

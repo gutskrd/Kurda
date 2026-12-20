@@ -375,7 +375,7 @@ function MemberRow({
           // it.
           reach="open"
           accessibilityRole="button"
-          accessibilityLabel={t('post.menu')}
+          accessibilityLabel={t('groups.memberMenu', { name: member.username })}
           style={({ pressed }) => [styles.more, pressed && heldDim]}
         >
           <Icon name="more" size={22} color={colors.textSecondary} />

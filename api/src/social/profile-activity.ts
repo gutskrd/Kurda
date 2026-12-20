@@ -19,13 +19,19 @@ export function isProfileSection(value: string): value is ProfileSection {
   return (PROFILE_SECTIONS as readonly string[]).includes(value);
 }
 
+/** What someone keeps to come back to is theirs alone, whatever is stored: the Saved page promises only they see it. */
+export const OWNER_ONLY_SECTIONS: readonly ProfileSection[] = ['saved'];
+
+/** The sections an owner may show to others or hide. */
+export const SHAREABLE_SECTIONS = PROFILE_SECTIONS.filter((s) => !OWNER_ONLY_SECTIONS.includes(s));
+
 /** Sections are visible unless the owner hides them, so a section added later shows for everyone without a backfill. */
 export type SectionVisibility = Record<ProfileSection, boolean>;
 
 export function resolveSections(stored: unknown): SectionVisibility {
   const bag = (stored ?? {}) as Record<string, unknown>;
   const out = {} as SectionVisibility;
-  for (const key of PROFILE_SECTIONS) out[key] = bag[key] === false ? false : true;
+  for (const key of PROFILE_SECTIONS) out[key] = OWNER_ONLY_SECTIONS.includes(key) ? false : bag[key] !== false;
   return out;
 }
 

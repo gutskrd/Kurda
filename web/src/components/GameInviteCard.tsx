@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom';
+import { postLinkOf, postLinkPath, type PostLink } from '@kurda/shared';
 import {
   INVITE_BLURB_KEY,
   INVITE_NAME_KEY,
@@ -13,11 +14,12 @@ import {
 import { InviteCardBody } from '../ui/InviteCardBody';
 import { ticketClass } from '../ui/Ticket';
 import { useT } from '../i18n/I18nProvider';
+import { BookIcon, ChevronIcon, PhotoIcon } from './icons';
 import type { MessageKey } from '../i18n/en';
 
 /**
- * A chat message body: an invite link becomes an invite card under any text sent with it, and anything else is shown as
- * written. The text runs in its own direction (`dir="auto"`) whatever the page's. An invite to a retired game keeps its
+ * A chat message body: an invite link becomes an invite card under any text sent with it, a post link a card that opens
+ * the post, and anything else is shown as written. The text runs in its own direction (`dir="auto"`) whatever the page's. An invite to a retired game keeps its
  * words and shows a note in place of the link.
  */
 export function MessageBody({ body }: { body: string }): React.JSX.Element {
@@ -35,7 +37,10 @@ export function MessageBody({ body }: { body: string }): React.JSX.Element {
       </>
     );
   }
-  if (!invite) return <span dir="auto">{body}</span>;
+  if (!invite) {
+    const post = postLinkOf(body);
+    return post ? <PostLinkCard link={post.link} rest={post.rest} /> : <span dir="auto">{body}</span>;
+  }
   // Keep any text the sender wrote alongside the link.
   const rest = body.replace(inviteLinkPattern(), ' ').replace(/\s+/g, ' ').trim();
   return (
@@ -72,6 +77,26 @@ export function GameInviteCard({ invite }: { invite: GameInvite }): React.JSX.El
   return (
     <Link to={invitePath(invite)} className={ticketClass(invite.type, 'row', 'invite-card')} aria-label={t('games.invite.join', { game: label })}>
       <InviteCardBody type={invite.type} game={label} blurb={t(INVITE_BLURB_KEY[invite.type])} action={t(ACTION_KEY[invite.type])} />
+    </Link>
+  );
+}
+
+/** A post sent from the wall's share: the words sent with it, then Open post, the whole card one link into the app. */
+function PostLinkCard({ link, rest }: { link: PostLink; rest: string }): React.JSX.Element {
+  const t = useT();
+  const Glyph = link.type === 'library' ? BookIcon : PhotoIcon;
+  return (
+    <Link to={postLinkPath(link)} className="post-link-card" aria-label={rest ? `${rest}, ${t('chat.openPost')}` : t('chat.openPost')}>
+      {rest && (
+        <span className="post-link-words" dir="auto">
+          {rest}
+        </span>
+      )}
+      <span className="post-link-open">
+        <Glyph size={18} />
+        <span>{t('chat.openPost')}</span>
+        <ChevronIcon size={16} className="flip-rtl" />
+      </span>
     </Link>
   );
 }

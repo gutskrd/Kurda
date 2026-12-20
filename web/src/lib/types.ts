@@ -304,6 +304,10 @@ export interface FeedItem {
 /** The activity sections a profile can show, in the order they appear. */
 export const PROFILE_SECTIONS = ['posts', 'games', 'likes', 'reposts', 'saved'] as const;
 export type ProfileSection = (typeof PROFILE_SECTIONS)[number];
+/** The ones an owner may show to others; Saved is only ever their own, and the server holds to that as well. */
+export type ShareableSection = Exclude<ProfileSection, 'saved'>;
+export const isShareable = (s: ProfileSection): s is ShareableSection => s !== 'saved';
+export const SHAREABLE_SECTIONS = PROFILE_SECTIONS.filter(isShareable);
 export type ProfileSections = Record<ProfileSection, boolean>;
 
 /** One thing someone posted or played (GET /users/:id/activity). */

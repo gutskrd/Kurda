@@ -86,6 +86,9 @@ describe('authorOf', () => {
     expect(authorOf(c('a'), me)).toEqual({ id: 'u1', username: 'azad', avatarUrl: null });
   });
   it('fills in your own comment, which the library answers without one', () => {
-    expect(authorOf({ authorId: 'me' }, me)).toEqual({ id: 'me', username: 'rojda', avatarUrl: 'https://cdn.test/me.webp' });
+    expect(authorOf({ authorId: 'me' }, me)).toEqual({ id: 'me', username: 'rojda', displayName: null, avatarUrl: 'https://cdn.test/me.webp' });
+  });
+  it('names your own fresh comment by the name you chose, as the server will once it is read back', () => {
+    expect(authorOf({ authorId: 'me' }, { ...me, displayName: 'Rojda Zana' })).toMatchObject({ username: 'rojda', displayName: 'Rojda Zana' });
   });
 });

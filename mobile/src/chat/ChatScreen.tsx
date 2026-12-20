@@ -138,7 +138,7 @@ export function ChatScreen({
   // Which rows are in view, so only the gifts on screen play their loops.
   const viewport = useGiftLoopViewport();
   const { away, onScroll } = useAwayFromLatest();
-  const { typing, note: noteTyping } = useTypingWatch();
+  const { typing, note: noteTyping, clear: clearTyping } = useTypingWatch();
   // over the live connection when it is open, which costs a frame rather than a request
   const realtime = useRealtime();
   const signalTyping = useTypingSignal(
@@ -247,6 +247,7 @@ export function ChatScreen({
       (ev) => {
         if (ev.type === 'dm' && ev.from === userId && ev.message) {
           setMessages((prev) => appendOnce(prev, ev.message as ChatMessage));
+          clearTyping(name);
           if (inFront.current) playSound('message-received');
           markRead();
         } else if ((ev.type === 'dm_read' || ev.type === 'dm_delivered') && ev.by === userId) {
@@ -261,7 +262,7 @@ export function ChatScreen({
           else actions.live(ev.messageId, { was: ev.was ?? null, now: ev.emoji ?? null, mine: ev.from === me });
         }
       },
-      [userId, me, markRead, noteTyping, name, inFront, actions],
+      [userId, me, markRead, noteTyping, clearTyping, name, inFront, actions],
     ),
   );
 
@@ -484,22 +485,25 @@ export function ChatScreen({
                   const mine = item.senderId === me;
                   return (
                     <GiftLoopRow id={keyOf(item.id)}>
-                      {item.id === unreadFrom ? <UnreadLine /> : null}
-                      <MessageRow
-                        message={item}
-                        mine={mine}
-                        place={places.get(item.id) ?? LONE}
-                        senderName={mine ? item.username || name : name}
-                        receipt={mine && item.id === receiptOn ? t(item.readAt ? 'chat.receipt.read' : item.deliveredAt ? 'chat.receipt.delivered' : 'chat.receipt.sent') : null}
-                        onOpenGift={startUnwrap}
-                        // The controls inside a message (a gift, an invite link) report it too.
-                        onReport={mine ? undefined : reportMessage}
-                        onReact={canReact ? actions.react : undefined}
-                        onUnsend={mine ? actions.unsend : undefined}
-                        onRetry={retryOne}
-                        onDiscard={cancel}
-                        arriving={isArriving(keyOf(item.id))}
-                      />
+                      {/* One view, so the line stays above its message: an inverted list lays a cell’s children out bottom first. */}
+                      <View>
+                        {item.id === unreadFrom ? <UnreadLine /> : null}
+                        <MessageRow
+                          message={item}
+                          mine={mine}
+                          place={places.get(item.id) ?? LONE}
+                          senderName={mine ? item.username || name : name}
+                          receipt={mine && item.id === receiptOn ? t(item.readAt ? 'chat.receipt.read' : item.deliveredAt ? 'chat.receipt.delivered' : 'chat.receipt.sent') : null}
+                          onOpenGift={startUnwrap}
+                          // The controls inside a message (a gift, an invite link) report it too.
+                          onReport={mine ? undefined : reportMessage}
+                          onReact={canReact ? actions.react : undefined}
+                          onUnsend={mine ? actions.unsend : undefined}
+                          onRetry={retryOne}
+                          onDiscard={cancel}
+                          arriving={isArriving(keyOf(item.id))}
+                        />
+                      </View>
                     </GiftLoopRow>
                   );
                 }}
