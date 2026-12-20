@@ -288,7 +288,7 @@ describe.skipIf(!DATABASE_URL)('Hevalo+ billing reminders (integration)', () => 
     await reminders.runDue(now);
     expect(mailTo(de)).toEqual([expect.objectContaining({ locale: 'de', vars: expect.objectContaining({ date: '16. Januar 2031' }) })]);
     expect(mailTo(ku)).toEqual([expect.objectContaining({ locale: 'ku', vars: expect.objectContaining({ date: '16.01.2031' }) })]);
-    expect((await notices(de))[0]!.body).toContain('ends on 16 January 2031.');
+    expect((await notices(de))[0]!.title).toBe('Your free week ends on 16 January 2031');
   });
 
   it('gives a reminder that reached nobody back to the next run', async () => {
