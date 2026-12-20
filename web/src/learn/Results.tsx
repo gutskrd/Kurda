@@ -516,7 +516,7 @@ function clock(seconds: number, locale: string): string {
   return h > 0 ? `${one.format(h)}:${two.format(m)}:${two.format(s)}` : `${one.format(m)}:${two.format(s)}`;
 }
 
-/** The three cards (XP, right first time, time taken), each counting up; hidden from screen readers, which hear one sentence. */
+/** The three cards (XP, right first time when anything was scored, time taken), each counting up; hidden from screen readers, which hear one sentence. */
 function ResultCards({ results, grade, elapsedMs }: { results: SessionResults; grade: ResultsGrade; elapsedMs: number }): React.JSX.Element {
   const t = useT();
   const locale = useLocale();
@@ -530,6 +530,9 @@ function ResultCards({ results, grade, elapsedMs }: { results: SessionResults; g
   // "80 %", "%80", "٨٠٪": the reader's own way of writing a percentage.
   const pct = (n: number): string => new Intl.NumberFormat(locale, { style: 'percent', maximumFractionDigits: 0 }).format(n / 100);
   const minutes = Math.floor(seconds / 60);
+  const spoken = t('lesson.results.timeSpoken', { min: number(minutes), sec: number(seconds % 60) });
+  // With every exercise skipped nothing was scored, so there is no accuracy to show, not a 0%.
+  const scored = results.total > 0;
   return (
     <>
       <div className="end-stats" aria-hidden="true">
@@ -541,13 +544,15 @@ function ResultCards({ results, grade, elapsedMs }: { results: SessionResults; g
             <span dir="ltr">+{number(xp)}</span>
           </p>
         </div>
-        <div className="end-stat is-accuracy">
-          <p className="end-stat-label">{t(GRADE[grade])}</p>
-          <p className="end-stat-value">
-            <AccuracyIcon size={22} />
-            <span>{pct(right)}</span>
-          </p>
-        </div>
+        {scored ? (
+          <div className="end-stat is-accuracy">
+            <p className="end-stat-label">{t(GRADE[grade])}</p>
+            <p className="end-stat-value">
+              <AccuracyIcon size={22} />
+              <span>{pct(right)}</span>
+            </p>
+          </div>
+        ) : null}
         <div className="end-stat is-time">
           <p className="end-stat-label">{t('lesson.results.time')}</p>
           <p className="end-stat-value">
@@ -557,14 +562,16 @@ function ResultCards({ results, grade, elapsedMs }: { results: SessionResults; g
         </div>
       </div>
       <p className="sr-only">
-        {t('lesson.results.summary', {
-          xp: number(results.xpAwarded),
-          accuracy: pct(percent),
-          grade: t(GRADE[grade]),
-          correct: number(results.correct),
-          total: number(results.total),
-          time: t('lesson.results.timeSpoken', { min: number(minutes), sec: number(seconds % 60) }),
-        })}
+        {scored
+          ? t('lesson.results.summary', {
+              xp: number(results.xpAwarded),
+              accuracy: pct(percent),
+              grade: t(GRADE[grade]),
+              correct: number(results.correct),
+              total: number(results.total),
+              time: spoken,
+            })
+          : t('lesson.results.summaryUnscored', { xp: number(results.xpAwarded), time: spoken })}
       </p>
     </>
   );

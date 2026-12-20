@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet, View, type LayoutChangeEvent } from 'react-native';
 import { Text } from '../theme/Text';
 import { Pressable } from '../theme/Pressable';
 import {
@@ -68,6 +68,7 @@ export function WordPractice({
   audio,
   player,
   onBegin,
+  onVerdict,
   onOpen,
 }: {
   set: WordSetId;
@@ -76,6 +77,8 @@ export function WordPractice({
   player: ClipPlayer;
   /** A round has begun and grown to its height: the screen brings it into view. */
   onBegin: () => void;
+  /** A verdict or the round's end has appeared; `end` is its bottom edge in this card, for the screen to keep in view. */
+  onVerdict: (end: number) => void;
   /** Open a word missed in the round. */
   onOpen: (id: string) => void;
 }): React.JSX.Element {
@@ -91,6 +94,14 @@ export function WordPractice({
   const { play } = player;
   // Brought into view once the card has grown to hold the round, as the alphabet's is.
   const begun = useRef(false);
+  // Where the question sits in the card, and which step was last shown, so a verdict is revealed once as it appears.
+  const questionY = useRef(0);
+  const shown = useRef<number | null>(null);
+  const showing = (at: number, end: number): void => {
+    if (shown.current === at) return;
+    shown.current = at;
+    onVerdict(end);
+  };
 
   const start = (focus: string[] | null = null): void => {
     const round = makeWordRound(set, dialect, focus, Math.random, audio.sounds);
@@ -99,6 +110,7 @@ export function WordPractice({
     setAt(0);
     setChosen(null);
     setMissed([]);
+    shown.current = null;
     begun.current = true;
   };
 
@@ -163,7 +175,12 @@ export function WordPractice({
       ) : null}
 
       {q && item ? (
-        <View style={styles.question}>
+        <View
+          style={styles.question}
+          onLayout={(e: LayoutChangeEvent) => {
+            questionY.current = e.nativeEvent.layout.y;
+          }}
+        >
           <View style={[styles.top, { flexDirection: dir.row }]}>
             <Dots
               results={results}
@@ -210,7 +227,10 @@ export function WordPractice({
           </View>
 
           {chosen !== null ? (
-            <View style={styles.feedback}>
+            <View
+              style={styles.feedback}
+              onLayout={(e: LayoutChangeEvent) => showing(at, questionY.current + e.nativeEvent.layout.y + e.nativeEvent.layout.height)}
+            >
               <Text style={[styles.verdict, dir.text, { color: chosen === q.answer ? colors.success : colors.danger }]}>
                 {chosen === q.answer ? t('alphabet.practice.right') : t('alphabet.practice.wrong', { letter: wordIn(q.topic, dialect) })}
                 {chosen !== q.answer && !item.retry ? (
@@ -233,7 +253,7 @@ export function WordPractice({
       ) : null}
 
       {done ? (
-        <View style={styles.done}>
+        <View style={styles.done} onLayout={(e: LayoutChangeEvent) => showing(at, e.nativeEvent.layout.y + e.nativeEvent.layout.height)}>
           <Dots results={results} />
           <Pop when={missed.length === 0}>
             <Text style={[styles.score, dir.text, { color: missed.length === 0 ? colors.success : colors.textPrimary }]} accessibilityLiveRegion="polite">

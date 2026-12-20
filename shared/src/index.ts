@@ -302,6 +302,7 @@ export {
   lessonKind,
   lessonPath,
   openingStops,
+  continues,
   lessonStates,
   mascotSpot,
   nextLaunch,

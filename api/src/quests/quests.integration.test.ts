@@ -184,6 +184,24 @@ describe.skipIf(!DATABASE_URL)('daily quests (integration)', () => {
       expect(await rows(ana)).toHaveLength(3);
     });
 
+    it('keeps the XP quest level with XP earned outside lessons, and opens it once that XP reaches the target', async () => {
+      const eli = await learner('xpcatch');
+      await seed(eli, [
+        ['streak', 1],
+        ['xp', 40],
+      ]);
+      const earn = (amount: number) => addXp(pool, eli.id, amount, new Date(), { source: 'story_game' });
+      const xpOf = async () => (await call(eli, 'GET', '/me/quests')).json().quests.find((q: { kind: string }) => q.kind === 'xp');
+
+      await earn(38);
+      expect(await xpOf()).toMatchObject({ progress: 38, claimable: false });
+      await earn(10);
+      expect(await xpOf()).toMatchObject({ progress: 40, claimable: true });
+      expect((await rows(eli)).find((r) => r.kind === 'xp')).toMatchObject({ progress: 40, done: true });
+      const opened = await call(eli, 'POST', `/me/quests/${encodeURIComponent(questId(today(), 'xp'))}/claim`);
+      expect(opened.statusCode, opened.body).toBe(200);
+    });
+
     it('is the day of the learner own timezone, and counts the quests finished in their calendar month', async () => {
       const kai = await learner('month', 'Asia/Tokyo');
       const quests = new DailyQuestService(pool, wallet);

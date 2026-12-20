@@ -55,7 +55,7 @@ describe('starting a group', () => {
     expect(screen.queryByText(/privacy|invite-only|everyone|anyone can/i)).toBeNull();
     expect(screen.getByText('Groups are private: only the people added to one can see it.')).toBeTruthy();
     // A name is all it asks: Create waits for one, faded, and a press says so; a description can be left out.
-    expect(getComputedStyle(screen.getByRole('button', { name: 'Create group' })).opacity).toBe('0.5');
+    expect(getComputedStyle(screen.getByRole('button', { name: 'Create group' }).firstElementChild!).opacity).toBe('0.5');
     await act(async () => {
       fireEvent.click(screen.getByRole('button', { name: 'Create group' }));
     });

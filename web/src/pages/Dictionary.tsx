@@ -144,7 +144,7 @@ export function Dictionary(): React.JSX.Element {
         </div>
       )}
 
-      {result?.fuzzy ? <p className="muted dict-fuzzy">{t('dictionary.noExactMatch')}</p> : null}
+      {result?.fuzzy && results.length > 0 ? <p className="muted dict-fuzzy">{t('dictionary.noExactMatch')}</p> : null}
       {failed ? <ErrorState message={failed} onRetry={() => setQuery((q) => q)} /> : null}
 
       {idle && recents.length > 0 ? (

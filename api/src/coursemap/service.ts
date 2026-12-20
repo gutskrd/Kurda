@@ -25,6 +25,8 @@ export interface LessonNode {
   times: number;
   /** what the lesson is, from its exercises: a conversation, new words, or practice of words met before */
   kind: LessonKind;
+  /** The learner left it part way: an unfinished session with an answer in it waits to be picked up. */
+  open: boolean;
 }
 
 export interface SkillNode {
@@ -142,12 +144,16 @@ export class CourseMapService {
       ),
       // Finishes per lesson place, not row: a corrected lesson is a new row at the same place, and keyed by row a
       // content fix would re-lock the rest of the course. Every replay is its own session, so the count is the rounds.
-      this.pool.query<{ skill_id: string; position: number; times: number }>(
-        `SELECT l.skill_id, l.position, count(*)::int times
+      // The same read names the rows left part way (unfinished, unexpired, answered), as a session resumes by row.
+      this.pool.query<{ skill_id: string; position: number; times: number; open: string[] }>(
+        `SELECT l.skill_id, l.position, count(*) FILTER (WHERE ls.completed_at IS NOT NULL)::int times,
+                COALESCE(array_agg(DISTINCT ls.lesson_id::text) FILTER (WHERE ls.completed_at IS NULL), '{}') open
          FROM lesson_sessions ls
          JOIN lessons l ON l.id = ls.lesson_id
          JOIN skills s ON s.id = l.skill_id JOIN units u ON u.id = s.unit_id
-         WHERE ls.user_id = $1 AND ls.completed_at IS NOT NULL AND u.course_id = $2
+         WHERE ls.user_id = $1 AND u.course_id = $2
+           AND (ls.completed_at IS NOT NULL
+                OR (ls.expires_at > now() AND EXISTS (SELECT 1 FROM session_answers a WHERE a.session_id = ls.id)))
          GROUP BY l.skill_id, l.position`,
         [userId, courseId],
       ),
@@ -169,6 +175,8 @@ export class CourseMapService {
         ? this.pool.query<{ slug: string; title: string }>(`SELECT s.slug, s.title FROM stories s WHERE s.slug LIKE 'road-%' AND ${PUBLISHED_SQL}`)
         : Promise.resolve({ rows: [] as Array<{ slug: string; title: string }> }),
     ]);
+    // Lessons left part way, so the map offers to continue them rather than start them.
+    const openIds = new Set(completed.rows.flatMap((r) => r.open));
     const storyOf = new Map<number, UnitStory>();
     for (const st of stories.rows) {
       const n = roadStoryChapter(st.slug);
@@ -180,7 +188,7 @@ export class CourseMapService {
     for (const l of lessons.rows) {
       const list = lessonsBySkill.get(l.skill_id) ?? [];
       const times = timesAt.get(`${l.skill_id}:${l.position}`) ?? 0;
-      list.push({ lessonId: l.id, position: l.position, title: say(l.title_en), completed: times > 0, times, kind: lessonKind({ talk: l.talk, fresh: l.fresh }) });
+      list.push({ lessonId: l.id, position: l.position, title: say(l.title_en), completed: times > 0, times, kind: lessonKind({ talk: l.talk, fresh: l.fresh }), open: openIds.has(l.id) });
       lessonsBySkill.set(l.skill_id, list);
     }
     const reviewsBySkill = new Map<string, Array<{ easiness: number; repetitions: number }>>();

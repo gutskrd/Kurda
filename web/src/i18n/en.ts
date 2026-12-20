@@ -2392,6 +2392,7 @@ export const en = {
   'lesson.results.time': 'Time',
   'lesson.results.timeSpoken': '{min} min {sec} s',
   'lesson.results.summary': '+{xp} XP. {accuracy} right first time ({correct} of {total}): {grade}. Time: {time}.',
+  'lesson.results.summaryUnscored': '+{xp} XP. Every exercise was skipped, so there is no score this time. Time: {time}.',
   'lesson.streak.freeze': '{done} of {per} sessions to your next freeze',
   'lesson.streak.freezeReadyOne': 'You have a freeze saved',
   'lesson.streak.freezeReady': 'You have {count} freezes saved',

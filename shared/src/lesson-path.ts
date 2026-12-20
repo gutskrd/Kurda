@@ -34,6 +34,8 @@ export interface PathLesson {
   times?: number;
   /** what the lesson is; older responses omit it */
   kind?: LessonKind;
+  /** left part way, waiting to be continued; older responses omit it */
+  open?: boolean;
 }
 
 /** What the path needs of a skill; each app passes its own, richer type through. */
@@ -72,6 +74,11 @@ export interface PathMapInput<S extends PathSkill> {
  * the rest, since lessons are taken in order.
  */
 export type LessonState = 'done' | 'next' | 'locked';
+
+/** Whether a stop's way in continues rather than starts: a lesson in it is finished, or the one it opens was left part way. */
+export function continues(stop: { lessonsDone: number; launch: string | null; skill: Pick<PathSkill, 'lessons'> }): boolean {
+  return stop.lessonsDone > 0 || (stop.skill.lessons ?? []).some((l) => l.lessonId === stop.launch && l.open === true);
+}
 
 export function lessonStates(skill: Pick<PathSkill, 'state' | 'lessons'>): LessonState[] {
   let nextGiven = skill.state === 'locked';

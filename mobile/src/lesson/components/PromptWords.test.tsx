@@ -28,6 +28,16 @@ describe('the words of a prompt', () => {
     expect(screen.getByText('!')).toBeTruthy();
   });
 
+  it('keeps a mark after a word on the word’s line, so a "?" never wraps alone', () => {
+    renderWithProviders(<PromptWords prompt="Hevalo, tu çawa yî?" />);
+    const word = screen.getByRole('button', { name: 'yî' });
+    // The word and its mark share one run that does not wrap; the space before the word starts a new run.
+    const run = word.parentElement!;
+    expect(run.textContent).toBe('yî?');
+    expect(getComputedStyle(run).flexWrap).toBe('nowrap');
+    expect(screen.getByRole('button', { name: 'Hevalo' }).parentElement!.textContent).toBe('Hevalo, ');
+  });
+
   it('opens what a word means under it when it is tapped, and closes on a tap anywhere else', async () => {
     renderWithProviders(<PromptWords prompt="Bibore, xatirê te!" tokens={tokens} />);
     await act(async () => {

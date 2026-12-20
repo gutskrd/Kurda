@@ -120,7 +120,38 @@ export class DailyQuestService {
    */
   async today(userId: string, now: Date = new Date()): Promise<QuestDay> {
     const { tz, plus, fixed } = await this.account(userId, now);
-    return this.read(userId, localDate(now, tz), { member: plus, fixed }, true);
+    const day = localDate(now, tz);
+    const earned = await this.catchUpXp(userId, day, tz);
+    const read = await this.read(userId, day, { member: plus, fixed }, true);
+    // The day's first look makes its quests after the catch-up ran, so a quest made behind the XP already earned moves now.
+    const xp = read.quests.find((q) => q.kind === 'xp');
+    if (xp && xp.progress < Math.min(xp.target, earned)) {
+      await this.catchUpXp(userId, day, tz);
+      xp.progress = Math.min(xp.target, earned);
+      xp.claimable = xp.progress >= xp.target && !xp.claimed;
+    }
+    return read;
+  }
+
+  /**
+   * Lifts today's XP quest to the XP earned on the learner's day, wherever it was paid (stories, games, riddles as well
+   * as lessons), so the quest never trails the daily goal; returns that XP. Never moves a quest down.
+   */
+  private async catchUpXp(userId: string, day: string, tz: string): Promise<number> {
+    const res = await this.pool.query<{ xp: number }>(
+      `WITH earned AS (
+         SELECT COALESCE(SUM(amount), 0)::int AS xp FROM xp_ledger
+          WHERE user_id = $1 AND created_at >= ($2::date::timestamp AT TIME ZONE $3::text)
+            AND created_at < (($2::date + 1)::timestamp AT TIME ZONE $3::text)
+       ), lifted AS (
+         UPDATE user_quests q SET progress = LEAST(q.target, e.xp), done_at = CASE WHEN e.xp >= q.target THEN now() END
+           FROM earned e
+          WHERE q.user_id = $1 AND q.day = $2::date AND q.kind = 'xp' AND LEAST(q.target, e.xp) > q.progress
+       )
+       SELECT xp FROM earned`,
+      [userId, day, tz],
+    );
+    return res.rows[0]?.xp ?? 0;
   }
 
   private async read(userId: string, day: string, who: { member: boolean; fixed: boolean }, firstTry: boolean): Promise<QuestDay> {

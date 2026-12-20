@@ -98,7 +98,7 @@ describe.skipIf(!DATABASE_URL)('course map (integration)', () => {
   it('lists each skill’s lessons, none finished yet', async () => {
     const res = await authed('GET', `/courses/${courseId}/map`);
     const [skillA, skillB] = res.json().units[0].skills;
-    expect(skillA.lessons).toEqual([{ lessonId: skillA.firstLessonId, position: 1, title: 'A1', completed: false, times: 0, kind: 'practice' }]);
+    expect(skillA.lessons).toEqual([{ lessonId: skillA.firstLessonId, position: 1, title: 'A1', completed: false, times: 0, kind: 'practice', open: false }]);
     // a lesson bringing in a word for the first time is one of new words
     expect(skillB.lessons[0].kind).toBe('words');
   });
@@ -120,6 +120,20 @@ describe.skipIf(!DATABASE_URL)('course map (integration)', () => {
     expect(skills[0].lessons[0]).toMatchObject({ lessonId: skillA.firstLessonId, completed: true });
   });
 
+  it('marks a lesson left part way as open, and no longer once it is finished', async () => {
+    const skillB = (await authed('GET', `/courses/${courseId}/map`)).json().units[0].skills[1];
+    const id = skillB.lessons[0].lessonId as string;
+    const start = await authed('GET', `/lessons/${id}/session`);
+    const lessonOf = async () => (await authed('GET', `/courses/${courseId}/map`)).json().units[0].skills[1].lessons[0];
+    // started but nothing answered is not yet left part way
+    expect(await lessonOf()).toMatchObject({ open: false });
+    await authed('POST', `/sessions/${start.json().sessionId}/answers`, { exerciseId: start.json().exercises[0].id, answer: { text: 'nan' } });
+    expect(await lessonOf()).toMatchObject({ open: true, completed: false });
+    await pool.query(`UPDATE lesson_sessions SET completed_at = now() WHERE id = $1`, [start.json().sessionId]);
+    expect(await lessonOf()).toMatchObject({ open: false, completed: true });
+    await pool.query(`DELETE FROM lesson_sessions WHERE id = $1`, [start.json().sessionId]);
+  });
+
   /** A corrected lesson is a new row at the same place, and finishing is asked of the place. */
   it('keeps a lesson finished when a corrected version of it is published', async () => {
     const before = (await authed('GET', `/courses/${courseId}/map`)).json();
@@ -129,7 +143,7 @@ describe.skipIf(!DATABASE_URL)('course map (integration)', () => {
 
     const after = (await authed('GET', `/courses/${courseId}/map`)).json();
     const [skillA, skillB] = after.units[0].skills;
-    expect(skillA.lessons).toEqual([{ lessonId: corrected, position: 1, title: 'A1', completed: true, times: 1, kind: 'practice' }]);
+    expect(skillA.lessons).toEqual([{ lessonId: corrected, position: 1, title: 'A1', completed: true, times: 1, kind: 'practice', open: false }]);
     expect(['completed', 'gold', 'decayed']).toContain(skillA.state);
     expect(skillB.state).toBe('unlocked');
   });

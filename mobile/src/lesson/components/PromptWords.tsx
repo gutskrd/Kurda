@@ -95,6 +95,15 @@ export function PromptWords({
     return around ? [...around.before, null, ...around.after] : glossed;
   }, [glossed, gap]);
   const hasGap = pieces.includes(null);
+  // The pieces in runs that never break inside, so a mark like "?" stays with its word: a run ends after a space.
+  const runs = useMemo(() => {
+    const out: number[][] = [];
+    pieces.forEach((_, i) => {
+      if (i === 0 || /\s$/u.test(pieces[i - 1]?.text ?? '')) out.push([i]);
+      else out[out.length - 1]!.push(i);
+    });
+    return out;
+  }, [pieces]);
   const reach = wordReach(StyleSheet.flatten(style)?.lineHeight);
 
   const opens = (token: GlossToken): boolean => isWord(token.text) && (everyWord || explained(token));
@@ -118,47 +127,59 @@ export function PromptWords({
   const left = open && width > 0 ? Math.max(layout.gutter, Math.min(screen.width - layout.gutter - width, open.x + open.w / 2 - width / 2)) : 0;
   const arrowAt = open ? open.x + open.w / 2 - left - ARROW / 2 : 0;
 
+  // One piece of the line: the gap, a word that opens, or text between words.
+  const piece = (i: number): React.JSX.Element => {
+    const token = pieces[i]!;
+    return token === null ? (
+      <View key="gap">{gap}</View>
+    ) : opens(token) ? (
+      <Pressable
+        key={i}
+        ref={(el) => {
+          words.current[i] = el;
+        }}
+        onPress={() => show(i)}
+        accessibilityRole="button"
+        accessibilityLabel={token.text}
+        accessibilityHint={token.meanings?.length ? token.meanings.join(', ') : noteOf(token)}
+        hitSlop={reach}
+        style={({ pressed }) => pressed && heldDim}
+      >
+        <Text style={[style, direction]}>{token.text}</Text>
+        {/* Laid over the word rather than sized, so the word alone decides the width. */}
+        <View style={styles.dots}>
+          <Svg width="100%" height={DOTS} style={StyleSheet.absoluteFill}>
+            <Line
+              x1="1"
+              y1={DOTS / 2}
+              x2="100%"
+              y2={DOTS / 2}
+              stroke={token.fresh ? colors.goldText : colors.textSecondary}
+              strokeWidth={(token.fresh ? FRESH_DOTS : DOTS_AS_EVER).width}
+              strokeDasharray={(token.fresh ? FRESH_DOTS : DOTS_AS_EVER).dash}
+              strokeLinecap="round"
+              testID={token.fresh ? 'fresh-word-dots' : undefined}
+            />
+          </Svg>
+        </View>
+      </Pressable>
+    ) : (
+      <Text key={i} style={[style, direction]}>
+        {token.text}
+      </Text>
+    );
+  };
+
   return (
     <>
       <View style={[styles.words, { flexDirection: rtl ? 'row-reverse' : 'row' }]}>
-        {pieces.map((token, i) =>
-          token === null ? (
-            <View key="gap">{gap}</View>
-          ) : opens(token) ? (
-            <Pressable
-              key={i}
-              ref={(el) => {
-                words.current[i] = el;
-              }}
-              onPress={() => show(i)}
-              accessibilityRole="button"
-              accessibilityLabel={token.text}
-              accessibilityHint={token.meanings?.length ? token.meanings.join(', ') : noteOf(token)}
-              hitSlop={reach}
-              style={({ pressed }) => pressed && heldDim}
-            >
-              <Text style={[style, direction]}>{token.text}</Text>
-              {/* Laid over the word rather than sized, so the word alone decides the width. */}
-              <View style={styles.dots}>
-                <Svg width="100%" height={DOTS} style={StyleSheet.absoluteFill}>
-                  <Line
-                    x1="1"
-                    y1={DOTS / 2}
-                    x2="100%"
-                    y2={DOTS / 2}
-                    stroke={token.fresh ? colors.goldText : colors.textSecondary}
-                    strokeWidth={(token.fresh ? FRESH_DOTS : DOTS_AS_EVER).width}
-                    strokeDasharray={(token.fresh ? FRESH_DOTS : DOTS_AS_EVER).dash}
-                    strokeLinecap="round"
-                    testID={token.fresh ? 'fresh-word-dots' : undefined}
-                  />
-                </Svg>
-              </View>
-            </Pressable>
+        {runs.map((run) =>
+          run.length === 1 ? (
+            piece(run[0]!)
           ) : (
-            <Text key={i} style={[style, direction]}>
-              {token.text}
-            </Text>
+            <View key={`run${run[0]}`} style={[styles.run, { flexDirection: rtl ? 'row-reverse' : 'row' }]}>
+              {run.map(piece)}
+            </View>
           ),
         )}
       </View>
@@ -210,6 +231,7 @@ export function PromptWords({
 
 const styles = StyleSheet.create({
   words: { flexWrap: 'wrap', alignItems: 'flex-start' },
+  run: { flexWrap: 'nowrap', alignItems: 'flex-start' },
   dots: { height: DOTS, marginTop: DOTS_GAP },
   ltr: { writingDirection: 'ltr' },
   rtl: { writingDirection: 'rtl', textAlign: 'right' },

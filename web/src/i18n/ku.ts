@@ -2308,6 +2308,7 @@ export const ku: Catalogue = {
   'lesson.results.time': 'Dem',
   'lesson.results.timeSpoken': '{min} xulek {sec} çirke',
   'lesson.results.summary': '+{xp} XP. {accuracy} di cara yekem de rast ({correct} ji {total}): {grade}. Dem: {time}.',
+  'lesson.results.summaryUnscored': '+{xp} XP. Te hemû rahênan derbas kirin, ji ber vê yekê vê carê encam tune ye. Dem: {time}.',
   'lesson.streak.freeze': '{done} ji {per} danişînan heta cemidandina te ya din',
   'lesson.streak.freezeReadyOne': 'Cemidandinek li cem te ye',
   'lesson.streak.freezeReady': '{count} cemidandin li cem te ne',

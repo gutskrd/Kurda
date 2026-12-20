@@ -3,7 +3,7 @@
  * what that pays.
  */
 import { Link } from 'react-router-dom';
-import { TOPIC_STARS, lessonXpRange } from '@kurda/shared';
+import { TOPIC_STARS, continues, lessonXpRange } from '@kurda/shared';
 import { LinkButton } from '../components/Button';
 import { BookIcon, CheckIcon, LockIcon } from '../components/icons';
 import { useLocale, useT } from '../i18n/I18nProvider';
@@ -120,7 +120,7 @@ export function StopCard({
         ? { to: reviewHref, label: t('coursemap.refreshLink'), again: null }
         : {
             to: lessonHref(stop.launch, courseId),
-            label: stop.state === 'done' ? t('coursemap.again') : stop.lessonsDone > 0 ? t('learn.continue') : t('learn.start'),
+            label: stop.state === 'done' ? t('coursemap.again') : continues(stop) ? t('learn.continue') : t('learn.start'),
             // The lesson was finished before: a replay, which pays less.
             again: skill.lessons.find((l) => l.lessonId === stop.launch)?.completed ?? stop.state === 'done',
           };

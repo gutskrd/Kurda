@@ -217,7 +217,7 @@ describe('Messages', () => {
     // Nothing to choose about who may find or join it.
     expect(screen.queryByText(/privacy|invite-only|anyone can|everyone/i)).toBeNull();
     // Faded until it has a name, though a press still says why.
-    expect(getComputedStyle(screen.getByRole('button', { name: 'Create group' })).opacity).toBe('0.5');
+    expect(getComputedStyle(screen.getByRole('button', { name: 'Create group' }).firstElementChild!).opacity).toBe('0.5');
     fireEvent.change(screen.getByLabelText('Name'), { target: { value: '  Koma nû ' } });
     expect(getComputedStyle(screen.getByRole('button', { name: 'Create group' })).opacity).toBe('1');
     await act(async () => {

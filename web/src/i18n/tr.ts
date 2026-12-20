@@ -2296,6 +2296,7 @@ export const tr: Catalogue = {
   'lesson.results.time': 'Süre',
   'lesson.results.timeSpoken': '{min} dk {sec} sn',
   'lesson.results.summary': '+{xp} XP. İlk seferde {accuracy} doğru ({total} sorudan {correct}): {grade}. Süre: {time}.',
+  'lesson.results.summaryUnscored': '+{xp} XP. Tüm alıştırmaları atladın, bu yüzden bu sefer puan yok. Süre: {time}.',
   'lesson.streak.freeze': 'Sonraki seri kalkanı için {per} oturumdan {done} tanesi tamam',
   'lesson.streak.freezeReadyOne': 'Saklı bir seri kalkanın var',
   'lesson.streak.freezeReady': 'Saklı {count} seri kalkanın var',

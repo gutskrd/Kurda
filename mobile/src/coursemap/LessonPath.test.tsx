@@ -163,6 +163,23 @@ describe('the lesson path', () => {
     expect(screen.queryByTestId('lp-mascot')).toBeNull();
   });
 
+  it('says Continue on the stop whose lesson was left part way, though none of its lessons is finished', () => {
+    client();
+    const open: CourseMap = {
+      ...MAP,
+      units: [
+        {
+          ...MAP.units[0]!,
+          skills: MAP.units[0]!.skills.map((sk, k) =>
+            k === 1 ? { ...sk, state: 'unlocked' as const, strength: 0, lessons: [{ ...lesson('n1', 'Yek heta deh'), open: true }] } : sk,
+          ),
+        },
+      ],
+    };
+    renderWithProviders(<LessonPath map={open} due={0} onFocus={() => undefined} />);
+    expect(button('Continue: Numbers')).toBeTruthy();
+  });
+
   it('sets its chapter’s vignette in the banner, numbers each milestone, and shows what the lesson up next is', () => {
     client();
     const talk: CourseMap = {

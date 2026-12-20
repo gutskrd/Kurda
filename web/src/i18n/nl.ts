@@ -2302,6 +2302,7 @@ export const nl: Catalogue = {
   'lesson.results.time': 'Tijd',
   'lesson.results.timeSpoken': '{min} min {sec} s',
   'lesson.results.summary': '+{xp} XP. {accuracy} in één keer goed ({correct} van {total}): {grade}. Tijd: {time}.',
+  'lesson.results.summaryUnscored': '+{xp} XP. Je hebt elke oefening overgeslagen, dus er is deze keer geen score. Tijd: {time}.',
   'lesson.streak.freeze': '{done} van {per} sessies tot je volgende bevriezing',
   'lesson.streak.freezeReadyOne': 'Je hebt een bevriezing bewaard',
   'lesson.streak.freezeReady': 'Je hebt {count} bevriezingen bewaard',
