@@ -25,6 +25,8 @@ import { PauseHost } from './PauseScreen';
 import { SupervisionProvider, useParentalOff } from './supervision';
 import { forgetTeens, loosens } from './teen';
 import { atHandle } from '../profile/handle';
+import { forgetFamily, keepFamily } from '../family/overview';
+import type { FamilyOverview } from '../family/api';
 
 vi.mock('react-native', () => import('../play/testing/native'));
 vi.mock('react-native-svg', () => import('../reports/testing/svg'));
@@ -596,6 +598,17 @@ describe('a teen’s page, for their parent', () => {
     expect(screen.getByRole('button', { name: 'Bedtime, None' })).toBeTruthy();
     fireEvent.click(screen.getByTestId('teen-bedtime'));
     expect(navigation.navigate).toHaveBeenLastCalledWith('SettingsPage', { page: 'parentalBedtime', teenId: 't1' });
+  });
+
+  it('says whose time zone a bedtime keeps: a teen’s, or a child’s on a child’s profile', async () => {
+    testAuth.client = fakeClient({ 'GET /me/parental/teens/t1': ok(DETAIL) });
+    page('parentalBedtime', 't1');
+    expect(await screen.findByText(t('parental.bedtime.help'))).toBeTruthy();
+    cleanup();
+    keepFamily(testAuth.user!.id, { children: [{ userId: 't1', name: 'Zîn' }] } as unknown as FamilyOverview);
+    page('parentalBedtime', 't1');
+    expect(await screen.findByText('Hevalo rests during these hours, in your child’s own time zone.')).toBeTruthy();
+    forgetFamily();
   });
 
   it('turns a part off at once, and puts it back when the server refuses', async () => {

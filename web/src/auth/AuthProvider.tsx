@@ -4,6 +4,7 @@ import { persistTokens } from '../lib/tokenStorage';
 import { forgetAnswers, remember } from '../lib/apiMemory';
 import { forgetDrafts } from '../letters/forgetDrafts';
 import { thisDeviceName } from '../lib/deviceName';
+import { showNotice } from '../lib/notice';
 import { onReturn, pollWhileVisible } from '../lib/pollWhileVisible';
 import type { ApiError, AuthPayload, SessionUser } from '../lib/types';
 import { useT } from '../i18n/I18nProvider';
@@ -230,6 +231,8 @@ export function AuthProvider({ children }: { children: ReactNode }): React.JSX.E
       }
       setSuspension(null);
       applyAuth(res.data, remember);
+      // Signing in kept an account that was set to be deleted; they should know it is safe.
+      if (res.data.restored) showNotice(t('auth.restored'));
       return null;
     },
     register: async (input) => {

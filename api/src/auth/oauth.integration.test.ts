@@ -205,11 +205,15 @@ describe.skipIf(!DATABASE_URL)('OAuth sign-in (integration)', () => {
     // an identity already linked to the account
     const google = await makeToken('google', { sub: `g-grace-${suffix}`, email: `grace_${suffix}@example.com`, emailVerified: true });
     const first = await service.signIn('google', google);
+    expect(first.restored).toBeUndefined();
     await pool.query(`UPDATE users SET deletion_requested_at = now() WHERE id = $1`, [first.user.id]);
     expect(await pending(first.user.id)).not.toBeNull();
     const again = await service.signIn('google', google);
     expect(again.user.id).toBe(first.user.id);
+    // the apps are told, so they can say the account is kept
+    expect(again.restored).toBe(true);
     expect(await pending(first.user.id)).toBeNull();
+    expect((await service.signIn('google', google)).restored).toBeUndefined();
 
     // and an account a provider is linked to as it signs in for the first time
     const email = `gracelink_${suffix}@example.com`;
@@ -221,6 +225,7 @@ describe.skipIf(!DATABASE_URL)('OAuth sign-in (integration)', () => {
     const apple = await makeToken('apple', { sub: `a-grace-${suffix}`, email, emailVerified: 'true' });
     const linked = await service.signIn('apple', apple);
     expect(linked.user.id).toBe(created.rows[0]!.id);
+    expect(linked.restored).toBe(true);
     expect(await pending(created.rows[0]!.id)).toBeNull();
   });
 

@@ -755,6 +755,7 @@ export const nl: Catalog = {
   'auth.verify.startOver': 'Uitloggen en opnieuw beginnen',
   'auth.verify.didntGetIt': 'Niet ontvangen? Kijk in je spammap en',
   'guide.verify.says': 'Ik heb je een code gemaild. Typ hem in en we kunnen beginnen!',
+  'guide.verify.backSays': 'Welkom terug! Typ de code uit je e-mail. Is hij verlopen? Stuur jezelf hieronder een nieuwe.',
   'guide.verify.changeSays': 'Geen probleem. Waar moet ik hem heen sturen?',
   'guide.reset.says': 'Dat overkomt ons allemaal. Waar moet ik de link heen sturen?',
   'guide.reset.sent.question': 'Kijk in je mail',
@@ -3663,6 +3664,7 @@ export const nl: Catalog = {
   'error.code.captchaRequired':
     'Er zijn meerdere mislukte inlogpogingen geweest. Wacht voor je veiligheid een paar minuten en probeer het opnieuw, of stel je wachtwoord opnieuw in.',
   'auth.challenge.login': 'Voor je veiligheid controleren we eerst even of je een mens bent. Log daarna opnieuw in.',
+  'auth.restored': 'Welkom terug! Je account wordt niet verwijderd en alles blijft zoals het was.',
   'auth.challenge.failed': 'De veiligheidscontrole is niet gelukt. Controleer je verbinding en probeer het dan opnieuw.',
   'humanCheck.title': 'Korte veiligheidscontrole',
   'humanCheck.body': 'Een korte automatische controle of hier een echt mens leert. Het duurt maar even, daarna ga je verder waar je was.',
@@ -4829,6 +4831,7 @@ export const nl: Catalog = {
   'parental.stop.title': 'Toezicht op {name} stoppen?',
   'parental.limit.help': 'Telt zolang Hevalo op het scherm van je tiener open is. Een begonnen les kan altijd worden afgemaakt.',
   'parental.bedtime.help': 'Hevalo rust tijdens deze uren, in de tijdzone van je tiener.',
+  'parental.bedtime.childHelp': 'Hevalo rust tijdens deze uren, in de tijdzone van je kind.',
   'parental.pause.bedtime.title': 'Welterusten',
   'parental.pause.bedtime.body': 'Je ouder heeft Hevalo tot {time} laten rusten.',
   'parental.pause.limit.title': 'Tijd voor een pauze',

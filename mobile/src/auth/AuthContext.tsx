@@ -9,6 +9,7 @@ import { deviceTimeZone, useTimeZoneSync } from './timeZone';
 import { defaultApiBaseUrl } from '../api/env';
 import type { ApiError, TokenStorage } from '../api/types';
 import { describeError, describeErrorOr, isMaintenance, isUpdateRequired } from '../api/errors';
+import { useAccountLocale } from '../i18n/accountLocale';
 import { useI18n } from '../i18n/I18nContext';
 import type { Locale } from '../i18n/translations';
 import { createDeviceIdStore, createPendingLogouts, createTokenStorage } from './storage';
@@ -26,6 +27,8 @@ import { openFirstLessonNext } from '../learn/firstLesson';
 import { noteParentalRefusal } from '../parental/refusals';
 import { keptAccount } from '../offline/account';
 import { setLastWayIn } from './lastWayIn';
+import { forgetCodeSent, noteCodeSent } from './codeSent';
+import { showNotice } from '../theme/notice';
 import { ageStopLineRemembered, ageStopRemembered, PLAIN_AGE_LINE, rememberAgeStop } from './ageStop';
 import { accountChanged } from './accountReset';
 
@@ -57,6 +60,8 @@ export interface SessionUser {
    * which reads as a full account.
    */
   guest?: boolean;
+  /** The account's language, which emails and notifications use (i18n/accountLocale.ts); absent on an older server. */
+  locale?: string;
   /** The IANA zone the server counts this account's days in (auth/timeZone.ts); absent on an older server. */
   timezone?: string;
   /** Set while a person checks the account before it may post or message (/me only); null or absent for nearly everyone. */
@@ -296,6 +301,8 @@ function whenReachable(again: () => void, waitMs: number): () => void {
 interface AuthPayload {
   user: SessionUser;
   tokens: { accessToken: string; refreshToken: string };
+  /** Signing in cancelled a deletion still in its grace period. */
+  restored?: true;
 }
 
 export function AuthProvider({
@@ -411,6 +418,9 @@ export function AuthProvider({
   // The account's days are the learner's own: its time zone follows the device's (auth/timeZone.ts).
   const zoneTaken = useCallback((timezone: string) => setUser((u) => (u ? { ...u, timezone } : u)), []);
   useTimeZoneSync(client, user?.timezone, status === 'signedIn', zoneTaken);
+  // And its language follows the one chosen on the phone (i18n/accountLocale.ts).
+  const localeTaken = useCallback((next: string) => setUser((u) => (u ? { ...u, locale: next } : u)), []);
+  useAccountLocale(client, user?.locale, status === 'signedIn', localeTaken);
   // Where a country rule names states, which one the phone is in (auth/place.ts).
   usePlaceReport(client, status === 'signedIn', user, showUser);
 
@@ -487,6 +497,8 @@ export function AuthProvider({
     showUser(payload.user);
     setFromPhone(false);
     setStatus('signedIn');
+    // Signing in kept an account that was set to be deleted; they should know it is safe.
+    if (payload.restored) showNotice(t('auth.restored'));
     // Signing in answers with the account's identity only; the rest of it (the avatar, leagues, age) follows from /me.
     void client.get<{ user: SessionUser }>('/me').then((me) => {
       if (me.ok) showUser(me.data.user);
@@ -525,6 +537,7 @@ export function AuthProvider({
       });
       if (!res.ok) return { message: describeError(res.error, t), code: res.error.code, details: res.error.details };
       void setLastWayIn('email');
+      noteCodeSent();
       await applyAuth(res.data);
       return null;
     },
@@ -543,6 +556,7 @@ export function AuthProvider({
       if (!res.ok) return { message: describeError(res.error, t), code: res.error.code, details: res.error.details };
       // The same session: only who it belongs to has changed.
       void setLastWayIn('email');
+      noteCodeSent();
       showUser(res.data.user);
       return null;
     },
@@ -608,6 +622,7 @@ export function AuthProvider({
     resendVerificationCode: async () => {
       const res = await client.post<{ sent: boolean }>('/auth/resend-verification-code', {});
       if (!res.ok) return describeError(res.error, t);
+      noteCodeSent();
       return null;
     },
     changePendingEmail: async (email) => {
@@ -616,6 +631,7 @@ export function AuthProvider({
       const address = res.data.user.email;
       setUser((prev) => (prev ? { ...prev, email: address } : prev));
       // Changed, but the day's limit of emails is reached: say so rather than promise a code.
+      if (res.data.sent) noteCodeSent();
       return res.data.sent ? null : t('error.code.verificationEmailLimit');
     },
     requestPasswordReset: async (email, captchaToken) => {
@@ -628,6 +644,7 @@ export function AuthProvider({
       // End the session on the server too, not only on this phone.
       await client.endSession();
       await storage.clear();
+      forgetCodeSent();
       showUser(null);
       setFromPhone(false);
       setStatus('signedOut');

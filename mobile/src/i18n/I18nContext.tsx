@@ -7,6 +7,10 @@ import { ArabicScript } from '../theme/Text';
 interface I18nValue {
   locale: Locale;
   setLocale: (locale: Locale) => void;
+  /** The saved choice has been read, so `locale` is no longer the opening default. */
+  ready: boolean;
+  /** Someone chose this language on this phone, rather than it following the device. */
+  chosen: boolean;
   rtl: boolean;
   /** Translate a key with optional `{name}` interpolation. */
   t: (key: TranslationKey, vars?: Record<string, string | number>) => string;
@@ -21,11 +25,16 @@ const I18nContext = createContext<I18nValue | null>(null);
  */
 export function I18nProvider({ children }: { children: ReactNode }) {
   const [locale, setLocaleState] = useState<Locale>('en');
+  const [ready, setReady] = useState(false);
+  const [chosen, setChosen] = useState(false);
 
   useEffect(() => {
     let active = true;
     void getSavedLocale().then((saved) => {
-      if (active) setLocaleState(saved ?? deviceLocale());
+      if (!active) return;
+      setLocaleState(saved ?? deviceLocale());
+      setChosen(saved !== null);
+      setReady(true);
     });
     return () => {
       active = false;
@@ -34,6 +43,8 @@ export function I18nProvider({ children }: { children: ReactNode }) {
 
   const setLocale = useCallback((next: Locale) => {
     setLocaleState(next);
+    setChosen(true);
+    setReady(true);
     void setSavedLocale(next);
   }, []);
 
@@ -44,7 +55,7 @@ export function I18nProvider({ children }: { children: ReactNode }) {
     return (key: TranslationKey, vars?: Record<string, string | number>) => interpolate(own[key] ?? english[key] ?? key, vars, digits);
   }, [locale]);
 
-  const value = useMemo<I18nValue>(() => ({ locale, setLocale, rtl: isRTL(locale), t }), [locale, setLocale, t]);
+  const value = useMemo<I18nValue>(() => ({ locale, setLocale, ready, chosen, rtl: isRTL(locale), t }), [locale, setLocale, ready, chosen, t]);
 
   // The right-to-left languages here are the Arabic-script ones, which every Text sets larger.
   return (

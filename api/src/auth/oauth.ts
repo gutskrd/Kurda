@@ -133,6 +133,14 @@ export interface OAuthChecks {
   refused?: { deviceId: string | null; ip: string | null };
 }
 
+/** A provider sign-in: `created` for a new account, `restored` when signing in cancelled a pending deletion. */
+export interface OAuthSignIn {
+  user: PublicUser;
+  tokens: IssuedTokens;
+  created: boolean;
+  restored?: true;
+}
+
 export class OAuthService {
   constructor(
     private readonly config: AppConfig,
@@ -155,7 +163,7 @@ export class OAuthService {
      */
     guestId: string | null = null,
     checks: OAuthChecks = {},
-  ): Promise<{ user: PublicUser; tokens: IssuedTokens; created: boolean }> {
+  ): Promise<OAuthSignIn> {
     const identity = await verifyProviderToken(this.config, provider, idToken, this.jwksResolver);
     const signedIn = await this.signInAs(identity, deviceName, deviceId, extras, guestId, checks);
     if (provider === 'apple' && extras.authorizationCode && this.apple) {
@@ -173,7 +181,7 @@ export class OAuthService {
     extras: AppleSignInExtras,
     guestId: string | null,
     checks: OAuthChecks,
-  ): Promise<{ user: PublicUser; tokens: IssuedTokens; created: boolean }> {
+  ): Promise<OAuthSignIn> {
     // 1) known identity → login
     const known = await this.pool.query<{ user_id: string }>(
       `SELECT user_id FROM oauth_identities WHERE provider = $1 AND provider_user_id = $2`,
@@ -182,8 +190,7 @@ export class OAuthService {
     if (known.rows[0]) {
       const user = await this.activeUser(known.rows[0].user_id);
       await this.refuseIfSuspended(user, checks);
-      const tokens = await this.session(user, deviceName, deviceId);
-      return { user: toPublicUser(user), tokens, created: false };
+      return this.session(user, deviceName, deviceId, false);
     }
 
     // 2) Email matches an existing account: link only when ownership is proven on BOTH sides (provider-verified email
@@ -211,8 +218,7 @@ export class OAuthService {
       if (account) {
         await this.refuseIfSuspended(account, checks);
         await this.link(account.id, identity);
-        const tokens = await this.session(account, deviceName, deviceId);
-        return { user: toPublicUser(account), tokens, created: false };
+        return this.session(account, deviceName, deviceId, false);
       }
     }
 
@@ -249,8 +255,7 @@ export class OAuthService {
       const claimed = await this.claimGuest(guestId, email, name);
       if (claimed) {
         await this.link(claimed.id, identity);
-        const tokens = await this.session(claimed, deviceName, deviceId);
-        return { user: toPublicUser(claimed), tokens, created: true };
+        return this.session(claimed, deviceName, deviceId, true);
       }
       // not a guest any more (claimed elsewhere a moment ago): a new account, as for anyone
     }
@@ -280,17 +285,22 @@ export class OAuthService {
     }
     const user = created.rows[0] as UserRow;
     await this.link(user.id, identity);
-    const tokens = await this.session(user, deviceName, deviceId);
-    return { user: toPublicUser(user), tokens, created: true };
+    return this.session(user, deviceName, deviceId, true);
   }
 
   /**
    * The session every provider sign-in path hands out. It cancels a deletion still in its grace period, as a password
    * sign-in does, since the app and the deletion notice promise that signing in again keeps the account.
    */
-  private async session(user: UserRow, deviceName: string | undefined, deviceId: string | null | undefined): Promise<IssuedTokens> {
-    await cancelPendingDeletion(this.pool, user.id);
-    return issueTokenPair(this.config, this.pool, user, { deviceName, deviceId });
+  private async session(
+    user: UserRow,
+    deviceName: string | undefined,
+    deviceId: string | null | undefined,
+    created: boolean,
+  ): Promise<OAuthSignIn> {
+    const restored = await cancelPendingDeletion(this.pool, user.id);
+    const tokens = await issueTokenPair(this.config, this.pool, user, { deviceName, deviceId });
+    return { user: toPublicUser(user), tokens, created, ...(restored ? { restored: true as const } : {}) };
   }
 
   /**

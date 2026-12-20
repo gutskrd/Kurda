@@ -4518,6 +4518,7 @@ export const tr: Catalogue = {
   'error.code.passwordBreached': 'Bu parola bir veri sızıntısında ortaya çıktı, bu yüzden güvenli değil. Başka bir parola seç.',
   'error.code.captchaRequired': 'Birkaç başarısız giriş denemesi oldu. Güvenliğin için birkaç dakika bekleyip tekrar dene ya da parolanı sıfırla.',
   'auth.challenge.login': 'Güvenliğin için önce insan olduğunu kısaca doğruluyoruz. Ardından yeniden giriş yap.',
+  'auth.restored': 'Tekrar hoş geldin! Hesabın silinmeyecek; her şey olduğu gibi kalıyor.',
   'auth.challenge.failed': 'Güvenlik kontrolü tamamlanamadı. Bağlantını kontrol et ya da içerik engelleyicinde hevalo.app’e izin ver, sonra yeniden dene.',
   'humanCheck.title': 'Kısa bir güvenlik kontrolü',
   'humanCheck.body': 'Burada gerçek bir kişinin öğrendiğini doğrulayan kısa, otomatik bir kontrol. Bir an sürer, sonra kaldığın yerden devam edersin.',

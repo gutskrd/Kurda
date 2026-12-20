@@ -714,22 +714,15 @@ export function registerUserRoutes(server: FastifyInstance, config: AppConfig): 
         throw new AppError('USERNAME_CHANGE_ELSEWHERE', 400, 'a username is changed at POST /me/username');
       }
 
-      if (sets.length === 0) {
-        const unchanged = await app.db.query<MeRow>(`SELECT * FROM users WHERE id = $1`, [userId]);
-        return { user: toMe(unchanged.rows[0] as MeRow) };
-      }
-
-      {
-        const updated = await app.db.query<MeRow>(
-          `UPDATE users SET ${sets.join(', ')} WHERE id = $1 RETURNING *`,
-          values,
-        );
+      if (sets.length > 0) {
+        await app.db.query(`UPDATE users SET ${sets.join(', ')} WHERE id = $1`, values);
         // Leaving applies now, not at the week's end, since the point is to leave this week's table.
         if (body.leaguesEnabled === false) await leaveThisWeek(app.db, userId);
         // Coming back returns them to this week's group if they had one; otherwise they join with their next learning XP.
         if (body.leaguesEnabled === true) await returnThisWeek(app.db, userId);
-        return { user: toMe(updated.rows[0] as MeRow) };
       }
+      // The whole account as GET /me has it, since the apps keep this answer as the signed-in user.
+      return { user: await me(userId) };
     },
   );
 

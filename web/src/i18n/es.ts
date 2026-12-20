@@ -4526,6 +4526,7 @@ export const es: Catalogue = {
   'error.code.passwordBreached': 'Esta contraseña ha aparecido en una filtración de datos, así que no es segura. Elige otra.',
   'error.code.captchaRequired': 'Ha habido varios intentos fallidos de inicio de sesión. Por seguridad, espera unos minutos y vuelve a intentarlo, o restablece tu contraseña.',
   'auth.challenge.login': 'Por tu seguridad, primero comprobamos rápidamente que eres una persona. Después, vuelve a iniciar sesión.',
+  'auth.restored': '¡Hola de nuevo! Tu cuenta no se eliminará y todo sigue como estaba.',
   'auth.challenge.failed':
     'La comprobación de seguridad no ha salido bien. Revisa tu conexión o permite hevalo.app en tu bloqueador de contenido y vuelve a intentarlo.',
   'humanCheck.title': 'Comprobación de seguridad rápida',

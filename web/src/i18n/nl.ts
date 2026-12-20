@@ -4518,6 +4518,7 @@ export const nl: Catalogue = {
   'error.code.captchaRequired':
     'Er zijn meerdere mislukte inlogpogingen geweest. Wacht voor je veiligheid een paar minuten en probeer het opnieuw, of stel je wachtwoord opnieuw in.',
   'auth.challenge.login': 'Voor je veiligheid controleren we eerst even of je een mens bent. Log daarna opnieuw in.',
+  'auth.restored': 'Welkom terug! Je account wordt niet verwijderd en alles blijft zoals het was.',
   'auth.challenge.failed':
     'De veiligheidscontrole is niet gelukt. Controleer je verbinding of sta hevalo.app toe in je contentblocker, en probeer het dan opnieuw.',
   'humanCheck.title': 'Korte veiligheidscontrole',

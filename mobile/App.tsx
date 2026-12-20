@@ -23,6 +23,7 @@ import { AccountGateProvider, GuestWall, useAccountGate } from './src/auth/Accou
 import { AUTH_INITIAL_ROUTE, type AuthStackParamList } from './src/navigation/authStack';
 import { legacyTabPath, linkingScreens } from './src/navigation/tabs';
 import { holdLink, launchLinkKeeper, linkHolding, takeHeldLink } from './src/navigation/heldLink';
+import { useRestartOnAccountSwitch } from './src/navigation/accountSwitch';
 import { firstRunRouter, rootRouter } from './src/navigation/returnTo';
 import { stackOptions } from './src/navigation/stackOptions';
 import { backFrom, pageLayout, useCardOptions } from './src/navigation/pages';
@@ -1079,6 +1080,9 @@ function ThemedNavigation() {
       stopUpdate();
     };
   }, [navigation]);
+  // A phone handed to a child, or given back, opens on the new account's home (navigation/accountSwitch).
+  const { user } = useAuth();
+  useRestartOnAccountSwitch(user?.id ?? null, () => setOpened((o) => ({ round: o.round + 1, state: { routes: [{ name: 'Tabs' }] } })));
   // The open screen, for crash reports (the route name only, never its params) and for what is drawn over the stack.
   const onScreen = () => {
     const route = navigation.getCurrentRoute();

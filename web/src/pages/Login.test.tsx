@@ -6,6 +6,7 @@ import { Login } from './Login';
 import { renderApp, jsonResponse, MOVES_ON } from '../test/utils';
 import { en } from '../i18n/en';
 import { deviceId } from '../lib/deviceId';
+import { onNotice } from '../lib/notice';
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -186,6 +187,29 @@ describe('Login', () => {
     expect(JSON.parse(String(init!.body))).toEqual({ email: 'a@b.com', password: 'rightpass1', deviceName: 'Chrome on Windows', remember: true });
     expect((init!.headers as Record<string, string>)['x-device-id']).toBe(deviceId());
     expect(url).not.toContain(deviceId());
+  });
+
+  // Signing in during the deletion grace period keeps the account; the person is told so rather than left guessing.
+  it('says the account is kept when signing in cancelled its deletion', async () => {
+    const heard: string[] = [];
+    const stop = onNotice((text) => heard.push(text));
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () =>
+        jsonResponse(200, {
+          user: { id: '1', email: 'a@b.com', username: 'ada', displayName: null, emailVerified: true },
+          tokens: { accessToken: 'x', refreshToken: 'y' },
+          restored: true,
+        }),
+      ),
+    );
+    renderLogin();
+    await userEvent.type(screen.getByLabelText('Email'), 'a@b.com');
+    await userEvent.type(screen.getByLabelText('Password'), 'rightpass1');
+    await userEvent.click(screen.getByRole('button', { name: /^sign in$/i }));
+    await screen.findByText('App home', {}, MOVES_ON);
+    stop();
+    expect(heard).toEqual([en['auth.restored']]);
   });
 
   it('tells the server a sign-in is not to be remembered, so it keeps the session a day', async () => {

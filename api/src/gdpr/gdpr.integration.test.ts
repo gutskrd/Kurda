@@ -78,8 +78,19 @@ describe.skipIf(!DATABASE_URL)('GDPR (integration)', () => {
       remoteAddress: '10.13.1.2',
     });
     expect(login.statusCode).toBe(200);
+    // the answer says so, so the apps can tell the person their account is kept
+    expect(login.json().restored).toBe(true);
     const cancelled = await pool.query(`SELECT deletion_requested_at FROM users WHERE id = $1`, [user.id]);
     expect(cancelled.rows[0].deletion_requested_at).toBeNull();
+
+    const again = await app.inject({
+      method: 'POST',
+      url: '/auth/login',
+      payload: { email: user.email, password: 'a-strong-password1' },
+      remoteAddress: '10.13.1.2',
+    });
+    expect(again.statusCode).toBe(200);
+    expect(again.json().restored).toBeUndefined();
   });
 
   /* Signing in again cancels a deletion, so asking for one ends every session on every device. */
