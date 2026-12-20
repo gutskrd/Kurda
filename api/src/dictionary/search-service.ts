@@ -38,6 +38,11 @@ const MIN_INSIDE = 3;
 const RANKED_AT_MOST = 500;
 /** Up to this length a typo is looked for letter by letter as well: trigrams are too few to compare words this short. */
 const SHORT_WORD = 4;
+/** Only words with a meaning are listed; some game guesses are kept as words before anyone has written theirs. */
+const HAS_MEANING = 'EXISTS (SELECT 1 FROM dict_senses s WHERE s.entry_id = dict_entries.id)';
+
+/** The learner's Kurdish, whose words come first among equally good answers. */
+export type PreferredDialect = 'kurmanji' | 'sorani';
 
 /** A Postgres regular expression matching `text` as a whole word, its characters taken literally. */
 function wholeWord(text: string): string {
@@ -64,7 +69,7 @@ export class DictionarySearchService {
     private readonly cache: Cache,
   ) {}
 
-  async search(rawQuery: string, limit = 20): Promise<SearchResult> {
+  async search(rawQuery: string, limit = 20, prefer: PreferredDialect | null = null): Promise<SearchResult> {
     const cap = Math.min(Math.max(1, limit), MAX_LIMIT);
     const norm = normalizedHeadword(rawQuery).trim();
     const english = rawQuery.trim().toLowerCase();
@@ -74,14 +79,20 @@ export class DictionarySearchService {
       return { query: rawQuery, fuzzy: false, results: [] };
     }
 
-    // `v2` in the key keeps answers cached under the previous ranking from outliving a deploy.
-    return this.cache.withCache('dict-search', `v2|${norm}|${english}|${cap}`, SEARCH_CACHE_TTL_SECONDS, () =>
-      this.compute(rawQuery, norm, english, cap),
+    // `v3` in the key keeps answers cached under the previous ranking from outliving a deploy.
+    return this.cache.withCache('dict-search', `v3|${norm}|${english}|${cap}|${prefer ?? ''}`, SEARCH_CACHE_TTL_SECONDS, () =>
+      this.compute(rawQuery, norm, english, cap, prefer),
     );
   }
 
-  private async compute(rawQuery: string, norm: string, english: string, cap: number): Promise<SearchResult> {
+  private async compute(rawQuery: string, norm: string, english: string, cap: number, prefer: PreferredDialect | null): Promise<SearchResult> {
     const hits = new Map<string, SearchHit>();
+    // Which step found each hit, so the learner's Kurdish can lead within a step without passing a better one.
+    const step = new Map<string, number>();
+    const put = (r: EntryRow, type: MatchType, at: number): void => {
+      hits.set(r.id, this.hit(r, type));
+      step.set(r.id, at);
+    };
     // the key holds letters only, but it is a pattern here and taken literally all the same
     const pattern = escapeLike(norm);
 
@@ -89,31 +100,29 @@ export class DictionarySearchService {
     if (norm.length > 0) {
       const rows = await this.pool.query<EntryRow>(
         `SELECT id, headword, headword_folded, dialect FROM dict_entries
-         WHERE headword_folded LIKE $1 || '%'
+         WHERE headword_folded LIKE $1 || '%' AND ${HAS_MEANING}
          ORDER BY (headword_folded = $2) DESC, length(headword_folded) ASC, headword ASC
          LIMIT $3`,
         [pattern, norm, cap],
       );
-      for (const r of rows.rows) {
-        hits.set(r.id, this.hit(r, r.headword_folded === norm ? 'exact' : 'prefix'));
-      }
+      for (const r of rows.rows) put(r, r.headword_folded === norm ? 'exact' : 'prefix', r.headword_folded === norm ? 0 : 1);
     }
 
     // English to Kurdish: definitions containing the raw query taken literally, best first: equal to it, then holding
     // it as a whole word, then holding its letters.
     const definitions = hits.size < cap && english.length >= 2 ? await this.byDefinition(english, cap) : [];
-    const add = (rows: EntryRow[], type: MatchType): void => {
-      for (const r of rows) if (!hits.has(r.id)) hits.set(r.id, this.hit(r, type));
+    const add = (rows: EntryRow[], type: MatchType, at: number): void => {
+      for (const r of rows) if (!hits.has(r.id)) put(r, type, at);
     };
     // A definition holding the query as a word beats a headword merely containing it, and loses to one starting with it.
-    add(definitions.filter((r) => r.rank < 2), 'definition');
+    add(definitions.filter((r) => r.rank < 2), 'definition', 2);
 
     // ...then the query anywhere inside a headword, nearest the start first
     if (hits.size < cap && norm.length >= MIN_INSIDE) {
       const rows = await this.pool.query<EntryRow>(
         `SELECT id, headword, headword_folded, dialect FROM (
            SELECT id, headword, headword_folded, dialect FROM dict_entries
-            WHERE headword_folded LIKE '%' || $1 || '%' AND headword_folded NOT LIKE $1 || '%'
+            WHERE headword_folded LIKE '%' || $1 || '%' AND headword_folded NOT LIKE $1 || '%' AND ${HAS_MEANING}
             ORDER BY length(headword_folded)
             LIMIT ${RANKED_AT_MOST}
          ) inside
@@ -121,17 +130,20 @@ export class DictionarySearchService {
          LIMIT $3`,
         [pattern, norm, cap],
       );
-      add(rows.rows, 'contains');
+      add(rows.rows, 'contains', 3);
     }
-    add(definitions.filter((r) => r.rank === 2), 'definition');
+    add(definitions.filter((r) => r.rank === 2), 'definition', 4);
 
     let fuzzy = false;
     if (hits.size === 0 && norm.length > 0) {
       fuzzy = true;
-      for (const r of await this.closest(norm, cap)) hits.set(r.id, this.hit(r, 'fuzzy'));
+      for (const r of await this.closest(norm, cap)) put(r, 'fuzzy', 5);
     }
 
-    const results = await this.attachSenses([...hits.values()].slice(0, cap));
+    // A stable sort: within each step the learner's Kurdish first, otherwise the order each step found.
+    const other = (h: SearchHit): number => (prefer !== null && h.dialect !== prefer ? 1 : 0);
+    const ordered = [...hits.values()].sort((a, b) => (step.get(a.entryId) ?? 0) - (step.get(b.entryId) ?? 0) || other(a) - other(b));
+    const results = await this.attachSenses(ordered.slice(0, cap));
     return { query: rawQuery, fuzzy, results };
   }
 
@@ -162,7 +174,7 @@ export class DictionarySearchService {
   private async closest(norm: string, cap: number): Promise<EntryRow[]> {
     const similar = await this.pool.query<EntryRow>(
       `SELECT id, headword, headword_folded, dialect FROM dict_entries
-        WHERE headword_folded % $1
+        WHERE headword_folded % $1 AND ${HAS_MEANING}
         ORDER BY similarity(headword_folded, $1) DESC, length(headword_folded), headword
         LIMIT $2`,
       [norm, cap],
@@ -171,7 +183,7 @@ export class DictionarySearchService {
     if (norm.length <= SHORT_WORD) {
       const short = await this.pool.query<EntryRow>(
         `SELECT id, headword, headword_folded, dialect FROM dict_entries
-          WHERE headword_folded LIKE $1 || '%' AND length(headword_folded) BETWEEN $2 AND $3
+          WHERE headword_folded LIKE $1 || '%' AND length(headword_folded) BETWEEN $2 AND $3 AND ${HAS_MEANING}
           LIMIT $4`,
         [escapeLike(norm.slice(0, 1)), norm.length - 1, norm.length + 1, FUZZY_CANDIDATES],
       );

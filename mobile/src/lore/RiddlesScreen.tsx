@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { Text } from '../theme/Text';
@@ -59,7 +59,11 @@ export function RiddlesScreen({ dialect: asked, onExit }: { dialect?: GameDialec
   const course = useCourseDialect();
   const reduce = useReducedMotion();
   const bottom = useScreenBottomInset(spacing.lg);
-  const [dialect, setDialect] = useState<GameDialect>(asked ?? defaultLoreDialect(locale, course));
+  // Follows the learner's Kurdish, read from the device after the first render, until they pick one here.
+  const [picked, setPicked] = useState<GameDialect | null>(null);
+  const dialect = picked ?? asked ?? defaultLoreDialect(locale, course);
+  // Only the newest read may fill the list, so an answer for a Kurdish the screen has since left never covers it.
+  const reads = useRef(0);
   const [list, setList] = useState<RiddleList | null>(null);
   const [error, setError] = useState<ApiError | null>(null);
   const [filter, setFilter] = useState<Filter>('all');
@@ -67,8 +71,10 @@ export function RiddlesScreen({ dialect: asked, onExit }: { dialect?: GameDialec
   const [guestNote, setGuestNote] = useState(false);
 
   const load = useCallback(async () => {
+    const read = ++reads.current;
     setError(null);
     const res = await getRiddles(client, dialect);
+    if (read !== reads.current) return;
     if (res.ok) {
       rememberList(dialect, res.data.riddles, res.data.daily);
       setList(res.data);
@@ -102,7 +108,7 @@ export function RiddlesScreen({ dialect: asked, onExit }: { dialect?: GameDialec
     if (d === dialect) return;
     setList(null);
     setFilter('all');
-    setDialect(d);
+    setPicked(d);
   };
 
   const open = (r: RiddleCard): void => navigation.navigate('Riddle', { slug: r.slug });

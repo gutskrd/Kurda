@@ -25,6 +25,7 @@ import { Icon } from '../theme/Icon';
 import { display } from '../theme/fonts';
 import { useTheme } from '../theme/ThemeProvider';
 import { layout, radii, spacing, typography } from '../theme/tokens';
+import { SheetScrollView } from '../theme/BottomSheet';
 import { ZER } from './format';
 import { ItemArt } from './ItemFilters';
 import { ZerValue, useZerValue } from './value';
@@ -270,7 +271,7 @@ export function BundleDetail({
   const short = Math.max(0, bundle.quote.price - zer);
   const show = Math.min(width, 520) - layout.gutter * 2;
   return (
-    <View style={styles.detail}>
+    <SheetScrollView contentContainerStyle={styles.detail}>
       <BundleShowcase bundle={bundle} width={show} />
       <Text style={[styles.detailName, dir.free, { color: colors.textPrimary }]} accessibilityRole="header" accessibilityLanguage="ku">
         {bundle.name}
@@ -356,7 +357,7 @@ export function BundleDetail({
         />
       )}
       <Text style={[styles.note, styles.centred, { color: colors.textSecondary }]}>{t('shop.finalNote')}</Text>
-    </View>
+    </SheetScrollView>
   );
 }
 

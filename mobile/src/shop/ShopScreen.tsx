@@ -33,7 +33,7 @@ import { PLUS_PAGE_OPEN } from '../plus/open';
 import { AsyncBoundary } from '../net/AsyncBoundary';
 import { usePullRefresh } from '../net/usePullRefresh';
 import { layout, radii, spacing, typography } from '../theme/tokens';
-import { BottomSheet } from '../theme/BottomSheet';
+import { BottomSheet, SheetScrollView } from '../theme/BottomSheet';
 import { display } from '../theme/fonts';
 import { ClayButton, GradientBackground, Segmented } from '../theme/glass';
 import { HoldButton } from '../theme/HoldButton';
@@ -781,7 +781,7 @@ function ItemDetail({
   // A background as wide as the sheet allows; a square item at a fixed size.
   const artWidth = wide ? Math.min(Math.min(width, SHEET_MAX_WIDTH) - layout.gutter * 2, 400) : 128;
   return (
-    <View style={styles.detail}>
+    <SheetScrollView contentContainerStyle={styles.detail}>
       <Pop when={bought}>
         {itemCategory(item.category) === 'frame' && item.assetUrl ? (
           <FrameArt path={item.assetUrl} width={160} style={styles.preview} />
@@ -861,7 +861,7 @@ function ItemDetail({
           <NotEnoughZer onEarnMore={onEarnMore} onGetZer={onGetZer} />
         </>
       )}
-    </View>
+    </SheetScrollView>
   );
 }
 
