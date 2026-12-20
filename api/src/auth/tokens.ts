@@ -17,6 +17,11 @@ export const UNREMEMBERED_TTL_DAYS = 1;
  * past this many days after the sign-in that began its family, so a stolen refresh token cannot be kept alive forever.
  */
 export const SESSION_MAX_DAYS = 90;
+/**
+ * The admin console's sessions end this many hours after their sign-in however often they refresh, so a stolen console
+ * session is worth one working day at most.
+ */
+export const CONSOLE_SESSION_MAX_HOURS = 12;
 /** Tolerated clock skew when validating access tokens. */
 export const CLOCK_SKEW_SECONDS = 60;
 
@@ -96,6 +101,13 @@ export interface SessionOptions {
   sessionStartedAt?: Date;
   /** a child's session on the parent's phone: the parent the family PIN gives it back to (family/sessions.ts), kept by every rotation */
   returnTo?: string | null;
+  /** opened by the admin console's own sign-in; only such a session can use the console (admin/admin-gate.ts) */
+  console?: boolean;
+}
+
+/** When a session that began at `startedAt` ends at the latest, whatever its refreshes. */
+export function sessionEndsAt(startedAt: Date, console: boolean): number {
+  return startedAt.getTime() + (console ? CONSOLE_SESSION_MAX_HOURS * 3_600_000 : SESSION_MAX_DAYS * 24 * 3_600_000);
 }
 
 /**
@@ -155,15 +167,14 @@ export async function issueTokenPair(
   const day = 24 * 3_600_000;
   const shortLived = opts.shortLived === true;
   const lifetimeDays = shortLived ? UNREMEMBERED_TTL_DAYS : REFRESH_TOKEN_TTL_DAYS;
-  const expiresAt = new Date(
-    Math.min(Date.now() + lifetimeDays * day, startedAt.getTime() + SESSION_MAX_DAYS * day),
-  );
+  const isConsole = opts.console === true;
+  const expiresAt = new Date(Math.min(Date.now() + lifetimeDays * day, sessionEndsAt(startedAt, isConsole)));
   const deviceHash = opts.deviceHash ?? (opts.deviceId ? sessionDeviceHash(config, user.id, opts.deviceId) : null);
   const inserted = await executor.query<{ id: string }>(
-    `INSERT INTO refresh_tokens (user_id, token_hash, family_id, device_name, expires_at, session_started_at, device_hash, short_lived, return_to)
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+    `INSERT INTO refresh_tokens (user_id, token_hash, family_id, device_name, expires_at, session_started_at, device_hash, short_lived, return_to, console)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
      RETURNING id`,
-    [user.id, hashRefreshToken(raw), familyId, opts.deviceName ?? null, expiresAt, startedAt, deviceHash, shortLived, opts.returnTo ?? null],
+    [user.id, hashRefreshToken(raw), familyId, opts.deviceName ?? null, expiresAt, startedAt, deviceHash, shortLived, opts.returnTo ?? null, isConsole],
   );
   // a sign-in (a new family; a rotation only carries one on) past MAX_SESSIONS ends the oldest
   if (!opts.familyId) await endOldestSessions(executor, user.id);

@@ -4,7 +4,7 @@ import { z } from 'zod';
 import { lowerUuid } from '../http/ids.js';
 import { SECURITY_CATEGORIES, SECURITY_SEVERITIES } from '@kurda/shared';
 import { requireAuth } from '../plugins/auth.js';
-import { requireAdmin } from '../admin/routes.js';
+import { requireAdmin, requireStepUp } from '../admin/routes.js';
 import type { AdminTotpService } from '../admin/totp-service.js';
 import type { SecurityLogReader } from './search.js';
 
@@ -71,7 +71,7 @@ export function registerSecurityLogRoutes(server: FastifyInstance, reader: Secur
 
   app.post(
     '/admin/security/events/:id/reveal-address',
-    { schema: { params: idParam, body: revealBody }, config: { rateLimit: { max: 20, windowMs: 60 * 60_000 } }, preHandler: superadmin },
+    { schema: { params: idParam, body: revealBody }, config: { rateLimit: { max: 20, windowMs: 60 * 60_000 } }, preHandler: [...superadmin, requireStepUp(totp)] },
     async (req, reply) => {
       const { id } = req.params;
       const address = await reader.revealAddress(id, req.body.reason);

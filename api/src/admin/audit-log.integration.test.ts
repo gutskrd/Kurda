@@ -7,6 +7,7 @@ import { loadConfig } from '../config/env.js';
 import { AuditService } from './audit-service.js';
 import { totpCode } from './totp.js';
 import { activate } from '../test/activate.js';
+import { markConsole } from '../test/admin-2fa.js';
 
 const DATABASE_URL = process.env.DATABASE_URL;
 
@@ -56,7 +57,8 @@ describe.skipIf(!DATABASE_URL)('admin audit log (integration)', () => {
     adminToken = admin.token;
     targetId = (await reg(`audittgt_${suffix}`, '10.104.0.2')).id;
     await pool.query(`UPDATE users SET roles = '{superadmin}' WHERE id = $1`, [adminId]);
-    // enroll + confirm 2FA so requireAdmin passes
+    // enroll + confirm 2FA so requireAdmin passes, in a session marked as the console's own
+    await markConsole(app, adminToken);
     const enroll = await authed('POST', '/admin/2fa/enroll');
     await authed('POST', '/admin/2fa/confirm', { code: totpCode((enroll.json() as { secret: string }).secret) });
   });

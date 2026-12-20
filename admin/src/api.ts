@@ -135,8 +135,17 @@ export class ApiError extends Error {
   }
 }
 
-/** Calls whose 401 means "that was wrong" (a wrong password, a mistyped 2FA code), not "your session is over". */
-const ANSWERS_401_ITSELF = ['/admin/auth/login', '/admin/auth/verify', '/admin/2fa/confirm'];
+/** Calls whose 401 means "that was wrong" (a wrong password or code, a refused passkey), not "your session is over". */
+const ANSWERS_401_ITSELF = [
+  '/admin/auth/login',
+  '/admin/auth/passkey',
+  '/admin/auth/verify',
+  '/admin/2fa/confirm',
+  '/admin/2fa/passkey',
+  '/admin/2fa/recovery',
+  '/admin/step-up',
+  '/admin/passkeys/new',
+];
 
 const answers401Itself = (path: string): boolean => ANSWERS_401_ITSELF.some((p) => path === p || path.startsWith(`${p}?`));
 
@@ -149,9 +158,10 @@ function sessionEnded(path: string): void {
 
 /**
  * One call with this session's token and this browser's device id. An expired token is renewed (`renewOnce`) and the
- * call made once more; only when that fails too does the 401 reach `read`, which ends the session.
+ * call made once more; only when that fails too does the 401 reach `read`, which ends the session. A `background` call
+ * (a count asked every minute) says so, so that it does not keep an unattended console from locking (admin-gate.ts).
  */
-async function send(path: string, init: RequestInit = {}): Promise<Response> {
+async function send(path: string, init: RequestInit = {}, background = false): Promise<Response> {
   // A path an id from the address turned into another endpoint's goes nowhere with this session.
   if (!isPlainPath(path)) throw new ApiError(404, 'NOT_FOUND', 'not found');
   const go = (): Promise<Response> =>
@@ -160,6 +170,7 @@ async function send(path: string, init: RequestInit = {}): Promise<Response> {
       headers: {
         ...(init.headers as Record<string, string> | undefined),
         'x-device-id': deviceId(),
+        ...(background ? { 'x-background': '1' } : {}),
         ...(token ? { authorization: `Bearer ${token}` } : {}),
       },
     });
@@ -186,8 +197,14 @@ async function read<T>(path: string, res: Response): Promise<T> {
     sessionEnded(path);
     throw new ApiError(401, String(data.code ?? 'UNAUTHENTICATED'), String(data.message ?? 'session expired'), data.details, data);
   }
-  // A 2FA window that expired mid-session refuses every call; reloading lets the gate ask for a code again.
+  // A 2FA window that expired mid-session, or a console left alone too long, refuses every call; reloading lets the gate
+  // ask for the passkey or code again.
   if (res.status === 403 && (data.code === 'TOTP_REQUIRED' || data.code === 'TOTP_ENROLLMENT_REQUIRED')) {
+    location.reload();
+  }
+  // A session the console's own sign-in did not open can never pass its second step: drop it and sign in here.
+  if (res.status === 403 && data.code === 'CONSOLE_SIGN_IN_REQUIRED' && path !== '/admin/session') {
+    setToken(null);
     location.reload();
   }
   if (!res.ok) {
@@ -198,17 +215,48 @@ async function read<T>(path: string, res: Response): Promise<T> {
   return data as T;
 }
 
+/** How the console proves it is still the person, for a change the server guards (shell/StepUp.tsx); true once proved. */
+export type StepUpAsk = (methods: readonly ('passkey' | 'code')[]) => Promise<boolean>;
+
+let askStepUp: StepUpAsk | null = null;
+
+/** Who asks for a fresh proof when a change needs one; null while nobody can (the sign-in, a test of one page). */
+export function onStepUp(ask: StepUpAsk | null): void {
+  askStepUp = ask;
+}
+
+/** The ways the server will take a fresh proof, from a STEP_UP_REQUIRED refusal. */
+function stepUpMethods(err: ApiError): ('passkey' | 'code')[] {
+  const methods = (err.details as { methods?: unknown } | undefined)?.methods;
+  const known = Array.isArray(methods) ? methods.filter((m): m is 'passkey' | 'code' => m === 'passkey' || m === 'code') : [];
+  return known.length ? known : ['passkey'];
+}
+
 export async function api<T>(
   path: string,
-  opts: { method?: string; body?: unknown; signal?: AbortSignal } = {},
+  opts: { method?: string; body?: unknown; signal?: AbortSignal; background?: boolean } = {},
 ): Promise<T> {
-  const res = await send(path, {
-    method: opts.method ?? 'GET',
-    headers: opts.body ? { 'content-type': 'application/json' } : {},
-    body: opts.body ? JSON.stringify(opts.body) : undefined,
-    ...(opts.signal ? { signal: opts.signal } : {}),
-  });
-  return read<T>(path, res);
+  const call = async (): Promise<T> => {
+    const res = await send(
+      path,
+      {
+        method: opts.method ?? 'GET',
+        headers: opts.body ? { 'content-type': 'application/json' } : {},
+        body: opts.body ? JSON.stringify(opts.body) : undefined,
+        ...(opts.signal ? { signal: opts.signal } : {}),
+      },
+      opts.background,
+    );
+    return read<T>(path, res);
+  };
+  try {
+    return await call();
+  } catch (err) {
+    // A guarded change: prove it is still you, then send it once more. Cancelled, the refusal stands as it came.
+    if (!(err instanceof ApiError) || err.code !== 'STEP_UP_REQUIRED' || !askStepUp || opts.background) throw err;
+    if (!(await askStepUp(stepUpMethods(err)))) throw err;
+    return call();
+  }
 }
 
 /** Read a file the API sends (a recording's bytes) instead of JSON, with the same auth and errors as `api`. */

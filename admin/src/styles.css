@@ -407,16 +407,16 @@ td strong, td .name { color: var(--text); font-weight: 600; }
 }
 .login-brand { display: inline-flex; align-items: center; gap: 10px; }
 /*
- * Hevalo leans over the card (brand/Companion). His box is shared COMPANION_VIEW (660 by 1103, 540 of it as wide as
- * --cp-w) with its sill 818 down on the card's top edge, and his forelegs hang COMPANION_OVERHANG (285) into the card's
- * top padding. No filter on him: a browser may clip what it filters and would redraw the shadow on every frame.
+ * Hevalo behind the card (brand/Companion): his box is shared COMPANION_VIEW (660 by 1103, 540 of it as wide as --cp-w)
+ * with its sill 818 down on the card's top edge, and he keeps low, so only his head and neck show and nothing of him lies
+ * on the card. No filter on him: a browser may clip what it filters and would redraw the shadow on every frame.
  */
 .login-stage {
   --cp-w: min(160px, 38vw);
   --cp-room: calc(var(--cp-w) * 1.35);
   position: relative; width: 452px; max-width: 100%; padding-top: var(--cp-room);
 }
-.login-stage > .login-card { width: 100%; padding-top: calc(var(--cp-w) * 285 / 540 + 16px); }
+.login-stage > .login-card { width: 100%; }
 .login-companion {
   position: absolute; z-index: 2; left: 50%; top: calc(var(--cp-room) - var(--cp-w) * 818 / 540);
   width: calc(var(--cp-w) * 660 / 540); height: calc(var(--cp-w) * 1103 / 540); margin-left: calc(var(--cp-w) * -330 / 540);
@@ -506,9 +506,9 @@ td strong, td .name { color: var(--text); font-weight: 600; }
 .login-forgot:hover { color: rgba(255, 255, 255, 0.82); background: none; }
 @media (pointer: coarse) { .login-forgot { min-height: var(--target); } }
 
-/* Big translucent pill button. */
+/* Big translucent pill button, centred in whichever form holds it (a block, a grid or a flex column). */
 .login-submit {
-  align-self: center; width: 64%; min-width: 210px; height: 54px; margin-top: 2px;
+  display: flex; width: 64%; min-width: 210px; height: 54px; margin: 2px auto 0;
   font-size: var(--fs-lg); font-weight: 500; color: #fff;
   border-radius: 999px;
   border: 1px solid rgba(255, 255, 255, 0.5);
@@ -520,6 +520,24 @@ td strong, td .name { color: var(--text); font-weight: 600; }
 }
 .login-submit:hover { background: rgba(255, 255, 255, 0.2); border-color: rgba(255, 255, 255, 0.85); }
 .login-submit:disabled { opacity: 0.55; cursor: default; }
+/* The other way in under the main button: a passkey, quieter than "Continue" but as easy to hit. */
+.login-or {
+  display: flex; align-items: center; gap: 12px; margin: 18px 0 14px;
+  font-size: var(--fs-sm); color: rgba(255, 255, 255, 0.66);
+}
+.login-or::before, .login-or::after { content: ''; flex: 1; height: 1px; background: rgba(255, 255, 255, 0.2); }
+.login-alt {
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+  width: 64%; min-width: 210px; height: 48px; margin: 0 auto;
+  font-size: var(--fs-md); font-weight: 500; color: #fff;
+  border-radius: 999px; border: 1px solid rgba(255, 255, 255, 0.28);
+  background: transparent; box-shadow: none; cursor: pointer;
+  -webkit-backdrop-filter: none; backdrop-filter: none;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+.login-alt:hover { background: rgba(255, 255, 255, 0.1); border-color: rgba(255, 255, 255, 0.6); }
+.login-alt:disabled { opacity: 0.55; cursor: default; }
+.login-alt:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 
 .login-msg { margin: 0 0 16px; font-size: var(--fs-sm); line-height: 1.45; text-align: center; color: rgba(255, 255, 255, 0.9); }
 .login-msg.error { color: #ffb3a7; }

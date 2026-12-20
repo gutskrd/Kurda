@@ -6,7 +6,7 @@ import { BAN_CONTENT_CHOICES, MAX_STATEMENT_LEN, REPORT_CATEGORY_KEYS } from '@k
 import { parseContentChoice } from '../moderation/takedown.js';
 import { requireAuth } from '../plugins/auth.js';
 import { hasCapability } from './roles.js';
-import { requireAdmin, requireCapability } from './routes.js';
+import { requireAdmin, requireCapability, requireStepUp } from './routes.js';
 import type { AdminTotpService } from './totp-service.js';
 import { expiryFrom, normalizeReason } from './moderation.js';
 import { CONTENT_EDITOR, PLUS_GRANT_MAX_DAYS, USER_FILTERS, USERS_PAGE_MAX, VOICE_ACTOR } from './user-admin-service.js';
@@ -86,6 +86,8 @@ export function registerUserAdminRoutes(
   // moderators, superadmins and the legacy admin role, like every moderation route
   const canModerate = [requireAuth, requireCapability('moderation.act')];
   const canAdjustEconomy = [requireAuth, requireAdmin(totp, 'superadmin')];
+  /** Changing who has staff powers: a superadmin who has just proved it again (requireStepUp), not merely a session. */
+  const canChangeAccess = [...canAdjustEconomy, requireStepUp(totp)];
 
   app.get(
     '/admin/users',
@@ -196,7 +198,7 @@ export function registerUserAdminRoutes(
    */
   app.put(
     '/admin/users/:id/content-editor',
-    { schema: { params: idParam, body: editorBody }, preHandler: canAdjustEconomy },
+    { schema: { params: idParam, body: editorBody }, preHandler: canChangeAccess },
     async (req, reply) => {
       const b = req.body;
       const reason = normalizeReason(b.reason);
@@ -212,7 +214,7 @@ export function registerUserAdminRoutes(
    */
   app.put(
     '/admin/users/:id/voice-actor',
-    { schema: { params: idParam, body: editorBody }, preHandler: canAdjustEconomy },
+    { schema: { params: idParam, body: editorBody }, preHandler: canChangeAccess },
     async (req, reply) => {
       const b = req.body;
       const reason = normalizeReason(b.reason);
@@ -230,7 +232,7 @@ export function registerUserAdminRoutes(
     return { voices: await voicesOf(app.db, req.params.id) };
   });
 
-  app.put('/admin/users/:id/voices', { schema: { params: idParam, body: voicesBody }, preHandler: canAdjustEconomy }, async (req, reply) => {
+  app.put('/admin/users/:id/voices', { schema: { params: idParam, body: voicesBody }, preHandler: canChangeAccess }, async (req, reply) => {
     const b = req.body;
     if (!normalizeReason(b.reason)) return reply.code(400).send({ code: 'REASON_REQUIRED', message: 'a reason is required' });
     const res = await setVoices(app.db, req.user!.id, req.params.id, b.voices);

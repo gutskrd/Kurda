@@ -27,6 +27,10 @@ import { storableTimeZone } from '../streaks/time-zones.js';
 import { assertOldEnough, birthMonthSchema, birthYearSchema } from '../users/birth-month.js';
 import { createMeReader } from '../users/routes.js';
 import type { AdminAccess } from '../admin/owner-access.js';
+import { assertionAnswerSchema, PasskeyError } from '../admin/passkeys.js';
+import type { AdminTotpService } from '../admin/totp-service.js';
+import type { AssertionAnswer } from '../admin/webauthn.js';
+import { consoleNetworkHashOf } from '../net/network-key.js';
 import { secondsToUtcMidnight, takeDaily } from '../limits/counters.js';
 import type { RateLimitOptions } from '../ratelimit/plugin.js';
 
@@ -100,6 +104,13 @@ export const claimBodySchema = z.object({
   birthMonth: birthMonthSchema,
 });
 
+/** A sign-in with a passkey alone: its answer, and what a password sign-in also sends. */
+const passkeySignInBody = z.object({
+  answer: assertionAnswerSchema,
+  deviceName: z.string().max(80).optional(),
+  remember: z.boolean().optional(),
+});
+
 export const loginBodySchema = z.object({
   email: emailAddress,
   password: z.string().min(1).max(128),
@@ -171,7 +182,13 @@ export function signupCeiling(config: Pick<AppConfig, 'NODE_ENV' | 'TURNSTILE_SE
   return config.NODE_ENV === 'production' && !config.TURNSTILE_SECRET ? config.SIGNUP_DAILY_CEILING_WITHOUT_CAPTCHA : config.SIGNUP_DAILY_CEILING;
 }
 
-export function registerAuthRoutes(server: FastifyInstance, config: AppConfig, adminAccess?: AdminAccess): void {
+/** What the console's own sign-in needs: who may use the console, and the staff second factor with its passkeys. */
+export interface ConsoleSignIn {
+  access: AdminAccess;
+  totp: AdminTotpService;
+}
+
+export function registerAuthRoutes(server: FastifyInstance, config: AppConfig, consoleSignIn?: ConsoleSignIn): void {
   const app = zodRoutes(server);
   const service = new AuthService(config, app.db, { jobs: app.jobs, log: app.log, redis: app.redis, security: app.securityLog });
   /** A refused sign-up, with which check refused it, for the security log; the person is told nothing more. */
@@ -399,8 +416,8 @@ export function registerAuthRoutes(server: FastifyInstance, config: AppConfig, a
    * signs in only the console's owner (admin/owner-access.ts). Every other account, even with the right password, gets
    * exactly the wrong-password answer and no session. Its own, stricter budget.
    */
-  if (adminAccess) {
-    const access = adminAccess;
+  if (consoleSignIn) {
+    const { access, totp } = consoleSignIn;
     app.post(
       '/admin/auth/login',
       {
@@ -424,6 +441,47 @@ export function registerAuthRoutes(server: FastifyInstance, config: AppConfig, a
         await risk.attachUser(decisionId, result.user.id).catch((err) => {
           app.log.warn({ err }, 'failed to attach user to risk decision');
         });
+        return result;
+      },
+    );
+
+    /**
+     * Sign in with a passkey alone: the browser offers whichever of this site's passkeys it holds. The challenge is
+     * bound to no account yet; the passkey's answer says whose it is.
+     */
+    app.post('/admin/auth/passkey/options', { config: { skipValidation: true, rateLimit: strict(20, 5 * 60_000, 'ip') } }, async () =>
+      totp.passkeys.startAssertion('sign-in', null, null),
+    );
+
+    /**
+     * The passkey's answer opens a console session that has passed its second factor at once: the passkey proves the
+     * device, and the face or fingerprint it asked for proves the person. A passkey of an account that may not use the
+     * console gets the same answer as a wrong one.
+     */
+    app.post(
+      '/admin/auth/passkey',
+      { schema: { body: passkeySignInBody }, config: { rateLimit: strict(10, 5 * 60_000, 'ip') } },
+      async (req, reply) => {
+        const refused = () => reply.code(401).send({ code: 'PASSKEY_INVALID', message: 'that passkey did not sign you in', requestId: req.id });
+        let userId: string;
+        try {
+          ({ userId } = await totp.passkeys.finishAssertion('sign-in', null, req.body.answer as AssertionAnswer));
+        } catch (err) {
+          if (!(err instanceof PasskeyError)) throw err;
+          await app.securityLog.record('console.passkey_failed', { staff: true, details: { step: 'sign-in', why: err.reason } });
+          return refused();
+        }
+        if (!(await access.allows(userId))) {
+          await app.securityLog.record('console.signin_refused', { userId, details: { reason: 'no-console-access', console: true } });
+          return refused();
+        }
+        const result = await service.openConsoleSession(userId, {
+          deviceName: sessionName(req.body.deviceName, req.headers['user-agent']),
+          ip: req.ip,
+          deviceId: deviceIdOf(req.headers),
+          remember: req.body.remember,
+        });
+        await totp.markVerified(userId, result.tokens.familyId, consoleNetworkHashOf(req.ip));
         return result;
       },
     );

@@ -10,6 +10,7 @@ import { loadConfig } from '../config/env.js';
 import { totpCode } from './totp.js';
 import { TOTP_MAX_FAILURES } from './totp-service.js';
 import { activate } from '../test/activate.js';
+import { markConsole } from '../test/admin-2fa.js';
 
 const DATABASE_URL = process.env.DATABASE_URL;
 const STEP_MS = 30_000;
@@ -35,12 +36,14 @@ describe.skipIf(!DATABASE_URL)('admin 2FA codes: one use each, and a limit on wr
     await activate(app, pool, res);
     const id = res.json().user.id as string;
     await pool.query(`UPDATE users SET roles = '{admin,superadmin}' WHERE id = $1`, [id]);
-    return { id, email, token: res.json().tokens.accessToken as string };
+    const token = res.json().tokens.accessToken as string;
+    await markConsole(app, token);
+    return { id, email, token };
   }
 
-  /** A second login for the same account: its own session, not yet past 2FA. */
+  /** A second login for the same account on the console: its own session, not yet past 2FA. */
   async function login(email: string): Promise<string> {
-    const res = await app.inject({ method: 'POST', url: '/auth/login', payload: { email, password }, remoteAddress: nextIp() });
+    const res = await app.inject({ method: 'POST', url: '/admin/auth/login', payload: { email, password }, remoteAddress: nextIp() });
     expect(res.statusCode).toBe(200);
     return res.json().tokens.accessToken as string;
   }

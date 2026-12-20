@@ -34,7 +34,8 @@ export function useNavCounts(moderator: boolean): NavCounts {
     let alive = true;
     const load = (): void => {
       if (document.hidden) return;
-      void api<ModerationSummary>('/admin/moderation/summary')
+      // A count kept fresh on its own is not someone using the console, so it never holds off the idle lock.
+      void api<ModerationSummary>('/admin/moderation/summary', { background: true })
         .then((s) => {
           if (!alive) return;
           const pictures = s.picturesWaiting ?? 0;

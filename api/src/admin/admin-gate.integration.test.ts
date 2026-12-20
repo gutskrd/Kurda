@@ -9,6 +9,7 @@ import { buildApp } from '../app.js';
 import { loadConfig } from '../config/env.js';
 import { totpCode } from './totp.js';
 import { activate } from '../test/activate.js';
+import { markConsole } from '../test/admin-2fa.js';
 
 const DATABASE_URL = process.env.DATABASE_URL;
 
@@ -66,7 +67,21 @@ describe.skipIf(!DATABASE_URL)('admin 2FA gate (integration)', () => {
     adminToken = admin.token;
     plainToken = (await register('gatePlain', '10.99.0.2')).token;
     await pool.query(`UPDATE users SET roles = '{admin,superadmin}' WHERE id = $1`, [adminId]);
+    // signed up through the app, so marked as the console's own sign-in would have opened it
+    await markConsole(app, adminToken);
   });
+
+  /** A new sign-in on the console's own page: its own session, not yet past 2FA. */
+  async function consoleLogin(ip: string): Promise<string> {
+    const res = await app.inject({
+      method: 'POST',
+      url: '/admin/auth/login',
+      payload: { email: `gateAdmin_${suffix}@it.kurda.app`, password: 'a-strong-password1' },
+      remoteAddress: ip,
+    });
+    expect(res.statusCode).toBe(200);
+    return res.json().tokens.accessToken as string;
+  }
 
   afterAll(async () => {
     await pool.query(`DELETE FROM users WHERE email LIKE '%_${suffix}@it.kurda.app'`);
@@ -177,13 +192,7 @@ describe.skipIf(!DATABASE_URL)('admin 2FA gate (integration)', () => {
   it('verification is per login session, not per account', async () => {
     // a second login is a different refresh-token family, so it starts unverified
     // even though the account is verified elsewhere
-    const second = await app.inject({
-      method: 'POST',
-      url: '/auth/login',
-      payload: { email: `gateAdmin_${suffix}@it.kurda.app`, password: 'a-strong-password1' },
-      remoteAddress: '10.99.0.3',
-    });
-    const otherToken = second.json().tokens.accessToken as string;
+    const otherToken = await consoleLogin('10.99.0.3');
 
     const res = await call('GET', '/admin/session', otherToken);
     expect(res.json()).toMatchObject({ needsEnrollment: false, needsVerification: true });
@@ -193,17 +202,32 @@ describe.skipIf(!DATABASE_URL)('admin 2FA gate (integration)', () => {
   it('refuses re-enrollment from a session that has not passed 2FA', async () => {
     // otherwise the gate is worthless: a password alone could reset 2FA to a
     // secret the attacker controls and walk straight in
-    const second = await app.inject({
-      method: 'POST',
-      url: '/auth/login',
-      payload: { email: `gateAdmin_${suffix}@it.kurda.app`, password: 'a-strong-password1' },
-      remoteAddress: '10.99.0.4',
-    });
-    const freshToken = second.json().tokens.accessToken as string;
+    const freshToken = await consoleLogin('10.99.0.4');
 
     const res = await call('POST', '/admin/2fa/enroll', freshToken);
     expect(res.statusCode).toBe(403);
-    expect(res.json().code).toBe('TOTP_ALREADY_ENROLLED');
+    expect(res.json().code).toBe('TOTP_REQUIRED');
+  });
+
+  it('keeps an app session of the same account out of the console altogether', async () => {
+    // the right password through the app gets an app session, which can neither pass the code nor open a staff page
+    const app_ = await app.inject({
+      method: 'POST',
+      url: '/auth/login',
+      payload: { email: `gateAdmin_${suffix}@it.kurda.app`, password: 'a-strong-password1' },
+      remoteAddress: '10.99.0.5',
+    });
+    const appToken = app_.json().tokens.accessToken as string;
+    for (const [method, url, payload] of [
+      ['GET', '/admin/session', undefined],
+      ['GET', '/admin/dictionary', undefined],
+      ['POST', '/admin/auth/verify', { code: '123456' }],
+      ['POST', '/admin/2fa/enroll', undefined],
+    ] as const) {
+      const res = await call(method, url, appToken, payload);
+      expect(res.statusCode, url).toBe(403);
+      expect(res.json().code, url).toBe('CONSOLE_SIGN_IN_REQUIRED');
+    }
   });
 
   it('a bad code neither verifies nor leaks that the secret is right', async () => {

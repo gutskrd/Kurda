@@ -6,6 +6,7 @@ import { buildApp } from '../app.js';
 import { loadConfig } from '../config/env.js';
 import { totpCode } from './totp.js';
 import { activate } from '../test/activate.js';
+import { markConsole } from '../test/admin-2fa.js';
 
 const DATABASE_URL = process.env.DATABASE_URL;
 
@@ -49,6 +50,8 @@ describe.skipIf(!DATABASE_URL)('admin RBAC + 2FA (integration)', () => {
     userToken = (await register('plainB', '10.99.0.2')).token;
     // grant an admin role (roles are re-read per request, so the token still works)
     await pool.query(`UPDATE users SET roles = '{moderator}' WHERE id = $1`, [adminId]);
+    // signed up through the app, so marked as the console's own sign-in would have opened it
+    await markConsole(app, adminToken);
   });
 
   afterAll(async () => {

@@ -10,12 +10,11 @@ import { registerAchievementRoutes } from '../achievements/routes.js';
 import { AchievementsService } from '../achievements/service.js';
 import { registerActivityRoutes } from '../activity/routes.js';
 import type { ActivityService } from '../activity/service.js';
-import type { AdminAccess } from '../admin/owner-access.js';
 import { registerAntibotRoutes } from '../antibot/routes.js';
 import { BotDetectionService } from '../antibot/service.js';
 import { registerPhoneVerificationRoutes } from '../auth/phone-routes.js';
 import { PhoneVerificationService } from '../auth/phone-verification-service.js';
-import { registerAuthRoutes } from '../auth/routes.js';
+import { registerAuthRoutes, type ConsoleSignIn } from '../auth/routes.js';
 import type { SessionCache } from '../auth/session-cache.js';
 import { StubSmsSender } from '../auth/sms.js';
 import type { BadgeService } from '../badges/service.js';
@@ -93,9 +92,9 @@ import type { BuildAppOptions } from '../app.js';
 export function registerAccounts(
   app: FastifyInstance,
   config: AppConfig,
-  deps: { adminAccess: AdminAccess | undefined; earn: EarnService; activity: ActivityService },
+  deps: { consoleSignIn: ConsoleSignIn | undefined; earn: EarnService; activity: ActivityService },
 ): { achievements: AchievementsService } {
-  registerAuthRoutes(app, config, deps.adminAccess);
+  registerAuthRoutes(app, config, deps.consoleSignIn);
   // Optional phone verification raises trust and is exported and deleted with the account. No text provider is wired, so
   // production leaves the routes out rather than answer "sent" for texts that never go; a real provider, when one comes,
   // needs a day's ceiling like email's (email/send-limits.ts), since each code is a paid text.

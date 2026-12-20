@@ -3,6 +3,8 @@ import { zodRoutes } from '../plugins/zod-provider.js';
 import { z } from 'zod';
 import { APP_VERSION_HEADER, MAINTENANCE_CODE, MAINTENANCE_LIMITS, MAINTENANCE_POLL_SECONDS, type AppUpdate, type StatusResponse } from '@kurda/shared';
 import { requireAuth, requireRoles } from '../plugins/auth.js';
+import { requireStepUp } from '../admin/routes.js';
+import type { AdminTotpService } from '../admin/totp-service.js';
 import { isPrivileged } from '../admin/roles.js';
 import type { MaintenanceService } from './service.js';
 
@@ -56,6 +58,7 @@ const settingsBody = z.object({
 export function registerMaintenanceRoutes(
   server: FastifyInstance,
   maintenance: MaintenanceService,
+  totp: AdminTotpService,
   updateOf: (header: unknown) => Promise<AppUpdate | null | undefined> = async () => undefined,
 ): void {
   const app = zodRoutes(server);
@@ -69,7 +72,8 @@ export function registerMaintenanceRoutes(
 
   app.get('/admin/maintenance', { config: { skipValidation: true }, preHandler: superadmins }, async () => maintenance.state());
 
-  app.put('/admin/maintenance', { schema: { body: settingsBody }, preHandler: superadmins }, async (req, reply) => {
+  // taking Hevalo offline is asked again of the person, not only of the session (admin/routes.ts requireStepUp)
+  app.put('/admin/maintenance', { schema: { body: settingsBody }, preHandler: [...superadmins, requireStepUp(totp)] }, async (req, reply) => {
     const res = await maintenance.set(req.user!.id, req.body);
     if (!res.ok) return reply.code(res.status).send({ code: res.code, message: res.message, requestId: req.id });
     return res.state;

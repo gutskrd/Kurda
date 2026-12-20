@@ -165,10 +165,10 @@ export function SecurityLog({ route }: { route?: Route }): React.JSX.Element {
     return q.toString();
   }, []);
 
-  const loadTop = useCallback(async (): Promise<void> => {
+  const loadTop = useCallback(async (background = false): Promise<void> => {
     const [s, open] = await Promise.allSettled([
-      api<SecuritySummary>('/admin/security/summary'),
-      api<{ events: SecurityEvent[] }>('/admin/security/events?open=true&limit=200'),
+      api<SecuritySummary>('/admin/security/summary', { background }),
+      api<{ events: SecurityEvent[] }>('/admin/security/events?open=true&limit=200', { background }),
     ]);
     if (s.status === 'fulfilled') {
       setSummary(s.value);
@@ -178,10 +178,10 @@ export function SecurityLog({ route }: { route?: Route }): React.JSX.Element {
   }, []);
 
   const loadEvents = useCallback(
-    async (f: Filters, beforeId?: string): Promise<void> => {
+    async (f: Filters, beforeId?: string, background = false): Promise<void> => {
       setLoading(true);
       try {
-        const res = await api<{ events: SecurityEvent[] }>(`/admin/security/events?${query(f, beforeId)}`);
+        const res = await api<{ events: SecurityEvent[] }>(`/admin/security/events?${query(f, beforeId)}`, { background });
         setEvents((prev) => (beforeId && prev ? [...prev, ...res.events] : res.events));
         setMore(res.events.length === PAGE);
         setEventsError(null);
@@ -196,8 +196,8 @@ export function SecurityLog({ route }: { route?: Route }): React.JSX.Element {
     [query, toast],
   );
 
-  const refresh = useCallback(async (): Promise<void> => {
-    await Promise.all([loadTop(), paged.current ? Promise.resolve() : loadEvents(filters)]);
+  const refresh = useCallback(async (background = false): Promise<void> => {
+    await Promise.all([loadTop(background), paged.current ? Promise.resolve() : loadEvents(filters, undefined, background)]);
     setUpdatedAt(new Date());
   }, [loadTop, loadEvents, filters]);
 
@@ -209,10 +209,11 @@ export function SecurityLog({ route }: { route?: Route }): React.JSX.Element {
     void loadTop().then(() => setUpdatedAt(new Date()));
   }, [loadTop]);
 
-  // Kept up to date while open and in view; a page someone is reading further down is left alone.
+  // Kept up to date while open and in view; a page someone is reading further down is left alone. These refreshes are
+  // not someone using the console, so a log left open still locks after the idle time.
   useEffect(() => {
     const tick = setInterval(() => {
-      if (document.visibilityState === 'visible' && !looking) void refresh();
+      if (document.visibilityState === 'visible' && !looking) void refresh(true);
     }, REFRESH_MS);
     return () => clearInterval(tick);
   }, [refresh, looking]);

@@ -340,10 +340,14 @@ describe('Earn rules', () => {
 describe('My security', () => {
   it('reads the session it was let in with, so a legacy admin is not told 2FA is off', async () => {
     setToken('tok');
-    const { calls } = fakeApi(on('GET', '/me', json({ user: { id: 'u1', username: 'rojin', roles: ['admin'] } })));
+    const { calls } = fakeApi(
+      on('GET', '/me', json({ user: { id: 'u1', username: 'rojin', roles: ['admin'] } })),
+      on('GET', '/admin/account/security', json({ passkeys: [], codes: true, recoveryCodesLeft: 10, provedRecently: false })),
+      on('GET', '/me/sessions', json({ sessions: [] })),
+    );
     renderUi(<AuthProvider>{asRoles(['admin'], [], <Security />)}</AuthProvider>);
     expect(await screen.findByText('Signed in as @rojin.')).toBeInTheDocument();
-    expect(screen.getByText('Two-factor authentication is on')).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Authenticator app' })).toBeInTheDocument();
     expect(screen.getByText('Admin')).toBeInTheDocument();
     // No /admin/me (which refuses this role) and no way to re-enrol from here.
     expect(calls.some((c) => c.path === '/admin/me')).toBe(false);
@@ -352,7 +356,7 @@ describe('My security', () => {
   });
 
   it('lists what a moderator’s capabilities let them do', async () => {
-    fakeApi();
+    fakeApi(on('GET', '/me/sessions', json({ sessions: [] })));
     renderUi(<AuthProvider>{asRoles(['moderator'], ['moderation.act', 'users.view'], <Security />)}</AuthProvider>);
     expect(await screen.findByText('Work the moderation queue')).toBeInTheDocument();
     expect(screen.getByText('Look people up')).toBeInTheDocument();

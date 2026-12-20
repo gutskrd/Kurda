@@ -8,7 +8,7 @@ import {
   SAFETY_REVIEW_READS_PER_HOUR,
   SAFETY_REVIEW_REASONS,
 } from '@kurda/shared';
-import { requireAdmin, requireCapability } from '../admin/routes.js';
+import { requireAdmin, requireCapability, requireStepUp } from '../admin/routes.js';
 import { lowerUuid } from '../http/ids.js';
 import type { AdminTotpService } from '../admin/totp-service.js';
 import { requireAuth } from '../plugins/auth.js';
@@ -55,7 +55,8 @@ export function registerMessageAccessRoutes(server: FastifyInstance, access: Mes
     {
       schema: { params: idParam, body: grantBody },
       config: { rateLimit: { max: 5, windowMs: 60 * 60_000, per: 'user-or-ip' as const, onStoreDown: 'local' as const } },
-      preHandler: [requireAuth, requireAdmin(totp, 'superadmin')],
+      // opening someone's private messages is asked again of the person, not only of the session
+      preHandler: [requireAuth, requireAdmin(totp, 'superadmin'), requireStepUp(totp)],
     },
     async (req, reply) => {
       const review = await access.grant(req.user!.id, req.params.id, req.body, String(req.id));

@@ -232,7 +232,7 @@ export const SECURITY_EVENTS = {
     meaning: 'A new secret for the authenticator app was made for an account without one.',
   },
   'console.2fa_enrolled': {
-    severity: 'warning',
+    severity: 'critical',
     category: 'console',
     title: 'Authenticator set up for two-step codes',
     meaning: 'From now on this authenticator’s codes open the console for the account. If you did not just set one up, someone has the password.',
@@ -242,6 +242,48 @@ export const SECURITY_EVENTS = {
     category: 'console',
     title: 'Someone tried to replace the authenticator',
     meaning: 'A session that had not entered a two-step code asked for a new authenticator secret, and was refused. Someone may have the password.',
+  },
+  'console.signin_passkey': {
+    severity: 'notice',
+    category: 'console',
+    title: 'Signed in to the admin console with a passkey',
+    meaning: 'A passkey on the person’s own phone or computer opened the console. It works only on the console’s real address, so a look-alike site cannot use it.',
+  },
+  'console.passkey_failed': {
+    severity: 'warning',
+    category: 'console',
+    title: 'A passkey answer was refused',
+    meaning: 'An answer that did not match a passkey this account keeps, came from the wrong site, or was too old. One is usually a cancelled prompt; several in a row are worth a look.',
+  },
+  'console.passkey_added': {
+    severity: 'critical',
+    category: 'console',
+    title: 'Passkey added',
+    meaning: 'A new passkey can now open the console for this account. If nobody on the team just added one, remove it on the Security page and change the password.',
+  },
+  'console.passkey_removed': {
+    severity: 'critical',
+    category: 'console',
+    title: 'Passkey removed',
+    meaning: 'A passkey can no longer open the console for this account. If nobody on the team just removed one, someone is inside that account: end its sessions.',
+  },
+  'console.recovery_codes_made': {
+    severity: 'critical',
+    category: 'console',
+    title: 'New recovery codes made',
+    meaning: 'A fresh set of one-time recovery codes replaced the old ones. If this was not the account’s owner, someone is inside it.',
+  },
+  'console.recovery_code_used': {
+    severity: 'critical',
+    category: 'console',
+    title: 'Signed in with a recovery code',
+    meaning: 'A one-time recovery code stood in for the passkey or code, and every other console session of the account had to prove itself again. Expected only after a lost phone.',
+  },
+  'console.step_up': {
+    severity: 'info',
+    category: 'console',
+    title: 'Proved it again for a sensitive action',
+    meaning: 'The person confirmed with their passkey or code before changing access, sign-in methods or other sensitive settings.',
   },
   'console.probe': {
     severity: 'warning',
@@ -276,7 +318,7 @@ export const SECURITY_EVENTS = {
     meaning: 'A superadmin raised the oldest phone app version that may still be used. Anyone on an older one sees only the update screen until they update.',
   },
   'access.role_granted': {
-    severity: 'warning',
+    severity: 'critical',
     category: 'access',
     title: 'Staff role given',
     meaning: 'An account was given a staff role, either by a superadmin or from the server’s own list of admins.',

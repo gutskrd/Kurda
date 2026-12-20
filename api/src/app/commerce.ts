@@ -33,6 +33,7 @@ import { assertProductionVerifier, createReceiptVerifier, purchasesOff } from '.
 import { sendEmailJob } from '../jobs/email.js';
 import { makePushSendJob } from '../jobs/push-jobs.js';
 import { registerMaintenanceRoutes } from '../maintenance/routes.js';
+import type { AdminTotpService } from '../admin/totp-service.js';
 import type { MaintenanceService } from '../maintenance/service.js';
 import type { InboxService } from '../notifications/inbox-service.js';
 import type { PlayEvents } from '../play/events.js';
@@ -136,6 +137,7 @@ export function registerShopAndPlay(
     playEvents: PlayEvents;
     maintenance: MaintenanceService;
     appVersions: AppVersionService;
+    adminTotp: AdminTotpService;
     publicUrl: (key: string) => string | null;
   },
 ): void {
@@ -174,9 +176,9 @@ export function registerShopAndPlay(
   registerArtRoutes(app, new ArtOverrideService(app.db, deps.publicUrl));
   // taking Hevalo offline for a while, and the status the apps ask while it is
   const { appVersions } = deps;
-  registerMaintenanceRoutes(app, deps.maintenance, (header) => appUpdateOfRequest(appVersions, header));
+  registerMaintenanceRoutes(app, deps.maintenance, deps.adminTotp, (header) => appUpdateOfRequest(appVersions, header));
   // the oldest phone app version allowed and the newest in the stores
-  registerAppVersionRoutes(app, appVersions);
+  registerAppVersionRoutes(app, appVersions, deps.adminTotp);
   registerGiftRoutes(app, gifts);
   // the gift vault: a Hevalo+ member who is a known adult sells gifts given to them back to Hevalo for Zêr
   registerVaultRoutes(app);

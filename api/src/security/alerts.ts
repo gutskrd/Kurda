@@ -12,7 +12,7 @@ export interface SecurityMailer {
 
 /**
  * Emails the superadmins when something critical happens (a console sign-in from somewhere new, locked two-step
- * codes, a sign-in surge, a locked staff account). Every unsent critical alert goes in one email and the next waits
+ * codes, a sign-in surge, a locked staff account, a staff role or sign-in method changed). Every unsent critical alert goes in one email and the next waits
  * at least ALERT_EMAIL_GAP_MINUTES, so an attack sends a few emails, not hundreds. Claiming `emailed_at` is one update,
  * so two sweeps never send the same alert; if nobody could be reached the claim is released. Reviewed alerts are not
  * sent. The email gives the kind and count and where to look, never an address or account.

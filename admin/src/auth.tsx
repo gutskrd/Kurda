@@ -13,6 +13,8 @@ interface AuthState {
   loadMe: () => Promise<void>;
   /** `captchaToken` is the human check's one-use token (challenge.tsx), when this build shows the check. */
   login: (email: string, password: string, remember?: boolean, captchaToken?: string) => Promise<void>;
+  /** Sign in with a passkey's answer to /admin/auth/passkey/options; the passkey also passes the second step. */
+  loginWithPasskey: (answer: Record<string, unknown>, remember?: boolean) => Promise<void>;
   logout: () => void;
 }
 
@@ -55,6 +57,16 @@ export function AuthProvider({ children }: { children: ReactNode }): React.JSX.E
     await loadMe();
   }
 
+  async function loginWithPasskey(answer: Record<string, unknown>, remember = true): Promise<void> {
+    const res = await api<{ tokens: { accessToken: string; refreshToken: string } }>('/admin/auth/passkey', {
+      method: 'POST',
+      body: { answer, deviceName: consoleName(), remember },
+    });
+    setToken(res.tokens.accessToken, remember, res.tokens.refreshToken);
+    reading.current = null;
+    await loadMe();
+  }
+
   function logout(): void {
     // Best effort, before the tokens go: the session and its 2FA end on the server too. A session with no refresh
     // token can only end its 2FA.
@@ -66,7 +78,7 @@ export function AuthProvider({ children }: { children: ReactNode }): React.JSX.E
     setMe(null);
   }
 
-  return <AuthContext.Provider value={{ me, loadMe, login, logout }}>{children}</AuthContext.Provider>;
+  return <AuthContext.Provider value={{ me, loadMe, login, loginWithPasskey, logout }}>{children}</AuthContext.Provider>;
 }
 
 export function useAuth(): AuthState {
