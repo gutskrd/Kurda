@@ -9,6 +9,7 @@ import { earnGewherWithin, firstGewherKey } from '../earn/gewher.js';
 import { localDate, safeTimeZone, shiftDate } from '../streaks/streak-logic.js';
 import { findPotion } from '../potions/service.js';
 import { notKnownAdultSql } from '../users/age.js';
+import { childSql } from '../users/kind.js';
 import { CHEST_ZER_FIXED, CLAIM_DAYS, chestAmount, chestGems, chestHolds, dayQuests, parseQuestId, pickQuests, questId, questMoves, type QuestEvent } from './daily.js';
 
 /** Executor: a pool or a client, so quests can move inside a completion's transaction. */
@@ -38,7 +39,8 @@ const MOVED = '(SELECT LEAST(q.target, GREATEST(q.progress + w.add, w.at_least))
  * and how far. Called once per completion, so a session never moves them twice. One statement: every kind is offered
  * with the session's moves; existing quests move, and a day with none is given its three (the same the read makes),
  * so a day keeps the quests it began with, including ones a concurrent read just made. `before` is the value at the
- * statement's start, for reporting; the update works on the stored row, so no move is lost.
+ * statement's start, for reporting; the update works on the stored row, so no move is lost. A child's profile has no
+ * quests, so its sessions make and move none.
  */
 export async function moveQuests(
   db: Executor,
@@ -60,7 +62,8 @@ export async function moveQuests(
      SELECT $1::uuid, $2::date, w.kind, w.target, w.chest, LEAST(w.target, GREATEST(w.add, w.at_least)),
             CASE WHEN GREATEST(w.add, w.at_least) >= w.target THEN now() END
        FROM want w
-      WHERE EXISTS (SELECT 1 FROM before b WHERE b.kind = w.kind) OR (w.picked AND NOT EXISTS (SELECT 1 FROM before))
+      WHERE NOT EXISTS (SELECT 1 FROM users u WHERE u.id = $1 AND ${childSql('u')})
+        AND (EXISTS (SELECT 1 FROM before b WHERE b.kind = w.kind) OR (w.picked AND NOT EXISTS (SELECT 1 FROM before)))
      ON CONFLICT (user_id, day, kind) DO UPDATE
         SET progress = ${MOVED}, done_at = CASE WHEN ${MOVED} >= q.target THEN now() END
       WHERE ${MOVED} > q.progress

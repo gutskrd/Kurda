@@ -5762,6 +5762,7 @@ export const nl: Catalogue = {
   'garden.shop.title': 'Zaden en meer',
   'garden.shop.sub': 'Te koop met edelstenen uit opdrachtkisten, de dagelijkse beloning, competities en je oogst. Iets nieuws komt op een vrij vakje terecht, en je kunt het verplaatsen.',
   'garden.shop.paidWith': 'Te koop met edelstenen uit opdrachtkisten, de dagelijkse beloning, competities en je oogst.',
+  'garden.shop.paidWithChild': 'Te koop met edelstenen uit het welkomstcadeau van je tuin en je oogst.',
   'garden.shop.drops': 'Groeit met {count} emmers',
   'garden.shop.short': 'Nog {count} edelstenen nodig. Lessen leveren ze op.',
   'garden.shop.shortZer': 'Nog {count} Zêr nodig',

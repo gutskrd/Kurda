@@ -868,6 +868,27 @@ describe('the results', () => {
       testAuth.user = account;
     }
   });
+
+  it('never asks the league for a child’s profile, which races in none', async () => {
+    const account = testAuth.user;
+    testAuth.user = { ...account, kind: 'child' };
+    const client = fakeClient({
+      ...standing,
+      'POST /sessions/s1/answers': ok({ verdict: 'correct', accepted: true, duplicate: false }),
+      'POST /sessions/s1/complete': ok({ ...finished, correct: 2, accuracy: 1, mistakes: [] }),
+    });
+    testAuth.client = client;
+    try {
+      renderWithProviders(<SessionPlayer view={missed} paths={paths} onExit={() => undefined} />);
+      await finish(2);
+      await screen.findByRole('button', { name: 'Done' });
+      await act(async () => new Promise((resolve) => setTimeout(resolve, 0)));
+      expect(client.calls.filter((c) => c.path === '/me/daily-goal').length).toBeGreaterThan(1);
+      expect(client.calls.some((c) => c.path === '/me/league')).toBe(false);
+    } finally {
+      testAuth.user = account;
+    }
+  });
 });
 
 describe('a lesson opened again', () => {

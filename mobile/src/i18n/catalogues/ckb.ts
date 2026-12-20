@@ -4233,6 +4233,7 @@ export const ckb: Catalog = {
   'garden.shop': 'تۆو',
   'garden.shop.title': 'تۆو و زیاتر',
   'garden.shop.paidWith': 'بە گەوهەری قوتووەکانی ئەرکەکان، خەڵاتی ڕۆژانە، لیگەکان و بەرهەمەکانت دەکڕدرێن.',
+  'garden.shop.paidWithChild': 'بە گەوهەری دیاریی بەخێرهاتنی باخچەکەت و بەرهەمەکانت دەکڕدرێن.',
   'garden.shop.drops': 'بە {count} سەتڵ گەورە دەبێت',
   'garden.shop.short': 'پێویستت بە {count} گەوهەری ترە',
   'garden.shop.shortZer': 'پێویستت بە {count} Zêrی ترە',

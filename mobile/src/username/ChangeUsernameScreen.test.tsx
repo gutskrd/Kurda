@@ -191,6 +191,23 @@ describe('changing the username', () => {
     expect(screen.queryByText('Can’t start or end with a dot or an underscore.')).toBeNull();
   });
 
+  it('answers Save on an empty field with the rule, and the rule goes once a name is typed', async () => {
+    const client = fakeClient({ 'GET /me/username': ok(STATUS) });
+    testAuth.client = client;
+    renderWithProviders(<ChangeUsernameScreen onExit={() => undefined} />);
+    expect(await screen.findByText('rojda')).toBeTruthy();
+    const field = screen.getByLabelText('New username') as HTMLInputElement;
+    fireEvent.blur(field);
+    expect(screen.queryByText(/^At least \d+ characters\.$/)).toBeNull();
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Save username' }));
+    });
+    expect(screen.getByText(/^At least \d+ characters\.$/)).toBeTruthy();
+    expect(client.calls.some((c) => c.method === 'POST')).toBe(false);
+    fireEvent.change(field, { target: { value: 'r' } });
+    expect(screen.queryByText(/^At least \d+ characters\.$/)).toBeNull();
+  });
+
   it('types a Kurdish letter from the keys under the field', async () => {
     testAuth.client = fakeClient({ 'GET /me/username': ok(STATUS) });
     renderWithProviders(<ChangeUsernameScreen onExit={() => undefined} />);

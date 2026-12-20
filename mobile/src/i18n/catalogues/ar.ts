@@ -4219,6 +4219,7 @@ export const ar: Catalog = {
   'garden.shop': 'البذور',
   'garden.shop.title': 'البذور وأكثر',
   'garden.shop.paidWith': 'تُشترى بالجواهر من صناديق المهام والمكافأة اليومية والدوريات ومحاصيلك.',
+  'garden.shop.paidWithChild': 'تُشترى بالجواهر من هدية الترحيب في حديقتك ومن محاصيلك.',
   'garden.shop.drops': 'يحتاج إلى دلاء لينمو: {count}',
   'garden.shop.short': 'ينقصك من الجواهر: {count}',
   'garden.shop.shortZer': 'تحتاج إلى {count} Zêr أخرى',

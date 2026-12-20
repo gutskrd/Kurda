@@ -54,7 +54,8 @@ import { usePageWidth } from '../theme/pageWidth';
  */
 export function BadgesScreen({ onExit }: { onExit: () => void }): React.JSX.Element {
   const dir = useDirection();
-  const { client } = useAuth();
+  // A child has no profile to show badges on, so the showcase and its choosing are left out.
+  const { client, isChild } = useAuth();
   const { colors } = useTheme();
   const { t, locale } = useI18n();
   const width = usePageWidth();
@@ -106,7 +107,7 @@ export function BadgesScreen({ onExit }: { onExit: () => void }): React.JSX.Elem
         {() =>
           data ? (
             <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false} refreshControl={pull}>
-              <Showcase data={shown ?? data} onPick={() => setPicking(true)} onOpen={setOpen} />
+              {isChild ? null : <Showcase data={shown ?? data} onPick={() => setPicking(true)} onOpen={setOpen} />}
 
               {nearest.length > 0 ? (
                 <View style={styles.family}>
@@ -167,8 +168,8 @@ export function BadgesScreen({ onExit }: { onExit: () => void }): React.JSX.Elem
           ) : null
         }
       </AsyncBoundary>
-      {open && shown ? <BadgeSheet badge={open} showcase={shown.showcase} onClose={() => setOpen(null)} onShowcase={choose} /> : null}
-      {picking && shown ? <ShowcasePicker data={shown} onClose={() => setPicking(false)} onSaved={choose} /> : null}
+      {open && shown ? <BadgeSheet badge={open} showcase={shown.showcase} onClose={() => setOpen(null)} onShowcase={isChild ? undefined : choose} /> : null}
+      {picking && shown && !isChild ? <ShowcasePicker data={shown} onClose={() => setPicking(false)} onSaved={choose} /> : null}
     </GradientBackground>
   );
 }
@@ -398,7 +399,8 @@ function BadgeSheet({
   badge: BadgeView;
   showcase: string[];
   onClose: () => void;
-  onShowcase: (keys: string[]) => void;
+  /** Left out where there is no showcase, so the sheet offers none. */
+  onShowcase?: (keys: string[]) => void;
 }): React.JSX.Element {
   const dir = useDirection();
   const { colors, scheme } = useTheme();
@@ -413,7 +415,7 @@ function BadgeSheet({
   const num = (v: number): string => formatNumber(v, locale);
   const kicker = badge.hidden ? null : earned ? t('badges.earnedOn', { date: earned }) : badge.tier > 0 ? null : progressText(t, badge, num);
 
-  const toggle = (): void => onShowcase(shown ? showcase.filter((k) => k !== badge.key) : [...showcase, badge.key]);
+  const toggle = (): void => onShowcase?.(shown ? showcase.filter((k) => k !== badge.key) : [...showcase, badge.key]);
 
   return (
     <Sheet onClose={onClose} footer={<ClayButton label={t('common.done')} tone="primary" size="large" onPress={onClose} />}>
@@ -492,7 +494,7 @@ function BadgeSheet({
         <Text style={[styles.hint, { color: colors.textSecondary }]}>{rarityText(t, badge.rarity[0]!, num)}</Text>
       ) : null}
 
-      {badge.tier > 0 && !badge.hidden ? (
+      {onShowcase && badge.tier > 0 && !badge.hidden ? (
         <View style={styles.showcaseAction}>
           {/* The quieter of the sheet's two buttons: Done, at its foot, is the one that puts it away. */}
           <ClayButton

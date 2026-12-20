@@ -47,6 +47,7 @@ import { sayReactionLater } from '../../characters/reactions';
 import { GoalRing } from '../../leagues/GoalRing';
 import { knownTier, leagueName } from '../../leagues/format';
 import { QuestsScreen } from '../../quests/QuestsScreen';
+import { useAuth } from '../../auth/AuthContext';
 import type { Locale, TranslationKey } from '../../i18n/translations';
 import type { Exercise, SessionResults } from '../types';
 import { newOnDay } from '../../garden/names';
@@ -213,12 +214,14 @@ export function LessonResults({
   // The after-results moments, opened on the way to whichever way on is chosen first.
   const [after, setAfter] = useState<{ steps: AfterResults[]; then: () => void } | null>(null);
   const afterShown = useRef(false);
+  // A child has no quests or chests to come back to, so quests an older server still sends are not shown.
+  const { isChild } = useAuth();
   const go = (then: () => void) => () => {
     const steps = afterShown.current
       ? []
       : afterResults({
           streakKept: moments.streakKept,
-          questsMoved: (results.quests ?? []).length > 0,
+          questsMoved: !isChild && (results.quests ?? []).length > 0,
           saveDue: saveDue === true,
           remindersDue: remindersDue === true,
         });

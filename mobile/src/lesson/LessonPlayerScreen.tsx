@@ -393,7 +393,9 @@ function SessionPlayerBody({
   again = false,
   onAgain,
 }: SessionPlayerProps & { again?: boolean; onAgain?: (view: SessionView) => void }) {
-  const { client, isGuest } = useAuth();
+  const { client, isGuest, isChild } = useAuth();
+  // Guests and children's profiles race in no league, and the server refuses them its read.
+  const leagueless = isGuest || isChild;
   const send = useMemo(() => transport ?? serverTransport(client, paths), [transport, client, paths]);
   const { colors } = useTheme();
   const valley = useValley();
@@ -495,11 +497,11 @@ function SessionPlayerBody({
 
   // The learner's course-wide "skip speaking" preference, and their standing.
   useEffect(() => {
-    void readStanding(client, isGuest).then(({ standing, skipSpeaking: skip }) => {
+    void readStanding(client, leagueless).then(({ standing, skipSpeaking: skip }) => {
       before.current = standing;
       setSkipSpeaking(skip);
     });
-  }, [client, isGuest]);
+  }, [client, leagueless]);
 
   // Speaking exercises are skipped when the learner opted out. One about to be skipped is never drawn, since it would
   // open its microphone for a frame and then slide away as if it had been asked.
@@ -567,7 +569,7 @@ function SessionPlayerBody({
     }
     const streakNow: StreakMark = { current: data.streak.current, lastActiveOn: data.streak.lastActiveOn };
     const outcome = { kind, accuracy: data.accuracy, skipped: state.skipped.length };
-    const standingRead = readStanding(client, isGuest).then(({ standing }) => {
+    const standingRead = readStanding(client, leagueless).then(({ standing }) => {
       setMoments(lessonMoments(before.current, standing, streakNow, outcome));
       setGoalDone(standing?.goalCompleted === true);
     });
@@ -1202,13 +1204,13 @@ interface LeagueReply {
 
 /**
  * `/me`, `/me/daily-goal` and `/me/league` read together, for `lessonMoments`. The league counts only while the
- * learner races in one. Guests are refused the league, so for them it is not requested.
+ * learner races in one. Guests and children are refused the league, so for them it is not requested.
  */
-async function readStanding(client: ApiClient, guest = false): Promise<{ standing: Standing | null; skipSpeaking: boolean }> {
+async function readStanding(client: ApiClient, leagueless = false): Promise<{ standing: Standing | null; skipSpeaking: boolean }> {
   const [me, goal, league] = await Promise.all([
     client.get<{ user: { skipSpeaking?: boolean; level?: { level?: number; progress?: number }; streak?: StreakMark } }>('/me'),
     client.get<DailyGoalReply>('/me/daily-goal'),
-    guest ? Promise.resolve(null) : client.get<LeagueReply>('/me/league'),
+    leagueless ? Promise.resolve(null) : client.get<LeagueReply>('/me/league'),
   ]);
   if (!me.ok) return { standing: null, skipSpeaking: false };
   const user = me.data.user;

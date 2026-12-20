@@ -5754,6 +5754,7 @@ export const tr: Catalogue = {
   'garden.shop.title': 'Tohumlar ve daha fazlası',
   'garden.shop.sub': 'Görev sandıklarından, günlük ödülden, liglerden ve hasadından gelen mücevherlerle alınır. Yeni bir şey boş bir kareye konur, sonra onu taşıyabilirsin.',
   'garden.shop.paidWith': 'Görev sandıklarından, günlük ödülden, liglerden ve hasadından gelen mücevherlerle alınır.',
+  'garden.shop.paidWithChild': 'Bahçenin hoş geldin hediyesinden ve hasadından gelen mücevherlerle alınır.',
   'garden.shop.drops': '{count} kovayla büyür',
   'garden.shop.short': '{count} mücevher daha gerekli. Dersler kazandırır.',
   'garden.shop.shortZer': '{count} Zêr daha gerekli',

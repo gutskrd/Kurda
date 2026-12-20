@@ -12,6 +12,7 @@ import {
   type SeedShopFor,
   type SeedShopSection,
 } from '@kurda/shared';
+import { useAuth } from '../auth/AuthProvider';
 import { useT } from '../i18n/I18nProvider';
 import type { MessageKey } from '../i18n/en';
 import { BalanceChip, TitleWithBalance } from '../shop/BalanceChips';
@@ -93,7 +94,9 @@ export function SeedShop({
   const t = useT();
   const ids = useIdPrefix('seeds');
   const [wanted, setWanted] = useState<string | null>(() => opening ?? rememberedSection());
-  const who: SeedShopFor = { days: garden.days, today: garden.today, zerBuys: garden.zerBuys };
+  const { user } = useAuth();
+  const child = user?.kind === 'child';
+  const who: SeedShopFor = { days: garden.days, today: garden.today, zerBuys: garden.zerBuys, child };
   const sections = seedShopSections(who);
   const active = pickSeedSection(wanted, sections);
   const bar = useRef<HTMLDivElement>(null);
@@ -126,7 +129,8 @@ export function SeedShop({
         {garden.zerBuys && <BalanceChip coin="zer" count={garden.zer} words={t('garden.zer', { count: number(garden.zer) })} />}
       </TitleWithBalance>
       <Keeper who="hamo">
-        <p className="garden-sheet-sub">{t('garden.shop.paidWith')}</p>
+        {/* A child earns gems from its garden alone: no chests, daily claim or leagues. */}
+        <p className="garden-sheet-sub">{t(child ? 'garden.shop.paidWithChild' : 'garden.shop.paidWith')}</p>
       </Keeper>
       {failed && (
         <p className="garden-failed" role="alert">

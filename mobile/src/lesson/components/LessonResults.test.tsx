@@ -295,6 +295,24 @@ describe('the way on', () => {
     expect(onDone).toHaveBeenCalledTimes(1);
   });
 
+  it('never shows a child the quests a lesson moved, since a child’s profile has no chests to open', async () => {
+    const who = testAuth.user;
+    testAuth.user = { ...who, kind: 'child' };
+    try {
+      const onNext = vi.fn();
+      show({
+        results: { ...results, quests: [{ id: 'q:xp', kind: 'xp', target: 40, chest: 'rare', from: 0, to: 33, claimable: false }] },
+        next: { lessonId: 'l2', title: 'Malbat' },
+        onNext,
+      });
+      fireEvent.click(await screen.findByRole('button', { name: 'Next lesson' }));
+      expect(onNext).toHaveBeenCalledWith('l2');
+      expect(screen.queryByRole('heading', { name: 'Daily quests' })).toBeNull();
+    } finally {
+      testAuth.user = who;
+    }
+  });
+
   it('goes straight on when the lesson kept no streak and moved no quest', async () => {
     const onNext = vi.fn();
     show({ next: { lessonId: 'l2', title: 'Malbat' }, onNext });

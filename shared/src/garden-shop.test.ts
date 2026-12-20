@@ -47,4 +47,9 @@ describe('seed shop sections', () => {
     expect(pickSeedSection('nonsense', sections)).toBe('crops');
     expect(pickSeedSection(null, ['potions'])).toBe('potions');
   });
+
+  it('keeps potions off a child’s stall, since a child’s lessons have no hearts', () => {
+    expect(seedShopSections({ ...adult, child: true })).not.toContain('potions');
+    expect(seedShopSections({ ...adult, child: true })[0]).toBe('crops');
+  });
 });

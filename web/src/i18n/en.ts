@@ -5852,6 +5852,7 @@ export const en = {
   'garden.shop.title': 'Seeds and more',
   'garden.shop.sub': 'Bought with gems from quest chests, the daily reward, leagues and your harvests. A new thing lands on a free square, and you can move it.',
   'garden.shop.paidWith': 'Bought with gems from quest chests, the daily reward, leagues and your harvests.',
+  'garden.shop.paidWithChild': 'Bought with gems from your garden’s welcome gift and your harvests.',
   'garden.shop.drops': 'Needs {count} buckets to grow',
   'garden.shop.short': '{count} more gems needed. Lessons earn them.',
   'garden.shop.shortZer': '{count} more Zêr needed',

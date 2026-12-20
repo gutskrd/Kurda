@@ -27,6 +27,8 @@ export interface SeedShopFor {
   days: number | undefined;
   today: string | undefined;
   zerBuys: boolean;
+  /** A child's profile, whose lessons have no hearts (lesson-hearts.ts), so potions are of no use to it. */
+  child?: boolean;
 }
 
 export interface SeedShelf {
@@ -54,7 +56,7 @@ export function seedShelf(section: SeedShopSection, who: SeedShopFor): SeedShelf
 /** The sections that hold something for this learner, in order; potions are always there. */
 export function seedShopSections(who: SeedShopFor): SeedShopSection[] {
   return SEED_SHOP_SECTIONS.filter((section) => {
-    if (section === 'potions') return true;
+    if (section === 'potions') return who.child !== true;
     const shelf = seedShelf(section, who);
     return shelf.open.length + shelf.locked.length > 0;
   });

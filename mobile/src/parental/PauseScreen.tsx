@@ -1,10 +1,11 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Animated, BackHandler, Platform, ScrollView, StyleSheet, View } from 'react-native';
 import { Text } from '../theme/Text';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { SupervisionState } from '@kurda/shared';
 import { useReducedMotion } from '../a11y/useReducedMotion';
 import { useAuth } from '../auth/AuthContext';
+import { PinPrompt } from '../family/PinSheet';
 import { useI18n } from '../i18n/I18nContext';
 import type { Locale } from '../i18n/translations';
 import { useCurrentRoute } from '../navigation/currentRoute';
@@ -26,9 +27,11 @@ const LESSON_ROUTES: ReadonlySet<string> = new Set(['Lesson', 'Practice', 'JumpT
 export const OPEN_WHILE_PAUSED: ReadonlySet<string> = new Set(['parental', 'parentalConnect']);
 
 /**
- * The parental pause, over the whole app, for a supervised teen at bedtime or past the day's limit. Mounted once over
- * the navigator; drawn only while a pause is in force, never over a lesson in progress (it waits for the lesson to
- * end) and never over Parental controls, which it opens. It lifts by itself when the pause ends.
+ * The parental pause, over the whole app, for a supervised teen or a child at bedtime or past the day's limit. Mounted
+ * once over the navigator; drawn only while a pause is in force, never over a lesson in progress (it waits for the
+ * lesson to end) and never over Parental controls, which it opens. A child handed the phone gives it back with the
+ * family PIN instead, since a child has no controls page and must not sign the parent out. It lifts by itself when the
+ * pause ends.
  */
 export function PauseHost({ onOpenControls }: { onOpenControls: () => void }): React.JSX.Element | null {
   const { state, pause } = useSupervision();
@@ -51,7 +54,8 @@ function endsAt(iso: string | null, timeZone: string, locale: Locale): string {
 }
 
 export function PauseScreen({ state, pause, onOpenControls }: { state: SupervisionState; pause: PauseNow; onOpenControls: () => void }): React.JSX.Element {
-  const { logout } = useAuth();
+  const { logout, isChild, user } = useAuth();
+  const [pin, setPin] = useState(false);
   const { colors } = useTheme();
   const { t, locale } = useI18n();
   const dir = useDirection();
@@ -106,13 +110,28 @@ export function PauseScreen({ state, pause, onOpenControls }: { state: Supervisi
               {title}
             </Text>
             <Text style={[styles.body, dir.text, styles.center, { color: colors.textSecondary }]}>{body}</Text>
-            <View style={styles.actions}>
-              <ClayButton label={t('parental.title')} icon="parental" size="large" onPress={onOpenControls} testID="pause-controls" />
-              <ClayButton label={t('profile.logout')} variant="outline" onPress={() => void logout()} testID="pause-sign-out" />
-            </View>
+            {isChild ? (
+              user?.child?.returnable ? (
+                <View style={styles.actions}>
+                  <ClayButton
+                    label={t('child.back.link', { name: user.child.parentName })}
+                    icon="lock"
+                    size="large"
+                    onPress={() => setPin(true)}
+                    testID="pause-give-back"
+                  />
+                </View>
+              ) : null
+            ) : (
+              <View style={styles.actions}>
+                <ClayButton label={t('parental.title')} icon="parental" size="large" onPress={onOpenControls} testID="pause-controls" />
+                <ClayButton label={t('profile.logout')} variant="outline" onPress={() => void logout()} testID="pause-sign-out" />
+              </View>
+            )}
           </Animated.View>
         </ScrollView>
       </GradientBackground>
+      {isChild ? <PinPrompt visible={pin} parentName={user?.child?.parentName ?? ''} onClose={() => setPin(false)} /> : null}
     </View>
   );
 }

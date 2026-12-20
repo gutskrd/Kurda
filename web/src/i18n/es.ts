@@ -5764,6 +5764,7 @@ export const es: Catalogue = {
   'garden.shop.title': 'Semillas y más',
   'garden.shop.sub': 'Se compran con gemas de los cofres de misión, la recompensa diaria, las ligas y tus cosechas. Lo nuevo aparece en una casilla libre, y puedes moverlo.',
   'garden.shop.paidWith': 'Se compran con gemas de los cofres de misión, la recompensa diaria, las ligas y tus cosechas.',
+  'garden.shop.paidWithChild': 'Se compran con gemas del regalo de bienvenida de tu jardín y de tus cosechas.',
   'garden.shop.drops': 'Crece con {count} cubos',
   'garden.shop.short': 'Te faltan {count} gemas. Las lecciones te las dan.',
   'garden.shop.shortZer': 'Te faltan {count} Zêr',

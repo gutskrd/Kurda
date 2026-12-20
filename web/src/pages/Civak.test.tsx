@@ -942,6 +942,16 @@ describe('Civak', () => {
       expect(screen.queryByRole('region', { name: 'Your first Kurdish lesson' })).toBeNull();
     });
 
+    it('keeps the fire by the title for someone new who took the row off Home, as the switch promises', async () => {
+      signIn();
+      const view = fourDayView({ days: { 1: {}, 2: {}, 6: {}, 7: {}, 8: {}, 9: {} }, streak: { current: 0, longest: 0, lastActiveOn: null, daysLearned: 0 }, daily: { canClaim: false, learnedToday: false } });
+      dayFetch({ view, board: quests([0, 0, 0]), user: { homeToday: false } });
+      renderApp(<Civak />, ['/app/civak']);
+      const head = (await screen.findByRole('heading', { level: 1, name: 'Community' })).parentElement!;
+      expect(await within(head).findByRole('button', { name: '0-day streak. Today' })).toHaveClass('today-title-fire');
+      expect(screen.queryByRole('region', { name: 'Your first Kurdish lesson' })).toBeNull();
+    });
+
     it('shows this week’s learned days rather than a count to anyone not shown one', async () => {
       signIn();
       dayFetch({ view: { ...fourDayView(), dailyStreak: false }, user: { knownAdult: false } });

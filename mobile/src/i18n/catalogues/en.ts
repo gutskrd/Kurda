@@ -4224,6 +4224,7 @@ export const en: Catalog = {
   'garden.shop': 'Seeds',
   'garden.shop.title': 'Seeds and more',
   'garden.shop.paidWith': 'Bought with gems from quest chests, the daily reward, leagues and your harvests.',
+  'garden.shop.paidWithChild': 'Bought with gems from your garden’s welcome gift and your harvests.',
   'garden.shop.drops': 'Needs {count} buckets to grow',
   'garden.shop.short': '{count} more gems needed',
   'garden.shop.shortZer': '{count} more Zêr needed',

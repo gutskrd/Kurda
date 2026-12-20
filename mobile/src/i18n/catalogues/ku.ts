@@ -4229,6 +4229,7 @@ export const ku: Catalog = {
   'garden.shop': 'Tov',
   'garden.shop.title': 'Tov û bêtir',
   'garden.shop.paidWith': 'Bi gewherên ji qutiyên erkan, xelata rojane, lîgan û berhemên te tên kirîn.',
+  'garden.shop.paidWithChild': 'Bi gewherên ji diyariya bixêrhatinê ya baxçeyê te û berhemên te tên kirîn.',
   'garden.shop.drops': 'Bi {count} satilan mezin dibe',
   'garden.shop.short': '{count} gewherên din ji te re pêwîst in',
   'garden.shop.shortZer': '{count} Zêrên din ji te re pêwîst in',
