@@ -74,8 +74,8 @@ to the garden as they left it. Every kind is one of two: a **harvest** kind, whi
 |---|---|---|---|
 | Flowers: daisies, tulips, poppies, narcissus, lavender, irises, sunflowers, roses, crown imperials | 25–80 gems | 4–12 | bloom and stay; each adds to a beehive beside it |
 | Vegetables: tomatoes, cabbage, pumpkin | 20 / 30 / 45 gems | 8 / 12 / 18 | ripe: gather 1 / 2 / 3 gems a day, and the bed stays |
-| Trees: oak, poplar, pine, willow, almond | 120–300 gems | 16 to young, 48 to grown | grown: a crop every 20 buckets |
-| Fruit trees: mulberry, apple, pomegranate | 350 / 350 / 400 gems | 16 to young, 48 to grown | grown: gather 3 / 3 / 4 gems a day, and a crop every 20 buckets |
+| Trees: oak, poplar, pine, willow, almond | 120–300 gems | 16 to young, 48 to grown | grown: a crop every 20 buckets, worth 3–8 gems |
+| Fruit trees: mulberry, apple, pomegranate | 350 / 350 / 400 gems | 16 to young, 48 to grown | grown: gather 3 / 3 / 4 gems a day, and a crop worth 9 / 9 / 10 gems every 20 buckets |
 | Rare trees: autumn tree, wish tree, night tree | 700 / 900 / 1,100 **Zêr** | as trees | a crop every 20 buckets; no gems, since Zêr never turns into gems |
 
 - **A day's gems.** A day counts with its first finished lesson or practice, by the learner's own clock; opening the
@@ -87,9 +87,11 @@ to the garden as they left it. Every kind is one of two: a **harvest** kind, whi
   buckets, once for each time away, said in a line and shown over the garden that day.
 - **A week at most.** A harvest kind holds up to seven days' gems unpicked; full, it waits until picked, losing
   nothing.
-- **Crops.** Every tree bears a crop every 20 buckets once grown. A crop brings no gems: it can add a gift to the gift
-  bag, and a Hevalo+ member's crop pays 15 Zêr, as the tree's always has, on at most two crops a day, so gems spent
-  hurrying the well never turn into Zêr.
+- **Crops.** Every tree bears a crop every 20 buckets once grown, picked with one tap. A tree bought with gems pays each
+  crop in gems, a fortieth of its price (3 for the oak, 10 for the pomegranate), shown on the tree's card, on at most
+  three crops a day; past them a crop still comes and says its gems pay again tomorrow. A rare tree's crop pays no gems,
+  since Zêr never turns into gems. A crop can also add a gift to the gift bag, and a Hevalo+ member's crop pays 15 Zêr
+  on at most two crops a day. Both limits keep gems spent hurrying the well from turning into more gems or into Zêr.
 - **Watering.** "Water the garden" pours the buckets held over everything that drinks, a bucket at a time in turn, the
   plants still growing first. A plant can also be watered alone. Ripe vegetables and bloomed flowers drink nothing
   more, and a tree with a crop waiting drinks nothing until it is picked.
@@ -151,7 +153,9 @@ learner reaches in a few days to the dearest step anywhere, 1,400 gems.
 
 Open squares can be laid with paths and terraces under whatever stands there: gravel (5 gems), stepping stones (8),
 cobbles (10), bricks (12), deck (15), flagstones (15), blue tiles (25) and mosaic (40). A tile is bought once; taken up,
-it is kept to be laid again for nothing. A change shows its cost before it is made.
+it is kept to be laid again for nothing. A change shows its cost before it is made. A press on land not yet open lays
+nothing and says why. On a phone-width screen the tile tray stays at the foot of the screen, one row of tiles to swipe
+through, so the Lay button is always in reach while the hill stays in view.
 
 ## Gems or Zêr
 

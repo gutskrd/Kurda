@@ -8,6 +8,7 @@ import {
   GARDEN_WEEK_DAYS,
   HONEY_PER_FLOWER,
   TREE_CROP_DROPS,
+  cropGewherOf,
   changeFloor,
   gardenBeauty,
   gardenNextStep,
@@ -89,6 +90,9 @@ const REVEAL_MS = 300;
 const FLY_MS = 700;
 const FLY_GAP_MS = 90;
 const COUNT_MS = 500;
+// How long a note and a refusal stay on the picture before the garden is clear again.
+const NOTE_MS = 6000;
+const FAILED_MS = 8000;
 
 const NONE: ReadonlySet<string> = new Set();
 const NO_SIGNS: ReadonlyMap<string, 'gem' | 'gift'> = new Map();
@@ -346,6 +350,18 @@ export function GardenPage(): React.JSX.Element {
     return kind && square ? { kind, u: square[0], v: square[1], label: t('garden.visitor.here', { name: visitorLabel(t, kind) }), arriving: kind === arriving } : null;
   }, [garden, visiting, beauty, arriving, t]);
 
+  // A note on the picture says what was just done, then makes way for the garden and its next step.
+  useEffect(() => {
+    if (!note) return;
+    const id = window.setTimeout(() => setNote(null), NOTE_MS);
+    return () => window.clearTimeout(id);
+  }, [note]);
+  useEffect(() => {
+    if (!failed) return;
+    const id = window.setTimeout(() => setFailed(null), FAILED_MS);
+    return () => window.clearTimeout(id);
+  }, [failed]);
+
   /** Says what an answer did: what grew, what came ready, what was picked. */
   const tell = useCallback(
     (res: GardenAnswer, extra: string[] = []) => {
@@ -461,9 +477,13 @@ export function GardenPage(): React.JSX.Element {
     playLessonSound('reward');
     burst(new Map([[id, done.gewher > 0 ? 'gem' : 'gift']]));
     if (done.gewher > 0) fly('gem', id, done.garden.gewher - done.gewher, Math.min(5, Math.max(3, done.gewher)));
-    const paid = done.gewher > 0 ? [t('garden.harvested', { count: number(done.gewher) })] : [];
-    if (done.zer > 0) paid.push(t('garden.harvested.zer', { count: number(done.zer) }));
+    // What was paid reads as one short sentence, so a gift or a word about tomorrow follows it cleanly.
+    const amounts: string[] = [];
+    if (done.gewher > 0) amounts.push(t('garden.harvested', { count: number(done.gewher) }));
+    if (done.zer > 0) amounts.push(t('garden.harvested.zer', { count: number(done.zer) }));
+    const paid = amounts.length > 0 ? [`${amounts.join(' · ')}.`] : [];
     if (done.bagGift) paid.push(t('garden.harvested.gift', { name: done.bagGift.name }));
+    if (done.cropLater) paid.push(t('garden.cropLater'));
     tell(done, paid.length > 0 ? paid : [t('garden.picked')]);
     if (!done.garden.things.some((x) => x.id === id)) setSelected(null);
   };
@@ -636,6 +656,11 @@ export function GardenPage(): React.JSX.Element {
     setTool((stock[kept] ?? 0) > 0 ? kept : 'gravel');
     setPaths(true);
   };
+  // On a phone the tray docks under the picture, so once it is drawn the picture is brought up to sit whole above it.
+  useEffect(() => {
+    if (!paths || !window.matchMedia?.('(max-width: 640px)').matches) return;
+    stage.current?.scrollIntoView?.({ block: 'start', behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
+  }, [paths]);
 
   const leavePaths = () => {
     stagedNow.current = NOTHING_STAGED;
@@ -761,7 +786,7 @@ export function GardenPage(): React.JSX.Element {
   const target = sheetOpen || moving || paths ? null : gardenStepThing(garden, step, !opened('pourAll'));
 
   return (
-    <div className="container garden-page">
+    <div className={`container garden-page${paths ? ' is-paths' : ''}`}>
       {header}
 
       <div ref={stage} className="garden-stage">
@@ -814,6 +839,10 @@ export function GardenPage(): React.JSX.Element {
           }}
           tiles={shownFloor}
           onPaint={paths ? paint : undefined}
+          onPaintClosed={() => {
+            haptic('wrong');
+            setFailed(t('garden.paths.closed'));
+          }}
           paintLabel={(u, v) => {
             const tile = tileAt(shownFloor, u, v);
             return t('garden.paths.square', { row: number(v + 1), column: number(u + 1), floor: tile ? tileName(t, tile.kind) : t('garden.paths.grass') });
@@ -832,6 +861,17 @@ export function GardenPage(): React.JSX.Element {
         />
         {flights.gem && <GardenFlight flight={flights.gem} kind="gem" />}
         {flights.water && <GardenFlight flight={flights.water} kind="water" />}
+        {/* What was just done, said on the picture where it happened, so it is seen without scrolling. */}
+        {note && !sheetOpen && (
+          <p key={note} className="garden-note" role="status">
+            {note}
+          </p>
+        )}
+        {failed && !sheetOpen && (
+          <p key={failed} className="garden-failed" role="alert">
+            {failed}
+          </p>
+        )}
       </div>
 
       {!moving && !paths && (
@@ -872,17 +912,6 @@ export function GardenPage(): React.JSX.Element {
             {t('common.cancel')}
           </Button>
         </div>
-      )}
-
-      {note && !sheetOpen && (
-        <p className="garden-note" role="status">
-          {note}
-        </p>
-      )}
-      {failed && !sheetOpen && (
-        <p className="garden-failed" role="alert">
-          {failed}
-        </p>
       )}
 
       {!moving && !paths && !note && !failed && (
@@ -1293,6 +1322,7 @@ function ThingDetail({
       {harvest && <p className="garden-hint">{dailyWords(t, thing, number)}</p>}
       {thing.kind === 'beehive' && <p className="garden-hint">{t('garden.hive.flowers', { count: number(HONEY_PER_FLOWER) })}</p>}
       {isTree(thing.kind) && !thing.ready && <p className="garden-hint">{t('garden.tree.bears', { count: number(TREE_CROP_DROPS) })}</p>}
+      {isTree(thing.kind) && cropGewherOf(thing.kind) > 0 && <p className="garden-hint">{t('garden.tree.cropGems', { count: number(cropGewherOf(thing.kind)) })}</p>}
       {raised && (thing.raise === null ? <p className="garden-hint">{t('garden.raise.top')}</p> : growing ? <p className="garden-hint">{t('garden.raise.growing')}</p> : <p className="garden-hint garden-raise-adds">{raiseWords(t, thing, number)}</p>)}
       {(note || failed) && (
         <p className={failed ? 'garden-failed' : 'garden-note'} role={failed ? 'alert' : 'status'}>

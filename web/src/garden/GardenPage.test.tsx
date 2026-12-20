@@ -25,6 +25,7 @@ import {
   raiseThing,
   squareMiddle,
   thingView,
+  cropGewherOf,
   topLevelOf,
   wellOf,
   wellReadyIn,
@@ -266,17 +267,25 @@ describe('the garden page', () => {
     expect(sheet.querySelector('.garden-detail-figure .garden-burst')).not.toBeNull();
   });
 
-  it('picks a decoration tree’s crop with one tap, which brings no gems', async () => {
+  it('picks a decoration tree’s crop with one tap, for its gems and a member’s Zêr, said on the garden', async () => {
     const ready: GardenState = { ...first(), water: 0, things: [{ id: 'oak', kind: 'beru', u: 3, v: 3, growth: 999, harvests: 0, held: 0, level: 1 }] };
     const view = thingView(ready, ready.things[0]!, NOW);
     expect(view.ready).toBe(true);
-    expect(view.pays).toBe(0);
-    serve({ 'GET /me/garden': answer(ready), 'POST /me/garden/harvest': answer(ready, {}, { zer: 15 }) });
+    expect(view.pays).toBe(cropGewherOf('beru'));
+    serve({ 'GET /me/garden': answer(ready), 'POST /me/garden/harvest': answer(ready, {}, { gewher: view.pays, zer: 15 }) });
+    const { container } = renderApp(<GardenPage />, ['/app/garden']);
+    await userEvent.click(await screen.findByRole('button', { name: /Berû \(Oak\)/ }));
+    await waitFor(() => expect(container.querySelector('.garden-stage > .garden-note')?.textContent).toContain(`+${view.pays} gems`));
+    expect(container.querySelector('.garden-stage > .garden-note')?.textContent).toContain('+15 Zêr');
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it('says a crop picked past the day’s few pays its gems again tomorrow', async () => {
+    const ready: GardenState = { ...first(), water: 0, things: [{ id: 'oak', kind: 'beru', u: 3, v: 3, growth: 999, harvests: 0, held: 0, level: 1 }] };
+    serve({ 'GET /me/garden': answer(ready), 'POST /me/garden/harvest': answer(ready, {}, { cropLater: true }) });
     renderApp(<GardenPage />, ['/app/garden']);
     await userEvent.click(await screen.findByRole('button', { name: /Berû \(Oak\)/ }));
-    await waitFor(() => expect(screen.getAllByRole('status').some((s) => s.textContent?.includes('+15 Zêr'))).toBe(true));
-    expect(screen.getAllByRole('status').some((s) => s.textContent?.includes('gems'))).toBe(false);
-    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(await screen.findByText('Your trees’ gems for today are picked. Crops pay gems again tomorrow.')).toBeInTheDocument();
   });
 
   it('opens the card of a tree still growing on a tap, sends nothing, and says how often it bears', async () => {
@@ -464,7 +473,8 @@ describe('the garden page', () => {
     renderApp(<GardenPage />, ['/app/garden']);
     const open = await screen.findByRole('region', { name: 'More land' });
     await userEvent.click(within(open).getByRole('button', { name: `Open: ${next.price}` }));
-    expect(await screen.findByText(/^New land is open\./)).toBeInTheDocument();
+    // The wider garden may bring its first visitor, greeted in the same line, so the note is read where it stands now.
+    await waitFor(() => expect(screen.getByText(/^New land is open\./)).toBeInTheDocument());
     expect(sent.some((s) => s.key === 'POST /me/garden/open')).toBe(true);
   });
 });
@@ -1086,6 +1096,20 @@ describe('the places below the garden', () => {
     vi.spyOn(camera, 'getBoundingClientRect').mockReturnValue({ left: 0, top: 0, right: 360, bottom: 460, width: 360, height: 460, x: 0, y: 0, toJSON: () => ({}) });
     fireEvent.click(camera, { clientX: 90, clientY: 318 });
     expect(await screen.findByRole('dialog', { name: 'The shed' })).toBeInTheDocument();
+  });
+
+  it('says why a press on land not yet open lays nothing while paths are laid', async () => {
+    const start = first();
+    const sent = serve({ 'GET /me/garden': answer(start) });
+    const { container } = renderApp(<GardenPage />, ['/app/garden']);
+    await userEvent.click(await screen.findByRole('button', { name: 'Paths' }));
+    const camera = container.querySelector<HTMLElement>('.garden-camera')!;
+    vi.spyOn(camera, 'getBoundingClientRect').mockReturnValue({ left: 0, top: 0, right: 360, bottom: 460, width: 360, height: 460, x: 0, y: 0, toJSON: () => ({}) });
+    expect(isOpen(0, 0, start.level)).toBe(false);
+    const [x, y] = squareMiddle(0, 0);
+    fireEvent.pointerDown(camera, { clientX: x, clientY: y, pointerId: 1, pointerType: 'mouse', button: 0 });
+    expect(container.querySelector('.garden-stage > .garden-failed')?.textContent).toBe('Tiles go only on your open land, the lit squares. Open more land to lay paths further out.');
+    expect(sent.some((s) => s.key === 'POST /me/garden/tiles')).toBe(false);
   });
 
   it('keeps the places drawn while paths are laid, where they only stand there', async () => {

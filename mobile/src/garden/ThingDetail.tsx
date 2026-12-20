@@ -4,6 +4,7 @@ import {
   GARDEN_KINDS,
   HONEY_PER_FLOWER,
   TREE_CROP_DROPS,
+  cropGewherOf,
   gardenPictureOf,
   gardenUse,
   groundOf,
@@ -264,6 +265,7 @@ export function ThingDetail({
       {harvest ? hint(dailyWords(t, thing, number)) : null}
       {thing.kind === 'beehive' ? hint(t('garden.hive.flowers', { count: number(HONEY_PER_FLOWER) })) : null}
       {isTree(thing.kind) && !thing.ready ? hint(t('garden.tree.bears', { count: number(TREE_CROP_DROPS) })) : null}
+      {isTree(thing.kind) && cropGewherOf(thing.kind) > 0 ? hint(t('garden.tree.cropGems', { count: number(cropGewherOf(thing.kind)) })) : null}
 
       {raising ? (
         <View style={[styles.raise, { backgroundColor: colors.surface }]} testID="garden-raise-box">

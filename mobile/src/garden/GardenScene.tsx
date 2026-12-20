@@ -223,7 +223,7 @@ interface Carry {
  * when one is lifted and set down, so the page can stop scrolling meanwhile. A square something else stands on shows
  * red and refuses it: the square flashes and the thing goes straight home (`onRefuse`). Whatever moves glides to its
  * new place and lands softly; something new drops in. Given `onPaint`, the squares are drawn out for laying paths: a
- * tap or a finger drawn across them changes each in turn. The places beside the garden stand on the grass below it, in
+ * tap or a finger drawn across them changes each in turn, and one begun on land not yet open says so (`onPaintClosed`). The places beside the garden stand on the grass below it, in
  * front of everything in it; given `onPlace`, a tap where one is painted is for it, and each is a button for a screen
  * reader.
  */
@@ -254,6 +254,7 @@ export function GardenScene({
   shower = false,
   onPaint,
   onPainting,
+  onPaintClosed,
   paintLabel,
   onPlace,
   placeLabel,
@@ -302,6 +303,8 @@ export function GardenScene({
   /** laying paths: a square tapped (`tap`) or a finger drawn over it; `onPainting` says when a drawn stroke starts and ends */
   onPaint?: (u: number, v: number, tap: boolean) => void;
   onPainting?: (on: boolean) => void;
+  /** a tap or stroke begun on a square of the hill not yet open, where no tile can go */
+  onPaintClosed?: () => void;
   paintLabel?: (u: number, v: number) => string;
   /** one of the places beside the garden tapped: the hut, the stall or the apple tree */
   onPlace?: (place: GardenMeadowSpot) => void;
@@ -454,10 +457,11 @@ export function GardenScene({
     /** while laying paths: the square last changed, and whether the finger has been drawn rather than tapped */
     painted: null as [number, number] | null,
     painting: false,
+    toldClosed: false,
   });
-  const latest = useRef({ laid, level, view, k, reduce, picking, placing, fire, onThing, onSquare, onCarry, onDrop, onRefuse, moving, taken, guest, onVisitor, onPaint, onPainting, onPlace, thirsty });
+  const latest = useRef({ laid, level, view, k, reduce, picking, placing, fire, onThing, onSquare, onCarry, onDrop, onRefuse, moving, taken, guest, onVisitor, onPaint, onPainting, onPaintClosed, onPlace, thirsty });
   useLayoutEffect(() => {
-    latest.current = { laid, level, view, k, reduce, picking, placing, fire, onThing, onSquare, onCarry, onDrop, onRefuse, moving, taken, guest, onVisitor, onPaint, onPainting, onPlace, thirsty };
+    latest.current = { laid, level, view, k, reduce, picking, placing, fire, onThing, onSquare, onCarry, onDrop, onRefuse, moving, taken, guest, onVisitor, onPaint, onPainting, onPaintClosed, onPlace, thirsty };
   });
 
   /**
@@ -481,6 +485,11 @@ export function GardenScene({
   const paintAt = (x: number, y: number, tap: boolean): void => {
     const f = finger.current;
     const square = dropSquare(x, y, latest.current.level);
+    // Only a gesture begun on closed land says why nothing changed; one wandering off the open land mid-stroke stays quiet.
+    if (!square && f.painted === null && !f.toldClosed && squareAt(x, y)) {
+      f.toldClosed = true;
+      latest.current.onPaintClosed?.();
+    }
     if (!square || (f.painted?.[0] === square[0] && f.painted[1] === square[1])) return;
     f.painted = square;
     latest.current.onPaint?.(square[0], square[1], tap);
@@ -597,6 +606,7 @@ export function GardenScene({
         f.y = v.top + f.start[1] / scale;
         f.painted = null;
         f.painting = false;
+        f.toldClosed = false;
         const picked = picks ? pickAt(f.x, f.y) : null;
         f.id = picked && picked !== 'visitor' && 'id' in picked ? picked.id : null;
         if (f.id && drops) {
