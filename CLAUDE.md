@@ -21,7 +21,8 @@ react-router), `mobile` (Expo React Native).
   the neighbouring code.
 - Comments say why, in full sentences; each module's header explains its job.
   Keep them short and plain: usually one line, a short paragraph at most. No
-  narration of what the code visibly does, no storytelling, no change history.
+  narration of what the code visibly does, no storytelling, no change history,
+  and no note excusing a shortcut or a temporary fix: fix the cause instead.
 - Test names avoid raw apostrophes (write ’ in the name string).
 - This is a public repository: no third-party product or competitor names,
   no personal data or email addresses, and no tooling talk in code,

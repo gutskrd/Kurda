@@ -69,6 +69,7 @@ export const PUSH_LINES = [
   'togetherAsked',
   'togetherReached',
   'togetherCheered',
+  'plusTrialEnds',
 ] as const;
 
 export type PushLineKey = (typeof PUSH_LINES)[number];
@@ -299,6 +300,8 @@ function sayWhat(data: Readonly<Record<string, string>>, reader: PushReader, dat
       return say('togetherReached', {});
     case 'together_cheer':
       return say('togetherCheered', { name: named(data.fromName) });
+    case 'plus_trial_ends':
+      return say('plusTrialEnds', { date: dayOf(data.at, dating) });
     default:
       return null;
   }

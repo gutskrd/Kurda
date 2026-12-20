@@ -7,6 +7,7 @@ import { BadgeService } from '../badges/service.js';
 import * as group from '../groups/notices.js';
 import * as family from '../family/notices.js';
 import * as parental from '../parental/notices.js';
+import { plusReminderNotice } from '../iap/reminders.js';
 
 const slots = (text: string): string[] => [...text.matchAll(/\{(\w+)\}/g)].map((m) => m[1]!).sort();
 
@@ -91,6 +92,7 @@ async function pushedNotices(): Promise<Array<{ name: string; to: string; notice
     ['one badge today', someone, await badgeDayPush(['agir'])],
     ['a secret badge today', someone, await badgeDayPush(['tire-rast'])],
     ['three badges today', someone, await badgeDayPush(['agir', 'roj', 'ders'])],
+    ['a free week ending', someone, plusReminderNotice({ kind: 'plus_trial_ends', at: day, plan: 'yearly', platform: 'apple', timezone: 'UTC' })],
   ];
   return list.map(([name, to, notice]) => ({ name, to, notice }));
 }

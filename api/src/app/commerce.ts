@@ -31,11 +31,13 @@ import { registerIapRoutes } from '../iap/routes.js';
 import { IapService } from '../iap/service.js';
 import { assertProductionVerifier, createReceiptVerifier, purchasesOff } from '../iap/verifier.js';
 import { sendEmailJob } from '../jobs/email.js';
+import { makePushSendJob } from '../jobs/push-jobs.js';
 import { registerMaintenanceRoutes } from '../maintenance/routes.js';
 import type { MaintenanceService } from '../maintenance/service.js';
 import type { InboxService } from '../notifications/inbox-service.js';
 import type { PlayEvents } from '../play/events.js';
 import { registerPlayRoutes } from '../play/routes.js';
+import type { PushService } from '../push/service.js';
 import { registerShopAdminRoutes } from '../shop/admin-routes.js';
 import { registerBundleRoutes } from '../shop/bundle-routes.js';
 import type { BundleService } from '../shop/bundles.js';
@@ -57,7 +59,7 @@ import type { LiveSocial } from './community.js';
 export function registerPurchases(
   app: FastifyInstance,
   config: AppConfig,
-  deps: { wallet: WalletService; inbox: InboxService; publicUrl: (key: string) => string | null },
+  deps: { wallet: WalletService; inbox: InboxService; push: PushService; publicUrl: (key: string) => string | null },
 ): { economy: EconomyService; subscriptions: IapService | null; plusReminders: PlusReminders } {
   // The shop is registered with gifts, below the chats a gift is posted in. Profile cosmetics: equipping (access checked
   // on the server) and favourites.
@@ -97,6 +99,14 @@ export function registerPurchases(
       }
       directEmail ??= new EmailService(app.db, createEmailProvider(config, app.log));
       await directEmail.send(email.to, email.template, email.vars, email.locale ?? 'en', { idempotencyKey: key });
+    },
+    // Without a queue nothing can wait for the morning, so a push due at night is left to the email and the notice.
+    push: async (userId, notification, delayMs, key) => {
+      if (app.jobs) {
+        await app.jobs.enqueue(makePushSendJob(deps.push), { userId, notification, recorded: true }, { delayMs, idempotencyKey: key });
+        return;
+      }
+      if (delayMs === 0) await deps.push.deliver(userId, notification);
     },
     log: app.log,
   });

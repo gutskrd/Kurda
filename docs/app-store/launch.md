@@ -76,6 +76,12 @@ by the account holder.
       something is sold; nothing is in 1.1.0. When it is, the bank details are
       the business's own ING account, entered there by the owner; account
       numbers never go into this repository.
+- [ ] **App Store Small Business Program**, applied for by the account holder
+      on Apple's developer site before the first sale: Apple then keeps 15% of
+      each sale instead of 30%. The application lists every developer account
+      the owner controls or is linked to, because their earnings count
+      together toward the program's limit of $1 million a year. It applies
+      only from approval onward; a sale made before it pays 30%.
 - [ ] App Store Connect → the app → App Information → **Digital Services Act**:
       trader status declared, with the address, telephone number and email
       from the trade register (they are in `shared/src/provider.ts`). Apple
@@ -394,6 +400,10 @@ much of what the App Store does, in its own words.
       submit command below.
 - [ ] **Payments profile** (only once something is sold): the business's ING
       account, entered by the owner in the Play Console's payments settings.
+- [ ] **Google Play's 15% service fee**, set up in the same days: the first
+      $1 million a year is charged at 15% once the developer account is in an
+      account group in the Play Console, and that group lists every account
+      the owner controls. Subscriptions are at 15% from the first day anyway.
 - [ ] The day it is live: `android.playStoreUrl` in `mobile/app.json` is filled
       in, so "Rate Hevalo" appears on Android, and the website's store column
       lists Google Play.
@@ -424,6 +434,14 @@ first:
 | 1,000 Zêr + 100 bonus | consumable | `app.hevalo.zer.1100` | €9.99 |
 | 2,000 Zêr + 400 bonus | consumable | `app.hevalo.zer.2400` | €19.99 |
 | 5,000 Zêr + 1,500 bonus | consumable | `app.hevalo.zer.6500` | €49.99 |
+
+Each subscription is created with **multiseat purchases turned off** (the
+subscription → Purchase Options → Edit → "No, don't allow multiseat
+purchases"). The store turns them on by default, so a school or a company
+could otherwise buy many seats of one plan and hand them out, and Hevalo has
+no screen for a seat a learner was given, no school terms, and a rule that
+only known adults buy, which a seat handed to a pupil would go around. Selling to schools is a later decision for the owner,
+made together with those three.
 
 The packs are shared `ZER_PACKS`; each product grants the Zêr its id names,
 bonus included, and the same price points serve the US store in dollars.

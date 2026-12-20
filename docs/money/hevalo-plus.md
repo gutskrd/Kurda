@@ -192,6 +192,12 @@ How the page tells it (`PLUS_PAGE_PLANS`, `plusPitch`, `plusPerkOrder` in @kurda
   yearly or six-month plan is reminded ten days before each renewal (`PLUS_RENEW_REMIND_DAYS`), and a plan paid by the
   month once a year, before the renewal nearest its anniversary. Each goes by email and in the app's notices, so nobody
   is charged by surprise.
+- On the phone, a plan the store offers a free week on shows the week as three dated steps under the plans: everything
+  opens today, the reminder comes on its day, and the plan starts, with its price, on the last. A promised reminder
+  people can see dated is what makes starting the week feel safe. The free week's reminder also goes as a push, held to
+  the member's daytime (`daytimeDelayMs`). On a phone never asked about notifications, the welcome after the week starts
+  says so and leads on, with one Continue, to the phone's own prompt, as after a lesson. The push only adds to the
+  email and the notice.
 - A member is offered nothing to buy. Under *Make the most of it* the same reasons lead to where they are used: the
   phone's downloads, a quiz night, the family page for a family plan's owner, this month's members' box in the shop, and
   the looks editor for the royal set. On the website only hosting, the box and the looks lead anywhere. Until the

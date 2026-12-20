@@ -85,6 +85,10 @@ export const ar: PushLanguage = {
     togetherAsked: { title: 'تعلّموا معًا', body: '{name} يدعوك إلى التعلّم معًا هذا الأسبوع.' },
     togetherReached: { title: 'حقّقتم الهدف معًا', body: 'حقّقت دائرتكم هدف هذا الأسبوع. جواهرك بانتظارك.' },
     togetherCheered: { title: 'تهنئة لك', body: 'هنّأك {name} على تقدّمك.' },
+    plusTrialEnds: {
+      title: 'ينتهي أسبوعك المجاني في {date}',
+      body: 'ستبقى مع \u2068Hevalo+\u2069؟ لا داعي لفعل أي شيء. وإن لم تبقَ، فألغِه قبل ذلك من متجر التطبيقات في هاتفك ولن تدفع شيئًا.',
+    },
   },
   banReason: 'السبب: «{reason}»',
   askBack: 'يمكنك طلب العودة.',

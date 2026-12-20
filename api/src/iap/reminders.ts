@@ -2,9 +2,10 @@
  * Billing reminders for Hevalo+ bought in the phone stores, so no charge comes as a surprise: a free week is told
  * PLUS_TRIAL_REMIND_DAYS before it ends, a yearly or six-month plan PLUS_RENEW_REMIND_DAYS before it renews, and a plan
  * paid by the month once a year, before the renewal nearest its anniversary, since a small monthly charge is the one
- * most easily forgotten. Each goes once a period, by email to a confirmed address and in the in-app notices. Never as a push: pushes can be switched off and are held to a
- * few a day, and a reminder of a charge must depend on neither. Only our own table is read, so the reminders go whether
- * or not the stores can be asked.
+ * most easily forgotten. Each goes once a period, by email to a confirmed address and in the in-app notices. A free week's
+ * reminder also goes as a push, in the member's daytime, but never instead of those two: pushes can be switched off and
+ * are held to a few a day, and a reminder of a charge must depend on neither. Only our own table is read, so the
+ * reminders go whether or not the stores can be asked.
  */
 import type pg from 'pg';
 import { FAMILY_MONTHLY_STORE_ID, PLUS_PLANS, PLUS_RENEW_REMIND_DAYS, PLUS_TRIAL_REMIND_DAYS, safeTimeZone, type PlusPlanId } from '@kurda/shared';
@@ -78,8 +79,8 @@ export function plusReminderNotice(r: Pick<DueReminder, 'kind' | 'at' | 'plan' |
   if (r.kind === 'plus_trial_ends') {
     return {
       category: 'events',
-      title: 'Your free week ends soon',
-      body: `Your free week of Hevalo+ ends on ${day}. If you keep it, your plan starts then. To stop, cancel in your phone’s app store before then. Every lesson stays free either way.`,
+      title: `Your free week ends on ${day}`,
+      body: 'Staying with Hevalo+? There’s nothing to do. Not staying? Cancel in your phone’s app store before then and you won’t pay.',
       data,
     };
   }
@@ -119,6 +120,23 @@ export function plusReminderEmail(r: DueReminder): SendEmailPayload | null {
   };
 }
 
+/** The hours of the member's own day a free week's push may arrive in, from the first to before the second. */
+export const PUSH_DAY_HOURS = [9, 21] as const;
+
+/**
+ * How long a free week's push waits so it arrives in the member's daytime: nothing by day, else until the next morning
+ * where they are. The reminder is claimed days before the week ends, so a night's wait still comes well before then.
+ */
+export function daytimeDelayMs(now: Date, timeZone: string | null): number {
+  const parts = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: safeTimeZone(timeZone) }).formatToParts(now);
+  const hour = Number(parts.find((p) => p.type === 'hour')?.value ?? 0);
+  const minute = Number(parts.find((p) => p.type === 'minute')?.value ?? 0);
+  const [from, to] = PUSH_DAY_HOURS;
+  if (hour >= from && hour < to) return 0;
+  const hoursToMorning = hour < from ? from - hour : 24 - hour + from;
+  return (hoursToMorning * 60 - minute) * 60_000;
+}
+
 /** One period's reminder by name, so the same reminder queued twice is one email. */
 function reminderKey(r: Pick<DueReminder, 'id' | 'at'>): string {
   return `plus-reminder-${r.id}-${r.at.getTime()}`;
@@ -128,6 +146,8 @@ export interface PlusReminderDeps {
   inbox: { record(userId: string, notification: Notification): Promise<void> };
   /** Queues or sends one email under `key`; null where no email can go. */
   mail: ((email: SendEmailPayload, key: string) => Promise<void>) | null;
+  /** Pushes a notice already in the inbox, after `delayMs`, once under `key`; absent where nothing can be pushed. */
+  push?: (userId: string, notification: Notification, delayMs: number, key: string) => Promise<void>;
   log?: { warn: (obj: unknown, msg?: string) => void };
 }
 
@@ -147,7 +167,7 @@ export class PlusReminders {
       const due = await this.claim(now);
       let missed = 0;
       for (const r of due) {
-        if (await this.tell(r)) reminded++;
+        if (await this.tell(r, now)) reminded++;
         else missed++;
       }
       if (due.length < BATCH || missed > 0) return { reminded };
@@ -199,19 +219,27 @@ export class PlusReminders {
   }
 
   /**
-   * Tells one owner in the notices and, with a confirmed address, by email. Once either has gone the period stays
-   * reminded; a reminder that reached them nowhere gives its claim back for the next run.
+   * Tells one owner in the notices and, with a confirmed address, by email, and a free week's owner by push as well.
+   * Once the notice or the email has gone the period stays reminded; a reminder that reached them by neither gives its
+   * claim back for the next run, whatever became of the push.
    */
-  private async tell(r: DueReminder): Promise<boolean> {
+  private async tell(r: DueReminder, now: Date): Promise<boolean> {
     const warn = (msg: string) => (err: unknown) => {
       this.deps.log?.warn({ err, subscription: r.id }, msg);
       return false;
     };
-    const noticed = await this.deps.inbox.record(r.userId, plusReminderNotice(r)).then(() => true, warn('a Hevalo+ reminder notice could not be recorded'));
+    const notice = plusReminderNotice(r);
+    const noticed = await this.deps.inbox.record(r.userId, notice).then(() => true, warn('a Hevalo+ reminder notice could not be recorded'));
     const mail = this.deps.mail;
     const email = mail ? plusReminderEmail(r) : null;
     const mailed = mail && email ? await mail(email, reminderKey(r)).then(() => true, warn('a Hevalo+ reminder email could not be sent')) : false;
-    if (noticed || mailed) return true;
+    if (noticed || mailed) {
+      const push = this.deps.push;
+      if (push && r.kind === 'plus_trial_ends') {
+        await push(r.userId, notice, daytimeDelayMs(now, r.timezone), `${reminderKey(r)}-push`).catch(warn('a Hevalo+ reminder push could not be queued'));
+      }
+      return true;
+    }
     await this.pool
       .query(`UPDATE plus_subscriptions SET reminded_expires_at = NULL WHERE id = $1 AND reminded_expires_at = $2`, [r.id, r.at])
       .catch(warn('a Hevalo+ reminder could not be given back'));

@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { AccessibilityInfo, Animated, Platform, StyleSheet, View } from 'react-native';
 import { Text } from '../theme/Text';
 import { packZer, zerPackForProduct, type RedeemAnswer } from '@kurda/shared';
@@ -77,11 +77,42 @@ export function ZerLanded({ productId, answer, onDone }: { productId: string; an
   );
 }
 
-/** Hevalo+ began: the crown and the welcome, at the top of the page that sold it. */
-export function PlusWelcome({ onDone }: { onDone: () => void }): React.JSX.Element {
+/**
+ * Whether the phone could still be asked to allow notifications: it never has been, or Android may ask again. False
+ * until known, and once asked. The notifications module loads only here, so the screens that show a checkout note
+ * never carry it.
+ */
+function usePushAsk(enabled: boolean): { open: boolean; ask: (names: { all: string; messages: string }) => void } {
+  const [open, setOpen] = useState(false);
+  useEffect(() => {
+    if (!enabled) return;
+    let live = true;
+    void import('../push/device')
+      .then(({ readPermission }) => readPermission())
+      .then((p) => {
+        if (live) setOpen(p.status === 'undetermined' || (p.status === 'denied' && p.canAsk));
+      })
+      .catch(() => undefined);
+    return () => {
+      live = false;
+    };
+  }, [enabled]);
+  const ask = (names: { all: string; messages: string }) => {
+    setOpen(false);
+    void import('../push/device').then(({ requestPermission }) => requestPermission(names)).catch(() => undefined);
+  };
+  return { open: enabled && open, ask };
+}
+
+/**
+ * Hevalo+ began: the crown and the welcome, at the top of the page that sold it. After a free week starts, a phone not
+ * yet allowed to show notifications is offered them, so the reminder before the week ends reaches the lock screen too.
+ */
+export function PlusWelcome({ onDone, freeWeek = false }: { onDone: () => void; freeWeek?: boolean }): React.JSX.Element {
   const { colors, scheme } = useTheme();
   const { t } = useI18n();
   const dir = useDirection();
+  const push = usePushAsk(freeWeek);
   const gold = scheme === 'dark' ? colors.gold : colors.goldText;
   const words = t('checkout.plusLanded');
   useAnnounce(words);
@@ -91,7 +122,23 @@ export function PlusWelcome({ onDone }: { onDone: () => void }): React.JSX.Eleme
       <Text style={[dir.text, styles.welcome, { color: colors.textPrimary }]} accessibilityRole="header" accessibilityLiveRegion="polite">
         {words}
       </Text>
-      <ClayButton label={t('common.done')} tone="primary" onPress={onDone} testID="plus-welcome-done" />
+      {push.open ? (
+        <>
+          <Text style={[dir.text, styles.remind, { color: colors.textSecondary }]}>{t('plus.remindPush.text')}</Text>
+          {/* One way on, through the phone's own prompt, which keeps yes and no; the same as after a lesson. */}
+          <ClayButton
+            label={t('common.continue')}
+            tone="primary"
+            onPress={() => {
+              push.ask({ all: t('notifications.title'), messages: t('notifications.pref.messages') });
+              onDone();
+            }}
+            testID="plus-welcome-push"
+          />
+        </>
+      ) : (
+        <ClayButton label={t('common.done')} tone="primary" onPress={onDone} testID="plus-welcome-done" />
+      )}
     </View>
   );
 }
@@ -105,4 +152,5 @@ const styles = StyleSheet.create({
   title: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold, lineHeight: 23 },
   purse: { fontSize: typography.sizes.text, fontVariant: ['tabular-nums'] },
   welcome: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold, lineHeight: 24, textAlign: 'center' },
+  remind: { fontSize: typography.sizes.text, lineHeight: 23, textAlign: 'center' },
 });
