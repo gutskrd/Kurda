@@ -20,19 +20,29 @@ import { consoleNetworkHashOf } from '../net/network-key.js';
  * every staff route answers like a missing route, so nothing reveals it exists. A request with no session still gets
  * the route's own 401 so the console can renew an expired session.
  *
- * Two refusals for the owner, so the panel shows the right screen:
- *   TOTP_ENROLLMENT_REQUIRED — no confirmed secret yet; set one up
- *   TOTP_REQUIRED            — enrolled, but this session has not entered a code
+ * Three refusals for staff, so the panel shows the right screen:
+ *   CONSOLE_SIGN_IN_REQUIRED — the session was not opened by the console's own sign-in (an app session, however got)
+ *   TOTP_ENROLLMENT_REQUIRED — no second factor yet; set up a passkey (or an authenticator)
+ *   TOTP_REQUIRED            — this session has not passed its second factor, or sat idle past IDLE_LOCK_MS
+ *
+ * Every request that passes counts as use and keeps the console from locking, except the ones the console marks with
+ * `x-background: 1` (counts it refreshes on its own), so a console left open on a desk still locks.
  */
 
 /**
- * Paths that must stay reachable or nobody could get through the gate. Each still requires an admin role of its own.
+ * Paths that must stay reachable or nobody could get through the gate. Each still requires an admin role of its own,
+ * and makes its own checks (admin/routes.ts): a console session, and a passed factor before changing one.
  */
 const EXEMPT = new Set([
   '/admin/session', // tells the panel which screen to show
   '/admin/2fa/enroll',
   '/admin/2fa/confirm',
   '/admin/auth/verify',
+  '/admin/2fa/passkey/options',
+  '/admin/2fa/passkey',
+  '/admin/2fa/recovery',
+  '/admin/passkeys/new/options', // an account's first passkey is set up before anything is passed
+  '/admin/passkeys/new',
   '/admin/session/end', // signing out must work even once the window has expired
 ]);
 
@@ -93,8 +103,8 @@ async function notFound(reply: FastifyReply, req: FastifyRequest): Promise<void>
   await reply.code(404).send({ code: 'NOT_FOUND', message: ROUTE_NOT_FOUND_MESSAGE, requestId: req.id });
 }
 
-/** The console's own sign-in: open to everyone, and answering everyone alike (auth/routes.ts). */
-const SIGN_IN = '/admin/auth/login';
+/** The console's own sign-in, with a password or a passkey alone: open to everyone, and answering everyone alike (auth/routes.ts). */
+const SIGN_IN = new Set(['/admin/auth/login', '/admin/auth/passkey/options', '/admin/auth/passkey']);
 
 export function installAdminGate(app: FastifyInstance, totp: AdminTotpService, access: AdminAccess): void {
   /**
@@ -114,7 +124,7 @@ export function installAdminGate(app: FastifyInstance, totp: AdminTotpService, a
     const pattern = req.routeOptions?.url;
     const staffSurface =
       path.startsWith('/admin/') || path === '/admin' || (pattern !== undefined && privileged.has(pattern));
-    if (!staffSurface || path === SIGN_IN) return;
+    if (!staffSurface || SIGN_IN.has(path)) return;
     // anyone signed in who is not the console's owner: as if the route were not there
     // (and the security log hears of it, once an hour per account)
     if (req.user && !(await access.allows(req.user.id))) {
@@ -130,12 +140,21 @@ export function installAdminGate(app: FastifyInstance, totp: AdminTotpService, a
     if (!req.user || !isPrivileged(req.user.roles)) return;
 
     const state = await totp.state(req.user.id, req.user.familyId, consoleNetworkHashOf(req.ip));
+    if (!state.console) {
+      await refuse(reply, req, 'CONSOLE_SIGN_IN_REQUIRED', 'sign in on the console to continue');
+      return;
+    }
     if (!state.enrolled) {
       await refuse(reply, req, 'TOTP_ENROLLMENT_REQUIRED', 'set up admin 2FA to continue');
       return;
     }
     if (!state.verified) {
       await refuse(reply, req, 'TOTP_REQUIRED', 'enter your 2FA code to continue');
+      return;
+    }
+    if (req.headers['x-background'] !== '1') {
+      // never holds the request up, and a failed write only brings the idle lock a minute sooner
+      void totp.touch(req.user.id, req.user.familyId).catch((err: unknown) => req.log.warn({ err }, 'could not note console use'));
     }
   });
 }

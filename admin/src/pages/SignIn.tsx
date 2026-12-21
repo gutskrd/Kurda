@@ -1,18 +1,20 @@
 import { Suspense, useCallback, useEffect, useEffectEvent, useId, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from 'react';
-import qrcode from 'qrcode-generator';
 import type { CompanionStatus } from '@kurda/shared';
 import { api, ApiError } from '../api';
 import { hasSession, useAuth } from '../auth';
+import { go as goTo } from '../nav';
+import { passkeyAutofill, passkeysSupported, PasskeyProblem, signWithPasskey } from '../passkey';
 import { SessionProvider, sessionFrom, type AdminSession } from '../session';
-import { Banner, Button, Icon, clockTime, describeError, errorLine, reducedMotion, useCountdown } from '../ui';
+import { Button, Icon, clockTime, describeError, errorLine, reducedMotion, useCountdown } from '../ui';
 import { Companion, HAPPY_MS } from '../brand/Companion';
 import { useChallenge } from '../challenge';
+import { CodeStep, EnrollStep, FocusedTitle, PasskeyStep, RecoveryCodesStep, RecoveryStep, SignOutFoot } from './SignInFactors';
 
 /**
- * Signing in, one step at a time on one card turning like a wheel: email, password, the 2FA code or its setup, then
- * the console, which renders only after 2FA since the API refuses every /admin route without it. The console's code
- * and the session's next need load while the person types. The email is never checked alone, so whether an account
- * exists is never said.
+ * Signing in, one step at a time on one card turning like a wheel: email and password (or a passkey alone), the second
+ * step or its setup, then the console, which renders only after the second step since the API refuses every /admin
+ * route without it. The console's code and the session's next need load while the person types. The email is never
+ * checked alone, so whether an account exists is never said.
  */
 
 // Whether this browser has signed in to the admin before — drives the greeting
@@ -45,11 +47,22 @@ export function signInProblem(err: unknown, checkBroken = false): string {
 }
 
 /** The steps, in order; `in` is the console itself. */
-type Step = 'email' | 'password' | 'checking' | 'problem' | 'enroll' | 'code' | 'opening' | 'in';
+type Step = 'email' | 'password' | 'checking' | 'problem' | 'enroll' | 'codes' | 'passkey' | 'code' | 'recovery' | 'opening' | 'in';
 
 /** The line of steps above Hevalo: where on it each step is. */
 const RAIL = ['Email', 'Password', 'Two-step', 'Console'] as const;
-const ON_RAIL: Record<Exclude<Step, 'in'>, number> = { email: 0, password: 1, checking: 2, problem: 2, enroll: 2, code: 2, opening: 3 };
+const ON_RAIL: Record<Exclude<Step, 'in'>, number> = {
+  email: 0,
+  password: 1,
+  checking: 2,
+  problem: 2,
+  enroll: 2,
+  codes: 2,
+  passkey: 2,
+  code: 2,
+  recovery: 2,
+  opening: 3,
+};
 
 /** How long the turning face takes to leave, so it can be taken away after (the stylesheet's own, a little over). */
 const TURN_MS = 480;
@@ -57,12 +70,14 @@ const TURN_MS = 480;
 const wait = (ms: number): Promise<void> => new Promise((done) => window.setTimeout(done, ms));
 
 export function SignIn({ warm, children }: { warm: () => Promise<unknown>; children: (signOut: () => void) => ReactNode }): React.JSX.Element {
-  const { login, loadMe, logout, me } = useAuth();
+  const { login, loginWithPasskey, loadMe, logout, me } = useAuth();
   const [step, setStep] = useState<Step>(() => (hasSession() ? 'checking' : 'email'));
   const [back, setBack] = useState(false);
   const [session, setSession] = useState<AdminSession | null>(null);
   const [problem, setProblem] = useState<unknown>(null);
   const [email, setEmail] = useState('');
+  // The first recovery codes, held only until the person says they are kept.
+  const [codes, setCodes] = useState<string[] | null>(null);
   // How the face on show is going, for Hevalo: each face says it.
   const [face, setFace] = useState<CompanionStatus>('idle');
   // Came through the steps on this visit: the console opens with a moment for Hevalo to be pleased.
@@ -89,6 +104,7 @@ export function SignIn({ warm, children }: { warm: () => Promise<unknown>; child
   const restart = useCallback(() => {
     setSession(null);
     setProblem(null);
+    setCodes(null);
     fresh.current = false;
     go('email', true);
   }, [go]);
@@ -102,7 +118,7 @@ export function SignIn({ warm, children }: { warm: () => Promise<unknown>; child
       await loadMe();
       setSession(next);
       if (next.needsEnrollment) go('enroll');
-      else if (next.needsVerification) go('code');
+      else if (next.needsVerification) go(next.verifyWith === 'passkey' ? 'passkey' : 'code');
       else {
         // The console's code is nearly always here already; a moment to be pleased about it, if this was a sign-in.
         if (fresh.current) {
@@ -149,8 +165,26 @@ export function SignIn({ warm, children }: { warm: () => Promise<unknown>; child
   const companion: CompanionStatus = step === 'checking' ? 'busy' : step === 'opening' ? 'success' : step === 'problem' ? 'error' : face;
 
   let content: ReactNode;
+  /** Signed in and through the second step on this visit: on to what the session still needs, with a moment for Hevalo. */
+  const signedIn = async (): Promise<void> => {
+    localStorage.setItem(RETURNING_KEY, '1');
+    fresh.current = true;
+    await check();
+  };
+
   if (step === 'email') {
-    content = <EmailStep email={email} onEmail={setEmail} onNext={() => go('password')} />;
+    content = (
+      <EmailStep
+        email={email}
+        onEmail={setEmail}
+        onNext={() => go('password')}
+        onStatus={setFace}
+        onPasskey={async (answer) => {
+          await loginWithPasskey(answer);
+          await signedIn();
+        }}
+      />
+    );
   } else if (step === 'password') {
     content = (
       <PasswordStep
@@ -159,9 +193,7 @@ export function SignIn({ warm, children }: { warm: () => Promise<unknown>; child
         onChangeEmail={() => go('email', true)}
         onSignIn={async (password, remember, captchaToken) => {
           await login(email.trim(), password, remember, captchaToken);
-          localStorage.setItem(RETURNING_KEY, '1');
-          fresh.current = true;
-          void check();
+          void signedIn();
         }}
       />
     );
@@ -185,33 +217,38 @@ export function SignIn({ warm, children }: { warm: () => Promise<unknown>; child
     content = (
       <EnrollStep
         onStatus={setFace}
-        onDone={async () => {
+        onDone={async (made) => {
           fresh.current = true;
-          await check();
+          // The first codes are shown once, before anything else; without them, straight on.
+          if (made?.length) {
+            setCodes(made);
+            go('codes');
+          } else await check();
+        }}
+        onSignOut={signOut}
+      />
+    );
+  } else if (step === 'codes') {
+    content = <RecoveryCodesStep codes={codes ?? []} onDone={() => void check()} />;
+  } else if (step === 'passkey') {
+    content = <PasskeyStep onStatus={setFace} onDone={signedIn} onRecovery={() => go('recovery')} onSignOut={signOut} />;
+  } else if (step === 'recovery') {
+    const byPasskey = session?.verifyWith === 'passkey';
+    content = (
+      <RecoveryStep
+        onStatus={setFace}
+        backLabel={byPasskey ? 'Use your passkey instead' : 'Use your authenticator code instead'}
+        onBack={() => go(byPasskey ? 'passkey' : 'code', true)}
+        onDone={async () => {
+          // A code is used when the usual way in is lost: the console opens on My security to add a new one.
+          goTo('security?after=recovery');
+          await signedIn();
         }}
         onSignOut={signOut}
       />
     );
   } else {
-    content = (
-      <>
-        <h1 className="login-title gate-title">Enter your 2FA code</h1>
-        <p className="gate-text">Open your authenticator app and enter the current six-digit code for Hevalo Admin.</p>
-        <CodeForm
-          path="/admin/auth/verify"
-          label="Continue"
-          busyLabel="Checking…"
-          ready
-          autoFocus
-          onStatus={setFace}
-          onDone={async () => {
-            fresh.current = true;
-            await check();
-          }}
-        />
-        <SignOutFoot onSignOut={signOut} />
-      </>
-    );
+    content = <CodeStep onStatus={setFace} onDone={signedIn} onRecovery={() => go('recovery')} onSignOut={signOut} />;
   }
 
   const at = ON_RAIL[step === 'in' ? 'checking' : step];
@@ -227,8 +264,7 @@ export function SignIn({ warm, children }: { warm: () => Promise<unknown>; child
           <Rail at={at} busy={step === 'checking'} />
         </header>
         <div ref={stage} className="login-stage">
-          {/* The email first: only his head and neck over the card; then he climbs out over it. */}
-          <Companion status={companion} watch={card} low={step === 'email'} className="login-companion" />
+          <Companion status={companion} watch={card} className="login-companion" />
           <div ref={card} className="login-card gate-card has-companion" aria-busy={step === 'checking' || step === 'opening' || undefined}>
             <Wheel face={step === 'in' ? 'checking' : step} back={back}>
               {content}
@@ -351,12 +387,100 @@ function Wheel({ face, back, children }: { face: string; back: boolean; children
   );
 }
 
-/** The first step: the email, checked here for its shape only. */
-function EmailStep({ email, onEmail, onNext }: { email: string; onEmail: (v: string) => void; onNext: () => void }): React.JSX.Element {
+/** Why a passkey did not sign in, in words that say what to do next. */
+function passkeySignInProblem(err: unknown): string {
+  if (err instanceof PasskeyProblem) return err.message;
+  if (err instanceof ApiError && err.code === 'PASSKEY_INVALID') return 'That passkey didn’t sign you in. Choose the passkey saved for your admin account, or continue with your email.';
+  if (err instanceof ApiError && err.status === 429) return describeError(err).message;
+  return errorLine(err, 'signing in');
+}
+
+/**
+ * The first step: the email, checked here for its shape only, or a passkey alone. Where the browser can, the saved
+ * passkeys are also offered in the email box's own suggestions, so picking one signs straight in.
+ */
+function EmailStep({
+  email,
+  onEmail,
+  onNext,
+  onStatus,
+  onPasskey,
+}: {
+  email: string;
+  onEmail: (v: string) => void;
+  onNext: () => void;
+  onStatus: (s: CompanionStatus) => void;
+  onPasskey: (answer: Record<string, unknown>) => Promise<void>;
+}): React.JSX.Element {
   const id = useId();
   const input = useRef<HTMLInputElement>(null);
   const [error, setError] = useState<string | null>(null);
   const [returning] = useState(() => localStorage.getItem(RETURNING_KEY) === '1');
+  const [canPasskey] = useState(passkeysSupported);
+  const [busy, setBusy] = useState(false);
+  const [passkeyError, setPasskeyError] = useState<string | null>(null);
+  // The passkey offer in the email box's suggestions, stopped before a passkey is asked for by the button.
+  const offer = useRef<AbortController | null>(null);
+
+  useEffect(() => onStatus(busy ? 'busy' : passkeyError ? 'error' : 'idle'), [busy, passkeyError, onStatus]);
+
+  const signIn = useCallback(
+    async (answer: Record<string, unknown>): Promise<void> => {
+      setBusy(true);
+      try {
+        await onPasskey(answer);
+      } catch (err) {
+        setPasskeyError(passkeySignInProblem(err));
+        setBusy(false);
+      }
+    },
+    [onPasskey],
+  );
+
+  useEffect(() => {
+    if (!canPasskey) return undefined;
+    let stopped = false;
+    const listen = async (): Promise<void> => {
+      if (!(await passkeyAutofill()) || stopped) return;
+      const stop = new AbortController();
+      offer.current = stop;
+      const since = Date.now();
+      try {
+        const options = await api<Record<string, unknown>>('/admin/auth/passkey/options', { method: 'POST', signal: stop.signal });
+        const answer = await signWithPasskey(options, { autofill: true, signal: stop.signal });
+        if (!stopped) await signIn(answer);
+      } catch (err) {
+        if (stopped || stop.signal.aborted) return;
+        // The offer runs out with its challenge: offered again, but never in a loop against a browser that refuses at once.
+        if (err instanceof PasskeyProblem && err.reason === 'cancelled') {
+          if (Date.now() - since > 60_000) void listen();
+          return;
+        }
+        setPasskeyError(passkeySignInProblem(err));
+      }
+    };
+    void listen();
+    return () => {
+      stopped = true;
+      offer.current?.abort();
+    };
+  }, [canPasskey, signIn]);
+
+  async function withPasskey(): Promise<void> {
+    if (busy) return;
+    offer.current?.abort();
+    setPasskeyError(null);
+    setBusy(true);
+    try {
+      const options = await api<Record<string, unknown>>('/admin/auth/passkey/options', { method: 'POST' });
+      const answer = await signWithPasskey(options);
+      await signIn(answer);
+    } catch (err) {
+      setPasskeyError(passkeySignInProblem(err));
+      setBusy(false);
+    }
+  }
+
   return (
     <form
       noValidate
@@ -381,7 +505,7 @@ function EmailStep({ email, onEmail, onNext }: { email: string; onEmail: (v: str
             type="email"
             inputMode="email"
             placeholder="name@hevalo.app"
-            autoComplete="username"
+            autoComplete={canPasskey ? 'username webauthn' : 'username'}
             autoCapitalize="none"
             spellCheck={false}
             value={email}
@@ -402,9 +526,24 @@ function EmailStep({ email, onEmail, onNext }: { email: string; onEmail: (v: str
           </div>
         )}
       </div>
-      <button className="login-submit" type="submit">
+      <button className="login-submit" type="submit" disabled={busy}>
         Continue
       </button>
+      {canPasskey && (
+        <>
+          <div className="login-or" aria-hidden="true">
+            <span>or</span>
+          </div>
+          {passkeyError && (
+            <div className="login-msg error" role="alert">
+              {passkeyError}
+            </div>
+          )}
+          <Button className="login-alt" icon="fingerprint" busy={busy} onClick={() => void withPasskey()}>
+            {busy ? 'Signing in…' : 'Sign in with a passkey'}
+          </Button>
+        </>
+      )}
     </form>
   );
 }
@@ -586,17 +725,6 @@ function PasswordStep({
   );
 }
 
-/** A step's title that takes the focus as it comes, for a step with no box to type in: a screen reader says where it is. */
-function FocusedTitle({ children }: { children: ReactNode }): React.JSX.Element {
-  const title = useRef<HTMLHeadingElement>(null);
-  useEffect(() => title.current?.focus({ preventScroll: true }), []);
-  return (
-    <h1 ref={title} className="login-title gate-title" tabIndex={-1}>
-      {children}
-    </h1>
-  );
-}
-
 /** A step with nothing to fill in: the session being checked, or the console opening. */
 function BusyStep({ title, text }: { title: string; text?: string }): React.JSX.Element {
   return (
@@ -607,231 +735,5 @@ function BusyStep({ title, text }: { title: string; text?: string }): React.JSX.
       </FocusedTitle>
       {text && <p className="gate-text wheel-centred">{text}</p>}
     </>
-  );
-}
-
-function SignOutFoot({ onSignOut }: { onSignOut: () => void }): React.JSX.Element {
-  return (
-    <p className="gate-foot">
-      Wrong account, or no authenticator to hand?{' '}
-      <button type="button" className="login-forgot" onClick={onSignOut}>
-        Sign out
-      </button>
-    </p>
-  );
-}
-
-/** Render an otpauth:// URI as an inline SVG QR, no network involved. */
-function QrSvg({ text, size = 190 }: { text: string; size?: number }): React.JSX.Element {
-  // Type 0 = pick the smallest version that fits; 'M' is the usual level for
-  // otpauth URIs, tolerant enough for a phone camera on a screen.
-  const qr = qrcode(0, 'M');
-  qr.addData(text);
-  qr.make();
-  const count = qr.getModuleCount();
-  const cells: string[] = [];
-  for (let r = 0; r < count; r++) {
-    for (let c = 0; c < count; c++) {
-      if (qr.isDark(r, c)) cells.push(`M${c} ${r}h1v1h-1z`);
-    }
-  }
-  return (
-    <svg className="qr" width={size} height={size} viewBox={`-1 -1 ${count + 2} ${count + 2}`} role="img" aria-label="Scan this with your authenticator app">
-      <path d={cells.join('')} fill="#000" shapeRendering="crispEdges" />
-    </svg>
-  );
-}
-
-/** First-time setup: show the secret as a QR, confirm with a live code. */
-function EnrollStep({ onStatus, onDone, onSignOut }: { onStatus: (s: CompanionStatus) => void; onDone: () => Promise<void>; onSignOut: () => void }): React.JSX.Element {
-  const [secret, setSecret] = useState<{ secret: string; otpauthUri: string } | null>(null);
-  const [problem, setProblem] = useState<string | null>(null);
-  // React's development mode runs an effect twice; two enrollments made two
-  // secrets, and the QR on screen could be the one the server had replaced.
-  const asked = useRef(false);
-
-  useEffect(() => {
-    if (asked.current) return;
-    asked.current = true;
-    void (async () => {
-      try {
-        setSecret(await api<{ secret: string; otpauthUri: string }>('/admin/2fa/enroll', { method: 'POST' }));
-      } catch (err) {
-        setProblem(errorLine(err, 'setting up 2FA'));
-      }
-    })();
-  }, []);
-
-  return (
-    <>
-      <h1 className="login-title gate-title">Set up two-factor authentication</h1>
-      <p className="gate-text">
-        The admin panel requires it. Scan this with an authenticator app — Google Authenticator, 1Password, Aegis, anything that does TOTP — then enter
-        the six-digit code it shows.
-      </p>
-      {secret ? (
-        <>
-          <div className="gate-qr">
-            <QrSvg text={secret.otpauthUri} />
-          </div>
-          <div className="gate-text">Can’t scan? Enter this key by hand:</div>
-          <code className="secret">{secret.secret}</code>
-          <p className="gate-text">
-            Keep a copy somewhere safe. Without it, your 2FA has to be reset on the server by whoever runs Hevalo — a password alone cannot open the admin,
-            by design.
-          </p>
-        </>
-      ) : problem ? (
-        <div className="login-field-error" role="alert">
-          {problem}
-        </div>
-      ) : (
-        <p className="gate-text">Preparing…</p>
-      )}
-      <CodeForm path="/admin/2fa/confirm" label="Confirm and continue" busyLabel="Confirming…" ready={!!secret} onStatus={onStatus} onDone={onDone} />
-      <SignOutFoot onSignOut={onSignOut} />
-    </>
-  );
-}
-
-/**
- * The code, sent as soon as the sixth digit is in. A wrong code empties the box. After five wrong codes, or at the rate
- * limit, the server answers 429 with how long, and the button counts it down and comes back by itself.
- */
-function CodeForm({
-  path,
-  label,
-  busyLabel,
-  ready,
-  onStatus,
-  onDone,
-  autoFocus = false,
-}: {
-  path: string;
-  label: string;
-  busyLabel: string;
-  /** Whether there is anything to confirm yet (the setup's secret has arrived). */
-  ready: boolean;
-  onStatus: (s: CompanionStatus) => void;
-  onDone: () => Promise<void>;
-  autoFocus?: boolean;
-}): React.JSX.Element {
-  const id = useId();
-  const input = useRef<HTMLInputElement>(null);
-  const [code, setCode] = useState('');
-  const [busy, setBusy] = useState(false);
-  const sending = useRef(false);
-  const [passed, setPassed] = useState(false);
-  const [problem, setProblem] = useState<string | null>(null);
-  const [note, setNote] = useState<string | null>(null);
-  const [pause, setPause] = useState<{ until: number; title: string; message: string } | null>(null);
-  const left = useCountdown(pause?.until ?? null);
-  const paused = left > 0;
-
-  useEffect(() => onStatus(passed ? 'success' : busy ? 'busy' : paused ? 'waiting' : problem ? 'error' : 'idle'), [passed, busy, paused, problem, onStatus]);
-
-  // The pause is over: say so, and put the cursor back in the box.
-  useEffect(() => {
-    if (!pause || paused) return;
-    setPause(null);
-    setNote('You can enter a code again.');
-    input.current?.focus();
-  }, [pause, paused]);
-
-  async function send(value: string): Promise<void> {
-    if (paused || !ready || sending.current) return;
-    if (value.length !== 6) {
-      setProblem('Enter all six digits from your authenticator app.');
-      input.current?.focus();
-      return;
-    }
-    sending.current = true;
-    setBusy(true);
-    setProblem(null);
-    setNote(null);
-    try {
-      await api(path, { method: 'POST', body: { code: value } });
-      setPassed(true);
-      await onDone();
-    } catch (err) {
-      if (err instanceof ApiError && err.status === 429) {
-        const d = describeError(err);
-        setPause({ until: Date.now() + (err.retryAfterSec ?? 60) * 1000, title: d.title, message: d.message });
-      } else if (err instanceof ApiError && err.code === 'INVALID_CODE') {
-        setProblem('That code didn’t match. Codes change every 30 seconds, so enter the one showing now.');
-      } else {
-        setProblem(errorLine(err, 'checking the code'));
-      }
-      setCode('');
-      setPassed(false);
-    } finally {
-      sending.current = false;
-      setBusy(false);
-    }
-  }
-
-  return (
-    <form
-      onSubmit={(e) => {
-        e.preventDefault();
-        void send(code);
-      }}
-      className="gate-form"
-      noValidate
-    >
-      <label className="login-label" htmlFor={`${id}-code`}>
-        Six-digit code
-      </label>
-      <div className="login-input">
-        <input
-          id={`${id}-code`}
-          ref={input}
-          className="code-input"
-          value={code}
-          onChange={(e) => {
-            const next = e.target.value.replace(/\D/g, '').slice(0, 6);
-            setCode(next);
-            // A problem with the last code is gone once a new one is being typed.
-            if (problem) setProblem(null);
-            if (note) setNote(null);
-            // The sixth digit sends it: nothing more to press.
-            if (next.length === 6 && next !== code) void send(next);
-          }}
-          inputMode="numeric"
-          autoComplete="one-time-code"
-          placeholder="000000"
-          aria-invalid={problem ? true : undefined}
-          aria-describedby={problem ? `${id}-problem` : pause ? `${id}-pause` : undefined}
-          autoFocus={autoFocus}
-        />
-      </div>
-      {pause && paused ? (
-        <div id={`${id}-pause`} role="alert">
-          <Banner tone="warn" title={pause.title}>
-            {pause.message}
-          </Banner>
-        </div>
-      ) : problem ? (
-        <div id={`${id}-problem`} className="login-field-error" role="alert">
-          {problem}
-        </div>
-      ) : note ? (
-        <div className="login-msg" role="status">
-          {note}
-        </div>
-      ) : null}
-      <Button className="login-submit" type="submit" busy={busy} disabled={paused || !ready}>
-        {paused ? (
-          <>
-            <Icon name="lock" />
-            Try again in {clockTime(left)}
-          </>
-        ) : busy ? (
-          busyLabel
-        ) : (
-          label
-        )}
-      </Button>
-    </form>
   );
 }

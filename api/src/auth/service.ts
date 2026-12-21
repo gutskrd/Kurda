@@ -25,11 +25,11 @@ import { GdprService, cancelPendingDeletion } from '../gdpr/service.js';
 import { CAPTCHA_AFTER_FAILURES, LockoutService, type LockoutScope } from './lockout.js';
 import {
   ACCESS_TOKEN_TTL_SECONDS,
-  SESSION_MAX_DAYS,
   hashRefreshToken,
   issueAccessToken,
   issueTokenPair,
   sessionDeviceHash,
+  sessionEndsAt,
   type IssuedTokens,
 } from './tokens.js';
 import { verifyCaptcha } from './captcha.js';
@@ -142,7 +142,8 @@ export const RESET_EMAILS_PER_DAY = 5;
 export const REFRESH_RACE_MS = 10_000;
 
 /** Why a sign-in asks for the CAPTCHA: the account's failures, the network's, or a surge everywhere. */
-export type CaptchaReason = 'attempts' | 'network' | 'surge';
+/** Why a sign-in is asked for the human check: misses on the account or network, a surge, or the admin console, which always asks. */
+export type CaptchaReason = 'attempts' | 'network' | 'surge' | 'console';
 
 /**
  * Sign-in needs the challenge first. 403 like LOGIN_VERIFICATION_REQUIRED; clients look for `details.captchaRequired`.
@@ -750,6 +751,8 @@ export class AuthService {
       if (keyLock !== null || keyFailures >= CAPTCHA_AFTER_FAILURES) reason = 'attempts';
       else if (netLock !== null || netFailures >= CAPTCHA_AFTER_FAILURES) reason = 'network';
       else if (surging) reason = 'surge';
+      // the console's password sign-in always asks, so a list of stolen passwords cannot be tried on it at machine speed
+      else if (forConsole) reason = 'console';
       if (reason !== null) {
         const passed = input.captchaToken ? await this.verifyCaptchaToken(input.captchaToken, input.ip) : false;
         if (!passed) {
@@ -810,6 +813,7 @@ export class AuthService {
       deviceName: input.deviceName,
       deviceId,
       shortLived: input.remember === false,
+      console: forConsole,
     });
     // the device is known from now on; a sign-in from one this account has
     // never used is worth an email to its owner — though not the very first,
@@ -829,6 +833,41 @@ export class AuthService {
   }
 
   /** Turnstile, as at sign-up; its own method so the rule lives in one place. */
+  /**
+   * Open an admin console session for an account that has just signed in with a passkey alone (admin/passkeys.ts),
+   * which proves both the device and the person. The caller has checked the passkey and that the account may use the
+   * console; the account's ban is still checked here, as a password sign-in checks it.
+   */
+  async openConsoleSession(
+    userId: string,
+    input: { deviceName?: string; ip?: string; deviceId?: string | null; remember?: boolean },
+  ): Promise<{ user: PublicUser; tokens: IssuedTokens }> {
+    const user = await this.users.findById(userId);
+    if (!user) throw new AppError('PASSKEY_INVALID', 401, 'that passkey did not sign you in');
+    const suspended = await suspensionError(this.config, this.pool, user);
+    if (suspended) {
+      await recordRefusedSignIn(this.pool, user.id, { deviceId: input.deviceId ?? null, ip: input.ip });
+      throw suspended;
+    }
+    const tokens = await issueTokenPair(this.config, this.pool, user, {
+      deviceName: input.deviceName,
+      deviceId: input.deviceId ?? null,
+      shortLived: input.remember === false,
+      console: true,
+    });
+    const network = networkHashOf(input.ip);
+    const knownDevice = input.deviceId ? await this.devices.isKnown(user.id, 'device', input.deviceId) : false;
+    const knownNetwork = network !== null && (await this.devices.isKnown(user.id, 'network', network));
+    if (input.deviceId) await this.devices.remember(user.id, 'device', input.deviceId).catch(() => null);
+    if (network !== null) await this.devices.remember(user.id, 'network', network).catch(() => undefined);
+    await this.deps.security?.record('console.signin_passkey', {
+      userId: user.id,
+      staff: true,
+      details: { console: true, newPlace: !knownDevice && !knownNetwork, remember: input.remember !== false },
+    });
+    return { user: toPublicUser(user), tokens };
+  }
+
   private verifyCaptchaToken(token: string, ip: string | undefined): Promise<boolean> {
     return verifyCaptcha(this.config, token, ip);
   }
@@ -876,6 +915,7 @@ export class AuthService {
         replaced_by: string | null;
         session_started_at: Date;
         return_to: string | null;
+        console: boolean;
       }>(`SELECT * FROM refresh_tokens WHERE token_hash = $1 FOR UPDATE`, [
         hashRefreshToken(rawToken),
       ]);
@@ -935,7 +975,7 @@ export class AuthService {
 
       // past its own expiry, or past the session's whole lifetime (a token
       // issued before that lifetime was capped carries a later expiry)
-      const sessionEnds = new Date(row.session_started_at).getTime() + SESSION_MAX_DAYS * 24 * 3_600_000;
+      const sessionEnds = sessionEndsAt(new Date(row.session_started_at), row.console);
       if (new Date(row.expires_at).getTime() < Date.now() || sessionEnds < Date.now()) {
         await client.query('ROLLBACK');
         throw new AppError('REFRESH_EXPIRED', 401, 'refresh token expired');
@@ -971,10 +1011,12 @@ export class AuthService {
         deviceHash: row.device_hash,
         deviceId: from.deviceId,
         shortLived: row.short_lived,
-        // the session keeps its start, so SESSION_MAX_DAYS ends it however often it refreshes
+        // the session keeps its start, so its lifetime (sessionEndsAt) ends it however often it refreshes
         sessionStartedAt: new Date(row.session_started_at),
         // and a child's session on the parent's phone keeps the parent its PIN gives the phone back to
         returnTo: row.return_to,
+        // a console session stays one, and keeps its shorter life
+        console: row.console,
       });
       await client.query(
         `UPDATE refresh_tokens SET revoked_at = now(), replaced_by = $2 WHERE id = $1`,

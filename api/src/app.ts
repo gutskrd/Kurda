@@ -10,6 +10,7 @@ import type { Redis } from 'ioredis';
 import type { FerhengSource } from '@kurda/shared';
 import { installAdminGate } from './admin/admin-gate.js';
 import { AdminAccess } from './admin/owner-access.js';
+import { consoleRelyingParty } from './admin/passkeys.js';
 import { AdminTotpService } from './admin/totp-service.js';
 import { connectDatabase, connectRedis } from './app/connections.js';
 import { registerPurchases, registerShopAndPlay } from './app/commerce.js';
@@ -172,7 +173,16 @@ export function buildApp(config: AppConfig, options: BuildAppOptions = {}): Fast
 
     // Mandatory 2FA on every staff-only route, as one hook so new routes are covered. It reads the route table, so it must
     // be installed here, before any route: a fastify hook only applies to routes added after it.
-    adminTotp = new AdminTotpService(app.db);
+    adminTotp = new AdminTotpService(app.db, config.JWT_SECRET, consoleRelyingParty(config));
+    const secondFactor = adminTotp;
+    // authenticator secrets stored before sealing are sealed once the database is reachable; a failure leaves them for the next start
+    app.addHook('onReady', async () => {
+      const sealed = await secondFactor.sealLegacySecrets().catch((err: unknown) => {
+        app.log.warn({ err }, 'could not seal stored authenticator secrets');
+        return 0;
+      });
+      if (sealed > 0) app.log.info({ sealed }, 'sealed stored authenticator secrets');
+    });
     adminAccess = new AdminAccess(app.db, config);
     // whether the console is for every staff role, or only the addresses listed
     app.log.info({ listedAddressesOnly: adminAccess.listed }, 'admin console access');
@@ -261,7 +271,8 @@ export function buildApp(config: AppConfig, options: BuildAppOptions = {}): Fast
         'TURNSTILE_SECRET is not set: sign-up and the copyright form ask for no CAPTCHA, and sign-ups are held to SIGNUP_DAILY_CEILING_WITHOUT_CAPTCHA a day',
       );
     }
-    const { achievements } = registerAccounts(app, config, { adminAccess, earn, activity });
+    const consoleSignIn = adminAccess && adminTotp ? { access: adminAccess, totp: adminTotp } : undefined;
+    const { achievements } = registerAccounts(app, config, { consoleSignIn, earn, activity });
     const community = registerCommunity(app, config, options, { metricsRegistry, friends, activity, gardens, push });
     const { economy, subscriptions, plusReminders } = registerPurchases(app, config, { wallet, inbox, push, publicUrl });
     const { playEvents } = registerLearning(app, config, options, { ...progression, wallet, earn, gardens, publicUrl, push, inbox, friends });
@@ -313,6 +324,7 @@ export function buildApp(config: AppConfig, options: BuildAppOptions = {}): Fast
       playEvents,
       maintenance: maintenance!,
       appVersions: appVersions!,
+      adminTotp: adminTotp!,
       publicUrl,
     });
 

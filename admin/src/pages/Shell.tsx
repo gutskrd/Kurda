@@ -11,6 +11,7 @@ import { CountBadge, NavList } from '../shell/NavList';
 import { Palette, type PaletteAction } from '../shell/Palette';
 import { rememberPage } from '../shell/recent';
 import { AccountSheet, Avatar, MoreSheet, ShortcutSheet } from '../shell/sheets';
+import { StepUp } from '../shell/StepUp';
 
 /**
  * The console's frame. On a phone or tablet: a top bar with the page's name and Back on a record, and a tab bar with
@@ -172,6 +173,8 @@ export function Shell({ route, children, onSignOut }: { route: Route; children: 
       <main id="main" className="main" tabIndex={-1}>
         {children}
       </main>
+
+      <StepUp />
 
       {!detail && (
         <nav className="tabbar" aria-label="Main">

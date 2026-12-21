@@ -6,7 +6,7 @@ import pg from 'pg';
 import { buildApp } from '../app.js';
 import { loadConfig } from '../config/env.js';
 import { GdprService, DELETION_GRACE_DAYS } from '../gdpr/service.js';
-import { pass2fa } from '../test/admin-2fa.js';
+import { markConsole, pass2fa } from '../test/admin-2fa.js';
 import { activate } from '../test/activate.js';
 import { bornYearsAgo } from '../test/age.js';
 import { ContentRepository } from '../content/repository.js';
@@ -656,9 +656,13 @@ describe.skipIf(!DATABASE_URL)('app feedback (integration)', () => {
       expect((await call('PATCH', `/admin/feedback/${ids[1]}`, player, { status: 'read' })).statusCode).toBe(404);
     });
 
-    it('still needs the second factor', async () => {
+    it('still needs the console’s own sign-in and the second factor', async () => {
       const unverified = await register('fbNo2fa');
       await pool.query(`UPDATE users SET roles = '{moderator}' WHERE id = $1`, [unverified.id]);
+      const fromApp = await call('GET', '/admin/feedback', unverified);
+      expect(fromApp.statusCode).toBe(403);
+      expect(fromApp.json().code).toBe('CONSOLE_SIGN_IN_REQUIRED');
+      await markConsole(app, unverified.token);
       const res = await call('GET', '/admin/feedback', unverified);
       expect(res.statusCode).toBe(403);
       expect(res.json().code).toMatch(/^TOTP_/);

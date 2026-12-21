@@ -1,6 +1,6 @@
 /*
- * Hevalo's icon with eyes that follow the pointer (brand/HevaloMark.tsx). Each eye is a share of the icon, placed so
- * the pupil at rest sits where the drawing's own pupil was (scripts/generate-brand-marks.mjs, at ICON).
+ * Hevalo's icon (brand/HevaloMark.tsx). Each eye is a share of the icon, placed so its pupil sits where the drawing's
+ * own pupil was (scripts/generate-brand-marks.mjs, at ICON).
  */
 .hevalo-mark { position: relative; display: inline-block; flex: none; line-height: 0; user-select: none; }
 .hevalo-mark img { display: block; width: 100%; height: 100%; }

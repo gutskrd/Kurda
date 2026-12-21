@@ -404,12 +404,10 @@ describe('loading while the person is busy', () => {
   });
 });
 
-/** Hevalo over the card (brand/Companion.tsx), read for each hoof's angle and height, an eye's lid and the sign over his head. */
+/** Hevalo behind the card (brand/Companion.tsx), read for each hoof's angle, an eye's lid and the sign over his head. */
 const companion = (): HTMLElement => document.querySelector<HTMLElement>('.login-stage > .login-companion')!;
 const hoof = (side: 'left' | 'right'): string => companion().querySelector(`[data-cp="hoof-${side}"]`)?.getAttribute('transform') ?? '';
 const legTurn = (side: 'left' | 'right'): number => Math.abs(Number(/rotate\((\S+)\)/.exec(hoof(side))?.[1] ?? Number.NaN));
-/** How far down the hoof is, in the drawing's units. */
-const hoofY = (side: 'left' | 'right'): number => Number(/translate\(\S+ (\S+)\)/.exec(hoof(side))?.[1] ?? Number.NaN);
 const lid = (side: 'left' | 'right', state: string): string | null | undefined =>
   companion().querySelector(`[data-eye="${side}"] [data-lid="${state}"]`)?.getAttribute('visibility');
 /** How far below his place he is (his head and neck alone over the card when low), and whether his forelegs may be seen over the card's face. */
@@ -417,49 +415,44 @@ const below = (): number => Number(/translate\(0 (\S+)\)/.exec(companion().query
 const legsOut = (): boolean => /-legs\)$/.test(companion().querySelector('[data-cp="leg-gate"]')?.getAttribute('clip-path') ?? '');
 
 describe('Hevalo on the sign-in', () => {
-  it('leans in over the card, hidden from assistive technology, with no words in the console', () => {
+  it('peeks over the card, hidden from assistive technology, with no words in the console', () => {
     show(false);
     expect(companion()).toHaveAttribute('aria-hidden', 'true');
-    expect(companion().querySelector('[data-cp="legs"]')).not.toBeNull();
     expect(companion().querySelector('.cp-say')).toBeNull();
   });
 
-  it('shows only his head and neck over the card for the email, and climbs out over it once the email is given', async () => {
+  it('keeps only his head and neck over the card at every step, his forelegs behind it', async () => {
     const user = userEvent.setup();
     show(false);
-    // Up as far as his neck, his forelegs shut in behind the card.
-    await waitFor(
-      () => {
-        expect(below()).toBeGreaterThan(140);
-        expect(below()).toBeLessThan(220);
-      },
-      { timeout: 3000 },
-    );
+    const low = async (): Promise<void> =>
+      waitFor(
+        () => {
+          expect(below()).toBeGreaterThan(140);
+          expect(below()).toBeLessThan(220);
+        },
+        { timeout: 3000 },
+      );
+    await low();
     expect(legsOut()).toBe(false);
     await user.type(screen.getByLabelText('Email'), 'rojda@hevalo.app{Enter}');
     await screen.findByLabelText('Password');
-    await waitFor(
-      () => {
-        expect(legsOut()).toBe(true);
-        expect(below()).toBeLessThan(2);
-      },
-      { timeout: 3000 },
-    );
+    await low();
+    expect(legsOut()).toBe(false);
   });
 
-  it('covers his eyes for the password, peeks when it is shown, and puts his hooves back on the sill after', async () => {
+  it('closes his eyes for the password and peeks with one when it is shown, his hooves out of sight', async () => {
     const user = userEvent.setup();
     show(false);
     await user.type(screen.getByLabelText('Email'), 'rojda@hevalo.app{Enter}');
     await screen.findByLabelText('Password');
-    await waitFor(() => expect(legTurn('left')).toBeGreaterThan(170));
     await waitFor(() => expect(lid('right', 'closed')).toBe('visible'));
+    expect(lid('left', 'closed')).toBe('visible');
     await user.click(screen.getByRole('button', { name: 'Show password' }));
     await waitFor(() => expect(lid('right', 'half')).toBe('visible'));
-    // The hoof comes down under the eye a moment after it opens, as a leg follows.
-    await waitFor(() => expect(hoofY('right')).toBeGreaterThan(hoofY('left') + 20));
+    expect(legTurn('left')).toBeLessThan(5);
+    expect(legsOut()).toBe(false);
     await user.click(screen.getByRole('button', { name: 'Change the email, rojda@hevalo.app' }));
-    await waitFor(() => expect(legTurn('left')).toBeLessThan(5));
+    await waitFor(() => expect(lid('left', 'closed')).not.toBe('visible'));
   });
 
   it('wonders over a sign-in that did not go through', async () => {

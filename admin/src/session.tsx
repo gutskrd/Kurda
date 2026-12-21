@@ -9,6 +9,10 @@ export interface AdminSession extends SessionAccess {
   voices?: string[];
   needsEnrollment: boolean;
   needsVerification: boolean;
+  /** How this account proves its second step: a passkey once it has one, else the authenticator's code. */
+  verifyWith?: 'passkey' | 'code';
+  /** Unused recovery codes; 0 for an account that has none yet. */
+  recoveryCodesLeft?: number;
 }
 
 const SessionContext = createContext<AdminSession | null>(null);
@@ -19,7 +23,16 @@ export function SessionProvider({ value, children }: { value: AdminSession; chil
 
 /** The session; outside the gate (a test of one page) it is an empty one, which can open nothing gated. */
 export function useSession(): AdminSession {
-  return useContext(SessionContext) ?? { roles: [], staffRoles: [], capabilities: [], voices: [], needsEnrollment: false, needsVerification: false };
+  return useContext(SessionContext) ?? {
+      roles: [],
+      staffRoles: [],
+      capabilities: [],
+      voices: [],
+      needsEnrollment: false,
+      needsVerification: false,
+      verifyWith: 'code',
+      recoveryCodesLeft: 0,
+    };
 }
 
 /** The API answer, with what an older API leaves out filled in from what it does say. */
@@ -28,6 +41,8 @@ export function sessionFrom(raw: Partial<AdminSession> & { roles: string[] }): A
     roles: raw.roles,
     needsEnrollment: !!raw.needsEnrollment,
     needsVerification: !!raw.needsVerification,
+    verifyWith: raw.verifyWith === 'passkey' ? 'passkey' : 'code',
+    recoveryCodesLeft: typeof raw.recoveryCodesLeft === 'number' ? raw.recoveryCodesLeft : 0,
     capabilities: raw.capabilities ?? [],
     staffRoles: raw.staffRoles ?? raw.roles,
     voices: raw.voices ?? [],

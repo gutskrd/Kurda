@@ -18,7 +18,7 @@ import type { CharacterPoint, EyeState } from './types.js';
 
 /**
  * The companion in a browser page, for the website and the admin console: draws him into an element, watches the forms in
- * another (focus, caret, keys, a shown password) and the pointer, and plays `CompanionMotion`. Frames are drawn only while
+ * another (focus, caret, keys, a shown password) and, unless told not to, the pointer, and plays `CompanionMotion`. Frames are drawn only while
  * something moves; otherwise it sleeps until the next blink or glance, and not at all while he is off screen or the tab is
  * hidden. Each frame writes only what changed, and the breath is a stylesheet animation, so it needs no redraw. Under
  * reduced motion every part goes straight to its target.
@@ -116,6 +116,8 @@ export interface CompanionPlayerOptions {
   prefix: string;
   /** he comes up only as far as his head and neck, forelegs out of sight, until let out (`keepLow(false)`) */
   low?: boolean;
+  /** whether his eyes follow the mouse and a touching finger; off, he looks only at the boxes he watches */
+  followPointer?: boolean;
 }
 
 export class CompanionPlayer {
@@ -143,7 +145,7 @@ export class CompanionPlayer {
 
   constructor(
     private readonly host: HTMLElement,
-    { tone, prefix, low = false }: CompanionPlayerOptions,
+    { tone, prefix, low = false, followPointer = true }: CompanionPlayerOptions,
   ) {
     this.prefix = prefix;
     host.innerHTML = companionSvg({ prefix }) + (tone === 'playful' ? '<span class="cp-say" hidden></span>' : '');
@@ -177,17 +179,19 @@ export class CompanionPlayer {
     const onLeave = (e: PointerEvent): void => {
       if (e.relatedTarget === null) this.pointer = null;
     };
-    window.addEventListener('pointermove', onPointer, { passive: true });
-    window.addEventListener('pointerdown', onPointer, { passive: true });
-    window.addEventListener('pointerup', onPointer, { passive: true });
-    document.addEventListener('pointerout', onLeave, { passive: true });
-    this.cleanups.push(() => {
-      window.removeEventListener('pointermove', onPointer);
-      window.removeEventListener('pointerdown', onPointer);
-      window.removeEventListener('pointerup', onPointer);
-      document.removeEventListener('pointerout', onLeave);
-      window.clearTimeout(this.linger);
-    });
+    if (followPointer) {
+      window.addEventListener('pointermove', onPointer, { passive: true });
+      window.addEventListener('pointerdown', onPointer, { passive: true });
+      window.addEventListener('pointerup', onPointer, { passive: true });
+      document.addEventListener('pointerout', onLeave, { passive: true });
+      this.cleanups.push(() => {
+        window.removeEventListener('pointermove', onPointer);
+        window.removeEventListener('pointerdown', onPointer);
+        window.removeEventListener('pointerup', onPointer);
+        document.removeEventListener('pointerout', onLeave);
+        window.clearTimeout(this.linger);
+      });
+    }
 
     // A tap on him is a hello.
     const onTap = (): void => {

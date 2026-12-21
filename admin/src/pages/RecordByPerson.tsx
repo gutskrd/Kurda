@@ -3,6 +3,7 @@ import { characterSvg, LESSON_AUDIO_MAX_SECONDS, ALPHABET_CLIP_MAX_SECONDS, type
 import { api } from '../api';
 import { useAuth } from '../auth';
 import { scriptOf } from '../lessonAudio';
+import { saveFile } from '../saveFile';
 import { href, mayOpenPage } from '../navigation';
 import {
   DEFAULT_FILTERS,
@@ -67,18 +68,6 @@ async function loadAllLines(
     if (!cursor) break;
   }
   return { lines, first: first! };
-}
-
-/** Hand the browser a file to save. */
-function saveFile(name: string, text: string, type: string): void {
-  const url = URL.createObjectURL(new Blob([text], { type }));
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = name;
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
 const portraits = new Map<SpeakerId, string>();

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { api, ApiError, apiUpload, getRefreshToken, getToken, setToken } from './api';
+import { api, ApiError, apiUpload, getRefreshToken, getToken, onStepUp, setToken } from './api';
 import { failure, fakeApi, json, on, type Call } from './test/fetch';
 
 let reload: ReturnType<typeof vi.fn>;
@@ -94,6 +94,86 @@ describe('the admin API client', () => {
     fakeApi(on('GET', '/admin/economy/supply', failure(403, 'TOTP_REQUIRED', 'enter your 2FA code to continue')), on('GET', '/me', json({})));
     await expect(api('/admin/economy/supply')).rejects.toBeInstanceOf(ApiError);
     expect(reload).toHaveBeenCalledOnce();
+  });
+});
+
+describe('a change that needs a fresh check', () => {
+  afterEach(() => onStepUp(null));
+
+  const guarded = (proved: () => boolean) =>
+    on('POST', '/admin/recovery-codes', () => (proved() ? json({ codes: ['A'] }) : failure(403, 'STEP_UP_REQUIRED', 'confirm it’s you', { methods: ['code'] })));
+
+  it('asks once, with the ways the server takes, then sends the change again', async () => {
+    let proved = false;
+    const asked: string[][] = [];
+    onStepUp(async (methods) => {
+      asked.push([...methods]);
+      proved = true;
+      return true;
+    });
+    const { calls } = fakeApi(guarded(() => proved));
+    await expect(api('/admin/recovery-codes', { method: 'POST' })).resolves.toEqual({ codes: ['A'] });
+    expect(asked).toEqual([['code']]);
+    expect(calls.map((c) => c.path)).toEqual(['/admin/recovery-codes', '/admin/recovery-codes']);
+  });
+
+  it('keeps the refusal when the check is cancelled, and sends nothing more', async () => {
+    onStepUp(async () => false);
+    const { calls } = fakeApi(guarded(() => false));
+    const err = (await api('/admin/recovery-codes', { method: 'POST' }).catch((e: unknown) => e)) as ApiError;
+    expect(err.code).toBe('STEP_UP_REQUIRED');
+    expect(calls).toHaveLength(1);
+    expect(reload).not.toHaveBeenCalled();
+  });
+
+  it('never asks for a call made in the background', async () => {
+    let asked = 0;
+    onStepUp(async () => {
+      asked += 1;
+      return true;
+    });
+    fakeApi(guarded(() => false));
+    await expect(api('/admin/recovery-codes', { method: 'POST', background: true })).rejects.toBeInstanceOf(ApiError);
+    expect(asked).toBe(0);
+  });
+});
+
+describe('console sessions', () => {
+  it('marks a background call, so a page left refreshing itself still locks when nobody uses it', async () => {
+    const { calls } = fakeApi(on('GET', '/admin/moderation/summary', json({})));
+    await api('/admin/moderation/summary', { background: true });
+    await api('/admin/moderation/summary');
+    expect(calls.map((c) => c.headers['x-background'])).toEqual(['1', undefined]);
+  });
+
+  it('drops a session the console’s own sign-in did not open, and starts the sign-in again', async () => {
+    fakeApi(on('GET', '/admin/users', failure(403, 'CONSOLE_SIGN_IN_REQUIRED', 'sign in to the console')));
+    await expect(api('/admin/users')).rejects.toBeInstanceOf(ApiError);
+    expect(getToken()).toBeNull();
+    expect(reload).toHaveBeenCalledOnce();
+  });
+
+  it('lets the sign-in gate read that refusal itself instead of reloading', async () => {
+    fakeApi(on('GET', '/admin/session', failure(403, 'CONSOLE_SIGN_IN_REQUIRED', 'sign in to the console')));
+    await expect(api('/admin/session')).rejects.toBeInstanceOf(ApiError);
+    expect(reload).not.toHaveBeenCalled();
+  });
+
+  it('keeps the page for a refused passkey or recovery code rather than ending the session', async () => {
+    fakeApi(
+      on('POST', '/admin/auth/passkey', failure(401, 'PASSKEY_INVALID', 'that passkey did not sign you in')),
+      on('POST', '/admin/2fa/recovery', failure(401, 'INVALID_CODE', 'invalid code')),
+      on('POST', '/admin/step-up', failure(401, 'INVALID_CODE', 'invalid code')),
+    );
+    for (const [path, body] of [
+      ['/admin/auth/passkey', { answer: {} }],
+      ['/admin/2fa/recovery', { code: 'X' }],
+      ['/admin/step-up', { code: '000000' }],
+    ] as const) {
+      await expect(api(path, { method: 'POST', body })).rejects.toBeInstanceOf(ApiError);
+    }
+    expect(reload).not.toHaveBeenCalled();
+    expect(getToken()).toBe('tok-1');
   });
 });
 

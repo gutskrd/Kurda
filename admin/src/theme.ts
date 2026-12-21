@@ -13,7 +13,7 @@ const KEY = 'hevalo-admin-theme';
 /** The browser's own bar takes the page's canvas colour in each theme (styles.css --canvas). */
 const BAR_COLOUR: Record<Theme, string> = { dark: '#0e1211', light: '#f4f6f4' };
 /** The sign-in's bar colour (index.html), put back when the console closes. */
-const SIGN_IN_BAR = '#030208';
+const SIGN_IN_BAR = '#02080a';
 
 const listeners = new Set<() => void>();
 

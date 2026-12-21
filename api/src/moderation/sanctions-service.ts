@@ -333,8 +333,8 @@ export function isHoldSanction(row: { meta: Record<string, unknown> | null }): b
 
 /**
  * How many admins can moderate, for the two-person rules (a second admin confirms a permanent ban; someone else reviews
- * an appeal): the role and a confirmed second factor, on an account not deleted and not closed by a confirmed permanent
- * ban.
+ * an appeal): the role and a second factor (a passkey or a confirmed authenticator), on an account not deleted and not
+ * closed by a confirmed permanent ban.
  *
  * Suspended moderators and those with unconfirmed permanent bans still count. Otherwise one moderator could suspend the
  * only other one, drop the count to one, permanently ban anyone with just the username typed (single-approved, never
@@ -343,8 +343,10 @@ export function isHoldSanction(row: { meta: Record<string, unknown> | null }): b
 export async function countModerators(db: Executor): Promise<number> {
   const r = await db.query<{ n: number }>(
     `SELECT count(*)::int AS n
-       FROM users u JOIN admin_totp t ON t.user_id = u.id AND t.confirmed_at IS NOT NULL
+       FROM users u
       WHERE u.deleted_at IS NULL
+        AND (EXISTS (SELECT 1 FROM admin_totp t WHERE t.user_id = u.id AND t.confirmed_at IS NOT NULL)
+             OR EXISTS (SELECT 1 FROM admin_passkeys p WHERE p.user_id = u.id))
         AND u.roles && ARRAY['moderator','superadmin','admin']::text[]
         AND NOT EXISTS (SELECT 1 FROM sanctions s
                          WHERE s.user_id = u.id AND s.kind = 'permanent_ban' AND ${IN_FORCE_SQL}

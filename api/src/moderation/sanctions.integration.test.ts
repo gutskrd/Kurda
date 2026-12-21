@@ -78,6 +78,7 @@ describe.skipIf(!DATABASE_URL)('sanctions (integration)', () => {
 
   it('counts a suspended moderator for the two-person rule, so one cannot suspend the other to act alone', async () => {
     const mod = await user('mod1');
+    const keyed = await user('mod2');
     // one snapshot, so moderators other suites add meanwhile do not change the count
     const db = await pool.connect();
     try {
@@ -85,6 +86,16 @@ describe.skipIf(!DATABASE_URL)('sanctions (integration)', () => {
       const before = await countModerators(db);
       await db.query(`UPDATE users SET roles = '{moderator}' WHERE id = $1`, [mod]);
       await db.query(`INSERT INTO admin_totp (user_id, secret, confirmed_at) VALUES ($1, 'x', now())`, [mod]);
+      expect(await countModerators(db)).toBe(before + 1);
+      // a moderator who signs in with a passkey, and so has no authenticator, counts the same
+      await db.query(`UPDATE users SET roles = '{moderator}' WHERE id = $1`, [keyed]);
+      await db.query(
+        `INSERT INTO admin_passkeys (user_id, credential_id, public_key, algorithm, user_handle, name)
+         VALUES ($1, $2, '\\x00', -7, '\\x00', 'Phone')`,
+        [keyed, `cred-${keyed}`],
+      );
+      expect(await countModerators(db)).toBe(before + 2);
+      await db.query(`DELETE FROM admin_passkeys WHERE user_id = $1`, [keyed]);
       expect(await countModerators(db)).toBe(before + 1);
 
       // suspended for an hour by a colleague: still a moderator who must be asked

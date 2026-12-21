@@ -87,7 +87,7 @@ const PAGES: Record<string, (route: Route) => ReactNode> = {
   offline: () => <Offline />,
   'app-updates': () => <AppUpdates />,
   'security-log': (route) => <SecurityLog route={route} />,
-  security: () => <Security />,
+  security: (route) => <Security route={route} />,
   system: () => <System />,
 };
 

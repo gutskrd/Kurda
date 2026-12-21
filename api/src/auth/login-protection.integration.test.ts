@@ -288,13 +288,19 @@ describe.skipIf(!DATABASE_URL)('sign-in protection (integration)', () => {
     await pool.query(`UPDATE users SET roles = '{admin,superadmin}' WHERE id = $1`, [owner.id]);
     // the account's first device, so the console below is a genuinely new, later one
     expect((await login(owner.email, PASSWORD, { deviceId: `laptop-${randomUUID()}` })).statusCode).toBe(200);
-    const res = await app.inject({
-      method: 'POST',
-      url: '/admin/auth/login',
-      headers: { 'x-device-id': `console-${randomUUID()}` },
-      payload: { email: owner.email, password: PASSWORD },
-      remoteAddress: nextIp(),
-    });
+    const consoleLogin = (captchaToken?: string) =>
+      app.inject({
+        method: 'POST',
+        url: '/admin/auth/login',
+        headers: { 'x-device-id': `console-${randomUUID()}` },
+        payload: { email: owner.email, password: PASSWORD, ...(captchaToken ? { captchaToken } : {}) },
+        remoteAddress: nextIp(),
+      });
+    // the console's password sign-in always asks for the human check first
+    const unchecked = await consoleLogin();
+    expect(unchecked.statusCode).toBe(403);
+    expect(unchecked.json()).toMatchObject({ code: 'CAPTCHA_REQUIRED', details: { reason: 'console' } });
+    const res = await consoleLogin(GOOD_CAPTCHA);
     expect(res.statusCode, res.body).toBe(200);
     expect(await mailsTo(owner.email, 'new-sign-in')).toBe(0);
   });

@@ -6,32 +6,28 @@ import '@kurda/shared/src/characters/companion.css';
 /** How long Hevalo is pleased before the next step opens, unless motion is turned down. */
 export const HAPPY_MS = 650;
 
-
 /**
- * Hevalo over the sign-in card (@kurda/shared characters/companion): the website's reactions at a smaller size and
- * without words. He watches the boxes in `watch`, covers his eyes for a password and takes the form's `status`; while
- * `low` only his head shows over the card. Decorative, as the form says in words whatever he shows.
+ * Hevalo behind the sign-in card (@kurda/shared characters/companion): the website's reactions at a smaller size and
+ * without words. Only his head and neck come up over the card, so nothing of him lies on the form; he watches the boxes
+ * in `watch`, closes his eyes for a password and takes the form's `status`. His eyes never follow the pointer or a
+ * finger: the console stays calm. Decorative, as the form says in words whatever he shows.
  */
 export function Companion({
   status,
   watch,
-  low = false,
   className,
 }: {
   status: CompanionStatus;
   watch: React.RefObject<HTMLElement | null>;
-  low?: boolean;
   className?: string;
 }): React.JSX.Element {
   const host = useRef<HTMLSpanElement>(null);
   const player = useRef<CompanionPlayer | null>(null);
   const prefix = `cp${useId().replace(/[^\w-]/g, '')}`;
-  // As he is when he first comes up; later changes are played as they come.
-  const lowAtFirst = useRef(low);
 
   useEffect(() => {
     if (!host.current) return undefined;
-    const p = new CompanionPlayer(host.current, { tone: 'calm', prefix, low: lowAtFirst.current });
+    const p = new CompanionPlayer(host.current, { tone: 'calm', prefix, low: true, followPointer: false });
     p.watch(watch.current);
     player.current = p;
     return () => {
@@ -43,10 +39,6 @@ export function Companion({
   useEffect(() => {
     player.current?.status(status);
   }, [status]);
-
-  useEffect(() => {
-    player.current?.keepLow(low);
-  }, [low]);
 
   return <span ref={host} className={className ? `companion ${className}` : 'companion'} aria-hidden="true" />;
 }
