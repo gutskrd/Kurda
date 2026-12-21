@@ -37,6 +37,9 @@ function adminRoutes(app: FastifyInstance): Array<{ method: string; url: string 
 
 const concrete = (url: string) => url.replace(/:[\w|]+/g, SOME_ID).replace(/\*$/, 'x');
 
+/** The console's own sign-in is open to everyone by design (admin-gate.ts): it starts a sign-in and reveals nothing. */
+const SIGN_IN = new Set(['/admin/auth/login', '/admin/auth/passkey/options', '/admin/auth/passkey']);
+
 describe.skipIf(!DATABASE_URL)('staff routes refuse everyone else (integration)', () => {
   const config = loadConfig({ DATABASE_URL, NODE_ENV: 'test', LOG_LEVEL: 'fatal' });
   let app: FastifyInstance;
@@ -71,6 +74,7 @@ describe.skipIf(!DATABASE_URL)('staff routes refuse everyone else (integration)'
   it('answers none of them for a member or a stranger', async () => {
     let n = 0;
     for (const { method, url } of adminRoutes(app)) {
+      if (SIGN_IN.has(url)) continue;
       const write = method === 'POST' || method === 'PUT' || method === 'PATCH' || method === 'DELETE';
       for (const token of [memberToken, null]) {
         const res = await app.inject({

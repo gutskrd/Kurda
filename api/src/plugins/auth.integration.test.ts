@@ -4,7 +4,7 @@ import type { FastifyInstance } from 'fastify';
 import pg from 'pg';
 import { buildApp } from '../app.js';
 import { loadConfig } from '../config/env.js';
-import { pass2fa } from '../test/admin-2fa.js';
+import { markConsole, pass2fa } from '../test/admin-2fa.js';
 import { requireAuth, requireRoles } from './auth.js';
 import { activate } from '../test/activate.js';
 
@@ -103,8 +103,12 @@ describe.skipIf(!DATABASE_URL)('auth middleware (integration)', () => {
 
     await pool.query(`UPDATE users SET roles = '{admin}' WHERE id = $1`, [userId]);
 
-    // /admin-only lives outside the panel's URLs, yet asking for a role puts it behind the 2FA gate: the gate follows the
-    // guard, not the prefix.
+    // /admin-only lives outside the panel's URLs, yet asking for a role puts it behind the console's gate: the gate
+    // follows the guard, not the prefix. An app session is refused first; a console one still needs its second factor.
+    const fromApp = await call('/admin-only', accessToken);
+    expect(fromApp.statusCode).toBe(403);
+    expect(fromApp.json().code).toBe('CONSOLE_SIGN_IN_REQUIRED');
+    await markConsole(app, accessToken);
     const beforeCode = await call('/admin-only', accessToken);
     expect(beforeCode.statusCode).toBe(403);
     expect(beforeCode.json().code).toBe('TOTP_ENROLLMENT_REQUIRED');
