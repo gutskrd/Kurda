@@ -1152,7 +1152,7 @@
                     "voice": "hamo",
                     "prompt": "xal",
                     "options": [
-                      "uncle",
+                      "uncle (mother’s brother)",
                       "niece, nephew",
                       "street"
                     ],
@@ -1294,7 +1294,7 @@
                     "pairs": [
                       {
                         "left": "xal",
-                        "right": "uncle"
+                        "right": "uncle (mother’s brother)"
                       },
                       {
                         "left": "minîbûs",
@@ -1438,8 +1438,8 @@
                     "voice": "hamo",
                     "prompt": "mam",
                     "options": [
-                      "uncle",
-                      "aunt",
+                      "uncle (father’s brother)",
+                      "aunt (father’s sister)",
                       "niece, nephew"
                     ],
                     "correctIndex": 0
@@ -1544,7 +1544,7 @@
                     "new": [
                       {
                         "ku": "we",
-                        "en": "your; you"
+                        "en": "your; you (several people)"
                       }
                     ]
                   }
@@ -2186,7 +2186,7 @@
                     "pairs": [
                       {
                         "left": "mam",
-                        "right": "uncle"
+                        "right": "uncle (father’s brother)"
                       },
                       {
                         "left": "kolan",
@@ -2425,7 +2425,7 @@
                       },
                       {
                         "left": "xaltî",
-                        "right": "aunt"
+                        "right": "aunt (mother’s sister)"
                       },
                       {
                         "left": "Nîsan",
@@ -3329,11 +3329,11 @@
                       },
                       {
                         "left": "xaltî",
-                        "right": "aunt"
+                        "right": "aunt (mother’s sister)"
                       },
                       {
                         "left": "mam",
-                        "right": "uncle"
+                        "right": "uncle (father’s brother)"
                       },
                       {
                         "left": "sibeh",
@@ -3690,7 +3690,7 @@
                       },
                       {
                         "left": "xaltî",
-                        "right": "aunt"
+                        "right": "aunt (mother’s sister)"
                       },
                       {
                         "left": "pêwîst",

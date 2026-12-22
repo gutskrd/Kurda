@@ -2,7 +2,8 @@
  * The check for the road's translation catalogues (lesson-i18n.ts): for each catalogue there is, every English text a
  * learner reads in the unit files has a translation, as does every to-English item's answers and every word form of the
  * road's word list; the choices of one exercise stay different from each other once translated; and a grammar note's
- * Kurdish examples are kept, as are a tip's cards (`tipShape`). Each problem names its language, unit, lesson, exercise and field, as road-check.ts does.
+ * Kurdish examples are kept, as are a tip's cards (`tipShape`). One English meaning may stand for two Kurdish words only where they
+ * are synonyms (`sharedMeanings`). Each problem names its language, unit, lesson, exercise and field, as road-check.ts does.
  */
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { parseTip, type TipCard } from '@kurda/shared';
@@ -159,6 +160,39 @@ export function checkRoadCatalogue(catalogue: LessonCatalogue, docs: ReadonlyMap
   return problems;
 }
 
+/** English meanings the road rightly gives to more than one Kurdish word, which mean the same in every language. */
+const SYNONYMS: ReadonlySet<string> = new Set(['Thank you!', 'because', 'celebration', 'if', 'love', 'not']);
+
+/**
+ * Every word meaning given to two Kurdish words that are not synonyms. A translation is found by its English, so "spring" for both
+ * *kanî* and *bihar* would show one of them wrong in every other language.
+ */
+export function sharedMeanings(docs: ReadonlyMap<number, unknown>): RoadProblem[] {
+  const problems: RoadProblem[] = [];
+  const firstWord = new Map<string, string>();
+  for (const [unit, doc] of docs) {
+    const lessons = items(fields(doc).units).flatMap((u) => items(fields(u).skills)).flatMap((s) => items(fields(s).lessons));
+    for (const lesson of lessons.map(fields)) {
+      for (const ex of items(lesson.exercises).map(fields)) {
+        const payload = fields(ex.payload);
+        const words = [
+          ...items(payload.new).map((w, i) => ({ ku: text(fields(w).ku), en: text(fields(w).en), field: `payload.new[${i}].en` })),
+          ...items(payload.pairs).map((p, i) => ({ ku: text(fields(p).left), en: text(fields(p).right), field: `payload.pairs[${i}].right` })),
+        ];
+        for (const { ku, en, field } of words) {
+          if (!ku || !en || SYNONYMS.has(en)) continue;
+          const first = firstWord.get(en);
+          if (first === undefined) firstWord.set(en, ku);
+          else if (choiceKey(first) !== choiceKey(ku)) {
+            problems.push({ unit, lesson: text(lesson.key) ?? undefined, exercise: Number(ex.position), field, message: `“${en}” is the meaning of both “${first}” and “${ku}”: say each apart` });
+          }
+        }
+      }
+    }
+  }
+  return problems;
+}
+
 /** Every catalogue there is, checked; none yet is no problem, and a file that does not read is one. */
 export function checkRoadCatalogues(dir: URL = ROAD_I18N_DIR): RoadProblem[] {
   let catalogues: Map<string, LessonCatalogue>;
@@ -170,5 +204,5 @@ export function checkRoadCatalogues(dir: URL = ROAD_I18N_DIR): RoadProblem[] {
   if (catalogues.size === 0) return [];
   const docs = roadUnitDocs();
   const forms = roadGlossaryForms();
-  return [...catalogues.values()].flatMap((c) => checkRoadCatalogue(c, docs, forms));
+  return [...sharedMeanings(docs), ...[...catalogues.values()].flatMap((c) => checkRoadCatalogue(c, docs, forms))];
 }
