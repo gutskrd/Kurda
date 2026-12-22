@@ -5286,7 +5286,7 @@ export const fa: Catalog = {
   'welcome.ask.for': 'برای *چه کسی* یاد می‌گیرید؟',
   'welcome.ask.level': 'چقدر کردی *بلدید*؟',
   'welcome.ask.goal': '*هدف* روزانه‌تان را انتخاب کنید',
-  'welcome.ask.when': 'چه وقتی *یاد می‌گیرید*؟',
+  'welcome.ask.when': 'چه وقت *درس می‌خوانید*؟',
   'welcome.ask.name': '*نامتان* را روی آن بنویسید',
   'welcome.end.title': 'به *Hevalo* خوش آمدید',
   'welcome.end.lead': 'راهتان آماده است. باغچه‌تان با هر درس رشد می‌کند.',
