@@ -23,6 +23,8 @@ const GLYPH = 26;
 const COLUMN_LEAST = 64;
 const COLUMN_MOST = 84;
 const GAP = spacing.xs;
+/** How far the glow of the next step reaches past a face: no further than the space above the word, so it never touches it. */
+const GLOW_REACH = spacing.xs;
 /** Room round the row, so a button's reach past its face is not clipped by the scroller. */
 const ROOM = reachRoom(spacing.sm);
 /** The word under a button and the count on its badge: the reading size, shrunk to fit a column that cannot grow. */
@@ -174,7 +176,7 @@ const styles = StyleSheet.create({
   item: { flex: 1, minWidth: COLUMN_LEAST, maxWidth: COLUMN_MOST, alignItems: 'center', gap: spacing.xs },
   face: { width: FACE, height: FACE },
   round: { width: FACE, height: FACE, borderRadius: radii.pill, alignItems: 'center', justifyContent: 'center' },
-  halo: { position: 'absolute', top: -spacing.sm, bottom: -spacing.sm, left: -spacing.sm, right: -spacing.sm, borderRadius: radii.pill },
+  halo: { position: 'absolute', top: -GLOW_REACH, bottom: -GLOW_REACH, left: -GLOW_REACH, right: -GLOW_REACH, borderRadius: radii.pill },
   badge: { position: 'absolute', top: -spacing.xs, minWidth: 20, height: 20, paddingHorizontal: 5, borderRadius: radii.pill, alignItems: 'center', justifyContent: 'center' },
   badgeRight: { right: -spacing.sm },
   badgeLeft: { left: -spacing.sm },

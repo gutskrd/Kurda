@@ -5679,7 +5679,7 @@ export const nl: Catalogue = {
   'garden.gems': 'Edelstenen: {count}',
   'garden.zer': 'Zêr: {count}',
   'garden.pour': 'Alles water geven',
-  'garden.dock.water': 'Water geven',
+  'garden.dock.water': 'Gieten',
   'garden.pour.none': 'Haal eerst water uit de put.',
   'garden.pour.nothing': 'Niets heeft nu water nodig. Plant iets nieuws.',
   'garden.step.gift': 'Er wacht een cadeaubloem op je. Kies er een om te planten.',

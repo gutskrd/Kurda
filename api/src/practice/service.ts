@@ -15,7 +15,7 @@ import {
 import { AppError } from '../plugins/errors.js';
 import { SKIPPABLE_TYPES, exerciseSeed, type Verdict } from '../content/exercises.js';
 import { deliverExercises, type DeliveredFields } from '../content/deliver.js';
-import { checkAnswerIn, learnerLang, learnerLangOf, lessonLangColumns, revealExerciseIn, sessionLang, titleIn } from '../content/lesson-i18n.js';
+import { checkAnswerIn, learnerLang, learnerLangOf, lessonLangColumns, revealExerciseIn, sessionLang, titleIn, titleLang, titleLangOf, type StoredTitle, type TitleLang } from '../content/lesson-i18n.js';
 import type { ExerciseType } from '../content/repository.js';
 import { XpService, lessonCompletionXp } from '../xp/service.js';
 import { StreakService, type SessionStreak, type StreakSummary } from '../streaks/service.js';
@@ -215,7 +215,7 @@ export class PracticeService {
   async start(userId: string, ask: PracticeAsk = {}): Promise<PracticeSession | EmptyPractice> {
     const chosen = ask.exerciseIds ? await this.ownItems(userId, ask.exerciseIds) : await this.choose(userId, ask.mode ?? 'review', ask.unitId);
     const session = chosen.length > 0 ? await this.begin(userId, chosen) : null;
-    return session ?? { empty: true, suggestion: await this.nextLesson(userId, await learnerLangOf(this.pool, userId)) };
+    return session ?? { empty: true, suggestion: await this.nextLesson(userId, await titleLangOf(this.pool, userId)) };
   }
 
   /** A session over these exercises in this order, or null when none exists any more; a jump-ahead test is marked in the same statement. */
@@ -444,7 +444,7 @@ export class PracticeService {
       skip_speaking: boolean | null;
       lesson_locale: string | null;
       app_locale: string | null;
-      units: Array<{ unitId: string; title: string; number: number; dialect: string | null }>;
+      units: Array<{ unitId: string; number: number; dialect: string | null } & StoredTitle>;
     }>(
       `WITH ${FINISHED_LESSONS}, ${MISSED},
        review AS (
@@ -459,7 +459,7 @@ export class PracticeService {
          SELECT s.unit_id, max(d.at) AS at FROM done d JOIN skills s ON s.id = d.skill_id GROUP BY s.unit_id
        ),
        closed AS (
-         SELECT u.id, u.course_id, u.title_en, t.at
+         SELECT u.id, u.course_id, u.title_en, u.title_ku, t.at
          FROM touched t JOIN units u ON u.id = t.unit_id
          WHERE NOT EXISTS (
            SELECT 1 FROM skills s
@@ -485,7 +485,7 @@ export class PracticeService {
               (SELECT lesson_locale FROM users WHERE id = $1) AS lesson_locale,
               (SELECT locale FROM users WHERE id = $1) AS app_locale,
               COALESCE((
-                SELECT json_agg(json_build_object('unitId', c.id, 'title', c.title_en, 'number', n.number,
+                SELECT json_agg(json_build_object('unitId', c.id, 'title_en', c.title_en, 'title_ku', c.title_ku, 'number', n.number,
                                                   'dialect', (SELECT dialect FROM courses WHERE id = c.course_id)) ORDER BY c.at DESC)
                 FROM closed c JOIN numbered n ON n.id = c.id
               ), '[]'::json) AS units
@@ -493,7 +493,7 @@ export class PracticeService {
       [userId, mistakesSince(now), now, PRACTICE_MODE_TYPES.listen, PRACTICE_MODE_TYPES.speak, PRACTICE_MODE_TYPES.words],
     );
     const row = res.rows[0]!;
-    const lang = learnerLang(row);
+    const lang = titleLang(row);
     return {
       due: row.due,
       available: row.available,
@@ -502,7 +502,7 @@ export class PracticeService {
       speak: row.speak,
       words: row.words,
       skipSpeaking: row.skip_speaking ?? false,
-      units: row.units.map(({ dialect, ...u }) => ({ ...u, title: titleIn(lang, u.title, dialect), tone: unitTone(u.number - 1) })),
+      units: row.units.map((u) => ({ unitId: u.unitId, number: u.number, title: titleIn(lang, u, u.dialect), tone: unitTone(u.number - 1) })),
     };
   }
 
@@ -537,9 +537,9 @@ export class PracticeService {
     return ids.map((id) => byId.get(id)).filter((r): r is ExerciseRow => r !== undefined);
   }
 
-  private async nextLesson(userId: string, lang: LessonLang): Promise<EmptyPractice['suggestion']> {
-    const res = await this.pool.query<{ id: string; title_en: string; dialect: string | null; course_id: string | null }>(
-      `SELECT l.id, l.title_en, c.dialect, c.id AS course_id
+  private async nextLesson(userId: string, lang: TitleLang): Promise<EmptyPractice['suggestion']> {
+    const res = await this.pool.query<{ id: string; dialect: string | null; course_id: string | null } & StoredTitle>(
+      `SELECT l.id, l.title_en, l.title_ku, c.dialect, c.id AS course_id
          FROM lessons l
          LEFT JOIN skills s ON s.id = l.skill_id
          LEFT JOIN units u ON u.id = s.unit_id
@@ -554,7 +554,7 @@ export class PracticeService {
       [userId],
     );
     const row = res.rows[0];
-    return row ? { lessonId: row.id, title: titleIn(lang, row.title_en, row.dialect), courseId: row.course_id } : null;
+    return row ? { lessonId: row.id, title: titleIn(lang, row, row.dialect), courseId: row.course_id } : null;
   }
 
   /** The session, and what it opens when it is a test to jump ahead (`jump_*`, null otherwise). */

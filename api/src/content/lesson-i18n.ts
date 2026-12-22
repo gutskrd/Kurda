@@ -141,9 +141,19 @@ export function translated(lang: LessonLang, text: string): string {
 /** A title, a grammar note: what a skill, a unit or a lesson is called and says, in the language. */
 export const lessonText = (lang: LessonLang, text: string): string => translated(lang, text);
 
+/** A course, unit, skill or lesson title as its row stores it. */
+export interface StoredTitle {
+  title_en: string;
+  title_ku: string;
+}
+
+/** The language a learner reads titles in: the lessons' own, or Kurmancî where the app around them is. */
+export type TitleLang = LessonLang | 'ku';
+
 /** A title of a course of `dialect`: a Soranî course's stay English, as its lessons do (`exerciseIn`). */
-export function titleIn(lang: LessonLang, text: string, dialect: string | null | undefined): string {
-  return varietyOf(dialect) === 'sorani' ? text : translated(lang, text);
+export function titleIn(lang: TitleLang, title: StoredTitle, dialect: string | null | undefined): string {
+  if (varietyOf(dialect) === 'sorani') return title.title_en;
+  return lang === 'ku' ? title.title_ku || title.title_en : translated(lang, title.title_en);
 }
 
 export function lessonTextOrNull(lang: LessonLang, text: string | null): string | null {
@@ -352,11 +362,22 @@ export function learnerLang(row: { lesson_locale?: string | null; app_locale?: s
   return shownLang(resolveLessonLang(row?.lesson_locale, row?.app_locale) ?? 'en');
 }
 
-/** The same, read on its own where nothing else reads the user. */
-export async function learnerLangOf(db: Pick<pg.Pool, 'query'>, userId: string): Promise<LessonLang> {
-  const { rows } = await db.query<{ lesson_locale: string | null; app_locale: string | null }>(`SELECT ${lessonLangColumns('u')} FROM users u WHERE u.id = $1`, [userId]);
-  return learnerLang(rows[0]);
+/**
+ * The language a learner's titles are shown in, from the same columns. The Kurmancî app has a lesson language besides its
+ * own, which explains the lessons; their titles belong to the app, so they are in Kurmancî.
+ */
+export function titleLang(row: { lesson_locale?: string | null; app_locale?: string | null } | undefined): TitleLang {
+  return row?.app_locale === 'ku' ? 'ku' : learnerLang(row);
 }
+
+const langsOf = async (db: Pick<pg.Pool, 'query'>, userId: string): Promise<{ lesson_locale: string | null; app_locale: string | null } | undefined> =>
+  (await db.query<{ lesson_locale: string | null; app_locale: string | null }>(`SELECT ${lessonLangColumns('u')} FROM users u WHERE u.id = $1`, [userId])).rows[0];
+
+/** `learnerLang`, read on its own where nothing else reads the user. */
+export const learnerLangOf = async (db: Pick<pg.Pool, 'query'>, userId: string): Promise<LessonLang> => learnerLang(await langsOf(db, userId));
+
+/** `titleLang`, read on its own where nothing else reads the user. */
+export const titleLangOf = async (db: Pick<pg.Pool, 'query'>, userId: string): Promise<TitleLang> => titleLang(await langsOf(db, userId));
 
 /** The language a session was last shown in, which its answers are graded in: English for a session from before there was a choice. */
 export function sessionLang(stored: string | null | undefined): LessonLang {

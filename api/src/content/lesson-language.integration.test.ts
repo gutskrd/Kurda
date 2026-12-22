@@ -172,7 +172,17 @@ describe.skipIf(!DATABASE_URL)('lessons in the learner’s language (integration
     await authed('PATCH', '/me', { lessonLocale: 'de' });
   });
 
-  it('names the map’s units, skills and lessons in German', async () => {
+  it('names the map in Kurmancî in the Kurmancî app, its lessons still explained in German', async () => {
+    const map = (await authed('GET', `/courses/${courseId}/map`)).json();
+    expect(map.lessonLang).toBe('de');
+    expect(map.course.title).toBe('Rêya Kurmancî');
+    expect(map.units[0].title).toBe('Silav');
+    expect(map.units[0].skills[0].title).toBe('Silav!');
+    expect(map.units[0].skills[0].lessons[0].title).toBe('Xwarin');
+  });
+
+  it('names the map’s units, skills and lessons in German where the app is in no Kurdish', async () => {
+    await authed('PATCH', '/me', { locale: 'en' });
     const map = (await authed('GET', `/courses/${courseId}/map`)).json();
     expect(map.lessonLang).toBe('de');
     expect(map.course.title).toBe('Der Kurmancî-Weg');
