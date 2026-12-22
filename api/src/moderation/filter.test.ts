@@ -69,6 +69,13 @@ describe('filterText', () => {
     expect(filterText('قەحبە').flagged).toBe(true);
   });
 
+  it('knows Persian swearing, and leaves the Persian for “someone” alone', () => {
+    expect(seriousCategory(filterText('جنده').hits)).toBe('sexual');
+    expect(filterText('حروم‌زاده').flagged).toBe(true);
+    for (const text of ['هیچ کس اینجا نیست', 'الکس و کس دیگری آمدند', 'گوهرهایتان را جمع کنید']) expect(filterText(text), text).toMatchObject({ flagged: false });
+    expect(seriousCategory(filterText('كس').hits)).toBe('sexual');
+  });
+
   it('marks slurs as hate, with plurals of the long stems and a slur spelled a letter at a time', () => {
     expect(seriousCategory(filterText('those n1ggers').hits)).toBe('hate');
     expect(seriousCategory(filterText('you k i k e').hits)).toBe('hate');
@@ -93,6 +100,27 @@ describe('filterText', () => {
     ]) {
       expect(filterText(text), text).toMatchObject({ flagged: false, hits: [] });
     }
+  });
+
+  it('leaves everyday words of every language alone, also where they look like a listed one', () => {
+    for (const text of [
+      'keriyek nan', 'min kir, wê kir', 'Kerîm', 'Kalbûn', // Kurmancî
+      'sık sık geliyorum', 'kalbimde', 'askeri', 'çay şekerinin rengi', // Turkish
+      'mieux qu’un livre', "plus qu'un mot", 'chacun trouve', // French
+      'de suiker is op', 'een markering', // Dutch
+      'das Brot ist sehr dick', 'die Bäckerin', 'das Kalb', // German
+      'finish it', 'a bit cheaper', 'nice pic', // English
+    ]) {
+      expect(filterText(text), text).toMatchObject({ masked: text, flagged: false, hits: [] });
+    }
+  });
+
+  it('still knows the listed word from the everyday one beside it', () => {
+    expect(seriousCategory(filterText('sik').hits)).toBe('sexual');
+    expect(seriousCategory(filterText('kîr').hits)).toBe('sexual');
+    expect(seriousCategory(filterText('dein dick pic').hits)).toBe('sexual');
+    expect(filterText('sen bir piçsin, piç!').flagged).toBe(true);
+    expect(filterText('fuckyou').hits).toEqual(['fuck']);
   });
 
   it('does not false-positive on innocent words', () => {

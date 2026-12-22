@@ -13,16 +13,18 @@ const SWEARING: Record<string, string[]> = {
   ku: ['qûn', 'gû'],
   ckb: ['قوون', 'گوو'],
   tr: ['piç', 'amk'],
-  ar: ['kalb', 'عرص'],
+  ar: ['عرص'],
+  fa: ['حرامزاده', 'حرومزاده', 'بی‌ناموس', 'پدرسگ', 'دیوث'],
 };
 
 /** Sexual words: in a private message or letter these, or a flag on something sent to a minor, go before a moderator. */
 const SEXUAL: Record<string, string[]> = {
   en: ['cunt', 'dick'],
-  ku: ['kerî'],
+  ku: ['kîr', 'quz'],
   ckb: ['قەحبە'],
   tr: ['sik', 'orospu'],
   ar: ['sharmuta', 'ayr', 'شرموطة', 'قحبة', 'منيوك', 'كس', 'زب'],
+  fa: ['جنده', 'مادرجنده', 'کیر', 'کسکش'],
 };
 
 /**
@@ -91,15 +93,28 @@ const HATE_EXACT = folded(HATE_WORDS);
 const HATE_INSIDE = folded(HATE_STEMS);
 const HATE_RUNS = HATE_PHRASES.map((p) => folded(p.split(' ')));
 
+/**
+ * Everyday words that fold to a listed one, by the spelling that tells them apart: the Kurdish verb "kir", the Turkish
+ * "sık" (often), the English "pic", the French "qu'un", and the Persian کس (someone; الکس is the name Alex).
+ */
+const EVERYDAY = new Map<string, RegExp>([
+  [normalize('kîr'), /^[^îÎ]*$/],
+  [normalize('sik'), /[ıI]/],
+  [normalize('piç'), /^[^çÇ]*$/],
+  [normalize('qûn'), /qu['’]un/i],
+  [normalize('كس'), /ک/],
+]);
+/** The German adjective "dick" (thick) after the words it follows in a sentence. */
+const GERMAN_THICK = /(?:^|\s)(?:sehr|zu|nicht|ganz|ziemlich|richtig|ist|bin|bist|sind|war|wird)\s+$/i;
+
 /** Every listed word or stem, as the list folds it. */
 const LISTED = new Set([...SWEAR_WORDS, ...SEXUAL_WORDS, ...HATE_EXACT, ...HATE_INSIDE]);
 const SERIOUS_OF = new Map<string, 'sexual' | 'hate'>([
   ...SEXUAL_WORDS.map((w) => [w, 'sexual'] as const),
   ...[...HATE_EXACT, ...HATE_INSIDE, ...HATE_RUNS.map((r) => r.join(' '))].map((w) => [w, 'hate'] as const),
 ]);
-/** Longer Latin-script swearing is also found inside run-together text, for flagging; Arabic script and slurs are not. */
-const SUBSTRING_MIN = 4;
-const SUBSTRING_WORDS = [...SWEAR_WORDS, ...SEXUAL_WORDS].filter((w) => w.length >= SUBSTRING_MIN && /^[a-z0-9]+$/.test(w));
+/** Listed words no ordinary word contains, so they are also found run together with others ("fuckyou"), for flagging. */
+const INSIDE_WORDS = ['fuck', 'shit', 'bitch', 'asshole', 'bastard', 'cunt', 'orospu', 'sharmuta'];
 
 /** A folded Arabic-script word with "و" (and) and "ال" (the) taken off its front, as those join the word they go with. */
 function withoutPrefixes(n: string): string[] {
@@ -111,13 +126,12 @@ function withoutPrefixes(n: string): string[] {
   return forms;
 }
 
-/** The listed word a folded token is, as the list folds it, or null. */
-function listedFolded(n: string): string | null {
+/** The listed word a written token is, as the list folds it, or null. */
+function listedWord(written: string): string | null {
+  const n = normalize(written);
   if (!n) return null;
   for (const form of withoutPrefixes(n)) {
-    if (LISTED.has(form)) return form;
-    const c = collapse(form);
-    if (LISTED.has(c)) return c;
+    for (const word of [form, collapse(form)]) if (LISTED.has(word)) return EVERYDAY.get(word)?.test(written) ? null : word;
   }
   for (const stem of HATE_INSIDE) if (n.includes(stem) || collapse(n).includes(stem)) return stem;
   return null;
@@ -136,14 +150,15 @@ export function filterText(text: string): FilterResult {
   const hit = (word: string) => {
     if (!hits.includes(word)) hits.push(word);
   };
-  const masked = text.replace(/\S+/g, (token) => {
-    const word = listedFolded(normalize(token));
-    if (!word) return token;
+  const masked = text.replace(/\S+/g, (token, at: number) => {
+    const word = listedWord(token);
+    if (!word || (word === 'dick' && GERMAN_THICK.test(text.slice(0, at)))) return token;
     hit(word);
     return '*'.repeat(Math.max(3, token.length));
   });
 
-  const words = text.split(/\s+/).map(normalize).filter((w) => w.length > 0);
+  const written = text.split(/\s+/).filter((w) => normalize(w).length > 0);
+  const words = written.map(normalize);
   // a slur spread over words, and any listed word spelled out a letter at a time ("k i k e")
   for (const run of HATE_RUNS) {
     for (let i = 0; i + run.length <= words.length; i++) {
@@ -154,16 +169,15 @@ export function filterText(text: string): FilterResult {
     let j = i;
     while (j < words.length && Array.from(words[j]!).length === 1) j++;
     if (j - i >= 3) {
-      const word = listedFolded(words.slice(i, j).join(''));
+      const word = listedWord(written.slice(i, j).join(''));
       if (word) hit(word);
     }
     i = Math.max(j, i + 1);
   }
 
-  // swearing run together with other words, for flagging even when it cannot be cleanly masked
+  // looked for within each word: across spaces, "finish it" and "a bit cheaper" would match
   if (hits.length === 0) {
-    const whole = collapse(normalize(text));
-    const found = SUBSTRING_WORDS.find((w) => whole.includes(w));
+    const found = INSIDE_WORDS.find((inside) => words.some((w) => w.includes(inside) || collapse(w).includes(collapse(inside))));
     if (found) hit(found);
   }
   return { masked, flagged: hits.length > 0, hits };
