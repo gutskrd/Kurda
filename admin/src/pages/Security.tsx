@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { PERMISSION_GROUPS, PERMISSIONS } from '@kurda/shared';
 import { api, ApiError, setToken } from '../api';
 import { useAuth } from '../auth';
 import { go } from '../nav';
@@ -7,19 +8,6 @@ import { createPasskey, passkeyName, passkeysSupported, PasskeyProblem } from '.
 import { copyRecoveryCodes, saveRecoveryCodes } from '../recoveryCodes';
 import { useSession } from '../session';
 import { ActionMenu, Badge, Banner, Button, Checkbox, Dialog, ErrorState, Icon, Loading, PageHeader, Section, Time, errorLine, useDialogs, useLoad, useToast } from '../ui';
-
-const CAPABILITY: Record<string, string> = {
-  'content.edit': 'Write and edit lessons',
-  'content.publish': 'Publish lessons',
-  'users.view': 'Look people up',
-  'users.moderate': 'Warn, mute and ban people',
-  'economy.view': 'See the economy',
-  'economy.adjust': 'Change wallets and items',
-  'fraud.review': 'Decide held purchases',
-  'events.manage': 'Run live events',
-  'admins.manage': 'Manage admins',
-  'moderation.act': 'Work the moderation queue',
-};
 
 /** The most passkeys one account may hold (api/src/admin/passkeys.ts). */
 const MAX_PASSKEYS = 10;
@@ -354,15 +342,24 @@ export function Security({ route }: { route?: Route }): React.JSX.Element {
         <div className="badges">
           {roles.length ? roles.map((r) => <Badge key={r}>{ROLE_NAME[r] ?? r}</Badge>) : <span className="subtle">None</span>}
         </div>
-        {session.capabilities.length > 0 && (
-          <>
-            <h3 className="drawer-sub">What they let you do</h3>
-            <ul className="plain-list">
-              {session.capabilities.map((c) => (
-                <li key={c}>{CAPABILITY[c] ?? c}</li>
-              ))}
-            </ul>
-          </>
+        {session.owner ? (
+          <p className="section-text">You are the owner: you hold every permission and decide what the rest of the team may do.</p>
+        ) : (
+          session.permissions.length > 0 && (
+            <>
+              <h3 className="drawer-sub">What you may do</h3>
+              <ul className="plain-list">
+                {PERMISSION_GROUPS.map((g) => {
+                  const here = PERMISSIONS.filter((p) => p.group === g.key && session.permissions.includes(p.key));
+                  return here.length ? (
+                    <li key={g.key}>
+                      <strong>{g.label}:</strong> {here.map((p) => p.label).join(', ')}
+                    </li>
+                  ) : null;
+                })}
+              </ul>
+            </>
+          )
         )}
         <h3 className="drawer-sub">The pages you can open</h3>
         <ul className="plain-list">
@@ -375,7 +372,7 @@ export function Security({ route }: { route?: Route }): React.JSX.Element {
             ) : null;
           })}
         </ul>
-        <p className="note">Roles are given on the server, by whoever runs Hevalo; the panel cannot change them.</p>
+        {!session.owner && <p className="note">The owner decides what each member of the team may do; ask them if you need more.</p>}
       </Section>
 
       {newCodes && <NewCodes codes={newCodes} onDone={() => setNewCodes(null)} />}

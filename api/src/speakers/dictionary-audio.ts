@@ -70,9 +70,9 @@ interface Row {
 
 type Guard = (req: FastifyRequest, reply: FastifyReply) => Promise<void>;
 
-export function registerDictionaryAudioList(server: FastifyInstance, canRecord: Guard): void {
+export function registerDictionaryAudioList(server: FastifyInstance, canRead: Guard): void {
   const app = zodRoutes(server);
-  app.get('/admin/dictionary/audio', { schema: { querystring: listQuery }, preHandler: canRecord }, async (req) => {
+  app.get('/admin/dictionary/audio', { schema: { querystring: listQuery }, preHandler: canRead }, async (req) => {
     const { speaker, lipsync, q, cursor, limit } = req.query;
     const params: unknown[] = [];
     const conds: string[] = [];

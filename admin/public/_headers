@@ -42,6 +42,13 @@
 # server asks for its token, and the check runs as that host's script inside
 # that host's frame. Nothing else on the page comes from outside.
 #
+# require-trusted-types-for makes every sink that turns text into code or
+# markup take a Trusted Type instead of a string (src/trusted-types.ts). The
+# default policy passes markup only as a plain drawing from the shared art
+# builders or when the human check's script writes it, script addresses only
+# from this origin and the human check's host, and script text never. Policy
+# names stay open so the human check's script can make its own if it needs one.
+#
 # X-Robots-Tag keeps the console out of every search engine's index, so its
 # address is not something anyone finds by searching.
 #
@@ -51,7 +58,7 @@
 # pronunciation is kept: those are only ever played (media-src) or shown
 # (img-src), which needs neither a connect-src entry nor CORS on their side.
 /*
-  Content-Security-Policy: default-src 'none'; script-src 'self' https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://hevalo.app https://*.hevalo.app; font-src 'self'; media-src 'self' blob: https:; connect-src 'self' https://kurda-api.onrender.com; frame-src https://challenges.cloudflare.com; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; object-src 'none'; manifest-src 'self'; worker-src 'self'; upgrade-insecure-requests
+  Content-Security-Policy: default-src 'none'; script-src 'self' https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://hevalo.app https://*.hevalo.app; font-src 'self'; media-src 'self' blob: https:; connect-src 'self' https://kurda-api.onrender.com; frame-src https://challenges.cloudflare.com; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; object-src 'none'; manifest-src 'self'; worker-src 'self'; require-trusted-types-for 'script'; upgrade-insecure-requests
   X-Frame-Options: DENY
   X-Content-Type-Options: nosniff
   Referrer-Policy: no-referrer

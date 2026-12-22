@@ -2,8 +2,9 @@ import type { FastifyInstance } from 'fastify';
 import { zodRoutes } from '../plugins/zod-provider.js';
 import { z } from 'zod';
 import { isArtSlot } from '@kurda/shared';
-import { requireAuth, requireRoles } from '../plugins/auth.js';
+import { requireAuth } from '../plugins/auth.js';
 import type { ArtOverrideService } from './overrides.js';
+import { requirePermission } from '../admin/permissions.js';
 
 const slotParam = z.object({ slot: z.string().min(3).max(120).refine(isArtSlot, 'no such picture') });
 const setBody = z.object({ assetKey: z.string().min(1).max(200), note: z.string().trim().max(300).optional() });
@@ -17,7 +18,7 @@ export function registerArtRoutes(server: FastifyInstance, art: ArtOverrideServi
   const app = zodRoutes(server);
   app.get('/art/overrides', { config: { skipValidation: true } }, async () => art.published());
 
-  const staff = [requireAuth, requireRoles('admin', 'superadmin')];
+  const staff = [requireAuth, requirePermission('shop.manage')];
 
   app.get('/admin/art', { config: { skipValidation: true }, preHandler: staff }, async () => ({ overrides: await art.list() }));
 

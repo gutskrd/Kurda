@@ -64,7 +64,6 @@ import {
   lastLetterAvailability,
 } from '@kurda/shared';
 import { requireAuth } from '../plugins/auth.js';
-import { requireCapability } from '../admin/routes.js';
 import { pageQuery } from '../http/query.js';
 import { XpService } from '../xp/service.js';
 import { StreakService } from '../streaks/service.js';
@@ -89,6 +88,7 @@ import { registerLoreRoutes } from '../lore/routes.js';
 import { registerWhoAmICouchRoutes } from './who-am-i.js';
 import { registerGameWordRoutes } from './word-cards.js';
 import { registerCouchRoutes } from './couch.js';
+import { requirePermission } from '../admin/permissions.js';
 
 const absentIfEmpty = (v: unknown): unknown => (v === '' ? undefined : v);
 const dialectQuery = z.object({ dialect: z.enum(GAME_DIALECTS) });
@@ -278,8 +278,8 @@ export function registerLearnGameRoutes(server: FastifyInstance, deps: LearnGame
     async (req) => solo.finish(req.params.id, req.user!.id),
   );
 
-  const canEdit = [requireAuth, requireCapability('content.edit')];
-  const canPublish = [requireAuth, requireCapability('content.publish')];
+  const canEdit = [requireAuth, requirePermission('content.edit')];
+  const canPublish = [requireAuth, requirePermission('content.publish')];
 
   app.get('/admin/game-content', { schema: { querystring: listQuery }, preHandler: canEdit }, async (req) => {
     const q = req.query;

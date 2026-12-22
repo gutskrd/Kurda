@@ -2,11 +2,12 @@ import type { FastifyInstance } from 'fastify';
 import { zodRoutes } from '../plugins/zod-provider.js';
 import { z } from 'zod';
 import { lowerUuid } from '../http/ids.js';
-import { requireAccount, requireRoles } from '../plugins/auth.js';
+import { requireAccount } from '../plugins/auth.js';
 import { AppError } from '../plugins/errors.js';
 import { requireParental } from '../parental/supervision.js';
 import type { TournamentService } from './service.js';
 import { MAX_CAPACITY, MIN_CAPACITY } from './service.js';
+import { requirePermission } from '../admin/permissions.js';
 
 const createBody = z.object({
   name: z.string().min(1).max(80),
@@ -24,7 +25,7 @@ export function registerTournamentRoutes(server: FastifyInstance, tournaments: T
   /** Admin: schedule a tournament. A Zêr prize mints Zêr, so only a superadmin sets one, as only one changes a balance. */
   app.post(
     '/tournaments',
-    { schema: { body: createBody }, preHandler: requireRoles('admin') },
+    { schema: { body: createBody }, preHandler: requirePermission('events.manage') },
     async (req) => {
       const body = req.body;
       if ((body.rewardZer ?? 0) > 0 && !req.user!.roles.includes('superadmin')) {
@@ -64,7 +65,7 @@ export function registerTournamentRoutes(server: FastifyInstance, tournaments: T
   /** Admin: seed + generate the bracket (fewer than two entrants → cancelled). */
   app.post(
     '/tournaments/:id/start',
-    { schema: { params: idParam }, config: { skipValidation: true }, preHandler: requireRoles('admin') },
+    { schema: { params: idParam }, config: { skipValidation: true }, preHandler: requirePermission('events.manage') },
     async (req) => {
       await tournaments.start(req.params.id);
       return tournaments.bracket(req.params.id);
@@ -87,7 +88,7 @@ export function registerTournamentRoutes(server: FastifyInstance, tournaments: T
     '/tournaments/:id/matches/:matchId/result',
     {
       schema: { params: matchParam, body: z.object({ winnerId: lowerUuid() }) },
-      preHandler: requireRoles('admin'),
+      preHandler: requirePermission('events.manage'),
     },
     async (req) => {
       const { id, matchId } = req.params;

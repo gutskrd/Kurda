@@ -2,9 +2,9 @@ import type { FastifyInstance } from 'fastify';
 import { zodRoutes } from '../plugins/zod-provider.js';
 import { z } from 'zod';
 import { AppError } from '../plugins/errors.js';
-import { requireRoles } from '../plugins/auth.js';
 import type { LeaderboardService } from './service.js';
 import { isBoardScope, isBoardType } from './rank.js';
+import { requirePermission } from '../admin/permissions.js';
 
 /**
  * Leaderboards: one page of a board plus the caller's own rank. `:type` is `weekly_xp`, `all_time_xp` or `zer`
@@ -39,7 +39,7 @@ export function registerLeaderboardRoutes(server: FastifyInstance, boards: Leade
    */
   app.post(
     '/admin/leaderboards/rebuild',
-    { config: { skipValidation: true }, preHandler: requireRoles('admin') },
+    { config: { skipValidation: true }, preHandler: requirePermission('system.view') },
     async () => ({
       weekly_xp: await boards.rebuild('weekly_xp'),
       all_time_xp: await boards.rebuild('all_time_xp'),

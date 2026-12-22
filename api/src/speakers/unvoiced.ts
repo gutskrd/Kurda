@@ -27,10 +27,10 @@ interface Row {
 
 const SAY = new Map(ALPHABET_CLIPS.map((c) => [c.key, c.say]));
 
-export function registerUnvoicedList(app: FastifyInstance, canRecord: preHandlerHookHandler): void {
+export function registerUnvoicedList(app: FastifyInstance, canRead: preHandlerHookHandler): void {
   app.get(
     '/admin/audio/unvoiced',
-    { config: { rateLimit: { max: 60, windowMs: 60_000 } }, preHandler: canRecord },
+    { config: { rateLimit: { max: 60, windowMs: 60_000 } }, preHandler: canRead },
     async (): Promise<UnvoicedRecordings> => {
       const { rows } = await app.db.query<Row>(
         `SELECT r.kind, r.key, r.text, r.url, r.duration_ms, r.updated_at, r.who, u.username

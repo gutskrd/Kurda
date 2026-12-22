@@ -3,13 +3,13 @@ import { zodRoutes } from '../plugins/zod-provider.js';
 import { z } from 'zod';
 import { lowerUuid } from '../http/ids.js';
 import { PICTURE_CASE_VIEWS, PICTURE_REVIEW_NOTE_MAX, REPORT_CATEGORY_KEYS } from '@kurda/shared';
-import { requireCapability } from '../admin/routes.js';
 import { AuditService } from '../admin/audit-service.js';
 import type { MessageAccessService } from '../message-access/service.js';
 import { requireAccount, requireAuth } from '../plugins/auth.js';
 import type { CasesService } from './cases-service.js';
 import type { StoredPicture } from './picture-release.js';
 import type { PictureReviewService } from './pictures-service.js';
+import { requirePermission } from '../admin/permissions.js';
 
 const idParam = z.object({ id: lowerUuid() });
 const note = z.string().trim().max(1000).optional();
@@ -45,7 +45,7 @@ export function registerPictureRoutes(
 ): void {
   const app = zodRoutes(server);
   const { pictures, cases, access } = deps;
-  const guard = [requireAuth, requireCapability('moderation.act')];
+  const guard = [requireAuth, requirePermission('moderation.act')];
   const audit = new AuditService(app.db);
   const audited = (adminId: string, action: string, caseId: string, requestId: string, after?: unknown) =>
     audit

@@ -14,11 +14,8 @@ import {
   storyAudioSentences,
   storyParagraphs,
 } from '@kurda/shared';
-import { ALPHABET_AUDIO_ROLES } from '../alphabet/routes.js';
-import { LESSON_AUDIO_ROLES } from '../lessonaudio/routes.js';
 import { ROAD_VOICE_LINES_MAX, checkRoad, loadRoadPlan } from '../content/road-check.js';
 import { ROAD_DIR, readRoadFiles } from '../content/road-seed.js';
-import { STUDIO_ROLES, recordsOwnVoicesOnly } from './access.js';
 import {
   NARRATOR,
   buildScript,
@@ -494,17 +491,6 @@ describe('the Kurmanji Path in the script', () => {
       expect(counts.get(who)!).toBeLessThanOrEqual(ROAD_VOICE_LINES_MAX[who]);
     }
     expect(raw.units.every((u) => u.recorder === 'hamo')).toBe(true);
-  });
-});
-
-describe('who records from the people page', () => {
-  it('keeps the studio’s recording roles, and narrows only a voice actor with none of them', () => {
-    expect([...STUDIO_ROLES].sort()).toEqual([...ALPHABET_AUDIO_ROLES].sort());
-    expect([...STUDIO_ROLES].sort()).toEqual([...LESSON_AUDIO_ROLES].sort());
-    expect(recordsOwnVoicesOnly(['voice_actor'])).toBe(true);
-    expect(recordsOwnVoicesOnly(['voice_actor', 'content_editor'])).toBe(false);
-    expect(recordsOwnVoicesOnly(['superadmin'])).toBe(false);
-    expect(recordsOwnVoicesOnly([])).toBe(false);
   });
 });
 

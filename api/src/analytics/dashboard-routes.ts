@@ -1,9 +1,9 @@
 import type { FastifyInstance } from 'fastify';
 import { zodRoutes } from '../plugins/zod-provider.js';
 import { z } from 'zod';
-import { requireRoles } from '../plugins/auth.js';
 import { daysBefore } from './dashboards.js';
 import type { DashboardService } from './dashboard-service.js';
+import { requirePermission } from '../admin/permissions.js';
 
 // a real calendar day, not just its shape: Postgres refuses 2026-13-45 with an error
 const DAY = z.iso.date();
@@ -23,7 +23,7 @@ export function registerDashboardRoutes(server: FastifyInstance, dashboards: Das
   const app = zodRoutes(server);
   app.get(
     '/admin/analytics/activity',
-    { schema: { querystring: rangeQuery }, preHandler: requireRoles('admin') },
+    { schema: { querystring: rangeQuery }, preHandler: requirePermission('analytics.view') },
     async (req) => {
       const { from, to } = range(req.query);
       return { from, to, points: await dashboards.activity(from, to) };
@@ -32,7 +32,7 @@ export function registerDashboardRoutes(server: FastifyInstance, dashboards: Das
 
   app.get(
     '/admin/analytics/retention',
-    { schema: { querystring: rangeQuery }, preHandler: requireRoles('admin') },
+    { schema: { querystring: rangeQuery }, preHandler: requirePermission('analytics.view') },
     async (req) => {
       const { from, to } = range(req.query);
       return { from, to, cohorts: await dashboards.retention(from, to) };
@@ -41,7 +41,7 @@ export function registerDashboardRoutes(server: FastifyInstance, dashboards: Das
 
   app.get(
     '/admin/analytics/learning',
-    { schema: { querystring: rangeQuery }, preHandler: requireRoles('admin') },
+    { schema: { querystring: rangeQuery }, preHandler: requirePermission('analytics.view') },
     async (req) => {
       const { from, to } = range(req.query);
       return { from, to, ...(await dashboards.learning(from, to)) };
@@ -50,7 +50,7 @@ export function registerDashboardRoutes(server: FastifyInstance, dashboards: Das
 
   app.get(
     '/admin/analytics/funnel',
-    { schema: { querystring: rangeQuery.extend({ name: z.enum(['onboarding', 'lesson']) }) }, preHandler: requireRoles('admin') },
+    { schema: { querystring: rangeQuery.extend({ name: z.enum(['onboarding', 'lesson']) }) }, preHandler: requirePermission('analytics.view') },
     async (req) => {
       const q = req.query;
       const { from, to } = range(q);
@@ -60,7 +60,7 @@ export function registerDashboardRoutes(server: FastifyInstance, dashboards: Das
 
   app.get(
     '/admin/analytics/plus',
-    { schema: { querystring: rangeQuery }, preHandler: requireRoles('admin') },
+    { schema: { querystring: rangeQuery }, preHandler: requirePermission('analytics.view') },
     async (req) => {
       const { from, to } = range(req.query);
       return { from, to, rows: await dashboards.plus(from, to) };
@@ -73,7 +73,7 @@ export function registerDashboardRoutes(server: FastifyInstance, dashboards: Das
     {
       schema: { querystring: z.object({ day: DAY.optional() }) },
       config: { skipValidation: true },
-      preHandler: requireRoles('admin'),
+      preHandler: requirePermission('analytics.view'),
     },
     async (req) => {
       const day = req.query.day;

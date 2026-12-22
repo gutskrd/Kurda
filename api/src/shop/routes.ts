@@ -3,7 +3,7 @@ import { zodRoutes } from '../plugins/zod-provider.js';
 import { z } from 'zod';
 import { gewherPriceOf } from '@kurda/shared';
 import { lowerUuid } from '../http/ids.js';
-import { requireAccount, requireAuth, requireRoles } from '../plugins/auth.js';
+import { requireAccount, requireAuth } from '../plugins/auth.js';
 import { requireBirthMonth } from '../users/age.js';
 import { cosmeticAssetUrl } from '../cosmetics/access.js';
 import { AppError } from '../plugins/errors.js';
@@ -12,6 +12,7 @@ import type { ShopService } from './service.js';
 import type { RefreshedNotices } from './refreshed.js';
 import type { GiftService, SkipReason } from '../gifts/service.js';
 import { parentalAllows } from '../parental/supervision.js';
+import { requirePermission } from '../admin/permissions.js';
 
 const itemBody = z.object({
   sku: z.string().min(1).max(80),
@@ -81,7 +82,7 @@ export function registerShopRoutes(
    */
   app.post(
     '/shop/items',
-    { schema: { body: itemBody }, preHandler: requireRoles('admin', 'superadmin') },
+    { schema: { body: itemBody }, preHandler: requirePermission('shop.manage') },
     async (req) => {
       const body = req.body;
       if (body.price >= SENSITIVE_PRICE) {
@@ -104,7 +105,7 @@ export function registerShopRoutes(
     '/shop/items/:sku/stock',
     {
       schema: { params: z.object({ sku: z.string().max(80) }), body: z.object({ inStock: z.boolean() }) },
-      preHandler: requireRoles('admin', 'superadmin'),
+      preHandler: requirePermission('shop.manage'),
     },
     async (req) => {
       const { sku } = req.params;
@@ -124,7 +125,7 @@ export function registerShopRoutes(
     '/admin/shop/items',
     {
       schema: { querystring: z.object({ retired: z.enum(['include', 'exclude']).optional() }) },
-      preHandler: requireRoles('admin', 'superadmin'),
+      preHandler: requirePermission('shop.manage'),
     },
     async (req) => {
       const { retired } = req.query;

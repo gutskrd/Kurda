@@ -12,9 +12,10 @@ import {
   APP_LOCALE_CODES,
   APP_PLATFORMS,
 } from '@kurda/shared';
-import { requireAuth, requireRoles } from '../plugins/auth.js';
+import { requireAuth } from '../plugins/auth.js';
 import { AppError } from '../plugins/errors.js';
 import { cleanFeedbackText, type FeedbackService } from './service.js';
+import { requirePermission } from '../admin/permissions.js';
 
 /** The rating box, Send feedback, the store prompt's bookkeeping and the admin's feedback inbox. */
 
@@ -89,12 +90,9 @@ const patchBody = z
   })
   .refine((b) => b.status !== undefined || b.adminNote !== undefined, { message: 'nothing to change' });
 
-/** Who reads the feedback: moderators, superadmins, support, and the legacy admin role. */
-export const FEEDBACK_READERS = ['moderator', 'superadmin', 'admin', 'support'] as const;
-
 export function registerFeedbackRoutes(server: FastifyInstance, feedback: FeedbackService): void {
   const app = zodRoutes(server);
-  const readers = [requireAuth, requireRoles(...FEEDBACK_READERS)];
+  const readers = [requireAuth, requirePermission('feedback.read')];
 
   /** Whether the box is due, and whether this phone may ask for a store review now. */
   app.get(

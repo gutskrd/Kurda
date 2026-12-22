@@ -13,6 +13,7 @@ import {
   type LeagueTier,
   type RankTier,
 } from '@kurda/shared';
+import { drawing } from '../trusted-types';
 import { Badge, Time } from '../ui';
 import { leagueTierName, runState, type LeagueRunStatus } from '../progress';
 
@@ -24,7 +25,7 @@ function useArtId(): string {
 }
 
 /**
- * One drawing, inline. The SVG comes from the shared builders, never from user input, so it is safe as markup. With a
+ * One drawing, inline, from the shared builders; the art policy refuses anything but a plain drawing. With a
  * label it is an image of that name; without one it is decoration.
  */
 function Art({ svg, label, className }: { svg: string; label?: string; className?: string }): React.JSX.Element {
@@ -34,7 +35,7 @@ function Art({ svg, label, className }: { svg: string; label?: string; className
       role={label ? 'img' : undefined}
       aria-label={label}
       aria-hidden={label ? undefined : true}
-      dangerouslySetInnerHTML={{ __html: svg }}
+      dangerouslySetInnerHTML={drawing(svg)}
     />
   );
 }

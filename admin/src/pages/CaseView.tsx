@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { CaseDetail, DecisionTarget } from '@kurda/shared';
 import { api } from '../api';
 import { useAuth } from '../auth';
+import { holds } from '../navigation';
 import { useSession } from '../session';
 import { go } from '../nav';
 import {
@@ -42,7 +43,7 @@ export function CaseView({ caseId }: { caseId: string }): React.JSX.Element {
   const loaded = useLoad(() => api<CaseDetail>(`/admin/moderation/cases/${caseId}`), [caseId]);
   const detail = loaded.data;
   const { me } = useAuth();
-  const superadmin = useSession().staffRoles.includes('superadmin');
+  const mayHold = holds(useSession(), 'moderation.hold');
   const toast = useToast();
   const wide = useMediaQuery(SIDE_BY_SIDE);
   const [sheet, setSheet] = useState(false);
@@ -303,7 +304,7 @@ export function CaseView({ caseId }: { caseId: string }): React.JSX.Element {
             />
             <CaseSanctions sanctions={detail.sanctions} nameOf={nameOfUser} onChanged={() => void loaded.reload()} />
             <Escalations escalations={detail.escalations} onChanged={() => void loaded.reload()} />
-            <LegalHold caseId={c.id} held={!!c.legalHold} canSet={superadmin} onChanged={() => void loaded.reload()} />
+            <LegalHold caseId={c.id} held={!!c.legalHold} canSet={mayHold} onChanged={() => void loaded.reload()} />
             <Notes
               caseId={c.id}
               notes={detail.notes}

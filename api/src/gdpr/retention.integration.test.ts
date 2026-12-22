@@ -1,6 +1,7 @@
 /** The daily retention sweeps: what each deletes once its time has passed, and what it keeps. */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import pg from 'pg';
+import { checkAuditChain } from '../admin/audit-chain.js';
 import { FakeStorage } from '../test/fake-storage.js';
 import { storeTransactionClosed } from '../iap/locks.js';
 import { EXPORT_KEPT_DAYS, GdprService } from './service.js';
@@ -46,39 +47,77 @@ describe.skipIf(!DATABASE_URL)('retention sweeps (integration)', () => {
     await pool.end();
   });
 
-  it('deletes the staff audit trail and the Access log two years on, while both still refuse any younger change', async () => {
-    const audit = async (at: string) =>
-      (
-        await pool.query<{ id: string }>(
+  /** A trail of its own to sweep, inside a transaction that is rolled back, so the shared one keeps its chain. */
+  async function withOwnTrail(work: (db: pg.PoolClient, audit: (at: string) => Promise<string>) => Promise<void>): Promise<void> {
+    const db = await pool.connect();
+    try {
+      await db.query('BEGIN');
+      await db.query(`SET LOCAL session_replication_role = 'replica'`);
+      await db.query(`DELETE FROM admin_audit_log`);
+      await db.query(`SET LOCAL session_replication_role = 'origin'`);
+      await work(db, async (at) => {
+        const { rows } = await db.query<{ id: string }>(
           `INSERT INTO admin_audit_log (admin_id, action, target_id, created_at) VALUES ($1, 'test.retention', $2, ${at}) RETURNING id`,
           [userId, `keep-${suffix}`],
-        )
-      ).rows[0]!.id;
+        );
+        return rows[0]!.id;
+      });
+    } finally {
+      await db.query('ROLLBACK');
+      db.release();
+    }
+  }
+
+  /** A statement the table must refuse, with the transaction still usable after it. */
+  async function refused(db: pg.PoolClient, sql: string, params: unknown[]): Promise<void> {
+    await db.query('SAVEPOINT attempt');
+    await expect(db.query(sql, params)).rejects.toThrow(/append-only/);
+    await db.query('ROLLBACK TO SAVEPOINT attempt');
+  }
+
+  it('deletes the staff audit trail two years on, while it still refuses any younger change', async () => {
+    await withOwnTrail(async (db, audit) => {
+      await audit(ago(STAFF_RECORDS_KEPT_YEARS, 5));
+      const old = await audit(ago(STAFF_RECORDS_KEPT_YEARS, 1));
+      const young = await audit(ago(STAFF_RECORDS_KEPT_YEARS, -1));
+      // an old row may go, but never be changed
+      await refused(db, `UPDATE admin_audit_log SET reason = 'changed' WHERE id = $1`, [old]);
+
+      expect(await forgetOldAuditTrail(db)).toBe(2);
+      const left = await db.query<{ id: string }>(`SELECT id FROM admin_audit_log`);
+      expect(left.rows.map((r) => r.id)).toEqual([young]);
+      expect((await checkAuditChain(db)).intact).toBe(true);
+      await refused(db, `DELETE FROM admin_audit_log WHERE id = $1`, [young]);
+      await refused(db, `UPDATE admin_audit_log SET reason = 'changed' WHERE id = $1`, [young]);
+    });
+  });
+
+  it('trims the staff audit trail only from its front, so a row out of step in time never leaves a gap', async () => {
+    await withOwnTrail(async (db, audit) => {
+      await audit(ago(STAFF_RECORDS_KEPT_YEARS, 3));
+      const young = await audit(ago(STAFF_RECORDS_KEPT_YEARS, -1));
+      const late = await audit(ago(STAFF_RECORDS_KEPT_YEARS, 1));
+      expect(await forgetOldAuditTrail(db)).toBe(1);
+      const left = await db.query<{ id: string }>(`SELECT id FROM admin_audit_log ORDER BY chain_seq`);
+      expect(left.rows.map((r) => r.id)).toEqual([young, late]);
+      expect((await checkAuditChain(db)).intact).toBe(true);
+    });
+  });
+
+  it('deletes the Access log two years on, while it still refuses any younger change', async () => {
     const access = async (at: string) =>
       (
         await pool.query<{ id: string }>(`INSERT INTO message_access_log (at, kind, staff_id, basis) VALUES (${at}, 'listed', $1, 'report') RETURNING id`, [
           userId,
         ])
       ).rows[0]!.id;
-    const oldAudit = await audit(ago(STAFF_RECORDS_KEPT_YEARS, 1));
-    const youngAudit = await audit(ago(STAFF_RECORDS_KEPT_YEARS, -1));
-    const oldAccess = await access(ago(STAFF_RECORDS_KEPT_YEARS, 1));
-    const youngAccess = await access(ago(STAFF_RECORDS_KEPT_YEARS, -1));
-
-    expect(await forgetOldAuditTrail(pool)).toBeGreaterThanOrEqual(1);
+    const old = await access(ago(STAFF_RECORDS_KEPT_YEARS, 1));
+    const young = await access(ago(STAFF_RECORDS_KEPT_YEARS, -1));
     expect(await forgetOldAccessLog(pool)).toBeGreaterThanOrEqual(1);
-    const audits = await pool.query<{ id: string }>(`SELECT id FROM admin_audit_log WHERE id = ANY($1::uuid[])`, [[oldAudit, youngAudit]]);
-    expect(audits.rows.map((r) => r.id)).toEqual([youngAudit]);
-    const reads = await pool.query<{ id: string }>(`SELECT id FROM message_access_log WHERE id = ANY($1::uuid[])`, [[oldAccess, youngAccess]]);
-    expect(reads.rows.map((r) => r.id)).toEqual([youngAccess]);
-
-    await expect(pool.query(`DELETE FROM admin_audit_log WHERE id = $1`, [youngAudit])).rejects.toThrow(/append-only/);
-    await expect(pool.query(`UPDATE admin_audit_log SET reason = 'changed' WHERE id = $1`, [youngAudit])).rejects.toThrow(/append-only/);
-    await expect(pool.query(`DELETE FROM message_access_log WHERE id = $1`, [youngAccess])).rejects.toThrow(/append-only/);
-    await expect(pool.query(`UPDATE message_access_log SET messages = 1 WHERE id = $1`, [youngAccess])).rejects.toThrow(/append-only/);
-    // an old row may go, but never be changed
-    const older = await audit(ago(STAFF_RECORDS_KEPT_YEARS, 5));
-    await expect(pool.query(`UPDATE admin_audit_log SET reason = 'changed' WHERE id = $1`, [older])).rejects.toThrow(/append-only/);
+    const left = await pool.query<{ id: string }>(`SELECT id FROM message_access_log WHERE id = ANY($1::uuid[])`, [[old, young]]);
+    expect(left.rows.map((r) => r.id)).toEqual([young]);
+    await expect(pool.query(`DELETE FROM message_access_log WHERE id = $1`, [young])).rejects.toThrow(/append-only/);
+    await expect(pool.query(`UPDATE message_access_log SET messages = 1 WHERE id = $1`, [young])).rejects.toThrow(/append-only/);
   });
 
   it('deletes support mail two years after it arrived, with its replies, and keeps younger mail', async () => {

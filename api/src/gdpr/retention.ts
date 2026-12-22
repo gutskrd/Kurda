@@ -109,9 +109,22 @@ export function forgetReleasedUsernames(db: Pick<pg.Pool, 'query'>): Promise<num
   return deleteInBatches(db, 'username_history', `user_id IS NULL AND held_until <= now()`);
 }
 
-/** Staff audit trail rows (admin/audit-service.ts) older than STAFF_RECORDS_KEPT_YEARS. */
+/**
+ * Staff audit trail rows (admin/audit-service.ts) older than STAFF_RECORDS_KEPT_YEARS, from the front of their chain up
+ * to the first row still kept. Two rows written at the same moment can stand in the chain in the other order, and a gap
+ * between them would read as tampering (admin/audit-chain.ts).
+ */
 export function forgetOldAuditTrail(db: Pick<pg.Pool, 'query'>): Promise<number> {
-  return deleteInBatches(db, 'admin_audit_log', `created_at < now() - make_interval(years => $1::int)`, [STAFF_RECORDS_KEPT_YEARS]);
+  return deleteInBatches(
+    db,
+    'admin_audit_log',
+    `created_at < now() - make_interval(years => $1::int)
+     AND chain_seq < coalesce(
+       (SELECT min(kept.chain_seq) FROM admin_audit_log kept WHERE kept.created_at >= now() - make_interval(years => $1::int)),
+       ${Number.MAX_SAFE_INTEGER}
+     )`,
+    [STAFF_RECORDS_KEPT_YEARS],
+  );
 }
 
 /** Access log rows (message-access/service.ts) older than STAFF_RECORDS_KEPT_YEARS. */

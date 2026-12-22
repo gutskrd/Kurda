@@ -2,10 +2,11 @@ import type { FastifyInstance } from 'fastify';
 import { zodRoutes } from '../plugins/zod-provider.js';
 import { z } from 'zod';
 import { lowerUuid } from '../http/ids.js';
-import { requireAccount, requireRoles } from '../plugins/auth.js';
+import { requireAccount } from '../plugins/auth.js';
 import { TagService } from './service.js';
 import { SocialService } from '../social/service.js';
 import { FriendService } from '../friends/service.js';
+import { requirePermission } from '../admin/permissions.js';
 
 const claimBody = z.object({
   key: z.string().min(1).max(40),
@@ -82,14 +83,14 @@ export function registerTagRoutes(server: FastifyInstance, tags = new TagService
   });
 
   /** Admin/founder: create a tag. */
-  app.post('/admin/tags', { schema: { body: createBody }, preHandler: requireRoles('admin', 'superadmin', 'founder') }, async (req, reply) => {
+  app.post('/admin/tags', { schema: { body: createBody }, preHandler: requirePermission('tags.manage') }, async (req, reply) => {
     const created = await tags.createTag(req.user!.id, req.body);
     if (!created) return reply.code(409).send({ code: 'INVALID_TAG', message: 'invalid or duplicate tag key' });
     return reply.code(201).send(created);
   });
 
   /** Admin/founder: deactivate a tag. */
-  app.delete('/admin/tags/:key', { schema: { params: keyParam }, config: { skipValidation: true }, preHandler: requireRoles('admin', 'superadmin', 'founder') }, async (req, reply) => {
+  app.delete('/admin/tags/:key', { schema: { params: keyParam }, config: { skipValidation: true }, preHandler: requirePermission('tags.manage') }, async (req, reply) => {
     const ok = await tags.deactivate(req.params.key);
     if (!ok) return reply.code(404).send({ code: 'NOT_FOUND', message: 'no such tag' });
     return { deactivated: true };

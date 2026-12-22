@@ -3,11 +3,10 @@ import { zodRoutes } from '../plugins/zod-provider.js';
 import { z } from 'zod';
 import { lowerUuid } from '../http/ids.js';
 import { requireAuth } from '../plugins/auth.js';
-import { requireAdmin } from '../admin/routes.js';
-import type { AdminTotpService } from '../admin/totp-service.js';
 import { LESSON_LIST_MAX, type ContentAdminService, type ExerciseInput } from './admin-service.js';
 import type { ContentStatus } from './workflow.js';
 import { silentListeningMessage } from '../lessonaudio/publish-guard.js';
+import { requirePermission } from '../admin/permissions.js';
 
 const idParam = z.object({ id: lowerUuid() });
 
@@ -46,11 +45,9 @@ const updateBody = z.object({
 export function registerContentAdminRoutes(
   server: FastifyInstance,
   content: ContentAdminService,
-  totp: AdminTotpService,
 ): void {
   const app = zodRoutes(server);
-  // content_editor + superadmin both hold content.edit/content.publish
-  const guard = { preHandler: [requireAuth, requireAdmin(totp, 'superadmin', 'content_editor')] };
+  const guard = { preHandler: [requireAuth, requirePermission('content.edit')] };
   const guardNoValidation = { config: { skipValidation: true }, preHandler: guard.preHandler };
 
   /**
@@ -105,12 +102,14 @@ export function registerContentAdminRoutes(
     },
   );
 
-  for (const [verb, method] of [
-    ['submit', content.submit],
-    ['approve', content.approve],
-    ['reject', content.reject],
+  // Approving puts a lesson live, so it asks for the publishing permission as well as the editing one.
+  for (const [verb, method, permission] of [
+    ['submit', content.submit, 'content.edit'],
+    ['approve', content.approve, 'content.publish'],
+    ['reject', content.reject, 'content.edit'],
   ] as const) {
-    app.post(`/admin/content/lessons/:id/${verb}`, { schema: { params: idParam }, ...guardNoValidation }, async (req, reply) => {
+    const step = { config: { skipValidation: true }, preHandler: [...guard.preHandler, requirePermission(permission)] };
+    app.post(`/admin/content/lessons/:id/${verb}`, { schema: { params: idParam }, ...step }, async (req, reply) => {
       const res = await method.call(content, req.params.id);
       if (res.ok) return { ok: true };
       if (res.code === 'NOT_FOUND') return reply.code(404).send({ code: res.code, message: 'no such lesson' });

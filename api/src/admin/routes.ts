@@ -3,7 +3,9 @@ import { zodRoutes } from '../plugins/zod-provider.js';
 import { z } from 'zod';
 import { requireAuth, requireRoles, markPrivileged } from '../plugins/auth.js';
 import { AppError } from '../plugins/errors.js';
-import { capabilitiesFor, hasCapability, isAdmin, isAdminRole, PRIVILEGED_ROLES, type AdminRole, type Capability } from './roles.js';
+import { isAdminRole, PRIVILEGED_ROLES } from './roles.js';
+import { VOICE_PERMISSIONS, type VoicePermission } from '@kurda/shared';
+import { requestAccess, voicesFor } from './permissions.js';
 import type { AdminTotpService, TotpState } from './totp-service.js';
 import { consoleNetworkHashOf } from '../net/network-key.js';
 import { voicesOf } from '../recording/links.js';
@@ -37,34 +39,12 @@ async function forbid(reply: FastifyReply, req: FastifyRequest, code: string, me
   await reply.code(403).send({ code, message, requestId: req.id });
 }
 
-/**
- * Guard for admin routes: an admin role (optionally a specific one) AND a confirmed TOTP enrollment. Roles are re-read
- * from the DB on every request by `setupAuth`, so a demotion takes effect on the next call.
- */
-export function requireAdmin(totp: AdminTotpService, ...roles: AdminRole[]) {
-  return markPrivileged(async (req: FastifyRequest, reply: FastifyReply): Promise<void> => {
-    const userRoles = req.user?.roles ?? [];
-    const roleOk = roles.length > 0 ? roles.some((r) => userRoles.includes(r)) : isAdmin(userRoles);
-    if (!req.user || !roleOk) {
-      await forbid(reply, req, 'FORBIDDEN', 'insufficient permissions');
-      return;
-    }
-    if (!(await totp.isConfirmed(req.user.id))) {
-      await forbid(reply, req, 'TOTP_REQUIRED', 'admin 2FA enrollment required');
-    }
-  });
-}
-
-/**
- * Guard for a capability rather than a role list, so `roles.ts` alone says who may do what. Marked privileged so the
- * 2FA gate covers it. Put `requireAuth` before it so a signed-out caller gets 401, not 403.
- */
-export function requireCapability(capability: Capability) {
-  return markPrivileged(async (req: FastifyRequest, reply: FastifyReply): Promise<void> => {
-    if (!req.user || !hasCapability(req.user.roles, capability)) {
-      await forbid(reply, req, 'FORBIDDEN', 'insufficient permissions');
-    }
-  });
+/** The voices each recording permission this request holds covers, so the console shows only lines it may record. */
+async function voiceAccessOf(req: FastifyRequest): Promise<Partial<Record<VoicePermission, readonly string[] | null>>> {
+  const held = (await requestAccess(req)).voices;
+  const out: Partial<Record<VoicePermission, readonly string[] | null>> = {};
+  for (const p of VOICE_PERMISSIONS) if (held[p] !== undefined) out[p] = await voicesFor(req, p);
+  return out;
 }
 
 /** The answer when a sensitive action needs a fresh proof: which ways the console can offer to give one. */
@@ -186,6 +166,7 @@ export function registerAdminRoutes(server: FastifyInstance, totp: AdminTotpServ
     if (!state) return reply;
     const cleared = state.enrolled && state.verified;
     const userId = req.user!.id;
+    const access = await requestAccess(req);
     return {
       roles: req.user!.roles.filter(isAdminRole),
       needsEnrollment: !state.enrolled,
@@ -194,11 +175,13 @@ export function registerAdminRoutes(server: FastifyInstance, totp: AdminTotpServ
       verifyWith: state.passkeys > 0 ? 'passkey' : 'code',
       /** unused recovery codes, so the console can say when the set runs low */
       recoveryCodesLeft: await totp.recovery.left(userId),
-      capabilities: cleared ? capabilitiesFor(req.user!.roles) : [],
-      /**
-       * Every staff role the account holds, including the legacy `admin` and `founder` that `roles` leaves out, because
-       * many routes are still guarded by role lists. Empty until 2FA is done, like the capabilities.
-       */
+      /** Whether this is the owner, who holds everything and manages the team. */
+      owner: cleared && access.owner,
+      /** What this account may do (shared staff-permissions.ts); empty until the second factor is done. */
+      permissions: cleared ? access.permissions : [],
+      /** For each recording permission held, the voices it covers: null for every voice. */
+      voiceAccess: cleared ? await voiceAccessOf(req) : {},
+      /** Every staff role the account holds, including the legacy `admin` and `founder` that `roles` leaves out. */
       staffRoles: cleared ? req.user!.roles.filter((r) => PRIVILEGED_ROLES.includes(r)) : [],
       /**
        * The voices this account records (recording/links.ts), so the console opens on that person's lines. A failed
@@ -266,7 +249,7 @@ export function registerAdminRoutes(server: FastifyInstance, totp: AdminTotpServ
         return reply.code(401).send({ code: 'INVALID_CODE', message: 'invalid or expired code' });
       }
       await app.securityLog.record('console.2fa_passed', { userId: req.user!.id, staff: true, details: { method: 'code' } });
-      return { ok: true, capabilities: capabilitiesFor(req.user!.roles) };
+      return { ok: true };
     },
   );
 
@@ -295,7 +278,7 @@ export function registerAdminRoutes(server: FastifyInstance, totp: AdminTotpServ
       }
       await totp.markVerified(req.user!.id, req.user!.familyId, networkOf(req));
       await app.securityLog.record('console.2fa_passed', { userId: req.user!.id, staff: true, details: { method: 'passkey' } });
-      return { ok: true, capabilities: capabilitiesFor(req.user!.roles) };
+      return { ok: true };
     },
   );
 
@@ -320,7 +303,7 @@ export function registerAdminRoutes(server: FastifyInstance, totp: AdminTotpServ
       await totp.clearOtherVerifications(req.user!.id, req.user!.familyId);
       const left = await totp.recovery.left(req.user!.id);
       await app.securityLog.record('console.recovery_code_used', { userId: req.user!.id, staff: true, details: { left } });
-      return { ok: true, left, capabilities: capabilitiesFor(req.user!.roles) };
+      return { ok: true, left };
     },
   );
 
@@ -478,14 +461,10 @@ export function registerAdminRoutes(server: FastifyInstance, totp: AdminTotpServ
     return { ok: true };
   });
 
-  /** Admin identity + effective capabilities (requires role + confirmed 2FA). */
-  app.get(
-    '/admin/me',
-    { config: { skipValidation: true }, preHandler: [requireAuth, requireAdmin(totp)] },
-    async (req) => ({
-      userId: req.user!.id,
-      roles: req.user!.roles.filter(isAdminRole),
-      capabilities: capabilitiesFor(req.user!.roles),
-    }),
-  );
+  /** Who is signed in and what they may do; behind the console's gate, so only after the second factor. */
+  app.get('/admin/me', { config: { skipValidation: true }, preHandler: adminOnly }, async (req) => ({
+    userId: req.user!.id,
+    roles: req.user!.roles.filter(isAdminRole),
+    permissions: (await requestAccess(req)).permissions,
+  }));
 }

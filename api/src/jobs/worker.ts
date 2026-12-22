@@ -17,6 +17,8 @@ import { makePlusGiftSettleJob } from './plus-gift-jobs.js';
 import { makeRoyalTakeOffJob } from './royal-jobs.js';
 import { makeRecordsRetentionJob } from './retention-jobs.js';
 import { makeBotScoringJob } from './antibot-jobs.js';
+import { makeAuditSealJob } from './audit-seal-jobs.js';
+import { SecurityLog } from '../security/log.js';
 import { BotDetectionService } from '../antibot/service.js';
 import { WalletReconciler } from '../wallet/reconcile.js';
 import { makePushSendJob, pushRecorded } from './push-jobs.js';
@@ -77,6 +79,8 @@ export function buildRegistry(config?: AppConfig, log?: pino.Logger): JobRegistr
     registry.register(makeRecordsRetentionJob(gdpr, pool));
     // and the day's bot scoring, whose flagged accounts wait for a person
     registry.register(makeBotScoringJob(new BotDetectionService(pool)));
+    // and the nightly check of the staff audit trail; a break is a critical event, which the API's alert sweep emails
+    registry.register(makeAuditSealJob(pool, { security: new SecurityLog(pool, { secret: config.JWT_SECRET, log }), storage }));
     if (storage) {
       registry.register(makeExportJob(gdpr));
     }

@@ -11,10 +11,9 @@ Set `BOOTSTRAP_ADMIN_EMAILS` on the **API** service (comma-separated), then rest
 BOOTSTRAP_ADMIN_EMAILS=someone@example.com,someone-else@example.com
 ```
 
-Each listed address is granted the `admin` and `superadmin` roles. Both are needed:
-`superadmin` drives the admin app's RBAC pages, while many older routes (moderation,
-economy, events, experiments, fraud, analytics, tournaments) still accept only the
-legacy `admin`. With one but not the other, parts of the panel answer `403`.
+Each listed address is granted the `admin` and `superadmin` roles. `superadmin` is the
+owner's role: it holds every permission (see **What each person can see and do**), and
+nothing in the console can narrow it.
 
 Roles are re-read from the database on **every request**, so a grant takes effect
 immediately — no re-login or token refresh.
@@ -55,6 +54,17 @@ system) in the same transaction as the role change — if the audit write fails,
 grant rolls back, so there is no unlogged elevation. Visible under **Audit** in the
 admin app.
 
+Each entry carries a fingerprint of itself and of the entry before it, so an entry
+changed, removed or slipped in behind the console's back breaks the chain
+(`api/src/admin/audit-chain.ts`). **Audit → Check the trail** walks it on demand. A
+nightly job walks it too: it notes the newest entry's fingerprint in
+`admin_audit_seals`, and as a file under `audit-seal/` in the private bucket when there
+is one. A broken chain is a critical alert, emailed within minutes.
+
+Someone who holds the database could rewrite both the trail and its seals there. The
+files in the bucket are what they cannot reach, so give `audit-seal/` a retention lock
+at the storage provider.
+
 ## The role is not the whole story
 
 Sensitive admin routes additionally require enrolled **TOTP 2FA** (`requireAdmin`).
@@ -81,13 +91,31 @@ also have confirmed its address. A role granted by mistake, or a moderator left
 over, then opens nothing. Put every admin's address on it, yours included — anyone
 missing is answered like a stranger. Leave it unset and every staff role may sign in.
 
+## What each person can see and do
+
+The owner decides on the **Team** page (`#/team`), which only the owner can open. Every
+page and route needs one permission from the catalogue in
+`shared/src/staff-permissions.ts`; the API checks it on every request, and the console
+hides what a person may not open.
+
+1. **Roles** bring a preset: content editor, moderator, support and voice actor.
+2. **Single permissions** are then added or taken away for one person, for good or until a
+   date. They win over the roles.
+3. **Recording and removing takes** can be limited to chosen voices, so someone can record
+   Xezo and nobody else.
+
+Each change needs a reason and a fresh second-factor check. It takes effect on the
+person's next request, and lands in the audit log and the security log. Nobody changes
+their own access, and opening private messages and the Team page itself stay with the
+owner.
+
 ## The team that writes and records lessons
 
 Someone who records their part of a conversation, or writes lessons, does not
-need to be an admin. A superadmin gives them the **content editor** role from
-their page in the console (**Users → the person → Profile → Lessons and
-recording**), with a reason that is kept in the person's history. It opens the
-lessons, the stories and the audio studio, and nothing about people or money.
+need to be an admin. The owner gives them the **content editor** or **voice actor** role
+on the Team page. A content editor opens the lessons, the stories and the audio studio,
+and nothing about people or money; a voice actor records only the voices linked to
+their account.
 
 - The account must have **confirmed its email address** first, and must not be
   banned.

@@ -36,11 +36,11 @@ import {
   type WordCardKind,
 } from '@kurda/shared';
 import { requireAuth } from '../plugins/auth.js';
-import { requireCapability } from '../admin/routes.js';
 import { AppError } from '../plugins/errors.js';
 import { escapeLike } from '../db/like.js';
 import type { TrustedSources } from './sources.js';
 import type { GameContentAdminService } from './content-admin.js';
+import { requirePermission } from '../admin/permissions.js';
 
 type Executor = Pick<pg.Pool, 'query'>;
 
@@ -205,7 +205,7 @@ export class GameWordCards {
 export function registerGameWordRoutes(server: FastifyInstance, sources: TrustedSources, content: GameContentAdminService): GameWordCards {
   const app = zodRoutes(server);
   const cards = new GameWordCards(app.db, sources);
-  const canEdit = [requireAuth, requireCapability('content.edit')];
+  const canEdit = [requireAuth, requirePermission('content.edit')];
 
   app.get('/admin/game-content/words', { schema: { querystring: wordsQuery }, preHandler: canEdit }, async (req) => {
     const q = req.query;

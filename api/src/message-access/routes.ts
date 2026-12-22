@@ -8,11 +8,12 @@ import {
   SAFETY_REVIEW_READS_PER_HOUR,
   SAFETY_REVIEW_REASONS,
 } from '@kurda/shared';
-import { requireAdmin, requireCapability, requireStepUp } from '../admin/routes.js';
+import { requireStepUp } from '../admin/routes.js';
 import { lowerUuid } from '../http/ids.js';
 import type { AdminTotpService } from '../admin/totp-service.js';
 import { requireAuth } from '../plugins/auth.js';
 import type { MessageAccessService, Viewer } from './service.js';
+import { requirePermission } from '../admin/permissions.js';
 
 const idParam = z.object({ id: lowerUuid() });
 const grantBody = z.object({
@@ -48,7 +49,7 @@ const viewerOf = (req: FastifyRequest): Viewer => ({ id: req.user!.id, superadmi
  */
 export function registerMessageAccessRoutes(server: FastifyInstance, access: MessageAccessService, totp: AdminTotpService): void {
   const app = zodRoutes(server);
-  const moderators = [requireAuth, requireCapability('moderation.act')];
+  const moderators = [requireAuth, requirePermission('moderation.act')];
 
   app.post(
     '/admin/users/:id/safety-reviews',
@@ -56,7 +57,7 @@ export function registerMessageAccessRoutes(server: FastifyInstance, access: Mes
       schema: { params: idParam, body: grantBody },
       config: { rateLimit: { max: 5, windowMs: 60 * 60_000, per: 'user-or-ip' as const, onStoreDown: 'local' as const } },
       // opening someone's private messages is asked again of the person, not only of the session
-      preHandler: [requireAuth, requireAdmin(totp, 'superadmin'), requireStepUp(totp)],
+      preHandler: [requireAuth, requirePermission('messages.grant'), requireStepUp(totp)],
     },
     async (req, reply) => {
       const review = await access.grant(req.user!.id, req.params.id, req.body, String(req.id));
@@ -88,7 +89,7 @@ export function registerMessageAccessRoutes(server: FastifyInstance, access: Mes
 
   app.get(
     '/admin/message-access/log',
-    { schema: { querystring: logQuery }, preHandler: [requireAuth, requireAdmin(totp, 'superadmin')] },
+    { schema: { querystring: logQuery }, preHandler: [requireAuth, requirePermission('messages.grant')] },
     async (req) => {
       const q = req.query;
       return access.log(viewerOf(req), q.before ?? null, q.limit);

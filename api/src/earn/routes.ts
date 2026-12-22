@@ -1,9 +1,9 @@
 import type { FastifyInstance } from 'fastify';
 import { zodRoutes } from '../plugins/zod-provider.js';
 import { z } from 'zod';
-import { requireRoles } from '../plugins/auth.js';
 import type { EarnService } from './service.js';
 import type { ConfigService } from '../admin/config-service.js';
+import { requirePermission } from '../admin/permissions.js';
 
 const ruleBody = z.object({
   amount: z.number().int().min(1).max(100_000),
@@ -19,7 +19,7 @@ const ruleBody = z.object({
  */
 export function registerEarnRoutes(server: FastifyInstance, earn: EarnService, approvals: Pick<ConfigService, 'proposeEarnRule'>): void {
   const app = zodRoutes(server);
-  app.get('/admin/earn-rules', { preHandler: requireRoles('admin') }, async () => ({
+  app.get('/admin/earn-rules', { preHandler: requirePermission('earn.manage') }, async () => ({
     rules: await earn.rules(),
   }));
 
@@ -27,7 +27,7 @@ export function registerEarnRoutes(server: FastifyInstance, earn: EarnService, a
     '/admin/earn-rules/:key',
     {
       schema: { params: z.object({ key: z.string().min(1).max(60) }), body: ruleBody },
-      preHandler: requireRoles('admin'),
+      preHandler: requirePermission('earn.manage'),
     },
     async (req, reply) => {
       const { key } = req.params;

@@ -7,7 +7,7 @@ import {
 } from '@kurda/shared';
 import { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import { api } from '../api';
-import { canOpen, NAV, type SessionAccess } from '../navigation';
+import { canOpen, holds, NAV, type SessionAccess } from '../navigation';
 import { useSession } from '../session';
 import { describeAction } from './Audit';
 import { isStoryUsage, type Listing } from '../lessonAudio';
@@ -37,7 +37,7 @@ const STALE_MS = 2 * 60_000;
 export function Dashboard(): React.JSX.Element {
   const session = useSession();
   const can = (page: string): boolean => allowed(page, session);
-  const moderator = session.capabilities.includes('moderation.act');
+  const moderator = holds(session, 'moderation.act');
   const [round, setRound] = useState(0);
   const [updated, setUpdated] = useState(() => new Date());
   const summary = useLoad(() => (moderator ? api<ModerationSummary>('/admin/moderation/summary') : Promise.resolve(null)), [moderator, round]);

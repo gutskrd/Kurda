@@ -55,7 +55,7 @@ their notifications, and are not processors. No error-tracking, analytics or adv
 | Feedback and crash reports (`api/src/feedback`, `api/src/observability/client-errors.ts`) | improving Hevalo; legitimate interests | members | ratings and comments; app version and error, without the account | hosting | feedback until deletion; server logs up to 30 days |
 | Data rights (`api/src/gdpr`) | exports, deletion, corrections; legal obligation | members, parents | the export file; correction records on the audit trail | hosting; email | an export 7 days |
 | Guests (`api/src/users`) | trying the app; legitimate interests and contract | guests | learning progress, a hashed phone id | hosting | 60 days unused |
-| Staff (`api/src/admin`) | running the admin console; legitimate interests | staff | account, roles, second-factor secret, the admin audit trail | hosting | the account while staff; the audit trail two years |
+| Staff (`api/src/admin`) | running the admin console; legitimate interests | staff | account, roles and permissions, second-factor secret and passkeys, the admin audit trail with the session, network hash, country and device of each action | hosting | the account while staff; the audit trail two years |
 
 Backups at the hosting company are overwritten within 7 days.
 

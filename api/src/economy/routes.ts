@@ -1,9 +1,9 @@
 import type { FastifyInstance } from 'fastify';
 import { zodRoutes } from '../plugins/zod-provider.js';
 import { z } from 'zod';
-import { requireRoles } from '../plugins/auth.js';
 import type { EconomyService } from './service.js';
 import { RECONCILE_LIST_MAX, WalletReconciler } from '../wallet/reconcile.js';
+import { requirePermission } from '../admin/permissions.js';
 
 const currencyQuery = z.object({
   currency: z.literal('zer').default('zer'),
@@ -24,7 +24,7 @@ export function registerEconomyRoutes(server: FastifyInstance, economy: EconomyS
     {
       schema: { querystring: z.object({ limit: z.coerce.number().int().min(1).max(RECONCILE_LIST_MAX).optional() }) },
       config: { rateLimit: { max: 6, windowMs: 60_000, per: 'user-or-ip' as const } },
-      preHandler: requireRoles('admin'),
+      preHandler: requirePermission('economy.view'),
     },
     async (req) => reconciler.check({ limit: req.query.limit }),
   );
@@ -32,7 +32,7 @@ export function registerEconomyRoutes(server: FastifyInstance, economy: EconomyS
   /** Net-supply time series for the chart. */
   app.get(
     '/admin/economy/supply',
-    { schema: { querystring: currencyQuery }, preHandler: requireRoles('admin') },
+    { schema: { querystring: currencyQuery }, preHandler: requirePermission('economy.view') },
     async (req) => {
       const { currency, days } = req.query;
       return { currency, points: await economy.supply(currency, days ?? 30) };
@@ -46,7 +46,7 @@ export function registerEconomyRoutes(server: FastifyInstance, economy: EconomyS
       schema: {
         querystring: currencyQuery.extend({ target: z.coerce.number().positive().max(100).optional() }),
       },
-      preHandler: requireRoles('admin'),
+      preHandler: requirePermission('economy.view'),
     },
     async (req) => {
       const { currency, target } = req.query;
@@ -59,7 +59,7 @@ export function registerEconomyRoutes(server: FastifyInstance, economy: EconomyS
     '/admin/economy/aggregate',
     {
       schema: { body: z.object({ day: z.coerce.date().optional() }) },
-      preHandler: requireRoles('admin'),
+      preHandler: requirePermission('economy.view'),
     },
     async (req) => {
       const { day } = req.body;

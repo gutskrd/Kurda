@@ -1,6 +1,7 @@
 /** What this login may do, from GET /admin/session: read once by the 2FA gate and shared, so every check agrees. */
 import { createContext, useContext, type ReactNode } from 'react';
-import type { SessionAccess } from './navigation';
+import type { VoicePermission } from '@kurda/shared';
+import { holds, mayUseVoice, type SessionAccess } from './navigation';
 
 export interface AdminSession extends SessionAccess {
   /** The RBAC roles (superadmin, content_editor, moderator, support). */
@@ -26,7 +27,9 @@ export function useSession(): AdminSession {
   return useContext(SessionContext) ?? {
       roles: [],
       staffRoles: [],
-      capabilities: [],
+      permissions: [],
+      owner: false,
+      voiceAccess: {},
       voices: [],
       needsEnrollment: false,
       needsVerification: false,
@@ -43,8 +46,21 @@ export function sessionFrom(raw: Partial<AdminSession> & { roles: string[] }): A
     needsVerification: !!raw.needsVerification,
     verifyWith: raw.verifyWith === 'passkey' ? 'passkey' : 'code',
     recoveryCodesLeft: typeof raw.recoveryCodesLeft === 'number' ? raw.recoveryCodesLeft : 0,
-    capabilities: raw.capabilities ?? [],
+    permissions: raw.permissions ?? [],
+    owner: !!raw.owner,
+    voiceAccess: raw.voiceAccess ?? {},
     staffRoles: raw.staffRoles ?? raw.roles,
     voices: raw.voices ?? [],
   };
+}
+
+/**
+ * Whether the recorder may offer recording and removing a take, for one voice when the page knows it. Outside the gate
+ * (a page tested alone) both show; in the console the session decides, and the server checks every take again.
+ */
+export function useVoiceRights(voice?: string): { record: boolean; remove: boolean } {
+  const session = useContext(SessionContext);
+  if (!session) return { record: true, remove: true };
+  const may = (p: VoicePermission): boolean => (voice === undefined ? holds(session, p) : mayUseVoice(session, p, voice));
+  return { record: may('audio.record'), remove: may('audio.remove') };
 }

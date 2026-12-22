@@ -20,6 +20,7 @@ import {
   eyesFor,
   type EyeState,
 } from '@kurda/shared';
+import { drawing } from '../trusted-types';
 import { useMediaQuery } from './hooks';
 import { Icon } from './icons';
 
@@ -71,7 +72,7 @@ export function SpeakingPreview({
   const [playing, setPlaying] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const reduced = useMediaQuery('(prefers-reduced-motion: reduce)', false);
-  const markup = useMemo(() => ({ __html: speakingSvg(speaker) }), [speaker]);
+  const markup = useMemo(() => drawing(speakingSvg(speaker)), [speaker]);
   const bust = characterArt(speaker, PREFIX).bust;
   const timeline = useMemo<LipsyncTimeline | null>(
     () => voiceTimeline(lipsync ? { speaker, lipsync } : { speaker }, text, durationMs),

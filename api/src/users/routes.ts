@@ -10,7 +10,7 @@ import { makeExportJob } from '../jobs/gdpr-jobs.js';
 import { AppError } from '../plugins/errors.js';
 import { endAllSessions } from '../auth/tokens.js';
 import { inTransaction } from '../moderation/tx.js';
-import { guestAccountError, requireAccount, requireAuth, requireRoles, sessionRule } from '../plugins/auth.js';
+import { guestAccountError, requireAccount, requireAuth, sessionRule } from '../plugins/auth.js';
 import { USERNAME_CHANGE_COOLDOWN_DAYS, UsernameChangeService } from './username-change.js';
 import { cleanDisplayName, DISPLAY_NAME_MAX } from './display-name.js';
 import { StreakService } from '../streaks/service.js';
@@ -37,6 +37,7 @@ import { childSessionOf } from '../family/children.js';
 import { childRefused } from '../family/child-gate.js';
 import { currentRequest } from '../security/context.js';
 import { roadOf } from '../road/routes.js';
+import { requirePermission } from '../admin/permissions.js';
 
 export { USERNAME_CHANGE_COOLDOWN_DAYS };
 /** The time zone can change at most once a week, so a streak cannot be farmed by hopping zones. */
@@ -377,7 +378,7 @@ export function registerUserRoutes(server: FastifyInstance, config: AppConfig): 
   );
 
   /** Media cost-safety monitoring (admin): stored bytes/objects + our R2 op counts. */
-  app.get('/admin/media/usage', { config: { skipValidation: true }, preHandler: requireRoles('admin') }, async () =>
+  app.get('/admin/media/usage', { config: { skipValidation: true }, preHandler: requirePermission('system.view') }, async () =>
     usage.snapshot({
       storageLimitBytes: limits.storageLimitBytes,
       classALimit: limits.classALimit,
@@ -545,7 +546,7 @@ export function registerUserRoutes(server: FastifyInstance, config: AppConfig): 
     {
       schema: { params: z.object({ id: lowerUuid() }), body: birthDateBodySchema.extend({ reason: z.string() }) },
       config: { rateLimit: { max: 20, windowMs: 60_000, per: 'user-or-ip' as const } },
-      preHandler: [requireAuth, requireRoles('superadmin')],
+      preHandler: [requireAuth, requirePermission('users.age')],
     },
     async (req) => {
       const { birthYear, birthMonth } = req.body;

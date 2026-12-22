@@ -15,10 +15,11 @@
 import type { FastifyInstance } from 'fastify';
 import { zodRoutes } from '../plugins/zod-provider.js';
 import { z } from 'zod';
-import { requireRoles } from '../plugins/auth.js';
+import { requireAuth } from '../plugins/auth.js';
+import { requireOneOf } from '../admin/permissions.js';
 import { AppError } from '../plugins/errors.js';
 import { roadChapters } from '../content/road-chapters.js';
-import { RECORDING_ROLES, recordingPeople, recordsOwnVoicesOnly } from './access.js';
+import { recordingPeople, visibleVoices } from './access.js';
 import { voiceLinks } from './links.js';
 import { VOICE_ID, isRecorded, linesFor, pageAfter, sectionsOf, tally, type ScriptLine } from './script.js';
 import type { RecordingPeopleOptions } from './service.js';
@@ -38,10 +39,11 @@ const linesQuery = z.object({
 export function registerRecordingRoutes(server: FastifyInstance, options: RecordingPeopleOptions = {}): void {
   const app = zodRoutes(server);
   const service = recordingPeople(server, options);
-  const canRecord = requireRoles(...RECORDING_ROLES);
+  const canOpen = [requireAuth, requireOneOf('audio.listen', 'audio.record')];
 
-  app.get('/admin/recording/people', { config: { skipValidation: true }, preHandler: canRecord }, async (req) => {
-    const own = recordsOwnVoicesOnly(req.user!.roles);
+  app.get('/admin/recording/people', { config: { skipValidation: true }, preHandler: canOpen }, async (req) => {
+    const visible = await visibleVoices(req);
+    const own = visible !== null;
     const [built, recorded, mine, links, chapters] = await Promise.all([
       service.script(),
       service.recordedKeys(),
@@ -60,10 +62,10 @@ export function registerRecordingRoutes(server: FastifyInstance, options: Record
     }
     return {
       people: built.people
-        .filter((p) => !own || mine.includes(p.id))
+        .filter((p) => visible === null || visible.includes(p.id))
         .map((p) => ({ ...p, ...tally(byVoice.get(p.id) ?? [], done), linked: links.get(p.id) ?? [] })),
       mine,
-      /** the account records only its own voices: the page says so, rather than show a list of one */
+      /** the account works on only some voices: the page says so, rather than show a short list unexplained */
       ownVoicesOnly: own,
       chapters,
     };
@@ -71,16 +73,15 @@ export function registerRecordingRoutes(server: FastifyInstance, options: Record
 
   app.get(
     '/admin/recording/people/:voice',
-    { schema: { params: voiceParams, querystring: linesQuery }, preHandler: canRecord },
+    { schema: { params: voiceParams, querystring: linesQuery }, preHandler: canOpen },
     async (req) => {
       const { voice } = req.params;
       const q = req.query;
       const [built, recorded] = await Promise.all([service.script(), service.recordedKeys()]);
       const person = built.people.find((p) => p.id === voice);
       if (!person) throw new AppError('NOT_FOUND', 404, 'nobody records that voice');
-      if (recordsOwnVoicesOnly(req.user!.roles) && !(await service.voicesOf(req.user!.id)).includes(voice)) {
-        throw new AppError('NOT_YOUR_VOICE', 403, 'that voice is not linked to your account');
-      }
+      const visible = await visibleVoices(req);
+      if (visible !== null && !visible.includes(voice)) throw new AppError('NOT_YOUR_VOICE', 403, 'that voice is not one you work on');
       const done = (l: ScriptLine): boolean => isRecorded(l, recorded);
       const theirs = linesFor(built.lines, { voice, dialect: q.dialect ?? null }, done);
       const matching = q.status && q.status !== 'all' ? linesFor(theirs, { voice, status: q.status }, done) : theirs;

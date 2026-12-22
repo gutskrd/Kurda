@@ -5,6 +5,7 @@
  * cannot load (never zeros or "nothing here"), and what it asks before acting.
  */
 import { afterEach, describe, expect, it } from 'vitest';
+import { rolePreset } from '@kurda/shared';
 import { fireEvent, screen, waitFor, within } from '@testing-library/dom';
 import userEvent from '@testing-library/user-event';
 import type { ReactNode } from 'react';
@@ -25,8 +26,9 @@ afterEach(() => {
 
 const writes = (calls: Call[], path: string): Call[] => calls.filter((c) => c.method !== 'GET' && c.path === path);
 
-function asRoles(staffRoles: string[], capabilities: string[], ui: ReactNode): ReactNode {
-  return <SessionProvider value={sessionFrom({ roles: staffRoles.filter((r) => r !== 'admin'), staffRoles, capabilities })}>{ui}</SessionProvider>;
+function asRoles(staffRoles: string[], ui: ReactNode): ReactNode {
+  const permissions = [...new Set(staffRoles.flatMap(rolePreset))];
+  return <SessionProvider value={sessionFrom({ roles: staffRoles.filter((r) => r !== 'admin'), staffRoles, permissions, owner: staffRoles.includes('superadmin') })}>{ui}</SessionProvider>;
 }
 
 describe('the bar chart', () => {
@@ -345,21 +347,23 @@ describe('My security', () => {
       on('GET', '/admin/account/security', json({ passkeys: [], codes: true, recoveryCodesLeft: 10, provedRecently: false })),
       on('GET', '/me/sessions', json({ sessions: [] })),
     );
-    renderUi(<AuthProvider>{asRoles(['admin'], [], <Security />)}</AuthProvider>);
+    renderUi(<AuthProvider>{asRoles(['admin'], <Security />)}</AuthProvider>);
     expect(await screen.findByText('Signed in as @rojin.')).toBeInTheDocument();
     expect(await screen.findByRole('heading', { name: 'Authenticator app' })).toBeInTheDocument();
     expect(screen.getByText('Admin')).toBeInTheDocument();
     // No /admin/me (which refuses this role) and no way to re-enrol from here.
     expect(calls.some((c) => c.path === '/admin/me')).toBe(false);
     expect(screen.queryByRole('button', { name: /set up 2fa/i })).not.toBeInTheDocument();
-    expect(screen.getByText(/Live events/)).toBeInTheDocument();
+    expect(screen.getByText(/Live events and tournaments/)).toBeInTheDocument();
+    expect(screen.getByText(/The owner decides what each member of the team may do/)).toBeInTheDocument();
   });
 
-  it('lists what a moderator’s capabilities let them do', async () => {
+  it('lists what a moderator’s permissions let them do', async () => {
     fakeApi(on('GET', '/me/sessions', json({ sessions: [] })));
-    renderUi(<AuthProvider>{asRoles(['moderator'], ['moderation.act', 'users.view'], <Security />)}</AuthProvider>);
-    expect(await screen.findByText('Work the moderation queue')).toBeInTheDocument();
-    expect(screen.getByText('Look people up')).toBeInTheDocument();
+    renderUi(<AuthProvider>{asRoles(['moderator'], <Security />)}</AuthProvider>);
+    expect(await screen.findByText(/Moderation, Feedback/)).toBeInTheDocument();
+    expect(screen.getByText(/Look people up/)).toBeInTheDocument();
+    expect(screen.queryByText(/You are the owner/)).not.toBeInTheDocument();
   });
 });
 
@@ -384,7 +388,7 @@ describe('the dictionary import', () => {
 
   it('is not offered to a role the API refuses it to', () => {
     const { calls } = fakeApi();
-    renderUi(asRoles(['content_editor'], ['content.edit'], <DictionaryImport />));
+    renderUi(asRoles(['content_editor'], <DictionaryImport />));
     expect(screen.queryByText('Import the dictionary')).not.toBeInTheDocument();
     expect(calls).toHaveLength(0);
   });
@@ -395,7 +399,7 @@ describe('the dictionary import', () => {
       on('GET', '/admin/dictionary/import', json({ run: run(), languages: { ku: 'kurmanji' } })),
       on('POST', '/admin/dictionary/import', json({ run: run({ status: 'running', error: null, finishedAt: null }) })),
     );
-    renderUi(asRoles(['admin'], [], <DictionaryImport />));
+    renderUi(asRoles(['admin'], <DictionaryImport />));
     expect(await screen.findByText('It stopped after 4 of 10 files')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Continue the import' }));
     await waitFor(() => expect(writes(calls, '/admin/dictionary/import')[0]?.body).toEqual({ lang: 'ku' }));
@@ -405,7 +409,7 @@ describe('the dictionary import', () => {
   it('asks before it stops watching a run', async () => {
     const user = userEvent.setup();
     const { calls } = fakeApi(on('GET', '/admin/dictionary/import', json({ run: run({ status: 'running', error: null, finishedAt: null }), languages: {} })));
-    renderUi(asRoles(['superadmin'], [], <DictionaryImport />));
+    renderUi(asRoles(['superadmin'], <DictionaryImport />));
     await user.click(await screen.findByRole('button', { name: 'Stop watching' }));
     const dialog = screen.getByRole('alertdialog', { name: 'Stop watching this import?' });
     await user.click(within(dialog).getByRole('button', { name: 'Cancel' }));

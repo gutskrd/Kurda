@@ -2,8 +2,8 @@ import type { FastifyInstance } from 'fastify';
 import { zodRoutes } from '../plugins/zod-provider.js';
 import { z } from 'zod';
 import { lowerUuid } from '../http/ids.js';
-import { requireRoles } from '../plugins/auth.js';
 import type { ConfigService } from './config-service.js';
+import { requirePermission } from './permissions.js';
 
 const proposeBody = z.object({
   target: z.enum(['shop_item', 'event', 'shop_bundle']),
@@ -20,7 +20,7 @@ export function registerConfigRoutes(server: FastifyInstance, config: ConfigServ
   const app = zodRoutes(server);
   app.post(
     '/admin/config/changes',
-    { schema: { body: proposeBody }, preHandler: requireRoles('admin', 'superadmin') },
+    { schema: { body: proposeBody }, preHandler: requirePermission('config.approve') },
     async (req, reply) => {
       const { target, payload } = req.body;
       const res = await config.propose(req.user!.id, target, payload);
@@ -31,13 +31,13 @@ export function registerConfigRoutes(server: FastifyInstance, config: ConfigServ
 
   app.get(
     '/admin/config/changes',
-    { config: { skipValidation: true }, preHandler: requireRoles('admin', 'superadmin') },
+    { config: { skipValidation: true }, preHandler: requirePermission('config.approve') },
     async () => ({ pending: await config.pending() }),
   );
 
   app.post(
     '/admin/config/changes/:id/approve',
-    { schema: { params: idParam }, config: { skipValidation: true }, preHandler: requireRoles('admin', 'superadmin') },
+    { schema: { params: idParam }, config: { skipValidation: true }, preHandler: requirePermission('config.approve') },
     async (req, reply) => {
       const res = await config.approve(req.user!.id, req.params.id);
       if (res.ok) return { status: res.status };
@@ -48,7 +48,7 @@ export function registerConfigRoutes(server: FastifyInstance, config: ConfigServ
 
   app.post(
     '/admin/config/changes/:id/reject',
-    { schema: { params: idParam, body: rejectBody }, preHandler: requireRoles('admin', 'superadmin') },
+    { schema: { params: idParam, body: rejectBody }, preHandler: requirePermission('config.approve') },
     async (req, reply) => {
       const { reason } = req.body;
       const res = await config.reject(req.user!.id, req.params.id, reason);

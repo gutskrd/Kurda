@@ -84,7 +84,7 @@ describe.skipIf(!DATABASE_URL)('admin RBAC + 2FA (integration)', () => {
     const me = await authed('GET', '/admin/me', adminToken);
     expect(me.statusCode).toBe(200);
     expect(me.json().roles).toEqual(['moderator']);
-    expect(me.json().capabilities).toEqual(expect.arrayContaining(['users.view', 'users.moderate']));
+    expect(me.json().permissions).toEqual(expect.arrayContaining(['users.view', 'moderation.act']));
 
     // the code that confirmed is spent; the next one is good (each is accepted once)
     const verify = await authed('POST', '/admin/auth/verify', adminToken, { code: totpCode(secret, Date.now() + 30_000) });
