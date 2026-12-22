@@ -4,6 +4,7 @@ import { Text, TextInput } from '../theme/Text';
 import { PIN_MAX_LENGTH, isValidPin, type FamilyPerson } from '@kurda/shared';
 import { MIN_TOUCH_TARGET } from '../a11y/a11y';
 import { useI18n } from '../i18n/I18nContext';
+import { clockText } from '../i18n/format';
 import type { PersonRef } from '../parental/api';
 import { useDirection } from '../reports/direction';
 import { Icon } from '../theme/Icon';
@@ -119,17 +120,11 @@ export function FormError({ text, testID }: { text: string; testID?: string }): 
   );
 }
 
-/** The time left on a code as "9:41". */
-export function minutesSeconds(ms: number): string {
-  const total = Math.ceil(ms / 1000);
-  return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, '0')}`;
-}
-
 /** A line under a code saying how long it still works, or that it has run out. */
 export function useValidLine(expiresAt: string | null): { left: number; line: string } {
-  const { t } = useI18n();
+  const { t, digits } = useI18n();
   const left = useCountdown(expiresAt);
-  return { left, line: left > 0 ? t('family.code.left', { time: minutesSeconds(left) }) : t('family.code.expired') };
+  return { left, line: left > 0 ? t('family.code.left', { time: digits(clockText(left)) }) : t('family.code.expired') };
 }
 
 const styles = StyleSheet.create({

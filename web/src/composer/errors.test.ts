@@ -9,11 +9,11 @@ const refused = (code: string, details?: unknown): ApiError => ({ kind: 'client'
 
 describe('a refused poll or quote in words', () => {
   it('says each poll problem Post waits on', () => {
-    expect(problemText({ code: 'POLL_NEEDS_QUESTION' }, t)).toBe('Write your question above the choices.');
-    expect(problemText({ code: 'POLL_WITH_PICTURES' }, t)).toBe('A post can have pictures or a poll, not both.');
-    expect(problemText({ code: 'POLL_INVALID', problem: 'count' }, t)).toBe('A poll needs at least two choices.');
-    expect(problemText({ code: 'POLL_INVALID', problem: 'too-long' }, t)).toBe('A choice can be up to 40 characters.');
-    expect(problemText({ code: 'POLL_INVALID', problem: 'days' }, t)).toBe('Choose how long the poll stays open.');
+    expect(problemText({ code: 'POLL_NEEDS_QUESTION' }, t, 'en')).toBe('Write your question above the choices.');
+    expect(problemText({ code: 'POLL_WITH_PICTURES' }, t, 'en')).toBe('A post can have pictures or a poll, not both.');
+    expect(problemText({ code: 'POLL_INVALID', problem: 'count' }, t, 'en')).toBe('A poll needs at least two choices.');
+    expect(problemText({ code: 'POLL_INVALID', problem: 'too-long' }, t, 'en')).toBe('A choice can be up to 40 characters.');
+    expect(problemText({ code: 'POLL_INVALID', problem: 'days' }, t, 'en')).toBe('Choose how long the poll stays open.');
   });
 
   it('reads the server’s reason beside POLL_INVALID, and falls back without one', () => {

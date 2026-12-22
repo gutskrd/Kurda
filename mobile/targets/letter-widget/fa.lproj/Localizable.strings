@@ -1,0 +1,10 @@
+/* The letter widget’s own words. Written in mobile/src/widget/widget-strings.json; widget.test.ts holds this file to it. */
+"name" = "نامه";
+"description" = "تازه‌ترین نامهٔ یک دوست نامه‌ای، یا نامه‌ای که خودتان اینجا نگه می‌دارید.";
+"sealed" = "نامه‌ای از {name}";
+"empty" = "هنوز نامه‌ای نیست";
+"emptyMore" = "وقتی دوستی نامه‌ای برایتان بنویسد، نامه‌اش اینجا نشان داده می‌شود.";
+"signedOut" = "برای دیدن نامه‌هایتان Hevalo را باز کنید";
+"waiting" = "نامه‌هایتان اینجا نشان داده می‌شوند";
+"pinned" = "روی ویجت شما نگه داشته شده";
+"off" = "پدر یا مادرتان نامه‌ها را خاموش کرده است";

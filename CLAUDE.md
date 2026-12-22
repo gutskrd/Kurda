@@ -29,8 +29,8 @@ react-router), `mobile` (Expo React Native).
   comments, tests, or commit messages.
 - Kurdish user-facing strings need native-speaker review: collect any new or
   changed ones and list them for the owner at the end of the task.
-- i18n: web and mobile each keep 9 locale catalogues; every key must exist
-  in all 9, with natural phrasing per language rather than word-for-word.
+- i18n: web and mobile each keep 10 locale catalogues; every key must exist
+  in all 10, with natural phrasing per language rather than word-for-word.
 
 ## Workflow
 

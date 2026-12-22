@@ -4,10 +4,10 @@
  * (api/content/lessons/road/i18n). Kurmancî is not one, since a beginner cannot be taught Kurmancî in Kurmancî, so a
  * learner whose app is in Kurmancî chooses one.
  */
-import { APP_LOCALES } from './locales.js';
+import { APP_LOCALES, LOCALES_IN_REVIEW } from './locales.js';
 import { INVISIBLE } from './kurdish-text.js';
 
-export const LESSON_LANGS = ['en', 'de', 'nl', 'fr', 'es', 'tr', 'ar', 'ckb'] as const;
+export const LESSON_LANGS = ['en', 'de', 'nl', 'fr', 'es', 'tr', 'ar', 'fa', 'ckb'] as const;
 export type LessonLang = (typeof LESSON_LANGS)[number];
 
 export function isLessonLang(value: unknown): value is LessonLang {
@@ -24,9 +24,14 @@ export function resolveLessonLang(lessonLocale: string | null | undefined, appLo
   return null;
 }
 
-/** Arabic and Soranî are written right to left, and their meanings with them. */
+/** The lesson languages a chooser lists: every one out of review (locales.ts), and any already in use. */
+export function offeredLessonLangs(...inUse: ReadonlyArray<string | null | undefined>): readonly LessonLang[] {
+  return LESSON_LANGS.filter((lang) => inUse.includes(lang) || !LOCALES_IN_REVIEW.includes(lang));
+}
+
+/** Arabic, Persian and Soranî are written right to left, and their meanings with them. */
 export function lessonLangDir(lang: LessonLang): 'ltr' | 'rtl' {
-  return lang === 'ar' || lang === 'ckb' ? 'rtl' : 'ltr';
+  return lang === 'ar' || lang === 'fa' || lang === 'ckb' ? 'rtl' : 'ltr';
 }
 
 /** A language as its own speakers name it, since people look for their language by their own word for it. */
@@ -36,12 +41,13 @@ export function lessonLangName(lang: LessonLang): string {
 
 /**
  * The first of a device's or browser's languages that lessons come in, by its language subtag (`de-AT` is German), for a
- * chooser to start on; English when none is. A Kurdish tag other than Soranî is passed over: it is what is being learned.
+ * chooser to start on; English when none is, and never one still in review. A Kurdish tag other than Soranî is passed over: it is what is being learned.
  */
 export function lessonLangFromTags(tags: ReadonlyArray<string | null | undefined>): LessonLang {
+  const offered = offeredLessonLangs();
   for (const tag of tags) {
     const base = (tag ?? '').toLowerCase().split(/[-_]/)[0];
-    if (isLessonLang(base)) return base;
+    if (isLessonLang(base) && offered.includes(base)) return base;
   }
   return 'en';
 }
@@ -66,6 +72,7 @@ const LEADING_ARTICLES: Readonly<Partial<Record<LessonLang, ReadonlySet<string>>
   nl: new Set(['de', 'het', 'een']),
   fr: new Set(['le', 'la', 'les', 'l', 'un', 'une']),
   es: new Set(['el', 'la', 'los', 'las', 'un', 'una']),
+  fa: new Set(['یک']),
 };
 
 /** Arabic letters written several ways, read as one: hamza seats on alef, alef maqsura, ta marbuta, and a Persian keyboard’s yeh and kaf. */
@@ -76,6 +83,25 @@ const ARABIC_LETTERS: Readonly<Record<string, string>> = { 'أ': 'ا', 'إ': 'ا
  * vowel `ە`, a different letter.
  */
 const SORANI_LETTERS: Readonly<Record<string, string>> = { 'ي': 'ی', 'ى': 'ی', 'ك': 'ک', 'ه': 'ھ', 'ۀ': 'ە' };
+
+/** Persian letters written several ways, read as one: an Arabic keyboard’s yeh and kaf, alef with its marks, and the hamza seats. */
+const PERSIAN_LETTERS: Readonly<Record<string, string>> = {
+  'ي': 'ی', 'ى': 'ی', 'ئ': 'ی', 'ك': 'ک', 'آ': 'ا', 'أ': 'ا', 'إ': 'ا', 'ٱ': 'ا', 'ؤ': 'و', 'ة': 'ه', 'ۀ': 'ه', 'ە': 'ه', 'ھ': 'ه', 'ء': '',
+};
+
+/** Persian letters that sound alike, so the wrong one is a spelling slip: "صابون" typed with a س. */
+const PERSIAN_ALIKE: Readonly<Record<string, string>> = { 'ص': 'س', 'ث': 'س', 'ض': 'ز', 'ظ': 'ز', 'ذ': 'ز', 'ط': 'ت', 'ح': 'ه', 'غ': 'ق' };
+
+/**
+ * Persian with the parts of one word written together, since a half-space, a space and nothing at all are all typed
+ * between them: می‌خورم, می خورم and میخورم; کتاب‌ها and کتاب ها. The ezafe after a silent ه, written هٔ or ه‌ی, is left out.
+ */
+function persianJoined(text: string): string {
+  return text
+    .replace(/ه(?:\u200c|\s+)ی(?=[\s\p{P}]|$)/gu, 'ه')
+    .replace(/(^|[\s\p{P}])(ن?می)\s+(?=\p{L})/gu, '$1$2')
+    .replace(/(\p{L})\s+(ها|های|هایی|هایم|هایت|هایش|هایمان|هایتان|هایشان|تر|ترین|ام|ای|ایم|اید|اند)(?=[\s\p{P}]|$)/gu, '$1$2');
+}
 
 const GERMAN_LETTERS: Readonly<Record<string, string>> = { 'ß': 'ss', 'ä': 'ae', 'ö': 'oe', 'ü': 'ue' };
 
@@ -126,6 +152,10 @@ function wordKey(lang: LessonLang, word: string, loose: boolean): string {
       // A final alef of the accusative ("حليبا") is grammar rather than meaning, forgiven as a slip on longer words.
       if (loose && w.length >= 4) w = w.replace(/ا$/u, '');
       break;
+    case 'fa':
+      w = w.replace(TASHKEEL, '').replace(/./gu, (ch) => PERSIAN_LETTERS[ch] ?? ch);
+      if (loose) w = w.replace(/./gu, (ch) => PERSIAN_ALIKE[ch] ?? ch);
+      break;
     case 'ckb':
       w = w.replace(TASHKEEL, '').replace(/./gu, (ch) => SORANI_LETTERS[ch] ?? ch);
       break;
@@ -138,7 +168,8 @@ function wordKey(lang: LessonLang, word: string, loose: boolean): string {
 
 /** A meaning's words as comparing reads them: NFC, invisible marks gone, lower case, punctuation a space, digits western. */
 function wordsOf(lang: LessonLang, text: string, loose: boolean): string[] {
-  const plain = westernDigits(lower(lang, text.normalize('NFC').replace(INVISIBLE, '').replace(/­/g, '')));
+  const whole = lang === 'fa' ? persianJoined(text.normalize('NFC')) : text.normalize('NFC');
+  const plain = westernDigits(lower(lang, whole.replace(INVISIBLE, '').replace(/­/g, '')));
   return plain
     .replace(PUNCTUATION, ' ')
     .split(/\s+/)
@@ -157,16 +188,17 @@ function withoutArticle(lang: LessonLang, words: string[]): string[] {
  * A typed meaning as it is graded in a lesson language other than English: two answers with one key are the same
  * answer. Case (Turkish dotted and dotless i included), punctuation, spacing and invisible marks never count; German ß
  * is ss and ä ö ü may be written ae oe ue; French and Spanish accents are optional; a leading article is left out; Arabic
- * short vowels and tatweel go, alef with hamza is alef, ى is ي and a final ة is ه; Soranî reads the yeh and kaf of
- * other keyboards as its own and keeps ە apart from ه.
+ * short vowels and tatweel go, alef with hamza is alef, ى is ي and a final ة is ه; Persian takes the same letters as one
+ * and joins the parts of a word (می‌خورم, می خورم); Soranî reads the yeh and kaf of other keyboards as its own and keeps
+ * ە apart from ه.
  */
 export function meaningKey(lang: LessonLang, text: string): string {
   return withoutArticle(lang, wordsOf(lang, text, false)).join(' ');
 }
 
 /**
- * The same with every accent and mark forgiven (umlauts, ñ, Turkish ç ğ ı ö ş ü), and an Arabic word's accusative alef:
- * an answer that matches only this way is right with a slip, as a Kurdish answer missing its ê or ş is.
+ * The same with every accent and mark forgiven (umlauts, ñ, Turkish ç ğ ı ö ş ü), an Arabic word's accusative alef, and
+ * Persian letters that sound alike: an answer that matches only this way is right with a slip, as a Kurdish answer missing its ê or ş is.
  */
 export function meaningLooseKey(lang: LessonLang, text: string): string {
   return withoutArticle(lang, wordsOf(lang, text, true)).join(' ');

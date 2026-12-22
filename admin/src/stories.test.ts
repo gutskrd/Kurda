@@ -162,7 +162,7 @@ describe('the form and the request', () => {
   it('checks each translation’s paragraphs against the text’s, as it is typed', () => {
     const form = edit(formFromStory(storyFixture()), { type: 'translation', locale: 'en', value: 'One.\n\nTwo.\n\nThree.' }, { type: 'translation', locale: 'de', value: 'Eins.\n\nZwei.' });
     const checks = translationChecks(form);
-    expect(checks.map((c) => c.locale)).toEqual(['en', 'ku', 'ckb', 'nl', 'de', 'es', 'fr', 'tr', 'ar']);
+    expect(checks.map((c) => c.locale)).toEqual(['en', 'ku', 'ckb', 'nl', 'de', 'es', 'fr', 'tr', 'ar', 'fa']);
     expect(checks.find((c) => c.locale === 'en')).toMatchObject({ paragraphs: 3, expected: 3, state: 'ok' });
     expect(checks.find((c) => c.locale === 'de')).toMatchObject({ paragraphs: 2, expected: 3, state: 'mismatch' });
     expect(checks.find((c) => c.locale === 'fr')).toMatchObject({ paragraphs: 0, state: 'empty' });

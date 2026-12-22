@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { characterName } from '@kurda/shared';
 import { ClipSpeaker, useSpokenClip } from '../characters/ClipSpeaker';
 import { spokenClips } from '../characters/clips';
-import { useLocale, useT } from '../i18n/I18nProvider';
+import { useDigits, useLocale, useT } from '../i18n/I18nProvider';
 import { clockText } from '../lib/clock';
 import { HeadphonesIcon, NextIcon, PauseIcon, PlayIcon, PreviousIcon } from '../components/icons';
 import { TEXT_SIZES } from './prefs';
@@ -78,6 +78,7 @@ function Narrator({ audio }: { audio: StoryAudio }): React.JSX.Element | null {
  */
 function SeekLine({ audio, elapsed }: { audio: StoryAudio; elapsed: number }): React.JSX.Element {
   const t = useT();
+  const digits = useDigits();
   const [drag, setDrag] = useState<number | null>(null);
   const shown = drag ?? elapsed;
   const commit = (): void => {
@@ -94,7 +95,7 @@ function SeekLine({ audio, elapsed }: { audio: StoryAudio; elapsed: number }): R
       step={250}
       value={Math.min(shown, audio.totalMs)}
       aria-label={t('stories.player.seek')}
-      aria-valuetext={t('stories.player.position', { elapsed: clockText(shown), total: clockText(audio.totalMs) })}
+      aria-valuetext={t('stories.player.position', { elapsed: digits(clockText(shown)), total: digits(clockText(audio.totalMs)) })}
       style={{ '--seek': `${audio.totalMs > 0 ? (Math.min(shown, audio.totalMs) / audio.totalMs) * 100 : 0}%` } as React.CSSProperties}
       onPointerDown={() => setDrag(shown)}
       onPointerUp={commit}
@@ -116,6 +117,7 @@ function SeekLine({ audio, elapsed }: { audio: StoryAudio; elapsed: number }): R
  */
 export function StoryPlayerBar({ audio, docked = false }: { audio: StoryAudio; docked?: boolean }): React.JSX.Element {
   const t = useT();
+  const digits = useDigits();
   const onStory = audio.scope?.kind === 'story';
   const playing = audio.playing && onStory;
   const elapsed = useNarrationClock(audio);
@@ -163,7 +165,7 @@ export function StoryPlayerBar({ audio, docked = false }: { audio: StoryAudio; d
           <span className="story-player-line">
             <SeekLine audio={audio} elapsed={onStory ? elapsed : 0} />
             <span className="story-player-clock" aria-hidden dir="ltr">
-              {clockText(onStory ? elapsed : 0)} / {clockText(audio.totalMs)}
+              {digits(clockText(onStory ? elapsed : 0))} / {digits(clockText(audio.totalMs))}
             </span>
           </span>
         )}

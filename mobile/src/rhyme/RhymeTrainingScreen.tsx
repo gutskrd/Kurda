@@ -13,6 +13,7 @@ import { useTheme } from '../theme/ThemeProvider';
 import { useShake } from '../theme/animate';
 import { ScreenHeader } from '../navigation/ScreenHeader';
 import { useI18n } from '../i18n/I18nContext';
+import { clockText } from '../i18n/format';
 import type { TranslationKey } from '../i18n/translations';
 import { leftResults, reportGameFinished } from '../feedback/gameFinished';
 import { Loading } from '../theme/Loading';
@@ -73,11 +74,6 @@ const REJECT_KEY: Record<Reject, TranslationKey> = {
   inflected: 'games.rhyme.reject.other',
 };
 
-function clock(ms: number): string {
-  const s = Math.max(0, Math.ceil(ms / 1000));
-  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
-}
-
 /**
  * Rhyming Words training: a prompt word and a countdown; the player types real Kurdish words that rhyme, scored
  * by the server, until time runs out. Played alone, so it earns no XP (the result says so in one line), and the
@@ -90,7 +86,7 @@ function clock(ms: number): string {
 export function RhymeTrainingScreen({ onExit }: { onExit: () => void }): React.JSX.Element {
   const { client } = useAuth();
   const { colors } = useTheme();
-  const { t, locale } = useI18n();
+  const { t, locale, digits } = useI18n();
   const dir = useDirection();
   const offered = useRhymeOffered();
   const course = useCourseDialect();
@@ -273,7 +269,7 @@ export function RhymeTrainingScreen({ onExit }: { onExit: () => void }): React.J
               </View>
               <View style={[styles.metaCol, { alignItems: dir.rtl ? 'flex-start' : 'flex-end' }]}>
                 <View style={[styles.timerChip, remaining <= 10000 && styles.timerLow]}>
-                  <Text style={[styles.timer, remaining <= 10000 && styles.timerLowText]}>{clock(remaining)}</Text>
+                  <Text style={[styles.timer, remaining <= 10000 && styles.timerLowText]}>{digits(clockText(remaining))}</Text>
                 </View>
                 <Text style={styles.score}>{t('games.party.points', { count: game.score })}</Text>
               </View>

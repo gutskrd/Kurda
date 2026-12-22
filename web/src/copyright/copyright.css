@@ -30,8 +30,8 @@
   padding: 0;
   font-size: var(--text);
   font-weight: 650;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  letter-spacing: calc(0.06em * var(--tracking));
+  text-transform: var(--label-case);
   color: var(--ink-3);
 }
 .cr-legend + * {
@@ -139,7 +139,7 @@
   counter-increment: cr-step;
 }
 .cr-steps li::before {
-  content: counter(cr-step);
+  content: counter(cr-step, var(--numerals));
   position: absolute;
   inset-inline-start: 0;
   top: 4px;

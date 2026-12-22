@@ -40,7 +40,7 @@ export function challengeSiteKey(env: { VITE_TURNSTILE_SITE_KEY?: string; PROD?:
 }
 
 /** The widget's languages that this site also speaks; for Kurdish it follows the browser, which it may know. */
-const WIDGET_LANGUAGES = new Set(['en', 'ar', 'tr', 'de', 'fr', 'es', 'nl']);
+const WIDGET_LANGUAGES = new Set(['en', 'ar', 'fa', 'tr', 'de', 'fr', 'es', 'nl']);
 
 export function widgetLanguage(locale: string): string {
   return WIDGET_LANGUAGES.has(locale) ? locale : 'auto';

@@ -382,3 +382,27 @@
 :root[data-theme='light'] .hue-orange { --hue-tint: #eef2f4; --hue-wash: #e4eaed; --hue-base: #7d8e96; --hue-deep: #17242b; }
 :root[data-theme='light'] .hue-red { --hue-tint: #eef2f4; --hue-wash: #e4eaed; --hue-base: #7d8e96; --hue-deep: #17242b; }
 :root[data-theme='light'] .hue-pink { --hue-tint: #eef2f4; --hue-wash: #e4eaed; --hue-base: #7d8e96; --hue-deep: #17242b; }
+
+/*
+ * Small labels are capitals with room between them and headings are set tight, which suits Latin letters only: Arabic
+ * letters are joined, so spacing pulls them apart or into each other, and capitals would shout a lone "Hevalo" in the
+ * middle of a sentence. Numbered lists and steps count in the page language's own digits.
+ */
+:root,
+[dir='ltr'] {
+  --tracking: 1;
+  --label-case: uppercase;
+}
+[dir='rtl'] {
+  --tracking: 0;
+  --label-case: none;
+}
+:root {
+  --numerals: decimal;
+}
+:root:lang(fa) {
+  --numerals: persian;
+}
+:root:lang(ckb) {
+  --numerals: arabic-indic;
+}

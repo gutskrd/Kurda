@@ -13,8 +13,8 @@ import type { AppLocale } from '../locales.js';
  */
 
 /** Languages a sound is compared against. Kurdish readers are shown the other script instead. */
-export type CompareLocale = 'en' | 'de' | 'nl' | 'fr' | 'es' | 'tr' | 'ar';
-export const COMPARE_LOCALES: readonly CompareLocale[] = ['en', 'de', 'nl', 'fr', 'es', 'tr', 'ar'];
+export type CompareLocale = 'en' | 'de' | 'nl' | 'fr' | 'es' | 'tr' | 'ar' | 'fa';
+export const COMPARE_LOCALES: readonly CompareLocale[] = ['en', 'de', 'nl', 'fr', 'es', 'tr', 'ar', 'fa'];
 
 export function compareLocaleOf(locale: AppLocale): CompareLocale | null {
   return (COMPARE_LOCALES as readonly string[]).includes(locale) ? (locale as CompareLocale) : null;
@@ -152,6 +152,8 @@ export const BANDS: Record<CompareLocale, { watch: readonly string[]; new: reado
   tr: { watch: ['i'], new: ['ê', 'î', 'q', 'û', 'w', 'x'] },
   // read by sound: Arabic has most of these sounds, writes its short vowels rarely, and lacks a handful
   ar: { watch: ['e', 'i', 'u'], new: ['ç', 'ê', 'g', 'j', 'o', 'p', 'v'] },
+  // read by sound too: Persian shares nearly every consonant, but has no round w, and its e, o and u differ in length
+  fa: { watch: ['e', 'i', 'o', 'q', 'u'], new: ['ê', 'w'] },
 };
 
 export function bandOf(letter: string, locale: CompareLocale): Band {
@@ -240,6 +242,15 @@ export const LIKE: Record<CompareLocale | 'ku', Record<SoundKey, string>> = {
     ḧ: '[ح]ب', ʿ: '[ع]ين', ẍ: '[غ]يم', ł: 'لام مفخمة، كما في ا[ل]له', ř: 'راء مكررة قوية',
     hamza: 'الهمزة: تحمل الحركة في أول الكلمة',
   },
+  fa: {
+    a: '[آ]ب', b: '[ب]اد', c: '[ج]ان', ç: '[چ]ای', d: '[د]ست', e: 'فتحه‌ای کوتاه، مثل «دَر»', ê: 'کسره‌ای کشیده، مثل آخر «خانه» که نگهش دارید',
+    f: '[ف]یل', g: '[گ]ل', h: '[ه]وا', i: 'کسره‌ای بسیار کوتاه، که به‌سختی شنیده می‌شود', î: 'س[ی]ب', j: '[ژ]اله',
+    k: '[ک]تاب', l: '[ل]ب', m: '[م]اه', n: '[ن]ان', o: 'ضمه‌ای کشیده، مثل آخر «تو»', p: '[پ]در',
+    q: 'ق از ته حلق، سخت‌تر از ق فارسی، مثل ق در عربی', r: '[ر]وز', s: '[س]یب', ş: '[ش]ب', t: '[ت]وپ', u: 'ضمه‌ای کوتاه، مثل «گُل»', û: 'د[و]ر',
+    v: '[و]قت', w: 'با لب‌های گرد، مثل و عربی در «ولد» یا w انگلیسی', x: '[خ]انه', y: '[ی]ک', z: '[ز]ن',
+    ḧ: 'ح عربی: نفسی از ته حلق', ʿ: 'ع عربی: فشردگی در ته حلق', ẍ: 'با[غ]، نرم و کشیده', ł: 'ل پرحجم، مثل ل در «الله»',
+    ř: 'ر غلتان و محکم، مثل «ارّه»', hamza: 'صدایی از خود ندارد: مصوت اول واژه روی آن می‌نشیند',
+  },
   // for a Kurmancî reader meeting the letters only Soranî writes
   ku: {
     ḧ: 'mîna ḧ ya «ḧeft»: h ya stûr a ji qirikê', ʿ: 'mîna ʿ ya erebî: girtina qirikê',
@@ -250,60 +261,60 @@ export const LIKE: Record<CompareLocale | 'ku', Record<SoundKey, string>> = {
 
 /** The meanings of the example words, in every language the app speaks. */
 export const MEANINGS: Record<Meaning, Record<AppLocale, string>> = {
-  water: { en: 'water', de: 'Wasser', nl: 'water', fr: 'eau', es: 'agua', tr: 'su', ar: 'ماء', ku: 'av', ckb: 'ئاو' },
-  father: { en: 'father', de: 'Vater', nl: 'vader', fr: 'père', es: 'padre', tr: 'baba', ar: 'أب', ku: 'bav', ckb: 'باوک' },
-  neighbour: { en: 'neighbour', de: 'Nachbar', nl: 'buurman', fr: 'voisin', es: 'vecino', tr: 'komşu', ar: 'جار', ku: 'cîran', ckb: 'دراوسێ' },
-  eye: { en: 'eye', de: 'Auge', nl: 'oog', fr: 'œil', es: 'ojo', tr: 'göz', ar: 'عين', ku: 'çav', ckb: 'چاو' },
-  hand: { en: 'hand', de: 'Hand', nl: 'hand', fr: 'main', es: 'mano', tr: 'el', ar: 'يد', ku: 'dest', ckb: 'دەست' },
-  i: { en: 'I', de: 'ich', nl: 'ik', fr: 'je', es: 'yo', tr: 'ben', ar: 'أنا', ku: 'ez', ckb: 'من' },
-  evening: { en: 'evening', de: 'Abend', nl: 'avond', fr: 'soir', es: 'tarde', tr: 'akşam', ar: 'مساء', ku: 'êvar', ckb: 'ئێوارە' },
-  fruit: { en: 'fruit', de: 'Obst', nl: 'fruit', fr: 'fruit', es: 'fruta', tr: 'meyve', ar: 'فاكهة', ku: 'fêkî', ckb: 'میوە' },
-  rose: { en: 'rose', de: 'Rose', nl: 'roos', fr: 'rose', es: 'rosa', tr: 'gül', ar: 'وردة', ku: 'gul', ckb: 'گوڵ' },
-  horse: { en: 'horse', de: 'Pferd', nl: 'paard', fr: 'cheval', es: 'caballo', tr: 'at', ar: 'حصان', ku: 'hesp', ckb: 'ئەسپ' },
-  heart: { en: 'heart', de: 'Herz', nl: 'hart', fr: 'cœur', es: 'corazón', tr: 'kalp', ar: 'قلب', ku: 'dil', ckb: 'دڵ' },
-  today: { en: 'today', de: 'heute', nl: 'vandaag', fr: 'aujourd’hui', es: 'hoy', tr: 'bugün', ar: 'اليوم', ku: 'îro', ckb: 'ئەمڕۆ' },
-  woman: { en: 'woman', de: 'Frau', nl: 'vrouw', fr: 'femme', es: 'mujer', tr: 'kadın', ar: 'امرأة', ku: 'jin', ckb: 'ژن' },
-  boy: { en: 'boy', de: 'Junge', nl: 'jongen', fr: 'garçon', es: 'chico', tr: 'oğlan', ar: 'ولد', ku: 'kur', ckb: 'کوڕ' },
-  lip: { en: 'lip', de: 'Lippe', nl: 'lip', fr: 'lèvre', es: 'labio', tr: 'dudak', ar: 'شفة', ku: 'lêv', ckb: 'لێو' },
-  home: { en: 'home', de: 'Zuhause', nl: 'thuis', fr: 'maison', es: 'casa', tr: 'ev', ar: 'بيت', ku: 'mal', ckb: 'ماڵ' },
-  bread: { en: 'bread', de: 'Brot', nl: 'brood', fr: 'pain', es: 'pan', tr: 'ekmek', ar: 'خبز', ku: 'nan', ckb: 'نان' },
-  day: { en: 'day', de: 'Tag', nl: 'dag', fr: 'jour', es: 'día', tr: 'gün', ar: 'يوم', ku: 'roj', ckb: 'ڕۆژ' },
-  book: { en: 'book', de: 'Buch', nl: 'boek', fr: 'livre', es: 'libro', tr: 'kitap', ar: 'كتاب', ku: 'pirtûk', ckb: 'کتێب' },
-  pen: { en: 'pen', de: 'Stift', nl: 'pen', fr: 'stylo', es: 'bolígrafo', tr: 'kalem', ar: 'قلم', ku: 'qelem', ckb: 'قەڵەم' },
-  road: { en: 'road', de: 'Weg', nl: 'weg', fr: 'chemin', es: 'camino', tr: 'yol', ar: 'طريق', ku: 'rê', ckb: 'ڕێ' },
-  apple: { en: 'apple', de: 'Apfel', nl: 'appel', fr: 'pomme', es: 'manzana', tr: 'elma', ar: 'تفاحة', ku: 'sêv', ckb: 'سێو' },
-  milk: { en: 'milk', de: 'Milch', nl: 'melk', fr: 'lait', es: 'leche', tr: 'süt', ar: 'حليب', ku: 'şîr', ckb: 'شیر' },
-  sunshine: { en: 'sunshine', de: 'Sonnenschein', nl: 'zonneschijn', fr: 'soleil', es: 'sol', tr: 'güneş', ar: 'شمس', ku: 'tav', ckb: 'ھەتاو' },
-  two: { en: 'two', de: 'zwei', nl: 'twee', fr: 'deux', es: 'dos', tr: 'iki', ar: 'اثنان', ku: 'du', ckb: 'دوو' },
-  face: { en: 'face', de: 'Gesicht', nl: 'gezicht', fr: 'visage', es: 'cara', tr: 'yüz', ar: 'وجه', ku: 'rû', ckb: 'ڕوو' },
-  love: { en: 'love', de: 'Liebe', nl: 'liefde', fr: 'amour', es: 'amor', tr: 'aşk', ar: 'حب', ku: 'evîn', ckb: 'خۆشەویستی' },
-  homeland: { en: 'homeland', de: 'Heimat', nl: 'vaderland', fr: 'patrie', es: 'patria', tr: 'vatan', ar: 'وطن', ku: 'welat', ckb: 'وڵات' },
-  sister: { en: 'sister', de: 'Schwester', nl: 'zus', fr: 'sœur', es: 'hermana', tr: 'kız kardeş', ar: 'أخت', ku: 'xwişk', ckb: 'خوشک' },
-  one: { en: 'one', de: 'eins', nl: 'één', fr: 'un', es: 'uno', tr: 'bir', ar: 'واحد', ku: 'yek', ckb: 'یەک' },
-  language: { en: 'language', de: 'Sprache', nl: 'taal', fr: 'langue', es: 'idioma', tr: 'dil', ar: 'لغة', ku: 'ziman', ckb: 'زمان' },
-  tree: { en: 'tree', de: 'Baum', nl: 'boom', fr: 'arbre', es: 'árbol', tr: 'ağaç', ar: 'شجرة', ku: 'dar', ckb: 'دار' },
-  cat: { en: 'cat', de: 'Katze', nl: 'kat', fr: 'chat', es: 'gato', tr: 'kedi', ar: 'قطة', ku: 'pisîk', ckb: 'پشیلە' },
-  you: { en: 'you', de: 'du', nl: 'jij', fr: 'toi', es: 'tú', tr: 'sen', ar: 'أنت', ku: 'tu', ckb: 'تۆ' },
-  beautiful: { en: 'beautiful', de: 'schön', nl: 'mooi', fr: 'beau', es: 'bonito', tr: 'güzel', ar: 'جميل', ku: 'ciwan', ckb: 'جوان' },
-  seven: { en: 'seven', de: 'sieben', nl: 'zeven', fr: 'sept', es: 'siete', tr: 'yedi', ar: 'سبعة', ku: 'heft', ckb: 'حەوت' },
-  city: { en: 'city', de: 'Stadt', nl: 'stad', fr: 'ville', es: 'ciudad', tr: 'şehir', ar: 'مدينة', ku: 'bajar', ckb: 'شار' },
-  garden: { en: 'garden', de: 'Garten', nl: 'tuin', fr: 'jardin', es: 'jardín', tr: 'bahçe', ar: 'حديقة', ku: 'baxçe', ckb: 'باغ' },
-  elephant: { en: 'elephant', de: 'Elefant', nl: 'olifant', fr: 'éléphant', es: 'elefante', tr: 'fil', ar: 'فيل', ku: 'fîl', ckb: 'فیل' },
-  video: { en: 'video', de: 'Video', nl: 'video', fr: 'vidéo', es: 'vídeo', tr: 'video', ar: 'فيديو', ku: 'vîdyo', ckb: 'ڤیدیۆ' },
-  wing: { en: 'wing', de: 'Flügel', nl: 'vleugel', fr: 'aile', es: 'ala', tr: 'kanat', ar: 'جناح', ku: 'bask', ckb: 'باڵ' },
-  friend: { en: 'friend', de: 'Freund', nl: 'vriend', fr: 'ami', es: 'amigo', tr: 'arkadaş', ar: 'صديق', ku: 'heval', ckb: 'ھاوڕێ' },
-  far: { en: 'far', de: 'weit', nl: 'ver', fr: 'loin', es: 'lejos', tr: 'uzak', ar: 'بعيد', ku: 'dûr', ckb: 'دوور' },
-  sun: { en: 'sun', de: 'Sonne', nl: 'zon', fr: 'soleil', es: 'sol', tr: 'güneş', ar: 'شمس', ku: 'roj', ckb: 'خۆر' },
-  coffee: { en: 'coffee', de: 'Kaffee', nl: 'koffie', fr: 'café', es: 'café', tr: 'kahve', ar: 'قهوة', ku: 'qehwe', ckb: 'قاوە' },
-  ear: { en: 'ear', de: 'Ohr', nl: 'oor', fr: 'oreille', es: 'oreja', tr: 'kulak', ar: 'أذن', ku: 'guh', ckb: 'گوێ' },
-  moon: { en: 'moon', de: 'Mond', nl: 'maan', fr: 'lune', es: 'luna', tr: 'ay', ar: 'قمر', ku: 'heyv', ckb: 'مانگ' },
-  word: { en: 'word', de: 'Wort', nl: 'woord', fr: 'mot', es: 'palabra', tr: 'kelime', ar: 'كلمة', ku: 'peyv', ckb: 'وشە' },
-  deep: { en: 'deep', de: 'tief', nl: 'diep', fr: 'profond', es: 'profundo', tr: 'derin', ar: 'عميق', ku: 'kûr', ckb: 'قووڵ' },
-  captive: { en: 'captive', de: 'Gefangener', nl: 'gevangene', fr: 'captif', es: 'cautivo', tr: 'esir', ar: 'أسير', ku: 'dîl', ckb: 'دیل' },
-  donkey: { en: 'donkey', de: 'Esel', nl: 'ezel', fr: 'âne', es: 'burro', tr: 'eşek', ar: 'حمار', ku: 'ker', ckb: 'کەر' },
-  knife: { en: 'knife', de: 'Messer', nl: 'mes', fr: 'couteau', es: 'cuchillo', tr: 'bıçak', ar: 'سكين', ku: 'kêr', ckb: 'چەقۆ' },
-  fight: { en: 'fight', de: 'Kampf', nl: 'strijd', fr: 'combat', es: 'pelea', tr: 'kavga', ar: 'قتال', ku: 'şer', ckb: 'شەڕ' },
-  lion: { en: 'lion', de: 'Löwe', nl: 'leeuw', fr: 'lion', es: 'león', tr: 'aslan', ar: 'أسد', ku: 'şêr', ckb: 'شێر' },
+  water: { en: 'water', de: 'Wasser', nl: 'water', fr: 'eau', es: 'agua', tr: 'su', ar: 'ماء', fa: 'آب', ku: 'av', ckb: 'ئاو' },
+  father: { en: 'father', de: 'Vater', nl: 'vader', fr: 'père', es: 'padre', tr: 'baba', ar: 'أب', fa: 'پدر', ku: 'bav', ckb: 'باوک' },
+  neighbour: { en: 'neighbour', de: 'Nachbar', nl: 'buurman', fr: 'voisin', es: 'vecino', tr: 'komşu', ar: 'جار', fa: 'همسایه', ku: 'cîran', ckb: 'دراوسێ' },
+  eye: { en: 'eye', de: 'Auge', nl: 'oog', fr: 'œil', es: 'ojo', tr: 'göz', ar: 'عين', fa: 'چشم', ku: 'çav', ckb: 'چاو' },
+  hand: { en: 'hand', de: 'Hand', nl: 'hand', fr: 'main', es: 'mano', tr: 'el', ar: 'يد', fa: 'دست', ku: 'dest', ckb: 'دەست' },
+  i: { en: 'I', de: 'ich', nl: 'ik', fr: 'je', es: 'yo', tr: 'ben', ar: 'أنا', fa: 'من', ku: 'ez', ckb: 'من' },
+  evening: { en: 'evening', de: 'Abend', nl: 'avond', fr: 'soir', es: 'tarde', tr: 'akşam', ar: 'مساء', fa: 'عصر، سرِ شب', ku: 'êvar', ckb: 'ئێوارە' },
+  fruit: { en: 'fruit', de: 'Obst', nl: 'fruit', fr: 'fruit', es: 'fruta', tr: 'meyve', ar: 'فاكهة', fa: 'میوه', ku: 'fêkî', ckb: 'میوە' },
+  rose: { en: 'rose', de: 'Rose', nl: 'roos', fr: 'rose', es: 'rosa', tr: 'gül', ar: 'وردة', fa: 'گل سرخ', ku: 'gul', ckb: 'گوڵ' },
+  horse: { en: 'horse', de: 'Pferd', nl: 'paard', fr: 'cheval', es: 'caballo', tr: 'at', ar: 'حصان', fa: 'اسب', ku: 'hesp', ckb: 'ئەسپ' },
+  heart: { en: 'heart', de: 'Herz', nl: 'hart', fr: 'cœur', es: 'corazón', tr: 'kalp', ar: 'قلب', fa: 'قلب', ku: 'dil', ckb: 'دڵ' },
+  today: { en: 'today', de: 'heute', nl: 'vandaag', fr: 'aujourd’hui', es: 'hoy', tr: 'bugün', ar: 'اليوم', fa: 'امروز', ku: 'îro', ckb: 'ئەمڕۆ' },
+  woman: { en: 'woman', de: 'Frau', nl: 'vrouw', fr: 'femme', es: 'mujer', tr: 'kadın', ar: 'امرأة', fa: 'زن', ku: 'jin', ckb: 'ژن' },
+  boy: { en: 'boy', de: 'Junge', nl: 'jongen', fr: 'garçon', es: 'chico', tr: 'oğlan', ar: 'ولد', fa: 'پسر', ku: 'kur', ckb: 'کوڕ' },
+  lip: { en: 'lip', de: 'Lippe', nl: 'lip', fr: 'lèvre', es: 'labio', tr: 'dudak', ar: 'شفة', fa: 'لب', ku: 'lêv', ckb: 'لێو' },
+  home: { en: 'home', de: 'Zuhause', nl: 'thuis', fr: 'maison', es: 'casa', tr: 'ev', ar: 'بيت', fa: 'خانه', ku: 'mal', ckb: 'ماڵ' },
+  bread: { en: 'bread', de: 'Brot', nl: 'brood', fr: 'pain', es: 'pan', tr: 'ekmek', ar: 'خبز', fa: 'نان', ku: 'nan', ckb: 'نان' },
+  day: { en: 'day', de: 'Tag', nl: 'dag', fr: 'jour', es: 'día', tr: 'gün', ar: 'يوم', fa: 'روز', ku: 'roj', ckb: 'ڕۆژ' },
+  book: { en: 'book', de: 'Buch', nl: 'boek', fr: 'livre', es: 'libro', tr: 'kitap', ar: 'كتاب', fa: 'کتاب', ku: 'pirtûk', ckb: 'کتێب' },
+  pen: { en: 'pen', de: 'Stift', nl: 'pen', fr: 'stylo', es: 'bolígrafo', tr: 'kalem', ar: 'قلم', fa: 'قلم', ku: 'qelem', ckb: 'قەڵەم' },
+  road: { en: 'road', de: 'Weg', nl: 'weg', fr: 'chemin', es: 'camino', tr: 'yol', ar: 'طريق', fa: 'راه', ku: 'rê', ckb: 'ڕێ' },
+  apple: { en: 'apple', de: 'Apfel', nl: 'appel', fr: 'pomme', es: 'manzana', tr: 'elma', ar: 'تفاحة', fa: 'سیب', ku: 'sêv', ckb: 'سێو' },
+  milk: { en: 'milk', de: 'Milch', nl: 'melk', fr: 'lait', es: 'leche', tr: 'süt', ar: 'حليب', fa: 'شیر', ku: 'şîr', ckb: 'شیر' },
+  sunshine: { en: 'sunshine', de: 'Sonnenschein', nl: 'zonneschijn', fr: 'soleil', es: 'sol', tr: 'güneş', ar: 'شمس', fa: 'آفتاب', ku: 'tav', ckb: 'ھەتاو' },
+  two: { en: 'two', de: 'zwei', nl: 'twee', fr: 'deux', es: 'dos', tr: 'iki', ar: 'اثنان', fa: 'دو', ku: 'du', ckb: 'دوو' },
+  face: { en: 'face', de: 'Gesicht', nl: 'gezicht', fr: 'visage', es: 'cara', tr: 'yüz', ar: 'وجه', fa: 'صورت', ku: 'rû', ckb: 'ڕوو' },
+  love: { en: 'love', de: 'Liebe', nl: 'liefde', fr: 'amour', es: 'amor', tr: 'aşk', ar: 'حب', fa: 'عشق', ku: 'evîn', ckb: 'خۆشەویستی' },
+  homeland: { en: 'homeland', de: 'Heimat', nl: 'vaderland', fr: 'patrie', es: 'patria', tr: 'vatan', ar: 'وطن', fa: 'میهن', ku: 'welat', ckb: 'وڵات' },
+  sister: { en: 'sister', de: 'Schwester', nl: 'zus', fr: 'sœur', es: 'hermana', tr: 'kız kardeş', ar: 'أخت', fa: 'خواهر', ku: 'xwişk', ckb: 'خوشک' },
+  one: { en: 'one', de: 'eins', nl: 'één', fr: 'un', es: 'uno', tr: 'bir', ar: 'واحد', fa: 'یک', ku: 'yek', ckb: 'یەک' },
+  language: { en: 'language', de: 'Sprache', nl: 'taal', fr: 'langue', es: 'idioma', tr: 'dil', ar: 'لغة', fa: 'زبان', ku: 'ziman', ckb: 'زمان' },
+  tree: { en: 'tree', de: 'Baum', nl: 'boom', fr: 'arbre', es: 'árbol', tr: 'ağaç', ar: 'شجرة', fa: 'درخت', ku: 'dar', ckb: 'دار' },
+  cat: { en: 'cat', de: 'Katze', nl: 'kat', fr: 'chat', es: 'gato', tr: 'kedi', ar: 'قطة', fa: 'گربه', ku: 'pisîk', ckb: 'پشیلە' },
+  you: { en: 'you', de: 'du', nl: 'jij', fr: 'toi', es: 'tú', tr: 'sen', ar: 'أنت', fa: 'تو', ku: 'tu', ckb: 'تۆ' },
+  beautiful: { en: 'beautiful', de: 'schön', nl: 'mooi', fr: 'beau', es: 'bonito', tr: 'güzel', ar: 'جميل', fa: 'زیبا', ku: 'ciwan', ckb: 'جوان' },
+  seven: { en: 'seven', de: 'sieben', nl: 'zeven', fr: 'sept', es: 'siete', tr: 'yedi', ar: 'سبعة', fa: 'هفت', ku: 'heft', ckb: 'حەوت' },
+  city: { en: 'city', de: 'Stadt', nl: 'stad', fr: 'ville', es: 'ciudad', tr: 'şehir', ar: 'مدينة', fa: 'شهر', ku: 'bajar', ckb: 'شار' },
+  garden: { en: 'garden', de: 'Garten', nl: 'tuin', fr: 'jardin', es: 'jardín', tr: 'bahçe', ar: 'حديقة', fa: 'باغچه', ku: 'baxçe', ckb: 'باغ' },
+  elephant: { en: 'elephant', de: 'Elefant', nl: 'olifant', fr: 'éléphant', es: 'elefante', tr: 'fil', ar: 'فيل', fa: 'فیل', ku: 'fîl', ckb: 'فیل' },
+  video: { en: 'video', de: 'Video', nl: 'video', fr: 'vidéo', es: 'vídeo', tr: 'video', ar: 'فيديو', fa: 'ویدیو', ku: 'vîdyo', ckb: 'ڤیدیۆ' },
+  wing: { en: 'wing', de: 'Flügel', nl: 'vleugel', fr: 'aile', es: 'ala', tr: 'kanat', ar: 'جناح', fa: 'بال', ku: 'bask', ckb: 'باڵ' },
+  friend: { en: 'friend', de: 'Freund', nl: 'vriend', fr: 'ami', es: 'amigo', tr: 'arkadaş', ar: 'صديق', fa: 'دوست', ku: 'heval', ckb: 'ھاوڕێ' },
+  far: { en: 'far', de: 'weit', nl: 'ver', fr: 'loin', es: 'lejos', tr: 'uzak', ar: 'بعيد', fa: 'دور', ku: 'dûr', ckb: 'دوور' },
+  sun: { en: 'sun', de: 'Sonne', nl: 'zon', fr: 'soleil', es: 'sol', tr: 'güneş', ar: 'شمس', fa: 'خورشید', ku: 'roj', ckb: 'خۆر' },
+  coffee: { en: 'coffee', de: 'Kaffee', nl: 'koffie', fr: 'café', es: 'café', tr: 'kahve', ar: 'قهوة', fa: 'قهوه', ku: 'qehwe', ckb: 'قاوە' },
+  ear: { en: 'ear', de: 'Ohr', nl: 'oor', fr: 'oreille', es: 'oreja', tr: 'kulak', ar: 'أذن', fa: 'گوش', ku: 'guh', ckb: 'گوێ' },
+  moon: { en: 'moon', de: 'Mond', nl: 'maan', fr: 'lune', es: 'luna', tr: 'ay', ar: 'قمر', fa: 'ماه (آسمان)', ku: 'heyv', ckb: 'مانگ' },
+  word: { en: 'word', de: 'Wort', nl: 'woord', fr: 'mot', es: 'palabra', tr: 'kelime', ar: 'كلمة', fa: 'واژه', ku: 'peyv', ckb: 'وشە' },
+  deep: { en: 'deep', de: 'tief', nl: 'diep', fr: 'profond', es: 'profundo', tr: 'derin', ar: 'عميق', fa: 'عمیق', ku: 'kûr', ckb: 'قووڵ' },
+  captive: { en: 'captive', de: 'Gefangener', nl: 'gevangene', fr: 'captif', es: 'cautivo', tr: 'esir', ar: 'أسير', fa: 'اسیر', ku: 'dîl', ckb: 'دیل' },
+  donkey: { en: 'donkey', de: 'Esel', nl: 'ezel', fr: 'âne', es: 'burro', tr: 'eşek', ar: 'حمار', fa: 'الاغ', ku: 'ker', ckb: 'کەر' },
+  knife: { en: 'knife', de: 'Messer', nl: 'mes', fr: 'couteau', es: 'cuchillo', tr: 'bıçak', ar: 'سكين', fa: 'چاقو', ku: 'kêr', ckb: 'چەقۆ' },
+  fight: { en: 'fight', de: 'Kampf', nl: 'strijd', fr: 'combat', es: 'pelea', tr: 'kavga', ar: 'قتال', fa: 'نبرد', ku: 'şer', ckb: 'شەڕ' },
+  lion: { en: 'lion', de: 'Löwe', nl: 'leeuw', fr: 'lion', es: 'león', tr: 'aslan', ar: 'أسد', fa: 'شیر (حیوان)', ku: 'şêr', ckb: 'شێر' },
 };
 
 /** Minimal pairs: two real words differing in one mark, since a hat on a Kurmancî vowel makes a different word, not an accent. */
@@ -351,6 +362,15 @@ export function formsOf(letter: SoraniLetter): { alone: string; start: string; m
   const c = letter.char;
   if (!letter.joins) return { alone: c, start: c, middle: `${ZWJ}${c}`, end: `${ZWJ}${c}` };
   return { alone: c, start: `${c}${ZWJ}`, middle: `${ZWJ}${c}${ZWJ}`, end: `${ZWJ}${c}` };
+}
+
+/** Letters Arabic lacks that Persian writes as Kurdish does. */
+const PERSIAN_TOO: ReadonlySet<string> = new Set(['پ', 'چ', 'ژ', 'گ']);
+
+/** Whether a Soranî letter is missing from the alphabet of a reader who reads the script already: Arabic's, or Persian's. */
+export function missingFromReadersScript(letter: SoraniLetter, locale: AppLocale): boolean {
+  if (locale === 'ar') return letter.kurdishOnly === true;
+  return locale === 'fa' && letter.kurdishOnly === true && !PERSIAN_TOO.has(letter.char);
 }
 
 /** Where in a Kurdish word its letter is, for marking it; -1 where it is not found. */

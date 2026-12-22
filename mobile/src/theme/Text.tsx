@@ -1,4 +1,4 @@
-import { createContext, useContext, type ReactNode, type Ref } from 'react';
+import { createContext, createElement, useContext, type ReactNode, type Ref } from 'react';
 import {
   Animated,
   StyleSheet,
@@ -19,6 +19,9 @@ import {
 
 /** Whether the app's language is written in Arabic script; I18nProvider sets it. */
 export const ArabicScript = createContext(false);
+
+/** Writes a figure in the digits of the app's language; I18nProvider sets it. */
+export const OwnDigits = createContext<(figure: number | string) => string>(String);
 
 /** How much larger Arabic script is set, and how much taller its lines are (the size's growth and some air). */
 export const ARABIC = { size: 1.12, leading: 1.25 } as const;
@@ -56,9 +59,19 @@ function noArabic(children: ReactNode): boolean {
   return false;
 }
 
+const isNumber = (child: ReactNode): child is number => typeof child === 'number';
+
 export type Text = NativeText;
 export function Text(props: TextProps & { ref?: Ref<NativeText> }): React.JSX.Element {
-  if (!useContext(ArabicScript) || noArabic(props.children)) return <NativeText {...props} />;
+  const rtl = useContext(ArabicScript);
+  const digits = useContext(OwnDigits);
+  const { children } = props;
+  // A number is the app's own, never something a person wrote, so it is always in the reader's digits.
+  if (digits !== String && isNumber(children)) return <Text {...props}>{digits(children)}</Text>;
+  if (digits !== String && Array.isArray(children) && children.some(isNumber)) {
+    return createElement(Text, props, ...children.map((child: ReactNode) => (isNumber(child) ? digits(child) : child)));
+  }
+  if (!rtl || noArabic(children)) return <NativeText {...props} />;
   return <NativeText {...props} style={arabic(props.style, boxed(props.maxFontSizeMultiplier))} maxFontSizeMultiplier={capped(props.maxFontSizeMultiplier)} />;
 }
 

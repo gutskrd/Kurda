@@ -7,7 +7,7 @@ import { Button, LinkButton } from '../components/Button';
 import { Sheet } from '../components/Sheet';
 import { EmptyState } from '../components/states';
 import { formatUntil, untilOf } from '../reports/restriction';
-import { useLocale, useT } from '../i18n/I18nProvider';
+import { useDigits, useLocale, useT } from '../i18n/I18nProvider';
 import { GroupAvatar } from './GroupAvatar';
 import { failureText, useOptimisticSend } from '../lib/optimistic';
 
@@ -225,6 +225,7 @@ function AskSheet({
   onSend: (note: string | null) => Promise<string | null>;
 }): React.JSX.Element | null {
   const t = useT();
+  const digits = useDigits();
   const id = useId();
   // Kept while the sheet is closed, so a refused note comes back as it was written.
   const [note, setNote] = useState('');
@@ -254,7 +255,7 @@ function AskSheet({
               {t('groups.ask.note')} <span className="muted">{t('groups.optional')}</span>
             </label>
             <span className="gedit-count" aria-hidden="true">
-              {note.length}/{GROUP_REQUEST_NOTE_MAX}
+              {digits(note.length)}/{digits(GROUP_REQUEST_NOTE_MAX)}
             </span>
           </div>
           <textarea

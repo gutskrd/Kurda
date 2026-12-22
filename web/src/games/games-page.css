@@ -16,13 +16,8 @@
   font-size: var(--text);
   font-weight: 700;
   line-height: 1.3;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-}
-/* Arabic script is joined, and tracking pulls the joins apart */
-[dir='rtl'] .gp-label,
-[dir='rtl'] .gp-today {
-  letter-spacing: normal;
+  letter-spacing: calc(0.08em * var(--tracking));
+  text-transform: var(--label-case);
 }
 
 /* ---- the ring ------------------------------------------------------------------------ */

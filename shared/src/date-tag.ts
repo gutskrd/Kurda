@@ -1,7 +1,8 @@
 /**
  * The language tag dates and times are written with. English is read the world over, so it takes the device's region:
  * a phone or browser set up in Britain or the Netherlands writes "20 Dec" and a 24-hour clock, not the American order.
- * The other languages keep their own region's way.
+ * Persian would come out in the Solar Hijri calendar; it keeps the Gregorian one, because the months the app counts,
+ * draws and names are Gregorian. The other languages keep their own region's way.
  */
 
 let deviceTag: string | undefined;
@@ -9,6 +10,7 @@ let deviceTag: string | undefined;
 export function dateTag(locale: string): string;
 export function dateTag(locale: string | undefined): string | undefined;
 export function dateTag(locale: string | undefined): string | undefined {
+  if (locale === 'fa') return 'fa-u-ca-gregory';
   if (locale !== 'en') return locale;
   if (deviceTag === undefined) {
     try {

@@ -1,4 +1,4 @@
-import { CHEER_WORDS, CIRCLE_MAX, CIRCLES_EACH, TOGETHER_REFUSALS, type Cheer, type MilestoneKind, type TogetherGoal, type TogetherRefusal } from '@kurda/shared';
+import { CHEER_WORDS, CIRCLE_MAX, CIRCLES_EACH, TOGETHER_REFUSALS, localeDir, type Cheer, type MilestoneKind, type TogetherGoal, type TogetherRefusal } from '@kurda/shared';
 import type { Translate } from '../i18n/I18nProvider';
 import type { MessageKey } from '../i18n/en';
 import { describeError } from '../lib/api';
@@ -35,10 +35,10 @@ export function refusalText(error: ApiError, t: Translate): string {
   }
 }
 
-/** A cheer in the reader's script: Soranî's letters for those reading Soranî or Arabic, Kurmanji's for everyone else. */
+/** A cheer in the reader's script: Soranî's letters for those reading a language in Arabic script, Kurmanji's for everyone else. */
 export function cheerWord(cheer: Cheer, locale: string): string {
   const word = CHEER_WORDS[cheer];
-  return locale === 'ckb' || locale === 'ar' ? word.arabic : word.latin;
+  return localeDir(locale) === 'rtl' ? word.arabic : word.latin;
 }
 
 export const CHEER_MEANS: Record<Cheer, MessageKey> = {

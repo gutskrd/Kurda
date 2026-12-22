@@ -28,7 +28,7 @@ export function VoiceRecorder({
   maxSeconds?: number;
 }): React.JSX.Element {
   const { colors } = useTheme();
-  const { t } = useI18n();
+  const { t, digits } = useI18n();
 
   const keep = useCallback(
     (take: MicTake | null) => {
@@ -78,7 +78,7 @@ export function VoiceRecorder({
       >
         <View style={[styles.dot, { backgroundColor: colors.danger }]} />
         <Text style={[styles.pillText, { color: colors.danger }]}>
-          {t('recorder.recording', { time: clock(mic.durationMs / 1000) })}
+          {t('recorder.recording', { time: digits(clock(mic.durationMs / 1000)) })}
         </Text>
       </PressableScale>
     );

@@ -679,13 +679,13 @@ function Ring({ fraction, size, color }: { fraction: number; size: number; color
 /** Reading progress: stories finished out of all published, and the mean check score. */
 function ProgressCard({ me }: { me: NonNullable<StoryLibrary['me']> }): React.JSX.Element {
   const { colors } = useTheme();
-  const { t, locale } = useI18n();
+  const { t, locale, digits } = useI18n();
   const dir = useDirection();
   const fraction = me.total > 0 ? me.finished / me.total : 0;
   const percent = Math.round(fraction * 100);
   const average = me.averageScore === null ? null : Math.round(me.averageScore * 100);
   const read = t('stories.library.finishedOf', { finished: formatNumber(me.finished, locale), total: formatNumber(me.total, locale) });
-  const score = average === null ? t('stories.library.noScore') : `${formatNumber(average, locale)}%`;
+  const score = average === null ? t('stories.library.noScore') : digits(`${average}%`);
   return (
     <View
       style={[styles.progress, { backgroundColor: colors.surface, flexDirection: dir.row }]}
@@ -698,7 +698,7 @@ function ProgressCard({ me }: { me: NonNullable<StoryLibrary['me']> }): React.JS
         <Ring fraction={fraction} size={64} color={colors.primary} />
         <View style={styles.ringCenter} pointerEvents="none">
           <Text style={[styles.ringText, { color: colors.textPrimary }]} numberOfLines={1}>
-            {formatNumber(percent, locale)}%
+            {digits(`${percent}%`)}
           </Text>
         </View>
       </View>

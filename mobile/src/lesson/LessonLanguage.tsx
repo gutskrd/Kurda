@@ -7,7 +7,7 @@
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Text } from '../theme/Text';
-import { LESSON_LANGS, lessonLangDir, lessonLangFromTags, lessonLangName, type LessonLang } from '@kurda/shared';
+import { lessonLangDir, lessonLangFromTags, lessonLangName, offeredLessonLangs, type LessonLang } from '@kurda/shared';
 import { useAuth } from '../auth/AuthContext';
 import { describeError } from '../api/errors';
 import { useI18n } from '../i18n/I18nContext';
@@ -37,13 +37,13 @@ export function asksForLessonLang(user: { lessonLang?: LessonLang | null } | nul
   return user !== null && user.lessonLang === null;
 }
 
-/** The eight languages as rows to pick one from, each in its own name and direction, the chosen one ticked. */
+/** The lesson languages as rows to pick one from, each in its own name and direction, the chosen one ticked. */
 function LangRows({ value, onChange, disabled }: { value: LessonLang; onChange: (lang: LessonLang) => void; disabled: boolean }): React.JSX.Element {
   const { colors } = useTheme();
   const dir = useDirection();
   return (
     <View accessibilityRole="radiogroup">
-      {LESSON_LANGS.map((code) => {
+      {offeredLessonLangs(value).map((code) => {
         const chosen = code === value;
         const rtl = lessonLangDir(code) === 'rtl';
         return (
@@ -116,7 +116,7 @@ export function LessonLanguageSheet({ onClose }: { onClose: () => void }): React
  */
 export function LessonLanguageList(): React.JSX.Element {
   const { user, client, refreshUser } = useAuth();
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const [shown, setShown] = useState<LessonLang | null>(user?.lessonLang ?? null);
   const [failed, setFailed] = useState<string | null>(null);
   const change = (next: LessonLang): void => {
@@ -133,7 +133,7 @@ export function LessonLanguageList(): React.JSX.Element {
   };
   return (
     <SettingsSection first footer={failed ?? (shown ? t('lessonLang.saved', { language: lessonLangName(shown) }) : t('lessonLang.help'))}>
-      <SettingsChoice<LessonLang> label={t('lessonLang.title')} options={LESSON_LANGS} value={shown} labelOf={lessonLangName} onChange={change} />
+      <SettingsChoice<LessonLang> label={t('lessonLang.title')} options={offeredLessonLangs(locale, shown)} value={shown} labelOf={lessonLangName} onChange={change} />
     </SettingsSection>
   );
 }

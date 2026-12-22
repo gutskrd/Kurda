@@ -31,7 +31,7 @@ enum Words {
 
   /// Whether the app's language is written right to left, so the widget's own words line up on the right.
   static func isRightToLeft(_ locale: String) -> Bool {
-    locale == "ckb" || locale == "ar"
+    locale == "ckb" || locale == "ar" || locale == "fa"
   }
 
   /// A letter's date in the app's language: the day and the month, and the year when it is not this one.
@@ -39,6 +39,8 @@ enum Words {
     let calendar = Calendar.current
     var style = Date.FormatStyle.dateTime.day().month(.abbreviated)
     if calendar.component(.year, from: date) != calendar.component(.year, from: now) { style = style.year() }
+    // Persian names the Gregorian months, as the app does, not the Solar Hijri ones of its region.
+    style.calendar = Calendar(identifier: .gregorian)
     return date.formatted(style.locale(Locale(identifier: locale)))
   }
 }

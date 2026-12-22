@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { storyCoverPath } from '@kurda/shared';
-import { useT } from '../i18n/I18nProvider';
+import { useDigits, useT } from '../i18n/I18nProvider';
 import { playsMotion } from '../lib/motion';
 import { LEGENDS } from './samples';
 import { Ku, useOnScreen } from './parts';
@@ -15,6 +15,7 @@ import { Ku, useOnScreen } from './parts';
  */
 export function Legends(): React.JSX.Element {
   const t = useT();
+  const digits = useDigits();
   const [moving] = useState(playsMotion);
   const [open, setOpen] = useState(0);
   const [last, setLast] = useState<number | null>(null);
@@ -60,7 +61,7 @@ export function Legends(): React.JSX.Element {
                   <button type="button" className="fp-book-box" aria-pressed={i === open} aria-label={t(l.name)} onClick={() => choose(i)}>
                     <span className="fp-book-spine" aria-hidden="true">
                       <Ku className="fp-book-spine-title">{l.ku}</Ku>
-                      <span className="fp-book-spine-mark">{String(i + 1).padStart(2, '0')}</span>
+                      <span className="fp-book-spine-mark">{digits(String(i + 1).padStart(2, '0'))}</span>
                     </span>
                     <span className="fp-book-cover" aria-hidden="true">
                       <img src={storyCoverPath(l.cover) ?? undefined} alt="" width={1280} height={720} loading="lazy" decoding="async" draggable={false} />

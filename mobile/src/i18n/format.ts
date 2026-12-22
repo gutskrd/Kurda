@@ -64,6 +64,12 @@ export function formatNumber(value: number, locale: Locale, options?: Intl.Numbe
   }
 }
 
+/** A countdown as m:ss, a started second counted whole; under a minute it keeps that shape, so the figure never jumps. */
+export function clockText(ms: number): string {
+  const total = Math.ceil(Math.max(0, ms) / 1000);
+  return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, '0')}`;
+}
+
 /** A download's size in megabytes ("4.2 MB"), at least 0.1, with the unit in the reader's language where Intl knows it. */
 export function formatSize(bytes: number, locale: Locale): string {
   const mb = Math.max(0.1, Math.round(bytes / 100_000) / 10);

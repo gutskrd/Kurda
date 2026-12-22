@@ -5,6 +5,7 @@
  */
 import { useEffect, useMemo, useState, type RefObject } from 'react';
 import {
+  localeDir,
   storyHeadingTitle,
   storyTextDirection,
   type AppLocale,
@@ -21,11 +22,6 @@ import '../styles/stories.css';
 /** A story's own interface language: `ku` for Kurmancî, `ckb` for Soranî. */
 export function ownLocale(dialect: StoryDetail['dialect']): AppLocale {
   return dialect === 'sorani' ? 'ckb' : 'ku';
-}
-
-/** The text direction of an interface language. */
-export function localeDir(lang: string): 'rtl' | 'ltr' {
-  return lang === 'ar' || lang === 'ckb' ? 'rtl' : 'ltr';
 }
 
 /** Something from a story's translations in the reader's language, else English; nothing when that is the story's own. */

@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { localeDir, unreadLabel } from '@kurda/shared';
 import { BookmarkIcon, GearIcon, MedalIcon, MenuIcon, ShareIcon, ShopIcon, TrophyIcon, UsersIcon } from '../components/icons';
-import { useLocale, useT } from '../i18n/I18nProvider';
+import { useDigits, useLocale, useT } from '../i18n/I18nProvider';
 import { useRail } from '../social/RailProvider';
 import { useUnseenGifts } from '../shop/useUnseenGifts';
 import { keepInView } from '../reports/keepInView';
@@ -15,6 +15,7 @@ import { shareProfileLink } from './share';
  */
 export function ProfileMenu(): React.JSX.Element {
   const t = useT();
+  const digits = useDigits();
   const locale = useLocale();
   const { data } = useRail();
   const [open, setOpen] = useState(false);
@@ -82,7 +83,7 @@ export function ProfileMenu(): React.JSX.Element {
                 <Link to={item.to} className="user-menu-item" onClick={() => setOpen(false)}>
                   {item.icon}
                   <span className="profile-menu-label">{item.label}</span>
-                  {(item.count ?? 0) > 0 && <span className="chat-unread">{unreadLabel(item.count ?? 0)}</span>}
+                  {(item.count ?? 0) > 0 && <span className="chat-unread">{digits(unreadLabel(item.count ?? 0))}</span>}
                 </Link>
               </li>
             ))}

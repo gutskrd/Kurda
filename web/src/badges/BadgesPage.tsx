@@ -18,7 +18,7 @@ import { Sheet } from '../components/Sheet';
 import { ErrorState } from '../components/states';
 import { BadgesSkeleton } from '../components/skeletons';
 import { CheckIcon, LockIcon, UsersIcon } from '../components/icons';
-import { useLocale, useT } from '../i18n/I18nProvider';
+import { useDigits, useLocale, useT } from '../i18n/I18nProvider';
 import { FAMILY_KEY, badgeDesc, badgeHint, badgeNamed, badgeTierNamed, unitWord } from '../ranks/names';
 import { Medal, TierPips, badgeWash, formatRarity, progressFraction, progressText, tierClass } from './parts';
 import { ShowcasePicker } from './ShowcasePicker';
@@ -215,8 +215,9 @@ export function BadgesPage(): React.JSX.Element {
 /** One badge in its family's grid: a button that opens its details. */
 function BadgeTile({ view, onOpen }: { view: BadgeView; onOpen: () => void }): React.JSX.Element {
   const t = useT();
+  const locale = useLocale();
   const named = view.hidden ? null : badgeNamed(t, view.key);
-  const progress = progressText(t, view);
+  const progress = progressText(t, view, locale);
   const tierName = view.tier > 0 && view.tierKey && view.tierCount > 1 ? badgeTierNamed(t, view.tierKey).name : null;
   return (
     <button type="button" className={`badge-tile ${tierClass(view)}`} style={badgeWash(view)} onClick={onOpen}>
@@ -252,13 +253,14 @@ function BadgeTile({ view, onOpen }: { view: BadgeView; onOpen: () => void }): R
  */
 function BadgeDetail({ view, onClose }: { view: BadgeView; onClose: () => void }): React.JSX.Element {
   const t = useT();
+  const digits = useDigits();
   const locale = useLocale();
   const named = view.hidden ? null : badgeNamed(t, view.key);
   const title = named ? named.name : t('badges.secretName');
   const def = badgeDef(view.key);
   const hint = view.hidden ? badgeHint(t, view.hintKey) : null;
   const date = (iso: string | undefined | null) => (iso ? new Date(iso).toLocaleDateString(dateTag(locale), { dateStyle: 'medium' }) : null);
-  const progress = progressText(t, view);
+  const progress = progressText(t, view, locale);
   // When the shown tier was earned; an unearned badge shows its progress instead.
   const earned = view.tier > 0 ? date(view.tierEarnedAt[view.tier - 1] ?? view.earnedAt) : null;
   const kicker = view.hidden ? t('badges.secret') : earned ? t('badges.earnedOn', { date: earned }) : view.tier > 0 ? t('badges.earned') : progress;
@@ -290,12 +292,12 @@ function BadgeDetail({ view, onClose }: { view: BadgeView; onClose: () => void }
                     <span className="badge-ladder-mark" aria-hidden="true">
                       {reached ? <CheckIcon size={13} /> : <LockIcon size={12} />}
                     </span>
-                    <span className="badge-ladder-tier">{key ? badgeTierNamed(t, key).name : tierNo}</span>
+                    <span className="badge-ladder-tier">{key ? badgeTierNamed(t, key).name : digits(tierNo)}</span>
                     <span className="badge-ladder-need">
-                      {need > 0 ? t('badges.need', { count: need.toLocaleString(), unit: unitWord(t, view.unit, need) }) : t('badges.needAll')}
+                      {need > 0 ? t('badges.need', { count: need.toLocaleString(locale), unit: unitWord(t, view.unit, need) }) : t('badges.needAll')}
                     </span>
                     <span className="badge-ladder-when">
-                      {reached ? date(view.tierEarnedAt[i]) : rarity != null ? t('badges.rarity', { percent: formatRarity(rarity) }) : null}
+                      {reached ? date(view.tierEarnedAt[i]) : rarity != null ? t('badges.rarity', { percent: formatRarity(rarity, locale) }) : null}
                     </span>
                   </li>
                 );
@@ -314,7 +316,7 @@ function BadgeDetail({ view, onClose }: { view: BadgeView; onClose: () => void }
           {view.rarity && view.tier > 0 && view.rarity[view.tier - 1] != null && (
             <p className="badge-detail-rarity">
               <UsersIcon size={14} />
-              {t('badges.rarity', { percent: formatRarity(view.rarity[view.tier - 1]!) })}
+              {t('badges.rarity', { percent: formatRarity(view.rarity[view.tier - 1]!, locale) })}
             </p>
           )}
           <Button size="lg" block className="badge-detail-done" onClick={onClose}>

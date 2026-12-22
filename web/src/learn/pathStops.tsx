@@ -4,7 +4,7 @@
  */
 import { PATH_STAMP_MOMENT, TOPIC_STARS, type PathStopLook, type PathUnit, type PlacedStop, type SkillStop } from '@kurda/shared';
 import { LockIcon, PracticeIcon, RepostIcon, StarIcon, TalkIcon, WordsIcon } from '../components/icons';
-import { useT } from '../i18n/I18nProvider';
+import { useDigits, useT } from '../i18n/I18nProvider';
 import type { MessageKey } from '../i18n/en';
 import type { SkillNode } from './types';
 
@@ -28,6 +28,7 @@ export const lessonHref = (lessonId: string, courseId: string): string =>
  * to say); once finished it is sealed under the wax (path.css). The milestone carries its chapter's number.
  */
 export function Glyph({ stop }: { stop: Stop }): React.JSX.Element | null {
+  const digits = useDigits();
   if (stop.kind === 'review') return <RepostIcon size={28} weight="bold" />;
   if (stop.kind === 'trophy' || stop.kind === 'story') return null;
   if (stop.state === 'locked') return <LockIcon size={26} weight="bold" />;
@@ -41,7 +42,7 @@ export function Glyph({ stop }: { stop: Stop }): React.JSX.Element | null {
     ) : stop.state === 'current' ? (
       <StarIcon size={32} weight="fill" />
     ) : stop.state === 'done' ? null : (
-      <span className="lp-node-num">{stop.number}</span>
+      <span className="lp-node-num">{digits(stop.number)}</span>
     );
   // Still done, with a small sign that a review would help.
   if (stop.state === 'done' && stop.finish === 'refresh') {

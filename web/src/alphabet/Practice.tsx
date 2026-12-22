@@ -14,7 +14,7 @@ import {
   type SoundLikeness,
 } from '@kurda/shared';
 import { Button } from '../components/Button';
-import { useT } from '../i18n/I18nProvider';
+import { useDigits, useT } from '../i18n/I18nProvider';
 import type { MessageKey } from '../i18n/en';
 import { CharacterStage, STAGE } from '../characters/CharacterStage';
 import type { SpokenClip } from '../characters/clips';
@@ -73,6 +73,7 @@ function clipOf(q: AlphabetQuestion): string | null {
 
 export function Practice({ script, locale, onOpen }: { script: AlphabetScript; locale: AppLocale; onOpen: (id: string) => void }): React.JSX.Element {
   const t = useT();
+  const digits = useDigits();
   // A round started after the recordings arrive uses them.
   useRecordings();
   const [queue, setQueue] = useState<Item[] | null>(null);
@@ -225,7 +226,7 @@ export function Practice({ script, locale, onOpen }: { script: AlphabetScript; l
               return (
                 <button key={o.id} type="button" className={`ab-tile ab-option${state}`} disabled={chosen !== null} onClick={() => choose(o.id)}>
                   <span className="ab-key" aria-hidden="true">
-                    {i + 1}
+                    {digits(i + 1)}
                   </span>
                   <Glyph o={o} className="ab-tile-glyph" />
                 </button>

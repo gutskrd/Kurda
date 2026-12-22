@@ -24,7 +24,7 @@ import {
   type StickerKind,
   type WritingFont,
 } from '@kurda/shared';
-import { useT } from '../i18n/I18nProvider';
+import { useDigits, useT } from '../i18n/I18nProvider';
 import type { MessageKey } from '../i18n/en';
 import { useHistory } from '../images/useHistory';
 import { prefersReducedMotion } from '../lib/motion';
@@ -163,6 +163,7 @@ function LetterPaperComposer({
   draft: place,
 }: LetterComposerProps): React.JSX.Element {
   const t = useT();
+  const digits = useDigits();
   const id = useId();
   const scheme = useScheme();
   const who = useMemoryOwner();
@@ -718,7 +719,7 @@ function LetterPaperComposer({
           {t('letters.hint')}
         </p>
         <span className={`letter-paper-count${count > LETTER_MAX ? ' is-over' : ''}`} aria-hidden="true">
-          {count} / {LETTER_MAX}
+          {digits(count)} / {digits(LETTER_MAX)}
         </span>
       </div>
       <p id={`${id}-problem`} className="letter-paper-problem" role="alert">

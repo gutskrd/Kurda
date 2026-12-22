@@ -635,6 +635,7 @@ function GiftPicker({
 }): React.JSX.Element {
   const { client } = useAuth();
   const t = useT();
+  const locale = useLocale();
   const [friends, setFriends] = useState<Friend[] | null>(null);
   const [q, setQ] = useState('');
 
@@ -653,7 +654,7 @@ function GiftPicker({
         {t('shop.sendItem', { name: tile.name })}
       </h2>
       <p className="muted">
-        {t('shop.giftPaidByYou', { price: tile.price.toLocaleString(), currency: 'Zêr' })} <ZerValue zer={tile.price} />
+        {t('shop.giftPaidByYou', { price: tile.price.toLocaleString(locale), currency: 'Zêr' })} <ZerValue zer={tile.price} />
       </p>
 
       {friends === null ? (

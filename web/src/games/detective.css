@@ -159,7 +159,7 @@
   font-family: var(--font-sans);
   font-size: var(--text);
   font-weight: 700;
-  letter-spacing: 0.01em;
+  letter-spacing: calc(0.01em * var(--tracking));
   overflow-wrap: anywhere;
 }
 .dt-intro {
@@ -257,7 +257,7 @@
   background: #2b2622;
   color: #f1e8d4;
   font-weight: 700;
-  letter-spacing: 0.04em;
+  letter-spacing: calc(0.04em * var(--tracking));
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.12),
     0 2px 3px rgba(0, 0, 0, 0.35);
@@ -381,9 +381,9 @@
   font-size: calc(var(--text) * var(--dt-stamp-fit, 1));
   font-weight: 800;
   line-height: 1.15;
-  letter-spacing: 0.02em;
+  letter-spacing: calc(0.02em * var(--tracking));
   text-align: center;
-  text-transform: uppercase;
+  text-transform: var(--label-case);
   overflow-wrap: normal;
   hyphens: none;
   opacity: 0.88;
@@ -653,7 +653,7 @@
   color: var(--dt-red);
   font-size: var(--text);
   font-weight: 700;
-  letter-spacing: 0.02em;
+  letter-spacing: calc(0.02em * var(--tracking));
 }
 .dt-question-title,
 .dt-hints-title,

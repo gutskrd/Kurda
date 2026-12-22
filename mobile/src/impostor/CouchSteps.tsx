@@ -5,6 +5,7 @@ import { MIN_TOUCH_TARGET } from '../a11y/a11y';
 import { useReducedMotion } from '../a11y/useReducedMotion';
 import { haptic } from '../feedback/haptics';
 import { useI18n } from '../i18n/I18nContext';
+import { clockText } from '../i18n/format';
 import { PartyTimer } from '../party/Composer';
 import { useDirection } from '../reports/direction';
 import { ClayButton } from '../theme/glass';
@@ -114,7 +115,7 @@ export function Progress({ done, of }: { done: number; of: number }): React.JSX.
  * above other things to press.
  */
 function Countdown({ seconds, onEnd, small = false }: { seconds: number; onEnd: () => void; small?: boolean }): React.JSX.Element {
-  const { t } = useI18n();
+  const { t, digits } = useI18n();
   const [from] = useState(() => Date.now());
   const [now, setNow] = useState(from);
   const ended = useRef(false);
@@ -133,7 +134,7 @@ function Countdown({ seconds, onEnd, small = false }: { seconds: number; onEnd: 
   return (
     <View style={styles.clock}>
       <Text style={[styles.clockLeft, small ? styles.clockSmall : null, { color: low ? TABLE.low : TABLE.ink }]} accessibilityElementsHidden importantForAccessibility="no">
-        {Math.floor(left / 60)}:{String(left % 60).padStart(2, '0')}
+        {digits(clockText(left * 1000))}
       </Text>
       <PartyTimer share={Math.max(0, endsAt - now) / (seconds * 1000)} low={low} color={TABLE.go} label={t('games.party.timeLeft', { count: left })} />
     </View>

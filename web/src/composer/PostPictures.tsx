@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { localeDir, slideDots, type FeedImage, type PaperSticker, type PostPictureState } from '@kurda/shared';
 import { BlockIcon, ChevronIcon, CloseIcon } from '../components/icons';
 import { HeldChip } from '../pictures/PictureCheck';
-import { useI18n, useT } from '../i18n/I18nProvider';
+import { useDigits, useI18n, useT } from '../i18n/I18nProvider';
 import { prefersReducedMotion } from '../lib/motion';
 import { lockPageScroll } from '../lib/scrollLock';
 import { PictureStickers, usePictureRatio } from '../letters/Stickers';
@@ -183,6 +183,7 @@ function Slideshow({
   land: { at: number } | null;
 }): React.JSX.Element {
   const t = useT();
+  const digits = useDigits();
   const [index, setIndex] = useState(0);
   const [reached, setReached] = useState(0);
   const [said, setSaid] = useState('');
@@ -277,7 +278,7 @@ function Slideshow({
         ))}
       </div>
       <span className="pp-counter" aria-hidden="true">
-        {index + 1}/{images.length}
+        {digits(index + 1)}/{digits(images.length)}
       </span>
       <Dots total={images.length} index={index} />
       {index > 0 && (

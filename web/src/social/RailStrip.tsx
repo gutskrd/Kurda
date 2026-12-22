@@ -1,7 +1,7 @@
 import { unreadLabel } from '@kurda/shared';
 import { ChatsIcon, GameIcon, InviteIcon, UsersIcon } from '../components/icons';
 import type { SocialRailData } from './useSocialRail';
-import { useT } from '../i18n/I18nProvider';
+import { useDigits, useT } from '../i18n/I18nProvider';
 import type { MessageKey } from '../i18n/en';
 
 /** One rung of the strip: what it stands for, and how many. */
@@ -43,6 +43,7 @@ export function RailStrip({
   onExpand: () => void;
 }): React.JSX.Element {
   const t = useT();
+  const digits = useDigits();
   return (
     <div className="rail-strip">
       {rungs(data).map((r) => (
@@ -55,7 +56,7 @@ export function RailStrip({
           aria-label={t('rail.rungOpen', { label: t(r.labelKey), count: r.count })}
         >
           {r.icon}
-          {r.count > 0 && <span className="rail-badge rail-rung-count">{unreadLabel(r.count)}</span>}
+          {r.count > 0 && <span className="rail-badge rail-rung-count">{digits(unreadLabel(r.count))}</span>}
         </button>
       ))}
     </div>

@@ -178,7 +178,7 @@ describe('the starter categories', () => {
     for (const c of STARTER_CATEGORIES) {
       expect(c.name.kmr.trim()).not.toBe('');
       expect(c.name.ckb.trim()).not.toBe('');
-      expect(Object.keys(c.meanings).sort()).toEqual(['ar', 'de', 'en', 'es', 'fr', 'nl', 'tr']);
+      expect(Object.keys(c.meanings).sort()).toEqual(['ar', 'de', 'en', 'es', 'fa', 'fr', 'nl', 'tr']);
       // every meaning is written the way a lesson's meaning is read: lower case, no article, no "to"
       for (const w of [...c.words, ...(c.verbs ?? [])]) expect(meaningKeys(w), w).toEqual([w]);
     }

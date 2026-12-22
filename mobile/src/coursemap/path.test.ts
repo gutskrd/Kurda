@@ -94,7 +94,7 @@ describe('what a stop says', () => {
     expect(say(stopLabel(path.units[0]!.stops[0]!.stop, { number: 1, title: 'Basics' }))).toBe('Silav, done, ready for a refresh');
   });
 
-  it('has every word of the path in all nine languages', () => {
+  it('has every word of the path in every language', () => {
     const keys = (Object.keys(TRANSLATIONS.en) as TranslationKey[]).filter((k) => k.startsWith('coursemap.path.'));
     expect(keys.length).toBeGreaterThan(30);
     for (const locale of LOCALES) {

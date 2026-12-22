@@ -2,6 +2,7 @@ import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } fro
 // Soranî in a face made for Arabic script, fetched only when a story page opens.
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import {
+  localeDir,
   PAID_STORY_REPEATS_PER_DAY,
   STORY_ASSESSMENT,
   glossFor,
@@ -37,7 +38,7 @@ import { SetupSheet } from './SetupSheet';
 import { PlayWordButton, SaveWordButton, StoryText } from './StoryText';
 import { useReadingProgress } from './useReadingProgress';
 import { useStoryAudio } from './useStoryAudio';
-import { AboutStory, ChapterContents, ChapterPicker, Reflections, hasAbout, localeDir, ownLocale, useChapterPosition, useMetaTranslation } from './Legend';
+import { AboutStory, ChapterContents, ChapterPicker, Reflections, hasAbout, ownLocale, useChapterPosition, useMetaTranslation } from './Legend';
 import { VarietySwitch } from '../lore/LoreParts';
 import '../styles/stories.css';
 

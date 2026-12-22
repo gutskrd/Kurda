@@ -6,7 +6,7 @@ import { Link } from 'react-router-dom';
 import { TOPIC_STARS, continues, lessonXpRange } from '@kurda/shared';
 import { LinkButton } from '../components/Button';
 import { BookIcon, CheckIcon, LockIcon } from '../components/icons';
-import { useLocale, useT } from '../i18n/I18nProvider';
+import { useDigits, useLocale, useT } from '../i18n/I18nProvider';
 import { useDarkPage } from '../theme/useDarkPage';
 import { lessonStates } from './map';
 import { AppleRow } from './PathRing';
@@ -37,6 +37,7 @@ export function StopCard({
   onTips: (skills: SkillNode[], label: string) => void;
 }): React.JSX.Element {
   const t = useT();
+  const digits = useDigits();
   const locale = useLocale();
   const dark = useDarkPage();
   const reviewHref = review?.open ? `/app/learn/review/${encodeURIComponent(review.open)}` : '/app/learn/review';
@@ -178,7 +179,7 @@ export function StopCard({
             const state = states[i]!;
             const mark = (
               <span className="lp-part-mark" aria-hidden="true">
-                {state === 'done' ? <CheckIcon size={14} weight="bold" /> : state === 'locked' ? <LockIcon size={13} /> : i + 1}
+                {state === 'done' ? <CheckIcon size={14} weight="bold" /> : state === 'locked' ? <LockIcon size={13} /> : digits(i + 1)}
               </span>
             );
             const words = (

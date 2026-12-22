@@ -37,7 +37,7 @@ describe('quietEnabled', () => {
 
 /** Each category label is a catalogue key with a translation in every language. */
 describe('notification category labels', () => {
-  it('every category resolves to real copy in all nine languages', () => {
+  it('every category resolves to real copy in every language', () => {
     for (const category of NOTIFICATION_CATEGORIES) {
       for (const locale of LOCALES) {
         const copy = TRANSLATIONS[locale][CATEGORY_LABEL[category]];

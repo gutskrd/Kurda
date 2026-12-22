@@ -25,8 +25,8 @@
 .imp-phase {
   font-size: var(--text);
   font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+  letter-spacing: calc(0.04em * var(--tracking));
+  text-transform: var(--label-case);
   color: var(--ink-3);
 }
 .imp-whose {
@@ -155,8 +155,8 @@
 .imp-card-label {
   font-size: var(--text);
   font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+  letter-spacing: calc(0.04em * var(--tracking));
+  text-transform: var(--label-case);
   color: var(--ink-3);
 }
 .imp-card-hint {

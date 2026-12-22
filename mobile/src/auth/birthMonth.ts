@@ -2,7 +2,8 @@
  * The birth month question's words on the phone: the twelve month names, and why an answer stopped at age. The age
  * arithmetic is auth/guide/age.ts; the rules are the server's (@kurda/shared `age`).
  */
-import type { TranslationKey } from '../i18n/translations';
+import { figureDigits } from '@kurda/shared';
+import type { Locale, TranslationKey } from '../i18n/translations';
 
 /**
  * Month names come from the catalogue rather than `Intl`: phones without Kurdish locale data would show English months.
@@ -23,8 +24,8 @@ export const MONTH_KEYS: readonly TranslationKey[] = [
 ];
 
 /** A birth month as it is read ("March 2008"), the month named from the catalogue. */
-export function birthMonthLabel(t: (key: TranslationKey) => string, year: number, month: number): string {
-  return `${t(MONTH_KEYS[month - 1]!)} ${year}`;
+export function birthMonthLabel(t: (key: TranslationKey) => string, locale: Locale, year: number, month: number): string {
+  return `${t(MONTH_KEYS[month - 1]!)} ${figureDigits(locale)(year)}`;
 }
 
 /**

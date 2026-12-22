@@ -20,6 +20,7 @@ export const APP_LOCALES = [
   { code: 'fr', nativeName: 'Français', englishName: 'French', dir: 'ltr' },
   { code: 'tr', nativeName: 'Türkçe', englishName: 'Turkish', dir: 'ltr' },
   { code: 'ar', nativeName: 'العربية', englishName: 'Arabic', dir: 'rtl' },
+  { code: 'fa', nativeName: 'فارسی', englishName: 'Persian', dir: 'rtl' },
 ] as const;
 
 export type AppLocale = (typeof APP_LOCALES)[number]['code'];
@@ -37,14 +38,25 @@ export function isAppLocale(value: unknown): value is AppLocale {
   return typeof value === 'string' && APP_LOCALES.some((l) => l.code === value);
 }
 
-/** Which way the text runs: Soranî and Arabic right to left, the rest left to right. */
-export function localeDir(code: AppLocale): 'ltr' | 'rtl' {
+/** Which way the text runs: Soranî, Arabic and Persian right to left, the rest left to right. */
+export function localeDir(code: string): 'ltr' | 'rtl' {
   return APP_LOCALES.find((l) => l.code === code)?.dir ?? 'ltr';
+}
+
+/**
+ * Languages whose texts are complete but not yet read by a native speaker. The apps work in them for whoever opens one
+ * by its link (`?lang=fa`) or already has it on the account; no chooser lists them and no device is given one by itself.
+ */
+export const LOCALES_IN_REVIEW: readonly AppLocale[] = ['fa'];
+
+/** The languages a chooser lists: every one that is out of review, and the one in use whichever it is. */
+export function offeredLocales(current?: string | null): ReadonlyArray<(typeof APP_LOCALES)[number]> {
+  return APP_LOCALES.filter((l) => l.code === current || !LOCALES_IN_REVIEW.includes(l.code));
 }
 
 /** The best match for a browser's `navigator.language`, or null, by the language subtag alone: `de-AT`, `de-CH` and `de` are all German. */
 export function localeFromTag(tag: string | undefined | null): AppLocale | null {
   if (!tag) return null;
   const base = tag.toLowerCase().split('-')[0];
-  return APP_LOCALES.find((l) => l.code === base)?.code ?? null;
+  return offeredLocales().find((l) => l.code === base)?.code ?? null;
 }

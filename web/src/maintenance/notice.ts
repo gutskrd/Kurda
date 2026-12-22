@@ -1,4 +1,4 @@
-import type { MaintenanceNotice } from '@kurda/shared';
+import { dateTag, type MaintenanceNotice } from '@kurda/shared';
 
 /** The same notice again: while Hevalo is offline, every request answers with it. */
 export function sameNotice(a: MaintenanceNotice | null, b: MaintenanceNotice | null): boolean {
@@ -36,5 +36,5 @@ export function formatBackBy(iso: string, locale: string, now: Date = new Date()
       : named && days > 0 && days < 7
         ? { ...time, weekday: 'long' }
         : { ...time, day: 'numeric', month: named ? 'short' : 'numeric' };
-  return new Intl.DateTimeFormat(named ? locale : 'en-GB', options).format(when);
+  return new Intl.DateTimeFormat(named ? dateTag(locale) : 'en-GB', options).format(when);
 }

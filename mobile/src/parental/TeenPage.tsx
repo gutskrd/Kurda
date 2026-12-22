@@ -185,7 +185,7 @@ export function TeenPage({ teenId }: { teenId: string }): React.JSX.Element {
             icon="calendar"
             title={t('parental.birth.title')}
             subtitle={detail.birthCorrectable ? undefined : detail.canLoosen !== false ? t('parental.birth.done') : t('parental.birth.firstOnly', { name: firstName })}
-            value={birthMonthLabel(t, birth.year, birth.month)}
+            value={birthMonthLabel(t, locale, birth.year, birth.month)}
             onPress={detail.birthCorrectable ? () => setCorrecting(true) : undefined}
             opens={detail.birthCorrectable === true}
             testID="teen-birth"

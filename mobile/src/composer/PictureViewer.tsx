@@ -44,7 +44,7 @@ export function PictureViewer({
   /** With the picture shown last, for the slideshow to land on. */
   onClose: (at: number) => void;
 }): React.JSX.Element {
-  const { t } = useI18n();
+  const { t, digits } = useI18n();
   const dir = useDirection();
   const insets = useSafeAreaInsets();
   const reduced = useReducedMotion();
@@ -124,7 +124,7 @@ export function PictureViewer({
             <MediaGlassButton icon="close" label={t('common.close')} onPress={() => onClose(index)} testID="picture-viewer-close" />
             {total > 1 ? (
               <View style={styles.counter} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-                <Text style={styles.counterText}>{`${index + 1}/${total}`}</Text>
+                <Text style={styles.counterText}>{digits(`${index + 1}/${total}`)}</Text>
               </View>
             ) : null}
           </View>

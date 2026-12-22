@@ -1,4 +1,5 @@
 /** Password and signed-in device calls, and the text of a device row. No React Native, so tests check it against the server's shapes. */
+import { figureDigits } from '@kurda/shared';
 import type { ApiClient } from '../api/client';
 import type { Translate } from '../api/errors';
 import type { ApiResult } from '../api/types';
@@ -82,7 +83,8 @@ export function lastActive(iso: string, t: Translate, locale: string, now: numbe
   const when = new Date(at);
   if (locale === 'ku' || locale === 'ckb') {
     // Phones lack Kurdish date data and would name the month in English, so the month comes from the catalogue.
-    date = `${when.getDate()} ${t(MONTH_KEYS[when.getMonth()]!)} ${when.getFullYear()}`;
+    const digits = figureDigits(locale);
+    date = `${digits(when.getDate())} ${t(MONTH_KEYS[when.getMonth()]!)} ${digits(when.getFullYear())}`;
   } else {
     try {
       date = when.toLocaleDateString(dateTag(locale), { day: 'numeric', month: 'long', year: 'numeric' });

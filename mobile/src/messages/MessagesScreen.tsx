@@ -500,14 +500,14 @@ function ConversationRow({
   onPress: () => void;
 }): React.JSX.Element {
   const { colors } = useTheme();
-  const { t } = useI18n();
+  const { t, digits } = useI18n();
   const dir = useDirection();
   const unread = row.unread > 0;
   const line = row.kind === 'direct' ? preview(row.chat) : groupLine(row.group, t, locale);
   // A gift or a game has no words of its own: its mark goes before the line that stands in for them.
   const mark = previewIcon((row.kind === 'direct' ? row.chat.lastKind : row.group.lastKind) ?? undefined);
   const when = listTime(row.at, locale);
-  const named = unread ? t('messages.unreadLabel', { name: row.name, count: unreadLabel(row.unread) }) : row.name;
+  const named = unread ? t('messages.unreadLabel', { name: row.name, count: digits(unreadLabel(row.unread)) }) : row.name;
   const muted = row.kind === 'group' && row.group.muted === true;
   const label = row.kind === 'direct' && row.chat.online ? t('feed.friends.online', { name: named }) : muted ? `${named}, ${t('groups.notify.muted')}` : named;
   return (
@@ -552,7 +552,7 @@ function ConversationRow({
           {unread ? (
             <View style={[styles.count, { backgroundColor: muted ? colors.textSecondary : colors.primary }]} testID={muted ? `muted-count-${row.key}` : undefined}>
               <Text style={[styles.countText, { color: muted ? colors.background : colors.textOnPrimary }]} maxFontSizeMultiplier={fontScaleCap.fixedBox}>
-                {unreadLabel(row.unread)}
+                {digits(unreadLabel(row.unread))}
               </Text>
             </View>
           ) : null}
@@ -601,7 +601,7 @@ function ConversationsSkeleton(): React.JSX.Element {
  */
 function LettersRow({ home, onPress }: { home: LettersHome; onPress: () => void }): React.JSX.Element {
   const { colors } = useTheme();
-  const { t } = useI18n();
+  const { t, digits } = useI18n();
   const dir = useDirection();
   const unread = home.penPals.reduce((n, p) => n + p.unread, 0);
   const waiting = home.penPals.find((p) => p.yourTurn);
@@ -638,7 +638,7 @@ function LettersRow({ home, onPress }: { home: LettersHome; onPress: () => void 
       {unread > 0 ? (
         <View style={[styles.count, { backgroundColor: colors.primary }]}>
           <Text style={[styles.countText, { color: colors.textOnPrimary }]} maxFontSizeMultiplier={fontScaleCap.fixedBox}>
-            {unreadLabel(unread)}
+            {digits(unreadLabel(unread))}
           </Text>
         </View>
       ) : null}

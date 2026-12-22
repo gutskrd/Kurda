@@ -26,8 +26,8 @@
   background: var(--surface-2);
   font-size: var(--text);
   font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  letter-spacing: calc(0.06em * var(--tracking));
+  text-transform: var(--label-case);
   color: var(--ink-3);
 }
 .couch-note {
@@ -561,8 +561,8 @@
 .couch-score thead th {
   font-size: var(--text);
   font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+  letter-spacing: calc(0.04em * var(--tracking));
+  text-transform: var(--label-case);
   color: var(--ink-3);
 }
 .couch-score td {

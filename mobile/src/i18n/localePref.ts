@@ -1,5 +1,6 @@
 import { Platform } from 'react-native';
 import * as SecureStore from 'expo-secure-store';
+import { localeFromTag } from '@kurda/shared';
 import { LOCALES, type Locale } from './translations.js';
 
 const KEY = 'kurda_locale_v1';
@@ -8,12 +9,10 @@ function isLocale(v: unknown): v is Locale {
   return typeof v === 'string' && (LOCALES as readonly string[]).includes(v);
 }
 
-/** The device locale mapped to a supported one, else English, via Intl; only the primary subtag matters ("de-DE" → "de"). */
+/** The device locale mapped to an offered one, else English, via Intl; only the primary subtag matters ("de-DE" → "de"). */
 export function deviceLocale(): Locale {
   try {
-    const resolved = new Intl.DateTimeFormat().resolvedOptions().locale;
-    const primary = resolved.split('-')[0]?.toLowerCase();
-    return isLocale(primary) ? primary : 'en';
+    return localeFromTag(new Intl.DateTimeFormat().resolvedOptions().locale) ?? 'en';
   } catch {
     return 'en';
   }

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { useAuth } from '../auth/AuthProvider';
 import { describeError } from '../lib/api';
 import type { ApiError } from '../lib/types';
-import { useT } from '../i18n/I18nProvider';
+import { useDigits, useT } from '../i18n/I18nProvider';
 import { useOptimistic } from '../lib/optimistic';
 import { Skeleton, SkeletonRegion } from '../components/Skeleton';
 import { Button } from '../components/Button';
@@ -27,6 +27,7 @@ import {
 export function NotificationPrefsCard(): React.JSX.Element {
   const { client, user } = useAuth();
   const t = useT();
+  const digits = useDigits();
   /*
    * Anyone not known to be an adult sees the week's learned days on Home until they turn streak reminders on, so for
    * them the switch is named for both: the day count and its reminder.
@@ -151,7 +152,7 @@ export function NotificationPrefsCard(): React.JSX.Element {
           </p>
           {prefs.night && (
             <p className="muted" style={{ fontSize: 'var(--text)', marginTop: 0, marginBottom: 10 }}>
-              {t('notifications.night', { from: formatMinute(prefs.night.startMin), to: formatMinute(prefs.night.endMin) })}
+              {t('notifications.night', { from: digits(formatMinute(prefs.night.startMin)), to: digits(formatMinute(prefs.night.endMin)) })}
             </p>
           )}
 

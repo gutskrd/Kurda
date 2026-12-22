@@ -3,7 +3,7 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { POLL_CHOICE_MAX, POLL_DAYS, POLL_MAX_CHOICES, POLL_MIN_CHOICES, type PollDays, type PollDraft } from '@kurda/shared';
 import { CloseButton } from '../components/CloseButton';
 import { CloseIcon, PlusIcon } from '../components/icons';
-import { useT, type Translate } from '../i18n/I18nProvider';
+import { type Translate, useDigits, useT } from '../i18n/I18nProvider';
 import { textDir } from './textDir';
 
 /** How near a choice's limit its count shows. */
@@ -35,6 +35,7 @@ export function PollEditor({
   firstRef?: React.RefObject<HTMLInputElement | null>;
 }): React.JSX.Element {
   const t = useT();
+  const digits = useDigits();
   const id = useId();
   const fields = useRef<Array<HTMLInputElement | null>>([]);
   const [focusAt, setFocusAt] = useState<number | null>(null);
@@ -93,7 +94,7 @@ export function PollEditor({
                 />
                 {left <= COUNT_FROM && (
                   <span className="cmp-count cmp-poll-count">
-                    <span aria-hidden="true">{left}</span>
+                    <span aria-hidden="true">{digits(left)}</span>
                     <span className="sr-only" id={`${id}-left-${i}`}>
                       {t('composer.charsLeft', { n: left })}
                     </span>

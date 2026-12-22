@@ -12,7 +12,8 @@ vi.mock('react-native', () => {
   return { Text: host('text'), TextInput: host('field'), StyleSheet: { flatten }, Animated: { createAnimatedComponent: (c: unknown) => c } };
 });
 import { cleanup, render } from '@testing-library/react';
-import { ArabicScript, ARABIC, Text, TextInput } from './Text';
+import { figureDigits } from '@kurda/shared';
+import { ArabicScript, ARABIC, OwnDigits, Text, TextInput } from './Text';
 
 afterEach(() => {
   cleanup();
@@ -40,6 +41,26 @@ describe('the app’s text', () => {
   it('keeps Latin words in an Arabic-script interface at their written size', () => {
     arabic(<Text style={{ fontSize: 17, lineHeight: 22 }}>{['Ji vir dest pê bike', '!']}</Text>);
     expect(drawn[0]!.style).toEqual({ fontSize: 17, lineHeight: 22 });
+  });
+
+  it('writes a number in the reader’s digits, and leaves what a person wrote alone', () => {
+    const persian = (node: React.ReactNode) =>
+      render(
+        <ArabicScript.Provider value>
+          <OwnDigits.Provider value={figureDigits('fa')}>{node}</OwnDigits.Provider>
+        </ArabicScript.Provider>,
+      );
+    expect(persian(<Text>{12}</Text>).container.textContent).toBe('۱۲');
+    cleanup();
+    expect(
+      persian(
+        <Text>
+          {3} / {10}
+        </Text>,
+      ).container.textContent,
+    ).toBe('۳ / ۱۰');
+    cleanup();
+    expect(persian(<Text>rojin_12</Text>).container.textContent).toBe('rojin_12');
   });
 
   it('lets text inside text inherit the size its parent already grew to', () => {

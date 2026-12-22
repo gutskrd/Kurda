@@ -532,7 +532,7 @@ export function MatchRoom({
           accessibilityLabel={t('games.timeLeft')}
           style={[styles.timer, { color: seconds <= 5 && active ? colors.danger : colors.textPrimary }]}
         >
-          {seconds}s
+          {t('games.party.seconds', { count: seconds })}
         </Text>
       </View>
 

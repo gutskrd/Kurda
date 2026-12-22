@@ -742,7 +742,7 @@ describe('the language around the words', () => {
   /** The same rule the API already uses for email. */
   it('sends a reader of anything but Kurmancî to the English set', () => {
     expect(ferhengLocaleFor('ku')).toBe('ku');
-    for (const l of ['en', 'ckb', 'de', 'tr', 'ar', null, undefined]) expect(ferhengLocaleFor(l)).toBe('en');
+    for (const l of ['en', 'ckb', 'de', 'tr', 'ar', 'fa', null, undefined]) expect(ferhengLocaleFor(l)).toBe('en');
   });
 
   it('names both alphabets in whichever language is being read', () => {

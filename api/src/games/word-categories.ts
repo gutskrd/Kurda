@@ -36,7 +36,7 @@ export const STARTER_CATEGORIES: readonly StarterCategory[] = [
     slug: 'animals',
     // ajal, as the legends and riddles write it: heywan is the Arabic loan
     name: { kmr: 'ajal', ckb: 'ئاژەڵ' },
-    meanings: { en: 'animal', de: 'Tier', es: 'animal', fr: 'animal', nl: 'dier', tr: 'hayvan', ar: 'حيوان' },
+    meanings: { en: 'animal', de: 'Tier', es: 'animal', fr: 'animal', nl: 'dier', tr: 'hayvan', ar: 'حيوان', fa: 'حیوان' },
     words: [
       'cat', 'dog', 'horse', 'cow', 'sheep', 'goat', 'bird', 'fish', 'chicken', 'hen', 'rooster', 'donkey', 'mouse', 'wolf', 'bear', 'fox', 'lion',
       'snake', 'bee', 'butterfly', 'rabbit', 'camel', 'duck', 'frog', 'deer', 'lamb', 'calf', 'ox', 'eagle', 'partridge', 'pigeon', 'mule', 'goose',
@@ -48,7 +48,7 @@ export const STARTER_CATEGORIES: readonly StarterCategory[] = [
   {
     slug: 'food',
     name: { kmr: 'xwarin û vexwarin', ckb: 'خواردن و خواردنەوە' },
-    meanings: { en: 'food and drink', de: 'Essen und Trinken', es: 'comida y bebida', fr: 'nourriture et boissons', nl: 'eten en drinken', tr: 'yiyecek ve içecek', ar: 'طعام وشراب' },
+    meanings: { en: 'food and drink', de: 'Essen und Trinken', es: 'comida y bebida', fr: 'nourriture et boissons', nl: 'eten en drinken', tr: 'yiyecek ve içecek', ar: 'طعام وشراب', fa: 'خوراکی و نوشیدنی' },
     words: [
       'bread', 'cheese', 'rice', 'meat', 'egg', 'soup', 'yoghurt', 'yogurt', 'butter', 'honey', 'salt', 'sugar', 'oil', 'cake', 'flour', 'bulgur',
       'kebab', 'dolma', 'dinner', 'breakfast', 'lunch', 'meal', 'olive', 'walnut', 'maize', 'corn', 'nut', 'almond', 'pistachio', 'chickpeas',
@@ -60,7 +60,7 @@ export const STARTER_CATEGORIES: readonly StarterCategory[] = [
   {
     slug: 'fruit',
     name: { kmr: 'fêkî', ckb: 'میوە' },
-    meanings: { en: 'fruit', de: 'Obst', es: 'fruta', fr: 'fruit', nl: 'fruit', tr: 'meyve', ar: 'فاكهة' },
+    meanings: { en: 'fruit', de: 'Obst', es: 'fruta', fr: 'fruit', nl: 'fruit', tr: 'meyve', ar: 'فاكهة', fa: 'میوه' },
     words: [
       'apple', 'pear', 'grape', 'grapes', 'melon', 'watermelon', 'pomegranate', 'fig', 'cherry', 'apricot', 'peach', 'orange', 'lemon', 'banana',
       'plum', 'mulberry', 'strawberry', 'quince', 'date', 'tangerine', 'mandarin', 'kiwi', 'pineapple', 'berry', 'blackberry', 'raspberry',
@@ -70,7 +70,7 @@ export const STARTER_CATEGORIES: readonly StarterCategory[] = [
   {
     slug: 'vegetables',
     name: { kmr: 'zebze', ckb: 'سەوزە' },
-    meanings: { en: 'vegetable', de: 'Gemüse', es: 'verdura', fr: 'légume', nl: 'groente', tr: 'sebze', ar: 'خضار' },
+    meanings: { en: 'vegetable', de: 'Gemüse', es: 'verdura', fr: 'légume', nl: 'groente', tr: 'sebze', ar: 'خضار', fa: 'سبزی' },
     words: [
       'tomato', 'potato', 'onion', 'cucumber', 'carrot', 'pepper', 'garlic', 'aubergine', 'eggplant', 'lettuce', 'beans', 'lentils', 'cabbage',
       'pumpkin', 'spinach', 'parsley', 'mint', 'courgette', 'zucchini', 'okra', 'radish', 'beetroot', 'leek', 'peas', 'mushroom', 'celery', 'chilli',
@@ -80,7 +80,7 @@ export const STARTER_CATEGORIES: readonly StarterCategory[] = [
   {
     slug: 'family',
     name: { kmr: 'malbat', ckb: 'خێزان' },
-    meanings: { en: 'family', de: 'Familie', es: 'familia', fr: 'famille', nl: 'familie', tr: 'aile', ar: 'عائلة' },
+    meanings: { en: 'family', de: 'Familie', es: 'familia', fr: 'famille', nl: 'familie', tr: 'aile', ar: 'عائلة', fa: 'خانواده' },
     words: [
       'mother', 'father', 'brother', 'sister', 'son', 'daughter', 'grandmother', 'grandfather', 'uncle', 'aunt', 'cousin', 'wife', 'husband',
       'child', 'baby', 'grandchild', 'mum', 'mom', 'dad', 'niece', 'nephew', 'grandpa', 'grandma', 'parents', 'twin', 'daughter-in-law',
@@ -91,7 +91,7 @@ export const STARTER_CATEGORIES: readonly StarterCategory[] = [
   {
     slug: 'body',
     name: { kmr: 'laş', ckb: 'لەش' },
-    meanings: { en: 'body', de: 'Körper', es: 'cuerpo', fr: 'corps', nl: 'lichaam', tr: 'vücut', ar: 'جسم' },
+    meanings: { en: 'body', de: 'Körper', es: 'cuerpo', fr: 'corps', nl: 'lichaam', tr: 'vücut', ar: 'جسم', fa: 'بدن' },
     words: [
       'head', 'hand', 'foot', 'leg', 'arm', 'eye', 'nose', 'mouth', 'tooth', 'hair', 'face', 'heart', 'finger', 'knee', 'shoulder', 'neck',
       'tongue', 'lip', 'stomach', 'belly', 'chest', 'bone', 'back', 'blood', 'tear', 'moustache', 'beard', 'skin', 'thumb', 'elbow', 'wrist',
@@ -102,7 +102,7 @@ export const STARTER_CATEGORIES: readonly StarterCategory[] = [
   {
     slug: 'clothes',
     name: { kmr: 'cil', ckb: 'جل' },
-    meanings: { en: 'clothes', de: 'Kleidung', es: 'ropa', fr: 'vêtements', nl: 'kleding', tr: 'giysi', ar: 'ملابس' },
+    meanings: { en: 'clothes', de: 'Kleidung', es: 'ropa', fr: 'vêtements', nl: 'kleding', tr: 'giysi', ar: 'ملابس', fa: 'لباس' },
     words: [
       'shirt', 'dress', 'shoe', 'shoes', 'hat', 'coat', 'trousers', 'scarf', 'sock', 'socks', 'skirt', 'jacket', 'belt', 'glove', 'gloves', 'boots',
       'cap', 'garment', 'clothes', 'sash', 'necklace', 'handkerchief', 'glasses', 'ring', 'earring', 'bracelet', 'headscarf', 'shawl', 'vest',
@@ -113,7 +113,7 @@ export const STARTER_CATEGORIES: readonly StarterCategory[] = [
   {
     slug: 'home',
     name: { kmr: 'mal', ckb: 'ماڵ' },
-    meanings: { en: 'home', de: 'Zuhause', es: 'casa', fr: 'maison', nl: 'thuis', tr: 'ev', ar: 'بيت' },
+    meanings: { en: 'home', de: 'Zuhause', es: 'casa', fr: 'maison', nl: 'thuis', tr: 'ev', ar: 'بيت', fa: 'خانه' },
     words: [
       'door', 'window', 'wall', 'roof', 'room', 'kitchen', 'table', 'chair', 'bed', 'carpet', 'lamp', 'cupboard', 'key', 'stairs', 'sofa', 'mirror',
       'pillow', 'blanket', 'house', 'home', 'yard', 'bathroom', 'floor', 'storey', 'gate', 'bedding', 'balcony', 'garage', 'cellar', 'ceiling',
@@ -124,7 +124,7 @@ export const STARTER_CATEGORIES: readonly StarterCategory[] = [
   {
     slug: 'jobs',
     name: { kmr: 'pîşe', ckb: 'پیشە' },
-    meanings: { en: 'job', de: 'Beruf', es: 'oficio', fr: 'métier', nl: 'beroep', tr: 'meslek', ar: 'مهنة' },
+    meanings: { en: 'job', de: 'Beruf', es: 'oficio', fr: 'métier', nl: 'beroep', tr: 'meslek', ar: 'مهنة', fa: 'شغل' },
     words: [
       'teacher', 'doctor', 'farmer', 'shepherd', 'baker', 'driver', 'nurse', 'cook', 'tailor', 'engineer', 'police officer', 'policeman', 'worker',
       'shopkeeper', 'writer', 'singer', 'carpenter', 'merchant', 'blacksmith', 'judge', 'journalist', 'lawyer', 'translator', 'craftsman', 'builder',
@@ -137,7 +137,7 @@ export const STARTER_CATEGORIES: readonly StarterCategory[] = [
   {
     slug: 'nature',
     name: { kmr: 'xweza', ckb: 'سروشت' },
-    meanings: { en: 'nature', de: 'Natur', es: 'naturaleza', fr: 'nature', nl: 'natuur', tr: 'doğa', ar: 'طبيعة' },
+    meanings: { en: 'nature', de: 'Natur', es: 'naturaleza', fr: 'nature', nl: 'natuur', tr: 'doğa', ar: 'طبيعة', fa: 'طبیعت' },
     words: [
       'mountain', 'river', 'tree', 'flower', 'sea', 'lake', 'sun', 'moon', 'star', 'sky', 'rain', 'snow', 'wind', 'cloud', 'forest', 'stone', 'rock',
       'field', 'grass', 'valley', 'hill', 'leaf', 'ground', 'earth', 'soil', 'mud', 'sapling', 'root', 'summer pastures', 'slope', 'cave',
@@ -148,7 +148,7 @@ export const STARTER_CATEGORIES: readonly StarterCategory[] = [
   {
     slug: 'town',
     name: { kmr: 'bajar', ckb: 'شار' },
-    meanings: { en: 'town', de: 'Stadt', es: 'ciudad', fr: 'ville', nl: 'stad', tr: 'şehir', ar: 'مدينة' },
+    meanings: { en: 'town', de: 'Stadt', es: 'ciudad', fr: 'ville', nl: 'stad', tr: 'şehir', ar: 'مدينة', fa: 'شهر' },
     words: [
       'school', 'market', 'shop', 'hospital', 'mosque', 'street', 'road', 'bridge', 'bank', 'park', 'bakery', 'cafe', 'restaurant', 'station',
       'library', 'pharmacy', 'city', 'town', 'square', 'tea house', 'citadel', 'castle', 'centre', 'center', 'neighbourhood', 'neighborhood',
@@ -160,7 +160,7 @@ export const STARTER_CATEGORIES: readonly StarterCategory[] = [
   {
     slug: 'transport',
     name: { kmr: 'veguhastin', ckb: 'گواستنەوە' },
-    meanings: { en: 'transport', de: 'Verkehrsmittel', es: 'transporte', fr: 'transport', nl: 'vervoer', tr: 'ulaşım', ar: 'مواصلات' },
+    meanings: { en: 'transport', de: 'Verkehrsmittel', es: 'transporte', fr: 'transport', nl: 'vervoer', tr: 'ulaşım', ar: 'مواصلات', fa: 'وسیلهٔ نقلیه' },
     words: [
       'car', 'bus', 'train', 'plane', 'aeroplane', 'airplane', 'bicycle', 'bike', 'taxi', 'boat', 'ship', 'lorry', 'truck', 'motorbike', 'tractor',
       'minibus', 'helicopter', 'tram', 'metro', 'underground', 'ferry', 'cart', 'wagon', 'ambulance', 'scooter', 'van', 'wheel', 'engine', 'petrol',
@@ -170,7 +170,7 @@ export const STARTER_CATEGORIES: readonly StarterCategory[] = [
   {
     slug: 'colours',
     name: { kmr: 'reng', ckb: 'ڕەنگ' },
-    meanings: { en: 'colour', de: 'Farbe', es: 'color', fr: 'couleur', nl: 'kleur', tr: 'renk', ar: 'لون' },
+    meanings: { en: 'colour', de: 'Farbe', es: 'color', fr: 'couleur', nl: 'kleur', tr: 'renk', ar: 'لون', fa: 'رنگ' },
     words: [
       'red', 'blue', 'green', 'yellow', 'white', 'black', 'purple', 'pink', 'brown', 'grey', 'gray', 'colourful', 'colour', 'turquoise', 'navy',
       'beige', 'violet', 'dark blue', 'light blue', 'dark green',
@@ -179,7 +179,7 @@ export const STARTER_CATEGORIES: readonly StarterCategory[] = [
   {
     slug: 'school',
     name: { kmr: 'dibistan', ckb: 'قوتابخانە' },
-    meanings: { en: 'school', de: 'Schule', es: 'escuela', fr: 'école', nl: 'school', tr: 'okul', ar: 'مدرسة' },
+    meanings: { en: 'school', de: 'Schule', es: 'escuela', fr: 'école', nl: 'school', tr: 'okul', ar: 'مدرسة', fa: 'مدرسه' },
     words: [
       'book', 'pen', 'pencil', 'notebook', 'lesson', 'class', 'classroom', 'student', 'pupil', 'blackboard', 'board', 'desk', 'bag', 'paper',
       'homework', 'exam', 'ruler', 'eraser', 'question', 'answer', 'page', 'classmate', 'certificate', 'diploma', 'learning', 'list',
@@ -190,7 +190,7 @@ export const STARTER_CATEGORIES: readonly StarterCategory[] = [
   {
     slug: 'time',
     name: { kmr: 'dem', ckb: 'کات' },
-    meanings: { en: 'time', de: 'Zeit', es: 'tiempo', fr: 'temps', nl: 'tijd', tr: 'zaman', ar: 'وقت' },
+    meanings: { en: 'time', de: 'Zeit', es: 'tiempo', fr: 'temps', nl: 'tijd', tr: 'zaman', ar: 'وقت', fa: 'وقت' },
     words: [
       'day', 'night', 'morning', 'evening', 'noon', 'afternoon', 'week', 'month', 'year', 'hour', 'minute', 'today', 'tomorrow', 'yesterday',
       'summer', 'autumn', 'winter', 'season', 'clock', 'saturday', 'sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday',
@@ -203,7 +203,7 @@ export const STARTER_CATEGORIES: readonly StarterCategory[] = [
   {
     slug: 'kitchen',
     name: { kmr: 'aşxane', ckb: 'چێشتخانە' },
-    meanings: { en: 'kitchen', de: 'Küche', es: 'cocina', fr: 'cuisine', nl: 'keuken', tr: 'mutfak', ar: 'مطبخ' },
+    meanings: { en: 'kitchen', de: 'Küche', es: 'cocina', fr: 'cuisine', nl: 'keuken', tr: 'mutfak', ar: 'مطبخ', fa: 'آشپزخانه' },
     words: [
       'plate', 'spoon', 'fork', 'knife', 'glass', 'cup', 'pot', 'pan', 'kettle', 'teapot', 'bowl', 'tray', 'oven', 'stove', 'fridge', 'bottle',
       'jug', 'clay bread oven', 'saj', 'griddle', 'goatskin churn', 'churn', 'tin', 'sieve', 'ladle', 'grater', 'lid', 'napkin', 'tablecloth',
@@ -213,7 +213,7 @@ export const STARTER_CATEGORIES: readonly StarterCategory[] = [
   {
     slug: 'feelings',
     name: { kmr: 'hest', ckb: 'هەست' },
-    meanings: { en: 'feeling', de: 'Gefühl', es: 'sentimiento', fr: 'sentiment', nl: 'gevoel', tr: 'duygu', ar: 'شعور' },
+    meanings: { en: 'feeling', de: 'Gefühl', es: 'sentimiento', fr: 'sentiment', nl: 'gevoel', tr: 'duygu', ar: 'شعور', fa: 'احساس' },
     words: [
       'love', 'joy', 'fear', 'anger', 'hope', 'happiness', 'sadness', 'shame', 'longing', 'pain', 'laughter', 'smile', 'dream', 'peace', 'patience',
       'courage', 'feeling', 'sad', 'glad', 'pleased', 'tired', 'hungry', 'thirsty', 'bored', 'annoyed', 'upset', 'hurt', 'heartbroken', 'amazed',
@@ -224,7 +224,7 @@ export const STARTER_CATEGORIES: readonly StarterCategory[] = [
   {
     slug: 'music',
     name: { kmr: 'muzîk', ckb: 'مۆسیقا' },
-    meanings: { en: 'music', de: 'Musik', es: 'música', fr: 'musique', nl: 'muziek', tr: 'müzik', ar: 'موسيقى' },
+    meanings: { en: 'music', de: 'Musik', es: 'música', fr: 'musique', nl: 'muziek', tr: 'müzik', ar: 'موسيقى', fa: 'موسیقی' },
     words: [
       'song', 'drum', 'flute', 'voice', 'music', 'saz', 'tambur', 'melody', 'instrument', 'violin', 'guitar', 'frame drum', 'zurna', 'shawm',
       'kilam', 'tembûr', 'dengbêj', 'govend', 'big drum', 'verse', 'stanza', 'clapping', 'applause', 'ululation', 'tune', 'sound', 'rhythm', 'choir',
@@ -234,7 +234,7 @@ export const STARTER_CATEGORIES: readonly StarterCategory[] = [
   {
     slug: 'celebrations',
     name: { kmr: 'cejn', ckb: 'جەژن' },
-    meanings: { en: 'celebration', de: 'Fest', es: 'fiesta', fr: 'fête', nl: 'feest', tr: 'bayram', ar: 'عيد' },
+    meanings: { en: 'celebration', de: 'Fest', es: 'fiesta', fr: 'fête', nl: 'feest', tr: 'bayram', ar: 'عيد', fa: 'جشن' },
     words: [
       'wedding', 'newroz', 'feast', 'festival', 'gift', 'present', 'guest', 'birthday', 'holiday', 'party', 'fire', 'bride', 'groom', 'new year',
       'celebration', 'circle dance', 'candle', 'invitation', 'congratulations', 'picnic', 'bonfire', 'costume', 'parade', 'fireworks', 'engagement',
@@ -244,7 +244,7 @@ export const STARTER_CATEGORIES: readonly StarterCategory[] = [
   {
     slug: 'tools',
     name: { kmr: 'amûr', ckb: 'ئامێر' },
-    meanings: { en: 'tool', de: 'Werkzeug', es: 'herramienta', fr: 'outil', nl: 'gereedschap', tr: 'alet', ar: 'أداة' },
+    meanings: { en: 'tool', de: 'Werkzeug', es: 'herramienta', fr: 'outil', nl: 'gereedschap', tr: 'alet', ar: 'أداة', fa: 'ابزار' },
     words: [
       'hammer', 'axe', 'shovel', 'rope', 'ladder', 'needle', 'scissors', 'broom', 'lock', 'nail', 'bucket', 'basket', 'plough', 'sickle',
       'pump', 'wheelbarrow', 'pickaxe', 'drill', 'screwdriver', 'pliers', 'spade', 'rake', 'chain', 'hook', 'brush', 'tape', 'glue', 'thread',
@@ -255,7 +255,7 @@ export const STARTER_CATEGORIES: readonly StarterCategory[] = [
   {
     slug: 'village',
     name: { kmr: 'gund', ckb: 'گوند' },
-    meanings: { en: 'village', de: 'Dorf', es: 'pueblo', fr: 'village', nl: 'dorp', tr: 'köy', ar: 'قرية' },
+    meanings: { en: 'village', de: 'Dorf', es: 'pueblo', fr: 'village', nl: 'dorp', tr: 'köy', ar: 'قرية', fa: 'روستا' },
     words: [
       'village', 'mill', 'flock', 'barn', 'tent', 'harvest', 'wheat', 'garden', 'orchard', 'vineyard', 'fence', 'hay', 'pasture', 'neighbour',
       'neighbor', 'firewood', 'haystack', 'stable', 'coop', 'beehive', 'threshing floor', 'granary', 'path', 'crop', 'barley', 'straw', 'grain',
@@ -265,7 +265,7 @@ export const STARTER_CATEGORIES: readonly StarterCategory[] = [
   {
     slug: 'numbers',
     name: { kmr: 'hejmar', ckb: 'ژمارە' },
-    meanings: { en: 'number', de: 'Zahl', es: 'número', fr: 'nombre', nl: 'getal', tr: 'sayı', ar: 'رقم' },
+    meanings: { en: 'number', de: 'Zahl', es: 'número', fr: 'nombre', nl: 'getal', tr: 'sayı', ar: 'رقم', fa: 'عدد' },
     words: [
       'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen',
       'sixteen', 'seventeen', 'eighteen', 'nineteen', 'twenty', 'thirty', 'forty', 'fifty', 'sixty', 'seventy', 'eighty', 'ninety', 'hundred',
@@ -275,7 +275,7 @@ export const STARTER_CATEGORIES: readonly StarterCategory[] = [
   {
     slug: 'weather',
     name: { kmr: 'hewa', ckb: 'کەشوهەوا' },
-    meanings: { en: 'weather', de: 'Wetter', es: 'clima', fr: 'météo', nl: 'weer', tr: 'hava', ar: 'طقس' },
+    meanings: { en: 'weather', de: 'Wetter', es: 'clima', fr: 'météo', nl: 'weer', tr: 'hava', ar: 'طقس', fa: 'آب‌وهوا' },
     words: [
       'weather', 'sunshine', 'cold', 'ice', 'storm', 'cloudy', 'fog', 'mist', 'thunder', 'lightning', 'rainbow', 'hail', 'frost', 'heat',
       'hot', 'warm', 'shade', 'shadow', 'drop', 'flood', 'drought', 'breeze', 'snowstorm', 'temperature', 'degree', 'humid', 'dry', 'wet',
@@ -285,7 +285,7 @@ export const STARTER_CATEGORIES: readonly StarterCategory[] = [
   {
     slug: 'health',
     name: { kmr: 'tenduristî', ckb: 'تەندروستی' },
-    meanings: { en: 'health', de: 'Gesundheit', es: 'salud', fr: 'santé', nl: 'gezondheid', tr: 'sağlık', ar: 'صحة' },
+    meanings: { en: 'health', de: 'Gesundheit', es: 'salud', fr: 'santé', nl: 'gezondheid', tr: 'sağlık', ar: 'صحة', fa: 'سلامتی، تندرستی' },
     words: [
       'illness', 'medicine', 'fever', 'cough', 'wound', 'pill', 'health', 'ill', 'healthy', 'injection', 'flu', 'headache', 'toothache', 'bandage',
       'plaster', 'clinic', 'operation', 'vaccine', 'diet', 'sleep', 'rest', 'vitamin', 'allergy', 'sneeze', 'pulse', 'thermometer',
@@ -295,7 +295,7 @@ export const STARTER_CATEGORIES: readonly StarterCategory[] = [
   {
     slug: 'people',
     name: { kmr: 'mirov', ckb: 'مرۆڤ' },
-    meanings: { en: 'person', de: 'Mensch', es: 'persona', fr: 'personne', nl: 'mens', tr: 'insan', ar: 'إنسان' },
+    meanings: { en: 'person', de: 'Mensch', es: 'persona', fr: 'personne', nl: 'mens', tr: 'insan', ar: 'إنسان', fa: 'آدم' },
     words: [
       'friend', 'girl', 'woman', 'man', 'person', 'people', 'thief', 'old man', 'old woman', 'liar', 'coward', 'stranger', 'kurd', 'lady',
       'gentleman', 'teenager', 'adult', 'crowd', 'enemy', 'visitor', 'citizen', 'villager', 'listener', 'audience', 'joker', 'leader', 'member',
@@ -305,7 +305,7 @@ export const STARTER_CATEGORIES: readonly StarterCategory[] = [
   {
     slug: 'taste',
     name: { kmr: 'tam', ckb: 'تام' },
-    meanings: { en: 'taste', de: 'Geschmack', es: 'sabor', fr: 'goût', nl: 'smaak', tr: 'tat', ar: 'طعم' },
+    meanings: { en: 'taste', de: 'Geschmack', es: 'sabor', fr: 'goût', nl: 'smaak', tr: 'tat', ar: 'طعم', fa: 'مزه' },
     words: [
       'sweet', 'sour', 'bitter', 'tasteless', 'tasty', 'fresh', 'salty', 'spicy', 'delicious', 'smell', 'taste', 'flavour', 'ripe', 'raw', 'cooked',
       'juicy', 'crispy', 'greasy', 'mild', 'stale', 'rotten', 'scent', 'aroma', 'appetite', 'bite', 'sip',
@@ -314,13 +314,13 @@ export const STARTER_CATEGORIES: readonly StarterCategory[] = [
   {
     slug: 'stories',
     name: { kmr: 'çîrok', ckb: 'چیرۆک' },
-    meanings: { en: 'story', de: 'Märchen', es: 'cuento', fr: 'conte', nl: 'verhaal', tr: 'masal', ar: 'حكاية' },
+    meanings: { en: 'story', de: 'Märchen', es: 'cuento', fr: 'conte', nl: 'verhaal', tr: 'masal', ar: 'حكاية', fa: 'قصه' },
     words: ['story', 'tale', 'adventure', 'secret', 'trick', 'fable', 'epic', 'poem', 'event', 'riddle', 'dungeon', 'mystery', 'hero tale'],
   },
   {
     slug: 'legends',
     name: { kmr: 'efsane', ckb: 'ئەفسانە' },
-    meanings: { en: 'legend', de: 'Sage', es: 'leyenda', fr: 'légende', nl: 'legende', tr: 'efsane', ar: 'أسطورة' },
+    meanings: { en: 'legend', de: 'Sage', es: 'leyenda', fr: 'légende', nl: 'legende', tr: 'efsane', ar: 'أسطورة', fa: 'افسانه' },
     words: [
       'legend', 'king', 'prince', 'lord', 'giant', 'ogre', 'treasure', 'storyteller', 'hero', 'princess', 'queen', 'dragon', 'magic', 'sword',
       'shield', 'crown', 'spell', 'monster', 'myth', 'palace', 'throne', 'knight', 'wizard', 'genie',
@@ -329,7 +329,7 @@ export const STARTER_CATEGORIES: readonly StarterCategory[] = [
   {
     slug: 'money',
     name: { kmr: 'pere', ckb: 'پارە' },
-    meanings: { en: 'money', de: 'Geld', es: 'dinero', fr: 'argent', nl: 'geld', tr: 'para', ar: 'مال' },
+    meanings: { en: 'money', de: 'Geld', es: 'dinero', fr: 'argent', nl: 'geld', tr: 'para', ar: 'مال', fa: 'پول' },
     words: [
       'money', 'price', 'bill', 'debt', 'salary', 'rent', 'kilo', 'expensive', 'cheap', 'gold', 'silver', 'coin', 'banknote', 'wallet', 'purse',
       'cash', 'loan', 'profit', 'loss', 'tax', 'discount', 'receipt', 'customer', 'bargain', 'wage', 'savings', 'cost', 'rich', 'poor',
@@ -339,7 +339,7 @@ export const STARTER_CATEGORIES: readonly StarterCategory[] = [
   {
     slug: 'qualities',
     name: { kmr: 'taybetmendî', ckb: 'تایبەتمەندی' },
-    meanings: { en: 'quality', de: 'Eigenschaft', es: 'cualidad', fr: 'caractéristique', nl: 'eigenschap', tr: 'özellik', ar: 'صفة' },
+    meanings: { en: 'quality', de: 'Eigenschaft', es: 'cualidad', fr: 'caractéristique', nl: 'eigenschap', tr: 'özellik', ar: 'صفة', fa: 'ویژگی' },
     words: [
       'big', 'small', 'new', 'old', 'young', 'long', 'short', 'clean', 'dirty', 'heavy', 'light', 'empty', 'full', 'easy', 'difficult', 'hard',
       'deep', 'high', 'tall', 'low', 'far', 'near', 'beautiful', 'pretty', 'nice', 'quiet', 'soft', 'open', 'closed', 'dark', 'wild', 'hidden',
@@ -352,7 +352,7 @@ export const STARTER_CATEGORIES: readonly StarterCategory[] = [
   {
     slug: 'character',
     name: { kmr: 'kesayetî', ckb: 'کەسایەتی' },
-    meanings: { en: 'character', de: 'Charakter', es: 'carácter', fr: 'caractère', nl: 'karakter', tr: 'karakter', ar: 'شخصية' },
+    meanings: { en: 'character', de: 'Charakter', es: 'carácter', fr: 'caractère', nl: 'karakter', tr: 'karakter', ar: 'شخصية', fa: 'خلق‌وخو' },
     words: [
       'clever', 'brave', 'gallant', 'cowardly', 'honest', 'loyal', 'kind', 'wise', 'learned', 'foolish', 'funny', 'careful', 'attentive', 'alert',
       'stern', 'strict', 'innocent', 'responsible', 'willing', 'hospitable', 'dear', 'fluent', 'lazy', 'hardworking', 'polite', 'rude', 'generous',
@@ -364,7 +364,7 @@ export const STARTER_CATEGORIES: readonly StarterCategory[] = [
     slug: 'actions',
     // lêker and کردار are the grammar's word for a verb, and every card in it is one
     name: { kmr: 'lêker', ckb: 'کردار' },
-    meanings: { en: 'verb', de: 'Verb', es: 'verbo', fr: 'verbe', nl: 'werkwoord', tr: 'fiil', ar: 'فعل' },
+    meanings: { en: 'verb', de: 'Verb', es: 'verbo', fr: 'verbe', nl: 'werkwoord', tr: 'fiil', ar: 'فعل', fa: 'فعل' },
     words: [],
     verbs: [
       'run', 'stop', 'wait', 'hide', 'make', 'build', 'sew', 'play', 'light', 'decorate', 'continue', 'keep going', 'cry', 'hurt', 'beat', 'walk',
@@ -379,7 +379,7 @@ export const STARTER_CATEGORIES: readonly StarterCategory[] = [
   {
     slug: 'culture',
     name: { kmr: 'çand', ckb: 'کولتوور' },
-    meanings: { en: 'culture', de: 'Kultur', es: 'cultura', fr: 'culture', nl: 'cultuur', tr: 'kültür', ar: 'ثقافة' },
+    meanings: { en: 'culture', de: 'Kultur', es: 'cultura', fr: 'culture', nl: 'cultuur', tr: 'kültür', ar: 'ثقافة', fa: 'فرهنگ' },
     words: [
       'culture', 'tradition', 'custom', 'habit', 'heritage', 'hospitality', 'blessing', 'plenty', 'brotherhood', 'friendship', 'honour', 'respect',
       'generation', 'proverb', 'folklore', 'kilim', 'handicraft', 'embroidery', 'history', 'identity', 'religion', 'prayer', 'pilgrimage', 'tribe',
@@ -389,7 +389,7 @@ export const STARTER_CATEGORIES: readonly StarterCategory[] = [
   {
     slug: 'language',
     name: { kmr: 'ziman', ckb: 'زمان' },
-    meanings: { en: 'language', de: 'Sprache', es: 'lengua', fr: 'langue', nl: 'taal', tr: 'dil', ar: 'لغة' },
+    meanings: { en: 'language', de: 'Sprache', es: 'lengua', fr: 'langue', nl: 'taal', tr: 'dil', ar: 'لغة', fa: 'زبان' },
     words: [
       'language', 'word', 'name', 'meaning', 'news', 'message', 'joke', 'rumour', 'lie', 'truth', 'advice', 'complaint', 'sentence', 'speech',
       'conversation', 'hello', 'thanks', 'goodbye', 'welcome', 'please', 'kurdish', 'dialect', 'grammar', 'translation', 'accent',
@@ -399,7 +399,7 @@ export const STARTER_CATEGORIES: readonly StarterCategory[] = [
   {
     slug: 'work',
     name: { kmr: 'kar', ckb: 'کار' },
-    meanings: { en: 'work', de: 'Arbeit', es: 'trabajo', fr: 'travail', nl: 'werk', tr: 'iş', ar: 'عمل' },
+    meanings: { en: 'work', de: 'Arbeit', es: 'trabajo', fr: 'travail', nl: 'werk', tr: 'iş', ar: 'عمل', fa: 'کار' },
     words: [
       'work', 'contract', 'experience', 'labour', 'effort', 'meeting', 'council', 'opportunity', 'chance', 'goal', 'aim', 'plan', 'programme',
       'success', 'progress', 'problem', 'solution', 'result', 'step', 'task', 'duty', 'project', 'company', 'boss', 'colleague', 'career',
@@ -410,7 +410,7 @@ export const STARTER_CATEGORIES: readonly StarterCategory[] = [
   {
     slug: 'travel',
     name: { kmr: 'rêwîtî', ckb: 'گەشت' },
-    meanings: { en: 'travel', de: 'Reise', es: 'viaje', fr: 'voyage', nl: 'reis', tr: 'yolculuk', ar: 'سفر' },
+    meanings: { en: 'travel', de: 'Reise', es: 'viaje', fr: 'voyage', nl: 'reis', tr: 'yolculuk', ar: 'سفر', fa: 'سفر' },
     words: [
       'trip', 'journey', 'ticket', 'passenger', 'tourist', 'airport', 'visit', 'outing in the open', 'outing', 'distance', 'suitcase', 'luggage',
       'passport', 'visa', 'map', 'guide', 'souvenir', 'direction', 'arrival', 'departure', 'backpack', 'customs', 'platform', 'harbour', 'port',
@@ -420,7 +420,7 @@ export const STARTER_CATEGORIES: readonly StarterCategory[] = [
   {
     slug: 'things',
     name: { kmr: 'tişt', ckb: 'شت' },
-    meanings: { en: 'thing', de: 'Ding', es: 'cosa', fr: 'chose', nl: 'ding', tr: 'eşya', ar: 'شيء' },
+    meanings: { en: 'thing', de: 'Ding', es: 'cosa', fr: 'chose', nl: 'ding', tr: 'eşya', ar: 'شيء', fa: 'چیز' },
     words: [
       'phone', 'box', 'photo', 'picture', 'thing', 'umbrella', 'newspaper', 'magazine', 'computer', 'television', 'tv', 'radio', 'camera', 'battery',
       'comb', 'soap', 'towel', 'toothbrush', 'matches', 'lighter', 'envelope', 'stamp', 'screen', 'charger', 'cradle', 'walking stick',
@@ -430,7 +430,7 @@ export const STARTER_CATEGORIES: readonly StarterCategory[] = [
   {
     slug: 'sports',
     name: { kmr: 'werziş', ckb: 'وەرزش' },
-    meanings: { en: 'sport', de: 'Sport', es: 'deporte', fr: 'sport', nl: 'sport', tr: 'spor', ar: 'رياضة' },
+    meanings: { en: 'sport', de: 'Sport', es: 'deporte', fr: 'sport', nl: 'sport', tr: 'spor', ar: 'رياضة', fa: 'ورزش' },
     words: [
       'goalkeeper', 'football', 'race', 'contest', 'match', 'team', 'player', 'referee', 'swimming', 'wrestling', 'running', 'basketball',
       'volleyball', 'tennis', 'boxing', 'skiing', 'cycling', 'gymnastics', 'medal', 'champion', 'trophy', 'stadium', 'score', 'coach', 'sport',
@@ -441,7 +441,7 @@ export const STARTER_CATEGORIES: readonly StarterCategory[] = [
   {
     slug: 'world',
     name: { kmr: 'cîhan', ckb: 'جیهان' },
-    meanings: { en: 'world', de: 'Welt', es: 'mundo', fr: 'monde', nl: 'wereld', tr: 'dünya', ar: 'عالم' },
+    meanings: { en: 'world', de: 'Welt', es: 'mundo', fr: 'monde', nl: 'wereld', tr: 'dünya', ar: 'عالم', fa: 'جهان' },
     words: [
       'country', 'homeland', 'world', 'border', 'flag', 'nation', 'capital', 'continent', 'region', 'ocean', 'planet', 'north', 'south', 'east',
       'west', 'europe', 'asia', 'equator', 'pole', 'province', 'state', 'abroad',
@@ -450,7 +450,7 @@ export const STARTER_CATEGORIES: readonly StarterCategory[] = [
   {
     slug: 'kurdistan',
     name: { kmr: 'Kurdistan', ckb: 'کوردستان' },
-    meanings: { en: 'Kurdistan', de: 'Kurdistan', es: 'Kurdistán', fr: 'Kurdistan', nl: 'Koerdistan', tr: 'Kürdistan', ar: 'كردستان' },
+    meanings: { en: 'Kurdistan', de: 'Kurdistan', es: 'Kurdistán', fr: 'Kurdistan', nl: 'Koerdistan', tr: 'Kürdistan', ar: 'كردستان', fa: 'کردستان' },
     words: [
       'kurdistan', 'amed', 'diyarbakir', 'erbil', 'hewler', 'sulaymaniyah', 'kirkuk', 'duhok', 'qamishli', 'kobani', 'afrin', 'mahabad',
       'sanandaj', 'sine', 'wan', 'zakho', 'tigris', 'euphrates', 'zagros', 'mount judi', 'mount ararat', 'ararat',

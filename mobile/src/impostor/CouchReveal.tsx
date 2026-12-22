@@ -39,7 +39,7 @@ export function CouchReveal({
   onLeave: () => void;
 }): React.JSX.Element | null {
   const { colors } = useTheme();
-  const { t, locale } = useI18n();
+  const { t, locale, digits } = useI18n();
   const dir = useDirection();
   const reduce = useReducedMotion();
   const turn = useRef(new Animated.Value(reduce ? 1 : 0)).current;
@@ -207,7 +207,7 @@ export function CouchReveal({
                 {row.name}
               </Text>
             </View>
-            <Text style={[styles.scoreN, styles.scoreText, { color: row.round > 0 ? colors.success : colors.textSecondary }]}>{row.round > 0 ? `+${row.round}` : '0'}</Text>
+            <Text style={[styles.scoreN, styles.scoreText, { color: row.round > 0 ? colors.success : colors.textSecondary }]}>{digits(row.round > 0 ? `+${row.round}` : 0)}</Text>
             <Text style={[styles.scoreN, styles.scoreTotal, { color: colors.textPrimary }]}>{row.total}</Text>
           </View>
         ))}

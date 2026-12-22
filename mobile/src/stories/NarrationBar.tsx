@@ -60,7 +60,7 @@ export function NarrationBar({
   recorded?: { recorded: number; total: number } | null;
 }): React.JSX.Element {
   const { colors } = useTheme();
-  const { t } = useI18n();
+  const { t, digits } = useI18n();
   const mine = state.scope === 'story';
   const playing = mine && state.playing;
   const total = trackLength(items);
@@ -114,7 +114,7 @@ export function NarrationBar({
     </Pressable>
   );
 
-  const times = t('stories.player.elapsed', { elapsed: clockText(elapsed), total: clockText(total) });
+  const times = t('stories.player.elapsed', { elapsed: digits(clockText(elapsed)), total: digits(clockText(total)) });
 
   return (
     <View style={[styles.bar, { backgroundColor: ink }, dark && { borderWidth: StyleSheet.hairlineWidth, borderColor: colors.glassBorder }]}>
@@ -143,11 +143,11 @@ export function NarrationBar({
         <View pointerEvents="none" style={[styles.knob, { backgroundColor: onInk, left: total > 0 ? `${(elapsed / total) * 100}%` : '0%' }]} />
       </Pressable>
       <View style={styles.times}>
-        <Text style={[styles.time, { color: onInk }]}>{clockText(elapsed)}</Text>
+        <Text style={[styles.time, { color: onInk }]}>{digits(clockText(elapsed))}</Text>
         <Text style={[styles.position, { color: onInk }]} numberOfLines={1}>
           {mine ? t('stories.reader.sentenceOf', { index: state.index + 1, total: state.total }) : t('stories.reader.wholeStory')}
         </Text>
-        <Text style={[styles.time, { color: onInk }]}>{clockText(total)}</Text>
+        <Text style={[styles.time, { color: onInk }]}>{digits(clockText(total))}</Text>
       </View>
       <View style={styles.controls}>
         {step('skip-back', t('stories.reader.previousSentence'), () => narrator.previous(), !mine || state.index === 0)}

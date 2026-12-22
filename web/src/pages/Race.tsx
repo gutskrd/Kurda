@@ -19,7 +19,7 @@ import { Button } from '../components/Button';
 import { Modal } from '../components/Modal';
 import { GearIcon } from '../components/icons';
 import { useTypeOnly } from '../components/typeOnly';
-import { useI18n, useT } from '../i18n/I18nProvider';
+import { useDigits, useI18n, useT } from '../i18n/I18nProvider';
 import type { MessageKey } from '../i18n/en';
 import { KeyBar } from '../keyboard/KeyBar';
 import { KeyboardGuide } from '../keyboard/KeyboardGuide';
@@ -75,7 +75,9 @@ function raceError(err: ApiError, t: (key: MessageKey) => string): string {
 export function Race(): React.JSX.Element {
   const { client } = useAuth();
   const t = useT();
+  const digits = useDigits();
   const { locale } = useI18n();
+  const oneDecimal = (n: number): string => n.toLocaleString(locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
   const [prefs, setPrefs] = useKeyboardPrefs();
   const ids = useId();
   // Where the game's card lands from the Games page: its cover, large, before a race starts.
@@ -360,7 +362,7 @@ export function Race(): React.JSX.Element {
       {game && (
         <>
           <div className="race-stats">
-            <span className="race-timer">{(elapsed / 1000).toFixed(1)}s</span>
+            <span className="race-timer">{t('games.party.seconds', { count: oneDecimal(elapsed / 1000) })}</span>
             <div
               className="race-progress"
               role="progressbar"
@@ -467,8 +469,8 @@ export function Race(): React.JSX.Element {
               {/* Said rather than shown as a silent zero, which would look broken; this usually means the box was bypassed. */}
               {result.implausible && <p className="race-refused">{t('games.race.refused')}</p>}
               <div className="race-figures">
-                <Figure value={result.wpm.toFixed(1)} label={t('games.race.wpm')} />
-                <Figure value={`${Math.round(result.accuracy * 100)}%`} label={t('games.race.accuracy')} />
+                <Figure value={oneDecimal(result.wpm)} label={t('games.race.wpm')} />
+                <Figure value={digits(`${Math.round(result.accuracy * 100)}%`)} label={t('games.race.accuracy')} />
                 <Figure value={(result.elapsedMs / 1000).toFixed(1) + 's'} label={t('games.race.time')} />
               </div>
               {/* A solo race earns no XP, so none is shown, and one line says where XP is earned. */}

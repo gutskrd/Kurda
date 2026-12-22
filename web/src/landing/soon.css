@@ -178,11 +178,8 @@
   color: inherit;
   font-size: var(--text-title);
   font-weight: 800;
-  letter-spacing: -0.02em;
+  letter-spacing: calc(-0.02em * var(--tracking));
   line-height: 1.15;
-}
-[dir='rtl'] .soon-title {
-  letter-spacing: normal;
 }
 .soon-body {
   margin-top: 8px;

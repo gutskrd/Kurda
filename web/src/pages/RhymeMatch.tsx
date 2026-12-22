@@ -11,7 +11,7 @@ import { useRail } from '../social/RailProvider';
 import { PlayerChip } from '../ui/PlayerChip';
 import { RankList, RankRow } from '../ui/RankRow';
 import { useTypeOnly } from '../components/typeOnly';
-import { useT } from '../i18n/I18nProvider';
+import { useDigits, useT } from '../i18n/I18nProvider';
 import { useGameFinished } from '../feedback/gameFinished';
 import type { MessageKey } from '../i18n/en';
 import { InviteForm } from '../play/InviteSheet';
@@ -154,6 +154,7 @@ function MatchRoom({ id }: { id: string }): React.JSX.Element {
   const { client } = useAuth();
   const myAvatar = useRail().data.you?.avatarUrl ?? null;
   const t = useT();
+  const digits = useDigits();
   const navigate = useNavigate();
   const [match, setMatch] = useState<MatchState | null>(null);
   const [results, setResults] = useState<MatchResults | null>(null);
@@ -347,7 +348,7 @@ function MatchRoom({ id }: { id: string }): React.JSX.Element {
                     score={playerScore(r.score, r.accepted, t)}
                     trailing={
                       <>
-                        {r.xpAwarded ? <span className="rank-xp">+{r.xpAwarded} XP</span> : null}
+                        {r.xpAwarded ? <span className="rank-xp">+{digits(r.xpAwarded)} XP</span> : null}
                         {/* Another player, reported by seat; the page never has their account. */}
                         {!me && <PlayerReport game="rhyme-match" gameId={id} seat={r.seat} name={seatName(r, t)} />}
                       </>
@@ -379,7 +380,7 @@ function MatchRoom({ id }: { id: string }): React.JSX.Element {
       <div className={`rhyme-stage is-${script.dir}`}>
         <RhymePrompt prompt={match.prompt ?? ''} dialect={match.dialect} meanings={match.promptMeanings} ending={match.promptEnding} />
         <div className="rhyme-meters">
-          <div className={`rhyme-timer${seconds <= 5 && active ? ' low' : ''}`} aria-label={t('games.timeLeft')}>{seconds}s</div>
+          <div className={`rhyme-timer${seconds <= 5 && active ? ' low' : ''}`} aria-label={t('games.timeLeft')}>{t('games.party.seconds', { count: seconds })}</div>
         </div>
       </div>
 
@@ -443,7 +444,7 @@ function MatchRoom({ id }: { id: string }): React.JSX.Element {
               <span lang={script.lang} dir={script.dir}>
                 {f.word}
               </span>
-              {f.points != null && <span className="rhyme-pts">+{f.points}</span>}
+              {f.points != null && <span className="rhyme-pts">+{digits(f.points)}</span>}
             </li>
           ))}
         </ul>

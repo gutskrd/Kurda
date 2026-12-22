@@ -1,6 +1,6 @@
 import { Suspense, useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { badgeDef, badgeTierKey, type BadgeUnlockedEvent, type BadgeTierKey, type UnseenBadge } from '@kurda/shared';
+import { badgeDef, badgeTierKey, type AppLocale, type BadgeUnlockedEvent, type BadgeTierKey, type UnseenBadge } from '@kurda/shared';
 import { useAuth } from '../auth/AuthProvider';
 import { useLocale, useT } from '../i18n/I18nProvider';
 import { useInvitesQuiet } from '../play/quietInvites';
@@ -80,7 +80,7 @@ export function BadgeCelebrations(): React.JSX.Element | null {
   const tiered = (badgeDef(current.key)?.tiers.length ?? 1) > 1;
   const tierName = tiered && current.tierKey ? badgeTierNamed(t, current.tierKey).name : null;
   const title = named.name;
-  const next = current.secret ? null : nextTierLine(t, current.key, current.tier);
+  const next = current.secret ? null : nextTierLine(t, locale, current.key, current.tier);
 
   function done(): void {
     void client.post('/me/badges/seen', { keys: [current!.key] });
@@ -121,7 +121,7 @@ export function BadgeCelebrations(): React.JSX.Element | null {
 }
 
 /** The tier after the one just won, so the next goal is in view; null for the last tier or a single-tier badge. */
-function nextTierLine(t: Translate, key: string, tier: number): string | null {
+function nextTierLine(t: Translate, locale: AppLocale, key: string, tier: number): string | null {
   const def = badgeDef(key);
   if (!def || tier >= def.tiers.length) return null;
   const need = def.tiers[tier]!;
@@ -129,5 +129,5 @@ function nextTierLine(t: Translate, key: string, tier: number): string | null {
   if (!tierKey) return null;
   const name = badgeTierNamed(t, tierKey).name;
   if (need === 'all') return t('badges.nextTierAll', { tier: name });
-  return t('badges.nextTier', { tier: name, count: need.toLocaleString(), unit: unitWord(t, def.unit, need) });
+  return t('badges.nextTier', { tier: name, count: need.toLocaleString(locale), unit: unitWord(t, def.unit, need) });
 }

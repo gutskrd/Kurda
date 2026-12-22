@@ -5,7 +5,7 @@ import { Asked, COMEBACK } from '../alphabet/Practice';
 import { Sound } from '../alphabet/Sound';
 import { Button } from '../components/Button';
 import type { CharacterReaction } from '../characters/SpeakingCharacter';
-import { useT } from '../i18n/I18nProvider';
+import { useDigits, useT } from '../i18n/I18nProvider';
 import type { MessageKey } from '../i18n/en';
 import { DayName, Digits, MeaningText, Swatch, WordText, meaningOf } from './parts';
 import './sheets';
@@ -294,13 +294,14 @@ function Choice({
   onPress: () => void;
 }): React.JSX.Element {
   const t = useT();
+  const digits = useDigits();
   const cls = state === 'right' ? ' is-right' : state === 'wrong' ? ' is-wrong' : state === 'dim' ? ' is-dim' : '';
   // A swatch or digits need a spoken label; a word reads itself.
   const label = shows === 'meaning' && (word.set === 'colours' || word.set === 'numbers') ? meaningOf(word, dialect, locale, t).text : undefined;
   return (
     <button type="button" className={`ab-tile ab-option wd-option${cls}`} disabled={state !== 'open'} aria-label={label} onClick={onPress}>
       <span className="ab-key" aria-hidden="true">
-        {index + 1}
+        {digits(index + 1)}
       </span>
       <Face word={word} dialect={dialect} locale={locale} shows={shows} size="option" />
     </button>

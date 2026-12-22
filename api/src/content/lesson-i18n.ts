@@ -11,7 +11,7 @@
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import type pg from 'pg';
 import { z } from 'zod';
-import { GAP, isLessonLang, resolveLessonLang, type AnswerCheck, type LessonLang, type NewWord } from '@kurda/shared';
+import { GAP, LESSON_LANGS, isLessonLang, resolveLessonLang, type AnswerCheck, type LessonLang, type NewWord } from '@kurda/shared';
 import type { ExerciseType } from './repository.js';
 import { answerCheckOf, checkAnswer, revealExercise, type CheckResult } from './exercises.js';
 import { leaning, varietyOf, wordsOf } from './item-words.js';
@@ -109,7 +109,7 @@ function catalogues(): Map<LessonLang, LessonCatalogue> {
     } catch (err) {
       // a broken file must not stop lessons: everyone reads English until it is fixed, and the road check names it
       loaded = new Map();
-      for (const lang of ['de', 'nl', 'fr', 'es', 'tr', 'ar', 'ckb'] as const) missing(lang, 'catalogue', (err as Error).message);
+      for (const lang of LESSON_LANGS) if (lang !== 'en') missing(lang, 'catalogue', (err as Error).message);
     }
   }
   return loaded;

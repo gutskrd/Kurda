@@ -505,7 +505,7 @@
   margin: 0;
   font-size: var(--text-title);
   line-height: 1.15;
-  letter-spacing: -0.02em;
+  letter-spacing: calc(-0.02em * var(--tracking));
 }
 .parental-pause-title:focus {
   outline: none;

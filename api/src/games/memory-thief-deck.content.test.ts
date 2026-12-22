@@ -23,8 +23,8 @@ import type { StoryPassage } from './sources.js';
 
 const STORY_FILES = ['kurmanci', 'sorani', 'road', 'legends'] as const;
 const LANGUAGES: Readonly<Record<GameDialect, readonly string[]>> = {
-  kmr: ['en', 'de', 'es', 'fr', 'nl', 'tr', 'ar', 'ckb'],
-  ckb: ['en', 'de', 'es', 'fr', 'nl', 'tr', 'ar', 'ku'],
+  kmr: ['en', 'de', 'es', 'fr', 'nl', 'tr', 'ar', 'fa', 'ckb'],
+  ckb: ['en', 'de', 'es', 'fr', 'nl', 'tr', 'ar', 'fa', 'ku'],
 };
 /** The fewest playable story passages each difficulty must reach with the decks (A1-2 of the plan). */
 const TARGETS: Readonly<Record<GameDialect, Partial<Record<keyof typeof DIFFICULTY_LEVELS, number>>>> = {

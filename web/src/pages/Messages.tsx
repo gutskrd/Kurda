@@ -9,7 +9,7 @@ import { limitText } from '../lib/limits';
 import type { ApiError, Conversation, MyGroup, UserSummary } from '../lib/types';
 import { messagePreview } from '../chat/messagePreview';
 import { PreviewIcon } from '../chat/PreviewIcon';
-import { useLocale, useT, type Translate } from '../i18n/I18nProvider';
+import { type Translate, useDigits, useLocale, useT } from '../i18n/I18nProvider';
 import { DmThread } from '../chat/DmThread';
 import { GroupThread } from '../chat/GroupThread';
 import { useRealtimeEvent } from '../realtime/RealtimeProvider';
@@ -65,7 +65,7 @@ function convoTime(iso: string, t: Translate, locale: string, now = Date.now()):
   const named = Intl.DateTimeFormat.supportedLocalesOf([locale]).length > 0;
   const days = Math.floor(hours / 24);
   if (days < 7) return named ? new Intl.DateTimeFormat(dateTag(locale), { weekday: 'short' }).format(then) : t('time.daysAgo', { count: days });
-  return new Intl.DateTimeFormat(named ? locale : 'en-GB', named ? { day: 'numeric', month: 'short' } : { day: 'numeric', month: 'numeric' }).format(then);
+  return new Intl.DateTimeFormat(named ? dateTag(locale) : 'en-GB', named ? { day: 'numeric', month: 'short' } : { day: 'numeric', month: 'numeric' }).format(then);
 }
 
 /**
@@ -246,6 +246,7 @@ function Inbox(): React.JSX.Element {
  */
 function InboxSwitch({ activity, onChange }: { activity: boolean; onChange: (activity: boolean) => void }): React.JSX.Element {
   const t = useT();
+  const digits = useDigits();
   const { unreadTotal } = useMessages();
   const notes = useUnreadActivity();
   const halves = [
@@ -267,7 +268,7 @@ function InboxSwitch({ activity, onChange }: { activity: boolean; onChange: (act
           {h.label}
           {h.count > 0 && (
             <span className="inbox-switch-count">
-              <span aria-hidden="true">{unreadLabel(h.count)}</span>
+              <span aria-hidden="true">{digits(unreadLabel(h.count))}</span>
               <span className="sr-only">{t('nav.unreadCount', { count: h.count })}</span>
             </span>
           )}
@@ -280,6 +281,7 @@ function InboxSwitch({ activity, onChange }: { activity: boolean; onChange: (act
 /** "Friend requests (2)" above the conversations while any wait, opening Friends; nothing when there are none. */
 function FriendRequestsRow(): React.JSX.Element | null {
   const t = useT();
+  const digits = useDigits();
   const { data } = useApiGet<{ requests: UserSummary[] }>('/friends/requests');
   const requests = data?.requests ?? [];
   if (requests.length === 0) return null;
@@ -297,7 +299,7 @@ function FriendRequestsRow(): React.JSX.Element | null {
             .join(', ')}
         </span>
       </span>
-      <span className="chat-unread">{unreadLabel(requests.length)}</span>
+      <span className="chat-unread">{digits(unreadLabel(requests.length))}</span>
       <ChevronIcon size={16} className="list-row-go flip-rtl" />
     </Link>
   );
@@ -314,6 +316,7 @@ function LettersRow(): React.JSX.Element | null {
 
 function LettersWay(): React.JSX.Element | null {
   const t = useT();
+  const digits = useDigits();
   // Read as the window reads it: a plain read would mark letters as landed and use up a bird before the window shows it.
   const { data } = useApiGet<LettersHome>(LETTERS_HOME_PATH);
   // An answer without the shape (a server from before letters) draws no row.
@@ -337,7 +340,7 @@ function LettersWay(): React.JSX.Element | null {
         <span className="chat-convo-name">{t('letters.title')}</span>
         <span className="chat-convo-last">{line}</span>
       </span>
-      {unread > 0 && <span className="chat-unread">{unreadLabel(unread)}</span>}
+      {unread > 0 && <span className="chat-unread">{digits(unreadLabel(unread))}</span>}
       <ChevronIcon size={16} className="list-row-go flip-rtl" />
     </Link>
   );
@@ -365,6 +368,7 @@ function ConvoRow({
   muted?: boolean;
 }): React.JSX.Element {
   const t = useT();
+  const digits = useDigits();
   return (
     <Link to={to} className={`chat-convo${active ? ' active' : ''}${unread > 0 ? ' is-unread' : ''}`} aria-current={active ? 'page' : undefined}>
       {avatar}
@@ -382,8 +386,8 @@ function ConvoRow({
             </span>
           )}
           {unread > 0 && (
-            <span className={`chat-unread${muted ? ' is-muted' : ''}`} aria-label={t('nav.unreadCount', { count: unreadLabel(unread) })}>
-              {unreadLabel(unread)}
+            <span className={`chat-unread${muted ? ' is-muted' : ''}`} aria-label={t('nav.unreadCount', { count: digits(unreadLabel(unread)) })}>
+              {digits(unreadLabel(unread))}
             </span>
           )}
         </span>

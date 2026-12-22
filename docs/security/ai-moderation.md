@@ -6,9 +6,8 @@ feeds the same human review queue as everything else.
 
 **What runs today is a spam check only.** No hosted text model is configured,
 so the default heuristic below is the classifier in production: it scores spam
-and scams, and nothing else. Sexual words are caught only by the word filter's
-short list, slurs not at all until its slur list is filled, and self-harm only
-by reports. Phone numbers, emails, links and handles have their own check, on
+and scams, and nothing else. Sexual words and slurs are caught only by the
+word filter's short lists, and self-harm only by reports. Phone numbers, emails, links and handles have their own check, on
 letters and on chats with a minor in them. Do not describe this tier as more
 than that anywhere until a model is wired in.
 

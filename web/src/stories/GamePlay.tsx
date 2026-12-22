@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useEffectEvent, useRef, useState } from 'react';
 import {
+  localeDir,
   storyTextDirection,
   type StoryDetail,
   type StoryGameView,
@@ -8,9 +9,9 @@ import { Button } from '../components/Button';
 import { Modal } from '../components/Modal';
 import { BookIcon, CheckIcon, CloseIcon, TimerIcon } from '../components/icons';
 import { useMediaQuery } from '../lib/useMediaQuery';
-import { useLocale, useT } from '../i18n/I18nProvider';
+import { useDigits, useLocale, useT } from '../i18n/I18nProvider';
 import { storyError } from './api';
-import { EnglishToggle, Evidence, ExtraTimeToggle, FromMemoryNote, QuestionCounter, helpDir, optionNumber, questionHelp, typingElsewhere, useTick, type Act, type Announce } from './GameParts';
+import { EnglishToggle, Evidence, ExtraTimeToggle, FromMemoryNote, QuestionCounter, optionNumber, questionHelp, typingElsewhere, useTick, type Act, type Announce } from './GameParts';
 import { rememberTextSize, rememberedEnglish, rememberedTextSize, showEnglishFor } from './prefs';
 import { StoryPlayerBar, StorySpeaker, TextSizeControl } from './ReaderControls';
 import { StoryText } from './StoryText';
@@ -182,6 +183,7 @@ export function GameQuestion({
   announce: Announce;
 }): React.JSX.Element | null {
   const t = useT();
+  const digits = useDigits();
   const locale = useLocale();
   const q = view.question;
   const heading = useRef<HTMLHeadingElement>(null);
@@ -269,7 +271,7 @@ export function GameQuestion({
           {timed && left !== null && (
             <span className={`sg-clock${left <= 10_000 ? ' is-low' : ''}`} aria-hidden>
               <TimerIcon size={16} />
-              {Math.ceil(left / 1000)}
+              {digits(Math.ceil(left / 1000))}
             </span>
           )}
         </div>
@@ -283,7 +285,7 @@ export function GameQuestion({
           {q.prompt}
         </p>
         {help?.prompt && english && (
-          <p className="sg-prompt-en" lang={help.lang} dir={helpDir(help.lang)}>
+          <p className="sg-prompt-en" lang={help.lang} dir={localeDir(help.lang)}>
             {help.prompt}
           </p>
         )}
@@ -300,13 +302,13 @@ export function GameQuestion({
               onClick={() => void choose(i)}
             >
               <span className="sg-key" aria-hidden>
-                {i + 1}
+                {digits(i + 1)}
               </span>
               <span className="sg-option-text" lang={lang} dir={dir}>
                 {option}
               </span>
               {english && help?.options?.[i] && (
-                <span className="sg-option-tr" lang={help.lang} dir={helpDir(help.lang)}>
+                <span className="sg-option-tr" lang={help.lang} dir={localeDir(help.lang)}>
                   {help.options[i]}
                 </span>
               )}
@@ -372,6 +374,7 @@ export function GameReveal({
   announce: Announce;
 }): React.JSX.Element | null {
   const t = useT();
+  const digits = useDigits();
   const locale = useLocale();
   const q = view.question;
   const r = view.reveal;
@@ -419,7 +422,7 @@ export function GameReveal({
         {q.prompt}
       </p>
       {help?.prompt && english && (
-        <p className="sg-prompt-en" lang={help.lang} dir={helpDir(help.lang)}>
+        <p className="sg-prompt-en" lang={help.lang} dir={localeDir(help.lang)}>
           {help.prompt}
         </p>
       )}
@@ -430,13 +433,13 @@ export function GameReveal({
           return (
             <li key={i} className={`sg-option${right ? ' is-right' : mine ? ' is-wrong' : ' is-dim'}`}>
               <span className="sg-key" aria-hidden>
-                {right ? <CheckIcon size={16} /> : mine ? <CloseIcon size={16} /> : i + 1}
+                {right ? <CheckIcon size={16} /> : mine ? <CloseIcon size={16} /> : digits(i + 1)}
               </span>
               <span className="sg-option-text" lang={lang} dir={dir}>
                 {option}
               </span>
               {english && help?.options?.[i] && (
-                <span className="sg-option-tr" lang={help.lang} dir={helpDir(help.lang)}>
+                <span className="sg-option-tr" lang={help.lang} dir={localeDir(help.lang)}>
                   {help.options[i]}
                 </span>
               )}
@@ -456,7 +459,7 @@ export function GameReveal({
         </p>
       )}
       {help?.explanation && english && (
-        <p className="sg-explain-en" lang={help.lang} dir={helpDir(help.lang)}>
+        <p className="sg-explain-en" lang={help.lang} dir={localeDir(help.lang)}>
           {help.explanation}
         </p>
       )}

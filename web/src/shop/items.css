@@ -229,12 +229,9 @@
   font-family: var(--font-sans);
   font-size: var(--text);
   font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  letter-spacing: calc(0.08em * var(--tracking));
+  text-transform: var(--label-case);
   color: var(--ink-3);
-}
-[dir='rtl'] .item-section-title {
-  letter-spacing: normal;
 }
 .item-section-count {
   padding: 1px 8px;

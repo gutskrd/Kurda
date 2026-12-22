@@ -145,7 +145,8 @@ const styles = StyleSheet.create({
   title: { ...display(typography.sizes.text), lineHeight: Math.round(typography.sizes.text * 1.2) },
   body: { fontSize: typography.sizes.text, lineHeight: 21 },
   progress: { alignItems: 'center', gap: spacing.sm, marginTop: spacing.xs },
-  track: { width: 72, height: 6, borderRadius: radii.pill, overflow: 'hidden' },
+  // On a narrow phone the bar gives way before the words beside it wrap.
+  track: { width: 72, minWidth: 24, flexShrink: 100, height: 6, borderRadius: radii.pill, overflow: 'hidden' },
   fill: { height: 6, borderRadius: radii.pill },
   fillEnd: { alignSelf: 'flex-end' },
   count: { flexShrink: 1, fontSize: typography.sizes.text },

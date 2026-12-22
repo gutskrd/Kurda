@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { PersonGlyph } from '../components/icons';
 import { useAvatarSrc } from '../art/overrides';
+import { useDigits } from '../i18n/I18nProvider';
 
 /**
  * A leaderboard: one card of quiet rows reading place, person, score, with the reader's own row picked out. Every
@@ -56,6 +57,7 @@ export function RankRow({
   /** The score under the name rather than beside it, for a game's results, where neither may be cut on a phone. */
   stacked?: boolean;
 }): React.JSX.Element {
+  const digits = useDigits();
   const photo = useAvatarSrc(avatarUrl);
   const who = (
     <>
@@ -73,7 +75,7 @@ export function RankRow({
   const scoreEl = <span className="rank-score">{score}</span>;
   return (
     <li className={`rank-row${me ? ' rank-me' : ''}${zone ? ` is-${zone}` : ''}${rank !== null && rank <= 3 ? ' is-podium' : ''}${stacked ? ' is-stacked' : ''}`}>
-      <span className="rank-pos">{rank ?? '–'}</span>
+      <span className="rank-pos">{rank === null ? '–' : digits(rank)}</span>
       {face !== undefined ? (
         <span className="rank-face" aria-hidden="true">
           {face}

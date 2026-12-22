@@ -32,7 +32,7 @@ import { Button } from '../components/Button';
 import { CloseIcon, HelpIcon, PlusIcon, TrophyIcon } from '../components/icons';
 import { Modal } from '../components/Modal';
 import { ErrorState, Loading } from '../components/states';
-import { useT } from '../i18n/I18nProvider';
+import { useDigits, useT } from '../i18n/I18nProvider';
 import type { MessageKey } from '../i18n/en';
 import type { Translate } from '../i18n/I18nProvider';
 import { useAsksBeforeLeaving } from '../layouts/BackButton';
@@ -529,6 +529,7 @@ function Setup({
   onStart: (names: string[], dialect: GameDialect, difficulty: GameDifficulty) => void;
 }): React.JSX.Element {
   const t = useT();
+  const digits = useDigits();
   const preferred = useGameDialect();
   const [names, setNames] = useState<string[]>(() => readKept() ?? Array.from({ length: WHO_AM_I_COUCH_MIN_PLAYERS }, () => ''));
   const [dialect, setDialect] = useState<GameDialect>(() => (offers.some((o) => o.dialect === preferred) ? preferred : offers[0]!.dialect));
@@ -572,7 +573,7 @@ function Setup({
           {names.map((name, i) => (
             <li key={i} className="wa-name">
               <span className="wa-name-n" aria-hidden="true">
-                {name.trim() === '' ? i + 1 : firstInitial(name)}
+                {name.trim() === '' ? digits(i + 1) : firstInitial(name)}
               </span>
               <input
                 className="input"

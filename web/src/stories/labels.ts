@@ -37,8 +37,8 @@ export function minutesLeft(story: Pick<StoryListItem, 'readingMinutes' | 'me'>)
 }
 
 /**
- * A category's name in the reader's language: seeded categories from the catalogue (`categoryNameKey`) in all nine
- * languages, since the list names them only in English, Kurmancî and Soranî; later ones from the list, else English.
+ * A category's name in the reader's language: seeded categories from the catalogue (`categoryNameKey`) in every app
+ * language, since the list names them only in English, Kurmancî and Soranî; later ones from the list, else English.
  */
 export function categoryTitle(category: StoryCategory, locale: string, t: Translate): string {
   const key = categoryNameKey(category.slug);

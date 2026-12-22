@@ -10,7 +10,7 @@ import { useAuth } from '../auth/AuthProvider';
 import { CountWords, useCountForms } from '../components/Count';
 import { CheckIcon } from '../components/icons';
 import type { ComposedPost } from '../composer/types';
-import { useI18n, useT, type Translate } from '../i18n/I18nProvider';
+import { type Translate, useDigits, useI18n, useT } from '../i18n/I18nProvider';
 import { lastAnswer, remember } from '../lib/apiMemory';
 import { haptic } from '../lib/haptics';
 import { showNotice } from '../lib/notice';
@@ -58,6 +58,7 @@ export function PollBlock({
   const { client, status } = useAuth();
   const who = useMemoryOwner();
   const t = useT();
+  const digits = useDigits();
   const { locale } = useI18n();
   const { short, whole } = useCountForms();
   const signedIn = status === 'signedIn';
@@ -126,7 +127,7 @@ export function PollBlock({
     try {
       return new Intl.NumberFormat(locale, { style: 'percent' }).format(n / 100);
     } catch {
-      return `${n}%`;
+      return digits(`${n}%`);
     }
   };
 

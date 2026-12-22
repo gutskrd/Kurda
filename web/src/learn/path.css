@@ -334,8 +334,8 @@
   margin: 0;
   font-size: var(--text);
   font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  letter-spacing: calc(0.08em * var(--tracking));
+  text-transform: var(--label-case);
   opacity: 0.8;
 }
 .lp-pin-title {
@@ -409,8 +409,8 @@
 .lp-divider-eyebrow {
   font-size: var(--text);
   font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  letter-spacing: calc(0.08em * var(--tracking));
+  text-transform: var(--label-case);
   color: var(--ink-3);
 }
 .lp-divider-title {
@@ -494,8 +494,8 @@ button.lp-scard:focus-visible {
 .lp-scard-eyebrow {
   font-size: var(--text);
   font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  letter-spacing: calc(0.08em * var(--tracking));
+  text-transform: var(--label-case);
   color: var(--ink-3);
 }
 .lp-scard-title {
@@ -562,8 +562,8 @@ button.lp-scard:focus-visible {
   margin: 0;
   font-size: var(--text);
   font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  letter-spacing: calc(0.08em * var(--tracking));
+  text-transform: var(--label-case);
   color: var(--ink-2);
 }
 .lp-next-title {
@@ -623,8 +623,8 @@ button.lp-scard:focus-visible {
   margin: 0 0 var(--space-2);
   font-size: var(--text);
   font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  letter-spacing: calc(0.06em * var(--tracking));
+  text-transform: var(--label-case);
   color: var(--ink-3);
 }
 /* The rail: a line through every milestone's middle. */
@@ -688,8 +688,8 @@ button.lp-scard:focus-visible {
 .lp-rail-number {
   font-size: var(--text);
   font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  letter-spacing: calc(0.06em * var(--tracking));
+  text-transform: var(--label-case);
   color: var(--ink-3);
 }
 .lp-rail-unit.is-here .lp-rail-number {
@@ -1128,7 +1128,7 @@ button.lp-scard:focus-visible {
   color: var(--u-text);
   font-size: var(--text);
   font-weight: 800;
-  letter-spacing: 0.02em;
+  letter-spacing: calc(0.02em * var(--tracking));
   white-space: nowrap;
   box-shadow: 0 4px 0 var(--u-lip);
   cursor: pointer;
@@ -2062,8 +2062,8 @@ button.lp-scard:focus-visible {
   color: var(--u-ink);
   box-shadow: 0 4px 0 var(--u-lip);
   font-weight: 800;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
+  text-transform: var(--label-case);
+  letter-spacing: calc(0.04em * var(--tracking));
 }
 .lp-pop.is-go .lp-pop-start:active {
   translate: 0 4px;
@@ -2226,7 +2226,7 @@ a.lp-part-row:hover {
   font-family: var(--font-sans);
   font-size: var(--text);
   font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  letter-spacing: calc(0.08em * var(--tracking));
+  text-transform: var(--label-case);
   color: var(--ink-3);
 }

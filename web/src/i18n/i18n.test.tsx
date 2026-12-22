@@ -1,7 +1,7 @@
 import { describe, it, expect, afterEach, vi } from 'vitest';
-import { render, screen, act } from '@testing-library/react';
+import { cleanup, render, screen, act } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { APP_LOCALES, GAME_NAMES, STORY_LEVELS, WIN_LEAGUES, levelHintKey, levelNameKey, winLeagueName, winWords, type AppLocale } from '@kurda/shared';
+import { APP_LOCALES, GAME_NAMES, STORY_LEVELS, WIN_LEAGUES, levelHintKey, levelNameKey, offeredLocales, winLeagueName, winWords, type AppLocale } from '@kurda/shared';
 import { I18nProvider, translator, useI18n, useT } from './I18nProvider';
 import { preloadCatalogue } from './catalogues';
 import { LanguagePicker } from './LanguagePicker';
@@ -11,6 +11,7 @@ import { ckb } from './ckb';
 import { nl } from './nl';
 import { de } from './de';
 import { es } from './es';
+import { fa } from './fa';
 import { fr } from './fr';
 import { tr } from './tr';
 import { ar } from './ar';
@@ -22,7 +23,7 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-const CATALOGUES = { ku, ckb, nl, de, es, fr, tr, ar };
+const CATALOGUES = { ku, ckb, nl, de, es, fr, tr, ar, fa };
 
 function Probe(): React.JSX.Element {
   const { locale, setLocale } = useI18n();
@@ -99,7 +100,7 @@ describe('the catalogues', () => {
 
   /** A plus between a Latin name and Arabic script would fall before the name, so Hevalo+ is set apart. */
   it('isolate Hevalo+ in the right-to-left languages', () => {
-    for (const code of ['ar', 'ckb'] as const) {
+    for (const code of ['ar', 'ckb', 'fa'] as const) {
       const loose = Object.entries(CATALOGUES[code]).filter(([, value]) => /(?<!\u2068)Hevalo\+/.test(String(value)));
       expect(loose.map(([key]) => key), code).toEqual([]);
     }
@@ -314,6 +315,21 @@ describe('choosing a language', () => {
     expect(dutch).toHaveTextContent('Nederlands');
     expect(dutch.lang).toBe('nl');
     expect(options.find((o) => o.value === 'ar')).toHaveTextContent('العربية');
+  });
+
+  it('leaves a language still being read by a native speaker to its own link', async () => {
+    show();
+    expect((screen.getAllByRole('option') as HTMLOptionElement[]).map((o) => o.value)).toEqual(offeredLocales().map((l) => l.code));
+    cleanup();
+
+    window.history.replaceState(null, '', '/?lang=fa');
+    // the module keeps what a link asked for, so this visit gets a copy of its own
+    vi.resetModules();
+    const { linkedLocale, resolveLocale, LOCALE_STORAGE_KEY } = await import('./catalogues');
+    expect(resolveLocale()).toBe('fa');
+    expect(localStorage.getItem(LOCALE_STORAGE_KEY)).toBe('fa');
+    window.history.replaceState(null, '', '/');
+    expect(linkedLocale(), 'the rest of the visit stays in it').toBe('fa');
   });
 });
 

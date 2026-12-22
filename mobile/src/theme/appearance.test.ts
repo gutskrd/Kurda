@@ -39,8 +39,8 @@ describe('normalizePreference', () => {
 });
 
 describe('PREFERENCE_LABEL', () => {
-  // Truthiness would pass for untranslated keys too, so every preference must resolve in all nine languages.
-  it('gives every preference real copy in all nine languages', () => {
+  // Truthiness would pass for untranslated keys too, so every preference must resolve in every language.
+  it('gives every preference real copy in every language', () => {
     for (const p of THEME_PREFERENCES) {
       const key = PREFERENCE_LABEL[p];
       for (const loc of LOCALES) {

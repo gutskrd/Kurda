@@ -11,7 +11,7 @@ import { Button } from '../components/Button';
 import { CoinIcon } from '../components/icons';
 import { PictureFrame } from '../ranks/art';
 import { TagPill } from '../profile/TagPill';
-import { useLocale, useT } from '../i18n/I18nProvider';
+import { useDigits, useLocale, useT } from '../i18n/I18nProvider';
 import { ItemPicture } from './ItemPicture';
 import { ZerValue, useZerValue } from './ZerValue';
 import './bundles.css';
@@ -27,6 +27,7 @@ export function partOf(bundle: Pick<BundleView, 'parts'>, kind: 'background' | '
  * it, and the gifts in a column beside. Decorative: the card says the same in words.
  */
 export function BundleShowcase({ bundle, size = 'card' }: { bundle: Pick<BundleView, 'parts' | 'gifts'>; size?: 'card' | 'large' }): React.JSX.Element {
+  const digits = useDigits();
   const { user } = useAuth();
   const face = useAvatarSrc(user?.avatarUrl);
   const background = partOf(bundle, 'background');
@@ -61,7 +62,7 @@ export function BundleShowcase({ bundle, size = 'card' }: { bundle: Pick<BundleV
           {bundle.gifts.map((g) => (
             <li key={g.sku}>
               {g.assetUrl ? <img src={g.assetUrl} alt="" /> : null}
-              <span>{`×${g.count}`}</span>
+              <span>{digits(`×${g.count}`)}</span>
             </li>
           ))}
         </ul>

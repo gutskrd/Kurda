@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { APP_LOCALES } from '@kurda/shared';
+import { offeredLocales } from '@kurda/shared';
 import { useAuth } from '../auth/AuthProvider';
 import {
   BellIcon,
@@ -306,7 +306,7 @@ function everySetting(t: Translate, me: MeState, theme: ThemePreference, accent:
       icon: <LanguageIcon />,
       title: t('language.settingsTitle'),
       page: 'display',
-      terms: APP_LOCALES.flatMap((l) => [l.nativeName, l.englishName]),
+      terms: offeredLocales().flatMap((l) => [l.nativeName, l.englishName]),
       ...go('language'),
     },
     {

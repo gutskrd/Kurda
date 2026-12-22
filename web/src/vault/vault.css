@@ -115,7 +115,7 @@
   margin: 0;
   font-size: var(--text-title);
   line-height: 1.05;
-  letter-spacing: -0.01em;
+  letter-spacing: calc(-0.01em * var(--tracking));
 }
 .vault-meaning {
   margin: 0;
@@ -226,8 +226,8 @@
   color: var(--ink-3);
   font-size: var(--text);
   font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+  letter-spacing: calc(0.04em * var(--tracking));
+  text-transform: var(--label-case);
 }
 .vault-quiet {
   display: flex;

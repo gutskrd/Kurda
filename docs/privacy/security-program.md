@@ -37,9 +37,8 @@ collected.
 - Staff read a letter or a direct or group message only in three cases. Someone in the conversation reports it: its
   case shows it with the few letters or messages around it, the reported one marked. An automatic check flags it: its
   case shows the flagged one alone. Or a safety review.
-- An automatic check puts a letter or private message before a moderator only for something serious: sexual words
-  from the word filter (its list for slurs is still empty, so it catches none), a phone number, email address, link
-  or social media handle in a direct or group message with a minor in it (held until a moderator has looked), a held
+- An automatic check puts a letter or private message before a moderator only for something serious: sexual words and
+  slurs from the word filter, a phone number, email address, link or social media handle in a direct or group message with a minor in it (held until a moderator has looked), a held
   drawing, or any word the filter catches in something sent to a minor (a letter in a teen band, a message to a minor,
   a group with one in it). No text classifier looks for sexual, hateful or self-harm content: the only one is a spam
   check. Plain swearing between adults only counts against its writer. A flag is kept as long as its case’s evidence, a year after the decision,
@@ -69,7 +68,7 @@ collected.
   `1751000872000`, and are tested in `api/src/message-access/message-access.integration.test.ts`.
 
 **Moderation**
-- What runs, and nothing more: the word filter, a short list of rude and sexual words in four languages that masks
+- What runs, and nothing more: the word filter, a short list of rude and sexual words in five languages, and of slurs, that masks
   them in messages, letters, group names and game words and mutes writers it keeps catching
   (`api/src/moderation/filter.ts`); the spam check on posts, comments, messages, group texts and game words
   (`classifier.ts`); the AI picture check before any picture is shown (`docs/security/image-scanning.md`); the

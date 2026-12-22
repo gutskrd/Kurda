@@ -91,7 +91,7 @@ export function StoryPresetFields({
   noSurprise?: boolean;
 }): React.JSX.Element {
   const { colors, scheme } = useTheme();
-  const { t } = useI18n();
+  const { t, digits } = useI18n();
   const { user } = useAuth();
   // The chosen story gets the warm wash like every chosen option; green is only for a right answer.
   const chosenFill = hueSteps(scheme, 'violet').wash;
@@ -175,7 +175,7 @@ export function StoryPresetFields({
           options={counts.map(String)}
           value={String(state.questionCount)}
           onChange={(v) => set({ questionCount: Number(v) as SetupState['questionCount'] })}
-          labelOf={(v) => v}
+          labelOf={digits}
         />
       </View>
 

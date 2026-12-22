@@ -14,7 +14,7 @@
   font-size: var(--text);
   font-weight: 600;
   line-height: 1.5;
-  letter-spacing: 0.01em;
+  letter-spacing: calc(0.01em * var(--tracking));
   white-space: nowrap;
   vertical-align: middle;
 }

@@ -109,7 +109,7 @@ describe('the dictionary bar, in the reader’s language', () => {
 
   /** As the app's bar: the same shape in every language; only the footer follows the reader's direction. */
   it('never mirrors the bar, even for a right-to-left reader', () => {
-    for (const locale of ['ar', 'ckb']) {
+    for (const locale of ['ar', 'ckb', 'fa']) {
       const doc = open(pages.words('en'), locale);
       const bar = doc.querySelector('header.nav')!;
       expect(bar.getAttribute('dir')).not.toBe('rtl');

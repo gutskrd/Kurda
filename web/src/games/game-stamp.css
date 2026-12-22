@@ -85,7 +85,7 @@
   font-size: var(--text);
   font-weight: 600;
   line-height: 1.12;
-  letter-spacing: -0.01em;
+  letter-spacing: calc(-0.01em * var(--tracking));
   overflow-wrap: anywhere;
   text-wrap: balance;
   -webkit-box-orient: vertical;

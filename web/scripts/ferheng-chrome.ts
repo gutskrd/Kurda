@@ -13,11 +13,12 @@ import { ckb } from '../src/i18n/ckb.js';
 import { de } from '../src/i18n/de.js';
 import { en, type Catalogue } from '../src/i18n/en.js';
 import { es } from '../src/i18n/es.js';
+import { fa } from '../src/i18n/fa.js';
 import { fr } from '../src/i18n/fr.js';
 import { ku } from '../src/i18n/ku.js';
 import { nl } from '../src/i18n/nl.js';
 import { tr } from '../src/i18n/tr.js';
-import { APP_LOCALES, type AppLocale } from '@kurda/shared';
+import { APP_LOCALES, LOCALES_IN_REVIEW, type AppLocale } from '@kurda/shared';
 import { PAGE_TEXT, type PageText } from './ferheng-copy.js';
 
 /** The file's name inside each language's folder. */
@@ -87,7 +88,7 @@ export type BarKey = (typeof BAR_KEYS)[number];
 export type PageKey = (typeof PAGE_KEYS)[number];
 export type ChromeKey = BarKey | PageKey;
 
-const CATALOGUES: Record<AppLocale, Catalogue> = { ku, ckb, en, nl, de, es, fr, tr, ar };
+const CATALOGUES: Record<AppLocale, Catalogue> = { ku, ckb, en, nl, de, es, fr, tr, ar, fa };
 
 /**
  * Marks an element the script may relabel: its text by default, or an attribute (`attr`, such as the toggle's
@@ -183,6 +184,7 @@ export function chromeScript(): string {
   'use strict';
   var COPY = ${JSON.stringify(chromeTable())};
   var RTL = ${JSON.stringify(rtl)};
+  var IN_REVIEW = ${JSON.stringify(LOCALES_IN_REVIEW)};
   var has = function (o, k) { return Object.prototype.hasOwnProperty.call(o, k); };
   function stored() {
     try {
@@ -194,7 +196,7 @@ export function chromeScript(): string {
   function fromTag(tag) {
     if (!tag) return null;
     var base = String(tag).toLowerCase().split('-')[0];
-    return has(COPY, base) ? base : null;
+    return has(COPY, base) && IN_REVIEW.indexOf(base) < 0 ? base : null;
   }
   var choice = stored();
   var locale = choice && has(COPY, choice) ? choice : fromTag(navigator.language) || 'en';
@@ -205,8 +207,12 @@ export function chromeScript(): string {
   function fill(template, el) {
     return template.replace(/\\{(\\w+)\\}/g, function (hole, name) {
       var value = el.getAttribute('data-v-' + name);
-      return value === null ? hole : value;
+      return value === null ? hole : locale === 'fa' ? persian(value) : value;
     });
+  }
+  /* A count in the digits the Persian around it is written with. */
+  function persian(value) {
+    return value.replace(/(\\d),(?=\\d)/g, '$1٬').replace(/\\d/g, function (d) { return '۰۱۲۳۴۵۶۷۸۹'.charAt(Number(d)); });
   }
   function clear(el) {
     while (el.firstChild) el.removeChild(el.firstChild);

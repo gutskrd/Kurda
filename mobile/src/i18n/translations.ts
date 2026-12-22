@@ -4,7 +4,7 @@
  * key itself, so a missing translation still shows something.
  *
  * A language's module is evaluated the first time it is read (`catalogue`), so starting the app reads English and the
- * reader's own language, not all nine.
+ * reader's own language, not every one.
  *
  * The languages come from `shared/src/locales.ts`, the one list the web app reads too, so adding a language there makes
  * the key-set test here fail until its catalogue is written.

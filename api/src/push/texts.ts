@@ -4,7 +4,7 @@
  * push that waited in the queue follows a change of language. A kind with no copy here keeps the notice's own words:
  * letters and streak reminders are written in the reader's language already, and an admin's test push is the admin's.
  */
-import { badgeDef, isAppLocale, localeDir, localeFromTag, safeTimeZone, type AppLocale, type GroupBanDuration } from '@kurda/shared';
+import { badgeDef, dateTag, isAppLocale, localeDir, localeFromTag, persianDigits, safeTimeZone, type AppLocale, type GroupBanDuration } from '@kurda/shared';
 import { emailDay } from '../email/dates.js';
 import type { Notification } from './service.js';
 import { ar } from './copy/ar.js';
@@ -12,6 +12,7 @@ import { ckb } from './copy/ckb.js';
 import { de } from './copy/de.js';
 import { en } from './copy/en.js';
 import { es } from './copy/es.js';
+import { fa } from './copy/fa.js';
 import { fr } from './copy/fr.js';
 import { ku } from './copy/ku.js';
 import { nl } from './copy/nl.js';
@@ -92,7 +93,7 @@ export interface PushLanguage {
   badges?: Readonly<Record<string, string>>;
 }
 
-export const PUSH_COPY: Readonly<Record<AppLocale, PushLanguage>> = { en, ku, ckb, de, nl, fr, es, tr, ar };
+export const PUSH_COPY: Readonly<Record<AppLocale, PushLanguage>> = { en, ku, ckb, de, nl, fr, es, tr, ar, fa };
 
 /** Who a push goes to, as delivery reads them along with their phones. */
 export interface PushReader {
@@ -147,6 +148,8 @@ function say(line: PushLineKey, vars: Record<string, string | null> = {}, more: 
 }
 
 const named = (v: unknown): string | null => (typeof v === 'string' && v.trim() !== '' ? v : null);
+/** A count as the reader's language writes it. */
+const counted = (n: number, { locale }: Dating): string => (locale === 'fa' ? persianDigits(n) : String(n));
 const whole = (v: unknown): number | null => (typeof v === 'string' && /^\d{1,9}$/.test(v) ? Number(v) : null);
 
 const BAN_LINES: ReadonlyMap<string, PushLineKey> = new Map<GroupBanDuration, PushLineKey>([
@@ -177,7 +180,7 @@ function dayOf(iso: unknown, { locale, lang, timeZone }: Dating): string | null 
 function monthOf(year: number | null, month: number | null, { locale, lang }: Dating): string | null {
   if (year === null || month === null || month < 1 || month > 12) return null;
   if (lang.months) return `${lang.months[month - 1]} ${year}`;
-  return new Intl.DateTimeFormat(locale, { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(Date.UTC(year, month - 1, 15));
+  return new Intl.DateTimeFormat(dateTag(locale), { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(Date.UTC(year, month - 1, 15));
 }
 
 /**
@@ -201,7 +204,7 @@ function sayWhat(data: Readonly<Record<string, string>>, reader: PushReader, dat
     case 'group_request': {
       const count = whole(data.count);
       if (!count) return null;
-      return count === 1 ? say('groupRequestOne', { group }) : say('groupRequestMany', { group, count: String(count) });
+      return count === 1 ? say('groupRequestOne', { group }) : say('groupRequestMany', { group, count: counted(count, dating) });
     }
     case 'group_request_approved':
       if (data.rejoined === 'true') return say('groupBack', { group });
@@ -229,7 +232,7 @@ function sayWhat(data: Readonly<Record<string, string>>, reader: PushReader, dat
       const minutes = whole(data.minutes);
       if (!minutes) return null;
       const hours = Math.round(minutes / 60);
-      return hours === 1 ? say('familyPinLockedHour') : say('familyPinLockedHours', { hours: String(hours) });
+      return hours === 1 ? say('familyPinLockedHour') : say('familyPinLockedHours', { hours: counted(hours, dating) });
     }
 
     case 'parental_connected':
@@ -273,7 +276,7 @@ function sayWhat(data: Readonly<Record<string, string>>, reader: PushReader, dat
       // Only the day's bundled push carries a count; the list's notice of each badge is never pushed.
       const count = whole(data.count);
       if (data.day === undefined || !count) return null;
-      if (count > 1) return say('badgeMany', { count: String(count) });
+      if (count > 1) return say('badgeMany', { count: counted(count, dating) });
       const def = data.key === undefined ? undefined : badgeDef(data.key);
       if (!def || def.secret) return say('badgeSecret');
       return say('badgeOne', { badge: dating.lang.badges?.[def.key] ?? def.nameKu });

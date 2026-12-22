@@ -2,11 +2,12 @@
 import { useEffect, useRef, useState } from 'react';
 import { Button } from '../components/Button';
 import { UndoIcon } from '../components/icons';
-import { useT } from '../i18n/I18nProvider';
+import { useDigits, useT } from '../i18n/I18nProvider';
 import { haptic } from '../lib/haptics';
 import { firstInitial } from '../lib/initials';
 import { PartyTimer } from '../party/PartyPage';
 import { UNDO_MS } from './couchEvening';
+import { clockText } from '../games/countdown';
 
 /** The way back from a tap that was played at once: a moment long, then gone. */
 export function UndoBar({ onUndo }: { onUndo: () => void }): React.JSX.Element {
@@ -62,6 +63,7 @@ export function Progress({ done, of }: { done: number; of: number }): React.JSX.
 /** A clock for one moment of the round: it starts when the moment does, and says once that its time is up. */
 export function Countdown({ seconds, onEnd }: { seconds: number; onEnd: () => void }): React.JSX.Element {
   const t = useT();
+  const digits = useDigits();
   const [from] = useState(() => Date.now());
   const [now, setNow] = useState(from);
   const ended = useRef(false);
@@ -80,7 +82,7 @@ export function Countdown({ seconds, onEnd }: { seconds: number; onEnd: () => vo
   return (
     <div className="couch-clock">
       <p className={`couch-clock-left${left <= 5 ? ' is-low' : ''}`} aria-hidden="true">
-        {Math.floor(left / 60)}:{String(left % 60).padStart(2, '0')}
+        {digits(clockText(left * 1000))}
       </p>
       <PartyTimer startedAt={new Date(from).toISOString()} endsAt={new Date(endsAt).toISOString()} now={now} low={left <= 5} label={t('games.party.timeLeft', { count: left })} />
     </div>

@@ -1,6 +1,7 @@
 import { PersonGlyph } from './icons';
 import { avatarSrc } from '../lib/cosmetics';
 import { useArtOverrides } from '../art/overrides';
+import { useDigits } from '../i18n/I18nProvider';
 
 /** Up to three overlapping thumbnails and a "+N" chip for the rest, from resolved URLs and the true total. */
 export function AvatarStack({
@@ -17,6 +18,7 @@ export function AvatarStack({
   square?: boolean;
   emptyGlyph?: boolean;
 }): React.JSX.Element | null {
+  const digits = useDigits();
   const overrides = useArtOverrides();
   const shown = urls.slice(0, max);
   const overflow = total - shown.length;
@@ -31,7 +33,7 @@ export function AvatarStack({
           </span>
         );
       })}
-      {overflow > 0 && <span className="avatar-stack-more">+{overflow}</span>}
+      {overflow > 0 && <span className="avatar-stack-more">+{digits(overflow)}</span>}
     </div>
   );
 }

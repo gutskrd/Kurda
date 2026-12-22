@@ -147,7 +147,7 @@ function parentalText(data: Record<string, unknown>, t: Translate, locale: Local
       const year = Number(data.birthYear);
       const month = Number(data.birthMonth);
       if (!parent || !Number.isInteger(year) || !Number.isInteger(month) || month < 1 || month > 12) return null;
-      const when = birthMonthLabel(t, year, month);
+      const when = birthMonthLabel(t, locale, year, month);
       // Another parent reads it about the teen, the teen about themselves.
       return data.to === 'parent' && teen
         ? { title: t('parental.notice.birthFor', { parent, teen, month: when }), body: '' }

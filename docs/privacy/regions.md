@@ -104,7 +104,7 @@ this does.
 1. Meet its rules first (the table above says what they are). For the United Kingdom: appoint a UK representative and name them in the privacy policy and
    in [`records-of-processing.md`](records-of-processing.md); pay the ICO data protection fee; review and sign
    [`online-safety-assessments.md`](online-safety-assessments.md); bring back the terms’ UK section (in the
-   repository history before 16 December 2026) in all nine languages; check the Children’s code mapping in
+   repository history before 16 December 2026) in every app language; check the Children’s code mapping in
    [`dpia.md`](dpia.md) and any age-check rules then in force.
 2. Remove it from `CLOSED_REGIONS`, and put it back in both stores’ availability.
 3. Update this page and the terms’ “Where Hevalo is offered”.

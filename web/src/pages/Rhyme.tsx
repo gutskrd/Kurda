@@ -5,7 +5,7 @@ import type { ApiError, RhymeGame, RhymeResult } from '../lib/types';
 import { Loading, ErrorState } from '../components/states';
 import { Button } from '../components/Button';
 import { useTypeOnly } from '../components/typeOnly';
-import { useLocale, useT } from '../i18n/I18nProvider';
+import { useDigits, useLocale, useT } from '../i18n/I18nProvider';
 import { useGameFinished } from '../feedback/gameFinished';
 import type { MessageKey } from '../i18n/en';
 import { haptic } from '../lib/haptics';
@@ -85,6 +85,7 @@ const REJECT_KEY: Record<string, MessageKey> = {
 export function Rhyme(): React.JSX.Element {
   const { client } = useAuth();
   const t = useT();
+  const digits = useDigits();
   // Where the game's card lands from the Games page: its cover, large, before a round starts.
   const cover = useGrowsInto('game:rhyme');
   const locale = useLocale();
@@ -246,7 +247,7 @@ export function Rhyme(): React.JSX.Element {
             <RhymePrompt prompt={game.prompt} dialect={game.dialect} meanings={game.promptMeanings} ending={game.promptEnding} />
             <div className="rhyme-meters">
               <div className={`rhyme-timer${seconds <= 5 && active ? ' low' : ''}`} aria-label={t('games.timeLeft')}>
-                {seconds}s
+                {t('games.party.seconds', { count: seconds })}
               </div>
               <div className="rhyme-score" aria-label={t('games.rhyme.score')}>
                 {t('games.rhyme.scoreLine', { score: game.score, count: game.accepted })}
@@ -306,7 +307,7 @@ export function Rhyme(): React.JSX.Element {
                   <span lang={script.lang} dir={script.dir}>
                     {f.word}
                   </span>
-                  <span className="rhyme-pts">+{f.points}</span>
+                  <span className="rhyme-pts">+{digits(f.points)}</span>
                 </li>
               ))}
             </ul>

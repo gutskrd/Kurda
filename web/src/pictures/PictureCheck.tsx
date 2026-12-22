@@ -5,7 +5,7 @@ import { Button } from '../components/Button';
 import { Sheet } from '../components/Sheet';
 import { PhotoIcon, ShieldIcon } from '../components/icons';
 import { describeError } from '../lib/api';
-import { useT } from '../i18n/I18nProvider';
+import { useLocale, useT } from '../i18n/I18nProvider';
 import type { MessageKey } from '../i18n/en';
 import { REFUSED } from './words';
 import './check.css';
@@ -24,6 +24,7 @@ type Asked = 'thanks' | 'already';
  */
 export function PictureRefusal({ rejection, className }: { rejection: PictureRejection; className?: string }): React.JSX.Element {
   const t = useT();
+  const locale = useLocale();
   const { client } = useAuth();
   const noteId = useId();
   const [open, setOpen] = useState(false);
@@ -95,7 +96,7 @@ export function PictureRefusal({ rejection, className }: { rejection: PictureRej
             onChange={(e) => setNote(e.target.value)}
           />
           {used > PICTURE_REVIEW_NOTE_MAX * 0.9 && (
-            <p className="field-hint">{t('composer.charsLeft', { n: (PICTURE_REVIEW_NOTE_MAX - used).toLocaleString() })}</p>
+            <p className="field-hint">{t('composer.charsLeft', { n: (PICTURE_REVIEW_NOTE_MAX - used).toLocaleString(locale) })}</p>
           )}
           {error && (
             <div className="msg msg-error" role="alert">

@@ -56,6 +56,12 @@ describe('gradeAnswer — meanings', () => {
     expect(gradeAnswer(translate(['I am hungry.'], { meaning: 'en' }), { text: "I'm hungry" }).accepted).toBe(true);
   });
 
+  it('lets a Persian answer part or join its words any way', () => {
+    const answer = translate(['چند تا سیب تازه‌اش را خورد؟'], { meaning: 'fa' });
+    for (const text of ['چندتا سیب تازه اش را خورد', 'چند تا سیب تازه‌اش را خورد؟', 'چند تا سیب تازهاش را خورد']) expect(gradeAnswer(answer, { text }).verdict, text).toBe('correct');
+    expect(gradeAnswer(answer, { text: 'چند تا سیب را خورد' }).verdict).toBe('wrong');
+  });
+
   it('sets a wrong answer beside the accepted way it shares most words with', () => {
     expect(gradeAnswer(tea, { text: 'I’m eating bread' })).toEqual({ verdict: 'wrong', accepted: false, correction: 'I’m drinking the tea.' });
     expect(gradeAnswer(tea, { text: 'I drink teas' })).toEqual({ verdict: 'wrong', accepted: false, correction: 'I drink tea.' });

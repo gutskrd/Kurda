@@ -387,8 +387,8 @@
   margin: 0 4px 8px;
   color: var(--kv-ink-3);
   font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  letter-spacing: calc(0.06em * var(--tracking));
+  text-transform: var(--label-case);
 }
 .kv .kv-goals {
   list-style: none;
@@ -551,8 +551,8 @@
   margin: 0;
   color: var(--kv-accent-text);
   font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  letter-spacing: calc(0.08em * var(--tracking));
+  text-transform: var(--label-case);
 }
 .kv .kv-title,
 .kv .kv-score {
@@ -600,8 +600,8 @@
   margin-bottom: 8px;
   color: var(--kv-ink-3);
   font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  letter-spacing: calc(0.06em * var(--tracking));
+  text-transform: var(--label-case);
 }
 .kv .kv-chips {
   display: grid;

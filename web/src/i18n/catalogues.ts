@@ -18,6 +18,7 @@ const LOADERS: Record<AppLocale, () => Promise<Record<string, unknown>>> = {
   fr: () => import('./fr'),
   tr: () => import('./tr'),
   ar: () => import('./ar'),
+  fa: () => import('./fa'),
 };
 
 /**
@@ -34,6 +35,7 @@ const SLICES: Record<AppLocale, () => Promise<{ default: Catalogue }>> = {
   fr: () => import('virtual:front-catalogue/fr'),
   tr: () => import('virtual:front-catalogue/tr'),
   ar: () => import('virtual:front-catalogue/ar'),
+  fa: () => import('virtual:front-catalogue/fa'),
 };
 
 const cache = new Map<AppLocale, Catalogue>();
@@ -88,7 +90,27 @@ export function loadCatalogue(locale: AppLocale): Promise<Catalogue> {
  * later via `AccountLocale`.
  */
 export function resolveLocale(): AppLocale {
-  return appLocale() ?? readStoredLocale() ?? sentLocale() ?? localeFromTag(typeof navigator === 'undefined' ? null : navigator.language) ?? DEFAULT_LOCALE;
+  return appLocale() ?? linkedLocale() ?? readStoredLocale() ?? sentLocale() ?? localeFromTag(typeof navigator === 'undefined' ? null : navigator.language) ?? DEFAULT_LOCALE;
+}
+
+let linked: AppLocale | null = null;
+
+/**
+ * The language a link to Hevalo asks for (`?lang=fa`), kept on the device like one chosen in the picker. It is the way in
+ * to a language the pickers do not list yet, so a native speaker can read it in the app itself.
+ */
+export function linkedLocale(): AppLocale | null {
+  if (typeof window === 'undefined') return null;
+  const asked = new URLSearchParams(window.location.search).get('lang');
+  if (isAppLocale(asked)) {
+    linked = asked;
+    try {
+      localStorage.setItem(LOCALE_STORAGE_KEY, asked);
+    } catch {
+      // Storage can be blocked; `linked` still covers this visit.
+    }
+  }
+  return linked;
 }
 
 /** A win's link names its sender's language (`?l=ku`), so a friend who has chosen none reads the page as its card was written. */

@@ -60,7 +60,7 @@
 }
 .auth-card h1 {
   font-size: var(--text-title);
-  letter-spacing: -0.01em;
+  letter-spacing: calc(-0.01em * var(--tracking));
 }
 .auth-head {
   margin-bottom: 24px;
@@ -345,7 +345,7 @@
   color: var(--ink-2);
 }
 .age-stop-steps li::before {
-  content: counter(step);
+  content: counter(step, var(--numerals));
   display: grid;
   place-items: center;
   width: 28px;
@@ -417,7 +417,7 @@
 .stat .k {
   font-size: var(--text);
   color: var(--ink-3);
-  letter-spacing: 0.03em;
+  letter-spacing: calc(0.03em * var(--tracking));
 }
 .stat .v {
   font-family: var(--font-sans);
@@ -764,8 +764,8 @@
 .friend-heading {
   font-family: var(--font-sans);
   font-size: var(--text);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  letter-spacing: calc(0.08em * var(--tracking));
+  text-transform: var(--label-case);
   color: var(--ink-3);
   margin-bottom: 12px;
   font-weight: 600;
@@ -1954,7 +1954,7 @@ button.chat-run-avatar:hover {
 .chat-receipt {
   font-size: var(--text);
   line-height: 1;
-  letter-spacing: -0.06em;
+  letter-spacing: calc(-0.06em * var(--tracking));
   color: var(--ink-3);
 }
 .chat-receipt-read {
@@ -2309,7 +2309,7 @@ button.mkp-fact {
   font-size: var(--text);
   font-weight: 700;
   font-variant-numeric: tabular-nums;
-  letter-spacing: -0.01em;
+  letter-spacing: calc(-0.01em * var(--tracking));
   line-height: 1.1;
 }
 .mkp-fact-label {
@@ -2432,12 +2432,9 @@ button.mkp-fact {
   margin: 0 0 8px 2px;
   font-size: var(--text);
   font-weight: 600;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
+  letter-spacing: calc(0.12em * var(--tracking));
+  text-transform: var(--label-case);
   color: var(--ink-3);
-}
-[dir='rtl'] .mkp-showcase-label {
-  letter-spacing: normal;
 }
 .mkp-bio {
   margin: 0;
@@ -3034,8 +3031,8 @@ button.mkp-fact {
 }
 .rhyme-label {
   font-size: var(--text);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  letter-spacing: calc(0.08em * var(--tracking));
+  text-transform: var(--label-case);
   color: var(--ink-3);
 }
 .rhyme-prompt {
@@ -4012,8 +4009,8 @@ button.mkp-fact {
   margin: 0;
   font-size: var(--text);
   font-weight: 700;
-  letter-spacing: 0.07em;
-  text-transform: uppercase;
+  letter-spacing: calc(0.07em * var(--tracking));
+  text-transform: var(--label-case);
   color: var(--ink-3);
 }
 .editor-hint {
@@ -4073,8 +4070,8 @@ button.mkp-fact {
 }
 .editor-panel-title {
   font-size: var(--text);
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
+  letter-spacing: calc(0.1em * var(--tracking));
+  text-transform: var(--label-case);
   color: var(--ink-4);
 }
 .editor-remove {
@@ -4205,8 +4202,8 @@ button.mkp-fact {
 .cpick-field-label {
   color: var(--ink-4);
   font-size: var(--text);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  letter-spacing: calc(0.08em * var(--tracking));
+  text-transform: var(--label-case);
 }
 .cpick-field .input {
   width: 100%;
@@ -4587,8 +4584,8 @@ button.mkp-fact {
   margin: 0;
   font-size: var(--text);
   font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
+  text-transform: var(--label-case);
+  letter-spacing: calc(0.04em * var(--tracking));
   color: var(--ink-3);
 }
 .dict-chip-row,
@@ -4730,7 +4727,7 @@ button.mkp-fact {
   margin: 0;
   font-size: var(--text);
   font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
+  text-transform: var(--label-case);
+  letter-spacing: calc(0.04em * var(--tracking));
   color: var(--ink-3);
 }

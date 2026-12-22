@@ -233,14 +233,13 @@
   font-size: var(--text);
   font-weight: 800;
   line-height: 1.4;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  letter-spacing: calc(0.08em * var(--tracking));
+  text-transform: var(--label-case);
   white-space: nowrap;
   transform: rotate(var(--stamp-tilt));
 }
 [dir='rtl'] .ticket-stamp {
   --stamp-tilt: 8deg;
-  letter-spacing: normal;
 }
 .ticket-stamp.is-success {
   color: var(--success);

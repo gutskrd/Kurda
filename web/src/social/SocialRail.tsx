@@ -11,7 +11,7 @@ import { useRail, useRailPresent } from './RailProvider';
 import { railEdits, toastsHere, type RailFriend, type SocialRailData } from './useSocialRail';
 import { RailToasts } from './RailToasts';
 import { RequestTicket } from './FriendTickets';
-import { useLocale, useT } from '../i18n/I18nProvider';
+import { useDigits, useLocale, useT } from '../i18n/I18nProvider';
 import { GroupAvatar } from '../groups/GroupAvatar';
 import { useOptimisticSend, type ShownChange } from '../lib/optimistic';
 import { lazyPart } from '../lib/lazyPart';
@@ -127,6 +127,7 @@ export function SocialRail(): React.JSX.Element | null {
 
 function RailContent({ data, onActed, onChat }: { data: SocialRailData; onActed: () => void; onChat?: (target: DockTarget) => void }): React.JSX.Element {
   const t = useT();
+  const digits = useDigits();
   const locale = useLocale();
   const buckets = useMemo(() => bucket(data.friends), [data.friends]);
   // Requests answered elsewhere leave at once; one answered here stays for its ticket's moment.
@@ -176,7 +177,7 @@ function RailContent({ data, onActed, onChat }: { data: SocialRailData; onActed:
                 <span className="rail-row-sub">{t('rail.members', { count: compactCount(g.memberCount, locale) })}</span>
               </span>
             </Link>
-            {g.unread > 0 && <span className="rail-badge">{unreadLabel(g.unread)}</span>}
+            {g.unread > 0 && <span className="rail-badge">{digits(unreadLabel(g.unread))}</span>}
             {onChat && (
               <button
                 type="button"
@@ -216,13 +217,14 @@ function Section({
   defaultOpen?: boolean;
   hideWhenEmpty?: boolean;
 }): React.JSX.Element | null {
+  const digits = useDigits();
   const [open, setOpen] = useState(defaultOpen);
   if (hideWhenEmpty && count === 0) return null;
 
   const head = (
     <>
       <span className="rail-section-name">{title}</span>
-      <span className="rail-section-count">{count}</span>
+      <span className="rail-section-count">{digits(count)}</span>
     </>
   );
 

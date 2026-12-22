@@ -56,12 +56,12 @@ const post = (over: Partial<ComposedPost> = {}): ComposedPost => ({
 
 describe('whether a post can go', () => {
   it('lets words go, and says nothing about an empty box beyond marking it empty', () => {
-    expect(postCheck(written(), limits, t)).toEqual({ ready: true, empty: false, blocker: null });
-    expect(postCheck(written({ body: '' }), limits, t)).toMatchObject({ ready: false, empty: true, blocker: null });
+    expect(postCheck(written(), limits, t, 'en')).toEqual({ ready: true, empty: false, blocker: null });
+    expect(postCheck(written({ body: '' }), limits, t, 'en')).toMatchObject({ ready: false, empty: true, blocker: null });
   });
 
   it('waits for uploads, and says why', () => {
-    expect(postCheck(written({ pictures: [picture({ status: 'uploading' })] }), limits, t)).toEqual({
+    expect(postCheck(written({ pictures: [picture({ status: 'uploading' })] }), limits, t, 'en')).toEqual({
       ready: false,
       empty: false,
       blocker: t('composer.waitUploads'),
@@ -70,8 +70,8 @@ describe('whether a post can go', () => {
 
   it('turns away a drawing or stickers on the paper once there are pictures', () => {
     const withPicture = written({ pictures: [picture()] });
-    expect(postCheck(withPicture, { ...limits, drawn: true }, t)).toMatchObject({ ready: false, blocker: t('composer.drawingNoPictures') });
-    expect(postCheck(withPicture, { ...limits, stuckOnPaper: true }, t)).toMatchObject({ ready: false, blocker: t('composer.stickersNoPictures') });
+    expect(postCheck(withPicture, { ...limits, drawn: true }, t, 'en')).toMatchObject({ ready: false, blocker: t('composer.drawingNoPictures') });
+    expect(postCheck(withPicture, { ...limits, stuckOnPaper: true }, t, 'en')).toMatchObject({ ready: false, blocker: t('composer.stickersNoPictures') });
   });
 });
 
@@ -79,11 +79,11 @@ describe('a poll', () => {
   const poll = (choices: string[], days: 1 | 3 | 7 = 1) => ({ choices, days });
 
   it('goes with words and two different choices, and lets an unused third box go', () => {
-    expect(postCheck(written({ body: 'Çay an qehwe?', poll: poll(['Çay', 'Qehwe', '']) }), limits, t)).toEqual({ ready: true, empty: false, blocker: null });
+    expect(postCheck(written({ body: 'Çay an qehwe?', poll: poll(['Çay', 'Qehwe', '']) }), limits, t, 'en')).toEqual({ ready: true, empty: false, blocker: null });
   });
 
   it('asks for its question rather than calling the post empty', () => {
-    expect(postCheck(written({ body: '', poll: poll(['', '']) }), limits, t)).toEqual({
+    expect(postCheck(written({ body: '', poll: poll(['', '']) }), limits, t, 'en')).toEqual({
       ready: false,
       empty: false,
       blocker: 'Write your question above the choices.',
@@ -91,13 +91,13 @@ describe('a poll', () => {
   });
 
   it('says why its choices are not ready yet', () => {
-    const blocker = (choices: string[]) => postCheck(written({ body: 'Kîjan?', poll: poll(choices) }), limits, t).blocker;
+    const blocker = (choices: string[]) => postCheck(written({ body: 'Kîjan?', poll: poll(choices) }), limits, t, 'en').blocker;
     expect(blocker(['Erê', ''])).toBe('Fill in every choice or remove it.');
     expect(blocker(['Erê', ' erê '])).toBe('Each choice needs to be different.');
   });
 
   it('is told apart from pictures, as is a poll an edit keeps', () => {
-    expect(postCheck(written({ body: 'Kîjan?', pictures: [picture()], keptPoll: ['Erê', 'Na'] }), limits, t).blocker).toBe(
+    expect(postCheck(written({ body: 'Kîjan?', pictures: [picture()], keptPoll: ['Erê', 'Na'] }), limits, t, 'en').blocker).toBe(
       'A post can have pictures or a poll, not both.',
     );
   });

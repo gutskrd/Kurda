@@ -10,6 +10,7 @@ import { es } from '../i18n/es';
 import { fr } from '../i18n/fr';
 import { tr } from '../i18n/tr';
 import { ar } from '../i18n/ar';
+import { fa } from '../i18n/fa';
 import type { WordleGame, WordleGuessRow } from '../lib/types';
 import { badgeShare, leagueShare, lessonShare, siteUrl, streakShare, wordGameShare } from './winText';
 
@@ -159,8 +160,8 @@ describe('every share', () => {
     }
   });
 
-  it('is said in all nine languages with every value in its place, and its link names the language', () => {
-    const catalogues = { en, ku, ckb, nl, de, es, fr, tr, ar };
+  it('is said in every app language with every value in its place, and its link names the language', () => {
+    const catalogues = { en, ku, ckb, nl, de, es, fr, tr, ar, fa };
     const lineKeys = ['share.win.lesson', 'share.win.lessonPlain', 'share.win.streak', 'share.win.badge', 'share.win.leagueUp', 'share.win.leaguePlace'] as const;
     const peyvokKeys = [
       'share.win.peyvok',

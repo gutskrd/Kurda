@@ -42,7 +42,7 @@ function usePage(): (key: SettingsPageKey) => () => void {
 export function AccountPage(): React.JSX.Element {
   const { client, logout, isGuest } = useAuth();
   const navigation = useNavigation<RootNavigation>();
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const page = usePage();
   const account = useMyAccount();
   const deleting = useConfirmDelete();
@@ -55,7 +55,7 @@ export function AccountPage(): React.JSX.Element {
   const username = account.username ? atHandle(account.username) : undefined;
   const birth = account.birth
     ? account.birth.year && account.birth.month
-      ? birthMonthLabel(t, account.birth.year, account.birth.month)
+      ? birthMonthLabel(t, locale, account.birth.year, account.birth.month)
       : t('settings.birthMonth.none')
     : undefined;
 

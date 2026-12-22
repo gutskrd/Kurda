@@ -4,6 +4,7 @@ import { ScrollView, StyleSheet, View, type LayoutChangeEvent } from 'react-nati
 import { Text } from '../theme/Text';
 import {
   LATIN_LETTERS,
+  missingFromReadersScript,
   SORANI_LETTERS,
   bandOf,
   compareLocaleOf,
@@ -13,6 +14,7 @@ import {
   soraniLetterGroups,
   type AlphabetAudioResponse,
   type AlphabetScript,
+  type AppLocale,
   type LatinLetter,
   type LetterGroupId,
   type SoraniLetter,
@@ -71,15 +73,15 @@ interface TileData {
   small?: string;
   /** Under the letter: the sound it is like, or its partner in the other script. */
   hint: string | null;
-  /** An ink dot, "look at this": a false friend, or a letter Arabic does not have. */
+  /** An ink dot, "look at this": a false friend, or a letter the reader's own Arabic script does not have. */
   dot: boolean;
 }
 
 function latinTile(l: LatinLetter, group: LetterGroupId, hint: string | null): TileData {
   return { id: l.id, glyph: l.upper, small: l.id, hint, dot: group === 'watch' };
 }
-function soraniTile(l: SoraniLetter, arabicReader: boolean): TileData {
-  return { id: l.id, glyph: l.char, hint: l.latin, dot: arabicReader && !!l.kurdishOnly };
+function soraniTile(l: SoraniLetter, locale: AppLocale): TileData {
+  return { id: l.id, glyph: l.char, hint: l.latin, dot: missingFromReadersScript(l, locale) };
 }
 
 /**
@@ -132,7 +134,7 @@ export function AlphabetScreen({ script: asked, onExit }: { script?: AlphabetScr
     () =>
       script === 'kmr'
         ? latinLetterGroups(locale).map((g) => ({ id: g.id, tiles: g.letters.map((l) => latinTile(l, g.id, latinLetterHint(l, locale))) }))
-        : soraniLetterGroups().map((g) => ({ id: g.id, tiles: g.letters.map((l) => soraniTile(l, locale === 'ar')) })),
+        : soraniLetterGroups().map((g) => ({ id: g.id, tiles: g.letters.map((l) => soraniTile(l, locale)) })),
     [script, locale],
   );
   const order = useMemo(() => groups.flatMap((g) => g.tiles.map((tile) => tile.id)), [groups]);

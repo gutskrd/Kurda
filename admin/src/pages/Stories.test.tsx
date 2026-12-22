@@ -520,10 +520,10 @@ describe('the editor', () => {
     api.use(on('PUT', AT, (call) => json(storyFixture({ ...(call.body as object), lockVersion: 5 }))));
     const c = await open(`#/stories/${STORY_ID}`);
     const section = c.querySelector('#story-translations')!;
-    expect(text(section.querySelector('.st-h2'))).toBe('Translations (0 of 9)');
+    expect(text(section.querySelector('.st-h2'))).toBe('Translations (0 of 10)');
     const summaries = [...section.querySelectorAll('summary')].map((el) => text(el));
     expect(summaries[0]).toBe('English Not translated');
-    expect(summaries.map((s) => s.split(' Not')[0])).toEqual(['English', 'Kurdish (Kurmanji)', 'Kurdish (Sorani)', 'Dutch', 'German', 'Spanish', 'French', 'Turkish', 'Arabic']);
+    expect(summaries.map((s) => s.split(' Not')[0])).toEqual(['English', 'Kurdish (Kurmanji)', 'Kurdish (Sorani)', 'Dutch', 'German', 'Spanish', 'French', 'Turkish', 'Arabic', 'Persian']);
     await type(c.querySelector('#story-translations-en'), 'Rojîn is ten.\n\nThe road is long.');
     expect(text(section.querySelector('summary'))).toBe('English paragraphs: 2 of 3');
     expect(section.querySelector('summary .badge')!.classList.contains('danger')).toBe(true);
@@ -534,7 +534,7 @@ describe('the editor', () => {
     await type(c.querySelector('#story-translations-en'), 'Rojîn is ten.\n\nThe road is long.\n\nTheir teacher is Şîlan.');
     expect(text(section.querySelector('summary'))).toBe('English paragraphs: 3 of 3');
     expect(section.querySelector('summary .badge')!.classList.contains('ok')).toBe(true);
-    expect(text(section.querySelector('.st-h2'))).toBe('Translations (1 of 9)');
+    expect(text(section.querySelector('.st-h2'))).toBe('Translations (1 of 10)');
     // The preview shows it under each paragraph.
     expect([...c.querySelectorAll('.st-pv-translation')].map((el) => text(el))).toEqual(['Rojîn is ten.', 'The road is long.', 'Their teacher is Şîlan.']);
     // Only a translation changed: “Save draft” saves that language on its own, which keeps an approval.

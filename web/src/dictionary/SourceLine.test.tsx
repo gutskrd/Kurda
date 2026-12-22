@@ -10,9 +10,10 @@ import { es } from '../i18n/es';
 import { fr } from '../i18n/fr';
 import { tr } from '../i18n/tr';
 import { ar } from '../i18n/ar';
+import { fa } from '../i18n/fa';
 import { SourceLine } from './SourceLine';
 
-const CATALOGUES = { en, ku, ckb, nl, de, es, fr, tr, ar };
+const CATALOGUES = { en, ku, ckb, nl, de, es, fr, tr, ar, fa };
 
 describe('SourceLine', () => {
   it('names the source and the licence, and links both', () => {

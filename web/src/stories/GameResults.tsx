@@ -1,6 +1,7 @@
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
+  localeDir,
   PAID_STORY_REPEATS_PER_DAY,
   storyTextDirection,
   type StoryDetail,
@@ -11,9 +12,9 @@ import {
 import { useAuth } from '../auth/AuthProvider';
 import { Avatar } from '../components/Avatar';
 import { CheckIcon, CloseIcon } from '../components/icons';
-import { useLocale, useT } from '../i18n/I18nProvider';
+import { useDigits, useLocale, useT } from '../i18n/I18nProvider';
 import { STORIES_LIBRARY, readerPath } from './api';
-import { Evidence, helpDir, playerName, questionHelp, type Announce } from './GameParts';
+import { Evidence, playerName, questionHelp, type Announce } from './GameParts';
 import { rememberedEnglish, showEnglishFor } from './prefs';
 import { PlayerReport } from '../reports/PlayerReport';
 import '../styles/stories.css';
@@ -36,6 +37,7 @@ export function GameResults({
   again?: React.ReactNode;
 }): React.JSX.Element {
   const t = useT();
+  const digits = useDigits();
   const heading = useRef<HTMLHeadingElement>(null);
   const results = view.results;
   const me = results?.me ?? null;
@@ -62,7 +64,7 @@ export function GameResults({
           {/* `dir` keeps "+15 XP" from reading "XP 15+" on a right-to-left page. */}
           {me.xp > 0 && (
             <span className="sg-xp" dir="ltr">
-              +{me.xp} XP
+              +{digits(me.xp)} XP
             </span>
           )}
           <p className={me.learningCounted ? 'sg-counted' : 'sg-not-counted'}>
@@ -99,6 +101,7 @@ export function GameResults({
 
 function Standings({ view, standings }: { view: StoryGameView; standings: StoryGameStanding[] }): React.JSX.Element | null {
   const t = useT();
+  const digits = useDigits();
   const total = view.settings.questionCount;
   if (standings.length < 2) return null;
 
@@ -113,7 +116,7 @@ function Standings({ view, standings }: { view: StoryGameView; standings: StoryG
             <span key={s.seat} className="sg-duo-player">
               <Avatar url={s.avatarUrl} glyphSize={16} />
               <span>
-                {playerName({ seat: s.seat, name: s.name, isMe: s.isMe }, t)} {s.correct}/{total}
+                {playerName({ seat: s.seat, name: s.name, isMe: s.isMe }, t)} {digits(s.correct)}/{digits(total)}
               </span>
             </span>
           ))}
@@ -146,11 +149,11 @@ function Standings({ view, standings }: { view: StoryGameView; standings: StoryG
       <ol className="sg-podium" role="list">
         {podium.map((s) => (
           <li key={s.seat} className={`sg-podium-step is-${Math.min(s.place, 3)}`}>
-            <span className="sg-podium-place">{s.place}</span>
+            <span className="sg-podium-place">{digits(s.place)}</span>
             <Avatar url={s.avatarUrl} glyphSize={18} />
             <span className="sg-podium-name">{playerName({ seat: s.seat, name: s.name, isMe: s.isMe }, t)}</span>
             <span className="sg-podium-score">
-              {s.correct}/{total}
+              {digits(s.correct)}/{digits(total)}
             </span>
           </li>
         ))}
@@ -185,12 +188,13 @@ function OtherPlayers({ view }: { view: StoryGameView }): React.JSX.Element | nu
 
 function BoardRow({ s, total }: { s: StoryGameStanding; total: number }): React.JSX.Element {
   const t = useT();
+  const digits = useDigits();
   return (
     <li className={`sg-board-row${s.isMe ? ' is-me' : ''}`}>
       <Avatar url={s.avatarUrl} glyphSize={16} />
       <span className="sg-board-name">{playerName({ seat: s.seat, name: s.name, isMe: s.isMe }, t)}</span>
       <span className="sg-board-score">
-        {s.correct}/{total}
+        {digits(s.correct)}/{digits(total)}
       </span>
     </li>
   );
@@ -226,7 +230,7 @@ function Review({ view, items, story }: { view: StoryGameView; items: StoryGameR
               </span>
             </summary>
             {help?.prompt && (
-              <p className="sg-prompt-en" lang={help.lang} dir={helpDir(help.lang)}>
+              <p className="sg-prompt-en" lang={help.lang} dir={localeDir(help.lang)}>
                 {help.prompt}
               </p>
             )}
@@ -238,7 +242,7 @@ function Review({ view, items, story }: { view: StoryGameView; items: StoryGameR
                     {item.myChoice === null ? t('stories.game.noAnswer') : item.options[item.myChoice]}
                   </dd>
                   {item.myChoice !== null && help?.options?.[item.myChoice] && (
-                    <dd className="sg-option-tr" lang={help.lang} dir={helpDir(help.lang)}>
+                    <dd className="sg-option-tr" lang={help.lang} dir={localeDir(help.lang)}>
                       {help.options[item.myChoice]}
                     </dd>
                   )}
@@ -250,7 +254,7 @@ function Review({ view, items, story }: { view: StoryGameView; items: StoryGameR
                   {item.options[item.correctIndex]}
                 </dd>
                 {help?.options?.[item.correctIndex] && (
-                  <dd className="sg-option-tr" lang={help.lang} dir={helpDir(help.lang)}>
+                  <dd className="sg-option-tr" lang={help.lang} dir={localeDir(help.lang)}>
                     {help.options[item.correctIndex]}
                   </dd>
                 )}
@@ -262,7 +266,7 @@ function Review({ view, items, story }: { view: StoryGameView; items: StoryGameR
               </p>
             )}
             {help?.explanation && (
-              <p className="sg-explain-en" lang={help.lang} dir={helpDir(help.lang)}>
+              <p className="sg-explain-en" lang={help.lang} dir={localeDir(help.lang)}>
                 {help.explanation}
               </p>
             )}

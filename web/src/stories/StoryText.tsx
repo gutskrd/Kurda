@@ -2,6 +2,7 @@ import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 're
 import {
   glossFor,
   glossSpans,
+  localeDir,
   storyHeadingTitle,
   storySentences,
   storyTextDirection,
@@ -170,7 +171,7 @@ export function StoryText({
                 {heading}
               </h2>
               {translated && translations && (
-                <p className="story-chapter-tr" lang={translations.lang} dir={translations.lang === 'ar' || translations.lang === 'ckb' ? 'rtl' : 'ltr'}>
+                <p className="story-chapter-tr" lang={translations.lang} dir={localeDir(translations.lang)}>
                   {translated}
                 </p>
               )}
@@ -260,7 +261,7 @@ export function StoryText({
               </div>
             )}
             {showTranslation && translations && (
-              <p id={`story-translation-${p}`} className="story-translation" lang={translations.lang} dir={translations.lang === 'ar' || translations.lang === 'ckb' ? 'rtl' : 'ltr'}>
+              <p id={`story-translation-${p}`} className="story-translation" lang={translations.lang} dir={localeDir(translations.lang)}>
                 {translation}
               </p>
             )}

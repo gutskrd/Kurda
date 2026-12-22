@@ -39,7 +39,7 @@ export function BanSheet({
 }): React.JSX.Element {
   const { client } = useAuth();
   const { colors } = useTheme();
-  const { t } = useI18n();
+  const { t, digits } = useI18n();
   const dir = useDirection();
   const [duration, setDuration] = useState<GroupBanDuration>('1d');
   const [reason, setReason] = useState('');
@@ -91,7 +91,7 @@ export function BanSheet({
         <View style={[styles.fieldTop, { flexDirection: dir.row }]}>
           <Text style={[styles.label, { color: colors.textSecondary }]}>{reasonLabel}</Text>
           <Text style={[styles.count, { color: reason.length >= GROUP_BAN_REASON_MAX ? colors.goldText : colors.textSecondary }]} accessibilityElementsHidden importantForAccessibility="no">
-            {`${reason.length}/${GROUP_BAN_REASON_MAX}`}
+            {digits(`${reason.length}/${GROUP_BAN_REASON_MAX}`)}
           </Text>
         </View>
         <TextInput

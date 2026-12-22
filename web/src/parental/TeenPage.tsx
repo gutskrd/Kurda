@@ -22,7 +22,7 @@ import { Fire } from '../components/Fire';
 import { ParentalIcon, RemovePersonIcon } from '../components/icons';
 import { Sheet } from '../components/Sheet';
 import { ErrorState } from '../components/states';
-import { useI18n, useT, type Translate } from '../i18n/I18nProvider';
+import { type Translate, useDigits, useI18n, useT } from '../i18n/I18nProvider';
 import { describeError } from '../lib/api';
 import { ask, lastAnswer, remember } from '../lib/apiMemory';
 import { failureText, useOptimistic } from '../lib/optimistic';
@@ -473,6 +473,7 @@ function BirthSheet({
   onClose: () => void;
 }): React.JSX.Element {
   const t = useT();
+  const digits = useDigits();
   const { locale } = useI18n();
   const { client } = useAuth();
   const name = personName(detail.teen);
@@ -555,7 +556,7 @@ function BirthSheet({
               )}
               {years.map((y) => (
                 <option key={y} value={String(y)}>
-                  {y}
+                  {digits(y)}
                 </option>
               ))}
             </select>

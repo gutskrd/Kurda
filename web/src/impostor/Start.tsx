@@ -5,7 +5,7 @@ import { LinkButton } from '../components/Button';
 import { ChevronIcon, ImpostorIcon, PlayIcon, UsersIcon } from '../components/icons';
 import { Loading } from '../components/states';
 import { useGameDialect } from '../games/soloRounds';
-import { useLocale, useT } from '../i18n/I18nProvider';
+import { useDigits, useLocale, useT } from '../i18n/I18nProvider';
 import { usePartyOffer } from '../party/offer';
 import { InviteForm } from '../play/InviteSheet';
 import { CategoryArt, EmblemArt, WayArt } from './art';
@@ -25,6 +25,7 @@ const STEPS = ['games.impostor.how.card', 'games.impostor.how.clues', 'games.imp
 export function ImpostorStart(): React.JSX.Element {
   const fade = useEdgeFade<HTMLUListElement>();
   const t = useT();
+  const digits = useDigits();
   const locale = useLocale();
   const offer = usePartyOffer('impostor');
   const preferred = useGameDialect();
@@ -137,7 +138,7 @@ export function ImpostorStart(): React.JSX.Element {
           {STEPS.map((key, i) => (
             <li key={key} className="party-step">
               <span className="party-step-n" aria-hidden="true">
-                {i + 1}
+                {digits(i + 1)}
               </span>
               <span>{t(key)}</span>
             </li>

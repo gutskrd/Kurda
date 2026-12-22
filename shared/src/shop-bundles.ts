@@ -153,6 +153,7 @@ const WORDS: Readonly<Record<string, Readonly<Record<AppLocale, BundleWords>>>> 
     nl: { title: 'Het theehuis', story: 'Een rode kelim op de vloer, het theeglas nooit leeg en een welkom voor iedereen die binnenkomt.' },
     tr: { title: 'Çayhane', story: 'Yerde kırmızı bir kilim, hiç boş kalmayan çay bardağı ve içeri giren herkese bir hoş geldin.' },
     ar: { title: 'بيت الشاي', story: 'كليم أحمر على الأرض، وكأس شاي لا يفرغ، وترحيب بكل من يدخل.' },
+    fa: { title: 'چای‌خانه', story: 'گلیمی سرخ روی زمین، استکانی که هیچ‌وقت خالی نمی‌ماند و خوش‌آمدی گرم برای هر که از در می‌آید.' },
   },
   gund: {
     en: { title: 'The village', story: 'Wheat in the fields, a golden evening over the roofs and apples from the orchard to share.' },
@@ -164,6 +165,7 @@ const WORDS: Readonly<Record<string, Readonly<Record<AppLocale, BundleWords>>>> 
     nl: { title: 'Het dorp', story: 'Tarwe op de velden, een gouden avond boven de daken en appels uit de boomgaard om te delen.' },
     tr: { title: 'Köy', story: 'Tarlalarda buğday, damların üstünde altın bir akşam ve paylaşmak için bahçeden elmalar.' },
     ar: { title: 'القرية', story: 'قمح في الحقول، ومساء ذهبي فوق السطوح، وتفاح من البستان لتتقاسمه.' },
+    fa: { title: 'روستا', story: 'گندم در مزرعه‌ها، غروبی طلایی بر فراز بام‌ها و سیب‌های باغ برای قسمت کردن.' },
   },
   baxce: {
     en: { title: 'The garden', story: 'Tulips in rows, a wreath of roses and something small to give the people you love.' },
@@ -175,6 +177,7 @@ const WORDS: Readonly<Record<string, Readonly<Record<AppLocale, BundleWords>>>> 
     nl: { title: 'De tuin', story: 'Tulpen in rijen, een krans van rozen en iets kleins voor de mensen van wie je houdt.' },
     tr: { title: 'Bahçe', story: 'Sıra sıra laleler, güllerden bir çelenk ve sevdiklerin için küçük bir armağan.' },
     ar: { title: 'الحديقة', story: 'توليب في صفوف، وإكليل من الورد، وهدية صغيرة لمن تحب.' },
+    fa: { title: 'باغچه', story: 'لاله‌ها ردیف به ردیف، حلقه‌ای از گل سرخ و هدیه‌ای کوچک برای کسانی که دوستشان دارید.' },
   },
   zagros: {
     en: { title: 'The Zagros mountains', story: 'Snow on the peaks, a fawn in the high pastures and a hot tea after the climb.' },
@@ -186,6 +189,7 @@ const WORDS: Readonly<Record<string, Readonly<Record<AppLocale, BundleWords>>>> 
     nl: { title: 'Het Zagrosgebergte', story: 'Sneeuw op de toppen, een reekalf op de bergweiden en hete thee na de klim.' },
     tr: { title: 'Zagros Dağları', story: 'Zirvelerde kar, yaylada bir yavru geyik ve tırmanıştan sonra sıcak bir çay.' },
     ar: { title: 'جبال زاغروس', story: 'ثلج على القمم، وخشف في المراعي العالية، وشاي ساخن بعد الصعود.' },
+    fa: { title: 'کوه‌های زاگرس', story: 'برف روی قله‌ها، بچه‌گوزنی در ییلاق و یک چای داغ بعد از کوه‌پیمایی.' },
   },
   'seva-sterkan': {
     en: { title: 'A night of stars', story: 'The moon slides over the sun and the stars come out: a ring of light round your face.' },
@@ -197,6 +201,7 @@ const WORDS: Readonly<Record<string, Readonly<Record<AppLocale, BundleWords>>>> 
     nl: { title: 'Een sterrennacht', story: 'De maan schuift voor de zon en de sterren komen op: een ring van licht om je gezicht.' },
     tr: { title: 'Yıldızlı bir gece', story: 'Ay güneşin önüne geçer, yıldızlar çıkar: yüzünün çevresinde bir ışık halkası.' },
     ar: { title: 'ليلة النجوم', story: 'يمرّ القمر أمام الشمس وتطلع النجوم: حلقة من نور حول وجهك.' },
+    fa: { title: 'شب ستاره‌ها', story: 'ماه روی خورشید می‌لغزد و ستاره‌ها بیرون می‌آیند: حلقه‌ای از نور دور چهره‌تان.' },
   },
   newroz: {
     en: { title: 'Newroz', story: 'Fire on the hills, narcissus in every hand and the first day of the new year.' },
@@ -208,6 +213,7 @@ const WORDS: Readonly<Record<string, Readonly<Record<AppLocale, BundleWords>>>> 
     nl: { title: 'Newroz', story: 'Vuur op de heuvels, narcissen in elke hand en de eerste dag van het nieuwe jaar.' },
     tr: { title: 'Newroz', story: 'Tepelerde ateş, her elde nergis ve yeni yılın ilk günü.' },
     ar: { title: 'نوروز', story: 'النار على التلال، والنرجس في كل يد، وأول يوم في السنة الجديدة.' },
+    fa: { title: 'نوروز', story: 'آتش بر تپه‌ها، نرگس در هر دست و نخستین روز سال نو.' },
   },
 };
 

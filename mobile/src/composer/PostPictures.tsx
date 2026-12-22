@@ -156,6 +156,7 @@ function Slideshow({
   wall: boolean;
   land: { at: number } | null;
 }): React.JSX.Element {
+  const { digits } = useI18n();
   // Inside the page's margins: the phone's width less those until the post has been measured.
   const screen = usePageWidth();
   const [measured, setMeasured] = useState(0);
@@ -207,7 +208,7 @@ function Slideshow({
         scrollEventThrottle={32}
       />
       <View style={[styles.counter, mirror ? styles.counterLeft : styles.counterRight]} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-        <Text style={styles.counterText}>{`${index + 1}/${images.length}`}</Text>
+        <Text style={styles.counterText}>{digits(`${index + 1}/${images.length}`)}</Text>
       </View>
       <View style={[styles.dots, { flexDirection: mirror ? 'row-reverse' : 'row' }]} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
         {slideDots(images.length, index).map((d) => (

@@ -88,7 +88,7 @@ describe('the deck file', () => {
       const other: GameDialect = dialect === 'kmr' ? 'ckb' : 'kmr';
       for (const t of templates) {
         const m = t.payload.meanings as Record<string, string>;
-        for (const locale of ['en', 'de', 'es', 'fr', 'nl', 'tr', 'ar']) expect(m[locale], `${t.payload.fact} ${locale}`).toBeTruthy();
+        for (const locale of ['en', 'de', 'es', 'fr', 'nl', 'tr', 'ar', 'fa']) expect(m[locale], `${t.payload.fact} ${locale}`).toBeTruthy();
         const otherQuestion = m[other === 'kmr' ? 'ku' : 'ckb']!;
         expect(fitsDialect(otherQuestion, other), otherQuestion).toBe(true);
       }
@@ -130,7 +130,7 @@ describe('the cards', () => {
       for (const c of deck.rows[dialect].identities) {
         expect(Object.values(c.payload.facts).filter((v) => v === 'sometimes').length, c.payload.word).toBeLessThanOrEqual(WHO_AM_I_MAX_SOMETIMES);
         const m = c.payload.meanings as Record<string, string>;
-        for (const locale of ['en', 'de', 'es', 'fr', 'nl', 'tr', 'ar']) expect(m[locale], `${c.payload.word} ${locale}`).toBeTruthy();
+        for (const locale of ['en', 'de', 'es', 'fr', 'nl', 'tr', 'ar', 'fa']) expect(m[locale], `${c.payload.word} ${locale}`).toBeTruthy();
         const word = m[other === 'kmr' ? 'ku' : 'ckb']!;
         expect(fitsDialect(word, other), `${c.payload.word}: ${word}`).toBe(true);
         // a card is a bare word: never a form with an article or the definite ending

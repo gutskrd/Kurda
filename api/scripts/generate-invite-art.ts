@@ -2,7 +2,7 @@
  * Writes the card a game's invite link shows when pasted (web/public/invite/<game>.png, 1200 by 630), since nothing
  * that previews a link draws SVG. It is the game's own cover (shared/src/art/games.ts) on the games' night scene, so
  * the card is the game the friend opens. It carries no words in the reader's language: the preview's title and line
- * come from the website's edge script, and English on the picture would be wrong in eight of the nine languages.
+ * come from the website's edge script, and English on the picture would be wrong in every other language.
  * A story game has no emblem; its link shows the site's card.
  *
  * Run after a cover is changed, and commit what it writes:

@@ -177,7 +177,7 @@ describe('speaking on a phone', () => {
     expect(screen.getByRole('button', { name: 'Stop recording' })).toBeTruthy();
 
     act(() => mic.recorder!.run(2400));
-    expect(screen.getByText('2.4s')).toBeTruthy();
+    expect(screen.getByText('2.4 s')).toBeTruthy();
 
     await press('Stop recording');
     expect(await screen.findByRole('button', { name: 'Hear yourself' })).toBeTruthy();

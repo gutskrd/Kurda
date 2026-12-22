@@ -2,6 +2,7 @@ import { useId, useState, type CSSProperties, type ReactNode } from 'react';
 import '../styles/stories.css';
 import './start.css';
 import { useEdgeFade } from '../lib/edgeFade';
+import { useDigits } from '../i18n/I18nProvider';
 
 export interface PictureOption<T extends string> {
   value: T;
@@ -46,6 +47,7 @@ export function PictureRadio<T extends string>({
   /** what the button that shows the rest says, given how many they are */
   moreLabel?: (count: number) => string;
 }): React.JSX.Element {
+  const digits = useDigits();
   const name = useId();
   const fade = useEdgeFade<HTMLDivElement>();
   const [all, setAll] = useState(false);
@@ -57,7 +59,7 @@ export function PictureRadio<T extends string>({
       <legend className={step ? 'couch-step-title' : 'chip-radio-legend'}>
         {step ? (
           <span className="couch-step-n" aria-hidden="true">
-            {step}
+            {digits(step)}
           </span>
         ) : null}
         {label}

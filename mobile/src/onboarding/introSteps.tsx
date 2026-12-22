@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
+import { offeredLocales } from '@kurda/shared';
 import { useI18n } from '../i18n/I18nContext';
-import { LOCALES, LOCALE_LABEL, type Locale } from '../i18n/translations';
+import type { Locale } from '../i18n/translations';
 import type { FlowStep } from '../auth/guide/StepFlow';
 import { SkyRows } from '../welcome/SkyParts';
 import { WelcomeStep } from '../welcome/WelcomeStep';
@@ -73,7 +74,7 @@ export function useIntroSteps({ skipTo, onHaveAccount }: { skipTo: string; onHav
         <SkyRows<Locale>
           legend={t('onboarding.language.title')}
           value={locale}
-          options={LOCALES.map((l) => ({ value: l, label: LOCALE_LABEL[l] }))}
+          options={offeredLocales(locale).map((l) => ({ value: l.code, label: l.nativeName }))}
           onChange={setLocale}
           height={46}
           testID="language"

@@ -691,7 +691,7 @@
   margin: 0;
   font-size: var(--text-title);
   line-height: 1.15;
-  letter-spacing: -0.02em;
+  letter-spacing: calc(-0.02em * var(--tracking));
   text-wrap: balance;
 }
 .story-title[lang='ckb'] {
@@ -1210,7 +1210,7 @@
   font-style: italic;
   color: var(--ink-3);
 }
-.story-title-tr:is([lang='ar'], [lang='ckb']) {
+.story-title-tr:is([lang='ar'], [lang='ckb'], [lang='fa']) {
   font-style: normal;
 }
 .story-summary-tr {
@@ -1227,7 +1227,7 @@
   font-family: var(--font-sans);
   font-size: var(--text);
   font-weight: 650;
-  letter-spacing: 0.02em;
+  letter-spacing: calc(0.02em * var(--tracking));
   color: var(--ink-3);
 }
 .story-para.is-intro > p[lang]:not(.story-translation) {
@@ -1243,7 +1243,7 @@
   font-family: var(--font-sans);
   font-size: var(--text);
   font-weight: 650;
-  letter-spacing: 0.02em;
+  letter-spacing: calc(0.02em * var(--tracking));
   color: var(--ink-3);
 }
 .story-chapter-title {
@@ -1253,7 +1253,7 @@
   font-size: var(--text-title);
   font-weight: 600;
   line-height: 1.25;
-  letter-spacing: -0.01em;
+  letter-spacing: calc(-0.01em * var(--tracking));
   color: var(--ink);
   text-wrap: balance;
 }
@@ -1468,7 +1468,7 @@
   margin: 0 0 2px;
   font-size: var(--text);
   font-weight: 650;
-  letter-spacing: 0.02em;
+  letter-spacing: calc(0.02em * var(--tracking));
   color: var(--ink-4);
 }
 .story-note-title {
@@ -2212,7 +2212,7 @@
   font-family: var(--font-sans);
   font-size: var(--text);
   font-weight: 650;
-  letter-spacing: 0.02em;
+  letter-spacing: calc(0.02em * var(--tracking));
   color: var(--ink-3);
   margin: 0;
   font-variant-numeric: tabular-nums;
@@ -2764,12 +2764,8 @@ button.sg-option:focus-visible {
   font-size: var(--text);
   font-weight: 700;
   line-height: 1.3;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-}
-/* Arabic script is joined, and tracking pulls the joins apart */
-[dir='rtl'] .story-display-label {
-  letter-spacing: normal;
+  letter-spacing: calc(0.08em * var(--tracking));
+  text-transform: var(--label-case);
 }
 .story-display-all {
   display: inline-flex;

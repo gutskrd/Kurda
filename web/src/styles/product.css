@@ -538,8 +538,8 @@ a.rank-name:hover {
   border: 1px solid var(--border);
   font-size: var(--text);
   font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  letter-spacing: calc(0.06em * var(--tracking));
+  text-transform: var(--label-case);
   color: var(--ink-3);
   vertical-align: middle;
 }
@@ -726,8 +726,8 @@ a.invite-card:hover {
 .invite-eyebrow {
   font-size: var(--text);
   font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  letter-spacing: calc(0.08em * var(--tracking));
+  text-transform: var(--label-case);
   color: var(--ink-3);
 }
 .invite-title {
