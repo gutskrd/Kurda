@@ -8,6 +8,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   DEFAULT_STORY_SORT,
+  numberText,
   STORY_LENGTHS,
   STORY_LEVELS,
   cefrOf,
@@ -210,7 +211,7 @@ export function LibraryFilterBar({
     return out;
   }, [library, shownTotal, value, q, dialect]);
   const count = useDraftCount(sheet.open, q, draft, dialect, known);
-  const number = (n: number): string => n.toLocaleString(locale);
+  const number = (n: number): string => numberText(n, locale);
   const applyLabel = !stories
     ? t(shelfOpenKey(draft.shelf))
     : count === null

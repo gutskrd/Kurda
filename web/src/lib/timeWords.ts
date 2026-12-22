@@ -1,3 +1,4 @@
+import { numberText } from '@kurda/shared';
 import type { MessageKey } from '../i18n/en';
 import type { Translate } from '../i18n/I18nProvider';
 
@@ -41,6 +42,6 @@ export function agoInWords(iso: string, t: Translate, locale: string, now = Date
 export function durationInWords(seconds: number, t: Translate, locale: string): string {
   const minutes = Math.max(1, Math.ceil(seconds / 60));
   const [count, unit]: [number, 'minute' | 'hour'] = minutes < 60 ? [minutes, 'minute'] : [Math.round(minutes / 60), 'hour'];
-  if (browserSpeaks(locale)) return new Intl.NumberFormat(locale, { style: 'unit', unit, unitDisplay: 'long' }).format(count);
+  if (browserSpeaks(locale)) return numberText(count, locale, { style: 'unit', unit, unitDisplay: 'long' });
   return t(unit === 'minute' ? 'time.words.minutes' : 'time.words.hours', { count });
 }

@@ -4,7 +4,7 @@ import type { MessageKey } from '../i18n/en';
 import { CoinIcon, GemIcon } from '../components/icons';
 import { PotionArt } from '../learn/HeartArt';
 import { Chest } from './Chest';
-import { holdsAmount, justDone, type ChestHolds, type QuestKind, type QuestRow } from '@kurda/shared';
+import { holdsAmount, justDone, listText, numberText, type ChestHolds, type QuestKind, type QuestRow } from '@kurda/shared';
 import './quests.css';
 
 /** What each kind of quest asks, with the server's target as its number. */
@@ -21,7 +21,7 @@ const ASKS: Record<QuestKind, MessageKey> = {
 function useQuestWords(): (kind: QuestKind, target: number) => string {
   const t = useT();
   const locale = useLocale();
-  return (kind, target) => t(ASKS[kind], { target: new Intl.NumberFormat(locale).format(target) });
+  return (kind, target) => t(ASKS[kind], { target: numberText(target, locale) });
 }
 
 /**
@@ -31,7 +31,7 @@ function useQuestWords(): (kind: QuestKind, target: number) => string {
 function ChestHoldsLine({ holds }: { holds: ChestHolds }): React.JSX.Element {
   const t = useT();
   const locale = useLocale();
-  const number = (n: number): string => new Intl.NumberFormat(locale).format(n);
+  const number = (n: number): string => numberText(n, locale);
   const spoken = ([low, high]: readonly [number, number]): string => (low === high ? number(low) : t('quests.holds.range', { low: number(low), high: number(high) }));
   const items = [
     t('quests.holds.gems', { amount: spoken(holds.gems) }),
@@ -40,7 +40,7 @@ function ChestHoldsLine({ holds }: { holds: ChestHolds }): React.JSX.Element {
   ];
   return (
     <p className="quest-holds">
-      <span className="sr-only">{t('quests.holds.say', { items: new Intl.ListFormat(locale, { type: 'unit' }).format(items) })}</span>
+      <span className="sr-only">{t('quests.holds.say', { items: listText(items, locale, 'unit') })}</span>
       <span className="quest-hold" aria-hidden="true">
         <GemIcon size={16} />
         {holdsAmount(holds.gems, number)}
@@ -85,7 +85,7 @@ function QuestItem({ row, moving, delayMs }: { row: QuestRow; moving: boolean; d
   const words = useQuestWords();
   const from = moving ? row.from : row.to;
   const shown = useCountUp(row.to, { from, delayMs });
-  const number = (n: number): string => new Intl.NumberFormat(locale).format(n);
+  const number = (n: number): string => numberText(n, locale);
   const done = row.to >= row.target;
   const fresh = moving && justDone(row);
   const share = (n: number): number => (row.target > 0 ? Math.min(1, n / row.target) : 1);

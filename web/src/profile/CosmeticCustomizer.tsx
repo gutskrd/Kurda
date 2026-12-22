@@ -1,6 +1,16 @@
 import { useEffect, useEffectEvent, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { applyItemFilter, countByCategory, DEFAULT_ITEM_FILTER, isFiltered, isWordTag, itemCategory, shopItemDescription, type ItemFilter } from '@kurda/shared';
+import {
+  applyItemFilter,
+  countByCategory,
+  DEFAULT_ITEM_FILTER,
+  isFiltered,
+  isWordTag,
+  itemCategory,
+  numberText,
+  shopItemDescription,
+  type ItemFilter,
+} from '@kurda/shared';
 import { useAuth } from '../auth/AuthProvider';
 import { describeError, requestId } from '../lib/api';
 import type { ApiError, InventoryItem, MeProfile, PurchaseResult, ShopItem } from '../lib/types';
@@ -281,7 +291,7 @@ export function CosmeticCustomizer({
         <h2 id={`${ids}-title`} className="friend-heading" style={{ margin: 0 }}>
           {t('edit.cosmetics')}
         </h2>
-        <span className="field-hint">{balances.zer === undefined ? '' : t('edit.zerAmount', { amount: balances.zer.toLocaleString(locale) })}</span>
+        <span className="field-hint">{balances.zer === undefined ? '' : t('edit.zerAmount', { amount: numberText(balances.zer, locale) })}</span>
       </div>
       {msg && <div className={`msg ${msg.kind === 'ok' ? 'msg-success' : 'msg-error'}`} role="status">{msg.text}</div>}
 
@@ -469,7 +479,7 @@ function CosmeticTile({
               ? t('edit.getFree')
               : !canAfford
                 ? t('edit.notEnoughZer')
-                : t('edit.buyFor', { price: tile.price!.toLocaleString(locale) })}
+                : t('edit.buyFor', { price: numberText(tile.price!, locale) })}
           </button>
           {/* what the price is worth, beside the button rather than in its name */}
           {!free && <ZerValue zer={tile.price!} />}

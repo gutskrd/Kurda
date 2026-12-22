@@ -2,6 +2,7 @@ import { useState } from 'react';
 import {
   KURDISH_NUMBER_MAX,
   NEWROZ,
+  numberText,
   RELATIVE_DAYS,
   SEASONS,
   dayAfter,
@@ -20,7 +21,7 @@ import { isSynthesised, spokenAlphabet, useRecordings, wordSound } from '../alph
 import { Sound } from '../alphabet/Sound';
 import { CharacterStage, STAGE } from '../characters/CharacterStage';
 import { useT } from '../i18n/I18nProvider';
-import { DayName, Digits, MeaningText, Swatch, WordText, dateIn, formatNumber, meaningOf, scriptDir, scriptLang } from './parts';
+import { DayName, Digits, MeaningText, Swatch, WordText, dateIn, meaningOf, scriptDir, scriptLang } from './parts';
 import './sheets';
 
 /**
@@ -203,7 +204,7 @@ function MakeNumber({ dialect, locale }: { dialect: AlphabetScript; locale: AppL
         aria-describedby="wd-make-hint"
       />
       <p className="wd-make-hint" id="wd-make-hint">
-        {t('words.make.hint', { max: formatNumber(KURDISH_NUMBER_MAX, locale) })}
+        {t('words.make.hint', { max: numberText(KURDISH_NUMBER_MAX, locale) })}
       </p>
       <p className="wd-make-out" aria-live="polite">
         {spelled && <WordText word={spelled} dialect={dialect} className="wd-made" />}

@@ -35,7 +35,7 @@ export function TabShell({ screens }: { screens: TabScreens }): React.JSX.Elemen
   const tabs = tabOrder(rtl, I18nManager.isRTL);
   const middle = Math.ceil(tabs.length / 2);
   const tabScreen = (tab: (typeof tabs)[number]) => (
-    <Tab.Screen key={tab.name} name={tab.name} options={nativeTabOptions(tab, t(tab.labelKey), { messages, gifts: counts.gifts })}>
+    <Tab.Screen key={tab.name} name={tab.name} options={nativeTabOptions(tab, t(tab.labelKey), { messages, gifts: counts.gifts }, rtl)}>
       {({ route, navigation }) => (
         <TabPage>
           {/* A tab that throws shows its own recovery under the tab bar, which stays to move on. */}

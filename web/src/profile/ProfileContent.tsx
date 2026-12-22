@@ -26,7 +26,7 @@ import { Flag } from '../components/Flag';
 import { Fire } from '../components/Fire';
 import { ChevronIcon, EditIcon, MedalIcon, SendIcon, TrophyIcon, XpIcon } from '../components/icons';
 import { useLocale, useT } from '../i18n/I18nProvider';
-import { compactCount, fireLevel, toLeagueTier } from '@kurda/shared';
+import { compactCount, fireLevel, numberText, toLeagueTier } from '@kurda/shared';
 import { leagueName } from '../ranks/names';
 
 /** Why a profile could not be shown: the server's refusal, or an answer with no usable profile in it. */
@@ -110,7 +110,7 @@ export function ProfileContent({ target }: { target: ProfileTarget }): React.JSX
   }
 
   // One normalized view drives a shared card shell for both own + others.
-  const number = (n: number): string => n.toLocaleString(locale);
+  const number = (n: number): string => numberText(n, locale);
   // Figures are shortened (5230 → 5.2K) so they fit side by side; a screen reader is given the whole number.
   const short = (n: number): string => compactCount(n, locale);
   const whole = (n: number): string | undefined => (short(n) === number(n) ? undefined : number(n));

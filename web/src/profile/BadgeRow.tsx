@@ -1,4 +1,4 @@
-import { badgeRow, type BadgeRowItem, type ShowcaseBadge, type LeagueTier, type GardenGlimpse } from '@kurda/shared';
+import { badgeRow, numberText, type BadgeRowItem, type ShowcaseBadge, type LeagueTier, type GardenGlimpse } from '@kurda/shared';
 import { useLocale, useT } from '../i18n/I18nProvider';
 import { MedalIcon } from '../components/icons';
 import { Medal } from '../badges/parts';
@@ -42,7 +42,7 @@ export function BadgePill({
   const locale = useLocale();
   const { shown, more } = badgeRow({ league, garden, badges });
   if (shown.length === 0 && !own) return null;
-  const said = `${title}, ${t('profile.badges')}: ${badges.length.toLocaleString(locale)}`;
+  const said = `${title}, ${t('profile.badges')}: ${numberText(badges.length, locale)}`;
   return (
     <button type="button" className={`chip bdg-pill${shown.length === 0 ? ' is-quiet' : ''}`} aria-haspopup="dialog" aria-label={said} onClick={onOpen}>
       {shown.length === 0 ? (
@@ -62,7 +62,7 @@ export function BadgePill({
       {more > 0 && (
         // "+7" reads the same way round in every direction.
         <span className="bdg-pill-more" aria-hidden="true" dir="ltr">
-          +{more.toLocaleString(locale)}
+          +{numberText(more, locale)}
         </span>
       )}
     </button>

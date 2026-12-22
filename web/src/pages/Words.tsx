@@ -1,12 +1,22 @@
 import { useMemo } from 'react';
 import { Link } from 'react-router-dom';
-import { KURDISH_NUMBER_MAX, WORD_SET_IDS, wordIn, wordSet, wordSetSvg, type AlphabetScript, type KurdishWord, type WordsCardId } from '@kurda/shared';
+import {
+  KURDISH_NUMBER_MAX,
+  numberText,
+  WORD_SET_IDS,
+  wordIn,
+  wordSet,
+  wordSetSvg,
+  type AlphabetScript,
+  type KurdishWord,
+  type WordsCardId,
+} from '@kurda/shared';
 import { useScript } from '../alphabet/script';
 import { lettersSeen } from '../alphabet/seen';
 import { ChevronIcon } from '../components/icons';
 import { useLocale, usePageMeta, useT } from '../i18n/I18nProvider';
 import { useGrowsInto } from '../lib/viewTransition';
-import { formatNumber, scriptDir, scriptLang } from '../words/parts';
+import { scriptDir, scriptLang } from '../words/parts';
 import { seenCounts } from '../words/seen';
 import { LETTERS_NAME, SET_BODY, SET_NAME, SET_TITLE } from '../words/sets';
 import '../words/sheets';
@@ -52,7 +62,7 @@ export function Words(): React.JSX.Element {
             dialect={dialect}
             title={t(SET_TITLE[set])}
             name={SET_NAME[set]}
-            body={t(SET_BODY[set], { max: formatNumber(KURDISH_NUMBER_MAX, locale) })}
+            body={t(SET_BODY[set], { max: numberText(KURDISH_NUMBER_MAX, locale) })}
             seen={counts[set]}
             total={wordSet(set).length}
           />
@@ -81,8 +91,8 @@ function Card({ id, to, dialect, title, name: names, body, seen, total }: CardPr
   const name = wordIn(names, named);
   const all = total > 0 && seen >= total;
   const progress = all
-    ? t(id === 'letters' ? 'alphabet.exploredAll' : 'words.exploredAll', { total: formatNumber(total, locale) })
-    : t('words.explored', { n: formatNumber(seen, locale), total: formatNumber(total, locale) });
+    ? t(id === 'letters' ? 'alphabet.exploredAll' : 'words.exploredAll', { total: numberText(total, locale) })
+    : t('words.explored', { n: numberText(seen, locale), total: numberText(total, locale) });
   return (
     <Link
       to={to}

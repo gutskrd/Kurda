@@ -1,3 +1,4 @@
+import { numberText } from '@kurda/shared';
 import { CheckIcon } from '../components/icons';
 import { useLocale, useT } from '../i18n/I18nProvider';
 
@@ -17,7 +18,7 @@ export function GoalRing({ xp, goal, size = 96, label = true }: { xp: number; go
     <span
       className={`goal-ring${met ? ' is-met' : ''}`}
       role="img"
-      aria-label={t('leagues.goalRing', { xp: xp.toLocaleString(locale), goal: goal.toLocaleString(locale) })}
+      aria-label={t('leagues.goalRing', { xp: numberText(xp, locale), goal: numberText(goal, locale) })}
     >
       <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} aria-hidden="true">
         <circle className="goal-ring-track" cx={size / 2} cy={size / 2} r={r} strokeWidth={stroke} fill="none" />
@@ -41,8 +42,8 @@ export function GoalRing({ xp, goal, size = 96, label = true }: { xp: number; go
           ) : (
             <>
               {met && <CheckIcon size={Math.round(size / 6)} weight="bold" />}
-              <span className="goal-ring-num">{xp.toLocaleString(locale)}</span>
-              <span className="goal-ring-of">{t('leagues.goalOf', { goal: goal.toLocaleString(locale) })}</span>
+              <span className="goal-ring-num">{numberText(xp, locale)}</span>
+              <span className="goal-ring-of">{t('leagues.goalOf', { goal: numberText(goal, locale) })}</span>
             </>
           )}
         </span>

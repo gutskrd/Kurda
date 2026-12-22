@@ -3,6 +3,7 @@ import { Animated, Image, ScrollView, StyleSheet, View } from 'react-native';
 import { Text } from '../../theme/Text';
 import { Pressable } from '../../theme/Pressable';
 import {
+  numberText,
   RESULTS_TIMING,
   WORD_PICTURES,
   afterResults,
@@ -448,7 +449,7 @@ function clockWords(totalSeconds: number, locale: Locale): string {
   const { minutes, seconds } = sittingClock(totalSeconds * 1000);
   let ss: string;
   try {
-    ss = new Intl.NumberFormat(locale, { minimumIntegerDigits: 2 }).format(seconds);
+    ss = numberText(seconds, locale, { minimumIntegerDigits: 2 });
   } catch {
     ss = String(seconds).padStart(2, '0');
   }

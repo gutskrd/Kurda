@@ -3,12 +3,11 @@
  * for one, the month's reset day as the server counts it, a share as a percentage, why a gift stays, and each refusal
  * in plain words.
  */
-import { vaultEntry, type VaultEntry, type VaultKeep } from '@kurda/shared';
+import { dateText, numberFormat, vaultEntry, type VaultEntry, type VaultKeep } from '@kurda/shared';
 import { useAuth } from '../auth/AuthContext';
 import { useCanBuy } from '../checkout/CheckoutProvider';
 import type { Locale, TranslationKey } from '../i18n/translations';
 import { PLUS_PAGE_OPEN } from '../plus/open';
-import { dateTag } from '../i18n/format';
 
 type Translate = (key: TranslationKey, vars?: Record<string, string | number>) => string;
 
@@ -67,28 +66,19 @@ export function refusalWords(code: string | undefined): TranslationKey {
   }
 }
 
-/** A date in the reader's language, or the device's own where it has no data for theirs. */
-function dated(iso: string, locale: Locale, options: Intl.DateTimeFormatOptions): string {
-  try {
-    return new Intl.DateTimeFormat(dateTag(locale), options).format(new Date(iso));
-  } catch {
-    return new Intl.DateTimeFormat(undefined, options).format(new Date(iso));
-  }
-}
-
 /** The day the allowance starts again, "1 January": the server's month is UTC, so the day is read in UTC too. */
-export const resetDay = (iso: string, locale: Locale): string => dated(iso, locale, { day: 'numeric', month: 'long', timeZone: 'UTC' });
+export const resetDay = (iso: string, locale: Locale): string => dateText(iso, locale, { day: 'numeric', month: 'long', timeZone: 'UTC' });
 
 /** A day a gift becomes sellable, "9 Dec", on the reader's own calendar. */
-export const shortDay = (iso: string, locale: Locale): string => dated(iso, locale, { day: 'numeric', month: 'short' });
+export const shortDay = (iso: string, locale: Locale): string => dateText(iso, locale, { day: 'numeric', month: 'short' });
 
 /** A sale's day, "20 Nov 2026". */
-export const saleDay = (iso: string, locale: Locale): string => dated(iso, locale, { day: 'numeric', month: 'short', year: 'numeric' });
+export const saleDay = (iso: string, locale: Locale): string => dateText(iso, locale, { day: 'numeric', month: 'short', year: 'numeric' });
 
 /** A share as a percentage in the reader's language: "70%", "%70", "70 %". */
 export function percent(share: number, locale: Locale): string {
   try {
-    return new Intl.NumberFormat(locale, { style: 'percent', maximumFractionDigits: 0 }).format(share);
+    return numberFormat(locale, { style: 'percent', maximumFractionDigits: 0 }).format(share);
   } catch {
     return `${Math.round(share * 100)}%`;
   }

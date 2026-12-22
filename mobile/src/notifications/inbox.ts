@@ -1,10 +1,9 @@
 /** Pure notification-inbox helpers, with no React Native. */
-import { DAY_MS, isPlayGame, letterNoticeOf, type IncomingInvite, type PlayGame, type PlusFrom } from '@kurda/shared';
+import { dateText, DAY_MS, isPlayGame, letterNoticeOf, type IncomingInvite, type PlayGame, type PlusFrom } from '@kurda/shared';
 import type { Translate } from '../api/errors';
 import type { IconName } from '../theme/Icon';
 import { socialDeepLink, str, type SocialDeepLink } from '../reports/deepLinks';
 import { pictureReviewLink, pictureReviewOf, type PictureReviewLink } from '../pictures/review';
-import { dateTag } from '../i18n/format';
 
 export interface InboxItem {
   id: string;
@@ -212,12 +211,7 @@ export function noticeTime(iso: string, t: Translate, locale: string, now: numbe
   if (hours < 24) return t('time.hoursAgo', { count: hours });
   const days = Math.floor(hours / 24);
   if (days < 7) return t('time.daysAgo', { count: days });
-  try {
-    return new Date(at).toLocaleDateString(dateTag(locale), { day: 'numeric', month: 'short' });
-  } catch {
-    // A locale the runtime does not know falls back to the device's own.
-    return new Date(at).toLocaleDateString();
-  }
+  return dateText(at, locale, { day: 'numeric', month: 'short' });
 }
 
 /**
@@ -228,12 +222,7 @@ export function noticeWhen(iso: string, group: NoticeGroup, t: Translate, locale
   const at = Date.parse(iso);
   if (Number.isNaN(at)) return t('time.aWhileAgo');
   if (group === 'earlier') {
-    try {
-      return new Date(at).toLocaleDateString(dateTag(locale), { day: 'numeric', month: 'short' });
-    } catch {
-      // A locale the runtime does not know falls back to the device's own.
-      return new Date(at).toLocaleDateString();
-    }
+    return dateText(at, locale, { day: 'numeric', month: 'short' });
   }
   const minutes = Math.max(0, Math.floor((now - at) / 60_000));
   if (minutes < 1) return t('time.justNow');

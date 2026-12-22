@@ -4,7 +4,7 @@
  * what it costs you. The saving and "Best value" are computed by the server and shared code, and shown only to a known
  * adult (`nudges`); anyone else sees the same bundles and prices plainly.
  */
-import { bestValueBundle, bundleWords, type BundleView, type BundlesView } from '@kurda/shared';
+import { bestValueBundle, bundleWords, numberText, type BundleView, type BundlesView } from '@kurda/shared';
 import { useAuth } from '../auth/AuthProvider';
 import { useAvatarSrc } from '../art/overrides';
 import { Button } from '../components/Button';
@@ -85,13 +85,13 @@ export function BundlePrice({ bundle, nudges }: { bundle: BundleView; nudges: bo
     <div className="bundle-price">
       <span className="shop-price">
         <CoinIcon size={14} />
-        {`${price.toLocaleString(locale)} Zêr`}
+        {`${numberText(price, locale)} Zêr`}
         <ZerValue zer={price} />
       </span>
       {compared && (
         <>
-          <span className="bundle-worth">{t('bundle.oneByOne', { zer: worth.toLocaleString(locale) })}</span>
-          <span className="bundle-save">{t('bundle.save', { zer: saving.toLocaleString(locale), value: value(saving) })}</span>
+          <span className="bundle-worth">{t('bundle.oneByOne', { zer: numberText(worth, locale) })}</span>
+          <span className="bundle-save">{t('bundle.save', { zer: numberText(saving, locale), value: value(saving) })}</span>
         </>
       )}
     </div>
@@ -119,7 +119,7 @@ function BundleCard({ bundle, nudges, best, onOpen }: { bundle: BundleView; nudg
         ) : (
           <>
             <BundlePrice bundle={bundle} nudges={nudges} />
-            {quote.owned > 0 && <p className="bundle-owned">{t('bundle.ownedSome', { owned: quote.owned.toLocaleString(locale), total: bundle.parts.length.toLocaleString(locale) })}</p>}
+            {quote.owned > 0 && <p className="bundle-owned">{t('bundle.ownedSome', { owned: numberText(quote.owned, locale), total: numberText(bundle.parts.length, locale) })}</p>}
             <Button size="sm" variant="secondary" onClick={onOpen} aria-label={t('bundle.openNamed', { name: bundle.name })}>
               {t('bundle.open')}
             </Button>

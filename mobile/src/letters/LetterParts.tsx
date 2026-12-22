@@ -2,7 +2,7 @@ import { useMemo, useRef } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Text } from '../theme/Text';
 import { SvgXml } from 'react-native-svg';
-import { letterBirdSvg, type LetterItem } from '@kurda/shared';
+import { dateText, letterBirdSvg, type LetterItem } from '@kurda/shared';
 import { useI18n } from '../i18n/I18nContext';
 import { useTheme } from '../theme/ThemeProvider';
 import { useDirection } from '../reports/direction';
@@ -11,7 +11,6 @@ import { Icon } from '../theme/Icon';
 import { radii, spacing, typography } from '../theme/tokens';
 import { MIN_TOUCH_TARGET } from '../a11y/a11y';
 import { HIDDEN, LetterOnPaper } from './PaperSheet';
-import { dateTag } from '../i18n/format';
 
 /**
  * Pieces the letters screens share, matching web/src/letters/LetterParts.tsx: a pen pal's bird as their picture,
@@ -72,13 +71,8 @@ export function LetterSheet({
   const { colors } = useTheme();
   const dir = useDirection();
   const plain = useRemovedPaper();
-  let when = '';
-  try {
-    // The hour as a chat shows it, without a leading zero where the language uses none.
-    when = new Date(letter.sentAt).toLocaleString(dateTag(locale), { day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit' });
-  } catch {
-    when = new Date(letter.sentAt).toLocaleString();
-  }
+  // The hour as a chat shows it, without a leading zero where the language uses none.
+  const when = dateText(letter.sentAt, locale, { day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit' });
   if (letter.removed) {
     return (
       <View style={[styles.removedCard, { backgroundColor: plain.paper, borderColor: plain.line }]} testID={`letter-${letter.id}`}>

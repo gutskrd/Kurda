@@ -1,3 +1,4 @@
+import { numberFormat } from '@kurda/shared';
 import { useLocale } from '../i18n/I18nProvider';
 import './rolling-number.css';
 
@@ -7,7 +8,7 @@ import './rolling-number.css';
  */
 export function RollingNumber({ from, to, delayMs = 0, fade }: { from: number; to: number; delayMs?: number; fade: boolean }): React.JSX.Element {
   const locale = useLocale();
-  const format = new Intl.NumberFormat(locale, { useGrouping: false });
+  const format = numberFormat(locale, { useGrouping: false });
   const after = format.format(to);
   const before = format.format(from);
   const width = Math.max(before.length, after.length);

@@ -1,5 +1,6 @@
 import { useEffect, useId, useMemo, useState } from 'react';
 import {
+  numberText,
   PATH_LANDMARK_LOOP,
   PATH_SCENES,
   landmarkBox,
@@ -230,7 +231,7 @@ export interface RailSection {
 export function UnitRail({ sections, onPick }: { sections: RailSection[]; onPick: (unitId: string) => void }): React.JSX.Element {
   const t = useT();
   const locale = useLocale();
-  const n = (v: number): string => new Intl.NumberFormat(locale).format(v);
+  const n = (v: number): string => numberText(v, locale);
   return (
     <nav className="lp-rail" aria-label={t('learn.openMap')}>
       {sections.map((section, s) => (
@@ -291,7 +292,7 @@ export function UpcomingUnit({ upcoming, dark }: { upcoming: Upcoming; dark: boo
         )}
       </div>
       <div className="lp-next-text">
-        <p className="lp-next-eyebrow">{t('coursemap.unit', { n: new Intl.NumberFormat(locale).format(upcoming.number) })}</p>
+        <p className="lp-next-eyebrow">{t('coursemap.unit', { n: numberText(upcoming.number, locale) })}</p>
         <h2 className="lp-next-title" id={titleId}>
           {upcoming.title}
         </h2>

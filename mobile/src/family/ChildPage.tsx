@@ -241,7 +241,7 @@ export function ChildPage({ teenId: childId }: { teenId: string }): React.JSX.El
             key={d.id}
             icon={d.onParentPhone ? 'device-phone' : 'devices'}
             title={d.onParentPhone ? t('family.device.yours') : t('family.device.theirs')}
-            subtitle={t('family.device.used', { date: formatDate(d.lastUsedAt, locale, t) })}
+            subtitle={t('family.device.used', { date: formatDate(d.lastUsedAt, locale) })}
             opens={false}
             trailing={<ClayButton label={t('family.device.signOut')} variant="outline" onPress={() => signOut(d)} />}
           />
@@ -261,7 +261,7 @@ export function ChildPage({ teenId: childId }: { teenId: string }): React.JSX.El
         />
       </SettingsSection>
 
-      <SettingsSection title={t('family.data')} footer={t('family.data.footer', { date: formatDate(detail.consentedAt, locale, t) })}>
+      <SettingsSection title={t('family.data')} footer={t('family.data.footer', { date: formatDate(detail.consentedAt, locale) })}>
         <SettingsRow
           icon="download"
           title={t('family.data.download', { name: child.name })}

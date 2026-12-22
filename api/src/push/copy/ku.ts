@@ -1,3 +1,4 @@
+import { KURDISH_MONTHS } from '@kurda/shared';
 import type { PushLanguage } from '../texts.js';
 
 /**
@@ -106,5 +107,5 @@ export const ku: PushLanguage = {
   },
   banReason: 'Sedem: “{reason}”',
   askBack: 'Tu dikarî bixwazî ku vegerî.',
-  months: ['Kanûna paşîn', 'Sibat', 'Adar', 'Nîsan', 'Gulan', 'Hezîran', 'Tîrmeh', 'Tebax', 'Îlon', 'Çiriya pêşîn', 'Çiriya paşîn', 'Kanûna pêşîn'],
+  months: KURDISH_MONTHS.ku,
 };

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { LEAGUE_TIERS, NO_DEMOTION_TIERS, type LeagueView } from '@kurda/shared';
+import { LEAGUE_TIERS, NO_DEMOTION_TIERS, numberText, type LeagueView } from '@kurda/shared';
 import { useAuth } from '../auth/AuthProvider';
 import { ChevronIcon, DownIcon, ShieldIcon, TimerIcon, UpIcon } from '../components/icons';
 import { Skeleton } from '../components/Skeleton';
@@ -79,7 +79,7 @@ export function LeagueCard(): React.JSX.Element {
             {personal ? (
               <span>{league.goalMet ? t('leagues.personal.met') : t('leagues.goalToGo', { xp: Math.max(0, league.goalXp - league.weeklyXp), goal: league.goalXp })}</span>
             ) : league.joined && league.groupSize > 0 ? (
-              <span>{t('leagues.result.place', { rank: league.rank, size: league.groupSize, xp: league.weeklyXp.toLocaleString(locale) })}</span>
+              <span>{t('leagues.result.place', { rank: league.rank, size: league.groupSize, xp: numberText(league.weeklyXp, locale) })}</span>
             ) : (
               <span>{t('leagues.resting.title')}</span>
             )}

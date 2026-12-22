@@ -3,9 +3,8 @@
  * language's catalogue. The week's end is a calm local time ("Mon 01:00"), never a countdown. An unknown tier is
  * shown as no tier at all.
  */
-import { isLeagueTier, weekDaysLeft, type LeagueStandingRow, type LeagueTier, type LeagueWeekResult, type LeagueZone } from '@kurda/shared';
+import { dateText, isLeagueTier, weekDaysLeft, type LeagueStandingRow, type LeagueTier, type LeagueWeekResult, type LeagueZone } from '@kurda/shared';
 import type { TranslationKey } from '../i18n/translations';
-import { dateTag } from '../i18n/format';
 
 type Translate = (key: TranslationKey, vars?: Record<string, string | number>) => string;
 
@@ -58,7 +57,7 @@ export function weekEndText(endsAt: string, locale: string, timeZone?: string): 
   const at = new Date(endsAt);
   if (Number.isNaN(at.getTime())) return '';
   try {
-    return new Intl.DateTimeFormat(dateTag(locale), { weekday: 'short', hour: '2-digit', minute: '2-digit', ...(timeZone ? { timeZone } : {}) }).format(at);
+    return dateText(at, locale, { weekday: 'short', hour: '2-digit', minute: '2-digit', ...(timeZone ? { timeZone } : {}) });
   } catch {
     return at.toISOString().slice(0, 16).replace('T', ' ');
   }

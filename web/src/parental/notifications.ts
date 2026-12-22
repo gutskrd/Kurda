@@ -57,14 +57,14 @@ export function parentalNotification(note: InboxNote, t: Translate, locale = 'en
       const ends = str(data.endsAt);
       if (data.state === 'kept' && teen) return { title: t('notify.parentalKept', { name: teen }), body: null, to: teenTo };
       if (data.state === 'asked' && teen && ends) {
-        return { title: t('notify.parentalLeave', { name: teen }), body: t('notify.parentalLeave.body', { date: calendarDay(t, ends, locale) }), to: teenTo };
+        return { title: t('notify.parentalLeave', { name: teen }), body: t('notify.parentalLeave.body', { date: calendarDay(ends, locale) }), to: teenTo };
       }
       return { title: note.title, body: note.body, to: teenTo };
     }
     case 'parental_birth': {
       const birth = birthOf(data);
       if (!birth || !parent) return { title: note.title, body: note.body, to: teenTo };
-      const month = monthYear(t, birth, locale);
+      const month = monthYear(birth, locale);
       // Another parent reads it about the teen, the teen about themselves.
       if (teen && data.to !== 'teen') return { title: t('notify.parentalBirthFor', { parent, teen, month }), body: null, to: teenTo };
       return { title: t('notify.parentalBirth', { name: parent, month }), body: t('notify.parentalBirth.body'), to: home };

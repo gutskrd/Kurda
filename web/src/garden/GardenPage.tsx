@@ -8,6 +8,7 @@ import {
   GARDEN_WEEK_DAYS,
   HONEY_PER_FLOWER,
   LANDING_ORDER,
+  numberText,
   TREE_CROP_DROPS,
   cropGewherOf,
   changeFloor,
@@ -46,7 +47,7 @@ import {
 import { useAuth } from '../auth/AuthProvider';
 import { Button } from '../components/Button';
 import { CoinIcon, GemIcon, GiftIcon, HomeIcon, PaletteIcon, ShopIcon, StarIcon, TilesIcon, WaterIcon } from '../components/icons';
-import { useCountFit, wholeCount } from '../components/Count';
+import { useCountFit } from '../components/Count';
 import { Sheet } from '../components/Sheet';
 import { Skeleton } from '../components/Skeleton';
 import { ErrorState } from '../components/states';
@@ -218,7 +219,7 @@ export function GardenPage(): React.JSX.Element {
   const locale = useLocale();
   const { user, client } = useAuth();
   const who = user?.id ?? 'guest';
-  const number = useCallback((n: number) => wholeCount(n, locale), [locale]);
+  const number = useCallback((n: number) => numberText(n, locale), [locale]);
   const { answer, at, loading, error, reload, refresh, act, setGems, arrange } = useGarden();
   const light = useGardenLight(answer?.garden.theme ?? 'default');
   const [selected, setSelected] = useState<string | null>(null);

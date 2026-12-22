@@ -1,4 +1,6 @@
 /** A number or a time as Persian text writes it: 1404 is ۱۴۰۴. The server uses it where a runtime's own formatting does not reach. */
+import { numberFormat } from './locale-text.js';
+
 export function persianDigits(value: string | number): string {
   return String(value).replace(/[0-9]/g, (d) => String.fromCharCode(0x06f0 + Number(d)));
 }
@@ -11,7 +13,7 @@ export function persianDigits(value: string | number): string {
 export function figureDigits(locale: string): (figure: number | string) => string {
   let own: string[];
   try {
-    const format = new Intl.NumberFormat(locale, { useGrouping: false });
+    const format = numberFormat(locale, { useGrouping: false });
     own = Array.from({ length: 10 }, (_, n) => format.format(n));
   } catch {
     return String;

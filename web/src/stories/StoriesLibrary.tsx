@@ -6,6 +6,7 @@ import {
   isStoryDialect,
   levelShelves,
   libraryShelves,
+  numberText,
   storyQueryString,
   storySpelling,
   storyTextDirection,
@@ -440,7 +441,7 @@ function ProgressCard({ me }: { me: NonNullable<StoryLibrary['me']> }): React.JS
   const share = me.total > 0 ? Math.min(1, me.finished / me.total) : 0;
   const r = 26;
   const c = 2 * Math.PI * r;
-  const number = (n: number): string => n.toLocaleString(locale);
+  const number = (n: number): string => numberText(n, locale);
   return (
     <section className="story-progress-card" aria-labelledby="story-progress-title">
       <h2 className="story-section-title" id="story-progress-title">
@@ -582,7 +583,7 @@ function CategoryShelves({
         <h2 id="story-category-title" className="story-category-title">
           {title}
         </h2>
-        <p className="story-category-count">{t('stories.library.categoryCount', { count: results.total.toLocaleString(locale) })}</p>
+        <p className="story-category-count">{t('stories.library.categoryCount', { count: numberText(results.total, locale) })}</p>
       </header>
       {/* Keyed by category and level, so a shelf that gains books from More keeps its place. */}
       {shelves.map((shelf) => (

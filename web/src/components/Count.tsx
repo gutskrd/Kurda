@@ -3,7 +3,7 @@
  * (300, 3.4K, 5.6M) and given whole (3,400) to screen readers, in the reader's language.
  */
 import { useLayoutEffect, useMemo } from 'react';
-import { compactCount } from '@kurda/shared';
+import { compactCount, numberText } from '@kurda/shared';
 import { useLocale } from '../i18n/I18nProvider';
 
 export interface CountForms {
@@ -15,16 +15,7 @@ export interface CountForms {
 
 export function useCountForms(): CountForms {
   const locale = useLocale();
-  return useMemo(() => ({ short: (n: number) => compactCount(n, locale), whole: (n: number) => wholeCount(n, locale) }), [locale]);
-}
-
-/** A count in full, grouped as the reader's language groups digits. */
-export function wholeCount(n: number, locale: string): string {
-  try {
-    return new Intl.NumberFormat(locale).format(n);
-  } catch {
-    return String(n);
-  }
+  return useMemo(() => ({ short: (n: number) => compactCount(n, locale), whole: (n: number) => numberText(n, locale) }), [locale]);
 }
 
 /** Words with a count in them, shown with the count short and read with it whole; plain text when the two agree. */

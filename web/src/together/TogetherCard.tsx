@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { goalShare, type TogetherView } from '@kurda/shared';
+import { goalShare, numberText, type TogetherView } from '@kurda/shared';
 import { useLocale, useT } from '../i18n/I18nProvider';
 import { useApiGet } from '../lib/useApi';
 import { goalLine } from './words';
@@ -16,7 +16,7 @@ export function TogetherCard(): React.JSX.Element | null {
   // An answer without the lists (a server that does not know learning together yet) shows nothing rather than failing.
   const circles = Array.isArray(data?.circles) ? data.circles : [];
   const milestones = Array.isArray(data?.milestones) ? data.milestones : [];
-  const number = (n: number) => new Intl.NumberFormat(locale).format(n);
+  const number = (n: number) => numberText(n, locale);
   const asked = circles.find((c) => c.asked);
   const circle = circles.find((c) => !c.asked);
   const uncheered = milestones.some((m) => m.mine === null);

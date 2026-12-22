@@ -3,7 +3,7 @@ import type { RouteProp } from '@react-navigation/native';
 import type { ReactNode } from 'react';
 import type { TabParamList } from './rootStack';
 import { TABS, type TabDef, type TabName } from './tabs';
-import { POST_ICON, TAB_ICONS } from './tabIcons';
+import { POST_ICON, TAB_ICONS, TAB_ICONS_RTL } from './tabIcons';
 
 /**
  * What each tab shows, whichever bar draws it (TabShell.tsx on the web, TabShell.native.tsx on a phone): the screen, given
@@ -34,8 +34,8 @@ const BADGE_MAX = 99;
  * A tab's name, glyph and badge on the system bar. Messages counts what is unread; a gift to unwrap is a dot on
  * Profile, since the count belongs to the shop.
  */
-export function nativeTabOptions(tab: TabDef, label: string, waiting: TabsWaiting): NativeBottomTabNavigationOptions {
-  const icons = TAB_ICONS[tab.name];
+export function nativeTabOptions(tab: TabDef, label: string, waiting: TabsWaiting, rtl: boolean): NativeBottomTabNavigationOptions {
+  const icons = (rtl ? TAB_ICONS_RTL[tab.name] : undefined) ?? TAB_ICONS[tab.name];
   const badge =
     tab.name === 'Messages' && waiting.messages > 0
       ? waiting.messages > BADGE_MAX

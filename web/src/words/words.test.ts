@@ -1,9 +1,9 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { CALENDAR_MONTHS, NEWROZ, WORD_COLOURS, findWord, wordSet } from '@kurda/shared';
+import { CALENDAR_MONTHS, NEWROZ, numberText, WORD_COLOURS, findWord, wordSet } from '@kurda/shared';
 import { englishOnly, translator } from '../i18n/I18nProvider';
 import { de } from '../i18n/de';
 import { ku } from '../i18n/ku';
-import { dateIn, formatNumber, meaningOf } from './parts';
+import { dateIn, meaningOf } from './parts';
 import { countSeen, parseSeen, seenCounts, wordsSeenKey } from './seen';
 
 afterEach(() => localStorage.clear());
@@ -54,8 +54,8 @@ describe('what a word means to this reader', () => {
   });
 
   it('formats a count in the reader’s digits and falls back to the plain number', () => {
-    expect(formatNumber(9999, 'en')).toBe('9,999');
-    expect(formatNumber(9999, 'de')).toBe('9.999');
+    expect(numberText(9999, 'en')).toBe('9,999');
+    expect(numberText(9999, 'de')).toBe('9.999');
     expect(wordSet('numbers').map((w) => w.id)).toContain('9');
   });
 });

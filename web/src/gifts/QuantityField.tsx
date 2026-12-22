@@ -1,6 +1,6 @@
 /** How many of the chosen gift each recipient is given, in the gift sheet's footer. */
 import { useId, useRef, useState } from 'react';
-import { typedGiftQuantity } from '@kurda/shared';
+import { numberText, typedGiftQuantity } from '@kurda/shared';
 import { MinusIcon, PlusIcon } from '../components/icons';
 import { useI18n, useT } from '../i18n/I18nProvider';
 
@@ -28,7 +28,7 @@ export function QuantityField({
   const t = useT();
   const { locale } = useI18n();
   const hint = useId();
-  const fmt = (n: number): string => n.toLocaleString(locale, { useGrouping: false });
+  const fmt = (n: number): string => numberText(n, locale, { useGrouping: false });
   // What the field holds while it is typed in, shown only while it still says the count.
   const [draft, setDraft] = useState<string | null>(null);
   const [capped, setCapped] = useState(false);

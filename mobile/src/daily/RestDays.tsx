@@ -7,8 +7,7 @@ import {
   breakDayOpen,
   breakLength,
   breakMonths,
-  figureDigits,
-  localeDir,
+  dateText,
   monthWeeks,
   shiftMonth,
   tapBreakDay,
@@ -17,14 +16,12 @@ import {
   type BreakRefusal,
   type StreakHolds,
 } from '@kurda/shared';
-import { describeError, type Translate } from '../api/errors';
+import { describeError } from '../api/errors';
 import { useAuth } from '../auth/AuthContext';
-import { MONTH_KEYS } from '../auth/birthMonth';
 import { haptic } from '../feedback/haptics';
-import { formatNumber, plainDigits, dateTag } from '../i18n/format';
+import { formatNumber, plainDigits } from '../i18n/format';
 import { useI18n } from '../i18n/I18nContext';
 import type { Locale, TranslationKey } from '../i18n/translations';
-import { namesDates } from '../parental/format';
 import { useDirection } from '../reports/direction';
 import { Icon } from '../theme/Icon';
 import { Pressable, ReachGroup } from '../theme/Pressable';
@@ -39,24 +36,14 @@ import { radii, spacing, typography, wash } from '../theme/tokens';
  * server decides; each change answers with what the sheet then shows.
  */
 
-/**
- * A calendar day ('YYYY-MM-DD') said in full in the reader's language, or briefly with `short`. Where the phone has no
- * dates for the language (Kurdish, often) the app's own day and month names stand in.
- */
-export function dayWords(t: Translate, date: string, locale: Locale, short = false): string {
-  const at = new Date(`${date}T00:00:00Z`);
-  if (namesDates(locale)) {
-    const options: Intl.DateTimeFormatOptions = short ? { day: 'numeric', month: 'short', timeZone: 'UTC' } : { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' };
-    return new Intl.DateTimeFormat(dateTag(locale), options).format(at);
-  }
-  const day = `${figureDigits(locale)(at.getUTCDate())} ${t(MONTH_KEYS[at.getUTCMonth()]!)}`;
-  return short ? day : `${weekdayName(at.getUTCDay(), locale)}${localeDir(locale) === 'rtl' ? '،' : ','} ${day}`;
+/** A calendar day ('YYYY-MM-DD') said in full in the reader's language, or briefly with `short`. */
+export function dayWords(date: string, locale: Locale, short = false): string {
+  return dateText(`${date}T00:00:00Z`, locale, { day: 'numeric', timeZone: 'UTC', ...(short ? { month: 'short' } : { weekday: 'long', month: 'long' }) });
 }
 
 /** A calendar month ('YYYY-MM') with its year, as the calendar heads it. */
-function monthWords(t: Translate, month: string, locale: Locale): string {
-  if (namesDates(locale)) return new Intl.DateTimeFormat(dateTag(locale), { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${month}-01T00:00:00Z`));
-  return `${t(MONTH_KEYS[Number(month.slice(5)) - 1]!)} ${figureDigits(locale)(month.slice(0, 4))}`;
+function monthWords(month: string, locale: Locale): string {
+  return dateText(`${month}-01T00:00:00Z`, locale, { month: 'long', year: 'numeric', timeZone: 'UTC' });
 }
 
 const REFUSED: Record<BreakRefusal, TranslationKey> = {
@@ -75,10 +62,10 @@ export function RestRow({ holds, today, onOpen }: { holds: StreakHolds; today: s
   const dir = useDirection();
   const note = holds.break
     ? holds.break.from <= today
-      ? t('daily.rest.rowBreak', { date: dayWords(t, holds.break.until, locale, true) })
-      : t('daily.rest.rowPlanned', { date: dayWords(t, holds.break.from, locale, true) })
+      ? t('daily.rest.rowBreak', { date: dayWords(holds.break.until, locale, true) })
+      : t('daily.rest.rowPlanned', { date: dayWords(holds.break.from, locale, true) })
     : holds.nextRest
-      ? t('daily.rest.rowNext', { date: dayWords(t, holds.nextRest, locale) })
+      ? t('daily.rest.rowNext', { date: dayWords(holds.nextRest, locale) })
       : t('daily.rest.rowNone');
   return (
     <Pressable
@@ -201,7 +188,7 @@ function RestDayPicker({
       </ReachGroup>
       {holds.nextRest ? (
         <Text style={[styles.note, dir.text, { color: colors.textSecondary }]} testID="rest-next">
-          {t('daily.rest.next', { date: dayWords(t, holds.nextRest, locale) })}
+          {t('daily.rest.next', { date: dayWords(holds.nextRest, locale) })}
           {waits ? ` ${t('daily.rest.waits')}` : ''}
         </Text>
       ) : null}
@@ -281,8 +268,8 @@ function BreakPlanner({
         {title}
         <Text style={[styles.now, dir.text, { color: colors.textPrimary }]}>
           {under
-            ? t('daily.rest.on', { date: dayWords(t, pause.until, locale) })
-            : t('daily.rest.planned', { from: dayWords(t, pause.from, locale), until: dayWords(t, pause.until, locale) })}
+            ? t('daily.rest.on', { date: dayWords(pause.until, locale) })
+            : t('daily.rest.planned', { from: dayWords(pause.from, locale), until: dayWords(pause.until, locale) })}
         </Text>
         <ClayButton
           label={under ? t('daily.rest.end') : t('daily.rest.cancel')}
@@ -302,8 +289,8 @@ function BreakPlanner({
       : pick.until === null
         ? t('daily.rest.pickLast')
         : breakLength(pick.from, pick.until) === 1
-          ? t('daily.rest.pickedOne', { from: dayWords(t, pick.from, locale, true) })
-          : t('daily.rest.picked', { count: n(breakLength(pick.from, pick.until)), from: dayWords(t, pick.from, locale, true), until: dayWords(t, pick.until, locale, true) });
+          ? t('daily.rest.pickedOne', { from: dayWords(pick.from, locale, true) })
+          : t('daily.rest.picked', { count: n(breakLength(pick.from, pick.until)), from: dayWords(pick.from, locale, true), until: dayWords(pick.until, locale, true) });
   const inPick = (date: string): 'start' | 'end' | 'inside' | null => {
     if (pick.from === null) return null;
     const until = pick.until ?? pick.from;
@@ -345,7 +332,7 @@ function BreakPlanner({
           <View style={[styles.month, { flexDirection: dir.row }]}>
             {go(-1, t('daily.rest.prevMonth'), month <= months.first, true)}
             <Text style={[styles.monthName, { color: colors.textPrimary }]} accessibilityRole="header" accessibilityLiveRegion="polite" testID="rest-month">
-              {monthWords(t, month, locale)}
+              {monthWords(month, locale)}
             </Text>
             {go(1, t('daily.rest.nextMonth'), month >= months.last, false)}
           </View>
@@ -371,7 +358,7 @@ function BreakPlanner({
                         onPress={() => tap(date)}
                         disabled={!open}
                         accessibilityRole="button"
-                        accessibilityLabel={dayWords(t, date, locale)}
+                        accessibilityLabel={dayWords(date, locale)}
                         accessibilityState={{ disabled: !open, selected: place !== null }}
                         testID={`rest-cal-${date}`}
                         style={({ pressed }) => [styles.day, end && { backgroundColor: colors.gold }, { opacity: pressed && open ? pressedDim : 1 }]}

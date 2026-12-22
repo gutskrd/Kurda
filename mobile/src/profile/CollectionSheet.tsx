@@ -3,6 +3,7 @@ import { Image, StyleSheet, View, type LayoutChangeEvent } from 'react-native';
 import { Text } from '../theme/Text';
 import { useNavigation } from '@react-navigation/native';
 import {
+  dateText,
   LEAGUE_TIERS,
   badgeDef,
   badgeViewFraction,
@@ -33,7 +34,7 @@ import { ShowcaseChoices } from '../badges/BadgesScreen';
 import { NewChip } from '../badges/NewChip';
 import { badgeLabel, badgeMeaning, badgeName, badgeTextKey, progressText, rarityText, tierLabel } from '../badges/format';
 import { useI18n } from '../i18n/I18nContext';
-import { formatCompact, formatNumber, dateTag } from '../i18n/format';
+import { formatCompact, formatNumber } from '../i18n/format';
 import { knownTier, leagueMeaning, leagueName } from '../leagues/format';
 import type { RootNavigation } from '../navigation/rootStack';
 import { BadgeMedal, LeagueEmblem } from '../ranks/art';
@@ -881,7 +882,7 @@ function TileSkeletons({ size = 76 }: { size?: number }): React.JSX.Element {
 
 function dateOf(iso: string, locale: string): string {
   const d = new Date(iso);
-  return Number.isNaN(d.getTime()) ? '' : d.toLocaleDateString(dateTag(locale), { day: 'numeric', month: 'short', year: 'numeric' });
+  return Number.isNaN(d.getTime()) ? '' : dateText(d, locale, { day: 'numeric', month: 'short', year: 'numeric' });
 }
 
 const styles = StyleSheet.create({

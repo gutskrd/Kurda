@@ -33,6 +33,16 @@ describe('icons', () => {
     }
   });
 
+  it('marks the paper plane alone as flying the way the page reads', () => {
+    const forward = ENTRIES.filter(([, Glyph]) => {
+      const { container, unmount } = render(<Glyph />);
+      const marked = container.querySelector('[data-forward]') !== null;
+      unmount();
+      return marked;
+    }).map(([name]) => name);
+    expect(forward.sort()).toEqual(['SendIcon', 'ShareIcon']);
+  });
+
   it('gives the password toggle two different glyphs', () => {
     const open = render(<icons.EyeIcon />).container.innerHTML;
     const shut = render(<icons.EyeIcon off />).container.innerHTML;

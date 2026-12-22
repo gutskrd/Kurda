@@ -42,6 +42,10 @@
   opacity: 0.5;
   cursor: not-allowed;
 }
+/* The paper plane flies the way the page reads. `scale` rather than `transform`, which a pop or a swap may be using. */
+[data-forward]:dir(rtl) {
+  scale: -1 1;
+}
 /* An icon beside a button's bold words is drawn as heavy as they are: its line thickened by half, the bold weight's own stroke. */
 .btn [data-weight='regular'] path {
   stroke: currentColor;

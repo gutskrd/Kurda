@@ -6,6 +6,7 @@ import {
   LETTER_BIRDS,
   LETTER_BIRDS_FOR_ALL,
   flightStars,
+  numberFormat,
   readFlightSaved,
   type FlightConfig,
   type FlightFinish,
@@ -311,7 +312,7 @@ export function runFlight(root: HTMLElement, config: FlightConfig, host: FlightH
 
   let numbers: Intl.NumberFormat | null = null;
   try {
-    numbers = new Intl.NumberFormat(config.locale);
+    numbers = numberFormat(config.locale);
   } catch {
     numbers = null;
   }

@@ -1,5 +1,5 @@
 import { useId } from 'react';
-import { GOAL_OPTIONS, type DailyGoalStatus, type GoalOption } from '@kurda/shared';
+import { GOAL_OPTIONS, numberText, type DailyGoalStatus, type GoalOption } from '@kurda/shared';
 import { useAuth } from '../auth/AuthProvider';
 import { Sheet } from '../components/Sheet';
 import { useLocale, useT } from '../i18n/I18nProvider';
@@ -40,7 +40,7 @@ export function GoalSheet({
   const locale = useLocale();
   const { client } = useAuth();
   const name = `goal${useId()}`;
-  const number = (n: number): string => n.toLocaleString(locale);
+  const number = (n: number): string => numberText(n, locale);
   const [goal, setGoal] = useOptimistic<GoalOption, DailyGoalStatus>(status.goal, (wanted) => client.put<DailyGoalStatus>('/me/daily-goal', { goal: wanted }), {
     fromAnswer: (answer) => answer.goal,
     onSaved: (answer) => onSaved(answer),

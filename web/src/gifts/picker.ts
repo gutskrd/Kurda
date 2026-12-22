@@ -1,5 +1,6 @@
 /** The gift sheet's parts that need no screen: what its refusals and the day's caps say, and its Hevalo+ row. */
 import {
+  dateText,
   PLUS_GIFTS,
   PLUS_GIFT_CATEGORY,
   PLUS_GIFTS_PER_DAY,
@@ -14,7 +15,6 @@ import {
   type PlusGiftId,
   type PlusGiftOffer,
   type SendGiftResult,
-  dateTag,
 } from '@kurda/shared';
 import type { Translate } from '../i18n/I18nProvider';
 import type { MessageKey } from '../i18n/en';
@@ -152,7 +152,7 @@ export function plusFits(offer: PlusGiftOffer | undefined, id: PlusGiftId): bool
 function whenMore(iso: string, locale: string): string {
   const at = new Date(iso);
   const today = at.toDateString() === new Date().toDateString();
-  return at.toLocaleString(dateTag(locale), today ? { hour: '2-digit', minute: '2-digit' } : { weekday: 'long', hour: '2-digit', minute: '2-digit' });
+  return dateText(at, locale, today ? { hour: '2-digit', minute: '2-digit' } : { weekday: 'long', hour: '2-digit', minute: '2-digit' });
 }
 
 /** The day's caps in one line before anything is sent (shared `giftDayLine`), or null when nothing needs saying. */

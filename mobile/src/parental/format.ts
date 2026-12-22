@@ -2,23 +2,17 @@
  * Parental controls in words: limits, bedtimes, minutes and a week of use, each in the reader's language and clock,
  * and a code as it is typed. Pure, so the phrasing is testable without a screen.
  */
-import { PARENT_CODE_LENGTH, figureDigits, type Bedtime } from '@kurda/shared';
+import { dateText, PARENT_CODE_LENGTH, type Bedtime } from '@kurda/shared';
 import type { Translate } from '../api/errors';
-import { MONTH_KEYS } from '../auth/birthMonth';
 import type { Locale } from '../i18n/translations';
 import type { TeenDay } from './api';
-import { dateTag } from '../i18n/format';
 
 /** A wall-clock 'HH:MM' as the reader's language writes a time ("21:00", "9:00 PM"). */
 export function formatClock(time: string, locale: Locale): string {
   const [h = 0, m = 0] = time.split(':').map(Number);
   const at = new Date(Date.UTC(2000, 0, 1, h, m));
   const options: Intl.DateTimeFormatOptions = { hour: 'numeric', minute: '2-digit', timeZone: 'UTC' };
-  try {
-    return new Intl.DateTimeFormat(dateTag(locale), options).format(at);
-  } catch {
-    return new Intl.DateTimeFormat(undefined, options).format(at);
-  }
+  return dateText(at, locale, options);
 }
 
 export function bedtimeLabel(bedtime: Bedtime | null, t: Translate, locale: Locale): string {
@@ -26,25 +20,9 @@ export function bedtimeLabel(bedtime: Bedtime | null, t: Translate, locale: Loca
   return t('parental.bedtime.range', { from: formatClock(bedtime.from, locale), to: formatClock(bedtime.to, locale) });
 }
 
-/** Whether the phone has the words to write dates in this language; without them (Kurdish, often) it would use another's. */
-export function namesDates(locale: Locale): boolean {
-  try {
-    return Intl.DateTimeFormat.supportedLocalesOf([locale]).length > 0;
-  } catch {
-    return false;
-  }
-}
-
-/**
- * A date as a day of the year ("14 September 2026"): since when two accounts are connected, or when a request to stop
- * ends. The month is named from the catalogue where the phone has no words for the language.
- */
-export function formatDate(iso: string, locale: Locale, t: Translate): string {
-  const at = new Date(iso);
-  if (Number.isNaN(at.getTime())) return iso.slice(0, 10);
-  if (namesDates(locale)) return new Intl.DateTimeFormat(dateTag(locale), { day: 'numeric', month: 'long', year: 'numeric' }).format(at);
-  const digits = figureDigits(locale);
-  return `${digits(at.getDate())} ${t(MONTH_KEYS[at.getMonth()]!)} ${digits(at.getFullYear())}`;
+/** A date as a day of the year ("14 September 2026"): since when two accounts are connected, or when a request to stop ends. */
+export function formatDate(iso: string, locale: Locale): string {
+  return dateText(iso, locale, { day: 'numeric', month: 'long', year: 'numeric' }) || iso.slice(0, 10);
 }
 
 /** "30 minutes", or "1 minute". */
@@ -82,11 +60,7 @@ export function weekdayOf(day: string, locale: Locale, width: 'narrow' | 'short'
   const [y = 2000, m = 1, d = 1] = day.split('-').map(Number);
   const at = new Date(Date.UTC(y, m - 1, d, 12));
   const options: Intl.DateTimeFormatOptions = { weekday: width, timeZone: 'UTC' };
-  try {
-    return new Intl.DateTimeFormat(dateTag(locale), options).format(at);
-  } catch {
-    return new Intl.DateTimeFormat(undefined, options).format(at);
-  }
+  return dateText(at, locale, options);
 }
 
 /**

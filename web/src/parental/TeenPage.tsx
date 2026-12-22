@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import {
   ADULT_AGE,
   MIN_SIGNUP_AGE,
+  numberText,
   PARENTAL_BEDTIMES,
   PARENTAL_DAILY_LIMITS,
   PARENTAL_SWITCHES,
@@ -209,7 +210,7 @@ function TeenBody({ detail, teen, teenId, onStopped }: { detail: TeenDetail; tee
         <div className="parental-note parental-leaving" role="note">
           <ParentalIcon size={20} className="parental-note-icon" />
           <div className="parental-note-text">
-            <p>{t('parental.leave.asked', { name, date: calendarDay(t, detail.leaveEndsAt, locale) })}</p>
+            <p>{t('parental.leave.asked', { name, date: calendarDay(detail.leaveEndsAt, locale) })}</p>
             <Button variant="secondary" size="sm" onClick={() => setStopping(true)}>
               {t('parental.leave.letGo', { name })}
             </Button>
@@ -225,7 +226,7 @@ function TeenBody({ detail, teen, teenId, onStopped }: { detail: TeenDetail; tee
           <span className="parental-teen-handle" dir="ltr">
             @{detail.teen.username}
           </span>
-          <span className="parental-teen-since">{t('parental.since', { date: calendarDay(t, detail.since, locale) })}</span>
+          <span className="parental-teen-since">{t('parental.since', { date: calendarDay(detail.since, locale) })}</span>
         </span>
       </div>
 
@@ -277,7 +278,7 @@ function TeenBody({ detail, teen, teenId, onStopped }: { detail: TeenDetail; tee
           <SettingsRow
             title={t('parental.birth.title')}
             subtitle={detail.birthCorrectable ? undefined : canLoosen ? t('parental.birth.done') : t('parental.birth.firstOnly', { name: firstName })}
-            value={monthYear(t, detail.birthMonth, locale)}
+            value={monthYear(detail.birthMonth, locale)}
             onClick={detail.birthCorrectable ? () => setCorrecting(true) : undefined}
             opens={detail.birthCorrectable}
           />
@@ -357,7 +358,7 @@ function WeekCard({ week, streak, limit }: { week: TeenDay[]; streak: number; li
         <span className="parental-week-streak">
           <Fire size={28} level={fireLevel(streak)} />
           <span className="parental-week-days" aria-hidden="true">
-            <span className="parental-week-number">{new Intl.NumberFormat(locale).format(streak)}</span>
+            <span className="parental-week-number">{numberText(streak, locale)}</span>
             <span className="parental-week-unit">{streak === 1 ? t('daily.view.unitOne') : t('daily.view.unit')}</span>
           </span>
           <span className="sr-only">{t('learn.today.streak', { count: streak })}</span>
@@ -541,7 +542,7 @@ function BirthSheet({
             <select id="parental-birth-month" className="input" value={month} onChange={pick(setMonth)}>
               {Array.from({ length: 12 }, (_, i) => (
                 <option key={i} value={String(i + 1)}>
-                  {monthName(t, i + 1, locale)}
+                  {monthName(i + 1, locale)}
                 </option>
               ))}
             </select>

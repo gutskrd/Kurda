@@ -1,5 +1,6 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import {
+  numberText,
   PAPER_RULE,
   PAPER_TOP,
   PAPER_W,
@@ -25,7 +26,6 @@ import { useAuth } from '../auth/AuthProvider';
 import { Avatar } from '../components/Avatar';
 import { useNudge } from '../components/Button';
 import { PictureEditor } from '../images/PostPicture';
-import { wholeCount } from '../components/Count';
 import { useLocale, useT } from '../i18n/I18nProvider';
 import { CloseConfirm } from './CloseConfirm';
 import { ComposerDialog } from './ComposerDialog';
@@ -671,7 +671,7 @@ export function Composer({ onClose, onPosted, editing = null, startFiles, prompt
           {bodyLeft <= 0 && maxBody < POST_BODY_MAX_PLUS && !member && plusOfferAllowed(user) && (
             // As with pictures: a calm word at the limit, only to a known adult who may be offered Hevalo+.
             <p className="cmp-plus" data-testid="composer-plus-longer">
-              {t('composer.plusLonger', { max: wholeCount(POST_BODY_MAX_PLUS, locale) })}
+              {t('composer.plusLonger', { max: numberText(POST_BODY_MAX_PLUS, locale) })}
               {plusLink}
             </p>
           )}

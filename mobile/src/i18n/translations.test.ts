@@ -39,6 +39,14 @@ describe('translation catalogs', () => {
     }
   });
 
+  /** The numbers put into a line are in the language's own digits, so one written into it must be too; a name keeps its own. */
+  it('writes figures in the digits their language uses', () => {
+    for (const locale of ['ckb', 'fa'] as const) {
+      const latin = Object.entries(TRANSLATIONS[locale]).filter(([, value]) => /[0-9]/.test(value.replace(/\{\w+\}|Option\+\d|SM-\d|License \d\.\d/g, '')));
+      expect(latin.map(([key]) => key), locale).toEqual([]);
+    }
+  });
+
   it('has a display label for every locale', () => {
     for (const locale of LOCALES) expect(LOCALE_LABEL[locale]).toBeTruthy();
   });

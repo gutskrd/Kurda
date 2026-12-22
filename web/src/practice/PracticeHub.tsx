@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import type { PracticeHub as Hub, PracticeHubUnit } from '@kurda/shared';
+import { numberText } from '@kurda/shared';
 import { Button } from '../components/Button';
 import { AccuracyIcon, ArrowIcon, ChevronIcon, HeadphonesIcon, MicIcon, TextIcon, TrophyIcon } from '../components/icons';
 import { Sheet } from '../components/Sheet';
@@ -138,7 +139,7 @@ function KindItem({
   const t = useT();
   const locale = useLocale();
   const Icon = KIND_ICON[row.key];
-  const line = t(detail.key, detail.count === undefined ? undefined : { count: detail.count.toLocaleString(locale) });
+  const line = t(detail.key, detail.count === undefined ? undefined : { count: numberText(detail.count, locale) });
   const words = (
     <>
       <span className={`practice-badge hue-${KIND_HUES[row.key]}`} aria-hidden="true">
@@ -215,7 +216,7 @@ function UnitSheet({ open, units, onClose }: { open: boolean; units: PracticeHub
       <h2 className="practice-units-title">{t('practice.hub.unit')}</h2>
       <ul className="list">
         {units.map((unit) => {
-          const n = unit.number.toLocaleString(locale);
+          const n = numberText(unit.number, locale);
           return (
             <li key={unit.unitId} className="list-row">
               <Link to={practiceHref('unit', unit.unitId)} className={`list-row-main lp-tone-${unit.tone}`}>

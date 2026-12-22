@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react';
-import { HELPLINE_URL, PICTURE_REVIEW_NOTE_MAX, type PendingPicture, type PictureRejection } from '@kurda/shared';
+import { HELPLINE_URL, numberText, PICTURE_REVIEW_NOTE_MAX, type PendingPicture, type PictureRejection } from '@kurda/shared';
 import { useAuth } from '../auth/AuthProvider';
 import { Button } from '../components/Button';
 import { Sheet } from '../components/Sheet';
@@ -96,7 +96,7 @@ export function PictureRefusal({ rejection, className }: { rejection: PictureRej
             onChange={(e) => setNote(e.target.value)}
           />
           {used > PICTURE_REVIEW_NOTE_MAX * 0.9 && (
-            <p className="field-hint">{t('composer.charsLeft', { n: (PICTURE_REVIEW_NOTE_MAX - used).toLocaleString(locale) })}</p>
+            <p className="field-hint">{t('composer.charsLeft', { n: numberText(PICTURE_REVIEW_NOTE_MAX - used, locale) })}</p>
           )}
           {error && (
             <div className="msg msg-error" role="alert">

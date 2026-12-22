@@ -1,3 +1,4 @@
+import { numberFormat } from '@kurda/shared';
 import { rereadArtOverrides } from '../art/overrides';
 import { forgetAnswers } from '../lib/apiMemory';
 import { clearRecentSearches } from '../search/recentSearches';
@@ -46,7 +47,7 @@ export function sizeText(bytes: number, locale: string): string {
     unit += 1;
   }
   try {
-    return new Intl.NumberFormat(locale, { style: 'unit', unit: units[unit], maximumFractionDigits: value < 10 ? 1 : 0 }).format(value);
+    return numberFormat(locale, { style: 'unit', unit: units[unit], maximumFractionDigits: value < 10 ? 1 : 0 }).format(value);
   } catch {
     return `${value.toFixed(1)} ${['kB', 'MB', 'GB'][unit]}`;
   }

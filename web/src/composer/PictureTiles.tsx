@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react';
-import { POST_ALT_MAX, postTextLength, type PaperSticker, type PictureRejection, type PictureReviewState } from '@kurda/shared';
+import { numberText, POST_ALT_MAX, postTextLength, type PaperSticker, type PictureRejection, type PictureReviewState } from '@kurda/shared';
 import { BlockIcon, CheckIcon, ChevronIcon, CloseIcon, DrawIcon, ShieldIcon, StickerIcon } from '../components/icons';
 import { useLocale, useT } from '../i18n/I18nProvider';
 import { PictureStickers, usePictureRatio } from '../letters/Stickers';
@@ -345,7 +345,7 @@ export function PictureDetails({
       <p className="cmp-hint" id={`${altId}-hint`}>
         {t('composer.altHint')}
         {used > POST_ALT_MAX * 0.9 && (
-          <span className={used > POST_ALT_MAX ? ' cmp-over' : ''}> {t('composer.charsLeft', { n: (POST_ALT_MAX - used).toLocaleString(locale) })}</span>
+          <span className={used > POST_ALT_MAX ? ' cmp-over' : ''}> {t('composer.charsLeft', { n: numberText(POST_ALT_MAX - used, locale) })}</span>
         )}
       </p>
 

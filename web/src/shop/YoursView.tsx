@@ -1,4 +1,4 @@
-import { isWordTag, itemCategory, type ItemCategory } from '@kurda/shared';
+import { isWordTag, itemCategory, numberText, type ItemCategory } from '@kurda/shared';
 import { useLocale, useT } from '../i18n/I18nProvider';
 import { Button, LinkButton } from '../components/Button';
 import { EmptyState, ErrorState } from '../components/states';
@@ -112,8 +112,8 @@ function YourItem({ item }: { item: InventoryItem }): React.JSX.Element {
       </span>
       {item.quantity > 1 && (
         <span className="yours-item-count">
-          <span aria-hidden="true">{`×${item.quantity.toLocaleString(locale)}`}</span>
-          <span className="sr-only">{t('vault.item.have', { count: item.quantity.toLocaleString(locale) })}</span>
+          <span aria-hidden="true">{`×${numberText(item.quantity, locale)}`}</span>
+          <span className="sr-only">{t('vault.item.have', { count: numberText(item.quantity, locale) })}</span>
         </span>
       )}
     </li>

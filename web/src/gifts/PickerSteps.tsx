@@ -1,6 +1,6 @@
 /** The gift sheet's steps either side of the shelf: who in a group gets the gift, and the second look at a big one. */
 import { useEffect, useRef } from 'react';
-import { MAX_GIFT_RECIPIENTS, type GiftCatalogItem, type GiftConfirmDetails } from '@kurda/shared';
+import { MAX_GIFT_RECIPIENTS, numberText, type GiftCatalogItem, type GiftConfirmDetails } from '@kurda/shared';
 import type { ApiError } from '../lib/types';
 import { Button } from '../components/Button';
 import { HoldButton } from '../components/HoldButton';
@@ -111,7 +111,7 @@ export function BigGiftConfirm({
           <ZerValue zer={details.total} />
         </span>
         <span className="gift-big-confirm-zer">
-          <CoinIcon size={14} /> {t('gift.confirm.zer', { zer: details.total.toLocaleString(locale) })}
+          <CoinIcon size={14} /> {t('gift.confirm.zer', { zer: numberText(details.total, locale) })}
         </span>
       </p>
       <p className="muted gift-big-confirm-note">{t('gift.confirm.note')}</p>

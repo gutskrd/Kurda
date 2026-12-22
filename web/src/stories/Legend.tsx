@@ -6,6 +6,7 @@
 import { useEffect, useMemo, useState, type RefObject } from 'react';
 import {
   localeDir,
+  numberText,
   storyHeadingTitle,
   storyTextDirection,
   type AppLocale,
@@ -134,7 +135,7 @@ export function ChapterContents({
   const read = sections.map((_, i) => finished || furthest >= ends[i]!);
   const done = read.filter(Boolean).length;
   const intro = sections[0]!.paragraph > 0;
-  const number = (n: number): string => n.toLocaleString(locale);
+  const number = (n: number): string => numberText(n, locale);
   return (
     <nav className="story-contents" aria-labelledby="story-contents-title">
       <div className="story-contents-head">

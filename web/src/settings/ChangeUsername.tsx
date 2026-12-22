@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { checkUsername, usernameProblemWhileTyping, dateTag } from '@kurda/shared';
+import { checkUsername, dateText, usernameProblemWhileTyping } from '@kurda/shared';
 import { useAuth } from '../auth/AuthProvider';
 import { UsernameField } from '../auth/UsernameField';
 import { describeError } from '../lib/api';
@@ -77,7 +77,7 @@ export function ChangeUsername({ onChanged }: { onChanged?: (username: string) =
     void load();
   }, [load]);
 
-  const day = (iso: string): string => new Date(iso).toLocaleDateString(dateTag(locale), { dateStyle: 'long' });
+  const day = (iso: string): string => dateText(iso, locale, { dateStyle: 'long' });
 
   // The name the server would store: lowercase and trimmed, or a refusal from the rules.
   const checked = checkUsername(name);

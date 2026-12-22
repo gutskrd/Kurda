@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, type ReactNode } from 'react';
-import { ITEM_SORTS, type ItemCategory, type ItemSort } from '@kurda/shared';
+import { ITEM_SORTS, numberText, type ItemCategory, type ItemSort } from '@kurda/shared';
 import { useLocale, useT } from '../i18n/I18nProvider';
 import type { MessageKey } from '../i18n/en';
 import { SortIcon } from '../components/icons';
@@ -49,7 +49,7 @@ const panelId = (prefix: string): string => `${prefix}-panel`;
 /** A number as the reader's language writes it. */
 function useCountFormat(): (n: number) => string {
   const locale = useLocale();
-  return (n) => n.toLocaleString(locale);
+  return (n) => numberText(n, locale);
 }
 
 /**

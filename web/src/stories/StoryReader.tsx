@@ -3,6 +3,7 @@ import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } fro
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import {
   localeDir,
+  numberText,
   PAID_STORY_REPEATS_PER_DAY,
   STORY_ASSESSMENT,
   glossFor,
@@ -246,7 +247,7 @@ function ReadStory({ story, cover }: { story: StoryDetail; cover: React.Ref<HTML
             </span>
             {category && <span>{category}</span>}
             <span>{t('stories.minutes', { count: story.readingMinutes })}</span>
-            <span>{t('stories.overview.words', { count: story.wordCount.toLocaleString(locale) })}</span>
+            <span>{t('stories.overview.words', { count: numberText(story.wordCount, locale) })}</span>
             {narrated && (
               <span className="story-narrated">
                 <HeadphonesIcon size={14} />

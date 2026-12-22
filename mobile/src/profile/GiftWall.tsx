@@ -3,12 +3,14 @@ import { Image, StyleSheet, View, type LayoutChangeEvent } from 'react-native';
 import { Text } from '../theme/Text';
 import { SvgXml } from 'react-native-svg';
 import {
+  dateText,
   GIFT_WALL_SHOWCASE,
   GIFT_WALL_TOP_GIVERS,
   GIVER_SEALS,
   giftWallCount,
   giftWallOrder,
   giverSealSvg,
+  listText,
   plusGiftSvg,
   plusSealSvg,
   type CollectionPerson,
@@ -19,7 +21,7 @@ import {
 } from '@kurda/shared';
 import { assetUrl } from '../api/env';
 import { useI18n } from '../i18n/I18nContext';
-import { formatCompact, formatNumber, dateTag } from '../i18n/format';
+import { formatCompact, formatNumber } from '../i18n/format';
 import type { TranslationKey } from '../i18n/translations';
 import { useDirection } from '../reports/direction';
 import { Icon } from '../theme/Icon';
@@ -137,21 +139,12 @@ export function GiftWall({ items, receivedFrom, topGivers, giving, plus, onPerso
               </Pressable>
             ))}
           </View>
-          <Text style={[styles.text, dir.free, { color: colors.textPrimary }]}>{listOf(givers.map(nameOf), locale)}</Text>
+          <Text style={[styles.text, dir.free, { color: colors.textPrimary }]}>{listText(givers.map(nameOf), locale)}</Text>
         </Card>
       ) : null}
       {giving ? <SealCard giving={giving} givenTo={counted('givenTo', giving.givenTo, formatNumber(giving.givenTo, locale))} /> : null}
     </View>
   );
-}
-
-/** Names as the reader's language lists them ("Rojda, Azad and Berfîn"), or with commas where it cannot say. */
-function listOf(names: readonly string[], locale: string): string {
-  try {
-    return new Intl.ListFormat(locale, { type: 'conjunction' }).format(names);
-  } catch {
-    return names.join(', ');
-  }
 }
 
 /** A quiet card with its heading. */
@@ -316,7 +309,7 @@ function SealCard({ giving, givenTo }: { giving: GiftWallGiving; givenTo: string
 
 function dateOf(iso: string, locale: string): string {
   const d = new Date(iso);
-  return Number.isNaN(d.getTime()) ? '' : d.toLocaleDateString(dateTag(locale), { day: 'numeric', month: 'short', year: 'numeric' });
+  return Number.isNaN(d.getTime()) ? '' : dateText(d, locale, { day: 'numeric', month: 'short', year: 'numeric' });
 }
 
 const styles = StyleSheet.create({

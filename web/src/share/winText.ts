@@ -4,7 +4,19 @@
  * WinPage.tsx. The mark, address and layout come from the shared builders, so the phone sends the same message. Nothing
  * here knows the account: the message never says whose win it is, since some sharers are children.
  */
-import { shareMessage, winLine, winLinkUrl, wordGameResult, wordGameShareText, type AppLocale, type LeagueWin, type WinLink, type WordGameShare } from '@kurda/shared';
+import {
+  numberFormat,
+  numberText,
+  shareMessage,
+  winLine,
+  winLinkUrl,
+  wordGameResult,
+  wordGameShareText,
+  type AppLocale,
+  type LeagueWin,
+  type WinLink,
+  type WordGameShare,
+} from '@kurda/shared';
 import type { Translate } from '../i18n/I18nProvider';
 import type { WordleGame } from '../lib/types';
 
@@ -27,7 +39,7 @@ export function lessonShare(t: Translate, locale: AppLocale, title?: string | nu
 
 /** A streak milestone, with the count in the reader's own digits; offered only from a week on, so never a single day. */
 export function streakShare(t: Translate, locale: AppLocale, days: number): string {
-  const count = new Intl.NumberFormat(locale).format(days);
+  const count = numberText(days, locale);
   return shareMessage({ line: winLine(t('share.win.streak', { count }), 'streak'), link: linkTo({ kind: 'streak', days }, locale) });
 }
 
@@ -54,7 +66,7 @@ export function wordGameShare(t: Translate, locale: AppLocale, game: Pick<Wordle
     maxAttempts: game.guesses.length + game.remainingAttempts,
     practice: game.mode === 'practice',
   };
-  const n = new Intl.NumberFormat(locale);
+  const n = numberFormat(locale);
   const score = `${n.format(share.rows.length)}/${n.format(share.maxAttempts)}`;
   const hard = game.difficulty === 'hard';
   const line = !share.solved

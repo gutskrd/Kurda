@@ -4,6 +4,7 @@ import {
   applyItemFilter,
   isWordTag,
   itemCategory,
+  numberText,
   pickShopSection,
   shopItemDescription,
   shopSections,
@@ -340,7 +341,7 @@ export function Shop(): React.JSX.Element {
       setMsg({ kind: 'ok', text: t(boughtMessage(tile.sku, tile.category), { name: tile.name }) });
     } else if (withGems && res.error.code === 'INSUFFICIENT_FUNDS') {
       // Gems are never sold, so a shortfall says how many more and that lessons earn them.
-      setMsg({ kind: 'err', error: t('garden.shop.short', { count: Math.max(1, (tile.gewherPrice ?? 0) - (gems ?? 0)).toLocaleString(locale) }) });
+      setMsg({ kind: 'err', error: t('garden.shop.short', { count: numberText(Math.max(1, (tile.gewherPrice ?? 0) - (gems ?? 0)), locale) }) });
       wallet.reload();
     } else if (withGems && res.error.code === 'NOT_FOR_GEWHER') {
       setMsg({ kind: 'err', error: t('shop.notForGems', { name: tile.name }) });
@@ -409,8 +410,8 @@ export function Shop(): React.JSX.Element {
     <div className="page-header shop-header">
       <span className="eyebrow">{t('nav.profile')}</span>
       <TitleWithBalance title={<h1 className="page-title">{t('nav.shop')}</h1>}>
-        {zer !== null && <BalanceChip coin="zer" className="shop-zer" count={zer} words={t('shop.balance', { zer: zer.toLocaleString(locale) })} />}
-        {gems !== null && <BalanceChip coin="gems" className="shop-gems" count={gems} words={t('shop.gemBalance', { count: gems.toLocaleString(locale) })} />}
+        {zer !== null && <BalanceChip coin="zer" className="shop-zer" count={zer} words={t('shop.balance', { zer: numberText(zer, locale) })} />}
+        {gems !== null && <BalanceChip coin="gems" className="shop-gems" count={gems} words={t('shop.gemBalance', { count: numberText(gems, locale) })} />}
       </TitleWithBalance>
     </div>
   );
@@ -654,7 +655,7 @@ function GiftPicker({
         {t('shop.sendItem', { name: tile.name })}
       </h2>
       <p className="muted">
-        {t('shop.giftPaidByYou', { price: tile.price.toLocaleString(locale), currency: 'Zêr' })} <ZerValue zer={tile.price} />
+        {t('shop.giftPaidByYou', { price: numberText(tile.price, locale), currency: 'Zêr' })} <ZerValue zer={tile.price} />
       </p>
 
       {friends === null ? (

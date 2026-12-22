@@ -4,6 +4,7 @@
  * a phone that has the store's own price for the smallest pack passes it as the rate, so the value is in the reader's
  * store currency, and everyone else sees euros.
  */
+import { numberFormat } from './locale-text.js';
 
 /** A rate: `amountMinor` of `currency` (ISO 4217, counted in its minor units, such as cents) buys `zer` Zêr. */
 export interface ZerRate {
@@ -82,7 +83,7 @@ export function formatZerValue(zer: number, locale: string, rate: ZerRate = ZER_
   let text: string;
   try {
     const options = { style: 'currency', currency: value.currency, minimumFractionDigits: digits, maximumFractionDigits: digits } as const;
-    text = new Intl.NumberFormat(locale, options).format(amount);
+    text = numberFormat(locale, options).format(amount);
   } catch {
     text = `${amount.toFixed(digits)} ${value.currency}`;
   }

@@ -1,6 +1,16 @@
 import tseslint from 'typescript-eslint';
 import reactHooks from 'eslint-plugin-react-hooks';
 
+/** Numbers, dates and lists for a reader come from shared's locale-text, which writes Kurdish where the platform cannot. */
+const readersText = [
+  { selector: 'CallExpression[callee.property.name=/^toLocale(Date|Time)?String$/]', message: 'Use numberText or dateText from @kurda/shared.' },
+  {
+    // A fixed tag reads parts for the code, not for a reader.
+    selector: "NewExpression[callee.object.name='Intl'][callee.property.name=/^(NumberFormat|DateTimeFormat|ListFormat)$/][arguments.0][arguments.0.type!='Literal']",
+    message: 'Use numberFormat, dateText or listText from @kurda/shared.',
+  },
+];
+
 export default tseslint.config(
   {
     ignores: ['**/dist/**', '**/node_modules/**', '**/coverage/**'],
@@ -41,8 +51,14 @@ export default tseslint.config(
       'no-restricted-syntax': [
         'error',
         { selector: "MemberExpression[object.name='Animated'][property.name='Text']", message: 'Use AnimatedText from theme/Text.' },
+        ...readersText,
       ],
     },
+  },
+  {
+    files: ['web/src/**/*.{ts,tsx}', 'shared/src/**/*.ts'],
+    ignores: ['**/*.test.ts', '**/*.test.tsx', 'shared/src/locale-text.ts', 'shared/src/date-tag.ts'],
+    rules: { 'no-restricted-syntax': ['error', ...readersText] },
   },
   {
     // Config must stay the single source of environment truth.

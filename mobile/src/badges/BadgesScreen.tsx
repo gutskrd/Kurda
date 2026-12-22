@@ -4,7 +4,7 @@ import { ScrollView, StyleSheet, View, type LayoutChangeEvent } from 'react-nati
 import { Text } from '../theme/Text';
 import { Pressable } from '../theme/Pressable';
 import { PressableScale } from '../theme/MotionParts';
-import { SHOWCASE_SIZE, badgeColour, hasBadgeArt, nearestBadges, type BadgeView, type BadgesResponse } from '@kurda/shared';
+import { dateText, SHOWCASE_SIZE, badgeColour, hasBadgeArt, nearestBadges, type BadgeView, type BadgesResponse } from '@kurda/shared';
 import { useAuth } from '../auth/AuthContext';
 import { useIntents } from '../api/optimistic';
 import type { ApiError } from '../api/types';
@@ -20,7 +20,7 @@ import { useDirection } from '../reports/direction';
 import { display, sectionLabel } from '../theme/fonts';
 import { layout, radii, spacing, typography } from '../theme/tokens';
 import { useI18n } from '../i18n/I18nContext';
-import { formatNumber, dateTag } from '../i18n/format';
+import { formatNumber } from '../i18n/format';
 import { Note, Sheet } from '../stories/ui';
 import { BadgeMedal } from '../ranks/art';
 import { useFreshBadges } from './BadgeCelebrationHost';
@@ -583,7 +583,7 @@ export function ShowcaseChoices({ badges, keys, onChange }: { badges: readonly B
 function dateOf(iso: string | null | undefined, locale: string): string {
   if (!iso) return '';
   const d = new Date(iso);
-  return Number.isNaN(d.getTime()) ? '' : d.toLocaleDateString(dateTag(locale), { day: 'numeric', month: 'short', year: 'numeric' });
+  return Number.isNaN(d.getTime()) ? '' : dateText(d, locale, { day: 'numeric', month: 'short', year: 'numeric' });
 }
 
 const styles = StyleSheet.create({

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
-import { PATH_JUMP } from '@kurda/shared';
+import { numberText, PATH_JUMP } from '@kurda/shared';
 import { useAuth } from '../auth/AuthProvider';
 import { Button, LinkButton } from '../components/Button';
 import { useLocale, useT } from '../i18n/I18nProvider';
@@ -68,7 +68,7 @@ function JumpTestPage({ courseId, unitId }: { courseId: string; unitId: string }
         <h1 className="jump-end-title">{limit ? t('coursemap.jump.limitTitle') : empty ? t('coursemap.jump.emptyTitle') : t('coursemap.jump.startFailed')}</h1>
         <p className="jump-end-line">
           {limit
-            ? t('coursemap.jump.limit', { count: PATH_JUMP.triesPerDay.toLocaleString(locale) })
+            ? t('coursemap.jump.limit', { count: numberText(PATH_JUMP.triesPerDay, locale) })
             : empty
               ? t('coursemap.jump.empty')
               : describeError(error, t)}
@@ -94,7 +94,7 @@ function JumpTestPage({ courseId, unitId }: { courseId: string; unitId: string }
       kind="practice"
       paths={PRACTICE_PATHS}
       // The chapter the test opens, over each question.
-      title={t('coursemap.unit', { n: start.jump.unitNumber.toLocaleString(locale) })}
+      title={t('coursemap.unit', { n: numberText(start.jump.unitNumber, locale) })}
       exitTo={from}
       exitLabel={t('coursemap.jump.keepLearning')}
       onPractise={(ids) => navigate('/app/learn/review', { state: { exerciseIds: ids } })}

@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
+  numberText,
   plusGiftSvg,
   vaultCoinAt,
   vaultCoinsPlay,
@@ -70,7 +71,7 @@ export function SellSheet({
   const [said, setSaid] = useState<MessageKey | null>(null);
   const [sold, setSold] = useState<{ result: VaultSellResult; from: number; name: string; item: VaultItem } | null>(null);
   const key = useRef<string | null>(null);
-  const n = (v: number): string => v.toLocaleString(locale);
+  const n = (v: number): string => numberText(v, locale);
 
   const now = useTimeOf(item);
   const max = item ? vaultSellMax(item.lots, allowance, now) : 0;
@@ -218,7 +219,7 @@ function Sold({ sold, onDone }: { sold: { result: VaultSellResult; from: number;
   const purse = useRef<HTMLSpanElement>(null);
   const coins = useRef<(HTMLSpanElement | null)[]>([]);
   const foot = useRef<HTMLDivElement>(null);
-  const n = (v: number): string => v.toLocaleString(locale);
+  const n = (v: number): string => numberText(v, locale);
 
   useLayoutEffect(() => {
     if (!moving) return;

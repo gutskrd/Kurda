@@ -2,6 +2,7 @@
  * Counts shown where room is short (a profile's figures, a tile's views, a purse): 999 as it is, 5000 as "5K", 12 345
  * as "12.3K", 128 450 as "128K", 1 240 000 as "1.2M", in the reader's language. Screen readers are given the whole number.
  */
+import { numberFormat, numberText } from './locale-text.js';
 
 /** Languages whose short form leaves thousands whole, and the word they shorten "thousand" to in its place. */
 const THOUSANDS: Readonly<Record<string, string>> = { de: 'Tsd.' };
@@ -32,7 +33,7 @@ export function compactCount(value: number, locale: string, cut: CompactCut = 'd
   const lang = locale.split('-')[0] ?? '';
   try {
     if (LETTERED.has(lang)) return `${fixed(lead, decimals, locale)}${LETTERS[exp]}`;
-    const short = new Intl.NumberFormat(locale, { notation: 'compact', maximumFractionDigits: decimals }).format(lead * unit);
+    const short = numberFormat(locale, { notation: 'compact', maximumFractionDigits: decimals }).format(lead * unit);
     const word = THOUSANDS[lang];
     // German keeps 5000 and 12.345 whole in its short form; those are written with "Tsd." as German readers expect.
     if (word && exp === 1 && !/\p{L}/u.test(short)) return `${fixed(lead, decimals, locale)}\u00a0${word}`;
@@ -59,12 +60,12 @@ function scaleOf(size: number, step: (x: number) => number): { exp: number; deci
 }
 
 function fixed(value: number, decimals: number, locale: string): string {
-  return new Intl.NumberFormat(locale, { maximumFractionDigits: decimals }).format(value);
+  return numberText(value, locale, { maximumFractionDigits: decimals });
 }
 
 function plain(n: number, locale: string): string {
   try {
-    return new Intl.NumberFormat(locale).format(n);
+    return numberText(n, locale);
   } catch {
     return String(n);
   }

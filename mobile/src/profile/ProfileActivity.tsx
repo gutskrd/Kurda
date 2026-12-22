@@ -3,7 +3,7 @@ import { Animated, Image, StyleSheet, View, type NativeScrollEvent, type NativeS
 import { Text } from '../theme/Text';
 import { useNavigation } from '@react-navigation/native';
 import { LinearGradient } from 'expo-linear-gradient';
-import { gameEmblemNamed, paperColors } from '@kurda/shared';
+import { dateText, gameEmblemNamed, paperColors } from '@kurda/shared';
 import { useAuth } from '../auth/AuthContext';
 import { useReducedMotion } from '../a11y/useReducedMotion';
 import { onPostDeleted, samePost, useDeleting } from '../composer/postDeleted';
@@ -14,7 +14,7 @@ import { PictureStickerLayer, aspectOf } from '../letters/StickerArt';
 import { stickersOn } from '../letters/stickerKit';
 import { GameArt } from '../games/GameArt';
 import { useI18n } from '../i18n/I18nContext';
-import { formatCompact, dateTag } from '../i18n/format';
+import { formatCompact } from '../i18n/format';
 import type { RootNavigation } from '../navigation/rootStack';
 import { useDirection } from '../reports/direction';
 import { timing } from '../theme/animate';
@@ -441,7 +441,7 @@ function when(iso: string, locale: string): string {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return '';
   const sameYear = d.getFullYear() === new Date().getFullYear();
-  return d.toLocaleDateString(dateTag(locale), { day: 'numeric', month: 'short', ...(sameYear ? {} : { year: 'numeric' }) });
+  return dateText(d, locale, { day: 'numeric', month: 'short', ...(sameYear ? {} : { year: 'numeric' }) });
 }
 
 const styles = StyleSheet.create({

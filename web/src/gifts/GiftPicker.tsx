@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   MAX_GIFT_RECIPIENTS,
+  numberText,
   PLUS_GIFTS,
   PLUS_ON_SALE,
   ZER_ON_SALE,
@@ -135,7 +136,7 @@ function PickerFlow({
   }, [only]);
 
   const nameOf = useMemo(() => new Map((people ?? []).map((p) => [p.userId, p.name])), [people]);
-  const fmt = useCallback((n: number): string => n.toLocaleString(locale), [locale]);
+  const fmt = useCallback((n: number): string => numberText(n, locale), [locale]);
 
   const loadShelf = useCallback(async () => {
     setShelf(null);

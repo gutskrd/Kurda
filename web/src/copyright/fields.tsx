@@ -1,5 +1,6 @@
 import { useCallback, useMemo, useRef, useState } from 'react';
 import type { CopyrightField, CopyrightProblem } from '@kurda/shared';
+import { numberText } from '@kurda/shared';
 import { useLocale, useT } from '../i18n/I18nProvider';
 import type { MessageKey } from '../i18n/en';
 
@@ -25,7 +26,7 @@ export function useProblemText(): (problem: CopyrightProblem | undefined) => str
     (problem) => {
       if (!problem) return null;
       if (problem.field === 'role') return t('copyright.problem.role');
-      return t(PROBLEM_COPY[problem.code], { max: (problem.max ?? 0).toLocaleString(locale) });
+      return t(PROBLEM_COPY[problem.code], { max: numberText(problem.max ?? 0, locale) });
     },
     [t, locale],
   );

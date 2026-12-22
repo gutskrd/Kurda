@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef, type CSSProperties } from 'react';
 import type { PlayGame } from '@kurda/shared';
+import { listText } from '@kurda/shared';
 import { Avatar } from '../components/Avatar';
 import { UsersIcon } from '../components/icons';
 import { useLocale, useT } from '../i18n/I18nProvider';
@@ -129,7 +130,7 @@ export function AdmitTray({
 export function TicketsSent({ game, people, group }: { game: PlayGame; people: readonly Admit[]; group?: string | null }): React.JSX.Element {
   const t = useT();
   const locale = useLocale();
-  const names = new Intl.ListFormat(locale, { type: 'conjunction' }).format(people.map((p) => p.name));
+  const names = listText(people.map((p) => p.name), locale);
   const title = group
     ? t('play.ticket.posted', { name: group })
     : people.length === 1

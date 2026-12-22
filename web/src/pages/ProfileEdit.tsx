@@ -25,6 +25,9 @@ import { HeldBanner } from '../reports/HeldNotice';
 import { SettingsRow } from '../settings/SettingsList';
 import { settingsPath } from '../settings/catalogue';
 
+/** The longest text about yourself the server takes. */
+const BIO_MAX = 1000;
+
 /** Who can open a profile, in the words Settings says it in. */
 const VISIBILITY_LABEL: Record<MeProfile['profileVisibility'], MessageKey> = {
   everyone: 'settings.visibility.everyone',
@@ -182,8 +185,8 @@ function ProfileDetailsForm({ me, onSaved }: { me: MeProfile; onSaved: () => voi
       </div>
       <div className="field">
         <label className="field-label" htmlFor="bio">{t('edit.bio')}</label>
-        <textarea id="bio" className="input" style={{ height: 96, padding: '10px 14px', resize: 'vertical' }} value={bio} maxLength={1000} onChange={(e) => setBio(e.target.value)} placeholder={t('edit.bioPlaceholder')} aria-describedby="bio-hint" />
-        <span className="field-hint" id="bio-hint">{t('edit.bioHint')} {digits(bio.length)}/1000</span>
+        <textarea id="bio" className="input" style={{ height: 96, padding: '10px 14px', resize: 'vertical' }} value={bio} maxLength={BIO_MAX} onChange={(e) => setBio(e.target.value)} placeholder={t('edit.bioPlaceholder')} aria-describedby="bio-hint" />
+        <span className="field-hint" id="bio-hint">{t('edit.bioHint')} {digits(bio.length)}/{digits(BIO_MAX)}</span>
       </div>
       <div className="field">
         <label className="field-label" htmlFor="country">{t('edit.country')}</label>

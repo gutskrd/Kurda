@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { BURST, STREAK_WIN_BACK_SESSIONS, fireLevel, fireSizeToFit, type StreakRepairOffer, dateTag } from '@kurda/shared';
+import { BURST, dateText, numberText, STREAK_WIN_BACK_SESSIONS, fireLevel, fireSizeToFit, type StreakRepairOffer } from '@kurda/shared';
 import { useAuth } from '../auth/AuthProvider';
 import { plusOfferAllowed } from '../gifts/nudges';
 import { Button } from '../components/Button';
@@ -16,11 +16,7 @@ function lastDay(until: string, locale: string): string {
   const ends = Date.parse(until);
   if (Number.isNaN(ends)) return '';
   const options: Intl.DateTimeFormatOptions = { weekday: 'long', day: 'numeric', month: 'long' };
-  try {
-    return new Intl.DateTimeFormat(dateTag(locale), options).format(new Date(ends - 60_000));
-  } catch {
-    return new Intl.DateTimeFormat(undefined, options).format(new Date(ends - 60_000));
-  }
+  return dateText(ends - 60_000, locale, options);
 }
 
 /** Refusals meaning this streak can no longer be restored at all. */
@@ -46,7 +42,7 @@ export function RepairOffer({ offer, onRestored }: { offer: StreakRepairOffer; o
   const t = useT();
   const locale = useLocale();
   const { client, user } = useAuth();
-  const number = (n: number): string => new Intl.NumberFormat(locale).format(n);
+  const number = (n: number): string => numberText(n, locale);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const [gone, setGone] = useState(false);
@@ -139,7 +135,7 @@ export function Restored({ streak, wonBack = false }: { streak: StreakSummary; w
       </CelebrationArt>
       <div className="celebrate-details">
         <h2 className="daily-restored-title" tabIndex={-1} ref={heading}>
-          {t('streak.repair.restoredTitle', { count: new Intl.NumberFormat(locale).format(streak.current) })}
+          {t('streak.repair.restoredTitle', { count: numberText(streak.current, locale) })}
         </h2>
         <p className="streak-repair-text">{t(wonBack ? 'streak.repair.wonBackBody' : 'streak.repair.restoredBody')}</p>
       </div>

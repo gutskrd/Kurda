@@ -1,12 +1,14 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
+  dateText,
   GIFT_WALL_SHOWCASE,
   GIFT_WALL_TOP_GIVERS,
   GIVER_SEALS,
   giftWallCount,
   giftWallOrder,
   giverSealSvg,
+  listText,
   plusGiftSvg,
   plusSealSvg,
   type CollectionPerson,
@@ -14,7 +16,6 @@ import {
   type GiftWallItem,
   type GiftWallPlus,
   type GiverSealLevel,
-  dateTag,
 } from '@kurda/shared';
 import { useLocale, useT, type Translate } from '../i18n/I18nProvider';
 import type { MessageKey } from '../i18n/en';
@@ -212,7 +213,7 @@ function GiversOf({ gift, onPerson }: { gift: GiftWallItem; onPerson?: (person: 
               <span className="gwall-person-name" dir="auto">
                 {fromLine(t, p.person)}
               </span>
-              <span className="gwall-muted">{new Date(p.at).toLocaleDateString(dateTag(locale), { dateStyle: 'medium' })}</span>
+              <span className="gwall-muted">{dateText(p.at, locale, { dateStyle: 'medium' })}</span>
             </>
           );
           const person = p.person;
@@ -242,14 +243,7 @@ function GiversOf({ gift, onPerson }: { gift: GiftWallItem; onPerson?: (person: 
 function TopGivers({ people, onPerson }: { people: readonly CollectionPerson[]; onPerson?: (person: CollectionPerson) => void }): React.JSX.Element {
   const t = useT();
   const locale = useLocale();
-  const names = useMemo(() => {
-    const list = people.map(nameOf);
-    try {
-      return new Intl.ListFormat(locale, { type: 'conjunction' }).format(list);
-    } catch {
-      return list.join(', ');
-    }
-  }, [people, locale]);
+  const names = useMemo(() => listText(people.map(nameOf), locale), [people, locale]);
   return (
     <section className="gwall-card" aria-labelledby="gwall-givers">
       <h3 id="gwall-givers" className="gwall-card-head">

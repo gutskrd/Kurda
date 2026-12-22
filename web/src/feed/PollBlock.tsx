@@ -5,7 +5,7 @@
  * memory (lib/apiMemory.ts), so the wall and the post's page agree after a vote.
  */
 import { useEffect, useRef, useState } from 'react';
-import { pollLeaders, pollPercents, pollResultsShown, pollTimeLeft, type PostPollView } from '@kurda/shared';
+import { numberFormat, pollLeaders, pollPercents, pollResultsShown, pollTimeLeft, type PostPollView } from '@kurda/shared';
 import { useAuth } from '../auth/AuthProvider';
 import { CountWords, useCountForms } from '../components/Count';
 import { CheckIcon } from '../components/icons';
@@ -125,7 +125,7 @@ export function PollBlock({
   const leaders = known ? pollLeaders(votes) : [];
   const percent = (n: number): string => {
     try {
-      return new Intl.NumberFormat(locale, { style: 'percent' }).format(n / 100);
+      return numberFormat(locale, { style: 'percent' }).format(n / 100);
     } catch {
       return digits(`${n}%`);
     }

@@ -163,7 +163,7 @@ export function SharePostSheet({ item, onClose }: { item: FeedItem; onClose: () 
                         <Text style={[styles.sentText, { color: colors.textSecondary }]}>{t('chat.receipt.sent')}</Text>
                       </View>
                     ) : (
-                      <Icon name="send" size={18} color={colors.textSecondary} style={dir.flip} />
+                      <Icon name="send" size={18} color={colors.textSecondary} />
                     )}
                   </PressableScale>
                 );

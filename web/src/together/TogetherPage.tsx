@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   CIRCLE_MAX,
   CIRCLES_EACH,
+  numberText,
   TOGETHER_GEWHER,
   type Cheer,
   type FriendMilestone,
@@ -38,7 +39,7 @@ export function TogetherPage(): React.JSX.Element {
   const t = useT();
   const locale = useLocale();
   const { client } = useAuth();
-  const number = useCallback((n: number) => new Intl.NumberFormat(locale).format(n), [locale]);
+  const number = useCallback((n: number) => numberText(n, locale), [locale]);
   const { data, error, loading, reload } = useApiGet<TogetherView>('/me/together', { fresh: true });
   const [view, setView] = useState<TogetherView | null>(null);
   const [busy, setBusy] = useState<string | null>(null);

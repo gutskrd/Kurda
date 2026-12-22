@@ -1,5 +1,5 @@
 /** The gift sheet's shelves once read: Hevalo+, the box's bouquets, the bag, then the gifts by shelf, cheapest first. */
-import { giftLockFor, giftMeaning, giftShelves, type BagEntry, type GiftCatalogItem, type GiftGroup, type PlusGift } from '@kurda/shared';
+import { giftLockFor, giftMeaning, giftShelves, numberText, type BagEntry, type GiftCatalogItem, type GiftGroup, type PlusGift } from '@kurda/shared';
 import { useI18n, useT } from '../i18n/I18nProvider';
 import type { MessageKey } from '../i18n/en';
 import { PLUS_HOLD, plusFits, plusItem, type Choice, type Shelf } from './picker';
@@ -45,7 +45,7 @@ export function PickerShelves({
 }): React.JSX.Element {
   const t = useT();
   const { locale } = useI18n();
-  const fmt = (n: number): string => n.toLocaleString(locale);
+  const fmt = (n: number): string => numberText(n, locale);
   const items = shelf.items;
   // The bag's gifts that can be given here, in the order the shelf has them.
   const bag = (shelf.bag ?? []).filter((b) => b.count > 0 && items.some((i) => i.sku === b.sku));

@@ -5,26 +5,23 @@ import {
   breakDayOpen,
   breakLength,
   breakMonths,
-  figureDigits,
-  localeDir,
+  dateText,
   monthWeeks,
+  numberText,
   shiftMonth,
   tapBreakDay,
   weekdayName,
   type BreakPick,
   type BreakRefusal,
   type StreakHolds,
-  dateTag,
 } from '@kurda/shared';
 import { useAuth } from '../auth/AuthProvider';
-import { MONTH_KEY } from '../auth/BirthMonthFields';
 import { Button } from '../components/Button';
 import { ChevronIcon, MoonIcon } from '../components/icons';
-import { useLocale, useT, type Translate } from '../i18n/I18nProvider';
+import { useLocale, useT } from '../i18n/I18nProvider';
 import type { MessageKey } from '../i18n/en';
 import { describeError } from '../lib/api';
 import { haptic } from '../lib/haptics';
-import { namesDates } from '../parental/api';
 
 /**
  * The weekly rest day and planned breaks (shared streak-holds): a row in the day sheet saying what is set, and the step it
@@ -32,24 +29,14 @@ import { namesDates } from '../parental/api';
  * change answers with what the sheet then shows.
  */
 
-/**
- * A calendar day ('YYYY-MM-DD') said in full in the reader's language, or briefly with `short`. Where the browser has no
- * dates for the language (Kurdish, often) the app's own day and month names stand in.
- */
-function dayWords(t: Translate, date: string, locale: string, short = false): string {
-  const at = new Date(`${date}T00:00:00Z`);
-  if (namesDates(locale)) {
-    const options: Intl.DateTimeFormatOptions = short ? { day: 'numeric', month: 'short', timeZone: 'UTC' } : { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' };
-    return new Intl.DateTimeFormat(dateTag(locale), options).format(at);
-  }
-  const day = `${figureDigits(locale)(at.getUTCDate())} ${t(MONTH_KEY[at.getUTCMonth()]!)}`;
-  return short ? day : `${weekdayName(at.getUTCDay(), locale)}${localeDir(locale) === 'rtl' ? '،' : ','} ${day}`;
+/** A calendar day ('YYYY-MM-DD') said in full in the reader's language, or briefly with `short`. */
+function dayWords(date: string, locale: string, short = false): string {
+  return dateText(`${date}T00:00:00Z`, locale, { day: 'numeric', timeZone: 'UTC', ...(short ? { month: 'short' } : { weekday: 'long', month: 'long' }) });
 }
 
 /** A calendar month ('YYYY-MM') with its year, as the calendar heads it. */
-function monthWords(t: Translate, month: string, locale: string): string {
-  if (namesDates(locale)) return new Intl.DateTimeFormat(dateTag(locale), { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${month}-01T00:00:00Z`));
-  return `${t(MONTH_KEY[Number(month.slice(5)) - 1]!)} ${figureDigits(locale)(month.slice(0, 4))}`;
+function monthWords(month: string, locale: string): string {
+  return dateText(`${month}-01T00:00:00Z`, locale, { month: 'long', year: 'numeric', timeZone: 'UTC' });
 }
 
 const REFUSED: Record<BreakRefusal, MessageKey> = {
@@ -67,10 +54,10 @@ export function RestRow({ holds, today, onOpen }: { holds: StreakHolds; today: s
   const locale = useLocale();
   const note = holds.break
     ? holds.break.from <= today
-      ? t('daily.rest.rowBreak', { date: dayWords(t, holds.break.until, locale, true) })
-      : t('daily.rest.rowPlanned', { date: dayWords(t, holds.break.from, locale, true) })
+      ? t('daily.rest.rowBreak', { date: dayWords(holds.break.until, locale, true) })
+      : t('daily.rest.rowPlanned', { date: dayWords(holds.break.from, locale, true) })
     : holds.nextRest
-      ? t('daily.rest.rowNext', { date: dayWords(t, holds.nextRest, locale) })
+      ? t('daily.rest.rowNext', { date: dayWords(holds.nextRest, locale) })
       : t('daily.rest.rowNone');
   return (
     <button type="button" className="daily-row" onClick={onOpen}>
@@ -175,7 +162,7 @@ function RestDayPicker({
       </div>
       {holds.nextRest && (
         <p className="rest-note">
-          {t('daily.rest.next', { date: dayWords(t, holds.nextRest, locale) })}
+          {t('daily.rest.next', { date: dayWords(holds.nextRest, locale) })}
           {waits && <> {t('daily.rest.waits')}</>}
         </p>
       )}
@@ -211,7 +198,7 @@ function BreakPlanner({
   const [pick, setPick] = useState<BreakPick>({ from: null, until: null });
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
-  const number = (n: number): string => new Intl.NumberFormat(locale).format(n);
+  const number = (n: number): string => numberText(n, locale);
   const left = holds.breakDaysLeft;
   const pause = holds.break;
 
@@ -241,8 +228,8 @@ function BreakPlanner({
         </h3>
         <p className="rest-break-now">
           {under
-            ? t('daily.rest.on', { date: dayWords(t, pause.until, locale) })
-            : t('daily.rest.planned', { from: dayWords(t, pause.from, locale), until: dayWords(t, pause.until, locale) })}
+            ? t('daily.rest.on', { date: dayWords(pause.until, locale) })
+            : t('daily.rest.planned', { from: dayWords(pause.from, locale), until: dayWords(pause.until, locale) })}
         </p>
         <Button variant="secondary" onClick={() => void send(() => client.delete<{ holds: StreakHolds }>('/me/streak/break'))} busy={busy}>
           {under ? t('daily.rest.end') : t('daily.rest.cancel')}
@@ -256,18 +243,18 @@ function BreakPlanner({
     );
   }
 
-  const monthName = monthWords(t, month, locale);
+  const monthName = monthWords(month, locale);
   const prompt =
     pick.from === null
       ? t('daily.rest.pickFirst')
       : pick.until === null
         ? t('daily.rest.pickLast')
         : breakLength(pick.from, pick.until) === 1
-          ? t('daily.rest.pickedOne', { from: dayWords(t, pick.from, locale, true) })
+          ? t('daily.rest.pickedOne', { from: dayWords(pick.from, locale, true) })
           : t('daily.rest.picked', {
               count: number(breakLength(pick.from, pick.until)),
-              from: dayWords(t, pick.from, locale, true),
-              until: dayWords(t, pick.until, locale, true),
+              from: dayWords(pick.from, locale, true),
+              until: dayWords(pick.until, locale, true),
             });
   const inPick = (date: string): 'start' | 'end' | 'inside' | null => {
     if (pick.from === null) return null;
@@ -336,12 +323,12 @@ function BreakPlanner({
                         <button
                           type="button"
                           className={`rest-cal-day${inPick(date) ? ` is-${inPick(date)}` : ''}${date === today ? ' is-today' : ''}`}
-                          aria-label={dayWords(t, date, locale)}
+                          aria-label={dayWords(date, locale)}
                           aria-pressed={inPick(date) !== null}
                           disabled={busy || !breakDayOpen(pick, date, today, left)}
                           onClick={() => setPick(tapBreakDay(pick, date, today, left))}
                         >
-                          {new Intl.NumberFormat(locale, { useGrouping: false }).format(Number(date.slice(8)))}
+                          {numberText(Number(date.slice(8)), locale, { useGrouping: false })}
                         </button>
                       </td>
                     ),

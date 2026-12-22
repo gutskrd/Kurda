@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import {
+  numberText,
   PATH_GEOMETRY,
   PATH_START_WORDS,
   TOPIC_STARS,
@@ -502,7 +503,7 @@ export function CoursePath({
                                         } as React.CSSProperties)
                                       : undefined
                                   }
-                                  aria-label={jumpHere ? t('coursemap.jump.label', { n: unit.number.toLocaleString(locale) }) : stopLabel(stop, unit)}
+                                  aria-label={jumpHere ? t('coursemap.jump.label', { n: numberText(unit.number, locale) }) : stopLabel(stop, unit)}
                                   aria-haspopup={jumpHere ? 'dialog' : undefined}
                                   aria-expanded={jumpHere ? undefined : isOpen}
                                   aria-controls={isOpen ? popId : undefined}
@@ -517,7 +518,7 @@ export function CoursePath({
                                       <>
                                         <MilestoneArt won={won && !(wonNow && step! < STEP.open)} dark={dark} near={near} />
                                         <span className={`lp-milestone-num${won && !(wonNow && step! < STEP.open) ? ' is-won' : ''}`} aria-hidden="true">
-                                          {new Intl.NumberFormat(locale).format(unit.number)}
+                                          {numberText(unit.number, locale)}
                                         </span>
                                       </>
                                     ) : (

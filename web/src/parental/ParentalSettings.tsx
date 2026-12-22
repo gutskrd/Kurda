@@ -187,7 +187,7 @@ function TeenSide({ overview, reload }: { overview: ParentalOverview; reload: ()
   const leaveOf = (p: ParentLink): string | null => (p.userId in shownLeave ? shownLeave[p.userId]! : (p.leaveEndsAt ?? null));
   const showLeave = (parentId: string, endsAt: string | null): void => setShownLeave((was) => ({ ...was, [parentId]: endsAt }));
   const staying = parents.filter((p) => !leaveOf(p));
-  const day = (iso: string): string => calendarDay(t, iso, locale);
+  const day = (iso: string): string => calendarDay(iso, locale);
 
   function stay(p: ParentLink): void {
     const was = leaveOf(p);
@@ -330,7 +330,7 @@ function LeaveSheet({
             onChange={setChosen}
           />
         )}
-        {who && <p className="report-intro">{t('parental.leave.body', { name: personName(who), date: calendarDay(t, endsAt, locale) })}</p>}
+        {who && <p className="report-intro">{t('parental.leave.body', { name: personName(who), date: calendarDay(endsAt, locale) })}</p>}
         {error && (
           <div className="msg msg-error" role="alert">
             {error}
@@ -380,7 +380,7 @@ function ParentSide({ overview }: { overview: ParentalOverview }): React.JSX.Ele
               subtitle={
                 leaveEndsAt ? (
                   <>
-                    {t('parental.leavingOn', { date: calendarDay(t, leaveEndsAt, locale) })}
+                    {t('parental.leavingOn', { date: calendarDay(leaveEndsAt, locale) })}
                     <br />
                     {learnt}
                   </>

@@ -1,6 +1,5 @@
-import { compactCount, type MessageReaction, type MessageReactionCount } from '@kurda/shared';
+import { compactCount, numberText, type MessageReaction, type MessageReactionCount } from '@kurda/shared';
 import { useLocale, useT } from '../i18n/I18nProvider';
-import { formatNumber } from '../words/parts';
 
 /**
  * The reactions under a chat message: one chip per emoji with how many put it there, the reader's own lit. Tapping a
@@ -22,7 +21,7 @@ export function ReactionChips({
   return (
     <div className={`reaction-chips${mine ? ' mine' : ''}`} role="group" aria-label={t('chat.reactions.label')}>
       {reactions.map((r) => {
-        const count = formatNumber(r.count, locale);
+        const count = numberText(r.count, locale);
         const face = (
           <>
             <span className="reaction-chip-emoji" aria-hidden="true">
