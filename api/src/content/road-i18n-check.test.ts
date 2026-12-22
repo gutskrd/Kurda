@@ -5,7 +5,7 @@
 import { describe, expect, it } from 'vitest';
 import { formatProblem } from './road-check.js';
 import { parseLessonCatalogue } from './lesson-i18n.js';
-import { checkRoadCatalogue, checkRoadCatalogues, grammarExamples, isKurdishExample } from './road-i18n-check.js';
+import { checkRoadCatalogue, checkRoadCatalogues, grammarExamples, isKurdishExample, sharedMeanings } from './road-i18n-check.js';
 
 describe('the road’s catalogues', () => {
   it('each translate every learner-facing text, answer and word form, with no choice doubled and no example lost', () => {
@@ -131,5 +131,19 @@ describe('a tip told by the characters', () => {
       `${at}the tip’s translation changes who says a card or the Kurdish under it`,
     ]);
     expect(checkTip('Hevalo sagt: **Ez sêv==ê== dixwim.** **Hevalo:** **Xezo:**')).toEqual([`${at}the tip’s translation is no longer the characters’ cards`]);
+  });
+});
+
+describe('sharedMeanings', () => {
+  const withPairs = (pairs: Array<{ left: string; right: string }>): Map<number, unknown> =>
+    new Map([[3, { units: [{ skills: [{ lessons: [{ key: 'u03s1l1', exercises: [{ position: 2, type: 'match_pairs', payload: { pairs } }] }] }] }] }]]);
+
+  it('names one meaning given to two Kurdish words, which every other language would show wrong for one of them', () => {
+    const found = sharedMeanings(withPairs([{ left: 'kanî', right: 'spring' }, { left: 'bihar', right: 'spring' }]));
+    expect(found.map(formatProblem)).toEqual(['u03s1l1 #2 payload.pairs[1].right: “spring” is the meaning of both “kanî” and “bihar”: say each apart']);
+  });
+
+  it('lets synonyms share a meaning, and a word come back', () => {
+    expect(sharedMeanings(withPairs([{ left: 'evîn', right: 'love' }, { left: 'hezkirin', right: 'love' }, { left: 'Sêv', right: 'apple' }, { left: 'sêv', right: 'apple' }]))).toEqual([]);
   });
 });

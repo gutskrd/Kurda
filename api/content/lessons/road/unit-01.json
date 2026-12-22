@@ -535,11 +535,11 @@
                     "new": [
                       {
                         "ku": "tu",
-                        "en": "you"
+                        "en": "you (one person)"
                       },
                       {
                         "ku": "î / yî",
-                        "en": "are"
+                        "en": "are (with tu)"
                       }
                     ]
                   }
@@ -2208,7 +2208,7 @@
                     "new": [
                       {
                         "ku": "te",
-                        "en": "your; you"
+                        "en": "your; you (one person)"
                       }
                     ]
                   }
