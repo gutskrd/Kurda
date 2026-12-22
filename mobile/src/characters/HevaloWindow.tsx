@@ -22,7 +22,7 @@ export interface WindowSpeech {
 /**
  * Hevalo putting his head in at a village-room window (shared `windowArt`), with sky and mountains behind him. As
  * the window appears he rises in over the sill on a spring, growing slightly as he nears and his shadow arriving
- * with him, all on one value; under Reduce Motion he is just there. He blinks, glances, follows a finger, and
+ * with him, all on one value; under Reduce Motion he is just there. He blinks, glances, and
  * cheers or tilts his head at a `reaction`.
  *
  * Given `speech` and a line's `text`, he lip-syncs to the speech's clock (auth/guide/speech.ts), with no

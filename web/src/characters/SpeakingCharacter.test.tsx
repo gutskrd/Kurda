@@ -312,17 +312,14 @@ describe('SpeakingCharacter', () => {
     expect([...root.querySelectorAll('[data-eyes]')].filter((g) => !g.hasAttribute('visibility'))).toHaveLength(1);
   });
 
-  it('looks where the pointer is', () => {
+  it('keeps its eyes still wherever the pointer or a finger goes', () => {
     const { root } = face(new FakeMedia(), { speaker: 'hevalo', voice: { speaker: 'hevalo' } });
     root.getBoundingClientRect = () => ({ left: 100, top: 100, width: 100, height: 100, right: 200, bottom: 200, x: 100, y: 100, toJSON: () => ({}) });
     act(() => {
       window.dispatchEvent(Object.assign(new Event('pointermove'), { clientX: 900, clientY: 150, pointerType: 'mouse' }));
+      for (const kind of ['touchstart', 'touchmove']) window.dispatchEvent(Object.assign(new Event(kind), { touches: [{ clientX: 900, clientY: 150 }] }));
     });
-    const left = root.querySelector<SVGGElement>('[data-pupil="left"]')!;
-    const moved = /translate\((-?[\d.]+)px, (-?[\d.]+)px\)/.exec(left.style.transform);
-    expect(moved).not.toBeNull();
-    // Far off to the right, so the pupil moves right.
-    expect(Number(moved![1])).toBeGreaterThan(0);
+    for (const side of ['left', 'right']) expect(root.querySelector<SVGGElement>(`[data-pupil="${side}"]`)!.style.transform, side).toBe('');
   });
 
   it('beams at a right answer, eyes smiling and mouth open, even for a reader who asked for less motion', async () => {
@@ -333,7 +330,7 @@ describe('SpeakingCharacter', () => {
     expect(mouth(root)).toBe('a');
   });
 
-  it('rests where there is nothing to do yet: eyes shut, head dipped, z’s beside it, still under the pointer', () => {
+  it('rests where there is nothing to do yet: eyes shut, head dipped, z’s beside it', () => {
     const { root } = face(new FakeMedia(), { speaker: 'hevalo', voice: { speaker: 'hevalo' }, crop: 'full', resting: true });
     expect(screen.getByRole('img', { name: 'Hevalo is resting' })).toBe(root);
     expect(root).toHaveClass('is-resting');
@@ -344,12 +341,6 @@ describe('SpeakingCharacter', () => {
     expect(root.querySelector('svg')).toHaveAttribute('aria-hidden', 'true');
     // A slower, deeper breath than when awake.
     expect(root.style.getPropertyValue('--sc-breath-ms')).toBe('5600ms');
-    // The eyes do not follow the pointer while it sleeps.
-    root.getBoundingClientRect = () => ({ left: 100, top: 100, width: 100, height: 100, right: 200, bottom: 200, x: 100, y: 100, toJSON: () => ({}) });
-    act(() => {
-      window.dispatchEvent(Object.assign(new Event('pointermove'), { clientX: 900, clientY: 150, pointerType: 'mouse' }));
-    });
-    expect(root.querySelector<SVGGElement>('[data-pupil="left"]')!.style.transform).toBe('');
     // Awake, none of it.
     const awake = face(new FakeMedia(), { speaker: 'hevalo', voice: { speaker: 'hevalo' } }).root;
     expect(awake.querySelectorAll('.sc-z')).toHaveLength(0);

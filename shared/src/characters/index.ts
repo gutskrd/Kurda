@@ -49,7 +49,6 @@ export {
   eyesMiddle,
   glanceTarget,
   keySteps,
-  lookToward,
   pickAct,
   pupilShift,
   reactionAct,

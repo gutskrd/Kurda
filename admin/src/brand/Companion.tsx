@@ -27,7 +27,7 @@ export function Companion({
 
   useEffect(() => {
     if (!host.current) return undefined;
-    const p = new CompanionPlayer(host.current, { tone: 'calm', prefix, low: true, followPointer: false });
+    const p = new CompanionPlayer(host.current, { tone: 'calm', prefix, low: true });
     p.watch(watch.current);
     player.current = p;
     return () => {

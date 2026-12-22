@@ -14,7 +14,7 @@ import type { CharacterPoint, EyeState, MouthShape } from './types.js';
  *
  * Everything here is platform-independent: the drawing (`companionSvg`), his behaviour (`CompanionMotion`, fed what the
  * person does and stepped once per drawn frame) and a frame's transforms (`companionTransforms`). Each app keeps a thin
- * player that reads the pointer and caret, draws, and sleeps while he is still. `playful` (the website) adds words, a
+ * player that reads the caret, draws, and sleeps while he is still. `playful` (the website) adds words, a
  * heart for a tap and dozing; `calm` (the admin console) is smaller and has neither words nor dozing.
  */
 
@@ -692,8 +692,8 @@ const SPRING_OF: Record<Channel, Part> = {
   lean: 'lean',
 };
 
-/** Where his look comes from: the pointer (or a glance), the caret, up in thought, or straight ahead. */
-type LookAt = 'pointer' | 'field' | 'up' | 'ahead';
+/** Where his look comes from: a glance about, the caret, up in thought, or straight ahead. */
+type LookAt = 'about' | 'field' | 'up' | 'ahead';
 
 interface Pose {
   hooves: readonly [number, number];
@@ -747,13 +747,12 @@ export interface CompanionFrame {
   wakeAt: number | null;
 }
 
-/** Where the person's eyes draw his: the pointer and the caret as looks from his eyes (-1 to 1 each way), or null. */
+/** What draws his eyes: the caret, as a look from them (-1 to 1 each way), or null. The pointer and a finger never do. */
 export interface CompanionLooks {
-  pointer: CharacterPoint | null;
   caret: CharacterPoint | null;
 }
 
-const NOWHERE: CompanionLooks = { pointer: null, caret: null };
+const NOWHERE: CompanionLooks = { caret: null };
 
 /**
  * What Hevalo does frame by frame: fed what the person is doing (`set`) and one-off events (`react`), and asked for a frame
@@ -893,7 +892,7 @@ export class CompanionMotion {
       const mouth: MouthShape = now < this.ooUntil ? 'o' : 'rest';
       return { hooves: [0, 0], ears: [6 * a, 6 * a], tilt: 0, eyes: ['open', 'open'], look: 'field', focus: 1, mouth };
     }
-    return { hooves: [0, 0], ears: [0, 0], tilt: 0, eyes: ['open', 'open'], look: 'pointer', focus: 0, mouth: 'rest' };
+    return { hooves: [0, 0], ears: [0, 0], tilt: 0, eyes: ['open', 'open'], look: 'about', focus: 0, mouth: 'rest' };
   }
 
   private play(act: CompanionAct, now: number): void {
@@ -979,7 +978,7 @@ export class CompanionMotion {
   }
 
   /**
-   * One frame at `now` (ms, the clock of `set` and `react`), given where the pointer and caret are as looks from his eyes.
+   * One frame at `now` (ms, the clock of `set` and `react`), given where the caret is as a look from his eyes.
    * `still` is for reduced motion: every part goes straight to its target, with no habits, acts, bounce or dozing; signs
    * and words, which do not move, stay.
    */
@@ -1012,10 +1011,10 @@ export class CompanionMotion {
     if (this.glance && now >= this.glance.until) this.glance = null;
     let look: CharacterPoint = { x: 0, y: 0 };
     if (act?.look) look = act.look;
-    else if (pose.look === 'field') look = looks.caret ?? looks.pointer ?? { x: 0, y: 0.4 };
+    else if (pose.look === 'field') look = looks.caret ?? { x: 0, y: 0.4 };
     else if (pose.look === 'up') look = { x: 0.55, y: -0.8 };
-    else if (pose.look === 'pointer') look = this.glance?.look ?? looks.pointer ?? { x: 0, y: 0 };
-    const focus = act?.look || pose.look !== 'pointer' || this.glance || looks.pointer ? 1 : pose.focus;
+    else if (pose.look === 'about') look = this.glance?.look ?? { x: 0, y: 0 };
+    const focus = act?.look || pose.look !== 'about' || this.glance ? 1 : pose.focus;
 
     // The head leans a little after the caret, as a reader's does.
     const lean = pose.look === 'field' ? Math.max(-1, Math.min(1, look.x)) * 4 * a : 0;

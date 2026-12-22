@@ -16,7 +16,6 @@ import {
   eyesMiddle,
   glanceTarget,
   keySteps,
-  lookToward,
   pickAct,
   pupilShift,
   reactionAct,
@@ -224,14 +223,6 @@ describe('sampleHold', () => {
 describe('looking', () => {
   const deer = characterArt('hevalo');
   const rig = deer.rig!;
-
-  it('looks straight at something, further the further away it is', () => {
-    expect(lookToward(0, 0, 100)).toEqual({ x: 0, y: 0 });
-    expect(lookToward(50, 0, 100)).toEqual({ x: 0.5, y: 0 });
-    const far = lookToward(300, 400, 100);
-    expect(far.x).toBeCloseTo(0.6);
-    expect(far.y).toBeCloseTo(0.8);
-  });
 
   it('keeps each pupil inside its white, however far it looks', () => {
     for (let a = 0; a < 360; a += 15) {
