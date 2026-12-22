@@ -402,7 +402,8 @@ export function registerUserRoutes(server: FastifyInstance, config: AppConfig): 
    * The devices signed in to the account, each listed once. A session is a live refresh-token family, and one device can
    * hold several (it signed in again, or the admin console beside the website); they are one row with the device name,
    * first sign-in and last use. A session from an app sending no device id is its own row. `id` is one of the device's
-   * sessions (this one's for the device in hand), and signing it out ends all of the device's sessions.
+   * sessions (this one's for the device in hand), and signing it out ends all of the device's sessions. `keyBound` says
+   * that session works only in the browser it was opened in (auth/session-key.ts).
    */
   app.get('/me/sessions', { preHandler: requireAuth }, async (req) => {
     const result = await app.db.query<{
@@ -411,11 +412,12 @@ export function registerUserRoutes(server: FastifyInstance, config: AppConfig): 
       started_at: Date;
       last_seen_at: Date;
       current: boolean;
+      key_bound: boolean;
     }>(
       `WITH families AS (
          -- a live session has one unrevoked token, the latest: its row says
          -- when it was last used, and carries the session's start along
-         SELECT family_id, device_hash, device_name, session_started_at, created_at,
+         SELECT family_id, device_hash, device_name, session_started_at, created_at, key_thumbprint,
                 family_id::text = coalesce($2::text, '') AS current
            FROM refresh_tokens
           WHERE user_id = $1 AND revoked_at IS NULL AND expires_at > now()
@@ -424,7 +426,8 @@ export function registerUserRoutes(server: FastifyInstance, config: AppConfig): 
               (array_agg(device_name ORDER BY created_at DESC) FILTER (WHERE device_name IS NOT NULL))[1] AS device_name,
               min(session_started_at) AS started_at,
               max(created_at) AS last_seen_at,
-              bool_or(current) AS current
+              bool_or(current) AS current,
+              (array_agg(key_thumbprint IS NOT NULL ORDER BY current DESC, created_at DESC))[1] AS key_bound
          FROM families
         GROUP BY coalesce(device_hash, family_id::text)
         ORDER BY max(created_at) DESC`,
@@ -437,6 +440,7 @@ export function registerUserRoutes(server: FastifyInstance, config: AppConfig): 
         startedAt: new Date(row.started_at).toISOString(),
         lastSeenAt: new Date(row.last_seen_at).toISOString(),
         current: row.current,
+        keyBound: row.key_bound,
       })),
     };
   });

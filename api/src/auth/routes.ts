@@ -20,6 +20,7 @@ import { invalidUsername, validateUsername } from '../users/username.js';
 import { validatePassword, PASSWORD_ERROR_MESSAGE, PASSWORD_MIN, PASSWORD_MAX } from './password-policy.js';
 import { requireAuth } from '../plugins/auth.js';
 import { edgeCountry } from '../plugins/client-ip.js';
+import { readProof, refreshKey } from './session-key.js';
 import { sessionName } from './session-name.js';
 import { APP_LOCALE_CODES, isClosedRegion, REGION_UNAVAILABLE, ruleCountry } from '@kurda/shared';
 import { safeTimeZone } from '../streaks/streak-logic.js';
@@ -109,6 +110,7 @@ const passkeySignInBody = z.object({
   answer: assertionAnswerSchema,
   deviceName: z.string().max(80).optional(),
   remember: z.boolean().optional(),
+  proof: z.string().max(2_000).optional(),
 });
 
 export const loginBodySchema = z.object({
@@ -123,6 +125,19 @@ export const loginBodySchema = z.object({
   /** only once a sign-in has answered CAPTCHA_REQUIRED (auth/service.ts) */
   captchaToken: z.string().max(3_000).optional(),
 });
+
+/** The console's sign-in also takes a proof of the key its session will be bound to (session-key.ts). */
+const consoleLoginBodySchema = loginBodySchema.extend({ proof: z.string().max(2_000).optional() });
+
+/**
+ * The key a console sign-in asks its session to be bound to, or null: a browser that cannot keep a key signs in
+ * without one, as does one whose proof does not hold. In the body rather than a header, so that a console newer than
+ * the API it talks to can still sign in; its clock is not checked, since the answer is what teaches it the time.
+ */
+async function signInKey(req: FastifyRequest, proof: string | undefined): Promise<string | null> {
+  const result = await readProof(proof, { method: req.method, path: req.url, now: null });
+  return result.ok ? result.thumbprint : null;
+}
 
 export const changePasswordBodySchema = z.object({
   currentPassword: z.string().min(1).max(128),
@@ -421,11 +436,11 @@ export function registerAuthRoutes(server: FastifyInstance, config: AppConfig, c
     app.post(
       '/admin/auth/login',
       {
-        schema: { body: loginBodySchema },
+        schema: { body: consoleLoginBodySchema },
         config: { rateLimit: strict(5, 5 * 60_000, 'ip') },
       },
       async (req) => {
-        const body = req.body;
+        const { proof, ...body } = req.body;
         const { assessment, decisionId } = await risk.assessLogin({ email: body.email, ip: req.ip, deviceId: deviceIdOf(req.headers) });
         if (assessment.action === 'verify_or_block') {
           await app.securityLog.record('signin.risk_blocked', { details: { score: assessment.score, console: true } });
@@ -437,6 +452,7 @@ export function registerAuthRoutes(server: FastifyInstance, config: AppConfig, c
           ip: req.ip,
           deviceId: deviceIdOf(req.headers),
           only: (userId) => access.allows(userId),
+          keyThumbprint: await signInKey(req, proof),
         });
         await risk.attachUser(decisionId, result.user.id).catch((err) => {
           app.log.warn({ err }, 'failed to attach user to risk decision');
@@ -480,6 +496,7 @@ export function registerAuthRoutes(server: FastifyInstance, config: AppConfig, c
           ip: req.ip,
           deviceId: deviceIdOf(req.headers),
           remember: req.body.remember,
+          keyThumbprint: await signInKey(req, req.body.proof),
         });
         await totp.markVerified(userId, result.tokens.familyId, consoleNetworkHashOf(req.ip));
         return result;
@@ -500,6 +517,7 @@ export function registerAuthRoutes(server: FastifyInstance, config: AppConfig, c
         deviceId: deviceIdOf(req.headers),
         deviceName: sessionName(undefined, req.headers['user-agent']),
         ip: req.ip,
+        keyThumbprint: await refreshKey(req),
       });
       // rotation bookkeeping ids stay server-side
       return {

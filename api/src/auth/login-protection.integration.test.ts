@@ -399,7 +399,7 @@ describe.skipIf(!DATABASE_URL)('sign-in protection (integration)', () => {
     const listed = await authed('GET', '/me/sessions', owner.access);
     expect(listed.json().sessions).toHaveLength(2);
     for (const session of listed.json().sessions) {
-      expect(Object.keys(session).sort()).toEqual(['current', 'deviceName', 'id', 'lastSeenAt', 'startedAt']);
+      expect(Object.keys(session).sort()).toEqual(['current', 'deviceName', 'id', 'keyBound', 'lastSeenAt', 'startedAt']);
     }
 
     const ended = await authed('DELETE', '/me/sessions?except=current', owner.access);

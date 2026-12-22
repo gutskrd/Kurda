@@ -706,6 +706,8 @@ export class AuthService {
      * account gets the wrong-password answer, counts as a failure, and gets nothing.
      */
     only?: (userId: string) => Promise<boolean>;
+    /** the key this console session is bound to (session-key.ts) */
+    keyThumbprint?: string | null;
   }): Promise<{ user: PublicUser; tokens: IssuedTokens; restored?: true }> {
     const invalid = () => new AppError('INVALID_CREDENTIALS', 401, 'invalid email or password');
     const locked = (seconds: number) =>
@@ -814,6 +816,7 @@ export class AuthService {
       deviceId,
       shortLived: input.remember === false,
       console: forConsole,
+      keyThumbprint: input.keyThumbprint,
     });
     // the device is known from now on; a sign-in from one this account has
     // never used is worth an email to its owner — though not the very first,
@@ -840,7 +843,7 @@ export class AuthService {
    */
   async openConsoleSession(
     userId: string,
-    input: { deviceName?: string; ip?: string; deviceId?: string | null; remember?: boolean },
+    input: { deviceName?: string; ip?: string; deviceId?: string | null; remember?: boolean; keyThumbprint?: string | null },
   ): Promise<{ user: PublicUser; tokens: IssuedTokens }> {
     const user = await this.users.findById(userId);
     if (!user) throw new AppError('PASSKEY_INVALID', 401, 'that passkey did not sign you in');
@@ -854,6 +857,7 @@ export class AuthService {
       deviceId: input.deviceId ?? null,
       shortLived: input.remember === false,
       console: true,
+      keyThumbprint: input.keyThumbprint,
     });
     const network = networkHashOf(input.ip);
     const knownDevice = input.deviceId ? await this.devices.isKnown(user.id, 'device', input.deviceId) : false;
@@ -892,7 +896,10 @@ export class AuthService {
    * The session keeps its device, name and lifetime. A session whose app sent neither takes them from this request
    * (`x-device-id`, and a name from the User-Agent).
    */
-  async refresh(rawToken: string, from: { deviceId?: string | null; deviceName?: string; ip?: string } = {}): Promise<IssuedTokens> {
+  async refresh(
+    rawToken: string,
+    from: { deviceId?: string | null; deviceName?: string; ip?: string; keyThumbprint?: string | null } = {},
+  ): Promise<IssuedTokens> {
     const client = await this.pool.connect();
     // Everything after a COMMIT runs on the pool, so the transaction's connection goes back first: a refresh never holds
     // one connection while it waits for another, which ran the pool dry when one app sent several refreshes at once.
@@ -916,6 +923,7 @@ export class AuthService {
         session_started_at: Date;
         return_to: string | null;
         console: boolean;
+        key_thumbprint: string | null;
       }>(`SELECT * FROM refresh_tokens WHERE token_hash = $1 FOR UPDATE`, [
         hashRefreshToken(rawToken),
       ]);
@@ -950,9 +958,11 @@ export class AuthService {
       // any other device, or later, it is reuse.
       const sameDevice = !!from.deviceId && !!row.device_hash && sessionDeviceHash(this.config, row.user_id, from.deviceId) === row.device_hash;
       // A session opened by an app that sent no id has no device yet; it takes the first one that refreshes it. A session
-      // that has one is refused to a refresh naming no device, and ended by one naming another.
-      const unnamed = !!row.device_hash && !from.deviceId;
-      const otherDevice = !!row.device_hash && !!from.deviceId && !sameDevice;
+      // that has one is refused to a refresh naming no device, and ended by one naming another. A session bound to a key
+      // (session-key.ts) treats a refresh without its proof, and one proved by another key, the same way.
+      const unnamed = (!!row.device_hash && !from.deviceId) || (!!row.key_thumbprint && !from.keyThumbprint);
+      const otherKey = !!row.key_thumbprint && !!from.keyThumbprint && from.keyThumbprint !== row.key_thumbprint;
+      const otherDevice = (!!row.device_hash && !!from.deviceId && !sameDevice) || otherKey;
       if (sameDevice && row.replaced_by && row.revoked_at && Date.now() - new Date(row.revoked_at).getTime() < REFRESH_RACE_MS) {
         await client.query('ROLLBACK');
         throw new AppError('REFRESH_RACED', 401, 'refresh token was just rotated');
@@ -1017,6 +1027,7 @@ export class AuthService {
         returnTo: row.return_to,
         // a console session stays one, and keeps its shorter life
         console: row.console,
+        keyThumbprint: row.key_thumbprint,
       });
       await client.query(
         `UPDATE refresh_tokens SET revoked_at = now(), replaced_by = $2 WHERE id = $1`,
