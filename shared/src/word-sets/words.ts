@@ -90,7 +90,7 @@ export const COLOURS: readonly Colour[] = [
     meaning: { en: 'red', de: 'rot', nl: 'rood', fr: 'rouge', es: 'rojo', tr: 'kırmızı', ar: 'أحمر', fa: 'قرمز' },
     example: {
       kmr: 'gula sor', ckb: 'گوڵی سوور', ckbLatin: 'gułî sûr',
-      meaning: { en: 'a red rose', de: 'eine rote Rose', nl: 'een rode roos', fr: 'une rose rouge', es: 'una rosa roja', tr: 'kırmızı bir gül', ar: 'وردة حمراء', fa: 'یک رز قرمز' },
+      meaning: { en: 'a red rose', de: 'eine rote Rose', nl: 'een rode roos', fr: 'une rose rouge', es: 'una rosa roja', tr: 'kırmızı bir gül', ar: 'وردة حمراء', fa: 'یک گل رز قرمز' },
     },
   },
   {

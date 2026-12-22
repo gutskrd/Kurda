@@ -153,7 +153,7 @@ const WORDS: Readonly<Record<string, Readonly<Record<AppLocale, BundleWords>>>> 
     nl: { title: 'Het theehuis', story: 'Een rode kelim op de vloer, het theeglas nooit leeg en een welkom voor iedereen die binnenkomt.' },
     tr: { title: 'Çayhane', story: 'Yerde kırmızı bir kilim, hiç boş kalmayan çay bardağı ve içeri giren herkese bir hoş geldin.' },
     ar: { title: 'بيت الشاي', story: 'كليم أحمر على الأرض، وكأس شاي لا يفرغ، وترحيب بكل من يدخل.' },
-    fa: { title: 'چای‌خانه', story: 'گلیمی سرخ روی زمین، استکانی که هیچ‌وقت خالی نمی‌ماند و خوش‌آمدی گرم برای هر که از در می‌آید.' },
+    fa: { title: 'چایخانه', story: 'گلیمی سرخ روی زمین، استکانی که هیچ‌وقت خالی نمی‌ماند و خوش‌آمدی گرم برای هر که از در می‌آید.' },
   },
   gund: {
     en: { title: 'The village', story: 'Wheat in the fields, a golden evening over the roofs and apples from the orchard to share.' },

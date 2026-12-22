@@ -313,7 +313,7 @@ export const MEANINGS: Record<Meaning, Record<AppLocale, string>> = {
   captive: { en: 'captive', de: 'Gefangener', nl: 'gevangene', fr: 'captif', es: 'cautivo', tr: 'esir', ar: 'أسير', fa: 'اسیر', ku: 'dîl', ckb: 'دیل' },
   donkey: { en: 'donkey', de: 'Esel', nl: 'ezel', fr: 'âne', es: 'burro', tr: 'eşek', ar: 'حمار', fa: 'الاغ', ku: 'ker', ckb: 'کەر' },
   knife: { en: 'knife', de: 'Messer', nl: 'mes', fr: 'couteau', es: 'cuchillo', tr: 'bıçak', ar: 'سكين', fa: 'چاقو', ku: 'kêr', ckb: 'چەقۆ' },
-  fight: { en: 'fight', de: 'Kampf', nl: 'strijd', fr: 'combat', es: 'pelea', tr: 'kavga', ar: 'قتال', fa: 'نبرد', ku: 'şer', ckb: 'شەڕ' },
+  fight: { en: 'fight', de: 'Kampf', nl: 'strijd', fr: 'combat', es: 'pelea', tr: 'kavga', ar: 'قتال', fa: 'جنگ', ku: 'şer', ckb: 'شەڕ' },
   lion: { en: 'lion', de: 'Löwe', nl: 'leeuw', fr: 'lion', es: 'león', tr: 'aslan', ar: 'أسد', fa: 'شیر (حیوان)', ku: 'şêr', ckb: 'شێر' },
 };
 

@@ -153,7 +153,7 @@ const MEANINGS: Readonly<Record<string, Readonly<Record<AppLocale, string>>>> = 
   },
   gul: {
     en: 'A red rose', ku: 'Gula sor', ckb: 'گوڵێکی سوور', de: 'Eine rote Rose', es: 'Una rosa roja', fr: 'Une rose rouge',
-    nl: 'Een rode roos', tr: 'Kırmızı bir gül', ar: 'وردة حمراء', fa: 'یک رز قرمز',
+    nl: 'Een rode roos', tr: 'Kırmızı bir gül', ar: 'وردة حمراء', fa: 'یک گل سرخ',
   },
   nergiz: {
     en: 'A narcissus, the Newroz flower', ku: 'Kulîlka Newrozê', ckb: 'نێرگز، گوڵی نەورۆز', de: 'Eine Narzisse, die Newroz-Blume',
@@ -248,7 +248,7 @@ const MEANINGS: Readonly<Record<string, Readonly<Record<AppLocale, string>>>> = 
   kosk: {
     en: 'A stone mansion with arches', ku: 'Koşkeke kevirîn bi kemeran', ckb: 'کۆشکێکی بەردین بە تاقەوە', de: 'Ein Steinhaus mit Bögen',
     es: 'Una mansión de piedra con arcos', fr: 'Une demeure en pierre à arcades', nl: 'Een stenen landhuis met bogen',
-    tr: 'Kemerli bir taş köşk', ar: 'قصر حجري بأقواس', fa: 'عمارتی سنگی با طاق‌های بلند',
+    tr: 'Kemerli bir taş köşk', ar: 'قصر حجري بأقواس', fa: 'عمارتی سنگی با طاق‌های قوسی',
   },
   heyv: {
     en: 'The full moon', ku: 'Heyva çardehê', ckb: 'مانگی چواردە', de: 'Der Vollmond', es: 'La luna llena', fr: 'La pleine lune',
