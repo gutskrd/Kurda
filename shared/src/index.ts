@@ -28,7 +28,7 @@ export * from './join-link.js';
 export * from './post-links.js';
 export * from './date-tag.js';
 export { dateText, KURDISH_MONTHS, listText, numberFormat, numberText } from './locale-text.js';
-export { figureDigits, persianDigits } from './digits.js';
+export { figureDigits, persianDigits, plusFirst } from './digits.js';
 export {
   APP_LOCALES,
   APP_LOCALE_CODES,

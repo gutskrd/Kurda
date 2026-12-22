@@ -81,7 +81,7 @@ export function QuoteCard({
           <img src={quote.image.url} alt={quote.image.alt ?? ''} loading="lazy" decoding="async" />
           {quote.pictures > 1 && (
             <span className="qcard-more" aria-hidden="true">
-              +{digits(quote.pictures - 1)}
+              {digits(`+${quote.pictures - 1}`)}
             </span>
           )}
         </span>

@@ -307,7 +307,7 @@ export function Rhyme(): React.JSX.Element {
                   <span lang={script.lang} dir={script.dir}>
                     {f.word}
                   </span>
-                  <span className="rhyme-pts">+{digits(f.points)}</span>
+                  <span className="rhyme-pts">{digits(`+${f.points}`)}</span>
                 </li>
               ))}
             </ul>

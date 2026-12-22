@@ -38,4 +38,20 @@ describe('the language provider', () => {
     expect(new Set(seen)).toEqual(new Set(['Stories', 'Çîrok']));
     expect(at.reads).toEqual(['en', 'ku']);
   });
+
+  it('keeps a plus in front of its number in a right-to-left language', async () => {
+    let said = '';
+    function Well(): null {
+      const { t, digits } = useI18n();
+      said = `${t('garden.well.full', { count: 16 })} | ${digits('+3')}`;
+      return null;
+    }
+    render(
+      <I18nProvider>
+        <Well />
+      </I18nProvider>,
+    );
+    await act(async () => at.saved('fa'));
+    await waitFor(() => expect(said).toBe('پر است: \u200E+۱۶ سطل | \u200E+۳'));
+  });
 });

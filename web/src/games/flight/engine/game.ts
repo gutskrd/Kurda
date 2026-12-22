@@ -5,6 +5,7 @@
 import {
   LETTER_BIRDS,
   LETTER_BIRDS_FOR_ALL,
+  figureDigits,
   flightStars,
   numberFormat,
   readFlightSaved,
@@ -317,6 +318,7 @@ export function runFlight(root: HTMLElement, config: FlightConfig, host: FlightH
     numbers = null;
   }
   const num = (n: number): string => (numbers ? numbers.format(n) : String(n));
+  const figure = figureDigits(config.locale);
   const family = (getComputedStyle(dom.wrap).getPropertyValue('--font-sans') || '').trim() || 'system-ui, sans-serif';
 
   // timers belong to the mount, and those of one flight are dropped once another begins
@@ -2065,7 +2067,7 @@ export function runFlight(root: HTMLElement, config: FlightConfig, host: FlightH
       const x = f.x + (floaterTo.x - f.x) * e;
       const y = f.y + (floaterTo.y - f.y) * e - Math.sin(ft * Math.PI) * 60 * (1 - ft);
       const size = 26 - 8 * e;
-      const text = `+${num(f.value)}`;
+      const text = figure(`+${num(f.value)}`);
       g.globalAlpha = ft < 0.85 ? 1 : (1 - ft) / 0.15;
       g.font = `800 ${size}px ${family}`;
       g.lineWidth = 4;

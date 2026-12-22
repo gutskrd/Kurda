@@ -224,7 +224,7 @@ export function GameRoom<Board>({
               trailing={
                 <>
                   {/* Only earned XP shows, so a row never reads "+0 XP". */}
-                  {r.xpAwarded ? <span className="rank-xp">+{digits(r.xpAwarded)} XP</span> : null}
+                  {r.xpAwarded ? <span className="rank-xp">{digits(`+${r.xpAwarded}`)} XP</span> : null}
                   {p && !me && !p.bot && <PlayerReport game={game} gameId={id} seat={r.seat} name={name(r.seat)} />}
                 </>
               }

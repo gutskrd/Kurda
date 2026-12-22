@@ -33,7 +33,7 @@ export function AvatarStack({
           </span>
         );
       })}
-      {overflow > 0 && <span className="avatar-stack-more">+{digits(overflow)}</span>}
+      {overflow > 0 && <span className="avatar-stack-more">{digits(`+${overflow}`)}</span>}
     </div>
   );
 }

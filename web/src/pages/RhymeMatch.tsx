@@ -348,7 +348,7 @@ function MatchRoom({ id }: { id: string }): React.JSX.Element {
                     score={playerScore(r.score, r.accepted, t)}
                     trailing={
                       <>
-                        {r.xpAwarded ? <span className="rank-xp">+{digits(r.xpAwarded)} XP</span> : null}
+                        {r.xpAwarded ? <span className="rank-xp">{digits(`+${r.xpAwarded}`)} XP</span> : null}
                         {/* Another player, reported by seat; the page never has their account. */}
                         {!me && <PlayerReport game="rhyme-match" gameId={id} seat={r.seat} name={seatName(r, t)} />}
                       </>
@@ -444,7 +444,7 @@ function MatchRoom({ id }: { id: string }): React.JSX.Element {
               <span lang={script.lang} dir={script.dir}>
                 {f.word}
               </span>
-              {f.points != null && <span className="rhyme-pts">+{digits(f.points)}</span>}
+              {f.points != null && <span className="rhyme-pts">{digits(`+${f.points}`)}</span>}
             </li>
           ))}
         </ul>

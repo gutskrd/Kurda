@@ -49,7 +49,7 @@ export function SeedCard({
   locked?: boolean;
   onBuy: (kind: GardenKey, pay: GardenPay) => void;
 }): React.JSX.Element {
-  const { t } = useI18n();
+  const { t, digits } = useI18n();
   const { colors } = useTheme();
   const dir = useDirection();
   const card = useCardFrame(width);
@@ -162,7 +162,7 @@ export function SeedCard({
         <View style={frame.foot} pointerEvents="box-none">
           {keepsake ? null : (
             <View style={[styles.meta, { flexDirection: dir.row }]} accessible accessibilityLabel={said} testID={`garden-meta-${key}`}>
-              {brings ? <Fact icon="gem" words={`+${number(kind.yields)}`} /> : needs ? <Fact icon="water" words={number(kind.drops)} /> : null}
+              {brings ? <Fact icon="gem" words={digits(`+${number(kind.yields)}`)} /> : needs ? <Fact icon="water" words={number(kind.drops)} /> : null}
               <Fact icon="plant" words={`${number(owned)}/${number(most)}`} strong={enough} testID={`garden-owned-${key}`} />
             </View>
           )}

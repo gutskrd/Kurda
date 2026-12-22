@@ -3,6 +3,7 @@ import { Animated, Easing, StyleSheet, View } from 'react-native';
 import { Text } from '../theme/Text';
 import type { PlayGame } from '@kurda/shared';
 import { useReducedMotion } from '../a11y/useReducedMotion';
+import { useI18n } from '../i18n/I18nContext';
 import { Avatar } from '../profile/Avatar';
 import { useDirection } from '../reports/direction';
 import { springTo, timing, useShake } from '../theme/animate';
@@ -103,6 +104,7 @@ function HolderTicket({
   enter: boolean;
 }): React.JSX.Element {
   const { colors } = useTheme();
+  const { digits } = useI18n();
   const reduce = useReducedMotion();
   const dir = useDirection();
   const [burst, setBurst] = useState(0);
@@ -174,7 +176,7 @@ function HolderTicket({
               size="mini"
               stub={
                 more ? (
-                  <Text style={[styles.count, { color: tone.ink }]}>+{more}</Text>
+                  <Text style={[styles.count, { color: tone.ink }]}>{digits(`+${more}`)}</Text>
                 ) : holder?.group ? (
                   <Icon name="people" size={20} color={tone.ink} />
                 ) : (

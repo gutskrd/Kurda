@@ -2,7 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, t
 import { fromRight, interpolate, isRTL, plainDigits } from './format.js';
 import { deviceLocale, getSavedLocale, setSavedLocale } from './localePref.js';
 import { catalogue, type Locale, type TranslationKey } from './translations.js';
-import { figureDigits } from '@kurda/shared';
+import { figureDigits, plusFirst } from '@kurda/shared';
 import { ArabicScript, OwnDigits } from '../theme/Text';
 
 interface I18nValue {
@@ -55,7 +55,8 @@ export function I18nProvider({ children }: { children: ReactNode }) {
     const own = catalogue(locale);
     const english = catalogue('en');
     const digits = plainDigits(locale);
-    const line = (key: TranslationKey, vars?: Record<string, string | number>) => interpolate(own[key] ?? english[key] ?? key, vars, digits);
+    const signed = plusFirst(locale);
+    const line = (key: TranslationKey, vars?: Record<string, string | number>) => signed(interpolate(own[key] ?? english[key] ?? key, vars, digits));
     // In a right-to-left language a line that opens on a Latin name still runs from the right.
     return isRTL(locale) ? (key: TranslationKey, vars?: Record<string, string | number>) => fromRight(line(key, vars)) : line;
   }, [locale]);

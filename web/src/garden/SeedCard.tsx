@@ -13,7 +13,7 @@ import { Button } from '../components/Button';
 import { Drop } from '@phosphor-icons/react/dist/icons/Drop';
 import { named } from '../components/icon-kit';
 import { CoinIcon, GemIcon, LockIcon } from '../components/icons';
-import { useT } from '../i18n/I18nProvider';
+import { useDigits, useT } from '../i18n/I18nProvider';
 import type { MessageKey } from '../i18n/en';
 import { pictureUrl } from './pictures';
 import { kindAbout, kindNamed } from './names';
@@ -86,6 +86,7 @@ export function SeedStat({ icon, shown, words, className }: { icon?: React.React
  */
 function SeedLine({ kind, owned, number }: { kind: GardenKey; owned: number | null; number: (n: number) => string }): React.JSX.Element | null {
   const t = useT();
+  const digits = useDigits();
   const kindOf = GARDEN_KINDS[kind];
   const most = GARDEN_MOST[kind];
   const enough = owned !== null && owned >= most;
@@ -93,7 +94,7 @@ function SeedLine({ kind, owned, number }: { kind: GardenKey; owned: number | nu
   return (
     <p className="garden-shop-line">
       {kindOf.yields > 0 ? (
-        <SeedStat icon={<GemIcon size={14} />} shown={`+${number(kindOf.yields)}`} words={t('garden.daily.chip', { count: number(kindOf.yields) })} />
+        <SeedStat icon={<GemIcon size={14} />} shown={digits(`+${number(kindOf.yields)}`)} words={t('garden.daily.chip', { count: number(kindOf.yields) })} />
       ) : (
         kindOf.drops > 0 && <SeedStat icon={<DropGlyph size={14} />} shown={number(kindOf.drops)} words={t('garden.shop.drops', { count: number(kindOf.drops) })} />
       )}
