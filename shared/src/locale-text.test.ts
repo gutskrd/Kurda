@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { dateText, KURDISH_DAYS, listText, numberText } from './locale-text.js';
-import { DAYS } from './word-sets/words.js';
+import { dateText, KURDISH_DAYS, KURDISH_MONTHS, listText, numberText } from './locale-text.js';
+import { CALENDAR_MONTHS, DAYS } from './word-sets/words.js';
 
 const at = new Date(Date.UTC(2026, 11, 22, 18, 5, 9));
 const utc = (options: Intl.DateTimeFormatOptions): Intl.DateTimeFormatOptions => ({ timeZone: 'UTC', ...options });
@@ -51,6 +51,12 @@ describe('dateText', () => {
     // The course counts its week from Saturday.
     expect(KURDISH_DAYS.ku).toEqual([...DAYS.slice(1), DAYS[0]!].map((d) => d.kmr));
     expect(KURDISH_DAYS.ckb).toEqual([...DAYS.slice(1), DAYS[0]!].map((d) => d.ckb));
+  });
+
+  it('names the months as the course teaches them', () => {
+    // The course writes a month as a heading, with every word capitalised.
+    expect(KURDISH_MONTHS.ku.map((m) => m.toLowerCase())).toEqual(CALENDAR_MONTHS.map((m) => m.kmr.toLowerCase()));
+    expect(KURDISH_MONTHS.ckb).toEqual(CALENDAR_MONTHS.map((m) => m.ckb));
   });
 });
 

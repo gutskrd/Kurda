@@ -15,7 +15,7 @@ function kurdishOf(locale: string | undefined): Kurdish | null {
 
 /** The months by name, January first. */
 export const KURDISH_MONTHS: Readonly<Record<Kurdish, readonly string[]>> = {
-  ku: ['Kanûna paşîn', 'Sibat', 'Adar', 'Nîsan', 'Gulan', 'Hezîran', 'Tîrmeh', 'Tebax', 'Îlon', 'Çiriya pêşîn', 'Çiriya paşîn', 'Kanûna pêşîn'],
+  ku: ['Kanûna paşîn', 'Sibat', 'Adar', 'Nîsan', 'Gulan', 'Hezîran', 'Tîrmeh', 'Tebax', 'Îlon', 'Cotmeh', 'Mijdar', 'Kanûna pêşîn'],
   ckb: ['کانوونی دووەم', 'شوبات', 'ئازار', 'نیسان', 'ئایار', 'حوزەیران', 'تەممووز', 'ئاب', 'ئەیلوول', 'تشرینی یەکەم', 'تشرینی دووەم', 'کانوونی یەکەم'],
 };
 
