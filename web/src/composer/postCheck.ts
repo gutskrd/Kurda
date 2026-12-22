@@ -11,6 +11,7 @@ import {
   pollRequest,
   postTextLength,
   quoteExcerpt,
+  type AppLocale,
   type PaperSticker,
   type PollDraft,
   type PostDraft,
@@ -76,6 +77,7 @@ export function postCheck(
   w: Written,
   { drawn, stuckOnPaper, maxPictures, maxBody }: { drawn: boolean; stuckOnPaper: boolean; maxPictures: number; maxBody: number },
   t: Translate,
+  locale: AppLocale,
 ): { ready: boolean; empty: boolean; blocker: string | null } {
   const verdict = canPost(
     {
@@ -103,7 +105,7 @@ export function postCheck(
   const blocker = !verdict.ok
     ? empty
       ? null
-      : problemText(verdict.problem, t)
+      : problemText(verdict.problem, t, locale)
     : drawingOverPictures
       ? t('composer.drawingNoPictures')
       : stuckOverPictures

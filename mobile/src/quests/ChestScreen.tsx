@@ -314,12 +314,13 @@ function Opened({ opening, tier, size, stageWidth, ink }: { opening: ChestOpenin
 
 /** What the chest held, rising over the lid: its picture and "× N". */
 function Tile({ icon, count }: { icon: IconName; count: string }): React.JSX.Element {
+  const { digits } = useI18n();
   const { colors } = useTheme();
   return (
     <View style={[styles.tile, { backgroundColor: colors.surface }]}>
       <Icon name={icon} size={44} color={colors.gold} />
       <Text style={[styles.count, { color: colors.textPrimary }]} maxFontSizeMultiplier={1.3}>
-        {`× ${count}`}
+        {digits(`× ${count}`)}
       </Text>
     </View>
   );

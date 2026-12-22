@@ -38,7 +38,7 @@
   font-family: var(--font-sans);
   font-size: var(--text-title);
   line-height: 1.35;
-  letter-spacing: -0.01em;
+  letter-spacing: calc(-0.01em * var(--tracking));
   color: var(--ink);
   max-width: 34ch;
   text-wrap: balance;
@@ -248,12 +248,9 @@
 .ab-card-label {
   font-size: var(--text);
   font-weight: 600;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
+  letter-spacing: calc(0.12em * var(--tracking));
+  text-transform: var(--label-case);
   color: var(--ink-3);
-}
-[dir='rtl'] .ab-card-label {
-  letter-spacing: normal;
 }
 .ab-like {
   font-family: var(--font-sans);

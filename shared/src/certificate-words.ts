@@ -5,6 +5,7 @@
  */
 import type { CertificateTier } from './certificate.js';
 import type { AppLocale } from './locales.js';
+import { persianDigits } from './digits.js';
 
 /** The title on every certificate, as Kurmanji calls one. */
 export const CERTIFICATE_TITLE = 'Bawername';
@@ -190,6 +191,24 @@ const WORDS: Readonly<Record<AppLocale, CertificateWords>> = {
     months: ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'],
     date: '{day} {month} {year}',
   },
+  fa: {
+    dir: 'rtl',
+    subtitle: 'گواهی پایان دوره',
+    presented: 'این گواهی‌نامه اهدا می‌شود به',
+    // a Persian word between the Latin name and the numbers keeps them in reading order
+    body: 'برای به پایان رساندن همهٔ راه کرمانجی در Hevalo، با {chapters} و {lessons}.',
+    chapters: { other: '# فصل' },
+    lessons: { other: '# درس' },
+    stamp: {
+      1: 'یک سیب · هر درس یک بار تمام شد',
+      2: 'دو سیب · هر درس دو بار تمام شد',
+      3: 'سه سیب طلایی · هر درس سه بار تمام شد',
+    },
+    signer: 'از طرف Hevalo',
+    codeLabel: 'اعتبار آن را در {site} ببینید',
+    months: ['ژانویه', 'فوریه', 'مارس', 'آوریل', 'مه', 'ژوئن', 'ژوئیه', 'اوت', 'سپتامبر', 'اکتبر', 'نوامبر', 'دسامبر'],
+    date: '{day} {month} {year}',
+  },
 };
 
 /** The words for a language, English for any other. */
@@ -203,7 +222,7 @@ function fill(text: string, values: Readonly<Record<string, string | number>>): 
 }
 
 /**
- * A count's plural category in the language, by the rules of the nine the apps speak: Arabic by the last two digits,
+ * A count's plural category in the language, by the rules of the ten the apps speak: Arabic by the last two digits,
  * French counting 0 as one, the rest one and other. Written out so every app and the server agree without the runtime's
  * locale data.
  */
@@ -221,15 +240,21 @@ export function countCategory(locale: string | null | undefined, n: number): 'ze
   return n === 1 ? 'one' : 'other';
 }
 
+/** A number as the certificate's language writes it: Persian in its own digits, like the rest of its line. */
+function digitsOf(locale: string | null | undefined, n: number): string {
+  return locale === 'fa' ? persianDigits(n) : String(n);
+}
+
 /** `n` of something, said as the language says it. */
 export function certificateCount(locale: string | null | undefined, counted: Counted, n: number): string {
-  return (counted[countCategory(locale, n)] ?? counted.other).replace('#', String(n));
+  return (counted[countCategory(locale, n)] ?? counted.other).replace('#', digitsOf(locale, n));
 }
 
 /** A day as the language writes it, from a `YYYY-MM-DD` date. */
-export function certificateDate(words: CertificateWords, isoDay: string): string {
+export function certificateDate(locale: string | null | undefined, isoDay: string): string {
+  const words = certificateWords(locale);
   const [year, month, day] = isoDay.split('-').map(Number);
-  return fill(words.date, { day: day!, month: words.months[month! - 1] ?? '', year: year! });
+  return fill(words.date, { day: digitsOf(locale, day!), month: words.months[month! - 1] ?? '', year: digitsOf(locale, year!) });
 }
 
 /** What a certificate says, line by line, keyed as `CERTIFICATE_LINES` places them. */
@@ -272,7 +297,7 @@ export function certificateText(c: {
     }),
     stamp: words.stamp[c.tier],
     signer: words.signer,
-    date: certificateDate(words, c.issuedOn),
+    date: certificateDate(c.locale, c.issuedOn),
     code: c.code,
     codeLabel: fill(words.codeLabel, { site: c.site }),
   };

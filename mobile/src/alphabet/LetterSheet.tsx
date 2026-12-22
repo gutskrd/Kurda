@@ -4,6 +4,7 @@ import { Text } from '../theme/Text';
 import { Pressable } from '../theme/Pressable';
 import {
   LATIN_LETTERS,
+  missingFromReadersScript,
   SORANI_LETTERS,
   formsOf,
   likeFor,
@@ -257,7 +258,7 @@ function SoraniCard({ letter, audio, player }: { letter: SoraniLetter; audio: Al
   return (
     <>
       <Head script="ckb" glyph={letter.char} ipa={letter.ipa} label={letter.char} sound={sound} word={word} audio={audio} player={player} />
-      {locale === 'ar' && letter.kurdishOnly ? (
+      {missingFromReadersScript(letter, locale) ? (
         <View style={[styles.badge, startOf(dir.row), { backgroundColor: colors.controlTrack }]}>
           {/* "look at this", in the app's violet. */}
           <Text style={[styles.badgeText, { color: colors.primary }]}>{t('alphabet.notInArabic')}</Text>

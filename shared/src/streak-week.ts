@@ -3,6 +3,7 @@
  * missed or ahead. The server says which days were learned, frozen or rest days (`recent`) and what today is in the
  * learner's timezone; this lays them out alike on both apps.
  */
+import { dateTag } from './date-tag.js';
 import { DAY_MS } from './time.js';
 import { firstDayOfWeek, fromDay, toDay } from './week-start.js';
 import { wordIn, wordSet } from './word-sets/words.js';
@@ -73,5 +74,5 @@ export function weekdayName(weekday: number, locale: string, width: 'long' | 'na
     return width === 'long' ? name : ([...name][0] ?? '');
   }
   // 4 January 1970 was a Sunday.
-  return new Intl.DateTimeFormat(locale, { weekday: width, timeZone: 'UTC' }).format(new Date(Date.UTC(1970, 0, 4 + weekday)));
+  return new Intl.DateTimeFormat(dateTag(locale), { weekday: width, timeZone: 'UTC' }).format(new Date(Date.UTC(1970, 0, 4 + weekday)));
 }

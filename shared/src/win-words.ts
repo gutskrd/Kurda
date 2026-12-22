@@ -171,6 +171,21 @@ const WORDS: Record<AppLocale, CardWords> = {
     learn: 'الكردية بضع دقائق يوميًا، مع ألعاب وأصدقاء. انضم إلينا على Hevalo.',
     play: 'ست محاولات لإيجاد الكلمة الكردية لهذا اليوم. العب على Hevalo.',
   },
+  fa: {
+    lesson: 'همین الان یک درس کردی تمام کردم! بیا با هم یاد بگیریم',
+    streak: '{days} روز پشت سر هم با زبان کردی، و هنوز ادامه دارد!',
+    streakPlain: 'زنجیرهٔ کردی من هنوز پاره نشده!',
+    badge: 'در Hevalo یک نشان تازه گرفتم!',
+    league: 'هفته‌ای عالی در لیگ {tier}!',
+    leaguePlain: 'هفته‌ای عالی در لیگ!',
+    peyvok: 'معمای امروز Peyvok را با {score} حل کردم! رکوردم را می‌زنی؟',
+    peyvokLost: 'این بار معمای امروز Peyvok برنده شد. تو حلش می‌کنی؟',
+    practice: 'یک معمای Peyvok را با {score} حل کردم! رکوردم را می‌زنی؟',
+    practiceLost: 'این بار Peyvok برنده شد. تو معمای امروز را حل می‌کنی؟',
+    peyvokPlain: 'Peyvok: واژهٔ کردی امروز',
+    learn: 'روزی چند دقیقه زبان کردی، با بازی و دوستان. در Hevalo همراه ما شوید.',
+    play: 'شش فرصت برای پیدا کردن واژهٔ کردی امروز. در Hevalo بازی کنید.',
+  },
 };
 
 /** The leagues as Soranî writes them, in its own script; every other language says the Kurmancî names. */

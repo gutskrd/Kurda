@@ -1,16 +1,17 @@
 /**
- * Transactional emails, each written in all nine app languages (copy/) as a subject and a plain-text body with `{var}`
+ * Transactional emails, each written in every app language (copy/) as a subject and a plain-text body with `{var}`
  * placeholders; an unknown locale gets English. The designed version is read from the same text (`designOf`), so the
  * two never differ and a new template needs only its text, its picture and, with a link, the button's label. The look
  * is layout.ts.
  */
-import { APP_LOCALE_CODES, PROVIDER, isAppLocale, localeDir, localeFromTag, type AppLocale, type EmailPicture } from '@kurda/shared';
+import { APP_LOCALE_CODES, PROVIDER, isAppLocale, localeDir, localeFromTag, persianDigits, type AppLocale, type EmailPicture } from '@kurda/shared';
 import { renderEmailHtml, type EmailBlock, type EmailDesign, type Inline } from './layout.js';
 import { ar } from './copy/ar.js';
 import { ckb } from './copy/ckb.js';
 import { de } from './copy/de.js';
 import { en } from './copy/en.js';
 import { es } from './copy/es.js';
+import { fa } from './copy/fa.js';
 import { fr } from './copy/fr.js';
 import { ku } from './copy/ku.js';
 import { nl } from './copy/nl.js';
@@ -118,7 +119,7 @@ export interface EmailLanguage {
   fallback: string;
 }
 
-const COPY: Record<EmailLocale, EmailLanguage> = { en, ku, ckb, de, nl, fr, es, tr, ar };
+const COPY: Record<EmailLocale, EmailLanguage> = { en, ku, ckb, de, nl, fr, es, tr, ar, fa };
 
 /** `{name}` placeholders. */
 const TOKEN_RE = /\{(\w+)\}/g;
@@ -130,6 +131,14 @@ const TOKEN_RE = /\{(\w+)\}/g;
  */
 const FSI = '\u2068';
 const PDI = '\u2069';
+
+/** The numbers a sentence counts with, which Persian writes in its own digits like the rest of the text; a code stays as typed. */
+const COUNTS: ReadonlySet<string> = new Set(['graceDays', 'holdDays', 'cooldownDays']);
+
+function inDigitsOf(locale: EmailLocale, vars: Record<string, string>): Record<string, string> {
+  if (locale !== 'fa') return vars;
+  return Object.fromEntries(Object.entries(vars).map(([key, value]) => [key, COUNTS.has(key) ? persianDigits(value) : value]));
+}
 
 function aloneOnItsLine(text: string, at: number, length: number): boolean {
   return (at === 0 || text[at - 1] === '\n') && (at + length === text.length || text[at + length] === '\n');
@@ -283,13 +292,14 @@ function designOf(template: EmailTemplate, locale: EmailLocale, entry: EmailCopy
   };
 }
 
-/** Render a template in a locale (fallback English), interpolating `vars`. */
+/** Render a template in a locale (fallback English), interpolating `values`. */
 export function renderEmail(
   template: EmailTemplate,
   locale: EmailLocale,
-  vars: Record<string, string> = {},
+  values: Record<string, string> = {},
 ): RenderedEmail {
   const known = COPY[locale] ? locale : 'en';
+  const vars = inDigitsOf(known, values);
   const entry = COPY[known].emails[template];
   const rtl = localeDir(known) === 'rtl';
   return {

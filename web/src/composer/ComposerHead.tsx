@@ -7,7 +7,7 @@ import { ConfirmButton } from '../components/ConfirmButton';
 import { LinkIcon, MoreIcon, NoteIcon, TextIcon, TrashIcon } from '../components/icons';
 import { usePopMenu } from '../feed/popMenu';
 import { RuleIcon } from '../feed/ReplyRuleSheet';
-import { useT } from '../i18n/I18nProvider';
+import { useDigits, useT } from '../i18n/I18nProvider';
 
 /** What the ⋯ menu offers; Start over only on a new post, whose draft it clears. */
 export interface ComposerMenuItems {
@@ -97,6 +97,7 @@ export function ComposerHead({
   menu: ComposerMenuItems | null;
 }): React.JSX.Element {
   const t = useT();
+  const digits = useDigits();
   return (
     <header className="cmp-head">
       <button type="button" className="cmp-cancel" onClick={onCancel} disabled={busy}>
@@ -117,7 +118,7 @@ export function ComposerHead({
           >
             <NoteIcon size={20} />
             <span className="cmp-drafts-count" aria-hidden="true">
-              {drafts.count}
+              {digits(drafts.count)}
             </span>
           </button>
         )}

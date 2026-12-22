@@ -11,6 +11,7 @@ import { KeyboardScrollView } from '../theme/KeyboardScrollView';
 import { radii, spacing, typography } from '../theme/tokens';
 import { useTheme } from '../theme/ThemeProvider';
 import { useI18n } from '../i18n/I18nContext';
+import { clockText } from '../i18n/format';
 import type { TranslationKey } from '../i18n/translations';
 import { ScreenHeader } from '../navigation/ScreenHeader';
 import { useGameBack } from '../navigation/hardwareBack';
@@ -180,7 +181,7 @@ export function BattleRoom({
 }): React.JSX.Element {
   const { client, user } = useAuth();
   const { colors } = useTheme();
-  const { t } = useI18n();
+  const { t, digits } = useI18n();
   const dir = useDirection();
 
   const [battle, setBattle] = useState<BattleState | null>(null);
@@ -501,10 +502,10 @@ export function BattleRoom({
         <View
           style={[styles.clock, { backgroundColor: low ? colors.dangerFill : colors.controlTrack }]}
           accessibilityRole="timer"
-          accessibilityLabel={`${t('games.timeLeft')}: ${clockText(leftMs)}`}
+          accessibilityLabel={`${t('games.timeLeft')}: ${digits(clockText(leftMs))}`}
           testID="battle-clock"
         >
-          <Text style={[styles.clockText, { color: low ? colors.danger : colors.textPrimary }]}>{clockText(leftMs)}</Text>
+          <Text style={[styles.clockText, { color: low ? colors.danger : colors.textPrimary }]}>{digits(clockText(leftMs))}</Text>
         </View>
       ) : null}
       {battle.opponents.length > 0 ? (
@@ -565,12 +566,6 @@ export function BattleRoom({
 
 /** The last minute, when the clock turns to the danger colour. */
 const LAST_MINUTE_MS = 60_000;
-
-/** A clock's reading as m:ss; under a minute it keeps that shape, so the figure never jumps. */
-export function clockText(ms: number): string {
-  const total = Math.ceil(Math.max(0, ms) / 1000);
-  return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, '0')}`;
-}
 
 /**
  * Why a guess was refused: the two deliberate server rejections get the catalogue's wording; anything else is

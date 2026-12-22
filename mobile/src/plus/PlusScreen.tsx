@@ -391,17 +391,13 @@ function PlusPage({
           {offer && open ? <Text style={[styles.centre, { color: colors.textSecondary }]}>{`${t('plus.cancelAnytime')} ${t('checkout.payNote')}`}</Text> : null}
           {extras.length > 0 ? (
             <View style={[styles.links, { flexDirection: dir.row }]}>
-              {extras.map((link, i) => (
-                <View key={link.label} style={[styles.linkPair, { flexDirection: dir.row }]}>
-                  {i > 0 ? <Text style={[styles.dot, { color: colors.textSecondary }]}>·</Text> : null}
-                  <FineLink label={link.label} onPress={link.onPress} />
-                </View>
+              {extras.map((link) => (
+                <FineLink key={link.label} label={link.label} onPress={link.onPress} />
               ))}
             </View>
           ) : null}
           <View style={[styles.links, { flexDirection: dir.row }]}>
             <FineLink label={t('auth.legal.terms')} onPress={() => openLegal('terms')} />
-            <Text style={[styles.dot, { color: colors.textSecondary }]}>·</Text>
             <FineLink label={t('auth.legal.privacy')} onPress={() => openLegal('privacy')} />
           </View>
         </View>
@@ -757,9 +753,7 @@ const styles = StyleSheet.create({
   memberTitle: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold },
   gifted: { alignItems: 'center', gap: spacing.md },
   giftedWords: { flex: 1, gap: 2 },
-  links: { justifyContent: 'center', alignItems: 'center', flexWrap: 'wrap', gap: spacing.xs, marginTop: -spacing.lg },
-  linkPair: { alignItems: 'center', gap: spacing.xs },
-  dot: { fontSize: typography.sizes.text },
+  links: { justifyContent: 'center', alignItems: 'center', flexWrap: 'wrap', columnGap: spacing.md, marginTop: -spacing.lg },
   link: { minHeight: 44, justifyContent: 'center', alignSelf: 'center', paddingHorizontal: spacing.xs },
   linkText: { fontSize: typography.sizes.text, textDecorationLine: 'underline' },
 });

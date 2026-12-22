@@ -1,6 +1,6 @@
 import { useId, useMemo } from 'react';
 import { birthYearChoices } from '@kurda/shared';
-import { useT } from '../i18n/I18nProvider';
+import { useDigits, useT } from '../i18n/I18nProvider';
 import type { MessageKey } from '../i18n/en';
 
 /** What the two selects hold: '' until something is chosen. */
@@ -55,6 +55,7 @@ export function BirthMonthFields({
   className?: string;
 }): React.JSX.Element {
   const t = useT();
+  const digits = useDigits();
   const id = useId();
   const years = useMemo(() => birthYearChoices(), []);
 
@@ -96,7 +97,7 @@ export function BirthMonthFields({
           </option>
           {years.map((y) => (
             <option key={y} value={String(y)}>
-              {y}
+              {digits(y)}
             </option>
           ))}
         </select>

@@ -536,11 +536,11 @@ describe('the results', () => {
     expect(screen.getByText('This counted as a day of learning.')).toBeInTheDocument();
   });
 
-  it('keeps "+15 XP" in its own order on a right-to-left page', async () => {
+  it('keeps the XP badge in its own order on a right-to-left page', async () => {
     localStorage.setItem('hevalo_locale', 'ckb');
     fakeApi({ 'GET /story-games/g-1/story': story, 'GET /story-games/g-1': results() });
     game();
-    const xp = await screen.findByText('+15 XP');
+    const xp = await screen.findByText('+١٥ XP');
     await waitFor(() => expect(document.documentElement).toHaveAttribute('dir', 'rtl'));
     // dir="ltr" isolates the badge from the page's direction.
     expect(xp).toHaveAttribute('dir', 'ltr');

@@ -148,8 +148,7 @@ describe('every share', () => {
     }
   });
 
-  it('is said in all nine languages with every value in its place, and its link names the language', () => {
-    expect(LOCALES).toHaveLength(9);
+  it('is said in every app language with every value in its place, and its link names the language', () => {
     for (const locale of LOCALES) {
       const tl = translate(locale);
       const [lesson, plain, streak, badge, up, place] = all(tl, locale);

@@ -93,7 +93,7 @@ export function winLinkPath(win: WinLink): string {
   return `/win/${win.kind}`;
 }
 
-/** The query that names the sender's language: a code from the app's own list, so it can only ever be one of nine words. */
+/** The query that names the sender's language: a code from the app's own list, so it can only ever be one of ten words. */
 const LANGUAGE = 'l';
 
 /** The whole address on the site at `origin` (without a trailing slash), naming the sender's language when given. */

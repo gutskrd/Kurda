@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import { plusSealSvg, royalLoopPicture } from '@kurda/shared';
 import type { LevelInfo, ProfileBackground, ProfileIcon } from '../lib/types';
-import { useT } from '../i18n/I18nProvider';
+import { useLocale, useT } from '../i18n/I18nProvider';
 import { playsMotion } from '../lib/motion';
 import { RoyalLoop } from './RoyalLoop';
 
@@ -45,9 +45,10 @@ export function CosmeticBackground({ background, className }: { background: Prof
 /** The level, a bar toward the next one, and a line saying what is left to earn, all from the server. */
 export function LevelBar({ level }: { level: Pick<LevelInfo, 'level' | 'xp' | 'nextLevelXp' | 'progress'> }): React.JSX.Element {
   const t = useT();
+  const locale = useLocale();
   const pct = Math.round(Math.min(1, Math.max(0, level.progress)) * 100);
   const toNext = Math.max(0, level.nextLevelXp - level.xp);
-  const next = t('profile.xpToLevel', { xp: toNext.toLocaleString(), level: level.level + 1 });
+  const next = t('profile.xpToLevel', { xp: toNext.toLocaleString(locale), level: level.level + 1 });
   return (
     <div className="pcard-level">
       <span className="pcard-level-badge">{t('profile.levelN', { level: level.level })}</span>

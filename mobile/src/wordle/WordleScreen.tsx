@@ -44,6 +44,7 @@ import { WordleKeyboard } from './WordleKeyboard';
 import { WordAnswer, wordLanguage, type WordCard } from './WordAnswer';
 import { useQuietInvites } from '../play/quietInvites';
 import { useI18n } from '../i18n/I18nContext';
+import { formatNumber } from '../i18n/format';
 import { leftResults, reportGameFinished } from '../feedback/gameFinished';
 import { Loading } from '../theme/Loading';
 import { GameArt } from '../games/GameArt';
@@ -437,7 +438,7 @@ function ResultPanel({
   stats: WordleStats | null;
 }): React.JSX.Element {
   const { colors } = useTheme();
-  const { t } = useI18n();
+  const { t, digits, locale } = useI18n();
   const dir = useDirection();
   const won = game.status === 'won';
   return (
@@ -497,11 +498,11 @@ function ResultPanel({
           <View style={styles.statsCard}>
             <Text style={[styles.statsTitle, { color: colors.textSecondary }]}>{t('games.wordle.statistics')}</Text>
             <View style={[styles.statsGrid, { flexDirection: dir.row }]}>
-              <Stat label={t('games.wordle.stat.played')} value={String(stats.played)} />
-              <Stat label={t('games.wordle.stat.winPct')} value={String(stats.winPercentage)} />
-              <Stat label={t('games.wordle.stat.streak')} value={String(stats.currentStreak)} />
-              <Stat label={t('games.wordle.stat.best')} value={String(stats.longestStreak)} />
-              <Stat label={t('games.wordle.stat.average')} value={stats.averageGuesses ? stats.averageGuesses.toFixed(1) : '—'} />
+              <Stat label={t('games.wordle.stat.played')} value={digits(stats.played)} />
+              <Stat label={t('games.wordle.stat.winPct')} value={digits(stats.winPercentage)} />
+              <Stat label={t('games.wordle.stat.streak')} value={digits(stats.currentStreak)} />
+              <Stat label={t('games.wordle.stat.best')} value={digits(stats.longestStreak)} />
+              <Stat label={t('games.wordle.stat.average')} value={stats.averageGuesses ? formatNumber(stats.averageGuesses, locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 }) : '—'} />
             </View>
           </View>
         </GlassCard>

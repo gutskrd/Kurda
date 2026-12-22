@@ -178,7 +178,7 @@ describe('a published riddle’s translations', () => {
     );
     const page = await open(`#/game-content/${ID}`);
     expect(text(page)).toContain('Its translations can be corrected below while it stays published.');
-    expect(text(page)).toContain('0 of 8 languages reviewed, 7 not translated yet.');
+    expect(text(page)).toContain('0 of 9 languages reviewed, 8 not translated yet.');
     const tab = [...page.querySelectorAll('[role="tab"]')].find((t) => t.textContent?.startsWith('German')) as HTMLElement;
     expect(tab.textContent).toContain('missing');
     expect([...page.querySelectorAll('[role="tab"]')].some((t) => t.textContent === 'Kurdish (Kurmanji) (original)')).toBe(true);
@@ -203,7 +203,7 @@ describe('a published riddle’s translations', () => {
     const reviewed = page.querySelector('[aria-label="German translation"]') as HTMLElement;
     expect(text(reviewed)).toContain('Reviewed');
     expect(button(reviewed, 'Needs review')).not.toBeNull();
-    expect(text(page)).toContain('1 of 8 languages reviewed');
+    expect(text(page)).toContain('1 of 9 languages reviewed');
     expect(text(page)).toContain('Published');
   });
 

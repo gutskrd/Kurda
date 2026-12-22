@@ -721,8 +721,8 @@
   font-family: var(--font-sans);
   font-size: var(--text);
   font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  letter-spacing: calc(0.08em * var(--tracking));
+  text-transform: var(--label-case);
 }
 .letters-empty {
   margin: 0;

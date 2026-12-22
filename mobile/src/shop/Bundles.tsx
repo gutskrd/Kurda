@@ -78,6 +78,7 @@ export function WornFace({ frameUrl, iconUrl, size }: { frameUrl?: string | null
 
 /** The set worn together over its background, with the gifts in a column beside it. Decorative: the words say the same. */
 export function BundleShowcase({ bundle, width }: { bundle: Pick<BundleView, 'parts' | 'gifts'>; width: number }): React.JSX.Element {
+  const { digits } = useI18n();
   const { colors } = useTheme();
   const background = assetUrl(partOf(bundle, 'background')?.assetUrl);
   const tag = partOf(bundle, 'tag');
@@ -95,7 +96,7 @@ export function BundleShowcase({ bundle, width }: { bundle: Pick<BundleView, 'pa
           {bundle.gifts.map((g) => (
             <View key={g.sku} style={styles.giftRow}>
               {g.assetUrl ? <Image source={{ uri: assetUrl(g.assetUrl)! }} style={styles.giftArt} resizeMode="contain" /> : null}
-              <Text style={[styles.giftCount, { color: colors.textPrimary }]}>{`×${g.count}`}</Text>
+              <Text style={[styles.giftCount, { color: colors.textPrimary }]}>{digits(`×${g.count}`)}</Text>
             </View>
           ))}
         </View>

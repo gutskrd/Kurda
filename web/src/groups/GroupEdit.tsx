@@ -7,7 +7,7 @@ import { Button } from '../components/Button';
 import { composerErrorText } from '../composer/errors';
 import { SendError } from '../reports/SendError';
 import { PendingPhoto, PictureRefusal } from '../pictures/PictureCheck';
-import { useT } from '../i18n/I18nProvider';
+import { useDigits, useT } from '../i18n/I18nProvider';
 import type { MessageKey } from '../i18n/en';
 import { GroupAvatar } from './GroupAvatar';
 
@@ -53,6 +53,7 @@ export function GroupEdit({
   onChanged: () => Promise<void>;
 }): React.JSX.Element {
   const t = useT();
+  const digits = useDigits();
   const { client } = useAuth();
   const fileRef = useRef<HTMLInputElement>(null);
   const [photo, setPhoto] = useState<string | null>(detail.photoUrl ?? null);
@@ -154,7 +155,7 @@ export function GroupEdit({
             {t('groups.name')}
           </label>
           <span className="gedit-count" id="gedit-name-count">
-            {trimmed.length}/{GROUP_NAME_MAX}
+            {digits(trimmed.length)}/{digits(GROUP_NAME_MAX)}
           </span>
         </span>
         <input
@@ -175,7 +176,7 @@ export function GroupEdit({
             {t('groups.description')}
           </label>
           <span className="gedit-count" id="gedit-about-count">
-            {about.length}/{GROUP_DESCRIPTION_MAX}
+            {digits(about.length)}/{digits(GROUP_DESCRIPTION_MAX)}
           </span>
         </span>
         <textarea

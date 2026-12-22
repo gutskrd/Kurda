@@ -70,8 +70,8 @@
   color: var(--gs-night-meta);
   font-size: var(--text);
   font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  letter-spacing: calc(0.08em * var(--tracking));
+  text-transform: var(--label-case);
 }
 .gs-hero-title {
   margin: 0;
@@ -101,8 +101,8 @@
   color: var(--ink-3);
   font-size: var(--text);
   font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  letter-spacing: calc(0.08em * var(--tracking));
+  text-transform: var(--label-case);
 }
 .gs .solo-chips {
   display: grid;
@@ -185,7 +185,7 @@
   height: 58px;
   margin-inline: auto;
   font-size: var(--text);
-  letter-spacing: 0.01em;
+  letter-spacing: calc(0.01em * var(--tracking));
   box-shadow: 0 5px 0 var(--lip);
 }
 /* a round left open: offered across the stage, quieter than Start */
@@ -405,8 +405,8 @@ button.gs-back,
   color: var(--ink-3);
   font-size: var(--text);
   font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  letter-spacing: calc(0.08em * var(--tracking));
+  text-transform: var(--label-case);
 }
 /* a game's name is never cut short: the longer Kurmancî ones take a second line on a narrow screen */
 .gs-head-title {
@@ -576,7 +576,7 @@ button.gs-back,
 .gs .rhyme-label {
   color: var(--gs-night-meta);
   font-weight: 700;
-  letter-spacing: 0.08em;
+  letter-spacing: calc(0.08em * var(--tracking));
 }
 .gs .rhyme-prompt-box {
   flex: 1 1 12rem;
@@ -666,8 +666,8 @@ button.gs-back,
   color: var(--ink-3);
   font-size: var(--text);
   font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  letter-spacing: calc(0.08em * var(--tracking));
+  text-transform: var(--label-case);
 }
 .gs .race-figure {
   border: 1px solid var(--border);

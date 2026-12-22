@@ -21,7 +21,7 @@ vi.mock('expo-linear-gradient', () => import('../reports/testing/stubs'));
 /* The welcome's glass is drawn with Skia, which tests cannot run; every test gets a stand-in that draws nothing. */
 vi.mock('../welcome/Glass', () => import('../welcome/testing/glass'));
 
-/* The phone requires each language's strings by name, which only the bundler resolves; tests import all nine instead. */
+/* The phone requires each language's strings by name, which only the bundler resolves; tests import them all instead. */
 vi.mock('../i18n/catalogueFiles', () => import('../i18n/testing/catalogueFiles'));
 
 /* Web views are native; every test gets a stand-in whose page a test can play (auth/challenge/testing/webview). */

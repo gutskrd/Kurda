@@ -33,7 +33,7 @@ import { SendError } from '../reports/SendError';
 import { ReportSheet } from '../reports/ReportSheet';
 import { restrictionOf } from '../reports/restriction';
 import { useChatGifts } from '../gifts/useChatGifts';
-import { useLocale, useT } from '../i18n/I18nProvider';
+import { useDigits, useLocale, useT } from '../i18n/I18nProvider';
 import { GroupAvatar } from '../groups/GroupAvatar';
 import { GroupInfo } from '../groups/GroupInfo';
 import { membersLine } from '../groups/memberCount';
@@ -81,6 +81,7 @@ function Group({ groupId, className, onClose, openInfo = false, addFriends = fal
   const navigateAway = useNavigate();
   const { client, user } = useAuth();
   const t = useT();
+  const digits = useDigits();
   const locale = useLocale();
   const [name, setName] = useState<string>(t('groups.title'));
   const [detail, setDetail] = useState<GroupDetail | null>(null);
@@ -611,7 +612,7 @@ function Group({ groupId, className, onClose, openInfo = false, addFriends = fal
             <ChevronIcon size={18} className="chat-jump-icon" />
             {unseen > 0 && (
               <span className="chat-jump-count" aria-hidden="true">
-                {unseen > 99 ? '99+' : unseen}
+                {unseen > 99 ? '99+' : digits(unseen)}
               </span>
             )}
           </button>

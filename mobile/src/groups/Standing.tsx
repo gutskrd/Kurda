@@ -173,7 +173,7 @@ function AskSheet({
 }): React.JSX.Element {
   const { client } = useAuth();
   const { colors } = useTheme();
-  const { t } = useI18n();
+  const { t, digits } = useI18n();
   const dir = useDirection();
   const [note, setNote] = useState('');
   const [busy, setBusy] = useState(false);
@@ -209,7 +209,7 @@ function AskSheet({
       <View style={[styles.fieldTop, { flexDirection: dir.row }]}>
         <Text style={[styles.label, { color: colors.textSecondary }]}>{label}</Text>
         <Text style={[styles.count, { color: note.length >= GROUP_REQUEST_NOTE_MAX ? colors.goldText : colors.textSecondary }]} accessibilityElementsHidden importantForAccessibility="no">
-          {`${note.length}/${GROUP_REQUEST_NOTE_MAX}`}
+          {digits(`${note.length}/${GROUP_REQUEST_NOTE_MAX}`)}
         </Text>
       </View>
       <TextInput

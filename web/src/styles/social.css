@@ -140,15 +140,11 @@
 .report-eyebrow {
   font-size: var(--text);
   font-weight: 600;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+  letter-spacing: calc(0.04em * var(--tracking));
+  text-transform: var(--label-case);
   color: var(--ink-3);
   padding-inline-end: 48px;
   overflow-wrap: anywhere;
-}
-[dir='rtl'] .report-eyebrow {
-  letter-spacing: 0;
-  text-transform: none;
 }
 .report-heading {
   font-size: var(--text);
@@ -1608,7 +1604,7 @@ button.gift-bubble:active {
   border-radius: var(--r-pill);
   font-size: var(--text);
   font-weight: 800;
-  letter-spacing: 0.02em;
+  letter-spacing: calc(0.02em * var(--tracking));
 }
 .gift-tier-rare {
   background: rgba(110, 140, 255, 0.22);

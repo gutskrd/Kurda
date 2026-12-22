@@ -2,13 +2,13 @@ import { describe, expect, it } from 'vitest';
 import { CERTIFICATE_TIERS } from './certificate.js';
 import { CERTIFICATE_TITLE, certificateCount, certificateDate, certificateText, certificateWords, countCategory } from './certificate-words.js';
 import { APP_LOCALE_CODES, localeDir } from './locales.js';
+import { persianDigits } from './digits.js';
 
 const sample = (locale: string, over: Partial<Parameters<typeof certificateText>[0]> = {}) =>
   certificateText({ locale, name: 'Rojda Ehmed', tier: 3, chapters: 12, lessons: 180, issuedOn: '2026-12-03', code: 'HV-7K3M-9QXR-2D5T-8VW0', site: 'hevalo.app/verify', ...over });
 
 describe('certificateWords', () => {
-  it('has every line in each of the nine languages, written the way that language reads', () => {
-    expect(APP_LOCALE_CODES).toHaveLength(9);
+  it('has every line in every app language, written the way that language reads', () => {
     for (const locale of APP_LOCALE_CODES) {
       const w = certificateWords(locale);
       expect(w.dir, locale).toBe(localeDir(locale));
@@ -41,10 +41,11 @@ describe('certificateText', () => {
         expect(line.trim(), `${locale} ${key}`).not.toBe('');
         expect(line, `${locale} ${key}`).not.toMatch(/[{}#]/);
       }
-      expect(t.body, locale).toMatch(/12/);
-      expect(t.body, locale).toMatch(/180/);
+      const digits = (n: string): string => (locale === 'fa' ? persianDigits(n) : n);
+      expect(t.body, locale).toContain(digits('12'));
+      expect(t.body, locale).toContain(digits('180'));
       expect(t.codeLabel, locale).toContain('hevalo.app/verify');
-      expect(t.date, locale).toContain('2026');
+      expect(t.date, locale).toContain(digits('2026'));
     }
   });
 
@@ -60,8 +61,8 @@ describe('certificateText', () => {
     expect(sample('en', { tier: 1 }).stamp).toBe('One apple · every lesson finished');
     expect(sample('en', { tier: 3 }).stamp).toBe('Three golden apples · every lesson finished three times');
     expect(sample('en').date).toBe('3 December 2026');
-    expect(certificateDate(certificateWords('ku'), '2026-01-09')).toBe('9 Kanûna paşîn 2026');
-    expect(certificateDate(certificateWords('nl'), '2026-05-31')).toBe('31 mei 2026');
+    expect(certificateDate('ku', '2026-01-09')).toBe('9 Kanûna paşîn 2026');
+    expect(certificateDate('nl', '2026-05-31')).toBe('31 mei 2026');
   });
 });
 

@@ -85,14 +85,10 @@
   font-size: var(--text);
   font-weight: 800;
   line-height: 1.15;
-  letter-spacing: 0.05em;
+  letter-spacing: calc(0.05em * var(--tracking));
   text-align: center;
-  text-transform: uppercase;
+  text-transform: var(--label-case);
   hyphens: auto;
-}
-/* Letter spacing breaks joined scripts apart. */
-[dir='rtl'] .end-stat-label {
-  letter-spacing: 0;
 }
 .end-stat-value {
   display: flex;
@@ -425,7 +421,7 @@
   font-family: var(--font-sans);
   font-size: var(--text-title);
   font-weight: 800;
-  letter-spacing: -0.02em;
+  letter-spacing: calc(-0.02em * var(--tracking));
   line-height: 1.15;
   animation: streak-ink 260ms var(--ease-out) var(--count-at) both;
 }

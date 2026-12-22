@@ -198,7 +198,7 @@ describe.skipIf(!DATABASE_URL)('rhyme training service (integration)', () => {
 
   /** The prompt şev typed as "sev" used to be found by the folded key and score as a perfect rhyme of itself. */
   it('refuses the prompt typed without its marks, and a word the filter refuses', async () => {
-    for (const w of ['şev', 'sêv', 'derî', 'kerî']) await seedWord(w);
+    for (const w of ['şev', 'sêv', 'şîr', 'kîr']) await seedWord(w);
     const userId = await makeUser();
     const t0 = new Date();
     const svc = serviceAt(new Date(t0.getTime() + 1000));
@@ -209,8 +209,8 @@ describe.skipIf(!DATABASE_URL)('rhyme training service (integration)', () => {
     expect(apple.ok && apple.result).toMatchObject({ accepted: true, quality: 'near' });
 
     // a round played alone is still words on a screen: the filter applies as it does in a match
-    const door = await insertGame(userId, 'derî', t0);
-    const flagged = await svc.submit(userId, door, 'kerî');
+    const milk = await insertGame(userId, 'şîr', t0);
+    const flagged = await svc.submit(userId, milk, 'kîr');
     expect(flagged.ok && flagged.result).toMatchObject({ accepted: false, reason: 'profane' });
   });
 

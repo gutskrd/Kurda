@@ -14,6 +14,7 @@ import { useAutoplayOnce } from '../useAutoplay';
 import { autoplayOn } from '../../feedback/autoplayPref';
 import { useRecorder } from '../useRecorder';
 import { useI18n } from '../../i18n/I18nContext';
+import { formatNumber } from '../../i18n/format';
 import type { TranslationKey } from '../../i18n/translations';
 import { useDirection } from '../../reports/direction';
 import { knownVoice } from '../../characters/SpeakingCharacter';
@@ -162,7 +163,7 @@ export function SpeakingExercise({ exercise, onSetRecorded, selfRating, onRate, 
               <View key={i} style={[styles.bar, { height: h, backgroundColor: colors.danger }]} />
             ))}
           </View>
-          <Text style={[styles.dur, { color: colors.textPrimary }]}>{(recorder.durationMs / 1000).toFixed(1)}s</Text>
+          <Text style={[styles.dur, { color: colors.textPrimary }]}>{t('games.party.seconds', { count: formatNumber(recorder.durationMs / 1000, locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 }) })}</Text>
           <View
             style={[styles.track, { backgroundColor: colors.controlTrack, flexDirection: dir.row }]}
             accessibilityElementsHidden

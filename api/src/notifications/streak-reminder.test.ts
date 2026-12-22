@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { APP_LOCALE_CODES } from '@kurda/shared';
+import { APP_LOCALE_CODES, persianDigits } from '@kurda/shared';
 import {
   dueReminder,
   EXPLORE,
@@ -270,7 +270,7 @@ describe('reminderMessage', () => {
           const msg = reminderMessage(id, 12, locale);
           expect(msg.title.trim(), `${locale} ${id}`).not.toBe('');
           expect(msg.body.trim(), `${locale} ${id}`).not.toBe('');
-          if (family === 'streak') expect(msg.body, `${locale} ${id}`).toContain('12');
+          if (family === 'streak') expect(msg.body, `${locale} ${id}`).toContain(locale === 'fa' ? persianDigits(12) : '12');
           if (locale !== 'en') expect(msg, `${locale} ${id}`).not.toEqual(reminderMessage(id, 12, 'en'));
         }
       }

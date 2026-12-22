@@ -23,7 +23,7 @@ describe('flattenMap', () => {
 });
 
 describe('STATE_LABEL', () => {
-  it('gives every skill state a word in all nine languages', () => {
+  it('gives every skill state a word in every language', () => {
     const states: SkillState[] = ['locked', 'unlocked', 'completed', 'gold', 'decayed'];
     for (const state of states) {
       const key = STATE_LABEL[state];

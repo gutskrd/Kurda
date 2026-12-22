@@ -233,8 +233,8 @@
 .today-module-title {
   margin: 0;
   font-size: var(--text);
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
+  letter-spacing: calc(0.12em * var(--tracking));
+  text-transform: var(--label-case);
   color: var(--ink-4);
 }
 .today-module-parts {

@@ -41,7 +41,7 @@ import {
   UndoIcon,
 } from '../components/icons';
 import { EMOJI_STICKERS, PICTURE_STICKERS, emojiSrc, ensureSticker, ensureStickersFor } from './stickers';
-import { useT } from '../i18n/I18nProvider';
+import { useDigits, useT } from '../i18n/I18nProvider';
 import type { MessageKey } from '../i18n/en';
 import '../styles/editor.css';
 
@@ -75,6 +75,7 @@ export function PhotoEditor({
   history: History<Composition>;
 }): React.JSX.Element {
   const t = useT();
+  const digits = useDigits();
   const doc = history.present;
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [mode, setMode] = useState<Mode>('frame');
@@ -454,7 +455,7 @@ export function PhotoEditor({
                 onPointerUp={history.settle}
                 onKeyUp={history.settle}
               />
-              <span className="tool-value">{Math.round(doc.strength * 100)}</span>
+              <span className="tool-value">{digits(Math.round(doc.strength * 100))}</span>
             </label>
           )}
 
@@ -722,7 +723,7 @@ export function PhotoEditor({
               onPointerUp={history.settle}
               onKeyUp={history.settle}
             />
-            <span className="tool-value">{Math.round(selected.rotation)}°</span>
+            <span className="tool-value">{digits(Math.round(selected.rotation))}°</span>
           </label>
 
           {selected.kind === 'text' && (
@@ -756,6 +757,7 @@ function AdjustRow({
   onSettle: () => void;
 }): React.JSX.Element {
   const t = useT();
+  const digits = useDigits();
   const range = rangeFor(name);
   return (
     <label className={`tool-row${value !== 0 ? ' is-set' : ''}`}>
@@ -774,7 +776,7 @@ function AdjustRow({
           onSettle();
         }}
       />
-      <span className="tool-value">{value === 0 ? '' : Math.round(value)}</span>
+      <span className="tool-value">{value === 0 ? '' : digits(Math.round(value))}</span>
     </label>
   );
 }

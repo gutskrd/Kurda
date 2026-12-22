@@ -41,7 +41,7 @@
   font-size: var(--text-title);
   font-weight: 800;
   line-height: 1;
-  letter-spacing: -0.02em;
+  letter-spacing: calc(-0.02em * var(--tracking));
   color: var(--ink);
 }
 .daily-unit {

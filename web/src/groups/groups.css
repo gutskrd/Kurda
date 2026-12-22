@@ -11,7 +11,7 @@
   overflow: hidden;
   color: var(--ink);
   font-weight: 700;
-  letter-spacing: 0.02em;
+  letter-spacing: calc(0.02em * var(--tracking));
   line-height: 1;
   background: var(--surface-2);
   /* A picture with white corners still has an edge on a white page. */
@@ -93,8 +93,8 @@
   color: var(--ink-3);
   font-size: var(--text);
   font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  letter-spacing: calc(0.06em * var(--tracking));
+  text-transform: var(--label-case);
 }
 .ginfo-hint {
   margin: 4px 0 0;
@@ -166,8 +166,8 @@
   color: var(--ink-2);
   font-size: var(--text);
   font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+  letter-spacing: calc(0.04em * var(--tracking));
+  text-transform: var(--label-case);
 }
 /* The owner's and admins' role, quietly under the name as a word rather than a badge. */
 .ginfo-role {

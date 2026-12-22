@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Text } from '../theme/Text';
 import { useAuth } from '../auth/AuthContext';
+import { offeredLocales } from '@kurda/shared';
 import { birthMonthLabel } from '../auth/birthMonth';
 import { haptic } from '../feedback/haptics';
 import { playSound } from '../feedback/sounds';
@@ -10,7 +11,7 @@ import { useAutoplayPref } from '../feedback/autoplayPref';
 import { useCharacterVoicesPref } from '../feedback/voicesPref';
 import { useVibrationPref } from '../feedback/vibrationPref';
 import { useI18n } from '../i18n/I18nContext';
-import { LOCALES, LOCALE_LABEL, type Locale, type TranslationKey } from '../i18n/translations';
+import { LOCALE_LABEL, type Locale, type TranslationKey } from '../i18n/translations';
 import { KeyboardSettingsList } from '../keyboard/KeyboardSettings';
 import { SUPPORT_EMAIL } from '../legal/links';
 import { useDirection } from '../reports/direction';
@@ -126,7 +127,7 @@ const PAGES: Record<Exclude<SettingsPageKey, 'parentalConnect' | 'parentalCode' 
  * over every screen once the account it holds says one is missing.
  */
 function BirthMonth(): React.JSX.Element {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const { colors } = useTheme();
   const dir = useDirection();
   const { refreshUser } = useAuth();
@@ -136,7 +137,7 @@ function BirthMonth(): React.JSX.Element {
     return (
       <SettingsSection first footer={t('settings.birthMonth.help', { email: SUPPORT_EMAIL })}>
         <Text style={[styles.birth, dir.text, { color: colors.textPrimary }]} testID="birth-month">
-          {birthMonthLabel(t, birth.year, birth.month)}
+          {birthMonthLabel(t, locale, birth.year, birth.month)}
         </Text>
       </SettingsSection>
     );
@@ -155,7 +156,7 @@ function LanguageList(): React.JSX.Element {
   const { t, locale, setLocale } = useI18n();
   return (
     <SettingsSection first>
-      <SettingsChoice<Locale> label={t('settings.language')} options={LOCALES} value={locale} labelOf={(l) => LOCALE_LABEL[l]} onChange={setLocale} />
+      <SettingsChoice<Locale> label={t('settings.language')} options={offeredLocales(locale).map((l) => l.code)} value={locale} labelOf={(l) => LOCALE_LABEL[l]} onChange={setLocale} />
     </SettingsSection>
   );
 }

@@ -340,7 +340,8 @@
       "es": "./locales/es.json",
       "fr": "./locales/fr.json",
       "tr": "./locales/tr.json",
-      "ar": "./locales/ar.json"
+      "ar": "./locales/ar.json",
+      "fa": "./locales/fa.json"
     },
     "extra": {
       "eas": {

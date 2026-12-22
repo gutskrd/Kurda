@@ -7,7 +7,7 @@ import { Button } from '../components/Button';
 import { Skeleton, SkeletonRegion } from '../components/Skeleton';
 import { formatUntil } from '../reports/restriction';
 import { useProfileModal } from '../profile/ProfileModal';
-import { useLocale, useT } from '../i18n/I18nProvider';
+import { useDigits, useLocale, useT } from '../i18n/I18nProvider';
 
 /** The owner's and admins' two lists, requests to come back and bans, loaded once and kept so a confirmation step keeps them. */
 export function useModeration(
@@ -96,13 +96,14 @@ export function RequestsSection({
   onDecline: (request: GroupRejoinRequest) => void;
 }): React.JSX.Element {
   const t = useT();
+  const digits = useDigits();
   const locale = useLocale();
   const count = requests?.length ?? waiting;
   return (
     <section className="ginfo-section" aria-labelledby="ginfo-requests">
       <h3 className="ginfo-section-title gmod-title" id="ginfo-requests">
         {t('groups.requests.title')}
-        {count > 0 && <span className="gmod-count">{count}</span>}
+        {count > 0 && <span className="gmod-count">{digits(count)}</span>}
       </h3>
       {requests === null ? (
         error ? <p className="ginfo-hint">{error}</p> : <ListSkeleton />

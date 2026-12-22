@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { englishFor } from './date-tag.js';
+import { dateTag, englishFor } from './date-tag.js';
+
+describe('dateTag', () => {
+  it('keeps Persian dates in the months the app counts, in Persian words and digits', () => {
+    const at = new Date(Date.UTC(2026, 11, 20));
+    expect(at.toLocaleDateString(dateTag('fa'), { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })).toBe('۲۰ دسامبر ۲۰۲۶');
+    expect(dateTag('de')).toBe('de');
+    expect(dateTag(undefined)).toBeUndefined();
+  });
+});
 
 describe('englishFor', () => {
   it('writes English dates the way the phone’s region does, and American only in America', () => {

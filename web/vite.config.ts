@@ -5,6 +5,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { defineConfig, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
+import { LOCALES_IN_REVIEW } from '../shared/src/locales';
 import { pressStyles } from './src/lib/pressStyles';
 import { trimIconWeights } from './src/lib/iconWeights';
 import { isFrontKey, sliceModule } from './src/i18n/slice';
@@ -110,7 +111,7 @@ function earlyFiles(): Plugin {
           }),
         );
         // `<` is escaped so no file name could ever close the block early.
-        const data = JSON.stringify({ catalogues, slices, pages }).replace(/</g, '\\u003c');
+        const data = JSON.stringify({ catalogues, slices, pages, inReview: LOCALES_IN_REVIEW }).replace(/</g, '\\u003c');
         return [
           { tag: 'script', attrs: { type: 'application/json', id: 'early-files' }, children: data, injectTo: 'head' },
           // Async, so it runs as soon as it arrives rather than waiting for the app's sheet like a plain script would.

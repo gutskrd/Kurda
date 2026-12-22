@@ -55,12 +55,9 @@
   padding: 8px 4px 4px;
   font-size: var(--text);
   font-weight: 650;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  letter-spacing: calc(0.08em * var(--tracking));
+  text-transform: var(--label-case);
   color: var(--ink-3);
-}
-[dir='rtl'] .invite-group {
-  letter-spacing: normal;
 }
 .invite-friend {
   display: flex;
@@ -773,13 +770,9 @@
   gap: 6px;
   font-size: var(--text);
   font-weight: 700;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
+  letter-spacing: calc(0.1em * var(--tracking));
+  text-transform: var(--label-case);
   color: var(--code-ink);
-}
-/* Arabic script is joined, and tracking pulls the joins apart */
-[dir='rtl'] .code-ticket-label {
-  letter-spacing: normal;
 }
 .code-ticket-code {
   display: block;

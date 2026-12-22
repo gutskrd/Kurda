@@ -2,6 +2,7 @@
  * Where each message sits in a chat thread, for both apps: day, then run (one sender, one burst), then message. The
  * web folds a thread into nested days and runs; the phone's list is flat, so each row carries its own place instead.
  */
+import { dateTag } from './date-tag.js';
 
 /** The least a message needs to be placed. */
 export interface Threaded {
@@ -80,7 +81,7 @@ function daysApart(a: Date, b: Date): number {
 /** A date in the reader's language; a language the device has no date data for falls back to the device's own. */
 function written(date: Date, locale: string | undefined, options: Intl.DateTimeFormatOptions): string {
   try {
-    return new Intl.DateTimeFormat(locale, options).format(date);
+    return new Intl.DateTimeFormat(dateTag(locale), options).format(date);
   } catch {
     return new Intl.DateTimeFormat(undefined, options).format(date);
   }

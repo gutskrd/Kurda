@@ -652,17 +652,14 @@ input[type='password']::-ms-clear {
   gap: 6px;
   font-size: var(--text);
   font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  letter-spacing: calc(0.06em * var(--tracking));
+  text-transform: var(--label-case);
   padding: 3px 9px;
   border-radius: var(--r-pill);
   background: transparent;
   color: var(--ink-3);
   border: 1px solid var(--border);
   white-space: nowrap;
-}
-[dir='rtl'] .badge {
-  letter-spacing: normal;
 }
 .badge-gold {
   background: var(--gold-soft);

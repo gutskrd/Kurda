@@ -14,7 +14,7 @@ import { useTypingSignal, useTypingWatch } from './useTyping';
 import { TypingBubble } from './TypingBubble';
 import { DmWelcome } from './DmWelcome';
 import { ReadReceipt } from './ReadReceipt';
-import { useT } from '../i18n/I18nProvider';
+import { useDigits, useT } from '../i18n/I18nProvider';
 import type { Translate } from '../i18n/I18nProvider';
 
 import { useRealtimeEvent, useRealtimeTyping } from '../realtime/RealtimeProvider';
@@ -80,6 +80,7 @@ export function DmThread(props: DmThreadProps): React.JSX.Element {
 function Thread({ otherId, otherName, onSent, onClose, className = '' }: DmThreadProps): React.JSX.Element {
   const { client, user } = useAuth();
   const t = useT();
+  const digits = useDigits();
   const { openProfile } = useProfileModal();
   const { refreshUnread, markSeen } = useMessages();
   const [messages, setMessages] = useState<DmMessage[] | null>(null);
@@ -390,7 +391,7 @@ function Thread({ otherId, otherName, onSent, onClose, className = '' }: DmThrea
             <ChevronIcon size={18} className="chat-jump-icon" />
             {unseen > 0 && (
               <span className="chat-jump-count" aria-hidden="true">
-                {unseen > 99 ? '99+' : unseen}
+                {unseen > 99 ? '99+' : digits(unseen)}
               </span>
             )}
           </button>

@@ -132,7 +132,7 @@ describe('the widget’s own words', () => {
     }
   });
 
-  it('are offered by the extension in all nine languages', () => {
+  it('are offered by the extension in every app language', () => {
     const plist = swift('Info.plist');
     const declared = [...plist.matchAll(/<string>([a-z]{2,3})<\/string>/g)].map((m) => m[1]);
     for (const { code } of APP_LOCALES) expect(declared, code).toContain(code);

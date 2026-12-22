@@ -179,6 +179,8 @@ export function defaultRoadTitle(name: string, locale: string): string {
       return `ڕێگای ${name}`;
     case 'ar':
       return `طريق ${name}`;
+    case 'fa':
+      return `راه ${name}`;
     case 'de':
       return `${germanGenitive(name)} Weg`;
     case 'nl':

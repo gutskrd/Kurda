@@ -19,5 +19,6 @@ export const CATALOGUES: Record<Locale, () => Catalog> = {
   nl: () => (require('./catalogues/nl') as typeof import('./catalogues/nl')).nl,
   tr: () => (require('./catalogues/tr') as typeof import('./catalogues/tr')).tr,
   ar: () => (require('./catalogues/ar') as typeof import('./catalogues/ar')).ar,
+  fa: () => (require('./catalogues/fa') as typeof import('./catalogues/fa')).fa,
 };
 /* eslint-enable @typescript-eslint/no-require-imports */

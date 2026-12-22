@@ -292,7 +292,7 @@ export function Composer({ onClose, onPosted, editing = null, startFiles, prompt
   // ---- What it is, and whether it can be posted ---------------------------
 
   const written: Written = { type, title, body, source, meme, showTitle, showSource, pictures, poll, keptPoll, replyRule, quoteOf };
-  const check = postCheck(written, { drawn, stuckOnPaper: stuck.paper.length > 0, maxPictures, maxBody }, t);
+  const check = postCheck(written, { drawn, stuckOnPaper: stuck.paper.length > 0, maxPictures, maxBody }, t, locale);
   const { blocker } = check;
   const ready = check.ready && !busy && !held && !postsOff;
   // An empty box keeps Post in reach, and a press says what it waits for and points at the box; every other blocker

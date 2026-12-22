@@ -13,6 +13,7 @@ import ckb from '../locales/ckb.json';
 import de from '../locales/de.json';
 import en from '../locales/en.json';
 import es from '../locales/es.json';
+import fa from '../locales/fa.json';
 import fr from '../locales/fr.json';
 import ku from '../locales/ku.json';
 import nl from '../locales/nl.json';
@@ -29,7 +30,7 @@ const pluginConfig = (name: string): Record<string, unknown> | undefined => {
   return Array.isArray(entry) ? entry[1] : undefined;
 };
 
-const FILES: Record<string, { ios: Record<string, string> }> = { ar, ckb, de, en, es, fr, ku, nl, tr };
+const FILES: Record<string, { ios: Record<string, string> }> = { ar, ckb, de, en, es, fa, fr, ku, nl, tr };
 
 function localeFile(code: string): { ios: Record<string, string> } {
   const file = FILES[code];

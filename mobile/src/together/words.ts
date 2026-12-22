@@ -6,6 +6,7 @@ import {
   CHEER_WORDS,
   CIRCLE_MAX,
   CIRCLES_EACH,
+  localeDir,
   TOGETHER_REFUSALS,
   type Cheer,
   type MilestoneKind,
@@ -48,10 +49,10 @@ export function refusalText(error: ApiError, t: Translate): string {
   }
 }
 
-/** A cheer in the reader's script: Soranî's letters for those reading Soranî or Arabic, Kurmanji's for everyone else. */
+/** A cheer in the reader's script: Soranî's letters for those reading a language in Arabic script, Kurmanji's for everyone else. */
 export function cheerWord(cheer: Cheer, locale: string): string {
   const word = CHEER_WORDS[cheer];
-  return locale === 'ckb' || locale === 'ar' ? word.arabic : word.latin;
+  return localeDir(locale) === 'rtl' ? word.arabic : word.latin;
 }
 
 /** What each cheer means, told to a screen reader beside the Kurdish word. */

@@ -161,8 +161,8 @@
   color: var(--t-text, var(--t-hi, var(--gold-ink)));
   font-size: var(--text);
   font-weight: 700;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
+  letter-spacing: calc(0.14em * var(--tracking));
+  text-transform: var(--label-case);
 }
 .celebrate-title {
   margin: 0;
@@ -295,8 +295,8 @@
   color: var(--ink-3);
   font-size: var(--text);
   font-weight: 650;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
+  letter-spacing: calc(0.1em * var(--tracking));
+  text-transform: var(--label-case);
 }
 .badges-stat dd {
   margin: 0;
@@ -334,7 +334,7 @@
     border-top: 1px solid var(--border);
   }
   .badges-stat dt {
-    letter-spacing: 0.06em;
+    letter-spacing: calc(0.06em * var(--tracking));
   }
   .badges-stat dd {
     color: var(--ink);
@@ -418,8 +418,8 @@
   color: var(--t-text, var(--t-hi, var(--ink-2)));
   font-size: var(--text);
   font-weight: 650;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  letter-spacing: calc(0.06em * var(--tracking));
+  text-transform: var(--label-case);
 }
 .badge-tile-progress {
   display: grid;
@@ -517,8 +517,8 @@
   color: var(--ink-3);
   font-size: var(--text);
   font-weight: 600;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
+  letter-spacing: calc(0.1em * var(--tracking));
+  text-transform: var(--label-case);
 }
 .badge-detail-name {
   margin: 0;
@@ -779,8 +779,8 @@
   color: var(--ink-3);
   font-size: var(--text);
   font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  letter-spacing: calc(0.06em * var(--tracking));
+  text-transform: var(--label-case);
 }
 .league-week-left svg {
   flex: none;
@@ -930,7 +930,7 @@
 }
 /*
  * On a phone a segment never shrinks below its longest word, with tighter padding, and a label that still does not fit
- * wraps rather than being cut, so every label fits at 360px in all nine languages.
+ * wraps rather than being cut, so every label fits at 360px in every language.
  */
 @media (max-width: 560px) {
   .rank-by {
@@ -1243,7 +1243,7 @@ a.league-card-mini:focus-visible {
   color: var(--ink);
   font-size: var(--text);
   font-weight: 700;
-  letter-spacing: 0.02em;
+  letter-spacing: calc(0.02em * var(--tracking));
 }
 /* the way out: a quiet line of words at the very foot of the week, well clear of the page's one action (leagues/LeaguePanel.tsx) */
 .league-leave {
@@ -1355,8 +1355,8 @@ a.league-card-mini:focus-visible {
   color: var(--ink-3);
   font-size: var(--text);
   font-weight: 650;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
+  letter-spacing: calc(0.1em * var(--tracking));
+  text-transform: var(--label-case);
 }
 .league-last-outcome {
   margin: 0;

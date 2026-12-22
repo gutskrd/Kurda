@@ -16,6 +16,10 @@ html {
   scroll-padding-top: calc(var(--nav-bottom) + var(--space-4));
 }
 
+:where(ol) {
+  list-style-type: var(--numerals);
+}
+
 /*
  * No horizontal scrolling. The page's root says `hidden`, which goes to the window itself, since a phone's browser
  * does not always carry `clip` up to it; the body says `clip`, since `hidden` there would make a scroll container and
@@ -65,7 +69,7 @@ h4 {
   font-family: var(--font-sans);
   font-weight: 600;
   line-height: 1.12;
-  letter-spacing: -0.01em;
+  letter-spacing: calc(-0.01em * var(--tracking));
   margin: 0;
   color: var(--ink);
 }
@@ -143,13 +147,9 @@ input[type='range'] {
   /* the front page's kicker: small, wide-tracked, quiet */
   font-size: var(--text);
   font-weight: 600;
-  letter-spacing: 0.13em;
-  text-transform: uppercase;
+  letter-spacing: calc(0.13em * var(--tracking));
+  text-transform: var(--label-case);
   color: var(--ink-3);
-}
-/* Arabic script is joined, and tracking pulls the joins apart */
-[dir='rtl'] .eyebrow {
-  letter-spacing: normal;
 }
 .kurdish {
   font-family: var(--font-sans);
@@ -158,7 +158,7 @@ input[type='range'] {
 }
 .display {
   font-size: var(--text-title);
-  letter-spacing: -0.022em;
+  letter-spacing: calc(-0.022em * var(--tracking));
 }
 .h-section {
   font-size: var(--text-title);

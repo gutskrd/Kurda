@@ -23,7 +23,7 @@ import {
 import { Button } from '../components/Button';
 import { HelpIcon } from '../components/icons';
 import { Loading } from '../components/states';
-import { useT } from '../i18n/I18nProvider';
+import { useDigits, useT } from '../i18n/I18nProvider';
 import type { MessageKey } from '../i18n/en';
 import type { Translate } from '../i18n/I18nProvider';
 import { describeError } from '../lib/api';
@@ -60,6 +60,7 @@ import {
 } from './WhoAmIStage';
 import '../learn/path.css';
 import './whoami.css';
+import { clockText } from '../games/countdown';
 
 const TONE = learnGame('who-am-i').tone;
 
@@ -206,12 +207,6 @@ function moveError(error: ApiError, t: Translate): string {
   return describeError(error, t);
 }
 
-/** Minutes and seconds, for the time the whole game has left. */
-function clock(ms: number): string {
-  const sec = Math.max(0, Math.ceil(ms / 1000));
-  return `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`;
-}
-
 /** Brings a part of the page to the top of the window when it is not wholly in view already. */
 function bringIntoView(el: HTMLElement): void {
   const box = el.getBoundingClientRect();
@@ -246,6 +241,7 @@ function TableBoard({
   refresh: () => void;
 }): React.JSX.Element {
   const t = useT();
+  const digits = useDigits();
   const now = useServerClock(skew, view.status === 'active');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -354,13 +350,13 @@ function TableBoard({
         </div>
         <div className={`wa-timer${low ? ' is-low' : ''}`} role="timer" aria-label={t('games.whoAmI.timeLeft', { count: seconds })}>
           <span className="wa-timer-left" aria-hidden="true">
-            {seconds}
+            {digits(seconds)}
           </span>
           <span className="wa-timer-bar" aria-hidden="true">
             <span className="wa-timer-fill" style={{ transform: `scaleX(${share})` }} />
           </span>
         </div>
-        <p className="wa-turn-game muted">{t('games.whoAmI.gameLeft', { time: clock(Date.parse(board.endsAt) - now) })}</p>
+        <p className="wa-turn-game muted">{t('games.whoAmI.gameLeft', { time: digits(clockText(Date.parse(board.endsAt) - now)) })}</p>
       </div>
 
       <Foreheads dialect={board.dialect} seats={tableSeats(board, me, name)} turn={turn} label={t('games.whoAmI.table')} />

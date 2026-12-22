@@ -13,7 +13,7 @@ import { useWordleKeys } from '../keyboard/wordleKeys';
 import { useRail } from '../social/RailProvider';
 import { PlayerChip } from '../ui/PlayerChip';
 import { RankList, RankRow } from '../ui/RankRow';
-import { useT, type Translate } from '../i18n/I18nProvider';
+import { type Translate, useDigits, useT } from '../i18n/I18nProvider';
 import { useGameFinished } from '../feedback/gameFinished';
 import type { MessageKey } from '../i18n/en';
 import type { GameAccess } from '@kurda/shared';
@@ -148,6 +148,7 @@ function CreateBattle(): React.JSX.Element {
 function BattleRoom({ id }: { id: string }): React.JSX.Element {
   const { client } = useAuth();
   const t = useT();
+  const digits = useDigits();
   const navigate = useNavigate();
   // Your own face, from the poll the nav already runs.
   const myAvatar = useRail().data.you?.avatarUrl ?? null;
@@ -368,7 +369,7 @@ function BattleRoom({ id }: { id: string }): React.JSX.Element {
                     }
                     trailing={
                       <>
-                        {r.xpAwarded ? <span className="rank-xp">+{r.xpAwarded} XP</span> : null}
+                        {r.xpAwarded ? <span className="rank-xp">+{digits(r.xpAwarded)} XP</span> : null}
                         {/* Another player, reported by seat; the page never has their account. */}
                         {!me && <PlayerReport game="wordle-battle" gameId={battle.id} seat={r.seat} name={seatName(r, t)} />}
                       </>
@@ -399,7 +400,7 @@ function BattleRoom({ id }: { id: string }): React.JSX.Element {
       {/* The ten minutes the battle runs for, counting down; the last one in the warning colour. */}
       {serverLeft !== null && (
         <div className={`battle-clock${leftMs <= LAST_MINUTE_MS ? ' is-low' : ''}`} role="timer" aria-label={t('games.timeLeft')}>
-          {clockText(leftMs)}
+          {digits(clockText(leftMs))}
         </div>
       )}
       {/* The same chips the front page draws above its battle: you, and how close everyone else is. */}

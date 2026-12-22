@@ -60,7 +60,7 @@
   color: #fff;
   font-size: var(--text);
   font-weight: 700;
-  letter-spacing: 0.04em;
+  letter-spacing: calc(0.04em * var(--tracking));
 }
 /* The author's own copy: a picture waiting for a person, or a gap where one was taken down. */
 .pp-held {

@@ -8,7 +8,7 @@ import type { PostQuoteView } from '@kurda/shared';
 import { Avatar } from '../components/Avatar';
 import { CloseButton } from '../components/CloseButton';
 import { PollIcon } from '../components/icons';
-import { useI18n, useT } from '../i18n/I18nProvider';
+import { useDigits, useI18n, useT } from '../i18n/I18nProvider';
 import { fullDate, postAge } from './postAge';
 import './postAnswers.css';
 
@@ -27,6 +27,7 @@ export function QuoteCard({
   busy?: boolean;
 }): React.JSX.Element {
   const t = useT();
+  const digits = useDigits();
   const { locale } = useI18n();
   const remove = onRemove && <CloseButton className="qcard-remove" label={t('composer.quote.remove')} onClick={onRemove} />;
   const frame = `qcard${onRemove ? ' has-remove' : ''}`;
@@ -80,7 +81,7 @@ export function QuoteCard({
           <img src={quote.image.url} alt={quote.image.alt ?? ''} loading="lazy" decoding="async" />
           {quote.pictures > 1 && (
             <span className="qcard-more" aria-hidden="true">
-              +{quote.pictures - 1}
+              +{digits(quote.pictures - 1)}
             </span>
           )}
         </span>

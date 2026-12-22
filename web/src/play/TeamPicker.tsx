@@ -4,7 +4,7 @@ import { Avatar } from '../components/Avatar';
 import { Button } from '../components/Button';
 import { ConfirmButton } from '../components/ConfirmButton';
 import { HostIcon, SwapIcon } from '../components/icons';
-import { useT, type Translate } from '../i18n/I18nProvider';
+import { type Translate, useDigits, useT } from '../i18n/I18nProvider';
 import type { MessageKey } from '../i18n/en';
 import { PlayerReport } from '../reports/PlayerReport';
 import { useRail } from '../social/RailProvider';
@@ -51,6 +51,7 @@ export function TeamPicker({
   onRemove: (seat: number) => Promise<void>;
 }): React.JSX.Element {
   const t = useT();
+  const digits = useDigits();
   const myAvatar = useRail().data.you?.avatarUrl ?? null;
   const [busy, setBusy] = useState(false);
   const present = players.filter((p) => !p.gone);
@@ -83,7 +84,7 @@ export function TeamPicker({
               <h3 className="team-name" id={`team-${team}-name`}>
                 <span className="team-swatch" aria-hidden="true" />
                 {name}
-                <span className="team-count">{members.length}</span>
+                <span className="team-count">{digits(members.length)}</span>
               </h3>
               {members.length === 0 ? (
                 <p className="team-empty">{t('play.teams.empty')}</p>

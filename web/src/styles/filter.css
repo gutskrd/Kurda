@@ -165,8 +165,8 @@
   color: var(--ink-3);
   font-size: var(--text);
   font-weight: 600;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+  letter-spacing: calc(0.04em * var(--tracking));
+  text-transform: var(--label-case);
 }
 .ffilter-radios.is-vertical {
   display: flex;

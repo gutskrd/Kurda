@@ -19,7 +19,7 @@ import { haptic } from '../lib/haptics';
 import { onPlaying, play } from '../lib/sound';
 import { playLessonSound } from '../lib/sounds';
 import { useMediaQuery } from '../lib/useMediaQuery';
-import { useLocale, useT } from '../i18n/I18nProvider';
+import { useDigits, useLocale, useT } from '../i18n/I18nProvider';
 import { kurdishText, meaningText } from './map';
 import { PlayButton } from './PlayButton';
 import { askHeadline, lineIsEnglish, lineTokens } from './asks';
@@ -239,6 +239,7 @@ export function Choices({
   onChosen,
 }: ExerciseProps & { look?: ChoiceLook; onChosen?: (chosen: number | null) => void }): React.JSX.Element {
   const t = useT();
+  const digits = useDigits();
   const options = exercise.options ?? [];
   const [chosen, setChosen] = useState<number | null>(null);
   const kurdish = kurdishText(dialect);
@@ -302,7 +303,7 @@ export function Choices({
           >
             <span className="lesson-picture-key">
               <span className="lesson-option-key" aria-hidden="true">
-                {i + 1}
+                {digits(i + 1)}
               </span>
               {mark(i, 'lesson-option-mark', 18)}
             </span>
@@ -349,7 +350,7 @@ export function Choices({
                 onClick={() => choose(i)}
               >
                 <span className="lesson-option-key" aria-hidden="true">
-                  {i + 1}
+                  {digits(i + 1)}
                 </span>
                 {look === 'kurdish' ? (
                   <span className="lesson-option-text" lang={kurdish.lang} dir={kurdish.dir}>
@@ -556,6 +557,7 @@ function CardText({
  */
 function FreeMatch({ exercise, dialect, locked, busy, feedback, formId, onReady, onAnswer }: ExerciseProps): React.JSX.Element {
   const t = useT();
+  const digits = useDigits();
   const stage = useCardStage();
   const lefts = exercise.lefts ?? [];
   const rights = exercise.rights ?? [];
@@ -594,7 +596,7 @@ function FreeMatch({ exercise, dialect, locked, busy, feedback, formId, onReady,
         <CardText side={side} text={text} dialect={dialect} meaningLang={exercise.meaningLang} />
         {n >= 0 && (
           <span className="lesson-card-pair" aria-hidden="true">
-            {n + 1}
+            {digits(n + 1)}
           </span>
         )}
         {other !== null && <span className="sr-only">{t('lesson.match.pairedWith', { other })}</span>}

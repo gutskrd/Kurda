@@ -37,7 +37,7 @@ describe('the catalogues', () => {
     const { reads, i18n } = await counted();
     expect(Object.keys(i18n.TRANSLATIONS)).toEqual([...LOCALES]);
     expect(reads).toEqual([]);
-    expect(Object.values(i18n.TRANSLATIONS)).toHaveLength(9);
+    expect(Object.values(i18n.TRANSLATIONS)).toHaveLength(LOCALES.length);
     expect([...reads].sort()).toEqual([...LOCALES].sort());
   });
 

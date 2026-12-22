@@ -164,8 +164,8 @@
   inset-inline-end: 10px;
   bottom: 8px;
   font-size: var(--text);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  letter-spacing: calc(0.06em * var(--tracking));
+  text-transform: var(--label-case);
   color: var(--ink-4);
   pointer-events: none;
 }
@@ -280,8 +280,8 @@
 }
 .race-figure-label {
   font-size: var(--text);
-  text-transform: uppercase;
-  letter-spacing: 0.07em;
+  text-transform: var(--label-case);
+  letter-spacing: calc(0.07em * var(--tracking));
   color: var(--ink-3);
 }
 .race-accents {
@@ -517,7 +517,7 @@
   font-size: var(--text);
 }
 .kb-guide-steps li::before {
-  content: counter(kb-step);
+  content: counter(kb-step, var(--numerals));
   position: absolute;
   inset-inline-start: 0;
   top: 0;

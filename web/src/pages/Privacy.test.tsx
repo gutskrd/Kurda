@@ -12,12 +12,13 @@ import { fr } from '../i18n/fr';
 import { nl } from '../i18n/nl';
 import { tr } from '../i18n/tr';
 import { ar } from '../i18n/ar';
+import { fa } from '../i18n/fa';
 import { renderApp } from '../test/utils';
 import { Privacy } from './Privacy';
 
 afterEach(() => localStorage.clear());
 
-const CATALOGUES: Record<string, Catalogue> = { en, ku, ckb, de, es, fr, nl, tr, ar };
+const CATALOGUES: Record<string, Catalogue> = { en, ku, ckb, de, es, fr, nl, tr, ar, fa };
 
 describe('the privacy policy on keeping banned people out', () => {
   it('is written for every language the app speaks, in that language', () => {
@@ -27,7 +28,7 @@ describe('the privacy policy on keeping banned people out', () => {
       expect(text, code).toBeTruthy();
       if (code !== 'en') expect(text, code).not.toBe(en['privacy.safety.returns']);
       // Hashed, and named so: the word is kept beside each language's own.
-      expect(text, code).toMatch(/hash|hach/i);
+      expect(text, code).toMatch(/hash|hach|هش/i);
       // The retention it points to is the section that states it, by that section's own title.
       expect(text, code).toContain(catalogue['privacy.retention.title']!);
     }

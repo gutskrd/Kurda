@@ -100,8 +100,8 @@
 }
 .rail-title {
   font-size: var(--text);
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
+  letter-spacing: calc(0.14em * var(--tracking));
+  text-transform: var(--label-case);
   color: var(--ink-3);
 }
 /* the one close button (ui.css `.close-btn`), here only when the rail is a drawer */
@@ -135,8 +135,8 @@
 .rail-section-name {
   flex: 1;
   font-size: var(--text);
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
+  letter-spacing: calc(0.12em * var(--tracking));
+  text-transform: var(--label-case);
   color: var(--ink-4);
 }
 .rail-section-count {

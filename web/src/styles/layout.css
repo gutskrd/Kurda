@@ -204,7 +204,7 @@ button.nav-link {
   font-family: var(--font-sans);
   font-size: var(--text);
   font-weight: 600;
-  letter-spacing: -0.01em;
+  letter-spacing: calc(-0.01em * var(--tracking));
   color: var(--ink);
 }
 .brand-mark {
@@ -504,7 +504,7 @@ button.nav-link {
 .page-title {
   font-size: var(--text-title);
   line-height: 1.08;
-  letter-spacing: -0.024em;
+  letter-spacing: calc(-0.024em * var(--tracking));
   text-wrap: balance;
 }
 .page-sub {
@@ -534,8 +534,8 @@ button.nav-link {
 .footer-heading {
   font-family: var(--font-sans);
   font-size: var(--text);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  letter-spacing: calc(0.08em * var(--tracking));
+  text-transform: var(--label-case);
   color: var(--ink-3);
   margin-bottom: 12px;
   font-weight: 600;

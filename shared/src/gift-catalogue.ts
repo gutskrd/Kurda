@@ -128,151 +128,156 @@ export function drawnGifts(): GiftDef[] {
 const MEANINGS: Readonly<Record<string, Readonly<Record<AppLocale, string>>>> = {
   cay: {
     en: 'A glass of tea', ku: 'Îstîkaneke çayê', ckb: 'پیاڵەیەک چا', de: 'Ein Glas Tee', es: 'Un vaso de té',
-    fr: 'Un verre de thé', nl: 'Een glas thee', tr: 'Bir bardak çay', ar: 'كأس شاي',
+    fr: 'Un verre de thé', nl: 'Een glas thee', tr: 'Bir bardak çay', ar: 'كأس شاي', fa: 'یک استکان چای',
   },
   qehwe: {
     en: 'Kurdish coffee', ku: 'Fincaneke qehweya kurdî', ckb: 'قاوەی کوردی', de: 'Kurdischer Kaffee', es: 'Café kurdo',
-    fr: 'Café kurde', nl: 'Koerdische koffie', tr: 'Kürt kahvesi', ar: 'قهوة كردية',
+    fr: 'Café kurde', nl: 'Koerdische koffie', tr: 'Kürt kahvesi', ar: 'قهوة كردية', fa: 'قهوهٔ کردی',
   },
   beybun: {
     en: 'A sprig of chamomile', ku: 'Çiqileke beybûnê', ckb: 'بەیبوون', de: 'Ein Kamillenzweig', es: 'Una ramita de manzanilla',
-    fr: 'Un brin de camomille', nl: 'Een takje kamille', tr: 'Bir dal papatya', ar: 'غصن بابونج',
+    fr: 'Un brin de camomille', nl: 'Een takje kamille', tr: 'Bir dal papatya', ar: 'غصن بابونج', fa: 'یک شاخه بابونه',
   },
   sev: {
     en: 'A red apple', ku: 'Sêveke sor bi pelekî', ckb: 'سێوێکی سوور', de: 'Ein roter Apfel', es: 'Una manzana roja',
-    fr: 'Une pomme rouge', nl: 'Een rode appel', tr: 'Kırmızı bir elma', ar: 'تفاحة حمراء',
+    fr: 'Une pomme rouge', nl: 'Een rode appel', tr: 'Kırmızı bir elma', ar: 'تفاحة حمراء', fa: 'یک سیب سرخ',
   },
   'sev-mexek': {
     en: 'A clove apple, a sign of love', ku: 'Sêveke bi mêxekan, nîşana evînê', ckb: 'سێوی مێخەکدار، نیشانەی خۆشەویستی',
     de: 'Ein Nelkenapfel, ein Zeichen der Liebe', es: 'Una manzana con clavos, señal de amor', fr: 'Une pomme piquée de clous de girofle, signe d’amour',
-    nl: 'Een kruidnagelappel, een teken van liefde', tr: 'Karanfilli elma, sevginin işareti', ar: 'تفاحة بالقرنفل، علامة حب',
+    nl: 'Een kruidnagelappel, een teken van liefde', tr: 'Karanfilli elma, sevginin işareti', ar: 'تفاحة بالقرنفل، علامة حب', fa: 'سیبی آراسته به میخک، نشانهٔ عشق',
   },
   lale: {
     en: 'A tulip', ku: 'Kulîlka lalê', ckb: 'گوڵاڵە', de: 'Eine Tulpe', es: 'Un tulipán', fr: 'Une tulipe', nl: 'Een tulp',
-    tr: 'Bir lale', ar: 'زهرة توليب',
+    tr: 'Bir lale', ar: 'زهرة توليب', fa: 'یک گل لاله',
   },
   gul: {
     en: 'A red rose', ku: 'Gula sor', ckb: 'گوڵێکی سوور', de: 'Eine rote Rose', es: 'Una rosa roja', fr: 'Une rose rouge',
-    nl: 'Een rode roos', tr: 'Kırmızı bir gül', ar: 'وردة حمراء',
+    nl: 'Een rode roos', tr: 'Kırmızı bir gül', ar: 'وردة حمراء', fa: 'یک رز قرمز',
   },
   nergiz: {
     en: 'A narcissus, the Newroz flower', ku: 'Kulîlka Newrozê', ckb: 'نێرگز، گوڵی نەورۆز', de: 'Eine Narzisse, die Newroz-Blume',
     es: 'Un narciso, la flor de Newroz', fr: 'Un narcisse, la fleur de Newroz', nl: 'Een narcis, de bloem van Newroz',
-    tr: 'Nergis, Newroz çiçeği', ar: 'نرجسة، زهرة نوروز',
+    tr: 'Nergis, Newroz çiçeği', ar: 'نرجسة، زهرة نوروز', fa: 'یک گل نرگس، گل نوروز',
   },
   kevok: {
     en: 'A pigeon', ku: 'Kevoka nameyan', ckb: 'کۆتر', de: 'Eine Taube', es: 'Una paloma', fr: 'Un pigeon', nl: 'Een duif',
-    tr: 'Bir güvercin', ar: 'حمامة',
+    tr: 'Bir güvercin', ar: 'حمامة', fa: 'یک کبوتر',
   },
   sosin: {
     en: 'An iris', ku: 'Kulîlka sosinê', ckb: 'سۆسن', de: 'Eine Schwertlilie', es: 'Un lirio', fr: 'Un iris', nl: 'Een iris',
-    tr: 'Bir süsen', ar: 'زهرة سوسن',
+    tr: 'Bir süsen', ar: 'زهرة سوسن', fa: 'یک گل زنبق',
   },
   pisik: {
     en: 'A kitten curled up', ku: 'Pisîkeke biçûk di xewê de', ckb: 'بێچووە پشیلەیەکی خەوتوو', de: 'Ein eingerolltes Kätzchen',
-    es: 'Un gatito acurrucado', fr: 'Un chaton blotti', nl: 'Een opgekruld katje', tr: 'Kıvrılmış bir yavru kedi', ar: 'قطة صغيرة متكوّرة',
+    es: 'Un gatito acurrucado', fr: 'Un chaton blotti', nl: 'Een opgekruld katje', tr: 'Kıvrılmış bir yavru kedi', ar: 'قطة صغيرة متكوّرة', fa: 'بچه‌گربه‌ای که خودش را جمع کرده و خوابیده',
   },
   kew: {
     en: 'A partridge', ku: 'Kewa çiyê', ckb: 'کەو', de: 'Ein Steinhuhn', es: 'Una perdiz', fr: 'Une perdrix', nl: 'Een patrijs',
-    tr: 'Bir keklik', ar: 'طائر حجل',
+    tr: 'Bir keklik', ar: 'طائر حجل', fa: 'یک کبک',
   },
   semawer: {
     en: 'A samovar with tea glasses', ku: 'Semawer û îstîkanên çayê', ckb: 'سەماوەر و پیاڵەی چا', de: 'Ein Samowar mit Teegläsern',
     es: 'Un samovar con vasos de té', fr: 'Un samovar et ses verres à thé', nl: 'Een samovar met theeglazen',
-    tr: 'Çay bardaklarıyla bir semaver', ar: 'سماور مع كؤوس الشاي',
+    tr: 'Çay bardaklarıyla bir semaver', ar: 'سماور مع كؤوس الشاي', fa: 'سماور با استکان‌های چای',
   },
   def: {
     en: 'A frame drum', ku: 'Defa govendê', ckb: 'دەف', de: 'Eine Rahmentrommel', es: 'Un tambor de marco', fr: 'Un tambour sur cadre',
-    nl: 'Een lijsttrommel', tr: 'Bir def', ar: 'دفّ',
+    nl: 'Een lijsttrommel', tr: 'Bir def', ar: 'دفّ', fa: 'یک دف',
   },
   'deste-gul': {
     en: 'A bouquet of roses, tulips and narcissi', ku: 'Destek ji gul, lale û nêrgizan', ckb: 'چەپکێک گوڵ و گوڵاڵە و نێرگز',
     de: 'Ein Strauß aus Rosen, Tulpen und Narzissen', es: 'Un ramo de rosas, tulipanes y narcisos', fr: 'Un bouquet de roses, de tulipes et de narcisses',
-    nl: 'Een boeket rozen, tulpen en narcissen', tr: 'Gül, lale ve nergisten bir buket', ar: 'باقة من الورد والتوليب والنرجس',
+    nl: 'Een boeket rozen, tulpen en narcissen', tr: 'Gül, lale ve nergisten bir buket', ar: 'باقة من الورد والتوليب والنرجس', fa: 'دسته‌گلی از رز، لاله و نرگس',
   },
   sterk: {
     en: 'A shooting star', ku: 'Stêrkeke ku di ezmên de dişemite', ckb: 'ئەستێرەیەکی کشاو', de: 'Eine Sternschnuppe',
-    es: 'Una estrella fugaz', fr: 'Une étoile filante', nl: 'Een vallende ster', tr: 'Bir kayan yıldız', ar: 'شهاب',
+    es: 'Una estrella fugaz', fr: 'Une étoile filante', nl: 'Een vallende ster', tr: 'Bir kayan yıldız', ar: 'شهاب', fa: 'یک شهاب',
   },
   kelek: {
     en: 'A kelek raft on the river', ku: 'Kelek li ser çem', ckb: 'کەلەک لەسەر ڕووبار', de: 'Ein Kelek-Floß auf dem Fluss',
     es: 'Una balsa kelek en el río', fr: 'Un radeau kelek sur la rivière', nl: 'Een kelekvlot op de rivier', tr: 'Nehirde bir kelek salı',
     ar: 'طوف كَلَك على النهر',
+    fa: 'یک کَلَک روی رودخانه',
   },
   saz: {
     en: 'A tembûr, the long-necked lute', ku: 'Tembûra bi destikê dirêj', ckb: 'تەمبوور', de: 'Eine Tembûr, die Langhalslaute',
     es: 'Un tembûr, el laúd de mástil largo', fr: 'Un tembûr, le luth à long manche', nl: 'Een tembûr, de langhalsluit',
-    tr: 'Bir tembûr', ar: 'طنبور، العود طويل العنق',
+    tr: 'Bir tembûr', ar: 'طنبور، العود طويل العنق', fa: 'یک تنبور، ساز دسته‌بلند',
   },
   ask: {
     en: 'A gazelle', ku: 'Askeke çiyê', ckb: 'ئاسک', de: 'Eine Gazelle', es: 'Una gacela', fr: 'Une gazelle', nl: 'Een gazelle',
-    tr: 'Bir ceylan', ar: 'غزال',
+    tr: 'Bir ceylan', ar: 'غزال', fa: 'یک غزال',
   },
   keskesor: {
     en: 'A rainbow over the hills', ku: 'Keskesor li ser giran', ckb: 'پەلکەزێڕینە بەسەر گردەکانەوە', de: 'Ein Regenbogen über den Hügeln',
     es: 'Un arcoíris sobre las colinas', fr: 'Un arc-en-ciel sur les collines', nl: 'Een regenboog boven de heuvels',
-    tr: 'Tepelerin üstünde bir gökkuşağı', ar: 'قوس قزح فوق التلال',
+    tr: 'Tepelerin üstünde bir gökkuşağı', ar: 'قوس قزح فوق التلال', fa: 'رنگین‌کمانی بر فراز تپه‌ها',
   },
   pezkovi: {
     en: 'A wild goat of the Zagros', ku: 'Pezkoviyê Zagrosê', ckb: 'بزنەکێوی زاگرۆس', de: 'Eine Wildziege aus dem Zagros',
     es: 'Una cabra montés de los Zagros', fr: 'Une chèvre sauvage du Zagros', nl: 'Een wilde geit uit het Zagrosgebergte',
-    tr: 'Bir Zagros yaban keçisi', ar: 'ماعز جبلي من زاغروس',
+    tr: 'Bir Zagros yaban keçisi', ar: 'ماعز جبلي من زاغروس', fa: 'بز کوهی زاگرس',
   },
   belem: {
     en: 'A rowing boat', ku: 'Belemeke bi bêrikan', ckb: 'بەلەمێکی سەوڵدار', de: 'Ein Ruderboot', es: 'Una barca de remos',
-    fr: 'Une barque', nl: 'Een roeiboot', tr: 'Bir kayık', ar: 'قارب تجديف',
+    fr: 'Une barque', nl: 'Een roeiboot', tr: 'Bir kayık', ar: 'قارب تجديف', fa: 'یک قایق پارویی',
   },
   pet: {
     en: 'The Newroz fire', ku: 'Agirê Newrozê', ckb: 'ئاگری نەورۆز', de: 'Das Newroz-Feuer', es: 'El fuego de Newroz',
-    fr: 'Le feu de Newroz', nl: 'Het Newrozvuur', tr: 'Newroz ateşi', ar: 'نار نوروز',
+    fr: 'Le feu de Newroz', nl: 'Het Newrozvuur', tr: 'Newroz ateşi', ar: 'نار نوروز', fa: 'آتش نوروز',
   },
   hesp: {
     en: 'A horse', ku: 'Hespekî bedew', ckb: 'ئەسپ', de: 'Ein Pferd', es: 'Un caballo', fr: 'Un cheval', nl: 'Een paard',
-    tr: 'Bir at', ar: 'حصان',
+    tr: 'Bir at', ar: 'حصان', fa: 'یک اسب',
   },
   kon: {
     en: 'A nomad’s black tent', ku: 'Kona reş a koçeran', ckb: 'ڕەشماڵ', de: 'Ein schwarzes Nomadenzelt',
     es: 'Una tienda negra de nómadas', fr: 'Une tente noire de nomades', nl: 'Een zwarte nomadententent', tr: 'Bir göçebe kara çadırı',
     ar: 'خيمة سوداء للرحّل',
+    fa: 'سیاه‌چادر عشایر',
   },
   mal: {
     en: 'A village house', ku: 'Xaniyekî gund bi banê rast', ckb: 'ماڵێکی گوند', de: 'Ein Dorfhaus', es: 'Una casa de pueblo',
-    fr: 'Une maison de village', nl: 'Een dorpshuis', tr: 'Bir köy evi', ar: 'بيت قروي',
+    fr: 'Une maison de village', nl: 'Een dorpshuis', tr: 'Bir köy evi', ar: 'بيت قروي', fa: 'یک خانهٔ روستایی',
   },
   gemi: {
     en: 'A sailing ship', ku: 'Gemiyeke ku bi bayê diçe', ckb: 'کەشتییەکی چارۆکەدار', de: 'Ein Segelschiff', es: 'Un velero',
-    fr: 'Un voilier', nl: 'Een zeilschip', tr: 'Bir yelkenli', ar: 'سفينة شراعية',
+    fr: 'Un voilier', nl: 'Een zeilschip', tr: 'Bir yelkenli', ar: 'سفينة شراعية', fa: 'یک کشتی بادبانی',
   },
   kosk: {
     en: 'A stone mansion with arches', ku: 'Koşkeke kevirîn bi kemeran', ckb: 'کۆشکێکی بەردین بە تاقەوە', de: 'Ein Steinhaus mit Bögen',
     es: 'Una mansión de piedra con arcos', fr: 'Une demeure en pierre à arcades', nl: 'Een stenen landhuis met bogen',
-    tr: 'Kemerli bir taş köşk', ar: 'قصر حجري بأقواس',
+    tr: 'Kemerli bir taş köşk', ar: 'قصر حجري بأقواس', fa: 'عمارتی سنگی با طاق‌های بلند',
   },
   heyv: {
     en: 'The full moon', ku: 'Heyva çardehê', ckb: 'مانگی چواردە', de: 'Der Vollmond', es: 'La luna llena', fr: 'La pleine lune',
-    nl: 'De volle maan', tr: 'Dolunay', ar: 'البدر',
+    nl: 'De volle maan', tr: 'Dolunay', ar: 'البدر', fa: 'ماه شب چهارده',
   },
   keleh: {
     en: 'A castle on a hill', ku: 'Keleheke li ser girekî', ckb: 'قەڵایەک لەسەر گردێک', de: 'Eine Burg auf einem Hügel',
     es: 'Un castillo en una colina', fr: 'Un château sur une colline', nl: 'Een kasteel op een heuvel', tr: 'Tepede bir kale',
     ar: 'قلعة على تلّ',
+    fa: 'قلعه‌ای بر فراز تپه',
   },
   roj: {
     en: 'The sun', ku: 'Roja ezmên', ckb: 'خۆر', de: 'Die Sonne', es: 'El sol', fr: 'Le soleil', nl: 'De zon', tr: 'Güneş',
     ar: 'الشمس',
+    fa: 'خورشید',
   },
   kawa: {
     en: 'Kawa’s hammer', ku: 'Çakûçê Kawayê Hesinkar', ckb: 'چەکوشی کاوەی ئاسنگەر', de: 'Kawas Hammer', es: 'El martillo de Kawa',
-    fr: 'Le marteau de Kawa', nl: 'De hamer van Kawa', tr: 'Kawa’nın çekici', ar: 'مطرقة كاوا',
+    fr: 'Le marteau de Kawa', nl: 'De hamer van Kawa', tr: 'Kawa’nın çekici', ar: 'مطرقة كاوا', fa: 'پتک کاوه',
   },
   sahmaran: {
     en: 'A painting of Şahmaran', ku: 'Şahmaran, şahbanûya maran', ckb: 'تابلۆیەکی شاماران', de: 'Ein Gemälde von Şahmaran',
     es: 'Un cuadro de Şahmaran', fr: 'Un tableau de Şahmaran', nl: 'Een schilderij van Şahmaran', tr: 'Bir Şahmeran tablosu',
     ar: 'لوحة لشاهماران',
+    fa: 'تابلویی از شاهماران',
   },
   kadiz: {
     en: 'The Milky Way', ku: 'Galaksiya me', ckb: 'کاکێشان', de: 'Die Milchstraße', es: 'La Vía Láctea', fr: 'La Voie lactée',
-    nl: 'De Melkweg', tr: 'Samanyolu', ar: 'درب التبانة',
+    nl: 'De Melkweg', tr: 'Samanyolu', ar: 'درب التبانة', fa: 'کهکشان راه شیری',
   },
 };
 

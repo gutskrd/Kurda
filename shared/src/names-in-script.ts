@@ -1,6 +1,6 @@
 /**
- * The road's names as Arabic and Soranî write them. A name shown as a label in the reader's language (who speaks, who
- * someone is) takes this form in those two languages and stays in Latin letters in every other; Kurmanji that is being
+ * The road's names as Arabic, Persian and Soranî write them. A name shown as a label in the reader's language (who
+ * speaks, who someone is) takes this form in those languages and stays in Latin letters in every other; Kurmanji that is being
  * taught keeps its names in Latin letters whatever language is around it. The apps read this table, so a name is added
  * here and nowhere else.
  */
@@ -35,6 +35,35 @@ export const NAMES_IN_SCRIPT = {
     Pengê: 'بنكي',
     Dehak: 'الضحّاك',
     'Mohamad Saleh Abdulrahman': 'محمد صالح عبد الرحمن',
+  },
+  fa: {
+    Hamo: 'حمو',
+    Hevalo: 'هوالو',
+    Xezo: 'خزو',
+    Nazê: 'نازه',
+    Baran: 'باران',
+    Hêvî: 'هیوی',
+    'Dapîr Şemsê': 'مادربزرگ شمسه',
+    Şemsê: 'شمسه',
+    Bişar: 'بیشار',
+    Ferhad: 'فرهاد',
+    Mîrza: 'میرزا',
+    Azad: 'آزاد',
+    Bozo: 'بوزو',
+    Zerê: 'زری',
+    Kawa: 'کاوه',
+    Kobanî: 'کوبانی',
+    Sêvan: 'سیوان',
+    Amed: 'آمد',
+    Miştenûr: 'مشته‌نور',
+    Dapîr: 'مادربزرگ',
+    Şêro: 'شیرو',
+    Newroz: 'نوروز',
+    Hewlêr: 'هولیر',
+    Şengê: 'شنگه',
+    Pengê: 'پنگه',
+    Dehak: 'ضحاک',
+    'Mohamad Saleh Abdulrahman': 'محمد صالح عبدالرحمن',
   },
   ckb: {
     Hamo: 'حەمۆ',

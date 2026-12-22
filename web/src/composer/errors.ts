@@ -1,4 +1,4 @@
-import { POLL_CHOICE_MAX, STICKERS_MAX, type PollProblem, type PostProblem } from '@kurda/shared';
+import { POLL_CHOICE_MAX, STICKERS_MAX, type AppLocale, type PollProblem, type PostProblem } from '@kurda/shared';
 import type { MessageKey } from '../i18n/en';
 import type { Translate } from '../i18n/I18nProvider';
 import { describeError } from '../lib/api';
@@ -78,7 +78,7 @@ export function pollProblemText(problem: PollProblem, t: Translate): string {
 }
 
 /** Why the Post button is off, for the line beside it. */
-export function problemText(problem: PostProblem, t: Translate): string {
+export function problemText(problem: PostProblem, t: Translate, locale: AppLocale): string {
   switch (problem.code) {
     case 'EMPTY_POST':
       return t('composer.error.empty');
@@ -96,11 +96,11 @@ export function problemText(problem: PostProblem, t: Translate): string {
       return pollProblemText(problem.problem, t);
     case 'TOO_LONG':
       return problem.field === 'title'
-        ? t('composer.tooLong.title', { max: problem.max.toLocaleString() })
+        ? t('composer.tooLong.title', { max: problem.max.toLocaleString(locale) })
         : problem.field === 'altText'
-          ? t('composer.tooLong.alt', { max: problem.max.toLocaleString() })
+          ? t('composer.tooLong.alt', { max: problem.max.toLocaleString(locale) })
           : problem.field === 'sourceCredit'
-            ? t('composer.tooLong.source', { max: problem.max.toLocaleString() })
-            : t('composer.tooLong.body', { max: problem.max.toLocaleString() });
+            ? t('composer.tooLong.source', { max: problem.max.toLocaleString(locale) })
+            : t('composer.tooLong.body', { max: problem.max.toLocaleString(locale) });
   }
 }

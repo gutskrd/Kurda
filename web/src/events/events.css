@@ -65,6 +65,9 @@
 .events-page {
   max-width: var(--container-narrow);
 }
+.events-page > .page-title {
+  margin-bottom: var(--space-4);
+}
 .events-notice {
   display: flex;
   align-items: flex-start;

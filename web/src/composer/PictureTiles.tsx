@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { POST_ALT_MAX, postTextLength, type PaperSticker, type PictureRejection, type PictureReviewState } from '@kurda/shared';
 import { BlockIcon, CheckIcon, ChevronIcon, CloseIcon, DrawIcon, ShieldIcon, StickerIcon } from '../components/icons';
-import { useT } from '../i18n/I18nProvider';
+import { useLocale, useT } from '../i18n/I18nProvider';
 import { PictureStickers, usePictureRatio } from '../letters/Stickers';
 import { PictureRefusal } from '../pictures/PictureCheck';
 import { textDir } from './textDir';
@@ -320,6 +320,7 @@ export function PictureDetails({
   onDone: () => void;
 }): React.JSX.Element {
   const t = useT();
+  const locale = useLocale();
   const altId = useId();
   const ownId = useId();
   const used = postTextLength(picture.altText);
@@ -344,7 +345,7 @@ export function PictureDetails({
       <p className="cmp-hint" id={`${altId}-hint`}>
         {t('composer.altHint')}
         {used > POST_ALT_MAX * 0.9 && (
-          <span className={used > POST_ALT_MAX ? ' cmp-over' : ''}> {t('composer.charsLeft', { n: (POST_ALT_MAX - used).toLocaleString() })}</span>
+          <span className={used > POST_ALT_MAX ? ' cmp-over' : ''}> {t('composer.charsLeft', { n: (POST_ALT_MAX - used).toLocaleString(locale) })}</span>
         )}
       </p>
 

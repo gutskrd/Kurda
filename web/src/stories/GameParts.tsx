@@ -192,11 +192,6 @@ export function EnglishToggle({ on, onChange, english = true }: { on: boolean; o
   );
 }
 
-/** The text direction of help in an interface language. */
-export function helpDir(lang: string): 'rtl' | 'ltr' {
-  return lang === 'ar' || lang === 'ckb' ? 'rtl' : 'ltr';
-}
-
 /** Re-renders on a schedule only while something is waiting to change. */
 export function useTick(on: boolean, every = 1_000): void {
   const [, setN] = useState(0);

@@ -36,6 +36,8 @@
   flex: 1;
   min-width: 0;
   display: grid;
+  /* each line as wide as its words, so a Kurdish name written the other way still starts where the lines around it do */
+  justify-items: start;
   gap: 3px;
 }
 .wd-set-title {

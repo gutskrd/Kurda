@@ -4,7 +4,7 @@ import { useAuth } from '../auth/AuthProvider';
 import { describeError } from '../lib/api';
 import { Sheet } from '../components/Sheet';
 import { Button } from '../components/Button';
-import { useT } from '../i18n/I18nProvider';
+import { useDigits, useT } from '../i18n/I18nProvider';
 import type { MessageKey } from '../i18n/en';
 import '../styles/stories.css';
 
@@ -53,6 +53,7 @@ function BanForm({
 }): React.JSX.Element {
   const { client } = useAuth();
   const t = useT();
+  const digits = useDigits();
   const id = useId();
   const [duration, setDuration] = useState<GroupBanDuration>('1d');
   const [reason, setReason] = useState('');
@@ -111,7 +112,7 @@ function BanForm({
               {t('groups.ban.reason')} <span className="muted">{t('groups.optional')}</span>
             </label>
             <span className="gedit-count" aria-hidden="true">
-              {reason.length}/{GROUP_BAN_REASON_MAX}
+              {digits(reason.length)}/{digits(GROUP_BAN_REASON_MAX)}
             </span>
           </div>
           <textarea

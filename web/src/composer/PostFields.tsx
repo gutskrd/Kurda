@@ -1,7 +1,7 @@
 /** The composer's optional fields: a title with the kind of post it makes, and where the words come from. */
 import { useId } from 'react';
 import { POST_SOURCE_MAX, POST_TITLE_MAX, postTextLength, type WrittenPostType } from '@kurda/shared';
-import { useT } from '../i18n/I18nProvider';
+import { useDigits, useT } from '../i18n/I18nProvider';
 import { textDir } from './textDir';
 
 /** A title, which makes the post a çîrok, or a helbest when chosen. */
@@ -22,6 +22,7 @@ export function TitleField({
   inputRef?: React.Ref<HTMLInputElement>;
 }): React.JSX.Element {
   const t = useT();
+  const digits = useDigits();
   const id = useId();
   const left = POST_TITLE_MAX - postTextLength(title);
   return (
@@ -40,7 +41,7 @@ export function TitleField({
         onKeyDown={onKeyDown}
         aria-invalid={left < 0}
       />
-      {left < 20 && <span className={`cmp-count${left < 0 ? ' cmp-over' : ''}`}>{left}</span>}
+      {left < 20 && <span className={`cmp-count${left < 0 ? ' cmp-over' : ''}`}>{digits(left)}</span>}
       <fieldset className="cmp-kind">
         <legend className="sr-only">{t('post.kind')}</legend>
         {(['story', 'poem'] as const).map((k) => (
@@ -73,6 +74,7 @@ export function SourceField({
   inputRef?: React.Ref<HTMLInputElement>;
 }): React.JSX.Element {
   const t = useT();
+  const digits = useDigits();
   const id = useId();
   const left = POST_SOURCE_MAX - postTextLength(source);
   return (
@@ -91,7 +93,7 @@ export function SourceField({
         onKeyDown={onKeyDown}
         aria-invalid={left < 0}
       />
-      {left < 20 && <span className={`cmp-count${left < 0 ? ' cmp-over' : ''}`}>{left}</span>}
+      {left < 20 && <span className={`cmp-count${left < 0 ? ' cmp-over' : ''}`}>{digits(left)}</span>}
     </div>
   );
 }

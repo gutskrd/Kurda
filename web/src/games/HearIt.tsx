@@ -14,7 +14,7 @@ import {
 } from '@kurda/shared';
 import { Button } from '../components/Button';
 import { CheckIcon, CloseIcon, HeadphonesIcon, PlayIcon } from '../components/icons';
-import { useI18n, useT } from '../i18n/I18nProvider';
+import { useDigits, useI18n, useT } from '../i18n/I18nProvider';
 import type { MessageKey } from '../i18n/en';
 import { API_URL } from '../lib/config';
 import { onError, onPlaying, play, stop } from '../lib/sound';
@@ -264,6 +264,7 @@ function HearBoard({ round, dialect }: { round: Round; dialect: GameDialect }): 
 /** The ladder a round climbs, for the intro: four rungs, the last for the advanced round only. */
 function HearLadder(): React.JSX.Element {
   const t = useT();
+  const digits = useDigits();
   return (
     <section className={`hi-ladder lp-tone-${TONE}`} aria-labelledby="hi-ladder-title">
       <h2 id="hi-ladder-title" className="hi-ladder-title">
@@ -273,7 +274,7 @@ function HearLadder(): React.JSX.Element {
         {HEAR_STAGES.map((stage, i) => (
           <li key={stage} className="hi-rung">
             <span className="hi-rung-n" aria-hidden>
-              {i + 1}
+              {digits(i + 1)}
             </span>
             <span className="hi-rung-name">{t(STAGE_KEY[stage])}</span>
             {stage === 'type' && <span className="hi-rung-meta">{t('games.hear.ladder.advanced')}</span>}

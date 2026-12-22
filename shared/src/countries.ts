@@ -65,6 +65,7 @@ const KURDISTAN: Record<string, string> = {
   fr: 'Kurdistan',
   tr: 'Kürdistan',
   ar: 'كردستان',
+  fa: 'کردستان',
 };
 
 const NAME_BY_CODE = new Map(COUNTRIES.map((c) => [c.code, c.name]));

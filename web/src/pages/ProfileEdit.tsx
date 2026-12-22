@@ -18,7 +18,7 @@ import { Skeleton } from '../components/Skeleton';
 import { ProfileEditSkeleton } from '../components/skeletons';
 import { Button } from '../components/Button';
 import { ArrowIcon, EyeIcon, LockIcon, PersonGlyph } from '../components/icons';
-import { useLocale, useT } from '../i18n/I18nProvider';
+import { useDigits, useLocale, useT } from '../i18n/I18nProvider';
 import type { MessageKey } from '../i18n/en';
 import { SendError } from '../reports/SendError';
 import { HeldBanner } from '../reports/HeldNotice';
@@ -138,6 +138,7 @@ function VisibilityRow({ visibility }: { visibility: MeProfile['profileVisibilit
 /** Display name and bio. */
 function ProfileDetailsForm({ me, onSaved }: { me: MeProfile; onSaved: () => void }): React.JSX.Element {
   const t = useT();
+  const digits = useDigits();
   const locale = useLocale();
   const { client } = useAuth();
   const [displayName, setDisplayName] = useState(me.displayName ?? '');
@@ -182,7 +183,7 @@ function ProfileDetailsForm({ me, onSaved }: { me: MeProfile; onSaved: () => voi
       <div className="field">
         <label className="field-label" htmlFor="bio">{t('edit.bio')}</label>
         <textarea id="bio" className="input" style={{ height: 96, padding: '10px 14px', resize: 'vertical' }} value={bio} maxLength={1000} onChange={(e) => setBio(e.target.value)} placeholder={t('edit.bioPlaceholder')} aria-describedby="bio-hint" />
-        <span className="field-hint" id="bio-hint">{t('edit.bioHint')} {bio.length}/1000</span>
+        <span className="field-hint" id="bio-hint">{t('edit.bioHint')} {digits(bio.length)}/1000</span>
       </div>
       <div className="field">
         <label className="field-label" htmlFor="country">{t('edit.country')}</label>

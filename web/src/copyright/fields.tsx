@@ -1,6 +1,6 @@
 import { useCallback, useMemo, useRef, useState } from 'react';
 import type { CopyrightField, CopyrightProblem } from '@kurda/shared';
-import { useT } from '../i18n/I18nProvider';
+import { useLocale, useT } from '../i18n/I18nProvider';
 import type { MessageKey } from '../i18n/en';
 
 /*
@@ -20,13 +20,14 @@ const PROBLEM_COPY: Record<CopyrightProblem['code'], MessageKey> = {
 /** One field's problem, in words. */
 export function useProblemText(): (problem: CopyrightProblem | undefined) => string | null {
   const t = useT();
+  const locale = useLocale();
   return useCallback(
     (problem) => {
       if (!problem) return null;
       if (problem.field === 'role') return t('copyright.problem.role');
-      return t(PROBLEM_COPY[problem.code], { max: (problem.max ?? 0).toLocaleString() });
+      return t(PROBLEM_COPY[problem.code], { max: (problem.max ?? 0).toLocaleString(locale) });
     },
-    [t],
+    [t, locale],
   );
 }
 

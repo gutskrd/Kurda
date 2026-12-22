@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { SHOWCASE_SIZE, type ShowcaseBadge } from '@kurda/shared';
 import { Button } from '../components/Button';
 import { Modal } from '../components/Modal';
-import { useT } from '../i18n/I18nProvider';
+import { useDigits, useT } from '../i18n/I18nProvider';
 import { badgeNamed } from '../ranks/names';
 import { Medal } from './parts';
 import '../styles/stories.css';
@@ -21,6 +21,7 @@ export function ShowcaseChoices({
   onChange: (keys: string[]) => void;
 }): React.JSX.Element {
   const t = useT();
+  const digits = useDigits();
   const full = keys.length >= SHOWCASE_SIZE;
 
   function toggle(key: string): void {
@@ -42,7 +43,7 @@ export function ShowcaseChoices({
               <button type="button" className={`showcase-pick${on ? ' is-on' : ''}`} aria-pressed={on} disabled={!on && full} onClick={() => toggle(b.key)}>
                 <Medal view={b} size={60} shine={false} />
                 <span className="showcase-pick-name">{name}</span>
-                {on && <span className="showcase-pick-order">{keys.indexOf(b.key) + 1}</span>}
+                {on && <span className="showcase-pick-order">{digits(keys.indexOf(b.key) + 1)}</span>}
               </button>
             </li>
           );

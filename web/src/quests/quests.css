@@ -904,12 +904,9 @@
   font-family: var(--font-sans);
   font-size: var(--text-title);
   font-weight: 800;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+  letter-spacing: calc(0.04em * var(--tracking));
+  text-transform: var(--label-case);
   text-shadow: 0 2px 0 rgba(0, 0, 0, 0.15);
-}
-[dir='rtl'] .chest-tier {
-  letter-spacing: 0;
 }
 /* The chest and its words are one big button. */
 .chest-tap {

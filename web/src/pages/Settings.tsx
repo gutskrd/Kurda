@@ -67,8 +67,8 @@ import { LessonLanguageSetting } from '../learn/LessonLanguage';
 import { GiftLimitSetting } from '../gifts/GiftLimitSetting';
 import { VibrationSetting } from '../settings/VibrationSetting';
 import { NotificationPrefsCard } from '../notifications/NotificationPrefsCard';
-import { APP_LOCALES, isAppLocale, lessonLangName, type AppLocale } from '@kurda/shared';
-import { useI18n, useT, type Translate } from '../i18n/I18nProvider';
+import { APP_LOCALES, figureDigits, isAppLocale, lessonLangName, offeredLocales, type AppLocale } from '@kurda/shared';
+import { type Translate, useI18n, useLocale, useT } from '../i18n/I18nProvider';
 import type { MessageKey } from '../i18n/en';
 import { KeyboardCard } from '../keyboard/KeyboardCard';
 import { ACCENT_LABEL } from '../keyboard/KeyboardSettings';
@@ -331,6 +331,7 @@ function fromAccount(me: MeState, value: string | undefined): React.ReactNode {
 /** Account: who you are here and where you are signed in, then, last and in the danger zone, deleting it. */
 function AccountRows({ me }: { me: MeState }): React.JSX.Element {
   const t = useT();
+  const locale = useLocale();
   const user = me.user;
   return (
     <>
@@ -343,7 +344,7 @@ function AccountRows({ me }: { me: MeState }): React.JSX.Element {
           value={user ? <span dir="ltr">@{user.username}</span> : fromAccount(me, undefined)}
           to={settingsPath('username')}
         />
-        <SettingsRow icon={<CalendarIcon />} title={t('age.label')} value={fromAccount(me, user ? birthMonthText(t, user) : undefined)} to={settingsPath('birth-month')} />
+        <SettingsRow icon={<CalendarIcon />} title={t('age.label')} value={fromAccount(me, user ? birthMonthText(t, locale, user) : undefined)} to={settingsPath('birth-month')} />
         <SettingsRow icon={<KeyIcon />} title={t('settings.password.title')} to={settingsPath('password')} />
         <SettingsRow icon={<DeviceIcon />} title={t('settings.devices.title')} to={settingsPath('devices')} />
         <SignOutEverywhere />
@@ -485,9 +486,9 @@ function AboutRows(): React.JSX.Element {
 }
 
 /** The birth month on record as the reader says it ("March 2008"), or that there is none yet. */
-function birthMonthText(t: Translate, user: MeProfile): string {
+function birthMonthText(t: Translate, locale: string, user: MeProfile): string {
   const month = user.birthMonth ? MONTH_KEY[user.birthMonth - 1] : undefined;
-  return month && user.birthYear ? `${t(month)} ${user.birthYear}` : t('settings.birthMonth.none');
+  return month && user.birthYear ? `${t(month)} ${figureDigits(locale)(user.birthYear)}` : t('settings.birthMonth.none');
 }
 
 /**
@@ -496,11 +497,12 @@ function birthMonthText(t: Translate, user: MeProfile): string {
  */
 function BirthMonth({ user }: { user: MeProfile }): React.JSX.Element {
   const t = useT();
+  const locale = useLocale();
   const { refreshUser } = useAuth();
   if (user.birthYear && user.birthMonth) {
     return (
       <>
-        <p className="settings-birth-month">{birthMonthText(t, user)}</p>
+        <p className="settings-birth-month">{birthMonthText(t, locale, user)}</p>
         <p className="settings-page-intro">{t('settings.birthMonth.help', { email: SUPPORT_EMAIL })}</p>
       </>
     );
@@ -544,7 +546,7 @@ function Language({ current }: { current?: string | null }): React.JSX.Element {
   const name = APP_LOCALES.find((l) => l.code === locale)?.nativeName ?? locale;
   const options = useMemo(
     () =>
-      APP_LOCALES.map((l) => {
+      offeredLocales(locale).map((l) => {
         const here = locale === 'en' ? l.englishName : nameIn(locale, l.code);
         return {
           value: l.code as AppLocale,

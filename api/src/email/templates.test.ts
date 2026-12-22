@@ -1,9 +1,12 @@
 import { existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { EMAIL_PICTURES } from '@kurda/shared';
+import { EMAIL_PICTURES, localeDir } from '@kurda/shared';
 import { STORE_SUBSCRIPTIONS_URL } from '../iap/reminders.js';
 import { EMAIL_LOCALES, EMAIL_TEMPLATES, renderEmail, emailLocaleFor } from './templates.js';
+
+/** A Persian email writes its numbers in Persian digits; read back as 0-9, one check fits every language. */
+const latinDigits = (text: string): string => text.replace(/[۰-۹]/g, (d) => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d)));
 
 describe('renderEmail', () => {
   it('interpolates vars in the chosen locale', () => {
@@ -22,8 +25,8 @@ describe('renderEmail', () => {
     expect(CHILD_LINK_DAYS.remove).toBe(7);
     for (const locale of EMAIL_LOCALES) {
       const r = renderEmail('family-child-added', locale, { username: 'dilan', child: 'Rojîn', link: 'https://k/family/child', time: 't', privacy: 'p' });
-      expect(r.text, locale).toMatch(/\b7\b/);
-      expect(r.text, locale).not.toMatch(/\b90\b/);
+      expect(latinDigits(r.text), locale).toMatch(/\b7\b/);
+      expect(latinDigits(r.text), locale).not.toMatch(/\b90\b/);
     }
     expect(renderEmail('family-child-added', 'en').text).toMatch(/only once you confirm/);
     expect(renderEmail('family-child-added', 'ku').text).toMatch(/piştrast bikî/);
@@ -81,7 +84,7 @@ describe('renderEmail', () => {
   it('fills the deletion notice from what the sender passes', () => {
     for (const locale of EMAIL_LOCALES) {
       const r = renderEmail('deletion-notice', locale, { username: 'dilan', graceDays: '14' });
-      expect(r.text, locale).toContain('14');
+      expect(latinDigits(r.text), locale).toContain('14');
       expect(r.text, locale).toContain('dilan');
       expect(r.text, locale).not.toMatch(/\{[a-zA-Z]+\}/);
     }
@@ -169,11 +172,11 @@ describe('branded auth emails', () => {
   });
 
   it('gives every reader the language their app is in, and English to anyone else', () => {
-    for (const locale of ['en', 'ku', 'ckb', 'de', 'nl', 'fr', 'es', 'tr', 'ar']) expect(emailLocaleFor(locale), locale).toBe(locale);
+    for (const locale of ['en', 'ku', 'ckb', 'de', 'nl', 'fr', 'es', 'tr', 'ar', 'fa']) expect(emailLocaleFor(locale), locale).toBe(locale);
     // a browser's tag, as a copyright notice may carry, is read by its language
     expect(emailLocaleFor('de-AT')).toBe('de');
     expect(emailLocaleFor('ar-IQ')).toBe('ar');
-    for (const other of ['it', 'fa', 'xx-YY', '', null, undefined]) expect(emailLocaleFor(other), `${other} should get English`).toBe('en');
+    for (const other of ['it', 'ur', 'xx-YY', '', null, undefined]) expect(emailLocaleFor(other), `${other} should get English`).toBe('en');
   });
 
   it('escapes interpolated values in HTML but not in text', () => {
@@ -261,7 +264,7 @@ describe('every email, designed', () => {
       for (const locale of EMAIL_LOCALES) {
         const r = renderEmail(template, locale, VARS);
         const where = `${template} ${locale}`;
-        expect(r.html, where).toMatch(new RegExp(`^<!doctype html><html lang="${locale}" dir="${locale === 'ar' || locale === 'ckb' ? 'rtl' : 'ltr'}">`));
+        expect(r.html, where).toMatch(new RegExp(`^<!doctype html><html lang="${locale}" dir="${localeDir(locale)}">`));
         // its picture as a loop, and the moment it rests on for a reader who wants less motion
         expect(r.html, where).toMatch(/<img class="loop" src="https:\/\/hevalo\.app\/email\/([a-z]+)\.gif" width="168" height="168" alt=""[^>]*><img class="still" src="https:\/\/hevalo\.app\/email\/\1\.png" width="168" height="168" alt="" style="display:none;/);
         expect(r.html, where).toContain('<h1 ');
@@ -432,20 +435,20 @@ describe('every email in every language', () => {
     }
   });
 
-  it('runs Arabic and Soranî from the right and every other language from the left', () => {
+  it('runs Arabic, Persian and Soranî from the right and every other language from the left', () => {
     for (const template of EMAIL_TEMPLATES) {
       for (const locale of EMAIL_LOCALES) {
         const html = renderEmail(template, locale, VARS).html;
-        const rtl = locale === 'ar' || locale === 'ckb';
+        const rtl = localeDir(locale) === 'rtl';
         expect(html, `${template} ${locale}`).toContain(`<table role="presentation" class="bg" lang="${locale}" dir="${rtl ? 'rtl' : 'ltr'}"`);
         if (rtl) expect(html, `${template} ${locale}`).not.toMatch(/align="left"|text-align:left/);
       }
     }
   });
 
-  it('opens every line of an Arabic or Soranî text with a word of its own script, so plain text reads from the right', () => {
+  it('opens every line of an Arabic, Persian or Soranî text with a word of its own script, so plain text reads from the right', () => {
     for (const template of EMAIL_TEMPLATES) {
-      for (const locale of ['ar', 'ckb'] as const) {
+      for (const locale of ['ar', 'ckb', 'fa'] as const) {
         const r = renderEmail(template, locale);
         for (const line of [r.subject, ...r.text.split('\n')]) {
           // a value alone on its line takes its own direction; elsewhere the first letter decides
@@ -456,8 +459,8 @@ describe('every email in every language', () => {
     }
   });
 
-  it('keeps a filled-in name, address or time in its own direction inside Arabic and Soranî', () => {
-    for (const locale of ['ar', 'ckb'] as const) {
+  it('keeps a filled-in name, address or time in its own direction inside Arabic, Persian and Soranî', () => {
+    for (const locale of ['ar', 'ckb', 'fa'] as const) {
       const signIn = renderEmail('new-sign-in', locale, VARS);
       expect(signIn.text, locale).toContain(`(⁨${VARS.time}⁩)`);
       expect(signIn.text, locale).toContain(`⁨${VARS.username}⁩`);
@@ -467,7 +470,7 @@ describe('every email in every language', () => {
       expect(renderEmail('password-reset', locale, VARS).text.split('\n'), locale).toContain(VARS.link);
     }
     // left-to-right languages are sent exactly as written
-    for (const locale of EMAIL_LOCALES.filter((l) => l !== 'ar' && l !== 'ckb')) {
+    for (const locale of EMAIL_LOCALES.filter((l) => localeDir(l) === 'ltr')) {
       expect(renderEmail('new-sign-in', locale, VARS).text, locale).not.toMatch(/[⁦-⁩]/);
     }
   });

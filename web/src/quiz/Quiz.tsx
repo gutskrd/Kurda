@@ -7,7 +7,7 @@ import { GameArt } from '../games/GameArt';
 import { isKnownAdult, isPlusMember } from '../gifts/nudges';
 import { GameHead, stageTone } from '../games/GameHead';
 import { groupDialects, useMpAvailability } from '../games/mpAvailability';
-import { useT } from '../i18n/I18nProvider';
+import { useDigits, useT } from '../i18n/I18nProvider';
 import { dialectName } from '../learn/map';
 import { InviteForm } from '../play/InviteSheet';
 import { GameRoom } from '../play/MultiRoom';
@@ -57,6 +57,7 @@ export function PlusSeatsLine(): React.JSX.Element | null {
 
 function Start(): React.JSX.Element {
   const t = useT();
+  const digits = useDigits();
   const offers = useMpAvailability('quiz');
   if (offers === null) return <Loading />;
   if (groupDialects(offers).length === 0) {
@@ -84,7 +85,7 @@ function Start(): React.JSX.Element {
           {STEPS.map((key, i) => (
             <li key={key} className="party-step">
               <span className="party-step-n" aria-hidden="true">
-                {i + 1}
+                {digits(i + 1)}
               </span>
               <span>{t(key)}</span>
             </li>

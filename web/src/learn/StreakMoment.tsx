@@ -3,6 +3,7 @@ import {
   BURST,
   FIRE_VIEW,
   FLAME_IGNITE,
+  localeDir,
   STREAK_LEAVE_MS,
   STREAK_LEAVE_POSE,
   celebrationPlan,
@@ -364,8 +365,8 @@ function WeekCell({ day, order }: { day: WeekDay; order: number }): React.JSX.El
   const locale = useLocale();
   const at = new Date(`${day.date}T00:00:00Z`);
   const full = weekdayName(day.weekday, locale);
-  // Short, as a calendar heads its columns; the course's Kurdish names have no short form and Arabic's is the whole name, so their initial.
-  const short = locale === 'ku' || locale === 'ckb' || locale === 'ar' ? weekdayName(day.weekday, locale, 'narrow') : new Intl.DateTimeFormat(dateTag(locale), { weekday: 'short', timeZone: 'UTC' }).format(at);
+  // Short, as a calendar heads its columns; the course's Kurdish names have no short form and Arabic's and Persian's is the whole name, so their initial.
+  const short = locale === 'ku' || localeDir(locale) === 'rtl' ? weekdayName(day.weekday, locale, 'narrow') : new Intl.DateTimeFormat(dateTag(locale), { weekday: 'short', timeZone: 'UTC' }).format(at);
   const words = day.isToday && day.state === 'learned' ? t('lesson.streak.week.learnedToday', { day: full }) : t(DAY_WORDS[day.state], { day: full });
   const medal = day.state === 'learned' || day.state === 'frozen' ? day.state : null;
   return (

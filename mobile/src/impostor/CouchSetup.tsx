@@ -73,7 +73,7 @@ export function CouchSetup({
   onStart: (names: string[], settings: CouchSettings, dialect: GameDialect, difficulty: GameDifficulty, category: string | null) => void;
 }): React.JSX.Element {
   const { colors } = useTheme();
-  const { t, locale } = useI18n();
+  const { t, locale, digits } = useI18n();
   const dir = useDirection();
   const insets = useSafeAreaInsets();
   const [names, setNames] = useState<string[]>(() => Array.from({ length: COUCH_MIN_PLAYERS + 1 }, () => ''));
@@ -161,7 +161,7 @@ export function CouchSetup({
                 options={['1', '2']}
                 value={String(settings.impostors)}
                 onChange={(v) => set('impostors', v === '2' ? 2 : 1)}
-                labelOf={(n) => n}
+                labelOf={digits}
               />
             </View>
           ) : null}
@@ -229,7 +229,7 @@ export function CouchSetup({
             <Icon name="filter" size={18} color={colors.textPrimary} />
             <Text style={[styles.rulesTitle, { color: colors.textPrimary }]}>{t('games.couch.rules')}</Text>
             <View style={styles.rulesNow} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-              {[`× ${settings.rounds}`, clueNow, talkNow].map((now, i) => (
+              {[digits(`× ${settings.rounds}`), clueNow, talkNow].map((now, i) => (
                 <View key={i} style={[styles.rulesChip, { backgroundColor: colors.controlTrack }]}>
                   <Text style={[styles.rulesChipText, { color: colors.textSecondary }]} numberOfLines={1}>
                     {now}
@@ -250,7 +250,7 @@ export function CouchSetup({
                   options={COUCH_ROUNDS.map(String)}
                   value={String(settings.rounds)}
                   onChange={(v) => set('rounds', Number(v) as CouchSettings['rounds'])}
-                  labelOf={(n) => n}
+                  labelOf={digits}
                 />
               </View>
               <View style={styles.field}>

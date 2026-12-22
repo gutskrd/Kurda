@@ -87,90 +87,90 @@ export type SetWord = Colour | NumberWord | Day | Month;
 export const COLOURS: readonly Colour[] = [
   {
     set: 'colours', id: 'red', kmr: 'sor', ckb: 'سوور', ckbLatin: 'sûr', hex: '#D93A3A',
-    meaning: { en: 'red', de: 'rot', nl: 'rood', fr: 'rouge', es: 'rojo', tr: 'kırmızı', ar: 'أحمر' },
+    meaning: { en: 'red', de: 'rot', nl: 'rood', fr: 'rouge', es: 'rojo', tr: 'kırmızı', ar: 'أحمر', fa: 'قرمز' },
     example: {
       kmr: 'gula sor', ckb: 'گوڵی سوور', ckbLatin: 'gułî sûr',
-      meaning: { en: 'a red rose', de: 'eine rote Rose', nl: 'een rode roos', fr: 'une rose rouge', es: 'una rosa roja', tr: 'kırmızı bir gül', ar: 'وردة حمراء' },
+      meaning: { en: 'a red rose', de: 'eine rote Rose', nl: 'een rode roos', fr: 'une rose rouge', es: 'una rosa roja', tr: 'kırmızı bir gül', ar: 'وردة حمراء', fa: 'یک رز قرمز' },
     },
   },
   {
     set: 'colours', id: 'blue', kmr: 'şîn', ckb: 'شین', ckbLatin: 'şîn', hex: '#2F6FD6',
-    meaning: { en: 'blue', de: 'blau', nl: 'blauw', fr: 'bleu', es: 'azul', tr: 'mavi', ar: 'أزرق' },
+    meaning: { en: 'blue', de: 'blau', nl: 'blauw', fr: 'bleu', es: 'azul', tr: 'mavi', ar: 'أزرق', fa: 'آبی' },
     example: {
       kmr: 'asmanê şîn', ckb: 'ئاسمانی شین', ckbLatin: 'asmanî şîn',
-      meaning: { en: 'the blue sky', de: 'der blaue Himmel', nl: 'de blauwe lucht', fr: 'le ciel bleu', es: 'el cielo azul', tr: 'mavi gökyüzü', ar: 'السماء الزرقاء' },
+      meaning: { en: 'the blue sky', de: 'der blaue Himmel', nl: 'de blauwe lucht', fr: 'le ciel bleu', es: 'el cielo azul', tr: 'mavi gökyüzü', ar: 'السماء الزرقاء', fa: 'آسمان آبی' },
     },
   },
   {
     set: 'colours', id: 'green', kmr: 'kesk', ckb: 'سەوز', ckbLatin: 'sewz', hex: '#2E9E5B',
-    meaning: { en: 'green', de: 'grün', nl: 'groen', fr: 'vert', es: 'verde', tr: 'yeşil', ar: 'أخضر' },
+    meaning: { en: 'green', de: 'grün', nl: 'groen', fr: 'vert', es: 'verde', tr: 'yeşil', ar: 'أخضر', fa: 'سبز' },
     example: {
       kmr: 'dara kesk', ckb: 'داری سەوز', ckbLatin: 'darî sewz',
-      meaning: { en: 'a green tree', de: 'ein grüner Baum', nl: 'een groene boom', fr: 'un arbre vert', es: 'un árbol verde', tr: 'yeşil bir ağaç', ar: 'شجرة خضراء' },
+      meaning: { en: 'a green tree', de: 'ein grüner Baum', nl: 'een groene boom', fr: 'un arbre vert', es: 'un árbol verde', tr: 'yeşil bir ağaç', ar: 'شجرة خضراء', fa: 'یک درخت سبز' },
     },
   },
   {
     set: 'colours', id: 'yellow', kmr: 'zer', ckb: 'زەرد', ckbLatin: 'zerd', hex: '#F2C230',
-    meaning: { en: 'yellow', de: 'gelb', nl: 'geel', fr: 'jaune', es: 'amarillo', tr: 'sarı', ar: 'أصفر' },
+    meaning: { en: 'yellow', de: 'gelb', nl: 'geel', fr: 'jaune', es: 'amarillo', tr: 'sarı', ar: 'أصفر', fa: 'زرد' },
     example: {
       kmr: 'sêva zer', ckb: 'سێوی زەرد', ckbLatin: 'sêwî zerd',
-      meaning: { en: 'a yellow apple', de: 'ein gelber Apfel', nl: 'een gele appel', fr: 'une pomme jaune', es: 'una manzana amarilla', tr: 'sarı bir elma', ar: 'تفاحة صفراء' },
+      meaning: { en: 'a yellow apple', de: 'ein gelber Apfel', nl: 'een gele appel', fr: 'une pomme jaune', es: 'una manzana amarilla', tr: 'sarı bir elma', ar: 'تفاحة صفراء', fa: 'یک سیب زرد' },
     },
   },
   {
     set: 'colours', id: 'black', kmr: 'reş', ckb: 'ڕەش', ckbLatin: 'řeş', hex: '#1E1E1E',
-    meaning: { en: 'black', de: 'schwarz', nl: 'zwart', fr: 'noir', es: 'negro', tr: 'siyah', ar: 'أسود' },
+    meaning: { en: 'black', de: 'schwarz', nl: 'zwart', fr: 'noir', es: 'negro', tr: 'siyah', ar: 'أسود', fa: 'سیاه' },
     example: {
       kmr: 'pisîka reş', ckb: 'پشیلەی ڕەش', ckbLatin: 'pişîley řeş',
-      meaning: { en: 'a black cat', de: 'eine schwarze Katze', nl: 'een zwarte kat', fr: 'un chat noir', es: 'un gato negro', tr: 'siyah bir kedi', ar: 'قطة سوداء' },
+      meaning: { en: 'a black cat', de: 'eine schwarze Katze', nl: 'een zwarte kat', fr: 'un chat noir', es: 'un gato negro', tr: 'siyah bir kedi', ar: 'قطة سوداء', fa: 'یک گربهٔ سیاه' },
     },
   },
   {
     set: 'colours', id: 'white', kmr: 'spî', ckb: 'سپی', ckbLatin: 'spî', hex: '#FFFFFF',
-    meaning: { en: 'white', de: 'weiß', nl: 'wit', fr: 'blanc', es: 'blanco', tr: 'beyaz', ar: 'أبيض' },
+    meaning: { en: 'white', de: 'weiß', nl: 'wit', fr: 'blanc', es: 'blanco', tr: 'beyaz', ar: 'أبيض', fa: 'سفید' },
     example: {
       kmr: 'berfa spî', ckb: 'بەفری سپی', ckbLatin: 'befrî spî',
-      meaning: { en: 'white snow', de: 'weißer Schnee', nl: 'witte sneeuw', fr: 'la neige blanche', es: 'nieve blanca', tr: 'beyaz kar', ar: 'ثلج أبيض' },
+      meaning: { en: 'white snow', de: 'weißer Schnee', nl: 'witte sneeuw', fr: 'la neige blanche', es: 'nieve blanca', tr: 'beyaz kar', ar: 'ثلج أبيض', fa: 'برف سفید' },
     },
   },
   {
     set: 'colours', id: 'brown', kmr: 'qehweyî', ckb: 'قاوەیی', ckbLatin: 'qaweyî', hex: '#8A5A36',
-    meaning: { en: 'brown', de: 'braun', nl: 'bruin', fr: 'marron', es: 'marrón', tr: 'kahverengi', ar: 'بني' },
+    meaning: { en: 'brown', de: 'braun', nl: 'bruin', fr: 'marron', es: 'marrón', tr: 'kahverengi', ar: 'بني', fa: 'قهوه‌ای' },
     example: {
       kmr: 'çavên qehweyî', ckb: 'چاوی قاوەیی', ckbLatin: 'çawî qaweyî',
-      meaning: { en: 'brown eyes', de: 'braune Augen', nl: 'bruine ogen', fr: 'des yeux marron', es: 'ojos marrones', tr: 'kahverengi gözler', ar: 'عيون بنية' },
+      meaning: { en: 'brown eyes', de: 'braune Augen', nl: 'bruine ogen', fr: 'des yeux marron', es: 'ojos marrones', tr: 'kahverengi gözler', ar: 'عيون بنية', fa: 'چشم‌های قهوه‌ای' },
     },
   },
   {
     set: 'colours', id: 'orange', kmr: 'porteqalî', ckb: 'پرتەقاڵی', ckbLatin: 'pirteqałî', hex: '#F08A24',
-    meaning: { en: 'orange', de: 'orange', nl: 'oranje', fr: 'orange', es: 'naranja', tr: 'turuncu', ar: 'برتقالي' },
+    meaning: { en: 'orange', de: 'orange', nl: 'oranje', fr: 'orange', es: 'naranja', tr: 'turuncu', ar: 'برتقالي', fa: 'نارنجی' },
     example: {
       kmr: 'kirasê porteqalî', ckb: 'کراسی پرتەقاڵی', ckbLatin: 'kirasî pirteqałî',
-      meaning: { en: 'an orange shirt', de: 'ein orangefarbenes Hemd', nl: 'een oranje overhemd', fr: 'une chemise orange', es: 'una camisa naranja', tr: 'turuncu bir gömlek', ar: 'قميص برتقالي' },
+      meaning: { en: 'an orange shirt', de: 'ein orangefarbenes Hemd', nl: 'een oranje overhemd', fr: 'une chemise orange', es: 'una camisa naranja', tr: 'turuncu bir gömlek', ar: 'قميص برتقالي', fa: 'یک پیراهن نارنجی' },
     },
   },
   {
     set: 'colours', id: 'purple', kmr: 'mor', ckb: 'مۆر', ckbLatin: 'mor', hex: '#7B4BC4',
-    meaning: { en: 'purple', de: 'lila', nl: 'paars', fr: 'violet', es: 'morado', tr: 'mor', ar: 'بنفسجي' },
+    meaning: { en: 'purple', de: 'lila', nl: 'paars', fr: 'violet', es: 'morado', tr: 'mor', ar: 'بنفسجي', fa: 'بنفش' },
     example: {
       kmr: 'kulîlka mor', ckb: 'گوڵی مۆر', ckbLatin: 'gułî mor',
-      meaning: { en: 'a purple flower', de: 'eine lila Blume', nl: 'een paarse bloem', fr: 'une fleur violette', es: 'una flor morada', tr: 'mor bir çiçek', ar: 'زهرة بنفسجية' },
+      meaning: { en: 'a purple flower', de: 'eine lila Blume', nl: 'een paarse bloem', fr: 'une fleur violette', es: 'una flor morada', tr: 'mor bir çiçek', ar: 'زهرة بنفسجية', fa: 'یک گل بنفش' },
     },
   },
   {
     set: 'colours', id: 'pink', kmr: 'pembe', ckb: 'پەمەیی', ckbLatin: 'pemeyî', hex: '#F28DB2',
-    meaning: { en: 'pink', de: 'rosa', nl: 'roze', fr: 'rose', es: 'rosa', tr: 'pembe', ar: 'وردي' },
+    meaning: { en: 'pink', de: 'rosa', nl: 'roze', fr: 'rose', es: 'rosa', tr: 'pembe', ar: 'وردي', fa: 'صورتی' },
     example: {
       kmr: 'pirtûka pembe', ckb: 'پەرتووکی پەمەیی', ckbLatin: 'pertûkî pemeyî',
-      meaning: { en: 'a pink book', de: 'ein rosa Buch', nl: 'een roze boek', fr: 'un livre rose', es: 'un libro rosa', tr: 'pembe bir kitap', ar: 'كتاب وردي' },
+      meaning: { en: 'a pink book', de: 'ein rosa Buch', nl: 'een roze boek', fr: 'un livre rose', es: 'un libro rosa', tr: 'pembe bir kitap', ar: 'كتاب وردي', fa: 'یک کتاب صورتی' },
     },
   },
   {
     set: 'colours', id: 'grey', kmr: 'gewr', ckb: 'خۆڵەمێشی', ckbLatin: 'xołemêşî', hex: '#8C8C8C',
-    meaning: { en: 'grey', de: 'grau', nl: 'grijs', fr: 'gris', es: 'gris', tr: 'gri', ar: 'رمادي' },
+    meaning: { en: 'grey', de: 'grau', nl: 'grijs', fr: 'gris', es: 'gris', tr: 'gri', ar: 'رمادي', fa: 'خاکستری' },
     example: {
       kmr: 'ewrê gewr', ckb: 'هەوری خۆڵەمێشی', ckbLatin: 'hewrî xołemêşî',
-      meaning: { en: 'a grey cloud', de: 'eine graue Wolke', nl: 'een grijze wolk', fr: 'un nuage gris', es: 'una nube gris', tr: 'gri bir bulut', ar: 'غيمة رمادية' },
+      meaning: { en: 'a grey cloud', de: 'eine graue Wolke', nl: 'een grijze wolk', fr: 'un nuage gris', es: 'una nube gris', tr: 'gri bir bulut', ar: 'غيمة رمادية', fa: 'یک ابر خاکستری' },
     },
   },
 ];
@@ -193,31 +193,31 @@ export const NUMBERS: readonly NumberWord[] = NUMBER_VALUES.map(
 export const DAYS: readonly Day[] = [
   {
     set: 'days', id: 'sat', order: 0, count: null, kmr: 'Şemî', ckb: 'شەممە', ckbLatin: 'şemme',
-    meaning: { en: 'Saturday', de: 'Samstag', nl: 'zaterdag', fr: 'samedi', es: 'sábado', tr: 'Cumartesi', ar: 'السبت' },
+    meaning: { en: 'Saturday', de: 'Samstag', nl: 'zaterdag', fr: 'samedi', es: 'sábado', tr: 'Cumartesi', ar: 'السبت', fa: 'شنبه' },
   },
   {
     set: 'days', id: 'sun', order: 1, count: 1, kmr: 'Yekşem', ckb: 'یەکشەممە', ckbLatin: 'yekşemme',
-    meaning: { en: 'Sunday', de: 'Sonntag', nl: 'zondag', fr: 'dimanche', es: 'domingo', tr: 'Pazar', ar: 'الأحد' },
+    meaning: { en: 'Sunday', de: 'Sonntag', nl: 'zondag', fr: 'dimanche', es: 'domingo', tr: 'Pazar', ar: 'الأحد', fa: 'یکشنبه' },
   },
   {
     set: 'days', id: 'mon', order: 2, count: 2, kmr: 'Duşem', ckb: 'دووشەممە', ckbLatin: 'dûşemme',
-    meaning: { en: 'Monday', de: 'Montag', nl: 'maandag', fr: 'lundi', es: 'lunes', tr: 'Pazartesi', ar: 'الاثنين' },
+    meaning: { en: 'Monday', de: 'Montag', nl: 'maandag', fr: 'lundi', es: 'lunes', tr: 'Pazartesi', ar: 'الاثنين', fa: 'دوشنبه' },
   },
   {
     set: 'days', id: 'tue', order: 3, count: 3, kmr: 'Sêşem', ckb: 'سێشەممە', ckbLatin: 'sêşemme',
-    meaning: { en: 'Tuesday', de: 'Dienstag', nl: 'dinsdag', fr: 'mardi', es: 'martes', tr: 'Salı', ar: 'الثلاثاء' },
+    meaning: { en: 'Tuesday', de: 'Dienstag', nl: 'dinsdag', fr: 'mardi', es: 'martes', tr: 'Salı', ar: 'الثلاثاء', fa: 'سه‌شنبه' },
   },
   {
     set: 'days', id: 'wed', order: 4, count: 4, kmr: 'Çarşem', ckb: 'چوارشەممە', ckbLatin: 'çwarşemme',
-    meaning: { en: 'Wednesday', de: 'Mittwoch', nl: 'woensdag', fr: 'mercredi', es: 'miércoles', tr: 'Çarşamba', ar: 'الأربعاء' },
+    meaning: { en: 'Wednesday', de: 'Mittwoch', nl: 'woensdag', fr: 'mercredi', es: 'miércoles', tr: 'Çarşamba', ar: 'الأربعاء', fa: 'چهارشنبه' },
   },
   {
     set: 'days', id: 'thu', order: 5, count: 5, kmr: 'Pêncşem', ckb: 'پێنجشەممە', ckbLatin: 'pêncşemme',
-    meaning: { en: 'Thursday', de: 'Donnerstag', nl: 'donderdag', fr: 'jeudi', es: 'jueves', tr: 'Perşembe', ar: 'الخميس' },
+    meaning: { en: 'Thursday', de: 'Donnerstag', nl: 'donderdag', fr: 'jeudi', es: 'jueves', tr: 'Perşembe', ar: 'الخميس', fa: 'پنجشنبه' },
   },
   {
     set: 'days', id: 'fri', order: 6, count: null, kmr: 'În', ckb: 'هەینی', ckbLatin: 'heynî',
-    meaning: { en: 'Friday', de: 'Freitag', nl: 'vrijdag', fr: 'vendredi', es: 'viernes', tr: 'Cuma', ar: 'الجمعة' },
+    meaning: { en: 'Friday', de: 'Freitag', nl: 'vrijdag', fr: 'vendredi', es: 'viernes', tr: 'Cuma', ar: 'الجمعة', fa: 'جمعه' },
   },
 ];
 
@@ -225,15 +225,15 @@ export const DAYS: readonly Day[] = [
 export const RELATIVE_DAYS: Readonly<Record<'yesterday' | 'today' | 'tomorrow', Word & { meaning: Gloss }>> = {
   yesterday: {
     kmr: 'duh', ckb: 'دوێنێ', ckbLatin: 'dwênê',
-    meaning: { en: 'yesterday', de: 'gestern', nl: 'gisteren', fr: 'hier', es: 'ayer', tr: 'dün', ar: 'أمس' },
+    meaning: { en: 'yesterday', de: 'gestern', nl: 'gisteren', fr: 'hier', es: 'ayer', tr: 'dün', ar: 'أمس', fa: 'دیروز' },
   },
   today: {
     kmr: 'îro', ckb: 'ئەمڕۆ', ckbLatin: 'emřo',
-    meaning: { en: 'today', de: 'heute', nl: 'vandaag', fr: 'aujourd’hui', es: 'hoy', tr: 'bugün', ar: 'اليوم' },
+    meaning: { en: 'today', de: 'heute', nl: 'vandaag', fr: 'aujourd’hui', es: 'hoy', tr: 'bugün', ar: 'اليوم', fa: 'امروز' },
   },
   tomorrow: {
     kmr: 'sibe', ckb: 'سبەی', ckbLatin: 'sibey',
-    meaning: { en: 'tomorrow', de: 'morgen', nl: 'morgen', fr: 'demain', es: 'mañana', tr: 'yarın', ar: 'غدًا' },
+    meaning: { en: 'tomorrow', de: 'morgen', nl: 'morgen', fr: 'demain', es: 'mañana', tr: 'yarın', ar: 'غدًا', fa: 'فردا' },
   },
 };
 
@@ -241,19 +241,19 @@ export const RELATIVE_DAYS: Readonly<Record<'yesterday' | 'today' | 'tomorrow', 
 export const SEASONS: Readonly<Record<Season, Word & { meaning: Gloss; tint: string }>> = {
   spring: {
     kmr: 'bihar', ckb: 'بەهار', ckbLatin: 'behar', tint: '#5FB86A',
-    meaning: { en: 'spring', de: 'Frühling', nl: 'lente', fr: 'printemps', es: 'primavera', tr: 'ilkbahar', ar: 'الربيع' },
+    meaning: { en: 'spring', de: 'Frühling', nl: 'lente', fr: 'printemps', es: 'primavera', tr: 'ilkbahar', ar: 'الربيع', fa: 'بهار' },
   },
   summer: {
     kmr: 'havîn', ckb: 'هاوین', ckbLatin: 'hawîn', tint: '#EBB52B',
-    meaning: { en: 'summer', de: 'Sommer', nl: 'zomer', fr: 'été', es: 'verano', tr: 'yaz', ar: 'الصيف' },
+    meaning: { en: 'summer', de: 'Sommer', nl: 'zomer', fr: 'été', es: 'verano', tr: 'yaz', ar: 'الصيف', fa: 'تابستان' },
   },
   autumn: {
     kmr: 'payîz', ckb: 'پاییز', ckbLatin: 'payîz', tint: '#D9773A',
-    meaning: { en: 'autumn', de: 'Herbst', nl: 'herfst', fr: 'automne', es: 'otoño', tr: 'sonbahar', ar: 'الخريف' },
+    meaning: { en: 'autumn', de: 'Herbst', nl: 'herfst', fr: 'automne', es: 'otoño', tr: 'sonbahar', ar: 'الخريف', fa: 'پاییز' },
   },
   winter: {
     kmr: 'zivistan', ckb: 'زستان', ckbLatin: 'zistan', tint: '#5B8FD4',
-    meaning: { en: 'winter', de: 'Winter', nl: 'winter', fr: 'hiver', es: 'invierno', tr: 'kış', ar: 'الشتاء' },
+    meaning: { en: 'winter', de: 'Winter', nl: 'winter', fr: 'hiver', es: 'invierno', tr: 'kış', ar: 'الشتاء', fa: 'زمستان' },
   },
 };
 export const SEASON_ORDER: readonly Season[] = ['spring', 'summer', 'autumn', 'winter'];
@@ -266,18 +266,18 @@ const seasonOf = (month: number): Season => SEASON_ORDER[Math.floor(((month + 9)
 /** The months on the wall calendar by their Kurdish names: Soranî's as Başûr and Rojava say them, and Kurmancî's older second names. */
 export const CALENDAR_MONTHS: readonly CalendarMonth[] = (
   [
-    ['jan', 'Kanûna Paşîn', 'کانوونی دووەم', 'kanûnî duwem', 'Rêbendan', { en: 'January', de: 'Januar', nl: 'januari', fr: 'janvier', es: 'enero', tr: 'Ocak', ar: 'كانون الثاني/يناير' }],
-    ['feb', 'Sibat', 'شوبات', 'şubat', 'Reşemî', { en: 'February', de: 'Februar', nl: 'februari', fr: 'février', es: 'febrero', tr: 'Şubat', ar: 'شباط/فبراير' }],
-    ['mar', 'Adar', 'ئازار', 'azar', undefined, { en: 'March', de: 'März', nl: 'maart', fr: 'mars', es: 'marzo', tr: 'Mart', ar: 'آذار/مارس' }],
-    ['apr', 'Nîsan', 'نیسان', 'nîsan', undefined, { en: 'April', de: 'April', nl: 'april', fr: 'avril', es: 'abril', tr: 'Nisan', ar: 'نيسان/أبريل' }],
-    ['may', 'Gulan', 'ئایار', 'ayar', undefined, { en: 'May', de: 'Mai', nl: 'mei', fr: 'mai', es: 'mayo', tr: 'Mayıs', ar: 'أيار/مايو' }],
-    ['jun', 'Hezîran', 'حوزەیران', 'ḧuzeyran', 'Pûşper', { en: 'June', de: 'Juni', nl: 'juni', fr: 'juin', es: 'junio', tr: 'Haziran', ar: 'حزيران/يونيو' }],
-    ['jul', 'Tîrmeh', 'تەممووز', 'temmûz', undefined, { en: 'July', de: 'Juli', nl: 'juli', fr: 'juillet', es: 'julio', tr: 'Temmuz', ar: 'تموز/يوليو' }],
-    ['aug', 'Tebax', 'ئاب', 'ab', 'Gelawêj', { en: 'August', de: 'August', nl: 'augustus', fr: 'août', es: 'agosto', tr: 'Ağustos', ar: 'آب/أغسطس' }],
-    ['sep', 'Îlon', 'ئەیلوول', 'eylûl', 'Rezber', { en: 'September', de: 'September', nl: 'september', fr: 'septembre', es: 'septiembre', tr: 'Eylül', ar: 'أيلول/سبتمبر' }],
-    ['oct', 'Cotmeh', 'تشرینی یەکەم', 'tişrînî yekem', 'Kewçêr', { en: 'October', de: 'Oktober', nl: 'oktober', fr: 'octobre', es: 'octubre', tr: 'Ekim', ar: 'تشرين الأول/أكتوبر' }],
-    ['nov', 'Mijdar', 'تشرینی دووەم', 'tişrînî duwem', 'Sermawez', { en: 'November', de: 'November', nl: 'november', fr: 'novembre', es: 'noviembre', tr: 'Kasım', ar: 'تشرين الثاني/نوفمبر' }],
-    ['dec', 'Kanûna Pêşîn', 'کانوونی یەکەم', 'kanûnî yekem', 'Berfanbar', { en: 'December', de: 'Dezember', nl: 'december', fr: 'décembre', es: 'diciembre', tr: 'Aralık', ar: 'كانون الأول/ديسمبر' }],
+    ['jan', 'Kanûna Paşîn', 'کانوونی دووەم', 'kanûnî duwem', 'Rêbendan', { en: 'January', de: 'Januar', nl: 'januari', fr: 'janvier', es: 'enero', tr: 'Ocak', ar: 'كانون الثاني/يناير', fa: 'ژانویه' }],
+    ['feb', 'Sibat', 'شوبات', 'şubat', 'Reşemî', { en: 'February', de: 'Februar', nl: 'februari', fr: 'février', es: 'febrero', tr: 'Şubat', ar: 'شباط/فبراير', fa: 'فوریه' }],
+    ['mar', 'Adar', 'ئازار', 'azar', undefined, { en: 'March', de: 'März', nl: 'maart', fr: 'mars', es: 'marzo', tr: 'Mart', ar: 'آذار/مارس', fa: 'مارس' }],
+    ['apr', 'Nîsan', 'نیسان', 'nîsan', undefined, { en: 'April', de: 'April', nl: 'april', fr: 'avril', es: 'abril', tr: 'Nisan', ar: 'نيسان/أبريل', fa: 'آوریل' }],
+    ['may', 'Gulan', 'ئایار', 'ayar', undefined, { en: 'May', de: 'Mai', nl: 'mei', fr: 'mai', es: 'mayo', tr: 'Mayıs', ar: 'أيار/مايو', fa: 'مه' }],
+    ['jun', 'Hezîran', 'حوزەیران', 'ḧuzeyran', 'Pûşper', { en: 'June', de: 'Juni', nl: 'juni', fr: 'juin', es: 'junio', tr: 'Haziran', ar: 'حزيران/يونيو', fa: 'ژوئن' }],
+    ['jul', 'Tîrmeh', 'تەممووز', 'temmûz', undefined, { en: 'July', de: 'Juli', nl: 'juli', fr: 'juillet', es: 'julio', tr: 'Temmuz', ar: 'تموز/يوليو', fa: 'ژوئیه' }],
+    ['aug', 'Tebax', 'ئاب', 'ab', 'Gelawêj', { en: 'August', de: 'August', nl: 'augustus', fr: 'août', es: 'agosto', tr: 'Ağustos', ar: 'آب/أغسطس', fa: 'اوت' }],
+    ['sep', 'Îlon', 'ئەیلوول', 'eylûl', 'Rezber', { en: 'September', de: 'September', nl: 'september', fr: 'septembre', es: 'septiembre', tr: 'Eylül', ar: 'أيلول/سبتمبر', fa: 'سپتامبر' }],
+    ['oct', 'Cotmeh', 'تشرینی یەکەم', 'tişrînî yekem', 'Kewçêr', { en: 'October', de: 'Oktober', nl: 'oktober', fr: 'octobre', es: 'octubre', tr: 'Ekim', ar: 'تشرين الأول/أكتوبر', fa: 'اکتبر' }],
+    ['nov', 'Mijdar', 'تشرینی دووەم', 'tişrînî duwem', 'Sermawez', { en: 'November', de: 'November', nl: 'november', fr: 'novembre', es: 'noviembre', tr: 'Kasım', ar: 'تشرين الثاني/نوفمبر', fa: 'نوامبر' }],
+    ['dec', 'Kanûna Pêşîn', 'کانوونی یەکەم', 'kanûnî yekem', 'Berfanbar', { en: 'December', de: 'Dezember', nl: 'december', fr: 'décembre', es: 'diciembre', tr: 'Aralık', ar: 'كانون الأول/ديسمبر', fa: 'دسامبر' }],
   ] as const
 ).map(([id, kmr, ckb, ckbLatin, also, meaning], i): CalendarMonth => ({
   set: 'months',

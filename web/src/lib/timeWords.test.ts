@@ -5,6 +5,7 @@ import { ku } from '../i18n/ku';
 import { ckb } from '../i18n/ckb';
 import { de } from '../i18n/de';
 import { ar } from '../i18n/ar';
+import { fa } from '../i18n/fa';
 
 const NOW = Date.parse('2026-10-21T12:00:00Z');
 const before = (minutes: number): string => new Date(NOW - minutes * 60_000).toISOString();
@@ -26,6 +27,7 @@ describe('agoInWords', () => {
     expect(agoInWords(before(120), translator(de), 'de', NOW)).toBe('vor 2 Stunden');
     // Arabic has a dual: "two hours" is one word.
     expect(agoInWords(before(120), translator(ar), 'ar', NOW)).toBe('قبل ساعتين');
+    expect(agoInWords(before(120), translator(fa), 'fa', NOW)).toBe('۲ ساعت پیش');
   });
 
   /** CLDR has no words for this in Kurdish: it would say "-2 h", or English. */

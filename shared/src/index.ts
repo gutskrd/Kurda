@@ -27,6 +27,7 @@ export {
 export * from './join-link.js';
 export * from './post-links.js';
 export * from './date-tag.js';
+export { figureDigits, persianDigits } from './digits.js';
 export {
   APP_LOCALES,
   APP_LOCALE_CODES,
@@ -34,6 +35,8 @@ export {
   isAppLocale,
   localeDir,
   localeFromTag,
+  offeredLocales,
+  LOCALES_IN_REVIEW,
   type AppLocale,
 } from './locales.js';
 /** The languages lessons explain themselves in, which one a learner gets, and how a typed meaning in each is compared. */
@@ -48,6 +51,7 @@ export {
   meaningWordKey,
   resolveLessonLang,
   type LessonLang,
+  offeredLessonLangs,
 } from './lesson-langs.js';
 /** The lesson player: what follows an answer, missed items asked again, resumed lessons, answer drafts and the key bar. */
 export {
@@ -625,6 +629,7 @@ export {
   formsOf,
   indexInWord,
   likeFor,
+  missingFromReadersScript,
   soraniLikeFor,
   type Band as LetterBand,
   type CompareLocale,

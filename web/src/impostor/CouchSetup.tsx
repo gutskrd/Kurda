@@ -26,7 +26,7 @@ import { Button } from '../components/Button';
 import { CaretDownIcon, ChatsIcon, CloseIcon, PlusIcon, RedoIcon, SlidersIcon, TimerIcon } from '../components/icons';
 import { DealRefused, type DealRefusal } from '../games/DealRefused';
 import { useGameDialect } from '../games/soloRounds';
-import { useLocale, useT } from '../i18n/I18nProvider';
+import { useDigits, useLocale, useT } from '../i18n/I18nProvider';
 import type { MessageKey } from '../i18n/en';
 import { dialectName } from '../learn/map';
 import { firstInitial } from '../lib/initials';
@@ -61,6 +61,7 @@ export function CouchSetup({
   onStart: (names: string[], settings: CouchSettings, dialect: GameDialect, difficulty: GameDifficulty, category: string | null) => void;
 }): React.JSX.Element {
   const t = useT();
+  const digits = useDigits();
   const locale = useLocale();
   // the learner's own Kurdish first, where the game is offered in it
   const preferred = useGameDialect();
@@ -113,7 +114,7 @@ export function CouchSetup({
             {names.map((name, i) => (
               <li key={i} className="couch-name">
                 <span className="couch-name-n" aria-hidden="true">
-                  {name.trim() === '' ? i + 1 : firstInitial(name)}
+                  {name.trim() === '' ? digits(i + 1) : firstInitial(name)}
                 </span>
                 <input
                   className="input"
@@ -157,7 +158,7 @@ export function CouchSetup({
           options={COUCH_WAYS.map((w) => ({ value: w, label: t(WAY_KEY[w]), hint: t(WAY_NOTE[w]), art: <WayArt way={w} size={60} />, tone: impostorWayTone(w) }))}
         />
         {roomForTwo && (
-          <ChipRadio label={t('games.couch.impostors')} value={settings.impostors} onChange={(v) => set('impostors', v)} options={([1, 2] as const).map((n) => ({ value: n, label: String(n) }))} />
+          <ChipRadio label={t('games.couch.impostors')} value={settings.impostors} onChange={(v) => set('impostors', v)} options={([1, 2] as const).map((n) => ({ value: n, label: digits(n) }))} />
         )}
       </div>
 
@@ -207,7 +208,7 @@ export function CouchSetup({
           <span className="couch-rules-now" aria-hidden="true">
             <span>
               <RedoIcon size={14} />
-              {settings.rounds}
+              {digits(settings.rounds)}
             </span>
             <span>
               <TimerIcon size={14} />
@@ -223,7 +224,7 @@ export function CouchSetup({
           </span>
         </summary>
         <div className="couch-rules-body">
-          <ChipRadio label={t('games.couch.rounds')} value={settings.rounds} onChange={(v) => set('rounds', v)} options={COUCH_ROUNDS.map((n) => ({ value: n, label: String(n) }))} />
+          <ChipRadio label={t('games.couch.rounds')} value={settings.rounds} onChange={(v) => set('rounds', v)} options={COUCH_ROUNDS.map((n) => ({ value: n, label: digits(n) }))} />
           <ChipRadio
             label={t('games.impostor.clueTime')}
             value={settings.clueSeconds}

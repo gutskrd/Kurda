@@ -17,7 +17,7 @@ import {
 import { useAuth } from '../auth/AuthProvider';
 import { Button } from '../components/Button';
 import { LockIcon } from '../components/icons';
-import { useI18n, useT } from '../i18n/I18nProvider';
+import { useDigits, useI18n, useT } from '../i18n/I18nProvider';
 import type { MessageKey } from '../i18n/en';
 import { prefersReducedMotion } from '../lib/motion';
 import { Tile } from '../learn/Tile';
@@ -275,6 +275,7 @@ function SentenceBoard({ round, dialect }: { round: Round; dialect: GameDialect 
 /** The ladder as a path: six rungs bottom to top, the opened ones in colour, the learner's own marked. */
 function SentenceLadder({ ladder }: { ladder: SentenceLadderView }): React.JSX.Element {
   const t = useT();
+  const digits = useDigits();
   return (
     <section className={`bs-ladder lp-tone-${TONE}`} aria-labelledby="bs-ladder-title">
       <h2 id="bs-ladder-title" className="bs-ladder-title">
@@ -289,7 +290,7 @@ function SentenceLadder({ ladder }: { ladder: SentenceLadderView }): React.JSX.E
           return (
             <li key={r.rung} className={`bs-rung${r.open ? ' is-open' : ' is-locked'}${here ? ' is-here' : ''}`} aria-current={here ? 'step' : undefined}>
               <span className="bs-rung-step" aria-hidden>
-                {r.open ? i + 1 : <LockIcon size={14} />}
+                {r.open ? digits(i + 1) : <LockIcon size={14} />}
               </span>
               <span className="bs-rung-text">
                 <span className="bs-rung-name">{t(RUNG_KEY[r.rung])}</span>

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useT } from '../i18n/I18nProvider';
+import { useDigits, useT } from '../i18n/I18nProvider';
 import { clockText } from '../lib/clock';
 import { onBuffering, onEnded, onError, onPlaying, onTime, play, position, resume, seek, stop } from '../lib/sound';
 import { PauseIcon, PlayIcon } from './icons';
@@ -14,6 +14,7 @@ import '../styles/stories.css';
  */
 export function VoicePlayer({ src, label }: { src: string; label: string }): React.JSX.Element {
   const t = useT();
+  const digits = useDigits();
   const [playing, setPlaying] = useState(false);
   const [waiting, setWaiting] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -80,13 +81,13 @@ export function VoicePlayer({ src, label }: { src: string; label: string }): Rea
           step={100}
           value={at}
           aria-label={t('voice.seek')}
-          aria-valuetext={t('voice.position', { elapsed: clockText(at), total: clockText(length) })}
+          aria-valuetext={t('voice.position', { elapsed: digits(clockText(at)), total: digits(clockText(length)) })}
           style={{ '--seek': `${(at / length) * 100}%` } as React.CSSProperties}
           onChange={(e) => moveTo(Number(e.target.value))}
         />
       )}
       <span className="story-player-clock" aria-hidden dir="ltr">
-        {length !== null ? `${clockText(at)} / ${clockText(length)}` : clockText(at)}
+        {digits(length !== null ? `${clockText(at)} / ${clockText(length)}` : clockText(at))}
       </span>
       {/* Only the file's header is fetched here, for the length; playing goes through the app's player. */}
       <audio src={src} preload="metadata" hidden onLoadedMetadata={(e) => setTotal(e.currentTarget.duration * 1000)} />

@@ -5,7 +5,7 @@
  */
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { LESSON_LANGS, lessonLangDir, lessonLangFromTags, lessonLangName, type LessonLang } from '@kurda/shared';
+import { lessonLangDir, lessonLangFromTags, lessonLangName, offeredLessonLangs, type LessonLang } from '@kurda/shared';
 import { useAuth } from '../auth/AuthProvider';
 import { Button } from '../components/Button';
 import { Sheet } from '../components/Sheet';
@@ -25,17 +25,17 @@ function nameIn(locale: string, code: string): string | null {
   }
 }
 
-/** The eight lesson languages as choices: own name first, set its own way, with the interface's name for it beneath. */
-export function useLessonLangChoices(): readonly SettingsChoice<LessonLang>[] {
+/** The lesson languages as choices, `current` always among them: own name first, set its own way, with the interface's name for it beneath. */
+export function useLessonLangChoices(current?: LessonLang | null): readonly SettingsChoice<LessonLang>[] {
   const { locale } = useI18n();
   return useMemo(
     () =>
-      LESSON_LANGS.map((code) => {
+      offeredLessonLangs(locale, current).map((code) => {
         const own = lessonLangName(code);
         const here = nameIn(locale, code);
         return { value: code, title: own, lang: code, dir: lessonLangDir(code), subtitle: here && searchable(here) !== searchable(own) ? here : undefined };
       }),
-    [locale],
+    [locale, current],
   );
 }
 
@@ -52,7 +52,7 @@ export function browserLessonLang(): LessonLang {
 export function LessonLanguageSetting({ current }: { current: LessonLang | null | undefined }): React.JSX.Element {
   const { client, refreshUser } = useAuth();
   const t = useT();
-  const options = useLessonLangChoices();
+  const options = useLessonLangChoices(current);
   const [chosen, want] = useOptimistic<LessonLang | null>(current ?? null, (next) => client.request('PATCH', '/me', { body: { lessonLocale: next } }), {
     // so /me and the question before a first lesson know it, and no map or title held from before shows the old language
     onSaved: () => {

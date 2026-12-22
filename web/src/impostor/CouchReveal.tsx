@@ -4,7 +4,7 @@ import { Link } from 'react-router-dom';
 import { IMPOSTOR_POINTS, couchReveal, couchScores, couchTotals, dialectDirection, meaningIn, type CouchState } from '@kurda/shared';
 import { Button } from '../components/Button';
 import { DealRefused, type DealRefusal } from '../games/DealRefused';
-import { useLocale, useT } from '../i18n/I18nProvider';
+import { useDigits, useLocale, useT } from '../i18n/I18nProvider';
 import type { MessageKey } from '../i18n/en';
 import { haptic } from '../lib/haptics';
 import { prefersReducedMotion } from '../lib/motion';
@@ -26,6 +26,7 @@ export function CouchReveal({
   onChange: () => void;
 }): React.JSX.Element | null {
   const t = useT();
+  const digits = useDigits();
   const locale = useLocale();
   const [still] = useState(prefersReducedMotion);
   const [turned, setTurned] = useState(still);
@@ -173,8 +174,8 @@ export function CouchReveal({
             {board.map((row) => (
               <tr key={row.seat} className={reveal.impostors.includes(row.seat) ? 'is-impostor' : ''}>
                 <th scope="row">{row.name}</th>
-                <td>{row.round > 0 ? `+${row.round}` : '0'}</td>
-                <td>{row.total}</td>
+                <td>{row.round > 0 ? digits(`+${row.round}`) : '0'}</td>
+                <td>{digits(row.total)}</td>
               </tr>
             ))}
           </tbody>

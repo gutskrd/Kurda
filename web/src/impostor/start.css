@@ -72,7 +72,7 @@
   color: var(--accent-ink);
   font-size: var(--text);
   font-weight: 800;
-  letter-spacing: 0.01em;
+  letter-spacing: calc(0.01em * var(--tracking));
   box-shadow: 0 5px 0 var(--lip);
   transition:
     transform var(--dur-fast) var(--ease-out),
@@ -370,7 +370,7 @@
 .pic-radio.is-strip .pic-option.is-long .pic-option-label,
 .imp-cat.is-long .imp-cat-name {
   font-size: var(--text);
-  letter-spacing: -0.01em;
+  letter-spacing: calc(-0.01em * var(--tracking));
 }
 .pic-radio-more {
   justify-self: center;

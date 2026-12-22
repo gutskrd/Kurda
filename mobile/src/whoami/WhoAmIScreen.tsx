@@ -25,6 +25,7 @@ import { GuestWall, useAccountGate } from '../auth/AccountGate';
 import { haptic } from '../feedback/haptics';
 import { leftResults } from '../feedback/gameFinished';
 import { useI18n } from '../i18n/I18nContext';
+import { clockText } from '../i18n/format';
 import type { TranslationKey } from '../i18n/translations';
 import { useCourseDialect } from '../learn/courseDialect';
 import { ScreenHeader } from '../navigation/ScreenHeader';
@@ -269,7 +270,7 @@ function moveError(error: ApiError, t: ReturnType<typeof useI18n>['t']): string 
  */
 function TableBoard({ view, skew, move }: { view: TableView; skew: number; move: Move }): React.JSX.Element | null {
   const { colors } = useTheme();
-  const { t, locale } = useI18n();
+  const { t, locale, digits } = useI18n();
   const dir = useDirection();
   const now = useServerNow(skew, view.status === 'active');
   const [busy, setBusy] = useState(false);
@@ -445,7 +446,7 @@ function TableBoard({ view, skew, move }: { view: TableView; skew: number; move:
             />
           </View>
         </View>
-        <Text style={styles.gameLeft}>{t('games.whoAmI.gameLeft', { time: `${Math.floor(gameLeft / 60)}:${String(gameLeft % 60).padStart(2, '0')}` })}</Text>
+        <Text style={styles.gameLeft}>{t('games.whoAmI.gameLeft', { time: digits(clockText(gameLeft * 1000)) })}</Text>
       </Cloth>
       {error ? (
         <Text accessibilityRole="alert" style={[styles.line, { color: colors.danger }]}>

@@ -1,5 +1,5 @@
 import { useId } from 'react';
-import { APP_LOCALES, type AppLocale } from '@kurda/shared';
+import { offeredLocales, type AppLocale } from '@kurda/shared';
 import { useT } from './I18nProvider';
 
 /** The language choice: a plain select rather than flags, since a flag is a country, with each option in its own language. */
@@ -32,7 +32,7 @@ export function LanguagePicker({
         disabled={disabled || busy}
         onChange={(e) => onChange(e.target.value as AppLocale)}
       >
-        {APP_LOCALES.map((l) => (
+        {offeredLocales(value).map((l) => (
           // `lang` on the option so a screen reader pronounces "Nederlands"
           // in Dutch rather than reading it as though it were English
           <option key={l.code} value={l.code} lang={l.code}>

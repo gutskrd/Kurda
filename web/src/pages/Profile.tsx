@@ -13,7 +13,7 @@ import { ProfileMenu, ShareProfile } from '../profile/ProfileMenu';
 import { FriendCodeButton } from '../profile/FriendCode';
 import { ErrorState } from '../components/states';
 import { FullProfileSkeleton } from '../components/skeletons';
-import { useLocale, useT } from '../i18n/I18nProvider';
+import { useDigits, useLocale, useT } from '../i18n/I18nProvider';
 import { DailySheet } from '../daily/DailySheet';
 import { useToday } from '../daily/today';
 import { PendingPhoto } from '../pictures/PictureCheck';
@@ -27,6 +27,7 @@ import { PendingPhoto } from '../pictures/PictureCheck';
 export function Profile(): React.JSX.Element {
   const { client, user } = useAuth();
   const t = useT();
+  const digits = useDigits();
   const locale = useLocale();
   const [me, setMe] = useState<MeProfile | null>(null);
   // Who you are is known before /me answers, so your public profile is fetched with the rest.
@@ -179,7 +180,7 @@ export function Profile(): React.JSX.Element {
               <div className="mkp-collection">
                 <div className="mkp-collection-head">
                   <span className="l">{t('profile.stat.icons')}</span>
-                  <span className="n">{icons.length}</span>
+                  <span className="n">{digits(icons.length)}</span>
                 </div>
                 <AvatarStack urls={icons.map((i) => i.assetUrl)} total={icons.length} square emptyGlyph={false} />
               </div>

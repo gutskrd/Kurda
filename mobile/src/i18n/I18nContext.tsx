@@ -2,7 +2,8 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, t
 import { fromRight, interpolate, isRTL, plainDigits } from './format.js';
 import { deviceLocale, getSavedLocale, setSavedLocale } from './localePref.js';
 import { catalogue, type Locale, type TranslationKey } from './translations.js';
-import { ArabicScript } from '../theme/Text';
+import { figureDigits } from '@kurda/shared';
+import { ArabicScript, OwnDigits } from '../theme/Text';
 
 interface I18nValue {
   locale: Locale;
@@ -14,6 +15,8 @@ interface I18nValue {
   rtl: boolean;
   /** Translate a key with optional `{name}` interpolation. */
   t: (key: TranslationKey, vars?: Record<string, string | number>) => string;
+  /** A finished figure (a clock, "3/10", "40%") in the reader's digits. A plain number inside a Text is written so already. */
+  digits: (figure: number | string) => string;
 }
 
 const I18nContext = createContext<I18nValue | null>(null);
@@ -57,12 +60,15 @@ export function I18nProvider({ children }: { children: ReactNode }) {
     return isRTL(locale) ? (key: TranslationKey, vars?: Record<string, string | number>) => fromRight(line(key, vars)) : line;
   }, [locale]);
 
-  const value = useMemo<I18nValue>(() => ({ locale, setLocale, ready, chosen, rtl: isRTL(locale), t }), [locale, setLocale, ready, chosen, t]);
+  const digits = useMemo(() => figureDigits(locale), [locale]);
+  const value = useMemo<I18nValue>(() => ({ locale, setLocale, ready, chosen, rtl: isRTL(locale), t, digits }), [locale, setLocale, ready, chosen, t, digits]);
 
   // The right-to-left languages here are the Arabic-script ones, which every Text sets larger.
   return (
     <I18nContext.Provider value={value}>
-      <ArabicScript.Provider value={value.rtl}>{children}</ArabicScript.Provider>
+      <ArabicScript.Provider value={value.rtl}>
+        <OwnDigits.Provider value={digits}>{children}</OwnDigits.Provider>
+      </ArabicScript.Provider>
     </I18nContext.Provider>
   );
 }

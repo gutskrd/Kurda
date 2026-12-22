@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom';
 import { PROVIDER } from '@kurda/shared';
 import { Brand } from './Brand';
 import { ZagrosianCredit } from './ZagrosianCredit';
-import { useLocale, useT } from '../i18n/I18nProvider';
+import { useDigits, useLocale, useT } from '../i18n/I18nProvider';
 import { publishedDictionary } from '../layouts/navLinks';
 import { AppSoonButton } from '../landing/AppSoon';
 import { openedInApp } from '../lib/inApp';
@@ -16,6 +16,7 @@ import { openedInApp } from '../lib/inApp';
  */
 export function Footer(): React.JSX.Element {
   const t = useT();
+  const digits = useDigits();
   const locale = useLocale();
   const year = new Date().getFullYear();
   const inApp = openedInApp();
@@ -29,8 +30,8 @@ export function Footer(): React.JSX.Element {
               {t('footer.story')}
             </p>
             {/* Kurmancî in every language on purpose: it is the app's own motto line. */}
-            <p className="kurdish" lang="ku" style={{ marginTop: 10 }}>
-              Jiyan bi kurdî xweştire.
+            <p className="kurdish" style={{ marginTop: 10 }}>
+              <bdi lang="ku">Jiyan bi kurdî xweştire.</bdi>
             </p>
           </div>
 
@@ -78,7 +79,7 @@ export function Footer(): React.JSX.Element {
         <div className="footer-bottom">
           {/* The two quiet lines stay together on the left, leaving the right end to the imprint. */}
           <span className="footer-bottom-left">
-            <span>© {year} Hevalo</span>
+            <span>© {digits(year)} Hevalo</span>
             <Link className="footer-imprint" to="/about#provider">
               {t('footer.imprint', { name: PROVIDER.legalName, kvk: PROVIDER.kvk })}
             </Link>

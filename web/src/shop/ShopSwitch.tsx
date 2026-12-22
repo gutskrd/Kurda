@@ -1,6 +1,6 @@
 import { useRef, type ReactNode } from 'react';
 import { unreadLabel, type ShopView } from '@kurda/shared';
-import { useT } from '../i18n/I18nProvider';
+import { useDigits, useT } from '../i18n/I18nProvider';
 import { tabStep } from './ItemBrowser';
 import './sections.css';
 
@@ -25,6 +25,7 @@ export function ShopSwitch({
   idPrefix: string;
 }): React.JSX.Element {
   const t = useT();
+  const digits = useDigits();
   const refs = useRef(new Map<ShopView, HTMLButtonElement>());
   const halves: ReadonlyArray<{ view: ShopView; label: string; count: number }> = [
     { view: 'shop', label: t('nav.shop'), count: 0 },
@@ -64,7 +65,7 @@ export function ShopSwitch({
             <span className="shop-switch-label">{h.label}</span>
             {h.count > 0 && (
               <span className="shop-switch-count">
-                <span aria-hidden="true">{unreadLabel(h.count)}</span>
+                <span aria-hidden="true">{digits(unreadLabel(h.count))}</span>
                 <span className="sr-only">{t('nav.unreadCount', { count: h.count })}</span>
               </span>
             )}

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { dialectDirection, quizOptionTexts, type MultiMoveAnswer, type MultiView, type QuizBoard, type QuizOutcome } from '@kurda/shared';
 import { TrophyIcon } from '../components/icons';
-import { useLocale, useT } from '../i18n/I18nProvider';
+import { useDigits, useLocale, useT } from '../i18n/I18nProvider';
 import type { ApiResult } from '../lib/types';
 import { seatNamer } from '../play/MultiRoom';
 import { PartyTimer, secondsLeft } from '../party/PartyPage';
@@ -59,6 +59,7 @@ function Word({ view, ku }: { view: QuizView; ku: string }): React.JSX.Element {
 
 function HostView({ view, board, skew }: { view: QuizView; board: QuizBoard; skew: number }): React.JSX.Element {
   const t = useT();
+  const digits = useDigits();
   const locale = useLocale();
   const name = seatNamer(view, t);
   const revealed = board.phase === 'reveal';
@@ -74,7 +75,7 @@ function HostView({ view, board, skew }: { view: QuizView; board: QuizBoard; ske
               {text}
               {revealed && board.answer === i && <span className="sr-only">, {t('games.quiz.rightAnswer')}</span>}
             </span>
-            {revealed && board.tally && <span className="quiz-option-tally">{board.tally[i] ?? 0}</span>}
+            {revealed && board.tally && <span className="quiz-option-tally">{digits(board.tally[i] ?? 0)}</span>}
           </li>
         ))}
       </ol>
@@ -156,6 +157,7 @@ function PlayerView({ view, board, skew, move }: { view: QuizView; board: QuizBo
 /** The night's end: the winner named, then its first three rising onto a podium (still under Reduce Motion). */
 export function QuizPodium({ view }: { view: QuizView }): React.JSX.Element | null {
   const t = useT();
+  const digits = useDigits();
   const name = seatNamer(view, t);
   const top = (view.results ?? []).filter((r) => r.place <= 3).slice(0, 3);
   if (top.length === 0) return null;
@@ -172,7 +174,7 @@ export function QuizPodium({ view }: { view: QuizView }): React.JSX.Element | nu
       <ol>
         {top.map((r) => (
           <li key={r.seat} className={`quiz-step is-place-${r.place}`}>
-            <span className="quiz-step-place">{r.place}</span>
+            <span className="quiz-step-place">{digits(r.place)}</span>
             <span className="quiz-step-name">{name(r.seat)}</span>
             <span className="quiz-step-score muted">{t('games.party.points', { count: r.score })}</span>
           </li>

@@ -492,7 +492,7 @@
   padding: 0 12px;
   font-size: var(--text);
   font-weight: 700;
-  letter-spacing: 0.04em;
+  letter-spacing: calc(0.04em * var(--tracking));
 }
 .cmp-tile-alt.is-done {
   background: rgba(31, 66, 40, 0.85);

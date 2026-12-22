@@ -99,7 +99,7 @@ async function pushedNotices(): Promise<Array<{ name: string; to: string; notice
 
 const notices = await pushedNotices();
 const OTHERS = APP_LOCALE_CODES.filter((l) => l !== 'en');
-const RTL: readonly AppLocale[] = ['ar', 'ckb'];
+const RTL: readonly AppLocale[] = ['ar', 'ckb', 'fa'];
 
 describe('push copy', () => {
   it('has every line in every app language, with the slots the English has', () => {

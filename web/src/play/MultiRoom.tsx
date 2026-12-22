@@ -5,7 +5,7 @@ import { Button } from '../components/Button';
 import { ConfirmButton } from '../components/ConfirmButton';
 import { TrophyIcon } from '../components/icons';
 import { ErrorState, Loading } from '../components/states';
-import { useT, type Translate } from '../i18n/I18nProvider';
+import { type Translate, useDigits, useT } from '../i18n/I18nProvider';
 import { useRail } from '../social/RailProvider';
 import { PlayerReport } from '../reports/PlayerReport';
 import { RankList, RankRow } from '../ui/RankRow';
@@ -77,6 +77,7 @@ export function GameRoom<Board>({
   hostNote = true,
 }: GameRoomProps<Board>): React.JSX.Element {
   const t = useT();
+  const digits = useDigits();
   const navigate = useNavigate();
   const myAvatar = useRail().data.you?.avatarUrl ?? null;
   const [busy, setBusy] = useState(false);
@@ -223,7 +224,7 @@ export function GameRoom<Board>({
               trailing={
                 <>
                   {/* Only earned XP shows, so a row never reads "+0 XP". */}
-                  {r.xpAwarded ? <span className="rank-xp">+{r.xpAwarded} XP</span> : null}
+                  {r.xpAwarded ? <span className="rank-xp">+{digits(r.xpAwarded)} XP</span> : null}
                   {p && !me && !p.bot && <PlayerReport game={game} gameId={id} seat={r.seat} name={name(r.seat)} />}
                 </>
               }

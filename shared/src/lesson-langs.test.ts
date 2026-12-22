@@ -5,10 +5,12 @@ import {
   lessonLangDir,
   lessonLangFromTags,
   lessonLangName,
+  offeredLessonLangs,
   meaningKey,
   meaningLooseKey,
   resolveLessonLang,
 } from './lesson-langs.js';
+import { LOCALES_IN_REVIEW } from './locales.js';
 
 describe('resolveLessonLang', () => {
   it('takes the learner’s own choice first', () => {
@@ -36,8 +38,8 @@ describe('resolveLessonLang', () => {
 });
 
 describe('the lesson languages', () => {
-  it('are English and the seven the course is translated into, never Kurmancî', () => {
-    expect([...LESSON_LANGS].sort()).toEqual(['ar', 'ckb', 'de', 'en', 'es', 'fr', 'nl', 'tr']);
+  it('are English and the eight the course is translated into, never Kurmancî', () => {
+    expect([...LESSON_LANGS].sort()).toEqual(['ar', 'ckb', 'de', 'en', 'es', 'fa', 'fr', 'nl', 'tr']);
     expect(isLessonLang('ku')).toBe(false);
   });
 
@@ -55,6 +57,11 @@ describe('the lesson languages', () => {
     expect(lessonLangFromTags(['ckb-IQ'])).toBe('ckb');
     expect(lessonLangFromTags(['ja-JP', null])).toBe('en');
     expect(lessonLangFromTags([])).toBe('en');
+  });
+
+  it('are offered once a native speaker has read them, and to whoever already uses one', () => {
+    expect(offeredLessonLangs()).toEqual(LESSON_LANGS.filter((lang) => !(LOCALES_IN_REVIEW as readonly string[]).includes(lang)));
+    for (const lang of LOCALES_IN_REVIEW) if (isLessonLang(lang)) expect(offeredLessonLangs('en', lang)).toContain(lang);
   });
 });
 
@@ -135,6 +142,19 @@ describe('meaningKey', () => {
     expect(same('ckb', 'دە\u200Cچم', 'دەچم')).toBe(true);
     expect(same('ckb', 'سێوه', 'سێوە')).toBe(false);
     expect(same('ckb', 'نامە', 'نامە')).toBe(true);
+  });
+
+  it('reads Persian with half-spaces, spaces and other keyboards’ letters as one spelling', () => {
+    const key = (text: string): string => meaningKey('fa', text);
+    for (const typed of ['می خورم', 'میخورم', 'مي‌خورم']) expect(key(typed), typed).toBe(key('می‌خورم'));
+    for (const typed of ['کتاب ها', 'کتابها', 'كتاب‌ها']) expect(key(typed), typed).toBe(key('کتاب‌ها'));
+    expect(key('خانه‌ی')).toBe(key('خانهٔ'));
+    expect(key('یک سیب')).toBe(key('سیب'));
+    expect(key('۱۲')).toBe(key('12'));
+    // a letter that sounds the same is a slip, not another word
+    expect(key('سابون')).not.toBe(key('صابون'));
+    expect(meaningLooseKey('fa', 'سابون')).toBe(meaningLooseKey('fa', 'صابون'));
+    expect(meaningLooseKey('fa', 'شیر')).not.toBe(meaningLooseKey('fa', 'سیر'));
   });
 
   it('keeps different words different', () => {

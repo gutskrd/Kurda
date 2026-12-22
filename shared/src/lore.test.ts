@@ -119,8 +119,8 @@ describe('translations', () => {
   it('are every app language but the row’s own', () => {
     expect(originalLocale('kmr')).toBe('ku');
     expect(originalLocale('ckb')).toBe('ckb');
-    expect(translationLocales('kmr')).toEqual(['ckb', 'en', 'nl', 'de', 'es', 'fr', 'tr', 'ar']);
-    expect(translationLocales('ckb')).toEqual(['ku', 'en', 'nl', 'de', 'es', 'fr', 'tr', 'ar']);
+    expect(translationLocales('kmr')).toEqual(['ckb', 'en', 'nl', 'de', 'es', 'fr', 'tr', 'ar', 'fa']);
+    expect(translationLocales('ckb')).toEqual(['ku', 'en', 'nl', 'de', 'es', 'fr', 'tr', 'ar', 'fa']);
     const own = checkLoreTranslation('riddle', { dialect: 'kmr', hints: 1 }, 'ku', { question: 'q', hints: ['h'], answer: 'a', explanation: 'e' });
     expect(own.ok).toBe(false);
   });

@@ -7,6 +7,8 @@ import {
   breakDayOpen,
   breakLength,
   breakMonths,
+  figureDigits,
+  localeDir,
   monthWeeks,
   shiftMonth,
   tapBreakDay,
@@ -47,14 +49,14 @@ export function dayWords(t: Translate, date: string, locale: Locale, short = fal
     const options: Intl.DateTimeFormatOptions = short ? { day: 'numeric', month: 'short', timeZone: 'UTC' } : { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' };
     return new Intl.DateTimeFormat(dateTag(locale), options).format(at);
   }
-  const day = `${at.getUTCDate()} ${t(MONTH_KEYS[at.getUTCMonth()]!)}`;
-  return short ? day : `${weekdayName(at.getUTCDay(), locale)}${locale === 'ckb' ? '،' : ','} ${day}`;
+  const day = `${figureDigits(locale)(at.getUTCDate())} ${t(MONTH_KEYS[at.getUTCMonth()]!)}`;
+  return short ? day : `${weekdayName(at.getUTCDay(), locale)}${localeDir(locale) === 'rtl' ? '،' : ','} ${day}`;
 }
 
 /** A calendar month ('YYYY-MM') with its year, as the calendar heads it. */
 function monthWords(t: Translate, month: string, locale: Locale): string {
   if (namesDates(locale)) return new Intl.DateTimeFormat(dateTag(locale), { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${month}-01T00:00:00Z`));
-  return `${t(MONTH_KEYS[Number(month.slice(5)) - 1]!)} ${month.slice(0, 4)}`;
+  return `${t(MONTH_KEYS[Number(month.slice(5)) - 1]!)} ${figureDigits(locale)(month.slice(0, 4))}`;
 }
 
 const REFUSED: Record<BreakRefusal, TranslationKey> = {

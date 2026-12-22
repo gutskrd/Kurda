@@ -8,15 +8,15 @@
 .lp-h2 {
   font-size: var(--text-title);
   line-height: 1.06;
-  letter-spacing: -0.024em;
+  letter-spacing: calc(-0.024em * var(--tracking));
   max-width: 18ch;
   text-wrap: balance;
 }
 .lp-kicker {
   font-size: var(--text);
   font-weight: 600;
-  letter-spacing: 0.13em;
-  text-transform: uppercase;
+  letter-spacing: calc(0.13em * var(--tracking));
+  text-transform: var(--label-case);
   color: var(--ink-3);
   margin-bottom: 18px;
 }
@@ -26,11 +26,6 @@
   color: var(--ink-2);
   max-width: 54ch;
   text-wrap: pretty;
-}
-/* Arabic script is joined, and tracking pulls the joins apart — so on a
-   right-to-left page the type keeps its natural spacing. */
-[dir='rtl'] :is(.lp-h2, .lp-kicker) {
-  letter-spacing: normal;
 }
 
 /* ---- rhythm -------------------------------------------------------------- */
@@ -265,8 +260,8 @@
   font-family: var(--font-sans);
   font-size: var(--text);
   font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  letter-spacing: calc(0.08em * var(--tracking));
+  text-transform: var(--label-case);
   color: var(--ink-3);
   margin-top: 22px;
 }
@@ -276,9 +271,6 @@
 .doc-section .teach-label + p,
 .doc-section .teach-label + ul {
   margin-top: 8px;
-}
-[dir='rtl'] .teach-label {
-  letter-spacing: normal;
 }
 .teach-contents {
   max-width: 760px;

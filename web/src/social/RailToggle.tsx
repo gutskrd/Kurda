@@ -3,12 +3,13 @@ import { unreadLabel } from '@kurda/shared';
 import { useAuth } from '../auth/AuthProvider';
 import { UsersIcon } from '../components/icons';
 import { useRail, useRailPresent } from './RailProvider';
-import { useT } from '../i18n/I18nProvider';
+import { useDigits, useT } from '../i18n/I18nProvider';
 
 /** The nav button that opens the rail, with its badge; hidden on wide screens, where the rail is always open. */
 export function RailToggle(): React.JSX.Element | null {
   const { status } = useAuth();
   const t = useT();
+  const digits = useDigits();
   const present = useRailPresent();
   const { open, setOpen, total } = useRail();
 
@@ -34,7 +35,7 @@ export function RailToggle(): React.JSX.Element | null {
       <UsersIcon size={19} />
       {total > 0 && (
         <span key={popKey} className="rail-badge rail-badge-pop">
-          {unreadLabel(total)}
+          {digits(unreadLabel(total))}
         </span>
       )}
     </button>

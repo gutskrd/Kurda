@@ -162,7 +162,7 @@ export function LessonResults({
   onPath,
 }: Props) {
   const { colors } = useTheme();
-  const { t, locale } = useI18n();
+  const { t, locale, digits } = useI18n();
   // In right-to-left languages the cards and the lines under them start from the right.
   const dir = useDirection();
   const top = useScreenTopInset();
@@ -338,7 +338,7 @@ export function LessonResults({
                 icon="target"
                 label={gradeWord}
                 to={pct}
-                show={(n) => `${formatNumber(n, locale)}%`}
+                show={(n) => digits(`${n}%`)}
                 a11yLabel={t('lesson.results.accuracy')}
                 a11yValue={`${pct}%, ${gradeWord}, ${t('lesson.results.firstTries', { correct: formatNumber(results.correct, locale), total: formatNumber(results.total, locale) })}`}
               />

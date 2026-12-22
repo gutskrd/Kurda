@@ -188,7 +188,7 @@ describe('itemWords', () => {
     const english = itemWords('multiple_choice', picture, 'kurmanji');
     expect(english.pairs).toEqual([{ ku: 'şîr', meaning: 'milk' }]);
     expect(english.texts.filter((t) => t.lang === 'meaning').map((t) => t.text)).not.toContain('tenur');
-    for (const lang of ['de', 'tr', 'ar'] as const) {
+    for (const lang of ['de', 'tr', 'ar', 'fa'] as const) {
       const other = itemWords('multiple_choice', picture, 'kurmanji', lang);
       expect(other.pairs).toEqual([]);
       expect(other.texts).toEqual([{ text: 'şîr', lang: 'ku' }]);

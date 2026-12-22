@@ -391,13 +391,9 @@ html:has(.lesson-bar) {
   font-size: var(--text);
   font-weight: 800;
   line-height: 1.35;
-  letter-spacing: 0.13em;
-  text-transform: uppercase;
+  letter-spacing: calc(0.13em * var(--tracking));
+  text-transform: var(--label-case);
   overflow-wrap: anywhere;
-}
-/* spaced letters would come apart in a script that joins them */
-[dir='rtl'] .lesson-kicker {
-  letter-spacing: normal;
 }
 .lesson-badge {
   justify-self: start;
@@ -424,15 +420,12 @@ html:has(.lesson-bar) {
   font-size: var(--text);
   font-weight: 800;
   line-height: 1.35;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
+  letter-spacing: calc(0.12em * var(--tracking));
+  text-transform: var(--label-case);
 }
 .lesson-new svg {
   flex: none;
   color: var(--gold);
-}
-[dir='rtl'] .lesson-new {
-  letter-spacing: normal;
 }
 .lesson-exercise {
   display: grid;
@@ -454,7 +447,7 @@ html:has(.lesson-bar) {
   font-size: var(--text-title);
   font-weight: 700;
   line-height: 1.15;
-  letter-spacing: -0.005em;
+  letter-spacing: calc(-0.005em * var(--tracking));
   color: var(--ink);
 }
 /* the question takes the focus as it opens, for a screen reader: it is not a control, so it draws no ring */
@@ -1489,7 +1482,7 @@ html:has(.lesson-bar) {
   font-size: var(--text-title);
   font-weight: 900;
   line-height: 1.05;
-  letter-spacing: -0.01em;
+  letter-spacing: calc(-0.01em * var(--tracking));
   text-align: center;
 }
 
@@ -1720,7 +1713,7 @@ html:has(.lesson-bar) {
   color: var(--go-ink);
   font-size: var(--text);
   font-weight: 800;
-  letter-spacing: 0.02em;
+  letter-spacing: calc(0.02em * var(--tracking));
   transition:
     background var(--dur) ease,
     color var(--dur) ease,
@@ -2196,10 +2189,10 @@ html:has(.lesson-bar) {
 }
 
 /*
- * Soranî and Arabic in an Arabic-script face, last so it beats display faces set above, including word tiles under a
- * Soranî line and meanings in a learner's Arabic or Soranî.
+ * Soranî, Arabic and Persian in an Arabic-script face, last so it beats display faces set above, including word tiles under a
+ * Soranî line and meanings in a learner's own such language.
  */
-.lesson :is([lang='ckb'], [lang='ar']),
-.lesson :is([lang='ckb'], [lang='ar']) :is(.tile, .tile-ghost) {
+.lesson :is([lang='ckb'], [lang='ar'], [lang='fa']),
+.lesson :is([lang='ckb'], [lang='ar'], [lang='fa']) :is(.tile, .tile-ghost) {
   font-family: var(--font-sans);
 }

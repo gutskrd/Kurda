@@ -40,7 +40,7 @@ zones).
 
 1. Add an entry to `SIGNIFICANT_CHANGES`: a stable `id`, the first app `version` that carries it, the `effective` date
    (the release day, from 00:00 UTC), the `features` it opens, and a `description` key.
-2. Add the description key to `mobile/src/i18n/translations.ts` and all 9 catalogues: one plain sentence a parent can
+2. Add the description key to `mobile/src/i18n/translations.ts` and all 10 catalogues: one plain sentence a parent can
    judge, for example "Learners can now send voice notes to friends." Kurdish lines go to native review.
 3. Wrap each new place in `<StoreConsentWall feature="…">`, or check `useStoreConsent(feature).state === 'open'`
    before showing a way in.

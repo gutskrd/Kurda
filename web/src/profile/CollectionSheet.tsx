@@ -162,6 +162,7 @@ function CollectionBody({
   onWorn?: () => void;
 }): React.JSX.Element {
   const t = useT();
+  const locale = useLocale();
   const { client } = useAuth();
   const [step, setStep] = useState<Step | null>(null);
   const [collection, setCollection] = useState<CollectionResponse | null>(null);
@@ -277,7 +278,7 @@ function CollectionBody({
                 {unearned ? (
                   <ul className="coll-grid">
                     {unearned.map((b) => {
-                      const left = progressText(t, b);
+                      const left = progressText(t, b, locale);
                       return (
                         <li key={b.key}>
                           <button type="button" className="coll-tile is-locked" onClick={() => setStep({ kind: 'badge', key: b.key })}>
@@ -421,7 +422,7 @@ function BadgeStep({ badge, view }: { badge: ProfileBadge | null; view: BadgeVie
   const tierCount = view?.tierCount ?? def?.tiers.length ?? 1;
   const at = badge?.earnedAt ?? (view && view.tier > 0 ? (view.tierEarnedAt[view.tier - 1] ?? view.earnedAt) : null);
   const rarity = badge?.rarity ?? (view && view.tier > 0 ? (view.rarity?.[view.tier - 1] ?? null) : null);
-  const progress = view ? progressText(t, view) : null;
+  const progress = view ? progressText(t, view, locale) : null;
   return (
     <div className="coll-detail">
       <span className="coll-detail-art">
@@ -446,7 +447,7 @@ function BadgeStep({ badge, view }: { badge: ProfileBadge | null; view: BadgeVie
         {rarity != null && (
           <li>
             <UsersIcon size={15} />
-            {t('badges.rarity', { percent: formatRarity(rarity) })}
+            {t('badges.rarity', { percent: formatRarity(rarity, locale) })}
           </li>
         )}
         {progress && view && (

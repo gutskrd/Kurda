@@ -250,6 +250,7 @@ function Field({
   editable: boolean;
   multiline?: boolean;
 }): React.JSX.Element {
+  const { digits } = useI18n();
   const { colors } = useTheme();
   const dir = useDirection();
   const used = value.length;
@@ -258,7 +259,7 @@ function Field({
       <View style={[styles.fieldTop, { flexDirection: dir.row }]}>
         <Text style={[styles.label, { color: colors.textSecondary }]}>{label}</Text>
         <Text style={[styles.count, { color: used >= max ? colors.goldText : colors.textSecondary }]} accessibilityElementsHidden importantForAccessibility="no">
-          {`${used}/${max}`}
+          {digits(`${used}/${max}`)}
         </Text>
       </View>
       <TextInput

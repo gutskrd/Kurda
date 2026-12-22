@@ -44,7 +44,7 @@ a parent makes. It is small: one owner, a few staff, a moderation console read e
 | Children’s profiles | no chat, posts, friends, letters, rankings, uploads or purchases; play only in games without writing; phone app only (`api/src/family/child-gate.ts`) |
 
 **What moderation runs** (`docs/privacy/security-program.md`, "Moderation"): the word filter, a short list of rude and
-sexual words (no slurs yet) that masks them in messages, letters, group names and game words; the spam check; the AI
+sexual words and slurs that masks them in messages, letters, group names and game words; the spam check; the AI
 picture check before any picture is shown, with a category for sexualised pictures of minors
 (`docs/security/image-scanning.md`); the contact-detail check, refusing phone numbers, emails, links and handles in
 letters and game text and holding them in chats with a minor; reports on every post, comment, message, letter, group and profile,
@@ -62,7 +62,7 @@ register of risks. The next review adds a year of report counts by category.
 | Child sexual abuse material (pictures) | Picture uploads by teens and adults. Lowered by: every picture checked before it is shown, sexualised pictures of possible minors blocked and preserved; children cannot upload; exact copies of refused pictures refused again; CSAM action and written filing procedure (`docs/security/csam-reporting.md`) | as listed; no known-image list | medium |
 | Child sexual abuse material (links) | Links can be posted by adults. Lowered by: letters refuse links; links held in chats with a minor; the spam check scores links | as listed | low |
 | Terrorism | A community around Kurdish language and history, where organisations proscribed in the UK may be praised. Lowered by: the terms’ rule (peaceful talk of Kurdish politics welcome, support for terrorism not); reports; pictures checked for hate symbols and extremist imagery | as listed | medium |
-| Hate | Ethnic and religious tension in the region the language comes from. Lowered by: the terms’ rule, reports, the picture check’s hate category. Raised by: the word filter has no slur list yet | fill the slur list in every supported language | medium |
+| Hate | Ethnic and religious tension in the region the language comes from. Lowered by: the terms’ rule, reports, the picture check’s hate category. Raised by: the word filter’s slur list is short, with no Kurdish, Arabic or Persian entries yet | lengthen the slur list in every supported language | medium |
 | Harassment, stalking, threats and abuse | Messages, comments, letters, groups. Lowered by: blocks honoured everywhere, friends-only messages, reports, mutes and suspensions; a threat to life is passed to the police | as listed | medium |
 | Controlling or coercive behaviour | Little relevant functionality; parents’ controls are visible to the teen and limited to learning | as listed | low |
 | Intimate image abuse | Picture uploads. Lowered by: nudity refused by the picture check, held when unsure | as listed | low |
@@ -102,7 +102,7 @@ band.
 | Suicide (primary priority) | Lowered by: the picture check’s self-harm category; urgent self-harm reports with help shown first | as listed; no text check for meaning | low | low |
 | Self-harm (primary priority) | As for suicide | as listed | low | low |
 | Eating disorders (primary priority) | No check targets it; the terms forbid it; reports | reports; the next review checks report counts | low | low |
-| Abuse and hate (priority) | Hate between regional groups; no slur list yet | the slur list; reports | medium | medium |
+| Abuse and hate (priority) | Hate between regional groups; the slur list is short | a longer slur list; reports | medium | medium |
 | Bullying (priority) | Comments, groups, games. Lowered by: friends-only reach for minors’ posts and messages, blocks, reports, mutes | as listed | medium | medium |
 | Violent content (priority) | Pictures checked for violence; the course’s own history is told in words | as listed | low | low |
 | Harmful substances (priority) | Pictures checked for drugs; reports | as listed | low | low |

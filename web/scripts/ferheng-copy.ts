@@ -259,7 +259,7 @@ export function ferhengLocaleFor(locale: string | null | undefined): FerhengLoca
 }
 
 /**
- * The pages' own words in all nine app languages: Kurmancî and English are published as files, and the other seven are
+ * The pages' own words in every app language: Kurmancî and English are published as files, and the others are
  * what chrome.js swaps in, so the page around the words is the reader's. Definitions stay as the corpus has them. The
  * published two are read from their copies, so files and swap cannot disagree; spellings follow the app's catalogues.
  */
@@ -698,6 +698,76 @@ const AR: PageText = {
   licence: 'الكلمات من {wiki}، بترخيص {licence}.',
 };
 
+const FA: PageText = {
+  alphabets: { hawar: 'الفبای هاوار', sorani: 'الفبای سورانی', other: 'حرف‌های دیگر' },
+  index: {
+    eyebrow: 'واژه‌نامهٔ کردی',
+    headline: 'همهٔ واژه‌های کرمانجی،<br>یک‌جا.',
+    lead: 'معنی‌ها، شکل سورانی و عربی واژه‌ها و هم‌معنی‌هایشان. رایگان و بدون حساب.',
+    selected: 'واژه‌های برگزیده',
+    about: 'دربارهٔ واژه‌نامه',
+    aboutBody: 'این واژه‌نامه از ویکی‌واژهٔ کردی گرفته شده و هر واژه‌اش یک صفحهٔ ثابت دارد؛ برای همین هر چند نفر هم که آن را بخوانند، رایگان می‌ماند.',
+    alphabet: 'با حرف‌ها آشنا نیستید؟ ببینید هر حرف چه صدایی دارد',
+    description: (total) => `${total} واژهٔ کردی و معنی‌هایشان. رایگان، بدون حساب و بدون تبلیغ.`,
+  },
+  search: {
+    label: 'جستجو در واژه‌نامه',
+    placeholder: (n) => `جستجو در ${n} واژه`,
+    more: 'برای دقیق‌تر شدن نتیجه‌ها، به نوشتن ادامه دهید',
+    none: 'هیچ واژه‌ای این‌طور شروع نمی‌شود. املای دیگری را امتحان کنید.',
+    letter: 'همهٔ واژه‌ها با حرف',
+  },
+  letter: {
+    title: (letter) => `واژه‌های کردی که با ${letter} شروع می‌شوند`,
+    description: (words, letter) => `${words} واژهٔ کردی که با ${letter} شروع می‌شوند، همراه با معنی‌هایشان.`,
+    count: (words, total) => `${words} واژه از ${total}`,
+  },
+  words: {
+    count: (n) => `${n} واژه`,
+    all: (letter) => `همهٔ واژه‌های ${letter}`,
+    description: (n, first, last) => `${n} واژهٔ کردی از ${first} تا ${last}، همراه با معنی‌هایشان؛ رایگان و بدون حساب.`,
+  },
+  notFound: {
+    title: 'این صفحه پیدا نشد',
+    heading: 'این صفحه پیدا نشد.',
+    body: 'شاید این نشانی قدیمی باشد: وقتی واژه‌نامه را از نو وارد می‌کنیم، واژه‌ها از صفحه‌ای به صفحهٔ دیگر می‌روند. جای حرف‌ها هیچ‌وقت عوض نمی‌شود.',
+    action: 'رفتن به واژه‌نامه',
+    here: 'پیدا نشد',
+    description: 'این نشانی در واژه‌نامه نیست.',
+  },
+  pos: {
+    'Navdêr': 'اسم',
+    'Formeke navdêrê': 'صورت صرفی اسم',
+    'Lêker': 'فعل',
+    'Formeke lêkerê': 'صورت صرفی فعل',
+    'Rengdêr': 'صفت',
+    'Formeke rengdêrê': 'صورت صرفی صفت',
+    'Hoker': 'قید',
+    'Cînav': 'ضمیر',
+    'Daçek': 'حرف اضافه',
+    'Bazinedaçek': 'حرف اضافهٔ دوجزئی',
+    'Girêdek': 'حرف ربط',
+    'Baneşan': 'صوت',
+    'Hejmar': 'عدد',
+    'Pêşgir': 'پیشوند',
+    'Paşgir': 'پسوند',
+    'Serenav': 'اسم خاص',
+    'Formeke serenavê': 'صورت صرفی اسم خاص',
+    'Biwêj': 'اصطلاح',
+    'Gotineke pêşiyan': 'ضرب‌المثل',
+    'Hevok': 'جمله',
+    'Kurtenav': 'کوته‌نوشت',
+    'Tîp': 'حرف الفبا',
+    'Pirtik': 'ادات',
+    'Sembol': 'نماد',
+    'Mane': 'معنی',
+  },
+  rows: { sorani: 'سورانی', arabic: 'عربی', synonyms: 'هم‌معنی‌ها' },
+  root: 'واژه‌نامه',
+  titleSuffix: 'واژه‌نامهٔ کردی',
+  licence: 'واژه‌ها از {wiki}، با مجوز {licence}.',
+};
+
 const CKB: PageText = {
   alphabets: { hawar: 'ئەلفوبێی هاوار', sorani: 'ئەلفوبێی سۆرانی', other: 'پیتەکانی تر' },
   index: {
@@ -779,4 +849,5 @@ export const PAGE_TEXT: Record<AppLocale, PageText> = {
   fr: FR,
   tr: TR,
   ar: AR,
+  fa: FA,
 };

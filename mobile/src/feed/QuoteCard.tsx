@@ -41,7 +41,7 @@ export function QuoteCard({
   style?: StyleProp<ViewStyle>;
 }): React.JSX.Element {
   const { colors } = useTheme();
-  const { t, locale } = useI18n();
+  const { t, locale, digits } = useI18n();
   const dir = useDirection();
   const navigation = useNavigation<RootNavigation>();
   const remove = onRemove ? (
@@ -99,7 +99,7 @@ export function QuoteCard({
             <Image source={{ uri: quoted.image.url }} style={styles.thumbImage} resizeMode="cover" accessibilityIgnoresInvertColors />
             {extra > 0 ? (
               <View style={[styles.more, { backgroundColor: colors.scrim }]}>
-                <Text style={[styles.moreText, { color: colors.textOnScrim }]}>{`+${extra}`}</Text>
+                <Text style={[styles.moreText, { color: colors.textOnScrim }]}>{digits(`+${extra}`)}</Text>
               </View>
             ) : null}
           </View>

@@ -2,7 +2,7 @@
  * Detective's cases (api/content/games/detective), resolved against the course's conversations and stories as the
  * seeder does, must pass the case-file checks and the writing rules: three to six suspects, four to six three-option
  * questions, no option naming the culprit before the accusation, every card proving something, every player-facing text
- * in all nine languages, and a level matching the course units cited.
+ * in every app language, and a level matching the course units cited.
  */
 import { readFileSync, readdirSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
@@ -156,7 +156,7 @@ describe.each(['kmr', 'ckb'] as GameDialect[])('the %s cases', (dialect) => {
         expect([...used].filter((id) => !kase.evidence.some((e) => e.id === id))).toEqual([]);
       });
 
-      it('is written in all nine languages, its cards in every language but their own', () => {
+      it('is written in every app language, its cards in every language but their own', () => {
         const missing = [
           ...everyLanguage(kase.title, 'title'),
           ...everyLanguage(kase.intro, 'intro'),

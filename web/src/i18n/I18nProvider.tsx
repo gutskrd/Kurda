@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { DEFAULT_LOCALE, localeDir, type AppLocale } from '@kurda/shared';
+import { DEFAULT_LOCALE, figureDigits, localeDir, type AppLocale } from '@kurda/shared';
 import type { Catalogue, MessageKey } from './en';
 import { LOCALE_STORAGE_KEY, isSlice, loadCatalogue, readyCatalogue, resolveLocale, wholeCatalogue } from './catalogues';
 
@@ -74,6 +74,12 @@ export const englishOnly: I18n['t'] = (key, vars) => translator(readyCatalogue('
  */
 export function useLocale(): AppLocale {
   return useContext(Ctx)?.locale ?? DEFAULT_LOCALE;
+}
+
+/** Writes a count or a finished figure (a clock, "3/10", "40%") in the reader's digits; words from `t` are written so already. */
+export function useDigits(): (figure: number | string) => string {
+  const locale = useLocale();
+  return useMemo(() => figureDigits(locale), [locale]);
 }
 
 /** The app's name, never translated. */

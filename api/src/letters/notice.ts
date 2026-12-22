@@ -43,6 +43,12 @@ const COPY: Record<AppLocale, NoticeCopy> = {
     homeTitle: 'عاد طائرك إلى البيت',
     homeBody: (n) => `ردّ ${n} على رسالتك.`,
   },
+  fa: {
+    windowTitle: 'پرنده‌ای پشت پنجره‌تان است',
+    windowBody: (n) => `از طرف ${n} برایتان نامه آمده است.`,
+    homeTitle: 'پرنده‌تان به خانه برگشت',
+    homeBody: (n) => `پاسخ ${n} به نامه‌تان رسید.`,
+  },
   tr: {
     windowTitle: 'Pencerene bir kuş geldi',
     windowBody: (n) => `${n} sana bir mektup yazdı.`,

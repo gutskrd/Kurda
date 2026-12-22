@@ -2,7 +2,7 @@
  * Parental controls in words: limits, bedtimes, minutes and a week of use, each in the reader's language and clock,
  * and a code as it is typed. Pure, so the phrasing is testable without a screen.
  */
-import { PARENT_CODE_LENGTH, type Bedtime } from '@kurda/shared';
+import { PARENT_CODE_LENGTH, figureDigits, type Bedtime } from '@kurda/shared';
 import type { Translate } from '../api/errors';
 import { MONTH_KEYS } from '../auth/birthMonth';
 import type { Locale } from '../i18n/translations';
@@ -43,7 +43,8 @@ export function formatDate(iso: string, locale: Locale, t: Translate): string {
   const at = new Date(iso);
   if (Number.isNaN(at.getTime())) return iso.slice(0, 10);
   if (namesDates(locale)) return new Intl.DateTimeFormat(dateTag(locale), { day: 'numeric', month: 'long', year: 'numeric' }).format(at);
-  return `${at.getDate()} ${t(MONTH_KEYS[at.getMonth()]!)} ${at.getFullYear()}`;
+  const digits = figureDigits(locale);
+  return `${digits(at.getDate())} ${t(MONTH_KEYS[at.getMonth()]!)} ${digits(at.getFullYear())}`;
 }
 
 /** "30 minutes", or "1 minute". */

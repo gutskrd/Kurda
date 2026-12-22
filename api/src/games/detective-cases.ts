@@ -2,7 +2,7 @@
  * Detective's cases (api/content/games/detective/kmr.json and ckb.json), kept as their files say until a person changes
  * one in the admin.
  *
- * A case is written in the app's languages only (title, suspects, questions, solution and hints, each in all nine), and
+ * A case is written in the app's languages only (title, suspects, questions, solution and hints, each in every one), and
  * its evidence names lines the course already has instead of holding Kurdish: a lesson conversation line by
  * conversation and English, or a published story sentence by story, paragraph and position (`storySentences`, as the
  * reader and studio cut them). Seeding copies each line's Kurdish, speaker and recording key from its source; a line's

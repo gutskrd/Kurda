@@ -126,11 +126,13 @@ function closestAnswer(acceptedAnswers: readonly string[], given: string, words:
 
 /** A typed meaning in a lesson language other than English, compared as that language is (lesson-langs.ts). */
 function gradeMeaning(lang: LessonLang, acceptedAnswers: readonly string[], text: string, strict: boolean): CheckResult {
-  const answer = meaningKey(lang, text);
-  if (answer.length > 0 && acceptedAnswers.some((a) => meaningKey(lang, a) === answer)) return { verdict: 'correct', accepted: true };
-  const loose = meaningLooseKey(lang, text);
+  // Persian writers part and join words freely (چند تا and چندتا), so there spaces decide nothing.
+  const spaced = (key: string) => (lang === 'fa' ? key.replaceAll(' ', '') : key);
+  const answer = spaced(meaningKey(lang, text));
+  if (answer.length > 0 && acceptedAnswers.some((a) => spaced(meaningKey(lang, a)) === answer)) return { verdict: 'correct', accepted: true };
+  const loose = spaced(meaningLooseKey(lang, text));
   const correction = closestAnswer(acceptedAnswers, text, (t) => meaningKey(lang, t).split(' ').map((w) => meaningWordKey(lang, w)));
-  if (loose.length > 0 && acceptedAnswers.some((a) => meaningLooseKey(lang, a) === loose)) return { verdict: 'typo', accepted: !strict, correction };
+  if (loose.length > 0 && acceptedAnswers.some((a) => spaced(meaningLooseKey(lang, a)) === loose)) return { verdict: 'typo', accepted: !strict, correction };
   return { verdict: 'wrong', accepted: false, correction };
 }
 

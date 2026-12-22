@@ -27,7 +27,7 @@ makes the habit easier to keep. A minor's reminder never comes after 20:00.
 
 ### Wording
 
-Each situation has several wordings in all nine languages (`api/src/notifications/reminder-copy.ts`). They are
+Each situation has several wordings in every app language (`api/src/notifications/reminder-copy.ts`). They are
 invitations, never warnings: no loss, no guilt, and streak lines say "your streak is N days" rather than "N days of
 learning in a row". The send log records the wording each learner heard; none is used for them again within seven
 days while another is left. Among the rest, the pick mostly takes the wording most often followed by learning within

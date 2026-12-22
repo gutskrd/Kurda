@@ -18,7 +18,7 @@ export function AudioPlayer({ url }: { url: string }): React.JSX.Element {
   const player = useAudioPlayer(url);
   const status = useAudioPlayerStatus(player);
   const { colors } = useTheme();
-  const { t } = useI18n();
+  const { t, digits } = useI18n();
 
   const finished = status.duration > 0 && status.currentTime >= status.duration - 0.25;
   const toggle = () => {
@@ -49,7 +49,7 @@ export function AudioPlayer({ url }: { url: string }): React.JSX.Element {
           <View style={[styles.trackFill, { backgroundColor: colors.primary, width: `${progress * 100}%` }]} />
         </View>
         <Text style={[styles.time, { color: colors.textSecondary }]}>
-          {status.isLoaded ? `${clock(status.currentTime)} / ${clock(status.duration)}` : t('common.loading')}
+          {status.isLoaded ? digits(`${clock(status.currentTime)} / ${clock(status.duration)}`) : t('common.loading')}
         </Text>
       </View>
     </View>

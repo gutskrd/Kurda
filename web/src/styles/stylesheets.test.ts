@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
 
 /*
- * The website wears the slate page and the one green: no stylesheet may bring back violet. Every stylesheet under src
- * is read from disk, since an imported stylesheet arrives empty in tests; the file-system calls are typed here so the
- * browser-typed app cannot reach for them.
+ * Rules every stylesheet keeps: the website wears the slate page and the one green, so none may bring back violet, and
+ * a label's capitals and letter spacing follow the script (tokens.css). Every stylesheet under src is read from disk,
+ * since an imported stylesheet arrives empty in tests; the file-system calls are typed here so the browser-typed app
+ * cannot reach for them.
  */
 interface FileSystem {
   readFileSync(file: string, encoding: 'utf8'): string;
@@ -46,6 +47,17 @@ describe('the website’s stylesheets', () => {
       const css = readFileSync(file, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
       const colours = css.match(/#[0-9a-f]{6}\b|#[0-9a-f]{3}\b|rgba?\([^)]*\)/gi) ?? [];
       return colours.filter(isViolet).map((colour) => `${file.slice(src.length)} ${colour}`);
+    });
+    expect(found).toEqual([]);
+  });
+
+  it('leave capitals and letter spacing to the script being written', () => {
+    // codes, counters and typing texts, which are Latin letters or digits in every language
+    const latin = ['.cr-reference', '.cmp-foot .cmp-count', '.race-text', '.parental-code-input', '.parental-code'];
+    const found = sheets.flatMap((file) => {
+      const css = readFileSync(file, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+      const rules = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].filter((rule) => /letter-spacing: -?0?\.\d|text-transform: uppercase/.test(rule[2]!));
+      return rules.map((rule) => rule[1]!.trim()).filter((selector) => !latin.includes(selector));
     });
     expect(found).toEqual([]);
   });

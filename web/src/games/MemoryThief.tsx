@@ -19,7 +19,7 @@ import {
 import { Button } from '../components/Button';
 import { CheckIcon } from '../components/icons';
 import { KeyBar } from '../keyboard/KeyBar';
-import { useI18n, useT } from '../i18n/I18nProvider';
+import { useDigits, useI18n, useT } from '../i18n/I18nProvider';
 import type { MessageKey } from '../i18n/en';
 import { prefersReducedMotion } from '../lib/motion';
 import { Tile } from '../learn/Tile';
@@ -54,6 +54,7 @@ const WHY_KEY: Record<MemoryWhy, MessageKey> = {
 
 function MemoryBoard({ round, dialect }: { round: Round; dialect: GameDialect }): React.JSX.Element {
   const t = useT();
+  const digits = useDigits();
   const { locale } = useI18n();
   const { item, result, busy, submit, state, begin } = round;
   const script = dialectDirection(dialect);
@@ -243,7 +244,7 @@ function MemoryBoard({ round, dialect }: { round: Round; dialect: GameDialect })
         aria-label={label}
       >
         <span className="mt-gap-n" aria-hidden>
-          {n + 1}
+          {digits(n + 1)}
         </span>
         <span className="mt-gap-word" aria-hidden>
           {shown || '\u00a0'}
@@ -375,7 +376,7 @@ function MemoryBoard({ round, dialect }: { round: Round; dialect: GameDialect })
               return (
                 <li key={w.gap} className={`mt-reveal-word is-${w.verdict}`}>
                   <span className="mt-reveal-n" aria-hidden>
-                    {w.gap + 1}
+                    {digits(w.gap + 1)}
                   </span>
                   <span className="mt-reveal-term" lang={script.lang} dir={script.dir}>
                     {w.term}
@@ -419,12 +420,13 @@ function MemoryBoard({ round, dialect }: { round: Round; dialect: GameDialect })
 /** The game in three steps, for the intro: study, the words vanish, give them back. */
 function MemorySteps(): React.JSX.Element {
   const t = useT();
+  const digits = useDigits();
   return (
     <ol className={`mt-steps lp-tone-${TONE}`}>
       {(['games.memory.step.study', 'games.memory.step.vanish', 'games.memory.step.restore'] as const).map((key, i) => (
         <li key={key} className="mt-step">
           <span className="mt-step-n" aria-hidden>
-            {i + 1}
+            {digits(i + 1)}
           </span>
           {t(key)}
         </li>

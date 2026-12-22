@@ -140,7 +140,7 @@ export function categoryName(category: StoryCategory, locale: string): string {
 }
 
 /*
- * The seeded categories, which the apps name from their own catalogues in all nine languages; the library list carries
+ * The seeded categories, which the apps name from their own catalogues in every language; the library list carries
  * only English, Kurmancî and Soranî names. A category added later has no key and keeps its name from the list.
  */
 const CATEGORY_NAME_KEYS = {

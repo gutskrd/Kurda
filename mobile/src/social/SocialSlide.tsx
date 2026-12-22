@@ -44,7 +44,7 @@ export function SocialSlide({ open, onClose }: { open: boolean; onClose: () => v
   const { client } = useAuth();
   const navigation = useNavigation<RootNavigation>();
   const { colors } = useTheme();
-  const { t, locale } = useI18n();
+  const { t, locale, digits } = useI18n();
   const dir = useDirection();
   const insets = useSafeAreaInsets();
   // The end edge, where the new-message button is: the right, or the left in right-to-left languages.
@@ -94,7 +94,7 @@ export function SocialSlide({ open, onClose }: { open: boolean; onClose: () => v
 
   const heading = (key: TranslationKey, count?: number) => (
     <Text style={[styles.heading, dir.text, { color: colors.textSecondary }]}>
-      {count === undefined ? t(key) : `${t(key)} · ${count}`}
+      {count === undefined ? t(key) : `${t(key)} · ${digits(count)}`}
     </Text>
   );
 
@@ -255,7 +255,7 @@ export function SocialSlide({ open, onClose }: { open: boolean; onClose: () => v
                     </View>
                     {g.unread > 0 ? (
                       <View style={[styles.unread, { backgroundColor: colors.primary }]}>
-                        <Text style={[styles.unreadText, { color: colors.textOnPrimary }]}>{unreadLabel(g.unread)}</Text>
+                        <Text style={[styles.unreadText, { color: colors.textOnPrimary }]}>{digits(unreadLabel(g.unread))}</Text>
                       </View>
                     ) : null}
                   </PressableScale>

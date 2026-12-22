@@ -25,7 +25,7 @@ import { ErrorState, EmptyState, Loading } from '../components/states';
 import { StoryLibrarySkeleton, StoryListSkeleton, StoryProgressSkeleton } from '../components/skeletons';
 import { ChevronIcon } from '../components/icons';
 import { RequireAccount } from '../components/RequireAccount';
-import { useLocale, usePageMeta, useT } from '../i18n/I18nProvider';
+import { useDigits, useLocale, usePageMeta, useT } from '../i18n/I18nProvider';
 import type { MessageKey } from '../i18n/en';
 import { describeError } from '../lib/api';
 import { LearnHeader } from '../learn/LearnHeader';
@@ -435,6 +435,7 @@ function Library(): React.JSX.Element {
 /** "Your progress": stories finished of all there are, as a ring, and the mean of the best check scores. */
 function ProgressCard({ me }: { me: NonNullable<StoryLibrary['me']> }): React.JSX.Element {
   const t = useT();
+  const digits = useDigits();
   const locale = useLocale();
   const share = me.total > 0 ? Math.min(1, me.finished / me.total) : 0;
   const r = 26;
@@ -465,7 +466,7 @@ function ProgressCard({ me }: { me: NonNullable<StoryLibrary['me']> }): React.JS
           </span>
         </p>
         <p className="story-progress-tile">
-          <strong>{me.averageScore === null ? '—' : `${Math.round(me.averageScore * 100)}%`}</strong>
+          <strong>{me.averageScore === null ? '—' : digits(`${Math.round(me.averageScore * 100)}%`)}</strong>
           <span>{me.averageScore === null ? t('stories.library.noScore') : t('stories.library.averageScore')}</span>
         </p>
       </div>

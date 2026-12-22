@@ -142,9 +142,7 @@ export function KeyboardGuide({
         <div className="kb-guide-outs">
           <p className="kb-guide-outs-lead">{t('keyboard.guide.noTime')}</p>
           {keysAbove && (
-            <p className="kb-guide-keys-note" lang={lang} dir={dir}>
-              {t('keyboard.guide.keysAbove', { letters: letters.join(' ') })}
-            </p>
+            <p className="kb-guide-keys-note">{t('keyboard.guide.keysAbove', { letters: letters.join(' ') })}</p>
           )}
           {(!prefs.keyBar || nextMode) && (
             <div className="kb-guide-out-buttons">

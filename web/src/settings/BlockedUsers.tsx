@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { dateTag } from '@kurda/shared';
 import { useAuth } from '../auth/AuthProvider';
 import { describeError } from '../lib/api';
 import { failureText, useOptimisticSend } from '../lib/optimistic';
@@ -7,17 +8,17 @@ import { Avatar } from '../components/Avatar';
 import { Button } from '../components/Button';
 import { BlocklistSkeleton } from '../components/skeletons';
 import type { ApiError, BlockedUser } from '../lib/types';
-import { useT } from '../i18n/I18nProvider';
+import { useDigits, useLocale, useT } from '../i18n/I18nProvider';
 
 /** Matches the server's page size, so "Show more" asks for exactly one more page. */
 const PAGE = 25;
 
 /** "3 Sep" or "3 Sep 2024", with the year only when it is not this one. */
-function when(iso: string): string {
+function when(iso: string, locale: string): string {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return '';
   const sameYear = d.getFullYear() === new Date().getFullYear();
-  return d.toLocaleDateString(undefined, { day: 'numeric', month: 'short', ...(sameYear ? {} : { year: 'numeric' }) });
+  return d.toLocaleDateString(dateTag(locale), { day: 'numeric', month: 'short', ...(sameYear ? {} : { year: 'numeric' }) });
 }
 
 interface Page {
@@ -33,6 +34,8 @@ export function BlockedUsers(): React.JSX.Element {
   const { client } = useAuth();
   const sendShown = useOptimisticSend();
   const t = useT();
+  const digits = useDigits();
+  const locale = useLocale();
   const [list, setList] = useState<BlockedUser[]>([]);
   const [total, setTotal] = useState(0);
   const [state, setState] = useState<'loading' | 'ready' | 'error'>('loading');
@@ -104,7 +107,7 @@ export function BlockedUsers(): React.JSX.Element {
   return (
     <section className="card" style={{ marginTop: 20 }}>
       <h2 className="friend-heading" style={{ marginTop: 0 }}>
-        {t('settings.blocked.title')} {total > 0 && <span className="mkp-friends-count">{total}</span>}
+        {t('settings.blocked.title')} {total > 0 && <span className="mkp-friends-count">{digits(total)}</span>}
       </h2>
       <p className="muted" style={{ fontSize: 'var(--text)', marginBottom: 14 }}>
         {t('settings.blocked.help')}
@@ -135,7 +138,7 @@ export function BlockedUsers(): React.JSX.Element {
                 <span className="blocklist-who">
                   <span className="blocklist-name">{u.displayName || u.username}</span>
                   <span className="blocklist-meta">
-                    @{u.username} · {t('settings.blocked.since', { date: when(u.blockedAt) })}
+                    @{u.username} · {t('settings.blocked.since', { date: when(u.blockedAt, locale) })}
                   </span>
                 </span>
                 <ConfirmButton

@@ -10,6 +10,7 @@ import {
   latinLetterGroups,
   latinLetterHint,
   likeFor,
+  missingFromReadersScript,
   soraniLetterGroups,
   soraniLikeFor,
   type AppLocale,
@@ -21,7 +22,7 @@ import {
 } from '@kurda/shared';
 import { useAuth } from '../auth/AuthProvider';
 import { Modal } from '../components/Modal';
-import { useLocale, usePageMeta, useT } from '../i18n/I18nProvider';
+import { useDigits, useLocale, usePageMeta, useT } from '../i18n/I18nProvider';
 import type { MessageKey } from '../i18n/en';
 import { useMediaQuery } from '../lib/useMediaQuery';
 import { publishedDictionary } from '../layouts/navLinks';
@@ -108,6 +109,7 @@ function KurdishWord({ word, letter }: { word: string; letter: string }): React.
 
 export function Alphabet(): React.JSX.Element {
   const t = useT();
+  const digits = useDigits();
   const locale = useLocale();
   const { status } = useAuth();
   usePageMeta(t('meta.alphabet.title'), t('meta.alphabet.description'));
@@ -208,7 +210,7 @@ export function Alphabet(): React.JSX.Element {
               {latin.map((g) => (
                 <section key={g.id} className={`ab-group ab-group--${g.id}`} aria-labelledby={`ab-${g.id}`}>
                   <h2 className="ab-group-title" id={`ab-${g.id}`}>
-                    {t(g.title)} <span className="ab-count">{g.letters.length}</span>
+                    {t(g.title)} <span className="ab-count">{digits(g.letters.length)}</span>
                   </h2>
                   <p className="ab-group-body">{t(g.body)}</p>
                   <div className="ab-grid" dir="ltr">
@@ -247,7 +249,7 @@ export function Alphabet(): React.JSX.Element {
               {sorani.map((g) => (
                 <section key={g.id} className={`ab-group ab-group--${g.id}`} aria-labelledby={`ab-${g.id}`}>
                   <h2 className="ab-group-title" id={`ab-${g.id}`}>
-                    {t(g.title)} <span className="ab-count">{g.letters.length}</span>
+                    {t(g.title)} <span className="ab-count">{digits(g.letters.length)}</span>
                   </h2>
                   <p className="ab-group-body">{t(g.body)}</p>
                   <div className="ab-grid" dir="rtl">
@@ -255,7 +257,7 @@ export function Alphabet(): React.JSX.Element {
                       <button
                         key={l.id}
                         type="button"
-                        className={`ab-tile${current === l.id ? ' is-on' : ''}${seen.has(l.id) ? ' is-seen' : ''}${locale === 'ar' && l.kurdishOnly ? ' is-kurdish' : ''}`}
+                        className={`ab-tile${current === l.id ? ' is-on' : ''}${seen.has(l.id) ? ' is-seen' : ''}${missingFromReadersScript(l, locale) ? ' is-kurdish' : ''}`}
                         aria-pressed={current === l.id}
                         aria-label={l.latin ? t('alphabet.tileLabel', { letter: l.char, hint: l.latin }) : l.char}
                         onClick={() => pick(l.id)}
@@ -477,7 +479,7 @@ function SoraniCard({ letter, locale, onStep }: { letter: SoraniLetter; locale: 
         sound={soraniSound(letter)}
         ipa={letter.ipa}
       />
-      {locale === 'ar' && letter.kurdishOnly && <p className="ab-badge">{t('alphabet.notInArabic')}</p>}
+      {missingFromReadersScript(letter, locale) && <p className="ab-badge">{t('alphabet.notInArabic')}</p>}
 
       {like && (
         <div className="ab-card-row">
