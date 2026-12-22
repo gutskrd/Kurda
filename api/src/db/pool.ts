@@ -44,6 +44,14 @@ export function createPool(
   return pool;
 }
 
+/** Opens the pool's warm connections now, so the first page after a start does not wait for their handshakes. */
+export async function openWarmConnections(pool: pg.Pool): Promise<void> {
+  const opened = await Promise.allSettled(Array.from({ length: pool.options.min ?? 0 }, () => pool.connect()));
+  for (const result of opened) if (result.status === 'fulfilled') result.value.release();
+  const refused = opened.find((result) => result.status === 'rejected');
+  if (refused) throw refused.reason;
+}
+
 /** A connection outside the pool, for LISTEN: a pooled one goes back to whoever asks next, and its LISTEN with it. */
 export function createListener(config: AppConfig): pg.Client {
   const { connectionString, application_name, connectionTimeoutMillis, statement_timeout, options } = poolOptions(config, 'listener');

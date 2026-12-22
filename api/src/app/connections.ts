@@ -10,7 +10,7 @@ import { DashboardService } from '../analytics/dashboard-service.js';
 import { Cache } from '../cache/cache.js';
 import { createRedis, redisHealthCheck } from '../cache/redis.js';
 import type { AppConfig } from '../config/env.js';
-import { createPool, dbHealthCheck } from '../db/pool.js';
+import { createPool, dbHealthCheck, openWarmConnections } from '../db/pool.js';
 import { EconomyService } from '../economy/service.js';
 import { notConfigured, type HealthRegistry } from '../health/registry.js';
 import { scheduleMaintenance } from '../jobs/maintenance.js';
@@ -29,6 +29,12 @@ export function connectDatabase(app: FastifyInstance, config: AppConfig, health:
   // Four kept open: enough for a page's first requests to skip the handshake, few enough for a small database.
   const pool = createPool(config, { warm: 4, onIdleError: (err) => app.log.warn({ err }, 'an idle database connection was dropped') });
   app.decorate('db', pool);
+  // Not under test, where many apps share one database and would use up its connections.
+  if (config.NODE_ENV !== 'test') {
+    app.addHook('onReady', async () => {
+      await openWarmConnections(pool).catch((err) => app.log.warn({ err }, 'the warm database connections could not be opened at start'));
+    });
+  }
   // Reconcile the configured admin allowlist once the server is up (idempotent; grants only to confirmed addresses).
   app.addHook('onReady', async () => {
     await grantBootstrapAdmins(pool, config.BOOTSTRAP_ADMIN_EMAILS, app.log, app.securityLog).catch((err) => {

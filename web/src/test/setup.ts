@@ -14,6 +14,13 @@ await loadCatalogue('en');
  */
 globalThis.fetch = (() => Promise.reject(new TypeError('tests do not reach the network'))) as typeof fetch;
 
+/* The live connection's address is the live server too, so a socket a test has not stubbed never opens. */
+globalThis.WebSocket = class extends EventTarget {
+  readyState = 0;
+  send(): void {}
+  close(): void {}
+} as unknown as typeof WebSocket;
+
 /* The default one-second wait for findBy and waitFor is too short when the whole suite runs on a busy machine. */
 configure({ asyncUtilTimeout: 4000 });
 

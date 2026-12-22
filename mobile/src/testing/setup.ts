@@ -6,6 +6,13 @@ import { resetWebViews } from '../auth/challenge/testing/webview';
 /* Tests never reach the network: any fetch a test has not stubbed fails here as a network error. */
 globalThis.fetch = (() => Promise.reject(new TypeError('tests do not reach the network'))) as typeof fetch;
 
+/* The live connection's address is the live server too, so a socket a test has not stubbed never opens. */
+globalThis.WebSocket = class extends EventTarget {
+  readyState = 0;
+  send(): void {}
+  close(): void {}
+} as unknown as typeof WebSocket;
+
 /*
  * A longer wait for findBy… and waitFor: react-native-web screens with art can take more than a second to draw
  * when the whole suite runs on a busy machine. Passing tests are no slower, since the wait ends early.

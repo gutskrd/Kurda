@@ -15,6 +15,9 @@ const SECRET_KEYS = [
   'captchaToken',
   'secret',
   'email',
+  // The live connection's one-time ticket and its resume key, both in its address (realtime/gateway.ts).
+  'ticket',
+  'resume',
 ];
 
 export const LOG_REDACT = {
@@ -39,7 +42,8 @@ interface LoggedRequest {
 
 /**
  * The request logger's serializers: Fastify's own fields for a request, with its address through `redactUrl`, because
- * the stores' notifications carry their token in the query string (iap/routes.ts) and the request line logs the address.
+ * the stores' notifications (iap/routes.ts) and the live connection (realtime/gateway.ts) carry their secrets in the
+ * query string and the request line logs the address.
  * The client's IP address and port are left out: rate limits and the security log keep the address under their own
  * timers, and a request log has no need of it.
  */

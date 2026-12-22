@@ -63,6 +63,12 @@ describe('the request log line', () => {
     expect(logged('/health')).toContain('"url":"/health"');
   });
 
+  it('keeps the live connection’s ticket and resume key out of the log', () => {
+    const line = logged('/realtime?ticket=one-time-ticket&resume=resume-key');
+    expect(line).not.toMatch(/one-time-ticket|resume-key/);
+    expect(line).toContain('/realtime?ticket=[redacted]&resume=[redacted]');
+  });
+
   it('keeps the client’s network address and port out of the log', () => {
     const line = logged('/me');
     expect(line).not.toContain('10.0.0.1');
