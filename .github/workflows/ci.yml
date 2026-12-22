@@ -101,14 +101,22 @@ jobs:
     needs: changes
     if: needs.changes.outputs.docker == 'true'
     runs-on: ubuntu-latest
+    env:
+      NODE_IMAGE: public.ecr.aws/docker/library/node:22-alpine
     steps:
       - uses: actions/checkout@v7
+      # The public mirror turns shared runners away at busy moments (429), so the base image is fetched first, with a
+      # few tries, and the build finds it on the machine.
+      - name: Fetch the base image
+        run: |
+          for pause in 15 30 60; do docker pull --quiet "$NODE_IMAGE" && exit 0; sleep "$pause"; done
+          docker pull --quiet "$NODE_IMAGE"
       - uses: docker/build-push-action@v7
         with:
           context: .
           push: false
           build-args: |
-            NODE_IMAGE=public.ecr.aws/docker/library/node:22-alpine
+            NODE_IMAGE=${{ env.NODE_IMAGE }}
       - run: docker compose config -q
 
   # Runs migrations against a throwaway Postgres and enforces migration

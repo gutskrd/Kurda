@@ -2,7 +2,7 @@
 import { afterAll, describe, expect, it } from 'vitest';
 import type pg from 'pg';
 import { loadConfig } from '../config/env.js';
-import { IDLE_CONNECTION_MS, createPool } from './pool.js';
+import { IDLE_CONNECTION_MS, createPool, openWarmConnections } from './pool.js';
 
 const DATABASE_URL = process.env.DATABASE_URL;
 
@@ -35,6 +35,17 @@ describe.skipIf(!DATABASE_URL)('app pool connections (integration)', () => {
       await pool!.query('SELECT pg_terminate_backend($1)', [victim.rows[0]!.pid]);
       await expect.poll(() => heard.length, { timeout: 2000 }).toBe(1);
       expect((await warm.query<{ one: number }>('SELECT 1 AS one')).rows[0]!.one).toBe(1);
+    } finally {
+      await warm.end();
+    }
+  });
+
+  it('opens the warm connections at once and hands them all back', async () => {
+    const warm = createPool(loadConfig({ DATABASE_URL, NODE_ENV: 'test' }), { warm: 3 });
+    try {
+      await openWarmConnections(warm);
+      expect(warm.totalCount).toBe(3);
+      expect(warm.idleCount).toBe(3);
     } finally {
       await warm.end();
     }
