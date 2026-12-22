@@ -227,7 +227,7 @@ function YourData(): React.JSX.Element {
       );
       break;
     case 'ready': {
-      const date = copy.madeAt ? calendarDay(t, copy.madeAt, locale) : null;
+      const date = copy.madeAt ? calendarDay(copy.madeAt, locale) : null;
       body = (
         <div className="settings-store-ready">
           <Button disabled={downloading} onClick={() => void download()}>

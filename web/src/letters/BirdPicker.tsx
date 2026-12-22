@@ -1,6 +1,6 @@
 import { useId } from 'react';
 import { Link } from 'react-router-dom';
-import { LETTER_BIRD_GEWHER, LETTER_BIRD_ORDER, LETTER_BIRD_PRICE, isMembersBird, letterBirdPrice } from '@kurda/shared';
+import { LETTER_BIRD_GEWHER, LETTER_BIRD_ORDER, LETTER_BIRD_PRICE, isMembersBird, letterBirdPrice, numberText } from '@kurda/shared';
 import type { MessageKey } from '../i18n/en';
 import { useLocale, useT } from '../i18n/I18nProvider';
 import { GemIcon, LockIcon, MembersIcon } from '../components/icons';
@@ -64,7 +64,7 @@ export function BirdPicker({
   const t = useT();
   const locale = useLocale();
   const titleId = useId();
-  const number = (n: number): string => new Intl.NumberFormat(locale).format(n);
+  const number = (n: number): string => numberText(n, locale);
   const price = letterBirdPrice({ chosen: !first, current, before, member }, picked);
   const short = price ? Math.max(0, price - zer) : 0;
   const same = !first && picked === current;

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
+import { numberText } from '@kurda/shared';
 import { useAuth } from '../auth/AuthProvider';
 import { describeError } from '../lib/api';
 import type { ApiError } from '../lib/types';
@@ -246,7 +247,7 @@ function Leaderboard({ type, scope }: { type: BoardType; scope: Scope }): React.
             />
           </RankList>
           {board.me.rank === null && board.depth ? (
-            <p className="muted rank-standing-note">{t('rankings.notInTop', { count: board.depth.toLocaleString(locale) })}</p>
+            <p className="muted rank-standing-note">{t('rankings.notInTop', { count: numberText(board.depth, locale) })}</p>
           ) : null}
         </div>
       )}
@@ -257,7 +258,7 @@ function Leaderboard({ type, scope }: { type: BoardType; scope: Scope }): React.
 /** What a fully shown board's foot says: that this is everyone, or, for a board cut at its depth, that this is its top. */
 function endOfBoard(t: Translate, board: Board, shown: number, locale: string): string {
   if (shown === 0 || shown < board.total) return '';
-  if (board.depth && board.total >= board.depth) return t('rankings.topOnly', { count: board.depth.toLocaleString(locale) });
+  if (board.depth && board.total >= board.depth) return t('rankings.topOnly', { count: numberText(board.depth, locale) });
   return t('rankings.thatsEveryone', { total: board.total });
 }
 

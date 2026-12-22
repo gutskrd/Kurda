@@ -3,6 +3,8 @@ import { Link, useNavigate } from 'react-router-dom';
 import {
   BURST,
   NO_LESSON_MOMENTS,
+  numberFormat,
+  numberText,
   RESULTS_TIMING,
   STREAK_LEAVE_MS,
   celebrationPlan,
@@ -149,7 +151,7 @@ export function Results({
 
   const mistakes = results.mistakes ?? [];
   const practise = practisableMistakes(mistakes, exercises);
-  const number = (n: number): string => new Intl.NumberFormat(locale).format(n);
+  const number = (n: number): string => numberText(n, locale);
   // A review mixes courses, so each item's own variety marks its answer.
   const byId = new Map(exercises.map((ex) => [ex.id, ex]));
   const goal = moments.goal ?? null;
@@ -508,8 +510,8 @@ export function Results({
 
 /** "1:52", or "1:02:05" past the hour, in the reader's digits. */
 function clock(seconds: number, locale: string): string {
-  const two = new Intl.NumberFormat(locale, { minimumIntegerDigits: 2 });
-  const one = new Intl.NumberFormat(locale);
+  const two = numberFormat(locale, { minimumIntegerDigits: 2 });
+  const one = numberFormat(locale);
   const h = Math.floor(seconds / 3600);
   const m = Math.floor((seconds % 3600) / 60);
   const s = seconds % 60;
@@ -526,9 +528,9 @@ function ResultCards({ results, grade, elapsedMs }: { results: SessionResults; g
   const xp = useCountUp(results.xpAwarded, { delayMs: xpAtMs });
   const right = useCountUp(percent, { delayMs: xpAtMs + tileStaggerMs });
   const time = useCountUp(seconds, { delayMs: xpAtMs + 2 * tileStaggerMs });
-  const number = (n: number): string => new Intl.NumberFormat(locale).format(n);
+  const number = (n: number): string => numberText(n, locale);
   // "80 %", "%80", "٨٠٪": the reader's own way of writing a percentage.
-  const pct = (n: number): string => new Intl.NumberFormat(locale, { style: 'percent', maximumFractionDigits: 0 }).format(n / 100);
+  const pct = (n: number): string => numberText(n / 100, locale, { style: 'percent', maximumFractionDigits: 0 });
   const minutes = Math.floor(seconds / 60);
   const spoken = t('lesson.results.timeSpoken', { min: number(minutes), sec: number(seconds % 60) });
   // With every exercise skipped nothing was scored, so there is no accuracy to show, not a 0%.
@@ -592,10 +594,10 @@ function QuestsStage({ rows, monthDone }: { rows: QuestRow[]; monthDone: number 
   return (
     <section className="end-quests" aria-labelledby="end-quests-title">
       <h2 className="end-quests-title" id="end-quests-title" tabIndex={-1} ref={heading}>
-        {fresh === 0 ? t('quests.title') : fresh === 1 ? t('quests.doneOne') : t('quests.doneMany', { count: new Intl.NumberFormat(locale).format(fresh) })}
+        {fresh === 0 ? t('quests.title') : fresh === 1 ? t('quests.doneOne') : t('quests.doneMany', { count: numberText(fresh, locale) })}
       </h2>
       <QuestList rows={rows} moving startMs={RESULTS_TIMING.xpAtMs} />
-      {monthDone !== null && <p className="quests-month">{t('quests.month', { count: new Intl.NumberFormat(locale).format(monthDone) })}</p>}
+      {monthDone !== null && <p className="quests-month">{t('quests.month', { count: numberText(monthDone, locale) })}</p>}
     </section>
   );
 }

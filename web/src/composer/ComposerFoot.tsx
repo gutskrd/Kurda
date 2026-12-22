@@ -3,9 +3,8 @@
  * Post is waiting or was refused, the words used against those allowed, and Post.
  */
 import { useRef, useState } from 'react';
-import type { ReplyRule } from '@kurda/shared';
+import { numberText, type ReplyRule } from '@kurda/shared';
 import { WhyBubble } from '../components/Button';
-import { wholeCount } from '../components/Count';
 import { CameraIcon, PhotoIcon, PollIcon, StickerIcon } from '../components/icons';
 import { RULE_CHIP } from '../feed/replyRule';
 import { RuleIcon } from '../feed/ReplyRuleSheet';
@@ -231,9 +230,9 @@ export function ComposerFoot({
         <span className="cmp-foot-end">
           {/* Always in sight while writing, as the server counts; read as what is left rather than as a fraction. */}
           <p className={`cmp-count${left < 0 ? ' cmp-over' : ''}`} data-testid="composer-count">
-            <span aria-hidden="true">{t('composer.charCount', { n: wholeCount(count.used, locale), max: wholeCount(count.max, locale) })}</span>
+            <span aria-hidden="true">{t('composer.charCount', { n: numberText(count.used, locale), max: numberText(count.max, locale) })}</span>
             <span className="sr-only">
-              {left < 0 ? t('composer.charsOver', { n: wholeCount(-left, locale) }) : t('composer.charsLeft', { n: wholeCount(left, locale) })}
+              {left < 0 ? t('composer.charsOver', { n: numberText(-left, locale) }) : t('composer.charsLeft', { n: numberText(left, locale) })}
             </span>
           </p>
           <button

@@ -2,7 +2,18 @@ import { Suspense, useLayoutEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import type { LevelInfo, ProfileBackground, ProfileIcon } from '../lib/types';
 import { Flag } from '../components/Flag';
-import { badgesInOrder, compactCount, fireLevel, toLeagueTier, type ProfileBadge, type ProfileLeague, type ProfileWordTag, type ShowcaseBadge, type GardenGlimpse } from '@kurda/shared';
+import {
+  badgesInOrder,
+  compactCount,
+  fireLevel,
+  numberText,
+  toLeagueTier,
+  type ProfileBadge,
+  type ProfileLeague,
+  type ProfileWordTag,
+  type ShowcaseBadge,
+  type GardenGlimpse,
+} from '@kurda/shared';
 import { ProfileHead } from './ProfileHead';
 import { BadgePill } from './BadgeRow';
 import { Fire } from '../components/Fire';
@@ -229,7 +240,7 @@ export function FullProfile({
   const t = useT();
   const locale = useLocale();
   const [collecting, setCollecting] = useState(false);
-  const number = (n: number): string => n.toLocaleString(locale);
+  const number = (n: number): string => numberText(n, locale);
   // Figures beside the face are shortened (5230 → 5.2K) so all three fit; a screen reader is given the whole number.
   // Badges are in the row beside the handle rather than a fourth figure.
   const short = (n: number): string => compactCount(n, locale);

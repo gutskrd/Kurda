@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { gardenEmblem, type GardenGlimpse } from '@kurda/shared';
+import { gardenEmblem, numberText, type GardenGlimpse } from '@kurda/shared';
 import { useLocale, useT } from '../i18n/I18nProvider';
 import { GardenScene, pictureUrl } from './GardenScene';
 import { gardenLabel } from './names';
@@ -20,7 +20,7 @@ export function ProfileGarden({ garden, own = false, name }: { garden: GardenGli
   const t = useT();
   const locale = useLocale();
   if (garden === undefined || garden === null || (garden.things.length === 0 && !own)) return null;
-  const count = new Intl.NumberFormat(locale).format(garden.things.length);
+  const count = numberText(garden.things.length, locale);
   return (
     <div className="mkp-showcase-block profile-garden">
       <div className="mkp-showcase-label profile-progress-head">

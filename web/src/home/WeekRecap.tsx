@@ -1,5 +1,16 @@
 import { useEffect, useId, useState } from 'react';
-import { addDays, splitWeeks, weekRecap, weekRecapDue, weekdayName, type WeekRecap, type WeekRecapExtras, type WeekRecapHeadline, type WeekRecapStatKey } from '@kurda/shared';
+import {
+  addDays,
+  numberText,
+  splitWeeks,
+  weekRecap,
+  weekRecapDue,
+  weekdayName,
+  type WeekRecap,
+  type WeekRecapExtras,
+  type WeekRecapHeadline,
+  type WeekRecapStatKey,
+} from '@kurda/shared';
 import { useAuth } from '../auth/AuthProvider';
 import { CheckIcon, CloseIcon, IceIcon, MoonIcon } from '../components/icons';
 import type { TodayView } from '../daily/today';
@@ -109,7 +120,7 @@ export function WeekRecapCard({ recap, onPutAway }: { recap: WeekRecap; onPutAwa
   const t = useT();
   const locale = useLocale();
   const titleId = useId();
-  const number = (n: number): string => new Intl.NumberFormat(locale).format(n);
+  const number = (n: number): string => numberText(n, locale);
   const daysLine = t('home.recap.days', { count: number(recap.daysLearned), total: number(recap.days.length) });
   const league = recap.league;
   let leagueLine: string | null = null;

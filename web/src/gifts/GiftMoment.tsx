@@ -15,6 +15,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import {
+  dateText,
   GIFT_BOX_EXIT_MS,
   GIFT_BOX_UNWRAPS,
   GIFT_MOMENT_LOOK,
@@ -42,7 +43,6 @@ import {
   type GiftTier,
   type PlusGiftId,
   type PlusMembershipView,
-  dateTag,
 } from '@kurda/shared';
 import { useAuth } from '../auth/AuthProvider';
 import { Button } from '../components/Button';
@@ -354,7 +354,7 @@ function usePlusWhen(giftId: string | null, client: ReturnType<typeof useAuth>['
     void client.get<PlusMembershipView>('/me/plus').then((res) => {
       const gift = res.ok ? res.data.gifts?.gifts.find((g) => g.giftId === giftId) : undefined;
       if (!live || !gift) return;
-      const day = (iso: string | null): string => (iso ? new Date(iso).toLocaleDateString(dateTag(locale), { dateStyle: 'medium' }) : '');
+      const day = (iso: string | null): string => (iso ? dateText(iso, locale, { dateStyle: 'medium' }) : '');
       setWhen(
         gift.state === 'running'
           ? t('gift.plus.running', { date: day(gift.endsAt) })

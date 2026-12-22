@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Text, TextInput } from '../theme/Text';
 import {
+  dateText,
   MINOR_GIFT_MAX_PRICE,
   MINOR_GIFT_MONTHLY_ZER,
   SPEND_LIMIT_MAX_ZER,
@@ -15,7 +16,7 @@ import {
 import { useAuth } from '../auth/AuthContext';
 import { describeError } from '../api/errors';
 import { useI18n } from '../i18n/I18nContext';
-import { formatNumber, dateTag } from '../i18n/format';
+import { formatNumber } from '../i18n/format';
 import type { TranslationKey } from '../i18n/translations';
 import { useDirection } from '../reports/direction';
 import { SettingsChoice, SettingsNote, SettingsSection } from '../settings/list';
@@ -55,7 +56,7 @@ export function GiftLimitPage(): React.JSX.Element {
   const [busy, setBusy] = useState(false);
   const [said, setSaid] = useState<string | null>(null);
   const n = (v: number): string => formatNumber(v, locale);
-  const when = (iso: string): string => new Date(iso).toLocaleString(dateTag(locale), { dateStyle: 'medium', timeStyle: 'short' });
+  const when = (iso: string): string => dateText(iso, locale, { dateStyle: 'medium', timeStyle: 'short' });
   const words = (limit: SpendLimit | null): string => (limit ? t(PER_PERIOD[limit.period], { zer: n(limit.zer) }) : t('settings.giftLimit.none'));
 
   // the form shows the limit asked for: one waiting its day if there is one, else the one in force

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   LATIN_LETTERS,
+  numberText,
   SORANI_LETTERS,
   bandOf,
   compareLocaleOf,
@@ -34,7 +35,6 @@ import type { SpokenClip } from '../characters/clips';
 import { Practice } from '../alphabet/Practice';
 import { Sound } from '../alphabet/Sound';
 import { Meaning } from '../alphabet/Meaning';
-import { formatNumber } from '../words/parts';
 import '../words/sheets';
 
 /**
@@ -155,8 +155,8 @@ export function Alphabet(): React.JSX.Element {
       </div>
       <span className="ab-progress-text" aria-live="polite">
         {explored === order.length
-          ? t('alphabet.exploredAll', { total: formatNumber(order.length, locale) })
-          : t('alphabet.explored', { n: formatNumber(explored, locale), total: formatNumber(order.length, locale) })}
+          ? t('alphabet.exploredAll', { total: numberText(order.length, locale) })
+          : t('alphabet.explored', { n: numberText(explored, locale), total: numberText(order.length, locale) })}
       </span>
     </div>
   );

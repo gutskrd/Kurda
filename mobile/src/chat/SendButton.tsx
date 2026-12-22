@@ -59,13 +59,11 @@ export function MessageField({
 /**
  * The composer's Send button, shared by chats, club threads and comments: an arrow in a filled circle once there
  * is something to send, a faint arrow before, filled in the colour your own messages use. Empty, it is disabled
- * and announced as such. The arrow points in the text direction. `label` names it when it is not sending a
- * message ("Post comment").
+ * and announced as such. `label` names it when it is not sending a message ("Post comment").
  */
 export function SendButton({ ready, onPress, label }: { ready: boolean; onPress: () => void; label?: string }): React.JSX.Element {
   const { colors } = useTheme();
   const { t } = useI18n();
-  const dir = useDirection();
   return (
     <Pressable
       onPress={onPress}
@@ -76,9 +74,7 @@ export function SendButton({ ready, onPress, label }: { ready: boolean; onPress:
       style={({ pressed }) => [styles.button, { opacity: pressed ? pressedDim : 1 }]}
     >
       <View style={[styles.disc, { backgroundColor: ready ? colors.bubbleMine : 'transparent' }]}>
-        <View style={dir.rtl ? dir.flip : null}>
-          <Icon name="send" size={18} color={ready ? colors.bubbleMineInk : colors.textSecondary} />
-        </View>
+        <Icon name="send" size={18} color={ready ? colors.bubbleMineInk : colors.textSecondary} />
       </View>
     </Pressable>
   );

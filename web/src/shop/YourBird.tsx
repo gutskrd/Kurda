@@ -1,6 +1,15 @@
 import { useCallback, useEffect, useId, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { LETTER_BIRD_GEWHER, LETTER_BIRD_ORDER, LETTER_BIRD_PRICE, isLetterBird, isMembersBird, letterBirdPrice, type LettersHome } from '@kurda/shared';
+import {
+  LETTER_BIRD_GEWHER,
+  LETTER_BIRD_ORDER,
+  LETTER_BIRD_PRICE,
+  isLetterBird,
+  isMembersBird,
+  letterBirdPrice,
+  numberText,
+  type LettersHome,
+} from '@kurda/shared';
 import { useAuth } from '../auth/AuthProvider';
 import { plusOfferAllowed } from '../gifts/nudges';
 import { PLUS_PAGE_OPEN } from '../plus/open';
@@ -159,7 +168,7 @@ export function YourBird({
   const [failed, setFailed] = useState<string | null>(null);
   // The bird just got here, which takes a small bow.
   const [won, setWon] = useState<number | null>(null);
-  const number = (n: number): string => new Intl.NumberFormat(locale).format(n);
+  const number = (n: number): string => numberText(n, locale);
   const data = home.data;
   const headingId = `${ids}-bird`;
   const titleId = `${ids}-bird-title`;

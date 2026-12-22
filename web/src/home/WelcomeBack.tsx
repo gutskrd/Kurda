@@ -1,5 +1,5 @@
 import { useEffect, useId, useState } from 'react';
-import { WELCOME_BACK_CARD_FROM, daysMissed, showWelcomeBack, welcomeBackTier, type WelcomeBackView, dateTag } from '@kurda/shared';
+import { dateText, numberText, WELCOME_BACK_CARD_FROM, daysMissed, showWelcomeBack, welcomeBackTier, type WelcomeBackView } from '@kurda/shared';
 import { useAuth } from '../auth/AuthProvider';
 import { HevaloWindow } from '../characters/HevaloWindow';
 import { LinkButton } from '../components/Button';
@@ -99,11 +99,7 @@ function dayInWords(date: string, locale: string): string {
   if (Number.isNaN(at.getTime())) return date;
   const options: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'long', timeZone: 'UTC' };
   if (at.getUTCFullYear() !== new Date().getFullYear()) options.year = 'numeric';
-  try {
-    return new Intl.DateTimeFormat(dateTag(locale), options).format(at);
-  } catch {
-    return new Intl.DateTimeFormat(undefined, options).format(at);
-  }
+  return dateText(at, locale, options);
 }
 
 /**
@@ -128,7 +124,7 @@ export function WelcomeBackCard({
   const locale = useLocale();
   const { user } = useAuth();
   const titleId = useId();
-  const number = (n: number): string => new Intl.NumberFormat(locale).format(n);
+  const number = (n: number): string => numberText(n, locale);
   const road = user?.road ?? null;
   const title = back.tier === 'memories' ? t('home.back.memoriesTitle') : back.tier === 'fresh' ? t('home.back.freshTitle') : t('home.back.title');
   const repair = view.dailyStreak === true ? view.streak.repair : null;

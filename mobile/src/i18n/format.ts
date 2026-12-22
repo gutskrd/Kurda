@@ -1,9 +1,9 @@
 /**
- * Pure locale-aware formatting, with no React Native. Numbers and dates go through Intl (Hermes ships it), so
- * separators and date order follow the user's language. Event windows are stored in UTC and shown in the device's
+ * Pure locale-aware formatting, with no React Native. Numbers and dates go through the shared locale-text, so separators,
+ * names and date order follow the user's language on every phone. Event windows are stored in UTC and shown in the device's
  * time zone.
  */
-import { compactCount, dateTag, type CompactCut } from '@kurda/shared';
+import { compactCount, dateText, numberFormat, numberText, type CompactCut } from '@kurda/shared';
 import { RTL_LOCALES, type Locale } from './translations.js';
 
 export function isRTL(locale: Locale): boolean {
@@ -48,20 +48,11 @@ export function interpolate(template: string, vars?: Record<string, string | num
  * year or a count reads as before; amounts that want grouping pass `formatNumber` themselves.
  */
 export function plainDigits(locale: Locale): (n: number) => string {
-  try {
-    const format = new Intl.NumberFormat(locale, { useGrouping: false, maximumFractionDigits: 20 });
-    return (n) => format.format(n);
-  } catch {
-    return String;
-  }
+  return (n) => numberText(n, locale, { useGrouping: false, maximumFractionDigits: 20 });
 }
 
 export function formatNumber(value: number, locale: Locale, options?: Intl.NumberFormatOptions): string {
-  try {
-    return new Intl.NumberFormat(locale, options).format(value);
-  } catch {
-    return String(value);
-  }
+  return numberText(value, locale, options);
 }
 
 /** A countdown as m:ss, a started second counted whole; under a minute it keeps that shape, so the figure never jumps. */
@@ -74,7 +65,7 @@ export function clockText(ms: number): string {
 export function formatSize(bytes: number, locale: Locale): string {
   const mb = Math.max(0.1, Math.round(bytes / 100_000) / 10);
   try {
-    return new Intl.NumberFormat(locale, { style: 'unit', unit: 'megabyte', maximumFractionDigits: 1 }).format(mb);
+    return numberFormat(locale, { style: 'unit', unit: 'megabyte', maximumFractionDigits: 1 }).format(mb);
   } catch {
     return `${formatNumber(mb, locale)} MB`;
   }
@@ -88,20 +79,13 @@ export function formatCompact(value: number, locale: Locale, cut?: CompactCut): 
   return compactCount(value, locale, cut);
 }
 
-export { dateTag, englishFor } from '@kurda/shared';
-
 /**
  * A day named in full in the reader's language ("Thursday, 12 November"), in the device's time zone or an
  * explicit one, for saying which day something lasts through without a clock time or countdown.
  */
 export function formatDay(date: Date, locale: Locale, timeZone?: string): string {
   const options: Intl.DateTimeFormatOptions = { weekday: 'long', day: 'numeric', month: 'long', ...(timeZone ? { timeZone } : {}) };
-  try {
-    return new Intl.DateTimeFormat(dateTag(locale), options).format(date);
-  } catch {
-    // A locale the device has no data for falls back to its own.
-    return new Intl.DateTimeFormat(undefined, options).format(date);
-  }
+  return dateText(date, locale, options);
 }
 
 /**
@@ -121,12 +105,7 @@ export function formatExpectedAt(iso: string, locale: Locale, now: Date = new Da
       : at.getTime() - now.getTime() < 6 * 86_400_000
         ? { weekday: 'long', ...time }
         : { weekday: 'short', day: 'numeric', month: 'short', ...time };
-  try {
-    return new Intl.DateTimeFormat(dateTag(locale), { ...options, ...zone }).format(at);
-  } catch {
-    // A locale the device has no data for falls back to its own.
-    return new Intl.DateTimeFormat(undefined, { ...options, ...zone }).format(at);
-  }
+  return dateText(at, locale, { ...options, ...zone });
 }
 
 export interface CountdownParts {

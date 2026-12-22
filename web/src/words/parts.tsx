@@ -3,6 +3,7 @@ import {
   dayParts,
   easternDigits,
   exampleMeaningLocale,
+  numberText,
   wordGloss,
   wordIn,
   type AlphabetScript,
@@ -23,15 +24,6 @@ import './sheets';
 /** The language tag and the direction a dialect's words are read in, whatever language the page is in. */
 export const scriptLang = (dialect: AlphabetScript): string => (dialect === 'ckb' ? 'ckb' : 'ku');
 export const scriptDir = (dialect: AlphabetScript): 'rtl' | 'ltr' => (dialect === 'ckb' ? 'rtl' : 'ltr');
-
-/** A number in the reader's digits and grouping: 9,999 in English, ٩٬٩٩٩ in Arabic. */
-export function formatNumber(n: number, locale: AppLocale): string {
-  try {
-    return n.toLocaleString(locale);
-  } catch {
-    return String(n);
-  }
-}
 
 /** A colour swatch. Decorative, since the word beside it names the colour. */
 export function Swatch({ hex, size }: { hex: string; size: number }): React.JSX.Element {
@@ -104,7 +96,7 @@ export function WordText({
 export function dateIn(at: DayOfYear, locale: AppLocale, t: Translate): string {
   const month = CALENDAR_MONTHS[at.month - 1]!;
   const name = locale === 'ku' ? month.kmr : locale === 'ckb' ? month.ckb : month.meaning[locale];
-  return t('words.months.date', { day: formatNumber(at.day, locale), month: name });
+  return t('words.months.date', { day: numberText(at.day, locale), month: name });
 }
 
 export interface Meaning {
@@ -118,7 +110,7 @@ export interface Meaning {
  * reader the same word in the other dialect.
  */
 export function meaningOf(word: SetWord, dialect: AlphabetScript, locale: AppLocale, t: Translate): Meaning {
-  if (word.set === 'numbers') return { text: formatNumber(word.value, locale), script: null };
+  if (word.set === 'numbers') return { text: numberText(word.value, locale), script: null };
   if (word.set === 'months' && word.calendar === 'kurdish') {
     return { text: t('words.months.dates', { from: dateIn(word.from, locale, t), to: dateIn(word.to, locale, t) }), script: null };
   }

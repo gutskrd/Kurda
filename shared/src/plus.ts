@@ -3,6 +3,7 @@
  * (an end date on the account). The streak benefits live with the streak rules: a free restore a month
  * (`PLUS_FREE_REPAIRS_PER_MONTH`, streak-repair.ts) and room for a second freeze (the server's streak logic).
  */
+import { numberFormat } from './locale-text.js';
 import { ZER_BASE_RATE } from './zer.js';
 
 /**
@@ -150,9 +151,9 @@ export function planSavingPercent(plan: PlusPlan, monthly: PlusPlan): number {
 export function formatEuros(cents: number, locale: string): string {
   const options = { style: 'currency', currency: 'EUR' } as const;
   try {
-    return new Intl.NumberFormat(locale, options).format(cents / 100);
+    return numberFormat(locale, options).format(cents / 100);
   } catch {
-    return new Intl.NumberFormat('en', options).format(cents / 100);
+    return numberFormat('en', options).format(cents / 100);
   }
 }
 

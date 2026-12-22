@@ -106,6 +106,14 @@ describe('the catalogues', () => {
     }
   });
 
+  /** The numbers put into a line are in the language's own digits, so one written into it must be too; a name keeps its own. */
+  it('write figures in the digits their language uses', () => {
+    for (const code of ['ckb', 'fa'] as const) {
+      const latin = Object.entries(CATALOGUES[code]).filter(([, value]) => /[0-9]/.test(String(value).replace(/\{\w+\}|Option\+\d|SM-\d|License \d\.\d/g, '')));
+      expect(latin.map(([key]) => key), code).toEqual([]);
+    }
+  });
+
   /** Placeholders must match the English string, or a literal `{language}` shows up in the sentence. */
   it('keep the placeholders the English string uses', () => {
     const holes = (s: string): string[] => [...s.matchAll(/\{(\w+)\}/g)].map((m) => m[1]!).sort();

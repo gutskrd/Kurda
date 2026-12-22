@@ -3,6 +3,7 @@ import {
   BACKTICK_WAIT_MS,
   compareTyping,
   displayTarget,
+  numberText,
   specialKeys,
   type AccentMode,
   type RaceGameView,
@@ -77,7 +78,7 @@ export function Race(): React.JSX.Element {
   const t = useT();
   const digits = useDigits();
   const { locale } = useI18n();
-  const oneDecimal = (n: number): string => n.toLocaleString(locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+  const oneDecimal = (n: number): string => numberText(n, locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
   const [prefs, setPrefs] = useKeyboardPrefs();
   const ids = useId();
   // Where the game's card lands from the Games page: its cover, large, before a race starts.

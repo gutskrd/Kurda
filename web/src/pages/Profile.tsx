@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { compactCount } from '@kurda/shared';
+import { compactCount, numberText } from '@kurda/shared';
 import { useAuth } from '../auth/AuthProvider';
 import { describeError } from '../lib/api';
 import type { InventoryItem, MeProfile, ProfileSections, PublicProfile, UserSummary, WalletBalances } from '../lib/types';
@@ -114,7 +114,7 @@ export function Profile(): React.JSX.Element {
     joinedYear: Number.isNaN(joined.getTime()) ? null : joined.getFullYear(),
     tag: me.tag ?? null,
   };
-  const number = (n: number): string => n.toLocaleString(locale);
+  const number = (n: number): string => numberText(n, locale);
   const maxFreezes = me.streak.maxFreezes ?? 1;
   const sessionsPerFreeze = me.streak.sessionsPerFreeze ?? 5;
 

@@ -1,5 +1,5 @@
 /** How old a post is, as a card's header says it and as its tooltip spells it out. */
-import { dayLabel, dateTag } from '@kurda/shared';
+import { dateText, dayLabel } from '@kurda/shared';
 import type { Translate } from '../i18n/I18nProvider';
 import { lastSeen } from '../social/time';
 
@@ -13,5 +13,5 @@ export function postAge(iso: string, t: Translate, locale: string): string {
 
 export function fullDate(iso: string, locale: string): string | undefined {
   const d = new Date(iso);
-  return Number.isNaN(d.getTime()) ? undefined : d.toLocaleString(dateTag(locale), { dateStyle: 'long', timeStyle: 'short' });
+  return Number.isNaN(d.getTime()) ? undefined : dateText(d, locale, { dateStyle: 'long', timeStyle: 'short' });
 }

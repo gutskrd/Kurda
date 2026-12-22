@@ -1,3 +1,4 @@
+import { dateText } from '@kurda/shared';
 import type { RailNotification } from '../social/useSocialRail';
 import type { Translate } from '../i18n/I18nProvider';
 
@@ -107,10 +108,10 @@ export function splitAtName(text: string, name: string | null | undefined): [str
 }
 
 /** When a notification came, briefly: "just now", "6m" or "20h" today, a day count this week, the date before that. */
-export function noteWhen(createdAt: string, group: NoteGroupKey, t: Translate, date: Intl.DateTimeFormat, now: number = Date.now()): string {
+export function noteWhen(createdAt: string, group: NoteGroupKey, t: Translate, locale: string, now: number = Date.now()): string {
   const at = Date.parse(createdAt);
   if (Number.isNaN(at)) return t('time.aWhileAgo');
-  if (group === 'earlier') return date.format(new Date(at));
+  if (group === 'earlier') return dateText(at, locale, { day: 'numeric', month: 'short' });
   const minutes = Math.max(0, Math.floor((now - at) / 60_000));
   if (minutes < 1) return t('time.justNow');
   if (minutes < 60) return t('time.minutes', { count: minutes });

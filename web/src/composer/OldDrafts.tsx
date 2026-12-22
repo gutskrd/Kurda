@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
+import { dateText } from '@kurda/shared';
 import { useAuth } from '../auth/AuthProvider';
 import { useI18n, useT } from '../i18n/I18nProvider';
 import type { ComposedPost } from './types';
-import { dateTag } from '@kurda/shared';
 
 /** The server drafts an older phone app saved for `userId`, asked for while a new post is written; none for null. */
 export function useOldDrafts(userId: string | null): ComposedPost[] {
@@ -38,7 +38,7 @@ export function OldDrafts({
   const { locale } = useI18n();
   const when = (iso: string): string => {
     const d = new Date(iso);
-    return Number.isNaN(d.getTime()) ? '' : d.toLocaleDateString(dateTag(locale), { day: 'numeric', month: 'short', year: 'numeric' });
+    return Number.isNaN(d.getTime()) ? '' : dateText(d, locale, { day: 'numeric', month: 'short', year: 'numeric' });
   };
   return (
     <div className="cmp-drafts">

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
-import { findsPlaceFirst, fireLevel, isGoalOption, type DailyGoalStatus } from '@kurda/shared';
+import { findsPlaceFirst, fireLevel, isGoalOption, numberText, type DailyGoalStatus } from '@kurda/shared';
 import { useApiGet } from '../lib/useApi';
 import { ErrorState, EmptyState } from '../components/states';
 import { CourseMapSkeleton } from '../components/skeletons';
@@ -44,7 +44,7 @@ function TodayStrip({ changed, onChanged }: { changed: DailyGoalStatus | null; o
   const g = changed ?? goal.data;
   const summary = restored ?? me.data?.user?.streak;
   const streak = summary?.current;
-  const number = (n: number): string => n.toLocaleString(locale);
+  const number = (n: number): string => numberText(n, locale);
   const waiting = (goal.loading && !g) || (me.loading && !me.data);
   const target = g ? g.effectiveGoal || g.goal : 0;
   // The goal shows once the server has answered with one; a reply without it leaves the strip without a ring.

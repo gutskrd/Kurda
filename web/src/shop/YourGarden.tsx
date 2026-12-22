@@ -1,10 +1,9 @@
 import { useId } from 'react';
 import { Link } from 'react-router-dom';
-import type { GardenGlimpse } from '@kurda/shared';
+import { numberText, type GardenGlimpse } from '@kurda/shared';
 import { useLocale, useT } from '../i18n/I18nProvider';
 import { LinkButton } from '../components/Button';
 import { ChevronIcon, GemIcon } from '../components/icons';
-import { wholeCount } from '../components/Count';
 import { GardenEmblem } from '../garden/ProfileGarden';
 import { useGarden } from '../garden/useGarden';
 import './yours.css';
@@ -44,7 +43,7 @@ export function YourGarden(): React.JSX.Element | null {
           <div className="yours-garden-row">
             <span className="yours-garden-gems">
               <GemIcon size={18} />
-              {t('garden.gems', { count: wholeCount(garden.gewher, locale) })}
+              {t('garden.gems', { count: numberText(garden.gewher, locale) })}
             </span>
             <LinkButton to="/app/garden?seeds=1" size="sm">
               {t('garden.shop')}

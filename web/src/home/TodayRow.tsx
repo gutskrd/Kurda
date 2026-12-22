@@ -1,6 +1,6 @@
 import { Suspense, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { WELCOME_BACK_CARD_FROM, daysMissed, fireLevel, homeRow, questRing, type HomeRow, type HomeStep } from '@kurda/shared';
+import { numberText, WELCOME_BACK_CARD_FROM, daysMissed, fireLevel, homeRow, questRing, type HomeRow, type HomeStep } from '@kurda/shared';
 import { useAuth } from '../auth/AuthProvider';
 import { Button, LinkButton } from '../components/Button';
 import { Fire } from '../components/Fire';
@@ -279,7 +279,7 @@ function Module({ view, board, row, weekly, seen, onSheet, onChest, loading, onR
 function StreakChip({ view, lit, weekly, from, onOpen }: { view: TodayView; lit: boolean; weekly: boolean; from?: number; onOpen: () => void }): React.JSX.Element {
   const t = useT();
   const locale = useLocale();
-  const number = (n: number): string => new Intl.NumberFormat(locale).format(n);
+  const number = (n: number): string => numberText(n, locale);
   const days = view.streak.current;
   if (weekly) {
     const week = thisWeek(view.days, view.today, view.weekStart, view.holds);
@@ -336,7 +336,7 @@ function StreakChip({ view, lit, weekly, from, onOpen }: { view: TodayView; lit:
 function QuestsChip({ board, from, onOpen }: { board: QuestBoard; from?: Record<string, number>; onOpen: () => void }): React.JSX.Element | null {
   const t = useT();
   const locale = useLocale();
-  const number = (n: number): string => new Intl.NumberFormat(locale).format(n);
+  const number = (n: number): string => numberText(n, locale);
   const swept = useSwept(!!board.day && board.rows.length > 0);
   const { rows, done } = board;
   if (!board.day || rows.length === 0) return null;
@@ -428,7 +428,7 @@ function TitleFire({ view, lit, weekly, onOpen }: { view: TodayView; lit: boolea
   const t = useT();
   const locale = useLocale();
   const days = view.streak.current;
-  const number = new Intl.NumberFormat(locale).format(days);
+  const number = numberText(days, locale);
   const state = lit ? t('home.today.learned') : t('learn.today.title');
   const label = weekly ? state : `${t('learn.today.streak', { count: number })}. ${state}`;
   return (

@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { POTION_GEWHER, localeDir, type Hearts } from '@kurda/shared';
+import { numberFormat, numberText, POTION_GEWHER, localeDir, type Hearts } from '@kurda/shared';
 import { useAuth } from '../auth/AuthProvider';
 import { Button } from '../components/Button';
 import { GemIcon, SignOutIcon } from '../components/icons';
@@ -79,7 +79,7 @@ export function useHeartsLabel(): (hearts: Hearts) => string {
   const t = useT();
   const locale = useLocale();
   return (hearts) => {
-    const n = new Intl.NumberFormat(locale);
+    const n = numberFormat(locale);
     return t('lesson.hearts.label', { left: n.format(hearts.left), max: n.format(hearts.max) });
   };
 }
@@ -149,7 +149,7 @@ export function HeartsInfo({ potions }: { potions: number | null }): React.JSX.E
 function useLeftLabel(): (count: number) => string {
   const t = useT();
   const locale = useLocale();
-  return (count) => (count > 0 ? t('potions.left', { count: new Intl.NumberFormat(locale).format(count) }) : t('potions.none'));
+  return (count) => (count > 0 ? t('potions.left', { count: numberText(count, locale) }) : t('potions.none'));
 }
 
 /** The learner's potions in a compact row, with how many are left; `note` adds where they are found. */
@@ -328,7 +328,7 @@ export function OutOfHearts({
     <section className={`hearts-out${drink?.phase === 'leaving' ? ' is-leaving' : ''}`} aria-labelledby="hearts-out-title" aria-busy={drink !== null || restarting}>
       <HeartRow left={drink && drink.phase !== 'asking' ? drink.to.left : hearts.left} max={hearts.max} size={PANEL_HEART} fillDelayMs={drinkTiming(1, reduced).fillAtMs} />
       <p className="hearts-out-got">
-        {rightFirst > 0 ? t('lesson.out.got', { count: new Intl.NumberFormat(locale).format(rightFirst) }) : t('lesson.out.gotNone')}
+        {rightFirst > 0 ? t('lesson.out.got', { count: numberText(rightFirst, locale) }) : t('lesson.out.gotNone')}
       </p>
       <h2 className="hearts-out-title" id="hearts-out-title" tabIndex={-1} ref={heading}>
         {t('lesson.out.title')}
@@ -359,7 +359,7 @@ export function OutOfHearts({
       {canBuy && (
         <Button variant="secondary" busy={buying} disabled={restarting} onClick={() => void buyPotion()}>
           <GemIcon size={18} />
-          {t('potions.buy', { price: new Intl.NumberFormat(locale).format(POTION_GEWHER) })}
+          {t('potions.buy', { price: numberText(POTION_GEWHER, locale) })}
         </Button>
       )}
       <p className="hearts-out-problem" role="status">
@@ -386,7 +386,7 @@ export function OutOfHearts({
 export function HeartsKept({ hearts, lost, fillAtMs }: { hearts: Hearts; lost?: number; fillAtMs: number }): React.JSX.Element {
   const t = useT();
   const locale = useLocale();
-  const n = new Intl.NumberFormat(locale);
+  const n = numberFormat(locale);
   // A potion can give every heart back, so the moment needs none lost, where that is known.
   const all = hearts.left >= hearts.max && !lost;
   const misses = lost ?? hearts.max - hearts.left;

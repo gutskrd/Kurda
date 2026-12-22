@@ -1,6 +1,8 @@
 import { Fragment, useCallback, useEffect, useState } from 'react';
 import { Navigate, useNavigate } from 'react-router-dom';
 import {
+  dateText,
+  numberText,
   VAULT_HOLD_DAYS,
   VAULT_MONTHLY_ZER,
   VAULT_SELL_RATE,
@@ -12,7 +14,6 @@ import {
   type VaultSalesPage,
   type VaultSellResult,
   type VaultView,
-  dateTag,
 } from '@kurda/shared';
 import { useAuth } from '../auth/AuthProvider';
 import { describeError } from '../lib/api';
@@ -149,7 +150,7 @@ function Open({
   const sellable = view.items.filter((i) => i.sellable);
   const kept = view.items.filter((i) => !i.sellable);
   const chosen = selling ? (view.items.find((i) => i.sku === selling && i.sellable) ?? null) : null;
-  const n = (v: number): string => v.toLocaleString(locale);
+  const n = (v: number): string => numberText(v, locale);
 
   return (
     <>
@@ -232,7 +233,7 @@ function Open({
 function Meter({ allowance }: { allowance: VaultAllowance }): React.JSX.Element {
   const t = useT();
   const locale = useLocale();
-  const n = (v: number): string => v.toLocaleString(locale);
+  const n = (v: number): string => numberText(v, locale);
   const left = t('vault.allowance.left', { left: n(allowance.left), cap: n(allowance.cap) });
   const resets = t('vault.allowance.resets', { date: resetDay(allowance.resetsAt, locale) });
   const full = allowance.left === 0;
@@ -266,7 +267,7 @@ function Meter({ allowance }: { allowance: VaultAllowance }): React.JSX.Element 
 function GiftRow({ item, allowance, now, onSell }: { item: VaultItem; allowance: VaultAllowance; now: Date; onSell: () => void }): React.JSX.Element {
   const t = useT();
   const locale = useLocale();
-  const n = (v: number): string => v.toLocaleString(locale);
+  const n = (v: number): string => numberText(v, locale);
   const max = vaultSellMax(item.lots, allowance, now);
   const facts = [counted(t, 'have', item.units, n(item.units))];
   if (item.sellableNow > 0) facts.push(counted(t, 'now', item.sellableNow, n(item.sellableNow)));
@@ -310,7 +311,7 @@ function History({ sales, onSales }: { sales: VaultSalesPage | null; onSales: (p
   const locale = useLocale();
   const { client } = useAuth();
   const [busy, setBusy] = useState(false);
-  const n = (v: number): string => v.toLocaleString(locale);
+  const n = (v: number): string => numberText(v, locale);
   const more = async (): Promise<void> => {
     if (!sales?.next || busy) return;
     setBusy(true);
@@ -335,7 +336,7 @@ function History({ sales, onSales }: { sales: VaultSalesPage | null; onSales: (p
                 <span className="vault-sale-what" dir="auto">
                   {t('vault.history.row', { count: n(s.units), name: s.name })}
                 </span>
-                <span className="vault-sale-when">{new Date(s.at).toLocaleDateString(dateTag(locale), { dateStyle: 'medium' })}</span>
+                <span className="vault-sale-when">{dateText(s.at, locale, { dateStyle: 'medium' })}</span>
                 <b className="vault-sale-zer">{t('vault.sold.zer', { zer: n(s.zer) })}</b>
               </li>
             ))}
@@ -356,7 +357,7 @@ function Locked(): React.JSX.Element {
   const t = useT();
   const navigate = useNavigate();
   const locale = useLocale();
-  const n = (v: number): string => v.toLocaleString(locale);
+  const n = (v: number): string => numberText(v, locale);
   const points: { icon: React.JSX.Element; text: string }[] = [
     { icon: <CoinIcon size={22} />, text: t('vault.locked.cap', { cap: n(VAULT_MONTHLY_ZER) }) },
     { icon: <CoinsIcon size={22} />, text: t('vault.locked.rate', { percent: percent(VAULT_SELL_RATE, locale) }) },

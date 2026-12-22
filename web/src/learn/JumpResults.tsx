@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { numberText } from '@kurda/shared';
 import { HevaloWindow } from '../characters/HevaloWindow';
 import { Button } from '../components/Button';
 import { useLocale, useT } from '../i18n/I18nProvider';
@@ -28,7 +29,7 @@ export function JumpResults({
   const locale = useLocale();
   const heading = useRef<HTMLHeadingElement>(null);
   const passed = outcome?.passed === true;
-  const number = (v: number): string => v.toLocaleString(locale);
+  const number = (v: number): string => numberText(v, locale);
   const n = number(test.unitNumber);
   const correct = number(outcome?.correct ?? 0);
   const total = number(outcome?.total ?? 0);

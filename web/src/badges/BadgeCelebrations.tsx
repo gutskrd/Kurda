@@ -1,6 +1,6 @@
 import { Suspense, useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { badgeDef, badgeTierKey, type AppLocale, type BadgeUnlockedEvent, type BadgeTierKey, type UnseenBadge } from '@kurda/shared';
+import { badgeDef, badgeTierKey, numberText, type AppLocale, type BadgeUnlockedEvent, type BadgeTierKey, type UnseenBadge } from '@kurda/shared';
 import { useAuth } from '../auth/AuthProvider';
 import { useLocale, useT } from '../i18n/I18nProvider';
 import { useInvitesQuiet } from '../play/quietInvites';
@@ -129,5 +129,5 @@ function nextTierLine(t: Translate, locale: AppLocale, key: string, tier: number
   if (!tierKey) return null;
   const name = badgeTierNamed(t, tierKey).name;
   if (need === 'all') return t('badges.nextTierAll', { tier: name });
-  return t('badges.nextTier', { tier: name, count: need.toLocaleString(locale), unit: unitWord(t, def.unit, need) });
+  return t('badges.nextTier', { tier: name, count: numberText(need, locale), unit: unitWord(t, def.unit, need) });
 }

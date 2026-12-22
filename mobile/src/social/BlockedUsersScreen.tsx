@@ -1,6 +1,7 @@
 import { useCallback, useState } from 'react';
 import { useFocusEffect } from '@react-navigation/native';
 import { Alert, ScrollView, StyleSheet, View } from 'react-native';
+import { dateText } from '@kurda/shared';
 import { Text } from '../theme/Text';
 import { Pressable } from '../theme/Pressable';
 import { useAuth } from '../auth/AuthContext';
@@ -19,7 +20,6 @@ import { usePullRefresh } from '../net/usePullRefresh';
 import { Loading } from '../theme/Loading';
 import { heldDim } from '../theme/MotionParts';
 import { atHandle } from '../profile/handle';
-import { dateTag } from '../i18n/format';
 
 /** "3 Sep" or "3 Sep 2024" (the year only when it is not this one), in the app's language, not the phone's. */
 function when(iso: string, locale: string): string {
@@ -27,11 +27,7 @@ function when(iso: string, locale: string): string {
   if (Number.isNaN(d.getTime())) return '';
   const sameYear = d.getFullYear() === new Date().getFullYear();
   const options: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'short', ...(sameYear ? {} : { year: 'numeric' }) };
-  try {
-    return d.toLocaleDateString(dateTag(locale), options);
-  } catch {
-    return d.toLocaleDateString(undefined, options);
-  }
+  return dateText(d, locale, options);
 }
 
 /**

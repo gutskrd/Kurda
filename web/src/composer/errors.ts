@@ -1,4 +1,4 @@
-import { POLL_CHOICE_MAX, STICKERS_MAX, type AppLocale, type PollProblem, type PostProblem } from '@kurda/shared';
+import { numberText, POLL_CHOICE_MAX, STICKERS_MAX, type AppLocale, type PollProblem, type PostProblem } from '@kurda/shared';
 import type { MessageKey } from '../i18n/en';
 import type { Translate } from '../i18n/I18nProvider';
 import { describeError } from '../lib/api';
@@ -96,11 +96,11 @@ export function problemText(problem: PostProblem, t: Translate, locale: AppLocal
       return pollProblemText(problem.problem, t);
     case 'TOO_LONG':
       return problem.field === 'title'
-        ? t('composer.tooLong.title', { max: problem.max.toLocaleString(locale) })
+        ? t('composer.tooLong.title', { max: numberText(problem.max, locale) })
         : problem.field === 'altText'
-          ? t('composer.tooLong.alt', { max: problem.max.toLocaleString(locale) })
+          ? t('composer.tooLong.alt', { max: numberText(problem.max, locale) })
           : problem.field === 'sourceCredit'
-            ? t('composer.tooLong.source', { max: problem.max.toLocaleString(locale) })
-            : t('composer.tooLong.body', { max: problem.max.toLocaleString(locale) });
+            ? t('composer.tooLong.source', { max: numberText(problem.max, locale) })
+            : t('composer.tooLong.body', { max: numberText(problem.max, locale) });
   }
 }

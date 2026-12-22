@@ -1,5 +1,5 @@
 /** The gift sheet's tiles: a gift on a shelf, one in the bag or the box, a Hevalo+ length, and the shelf while it loads. */
-import { PLUS_GIFT_CATEGORY, type BagEntry, type GiftCatalogItem, type GiftLock, type PlusGift } from '@kurda/shared';
+import { numberText, PLUS_GIFT_CATEGORY, type BagEntry, type GiftCatalogItem, type GiftLock, type PlusGift } from '@kurda/shared';
 import { CheckIcon, CoinIcon, LockIcon } from '../components/icons';
 import { Skeleton, SkeletonRegion } from '../components/Skeleton';
 import { CountWords, useCountForms } from '../components/Count';
@@ -140,7 +140,7 @@ export function GiftTile({
 }): React.JSX.Element {
   const t = useT();
   const { locale } = useI18n();
-  const fmt = (n: number): string => n.toLocaleString(locale);
+  const fmt = (n: number): string => numberText(n, locale);
   const why = lock === 'over_limit' ? t('gift.lock.overLimit', { zer: fmt(maxPrice ?? 0) }) : lock === 'spend_limit' ? t('gift.lock.spendLimit') : null;
   const blocked = everyoneHasIt || lock !== null;
   return (

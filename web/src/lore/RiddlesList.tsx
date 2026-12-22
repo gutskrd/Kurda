@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 // Soranî riddles in a typeface made for Arabic script.
 import { Link, useSearchParams } from 'react-router-dom';
-import { RIDDLE_DIFFICULTIES, dialectDirection, type RiddleCard, type RiddleDifficulty, type RiddleList, type RiddleState } from '@kurda/shared';
+import { numberText, RIDDLE_DIFFICULTIES, dialectDirection, type RiddleCard, type RiddleDifficulty, type RiddleList, type RiddleState } from '@kurda/shared';
 import { useAuth } from '../auth/AuthProvider';
 import { FilterChip, FilterPill, FilterRadios, FilterSection, FilterSheet, FilterToggle, useFilterSheet } from '../components/FilterSheet';
 import { CheckIcon, ChevronIcon } from '../components/icons';
@@ -178,7 +178,7 @@ function RiddleFilter({
   const { id, draft, setDraft } = sheet;
   const set = (next: Partial<RiddleChoice>): void => setDraft((d) => ({ ...d, ...next }));
   const here = draft.shelf === 'riddles';
-  const number = (n: number): string => n.toLocaleString(locale);
+  const number = (n: number): string => numberText(n, locale);
   const countOf = (n: number | undefined): { count?: string; countLabel?: string } => (n === undefined ? {} : { count: number(n), countLabel: number(n) });
   const shown = counts ? (draft.difficulty ? counts[draft.difficulty] : counts.total) : null;
   const applyLabel =
@@ -250,10 +250,10 @@ function SolvedCount({ solved, total }: { solved: number; total: number }): Reac
       aria-valuemin={0}
       aria-valuemax={total}
       aria-valuenow={solved}
-      aria-valuetext={t('lore.riddles.solved', { solved: solved.toLocaleString(locale), total: total.toLocaleString(locale) })}
+      aria-valuetext={t('lore.riddles.solved', { solved: numberText(solved, locale), total: numberText(total, locale) })}
     >
       <span className="lore-solved-text" aria-hidden="true">
-        {t('lore.riddles.solved', { solved: solved.toLocaleString(locale), total: total.toLocaleString(locale) })}
+        {t('lore.riddles.solved', { solved: numberText(solved, locale), total: numberText(total, locale) })}
       </span>
       <span className="lore-solved-bar" aria-hidden="true">
         <span style={{ '--p': share } as React.CSSProperties} />

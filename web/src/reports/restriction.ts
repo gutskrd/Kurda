@@ -1,4 +1,4 @@
-import { ACCOUNT_HELD, type MutedErrorDetails, type SuspendedErrorDetails, dateTag } from '@kurda/shared';
+import { ACCOUNT_HELD, dateText, type MutedErrorDetails, type SuspendedErrorDetails } from '@kurda/shared';
 import type { ApiError } from '../lib/types';
 import type { Translate } from '../i18n/I18nProvider';
 
@@ -78,12 +78,7 @@ export function formatUntil(iso: string, locale: string, now: Date = new Date())
     minute: '2-digit',
     ...(when.getFullYear() === now.getFullYear() ? {} : { year: 'numeric' }),
   };
-  try {
-    return when.toLocaleString(dateTag(locale), options);
-  } catch {
-    // A locale the browser has no data for (Kurdish in some) falls back to the browser's own.
-    return when.toLocaleString(undefined, options);
-  }
+  return dateText(when, locale, options);
 }
 
 /** A day such as "14 Oct", with the year only when it is not this one. */
@@ -94,11 +89,7 @@ export function formatDay(iso: string, locale: string, now: Date = new Date()): 
     month: 'short',
     ...(when.getFullYear() === now.getFullYear() ? {} : { year: 'numeric' }),
   };
-  try {
-    return when.toLocaleDateString(dateTag(locale), options);
-  } catch {
-    return when.toLocaleDateString(undefined, options);
-  }
+  return dateText(when, locale, options);
 }
 
 /** The sentence that says what is limited and until when. */

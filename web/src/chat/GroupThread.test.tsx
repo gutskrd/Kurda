@@ -41,7 +41,7 @@ function stubApi(routes: Route[]): Call[] {
 }
 
 /** A realtime client whose room events and connection state a test sends. */
-function fakeRealtime(): { client: RealtimeClient; emit: (env: RealtimeEventEnvelope) => void; become: (s: RealtimeState) => void; typed: unknown[] } {
+function fakeRealtime(): { client: RealtimeClient; emit: (env: RealtimeEventEnvelope) => void; become: (s: RealtimeState) => void; heard: () => boolean; typed: unknown[] } {
   const listeners = new Set<(env: RealtimeEventEnvelope) => void>();
   const states = new Set<(s: RealtimeState) => void>();
   const typed: unknown[] = [];
@@ -66,7 +66,7 @@ function fakeRealtime(): { client: RealtimeClient; emit: (env: RealtimeEventEnve
     fake.state = s;
     act(() => states.forEach((h) => h(s)));
   };
-  return { client: fake as unknown as RealtimeClient, emit: (env) => listeners.forEach((h) => h(env)), become, typed };
+  return { client: fake as unknown as RealtimeClient, emit: (env) => listeners.forEach((h) => h(env)), become, heard: () => states.size > 0, typed };
 }
 
 function mount(props: Partial<React.ComponentProps<typeof GroupThread>> = {}): ReturnType<typeof fakeRealtime> {
@@ -667,7 +667,8 @@ describe('keeping up with the group', () => {
     const rt = mount();
     const asked = (method: string, path: RegExp): number => calls.filter((c) => c.method === method && path.test(c.url)).length;
     const settle = (): Promise<void> => new Promise((r) => setTimeout(r, 50));
-    for (let i = 0; i < 100 && !screen.queryByText('Silav hemû'); i++) await settle();
+    // the messages can be on the page before the app listens to the connection
+    for (let i = 0; i < 100 && !(screen.queryByText('Silav hemû') && rt.heard()); i++) await settle();
     expect(screen.getByText('Silav hemû')).toBeInTheDocument();
     rt.become('connecting');
     rt.become('open');

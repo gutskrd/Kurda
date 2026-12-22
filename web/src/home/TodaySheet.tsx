@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import type { LeagueView } from '@kurda/shared';
+import { numberText } from '@kurda/shared';
 import { useAuth } from '../auth/AuthProvider';
 import { Button } from '../components/Button';
 import { ChevronIcon } from '../components/icons';
@@ -123,7 +124,7 @@ function TodayBody({
 function LeagueLine(): React.JSX.Element | null {
   const t = useT();
   const locale = useLocale();
-  const number = (n: number): string => new Intl.NumberFormat(locale).format(n);
+  const number = (n: number): string => numberText(n, locale);
   const answer = useApiGet<LeagueView>('/me/league');
   const league = answer.data && typeof answer.data.weeklyXp === 'number' ? answer.data : null;
   if (!league) return null;

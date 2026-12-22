@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useNavigation } from '@react-navigation/native';
 import { StyleSheet, View } from 'react-native';
 import { Text, TextInput } from '../theme/Text';
-import { CHILD_NAME_MAX, MIN_CHILD_PROFILE_AGE, MIN_SIGNUP_AGE, childBirthYearChoices, isChildAgeUntil } from '@kurda/shared';
+import { CHILD_NAME_MAX, MIN_CHILD_PROFILE_AGE, MIN_SIGNUP_AGE, childBirthYearChoices, isChildAgeUntil, numberText } from '@kurda/shared';
 import { MIN_TOUCH_TARGET } from '../a11y/a11y';
 import { describeError } from '../api/errors';
 import { useAuth } from '../auth/AuthContext';
@@ -219,11 +219,7 @@ export function AddChildPage({ onExit }: { onExit: () => void }): React.JSX.Elem
 
 /** A year as the reader's digits write it, without a thousands mark ("2018", not "2,018"). */
 function yearLabel(year: number, locale: string): string {
-  try {
-    return new Intl.NumberFormat(locale, { useGrouping: false }).format(year);
-  } catch {
-    return String(year);
-  }
+  return numberText(year, locale, { useGrouping: false });
 }
 
 const styles = StyleSheet.create({

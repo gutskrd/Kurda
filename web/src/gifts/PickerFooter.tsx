@@ -1,5 +1,6 @@
 /** The gift sheet's footer once a gift is chosen: what goes to whom, how many, what it costs, and the send button. */
 import { useEffect, useRef } from 'react';
+import { numberText } from '@kurda/shared';
 import type { ApiError } from '../lib/types';
 import { Button } from '../components/Button';
 import { CoinIcon } from '../components/icons';
@@ -50,7 +51,7 @@ export function PickerFooter({
   const t = useT();
   const { locale } = useI18n();
   const giftName = useGiftName();
-  const fmt = (n: number): string => n.toLocaleString(locale);
+  const fmt = (n: number): string => numberText(n, locale);
   // Pressing the held send button takes the focus from an emptied count, which settles on one and frees the button
   // before the press ends; that press sends nothing. The next press or key is the person's own again.
   const justSettled = useRef(false);

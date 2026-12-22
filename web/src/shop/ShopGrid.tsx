@@ -3,7 +3,7 @@
  * picture's lower edge that buys it, then the Kurdish name, what it is and what its price is worth in money, so a row
  * lines up; the gem price, where an item takes gems too, is a small pill at the card's foot.
  */
-import { compactCount, isWordTag, itemCategory, itemRarity } from '@kurda/shared';
+import { compactCount, isWordTag, itemCategory, itemRarity, numberText } from '@kurda/shared';
 import { useLocale, useT } from '../i18n/I18nProvider';
 import { useMediaQuery } from '../lib/useMediaQuery';
 import { Button } from '../components/Button';
@@ -84,8 +84,8 @@ export function ShopGrid({
             variant="secondary"
             className="price-pill alt-pill"
             disabled={busy !== null || gems === null || gemsShort > 0}
-            whyDisabled={gemsShort > 0 && busy === null ? t('garden.shop.short', { count: gemsShort.toLocaleString(locale) }) : null}
-            aria-label={t('shop.buyWithGems', { name: tile.name, count: tile.gewherPrice.toLocaleString(locale) })}
+            whyDisabled={gemsShort > 0 && busy === null ? t('garden.shop.short', { count: numberText(gemsShort, locale) }) : null}
+            aria-label={t('shop.buyWithGems', { name: tile.name, count: numberText(tile.gewherPrice, locale) })}
             onClick={() => onBuyGems(tile)}
           >
             <GemIcon size={14} />
@@ -149,8 +149,8 @@ export function ShopGrid({
                       size="sm"
                       className="price-pill"
                       disabled={busy !== null || !affordable}
-                      whyDisabled={missing !== null && busy === null ? t('garden.shop.shortZer', { count: missing.toLocaleString(locale) }) : null}
-                      aria-label={tile.price === 0 ? t('edit.getFree') : t('garden.shop.buyNamedZer', { name: tile.name, price: tile.price.toLocaleString(locale) })}
+                      whyDisabled={missing !== null && busy === null ? t('garden.shop.shortZer', { count: numberText(missing, locale) }) : null}
+                      aria-label={tile.price === 0 ? t('edit.getFree') : t('garden.shop.buyNamedZer', { name: tile.name, price: numberText(tile.price, locale) })}
                       onClick={() => onBuy(tile)}
                     >
                       {/* What the Free filter calls it, rather than "0 Zêr", with no coin. */}

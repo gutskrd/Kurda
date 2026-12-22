@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   BADGE_FAMILIES,
+  dateText,
+  numberText,
   SHOWCASE_SIZE,
   badgeTierKey,
   badgeDef,
@@ -8,7 +10,6 @@ import {
   type BadgeFamily,
   type BadgeView,
   type BadgesResponse,
-  dateTag,
 } from '@kurda/shared';
 import { useAuth } from '../auth/AuthProvider';
 import { describeError } from '../lib/api';
@@ -259,7 +260,7 @@ function BadgeDetail({ view, onClose }: { view: BadgeView; onClose: () => void }
   const title = named ? named.name : t('badges.secretName');
   const def = badgeDef(view.key);
   const hint = view.hidden ? badgeHint(t, view.hintKey) : null;
-  const date = (iso: string | undefined | null) => (iso ? new Date(iso).toLocaleDateString(dateTag(locale), { dateStyle: 'medium' }) : null);
+  const date = (iso: string | undefined | null) => (iso ? dateText(iso, locale, { dateStyle: 'medium' }) : null);
   const progress = progressText(t, view, locale);
   // When the shown tier was earned; an unearned badge shows its progress instead.
   const earned = view.tier > 0 ? date(view.tierEarnedAt[view.tier - 1] ?? view.earnedAt) : null;
@@ -294,7 +295,7 @@ function BadgeDetail({ view, onClose }: { view: BadgeView; onClose: () => void }
                     </span>
                     <span className="badge-ladder-tier">{key ? badgeTierNamed(t, key).name : digits(tierNo)}</span>
                     <span className="badge-ladder-need">
-                      {need > 0 ? t('badges.need', { count: need.toLocaleString(locale), unit: unitWord(t, view.unit, need) }) : t('badges.needAll')}
+                      {need > 0 ? t('badges.need', { count: numberText(need, locale), unit: unitWord(t, view.unit, need) }) : t('badges.needAll')}
                     </span>
                     <span className="badge-ladder-when">
                       {reached ? date(view.tierEarnedAt[i]) : rarity != null ? t('badges.rarity', { percent: formatRarity(rarity, locale) }) : null}

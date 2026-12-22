@@ -1,3 +1,4 @@
+import { numberText } from '@kurda/shared';
 import { Button } from '../components/Button';
 import { useLocale, useT } from '../i18n/I18nProvider';
 import { PotionCount } from '../learn/Hearts';
@@ -14,7 +15,7 @@ import './quests.css';
 export function QuestsBody({ board, active, onOpenChest }: { board: QuestBoard; active: boolean; onOpenChest: () => void }): React.JSX.Element | null {
   const t = useT();
   const locale = useLocale();
-  const number = (n: number): string => new Intl.NumberFormat(locale).format(n);
+  const number = (n: number): string => numberText(n, locale);
   const { day, rows, earlier, chests } = board;
   const shelf = useApiGet<{ potions: number }>(active && day ? '/me/potions' : null);
   if (!day) return null;

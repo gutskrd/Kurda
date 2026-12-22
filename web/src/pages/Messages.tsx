@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { groupLimits, unreadLabel, type LettersHome, type LimitDetails, dateTag } from '@kurda/shared';
+import { dateText, groupLimits, unreadLabel, type LettersHome, type LimitDetails } from '@kurda/shared';
 import { useApiGet, useMemoryOwner } from '../lib/useApi';
 import { useAuth } from '../auth/AuthProvider';
 import { describeError } from '../lib/api';
@@ -61,11 +61,8 @@ function convoTime(iso: string, t: Translate, locale: string, now = Date.now()):
   if (minutes < 60) return t('time.minutes', { count: minutes });
   const hours = Math.floor(minutes / 60);
   if (hours < 24) return t('time.hours', { count: hours });
-  // A browser without day names for this language would print English, so fall back to numbers.
-  const named = Intl.DateTimeFormat.supportedLocalesOf([locale]).length > 0;
   const days = Math.floor(hours / 24);
-  if (days < 7) return named ? new Intl.DateTimeFormat(dateTag(locale), { weekday: 'short' }).format(then) : t('time.daysAgo', { count: days });
-  return new Intl.DateTimeFormat(named ? dateTag(locale) : 'en-GB', named ? { day: 'numeric', month: 'short' } : { day: 'numeric', month: 'numeric' }).format(then);
+  return dateText(then, locale, days < 7 ? { weekday: 'short' } : { day: 'numeric', month: 'short' });
 }
 
 /**

@@ -1,12 +1,12 @@
 import { useEffect, useId, useRef, useState } from 'react';
-import { insightTrend, localeDir, weekdayName, xpAxis, type Insight, type TodayWeeks } from '@kurda/shared';
+import { insightTrend, localeDir, numberText, weekdayName, xpAxis, type Insight, type TodayWeeks } from '@kurda/shared';
 import { useLocale, useT } from '../i18n/I18nProvider';
 
 /** One thing the insights say, in words. */
 export function useInsightWords(): (insight: Insight) => string {
   const t = useT();
   const locale = useLocale();
-  const number = (n: number): string => new Intl.NumberFormat(locale).format(n);
+  const number = (n: number): string => numberText(n, locale);
   return (insight) => {
     if (insight.kind === 'firstWeek') return t('daily.insights.firstWeek');
     const trend = insightTrend(insight);
@@ -52,7 +52,7 @@ export function Insights({ weeks, insights }: { weeks: TodayWeeks; insights: rea
   const locale = useLocale();
   const words = useInsightWords();
   const rtl = localeDir(locale) === 'rtl';
-  const number = (n: number): string => new Intl.NumberFormat(locale).format(n);
+  const number = (n: number): string => numberText(n, locale);
   const box = useRef<HTMLDivElement>(null);
   const width = useWidth(box);
   const [picked, setPicked] = useState<number | null>(null);

@@ -1,4 +1,4 @@
-import { badgeColour, badgeLeft, badgeTierKey, badgeDef, badgeViewFraction, hasBadgeArt, type AppLocale, type BadgeView } from '@kurda/shared';
+import { badgeColour, badgeLeft, badgeTierKey, badgeDef, badgeViewFraction, hasBadgeArt, numberText, type AppLocale, type BadgeView } from '@kurda/shared';
 import { useT } from '../i18n/I18nProvider';
 import { BadgeMedal } from '../ranks/art';
 import type { Translate } from '../i18n/I18nProvider';
@@ -69,17 +69,17 @@ export function badgeWash(view: MedalView): React.CSSProperties | undefined {
 export function progressText(t: Translate, view: BadgeView, locale: AppLocale): string | null {
   if (view.hidden || view.next === null) return null;
   const left = badgeLeft(view);
-  if (left !== null && left > 0) return t('badges.toGo', { count: left.toLocaleString(locale), unit: unitWord(t, view.unit, left) });
+  if (left !== null && left > 0) return t('badges.toGo', { count: numberText(left, locale), unit: unitWord(t, view.unit, left) });
   return t('badges.progress', {
-    progress: Math.min(view.progress, view.next).toLocaleString(locale),
-    next: view.next.toLocaleString(locale),
+    progress: numberText(Math.min(view.progress, view.next), locale),
+    next: numberText(view.next, locale),
     unit: unitWord(t, view.unit, view.next),
   });
 }
 
 /** A tier's share of active learners as the rarity line says it: whole percents, and "<1" below one. */
 export function formatRarity(percent: number, locale: AppLocale): string {
-  return percent < 1 ? `<${(1).toLocaleString(locale)}` : Math.round(percent).toLocaleString(locale);
+  return percent < 1 ? `<${numberText(1, locale)}` : numberText(Math.round(percent), locale);
 }
 
 /** 0–1 along the way to the next tier, from the last one reached. */

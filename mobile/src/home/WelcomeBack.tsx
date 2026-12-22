@@ -1,13 +1,13 @@
 import { useCallback, useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
-import { WELCOME_BACK_CARD_FROM, daysMissed, showWelcomeBack, type WelcomeBackView } from '@kurda/shared';
+import { dateText, WELCOME_BACK_CARD_FROM, daysMissed, showWelcomeBack, type WelcomeBackView } from '@kurda/shared';
 import { MIN_TOUCH_TARGET } from '../a11y/a11y';
 import { useAuth } from '../auth/AuthContext';
 import { HevaloWindow } from '../characters/HevaloWindow';
 import { learnedToday, type TodayView } from '../daily/today';
 import { haptic } from '../feedback/haptics';
-import { formatNumber, dateTag } from '../i18n/format';
+import { formatNumber } from '../i18n/format';
 import { useI18n } from '../i18n/I18nContext';
 import { deviceStore, type DeviceStore } from '../keyboard/deviceStore';
 import type { TabNavigation } from '../navigation/rootStack';
@@ -97,11 +97,7 @@ function dayInWords(date: string, locale: string): string {
   if (Number.isNaN(at.getTime())) return date;
   const options: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'long', timeZone: 'UTC' };
   if (at.getUTCFullYear() !== new Date().getFullYear()) options.year = 'numeric';
-  try {
-    return new Intl.DateTimeFormat(dateTag(locale), options).format(at);
-  } catch {
-    return new Intl.DateTimeFormat(undefined, options).format(at);
-  }
+  return dateText(at, locale, options);
 }
 
 /**

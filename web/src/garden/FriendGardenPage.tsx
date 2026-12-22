@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { GARDEN_REACTIONS, VISIT_WATER_GEWHER, type FriendGarden, type FriendGardenAnswer, type GardenReactionKey } from '@kurda/shared';
+import { GARDEN_REACTIONS, numberText, VISIT_WATER_GEWHER, type FriendGarden, type FriendGardenAnswer, type GardenReactionKey } from '@kurda/shared';
 import { useAuth } from '../auth/AuthProvider';
 import { Skeleton } from '../components/Skeleton';
 import { EmptyState, ErrorState } from '../components/states';
@@ -36,7 +36,7 @@ export function FriendGardenPage(): React.JSX.Element {
   const { client } = useAuth();
   const t = useT();
   const locale = useLocale();
-  const number = useCallback((n: number) => new Intl.NumberFormat(locale).format(n), [locale]);
+  const number = useCallback((n: number) => numberText(n, locale), [locale]);
   const [seen, setSeen] = useState<FriendGarden | null>(null);
   const [error, setError] = useState<{ gone: boolean; message: string } | null>(null);
   const [attempt, setAttempt] = useState(0);

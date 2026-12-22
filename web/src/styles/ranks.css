@@ -572,7 +572,7 @@
 }
 .badge-ladder-row {
   display: grid;
-  grid-template-columns: 20px minmax(0, 0.9fr) minmax(0, 1fr) auto;
+  grid-template-columns: 20px minmax(max-content, 0.9fr) minmax(max-content, 1fr) auto;
   align-items: center;
   gap: 10px;
   padding: 8px 10px;
@@ -602,6 +602,7 @@
 .badge-ladder-when {
   color: var(--ink-3);
   font-size: var(--text);
+  text-align: end;
 }
 
 .showcase-picker-count {

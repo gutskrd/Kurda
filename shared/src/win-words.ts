@@ -5,6 +5,7 @@
  * it. Only the language list, the leagues' names and the link's types are imported, none of which carries the rest of the
  * package, so the edge script can carry this file.
  */
+import { numberText } from './locale-text.js';
 import { LEAGUE_TIER_META } from './leagues.js';
 import { DEFAULT_LOCALE, type AppLocale } from './locales.js';
 import type { WinLeague, WinLink } from './win-link.js';
@@ -203,7 +204,7 @@ function fill(template: string, vars: Record<string, string>): string {
 /** What a win's card says, in `locale`: its title and the line under it. Counts are written in that language's own figures. */
 export function winWords(win: WinLink, locale: AppLocale = DEFAULT_LOCALE): { title: string; description: string } {
   const words = WORDS[locale] ?? WORDS[DEFAULT_LOCALE];
-  const n = (value: number): string => new Intl.NumberFormat(locale).format(value);
+  const n = (value: number): string => numberText(value, locale);
   switch (win.kind) {
     case 'lesson':
       return { title: words.lesson, description: words.learn };

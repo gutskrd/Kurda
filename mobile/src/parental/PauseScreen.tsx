@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Animated, BackHandler, Platform, ScrollView, StyleSheet, View } from 'react-native';
+import { dateText } from '@kurda/shared';
 import { Text } from '../theme/Text';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { SupervisionState } from '@kurda/shared';
@@ -18,7 +19,6 @@ import { duration } from '../theme/motion';
 import { useTheme } from '../theme/ThemeProvider';
 import { layout, radii, spacing, typography } from '../theme/tokens';
 import { useSupervision, type PauseNow } from './supervision';
-import { dateTag } from '../i18n/format';
 
 /** Where a pause waits: a lesson already started is finished first, as the server lets it be. */
 const LESSON_ROUTES: ReadonlySet<string> = new Set(['Lesson', 'Practice', 'JumpTest', 'NextLesson']);
@@ -42,14 +42,14 @@ export function PauseHost({ onOpenControls }: { onOpenControls: () => void }): R
   return <PauseScreen state={state} pause={pause} onOpenControls={onOpenControls} />;
 }
 
-/** The time a pause ends, as the teen's own clock shows it. */
+/** The time a pause ends, as the teen's own clock shows it, or as the phone's does for a time zone it does not know. */
 function endsAt(iso: string | null, timeZone: string, locale: Locale): string {
   if (!iso) return '';
-  const options: Intl.DateTimeFormatOptions = { hour: 'numeric', minute: '2-digit', timeZone };
+  const clock = { hour: 'numeric', minute: '2-digit' } as const;
   try {
-    return new Intl.DateTimeFormat(dateTag(locale), options).format(new Date(iso));
+    return dateText(iso, locale, { ...clock, timeZone });
   } catch {
-    return new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit' }).format(new Date(iso));
+    return dateText(iso, locale, clock);
   }
 }
 

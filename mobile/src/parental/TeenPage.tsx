@@ -4,6 +4,7 @@ import { Animated, StyleSheet, View } from 'react-native';
 import { Text } from '../theme/Text';
 import {
   ADULT_AGE,
+  dateText,
   MIN_SIGNUP_AGE,
   PARENTAL_BEDTIMES,
   PARENTAL_DAILY_LIMITS,
@@ -23,7 +24,7 @@ import { birthMonthLabel } from '../auth/birthMonth';
 import { MonthChips } from '../auth/guide/MonthChips';
 import { haptic } from '../feedback/haptics';
 import { useI18n } from '../i18n/I18nContext';
-import { formatNumber, dateTag } from '../i18n/format';
+import { formatNumber } from '../i18n/format';
 import type { Locale } from '../i18n/translations';
 import type { RootNavigation } from '../navigation/rootStack';
 import { Avatar } from '../profile/Avatar';
@@ -96,7 +97,7 @@ export function TeenPage({ teenId }: { teenId: string }): React.JSX.Element {
           <View style={[styles.leavingLine, { flexDirection: dir.row }]}>
             <Icon name="parental" size={20} color={colors.textSecondary} />
             <Text style={[styles.leavingText, dir.text, { color: colors.textPrimary }]}>
-              {t('parental.leave.asked', { name, date: formatDate(detail.leaveEndsAt, locale, t) })}
+              {t('parental.leave.asked', { name, date: formatDate(detail.leaveEndsAt, locale) })}
             </Text>
           </View>
           <ClayButton label={t('parental.leave.letGo', { name })} variant="outline" onPress={() => setStopping('ask')} testID="teen-let-go" />
@@ -501,7 +502,7 @@ function firstOnlyLine(detail: TeenDetail, t: Translate): string | undefined {
 function zoneLabel(zone: string, locale: Locale): string {
   const place = (zone.split('/').pop() ?? zone).replace(/_/g, ' ');
   try {
-    return `${place} · ${new Intl.DateTimeFormat(dateTag(locale), { hour: 'numeric', minute: '2-digit', timeZone: zone }).format(new Date())}`;
+    return `${place} · ${dateText(new Date(), locale, { hour: 'numeric', minute: '2-digit', timeZone: zone })}`;
   } catch {
     return place;
   }

@@ -1,4 +1,5 @@
 import { Platform } from 'react-native';
+import { numberText } from '@kurda/shared';
 import type { ApiClient } from '../api/client';
 import type { Translate } from '../api/errors';
 import { forgetStoredArtOverrides } from '../art/overrides';
@@ -130,7 +131,7 @@ export async function clearCache(client: ApiClient): Promise<void> {
 export function formatBytes(bytes: number, t: Translate, locale: Locale): string {
   const number = (value: number, digits: number): string => {
     try {
-      return new Intl.NumberFormat(locale, { maximumFractionDigits: digits }).format(value);
+      return numberText(value, locale, { maximumFractionDigits: digits });
     } catch {
       return value.toFixed(digits);
     }

@@ -3,7 +3,7 @@
  * that fetch it now, the card under the garden with its one button, and the price ladder in its own sheet.
  */
 import { useEffect, useState } from 'react';
-import { WELL_HURRY, clockOf, gardenPictureOf, hurryPrice, type MyGarden } from '@kurda/shared';
+import { numberFormat, WELL_HURRY, clockOf, gardenPictureOf, hurryPrice, type MyGarden } from '@kurda/shared';
 import { Button } from '../components/Button';
 import { GemIcon } from '../components/icons';
 import { useLocale, useT } from '../i18n/I18nProvider';
@@ -49,14 +49,14 @@ export function clockWords(left: number, locale: string): string {
   const { hours, minutes, seconds } = clockOf(left);
   let two: (n: number) => string;
   try {
-    const f = new Intl.NumberFormat(locale, { minimumIntegerDigits: 2, useGrouping: false });
+    const f = numberFormat(locale, { minimumIntegerDigits: 2, useGrouping: false });
     two = (n) => f.format(n);
   } catch {
     two = (n) => String(n).padStart(2, '0');
   }
   let one: (n: number) => string;
   try {
-    const f = new Intl.NumberFormat(locale, { useGrouping: false });
+    const f = numberFormat(locale, { useGrouping: false });
     one = (n) => f.format(n);
   } catch {
     one = String;

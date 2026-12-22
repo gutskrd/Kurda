@@ -1,7 +1,7 @@
 /** The end of a round on one phone: every card turned over, how it ended, the votes, and the evening's scores. */
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { IMPOSTOR_POINTS, couchReveal, couchScores, couchTotals, dialectDirection, meaningIn, type CouchState } from '@kurda/shared';
+import { IMPOSTOR_POINTS, couchReveal, couchScores, couchTotals, dialectDirection, listText, meaningIn, type CouchState } from '@kurda/shared';
 import { Button } from '../components/Button';
 import { DealRefused, type DealRefusal } from '../games/DealRefused';
 import { useDigits, useLocale, useT } from '../i18n/I18nProvider';
@@ -108,7 +108,7 @@ export function CouchReveal({
         <p className="imp-card-meaning">{meaningIn(reveal.meanings, locale)}</p>
       </div>
       <p className="imp-reveal-who">
-        {who.length === 1 ? t('games.impostor.reveal.impostor', { name: who[0]! }) : t('games.couch.reveal.impostors', { names: new Intl.ListFormat(locale, { type: 'conjunction' }).format(who) })}
+        {who.length === 1 ? t('games.impostor.reveal.impostor', { name: who[0]! }) : t('games.couch.reveal.impostors', { names: listText(who, locale) })}
       </p>
       {reveal.twin && (
         <p className="muted">

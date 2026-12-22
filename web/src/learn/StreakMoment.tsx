@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   BURST,
+  dateText,
   FIRE_VIEW,
   FLAME_IGNITE,
   localeDir,
+  numberText,
   STREAK_LEAVE_MS,
   STREAK_LEAVE_POSE,
   celebrationPlan,
@@ -22,7 +24,6 @@ import {
   weekdayName,
   type StreakMood,
   type WeekDay,
-  dateTag,
 } from '@kurda/shared';
 import { Fire } from '../components/Fire';
 import { RollingNumber } from '../components/RollingNumber';
@@ -130,7 +131,7 @@ export function StreakFlame({ streak, onDone }: { streak: Streak; onDone: () => 
         <span aria-hidden="true">
           <RollingNumber from={Math.max(0, streak.current - 1)} to={streak.current} delayMs={FLAME_IGNITE.atMs} fade={reduce} />
         </span>
-        <span className="sr-only">{t('learn.today.streak', { count: new Intl.NumberFormat(locale).format(streak.current) })}</span>
+        <span className="sr-only">{t('learn.today.streak', { count: numberText(streak.current, locale) })}</span>
       </h2>
       {/* Its place kept from the start, so nothing moves when the words arrive; announced when they do. */}
       {fire.grew && (
@@ -184,7 +185,7 @@ export function StreakWeek({
   const [settled, setSettled] = useState(false);
   // The celebration bursting out of the medal as it turns gold, felt once.
   const moment = useCelebrationMoment(plan.burstAtMs);
-  const number = (n: number): string => new Intl.NumberFormat(locale).format(n);
+  const number = (n: number): string => numberText(n, locale);
   const freeze = freezeLine(streak);
   const level = fireLevel(streak.current);
   const next = nextFireStage(streak.current);
@@ -366,7 +367,7 @@ function WeekCell({ day, order }: { day: WeekDay; order: number }): React.JSX.El
   const at = new Date(`${day.date}T00:00:00Z`);
   const full = weekdayName(day.weekday, locale);
   // Short, as a calendar heads its columns; the course's Kurdish names have no short form and Arabic's and Persian's is the whole name, so their initial.
-  const short = locale === 'ku' || localeDir(locale) === 'rtl' ? weekdayName(day.weekday, locale, 'narrow') : new Intl.DateTimeFormat(dateTag(locale), { weekday: 'short', timeZone: 'UTC' }).format(at);
+  const short = locale === 'ku' || localeDir(locale) === 'rtl' ? weekdayName(day.weekday, locale, 'narrow') : dateText(at, locale, { weekday: 'short', timeZone: 'UTC' });
   const words = day.isToday && day.state === 'learned' ? t('lesson.streak.week.learnedToday', { day: full }) : t(DAY_WORDS[day.state], { day: full });
   const medal = day.state === 'learned' || day.state === 'frozen' ? day.state : null;
   return (
@@ -384,7 +385,7 @@ function WeekCell({ day, order }: { day: WeekDay; order: number }): React.JSX.El
         ) : day.state === 'rest' ? (
           <MoonIcon size={18} />
         ) : (
-          new Intl.NumberFormat(locale, { useGrouping: false }).format(at.getUTCDate())
+          numberText(at.getUTCDate(), locale, { useGrouping: false })
         )}
       </span>
     </li>

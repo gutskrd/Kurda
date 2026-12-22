@@ -174,7 +174,7 @@ function TeenConnected({ overview, onChanged }: { overview: ParentalOverview; on
               // With two parents, the first is the one who can loosen what is set.
               detail={[
                 parents.length > 1 && p.userId === firstId ? t('parental.firstParent') : null,
-                ends ? t('parental.leave.endsOn', { date: formatDate(ends, locale, t) }) : t('parental.since', { date: formatDate(p.since, locale, t) }),
+                ends ? t('parental.leave.endsOn', { date: formatDate(ends, locale) }) : t('parental.since', { date: formatDate(p.since, locale) }),
               ]
                 .filter(Boolean)
                 .join(' · ')}
@@ -224,7 +224,7 @@ function TeenConnected({ overview, onChanged }: { overview: ParentalOverview; on
         {chosen ? (
           <>
             <Text style={[styles.sheetBody, dir.text, { color: colors.textSecondary }]}>
-              {t('parental.leave.body', { name: nameOf(chosen), date: formatDate(leaveEndsFromNow(), locale, t) })}
+              {t('parental.leave.body', { name: nameOf(chosen), date: formatDate(leaveEndsFromNow(), locale) })}
             </Text>
             <View style={styles.sheetActions}>
               <ClayButton
@@ -274,7 +274,7 @@ function ParentHome({ overview }: { overview: ParentalOverview }): React.JSX.Ele
             person={w.teen}
             // A teen who asked to stop is said first, on its own line, so the parent sees it before the numbers.
             detail={[
-              w.leaveEndsAt ? t('parental.leavingOn', { date: formatDate(w.leaveEndsAt, locale, t) }) : null,
+              w.leaveEndsAt ? t('parental.leavingOn', { date: formatDate(w.leaveEndsAt, locale) }) : null,
               t('parental.todayLine', { minutes: w.today.minutes, lessons: lessonsLabel(w.today.lessons, t) }),
             ]
               .filter(Boolean)

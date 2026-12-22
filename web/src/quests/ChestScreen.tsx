@@ -1,7 +1,18 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Link } from 'react-router-dom';
-import { BURST, CHEST_BOX, compactCount, CHEST_HOP_LAND, CHEST_HOP_MS, CHEST_OPEN_TOP, celebrationPlan, type ChestOpening, type ChestTier } from '@kurda/shared';
+import {
+  BURST,
+  CHEST_BOX,
+  compactCount,
+  CHEST_HOP_LAND,
+  CHEST_HOP_MS,
+  CHEST_OPEN_TOP,
+  celebrationPlan,
+  numberText,
+  type ChestOpening,
+  type ChestTier,
+} from '@kurda/shared';
 import { useAuth } from '../auth/AuthProvider';
 import { isKnownAdult } from '../gifts/nudges';
 import { PLUS_PAGE_OPEN } from '../plus/open';
@@ -222,7 +233,7 @@ function Opened({ tier, opening, onGarden }: { tier: ChestTier; opening: ChestOp
   const locale = useLocale();
   const { user } = useAuth();
   const moment = useCelebrationMoment(LAND_DELAY_MS);
-  const number = (n: number): string => new Intl.NumberFormat(locale).format(n);
+  const number = (n: number): string => numberText(n, locale);
   const gems = opening.gewher ?? 0;
   const zer = opening.earnsZer ? opening.amount : 0;
   const potion = opening.potion === true;
@@ -307,7 +318,7 @@ function ZerTile({ number, style }: { number: string; style?: React.CSSPropertie
 function Balance({ kind, balance, amount }: { kind: 'gems' | 'zer'; balance: number; amount: number }): React.JSX.Element {
   const t = useT();
   const locale = useLocale();
-  const number = (n: number): string => new Intl.NumberFormat(locale).format(n);
+  const number = (n: number): string => numberText(n, locale);
   const shown = useCountUp(balance, { from: Math.max(0, balance - amount), delayMs: 500 });
   return (
     <p className={`chest-balance is-${kind}`}>

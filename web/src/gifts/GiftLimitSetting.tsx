@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react';
 import {
+  dateText,
   MINOR_GIFT_MAX_PRICE,
   MINOR_GIFT_MONTHLY_ZER,
+  numberText,
   SPEND_LIMIT_MAX_ZER,
   SPEND_LIMIT_MIN_ZER,
   SPEND_LIMIT_PERIODS,
@@ -10,7 +12,6 @@ import {
   type GiftSpendLimitView,
   type SpendLimit,
   type SpendLimitPeriod,
-  dateTag,
 } from '@kurda/shared';
 import { useAuth } from '../auth/AuthProvider';
 import { Button } from '../components/Button';
@@ -36,7 +37,7 @@ const PER_PERIOD: Record<SpendLimitPeriod, MessageKey> = {
 
 /** "2,000 Zêr a week" for a limit, in the reader's language. */
 export function limitWords(limit: SpendLimit | null, t: (key: MessageKey, vars?: Record<string, string>) => string, locale: string): string {
-  return limit ? t(PER_PERIOD[limit.period], { zer: limit.zer.toLocaleString(locale) }) : t('settings.giftLimit.none');
+  return limit ? t(PER_PERIOD[limit.period], { zer: numberText(limit.zer, locale) }) : t('settings.giftLimit.none');
 }
 
 /**
@@ -55,8 +56,8 @@ export function GiftLimitSetting(): React.JSX.Element {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<ApiError | string | null>(null);
   const [saved, setSaved] = useState<string | null>(null);
-  const fmt = (n: number): string => n.toLocaleString(locale);
-  const when = (iso: string): string => new Date(iso).toLocaleString(dateTag(locale), { dateStyle: 'medium', timeStyle: 'short' });
+  const fmt = (n: number): string => numberText(n, locale);
+  const when = (iso: string): string => dateText(iso, locale, { dateStyle: 'medium', timeStyle: 'short' });
 
   // the form shows the limit asked for: one waiting its day if there is one, else the one in force
   const take = (next: GiftSpendLimitView): void => {

@@ -13,7 +13,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
-import { HEVALO_GLYPHS, type HevaloGlyph } from '@kurda/shared';
+import { HEVALO_GLYPHS, facesForward, type HevaloGlyph } from '@kurda/shared';
 import { ICON_PATHS, ICON_VIEWBOX, type IconName } from '../src/theme/icon-paths';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
@@ -25,16 +25,24 @@ const GLYPHS: readonly (IconName | HevaloGlyph)[] = ['home', 'home-fill', 'book'
 /** The picture's side in points: the glyph's 256 box at 30pt puts the glyph itself near the system's own 24. */
 const SIDE = 30;
 
+let written = 0;
+
+async function draw(name: string, shapes: string): Promise<void> {
+  for (const scale of [1, 2, 3]) {
+    const px = SIDE * scale;
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${px}" height="${px}" viewBox="0 0 ${ICON_VIEWBOX} ${ICON_VIEWBOX}" fill="#000">${shapes}</svg>`;
+    await sharp(Buffer.from(svg)).png({ compressionLevel: 9 }).toFile(path.join(OUT, `${name}${scale === 1 ? '' : `@${scale}x`}.png`));
+    written += 1;
+  }
+}
+
 fs.mkdirSync(OUT, { recursive: true });
 for (const name of GLYPHS) {
   // Hevalo's own drawing wins over the family's of the same name, as in the app (theme/Icon.tsx).
   const glyph = name in HEVALO_GLYPHS ? HEVALO_GLYPHS[name as HevaloGlyph] : ICON_PATHS[name as IconName];
   const paths = glyph.map((d) => `<path d="${d}"/>`).join('');
-  for (const scale of [1, 2, 3]) {
-    const px = SIDE * scale;
-    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${px}" height="${px}" viewBox="0 0 ${ICON_VIEWBOX} ${ICON_VIEWBOX}" fill="#000">${paths}</svg>`;
-    const file = path.join(OUT, `${name}${scale === 1 ? '' : `@${scale}x`}.png`);
-    await sharp(Buffer.from(svg)).png({ compressionLevel: 9 }).toFile(file);
-  }
+  await draw(name, paths);
+  // The bar cannot mirror a picture itself, so a glyph that flies the way the reader reads has a right-to-left one.
+  if (facesForward(name)) await draw(`${name}-rtl`, `<g transform="matrix(-1 0 0 1 ${ICON_VIEWBOX} 0)">${paths}</g>`);
 }
-console.log(`wrote ${GLYPHS.length * 3} pictures to ${path.relative(ROOT, OUT)}`);
+console.log(`wrote ${written} pictures to ${path.relative(ROOT, OUT)}`);

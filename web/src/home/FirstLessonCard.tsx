@@ -1,4 +1,5 @@
 import { useId, useState } from 'react';
+import { numberText } from '@kurda/shared';
 import { useAuth } from '../auth/AuthProvider';
 import { HevaloWindow } from '../characters/HevaloWindow';
 import { LinkButton } from '../components/Button';
@@ -61,7 +62,7 @@ export function FirstLessonCard(): React.JSX.Element | null {
     <section className="first-lesson" aria-labelledby={titleId}>
       <HevaloWindow size={WINDOW_H} className="first-lesson-art" />
       <div className="first-lesson-text">
-        <p className="first-lesson-kicker">{t('home.first.kicker', { n: new Intl.NumberFormat(locale).format(1) })}</p>
+        <p className="first-lesson-kicker">{t('home.first.kicker', { n: numberText(1, locale) })}</p>
         <h2 className="first-lesson-title" id={titleId}>
           {t('home.first.title')}
         </h2>

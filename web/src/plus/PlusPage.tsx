@@ -1,9 +1,11 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import {
+  dateText,
   MEMBERS_BOX_FREE_GIFTS,
   MEMBERS_BOX_ZER,
   MEMBERS_BOX_ZER_CENTS,
+  numberText,
   OFFLINE_MAX_UNITS,
   PLUS_PAGE_PLANS,
   PLUS_PLANS,
@@ -23,7 +25,6 @@ import {
   type PlusPerk,
   type PlusPlan,
   type PlusPlanId,
-  dateTag,
 } from '@kurda/shared';
 import { useAuth } from '../auth/AuthProvider';
 import { isKnownAdult } from '../gifts/nudges';
@@ -106,7 +107,7 @@ export function PlusPage(): React.JSX.Element {
   if (user && (user.kind === 'child' || !isKnownAdult(user))) return <Navigate to="/app/learn" replace />;
 
   const price = (cents: number): string => formatEuros(cents, locale);
-  const count = (n: number): string => n.toLocaleString(locale);
+  const count = (n: number): string => numberText(n, locale);
   const perk: Record<PlusPerk, { icon: React.JSX.Element; text: string }> = {
     family: {
       icon: <UsersIcon size={22} />,
@@ -132,7 +133,7 @@ export function PlusPage(): React.JSX.Element {
     : {};
   if (member && !box) perk.box = { ...perk.box, text: t('plus.use.boxNext') };
   const perks = plusPerkOrder(pitch, from).map((key) => ({ key, ...perk[key], use: use[key] }));
-  const until = membership?.until ? new Date(membership.until).toLocaleDateString(dateTag(locale), { dateStyle: 'medium' }) : null;
+  const until = membership?.until ? dateText(membership.until, locale, { dateStyle: 'medium' }) : null;
 
   return (
     <main className="plus-page">
@@ -229,7 +230,7 @@ export function PlusPage(): React.JSX.Element {
 function GiftedTime({ gifts }: { gifts: readonly PlusGiftReceived[] }): React.JSX.Element {
   const t = useT();
   const locale = useLocale();
-  const day = (iso: string | null): string => (iso ? new Date(iso).toLocaleDateString(dateTag(locale), { dateStyle: 'medium' }) : '');
+  const day = (iso: string | null): string => (iso ? dateText(iso, locale, { dateStyle: 'medium' }) : '');
   return (
     <section className="plus-gifted" aria-labelledby="plus-gifted-title">
       <h2 id="plus-gifted-title" className="plus-gifted-title">
@@ -281,7 +282,7 @@ function PlanRow({
   const locale = useLocale();
   // a saving the page can work out, never a claim about what most people choose
   const saving = plan.people === 1 ? planSavingPercent(plan, MONTHLY) : 0;
-  const save = saving > 0 ? t('plus.save', { percent: saving.toLocaleString(locale) }) : null;
+  const save = saving > 0 ? t('plus.save', { percent: numberText(saving, locale) }) : null;
   const billed = price(plan.priceCents);
   const perMonth = price(planMonthlyCents(plan));
   const label = [

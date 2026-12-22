@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { CIRCLE_MAX, CIRCLES_EACH, type TogetherFriend } from '@kurda/shared';
+import { CIRCLE_MAX, CIRCLES_EACH, numberText, type TogetherFriend } from '@kurda/shared';
 import { Avatar } from '../components/Avatar';
 import { Button, LinkButton } from '../components/Button';
 import { CheckIcon } from '../components/icons';
@@ -33,7 +33,7 @@ export function PeoplePicker({
 }): React.JSX.Element {
   const t = useT();
   const locale = useLocale();
-  const number = (n: number) => new Intl.NumberFormat(locale).format(n);
+  const number = (n: number) => numberText(n, locale);
   const { data, error, loading, reload } = useApiGet<{ people: TogetherFriend[] }>(open ? '/me/together/people' : null, { fresh: true });
   const [picked, setPicked] = useState<string[]>([]);
 

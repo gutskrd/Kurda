@@ -1527,7 +1527,7 @@ export const ar: Catalogue = {
   'time.hoursMinutes': '{hours} س {minutes} د',
   'time.minutesAgo': 'قبل {count} د',
   'time.hoursAgo': 'قبل {count} س',
-  'time.daysAgo': 'قبل {count} يوم',
+  'time.daysAgo': 'قبل {count} ي',
   'time.words.minutesAgo': 'قبل {count} دقيقة',
   'time.words.hoursAgo': 'قبل {count} ساعة',
   'time.words.daysAgo': 'قبل {count} يوم',

@@ -3,10 +3,9 @@
  * missed or ahead. The server says which days were learned, frozen or rest days (`recent`) and what today is in the
  * learner's timezone; this lays them out alike on both apps.
  */
-import { dateTag } from './date-tag.js';
+import { dateText } from './locale-text.js';
 import { DAY_MS } from './time.js';
 import { firstDayOfWeek, fromDay, toDay } from './week-start.js';
-import { wordIn, wordSet } from './word-sets/words.js';
 
 export type WeekDayState = 'learned' | 'frozen' | 'rest' | 'today' | 'missed' | 'ahead';
 
@@ -64,15 +63,9 @@ export function streakWeek({ today, recent, startsOn }: { today: string; recent:
 
 /**
  * A weekday's name in the reader's language (0 Sunday to 6 Saturday), whole or as the one letter a week row heads its
- * column with. Kurdish uses the course's own day names, which browsers and phones may not have.
+ * column with.
  */
 export function weekdayName(weekday: number, locale: string, width: 'long' | 'narrow' = 'long'): string {
-  const dialect = locale === 'ku' ? 'kmr' : locale === 'ckb' ? 'ckb' : null;
-  if (dialect) {
-    // The course's set starts on Saturday.
-    const name = wordIn(wordSet('days')[(weekday + 1) % 7]!, dialect);
-    return width === 'long' ? name : ([...name][0] ?? '');
-  }
   // 4 January 1970 was a Sunday.
-  return new Intl.DateTimeFormat(dateTag(locale), { weekday: width, timeZone: 'UTC' }).format(new Date(Date.UTC(1970, 0, 4 + weekday)));
+  return dateText(Date.UTC(1970, 0, 4 + weekday), locale, { weekday: width, timeZone: 'UTC' });
 }

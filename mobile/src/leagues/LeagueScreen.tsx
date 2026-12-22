@@ -3,7 +3,7 @@ import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { Alert, Animated, Easing, FlatList, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { Text } from '../theme/Text';
 import { Pressable } from '../theme/Pressable';
-import { FIRST_LEAGUE_TIER, LEAGUE_TIERS, leagueTierIndex, type LeagueTier, type LeagueView, type LeagueWeekXp } from '@kurda/shared';
+import { dateText, FIRST_LEAGUE_TIER, LEAGUE_TIERS, leagueTierIndex, type LeagueTier, type LeagueView, type LeagueWeekXp } from '@kurda/shared';
 import type { ApiError } from '../api/types';
 import { AsyncBoundary } from '../net/AsyncBoundary';
 import { usePullRefresh } from '../net/usePullRefresh';
@@ -22,7 +22,7 @@ import { useTheme } from '../theme/ThemeProvider';
 import { ScreenHeader } from '../navigation/ScreenHeader';
 import { Avatar } from '../profile/Avatar';
 import { useI18n } from '../i18n/I18nContext';
-import { formatCompact, formatNumber, dateTag } from '../i18n/format';
+import { formatCompact, formatNumber } from '../i18n/format';
 import { LeagueEmblem } from '../ranks/art';
 import { getLeague } from '../ranks/api';
 import { leagueTint } from '../ranks/tint';
@@ -598,6 +598,8 @@ function WeekBars({ weeks, goal, tint }: { weeks: LeagueWeekXp[]; goal: number; 
   const { t, locale } = useI18n();
   const top = Math.max(goal, ...weeks.map((w) => w.xp), 1);
   const height = 96;
+  // Kurdish months have no short form, and a whole name would not fit under a bar.
+  const month = locale === 'ku' || locale === 'ckb' ? 'numeric' : 'short';
   return (
     <GlassCard>
       <Text style={[sectionLabel, { color: colors.textSecondary }]} accessibilityRole="header">
@@ -615,7 +617,7 @@ function WeekBars({ weeks, goal, tint }: { weeks: LeagueWeekXp[]; goal: number; 
               key={w.weekKey}
               style={styles.barCol}
               accessible
-              accessibilityLabel={t('leagues.personal.weekA11y', { date: w.weekKey, xp: w.xp })}
+              accessibilityLabel={t('leagues.personal.weekA11y', { date: dateText(w.weekKey, locale, { day: 'numeric', month: 'long', timeZone: 'UTC' }), xp: w.xp })}
             >
               <View
                 style={[
@@ -630,7 +632,7 @@ function WeekBars({ weeks, goal, tint }: { weeks: LeagueWeekXp[]; goal: number; 
       <View style={styles.barLabels}>
         {weeks.map((w, i) => (
           <Text key={w.weekKey} style={[styles.barLabel, { color: colors.textSecondary }]} numberOfLines={1}>
-            {i === weeks.length - 1 ? t('leagues.personal.now') : new Date(`${w.weekKey}T00:00:00Z`).toLocaleDateString(dateTag(locale), { day: 'numeric', month: 'short' })}
+            {i === weeks.length - 1 ? t('leagues.personal.now') : dateText(w.weekKey, locale, { day: 'numeric', month, timeZone: 'UTC' })}
           </Text>
         ))}
       </View>

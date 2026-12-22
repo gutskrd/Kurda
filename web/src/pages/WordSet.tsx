@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Link, Navigate, useParams } from 'react-router-dom';
 import {
   NEWROZ,
+  numberText,
   RELATIVE_DAYS,
   SEASONS,
   SEASON_ORDER,
@@ -24,7 +25,7 @@ import { Sound } from '../alphabet/Sound';
 import { Modal } from '../components/Modal';
 import { useLocale, usePageMeta, useT } from '../i18n/I18nProvider';
 import { useMediaQuery } from '../lib/useMediaQuery';
-import { DayName, Digits, MeaningText, dateIn, formatNumber, meaningOf, scriptDir, scriptLang, type Meaning } from '../words/parts';
+import { DayName, Digits, MeaningText, dateIn, meaningOf, scriptDir, scriptLang, type Meaning } from '../words/parts';
 import { useWordsSeen } from '../words/seen';
 import { GROUP_TITLE, SET_TITLE, tinted } from '../words/sets';
 import { WordCard } from '../words/WordCard';
@@ -86,7 +87,7 @@ function SetPage({ set }: { set: WordSetId }): React.JSX.Element {
   const explored = order.filter((id) => seen.has(id)).length;
   const summary =
     set === 'numbers'
-      ? t('words.numbers.summary', { n: formatNumber(21, locale), example: kurdishNumber(21, dialect) })
+      ? t('words.numbers.summary', { n: numberText(21, locale), example: kurdishNumber(21, dialect) })
       : t(set === 'colours' ? 'words.colours.summary' : set === 'days' ? 'words.days.summary' : 'words.months.summary');
 
   const card = <WordCard word={current} dialect={dialect} locale={locale} onStep={step} />;
@@ -118,8 +119,8 @@ function SetPage({ set }: { set: WordSetId }): React.JSX.Element {
             </div>
             <span className="ab-progress-text" aria-live="polite">
               {explored === order.length
-                ? t('words.exploredAll', { total: formatNumber(order.length, locale) })
-                : t('words.explored', { n: formatNumber(explored, locale), total: formatNumber(order.length, locale) })}
+                ? t('words.exploredAll', { total: numberText(order.length, locale) })
+                : t('words.explored', { n: numberText(explored, locale), total: numberText(order.length, locale) })}
             </span>
           </div>
 
@@ -131,7 +132,7 @@ function SetPage({ set }: { set: WordSetId }): React.JSX.Element {
               <section key={g.id} className="wd-group" aria-labelledby={title ? `wd-${g.id}` : undefined}>
                 {title && (
                   <h2 className="ab-group-title" id={`wd-${g.id}`}>
-                    {t(title)} <span className="ab-count">{formatNumber(g.words.length, locale)}</span>
+                    {t(title)} <span className="ab-count">{numberText(g.words.length, locale)}</span>
                   </h2>
                 )}
                 {g.id === 'kurdish' && <p className="ab-group-body">{t('words.group.kurdishBody', { date: dateIn(NEWROZ, locale, t) })}</p>}
@@ -223,7 +224,7 @@ function WordTile({
         )}
         {word.set === 'months' && (
           <>
-            <span className="wd-month-number">{formatNumber(word.number, locale)}</span>
+            <span className="wd-month-number">{numberText(word.number, locale)}</span>
             <span className={`wd-month-name${arabic ? ' ab-ar' : ''}`} lang={scriptLang(dialect)} dir={scriptDir(dialect)}>
               {said}
             </span>

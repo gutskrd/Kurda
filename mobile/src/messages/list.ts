@@ -3,9 +3,8 @@
  * rooms from `/me/groups`, with unread counts from `/me/groups/unread`. Friend requests get their own row above
  * the list.
  */
-import { foldDiacritics, type ChatMessageKind } from '@kurda/shared';
+import { dateText, foldDiacritics, type ChatMessageKind } from '@kurda/shared';
 import type { TranslationKey } from '../i18n/translations';
-import { dateTag } from '../i18n/format';
 
 export interface DirectConversation {
   userId: string;
@@ -141,12 +140,6 @@ export function listTime(iso: string | null | undefined, locale: string, now: nu
   const today = new Date(now);
   const sameDay = at.toDateString() === today.toDateString();
   const days = (now - at.getTime()) / 86_400_000;
-  try {
-    if (sameDay) return at.toLocaleTimeString(dateTag(locale), { hour: 'numeric', minute: '2-digit' });
-    if (days < 6) return at.toLocaleDateString(dateTag(locale), { weekday: 'short' });
-    return at.toLocaleDateString(dateTag(locale), { day: 'numeric', month: 'short' });
-  } catch {
-    // A locale the runtime does not know falls back to the device's own.
-    return sameDay ? at.toLocaleTimeString() : at.toLocaleDateString();
-  }
+  if (sameDay) return dateText(at, locale, { hour: 'numeric', minute: '2-digit' });
+  return dateText(at, locale, days < 6 ? { weekday: 'short' } : { day: 'numeric', month: 'short' });
 }

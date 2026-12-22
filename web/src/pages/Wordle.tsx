@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { dialectDirection, type GameDialect } from '@kurda/shared';
+import { dialectDirection, numberFormat, numberText, type GameDialect } from '@kurda/shared';
 import { useAuth } from '../auth/AuthProvider';
 import { describeError } from '../lib/api';
 import { useOptimisticSend } from '../lib/optimistic';
@@ -123,8 +123,8 @@ interface WordleStats {
 function WordleStatsRow({ stats }: { stats: WordleStats }): React.JSX.Element {
   const t = useT();
   const locale = useLocale();
-  const whole = new Intl.NumberFormat(locale);
-  const average = stats.averageGuesses > 0 ? new Intl.NumberFormat(locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(stats.averageGuesses) : '—';
+  const whole = numberFormat(locale);
+  const average = stats.averageGuesses > 0 ? numberText(stats.averageGuesses, locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 }) : '—';
   const figures: Array<{ key: string; label: React.ReactNode; value: string }> = [
     { key: 'played', label: t('games.wordle.stat.played'), value: whole.format(stats.played) },
     { key: 'win', label: t('games.wordle.stat.winPct'), value: whole.format(stats.winPercentage) },

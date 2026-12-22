@@ -2,7 +2,7 @@
  * Where each message sits in a chat thread, for both apps: day, then run (one sender, one burst), then message. The
  * web folds a thread into nested days and runs; the phone's list is flat, so each row carries its own place instead.
  */
-import { dateTag } from './date-tag.js';
+import { dateText } from './locale-text.js';
 
 /** The least a message needs to be placed. */
 export interface Threaded {
@@ -78,23 +78,14 @@ function daysApart(a: Date, b: Date): number {
   return Math.round((bt - at) / 86_400_000);
 }
 
-/** A date in the reader's language; a language the device has no date data for falls back to the device's own. */
-function written(date: Date, locale: string | undefined, options: Intl.DateTimeFormatOptions): string {
-  try {
-    return new Intl.DateTimeFormat(dateTag(locale), options).format(date);
-  } catch {
-    return new Intl.DateTimeFormat(undefined, options).format(date);
-  }
-}
-
 /** A day's name over its messages: today and yesterday by name, the rest of the week by weekday, anything older by date. */
 export function dayLabel(date: Date, now = new Date(), words: DayWords = {}): string {
   const diff = daysApart(date, now);
   if (diff === 0) return words.today ?? 'Today';
   if (diff === 1) return words.yesterday ?? 'Yesterday';
-  if (diff > 1 && diff < 7) return written(date, words.locale, { weekday: 'long' });
+  if (diff > 1 && diff < 7) return dateText(date, words.locale, { weekday: 'long' });
   const sameYear = date.getFullYear() === now.getFullYear();
-  return written(date, words.locale, { day: 'numeric', month: 'long', ...(sameYear ? {} : { year: 'numeric' }) });
+  return dateText(date, words.locale, { day: 'numeric', month: 'long', ...(sameYear ? {} : { year: 'numeric' }) });
 }
 
 /**
@@ -104,7 +95,7 @@ export function dayLabel(date: Date, now = new Date(), words: DayWords = {}): st
 export function timeLabel(iso: string, locale?: string): string {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return '';
-  return written(d, locale, { hour: 'numeric', minute: '2-digit' });
+  return dateText(d, locale, { hour: 'numeric', minute: '2-digit' });
 }
 
 /**

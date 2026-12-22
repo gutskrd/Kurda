@@ -1,11 +1,9 @@
 /** Password and signed-in device calls, and the text of a device row. No React Native, so tests check it against the server's shapes. */
-import { figureDigits } from '@kurda/shared';
+import { dateText } from '@kurda/shared';
 import type { ApiClient } from '../api/client';
 import type { Translate } from '../api/errors';
 import type { ApiResult } from '../api/types';
 import type { IconName } from '../theme/icon-paths';
-import { MONTH_KEYS } from '../auth/birthMonth';
-import { dateTag } from '../i18n/format';
 
 /** One signed-in device: a live session, as GET /me/sessions lists it. */
 export interface DeviceSession {
@@ -79,21 +77,7 @@ export function lastActive(iso: string, t: Translate, locale: string, now: numbe
   if (hours < 24) return hours === 1 ? t('security.devices.activeHour') : t('security.devices.activeHours', { count: hours });
   const days = Math.floor(hours / 24);
   if (days < 30) return days === 1 ? t('security.devices.activeDay') : t('security.devices.activeDays', { count: days });
-  let date: string;
-  const when = new Date(at);
-  if (locale === 'ku' || locale === 'ckb') {
-    // Phones lack Kurdish date data and would name the month in English, so the month comes from the catalogue.
-    const digits = figureDigits(locale);
-    date = `${digits(when.getDate())} ${t(MONTH_KEYS[when.getMonth()]!)} ${digits(when.getFullYear())}`;
-  } else {
-    try {
-      date = when.toLocaleDateString(dateTag(locale), { day: 'numeric', month: 'long', year: 'numeric' });
-    } catch {
-      // A locale the runtime does not know falls back to the device's own.
-      date = when.toLocaleDateString();
-    }
-  }
-  return t('security.devices.activeOn', { date });
+  return t('security.devices.activeOn', { date: dateText(at, locale, { day: 'numeric', month: 'long', year: 'numeric' }) });
 }
 
 /** "Signed out of 3 other devices", after signing them out. */

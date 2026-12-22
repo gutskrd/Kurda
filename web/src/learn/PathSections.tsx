@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { PATH_STOP_TONES, levelHintKey, levelNameKey, levelOfCefr, type PathSection, type PathUnit } from '@kurda/shared';
+import { numberText, PATH_STOP_TONES, levelHintKey, levelNameKey, levelOfCefr, type PathSection, type PathUnit } from '@kurda/shared';
 import { Button } from '../components/Button';
 import { BookIcon, CheckIcon, FlagIcon, LockIcon, NextIcon } from '../components/icons';
 import { useLocale, useT } from '../i18n/I18nProvider';
@@ -91,7 +91,7 @@ export function UnitPin({
 }): React.JSX.Element {
   const t = useT();
   const locale = useLocale();
-  const n = (v: number): string => new Intl.NumberFormat(locale).format(v);
+  const n = (v: number): string => numberText(v, locale);
   const dark = useDarkPage();
   // The unit the banner showed before, kept under the new one while the new colour slides in over it.
   const [was, setWas] = useState<Unit | null>(null);
@@ -146,7 +146,7 @@ const PIN_SLIDE_MS = 260;
 export function UnitDivider({ unit, id }: { unit: Unit; id: string }): React.JSX.Element {
   const t = useT();
   const locale = useLocale();
-  const chapter = t('coursemap.unit', { n: new Intl.NumberFormat(locale).format(unit.number) });
+  const chapter = t('coursemap.unit', { n: numberText(unit.number, locale) });
   return (
     // Read as one, as the pinned heading says it: "Chapter 2, Family".
     <h2 className="lp-divider" id={id} aria-label={`${chapter}, ${unit.title}`}>
@@ -164,7 +164,7 @@ export function UnitDivider({ unit, id }: { unit: Unit; id: string }): React.JSX
 export function SectionCard({ section, here, onOpen, onJump }: { section: Section; here: boolean; onOpen: () => void; onJump?: () => void }): React.JSX.Element {
   const t = useT();
   const locale = useLocale();
-  const n = (v: number): string => new Intl.NumberFormat(locale).format(v);
+  const n = (v: number): string => numberText(v, locale);
   const level = levelWords(section.level);
   const number = t('coursemap.section', { n: n(section.number) });
   const count = section.units.length === 1 ? t('coursemap.sectionUnitsOne') : t('coursemap.sectionUnits', { count: n(section.units.length) });

@@ -1,7 +1,7 @@
 /** What every icon is made with: the app's line weight, Phosphor glyphs named for their meaning, the drawn currency and Hevalo's own glyphs. */
 import type { Icon } from '@phosphor-icons/react';
 import { useMemo } from 'react';
-import { HEVALO_GLYPHS, type CurrencyOptions, type HevaloGlyph } from '@kurda/shared';
+import { HEVALO_GLYPHS, facesForward, type CurrencyOptions, type HevaloGlyph } from '@kurda/shared';
 import type { IconWeightUsed } from '../lib/iconWeights';
 
 /** `regular` is closest to the 1.7px strokes of the earlier hand-drawn set. */
@@ -50,7 +50,17 @@ export function drawn(glyph: HevaloGlyph, fallbackSize: number, solid?: HevaloGl
     const shape = weight === 'fill' && solid ? solid : glyph;
     const bold = weight === 'bold' ? { stroke: 'currentColor', strokeWidth: 8, strokeLinejoin: 'round' as const } : null;
     return (
-      <svg width={size} height={size} viewBox="0 0 256 256" fill="currentColor" className={className} data-weight={weight} aria-hidden="true" focusable="false">
+      <svg
+        width={size}
+        height={size}
+        viewBox="0 0 256 256"
+        fill="currentColor"
+        className={className}
+        data-weight={weight}
+        data-forward={facesForward(glyph) || undefined}
+        aria-hidden="true"
+        focusable="false"
+      >
         {HEVALO_GLYPHS[shape].map((d) => (
           <path key={d} d={d} {...bold} />
         ))}

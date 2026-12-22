@@ -121,3 +121,6 @@ export const HEVALO_GLYPHS = {
 } as const satisfies Record<string, readonly string[]>;
 
 export type HevaloGlyph = keyof typeof HEVALO_GLYPHS;
+
+/** Whether a glyph flies the way the reader reads, so a right-to-left language draws it mirrored. */
+export const facesForward = (glyph: string): boolean => glyph === 'send' || glyph === 'send-fill' || glyph === 'share';

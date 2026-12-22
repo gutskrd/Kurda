@@ -1,3 +1,4 @@
+import { numberText } from '@kurda/shared';
 import { Sheet } from '../components/Sheet';
 import { Button } from '../components/Button';
 import { AndroidIcon, IosIcon } from '../components/icons';
@@ -26,7 +27,7 @@ export function ZerShortSheet({
 }): React.JSX.Element {
   const t = useT();
   const { locale } = useI18n();
-  const title = t('gift.short.title', { zer: need.toLocaleString(locale) });
+  const title = t('gift.short.title', { zer: numberText(need, locale) });
   return (
     <Sheet open={open} onClose={onClose} label={title} className="zer-short">
       <h2 className="gift-picker-title zer-short-title">{title}</h2>

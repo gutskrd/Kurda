@@ -1,16 +1,17 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
+  dateText,
   eventQuestShare,
   eventQuestState,
   eventQuestTitle,
   eventRewardParts,
+  numberText,
   sortEventQuests,
   type ActiveEvent,
   type EventQuest,
   type EventQuests,
   type EventQuestType,
-  dateTag,
 } from '@kurda/shared';
 import { useAuth } from '../auth/AuthProvider';
 import { Button } from '../components/Button';
@@ -38,9 +39,9 @@ function endsText(iso: string, t: Translate, locale: string, now = new Date()): 
   const end = new Date(iso);
   if (Number.isNaN(end.getTime())) return '';
   if (end.toDateString() === now.toDateString()) {
-    return t('events.endsToday', { time: end.toLocaleTimeString(dateTag(locale), { hour: 'numeric', minute: '2-digit' }) });
+    return t('events.endsToday', { time: dateText(end, locale, { hour: 'numeric', minute: '2-digit' }) });
   }
-  return t('events.ends', { date: end.toLocaleDateString(dateTag(locale), { day: 'numeric', month: 'long' }) });
+  return t('events.ends', { date: dateText(end, locale, { day: 'numeric', month: 'long' }) });
 }
 
 type Load = { state: 'loading' } | { state: 'failed'; error: string } | { state: 'ready'; events: EventQuests[]; missing: string | null };
@@ -186,7 +187,7 @@ function QuestRow({
 }): React.JSX.Element {
   const t = useT();
   const locale = useLocale();
-  const number = (n: number): string => n.toLocaleString(locale);
+  const number = (n: number): string => numberText(n, locale);
   const state = eventQuestState(quest);
   const title = eventQuestTitle(quest, locale) ?? t(KIND_TITLE[quest.type]);
   const parts = eventRewardParts(quest.reward);

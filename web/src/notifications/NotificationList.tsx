@@ -22,7 +22,7 @@ import {
   ParentalIcon,
   MembersIcon,
 } from '../components/icons';
-import { compactCount, isPlayGame, noticeFiltersFor, noticePicture, noticeShows, type NoticeFilter, type NoticePicture, dateTag } from '@kurda/shared';
+import { compactCount, isPlayGame, noticeFiltersFor, noticePicture, noticeShows, type NoticeFilter, type NoticePicture } from '@kurda/shared';
 import { useLocale, useT } from '../i18n/I18nProvider';
 import type { MessageKey } from '../i18n/en';
 import { giftNoticeCount, plusNoticeOf, plusNoticeTitle, socialNotification, type NoteView } from '../reports/notifications';
@@ -163,7 +163,6 @@ export function NotificationList({
   };
 
   const groups = groupByTime(shown);
-  const shortDate = new Intl.DateTimeFormat(dateTag(locale), { day: 'numeric', month: 'short' });
   let index = 0;
 
   return (
@@ -209,7 +208,7 @@ export function NotificationList({
                       ? t('gift.fromLabel', { name: actor.name })
                       : t('gift.fromMember')
                   : (view?.title ?? n.title);
-              const when = noteWhen(n.createdAt, group.key, t, shortDate);
+              const when = noteWhen(n.createdAt, group.key, t, locale);
               return (
                 <NoteRow
                   key={n.id}

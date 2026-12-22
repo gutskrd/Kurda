@@ -1,7 +1,9 @@
 import { Fragment, useEffect, useRef, useState } from 'react';
 import {
+  dateText,
   LEAGUE_TIERS,
   NO_DEMOTION_TIERS,
+  numberText,
   TROPHY_PLACES,
   tierAbove,
   tierBelow,
@@ -10,7 +12,6 @@ import {
   type LeagueTier,
   type LeagueView,
   type LeagueWeekResult,
-  dateTag,
 } from '@kurda/shared';
 import { useAuth } from '../auth/AuthProvider';
 import { Button, LinkButton } from '../components/Button';
@@ -116,7 +117,7 @@ export function weekLeft(t: Translate, endsAt: string, locale: string, now: numb
 export function weekEnds(endsAt: string, locale: string): string {
   const d = new Date(endsAt);
   if (Number.isNaN(d.getTime())) return '';
-  return d.toLocaleString(dateTag(locale), { weekday: 'short', hour: '2-digit', minute: '2-digit' });
+  return dateText(d, locale, { weekday: 'short', hour: '2-digit', minute: '2-digit' });
 }
 
 /** The league's name, what it means, and how many days the week has left. */
@@ -297,7 +298,7 @@ function Standings({ league }: { league: LeagueView }): React.JSX.Element {
             rank={row.rank}
             name={row.isSelf ? t('games.you') : (row.username ?? t('leagues.unnamed'))}
             href={row.userId && !row.isSelf ? `/app/users/${row.userId}` : undefined}
-            score={`${row.weeklyXp.toLocaleString(locale)} ${t('rankings.unit.xp')}`}
+            score={`${numberText(row.weeklyXp, locale)} ${t('rankings.unit.xp')}`}
             face={<Face row={row} />}
             me={row.isSelf}
             zone={row.zone === 'stay' ? undefined : row.zone}
@@ -371,10 +372,10 @@ function LastWeek({ result }: { result: LeagueWeekResult }): React.JSX.Element {
         <p className="league-last-outcome">{outcomeLine(t, result)}</p>
         <p className="league-last-meta">
           {result.mode === 'league' && result.rank !== null && result.groupSize !== null
-            ? t('leagues.result.place', { rank: result.rank, size: result.groupSize, xp: result.weeklyXp.toLocaleString(locale) })
-            : t('leagues.result.xp', { xp: result.weeklyXp.toLocaleString(locale) })}
+            ? t('leagues.result.place', { rank: result.rank, size: result.groupSize, xp: numberText(result.weeklyXp, locale) })
+            : t('leagues.result.xp', { xp: numberText(result.weeklyXp, locale) })}
           {result.goalMet && <span className="league-last-chip">{t('leagues.result.goalMet')}</span>}
-          {result.zer > 0 && <span className="league-last-chip">{t('leagues.result.zer', { zer: result.zer.toLocaleString(locale) })}</span>}
+          {result.zer > 0 && <span className="league-last-chip">{t('leagues.result.zer', { zer: numberText(result.zer, locale) })}</span>}
           {result.trophy && <span className="league-last-chip">{t('leagues.result.trophy')}</span>}
         </p>
       </div>
@@ -408,7 +409,7 @@ function PersonalWeek({ league, onJoin, joining }: { league: LeagueView; onJoin:
           <p className="league-head-meta">
             <span>{t('leagues.weekEnds', { when: weekEnds(league.endsAt, locale) })}</span>
           </p>
-          {last && <p className="league-head-meaning">{t('leagues.personal.vsLast', { xp: last.xp.toLocaleString(locale) })}</p>}
+          {last && <p className="league-head-meaning">{t('leagues.personal.vsLast', { xp: numberText(last.xp, locale) })}</p>}
         </div>
         <GoalRing xp={league.weeklyXp} goal={league.goalXp} size={92} />
       </div>
@@ -425,8 +426,10 @@ function PersonalWeek({ league, onJoin, joining }: { league: LeagueView; onJoin:
             {weeks.map((w, i) => (
               <li key={w.weekKey} className={`league-week${w.goalMet ? ' is-met' : ''}${i === weeks.length - 1 ? ' is-now' : ''}`}>
                 <span className="league-week-bar" style={{ height: `${Math.max(4, (w.xp / peak) * 100)}%` }} />
-                <span className="league-week-xp">{w.xp.toLocaleString(locale)}</span>
-                <span className="sr-only">{t('leagues.personal.weekXp', { xp: w.xp.toLocaleString(locale), week: w.weekKey })}</span>
+                <span className="league-week-xp">{numberText(w.xp, locale)}</span>
+                <span className="sr-only">
+                  {t('leagues.personal.weekXp', { xp: numberText(w.xp, locale), week: dateText(w.weekKey, locale, { day: 'numeric', month: 'long', timeZone: 'UTC' }) })}
+                </span>
               </li>
             ))}
           </ol>

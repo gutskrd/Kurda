@@ -1,4 +1,4 @@
-import type { Bedtime, BirthMonth, ParentalControls, SupervisionState } from '@kurda/shared';
+import { dateText, type Bedtime, type BirthMonth, type ParentalControls, type SupervisionState } from '@kurda/shared';
 
 /**
  * The parental-controls API as the website reads it (`/me/parental`, `/me/usage`), and the small sums both sides of a
@@ -95,34 +95,17 @@ export function weekTotals(week: readonly TeenDay[]): { minutes: number; lessons
   return week.reduce((sum, d) => ({ minutes: sum.minutes + d.minutes, lessons: sum.lessons + d.lessons, xp: sum.xp + d.xp }), { minutes: 0, lessons: 0, xp: 0 });
 }
 
-/** Whether the browser writes dates and times in this language; for one it does not (Kurdish, often) it would print English. */
-export function namesDates(locale: string): boolean {
-  try {
-    return Intl.DateTimeFormat.supportedLocalesOf([locale]).length > 0;
-  } catch {
-    return false;
-  }
-}
-
-/** The language to write a time in: the reader's, or the 24-hour clock where the browser has no words for theirs. */
-const clockLocale = (locale: string): string => (namesDates(locale) ? locale : 'en-GB');
-
 /** An 'HH:MM' wall-clock time as the reader writes times ("21:00", "9:00 PM"). */
 export function clockTime(time: string, locale: string): string {
   const [h, m] = time.split(':').map(Number);
   // Read back in UTC, a time on a fixed day keeps its hours whatever zone the browser is in.
-  const at = new Date(Date.UTC(2000, 0, 1, h ?? 0, m ?? 0));
-  try {
-    return new Intl.DateTimeFormat(clockLocale(locale), { hour: 'numeric', minute: '2-digit', timeZone: 'UTC' }).format(at);
-  } catch {
-    return time;
-  }
+  return dateText(Date.UTC(2000, 0, 1, h ?? 0, m ?? 0), locale, { hour: 'numeric', minute: '2-digit', timeZone: 'UTC' });
 }
 
 /** An instant as the wall clock reads it where the teen is. */
 export function clockAt(iso: string, timeZone: string, locale: string): string {
   try {
-    return new Intl.DateTimeFormat(clockLocale(locale), { hour: 'numeric', minute: '2-digit', timeZone }).format(new Date(iso));
+    return dateText(iso, locale, { hour: 'numeric', minute: '2-digit', timeZone });
   } catch {
     return new Date(iso).toISOString().slice(11, 16);
   }

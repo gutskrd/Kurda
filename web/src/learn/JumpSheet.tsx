@@ -1,4 +1,4 @@
-import { PATH_JUMP, type PathUnit } from '@kurda/shared';
+import { numberText, PATH_JUMP, type PathUnit } from '@kurda/shared';
 import { LinkButton } from '../components/Button';
 import { CheckIcon, HelpIcon, NextIcon } from '../components/icons';
 import { Sheet } from '../components/Sheet';
@@ -25,7 +25,7 @@ export function JumpSheet({
 }): React.JSX.Element {
   const t = useT();
   const locale = useLocale();
-  const number = (v: number): string => v.toLocaleString(locale);
+  const number = (v: number): string => numberText(v, locale);
   const n = unit ? number(unit.number) : '';
   return (
     <Sheet open={unit !== null} onClose={onClose} label={unit ? t('coursemap.jump.title', { n }) : ''} className="lp-jump-sheet">

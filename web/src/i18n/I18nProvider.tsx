@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { DEFAULT_LOCALE, figureDigits, localeDir, type AppLocale } from '@kurda/shared';
+import { DEFAULT_LOCALE, figureDigits, localeDir, numberText, type AppLocale } from '@kurda/shared';
 import type { Catalogue, MessageKey } from './en';
 import { LOCALE_STORAGE_KEY, isSlice, loadCatalogue, readyCatalogue, resolveLocale, wholeCatalogue } from './catalogues';
 
@@ -57,12 +57,7 @@ export function translator(catalogue: Catalogue, locale?: AppLocale): I18n['t'] 
 }
 
 function plainDigits(locale: AppLocale): (n: number) => string {
-  try {
-    const format = new Intl.NumberFormat(locale, { useGrouping: false, maximumFractionDigits: 20 });
-    return (n) => format.format(n);
-  } catch {
-    return String;
-  }
+  return (n) => numberText(n, locale, { useGrouping: false, maximumFractionDigits: 20 });
 }
 
 /** What `useT` answers with outside a provider: English, or the reader's own language while English is not here. */

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { reactionDelayMs } from '@kurda/shared';
+import { numberText, reactionDelayMs } from '@kurda/shared';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../auth/AuthProvider';
 import { Button } from '../components/Button';
@@ -46,7 +46,7 @@ export function DailyZer({
   const locale = useLocale();
   const { client } = useAuth();
   const member = hasDailyZer(daily);
-  const number = (n: number): string => new Intl.NumberFormat(locale).format(n);
+  const number = (n: number): string => numberText(n, locale);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   // The claim made here, which the coin's pop and the line under it are keyed to.

@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useRef } from 'react';
 import { Animated, Easing, View, type StyleProp, type ViewStyle } from 'react-native';
 import Svg, { Path, SvgXml } from 'react-native-svg';
-import { HEVALO_GLYPHS, coinSvg, gemSvg, waterDropSvg, type HevaloGlyph } from '@kurda/shared';
+import { HEVALO_GLYPHS, coinSvg, facesForward, gemSvg, waterDropSvg, type HevaloGlyph } from '@kurda/shared';
 import { useMotionAlive } from '../a11y/useMotionAlive';
 import { useReducedMotion } from '../a11y/useReducedMotion';
+import { useDirection } from '../reports/direction';
 import { timing } from './animate';
 import { PULSE_MS } from './motion';
 import { useTheme } from './ThemeProvider';
@@ -22,19 +23,7 @@ const PICTURES: Record<'coin' | ColourPicture, (opts: { size: number }) => strin
 
 const pathsOf = (name: FamilyIconName | HevaloGlyph): readonly string[] => (name in HEVALO_GLYPHS ? HEVALO_GLYPHS[name as HevaloGlyph] : ICON_PATHS[name as FamilyIconName]);
 
-/**
- * The app's icons, from the same family at the same weight as the website's, drawn flat in one tint. The path data
- * is generated, not written: see `icon-paths.ts` and the script named in its header.
- */
-export function Icon({
-  name,
-  size = 24,
-  color,
-  tone,
-  edge,
-  weight = 'regular',
-  style,
-}: {
+interface IconProps {
   name: IconName;
   size?: number;
   color?: string;
@@ -44,7 +33,31 @@ export function Icon({
   /** `bold` beside bold words, as on a button: the line thickened by half, the family's bold stroke. */
   weight?: 'regular' | 'bold';
   style?: StyleProp<ViewStyle>;
-}): React.JSX.Element {
+}
+
+/**
+ * The app's icons, from the same family at the same weight as the website's, drawn flat in one tint. The path data
+ * is generated, not written: see `icon-paths.ts` and the script named in its header.
+ */
+export function Icon(props: IconProps): React.JSX.Element {
+  return facesForward(props.name) ? <ForwardGlyph {...props} /> : <Glyph {...props} />;
+}
+
+/** A glyph that flies the way the reader reads: mirrored in a right-to-left language. */
+function ForwardGlyph({ style, ...rest }: IconProps): React.JSX.Element {
+  const { flip } = useDirection();
+  return <Glyph {...rest} style={flip ? [style, flip] : style} />;
+}
+
+function Glyph({
+  name,
+  size = 24,
+  color,
+  tone,
+  edge,
+  weight = 'regular',
+  style,
+}: IconProps): React.JSX.Element {
   const { colors } = useTheme();
   // The currencies and the water are pictures in their own colours, not tinted glyphs.
   if (name === 'coin' || name === 'gem' || name === 'water') return <PictureIcon name={name} size={size} style={style} />;

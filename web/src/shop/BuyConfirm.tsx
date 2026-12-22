@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { numberText } from '@kurda/shared';
 import { Button } from '../components/Button';
 import { HoldButton } from '../components/HoldButton';
 import { Modal } from '../components/Modal';
@@ -75,19 +76,19 @@ export function BuyConfirm({
             (gems ? (
               <p className="buy-confirm-price">
                 <GemIcon size={16} />
-                {t('shop.gems', { count: item.price.toLocaleString(locale) })}
+                {t('shop.gems', { count: numberText(item.price, locale) })}
               </p>
             ) : (
               <p className="buy-confirm-price">
                 <CoinIcon size={16} />
                 {/* Zêr keeps its Kurmancî name in every language, as a currency does. */}
-                {`${item.price.toLocaleString(locale)} Zêr`}
+                {`${numberText(item.price, locale)} Zêr`}
                 <ZerValue zer={item.price} />
               </p>
             ))}
           {item.price > 0 && balance !== null && (
             <p className="buy-confirm-balance">
-              {gems ? t('shop.gemBalance', { count: balance.toLocaleString(locale) }) : t('shop.balance', { zer: balance.toLocaleString(locale) })}
+              {gems ? t('shop.gemBalance', { count: numberText(balance, locale) }) : t('shop.balance', { zer: numberText(balance, locale) })}
             </p>
           )}
           {short && <p className="buy-confirm-short">{short}</p>}

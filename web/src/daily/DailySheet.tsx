@@ -8,6 +8,7 @@ import {
   fireSizeToFit,
   freezeLine,
   nextFireStage,
+  numberText,
   splitWeeks,
   weekInsights,
   weekStats,
@@ -171,9 +172,9 @@ const HEAD_FIRE = 120;
 function DailyHead({ days, longest }: { days: number; longest: number }): React.JSX.Element {
   const t = useT();
   const locale = useLocale();
-  const number = new Intl.NumberFormat(locale).format(days);
+  const number = numberText(days, locale);
   const level = fireLevel(days);
-  const best = new Intl.NumberFormat(locale).format(longest);
+  const best = numberText(longest, locale);
   const start = days > 0 ? null : longest > 0 ? t(longest === 1 ? 'daily.view.bestOne' : 'daily.view.best', { count: best }) : t('learn.today.noStreak');
   return (
     <div className="daily-head">
@@ -197,7 +198,7 @@ function DailyHead({ days, longest }: { days: number; longest: number }): React.
 function WeekHead({ learned }: { learned: number }): React.JSX.Element {
   const t = useT();
   const locale = useLocale();
-  const number = new Intl.NumberFormat(locale).format(learned);
+  const number = numberText(learned, locale);
   // The week's fire grows with its days, from cold logs to a campfire on the seventh.
   const level = fireLevel(learned);
   return (
@@ -241,7 +242,7 @@ function WeekStatsCard({ view }: { view: TodayView }): React.JSX.Element {
         {cells.map((cell) => (
           <div key={cell.key} className="daily-stat">
             <dt>{cell.label}</dt>
-            <dd>{new Intl.NumberFormat(locale).format(cell.value)}</dd>
+            <dd>{numberText(cell.value, locale)}</dd>
           </div>
         ))}
       </dl>
@@ -278,7 +279,7 @@ function LatestBadge({ badge }: { badge: TodayBadge }): React.JSX.Element | null
 function FreezeLine({ streak }: { streak: StreakSummary }): React.JSX.Element | null {
   const t = useT();
   const locale = useLocale();
-  const number = (n: number): string => new Intl.NumberFormat(locale).format(n);
+  const number = (n: number): string => numberText(n, locale);
   const freeze = freezeLine(streak);
   if (!freeze) return null;
   return (
@@ -310,7 +311,7 @@ const STEP_FIRE = 30;
 function FireSteps({ days, longest }: { days: number; longest: number }): React.JSX.Element {
   const t = useT();
   const locale = useLocale();
-  const number = (n: number): string => new Intl.NumberFormat(locale).format(n);
+  const number = (n: number): string => numberText(n, locale);
   const level = fireLevel(days);
   const next = nextFireStage(days);
   return (

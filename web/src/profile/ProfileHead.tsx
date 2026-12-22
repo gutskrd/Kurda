@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { numberText } from '@kurda/shared';
 import type { LevelInfo, ProfileBackground, ProfileIcon } from '../lib/types';
 import { PersonGlyph } from '../components/icons';
 import { CosmeticBackground, IconOverlay, PremiumSeal } from './cosmetic-parts';
@@ -21,12 +22,12 @@ export function LevelBadge({ level }: { level: Pick<LevelInfo, 'level' | 'xp' | 
   const t = useT();
   const locale = useLocale();
   const toNext = Math.max(0, level.nextLevelXp - level.xp);
-  const said = `${t('profile.levelN', { level: level.level })}, ${t('profile.xpToLevel', { xp: toNext.toLocaleString(locale), level: level.level + 1 })}`;
+  const said = `${t('profile.levelN', { level: level.level })}, ${t('profile.xpToLevel', { xp: numberText(toNext, locale), level: level.level + 1 })}`;
   return (
     <span className="ph-level" role="img" aria-label={said} title={said}>
       <LevelRing progress={level.progress} />
       <span className="ph-level-n" aria-hidden="true">
-        {level.level.toLocaleString(locale)}
+        {numberText(level.level, locale)}
       </span>
     </span>
   );

@@ -3,7 +3,7 @@
  * what that pays.
  */
 import { Link } from 'react-router-dom';
-import { TOPIC_STARS, continues, lessonXpRange } from '@kurda/shared';
+import { numberText, TOPIC_STARS, continues, lessonXpRange } from '@kurda/shared';
 import { LinkButton } from '../components/Button';
 import { BookIcon, CheckIcon, LockIcon } from '../components/icons';
 import { useDigits, useLocale, useT } from '../i18n/I18nProvider';
@@ -41,7 +41,7 @@ export function StopCard({
   const locale = useLocale();
   const dark = useDarkPage();
   const reviewHref = review?.open ? `/app/learn/review/${encodeURIComponent(review.open)}` : '/app/learn/review';
-  const number = (n: number): string => new Intl.NumberFormat(locale).format(n);
+  const number = (n: number): string => numberText(n, locale);
 
   if (stop.kind === 'review') {
     return (

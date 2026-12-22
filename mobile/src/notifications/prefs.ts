@@ -1,7 +1,7 @@
 /** Pure notification-preference view helpers, with no React Native. */
 
+import { dateText } from '@kurda/shared';
 import type { TranslationKey } from '../i18n/translations.js';
-import { dateTag } from '../i18n/format';
 
 export const NOTIFICATION_CATEGORIES = ['streak', 'friends', 'letters', 'messages', 'games', 'events', 'progress', 'garden', 'marketing'] as const;
 export type NotificationCategory = (typeof NOTIFICATION_CATEGORIES)[number];
@@ -62,7 +62,7 @@ export function formatMinute(min: number, locale?: string): string {
   // in the app is.
   if (locale) {
     try {
-      return new Intl.DateTimeFormat(dateTag(locale), { hour: 'numeric', minute: '2-digit' }).format(new Date(2000, 0, 1, h, m));
+      return dateText(new Date(2000, 0, 1, h, m), locale, { hour: 'numeric', minute: '2-digit' });
     } catch {
       // A language the phone has no data for: the clock as below.
     }

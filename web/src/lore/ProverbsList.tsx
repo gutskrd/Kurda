@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 // Soranî proverbs in a typeface made for Arabic script.
 import { Link, useSearchParams } from 'react-router-dom';
-import { PROVERB_ROUND_ITEMS, dialectDirection, isProverbTheme, type ProverbList, type ProverbTheme, type ProverbView } from '@kurda/shared';
+import { numberText, PROVERB_ROUND_ITEMS, dialectDirection, isProverbTheme, type ProverbList, type ProverbTheme, type ProverbView } from '@kurda/shared';
 import { useAuth } from '../auth/AuthProvider';
 import { FilterChip, FilterPill, FilterRadios, FilterSection, FilterSheet, useFilterSheet } from '../components/FilterSheet';
 import { ChevronIcon } from '../components/icons';
@@ -61,7 +61,7 @@ function ProverbFilter({
   const sheet = useFilterSheet<ProverbChoice>({ value, onChange: (next) => (next.shelf === 'proverbs' ? onChange(next) : openShelf(next.shelf)) });
   const { id, draft, setDraft } = sheet;
   const here = draft.shelf === 'proverbs';
-  const number = (n: number): string => n.toLocaleString(locale);
+  const number = (n: number): string => numberText(n, locale);
   const counted = (th: ProverbTheme | null): number => (list?.proverbs ?? []).filter((p) => !th || p.themes.includes(th)).length;
   const countOf = (th: ProverbTheme | null): { count?: string; countLabel?: string } => (list ? { count: number(counted(th)), countLabel: number(counted(th)) } : {});
   const shown = list ? counted(draft.theme) : null;

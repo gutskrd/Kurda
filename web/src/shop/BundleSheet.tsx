@@ -3,7 +3,7 @@
  * the gifts for the bag, and the sum — to a known adult with what the parts cost one by one and the saving, worked
  * out by the server. Buy is here, beside the note that purchases are final, so this is the one question asked.
  */
-import { PLUS_TAG_SKU, bundleWords, giftMeaning, shopItemDescription, type BundleView } from '@kurda/shared';
+import { numberText, PLUS_TAG_SKU, bundleWords, giftMeaning, shopItemDescription, type BundleView } from '@kurda/shared';
 import { Button } from '../components/Button';
 import { Modal } from '../components/Modal';
 import { CoinIcon, EyeIcon, MembersIcon } from '../components/icons';
@@ -96,7 +96,7 @@ export function BundleSheet({
                     {p.owned ? (
                       <span className="bundle-part-owned">{t('shop.owned')}</span>
                     ) : (
-                      <span className="bundle-part-alone">{t('bundle.alone', { zer: p.price.toLocaleString(locale) })}</span>
+                      <span className="bundle-part-alone">{t('bundle.alone', { zer: numberText(p.price, locale) })}</span>
                     )}
                   </span>
                 </li>
@@ -114,7 +114,7 @@ export function BundleSheet({
                       {g.assetUrl && <img src={g.assetUrl} alt="" />}
                     </span>
                     <span className="bundle-part-words">
-                      <span className="bundle-part-name">{t('bundle.giftCount', { count: g.count.toLocaleString(locale), name: g.name })}</span>
+                      <span className="bundle-part-name">{t('bundle.giftCount', { count: numberText(g.count, locale), name: g.name })}</span>
                       {giftMeaning(g.sku, locale) && <span className="bundle-part-desc">{giftMeaning(g.sku, locale)}</span>}
                     </span>
                   </li>
@@ -127,7 +127,7 @@ export function BundleSheet({
           <div className="bundle-sum">
             <BundlePrice bundle={bundle} nudges={nudges} />
             {bundle.quote.owned > 0 && !bundle.quote.complete && (
-              <p className="bundle-owned">{t('bundle.ownedSome', { owned: bundle.quote.owned.toLocaleString(locale), total: bundle.parts.length.toLocaleString(locale) })}</p>
+              <p className="bundle-owned">{t('bundle.ownedSome', { owned: numberText(bundle.quote.owned, locale), total: numberText(bundle.parts.length, locale) })}</p>
             )}
           </div>
 
@@ -144,12 +144,12 @@ export function BundleSheet({
               <EyeIcon size={18} /> {t('bundle.preview')}
             </Button>
             <Button onClick={() => onBuy(bundle)} disabled={busy || blocked || short > 0}>
-              <CoinIcon size={16} /> {t('bundle.buyFor', { zer: bundle.quote.price.toLocaleString(locale) })}
+              <CoinIcon size={16} /> {t('bundle.buyFor', { zer: numberText(bundle.quote.price, locale) })}
             </Button>
           </div>
           {short > 0 && !blocked && (
             <p className="shop-short bundle-short">
-              {t('shop.amountMore', { amount: short.toLocaleString(locale) })} <ZerValue zer={short} />
+              {t('shop.amountMore', { amount: numberText(short, locale) })} <ZerValue zer={short} />
             </p>
           )}
         </div>
