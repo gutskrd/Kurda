@@ -52,7 +52,7 @@ describe.skipIf(!DATABASE_URL)('the sign-in read’s cache (integration)', { tim
     app.inject({ method, url, headers: { authorization: `Bearer ${token}` }, ...(payload ? { payload } : {}), remoteAddress: '10.189.250.1' });
   const status = async (who: Session) => (await call(who.token, 'GET', '/me')).statusCode;
   const familyOf = (token: string): string => JSON.parse(Buffer.from(token.split('.')[1]!, 'base64url').toString()).fam;
-  const isSessionRead = (q: string) => /AS session_live FROM users WHERE id = \$1/.test(q);
+  const isSessionRead = (q: string) => /AS session_live\b/.test(q);
   const heard = () => app.sessions!.settled();
 
   /** The statements one counted request sends, after an uncounted one settled the day's first writes and filled the cache. */

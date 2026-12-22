@@ -25,6 +25,8 @@ collected.
   the owner allows them (`shared/src/staff-permissions.ts`). Every staff action is recorded in the admin audit trail,
   with the session, network hash, country and device it came from; the trail is a hash chain, checked every night
   (`api/src/admin/audit-chain.ts`).
+- A console session is tied to a key kept in the browser it was opened in, so a copied session token is refused anywhere
+  else (`api/src/auth/session-key.ts`).
 - A birth month is corrected only by a superadmin, with a reason, on the audit trail; a correction to under 13 closes
   the account, as a sign-up under 13 would.
 - Hosting, database, storage, email and store accounts are held by the owner, and each must have two-factor

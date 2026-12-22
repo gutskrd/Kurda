@@ -25,6 +25,7 @@ const account = (over: Partial<SessionRow> = {}): SessionRow => ({
   held: false,
   supervised: false,
   session_live: true,
+  session_key: null,
   kind: 'person',
   ...over,
 });

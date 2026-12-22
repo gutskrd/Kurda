@@ -140,6 +140,15 @@ export const SECURITY_EVENTS = {
     meaning: `A session key came back from a device other than the one it was made on, which can mean it was copied. The session was ended and the owner was emailed. ${IF_NOT_YOU}`,
     staffEscalates: true,
   },
+  'session.without_key': {
+    severity: 'warning',
+    category: 'account',
+    title: 'A session was used without its key',
+    meaning: `A console session’s token turned up without the key kept in the browser it was opened in, which means it was copied. It was refused, so whoever holds it got nothing. End that person’s sessions, and check the device they sign in on. Shown once an hour per account.`,
+    staffEscalates: true,
+    dedupeSeconds: 3600,
+    dedupeBy: ['account'],
+  },
   'password.changed': {
     severity: 'notice',
     category: 'account',

@@ -33,6 +33,14 @@ interface SignedIn {
   startedAt: string;
   lastSeenAt: string;
   current: boolean;
+  /** Works only in the browser it was opened in (sessionKey.ts). */
+  keyBound?: boolean;
+}
+
+/** What locks a session, said only where it is news: a locked one, and this console's when it is not. */
+function lockNote(device: SignedIn): string | null {
+  if (device.keyBound) return device.current ? 'Locked to this browser' : 'Locked to its browser';
+  return device.current ? 'Not locked to this browser: sign out and in again to lock it' : null;
 }
 
 /**
@@ -299,7 +307,7 @@ export function Security({ route }: { route?: Route }): React.JSX.Element {
 
       <Section
         title="Where you’re signed in"
-        description="The console and the Hevalo app. A console session ends after 12 hours and locks after 30 minutes without use."
+        description="The console and the Hevalo app. A console session ends after 12 hours, asks for you again after 30 minutes without use, and works only in the browser it was opened in."
         actions={
           others.length > 0 ? (
             <Button variant="danger" onClick={() => void signOutOthers()}>
@@ -325,6 +333,7 @@ export function Security({ route }: { route?: Route }): React.JSX.Element {
                   </span>
                   <span className="ms-meta">
                     Signed in <Time value={device.startedAt} mode="date" /> · Active <Time value={device.lastSeenAt} />
+                    {lockNote(device) && <> · {lockNote(device)}</>}
                   </span>
                 </span>
                 {!device.current && (

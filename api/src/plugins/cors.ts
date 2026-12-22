@@ -38,8 +38,9 @@ export function setupCors(app: FastifyInstance, config: AppConfig): void {
     origin: origins,
     credentials: true,
     methods: ['GET', 'POST', 'PATCH', 'PUT', 'DELETE', 'OPTIONS'],
-    // Non-simple headers the mobile client sends; x-device-id is the per-install id sign-in protection keys on.
-    allowedHeaders: ['content-type', 'authorization', 'idempotency-key', 'x-request-id', 'x-device-id', 'x-background'],
+    // Non-simple headers the apps send: x-device-id is the per-install id sign-in protection keys on, and dpop the
+    // console's proof that it holds its session's key (auth/session-key.ts).
+    allowedHeaders: ['content-type', 'authorization', 'idempotency-key', 'x-request-id', 'x-device-id', 'x-background', 'dpop'],
     exposedHeaders: ['x-request-id', 'retry-after', 'etag'],
     maxAge: PREFLIGHT_MAX_AGE_SECONDS,
   });

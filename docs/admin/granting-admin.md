@@ -71,6 +71,23 @@ Sensitive admin routes additionally require enrolled **TOTP 2FA** (`requireAdmin
 Holding the role gets you into the panel; those endpoints still demand a second
 factor, so a stolen session alone isn't enough.
 
+## A console session works in one browser only
+
+At sign-in the browser makes a signing key it can use but not read out, and the
+session is tied to it (`api/src/auth/session-key.ts`, `admin/src/sessionKey.ts`).
+Every request carries a signature made for that request alone, good for a minute and
+taken once. A session token copied out of the browser, or from a log, opens nothing on
+another device; trying one raises "A session was used without its key" in the security
+log. A fake sign-in page is stopped by something else: a passkey answers only to the
+console's real address, so sign in with a passkey rather than a code.
+
+- **My security** shows which sessions are locked. A browser that cannot keep a key (some
+  private windows) still signs in, without the lock.
+- Clearing the browser's data ends the session, since the key goes with it.
+- The key cannot protect a computer that is itself taken over: software running there can
+  use the browser as its owner does. Lock the device, and end the session from another one
+  if it is lost.
+
 ## Who may use the console at all
 
 Only staff: an account holding a staff role (`admin`, `superadmin`, `moderator`,

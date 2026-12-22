@@ -1,12 +1,13 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import type pg from 'pg';
 import { ruleCountry, ruleSubdivision, socialRuleFor, type SocialRuleState } from '@kurda/shared';
+import { keyProblem, proofRefusal } from '../auth/session-key.js';
 import { verifyAccessToken } from '../auth/tokens.js';
 import type { AppConfig } from '../config/env.js';
 import { edgeCountry, edgeRegion } from './client-ip.js';
 import { AppError } from './errors.js';
 
-export type AuthFailure = 'invalid_token' | 'account_disabled';
+export type AuthFailure = 'invalid_token' | 'account_disabled' | 'proof_required';
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -30,6 +31,8 @@ export interface SessionRow {
   held: boolean;
   supervised: boolean;
   session_live: boolean;
+  /** the key this session's requests must be signed with (auth/session-key.ts); null for a session bound to none */
+  session_key: string | null;
   kind: string;
 }
 
@@ -48,14 +51,17 @@ export interface SessionRow {
  */
 export async function readSession(db: Pick<pg.Pool, 'query'>, userId: string, familyId: string | null): Promise<SessionRow | null> {
   const result = await db.query<SessionRow>(
-    `SELECT id, roles, token_version, deleted_at, banned_at, banned_until, email_verified_at, guest, kind,
+    `SELECT users.id, roles, token_version, deleted_at, banned_at, banned_until, email_verified_at, guest, kind,
             birth_year IS NOT NULL AS birth_month_known, birth_year, birth_month, seen_country, seen_subdivision,
             held_at IS NOT NULL AS held,
             EXISTS (SELECT 1 FROM parental_links pl WHERE pl.teen_id = users.id AND pl.ended_at IS NULL) AS supervised,
-            ($2::uuid IS NULL OR EXISTS (
-              SELECT 1 FROM refresh_tokens rt
-               WHERE rt.family_id = $2::uuid AND rt.user_id = users.id AND rt.revoked_at IS NULL)) AS session_live
-       FROM users WHERE id = $1`,
+            ($2::uuid IS NULL OR session.id IS NOT NULL) AS session_live, session.key_thumbprint AS session_key
+       FROM users
+       LEFT JOIN LATERAL (
+         SELECT rt.id, rt.key_thumbprint FROM refresh_tokens rt
+          WHERE rt.family_id = $2::uuid AND rt.user_id = users.id AND rt.revoked_at IS NULL
+          LIMIT 1) session ON true
+      WHERE users.id = $1`,
     [userId, familyId],
   );
   return result.rows[0] ?? null;
@@ -118,9 +124,9 @@ export function sessionRefusal(row: SessionRow | null, tokenVersion?: number): A
 /**
  * Authentication hook, run on every request: no Authorization header is anonymous; a valid bearer token sets
  * req.user = { id, roles }; a bad, expired or version-bumped token sets req.authFailure = 'invalid_token'; a valid
- * token for a banned or deleted account sets 'account_disabled'. Enforcement is in the requireAuth and requireRoles
- * guards, so each route states whether it is public. `read` is `readSession`, or a cache in front of it
- * (auth/session-cache.ts).
+ * token for a banned or deleted account sets 'account_disabled'; a token of a session bound to a key, without a proof
+ * that the key is there, sets 'proof_required'. Enforcement is in the requireAuth and requireRoles guards, so each route
+ * states whether it is public. `read` is `readSession`, or a cache in front of it (auth/session-cache.ts).
  */
 export function setupAuth(
   app: FastifyInstance,
@@ -131,7 +137,8 @@ export function setupAuth(
     const header = req.headers.authorization;
     if (!header?.startsWith('Bearer ')) return;
 
-    const claims = await verifyAccessToken(config, header.slice('Bearer '.length));
+    const token = header.slice('Bearer '.length);
+    const claims = await verifyAccessToken(config, token);
     if (!claims) {
       req.authFailure = 'invalid_token';
       return;
@@ -141,6 +148,15 @@ export function setupAuth(
     const refusal = sessionRefusal(user, claims.ver);
     if (refusal || !user) {
       req.authFailure = refusal ?? 'invalid_token';
+      return;
+    }
+    const problem = user.session_key === null ? null : await keyProblem(req, user.session_key, token, app.redis ?? null);
+    if (problem) {
+      req.authFailure = 'proof_required';
+      // a wrong clock or a request the browser sent twice is no theft; a token without its key is
+      if (problem === 'missing' || problem === 'invalid') {
+        void app.securityLog?.record('session.without_key', { userId: user.id, details: { proof: problem } });
+      }
       return;
     }
     await notePlace(app.db, req, user);
@@ -169,6 +185,7 @@ export function reject(req: FastifyRequest, reply: FastifyReply): FastifyReply {
       requestId: req.id,
     });
   }
+  if (req.authFailure === 'proof_required') return reply.code(401).send({ ...proofRefusal(), requestId: req.id });
   return reply.code(401).send({
     code: 'UNAUTHORIZED',
     message: 'authentication required',

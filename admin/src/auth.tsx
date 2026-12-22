@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { deviceNameFrom } from '@kurda/shared';
-import { api, endSession, getRefreshToken, setToken, getToken } from './api';
+import { API_BASE, api, endSession, getRefreshToken, setToken, getToken } from './api';
+import { forgetSessionKey, makeSessionKey, signProof } from './sessionKey';
 
 interface Me {
   id: string;
@@ -16,6 +17,25 @@ interface AuthState {
   /** Sign in with a passkey's answer to /admin/auth/passkey/options; the passkey also passes the second step. */
   loginWithPasskey: (answer: Record<string, unknown>, remember?: boolean) => Promise<void>;
   logout: () => void;
+}
+
+interface Opened {
+  tokens: { accessToken: string; refreshToken: string; keyThumbprint?: string | null };
+}
+
+/** Opens a console session bound to a new key of this browser's, or to none where the browser or the API cannot. */
+async function openSession(path: string, body: Record<string, unknown>, remember: boolean): Promise<void> {
+  const key = await makeSessionKey();
+  const proof = key && (await signProof(key, 'POST', `${API_BASE}${path}`));
+  try {
+    const { tokens } = await api<Opened>(path, { method: 'POST', body: { ...body, deviceName: consoleName(), remember, ...(proof ? { proof } : {}) } });
+    const bound = key !== null && tokens.keyThumbprint === key;
+    if (key && !bound) forgetSessionKey(key);
+    setToken(tokens.accessToken, remember, tokens.refreshToken, bound ? key : null);
+  } catch (err) {
+    if (key) forgetSessionKey(key);
+    throw err;
+  }
 }
 
 const AuthContext = createContext<AuthState | null>(null);
@@ -45,24 +65,14 @@ export function AuthProvider({ children }: { children: ReactNode }): React.JSX.E
   }, [loadMe]);
 
   async function login(email: string, password: string, remember = true, captchaToken?: string): Promise<void> {
-    const res = await api<{ tokens: { accessToken: string; refreshToken: string } }>('/admin/auth/login', {
-      method: 'POST',
-      // The name the admin's own Settings lists this session under; "Remember
-      // me" left off keeps the session on the server for a day, not a month.
-      body: { email, password, deviceName: consoleName(), remember, ...(captchaToken ? { captchaToken } : {}) },
-    });
-    setToken(res.tokens.accessToken, remember, res.tokens.refreshToken);
+    await openSession('/admin/auth/login', { email, password, ...(captchaToken ? { captchaToken } : {}) }, remember);
     // The login payload omits roles — fetch the full profile so role-based UI works.
     reading.current = null;
     await loadMe();
   }
 
   async function loginWithPasskey(answer: Record<string, unknown>, remember = true): Promise<void> {
-    const res = await api<{ tokens: { accessToken: string; refreshToken: string } }>('/admin/auth/passkey', {
-      method: 'POST',
-      body: { answer, deviceName: consoleName(), remember },
-    });
-    setToken(res.tokens.accessToken, remember, res.tokens.refreshToken);
+    await openSession('/admin/auth/passkey', { answer }, remember);
     reading.current = null;
     await loadMe();
   }
@@ -87,7 +97,7 @@ export function useAuth(): AuthState {
   return ctx;
 }
 
-/** "Admin console · Chrome on Mac": how this browser's session is listed in the admin's own Settings. */
+/** "Admin console · Chrome on Mac": the name this browser's session is listed under where the person is signed in. */
 export function consoleName(): string {
   const browser = typeof navigator === 'undefined' ? null : deviceNameFrom(navigator.userAgent ?? '', navigator.maxTouchPoints ?? 0);
   return browser ? `Admin console · ${browser}` : 'Admin console';

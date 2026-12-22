@@ -29,7 +29,7 @@ const tablet = { id: 's2', deviceName: 'Hevalo on Android', startedAt: '2026-12-
 const me = on('GET', '/me', json({ user: { id: 'u1', username: 'hamo', roles: ['admin'] } }));
 const account = (over: Record<string, unknown> = {}) =>
   on('GET', '/admin/account/security', json({ passkeys: [desk, phone], codes: false, recoveryCodesLeft: 8, provedRecently: false, ...over }));
-const sessions = (list = [here, tablet]) => on('GET', '/me/sessions', json({ sessions: list }));
+const sessions = (list: (typeof here & { keyBound?: boolean })[] = [here, tablet]) => on('GET', '/me/sessions', json({ sessions: list }));
 const codes = Array.from({ length: 10 }, (_, i) => `AB${i}C-DEFG-HJKM-NPQ${i}`);
 
 function page(ui: ReactNode = <Security />): void {
@@ -159,6 +159,13 @@ describe('My security', () => {
     expect(await screen.findByText('Add a passkey')).toBeInTheDocument();
     expect(screen.getByText(/A passkey can’t be phished/)).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Authenticator app' })).toBeInTheDocument();
+  });
+
+  it('says which sessions are locked to their browser, and how to lock this one', async () => {
+    fakeApi(me, account(), sessions([here, { ...tablet, keyBound: true }]));
+    page();
+    expect(await screen.findByText(/Locked to its browser/)).toBeInTheDocument();
+    expect(screen.getByText(/Not locked to this browser: sign out and in again to lock it/)).toBeInTheDocument();
   });
 
   it('signs out another device, and signs out everywhere else after asking', async () => {

@@ -84,6 +84,8 @@ export interface IssuedTokens {
   /** refresh_tokens.id of the newly issued token (rotation bookkeeping). */
   refreshTokenId: string;
   familyId: string;
+  /** the key the session is bound to (session-key.ts), or null */
+  keyThumbprint: string | null;
 }
 
 /** Where a session was opened, and how: what a sign-in says, and a rotation carries along. */
@@ -103,6 +105,8 @@ export interface SessionOptions {
   returnTo?: string | null;
   /** opened by the admin console's own sign-in; only such a session can use the console (admin/admin-gate.ts) */
   console?: boolean;
+  /** the key every request of this session must be signed with (session-key.ts); a rotation carries it */
+  keyThumbprint?: string | null;
 }
 
 /** When a session that began at `startedAt` ends at the latest, whatever its refreshes. */
@@ -169,12 +173,13 @@ export async function issueTokenPair(
   const lifetimeDays = shortLived ? UNREMEMBERED_TTL_DAYS : REFRESH_TOKEN_TTL_DAYS;
   const isConsole = opts.console === true;
   const expiresAt = new Date(Math.min(Date.now() + lifetimeDays * day, sessionEndsAt(startedAt, isConsole)));
+  const keyThumbprint = opts.keyThumbprint ?? null;
   const deviceHash = opts.deviceHash ?? (opts.deviceId ? sessionDeviceHash(config, user.id, opts.deviceId) : null);
   const inserted = await executor.query<{ id: string }>(
-    `INSERT INTO refresh_tokens (user_id, token_hash, family_id, device_name, expires_at, session_started_at, device_hash, short_lived, return_to, console)
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
+    `INSERT INTO refresh_tokens (user_id, token_hash, family_id, device_name, expires_at, session_started_at, device_hash, short_lived, return_to, console, key_thumbprint)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
      RETURNING id`,
-    [user.id, hashRefreshToken(raw), familyId, opts.deviceName ?? null, expiresAt, startedAt, deviceHash, shortLived, opts.returnTo ?? null, isConsole],
+    [user.id, hashRefreshToken(raw), familyId, opts.deviceName ?? null, expiresAt, startedAt, deviceHash, shortLived, opts.returnTo ?? null, isConsole, keyThumbprint],
   );
   // a sign-in (a new family; a rotation only carries one on) past MAX_SESSIONS ends the oldest
   if (!opts.familyId) await endOldestSessions(executor, user.id);
@@ -191,5 +196,6 @@ export async function issueTokenPair(
     accessExpiresInSeconds: ACCESS_TOKEN_TTL_SECONDS,
     refreshTokenId: (inserted.rows[0] as { id: string }).id,
     familyId,
+    keyThumbprint,
   };
 }

@@ -1,9 +1,10 @@
 /**
- * The admin API client: attaches the session's bearer token, renews it when it runs out, and throws `ApiError` with
- * the server's error envelope on a refusal.
+ * The admin API client: attaches the session's bearer token and a proof of the session's key (sessionKey.ts), renews
+ * the token when it runs out, and throws `ApiError` with the server's error envelope on a refusal.
  */
 import { isPlainPath } from '@kurda/shared';
 import { deviceId } from './deviceId';
+import { forgetSessionKey, setServerTime, signProof } from './sessionKey';
 
 /**
  * Where the API lives. The console is served from its own origin, so production calls must be absolute (a relative
@@ -22,34 +23,71 @@ export const API_BASE = readApiBase();
 
 const TOKEN_KEY = 'kurda_admin_token';
 const REFRESH_KEY = 'kurda_admin_refresh';
+/** The id of the key this session is bound to; absent for a session opened without one. */
+const SESSION_KEY = 'kurda_admin_key';
+
+interface Session {
+  token: string;
+  key: string | null;
+}
+
 // "Remember me" keeps the session in localStorage; without it, sessionStorage forgets it when the browser closes.
-const storedToken = (): string | null => localStorage.getItem(TOKEN_KEY) ?? sessionStorage.getItem(TOKEN_KEY);
-let token: string | null = storedToken();
+const stored = (name: string): string | null => localStorage.getItem(name) ?? sessionStorage.getItem(name);
+/** The token and its key, read together, since a sign-in in another tab replaces both. */
+function storedSession(): Session | null {
+  const token = stored(TOKEN_KEY);
+  return token === null ? null : { token, key: stored(SESSION_KEY) };
+}
+let session: Session | null = storedSession();
 
 /**
- * Keep the session: the access token every call carries, and the refresh token that renews it after its fifteen
- * minutes (`renewOnce`). Null forgets both here; `endSession` ends it on the server.
+ * Keep the session: the access token every call carries, the refresh token that renews it after its fifteen minutes
+ * (`renewOnce`), and the id of the key both are bound to. Null forgets all of them here; `endSession` ends the session
+ * on the server.
  */
-export function setToken(next: string | null, persist = true, refresh: string | null = null): void {
-  token = next;
-  for (const key of [TOKEN_KEY, REFRESH_KEY]) {
-    localStorage.removeItem(key);
-    sessionStorage.removeItem(key);
+export function setToken(next: string | null, persist = true, refresh: string | null = null, key: string | null = null): void {
+  if (session?.key && session.key !== key) forgetSessionKey(session.key);
+  session = next === null ? null : { token: next, key };
+  for (const name of [TOKEN_KEY, REFRESH_KEY, SESSION_KEY]) {
+    localStorage.removeItem(name);
+    sessionStorage.removeItem(name);
   }
-  if (!next) return;
+  if (next === null) return;
   const store = persist ? localStorage : sessionStorage;
   store.setItem(TOKEN_KEY, next);
   if (refresh) store.setItem(REFRESH_KEY, refresh);
+  if (key) store.setItem(SESSION_KEY, key);
 }
 export function getToken(): string | null {
-  return token;
+  return session?.token ?? null;
 }
 /**
  * The refresh token, read from storage each time: another tab may have renewed it, and presenting a replaced one looks
  * like theft and ends the session (auth/service.ts).
  */
 export function getRefreshToken(): string | null {
-  return localStorage.getItem(REFRESH_KEY) ?? sessionStorage.getItem(REFRESH_KEY);
+  return stored(REFRESH_KEY);
+}
+
+/** What a session whose key this browser no longer has is answered with, here: sent bare, its token would look stolen. */
+const keyLost = (): Response => Response.json({ code: 'SESSION_KEY_LOST', message: 'sign in again' }, { status: 401 });
+
+/**
+ * A call with the session's proof beside it. A refused proof (this device's clock is wrong, or the browser sent the
+ * request twice) comes back with the server's time, and the call is made once more with a new one.
+ */
+async function fetchProved(url: string, init: RequestInit & { headers: Record<string, string> }, key: string | null, accessToken?: string): Promise<Response> {
+  if (key === null) return fetch(url, init);
+  const go = async (): Promise<Response> => {
+    const proof = await signProof(key, init.method ?? 'GET', url, accessToken);
+    return proof ? fetch(url, { ...init, headers: { ...init.headers, dpop: proof } }) : keyLost();
+  };
+  const res = await go();
+  if (res.status !== 401) return res;
+  const refusal = (await res.clone().json().catch(() => null)) as { code?: unknown; details?: { now?: unknown } } | null;
+  if (refusal?.code !== 'SESSION_PROOF_REQUIRED' || typeof refusal.details?.now !== 'number') return res;
+  setServerTime(refusal.details.now);
+  return go();
 }
 
 let renewing: Promise<boolean> | null = null;
@@ -73,20 +111,24 @@ function withRenewLock(run: () => Promise<boolean>): Promise<boolean> {
 
 async function renew(expired: string): Promise<boolean> {
   // Renewed already, by another tab or by this one's last turn with the lock.
-  const stored = storedToken();
-  if (stored && stored !== expired) {
-    token = stored;
+  const current = storedSession();
+  if (current && current.token !== expired) {
+    session = current;
     return true;
   }
   const presented = getRefreshToken();
   if (!presented) return false;
   let res: Response;
   try {
-    res = await fetch(`${API_BASE}/auth/refresh`, {
-      method: 'POST',
-      headers: { 'content-type': 'application/json', 'x-device-id': deviceId() },
-      body: JSON.stringify({ refreshToken: presented }),
-    });
+    res = await fetchProved(
+      `${API_BASE}/auth/refresh`,
+      {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', 'x-device-id': deviceId() },
+        body: JSON.stringify({ refreshToken: presented }),
+      },
+      current?.key ?? null,
+    );
   } catch {
     return false;
   }
@@ -95,8 +137,8 @@ async function renew(expired: string): Promise<boolean> {
   if (typeof next?.accessToken !== 'string' || typeof next.refreshToken !== 'string') return false;
   // Signed out (or in again) while this was on its way: that stands.
   if (getRefreshToken() !== presented) return false;
-  // Renewed where the session already lives, so "Remember me" holds.
-  setToken(next.accessToken, localStorage.getItem(TOKEN_KEY) !== null, next.refreshToken);
+  // Renewed where the session already lives, so "Remember me" holds, and bound to the same key.
+  setToken(next.accessToken, localStorage.getItem(TOKEN_KEY) !== null, next.refreshToken, current?.key ?? null);
   return true;
 }
 
@@ -164,21 +206,26 @@ function sessionEnded(path: string): void {
 async function send(path: string, init: RequestInit = {}, background = false): Promise<Response> {
   // A path an id from the address turned into another endpoint's goes nowhere with this session.
   if (!isPlainPath(path)) throw new ApiError(404, 'NOT_FOUND', 'not found');
-  const go = (): Promise<Response> =>
-    fetch(`${API_BASE}${path}`, {
-      ...init,
-      headers: {
-        ...(init.headers as Record<string, string> | undefined),
-        'x-device-id': deviceId(),
-        ...(background ? { 'x-background': '1' } : {}),
-        ...(token ? { authorization: `Bearer ${token}` } : {}),
+  const go = (as: Session | null): Promise<Response> =>
+    fetchProved(
+      `${API_BASE}${path}`,
+      {
+        ...init,
+        headers: {
+          ...(init.headers as Record<string, string> | undefined),
+          'x-device-id': deviceId(),
+          ...(background ? { 'x-background': '1' } : {}),
+          ...(as ? { authorization: `Bearer ${as.token}` } : {}),
+        },
       },
-    });
-  const sentWith = token;
-  const res = await go();
+      as?.key ?? null,
+      as?.token,
+    );
+  const sentWith = session;
+  const res = await go(sentWith);
   if (res.status !== 401 || !sentWith || answers401Itself(path)) return res;
-  if (!(await renewOnce(sentWith))) return res;
-  return go();
+  if (!(await renewOnce(sentWith.token))) return res;
+  return go(session);
 }
 
 /** The wait a refusal asks for, in whole seconds, or null. The API's CORS exposes Retry-After, and it never sends a date. */
