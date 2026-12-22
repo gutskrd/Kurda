@@ -169,7 +169,6 @@ import { NotificationsScreen } from './src/notifications/NotificationsScreen';
 import { RealtimeProvider } from './src/realtime/RealtimeProvider';
 import { AccountWatch } from './src/reports/AccountWatch';
 import { InviteBanner } from './src/play/InviteBanner';
-import { GazeArea } from './src/characters/gaze';
 import { ArtOverridesLoader } from './src/art/ArtOverridesLoader';
 import { MaintenanceScreen } from './src/maintenance/MaintenanceScreen';
 import { onMaintenanceOver, useMaintenance } from './src/maintenance/maintenance';
@@ -1148,9 +1147,6 @@ function ThemedNavigation() {
   );
 }
 
-/** The whole window, for the gaze area round everything. */
-const rootStyle = { flex: 1 } as const;
-
 export default function App() {
   // Sounds follow the ring switch from launch; a lesson or a word's recording plays through it (recording/audioSession).
   useEffect(() => {
@@ -1162,8 +1158,6 @@ export default function App() {
     <SafeAreaProvider>
       {/* Keeps every screen clear of the camera on a phone that reports no top inset. */}
       <SafeAreaFloor>
-      {/* The characters' eyes follow a finger anywhere in the app; it only listens, taking no touches. */}
-      <GazeArea style={rootStyle}>
         <ThemeProvider>
           <I18nProvider>
             <AuthProvider>
@@ -1183,7 +1177,6 @@ export default function App() {
             </AuthProvider>
           </I18nProvider>
         </ThemeProvider>
-      </GazeArea>
       </SafeAreaFloor>
     </SafeAreaProvider>
     </LastResort>

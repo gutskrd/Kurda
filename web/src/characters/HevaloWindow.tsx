@@ -9,7 +9,7 @@ import './characters.css';
 /**
  * Hevalo putting his head and neck in over a window sill, as on the phone (shared `windowArt`). As the window appears
  * he rises over the sill on a spring with his shadow (stylesheet animations), or is simply there under Reduce Motion.
- * He blinks, glances, follows the pointer, reacts to `reaction` and says his reaction lines (characters/reactions.ts).
+ * He blinks, glances, reacts to `reaction` and says his reaction lines (characters/reactions.ts).
  * The window is drawn for light and dark and mirrored on a right-to-left page. Decorative, since the words beside him
  * say everything.
  */

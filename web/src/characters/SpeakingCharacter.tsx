@@ -20,7 +20,6 @@ import {
   eyesMiddle,
   glanceTarget,
   leanToward,
-  lookToward,
   partInDepth,
   pickAct,
   reactionAct,
@@ -60,8 +59,6 @@ export type { CharacterReaction } from '@kurda/shared';
 const IDLE_MS = 1200;
 /** How often the timer updates the eyes while nobody speaks, often enough never to miss a blink's closed frame. */
 const BLINK_TICK_MS = 60;
-/** How long the eyes keep looking where a finger left the screen (ms). */
-const LINGER_MS = 1500;
 
 /**
  * Each character's drawing is made once under this prefix and copied with the prefix swapped per instance, since
@@ -235,12 +232,12 @@ export interface SpeakingCharacterProps {
   cue?: { act: ActName; at: number } | null;
   /**
    * Asleep where there is nothing to do yet (shared `RESTING`): eyes shut, head dipped, slower breath and drifting
-   * "z"s, with no blinks, glances or pointer-following. A click still wakes it for its greeting.
+   * "z"s, with no blinks or glances. A click still wakes it for its greeting.
    */
   resting?: boolean;
   /**
    * Where it keeps looking, from -1 to 1 each way in its drawing's terms (shared `lookAcross`), at whoever it talks
-   * with; its head leans that way and it neither glances nor follows the pointer.
+   * with; its head leans that way and it does not glance about.
    */
   gaze?: CharacterPoint | null;
   /** Mirrored (shared `standTogether`), so a slightly turned face turns toward the others. */
@@ -272,9 +269,10 @@ export interface SpeakingCharacterProps {
  * step), asks shared `speakingFrame` for the face and flips attributes on a few groups, never re-rendering React. The
  * loop stops when paused for a moment, off screen, in a hidden tab or unmounted; blinks run on a timer meanwhile.
  *
- * Between words it breathes and drifts (a stylesheet animation while on screen), glances about, has its own habits
- * (shared `CHARACTER_HABITS`) and follows the pointer. Clicks and `reaction` play acts (shared `actFor`) as web
- * animations. Under Reduce Motion none of that moves, but the mouth still speaks and reactions still change the face.
+ * Between words it breathes and drifts (a stylesheet animation while on screen), glances about and has its own habits
+ * (shared `CHARACTER_HABITS`). Its eyes never follow the pointer or a finger. Clicks and `reaction` play acts (shared
+ * `actFor`) as web animations. Under Reduce Motion none of that moves, but the mouth still speaks and reactions still
+ * change the face.
  */
 export function SpeakingCharacter({
   speaker,
@@ -460,7 +458,6 @@ export function SpeakingCharacter({
     }
 
     // ---- Looking ----
-    let following = false;
     // Looking at nothing in particular means its steady gaze, if any.
     const look = (where: CharacterPoint | null): void => {
       if (!pupils.left || !pupils.right) return;
@@ -475,17 +472,6 @@ export function SpeakingCharacter({
       pupils.right.style.transform = `translate(${shift.right.x}px, ${shift.right.y}px)`;
     };
     look(null);
-    const middle = eyesMiddle(art);
-    const aim = (x: number, y: number): void => {
-      if (!awake()) return;
-      const r = host.getBoundingClientRect();
-      if (r.width === 0) return;
-      // Where the eyes are on the page, through the box the drawing fills (it keeps its shape, so the box is the frame).
-      const ex = r.left + ((middle.x - frame.x) / frame.w) * r.width;
-      const ey = r.top + ((middle.y - frame.y) / frame.h) * r.height;
-      following = true;
-      look(lookToward(x - ex, y - ey, Math.max(r.width, r.height) * 1.2));
-    };
     // ---- Moving: acts as web animations, the rest as a stylesheet animation ----
     const can = (g: Element | null): g is Element & { animate: Element['animate'] } => !!g && typeof (g as Element).animate === 'function';
     const groups = {
@@ -536,7 +522,7 @@ export function SpeakingCharacter({
         // Pupils or irises alike; one with a steady gaze keeps its eyes there.
         if (a.look && !steady) {
           look(a.look);
-          holds.push(window.setTimeout(() => (following ? undefined : look(null)), a.ms * 0.8));
+          holds.push(window.setTimeout(() => look(null), a.ms * 0.8));
         }
       }
       const hold = <T,>(spans: readonly (readonly [number, number, T])[] | undefined, set: (v: T | null) => void): void => {
@@ -551,40 +537,6 @@ export function SpeakingCharacter({
       hold(a.cheeks, (v) => (held.cheeks = v));
     };
     play.current = act;
-
-    let release = 0;
-    const onPointer = (e: PointerEvent): void => {
-      if (e.pointerType !== 'touch') aim(e.clientX, e.clientY);
-    };
-    const onTouch = (e: TouchEvent): void => {
-      const touch = e.touches[0];
-      if (!touch) return;
-      window.clearTimeout(release);
-      aim(touch.clientX, touch.clientY);
-    };
-    const onLift = (): void => {
-      window.clearTimeout(release);
-      release = window.setTimeout(() => {
-        following = false;
-        look(null);
-      }, LINGER_MS);
-    };
-    const onLeave = (): void => {
-      following = false;
-      look(null);
-    };
-    // It follows the pointer only when it has nothing of its own to look at.
-    const gazing = !!art.rig && !resting && !steady;
-    const listen = (on: boolean): void => {
-      if (!gazing) return;
-      const method = on ? 'addEventListener' : 'removeEventListener';
-      window[method]('pointermove', onPointer as EventListener, { passive: true } as AddEventListenerOptions);
-      window[method]('touchstart', onTouch as EventListener, { passive: true } as AddEventListenerOptions);
-      window[method]('touchmove', onTouch as EventListener, { passive: true } as AddEventListenerOptions);
-      window[method]('touchend', onLift, { passive: true } as AddEventListenerOptions);
-      window[method]('touchcancel', onLift, { passive: true } as AddEventListenerOptions);
-      document.documentElement[method]('pointerleave', onLeave);
-    };
 
     // ---- Habits ----
     let habits: number[] = [];
@@ -610,9 +562,9 @@ export function SpeakingCharacter({
       // The deer glances about, unless he has a steady gaze.
       if (art.rig && !steady) {
         every(HABITS.glance, () => {
-          if (following || busy()) return;
+          if (busy()) return;
           look(glanceTarget());
-          habits.push(window.setTimeout(() => (following ? undefined : look(null)), between(HABITS.glanceHold)));
+          habits.push(window.setTimeout(() => look(null), between(HABITS.glanceHold)));
         });
       }
       // Each character's own habits.
@@ -701,7 +653,6 @@ export function SpeakingCharacter({
         : null;
     watcher?.observe(host);
     document.addEventListener('visibilitychange', resume);
-    listen(true);
     resume();
 
     return () => {
@@ -709,8 +660,6 @@ export function SpeakingCharacter({
       stopBlinking();
       stopHabits();
       stopAct();
-      window.clearTimeout(release);
-      listen(false);
       unbind();
       watcher?.disconnect();
       document.removeEventListener('visibilitychange', resume);

@@ -31,7 +31,7 @@ export interface PeekSpeech {
  * shadow sliding down the page as he comes; under Reduce Motion he is simply there. While his screen is in front he
  * leans with the phone's tilt, his shadows swinging with him, and turns his head toward the side the phone swings back
  * on, as a head in the round would, facing us again as it swings back (usePeekMotion). He blinks, glances, looks where
- * told (`gaze`), follows a finger, cheers as he comes through, and reacts to `reaction`; `resting`, he dozes instead,
+ * told (`gaze`), cheers as he comes through, and reacts to `reaction`; `resting`, he dozes instead,
  * with no cheer, blinks or glances. `speech` and `text` make him say a line (auth/guide/speech.ts); `flip` mirrors the
  * whole picture. The tear is decorative for screen readers; he is named and answers taps as everywhere. `still` draws
  * him without life or taps, for a picture that only decorates; he still leans and turns with the phone.

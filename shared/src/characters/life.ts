@@ -711,14 +711,6 @@ export function glanceTarget(random: () => number = Math.random): CharacterPoint
 
 // ─────────────────────────────────────────────────────────────── looking at things
 
-/** Where to look, each way from -1 to 1, for something at `dx`, `dy` from the eyes (any unit): further the further away, at full stretch from about `far`. */
-export function lookToward(dx: number, dy: number, far: number): CharacterPoint {
-  const distance = Math.hypot(dx, dy);
-  if (!(distance > 0) || !(far > 0)) return { x: 0, y: 0 };
-  const stretch = Math.min(1, distance / far);
-  return { x: (dx / distance) * stretch, y: (dy / distance) * stretch };
-}
-
 /**
  * How far each pupil moves from where it is drawn, in drawing units, to look `look` (-1 to 1), with `focus` from 0 (as
  * drawn, turned in) to 1 (centred, looking).

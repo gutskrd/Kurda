@@ -16,7 +16,7 @@ import {
   type EyeState,
 } from './index.js';
 
-const NONE: CompanionLooks = { pointer: null, caret: null };
+const NONE: CompanionLooks = { caret: null };
 
 /** Frames every 16 ms from `from` for `ms`, as a browser would draw them. */
 function run(m: CompanionMotion, from: number, ms: number, looks: CompanionLooks = NONE, still = false): CompanionFrame[] {
@@ -362,7 +362,7 @@ describe('CompanionMotion', () => {
     for (const tone of ['playful', 'calm'] as const) {
       const m = settled(tone);
       m.set({ field: 'text' }, NOW);
-      const frames = run(m, NOW, 1500, { pointer: null, caret: { x: 1, y: 0 } });
+      const frames = run(m, NOW, 1500, { caret: { x: 1, y: 0 } });
       // his head is most of the way round while his ears are still well behind it
       const turned = frames.find((f) => f.look.x > 0.8)!;
       expect(turned.sway, tone).toBeLessThan(turned.look.x - 0.2);
@@ -414,7 +414,7 @@ describe('CompanionMotion', () => {
   it('watches the caret along a box being typed in, ears up, leaning after it', () => {
     const m = settled();
     m.set({ field: 'text' }, NOW);
-    const f = last(run(m, NOW, 800, { pointer: null, caret: { x: -0.8, y: 0.5 } }));
+    const f = last(run(m, NOW, 800, { caret: { x: -0.8, y: 0.5 } }));
     expect(f.look.x).toBeCloseTo(-0.8, 2);
     expect(f.look.y).toBeCloseTo(0.5, 2);
     expect(f.focus).toBeCloseTo(1, 2);

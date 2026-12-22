@@ -26,7 +26,6 @@ import {
   glanceTarget,
   keySteps,
   leanToward,
-  lookToward,
   pickAct,
   reactionAct,
   speakingFrame,
@@ -51,7 +50,6 @@ import { useI18n } from '../i18n/I18nContext';
 import { Rise } from '../theme/MotionParts';
 import { useTheme } from '../theme/ThemeProvider';
 import { radii } from '../theme/tokens';
-import { useGaze } from './gaze';
 import { useDrawingIds } from './drawingIds';
 import type { Turn } from './headTurnMotion';
 import { characterLayers, irisesMoved, type CharacterCrop, type Share } from './layers';
@@ -82,7 +80,7 @@ export interface SpeakingCharacterProps {
   flip?: boolean;
   /**
    * A steady look, each axis from -1 to 1 in the drawing's terms (shared `lookAcross`), at its conversation
-   * partner: the eyes stay on them, with no glances or finger-following, and the head leans slightly their way.
+   * partner: the eyes stay on them, with no glances, and the head leans slightly their way.
    */
   gaze?: CharacterPoint | null;
   /** Listening, not speaking: the mouth never moves with what plays; it still breathes, blinks and reacts. */
@@ -130,9 +128,6 @@ const TILE_ROOM = 0.12;
 /** How long a look takes to reach what it looks at, and to come back. */
 const LOOK_MS = { to: 140, back: 420, glance: 260 } as const;
 
-/** A finger's position is compared with the character's at most this often (ms); a drag in between reuses the last. */
-const REMEASURE_MS = 300;
-
 const ease = Easing.inOut(Easing.quad);
 
 /** The shadow under a standing figure: dark in the middle, gone at the edge. */
@@ -154,9 +149,8 @@ const degrees = (value: Animated.AnimatedInterpolation<number> | Animated.Value 
 /**
  * Hevalo, Hamo or Xezo saying the screen's recording, and idling between words. It follows the screen's own
  * player, reading the position every frame and computing mouth and nod with `speakingFrame`, as the web does.
- * Between words it breathes, blinks, glances and plays its habits (shared `HABITS`, `CHARACTER_HABITS`); its eyes
- * follow a finger (`GazeArea`) unless `gaze` fixes them on a partner. Taps, `reaction` and `quiet` are described
- * on the props.
+ * Between words it breathes, blinks, glances and plays its habits (shared `HABITS`, `CHARACTER_HABITS`). Its
+ * eyes never follow a finger; `gaze` fixes them on a partner. Taps, `reaction` and `quiet` are described on the props.
  *
  * Movement is native-driver transforms over stacked SVG layers (body, then head parts), so only the eyes, brows,
  * cheeks and mouth redraw when their shape changes. Under Reduce Motion only the mouth, blinks and faces change.
@@ -185,7 +179,6 @@ export function SpeakingCharacter({
   const { colors } = useTheme();
   const { t, locale } = useI18n();
   const reduce = useReducedMotion();
-  const finger = useGaze();
   const idPrefix = useDrawingIds('sc');
   const layers = useMemo(() => characterLayers(speaker, crop, idPrefix), [speaker, crop, idPrefix]);
   const art = characterArt(speaker);
@@ -314,7 +307,6 @@ export function SpeakingCharacter({
   );
   // Where the eyes come back to: whoever it has been told to look at, or straight ahead.
   const lookBack = useCallback((ms: number) => (steady ? look(gazeX, gazeY, 1, ms, true) : look(0, 0, 0, ms)), [look, steady, gazeX, gazeY]);
-  const following = useRef(false);
 
   // ---- Acts ----
   /** The movement under way, for habits to wait on; done before the face it holds, so holds are kept apart. */
@@ -374,7 +366,7 @@ export function SpeakingCharacter({
         if (rig) {
           const { x, y } = act.look;
           look(x, y, 1, LOOK_MS.glance);
-          holds.push(later(act.ms * 0.8, () => (following.current ? undefined : lookBack(LOOK_MS.back))));
+          holds.push(later(act.ms * 0.8, () => lookBack(LOOK_MS.back)));
         } else if (!steady) {
           // A person's irises are drawn where they look; back to the middle before the act ends.
           const where = act.look;
@@ -466,7 +458,6 @@ export function SpeakingCharacter({
     // And back to centre when there is nobody to look at.
     if (!rig || (!steady && !steadied.current)) return;
     steadied.current = steady;
-    following.current = false;
     lookBack(reduce ? 0 : LOOK_MS.to);
   }, [rig, steady, lookBack, reduce]);
 
@@ -516,10 +507,10 @@ export function SpeakingCharacter({
     if (rig && !reduce && !steady) {
       // Told where to look, it keeps its eyes there.
       every(HABITS.glance, () => {
-        if (following.current || acting.current) return;
+        if (acting.current) return;
         const target = glanceTarget();
         look(target.x, target.y, 1, LOOK_MS.glance);
-        later(between(HABITS.glanceHold), () => (following.current ? undefined : look(0, 0, 0, LOOK_MS.back)));
+        later(between(HABITS.glanceHold), () => look(0, 0, 0, LOOK_MS.back));
       });
     }
     if (!reduce) {
@@ -530,41 +521,6 @@ export function SpeakingCharacter({
       setBlink('open');
     };
   }, [awake, rig, reduce, look, resting, steady, speaker]);
-
-  // ---- Following a finger, when it has not been told where to look ----
-  const root = useRef<View>(null);
-  const placed = useRef<{ x: number; y: number; w: number; h: number; at: number } | null>(null);
-  useEffect(() => {
-    if (!finger || steady || !rig || reduce || resting) return;
-    const aim = (point: { x: number; y: number }): void => {
-      const box = placed.current;
-      if (!box || box.w === 0) return;
-      // In a tile the drawing stands on the foot, centred, `room` smaller than the box measured.
-      const inner = 1 - room;
-      const eyeX = box.x + box.w * (room / 2 + (flip ? 1 - layers.eyesAt.x : layers.eyesAt.x) * inner);
-      const eyeY = box.y + box.h * (room + layers.eyesAt.y * inner);
-      // Measured on the screen; `look` turns it round for a character drawn facing the other way.
-      const where = lookToward(point.x - eyeX, point.y - eyeY, Math.max(box.w, box.h) * 1.2);
-      following.current = true;
-      look(where.x, where.y, 1, LOOK_MS.to);
-    };
-    return finger.subscribe((point) => {
-      if (!point) {
-        following.current = false;
-        look(0, 0, 0, LOOK_MS.back);
-        return;
-      }
-      const now = Date.now();
-      if (placed.current && now - placed.current.at < REMEASURE_MS) {
-        aim(point);
-        return;
-      }
-      root.current?.measureInWindow((x, y, w, h) => {
-        placed.current = { x, y, w, h, at: Date.now() };
-        aim(point);
-      });
-    });
-  }, [finger, steady, rig, reduce, flip, layers, look, room, resting]);
 
   // Taps close together form one run: a greeting, then a giggle, then a start and a laugh with a light haptic.
   const taps = useRef({ count: 0, at: 0 });
@@ -786,13 +742,7 @@ export function SpeakingCharacter({
   ) : null;
   return (
     <Rise delay={reduce ? null : 0} style={[{ width: boxWidth, height: boxHeight }, style]}>
-      <View
-        ref={root}
-        style={styles.fill}
-        onLayout={() => {
-          placed.current = null;
-        }}
-      >
+      <View style={styles.fill}>
         {onPress ? (
           // A run of taps keeps its own feel (`greet`), so the giggle between the knock and the start stays still.
           <Pressable onPress={greet} haptic={false} accessibilityRole="image" accessibilityLabel={label} style={styles.fill}>

@@ -18,8 +18,8 @@ import type { CharacterPoint, EyeState } from './types.js';
 
 /**
  * The companion in a browser page, for the website and the admin console: draws him into an element, watches the forms in
- * another (focus, caret, keys, a shown password) and, unless told not to, the pointer, and plays `CompanionMotion`. Frames are drawn only while
- * something moves; otherwise it sleeps until the next blink or glance, and not at all while he is off screen or the tab is
+ * another (focus, caret, keys, a shown password) and plays `CompanionMotion`. His eyes follow the caret, never the pointer
+ * or a finger. Frames are drawn only while something moves; otherwise it sleeps until the next blink or glance, and not at all while he is off screen or the tab is
  * hidden. Each frame writes only what changed, and the breath is a stylesheet animation, so it needs no redraw. Under
  * reduced motion every part goes straight to its target.
  *
@@ -63,9 +63,6 @@ const PARTS: Record<keyof CompanionTransforms, string> = {
 
 /** The parts redrawn as outlines (path data); the rest move by transform. */
 const OUTLINES: ReadonlySet<keyof CompanionTransforms> = new Set(COMPANION_OUTLINES);
-
-/** How long his eyes stay where a finger left the screen (ms). */
-const LINGER_MS = 1500;
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -116,8 +113,6 @@ export interface CompanionPlayerOptions {
   prefix: string;
   /** he comes up only as far as his head and neck, forelegs out of sight, until let out (`keepLow(false)`) */
   low?: boolean;
-  /** whether his eyes follow the mouse and a touching finger; off, he looks only at the boxes he watches */
-  followPointer?: boolean;
 }
 
 export class CompanionPlayer {
@@ -134,8 +129,6 @@ export class CompanionPlayer {
   private input: HTMLInputElement | null = null;
   /** whether the address in the box being typed in looks whole */
   private whole = false;
-  private pointer: CharacterPoint | null = null;
-  private linger = 0;
   private frame = 0;
   private timer = 0;
   private onScreen = true;
@@ -145,7 +138,7 @@ export class CompanionPlayer {
 
   constructor(
     private readonly host: HTMLElement,
-    { tone, prefix, low = false, followPointer = true }: CompanionPlayerOptions,
+    { tone, prefix, low = false }: CompanionPlayerOptions,
   ) {
     this.prefix = prefix;
     host.innerHTML = companionSvg({ prefix }) + (tone === 'playful' ? '<span class="cp-say" hidden></span>' : '');
@@ -168,30 +161,6 @@ export class CompanionPlayer {
     };
     reduce?.addEventListener?.('change', onReduce);
     this.cleanups.push(() => reduce?.removeEventListener?.('change', onReduce));
-
-    const onPointer = (e: PointerEvent): void => {
-      window.clearTimeout(this.linger);
-      this.pointer = { x: e.clientX, y: e.clientY };
-      // A finger is there only while it touches: his eyes stay a moment, then look about again.
-      if (e.type === 'pointerup' && e.pointerType === 'touch') this.linger = window.setTimeout(() => (this.pointer = null), LINGER_MS);
-      this.wake();
-    };
-    const onLeave = (e: PointerEvent): void => {
-      if (e.relatedTarget === null) this.pointer = null;
-    };
-    if (followPointer) {
-      window.addEventListener('pointermove', onPointer, { passive: true });
-      window.addEventListener('pointerdown', onPointer, { passive: true });
-      window.addEventListener('pointerup', onPointer, { passive: true });
-      document.addEventListener('pointerout', onLeave, { passive: true });
-      this.cleanups.push(() => {
-        window.removeEventListener('pointermove', onPointer);
-        window.removeEventListener('pointerdown', onPointer);
-        window.removeEventListener('pointerup', onPointer);
-        document.removeEventListener('pointerout', onLeave);
-        window.clearTimeout(this.linger);
-      });
-    }
 
     // A tap on him is a hello.
     const onTap = (): void => {
@@ -311,12 +280,9 @@ export class CompanionPlayer {
 
   private looks(): CompanionLooks {
     const box = this.svg?.getBoundingClientRect();
-    if (!box || !(box.width > 0)) return { pointer: null, caret: null };
+    if (!box || !(box.width > 0)) return { caret: null };
     const caret = this.input && document.activeElement === this.input ? companionCaret(this.input) : null;
-    return {
-      pointer: this.pointer ? companionLook(box, this.pointer.x, this.pointer.y) : null,
-      caret: caret ? companionLook(box, caret.x, caret.y) : null,
-    };
+    return { caret: caret ? companionLook(box, caret.x, caret.y) : null };
   }
 
   /** Writes what changed since the last frame. */
