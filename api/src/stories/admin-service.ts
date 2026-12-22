@@ -67,7 +67,6 @@ import { PG_FOREIGN_KEY_VIOLATION, PG_UNIQUE_VIOLATION, pgCode, saveParam, saveS
 
 export {
   ADMIN_LIST_MAX,
-  STORY_EDITOR_ROLES,
   type ActionContext,
   type AdminStory,
   type AdminStoryFilter,

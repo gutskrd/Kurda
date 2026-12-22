@@ -3,7 +3,7 @@ import { zodRoutes } from '../plugins/zod-provider.js';
 import { z } from 'zod';
 import { lowerUuid } from '../http/ids.js';
 import { AppError } from '../plugins/errors.js';
-import { requireAuth, requireRoles } from '../plugins/auth.js';
+import { requireAuth } from '../plugins/auth.js';
 import { classifyRhyme, normalizeWord, rhymePattern, type Dialect, type RhymeQuality } from '../game/rhyme.js';
 import { applyRulings, rhymeGroupSizes } from '../game/rhyme-groups.js';
 
@@ -14,6 +14,7 @@ import { applyRulings, rhymeGroupSizes } from '../game/rhyme-groups.js';
 const RHYME_LIST_LIMIT = 200;
 import { DIFFICULTY_LENGTHS, type Difficulty } from '../game/wordle-daily.js';
 import { dictionaryKey, letterCount } from '@kurda/shared';
+import { requirePermission } from './permissions.js';
 
 /**
  * Admin management of the shared game word pool (`dict_entries`). One dictionary drives every word game: Peyvok picks
@@ -86,7 +87,7 @@ interface WordRow {
 export function registerGameContentRoutes(server: FastifyInstance): void {
   const app = zodRoutes(server);
   // content_editor curates game content; admin/superadmin keep full access
-  const canEdit = [requireAuth, requireRoles('admin', 'superadmin', 'content_editor')];
+  const canEdit = [requireAuth, requirePermission('words.edit')];
 
   /**
    * Browse the word pool: search, filter by letter length, paginated, all in SQL. `letter_count` is stored

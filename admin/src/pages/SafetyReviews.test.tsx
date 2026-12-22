@@ -8,7 +8,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { screen, waitFor, within } from '@testing-library/dom';
 import userEvent from '@testing-library/user-event';
-import type { ReviewConversationPage, ReviewOpened, SafetyReview } from '@kurda/shared';
+import { rolePreset, PERMISSION_KEYS, type ReviewConversationPage, type ReviewOpened, type SafetyReview } from '@kurda/shared';
 import { setToken } from '../api';
 import { parseRoute } from '../navigation';
 import { SessionProvider, type AdminSession } from '../session';
@@ -25,8 +25,8 @@ const THREAD_ID = '9e2f0000-0000-4000-8000-0000000000a1';
 const FRIEND_ID = '9e2f0000-0000-4000-8000-0000000000b1';
 const MOD_ID = '9e2f0000-0000-4000-8000-0000000000c1';
 
-const OWNER: AdminSession = { roles: ['superadmin'], staffRoles: ['superadmin'], capabilities: ['moderation.act', 'users.view'], needsEnrollment: false, needsVerification: false };
-const MODERATOR: AdminSession = { roles: ['moderator'], staffRoles: ['moderator'], capabilities: ['moderation.act', 'users.view'], needsEnrollment: false, needsVerification: false };
+const OWNER: AdminSession = { roles: ['superadmin'], staffRoles: ['superadmin'], permissions: [...PERMISSION_KEYS], owner: true, needsEnrollment: false, needsVerification: false };
+const MODERATOR: AdminSession = { roles: ['moderator'], staffRoles: ['moderator'], permissions: rolePreset('moderator'), needsEnrollment: false, needsVerification: false };
 const NOTE = 'A report says an adult asks a teen in letters to meet in secret.';
 
 function review(over: Partial<SafetyReview> = {}): SafetyReview {
@@ -105,8 +105,15 @@ describe('opening a safety review', () => {
     on('GET', '/admin/me', json({ userId: ME_ID })),
     on(
       'GET',
-      '/admin/users?filter=staff&limit=100',
-      json({ users: [{ id: ME_ID, username: 'rojda', roles: ['superadmin'] }, { id: MOD_ID, username: 'rojin', roles: ['moderator'] }, { id: 'sup', username: 'azad', roles: ['support'] }] }),
+      '/admin/team',
+      json({
+        members: [
+          { id: ME_ID, username: 'rojda', roles: ['superadmin'], permissions: [...PERMISSION_KEYS], banned: false },
+          { id: MOD_ID, username: 'rojin', roles: ['moderator'], permissions: rolePreset('moderator'), banned: false },
+          { id: 'sup', username: 'azad', roles: ['support'], permissions: rolePreset('support'), banned: false },
+          { id: 'mod2', username: 'dilan', roles: ['moderator'], permissions: ['users.view', 'feedback.read'], banned: false },
+        ],
+      }),
     ),
     on('GET', '/admin/users?q=baran&limit=25', json({ users: [{ id: 'u-x', username: 'baran2' }, { id: SUBJECT_ID, username: 'baran', kind: 'person' }] })),
     on('POST', `/admin/users/${SUBJECT_ID}/safety-reviews`, json({ review: review({ reviewer: { id: MOD_ID, username: 'rojin' }, yours: false }) }, 201)),
@@ -177,7 +184,7 @@ describe('opening a safety review', () => {
     // ending is for its reader, or a superadmin
     expect(within(table).getAllByRole('button', { name: 'End now' })).toHaveLength(1);
     expect(screen.queryByRole('button', { name: 'Open the review…' })).not.toBeInTheDocument();
-    expect(screen.getByText(/Only a superadmin can open a safety review/)).toBeInTheDocument();
+    expect(screen.getByText(/Only the owner can open a safety review/)).toBeInTheDocument();
   });
 });
 

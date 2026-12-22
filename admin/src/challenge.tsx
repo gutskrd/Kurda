@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { scriptUrl } from './trusted-types';
 
 /**
  * The human check the server asks a sign-in for after a few misses (api/src/auth/service.ts), and always for a reset
@@ -53,7 +54,7 @@ export function loadChallenge(): Promise<ChallengeWidget | null> {
       resolve(widget);
     };
     const timer = window.setTimeout(() => done(null), LOAD_MS);
-    script.src = CHALLENGE_SCRIPT;
+    script.src = scriptUrl(CHALLENGE_SCRIPT);
     script.async = true;
     script.onload = () => done(window.turnstile ?? null);
     script.onerror = () => done(null);

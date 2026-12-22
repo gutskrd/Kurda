@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import userEvent from '@testing-library/user-event';
 import { screen, waitFor, within } from '@testing-library/dom';
-import { LETTER_CLIPS, WORD_SET_CLIPS, type ModerationSummary } from '@kurda/shared';
+import { rolePreset, PERMISSION_KEYS, LETTER_CLIPS, WORD_SET_CLIPS, type ModerationSummary } from '@kurda/shared';
 import type { Listing } from '../lessonAudio';
 import { AuthProvider } from '../auth';
 import { SessionProvider, type AdminSession } from '../session';
@@ -13,7 +13,7 @@ import { Dashboard } from './Dashboard';
 const EDITOR: AdminSession = {
   roles: ['content_editor'],
   staffRoles: ['content_editor'],
-  capabilities: ['content.edit', 'content.publish', 'events.manage'],
+  permissions: rolePreset('content_editor'),
   needsEnrollment: false,
   needsVerification: false,
 };
@@ -98,7 +98,7 @@ describe('the dashboard', () => {
 });
 
 describe('the dashboard’s leagues', () => {
-  const ADMIN: AdminSession = { roles: [], staffRoles: ['admin'], capabilities: ['moderation.act'], needsEnrollment: false, needsVerification: false };
+  const ADMIN: AdminSession = { roles: [], staffRoles: ['admin'], permissions: rolePreset('admin'), needsEnrollment: false, needsVerification: false };
   const run = (over: object) => ({ kind: 'settle', weekKey: '2026-10-12', startedAt: new Date().toISOString(), finishedAt: new Date().toISOString(), attempts: 1, lastError: null, result: {}, ...over });
 
   it('says whether this week’s settle and merge went through, and asks nothing about rating pairs', async () => {
@@ -125,7 +125,7 @@ describe('the dashboard’s leagues', () => {
 });
 
 describe('the dashboard’s security line', () => {
-  const OWNER: AdminSession = { roles: ['superadmin'], staffRoles: ['superadmin'], capabilities: [], needsEnrollment: false, needsVerification: false };
+  const OWNER: AdminSession = { roles: ['superadmin'], staffRoles: ['superadmin'], permissions: [...PERMISSION_KEYS], owner: true, needsEnrollment: false, needsVerification: false };
 
   it('puts what the security log wants looked at first, for a superadmin', async () => {
     fakeApi(
@@ -151,7 +151,7 @@ describe('the dashboard’s security line', () => {
 const MODERATOR: AdminSession = {
   roles: ['moderator'],
   staffRoles: ['moderator'],
-  capabilities: ['users.view', 'moderation.act'],
+  permissions: rolePreset('moderator'),
   needsEnrollment: false,
   needsVerification: false,
 };

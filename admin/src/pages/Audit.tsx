@@ -1,6 +1,7 @@
 import { useEffect, useEffectEvent, useState } from 'react';
 import { api } from '../api';
 import { Badge, Button, Checkbox, Drawer, FieldRow, FormActions, PageHeader, Section, Table, TextInput, Time, UserLink, errorLine, useToast, type Column } from '../ui';
+import { AuditCheck } from './AuditCheck';
 
 interface AuditRow {
   id: string;
@@ -13,6 +14,10 @@ interface AuditRow {
   after: unknown;
   reason: string | null;
   requestId: string | null;
+  sessionId: string | null;
+  network: string | null;
+  country: string | null;
+  device: string | null;
   createdAt: string;
 }
 
@@ -47,18 +52,29 @@ const SUGGESTIONS = [
   'case.read_messages',
 ];
 
-/** What the trail's named actions (`safety_review.grant`, not a method and route) were, in words. */
+/** What some of the trail's named actions (`safety_review.grant`, not a method and route) were, in words. */
 const NAMED_ACTIONS: Readonly<Record<string, { verb: string; where: string }>> = {
   'safety_review.grant': { verb: 'Opened a safety review', where: 'letters and private chats' },
   'safety_review.end': { verb: 'Ended a safety review', where: 'letters and private chats' },
   'safety_review.list': { verb: 'Listed the conversations', where: 'safety review' },
   'safety_review.read': { verb: 'Read a conversation', where: 'safety review' },
   'case.read_messages': { verb: 'Read the letter or message', where: 'moderation › cases' },
+  'admin.bootstrap_grant': { verb: 'Made an owner', where: 'server settings' },
+  'story.translation': { verb: 'Translate', where: 'story' },
+  'game_content.translation': { verb: 'Translate', where: 'game content' },
 };
+
+/** `story.category.create` → "Create · story › category". */
+function describeNamed(action: string): { verb: string; where: string } {
+  const parts = action.replace(/_/g, ' ').split('.');
+  const last = parts.pop()!;
+  return { verb: last === 'set' ? 'Change' : last.charAt(0).toUpperCase() + last.slice(1), where: parts.join(' › ') };
+}
 
 /** "POST /admin/users/:id/ban" → "Ban · users" — the verb a person would use, then where. */
 export function describeAction(action: string): { verb: string; where: string } {
   if (Object.hasOwn(NAMED_ACTIONS, action)) return NAMED_ACTIONS[action]!;
+  if (!action.includes(' ')) return describeNamed(action);
   const [method = '', path = ''] = action.split(' ');
   const parts = path.split('/').filter((p) => p && p !== 'admin' && !p.startsWith(':'));
   const last = parts[parts.length - 1] ?? '';
@@ -79,7 +95,7 @@ export function describeAction(action: string): { verb: string; where: string } 
 
 /**
  * The audit log, for a superadmin: every change an admin made, append-only. It searches when asked, not per keystroke,
- * names people, pages back, and can hide sign-ins and dry runs.
+ * names people, pages back, and can hide sign-ins and dry runs. AuditCheck.tsx says whether the trail is still whole.
  */
 export function Audit(): React.JSX.Element {
   const toast = useToast();
@@ -171,6 +187,7 @@ export function Audit(): React.JSX.Element {
           </>
         }
       />
+      <AuditCheck />
       <Section>
         <form
           className="form"
@@ -237,6 +254,9 @@ export function Audit(): React.JSX.Element {
                 ['Action', <code key="a">{looking.action}</code>],
                 ['On', looking.targetId ? `${looking.targetType ?? ''} ${looking.targetId}`.trim() : '—'],
                 ['Reason', looking.reason ?? '—'],
+                ['From', [looking.device, looking.country].filter(Boolean).join(' · ') || '—'],
+                ['Network', looking.network ? <code key="n">{looking.network.slice(0, 8)}</code> : '—'],
+                ['Session', looking.sessionId ? <code key="s">{looking.sessionId.slice(0, 8)}</code> : '—'],
                 ['Request', <code key="r">{looking.requestId ?? '—'}</code>],
               ] as const
             ).map(([term, value]) => (

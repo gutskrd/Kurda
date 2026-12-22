@@ -6,7 +6,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { screen, waitFor, within } from '@testing-library/dom';
 import userEvent from '@testing-library/user-event';
-import { BADGES } from '@kurda/shared';
+import { rolePreset, PERMISSION_KEYS, BADGES } from '@kurda/shared';
 import { setToken } from '../api';
 import { AuthProvider } from '../auth';
 import { SessionProvider, type AdminSession } from '../session';
@@ -17,8 +17,8 @@ import type { BadgeCatalogue, UserBadges } from '../progress';
 import type { UserDetail } from './UserPage';
 import { Users } from './Users';
 
-const ADMIN: AdminSession = { roles: ['superadmin'], staffRoles: ['admin', 'superadmin'], capabilities: ['users.view', 'moderation.act'], needsEnrollment: false, needsVerification: false };
-const MODERATOR: AdminSession = { roles: ['moderator'], staffRoles: ['moderator'], capabilities: ['users.view', 'users.moderate', 'moderation.act'], needsEnrollment: false, needsVerification: false };
+const ADMIN: AdminSession = { roles: ['superadmin'], staffRoles: ['admin', 'superadmin'], permissions: [...PERMISSION_KEYS], owner: true, needsEnrollment: false, needsVerification: false };
+const MODERATOR: AdminSession = { roles: ['moderator'], staffRoles: ['moderator'], permissions: rolePreset('moderator'), needsEnrollment: false, needsVerification: false };
 const ADMIN_ID = '44444444-4444-4444-8444-444444444444';
 const posts = (calls: Call[], path: string): Call[] => calls.filter((c) => c.method === 'POST' && c.path === path);
 

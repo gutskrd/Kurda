@@ -44,6 +44,7 @@ import { Leagues } from './pages/Leagues';
 import { Badges } from './pages/Badges';
 import { Email } from './pages/Email';
 import { GameContent } from './pages/GameContent';
+import { Team } from './pages/Team';
 
 /** Each page by its key (navigation.ts has its guard); a page gets the route for the address below it (#/users/<id>). */
 const PAGES: Record<string, (route: Route) => ReactNode> = {
@@ -52,6 +53,7 @@ const PAGES: Record<string, (route: Route) => ReactNode> = {
   audio: () => <AudioStudio />,
   record: (route) => <RecordByPerson voice={route.rest[0] ?? null} />,
   users: () => <Users />,
+  team: (route) => <Team route={route} />,
   email: () => <Email />,
   moderation: () => <Moderation />,
   'picture-checks': () => <PictureChecks />,
@@ -113,7 +115,7 @@ export default function Console({ onSignOut }: { onSignOut: () => void }): React
   } else if (!mayOpenPage(route.page, session)) {
     content = (
       <EmptyState title="Your role can’t open this page" icon="lock" action={<a href={`#/${landing}`}>Go to the start page</a>}>
-        Your account is signed in, but this page is for other roles. Roles are given on the server, by whoever runs Hevalo.
+        Your account is signed in, but your access doesn’t include this page. The owner decides what each member of the team may do.
       </EmptyState>
     );
   } else {

@@ -271,7 +271,7 @@ describe('the list', () => {
     fakeApi(on('GET', /^\/admin\/stories/, failure(403, 'FORBIDDEN', 'forbidden')));
     const c = await open('#/stories');
     expect(text(c)).toContain('Your role can’t open this');
-    expect(text(c)).toContain('its role doesn’t include writing stories');
+    expect(text(c)).toContain('your access doesn’t include writing stories');
     expect(text(c)).not.toContain('No stories yet');
   });
 

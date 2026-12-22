@@ -18,10 +18,11 @@ import type { FastifyInstance } from 'fastify';
 import { zodRoutes } from '../plugins/zod-provider.js';
 import { z } from 'zod';
 import { normalizeCertificateCode } from '@kurda/shared';
-import { requireAccount, requireRoles } from '../plugins/auth.js';
+import { requireAccount } from '../plugins/auth.js';
 import { AppError } from '../plugins/errors.js';
 import { renderCertificatePdf } from './pdf.js';
 import { CertificateService, type CertificateView } from './service.js';
+import { requirePermission } from '../admin/permissions.js';
 
 const changeBody = z.object({ name: z.string().max(200).optional(), locale: z.string().max(8).optional() });
 const codeParams = z.object({ code: z.string().min(1).max(40) });
@@ -100,7 +101,7 @@ export function registerCertificateRoutes(server: FastifyInstance, options: { or
     },
   );
 
-  const staff = requireRoles('admin', 'superadmin');
+  const staff = requirePermission('certificates.manage');
 
   app.get('/admin/certificates/:code', { schema: { params: codeParams }, preHandler: staff }, async (req) => {
     const found = await certificates.lookup(codeOf(req.params.code));

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useAuth } from '../auth';
-import { GO_KEYS, ROLE_NAME, TAB_LABEL, activeEntry, entryHref, isDetailRoute, phoneTabs, visibleNav, type NavEntry, type Route } from '../navigation';
+import { GO_KEYS, ROLE_NAME, TAB_LABEL, activeEntry, entryHref, holds, isDetailRoute, phoneTabs, visibleNav, type NavEntry, type Route } from '../navigation';
 import { go } from '../nav';
 import { useSession } from '../session';
 import { setThemeChoice, useConsoleTheme } from '../theme';
@@ -36,7 +36,7 @@ export function Shell({ route, children, onSignOut }: { route: Route; children: 
   const tabs = useMemo(() => phoneTabs(entries), [entries]);
   const [layer, setLayer] = useState<Layer>('none');
   const close = useCallback(() => setLayer('none'), []);
-  const counts = useNavCounts(session.capabilities.includes('moderation.act'));
+  const counts = useNavCounts(holds(session, 'moderation.act'));
   const routeKey = `${route.page}/${route.rest.join('/')}`;
   const trail = useTrail(routeKey);
   const titleInBar = useTitleInBar(routeKey);

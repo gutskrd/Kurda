@@ -56,7 +56,7 @@ const creationOptions = {
   excludeCredentials: [],
 };
 const me: Route = on('GET', '/me', json({ user: { id: 'me', username: 'rojda', roles: ['admin'] } }));
-const base = { roles: ['admin'], staffRoles: [], capabilities: [], recoveryCodesLeft: 10 };
+const base = { roles: ['admin'], staffRoles: [], permissions: [], recoveryCodesLeft: 10 };
 
 /** The sign-in with the console as a stand-in; `state` is what /admin/session answers now. */
 function show(signedIn: boolean, state: () => Record<string, unknown>, ...routes: Route[]): { calls: Call[] } {
@@ -125,7 +125,7 @@ describe('the passkey as the second step', () => {
       on('POST', '/admin/2fa/passkey/options', json(requestOptions)),
       on('POST', '/admin/2fa/passkey', () => {
         passed = true;
-        return json({ ok: true, capabilities: [] });
+        return json({ ok: true });
       }),
     );
     expect(await screen.findByRole('heading', { name: 'Confirm it’s you' })).toBeInTheDocument();
@@ -143,7 +143,7 @@ describe('the passkey as the second step', () => {
       on('POST', '/admin/2fa/recovery', (call) => {
         if ((call.body as { code: string }).code !== 'ABCD-EFGH-JKMN-PQRS') return failure(401, 'INVALID_CODE', 'invalid code');
         recovered = true;
-        return json({ ok: true, left: 9, capabilities: [] });
+        return json({ ok: true, left: 9 });
       }),
     );
     await userEvent.click(await screen.findByRole('button', { name: 'Lost your passkey? Use a recovery code' }));

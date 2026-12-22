@@ -5,6 +5,7 @@
  * what each action sends.
  */
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { PERMISSION_KEYS, rolePreset } from '@kurda/shared';
 import { screen, waitFor, within } from '@testing-library/dom';
 import userEvent from '@testing-library/user-event';
 import { setToken } from '../api';
@@ -20,9 +21,9 @@ const HOUR = 3_600_000;
 const ago = (h: number): string => new Date(Date.now() - h * HOUR).toISOString();
 const ahead = (h: number): string => new Date(Date.now() + h * HOUR).toISOString();
 
-const MODERATOR: AdminSession = { roles: ['moderator'], staffRoles: ['moderator'], capabilities: ['users.view', 'users.moderate', 'moderation.act'], needsEnrollment: false, needsVerification: false };
-const OWNER: AdminSession = { ...MODERATOR, roles: ['superadmin'], staffRoles: ['superadmin'] };
-const SUPPORT: AdminSession = { roles: ['support'], staffRoles: ['support'], capabilities: ['users.view', 'economy.view'], needsEnrollment: false, needsVerification: false };
+const MODERATOR: AdminSession = { roles: ['moderator'], staffRoles: ['moderator'], permissions: rolePreset('moderator'), needsEnrollment: false, needsVerification: false };
+const OWNER: AdminSession = { ...MODERATOR, roles: ['superadmin'], staffRoles: ['superadmin'], permissions: [...PERMISSION_KEYS], owner: true };
+const SUPPORT: AdminSession = { roles: ['support'], staffRoles: ['support'], permissions: rolePreset('support'), needsEnrollment: false, needsVerification: false };
 
 const me: Route = on('GET', '/me', json({ user: { id: ME_ID, username: 'rojda', roles: ['moderator'] } }));
 

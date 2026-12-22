@@ -2,13 +2,14 @@ import type { FastifyInstance } from 'fastify';
 import { zodRoutes } from '../plugins/zod-provider.js';
 import { z } from 'zod';
 import { lowerUuid } from '../http/ids.js';
-import { requireAuth, requireRoles } from '../plugins/auth.js';
+import { requireAuth } from '../plugins/auth.js';
 import { makePushSendJob } from '../jobs/push-jobs.js';
 import { NOTIFICATION_CATEGORIES } from '../notifications/prefs.js';
 import type { PushService } from './service.js';
 import { isExpoPushToken, type DeviceTokenService } from './tokens-service.js';
 import type { InboxService } from '../notifications/inbox-service.js';
 import { childRemindersAllowed } from '../family/reminders.js';
+import { requirePermission } from '../admin/permissions.js';
 
 // An Expo push token is the only kind phones register; junk is a 400 here rather than a row refused on every send.
 const pushToken = z.string().min(1).max(4096).refine(isExpoPushToken, 'must be an Expo push token');
@@ -78,7 +79,7 @@ export function registerPushRoutes(
   /** Admin/ops: send a test notification (to a user, or the caller). */
   app.post(
     '/admin/push/test',
-    { schema: { body: testBody }, preHandler: requireRoles('admin') },
+    { schema: { body: testBody }, preHandler: requirePermission('system.view') },
     async (req) => {
       const { userId, category, title, body } = req.body;
       const target = userId ?? req.user!.id;

@@ -246,7 +246,12 @@ describe.skipIf(!DATABASE_URL)('recording by person (integration)', () => {
 
   it('opens the console to a voice actor on their own voice, and nothing else', async () => {
     const session = await get(actor, '/admin/session');
-    expect(session.json()).toMatchObject({ voices: ['xezo'], staffRoles: ['voice_actor'], capabilities: [] });
+    expect(session.json()).toMatchObject({
+      voices: ['xezo'],
+      staffRoles: ['voice_actor'],
+      permissions: ['audio.record'],
+      voiceAccess: { 'audio.record': ['xezo'] },
+    });
     const people = await get(actor, '/admin/recording/people');
     expect(people.json().people.map((p: { id: string }) => p.id)).toEqual(['xezo']);
     expect(people.json()).toMatchObject({ mine: ['xezo'], ownVoicesOnly: true });

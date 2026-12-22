@@ -12,6 +12,7 @@ import { AuthProvider } from '../auth';
 import type { Line, LinesPage, PeopleListing, Person } from '../recordingPeople';
 import { failure, fakeApi, json, on, type Route } from '../test/fetch';
 import { renderUi } from '../test/render';
+import { SessionProvider, sessionFrom } from '../session';
 import { RecordByPerson } from './RecordByPerson';
 
 // The microphone and the trimming are the browser's: here a take is three bytes, ready at once.
@@ -120,6 +121,20 @@ function show(voice: string | null, ...routes: Route[]): ReturnType<typeof fakeA
     </AuthProvider>,
   );
   return api;
+}
+
+/** The page inside a console session that may listen to every voice but record only `records`. */
+function showAs(records: string[], voice: string, ...routes: Route[]): void {
+  setToken('tok');
+  fakeApi(me, ...routes);
+  const session = sessionFrom({ roles: ['voice_actor'], permissions: ['audio.listen', 'audio.record'], voiceAccess: { 'audio.record': records } });
+  renderUi(
+    <AuthProvider>
+      <SessionProvider value={session}>
+        <RecordByPerson voice={voice} />
+      </SessionProvider>
+    </AuthProvider>,
+  );
 }
 
 function stage(): HTMLElement {
@@ -373,6 +388,27 @@ describe('recording one person’s lines', () => {
     await waitFor(() => expect(api.calls.some((c) => c.method === 'PUT')).toBe(true));
     expect(api.calls.find((c) => c.method === 'PUT')!.path).toBe(`/admin/alphabet/audio?key=${encodeURIComponent('kmr:sound:a')}`);
     expect(await screen.findByText('Everything here is recorded.')).toBeInTheDocument();
+  });
+
+  it('lets someone who may only listen to a voice hear its lines, with no way to record them', async () => {
+    const user = userEvent.setup();
+    showAs(['hamo'], 'xezo', xezalLines);
+    const here = await screen.findByRole('article', { name: 'Ev nexşe kevn e!' });
+    expect(within(here).getByRole('note')).toHaveTextContent('You can listen to Xezo’s lines here. Recording them isn’t part of your access');
+    expect(within(here).queryByRole('button', { name: 'Record' })).toBeNull();
+    expect(within(here).queryByRole('button', { name: 'Upload a recording instead' })).toBeNull();
+    // Space does nothing here, and the arrows still move.
+    await user.keyboard(' ');
+    expect(within(here).queryByRole('button', { name: 'Stop' })).toBeNull();
+    await user.keyboard('{ArrowRight}');
+    expect(await screen.findByRole('article', { name: 'Ez li malê me.' })).toBeInTheDocument();
+  });
+
+  it('offers recording for a voice the access names', async () => {
+    showAs(['xezo'], 'xezo', xezalLines);
+    const here = await screen.findByRole('article', { name: 'Ev nexşe kevn e!' });
+    expect(within(here).getByRole('button', { name: 'Record' })).toBeInTheDocument();
+    expect(within(here).queryByRole('note')).toBeNull();
   });
 
   it('keeps the take and says why when the server refuses a line that is not theirs', async () => {

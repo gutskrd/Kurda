@@ -14,8 +14,9 @@ import {
 import { api, ApiError } from '../api';
 import { conversationName, countText, isUuid, reasonLabel, reviewDraftProblems, type ReviewDraft } from '../messageAccess';
 import { go } from '../nav';
-import { href, type Route } from '../navigation';
+import { holds, href, type Route } from '../navigation';
 import { useSession } from '../session';
+import type { TeamMember } from '../team';
 import {
   Badge,
   Banner,
@@ -43,7 +44,7 @@ import { LetterPaperEvidence } from './CaseLetter';
 
 /**
  * Safety reviews (#/safety-reviews): one account's letters and private chats, read-only, for 24 hours, for a reason
- * from a fixed list. A superadmin opens one here or from the person's page; only its reader opens it
+ * from a fixed list. The owner opens one here or from the person's page; only its reader opens it
  * (#/safety-reviews/<id>), one conversation at a time (#/safety-reviews/<id>/<kind>/<conversationId>). Every list and
  * conversation opened is on the Access log, and the person is never told.
  */
@@ -55,7 +56,7 @@ export function SafetyReviews({ route }: { route: Route }): React.JSX.Element {
 
 function ReviewsHome({ userId }: { userId: string | null }): React.JSX.Element {
   const session = useSession();
-  const superadmin = session.staffRoles.includes('superadmin');
+  const opener = holds(session, 'messages.grant');
   const list = useLoad(() => api<{ reviews: SafetyReview[] }>('/admin/safety-reviews'), []);
   const dialogs = useDialogs();
   const toast = useToast();
@@ -63,7 +64,7 @@ function ReviewsHome({ userId }: { userId: string | null }): React.JSX.Element {
   async function end(r: SafetyReview): Promise<void> {
     const yes = await dialogs.confirm({
       title: `End the review of @${r.subject.username ?? 'this account'} now?`,
-      body: 'Nothing more can be opened under it. A new review needs a superadmin and a reason again.',
+      body: 'Nothing more can be opened under it. A new review needs the owner and a reason again.',
       confirmLabel: 'End it now',
       tone: 'danger',
     });
@@ -89,7 +90,7 @@ function ReviewsHome({ userId }: { userId: string | null }): React.JSX.Element {
       <PageHeader
         title="Safety reviews"
         subtitle={
-          `One account’s letters and private chats, read-only, for ${SAFETY_REVIEW_HOURS} hours, for a serious reason. Only a superadmin opens one. ` +
+          `One account’s letters and private chats, read-only, for ${SAFETY_REVIEW_HOURS} hours, for a serious reason. Only the owner opens one. ` +
           'Everything opened is on the Access log, and the person is never told.'
         }
       />
@@ -120,7 +121,7 @@ function ReviewsHome({ userId }: { userId: string | null }): React.JSX.Element {
                     Read
                   </a>
                 )}
-                {(r.yours || superadmin) && (
+                {(r.yours || opener) && (
                   <Button variant="danger" onClick={() => void end(r)}>
                     End now
                   </Button>
@@ -130,10 +131,10 @@ function ReviewsHome({ userId }: { userId: string | null }): React.JSX.Element {
           />
         )}
       </Section>
-      {superadmin ? (
+      {opener ? (
         <GrantForm initialUserId={userId} onGranted={(r) => (r.yours ? go(`safety-reviews/${r.id}`) : void list.reload())} />
       ) : (
-        <p className="section-text subtle">Only a superadmin can open a safety review. One opened for you to read appears above.</p>
+        <p className="section-text subtle">Only the owner can open a safety review. One opened for you to read appears above.</p>
       )}
     </div>
   );
@@ -145,12 +146,8 @@ interface Account {
   kind?: 'person' | 'guest' | 'child';
 }
 
-interface StaffRow extends Account {
-  roles: string[];
-}
-
-/** Who may read a review: a staff member who moderates, as the API checks it (roles.ts `moderation.act`). */
-const MODERATING_ROLES = ['superadmin', 'moderator', 'admin'];
+/** Who may read a review: a member of the team who holds `moderation.act` now, as the API checks it. */
+const mayRead = (m: Pick<TeamMember, 'permissions' | 'banned'>): boolean => m.permissions.includes('moderation.act') && !m.banned;
 
 /** Why an account cannot be reviewed, before asking the API. */
 function nothingToReview(a: Account): string | null {
@@ -174,7 +171,7 @@ function GrantForm({ initialUserId, onGranted }: { initialUserId: string | null;
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const me = useLoad(() => api<{ userId: string }>('/admin/me'), []);
-  const staff = useLoad(() => api<{ users: StaffRow[] }>('/admin/users?filter=staff&limit=100'), []);
+  const staff = useLoad(() => api<{ members: TeamMember[] }>('/admin/team'), []);
 
   // Opened from a person's page: that account, looked up so the form names it.
   useEffect(() => {
@@ -208,7 +205,7 @@ function GrantForm({ initialUserId, onGranted }: { initialUserId: string | null;
 
   const draft: ReviewDraft = { subjectId: subject?.id ?? null, reason, note, caseId };
   const problems = reviewDraftProblems(draft);
-  const readers = (staff.data?.users ?? []).filter((u) => u.id !== me.data?.userId && u.id !== subject?.id && u.roles.some((r) => MODERATING_ROLES.includes(r)));
+  const readers = (staff.data?.members ?? []).filter((u) => u.id !== me.data?.userId && u.id !== subject?.id && mayRead(u));
   const readerName = reviewer ? `@${readers.find((u) => u.id === reviewer)?.username ?? 'them'}` : 'You';
 
   async function submit(e: React.FormEvent): Promise<void> {
@@ -284,7 +281,7 @@ function GrantForm({ initialUserId, onGranted }: { initialUserId: string | null;
         )}
         <Select
           label="Who reads"
-          hint="Only this person can open the review. The reader must be a moderator or a superadmin."
+          hint="Only this person can open the review. The reader must be a staff member who moderates."
           value={reviewer}
           onChange={(e) => setReviewer(e.target.value)}
           options={[{ value: '', label: 'Me' }, ...readers.map((u) => ({ value: u.id, label: `@${u.username}` }))]}
@@ -362,7 +359,7 @@ function ReviewReader({ id, open }: { id: string; open: { kind: ReviewConversati
             {ended
               ? 'Its 24 hours are over, or it was ended early. Nothing under it can be opened any more.'
               : involved
-                ? 'Someone who writes with an account never reads it. Ask a superadmin to open a review for another reader.'
+                ? 'Someone who writes with an account never reads it. Ask the owner to open a review for another reader.'
                 : 'Only the person a review was opened for can read it.'}
           </EmptyState>
         ) : (

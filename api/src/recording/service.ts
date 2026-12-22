@@ -256,12 +256,11 @@ export class RecordingPeopleService {
   }
 
   /**
-   * Whether a take of `key` in `store` is one of the lines of the voices linked to this account, under any key the line
-   * is filed under, so a page opened before a line moved to its words' key still saves it.
+   * Whether a take of `key` in `store` is a line of one of `voices`, under any key the line is filed under, so a page
+   * opened before a line moved to its words' key still saves it.
    */
-  async mayRecord(userId: string, store: LineStore, key: string): Promise<boolean> {
-    const [voices, built] = await Promise.all([voicesOf(this.pool, userId), this.script()]);
-    const line = built.byKey.get(`${store}|${key}`);
+  async lineOfVoices(store: LineStore, key: string, voices: readonly string[]): Promise<boolean> {
+    const line = (await this.script()).byKey.get(`${store}|${key}`);
     return line !== undefined && voices.includes(line.voice);
   }
 

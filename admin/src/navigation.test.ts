@@ -1,3 +1,4 @@
+import { rolePreset } from '@kurda/shared';
 import { describe, expect, it } from 'vitest';
 import {
   activeEntry,
@@ -15,13 +16,15 @@ import {
   type SessionAccess,
 } from './navigation';
 
-const MODERATOR: SessionAccess = { staffRoles: ['moderator'], capabilities: ['users.view', 'users.moderate', 'moderation.act'] };
-const EDITOR: SessionAccess = { staffRoles: ['content_editor'], capabilities: ['content.edit', 'content.publish', 'events.manage'] };
-const LEGACY: SessionAccess = { staffRoles: ['admin'], capabilities: ['moderation.act'] };
-const SUPPORT: SessionAccess = { staffRoles: ['support'], capabilities: ['users.view', 'economy.view'] };
-const FOUNDER: SessionAccess = { staffRoles: ['founder'], capabilities: [] };
-const OWNER: SessionAccess = { staffRoles: ['admin', 'superadmin'], capabilities: ['moderation.act', 'users.view', 'users.moderate', 'content.edit'] };
-const VOICE_ACTOR: SessionAccess = { staffRoles: ['voice_actor'], capabilities: [], voices: ['xezo'] };
+// Each fixture holds exactly its roles’ presets, as the API reports them after the second factor.
+const as = (...roles: string[]): SessionAccess => ({ staffRoles: roles, permissions: [...new Set(roles.flatMap(rolePreset))] });
+const MODERATOR = as('moderator');
+const EDITOR = as('content_editor');
+const LEGACY = as('admin');
+const SUPPORT = as('support');
+const FOUNDER = as('founder');
+const OWNER: SessionAccess = { ...as('admin', 'superadmin'), owner: true };
+const VOICE_ACTOR: SessionAccess = { ...as('voice_actor'), voices: ['xezo'], voiceAccess: { 'audio.record': ['xezo'] } };
 
 const ids = (s: SessionAccess): string[] => visibleNav(s).map((n) => n.id);
 
@@ -76,7 +79,7 @@ describe('who sees which page — what the API allows, not a guess', () => {
 
   it('opens the leagues and badges to the legacy admin role and superadmin their routes are guarded by, and to nobody else', () => {
     const tools = ['leagues', 'badges'];
-    const superadminOnly: SessionAccess = { staffRoles: ['superadmin'], capabilities: ['moderation.act', 'users.view'] };
+    const superadminOnly = as('superadmin');
     for (const id of tools) expect(ids(LEGACY)).toContain(id);
     for (const id of tools) expect(ids(superadminOnly)).toContain(id);
     for (const s of [MODERATOR, EDITOR, SUPPORT, FOUNDER]) {
@@ -126,7 +129,7 @@ describe('who sees which page — what the API allows, not a guess', () => {
 
   it('opens nothing it does not know', () => {
     expect(mayOpenPage('nowhere', OWNER)).toBe(false);
-    expect(canOpen({ anyone: true }, { staffRoles: [], capabilities: [] })).toBe(true);
+    expect(canOpen({ anyone: true }, { staffRoles: [], permissions: [] })).toBe(true);
   });
 });
 

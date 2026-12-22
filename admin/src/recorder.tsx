@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type RefObject } from 'react';
 import { ApiError } from './api';
 import { ClipError, prepare, type Clip } from './audioClip';
 import { allowMicHowTo, micPermission, micPlatform, micProblem, startCapture, type Capture, type MicPlatform } from './micCapture';
+import { useVoiceRights } from './session';
 import { useDialogs } from './ui/Dialog';
 import { Icon } from './ui/icons';
 
@@ -204,6 +205,7 @@ export function ClipRecorder({
   onPrev,
   onNext,
   shortcuts = false,
+  voice,
 }: {
   /** The text being recorded, as the editor sees it. */
   say: string;
@@ -219,8 +221,11 @@ export function ClipRecorder({
   onPrev?: () => void;
   onNext?: () => void;
   shortcuts?: boolean;
+  /** The voice the line belongs to, when the page knows it, so a person limited to some voices sees only what they may do. */
+  voice?: string;
 }): React.JSX.Element {
   const dialogs = useDialogs();
+  const rights = useVoiceRights(voice);
   const take = useTake(maxSeconds, what);
   const { phase, problem, setProblem, blocked, level, seconds, busy, platform, preview, record, stop } = take;
   const fileInput = useRef<HTMLInputElement>(null);
@@ -242,7 +247,7 @@ export function ClipRecorder({
     if (!shortcuts) return;
     const onKey = (e: KeyboardEvent): void => {
       if (e.metaKey || e.ctrlKey || e.altKey || (e.target as HTMLElement).closest('input, textarea, select, [contenteditable], [role="dialog"], [role="alertdialog"]')) return;
-      if (e.key === 'r' || e.key === 'R') {
+      if ((e.key === 'r' || e.key === 'R') && rights.record) {
         e.preventDefault();
         if (phase.name === 'recording') void stop();
         else if (phase.name === 'idle' || phase.name === 'ready') void record();
@@ -274,7 +279,7 @@ export function ClipRecorder({
               {recording.updatedAt ? `Saved ${new Date(recording.updatedAt).toLocaleDateString()}` : 'Saved'}
               {recording.durationMs ? ` · ${(recording.durationMs / 1000).toFixed(1)} s` : ''}
             </span>
-            {onRemove && (
+            {onRemove && rights.remove && (
               <button type="button" className="danger" onClick={() => void remove()}>
                 Remove
               </button>
@@ -315,49 +320,57 @@ export function ClipRecorder({
         </div>
       )}
 
-      <div className="aa-actions">
-        {phase.name === 'recording' ? (
-          <button type="button" className="primary aa-big" onClick={() => void stop()}>
-            <Icon name="stop" />
-            Stop
-          </button>
-        ) : phase.name === 'ready' || phase.name === 'saving' ? (
-          <>
-            <button type="button" className="primary aa-big" onClick={() => void save()} disabled={phase.name === 'saving'}>
-              <Icon name="check" />
-              {phase.name === 'saving' ? 'Saving…' : recording ? 'Save, replacing the old one' : 'Save'}
+      {!rights.record && phase.name === 'idle' && (
+        <p className="rec-hint" role="note">
+          You can listen here. Recording this line isn’t part of your access; the owner can change that on the Team page.
+        </p>
+      )}
+
+      {(rights.record || phase.name !== 'idle') && (
+        <div className="aa-actions">
+          {phase.name === 'recording' ? (
+            <button type="button" className="primary aa-big" onClick={() => void stop()}>
+              <Icon name="stop" />
+              Stop
             </button>
-            <button type="button" onClick={() => void record()} disabled={phase.name === 'saving'}>
+          ) : phase.name === 'ready' || phase.name === 'saving' ? (
+            <>
+              <button type="button" className="primary aa-big" onClick={() => void save()} disabled={phase.name === 'saving'}>
+                <Icon name="check" />
+                {phase.name === 'saving' ? 'Saving…' : recording ? 'Save, replacing the old one' : 'Save'}
+              </button>
+              <button type="button" onClick={() => void record()} disabled={phase.name === 'saving'}>
+                <Icon name="mic" />
+                Record again
+              </button>
+            </>
+          ) : (
+            <button type="button" className="primary aa-big" onClick={() => void record()} disabled={busy}>
               <Icon name="mic" />
-              Record again
+              {recording ? 'Record a new one' : 'Record'}
             </button>
-          </>
-        ) : (
-          <button type="button" className="primary aa-big" onClick={() => void record()} disabled={busy}>
-            <Icon name="mic" />
-            {recording ? 'Record a new one' : 'Record'}
-          </button>
-        )}
-        {phase.name !== 'recording' && (
-          <>
-            <button type="button" className="ghost" onClick={() => fileInput.current?.click()} disabled={busy}>
-              <Icon name="upload" />
-              Upload a file
-            </button>
-            <input
-              ref={fileInput}
-              type="file"
-              accept="audio/*"
-              hidden
-              onChange={(e) => {
-                const f = e.target.files?.[0];
-                e.target.value = '';
-                if (f) void take.takeFile(f);
-              }}
-            />
-          </>
-        )}
-      </div>
+          )}
+          {phase.name !== 'recording' && (
+            <>
+              <button type="button" className="ghost" onClick={() => fileInput.current?.click()} disabled={busy}>
+                <Icon name="upload" />
+                Upload a file
+              </button>
+              <input
+                ref={fileInput}
+                type="file"
+                accept="audio/*"
+                hidden
+                onChange={(e) => {
+                  const f = e.target.files?.[0];
+                  e.target.value = '';
+                  if (f) void take.takeFile(f);
+                }}
+              />
+            </>
+          )}
+        </div>
+      )}
     </div>
   );
 }

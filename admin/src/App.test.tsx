@@ -3,7 +3,7 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vite
 import { act } from 'react';
 import { screen, waitFor, within } from '@testing-library/dom';
 import userEvent from '@testing-library/user-event';
-import type { ModerationSummary } from '@kurda/shared';
+import { rolePreset, type ModerationSummary } from '@kurda/shared';
 import { setToken } from './api';
 import { App } from './App';
 import { fakeApi, json, on } from './test/fetch';
@@ -23,8 +23,10 @@ const SUMMARY: ModerationSummary = {
   picturesUrgent: 0,
 };
 
-function session(staffRoles: string[], capabilities: string[]) {
-  return on('GET', '/admin/session', json({ roles: staffRoles.filter((r) => r !== 'admin' && r !== 'founder'), staffRoles, capabilities, needsEnrollment: false, needsVerification: false }));
+// Each session holds exactly its roles’ presets, as the API reports them after the second factor.
+function session(staffRoles: string[]) {
+  const permissions = [...new Set(staffRoles.flatMap(rolePreset))];
+  return on('GET', '/admin/session', json({ roles: staffRoles.filter((r) => r !== 'admin' && r !== 'founder'), staffRoles, permissions, owner: staffRoles.includes('superadmin'), needsEnrollment: false, needsVerification: false }));
 }
 
 const me = (username: string) => on('GET', '/me', json({ user: { id: 'me-1', username, roles: [] } }));
@@ -60,7 +62,7 @@ afterEach(() => {
 describe('the admin’s navigation', () => {
   it('shows a moderator only the pages the API lets them open, grouped, and starts them on the dashboard', async () => {
     fakeApi(
-      session(['moderator'], ['users.view', 'users.moderate', 'moderation.act']),
+      session(['moderator']),
       me('rojda'),
       on('GET', '/admin/moderation/summary', json(SUMMARY)),
       on('GET', '/admin/moderation/sla', json({ medianSeconds: 5400, resolved: 12 })),
@@ -105,20 +107,20 @@ describe('the admin’s navigation', () => {
   });
 
   it('tells a role it cannot open a page it reached by its address', async () => {
-    fakeApi(session(['moderator'], ['moderation.act']), me('rojda'), on('GET', '/admin/moderation/summary', json(SUMMARY)));
+    fakeApi(session(['moderator']), me('rojda'), on('GET', '/admin/moderation/summary', json(SUMMARY)));
     await openAt('#/shop');
     expect(await screen.findByText('Your role can’t open this page')).toBeInTheDocument();
   });
 
   it('says when there is no page at an address', async () => {
-    fakeApi(session(['superadmin', 'admin'], ['moderation.act']), me('owner'), on('GET', '/admin/moderation/summary', json(SUMMARY)));
+    fakeApi(session(['superadmin', 'admin']), me('owner'), on('GET', '/admin/moderation/summary', json(SUMMARY)));
     await openAt('#/nowhere');
     expect(await screen.findByText('There is no page here')).toBeInTheDocument();
   });
 
   it('puts recording in a group of its own, in plain words, and keeps the old address working', async () => {
     fakeApi(
-      session(['content_editor'], ['content.edit', 'content.publish', 'events.manage']),
+      session(['content_editor']),
       me('dilan'),
       on('GET', '/admin/alphabet/audio', json({ recordings: [] })),
       on('GET', '/admin/lesson-audio', json({ items: [], summary: { needed: 0, recorded: 0, missing: 0, unused: 0 } })),
@@ -143,7 +145,7 @@ describe('the admin’s navigation', () => {
   it('finds a page by what it is for from search, and opens it with Enter', async () => {
     const user = userEvent.setup();
     fakeApi(
-      session(['content_editor'], ['content.edit']),
+      session(['content_editor']),
       me('dilan'),
       on('GET', '/admin/alphabet/audio', json({ recordings: [] })),
       on('GET', '/admin/lesson-audio', json({ items: [], summary: { needed: 0, recorded: 0, missing: 0, unused: 0 } })),
@@ -168,7 +170,7 @@ describe('the admin’s navigation', () => {
 
   it('opens a user or a case from a pasted id, and offers the pages opened last before anything is typed', async () => {
     const user = userEvent.setup();
-    fakeApi(session(['moderator'], ['users.view', 'moderation.act']), me('rojda'), on('GET', '/admin/moderation/summary', json(SUMMARY)));
+    fakeApi(session(['moderator']), me('rojda'), on('GET', '/admin/moderation/summary', json(SUMMARY)));
     await openAt('#/appeals');
     await user.keyboard('{Control>}k{/Control}');
     expect(within(screen.getByRole('listbox', { name: 'Results' })).getByRole('group', { name: 'Recent' })).toHaveTextContent('Appeals');
@@ -182,7 +184,7 @@ describe('the admin’s navigation', () => {
 
   it('goes to a page with g and its letter, and lists the keys with ?', async () => {
     const user = userEvent.setup();
-    fakeApi(session(['moderator'], ['users.view', 'moderation.act']), me('rojda'), on('GET', '/admin/moderation/summary', json(SUMMARY)));
+    fakeApi(session(['moderator']), me('rojda'), on('GET', '/admin/moderation/summary', json(SUMMARY)));
     await openAt('#/dashboard');
     await user.keyboard('gq');
     await waitFor(() => expect(location.hash).toBe('#/moderation'));
@@ -195,7 +197,7 @@ describe('the admin’s navigation', () => {
 
   it('puts the phone’s main pages in a tab bar with the queue’s count, and every other page under More', async () => {
     const user = userEvent.setup();
-    fakeApi(session(['moderator'], ['users.view', 'moderation.act']), me('rojda'), on('GET', '/admin/moderation/summary', json(SUMMARY)));
+    fakeApi(session(['moderator']), me('rojda'), on('GET', '/admin/moderation/summary', json(SUMMARY)));
     await openAt('#/dashboard');
     const tabs = screen.getByRole('navigation', { name: 'Main' });
     expect(within(tabs).getAllByRole('link').map((a) => a.querySelector('.tabbar-label')?.textContent)).toEqual(['Home', 'Queue', 'Users']);
@@ -218,7 +220,7 @@ describe('the admin’s navigation', () => {
 
   it('keeps the keyboard inside the More sheet, finds a page in it, and Escape closes it back onto its button', async () => {
     const user = userEvent.setup();
-    fakeApi(session(['founder'], []), me('ferhad'), on('GET', '/tags', json({ tags: [] })));
+    fakeApi(session(['founder']), me('ferhad'), on('GET', '/tags', json({ tags: [] })));
     await openAt('#/dashboard');
     const more = screen.getByRole('button', { name: 'More' });
     expect(more).not.toHaveAttribute('aria-controls');
@@ -245,7 +247,7 @@ describe('the admin’s navigation', () => {
   it('steps the tab bar aside on a record and offers Back to where the record was opened from', async () => {
     const user = userEvent.setup();
     const id = '0b6f3a52-9a4c-4c1e-8f43-2d1b6c7e9a10';
-    fakeApi(session(['moderator'], ['users.view', 'moderation.act']), me('rojda'), on('GET', '/admin/moderation/summary', json(SUMMARY)));
+    fakeApi(session(['moderator']), me('rojda'), on('GET', '/admin/moderation/summary', json(SUMMARY)));
     await openAt('#/moderation');
     expect(screen.getByRole('navigation', { name: 'Main' })).toBeInTheDocument();
     expect(document.documentElement).toHaveClass('has-tabbar');
@@ -262,7 +264,7 @@ describe('the admin’s navigation', () => {
 
   it('keeps the light or dark look chosen in the account sheet, and signs out from it', async () => {
     const user = userEvent.setup();
-    fakeApi(session(['founder'], []), me('ferhad'));
+    fakeApi(session(['founder']), me('ferhad'));
     await openAt('#/dashboard');
     await user.click(screen.getByRole('button', { name: 'Account' }));
     const sheet = screen.getByRole('dialog', { name: 'Account' });
@@ -279,7 +281,7 @@ describe('the admin’s navigation', () => {
   });
 
   it('names the page in the phone’s top bar and the tab, where the nav’s label alone would not', async () => {
-    fakeApi(session(['admin'], []), me('ferhad'));
+    fakeApi(session(['admin']), me('ferhad'));
     await openAt('#/economy');
     // The Economy group's "Overview" is the economy's, not the dashboard.
     expect(document.querySelector('.topbar-title')).toHaveTextContent(/^Economy$/);

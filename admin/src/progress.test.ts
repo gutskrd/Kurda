@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
   badgeTierName,
-  holdsProgressTools,
   rankTierName,
   reasonProblem,
   runResult,
@@ -69,16 +68,10 @@ describe('a weekly run', () => {
   });
 });
 
-describe('reasons and roles', () => {
+describe('reasons', () => {
   it('asks for a reason the API will take', () => {
     expect(reasonProblem(' ok ')).toMatch(/at least 3/);
     expect(reasonProblem('win trading')).toBeNull();
     expect(reasonProblem('x'.repeat(501))).toMatch(/under 500/);
-  });
-
-  it('opens the league and badge tools to the legacy admin role and superadmin, as the routes are guarded', () => {
-    expect(holdsProgressTools(['admin'])).toBe(true);
-    expect(holdsProgressTools(['superadmin', 'moderator'])).toBe(true);
-    expect(holdsProgressTools(['moderator', 'support', 'content_editor', 'founder'])).toBe(false);
   });
 });

@@ -2,8 +2,8 @@ import type { FastifyInstance } from 'fastify';
 import { zodRoutes } from '../plugins/zod-provider.js';
 import { z } from 'zod';
 import { lowerUuid } from '../http/ids.js';
-import { requireRoles } from '../plugins/auth.js';
 import type { FraudService } from './service.js';
+import { requirePermission } from '../admin/permissions.js';
 
 const resolveBody = z.object({ decision: z.enum(['clear', 'confirm']) });
 
@@ -13,7 +13,7 @@ export function registerFraudRoutes(server: FastifyInstance, fraud: FraudService
   /** The open review queue with per-flag evidence. */
   app.get(
     '/admin/fraud/reviews',
-    { preHandler: requireRoles('admin') },
+    { preHandler: requirePermission('fraud.review') },
     async () => ({ reviews: await fraud.pendingReviews() }),
   );
 
@@ -24,7 +24,7 @@ export function registerFraudRoutes(server: FastifyInstance, fraud: FraudService
       schema: { params: z.object({ id: lowerUuid() }), body: resolveBody },
       // clearing a review grants the Zêr it held: an economy write like any other
       config: { rateLimit: { max: 30, windowMs: 60_000, per: 'user-or-ip' as const } },
-      preHandler: requireRoles('admin'),
+      preHandler: requirePermission('fraud.review'),
     },
     async (req) => {
       const { id } = req.params;

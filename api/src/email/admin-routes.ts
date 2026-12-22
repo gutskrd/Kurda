@@ -2,18 +2,13 @@ import type { FastifyInstance } from 'fastify';
 import { zodRoutes } from '../plugins/zod-provider.js';
 import { z } from 'zod';
 import { lowerUuid } from '../http/ids.js';
-import { requireRoles } from '../plugins/auth.js';
 import { AppError } from '../plugins/errors.js';
 import type { AppConfig } from '../config/env.js';
 import { SEND_EMAIL_JOB_NAME } from '../jobs/email.js';
 import type { EmailProvider } from './provider.js';
 import { renderEmailHtml } from './layout.js';
 import type { SupportInbox } from './support-inbox.js';
-
-/** Who sees how email is set up, and may send the test: the people who run the place. */
-export const EMAIL_ADMINS = ['superadmin', 'admin'] as const;
-/** Who reads and answers the support inbox: those, and support. */
-export const SUPPORT_READERS = ['superadmin', 'admin', 'support'] as const;
+import { requirePermission } from '../admin/permissions.js';
 
 /** How far back the panel looks for emails that could not be sent. */
 const FAILURE_WINDOW_MS = 7 * 24 * 3_600_000;
@@ -43,8 +38,8 @@ export function registerEmailAdminRoutes(
 ): void {
   const app = zodRoutes(server);
   const { config, provider, inbox } = deps;
-  const admins = requireRoles(...EMAIL_ADMINS);
-  const readers = requireRoles(...SUPPORT_READERS);
+  const admins = requirePermission('email.settings');
+  const readers = requirePermission('email.read');
 
   app.get('/admin/email/status', { config: { skipValidation: true }, preHandler: admins }, async () => {
     let failures: { count: number; lastError: string | null; lastAt: string | null } | null = null;

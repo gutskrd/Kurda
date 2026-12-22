@@ -14,7 +14,7 @@ import {
   statusTone,
   targetName,
 } from '../moderation';
-import { ROLE_NAME } from '../navigation';
+import { holds, href, ROLE_NAME } from '../navigation';
 import { useSession } from '../session';
 import type { PeopleListing } from '../recordingPeople';
 import {
@@ -51,7 +51,6 @@ import { SamePersonPanel } from './SamePersonPanel';
 import { banSummary, takesContent } from '../bans';
 import { ItemsPanel, WalletPanel } from './UserEconomy';
 import { BadgesTab } from './UserProgress';
-import { holdsProgressTools } from '../progress';
 import { usersListHref, type AccountKind, type BanState } from './Users';
 
 /** `GET /admin/users/:id`: the moderation fields only for a reader who can moderate. */
@@ -83,16 +82,17 @@ type TabKey = 'profile' | 'standing' | 'reports' | 'wallet' | 'items' | 'badges'
 /**
  * One person (#/users/<id>/<tab>): who they are, their standing with sanctions to give and lift, reports about and
  * by them, wallet and items, sessions, and the account's admin history. Support staff see the page without what
- * moderation knows (the API leaves it out), so Standing and Reports are for moderators; balances change only for a
- * superadmin, and badges follow the progress tools' roles.
+ * moderation knows (the API leaves it out), so Standing and Reports are for moderators; each other panel shows only
+ * with the permission its API routes ask for.
  */
 export function UserPage({ id, tab }: { id: string; tab?: string }): React.JSX.Element {
   const loaded = useLoad(() => api<UserDetail>(`/admin/users/${encodeURIComponent(id)}`), [id]);
   const session = useSession();
   const u = loaded.data;
-  const canModerate = session.capabilities.includes('moderation.act');
-  const canAdjust = session.staffRoles.includes('superadmin');
-  const progressTools = holdsProgressTools(session.staffRoles);
+  const canModerate = holds(session, 'moderation.act');
+  const canAdjust = holds(session, 'economy.adjust');
+  const progressTools = holds(session, 'progress.manage');
+  const manageTeam = holds(session, 'team.manage');
   const moderation = !!u && u.sanctions !== undefined;
 
   const tabs: Array<{ key: TabKey; label: string; count?: number }> = [
@@ -163,10 +163,10 @@ export function UserPage({ id, tab }: { id: string; tab?: string }): React.JSX.E
       <div role="tabpanel" id="user-panel" aria-labelledby={`user-tab-${current}`}>
         {current === 'profile' && <ProfileTab user={u} />}
         {current === 'profile' && moderation && canModerate && <SamePersonPanel user={u} />}
-        {current === 'profile' && canAdjust && <TeamRole user={u} onChanged={reload} />}
-        {current === 'profile' && canAdjust && (u.kind ?? 'person') === 'person' && <SafetyReviewPanel user={u} />}
-        {current === 'profile' && canAdjust && u.kind !== 'child' && <BirthMonthPanel user={u} onChanged={reload} />}
-        {current === 'profile' && canAdjust && <VoiceRole user={u} onChanged={reload} />}
+        {current === 'profile' && manageTeam && <TeamRole user={u} onChanged={reload} />}
+        {current === 'profile' && holds(session, 'messages.grant') && (u.kind ?? 'person') === 'person' && <SafetyReviewPanel user={u} />}
+        {current === 'profile' && holds(session, 'users.age') && u.kind !== 'child' && <BirthMonthPanel user={u} onChanged={reload} />}
+        {current === 'profile' && manageTeam && <VoiceRole user={u} onChanged={reload} />}
         {current === 'standing' && moderation && <StandingTab user={u} canModerate={canModerate} onChanged={reload} />}
         {current === 'reports' && moderation && <ReportsTab user={u} />}
         {current === 'wallet' && <WalletPanel user={u} canAdjust={canAdjust} onChanged={reload} />}
@@ -420,6 +420,9 @@ function TeamRole({ user: u, onChanged }: { user: UserDetail; onChanged: () => v
         {has
           ? `${u.username} is a content editor. They sign in at this console with their own account and code.`
           : `${u.username} is not on the team. Given the role, they sign in here with their own account and set up a sign-in code; if the console is limited to listed addresses (ADMIN_ACCESS_EMAILS), add theirs there too.`}
+      </p>
+      <p>
+        <a href={href('team', u.id)}>Every role and what they may see and do, on the Team page</a>
       </p>
     </Section>
   );

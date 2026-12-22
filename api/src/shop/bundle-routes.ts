@@ -6,8 +6,9 @@ import type { FastifyInstance } from 'fastify';
 import { zodRoutes } from '../plugins/zod-provider.js';
 import { z } from 'zod';
 import { AuditService } from '../admin/audit-service.js';
-import { requireAccount, requireRoles } from '../plugins/auth.js';
+import { requireAccount } from '../plugins/auth.js';
 import type { BundleService } from './bundles.js';
+import { requirePermission } from '../admin/permissions.js';
 
 /** A bundle's id as a client may send it, read in its one lower-case spelling as every id is (http/ids.ts). */
 const bundleId = () =>
@@ -38,7 +39,7 @@ const editBody = z
 export function registerBundleRoutes(server: FastifyInstance, bundles: BundleService): void {
   const app = zodRoutes(server);
   const audit = new AuditService(app.db);
-  const admin = requireRoles('admin', 'superadmin');
+  const admin = requirePermission('shop.manage');
 
   /** Every bundle on sale, priced for the caller, and whether they may be shown what it saves. */
   app.get('/shop/bundles', { config: { skipValidation: true }, preHandler: requireAccount }, async (req) => bundles.list(req.user!.id));

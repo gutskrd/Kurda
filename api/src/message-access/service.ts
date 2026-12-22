@@ -24,7 +24,7 @@ import {
   type SafetyReviewReason,
 } from '@kurda/shared';
 import type { AuditService } from '../admin/audit-service.js';
-import { hasCapability } from '../admin/roles.js';
+import { accessOf } from '../admin/permissions.js';
 import { canonicalPair } from '../friends/pair.js';
 import { reporterIdsOf, type CaseSourceRow } from '../moderation/sources.js';
 import { inTransaction, type Executor } from '../moderation/tx.js';
@@ -195,7 +195,7 @@ export class MessageAccessService {
         [reviewerId],
       );
       const r = reviewer.rows[0];
-      if (!r || r.deleted_at || r.banned_at || !hasCapability(r.roles, 'moderation.act')) {
+      if (!r || r.deleted_at || r.banned_at || !(await accessOf(client, reviewerId, r.roles)).permissions.includes('moderation.act')) {
         throw new AppError('REVIEWER_NOT_STAFF', 422, 'the reader must be a staff member who moderates');
       }
       if (await involved(client, subjectId, reviewerId)) {

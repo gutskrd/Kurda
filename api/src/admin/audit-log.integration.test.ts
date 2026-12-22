@@ -4,6 +4,8 @@ import type { FastifyInstance } from 'fastify';
 import pg from 'pg';
 import { buildApp } from '../app.js';
 import { loadConfig } from '../config/env.js';
+import { sessionNameFromAgent } from '../auth/session-name.js';
+import { networkHashOf } from '../net/network-key.js';
 import { AuditService } from './audit-service.js';
 import { totpCode } from './totp.js';
 import { activate } from '../test/activate.js';
@@ -17,12 +19,13 @@ describe.skipIf(!DATABASE_URL)('admin audit log (integration)', () => {
   let pool: pg.Pool;
   let audit: AuditService;
   const suffix = Date.now().toString(36);
+  const AGENT = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36';
   let adminToken = '';
   let adminId = '';
   let targetId = '';
 
   const authed = (method: 'GET' | 'POST', url: string, payload?: unknown) =>
-    app.inject({ method, url, headers: { authorization: `Bearer ${adminToken}` }, payload: payload as object, remoteAddress: '10.104.9.9' });
+    app.inject({ method, url, headers: { authorization: `Bearer ${adminToken}`, 'user-agent': AGENT }, payload: payload as object, remoteAddress: '10.104.9.9' });
 
   // The audit write happens in an onResponse hook, which completes after inject
   // resolves — so reads must wait for the row to land rather than assuming it's
@@ -91,6 +94,11 @@ describe.skipIf(!DATABASE_URL)('admin audit log (integration)', () => {
     expect(warn).toBeDefined();
     expect(warn!.targetId).toBe(targetId);
     expect(warn!.reason).toBe('being rude in chat');
+    // and where it was done from: the session, the network as its hash, and the browser
+    const { rows } = await pool.query<{ family_id: string }>(`SELECT DISTINCT family_id FROM refresh_tokens WHERE user_id = $1`, [adminId]);
+    expect(rows.map((r) => r.family_id)).toContain(warn!.sessionId);
+    expect(warn!.network).toBe(networkHashOf('10.104.9.9'));
+    expect(warn!.device).toBe(sessionNameFromAgent(AGENT));
   });
 
   it('does not record rejected mutations', async () => {
@@ -105,6 +113,20 @@ describe.skipIf(!DATABASE_URL)('admin audit log (integration)', () => {
     await audit.record(pool, { adminId, action: 'test.immutable', targetId: 'x', reason: 'r' });
     await expect(pool.query(`UPDATE admin_audit_log SET reason = 'tampered' WHERE admin_id = $1`, [adminId])).rejects.toThrow(/append-only/);
     await expect(pool.query(`DELETE FROM admin_audit_log WHERE action = 'test.immutable'`)).rejects.toThrow(/append-only/);
+  });
+
+  it('leaves the origin empty for an entry no request of the admin’s wrote', async () => {
+    await audit.record(pool, { adminId, action: 'test.no-request' });
+    const [entry] = await audit.search({ adminId, action: 'test.no-request' });
+    expect(entry).toMatchObject({ sessionId: null, network: null, country: null, device: null });
+  });
+
+  it('walks the trail’s chain for staff who may read it, and nobody else', async () => {
+    const res = await authed('GET', '/admin/audit/integrity');
+    expect(res.statusCode).toBe(200);
+    expect(res.json()).toMatchObject({ intact: true, problem: null, checkedAt: expect.any(String) });
+    expect(res.json().entries).toBeGreaterThan(0);
+    expect((await app.inject({ method: 'GET', url: '/admin/audit/integrity', remoteAddress: '10.104.9.8' })).statusCode).toBe(401);
   });
 
   it('names the admin, and pages back through older entries without skipping one', async () => {

@@ -2,11 +2,12 @@ import type { FastifyInstance } from 'fastify';
 import { zodRoutes } from '../plugins/zod-provider.js';
 import { z } from 'zod';
 import { APP_VERSION_HEADER, MAINTENANCE_CODE, MAINTENANCE_LIMITS, MAINTENANCE_POLL_SECONDS, type AppUpdate, type StatusResponse } from '@kurda/shared';
-import { requireAuth, requireRoles } from '../plugins/auth.js';
+import { requireAuth } from '../plugins/auth.js';
 import { requireStepUp } from '../admin/routes.js';
 import type { AdminTotpService } from '../admin/totp-service.js';
 import { isPrivileged } from '../admin/roles.js';
 import type { MaintenanceService } from './service.js';
+import { requirePermission } from '../admin/permissions.js';
 
 /**
  * What stays open while Hevalo is offline: host and app health checks, the crawler file, the admin console with its sign-in, and
@@ -68,7 +69,7 @@ export function registerMaintenanceRoutes(
     return update === undefined ? { maintenance: notice } : { maintenance: notice, update };
   });
 
-  const superadmins = [requireAuth, requireRoles('superadmin')];
+  const superadmins = [requireAuth, requirePermission('maintenance.manage')];
 
   app.get('/admin/maintenance', { config: { skipValidation: true }, preHandler: superadmins }, async () => maintenance.state());
 

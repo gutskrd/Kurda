@@ -2,7 +2,7 @@ import type { FastifyInstance } from 'fastify';
 import { zodRoutes } from '../plugins/zod-provider.js';
 import { z } from 'zod';
 import { packZer, PLUS_FROM, PLUS_VIEW_PLATFORMS, zerPackForProduct } from '@kurda/shared';
-import { requireAccount, requireRoles } from '../plugins/auth.js';
+import { requireAccount } from '../plugins/auth.js';
 import { AppError } from '../plugins/errors.js';
 import type { AppConfig } from '../config/env.js';
 import type { IapService } from './service.js';
@@ -11,6 +11,7 @@ import type { GooglePlay } from './google.js';
 import { StoreReceiptVerifier, type ReceiptVerifier, type StoreEvent } from './verifier.js';
 import { safeEqual, SharedSecretWebhookVerifier } from './webhook-auth.js';
 import { countPlusView } from '../plus/funnel.js';
+import { requirePermission } from '../admin/permissions.js';
 
 const platform = z.enum(['apple', 'google']);
 
@@ -47,7 +48,7 @@ export function registerIapRoutes(server: FastifyInstance, iap: IapService, conf
    */
   app.post(
     '/iap/packs',
-    { schema: { body: packBody }, preHandler: requireRoles('admin') },
+    { schema: { body: packBody }, preHandler: requirePermission('shop.manage') },
     async (req) => {
       const body = req.body;
       const listed = zerPackForProduct(body.productId);

@@ -13,8 +13,7 @@ import {
   type CaseSourceGroup,
   type ReportPriority,
 } from '@kurda/shared';
-import { requireCapability } from '../admin/routes.js';
-import { requireAuth, requireRoles } from '../plugins/auth.js';
+import { requireAuth } from '../plugins/auth.js';
 import { AppError } from '../plugins/errors.js';
 import type { MessageAccessService } from '../message-access/service.js';
 import type { AppealsService } from './appeals-service.js';
@@ -24,6 +23,7 @@ import { contentSummary, parseContentChoice } from './takedown.js';
 import type { ModerationQueueService, QueueFilters } from './queue-service.js';
 import { logAdminAction, type SanctionsService } from './sanctions-service.js';
 import { inTransaction } from './tx.js';
+import { requirePermission } from '../admin/permissions.js';
 
 const idParam = z.object({ id: lowerUuid() });
 // an empty POST arrives with no body at all
@@ -125,7 +125,7 @@ export function registerModerationQueueRoutes(
 ): void {
   const app = zodRoutes(server);
   const { queue, cases, sanctions, appeals, returns, access } = deps;
-  const guard = [requireAuth, requireCapability('moderation.act')];
+  const guard = [requireAuth, requirePermission('moderation.act')];
 
   // ---- the queue ---------------------------------------------------------------
 
@@ -226,7 +226,7 @@ export function registerModerationQueueRoutes(
    */
   app.put(
     '/admin/moderation/cases/:id/legal-hold',
-    { schema: { params: idParam, body: holdBody }, preHandler: [requireAuth, requireRoles('superadmin')] },
+    { schema: { params: idParam, body: holdBody }, preHandler: [requireAuth, requirePermission('moderation.hold')] },
     async (req) => {
       const { hold } = req.body;
       const set = await app.db.query(

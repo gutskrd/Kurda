@@ -3,13 +3,13 @@ import { zodRoutes } from '../plugins/zod-provider.js';
 import { z } from 'zod';
 import { lowerUuid } from '../http/ids.js';
 import { requireAuth } from '../plugins/auth.js';
-import { requireCapability } from '../admin/routes.js';
 
 /** Moderators, superadmins and the legacy admin role. */
-const moderators = [requireAuth, requireCapability('moderation.act')];
+const moderators = [requireAuth, requirePermission('moderation.act')];
 import type { AiModerationService } from './ai-service.js';
 import type { ImageModerationService } from './image-moderation-service.js';
 import type { PictureReviewService } from './pictures-service.js';
+import { requirePermission } from '../admin/permissions.js';
 
 /**
  * Admin routes for the automated moderation tier: the pending-flags feed (the automated half of the queue) and the

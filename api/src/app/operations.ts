@@ -8,6 +8,9 @@ import { registerAuditLog } from '../admin/audit-routes.js';
 import { AuditService } from '../admin/audit-service.js';
 import { registerConfigRoutes } from '../admin/config-routes.js';
 import { ConfigService } from '../admin/config-service.js';
+import type { AdminAccess } from '../admin/owner-access.js';
+import { registerTeamRoutes } from '../admin/team-routes.js';
+import { TeamService } from '../admin/team.js';
 import type { AdminTotpService } from '../admin/totp-service.js';
 import { registerUserAdminRoutes } from '../admin/user-admin-routes.js';
 import { UserAdminService } from '../admin/user-admin-service.js';
@@ -48,6 +51,7 @@ export function registerOperations(
     earn: EarnService;
     moderationKit: ModerationKit;
     adminTotp: AdminTotpService;
+    adminAccess: AdminAccess;
     metricsRegistry: Registry;
     publicUrl: (key: string) => string | null;
   },
@@ -80,8 +84,10 @@ export function registerOperations(
   // Admin user management: search, detail, moderation and ledger adjustments, sharing the moderation services so the
   // second-approval count matches.
   registerUserAdminRoutes(app, userAdmin, adminTotp, approvals);
+  // the owner's Team page: who is on the staff and what each person may see and do
+  registerTeamRoutes(app, new TeamService(app.db, deps.adminAccess), adminTotp);
   // Immutable audit trail logging every admin change and search.
-  registerAuditLog(app, audit, adminTotp);
+  registerAuditLog(app, audit);
   // the security log: sign-ins, lockouts, attacks and staff access, for superadmins
   registerSecurityLogRoutes(app, new SecurityLogReader(app.db, config.JWT_SECRET, app.securityLog), adminTotp);
   // safety reviews of one account's letters and chats, and the Access log, which only superadmins read

@@ -19,11 +19,11 @@ import { AuditService } from '../admin/audit-service.js';
 import type { AppConfig } from '../config/env.js';
 import { mediaLimits } from '../media/mediaLimits.js';
 import { MediaUsageService } from '../media/mediaUsage.js';
-import { requireRoles } from '../plugins/auth.js';
 import { AppError } from '../plugins/errors.js';
 import { storeArt } from './art.js';
 import { CatalogueEditor } from './catalogue.js';
 import type { ShopItem, ShopService } from './service.js';
+import { requirePermission } from '../admin/permissions.js';
 
 const CATEGORIES = ['cosmetic', 'background', 'icon', 'powerup', 'freeze', 'tag', 'sticker', 'gift', 'misc'] as const;
 
@@ -74,7 +74,7 @@ export function registerShopAdminRoutes(server: FastifyInstance, shop: ShopServi
   const editor = new CatalogueEditor(app.db, shop, audit);
   const usage = new MediaUsageService(app.db, app.redis ?? null);
   const limits = mediaLimits(config);
-  const admin = requireRoles('admin', 'superadmin');
+  const admin = requirePermission('shop.manage');
   const publicUrl = (key: string): string | null => (app.storage ? app.storage.publicUrl(key) : null);
   const withArt = <T extends ShopItem>(item: T): T & { assetUrl: string | null } => ({
     ...item,

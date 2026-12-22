@@ -160,7 +160,8 @@ export function setupAuth(
   });
 }
 
-function reject(req: FastifyRequest, reply: FastifyReply): FastifyReply {
+/** The refusal for a request with no usable session: 401, or 403 for a disabled account. */
+export function reject(req: FastifyRequest, reply: FastifyReply): FastifyReply {
   if (req.authFailure === 'account_disabled') {
     return reply.code(403).send({
       code: 'ACCOUNT_DISABLED',

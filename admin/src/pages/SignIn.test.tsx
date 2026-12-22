@@ -15,7 +15,7 @@ import { installChallengeWidget, placed, removeChallengeWidget, widgetSays } fro
 import { SignIn } from './SignIn';
 
 const session = (over: Record<string, unknown> = {}): Route =>
-  on('GET', '/admin/session', json({ roles: ['admin'], staffRoles: [], capabilities: [], needsEnrollment: false, needsVerification: true, ...over }));
+  on('GET', '/admin/session', json({ roles: ['admin'], staffRoles: [], permissions: [], needsEnrollment: false, needsVerification: true, ...over }));
 const me: Route = on('GET', '/me', json({ user: { id: 'me', username: 'rojda', roles: ['admin'] } }));
 const tokens: Route = on('POST', '/admin/auth/login', json({ tokens: { accessToken: 'tok-9', refreshToken: 'ref-9' } }));
 
@@ -279,7 +279,7 @@ describe('the code', () => {
     let verified = false;
     show(
       true,
-      on('GET', '/admin/session', () => json({ roles: ['admin'], staffRoles: [], capabilities: [], needsEnrollment: false, needsVerification: !verified })),
+      on('GET', '/admin/session', () => json({ roles: ['admin'], staffRoles: [], permissions: [], needsEnrollment: false, needsVerification: !verified })),
       on('POST', '/admin/auth/verify', () => {
         verified = true;
         return json({ ok: true });

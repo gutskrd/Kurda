@@ -1,9 +1,10 @@
 import type { FastifyInstance } from 'fastify';
 import { zodRoutes } from '../plugins/zod-provider.js';
 import { z } from 'zod';
-import { requireAuth, requireRoles } from '../plugins/auth.js';
+import { requireAuth } from '../plugins/auth.js';
 import { AppError } from '../plugins/errors.js';
 import type { EventService } from './service.js';
+import { requirePermission } from '../admin/permissions.js';
 
 /** The same JSON whatever order its keys were written in. */
 function sameJson(a: unknown, b: unknown): boolean {
@@ -52,7 +53,7 @@ export function registerEventRoutes(server: FastifyInstance, events: EventServic
   /** Admin: every definition regardless of window/enabled. */
   app.get(
     '/admin/events',
-    { config: { skipValidation: true }, preHandler: requireRoles('admin') },
+    { config: { skipValidation: true }, preHandler: requirePermission('events.manage') },
     async () => ({ events: await events.list() }),
   );
 
@@ -63,7 +64,7 @@ export function registerEventRoutes(server: FastifyInstance, events: EventServic
    */
   app.post(
     '/admin/events',
-    { schema: { body: upsertBody }, preHandler: requireRoles('admin') },
+    { schema: { body: upsertBody }, preHandler: requirePermission('events.manage') },
     async (req, reply) => {
       const body = req.body;
       const current = await events.byKey(body.key);
@@ -83,7 +84,7 @@ export function registerEventRoutes(server: FastifyInstance, events: EventServic
   /** Admin kill switch: pull or restore an event without editing its window. */
   app.post(
     '/admin/events/:key/enabled',
-    { schema: { params: keyParam, body: z.object({ enabled: z.boolean() }) }, preHandler: requireRoles('admin') },
+    { schema: { params: keyParam, body: z.object({ enabled: z.boolean() }) }, preHandler: requirePermission('events.manage') },
     async (req, reply) => {
       const { key } = req.params;
       const found = await events.setEnabled(key, req.body.enabled);

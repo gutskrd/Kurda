@@ -329,6 +329,19 @@ export const SECURITY_EVENTS = {
     title: 'Staff role taken away',
     meaning: 'An account lost a staff role.',
   },
+  'access.permission_changed': {
+    severity: 'warning',
+    category: 'access',
+    title: 'Staff permissions changed',
+    meaning: 'The owner gave or took away single permissions for one member of staff on the Team page, for a while or until changed back.',
+  },
+  'audit.chain_broken': {
+    severity: 'critical',
+    category: 'access',
+    title: 'Audit trail tampered with',
+    meaning:
+      'The nightly check found a staff audit entry changed, removed or relinked, which the app itself never does. Someone with direct access to the database altered the record: check who holds database access, rotate those credentials, and compare the trail with the seals in the private bucket.',
+  },
   'messages.review_granted': {
     severity: 'warning',
     category: 'messages',

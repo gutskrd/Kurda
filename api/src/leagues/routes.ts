@@ -3,10 +3,10 @@ import { zodRoutes } from '../plugins/zod-provider.js';
 import { z } from 'zod';
 import { lowerUuid } from '../http/ids.js';
 import { weekStart } from '@kurda/shared';
-import { requireAccount, requireRoles } from '../plugins/auth.js';
-import { PROGRESS_TOOL_ROLES } from '../admin/roles.js';
+import { requireAccount } from '../plugins/auth.js';
 import { AppError } from '../plugins/errors.js';
 import type { LeagueService } from './service.js';
+import { requirePermission } from '../admin/permissions.js';
 
 // A real calendar date, so a well-shaped 2026-13-45 is a 400.
 const weekQuery = z.object({ week: z.iso.date().optional() });
@@ -21,7 +21,7 @@ export function registerLeagueRoutes(server: FastifyInstance, leagues: LeagueSer
   /** Admin: a week's groups (this week by default), the tier spread, and the settle and merge runs. */
   app.get(
     '/admin/leagues',
-    { schema: { querystring: weekQuery }, preHandler: requireRoles(...PROGRESS_TOOL_ROLES) },
+    { schema: { querystring: weekQuery }, preHandler: requirePermission('progress.manage') },
     async (req) => {
       const { week } = req.query;
       return leagues.adminOverview(week ? weekStart(new Date(`${week}T12:00:00Z`)) : weekStart(new Date()));
@@ -31,7 +31,7 @@ export function registerLeagueRoutes(server: FastifyInstance, leagues: LeagueSer
   /** Admin: one group's table, with names, and what the week would mean for each member now. */
   app.get(
     '/admin/leagues/groups/:id',
-    { schema: { params: z.object({ id: lowerUuid() }) }, preHandler: requireRoles(...PROGRESS_TOOL_ROLES) },
+    { schema: { params: z.object({ id: lowerUuid() }) }, preHandler: requirePermission('progress.manage') },
     async (req) => {
       const group = await leagues.adminGroup(req.params.id);
       if (!group) throw new AppError('NOT_FOUND', 404, 'no such league group');
@@ -45,14 +45,14 @@ export function registerLeagueRoutes(server: FastifyInstance, leagues: LeagueSer
    */
   app.post(
     '/admin/leagues/settle',
-    { schema: { body: runBody }, preHandler: requireRoles(...PROGRESS_TOOL_ROLES) },
+    { schema: { body: runBody }, preHandler: requirePermission('progress.manage') },
     async (req) => leagues.settleDue(new Date(), { force: req.body?.force ?? false }),
   );
 
   /** Admin: runs Wednesday's merge of small groups now (from Wednesday 00:00 UTC on). */
   app.post(
     '/admin/leagues/merge',
-    { schema: { body: runBody }, preHandler: requireRoles(...PROGRESS_TOOL_ROLES) },
+    { schema: { body: runBody }, preHandler: requirePermission('progress.manage') },
     async (req) => {
       const run = await leagues.mergeSmallGroups(new Date(), { force: req.body?.force ?? false });
       if (!run) throw new AppError('TOO_EARLY', 409, 'small groups are merged from Wednesday 00:00 UTC');

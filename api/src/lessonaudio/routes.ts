@@ -38,24 +38,21 @@ import {
 } from '@kurda/shared';
 import type { AppConfig } from '../config/env.js';
 import { AuditService } from '../admin/audit-service.js';
-import { requireRoles } from '../plugins/auth.js';
+import { requireAuth } from '../plugins/auth.js';
+import { requireOneOf, requirePermission } from '../admin/permissions.js';
 import { AppError } from '../plugins/errors.js';
 import { registerAudioParser, storeAudioMedia } from '../media/audioMedia.js';
 import { audioLimits } from '../media/mediaLimits.js';
 import { MediaUsageService } from '../media/mediaUsage.js';
-import { ALPHABET_AUDIO_ROLES } from '../alphabet/routes.js';
 import { readWav } from '../media/wav.js';
 import { LessonAudioService } from './service.js';
 import { lessonsPlaying } from './publish-guard.js';
 import { bustStoryLists } from '../stories/service.js';
 import { bustReactions } from './reactions.js';
 import { fitLipsync, lipsyncSummary, voiceFromQuery } from '../speakers/voice.js';
-import { RECORDING_ROLES, assertMayRecord } from '../recording/access.js';
+import { assertMayRecord } from '../recording/access.js';
 
 const KIND = 'lesson-audio';
-
-/** The same people who record the alphabet: whoever may edit content. */
-export const LESSON_AUDIO_ROLES = ALPHABET_AUDIO_ROLES;
 
 interface Row {
   key: string;
@@ -115,20 +112,22 @@ export function registerLessonAudioRoutes(server: FastifyInstance, config: AppCo
   const usage = new MediaUsageService(app.db, app.redis ?? null);
   const audit = new AuditService(app.db);
   const service = new LessonAudioService(app.db);
-  const canRecord = requireRoles(...LESSON_AUDIO_ROLES);
-  // Voice actors may upload takes for the lines linked to their account (recording/access.ts).
-  const canTake = requireRoles(...RECORDING_ROLES);
+  // The Characters page lists recordings too, to set who says each one.
+  const canListen = [requireAuth, requireOneOf('audio.listen', 'audio.characters')];
+  // Recording and removing may be limited to some voices (recording/access.ts).
+  const canTake = [requireAuth, requirePermission('audio.record')];
+  const canRemove = [requireAuth, requirePermission('audio.remove')];
 
   registerAudioParser(server, base.maxUploadBytes);
 
-  app.get('/admin/lesson-audio', { schema: { querystring: listQuery }, preHandler: canRecord }, async (req) => {
+  app.get('/admin/lesson-audio', { schema: { querystring: listQuery }, preHandler: canListen }, async (req) => {
     const { withLipsync } = req.query;
     return service.list({ withLipsync: withLipsync === '1' || withLipsync === 'true' });
   });
 
   app.get(
     '/admin/lesson-audio/conversations/:id',
-    { schema: { params: conversationParams, querystring: conversationQuery }, preHandler: canRecord },
+    { schema: { params: conversationParams, querystring: conversationQuery }, preHandler: canListen },
     async (req) => {
       const { id } = req.params;
       const { lesson } = req.query;
@@ -152,7 +151,7 @@ export function registerLessonAudioRoutes(server: FastifyInstance, config: AppCo
     },
     async (req, reply) => {
       const { text, key, line, reaction } = textFrom(req.query);
-      await assertMayRecord(server, req, 'lesson', key);
+      await assertMayRecord(req, 'lesson', key);
       const voice = voiceFromQuery(req.query);
       // A reaction is always its own character's, whoever the upload names.
       if (reaction) voice.speaker = reaction.character;
@@ -251,10 +250,11 @@ export function registerLessonAudioRoutes(server: FastifyInstance, config: AppCo
     },
   );
 
-  app.delete('/admin/lesson-audio', { config: { skipValidation: true }, preHandler: canRecord }, async (req) => {
+  app.delete('/admin/lesson-audio', { config: { skipValidation: true }, preHandler: canRemove }, async (req) => {
     const parsed = keyQuery.safeParse(req.query);
     if (!parsed.success) throw new AppError('EMPTY_KEY', 400, 'say which recording to remove');
     const { key } = parsed.data;
+    await assertMayRecord(req, 'lesson', key, 'audio.remove');
     const force = parsed.data.force === '1' || parsed.data.force === 'true';
     const client = await app.db.connect();
     try {

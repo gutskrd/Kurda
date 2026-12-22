@@ -4,9 +4,10 @@ import { z } from 'zod';
 import { lowerUuid } from '../http/ids.js';
 import { SECURITY_CATEGORIES, SECURITY_SEVERITIES } from '@kurda/shared';
 import { requireAuth } from '../plugins/auth.js';
-import { requireAdmin, requireStepUp } from '../admin/routes.js';
+import { requireStepUp } from '../admin/routes.js';
 import type { AdminTotpService } from '../admin/totp-service.js';
 import type { SecurityLogReader } from './search.js';
+import { requirePermission } from '../admin/permissions.js';
 
 const eventsQuery = z.object({
   severity: z.enum(SECURITY_SEVERITIES).optional(),
@@ -50,28 +51,28 @@ const revealBody = z.object({ reason: z.string().trim().min(5).max(300) });
 const idParam = z.object({ id: lowerUuid() });
 
 /**
- * The security log in the admin console, for superadmins behind the two-step code: reading it, marking alerts
+ * The security log in the admin console, for staff holding its permission behind the second factor: reading it, marking alerts
  * reviewed, and revealing an event's address with a reason, the reveal itself recorded here and in the audit trail.
  */
 export function registerSecurityLogRoutes(server: FastifyInstance, reader: SecurityLogReader, totp: AdminTotpService): void {
   const app = zodRoutes(server);
-  const superadmin = [requireAuth, requireAdmin(totp, 'superadmin')];
+  const canRead = [requireAuth, requirePermission('security.view')];
 
-  app.get('/admin/security/summary', { config: { skipValidation: true }, preHandler: superadmin }, async () => reader.summary());
+  app.get('/admin/security/summary', { config: { skipValidation: true }, preHandler: canRead }, async () => reader.summary());
 
-  app.get('/admin/security/events', { schema: { querystring: eventsQuery }, preHandler: superadmin }, async (req) => {
+  app.get('/admin/security/events', { schema: { querystring: eventsQuery }, preHandler: canRead }, async (req) => {
     const q = req.query;
     return { events: await reader.search(q) };
   });
 
-  app.post('/admin/security/alerts/review', { schema: { body: reviewBody }, preHandler: superadmin }, async (req) => {
+  app.post('/admin/security/alerts/review', { schema: { body: reviewBody }, preHandler: canRead }, async (req) => {
     const b = req.body;
     return { reviewed: await reader.review(req.user!.id, b, b.note || null) };
   });
 
   app.post(
     '/admin/security/events/:id/reveal-address',
-    { schema: { params: idParam, body: revealBody }, config: { rateLimit: { max: 20, windowMs: 60 * 60_000 } }, preHandler: [...superadmin, requireStepUp(totp)] },
+    { schema: { params: idParam, body: revealBody }, config: { rateLimit: { max: 20, windowMs: 60 * 60_000 } }, preHandler: [...canRead, requireStepUp(totp)] },
     async (req, reply) => {
       const { id } = req.params;
       const address = await reader.revealAddress(id, req.body.reason);

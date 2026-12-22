@@ -17,9 +17,9 @@ describe('content workflow transitions', () => {
     expect(canTransition('archived', 'draft')).toBe(false);
   });
 
-  it('names the capability each transition needs', () => {
-    expect(allowedTransition('draft', 'in_review')?.capability).toBe('content.edit');
-    expect(allowedTransition('in_review', 'published')?.capability).toBe('content.publish');
+  it('names the permission each transition needs', () => {
+    expect(allowedTransition('draft', 'in_review')?.permission).toBe('content.edit');
+    expect(allowedTransition('in_review', 'published')?.permission).toBe('content.publish');
   });
 
   it('only drafts are body-editable', () => {

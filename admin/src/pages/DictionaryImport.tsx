@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { api } from '../api';
+import { holds } from '../navigation';
 import { useSession } from '../session';
 import { Banner, Button, ErrorState, FormActions, Section, Select, errorLine, useDialogs, useToast } from '../ui';
 
@@ -52,7 +53,7 @@ export function DictionaryImport(): React.JSX.Element | null {
   const timer = useRef<number | null>(null);
 
   // The API refuses this to a content editor, so the button is hidden rather than disabled.
-  const mayImport = session.staffRoles.some((r) => r === 'admin' || r === 'superadmin');
+  const mayImport = holds(session, 'dictionary.import');
 
   const load = useCallback(async () => {
     try {

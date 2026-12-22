@@ -9,7 +9,7 @@ import type { FastifyInstance } from 'fastify';
 import { zodRoutes } from '../plugins/zod-provider.js';
 import { z } from 'zod';
 import { AppError } from '../plugins/errors.js';
-import { requireAuth, requireRoles } from '../plugins/auth.js';
+import { requireAuth } from '../plugins/auth.js';
 import {
   DictionaryImportRunner,
   ImportAlreadyRunning,
@@ -17,6 +17,7 @@ import {
   type ImportRun,
 } from '../dictionary/import-runner.js';
 import { FERHENG_LANGS, publishedFerheng, type FerhengSource } from '@kurda/shared';
+import { requirePermission } from './permissions.js';
 
 const startBody = z.object({
   /** the source's own language directory; ku is Kurmancî, the ~447,000-word set */
@@ -40,7 +41,7 @@ function withProgress(run: ImportRun): ImportRun & { percent: number; etaMinutes
 export function registerDictionaryImportRoutes(server: FastifyInstance, source: FerhengSource = publishedFerheng): void {
   const app = zodRoutes(server);
   const runner = new DictionaryImportRunner(app.db, source);
-  const canImport = [requireAuth, requireRoles('admin', 'superadmin')];
+  const canImport = [requireAuth, requirePermission('dictionary.import')];
 
   /** The latest run, so a page reloaded mid-import picks the progress back up. */
   app.get('/admin/dictionary/import', { preHandler: canImport }, async () => {

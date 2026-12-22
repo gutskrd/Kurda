@@ -21,8 +21,10 @@ collected.
 ## 3. Safeguards in place
 
 **Access**
-- Staff use the admin console with roles (`api/src/admin/roles.ts`) and a second factor (TOTP); every staff action
-  is recorded in the admin audit trail.
+- Staff use the admin console with a second factor (a passkey, or a code from an app), and each sees and does only what
+  the owner allows them (`shared/src/staff-permissions.ts`). Every staff action is recorded in the admin audit trail,
+  with the session, network hash, country and device it came from; the trail is a hash chain, checked every night
+  (`api/src/admin/audit-chain.ts`).
 - A birth month is corrected only by a superadmin, with a reason, on the audit trail; a correction to under 13 closes
   the account, as a sign-up under 13 would.
 - Hosting, database, storage, email and store accounts are held by the owner, and each must have two-factor

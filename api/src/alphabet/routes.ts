@@ -21,13 +21,14 @@ import {
 } from '@kurda/shared';
 import type { AppConfig } from '../config/env.js';
 import { AuditService } from '../admin/audit-service.js';
-import { requireRoles } from '../plugins/auth.js';
+import { requireAuth } from '../plugins/auth.js';
+import { requireOneOf, requirePermission } from '../admin/permissions.js';
 import { AppError } from '../plugins/errors.js';
 import { registerAudioParser, storeAudioMedia } from '../media/audioMedia.js';
 import { audioLimits } from '../media/mediaLimits.js';
 import { MediaUsageService } from '../media/mediaUsage.js';
 import { readWav } from '../media/wav.js';
-import { RECORDING_ROLES, assertMayRecord } from '../recording/access.js';
+import { assertMayRecord } from '../recording/access.js';
 import {
   fitLipsync,
   lipsyncSummary,
@@ -38,9 +39,6 @@ import {
 } from '../speakers/voice.js';
 
 const KIND = 'alphabet-audio';
-
-/** Who may record: whoever may edit content, plus the legacy catch-all admin. */
-export const ALPHABET_AUDIO_ROLES = ['superadmin', 'content_editor', 'admin'] as const;
 
 interface Row {
   key: string;
@@ -100,9 +98,11 @@ export function registerAlphabetAudioRoutes(app: FastifyInstance, config: AppCon
   const limits = { ...base, allowedTypes: new Set(['audio/wav']) };
   const usage = new MediaUsageService(app.db, app.redis ?? null);
   const audit = new AuditService(app.db);
-  const canRecord = requireRoles(...ALPHABET_AUDIO_ROLES);
-  // Voice actors may upload takes for the lines linked to their account (recording/access.ts).
-  const canTake = requireRoles(...RECORDING_ROLES);
+  // The Characters page lists recordings too, to set who says each one.
+  const canListen = [requireAuth, requireOneOf('audio.listen', 'audio.characters')];
+  // Recording and removing may be limited to some voices (recording/access.ts).
+  const canTake = [requireAuth, requirePermission('audio.record')];
+  const canRemove = [requireAuth, requirePermission('audio.remove')];
 
   registerAudioParser(app, base.maxUploadBytes);
 
@@ -126,7 +126,7 @@ export function registerAlphabetAudioRoutes(app: FastifyInstance, config: AppCon
    * The admin list: the public one plus when each was recorded and its stored timeline, for previewing the mouth. A
    * word that plays another key's take is listed under `borrowed` with where it comes from, so nobody records it again.
    */
-  app.get('/admin/alphabet/audio', { preHandler: canRecord }, async () => {
+  app.get('/admin/alphabet/audio', { preHandler: canListen }, async () => {
     const takes = await takesWithBorrowed(app.db, 'url, duration_ms, updated_at, speaker, lipsync');
     const shown = (t: (typeof takes)[number]) => ({
       key: t.key,
@@ -155,7 +155,7 @@ export function registerAlphabetAudioRoutes(app: FastifyInstance, config: AppCon
     },
     async (req, reply) => {
       const key = keyFrom(req.query);
-      await assertMayRecord(app, req, 'alphabet', key);
+      await assertMayRecord(req, 'alphabet', key);
       const voice = voiceFromQuery(req.query);
       if (!app.storage) throw new AppError('MEDIA_UNAVAILABLE', 503, 'media storage is not configured');
       const raw = Buffer.isBuffer(req.body) ? req.body : null;
@@ -225,8 +225,9 @@ export function registerAlphabetAudioRoutes(app: FastifyInstance, config: AppCon
     },
   );
 
-  app.delete('/admin/alphabet/audio', { config: { skipValidation: true }, preHandler: canRecord }, async (req) => {
+  app.delete('/admin/alphabet/audio', { config: { skipValidation: true }, preHandler: canRemove }, async (req) => {
     const key = keyFrom(req.query);
+    await assertMayRecord(req, 'alphabet', key, 'audio.remove');
     const client = await app.db.connect();
     try {
       await client.query('BEGIN');

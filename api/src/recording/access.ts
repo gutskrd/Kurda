@@ -1,26 +1,16 @@
 /**
- * Who may record from the "Record by person" page, and what. Studio roles record anything. The voice actor role opens
- * the people page and the two upload routes only; without a studio role it sees only its linked voices and may store
- * takes only of their lines, so it cannot replace others' recordings or record phrases no lesson uses. Every check is
- * here on the server; the console only hides what it would refuse. One people service per app is shared by the people
- * and upload routes, so the script is built at most once a minute.
+ * Who may record from the studio, and which lines. Listening, recording and removing takes are separate permissions
+ * (shared staff-permissions.ts); recording and removing may be limited to some voices, and then only lines of those
+ * voices may be stored or removed, never a phrase no lesson uses. Every check is here on the server; the console only
+ * hides what it would refuse. One people service per app is shared by the people and upload routes, so the script is
+ * built at most once a minute.
  */
 import type { FastifyInstance, FastifyRequest } from 'fastify';
-import { VOICE_ACTOR_ROLE } from '../admin/roles.js';
+import type { VoicePermission } from '@kurda/shared';
+import { requestAccess, voicesFor } from '../admin/permissions.js';
 import { AppError } from '../plugins/errors.js';
 import type { LineStore } from './script.js';
 import { RecordingPeopleService, type RecordingPeopleOptions } from './service.js';
-
-/** The studio's recording roles, equal to ALPHABET_AUDIO_ROLES and LESSON_AUDIO_ROLES (a test keeps them in step). */
-export const STUDIO_ROLES = ['superadmin', 'content_editor', 'admin'] as const;
-
-/** Who may use the people page and send takes from it. */
-export const RECORDING_ROLES: readonly string[] = [...STUDIO_ROLES, VOICE_ACTOR_ROLE];
-
-/** A voice actor with no studio role: they record their own voices' lines, and only those. */
-export function recordsOwnVoicesOnly(roles: readonly string[]): boolean {
-  return roles.includes(VOICE_ACTOR_ROLE) && !roles.some((r) => (STUDIO_ROLES as readonly string[]).includes(r));
-}
 
 const services = new WeakMap<FastifyInstance, RecordingPeopleService>();
 
@@ -34,10 +24,17 @@ export function recordingPeople(app: FastifyInstance, options?: RecordingPeopleO
   return service;
 }
 
-/** Refuses a take a voice actor may not make (anything but a line of a voice linked to them), before the file is stored. */
-export async function assertMayRecord(app: FastifyInstance, req: FastifyRequest, store: LineStore, key: string): Promise<void> {
-  const user = req.user;
-  if (!user || !recordsOwnVoicesOnly(user.roles)) return;
-  if (await recordingPeople(app).mayRecord(user.id, store, key)) return;
-  throw new AppError('NOT_YOUR_LINE', 403, 'this line is not one of the voices linked to your account');
+/** The voices whose lines this request may see in the studio: null for all, which listening to recordings gives. */
+export async function visibleVoices(req: FastifyRequest): Promise<readonly string[] | null> {
+  if ((await requestAccess(req)).permissions.includes('audio.listen')) return null;
+  return voicesFor(req, 'audio.record');
+}
+
+/** Refuses a take or a removal outside the voices the request's permission covers, before anything is stored or removed. */
+export async function assertMayRecord(req: FastifyRequest, store: LineStore, key: string, permission: VoicePermission = 'audio.record'): Promise<void> {
+  const voices = await voicesFor(req, permission);
+  if (voices === null) return;
+  if (await recordingPeople(req.server).lineOfVoices(store, key, voices)) return;
+  const verb = permission === 'audio.remove' ? 'remove' : 'record';
+  throw new AppError('NOT_YOUR_LINE', 403, `this line is not one of the voices you may ${verb}`);
 }

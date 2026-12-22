@@ -94,8 +94,8 @@ describe.skipIf(!DATABASE_URL)('moderation cases (integration)', () => {
     expect((await call('GET', '/admin/moderation/queue', reporter.token)).statusCode).toBe(404);
     expect((await call('GET', '/admin/moderation/queue')).statusCode).toBe(401);
     // and /admin/session tells the panel so
-    const session = (await call('GET', '/admin/session', legacy.token)).json() as { capabilities: string[] };
-    expect(session.capabilities).toContain('moderation.act');
+    const session = (await call('GET', '/admin/session', legacy.token)).json() as { permissions: string[] };
+    expect(session.permissions).toContain('moderation.act');
   });
 
   it('lets only a superadmin record or lift a legal hold, with a reason, and never on evidence already pruned', async () => {

@@ -136,8 +136,9 @@ describe.skipIf(!DATABASE_URL)('admin 2FA gate (integration)', () => {
     const res = await call('GET', '/admin/session', adminToken);
     expect(res.statusCode).toBe(200);
     expect(res.json()).toMatchObject({ needsEnrollment: true, needsVerification: false });
-    // no capabilities are handed out until 2FA is done
-    expect(res.json().capabilities).toEqual([]);
+    // no permissions are handed out until 2FA is done
+    expect(res.json().permissions).toEqual([]);
+    expect(res.json().owner).toBe(false);
     expect(res.json().staffRoles).toEqual([]);
   });
 
@@ -148,10 +149,11 @@ describe.skipIf(!DATABASE_URL)('admin 2FA gate (integration)', () => {
     // does not end by immediately asking for a second code
     const session = await call('GET', '/admin/session', adminToken);
     expect(session.json()).toMatchObject({ needsEnrollment: false, needsVerification: false });
-    // `roles` names only the RBAC roles; the panel also needs the legacy one,
-    // which most of its pages are still guarded by
+    // `roles` names only the RBAC roles; `staffRoles` also the legacy one, and the owner holds every permission
     expect(session.json().roles).toEqual(['superadmin']);
     expect([...session.json().staffRoles].sort()).toEqual(['admin', 'superadmin']);
+    expect(session.json()).toMatchObject({ owner: true, voiceAccess: { 'audio.record': null, 'audio.remove': null } });
+    expect(session.json().permissions).toEqual(expect.arrayContaining(['team.manage', 'audio.record', 'economy.adjust']));
 
     const ok = await call('GET', '/admin/economy/supply?currency=zer', adminToken);
     expect(ok.statusCode).toBe(200);

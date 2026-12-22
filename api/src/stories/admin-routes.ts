@@ -43,7 +43,7 @@ import { z } from 'zod';
 import { lowerUuid } from '../http/ids.js';
 import { APP_LOCALE_CODES, STORY_DIALECTS, STORY_LEVELS, STORY_REVIEW_NOTE_MAX, STORY_TRANSLATION_REVIEW_STATUSES } from '@kurda/shared';
 import { pageQuery } from '../http/query.js';
-import { requireAuth, requireRoles } from '../plugins/auth.js';
+import { requireAuth } from '../plugins/auth.js';
 import { AppError } from '../plugins/errors.js';
 import {
   categoryNameSchema,
@@ -54,9 +54,8 @@ import {
   storyInputFrom,
   storySlugSchema,
 } from './schema.js';
-import { STORY_EDITOR_ROLES, type StoryAdminService } from './admin-service.js';
-
-export { STORY_EDITOR_ROLES };
+import type { StoryAdminService } from './admin-service.js';
+import { requirePermission } from '../admin/permissions.js';
 
 const STATUSES = ['draft', 'in_review', 'published', 'archived'] as const;
 const absentIfEmpty = (v: unknown): unknown => (v === '' ? undefined : v);
@@ -125,7 +124,7 @@ function linking(b: { sameStoryAs?: string | null | undefined }): { sameStoryAs?
 
 export function registerStoryAdminRoutes(server: FastifyInstance, stories: StoryAdminService): void {
   const app = zodRoutes(server);
-  const preHandler = [requireAuth, requireRoles(...STORY_EDITOR_ROLES)];
+  const preHandler = [requireAuth, requirePermission('stories.edit')];
 
   app.get('/admin/stories', { schema: { querystring: listQuery }, preHandler }, async (req) => {
     const q = req.query;

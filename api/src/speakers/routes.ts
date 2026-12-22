@@ -14,7 +14,8 @@
  * either, or clear it with null; omitted fields stay, and at least one is needed. The key is in the query string, as a
  * sentence is too long for a path. Timelines are checked strictly (decodeLipsync, at most LIPSYNC_MAX_ENTRIES cues) and
  * may not exceed the recording; dictionary pronunciations have no stored length, so DICTIONARY_AUDIO_MAX_MS applies.
- * Open to recorders, under /admin with the second factor and audit trail, and the PATCH writes its own audit entry.
+ * Reading needs listening or the characters permission and the PATCH the characters one, under /admin with the second
+ * factor and audit trail; the PATCH writes its own audit entry.
  * The file route is a read and writes none. The Characters page processes every recording two at a time, so both
  * routes allow 1,500 per ten minutes (BATCH_RATE).
  */
@@ -24,9 +25,8 @@ import { z } from 'zod';
 import type { AppConfig } from '../config/env.js';
 import { ALPHABET_CLIP_MAX_SECONDS, LESSON_AUDIO_TEXT_MAX, isAlphabetClipKey, type SpeakerId } from '@kurda/shared';
 import { AuditService } from '../admin/audit-service.js';
-import { requireRoles } from '../plugins/auth.js';
+import { requireOneOf, requirePermission } from '../admin/permissions.js';
 import { AppError } from '../plugins/errors.js';
-import { LESSON_AUDIO_ROLES } from '../lessonaudio/routes.js';
 import { fitLipsync, lipsyncSchema, lipsyncSummary, speakerSchema } from './voice.js';
 import { RecordingFiles, sendAudio, type RecordingFileOptions } from './recording-file.js';
 import { registerDictionaryAudioList } from './dictionary-audio.js';
@@ -111,15 +111,16 @@ export function registerRecordingVoiceRoutes(
 ): void {
   const app = zodRoutes(server);
   const audit = new AuditService(app.db);
-  const canRecord = requireRoles(...LESSON_AUDIO_ROLES);
+  const canRead = requireOneOf('audio.listen', 'audio.characters');
+  const canSet = requirePermission('audio.characters');
   const files = new RecordingFiles(app.db, app.storage, config, fileOptions);
 
-  registerDictionaryAudioList(server, canRecord);
-  registerUnvoicedList(server, canRecord);
+  registerDictionaryAudioList(server, canRead);
+  registerUnvoicedList(server, canRead);
 
   app.get(
     '/admin/audio/:kind/file',
-    { schema: { params, querystring: query }, config: { rateLimit: BATCH_RATE }, preHandler: canRecord },
+    { schema: { params, querystring: query }, config: { rateLimit: BATCH_RATE }, preHandler: canRead },
     async (req, reply) => {
       const { kind } = req.params;
       const { key } = req.query;
@@ -136,7 +137,7 @@ export function registerRecordingVoiceRoutes(
 
   app.patch(
     '/admin/audio/:kind',
-    { schema: { params, querystring: query, body }, config: { rateLimit: BATCH_RATE }, preHandler: canRecord },
+    { schema: { params, querystring: query, body }, config: { rateLimit: BATCH_RATE }, preHandler: canSet },
     async (req) => {
       const { kind } = req.params;
       const { key } = req.query;

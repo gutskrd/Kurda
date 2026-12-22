@@ -6,7 +6,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { screen, waitFor, within } from '@testing-library/dom';
 import userEvent from '@testing-library/user-event';
-import type { CaseDetail, ModerationSummary } from '@kurda/shared';
+import { rolePreset, PERMISSION_KEYS, type CaseDetail, type ModerationSummary } from '@kurda/shared';
 import { setToken } from '../api';
 import { AuthProvider } from '../auth';
 import { rememberQueueOrder } from '../moderation';
@@ -37,8 +37,8 @@ const summary: ModerationSummary = {
 
 const me: Route = on('GET', '/me', json({ user: { id: ME_ID, username: 'rojda' } }));
 
-const OWNER: AdminSession = { roles: ['superadmin'], staffRoles: ['superadmin'], capabilities: ['moderation.act'], needsEnrollment: false, needsVerification: false };
-const MODERATOR: AdminSession = { roles: ['moderator'], staffRoles: ['moderator'], capabilities: ['moderation.act'], needsEnrollment: false, needsVerification: false };
+const OWNER: AdminSession = { roles: ['superadmin'], staffRoles: ['superadmin'], permissions: [...PERMISSION_KEYS], owner: true, needsEnrollment: false, needsVerification: false };
+const MODERATOR: AdminSession = { roles: ['moderator'], staffRoles: ['moderator'], permissions: rolePreset('moderator'), needsEnrollment: false, needsVerification: false };
 
 function show(hash: string, ...routes: Route[]): ReturnType<typeof fakeApi> {
   return showAs(null, hash, ...routes);

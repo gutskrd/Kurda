@@ -3,12 +3,13 @@ import { zodRoutes } from '../plugins/zod-provider.js';
 import type pg from 'pg';
 import { z } from 'zod';
 import { lowerUuid } from '../http/ids.js';
-import { requireAuth, requireRoles } from '../plugins/auth.js';
+import { requireAuth } from '../plugins/auth.js';
 import { AppError } from '../plugins/errors.js';
 import { logAdminAction } from '../moderation/sanctions-service.js';
 import { inTransaction, type Executor } from '../moderation/tx.js';
 import { parseIp } from './ip.js';
 import { networkHashOf, networkKey } from './network-key.js';
+import { requirePermission } from '../admin/permissions.js';
 
 /**
  * Networks a superadmin vouched for as shared by many people, such as a school's: a class signing up together is not
@@ -159,7 +160,7 @@ const removeBody = z.object({ reason: z.string().trim().min(1).max(500) });
  */
 export function registerTrustedNetworkRoutes(server: FastifyInstance, service: TrustedNetworksService): void {
   const app = zodRoutes(server);
-  const guard = [requireAuth, requireRoles('superadmin')];
+  const guard = [requireAuth, requirePermission('networks.manage')];
   app.get('/admin/trusted-networks', { config: { skipValidation: true }, preHandler: guard }, async () => ({
     networks: await service.list(),
     max: MAX_TRUSTED_NETWORKS,

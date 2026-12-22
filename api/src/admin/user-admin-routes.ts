@@ -5,8 +5,8 @@ import { lowerUuid } from '../http/ids.js';
 import { BAN_CONTENT_CHOICES, MAX_STATEMENT_LEN, REPORT_CATEGORY_KEYS } from '@kurda/shared';
 import { parseContentChoice } from '../moderation/takedown.js';
 import { requireAuth } from '../plugins/auth.js';
-import { hasCapability } from './roles.js';
-import { requireAdmin, requireCapability, requireStepUp } from './routes.js';
+import { requireStepUp } from './routes.js';
+import { holds, requirePermission } from './permissions.js';
 import type { AdminTotpService } from './totp-service.js';
 import { expiryFrom, normalizeReason } from './moderation.js';
 import { CONTENT_EDITOR, PLUS_GRANT_MAX_DAYS, USER_FILTERS, USERS_PAGE_MAX, VOICE_ACTOR } from './user-admin-service.js';
@@ -82,12 +82,12 @@ export function registerUserAdminRoutes(
   approvals: Pick<ConfigService, 'proposePlusGrant'>,
 ): void {
   const app = zodRoutes(server);
-  const canView = [requireAuth, requireAdmin(totp, 'superadmin', 'moderator', 'support')];
-  // moderators, superadmins and the legacy admin role, like every moderation route
-  const canModerate = [requireAuth, requireCapability('moderation.act')];
-  const canAdjustEconomy = [requireAuth, requireAdmin(totp, 'superadmin')];
-  /** Changing who has staff powers: a superadmin who has just proved it again (requireStepUp), not merely a session. */
-  const canChangeAccess = [...canAdjustEconomy, requireStepUp(totp)];
+  const canView = [requireAuth, requirePermission('users.view')];
+  const canModerate = [requireAuth, requirePermission('moderation.act')];
+  const canAdjustEconomy = [requireAuth, requirePermission('economy.adjust')];
+  /** Changing who has staff powers: the team permission plus a fresh proof of the second factor, not merely a session. */
+  const canSeeAccess = [requireAuth, requirePermission('team.manage')];
+  const canChangeAccess = [...canSeeAccess, requireStepUp(totp)];
 
   app.get(
     '/admin/users',
@@ -114,7 +114,7 @@ export function registerUserAdminRoutes(
     // support staff can open a person's page, but what moderation knows about
     // them — appeal texts, reports, linked accounts — is for moderators
     const detail = await users.detail(req.params.id, {
-      moderation: hasCapability(req.user!.roles, 'moderation.act'),
+      moderation: await holds(req, 'moderation.act'),
     });
     if (!detail) return reply.code(404).send({ code: 'NOT_FOUND', message: 'no such user' });
     return detail;
@@ -228,7 +228,7 @@ export function registerUserAdminRoutes(
    * The voices a person records (recording/links.ts), read and set by a superadmin from the person's page. Setting them
    * needs a reason, which the audit log keeps.
    */
-  app.get('/admin/users/:id/voices', { schema: { params: idParam }, config: { skipValidation: true }, preHandler: canAdjustEconomy }, async (req) => {
+  app.get('/admin/users/:id/voices', { schema: { params: idParam }, config: { skipValidation: true }, preHandler: canSeeAccess }, async (req) => {
     return { voices: await voicesOf(app.db, req.params.id) };
   });
 

@@ -40,7 +40,7 @@ import {
   type Uploaded,
 } from '../recordingPeople';
 import { useTake } from '../recorder';
-import { useSession } from '../session';
+import { useSession, useVoiceRights } from '../session';
 import { ActionMenu, Badge, Banner, Button, EmptyState, ErrorState, Icon, Loading, PageHeader, Section as Card, Select, Tabs, errorLine, useLoad, useMediaQuery, useToast, type Tone } from '../ui';
 import { allowMicHowTo } from '../micCapture';
 import { uploadWithVoice } from '../voice';
@@ -631,6 +631,7 @@ function TakeStage({
   const maxSeconds = line.store === 'alphabet' ? ALPHABET_CLIP_MAX_SECONDS : LESSON_AUDIO_MAX_SECONDS;
   const take = useTake(maxSeconds, line.store === 'alphabet' ? 'one letter or one word' : 'one sentence');
   const { phase } = take;
+  const rights = useVoiceRights(person.id);
   const saved = useRef<HTMLAudioElement>(null);
   const file = useRef<HTMLInputElement>(null);
   const script = scriptOf(line.text);
@@ -645,7 +646,7 @@ function TakeStage({
       if (e.metaKey || e.ctrlKey || e.altKey || e.repeat) return;
       if (target.closest('input, textarea, select, [contenteditable], [role="dialog"], [role="alertdialog"], [role="menu"]')) return;
       if ((e.key === ' ' || e.key === 'Enter') && target.closest('button, a, summary, [role="tab"]')) return;
-      if (e.key === ' ') {
+      if (e.key === ' ' && rights.record) {
         e.preventDefault();
         if (phase.name === 'recording') void take.stop();
         else if (phase.name === 'idle' || phase.name === 'ready') void take.record();
@@ -746,36 +747,44 @@ function TakeStage({
         </div>
       )}
 
-      <div className="rp-controls">
-        {phase.name === 'recording' ? (
-          <button type="button" className="primary rp-big" onClick={() => void take.stop()}>
-            <Icon name="stop" />
-            Stop
-          </button>
-        ) : judging ? (
-          <>
-            <button type="button" className="primary rp-big" onClick={() => void take.save(onKeep)} disabled={phase.name === 'saving'}>
-              <Icon name="check" />
-              {phase.name === 'saving' ? 'Keeping it…' : line.take ? 'Keep, replacing the old take' : 'Keep'}
+      {!rights.record && phase.name === 'idle' && (
+        <p className="rec-hint" role="note">
+          You can listen to {person.name}’s lines here. Recording them isn’t part of your access; the owner can change that on the Team page.
+        </p>
+      )}
+
+      {(rights.record || phase.name !== 'idle') && (
+        <div className="rp-controls">
+          {phase.name === 'recording' ? (
+            <button type="button" className="primary rp-big" onClick={() => void take.stop()}>
+              <Icon name="stop" />
+              Stop
             </button>
-            <div className="rp-pair">
-              <button type="button" onClick={() => take.listen()} disabled={phase.name === 'saving'}>
-                <Icon name="play" />
-                Listen
+          ) : judging ? (
+            <>
+              <button type="button" className="primary rp-big" onClick={() => void take.save(onKeep)} disabled={phase.name === 'saving'}>
+                <Icon name="check" />
+                {phase.name === 'saving' ? 'Keeping it…' : line.take ? 'Keep, replacing the old take' : 'Keep'}
               </button>
-              <button type="button" onClick={() => void take.record()} disabled={phase.name === 'saving'}>
-                <Icon name="redo" />
-                Redo
-              </button>
-            </div>
-          </>
-        ) : (
-          <button type="button" className="primary rp-big" onClick={() => void take.record()} disabled={take.busy}>
-            <Icon name="mic" />
-            {line.take ? 'Record it again' : 'Record'}
-          </button>
-        )}
-      </div>
+              <div className="rp-pair">
+                <button type="button" onClick={() => take.listen()} disabled={phase.name === 'saving'}>
+                  <Icon name="play" />
+                  Listen
+                </button>
+                <button type="button" onClick={() => void take.record()} disabled={phase.name === 'saving'}>
+                  <Icon name="redo" />
+                  Redo
+                </button>
+              </div>
+            </>
+          ) : (
+            <button type="button" className="primary rp-big" onClick={() => void take.record()} disabled={take.busy}>
+              <Icon name="mic" />
+              {line.take ? 'Record it again' : 'Record'}
+            </button>
+          )}
+        </div>
+      )}
 
       <div className="rp-nav">
         <button type="button" className="ghost" onClick={onPrev} disabled={!canPrev || phase.name !== 'idle'}>
@@ -794,7 +803,12 @@ function TakeStage({
       </div>
 
       <p className="aa-keys">
-        <kbd>Space</kbd> record / stop · <kbd>Enter</kbd> keep · <kbd>L</kbd> listen · <kbd>←</kbd>
+        {rights.record ? (
+          <>
+            <kbd>Space</kbd> record / stop · <kbd>Enter</kbd> keep ·{' '}
+          </>
+        ) : null}
+        <kbd>L</kbd> listen · <kbd>←</kbd>
         <kbd>→</kbd> previous / next
       </p>
 
@@ -812,7 +826,7 @@ function TakeStage({
         </details>
       )}
 
-      {phase.name === 'idle' && (
+      {phase.name === 'idle' && rights.record && (
         <p className="rp-file">
           <button type="button" className="link" onClick={() => file.current?.click()}>
             <Icon name="upload" size={14} />

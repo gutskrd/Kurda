@@ -232,7 +232,7 @@ export function registerCourseContent(app: FastifyInstance, config: AppConfig, o
     });
   }
   // Admin content management: draft, review, publish, with optimistic locking.
-  registerContentAdminRoutes(app, new ContentAdminService(app.db), adminTotp);
+  registerContentAdminRoutes(app, new ContentAdminService(app.db));
   // And the starter lessons, seeded once each as drafts to record and publish, then the Kurmanji Road's, each once as a
   // draft in its own course (content/road-seed.ts).
   if (config.NODE_ENV !== 'test') {

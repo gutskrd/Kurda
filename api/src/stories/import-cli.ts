@@ -24,7 +24,7 @@ import pg from 'pg';
 import { Cache } from '../cache/cache.js';
 import { createRedis } from '../cache/redis.js';
 import { loadConfig, type AppConfig } from '../config/env.js';
-import { STORY_EDITOR_ROLES } from './admin-service.js';
+import { accessOf } from '../admin/permissions.js';
 import { importStories } from './import.js';
 
 export const STORY_IMPORT_USAGE =
@@ -155,16 +155,16 @@ export async function runStoryImportCommand(
   try {
     let publishedBy: string | undefined;
     if (args.publish) {
-      const editor = await pool.query<{ id: string }>(
-        `SELECT id FROM users
-         WHERE email = $1 AND deleted_at IS NULL AND banned_at IS NULL AND roles && $2::text[]`,
-        [args.by, [...STORY_EDITOR_ROLES]],
+      const editor = await pool.query<{ id: string; roles: string[] }>(
+        `SELECT id, roles FROM users WHERE email = $1 AND deleted_at IS NULL AND banned_at IS NULL`,
+        [args.by],
       );
-      if (!editor.rows[0]) {
+      const by = editor.rows[0];
+      if (!by || !(await accessOf(pool, by.id, by.roles)).permissions.includes('stories.edit')) {
         out.error(`✗ no editor who may publish stories has the address ${args.by}; nothing imported`);
         return 1;
       }
-      publishedBy = editor.rows[0].id;
+      publishedBy = by.id;
       if (!args.dryRun) connected = await connectCache(config, out);
     }
 

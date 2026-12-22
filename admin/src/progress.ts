@@ -8,7 +8,6 @@ import {
   BADGE_TIERS,
   BADGE_TIER_META,
   LEAGUE_TIER_META,
-  PROGRESS_TOOL_ROLES,
   RANK_TIERS,
   XP_BANDS,
   type BadgeDef,
@@ -195,9 +194,4 @@ export function reasonProblem(value: string): string | null {
   if (t.length < 3) return 'Say why in a few words (at least 3 characters).';
   if (t.length > REASON_MAX) return `Keep it under ${REASON_MAX} characters.`;
   return null;
-}
-
-/** Whether these staff roles may use the league and badge tools, as their routes check (PROGRESS_TOOL_ROLES). */
-export function holdsProgressTools(staffRoles: readonly string[]): boolean {
-  return PROGRESS_TOOL_ROLES.some((r) => staffRoles.includes(r));
 }

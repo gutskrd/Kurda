@@ -292,6 +292,7 @@ export function buildApp(config: AppConfig, options: BuildAppOptions = {}): Fast
       earn,
       moderationKit: community.moderationKit,
       adminTotp: adminTotp!,
+      adminAccess: adminAccess!,
       metricsRegistry,
       publicUrl,
     });

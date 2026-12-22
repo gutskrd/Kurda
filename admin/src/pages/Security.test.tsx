@@ -4,6 +4,7 @@
  * before it happens, and how a guarded change waits for a fresh check and then goes through.
  */
 import { afterEach, describe, expect, it } from 'vitest';
+import { rolePreset } from '@kurda/shared';
 import { screen, waitFor, within } from '@testing-library/dom';
 import userEvent from '@testing-library/user-event';
 import type { ReactNode } from 'react';
@@ -35,7 +36,7 @@ function page(ui: ReactNode = <Security />): void {
   setToken('tok');
   renderUi(
     <AuthProvider>
-      <SessionProvider value={sessionFrom({ roles: [], staffRoles: ['admin'], capabilities: ['admins.manage'], verifyWith: 'passkey', recoveryCodesLeft: 8 })}>
+      <SessionProvider value={sessionFrom({ roles: [], staffRoles: ['admin'], permissions: rolePreset('admin'), verifyWith: 'passkey', recoveryCodesLeft: 8 })}>
         {ui}
         <StepUp />
       </SessionProvider>

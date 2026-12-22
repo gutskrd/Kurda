@@ -3,9 +3,9 @@ import { zodRoutes } from '../plugins/zod-provider.js';
 import { z } from 'zod';
 import { lowerUuid } from '../http/ids.js';
 import { SHOWCASE_SIZE } from '@kurda/shared';
-import { requireAuth, requireRoles } from '../plugins/auth.js';
-import { PROGRESS_TOOL_ROLES } from '../admin/roles.js';
+import { requireAuth } from '../plugins/auth.js';
 import type { BadgeService } from './service.js';
+import { requirePermission } from '../admin/permissions.js';
 
 const showcaseBody = z.object({ keys: z.array(z.string().min(1).max(40)).max(SHOWCASE_SIZE) });
 const seenBody = z.object({ keys: z.array(z.string().min(1).max(40)).max(64).optional() }).optional();
@@ -39,17 +39,17 @@ export function registerBadgeRoutes(server: FastifyInstance, badges: BadgeServic
   }));
 
   /** Admin: the catalogue, holders per tier, and the rarity last computed. */
-  app.get('/admin/badges', { preHandler: requireRoles(...PROGRESS_TOOL_ROLES) }, async () => badges.adminCatalogue());
+  app.get('/admin/badges', { preHandler: requirePermission('progress.manage') }, async () => badges.adminCatalogue());
 
   /** Admin: compute rarity now; it also runs nightly. */
-  app.post('/admin/badges/rarity', { config: { skipValidation: true }, preHandler: requireRoles(...PROGRESS_TOOL_ROLES) }, async () =>
+  app.post('/admin/badges/rarity', { config: { skipValidation: true }, preHandler: requirePermission('progress.manage') }, async () =>
     badges.computeRarity(),
   );
 
   /** Admin: one learner's badges and every award and revoke on them. */
   app.get(
     '/admin/users/:id/badges',
-    { schema: { params: z.object({ id: lowerUuid() }) }, preHandler: requireRoles(...PROGRESS_TOOL_ROLES) },
+    { schema: { params: z.object({ id: lowerUuid() }) }, preHandler: requirePermission('progress.manage') },
     async (req) => badges.adminUser(req.params.id),
   );
 
@@ -58,7 +58,7 @@ export function registerBadgeRoutes(server: FastifyInstance, badges: BadgeServic
     '/admin/users/:id/badges/:key',
     {
       schema: { params: z.object({ id: lowerUuid(), key: z.string().min(1).max(40) }), body: adminBody },
-      preHandler: requireRoles(...PROGRESS_TOOL_ROLES),
+      preHandler: requirePermission('progress.manage'),
     },
     async (req) => {
       const { id, key } = req.params;

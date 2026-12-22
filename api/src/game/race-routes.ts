@@ -3,10 +3,11 @@ import { zodRoutes } from '../plugins/zod-provider.js';
 import { z } from 'zod';
 import { lowerUuid } from '../http/ids.js';
 import { ACCENT_MODES, DEFAULT_ACCENT_MODE, TYPING_DIALECTS, type RaceLength } from '@kurda/shared';
-import { requireAuth, requireRoles } from '../plugins/auth.js';
+import { requireAuth } from '../plugins/auth.js';
 import { AppError } from '../plugins/errors.js';
 import type { MilestoneRecorder } from '../achievements/service.js';
 import { RaceService, RaceTextService } from './race-service.js';
+import { requirePermission } from '../admin/permissions.js';
 
 /**
  * Typing race: a solo time trial over a text from the pool, built in from Hevalo's stories, lessons, proverbs and riddles
@@ -58,7 +59,7 @@ export function registerRaceRoutes(
   const app = zodRoutes(server);
   const race = new RaceService(app.db, deps);
   const texts = new RaceTextService(app.db);
-  const canEdit = [requireAuth, requireRoles('admin', 'superadmin', 'content_editor')];
+  const canEdit = [requireAuth, requirePermission('words.edit')];
 
   /** Start a race; 503 when the pool has no active text in that variety (and length). */
   // every start is a row kept for the racer's history and best times: a race

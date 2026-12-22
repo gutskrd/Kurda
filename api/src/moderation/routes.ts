@@ -3,11 +3,11 @@ import { zodRoutes } from '../plugins/zod-provider.js';
 import { z } from 'zod';
 import { lowerUuid } from '../http/ids.js';
 import { requireAccount, requireAuth } from '../plugins/auth.js';
-import { requireCapability } from '../admin/routes.js';
 
 /** Moderators, superadmins and the legacy admin role. */
-const moderators = [requireAuth, requireCapability('moderation.act')];
+const moderators = [requireAuth, requirePermission('moderation.act')];
 import type { ModerationService } from './service.js';
+import { requirePermission } from '../admin/permissions.js';
 
 /** Message reporting, and resolving the old table's reports; their feed is gone, since new reports are cases. */
 export function registerModerationRoutes(server: FastifyInstance, moderation: ModerationService): void {
