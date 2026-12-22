@@ -189,7 +189,7 @@ describe('pushText', () => {
     const body = (locale: string) => pushText(notice, { userId: someone, locale, timeZone: 'Asia/Tokyo' })!.body;
     expect(body('en')).toContain('on 6 November 2026.');
     expect(body('de')).toContain('am 6. November 2026');
-    expect(body('ku')).toContain('di 6 Çiriya paşîn 2026 de');
+    expect(body('ku')).toContain('di 6 Mijdar 2026 de');
     expect(body('ckb')).toContain('⁨6 تشرینی دووەم 2026⁩');
     // a zone the runtime does not know reads as UTC
     expect(pushText(notice, { userId: someone, locale: 'en', timeZone: 'Mars/Olympus' })!.body).toContain('on 5 November 2026.');
