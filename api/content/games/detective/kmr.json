@@ -200,7 +200,7 @@
               "es": "¿Hêvî? ¡Sí, y ella también tiene amarillo encima!",
               "tr": "Hêvî mi? Evet, onun üstünde de sarı var!",
               "ar": "هێڤي؟ نعم، وعليها أيضًا شيءٌ أصفر!",
-              "fa": "هیوی؟ بله، روی او هم رنگ زرد هست!",
+              "fa": "هیوی؟ بله، روی او هم رنگ زرد ریخته!",
               "fr": "Hêvî ? Oui, et elle a du jaune sur elle aussi !",
               "nl": "Hêvî? Ja, en er zit ook geel op haar!"
             }
@@ -444,7 +444,7 @@
         "es": "La pintura de la ventana está fresca. Hevalo come manzanas y la cabra flores, no pintura. Pero Hêvî, en el patio, también tiene amarillo encima: Hêvî pintó la ventana. ¡Bien hecho, Hêvî! Es un color precioso.",
         "tr": "Penceredeki boya taze. Hevalo elma, keçi de çiçek yiyor, boya değil. Ama avludaki Hêvî’nin üstünde de sarı var: pencereyi Hêvî boyadı. Aferin Hêvî! Çok güzel bir renk.",
         "ar": "الطلاء على النافذة جديد. هيفالو يأكل التفاح والعنزة تأكل الزهور، لا الطلاء. لكن هێڤي في الفناء وعليها أيضًا أصفر: هێڤي طلت النافذة. أحسنتِ يا هێڤي! إنه لون جميل.",
-        "fa": "رنگ روی پنجره تازه است. هوالو سیب می‌خورد و بز گل می‌خورد، نه رنگ. اما هیوی در حیاط است و روی او هم رنگ زرد هست: پنجره را هیوی رنگ کرده. آفرین، هیوی! چه رنگ قشنگی!",
+        "fa": "رنگ روی پنجره تازه است. هوالو سیب می‌خورد و بز گل می‌خورد، نه رنگ. اما هیوی در حیاط است و روی او هم رنگ زرد ریخته: پنجره را هیوی رنگ کرده. آفرین، هیوی! چه رنگ قشنگی!",
         "fr": "La peinture de la fenêtre est fraîche. Hevalo mange des pommes et la chèvre des fleurs, pas de la peinture. Mais Hêvî, dans la cour, a du jaune sur elle aussi : c’est Hêvî qui a peint la fenêtre. Bravo, Hêvî ! C’est une jolie couleur.",
         "nl": "De verf op het raam is nog nat. Hevalo eet appels en de geit bloemen, geen verf. Maar Hêvî, op het erf, heeft ook geel op zich: Hêvî heeft het raam geverfd. Goed gedaan, Hêvî! Het is een mooie kleur."
       },
@@ -939,7 +939,7 @@
         "es": "En el mercado, algo de Mîrza ha desaparecido de repente. ¿Quién tiene la culpa?",
         "tr": "Pazarda Mîrza’nın bir şeyi birden ortadan kalkıyor. Suçlu kim?",
         "ar": "في السوق، يختفي فجأة شيءٌ من أغراض ميرزا. من المذنب؟",
-        "fa": "در بازار، یکی از چیزهای میرزا ناگهان غیبش زده. تقصیر چه کسی است؟",
+        "fa": "در بازار، چیزی از بساط میرزا ناگهان غیبش زده. کار چه کسی است؟",
         "fr": "Au marché, quelque chose de Mîrza a soudain disparu. Qui est coupable ?",
         "nl": "Op de markt is ineens iets van Mîrza weg. Wie heeft het gedaan?"
       },
@@ -1063,7 +1063,7 @@
               "es": "¡Hevalo está allí y tiene la barriga llena!",
               "tr": "Hevalo orada ve karnı tok!",
               "ar": "هيفالو هناك، وبطنه ممتلئ!",
-              "fa": "هوالو آنجاست، و شکمش پر است!",
+              "fa": "هوالو آنجاست و شکمش پر است!",
               "fr": "Hevalo est là-bas, et il a le ventre plein !",
               "nl": "Hevalo staat daar, en zijn buik zit vol!"
             }
@@ -1343,7 +1343,7 @@
         "es": "La cesta de Mîrza está vacía, y Hamo solo compraba un té. Hevalo tiene la barriga llena y, aunque Hamo dice que nunca come manzanas, tiene un trozo de manzana en la nariz. Hevalo se comió las manzanas.",
         "tr": "Mîrza’nın sepeti boş, Hamo ise sadece bir çay alıyordu. Hevalo’nun karnı tok ve Hamo onun asla elma yemediğini söylese de burnunda bir parça elma var. Elmaları Hevalo yedi.",
         "ar": "سلة ميرزا فارغة، وكان حمو يشتري كوب شاي فقط. بطن هيفالو ممتلئ، ورغم أن حمو يقول إنه لا يأكل التفاح أبدًا، على أنفه قطعة تفاح. هيفالو أكل التفاح.",
-        "fa": "سبد میرزا خالی است و حمو فقط داشت یک چای می‌خرید. شکم هوالو پر است، و با اینکه حمو می‌گوید هوالو هیچ‌وقت سیب نمی‌خورد، روی بینی‌اش یک تکه سیب هست. سیب‌ها را هوالو خورده.",
+        "fa": "سبد میرزا خالی است و حمو فقط داشت یک چای می‌خرید. شکم هوالو پر است و با اینکه حمو می‌گوید هوالو هیچ‌وقت سیب نمی‌خورد، روی بینی‌اش یک تکه سیب هست. سیب‌ها را هوالو خورده.",
         "fr": "Le panier de Mîrza est vide, et Hamo achetait seulement un thé. Hevalo a le ventre plein et, même si Hamo dit qu’il ne mange jamais de pommes, il a un bout de pomme sur le nez. C’est Hevalo qui a mangé les pommes.",
         "nl": "De mand van Mîrza is leeg, en Hamo kocht alleen een thee. Hevalo’s buik zit vol, en hoewel Hamo zegt dat hij nooit appels eet, zit er een stukje appel op zijn neus. Hevalo heeft de appels opgegeten."
       },
@@ -1398,7 +1398,7 @@
         "es": "El sábado todos van a la ciudad en autobús, pero algo sale mal. ¿De quién fue la culpa?",
         "tr": "Cumartesi herkes otobüsle şehre gidiyor ama bir şeyler ters gidiyor. Kimin suçuydu?",
         "ar": "يوم السبت يذهب الجميع إلى المدينة بالحافلة، لكن شيئًا ما يسوء. على من يقع اللوم؟",
-        "fa": "روز شنبه همه می‌خواهند با اتوبوس به شهر بروند، ولی یک جای کار خراب می‌شود. تقصیر چه کسی بود؟",
+        "fa": "روز شنبه همه می‌خواهند با اتوبوس به شهر بروند، ولی یک جای کار می‌لنگد. تقصیر چه کسی است؟",
         "fr": "Samedi, tout le monde va en ville en bus, mais quelque chose tourne mal. À qui la faute ?",
         "nl": "Op zaterdag gaat iedereen met de bus naar de stad, maar er gaat iets mis. Wiens schuld was het?"
       },
@@ -1431,7 +1431,7 @@
             "es": "La bebida favorita de Hamo, para la que siempre hay tiempo.",
             "tr": "Her zaman vakit olan, Hamo’nun en sevdiği içecek.",
             "ar": "مشروب حمو المفضل، الذي يوجد له وقت دائمًا.",
-            "fa": "نوشیدنی محبوب حمو، که همیشه برایش وقت هست.",
+            "fa": "نوشیدنی محبوب حمو؛ برای نوشیدنش همیشه وقت هست.",
             "fr": "La boisson préférée de Hamo, pour laquelle on a toujours le temps.",
             "nl": "Hamo’s lievelingsdrankje, waar altijd tijd voor is."
           },
@@ -1502,7 +1502,7 @@
               "es": "Bien. ¡Venga, tomamos un té antes del autobús!",
               "tr": "Tamam. Hadi, otobüsten önce çay içelim!",
               "ar": "حسنًا. تفضّل، نشرب الشاي قبل الحافلة!",
-              "fa": "باشد. بفرما، قبل از اتوبوس چای می‌خوریم!",
+              "fa": "باشد. بفرما، تا اتوبوس نیامده، چای می‌خوریم!",
               "fr": "Bien. Allez, on boit un thé avant le bus !",
               "nl": "Goed. Kom, we drinken eerst thee voor de bus!"
             }
@@ -1669,7 +1669,7 @@
             "es": "¿Qué quiere Hamo antes del autobús?",
             "tr": "Hamo otobüsten önce ne istiyor?",
             "ar": "ماذا يريد حمو قبل الحافلة؟",
-            "fa": "حمو قبل از اتوبوس چه می‌خواهد؟",
+            "fa": "حمو قبل از سوار شدن چه می‌خواهد؟",
             "fr": "Que veut Hamo avant le bus ?",
             "nl": "Wat wil Hamo voor de bus?"
           },
@@ -1953,7 +1953,7 @@
         "es": "Todos tienen que hacer las maletas y salir de la ciudad a toda prisa. ¿Quién o qué tiene la culpa? Lee las tarjetas, responde cada pregunta y dilo.",
         "tr": "Herkes aceleyle eşyalarını toplayıp şehirden ayrılmak zorunda. Suçlu kim ya da ne? Kartları oku, her soruyu yanıtla, sonra söyle.",
         "ar": "على الجميع أن يحزموا أغراضهم ويغادروا المدينة على عجل. من أو ما المذنب؟ اقرأ البطاقات، وأجب عن كل سؤال، ثم قل.",
-        "fa": "همه باید با عجله وسایلشان را جمع کنند و از شهر بروند. تقصیر کیست، یا تقصیر چیست؟ کارت‌ها را بخوانید، به هر سؤال جواب بدهید و بعد بگویید.",
+        "fa": "همه باید با عجله وسایلشان را جمع کنند و از شهر بروند. تقصیر کیست، یا تقصیر چیست؟ کارت‌ها را بخوانید، به هر سؤال جواب بدهید و بعد مقصر را نام ببرید.",
         "fr": "Tout le monde doit faire ses bagages et quitter la ville en vitesse. Qui ou quoi est coupable ? Lis les cartes, réponds à chaque question, puis dis-le.",
         "nl": "Iedereen moet snel inpakken en de stad verlaten. Wie of wat is de schuldige? Lees de kaarten, beantwoord elke vraag en zeg het dan."
       },
@@ -2571,7 +2571,7 @@
               "es": "Muy fuerte. Por favor, tráeme un té caliente y un poco de miel.",
               "tr": "Çok kötü. Lütfen bana sıcak bir çay ve biraz bal getir.",
               "ar": "سيئ جدًا. أحضر لي من فضلك شايًا ساخنًا وقليلًا من العسل.",
-              "fa": "خیلی بد است. لطفاً یک چای داغ برایم بیاور، با کمی عسل.",
+              "fa": "خیلی شدید است. لطفاً یک چای داغ برایم بیاور، با کمی عسل.",
               "fr": "Très mal. Apporte-moi un thé chaud, s’il te plaît, et un peu de miel.",
               "nl": "Heel erg. Breng me alsjeblieft een hete thee en wat honing."
             }
@@ -2738,7 +2738,7 @@
               "es": "Subir leña a la colina",
               "tr": "Tepeye odun taşımak",
               "ar": "حمل الحطب إلى التلّة",
-              "fa": "هیزم بالای تپه می‌برد",
+              "fa": "هیزم به بالای تپه می‌برد",
               "fr": "Monter du bois sur la colline",
               "nl": "Brandhout de heuvel op dragen"
             }
@@ -2850,7 +2850,7 @@
               "es": "Otro día de govend",
               "tr": "Bir gün daha halay",
               "ar": "يومًا آخر من الدبكة",
-              "fa": "باز هم یک روز گووند",
+              "fa": "یک روز دیگر هم رقص گووند",
               "fr": "Une autre journée de govend",
               "nl": "Nog een dag govend"
             }
@@ -2883,7 +2883,7 @@
           "es": "Dos sospechosos vienen del propio Newroz.",
           "tr": "İki şüpheli doğrudan Newroz’dan.",
           "ar": "مشتبهان اثنان من نوروز نفسه.",
-          "fa": "دو مظنون از خودِ نوروز می‌آیند.",
+          "fa": "دو مظنون به خودِ جشن نوروز مربوط می‌شوند.",
           "fr": "Deux suspects viennent de Newroz même.",
           "nl": "Twee verdachten horen bij Newroz zelf."
         },
@@ -3048,7 +3048,7 @@
               "es": "Sí. Baran es sincero, y yo lo entiendo.",
               "tr": "Evet. Baran dürüsttür, ben de onu anlıyorum.",
               "ar": "نعم. باران صادق، وأنا أفهمه.",
-              "fa": "بله. باران راستگوست، و من او را می‌فهمم.",
+              "fa": "بله. باران راستگوست و من او را می‌فهمم.",
               "fr": "Oui. Baran est honnête, et je le comprends.",
               "nl": "Ja. Baran is eerlijk, en ik begrijp hem."
             }
@@ -3327,7 +3327,7 @@
             "es": "¿Qué casi dice Hamo que toma con su medicina?",
             "tr": "Hamo ilacıyla birlikte neyi aldığını neredeyse söylüyor?",
             "ar": "ماذا يكاد حمو يقول إنه يتناوله مع دوائه؟",
-            "fa": "نزدیک بود از دهان حمو بپرد که با دارویش چه می‌خورد؟",
+            "fa": "نزدیک بود از دهان حمو بپرد: با دارویش چه می‌خورد؟",
             "fr": "Que Hamo dit-il presque prendre avec son médicament ?",
             "nl": "Wat zegt Hamo bijna dat hij bij zijn medicijn neemt?"
           },
@@ -3556,7 +3556,7 @@
         "es": "Hamo llama y llama, pero nadie viene. Alguien ha pasado por aquí. ¿Quién fue, y por qué se fue?",
         "tr": "Hamo sesleniyor da sesleniyor ama kimse gelmiyor. Biri buradan geçmiş. Kimdi ve neden gitti?",
         "ar": "ينادي حمو وينادي، لكن لا أحد يأتي. لقد مرّ أحدهم من هنا. من كان — ولماذا ذهب؟",
-        "fa": "حمو صدا می‌زند و صدا می‌زند، ولی هیچ‌کس نمی‌آید. یکی از اینجا گذشته. چه کسی بود، و چرا رفت؟",
+        "fa": "حمو صدا می‌زند و صدا می‌زند، ولی هیچ‌کس نمی‌آید. کسی از اینجا رد شده. چه کسی بود و چرا رفت؟",
         "fr": "Hamo appelle et appelle, mais personne ne vient. Quelqu’un est passé par ici. Qui était-ce — et pourquoi est-il parti ?",
         "nl": "Hamo roept en roept, maar er komt niemand. Iemand is hier langsgekomen. Wie was het — en waarom ging hij weg?"
       },
@@ -4032,7 +4032,7 @@
         "es": "Bozo se volvió a escapar, y había huellas en el suelo. Hamo dice que no son de los carneros. Hevalo las siguió hasta la fuente, donde Bozo estaba con la burrita de Ferhad. Las huellas son de Bozo, ¡y se fue porque está enamorado!",
         "tr": "Bozo yine kaçtı ve yerde izler vardı. Hamo bunların koç izi olmadığını söylüyor. Hevalo izleri pınara kadar takip etti; Bozo orada Ferhad’ın küçük eşeğiyle birlikteydi. İzler Bozo’nun, o da âşık olduğu için gitti!",
         "ar": "هرب بوزو مرة أخرى، وكانت على الأرض آثار. يقول حمو إنها ليست آثار الكباش. تبعها هيفالو حتى النبع، وهناك كان بوزو مع أتان فرهاد الصغيرة. الآثار لبوزو، وقد ذهب لأنه عاشق!",
-        "fa": "بوزو باز فرار کرد و روی زمین ردپا بود. حمو می‌گوید ردپای قوچ‌ها نیست. هوالو دنبال ردپاها تا چشمه رفت و آنجا بوزو پیش الاغ کوچک فرهاد ایستاده بود. ردپاها مال بوزوست، و او رفته چون عاشق است!",
+        "fa": "بوزو باز فرار کرد و روی زمین ردپا بود. حمو می‌گوید ردپای قوچ‌ها نیست. هوالو دنبال ردپاها تا چشمه رفت و آنجا بوزو پیش الاغ کوچک فرهاد ایستاده بود. ردپاها مال بوزوست و او رفته چون عاشق است!",
         "fr": "Bozo s’est encore sauvé, et il y avait des traces par terre. Hamo dit que ce ne sont pas celles des béliers. Hevalo les a suivies jusqu’à la source, où Bozo était avec la petite ânesse de Ferhad. Les traces sont celles de Bozo, et il est parti parce qu’il est amoureux !",
         "nl": "Bozo liep weer weg, en er stonden sporen op de grond. Hamo zegt dat ze niet van de rammen zijn. Hevalo volgde ze tot bij de bron, waar Bozo bij het ezeltje van Ferhad stond. De sporen zijn van Bozo, en hij ging omdat hij verliefd is!"
       },
@@ -4245,7 +4245,7 @@
               "es": "¡Xalo, mira, hay huellas de dos ciervos en el prado!",
               "tr": "Xalo, bak, çayırda iki geyiğin izleri var!",
               "ar": "انظر يا خالو، على المرج آثار غزالين!",
-              "fa": "خالو، نگاه کن، روی چمنزار ردپای دو گوزن هست!",
+              "fa": "خالو، نگاه کن، توی چمنزار ردپای دو گوزن هست!",
               "fr": "Xalo, regarde, il y a les traces de deux cerfs dans le pré !",
               "nl": "Xalo, kijk, er staan sporen van twee herten op de wei!"
             }
@@ -4305,7 +4305,7 @@
               "es": "Cada mañana, al amanecer",
               "tr": "Her sabah, şafakta",
               "ar": "كل صباح، عند الفجر",
-              "fa": "هر صبح، وقت سپیده",
+              "fa": "هر صبح، سپیده‌دم",
               "fr": "Chaque matin, à l’aube",
               "nl": "Elke ochtend, bij zonsopgang"
             },
@@ -4562,7 +4562,7 @@
         "es": "Cada noche algo salvaje se acerca a Bişar, pero no es un lobo ni un ladrón: huye de él. Una cierva salvaje lame la sal que Bişar pone cada noche, y las huellas de dos ciervos llevan al lago escondido, donde están juntos Hevalo y Zerê. El visitante nocturno es Zerê.",
         "tr": "Her gece Bişar’a yabani bir şey geliyor ama ne kurt ne hırsız: ondan kaçıyor. Yabani bir dişi geyik Bişar’ın her gece koyduğu tuzu yalıyor ve iki geyiğin izleri, Hevalo ile Zerê’nin birlikte olduğu gizli göle gidiyor. Gece ziyaretçisi Zerê.",
         "ar": "يأتي بيشار كل ليلة شيءٌ برّي، لكنه ليس ذئبًا ولا لصًّا: إنه يهرب منه. ظبية برّية تلعق الملح الذي يضعه بيشار كل ليلة، وآثار غزالين تقود إلى البحيرة الخفية، حيث هيفالو وزەرێ معًا. زائر الليل هو زەرێ.",
-        "fa": "هر شب موجودی وحشی پیش بیشار می‌آید، ولی نه گرگ است و نه دزد: از او فرار می‌کند. ماده‌گوزنی وحشی نمکی را که بیشار هر شب می‌گذارد می‌خورد، و ردپای دو گوزن به دریاچهٔ پنهان می‌رسد، همان جا که هوالو و زری با هم‌اند. مهمان شبانه زری است.",
+        "fa": "هر شب موجودی وحشی پیش بیشار می‌آید، ولی نه گرگ است و نه دزد: از او فرار می‌کند. بیشار هر شب نمک می‌گذارد و ماده‌گوزنی وحشی آن را می‌خورد، و ردپای دو گوزن به دریاچهٔ پنهان می‌رسد، همان جا که هوالو و زری با هم‌اند. مهمان شبانه زری است.",
         "fr": "Chaque nuit, quelque chose de sauvage vient vers Bişar, mais ce n’est ni un loup ni un voleur : il le fuit. Une biche sauvage lèche le sel que Bişar met chaque nuit, et les traces de deux cerfs mènent au lac caché, où Hevalo et Zerê sont ensemble. Le visiteur de la nuit, c’est Zerê.",
         "nl": "Elke nacht komt er iets wilds bij Bişar, maar het is geen wolf en geen dief: het rent voor hem weg. Een wilde hinde likt aan het zout dat Bişar elke nacht neerlegt, en de sporen van twee herten leiden naar het verborgen meer, waar Hevalo en Zerê samen zijn. De nachtelijke bezoeker is Zerê."
       },
@@ -4746,7 +4746,7 @@
               "es": "En la cocina del palacio trabajaba un cocinero.",
               "tr": "Sarayın mutfağında bir aşçı çalışırdı.",
               "ar": "في مطبخ القصر كان يعمل طبّاخ.",
-              "fa": "در آشپزخانهٔ کاخ آشپزی کار می‌کرد.",
+              "fa": "در آشپزخانهٔ کاخ مردی آشپزی می‌کرد.",
               "fr": "Dans la cuisine du palais travaillait un cuisinier.",
               "nl": "In de paleiskeuken werkte een kok."
             }
@@ -5199,7 +5199,7 @@
         "es": "El forastero pidió los sesos de dos jóvenes al día, y cada mañana los llevaban a la cocina del palacio. Allí el cocinero salvaba a uno: echaba sesos de oveja en la comida de las serpientes, abría de noche la puertecita de la cocina y mandaba al joven a las montañas. Kawa pasaba el día en su fragua. Fue el cocinero del palacio quien los salvó.",
         "tr": "Yabancı her gün iki gencin beynini istedi ve gençler her sabah sarayın mutfağına getirildi. Orada aşçı onlardan birini kurtarıyordu: yılanların yemeğine bir koyun beyni katıyor, gece mutfağın küçük kapısını açıyor ve genci dağlara gönderiyordu. Kawa bütün gün ocağının başındaydı. Onları sarayın aşçısı kurtardı.",
         "ar": "طلب الغريب دماغَي شابّين كل يوم، وكانا يُؤخذان كل صباح إلى مطبخ القصر. هناك كان الطبّاخ ينقذ أحدهما: يضع دماغ خروف في طعام الأفعيين، ويفتح ليلًا باب المطبخ الصغير، ويرسل الشابّ إلى الجبال. أما كاوا فكان طوال اليوم عند كوره. طبّاخ القصر هو من أنقذهم.",
-        "fa": "غریبه هر روز مغز دو جوان را می‌خواست، و هر صبح آن‌ها را به آشپزخانهٔ کاخ می‌بردند. آنجا آشپز یکی‌شان را نجات می‌داد: مغز گوسفندی را قاطی غذای مارها می‌کرد، شب درِ کوچک آشپزخانه را باز می‌کرد و جوان را به کوه‌ها می‌فرستاد. کاوه تمام روز پای کوره‌اش بود. آن که جوان‌ها را نجات داد، آشپز کاخ بود.",
+        "fa": "به خواست غریبه، هر صبح دو جوان را به آشپزخانهٔ کاخ می‌بردند تا مغزشان را به مارها بدهند. آنجا آشپز یکی‌شان را نجات می‌داد: مغز گوسفندی را قاطی غذای مارها می‌کرد، شب درِ کوچک آشپزخانه را باز می‌کرد و جوان را به کوه‌ها می‌فرستاد. کاوه تمام روز پای کوره‌اش بود. آن که جوان‌ها را نجات داد، آشپز کاخ بود.",
         "fr": "L’inconnu exigeait chaque jour la cervelle de deux jeunes, et chaque matin on les amenait aux cuisines du palais. Là, le cuisinier en sauvait un : il mettait une cervelle de mouton dans la nourriture des serpents, ouvrait la nuit la petite porte de la cuisine et envoyait le jeune dans les montagnes. Kawa, lui, passait ses journées à sa forge. C’est le cuisinier du palais qui les a sauvés.",
         "nl": "De vreemdeling eiste elke dag de hersenen van twee jongeren, en elke ochtend werden ze naar de paleiskeuken gebracht. Daar redde de kok er één: hij deed schapenhersenen in het voer van de slangen, opende ’s nachts het kleine keukendeurtje en stuurde de jongere de bergen in. Kawa stond de hele dag bij zijn smidsvuur. De kok van het paleis heeft ze gered."
       },
@@ -5857,7 +5857,7 @@
         "es": "El delantal de cuero de Kawa se convirtió en bandera, y muchos la siguieron. Aquella noche el cocinero del palacio fue a verlo en secreto y luego abrió la puertecita de la cocina mientras los soldados aún dormían. Después Kawa entró en la estancia del rey, alzó su pesado martillo y golpeó al tirano. Muchos ayudaron, pero fue Kawa quien lo derribó.",
         "tr": "Kawa’nın deri önlüğü sancak oldu ve pek çok kişi onun ardından gitti. O gece sarayın aşçısı gizlice ona geldi, sonra da askerler hâlâ uyurken mutfağın küçük kapısını açtı. Ardından Kawa kralın odasına girdi, ağır çekicini kaldırdı ve zalime vurdu. Pek çok kişi yardım etti, ama onu deviren Kawa’ydı.",
         "ar": "صار مئزر كاوا الجلدي راية، وتبعها كثيرون. في تلك الليلة جاءه طبّاخ القصر سرًّا، ثم فتح باب المطبخ الصغير بينما كان الجنود ما زالوا نائمين. بعدها دخل كاوا غرفة الملك، ورفع مطرقته الثقيلة وضرب الطاغية. ساعد كثيرون، لكن كاوا هو من أسقطه.",
-        "fa": "پیش‌بند چرمی کاوه پرچم شد و خیلی‌ها دنبالش راه افتادند. آن شب آشپز کاخ پنهانی پیش او آمد، و بعد، وقتی سربازان هنوز خواب بودند، درِ کوچک آشپزخانه را باز کرد. آن وقت کاوه وارد اتاق پادشاه شد، چکش سنگینش را بالا برد و بر ستمگر کوبید. خیلی‌ها کمک کردند، ولی کسی که او را به زیر کشید کاوه بود.",
+        "fa": "پیش‌بند چرمی کاوه پرچم شد و خیلی‌ها دنبالش راه افتادند. آن شب آشپز کاخ پنهانی پیش او آمد و بعد، وقتی سربازان هنوز خواب بودند، درِ کوچک آشپزخانه را باز کرد. آن وقت کاوه وارد اتاق پادشاه شد، چکش سنگینش را بالا برد و بر ستمگر کوبید. خیلی‌ها کمک کردند، ولی کسی که او را به زیر کشید کاوه بود.",
         "fr": "Le tablier de cuir de Kawa est devenu la bannière, et beaucoup l’ont suivie. Cette nuit-là, le cuisinier du palais est venu le voir en secret, puis il a ouvert la petite porte de la cuisine pendant que les soldats dormaient encore. Alors Kawa est entré dans la chambre du roi, a levé son lourd marteau et a frappé le tyran. Beaucoup ont aidé, mais c’est Kawa qui l’a abattu.",
         "nl": "Kawa’s leren schort werd de vlag, en velen volgden hem. Die nacht kwam de kok van het paleis in het geheim naar hem toe, en later opende hij het kleine keukendeurtje terwijl de soldaten nog sliepen. Toen ging Kawa de kamer van de koning binnen, hief zijn zware hamer en trof de tiran. Velen hielpen, maar Kawa bracht hem ten val."
       },
@@ -5870,7 +5870,7 @@
           "es": "Lee bien las últimas tarjetas: ¿quién entró en la estancia del rey?",
           "tr": "Son kartları dikkatle oku: kralın odasına kim girdi?",
           "ar": "اقرأ البطاقات الأخيرة جيدًا: من دخل غرفة الملك؟",
-          "fa": "کارت‌های آخر را بادقت بخوانید: چه کسی وارد اتاق پادشاه شد؟",
+          "fa": "کارت‌های آخر را با دقت بخوانید: چه کسی وارد اتاق پادشاه شد؟",
           "fr": "Lis bien les dernières cartes : qui est entré dans la chambre du roi ?",
           "nl": "Lees de laatste kaarten goed: wie ging de kamer van de koning binnen?"
         },
@@ -6476,7 +6476,7 @@
           "es": "Las serpientes no lo mordieron, y su madre estaba lejos, en casa.",
           "tr": "Yılanlar onu ısırmadı, annesi de uzakta, evdeydi.",
           "ar": "لم تلدغه الأفاعي، وكانت أمه بعيدة في البيت.",
-          "fa": "مارها نیشش نزدند، و مادرش هم دور از آنجا، در خانه بود.",
+          "fa": "مارها نیشش نزدند و مادرش هم دور از آنجا، در خانه بود.",
           "fr": "Les serpents ne l’ont pas mordu, et sa mère était loin, à la maison.",
           "nl": "De slangen beten hem niet, en zijn moeder was ver weg thuis."
         }
@@ -6522,7 +6522,7 @@
             "es": "El consejero del rey, un hombre de libros antiguos.",
             "tr": "Kralın danışmanı, eski kitapların adamı.",
             "ar": "مستشار الملك، رجل الكتب القديمة.",
-            "fa": "مشاور پادشاه، مردی که سرش در کتاب‌های کهنه است.",
+            "fa": "مشاور پادشاه، مردی که سرش در کتاب‌های قدیمی است.",
             "fr": "Le conseiller du roi, un homme de vieux livres.",
             "nl": "De raadgever van de koning, een man van oude boeken."
           }
@@ -6676,7 +6676,7 @@
               "es": "Su visir, un hombre de mirada fría, abrió sus libros antiguos.",
               "tr": "Soğuk bakışlı bir adam olan veziri eski kitaplarını açtı.",
               "ar": "ففتح وزيره، وهو رجل بارد النظرات، كتبه القديمة.",
-              "fa": "وزیرش، مردی با چشم‌های سرد، کتاب‌های کهنه‌اش را گشود.",
+              "fa": "وزیرش، مردی با چشم‌های سرد، کتاب‌های قدیمی‌اش را گشود.",
               "fr": "Son vizir, un homme au regard froid, ouvrit ses vieux livres.",
               "nl": "Zijn vizier, een man met kille ogen, sloeg zijn oude boeken open."
             }
@@ -6916,7 +6916,7 @@
             "es": "Según los libros antiguos, ¿qué podía salvar al rey enfermo?",
             "tr": "Eski kitaplara göre hasta kralı ne kurtarabilirdi?",
             "ar": "بحسب الكتب القديمة، ما الذي يمكن أن ينقذ الملك المريض؟",
-            "fa": "به گفتهٔ کتاب‌های کهنه، چه چیزی می‌توانست پادشاه بیمار را نجات بدهد؟",
+            "fa": "به گفتهٔ کتاب‌های قدیمی، چه چیزی می‌توانست پادشاه بیمار را نجات بدهد؟",
             "fr": "D’après les vieux livres, qu’est-ce qui pouvait sauver le roi malade ?",
             "nl": "Wat kon de zieke koning volgens de oude boeken redden?"
           },
@@ -7088,7 +7088,7 @@
         "es": "Şahmaran advirtió a Camasp que nunca fuera a los baños, y él siempre encontraba una excusa. Pero el visir leyó en sus libros antiguos que solo la carne de ella podía salvar al rey y que quien la hubiera visto llevaba una marca en el vapor de los baños. Mandaron a todos los hombres a los baños, a Camasp le salieron escamas y el visir sonrió. El visir lo descubrió.",
         "tr": "Şahmaran, Camasp’ı asla hamama gitmemesi için uyardı; o da hep bir bahane buldu. Ama vezir eski kitaplarında, kralı yalnızca onun etinin kurtarabileceğini ve onu görenin hamam buharında bir iz taşıdığını okudu. Her erkek hamama gönderildi, Camasp’ın üzerinde pullar belirdi ve vezir gülümsedi. Onu vezir ele verdi.",
         "ar": "حذّرت شاهماران جاماسب من الذهاب إلى الحمّام أبدًا، فكان يجد دائمًا عذرًا. لكن الوزير قرأ في كتبه القديمة أن لحمها وحده يشفي الملك، وأن من رآها يحمل علامة تظهر في بخار الحمّام. فأُرسل كل رجل إلى الحمّام، وظهرت الحراشف على جاماسب، وابتسم الوزير. الوزير هو من كشفه.",
-        "fa": "شاهماران به جاماسب هشدار داده بود که هیچ‌وقت به گرمابه نرود، و او هر بار بهانه‌ای می‌آورد. ولی وزیر در کتاب‌های کهنه‌اش خواند که فقط گوشت شاهماران می‌تواند پادشاه را نجات بدهد و هر کس او را دیده باشد، نشانش در بخار گرمابه پیدا می‌شود. همهٔ مردان را به گرمابه فرستادند، روی تن جاماسب پولک پیدا شد و وزیر لبخند زد. وزیر به رازش پی برد.",
+        "fa": "شاهماران به جاماسب هشدار داده بود که هیچ‌وقت به گرمابه نرود، و او هر بار بهانه‌ای می‌آورد. ولی وزیر در کتاب‌های قدیمی‌اش خواند که فقط گوشت شاهماران می‌تواند پادشاه را نجات بدهد و هر کس او را دیده باشد، نشانش در بخار گرمابه پیدا می‌شود. همهٔ مردان را به گرمابه فرستادند، روی تن جاماسب پولک پیدا شد و وزیر لبخند زد. وزیر به رازش پی برد.",
         "fr": "Şahmaran avait averti Camasp de ne jamais aller aux bains, et il trouvait toujours une excuse. Mais le vizir lut dans ses vieux livres que seule sa chair pouvait sauver le roi, et que qui l’avait vue portait une marque visible dans la vapeur des bains. Tous les hommes y furent envoyés, des écailles apparurent sur Camasp, et le vizir sourit. C’est le vizir qui l’a démasqué.",
         "nl": "Şahmaran waarschuwde Camasp nooit naar het badhuis te gaan, en hij had altijd een smoes. Maar de vizier las in zijn oude boeken dat alleen haar vlees de koning kon redden, en dat wie haar had gezien een teken droeg in de stoom van het badhuis. Elke man moest naar het badhuis, op Camasp verschenen schubben, en de vizier glimlachte. De vizier heeft hem ontmaskerd."
       },
@@ -7143,7 +7143,7 @@
         "es": "En Cizîr, Mem y Zîn se aman, y toda la ciudad se alegra por ellos. Pero el príncipe no deja que se casen. ¿Quién lo puso en su contra?",
         "tr": "Cizîr’de Mem ile Zîn birbirini seviyor ve bütün şehir onlar için seviniyor. Ama prens evlenmelerine izin vermiyor. Onu kim onlara karşı kışkırttı?",
         "ar": "في جزير يحبّ مم وزين أحدهما الآخر، والمدينة كلها فرحة بهما. لكنّ الأمير لا يسمح لهما بالزواج. من أوغر صدره عليهما؟",
-        "fa": "در جزیرهٔ بوتان، مم و زین عاشق هم‌اند و همهٔ شهر از شادی آن‌ها شاد است. ولی امیر نمی‌گذارد ازدواج کنند. چه کسی دل امیر را از آن‌ها برگرداند؟",
+        "fa": "در شهر جزیرهٔ بوتان، مم و زین عاشق هم‌اند و همه از شادی آن‌ها شادند. ولی امیر نمی‌گذارد ازدواج کنند. چه کسی دل امیر را از آن‌ها برگرداند؟",
         "fr": "À Cizîr, Mem et Zîn s’aiment, et toute la ville s’en réjouit. Pourtant le prince refuse qu’ils se marient. Qui l’a monté contre eux ?",
         "nl": "In Cizîr houden Mem en Zîn van elkaar, en de hele stad is blij voor hen. Toch laat de prins hen niet trouwen. Wie heeft hem tegen hen opgezet?"
       },
@@ -7271,7 +7271,7 @@
               "es": "Sus palabras eran como miel, pero debajo escondían veneno.",
               "tr": "Sözleri bal gibiydi ama altında zehir vardı.",
               "ar": "كانت كلماته كالعسل، وتحتها سمّ.",
-              "fa": "حرف‌هایش مثل عسل بود، اما زیر آن‌ها زهر بود.",
+              "fa": "حرف‌هایش مثل عسل بود، اما زیر آن عسل زهر بود.",
               "fr": "Ses paroles étaient comme du miel, mais dessous se cachait du poison.",
               "nl": "Zijn woorden waren als honing, maar eronder zat gif."
             }
@@ -7400,7 +7400,7 @@
               "es": "Entonces Beko, con una sonrisa suave, dijo que debían cambiarse de sitio.",
               "tr": "Sonra Beko yumuşak bir gülümsemeyle yer değiştirmelerini söyledi.",
               "ar": "ثم قال بكو بابتسامة ناعمة إنّ عليهما أن يتبادلا المكانين.",
-              "fa": "بعد بکو با لبخندی نرم گفت که جایشان را عوض کنند.",
+              "fa": "بعد بکو با لبخندی ملایم گفت که جایشان را عوض کنند.",
               "fr": "Alors Beko, avec un doux sourire, proposa qu’ils changent de place.",
               "nl": "Toen zei Beko met een zachte glimlach dat ze van plaats moesten ruilen."
             }
@@ -7421,7 +7421,7 @@
               "es": "Ahora Mem tenía delante la ventana, y detrás de aquella ventana estaba Zîn.",
               "tr": "Artık Mem’in yüzü pencereye dönüktü — ve o pencerenin ardında Zîn duruyordu.",
               "ar": "صار وجه مم الآن نحو النافذة، ووراء تلك النافذة كانت تقف زين.",
-              "fa": "حالا مم رو به پنجره نشسته بود، و پشت آن پنجره زین ایستاده بود.",
+              "fa": "حالا مم رو به پنجره نشسته بود و پشت آن پنجره زین ایستاده بود.",
               "fr": "Désormais, Mem faisait face à la fenêtre — et derrière cette fenêtre se tenait Zîn.",
               "nl": "Nu keek Mem uit op het venster — en achter dat venster stond Zîn."
             }
@@ -7632,7 +7632,7 @@
               "es": "El príncipe volcó el tablero",
               "tr": "Prens tahtayı devirdi",
               "ar": "قلب الأمير الرقعة",
-              "fa": "امیر صفحه را برگرداند",
+              "fa": "امیر صفحهٔ شطرنج را واژگون کرد",
               "fr": "Le prince renversa l’échiquier",
               "nl": "De prins gooide het bord om"
             },
@@ -7671,7 +7671,7 @@
         "es": "Beko, el portero, observaba a Mem desde lejos. Fue antes que nadie al príncipe: «¿Acaso se da una estrella al hijo de un escribano?». El príncipe juró no dar nunca a Zîn a Mem. Después Beko alabó el ajedrez de Mem y, con una sonrisa suave, hizo que cambiaran de sitio, para que Mem quedara frente a la ventana de Zîn. Sus palabras eran miel con veneno debajo.",
         "tr": "Kapıcı Beko, Mem’i uzaktan izliyordu. Prense herkesten önce gitti: “Kâtip oğluna yıldız verilir mi?” Prens, Zîn’i asla Mem’e vermeyeceğine yemin etti. Sonra Beko, Mem’in satrancını övdü ve yumuşak bir gülümsemeyle oyunculara yer değiştirtti; böylece Mem, ardında Zîn’in durduğu pencereye döndü. Sözleri baldı, altında zehir vardı.",
         "ar": "كان بكو البوّاب يراقب مم من بعيد. ذهب إلى الأمير قبل الجميع: «أيُعطى النجمُ لابن كاتب؟» فأقسم الأمير ألّا يزوّج زين لمم أبدًا. ثم أثنى بكو على شطرنج مم، وبابتسامة ناعمة جعل اللاعبَين يتبادلان المكان، فصار مم مواجهًا للنافذة التي وقفت خلفها زين. كانت كلماته عسلًا تحته سمّ.",
-        "fa": "بکو، دربان امیر، از دور مم را می‌پایید. او زودتر پیش امیر رفت و گفت: «مگر آدم ستاره را به پسر یک منشی می‌دهد؟» امیر سوگند خورد که زین را به مم ندهد. بعدها بکو از شطرنج مم تعریف کرد و با لبخندی نرم جای بازیکن‌ها را عوض کرد تا مم رو به پنجره‌ای بنشیند که زین پشتش بود. حرف‌هایش مثل عسل بود، اما زیر آن‌ها زهر بود.",
+        "fa": "بکو، دربان امیر، از دور مم را می‌پایید. او زودتر پیش امیر رفت و گفت: «مگر آدم ستاره را به پسر یک منشی می‌دهد؟» امیر سوگند خورد که زین را به مم ندهد. بعدها بکو از شطرنج مم تعریف کرد و با لبخندی ملایم جای بازیکن‌ها را عوض کرد تا مم رو به پنجره‌ای بنشیند که زین پشتش بود. حرف‌هایش مثل عسل بود، اما زیر آن عسل زهر بود.",
         "fr": "Beko, le portier, observait Mem de loin. Il alla le premier voir le prince : « Donne-t-on une étoile au fils d’un scribe ? » Le prince jura de ne jamais donner Zîn à Mem. Plus tard, Beko vanta Mem aux échecs et, d’un doux sourire, fit changer les joueurs de place : Mem se retrouva face à la fenêtre où se tenait Zîn. Ses paroles étaient du miel empoisonné.",
         "nl": "Beko, de portier, hield Mem van ver in de gaten. Hij ging als eerste naar de prins: “Geef je een ster aan de zoon van een schrijver?” De prins zwoer Zîn nooit aan Mem te geven. Later prees Beko Mems schaakspel en liet de spelers glimlachend van plaats wisselen, zodat Mem naar het raam keek waarachter Zîn stond. Zijn woorden waren honing met gif eronder."
       },
@@ -7696,7 +7696,7 @@
           "es": "¿De quién eran las palabras como miel, con veneno debajo?",
           "tr": "Kimin sözleri bal gibiydi ama altında zehir vardı?",
           "ar": "من كانت كلماته كالعسل وتحتها سمّ؟",
-          "fa": "حرف‌های چه کسی مثل عسل بود، اما زیر آن‌ها زهر بود؟",
+          "fa": "حرف‌های چه کسی مثل عسل بود، اما زیر آن عسل زهر بود؟",
           "fr": "De qui les paroles étaient-elles comme du miel, avec du poison dessous ?",
           "nl": "Wiens woorden waren als honing, met gif eronder?"
         }
@@ -7814,7 +7814,7 @@
               "es": "Sabía que sus siete hermanos los buscarían al amanecer.",
               "tr": "Yedi kardeşinin sabahla birlikte onları aramaya çıkacağını biliyordu.",
               "ar": "كانت تعلم أن إخوتها السبعة سيبحثون عنهما مع طلوع الصباح.",
-              "fa": "می‌دانست که با سر زدن صبح، هفت برادرش به جستجویشان می‌آیند.",
+              "fa": "می‌دانست که با طلوع آفتاب، هفت برادرش به جستجویشان می‌آیند.",
               "fr": "Elle savait que ses sept frères les chercheraient dès le matin.",
               "nl": "Ze wist dat haar zeven broers bij het ochtendgloren naar hen zouden zoeken."
             }
@@ -8857,7 +8857,7 @@
               "es": "Todos en la fortaleza",
               "tr": "Kaledeki herkes",
               "ar": "كل من في القلعة",
-              "fa": "همهٔ اهل قلعه",
+              "fa": "همهٔ مردم قلعه",
               "fr": "Tout le monde dans la forteresse",
               "nl": "Iedereen in de vesting"
             },
@@ -9165,7 +9165,7 @@
               "es": "Cada vez que las cortaban, volvían a crecer.",
               "tr": "Her kesildiklerinde yeniden büyüyorlardı.",
               "ar": "وكلّما قُطعتا، عادتا تنموان.",
-              "fa": "هر بار که بریده می‌شدند، باز از نو می‌روییدند.",
+              "fa": "هر بار که آن‌ها را می‌بریدند، از نو می‌روییدند.",
               "fr": "Chaque fois qu’on les coupait, ils repoussaient.",
               "nl": "Telkens als ze werden afgesneden, groeiden ze opnieuw aan."
             }
@@ -9598,7 +9598,7 @@
         "es": "Al rey le salieron dos serpientes negras de los hombros, y cada vez que se las cortaban volvían a crecer. Entonces llegó al palacio un forastero vestido de médico; algunos dicen que era el mismísimo diablo. Con voz suave dijo que solo los sesos de dos jóvenes al día calmarían a las serpientes, y el rey no se paró a pensar. Por eso los soldados llaman cada mañana.",
         "tr": "Kralın omuzlarından iki kara yılan çıktı ve her kesildiklerinde yeniden büyüdüler. Sonra saraya hekim kılığında bir yabancı geldi; bazıları onun şeytanın ta kendisi olduğunu söyler. Yumuşak bir sesle, yılanları ancak her gün iki gencin beyninin sakinleştireceğini söyledi ve kral hiç düşünmedi. Askerlerin her sabah kapı çalması bundandır.",
         "ar": "نبتت من كتفَي الملك أفعيان سوداوان، وكلما قُطعتا نمتا من جديد. ثم جاء إلى القصر غريب بزيّ طبيب؛ يقول بعضهم إنه الشيطان نفسه. قال بصوت ناعم إنّ دماغَي شابّين كل يوم وحدهما يهدّئان الأفعيين، فلم يفكّر الملك لحظة. لهذا يطرق الجنود الأبواب كل صباح.",
-        "fa": "از شانه‌های پادشاه دو مار سیاه بیرون زد، و هر بار که آن‌ها را می‌بریدند، باز از نو می‌روییدند. آن‌گاه غریبه‌ای در لباس پزشکان به کاخ آمد؛ بعضی می‌گویند خود شیطان بود. با صدایی نرم گفت که مارها فقط با مغز دو جوان در روز آرام می‌شوند، و پادشاه لحظه‌ای هم فکر نکرد. برای همین است که سربازان هر روز صبح درها را می‌کوبند.",
+        "fa": "از شانه‌های پادشاه دو مار سیاه بیرون زد و هر بار که آن‌ها را می‌بریدند، از نو می‌روییدند. آن‌گاه غریبه‌ای در لباس پزشکان به کاخ آمد؛ بعضی می‌گویند خود شیطان بود. با صدایی نرم گفت مارها فقط وقتی آرام می‌شوند که هر روز مغز دو جوان را بخورند، و پادشاه لحظه‌ای هم فکر نکرد. برای همین است که سربازان هر روز صبح درها را می‌کوبند.",
         "fr": "Deux serpents noirs poussèrent sur les épaules du roi, et chaque fois qu’on les coupait, ils repoussaient. Puis un inconnu vêtu en médecin vint au palais ; certains disent que c’était le Diable en personne. D’une voix douce, il dit que seule la cervelle de deux jeunes par jour calmerait les serpents, et le roi n’hésita pas un instant. Voilà pourquoi les soldats frappent chaque matin.",
         "nl": "Uit de schouders van de koning groeiden twee zwarte slangen, en telkens als ze werden afgesneden, groeiden ze terug. Toen kwam er een vreemdeling in de kleren van een arts naar het paleis; sommigen zeggen dat het de duivel zelf was. Met zachte stem zei hij dat alleen de hersenen van twee jongeren per dag de slangen zouden kalmeren, en de koning dacht geen moment na."
       },
@@ -10195,7 +10195,7 @@
         "es": "Hamo tiene hambre por la noche, pero no hay manzanas. Hevalo come manzanas, y con el té hasta se comió la manzana del invitado. Ahora no tiene nada de hambre: ¡está muy bien! Hevalo se comió las manzanas.",
         "tr": "Hamo gece acıkıyor ama hiç elma yok. Hevalo elma yer, çay saatinde misafirin elmasını bile yedi. Şimdi hiç aç değil: keyfi yerinde! Elmaları Hevalo yedi.",
         "ar": "يجوع حمو في الليل، لكن لا يوجد تفاح. هيفالو يأكل التفاح، وفي وقت الشاي أكل حتى تفاحة الضيف. والآن ليس جائعًا أبدًا: إنه بخير تمامًا! هيفالو أكل التفاح.",
-        "fa": "شب است و حمو گرسنه است، ولی سیب نیست. هوالو سیب می‌خورد، و وقت چای سیب مهمان را هم خورد. حالا هیچ گرسنه نیست: حالش خیلی خوب است! سیب‌ها را هوالو خورده.",
+        "fa": "شب است و حمو گرسنه است، ولی سیب نیست. هوالو سیب می‌خورد و وقت چای سیب مهمان را هم خورد. حالا هیچ گرسنه نیست: حالش خیلی خوب است! سیب‌ها را هوالو خورده.",
         "fr": "Hamo a faim la nuit, mais il n’y a plus de pommes. Hevalo mange des pommes, et au thé il a même mangé la pomme de l’invité. Maintenant il n’a plus faim du tout : il va très bien ! C’est Hevalo qui a mangé les pommes.",
         "nl": "Hamo heeft ’s nachts honger, maar er zijn geen appels. Hevalo eet appels, en bij de thee at hij zelfs de appel van de gast op. Nu heeft hij helemaal geen honger: het gaat heel goed met hem! Hevalo heeft de appels opgegeten."
       },
@@ -10448,7 +10448,7 @@
               "es": "Un niño de diez años, ¡y no tiene bigote!",
               "tr": "On yaşında bir oğlan, üstelik bıyığı yok!",
               "ar": "صبي في العاشرة، وليس له شارب!",
-              "fa": "پسری ده‌ساله، و سبیل هم ندارد!",
+              "fa": "پسری ده‌ساله و سبیل هم ندارد!",
               "fr": "Un garçon de dix ans, et il n’a pas de moustache !",
               "nl": "Een jongen van tien, en hij heeft geen snor!"
             }
@@ -10656,7 +10656,7 @@
             "es": "¿Cuántos años tiene el niño de la foto pequeña?",
             "tr": "Küçük fotoğraftaki çocuk kaç yaşında?",
             "ar": "كم عمر الصبيّ في الصورة الصغيرة؟",
-            "fa": "پسرِ عکس کوچک چندساله است؟",
+            "fa": "پسر توی عکس کوچک چندساله است؟",
             "fr": "Quel âge a le garçon de la petite photo ?",
             "nl": "Hoe oud is de jongen op de kleine foto?"
           },
@@ -10773,7 +10773,7 @@
         "es": "Las fotos son de la familia de Hamo, y su hermano y sus hermanas están en Kobanî. En la foto pequeña hay un niño de diez años sin bigote, y Baran solo tiene nueve. Entonces Hamo dice: «Erê, ev ez im», es decir, «Sí, soy yo». ¡El niño es Hamo, antes de que le saliera el bigote!",
         "tr": "Fotoğraflar Hamo’nun ailesine ait; kardeşleri Kobanî’de. Küçük fotoğrafta bıyıksız, on yaşında bir çocuk var; Baran ise daha dokuz yaşında. Sonra Hamo diyor ki: “Erê, ev ez im”, yani “Evet, bu benim.” Çocuk Hamo’dur, bıyıkları çıkmadan önce!",
         "ar": "الصور لعائلة حمو، وأخوه وأخواته في كوباني. في الصورة الصغيرة صبيّ في العاشرة بلا شارب، أما باران فعمره تسع سنوات فقط. ثم يقول حمو: «Erê, ev ez im»، أي «نعم، هذا أنا». الصبيّ هو حمو قبل أن ينبت شاربه!",
-        "fa": "عکس‌ها مال خانوادهٔ حموست، و برادر و خواهرهایش در کوبانی‌اند. در عکس کوچک پسری ده‌ساله هست که سبیل ندارد، ولی باران فقط نُه سالش است. بعد حمو می‌گوید: «Erê, ev ez im.» یعنی «بله، خودم هستم.» آن پسر حموست، پیش از آنکه سبیلش دربیاید!",
+        "fa": "عکس‌ها مال خانوادهٔ حموست و برادر و خواهرهایش در کوبانی‌اند. در عکس کوچک پسری ده‌ساله هست که سبیل ندارد، ولی باران فقط نُه سالش است. بعد حمو می‌گوید: «Erê, ev ez im.» یعنی «بله، خودم هستم.» آن پسر حموست، پیش از آنکه سبیلش دربیاید!",
         "fr": "Les photos sont celles de la famille de Hamo, et son frère et ses sœurs sont à Kobanî. Sur la petite photo, il y a un garçon de dix ans sans moustache, et Baran n’a que neuf ans. Puis Hamo dit : « Erê, ev ez im », c’est-à-dire « Oui, c’est moi ». Le garçon, c’est Hamo, avant que sa moustache ne pousse !",
         "nl": "De foto’s zijn van Hamo’s familie, en zijn broer en zussen zijn in Kobanî. Op de kleine foto staat een jongen van tien zonder snor, en Baran is pas negen. Dan zegt Hamo: ‘Erê, ev ez im’ – ‘Ja, dat ben ik.’ De jongen is Hamo, voordat zijn snor groeide!"
       },
@@ -10786,7 +10786,7 @@
           "es": "Baran tiene nueve años. ¿Cuántos tiene el niño?",
           "tr": "Baran dokuz yaşında. Çocuk kaç yaşında?",
           "ar": "باران في التاسعة. كم عمر الصبيّ؟",
-          "fa": "باران نُه‌ساله است. پسرِ عکس چندساله است؟",
+          "fa": "باران نُه‌ساله است. پسر توی عکس چندساله است؟",
           "fr": "Baran a neuf ans. Quel âge a le garçon ?",
           "nl": "Baran is negen. Hoe oud is de jongen?"
         },
@@ -11216,7 +11216,7 @@
             "es": "Las manos de Hêvî están amarillas. ¿Qué más está amarillo hoy?",
             "tr": "Hêvî’nin elleri sarı. Bugün başka ne sarı?",
             "ar": "يدا هيفي صفراوان. ما الذي هو أصفر أيضًا اليوم؟",
-            "fa": "دست‌های هیوی زرد است. امروز دیگر چه چیزی زرد است؟",
+            "fa": "دست‌های هیوی زرد است. امروز چه چیز دیگری زرد است؟",
             "fr": "Les mains de Hêvî sont jaunes. Qu’est-ce qui est jaune aussi aujourd’hui ?",
             "nl": "Hêvî’s handen zijn geel. Wat is er vandaag nog meer geel?"
           },
@@ -11388,7 +11388,7 @@
         "es": "Hevalo está detrás del nogal con la mitad de la manzana roja en la boca. Las manos de Hêvî están amarillas porque la ventana es amarilla. ¡Pero la cabra blanca está en el patio comiéndose las flores de Dapîr! Ahora Hamo le da pan, y ella come el pan, no las flores.",
         "tr": "Hevalo ceviz ağacının arkasında, ağzında kırmızı elmanın yarısı var. Hêvî’nin elleri sarı, çünkü pencere sarı. Ama beyaz keçi avluda, Dapîr’in çiçeklerini yiyor! Şimdi Hamo ona ekmek veriyor ve keçi çiçekleri değil, ekmeği yiyor.",
         "ar": "هيفالو خلف شجرة الجوز، وفي فمه نصف التفاحة الحمراء. يدا هيفي صفراوان لأنّ النافذة صفراء. لكنّ العنزة البيضاء في الفناء تأكل أزهار الجدّة! والآن يعطيها حمو خبزًا، فتأكل الخبز لا الأزهار.",
-        "fa": "هوالو پشت درخت گردوست و نصف سیب سرخ توی دهانش است. دست‌های هیوی زرد است، چون پنجره زرد است. ولی بز سفید در حیاط است و دارد گل‌های مادربزرگ را می‌خورد! حالا حمو به او نان می‌دهد، و بز نان می‌خورد، نه گل.",
+        "fa": "هوالو پشت درخت گردوست و نصف سیب سرخ توی دهانش است. دست‌های هیوی زرد است، چون پنجره زرد است. ولی بز سفید در حیاط است و دارد گل‌های مادربزرگ را می‌خورد! حالا حمو به او نان می‌دهد و بز نان می‌خورد، نه گل.",
         "fr": "Hevalo est derrière le noyer, la moitié de la pomme rouge dans la bouche. Les mains de Hêvî sont jaunes parce que la fenêtre est jaune. Mais la chèvre blanche est dans la cour et mange les fleurs de Dapîr ! Maintenant Hamo lui donne du pain, et elle mange le pain, pas les fleurs.",
         "nl": "Hevalo staat achter de walnotenboom, met de helft van de rode appel in zijn mond. Hêvî’s handen zijn geel omdat het raam geel is. Maar de witte geit staat op het erf en eet oma’s bloemen op! Nu geeft Hamo haar brood, en ze eet het brood, niet de bloemen."
       },
@@ -11572,7 +11572,7 @@
               "es": "En mi casa hay tres relojes, ¡y cada uno marca una hora distinta!",
               "tr": "Evimde üç saat var, her biri başka bir saati gösteriyor!",
               "ar": "في بيتي ثلاث ساعات، وكل واحدة تشير إلى وقت مختلف!",
-              "fa": "در خانه‌ام سه تا ساعت هست و هر کدام یک وقت نشان می‌دهد!",
+              "fa": "در خانه‌ام سه تا ساعت هست و هر کدام وقت دیگری را نشان می‌دهد!",
               "fr": "Chez moi, il y a trois horloges, et chacune donne une heure différente !",
               "nl": "In mijn huis hangen drie klokken, en elke klok geeft een andere tijd aan!"
             }
@@ -11631,7 +11631,7 @@
             "es": "¿Qué no recuerda Hamo de su cumpleaños?",
             "tr": "Hamo doğum gününün neyini hatırlamıyor?",
             "ar": "ما الذي لا يتذكّره حمو عن عيد ميلاده؟",
-            "fa": "حمو چه چیزی از تولدش را به یاد نمی‌آورد؟",
+            "fa": "حمو دربارهٔ تولدش چه چیزی را به یاد نمی‌آورد؟",
             "fr": "De quoi Hamo ne se souvient-il pas, pour son anniversaire ?",
             "nl": "Wat weet Hamo niet meer van zijn verjaardag?"
           },
@@ -11700,7 +11700,7 @@
               "es": "En mayo",
               "tr": "Mayısta",
               "ar": "في أيار",
-              "fa": "در مه",
+              "fa": "در ماه مه",
               "fr": "En mai",
               "nl": "In mei"
             },
@@ -11712,7 +11712,7 @@
               "es": "En marzo",
               "tr": "Martta",
               "ar": "في آذار",
-              "fa": "در مارس",
+              "fa": "در ماه مارس",
               "fr": "En mars",
               "nl": "In maart"
             },
@@ -11724,7 +11724,7 @@
               "es": "En octubre",
               "tr": "Ekimde",
               "ar": "في تشرين الأول",
-              "fa": "در اکتبر",
+              "fa": "در ماه اکتبر",
               "fr": "En octobre",
               "nl": "In oktober"
             }
@@ -11856,7 +11856,7 @@
             "es": "¿Cuántas personas saben el día?",
             "tr": "Günü kaç kişi biliyor?",
             "ar": "كم شخصًا يعرف اليوم؟",
-            "fa": "چند نفر آن روز را می‌دانند؟",
+            "fa": "چند نفر روز تولد حمو را می‌دانند؟",
             "fr": "Combien de personnes connaissent le jour ?",
             "nl": "Hoeveel mensen weten de dag?"
           },
@@ -11913,7 +11913,7 @@
         "es": "El cumpleaños de Hamo es en mayo, pero no recuerda el día. Baran y Hêvî le traen un regalo cada año, y para la hora Hamo solo se fía de su móvil, pero ninguno sabe el día. Solo una persona lo sabe: «Tenê diya min dizane», ¡solo su madre lo sabe!",
         "tr": "Hamo’nun doğum günü mayısta, ama hangi gün olduğunu hatırlamıyor. Baran ile Hêvî her yıl hediye getiriyor, Hamo da saat için sadece telefonuna güveniyor, ama hiçbiri günü bilmiyor. Bunu bilen tek kişi var: “Tenê diya min dizane”, yani bir tek annesi biliyor!",
         "ar": "عيد ميلاد حمو في أيار، لكنّه لا يتذكّر اليوم. باران وهيفي يحضران له هدية كل عام، وحمو لا يثق في معرفة الوقت إلا بهاتفه، لكن لا أحد منهم يعرف اليوم. شخص واحد فقط يعرفه: «Tenê diya min dizane»، أي أمّه وحدها تعرفه!",
-        "fa": "تولد حمو در ماه مه است، ولی روزش یادش نمی‌آید. باران و هیوی هر سال هدیه می‌آورند، و حمو برای دانستن وقت فقط به تلفنش اعتماد دارد، ولی هیچ‌کدام روز تولدش را نمی‌دانند. فقط یک نفر می‌داند: «Tenê diya min dizane.» یعنی «فقط مادرم می‌داند.»",
+        "fa": "تولد حمو در ماه مه است، ولی روزش یادش نمی‌آید. باران و هیوی هر سال هدیه می‌آورند و حمو برای دانستن وقت فقط به تلفنش اعتماد دارد، ولی هیچ‌کدام روز تولدش را نمی‌دانند. فقط یک نفر می‌داند: «Tenê diya min dizane.» یعنی «فقط مادرم می‌داند.»",
         "fr": "L’anniversaire de Hamo est en mai, mais il ne se souvient plus du jour. Baran et Hêvî lui apportent un cadeau chaque année, et pour l’heure Hamo ne se fie qu’à son téléphone, mais aucun d’eux ne connaît le jour. Une seule personne le connaît : « Tenê diya min dizane », seule sa mère le sait !",
         "nl": "Hamo’s verjaardag is in mei, maar hij weet de dag niet meer. Baran en Hêvî brengen elk jaar een cadeau, en voor de tijd vertrouwt Hamo alleen op zijn telefoon, maar geen van hen weet de dag. Maar één iemand weet hem: ‘Tenê diya min dizane’ – alleen zijn moeder weet het!"
       },
@@ -11926,7 +11926,7 @@
           "es": "Un regalo no es una fecha. ¿Saben Baran y Hêvî el día?",
           "tr": "Hediye tarih değildir. Baran ile Hêvî günü biliyor mu?",
           "ar": "الهدية ليست تاريخًا. هل يعرف باران وهيفي اليوم؟",
-          "fa": "هدیه که تاریخ نیست. باران و هیوی آن روز را می‌دانند؟",
+          "fa": "هدیه که تاریخ نیست. باران و هیوی می‌دانند تولد حمو چه روزی است؟",
           "fr": "Un cadeau n’est pas une date. Baran et Hêvî connaissent-ils le jour ?",
           "nl": "Een cadeau is geen datum. Weten Baran en Hêvî de dag?"
         },
@@ -12159,7 +12159,7 @@
               "es": "El panadero me llama por teléfono.",
               "tr": "Fırıncı beni arıyor.",
               "ar": "يتصل بي الخبّاز.",
-              "fa": "نانوا به من تلفن می‌زند.",
+              "fa": "نانوا به من تلفن می‌کند.",
               "fr": "Le boulanger me téléphone.",
               "nl": "De bakker belt me."
             }
@@ -12480,7 +12480,7 @@
         "es": "Hamo compró un libro de refranes, luego fue a la panadería, donde el panadero lo conoce, y compró dos panes calientes. En el microbús su libro ya no estaba. Entonces llamó el panadero: el libro está en la panadería, en la mesa, junto al pan. ¡Lo tiene el panadero!",
         "tr": "Hamo bir atasözleri kitabı aldı, sonra fırıncının onu tanıdığı fırına gidip iki sıcak ekmek aldı. Minibüste kitabı yoktu. Sonra fırıncı telefon etti: kitap fırında, masanın üstünde, ekmeğin yanında. Kitap fırıncıda!",
         "ar": "اشترى حمو كتاب أمثال، ثم ذهب إلى المخبز حيث يعرفه الخبّاز، واشترى رغيفين ساخنين. في الحافلة الصغيرة لم يجد كتابه. ثم اتّصل الخبّاز: الكتاب في المخبز، على الطاولة بجانب الخبز. الكتاب مع الخبّاز!",
-        "fa": "حمو یک کتاب ضرب‌المثل خرید، بعد به نانوایی رفت، جایی که نانوا او را می‌شناسد، و دو نان گرم خرید. در مینی‌بوس دید که کتابش نیست. بعد نانوا تلفن زد: کتاب در نانوایی است، روی میز، کنار نان. کتاب پیش نانواست!",
+        "fa": "حمو یک کتاب ضرب‌المثل خرید، بعد به نانوایی رفت، جایی که نانوا او را می‌شناسد، و دو نان گرم خرید. در مینی‌بوس دید که کتابش نیست. بعد نانوا تلفن کرد: کتاب در نانوایی است، روی میز، کنار نان. کتاب پیش نانواست!",
         "fr": "Hamo a acheté un livre de proverbes, puis il est allé à la boulangerie, où le boulanger le connaît, et a acheté deux pains chauds. Dans le minibus, son livre avait disparu. Puis le boulanger a téléphoné : le livre est à la boulangerie, sur la table, à côté du pain. C’est le boulanger qui l’a !",
         "nl": "Hamo kocht een boek met spreekwoorden, ging toen naar de bakkerij, waar de bakker hem kent, en kocht twee warme broden. In het busje was zijn boek weg. Toen belde de bakker: het boek ligt in de bakkerij, op tafel naast het brood. De bakker heeft het!"
       },
@@ -12505,7 +12505,7 @@
           "es": "¿Quién llama a Hamo?",
           "tr": "Hamo’yu kim arıyor?",
           "ar": "من يتّصل بحمو؟",
-          "fa": "چه کسی به حمو تلفن می‌زند؟",
+          "fa": "چه کسی به حمو تلفن می‌کند؟",
           "fr": "Qui téléphone à Hamo ?",
           "nl": "Wie belt Hamo?"
         }
@@ -12814,7 +12814,7 @@
             "es": "¿En qué están ocupados Baran y Dapîr?",
             "tr": "Baran ile Dapîr ne ile meşgul?",
             "ar": "بماذا ينشغل باران والجدّة؟",
-            "fa": "باران و مادربزرگ سرشان به چه گرم است؟",
+            "fa": "سر باران و مادربزرگ به چه گرم است؟",
             "fr": "De quoi s’occupent Baran et Dapîr ?",
             "nl": "Waar zijn Baran en Dapîr mee bezig?"
           },
@@ -12983,7 +12983,7 @@
         "es": "El gran discurso de Hamo estaba en la mesa, y por la mañana ya no estaba. Baran recogía leña, Dapîr hacía pan y Nazê cosía ropa nueva. Pero Hevalo miraba a Hamo masticando algo blanco… ¡un discurso escrito en papel! Fue Hevalo.",
         "tr": "Hamo’nun büyük konuşması masanın üstündeydi ve sabah ortada yoktu. Baran odun topluyordu, Dapîr ekmek pişiriyordu, Nazê de yeni giysiler dikiyordu. Ama Hevalo Hamo’ya bakıp beyaz bir şey çiğniyordu… kâğıda yazılmış bir konuşma! Onu Hevalo aldı.",
         "ar": "كان خطاب حمو العظيم على الطاولة، وفي الصباح اختفى. كان باران يجمع الحطب، والجدّة تخبز، ونازي تخيط ثيابًا جديدة. لكنّ هيفالو كان ينظر إلى حمو ويمضغ شيئًا أبيض… خطابًا مكتوبًا على الورق! هيفالو هو من أخذه.",
-        "fa": "سخنرانی بزرگ حمو روی میز بود، و صبح دیگر نبود. باران هیزم جمع می‌کرد، مادربزرگ نان می‌پخت و نازه لباس نو می‌دوخت. ولی هوالو به حمو نگاه می‌کرد و چیز سفیدی را می‌جوید… سخنرانی روی کاغذ بود! کار هوالو بوده.",
+        "fa": "سخنرانی بزرگ حمو روی میز بود و صبح دیگر نبود. باران هیزم جمع می‌کرد، مادربزرگ نان می‌پخت و نازه لباس نو می‌دوخت. ولی هوالو به حمو نگاه می‌کرد و چیز سفیدی را می‌جوید… سخنرانی روی کاغذ بود! کار هوالو بوده.",
         "fr": "Le grand discours de Hamo était sur la table, et le matin il avait disparu. Baran ramassait du bois, Dapîr faisait du pain et Nazê cousait des vêtements neufs. Mais Hevalo regardait Hamo en mâchonnant quelque chose de blanc… un discours écrit sur du papier ! C’est Hevalo qui l’a pris.",
         "nl": "Hamo’s grote toespraak lag op tafel, en ’s ochtends was hij weg. Baran sprokkelde hout, Dapîr bakte brood en Nazê naaide nieuwe kleren. Maar Hevalo keek naar Hamo en kauwde op iets wits… een toespraak op papier! Hevalo heeft hem gepakt."
       },
@@ -13999,7 +13999,7 @@
         "es": "El verano pasado todos subieron a los pastos de Bişar. Temprano por la mañana ordeñaban las cabras, y Dapîr estaba ocupada haciendo mantequilla y ayran en el odre. Entonces Hamo lo dice él mismo: «Min li ser sêlê nan pijand, lê min nan şewitand!», es decir, «Hice pan en el saj, ¡pero lo quemé!». Bişar se rio, y se lo comieron de todos modos.",
         "tr": "Geçen yaz herkes Bişar’ın yaylasına çıktı. Sabah erkenden keçileri sağdılar, Dapîr de yayıkta tereyağı ve ayran yapmakla meşguldü. Sonra Hamo bunu kendisi söylüyor: “Min li ser sêlê nan pijand, lê min nan şewitand!”, yani “Saçta ekmek pişirdim ama ekmeği yaktım!” Bişar güldü ve ekmeği yine de yediler.",
         "ar": "في الصيف الماضي صعد الجميع إلى مراعي بشار. في الصباح الباكر حلبوا الماعز، وكانت الجدّة منشغلة بصنع الزبدة والعيران في الشكوة. ثم يقولها حمو بنفسه: «Min li ser sêlê nan pijand, lê min nan şewitand!»، أي «خبزت الخبز على الصاج، لكنني أحرقته!». ضحك بشار، وأكلوه مع ذلك.",
-        "fa": "تابستان گذشته همه به ییلاق رفتند، پیش بیشار. صبح زود بزها را دوشیدند و دست مادربزرگ به درست کردن کره و دوغ در مشک بند بود. بعد خود حمو می‌گوید: «Min li ser sêlê nan pijand, lê min nan şewitand!» یعنی «من روی ساج نان پختم، ولی نان را سوزاندم!» بیشار خندید، و با این حال آن نان را خوردند.",
+        "fa": "تابستان گذشته همه به ییلاق رفتند، پیش بیشار. صبح زود بزها را دوشیدند و دست مادربزرگ به درست کردن کره و دوغ در مشک بند بود. بعد خود حمو می‌گوید: «Min li ser sêlê nan pijand, lê min nan şewitand!» یعنی «من روی ساج نان پختم، ولی نان را سوزاندم!» بیشار خندید و با این حال آن نان را خوردند.",
         "fr": "L’été dernier, tout le monde est monté à l’alpage de Bişar. Tôt le matin, ils trayaient les chèvres, et Dapîr était occupée à faire du beurre et de l’ayran dans la baratte. Puis Hamo le dit lui-même : « Min li ser sêlê nan pijand, lê min nan şewitand! », c’est-à-dire « J’ai cuit le pain sur le saj, mais je l’ai brûlé ! » Bişar a ri, et ils l’ont mangé quand même.",
         "nl": "Vorige zomer trok iedereen naar de weiden van Bişar. Vroeg in de ochtend molken ze de geiten, en Dapîr was druk met boter en ayran maken in de karnzak. Dan zegt Hamo het zelf: ‘Min li ser sêlê nan pijand, lê min nan şewitand!’ – ‘Ik bakte brood op de saj, maar ik heb het brood laten aanbranden!’ Bişar lachte, en ze aten het toch op."
       },
@@ -14024,7 +14024,7 @@
           "es": "Lee las tarjetas que dice el propio Hamo: «min» significa «yo».",
           "tr": "Hamo’nun kendi söylediği kartları oku: “min”, “ben” demek.",
           "ar": "اقرأ البطاقات التي يقولها حمو بنفسه: «min» تعني «أنا».",
-          "fa": "کارت‌هایی را بخوانید که خود حمو حرف می‌زند: min یعنی «من».",
+          "fa": "کارت‌هایی را بخوانید که در آن‌ها خود حمو حرف می‌زند: min یعنی «من».",
           "fr": "Lis les cartes que Hamo dit lui-même : « min » veut dire « je ».",
           "nl": "Lees de kaarten die Hamo zelf zegt: ‘min’ betekent ‘ik’."
         }
@@ -14054,7 +14054,7 @@
         "es": "Después de la cosecha, Sêvan comparte una cena, y todos esperan que cocine cierta vecina. En este pueblo, ¿de quién es la comida más rica? Lee las tarjetas, responde cada pregunta y di quién es.",
         "tr": "Hasattan sonra Sêvan’da ortak bir akşam yemeği var ve herkes yemeği bir komşunun yapmasını umuyor. Bu köyde en lezzetli yemek kimin? Kartları oku, her soruyu yanıtla, sonra kim olduğunu söyle.",
         "ar": "بعد الحصاد تتشارك سيفان العشاء، ويأمل الجميع أن تطبخ إحدى الجارات. في هذه القرية، طعام من هو الألذّ؟ اقرأ البطاقات، وأجب عن كل سؤال، ثم قل من هو.",
-        "fa": "بعد از برداشت محصول، اهل سیوان با هم شام می‌خورند و همه امیدوارند یکی از همسایه‌ها آشپزی کند. در این روستا غذای چه کسی از همه خوشمزه‌تر است؟ کارت‌ها را بخوانید، به هر سؤال جواب بدهید و بعد بگویید او کیست.",
+        "fa": "بعد از برداشت محصول، مردم سیوان با هم شام می‌خورند و همه امیدوارند یکی از همسایه‌ها آشپزی کند. در این روستا غذای چه کسی از همه خوشمزه‌تر است؟ کارت‌ها را بخوانید، به هر سؤال جواب بدهید و بعد بگویید او کیست.",
         "fr": "Après la récolte, Sêvan partage un repas, et tout le monde espère qu’une certaine voisine cuisinera. Dans ce village, qui fait la meilleure cuisine ? Lis les cartes, réponds à chaque question, puis dis qui c’est.",
         "nl": "Na de oogst eet Sêvan samen, en iedereen hoopt dat één buurvrouw kookt. Wiens eten is in dit dorp het lekkerst? Lees de kaarten, beantwoord elke vraag en zeg dan wie het is."
       },
@@ -14656,7 +14656,7 @@
         "es": "En una velada de cuentos de invierno, Hamo cuenta una vieja historia: alguien llama a la puerta de dos cabritillas, Şengê y Pengê. ¿Quién está de verdad a la puerta? Lee las tarjetas, responde cada pregunta y di quién es.",
         "tr": "Bir kış masal gecesinde Hamo eski bir hikâye anlatıyor: biri iki küçük oğlağın, Şengê ile Pengê’nin kapısını çalıyor. Kapıdaki aslında kim? Kartları oku, her soruyu yanıtla, sonra kim olduğunu söyle.",
         "ar": "في سهرة حكايات شتوية، يروي حمو قصة قديمة: أحدهم يطرق باب جديين صغيرين، شنكي وبنكي. من الذي على الباب حقًّا؟ اقرأ البطاقات، وأجب عن كل سؤال، ثم قل من هو.",
-        "fa": "در یک شب‌نشینی زمستانی، حمو قصه‌ای قدیمی تعریف می‌کند: کسی درِ خانهٔ دو بزغاله، شنگه و پنگه، را می‌زند. راستی‌راستی چه کسی پشت در است؟ کارت‌ها را بخوانید، به هر سؤال جواب بدهید و بعد بگویید او کیست.",
+        "fa": "در یک شب‌نشینی زمستانی، حمو قصه‌ای قدیمی تعریف می‌کند: کسی درِ خانهٔ دو بزغاله به نام شنگه و پنگه را می‌زند. راستی‌راستی چه کسی پشت در است؟ کارت‌ها را بخوانید، به هر سؤال جواب بدهید و بعد بگویید او کیست.",
         "fr": "Lors d’une veillée de contes d’hiver, Hamo raconte une vieille histoire : quelqu’un frappe à la porte de deux chevreaux, Şengê et Pengê. Qui est vraiment à la porte ? Lis les cartes, réponds à chaque question, puis dis qui c’est.",
         "nl": "Op een winterse vertelavond vertelt Hamo een oud verhaal: iemand klopt aan bij twee geitjes, Şengê en Pengê. Wie staat er echt voor de deur? Lees de kaarten, beantwoord elke vraag en zeg dan wie het is."
       },
@@ -14808,7 +14808,7 @@
               "es": "Pero Şengê se da cuenta: ¡la pata del lobo es negra, no blanca!",
               "tr": "Ama Şengê fark ediyor: kurdun patisi kara, beyaz değil!",
               "ar": "لكن شنكي تنتبه: مخلب الذئب أسود، لا أبيض!",
-              "fa": "ولی شنگه پی می‌برد: پنجهٔ گرگ سیاه است، نه سفید!",
+              "fa": "ولی شنگه می‌فهمد: پنجهٔ گرگ سیاه است، نه سفید!",
               "fr": "Mais Şengê s’en aperçoit : la patte du loup est noire, pas blanche !",
               "nl": "Maar Şengê heeft het door: de poot van de wolf is zwart, niet wit!"
             }
@@ -15000,7 +15000,7 @@
             "es": "¿Qué nota Şengê en la pata del visitante?",
             "tr": "Şengê ziyaretçinin pençesinde neyi fark ediyor?",
             "ar": "ماذا تلاحظ شنكي في مخلب الزائر؟",
-            "fa": "شنگه می‌بیند پنجهٔ کسی که پشت در است چطور است؟",
+            "fa": "پنجه‌ای که شنگه می‌بیند چطور است؟",
             "fr": "Que remarque Şengê sur la patte du visiteur ?",
             "nl": "Wat valt Şengê op aan de poot van de bezoeker?"
           },
@@ -15228,7 +15228,7 @@
         "es": "Kawa ha derribado a Dehak en su propio palacio. Antes del amanecer, hasta los pueblos lejanos lo saben. ¿Quién llevó la noticia tan deprisa? Lee las tarjetas, responde cada pregunta y di quién fue.",
         "tr": "Kawa, Dehak’ı kendi sarayında devirdi. Sabah olmadan uzak köyler bile bunu biliyor. Haberi bu kadar hızlı kim götürdü? Kartları oku, her soruyu yanıtla, sonra kim olduğunu söyle.",
         "ar": "أسقط كاوا الضحّاك في قصره نفسه. وقبل الصباح عرفت القرى البعيدة بذلك. من حمل الخبر بهذه السرعة؟ اقرأ البطاقات، وأجب عن كل سؤال، ثم قل من كان.",
-        "fa": "کاوه ضحاک را در کاخ خودش به زیر کشیده. هنوز صبح نشده، روستاهای دور هم از آن خبر دارند. چه کسی خبر را به این تندی رساند؟ کارت‌ها را بخوانید، به هر سؤال جواب بدهید و بعد بگویید کار چه کسی بوده.",
+        "fa": "کاوه ضحاک را در کاخ خودش به زیر کشیده. هنوز صبح نشده، روستاهای دور هم از آن خبر دارند. چه کسی خبر را به این سرعت رساند؟ کارت‌ها را بخوانید، به هر سؤال جواب بدهید و بعد بگویید کار چه کسی بوده.",
         "fr": "Kawa a abattu Dehak dans son propre palais. Avant le matin, même les villages lointains le savent. Qui a porté la nouvelle si vite ? Lis les cartes, réponds à chaque question, puis dis qui c’était.",
         "nl": "Kawa heeft Dehak in zijn eigen paleis ten val gebracht. Nog voor de ochtend weten ook verre dorpen het. Wie bracht het nieuws zo snel? Lees de kaarten, beantwoord elke vraag en zeg dan wie het was."
       },
@@ -15421,7 +15421,7 @@
               "es": "Aquella noche, el mensaje viajó con el fuego de montaña en montaña: «El tirano ha caído.",
               "tr": "O gece haber ateşle dağdan dağa ulaştı: “Zalim düştü.",
               "ar": "في تلك الليلة انتقلت الرسالة بالنار من جبل إلى جبل: «سقط الطاغية.",
-              "fa": "آن شب پیام با آتش از کوهی به کوه دیگر می‌رفت: «ستمگر افتاد.»",
+              "fa": "آن شب پیام با آتش از کوهی به کوه دیگر می‌رفت: «ستمگر سرنگون شد.»",
               "fr": "Cette nuit-là, le message voyagea par le feu, de montagne en montagne : « Le tyran est tombé.",
               "nl": "Die nacht ging de boodschap met vuur van berg tot berg: “De tiran is gevallen."
             }
@@ -15472,7 +15472,7 @@
               "es": "De vuelta a su fragua",
               "tr": "Demirci dükkânına geri",
               "ar": "عاد إلى دكّان الحدادة",
-              "fa": "باز پای کوره‌اش",
+              "fa": "دوباره پای کوره‌اش",
               "fr": "Retour à sa forge",
               "nl": "Terug naar zijn smidse"
             },
@@ -15721,7 +15721,7 @@
               "es": "«El tirano ha caído»",
               "tr": "“Zalim düştü”",
               "ar": "«سقط الطاغية»",
-              "fa": "«ستمگر افتاد»",
+              "fa": "«ستمگر سرنگون شد»",
               "fr": "« Le tyran est tombé »",
               "nl": "‘De tiran is gevallen’"
             }
@@ -15797,7 +15797,7 @@
         "es": "Kawa subió a la montaña más alta y encendió un gran fuego que de lejos parecía una estrella nueva. Los jóvenes de la montaña de enfrente lo vieron y encendieron otro, y luego otro. Esa noche la noticia viajó con el fuego de montaña en montaña: «El tirano ha caído». No la llevó jinete ni pájaro, sino el fuego de las montañas, y los aldeanos abrieron puertas y ventanas.",
         "tr": "Kawa en yüksek dağa tırmandı ve uzaktan yeni bir yıldız gibi görünen büyük bir ateş yaktı. Karşı dağdaki gençler onu görüp bir ateş daha yaktı, sonra bir daha. O gece mesaj ateşle dağdan dağa gitti: “Zalim düştü.” Onu ne bir atlı ne bir kuş götürdü: dağlardaki ateş götürdü, köylüler de kapılarını ve pencerelerini ardına kadar açtı.",
         "ar": "صعد كاوا إلى أعلى جبل وأشعل نارًا عظيمة بدت من بعيد كنجمة جديدة. رآها الشباب على الجبل المقابل فأشعلوا نارًا أخرى، ثم أخرى. وفي تلك الليلة انتقلت الرسالة بالنار من جبل إلى جبل: «سقط الطاغية». لم يحملها فارس ولا طائر: حملتها النار على الجبال، ففتح القرويّون أبوابهم ونوافذهم.",
-        "fa": "کاوه به قلهٔ بلندترین کوه رفت و آتشی بزرگ روشن کرد که از دور مثل ستاره‌ای تازه به چشم می‌آمد. جوان‌ها روی کوه روبه‌رو آن را دیدند و آتشی دیگر روشن کردند، و بعد یکی دیگر. آن شب پیام با آتش از کوهی به کوه دیگر می‌رفت: «ستمگر افتاد.» نه سواری آن را برد و نه پرنده‌ای: آتش کوه‌ها خبر را رساند، و روستاییان درها و پنجره‌هایشان را باز کردند.",
+        "fa": "کاوه به قلهٔ بلندترین کوه رفت و آتشی بزرگ روشن کرد که از دور مثل ستاره‌ای تازه به چشم می‌آمد. جوان‌ها روی کوه روبه‌رو آن را دیدند و آتشی دیگر روشن کردند، و بعد یکی دیگر. آن شب پیام با آتش از کوهی به کوه دیگر می‌رفت: «ستمگر سرنگون شد.» نه سواری آن را برد و نه پرنده‌ای: آتش کوه‌ها خبر را رساند و روستاییان درها و پنجره‌هایشان را باز کردند.",
         "fr": "Kawa a gravi la plus haute montagne et allumé un grand feu qui, de loin, semblait une nouvelle étoile. Les jeunes d’en face l’ont vu et en ont allumé un autre, puis un autre. Cette nuit-là, la nouvelle a voyagé par le feu de montagne en montagne : « Le tyran est tombé. » Ni cavalier ni oiseau ne l’a portée, mais le feu, et les villageois ont ouvert grand portes et fenêtres.",
         "nl": "Kawa klom naar de hoogste berg en stak een groot vuur aan dat van ver op een nieuwe ster leek. De jongeren op de berg tegenover zagen het en staken er nog een aan, en nog een. Die nacht ging het nieuws met het vuur van berg naar berg: ‘De tiran is gevallen.’ Geen ruiter of vogel bracht het, maar het vuur op de bergen, en de dorpelingen gooiden deuren en ramen open."
       },
@@ -15852,7 +15852,7 @@
         "es": "Mem y Zîn se ven en secreto en el jardín del príncipe, y el príncipe vuelve demasiado pronto. Deberían haberlos descubierto, pero los dos se salvan. ¿Quién los salvó? Lee las tarjetas, responde cada pregunta y di quién fue.",
         "tr": "Mem ile Zîn prensin bahçesinde gizlice buluşuyor ve prens çok erken dönüyor. Yakalanmaları gerekirdi, ama ikisi de kurtuluyor. Onları kim kurtardı? Kartları oku, her soruyu yanıtla, sonra kim olduğunu söyle.",
         "ar": "يلتقي مم وزين سرًّا في حديقة الأمير، ويعود الأمير قبل الأوان. كان يجب أن يُكشف أمرهما، لكنّهما نجوا كلاهما. من أنقذهما؟ اقرأ البطاقات، وأجب عن كل سؤال، ثم قل من كان.",
-        "fa": "مم و زین پنهانی در باغ امیر همدیگر را می‌بینند، و امیر زودتر از وقتش برمی‌گردد. باید گیر می‌افتادند، ولی هر دو جان به در می‌برند. چه کسی نجاتشان داد؟ کارت‌ها را بخوانید، به هر سؤال جواب بدهید و بعد بگویید کار چه کسی بوده.",
+        "fa": "مم و زین پنهانی در باغ امیر همدیگر را می‌بینند و امیر زودتر از وقتش برمی‌گردد. باید گیر می‌افتادند، ولی هر دو جان به در می‌برند. چه کسی نجاتشان داد؟ کارت‌ها را بخوانید، به هر سؤال جواب بدهید و بعد بگویید کار چه کسی بوده.",
         "fr": "Mem et Zîn se retrouvent en secret dans le jardin du prince, et le prince revient trop tôt. Ils auraient dû être surpris, et pourtant tous deux s’en tirent. Qui les a sauvés ? Lis les cartes, réponds à chaque question, puis dis qui c’était.",
         "nl": "Mem en Zîn zien elkaar in het geheim in de tuin van de prins, en de prins komt te vroeg terug. Ze hadden betrapt moeten worden, maar allebei ontkomen ze. Wie heeft hen gered? Lees de kaarten, beantwoord elke vraag en zeg dan wie het was."
       },
@@ -16127,7 +16127,7 @@
               "es": "El príncipe y sus hombres salieron corriendo del jardín, y en el alboroto Zîn volvió a escondidas a su habitación.",
               "tr": "Bey ve adamları telaşla bahçeden çıktı ve o kargaşada Zîn gizlice odasına döndü.",
               "ar": "وخرج الأمير ورجاله من الحديقة مسرعين، وفي تلك الفوضى عادت زين خفيةً إلى غرفتها.",
-              "fa": "امیر و مردانش با شتاب از باغ بیرون زدند، و در آن آشوب زین پنهانی به اتاقش برگشت.",
+              "fa": "امیر و مردانش با شتاب از باغ بیرون زدند و در آن آشوب زین پنهانی به اتاقش برگشت.",
               "fr": "Le prince et ses hommes quittèrent le jardin en hâte, et dans la confusion Zîn regagna sa chambre en secret.",
               "nl": "De vorst en zijn mannen haastten zich de tuin uit, en in de verwarring glipte Zîn terug naar haar kamer."
             }
@@ -16532,7 +16532,7 @@
           "es": "¿De quién era la casa que ardió, y quién estuvo junto a sus cenizas?",
           "tr": "Kimin evi yandı ve küllerinin başında kim durdu?",
           "ar": "بيت من احترق، ومن وقف أمام رماده؟",
-          "fa": "خانهٔ چه کسی سوخت، و چه کسی کنار خاکسترش ایستاده بود؟",
+          "fa": "خانهٔ چه کسی سوخت و چه کسی کنار خاکسترش ایستاده بود؟",
           "fr": "Quelle maison a brûlé, et qui se tenait devant ses cendres ?",
           "nl": "Wiens huis brandde af, en wie stond bij de as?"
         }
@@ -16562,7 +16562,7 @@
         "es": "Al señor de Dimdim lo llamaban Lepzêrîn, y los dengbêj cuentan tres historias sobre el porqué. En la primera, alguien le dio la mano a la que debe su nombre. ¿Quién? Lee las tarjetas, responde cada pregunta y di quién fue.",
         "tr": "Dimdim’in beyine Lepzêrîn derlerdi; dengbêjler bunun nedenine dair üç hikâye anlatır. Birincisinde biri ona, adını aldığı eli verdi. Kim? Kartları oku, her soruyu yanıtla, sonra kim olduğunu söyle.",
         "ar": "كان سيّد دمدم يُلقَّب «لبزيرين»، ويروي الدنكبيج ثلاث حكايات عن السبب. في الأولى، أعطاه أحدهم اليد التي سُمّي بها. من هو؟ اقرأ البطاقات، وأجب عن كل سؤال، ثم قل من كان.",
-        "fa": "به امیر دمدم می‌گفتند لَپ‌زرین، و دنگ‌بژها برای این نام سه قصه دارند. در قصهٔ اول، کسی همان دستی را به او داد که نامش از آن آمده. چه کسی؟ کارت‌ها را بخوانید، به هر سؤال جواب بدهید و بعد بگویید او کیست.",
+        "fa": "به امیر دمدم می‌گفتند لَپ‌زرین و دنگ‌بژها برای این نام سه قصه دارند. در قصهٔ اول، کسی همان دستی را به او داد که نامش از آن آمده. چه کسی؟ کارت‌ها را بخوانید، به هر سؤال جواب بدهید و بعد بگویید او کیست.",
         "fr": "On appelait le seigneur de Dimdim Lepzêrîn, et les dengbêj racontent trois histoires pour l’expliquer. Dans la première, quelqu’un lui a donné la main dont il tient son nom. Qui ? Lis les cartes, réponds à chaque question, puis dis qui c’était.",
         "nl": "De heer van Dimdim werd Lepzêrîn genoemd, en de dengbêj vertellen drie verhalen over het waarom. In het eerste gaf iemand hem de hand waaraan hij zijn naam dankt. Wie? Lees de kaarten, beantwoord elke vraag en zeg dan wie het was."
       },
@@ -16774,7 +16774,7 @@
               "es": "Y el sha, como regalo, le mandó hacer una mano de oro.",
               "tr": "Şah da ona hediye olarak altından bir el yaptırdı.",
               "ar": "فأمر الشاه أن تُصنع له يد من ذهب هديةً.",
-              "fa": "شاه هم هدیه‌ای برایش ساخت: دستی از زر.",
+              "fa": "شاه هم فرمود دستی از زر برایش بسازند و آن را به او هدیه کرد.",
               "fr": "Et le chah, en cadeau, lui fit faire une main d’or.",
               "nl": "En de sjah liet voor hem als geschenk een hand van goud maken."
             }
@@ -17129,7 +17129,7 @@
         "es": "Lepzêrîn significa «palma de oro». En la segunda historia el Jan sostuvo un carbón al rojo vivo en la palma desnuda; en la tercera, el nombre venía de su generosidad. Las tres lo llaman hombre de honor. Pero la primera cuenta que perdió la mano en una batalla por el sha, y el sha le hizo hacer una mano de oro como regalo. En esa historia, se la dio el sha.",
         "tr": "Lepzêrîn “altından avuç” demek. İkinci hikâyede Han çıplak avucunda kızgın bir kor tuttu; üçüncüsünde ad cömertliğinden geliyordu. Üçü de onu onurlu bir adam olarak anlatır. Ama birincisine göre elini şah için yapılan bir savaşta kaybetti, şah da ona hediye olarak altından bir el yaptırdı. O hikâyede eli ona şah verdi.",
         "ar": "«لبزيرين» تعني «كفّ من ذهب». في الحكاية الثانية أمسك الخان جمرة متّقدة في كفّه العارية؛ وفي الثالثة جاء الاسم من كرمه. والثلاث تصفه برجل ذي شرف. لكنّ الأولى تقول إنه فقد يده في معركة من أجل الشاه، وإنّ الشاه أمر أن تُصنع له يد من ذهب هديةً. في تلك الحكاية، الشاه هو من أعطاه إياها.",
-        "fa": "لپ‌زرین یعنی «کف دستِ زرین». در قصهٔ دوم، خان زغالی گداخته را در کف دست برهنه‌اش گرفت؛ در قصهٔ سوم، نامش از بخشندگی‌اش آمده است. هر سه می‌گویند که مردی باشرف بود. ولی قصهٔ اول می‌گوید دستش را در جنگی برای شاه از دست داد و شاه به رسم هدیه دستی از زر برایش ساخت. در آن قصه، دست زرین را شاه به او داد.",
+        "fa": "لپ‌زرین یعنی «کف دستِ زرین». در قصهٔ دوم، خان زغالی گداخته را در کف دست برهنه‌اش گرفت؛ در قصهٔ سوم، نامش از بخشندگی‌اش آمده است. هر سه می‌گویند که مردی باشرف بود. ولی قصهٔ اول می‌گوید دستش را در جنگی برای شاه از دست داد و شاه فرمود دستی از زر برایش بسازند و آن را به او هدیه کرد. در آن قصه، دست زرین را شاه به او داد.",
         "fr": "Lepzêrîn veut dire « paume d’or ». Dans la deuxième histoire, le Khan a tenu un charbon ardent dans sa paume nue ; dans la troisième, le nom venait de sa générosité. Les trois le disent homme d’honneur. Mais selon la première, il perdit sa main dans une bataille pour le chah, qui lui fit faire en cadeau une main d’or. Là, c’est le chah qui la lui a donnée.",
         "nl": "Lepzêrîn betekent ‘handpalm van goud’. In het tweede verhaal hield de khan een gloeiend kooltje in zijn blote hand; in het derde kwam de naam van zijn vrijgevigheid. Alle drie noemen hem een man van eer. Maar volgens het eerste verloor hij zijn hand in een veldslag voor de sjah, die hem als geschenk een gouden hand liet maken. Daar gaf de sjah hem die."
       },

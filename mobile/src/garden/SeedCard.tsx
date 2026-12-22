@@ -155,7 +155,7 @@ export function SeedCard({
           {named.name}
         </Text>
         {named.meaning ? (
-          <Text style={[styles.line, dir.text, { color: colors.textSecondary }]} numberOfLines={1}>
+          <Text style={[styles.line, dir.text, { color: colors.textSecondary }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>
             {named.meaning}
           </Text>
         ) : null}

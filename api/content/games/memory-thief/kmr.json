@@ -191,13 +191,13 @@
           "term": "nîv",
           "meanings": {
             "en": "half",
-            "de": "Hälfte",
-            "es": "mitad",
-            "fr": "moitié",
-            "nl": "helft",
+            "de": "halb",
+            "es": "medio",
+            "fr": "demi",
+            "nl": "half",
             "tr": "yarım",
             "ar": "نصف",
-            "fa": "نصف، نیم",
+            "fa": "نیم",
             "ckb": "نیو"
           }
         },
@@ -225,15 +225,15 @@
         {
           "term": "firoşkar",
           "meanings": {
-            "en": "seller",
+            "en": "sellers",
             "de": "Verkäufer",
-            "es": "vendedor",
-            "fr": "vendeur",
-            "nl": "verkoper",
-            "tr": "satıcı",
-            "ar": "بائع",
-            "fa": "فروشنده",
-            "ckb": "فرۆشیار"
+            "es": "vendedores",
+            "fr": "vendeurs",
+            "nl": "verkopers",
+            "tr": "satıcılar",
+            "ar": "بائعون",
+            "fa": "فروشنده‌ها",
+            "ckb": "فرۆشیارەکان"
           }
         },
         {
@@ -289,13 +289,13 @@
           "term": "nîv",
           "meanings": {
             "en": "half",
-            "de": "Hälfte",
-            "es": "mitad",
-            "fr": "moitié",
-            "nl": "helft",
+            "de": "halb",
+            "es": "medio",
+            "fr": "demi",
+            "nl": "half",
             "tr": "yarım",
             "ar": "نصف",
-            "fa": "نصف، نیم",
+            "fa": "نیم",
             "ckb": "نیو"
           }
         }
@@ -428,15 +428,15 @@
         {
           "term": "dawî",
           "meanings": {
-            "en": "end",
-            "de": "Ende",
-            "es": "final",
-            "fr": "fin",
-            "nl": "einde",
+            "en": "last",
+            "de": "letzte",
+            "es": "último",
+            "fr": "dernier",
+            "nl": "laatste",
             "tr": "son",
-            "ar": "النهاية",
-            "fa": "پایان",
-            "ckb": "کۆتایی"
+            "ar": "أخير",
+            "fa": "آخر",
+            "ckb": "دوایین"
           }
         },
         {
@@ -688,13 +688,13 @@
           "term": "nîv",
           "meanings": {
             "en": "half",
-            "de": "Hälfte",
-            "es": "mitad",
-            "fr": "moitié",
-            "nl": "helft",
+            "de": "halb",
+            "es": "medio",
+            "fr": "demi",
+            "nl": "half",
             "tr": "yarım",
             "ar": "نصف",
-            "fa": "نصف، نیم",
+            "fa": "نیم",
             "ckb": "نیو"
           }
         }
@@ -827,14 +827,14 @@
         {
           "term": "nizm",
           "meanings": {
-            "en": "low",
-            "de": "niedrig",
+            "en": "low, quiet",
+            "de": "leise",
             "es": "bajo",
             "fr": "bas",
-            "nl": "laag",
+            "nl": "zacht",
             "tr": "alçak",
-            "ar": "منخفض",
-            "fa": "کوتاه، کم‌ارتفاع",
+            "ar": "منخفض، خافت",
+            "fa": "آهسته",
             "ckb": "نزم"
           }
         },
@@ -842,13 +842,13 @@
           "term": "baldar",
           "meanings": {
             "en": "careful, attentive",
-            "de": "sorgfältig, aufmerksam",
+            "de": "vorsichtig, aufmerksam",
             "es": "cuidadoso, atento",
-            "fr": "soigneux, attentif",
-            "nl": "zorgvuldig, oplettend",
+            "fr": "prudent, attentif",
+            "nl": "voorzichtig, oplettend",
             "tr": "dikkatli",
-            "ar": "حريص، منتبه",
-            "fa": "بادقت، حواس‌جمع",
+            "ar": "حذر، منتبه",
+            "fa": "مراقب، حواس‌جمع",
             "ckb": "ئاگادار"
           }
         }
@@ -876,15 +876,15 @@
         {
           "term": "zarok",
           "meanings": {
-            "en": "child",
-            "de": "Kind",
-            "es": "niño",
-            "fr": "enfant",
-            "nl": "kind",
-            "tr": "çocuk",
-            "ar": "طفل",
-            "fa": "بچه",
-            "ckb": "منداڵ"
+            "en": "children",
+            "de": "Kinder",
+            "es": "niños",
+            "fr": "enfants",
+            "nl": "kinderen",
+            "tr": "çocuklar",
+            "ar": "أطفال",
+            "fa": "بچه‌ها",
+            "ckb": "منداڵان"
           }
         }
       ]
@@ -918,15 +918,15 @@
         {
           "term": "ewr",
           "meanings": {
-            "en": "cloud",
-            "de": "Wolke",
-            "es": "nube",
-            "fr": "nuage",
-            "nl": "wolk",
-            "tr": "bulut",
-            "ar": "غيمة",
-            "fa": "ابر",
-            "ckb": "هەور"
+            "en": "clouds",
+            "de": "Wolken",
+            "es": "nubes",
+            "fr": "nuages",
+            "nl": "wolken",
+            "tr": "bulutlar",
+            "ar": "غيوم",
+            "fa": "ابرها",
+            "ckb": "هەورەکان"
           }
         },
         {
@@ -1240,15 +1240,15 @@
         {
           "term": "çem",
           "meanings": {
-            "en": "river",
-            "de": "Fluss",
-            "es": "río",
-            "fr": "rivière",
-            "nl": "rivier",
-            "tr": "nehir",
-            "ar": "نهر",
-            "fa": "رودخانه",
-            "ckb": "ڕووبار"
+            "en": "rivers",
+            "de": "Flüsse",
+            "es": "ríos",
+            "fr": "rivières",
+            "nl": "rivieren",
+            "tr": "nehirler",
+            "ar": "أنهار",
+            "fa": "رودخانه‌ها",
+            "ckb": "ڕووبارەکان"
           }
         },
         {
@@ -1436,15 +1436,15 @@
         {
           "term": "kulîlk",
           "meanings": {
-            "en": "flower",
-            "de": "Blume",
-            "es": "flor",
-            "fr": "fleur",
-            "nl": "bloem",
-            "tr": "çiçek",
-            "ar": "زهرة",
-            "fa": "گل",
-            "ckb": "گوڵ"
+            "en": "flowers",
+            "de": "Blumen",
+            "es": "flores",
+            "fr": "fleurs",
+            "nl": "bloemen",
+            "tr": "çiçekler",
+            "ar": "أزهار",
+            "fa": "گل‌ها",
+            "ckb": "گوڵەکان"
           }
         },
         {
@@ -1636,11 +1636,11 @@
             "de": "lieb, reizend",
             "es": "querido, encantador",
             "fr": "cher, charmant",
-            "nl": "lief, schattig",
-            "tr": "sevimli, tatlı",
+            "nl": "lief, dierbaar",
+            "tr": "sevgili, tatlı",
             "ar": "عزيز، لطيف",
             "fa": "عزیز، دوست‌داشتنی",
-            "ckb": "شیرین، خۆشەویست"
+            "ckb": "خۆشەویست، شیرین"
           }
         },
         {
@@ -1681,15 +1681,15 @@
         {
           "term": "kartol",
           "meanings": {
-            "en": "potato",
-            "de": "Kartoffel",
-            "es": "patata",
-            "fr": "pomme de terre",
-            "nl": "aardappel",
-            "tr": "patates",
+            "en": "potatoes",
+            "de": "Kartoffeln",
+            "es": "patatas",
+            "fr": "pommes de terre",
+            "nl": "aardappelen",
+            "tr": "patatesler",
             "ar": "بطاطا",
-            "fa": "سیب‌زمینی",
-            "ckb": "پەتاتە"
+            "fa": "سیب‌زمینی‌ها",
+            "ckb": "پەتاتەکان"
           }
         },
         {
@@ -1744,15 +1744,15 @@
         {
           "term": "pel",
           "meanings": {
-            "en": "leaf",
-            "de": "Blatt",
-            "es": "hoja",
-            "fr": "feuille",
-            "nl": "blad",
-            "tr": "yaprak",
-            "ar": "ورقة شجر",
-            "fa": "برگ",
-            "ckb": "گەڵا"
+            "en": "leaves",
+            "de": "Blätter",
+            "es": "hojas",
+            "fr": "feuilles",
+            "nl": "bladeren",
+            "tr": "yapraklar",
+            "ar": "أوراق شجر",
+            "fa": "برگ‌ها",
+            "ckb": "گەڵاکان"
           }
         },
         {
@@ -1870,15 +1870,15 @@
         {
           "term": "hêrs",
           "meanings": {
-            "en": "anger",
-            "de": "Wut",
-            "es": "ira",
-            "fr": "colère",
-            "nl": "woede",
-            "tr": "öfke",
-            "ar": "غضب",
-            "fa": "خشم",
-            "ckb": "تووڕەیی"
+            "en": "angry",
+            "de": "wütend",
+            "es": "enfadado",
+            "fr": "en colère, fâché",
+            "nl": "boos",
+            "tr": "kızgın, öfkeli",
+            "ar": "غاضب",
+            "fa": "عصبانی، خشمگین",
+            "ckb": "تووڕە"
           }
         },
         {
@@ -1888,11 +1888,11 @@
             "de": "lieb, reizend",
             "es": "querido, encantador",
             "fr": "cher, charmant",
-            "nl": "lief, schattig",
-            "tr": "sevimli, tatlı",
+            "nl": "lief, dierbaar",
+            "tr": "sevgili, tatlı",
             "ar": "عزيز، لطيف",
             "fa": "عزیز، دوست‌داشتنی",
-            "ckb": "شیرین، خۆشەویست"
+            "ckb": "خۆشەویست، شیرین"
           }
         },
         {
@@ -1982,15 +1982,15 @@
         {
           "term": "hêrs",
           "meanings": {
-            "en": "anger",
-            "de": "Wut",
-            "es": "ira",
-            "fr": "colère",
-            "nl": "woede",
-            "tr": "öfke",
-            "ar": "غضب",
-            "fa": "خشم",
-            "ckb": "تووڕەیی"
+            "en": "angry",
+            "de": "wütend",
+            "es": "enfadado",
+            "fr": "en colère, fâché",
+            "nl": "boos",
+            "tr": "kızgın, öfkeli",
+            "ar": "غاضب",
+            "fa": "عصبانی، خشمگین",
+            "ckb": "تووڕە"
           }
         },
         {
@@ -2059,15 +2059,15 @@
         {
           "term": "cîran",
           "meanings": {
-            "en": "neighbour",
-            "de": "Nachbar",
-            "es": "vecino",
-            "fr": "voisin",
-            "nl": "buur",
-            "tr": "komşu",
-            "ar": "جار",
-            "fa": "همسایه",
-            "ckb": "دراوسێ"
+            "en": "neighbours",
+            "de": "Nachbarn",
+            "es": "vecinos",
+            "fr": "voisins",
+            "nl": "buren",
+            "tr": "komşular",
+            "ar": "جيران",
+            "fa": "همسایه‌ها",
+            "ckb": "دراوسێکان"
           }
         },
         {
@@ -2325,7 +2325,7 @@
             "nl": "koud",
             "tr": "soğuk",
             "ar": "بارد",
-            "fa": "سرد؛ سرما",
+            "fa": "سرد",
             "ckb": "سارد"
           }
         },
@@ -2752,15 +2752,15 @@
         {
           "term": "kursî",
           "meanings": {
-            "en": "chair",
-            "de": "Stuhl",
-            "es": "silla",
-            "fr": "chaise",
-            "nl": "stoel",
-            "tr": "sandalye",
-            "ar": "كرسي",
-            "fa": "صندلی",
-            "ckb": "کورسی"
+            "en": "chairs",
+            "de": "Stühle",
+            "es": "sillas",
+            "fr": "chaises",
+            "nl": "stoelen",
+            "tr": "sandalyeler",
+            "ar": "كراسٍ",
+            "fa": "صندلی‌ها",
+            "ckb": "کورسییەکان"
           }
         }
       ]
@@ -3263,15 +3263,15 @@
         {
           "term": "demjimêr",
           "meanings": {
-            "en": "hour; clock",
-            "de": "Stunde; Uhr",
-            "es": "hora; reloj",
-            "fr": "heure; horloge",
-            "nl": "uur; klok",
-            "tr": "saat",
-            "ar": "ساعة",
-            "fa": "ساعت",
-            "ckb": "کاتژمێر"
+            "en": "clocks",
+            "de": "Uhren",
+            "es": "relojes",
+            "fr": "horloges",
+            "nl": "klokken",
+            "tr": "saatler",
+            "ar": "ساعات",
+            "fa": "ساعت‌ها",
+            "ckb": "کاتژمێرەکان"
           }
         },
         {
@@ -3362,13 +3362,13 @@
           "term": "nîv",
           "meanings": {
             "en": "half",
-            "de": "Hälfte",
-            "es": "mitad",
-            "fr": "moitié",
-            "nl": "helft",
+            "de": "halb",
+            "es": "medio",
+            "fr": "demi",
+            "nl": "half",
             "tr": "yarım",
             "ar": "نصف",
-            "fa": "نصف، نیم",
+            "fa": "نیم",
             "ckb": "نیو"
           }
         },
@@ -3396,15 +3396,15 @@
         {
           "term": "cîran",
           "meanings": {
-            "en": "neighbour",
-            "de": "Nachbar",
-            "es": "vecino",
-            "fr": "voisin",
-            "nl": "buur",
-            "tr": "komşu",
-            "ar": "جار",
-            "fa": "همسایه",
-            "ckb": "دراوسێ"
+            "en": "neighbours",
+            "de": "Nachbarn",
+            "es": "vecinos",
+            "fr": "voisins",
+            "nl": "buren",
+            "tr": "komşular",
+            "ar": "جيران",
+            "fa": "همسایه‌ها",
+            "ckb": "دراوسێکان"
           }
         },
         {
@@ -3641,15 +3641,15 @@
         {
           "term": "kolan",
           "meanings": {
-            "en": "street",
-            "de": "Straße",
-            "es": "calle",
-            "fr": "rue",
-            "nl": "straat",
-            "tr": "sokak",
-            "ar": "شارع",
-            "fa": "خیابان",
-            "ckb": "کۆڵان، شەقام"
+            "en": "streets",
+            "de": "Straßen",
+            "es": "calles",
+            "fr": "rues",
+            "nl": "straten",
+            "tr": "sokaklar",
+            "ar": "شوارع",
+            "fa": "خیابان‌ها",
+            "ckb": "کۆڵانەکان، شەقامەکان"
           }
         },
         {
@@ -4180,15 +4180,15 @@
         {
           "term": "zarok",
           "meanings": {
-            "en": "child",
-            "de": "Kind",
-            "es": "niño",
-            "fr": "enfant",
-            "nl": "kind",
-            "tr": "çocuk",
-            "ar": "طفل",
-            "fa": "بچه",
-            "ckb": "منداڵ"
+            "en": "children",
+            "de": "Kinder",
+            "es": "niños",
+            "fr": "enfants",
+            "nl": "kinderen",
+            "tr": "çocuklar",
+            "ar": "أطفال",
+            "fa": "بچه‌ها",
+            "ckb": "منداڵان"
           }
         },
         {
@@ -4327,15 +4327,15 @@
         {
           "term": "cîran",
           "meanings": {
-            "en": "neighbour",
-            "de": "Nachbar",
-            "es": "vecino",
-            "fr": "voisin",
-            "nl": "buur",
-            "tr": "komşu",
-            "ar": "جار",
-            "fa": "همسایه",
-            "ckb": "دراوسێ"
+            "en": "neighbours",
+            "de": "Nachbarn",
+            "es": "vecinos",
+            "fr": "voisins",
+            "nl": "buren",
+            "tr": "komşular",
+            "ar": "جيران",
+            "fa": "همسایه‌ها",
+            "ckb": "دراوسێکان"
           }
         }
       ]
@@ -4348,15 +4348,15 @@
         {
           "term": "mezin",
           "meanings": {
-            "en": "big",
-            "de": "groß",
-            "es": "grande",
-            "fr": "grand",
-            "nl": "groot",
-            "tr": "büyük",
-            "ar": "كبير",
-            "fa": "بزرگ",
-            "ckb": "گەورە"
+            "en": "older, elderly",
+            "de": "älter",
+            "es": "mayor",
+            "fr": "âgé",
+            "nl": "ouder",
+            "tr": "yaşlıca, yaşça büyük",
+            "ar": "كبير في السنّ",
+            "fa": "مسن",
+            "ckb": "بەتەمەن"
           }
         },
         {
@@ -4586,14 +4586,14 @@
         {
           "term": "dadwer",
           "meanings": {
-            "en": "judge",
-            "de": "Richter",
-            "es": "juez",
-            "fr": "juge",
-            "nl": "rechter",
-            "tr": "hâkim",
-            "ar": "قاضٍ",
-            "fa": "قاضی",
+            "en": "judge (of a contest)",
+            "de": "Schiedsrichter, Preisrichter",
+            "es": "juez (de un concurso)",
+            "fr": "juge (d’un concours)",
+            "nl": "jurylid",
+            "tr": "hakem",
+            "ar": "حَكَم",
+            "fa": "داور",
             "ckb": "دادوەر"
           }
         },
@@ -4652,7 +4652,7 @@
             "en": "late",
             "de": "spät",
             "es": "tarde",
-            "fr": "en retard",
+            "fr": "tard",
             "nl": "laat",
             "tr": "geç",
             "ar": "متأخر",
@@ -4700,13 +4700,13 @@
           "meanings": {
             "en": "true",
             "de": "wahr",
-            "es": "verdad",
+            "es": "verdadero",
             "fr": "vrai",
             "nl": "waar",
-            "tr": "doğru",
-            "ar": "صحيح",
-            "fa": "درست، راست",
-            "ckb": "ڕاست"
+            "tr": "gerçek, doğru",
+            "ar": "حقيقي",
+            "fa": "واقعی، راست",
+            "ckb": "ڕاستەقینە، ڕاست"
           }
         }
       ]
@@ -4719,43 +4719,43 @@
         {
           "term": "hişyar",
           "meanings": {
-            "en": "alert, careful",
-            "de": "wachsam, vorsichtig",
-            "es": "alerta, prudente",
-            "fr": "vigilant, prudent",
-            "nl": "alert, voorzichtig",
-            "tr": "uyanık, tetikte",
-            "ar": "يقِظ",
-            "fa": "هوشیار، مراقب",
-            "ckb": "وریا"
+            "en": "awake",
+            "de": "wach",
+            "es": "despierto",
+            "fr": "réveillé",
+            "nl": "wakker",
+            "tr": "uyanık",
+            "ar": "مستيقظ",
+            "fa": "بیدار",
+            "ckb": "بەئاگا"
           }
         },
         {
           "term": "kon",
           "meanings": {
-            "en": "tent (of the herders at the summer pasture)",
-            "de": "Zelt (der Hirten auf der Sommerweide)",
-            "es": "tienda (de los pastores en el pasto de verano)",
-            "fr": "tente (des bergers au pâturage d’été)",
-            "nl": "tent (van de herders op de zomerweide)",
-            "tr": "çadır",
-            "ar": "خيمة",
-            "fa": "چادر (سیاه‌چادر گله‌داران در ییلاق)",
-            "ckb": "ڕەشماڵ"
+            "en": "tents (of the herders at the summer pasture)",
+            "de": "Zelte (der Hirten auf der Sommerweide)",
+            "es": "tiendas (de los pastores en el pasto de verano)",
+            "fr": "tentes (des bergers au pâturage d’été)",
+            "nl": "tenten (van de herders op de zomerweide)",
+            "tr": "çadırlar",
+            "ar": "خيام",
+            "fa": "چادرها (سیاه‌چادرهای گله‌داران در ییلاق)",
+            "ckb": "ڕەشماڵەکان"
           }
         },
         {
           "term": "werîs",
           "meanings": {
-            "en": "rope",
-            "de": "Seil",
-            "es": "cuerda",
-            "fr": "corde",
-            "nl": "touw",
-            "tr": "ip, halat",
-            "ar": "حبل",
-            "fa": "طناب",
-            "ckb": "پەت"
+            "en": "ropes",
+            "de": "Seile",
+            "es": "cuerdas",
+            "fr": "cordes",
+            "nl": "touwen",
+            "tr": "ipler, halatlar",
+            "ar": "حبال",
+            "fa": "طناب‌ها",
+            "ckb": "پەتەکان"
           }
         },
         {
@@ -5195,15 +5195,15 @@
         {
           "term": "bizin",
           "meanings": {
-            "en": "goat",
-            "de": "Ziege",
-            "es": "cabra",
-            "fr": "chèvre",
-            "nl": "geit",
-            "tr": "keçi",
+            "en": "goats",
+            "de": "Ziegen",
+            "es": "cabras",
+            "fr": "chèvres",
+            "nl": "geiten",
+            "tr": "keçiler",
             "ar": "ماعز",
-            "fa": "بز",
-            "ckb": "بزن"
+            "fa": "بزها",
+            "ckb": "بزنەکان"
           }
         },
         {
@@ -5566,7 +5566,7 @@
             "nl": "letters",
             "tr": "harfler",
             "ar": "الحروف",
-            "fa": "حرف‌ها (الفبا)",
+            "fa": "حروف الفبا",
             "ckb": "پیتەکان"
           }
         },
@@ -5909,15 +5909,15 @@
         {
           "term": "karik",
           "meanings": {
-            "en": "kid (a young goat)",
+            "en": "kids (young goats)",
             "de": "Zicklein",
-            "es": "cabrito",
-            "fr": "chevreau",
-            "nl": "geitje",
-            "tr": "oğlak",
-            "ar": "جدي",
-            "fa": "بزغاله",
-            "ckb": "کارژۆڵە"
+            "es": "cabritos",
+            "fr": "chevreaux",
+            "nl": "geitjes",
+            "tr": "oğlaklar",
+            "ar": "جِداء",
+            "fa": "بزغاله‌ها",
+            "ckb": "کاریلەکان"
           }
         },
         {
@@ -6112,15 +6112,15 @@
         {
           "term": "kurd",
           "meanings": {
-            "en": "a Kurd",
-            "de": "Kurde",
-            "es": "kurdo",
-            "fr": "Kurde",
-            "nl": "Koerd",
-            "tr": "Kürt",
-            "ar": "كردي",
-            "fa": "یک کُرد",
-            "ckb": "کورد"
+            "en": "Kurds",
+            "de": "Kurden",
+            "es": "kurdos",
+            "fr": "Kurdes",
+            "nl": "Koerden",
+            "tr": "Kürtler",
+            "ar": "الكرد",
+            "fa": "کُردها",
+            "ckb": "کوردان"
           }
         }
       ]
@@ -6210,15 +6210,15 @@
         {
           "term": "mar",
           "meanings": {
-            "en": "snake",
-            "de": "Schlange",
-            "es": "serpiente",
-            "fr": "serpent",
-            "nl": "slang",
-            "tr": "yılan",
-            "ar": "أفعى",
-            "fa": "مار",
-            "ckb": "مار"
+            "en": "snakes",
+            "de": "Schlangen",
+            "es": "serpientes",
+            "fr": "serpents",
+            "nl": "slangen",
+            "tr": "yılanlar",
+            "ar": "أفاعٍ",
+            "fa": "مارها",
+            "ckb": "مارەکان"
           }
         },
         {
@@ -6273,15 +6273,15 @@
         {
           "term": "mar",
           "meanings": {
-            "en": "snake",
-            "de": "Schlange",
-            "es": "serpiente",
-            "fr": "serpent",
-            "nl": "slang",
-            "tr": "yılan",
-            "ar": "أفعى",
-            "fa": "مار",
-            "ckb": "مار"
+            "en": "snakes",
+            "de": "Schlangen",
+            "es": "serpientes",
+            "fr": "serpents",
+            "nl": "slangen",
+            "tr": "yılanlar",
+            "ar": "أفاعٍ",
+            "fa": "مارها",
+            "ckb": "مارەکان"
           }
         }
       ]
@@ -6294,15 +6294,15 @@
         {
           "term": "sibe",
           "meanings": {
-            "en": "tomorrow",
-            "de": "morgen",
-            "es": "mañana",
-            "fr": "demain",
-            "nl": "morgen",
-            "tr": "yarın",
-            "ar": "غدًا",
-            "fa": "فردا",
-            "ckb": "سبەینێ"
+            "en": "morning",
+            "de": "Morgen",
+            "es": "mañana (la parte del día)",
+            "fr": "matin",
+            "nl": "ochtend",
+            "tr": "sabah",
+            "ar": "صباح",
+            "fa": "صبح",
+            "ckb": "بەیانی"
           }
         },
         {
@@ -6350,15 +6350,15 @@
         {
           "term": "ciwan",
           "meanings": {
-            "en": "young",
-            "de": "jung",
-            "es": "joven",
-            "fr": "jeune",
-            "nl": "jong",
-            "tr": "genç",
-            "ar": "شابّ، يافع",
-            "fa": "جوان",
-            "ckb": "گەنج"
+            "en": "young people",
+            "de": "junge Menschen",
+            "es": "jóvenes",
+            "fr": "jeunes gens",
+            "nl": "jonge mensen",
+            "tr": "gençler",
+            "ar": "شبّان",
+            "fa": "جوانان",
+            "ckb": "گەنجان"
           }
         }
       ]
@@ -6385,15 +6385,15 @@
         {
           "term": "sibe",
           "meanings": {
-            "en": "tomorrow",
-            "de": "morgen",
-            "es": "mañana",
-            "fr": "demain",
-            "nl": "morgen",
-            "tr": "yarın",
-            "ar": "غدًا",
-            "fa": "فردا",
-            "ckb": "سبەینێ"
+            "en": "morning",
+            "de": "Morgen",
+            "es": "mañana (la parte del día)",
+            "fr": "matin",
+            "nl": "ochtend",
+            "tr": "sabah",
+            "ar": "صباح",
+            "fa": "صبح",
+            "ckb": "بەیانی"
           }
         },
         {
@@ -6441,14 +6441,14 @@
         {
           "term": "nizm",
           "meanings": {
-            "en": "low",
-            "de": "niedrig",
+            "en": "low, quiet",
+            "de": "leise",
             "es": "bajo",
             "fr": "bas",
-            "nl": "laag",
+            "nl": "zacht",
             "tr": "alçak",
-            "ar": "منخفض",
-            "fa": "کوتاه، کم‌ارتفاع",
+            "ar": "منخفض، خافت",
+            "fa": "آهسته",
             "ckb": "نزم"
           }
         },
@@ -6518,15 +6518,15 @@
         {
           "term": "bav",
           "meanings": {
-            "en": "father",
-            "de": "Vater",
-            "es": "padre",
-            "fr": "père",
-            "nl": "vader",
-            "tr": "baba",
-            "ar": "أب",
-            "fa": "پدر",
-            "ckb": "باوک"
+            "en": "fathers, forefathers",
+            "de": "Väter, Vorfahren",
+            "es": "padres, antepasados",
+            "fr": "pères, ancêtres",
+            "nl": "vaders, voorouders",
+            "tr": "babalar, atalar",
+            "ar": "آباء، أجداد",
+            "fa": "پدران، نیاکان",
+            "ckb": "باوکان، باپیران"
           }
         },
         {
@@ -6546,29 +6546,29 @@
         {
           "term": "kurdî",
           "meanings": {
-            "en": "Kurdish (the language)",
-            "de": "Kurdisch",
-            "es": "kurdo (la lengua)",
-            "fr": "kurde (la langue)",
+            "en": "Kurdish",
+            "de": "kurdisch",
+            "es": "kurdo",
+            "fr": "kurde",
             "nl": "Koerdisch",
-            "tr": "Kürtçe",
-            "ar": "اللغة الكردية",
-            "fa": "کردی (زبان)",
+            "tr": "Kürt",
+            "ar": "كردي",
+            "fa": "کُردی",
             "ckb": "کوردی"
           }
         },
         {
           "term": "ciwan",
           "meanings": {
-            "en": "young",
-            "de": "jung",
-            "es": "joven",
-            "fr": "jeune",
-            "nl": "jong",
-            "tr": "genç",
-            "ar": "شابّ، يافع",
-            "fa": "جوان",
-            "ckb": "گەنج"
+            "en": "young people",
+            "de": "junge Menschen",
+            "es": "jóvenes",
+            "fr": "jeunes gens",
+            "nl": "jonge mensen",
+            "tr": "gençler",
+            "ar": "شبّان",
+            "fa": "جوانان",
+            "ckb": "گەنجان"
           }
         }
       ]
@@ -6595,15 +6595,15 @@
         {
           "term": "das",
           "meanings": {
-            "en": "sickle",
-            "de": "Sichel",
-            "es": "hoz",
-            "fr": "faucille",
-            "nl": "sikkel",
-            "tr": "orak",
-            "ar": "منجل",
-            "fa": "داس",
-            "ckb": "داس"
+            "en": "sickles",
+            "de": "Sicheln",
+            "es": "hoces",
+            "fr": "faucilles",
+            "nl": "sikkels",
+            "tr": "oraklar",
+            "ar": "مناجل",
+            "fa": "داس‌ها",
+            "ckb": "داسەکان"
           }
         },
         {
@@ -6784,43 +6784,43 @@
         {
           "term": "kêr",
           "meanings": {
-            "en": "knife",
+            "en": "knives",
             "de": "Messer",
-            "es": "cuchillo",
-            "fr": "couteau",
-            "nl": "mes",
-            "tr": "bıçak",
-            "ar": "سكين",
-            "fa": "چاقو",
-            "ckb": "چەقۆ"
+            "es": "cuchillos",
+            "fr": "couteaux",
+            "nl": "messen",
+            "tr": "bıçaklar",
+            "ar": "سكاكين",
+            "fa": "چاقوها",
+            "ckb": "چەقۆکان"
           }
         },
         {
           "term": "kevir",
           "meanings": {
-            "en": "stone",
-            "de": "Stein",
-            "es": "piedra",
-            "fr": "pierre",
-            "nl": "steen",
-            "tr": "taş",
-            "ar": "حجر",
-            "fa": "سنگ",
-            "ckb": "بەرد"
+            "en": "stones",
+            "de": "Steine",
+            "es": "piedras",
+            "fr": "pierres",
+            "nl": "stenen",
+            "tr": "taşlar",
+            "ar": "حجارة",
+            "fa": "سنگ‌ها",
+            "ckb": "بەردەکان"
           }
         },
         {
           "term": "das",
           "meanings": {
-            "en": "sickle",
-            "de": "Sichel",
-            "es": "hoz",
-            "fr": "faucille",
-            "nl": "sikkel",
-            "tr": "orak",
-            "ar": "منجل",
-            "fa": "داس",
-            "ckb": "داس"
+            "en": "sickles",
+            "de": "Sicheln",
+            "es": "hoces",
+            "fr": "faucilles",
+            "nl": "sikkels",
+            "tr": "oraklar",
+            "ar": "مناجل",
+            "fa": "داس‌ها",
+            "ckb": "داسەکان"
           }
         },
         {
@@ -6875,15 +6875,15 @@
         {
           "term": "ciwan",
           "meanings": {
-            "en": "young",
-            "de": "jung",
-            "es": "joven",
-            "fr": "jeune",
-            "nl": "jong",
-            "tr": "genç",
-            "ar": "شابّ، يافع",
-            "fa": "جوان",
-            "ckb": "گەنج"
+            "en": "young people",
+            "de": "junge Menschen",
+            "es": "jóvenes",
+            "fr": "jeunes gens",
+            "nl": "jonge mensen",
+            "tr": "gençler",
+            "ar": "شبّان",
+            "fa": "جوانان",
+            "ckb": "گەنجان"
           }
         },
         {
@@ -6938,15 +6938,15 @@
         {
           "term": "ciwan",
           "meanings": {
-            "en": "young",
-            "de": "jung",
-            "es": "joven",
-            "fr": "jeune",
-            "nl": "jong",
-            "tr": "genç",
-            "ar": "شابّ، يافع",
-            "fa": "جوان",
-            "ckb": "گەنج"
+            "en": "young people",
+            "de": "junge Menschen",
+            "es": "jóvenes",
+            "fr": "jeunes gens",
+            "nl": "jonge mensen",
+            "tr": "gençler",
+            "ar": "شبّان",
+            "fa": "جوانان",
+            "ckb": "گەنجان"
           }
         }
       ]
@@ -6961,10 +6961,10 @@
           "meanings": {
             "en": "golden",
             "de": "golden",
-            "es": "dorado",
-            "fr": "doré",
-            "nl": "goudkleurig",
-            "tr": "altın rengi",
+            "es": "de oro, dorado",
+            "fr": "en or, doré",
+            "nl": "gouden",
+            "tr": "altın, altından",
             "ar": "ذهبي",
             "fa": "طلایی، زرین",
             "ckb": "زێڕین"
@@ -7057,15 +7057,15 @@
         {
           "term": "derî",
           "meanings": {
-            "en": "door",
-            "de": "Tür",
-            "es": "puerta",
-            "fr": "porte",
-            "nl": "deur",
-            "tr": "kapı",
-            "ar": "باب",
-            "fa": "در",
-            "ckb": "دەرگا"
+            "en": "doors",
+            "de": "Türen",
+            "es": "puertas",
+            "fr": "portes",
+            "nl": "deuren",
+            "tr": "kapılar",
+            "ar": "أبواب",
+            "fa": "درها",
+            "ckb": "دەرگاکان"
           }
         },
         {
@@ -7183,15 +7183,15 @@
         {
           "term": "çiya",
           "meanings": {
-            "en": "mountain",
-            "de": "Berg",
-            "es": "montaña",
-            "fr": "montagne",
-            "nl": "berg",
-            "tr": "dağ",
-            "ar": "جبل",
-            "fa": "کوه",
-            "ckb": "شاخ، چیا"
+            "en": "mountains",
+            "de": "Berge",
+            "es": "montañas",
+            "fr": "montagnes",
+            "nl": "bergen",
+            "tr": "dağlar",
+            "ar": "جبال",
+            "fa": "کوه‌ها",
+            "ckb": "چیاکان"
           }
         }
       ]
@@ -7218,15 +7218,15 @@
         {
           "term": "agir",
           "meanings": {
-            "en": "fire",
+            "en": "fires",
             "de": "Feuer",
-            "es": "fuego",
-            "fr": "feu",
-            "nl": "vuur",
-            "tr": "ateş",
-            "ar": "نار",
-            "fa": "آتش",
-            "ckb": "ئاگر"
+            "es": "fuegos",
+            "fr": "feux",
+            "nl": "vuren",
+            "tr": "ateşler",
+            "ar": "نيران",
+            "fa": "آتش‌ها",
+            "ckb": "ئاگرەکان"
           }
         },
         {
@@ -7267,29 +7267,29 @@
         {
           "term": "dapîr",
           "meanings": {
-            "en": "grandmother",
-            "de": "Großmutter",
-            "es": "abuela",
-            "fr": "grand-mère",
-            "nl": "oma",
-            "tr": "nine, büyükanne",
-            "ar": "جدة",
-            "fa": "مادربزرگ",
-            "ckb": "داپیرە"
+            "en": "grandmothers",
+            "de": "Großmütter",
+            "es": "abuelas",
+            "fr": "grand-mères",
+            "nl": "grootmoeders",
+            "tr": "nineler, büyükanneler",
+            "ar": "جدات",
+            "fa": "مادربزرگ‌ها",
+            "ckb": "داپیران"
           }
         },
         {
           "term": "soz",
           "meanings": {
-            "en": "promise",
+            "en": "promises",
             "de": "Versprechen",
-            "es": "promesa",
-            "fr": "promesse",
-            "nl": "belofte",
-            "tr": "söz, vaat",
-            "ar": "وعد",
-            "fa": "قول",
-            "ckb": "بەڵێن"
+            "es": "promesas",
+            "fr": "promesses",
+            "nl": "beloften",
+            "tr": "sözler, vaatler",
+            "ar": "وعود",
+            "fa": "قول‌ها",
+            "ckb": "بەڵێنەکان"
           }
         },
         {
@@ -7407,15 +7407,15 @@
         {
           "term": "tarî",
           "meanings": {
-            "en": "dark",
-            "de": "dunkel",
-            "es": "oscuro",
-            "fr": "sombre",
-            "nl": "donker",
+            "en": "darkness",
+            "de": "Dunkelheit",
+            "es": "oscuridad",
+            "fr": "obscurité",
+            "nl": "duisternis",
             "tr": "karanlık",
-            "ar": "مظلم",
-            "fa": "تاریک",
-            "ckb": "تاریک"
+            "ar": "ظلام، ظلمة",
+            "fa": "تاریکی",
+            "ckb": "تاریکی"
           }
         },
         {
@@ -7535,10 +7535,10 @@
           "meanings": {
             "en": "golden",
             "de": "golden",
-            "es": "dorado",
-            "fr": "doré",
-            "nl": "goudkleurig",
-            "tr": "altın rengi",
+            "es": "de oro, dorado",
+            "fr": "en or, doré",
+            "nl": "gouden",
+            "tr": "altın, altından",
             "ar": "ذهبي",
             "fa": "طلایی، زرین",
             "ckb": "زێڕین"
@@ -7589,15 +7589,15 @@
         {
           "term": "mar",
           "meanings": {
-            "en": "snake",
-            "de": "Schlange",
-            "es": "serpiente",
-            "fr": "serpent",
-            "nl": "slang",
-            "tr": "yılan",
-            "ar": "أفعى",
-            "fa": "مار",
-            "ckb": "مار"
+            "en": "snakes",
+            "de": "Schlangen",
+            "es": "serpientes",
+            "fr": "serpents",
+            "nl": "slangen",
+            "tr": "yılanlar",
+            "ar": "أفاعٍ",
+            "fa": "مارها",
+            "ckb": "مارەکان"
           }
         }
       ]
@@ -7806,15 +7806,15 @@
         {
           "term": "mar",
           "meanings": {
-            "en": "snake",
-            "de": "Schlange",
-            "es": "serpiente",
-            "fr": "serpent",
-            "nl": "slang",
-            "tr": "yılan",
-            "ar": "أفعى",
-            "fa": "مار",
-            "ckb": "مار"
+            "en": "snakes",
+            "de": "Schlangen",
+            "es": "serpientes",
+            "fr": "serpents",
+            "nl": "slangen",
+            "tr": "yılanlar",
+            "ar": "أفاعٍ",
+            "fa": "مارها",
+            "ckb": "مارەکان"
           }
         }
       ]
@@ -7862,15 +7862,15 @@
         {
           "term": "birîn",
           "meanings": {
-            "en": "wound",
-            "de": "Wunde",
-            "es": "herida",
-            "fr": "blessure",
-            "nl": "wond",
-            "tr": "yara",
-            "ar": "جرح",
-            "fa": "زخم",
-            "ckb": "برین"
+            "en": "wounds, sores",
+            "de": "Wunden",
+            "es": "heridas, llagas",
+            "fr": "plaies, blessures",
+            "nl": "wonden",
+            "tr": "yaralar",
+            "ar": "جروح، قروح",
+            "fa": "زخم‌ها",
+            "ckb": "برینەکان"
           }
         },
         {
@@ -7883,7 +7883,7 @@
             "nl": "koud",
             "tr": "soğuk",
             "ar": "بارد",
-            "fa": "سرد؛ سرما",
+            "fa": "سرد",
             "ckb": "سارد"
           }
         },
@@ -7939,13 +7939,13 @@
         {
           "term": "mezin",
           "meanings": {
-            "en": "big",
+            "en": "great",
             "de": "groß",
             "es": "grande",
             "fr": "grand",
             "nl": "groot",
             "tr": "büyük",
-            "ar": "كبير",
+            "ar": "كبير، عظيم",
             "fa": "بزرگ",
             "ckb": "گەورە"
           }
@@ -8177,29 +8177,29 @@
         {
           "term": "agir",
           "meanings": {
-            "en": "fire",
+            "en": "fires",
             "de": "Feuer",
-            "es": "fuego",
-            "fr": "feu",
-            "nl": "vuur",
-            "tr": "ateş",
-            "ar": "نار",
-            "fa": "آتش",
-            "ckb": "ئاگر"
+            "es": "fuegos",
+            "fr": "feux",
+            "nl": "vuren",
+            "tr": "ateşler",
+            "ar": "نيران",
+            "fa": "آتش‌ها",
+            "ckb": "ئاگرەکان"
           }
         },
         {
           "term": "def",
           "meanings": {
-            "en": "frame drum",
-            "de": "Rahmentrommel",
-            "es": "pandero",
-            "fr": "tambour sur cadre",
-            "nl": "lijsttrom",
-            "tr": "def",
-            "ar": "دفّ",
-            "fa": "دف",
-            "ckb": "دەف"
+            "en": "drum",
+            "de": "Trommel",
+            "es": "tambor",
+            "fr": "tambour",
+            "nl": "trom",
+            "tr": "davul",
+            "ar": "طبل",
+            "fa": "دهل",
+            "ckb": "دەهۆڵ"
           }
         }
       ]
@@ -8303,14 +8303,14 @@
         {
           "term": "nizm",
           "meanings": {
-            "en": "low",
-            "de": "niedrig",
+            "en": "low, quiet",
+            "de": "leise",
             "es": "bajo",
             "fr": "bas",
-            "nl": "laag",
+            "nl": "zacht",
             "tr": "alçak",
-            "ar": "منخفض",
-            "fa": "کوتاه، کم‌ارتفاع",
+            "ar": "منخفض، خافت",
+            "fa": "آهسته",
             "ckb": "نزم"
           }
         },
@@ -8387,29 +8387,29 @@
         {
           "term": "şahî",
           "meanings": {
-            "en": "joy, festivity",
-            "de": "Freude, Fest",
-            "es": "alegría, fiesta",
-            "fr": "joie, fête",
-            "nl": "vreugde, feest",
-            "tr": "sevinç, şenlik",
-            "ar": "فرح، احتفال",
-            "fa": "شادی، جشن",
-            "ckb": "شادی"
+            "en": "wedding feast, festivity",
+            "de": "Hochzeitsfest, Fest",
+            "es": "boda, fiesta",
+            "fr": "noces, fête",
+            "nl": "bruiloftsfeest, feest",
+            "tr": "düğün, şenlik",
+            "ar": "عرس، احتفال",
+            "fa": "جشن عروسی، جشن",
+            "ckb": "زەماوەند"
           }
         },
         {
           "term": "def",
           "meanings": {
-            "en": "frame drum",
-            "de": "Rahmentrommel",
-            "es": "pandero",
-            "fr": "tambour sur cadre",
-            "nl": "lijsttrom",
-            "tr": "def",
-            "ar": "دفّ",
-            "fa": "دف",
-            "ckb": "دەف"
+            "en": "drum",
+            "de": "Trommel",
+            "es": "tambor",
+            "fr": "tambour",
+            "nl": "trom",
+            "tr": "davul",
+            "ar": "طبل",
+            "fa": "دهل",
+            "ckb": "دەهۆڵ"
           }
         },
         {
@@ -8450,15 +8450,15 @@
         {
           "term": "baxçe",
           "meanings": {
-            "en": "garden, orchard",
-            "de": "Garten, Obstgarten",
-            "es": "huerto",
-            "fr": "jardin, verger",
-            "nl": "tuin, boomgaard",
+            "en": "garden",
+            "de": "Garten",
+            "es": "jardín",
+            "fr": "jardin",
+            "nl": "tuin",
             "tr": "bahçe",
-            "ar": "بستان",
-            "fa": "باغچه، باغ",
-            "ckb": "باخچە، باخ"
+            "ar": "حديقة",
+            "fa": "باغ",
+            "ckb": "باخچە"
           }
         },
         {
@@ -8548,15 +8548,15 @@
         {
           "term": "zer",
           "meanings": {
-            "en": "yellow",
-            "de": "gelb",
-            "es": "amarillo",
-            "fr": "jaune",
-            "nl": "geel",
-            "tr": "sarı",
-            "ar": "أصفر",
-            "fa": "زرد",
-            "ckb": "زەرد"
+            "en": "pale, yellow",
+            "de": "bleich, gelb",
+            "es": "pálido",
+            "fr": "pâle",
+            "nl": "bleek",
+            "tr": "solgun, sararmış",
+            "ar": "شاحب",
+            "fa": "رنگ‌پریده، زرد",
+            "ckb": "زەرد، ڕەنگپەڕیو"
           }
         }
       ]
@@ -8695,15 +8695,15 @@
         {
           "term": "ewr",
           "meanings": {
-            "en": "cloud",
-            "de": "Wolke",
-            "es": "nube",
-            "fr": "nuage",
-            "nl": "wolk",
-            "tr": "bulut",
-            "ar": "غيمة",
-            "fa": "ابر",
-            "ckb": "هەور"
+            "en": "clouds",
+            "de": "Wolken",
+            "es": "nubes",
+            "fr": "nuages",
+            "nl": "wolken",
+            "tr": "bulutlar",
+            "ar": "غيوم",
+            "fa": "ابرها",
+            "ckb": "هەورەکان"
           }
         },
         {
@@ -8765,7 +8765,7 @@
             "nl": "koud",
             "tr": "soğuk",
             "ar": "بارد",
-            "fa": "سرد؛ سرما",
+            "fa": "سرد",
             "ckb": "سارد"
           }
         },
@@ -8800,15 +8800,15 @@
         {
           "term": "stêrk",
           "meanings": {
-            "en": "star",
-            "de": "Stern",
-            "es": "estrella",
-            "fr": "étoile",
-            "nl": "ster",
-            "tr": "yıldız",
-            "ar": "نجمة",
-            "fa": "ستاره",
-            "ckb": "ئەستێرە"
+            "en": "stars",
+            "de": "Sterne",
+            "es": "estrellas",
+            "fr": "étoiles",
+            "nl": "sterren",
+            "tr": "yıldızlar",
+            "ar": "نجوم",
+            "fa": "ستاره‌ها",
+            "ckb": "ئەستێرەکان"
           }
         },
         {
@@ -9150,28 +9150,28 @@
         {
           "term": "deng",
           "meanings": {
-            "en": "voice, sound",
-            "de": "Stimme, Klang",
-            "es": "voz, sonido",
-            "fr": "voix, son",
-            "nl": "stem, geluid",
-            "tr": "ses",
-            "ar": "صوت",
-            "fa": "صدا",
-            "ckb": "دەنگ"
+            "en": "voices",
+            "de": "Stimmen",
+            "es": "voces",
+            "fr": "voix",
+            "nl": "stemmen",
+            "tr": "sesler",
+            "ar": "أصوات",
+            "fa": "صداها",
+            "ckb": "دەنگەکان"
           }
         },
         {
           "term": "kurd",
           "meanings": {
-            "en": "a Kurd",
-            "de": "Kurde",
+            "en": "Kurdish",
+            "de": "kurdisch",
             "es": "kurdo",
-            "fr": "Kurde",
-            "nl": "Koerd",
+            "fr": "kurde",
+            "nl": "Koerdisch",
             "tr": "Kürt",
             "ar": "كردي",
-            "fa": "یک کُرد",
+            "fa": "کُرد",
             "ckb": "کورد"
           }
         }
@@ -9185,14 +9185,14 @@
         {
           "term": "nizm",
           "meanings": {
-            "en": "low",
-            "de": "niedrig",
+            "en": "low, quiet",
+            "de": "leise",
             "es": "bajo",
             "fr": "bas",
-            "nl": "laag",
+            "nl": "zacht",
             "tr": "alçak",
-            "ar": "منخفض",
-            "fa": "کوتاه، کم‌ارتفاع",
+            "ar": "منخفض، خافت",
+            "fa": "آهسته",
             "ckb": "نزم"
           }
         },
@@ -9262,29 +9262,29 @@
         {
           "term": "dûrî",
           "meanings": {
-            "en": "distance",
-            "de": "Entfernung",
-            "es": "distancia",
-            "fr": "distance",
-            "nl": "afstand",
-            "tr": "uzaklık",
-            "ar": "مسافة",
-            "fa": "دوری، فاصله",
-            "ckb": "دووری"
+            "en": "far from",
+            "de": "weit von",
+            "es": "lejos de",
+            "fr": "loin de",
+            "nl": "ver van",
+            "tr": "uzak",
+            "ar": "بعيد عن",
+            "fa": "دور از",
+            "ckb": "دوور لە"
           }
         },
         {
           "term": "bav",
           "meanings": {
-            "en": "father",
-            "de": "Vater",
-            "es": "padre",
-            "fr": "père",
-            "nl": "vader",
-            "tr": "baba",
-            "ar": "أب",
-            "fa": "پدر",
-            "ckb": "باوک"
+            "en": "fathers, forefathers",
+            "de": "Väter, Vorfahren",
+            "es": "padres, antepasados",
+            "fr": "pères, ancêtres",
+            "nl": "vaders, voorouders",
+            "tr": "babalar, atalar",
+            "ar": "آباء، أجداد",
+            "fa": "پدران، نیاکان",
+            "ckb": "باوکان، باپیران"
           }
         },
         {
@@ -9402,13 +9402,13 @@
         {
           "term": "mezin",
           "meanings": {
-            "en": "big",
+            "en": "great",
             "de": "groß",
             "es": "grande",
             "fr": "grand",
             "nl": "groot",
             "tr": "büyük",
-            "ar": "كبير",
+            "ar": "كبير، عظيم",
             "fa": "بزرگ",
             "ckb": "گەورە"
           }
@@ -9425,10 +9425,10 @@
           "meanings": {
             "en": "golden",
             "de": "golden",
-            "es": "dorado",
-            "fr": "doré",
-            "nl": "goudkleurig",
-            "tr": "altın rengi",
+            "es": "de oro, dorado",
+            "fr": "en or, doré",
+            "nl": "gouden",
+            "tr": "altın, altından",
             "ar": "ذهبي",
             "fa": "طلایی، زرین",
             "ckb": "زێڕین"
@@ -9507,15 +9507,15 @@
         {
           "term": "sax",
           "meanings": {
-            "en": "healthy, well",
-            "de": "gesund",
-            "es": "sano",
-            "fr": "en bonne santé",
-            "nl": "gezond",
-            "tr": "sağlıklı",
-            "ar": "سليم، معافى",
-            "fa": "سالم",
-            "ckb": "ساغ"
+            "en": "alive",
+            "de": "lebendig, am Leben",
+            "es": "vivo",
+            "fr": "vivant, en vie",
+            "nl": "levend, in leven",
+            "tr": "sağ, hayatta",
+            "ar": "حيّ",
+            "fa": "زنده",
+            "ckb": "زیندوو"
           }
         },
         {
@@ -9563,15 +9563,15 @@
         {
           "term": "kevir",
           "meanings": {
-            "en": "stone",
-            "de": "Stein",
-            "es": "piedra",
-            "fr": "pierre",
-            "nl": "steen",
-            "tr": "taş",
-            "ar": "حجر",
-            "fa": "سنگ",
-            "ckb": "بەرد"
+            "en": "stones",
+            "de": "Steine",
+            "es": "piedras",
+            "fr": "pierres",
+            "nl": "stenen",
+            "tr": "taşlar",
+            "ar": "حجارة",
+            "fa": "سنگ‌ها",
+            "ckb": "بەردەکان"
           }
         }
       ]
@@ -9661,14 +9661,14 @@
         {
           "term": "lawaz",
           "meanings": {
-            "en": "thin, frail",
-            "de": "dünn, gebrechlich",
-            "es": "flaco, frágil",
-            "fr": "maigre, frêle",
-            "nl": "mager, broos",
-            "tr": "zayıf, cılız",
-            "ar": "نحيل",
-            "fa": "لاغر، ضعیف",
+            "en": "weak",
+            "de": "schwach",
+            "es": "débil",
+            "fr": "faible",
+            "nl": "zwak",
+            "tr": "zayıf",
+            "ar": "ضعيف",
+            "fa": "ضعیف",
             "ckb": "لاواز"
           }
         },
@@ -9724,15 +9724,15 @@
         {
           "term": "kevir",
           "meanings": {
-            "en": "stone",
-            "de": "Stein",
-            "es": "piedra",
-            "fr": "pierre",
-            "nl": "steen",
-            "tr": "taş",
-            "ar": "حجر",
-            "fa": "سنگ",
-            "ckb": "بەرد"
+            "en": "stones",
+            "de": "Steine",
+            "es": "piedras",
+            "fr": "pierres",
+            "nl": "stenen",
+            "tr": "taşlar",
+            "ar": "حجارة",
+            "fa": "سنگ‌ها",
+            "ckb": "بەردەکان"
           }
         }
       ]
@@ -9745,29 +9745,29 @@
         {
           "term": "jin",
           "meanings": {
-            "en": "woman",
-            "de": "Frau",
-            "es": "mujer",
-            "fr": "femme",
-            "nl": "vrouw",
-            "tr": "kadın",
-            "ar": "امرأة",
-            "fa": "زن",
-            "ckb": "ژن، ئافرەت"
+            "en": "women",
+            "de": "Frauen",
+            "es": "mujeres",
+            "fr": "femmes",
+            "nl": "vrouwen",
+            "tr": "kadınlar",
+            "ar": "نساء",
+            "fa": "زن‌ها",
+            "ckb": "ژنان"
           }
         },
         {
           "term": "zarok",
           "meanings": {
-            "en": "child",
-            "de": "Kind",
-            "es": "niño",
-            "fr": "enfant",
-            "nl": "kind",
-            "tr": "çocuk",
-            "ar": "طفل",
-            "fa": "بچه",
-            "ckb": "منداڵ"
+            "en": "children",
+            "de": "Kinder",
+            "es": "niños",
+            "fr": "enfants",
+            "nl": "kinderen",
+            "tr": "çocuklar",
+            "ar": "أطفال",
+            "fa": "بچه‌ها",
+            "ckb": "منداڵان"
           }
         },
         {
@@ -9836,14 +9836,14 @@
         {
           "term": "kurd",
           "meanings": {
-            "en": "a Kurd",
-            "de": "Kurde",
+            "en": "Kurdish",
+            "de": "kurdisch",
             "es": "kurdo",
-            "fr": "Kurde",
-            "nl": "Koerd",
+            "fr": "kurde",
+            "nl": "Koerdisch",
             "tr": "Kürt",
             "ar": "كردي",
-            "fa": "یک کُرد",
+            "fa": "کُرد",
             "ckb": "کورد"
           }
         },
@@ -9899,15 +9899,15 @@
         {
           "term": "kevir",
           "meanings": {
-            "en": "stone",
-            "de": "Stein",
-            "es": "piedra",
-            "fr": "pierre",
-            "nl": "steen",
-            "tr": "taş",
-            "ar": "حجر",
-            "fa": "سنگ",
-            "ckb": "بەرد"
+            "en": "stones",
+            "de": "Steine",
+            "es": "piedras",
+            "fr": "pierres",
+            "nl": "stenen",
+            "tr": "taşlar",
+            "ar": "حجارة",
+            "fa": "سنگ‌ها",
+            "ckb": "بەردەکان"
           }
         },
         {
@@ -9960,17 +9960,17 @@
           }
         },
         {
-          "term": "girê",
+          "term": "kurê",
           "meanings": {
-            "en": "hill",
-            "de": "Hügel",
-            "es": "colina",
-            "fr": "colline",
-            "nl": "heuvel",
-            "tr": "tepe",
-            "ar": "تلّ",
-            "fa": "تپه",
-            "ckb": "گرد"
+            "en": "son",
+            "de": "Sohn",
+            "es": "hijo",
+            "fr": "fils",
+            "nl": "zoon",
+            "tr": "oğul",
+            "ar": "ابن",
+            "fa": "پسر",
+            "ckb": "کوڕ"
           }
         }
       ]
@@ -10067,14 +10067,14 @@
         {
           "term": "girt",
           "meanings": {
-            "en": "took",
-            "de": "nahm",
-            "es": "tomó",
-            "fr": "a pris",
-            "nl": "nam",
-            "tr": "aldı",
-            "ar": "أخذ",
-            "fa": "برد",
+            "en": "took, held",
+            "de": "nahm, hielt",
+            "es": "tomó, cogió",
+            "fr": "a pris, a tenu",
+            "nl": "nam, hield vast",
+            "tr": "tuttu",
+            "ar": "أخذ، أمسك",
+            "fa": "گرفت",
             "ckb": "گرتی"
           }
         }
@@ -10102,15 +10102,15 @@
         {
           "term": "kesên",
           "meanings": {
-            "en": "person",
-            "de": "Person",
-            "es": "persona",
-            "fr": "personne",
-            "nl": "persoon",
-            "tr": "kişi",
-            "ar": "شخص",
-            "fa": "کس، شخص",
-            "ckb": "کەس"
+            "en": "people",
+            "de": "Leute, Menschen",
+            "es": "personas",
+            "fr": "gens, personnes",
+            "nl": "mensen",
+            "tr": "kişiler, insanlar",
+            "ar": "أشخاص",
+            "fa": "کسان، افراد",
+            "ckb": "کەسان"
           }
         }
       ]
@@ -10186,15 +10186,15 @@
         {
           "term": "hêdî",
           "meanings": {
-            "en": "quietly, softly",
-            "de": "leise",
-            "es": "en voz baja",
-            "fr": "doucement",
-            "nl": "zachtjes",
-            "tr": "yavaşça",
-            "ar": "بهدوء",
-            "fa": "آهسته، آرام",
-            "ckb": "لەسەرخۆ"
+            "en": "slow",
+            "de": "langsam",
+            "es": "lento",
+            "fr": "lent",
+            "nl": "langzaam, traag",
+            "tr": "yavaş",
+            "ar": "بطيء",
+            "fa": "کند، آهسته",
+            "ckb": "هێواش"
           }
         },
         {
@@ -10270,11 +10270,11 @@
         {
           "term": "bilind",
           "meanings": {
-            "en": "tall, high",
-            "de": "hoch",
-            "es": "alto",
-            "fr": "haut",
-            "nl": "hoog",
+            "en": "loud",
+            "de": "laut",
+            "es": "alto, fuerte",
+            "fr": "haut, fort",
+            "nl": "luid",
             "tr": "yüksek",
             "ar": "عالٍ",
             "fa": "بلند",
@@ -10298,15 +10298,15 @@
         {
           "term": "zarokên",
           "meanings": {
-            "en": "child",
-            "de": "Kind",
-            "es": "niño",
-            "fr": "enfant",
-            "nl": "kind",
-            "tr": "çocuk",
-            "ar": "طفل",
-            "fa": "بچه",
-            "ckb": "منداڵ"
+            "en": "children",
+            "de": "Kinder",
+            "es": "niños",
+            "fr": "enfants",
+            "nl": "kinderen",
+            "tr": "çocuklar",
+            "ar": "أطفال",
+            "fa": "بچه‌ها",
+            "ckb": "منداڵان"
           }
         }
       ]
@@ -10320,12 +10320,12 @@
           "term": "aşpêjê",
           "meanings": {
             "en": "cook",
-            "de": "Köchin",
-            "es": "cocinera",
-            "fr": "cuisinière",
+            "de": "Koch",
+            "es": "cocinero",
+            "fr": "cuisinier",
             "nl": "kok",
             "tr": "aşçı",
-            "ar": "طبّاخة",
+            "ar": "طبّاخ",
             "fa": "آشپز",
             "ckb": "چێشتلێنەر"
           }
@@ -10347,15 +10347,15 @@
         {
           "term": "hevalên",
           "meanings": {
-            "en": "friend",
-            "de": "Freund",
-            "es": "amigo",
-            "fr": "ami",
-            "nl": "vriend",
-            "tr": "arkadaş",
-            "ar": "صديق",
-            "fa": "دوست",
-            "ckb": "هاوڕێ"
+            "en": "friends, companions",
+            "de": "Freunde, Gefährten",
+            "es": "amigos, compañeros",
+            "fr": "amis, compagnons",
+            "nl": "vrienden, metgezellen",
+            "tr": "arkadaşlar, yoldaşlar",
+            "ar": "أصدقاء، رفاق",
+            "fa": "دوستان، همراهان",
+            "ckb": "هاوڕێکان"
           }
         },
         {
@@ -10382,15 +10382,15 @@
         {
           "term": "dawî",
           "meanings": {
-            "en": "end",
-            "de": "Ende",
-            "es": "final",
-            "fr": "fin",
-            "nl": "einde",
+            "en": "last",
+            "de": "letzte",
+            "es": "último",
+            "fr": "dernier",
+            "nl": "laatste",
             "tr": "son",
-            "ar": "النهاية",
-            "fa": "پایان",
-            "ckb": "کۆتایی"
+            "ar": "أخير",
+            "fa": "آخر",
+            "ckb": "دوایین"
           }
         },
         {
@@ -10410,15 +10410,15 @@
         {
           "term": "hevalan",
           "meanings": {
-            "en": "friend",
-            "de": "Freund",
-            "es": "amigo",
-            "fr": "ami",
-            "nl": "vriend",
-            "tr": "arkadaş",
-            "ar": "صديق",
-            "fa": "دوست",
-            "ckb": "هاوڕێ"
+            "en": "friends",
+            "de": "Freunde",
+            "es": "amigos",
+            "fr": "amis",
+            "nl": "vrienden",
+            "tr": "arkadaşlar",
+            "ar": "أصدقاء",
+            "fa": "دوستان",
+            "ckb": "هاوڕێکان"
           }
         },
         {
@@ -10438,12 +10438,12 @@
         {
           "term": "dihat",
           "meanings": {
-            "en": "used to come",
-            "de": "kam immer",
+            "en": "was coming, came",
+            "de": "kam",
             "es": "venía",
             "fr": "venait",
-            "nl": "kwam (altijd)",
-            "tr": "gelirdi",
+            "nl": "kwam",
+            "tr": "geliyordu",
             "ar": "كان يأتي",
             "fa": "می‌آمد",
             "ckb": "دەهات"
@@ -10487,15 +10487,15 @@
         {
           "term": "hêdî",
           "meanings": {
-            "en": "quietly, softly",
-            "de": "leise",
-            "es": "en voz baja",
-            "fr": "doucement",
-            "nl": "zachtjes",
-            "tr": "yavaşça",
-            "ar": "بهدوء",
-            "fa": "آهسته، آرام",
-            "ckb": "لەسەرخۆ"
+            "en": "slowly",
+            "de": "langsam",
+            "es": "lentamente, despacio",
+            "fr": "lentement",
+            "nl": "langzaam",
+            "tr": "yavaş yavaş",
+            "ar": "ببطء",
+            "fa": "آرام‌آرام، آهسته",
+            "ckb": "هێواش، هێدی"
           }
         },
         {
@@ -10515,29 +10515,29 @@
         {
           "term": "kolan",
           "meanings": {
-            "en": "street",
-            "de": "Straße",
-            "es": "calle",
-            "fr": "rue",
-            "nl": "straat",
-            "tr": "sokak",
-            "ar": "شارع",
-            "fa": "خیابان",
-            "ckb": "کۆڵان"
+            "en": "dug",
+            "de": "grub",
+            "es": "cavó",
+            "fr": "a creusé",
+            "nl": "groef",
+            "tr": "kazdı",
+            "ar": "حفر",
+            "fa": "کَند",
+            "ckb": "هەڵیکەند"
           }
         },
         {
           "term": "çavên",
           "meanings": {
-            "en": "eye",
-            "de": "Auge",
-            "es": "ojo",
-            "fr": "œil",
-            "nl": "oog",
-            "tr": "göz",
-            "ar": "عين",
-            "fa": "چشم",
-            "ckb": "چاو"
+            "en": "eyes",
+            "de": "Augen",
+            "es": "ojos",
+            "fr": "yeux",
+            "nl": "ogen",
+            "tr": "gözler",
+            "ar": "عيون",
+            "fa": "چشم‌ها",
+            "ckb": "چاوەکان"
           }
         }
       ]
@@ -10606,12 +10606,12 @@
         {
           "term": "dihat",
           "meanings": {
-            "en": "used to come",
-            "de": "kam immer",
+            "en": "was coming, came",
+            "de": "kam",
             "es": "venía",
             "fr": "venait",
-            "nl": "kwam (altijd)",
-            "tr": "gelirdi",
+            "nl": "kwam",
+            "tr": "geliyordu",
             "ar": "كان يأتي",
             "fa": "می‌آمد",
             "ckb": "دەهات"
@@ -10655,15 +10655,15 @@
         {
           "term": "nexweşên",
           "meanings": {
-            "en": "ill",
-            "de": "krank",
-            "es": "enfermo",
-            "fr": "malade",
-            "nl": "ziek",
-            "tr": "hasta",
-            "ar": "مريض",
-            "fa": "مریض",
-            "ckb": "نەخۆش"
+            "en": "sick people",
+            "de": "Kranke",
+            "es": "enfermos",
+            "fr": "malades",
+            "nl": "zieken",
+            "tr": "hastalar",
+            "ar": "مرضى",
+            "fa": "بیماران",
+            "ckb": "نەخۆشەکان"
           }
         },
         {
@@ -10809,29 +10809,29 @@
         {
           "term": "kevirên",
           "meanings": {
-            "en": "stone",
-            "de": "Stein",
-            "es": "piedra",
-            "fr": "pierre",
-            "nl": "steen",
-            "tr": "taş",
-            "ar": "حجر",
-            "fa": "سنگ",
-            "ckb": "بەرد"
+            "en": "stones",
+            "de": "Steine",
+            "es": "piedras",
+            "fr": "pierres",
+            "nl": "stenen",
+            "tr": "taşlar",
+            "ar": "حجارة",
+            "fa": "سنگ‌ها",
+            "ckb": "بەردەکان"
           }
         },
         {
           "term": "marên",
           "meanings": {
-            "en": "snake",
-            "de": "Schlange",
-            "es": "serpiente",
-            "fr": "serpent",
-            "nl": "slang",
-            "tr": "yılan",
-            "ar": "أفعى",
-            "fa": "مار",
-            "ckb": "مار"
+            "en": "snakes",
+            "de": "Schlangen",
+            "es": "serpientes",
+            "fr": "serpents",
+            "nl": "slangen",
+            "tr": "yılanlar",
+            "ar": "أفاعٍ",
+            "fa": "مارها",
+            "ckb": "مارەکان"
           }
         },
         {
@@ -10886,71 +10886,71 @@
         {
           "term": "dîwaran",
           "meanings": {
-            "en": "wall",
-            "de": "Wand, Mauer",
-            "es": "pared, muro",
-            "fr": "mur",
-            "nl": "muur",
-            "tr": "duvar",
-            "ar": "جدار",
-            "fa": "دیوار",
-            "ckb": "دیوار"
+            "en": "walls",
+            "de": "Wände, Mauern",
+            "es": "paredes, muros",
+            "fr": "murs",
+            "nl": "muren",
+            "tr": "duvarlar",
+            "ar": "جدران",
+            "fa": "دیوارها",
+            "ckb": "دیوارەکان"
           }
         },
         {
           "term": "kurdan",
           "meanings": {
-            "en": "a Kurd",
-            "de": "Kurde",
-            "es": "kurdo",
-            "fr": "Kurde",
-            "nl": "Koerd",
-            "tr": "Kürt",
-            "ar": "كردي",
-            "fa": "یک کُرد",
-            "ckb": "کورد"
+            "en": "Kurds",
+            "de": "Kurden",
+            "es": "kurdos",
+            "fr": "Kurdes",
+            "nl": "Koerden",
+            "tr": "Kürtler",
+            "ar": "الكرد",
+            "fa": "کُردها",
+            "ckb": "کوردان"
           }
         },
         {
           "term": "malên",
           "meanings": {
-            "en": "house, home",
-            "de": "Haus, Zuhause",
-            "es": "casa, hogar",
-            "fr": "maison",
-            "nl": "huis, thuis",
-            "tr": "ev",
-            "ar": "بيت",
-            "fa": "خانه",
-            "ckb": "ماڵ"
+            "en": "houses, homes",
+            "de": "Häuser",
+            "es": "casas, hogares",
+            "fr": "maisons",
+            "nl": "huizen",
+            "tr": "evler",
+            "ar": "بيوت",
+            "fa": "خانه‌ها",
+            "ckb": "ماڵەکان"
           }
         },
         {
           "term": "çavên",
           "meanings": {
-            "en": "eye",
-            "de": "Auge",
-            "es": "ojo",
-            "fr": "œil",
-            "nl": "oog",
-            "tr": "göz",
-            "ar": "عين",
-            "fa": "چشم",
-            "ckb": "چاو"
+            "en": "eyes",
+            "de": "Augen",
+            "es": "ojos",
+            "fr": "yeux",
+            "nl": "ogen",
+            "tr": "gözler",
+            "ar": "عيون",
+            "fa": "چشم‌ها",
+            "ckb": "چاوەکان"
           }
         },
         {
           "term": "bipirse",
           "meanings": {
-            "en": "ask!",
-            "de": "frag!",
-            "es": "¡pregunta!",
-            "fr": "demande !",
-            "nl": "vraag!",
-            "tr": "sor!",
-            "ar": "اسأل!",
-            "fa": "بپرس!",
-            "ckb": "بپرسە!"
+            "en": "asks, would ask",
+            "de": "fragt, fragen würde",
+            "es": "pregunte, preguntara",
+            "fr": "demande, demanderait",
+            "nl": "vraagt, zou vragen",
+            "tr": "sorar, sorsun",
+            "ar": "يسأل",
+            "fa": "بپرسد",
+            "ckb": "بپرسێت"
           }
         }
       ]
@@ -10991,15 +10991,15 @@
         {
           "term": "kevirên",
           "meanings": {
-            "en": "stone",
-            "de": "Stein",
-            "es": "piedra",
-            "fr": "pierre",
-            "nl": "steen",
-            "tr": "taş",
-            "ar": "حجر",
-            "fa": "سنگ",
-            "ckb": "بەرد"
+            "en": "stones",
+            "de": "Steine",
+            "es": "piedras",
+            "fr": "pierres",
+            "nl": "stenen",
+            "tr": "taşlar",
+            "ar": "حجارة",
+            "fa": "سنگ‌ها",
+            "ckb": "بەردەکان"
           }
         },
         {
@@ -11054,29 +11054,29 @@
         {
           "term": "xwişkan",
           "meanings": {
-            "en": "sister",
-            "de": "Schwester",
-            "es": "hermana",
-            "fr": "sœur",
-            "nl": "zus",
-            "tr": "kız kardeş",
-            "ar": "أخت",
-            "fa": "خواهر",
-            "ckb": "خوشک"
+            "en": "sisters",
+            "de": "Schwestern",
+            "es": "hermanas",
+            "fr": "sœurs",
+            "nl": "zussen",
+            "tr": "kız kardeşler",
+            "ar": "أخوات",
+            "fa": "خواهرها",
+            "ckb": "خوشکەکان"
           }
         },
         {
           "term": "keçên",
           "meanings": {
-            "en": "girl",
+            "en": "girls",
             "de": "Mädchen",
-            "es": "chica",
-            "fr": "fille",
-            "nl": "meisje",
-            "tr": "kız",
-            "ar": "بنت",
-            "fa": "دختر",
-            "ckb": "کچ"
+            "es": "chicas",
+            "fr": "filles",
+            "nl": "meisjes",
+            "tr": "kızlar",
+            "ar": "بنات",
+            "fa": "دخترها",
+            "ckb": "کچەکان"
           }
         },
         {
@@ -11131,15 +11131,15 @@
         {
           "term": "keçan",
           "meanings": {
-            "en": "girl",
+            "en": "girls",
             "de": "Mädchen",
-            "es": "chica",
-            "fr": "fille",
-            "nl": "meisje",
-            "tr": "kız",
-            "ar": "بنت",
-            "fa": "دختر",
-            "ckb": "کچ"
+            "es": "chicas",
+            "fr": "filles",
+            "nl": "meisjes",
+            "tr": "kızlar",
+            "ar": "بنات",
+            "fa": "دخترها",
+            "ckb": "کچەکان"
           }
         },
         {
@@ -11159,14 +11159,14 @@
         {
           "term": "kesî",
           "meanings": {
-            "en": "anyone",
-            "de": "jemand",
-            "es": "alguien",
-            "fr": "quelqu’un",
-            "nl": "iemand",
+            "en": "no one, anyone",
+            "de": "niemand, jemand",
+            "es": "nadie, alguien",
+            "fr": "personne, quelqu’un",
+            "nl": "niemand, iemand",
             "tr": "kimse",
-            "ar": "أحد",
-            "fa": "کسی",
+            "ar": "لا أحد، أحد",
+            "fa": "هیچ‌کس، کسی",
             "ckb": "کەس"
           }
         },
@@ -11208,43 +11208,43 @@
         {
           "term": "xwişk",
           "meanings": {
-            "en": "sister",
-            "de": "Schwester",
-            "es": "hermana",
-            "fr": "sœur",
-            "nl": "zus",
-            "tr": "kız kardeş",
-            "ar": "أخت",
-            "fa": "خواهر",
-            "ckb": "خوشک"
+            "en": "sisters",
+            "de": "Schwestern",
+            "es": "hermanas",
+            "fr": "sœurs",
+            "nl": "zussen",
+            "tr": "kız kardeşler",
+            "ar": "أخوات",
+            "fa": "خواهرها",
+            "ckb": "خوشکەکان"
           }
         },
         {
           "term": "keç",
           "meanings": {
-            "en": "girl",
+            "en": "girls",
             "de": "Mädchen",
-            "es": "chica",
-            "fr": "fille",
-            "nl": "meisje",
-            "tr": "kız",
-            "ar": "بنت",
-            "fa": "دختر",
-            "ckb": "کچ"
+            "es": "chicas",
+            "fr": "filles",
+            "nl": "meisjes",
+            "tr": "kızlar",
+            "ar": "بنات",
+            "fa": "دخترها",
+            "ckb": "کچەکان"
           }
         },
         {
           "term": "destên",
           "meanings": {
-            "en": "hand",
-            "de": "Hand",
-            "es": "mano",
-            "fr": "main",
-            "nl": "hand",
-            "tr": "el",
-            "ar": "يد",
-            "fa": "دست",
-            "ckb": "دەست"
+            "en": "hands",
+            "de": "Hände",
+            "es": "manos",
+            "fr": "mains",
+            "nl": "handen",
+            "tr": "eller",
+            "ar": "أيدٍ",
+            "fa": "دست‌ها",
+            "ckb": "دەستەکان"
           }
         },
         {
@@ -11283,17 +11283,17 @@
       "opens": "Dayînê dest",
       "words": [
         {
-          "term": "dest",
+          "term": "evînê",
           "meanings": {
-            "en": "hand",
-            "de": "Hand",
-            "es": "mano",
-            "fr": "main",
-            "nl": "hand",
-            "tr": "el",
-            "ar": "يد",
-            "fa": "دست",
-            "ckb": "دەست"
+            "en": "love",
+            "de": "Liebe",
+            "es": "amor",
+            "fr": "amour",
+            "nl": "liefde",
+            "tr": "aşk, sevgi",
+            "ar": "حبّ",
+            "fa": "عشق",
+            "ckb": "ئەوین"
           }
         },
         {
@@ -11327,13 +11327,13 @@
         {
           "term": "geriya",
           "meanings": {
-            "en": "wandered",
+            "en": "wandered, went around",
             "de": "streifte umher",
-            "es": "paseó",
-            "fr": "s’est promené",
-            "nl": "zwierf",
+            "es": "recorrió, anduvo",
+            "fr": "a parcouru, a erré",
+            "nl": "zwierf, trok rond",
             "tr": "dolaştı",
-            "ar": "تجوّل",
+            "ar": "تجوّل، طاف",
             "fa": "گشت، پرسه زد",
             "ckb": "گەڕا"
           }
@@ -11376,14 +11376,14 @@
         {
           "term": "nivîskarekî",
           "meanings": {
-            "en": "writer",
-            "de": "Schriftsteller",
-            "es": "escritor",
-            "fr": "écrivain",
+            "en": "scribe, writer",
+            "de": "Schreiber",
+            "es": "escriba, escribano",
+            "fr": "scribe",
             "nl": "schrijver",
-            "tr": "yazar",
+            "tr": "kâtip",
             "ar": "كاتب",
-            "fa": "نویسنده",
+            "fa": "کاتب، منشی",
             "ckb": "نووسەر"
           }
         },
@@ -11495,15 +11495,15 @@
         {
           "term": "mêrên",
           "meanings": {
-            "en": "man",
-            "de": "Mann",
-            "es": "hombre",
-            "fr": "homme",
-            "nl": "man",
-            "tr": "adam, erkek",
-            "ar": "رجل",
-            "fa": "مرد",
-            "ckb": "پیاو"
+            "en": "men",
+            "de": "Männer",
+            "es": "hombres",
+            "fr": "hommes",
+            "nl": "mannen",
+            "tr": "adamlar, erkekler",
+            "ar": "رجال",
+            "fa": "مردان، مردها",
+            "ckb": "پیاوەکان"
           }
         }
       ]
@@ -11530,29 +11530,29 @@
         {
           "term": "hespan",
           "meanings": {
-            "en": "horse",
-            "de": "Pferd",
-            "es": "caballo",
-            "fr": "cheval",
-            "nl": "paard",
-            "tr": "at",
-            "ar": "حصان",
-            "fa": "اسب",
-            "ckb": "ئەسپ"
+            "en": "horses",
+            "de": "Pferde",
+            "es": "caballos",
+            "fr": "chevaux",
+            "nl": "paarden",
+            "tr": "atlar",
+            "ar": "خيول",
+            "fa": "اسب‌ها",
+            "ckb": "ئەسپەکان"
           }
         },
         {
           "term": "mêrên",
           "meanings": {
-            "en": "man",
-            "de": "Mann",
-            "es": "hombre",
-            "fr": "homme",
-            "nl": "man",
-            "tr": "adam, erkek",
-            "ar": "رجل",
-            "fa": "مرد",
-            "ckb": "پیاو"
+            "en": "men",
+            "de": "Männer",
+            "es": "hombres",
+            "fr": "hommes",
+            "nl": "mannen",
+            "tr": "adamlar, erkekler",
+            "ar": "رجال",
+            "fa": "مردان، مردها",
+            "ckb": "پیاوەکان"
           }
         },
         {
@@ -11607,29 +11607,29 @@
         {
           "term": "pişt",
           "meanings": {
-            "en": "back",
-            "de": "Rücken",
-            "es": "espalda",
-            "fr": "dos",
-            "nl": "rug",
-            "tr": "sırt, bel",
-            "ar": "ظهر",
-            "fa": "کمر، پشت",
-            "ckb": "پشت"
+            "en": "behind",
+            "de": "hinter",
+            "es": "detrás de",
+            "fr": "derrière",
+            "nl": "achter",
+            "tr": "arkasında",
+            "ar": "خلف",
+            "fa": "پشت، پشت سر",
+            "ckb": "لە پشت"
           }
         },
         {
-          "term": "ket",
+          "term": "rûyê",
           "meanings": {
-            "en": "fell",
-            "de": "fiel",
-            "es": "cayó",
-            "fr": "est tombé",
-            "nl": "viel",
-            "tr": "düştü",
-            "ar": "وقع",
-            "fa": "افتاد",
-            "ckb": "کەوت"
+            "en": "face",
+            "de": "Gesicht",
+            "es": "cara, rostro",
+            "fr": "visage",
+            "nl": "gezicht",
+            "tr": "yüz",
+            "ar": "وجه",
+            "fa": "صورت، چهره",
+            "ckb": "ڕوو، دەموچاو"
           }
         }
       ]
@@ -11649,7 +11649,7 @@
             "nl": "eer",
             "tr": "onur, şeref",
             "ar": "شرف، كرامة",
-            "fa": "افتخار، احترام",
+            "fa": "شرف، احترام",
             "ckb": "شکۆ"
           }
         },
@@ -11733,15 +11733,15 @@
         {
           "term": "meh",
           "meanings": {
-            "en": "month",
-            "de": "Monat",
-            "es": "mes",
+            "en": "months",
+            "de": "Monate",
+            "es": "meses",
             "fr": "mois",
-            "nl": "maand",
-            "tr": "ay",
-            "ar": "شهر",
-            "fa": "ماه",
-            "ckb": "مانگ"
+            "nl": "maanden",
+            "tr": "aylar",
+            "ar": "أشهر",
+            "fa": "ماه‌ها",
+            "ckb": "مانگەکان"
           }
         },
         {
@@ -11824,29 +11824,29 @@
         {
           "term": "birayên",
           "meanings": {
-            "en": "brother",
-            "de": "Bruder",
-            "es": "hermano",
-            "fr": "frère",
-            "nl": "broer",
-            "tr": "erkek kardeş",
-            "ar": "أخ",
-            "fa": "برادر",
-            "ckb": "برا"
+            "en": "brothers",
+            "de": "Brüder",
+            "es": "hermanos",
+            "fr": "frères",
+            "nl": "broers",
+            "tr": "erkek kardeşler",
+            "ar": "إخوة",
+            "fa": "برادرها",
+            "ckb": "براکان"
           }
         },
         {
           "term": "şûrên",
           "meanings": {
-            "en": "sword",
-            "de": "Schwert",
-            "es": "espada",
-            "fr": "épée",
-            "nl": "zwaard",
-            "tr": "kılıç",
-            "ar": "سيف",
-            "fa": "شمشیر",
-            "ckb": "شمشێر"
+            "en": "swords",
+            "de": "Schwerter",
+            "es": "espadas",
+            "fr": "épées",
+            "nl": "zwaarden",
+            "tr": "kılıçlar",
+            "ar": "سيوف",
+            "fa": "شمشیرها",
+            "ckb": "شمشێرەکان"
           }
         },
         {
@@ -11887,15 +11887,15 @@
         {
           "term": "çavên",
           "meanings": {
-            "en": "eye",
-            "de": "Auge",
-            "es": "ojo",
-            "fr": "œil",
-            "nl": "oog",
-            "tr": "göz",
-            "ar": "عين",
-            "fa": "چشم",
-            "ckb": "چاو"
+            "en": "eyes",
+            "de": "Augen",
+            "es": "ojos",
+            "fr": "yeux",
+            "nl": "ogen",
+            "tr": "gözler",
+            "ar": "عيون",
+            "fa": "چشم‌ها",
+            "ckb": "چاوەکان"
           }
         },
         {
@@ -11915,14 +11915,14 @@
         {
           "term": "girt",
           "meanings": {
-            "en": "took",
-            "de": "nahm",
-            "es": "tomó",
-            "fr": "a pris",
-            "nl": "nam",
-            "tr": "aldı",
-            "ar": "أخذ",
-            "fa": "برد",
+            "en": "took, held",
+            "de": "nahm, hielt",
+            "es": "tomó, cogió",
+            "fr": "a pris, a tenu",
+            "nl": "nam, hield vast",
+            "tr": "tuttu",
+            "ar": "أخذ، أمسك",
+            "fa": "گرفت",
             "ckb": "گرتی"
           }
         }
@@ -11936,15 +11936,15 @@
         {
           "term": "birayên",
           "meanings": {
-            "en": "brother",
-            "de": "Bruder",
-            "es": "hermano",
-            "fr": "frère",
-            "nl": "broer",
-            "tr": "erkek kardeş",
-            "ar": "أخ",
-            "fa": "برادر",
-            "ckb": "برا"
+            "en": "brothers",
+            "de": "Brüder",
+            "es": "hermanos",
+            "fr": "frères",
+            "nl": "broers",
+            "tr": "erkek kardeşler",
+            "ar": "إخوة",
+            "fa": "برادرها",
+            "ckb": "براکان"
           }
         },
         {
@@ -11978,29 +11978,29 @@
         {
           "term": "çavên",
           "meanings": {
-            "en": "eye",
-            "de": "Auge",
-            "es": "ojo",
-            "fr": "œil",
-            "nl": "oog",
-            "tr": "göz",
-            "ar": "عين",
-            "fa": "چشم",
-            "ckb": "چاو"
+            "en": "eyes",
+            "de": "Augen",
+            "es": "ojos",
+            "fr": "yeux",
+            "nl": "ogen",
+            "tr": "gözler",
+            "ar": "عيون",
+            "fa": "چشم‌ها",
+            "ckb": "چاوەکان"
           }
         },
         {
           "term": "digotin",
           "meanings": {
-            "en": "used to say",
-            "de": "sagten immer",
-            "es": "decían",
-            "fr": "disaient",
-            "nl": "zeiden (altijd)",
+            "en": "called, said",
+            "de": "nannten, sagten",
+            "es": "llamaban, decían",
+            "fr": "appelaient, disaient",
+            "nl": "noemden, zeiden",
             "tr": "derlerdi",
-            "ar": "كانوا يقولون",
+            "ar": "كانوا يسمّون، كانوا يقولون",
             "fa": "می‌گفتند",
-            "ckb": "دەیانگوت"
+            "ckb": "پێیان دەگوت"
           }
         }
       ]
@@ -12011,17 +12011,17 @@
       "opens": "Rojekê Siyabend",
       "words": [
         {
-          "term": "rastî",
+          "term": "xortê",
           "meanings": {
-            "en": "truth",
-            "de": "Wahrheit",
-            "es": "verdad",
-            "fr": "vérité",
-            "nl": "waarheid",
-            "tr": "gerçek",
-            "ar": "الحقيقة",
-            "fa": "حقیقت",
-            "ckb": "ڕاستی"
+            "en": "young man",
+            "de": "junger Mann",
+            "es": "joven, muchacho",
+            "fr": "jeune homme",
+            "nl": "jongeman",
+            "tr": "delikanlı, genç",
+            "ar": "شابّ",
+            "fa": "مرد جوان",
+            "ckb": "لاو، گەنج"
           }
         },
         {
@@ -12041,12 +12041,12 @@
         {
           "term": "dihat",
           "meanings": {
-            "en": "used to come",
-            "de": "kam immer",
+            "en": "was coming, came",
+            "de": "kam",
             "es": "venía",
             "fr": "venait",
-            "nl": "kwam (altijd)",
-            "tr": "gelirdi",
+            "nl": "kwam",
+            "tr": "geliyordu",
             "ar": "كان يأتي",
             "fa": "می‌آمد",
             "ckb": "دەهات"
@@ -12067,17 +12067,17 @@
           }
         },
         {
-          "term": "hat",
+          "term": "bêhna",
           "meanings": {
-            "en": "came",
-            "de": "kam",
-            "es": "vino",
-            "fr": "est venu",
-            "nl": "kwam",
-            "tr": "geldi",
-            "ar": "جاء",
-            "fa": "آمد",
-            "ckb": "هات"
+            "en": "scent, smell",
+            "de": "Duft, Geruch",
+            "es": "olor, aroma",
+            "fr": "parfum, odeur",
+            "nl": "geur",
+            "tr": "koku",
+            "ar": "رائحة",
+            "fa": "بو",
+            "ckb": "بۆن"
           }
         }
       ]
@@ -12132,15 +12132,15 @@
         {
           "term": "gavê",
           "meanings": {
-            "en": "step",
-            "de": "Schritt",
-            "es": "paso",
-            "fr": "pas, étape",
-            "nl": "stap",
-            "tr": "adım",
-            "ar": "خطوة",
-            "fa": "گام، قدم",
-            "ckb": "هەنگاو"
+            "en": "moment",
+            "de": "Augenblick, Moment",
+            "es": "momento",
+            "fr": "instant, moment",
+            "nl": "moment, ogenblik",
+            "tr": "an",
+            "ar": "لحظة",
+            "fa": "لحظه",
+            "ckb": "سات"
           }
         },
         {
@@ -12181,15 +12181,15 @@
         {
           "term": "hêdî",
           "meanings": {
-            "en": "quietly, softly",
-            "de": "leise",
-            "es": "en voz baja",
-            "fr": "doucement",
-            "nl": "zachtjes",
-            "tr": "yavaşça",
-            "ar": "بهدوء",
-            "fa": "آهسته، آرام",
-            "ckb": "لەسەرخۆ"
+            "en": "slowly",
+            "de": "langsam",
+            "es": "lentamente, despacio",
+            "fr": "lentement",
+            "nl": "langzaam",
+            "tr": "yavaş yavaş",
+            "ar": "ببطء",
+            "fa": "آرام‌آرام، آهسته",
+            "ckb": "هێواش، هێدی"
           }
         },
         {
@@ -12209,29 +12209,29 @@
         {
           "term": "birayên",
           "meanings": {
-            "en": "brother",
-            "de": "Bruder",
-            "es": "hermano",
-            "fr": "frère",
-            "nl": "broer",
-            "tr": "erkek kardeş",
-            "ar": "أخ",
-            "fa": "برادر",
-            "ckb": "برا"
+            "en": "brothers",
+            "de": "Brüder",
+            "es": "hermanos",
+            "fr": "frères",
+            "nl": "broers",
+            "tr": "erkek kardeşler",
+            "ar": "إخوة",
+            "fa": "برادرها",
+            "ckb": "براکان"
           }
         },
         {
           "term": "çirayên",
           "meanings": {
-            "en": "lamp",
-            "de": "Lampe",
-            "es": "lámpara",
-            "fr": "lampe",
-            "nl": "lamp",
-            "tr": "lamba",
-            "ar": "مصباح",
-            "fa": "چراغ",
-            "ckb": "چرا"
+            "en": "lamps",
+            "de": "Lampen",
+            "es": "lámparas",
+            "fr": "lampes",
+            "nl": "lampen",
+            "tr": "lambalar",
+            "ar": "مصابيح",
+            "fa": "چراغ‌ها",
+            "ckb": "چراکان"
           }
         },
         {
@@ -12314,15 +12314,15 @@
         {
           "term": "lingên",
           "meanings": {
-            "en": "leg",
-            "de": "Bein",
-            "es": "pierna",
-            "fr": "jambe",
-            "nl": "been",
-            "tr": "bacak",
-            "ar": "ساق، رجل",
-            "fa": "پا",
-            "ckb": "قاچ"
+            "en": "feet",
+            "de": "Füße",
+            "es": "pies",
+            "fr": "pieds",
+            "nl": "voeten",
+            "tr": "ayaklar",
+            "ar": "أقدام",
+            "fa": "پاها",
+            "ckb": "پێیەکان"
           }
         }
       ]
@@ -12363,15 +12363,15 @@
         {
           "term": "xwar",
           "meanings": {
-            "en": "ate",
-            "de": "aß",
-            "es": "comió",
-            "fr": "a mangé",
-            "nl": "at",
-            "tr": "yedi",
-            "ar": "أكل",
-            "fa": "خورد",
-            "ckb": "خوارد"
+            "en": "bent, lowered",
+            "de": "gebeugt, gesenkt",
+            "es": "inclinado, agachado",
+            "fr": "penché, baissé",
+            "nl": "gebogen",
+            "tr": "eğik",
+            "ar": "منحنٍ، منخفض",
+            "fa": "خم، پایین",
+            "ckb": "چەماوە"
           }
         },
         {
@@ -12475,15 +12475,15 @@
         {
           "term": "sax",
           "meanings": {
-            "en": "healthy, well",
-            "de": "gesund",
-            "es": "sano",
-            "fr": "en bonne santé",
-            "nl": "gezond",
-            "tr": "sağlıklı",
-            "ar": "سليم، معافى",
-            "fa": "سالم",
-            "ckb": "ساغ"
+            "en": "alive",
+            "de": "lebendig, am Leben",
+            "es": "vivo",
+            "fr": "vivant, en vie",
+            "nl": "levend, in leven",
+            "tr": "sağ, hayatta",
+            "ar": "حيّ",
+            "fa": "زنده",
+            "ckb": "زیندوو"
           }
         },
         {
@@ -12503,29 +12503,29 @@
         {
           "term": "zinar",
           "meanings": {
-            "en": "cliff, big rock",
-            "de": "Fels",
-            "es": "peñasco",
-            "fr": "rocher",
-            "nl": "rots",
-            "tr": "kaya",
-            "ar": "صخرة",
-            "fa": "صخره",
-            "ckb": "تاشەبەرد"
+            "en": "rocks, cliffs",
+            "de": "Felsen",
+            "es": "peñascos, rocas",
+            "fr": "rochers",
+            "nl": "rotsen",
+            "tr": "kayalar",
+            "ar": "صخور",
+            "fa": "صخره‌ها",
+            "ckb": "تاشەبەردەکان"
           }
         },
         {
-          "term": "dest",
+          "term": "serê",
           "meanings": {
-            "en": "hand",
-            "de": "Hand",
-            "es": "mano",
-            "fr": "main",
-            "nl": "hand",
-            "tr": "el",
-            "ar": "يد",
-            "fa": "دست",
-            "ckb": "دەست"
+            "en": "head",
+            "de": "Kopf",
+            "es": "cabeza",
+            "fr": "tête",
+            "nl": "hoofd",
+            "tr": "baş",
+            "ar": "رأس",
+            "fa": "سر",
+            "ckb": "سەر"
           }
         },
         {
@@ -12554,10 +12554,10 @@
           "meanings": {
             "en": "golden",
             "de": "golden",
-            "es": "dorado",
-            "fr": "doré",
-            "nl": "goudkleurig",
-            "tr": "altın rengi",
+            "es": "de oro, dorado",
+            "fr": "en or, doré",
+            "nl": "gouden",
+            "tr": "altın, altından",
             "ar": "ذهبي",
             "fa": "طلایی، زرین",
             "ckb": "زێڕین"
@@ -12615,14 +12615,14 @@
         {
           "term": "mezin",
           "meanings": {
-            "en": "big",
+            "en": "grand, great",
             "de": "groß",
-            "es": "grande",
+            "es": "grande, gran",
             "fr": "grand",
             "nl": "groot",
             "tr": "büyük",
-            "ar": "كبير",
-            "fa": "بزرگ",
+            "ar": "كبير، أعظم",
+            "fa": "بزرگ، اعظم",
             "ckb": "گەورە"
           }
         },
@@ -12643,15 +12643,15 @@
         {
           "term": "peymanê",
           "meanings": {
-            "en": "contract, agreement",
-            "de": "Vertrag, Abkommen",
-            "es": "contrato, acuerdo",
-            "fr": "contrat, accord",
-            "nl": "contract, overeenkomst",
-            "tr": "sözleşme, anlaşma",
-            "ar": "عقد، اتفاقية",
-            "fa": "قرارداد، پیمان",
-            "ckb": "گرێبەست"
+            "en": "agreement, treaty",
+            "de": "Abkommen, Vereinbarung",
+            "es": "acuerdo, pacto",
+            "fr": "accord, pacte",
+            "nl": "overeenkomst, akkoord",
+            "tr": "anlaşma",
+            "ar": "اتفاق، معاهدة",
+            "fa": "توافق، پیمان",
+            "ckb": "ڕێککەوتن"
           }
         },
         {
@@ -12734,15 +12734,15 @@
         {
           "term": "dîwaran",
           "meanings": {
-            "en": "wall",
-            "de": "Wand, Mauer",
-            "es": "pared, muro",
-            "fr": "mur",
-            "nl": "muur",
-            "tr": "duvar",
-            "ar": "جدار",
-            "fa": "دیوار",
-            "ckb": "دیوار"
+            "en": "walls",
+            "de": "Mauern",
+            "es": "muros, murallas",
+            "fr": "murs",
+            "nl": "muren",
+            "tr": "duvarlar",
+            "ar": "جدران، أسوار",
+            "fa": "دیوارها",
+            "ckb": "دیوارەکان"
           }
         },
         {
@@ -12783,15 +12783,15 @@
         {
           "term": "dengbêjan",
           "meanings": {
-            "en": "dengbêj, a Kurdish singer of long sung tales",
-            "de": "Dengbêj, kurdischer Sänger langer erzählender Lieder",
-            "es": "dengbêj, cantor kurdo de largas historias cantadas",
-            "fr": "dengbêj, chanteur kurde de longs récits chantés",
-            "nl": "dengbêj, Koerdische zanger van lange gezongen verhalen",
-            "tr": "dengbêj, uzun anlatı ezgileri söyleyen Kürt halk ozanı",
-            "ar": "دنكبيج، مغنٍّ كردي يروي الحكايات الطويلة غناءً",
-            "fa": "دنگ‌بژ، آوازخوان کُرد که داستان‌های بلند را به آواز می‌خواند",
-            "ckb": "دەنگبێژ"
+            "en": "dengbêj, Kurdish singers of long sung tales",
+            "de": "Dengbêj, kurdische Sänger langer erzählender Lieder",
+            "es": "dengbêj, cantores kurdos de largas historias cantadas",
+            "fr": "dengbêj, chanteurs kurdes de longs récits chantés",
+            "nl": "dengbêj, Koerdische zangers van lange gezongen verhalen",
+            "tr": "dengbêjler, uzun anlatı ezgileri söyleyen Kürt halk ozanları",
+            "ar": "الدنكبيج، مغنّون كرد يروون الحكايات الطويلة غناءً",
+            "fa": "دنگ‌بژها، آوازخوانان کُرد که داستان‌های بلند را به آواز می‌خوانند",
+            "ckb": "دەنگبێژان"
           }
         },
         {
