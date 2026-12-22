@@ -369,7 +369,7 @@ function BattleRoom({ id }: { id: string }): React.JSX.Element {
                     }
                     trailing={
                       <>
-                        {r.xpAwarded ? <span className="rank-xp">+{digits(r.xpAwarded)} XP</span> : null}
+                        {r.xpAwarded ? <span className="rank-xp">{digits(`+${r.xpAwarded}`)} XP</span> : null}
                         {/* Another player, reported by seat; the page never has their account. */}
                         {!me && <PlayerReport game="wordle-battle" gameId={battle.id} seat={r.seat} name={seatName(r, t)} />}
                       </>

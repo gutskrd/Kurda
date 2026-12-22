@@ -5,6 +5,17 @@ export function persianDigits(value: string | number): string {
   return String(value).replace(/[0-9]/g, (d) => String.fromCharCode(0x06f0 + Number(d)));
 }
 
+const PLUS_BEFORE_FIGURE = /(^|[^0-9A-Za-z\u200E\u2068])\+(?=[0-9۰-۹])/g;
+
+/**
+ * Keeps a plus in front of its number in Arabic and Persian text. Their figures run left to right, so a bare plus in a
+ * right-to-left line lands behind the number; the mark before it is the one `Intl` writes. Soranî's own digits need none.
+ */
+export function plusFirst(locale: string): (text: string) => string {
+  if (locale !== 'ar' && locale !== 'fa') return (text) => text;
+  return (text) => text.replace(PLUS_BEFORE_FIGURE, '$1\u200E+');
+}
+
 /**
  * Writes a finished figure in a language's own digits: a count, a clock ("4:09"), a share ("3/10", "40%"), a badge
  * ("99+"). The digits come from `Intl`, so a figure matches every number formatted beside it, and a language that
@@ -18,6 +29,7 @@ export function figureDigits(locale: string): (figure: number | string) => strin
   } catch {
     return String;
   }
-  if (own[0] === '0') return String;
-  return (figure) => String(figure).replace(/[0-9%]/g, (c) => (c === '%' ? '٪' : own[Number(c)]!));
+  const signed = plusFirst(locale);
+  if (own[0] === '0') return (figure) => signed(String(figure));
+  return (figure) => signed(String(figure).replace(/[0-9%]/g, (c) => (c === '%' ? '٪' : own[Number(c)]!)));
 }

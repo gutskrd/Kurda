@@ -310,7 +310,7 @@ export function RhymeTrainingScreen({ onExit }: { onExit: () => void }): React.J
               }}
               disabled={submitting}
             />
-            {note ? <Text style={[styles.note, { color: note.startsWith('+') ? colors.success : colors.danger }]}>{note}</Text> : null}
+            {note ? <Text style={[styles.note, { color: note.startsWith('+') ? colors.success : colors.danger }]}>{note.startsWith('+') ? digits(note) : note}</Text> : null}
 
             {found.length > 0 ? <FoundList found={found} title={t('games.rhyme.foundList')} dialect={game.dialect} /> : null}
 
@@ -326,7 +326,7 @@ export function RhymeTrainingScreen({ onExit }: { onExit: () => void }): React.J
 /** This round's rhymes, newest first, each with its rhyme quality and score. */
 function FoundList({ found, title, dialect }: { found: readonly Found[]; title: string; dialect?: Dialect }): React.JSX.Element {
   const { colors } = useTheme();
-  const { t } = useI18n();
+  const { t, digits } = useI18n();
   const dir = useDirection();
   return (
     <View style={styles.found} accessibilityLabel={title}>
@@ -340,7 +340,7 @@ function FoundList({ found, title, dialect }: { found: readonly Found[]; title: 
             <Text style={[styles.foundQuality, { color: f.quality === 'perfect' ? colors.success : colors.textSecondary }]}>
               {t(f.quality === 'perfect' ? 'games.rhyme.quality.perfect' : 'games.rhyme.quality.near')}
             </Text>
-            <Text style={[styles.foundPoints, { color: colors.textSecondary }]}>+{f.points}</Text>
+            <Text style={[styles.foundPoints, { color: colors.textSecondary }]}>{digits(`+${f.points}`)}</Text>
           </View>
         </View>
       ))}

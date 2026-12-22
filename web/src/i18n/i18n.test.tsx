@@ -78,6 +78,13 @@ describe('a number inside a message', () => {
     expect(soranî('x.code' as never, { code: '1234' })).toBe('1234');
     expect(translator({ 'x.year': 'Since {year}' } as never, 'en')('x.year' as never, { year: 2026 })).toBe('Since 2026');
   });
+
+  it('keeps its plus in front in the right-to-left languages', () => {
+    expect(translator(fa, 'fa')('garden.harvested', { count: 16 })).toBe('\u200E+۱۶ گوهر');
+    expect(translator(fa, 'fa')('quests.potion')).toBe('\u200E+۱ معجون');
+    expect(translator(ar, 'ar')('quests.potion')).toBe('\u200E+1 جرعة');
+    expect(translator(en, 'en')('quests.potion')).toMatch(/^\+1 /);
+  });
 });
 
 describe('the catalogues', () => {

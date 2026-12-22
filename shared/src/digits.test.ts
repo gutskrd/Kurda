@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { figureDigits, persianDigits } from './digits.js';
+import { figureDigits, persianDigits, plusFirst } from './digits.js';
 
 describe('figureDigits', () => {
   it('writes a finished figure in the digits of the language', () => {
@@ -10,6 +10,27 @@ describe('figureDigits', () => {
 
   it('leaves the figure alone where 0–9 are written, and in a language it cannot read', () => {
     for (const locale of ['en', 'ku', 'tr', 'ar', 'not a language']) expect(figureDigits(locale)('4:09 40%')).toBe('4:09 40%');
+  });
+});
+
+describe('plusFirst', () => {
+  it('marks a plus in front of a number as Intl does, in Arabic and Persian', () => {
+    for (const locale of ['ar', 'fa']) {
+      const written = new Intl.NumberFormat(locale, { signDisplay: 'always' }).format(16);
+      expect(figureDigits(locale)('+16')).toBe(written);
+      expect(plusFirst(locale)(written.slice(1))).toBe(written);
+    }
+    expect(plusFirst('fa')('پر است: +۱۶ سطل')).toBe('پر است: \u200E+۱۶ سطل');
+    expect(plusFirst('ar')('+10–20 XP')).toBe('\u200E+10–20 XP');
+  });
+
+  it('leaves a plus that is marked already, belongs to a word, or follows its number', () => {
+    for (const text of ['\u200E+۱۶', '\u2068+۱۶ Zêr\u2069', 'Option+6', 'Hevalo+', '۹۹+']) expect(plusFirst('fa')(text)).toBe(text);
+  });
+
+  it('changes nothing in the other languages', () => {
+    for (const locale of ['en', 'ku', 'ckb', 'tr']) expect(plusFirst(locale)('+16')).toBe('+16');
+    expect(figureDigits('ckb')('+16')).toBe('+١٦');
   });
 });
 

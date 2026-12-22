@@ -225,7 +225,7 @@ export function MatchRoom({
 }): React.JSX.Element {
   const { client, user } = useAuth();
   const { colors } = useTheme();
-  const { t } = useI18n();
+  const { t, digits } = useI18n();
 
   const [match, setMatch] = useState<MatchState | null>(null);
   const [results, setResults] = useState<MatchResults | null>(null);
@@ -481,7 +481,7 @@ export function MatchRoom({
                           : t('games.rhymeMatch.playerScore', { score: r.score, count: r.accepted })}
                       </Text>
                     </View>
-                    {r.xpAwarded ? <Text style={[styles.xp, { color: colors.goldText }]}>+{r.xpAwarded} XP</Text> : null}
+                    {r.xpAwarded ? <Text style={[styles.xp, { color: colors.goldText }]}>{digits(`+${r.xpAwarded}`)} XP</Text> : null}
                     {/* Anyone else in the game can be reported, by seat. */}
                     {r.userId !== user?.id && r.seat !== undefined && !child ? (
                       <PlayerReportButton game="rhyme-match" gameId={results.id} seat={r.seat} name={r.name ?? null} />
@@ -606,7 +606,7 @@ export function MatchRoom({
                   <Text style={[styles.foundQuality, { color: f.quality === 'perfect' ? colors.success : colors.goldText }]}>
                     {t(f.quality === 'perfect' ? 'games.rhyme.quality.perfect' : 'games.rhyme.quality.near')}
                   </Text>
-                  <Text style={[styles.foundPoints, { color: colors.textSecondary }]}>+{f.points}</Text>
+                  <Text style={[styles.foundPoints, { color: colors.textSecondary }]}>{digits(`+${f.points}`)}</Text>
                 </View>
               ) : null}
             </View>

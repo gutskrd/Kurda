@@ -47,7 +47,7 @@ export function BadgePill({
   onOpen: () => void;
 }): React.JSX.Element | null {
   const { colors } = useTheme();
-  const { t, locale } = useI18n();
+  const { t, locale, digits } = useI18n();
   const dir = useDirection();
   const { shown, more } = badgeRow({ league, garden, badges });
   if (shown.length === 0 && !own) return null;
@@ -81,7 +81,7 @@ export function BadgePill({
       )}
       {more > 0 ? (
         <Text style={[styles.word, styles.more, { color: colors.textSecondary }]} maxFontSizeMultiplier={fontScaleCap.fixedBox}>
-          {`+${formatNumber(more, locale)}`}
+          {digits(`+${formatNumber(more, locale)}`)}
         </Text>
       ) : null}
     </Pressable>

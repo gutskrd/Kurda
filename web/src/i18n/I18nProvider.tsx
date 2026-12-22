@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { DEFAULT_LOCALE, figureDigits, localeDir, numberText, type AppLocale } from '@kurda/shared';
+import { DEFAULT_LOCALE, figureDigits, localeDir, numberText, plusFirst, type AppLocale } from '@kurda/shared';
 import type { Catalogue, MessageKey } from './en';
 import { LOCALE_STORAGE_KEY, isSlice, loadCatalogue, readyCatalogue, resolveLocale, wholeCatalogue } from './catalogues';
 
@@ -45,14 +45,17 @@ export function useT(): I18n['t'] {
  */
 export function translator(catalogue: Catalogue, locale?: AppLocale): I18n['t'] {
   const digits = locale ? plainDigits(locale) : String;
+  const signed = plusFirst(locale ?? DEFAULT_LOCALE);
   return (key, vars) => {
     const template = catalogue[key] ?? readyCatalogue('en')?.[key] ?? key;
-    if (!vars) return template;
-    return template.replace(/\{(\w+)\}/g, (whole, name: string) => {
-      if (!(name in vars)) return whole;
-      const value = vars[name];
-      return typeof value === 'number' ? digits(value) : String(value);
-    });
+    if (!vars) return signed(template);
+    return signed(
+      template.replace(/\{(\w+)\}/g, (whole, name: string) => {
+        if (!(name in vars)) return whole;
+        const value = vars[name];
+        return typeof value === 'number' ? digits(value) : String(value);
+      }),
+    );
   };
 }
 

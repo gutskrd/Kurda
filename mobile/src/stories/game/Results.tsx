@@ -56,7 +56,7 @@ export function Results({
 }): React.JSX.Element | null {
   const { client } = useAuth();
   const { colors } = useTheme();
-  const { t, locale } = useI18n();
+  const { t, locale, digits } = useI18n();
   const ui = useDirection();
   const { prefs } = useStoryPrefs();
   const headRef = useRef<Text>(null);
@@ -126,7 +126,7 @@ export function Results({
               <Text style={[statCaption, { color: colors.textSecondary }]}>{t('stories.results.right')}</Text>
             </View>
             <View style={styles.stat} accessible accessibilityLabel={t('stories.results.xpLabel', { xp: me.xp })}>
-              <Text style={[statValue, { color: colors.goldText }]}>+{me.xp}</Text>
+              <Text style={[statValue, { color: colors.goldText }]}>{digits(`+${me.xp}`)}</Text>
               <Text style={[statCaption, { color: colors.textSecondary }]}>XP</Text>
             </View>
           </View>
