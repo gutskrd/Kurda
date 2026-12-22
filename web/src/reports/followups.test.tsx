@@ -127,8 +127,8 @@ describe('a hold in Account standing', () => {
   });
 });
 
-/** A realtime connection the test speaks for. */
-function fakeRealtime(): { client: RealtimeClient; emit: (env: RealtimeEventEnvelope) => void } {
+/** A realtime connection the test speaks for, once the app is listening: `emit` waits for that, as nothing hears it before. */
+function fakeRealtime(): { client: RealtimeClient; emit: (env: RealtimeEventEnvelope) => Promise<void> } {
   const listeners = new Set<(env: RealtimeEventEnvelope) => void>();
   const client = {
     on(type: string, handler: (arg: unknown) => void) {
@@ -144,7 +144,13 @@ function fakeRealtime(): { client: RealtimeClient; emit: (env: RealtimeEventEnve
       return true;
     },
   };
-  return { client: client as unknown as RealtimeClient, emit: (env) => listeners.forEach((h) => h(env)) };
+  return {
+    client: client as unknown as RealtimeClient,
+    emit: async (env) => {
+      await waitFor(() => expect(listeners.size).toBeGreaterThan(0));
+      listeners.forEach((h) => h(env));
+    },
+  };
 }
 
 function watched(live: RealtimeClient): void {
@@ -181,7 +187,7 @@ describe('a hold lifted while the app is open', () => {
     watched(live.client);
     expect(await screen.findByText(en['hold.title'])).toBeInTheDocument();
     held = false;
-    live.emit({ room: 'user:me', event: { type: ACCOUNT_CHANGED } });
+    await live.emit({ room: 'user:me', event: { type: ACCOUNT_CHANGED } });
     await waitFor(() => expect(screen.queryByText(en['hold.title'])).not.toBeInTheDocument());
   });
 
