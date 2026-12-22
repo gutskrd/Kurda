@@ -223,7 +223,7 @@ export const es: Catalog = {
   'play.code.shareText': '¡Juega a {game} conmigo en Hevalo! Abre {path} y escribe {code}',
   'play.code.shareStory': '¡Juega a «{title}» conmigo en Hevalo! Abre {path} y escribe {code}',
   'play.code.shareTap': 'O toca para unirte:',
-  'play.join.line': '¿Te ha dado un código un amigo? Escríbelo y entra directo en su partida.',
+  'play.join.line': '¿Un código de un amigo? Escríbelo y entra en su partida.',
   'play.join.hint': 'Escribe el código que te dio un amigo: seis letras y números.',
   'play.join.notFound': 'Este código no abre ninguna partida a la que puedas unirte. Algunas partidas son solo para amigos de quien la organiza, así que pregúntale.',
   'play.join.tooMany': 'Demasiados intentos. Espera un minuto y vuelve a intentarlo.',

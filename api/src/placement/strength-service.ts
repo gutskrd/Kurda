@@ -1,6 +1,6 @@
 import type pg from 'pg';
 import { skillStrength } from './skill-strength.js';
-import { learnerLangOf, titleIn } from '../content/lesson-i18n.js';
+import { titleIn, titleLangOf, type StoredTitle } from '../content/lesson-i18n.js';
 
 export interface SkillStrength {
   skillId: string;
@@ -18,8 +18,8 @@ export class SkillStrengthService {
 
   async forCourse(userId: string, courseId: string): Promise<SkillStrength[]> {
     const [skills, reviews, progress, lang] = await Promise.all([
-      this.pool.query<{ id: string; title_en: string; dialect: string | null }>(
-        `SELECT s.id, s.title_en, c.dialect FROM skills s
+      this.pool.query<{ id: string; dialect: string | null } & StoredTitle>(
+        `SELECT s.id, s.title_en, s.title_ku, c.dialect FROM skills s
          JOIN units u ON u.id = s.unit_id
          JOIN courses c ON c.id = u.course_id
          WHERE u.course_id = $1
@@ -41,7 +41,7 @@ export class SkillStrengthService {
         `SELECT unlocked_through_position FROM user_course_progress WHERE user_id = $1 AND course_id = $2`,
         [userId, courseId],
       ),
-      learnerLangOf(this.pool, userId),
+      titleLangOf(this.pool, userId),
     ]);
 
     const bySkill = new Map<string, Array<{ easiness: number; repetitions: number }>>();
@@ -55,7 +55,7 @@ export class SkillStrengthService {
     return skills.rows.map((s, i) => ({
       skillId: s.id,
       level: i + 1,
-      title: titleIn(lang, s.title_en, s.dialect),
+      title: titleIn(lang, s, s.dialect),
       strength: skillStrength(bySkill.get(s.id) ?? []),
       unlocked: i + 1 <= unlockedThrough,
     }));

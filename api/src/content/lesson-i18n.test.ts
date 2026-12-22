@@ -11,6 +11,8 @@ import {
   parseLessonCatalogue,
   readLessonCatalogues,
   revealExerciseIn,
+  titleIn,
+  titleLang,
   untranslatedTexts,
   useLessonCatalogues,
   type MissingLessonText,
@@ -168,6 +170,20 @@ describe('titles, notes and words', () => {
     expect(learnerLang({ lesson_locale: null, app_locale: 'ku' })).toBe('en');
     // a language whose catalogue is not there yet is read in English
     expect(learnerLang({ lesson_locale: 'fr', app_locale: 'fr' })).toBe('en');
+  });
+
+  it('are Kurmancî in the Kurmancî app, whatever language its lessons are explained in', () => {
+    expect(titleLang({ lesson_locale: null, app_locale: 'ku' })).toBe('ku');
+    expect(titleLang({ lesson_locale: 'de', app_locale: 'ku' })).toBe('ku');
+    expect(titleLang({ lesson_locale: null, app_locale: 'de' })).toBe('de');
+    expect(titleLang({ lesson_locale: 'de', app_locale: 'nl' })).toBe('de');
+    expect(titleLang(undefined)).toBe('en');
+    const title = { title_en: 'Hello', title_ku: 'Silav' };
+    expect(titleIn('ku', title, 'kurmanji')).toBe('Silav');
+    expect(titleIn('de', title, 'kurmanji')).toBe('Hallo');
+    // one with no Kurmancî title falls back to English, and a Soranî course's stay English
+    expect(titleIn('ku', { title_en: 'Hello', title_ku: '' }, 'kurmanji')).toBe('Hello');
+    expect(titleIn('ku', title, 'sorani')).toBe('Hello');
   });
 
   it('give word taps the catalogue’s meanings, English only where a form is not translated', () => {

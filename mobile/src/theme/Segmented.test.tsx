@@ -86,6 +86,16 @@ describe('how far a segment answers a finger', () => {
     for (const name of ['Lessons', 'Games', 'Stories']) expect(lineHeightOf(screen.getByText(name)), name).toBe('18px');
   });
 
+  it('gives a label in the Arabic script a taller line and takes the difference back, so no letter loses its tail', async () => {
+    localStorage.setItem('kurda_locale_v1', 'ar');
+    draw();
+    await act(async () => undefined);
+    const label = screen.getByText('Lessons');
+    expect(lineHeightOf(label)).toBe('24px');
+    expect(getComputedStyle(label).marginTop).toBe('-3px');
+    expect(getComputedStyle(label).marginBottom).toBe('-3px');
+  });
+
   it('still chooses the option tapped', () => {
     const onChange = draw();
     fireEvent.click(screen.getByRole('button', { name: 'Stories' }));

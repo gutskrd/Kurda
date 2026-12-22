@@ -6,7 +6,7 @@
  */
 import type pg from 'pg';
 import { daysMissed, warmupSize, welcomeBackTier, WELCOME_BACK_FROM, type WelcomeBackView } from '@kurda/shared';
-import { learnerLang, lessonLangColumns, titleIn } from '../content/lesson-i18n.js';
+import { lessonLangColumns, titleIn, titleLang } from '../content/lesson-i18n.js';
 import { localDate, safeTimeZone } from './streak-logic.js';
 
 type Executor = Pick<pg.Pool, 'query'>;
@@ -25,6 +25,7 @@ interface HistoryRow {
   lessons: number | null;
   garden: number | null;
   first_lesson: string | null;
+  first_lesson_ku: string | null;
   first_dialect: string | null;
   started_on: string | null;
   first_story: string | null;
@@ -64,12 +65,12 @@ export async function welcomeBack(db: Executor, userId: string, now: Date = new 
             (SELECT count(*)::int FROM (SELECT DISTINCT l.skill_id, l.position FROM lesson_sessions ls JOIN lessons l ON l.id = ls.lesson_id
                                          WHERE $3 AND ls.user_id = $1 AND ls.completed_at IS NOT NULL) d) AS lessons,
             (SELECT count(*)::int FROM garden_things g WHERE $3 AND g.user_id = $1 AND g.u IS NOT NULL) AS garden,
-            f.title_en AS first_lesson, f.dialect AS first_dialect, f.started_on,
+            f.title_en AS first_lesson, f.title_ku AS first_lesson_ku, f.dialect AS first_dialect, f.started_on,
             (SELECT st.title FROM story_reading sr JOIN stories st ON st.id = sr.story_id
               WHERE $4 AND sr.user_id = $1 AND sr.finished_at IS NOT NULL ORDER BY sr.finished_at LIMIT 1) AS first_story
        FROM (SELECT 1) one
        LEFT JOIN LATERAL (
-         SELECT l.title_en, c.dialect, (ls.completed_at AT TIME ZONE $5)::date::text AS started_on
+         SELECT l.title_en, l.title_ku, c.dialect, (ls.completed_at AT TIME ZONE $5)::date::text AS started_on
            FROM lesson_sessions ls
            JOIN lessons l ON l.id = ls.lesson_id JOIN skills s ON s.id = l.skill_id JOIN units u ON u.id = s.unit_id JOIN courses c ON c.id = u.course_id
           WHERE $4 AND ls.user_id = $1 AND ls.completed_at IS NOT NULL
@@ -83,7 +84,8 @@ export async function welcomeBack(db: Executor, userId: string, now: Date = new 
     view.built = { daysLearned: base.days_learned ?? 0, longestStreak: base.longest_streak ?? 0, lessons: row.lessons ?? 0, garden: row.garden ?? 0 };
   }
   if (remembered && row.first_lesson !== null && row.started_on !== null) {
-    view.memories = { startedOn: row.started_on, firstLesson: titleIn(learnerLang(base), row.first_lesson, row.first_dialect), firstStory: row.first_story };
+    const title = { title_en: row.first_lesson, title_ku: row.first_lesson_ku ?? '' };
+    view.memories = { startedOn: row.started_on, firstLesson: titleIn(titleLang(base), title, row.first_dialect), firstStory: row.first_story };
   }
   return view;
 }

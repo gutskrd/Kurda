@@ -326,6 +326,8 @@ const COUNT_FIT = 0.7;
 const SEG_PAD_V_TALL = 11;
 /** A segment label's line height, set on every label so a segment's height is known before layout for its reach. */
 const SEG_LINE = 18;
+/** What a line in the Arabic script takes besides, half above and half below, so its deep letters keep their tails. */
+const SEG_ARABIC_MORE = 6;
 
 /**
  * A segmented control: a track and a capsule that slides to the chosen option as a lens magnifying the words it passes
@@ -436,6 +438,7 @@ export function Segmented<T extends string>({
                 { color: active ? colors.chosenInk : colors.textSecondary },
                 active && styles.segTextActive,
                 wrap && styles.segTextWrap,
+                mirrored && styles.segTextArabic,
               ]}
               numberOfLines={wrap ? 2 : 1}
               // A label slightly too long for its share is set a little smaller rather than cut.
@@ -470,7 +473,7 @@ export function Segmented<T extends string>({
                 return (
                   <View key={opt} style={[styles.segCopyItem, { flexDirection: dir.row }]}>
                     <Text
-                      style={[styles.segText, { color: active ? colors.chosenInk : colors.textSecondary }, active && styles.segTextActive, wrap && styles.segTextWrap]}
+                      style={[styles.segText, { color: active ? colors.chosenInk : colors.textSecondary }, active && styles.segTextActive, wrap && styles.segTextWrap, mirrored && styles.segTextArabic]}
                       numberOfLines={wrap ? 2 : 1}
                       adjustsFontSizeToFit
                       minimumFontScale={0.8}
@@ -545,7 +548,8 @@ const styles = StyleSheet.create({
   },
   // 50, which iOS gives a screen's full-width main button.
   clayLarge: { alignSelf: 'stretch' },
-  clayLargeFace: { minHeight: CLAY_SIZE.large.height },
+  // As wide as its row, so its words need only clear the rounded corners.
+  clayLargeFace: { minHeight: CLAY_SIZE.large.height, paddingHorizontal: spacing.sm + spacing.xs },
   clayCompactFace: { paddingHorizontal: 14 },
   clayWords: { flexShrink: 1, alignItems: 'center', justifyContent: 'center', gap: spacing.sm },
   clayWordsAway: { opacity: 0 },
@@ -579,5 +583,7 @@ const styles = StyleSheet.create({
   segText: { fontSize: typography.sizes.text, fontWeight: typography.weights.medium, lineHeight: SEG_LINE },
   segTextActive: { fontWeight: typography.weights.semibold },
   segTextWrap: { textAlign: 'center' },
+  // Taller by as much as its margins take back, so the segment and its reach stay as they are.
+  segTextArabic: { lineHeight: SEG_LINE + SEG_ARABIC_MORE, marginVertical: -SEG_ARABIC_MORE / 2 },
   errorWrap: { flex: 1, alignItems: 'center', justifyContent: 'center' },
 });

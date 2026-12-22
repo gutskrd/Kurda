@@ -371,7 +371,7 @@ export function GamesView({
  */
 const JOIN_HEIGHT = 36;
 /** The widest the row of ways in gets: two buttons a thumb's reach apart, not a bar across a wide screen. */
-const WAYS_WIDTH = 360;
+const WAYS_WIDTH = 380;
 /** A large button's height (theme/glass.tsx), which the ways' placeholder takes while the games load. */
 const WAY_HEIGHT = 50;
 /** How long the ring takes to fade in over where its skeleton stood. */

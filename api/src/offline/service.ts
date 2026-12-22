@@ -27,7 +27,7 @@ import { isPremiumActive, premiumUntilSql } from '../cosmetics/access.js';
 import { deliverExercises } from '../content/deliver.js';
 import { exerciseSeed } from '../content/exercises.js';
 import { varietyOf } from '../content/item-words.js';
-import { answerCheckIn, checkAnswerIn, learnerLang, lessonLangColumns, lessonText, lessonTextOrNull, sessionLang, titleIn } from '../content/lesson-i18n.js';
+import { answerCheckIn, checkAnswerIn, learnerLang, lessonLangColumns, lessonTextOrNull, sessionLang, titleIn, titleLang, type StoredTitle } from '../content/lesson-i18n.js';
 import type { ExerciseType } from '../content/repository.js';
 import { SESSION_TTL_HOURS, heartsDueSql, type LessonSessionService, type SessionResults } from '../content/sessions.js';
 import { modelAudiosAfterAnswer, recordingSizes } from '../lessonaudio/delivery.js';
@@ -90,13 +90,13 @@ export class OfflineService {
     if (!me || !isPremiumActive(me.plus_until)) throw membersOnly();
 
     const [unitRow, lessonRows] = await Promise.all([
-      this.pool.query<{ title_en: string; course_id: string; dialect: string | null }>(
-        `SELECT u.title_en, u.course_id, c.dialect FROM units u JOIN courses c ON c.id = u.course_id WHERE u.id = $1`,
+      this.pool.query<{ course_id: string; dialect: string | null } & StoredTitle>(
+        `SELECT u.title_en, u.title_ku, u.course_id, c.dialect FROM units u JOIN courses c ON c.id = u.course_id WHERE u.id = $1`,
         [unitId],
       ),
       // the lesson the road shows at each place: the newest published version, as the course map picks it
-      this.pool.query<{ id: string; title_en: string; grammar_md: string | null; skill_position: number; position: number }>(
-        `SELECT DISTINCT ON (l.skill_id, l.position) l.id, l.title_en, s.grammar_md, s.position AS skill_position, l.position
+      this.pool.query<{ id: string; grammar_md: string | null; skill_position: number; position: number } & StoredTitle>(
+        `SELECT DISTINCT ON (l.skill_id, l.position) l.id, l.title_en, l.title_ku, s.grammar_md, s.position AS skill_position, l.position
            FROM lessons l JOIN skills s ON s.id = l.skill_id
           WHERE s.unit_id = $1 AND l.status = 'published'
           ORDER BY l.skill_id, l.position, l.version DESC`,
@@ -109,6 +109,7 @@ export class OfflineService {
     if (lessons.length === 0) throw new AppError('OFFLINE_UNIT_EMPTY', 409, 'this unit has no lessons yet');
 
     const lang = learnerLang(me);
+    const read = titleLang(me);
     // a Soranî course is not translated, so its titles and notes stay English (lesson-i18n.ts `exerciseIn`)
     const shownLang: LessonLang = varietyOf(unit.dialect) === 'sorani' ? 'en' : lang;
     const lessonIds = lessons.map((l) => l.id);
@@ -133,7 +134,7 @@ export class OfflineService {
 
     const out: OfflineLesson[] = lessons.map((lesson, li) => ({
       lessonId: lesson.id,
-      title: titleIn(lang, lesson.title_en, unit.dialect),
+      title: titleIn(read, lesson, unit.dialect),
       grammarMd: lessonTextOrNull(shownLang, lesson.grammar_md),
       exercises: byLesson.get(lesson.id)!.map((ex, i): OfflineExercise => {
         const heard = afterOf.get(ex.id)!;
@@ -157,7 +158,7 @@ export class OfflineService {
       downloadId,
       unitId,
       courseId: unit.course_id,
-      title: lessonText(shownLang, unit.title_en),
+      title: titleIn(read, unit, unit.dialect),
       dialect: unit.dialect,
       lessonLang: shownLang,
       downloadedAt: saved.rows[0]!.created_at.toISOString(),
