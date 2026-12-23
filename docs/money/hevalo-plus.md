@@ -281,6 +281,8 @@ free week, a gift, or a family plan.
   and either player's membership covers both. In a bigger game the next round is the host's to open.
 - **What never counts.** Going back to a round already started, today's Peyvok looked at again, the exercises inside
   lessons, and the questions of a story.
+- **When a membership ends.** The limit is back from that moment. Rounds played as a member never count, so the day's own
+  round of each game is still there.
 - **When it comes back.** At midnight UTC, the same moment for everyone, so the apps say the time left and never an hour.
   Once it is played the server answers 429 `DAILY_PLAY_USED` with the game and the seconds left.
 - **What the apps show.** `GET /me/daily-plays` tells the Games page which rounds are played: a played game is marked,
