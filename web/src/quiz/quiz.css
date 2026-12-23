@@ -55,6 +55,13 @@
   font-variant-numeric: tabular-nums;
   text-align: end;
 }
+.quiz-clock {
+  display: grid;
+  gap: var(--space-2);
+}
+.quiz-clock.is-over {
+  visibility: hidden;
+}
 .quiz-word {
   margin: var(--space-2) 0;
   padding: var(--space-5) var(--space-4);
@@ -64,6 +71,53 @@
   font-weight: 700;
   text-align: center;
   overflow-wrap: anywhere;
+}
+/* The line that says what is asked, over what it is asked about. */
+.quiz-question {
+  display: grid;
+  gap: var(--space-2);
+}
+.quiz-question .quiz-word {
+  margin: 0;
+}
+.quiz-ask,
+.quiz-double,
+.quiz-line-meaning {
+  margin: 0;
+  text-align: center;
+}
+.quiz-ask {
+  font-weight: 700;
+}
+.quiz-double {
+  justify-self: center;
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--r-pill);
+  background: var(--gold-soft);
+  color: var(--gold-ink);
+  font-weight: 700;
+}
+/* A proverb runs over several lines, and its gap needs room between them. */
+.quiz-word.is-line {
+  line-height: 1.5;
+}
+.quiz-gap {
+  display: inline-block;
+  min-width: 3.5em;
+  padding: 0 0.35em;
+  border-bottom: 2px dashed currentColor;
+}
+.quiz-gap.is-filled {
+  min-width: 0;
+  padding: 0;
+  border-bottom-style: solid;
+  color: var(--success);
+}
+/* An option's other language, once the question has closed. */
+.quiz-other {
+  display: block;
+  font-weight: 400;
+  opacity: 0.85;
 }
 .quiz-options {
   display: grid;
@@ -130,7 +184,8 @@
 .quiz-choice:disabled {
   cursor: default;
 }
-.quiz-choice:disabled:not(.is-chosen):not(.is-right) {
+/* The other options step back while the room answers, and are plain to read again once their meanings show. */
+.quiz-choice:disabled:not(.is-chosen):not(.is-right):not(.is-shown) {
   opacity: 0.6;
 }
 .quiz-choice.is-chosen:not(.is-right) {
@@ -146,6 +201,7 @@
   box-shadow: 0 3px 0 var(--danger);
 }
 .quiz-verdict {
+  min-height: 1.5em;
   margin: 0;
   font-weight: 600;
   text-align: center;

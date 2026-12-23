@@ -107,6 +107,12 @@ const DECK: QuizQuestion[] = [
   { ku: 'av', options: [{ en: 'bread' }, { en: 'water' }, { en: 'house' }, { en: 'tree' }], answer: 1 },
   { ku: 'nan', options: [{ en: 'bread' }, { en: 'water' }, { en: 'sun' }, { en: 'road' }], answer: 0 },
 ];
+const SIDES = { words: ['nan', 'av', 'mal', 'dar'], options: [{ en: 'bread' }, { en: 'water' }, { en: 'house' }, { en: 'tree' }] };
+const KINDS: Record<'word' | 'odd' | 'proverb', QuizQuestion> = {
+  word: { kind: 'word', ku: 'av', ...SIDES, answer: 1 },
+  odd: { kind: 'odd', ku: 'av', ...SIDES, answer: 1 },
+  proverb: { kind: 'proverb', ku: 'Av û nan.', words: ['nan', 'dar', 'mal', 'roj'], options: [], answer: 0, line: { before: 'Av û', after: '.', meaning: { en: 'Water and bread.' } } },
+};
 const seat = (n: number, extra: Record<string, unknown> = {}) => ({ seat: n, userId: `seat:${n}`, name: null, avatarUrl: null, isMe: false, isHost: false, gone: false, away: false, team: null, bot: null, ...extra });
 
 /**
@@ -114,11 +120,11 @@ const seat = (n: number, extra: Record<string, unknown> = {}) => ({ seat: n, use
  * `play` answers for anyone, the page's own answers arrive through the route, and `tick` runs the room's clock on to
  * its next deadline, as the server's timers would.
  */
-function room(mine: number, opts: { status?: 'lobby' | 'active'; maxPlayers?: number; user?: Record<string, unknown> } = {}) {
+function room(mine: number, opts: { status?: 'lobby' | 'active'; maxPlayers?: number; user?: Record<string, unknown>; deck?: QuizQuestion[] } = {}) {
   let shift = 0;
   const now = () => Date.now() + shift;
   let state: QuizState = quizRules.init(
-    { dialect: 'kmr', questions: 5, deck: DECK },
+    { dialect: 'kmr', questions: 5, deck: opts.deck ?? DECK },
     [1, 2, 3, 4].map((n) => ({ seat: n, team: null, bot: null, host: n === 1 })),
     { now: now(), seed: 'a-seed' },
   );
@@ -290,6 +296,55 @@ describe('Şeva Pirsan, a player’s phone', () => {
     changed();
     expect(await screen.findByText('No answer this time.')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /^bread\W+Right answer$/ })).toHaveClass('is-right');
+  });
+});
+
+describe('Şeva Pirsan, the kinds of question', () => {
+  it('asks for the Kurdish word of a meaning, and shows what all four mean once it closes', async () => {
+    const r = room(2, { deck: [KINDS.word, ...DECK] });
+    const changed = open();
+    const keys = await screen.findByRole('group', { name: 'Pick the Kurdish word' });
+    expect(screen.getByText('water')).toBeInTheDocument();
+    expect(within(keys).getAllByRole('button').map((b) => b.textContent)).toEqual(['nan', 'av', 'mal', 'dar']);
+    expect(within(keys).getByText('av')).toHaveAttribute('lang', 'ku');
+    await userEvent.click(within(keys).getByRole('button', { name: 'nan' }));
+    r.play(3, 1);
+    r.play(4, 1);
+    changed();
+    await waitFor(() => expect(within(keys).getByRole('button', { name: /^av\W+water\W+Right answer$/ })).toHaveClass('is-right'));
+    expect(within(keys).getByRole('button', { name: /^nan\W+bread$/ })).toHaveClass('is-wrong');
+  });
+
+  it('asks which of four does not belong without giving any of them away', async () => {
+    room(2, { deck: [KINDS.odd, ...DECK] });
+    open();
+    const keys = await screen.findByRole('group', { name: 'Which one doesn’t belong?' });
+    expect(within(keys).getAllByRole('button')).toHaveLength(4);
+    expect(screen.queryByText('water')).toBeNull();
+  });
+
+  it('leaves a gap in a proverb, then fills it and says what the proverb means', async () => {
+    const r = room(2, { deck: [KINDS.proverb, ...DECK] });
+    const changed = open();
+    const keys = await screen.findByRole('group', { name: 'Which word finishes this proverb?' });
+    expect(screen.getByRole('img', { name: 'blank' })).toHaveTextContent('…');
+    await userEvent.click(within(keys).getByRole('button', { name: 'nan' }));
+    r.play(3, 1);
+    r.play(4, 1);
+    changed();
+    expect(await screen.findByText('Water and bread.')).toBeInTheDocument();
+    expect(screen.getByRole('img', { name: 'nan' })).toHaveTextContent('nan');
+  });
+
+  it('says when the last question counts double', async () => {
+    const r = room(2);
+    const changed = open();
+    await screen.findByRole('group', { name: 'Pick the meaning' });
+    expect(screen.queryByText('Last question: double points')).toBeNull();
+    r.tick();
+    r.tick();
+    changed();
+    expect(await screen.findByText('Last question: double points')).toBeInTheDocument();
   });
 });
 

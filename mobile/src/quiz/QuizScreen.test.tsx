@@ -60,6 +60,16 @@ const DECK: QuizQuestion[] = [
   { ku: 'av', options: [{ en: 'bread' }, { en: 'water' }, { en: 'house' }, { en: 'tree' }], answer: 1 },
   { ku: 'nan', options: [{ en: 'bread' }, { en: 'water' }, { en: 'sun' }, { en: 'road' }], answer: 0 },
 ];
+const SIDES = { words: ['nan', 'av', 'mal', 'dar'], options: [{ en: 'bread' }, { en: 'water' }, { en: 'house' }, { en: 'tree' }] };
+const WORD: QuizQuestion = { kind: 'word', ku: 'av', ...SIDES, answer: 1 };
+const PROVERB: QuizQuestion = {
+  kind: 'proverb',
+  ku: 'Av û nan.',
+  words: ['nan', 'dar', 'mal', 'roj'],
+  options: [],
+  answer: 0,
+  line: { before: 'Av û', after: '.', meaning: { en: 'Water and bread.' } },
+};
 const seat = (n: number, extra: Record<string, unknown> = {}) => ({ seat: n, userId: `seat:${n}`, name: null, avatarUrl: null, isMe: false, isHost: false, gone: false, away: false, team: null, bot: null, ...extra });
 const NAMES: Record<number, string> = { 1: 'Ada', 2: 'Rojda', 3: 'Baran', 4: 'Dilan' };
 
@@ -74,8 +84,8 @@ function answer(state: QuizState, round: Record<number, number>): QuizState {
 }
 
 /** A night of two questions, the host in seat 1 and three players, with the first question answered as `round` says. */
-function night(round: Record<number, number> = {}): QuizState {
-  const state = quizRules.init({ dialect: 'kmr', questions: 5, deck: DECK }, [1, 2, 3, 4].map((n) => ({ seat: n, team: null, bot: null, host: n === 1 })), { now: Date.now(), seed: 's' });
+function night(round: Record<number, number> = {}, deck = DECK): QuizState {
+  const state = quizRules.init({ dialect: 'kmr', questions: 5, deck }, [1, 2, 3, 4].map((n) => ({ seat: n, team: null, bot: null, host: n === 1 })), { now: Date.now(), seed: 's' });
   return answer(state, round);
 }
 
@@ -262,6 +272,46 @@ describe('QuizScreen, a player’s phone', () => {
       expect(screen.getByRole('radio', { name: 'water, Right answer' }).getAttribute('aria-checked')).toBe(mine === 2 ? 'true' : 'false');
       cleanup();
     }
+  });
+});
+
+describe('QuizScreen, the kinds of question', () => {
+  const show = (state: QuizState) => {
+    testAuth.client = fakeClient({ ...quiet, 'GET /mp/quiz/r1': ok(view(state, 2)) });
+    renderWithProviders(<QuizScreen id="r1" onExit={() => undefined} />);
+  };
+
+  it('asks for the Kurdish word of a meaning, and says both sides of all four once it closes', async () => {
+    show(night({}, [WORD, ...DECK]));
+    expect(await screen.findByText('Pick the Kurdish word')).toBeTruthy();
+    expect(screen.getByText('water')).toBeTruthy();
+    expect(screen.getByRole('radio', { name: 'av' })).toBeTruthy();
+    cleanup();
+    show(night({ 2: 0, 3: 1, 4: 1 }, [WORD, ...DECK]));
+    expect(await screen.findByRole('radio', { name: 'av, water, Right answer' })).toBeTruthy();
+    expect(screen.getByRole('radio', { name: 'nan, bread' }).getAttribute('aria-checked')).toBe('true');
+  });
+
+  it('asks which of four does not belong without giving any of them away', async () => {
+    show(night({}, [{ ...WORD, kind: 'odd' }, ...DECK]));
+    expect(await screen.findByText('Which one doesn’t belong?')).toBeTruthy();
+    expect(screen.queryByText('water')).toBeNull();
+  });
+
+  it('leaves a gap in a proverb, then fills it and says what the proverb means', async () => {
+    show(night({}, [PROVERB, ...DECK]));
+    expect(await screen.findByText('Which word finishes this proverb?')).toBeTruthy();
+    expect(screen.getByText('…')).toBeTruthy();
+    expect(screen.queryByText('Water and bread.')).toBeNull();
+    cleanup();
+    show(night({ 2: 0, 3: 1, 4: 1 }, [PROVERB, ...DECK]));
+    expect(await screen.findByText('Water and bread.')).toBeTruthy();
+    expect(screen.queryByText('…')).toBeNull();
+  });
+
+  it('says when the last question counts double', async () => {
+    show(tick(tick(night())));
+    expect(await screen.findByText('Last question: double points')).toBeTruthy();
   });
 });
 

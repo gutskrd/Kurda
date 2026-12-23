@@ -39,7 +39,7 @@ import {
   type ProverbRoundItemView,
   type ProverbRoundMode,
 } from '@kurda/shared';
-import { drawFor } from '../games/draw.js';
+import { drawFor, type Draw } from '../games/draw.js';
 import { freshestFirst, seenFor } from '../games/seen.js';
 import type { RoundAsk, SoloEngine, SoloRules, StoredItem } from '../games/solo.js';
 import { publishedProverbs, type Proverb } from './proverbs.js';
@@ -142,6 +142,36 @@ export function proverbGap(text: string): ProverbGap | null {
   return null;
 }
 
+/** Every word a list of proverbs could be missing. */
+export function gapWords(proverbs: readonly Proverb[]): string[] {
+  return proverbs.flatMap((p) => proverbGap(p.payload.text)?.word ?? []);
+}
+
+/**
+ * `count` wrong words to offer for a proverb's gap, from other proverbs' missing words: nearest to its own in final
+ * letter and length, and never one that would make a variant of the proverb. Null when too few are left.
+ */
+export function gapDecoys(p: Proverb, gap: ProverbGap, words: readonly string[], count: number, draw: Draw): string[] | null {
+  const key = (w: string) => foldForDialect(w, p.dialect);
+  const letters = (w: string) => Array.from(key(w)).length;
+  const lastOf = (w: string) => Array.from(key(w)).at(-1);
+  // a word that turns this proverb into one of its own variants would be right too
+  const variants = new Set((p.payload.variants ?? []).filter((v) => v.dialect === p.dialect).map((v) => key(v.text)));
+  const taken = new Set([key(gap.word)]);
+  const candidates: string[] = [];
+  for (const w of words) {
+    if (taken.has(key(w)) || variants.has(key(`${gap.before} ${w}${gap.after}`))) continue;
+    taken.add(key(w));
+    candidates.push(w);
+  }
+  const rank = (w: string) => (lastOf(w) === lastOf(gap.word) ? 0 : 2) + (letters(w) === letters(gap.word) ? 0 : 1);
+  const picked = draw
+    .shuffle(candidates)
+    .sort((a, b) => rank(a) - rank(b))
+    .slice(0, count);
+  return picked.length < count ? null : picked;
+}
+
 export class ProverbRound implements SoloEngine<ProverbItem, ProverbRoundItemView, ProverbRoundAnswer, ProverbRoundHint, ProverbRoundCorrection> {
   readonly game: ProverbRoundGame;
   readonly answer = answerSchema;
@@ -185,10 +215,7 @@ export class ProverbRound implements SoloEngine<ProverbItem, ProverbRoundItemVie
     const wanted = user.rows[0]?.locale;
     const locale: AppLocale = isAppLocale(wanted) ? wanted : FALLBACK;
     const gaps = new Map(proverbs.map((p) => [p.id, proverbGap(p.payload.text)] as const));
-    const words = proverbs.flatMap((p) => {
-      const g = gaps.get(p.id);
-      return g ? [g.word] : [];
-    });
+    const words = gapWords(proverbs);
     const draw = drawFor(`${ask.seed}:proverbs`);
     const ordered = freshestFirst(
       draw.shuffle(proverbs).map((p) => ({ key: p.id, p })),
@@ -208,30 +235,9 @@ export class ProverbRound implements SoloEngine<ProverbItem, ProverbRoundItemVie
 
   /** One completion item: its word and the two nearest other proverbs' words, in a drawn order. */
   private completeItem(p: Proverb, gap: ProverbGap, words: readonly string[], locale: AppLocale, seed: string, repeat: boolean): ProverbItem | null {
-    const key = (w: string) => foldForDialect(w, p.dialect);
-    const own = key(gap.word);
-    const letters = (w: string) => Array.from(key(w)).length;
-    const lastOf = (w: string) => Array.from(key(w)).at(-1);
-    // a word that turns this proverb into one of its own variants would be right too
-    const variants = new Set(
-      (p.payload.variants ?? []).filter((v) => v.dialect === p.dialect).map((v) => key(v.text)),
-    );
-    const makesVariant = (w: string) => variants.has(key(`${gap.before} ${w}${gap.after}`));
-    const seen = new Set([own]);
-    const candidates: string[] = [];
-    for (const w of words) {
-      const k = key(w);
-      if (seen.has(k) || makesVariant(w)) continue;
-      seen.add(k);
-      candidates.push(w);
-    }
     const draw = drawFor(`${seed}:options`);
-    const rank = (w: string) => (lastOf(w) === lastOf(gap.word) ? 0 : 2) + (letters(w) === letters(gap.word) ? 0 : 1);
-    const picked = draw
-      .shuffle(candidates)
-      .sort((a, b) => rank(a) - rank(b))
-      .slice(0, PROVERB_ROUND_OPTIONS - 1);
-    if (picked.length < PROVERB_ROUND_OPTIONS - 1) return null;
+    const picked = gapDecoys(p, gap, words, PROVERB_ROUND_OPTIONS - 1, draw);
+    if (!picked) return null;
     const options = draw.shuffle([gap.word, ...picked]);
     const t = p.translations[locale] ?? p.translations[FALLBACK];
     return {
