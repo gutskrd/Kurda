@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { sheetIsUp, sheetOnScreen, startLeaving, whenClear, whenNoSheet } from './sheetLeaving';
+import { closeSheets, leftAtOnce, sheetIsUp, sheetOnScreen, startLeaving, whenClear, whenNoSheet } from './sheetLeaving';
 
 const frame = 20;
 
@@ -69,5 +69,30 @@ describe('one sheet at a time', () => {
     off();
     expect(sheetIsUp()).toBe(false);
     expect(open).toHaveBeenCalledTimes(1);
+  });
+
+  it('gives the system time for a sheet that was taken away at once', () => {
+    const [page, cover] = [vi.fn(), vi.fn()];
+    const off = sheetOnScreen();
+    leftAtOnce();
+    off();
+    whenClear(page);
+    whenNoSheet(cover);
+    vi.advanceTimersByTime(300);
+    expect(page).not.toHaveBeenCalled();
+    expect(cover).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(300);
+    expect(page).toHaveBeenCalledTimes(1);
+    expect(cover).toHaveBeenCalledTimes(1);
+  });
+
+  it('sends away the sheets on the screen, and none that has gone', () => {
+    const [here, gone] = [vi.fn(), vi.fn()];
+    const off = sheetOnScreen(here);
+    sheetOnScreen(gone)();
+    closeSheets();
+    expect(here).toHaveBeenCalledTimes(1);
+    expect(gone).not.toHaveBeenCalled();
+    off();
   });
 });

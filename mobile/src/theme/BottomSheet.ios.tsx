@@ -6,7 +6,7 @@ import { useKeyboardHeight } from '../navigation/tabBarLayout';
 import { ReachReset } from './Pressable';
 import { SheetHeader, type BottomSheetProps } from './SheetHeader';
 import type { SheetDetent } from './sheetMotion';
-import { sheetOnScreen, startLeaving, whenClear } from './sheetLeaving';
+import { leftAtOnce, sheetOnScreen, startLeaving, whenClear } from './sheetLeaving';
 import { InSheet, useSlot } from './SheetSlot';
 import { useTheme } from './ThemeProvider';
 import { layout, spacing } from './tokens';
@@ -23,7 +23,7 @@ const GRABBER_ROOM = spacing.lg;
 const RISE_LIMIT_MS = 700;
 const ATTEMPTS = 5;
 
-/** A sheet that never says it has gone must not keep the next one waiting. */
+/** A sheet that never says it is up is taken off after this long, and one that never says it has gone counts as gone. */
 const LEAVE_LIMIT_MS = 1200;
 
 /** Content that may outgrow its sheet. The system's sheet reads its scroll view by itself, so this is a plain one. */
@@ -65,6 +65,7 @@ export function BottomSheet(props: BottomSheetProps): React.JSX.Element | null {
   const [attempt, setAttempt] = useState(0);
   const [detent, setDetent] = useState(0);
   const leftTurn = useRef<(() => void) | null>(null);
+  const standing = useRef(false);
 
   // What it held while it was wanted, so a caller clearing its choice does not empty the sheet as it slides away.
   const kept = useRef(props);
@@ -79,9 +80,15 @@ export function BottomSheet(props: BottomSheetProps): React.JSX.Element | null {
     if (visible) onClose();
   };
 
+  /** Gone from here, though the system may still be busy with it. */
+  const goneUnheard = (): void => {
+    leftAtOnce();
+    gone();
+  };
+
   const leave = (): void => {
     if (stage !== 'here') return;
-    if (rise === 'none') return gone();
+    if (rise === 'none') return goneUnheard();
     leftTurn.current = startLeaving();
     setStage('leaving');
   };
@@ -103,17 +110,29 @@ export function BottomSheet(props: BottomSheetProps): React.JSX.Element | null {
     return () => clearTimeout(timer);
   }, [stage, rise, attempt]);
 
-  const goneAnyway = useEffectEvent(gone);
+  const off = stage === 'leaving' && rise === 'up';
+  const waitedLongEnough = useEffectEvent(() => (off ? goneUnheard() : setRise('up')));
   useEffect(() => {
     if (stage !== 'leaving') return;
-    const timer = setTimeout(() => goneAnyway(), LEAVE_LIMIT_MS);
+    const timer = setTimeout(() => waitedLongEnough(), LEAVE_LIMIT_MS);
     return () => clearTimeout(timer);
-  }, [stage]);
+  }, [stage, off]);
 
-  useEffect(() => () => leftTurn.current?.(), []);
-
+  const closedByPage = useEffectEvent(() => {
+    if (dismissible) leave();
+  });
   const away = stage === 'away';
-  useEffect(() => (away ? undefined : sheetOnScreen()), [away]);
+  useEffect(() => {
+    standing.current = !away;
+    return away ? undefined : sheetOnScreen(() => closedByPage());
+  }, [away]);
+  useEffect(
+    () => () => {
+      if (standing.current) leftAtOnce();
+      leftTurn.current?.();
+    },
+    [],
+  );
   useEffect(() => {
     if (away && !slot.wanted) slot.gone();
   }, [away, slot]);
@@ -138,12 +157,13 @@ export function BottomSheet(props: BottomSheetProps): React.JSX.Element | null {
       key={attempt}
       style={styles.stack}
       onFinishTransitioning={() => {
-        if (stage === 'leaving' && rise === 'up') gone();
-        else if (rise === 'shown') setRise('up');
+        // The sheet's own word and this one can come in one breath, before a redraw, so the newest is asked.
+        if (off) gone();
+        else setRise((r) => (r === 'shown' ? 'up' : r));
       }}
     >
       <ScreenStackItem screenId="page" activityState={2} headerConfig={HIDDEN} style={styles.stack} />
-      {stage === 'leaving' && rise === 'up' ? null : (
+      {off ? null : (
         <ScreenStackItem
           screenId="sheet"
           activityState={2}

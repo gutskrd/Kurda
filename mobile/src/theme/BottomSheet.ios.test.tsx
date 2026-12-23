@@ -33,7 +33,7 @@ import { renderWithProviders } from '../reports/testing/harness';
 import { patchReactNativeWeb } from '../reports/testing/rnWebPatches';
 import { BottomSheet } from './BottomSheet.ios';
 import { SheetSlot } from './SheetSlot';
-import { sheetIsUp } from './sheetLeaving';
+import { closeSheets, sheetIsUp, whenClear } from './sheetLeaving';
 
 patchReactNativeWeb({ reduceMotion: true });
 afterEach(() => {
@@ -202,6 +202,59 @@ describe('the sheet on an iPhone', () => {
     finish();
     fireEvent.click(screen.getByRole('button', { name: 'Close' }));
     await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1), { timeout: 2500 });
+  });
+
+  it('hears that it is up when the system says it is shown and finished in one breath, and then slides away as ever', async () => {
+    const onClose = vi.fn();
+    renderWithProviders(
+      <BottomSheet visible onClose={onClose}>
+        <Text>Silav</Text>
+      </BottomSheet>,
+    );
+    await screen.findByTestId('item-sheet');
+    act(() => {
+      (system.sheet.onWillAppear as () => void)();
+      (system.sheet.onAppear as () => void)();
+      system.stack.onFinishTransitioning!();
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+    expect(screen.queryByTestId('item-sheet')).toBeNull();
+    finish();
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('slides away even when it never said it was up, and a page asked for meanwhile waits for its end', async () => {
+    const [onClose, open] = [vi.fn(), vi.fn()];
+    renderWithProviders(
+      <BottomSheet visible onClose={onClose}>
+        <Text>Silav</Text>
+      </BottomSheet>,
+    );
+    await screen.findByTestId('item-sheet');
+    tell('onWillAppear');
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+    whenClear(open);
+    await waitFor(() => expect(screen.queryByTestId('item-sheet')).toBeNull(), { timeout: 2000 });
+    expect(screen.getByTestId('stack')).toBeTruthy();
+    expect(open).not.toHaveBeenCalled();
+    finish();
+    expect(onClose).toHaveBeenCalledTimes(1);
+    expect(open).toHaveBeenCalledTimes(1);
+  });
+
+  it('makes way for a page that opens under it, unless something it started is on its way', async () => {
+    const sheet = (busy: boolean) => (
+      <BottomSheet visible onClose={vi.fn()} dismissible={!busy}>
+        <Text>Silav</Text>
+      </BottomSheet>
+    );
+    const { rerender } = renderWithProviders(sheet(true));
+    await rises();
+    act(closeSheets);
+    expect(screen.getByTestId('item-sheet')).toBeTruthy();
+    rerender(sheet(false));
+    act(closeSheets);
+    expect(screen.queryByTestId('item-sheet')).toBeNull();
   });
 
   it('slides away with what it held when its page drops it, and only then is gone', async () => {

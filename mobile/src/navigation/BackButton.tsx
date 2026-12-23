@@ -11,6 +11,9 @@ import { GlassFill, useGlassShape } from '../theme/LiquidGlass';
 import { BAR_BUTTON } from './HeaderButton';
 import { InSystemBar } from './pageBar';
 
+/** At this size and weight the chevron is the phone's own: 11 by 19 points, its line two and a half. */
+const CHEVRON = 26;
+
 /**
  * The way out of a page: a disc of glass at the top, on the side reading starts from. A chevron on a pushed page, an ✕ on one
  * presented over the app; the chevron points the other way in right-to-left languages.
@@ -48,9 +51,9 @@ export function BackButton({
     >
       {bare ? null : <GlassFill interactive />}
       {kind === 'close' ? (
-        <Icon name="close" size={20} color={colors.textPrimary} />
+        <Icon name="close" size={20} weight="bold" color={colors.textPrimary} />
       ) : (
-        <Icon name="chevron-left" size={22} color={colors.textPrimary} style={flip ?? undefined} />
+        <Icon name="chevron-left" size={CHEVRON} weight="bold" color={colors.textPrimary} style={flip ?? undefined} />
       )}
     </PressableScale>
   );
