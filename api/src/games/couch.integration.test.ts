@@ -152,6 +152,16 @@ describe.skipIf(!DATABASE_URL || !REDIS_URL)('Xapînok on one phone (integration
     expect((res.body as CouchDeck).cards.map((c) => c.word).filter((w) => played.includes(w))).toEqual([]);
   });
 
+  it('remembers what it dealt this host: the next evening opens with the cards the last one left', async () => {
+    const host = await register('family');
+    const deck = async (count: number): Promise<string[]> =>
+      ((await call(host, 'POST', '/games/impostor/couch/deck', { dialect: 'kmr', difficulty: 'beginner', category: large, count })).body as CouchDeck).cards.map((c) => c.word);
+    const first = await deck(COUCH_DECK_DEFAULT);
+    const next = await deck(MINIMUM);
+    expect(next.slice(0, MINIMUM - COUCH_DECK_DEFAULT).filter((w) => first.includes(w))).toEqual([]);
+    expect(new Set(next.slice(MINIMUM - COUCH_DECK_DEFAULT))).toEqual(new Set(first));
+  });
+
   it('refuses a category with no cards, one too small to deal from, and a level with too few', async () => {
     const none = await call(token, 'POST', '/games/impostor/couch/deck', { dialect: 'kmr', difficulty: 'beginner', category: `${tag}-nowhere` });
     expect(none.status).toBe(409);

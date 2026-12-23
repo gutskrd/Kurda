@@ -25,7 +25,9 @@
  * never changes the card, and one player counts once a day.
  *
  * The one-phone game is deliberately told nothing about the people in the room (no names, no result): the phone holds
- * every card and its facts, so it cannot be trusted with a result, and these games are never paid or rated.
+ * every card and its facts, so it cannot be trusted with a result, and these games are never paid or rated. The cards
+ * it was dealt are remembered under the account that asked, in the online table's own record, so the next game is dealt
+ * cards the room has not worn.
  */
 import { randomUUID } from 'node:crypto';
 import type { FastifyInstance } from 'fastify';
@@ -69,9 +71,11 @@ import {
 } from '@kurda/shared';
 import { requireAuth } from '../plugins/auth.js';
 import { AppError } from '../plugins/errors.js';
+import { markTableSeen, tableSeen } from '../mp/table-seen.js';
 import { unitFor } from './draw.js';
 import type { TrustedSources } from './sources.js';
 
+/** The game's id, and its name in the record of what each player was dealt (`game_seen`), on one phone and online. */
 export const WHO_AM_I = 'who-am-i' as const;
 
 const MINIMUM = learnGame(WHO_AM_I).minimum;
@@ -337,16 +341,12 @@ export function registerWhoAmICouchRoutes(server: FastifyInstance, sources: Trus
     async (req, reply): Promise<WhoAmICouchDeals> => {
       const b = req.body;
       const answers: WhoAmIAnswerCount = b.answers === 4 ? 4 : 2;
-      const pool = await whoAmIPool(sources, b.dialect);
-      const dealt = tableDifficulties(pool).includes(b.difficulty)
-        ? dealTable(
-            pool,
-            b.difficulty,
-            Array.from({ length: b.players }, (_, seat) => seat),
-            randomUUID(),
-          )
-        : null;
+      const host = [req.user!.id];
+      const [pool, seen] = await Promise.all([whoAmIPool(sources, b.dialect), tableSeen(app.db, host, WHO_AM_I)]);
+      const seats = Array.from({ length: b.players }, (_, seat) => seat);
+      const dealt = tableDifficulties(pool).includes(b.difficulty) ? dealTable(pool, b.difficulty, seats, randomUUID(), seen) : null;
       if (!dealt) throw new AppError('GAME_UNAVAILABLE', 409, 'there are not enough approved identities at this difficulty yet');
+      await markTableSeen(app.db, host, WHO_AM_I, dealt.map((d) => d.deal.identity.id));
       // the cards of a game about to be played: never kept by anything between here and the phone
       void reply.header('cache-control', 'no-store');
       // a phone from before the four answers reads anything but yes as no: its cards come without a third answer
