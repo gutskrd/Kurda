@@ -2,29 +2,34 @@
 # Starts a simulated iPhone for the walk with Hevalo on it, and leaves it running.
 set -euo pipefail
 . "$(dirname "$0")/limit.sh"
+quiet=$(cd "$(dirname "$0")" && pwd)/quiet.txt
 mkdir -p "$LOOK_OUT" && cd "$LOOK_OUT"
 
 # Its own keyboard on the screen, as a hand would see it.
 defaults write com.apple.iphonesimulator ConnectHardwareKeyboard -bool false
 phone=$(limit 120 xcrun simctl create Look "iPhone 17")
-limit 120 xcrun simctl boot "$phone"
-limit 900 xcrun simctl bootstatus "$phone" -b
 
 # A new phone studies its sample photos, fetches news and fills widgets for as long as it runs, which swamps the machine.
-# The walk needs none of that, so those services are switched off inside this phone.
-quiet='mediaanalysisd|photoanalysisd|health|fitcore|fitness|news|weather|sports|passd|passbook|nano|watch|companion|suggestd|duetexpertd|biomesync|siri|assistant|corespeechd|parsec|searchd|spotlight|triald|cloudd|icloud|bird$|remindd|calaccessd|dataaccessd|homed|tipsd|gamed|mapspush|navd|intelligence|generative|modelcatalog|modelmanager|textunderstanding|proactive|rapportd|sharingd|findmy|translationd|podcast|books|amsengagement|chronod|email'
+# The walk needs none of that. The phone reads this list each time it starts and leaves the services on it alone.
+off="/private/var/tmp/com.apple.CoreSimulator.SimDevice.$phone"
+mkdir -p "$off"
+{
+  echo '<?xml version="1.0" encoding="UTF-8"?>'
+  echo '<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">'
+  echo '<plist version="1.0"><dict>'
+  sed 's|.*|<key>&</key><true/>|' "$quiet"
+  echo '</dict></plist>'
+} >"$off/disabled.plist"
+plutil -lint "$off/disabled.plist"
+
+echo "$(date +%T) starting"
+limit 120 xcrun simctl boot "$phone"
+limit 900 xcrun simctl bootstatus "$phone" -b
 limit 120 xcrun simctl spawn "$phone" launchctl list >services.txt || true
-off=0
-for service in $(awk '{ print $3 }' services.txt | grep '^com\.apple\.' | grep -iE "$quiet"); do
-  limit 30 xcrun simctl spawn "$phone" launchctl disable "system/$service" 2>>services-refused.txt || continue
-  limit 30 xcrun simctl spawn "$phone" launchctl bootout "system/$service" 2>>services-refused.txt || true
-  off=$((off + 1))
-done
-echo "$(date +%T) $off of $(wc -l <services.txt) services switched off"
+limit 120 xcrun simctl spawn "$phone" launchctl print-disabled system >services-off.txt || true
+echo "$(date +%T) started, $(wc -l <services.txt) services, $(grep -cE 'true|disabled$' services-off.txt) switched off"
 
 for _ in $(seq 24); do
-  # What comes back all the same is put to sleep: a sleeping program is not started again.
-  pkill -STOP -x 'mediaanalysisd|photoanalysisd' || true
   load=$(sysctl -n vm.loadavg | awk '{ print int($2) }')
   echo "$(date +%T) load $load: $(ps -Ar -o pcpu= -o comm= | head -4 | sed 's|/.*/||' | tr '\n' ' ')"
   [ "$load" -lt 12 ] && break

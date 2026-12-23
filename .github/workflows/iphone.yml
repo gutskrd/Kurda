@@ -28,7 +28,7 @@ jobs:
         mac: [macos-26, macos-26-intel]
     # One at a time per kind: a machine that no longer answers holds up only its own kind.
     concurrency:
-      group: iphone-${{ matrix.mac }}-${{ github.ref }}
+      group: iphone-${{ matrix.mac }}-${{ github.sha }}
       cancel-in-progress: true
     runs-on: ${{ matrix.mac }}
     timeout-minutes: 240
