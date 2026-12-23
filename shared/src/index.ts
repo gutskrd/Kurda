@@ -837,6 +837,9 @@ export * from './roj-faces.js';
 export * from './post-reactions.js';
 export * from './first-post.js';
 export * from './no-proof.js';
+export * from './day-word.js';
+export { SUN_RAYS, sunRing, type SunRing } from './art/sun-ring.js';
+export { LAUNCH_CREST, LAUNCH_MEADOW, launchMeadow } from './art/launch-meadow.js';
 export { ROJ_GROUND_COLOUR, ROJ_GROUND_INK, rojGroundSvg } from './art/roj-grounds.js';
 /** Home as pages, one to a screen, how a post's words are set and the paper they are written on. */
 export * from './home-feed.js';
