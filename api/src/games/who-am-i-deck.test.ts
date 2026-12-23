@@ -56,23 +56,23 @@ const difficultyOf = (level: number): GameDifficulty => GAME_DIFFICULTIES.find((
 /** The fewest questions that single out every tile, asked one after another with each answer in hand. */
 function worstCase(tiles: readonly WhoAmIIdentity[], facts: readonly string[]): number {
   const memo = new Map<string, number>();
-  const depth = (set: readonly WhoAmIIdentity[], left: readonly string[]): number => {
+  const depth = (set: readonly WhoAmIIdentity[]): number => {
     if (set.length <= 1) return 0;
-    const key = `${set.map((t) => t.id).join(',')}|${left.join(',')}`;
+    const key = set.map((t) => t.id).join(',');
     const known = memo.get(key);
     if (known !== undefined) return known;
     let best = Infinity;
-    for (const fact of left) {
+    // A question already asked has one answer for every tile left, so it never parts them again and needs no list of its own.
+    for (const fact of facts) {
       const groups = new Map<string, WhoAmIIdentity[]>();
       for (const t of set) groups.set(verdictFor(t, fact), [...(groups.get(verdictFor(t, fact)) ?? []), t]);
       if (groups.size < 2) continue;
-      const rest = left.filter((f) => f !== fact);
-      best = Math.min(best, 1 + Math.max(...[...groups.values()].map((g) => depth(g, rest))));
+      best = Math.min(best, 1 + Math.max(...[...groups.values()].map(depth)));
     }
     memo.set(key, best);
     return best;
   };
-  return depth(tiles, facts);
+  return depth(tiles);
 }
 
 describe('the deck file', () => {
