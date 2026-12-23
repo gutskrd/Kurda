@@ -3,9 +3,12 @@
  *
  * Cases are published `case_file` rows (reviewer-approved, one variety): suspects, evidence cards whose Kurdish was
  * picked from published lessons and stories in the admin, deduction steps, the culprit and a solution walking back
- * through the evidence. A round takes one case at the chosen difficulty's levels, unseen ones first; its items are the
- * deduction steps and, last, the accusation (shared detective/rules.ts), with suspects in a per-round order so a case's
- * listing order reveals nothing.
+ * through the evidence. A round takes one case at the chosen difficulty's levels; its items are the deduction steps and,
+ * last, the accusation (shared detective/rules.ts), with suspects in a per-round order so a case's listing order reveals
+ * nothing.
+ *
+ * Written cases a player has not solved take turns with cases made on the spot (games/case-maker.ts), and once every
+ * written one is solved the made ones carry on, so a case never has to be repeated.
  *
  * The board (case, suspects, cards) is sent with the round, but a card's meaning stays server-side until found: by a
  * deduction it proves (the correction brings meanings and the notebook keeps them) or by spending a hint. A hint can
@@ -28,6 +31,7 @@ import {
   accusationEvidence,
   suspectIcon,
   suspectPortrait,
+  type CaseFileContent,
   type DetectiveAnswer,
   type DetectiveBoardView,
   type DetectiveCorrection,
@@ -38,11 +42,12 @@ import {
   type NotebookEntry,
   type SoloItemState,
 } from '@kurda/shared';
-import { drawFor } from './draw.js';
 import { AppError } from '../plugins/errors.js';
-import { freshestFirst, seenFor } from './seen.js';
+import { lastMadeAt, madeKey, makeCase, nextMade } from './case-maker.js';
+import { drawFor } from './draw.js';
+import { seenFor, type SeenItem } from './seen.js';
 import { spokenAudio, spokenKeys } from './spoken.js';
-import type { TrustedSources } from './sources.js';
+import type { PublishedContent, TrustedSources } from './sources.js';
 import type { RoundAsk, SoloEngine, StoredItem } from './solo.js';
 
 export const DETECTIVE = 'detective' as const;
@@ -117,6 +122,38 @@ export async function carriedHints(db: Pick<pg.Pool, 'query'>, userId: string, d
   };
 }
 
+/** The case a round is played on: a written one, or one made for it. */
+interface Dealt {
+  id: string;
+  key: string;
+  level: GameLevel;
+  content: CaseFileContent;
+  /** cards the accusation's correction shows beside those the steps used: a made case's proof */
+  proof: string[];
+}
+
+/** A written case solved this long ago may be dealt again: by then it reads as new. */
+const REREAD_MS = 90 * 24 * 3600 * 1000;
+
+/**
+ * A written case not yet met, taking turns with made ones; a made one once every written case has been met. A case is
+ * met when its accusation was.
+ */
+export function dealCase(ask: RoundAsk, written: ReadonlyArray<PublishedContent<'case_file'>>, seen: ReadonlyMap<string, SeenItem>, now = Date.now()): Dealt {
+  const metAt = (row: PublishedContent<'case_file'>): number => seen.get(`${row.key}:accuse`)?.lastSeenAt.getTime() ?? 0;
+  const unmet = written.filter((row) => now - metAt(row) > REREAD_MS);
+  const lastWritten = Math.max(0, ...written.map(metAt));
+  if (unmet.length > 0 && lastMadeAt(ask.difficulty, seen) >= lastWritten) {
+    const row = drawFor(`${ask.seed}:case`).shuffle(unmet).sort((a, b) => metAt(a) - metAt(b))[0]!;
+    return { id: row.id, key: row.key, level: row.level as GameLevel, content: row.payload, proof: [] };
+  }
+  const draw = drawFor(`${ask.seed}:made`);
+  const { kind, incident } = nextMade(ask.difficulty, seen, draw);
+  const made = makeCase(ask.dialect, kind, incident, draw);
+  const key = madeKey(kind, incident);
+  return { id: `${key}:${draw.below(2 ** 31).toString(36)}`, key, level: made.level, content: made.content, proof: made.proof };
+}
+
 /** A step's deduction, as the notebook keeps it. */
 function entryOf(item: StepItem): NotebookEntry {
   return { step: item.step, prompt: item.prompt, answer: item.options[item.correctIndex]!, evidence: item.evidence.map((e) => e.id) };
@@ -129,15 +166,15 @@ export class DetectiveGame implements SoloEngine<CaseItem, DetectiveItemView, De
 
   constructor(private readonly sources: TrustedSources) {}
 
-  async build(ask: RoundAsk, db: Pick<pg.Pool, 'query'>): Promise<{ items: CaseItem[]; meta: Record<string, unknown> } | null> {
+  async build(ask: RoundAsk, db: Pick<pg.Pool, 'query'>): Promise<{ items: CaseItem[]; meta: Record<string, unknown> }> {
     const levels: readonly number[] = DIFFICULTY_LEVELS[ask.difficulty];
     const [rows, seen] = await Promise.all([this.sources.content('case_file', ask.dialect), seenFor(db, ask.userId, DETECTIVE)]);
-    // a case is met when its accusation was: never met first, then the longest ago
-    const cases = rows.filter((r) => levels.includes(r.level)).map((row) => ({ key: `${row.key}:accuse`, row }));
-    const picked = freshestFirst(drawFor(`${ask.seed}:case`).shuffle(cases), seen)[0];
-    if (!picked) return null;
-    const { row } = picked;
-    const c = row.payload;
+    const row = dealCase(
+      ask,
+      rows.filter((r) => levels.includes(r.level)),
+      seen,
+    );
+    const c = row.content;
     const [audio, carried] = await Promise.all([
       spokenAudio(
         db,
@@ -164,9 +201,9 @@ export class DetectiveGame implements SoloEngine<CaseItem, DetectiveItemView, De
       };
     });
     const accuse: AccuseItem = {
-      key: picked.key,
+      key: `${row.key}:accuse`,
       level: row.level,
-      repeat: seen.get(picked.key)?.recent === true,
+      repeat: seen.get(`${row.key}:accuse`)?.recent === true,
       kind: 'accuse',
       suspects: c.suspects.map((s) => s.id),
       // a case is written with its culprit anywhere, often first: the accusation is drawn in an order of its own
@@ -174,7 +211,7 @@ export class DetectiveGame implements SoloEngine<CaseItem, DetectiveItemView, De
       culprit: c.culprit,
       solution: c.solution,
       walk: steps.map(entryOf),
-      evidence: found(accusationEvidence(c)),
+      evidence: found([...new Set([...accusationEvidence(c), ...row.proof])]),
     };
     const meta: CaseMeta = {
       caseId: row.id,
@@ -192,7 +229,7 @@ export class DetectiveGame implements SoloEngine<CaseItem, DetectiveItemView, De
           audio: audio[i] ?? null,
         })),
         steps: c.steps.length,
-        level: row.level as GameLevel,
+        level: row.level,
         written: c.hints,
       },
       // what a round of this case given up showed with its hints, already spent here
