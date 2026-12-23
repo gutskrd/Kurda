@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { holdLink, launchLinkKeeper, linkHolding, pathOf, takeHeldLink } from './heldLink';
+import { holdLink, launchLink, launchLinkKeeper, linkHolding, pathOf, takeHeldLink } from './heldLink';
 
 const PREFIXES = ['exp://127.0.0.1:8081/--/', 'hevalo://', 'https://hevalo.app'];
 
@@ -62,5 +62,27 @@ describe('the link that started the app', () => {
     const keep = launchLinkKeeper();
     expect(keep('later')).toBe(false);
     expect(keep('launch')).toBe(false);
+  });
+
+  const start = (url: string | null) => launchLink(() => Promise.resolve(url), PREFIXES, (path) => path !== '/learn');
+
+  it('is kept when it opens a page over the tabs, so the app starts on the tabs', async () => {
+    expect(await start('hevalo://app/shop')()).toBeNull();
+    expect(takeHeldLink()).toBe('/app/shop');
+  });
+
+  it('opens with the app when it is a tab, or nothing the app knows', async () => {
+    expect(await start('hevalo://learn')()).toBe('hevalo://learn');
+    expect(await start('https://example.com/app/shop')()).toBe('https://example.com/app/shop');
+    expect(await start(null)()).toBeNull();
+    expect(takeHeldLink()).toBeNull();
+  });
+
+  it('is not opened a second time by screens that start over', async () => {
+    const again = start('hevalo://app/shop');
+    await again();
+    takeHeldLink();
+    expect(await again()).toBeNull();
+    expect(takeHeldLink()).toBeNull();
   });
 });
