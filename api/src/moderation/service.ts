@@ -3,7 +3,7 @@ import { AppError } from '../plugins/errors.js';
 import { minorSql } from '../users/age.js';
 import { filterText, seriousCategory, type FilterResult } from './filter.js';
 import { ReportsService } from './reports-service.js';
-import { CHAT_FLAG_CONTENT, CONTACT_MODEL, GAME_FLAG_CONTENT, WORDLIST_MODEL } from './sources.js';
+import { CHAT_FLAG_CONTENT, CONTACT_MODEL, GAME_FLAG_CONTENT, ROJ_FLAG_CONTENT, ROJ_MEMORY_FLAG_CONTENT, WORDLIST_MODEL } from './sources.js';
 import type { ContactDetail } from '@kurda/shared';
 
 export type MessageType = 'dm' | 'group';
@@ -27,9 +27,18 @@ export interface FlaggedMessage {
   words: readonly string[];
 }
 
-/** A private message held back for contact details where someone under 18 takes part: what the flag on it keeps. */
+/** What each kind of held text is flagged as. */
+const HELD_CONTENT: Readonly<Record<HeldContact['targetType'], string>> = {
+  dm_message: CHAT_FLAG_CONTENT.dm_message,
+  group_message: CHAT_FLAG_CONTENT.group_message,
+  game_text: GAME_FLAG_CONTENT,
+  roj: ROJ_FLAG_CONTENT,
+  roj_memory: ROJ_MEMORY_FLAG_CONTENT,
+};
+
+/** A private message, or what someone wrote for friends or a game, held back for contact details where someone under 18 takes part: what the flag on it keeps. */
 export interface HeldContact {
-  targetType: 'dm_message' | 'group_message' | 'game_text';
+  targetType: 'dm_message' | 'group_message' | 'game_text' | 'roj' | 'roj_memory';
   /** what it carried (shared `contactDetails`), never the words themselves */
   kinds: readonly ContactDetail[];
   /** someone not known to be an adult would have read it */
@@ -135,7 +144,7 @@ export class ModerationService {
         WHERE NOT EXISTS (SELECT 1 FROM moderation_flags f
                            WHERE f.author_id = $2 AND f.model_version = $3 AND f.status = 'pending' AND f.created_at > now() - interval '1 day')`,
       [
-        held.targetType === 'game_text' ? GAME_FLAG_CONTENT : CHAT_FLAG_CONTENT[held.targetType],
+        HELD_CONTENT[held.targetType],
         userId,
         CONTACT_MODEL,
         [...held.kinds],

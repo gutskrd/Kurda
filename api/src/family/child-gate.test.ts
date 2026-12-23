@@ -22,6 +22,7 @@ const NEVER_FOR_A_CHILD: Array<[RegExp, string]> = [
   [/^\/library\b/, 'posts and comments'],
   [/^\/images\b/, 'picture posts'],
   [/^\/posts\b/, 'reactions on posts'],
+  [/^\/roj\b/, 'friends’ days'],
   [/^\/feed\b/, 'the wall'],
   [/^\/activity\b/, 'the activity feed'],
   [/^\/letters\b/, 'letters and pen pals'],

@@ -16,6 +16,8 @@ import { assertUnrestricted } from '../moderation/restrictions.js';
 import { assertParentalAllowed, switchedOffSql } from '../parental/supervision.js';
 import { giftCards } from '../gifts/cards.js';
 import { claimThanks, thanksRefs } from '../gifts/thanks.js';
+import { canAnswerRoj, closedRoj, rojRefs } from '../roj/replies.js';
+import { rojGone } from '../roj/access.js';
 import { inTransaction } from '../moderation/tx.js';
 import { gameRef, previewText, type KindColumns } from './kinds.js';
 import { canonicalPair } from '../friends/pair.js';
@@ -108,9 +110,16 @@ export class ChatService {
 
   /**
    * A text message, or with `thanksFor` (a gift batch the sender was given in this chat) a one-tap thanks for it, which
-   * is stored with a fixed text rather than the client's and marks the gift thanked (gifts/thanks.ts).
+   * is stored with a fixed text rather than the client's and marks the gift thanked (gifts/thanks.ts). With `rojId` it
+   * answers a Roj of `to`'s that the sender may open (roj/replies.ts).
    */
-  async send(from: string, to: string, rawBody: string, publicUrl: PublicUrl = () => null, thanksFor?: string): Promise<DmMessage> {
+  async send(
+    from: string,
+    to: string,
+    rawBody: string,
+    publicUrl: PublicUrl = () => null,
+    { thanksFor, rojId }: { thanksFor?: string; rojId?: string } = {},
+  ): Promise<DmMessage> {
     if (from === to) throw new AppError('SELF_DM', 400, 'you cannot message yourself');
     const kind = thanksFor ? 'thanks' : 'text';
     const trimmed = thanksFor ? THANKS_FALLBACK_BODY : stripControlChars(rawBody).trim();
@@ -127,6 +136,7 @@ export class ChatService {
     const status = await this.friends.statusBetween(from, to);
     // silent block: pretend it sent, but drop it (never reveal the block)
     if (status === 'blocked') {
+      if (rojId && !(await canAnswerRoj(this.pool, { rojId, authorId: to, senderId: from, blocked: true }))) throw rojGone();
       return {
         id: randomUUID(),
         senderId: from,
@@ -140,12 +150,14 @@ export class ChatService {
         gift: null,
         game: null,
         thanks: null,
+        roj: rojId ? closedRoj(rojId) : null,
         reactions: [],
       };
     }
     if (status !== 'friends') {
       throw new AppError('NOT_FRIENDS', 403, 'you can only message friends');
     }
+    if (rojId && !(await canAnswerRoj(this.pool, { rojId, authorId: to, senderId: from }))) throw rojGone();
     if (!thanksFor) {
       await refuseContactDetails(this.pool, this.moderation, { writerId: from, text: trimmed, targetType: 'dm_message', readersSql: '$2', params: [to] }, this.log);
     }
@@ -168,13 +180,13 @@ export class ChatService {
       }>(
         // a suspended or banned person cannot be written to: nothing is stored, and the sender is told it isn't available
         `WITH ins AS (
-           INSERT INTO dm_messages (user_lo, user_hi, sender_id, body, kind, gift_batch_id)
-           SELECT $1, $2, $3, $4, $6::text, $7::uuid WHERE EXISTS (SELECT 1 FROM users t WHERE t.id = $5 AND ${availableSql('t')})
+           INSERT INTO dm_messages (user_lo, user_hi, sender_id, body, kind, gift_batch_id, roj_id)
+           SELECT $1, $2, $3, $4, $6::text, $7::uuid, $8::uuid WHERE EXISTS (SELECT 1 FROM users t WHERE t.id = $5 AND ${availableSql('t')})
            RETURNING id, created_at, sender_id
          )
          SELECT ins.id, ins.created_at, u.username, u.profile_photo_key, u.selected_avatar_key, ${switchedOffSql('$5::uuid', 'chat')} AS to_muted
            FROM ins JOIN users u ON u.id = ins.sender_id`,
-        [lo, hi, from, body, to, kind, thanksFor ?? null],
+        [lo, hi, from, body, to, kind, thanksFor ?? null, rojId ?? null],
       );
     let thanks: ChatThanksRef | null = null;
     const row = thanksFor
@@ -205,15 +217,18 @@ export class ChatService {
       gift: null,
       game: null,
       thanks,
+      roj: null,
       reactions: [],
     };
+    // each side's card is what they may open themselves
+    const cardFor = async (reader: string) => (rojId ? ((await rojRefs(this.pool, reader, [rojId], publicUrl)).get(rojId) ?? null) : null);
     await this.liveTo(to, row.rows[0]!.to_muted, {
       type: 'dm',
       from,
       fromUsername: row.rows[0]!.username,
-      message,
+      message: { ...message, roj: await cardFor(to) },
     });
-    return message;
+    return { ...message, roj: await cardFor(from) };
   }
 
   /**
@@ -324,6 +339,7 @@ export class ChatService {
         delivered_at: Date | null;
         read_at: Date | null;
         deleted_at: Date | null;
+        roj_id: string | null;
       }
     >(
       `WITH flags AS (
@@ -340,7 +356,7 @@ export class ChatService {
          LEFT JOIN LATERAL (
            SELECT m.id, m.sender_id, u.username, u.profile_photo_key, u.selected_avatar_key,
                   m.body, m.created_at, m.delivered_at, m.read_at, m.deleted_at,
-                  m.kind, m.gift_batch_id, m.game, m.game_lobby_id
+                  m.kind, m.gift_batch_id, m.game, m.game_lobby_id, m.roj_id
              FROM dm_messages m JOIN users u ON u.id = m.sender_id
             WHERE m.user_lo = $1 AND m.user_hi = $2 ${before ? 'AND m.created_at < $6::timestamptz' : ''}
             ORDER BY m.created_at DESC LIMIT $3
@@ -355,8 +371,9 @@ export class ChatService {
     }
     const page = result.rows.filter((r): r is typeof r & KindColumns & { id: string } => r.id !== null);
     const live = page.filter((r) => !r.deleted_at);
-    // the gifts on this page, as this reader sees them (theirs to open, or not), the gifts its thanks answer, and its chips
-    const [cards, thanked, reactions] = await Promise.all([
+    // the gifts on this page, as this reader sees them (theirs to open, or not), the gifts its thanks answer, the Roj its
+    // messages do, and its chips
+    const [cards, thanked, rojs, reactions] = await Promise.all([
       giftCards(
         this.pool,
         live.flatMap((r) => (r.kind === 'gift' && r.gift_batch_id ? [r.gift_batch_id] : [])),
@@ -364,6 +381,7 @@ export class ChatService {
         publicUrl,
       ),
       thanksRefs(this.pool, live.flatMap((r) => (r.kind === 'thanks' && r.gift_batch_id ? [r.gift_batch_id] : []))),
+      rojRefs(this.pool, user, live.flatMap((r) => (r.roj_id ? [r.roj_id] : [])), publicUrl),
       reactionsFor(this.pool, 'dm_message_reactions', live.map((r) => r.id), user),
     ]);
     return page
@@ -379,13 +397,14 @@ export class ChatService {
           kind: r.kind,
         };
         // an unsent message keeps its place in the thread, and nothing of what it said
-        if (r.deleted_at) return { ...base, body: '', gift: null, game: null, thanks: null, reactions: [], unsent: true, deleted: true };
+        if (r.deleted_at) return { ...base, body: '', gift: null, game: null, thanks: null, roj: null, reactions: [], unsent: true, deleted: true };
         return {
           ...base,
           body: r.body,
           gift: r.kind === 'gift' && r.gift_batch_id ? cards.get(r.gift_batch_id) ?? null : null,
           game: gameRef(r),
           thanks: r.kind === 'thanks' && r.gift_batch_id ? thanked.get(r.gift_batch_id) ?? null : null,
+          roj: r.roj_id ? rojs.get(r.roj_id) ?? null : null,
           reactions: reactions.get(r.id) ?? [],
         };
       })

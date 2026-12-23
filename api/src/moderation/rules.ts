@@ -64,6 +64,7 @@ const TARGET_LABEL: Readonly<Record<ReportTargetType, string>> = {
   image_comment: 'Image comment',
   game_player: 'Game player',
   letter: 'Letter',
+  roj: 'Roj',
 };
 
 export function targetTypeLabel(type: ReportTargetType): string {

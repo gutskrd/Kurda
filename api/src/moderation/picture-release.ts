@@ -1,6 +1,6 @@
 import type { PictureReviewTarget, PictureSurface } from '@kurda/shared';
 import type { MediaStorage } from '../media/storage.js';
-import { drawingWaitsSql, pictureStateSql } from '../media/postMedia.js';
+import { POST_PICTURE_KIND, drawingWaitsSql, pictureStateSql } from '../media/postMedia.js';
 import { surfaceOfKind } from './image-scan.js';
 import { pictureReviewNotice } from './notices.js';
 import { evidenceObjectKey } from './pseudonym.js';
@@ -10,8 +10,8 @@ import type { Executor } from './tx.js';
 /**
  * The one way a picture becomes public after a person (or a second automatic look) cleared it, and the storage steps
  * around holding and releasing pictures. In the decision's transaction `releasePicture` clears it and publishes what
- * waited for it (a post held for it as one of its pictures or as its drawing, a waiting profile or group photo swapped
- * in, a held letter delivered); after the commit `runPicturePublishing` copies its bytes from private storage to the
+ * waited for it (a post held for it as one of its pictures or as its drawing, a Roj, a waiting profile or group photo
+ * swapped in, a held letter delivered); after the commit `runPicturePublishing` copies its bytes from private storage to the
  * public bucket, and the five-minute sweep retries what failed. A picture hidden by reports is moved the other way by
  * `runHoldMoves`.
  */
@@ -32,7 +32,8 @@ export interface ReleaseOptions {
 
 /**
  * Clear a picture and publish what used it, in the caller's transaction. Idempotent: a picture already clear with
- * nothing waiting changes nothing but the notice.
+ * nothing waiting changes nothing but the notice. One whose post or Roj is gone meanwhile is cleared and never published:
+ * its owner took it down, so it goes to the orphan sweep and they are told nothing.
  */
 export async function releasePicture(db: Executor, key: string, opts: ReleaseOptions = {}): Promise<ReleasedPicture | null> {
   const keys = [...new Set([key, ...(opts.copies ?? [])])];
@@ -53,6 +54,17 @@ export async function releasePicture(db: Executor, key: string, opts: ReleaseOpt
        FROM unnest($1::text[], $2::text[]) AS t(key, target)
       WHERE m.key = t.key`,
     [keys, keys.map(evidenceObjectKey)],
+  );
+
+  // a post's upload that was used, which nothing uses any more
+  const gone = await db.query<{ key: string }>(
+    `UPDATE media_uploads m SET publish_state = NULL, confirmed_at = NULL
+      WHERE m.key = ANY($1::text[]) AND m.kind = $2 AND m.confirmed_at IS NOT NULL
+        AND NOT EXISTS (SELECT 1 FROM image_posts i WHERE i.image_media_id = m.key)
+        AND NOT EXISTS (SELECT 1 FROM library_post_media pm WHERE pm.media_key = m.key)
+        AND NOT EXISTS (SELECT 1 FROM roj_items r WHERE r.picture_key = m.key OR r.face_key = m.key)
+      RETURNING m.key`,
+    [keys, POST_PICTURE_KIND],
   );
 
   let target: PictureReviewTarget | null = null;
@@ -76,13 +88,23 @@ export async function releasePicture(db: Executor, key: string, opts: ReleaseOpt
     [keys],
   );
   target ??= at('library_post', written.rows[0]?.id);
+  // a Rûbirû waits for both of its pictures
+  const rojs = await db.query<{ id: string }>(
+    `UPDATE roj_items r SET status = 'published', updated_at = now()
+      WHERE r.status = 'held' AND (r.picture_key = ANY($1::text[]) OR r.face_key = ANY($1::text[]))
+        AND NOT EXISTS (SELECT 1 FROM media_uploads m WHERE m.key IN (r.picture_key, r.face_key) AND ${pictureStateSql('m')} = 'held')
+      RETURNING r.id`,
+    [keys],
+  );
+  target ??= at('roj', rojs.rows[0]?.id);
   if (!target) {
     // still the post it belongs to, when it waits on another picture or is live already
-    const post = await db.query<{ id: string; type: 'image_post' | 'library_post' }>(
+    const post = await db.query<{ id: string; type: 'image_post' | 'library_post' | 'roj' }>(
       `SELECT id, 'image_post' AS type FROM image_posts WHERE image_media_id = $1 AND status <> 'removed'
        UNION ALL SELECT pm.post_id, 'library_post' FROM library_post_media pm JOIN library_posts p ON p.id = pm.post_id
                   WHERE pm.media_key = $1 AND p.status <> 'removed'
        UNION ALL SELECT id, 'library_post' FROM library_posts WHERE drawing_key = $1 AND status <> 'removed'
+       UNION ALL SELECT id, 'roj' FROM roj_items WHERE (picture_key = $1 OR face_key = $1) AND status <> 'removed'
        LIMIT 1`,
       [key],
     );
@@ -128,7 +150,7 @@ export async function releasePicture(db: Executor, key: string, opts: ReleaseOpt
   if (surfaceOfKind(own.kind) === 'profile_photo') target = null;
 
   const released: ReleasedPicture = { ownerId: own.uploader_id, surface: surfaceOfKind(own.kind), target };
-  if (opts.notify && released.ownerId) {
+  if (opts.notify && released.ownerId && !gone.rows.some((g) => g.key === key)) {
     const asked = opts.notify === 'asked';
     // an asked-about refusal was never on anything: approved, it may be shared again
     await deliverNotice(db, released.ownerId, pictureReviewNotice('approved', released.surface, asked ? null : released.target, asked));
@@ -237,18 +259,30 @@ export async function runHoldMoves(
 
 /** What a picture's owner opens to see it while nobody else can: a short-lived private link, or its public address once clear. */
 export async function ownerPictureUrl(db: Executor, storage: MediaStorage | null | undefined, key: string, ttlSeconds = 600): Promise<string | null> {
-  if (!storage) return null;
-  const r = await db.query<{ scan_status: string; private_key: string | null; quarantine_key: string | null }>(
-    `SELECT scan_status, private_key, quarantine_key FROM media_uploads WHERE key = $1`,
-    [key],
+  return (await ownerPictureUrls(db, storage, [key], ttlSeconds)).get(key) ?? null;
+}
+
+/** The same for several pictures, in one read; a key with no upload or no copy left is absent. */
+export async function ownerPictureUrls(
+  db: Executor,
+  storage: MediaStorage | null | undefined,
+  keys: readonly string[],
+  ttlSeconds = 600,
+): Promise<Map<string, string>> {
+  if (!storage || keys.length === 0) return new Map();
+  const r = await db.query<{ key: string; scan_status: string; private_key: string | null; quarantine_key: string | null }>(
+    `SELECT key, scan_status, private_key, quarantine_key FROM media_uploads WHERE key = ANY($1::text[])`,
+    [keys],
   );
-  const row = r.rows[0];
-  if (!row) return null;
-  if (row.scan_status === 'cleared' && !row.quarantine_key) return storage.publicUrl(key);
-  const target = row.private_key ?? row.quarantine_key;
-  if (target) return storage.createEvidenceDownloadUrl(target, ttlSeconds).catch(() => null);
-  // still on the public bucket, on its way to private storage
-  return storage.createDownloadUrl(key, ttlSeconds).catch(() => null);
+  const link = async (row: (typeof r.rows)[number]): Promise<string | null> => {
+    if (row.scan_status === 'cleared' && !row.quarantine_key) return storage.publicUrl(row.key);
+    const target = row.private_key ?? row.quarantine_key;
+    if (target) return storage.createEvidenceDownloadUrl(target, ttlSeconds).catch(() => null);
+    // still on the public bucket, on its way to private storage
+    return storage.createDownloadUrl(row.key, ttlSeconds).catch(() => null);
+  };
+  const urls = await Promise.all(r.rows.map(async (row) => [row.key, await link(row)] as const));
+  return new Map(urls.filter((u): u is [string, string] => u[1] !== null));
 }
 
 /** A picture's bytes as a moderator's console fetches them. */

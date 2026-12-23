@@ -1,0 +1,21 @@
+import type pg from 'pg';
+import { z } from 'zod';
+import type { MediaStorage } from '../media/storage.js';
+import { deleteEndedRoj } from '../roj/cleanup.js';
+import { defineJob, type JobDefinition } from './registry.js';
+
+/** Every six hours, Roj whose thirty days are over go with their pictures, unless a memory or an open report keeps them (roj/cleanup.ts). */
+
+export const ROJ_CLEANUP_JOB_NAME = 'roj-cleanup';
+export const ROJ_CLEANUP_INTERVAL_MS = 6 * 3_600_000;
+
+export function makeRojCleanupJob(pool: pg.Pool, storage: MediaStorage | null): JobDefinition<Record<string, never>> {
+  return defineJob({
+    name: ROJ_CLEANUP_JOB_NAME,
+    schema: z.object({}),
+    handler: async (_payload, ctx) => {
+      const deleted = await deleteEndedRoj(pool, storage, { log: ctx.log });
+      ctx.log.info({ deleted }, 'ended Roj deleted');
+    },
+  });
+}

@@ -13,6 +13,7 @@ import { standaloneStoryGames } from '../story-games/standalone.js';
 import type { MultiplayerService } from '../mp/service.js';
 import { standaloneMultiplayer } from '../mp/standalone.js';
 import { eraseRanks, exportRanks } from '../ranks/gdpr.js';
+import { eraseRoj, exportRoj } from '../roj/gdpr.js';
 import { exportPosts } from './posts-export.js';
 import { exportProgress } from './progress-export.js';
 import { exportMessages } from './messages-export.js';
@@ -378,8 +379,10 @@ export class GdprService {
         this.deps.log?.warn({ err, key }, 'could not delete a closed account’s file; the orphan sweep will');
       }
     }
-    // the rows of every file that went, in one statement rather than one each
     if (deleted.length === 0) return;
+    // pictures were public for up to a year on the CDN; asked to forget them, it no longer serves its copies
+    await this.deps.storage.purgePublic(deleted).catch(() => false);
+    // the rows of every file that went, in one statement rather than one each
     await this.pool.query(`DELETE FROM media_uploads WHERE key = ANY($1::text[])`, [deleted]).catch((err: unknown) => {
       this.deps.log?.warn({ err, keys: deleted.length }, 'could not delete a closed account’s file rows; the orphan sweep will');
     });
@@ -656,6 +659,8 @@ export class GdprService {
       gardenVisitsMade: gardenVisitsMade.rows,
       learningTogether: await exportTogether(this.pool, userId),
       posts,
+      // what they shared of their days with who opened it, their memories, and whose they opened (roj/gdpr.ts)
+      roj: await exportRoj(this.pool, userId, publicUrl),
       sessions: sessions.rows,
       signInDevices: devices.rows,
       networksSeen: networks.rows,
@@ -877,6 +882,8 @@ export async function eraseAccountData(executor: Pick<pg.Pool, 'query'>, userId:
      UNION SELECT pending_profile_photo_key FROM users WHERE id = $1 AND pending_profile_photo_key IS NOT NULL
      UNION SELECT pending_photo_key FROM groups WHERE pending_photo_set_by = $1 AND pending_photo_key IS NOT NULL
      UNION SELECT image_media_id FROM image_posts WHERE author_id = $1
+     UNION SELECT picture_key FROM roj_items WHERE author_id = $1 AND picture_key IS NOT NULL
+     UNION SELECT face_key FROM roj_items WHERE author_id = $1 AND face_key IS NOT NULL
      UNION SELECT audio_media_id FROM library_posts WHERE author_id = $1 AND audio_media_id IS NOT NULL
      UNION SELECT audio_media_id FROM library_comments WHERE author_id = $1 AND audio_media_id IS NOT NULL`,
     [userId],
@@ -912,6 +919,9 @@ export async function eraseAccountData(executor: Pick<pg.Pool, 'query'>, userId:
   await q(`DELETE FROM post_engagements WHERE user_id = $1`);
   // Their votes in others' polls go too, so the counts no longer hold them.
   await q(`DELETE FROM post_poll_votes WHERE user_id = $1`);
+
+  // what they shared of their days, their memories, and that they opened others' (roj/gdpr.ts)
+  await eraseRoj(executor, userId);
 
   // their comments elsewhere: emptied and uncounted, as a deleted comment is
   await q(
@@ -1094,6 +1104,7 @@ export async function eraseAccountData(executor: Pick<pg.Pool, 'query'>, userId:
         AND NOT EXISTS (SELECT 1 FROM image_posts i WHERE i.image_media_id = k.key)
         AND NOT EXISTS (SELECT 1 FROM library_posts l WHERE l.audio_media_id = k.key)
         AND NOT EXISTS (SELECT 1 FROM library_post_media pm WHERE pm.media_key = k.key)
+        AND NOT EXISTS (SELECT 1 FROM roj_items r WHERE r.picture_key = k.key OR r.face_key = k.key)
         AND NOT EXISTS (SELECT 1 FROM library_comments c WHERE c.audio_media_id = k.key)`,
     // Once each: an old picture post's upload is both its picture and their upload, and a duplicate key would fail the
     // marking.

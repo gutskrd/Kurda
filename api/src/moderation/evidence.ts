@@ -1,4 +1,16 @@
-import { MULTI_GAMES, isMultiGame, type EvidenceMessage, type EvidenceSnapshot, type LetterDecor, type ReportTargetType, type ReportableGame } from '@kurda/shared';
+import {
+  MULTI_GAMES,
+  isMultiGame,
+  rojWords,
+  type EvidenceMessage,
+  type EvidenceSnapshot,
+  type LetterDecor,
+  type ReportTargetType,
+  type ReportableGame,
+  type RojLayers,
+} from '@kurda/shared';
+import { openToSql } from '../roj/access.js';
+import { pictureKeys } from '../roj/pictures.js';
 import { writtenForSql } from '../users/age.js';
 import type { Executor } from './tx.js';
 
@@ -11,7 +23,7 @@ import type { Executor } from './tx.js';
  *
  * Resolvers also decide whether the reporter may report it: only what they can see. A chat only from inside it, a group
  * only by a member (groups are private), a post or comment only as a reader would find it (published, not removed, not
- * a minor's friends-only writing, users/age.ts `writtenForSql`), a game player only by someone in that game, and never
+ * a minor's friends-only writing, users/age.ts `writtenForSql`), a Roj only by a friend it was shared with, a game player only by someone in that game, and never
  * oneself. Anything else is "not found", so an id cannot reveal a draft's title or a private group's name via the
  * receipt or "My reports".
  *
@@ -255,6 +267,50 @@ const resolveImagePost: Resolver = async (db, targetId, ctx) => {
       status: p.status,
       mediaKeys: [p.image_media_id],
       extra: { category: p.category, language: p.language },
+    },
+  };
+};
+
+/**
+ * A Roj is its author's friends' alone, so only someone who may open it can report it, or who did open it: its day ending,
+ * or a block placed first, does not stop them.
+ */
+const resolveRoj: Resolver = async (db, targetId, ctx) => {
+  if (!UUID_RE.test(targetId)) return { refused: 'not_found' };
+  const r = await db.query<{
+    id: string; author_id: string; username: string | null; kind: string; picture_key: string | null; face_key: string | null;
+    ground: string | null; layers: RojLayers; status: string; created_at: Date; expires_at: Date; visible: boolean;
+  }>(
+    `SELECT r.id, r.author_id, u.username, r.kind, r.picture_key, r.face_key, r.ground, r.layers, r.status, r.created_at, r.expires_at,
+            (${openToSql('r', '$2::uuid')}
+             OR (r.status = 'published' AND EXISTS (SELECT 1 FROM roj_seen s WHERE s.roj_id = r.id AND s.viewer_id = $2::uuid))) AS visible
+       FROM roj_items r LEFT JOIN users u ON u.id = r.author_id WHERE r.id = $1`,
+    [targetId, ctx.reporterId],
+  );
+  const p = r.rows[0];
+  if (!p) return { refused: 'not_found' };
+  const self = selfRefusal(ctx, p.author_id);
+  if (self) return self;
+  if (!visibleTo(ctx, p.visible)) return { refused: 'not_found' };
+  const keys = pictureKeys(p);
+  return {
+    targetId: p.id,
+    subjectUserId: p.author_id,
+    evidence: {
+      ...base('roj', p.id, ctx.now),
+      author: p.username ? { id: p.author_id, username: p.username } : null,
+      text: rojWords(p.layers) || null,
+      createdAt: iso(p.created_at),
+      status: p.status,
+      mediaKeys: keys,
+      ...(keys.length > 0 ? { pictures: keys.map((mediaKey) => ({ mediaKey, altText: null })) } : {}),
+      extra: {
+        kind: p.kind,
+        ground: p.ground,
+        stickers: p.layers.stickers.map((s) => s.kind),
+        word: p.layers.word?.id ?? null,
+        expiresAt: p.expires_at.toISOString(),
+      },
     },
   };
 };
@@ -623,6 +679,7 @@ const RESOLVERS: Readonly<Record<ReportTargetType, Resolver>> = {
   image_comment: resolveImageComment,
   game_player: resolveGamePlayer,
   letter: resolveLetter,
+  roj: resolveRoj,
 };
 
 /** Snapshot a report's target, or say why it cannot be reported. */
