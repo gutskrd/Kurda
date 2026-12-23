@@ -34,7 +34,7 @@ for flow in "${flows[@]}"; do
   xcrun simctl io "$phone" recordVideo --codec h264 --force "$name.mp4" >/dev/null 2>&1 &
   film=$!
   echo "$(date +%T) $name, $(df -h . | awk 'NR == 2 { print $4 }') of disk and $(memory_pressure -Q 2>/dev/null | awk '/free/ { print $NF }') of memory free"
-  within 240 maestro --device "$phone" test -e PASSWORD="$LOOK_PASSWORD" "$flow" >"$name.log" 2>&1 || { failed=1; echo "failed: $name"; tail -25 "$name.log"; }
+  within 360 maestro --device "$phone" test -e PASSWORD="$LOOK_PASSWORD" "$flow" >"$name.log" 2>&1 || { failed=1; echo "failed: $name"; tail -25 "$name.log"; }
   xcrun simctl io "$phone" screenshot "$name-end.png" >/dev/null 2>&1
   kill -INT "$film"
   { sleep 20; kill -KILL "$film"; } 2>/dev/null & clock=$!

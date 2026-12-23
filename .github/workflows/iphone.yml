@@ -23,15 +23,10 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - mac: macos-26
-            xcode: '26.6'
-          - mac: macos-15
-            xcode: '26.3'
+        mac: [macos-26, macos-26-intel]
     runs-on: ${{ matrix.mac }}
-    timeout-minutes: 120
+    timeout-minutes: 180
     env:
-      DEVELOPER_DIR: /Applications/Xcode_${{ matrix.xcode }}.app
       EXPO_PUBLIC_API_URL: http://localhost:3000
       LOOK_APP: ${{ github.workspace }}/.look/Hevalo.app
       LOOK_OUT: ${{ github.workspace }}/.look/out
@@ -51,7 +46,7 @@ jobs:
         id: app
         with:
           path: .look/Hevalo.app
-          key: iphone-app-${{ runner.os }}-${{ hashFiles('package-lock.json', 'mobile/package.json', 'mobile/app.json', 'mobile/app.config.ts', 'mobile/modules/**', 'mobile/plugins/**', 'mobile/targets/**', 'mobile/look/build.sh') }}
+          key: iphone-app-${{ runner.arch }}-${{ hashFiles('package-lock.json', 'mobile/package.json', 'mobile/app.json', 'mobile/app.config.ts', 'mobile/modules/**', 'mobile/plugins/**', 'mobile/targets/**', 'mobile/look/build.sh') }}
       - run: mobile/look/build.sh
       - if: steps.app.outputs.cache-hit != 'true'
         uses: actions/cache/save@v6
@@ -63,7 +58,7 @@ jobs:
       - name: Practice server
         run: |
           mobile/look/server.sh > "$RUNNER_TEMP/look-server.log" 2>&1 || { cat "$RUNNER_TEMP/look-server.log"; tail -50 "$RUNNER_TEMP/look-db-server.log"; exit 1; }
-        timeout-minutes: 12
+        timeout-minutes: 20
       - name: Tap-and-swipe tool
         run: |
           curl -fsSL https://github.com/mobile-dev-inc/maestro/releases/download/cli-2.14.0/maestro.zip -o "$RUNNER_TEMP/maestro.zip"
@@ -71,7 +66,7 @@ jobs:
           echo "$HOME/maestro/bin" >> "$GITHUB_PATH"
       # Its own limit, so a walk that hangs still leaves its pictures.
       - run: mobile/look/walk.sh
-        timeout-minutes: 45
+        timeout-minutes: 70
       - if: always()
         run: cp "$RUNNER_TEMP"/look-*.log .look/out/ || true
       - if: always()
