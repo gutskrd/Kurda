@@ -25,6 +25,13 @@
   color: var(--ink);
   text-align: center;
 }
+/* Inside a result's own card it stands on that card, never as a second box. */
+.wordle-result > .dr-played,
+.race-result > .dr-played {
+  padding: 0;
+  border: 0;
+  background: none;
+}
 .dr-played-mark {
   width: 72px;
   height: 48px;

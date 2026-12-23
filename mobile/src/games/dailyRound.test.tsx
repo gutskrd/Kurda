@@ -122,7 +122,7 @@ describe('a game played alone', () => {
   it('says when the next round comes in the place of the start once it is played', async () => {
     serve({ ...memory, 'GET /me/daily-plays': plays('memory-thief') });
     renderWithProviders(<MemoryThiefScreen onExit={none} />);
-    expect((await screen.findByText(PLAYED)).textContent).toContain('5h 0m');
+    expect((await screen.findByText(PLAYED)).textContent).toContain('5h\u00a00m');
     expect(screen.queryByRole('button', { name: 'Start' })).toBeNull();
     expect(screen.getByRole('link', { name: PLUS })).toBeTruthy();
     // Nobody hosts this game, so there is no friend's game to join.
