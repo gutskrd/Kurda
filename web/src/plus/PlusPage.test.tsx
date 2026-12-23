@@ -22,6 +22,7 @@ describe('the Hevalo+ page', () => {
     const perks = screen.getAllByRole('listitem').map((li) => li.textContent);
     expect(perks).toEqual([
       'Take 5 units with you on your phone, for the flight and the village',
+      'Every game as often as you like, alone or as the host. Your friends join free.',
       'Host quiz nights for up to 50 players. Everyone joins free.',
       'Every month: a seasonal look to keep, 3 bouquets to send and 1,000 Zêr (worth €10.00) for looks and gifts',
       'Stand out as a member: a crown, a royal frame, a gold tag and a golden pigeon, worn while you’re with us',
@@ -29,8 +30,8 @@ describe('the Hevalo+ page', () => {
       'A busy week won’t break your streak: two freezes and a free restore each month',
       'One plan for up to 6 of you, wherever they live: about €2.50 each a month',
     ]);
-    // games stay free for everyone, so they are never a reason to pay
-    expect(document.body.textContent).not.toMatch(/no ads|ad-free|unlimited games|as often as you like/i);
+    // Hevalo has no ads for anyone, so their absence is never a reason to pay
+    expect(document.body.textContent).not.toMatch(/no ads|ad-free/i);
   });
 
   it('puts the reason that opened the page first', () => {
@@ -155,6 +156,7 @@ describe('the Hevalo+ page', () => {
     // what brought them here leads; offline and the family plan are the phone’s, so they stay words here
     expect(links).toEqual([
       ['Host a quiz night for up to 50 players', '/app/games/quiz'],
+      ['Play and host every game as often as you like', '/app/games'],
       ['This month’s members’ box is waiting in the shop', '/app/shop'],
       ['Wear your crown, royal frame and gold tag', '/app/profile/edit'],
     ]);

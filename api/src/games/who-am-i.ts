@@ -72,6 +72,7 @@ import {
 import { requireAuth } from '../plugins/auth.js';
 import { AppError } from '../plugins/errors.js';
 import { markTableSeen, tableSeen } from '../mp/table-seen.js';
+import { dailyPlayFor } from '../plus/daily-play.js';
 import { unitFor } from './draw.js';
 import type { TrustedSources } from './sources.js';
 
@@ -344,8 +345,12 @@ export function registerWhoAmICouchRoutes(server: FastifyInstance, sources: Trus
       const host = [req.user!.id];
       const [pool, seen] = await Promise.all([whoAmIPool(sources, b.dialect), tableSeen(app.db, host, WHO_AM_I)]);
       const seats = Array.from({ length: b.players }, (_, seat) => seat);
-      const dealt = tableDifficulties(pool).includes(b.difficulty) ? dealTable(pool, b.difficulty, seats, randomUUID(), seen) : null;
-      if (!dealt) throw new AppError('GAME_UNAVAILABLE', 409, 'there are not enough approved identities at this difficulty yet');
+      // a deal is a game at the table, and the day's round of Ez kî me? for the one who deals it
+      const dealt = await dailyPlayFor(server).aroundTable(req.user!.id, WHO_AM_I, async () => {
+        const table = tableDifficulties(pool).includes(b.difficulty) ? dealTable(pool, b.difficulty, seats, randomUUID(), seen) : null;
+        if (!table) throw new AppError('GAME_UNAVAILABLE', 409, 'there are not enough approved identities at this difficulty yet');
+        return table;
+      });
       await markTableSeen(app.db, host, WHO_AM_I, dealt.map((d) => d.deal.identity.id));
       // the cards of a game about to be played: never kept by anything between here and the phone
       void reply.header('cache-control', 'no-store');

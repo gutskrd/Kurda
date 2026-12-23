@@ -13,6 +13,7 @@ import { playLessonSound } from '../lib/sounds';
 import { GameArt } from '../games/GameArt';
 import { useGrowsInto } from '../lib/viewTransition';
 import { GameHead, stageTone } from '../games/GameHead';
+import { RoundNote, RoundPlayed, useDailyRound } from '../games/dailyRound';
 import { beatsBest, dialectDirection, insertAtSelection, nextGoal, specialKeys } from '@kurda/shared';
 import { MissedRhymes, type RhymeHint, type WordMeanings } from '../components/WordAnswer';
 import { courseDialect } from '../stories/prefs';
@@ -109,6 +110,8 @@ export function Rhyme(): React.JSX.Element {
   const [endedEarly, setEndedEarly] = useState(false);
   // Nothing is asked and no clock runs until Start.
   const [started, setStarted] = useState(false);
+  const round = useDailyRound('rhyme', { over: game?.status === 'ended' });
+  const { refused } = round;
 
   const start = useCallback(async () => {
     // The round is in this variety now, whatever is heard about the others meanwhile.
@@ -126,10 +129,13 @@ export function Rhyme(): React.JSX.Element {
       setGame(res.data);
     } else if (res.error.code === 'EMPTY_LEXICON') {
       setEmptyLexicon(true);
+    } else if (refused(res.error)) {
+      // Back to the start, which says when the next round comes.
+      setStarted(false);
     } else {
       setLoadError(res.error);
     }
-  }, [client, dialect]);
+  }, [client, dialect, refused]);
 
   /** The other variety: back to the start, nothing running. */
   const choose = (d: Dialect): void => {
@@ -235,11 +241,17 @@ export function Rhyme(): React.JSX.Element {
             {/* A variety without rounds says so where Start would be. */}
             <p className="gs-hero-line">{isOffered(dialect) ? t('games.rhyme.body') : t('games.rhyme.notOffered', { dialect: dialectName(t, dialect) })}</p>
           </div>
-          {isOffered(dialect) && (
-            <Button size="lg" className="gs-go" onClick={() => void start()}>
-              {t('games.solo.start')}
-            </Button>
-          )}
+          {isOffered(dialect) &&
+            (round.spent ? (
+              <RoundPlayed round={round} />
+            ) : (
+              <>
+                <Button size="lg" className="gs-go" onClick={() => void start()}>
+                  {t('games.solo.start')}
+                </Button>
+                <RoundNote round={round} />
+              </>
+            ))}
         </div>
       ) : emptyLexicon ? (
         <div className="wordle-msg">{t('games.emptyPool')}</div>
@@ -305,7 +317,7 @@ export function Rhyme(): React.JSX.Element {
               )}
               {/* A solo round earns no XP, said once. */}
               <p className="gs-alone">{t('games.noXpAlone')}</p>
-              <Button onClick={() => void start()}>{t('games.playAgain')}</Button>
+              {round.spent ? <RoundPlayed round={round} /> : <Button onClick={() => void start()}>{t('games.playAgain')}</Button>}
             </div>
           )}
 

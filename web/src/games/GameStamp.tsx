@@ -24,6 +24,7 @@ export function GameStamp({
   after = 0,
   again = 0,
   coverRef,
+  children,
 }: {
   game: GameEmblem;
   name: string;
@@ -38,6 +39,8 @@ export function GameStamp({
   again?: number;
   /** the cover's own box, for whoever carries it to the game's page (lib/viewTransition.tsx) */
   coverRef?: React.Ref<HTMLSpanElement>;
+  /** what is printed over the stamp, in its own paper and ink */
+  children?: React.ReactNode;
 }): React.JSX.Element {
   const { height, pad, art } = stampSize(width, large);
   const hue = gameEmblemHue(game);
@@ -81,6 +84,7 @@ export function GameStamp({
           ) : null}
         </div>
       </div>
+      {children}
     </div>
   );
 }

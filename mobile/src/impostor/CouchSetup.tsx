@@ -25,6 +25,7 @@ import {
 } from '@kurda/shared';
 import { MIN_TOUCH_TARGET } from '../a11y/a11y';
 import { DealRefused, type DealRefusal } from '../games/DealRefused';
+import { RoundNote, RoundPlayed, type DailyRound } from '../games/dailyRound';
 import { dialectNameKey } from '../i18n/dialectName';
 import { useI18n } from '../i18n/I18nContext';
 import type { TranslationKey } from '../i18n/translations';
@@ -42,7 +43,7 @@ import { Text } from '../theme/Text';
 import { useTheme } from '../theme/ThemeProvider';
 import { radii, spacing, typography } from '../theme/tokens';
 import { CategoryArt, WayArt } from './art';
-import { readKept } from './couchEvening';
+import { leftFits, readKept, type CardsLeft } from './couchEvening';
 import { couchStyles } from './couchStyles';
 import { kurdishStyle } from './ImpostorBoard';
 import type { CouchAsk } from './ImpostorStart';
@@ -63,12 +64,18 @@ export function CouchSetup({
   offers,
   busy,
   failed,
+  daily,
+  left,
   ask,
   onStart,
 }: {
   offers: readonly CouchOffer[];
   busy: boolean;
   failed: DealRefusal | null;
+  /** The day's round of the game. */
+  daily: DailyRound;
+  /** Cards of an evening under way, which the setup opens on and a start goes on with. */
+  left: CardsLeft | null;
   /** A way to play or category chosen on the start; it wins over what this phone remembers. */
   ask?: CouchAsk;
   onStart: (names: string[], settings: CouchSettings, dialect: GameDialect, difficulty: GameDifficulty, category: string | null) => void;
@@ -82,10 +89,10 @@ export function CouchSetup({
   const [settings, setSettings] = useState<CouchSettings>(() => ({ ...COUCH_DEFAULTS, ...(ask?.way ? { way: ask.way } : {}) }));
   // The learner's own Kurdish first, where the game is offered in it, until the room chooses another.
   const preferred = useCourseDialect();
-  const [chosenDialect, setDialect] = useState<GameDialect | null>(null);
+  const [chosenDialect, setDialect] = useState<GameDialect | null>(left?.dialect ?? null);
   const dialect = chosenDialect ?? (offers.some((o) => o.dialect === preferred) ? preferred : offers[0]!.dialect);
-  const [difficulty, setDifficulty] = useState<GameDifficulty | null>(null);
-  const [category, setCategory] = useState(ask?.category ?? ANY);
+  const [difficulty, setDifficulty] = useState<GameDifficulty | null>(left?.difficulty ?? null);
+  const [category, setCategory] = useState((left ? left.category : ask?.category) ?? ANY);
   const [rulesOpen, setRulesOpen] = useState(false);
   const [slip, setSlip] = useState<TranslationKey | null>(null);
   // What the phone kept arrives a moment after the screen: it fills the form only if nobody has started typing.
@@ -109,6 +116,7 @@ export function CouchSetup({
   const offer = offers.find((o) => o.dialect === dialect) ?? offers[0]!;
   const level = offer.difficulties.find((d) => d.difficulty === difficulty) ?? offer.difficulties[0]!;
   const chosenCategory = level.categories.some((c) => c.slug === category) ? category : ANY;
+  const goesOn = leftFits(left, offer.dialect, level.difficulty, chosenCategory || null);
   const set = <K extends keyof CouchSettings>(key: K, value: CouchSettings[K]): void => {
     touched.current = true;
     setSettings((s) => ({ ...s, [key]: value }));
@@ -293,9 +301,16 @@ export function CouchSetup({
 
       {/* Deal the cards stays under the list, where a thumb is, however the list is scrolled. */}
       <View style={[styles.go, { paddingBottom: insets.bottom + spacing.sm, borderTopColor: colors.separator, backgroundColor: colors.background }]}>
-        {failed ? <DealRefused refusal={failed} /> : null}
-        {/* The game starting is felt once it has (`begin`). */}
-        <GoButton label={t('games.couch.start')} busy={busy} felt={false} onPress={start} />
+        {daily.spent && !goesOn ? (
+          <RoundPlayed round={daily} small />
+        ) : (
+          <>
+            {failed ? <DealRefused refusal={failed} /> : null}
+            {/* The game starting is felt once it has (`begin`). */}
+            <GoButton label={t('games.couch.start')} busy={busy} felt={false} onPress={start} />
+            <RoundNote round={daily} />
+          </>
+        )}
         <Text style={[styles.goNote, { color: colors.textSecondary }]}>{t('games.couch.noPay')}</Text>
       </View>
     </View>

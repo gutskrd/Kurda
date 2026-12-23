@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom';
 import { IMPOSTOR_POINTS, couchReveal, couchScores, couchTotals, dialectDirection, listText, meaningShown, type CouchState } from '@kurda/shared';
 import { Button } from '../components/Button';
 import { DealRefused, type DealRefusal } from '../games/DealRefused';
+import { RoundPlayed, type DailyRound } from '../games/dailyRound';
 import { useDigits, useLocale, useT } from '../i18n/I18nProvider';
 import type { MessageKey } from '../i18n/en';
 import { haptic } from '../lib/haptics';
@@ -16,6 +17,7 @@ export function CouchReveal({
   totals,
   busy,
   failed,
+  ended,
   onAnother,
   onChange,
 }: {
@@ -23,6 +25,8 @@ export function CouchReveal({
   totals: readonly number[];
   busy: boolean;
   failed: DealRefusal | null;
+  /** the day's round, once its last card is out and no new batch can be dealt today */
+  ended: DailyRound | null;
   onAnother: () => void;
   onChange: () => void;
 }): React.JSX.Element | null {
@@ -183,14 +187,20 @@ export function CouchReveal({
           </tbody>
         </table>
       </div>
-      {failed && <DealRefused refusal={failed} />}
-      <Button size="lg" block disabled={busy} onClick={onAnother}>
-        {busy ? t('games.couch.dealing') : t('games.couch.nextRound')}
-      </Button>
-      <Button variant="secondary" block onClick={onChange}>
-        {t('games.couch.change')}
-      </Button>
-      <Link to="/app/games/impostor" className="btn btn-ghost btn-block">
+      {ended ? (
+        <RoundPlayed round={ended} />
+      ) : (
+        <>
+          {failed && <DealRefused refusal={failed} />}
+          <Button size="lg" block disabled={busy} onClick={onAnother}>
+            {busy ? t('games.couch.dealing') : t('games.couch.nextRound')}
+          </Button>
+          <Button variant="secondary" block onClick={onChange}>
+            {t('games.couch.change')}
+          </Button>
+        </>
+      )}
+      <Link to="/app/games/impostor" className={`btn ${ended ? 'btn-secondary' : 'btn-ghost'} btn-block`}>
         {t('games.couch.finish')}
       </Link>
     </div>

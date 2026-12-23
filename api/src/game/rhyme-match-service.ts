@@ -8,6 +8,7 @@ import { countGameDay, type GameDayDeps } from '../streaks/game-day.js';
 import { WalletService } from '../wallet/service.js';
 import { payOnlineWinSafely } from '../earn/wins.js';
 import type { PublicUrl } from '../cosmetics/access.js';
+import { startingWith, type TakeRound } from '../plus/daily-play.js';
 import { canJoin, mayHostOpen } from '../play/access.js';
 import {
   RHYME_MATCHES as T,
@@ -243,9 +244,9 @@ export class RhymeMatchService {
     return { ok: true, match: await this.state(matchId, userId) };
   }
 
-  async start(matchId: string, userId: string): Promise<StartResult> {
+  async start(matchId: string, userId: string, takeRound?: TakeRound): Promise<StartResult> {
     const now = this.now();
-    const res = await this.tx<StartResult | null>(async (client) => {
+    const res = await startingWith(takeRound, (take) => this.tx<StartResult | null>(async (client) => {
       const match = await this.lock(client, matchId);
       if (!match) return { ok: false, reason: 'not-found' };
       const seats = await seatsOf(client, T, matchId);
@@ -253,11 +254,12 @@ export class RhymeMatchService {
       if (match.created_by !== userId) return { ok: false, reason: 'forbidden' };
       if (match.status !== 'lobby' || lobbyIdle(match, now)) return { ok: false, reason: 'not-lobby' };
       if (present(seats).length < 2) return { ok: false, reason: 'need-two' };
+      await take(client);
       // started_at comes from the service clock (injectable) so the timed window is
       // deterministic in tests and correct (real Date) in production.
       await client.query(`UPDATE rhyme_matches SET status = 'active', started_at = $2, updated_at = $2 WHERE id = $1`, [matchId, now]);
       return null;
-    });
+    }));
     if (res) return res;
     this.changed(matchId);
     return { ok: true, match: await this.state(matchId, userId) };
@@ -521,13 +523,13 @@ export class RhymeMatchService {
    * A two-player rematch both asked for: a new match with the same settings (a new prompt in the same dialect) and both
    * players, started at once, still subject to the join rule. Asking twice gives the same one.
    */
-  async startPairRematch(matchId: string): Promise<NextResult> {
+  async startPairRematch(matchId: string, takeRound?: TakeRound): Promise<NextResult> {
     const old = (await this.pool.query<MatchRow>(`SELECT * FROM rhyme_matches WHERE id = $1`, [matchId])).rows[0];
     if (!old) return { ok: false, reason: 'not-found' };
     const prompt = old.next_lobby_id ? null : await pickRhymePrompt(this.pool, old.dialect, { recent: await this.playersRecent(matchId, old.dialect) });
     const now = this.now();
     let created: string | null = null;
-    const res = await this.tx<NextResult>(async (client) => {
+    const res = await startingWith(takeRound, (take) => this.tx<NextResult>(async (client) => {
       const match = await this.lock(client, matchId);
       if (!match) return { ok: false, reason: 'not-found' };
       if (match.next_lobby_id) return { ok: true, id: match.next_lobby_id };
@@ -548,6 +550,7 @@ export class RhymeMatchService {
         removed: false,
       });
       if (!allowed) return { ok: false, reason: 'not-found' };
+      await take(client);
       const m = await client.query<{ id: string }>(
         `INSERT INTO rhyme_matches (created_by, dialect, prompt, window_ms, max_players, access, chat_group_id,
                                     rematch_of, status, started_at, updated_at, seats_issued)
@@ -561,7 +564,7 @@ export class RhymeMatchService {
       );
       await client.query(`UPDATE rhyme_matches SET next_lobby_id = $2, updated_at = $3 WHERE id = $1`, [matchId, created, now]);
       return { ok: true, id: created };
-    });
+    }));
     if (created) {
       this.changed(matchId);
       this.changed(created);

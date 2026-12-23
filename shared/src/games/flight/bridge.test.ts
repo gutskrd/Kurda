@@ -95,6 +95,7 @@ describe('readFlightReply', () => {
 
   it('passes a refusal on, and reads data out of shape as no connection', () => {
     expect(readFlightReply('start', { ok: false, trouble: 'unavailable' })).toEqual({ ok: false, trouble: 'unavailable' });
+    expect(readFlightReply('start', { ok: false, trouble: 'played' })).toEqual({ ok: false, trouble: 'played' });
     expect(readFlightReply('start', { ok: true, data: { questions: [] } })).toEqual({ ok: false, trouble: 'offline' });
     expect(readFlightReply('start', { ok: true, data: { questions: [{ ...question, options: ['roj'] }] } })).toEqual({ ok: false, trouble: 'offline' });
     expect(readFlightReply('answer', { ok: true, data: { correct: 'yes', firstTry: true, done: true, answer: 0 } })).toEqual({ ok: false, trouble: 'offline' });

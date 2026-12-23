@@ -90,6 +90,9 @@ const dealing = (deals: WhoAmIDeal[] = DEALS, older = false) =>
     [REPORT]: ok({ counted: true }),
   });
 
+/** What the phone sent for the room; reading the day's rounds is no part of it. */
+const asked = (client: ReturnType<typeof fakeClient>) => client.calls.filter((c) => c.method === 'POST');
+
 const press = (name: string | RegExp): void => {
   fireEvent.click(screen.getByRole('button', { name }));
 };
@@ -168,9 +171,9 @@ describe('the setup', () => {
     fireEvent.click(within(screen.getByRole('radiogroup', { name: 'Difficulty' })).getByRole('radio', { name: 'Intermediate' }));
     await start();
     expect(await screen.findByRole('heading', { name: 'Azad’s turn. Hand them the phone.' })).toBeTruthy();
-    expect(client.calls).toHaveLength(1);
+    expect(asked(client)).toHaveLength(1);
     // The friends are offered all four answers, so the cards are asked for with their "sometimes" rows.
-    expect(client.calls[0]!.body).toEqual({ dialect: 'kmr', difficulty: 'intermediate', players: 3, answers: 4 });
+    expect(asked(client)[0]!.body).toEqual({ dialect: 'kmr', difficulty: 'intermediate', players: 3, answers: 4 });
     expect(JSON.stringify(client.calls)).not.toContain('Azad');
   });
 
@@ -199,13 +202,13 @@ describe('the setup', () => {
     for (const i of [0, 1]) fireEvent.change(screen.getByLabelText(`Player ${i + 1}`), { target: { value: 'Azad' } });
     press('Deal the cards');
     expect(await screen.findByText('Two players have the same name.')).toBeTruthy();
-    expect(client.calls).toHaveLength(0);
+    expect(asked(client)).toHaveLength(0);
 
     // A box left empty plays under the name on it.
     fireEvent.change(screen.getByLabelText('Player 2'), { target: { value: '' } });
     press('Deal the cards');
     expect(await screen.findByRole('heading', { name: 'Azad’s turn. Hand them the phone.' })).toBeTruthy();
-    expect(client.calls[0]!.body).toEqual({ dialect: 'kmr', difficulty: 'beginner', players: 2, answers: 4 });
+    expect(asked(client)[0]!.body).toEqual({ dialect: 'kmr', difficulty: 'beginner', players: 2, answers: 4 });
   });
 
   it('says so when the cards cannot be fetched, and starts nothing', async () => {
@@ -489,7 +492,7 @@ describe('a question from the list', () => {
     testAuth.client = client;
     renderWithProviders(<WhoAmICouch offer={{ dialect: 'ckb', difficulties: ['beginner'] }} onLeave={() => undefined} />);
     await start(['Azad', 'Berfîn']);
-    expect(client.calls[0]!.body).toEqual({ dialect: 'ckb', difficulty: 'beginner', players: 2, answers: 4 });
+    expect(asked(client)[0]!.body).toEqual({ dialect: 'ckb', difficulty: 'beginner', players: 2, answers: 4 });
     press(await screen.findByRole('button', { name: 'I’m Azad' }).then(() => 'I’m Azad'));
     await toFriends('Azad', 'Ask: ئایا دەتوانێت بفڕێت؟ (Can it fly?)');
     expect(screen.getByText('پشیلە')).toBeTruthy();
@@ -833,7 +836,7 @@ describe('a game', () => {
     // The same room again: a new deal, straight to the first hand-over.
     press('Play again');
     expect(await screen.findByRole('heading', { name: 'Azad’s turn. Hand them the phone.' })).toBeTruthy();
-    expect(client.calls.map((c) => c.body)).toEqual([
+    expect(asked(client).map((c) => c.body)).toEqual([
       { dialect: 'kmr', difficulty: 'beginner', players: 3, answers: 4 },
       { dialect: 'kmr', difficulty: 'beginner', players: 3, answers: 4 },
     ]);

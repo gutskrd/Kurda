@@ -5,6 +5,7 @@ import {
   GAME_DIFFICULTIES,
   difficultyAfterRound,
   gameEmblemTone,
+  isDailyPlayGame,
   isGameEmblem,
   learnGame,
   paysAlone,
@@ -32,6 +33,7 @@ import { ShareWin } from '../share/ShareWin';
 import { roundShare } from '../share/winText';
 import { GameArt } from './GameArt';
 import { RecordFacts, StandingLines, isNewBest } from './SoloStanding';
+import { RoundNote, RoundPlayed, useDailyRound } from './dailyRound';
 import { useGrowsInto } from '../lib/viewTransition';
 // a round wears one of the path's tones (`lp-tone-*`), and the shell's own look is the games' stylesheet
 import '../learn/path.css';
@@ -50,7 +52,9 @@ import './game-stage.css';
  *
  * The server (api/src/games/solo.ts) builds the round, checks every try and settles the finish; this shell carries tries
  * and shows answers, and offers an unfinished round again until it expires. The first round of a day at a difficulty is
- * the same for everyone in most games: the start says so, and its result can be shared without giving it away. The game draws its item (`renderRound`);
+ * the same for everyone in most games: the start says so, and its result can be shared without giving it away. A game's
+ * Start uses the day's round of it without Hevalo+ (games/dailyRound.tsx); going back to an unfinished round and the
+ * lessons' exercises use none. The game draws its item (`renderRound`);
  * the shell draws the verdict, explanation and way on. For lesson practice exercises (the registry's `place`) the way
  * out leads to Learn. Games play on the games' stage (game-stage.css), opening on their emblem; exercises keep the
  * lessons' plain page.
@@ -163,6 +167,7 @@ export function SoloGameShell<Item, H, C, B = unknown>({
   // The cover on the start page is where the Games page card lands when pressed.
   const cover = useGrowsInto(emblem ? `game:${game}` : null);
   const [phase, setPhase] = useState<Phase>('intro');
+  const daily = useDailyRound(staged && isDailyPlayGame(game) ? game : null, { over: phase === 'results' });
   const [difficulty, setDifficulty] = useState<GameDifficulty | null>(null);
   const [session, setSession] = useState<SoloSessionView<Item, B> | null>(null);
   const [index, setIndex] = useState(0);
@@ -235,7 +240,10 @@ export function SoloGameShell<Item, H, C, B = unknown>({
     setError(null);
     const res = await client.post<SoloSessionView<Item, B>>('/games/solo/sessions', { game, dialect, difficulty: level });
     setBusy(false);
-    if (!res.ok) return fail(res.error.code, describeError(res.error, t));
+    if (!res.ok) {
+      if (!daily.refused(res.error)) fail(res.error.code, describeError(res.error, t));
+      return;
+    }
     begin(res.data);
   };
 
@@ -345,17 +353,20 @@ export function SoloGameShell<Item, H, C, B = unknown>({
         </ul>
         {resultsExtra}
         {error && <p className="field-error">{error}</p>}
+        {daily.spent && <RoundPlayed round={daily} />}
         <div className="solo-actions">
-          <Button onClick={() => void start()} disabled={busy || !chosen}>
-            {t(home.again)}
-          </Button>
-          {step && (
+          {!daily.spent && (
+            <Button onClick={() => void start()} disabled={busy || !chosen}>
+              {t(home.again)}
+            </Button>
+          )}
+          {step && !daily.spent && (
             <Button variant="secondary" onClick={() => void start(step)} disabled={busy}>
               {t('games.solo.toLevel', { level: t(DIFFICULTY_KEY[step]) })}
             </Button>
           )}
           {results.day && <ShareWin text={roundShare(t, { title, score, items: results.items })} />}
-          <Link to={home.to} className="btn btn-ghost">
+          <Link to={home.to} className={`btn ${daily.spent ? 'btn-primary' : 'btn-ghost'}`}>
             {t(home.back)}
           </Link>
         </div>
@@ -453,26 +464,33 @@ export function SoloGameShell<Item, H, C, B = unknown>({
           {t('games.solo.continue')}
         </Button>
       )}
-      <fieldset className="solo-difficulty">
-        <legend>{t('games.solo.difficulty')}</legend>
-        <div className="solo-chips" role="radiogroup">
-          {GAME_DIFFICULTIES.map((d) => {
-            const can = offered.includes(d);
-            return (
-              <label key={d} className={`solo-chip${chosen === d ? ' is-on' : ''}${can ? '' : ' is-off'}`}>
-                <input type="radio" name="difficulty" value={d} checked={chosen === d} disabled={!can} onChange={() => setDifficulty(d)} />
-                <span>{t(DIFFICULTY_KEY[d])}</span>
-              </label>
-            );
-          })}
-        </div>
-        {chosen && <StandingLines game={game} standing={standing} difficulty={chosen} />}
-        {chosen && pays && <p className="solo-muted">{t('games.solo.upToXp', { xp: roundXpCeiling(DIFFICULTY_LEVELS[chosen], roundItems) })}</p>}
-      </fieldset>
-      <Button size="lg" className={staged ? 'gs-go' : undefined} onClick={() => void start()} disabled={busy || !chosen}>
-        {t('games.solo.start')}
-      </Button>
-      {difficulties !== null && offered.length === 0 && <p className="solo-muted">{t('games.solo.notEnough')}</p>}
+      {daily.spent ? (
+        <RoundPlayed round={daily} />
+      ) : (
+        <>
+          <fieldset className="solo-difficulty">
+            <legend>{t('games.solo.difficulty')}</legend>
+            <div className="solo-chips" role="radiogroup">
+              {GAME_DIFFICULTIES.map((d) => {
+                const can = offered.includes(d);
+                return (
+                  <label key={d} className={`solo-chip${chosen === d ? ' is-on' : ''}${can ? '' : ' is-off'}`}>
+                    <input type="radio" name="difficulty" value={d} checked={chosen === d} disabled={!can} onChange={() => setDifficulty(d)} />
+                    <span>{t(DIFFICULTY_KEY[d])}</span>
+                  </label>
+                );
+              })}
+            </div>
+            {chosen && <StandingLines game={game} standing={standing} difficulty={chosen} />}
+            {chosen && pays && <p className="solo-muted">{t('games.solo.upToXp', { xp: roundXpCeiling(DIFFICULTY_LEVELS[chosen], roundItems) })}</p>}
+          </fieldset>
+          <Button size="lg" className={staged ? 'gs-go' : undefined} onClick={() => void start()} disabled={busy || !chosen}>
+            {t('games.solo.start')}
+          </Button>
+          {offered.length > 0 && <RoundNote round={daily} />}
+          {difficulties !== null && offered.length === 0 && <p className="solo-muted">{t('games.solo.notEnough')}</p>}
+        </>
+      )}
       {error && <p className="field-error">{error}</p>}
     </section>
   );

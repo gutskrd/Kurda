@@ -1,0 +1,75 @@
+/*
+ * The day's round of a game (games/dailyRound.tsx): the line under a Start, the notice in its place once the round is
+ * played, and the postmark that marks a played game there and on the Games page.
+ */
+.dr-note {
+  max-width: 44ch;
+  margin: 0 auto;
+  color: var(--ink-3);
+  font-size: var(--text);
+  line-height: 1.45;
+  text-align: center;
+  text-wrap: balance;
+}
+
+.dr-played {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-2);
+  width: min(100%, 440px);
+  margin-inline: auto;
+  padding: var(--space-5);
+  border: 1px solid var(--border);
+  border-radius: var(--r-lg);
+  background: var(--surface);
+  color: var(--ink);
+  text-align: center;
+}
+.dr-played-mark {
+  width: 72px;
+  height: 48px;
+}
+.dr-played-text,
+.dr-played-more {
+  max-width: 36ch;
+  margin: 0;
+  font-size: var(--text);
+  line-height: 1.45;
+  text-wrap: balance;
+}
+.dr-played-text {
+  font-weight: 600;
+}
+.dr-played-more {
+  color: var(--ink-2);
+}
+.dr-played-ways {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+}
+.dr-played-ways:empty {
+  display: none;
+}
+
+.dr-postmark {
+  --postmark-paper: var(--surface);
+  color: var(--ink-2);
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.dr-postmark-paper {
+  stroke: var(--postmark-paper);
+  stroke-width: 7;
+}
+.dr-postmark-seal {
+  fill: var(--postmark-paper);
+}
+.dr-postmark-tick {
+  stroke-width: 3.2;
+}

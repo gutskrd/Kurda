@@ -18,6 +18,7 @@ import {
 import { AppError } from '../plugins/errors.js';
 import { lockPersonFor } from '../limits/limits.js';
 import type { PublicUrl } from '../cosmetics/access.js';
+import { startingWith, type GiveBack, type TakeRound } from '../plus/daily-play.js';
 import { canJoin, identities, mayHostOpen, maySitTogether, textApart } from '../play/access.js';
 import { gameNotFound, openGameNotAllowed, parseSettings } from '../play/errors.js';
 import { seatId, tallySeries } from '../play/lobby.js';
@@ -431,9 +432,9 @@ export class MultiplayerService {
     return this.view(lobbyId, userId);
   }
 
-  /** The host starts it, with at least the game's fewest players present. */
-  async start(lobbyId: string, userId: string): Promise<MultiView> {
-    await this.engine.withGame(lobbyId, async (t) => {
+  /** The host starts it, with at least the game's fewest players present; `takeRound` takes the host's round of the day as it does. */
+  async start(lobbyId: string, userId: string, takeRound?: (game: MultiGame, db: pg.PoolClient) => Promise<GiveBack>): Promise<MultiView> {
+    await startingWith(takeRound, (take) => this.engine.withGame(lobbyId, async (t) => {
       this.member(t, userId);
       if (t.lobby.host_id !== userId) throw new AppError('NOT_HOST', 403, 'only the host can start the game');
       if (t.lobby.status !== 'lobby' || this.idle(t)) throw new AppError('GAME_STARTED', 409, 'this game has already started');
@@ -444,8 +445,9 @@ export class MultiplayerService {
         present.map((p) => ({ seat: p.seat, team: p.team ?? (t.lobby.teams > 0 ? this.smallestTeam(t) : null), bot: p.bot })),
       );
       if (problem) throw new AppError('CANNOT_START', 409, 'the seats cannot start this game as they stand', { reason: problem });
+      await take(t.lobby.game, t.client);
       await this.begin(t);
-    });
+    }));
     return this.view(lobbyId, userId);
   }
 
@@ -723,9 +725,9 @@ export class MultiplayerService {
    * A two-player rematch both asked for: a new game with the same settings and both players, started at once, still
    * subject to the join rule. Asking twice gives the same one.
    */
-  async startPairRematch(lobbyId: string): Promise<string> {
+  async startPairRematch(lobbyId: string, takeRound?: TakeRound): Promise<string> {
     let created: string | null = null;
-    await this.engine.withGame(lobbyId, async (t) => {
+    await startingWith(takeRound, (take) => this.engine.withGame(lobbyId, async (t) => {
       if (t.lobby.next_lobby_id) {
         created = t.lobby.next_lobby_id;
         return;
@@ -738,6 +740,7 @@ export class MultiplayerService {
       const access = t.lobby.access === 'open' && (await mayHostOpen(t.client, host.user_id!, t.lobby.game)) ? 'open' : 'friends';
       // the join rule as for any lobby, with the host alone at the table
       if (!(await this.mayJoin(t.client, { ...t.lobby, host_id: host.user_id, access }, [{ ...host, removed: false }], other.user_id!))) throw gameNotFound();
+      await take(t.client);
       const plays = this.nextHostPlays(t, host.user_id!);
       const room = await this.nextSeats(t, host.user_id!, plays);
       const row = await t.client.query<LobbyRow>(
@@ -756,7 +759,7 @@ export class MultiplayerService {
       // the rematch starts at once: its first turn, decided in this transaction on its own row
       const next = await this.lockWith(t.client, created);
       if (next) await this.begin(next);
-    });
+    }));
     if (created) {
       const game = await this.gameOf(created);
       if (game) this.tell(game, created, { card: true });

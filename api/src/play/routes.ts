@@ -17,6 +17,7 @@ import { WordleBattleAdapter } from './adapters/wordle-battle.js';
 import { RhymeMatchAdapter } from './adapters/rhyme-match.js';
 import { StoriesAdapter, type StoryGamesPort } from './adapters/stories.js';
 import type { PlayAdapter } from './types.js';
+import { dailyPlayFor } from '../plus/daily-play.js';
 
 /** How often the games close idle lobbies, end games that are over, and invites expire. */
 export const PLAY_SWEEP_MS = 30_000;
@@ -102,6 +103,7 @@ export function registerPlayRoutes(server: FastifyInstance, deps: PlayRouteDeps)
     groups: deps.groups,
     log: app.log,
     publicUrl,
+    dailyPlay: dailyPlayFor(server),
     pushes: deps.pushes,
   });
 

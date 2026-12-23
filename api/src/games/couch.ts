@@ -29,6 +29,7 @@ import { requireAuth } from '../plugins/auth.js';
 import { AppError } from '../plugins/errors.js';
 import { IMPOSTOR_SEEN, decoysFor } from '../mp/games/impostor.js';
 import { markTableSeen, tableSeen } from '../mp/table-seen.js';
+import { dailyPlayFor } from '../plus/daily-play.js';
 import type { PublishedContent, TrustedSources } from './sources.js';
 
 /**
@@ -167,10 +168,14 @@ export function registerCouchRoutes(server: FastifyInstance, sources: TrustedSou
       const b = req.body;
       const host = [req.user!.id];
       const [pool, seen] = await Promise.all([sources.content('word_card', b.dialect), tableSeen(app.db, host, IMPOSTOR_SEEN)]);
-      const cards = couchDeck(pool, b.dialect, b.difficulty, b.category ?? null, b.count, randomUUID(), b.exclude, seen);
-      if (!cards) throw new AppError('GAME_UNAVAILABLE', 409, 'there are not enough approved word cards for this game now');
-      const dealt = new Set(cards.map((c) => c.word));
-      await markTableSeen(app.db, host, IMPOSTOR_SEEN, pool.filter((row) => dealt.has(row.payload.word)).map((row) => row.key));
+      // a deck is an evening's rounds on one phone, and the day's round of Xapînok for the one who deals it
+      const cards = await dailyPlayFor(server).aroundTable(req.user!.id, 'impostor', async () => {
+        const dealt = couchDeck(pool, b.dialect, b.difficulty, b.category ?? null, b.count, randomUUID(), b.exclude, seen);
+        if (!dealt) throw new AppError('GAME_UNAVAILABLE', 409, 'there are not enough approved word cards for this game now');
+        return dealt;
+      });
+      const words = new Set(cards.map((c) => c.word));
+      await markTableSeen(app.db, host, IMPOSTOR_SEEN, pool.filter((row) => words.has(row.payload.word)).map((row) => row.key));
       // the cards of a game about to be played: never kept by anything between here and the phone
       void reply.header('cache-control', 'no-store');
       return { dialect: b.dialect, cards };

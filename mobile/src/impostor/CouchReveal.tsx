@@ -4,6 +4,7 @@ import { IMPOSTOR_POINTS, couchReveal, couchScores, couchTotals, meaningShown, t
 import { useReducedMotion } from '../a11y/useReducedMotion';
 import { haptic } from '../feedback/haptics';
 import { DealRefused, type DealRefusal } from '../games/DealRefused';
+import { RoundPlayed, type DailyRound } from '../games/dailyRound';
 import { useI18n } from '../i18n/I18nContext';
 import type { TranslationKey } from '../i18n/translations';
 import { useDirection } from '../reports/direction';
@@ -27,6 +28,7 @@ export function CouchReveal({
   totals,
   busy,
   failed,
+  ended,
   onAnother,
   onChange,
   onLeave,
@@ -35,6 +37,8 @@ export function CouchReveal({
   totals: readonly number[];
   busy: boolean;
   failed: DealRefusal | null;
+  /** The day's round, once its last card is out and no new batch can be dealt today. */
+  ended: DailyRound | null;
   onAnother: () => void;
   onChange: () => void;
   onLeave: () => void;
@@ -215,9 +219,15 @@ export function CouchReveal({
         ))}
       </Card>
 
-      {failed ? <DealRefused refusal={failed} /> : null}
-      <ClayButton label={t('games.couch.nextRound')} tone="primary" size="large" busy={busy} onPress={onAnother} />
-      <ClayButton label={t('games.couch.change')} variant="outline" onPress={onChange} />
+      {ended ? (
+        <RoundPlayed round={ended} />
+      ) : (
+        <>
+          {failed ? <DealRefused refusal={failed} /> : null}
+          <ClayButton label={t('games.couch.nextRound')} tone="primary" size="large" busy={busy} onPress={onAnother} />
+          <ClayButton label={t('games.couch.change')} variant="outline" onPress={onChange} />
+        </>
+      )}
       <ClayButton label={t('games.couch.finish')} onPress={onLeave} />
     </>
   );

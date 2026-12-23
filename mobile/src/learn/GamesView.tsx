@@ -16,6 +16,7 @@ import { useTheme } from '../theme/ThemeProvider';
 import { sectionLabel } from '../theme/fonts';
 import { layout, radii, spacing, typography } from '../theme/tokens';
 import { useI18n } from '../i18n/I18nContext';
+import { formatCountdown } from '../i18n/format';
 import type { TranslationKey } from '../i18n/translations';
 import { useDirection } from '../reports/direction';
 import { Avatar } from '../profile/Avatar';
@@ -32,6 +33,7 @@ import { PHONE_LEARN_GAMES, useLearnGamesListing } from '../games/learnGames';
 import { GAME_CARDS, GAME_MEANING, learnGameCard, type GameCard, type GameMode, type GameWay } from '../games/gameCards';
 import { GameArt } from '../games/GameArt';
 import { GameStamp } from '../games/GameStamp';
+import { PlayOnLink, Postmark, useDailyPlays } from '../games/dailyRound';
 import { StampRing } from '../games/StampRing';
 import { RingSkeleton } from '../games/RingSkeleton';
 import { Skeleton, SkeletonText } from '../theme/Skeleton';
@@ -47,10 +49,14 @@ interface RingGame {
   emblem: GameEmblem;
   name: string;
   meaning: string | null;
-  /** What you do in it, printed on the back of its stamp and said as the ring's hint. */
+  /** What you do in it, printed on the back of its stamp. */
+  line: string;
+  /** Said as the ring's hint: that it is played today, and what you do in it. */
   hint: string;
   /** Who it is played with. */
   company: string;
+  /** Its round today is played: it wears a postmark, as a used stamp does. */
+  played: boolean;
 }
 
 const MODE_LABEL: Record<Mode, TranslationKey> = {
@@ -71,7 +77,9 @@ export function featuredCard(cards: readonly GameCard[], now: number): GameCard 
  *
  * First any game a friend invited you to (invites expire), then every playable game as a stamp on a turning ring
  * (games/StampRing.tsx): it starts on today's game, the front game's ways in stand under it in one row that keeps its
- * height whichever game is in front, and turning the front stamp over says what the game is. Then joining by code and
+ * height whichever game is in front, and turning the front stamp over says what the game is. A game whose round today is
+ * played (games/dailyRound.tsx) wears a postmark and still opens: a round begun can be gone back to, and a friend's game
+ * joined. Then joining by code and
  * the rankings, as a pair. Games still short of approved content are only named, at the foot. Until the list of games
  * is known, a skeleton of the ring holds its place.
  */
@@ -103,6 +111,8 @@ export function GamesView({
   // Read by the focus callback, so a failure does not itself count as coming back to the tab.
   const gamesUnread = useRef(unanswered);
   gamesUnread.current = unanswered;
+  // The hook reads the day's rounds as the page opens; coming back to the tab after a game reads them again.
+  const beenHere = useRef(false);
   // The ring fades in where its skeleton was seen, and simply stands there where the list was known at once.
   const reduceMotion = useReducedMotion();
   const skeletonSeen = useRef(false);
@@ -131,16 +141,28 @@ export function GamesView({
   const front = playable[frontIndex] ?? null;
   // The ring's stamps, the same objects from render to render while the games are, so a stamp that has not changed is
   // not drawn again as the ring turns.
-  const ringKey = playable.map((c) => c.key).join(' ');
+  const { plays, reload: reloadPlays } = useDailyPlays();
+  const used = new Set<string>(plays?.used);
+  const ringKey = playable.map((c) => `${c.key}${used.has(c.emblem) ? '*' : ''}`).join(' ');
   const ring: RingGame[] = useMemo(
     () =>
       playable.map((card) => {
         const name = t(card.name);
         const meaningKey = GAME_MEANING[card.emblem];
         // What the name means, unless the interface is Kurdish and the two are the same words.
-        return { key: card.key, emblem: card.emblem, name, meaning: meaningKey && t(meaningKey) !== name ? t(meaningKey) : null, hint: t(card.line), company: t(MODE_LABEL[card.mode]) };
+        const played = used.has(card.emblem);
+        return {
+          key: card.key,
+          emblem: card.emblem,
+          name,
+          meaning: meaningKey && t(meaningKey) !== name ? t(meaningKey) : null,
+          line: t(card.line),
+          hint: played ? `${t('games.daily.played')}. ${t(card.line)}` : t(card.line),
+          company: t(MODE_LABEL[card.mode]),
+          played,
+        };
       }),
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- the list is read again when its games or the language change
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the list is read again when its games, what is played or the language change
     [ringKey, t],
   );
 
@@ -164,15 +186,18 @@ export function GamesView({
       void read(() => live);
       // The learning games are read once; coming back asks again only after that read failed.
       if (gamesUnread.current) reloadGames();
+      if (beenHere.current) reloadPlays();
+      beenHere.current = true;
       return () => {
         live = false;
       };
-    }, [read, reloadGames]),
+    }, [read, reloadGames, reloadPlays]),
   );
 
   // Pull to refresh reloads, as Lessons and Stories do, so invites need not wait for a tab change.
   const pull = usePullRefresh(() => {
     reloadGames();
+    reloadPlays();
     return read(() => true);
   });
 
@@ -274,14 +299,22 @@ export function GamesView({
               stageWidth={windowWidth}
               rtl={dir.row === 'row-reverse'}
               label={t('nav.games')}
-              face={(g, { moving }) => <GameStamp game={g.emblem} name={g.name} meaning={g.meaning} width={ringWidth} large moving={moving} />}
+              face={(g, { moving }) => {
+                const look = stampLook(scheme, gameEmblemHue(g.emblem), true);
+                return (
+                  <>
+                    <GameStamp game={g.emblem} name={g.name} meaning={g.meaning} width={ringWidth} large moving={moving} />
+                    {g.played ? <Postmark width={ringWidth * 0.42} ink={look.inkSoft} paper={look.paper} style={[styles.postmark, { top: ringWidth * 0.025, right: ringWidth * 0.02 }]} /> : null}
+                  </>
+                );
+              }}
               back={(g, ink) => (
                 <>
                   <Text style={[styles.backName, { color: ink }]} numberOfLines={2}>
                     {g.name}
                   </Text>
                   <View style={[styles.backRule, { backgroundColor: ink }]} />
-                  <Text style={[styles.backLine, { color: ink }]}>{g.hint}</Text>
+                  <Text style={[styles.backLine, { color: ink }]}>{g.line}</Text>
                   <Text style={[styles.backCompany, { color: ink }]}>{g.company}</Text>
                 </>
               )}
@@ -310,6 +343,15 @@ export function GamesView({
               </View>
             </StampRing>
           </View>
+          {/* One round of each game a day without Hevalo+, played or not, with when the next rounds come. */}
+          {plays ? (
+            <View style={styles.daily}>
+              <Text style={[styles.dailyText, { color: colors.textSecondary }]}>
+                {t('games.daily.note', { duration: formatCountdown(plays.resetsInSec * 1000, t) })}
+              </Text>
+              <PlayOnLink />
+            </View>
+          ) : null}
         </Animated.View>
       ) : null}
 
@@ -404,6 +446,9 @@ const styles = StyleSheet.create({
   hero: { alignItems: 'center', gap: spacing.xs },
   heroWays: { gap: spacing.sm },
   way: { flex: 1 },
+  postmark: { position: 'absolute', transform: [{ rotate: '-12deg' }] },
+  daily: { alignItems: 'center', paddingTop: spacing.sm },
+  dailyText: { fontSize: typography.sizes.text, lineHeight: 23, textAlign: 'center' },
   // The back of the front stamp: what the game is, and who it is played with.
   backName: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold, textAlign: 'center' },
   backRule: { width: 28, height: 2, borderRadius: radii.pill, opacity: 0.4 },

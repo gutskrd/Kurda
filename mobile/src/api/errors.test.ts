@@ -46,6 +46,11 @@ describe('describeError', () => {
     expect(describeError(err({ kind: 'rate_limited' }), t)).toBe(TRANSLATIONS.en['error.tooMany']);
   });
 
+  it('says when the next free round of a game comes, not that there were too many tries', () => {
+    const played = err({ kind: 'rate_limited', status: 429, code: 'DAILY_PLAY_USED', details: { game: 'race', retryAfterSec: 5 * 3600 }, retryAfterSec: 5 * 3600 });
+    expect(describeError(played, t)).toBe('You’ve played today’s free round of this game. The next one comes in 5h 0m.');
+  });
+
   it('passes the server message through for client errors', () => {
     expect(describeError(err({ kind: 'client', status: 422, message: 'title and body are required' }), t)).toBe(
       'title and body are required',
