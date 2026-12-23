@@ -2,10 +2,11 @@ import type { FastifyInstance, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import { zodRoutes } from '../plugins/zod-provider.js';
 import { lowerUuid } from '../http/ids.js';
-import { MULTI_GAMES, type LetterDialect, type MultiGame } from '@kurda/shared';
+import { MULTI_GAMES, dailyPlayOf, type LetterDialect, type MultiGame } from '@kurda/shared';
 import { requireAccount } from '../plugins/auth.js';
 import { AppError } from '../plugins/errors.js';
 import { gameNotFound } from '../play/errors.js';
+import { dailyPlayFor } from '../plus/daily-play.js';
 import { requireBirthMonth } from '../users/age.js';
 import { requireParental } from '../parental/supervision.js';
 import type { RoomBus } from '../realtime/bus.js';
@@ -65,6 +66,7 @@ export interface MultiplayerRouteDeps {
 export function registerMultiplayerRoutes(server: FastifyInstance, deps: MultiplayerRouteDeps): GenericLobbyAdapter[] {
   const app = zodRoutes(server);
   const notifier = new TableNotifier(deps.bus, app.log, { roomPrefix: MP_ROOM_PREFIX });
+  const rounds = dailyPlayFor(server);
   const mp = new MultiplayerService(app.db, {
     xp: deps.xp,
     notifier,
@@ -95,7 +97,9 @@ export function registerMultiplayerRoutes(server: FastifyInstance, deps: Multipl
     '/mp/:game/solo',
     { schema: { params: gameParam, body: gameBody }, config: perMinute(TABLE_RATE_LIMITS.create), preHandler: [requireAccount, requireBirthMonth] },
     async (req, reply) => {
-      return reply.code(201).send(await mp.createSolo(req.user!.id, req.params.game, req.body));
+      const userId = req.user!.id;
+      const { game } = req.params;
+      return reply.code(201).send(await rounds.around(userId, dailyPlayOf(game), () => mp.createSolo(userId, game, req.body)));
     },
   );
 
@@ -136,7 +140,11 @@ export function registerMultiplayerRoutes(server: FastifyInstance, deps: Multipl
     preHandler: requireAccount,
   });
 
-  app.post('/mp/:game/:id/start', bodiless(), async (req) => mp.start(req.params.id, req.user!.id));
+  app.post('/mp/:game/:id/start', bodiless(), async (req) => {
+    const userId = req.user!.id;
+    // the lobby's own game counts, whatever game the path names
+    return mp.start(req.params.id, userId, (game, db) => rounds.take(userId, dailyPlayOf(game), { db }));
+  });
 
   app.post('/mp/:game/:id/leave', bodiless(), async (req) => {
     await mp.leave(req.params.id, req.user!.id);

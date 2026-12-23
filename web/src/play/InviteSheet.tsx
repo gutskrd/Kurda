@@ -14,6 +14,7 @@ import {
   QUIZ_QUESTION_COUNTS,
   STORY_LENGTHS,
   TIMER_PRESETS,
+  dailyPlayOf,
   dialectDirection,
   impostorCategoriesInOrder,
   impostorCategoryTone,
@@ -57,6 +58,7 @@ import { usePartyOffer, type PartyGame } from '../party/offer';
 import { groupDialects, useMpAvailability } from '../games/mpAvailability';
 import { TableChoices, type TableOffer } from '../games/partyChoices';
 import { useReader } from '../games/reader';
+import { RoundNote, RoundPlayed, useDailyRound, type DailyRound } from '../games/dailyRound';
 import '../styles/stories.css';
 
 /** What the sheet is opened for. */
@@ -150,15 +152,22 @@ export function InviteSheet({
   );
 }
 
-/** The sheet's form, also drawn on a game's own page (Peyvok Battle, Rhyme Match), where making a game and asking friends are one step. */
+/**
+ * The sheet's form, also drawn on a game's own page (Peyvok Battle, Rhyme Match), where making a game and asking friends
+ * are one step. Hosting uses the host's round of the game today without Hevalo+ (games/dailyRound.tsx); asking friends
+ * into a lobby already open does not.
+ */
 export function InviteForm({
   target,
   lockGame = false,
   onDone,
   heading = true,
+  round: pageRound,
 }: {
   target: InviteTarget;
   lockGame?: boolean;
+  /** The page's own reading of the game's round, where it offers another way to start it too. */
+  round?: DailyRound;
   /** After the invites went out (the sheet closes). */
   onDone?: () => void;
   /** False when the page already says what this is. */
@@ -194,6 +203,8 @@ export function InviteForm({
   const [game, setGame] = useState<PlayGame>(
     target.kind === 'lobby' ? target.game : target.kind === 'new' && target.game ? target.game : 'wordle-battle',
   );
+  const formRound = useDailyRound(target.kind === 'lobby' || pageRound ? null : dailyPlayOf(game));
+  const round = pageRound ?? formRound;
   const [difficulty, setDifficulty] = useState<Difficulty>('medium');
   const [dialect, setDialect] = useState<Dialect>(() => fixedStory?.dialect ?? defaultVariety(locale));
   // A friend's invite is a game for two; a group's, for the group.
@@ -372,7 +383,7 @@ export function InviteForm({
     if (!res.ok) {
       setPhase('hand');
       if (flight > 0) setRefusals((n) => n + 1);
-      setError(playError(res.error, t));
+      if (!round.refused(res.error)) setError(playError(res.error, t));
       return;
     }
     rememberFriends(friends);
@@ -409,6 +420,26 @@ export function InviteForm({
     );
   }
 
+  const gameChoice = !gameFixed && (
+    <ChipRadio
+      label={t('play.invite.game')}
+      value={game}
+      onChange={setGame}
+      options={games.map((g) => ({ value: g, label: t(GAME_NAME_KEY[g]) }))}
+    />
+  );
+
+  // Another game may still have its round, so the choice of game stays.
+  if (round.spent) {
+    return (
+      <div className="invite-sheet">
+        {heading && <h2 className="story-setup-title">{title}</h2>}
+        {gameChoice}
+        <RoundPlayed round={round} />
+      </div>
+    );
+  }
+
   return (
     <form
       ref={form}
@@ -422,14 +453,7 @@ export function InviteForm({
     >
       {heading && <h2 className="story-setup-title">{title}</h2>}
 
-      {!gameFixed && (
-        <ChipRadio
-          label={t('play.invite.game')}
-          value={game}
-          onChange={setGame}
-          options={games.map((g) => ({ value: g, label: t(GAME_NAME_KEY[g]) }))}
-        />
-      )}
+      {gameChoice}
 
       {target.kind !== 'lobby' && game === 'wordle-battle' && (
         <ChipRadio
@@ -670,6 +694,7 @@ export function InviteForm({
         >
           {busy ? t('play.invite.sending') : submitLabel}
         </Button>
+        <RoundNote round={round} hosting />
       </div>
     </form>
   );

@@ -5,6 +5,7 @@ import {
   DIFFICULTY_LEVELS,
   GAME_DIFFICULTIES,
   difficultyAfterRound,
+  isDailyPlayGame,
   isGameEmblem,
   learnGame,
   paysAlone,
@@ -42,6 +43,7 @@ import { layout, radii, spacing, typography } from '../theme/tokens';
 import { GameArt } from './GameArt';
 import { PersonalBest } from './PersonalBest';
 import { RecordFacts, StandingLines, isNewBest } from './SoloStanding';
+import { RoundNote, RoundPlayed, useDailyRound } from './dailyRound';
 import { DIFFICULTY_KEY } from './partyChoices';
 import { dialectNameKey } from '../i18n/dialectName';
 import { useQuietInvites } from '../play/quietInvites';
@@ -52,7 +54,8 @@ import { useQuietInvites } from '../play/quietInvites';
  * games/SoloGameShell.tsx does. The round is the server's (api/src/games/solo.ts), offered again while left open.
  *
  * A game played alone earns no XP (`paysAlone`) and says so in one quiet line; a round played well still counts as a
- * day learned. The lessons' two practice exercises (`place: 'lessons'`) pay as lessons do, keep the lessons' plain
+ * day learned. Its Start uses the day's round of the game without Hevalo+ (games/dailyRound.tsx); going back to a round
+ * left open uses none. The lessons' two practice exercises (`place: 'lessons'`) pay as lessons do, keep the lessons' plain
  * page, and end with another round or Done. The start says when a round is the day's shared one, whose result can be
  * shared, and how the learner stands; the results say a personal best and offer the difficulty the round asks for. A game's start and result are on the Games night scene with its emblem.
  */
@@ -207,6 +210,7 @@ export function SoloGameShell<Item, H, C, B = unknown>({
   const emblem = !exercise && isGameEmblem(game) ? game : null;
   const dir = useDirection();
   const [phase, setPhase] = useState<Phase>('intro');
+  const daily = useDailyRound(!exercise && isDailyPlayGame(game) ? game : null, { over: phase === 'results' });
   const [difficulty, setDifficulty] = useState<GameDifficulty | null>(null);
   const [session, setSession] = useState<SoloSessionView<Item, B> | null>(null);
   const [index, setIndex] = useState(0);
@@ -260,7 +264,10 @@ export function SoloGameShell<Item, H, C, B = unknown>({
     setError(null);
     const res = await client.post<SoloSessionView<Item, B>>('/games/solo/sessions', { game, dialect, difficulty: level });
     setBusy(false);
-    if (!res.ok) return fail(res.error.code, describeError(res.error, t));
+    if (!res.ok) {
+      if (!daily.refused(res.error)) fail(res.error.code, describeError(res.error, t));
+      return;
+    }
     begin(res.data);
   };
 
@@ -361,13 +368,14 @@ export function SoloGameShell<Item, H, C, B = unknown>({
         {pays ? null : <Text style={muted}>{t('games.noXpAlone')}</Text>}
         {resultsExtra}
         {error ? <Text style={[dir.text, { color: colors.danger }]}>{error}</Text> : null}
+        {daily.spent ? <RoundPlayed round={daily} /> : null}
         <View style={styles.actions}>
-          {exercise ? (
+          {daily.spent ? null : exercise ? (
             <TileButton label={t('practice.exercise.again')} onPress={() => void start()} busy={busy} disabled={!chosen} />
           ) : (
             <GoButton label={t('games.solo.playAgain')} onPress={() => void start()} busy={busy} disabled={!chosen} />
           )}
-          {step ? (
+          {step && !daily.spent ? (
             <ClayButton
               label={t('games.solo.toLevel', { level: t(DIFFICULTY_KEY[step]) })}
               onPress={() => void start(step)}
@@ -445,7 +453,9 @@ export function SoloGameShell<Item, H, C, B = unknown>({
         {/* A round left part-way is most likely what brought the learner back, so it is offered first. */}
         {open ? <TileButton label={t('games.solo.continue')} onPress={() => void resume()} busy={busy} /> : null}
         {/* What can be played could not be read: no difficulty would ever come to choose, so the way to ask again stands in their place. */}
-        {unread ? (
+        {daily.spent ? (
+          <RoundPlayed round={daily} />
+        ) : unread ? (
           <ErrorRetry onRetry={unread} />
         ) : (
           <>
@@ -490,10 +500,11 @@ export function SoloGameShell<Item, H, C, B = unknown>({
             ) : (
               <GoButton label={t('games.solo.start')} onPress={() => void start()} busy={busy} disabled={!chosen} />
             )}
+            {chosen ? <RoundNote round={daily} /> : null}
           </>
         )}
         {/* None of the three can be chosen: "try another one" would point to a choice that is not there. */}
-        {difficulties !== null && offered.length === 0 ? <Text style={muted}>{t('games.solo.noneYet')}</Text> : null}
+        {difficulties !== null && offered.length === 0 && !daily.spent ? <Text style={muted}>{t('games.solo.noneYet')}</Text> : null}
         {error ? <Text style={[dir.text, { color: colors.danger }]}>{error}</Text> : null}
       </ScrollView>
     );

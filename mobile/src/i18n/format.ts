@@ -131,7 +131,8 @@ export function countdownParts(remainingMs: number): CountdownParts {
 
 /**
  * A compact countdown to a deadline in the reader's words: the two largest relevant units ("2d 3h", "5h 12m"),
- * down to whole minutes, ending at "1m" rather than ticking seconds. Empty once the deadline has passed.
+ * down to whole minutes, ending at "1m" rather than ticking seconds. Empty once the deadline has passed. Its spaces are
+ * no-break ones, so a sentence never splits it over two lines.
  */
 export function formatCountdown(
   remainingMs: number,
@@ -139,9 +140,9 @@ export function formatCountdown(
 ): string {
   const { days, hours, minutes, done } = countdownParts(remainingMs);
   if (done) return '';
-  if (days > 0) return t('time.daysHours', { days, hours });
-  if (hours > 0) return t('time.hoursMinutes', { hours, minutes });
-  return t('time.minutes', { count: Math.max(1, minutes) });
+  const text =
+    days > 0 ? t('time.daysHours', { days, hours }) : hours > 0 ? t('time.hoursMinutes', { hours, minutes }) : t('time.minutes', { count: Math.max(1, minutes) });
+  return text.replace(/ /g, '\u00a0');
 }
 
 /** Milliseconds from `now` (default: the real clock) until an ISO instant. */

@@ -31,6 +31,7 @@ import { offeredDialects, useLastLetterAvailability } from './availability';
 import { Loading } from '../theme/Loading';
 import { GameArt } from '../games/GameArt';
 import { PersonalBest } from '../games/PersonalBest';
+import { RoundNote, RoundPlayed, useDailyRound } from '../games/dailyRound';
 import { dialectNameKey } from '../i18n/dialectName';
 
 /** A dialect is called by its own name in every language, the way a language is. */
@@ -82,6 +83,8 @@ function Start({ onEnter, onExit }: { onEnter: (id: string) => void; onExit: () 
   const [inviting, setInviting] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // One round a day covers both ways, so once it is played one notice stands in the place of both.
+  const round = useDailyRound('last-letter');
 
   if (answer === null) return <Loading style={styles.loading} />;
   if (group.length === 0) {
@@ -105,7 +108,7 @@ function Start({ onEnter, onExit }: { onEnter: (id: string) => void; onExit: () 
     const res = await client.post<MultiView<LastLetterBoard | null>>('/mp/last-letter/solo', { dialect: soloDialect, turnSeconds: Number(turn) });
     setBusy(false);
     if (res.ok && res.data?.id) onEnter(res.data.id);
-    else if (!res.ok) setError(describeError(res.error, t));
+    else if (!res.ok && !round.refused(res.error)) setError(describeError(res.error, t));
   };
 
   return (
@@ -118,48 +121,55 @@ function Start({ onEnter, onExit }: { onEnter: (id: string) => void; onExit: () 
           <Text style={[styles.note, { color: colors.textSecondary }]}>{t('games.lastLetter.softRule')}</Text>
         </View>
       </GlassCard>
-      <GlassCard>
-        <View style={styles.card}>
-          <Text accessibilityRole="header" style={[styles.title, { color: colors.textPrimary }]}>
-            {t('games.lastLetter.withFriends')}
-          </Text>
-          <Text style={[styles.blurb, { color: colors.textSecondary }]}>{t('games.lastLetter.withFriendsBlurb')}</Text>
-          <ClayButton label={t('games.lastLetter.withFriends')} icon="people" tone="primary" onPress={() => setInviting(true)} style={styles.stretch} />
-        </View>
-      </GlassCard>
-      {soloDialect ? (
-        <GlassCard>
-          <View style={styles.card}>
-            <Text accessibilityRole="header" style={[styles.title, { color: colors.textPrimary }]}>
-              {t('games.lastLetter.againstHevalo')}
-            </Text>
-            <Text style={[styles.blurb, { color: colors.textSecondary }]}>{t('games.lastLetter.againstHevaloBlurb')}</Text>
-            {solo.length > 1 ? (
-              <View style={styles.stretch}>
-                <Segmented<LetterDialect> groupLabel={t('games.lastLetter.kurdish')} options={solo} value={soloDialect} onChange={setDialect} labelOf={(d) => t(dialectNameKey(d))} />
-              </View>
-            ) : (
-              // With one dialect there is nothing to choose, but which one it is is still said.
-              <Text style={[styles.blurb, { color: colors.textSecondary }]}>{t('games.lastLetter.inDialect', { dialect: t(dialectNameKey(soloDialect)) })}</Text>
-            )}
-            <Text style={[styles.label, { color: colors.textSecondary }]}>{t('games.lastLetter.turnTime')}</Text>
-            <View style={styles.stretch}>
-              <Segmented<string>
-                groupLabel={t('games.lastLetter.turnTime')}
-                options={LAST_LETTER_TURN_SECONDS.map(String)}
-                value={turn}
-                onChange={setTurn}
-                labelOf={(s) => t('games.lastLetter.seconds', { count: Number(s) })}
-              />
+      {round.spent ? (
+        <RoundPlayed round={round} />
+      ) : (
+        <>
+          <GlassCard>
+            <View style={styles.card}>
+              <Text accessibilityRole="header" style={[styles.title, { color: colors.textPrimary }]}>
+                {t('games.lastLetter.withFriends')}
+              </Text>
+              <Text style={[styles.blurb, { color: colors.textSecondary }]}>{t('games.lastLetter.withFriendsBlurb')}</Text>
+              <ClayButton label={t('games.lastLetter.withFriends')} icon="people" tone="primary" onPress={() => setInviting(true)} style={styles.stretch} />
             </View>
-            {error ? <Text style={[styles.error, { color: colors.danger }]}>{error}</Text> : null}
-            <ClayButton label={busy ? t('games.starting') : t('games.play')} icon="play" tone="primary" busy={busy} onPress={() => void againstHevalo()} style={styles.stretch} />
-          </View>
-        </GlassCard>
-      ) : null}
+          </GlassCard>
+          {soloDialect ? (
+            <GlassCard>
+              <View style={styles.card}>
+                <Text accessibilityRole="header" style={[styles.title, { color: colors.textPrimary }]}>
+                  {t('games.lastLetter.againstHevalo')}
+                </Text>
+                <Text style={[styles.blurb, { color: colors.textSecondary }]}>{t('games.lastLetter.againstHevaloBlurb')}</Text>
+                {solo.length > 1 ? (
+                  <View style={styles.stretch}>
+                    <Segmented<LetterDialect> groupLabel={t('games.lastLetter.kurdish')} options={solo} value={soloDialect} onChange={setDialect} labelOf={(d) => t(dialectNameKey(d))} />
+                  </View>
+                ) : (
+                  // With one dialect there is nothing to choose, but which one it is is still said.
+                  <Text style={[styles.blurb, { color: colors.textSecondary }]}>{t('games.lastLetter.inDialect', { dialect: t(dialectNameKey(soloDialect)) })}</Text>
+                )}
+                <Text style={[styles.label, { color: colors.textSecondary }]}>{t('games.lastLetter.turnTime')}</Text>
+                <View style={styles.stretch}>
+                  <Segmented<string>
+                    groupLabel={t('games.lastLetter.turnTime')}
+                    options={LAST_LETTER_TURN_SECONDS.map(String)}
+                    value={turn}
+                    onChange={setTurn}
+                    labelOf={(s) => t('games.lastLetter.seconds', { count: Number(s) })}
+                  />
+                </View>
+                {error ? <Text style={[styles.error, { color: colors.danger }]}>{error}</Text> : null}
+                <ClayButton label={busy ? t('games.starting') : t('games.play')} icon="play" tone="primary" busy={busy} onPress={() => void againstHevalo()} style={styles.stretch} />
+                <RoundNote round={round} />
+              </View>
+            </GlassCard>
+          ) : null}
+        </>
+      )}
       {/* A game somebody else made: its code opens it, whichever game it turns out to be. */}
       <JoinCodeCard />
-      {inviting ? <InviteSheet target={{ kind: 'new', game: 'last-letter' }} onClose={() => setInviting(false)} /> : null}
+      {inviting ? <InviteSheet target={{ kind: 'new', game: 'last-letter' }} round={round} onClose={() => setInviting(false)} /> : null}
     </>
   );
 }

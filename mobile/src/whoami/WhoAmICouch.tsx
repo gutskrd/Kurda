@@ -29,6 +29,7 @@ import { useAuth } from '../auth/AuthContext';
 import { newDeviceId } from '../auth/deviceId';
 import { haptic } from '../feedback/haptics';
 import { DealRefused, type DealRefusal } from '../games/DealRefused';
+import { RoundNote, RoundPlayed, useDailyRound, type DailyRound } from '../games/dailyRound';
 import { DIFFICULTY_KEY } from '../games/partyChoices';
 import { useI18n } from '../i18n/I18nContext';
 import type { TranslationKey } from '../i18n/translations';
@@ -150,6 +151,7 @@ export function WhoAmICouch({
   // Why the cards could not be dealt, in the reader's words; null while nothing has gone wrong.
   const [failed, setFailed] = useState<DealRefusal | null>(null);
   const [leaving, setLeaving] = useState(false);
+  const daily = useDailyRound('who-am-i');
 
   const over = game !== null && whoAmITableRules.finished(game.table) && game.moment.at !== 'guessed';
   // A game under way is not left by a slip of the thumb: every way back asks first.
@@ -180,10 +182,12 @@ export function WhoAmICouch({
     const res = await client.post<WhoAmICouchDeals>('/games/who-am-i/couch/deal', body);
     setBusy(false);
     if (!res.ok) {
+      if (daily.refused(res.error)) return;
       // Too few approved cards is the room's to change; anything else is the connection.
       return setFailed(res.error.code === 'GAME_UNAVAILABLE' ? 'games.whoAmI.couch.noCards' : 'games.couch.failed');
     }
     if (!Array.isArray(res.data?.deals) || res.data.deals.length !== players.length) return setFailed('games.couch.failed');
+    daily.dealt();
     haptic('tap');
     // Straight to the first hand-over: a card is read when it is answered about, not memorised. The seed comes from the
     // phone's random generator.
@@ -238,6 +242,7 @@ export function WhoAmICouch({
           onDifficulty={setDifficulty}
           busy={busy}
           failed={failed}
+          daily={daily}
           onStart={(players, level) => void deal(players, level)}
         />
       </>
@@ -261,6 +266,7 @@ export function WhoAmICouch({
             game={game}
             busy={busy}
             failed={failed}
+            daily={daily}
             onAgain={() => void deal(game.players, game.difficulty)}
             onChange={toSetup}
             onLeave={onLeave}
@@ -289,6 +295,7 @@ function Setup({
   onDifficulty,
   busy,
   failed,
+  daily,
   onStart,
 }: {
   offer: WhoAmICouchOffer;
@@ -298,6 +305,7 @@ function Setup({
   onDifficulty: (next: GameDifficulty) => void;
   busy: boolean;
   failed: DealRefusal | null;
+  daily: DailyRound;
   onStart: (players: string[], difficulty: GameDifficulty) => void;
 }): React.JSX.Element {
   const { colors } = useTheme();
@@ -368,9 +376,16 @@ function Setup({
 
       {/* Deal the cards stays under the list, where a thumb is, however the list is scrolled. */}
       <View style={[styles.go, { paddingBottom: insets.bottom + spacing.sm, borderTopColor: colors.separator, backgroundColor: colors.background }]}>
-        {failed ? <DealRefused refusal={failed} /> : null}
-        {/* The game starting is felt once the cards are dealt (`deal`). */}
-        <GoButton label={t('games.couch.start')} busy={busy} felt={false} onPress={start} />
+        {daily.spent ? (
+          <RoundPlayed round={daily} small />
+        ) : (
+          <>
+            {failed ? <DealRefused refusal={failed} /> : null}
+            {/* The game starting is felt once the cards are dealt (`deal`). */}
+            <GoButton label={t('games.couch.start')} busy={busy} felt={false} onPress={start} />
+            <RoundNote round={daily} />
+          </>
+        )}
         <Text style={[styles.goNote, { color: colors.textSecondary }]}>{t('games.couch.noPay')}</Text>
       </View>
     </View>
@@ -828,6 +843,7 @@ function End({
   game,
   busy,
   failed,
+  daily,
   onAgain,
   onChange,
   onLeave,
@@ -835,6 +851,7 @@ function End({
   game: Game;
   busy: boolean;
   failed: DealRefusal | null;
+  daily: DailyRound;
   onAgain: () => void;
   onChange: () => void;
   onLeave: () => void;
@@ -873,9 +890,15 @@ function End({
           </View>
         ))}
       </Card>
-      {failed ? <DealRefused refusal={failed} /> : null}
-      <GoButton label={t('games.playAgain')} busy={busy} felt={false} onPress={onAgain} />
-      <ClayButton label={t('games.couch.change')} variant="outline" onPress={onChange} />
+      {daily.spent ? (
+        <RoundPlayed round={daily} />
+      ) : (
+        <>
+          {failed ? <DealRefused refusal={failed} /> : null}
+          <GoButton label={t('games.playAgain')} busy={busy} felt={false} onPress={onAgain} />
+          <ClayButton label={t('games.couch.change')} variant="outline" onPress={onChange} />
+        </>
+      )}
       <ClayButton label={t('games.couch.finish')} onPress={onLeave} />
       <Text style={[styles.goNote, { color: colors.textSecondary }]}>{t('games.couch.noPay')}</Text>
     </>

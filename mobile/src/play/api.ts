@@ -1,4 +1,4 @@
-import { batchedCardReads, type ChatGameRef, type DeclineReason, type InviteLists, type JoinedByCode, type LobbyCard, type PlayGame, type RematchState } from '@kurda/shared';
+import { batchedCardReads, type ChatGameRef, type DailyPlays, type DeclineReason, type InviteLists, type JoinedByCode, type LobbyCard, type PlayGame, type RematchState } from '@kurda/shared';
 import type { ApiClient } from '../api/client';
 import type { ApiError, ApiResult } from '../api/types';
 
@@ -18,6 +18,9 @@ export interface FriendSummary {
 
 export const listFriends = (client: ApiClient): Promise<ApiResult<{ total: number; friends: FriendSummary[] }>> =>
   client.get('/friends?limit=500');
+
+/** Which games' round today is played, for an account whose rounds are counted (games/dailyRound.tsx). */
+export const dailyPlays = (client: ApiClient): Promise<ApiResult<DailyPlays>> => client.get('/me/daily-plays');
 
 interface CreateLobbyInput {
   game: PlayGame;

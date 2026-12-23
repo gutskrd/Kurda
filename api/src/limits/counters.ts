@@ -8,11 +8,11 @@ import type { Redis } from 'ioredis';
 /** The part of a Redis client the counters use. */
 export type CounterRedis = Pick<Redis, 'eval'>;
 
-/** Returns the count after the take, or -1 when the key was already at `max`. */
+/** Returns the count after the take of ARGV[3], or -1 when the key was already at `max`. */
 const TAKE_SCRIPT = `
 local n = tonumber(redis.call('GET', KEYS[1]) or '0')
 if n >= tonumber(ARGV[1]) then return -1 end
-n = redis.call('INCR', KEYS[1])
+n = redis.call('INCRBY', KEYS[1], ARGV[3])
 if redis.call('TTL', KEYS[1]) < 0 then redis.call('EXPIRE', KEYS[1], ARGV[2]) end
 return n
 `;
@@ -21,16 +21,21 @@ interface Log {
   warn: (obj: unknown, msg?: string) => void;
 }
 
-/** Takes one from `key` unless it already holds `max`; true when taken (or nothing could count). */
-export async function takeCount(redis: CounterRedis | null | undefined, key: string, max: number, ttlSec: number, log?: Log): Promise<boolean> {
-  if (!redis) return true;
+/** Adds `by` to `key` unless it already holds `max`: the count after it, `'full'` when it was there already, null when nothing could count. */
+export async function addCount(redis: CounterRedis | null | undefined, key: string, max: number, ttlSec: number, by: number, log?: Log): Promise<number | 'full' | null> {
+  if (!redis) return null;
   try {
-    const n = (await redis.eval(TAKE_SCRIPT, 1, key, max, Math.max(1, Math.ceil(ttlSec)))) as number;
-    return n !== -1;
+    const n = (await redis.eval(TAKE_SCRIPT, 1, key, max, Math.max(1, Math.ceil(ttlSec)), by)) as number;
+    return n === -1 ? 'full' : n;
   } catch (err) {
     log?.warn({ err: err instanceof Error ? err.message : String(err), key: key.split(':')[0] }, 'limit counter unavailable; allowing');
-    return true;
+    return null;
   }
+}
+
+/** Takes one from `key` unless it already holds `max`; true when taken (or nothing could count). */
+export async function takeCount(redis: CounterRedis | null | undefined, key: string, max: number, ttlSec: number, log?: Log): Promise<boolean> {
+  return (await addCount(redis, key, max, ttlSec, 1, log)) !== 'full';
 }
 
 /** Today (UTC) as `YYYY-MM-DD`, the bucket of every daily ceiling. */

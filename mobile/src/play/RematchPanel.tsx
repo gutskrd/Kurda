@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Text } from '../theme/Text';
-import type { PlayGame, RematchState } from '@kurda/shared';
+import { dailyPlayOf, type PlayGame, type RematchState } from '@kurda/shared';
 import { useAuth } from '../auth/AuthContext';
+import { RoundPlayed, useDailyRound } from '../games/dailyRound';
 import { describeError } from '../api/errors';
 import { useRealtimeReconnect } from '../realtime/RealtimeProvider';
 import { useUserEvents } from '../realtime/useUserEvents';
@@ -51,7 +52,9 @@ export function rematchView(state: RematchState, isHost = false): RematchView {
  * "Play again" on any online game's results. `other` is the other player's name as the game shows it. A pair game
  * both asked for opens at once; a host's new round opens for the host and the others choose to join. Leaving the
  * results withdraws a standing offer. Offers are tickets (Ticket.tsx): yours waits in outline with a passing shine,
- * and one held out to you is filled in the game's colour.
+ * and one held out to you is filled in the game's colour. Hosting again uses the day's round without Hevalo+
+ * (games/dailyRound.tsx): once it is played, when the next one comes stands in place of the host's "Play again"; a pair
+ * is told only when refused, since either player's Hevalo+ covers both.
  */
 export function RematchPanel({
   game,
@@ -101,6 +104,7 @@ export function RematchPanel({
   // This viewer opened the round themselves (the screen may not know it hosts).
   const [openedRound, setOpenedRound] = useState(false);
   const view = state ? rematchView(state, isHost || openedRound) : null;
+  const round = useDailyRound(dailyPlayOf(game), { ask: view?.kind === 'round-open' });
 
   // Both asked (or the host opened the round), so go to the next game, but only if it happens while this screen is
   // up: returning to these results later shows a button instead of bouncing forward.
@@ -131,7 +135,8 @@ export function RematchPanel({
     const res = await work();
     setBusy(false);
     if (res.ok) setState(res.data);
-    else setError(describeError(res.error, t));
+    // An offer held out to this player stays to be answered, so its refusal is said beside it.
+    else if (view?.kind === 'pair-asked' || !round.refused(res.error)) setError(describeError(res.error, t));
   };
 
   // The host's "Play again" in a round game: the new lobby is theirs, so they go straight to it.
@@ -141,7 +146,7 @@ export function RematchPanel({
     const res = await offerRematch(client, game, lobbyId);
     setBusy(false);
     if (!res.ok) {
-      setError(describeError(res.error, t));
+      if (!round.refused(res.error)) setError(describeError(res.error, t));
       return;
     }
     setOpenedRound(true);
@@ -187,7 +192,8 @@ export function RematchPanel({
           <Text style={[styles.line, { color: colors.textSecondary }]}>{t('play.rematch.seriesLabel', { me: series.me, other: series.other, name: other })}</Text>
         </View>
       ) : null}
-      {view.kind === 'pair-offer' ? (
+      {round.spent && (view.kind === 'pair-offer' || view.kind === 'round-open') ? <RoundPlayed round={round} /> : null}
+      {view.kind === 'pair-offer' && !round.spent ? (
         <ClayButton label={t('play.rematch.offer')} icon="repost" tone="primary" size="large" busy={busy} onPress={() => void run(() => offerRematch(client, game, lobbyId))} />
       ) : null}
       {view.kind === 'pair-waiting' ? (
@@ -206,7 +212,7 @@ export function RematchPanel({
         </>
       ) : null}
       {view.kind === 'pair-declined' ? line(t('play.rematch.declined', { name: other })) : null}
-      {view.kind === 'round-open' ? (
+      {view.kind === 'round-open' && !round.spent ? (
         <ClayButton label={t('play.rematch.newRound')} icon="repost" tone="primary" size="large" busy={busy} onPress={() => void openRound()} />
       ) : null}
       {view.kind === 'round-join' ? (

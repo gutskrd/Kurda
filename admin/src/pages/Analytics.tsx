@@ -97,6 +97,7 @@ function dayLabel(day: string): string {
 
 /** Where the plan page was opened from, in words. */
 const PLUS_FROM_NAMES: Record<PlusFunnelRow['from'], string> = {
+  games: 'Day’s free round of a game played',
   host: 'Quiz room full',
   offline: 'Keeping a unit for offline',
   family: 'Family page',
