@@ -1,4 +1,4 @@
-import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useId, useMemo, useState, type ReactNode } from 'react';
 import {
   FOREHEAD,
   WHO_AM_I_GUESSES,
@@ -22,13 +22,11 @@ import {
   type WhoAmITableMark,
   type WhoAmITile,
 } from '@kurda/shared';
-import { useAuth } from '../auth/AuthProvider';
 import { Button } from '../components/Button';
-import { CheckIcon, CloseIcon, FlagIcon, HelpIcon } from '../components/icons';
+import { CheckIcon, CloseIcon, HelpIcon } from '../components/icons';
 import { useI18n, useT } from '../i18n/I18nProvider';
 import type { MessageKey } from '../i18n/en';
 import type { Translate } from '../i18n/I18nProvider';
-import { describeError } from '../lib/api';
 
 /**
  * Who Am I?'s stage, shared by the online table (WhoAmI.tsx) and the one-phone game (Couch.tsx): Hevalo's silhouette
@@ -84,7 +82,7 @@ export function answerWord(dialect: GameDialect, answer: WhoAmIAnswer | 'unsure'
 }
 
 /** An answer in the reader's language, for under the Kurdish; none when the reader's language is that Kurdish. */
-function gloss(dialect: GameDialect, answer: WhoAmISays, t: Translate): string | null {
+export function gloss(dialect: GameDialect, answer: WhoAmISays, t: Translate): string | null {
   const own = t(GLOSS_KEY[answer]);
   return own.toLocaleLowerCase() === answerWord(dialect, answer, t).toLocaleLowerCase() ? null : own;
 }
@@ -736,51 +734,6 @@ export function VerdictCard({
       {verdict === 'sometimes' && <p className="wa-verdict-either">{t('games.whoAmI.eitherNote')}</p>}
       {children}
     </section>
-  );
-}
-
-/** A card and a question as the server knows them: by their ids on one phone, by the game and the seat at a table it runs. */
-type ReportBody = { identity: string; question: string } | { game: string; seat: number; question: string };
-
-/**
- * One tap to report a card's answer as wrong, replaced by a thank-you that takes focus and is announced. The server only
- * counts it for the content editors; it never changes the card.
- */
-export function ReportAnswer({ body }: { body: ReportBody }): React.JSX.Element {
-  const t = useT();
-  const { client } = useAuth();
-  const [state, setState] = useState<'ready' | 'sending' | 'done'>('ready');
-  const [error, setError] = useState<string | null>(null);
-  const thanks = useRef<HTMLParagraphElement>(null);
-  useEffect(() => {
-    if (state === 'done') thanks.current?.focus();
-  }, [state]);
-  const send = async (): Promise<void> => {
-    setState('sending');
-    setError(null);
-    const res = await client.post<{ counted: boolean }>('/games/who-am-i/report', body);
-    if (res.ok) return setState('done');
-    setState('ready');
-    setError(describeError(res.error, t));
-  };
-  return (
-    <div className="wa-report" aria-live="polite">
-      {state === 'done' ? (
-        <p ref={thanks} className="wa-reported" tabIndex={-1}>
-          {t('games.whoAmI.reported')}
-        </p>
-      ) : (
-        <button type="button" className="wa-report-btn" disabled={state === 'sending'} onClick={() => void send()}>
-          <FlagIcon size={18} />
-          {t('games.whoAmI.report')}
-        </button>
-      )}
-      {error && (
-        <p className="wa-report-error" role="alert">
-          {error}
-        </p>
-      )}
-    </div>
   );
 }
 

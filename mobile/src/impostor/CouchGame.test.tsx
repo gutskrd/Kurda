@@ -1,11 +1,12 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { AccessibilityInfo } from 'react-native';
+import { AccessibilityInfo, Alert } from 'react-native';
 import { fakeClient, fail, ok, testAuth } from '../reports/testing/auth';
 import { renderWithProviders } from '../reports/testing/harness';
 import { rememberCourseDialect, resetCourseDialect } from '../learn/courseDialect';
 import { forgetPartyOffers } from '../party/offer';
+import { navigation } from '../play/testing/navigation';
 import { forgetImpostorCategories } from './categories';
 import { CouchGame } from './CouchGame';
 import { ImpostorScreen } from './ImpostorScreen';
@@ -686,5 +687,34 @@ describe('the evening', () => {
     // And the cards are asked for in it.
     press('Deal the cards');
     await waitFor(() => expect(client.calls.find((c) => c.method === 'POST')?.body).toMatchObject({ dialect: 'ckb' }));
+  });
+
+  it('asks before a round under way is ended, keeps it on Keep playing, and goes back to the setup when it is ended', async () => {
+    testAuth.client = fakeClient({
+      ...offered(),
+      'GET /play/invites': ok({ incoming: [], outgoing: [] }),
+      'GET /games/availability?dialect=kmr': ok({ dialect: 'kmr', games: [{ id: 'impostor', available: true, difficulties: ['beginner'], levels: {}, levelled: true, minimum: 12 }] }),
+      'GET /games/availability?dialect=ckb': ok({ dialect: 'ckb', games: [] }),
+    });
+    const alert = vi.spyOn(Alert, 'alert').mockImplementation(() => undefined);
+    renderWithProviders(<ImpostorScreen onExit={() => undefined} />);
+    press(await screen.findByRole('button', { name: 'Play on this phone' }).then(() => 'Play on this phone'));
+    await screen.findByRole('button', { name: 'Deal the cards' });
+    await start(NO_CLOCKS);
+    await screen.findByText('Pass the phone to Azad');
+    // The iPhone's edge swipe is off meanwhile, so a stray one cannot take the round.
+    expect(navigation.setOptions).toHaveBeenLastCalledWith({ gestureEnabled: false });
+    press('Back');
+    expect(alert).toHaveBeenCalledWith('End this game?', 'The cards and the points are not kept.', expect.any(Array));
+    const [stay, end] = alert.mock.calls[0]![2]!;
+    expect(stay).toMatchObject({ text: 'Keep playing', style: 'cancel' });
+    expect(screen.getByText('Pass the phone to Azad')).toBeTruthy();
+    act(() => end!.onPress!());
+    expect(await screen.findByRole('button', { name: 'Deal the cards' })).toBeTruthy();
+    expect(navigation.setOptions).toHaveBeenLastCalledWith({ gestureEnabled: true });
+    // Nothing to lose now, so the same Back leaves for the start at once.
+    press('Back');
+    expect(await screen.findByRole('button', { name: 'Play on this phone' })).toBeTruthy();
+    expect(alert).toHaveBeenCalledTimes(1);
   });
 });

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { AccessibilityInfo, StyleSheet, View } from 'react-native';
+import { AccessibilityInfo, FlatList, StyleSheet, View } from 'react-native';
 import { Text } from '../theme/Text';
 import { useAuth } from '../auth/AuthContext';
 import { haptic } from '../feedback/haptics';
@@ -85,47 +85,55 @@ export function AddFriendsSheet({
   const friendless = friends !== null && friends.length === 0 && error === null;
   return (
     <BottomSheet visible={visible} onClose={onClose} title={t('groups.addFriends.title')} detents={['medium', 'large']} contentStyle={styles.sheet}>
-      <SheetScrollView contentContainerStyle={styles.body}>
-        {friends === null ? (
-          <Loading style={styles.loading} />
-        ) : friendless ? (
-          <Text style={[styles.empty, { color: colors.textPrimary }]}>{t('groups.addFriends.noFriends')}</Text>
-        ) : shown.length === 0 ? (
-          <Text style={[styles.empty, { color: colors.textSecondary }]}>{t('groups.addFriends.empty')}</Text>
-        ) : (
-          shown.map((f) => {
-            const done = added.has(f.userId);
-            return (
-              <View key={f.userId} style={[styles.row, { flexDirection: dir.row }]}>
-                <Avatar name={f.username} size={40} photoUrl={f.avatarUrl ?? null} />
-                <View style={styles.words}>
-                  <Text style={[styles.name, dir.text, { color: colors.textPrimary }]} numberOfLines={1}>
-                    {f.displayName || f.username}
+      <FlatList
+        data={shown}
+        keyExtractor={(f) => f.userId}
+        // A learner can have hundreds of friends: only the rows near the screen are drawn, in the sheet's own scroll.
+        renderScrollComponent={(props) => <SheetScrollView {...props} />}
+        contentContainerStyle={styles.body}
+        renderItem={({ item: f }) => {
+          const done = added.has(f.userId);
+          return (
+            <View style={[styles.row, { flexDirection: dir.row }]}>
+              <Avatar name={f.username} size={40} photoUrl={f.avatarUrl ?? null} />
+              <View style={styles.words}>
+                <Text style={[styles.name, dir.text, { color: colors.textPrimary }]} numberOfLines={1}>
+                  {f.displayName || f.username}
+                </Text>
+                {f.displayName ? (
+                  <Text style={[styles.sub, dir.text, { color: colors.textSecondary }]} numberOfLines={1}>
+                    {f.username}
                   </Text>
-                  {f.displayName ? (
-                    <Text style={[styles.sub, dir.text, { color: colors.textSecondary }]} numberOfLines={1}>
-                      {f.username}
-                    </Text>
-                  ) : null}
-                </View>
-                <Pill
-                  label={done ? t('groups.addFriends.added') : t('groups.addFriends.add')}
-                  filled={!done}
-                  busy={adding === f.userId}
-                  disabled={done || (adding !== null && adding !== f.userId)}
-                  onPress={() => void add(f)}
-                  accessibilityLabel={done ? t('groups.addFriends.addedName', { name: f.username }) : t('groups.addFriends.addName', { name: f.username })}
-                />
+                ) : null}
               </View>
-            );
-          })
-        )}
-        {error ? (
-          <Text style={[styles.error, dir.text, { color: colors.danger }]} accessibilityRole="alert" accessibilityLiveRegion="polite">
-            {error}
-          </Text>
-        ) : null}
-      </SheetScrollView>
+              <Pill
+                label={done ? t('groups.addFriends.added') : t('groups.addFriends.add')}
+                filled={!done}
+                busy={adding === f.userId}
+                disabled={done || (adding !== null && adding !== f.userId)}
+                onPress={() => void add(f)}
+                accessibilityLabel={done ? t('groups.addFriends.addedName', { name: f.username }) : t('groups.addFriends.addName', { name: f.username })}
+              />
+            </View>
+          );
+        }}
+        ListEmptyComponent={
+          friends === null ? (
+            <Loading style={styles.loading} />
+          ) : friendless ? (
+            <Text style={[styles.empty, { color: colors.textPrimary }]}>{t('groups.addFriends.noFriends')}</Text>
+          ) : (
+            <Text style={[styles.empty, { color: colors.textSecondary }]}>{t('groups.addFriends.empty')}</Text>
+          )
+        }
+        ListFooterComponent={
+          error ? (
+            <Text style={[styles.error, dir.text, { color: colors.danger }]} accessibilityRole="alert" accessibilityLiveRegion="polite">
+              {error}
+            </Text>
+          ) : null
+        }
+      />
       {friends === null ? null : (
         <View style={styles.foot}>
           {friendless ? (

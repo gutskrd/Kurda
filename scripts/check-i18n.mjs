@@ -27,7 +27,7 @@ const SHARED = join(dirname(fileURLToPath(import.meta.url)), '..', 'shared', 'sr
 const SCRIPTS = join(dirname(fileURLToPath(import.meta.url)), '..', 'web', 'scripts');
 
 /** The catalogues themselves: every key is written there by definition. */
-const CATALOGUE = /[/\\]i18n[/\\](en|ku|ckb|nl|de|es|fr|tr|ar)\.ts$/;
+const CATALOGUE = /[/\\]i18n[/\\](en|ku|ckb|nl|de|es|fr|tr|ar|fa)\.ts$/;
 
 function sources(dir) {
   const out = [];
@@ -50,7 +50,7 @@ const unused = keys.filter((key) => !code.includes(`'${key}'`) && !code.includes
 if (unused.length > 0) {
   console.error(`\n${unused.length} message key(s) are translated but never read:\n`);
   for (const key of unused) console.error(`  ${key}`);
-  console.error('\nWire them up, or delete them from all nine catalogues.\n');
+  console.error('\nWire them up, or delete them from all ten catalogues.\n');
   process.exit(1);
 }
 

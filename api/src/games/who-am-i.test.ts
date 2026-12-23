@@ -194,6 +194,15 @@ describe('a card a player reports', () => {
     expect(twice).toBe('Players flagged an answer as wrong: sweet ×2, at-home ×1.');
   });
 
+  it('says what the players think the answer should be, beside the count', () => {
+    const once = countReport(null, 'at-home', 'yes');
+    expect(once).toBe('Players flagged an answer as wrong: at-home ×1 (should be yes ×1).');
+    const more = countReport(countReport(countReport(once, 'sweet', 'misfit'), 'at-home', 'misfit'), 'at-home', 'yes');
+    expect(more).toBe('Players flagged an answer as wrong: at-home ×3 (should be yes ×2, does not fit ×1), sweet ×1 (does not fit ×1).');
+    // an older app says no more than that it is wrong
+    expect(countReport(more, 'sweet')).toBe('Players flagged an answer as wrong: at-home ×3 (should be yes ×2, does not fit ×1), sweet ×2 (does not fit ×1).');
+  });
+
   it('keeps whatever an editor wrote below the count, and never outgrows a review note', () => {
     const note = countReport('Check the facts table with a native speaker.', 'at-home');
     expect(note).toBe('Players flagged an answer as wrong: at-home ×1.\nCheck the facts table with a native speaker.');

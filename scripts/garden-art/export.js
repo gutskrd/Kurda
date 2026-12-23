@@ -4,7 +4,7 @@
 import { env, grain } from './painter.js';
 import { W, H, S, HW, HH, grid, paintGround, paintClouds, paintBed, paintPaving, paintPlinth, paintMeadow, useTheme } from './ground.js';
 import { THEME_NAMES } from './themes.js';
-import { PICTURES, loadArt, paintRug } from './items.js';
+import { PICTURES, loadArt, kilimWhole, paintRug } from './items.js';
 import { paintBedAt, paintRingAt, paintMeadowAt, paintPavingAt } from './edging.js';
 import { TILE_PAINTERS } from './tiles.js';
 import { BOX, sprite, lay, flatten, SHADOW } from './cast.js';
@@ -120,5 +120,12 @@ export default async function run() {
     grain(body.getContext('2d'), body.width, body.height, seed++, 12, 6);
     keep(name, cropped(body, -BOX.x * S, -BOX.y * S));
   }
+  // The kilim whole, for its card alone, so it is painted larger than the garden's own scale and stands on no square.
+  const CARD = S * 2.5;
+  env.scale = CARD;
+  const whole = sprite(kilimWhole, CARD);
+  grain(whole.getContext('2d'), whole.width, whole.height, seed++, 12, 6);
+  keep('kilim-card', cropped(whole, -BOX.x * CARD, -BOX.y * CARD));
+  env.scale = S;
   return { images, meta };
 }

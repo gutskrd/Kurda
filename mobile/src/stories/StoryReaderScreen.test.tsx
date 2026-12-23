@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { StoryDetail, StoryMe } from '@kurda/shared';
 import { fail, fakeClient, ok, testAuth } from '../reports/testing/auth';
 import { renderWithProviders } from '../reports/testing/harness';
-import { navigation } from '../play/testing/navigation';
+import { backOut, navigation, swipeBack } from '../play/testing/navigation';
 import { resetPrefsCache } from './prefs';
 import { NANE_GERM, gameView } from './testing/views';
 import { StoryReaderScreen, minutesLeft, readingPosition, translationFor } from './StoryReaderScreen';
@@ -157,6 +157,25 @@ describe('StoryReaderScreen', () => {
     const text = await screen.findByText(/Dayika min nan dipêje/);
     expect(text.closest('[lang]')?.getAttribute('lang')).toBe('ku');
     expect(screen.getByText('1 min left')).toBeTruthy();
+  });
+
+  it('goes from the text to the overview on the swipe back, and lets anything else leave', async () => {
+    testAuth.client = routes();
+    renderWithProviders(<StoryReaderScreen slug="nane-germ" onExit={() => undefined} />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Read' }));
+    await screen.findByText(/Dayika min nan dipêje/);
+    navigation.goBack.mockClear();
+    navigation.dispatch.mockClear();
+    // A link opened from a notification takes the reader where it points.
+    act(() => backOut('NAVIGATE'));
+    expect(navigation.dispatch).toHaveBeenCalledWith({ type: 'NAVIGATE' });
+    act(swipeBack);
+    expect(await screen.findByRole('button', { name: 'Start the check' })).toBeTruthy();
+    expect(screen.queryByTestId('story-text')).toBeNull();
+    expect(navigation.goBack).not.toHaveBeenCalled();
+    // From the overview the swipe is the system's own.
+    act(swipeBack);
+    expect(navigation.goBack).toHaveBeenCalledTimes(1);
   });
 
   it('offers to continue where the reading stopped, with the minutes left, and the paragraph to go on from', async () => {

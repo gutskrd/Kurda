@@ -33,6 +33,7 @@ import {
   GAME_LEVELS,
   LEARN_GAMES,
   RIDDLE_LEVELS,
+  WHO_AM_I_REPORT_LINE,
   checkGameContent,
   contentHeadline,
   foldForDialect,
@@ -40,6 +41,7 @@ import {
   isLoreKind,
   lessonAudioKey,
   sentenceShape,
+  splitReviewNote,
   storySentences,
   type AdminGameContent,
   type GameContentIssue,
@@ -72,7 +74,8 @@ export interface GameContentFilter {
   dialect?: GameDialect;
   level?: number;
   status?: GameContentStatus;
-  review?: GameContentReview;
+  /** Where its review stands, or the cards that players have reported since they were last read. */
+  review?: GameContentReview | 'reported';
   source?: GameContentSource;
   q?: string;
   limit?: number;
@@ -255,7 +258,8 @@ export class GameContentAdminService {
       `SELECT ${COLUMNS}, (count(*) OVER ())::int AS total ${FROM}
         WHERE ${KNOWN_KIND} AND ($1::text[] IS NULL OR c.kind = ANY($1)) AND ($2::text IS NULL OR c.kind = $2)
           AND ($3::text IS NULL OR c.dialect = $3) AND ($4::smallint IS NULL OR c.level = $4)
-          AND ($5::text IS NULL OR c.status = $5) AND ($6::text IS NULL OR c.review_status = $6)
+          AND ($5::text IS NULL OR c.status = $5)
+          AND ($6::text IS NULL OR CASE WHEN $6 = 'reported' THEN starts_with(c.review_note, $11) ELSE c.review_status = $6 END)
           AND ($7::text IS NULL OR c.source = $7) AND ($8::text IS NULL OR c.payload::text ILIKE $8)
         ORDER BY c.updated_at DESC, c.id
         LIMIT $9 OFFSET $10`,
@@ -270,6 +274,7 @@ export class GameContentAdminService {
         q ? `%${escapeLike(q)}%` : null,
         limit,
         offset,
+        WHO_AM_I_REPORT_LINE,
       ],
     );
     return { rows: res.rows.map(shape), total: res.rows[0]?.total ?? 0 };
@@ -410,6 +415,26 @@ export class GameContentAdminService {
         targetId: id,
         before: { reviewStatus: row.review_status, reviewNote: row.review_note, lockVersion: row.lock_version },
         after: { reviewStatus: status, reviewNote: note, lockVersion: after.rows[0]!.lock_version, payload: row.payload, level: row.level },
+        requestId: ctx.requestId ?? null,
+      });
+    });
+    return (await this.get(id))!;
+  }
+
+  /** Take the players' reports off a card found to be right. The card, its approval and an editor's own note stay. */
+  async clearReports(id: string, ctx: ActionContext & { lockVersion: number }): Promise<GameContentRow> {
+    await this.tx(async (client) => {
+      const row = await this.lock(client, id, ctx.lockVersion);
+      const { reports, note } = splitReviewNote(row.review_note);
+      if (reports === null) return;
+      await client.query(`UPDATE game_content SET review_note = $2, lock_version = lock_version + 1, updated_by = $3 WHERE id = $1`, [id, note, ctx.adminId]);
+      await this.audit.record(client, {
+        adminId: ctx.adminId,
+        action: 'game_content.clear_reports',
+        targetType: 'game_content',
+        targetId: id,
+        before: { reviewNote: row.review_note },
+        after: { reviewNote: note },
         requestId: ctx.requestId ?? null,
       });
     });

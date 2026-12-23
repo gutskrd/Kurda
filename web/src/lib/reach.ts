@@ -120,6 +120,10 @@ export const REACH_CONTROLS = [
   '.story-display-all',
   // The Shop's Shop and Yours, two halves of a 44px track that meet with no gap (shop/sections.css).
   '.shop-switch-tab',
+  // The photo editor's ✕ for its panel, a 20px glyph alone at the end of the panel's title (styles/pages.css).
+  '.editor-remove',
+  // The page's own way back in a conversation or a game, a 40px disc before its title (styles/pages.css).
+  '.chat-back',
 ] as const;
 
 /** Links on a line of their own, enlarged only under a coarse pointer. */
@@ -177,6 +181,10 @@ export const LARGE_ENOUGH = [
   // wide over its picture, name and price (garden/garden.css).
   '.garden-gift-choice',
   '.garden-looks-swatch',
+  // Under an answer in Who am I, the way to report it, 48px tall under wide words, and in its sheet the answers to choose
+  // from, each a row the sheet wide and 52px tall (whoami/whoami.css).
+  '.wa-report-btn',
+  '.wa-report-choice',
   // Out of hearts: the potion card, the panel wide and over 100px tall, and the way out under Try again, the panel wide
   // and 48px tall (learn/hearts.css).
   '.potion-card',

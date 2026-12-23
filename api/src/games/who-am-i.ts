@@ -20,8 +20,9 @@
  * cards as they are. An older phone's one-phone game reads anything but `true` as no, so its cards (`asTwoAnswerDeal`)
  * drop their "sometimes" rows and those rows' questions; it shows no tiles, so only the card is trimmed.
  *
- * A wrong card is reported by a player who read it (`/games/who-am-i/report`): no text, only card and question, counted
- * in the card's review note for the card keepers. It never changes the card, and one player counts once a day.
+ * A wrong card is reported by a player who read it (`/games/who-am-i/report`): the card, the question and, from a fixed
+ * list, what the answer should be, never free text. It is counted in the card's review note for the card keepers. It
+ * never changes the card, and one player counts once a day.
  *
  * The one-phone game is deliberately told nothing about the people in the room (no names, no result): the phone holds
  * every card and its facts, so it cannot be trusted with a result, and these games are never paid or rated.
@@ -40,6 +41,8 @@ import {
   WHO_AM_I_COUCH_MAX_PLAYERS,
   WHO_AM_I_COUCH_MIN_PLAYERS,
   WHO_AM_I_MIN_TEMPLATES,
+  WHO_AM_I_REPORTS,
+  WHO_AM_I_REPORT_LINE,
   GAME_CONTENT_REVIEW_NOTE_MAX,
   asTwoAnswers,
   availableDifficulties,
@@ -47,6 +50,7 @@ import {
   hasWhoAmIFact,
   isWhoAmIFact,
   learnGame,
+  splitReviewNote,
   verdictFor,
   type GameDialect,
   type GameDifficulty,
@@ -59,6 +63,7 @@ import {
   type WhoAmIAnswerCount,
   type WhoAmIFactValue,
   type WhoAmIIdentity,
+  type WhoAmIReport,
   type WhoAmITableState,
   type WhoAmITemplate,
 } from '@kurda/shared';
@@ -215,48 +220,66 @@ const dealBody = z.strictObject({
 });
 
 /**
- * A report names a card and a question, nothing else: on one phone, the ids from the phone's deal; at a server-run
- * table, the game, the seat whose card it is and the question, since players there are never sent another card's id.
+ * A report names a card and a question: on one phone, the ids from the phone's deal; at a server-run table, the game,
+ * the seat whose card it is and the question, since players there are never sent another card's id. `should` is what the
+ * player says the answer should be; an older app sends none.
  */
+const should = z.enum(WHO_AM_I_REPORTS).optional();
 const reportBody = z.union([
-  z.strictObject({ identity: lowerUuid(), question: lowerUuid() }),
-  z.strictObject({ game: lowerUuid(), seat: z.number().int().min(0).max(64), question: z.string().min(1).max(80) }),
+  z.strictObject({ identity: lowerUuid(), question: lowerUuid(), should }),
+  z.strictObject({ game: lowerUuid(), seat: z.number().int().min(0).max(64), question: z.string().min(1).max(80), should }),
 ]);
 
 const REPORTS_PER_MINUTE = 5;
 /** How long one player's report of one question about one card counts once. */
 const REPORT_ONCE_SECONDS = 24 * 60 * 60;
 
-/** The line of a card's review note that counts the reports, by the fact each one was about. */
-const REPORTED = 'Players flagged an answer as wrong:';
+/** The longest the line that counts the reports may grow, so an editor's own note keeps its room. */
 const REPORT_LINE_MAX = 300;
+/** What the players said the answer should be, as the line words it for an editor. */
+const SHOULD_SAY: Record<WhoAmIReport, string> = { yes: 'should be yes', sometimes: 'should be sometimes', no: 'should be no', misfit: 'does not fit' };
+
+/** One fact's reports: how many, and how many of them said what the answer should be. */
+interface FactReports {
+  n: number;
+  said: Map<string, number>;
+}
+
+const mostFirst = (a: [string, number], b: [string, number]): number => b[1] - a[1] || a[0].localeCompare(b[0]);
+
+/** The counts on a note's report line: `at-home ×3 (should be yes ×2, does not fit ×1), sweet ×1.` */
+function readReports(line: string): Map<string, FactReports> {
+  const out = new Map<string, FactReports>();
+  for (const m of line.matchAll(/([a-z0-9-]+) ×(\d+)(?: \(([^)]*)\))?/g)) {
+    const said = new Map([...(m[3] ?? '').matchAll(/([a-z ]*[a-z]) ×(\d+)/g)].map((s) => [s[1]!.trim(), Number(s[2])] as const));
+    out.set(m[1]!, { n: Number(m[2]), said });
+  }
+  return out;
+}
 
 /**
  * A card's review note with one more report of a fact counted on its first line, keeping whatever an editor wrote
- * below. The line holds only counts (`at-home ×2, sweet ×1`), most reported first.
+ * below. The line holds only counts, most reported first, each with what the players said the answer should be.
  */
-export function countReport(note: string | null, fact: string): string {
-  const lines = (note ?? '').split('\n');
-  const first = lines[0] ?? '';
-  const counts = new Map<string, number>();
-  const rest = first.startsWith(REPORTED) ? lines.slice(1) : lines;
-  if (first.startsWith(REPORTED)) {
-    for (const part of first.slice(REPORTED.length).split(',')) {
-      const m = /^\s*([a-z0-9-]+) ×(\d+)\.?\s*$/.exec(part);
-      if (m) counts.set(m[1]!, Number(m[2]));
-    }
-  }
-  counts.set(fact, (counts.get(fact) ?? 0) + 1);
-  const parts = [...counts].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(([f, n]) => `${f} ×${n}`);
+export function countReport(note: string | null, fact: string, should?: WhoAmIReport): string {
+  const was = splitReviewNote(note);
+  const counts = readReports(was.reports?.slice(WHO_AM_I_REPORT_LINE.length) ?? '');
+  const own = counts.get(fact) ?? { n: 0, said: new Map<string, number>() };
+  own.n += 1;
+  if (should) own.said.set(SHOULD_SAY[should], (own.said.get(SHOULD_SAY[should]) ?? 0) + 1);
+  counts.set(fact, own);
+  const parts = [...counts]
+    .sort((a, b) => mostFirst([a[0], a[1].n], [b[0], b[1].n]))
+    .map(([f, { n, said }]) => `${f} ×${n}${said.size > 0 ? ` (${[...said].sort(mostFirst).map(([s, k]) => `${s} ×${k}`).join(', ')})` : ''}`);
   // the most reported rows first, as many as fit: a long tail of single reports says less than the top of the list
-  let line = REPORTED;
+  let line: string = WHO_AM_I_REPORT_LINE;
   for (const part of parts) {
-    const next = `${line}${line === REPORTED ? ' ' : ', '}${part}`;
+    const next = `${line}${line === WHO_AM_I_REPORT_LINE ? ' ' : ', '}${part}`;
     if (next.length + 1 > REPORT_LINE_MAX) break;
     line = next;
   }
   line += '.';
-  const kept = rest.join('\n').trim();
+  const kept = was.note?.trim() ?? '';
   const room = GAME_CONTENT_REVIEW_NOTE_MAX - line.length - 1;
   return kept === '' ? line : `${line}\n${kept.length > room ? `${kept.slice(0, Math.max(0, room - 1))}…` : kept}`;
 }
@@ -348,7 +371,7 @@ export function registerWhoAmICouchRoutes(server: FastifyInstance, sources: Trus
         const row = await client.query<{ review_note: string | null }>(`SELECT review_note FROM game_content WHERE id = $1 FOR UPDATE`, [card.identity]);
         if (row.rows[0]) {
           // the note only: what the card says, its approval and its version are an editor's, never a player's
-          await client.query(`UPDATE game_content SET review_note = $2 WHERE id = $1`, [card.identity, countReport(row.rows[0].review_note, card.fact)]);
+          await client.query(`UPDATE game_content SET review_note = $2 WHERE id = $1`, [card.identity, countReport(row.rows[0].review_note, card.fact, b.should)]);
         }
         await client.query('COMMIT');
       } catch (err) {

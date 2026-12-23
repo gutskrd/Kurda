@@ -145,6 +145,7 @@ import kaj1Shadow from '../../assets/garden/kaj-1.shadow.webp';
 import kaj2 from '../../assets/garden/kaj-2.webp';
 import kaj2Shadow from '../../assets/garden/kaj-2.shadow.webp';
 import kilim from '../../assets/garden/kilim.webp';
+import kilimCard from '../../assets/garden/kilim-card.webp';
 import lavender from '../../assets/garden/lavender.webp';
 import lavenderLook2 from '../../assets/garden/lavender-look2.webp';
 import lavenderLook2Shadow from '../../assets/garden/lavender-look2.shadow.webp';
@@ -468,6 +469,7 @@ export const GARDEN_PICTURE_FILES: Record<GardenPictureName, ImageSourcePropType
   'kaj-2': kaj2,
   'kaj-2.shadow': kaj2Shadow,
   'kilim': kilim,
+  'kilim-card': kilimCard,
   'lavender': lavender,
   'lavender-look2': lavenderLook2,
   'lavender-look2.shadow': lavenderLook2Shadow,

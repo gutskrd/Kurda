@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Platform, StyleSheet, View } from 'react-native';
 import { TextInput } from '../theme/Text';
-import { Pressable } from '../theme/Pressable';
+import { PressAtOnce, Pressable } from '../theme/Pressable';
 import { MIN_TOUCH_TARGET } from '../a11y/a11y';
 import { useI18n } from '../i18n/I18nContext';
 import { useDirection } from '../reports/direction';
@@ -65,18 +65,21 @@ export function SendButton({ ready, onPress, label }: { ready: boolean; onPress:
   const { colors } = useTheme();
   const { t } = useI18n();
   return (
-    <Pressable
-      onPress={onPress}
-      disabled={!ready}
-      accessibilityRole="button"
-      accessibilityLabel={label ?? t('chat.send')}
-      accessibilityState={{ disabled: !ready }}
-      style={({ pressed }) => [styles.button, { opacity: pressed ? pressedDim : 1 }]}
-    >
-      <View style={[styles.disc, { backgroundColor: ready ? colors.bubbleMine : 'transparent' }]}>
-        <Icon name="send" size={18} color={ready ? colors.bubbleMineInk : colors.textSecondary} />
-      </View>
-    </Pressable>
+    // Beside the keyboard, where nothing scrolls under it.
+    <PressAtOnce>
+      <Pressable
+        onPress={onPress}
+        disabled={!ready}
+        accessibilityRole="button"
+        accessibilityLabel={label ?? t('chat.send')}
+        accessibilityState={{ disabled: !ready }}
+        style={({ pressed }) => [styles.button, { opacity: pressed ? pressedDim : 1 }]}
+      >
+        <View style={[styles.disc, { backgroundColor: ready ? colors.bubbleMine : 'transparent' }]}>
+          <Icon name="send" size={18} color={ready ? colors.bubbleMineInk : colors.textSecondary} />
+        </View>
+      </Pressable>
+    </PressAtOnce>
   );
 }
 

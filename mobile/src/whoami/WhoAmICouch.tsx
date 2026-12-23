@@ -47,6 +47,7 @@ import { Icon } from '../theme/Icon';
 import { KeyboardScrollView } from '../theme/KeyboardScrollView';
 import { useTheme } from '../theme/ThemeProvider';
 import { radii, spacing, typography } from '../theme/tokens';
+import { useAnswerReports } from './AnswerReport';
 import {
   AnswerButtons,
   Fold,
@@ -463,6 +464,7 @@ function Turn({ game, seat, play }: { game: Game; seat: number; play: Play }): R
   const { colors } = useTheme();
   const { t } = useI18n();
   const dir = useDirection();
+  const reports = useAnswerReports();
   const { table, players } = game;
   // The board as the seat holding the phone is sent it: their own card is not on it.
   const view = whoAmITableRules.viewFor(table, seat);
@@ -525,7 +527,7 @@ function Turn({ game, seat, play }: { game: Game; seat: number; play: Play }): R
             verdict={told.verdict}
             plain
             note={note}
-            report={card ? { body: { identity: card, question: told.question.id } } : null}
+            report={card ? { about: { identity: card, question: told.question.id }, reports } : null}
           />
         ) : (
           <Cloth style={styles.stage}>
@@ -542,6 +544,7 @@ function Turn({ game, seat, play }: { game: Game; seat: number; play: Play }): R
         {notes}
         {known}
         {seats}
+        {reports.sheet}
       </>
     );
   }

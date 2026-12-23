@@ -183,6 +183,7 @@ export function WordleKeyboard({
     <div className={desktop ? 'wordle-keys is-desktop' : 'wordle-keys'}>
       <div
         className={`wordle-keyboard wordle-keyboard-${layoutClass}`}
+        data-press-now
         role="group"
         aria-label={t('games.wordle.keyboard')}
         {...(sorani ? { lang: 'ckb', dir: 'rtl' } : {})}

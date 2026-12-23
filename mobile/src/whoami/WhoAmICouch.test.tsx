@@ -551,7 +551,7 @@ describe('a question from the list', () => {
     expect(within(known).getByText('Dibe')).toBeTruthy();
   });
 
-  it('lets the room say the card’s answer looks wrong, sending only the card and the question', async () => {
+  it('asks what the answer should be before a report of the card is sent, and sends no more than that', async () => {
     const client = dealing();
     testAuth.client = client;
     renderWithProviders(<WhoAmICouch offer={OFFER} onLeave={() => undefined} />);
@@ -560,13 +560,21 @@ describe('a question from the list', () => {
     await toFriends('Azad');
     press('Erê');
     await screen.findByLabelText('The card says: Na');
+    const reports = (): unknown[] => client.calls.filter((c) => c.path === '/games/who-am-i/report').map((c) => c.body);
+    // A stray tap reports nothing: it asks what the answer should be, and the card said no, so no is not offered.
     press('Is this answer wrong?');
+    const choices = await screen.findByLabelText('What should the answer be?');
+    expect(within(choices).getAllByRole('radio').map((r) => r.getAttribute('aria-label'))).toEqual(['Erê', 'Dibe (could be)', 'The question doesn’t fit this card']);
+    press('Send report');
+    expect(reports()).toEqual([]);
+    fireEvent.click(within(choices).getByLabelText('Erê'));
+    press('Send report');
     expect(await screen.findByText('Thanks! We’ll take a look at this card.')).toBeTruthy();
-    expect(client.calls.filter((c) => c.path === '/games/who-am-i/report').map((c) => c.body)).toEqual([{ identity: 'cat', question: 'fly' }]);
+    expect(reports()).toEqual([{ identity: 'cat', question: 'fly', should: 'yes' }]);
     expect(screen.queryByRole('button', { name: 'Is this answer wrong?' })).toBeNull();
     // The names in the room never leave the phone, and nothing on the screen gave the card away.
     expect(JSON.stringify(client.calls)).not.toContain('Azad');
-    expectNoWords();
+    for (const word of CARDS) expect(outsideNotes(word)).toHaveLength(0);
   });
 
   it('offers yes and no alone when the server deals the room for two answers, as one from before the four does', async () => {

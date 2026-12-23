@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Alert, Linking, Platform, ScrollView, StyleSheet, View } from 'react-native';
+import { Alert, Linking, Platform, StyleSheet, View } from 'react-native';
 import { Text } from '../theme/Text';
 import type { AccountStanding, AppealView, StandingSanction, SuspendedErrorDetails } from '@kurda/shared';
 import { ApiClient } from '../api/client';
@@ -10,6 +10,7 @@ import { formatDay } from '../i18n/format';
 import { useTheme } from '../theme/ThemeProvider';
 import { ClayButton, GlassCard, GradientBackground } from '../theme/glass';
 import { Icon } from '../theme/Icon';
+import { KeyboardScrollView } from '../theme/KeyboardScrollView';
 import { display } from '../theme/fonts';
 import { radii, spacing, typography } from '../theme/tokens';
 import { useScreenTopInset } from '../navigation/tabBarLayout';
@@ -112,7 +113,7 @@ export function SuspensionScreen({
 
   return (
     <GradientBackground>
-      <ScrollView contentContainerStyle={[styles.body, { paddingTop: top + spacing.xl }]}>
+      <KeyboardScrollView contentContainerStyle={[styles.body, { paddingTop: top + spacing.xl }]}>
         <View style={[styles.mark, { backgroundColor: colors.controlTrack }]}>
           <Icon name="shield" size={34} color={colors.textPrimary} />
         </View>
@@ -173,7 +174,7 @@ export function SuspensionScreen({
         <YourData client={client} scheduledFor={details.deletionScheduledFor ?? null} />
 
         <ClayButton label={t('suspension.back')} variant="outline" onPress={onBack} style={styles.back} />
-      </ScrollView>
+      </KeyboardScrollView>
     </GradientBackground>
   );
 }

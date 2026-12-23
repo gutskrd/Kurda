@@ -154,7 +154,7 @@ describe.each([
     expect(screen.queryByText('Who do you want to invite?')).not.toBeInTheDocument();
   });
 
-  it('has one close button, a finger’s width across, and no grip to drag', async () => {
+  it('has one close button, a finger’s width across, and a grip only where it can be pulled down', async () => {
     render(
       <I18nProvider>
         <Opened sheet={sheet} />
@@ -162,7 +162,7 @@ describe.each([
     );
     await userEvent.click(screen.getByRole('button', { name: 'open' }));
     expect(screen.getByRole('button', { name: 'Close' })).toHaveClass('close-btn');
-    expect(document.querySelector('.sheet-grip')).toBeNull();
+    expect(document.querySelectorAll('.sheet-grip')).toHaveLength(sheet ? 1 : 0);
     await userEvent.click(screen.getByRole('button', { name: 'Close' }));
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });

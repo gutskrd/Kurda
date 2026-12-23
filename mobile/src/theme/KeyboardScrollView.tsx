@@ -1,16 +1,25 @@
-import type { Ref } from 'react';
+import type { ReactNode, Ref } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, type ScrollViewProps } from 'react-native';
 import { KEYBOARD_ROOM } from './keyboard';
 
-/**
- * A scroller holding text fields, kept clear of the keyboard: iOS insets the scroller itself, while Android draws edge
- * to edge and resizes nothing, so the view gives up the keyboard's height there (keyboard.ts).
- */
-export function KeyboardScrollView({ ref, ...props }: ScrollViewProps & { ref?: Ref<ScrollView> }): React.JSX.Element {
+/** For a scroller with text fields: iOS insets the scroller itself while the keyboard is up. */
+export const KEYBOARD_INSETS = Platform.OS === 'ios';
+
+/** The room around such a scroller. Android draws edge to edge and resizes nothing, so there it gives up the keyboard's height (keyboard.ts). */
+export function KeyboardRoom({ children }: { children: ReactNode }): React.JSX.Element {
   return (
     <KeyboardAvoidingView style={styles.flex} behavior={KEYBOARD_ROOM} enabled={Platform.OS === 'android'}>
-      <ScrollView ref={ref} keyboardShouldPersistTaps="handled" {...props} automaticallyAdjustKeyboardInsets={Platform.OS === 'ios'} />
+      {children}
     </KeyboardAvoidingView>
+  );
+}
+
+/** A scroller holding text fields, kept clear of the keyboard. A list does the same with `KeyboardRoom` and `KEYBOARD_INSETS`. */
+export function KeyboardScrollView({ ref, ...props }: ScrollViewProps & { ref?: Ref<ScrollView> }): React.JSX.Element {
+  return (
+    <KeyboardRoom>
+      <ScrollView ref={ref} keyboardShouldPersistTaps="handled" {...props} automaticallyAdjustKeyboardInsets={KEYBOARD_INSETS} />
+    </KeyboardRoom>
   );
 }
 

@@ -346,7 +346,7 @@
     position: fixed;
     inset: 0;
     z-index: 110;
-    background: var(--scrim);
+    background: color-mix(in srgb, var(--scrim) calc(100% - 80% * var(--sheet-pulled, 0)), transparent);
     animation: fade var(--dur-fast) var(--ease-out);
   }
   .ffilter-panel {
@@ -362,7 +362,6 @@
     /* fixed to the bottom edge, so no spring: an overshoot would lift it clear of the edge (motion.css says the same of a sheet) */
     animation: sheet-up var(--dur-slow) var(--ease-emphasis);
   }
-  /* no grip at its top: it is closed by its ✕, by Escape and by a press beside it, and a grip would promise a drag */
   .ffilter-head {
     padding-top: 16px;
   }

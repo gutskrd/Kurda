@@ -83,7 +83,7 @@ export function WordPractice({
   onOpen: (id: string) => void;
 }): React.JSX.Element {
   const { colors } = useTheme();
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const dir = useDirection();
   const { announce, region } = useAnnouncer();
   const [queue, setQueue] = useState<Item[] | null>(null);
@@ -104,7 +104,7 @@ export function WordPractice({
   };
 
   const start = (focus: string[] | null = null): void => {
-    const round = makeWordRound(set, dialect, focus, Math.random, audio.sounds);
+    const round = makeWordRound(set, dialect, focus, Math.random, audio.sounds, locale);
     setQueue(round.map((q) => ({ q, retry: false })));
     setResults(round.map(() => null));
     setAt(0);

@@ -4602,6 +4602,9 @@ button.mkp-fact {
   gap: 6px;
 }
 .dict-row {
+  /* a saved list can run to thousands of words: a row far off screen is neither laid out nor painted */
+  content-visibility: auto;
+  contain-intrinsic-size: auto 66px;
   display: flex;
   align-items: center;
   gap: 8px;

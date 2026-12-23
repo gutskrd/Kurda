@@ -1,9 +1,9 @@
 # The App Store listing
 
 What goes into App Store Connect for Hevalo 1.1.0, its first version there, in each language the store
-offers that the app speaks. Kurdish is not one of the store's listing
-languages, so a Kurdish speaker sees the English listing or the one in their
-phone's language; the Kurdish words in it are kept in Hawar letters.
+offers that the app speaks. Kurdish and Persian are not among the store's
+listing languages, so their speakers see the English listing or the one in
+their phone's language; the Kurdish words in it are kept in Hawar letters.
 
 Everything here describes the app as it is in the 1.1.0 build. A sentence that
 stops being true (a Soranî course arrives, something is sold) changes here in
@@ -62,7 +62,7 @@ TOGETHER
 • Post stories, poems and pictures in Kurdish
 • Anything anyone posts can be reported, and anyone can be blocked
 
-The whole app speaks Kurmancî, Soranî, English, Dutch, German, French, Spanish, Turkish and Arabic.
+The whole app speaks Kurmancî, Soranî, English, Dutch, German, French, Spanish, Turkish, Arabic and Persian.
 
 Hevalo is free and shows no ads. You can try it without an account. An account is for ages 13 and up.
 ```
@@ -106,7 +106,7 @@ SAMEN
 • Plaats verhalen, gedichten en afbeeldingen in het Koerdisch
 • Alles wat iemand plaatst kun je melden, en iedereen kun je blokkeren
 
-De hele app spreekt Kurmancî, Soranî, Nederlands, Engels, Duits, Frans, Spaans, Turks en Arabisch.
+De hele app spreekt Kurmancî, Soranî, Nederlands, Engels, Duits, Frans, Spaans, Turks, Arabisch en Perzisch.
 
 Hevalo is gratis en toont geen advertenties. Je kunt het zonder account proberen. Een account is er vanaf 13 jaar.
 ```
@@ -150,7 +150,7 @@ GEMEINSAM
 • Teile Geschichten, Gedichte und Bilder auf Kurdisch
 • Alles, was jemand postet, kann gemeldet werden, und jeden kannst du blockieren
 
-Die ganze App gibt es auf Kurmancî, Soranî, Deutsch, Englisch, Niederländisch, Französisch, Spanisch, Türkisch und Arabisch.
+Die ganze App gibt es auf Kurmancî, Soranî, Deutsch, Englisch, Niederländisch, Französisch, Spanisch, Türkisch, Arabisch und Persisch.
 
 Hevalo ist kostenlos und zeigt keine Werbung. Du kannst es ohne Konto ausprobieren. Ein Konto gibt es ab 13 Jahren.
 ```
@@ -194,7 +194,7 @@ ENSEMBLE
 • Publie des récits, des poèmes et des images en kurde
 • Tout ce qui est publié peut être signalé, et chacun peut être bloqué
 
-Toute l’application parle kurmancî, soranî, français, anglais, néerlandais, allemand, espagnol, turc et arabe.
+Toute l’application parle kurmancî, soranî, français, anglais, néerlandais, allemand, espagnol, turc, arabe et persan.
 
 Hevalo est gratuit et sans publicité. Tu peux l’essayer sans compte. Un compte est réservé aux 13 ans et plus.
 ```
@@ -238,7 +238,7 @@ JUNTOS
 • Publica relatos, poemas e imágenes en kurdo
 • Todo lo que se publica se puede denunciar, y a cualquiera se le puede bloquear
 
-Toda la aplicación está en kurmancî, soranî, español, inglés, neerlandés, alemán, francés, turco y árabe.
+Toda la aplicación está en kurmancî, soranî, español, inglés, neerlandés, alemán, francés, turco, árabe y persa.
 
 Hevalo es gratis y no muestra anuncios. Puedes probarlo sin cuenta. La cuenta es a partir de 13 años.
 ```
@@ -282,7 +282,7 @@ BİRLİKTE
 • Kürtçe hikâyeler, şiirler ve resimler paylaş
 • Paylaşılan her şey şikâyet edilebilir, herkes engellenebilir
 
-Uygulamanın tamamı Kurmancî, Soranî, Türkçe, İngilizce, Felemenkçe, Almanca, Fransızca, İspanyolca ve Arapça dillerinde.
+Uygulamanın tamamı Kurmancî, Soranî, Türkçe, İngilizce, Felemenkçe, Almanca, Fransızca, İspanyolca, Arapça ve Farsça dillerinde.
 
 Hevalo ücretsizdir ve reklam göstermez. Hesap açmadan deneyebilirsin. Hesap 13 yaş ve üzeri içindir.
 ```
@@ -326,7 +326,7 @@ Hevalo ücretsizdir ve reklam göstermez. Hesap açmadan deneyebilirsin. Hesap 1
 • انشر قصصًا وقصائد وصورًا بالكردية
 • يمكن الإبلاغ عن كل ما يُنشر، ويمكن حظر أي شخص
 
-التطبيق كله متوفر بالكرمانجية والسورانية والعربية والإنجليزية والهولندية والألمانية والفرنسية والإسبانية والتركية.
+التطبيق كله متوفر بالكرمانجية والسورانية والعربية والإنجليزية والهولندية والألمانية والفرنسية والإسبانية والتركية والفارسية.
 
 Hevalo مجاني ولا يعرض إعلانات. يمكنك تجربته دون حساب. الحساب لمن هم في الثالثة عشرة فما فوق.
 ```

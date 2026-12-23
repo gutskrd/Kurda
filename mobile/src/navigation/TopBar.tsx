@@ -4,6 +4,7 @@ import { Text } from '../theme/Text';
 import { useNavigation } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { MIN_TOUCH_TARGET } from '../a11y/a11y';
+import { PressAtOnce } from '../theme/Pressable';
 import { useTheme } from '../theme/ThemeProvider';
 import { display } from '../theme/fonts';
 import { fontScaleCap, layout, spacing, typography } from '../theme/tokens';
@@ -48,27 +49,29 @@ export function TabHeader({
   const insets = useSafeAreaInsets();
   const dir = useDirection();
   return (
-    <View style={[styles.head, { paddingTop: insets.top + spacing.xs, flexDirection: dir.row }]}>
-      {lead ? (
-        <View style={[styles.lead, { flexDirection: dir.row }]}>{lead}</View>
-      ) : (
-        <Text
-          style={[styles.title, dir.text, { color: colors.textPrimary }]}
-          numberOfLines={1}
-          // One line beside the actions: grown without limit it would be cut off after a few letters.
-          maxFontSizeMultiplier={fontScaleCap.heading}
-          // A long name ("الملف الشخصي" beside the menu at 320pt, any name on a folded phone's cover screen) is set smaller
-          // rather than cut, down to the text size.
-          adjustsFontSizeToFit
-          minimumFontScale={0.6}
-          accessibilityRole="header"
-        >
-          {title}
-        </Text>
-      )}
-      {action ?? null}
-      <GlobalActions />
-    </View>
+    <PressAtOnce>
+      <View style={[styles.head, { paddingTop: insets.top + spacing.xs, flexDirection: dir.row }]}>
+        {lead ? (
+          <View style={[styles.lead, { flexDirection: dir.row }]}>{lead}</View>
+        ) : (
+          <Text
+            style={[styles.title, dir.text, { color: colors.textPrimary }]}
+            numberOfLines={1}
+            // One line beside the actions: grown without limit it would be cut off after a few letters.
+            maxFontSizeMultiplier={fontScaleCap.heading}
+            // A long name ("الملف الشخصي" beside the menu at 320pt, any name on a folded phone's cover screen) is set smaller
+            // rather than cut, down to the text size.
+            adjustsFontSizeToFit
+            minimumFontScale={0.6}
+            accessibilityRole="header"
+          >
+            {title}
+          </Text>
+        )}
+        {action ?? null}
+        <GlobalActions />
+      </View>
+    </PressAtOnce>
   );
 }
 

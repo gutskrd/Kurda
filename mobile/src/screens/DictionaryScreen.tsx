@@ -1,12 +1,11 @@
 import { useCallback, useEffect, useState } from 'react';
-import { useNavigation } from '@react-navigation/native';
+import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { FlatList, StyleSheet, View } from 'react-native';
 import { Text } from '../theme/Text';
 import { Pressable } from '../theme/Pressable';
 import { heldRow, heldDim } from '../theme/MotionParts';
 import { useAuth } from '../auth/AuthContext';
 import { useSayNotSaved } from '../api/optimistic';
-import { EntryDetail } from '../dictionary/EntryDetail';
 import { WordOfDayCard } from '../dictionary/WordOfDayCard';
 import { DictionaryArt } from '../dictionary/DictionaryArt';
 import type { RootNavigation } from '../navigation/rootStack';
@@ -51,7 +50,6 @@ export function DictionaryScreen({ onBack }: { onBack: () => void }) {
   const [answered, setAnswered] = useState<string | null>(null);
   const [retryKey, setRetryKey] = useState(0);
   const [recents, setRecents] = useState<string[]>([]);
-  const [openEntry, setOpenEntry] = useState<string | null>(null);
   const [saved, setSaved] = useState<SavedWord[]>([]);
   // Saved words hold their place until the first answer, so the list does not drop in under the field.
   const [savedSettled, setSavedSettled] = useState(false);
@@ -64,7 +62,8 @@ export function DictionaryScreen({ onBack }: { onBack: () => void }) {
     });
   }, [client]);
 
-  useEffect(loadSaved, [loadSaved]);
+  // Read again on every return, since a word's own page may have saved it or let it go.
+  useFocusEffect(loadSaved);
 
   useEffect(() => {
     const q = debounced.trim();
@@ -89,22 +88,11 @@ export function DictionaryScreen({ onBack }: { onBack: () => void }) {
     };
   }, [debounced, client, retryKey]);
 
-  const openHit = useCallback((hit: SearchHit) => {
+  const openWord = (entryId: string): void => navigation.navigate('DictionaryWord', { entryId });
+  const openHit = (hit: SearchHit): void => {
     setRecents((r) => pushRecent(r, hit.headword));
-    setOpenEntry(hit.entryId);
-  }, []);
-
-  if (openEntry) {
-    return (
-      <EntryDetail
-        entryId={openEntry}
-        onBack={() => {
-          setOpenEntry(null);
-          loadSaved(); // A bookmark may have changed.
-        }}
-      />
-    );
-  }
+    openWord(hit.entryId);
+  };
 
   const removeSaved = (entryId: string) => {
     const at = saved.findIndex((w) => w.entryId === entryId);
@@ -127,10 +115,10 @@ export function DictionaryScreen({ onBack }: { onBack: () => void }) {
   const towardWord = dir.row === 'row-reverse' ? 'right' : 'left';
   const removeReach = reachSlop(MIN_TOUCH_TARGET, MIN_TOUCH_TARGET, { edge: SAVED_ROW_REACH, limit: { [towardWord]: 0 } });
 
-  // Before a search, never a blank page: the picture, today's word, the way in for beginners, then what you searched
-  // and saved. It scrolls with the list, so a long list of saved words is never cut off.
+  // Before a search, never a blank page: the picture, today's word, the way in for beginners, what you searched, and
+  // the heading of the saved words, which are the list's own rows since there can be thousands of them.
   const idleHeader = (
-    <View style={styles.idle}>
+    <View style={[styles.idle, saved.length > 0 && styles.idleOverSaved]}>
       <DictionaryArt />
       <WordOfDayCard />
       <Pressable
@@ -165,41 +153,52 @@ export function DictionaryScreen({ onBack }: { onBack: () => void }) {
       {!savedSettled ? <SavedSkeleton /> : null}
 
       {saved.length > 0 ? (
-        <View style={styles.recents}>
-          {/* The heading's icon in grey: gold is for what is earned, and saving a word is not. */}
-          <View style={[styles.savedHeading, { flexDirection: dir.row }]}>
-            <Icon name="bookmark" size={13} color={colors.textSecondary} />
-            <Text style={[styles.recentsTitle, dir.text, { color: colors.textSecondary }]}>{t('saved.title')}</Text>
-          </View>
-          {saved.map((w) => (
-            <View key={w.entryId} style={[styles.savedRow, { flexDirection: dir.row }]}>
-              <Pressable
-                style={({ pressed }) => [styles.savedMain, pressed && heldRow(colors.controlTrack)]}
-                onPress={() => setOpenEntry(w.entryId)}
-                accessibilityRole="button"
-                hitSlop={SAVED_WORD_REACH}
-              >
-                <Text style={[styles.recentText, dir.free, { color: colors.primary }]} accessibilityLanguage={kurdishWord(w.headword).lang}>
-                  {w.headword}
-                </Text>
-                <Text style={[styles.hitDef, dir.free, { color: colors.textSecondary }]} numberOfLines={1}>
-                  {w.definitionEn ?? w.definitionKu ?? ''}
-                </Text>
-              </Pressable>
-              <Pressable
-                onPress={() => removeSaved(w.entryId)}
-                accessibilityRole="button"
-                accessibilityLabel={t('dictionary.removeSaved', { word: w.headword })}
-                hitSlop={removeReach}
-                style={({ pressed }) => [styles.removeButton, pressed && heldDim]}
-              >
-                <Icon name="close" size={18} color={colors.textSecondary} />
-              </Pressable>
-            </View>
-          ))}
+        // The heading's icon in grey: gold is for what is earned, and saving a word is not.
+        <View style={[styles.savedHeading, { flexDirection: dir.row }]}>
+          <Icon name="bookmark" size={13} color={colors.textSecondary} />
+          <Text style={[styles.recentsTitle, dir.text, { color: colors.textSecondary }]}>{t('saved.title')}</Text>
         </View>
       ) : null}
     </View>
+  );
+
+  const savedRow = (w: SavedWord): React.JSX.Element => (
+    <View style={[styles.savedRow, { flexDirection: dir.row }]}>
+      <Pressable
+        style={({ pressed }) => [styles.savedMain, pressed && heldRow(colors.controlTrack)]}
+        onPress={() => openWord(w.entryId)}
+        accessibilityRole="button"
+        hitSlop={SAVED_WORD_REACH}
+      >
+        <Text style={[styles.recentText, dir.free, { color: colors.primary }]} accessibilityLanguage={kurdishWord(w.headword).lang}>
+          {w.headword}
+        </Text>
+        <Text style={[styles.hitDef, dir.free, { color: colors.textSecondary }]} numberOfLines={1}>
+          {w.definitionEn ?? w.definitionKu ?? ''}
+        </Text>
+      </Pressable>
+      <Pressable
+        onPress={() => removeSaved(w.entryId)}
+        accessibilityRole="button"
+        accessibilityLabel={t('dictionary.removeSaved', { word: w.headword })}
+        hitSlop={removeReach}
+        style={({ pressed }) => [styles.removeButton, pressed && heldDim]}
+      >
+        <Icon name="close" size={18} color={colors.textSecondary} />
+      </Pressable>
+    </View>
+  );
+
+  const hitRow = (hit: SearchHit): React.JSX.Element => (
+    <Pressable onPress={() => openHit(hit)} style={({ pressed }) => [styles.hit, pressed && heldRow(colors.controlTrack)]} accessibilityRole="button">
+      <Text style={[styles.hitWord, dir.free, { color: colors.textPrimary }]} accessibilityLanguage={kurdishWord(hit.headword).lang}>
+        {hit.headword}
+      </Text>
+      <Text style={[styles.hitDef, dir.free, { color: colors.textSecondary }]} numberOfLines={1}>
+        {posLead(t, hit.pos)}
+        {hit.definitionEn ?? hit.definitionKu ?? ''}
+      </Text>
+    </Pressable>
   );
 
   return (
@@ -226,23 +225,13 @@ export function DictionaryScreen({ onBack }: { onBack: () => void }) {
           <EmptyState title={t('dictionary.noResults', { query: query.trim() })} />
         ) : null}
 
-        <FlatList
-          data={results}
-          keyExtractor={(h) => h.entryId}
+        <FlatList<SavedWord | SearchHit>
+          data={isEmpty ? saved : results}
+          keyExtractor={(w) => w.entryId}
           // The gutter sits inside the list so a pressed row's highlight can reach past it.
           style={styles.hits}
           contentContainerStyle={[styles.hitsBody, { paddingBottom: tabBarInset }]}
-          renderItem={({ item }) => (
-            <Pressable onPress={() => openHit(item)} style={({ pressed }) => [styles.hit, pressed && heldRow(colors.controlTrack)]} accessibilityRole="button">
-              <Text style={[styles.hitWord, dir.free, { color: colors.textPrimary }]} accessibilityLanguage={kurdishWord(item.headword).lang}>
-                {item.headword}
-              </Text>
-              <Text style={[styles.hitDef, dir.free, { color: colors.textSecondary }]} numberOfLines={1}>
-                {posLead(t, item.pos)}
-                {item.definitionEn ?? item.definitionKu ?? ''}
-              </Text>
-            </Pressable>
-          )}
+          renderItem={({ item }) => ('savedAt' in item ? savedRow(item) : hitRow(item))}
           keyboardShouldPersistTaps="handled"
           ListHeaderComponent={isEmpty ? idleHeader : null}
           ListFooterComponent={<SourceLine />}
@@ -303,6 +292,7 @@ const styles = StyleSheet.create({
   banner: { fontSize: typography.sizes.text, fontStyle: 'italic' },
   recents: { gap: spacing.xs },
   idle: { gap: spacing.md, paddingBottom: spacing.md },
+  idleOverSaved: { paddingBottom: spacing.xs },
   // A card beside today's word: the letters' glyph, the way in, and where it leads.
   alphabetCard: { alignItems: 'center', gap: spacing.md, minHeight: 56, borderRadius: radii.lg, paddingHorizontal: spacing.md, paddingVertical: spacing.sm },
   alphabetText: { flex: 1, fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
@@ -311,7 +301,7 @@ const styles = StyleSheet.create({
   // A fingertip tall, the word centred.
   recentRow: { minHeight: MIN_TOUCH_TARGET, justifyContent: 'center', paddingVertical: spacing.sm },
   recentText: { fontSize: typography.sizes.text },
-  savedRow: { alignItems: 'center', paddingVertical: spacing.sm, gap: spacing.md },
+  savedRow: { alignItems: 'center', paddingVertical: spacing.sm, marginBottom: spacing.xs, gap: spacing.md },
   savedMain: { flex: 1 },
   // A full touch target round the small cross.
   removeButton: { minWidth: MIN_TOUCH_TARGET, minHeight: MIN_TOUCH_TARGET, alignItems: 'center', justifyContent: 'center' },

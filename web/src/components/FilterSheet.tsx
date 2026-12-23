@@ -3,7 +3,7 @@
  * library (stories/LibraryFilter.tsx). Styles are in styles/filter.css.
  *
  * - `useFilterSheet` holds the open state and the draft; nothing changes until apply, and ✕, Escape or an outside
- *   press discard the draft.
+ *   press discard the draft, as does pulling the sheet down on a phone.
  * - `FilterSheet` is the funnel and a modal panel: a popover on a wide screen, a bottom sheet on a phone.
  * - `FilterSection`, `FilterRadios`, `FilterOption`, `FilterPill` and `FilterToggle` are its contents.
  * - `FilterChip` shows an active choice; it reopens the panel, and its ✕ undoes just that part.
@@ -14,6 +14,8 @@ import { CloseButton } from './CloseButton';
 import { CheckIcon, CloseIcon, FunnelIcon } from './icons';
 import { useT } from '../i18n/I18nProvider';
 import { keepInView } from '../reports/keepInView';
+import { useSheetDrag } from '../lib/sheetDrag';
+import { SheetGrip } from './Sheet';
 
 /** What a sheet's parts share: open state, the draft, and the ways to open, close and apply. */
 export interface FilterSheetControl<V> {
@@ -121,6 +123,8 @@ export function useFilterSheet<V>({
     };
   }, [open, id, close]);
 
+  useSheetDrag(panelRef, open, () => close(true), { slides: true });
+
   return { id, open, draft, setDraft, show, close, apply, undo, buttonRef, panelRef };
 }
 
@@ -192,6 +196,7 @@ export function FilterSheet<V>({
           {/* Behind the sheet on a phone; nothing on a wider screen, where the panel is a popover. */}
           <span className="ffilter-scrim" aria-hidden="true" />
           <div className="ffilter-panel" role="dialog" aria-modal="true" aria-labelledby={titleId} id={id} ref={panelRef} onKeyDown={trap}>
+            <SheetGrip />
             <div className="ffilter-head">
               <h2 id={titleId} className="ffilter-title">
                 {title}

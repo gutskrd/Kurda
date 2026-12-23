@@ -13,6 +13,7 @@ import { useI18n } from '../i18n/I18nContext';
 import { useTheme } from '../theme/ThemeProvider';
 import { GlassCard, GradientBackground } from '../theme/glass';
 import { Icon, type IconName } from '../theme/Icon';
+import { KEYBOARD_INSETS, KeyboardRoom } from '../theme/KeyboardScrollView';
 import { radii, spacing, typography } from '../theme/tokens';
 import { MIN_TOUCH_TARGET } from '../a11y/a11y';
 import { myReports } from './api';
@@ -61,13 +62,17 @@ export function MyReportsScreen({ onExit }: { onExit: () => void }): React.JSX.E
         empty={<EmptyState title={t('reports.empty')} body={t('reports.emptyBody')} />}
         onRetry={load}
       >
-        <FlatList
-          data={reports}
-          keyExtractor={(r) => r.id}
-          contentContainerStyle={styles.list}
-          refreshControl={pull}
-          renderItem={({ item }) => <ReportRow report={item} />}
-        />
+        <KeyboardRoom>
+          <FlatList
+            data={reports}
+            keyExtractor={(r) => r.id}
+            contentContainerStyle={styles.list}
+            refreshControl={pull}
+            keyboardShouldPersistTaps="handled"
+            automaticallyAdjustKeyboardInsets={KEYBOARD_INSETS}
+            renderItem={({ item }) => <ReportRow report={item} />}
+          />
+        </KeyboardRoom>
       </AsyncBoundary>
     </GradientBackground>
   );

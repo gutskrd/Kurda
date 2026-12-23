@@ -89,6 +89,12 @@ async function wordsOf(db: Executor, dialect: 'kmr' | 'ckb'): Promise<QuizWord[]
   return [...byKey.values()].filter(quizWordUsable);
 }
 
+/** The languages the players read the app in. */
+async function localesOf(db: Executor, players: readonly string[]): Promise<string[]> {
+  const res = await db.query<{ locale: string }>(`SELECT DISTINCT locale FROM users WHERE id = ANY($1::uuid[])`, [players]);
+  return res.rows.map((r) => r.locale);
+}
+
 /** Whether this account is a Hevalo+ member now, by its own plan, a store subscription or a family plan. */
 export async function hostIsMember(db: Executor, hostId: string, now: Date = new Date()): Promise<boolean> {
   const row = await db.query<{ until: Date | null }>(`SELECT ${premiumUntilSql('u')} AS until FROM users u WHERE u.id = $1`, [hostId]);
@@ -122,7 +128,7 @@ export const quizModule: GameModule<QuizState, QuizMove, QuizSettings, QuizBoard
   /** The night's questions, drawn with the game's seed; a dialect without enough approved words refuses the start. */
   async deal(db, settings, { dialect, seed, players }) {
     const words = await wordsOf(db, dialect);
-    const deck = quizDeck(words, settings.questions, seed, await tableSeen(db, players, QUIZ_SEEN));
+    const deck = quizDeck(words, settings.questions, seed, await tableSeen(db, players, QUIZ_SEEN), await localesOf(db, players));
     if (!deck) throw new AppError('GAME_UNAVAILABLE', 409, 'there are not enough approved words for this many questions yet');
     const asked = new Set(deck.map((q) => q.ku));
     await markTableSeen(db, players, QUIZ_SEEN, words.filter((w) => asked.has(w.ku)).map((w) => w.key));

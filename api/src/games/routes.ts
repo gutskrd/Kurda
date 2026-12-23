@@ -31,6 +31,7 @@
  *   POST   /admin/game-content/:id/submit               { lockVersion }
  *   POST   /admin/game-content/:id/(publish|unpublish|archive)  { lockVersion }   (content.publish)
  *   POST   /admin/game-content/:id/review               { approved, note?, lockVersion }   (content.publish)
+ *   POST   /admin/game-content/:id/clear-reports        { lockVersion }: the card is right, players' reports go   (content.publish)
  *   DELETE /admin/game-content/:id?lockVersion=
  *   POST   /admin/game-content/import                   { from: 'lessons' | 'stories' | 'vocabulary', dialect, limit? }: drafts from approved content
  *   GET    /admin/game-content/vocabulary?dialect&q&limit   published vocabulary, for a card editor to pick its Kurdish from
@@ -96,7 +97,12 @@ const dialectQuery = z.object({ dialect: z.enum(GAME_DIALECTS) });
 const anyDialectQuery = z.object({ dialect: z.enum(GAME_DIALECTS).optional() });
 const openQuery = z.object({ game: z.enum(LEARN_GAME_IDS), dialect: z.enum(GAME_DIALECTS) });
 const idParam = z.object({ id: lowerUuid() });
-const createBody = z.object({ game: z.enum(LEARN_GAME_IDS), dialect: z.enum(GAME_DIALECTS), difficulty: z.enum(GAME_DIFFICULTIES) });
+const createBody = z.object({
+  game: z.enum(LEARN_GAME_IDS),
+  dialect: z.enum(GAME_DIALECTS),
+  difficulty: z.enum(GAME_DIFFICULTIES),
+  locale: z.enum(APP_LOCALE_CODES).optional(),
+});
 const answerBody = z.object({
   index: z.number().int().min(0).max(SOLO_ROUND_ITEMS * 4),
   answer: z.unknown(),
@@ -109,7 +115,7 @@ const listQuery = z.object({
   dialect: z.preprocess(absentIfEmpty, z.enum(GAME_DIALECTS).optional()),
   level: z.preprocess(absentIfEmpty, z.coerce.number().int().min(1).max(5).optional()),
   status: z.preprocess(absentIfEmpty, z.enum(GAME_CONTENT_STATUSES).optional()),
-  review: z.preprocess(absentIfEmpty, z.enum(GAME_CONTENT_REVIEW).optional()),
+  review: z.preprocess(absentIfEmpty, z.enum([...GAME_CONTENT_REVIEW, 'reported']).optional()),
   source: z.preprocess(absentIfEmpty, z.enum(GAME_CONTENT_SOURCES).optional()),
   q: z.preprocess(absentIfEmpty, z.string().max(80).optional()),
   ...pageQuery,
@@ -251,7 +257,7 @@ export function registerLearnGameRoutes(server: FastifyInstance, deps: LearnGame
     { schema: { body: createBody }, config: { rateLimit: { max: ROUNDS_PER_MINUTE, windowMs: 60_000 } }, preHandler: requireAuth },
     async (req, reply) => {
       const b = req.body;
-      return reply.code(201).send(await solo.create(req.user!.id, b.game, b.dialect, b.difficulty));
+      return reply.code(201).send(await solo.create(req.user!.id, b.game, b.dialect, b.difficulty, b.locale));
     },
   );
 
@@ -330,6 +336,10 @@ export function registerLearnGameRoutes(server: FastifyInstance, deps: LearnGame
     const b = req.body;
     return content.review(req.params.id, { approved: b.approved, note: b.note ?? null }, { ...context(req), lockVersion: b.lockVersion });
   });
+
+  app.post('/admin/game-content/:id/clear-reports', { schema: { params: idParam, body: lockBody }, preHandler: canPublish }, async (req) =>
+    content.clearReports(req.params.id, { ...context(req), lockVersion: req.body.lockVersion }),
+  );
 
   app.put('/admin/game-content/:id/translations/:locale', { schema: { params: translationParams, body: translationBody }, preHandler: canEdit }, async (req, reply) => {
     const { id, locale } = req.params;

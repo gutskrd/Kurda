@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useNavigation } from '@react-navigation/native';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { Text } from '../theme/Text';
 import { PressableScale } from '../theme/MotionParts';
@@ -22,7 +23,7 @@ import { SourceLine } from './SourceLine';
 import type { ApiError } from '../api/types';
 import type { Entry } from './types';
 import { dialectKey, kurdishWord } from './kurdishWord';
-import { useHardwareBack } from '../navigation/hardwareBack';
+import type { RootNavigation } from '../navigation/rootStack';
 import { useI18n } from '../i18n/I18nContext';
 import type { TranslationKey } from '../i18n/translations';
 import { useIntents } from '../api/optimistic';
@@ -45,31 +46,9 @@ const RELATION_KEY: Partial<Record<string, TranslationKey>> = {
   derived: 'dictionary.relation.derived',
 };
 
-/**
- * One word, opened from search results. It replaces the results rather than being pushed over them
- * (search/SearchScreen says why), so the navigator does not know about it: Android's back is routed to the
- * chevron's exit, which returns to the results. A related word opens in its place, and back returns through those
- * before it leaves.
- */
+/** One word on a page of its own (the `DictionaryWord` route). A related word is pushed over it, so back returns through them. */
 export function EntryDetail({ entryId, onBack }: { entryId: string; onBack: () => void }) {
-  const { t } = useI18n();
-  const [trail, setTrail] = useState<string[]>([]);
-  const shown = trail[trail.length - 1] ?? entryId;
-  const back = (): void => (trail.length > 0 ? setTrail((was) => was.slice(0, -1)) : onBack());
-  useHardwareBack(back);
-  return (
-    <EntryPage
-      key={shown}
-      entryId={shown}
-      onBack={back}
-      backLabel={trail.length > 0 ? t('common.back') : t('dictionary.backToSearch')}
-      onOpen={(id) => setTrail((was) => [...was, id])}
-    />
-  );
-}
-
-/** The entry itself, drawn afresh for each word opened. */
-function EntryPage({ entryId, onBack, backLabel, onOpen }: { entryId: string; onBack: () => void; backLabel: string; onOpen: (entryId: string) => void }) {
+  const navigation = useNavigation<RootNavigation>();
   const { client } = useAuth();
   const { colors } = useTheme();
   const { t } = useI18n();
@@ -112,7 +91,7 @@ function EntryPage({ entryId, onBack, backLabel, onOpen }: { entryId: string; on
   return (
     <GradientBackground>
       <View style={styles.screen}>
-        <ScreenHeader onBack={onBack} backLabel={backLabel} />
+        <ScreenHeader onBack={onBack} />
 
         {!entry && failed ? (
           <ErrorRetry message={describeError(failed, t)} onRetry={() => setAttempt((n) => n + 1)} />
@@ -169,7 +148,6 @@ function EntryPage({ entryId, onBack, backLabel, onOpen }: { entryId: string; on
             {entry.xrefs.length > 0 ? (
               <View style={styles.xrefs}>
                 <Text style={[styles.xrefsTitle, dir.text, { color: colors.textSecondary }]}>{t('dictionary.related')}</Text>
-                {/* Each related word opens in this one's place, as the website's buttons do. */}
                 <View style={[styles.xrefRow, { flexDirection: dir.row }]}>
                   {entry.xrefs.map((x) => {
                     const word = kurdishWord(x.headword);
@@ -177,7 +155,7 @@ function EntryPage({ entryId, onBack, backLabel, onOpen }: { entryId: string; on
                     return (
                       <PressableScale
                         key={x.entryId}
-                        onPress={() => onOpen(x.entryId)}
+                        onPress={() => navigation.navigate('DictionaryWord', { entryId: x.entryId })}
                         accessibilityRole="button"
                         style={[styles.xref, { backgroundColor: colors.controlTrack }]}
                       >

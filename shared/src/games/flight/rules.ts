@@ -1,12 +1,14 @@
 /**
  * Kevok, the cloud flight: a pigeon seen from above flies into the cloud that holds the answer. A round is
  * FLIGHT_QUESTIONS words of one difficulty from the hand-checked word cards, each asked one of two ways: a Kurdish word
- * and its meaning among others, or a meaning and its Kurdish word among others, with two, three or four clouds. The
- * fifth and the last clouds are golden. The server deals and grades (api/src/games/flight.ts) with the solo kit. A missed
+ * and its meaning among others, or a meaning and its Kurdish word among others, with two, three or four clouds. Meanings
+ * are read in passing, so they are short, and a word that is its own meaning to the reader is left out. The fifth and the
+ * last clouds are golden. The server deals and grades (api/src/games/flight.ts) with the solo kit. A missed
  * word shows its right cloud at once and comes back once later in the round, its clouds in a new order, since Kevok pays
  * no XP and a word found again soon after a miss is the one that stays. The apps draw the flight from one page and are
  * its host (flight/protocol.ts).
  */
+import { isOwnMeaning, repeatsWord, shortMeaning } from '../../word-meaning.js';
 import { meaningIn, type Meanings } from '../content.js';
 import { seededUnit } from '../last-letter/rules.js';
 import { seededOrder } from '../multi/order.js';
@@ -20,6 +22,8 @@ export const FLIGHT_GOLDEN: readonly number[] = [4, 9];
 export const FLIGHT_MAX_OPTIONS = 4;
 /** Approved words a difficulty needs before rounds are offered at it, so rounds do not keep asking the same few. */
 export const FLIGHT_MIN_WORDS = 40;
+/** The longest meaning a cloud holds, in letters: more cannot be read before the pigeon is through it. */
+export const FLIGHT_MEANING_MAX = 24;
 
 /**
  * How many clouds the eight ordinary questions of a round offer, by difficulty, before they are shuffled: every round
@@ -89,6 +93,18 @@ export interface FlightCorrection {
 /** Whether a word can be asked or offered: it has Kurdish and an English meaning to tell it apart by. */
 export function flightWordUsable(w: Pick<FlightWord, 'ku' | 'meanings'>): boolean {
   return w.ku.trim() !== '' && (w.meanings.en ?? '').trim() !== '';
+}
+
+/** A word's meaning as a cloud shows it to a reader of `locale`: in their language, else in English. */
+const cloudMeaning = (meanings: Partial<Meanings>, locale: string): string => shortMeaning(meaningIn(meanings, locale) ?? '');
+
+/**
+ * Whether a word makes a question for a reader of `locale`: its meaning is short enough for a cloud and is not the word
+ * itself, as a loan is in the language it came from and a name (Şahmaran) in every one.
+ */
+export function flightReadable(w: Pick<FlightWord, 'ku' | 'meanings'>, locale: string): boolean {
+  const meaning = cloudMeaning(w.meanings, locale);
+  return meaning.length <= FLIGHT_MEANING_MAX && !repeatsWord(w.ku, meaning) && !isOwnMeaning(w.ku, w.meanings);
 }
 
 /** A meaning's senses, as a reader tells them apart: lowercase, without notes in brackets, split at commas, slashes and "or". */
@@ -294,10 +310,13 @@ function planOf(difficulty: GameDifficulty, seed: string): Array<{ count: number
   return plan;
 }
 
+/** Whether a word has a meaning of its own in a language. */
+const writtenIn = (w: FlightWord, locale: string): boolean => ((w.meanings as Record<string, string | undefined>)[locale] ?? '').trim() !== '';
+
 /**
- * A round of FLIGHT_QUESTIONS questions drawn with the seed (pure, for tests). Its words are of the difficulty's levels,
- * each a different one whose meaning no other question of the round shares; words met longest ago come first, those
- * never met before all (`seenAt`, by key in ms). Each question's other clouds are words a reader could not take for its
+ * A round of FLIGHT_QUESTIONS questions for a reader of `locale`, drawn with the seed (pure, for tests). Its words are of
+ * the difficulty's levels, each a different one whose meaning no other question of the round shares; words met longest ago
+ * come first, those never met before all (`seenAt`, by key in ms). Each question's other clouds are words a reader could not take for its
  * own (`flightClash`), of the same sort where there are enough (`decoyRank`), the right cloud at a drawn place. Null when
  * the words cannot make a whole round.
  */
@@ -306,8 +325,9 @@ export function flightRound(
   difficulty: GameDifficulty,
   seed: string,
   seenAt: ReadonlyMap<string, number> = new Map(),
+  locale = 'en',
 ): FlightQuestion[] | null {
-  const usable = words.filter(flightWordUsable);
+  const usable = words.filter((w) => flightWordUsable(w) && flightReadable(w, locale));
   const levels: readonly number[] = DIFFICULTY_LEVELS[difficulty];
   const pool = usable.filter((w) => levels.includes(w.level));
   if (pool.length < FLIGHT_QUESTIONS || usable.length < FLIGHT_MAX_OPTIONS) return null;
@@ -321,6 +341,8 @@ export function flightRound(
     while (!made && next < order.length) {
       const target = order[next++]!;
       if (asked.some((w) => flightClash(w, target))) continue;
+      // a question's clouds all read in one language: the reader's where its word has it, else English
+      const lang = writtenIn(target, locale) ? locale : 'en';
       const ranked = seededOrder(seed, `flight-decoys:${i}`, usable)
         .map((pick) => ({ pick, rank: decoyRank(target, pick, levels) }))
         .sort((x, y) => x.rank - y.rank)
@@ -328,6 +350,7 @@ export function flightRound(
       const decoys: FlightWord[] = [];
       for (const pick of ranked) {
         if (decoys.length >= step.count - 1) break;
+        if (!writtenIn(pick, lang) || !flightReadable(pick, lang)) continue;
         if (pick.key === target.key || flightClash(pick, target) || decoys.some((d) => flightClash(d, pick))) continue;
         decoys.push(pick);
       }
@@ -344,11 +367,15 @@ export function flightRound(
   return round;
 }
 
-/** A question as the player is sent it: never which cloud is right. */
+/** Every language's meaning, short enough for a cloud. */
+const shortMeanings = (meanings: Partial<Meanings>): Partial<Meanings> =>
+  Object.fromEntries(Object.entries(meanings).map(([locale, text]) => [locale, shortMeaning(text)]));
+
+/** A question as the player is sent it: its meanings short, and never which cloud is right. */
 export function flightView(q: FlightQuestion): FlightQuestionView {
   return q.ask === 'meaning'
-    ? { ask: 'meaning', golden: q.golden, ku: q.ku, options: q.options.map((o) => o.meanings) }
-    : { ask: 'word', golden: q.golden, meanings: q.meanings, options: q.options.map((o) => o.ku) };
+    ? { ask: 'meaning', golden: q.golden, ku: q.ku, options: q.options.map((o) => shortMeanings(o.meanings)) }
+    : { ask: 'word', golden: q.golden, meanings: shortMeanings(q.meanings), options: q.options.map((o) => o.ku) };
 }
 
 /** Whether a try flew into the right cloud. */

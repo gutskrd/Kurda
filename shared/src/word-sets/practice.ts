@@ -1,4 +1,7 @@
+import { meaningLocale } from '../alphabet/page.js';
 import { shuffle, type Random } from '../alphabet/practice.js';
+import type { AppLocale } from '../locales.js';
+import { repeatsWord } from '../word-meaning.js';
 import { wordSetSounds, type WordSetSounds } from './sounds.js';
 import {
   CALENDAR_MONTHS,
@@ -7,6 +10,8 @@ import {
   NUMBERS,
   dayAfter,
   monthAfter,
+  wordGloss,
+  wordIn,
   wordSet,
   type Dialect,
   type Month,
@@ -94,13 +99,20 @@ function optionsFor(answer: SetWord, rand: Random, not: SetWord | null = null): 
 
 const sameCalendar = (a: SetWord, b: SetWord): boolean => a.set !== 'months' || b.set !== 'months' || a.calendar === b.calendar;
 
-/** A word whose meaning can be shown on its own: every word but a Kurdish month, whose meaning is its dates. */
-const hasMeaning = (w: SetWord): boolean => w.set !== 'months' || w.calendar === 'gregorian';
+/**
+ * A word whose meaning can be asked: a swatch or digits always, a day or month where the reader's own word for it is
+ * another word (Nîsan is nisan in Turkish). A Kurdish month's meaning is its dates, which are not asked.
+ */
+function hasMeaning(w: SetWord, dialect: Dialect, locale: AppLocale): boolean {
+  if (w.set === 'colours' || w.set === 'numbers') return true;
+  const own = wordGloss(w, meaningLocale(dialect, locale));
+  return own !== null && !repeatsWord(wordIn(w, dialect), own);
+}
 
 /** What each kind of question asks with: the word itself, or what it means. */
 const HEAR_SHOWS: Record<WordSetId, 'word' | 'meaning'> = { colours: 'meaning', numbers: 'meaning', days: 'word', months: 'word' };
 
-function question(kind: WordQuestionKind, w: SetWord, dialect: Dialect, rand: Random, sounds: WordSetSounds): WordQuestion | null {
+function question(kind: WordQuestionKind, w: SetWord, dialect: Dialect, rand: Random, sounds: WordSetSounds, locale: AppLocale): WordQuestion | null {
   const base = { set: w.set, clip: null, topic: w, answer: w.id };
   switch (kind) {
     case 'hear': {
@@ -108,9 +120,9 @@ function question(kind: WordQuestionKind, w: SetWord, dialect: Dialect, rand: Ra
       return clip ? { ...base, kind, prompt: w, clip, options: optionsFor(w, rand), shows: HEAR_SHOWS[w.set] } : null;
     }
     case 'see':
-      return hasMeaning(w) ? { ...base, kind, prompt: w, options: optionsFor(w, rand), shows: 'word' } : null;
+      return hasMeaning(w, dialect, locale) ? { ...base, kind, prompt: w, options: optionsFor(w, rand), shows: 'word' } : null;
     case 'read':
-      return hasMeaning(w) ? { ...base, kind, prompt: w, options: optionsFor(w, rand), shows: 'meaning' } : null;
+      return hasMeaning(w, dialect, locale) ? { ...base, kind, prompt: w, options: optionsFor(w, rand), shows: 'meaning' } : null;
     case 'after': {
       if (w.set !== 'days') return null;
       const before = dayAfter(w, -1);
@@ -129,6 +141,7 @@ function question(kind: WordQuestionKind, w: SetWord, dialect: Dialect, rand: Ra
 /**
  * A round of eight for `set` in `dialect`. `focus` narrows it to the ids missed last time, `rand` is injectable for tests,
  * and `sounds` is where each word plays from (`wordSetSounds`); a listening question with nothing to hear becomes a reading one.
+ * `locale` is the reader's language, so no question shows them the same word on both sides.
  */
 export function makeWordRound(
   set: WordSetId,
@@ -136,6 +149,7 @@ export function makeWordRound(
   focus: readonly string[] | null = null,
   rand: Random = Math.random,
   sounds: WordSetSounds = SYNTHESISED,
+  locale: AppLocale = 'en',
 ): WordQuestion[] {
   const words = wordSet(set);
   const want = focus && focus.length ? new Set(focus) : null;
@@ -144,7 +158,7 @@ export function makeWordRound(
   let i = 0;
   const ask = (kind: WordQuestionKind): WordQuestion | null => {
     for (let tries = 0; tries < pool.length; tries++) {
-      const q = question(kind, pool[i++ % pool.length]!, dialect, rand, sounds);
+      const q = question(kind, pool[i++ % pool.length]!, dialect, rand, sounds, locale);
       if (q) return q;
     }
     return null;
@@ -152,7 +166,7 @@ export function makeWordRound(
   // Newroz has one answer on each calendar; a round on other words does not ask it
   const newroz = (): WordQuestion | null => {
     const month = shuffle(NEWROZ_MONTHS.filter((m) => !want || want.has(m.id)), rand)[0];
-    return month ? question('newroz', month, dialect, rand, sounds) : null;
+    return month ? question('newroz', month, dialect, rand, sounds, locale) : null;
   };
   // A kind with nothing to ask of these words gives way to one that has: every set can be seen, and every month followed.
   return PATTERN[set]

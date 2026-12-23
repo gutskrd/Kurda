@@ -2,9 +2,9 @@
   "badges/BadgeCelebrations.tsx": 1,
   "badges/BadgesPage.tsx": 1,
   "characters/SpeakingCharacter.tsx": 1,
-  "chat/DmThread.tsx": 2,
+  "chat/DmThread.tsx": 1,
   "chat/DmWelcome.tsx": 1,
-  "chat/GroupThread.tsx": 2,
+  "chat/GroupThread.tsx": 1,
   "chat/MessagesProvider.tsx": 1,
   "components/Brand.tsx": 1,
   "components/Button.tsx": 2,
@@ -46,7 +46,7 @@
   "groups/OptionsMenu.tsx": 1,
   "images/ColorPicker.tsx": 1,
   "images/FilterStrip.tsx": 1,
-  "images/PhotoEditor.tsx": 17,
+  "images/PhotoEditor.tsx": 15,
   "impostor/CouchRound.tsx": 1,
   "impostor/CouchSetup.tsx": 2,
   "impostor/PictureRadio.tsx": 1,
@@ -94,9 +94,8 @@
   "pages/Shop.tsx": 2,
   "pages/Terms.tsx": 1,
   "pages/VerifyEmail.tsx": 1,
-  "pages/WordSet.tsx": 3,
+  "pages/WordSet.tsx": 2,
   "pages/Words.tsx": 1,
-  "party/PartyPage.tsx": 1,
   "play/ChipRadio.tsx": 1,
   "play/CodeTicket.tsx": 1,
   "play/FriendPicker.tsx": 1,
@@ -133,5 +132,5 @@
   "tags/TagsCard.tsx": 2,
   "ui/RankRow.tsx": 1,
   "whoami/Couch.tsx": 3,
-  "whoami/WhoAmIStage.tsx": 6
+  "whoami/WhoAmIStage.tsx": 5
 }

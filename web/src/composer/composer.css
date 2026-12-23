@@ -37,8 +37,10 @@
     height: var(--vv-h, 100dvh);
     padding: max(10px, env(safe-area-inset-top)) 0 0;
     place-items: stretch;
+    background: color-mix(in srgb, var(--scrim) calc(100% - 80% * var(--sheet-pulled, 0)), transparent);
   }
   .cmp-panel {
+    position: relative;
     max-width: none;
     max-height: none;
     height: 100%;

@@ -25,7 +25,7 @@ import { FILL, ON_ANSWER, PAPER, PAPER_INK, PAPER_SOFT, WHO_AM_I_TONE } from './
 export { answerWord, kindOf } from './answerWords';
 export { AnswerButtons, JudgeButtons, type Judged } from './StageAnswers';
 export { GuessTiles, QuestionCard, QuestionDeck, SuggestedQuestions, TileNotes } from './StageQuestions';
-export { VerdictCard, type ReportBody, type VerdictAnswer } from './StageVerdict';
+export { VerdictCard, type VerdictAnswer } from './StageVerdict';
 export { Fold, ScoringNote } from './StageFold';
 
 /** A card as read: the word and its meaning. */

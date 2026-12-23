@@ -43,7 +43,7 @@ export function FeedbackSettingsRows({
       {store ? (
         <SettingsRow icon="star" title={t('appFeedback.rateRow')} onPress={() => void Linking.openURL(store).catch(() => undefined)} />
       ) : null}
-      <Modal visible={open} animationType={slide} presentationStyle="pageSheet" onRequestClose={() => setOpen(false)}>
+      <Modal visible={open} animationType={slide} presentationStyle="pageSheet" allowSwipeDismissal onRequestClose={() => setOpen(false)}>
         {/* A sheet of its own, not beside the settings' controls: their groups' caps stop here. */}
         <ReachReset>
           <SheetKeyboardRoom style={[styles.sheet, { backgroundColor: colors.background }]}>

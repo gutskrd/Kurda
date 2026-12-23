@@ -269,6 +269,15 @@ describe('the deck', () => {
     expect(quizDeck(WORDS, 3, 'a', all)!.map((q) => q.ku)).toEqual(['peyv0', 'peyv1', 'peyv2']);
   });
 
+  it('never asks or offers a word that is its own meaning to someone in the room', () => {
+    const cay: QuizWord = { key: 'c', ku: 'çay', meanings: { en: 'tea', de: 'Tee', tr: 'çay' } };
+    const name: QuizWord = { key: 's', ku: 'Şahmaran', meanings: { en: 'Şahmaran (the queen of the snakes)', de: 'Şahmaran (die Königin der Schlangen)' } };
+    const asked = (locales: string[]) => new Set(['a', 'b', 'c', 'd', 'e'].flatMap((seed) => quizDeck([...WORDS.slice(0, 6), cay, name], 6, seed, new Map(), locales)!.map((q) => q.ku)));
+    expect(asked(['en']).has('çay')).toBe(true);
+    expect(asked(['en', 'tr']).has('çay')).toBe(false);
+    expect(asked(['en']).has('Şahmaran')).toBe(false);
+  });
+
   it('gives up when the approved words cannot make the night', () => {
     expect(quizDeck(WORDS.slice(0, 3), 1, 's')).toBeNull();
     expect(quizDeck(WORDS, 20, 's')).toBeNull();

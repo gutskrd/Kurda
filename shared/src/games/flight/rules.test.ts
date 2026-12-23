@@ -3,8 +3,10 @@ import { FLIGHT_SAVED_DEFAULT, FLIGHT_TEXT_KEYS, FLIGHT_TEXT_SOURCES, readFlight
 import {
   FLIGHT_GOLDEN,
   FLIGHT_MAX_OPTIONS,
+  FLIGHT_MEANING_MAX,
   FLIGHT_QUESTIONS,
   flightClash,
+  flightReadable,
   flightRight,
   flightRound,
   flightStars,
@@ -98,6 +100,37 @@ describe('a round of Kevok', () => {
     expect(flightWordUsable({ ku: ' ', meanings: { en: 'x' } })).toBe(false);
     expect(flightWordUsable({ ku: 'av', meanings: { de: 'Wasser' } })).toBe(false);
     expect(flightWordUsable({ ku: 'av', meanings: { en: 'water' } })).toBe(true);
+  });
+});
+
+describe('a word’s meaning in a cloud', () => {
+  it('is never the word itself', () => {
+    const cay = { ku: 'çay', meanings: { en: 'tea', tr: 'çay' } };
+    expect(flightReadable(cay, 'en')).toBe(true);
+    expect(flightReadable(cay, 'tr')).toBe(false);
+    const name = { ku: 'Şahmaran', meanings: { en: 'Şahmaran (the queen of the snakes)', fa: 'شاهماران (ملکهٔ مارها)' } };
+    expect(['en', 'fa', 'nl'].some((locale) => flightReadable(name, locale))).toBe(false);
+  });
+
+  it('is short: one sense, no note, and no longer than a cloud holds', () => {
+    const view = flightView({
+      key: 'k', level: 1, ask: 'meaning', golden: false, ku: 'kanî', meanings: { en: 'spring (of water)' }, answer: 0,
+      options: [{ ku: 'kanî', meanings: { en: 'spring (of water)', de: 'Quelle, Brunnen' } }],
+    });
+    expect(view.options).toEqual([{ en: 'spring', de: 'Quelle' }]);
+    expect(flightReadable({ ku: 'sifre', meanings: { en: 'the cloth a meal is laid on' } }, 'en')).toBe(false);
+    expect(flightReadable({ ku: 'pêr', meanings: { en: 'x'.repeat(FLIGHT_MEANING_MAX) } }, 'en')).toBe(true);
+  });
+
+  it('keeps a round to words that ask the reader something, in one language', () => {
+    const loans: FlightWord[] = deck(40, () => 1).map((w) => ({ ...w, key: `${w.key}-loan`, ku: `${w.ku}loan`, meanings: { en: `${w.meanings.en} loan`, tr: `${w.ku}loan` } }));
+    const own: FlightWord[] = deck(60, () => 1).map((w) => ({ ...w, meanings: { ...w.meanings, tr: `şey ${w.key}` } }));
+    for (let s = 0; s < 20; s++) {
+      for (const q of flightRound([...loans, ...own], 'beginner', `tr-${s}`, new Map(), 'tr')!) {
+        expect(q.key).not.toContain('loan');
+        expect(q.options.every((o) => 'tr' in o.meanings && !o.ku.includes('loan'))).toBe(true);
+      }
+    }
   });
 });
 

@@ -31,6 +31,9 @@ import { useAuth } from '../auth/AuthContext';
 import { haptic } from '../feedback/haptics';
 import type { DealRefusal } from '../games/DealRefused';
 import { useI18n } from '../i18n/I18nContext';
+import { useGameBack, useHardwareBack } from '../navigation/hardwareBack';
+import { askEndCouch } from '../play/backOut';
+import { useQuietInvites } from '../play/quietInvites';
 import { Note } from '../stories/ui';
 import { ClayButton, ErrorRetry } from '../theme/glass';
 import { Icon } from '../theme/Icon';
@@ -61,7 +64,7 @@ import { TABLE } from './table';
  * An easily mistaken tap (going to the vote, each vote) can be taken back for UNDO_MS, and a tap that would reveal
  * something waits out that moment first, so an undo never shows what it took back. With two impostors, catching one
  * leads to a short second vote. A card with no second word plays one round the plain way; fresh batches skip tonight's
- * words.
+ * words. Every way back asks before a round under way is ended, since its cards and points are kept nowhere.
  */
 export function CouchGame({ onLeave, ask }: { onLeave: () => void; ask?: CouchAsk }): React.JSX.Element {
   const { colors } = useTheme();
@@ -79,6 +82,17 @@ export function CouchGame({ onLeave, ask }: { onLeave: () => void; ask?: CouchAs
   const [resumed, setResumed] = useState(false);
   // The words played on this screen tonight, however often the game was changed: the next batch is dealt without them.
   const tonight = useRef<string[]>([]);
+
+  /** Back to the setup, with the names and the choices still there. */
+  const toSetup = (): void => {
+    setTake(null);
+    setEvening(null);
+  };
+  const underWay = evening !== null && evening.game.phase !== 'reveal';
+  useGameBack(underWay ? () => askEndCouch(t, toSetup) : null);
+  useHardwareBack(underWay ? null : onLeave);
+  // An invitation's banner waits while a round is on, so it never covers a card or a vote.
+  useQuietInvites(underWay);
 
   // The moment to take a tap back: once it is over, a held tap is played and any other simply stands.
   useEffect(() => {
@@ -216,10 +230,7 @@ export function CouchGame({ onLeave, ask }: { onLeave: () => void; ask?: CouchAs
         onUndo={undo}
         onSecondTimeUp={secondTimeUp}
         onAnother={() => void another()}
-        onChange={() => {
-          setTake(null);
-          setEvening(null);
-        }}
+        onChange={toSetup}
         onLeave={onLeave}
       />
       {take && !take.held ? <UndoBar key={take.at} onUndo={undo} /> : null}

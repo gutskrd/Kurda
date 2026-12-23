@@ -22,6 +22,8 @@ import { useReducedMotion } from '../a11y/useReducedMotion';
 import { useClipPlayer } from '../alphabet/useClipPlayer';
 import type { RootNavigation } from '../navigation/rootStack';
 import { ScreenHeader } from '../navigation/ScreenHeader';
+import { SwipeBack } from '../navigation/SwipeBack';
+import { useHardwareBack } from '../navigation/hardwareBack';
 import { useScreenBottomInset } from '../navigation/tabBarLayout';
 import { ClayButton, ErrorRetry, GradientBackground, Segmented } from '../theme/glass';
 import { Icon } from '../theme/Icon';
@@ -248,6 +250,8 @@ export function StoryReaderScreen({ slug, onExit }: { slug: string; onExit: () =
     narrator.stop();
     setMode('overview');
   };
+  // Every way back from the text leads to the overview it was opened from.
+  useHardwareBack(mode === 'reading' ? toOverview : null);
 
   const listenTo = (paragraph: number): void => {
     if (narration.scope === 'paragraph' && narration.paragraph === paragraph) {
@@ -376,6 +380,7 @@ export function StoryReaderScreen({ slug, onExit }: { slug: string; onExit: () =
 
   return (
     <GradientBackground>
+      {mode === 'reading' ? <SwipeBack onBack={toOverview} /> : null}
       {/* The bar names the place in the app's words; the story's title is in the body in its own script. */}
       <ScreenHeader
         title={t('stories.title')}

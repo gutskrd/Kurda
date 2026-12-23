@@ -10,6 +10,7 @@ vi.mock('@react-navigation/native', () => import('./testing/navigation'));
 vi.mock('../../navigation/hardwareBack', () => import('../../navigation/testing/hardwareBack'));
 import { useState } from 'react';
 import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
+import { navigation, swipeBack } from './testing/navigation';
 import { onHaptic, resetHaptics } from '../../feedback/haptics';
 import { PACING, type HapticEvent } from '../../feedback/hapticPacing';
 import { TRANSLATIONS } from '../../i18n/translations';
@@ -164,6 +165,25 @@ describe('StepFlow', () => {
     expect((screen.getByTestId('name') as HTMLInputElement).value).toBe('Rojda');
     expect(pressBack()).toBe(false);
     expect(onExit).not.toHaveBeenCalled();
+  });
+
+  it('goes back a question on the iOS swipe too, but is pulled away whole when it was opened over the app', async () => {
+    const onExit = vi.fn();
+    const later = async (presented: boolean): Promise<void> => {
+      renderWithProviders(<Flow onFinish={() => undefined} onExit={onExit} presented={presented} commit={async () => ({ ok: true })} />);
+      fireEvent.change(screen.getByTestId('name'), { target: { value: 'Rojda' } });
+      await press(en['common.continue']);
+      await screen.findByText('A word?');
+      await turned();
+      navigation.goBack.mockClear();
+      act(swipeBack);
+    };
+    await later(false);
+    expect(await screen.findByText('What is your name?')).toBeTruthy();
+    expect(navigation.goBack).not.toHaveBeenCalled();
+    cleanup();
+    await later(true);
+    expect(navigation.goBack).toHaveBeenCalledTimes(1);
   });
 
   it('closes from the first question when it was opened over the app, and goes back a question after it', async () => {

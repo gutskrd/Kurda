@@ -700,9 +700,11 @@ describe('the room, for one answering', () => {
     await server.other(3, { kind: 'answer', says: 'yes' });
     await screen.findByLabelText('The card says: Erê');
     press('Is this answer wrong?');
+    fireEvent.click(await screen.findByLabelText('The question doesn’t fit this card'));
+    press('Send report');
     expect(await screen.findByText('Thanks! We’ll take a look at this card.')).toBeTruthy();
-    // The game, whose card and which question, and nothing else.
-    expect(server.reports()).toEqual([{ game: 'r1', seat: 2, question: 'fly' }]);
+    // The game, whose card, which question and what is wrong, and nothing else.
+    expect(server.reports()).toEqual([{ game: 'r1', seat: 2, question: 'fly', should: 'misfit' }]);
     expect(screen.queryByRole('button', { name: 'Is this answer wrong?' })).toBeNull();
 
     // The verdict stays on the table, quieter, while Baran chooses: still thanked, and not offered again.

@@ -104,6 +104,25 @@ export function isWhoAmISays(v: unknown): v is WhoAmISays {
   return (WHO_AM_I_SAYS as readonly unknown[]).includes(v);
 }
 
+/** What a player can say is wrong with a card's answer: what it should be instead, or that the question does not fit the card. */
+export const WHO_AM_I_REPORTS = ['yes', 'sometimes', 'no', 'misfit'] as const;
+export type WhoAmIReport = (typeof WHO_AM_I_REPORTS)[number];
+
+/** What a report of this answer can say: every choice but the answer the card gave. */
+export function reportsOf(verdict: WhoAmIAnswer): WhoAmIReport[] {
+  return WHO_AM_I_REPORTS.filter((r) => r !== verdict);
+}
+
+/** How the line of a card's review note that counts the players' reports starts; it is always the note's first line. */
+export const WHO_AM_I_REPORT_LINE = 'Players flagged an answer as wrong:';
+
+/** A card's review note taken apart: the players' reports, and what an editor wrote. */
+export function splitReviewNote(note: string | null): { reports: string | null; note: string | null } {
+  if (!note?.startsWith(WHO_AM_I_REPORT_LINE)) return { reports: null, note };
+  const end = note.indexOf('\n');
+  return end === -1 ? { reports: note, note: null } : { reports: note.slice(0, end), note: note.slice(end + 1).trim() || null };
+}
+
 /** Whether a table row answers its question at all: yes, no or sometimes. */
 export function hasWhoAmIFact(facts: Readonly<Record<string, WhoAmIFactValue | undefined>>, fact: string): boolean {
   const v = facts[fact];

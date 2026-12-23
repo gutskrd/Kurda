@@ -61,17 +61,18 @@ describe('the question before a first lesson', () => {
     expect(asksForLessonLang(null)).toBe(false);
   });
 
-  it('lists the eight in their own names, starts on the phone’s language, and saves the one chosen before the lesson loads', async () => {
+  it('lists the nine in their own names, starts on the phone’s language, and saves the one chosen before the lesson loads', async () => {
     vi.spyOn(Intl.DateTimeFormat.prototype, 'resolvedOptions').mockReturnValue({ locale: 'de-AT' } as Intl.ResolvedDateTimeFormatOptions);
     testAuth.user = { ...user, lessonLang: null };
     const client = fakeClient({ 'PATCH /me': ok({ user: {} }) });
     testAuth.client = client;
     renderWithProviders(<LessonPlayerScreen lessonId="l1" onExit={() => undefined} />);
     expect(await screen.findByTestId('lesson-lang-sheet')).toBeTruthy();
-    const names = ['English', 'Deutsch', 'Nederlands', 'Français', 'Español', 'Türkçe', 'العربية', 'کوردی (سۆرانی)'];
+    const names = ['English', 'Deutsch', 'Nederlands', 'Français', 'Español', 'Türkçe', 'العربية', 'فارسی', 'کوردی (سۆرانی)'];
     for (const name of names) expect(screen.getByRole('radio', { name })).toBeTruthy();
     expect(screen.getByRole('radio', { name: 'Deutsch' }).getAttribute('aria-checked')).toBe('true');
     expect(direction(screen.getByText('العربية'))).toBe('rtl');
+    expect(direction(screen.getByText('فارسی'))).toBe('rtl');
     expect(screen.getByRole('radio', { name: 'العربية' }).getAttribute('lang')).toBe('ar');
     // the lesson waits for the answer
     expect(client.calls.some((c) => c.path.startsWith('/lessons/'))).toBe(false);
@@ -97,12 +98,12 @@ describe('the question before a first lesson', () => {
 });
 
 describe('the choice in Settings', () => {
-  it('offers the eight and saves the one chosen to the account', async () => {
+  it('offers the nine and saves the one chosen to the account', async () => {
     testAuth.user = { ...user, lessonLang: 'en' };
     const client = fakeClient({ 'PATCH /me': ok({ user: {} }) });
     testAuth.client = client;
     renderWithProviders(<LessonLanguageList />);
-    expect(screen.getAllByRole('radio')).toHaveLength(8);
+    expect(screen.getAllByRole('radio')).toHaveLength(9);
     await act(async () => {
       fireEvent.click(screen.getByRole('radio', { name: 'Türkçe' }));
     });

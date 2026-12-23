@@ -18,7 +18,7 @@ import { RiddleScreen } from '../lore/RiddleScreen';
 import { RiddlesScreen } from '../lore/RiddlesScreen';
 import { leaveLinked } from '../navigation/leaveLinked';
 import type { RootStackParamList } from '../navigation/rootStack';
-import { settingsPageRouteId } from '../navigation/rootStack';
+import { dictionaryWordRouteId, settingsPageRouteId } from '../navigation/rootStack';
 import { rootRouter } from '../navigation/returnTo';
 import { backFrom, pageLayout, useCardOptions } from '../navigation/pages';
 import { stackOptions } from '../navigation/stackOptions';
@@ -27,6 +27,7 @@ import { PracticeScreen } from '../practice/PracticeScreen';
 import { PushRegistration } from '../push/PushRegistration';
 import { RaceScreen } from '../race/RaceScreen';
 import { DictionaryScreen } from '../screens/DictionaryScreen';
+import { EntryDetail } from '../dictionary/EntryDetail';
 import { SettingsPageScreen } from '../settings/SettingsPageScreen';
 import { StoriesScreen } from '../stories/StoriesScreen';
 import { StoryReaderScreen } from '../stories/StoryReaderScreen';
@@ -135,6 +136,9 @@ export function ChildRoot(): React.JSX.Element {
         </ChildStack.Screen>
         <ChildStack.Screen name="Dictionary" options={card}>
           {({ navigation }) => <DictionaryScreen onBack={backFrom(navigation)} />}
+        </ChildStack.Screen>
+        <ChildStack.Screen name="DictionaryWord" options={card} getId={dictionaryWordRouteId}>
+          {({ route, navigation }) => <EntryDetail entryId={route.params.entryId} onBack={backFrom(navigation)} />}
         </ChildStack.Screen>
         <ChildStack.Screen name="Words" options={card}>
           {({ navigation }) => <WordsScreen onExit={backFrom(navigation)} />}

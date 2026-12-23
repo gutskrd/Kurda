@@ -12,7 +12,8 @@ import {
 import { Button } from '../components/Button';
 import { Drop } from '@phosphor-icons/react/dist/icons/Drop';
 import { named } from '../components/icon-kit';
-import { CoinIcon, GemIcon, LockIcon } from '../components/icons';
+import { CheckIcon, CoinIcon, GemIcon, LockIcon } from '../components/icons';
+import { MedalIcon } from '../components/icons-more';
 import { useDigits, useT } from '../i18n/I18nProvider';
 import type { MessageKey } from '../i18n/en';
 import { pictureUrl } from './pictures';
@@ -22,8 +23,9 @@ import { kindAbout, kindNamed } from './names';
  * One kind on Hamo's stall as a card led by its grown picture in a tinted well, with one price as a pill on the well's
  * lower edge that buys it (Zêr where an adult may pay either way, and then the gem price as a small pill at the card's
  * foot, so two prices never stack), then its name and one short line of what helps in choosing it: the gems it
- * gathers a day or the buckets it needs, and how many the garden has of the most it holds. A keepsake's pill says
- * whether it is earned; a kind that opens after the first week wears a lock in the price's place and has nothing to press.
+ * gathers a day or the buckets it needs, and how many the garden has of the most it holds. A keepsake's pill is a
+ * medal until it is earned and a check after; a kind that opens after the first week wears a lock in the price's place
+ * and has nothing to press.
  */
 
 /** The water a kind drinks to grow, drawn as the outline set's drop beside the number of buckets. */
@@ -109,22 +111,14 @@ function SeedLine({ kind, owned, number }: { kind: GardenKey; owned: number | nu
   );
 }
 
-/** A keepsake's way to be earned and a decoration's purpose, the facts no figure says, kept to two lines. */
+/** A keepsake's way to be earned and a decoration's purpose, the facts no figure says. */
 function SeedFact({ kind }: { kind: GardenKey }): React.JSX.Element | null {
   const t = useT();
   switch (seedSectionOf(kind)) {
     case 'keepsakes':
-      return (
-        <span className="garden-shop-fact" title={t(EARNED_BY[kind as KeepsakeKey])}>
-          {t(EARNED_BY[kind as KeepsakeKey])}
-        </span>
-      );
+      return <span className="garden-shop-fact">{t(EARNED_BY[kind as KeepsakeKey])}</span>;
     case 'decor':
-      return (
-        <span className="garden-shop-fact" title={kindAbout(t, kind)}>
-          {kindAbout(t, kind)}
-        </span>
-      );
+      return <span className="garden-shop-fact">{kindAbout(t, kind)}</span>;
     default:
       return null;
   }
@@ -199,7 +193,10 @@ export function SeedCard({
     <li className="garden-shop-card">
       <SeedPicture kind={kind}>
         {keepsake ? (
-          <span className={`edge-note${held ? ' is-held' : ''}`}>{held ? t('garden.keepsake.held') : t('garden.keepsake.earn')}</span>
+          <span className={`edge-note${held ? ' is-held' : ''}`} title={held ? t('garden.keepsake.held') : t('garden.keepsake.earn')}>
+            {held ? <CheckIcon size={18} /> : <MedalIcon size={18} />}
+            <span className="sr-only">{held ? t('garden.keepsake.held') : t('garden.keepsake.earn')}</span>
+          </span>
         ) : (
           zerPill || gemsPill
         )}

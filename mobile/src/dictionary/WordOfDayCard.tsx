@@ -1,15 +1,14 @@
 import { useEffect, useState } from 'react';
-import { Modal, StyleSheet, View } from 'react-native';
+import { useNavigation } from '@react-navigation/native';
+import { StyleSheet, View } from 'react-native';
 import { Text } from '../theme/Text';
-import { useModalSlide } from '../a11y/useReducedMotion';
 import { PressableScale } from '../theme/MotionParts';
-import { ReachReset } from '../theme/Pressable';
 import { SkeletonText } from '../theme/Skeleton';
 import { useAuth } from '../auth/AuthContext';
 import { radii, spacing, typography } from '../theme/tokens';
 import { display, sectionLabel } from '../theme/fonts';
 import { useTheme } from '../theme/ThemeProvider';
-import { EntryDetail } from './EntryDetail';
+import type { RootNavigation } from '../navigation/rootStack';
 import { kurdishWord } from './kurdishWord';
 import { useI18n } from '../i18n/I18nContext';
 import { posLead } from './pos';
@@ -25,11 +24,10 @@ interface WordOfDay {
 /** The word-of-the-day card; tapping opens the entry. */
 export function WordOfDayCard() {
   const { client } = useAuth();
+  const navigation = useNavigation<RootNavigation>();
   const { colors } = useTheme();
   const { t } = useI18n();
   const [word, setWord] = useState<WordOfDay | null>(null);
-  const [open, setOpen] = useState(false);
-  const slide = useModalSlide();
   // Until the first answer the card's place is held in grey; with no word or no answer it is given up.
   const [settled, setSettled] = useState(false);
 
@@ -48,30 +46,22 @@ export function WordOfDayCard() {
   if (!word) return settled ? null : <WordOfDaySkeleton />;
 
   return (
-    <>
-      {/* A card like the others on the page, with the word itself standing out. */}
-      <PressableScale
-        onPress={() => setOpen(true)}
-        style={[styles.card, { backgroundColor: colors.surface }]}
-        accessibilityRole="button"
-        accessibilityLabel={`${t('dictionary.wordOfDay')}: ${word.headword}`}
-      >
-        <Text style={[styles.label, { color: colors.goldText }]}>{t('dictionary.wordOfDay')}</Text>
-        <Text style={[styles.headword, kurdishWord(word.headword).style, { color: colors.textPrimary }]} accessibilityLanguage={kurdishWord(word.headword).lang}>
-          {word.headword}
-        </Text>
-        <Text style={[styles.def, { color: colors.textSecondary }]} numberOfLines={1}>
-          {posLead(t, word.pos)}
-          {word.definitionEn ?? word.definitionKu ?? ''}
-        </Text>
-      </PressableScale>
-      <Modal visible={open} animationType={slide} onRequestClose={() => setOpen(false)}>
-        {/* The entry is its own screen, away from the Learn page's controls, so their reach groups do not cap it. */}
-        <ReachReset>
-          <EntryDetail entryId={word.entryId} onBack={() => setOpen(false)} />
-        </ReachReset>
-      </Modal>
-    </>
+    // A card like the others on the page, with the word itself standing out.
+    <PressableScale
+      onPress={() => navigation.navigate('DictionaryWord', { entryId: word.entryId })}
+      style={[styles.card, { backgroundColor: colors.surface }]}
+      accessibilityRole="button"
+      accessibilityLabel={`${t('dictionary.wordOfDay')}: ${word.headword}`}
+    >
+      <Text style={[styles.label, { color: colors.goldText }]}>{t('dictionary.wordOfDay')}</Text>
+      <Text style={[styles.headword, kurdishWord(word.headword).style, { color: colors.textPrimary }]} accessibilityLanguage={kurdishWord(word.headword).lang}>
+        {word.headword}
+      </Text>
+      <Text style={[styles.def, { color: colors.textSecondary }]} numberOfLines={1}>
+        {posLead(t, word.pos)}
+        {word.definitionEn ?? word.definitionKu ?? ''}
+      </Text>
+    </PressableScale>
   );
 }
 

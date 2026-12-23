@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
-import { Animated, ScrollView, StyleSheet, View } from 'react-native';
+import { Animated, FlatList, StyleSheet, View } from 'react-native';
 import { Text } from '../theme/Text';
 import { Pressable } from '../theme/Pressable';
 import { PressableScale, heldDim } from '../theme/MotionParts';
@@ -30,6 +30,16 @@ import { pageWidth } from '../theme/pageWidth';
 import { shownName } from './format';
 
 const WIDTH_RATIO = 0.86;
+
+type RailRequest = SocialRailData['requests'][number];
+type RailGroup = SocialRailData['groups'][number];
+
+/** One line of the panel: a group's heading (`starts`) or a row under it. */
+interface SlideRow {
+  key: string;
+  starts: boolean;
+  draw: () => React.JSX.Element;
+}
 
 /**
  * Your people, from the side of the app: friends and what they are doing now, who is waiting on you, and groups with
@@ -100,7 +110,6 @@ export function SocialSlide({ open, onClose }: { open: boolean; onClose: () => v
 
   const person = (f: RailFriend, detail: string) => (
     <PressableScale
-      key={f.userId}
       style={[styles.row, { flexDirection: dir.row, backgroundColor: colors.controlTrack }]}
       onPress={() => go(() => navigation.navigate('Chat', { userId: f.userId, username: f.username, displayName: f.displayName ?? null }))}
       accessibilityRole="button"
@@ -119,6 +128,88 @@ export function SocialSlide({ open, onClose }: { open: boolean; onClose: () => v
       </View>
     </PressableScale>
   );
+
+  const request = (r: RailRequest) => (
+    <PressableScale
+      style={[styles.row, { flexDirection: dir.row, backgroundColor: colors.controlTrack }]}
+      onPress={() => go(() => navigation.navigate('FriendRequests'))}
+      accessibilityRole="button"
+      accessibilityLabel={t('rail.wantsToBeFriendsWith', { name: r.displayName ?? r.username })}
+    >
+      {/* A friend request is a ticket, as an invite to play is: its glyph on the face's corner. */}
+      <View>
+        <Avatar name={r.username} size={34} photoUrl={r.avatarUrl ?? undefined} />
+        <View style={[styles.ticketBadge, fromRight ? styles.ticketBadgeRight : styles.ticketBadgeLeft]}>
+          <TicketBadge tone="friend" size={16} ring={colors.background} />
+        </View>
+      </View>
+      <View style={styles.rowMain}>
+        <Text style={[styles.name, dir.free, { color: colors.textPrimary }]} numberOfLines={1}>{r.username}</Text>
+        <Text style={[styles.detail, dir.text, { color: colors.textSecondary }]} numberOfLines={1}>
+          {r.displayName ? t('rail.wantsToBeFriendsWith', { name: r.displayName }) : t('rail.wantsToBeFriends')}
+        </Text>
+      </View>
+    </PressableScale>
+  );
+
+  const group = (g: RailGroup) => (
+    <PressableScale
+      style={[styles.row, { flexDirection: dir.row, backgroundColor: colors.controlTrack }]}
+      onPress={() => go(() => navigation.navigate('GroupThread', { groupId: g.id, name: g.name }))}
+      accessibilityRole="button"
+      accessibilityLabel={g.name}
+    >
+      {/* A group in its rounded square, as Messages draws it, so it is never mistaken for a person of that name. */}
+      <GroupAvatar name={g.name} size={34} photoUrl={g.photoUrl ?? null} />
+      <View style={styles.rowMain}>
+        <Text style={[styles.name, dir.free, { color: colors.textPrimary }]} numberOfLines={1}>{g.name}</Text>
+        <Text style={[styles.detail, dir.text, { color: colors.textSecondary }]} numberOfLines={1}>
+          {t('rail.members', { count: formatCompact(g.memberCount, locale) })}
+        </Text>
+      </View>
+      {g.unread > 0 ? (
+        <View style={[styles.unread, { backgroundColor: colors.primary }]}>
+          <Text style={[styles.unreadText, { color: colors.textOnPrimary }]}>{digits(unreadLabel(g.unread))}</Text>
+        </View>
+      ) : null}
+    </PressableScale>
+  );
+
+  /** One flat list of headings and rows, so only those near the screen are drawn however many friends there are. */
+  const section = (key: string, title: React.JSX.Element, of: { key: string; draw: () => React.JSX.Element }[]): SlideRow[] =>
+    of.length === 0 ? [] : [{ key, starts: true, draw: () => title }, ...of.map((r) => ({ key: `${key}:${r.key}`, starts: false, draw: r.draw }))];
+  const people = (of: RailFriend[], detail: (f: RailFriend) => string) => of.map((f) => ({ key: f.userId, draw: () => person(f, detail(f)) }));
+  const nobodyAbout = friends.length > 0 && playing.length === 0 && online.length === 0;
+  const rows: SlideRow[] = [
+    ...section('requests', heading('rail.waitingOnYou'), (data?.requests ?? []).map((r) => ({ key: r.userId, draw: () => request(r) }))),
+    ...section('playing', heading('rail.inAGame', playing.length), people(playing, (f) => elapsed(f.activity!.since, t))),
+    // Friends, none of them about: said where they would be, not under the ones who are away.
+    ...(nobodyAbout
+      ? section('online', heading('rail.friendsOnline'), [
+          { key: 'nobody', draw: () => <Text style={[styles.note, dir.text, { color: colors.textSecondary }]}>{t('rail.nobodyRightNow')}</Text> },
+        ])
+      : section('online', heading('rail.friendsOnline', online.length), people(online, () => ''))),
+    ...section('groups', heading('rail.groups'), (data?.groups ?? []).map((g) => ({ key: g.id, draw: () => group(g) }))),
+    ...section('offline', heading('rail.offline'), people(offline, (f) => lastSeen(f.lastSeenAt ?? null, t))),
+  ];
+  // No friends at all is a different thing to say than none about today.
+  if (data && friends.length === 0) {
+    rows.push({
+      key: 'friendless',
+      starts: true,
+      draw: () => (
+        <Pressable
+          onPress={() => go(() => navigation.navigate('Search'))}
+          style={({ pressed }) => [styles.empty, pressed && heldDim]}
+          accessibilityRole="button"
+          accessibilityLabel={t('rail.findPeople')}
+        >
+          <Text style={[styles.emptyText, { color: colors.textSecondary }]}>{t('rail.noFriendsYet')}</Text>
+          <Text style={[styles.emptyLink, { color: colors.primary }]}>{t('rail.findPeople')}</Text>
+        </Pressable>
+      ),
+    });
+  }
 
   return (
     <View
@@ -183,106 +274,14 @@ export function SocialSlide({ open, onClose }: { open: boolean; onClose: () => v
         ) : failed && data === null ? (
           <ErrorRetry message={failed} onRetry={() => setRound((r) => r + 1)} />
         ) : (
-          <ScrollView contentContainerStyle={styles.body} showsVerticalScrollIndicator={false}>
-            {data && data.requests.length > 0 ? (
-              <View style={styles.group}>
-                {heading('rail.waitingOnYou')}
-                {data.requests.map((r) => (
-                  <PressableScale
-                    key={`r:${r.userId}`}
-                    style={[styles.row, { flexDirection: dir.row, backgroundColor: colors.controlTrack }]}
-                    onPress={() => go(() => navigation.navigate('FriendRequests'))}
-                    accessibilityRole="button"
-                    accessibilityLabel={t('rail.wantsToBeFriendsWith', { name: r.displayName ?? r.username })}
-                  >
-                    {/* A friend request is a ticket, as an invite to play is: its glyph on the face's corner. */}
-                    <View>
-                      <Avatar name={r.username} size={34} photoUrl={r.avatarUrl ?? undefined} />
-                      <View style={[styles.ticketBadge, fromRight ? styles.ticketBadgeRight : styles.ticketBadgeLeft]}>
-                        <TicketBadge tone="friend" size={16} ring={colors.background} />
-                      </View>
-                    </View>
-                    <View style={styles.rowMain}>
-                      <Text style={[styles.name, dir.free, { color: colors.textPrimary }]} numberOfLines={1}>{r.username}</Text>
-                      <Text style={[styles.detail, dir.text, { color: colors.textSecondary }]} numberOfLines={1}>
-                        {r.displayName ? t('rail.wantsToBeFriendsWith', { name: r.displayName }) : t('rail.wantsToBeFriends')}
-                      </Text>
-                    </View>
-                  </PressableScale>
-                ))}
-              </View>
-            ) : null}
-
-            {playing.length > 0 ? (
-              <View style={styles.group}>
-                {heading('rail.inAGame', playing.length)}
-                {playing.map((f) => person(f, elapsed(f.activity!.since, t)))}
-              </View>
-            ) : null}
-
-            {online.length > 0 ? (
-              <View style={styles.group}>
-                {heading('rail.friendsOnline', online.length)}
-                {online.map((f) => person(f, ''))}
-              </View>
-            ) : friends.length > 0 && playing.length === 0 ? (
-              // Friends, none of them about: said where they would be, not under the ones who are away.
-              <View style={styles.group}>
-                {heading('rail.friendsOnline')}
-                <Text style={[styles.note, dir.text, { color: colors.textSecondary }]}>{t('rail.nobodyRightNow')}</Text>
-              </View>
-            ) : null}
-
-            {data && data.groups.length > 0 ? (
-              <View style={styles.group}>
-                {heading('rail.groups')}
-                {data.groups.map((g) => (
-                  <PressableScale
-                    key={g.id}
-                    style={[styles.row, { flexDirection: dir.row, backgroundColor: colors.controlTrack }]}
-                    onPress={() => go(() => navigation.navigate('GroupThread', { groupId: g.id, name: g.name }))}
-                    accessibilityRole="button"
-                    accessibilityLabel={g.name}
-                  >
-                    {/* A group in its rounded square, as Messages draws it, so it is never mistaken for a person of
-                       that name. */}
-                    <GroupAvatar name={g.name} size={34} photoUrl={g.photoUrl ?? null} />
-                    <View style={styles.rowMain}>
-                      <Text style={[styles.name, dir.free, { color: colors.textPrimary }]} numberOfLines={1}>{g.name}</Text>
-                      <Text style={[styles.detail, dir.text, { color: colors.textSecondary }]} numberOfLines={1}>
-                        {t('rail.members', { count: formatCompact(g.memberCount, locale) })}
-                      </Text>
-                    </View>
-                    {g.unread > 0 ? (
-                      <View style={[styles.unread, { backgroundColor: colors.primary }]}>
-                        <Text style={[styles.unreadText, { color: colors.textOnPrimary }]}>{digits(unreadLabel(g.unread))}</Text>
-                      </View>
-                    ) : null}
-                  </PressableScale>
-                ))}
-              </View>
-            ) : null}
-
-            {offline.length > 0 ? (
-              <View style={styles.group}>
-                {heading('rail.offline')}
-                {offline.map((f) => person(f, lastSeen(f.lastSeenAt ?? null, t)))}
-              </View>
-            ) : null}
-
-            {/* No friends at all is a different thing to say than none about today. */}
-            {data && friends.length === 0 ? (
-              <Pressable
-                onPress={() => go(() => navigation.navigate('Search'))}
-                style={({ pressed }) => [styles.empty, pressed && heldDim]}
-                accessibilityRole="button"
-                accessibilityLabel={t('rail.findPeople')}
-              >
-                <Text style={[styles.emptyText, { color: colors.textSecondary }]}>{t('rail.noFriendsYet')}</Text>
-                <Text style={[styles.emptyLink, { color: colors.primary }]}>{t('rail.findPeople')}</Text>
-              </Pressable>
-            ) : null}
-          </ScrollView>
+          <FlatList
+            data={rows}
+            keyExtractor={(r) => r.key}
+            renderItem={({ item }) => <View style={item.starts ? styles.startsGroup : styles.inGroup}>{item.draw()}</View>}
+            initialNumToRender={16}
+            contentContainerStyle={styles.body}
+            showsVerticalScrollIndicator={false}
+          />
         )}
       </Animated.View>
     </View>
@@ -309,8 +308,10 @@ const styles = StyleSheet.create({
     minHeight: MIN_TOUCH_TARGET,
   },
   title: { flex: 1, fontSize: typography.sizes.text, fontWeight: typography.weights.bold },
-  body: { padding: spacing.lg, gap: spacing.lg },
-  group: { gap: spacing.xs },
+  // The list's first row is a heading, whose own room above it is the panel's.
+  body: { paddingHorizontal: spacing.lg, paddingBottom: spacing.lg },
+  startsGroup: { paddingTop: spacing.lg },
+  inGroup: { paddingTop: spacing.xs },
   heading: { ...sectionLabel },
   row: { alignItems: 'center', gap: spacing.sm, borderRadius: radii.md, padding: spacing.sm },
   rowMain: { flex: 1 },

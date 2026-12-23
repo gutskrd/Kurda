@@ -65,7 +65,7 @@ export function WordPractice({
   const nextRef = useRef<HTMLButtonElement>(null);
 
   const start = (focus: string[] | null = null): void => {
-    const round = makeWordRound(set, dialect, focus, Math.random, currentWordSounds());
+    const round = makeWordRound(set, dialect, focus, Math.random, currentWordSounds(), locale);
     setQueue(round.map((q) => ({ q, retry: false })));
     setResults(round.map(() => null));
     setAt(0);

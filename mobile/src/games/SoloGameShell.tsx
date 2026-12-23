@@ -29,6 +29,7 @@ import { ScreenHeader } from '../navigation/ScreenHeader';
 import { useDirection } from '../reports/direction';
 import { ClayButton, ErrorRetry, GradientBackground } from '../theme/glass';
 import { Icon } from '../theme/Icon';
+import { KeyboardScrollView } from '../theme/KeyboardScrollView';
 import { PressableScale } from '../theme/MotionParts';
 import { TileButton } from '../theme/Tile';
 import { useTheme } from '../theme/ThemeProvider';
@@ -379,7 +380,7 @@ export function SoloGameShell<Item, H, C, B = unknown>({
     const round = { sessionId: session.id, board: session.board ?? null, item, index, total: session.items.length, state, result, busy, submit, begin: beginItem };
     const progress = t('games.solo.progress', { n: num(index + 1), total: num(session.items.length) });
     body = (
-      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+      <KeyboardScrollView contentContainerStyle={styles.content}>
         <View style={[styles.bar, { flexDirection: dir.row }]}>
           <Stones states={session.states} here={index} tone={tone} />
           <Text style={[styles.count, { color: colors.textSecondary }]} accessibilityLabel={progress}>
@@ -389,7 +390,7 @@ export function SoloGameShell<Item, H, C, B = unknown>({
         {renderRound({ ...round, feedback: feedbackInRound ? feedback : null })}
         {feedbackInRound ? null : feedback}
         {error ? <Text style={[dir.text, { color: colors.danger }]}>{error}</Text> : null}
-      </ScrollView>
+      </KeyboardScrollView>
     );
   } else {
     body = (

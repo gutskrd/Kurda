@@ -4,7 +4,7 @@ import { Pressable } from '../../theme/Pressable';
 import { liftTile, placeTile, scriptDialect, tileAnswer } from '@kurda/shared';
 import { MIN_TOUCH_TARGET } from '../../a11y/a11y';
 import { useReducedMotion } from '../../a11y/useReducedMotion';
-import { haptic } from '../../feedback/haptics';
+import { haptic, stayStill } from '../../feedback/haptics';
 import { useI18n } from '../../i18n/I18nContext';
 import { springTo } from '../../theme/animate';
 import { Icon } from '../../theme/Icon';
@@ -107,18 +107,23 @@ export function WordBank({ bank, placed, onChange, disabled, verdict = null, lin
       if (f.from && f.to) continue;
       where(slots.current.get(f.index), (from) =>
         where(onLine.current.get(f.index), (to) =>
-          setFlights((all) => (from && to ? all.map((g) => (g.id === f.id ? { ...g, from, to } : g)) : all.filter((g) => g.id !== f.id))),
+          from && to ? setFlights((all) => all.map((g) => (g.id === f.id ? { ...g, from, to } : g))) : land(f.id),
         ),
       );
     }
-  }, [flights, where]);
+  }, [flights, where, land]);
 
   const place = (index: number): void => {
     const next = placeTile(placed, index);
     say(next);
     onChange(next);
-    if (reduce) haptic('tap');
-    else setFlights((all) => [...all, { id: nextId.current++, index, from: null, to: null }]);
+    if (reduce) {
+      haptic('tap');
+      return;
+    }
+    // Felt once, as it lands.
+    stayStill();
+    setFlights((all) => [...all, { id: nextId.current++, index, from: null, to: null }]);
   };
 
   const lift = (index: number): void => {
@@ -128,10 +133,12 @@ export function WordBank({ bank, placed, onChange, disabled, verdict = null, lin
       haptic('tap');
       return;
     }
+    stayStill();
     // Measured on the line before it leaves; it lands on its ghost, which never moves.
     where(onLine.current.get(index), (from) =>
       where(slots.current.get(index), (to) => {
         if (from && to) setFlights((all) => [...all, { id: nextId.current++, index, from, to }]);
+        else haptic('tap');
         onChange(liftTile(latest.current, index));
       }),
     );

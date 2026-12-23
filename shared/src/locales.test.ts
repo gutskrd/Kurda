@@ -1,4 +1,4 @@
-/** Which languages the apps list and which a device is given, while one is still being read by a native speaker (locales.ts). */
+/** Which languages the apps list and which a device is given, while one is still being checked (locales.ts). */
 import { describe, expect, it } from 'vitest';
 import { APP_LOCALES, LOCALES_IN_REVIEW, isAppLocale, localeDir, localeFromTag, offeredLocales } from './locales.js';
 import { persianDigits } from './digits.js';
@@ -20,6 +20,7 @@ describe('a language', () => {
   it('is matched to a device by its subtag alone', () => {
     expect(localeFromTag('de-AT')).toBe('de');
     expect(localeFromTag('AR-iq')).toBe('ar');
+    expect(localeFromTag('fa-IR')).toBe('fa');
     expect(localeFromTag('ja-JP')).toBeNull();
     expect(localeFromTag(null)).toBeNull();
   });

@@ -13,7 +13,9 @@ import {
   dropSquare,
   gardenCamera,
   gardenEmblem,
+  cardPictureOf,
   gardenPictureOf,
+  grownPictureOf,
   groundOf,
   hillBox,
   layOutGarden,
@@ -47,6 +49,10 @@ describe('the garden scene', () => {
     expect(gardenPictureOf('irises', 1)).toBe('planter-painted-1');
     expect(gardenPictureOf('roses', 1)).toBe('planter-carved-1');
     expect(gardenPictureOf('kilim', 2)).toBe('kilim');
+    // by itself the tea set comes on its kilim, which the garden lays as the ground
+    expect(cardPictureOf('kilim', 2)).toBe('kilim-card');
+    expect(grownPictureOf('kilim')).toBe('kilim-card');
+    expect(cardPictureOf('well', 2, false, 22)).toBe('well-look8');
     for (const kind of GARDEN_KEYS.filter(isTree)) expect(GARDEN_PICTURES, kind).toHaveProperty([`${kind}-0.shadow`]);
   });
 

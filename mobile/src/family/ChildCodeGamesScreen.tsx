@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Animated, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
+import { Animated, StyleSheet, View } from 'react-native';
 import { JOIN_CODE_LENGTH, typedJoinCode, type PlayGame } from '@kurda/shared';
 import type { Translate } from '../api/errors';
 import type { ApiError } from '../api/types';
@@ -16,7 +16,7 @@ import { useDirection } from '../reports/direction';
 import { MatchRoom } from '../rhyme/RhymeMatchScreen';
 import { useErrorShake } from '../theme/animate';
 import { ClayButton, GradientBackground } from '../theme/glass';
-import { KEYBOARD_ROOM } from '../theme/keyboard';
+import { KeyboardScrollView } from '../theme/KeyboardScrollView';
 import { Text, TextInput } from '../theme/Text';
 import { useTheme } from '../theme/ThemeProvider';
 import { radii, spacing, typography } from '../theme/tokens';
@@ -52,17 +52,10 @@ export function ChildCodeGamesScreen({ onExit }: { onExit: () => void }): React.
   return (
     <GradientBackground>
       <ScreenHeader title={t(table ? CHILD_GAME_NAME[table.game] : 'child.codeGames.title')} onBack={onExit} />
-      {/* Last letter and rhyme match type under the board: iOS insets the scroller for the keyboard, Android gives up its height. */}
-      <KeyboardAvoidingView style={styles.flex} behavior={KEYBOARD_ROOM} enabled={Platform.OS === 'android'}>
-        <ScrollView
-          contentContainerStyle={styles.content}
-          showsVerticalScrollIndicator={false}
-          keyboardShouldPersistTaps="handled"
-          automaticallyAdjustKeyboardInsets={Platform.OS === 'ios'}
-        >
-          {table ? <ChildTable key={table.id} game={table.game} id={table.id} onAnother={another} onExit={onExit} /> : <JoinWithCode onJoined={setTable} />}
-        </ScrollView>
-      </KeyboardAvoidingView>
+      {/* Last letter and rhyme match type under the board. */}
+      <KeyboardScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+        {table ? <ChildTable key={table.id} game={table.game} id={table.id} onAnother={another} onExit={onExit} /> : <JoinWithCode onJoined={setTable} />}
+      </KeyboardScrollView>
     </GradientBackground>
   );
 }
@@ -162,7 +155,6 @@ function JoinWithCode({ onJoined }: { onJoined: (table: { game: ChildGame; id: s
 }
 
 const styles = StyleSheet.create({
-  flex: { flex: 1 },
   content: { padding: spacing.lg, paddingBottom: spacing.xxl, gap: spacing.md },
   join: { gap: spacing.md },
   body: { fontSize: typography.sizes.text, lineHeight: 24 },

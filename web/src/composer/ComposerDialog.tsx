@@ -1,5 +1,7 @@
 import { useEffect, useRef } from 'react';
+import { SheetGrip } from '../components/Sheet';
 import { lockPageScroll } from '../lib/scrollLock';
+import { useSheetDrag } from '../lib/sheetDrag';
 
 const FOCUSABLE =
   'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), textarea:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])';
@@ -7,17 +9,21 @@ const FOCUSABLE =
 /**
  * The composer's window: a centred panel on a wide screen, a sheet risen from the bottom on a phone. Not the shared
  * Modal, since every way out must go through `onRequestClose` to ask about unsaved words, and Post sits at the foot
- * just above the phone keyboard. Focus moves to `initialFocus` on open, wraps inside, and returns on close; the page behind does not scroll.
+ * just above the phone keyboard. Pulled down on a phone it closes too, or springs back when closing is not simple. Focus
+ * moves to `initialFocus` on open, wraps inside, and returns on close; the page behind does not scroll.
  */
 export function ComposerDialog({
   labelledBy,
   onRequestClose,
+  asks,
   initialFocus,
   children,
 }: {
   labelledBy: string;
   /** Escape or a backdrop click; the composer decides whether to ask. */
   onRequestClose: () => void;
+  /** Whether a request to close would be answered with something else: a question about unsaved words, or a step back. */
+  asks: boolean;
   initialFocus?: React.RefObject<HTMLElement | null>;
   children: React.ReactNode;
 }): React.JSX.Element {
@@ -38,6 +44,7 @@ export function ComposerDialog({
   }, [initialFocus]);
 
   useKeyboardRoom(overlayRef);
+  useSheetDrag(panelRef, true, onRequestClose, { slides: !asks });
 
   function onKeyDown(e: React.KeyboardEvent<HTMLDivElement>): void {
     if (e.key === 'Escape' && !e.defaultPrevented) {
@@ -76,6 +83,7 @@ export function ComposerDialog({
         ref={panelRef}
         onKeyDown={onKeyDown}
       >
+        <SheetGrip />
         {children}
       </div>
     </div>

@@ -23,7 +23,7 @@ export function KeyBar({
 }): React.JSX.Element {
   const t = useT();
   return (
-    <div className="key-bar" role="group" aria-label={t('lesson.keys.label')} dir={dir}>
+    <div className="key-bar" data-press-now role="group" aria-label={t('lesson.keys.label')} dir={dir}>
       {keys.map((k) => {
         const letter = upper ? k.toUpperCase() : k;
         return (

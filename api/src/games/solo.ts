@@ -36,6 +36,7 @@ import {
   answerXp,
   learnGame,
   paysAlone,
+  type AppLocale,
   type GameDialect,
   type GameDifficulty,
   type LearnGameId,
@@ -67,6 +68,8 @@ export interface RoundAsk {
   userId: string;
   dialect: GameDialect;
   difficulty: GameDifficulty;
+  /** the language the learner reads meanings in, for a game whose questions depend on it (Kevok) */
+  locale?: AppLocale;
   /** shuffles are seeded with it, so the round is the same however often it is read */
   seed: string;
 }
@@ -249,7 +252,7 @@ export class SoloService {
    * outside any transaction (reading pools on its own connections), and the insert gives up any round a racing request
    * opened meanwhile.
    */
-  async create(userId: string, game: SoloGameId, dialect: GameDialect, difficulty: GameDifficulty): Promise<SoloSessionView<unknown>> {
+  async create(userId: string, game: SoloGameId, dialect: GameDialect, difficulty: GameDifficulty, locale?: AppLocale): Promise<SoloSessionView<unknown>> {
     const engine = this.engine(game);
     if (!this.rules(engine).dialects.includes(dialect)) throw new AppError('BAD_REQUEST', 400, 'this game is not played in that variety');
     // before the open round is given up, so a refused round leaves it as it was
@@ -258,7 +261,7 @@ export class SoloService {
     }
     await this.replaceOpen(this.pool, userId, game, dialect);
     const id = randomUUID();
-    const round = await engine.build({ userId, dialect, difficulty, seed: id }, this.pool);
+    const round = await engine.build({ userId, dialect, difficulty, locale, seed: id }, this.pool);
     if (!round || round.items.length === 0) {
       throw new AppError('NOT_ENOUGH_CONTENT', 409, 'there is not enough approved content for this game at this difficulty yet');
     }

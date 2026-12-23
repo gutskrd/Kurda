@@ -39,6 +39,7 @@ import { useGameDialect } from '../games/soloRounds';
 import { groupDialects, useMpAvailability } from '../games/mpAvailability';
 import { DIFFICULTY_KEY, type TableOffer } from '../games/partyChoices';
 import { dialectName } from '../learn/map';
+import { ReportAnswer, useAnswerReports, type AnswerReports } from './AnswerReport';
 import { Couch, useCouchOffers } from './Couch';
 import {
   AnswerKeys,
@@ -48,7 +49,6 @@ import {
   MARK_KEY,
   QuestionCard,
   QuestionDeck,
-  ReportAnswer,
   ScoringNote,
   Stamp,
   VerdictCard,
@@ -176,27 +176,31 @@ function nextDeadline(board: Board): string {
 function Room({ id }: { id: string }): React.JSX.Element {
   const t = useT();
   const room = useGameView<Board | null, WhoAmITableOutcome>('who-am-i', id, { deadlineOf: (v) => (v.board ? nextDeadline(v.board) : null) });
+  const reports = useAnswerReports();
   return (
-    <GameRoom
-      game="who-am-i"
-      id={id}
-      room={room}
-      newPath={WHO_AM_I_PATH}
-      newLabel={t('games.whoAmI.name')}
-      lobbyNote={(v) => {
-        const s = v.settings as { difficulty?: GameDifficulty; minutes?: number };
-        return (
-          <p className="wa-lobby-note muted">
-            <span lang={v.dialect === 'ckb' ? 'ckb' : 'ku'}>{dialectName(v.dialect === 'ckb' ? 'sorani' : 'kurmanci')}</span>
-            {s.difficulty ? ` · ${t(DIFFICULTY_KEY[s.difficulty])}` : null}
-            {s.minutes ? ` · ${t('games.whoAmI.minutesCount', { count: s.minutes })}` : null}
-          </p>
-        );
-      }}
-      playing={(v) => (v.board ? <TableBoard view={v} board={v.board} skew={room.skew} move={room.move} refresh={room.refresh} /> : null)}
-      ending={(v) => <Ending view={v} />}
-      scoreOf={(r) => t('games.whoAmI.points', { count: r.score })}
-    />
+    <>
+      <GameRoom
+        game="who-am-i"
+        id={id}
+        room={room}
+        newPath={WHO_AM_I_PATH}
+        newLabel={t('games.whoAmI.name')}
+        lobbyNote={(v) => {
+          const s = v.settings as { difficulty?: GameDifficulty; minutes?: number };
+          return (
+            <p className="wa-lobby-note muted">
+              <span lang={v.dialect === 'ckb' ? 'ckb' : 'ku'}>{dialectName(v.dialect === 'ckb' ? 'sorani' : 'kurmanci')}</span>
+              {s.difficulty ? ` · ${t(DIFFICULTY_KEY[s.difficulty])}` : null}
+              {s.minutes ? ` · ${t('games.whoAmI.minutesCount', { count: s.minutes })}` : null}
+            </p>
+          );
+        }}
+        playing={(v) => (v.board ? <TableBoard view={v} board={v.board} skew={room.skew} move={room.move} refresh={room.refresh} reports={reports} /> : null)}
+        ending={(v) => <Ending view={v} />}
+        scoreOf={(r) => t('games.whoAmI.points', { count: r.score })}
+      />
+      {reports.sheet}
+    </>
   );
 }
 
@@ -233,10 +237,12 @@ function TableBoard({
   skew,
   move,
   refresh,
+  reports,
 }: {
   view: View;
   board: Board;
   skew: number;
+  reports: AnswerReports;
   move: (body: unknown) => Promise<ApiResult<MultiMoveAnswer<Board | null, WhoAmITableOutcome>>>;
   refresh: () => void;
 }): React.JSX.Element {
@@ -389,7 +395,7 @@ function TableBoard({
         {board.phase === 'answer' && board.pending && (
           <Pending board={board} pending={board.pending} me={me} name={name} busy={busy} onAnswer={(says) => void act({ kind: 'answer', says })} />
         )}
-        {board.phase === 'decide' && board.told && <Told game={view.id} board={board} told={board.told} me={me} name={name} />}
+        {board.phase === 'decide' && board.told && <Told game={view.id} board={board} told={board.told} me={me} name={name} reports={reports} />}
       </div>
 
       {mine && guessing && (
@@ -441,7 +447,7 @@ function TableBoard({
       )}
 
       {/* the last question stays on the table while the next player chooses theirs, for whoever had not read it yet */}
-      {board.phase === 'ask' && board.told && <Told game={view.id} board={board} told={board.told} me={me} name={name} />}
+      {board.phase === 'ask' && board.told && <Told game={view.id} board={board} told={board.told} me={me} name={name} reports={reports} />}
 
       <ScoringNote answers={board.answers} />
     </div>
@@ -534,8 +540,10 @@ function Told({
   told,
   me,
   name,
+  reports,
 }: {
   game: string;
+  reports: AnswerReports;
   board: Board;
   told: NonNullable<Board['told']>;
   me: number | null;
@@ -557,7 +565,13 @@ function Told({
           ))}
         </ul>
       )}
-      {readsCard && <ReportAnswer key={`${told.seat}:${told.question.id}`} body={{ game, seat: told.seat, question: told.question.id }} />}
+      {readsCard && (
+        <ReportAnswer
+          key={`${told.seat}:${told.question.id}`}
+          answer={{ about: { game, seat: told.seat, question: told.question.id }, dialect: board.dialect, question: told.question, verdict: told.verdict }}
+          reports={reports}
+        />
+      )}
     </VerdictCard>
   );
 }

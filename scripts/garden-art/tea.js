@@ -264,24 +264,40 @@ function sugar(g, x, y) {
   }, across(g, x - 1.5, x + 1.5, ['#f6d98a', '#c9932f', '#8a5a1c']), 0.22);
 }
 
+/** Where the tray stands and how large the set is: the middle of the kilim, small enough that its pattern shows all round. */
+const TRAY = [0.03, 0.03];
+const SET = 0.8;
+
+/** Draws about the tray's middle at the set's size. */
+function atTray(g, draw) {
+  const [tx, ty] = iso(...TRAY);
+  g.save();
+  g.translate(tx, ty);
+  g.scale(SET, SET);
+  draw();
+  g.restore();
+}
+
 /** The tea set on its kilim, painted about the square's foot; the rug itself is laid with the ground. */
 export function teaSet(g) {
-  const [tx, ty] = iso(0.1, 0.12);
-  tray(g, tx, ty, 8.4, 4.4);
-  sugar(g, tx + 3.4, ty - 1.7);
-  teapot(g, tx - 2.6, ty + 0.2);
-  glass(g, tx + 3.3, ty + 0.5);
-  glass(g, tx + 0.9, ty + 2.1);
+  atTray(g, () => {
+    tray(g, 0, 0, 8.4, 4.4);
+    sugar(g, 3.4, -1.7);
+    teapot(g, -2.6, 0.2);
+    glass(g, 3.3, 0.5);
+    glass(g, 0.9, 2.1);
+  });
 }
 
 /** A breath of steam over the porcelain pot's spout, laid on after the set is inked so it stays a wisp. */
 export function steam(g) {
-  const [tx, ty] = iso(0.1, 0.12);
-  g.beginPath();
-  g.moveTo(tx + 1, ty - 9.2);
-  g.bezierCurveTo(tx + 0.2, ty - 10.4, tx + 1.8, ty - 11.2, tx + 0.9, ty - 12.6);
-  g.strokeStyle = 'rgba(255, 255, 255, 0.45)';
-  g.lineWidth = 0.4;
-  g.lineCap = 'round';
-  g.stroke();
+  atTray(g, () => {
+    g.beginPath();
+    g.moveTo(1, -9.2);
+    g.bezierCurveTo(0.2, -10.4, 1.8, -11.2, 0.9, -12.6);
+    g.strokeStyle = 'rgba(255, 255, 255, 0.45)';
+    g.lineWidth = 0.4;
+    g.lineCap = 'round';
+    g.stroke();
+  });
 }

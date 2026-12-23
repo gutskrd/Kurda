@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { installPressFeedback, TAP_FLASH_MS, TOUCH_HOLD_MS } from './press';
+import { installPressFeedback, PRESS_NOW, TAP_FLASH_MS, TOUCH_HOLD_MS } from './press';
 
 /** A pointer event as a browser sends it, which the test page has no constructor for. */
 function pointer(type: string, init: { pointerType: string; x?: number; y?: number; button?: number }): Event {
@@ -12,6 +12,8 @@ describe('a press, shown only when it is one', () => {
   let button: HTMLButtonElement;
   beforeEach(() => {
     vi.useFakeTimers();
+    // A page longer than the screen, as the test page has no sizes of its own.
+    vi.spyOn(document.documentElement, 'scrollHeight', 'get').mockReturnValue(2000);
     document.body.innerHTML = '<ul><li><button type="button"><span>Join</span></button></li></ul>';
     button = document.querySelector('button')!;
     stop = installPressFeedback(document);
@@ -19,6 +21,7 @@ describe('a press, shown only when it is one', () => {
   afterEach(() => {
     stop();
     vi.useRealTimers();
+    vi.restoreAllMocks();
   });
 
   it('shows a mouse’s press at once, and lets it go with the button', () => {
@@ -44,6 +47,31 @@ describe('a press, shown only when it is one', () => {
     expect(button).toHaveClass('is-pressed');
     button.dispatchEvent(pointer('pointerup', { pointerType: 'touch' }));
     expect(button).not.toHaveClass('is-pressed');
+  });
+
+  it('shows a finger’s press as it lands in a fixed bar, on a keyboard and on a page too short to scroll', () => {
+    const lit = (): boolean => {
+      button.dispatchEvent(pointer('pointerdown', { pointerType: 'touch' }));
+      const now = button.classList.contains('is-pressed');
+      button.dispatchEvent(pointer('pointercancel', { pointerType: 'touch' }));
+      return now;
+    };
+    const list = document.querySelector('ul')!;
+    expect(lit()).toBe(false);
+    list.style.position = 'fixed';
+    expect(lit()).toBe(true);
+    // A list that scrolls inside the bar still waits for the finger to hold still.
+    const row = document.querySelector('li')!;
+    row.style.overflowY = 'auto';
+    vi.spyOn(row, 'scrollHeight', 'get').mockReturnValue(500);
+    expect(lit()).toBe(false);
+    list.setAttribute(PRESS_NOW, '');
+    expect(lit()).toBe(true);
+    list.removeAttribute(PRESS_NOW);
+    list.removeAttribute('style');
+    row.removeAttribute('style');
+    vi.spyOn(document.documentElement, 'scrollHeight', 'get').mockReturnValue(0);
+    expect(lit()).toBe(true);
   });
 
   it('flashes a quick tap pressed as it lands, so a tap always answers', () => {

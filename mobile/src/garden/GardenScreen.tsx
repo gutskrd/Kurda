@@ -5,9 +5,9 @@ import {
   GARDEN_THEME_KINDS,
   GARDEN_WEEK_DAYS,
   LANDING_ORDER,
+  cardPictureOf,
   gardenGoals,
   gardenNextStep,
-  gardenPictureOf,
   gardenStepThing,
   gardenTap,
   hasUnlocked,
@@ -1031,7 +1031,7 @@ export function GardenScreen({ onExit, seeds = false }: { onExit: () => void; se
           </Keeper>
           {stored.map((x) => (
             <View key={x.id} style={[styles.shedRow, { flexDirection: dir.row, backgroundColor: colors.surface }]} testID={`garden-shed-${x.id}`}>
-              <Image source={pictureOf(gardenPictureOf(x.kind, x.stage, x.ready, x.level))} style={styles.shedPicture} resizeMode="contain" accessibilityIgnoresInvertColors />
+              <Image source={pictureOf(cardPictureOf(x.kind, x.stage, x.ready, x.level))} style={styles.shedPicture} resizeMode="contain" accessibilityIgnoresInvertColors />
               <Text style={[styles.line, styles.grow, dir.text, { color: colors.textPrimary }]}>{kindLabel(t, x.kind)}</Text>
               <ClayButton
                 label={t('garden.place')}

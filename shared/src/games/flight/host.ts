@@ -38,7 +38,7 @@ export function flightRounds(post: FlightPost, dialect: GameDialect, locale: str
 
   return {
     async start(difficulty) {
-      const res = await post<SoloSessionView<FlightQuestionView>>('/games/solo/sessions', { game: FLIGHT_GAME, dialect, difficulty });
+      const res = await post<SoloSessionView<FlightQuestionView>>('/games/solo/sessions', { game: FLIGHT_GAME, dialect, difficulty, locale });
       if (!res.ok) return { ok: false, trouble: flightTrouble(res.error) };
       session = res.data.id;
       attempts = res.data.items.map(() => 0);

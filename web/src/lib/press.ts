@@ -1,7 +1,8 @@
 /**
  * Sets the `is-pressed` class that the build substitutes for `:active` (`pressStyles.ts`). A browser shows `:active`
- * the instant a finger lands, so scrolling lit up whatever it started on. Here a mouse, pen or key presses at once, a
- * finger only after holding still for `TOUCH_HOLD_MS`, and a quicker tap still flashes pressed.
+ * the instant a finger lands, so scrolling lit up whatever it started on. Here a mouse, pen or key presses at once, and
+ * so does a finger where nothing under it scrolls (`scrollsUnder`); elsewhere a finger presses after holding still for
+ * `TOUCH_HOLD_MS`, and a quicker tap still flashes pressed.
  */
 
 /** Whatever a click or tap does something on; the press tick (haptics.ts) answers the same things. */
@@ -14,6 +15,22 @@ export const TOUCH_HOLD_MS = 100;
 export const TAP_FLASH_MS = 120;
 /** How far a finger may move and still be pressing. */
 const SLOP_PX = 10;
+
+/** Marks an on-screen keyboard: its keys answer as the finger lands, wherever they stand on the page. */
+export const PRESS_NOW = 'data-press-now';
+
+/** Whether a finger on `el` could be starting a scroll: not on a keyboard, nor in a fixed bar or box that itself stays put. */
+function scrollsUnder(el: Element): boolean {
+  if (el.closest(`[${PRESS_NOW}]`)) return false;
+  const page = el.ownerDocument.scrollingElement ?? el.ownerDocument.documentElement;
+  for (let at: Element | null = el; at && at !== page && at !== el.ownerDocument.body; at = at.parentElement) {
+    const style = getComputedStyle(at);
+    if (/auto|scroll/.test(style.overflowY) && at.scrollHeight > at.clientHeight) return true;
+    if (/auto|scroll/.test(style.overflowX) && at.scrollWidth > at.clientWidth) return true;
+    if (style.position === 'fixed' || style.position === 'sticky') return false;
+  }
+  return page.scrollHeight > page.clientHeight;
+}
 
 /** Starts showing presses on the page; returns the way to stop. */
 export function installPressFeedback(doc: Document = document): () => void {
@@ -43,7 +60,7 @@ export function installPressFeedback(doc: Document = document): () => void {
     if (!el) return;
     pressed = el;
     from = { x: e.clientX, y: e.clientY, id: e.pointerId };
-    if (e.pointerType === 'touch') {
+    if (e.pointerType === 'touch' && scrollsUnder(el)) {
       hold = window.setTimeout(() => {
         hold = 0;
         el.classList.add('is-pressed');
