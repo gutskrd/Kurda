@@ -558,6 +558,36 @@ describe('Hevalo offline for a while', () => {
   });
 });
 
+/** The database away for a moment: a read waits and asks again, once; a write is never sent twice. */
+describe('a short outage', () => {
+  const outage = (): Response => jsonResponse(503, { code: 'BRIEF_OUTAGE', message: 'back in a moment' });
+
+  it('asks again for what it was reading, and once only', async () => {
+    vi.useFakeTimers();
+    try {
+      const fetchFn = vi.fn().mockImplementation(async () => outage());
+      fetchFn.mockResolvedValueOnce(outage()).mockResolvedValueOnce(jsonResponse(200, { items: [] }));
+      const { client, ready } = makeClient(fetchFn);
+      await ready;
+      const read = client.get('/feed');
+      await vi.advanceTimersByTimeAsync(1_900);
+      expect(fetchFn).toHaveBeenCalledTimes(1);
+      await vi.advanceTimersByTimeAsync(2_200);
+      expect(await read).toEqual({ ok: true, data: { items: [] } });
+
+      const still = client.get('/feed');
+      await vi.advanceTimersByTimeAsync(10_000);
+      expect(await still).toMatchObject({ ok: false, error: { kind: 'server', status: 503 } });
+      expect(fetchFn).toHaveBeenCalledTimes(4);
+
+      expect(await client.post('/feed/posts', { body: 'hi' })).toMatchObject({ ok: false });
+      expect(fetchFn).toHaveBeenCalledTimes(5);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});
+
 /**
  * An app too old to be used: every call but a few is answered 426 UPDATE_REQUIRED. The update screen goes up and the
  * session is kept, so updating never signs anyone out.

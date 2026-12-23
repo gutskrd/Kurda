@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import type pg from 'pg';
 import { loadConfig } from '../config/env.js';
-import { dbHealthCheck, openWarmConnections, poolOptions } from './pool.js';
+import { BACKGROUND_POOL_MAX, dbHealthCheck, openWarmConnections, poolOptions } from './pool.js';
 
 describe('dbHealthCheck', () => {
   it('reports ok with latency when the query succeeds', async () => {
@@ -27,13 +27,23 @@ describe('poolOptions', () => {
     expect(opts.options).toBe('-c jit=off');
     expect(opts.statement_timeout).toBe(30_000);
     expect(opts.idle_in_transaction_session_timeout).toBe(60_000);
-    expect(opts.max).toBe(10);
+    expect(opts.max).toBe(5);
     expect(opts.application_name).toBe('hevalo-api');
   });
 
-  it('names each role’s connections and takes the pool size from the configuration', () => {
-    const opts = poolOptions(loadConfig({ DATABASE_URL: 'postgres://u:p@localhost:5432/db', NODE_ENV: 'test', DATABASE_POOL_MAX: '20' }), 'worker');
-    expect(opts).toMatchObject({ max: 20, application_name: 'hevalo-worker' });
+  it('takes the API’s pool size from the configuration and keeps the background pools small, their jobs waiting longer for a turn', () => {
+    const config = loadConfig({ DATABASE_URL: 'postgres://u:p@localhost:5432/db', NODE_ENV: 'test', DATABASE_POOL_MAX: '20' });
+    expect(poolOptions(config)).toMatchObject({ max: 20, connectionTimeoutMillis: 5_000 });
+    for (const role of ['worker', 'scheduler'] as const) {
+      expect(poolOptions(config, role)).toMatchObject({ max: BACKGROUND_POOL_MAX, application_name: `hevalo-${role}`, connectionTimeoutMillis: 30_000 });
+    }
+  });
+
+  it('keeps two overlapping servers well inside a 256 MB database', () => {
+    const config = loadConfig({ DATABASE_URL: 'postgres://u:p@localhost:5432/db', NODE_ENV: 'test' });
+    const listener = 1;
+    const oneServer = poolOptions(config).max! + poolOptions(config, 'worker').max! + listener;
+    expect(oneServer * 2).toBeLessThanOrEqual(16);
   });
 });
 

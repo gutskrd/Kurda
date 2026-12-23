@@ -10,16 +10,22 @@ export const IDLE_IN_TRANSACTION_TIMEOUT_MS = 60_000;
 /** What a connection does, named on it so the database's own view of its sessions says which part of Hevalo holds each. */
 export type PoolRole = 'api' | 'worker' | 'scheduler' | 'listener';
 
+/** What the job worker's or the scheduler's pool holds at most, and how long it waits for one: a job can wait its turn, a page cannot. */
+export const BACKGROUND_POOL_MAX = 2;
+const BACKGROUND_WAIT_MS = 30_000;
+const PAGE_WAIT_MS = 5_000;
+
 /**
  * The settings every app connection starts with. JIT is off: the app's queries are short, and compiling one costs
  * tens of milliseconds and more memory than running it, as soon as a plan's estimate passes the JIT threshold.
  */
 export function poolOptions(config: AppConfig, role: PoolRole = 'api'): pg.PoolConfig {
+  const background = role === 'worker' || role === 'scheduler';
   return {
     connectionString: config.DATABASE_URL,
     application_name: `hevalo-${role}`,
-    max: config.DATABASE_POOL_MAX,
-    connectionTimeoutMillis: 5_000,
+    max: background ? Math.min(config.DATABASE_POOL_MAX, BACKGROUND_POOL_MAX) : config.DATABASE_POOL_MAX,
+    connectionTimeoutMillis: background ? BACKGROUND_WAIT_MS : PAGE_WAIT_MS,
     statement_timeout: STATEMENT_TIMEOUT_MS,
     idle_in_transaction_session_timeout: IDLE_IN_TRANSACTION_TIMEOUT_MS,
     options: '-c jit=off',
@@ -29,22 +35,46 @@ export function poolOptions(config: AppConfig, role: PoolRole = 'api'): pg.PoolC
 /** How long an idle connection beyond the warm ones is kept, so a reader's next page reuses it rather than opening one. */
 export const IDLE_CONNECTION_MS = 60_000;
 
+/** How long any connection is kept. The database remembers every table and query a connection has used until it closes. */
+export const CONNECTION_LIFETIME_SEC = 60 * 60;
+
 /**
- * A pool. `warm` connections, once opened, stay open: on a small database a new connection's handshake and password
- * check cost far more than the queries a page sends, and a page sends its first dozen requests at once.
+ * A pool. `warm` connections, once opened, stay open and are replaced when they close: on a small database a new
+ * connection's handshake and password check cost far more than the queries a page sends, and a page sends its first dozen
+ * requests at once.
  */
 export function createPool(
   config: AppConfig,
-  { warm = 0, onIdleError, role = 'api' }: { warm?: number; onIdleError?: (err: Error) => void; role?: PoolRole } = {},
+  {
+    warm = 0,
+    onIdleError,
+    role = 'api',
+    lifetimeSec = CONNECTION_LIFETIME_SEC,
+  }: { warm?: number; onIdleError?: (err: Error) => void; role?: PoolRole; lifetimeSec?: number } = {},
 ): pg.Pool {
-  const pool = new pg.Pool({ ...poolOptions(config, role), min: warm, idleTimeoutMillis: IDLE_CONNECTION_MS });
-  // A connection the database drops while it waits here is replaced on the next query; unheard, the error would end the
-  // process.
+  const pool = new pg.Pool({ ...poolOptions(config, role), min: warm, idleTimeoutMillis: IDLE_CONNECTION_MS, maxLifetimeSeconds: lifetimeSec });
+  // Unheard, a dropped connection would end the process, whether it waits here or a request holds it between two queries.
+  // That request hears of it from its next query.
   pool.on('error', (err) => onIdleError?.(err));
+  pool.on('connect', (client) => client.on('error', () => undefined));
+  // Connections opened together also expire together, so more of them may close while the first is replaced.
+  let refilling = false;
+  const refill = async (): Promise<void> => {
+    if (refilling) return;
+    refilling = true;
+    try {
+      while (!pool.ending && pool.totalCount < warm) await openWarmConnections(pool);
+    } catch (err) {
+      onIdleError?.(err as Error);
+    } finally {
+      refilling = false;
+    }
+  };
+  pool.on('remove', () => void refill());
   return pool;
 }
 
-/** Opens the pool's warm connections now, so the first page after a start does not wait for their handshakes. */
+/** Opens the pool's warm connections now, so the next page does not wait for their handshakes. */
 export async function openWarmConnections(pool: pg.Pool): Promise<void> {
   const opened = await Promise.allSettled(Array.from({ length: pool.options.min ?? 0 }, () => pool.connect()));
   for (const result of opened) if (result.status === 'fulfilled') result.value.release();

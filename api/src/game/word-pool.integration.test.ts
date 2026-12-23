@@ -23,12 +23,14 @@ describe.skipIf(!DATABASE_URL)('the Wordle word pool (integration)', () => {
     );
   }
 
-  /** Run with a pool of only `words`, inside a rolled-back transaction, so nobody else sees the change. */
+  /** Run with a pool of only `words` and no daily word set yet, inside a rolled-back transaction, so nobody else sees the change. */
   async function withPool<T>(words: Array<[string, string]>, run: (client: pg.PoolClient) => Promise<T>): Promise<T> {
     const client = await pool.connect();
     try {
       await client.query('BEGIN');
       await client.query(`UPDATE dict_entries SET in_games = false WHERE in_games`);
+      await client.query(`DELETE FROM wordle_daily`);
+      await client.query(`DELETE FROM wordle_games`);
       for (const [w, d] of words) await seedWord(client, w, d);
       return await run(client);
     } finally {

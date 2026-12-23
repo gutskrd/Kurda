@@ -1414,6 +1414,7 @@ export * from './art-slot-names.js';
 export * from './scanner-paths.js';
 // Taking Hevalo offline for a while from the admin, and what people see meanwhile.
 export * from './maintenance.js';
+export * from './brief-outage.js';
 // The countries Hevalo is not offered in, and how the edge and the server say so.
 export * from './regions.js';
 // What some countries keep from younger teens, and the age an account of one's own starts at there.

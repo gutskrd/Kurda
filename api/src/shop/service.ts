@@ -471,7 +471,7 @@ export class ShopService {
         }
       } else {
         // a free item moves no money, but the answer still says what they have
-        balance = (await this.wallet.balances(userId))[pay];
+        balance = (await this.wallet.balances(userId, client))[pay];
       }
 
       await client.query(

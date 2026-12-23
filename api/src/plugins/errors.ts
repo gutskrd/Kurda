@@ -1,5 +1,5 @@
 import type { FastifyError, FastifyInstance } from 'fastify';
-import { ROUTE_NOT_FOUND_MESSAGE } from '@kurda/shared';
+import { BRIEF_OUTAGE_CODE, BRIEF_OUTAGE_RETRY_SECONDS, ROUTE_NOT_FOUND_MESSAGE } from '@kurda/shared';
 import type { AppConfig } from '../config/env.js';
 import { captureError } from '../observability/sentry.js';
 import { RequestValidationError } from './validation.js';
@@ -58,11 +58,27 @@ export function databaseClientError(err: unknown): { statusCode: number; code: s
   return null;
 }
 
+/** What node and the driver say when the database hung up, refused a connection, or had none free in time; they carry no SQLSTATE. */
+const UNREACHABLE_CODES = new Set(['ECONNREFUSED', 'ECONNRESET', 'EPIPE', 'ETIMEDOUT']);
+const UNREACHABLE_MESSAGES = /^(Connection terminated|timeout exceeded when trying to connect|Client has encountered a connection error)/;
+/** Shutting down, crashed, starting up, or out of connections. */
+const UNREACHABLE_STATES = new Set(['57P01', '57P02', '57P03', '53300']);
+
+/** The database was away or full for a moment, so the request itself was fine and soon works again. */
+export function isDatabaseAway(err: unknown): boolean {
+  if (typeof err !== 'object' || err === null) return false;
+  const { code, severity, message } = err as { code?: unknown; severity?: unknown; message?: unknown };
+  if (typeof code === 'string' && typeof severity === 'string') return UNREACHABLE_STATES.has(code) || code.startsWith('08');
+  if (typeof code === 'string') return UNREACHABLE_CODES.has(code);
+  return typeof message === 'string' && UNREACHABLE_MESSAGES.test(message);
+}
+
 /**
  * The standard error envelope `{ code, message, details?, requestId }`:
  * - AppError → its own status, code and message
  * - RequestValidationError → 400 VALIDATION_ERROR with per-field details, never echoing input values
  * - a Postgres refusal of the request's values → 404 or 400 with a generic message (databaseClientError)
+ * - the database away for a moment → 503 BRIEF_OUTAGE with a Retry-After, which the apps heed for a read (isDatabaseAway)
  * - anything else → 500 INTERNAL_ERROR, logged in full, with a generic body outside development
  */
 export function setupErrorHandling(app: FastifyInstance, config: AppConfig): void {
@@ -119,6 +135,13 @@ export function setupErrorHandling(app: FastifyInstance, config: AppConfig): voi
     if (refused) {
       req.log.warn({ err }, 'request refused by the database');
       return reply.code(refused.statusCode).send({ code: refused.code, message: refused.message, requestId: req.id });
+    }
+
+    if (isDatabaseAway(err)) {
+      req.log.error(err);
+      captureError(err, { requestId: req.id, method: req.method, url: req.url });
+      reply.header('retry-after', String(BRIEF_OUTAGE_RETRY_SECONDS));
+      return reply.code(503).send({ code: BRIEF_OUTAGE_CODE, message: 'back in a moment; try again', requestId: req.id });
     }
 
     // malformed JSON body and other fastify client errors carry 4xx codes

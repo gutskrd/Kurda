@@ -2,6 +2,7 @@
 import { afterAll, describe, expect, it } from 'vitest';
 import type pg from 'pg';
 import { loadConfig } from '../config/env.js';
+import { isDatabaseAway } from '../plugins/errors.js';
 import { IDLE_CONNECTION_MS, createPool, openWarmConnections } from './pool.js';
 
 const DATABASE_URL = process.env.DATABASE_URL;
@@ -35,6 +36,45 @@ describe.skipIf(!DATABASE_URL)('app pool connections (integration)', () => {
       await pool!.query('SELECT pg_terminate_backend($1)', [victim.rows[0]!.pid]);
       await expect.poll(() => heard.length, { timeout: 2000 }).toBe(1);
       expect((await warm.query<{ one: number }>('SELECT 1 AS one')).rows[0]!.one).toBe(1);
+    } finally {
+      await warm.end();
+    }
+  });
+
+  it('lives through the database dropping a connection a request holds between two queries', async () => {
+    const small = createPool(loadConfig({ DATABASE_URL, NODE_ENV: 'test' }));
+    try {
+      const held = await small.connect();
+      await held.query('BEGIN');
+      const { rows } = await held.query<{ pid: number }>('SELECT pg_backend_pid() AS pid');
+      const dropped = new Promise((resolve) => held.once('end', resolve));
+      await pool!.query('SELECT pg_terminate_backend($1)', [rows[0]!.pid]);
+      await dropped;
+      const refusal = await held.query('SELECT 1').then(
+        () => null,
+        (err: unknown) => err,
+      );
+      expect(isDatabaseAway(refusal)).toBe(true);
+      held.release();
+      expect(small.totalCount).toBe(0);
+      expect((await small.query<{ one: number }>('SELECT 1 AS one')).rows[0]!.one).toBe(1);
+    } finally {
+      await small.end();
+    }
+  });
+
+  it('replaces a warm connection once it has been kept long enough, without being asked', async () => {
+    const heard: Error[] = [];
+    const warm = createPool(loadConfig({ DATABASE_URL, NODE_ENV: 'test' }), { warm: 3, lifetimeSec: 0.4, onIdleError: (err) => heard.push(err) });
+    const opened: number[] = [];
+    warm.on('connect', (client) => opened.push((client as unknown as { processID: number }).processID));
+    try {
+      await openWarmConnections(warm);
+      expect(opened).toHaveLength(3);
+      await expect.poll(() => opened.length, { timeout: 3000 }).toBeGreaterThanOrEqual(6);
+      expect(new Set(opened).size).toBe(opened.length);
+      await expect.poll(() => warm.totalCount, { timeout: 2000 }).toBe(3);
+      expect(heard).toEqual([]);
     } finally {
       await warm.end();
     }

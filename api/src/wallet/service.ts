@@ -162,8 +162,12 @@ export class WalletService {
     return { balance: next, duplicate: false };
   }
 
-  async balances(userId: string): Promise<Balances> {
-    const rows = await this.pool.query<{ currency: Currency; balance: number }>(
+  async balances(
+    userId: string,
+    /** the caller's own connection, when it is still holding one */
+    db: Pick<pg.Pool, 'query'> = this.pool,
+  ): Promise<Balances> {
+    const rows = await db.query<{ currency: Currency; balance: number }>(
       `SELECT currency, balance FROM wallet_balances WHERE user_id = $1 AND currency IN ('zer', 'gewher')`,
       [userId],
     );

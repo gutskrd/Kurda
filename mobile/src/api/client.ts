@@ -1,8 +1,10 @@
 import {
   ACCOUNT_HELD,
   APP_VERSION_HEADER,
+  BRIEF_OUTAGE_CODE,
   UPDATE_REQUIRED_CODE,
   appUpdateOf,
+  briefOutageWaitMs,
   isPictureRejection,
   isPlainPath,
   maintenanceNoticeOf,
@@ -279,7 +281,7 @@ export class ApiClient {
     }
     if (MUTATING.has(method)) headers['idempotency-key'] = this.idGenerator();
 
-    const attempt = async (): Promise<ApiResult<T> | 'unauthorized'> => {
+    const ask = async (): Promise<ApiResult<T> | 'unauthorized'> => {
       const tokens = await this.opts.storage.get();
       const withAuth = tokens
         ? { ...headers, authorization: `Bearer ${tokens.accessToken}` }
@@ -312,6 +314,16 @@ export class ApiClient {
       // (usually a wrong password), and its body says which, so do not discard it for a refresh.
       if (res.status === 401 && tokens && !options.once) return 'unauthorized';
       return this.toResult<T>(res);
+    };
+
+    // What is being read is asked for once more when the server's database was away for a moment.
+    let waited = false;
+    const attempt = async (): Promise<ApiResult<T> | 'unauthorized'> => {
+      const result = await ask();
+      if (method !== 'GET' || options.once || waited || result === 'unauthorized' || result.ok || result.error.code !== BRIEF_OUTAGE_CODE) return result;
+      waited = true;
+      await new Promise((resolve) => setTimeout(resolve, briefOutageWaitMs()));
+      return ask();
     };
 
     const first = await attempt();
