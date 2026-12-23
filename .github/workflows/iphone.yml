@@ -1,8 +1,7 @@
 name: iPhone
 
-# The phone app on a simulated iPhone: built once, then walked and filmed on a few machines side by side, each with a
-# practice server of its own and made-up people. The pictures and films are the run's downloads. Nobody has to wait for
-# it: ci-ok does not ask for it.
+# The phone app on a simulated iPhone: built, then walked and filmed against a practice server on the same machine with
+# made-up people. The pictures and films are the run's download. Nobody has to wait for it: ci-ok does not ask for it.
 on:
   workflow_dispatch:
   push:
@@ -18,59 +17,28 @@ concurrency:
   group: iphone-${{ github.ref }}
   cancel-in-progress: true
 
-env:
-  EXPO_PUBLIC_API_URL: http://localhost:3000
-  LOOK_APP: ${{ github.workspace }}/.look/Hevalo.app
-  LOOK_OUT: ${{ github.workspace }}/.look/out
-  EXPO_NO_TELEMETRY: 1
-  MAESTRO_CLI_NO_ANALYTICS: 1
-  MAESTRO_DISABLE_UPDATE_CHECK: 1
-  MAESTRO_DRIVER_STARTUP_TIMEOUT: 240000
-
 jobs:
-  # The native app, about half an hour, kept until something native changes.
-  build:
-    runs-on: macos-26
-    timeout-minutes: 75
-    outputs:
-      key: ${{ steps.app.outputs.cache-primary-key }}
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/cache/restore@v6
-        id: app
-        with:
-          path: .look/Hevalo.app
-          key: iphone-app-${{ runner.os }}-${{ hashFiles('package-lock.json', 'mobile/package.json', 'mobile/app.json', 'mobile/app.config.ts', 'mobile/modules/**', 'mobile/plugins/**', 'mobile/targets/**', 'mobile/look/build.sh') }}
-          lookup-only: true
-      - if: steps.app.outputs.cache-hit != 'true'
-        uses: actions/setup-node@v7
-        with:
-          node-version: 22
-          cache: npm
-      - if: steps.app.outputs.cache-hit != 'true'
-        run: npm ci
-      - if: steps.app.outputs.cache-hit != 'true'
-        run: mobile/look/build.sh
-      - if: steps.app.outputs.cache-hit != 'true'
-        uses: actions/cache/save@v6
-        with:
-          path: .look/Hevalo.app
-          key: ${{ steps.app.outputs.cache-primary-key }}
-
   look:
-    needs: build
-    runs-on: macos-26
-    timeout-minutes: 50
+    # Two kinds of Mac, each with a queue of its own: when one kind is short, the other still brings the pictures.
     strategy:
       fail-fast: false
       matrix:
         include:
-          - part: touch
-            flows: 01 02 03 04 06
-          - part: sheets
-            flows: 01 05 09 10
-          - part: pages
-            flows: 01 07 08 11
+          - mac: macos-26
+            xcode: '26.6'
+          - mac: macos-15
+            xcode: '26.3'
+    runs-on: ${{ matrix.mac }}
+    timeout-minutes: 120
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_${{ matrix.xcode }}.app
+      EXPO_PUBLIC_API_URL: http://localhost:3000
+      LOOK_APP: ${{ github.workspace }}/.look/Hevalo.app
+      LOOK_OUT: ${{ github.workspace }}/.look/out
+      EXPO_NO_TELEMETRY: 1
+      MAESTRO_CLI_NO_ANALYTICS: 1
+      MAESTRO_DISABLE_UPDATE_CHECK: 1
+      MAESTRO_DRIVER_STARTUP_TIMEOUT: 240000
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -78,12 +46,18 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      # The native part, kept until something native changes.
       - uses: actions/cache/restore@v6
+        id: app
         with:
           path: .look/Hevalo.app
-          key: ${{ needs.build.outputs.key }}
-          fail-on-cache-miss: true
+          key: iphone-app-${{ runner.os }}-${{ hashFiles('package-lock.json', 'mobile/package.json', 'mobile/app.json', 'mobile/app.config.ts', 'mobile/modules/**', 'mobile/plugins/**', 'mobile/targets/**', 'mobile/look/build.sh') }}
       - run: mobile/look/build.sh
+      - if: steps.app.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: .look/Hevalo.app
+          key: ${{ steps.app.outputs.cache-primary-key }}
       - name: A new password for this run's made-up people
         run: echo "LOOK_PASSWORD=Look-$(uuidgen)" >> "$GITHUB_ENV"
       - name: Practice server
@@ -96,14 +70,14 @@ jobs:
           unzip -q "$RUNNER_TEMP/maestro.zip" -d "$HOME"
           echo "$HOME/maestro/bin" >> "$GITHUB_PATH"
       # Its own limit, so a walk that hangs still leaves its pictures.
-      - run: mobile/look/walk.sh ${{ matrix.flows }}
-        timeout-minutes: 25
+      - run: mobile/look/walk.sh
+        timeout-minutes: 45
       - if: always()
         run: cp "$RUNNER_TEMP"/look-*.log .look/out/ || true
       - if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: iphone-${{ matrix.part }}
+          name: iphone-${{ matrix.mac }}
           path: .look/out
           include-hidden-files: true
           retention-days: 7
