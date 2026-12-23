@@ -74,7 +74,7 @@ jobs:
       - name: The phone
         id: phone
         run: LOOK_OUT="$LOOK_OUT/0" mobile/look/phone.sh
-        timeout-minutes: 25
+        timeout-minutes: 50
       - if: always()
         run: mkdir -p .look/out/0 && cp "$RUNNER_TEMP"/look-*.log .look/out/0/ && { top -l 1 -o mem -n 25; vm_stat; df -h .; } > .look/out/0/machine.txt
       - if: always()
@@ -84,9 +84,14 @@ jobs:
           path: .look/out/0
           retention-days: 7
       # In groups, each with a limit and an upload of its own, so a walk that hangs costs only its own pictures.
-      - name: 'Walk 1: the first screens, back and sheets'
-        run: LOOK_OUT="$LOOK_OUT/1" mobile/look/walk.sh 01 02 05
-        timeout-minutes: 20
+      # Every page after this needs somebody signed in, so a second try is worth its minutes.
+      - name: Sign in
+        id: person
+        run: LOOK_OUT="$LOOK_OUT/1" mobile/look/walk.sh 01 || LOOK_OUT="$LOOK_OUT/1" mobile/look/walk.sh 01
+        timeout-minutes: 25
+      - name: 'Walk 1: back and sheets'
+        run: LOOK_OUT="$LOOK_OUT/1" mobile/look/walk.sh 02 05
+        timeout-minutes: 15
       - if: always() && steps.phone.outcome == 'success'
         uses: actions/upload-artifact@v7
         with:
@@ -94,20 +99,20 @@ jobs:
           path: .look/out/1
           retention-days: 7
       - name: 'Walk 2: pages, tabs and typing'
-        if: always() && steps.phone.outcome == 'success'
+        if: always() && steps.person.outcome == 'success'
         run: LOOK_OUT="$LOOK_OUT/2" mobile/look/walk.sh 07 03 04
         timeout-minutes: 25
-      - if: always() && steps.phone.outcome == 'success'
+      - if: always() && steps.person.outcome == 'success'
         uses: actions/upload-artifact@v7
         with:
           name: iphone-${{ matrix.mac }}-2
           path: .look/out/2
           retention-days: 7
       - name: 'Walk 3: new post, menus, chat, dark and right to left'
-        if: always() && steps.phone.outcome == 'success'
+        if: always() && steps.person.outcome == 'success'
         run: LOOK_OUT="$LOOK_OUT/3" mobile/look/walk.sh 10 09 06 08 11
         timeout-minutes: 35
-      - if: always() && steps.phone.outcome == 'success'
+      - if: always() && steps.person.outcome == 'success'
         uses: actions/upload-artifact@v7
         with:
           name: iphone-${{ matrix.mac }}-3

@@ -36,7 +36,10 @@ for number in "$@"; do
     echo "$(date +%T) $name"
     strip=
     case "$name" in 02-* | 05-* | 09-* | 10-*) strip "$name" >/dev/null 2>&1 & strip=$! ;; esac
-    within 300 maestro --device "$phone" test -e PASSWORD="$LOOK_PASSWORD" "$flow" >"$name.log" 2>&1 || { failed=1; echo "failed: $name"; tail -25 "$name.log"; }
+    # The first flow also starts the tool itself on the phone.
+    most=300
+    case "$name" in 01-*) most=600 ;; esac
+    within "$most" maestro --device "$phone" test -e PASSWORD="$LOOK_PASSWORD" "$flow" >"$name.log" 2>&1 || { failed=1; echo "failed: $name"; tail -25 "$name.log"; }
     [ -n "$strip" ] && kill -KILL -- "-$strip" 2>/dev/null
     limit 60 xcrun simctl io "$phone" screenshot "$name-end.png" >/dev/null 2>&1
   done
