@@ -157,6 +157,31 @@ describe('one row', () => {
     expect(text(page)).toContain('Unpublish it first to withdraw its approval.');
   });
 
+  it('shows what players reported about a live card, and clears it when the card is right', async () => {
+    const reports = 'Players flagged an answer as wrong: at-home ×2 (should be yes ×2).';
+    let current = row({ kind: 'identity', status: 'published', reviewStatus: 'approved', reviewNote: `${reports}\nchecked the plural`, lockVersion: 6 });
+    const api = fakeApi(
+      on('GET', `/admin/game-content/${ID}`, () => json(current)),
+      on('GET', /^\/admin\/game-content\?/, () => json({ rows: [current], total: 1 })),
+      on('POST', `/admin/game-content/${ID}/clear-reports`, () => {
+        current = row({ ...current, reviewNote: 'checked the plural', lockVersion: 7 });
+        return json(current);
+      }),
+    );
+    const list = await open('#/game-content');
+    expect(text(list.querySelector('tbody') as HTMLElement)).toContain('Reported by players');
+    await choose(list.querySelector('select[aria-label="Review"]'), 'reported');
+    expect(api.calls.at(-1)!.path).toContain('review=reported');
+    unmount?.();
+    const page = await open(`#/game-content/${ID}`);
+    expect(text(page)).toContain(reports);
+    expect(text(page.querySelector('.st-review-note') as HTMLElement)).toBe('checked the plural');
+    await click(button(page, 'Clear the reports'));
+    expect(api.calls.find((c) => c.path.endsWith('/clear-reports'))!.body).toEqual({ lockVersion: 6 });
+    expect(text(page)).not.toContain('Players flagged');
+    expect(text(page)).toContain('checked the plural');
+  });
+
   it('says that saved changes need approving again', async () => {
     fakeApi(on('GET', `/admin/game-content/${ID}`, json(row({ reviewStatus: 'approved' }))));
     const page = await open(`#/game-content/${ID}`);

@@ -84,6 +84,29 @@
   backdrop-filter: blur(6px);
   animation: fade var(--dur-fast) var(--ease-out);
 }
+/* The bar at a phone sheet's top edge that says it can be pulled down; no room of its own, so it moves nothing. */
+.sheet-grip {
+  display: none;
+}
+@media (max-width: 640px) {
+  .sheet-grip {
+    display: block;
+    position: absolute;
+    top: 7px;
+    inset-inline: 0;
+    z-index: 3;
+    width: 36px;
+    height: 5px;
+    margin-inline: auto;
+    border-radius: var(--r-pill);
+    background: color-mix(in srgb, var(--ink) 26%, transparent);
+    pointer-events: none;
+  }
+  /* The scrim thins as the sheet is pulled off it (lib/sheetDrag.ts). */
+  .sheet-overlay {
+    background: color-mix(in srgb, var(--scrim) calc(100% - 80% * var(--sheet-pulled, 0)), transparent);
+  }
+}
 .sheet-panel {
   position: relative;
   width: 100%;

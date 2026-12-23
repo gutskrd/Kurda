@@ -1,0 +1,26 @@
+/* The question before a game on one phone is left (games/LeaveCouch.tsx). */
+.couch-leave {
+  display: grid;
+  gap: var(--space-3);
+}
+.couch-leave-title {
+  margin: 0;
+  font-size: var(--text);
+}
+.couch-leave-body {
+  margin: 0;
+  color: var(--ink-2);
+}
+.couch-leave-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+}
+/* Side by side the two rarely fit a phone in every language: there they stand one over the other, the safe one first. */
+@media (max-width: 480px) {
+  .couch-leave-actions {
+    flex-direction: column-reverse;
+    gap: var(--space-3);
+  }
+}

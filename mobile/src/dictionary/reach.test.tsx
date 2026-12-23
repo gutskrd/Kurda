@@ -8,7 +8,6 @@ vi.mock('react-native-safe-area-context', () => import('../reports/testing/stubs
 vi.mock('@react-native-community/netinfo', () => import('../reports/testing/netinfo'));
 vi.mock('@react-navigation/native', () => import('../play/testing/navigation'));
 vi.mock('../auth/AuthContext', () => import('../reports/testing/auth'));
-vi.mock('../navigation/hardwareBack', () => import('../navigation/testing/hardwareBack'));
 vi.mock('../theme/Pressable', () => import('../testing/reach'));
 import { cleanup, screen } from '@testing-library/react';
 import { fakeClient, ok, testAuth } from '../reports/testing/auth';

@@ -22,11 +22,7 @@ export function Impostor(): React.JSX.Element {
   const [params] = useSearchParams();
   const id = params.get('id');
   if (!id && params.get('couch') === '1') {
-    return (
-      <PartyPage titleKey="games.couch.title" className="imp-page">
-        <Couch />
-      </PartyPage>
-    );
+    return <Couch />;
   }
   return (
     <PartyPage titleKey="games.impostor.name" className="imp-page">

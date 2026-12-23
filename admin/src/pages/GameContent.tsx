@@ -10,6 +10,7 @@ import {
   dialectDirection,
   gameOfKind,
   isLoreKind,
+  splitReviewNote,
   type AdminGameContent,
   type GameContentKind,
   type GameDialect,
@@ -34,6 +35,7 @@ import {
   importGameContent,
   isKind,
   listGameContent,
+  clearCardReports,
   reviewGameContent,
   saveGameContent,
   type GameContentAction,
@@ -227,6 +229,7 @@ function Rows(): React.JSX.Element {
           <Badge tone={STATUS_TONE[r.status]}>{STATUS_LABEL[r.status]}</Badge>
           <Badge tone={reviewBadge(r).tone}>{reviewBadge(r).label}</Badge>
           {r.source === 'starter' && <Badge tone="warn">Starter</Badge>}
+          {splitReviewNote(r.reviewNote).reports && <Badge tone="warn">Reported by players</Badge>}
           {r.issues.length > 0 && <Badge tone="bad">{r.issues.length} to fix</Badge>}
         </span>
       ),
@@ -285,6 +288,7 @@ function Rows(): React.JSX.Element {
           <option value="all">Reviewed or not</option>
           <option value="unreviewed">Unreviewed</option>
           <option value="approved">Approved</option>
+          <option value="reported">Reported by players</option>
         </select>
       </div>
       <Table
@@ -531,8 +535,21 @@ function JsonFields({ payload, onChange, readOnly }: { payload: Record<string, u
 }
 
 /** The review section, as for stories (StoryReviewSections.tsx): publishing waits for approval, and a change takes it away. */
-function ReviewPanel({ row, busy, pending, onReview }: { row: AdminGameContent | null; busy: boolean; pending: boolean; onReview: (approved: boolean, note: string | null) => void }): React.JSX.Element {
-  const [note, setNote] = useState(row?.reviewNote ?? '');
+function ReviewPanel({
+  row,
+  busy,
+  pending,
+  onReview,
+  onClearReports,
+}: {
+  row: AdminGameContent | null;
+  busy: boolean;
+  pending: boolean;
+  onReview: (approved: boolean, note: string | null) => void;
+  onClearReports: () => void;
+}): React.JSX.Element {
+  const kept = splitReviewNote(row?.reviewNote ?? null);
+  const [note, setNote] = useState(kept.note ?? '');
   const approved = row?.reviewStatus === 'approved';
   return (
     <Section title="Review">
@@ -563,7 +580,16 @@ function ReviewPanel({ row, busy, pending, onReview }: { row: AdminGameContent |
               </span>
             )}
           </div>
-          {row.reviewNote && <blockquote className="st-review-note">{row.reviewNote}</blockquote>}
+          {kept.reports && (
+            <Banner tone="warn">
+              <p>{kept.reports}</p>
+              <p className="subtle">Correct the card if they are right: unpublish it, change the answer, approve it and publish it again. If the card is right as it is, clear the reports.</p>
+              <Button onClick={onClearReports} disabled={busy}>
+                Clear the reports
+              </Button>
+            </Banner>
+          )}
+          {kept.note && <blockquote className="st-review-note">{kept.note}</blockquote>}
           {approved && pending && <p className="field-error">The unsaved changes alter what was approved: once saved, it needs approving again before it is published.</p>}
           {row.status === 'archived' ? (
             <p className="subtle">Archived content is not reviewed.</p>
@@ -824,6 +850,7 @@ function GameContentEditor({ id, newKind }: { id: string | null; newKind: GameCo
         onReview={(approved, note) =>
           void (row && run('the review', () => reviewGameContent(row.id, approved, note, row.lockVersion), approved ? 'Approved.' : 'Approval withdrawn.'))
         }
+        onClearReports={() => void (row && run('the reports', () => clearCardReports(row.id, row.lockVersion), 'Reports cleared.'))}
       />
     </div>
   );

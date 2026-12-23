@@ -42,3 +42,11 @@ export function askLeaveGame(t: Translate, onLeave: () => void): void {
     { text: t('games.leave.go'), style: 'destructive', onPress: onLeave },
   ]);
 }
+
+/** The same question of a game passed round on one phone, which nothing saves: ending it (`onEnd`) loses its cards and points. */
+export function askEndCouch(t: Translate, onEnd: () => void): void {
+  Alert.alert(t('games.whoAmI.endConfirm.title'), t('games.whoAmI.endConfirm.body'), [
+    { text: t('games.leave.stay'), style: 'cancel' },
+    { text: t('games.whoAmI.endGame'), style: 'destructive', onPress: onEnd },
+  ]);
+}

@@ -15,7 +15,7 @@ import { patchReactNativeWeb } from '../reports/testing/rnWebPatches';
 import { fakeClient, ok, testAuth } from '../reports/testing/auth';
 import type { ApiResult } from '../api/types';
 import type { SavedWord } from '../dictionary/types';
-import { navigation } from '../play/testing/navigation';
+import { navigation, refocus } from '../play/testing/navigation';
 import { DictionaryScreen } from './DictionaryScreen';
 
 patchReactNativeWeb({ reduceMotion: true });
@@ -62,6 +62,29 @@ describe('the saved words', () => {
     expect(headwords()).toEqual(['mal', 'av', 'nan']);
     expect(notices).toEqual(['Can’t reach Hevalo right now. Check your connection and try again.']);
     stop();
+  });
+});
+
+describe('a word’s own page', () => {
+  it('opens from a saved word, a result and today’s word, and the saved words are read again on the way back', async () => {
+    const client = fakeClient({
+      'GET /me/saved-words': ok({ words: SAVED }),
+      'GET /dictionary/word-of-day': ok({ word: { entryId: 'e9', headword: 'baran', pos: 'noun', definitionEn: 'rain', definitionKu: null } }),
+      'GET /dictionary/search?q=ba': ok({ query: 'ba', fuzzy: false, results: [{ entryId: 'e7', headword: 'ba', dialect: 'kurmanji', pos: 'noun', definitionEn: 'wind', definitionKu: null, matchType: 'exact' }] }),
+    });
+    testAuth.client = client;
+    renderWithProviders(<DictionaryScreen onBack={() => undefined} />);
+    fireEvent.click(await screen.findByText('mal'));
+    expect(navigation.navigate).toHaveBeenLastCalledWith('DictionaryWord', { entryId: 'e1' });
+    fireEvent.click(await screen.findByText('baran'));
+    expect(navigation.navigate).toHaveBeenLastCalledWith('DictionaryWord', { entryId: 'e9' });
+    const reads = (): number => client.calls.filter((c) => c.path === '/me/saved-words').length;
+    expect(reads()).toBe(1);
+    act(refocus);
+    await waitFor(() => expect(reads()).toBe(2));
+    fireEvent.change(screen.getByLabelText('Dictionary search'), { target: { value: 'ba' } });
+    fireEvent.click(await screen.findByText('wind', { exact: false }));
+    expect(navigation.navigate).toHaveBeenLastCalledWith('DictionaryWord', { entryId: 'e7' });
   });
 });
 

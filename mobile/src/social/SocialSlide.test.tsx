@@ -80,3 +80,16 @@ describe('the new-message panel with nobody about', () => {
     expect(note.compareDocumentPosition(away) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 });
+
+describe('a long list of people', () => {
+  it('draws the rows near the screen rather than every friend, each under its heading', async () => {
+    const friends = Array.from({ length: 300 }, (_, i) => ({ userId: `f${i}`, username: `heval${i}`, displayName: null, avatarUrl: null, online: i < 2, lastSeenAt: null, activity: null }));
+    testAuth.client = fakeClient({
+      'GET /me/social': ok({ friends, challenges: [], requests: [{ userId: 'r1', username: 'dilan', displayName: null, avatarUrl: null }], groups: [{ id: 'g1', name: 'Komela', memberCount: 3, unread: 2, photoUrl: null }] }),
+    });
+    renderWithProviders(<SocialSlide open onClose={() => undefined} />);
+    expect(await screen.findByText('heval0')).toBeTruthy();
+    for (const name of ['dilan', 'heval1', 'Komela', 'heval2']) expect(screen.getByText(name)).toBeTruthy();
+    expect(screen.queryByText('heval299')).toBeNull();
+  });
+});

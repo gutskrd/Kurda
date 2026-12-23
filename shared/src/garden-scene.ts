@@ -70,8 +70,16 @@ export function gardenPictureOf(kind: GardenKey, stage: GardenStage, ready = fal
   return kind as GardenPictureName;
 }
 
-/** The picture a kind shows grown, for the seed shop and the shed. */
-export const grownPictureOf = (kind: GardenKey): GardenPictureName => gardenPictureOf(kind, 2, true);
+/**
+ * The picture of a thing shown by itself, in the shop, the shed or its own sheet. The garden lays the kilim as the ground
+ * under its tea set, so away from the garden the two come in one picture.
+ */
+export function cardPictureOf(kind: GardenKey, stage: GardenStage, ready = false, level = 1): GardenPictureName {
+  return kind === 'kilim' ? 'kilim-card' : gardenPictureOf(kind, stage, ready, level);
+}
+
+/** The picture a kind shows grown, for the seed shop and a gift. */
+export const grownPictureOf = (kind: GardenKey): GardenPictureName => cardPictureOf(kind, 2, true);
 
 /** A picture's box in scene units, standing on a point at a size. */
 export interface GardenBox {

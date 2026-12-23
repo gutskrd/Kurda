@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Animated, ScrollView, StyleSheet, View } from 'react-native';
+import { Animated, StyleSheet, View } from 'react-native';
 import { Text, TextInput } from '../theme/Text';
 import { useAuth } from '../auth/AuthContext';
 import { haptic } from '../feedback/haptics';
@@ -11,6 +11,7 @@ import { display } from '../theme/fonts';
 import { ClayButton, GradientBackground, Segmented } from '../theme/glass';
 import { useTheme } from '../theme/ThemeProvider';
 import { useShake } from '../theme/animate';
+import { KeyboardScrollView } from '../theme/KeyboardScrollView';
 import { ScreenHeader } from '../navigation/ScreenHeader';
 import { useI18n } from '../i18n/I18nContext';
 import { clockText } from '../i18n/format';
@@ -204,7 +205,7 @@ export function RhymeTrainingScreen({ onExit }: { onExit: () => void }): React.J
   return (
     <GradientBackground>
       <ScreenHeader title={t('games.rhyme.name')} onBack={onExit} />
-      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+      <KeyboardScrollView contentContainerStyle={styles.content}>
 
         {!game ? (
           <>
@@ -318,7 +319,7 @@ export function RhymeTrainingScreen({ onExit }: { onExit: () => void }): React.J
             <ClayButton label={t('games.rhyme.endRound')} tone="neutral" onPress={() => void end(remaining > 0)} style={styles.finish} />
           </>
         )}
-      </ScrollView>
+      </KeyboardScrollView>
     </GradientBackground>
   );
 }

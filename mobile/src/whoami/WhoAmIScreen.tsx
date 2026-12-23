@@ -45,6 +45,7 @@ import { DIFFICULTY_KEY } from '../games/partyChoices';
 import { useServerNow } from '../impostor/ImpostorBoard';
 import { Card, Cloth, GoButton, listed } from '../impostor/parts';
 import { TABLE } from '../impostor/table';
+import { useAnswerReports, type AnswerReports } from './AnswerReport';
 import { WhoAmICouch, useCouchOffer } from './WhoAmICouch';
 import {
   AnswerButtons,
@@ -228,29 +229,33 @@ export function WhoAmITableRoom({ id, onNew, onOpen, child = false }: { id: stri
     base: child ? childTableBase(id) : undefined,
     deadlineOf: (v) => (v.board ? nextDeadline(v.board) : null),
   });
+  const reports = useAnswerReports();
   return (
-    <GameRoom
-      game="who-am-i"
-      id={id}
-      room={room}
-      onNew={onNew}
-      onOpen={onOpen}
-      child={child}
-      newLabel={child ? t('child.codeGames.another') : t('games.newGame')}
-      lobbyNote={(v) => {
-        const s = v.settings as { difficulty?: GameDifficulty; minutes?: number };
-        return (
-          <Text style={[styles.note, { color: colors.textSecondary }]}>
-            {t(dialectNameKey(v.dialect))}
-            {s.difficulty ? ` · ${t(DIFFICULTY_KEY[s.difficulty])}` : ''}
-            {s.minutes ? ` · ${t('games.whoAmI.minutesCount', { count: s.minutes })}` : ''}
-          </Text>
-        );
-      }}
-      playing={(v) => <TableBoard view={v} skew={room.skew} move={room.move} />}
-      ending={(v) => <TableReveal view={v} />}
-      scoreOf={(r) => t('games.whoAmI.points', { count: r.score })}
-    />
+    <>
+      <GameRoom
+        game="who-am-i"
+        id={id}
+        room={room}
+        onNew={onNew}
+        onOpen={onOpen}
+        child={child}
+        newLabel={child ? t('child.codeGames.another') : t('games.newGame')}
+        lobbyNote={(v) => {
+          const s = v.settings as { difficulty?: GameDifficulty; minutes?: number };
+          return (
+            <Text style={[styles.note, { color: colors.textSecondary }]}>
+              {t(dialectNameKey(v.dialect))}
+              {s.difficulty ? ` · ${t(DIFFICULTY_KEY[s.difficulty])}` : ''}
+              {s.minutes ? ` · ${t('games.whoAmI.minutesCount', { count: s.minutes })}` : ''}
+            </Text>
+          );
+        }}
+        playing={(v) => <TableBoard view={v} skew={room.skew} move={room.move} reports={reports} />}
+        ending={(v) => <TableReveal view={v} />}
+        scoreOf={(r) => t('games.whoAmI.points', { count: r.score })}
+      />
+      {reports.sheet}
+    </>
   );
 }
 
@@ -268,7 +273,7 @@ function moveError(error: ApiError, t: ReturnType<typeof useI18n>['t']): string 
  * guess opens them by itself. Every card is drawn from the board the server sent this reader, where their own is absent
  * until it is off their forehead.
  */
-function TableBoard({ view, skew, move }: { view: TableView; skew: number; move: Move }): React.JSX.Element | null {
+function TableBoard({ view, skew, move, reports }: { view: TableView; skew: number; move: Move; reports: AnswerReports }): React.JSX.Element | null {
   const { colors } = useTheme();
   const { t, locale, digits } = useI18n();
   const dir = useDirection();
@@ -279,9 +284,6 @@ function TableBoard({ view, skew, move }: { view: TableView; skew: number; move:
   const [missed, setMissed] = useState<string | null>(null);
   // The moment at which the reader last said they know who they are: the tiles are open for that moment only.
   const [knowsAt, setKnowsAt] = useState<string | null>(null);
-  // The questions this reader reported on a card, by seat and question: the verdict is drawn twice (loud while decided,
-  // quiet after), and the thank-you stays in both.
-  const [reported, setReported] = useState<readonly string[]>([]);
   const board = view.board;
   if (!board || board.turn === null) return null;
   const me = view.me?.seat ?? null;
@@ -398,7 +400,6 @@ function TableBoard({ view, skew, move }: { view: TableView; skew: number; move:
   // Only someone who could read the asker's card may report its answer, so the asker is asked only once their card is
   // off their forehead.
   const readsCard = !!told && me !== null && (told.seat !== me || mine?.identity != null);
-  const reportKey = told ? `${told.seat}:${told.question.id}` : '';
   /** What the card said to the last question, and how each friend's answer went by it: loud while it is decided on, quiet after. */
   const verdict = (quiet: boolean): React.JSX.Element | null =>
     told ? (
@@ -409,15 +410,7 @@ function TableBoard({ view, skew, move }: { view: TableView; skew: number; move:
         verdict={told.verdict}
         answers={told.answers.map((a) => ({ seat: a.seat, name: name(a.seat), says: a.says, mark: a.mark }))}
         quiet={quiet}
-        report={
-          readsCard
-            ? {
-                body: { game: view.id, seat: told.seat, question: told.question.id },
-                done: reported.includes(reportKey),
-                onDone: () => setReported((r) => [...r, reportKey]),
-              }
-            : null
-        }
+        report={readsCard ? { about: { game: view.id, seat: told.seat, question: told.question.id }, reports } : null}
       />
     ) : null;
   // With every question asked there is nothing to wait for: the turn is a guess, and the banner says so.

@@ -8,7 +8,8 @@
  * answers; one who plays along is a player like the rest, and no one presents. How many players a room seats is decided
  * on the server from the host's membership when it is opened.
  */
-import type { Meanings } from '../content.js';
+import { isOwnMeaning, repeatsWord } from '../../word-meaning.js';
+import { meaningIn, type Meanings } from '../content.js';
 import type { GameDialect } from '../dialect.js';
 import { seededUnit } from '../last-letter/rules.js';
 import type { ApplyResult, GameRules, Placed, RulesSeat, RulesStart } from '../multi/rules.js';
@@ -348,6 +349,11 @@ export function quizWordUsable(w: QuizWord): boolean {
   return w.ku.trim() !== '' && meaningKey(w.meanings) !== '';
 }
 
+/** Whether a word asks something of every reader: its meaning is not the word itself in any of their languages. */
+function asksSomething(w: QuizWord, locales: readonly string[]): boolean {
+  return !isOwnMeaning(w.ku, w.meanings) && locales.every((l) => !repeatsWord(w.ku, meaningIn(w.meanings, l) ?? ''));
+}
+
 /** Two meanings a reader could not tell apart in some language both give. */
 function clash(a: Partial<Meanings>, b: Partial<Meanings>): boolean {
   for (const [locale, text] of Object.entries(a)) {
@@ -374,10 +380,17 @@ function decoyRank(target: QuizWord, pick: QuizWord, targetLocales: readonly str
  * `count` questions drawn with the seed from approved words (pure, for tests): each a different word, with three
  * meanings of other words that read differently from its own in every language they share, of the same sort as the
  * word where there are enough (`decoyRank`), the right one at a drawn place. `seenAt` says when the room last met a
- * word (by key, in ms): words nobody met come first, then those met longest ago. Null when the words cannot make that many.
+ * word (by key, in ms): words nobody met come first, then those met longest ago. `locales` are the languages the room
+ * reads in, so no question gives its answer away in any of them. Null when the words cannot make that many.
  */
-export function quizDeck(words: readonly QuizWord[], count: number, seed: string, seenAt: ReadonlyMap<string, number> = new Map()): QuizQuestion[] | null {
-  const usable = words.filter(quizWordUsable);
+export function quizDeck(
+  words: readonly QuizWord[],
+  count: number,
+  seed: string,
+  seenAt: ReadonlyMap<string, number> = new Map(),
+  locales: readonly string[] = ['en'],
+): QuizQuestion[] | null {
+  const usable = words.filter((w) => quizWordUsable(w) && asksSomething(w, locales));
   if (usable.length < QUIZ_OPTIONS) return null;
   const deck: QuizQuestion[] = [];
   const asked = new Set<string>();

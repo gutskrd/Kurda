@@ -43,6 +43,9 @@ export const NavigationContainerRefContext = createContext<unknown>({
   dispatch: (...args: unknown[]) => navigation.dispatch(...args),
 });
 
+/** The route a screen is on: a screen under test always has one. */
+export const NavigationRouteContext = createContext<unknown>({ key: 'screen', name: 'Screen' });
+
 /** The stack's actions, as plain records a test can read back from `navigation.dispatch`. */
 export const StackActions = {
   popTo: (name: string, params?: object) => ({ type: 'POP_TO', payload: { name, params } }),
@@ -98,7 +101,12 @@ export function usePreventRemove(prevent: boolean, ask: Ask): void {
 }
 
 /** Back, as the navigator takes it: to the screen while it prevents removal, else away (`navigation.goBack`). */
-export function backOut(): void {
-  if (held.prevent && held.ask) held.ask({ data: { action: { type: 'GO_BACK' } } });
+export function backOut(type = 'GO_BACK'): void {
+  if (held.prevent && held.ask) held.ask({ data: { action: { type } } });
   else navigation.goBack();
+}
+
+/** The iOS edge swipe, finished, as the native stack reports it. */
+export function swipeBack(): void {
+  backOut('POP');
 }

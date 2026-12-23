@@ -1,7 +1,7 @@
 /*
  * Hamo's seed shop in sections (garden/SeedShop.tsx): a wider sheet on a wide screen, then grids of picture-led cards
- * of one height in a row, three across on a phone, with the price on each picture's edge (shop/sections.css), and the
- * kinds that open after the first week under a header of their own.
+ * of one height in a row, three across on a phone (two where a card carries a sentence), with the price on each
+ * picture's edge (shop/sections.css), and the kinds that open after the first week under a header of their own.
  */
 
 /* The chosen tab joins the ground under it, so the sheet's ground is the panel's own colour rather than glass. */
@@ -105,6 +105,11 @@
   line-height: 1.35;
 }
 
+/* Where the cards are wide enough for whole sentences, a longer meaning takes a second line rather than being cut. */
+.garden-shop-grid.is-wordy .garden-shop-meaning {
+  white-space: normal;
+}
+
 /* One short line of figures, each an icon and a number, on one line however narrow the card. */
 .garden-shop-line {
   display: flex;
@@ -130,14 +135,9 @@
   font-weight: 700;
 }
 
-/* A keepsake's way to be earned or a decoration's purpose, two lines at most, the whole of it in its title and to a screen reader. */
+/* A keepsake's way to be earned or a decoration's purpose, always whole. */
 .garden-shop-fact {
-  display: -webkit-box;
   margin-top: 6px;
-  overflow: hidden;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  line-clamp: 2;
   color: var(--ink-3);
   font-size: var(--text);
   line-height: 1.35;
@@ -217,6 +217,9 @@
 @media (max-width: 640px) {
   .garden-shop-grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .garden-shop-grid.is-wordy {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   /* Three across, a taller well keeps the picture its size above the pill. */
   .garden-shop-tile {

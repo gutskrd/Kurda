@@ -44,10 +44,10 @@ export function localeDir(code: string): 'ltr' | 'rtl' {
 }
 
 /**
- * Languages whose texts are complete but not yet read by a native speaker. The apps work in them for whoever opens one
- * by its link (`?lang=fa`) or already has it on the account; no chooser lists them and no device is given one by itself.
+ * Languages whose texts are still being checked. The apps work in one for whoever opens it by its link (`?lang=`) or
+ * already has it on the account; no chooser lists it and no device is given it by itself.
  */
-export const LOCALES_IN_REVIEW: readonly AppLocale[] = ['fa'];
+export const LOCALES_IN_REVIEW: readonly AppLocale[] = [];
 
 /** The languages a chooser lists: every one that is out of review, and the one in use whichever it is. */
 export function offeredLocales(current?: string | null): ReadonlyArray<(typeof APP_LOCALES)[number]> {

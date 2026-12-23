@@ -7,8 +7,6 @@ vi.mock('expo-linear-gradient', () => import('../reports/testing/stubs'));
 vi.mock('react-native-safe-area-context', () => import('../reports/testing/stubs'));
 vi.mock('@react-navigation/native', () => import('../play/testing/navigation'));
 vi.mock('../auth/AuthContext', () => import('../reports/testing/auth'));
-// Android's back, pressed by the test (`pressBack`).
-vi.mock('../navigation/hardwareBack', () => import('../navigation/testing/hardwareBack'));
 import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
 import { encodeLipsync, type DictionaryAudio } from '@kurda/shared';
 import { fail, fakeClient, ok, testAuth } from '../reports/testing/auth';
@@ -17,7 +15,7 @@ import { patchReactNativeWeb } from '../reports/testing/rnWebPatches';
 import { characterLayers } from '../characters/layers';
 import { sameIds } from '../reports/testing/sameIds';
 import { FakeAudio, fakeFrames, type Frames } from '../characters/testing/audio';
-import { pressBack, resetHardwareBack } from '../navigation/testing/hardwareBack';
+import { navigation } from '../play/testing/navigation';
 import { PALETTES } from '../theme/palette';
 import { EntryDetail } from './EntryDetail';
 import type { Entry } from './types';
@@ -178,36 +176,12 @@ describe('an entry that does not load', () => {
 
 describe('related words', () => {
   const related: Entry = { ...entry([]), xrefs: [{ entryId: 'e2', headword: 'xanî', relation: 'synonym' }] };
-  const xani: Entry = { ...entry([]), id: 'e2', headword: 'xanî', senses: [{ id: 's2', position: 1, pos: 'noun', definitionEn: 'house, building', definitionKu: null, examples: [] }] };
 
-  it('opens a related word in the entry’s place, named with how it is related, and goes back to the first with Back', async () => {
-    resetHardwareBack();
-    const onBack = vi.fn();
-    testAuth.client = fakeClient({ 'GET /dictionary/entries/e1': ok(related), 'GET /dictionary/entries/e2': ok(xani) });
-    renderWithProviders(<EntryDetail entryId="e1" onBack={onBack} />);
+  it('opens a related word on a page of its own, named with how it is related, so back returns to this one', async () => {
+    testAuth.client = fakeClient({ 'GET /dictionary/entries/e1': ok(related) });
+    renderWithProviders(<EntryDetail entryId="e1" onBack={() => undefined} />);
     expect(await screen.findByText('Synonym')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: /xanî/ }));
-    expect(await screen.findByText(/house, building/)).toBeTruthy();
-    // Back returns to the word it was opened from, not to the search.
-    expect(pressBack()).toBe(true);
-    expect(await screen.findByText(/house, home/)).toBeTruthy();
-    expect(onBack).not.toHaveBeenCalled();
-    expect(pressBack()).toBe(true);
-    expect(onBack).toHaveBeenCalledTimes(1);
+    expect(navigation.navigate).toHaveBeenCalledWith('DictionaryWord', { entryId: 'e2' });
   });
 });
-
-/* The entry replaces the results rather than being pushed over them, so Android's back must return to the results. */
-describe('a dictionary entry and Android’s back', () => {
-  it('goes back to the results, the way its chevron does', async () => {
-    resetHardwareBack();
-    const onBack = vi.fn();
-    testAuth.client = fakeClient({ 'GET /dictionary/entries/e1': ok(entry([])) });
-    renderWithProviders(<EntryDetail entryId="e1" onBack={onBack} />);
-    expect(await screen.findByText('mal')).toBeTruthy();
-    // Taken by the entry, and not left to leave the screen.
-    expect(pressBack()).toBe(true);
-    expect(onBack).toHaveBeenCalledTimes(1);
-  });
-});
-

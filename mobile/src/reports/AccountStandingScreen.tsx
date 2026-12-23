@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Image, ScrollView, StyleSheet, View } from 'react-native';
+import { Image, StyleSheet, View } from 'react-native';
 import { Text } from '../theme/Text';
 import { Pressable } from '../theme/Pressable';
 import { useNavigation } from '@react-navigation/native';
@@ -14,6 +14,7 @@ import { useI18n } from '../i18n/I18nContext';
 import { useTheme } from '../theme/ThemeProvider';
 import { GlassCard, GlassRow, GradientBackground } from '../theme/glass';
 import { Icon } from '../theme/Icon';
+import { KeyboardScrollView } from '../theme/KeyboardScrollView';
 import { sectionLabel } from '../theme/fonts';
 import { radii, spacing, typography } from '../theme/tokens';
 import { MIN_TOUCH_TARGET } from '../a11y/a11y';
@@ -71,13 +72,13 @@ export function AccountStandingScreen({ onExit }: { onExit: () => void }): React
       <ScreenHeader title={t('standing.title')} onBack={onExit} hairline />
       <AsyncBoundary loading={loading && !standing} error={standing ? null : error} onRetry={load}>
         {standing ? (
-          <ScrollView contentContainerStyle={styles.body}>
+          <KeyboardScrollView contentContainerStyle={styles.body}>
             <StandingSummary standing={standing} />
             <StandingDecisions standing={standing} client={client} onChanged={load} />
             <GlassCard padding="tight">
               <GlassRow icon="flag" title={t('reports.title')} onPress={() => navigation.navigate('MyReports')} />
             </GlassCard>
-          </ScrollView>
+          </KeyboardScrollView>
         ) : null}
       </AsyncBoundary>
     </GradientBackground>

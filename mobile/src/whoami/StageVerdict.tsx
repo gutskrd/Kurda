@@ -1,19 +1,13 @@
 /** What the card said to a question, how each friend did, and the way to report the card's answer. */
-import { useEffect, useState } from 'react';
-import { AccessibilityInfo, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import type { GameDialect, WhoAmIAnswer, WhoAmIQuestion, WhoAmISays, WhoAmITableMark } from '@kurda/shared';
-import { MIN_TOUCH_TARGET } from '../a11y/a11y';
-import { describeError } from '../api/errors';
-import { useAuth } from '../auth/AuthContext';
 import { useI18n } from '../i18n/I18nContext';
 import type { TranslationKey } from '../i18n/translations';
 import { useDirection } from '../reports/direction';
-import { Icon } from '../theme/Icon';
-import { heldDim } from '../theme/MotionParts';
-import { Pressable } from '../theme/Pressable';
 import { Text } from '../theme/Text';
 import { useTheme } from '../theme/ThemeProvider';
 import { radii, spacing, typography } from '../theme/tokens';
+import { ReportAnswer, type AnswerReports, type ReportedAnswer } from './AnswerReport';
 import { answerWord, kurdish } from './answerWords';
 import { FILL } from './paper';
 import { AnswerMark, Stamp } from './StageAnswers';
@@ -44,62 +38,6 @@ export interface VerdictAnswer {
   mark: WhoAmITableMark;
 }
 
-/** A card and a question as the server knows them: by their ids on one phone, by game and seat at an online table. */
-export type ReportBody = { identity: string; question: string } | { game: string; seat: number; question: string };
-
-/**
- * Reporting a card's answer as wrong, at the foot of its verdict, for a reader who could see the card: one tap, then a
- * thank-you (also announced). The server only flags the card for its editors; nothing a player sends changes it. `done`
- * is for a verdict drawn again further down, so the thank-you stays.
- */
-function ReportAnswer({ body, ink, done = false, onDone }: { body: ReportBody; ink: string; done?: boolean; onDone?: () => void }): React.JSX.Element {
-  const { t } = useI18n();
-  const { client } = useAuth();
-  const dir = useDirection();
-  const [state, setState] = useState<'ready' | 'sending' | 'done'>(done ? 'done' : 'ready');
-  const [error, setError] = useState<string | null>(null);
-  const thanked = state === 'done';
-  useEffect(() => {
-    if (thanked && !done) AccessibilityInfo.announceForAccessibility?.(t('games.whoAmI.reported'));
-  }, [thanked, done, t]);
-  const send = async (): Promise<void> => {
-    setState('sending');
-    setError(null);
-    const res = await client.post<{ counted: boolean }>('/games/who-am-i/report', body);
-    if (!res.ok) {
-      setState('ready');
-      setError(describeError(res.error, t));
-      return;
-    }
-    setState('done');
-    onDone?.();
-  };
-  return (
-    <View accessibilityLiveRegion="polite" style={styles.report}>
-      {thanked ? (
-        <Text style={[styles.reportText, { color: ink }]}>{t('games.whoAmI.reported')}</Text>
-      ) : (
-        <Pressable
-          onPress={() => void send()}
-          disabled={state === 'sending'}
-          accessibilityRole="button"
-          accessibilityLabel={t('games.whoAmI.report')}
-          accessibilityState={{ disabled: state === 'sending', busy: state === 'sending' }}
-          style={({ pressed }) => [styles.reportButton, { flexDirection: dir.row }, pressed && heldDim]}
-        >
-          <Icon name="flag" size={16} color={ink} />
-          <Text style={[styles.reportText, styles.reportLink, { color: ink }]}>{t('games.whoAmI.report')}</Text>
-        </Pressable>
-      )}
-      {error ? (
-        <Text accessibilityRole="alert" style={[styles.reportText, { color: ink }]}>
-          {error}
-        </Text>
-      ) : null}
-    </View>
-  );
-}
-
 /**
  * What the card said to a question, on a card of the answer's colour, with who asked, the question and how each friend
  * did. "Could be" says what it means, since a learner may not expect a card to give it. `quiet` draws it on the page's
@@ -126,8 +64,8 @@ export function VerdictCard({
   quiet?: boolean;
   /** The question's meaning is under it from the start, as when it was read out. */
   plain?: boolean;
-  /** The card and question to report, and whether this reader already has. */
-  report?: { body: ReportBody; done?: boolean; onDone?: () => void } | null;
+  /** The card and question as the server knows them, for a reader who could see the card, and the screen's reports. */
+  report?: { about: ReportedAnswer['about']; reports: AnswerReports } | null;
 }): React.JSX.Element {
   const { colors } = useTheme();
   const { t } = useI18n();
@@ -171,7 +109,7 @@ export function VerdictCard({
           })}
         </View>
       ) : null}
-      {report ? <ReportAnswer key={JSON.stringify(report.body)} body={report.body} ink={paint.ink} done={report.done} onDone={report.onDone} /> : null}
+      {report ? <ReportAnswer key={JSON.stringify(report.about)} answer={{ about: report.about, dialect, question, verdict }} reports={report.reports} ink={paint.ink} /> : null}
     </View>
   );
 }
@@ -186,10 +124,6 @@ const styles = StyleSheet.create({
   // What "could be" means, straight under the card's word.
   verdictEither: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold, textAlign: 'center' },
   // Reporting the card: a quiet line at the foot of the verdict, in the card's ink.
-  report: { alignSelf: 'stretch', alignItems: 'center', gap: 2 },
-  reportButton: { minHeight: MIN_TOUCH_TARGET, alignItems: 'center', justifyContent: 'center', gap: 6, paddingHorizontal: spacing.md, borderRadius: radii.xl },
-  reportText: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold, textAlign: 'center' },
-  reportLink: { textDecorationLine: 'underline' },
   verdictRows: { alignSelf: 'stretch', gap: spacing.xs },
   verdictRow: { minHeight: 40, alignItems: 'center', gap: spacing.sm, paddingHorizontal: 12, paddingVertical: 6, borderRadius: radii.md },
   verdictName: { flex: 1, fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },

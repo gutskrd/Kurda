@@ -9,16 +9,22 @@ import './party.css';
 
 /**
  * The frame of Impostor's page (/app/games/impostor): the back link and title over the start, a one-phone game or a
- * room. The lobby settings line and the turn timer live here too.
+ * room. The lobby settings line and the turn timer live here too. With `onBack`, a game under way answers the back link itself.
  */
-export function PartyPage({ titleKey, className, children }: { titleKey: MessageKey; className: string; children: ReactNode }): React.JSX.Element {
+export function PartyPage({ titleKey, className, onBack, children }: { titleKey: MessageKey; className: string; onBack?: () => void; children: ReactNode }): React.JSX.Element {
   const t = useT();
   return (
     <div className={`container game-page party-page ${className}`}>
       <div className="wordle-head">
-        <Link to="/app/games" className="chat-back" aria-label={t('games.back')}>
-          <ArrowIcon size={18} />
-        </Link>
+        {onBack ? (
+          <button type="button" className="chat-back" aria-label={t('games.back')} onClick={onBack}>
+            <ArrowIcon size={18} />
+          </button>
+        ) : (
+          <Link to="/app/games" className="chat-back" aria-label={t('games.back')}>
+            <ArrowIcon size={18} />
+          </Link>
+        )}
         <div>
           <span className="eyebrow">{t('nav.games')}</span>
           <h1 className="page-title" style={{ margin: 0 }}>

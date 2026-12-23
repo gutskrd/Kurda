@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react';
-import { ScrollView, StyleSheet } from 'react-native';
+import { useCallback, useEffect, useState } from 'react';
+import { StyleSheet } from 'react-native';
 import { Text } from '../theme/Text';
 import type { GameDialect, ImpostorBoard, ImpostorOutcome } from '@kurda/shared';
 import { IMPOSTOR_VERDICT_WON, impostorVerdict, type ImpostorVerdict } from '@kurda/shared';
@@ -12,6 +12,7 @@ import { useGameView } from '../play/useGameView';
 import { PARTY_LEVEL_KEY } from '../party/PartyStart';
 import { GradientBackground } from '../theme/glass';
 import { useTheme } from '../theme/ThemeProvider';
+import { KeyboardScrollView } from '../theme/KeyboardScrollView';
 import { spacing, typography } from '../theme/tokens';
 import { categoriesAt, useImpostorCategories } from './categories';
 import { CouchGame } from './CouchGame';
@@ -34,20 +35,21 @@ export function ImpostorScreen({ id: initialId, onExit }: { id?: string; onExit:
   }, [initialId]);
   const onOnePhone = couch !== null && !id;
   useEffect(() => () => leftResults(), [id]);
-  const { back, hold } = useHeaderBack(onExit);
+  const toStart = useCallback(() => setCouch(null), []);
+  const { back, hold } = useHeaderBack(onOnePhone ? toStart : onExit);
   return (
     <GradientBackground>
-      <ScreenHeader title={t(onOnePhone ? 'games.couch.title' : 'games.impostor.name')} onBack={onOnePhone ? () => setCouch(null) : back} />
-      {onOnePhone ? (
-        // The game on one phone scrolls itself, so its button can stay under the list.
-        <CouchGame ask={couch} onLeave={() => setCouch(null)} />
-      ) : (
-        <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
-          <HeaderBackScope value={hold}>
+      <ScreenHeader title={t(onOnePhone ? 'games.couch.title' : 'games.impostor.name')} onBack={back} />
+      <HeaderBackScope value={hold}>
+        {onOnePhone ? (
+          // The game on one phone scrolls itself, so its button can stay under the list.
+          <CouchGame ask={couch} onLeave={toStart} />
+        ) : (
+          <KeyboardScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
             {id ? <Room key={id} id={id} onNew={() => setId(null)} onOpen={setId} /> : <ImpostorStart onCouch={(ask) => setCouch(ask ?? {})} />}
-          </HeaderBackScope>
-        </ScrollView>
-      )}
+          </KeyboardScrollView>
+        )}
+      </HeaderBackScope>
     </GradientBackground>
   );
 }

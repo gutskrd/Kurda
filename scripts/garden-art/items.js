@@ -7,7 +7,7 @@ import { planted, hasPosts, PLANTER_MAKES } from './planter.js';
 import { meadowFrontAt } from './edging.js';
 import { beehive } from './beehive.js';
 import { steam, teaSet } from './tea.js';
-import { iso, material, block, face as plane, onFace } from './iso.js';
+import { MIDDLE_BELOW_FOOT, iso, material, block, face as plane, onFace } from './iso.js';
 import { HW, HH, grid } from './ground.js';
 import { VISITOR_PICTURES } from './visitors.js';
 
@@ -193,8 +193,8 @@ function stepped(g, cx, cy, hx, hy, steps) {
 }
 
 /**
- * The kilim itself, square, drawn in its own flat coordinates from -38 to 38 each way (its ends, with the fringe, along
- * x) so it can be laid corner to corner on a square: a border of small diamonds round a madder field, a gold stepped
+ * The kilim itself, square, drawn in its own flat coordinates from -38 to 38 each way (its fringed ends along x) so it
+ * can be laid corner to corner on a square: a border of small diamonds round a madder field, a gold stepped
  * medallion in the middle and four indigo ones about it.
  */
 function kilim(g) {
@@ -258,15 +258,20 @@ function kilim(g) {
     g.lineTo(37, y + (r() - 0.5) * 0.2);
     g.stroke();
   }
-  // knotted fringe at the two ends
-  g.strokeStyle = KILIM.fringe;
-  g.lineWidth = 0.7;
+}
+
+/** The knotted fringe at one end of the kilim (-1 the far one, 1 the near one), in its own coordinates: cream threads, each on a line of shade. */
+function fringe(g, end) {
+  const r = rng(78 + end);
   g.lineCap = 'round';
-  for (const sgn of [-1, 1]) {
-    for (let y = -36.5; y <= 36.6; y += 2.5) {
+  for (let y = -36.5; y <= 36.6; y += 2.5) {
+    const [x1, y1] = [end * (41 + r() * 1.2), y + (r() - 0.5) * 1.2];
+    for (const [colour, width, drop] of [['rgba(58, 28, 20, 0.55)', 1.3, 0.5], [KILIM.fringe, 0.9, 0]]) {
       g.beginPath();
-      g.moveTo(sgn * 38, y);
-      g.lineTo(sgn * (40.4 + r() * 1.2), y + (r() - 0.5) * 1.2);
+      g.moveTo(end * 37.8, y + drop);
+      g.lineTo(x1 + drop, y1 + drop);
+      g.strokeStyle = colour;
+      g.lineWidth = width;
       g.stroke();
     }
   }
@@ -282,6 +287,16 @@ const RUG_REACH = 0.86;
 export function paintRug(ctx, u, v) {
   const [cx, cy] = grid(u + 0.5, v + 0.5);
   const a = RUG_REACH / 2 / 38;
+  const flat = [HW * a, HH * a, -HW * a, HH * a, cx, cy];
+  // the far fringe lies behind the kilim, the near one hangs from the foot of its edge
+  const ends = (end, below) => {
+    ctx.save();
+    ctx.translate(0, below);
+    ctx.transform(...flat);
+    fringe(ctx, end);
+    ctx.restore();
+  };
+  ends(-1, 0);
   const [c, g] = layerOf(ctx);
   const at = (x, y) => [cx + (x - y) * HW * a, cy + (x + y) * HH * a];
   g.beginPath();
@@ -291,11 +306,12 @@ export function paintRug(ctx, u, v) {
   g.fillStyle = '#4a1511';
   g.fill();
   g.save();
-  g.transform(HW * a, HH * a, -HW * a, HH * a, cx, cy);
+  g.transform(...flat);
   kilim(g);
   g.restore();
   warmth(g, [cx - HW, cy - HH, cx + HW, cy + HH]);
   contour(ctx, c, '#3a1c14', 0.4, 0.72);
+  ends(1, 0.8);
 }
 
 /** The kilim's tea set, painted in tea.js; the rug itself is laid with the ground (paintRug). */
@@ -308,6 +324,19 @@ export function teaRug(ctx) {
 }
 // It sits low, so it casts no long shadow; the tray shades the rug itself.
 teaRug.flat = true;
+
+/** The kilim and its tea set in one picture about the square's middle, for the shop's card and wherever it is shown away from the garden. */
+export function kilimWhole(ctx) {
+  const [cx, cy] = grid(0.5, 0.5);
+  ctx.save();
+  ctx.translate(-cx, -cy);
+  paintRug(ctx, 0, 0);
+  ctx.restore();
+  ctx.save();
+  ctx.translate(0, -MIDDLE_BELOW_FOOT);
+  teaRug(ctx);
+  ctx.restore();
+}
 
 /** A flowering bush, built from leaves like the trees. */
 export function flowerBush(ctx) {

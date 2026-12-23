@@ -55,7 +55,7 @@ export const GARDEN_MASKS: Readonly<Partial<Record<GardenPictureName, string>>> 
   'kaj-0': 'GHjw8ePP37///zBgwIABBx8eAAA=',
   'kaj-1': 'gAHAA+AH8AfwB+AH8A/4D/gf+B/4H/w//j/+P/gf/n//f/9/wBvAAcABwAHAAeAD4A/gBwAA',
   'kaj-2': 'AAQA4AEAfADAHwD8A4D/APAfAPwBwH8A/B/A/wf4/wD/H8D/Afw/4P8f/P+H//8A/xf4f4D/P/j/j///+///9/8PwAEAOAAABwDgAAAcAIADAHAAAA8A+A8A/wEABwAAAAA=',
-  'kilim': 'ILDggx///ff////xAQ==',
+  'kilim': 'ADx4+PPv3z8/',
   'lavender': 'wC4A7AfwfgD/D/j/gP8P+P/x////////////7/9/8H8A/AEADwBgAA==',
   'lavender-look2': 'wC4A7Afw/wD/D/j/gP8P///3////////////7/9/+P8A/gOADwBwAA==',
   'lavender-look3': 'YBcA+wH+H/D/wP8H/j/4/+P/f///+//f///+/8P/D/gfgD8AYAA=',

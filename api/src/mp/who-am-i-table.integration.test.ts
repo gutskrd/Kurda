@@ -366,11 +366,11 @@ describe.skipIf(!DATABASE_URL || !REDIS_URL)('Ez kî me? with friends (integrati
       const cardOfB = dealt.seats.find((s) => s.seat === seatB)!.deal;
       const q = cardOfB.questions[0]!;
       // a player reads every card but their own: the one at seat A may report seat B's
-      const reported = await call(players.get(seatA)!, 'POST', '/games/who-am-i/report', { game: id, seat: seatB, question: q.id });
+      const reported = await call(players.get(seatA)!, 'POST', '/games/who-am-i/report', { game: id, seat: seatB, question: q.id, should: 'no' });
       expect(reported.status, reported.raw).toBe(200);
       expect(reported.body).toEqual({ counted: true });
       const note = (await pool.query<{ review_note: string }>(`SELECT review_note FROM game_content WHERE id = $1`, [cardOfB.identity.id])).rows[0]!.review_note;
-      expect(note).toBe(`Players flagged an answer as wrong: ${q.fact} ×1.`);
+      expect(note).toBe(`Players flagged an answer as wrong: ${q.fact} ×1 (should be no ×1).`);
       // nobody reports a card they cannot see, nor a question not dealt beside it, nor at a table they are not at
       expect((await call(players.get(seatB)!, 'POST', '/games/who-am-i/report', { game: id, seat: seatB, question: q.id })).status).toBe(404);
       expect((await call(players.get(seatA)!, 'POST', '/games/who-am-i/report', { game: id, seat: seatB, question: 'not-a-question' })).status).toBe(404);

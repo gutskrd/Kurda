@@ -238,14 +238,25 @@ describe.skipIf(!DATABASE_URL || !REDIS_URL)('Ez kî me? and cards from picked w
       // the same player saying it again is thanked, and not counted twice
       expect((await call('POST', '/games/who-am-i/report', reporter.token, report)).json()).toEqual({ counted: false });
       // another player is another report
-      expect((await call('POST', '/games/who-am-i/report', learner, report)).json()).toEqual({ counted: true });
+      expect((await call('POST', '/games/who-am-i/report', learner, { ...report, should: 'misfit' })).json()).toEqual({ counted: true });
       expect((await pool.query<{ review_note: string }>(`SELECT review_note FROM game_content WHERE id = $1`, [deal.identity.id])).rows[0]!.review_note).toBe(
-        `Players flagged an answer as wrong: ${question.fact} ×2.`,
+        `Players flagged an answer as wrong: ${question.fact} ×2 (does not fit ×1).`,
       );
-      // nothing is said in a report but which card and which question, and only of a card and a question there are
+      // a report says which card, which question and one of the listed answers, and only of a card and a question there are
+      expect((await call('POST', '/games/who-am-i/report', reporter.token, { ...report, should: 'purple' })).statusCode).toBe(400);
       expect((await call('POST', '/games/who-am-i/report', reporter.token, { ...report, note: 'this card is wrong' })).statusCode).toBe(400);
       expect((await call('POST', '/games/who-am-i/report', reporter.token, { identity: question.id, question: question.id })).statusCode).toBe(404);
       expect((await app.inject({ method: 'POST', url: '/games/who-am-i/report', payload: report })).statusCode).toBe(401);
+
+      // the console lists the cards players reported, and an editor who finds the card right clears the reports alone
+      const listed = (await call('GET', '/admin/game-content?review=reported', editor)).json() as { rows: { id: string; lockVersion: number; reviewNote: string }[] };
+      expect(listed.rows.every((r) => r.reviewNote.startsWith('Players flagged an answer as wrong:'))).toBe(true);
+      const card = listed.rows.find((r) => r.id === deal.identity.id)!;
+      expect((await call('POST', `/admin/game-content/${card.id}/clear-reports`, learner, { lockVersion: card.lockVersion })).statusCode).toBe(404);
+      expect((await call('POST', `/admin/game-content/${card.id}/clear-reports`, editor, { lockVersion: card.lockVersion + 1 })).statusCode).toBe(409);
+      const cleared = await call('POST', `/admin/game-content/${card.id}/clear-reports`, editor, { lockVersion: card.lockVersion });
+      expect(cleared.statusCode, cleared.body).toBe(200);
+      expect(cleared.json()).toMatchObject({ status: 'published', reviewStatus: 'approved', reviewNote: null });
     });
 
     it('refuses a room of one or of seven, a difficulty with nothing to deal, and anything else in the body', async () => {

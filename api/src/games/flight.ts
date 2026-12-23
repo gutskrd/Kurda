@@ -45,7 +45,7 @@ export class FlightGame implements SoloEngine<FlightItem, FlightQuestionView, Fl
       kind: row.payload.category,
     }));
     const seenAt = new Map([...seen].map(([key, s]) => [key, s.lastSeenAt.getTime()]));
-    const round = flightRound(words, ask.difficulty, ask.seed, seenAt);
+    const round = flightRound(words, ask.difficulty, ask.seed, seenAt, ask.locale);
     if (!round) return null;
     return { items: round.map((q) => ({ ...q, repeat: seen.get(q.key)?.recent === true })), meta: {} };
   }

@@ -1,6 +1,21 @@
+import { readFile } from 'node:fs/promises';
 import { describe, expect, it } from 'vitest';
-import { FLIGHT_GOLDEN, FLIGHT_MAX_OPTIONS, FLIGHT_QUESTIONS } from '@kurda/shared';
+import {
+  APP_LOCALE_CODES,
+  FLIGHT_GOLDEN,
+  FLIGHT_MAX_OPTIONS,
+  FLIGHT_MEANING_MAX,
+  FLIGHT_MIN_WORDS,
+  FLIGHT_QUESTIONS,
+  GAME_DIALECTS,
+  GAME_DIFFICULTIES,
+  DIFFICULTY_LEVELS,
+  flightReadable,
+  flightTexts,
+  repeatsWord,
+} from '@kurda/shared';
 import { FlightGame } from './flight.js';
+import { IMPOSTOR_DECK_FILE, parseImpostorDeck } from './impostor-deck.js';
 import type { PublishedContent, TrustedSources } from './sources.js';
 
 /** Made-up word cards of one length, so no word is another's ending; levels and categories spread over the deck. */
@@ -76,5 +91,47 @@ describe('a Kevok round', () => {
 
   it('makes no round from too few words', async () => {
     expect(await new FlightGame(sources(cards(8))).build(ask(), seen())).toBeNull();
+  });
+});
+
+describe('Kevok over the deck learners are asked from', async () => {
+  const parsed = parseImpostorDeck(await readFile(IMPOSTOR_DECK_FILE, 'utf8'));
+  if (!parsed.ok) throw new Error(parsed.issues.join('; '));
+  const rows = (dialect: 'kmr' | 'ckb') =>
+    parsed.deck[dialect].map((c, i) => ({ id: `${i}`, key: `${dialect}-${i}`, level: c.level, payload: { word: c.word, meanings: c.meanings, category: c.category } })) as unknown as Array<
+      PublishedContent<'word_card'>
+    >;
+
+  it('has enough words at every difficulty for a reader of every language', () => {
+    for (const dialect of GAME_DIALECTS) {
+      for (const locale of APP_LOCALE_CODES) {
+        for (const difficulty of GAME_DIFFICULTIES) {
+          const left = rows(dialect).filter((r) => DIFFICULTY_LEVELS[difficulty].includes(r.level as never) && flightReadable({ ku: r.payload.word, meanings: r.payload.meanings }, locale));
+          expect(left.length, `${dialect} ${locale} ${difficulty}`).toBeGreaterThanOrEqual(FLIGHT_MIN_WORDS);
+        }
+      }
+    }
+  });
+
+  it('never shows a word on both sides of a question, and keeps every meaning short', async () => {
+    for (const dialect of GAME_DIALECTS) {
+      const game = new FlightGame(sources(rows(dialect)));
+      for (const locale of APP_LOCALE_CODES) {
+        for (const difficulty of GAME_DIFFICULTIES) {
+          for (const seed of ['a', 'b', 'c']) {
+            const round = (await game.build({ userId: 'u1', dialect, difficulty, seed, locale }, seen()))!;
+            for (const item of round.items) {
+              const shown = flightTexts(game.view(item), locale);
+              const [ku, meaning] = item.ask === 'word' ? [shown.options[item.answer]!, shown.prompt] : [shown.prompt, shown.options[item.answer]!];
+              expect(repeatsWord(ku, meaning), `${ku}: ${meaning}`).toBe(false);
+              for (const text of item.ask === 'word' ? [shown.prompt] : shown.options) {
+                expect(text.length, text).toBeLessThanOrEqual(FLIGHT_MEANING_MAX);
+                expect(text).not.toMatch(/[(),،]/u);
+              }
+            }
+          }
+        }
+      }
+    }
   });
 });

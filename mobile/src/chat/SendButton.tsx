@@ -71,6 +71,8 @@ export function SendButton({ ready, onPress, label }: { ready: boolean; onPress:
       accessibilityRole="button"
       accessibilityLabel={label ?? t('chat.send')}
       accessibilityState={{ disabled: !ready }}
+      // Beside the keyboard, where nothing scrolls under it: it answers as the finger lands.
+      pressDelay={0}
       style={({ pressed }) => [styles.button, { opacity: pressed ? pressedDim : 1 }]}
     >
       <View style={[styles.disc, { backgroundColor: ready ? colors.bubbleMine : 'transparent' }]}>

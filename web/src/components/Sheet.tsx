@@ -5,6 +5,7 @@ import { escapeClearsField } from './SearchField';
 import { useT } from '../i18n/I18nProvider';
 import { useLeaving } from '../lib/motion';
 import { lockPageScroll } from '../lib/scrollLock';
+import { useSheetDrag } from '../lib/sheetDrag';
 
 /**
  * A dialog that rises from the bottom on a phone, where the hand is, and sits in the middle on a wider screen (the report
@@ -13,8 +14,8 @@ import { lockPageScroll } from '../lib/scrollLock';
  * It is portalled to the end of <body>, because a backdrop filter on an ancestor (a profile card) would make it the
  * containing block for fixed positioning. Its Escape is caught in the capture phase so closing it does not also close the
  * profile underneath. A sheet laid over another (the gift sheet's word on Zêr) is the only one that answers Escape and
- * Tab until it goes. Closing plays its exit as Modal does (lib/motion.ts `useLeaving`). It has no grip, since it cannot
- * be dragged.
+ * Tab until it goes. Closing plays its exit as Modal does (lib/motion.ts `useLeaving`). On a phone it wears a grip and
+ * follows a finger down (lib/sheetDrag.ts).
  */
 const FOCUSABLE =
   'a[href], button:not([disabled]), textarea:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])';
@@ -36,6 +37,11 @@ export function wrapTab(e: KeyboardEvent, box: HTMLElement): void {
     e.preventDefault();
     first.focus();
   }
+}
+
+/** The bar at a phone sheet's top edge that says it can be pulled down. */
+export function SheetGrip(): React.JSX.Element {
+  return <span className="sheet-grip" aria-hidden="true" />;
 }
 
 /** Whether `panel` is the open sheet on top: the last one laid over the page. */
@@ -68,6 +74,7 @@ export function Sheet({
   // What it held when last open: most callers stop passing it the moment they close it.
   const held = useRef(children);
   if (open) held.current = children;
+  useSheetDrag(panelRef, open, onClose);
 
   useEffect(() => {
     if (!open) return;
@@ -108,6 +115,7 @@ export function Sheet({
         ref={panelRef}
         onMouseDown={(e) => e.stopPropagation()}
       >
+        <SheetGrip />
         <CloseButton className="sheet-close" label={t('common.close')} onClick={onClose} />
         {open ? children : held.current}
       </div>

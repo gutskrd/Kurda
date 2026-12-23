@@ -371,6 +371,24 @@
     height: 20px;
     margin: -10px 0 0 -10px;
   }
+  /* each corner answers over 44px, most of it outside the layer, so a small layer keeps room in the middle to be dragged by */
+  .layer-handle::after {
+    content: '';
+    position: absolute;
+    inset: -12px;
+  }
+  .layer-handle-nw::after {
+    inset: -20px -4px -4px -20px;
+  }
+  .layer-handle-ne::after {
+    inset: -20px -20px -4px -4px;
+  }
+  .layer-handle-se::after {
+    inset: -4px -20px -20px -4px;
+  }
+  .layer-handle-sw::after {
+    inset: -4px -4px -20px -20px;
+  }
 }
 
 /* the row of things you can do to the selected layer */

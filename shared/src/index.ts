@@ -607,6 +607,7 @@ export {
   type WordSetId,
 } from './word-sets/words.js';
 export { KURDISH_NUMBER_MAX, easternDigits, kurdishNumber, readDigits } from './word-sets/number.js';
+export { isOwnMeaning, repeatsWord, shortMeaning } from './word-meaning.js';
 export { askWordAgain, makeWordRound, type WordQuestion, type WordQuestionKind } from './word-sets/practice.js';
 export { WORD_CLIPS as SYNTHESISED_WORD_CLIPS } from './word-sets/clips.js';
 export {

@@ -5,7 +5,7 @@ import { dense, gouache } from './painter.js';
 import { HW, HH } from './ground.js';
 
 /** Where a thing standing on its ground has its square's middle, from its foot; the apps stand it half a unit up. */
-const MIDDLE_BELOW_FOOT = 0.5;
+export const MIDDLE_BELOW_FOOT = 0.5;
 
 /** A point of a square, as drawn about a thing's foot. */
 export const iso = (x, y, z = 0) => [(x - y) * HW, (x + y) * HH + MIDDLE_BELOW_FOOT - z];

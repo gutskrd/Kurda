@@ -119,6 +119,8 @@ export function SeedShop({
   const shelf = seedShelf(active, who);
   const opensIn = seedShopOpensIn(garden.days);
   const days = garden.days ?? GARDEN_WEEK_DAYS;
+  // These cards carry a sentence, which a third of a phone is too narrow for.
+  const wordy = active === 'keepsakes' || active === 'decor';
   const card = (kind: GardenKey): React.JSX.Element => <SeedCard key={kind} kind={kind} garden={garden} busy={busy} number={number} onBuy={onBuy} />;
 
   return (
@@ -163,7 +165,7 @@ export function SeedShop({
           <PotionShelf gewher={garden.gewher} number={number} onGems={onGems} />
         ) : (
           <>
-            {shelf.open.length > 0 && <ul className="garden-shop-grid">{shelf.open.map(card)}</ul>}
+            {shelf.open.length > 0 && <ul className={`garden-shop-grid${wordy ? ' is-wordy' : ''}`}>{shelf.open.map(card)}</ul>}
             {opensIn > 0 && shelf.locked.length > 0 && (
               <section className="garden-shop-later" aria-labelledby={`${ids}-later`}>
                 {/* A header across the row, as the stall marks a shelf still to open. */}
@@ -171,7 +173,7 @@ export function SeedShop({
                   {t('garden.shop.lockedTitle')}
                 </h4>
                 <WeekProgress days={days} number={number} />
-                <ul className="garden-shop-grid">
+                <ul className={`garden-shop-grid${wordy ? ' is-wordy' : ''}`}>
                   {shelf.locked.map((kind) => (
                     <LockedSeedCard key={kind} kind={kind} number={number} />
                   ))}

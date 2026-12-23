@@ -19,7 +19,7 @@ import { formatNumber } from '../i18n/format';
 import { useCourseDialect } from '../learn/courseDialect';
 import { useDirection } from '../reports/direction';
 import { useListEntrance, usePop } from '../theme/animate';
-import { BottomSheet } from '../theme/BottomSheet';
+import { BottomSheet, SheetScrollView } from '../theme/BottomSheet';
 import { ClayButton, GradientBackground } from '../theme/glass';
 import { Icon } from '../theme/Icon';
 import { PressableScale, Rise } from '../theme/MotionParts';
@@ -293,7 +293,7 @@ function UnitPicker({
   const dir = useDirection();
   return (
     <BottomSheet visible={visible} onClose={onClose} title={t('practice.hub.unit')}>
-      <ScrollView contentContainerStyle={styles.picker}>
+      <SheetScrollView contentContainerStyle={styles.picker}>
         {units.map((unit) => {
           const tone = TONES[scheme][unit.tone];
           const name = t('coursemap.path.unit', { n: formatNumber(unit.number, locale) });
@@ -318,7 +318,7 @@ function UnitPicker({
             </PressableScale>
           );
         })}
-      </ScrollView>
+      </SheetScrollView>
     </BottomSheet>
   );
 }

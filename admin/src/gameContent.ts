@@ -9,6 +9,7 @@
  *   PUT    /admin/game-content/:id            { level, payload, lockVersion }
  *   POST   /admin/game-content/:id/{submit|publish|unpublish|archive}   { lockVersion }
  *   POST   /admin/game-content/:id/review     { approved, note?, lockVersion }
+ *   POST   /admin/game-content/:id/clear-reports   { lockVersion }: the card is right, so the players' reports go
  *   DELETE /admin/game-content/:id?lockVersion=
  *   POST   /admin/game-content/import         { from: 'lessons' | 'stories' | 'vocabulary', dialect }: drafts from approved content
  *   GET    /admin/game-content/vocabulary?dialect&q&limit   published vocabulary, for a card's words to be picked from
@@ -50,7 +51,7 @@ export interface GameContentFilter {
   dialect: GameDialect | 'all';
   level: number | 'all';
   status: GameContentStatus | 'all';
-  review: GameContentReview | 'all';
+  review: GameContentReview | 'reported' | 'all';
   query: string;
 }
 
@@ -202,6 +203,8 @@ export const actOnGameContent = (id: string, action: GameContentAction, lockVers
 
 export const reviewGameContent = (id: string, approved: boolean, note: string | null, lockVersion: number): Promise<AdminGameContent> =>
   api(`${at(id)}/review`, { method: 'POST', body: { approved, note, lockVersion } });
+
+export const clearCardReports = (id: string, lockVersion: number): Promise<AdminGameContent> => api(`${at(id)}/clear-reports`, { method: 'POST', body: { lockVersion } });
 
 export const deleteGameContent = (id: string, lockVersion: number): Promise<{ id: string; deleted: true }> =>
   api(`${at(id)}?lockVersion=${lockVersion}`, { method: 'DELETE' });

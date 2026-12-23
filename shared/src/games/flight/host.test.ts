@@ -30,7 +30,7 @@ describe('flightRounds', () => {
   it('words a round in the reader’s language', async () => {
     const s = server({ '/games/solo/sessions': round });
     const res = await flightRounds(s.post, 'kmr', 'de').start('beginner');
-    expect(s.sent[0]).toEqual({ path: '/games/solo/sessions', body: { game: 'cloud-flight', dialect: 'kmr', difficulty: 'beginner' } });
+    expect(s.sent[0]).toEqual({ path: '/games/solo/sessions', body: { game: 'cloud-flight', dialect: 'kmr', difficulty: 'beginner', locale: 'de' } });
     expect(res).toEqual({
       ok: true,
       data: {

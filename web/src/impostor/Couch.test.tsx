@@ -3,6 +3,7 @@ import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-libra
 import userEvent from '@testing-library/user-event';
 import { jsonResponse, withBothDialects } from '../test/utils';
 import { renderPlay } from '../play/testing';
+import { BackButton } from '../layouts/BackButton';
 import { forgetPartyOffers } from '../party/offer';
 import { Impostor } from './Impostor';
 
@@ -586,5 +587,38 @@ describe('the evening', () => {
     renderPlay(<Impostor />, { route: '/app/games/impostor?couch=1' });
     expect(await screen.findByRole('radio', { name: 'Soranî' })).toBeChecked();
     expect(within(screen.getByRole('radiogroup', { name: 'Category' })).getByRole('radio', { name: /ئاژەڵ/ })).toBeInTheDocument();
+  });
+
+  it('asks before a round under way is left, from the page’s way back and the phone bar’s, and never before or after one', async () => {
+    quickClock();
+    serve(offered());
+    renderPlay(
+      <>
+        <BackButton links={[]} />
+        <Impostor />
+      </>,
+      { route: '/app/games/impostor?couch=1' },
+    );
+    // nothing is lost by leaving the setup
+    await screen.findAllByRole('textbox');
+    expect(screen.getByRole('link', { name: 'Back to games' })).toHaveAttribute('href', '/app/games');
+    await start([NO_CLUE_CLOCK, 'By pointing']);
+    await screen.findByRole('button', { name: 'I’m Azad' });
+    for (const way of ['Back to games', 'Back']) {
+      await userEvent.click(screen.getByRole('button', { name: way }));
+      const asked = await screen.findByRole('dialog', { name: 'Leave this game?' });
+      expect(within(asked).getByText('The cards and the points of this game will be lost.')).toBeInTheDocument();
+      await userEvent.click(within(asked).getByRole('button', { name: 'Keep playing' }));
+      await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+      expect(screen.getByRole('button', { name: 'I’m Azad' })).toBeInTheDocument();
+    }
+    // played to its scores, the way back is a plain link again
+    await dealRound();
+    while (screen.queryByRole('button', { name: 'Next' })) await userEvent.click(screen.getByRole('button', { name: 'Next' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Go to the vote' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'We couldn’t agree' }));
+    momentPasses();
+    await screen.findByRole('button', { name: 'Next game' });
+    expect(screen.getByRole('link', { name: 'Back to games' })).toHaveAttribute('href', '/app/games');
   });
 });

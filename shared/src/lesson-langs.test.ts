@@ -59,7 +59,7 @@ describe('the lesson languages', () => {
     expect(lessonLangFromTags([])).toBe('en');
   });
 
-  it('are offered once a native speaker has read them, and to whoever already uses one', () => {
+  it('are offered once their texts are checked, and to whoever already uses one', () => {
     expect(offeredLessonLangs()).toEqual(LESSON_LANGS.filter((lang) => !(LOCALES_IN_REVIEW as readonly string[]).includes(lang)));
     for (const lang of LOCALES_IN_REVIEW) if (isLessonLang(lang)) expect(offeredLessonLangs('en', lang)).toContain(lang);
   });

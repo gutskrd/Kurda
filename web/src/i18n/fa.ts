@@ -3701,6 +3701,8 @@ export const fa: Catalogue = {
   'games.whoAmI.cardSays': 'کارت می‌گوید:',
   'games.whoAmI.eitherNote': 'گاهی بله، گاهی نه.',
   'games.whoAmI.report': 'این جواب اشتباه است؟',
+  'games.whoAmI.report.should': 'جواب درست چیست؟',
+  'games.whoAmI.report.misfit': 'این سؤال به این کارت نمی‌خورد',
   'games.whoAmI.reported': 'ممنون! این کارت را بررسی می‌کنیم.',
   'games.whoAmI.youAsked': 'پرسیدید:',
   'games.whoAmI.theyAsked': '{name} پرسید:',

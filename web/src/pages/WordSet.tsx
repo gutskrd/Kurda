@@ -95,7 +95,7 @@ function SetPage({ set }: { set: WordSetId }): React.JSX.Element {
   return (
     <div className="container ab wd">
       <div className="page-header">
-        <Link className="eyebrow wd-back" to={`/app/learn/words?script=${dialect}`}>
+        <Link className="eyebrow wd-back reach-line" to={`/app/learn/words?script=${dialect}`}>
           {t('words.title')}
         </Link>
         <h1 className="page-title">{t(SET_TITLE[set])}</h1>

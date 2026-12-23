@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { haptic } from '../../feedback/haptics';
 import { useI18n } from '../../i18n/I18nContext';
 import { useHardwareBack } from '../../navigation/hardwareBack';
+import { SwipeBack } from '../../navigation/SwipeBack';
 import { useDirection } from '../../reports/direction';
 import { timing, useShake } from '../../theme/animate';
 import { duration } from '../../theme/motion';
@@ -307,6 +308,8 @@ export function StepFlow({
   };
   // Android's back goes back a question as Back does; from the first it leaves as any screen does.
   useHardwareBack(index > 0 ? back : null);
+  // So does the iOS swipe, except on a flow opened over the app, which is pulled away whole.
+  const swipe = index > 0 && !presented ? <SwipeBack onBack={back} /> : null;
 
   const tools: StepTools = {
     submit: () => void submit(),
@@ -334,6 +337,7 @@ export function StepFlow({
   if (frame) {
     return (
       <>
+        {swipe}
         {frame({
           step,
           index,
@@ -359,6 +363,7 @@ export function StepFlow({
 
   return (
     <GradientBackground>
+      {swipe}
       {step.backdrop ? <Backdrop key={step.key}>{step.backdrop}</Backdrop> : null}
       <KeyboardAvoidingView style={styles.flex} behavior={KEYBOARD_ROOM}>
         <View style={[styles.flex, { paddingTop: insets.top + spacing.md }]} testID={testID}>

@@ -182,8 +182,10 @@ export type RootStackParamList = {
   FriendCode: undefined;
   /** The camera, reading a friend code to open that person's profile (social/ScanCodeScreen). */
   ScanCode: undefined;
-  /** The dictionary, opened from Learn's tools (and a word found in Search opens its entry in place). */
+  /** The dictionary, opened from Learn's tools. */
   Dictionary: undefined;
+  /** One word (dictionary/EntryDetail), from the dictionary, today's word, a search or another word it is related to. */
+  DictionaryWord: { entryId: string };
   /** Both alphabets, opened from Learn's tools: `script` to open on one, else the reader's own dialect. */
   Alphabet: { script?: AlphabetScript } | undefined;
   /** Words to know (colours, numbers, days, months), from Learn's tools and the alphabet's last card. */
@@ -246,6 +248,9 @@ export const postRouteId = ({ params }: { params: { postId: string } }): string 
 /** As `postRouteId`, with a gift given onto the post on a page of its own, so the gift unwraps as that page opens. */
 export const libraryPostRouteId = ({ params }: { params: RootStackParamList['LibraryPost'] }): string =>
   params.openGift ? `${params.postId}:${params.openGift}` : params.postId;
+
+/** One page per word, so a related word is pushed over the one it was opened from and back returns to that. */
+export const dictionaryWordRouteId = ({ params }: { params: RootStackParamList['DictionaryWord'] }): string => params.entryId;
 
 /**
  * One route per Settings page (and per teen): a page opened from another Settings page is pushed over it rather than

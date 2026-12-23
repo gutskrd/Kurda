@@ -1,7 +1,7 @@
 import { useCallback, useState, type ReactNode } from 'react';
 import { StyleSheet, View, type LayoutChangeEvent, type StyleProp, type ViewStyle } from 'react-native';
 import { Text } from '../theme/Text';
-import { Pressable, ReachGroup } from '../theme/Pressable';
+import { PressAtOnce, Pressable, ReachGroup } from '../theme/Pressable';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { MIN_TOUCH_TARGET } from '../a11y/a11y';
 import { useTheme } from '../theme/ThemeProvider';
@@ -87,59 +87,61 @@ export function ScreenHeader({
   );
 
   return (
-    <View
-      style={[
-        styles.wrap,
-        { paddingTop: insets.top + spacing.xs },
-        hairline && { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.separator },
-        style,
-      ]}
-    >
-      {/* Always the group, so the bar is never remounted; with no title to press it caps nothing. */}
-      <ReachGroup gap={titleControl ? BAR_GAP : undefined}>
-        <View style={[styles.bar, { flexDirection: dir.row }]}>
-          <View style={[styles.side, { minWidth: ends.start, flexDirection: dir.row }]}>
-            {onBack ? (
-              <View onLayout={measure('start')}>
-                <BackButton onPress={onBack} kind={leading} label={backLabel} />
-              </View>
-            ) : null}
-          </View>
+    <PressAtOnce>
+      <View
+        style={[
+          styles.wrap,
+          { paddingTop: insets.top + spacing.xs },
+          hairline && { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.separator },
+          style,
+        ]}
+      >
+        {/* Always the group, so the bar is never remounted; with no title to press it caps nothing. */}
+        <ReachGroup gap={titleControl ? BAR_GAP : undefined}>
+          <View style={[styles.bar, { flexDirection: dir.row }]}>
+            <View style={[styles.side, { minWidth: ends.start, flexDirection: dir.row }]}>
+              {onBack ? (
+                <View onLayout={measure('start')}>
+                  <BackButton onPress={onBack} kind={leading} label={backLabel} />
+                </View>
+              ) : null}
+            </View>
 
-          {titleControl ? (
-            <Pressable
-              onPress={onTitlePress}
-              disabled={!onTitlePress}
-              accessibilityRole={onTitlePress ? 'button' : 'header'}
-              accessibilityLabel={title}
-              accessibilityHint={titleHint}
-              // As far above and below as the way back, and its half of each gap beside it (the group's cap).
-              reach="open"
-              style={({ pressed }) => [styles.titleRow, { flexDirection: dir.row }, pressed && styles.pressed]}
-            >
-              {titleAvatar}
-              <Text style={[styles.title, { color: colors.textPrimary }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={TITLE_FIT}>
+            {titleControl ? (
+              <Pressable
+                onPress={onTitlePress}
+                disabled={!onTitlePress}
+                accessibilityRole={onTitlePress ? 'button' : 'header'}
+                accessibilityLabel={title}
+                accessibilityHint={titleHint}
+                // As far above and below as the way back, and its half of each gap beside it (the group's cap).
+                reach="open"
+                style={({ pressed }) => [styles.titleRow, { flexDirection: dir.row }, pressed && styles.pressed]}
+              >
+                {titleAvatar}
+                <Text style={[styles.title, { color: colors.textPrimary }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={TITLE_FIT}>
+                  {title}
+                </Text>
+              </Pressable>
+            ) : title ? (
+              <Text style={[styles.title, { color: colors.textPrimary }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={TITLE_FIT} accessibilityRole="header">
                 {title}
               </Text>
-            </Pressable>
-          ) : title ? (
-            <Text style={[styles.title, { color: colors.textPrimary }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={TITLE_FIT} accessibilityRole="header">
-              {title}
-            </Text>
-          ) : null}
-
-          <View style={[styles.side, { minWidth: ends.end, flexDirection: dir.row, justifyContent: 'flex-start' }]}>
-            {/* The trailing slot runs to the far edge, whichever side that is. */}
-            <View style={styles.sideFill} />
-            {trailing ? (
-              <View onLayout={measure('end')} style={[styles.trailing, { flexDirection: dir.row }]}>
-                {trailing}
-              </View>
             ) : null}
+
+            <View style={[styles.side, { minWidth: ends.end, flexDirection: dir.row, justifyContent: 'flex-start' }]}>
+              {/* The trailing slot runs to the far edge, whichever side that is. */}
+              <View style={styles.sideFill} />
+              {trailing ? (
+                <View onLayout={measure('end')} style={[styles.trailing, { flexDirection: dir.row }]}>
+                  {trailing}
+                </View>
+              ) : null}
+            </View>
           </View>
-        </View>
-      </ReachGroup>
-    </View>
+        </ReachGroup>
+      </View>
+    </PressAtOnce>
   );
 }
 

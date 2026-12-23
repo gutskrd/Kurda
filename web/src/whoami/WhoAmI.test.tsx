@@ -790,8 +790,11 @@ describe('Ez kî me?, the table online, answering a friend', () => {
     const moved = open();
     const verdict = await screen.findByRole('region', { name: /^The card says:/ });
     await userEvent.click(within(verdict).getByRole('button', { name: 'Is this answer wrong?' }));
-    // the game, whose card and which question, and nothing else
-    await waitFor(() => expect(t.reports()).toEqual([{ game: 'r1', seat: 2, question: 'q1' }]));
+    const sheet = await screen.findByRole('dialog', { name: 'Is this answer wrong?' });
+    await userEvent.click(within(sheet).getByRole('radio', { name: 'The question doesn’t fit this card' }));
+    await userEvent.click(within(sheet).getByRole('button', { name: 'Send report' }));
+    // the game, whose card, which question and what is wrong, and nothing else
+    await waitFor(() => expect(t.reports()).toEqual([{ game: 'r1', seat: 2, question: 'q1', should: 'misfit' }]));
     const thanks = await within(verdict).findByText('Thanks! We’ll take a look at this card.');
     expect(thanks).toHaveFocus();
     expect(within(verdict).queryByRole('button', { name: 'Is this answer wrong?' })).toBeNull();

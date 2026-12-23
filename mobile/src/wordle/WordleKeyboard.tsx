@@ -1,6 +1,6 @@
 import { ActivityIndicator, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import { Text } from '../theme/Text';
-import { Pressable } from '../theme/Pressable';
+import { PressAtOnce, Pressable } from '../theme/Pressable';
 import { fontScaleCap, radii, typography } from '../theme/tokens';
 import { useTheme } from '../theme/ThemeProvider';
 import { useI18n } from '../i18n/I18nContext';
@@ -51,70 +51,72 @@ export function WordleKeyboard({
   const sorani = dialect === 'ckb';
 
   return (
-    <View style={[styles.keyboard, style]} accessibilityLabel={t('games.wordle.keyboard')}>
-      {rows.map((row, ri) => {
-        // QWERTY's middle row sits half a key in, as on every phone; every other row, the Kurdish letters'
-        // included, fills the width.
-        const inset = !sorani && prefs.wordleLayout === 'qwerty' && ri === 1 ? 0.5 : 0;
-        return (
-          <View key={ri} style={[styles.keyRow, { flexDirection: scriptRow(dialect) }]}>
-            {inset > 0 ? <View style={{ flex: inset }} /> : null}
-            {row.map((key) => {
-              const fb = keyFeedback(keyboard, key);
-              const control = key === ENTER || key === DEL;
-              const label = control
-                ? key === ENTER
-                  ? t('games.wordle.enter')
-                  : t('games.wordle.backspace')
-                : fb
-                  ? `${key}, ${feedbackWord(fb, t)}`
-                  : key;
-              return (
-                <Pressable
-                  key={key}
-                  onPress={() => onKey(key)}
-                  accessibilityRole="button"
-                  accessibilityLabel={label}
-                  accessibilityState={{ disabled, busy: checking && key === ENTER }}
-                  disabled={disabled || checking}
-                  hitSlop={GAP / 2}
-                  style={({ pressed }) => [
-                    styles.key,
-                    { flex: weight(key) },
-                    {
-                      backgroundColor: fb ? feedbackColor(fb, colors) : control ? colors.glassBorder : colors.controlTrack,
-                      opacity: disabled ? 0.55 : pressed ? pressedDim : 1,
-                    },
-                  ]}
-                >
-                  {key === DEL ? (
-                    // Backspace points the way the letters are deleted, leftwards in Kurmancî and rightwards in Soranî.
-                    <View style={sorani ? styles.mirrored : null}>
-                      <Icon name="backspace" size={22} color={colors.textPrimary} />
-                    </View>
-                  ) : key === ENTER ? (
-                    checking ? (
-                      <ActivityIndicator color={colors.textPrimary} testID="peyvok-checking" />
+    <PressAtOnce>
+      <View style={[styles.keyboard, style]} accessibilityLabel={t('games.wordle.keyboard')}>
+        {rows.map((row, ri) => {
+          // QWERTY's middle row sits half a key in, as on every phone; every other row, the Kurdish letters'
+          // included, fills the width.
+          const inset = !sorani && prefs.wordleLayout === 'qwerty' && ri === 1 ? 0.5 : 0;
+          return (
+            <View key={ri} style={[styles.keyRow, { flexDirection: scriptRow(dialect) }]}>
+              {inset > 0 ? <View style={{ flex: inset }} /> : null}
+              {row.map((key) => {
+                const fb = keyFeedback(keyboard, key);
+                const control = key === ENTER || key === DEL;
+                const label = control
+                  ? key === ENTER
+                    ? t('games.wordle.enter')
+                    : t('games.wordle.backspace')
+                  : fb
+                    ? `${key}, ${feedbackWord(fb, t)}`
+                    : key;
+                return (
+                  <Pressable
+                    key={key}
+                    onPress={() => onKey(key)}
+                    accessibilityRole="button"
+                    accessibilityLabel={label}
+                    accessibilityState={{ disabled, busy: checking && key === ENTER }}
+                    disabled={disabled || checking}
+                    hitSlop={GAP / 2}
+                    style={({ pressed }) => [
+                      styles.key,
+                      { flex: weight(key) },
+                      {
+                        backgroundColor: fb ? feedbackColor(fb, colors) : control ? colors.glassBorder : colors.controlTrack,
+                        opacity: disabled ? 0.55 : pressed ? pressedDim : 1,
+                      },
+                    ]}
+                  >
+                    {key === DEL ? (
+                      // Backspace points the way the letters are deleted, leftwards in Kurmancî and rightwards in Soranî.
+                      <View style={sorani ? styles.mirrored : null}>
+                        <Icon name="backspace" size={22} color={colors.textPrimary} />
+                      </View>
+                    ) : key === ENTER ? (
+                      checking ? (
+                        <ActivityIndicator color={colors.textPrimary} testID="peyvok-checking" />
+                      ) : (
+                        <Icon name="key-return" size={22} color={colors.textPrimary} />
+                      )
                     ) : (
-                      <Icon name="key-return" size={22} color={colors.textPrimary} />
-                    )
-                  ) : (
-                    // A key is as wide as a tenth of the row: its letter grows only as far as still fits it.
-                    <Text
-                      style={[styles.keyText, sorani ? styles.soraniKey : null, { color: feedbackInk(fb ?? null, colors) }]}
-                      maxFontSizeMultiplier={fontScaleCap.fixedBox}
-                    >
-                      {key}
-                    </Text>
-                  )}
-                </Pressable>
-              );
-            })}
-            {inset > 0 ? <View style={{ flex: inset }} /> : null}
-          </View>
-        );
-      })}
-    </View>
+                      // A key is as wide as a tenth of the row: its letter grows only as far as still fits it.
+                      <Text
+                        style={[styles.keyText, sorani ? styles.soraniKey : null, { color: feedbackInk(fb ?? null, colors) }]}
+                        maxFontSizeMultiplier={fontScaleCap.fixedBox}
+                      >
+                        {key}
+                      </Text>
+                    )}
+                  </Pressable>
+                );
+              })}
+              {inset > 0 ? <View style={{ flex: inset }} /> : null}
+            </View>
+          );
+        })}
+      </View>
+    </PressAtOnce>
   );
 }
 

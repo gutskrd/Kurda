@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import {
   BURST,
   readEveryDialect,
@@ -30,7 +30,6 @@ import { describeError } from '../lib/api';
 import type { ApiError } from '../lib/types';
 import { Button } from '../components/Button';
 import { CloseIcon, HelpIcon, PlusIcon, TrophyIcon } from '../components/icons';
-import { Modal } from '../components/Modal';
 import { ErrorState, Loading } from '../components/states';
 import { useDigits, useT } from '../i18n/I18nProvider';
 import type { MessageKey } from '../i18n/en';
@@ -43,10 +42,12 @@ import { useCelebrationMoment } from '../lib/motion';
 import { ChipRadio } from '../play/ChipRadio';
 import { DealRefused, type DealRefusal } from '../games/DealRefused';
 import { GameHead } from '../games/GameHead';
+import { LeaveCouch } from '../games/LeaveCouch';
 import { DIFFICULTY_KEY } from '../games/partyChoices';
 import { useGameDialect } from '../games/soloRounds';
 import { CelebrationArt } from '../ranks/Celebration';
 import { RankList, RankRow } from '../ui/RankRow';
+import { ReportAnswer, useAnswerReports } from './AnswerReport';
 import {
   AnswerKeys,
   ForeheadCard,
@@ -54,7 +55,6 @@ import {
   JudgeKeys,
   QuestionCard,
   QuestionList,
-  ReportAnswer,
   ScoringNote,
   SuggestedQuestions,
   TileNotes,
@@ -223,7 +223,6 @@ function onward(state: WhoAmITableState): Step {
 export function Couch(): React.JSX.Element {
   const t = useT();
   const { client } = useAuth();
-  const navigate = useNavigate();
   const { offers, failed: offersFailed, retry } = useCouchOffers();
   const [game, setGame] = useState<Game | null>(null);
   const [busy, setBusy] = useState(false);
@@ -363,18 +362,7 @@ export function Couch(): React.JSX.Element {
           <Setup offers={offers} busy={busy} failed={failed} onStart={(names, dialect, difficulty) => void deal(names, dialect, difficulty)} />
         )}
       </div>
-      <Modal open={leaving !== null} onClose={() => setLeaving(null)} label={t('games.whoAmI.couch.leave.title')}>
-        <div className="wa-leave">
-          <h2 className="wa-leave-title">{t('games.whoAmI.couch.leave.title')}</h2>
-          <p className="wa-leave-body">{t('games.whoAmI.couch.leave.body')}</p>
-          <div className="wa-leave-actions">
-            <Button variant="secondary" onClick={() => navigate(leaving ?? WHO_AM_I_PATH)}>
-              {t('play.room.leaveGame')}
-            </Button>
-            <Button onClick={() => setLeaving(null)}>{t('games.whoAmI.couch.leave.stay')}</Button>
-          </div>
-        </div>
-      </Modal>
+      <LeaveCouch to={leaving} onStay={() => setLeaving(null)} />
     </>
   );
 }
@@ -668,6 +656,7 @@ function Board({
   const t = useT();
   const asking = useId();
   const knowing = useId();
+  const reports = useAnswerReports();
   // the whole list, folded away until it is asked for; null while the board decides for itself
   const [unfolded, setUnfolded] = useState<boolean | null>(null);
   const board = viewOf(game, seat);
@@ -712,7 +701,13 @@ function Board({
               )}
             </p>
           )}
-          {card && <ReportAnswer key={`${seat}:${told.question.id}`} body={{ identity: card, question: told.question.id }} />}
+          {card && (
+            <ReportAnswer
+              key={`${seat}:${told.question.id}`}
+              answer={{ about: { identity: card, question: told.question.id }, dialect: board.dialect, question: told.question, verdict: told.verdict }}
+              reports={reports}
+            />
+          )}
         </VerdictCard>
       )}
       <div className="wa-turn is-mine is-couch">
@@ -779,6 +774,7 @@ function Board({
           {mine.aloud > 0 && <p className="wa-known-own">{t('games.whoAmI.couch.ownCount', { count: mine.aloud, cost: WHO_AM_I_QUESTION_COST })}</p>}
         </section>
       )}
+      {reports.sheet}
     </div>
   );
 }

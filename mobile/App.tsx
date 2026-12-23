@@ -37,6 +37,7 @@ import { SlideProvider, SocialSlide } from './src/social/SocialSlide';
 import { Entrance, LaunchScreen } from './src/navigation/LaunchScreen';
 import {
   chatRouteId,
+  dictionaryWordRouteId,
   friendGardenRouteId,
   groupThreadRouteId,
   libraryPostRouteId,
@@ -63,6 +64,7 @@ import { ClaimAccountScreen } from './src/screens/auth/ClaimAccountScreen';
 import { SignInModal } from './src/screens/auth/SignInModal';
 import { LearnScreen } from './src/learn/LearnScreen';
 import { DictionaryScreen } from './src/screens/DictionaryScreen';
+import { EntryDetail } from './src/dictionary/EntryDetail';
 import { AlphabetScreen } from './src/alphabet/AlphabetScreen';
 import { WordSetScreen } from './src/words/WordSetScreen';
 import { WordsScreen } from './src/words/WordsScreen';
@@ -850,6 +852,9 @@ function SignedInRoot() {
       </RootStack.Screen>
       <RootStack.Screen name="Dictionary" options={card}>
         {({ navigation }) => <DictionaryScreen onBack={backFrom(navigation)} />}
+      </RootStack.Screen>
+      <RootStack.Screen name="DictionaryWord" options={card} getId={dictionaryWordRouteId}>
+        {({ route, navigation }) => <EntryDetail entryId={route.params.entryId} onBack={backFrom(navigation)} />}
       </RootStack.Screen>
       <RootStack.Screen name="Alphabet" options={card}>
         {({ route, navigation }) => <AlphabetScreen script={route.params?.script} onExit={backFrom(navigation)} />}

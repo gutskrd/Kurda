@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
+import { meaningLocale } from '../alphabet/page.js';
 import { APP_LOCALES } from '../locales.js';
+import { repeatsWord } from '../word-meaning.js';
 import { askWordAgain, makeWordRound, type WordQuestion } from './practice.js';
 import { wordClipKey, wordSetSounds, type WordSetSounds } from './sounds.js';
 import { WORD_SET_IDS, dayAfter, monthAfter, wordGloss, wordIn, wordSet, type SetWord } from './words.js';
@@ -49,6 +51,22 @@ describe('check yourself, with words', () => {
               expect(ids.filter((id) => id === q.answer)).toHaveLength(1);
               expect(q.topic.id).toBe(q.answer);
               for (const o of q.options) expect(o.set).toBe(set);
+            }
+          }
+        }
+      }
+    }
+  });
+
+  it('never asks a day or month whose name is the same word in the reader’s language', () => {
+    for (const { code } of APP_LOCALES) {
+      for (const set of ['days', 'months'] as const) {
+        for (const dialect of DIALECTS) {
+          for (let seed = 1; seed <= 30; seed++) {
+            const round = makeWordRound(set, dialect, null, seeded(seed), RECORDED, code);
+            expect(round, `${set} ${dialect} ${code}`).toHaveLength(8);
+            for (const q of round.filter((x) => x.kind === 'see' || x.kind === 'read')) {
+              expect(repeatsWord(wordIn(q.prompt!, dialect), wordGloss(q.prompt!, meaningLocale(dialect, code))!)).toBe(false);
             }
           }
         }

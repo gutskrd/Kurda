@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import { Text } from '../theme/Text';
-import { Pressable } from '../theme/Pressable';
+import { PressAtOnce, Pressable } from '../theme/Pressable';
 import { specialKeys, type TypingDialect } from '@kurda/shared';
 import { MIN_TOUCH_TARGET } from '../a11y/a11y';
 import { radii, spacing, typography } from '../theme/tokens';
@@ -39,51 +39,53 @@ export function KeyBar({
   const sorani = dialect === 'sorani';
 
   return (
-    <View
-      style={[styles.bar, sorani && styles.rtl, style]}
-      accessibilityLabel={t('keyboard.bar.label')}
-      accessibilityRole="toolbar"
-    >
-      {keys.map((key) => {
-        const letter = shift ? key.toUpperCase() : key;
-        return (
+    <PressAtOnce>
+      <View
+        style={[styles.bar, sorani && styles.rtl, style]}
+        accessibilityLabel={t('keyboard.bar.label')}
+        accessibilityRole="toolbar"
+      >
+        {keys.map((key) => {
+          const letter = shift ? key.toUpperCase() : key;
+          return (
+            <Pressable
+              key={key}
+              disabled={disabled}
+              onPress={() => {
+                onKey(letter);
+                setShift(false);
+              }}
+              accessibilityRole="button"
+              accessibilityLabel={t('keyboard.bar.type', { letter })}
+              style={({ pressed }) => [
+                styles.key,
+                { backgroundColor: pressed ? colors.glassBorder : colors.controlTrack },
+                disabled && styles.off,
+              ]}
+            >
+              <Text style={[styles.keyText, sorani && styles.soraniText, { color: colors.textPrimary }]}>{letter}</Text>
+            </Pressable>
+          );
+        })}
+        {!sorani && withShift ? (
           <Pressable
-            key={key}
             disabled={disabled}
-            onPress={() => {
-              onKey(letter);
-              setShift(false);
-            }}
+            onPress={() => setShift((s) => !s)}
             accessibilityRole="button"
-            accessibilityLabel={t('keyboard.bar.type', { letter })}
+            accessibilityLabel={t('keyboard.bar.shift')}
+            accessibilityState={{ selected: shift, disabled }}
             style={({ pressed }) => [
               styles.key,
-              { backgroundColor: pressed ? colors.glassBorder : colors.controlTrack },
+              { backgroundColor: shift ? colors.primary : colors.controlTrack },
               disabled && styles.off,
+              pressed && heldDim,
             ]}
           >
-            <Text style={[styles.keyText, sorani && styles.soraniText, { color: colors.textPrimary }]}>{letter}</Text>
+            <Text style={[styles.keyText, { color: shift ? colors.textOnPrimary : colors.textPrimary }]}>⇧</Text>
           </Pressable>
-        );
-      })}
-      {!sorani && withShift ? (
-        <Pressable
-          disabled={disabled}
-          onPress={() => setShift((s) => !s)}
-          accessibilityRole="button"
-          accessibilityLabel={t('keyboard.bar.shift')}
-          accessibilityState={{ selected: shift, disabled }}
-          style={({ pressed }) => [
-            styles.key,
-            { backgroundColor: shift ? colors.primary : colors.controlTrack },
-            disabled && styles.off,
-            pressed && heldDim,
-          ]}
-        >
-          <Text style={[styles.keyText, { color: shift ? colors.textOnPrimary : colors.textPrimary }]}>⇧</Text>
-        </Pressable>
-      ) : null}
-    </View>
+        ) : null}
+      </View>
+    </PressAtOnce>
   );
 }
 

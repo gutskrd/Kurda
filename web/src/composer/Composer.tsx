@@ -379,6 +379,9 @@ export function Composer({ onClose, onPosted, editing = null, startFiles, prompt
 
   const changed = target ? editChanged(target, written, stickersTouched) : !isEmptyDraft(draft) || pictures.length > 0;
 
+  /** Whether `requestClose` would do something other than close. */
+  const staysOpen = busy || Boolean(editingPicture || stickerPicture || openPicture) || (changed && !confirmClose);
+
   function requestClose(): void {
     if (busy) return;
     if (editingPicture) {
@@ -511,7 +514,7 @@ export function Composer({ onClose, onPosted, editing = null, startFiles, prompt
   );
 
   return (
-    <ComposerDialog labelledBy={titleId} onRequestClose={requestClose} initialFocus={bodyRef}>
+    <ComposerDialog labelledBy={titleId} onRequestClose={requestClose} asks={staysOpen} initialFocus={bodyRef}>
       <ComposerHead
         titleId={titleId}
         title={pictureEditing ? t('photo.title') : stickering ? t('composer.stickersOn', { n: stickerIndex + 1 }) : heading}

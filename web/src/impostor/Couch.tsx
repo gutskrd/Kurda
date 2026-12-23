@@ -30,7 +30,10 @@ import type { ApiError } from '../lib/types';
 import { ImpostorIcon } from '../components/icons';
 import { ErrorState, Loading } from '../components/states';
 import type { DealRefusal } from '../games/DealRefused';
+import { LeaveCouch } from '../games/LeaveCouch';
 import { useT } from '../i18n/I18nProvider';
+import { useAsksBeforeLeaving } from '../layouts/BackButton';
+import { PartyPage } from '../party/PartyPage';
 import { UNDO_MS, freshSeed, keep, showsOutcome, type Evening, type Take } from './couchEvening';
 import { Held, UndoBar } from './CouchParts';
 import { Clues, Deal, Talk } from './CouchRound';
@@ -51,10 +54,26 @@ import './couch.css';
  * Going to the vote and each vote can be undone for UNDO_MS; a tap that would reveal something waits out that window
  * first, and the impostor's guess is confirmed instead. With two impostors, catching one starts a timed second vote.
  * The way to play is set for the evening, so a card without a second word plays one plain round. New batches exclude
- * tonight's words. Rounds here earn nothing, since the phone holds every card.
+ * tonight's words. Rounds here earn nothing, since the phone holds every card. Leaving a round under way asks first,
+ * since its cards and points go with the page.
  */
 
 export function Couch(): React.JSX.Element {
+  const [underWay, setUnderWay] = useState(false);
+  // where leaving would go, while the room is being asked whether it means it
+  const [leaving, setLeaving] = useState<string | null>(null);
+  const ask = (): void => setLeaving('/app/games');
+  // the way back in a phone's top bar is asked the same question as the page's own
+  useAsksBeforeLeaving(underWay ? ask : null);
+  return (
+    <PartyPage titleKey="games.couch.title" className="imp-page" onBack={underWay ? ask : undefined}>
+      <CouchEvening onUnderWay={setUnderWay} />
+      <LeaveCouch to={leaving} onStay={() => setLeaving(null)} />
+    </PartyPage>
+  );
+}
+
+function CouchEvening({ onUnderWay }: { onUnderWay: (underWay: boolean) => void }): React.JSX.Element {
   const t = useT();
   const { client } = useAuth();
   // a way to play or a category chosen on the start page arrives in the address
@@ -73,6 +92,9 @@ export function Couch(): React.JSX.Element {
   const [resumed, setResumed] = useState(false);
   // Words played on this page tonight, across game changes, so the next batch excludes them.
   const tonight = useRef<string[]>([]);
+
+  const underWay = evening !== null && evening.game.phase !== 'reveal';
+  useEffect(() => onUnderWay(underWay), [onUnderWay, underWay]);
 
   // the moment to take a tap back: once it is over, a held tap is played and any other simply stands
   useEffect(() => {

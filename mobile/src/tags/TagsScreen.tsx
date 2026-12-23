@@ -8,6 +8,7 @@ import { useAuth } from '../auth/AuthContext';
 import type { RootNavigation } from '../navigation/rootStack';
 import { radii, spacing, typography } from '../theme/tokens';
 import { MIN_TOUCH_TARGET } from '../a11y/a11y';
+import { BottomSheet } from '../theme/BottomSheet';
 import { ClayButton, GradientBackground } from '../theme/glass';
 import { useIntents } from '../api/optimistic';
 import type { ApiError } from '../api/types';
@@ -41,8 +42,9 @@ export function TagsScreen({ onExit }: { onExit: () => void }): React.JSX.Elemen
   const [catalog, setCatalog] = useState<TagRow[] | null>(null);
   const [error, setError] = useState<ApiError | null>(null);
   const [busy, setBusy] = useState(false);
-  // Inline claim form state.
+  // The tag being added, kept while its sheet slides away.
   const [claiming, setClaiming] = useState<TagRow | null>(null);
+  const [adding, setAdding] = useState(false);
   const [value, setValue] = useState('');
   const [consent, setConsent] = useState(false);
 
@@ -64,6 +66,7 @@ export function TagsScreen({ onExit }: { onExit: () => void }): React.JSX.Elemen
     setClaiming(tag);
     setValue('');
     setConsent(false);
+    setAdding(true);
   };
 
   const submitClaim = useCallback(async () => {
@@ -79,7 +82,7 @@ export function TagsScreen({ onExit }: { onExit: () => void }): React.JSX.Elemen
       Alert.alert(t('tags.addFailed'), t('common.tryAgain'));
       return;
     }
-    setClaiming(null);
+    setAdding(false);
     await load();
   }, [claiming, consent, value, busy, client, load, t]);
 
@@ -208,11 +211,17 @@ export function TagsScreen({ onExit }: { onExit: () => void }): React.JSX.Elemen
           </ScrollView>
           )}
         </AsyncBoundary>
-
-        {/* Inline claim sheet. */}
+      </View>
+      <BottomSheet
+        visible={adding}
+        onClose={() => setAdding(false)}
+        title={claiming ? t('tags.addTitle', { tag: tagName(claiming, t) }) : undefined}
+        dismissible={!busy}
+        contentStyle={styles.sheet}
+        testID="tag-sheet"
+      >
         {claiming ? (
-          <View style={[styles.sheet, { backgroundColor: colors.glassFill }]}>
-            <Text style={[styles.sheetTitle, { color: colors.textPrimary }]}>{t('tags.addTitle', { tag: tagName(claiming, t) })}</Text>
+          <>
             <TextInput
               style={[styles.input, { backgroundColor: colors.controlTrack, color: colors.textPrimary }]}
               accessibilityLabel={t('tags.addTitle', { tag: tagName(claiming, t) })}
@@ -224,32 +233,26 @@ export function TagsScreen({ onExit }: { onExit: () => void }): React.JSX.Elemen
             />
             {claiming.sensitive ? (
               // The sentence is what is agreed to, so it turns the switch too, and names it to a screen reader.
-              <ToggleRow label={t('tags.sensitiveConsent')} value={consent} onValueChange={setConsent} style={styles.consentRow}>
+              <ToggleRow label={t('tags.sensitiveConsent')} value={consent} onValueChange={setConsent} style={[styles.consentRow, { flexDirection: dir.row }]}>
                 {(toggle) => (
                   <>
                     {toggle}
-                    <Text style={[styles.consentText, { color: colors.textSecondary }]}>
-                      {t('tags.sensitiveConsent')}
-                    </Text>
+                    <Text style={[styles.consentText, dir.text, { color: colors.textSecondary }]}>{t('tags.sensitiveConsent')}</Text>
                   </>
                 )}
               </ToggleRow>
             ) : null}
-            <View style={styles.sheetActions}>
-              <ClayButton label={t('common.cancel')} tone="neutral" onPress={() => setClaiming(null)} style={styles.flex} />
-              <ClayButton
-                label={t('tags.add')}
-                // Adding: the button turns and takes no second press, and a screen reader is told what it is doing.
-                accessibilityLabel={busy ? t('tags.adding') : undefined}
-                busy={busy}
-                tone="primary"
-                onPress={submitClaim}
-                style={styles.flex}
-              />
-            </View>
-          </View>
+            <ClayButton
+              label={t('tags.add')}
+              // Adding: the button turns and takes no second press, and a screen reader is told what it is doing.
+              accessibilityLabel={busy ? t('tags.adding') : undefined}
+              busy={busy}
+              tone="primary"
+              onPress={submitClaim}
+            />
+          </>
         ) : null}
-      </View>
+      </BottomSheet>
     </GradientBackground>
   );
 }
@@ -269,11 +272,8 @@ const styles = StyleSheet.create({
   remove: { width: MIN_TOUCH_TARGET, height: MIN_TOUCH_TARGET, alignItems: 'center', justifyContent: 'center', marginHorizontal: spacing.xs },
   sensitive: { fontSize: typography.sizes.text },
   claimLabel: { flex: 1, fontSize: typography.sizes.text },
-  sheet: { position: 'absolute', left: spacing.lg, right: spacing.lg, bottom: spacing.lg, borderRadius: radii.lg, padding: spacing.md, gap: spacing.sm },
-  sheetTitle: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold },
+  sheet: { gap: spacing.md },
   input: { minHeight: MIN_TOUCH_TARGET, borderRadius: radii.md, paddingHorizontal: spacing.md, paddingVertical: spacing.sm, fontSize: typography.sizes.text },
-  consentRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  consentRow: { alignItems: 'center', gap: spacing.sm },
   consentText: { flex: 1, fontSize: typography.sizes.text },
-  sheetActions: { flexDirection: 'row', gap: spacing.sm },
-  flex: { flex: 1 },
 });

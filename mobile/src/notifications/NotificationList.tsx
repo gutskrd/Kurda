@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useFocusEffect, useNavigation } from '@react-navigation/native';
+import { useFocusEffect, useNavigation, useScrollToTop } from '@react-navigation/native';
 import { RefreshControl, SectionList, StyleSheet, View, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
 import { isPlayGame, noticeFiltersFor, noticePicture, noticeShows, type IncomingInvite, type NoticeFilter } from '@kurda/shared';
 import { useAuth } from '../auth/AuthContext';
@@ -128,6 +128,9 @@ export function NotificationList({
   const [leaving, setLeaving] = useState<ReadonlySet<string>>(() => new Set());
   const [removed, setRemoved] = useState<ReadonlySet<string>>(() => new Set());
   const { report } = useUnread();
+  // A second tap on the tab goes back up to the newest, as the chats do.
+  const listRef = useRef<SectionList<InboxItem, { key: NoticeGroup }>>(null);
+  useScrollToTop(listRef);
 
   const live = useMemo(() => (items ?? []).filter((i) => !removed.has(i.id)), [items, removed]);
 
@@ -324,6 +327,7 @@ export function NotificationList({
           }
         >
           <SectionList
+            ref={listRef}
             sections={sections}
             keyExtractor={(i) => i.id}
             renderItem={renderItem}

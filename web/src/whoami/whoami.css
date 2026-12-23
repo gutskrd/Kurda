@@ -734,7 +734,7 @@ p.wa-q-text {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  min-height: 44px;
+  min-height: 48px;
   padding: 0 var(--space-3);
   border: 0;
   border-radius: var(--r-pill);
@@ -758,14 +758,84 @@ p.wa-q-text {
   outline: 2px solid currentColor;
   outline-offset: 2px;
 }
-.wa-reported,
-.wa-report-error {
+.wa-reported {
   margin: 0;
   font-size: var(--text);
 }
 /* the thank-you takes the focus by the page's doing, in place of the button pressed, and not by a key: no ring to draw */
 .wa-reported:focus {
   outline: none;
+}
+
+/* the sheet that asks what the answer should be, before anything is sent */
+.wa-report-said {
+  margin: 4px 0 0;
+  color: var(--ink-3);
+  font-size: var(--text);
+  text-align: center;
+}
+.wa-report-title {
+  margin: var(--space-4) 0 var(--space-2);
+  font-size: var(--text);
+  font-weight: 700;
+}
+.wa-report-choices {
+  display: grid;
+  gap: 4px;
+}
+.wa-report-choice {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 52px;
+  padding: 8px 14px;
+  border-radius: var(--r-md);
+  color: var(--ink);
+  font-size: var(--text);
+  cursor: pointer;
+}
+@media (hover: hover) {
+  .wa-report-choice:hover {
+    background: var(--surface-2);
+  }
+}
+.wa-report-choice:active,
+.wa-report-choice.is-on {
+  background: var(--surface-2);
+}
+.wa-report-choice.is-on {
+  font-weight: 600;
+}
+/* the radio itself is hidden: its row shows the focus and the check shows the choice */
+.wa-report-choice:has(input:focus-visible) {
+  box-shadow: 0 0 0 3px var(--focus);
+}
+.wa-report-choice input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+.wa-report-word {
+  flex: 1;
+  min-width: 0;
+}
+.wa-report-gloss {
+  color: var(--ink-3);
+  font-weight: 400;
+}
+.wa-report-check {
+  flex: none;
+  color: var(--accent-text);
+}
+.wa-report-acts {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-2);
+  margin-top: var(--space-4);
 }
 
 /* ---- the reader's hand: what they may ask, and, once they say they know, who they could be --- */
@@ -1282,28 +1352,6 @@ p.wa-q-text {
   display: flex;
   justify-content: center;
 }
-
-/* leaving a game on one phone is asked about first (drawn over the page, outside the stage) */
-.wa-leave {
-  display: grid;
-  gap: var(--space-3);
-}
-.wa-leave-title {
-  margin: 0;
-  font-size: var(--text);
-}
-.wa-leave-body {
-  margin: 0;
-  color: var(--ink-2);
-}
-.wa-leave-actions {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  gap: var(--space-2);
-  margin-top: var(--space-2);
-}
-
 
 @keyframes wa-turn {
   from {

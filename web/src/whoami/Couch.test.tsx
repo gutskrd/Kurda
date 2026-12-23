@@ -475,15 +475,28 @@ describe('Ez kî me? on one phone, a turn', () => {
     expect(within(screen.getByRole('region', { name: 'What you know so far' })).getByText('Dibe')).toHaveClass('wa-stamp', 'is-sometimes');
   });
 
-  it('lets the room say the card’s answer looks wrong, sending only the card and the question', async () => {
+  it('asks what the answer should be before a report of the card is sent, and sends no more than that', async () => {
     const calls = serve();
     open();
     await start(['Azad', 'Berfîn']);
     await take('Azad');
     await askSuggested(/^Ew dikare bifire\?/, 'Erê yes');
     const verdict = await screen.findByRole('region', { name: /^The card says:/ });
-    await userEvent.click(within(verdict).getByRole('button', { name: 'Is this answer wrong?' }));
-    await waitFor(() => expect(reports(calls)).toEqual([{ identity: 'i-cat', question: 'q1' }]));
+    const press = (): Promise<void> => userEvent.click(within(verdict).getByRole('button', { name: 'Is this answer wrong?' }));
+    // a stray tap reports nothing: it opens a sheet, and closing that sends nothing
+    await press();
+    await userEvent.click(within(await screen.findByRole('dialog', { name: 'Is this answer wrong?' })).getByRole('button', { name: 'Cancel' }));
+    expect(reports(calls)).toEqual([]);
+    await press();
+    const sheet = await screen.findByRole('dialog', { name: 'Is this answer wrong?' });
+    const choices = within(sheet).getByRole('radiogroup', { name: 'What should the answer be?' });
+    // the card said no, so no is not among what it should have said
+    expect(within(choices).getAllByRole('radio').map((r) => r.closest('label')!.textContent)).toEqual(['Erê yes', 'Dibe could be', 'The question doesn’t fit this card']);
+    await userEvent.click(within(sheet).getByRole('button', { name: 'Send report' }));
+    expect(reports(calls)).toEqual([]);
+    await userEvent.click(within(choices).getByRole('radio', { name: 'Erê yes' }));
+    await userEvent.click(within(sheet).getByRole('button', { name: 'Send report' }));
+    await waitFor(() => expect(reports(calls)).toEqual([{ identity: 'i-cat', question: 'q1', should: 'yes' }]));
     expect(await within(verdict).findByText('Thanks! We’ll take a look at this card.')).toHaveFocus();
     expect(within(verdict).queryByRole('button', { name: 'Is this answer wrong?' })).toBeNull();
     // the names in the room never leave the phone, and nothing on the screen gave the card away

@@ -86,7 +86,7 @@ export function KeyboardGuide({
   const steps = guideSteps(platform, dialect);
 
   return (
-    <Modal visible={visible} animationType={slide} presentationStyle="pageSheet" onRequestClose={onClose}>
+    <Modal visible={visible} animationType={slide} presentationStyle="pageSheet" allowSwipeDismissal onRequestClose={onClose}>
       {/* A card of its own over the settings it opened from, so their reach groups do not cap it. */}
       <ReachReset>
         <SheetKeyboardRoom style={[styles.sheet, { backgroundColor: colors.background }]}>

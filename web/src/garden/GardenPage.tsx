@@ -10,6 +10,7 @@ import {
   LANDING_ORDER,
   numberText,
   TREE_CROP_DROPS,
+  cardPictureOf,
   cropGewherOf,
   changeFloor,
   gardenBeauty,
@@ -17,7 +18,6 @@ import {
   gardenStepThing,
   gardenTap,
   gardenUse,
-  gardenPictureOf,
   hasUnlocked,
   isOpen,
   isTree,
@@ -1073,7 +1073,7 @@ export function GardenPage(): React.JSX.Element {
           <ul className="garden-shed">
             {stored.map((x) => (
               <li key={x.id}>
-                <img src={pictureUrl(gardenPictureOf(x.kind, x.stage, x.ready, x.level))} alt="" className="garden-shed-picture" />
+                <img src={pictureUrl(cardPictureOf(x.kind, x.stage, x.ready, x.level))} alt="" className="garden-shed-picture" />
                 <span className="garden-shed-name">{kindLabel(t, x.kind)}</span>
                 <Button
                   size="sm"
@@ -1305,7 +1305,7 @@ function ThingDetail({
       <div className="garden-detail-figure">
         <img
           key={reveal ? `look-${reveal.n}` : 'picture'}
-          src={pictureUrl(gardenPictureOf(thing.kind, thing.stage, thing.ready, thing.level))}
+          src={pictureUrl(cardPictureOf(thing.kind, thing.stage, thing.ready, thing.level))}
           alt=""
           className={`garden-detail-picture${bursts ? ' is-picked' : ''}${reveal ? ' is-revealed' : ''}`}
           style={{ '--reveal': `${REVEAL_MS}ms` } as React.CSSProperties}

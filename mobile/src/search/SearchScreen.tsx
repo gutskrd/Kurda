@@ -27,7 +27,6 @@ import { deviceStore } from '../keyboard/deviceStore';
 import { SEARCH_RECENTS_KEY, pushRecent, recentsFor, storedRecents } from '../dictionary/recents';
 import { mutualText } from '../social/format';
 import type { SearchHit, SearchResult } from '../dictionary/types';
-import { EntryDetail } from '../dictionary/EntryDetail';
 import type { CourseMap, CourseSummary } from '../coursemap/types';
 import { flattenMap } from '../coursemap/node';
 import { SCOPES, SCOPE_LABEL, filterByLabel, gameDestinations, matches, peopleQuery, readyForServer, scopesToRun, wayWord, type Scope } from './scope';
@@ -107,7 +106,6 @@ export function SearchScreen({ onExit }: { onExit: () => void }): React.JSX.Elem
   // A search the server could not answer, which is not the same as one that found nothing.
   const [failure, setFailure] = useState<ApiError | null>(null);
   const [attempt, setAttempt] = useState(0);
-  const [openEntry, setOpenEntry] = useState<string | null>(null);
   const [recents, setRecents] = useState<string[]>([]);
   const [suggestions, setSuggestions] = useState<Suggestion[]>([]);
   // How many pictures the grid found (null while loading); with none, the empty state suggests where to start.
@@ -318,9 +316,6 @@ export function SearchScreen({ onExit }: { onExit: () => void }): React.JSX.Elem
     </View>
   );
 
-  /* A word opens as on the Dictionary tab: `EntryDetail` replaces the results rather than being a route, so back returns to them. */
-  if (openEntry) return <EntryDetail entryId={openEntry} onBack={() => setOpenEntry(null)} />;
-
   return (
     <GradientBackground>
       <View style={[styles.controls, { paddingTop: insets.top + spacing.xs }]}>
@@ -442,7 +437,7 @@ export function SearchScreen({ onExit }: { onExit: () => void }): React.JSX.Elem
               glyph('text'),
               w.headword,
               w.definitionEn ?? w.definitionKu,
-              () => setOpenEntry(w.entryId),
+              () => navigation.navigate('DictionaryWord', { entryId: w.entryId }),
               w.headword,
             ),
           ),

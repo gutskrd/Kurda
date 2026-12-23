@@ -21,6 +21,28 @@ html {
 }
 
 /*
+ * Everything that can be pressed answers: it dims under the finger and comes back as it lifts. A control with a pressed
+ * look of its own keeps to that one (`--press-dim`, set by lib/pressStyles.ts), and so do the whole-screen buttons and
+ * the garden's things, which answer by moving. Written with no weight, so any other rule wins.
+ */
+:where(a[href], button, summary, [role='button'], [role='link'], [role='tab'], [role='menuitem'], [role='option']) {
+  transition: opacity var(--dur) var(--ease-out);
+}
+:where(a[href], button, summary, [role='button'], [role='link'], [role='tab'], [role='menuitem'], [role='option']):active {
+  opacity: var(--press-dim, 0.6);
+  transition-duration: 0s;
+}
+.gift-moment,
+.gift-sent,
+.chest-tap,
+.soon-overlay,
+.garden-camera,
+.garden-thing,
+.garden-square {
+  --press-dim: 1;
+}
+
+/*
  * No horizontal scrolling. The page's root says `hidden`, which goes to the window itself, since a phone's browser
  * does not always carry `clip` up to it; the body says `clip`, since `hidden` there would make a scroll container and
  * break the sticky top navigation.
